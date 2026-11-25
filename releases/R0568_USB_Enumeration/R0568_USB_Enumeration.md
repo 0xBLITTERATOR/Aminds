@@ -1,6 +1,12 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-25, A2 draft 2): A2's blind Gate 2, attempt 1, BLOCKED (docs/gate4/a2_blind_review_1.md, c417f4fa: B-1..B-4,
+C-1..C-7, N-1..N-11); every finding disposed in docs/gate4/a2_response_1.txt and applied in draft 2 of the amendment, the
+spec delta, the S2b plan and his sheet (texts only, no code). Among them: candidate (c), an FS periodic fault through the
+TT, is NOT excluded by S2 and S2b's H34 separates it; his sheet carries three neutral questions (ratification; a HID class
+request; what his keyboard statement does to T3). Next: a narrow re-review, then his ratification. (2026-11-25: the status
+below said the blind Gate 2 was next, true only until it ran. Fixed, not worked around.)
 Status (2026-11-25, back to Gate 1): Gate 3 DONE (verify PASS, VERIFY_EXIT=0, 35,055 PASS at aed77d0c; the S2 image
 a60f5041...6ab8; docs/gate3_record.md). Sitting S2 sat 2026-11-25 and read FAIL (T3, T5): the mouse delivered (2,444
 reports), the keyboard (a wireless receiver, 3151:4011, his "senza fili (ricevitore)") and the joystick did not, nor the

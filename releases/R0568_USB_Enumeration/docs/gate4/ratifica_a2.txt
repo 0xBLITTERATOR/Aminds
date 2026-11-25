@@ -1,49 +1,74 @@
-R0568 - DA RATIFICARE: L'EMENDAMENTO A2 DELL'ADR-0090 (dopo la seduta S2)
-=======================================================================
+R0568 - DA RATIFICARE: L'EMENDAMENTO A2 DELL'ADR-0090 (dopo la seduta S2), BOZZA 2
+==================================================================================
 
-Testi: docs/adr_0090_a2_draft.txt (l'emendamento), specs/usb_host_rev6_delta.txt (la revisione 6 della specifica),
-docs/gate4/sitting_plan_s2b.txt (la seduta S2b). Prima della tua ratifica passano da un Gate 2 cieco. Nessuna riga di codice
-prima della ratifica.
+Testi: docs/adr_0090_a2_draft.txt (l'emendamento, bozza 2), specs/usb_host_rev6_delta.txt (la revisione 6 della specifica),
+docs/gate4/sitting_plan_s2b.txt (la seduta S2b). La bozza 1 e' stata bloccata dalla revisione cieca
+(docs/gate4/a2_blind_review_1.md); le risposte a ogni punto sono in docs/gate4/a2_response_1.txt. Prima della tua ratifica
+passa da una seconda revisione. Nessuna riga di codice prima della ratifica.
 
 CHE COSA HA DETTO S2 (2026-11-25)
-- Funziona: l'avvio del core 0, il core 3 sempre in corsa, la parola PSI (H30 confermata), l'hub del VL805, i tre dispositivi
-  indirizzati con la convenzione per bassa e piena velocita' (H31 confermata), il mouse con 2.444 rapporti, la regola L su
-  Spooky Town in tutte le 109 finestre, la demo come sempre.
-- Non funziona: nessun rapporto dalla tastiera e dal joystick (T3), e nessuno dal joystick riattaccato (T5).
-- Il joystick: sparisce dal bus alla richiesta del suo descrittore (come sul Pico) e torna subito; attraverso l'hub la sua
-  sparizione arriva come uno STALL, e lo stacco e il riattacco arrivano in un solo cambio dell'hub. Il core 3 non riconosce
-  ne' l'una ne' l'altro.
-- La tastiera: e' un ricevitore senza fili (la tua risposta). Non si sa se in S2 la tastiera fosse accesa e associata; e il
-  ricevitore ha tre interfacce, ne erano attive due.
+- Funziona: l'avvio del core 0, il core 3 sempre in corsa, la parola PSI, l'hub del VL805, i tre dispositivi indirizzati,
+  i comandi di controllo verso tutti e tre, il mouse (bassa velocita') con 2.444 rapporti, la regola L su Spooky Town in
+  tutte le 109 finestre, la demo come sempre.
+- Non funziona: nessun rapporto dal ricevitore della tastiera e dal joystick (T3), e nessuno dal joystick riattaccato (T5).
+  Tutti e due sono a piena velocita' (FS): in S2 nessun dispositivo FS ha mandato un rapporto attraverso l'hub.
+- Il joystick: la porta dell'hub ha registrato uno stacco e un riattacco (questo e' osservato). Che sia sparito proprio alla
+  richiesta del suo descrittore, e che quella sparizione sia arrivata come uno STALL, e' la spiegazione piu' probabile,
+  dedotta, non osservata. Il core 3 non ha riconosciuto ne' l'una ne' l'altro.
+- La tastiera: e' un ricevitore senza fili (la tua risposta), con tre interfacce, due attive in S2. La prima e' una
+  "tastiera boot": la specifica HID (Appendice F.3) dice che una tastiera boot manda rapporti quando viene interrogata,
+  anche senza tasti premuti. In S2 non ne ha mandato nessuno per 545 secondi. Quindi il silenzio non si spiega solo con una
+  tastiera spenta o ferma: puo' essere il ricevitore, o il traffico FS attraverso l'hub (l'ipotesi (c)), che S2 non
+  esclude.
 
 CHE COSA CAMBIA (in breve)
-1. Un cambio dell'hub che dice "collegato" su una porta che ha gia' un dispositivo vuol dire: e' stato staccato ed e'
-   tornato. Il vecchio dispositivo si toglie e il nuovo si enumera.
+1. Un cambio dell'hub che dice "collegato" su una porta che ha gia' un dispositivo e non e' piu' abilitata vuol dire: e' stato
+   staccato ed e' tornato. Il vecchio dispositivo si toglie e il nuovo si enumera.
 2. Dietro l'hub, uno STALL alla richiesta del descrittore fa aspettare fino a un secondo una disconnessione, come gia' per gli
-   altri errori: se arriva, il joystick e' "dropped" e non gli si chiede piu' il descrittore.
+   altri errori. Se il joystick sparisce piu' tardi, va lo stesso nella lista e non gli si chiede piu' il descrittore.
 3. Si attivano fino a quattro interfacce HID per dispositivo (prima due). Costa 64 KiB di memoria in piu', solo
    nell'immagine USB.
-4. Due righe di diagnosi: tutte le interfacce con la loro classe e il loro endpoint, e ogni minuto lo stato di ogni endpoint
-   attivo (per vedere se la tastiera risponde sempre "niente da mandare").
-5. In S2b ti chiedo di accendere e associare la tastiera prima di accendere il Pi, e poi di dirmi "tastiera accesa e associata
-   si/no". Con "no" la tastiera non si giudica.
+4. Due righe di diagnosi: tutte le interfacce non attive con la loro classe e il loro endpoint, e ogni minuto lo stato di
+   ogni canale attivo.
+5. S2b separa le cause: se il joystick e il ricevitore restano tutti e due a zero mentre il mouse manda, il problema e'
+   probabilmente il traffico FS attraverso l'hub; allora prima viene un'indagine, e nessuna correzione e' decisa adesso.
 Le scelte della sessione dentro questi punti (ognuna si puo' cambiare; il testo dice che cosa cambia):
   (A2-i) quattro interfacce, ognuna con al massimo 512 byte per rapporto;
-  (A2-ii) NON si legge la porta dell'hub prima di ripetere un endpoint in errore (le due regole bastano; si guarda in S2b);
-  (A2-iii) le righe di stato degli endpoint ogni minuto, per dieci minuti;
+  (A2-ii) NON si legge la porta dell'hub prima di ripetere un canale in errore;
+  (A2-iii) le righe di stato dei canali ogni minuto, per dieci minuti;
   (A2-iv) la regola 2 solo per i dispositivi dietro l'hub;
-  (A2-v) la tua frase sulla tastiera come ingresso del lettore;
-  (A2-vi) nessuna richiesta HID in piu' (vedi la domanda 2).
+  (A2-vii) un joystick che sparisce tardi va nella lista (l'alternativa: un limite di enumerazioni per porta).
+Una riga a parte: confrontare i campi del controller con il codice generico di Linux richiederebbe una tua decisione, se la
+vuoi (oggi non e' tra le fonti ammesse per quell'argomento).
 
-DOMANDA 1 - L'emendamento A2.
-  a: ratifico, con le scelte (A2-i)-(A2-v) come sono.
+DOMANDA 1 - L'emendamento A2 (bozza 2).
+  a: ratifico, con le scelte (A2-i)-(A2-iv) e (A2-vii) come sono.
   b: ratifico, ma cambio alcune scelte (dimmi quali).
   c: no, ne parliamo (dimmi che cosa non va).
 
-DOMANDA 2 - (A2-vi) La specifica HID dice che il computer "dovrebbe impostare il protocollo che vuole" quando inizializza una
-tastiera o un mouse.
-  a: non ancora in P3: P3 conta i rapporti e non li decodifica, e il protocollo cambia solo il loro formato. Se in S2b la
-     tastiera accesa e associata non manda niente, la richiesta e' il primo passo della release successiva. Costo: in quel
-     caso un'altra seduta.
-  b: si manda gia' in P3 la richiesta SET_PROTOCOL a ogni interfaccia HID di tipo "boot". Costo: un secondo cambiamento nella
-     stessa strada che S2b deve leggere, e il suo effetto non si separa da quello della terza interfaccia attivata.
+DOMANDA 2 - Mandare una richiesta HID al ricevitore? Che cosa dice la specifica HID 1.11:
+  - Set_Protocol (§7.2.6): "tutti i dispositivi partono nel protocollo report", ma il computer "dovrebbe impostare il
+    protocollo che vuole" quando inizializza il dispositivo (un "dovrebbe", non un obbligo);
+  - Appendice F.3: la tastiera boot "deve mandare rapporti quando viene interrogata, anche senza nuovi tasti";
+  - Appendice F.4: "il sistema deve mandare un Set_Protocol alla tastiera dopo averla configurata", ma vale per i sistemi
+    che non conoscono l'USB (il BIOS), non per un computer come questo.
+  a: nessuna richiesta in P3. Ragione: P3 conta i rapporti e non li legge; che il protocollo cambi solo il formato dei
+     rapporti, e non se vengono mandati, e' una deduzione. Una richiesta in piu' sarebbe un secondo cambiamento nella strada
+     che S2b deve leggere. Costo: se il ricevitore aspetta la richiesta, S2b non passa sulla tastiera e serve un'altra
+     seduta.
+  b: SET_PROTOCOL a ogni interfaccia HID di tipo boot (quella del ricevitore e quella del mouse), gia' in P3. Vantaggio: si segue il "dovrebbe" della specifica, e
+     se il ricevitore aspetta la richiesta la tastiera potrebbe passare gia' in S2b, senza un'altra seduta. Costo: un
+     secondo cambiamento nella stessa strada, il suo effetto non si separa da quello della terza interfaccia attivata.
+  Se il problema e' il traffico FS attraverso l'hub (l'ipotesi (c)), ne' (a) ne' (b) lo cambiano.
+  Il testo e' scritto con (a): e' la forma che aggiunge meno, non una raccomandazione.
+
+DOMANDA 3 - Che cosa fa a T3 la tua frase "tastiera accesa, associata e usata si/no"? (T3 e' la riga "ogni dispositivo
+manda rapporti".)
+  a: con "no", la tastiera non si giudica e T3 si giudica sul mouse e sul joystick. Conseguenza: R0568 potrebbe essere
+     congelata senza che la tastiera abbia mai mandato un rapporto sul Pi; cambia la T3 ratificata (D15), e la prova della
+     tastiera passa alla seduta di P4.
+  b: con "no", l'avvio non e' una lettura (INVALID) e si ripete una volta, con la tastiera accesa, associata e usata.
+     Conseguenza: forse un secondo avvio; la T3 ratificata non cambia.
+  c: T3 resta sui tre dispositivi qualunque cosa tu dica; la tua frase serve solo a leggere le cause di un eventuale
+     silenzio. Conseguenza: con "no" e un ricevitore muto S2b non passa e segue la correzione; la T3 ratificata non cambia.
+  Il testo e' scritto con (c): e' la forma che cambia meno testo ratificato, non una raccomandazione.

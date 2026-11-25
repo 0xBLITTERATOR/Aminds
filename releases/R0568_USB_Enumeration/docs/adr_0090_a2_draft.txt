@@ -1,11 +1,14 @@
-AMENDMENT A2 (R0568) - after sitting S2: two enumeration rules (a connection change on a live child is a detach then an
-attach; behind a TT a STALL on the report descriptor waits for the disconnect); every HID interface armed up to four; two
-diagnostic records for the keyboard; the wireless receiver's precondition; sitting S2b
+AMENDMENT A2 (R0568) - after sitting S2: two enumeration rules (a connection change on a live child whose port is no
+longer enabled is a detach then an attach; behind a TT a STALL on the report descriptor waits for the disconnect); every HID
+interface armed up to four; two diagnostic records; the wireless receiver; FS periodic delivery through the TT left open
+by S2 and read at S2b; sitting S2b
 ===================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-25), texts only, no code. Next: a blind Gate 2, then Francesco's ratification
-  (docs/gate4/ratifica_a2.txt, in Italian), BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified, at
-  the end of docs/adr/0090-*.md as the section "AMENDMENT A2", below Amendment A1 (A1's form).
+Status: PROPOSED, draft 2 (2026-11-25), texts only, no code. Draft 1 (ee453a7f, with 079af466's dated correction) was
+  BLOCKED by its blind Gate 2, attempt 1 (docs/gate4/a2_blind_review_1.md, c417f4fa); every finding is disposed by id in
+  docs/gate4/a2_response_1.txt and applied here. Next: a narrow re-review, then Francesco's ratification
+  (docs/gate4/ratifica_a2.txt, in Italian), BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified,
+  at the end of docs/adr/0090-*.md as the section "AMENDMENT A2", below Amendment A1 (A1's form).
   Companions: specs/usb_host_rev6_delta.txt (the spec's revision 6 as a delta, "SPEC6 Bn" below); docs/gate4/
   sitting_plan_s2b.txt (the S2b sheet); docs/gate4/ratifica_a2.txt (his sheet).
   - What is his already (premises, not reopened): ADR-0090 RATIFIED 2026-11-23 and its Amendment A1 RATIFIED 2026-11-24
@@ -17,19 +20,25 @@ Status: PROPOSED, draft 1 (2026-11-25), texts only, no code. Next: a blind Gate 
   - What the session chose inside those answers, each marked THE SESSION'S CHOICE where it stands, ratified with this
     amendment and changeable by him (the text says what changes): (A2-i) the bound of four HID interfaces and its 512-byte
     report areas (A2.3); (A2-ii) the parent-port read on cc 36 / cc 4 NOT taken (A2.2); (A2-iii) the epst snapshots' times
-    (A2.4); (A2-iv) rule 2 only behind a TT (A2.1); (A2-v) his keyboard statement as a reader input (A2.5, A2.7); (A2-vi)
-    no HID class request (SET_IDLE, SET_PROTOCOL) added (A2.6).
+    (A2.4); (A2-iv) rule 2 only behind a TT (A2.1); (A2-vii) a late drop's VID:PID put on the dropped list (A2.1, the
+    re-enumeration bound).
+  - Put to him as genuinely open, neutrally, with no option recommended: (A2-v) what his keyboard statement does to T3
+    (A2.5; his sheet's question 3; this text is written with option (c), T3 unchanged, because that leaves D15's ratified
+    T3 as it is - the reason for writing it so, not a recommendation); (A2-vi) a HID class request (A2.6; his sheet's
+    question 2; this text is written without one, for the same reason: no new request in the path S2b reads).
   - Not open, not this amendment's: Gate 3 finding G3-F5 (M9 (e)'s exception list, docs/gate3_record.md section 4) was
-    answered by his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md): M9 (e)'s list gains usb0_after_status and clause (f) applies to it; nothing in the image
-    changes (spec 10.3 carries it as confirmed). [DATED CORRECTION, 2026-11-25, draft 1: this item said G3-F5 was carried
-    open and put to him again as the sheet's question 2; he had already answered it. Fixed, not worked around.]
+    answered by his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in
+    docs/gate3/risposte_a1_impact.md): M9 (e)'s list gains usb0_after_status and clause (f) applies to it; nothing in the
+    image changes (spec 10.3 carries it as confirmed). [DATED CORRECTION, 2026-11-25, draft 1: this item said G3-F5 was
+    carried open and put to him again as the sheet's question 2; he had already answered it. Fixed, not worked around.]
 Date: 2026-11-25.
 Release: R0568 (P3 of Native USB Input), returned to Gate 1 after S2 (verdict FAIL (T3, T5)), as R0567 returned with ADR-0089
   A1 after S1.
 Form: an amendment of ADR-0090 in A1's shape: a ratified decision corrected by facts a sitting established. Not a new ADR:
   the subjects (enumeration D8, the hub D9, interrupt endpoints D11, hot-plug D12, reporting D14, the sitting D15) are
-  ADR-0090's. No source admission is needed: every new rule rests on USB 2.0 and xHCI 1.2c, already admitted (ADR-0088 S1),
-  and on S2's observations.
+  ADR-0090's. No source admission is needed: every new rule rests on USB 2.0, xHCI 1.2c and HID 1.11, admitted by ADR-0088
+  S1 (ADR-0088:40-42; HID 1.11 for "the boot keyboard (Appendix F), the class requests"), and on S2's observations; the
+  one secondary witness (N-11's) is Linux's VL805 quirk list, admitted by ADR-0088 S2 for "VL805 quirks".
 Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent at the coordinator's request;
   drafting an amendment is Gate 1 work: a recorded deviation (CONCURRENT_RELEASE_PROTOCOL.md rule 14). The investigation
   ran on Fable 5.2 (gate-deep-investigation), docs/gate4/s2_investigation.md ("INV" below).
@@ -37,7 +46,11 @@ Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementatio
 Citation forms are ADR-0090's. "S2" = docs/gate4/s2_record.md, s2_usbh_records.txt (the [USBH] records, "#n" their sequence
 numbers) and s2_reader_output.txt; the capture logs/r0568_s2_usbhost.log, sha256 c264a478...3885, 149,677 bytes. "INV" =
 docs/gate4/s2_investigation.md (its sections). Line numbers of the code are at the code commit aed77d0c (src/ = 386c38fa's).
-USB 2.0 = the usb.org package's usb_20.txt (PDF pages, as INV cites them); xHCI = Intel 868295 rev 1.2c, document pages.
+USB 2.0 = the usb.org package's usb_20.txt, PDF PAGES (ADR-0090:117-118: the printed folio = the PDF page minus 28); INV
+cites some USB 2.0 pages by folio, and they are converted here [DATED CORRECTION, 2026-11-25, draft 2, review B-1: draft 1
+said "PDF pages, as INV cites them" and then cited folios; every USB 2.0 page below is now a PDF page. Fixed, not worked
+around.]. xHCI = Intel 868295 rev 1.2c, document pages (= the PDF page for this file). HID 1.11 = spectxt/hid1_11.pdf.txt
+(the held PDF, 206272da...), PDF pages.
 Grades as ADR-0090's: [OBS] observed at S2 on the board; [PRIMARY] a primary text; [INF] inferred; [HYP] a hypothesis;
 [CONV] a convention of this project.
 
@@ -49,46 +62,80 @@ What S2 established (one boot, 2026-11-25; every row of read_s2.py with its valu
 - [OBS] PASSED: core 0's boot B1-B8 as R0567 revision 5 orders it; the worker on core 3 at st=run to t = 545 s (13,184 polls
   per Amiga second, stack 512 bytes, no DEAD, no fault); the PSI dword at 10h, 0x01E00023 (H30 CONFIRMED); the internal hub
   2109:3431 at HS, 4 ports, wHubCharacteristics 0x00E0, TTT 3, its status endpoint completing (H18, H21 CONFIRMED); the three
-  devices addressed under the LS/FS convention - the mouse 046d:c05a LS sctx 2 on hub port 1, the keyboard 3151:4011 FS
-  sctx 1 on hub port 3, the joystick 0079:181C FS sctx 1 on hub port 4 (H31, H20, H24-H26, H28, H29 CONFIRMED); the mouse's
-  2,444 interrupt reports through the TT (LS, bInterval 10, Interval 6); the joystick's unplug at t = 86,776 ms and its
-  re-enumeration after the replug; rule L on Spooky Town in all 109 windows; his "demo come sempre".
-- [OBS] FAILED, T3: the keyboard and the joystick delivered no report. The keyboard: two interfaces armed, if0 3/1/1 (ep 0x81,
-  mps 8, bInterval 1, Interval 3) and if1 3/0/0 (ep 0x82, mps 16, bInterval 1, Interval 3), both ce=1; a third HID interface
-  not armed (#20 note if3 n=3); no err record, late 0, no port event on port 3. The joystick: rd=stall at its report-
-  descriptor request (#28, t = 1,021), then cc 36 (Split Transaction Error) four times on its interrupt IN, three resets and
-  a disarm (#31-#34, t = 1,047-1,111), then at t = 1,258 a port record on hub port 4 st=0x0101 ch=0x0001 - connected, not
-  enabled, C_PORT_CONNECTION alone (#35) - and nothing after it until his unplug.
+  devices addressed under the LS/FS convention - the mouse 046d:c05a LS sctx 2 on hub port 1, the receiver 3151:4011 FS
+  sctx 1 on hub port 3, the joystick 0079:181C FS sctx 1 on hub port 4 (H31, H20, H24-H26, H28, H29 CONFIRMED); control
+  transfers to both FS devices through the TT (#21-#23, #29); the LS mouse's 2,444 interrupt reports through the TT (LS,
+  bInterval 10, Interval 6); the joystick's unplug at t = 86,776 ms and its re-enumeration after the replug; rule L on
+  Spooky Town in all 109 windows; his "demo come sempre".
+- [OBS] FAILED, T3: the receiver and the joystick delivered no interrupt report. The receiver: two interfaces armed, if0
+  3/1/1 (ep 0x81, mps 8, bInterval 1, Interval 3) and if1 3/0/0 (ep 0x82, mps 16, bInterval 1, Interval 3), both ce=1; a
+  third HID interface not armed (#20 note if3 n=3); no err record, late 0, no port event on port 3, for 545 s. The
+  joystick: rd=stall at its report-descriptor request (#28, t = 1,021), then cc 36 (Split Transaction Error) four times on
+  its interrupt IN, three resets and a disarm (#31-#34, t = 1,047-1,111), then at t = 1,258 a port record on hub port 4
+  st=0x0101 ch=0x0001 - connected, NOT enabled, C_PORT_CONNECTION alone (#35) - and nothing after it until his unplug.
 - [OBS] FAILED, T5: after the replug the joystick repeats the same sequence exactly (#39-#48: rd=stall, four cc 36, a
   connected-not-enabled change at t = 90,360).
-- [OBS] H22 REFUTED as information (the sockets map to hub ports 1, 3, 4, not the plan's reading); H23 REFUTED (counts mouse
-  2,444, keyboard 0, joystick 0).
-- [OBS, his answer] The keyboard is "senza fili (ricevitore)": the device on hub port 3 is a 2.4 GHz receiver, not the
-  keyboard. Whether the keyboard itself was switched on and paired during S2 was NOT observed.
+- [OBS] H22 REFUTED as information (the devices on hub ports 1, 3, 4, and the replug on port 4, not the plan's reading;
+  which socket he used for the replug is not recorded - the plan asked the lower blue: N-5); H23 REFUTED (counts mouse 2,444,
+  receiver 0, joystick 0).
+- [OBS, his answer] The keyboard is "senza fili (ricevitore)": the device on hub port 3 is a receiver, not the keyboard.
+  Whether the keyboard itself was switched on, paired and used during S2 was NOT observed. [DATED CORRECTION, 2026-11-25,
+  draft 2, review N-1: draft 1 said "a 2.4 GHz receiver"; his answer does not say so. Dropped.]
+- [INF, arithmetic] The receiver's configuration descriptor is 84 bytes (#23) = 9 + 3 x (9 + 9 + 7): three interfaces,
+  each with one HID descriptor and one endpoint (review N-2).
 
-What the investigation read (INV; nothing built):
+What the investigation read (INV; nothing built), with this amendment's grades:
 - [PRIMARY + OBS] Every Slot and Endpoint Context field of the FS and LS devices conforms to xHCI 1.2c (INV 1, a table of
-  eight fields); control transfers to both FS devices succeed through the TT (#21-#23, #29). Not an FS/TT programming fault.
-- [PRIMARY + OBS + INF] The joystick left the bus and re-attached, and the worker missed it (INV 2):
-  - C_PORT_CONNECTION "is set ... on an attach or a detach" (USB 2.0 §11.24.2.7.2.1, p.431); on attach the port goes
-    Disconnected -> Disabled (§11.24.2.7.1.1, p.428); C_PORT_ENABLE was not set, so not a port error (§11.24.2.7.2.2): #35's
-    st=0x0101 / ch=0x0001 is a detach and an attach FOLDED INTO ONE STATUS PERIOD of the hub (its Interval 11, 256 ms) [INF];
-  - behind a TT three transaction errors are reflected "as a stall status result" (§11.17.1, p.364; §11.20.4, p.393)
-    [PRIMARY]: the report-descriptor request the departing device never answered came back as a STALL (#28) [INF] - the
-    Competition Pro's known U7 drop (src/hal/usbhid/am_pad_quirk.h:5-7, on the Pico), which the worker's E15 recognises
-    only when the request fails other than by STALL (usb_enum.c:1072-1091);
-  - cc 36 on the interrupt IN is the split to a device no longer at its address (xHCI Table 6-90, p.469; §4.14.3.1, p.244)
-    [PRIMARY for the code, INF for the cause];
-  - the worker's port-change path takes a connection change that reads connected as an attach only: on a port whose child
-    is still live it starts the debounce (usb_enum.c:310-314), and the debounce's end enumerates only a port with no child
-    (usb_hub.c:133; usb_enum.c:288 for a root port), so the re-attached device was never enumerated and the dead child
-    never removed. A weaker alternative cause, recorded: the drop provoked by ClearFeature(ENDPOINT_HALT) [INF].
-- [PRIMARY + INF] The keyboard is not settled (INV 3): a NAKed interrupt IN is retried in the next service interval (xHCI
-  §4.14.3.1, p.244), which produces exactly S2's silence with no error; the mouse kept delivering through the same TT, so the
-  TT was not left broken. Candidates, none established: (a) the keys travel on the third HID interface, never armed
-  (usb_enum.c:680 arms the first two); (b) the device NAKs - a receiver whose keyboard is off or unpaired sends nothing
-  [INF from his answer; HYP for this receiver], or it needs a HID class request; (c) a VL805 defect on FS periodic splits (no
-  admitted source describes one; the joystick's cc 36 is explained without it).
+  eight fields); control transfers to both FS devices succeed through the TT. Not an FS/TT programming fault of the
+  contexts. (Comparing the fields with Linux's generic code is outside ADR-0088 S2's subjects: it would need his ruling, if
+  wanted; INV section 1, review N-9.)
+- [OBS + PRIMARY] At #35 the joystick's hub port reads PORT_CONNECTION 1, PORT_ENABLE 0 and C_PORT_CONNECTION 1 alone.
+  C_PORT_CONNECTION "is set when the PORT_CONNECTION bit changes because of an attach or detach detect event" (USB 2.0
+  §11.24.2.7.2.1, PDF p.459); PORT_ENABLE "may be set only as a result of a SetPortFeature(PORT_RESET) request" and is
+  cleared by, among others, "Disconnect detection" (§11.24.2.7.1.2, PDF p.456); C_PORT_ENABLE, set on a Port Error
+  (§11.24.2.7.2.2, PDF p.459), was not set. So a detach was detected on the port after its reset, and the port reads
+  connected again: a detach and an attach FOLDED INTO ONE STATUS PERIOD of the hub (its Interval 11, 256 ms) [INF from
+  PRIMARY + OBS].
+- [INF] WHEN the joystick left, and why, is inferred, not observed (review B-3, the coordinator's note): behind a TT a
+  control transaction's three errors are reflected "as a stall status result" (§11.17.1, PDF p.392) [PRIMARY for the
+  form], so the report-descriptor request the departing device never answered can come back as a STALL (#28) [INF]; this
+  matches the Competition Pro's known drop at that request on the Pico (src/hal/usbhid/am_pad_quirk.h:5-7, U7) [REPO, on
+  another host]. A weaker alternative cause, recorded: the drop provoked by ClearFeature(ENDPOINT_HALT) [INF].
+- [PRIMARY for the code, INF for the cause] cc 36 on the joystick's interrupt IN is a Split Transaction Error (xHCI Table
+  6-90, p.469; §4.14.3.1, p.244); in Interrupt IN sequencing the TT saves "trans_err" and returns an ERR handshake for a
+  failed full-/low-speed transaction (USB 2.0 §11.20.4, PDF p.421) [PRIMARY]; that the xHC reports such an ERR as cc 36
+  [INF]. Its cause at S2 - the device absent from its address, OR an FS periodic fault - is NOT established (below).
+  [DATED CORRECTION, 2026-11-25, draft 2, review B-1: draft 1 cited §11.20.4 for "as a stall status result", which is
+  §11.17.1's; §11.20.4 is moved here. Fixed, not worked around.]
+- [OBS + code] The worker's port-change path takes a connection change that reads connected as an attach only: on a port
+  whose child is still live it starts the debounce (usb_enum.c:310-314), and the debounce's end enumerates only a port with
+  no child (usb_hub.c:133; usb_enum.c:288 for a root port), so the re-attached device was never enumerated and the dead
+  child never removed.
+- [OBS + PRIMARY] FS PERIODIC DELIVERY THROUGH THE TT IS NOT SHOWN BY S2, AND INV 3's CANDIDATE (c) IS NOT EXCLUDED
+  (review B-3; the coordinator's note). [DATED CORRECTION, 2026-11-25, draft 2: draft 1 said (c) "is explained without"
+  and graded the receiver's silence as the NAK of an idle or unpaired keyboard. Fixed, not worked around.] The facts:
+  - no FS interrupt pipe delivered at S2: the joystick's gave cc 36 four times, the receiver's two gave nothing for 545 s;
+    the one periodic pipe that delivered through the TT is the LS mouse's [OBS];
+  - the receiver's if0 is 3/1/1, a boot keyboard (#24). HID 1.11 Appendix F.3 (PDF p.84): "The Boot Keyboard shall send
+    data reports when the interrupt in pipe is polled, even when there are no new key events. The Set_Idle request shall
+    override this behavior"; and §7.2.4 (PDF p.63): "The recommended default idle rate (rate when the device is
+    initialized) is 500 milliseconds for keyboards" [PRIMARY]. P3 sends no Set_Idle (A2.6). So a conforming boot
+    keyboard interface answers polls with reports whatever its keys - and, the receiver being the USB device, whatever the
+    state of the keyboard it serves [INF from PRIMARY]. 545 s of silence on if0 is therefore evidence AGAINST the polls
+    reaching it [INF], unless the receiver does not conform to F.3 [HYP];
+  - HID 1.11 §7.2.4's Set_Idle text, "this request causes the endpoint to NAK any polls on an interrupt in endpoint while
+    its current report remains unchanged" (PDF p.63), describes what Set_Idle causes; P3 sends none, so it does not
+    explain the silence [PRIMARY]. [DATED CORRECTION, 2026-11-25, draft 2, review B-3: draft 1 quoted it at "PDF p.62"
+    and concluded "an untouched keyboard NAKing is normal HID behaviour", contradicting F.3 and the ratified D11.4
+    (ADR-0090:694-697, "a keyboard may report while untouched"). Fixed, not worked around.];
+  - INV 3's candidates, regraded: (a) the keys travel on the third interface, never armed [HYP] - it does not explain if0's
+    silence; (b) the receiver NAKs every IN - because it waits for a HID class request [HYP], or does not conform to F.3
+    [HYP], or (draft 1's "a receiver whose keyboard is off or unpaired sends nothing") because its keyboard is off or
+    unpaired [HYP, against F.3 for if0]; (c) an FS periodic fault on this controller and TT - TDs on FS interrupt
+    endpoints behind the TT never completed, or completed with errors [HYP: no admitted source describes one; the review
+    found none in Linux's VL805 quirk list either (INV section 1: XHCI_VLI_HUB_TT_QUIRK covers FS non-periodic endpoints
+    only)] - which would explain BOTH FS devices' S2 at once, and the joystick's cc 36 with it.
+  S2 cannot separate (b) from (c). S2b's signatures do (A2.7, H34 and H35).
 - [OBS] What the host fake did not model (INV 4): an unanswered FS/LS control transfer behind a TT completing as STALL; a
   detach and an attach folded into one hub status change; cc 36 for an interrupt IN to an absent device; an FS receiver with
   three HID interfaces.
@@ -98,143 +145,253 @@ DECISIONS
 ---------
 
 A2.1 THE TWO ENUMERATION RULES (INV 2's fix 1 and 2; his "a").
-   RULE 1 (D12.3, D9 H9/H10, D8 E1): A CONNECTION CHANGE THAT READS CONNECTED ON A PORT WITH A LIVE CHILD IS A DETACH
-   FOLLOWED BY AN ATTACH. Precisely: when a root port's CSC, or a hub port's C_PORT_CONNECTION, is among the change bits
-   read and the port's connection status reads 1 (CCS / PORT_CONNECTION), and the port has a child slot, the worker (1)
-   treats the child as detached - its removal queued as on a disconnect (D12.4, reason detach), and an enumeration in
-   progress on that very port aborted as on a disconnect (the U7 wait of rule 2 included, so that wait ends with
-   rd=dropped) - then (2) treats the port as newly attached: connection 1 and the debounce of D8.2 started, the enumeration
-   queued at its end once the child is gone. Ground: C_PORT_CONNECTION is set only on an attach or a detach (USB 2.0
-   §11.24.2.7.2.1, p.431) [PRIMARY], so a change reading connected on a port that held a device is a detach and an attach
-   [INF, necessary]; CSC likewise ("Change in CCS", xHCI Table 5-27, p.376) [PRIMARY]. With no child, rule 1 is today's
-   attach. A change bit not among those read (PEC, OCC, PRC, the C_ bits of D9 H7 other than C_PORT_CONNECTION) is not a
-   connection change and rule 1 does not apply.
+   RULE 1 (D12.3, D9 H9/H10, D8 E1): A CONNECTION CHANGE THAT READS CONNECTED, ON A PORT WITH A LIVE CHILD AND NO LONGER
+   ENABLED, IS A DETACH FOLLOWED BY AN ATTACH. Precisely: when a hub port's C_PORT_CONNECTION, or a root port's CSC, is
+   among the change bits read, the port reads connected (PORT_CONNECTION / CCS = 1) and NOT enabled (PORT_ENABLE / PED =
+   0), and the port has a child slot, the worker (1) treats the child as detached - its removal queued as on a disconnect
+   (D12.4, reason detach), and an enumeration in progress on that port aborted as on a disconnect (so the U7 wait of rule
+   2 ends with rd=dropped) - then (2) treats the port as newly attached: connection 1 and the debounce of D8.2 started,
+   the enumeration queued at its end once the child is gone (the mechanism below). Ground: C_PORT_CONNECTION "is set ...
+   because of an attach or detach detect event" (USB 2.0 §11.24.2.7.2.1, PDF p.459) [PRIMARY]; PORT_ENABLE is set only by
+   a reset and cleared by "Disconnect detection" (§11.24.2.7.1.2, PDF p.456) [PRIMARY]; on a root port PED "shall
+   automatically be cleared to '0' by a disconnect event or other fault condition" (xHCI Table 5-27, p.372) [PRIMARY] and
+   CSC is "Change in CCS" (Table 5-27, p.376) [PRIMARY]. So a change reading connected on a not-enabled port that held an
+   enabled device is a detach and an attach [INF]. [DATED CORRECTION, 2026-11-25, draft 2, review C-1: draft 1 had no
+   enable condition and graded this "[INF, necessary]"; the grade is [INF]. Fixed, not worked around.]
+   - WITH THE PORT STILL ENABLED (PORT_ENABLE / PED = 1): the change cannot follow a disconnect since the port's last
+     reset (above), so it is a change left from before that reset (HR_GPS, usb_hub.c:305-326, clears only C_PORT_RESET;
+     review C-1): the change is cleared as H7 clears every C_ bit, a note what=cconn n=<port> is logged, the child is
+     kept [INF from PRIMARY].
+   - WITH NO CHILD: today's attach, unchanged.
+   - A change bit not among those read (PEC, OCC, PRC, the C_ bits of D9 H7 other than C_PORT_CONNECTION) is not a
+     connection change and rule 1 does not apply.
+   - THE SITES (review C-1): the hub's change path (usb_hub.c:237, through usbh_port_change, usb_enum.c:304-326); the U7
+     wait's port read, HB_W_CLR (usb_hub.c:464-475), which today calls usbh_port_change only for connected = 0 and gains
+     the rule-1 case; the root ports' Port Status Change path (usb_xhci.c:745, :876).
+   - THE ENUMERATION AFTER THE REMOVAL (review C-1): the debounce's end is one-shot (usb_enum.c:284-291, usb_hub.c:129-137),
+     and a slot's free (usbh_ws_free, usb_enum.c:466-494) clears the port's child without queuing the port again. So: at
+     a slot's free, a port with connection 1, its debounce over, not queued and now without a child gets its J_ENUM
+     queued (as the debounce's end would). Without it, a removal that runs after the 100 ms debounce (behind a J_ENUM that
+     waits 1 s under U7, for instance) would leave the re-attached device never enumerated.
+   - IDEMPOTENCE (review C-1): the guard at usb_enum.c:323 (no second J_REMOVE queued for a child) is extended to the
+     running job: no J_REMOVE is queued for a child whose J_REMOVE is the job running.
    RULE 2 (D11.4, spec E15): BEHIND A TT, A STALL ON GET_DESCRIPTOR(HID REPORT) TAKES THE WAIT-FOR-DISCONNECT PATH. When the
    device is LS or FS behind a HS hub (its Slot Context's Parent Hub Slot ID != 0: the transaction went through a TT) and
    the report-descriptor request completes with STALL (cc 6, after 6.11's control-pipe reset, ClearTTBuffer included), the
    worker waits as it does today for a failed request: up to USBH_DROP_MS = 1 s from the request for a disconnect of the
-   device - a disconnect, or by rule 1 a connection change on its port. If one comes: "rd=dropped", the VID:PID added to the
-   dropped list (never asked again in that boot), the slot removed (reason detach), the port re-enumerated at its next
-   attach without the request ("rd=skip"). If none comes by the bound: "rd=stall", the device kept (today's rule), the
-   next interface asked. Ground: §11.17.1 (p.364) "as a stall status result" [PRIMARY]: behind a TT a STALL is the form a
-   departure takes, so it cannot be read as a Request Error alone; on a root-port device (no TT) a STALL is a Request Error
-   only (§9.2.7, p.280), the wait not needed [INF]. THE SESSION'S CHOICE (A2-iv): the TT condition; if he removes it, every
-   device's report STALL waits 1 s (N41 then changes, K80 is dropped).
+   device - a disconnect, or by rule 1 a connection change on its port. If one comes: "rd=dropped cc=6", the VID:PID added
+   to the dropped list (never asked again in that boot), the slot removed (reason detach), the port re-enumerated at its
+   next attach without the request ("rd=skip"). If none comes by the bound: "rd=stall cc=6", the device kept (today's
+   rule), the next interface asked. Ground: §11.17.1 (PDF p.392) "as a stall status result" [PRIMARY]: behind a TT a STALL
+   is a form a departure can take, so it cannot be read as a Request Error alone; on a root-port device (no TT) a STALL is
+   the device's answer to a request it does not support ("If an unsupported or invalid request is made to a USB device,
+   the device responds by returning STALL in the Data or Status stage of the request", §9.4, PDF p.280; the Request Error,
+   §9.2.7, PDF p.275) [PRIMARY], the wait not needed [INF]. [DATED CORRECTION, 2026-11-25, draft 2, review B-1: draft 1
+   cited "§9.2.7, p.280"; p.280 is the PDF page of §9.4's sentence, §9.2.7 is on PDF p.275. Fixed, not worked around.]
+   THE SESSION'S CHOICE (A2-iv): the TT condition; if he removes it, every device's report STALL waits 1 s (N41 then
+   changes, K80 is dropped).
+   THE COST OF A GENUINE STALL BEHIND THE TT (review C-2): a device that STALLs the request and never disconnects costs 1 s
+   per armed interface, up to 4 s per device (A2.3's bound), the job engine serialised meanwhile (one job at a time, D8):
+   other ports' enumerations wait behind it [INF from D8].
+   THE RE-ENUMERATION BOUND (review C-2; THE SESSION'S CHOICE (A2-vii)): a drop detected later than 1 s after the request
+   (at S2 the folded change was read 237 ms after the STALL record, #28 -> #35, against a hub status Interval of 256 ms)
+   would give rd=stall, the pipe armed, cc 36 and its resets, then a rule-1 removal and a re-enumeration that asks the
+   request again - a cycle. So: a rule-1 detach of a device whose enumeration ended with rd=stall on some interface and
+   whose pipes counted zero reports puts its VID:PID on the dropped list (the "late drop"), so the re-enumeration skips
+   the request (rd=skip). Its cost: a device that genuinely STALLs and is later unplugged and replugged by hand within the
+   same boot is re-enumerated without the request, which P3 only logs (length and sum, D11.4). The alternative, a
+   per-port limit on re-enumerations, offered inside (A2-vii): it needs a counter and a window to choose, for no case S2
+   shows.
 
 A2.2 THE PARENT-PORT READ ON cc 36 / cc 4 BEFORE THE RESET LOOP: NOT TAKEN (THE SESSION'S CHOICE (A2-ii); INV 2's fix 3,
-   optional). The reason: (1) the two rules already end S2's failure: with rule 2 the departing joystick is never configured
-   with its interrupt pipe armed (the wait follows the report request, before E16), and with rule 1 the folded re-attach
-   removes the dead child, whose queued pipe reset is then dropped with the slot (usbh_job_purge, G3-F7); (2) the reset
-   loop it would shorten is bounded (three resets, then disarm, within 10 s: D13.1) and harmless - a reset of a pipe whose
-   device is gone fails and is counted; (3) the read is a new hub class request on an error path (GetPortStatus to the
-   parent while the hub's own status endpoint may report the same change), a new interleaving with D9 H7 to model, test and
-   mutate, for a case no S2 observation needs; (4) S2b reads whether it is needed (R-USB-PIPE-PARENT below). If he chooses
-   it: on an interrupt IN's cc 36 or cc 4 for a device behind a hub, GetPortStatus(parent port) first; a port showing
-   C_PORT_CONNECTION or not enabled skips the reset (the hub's change path removes or re-enumerates), else the reset as
-   today; spec 6.11, N39, two mutants.
+   optional). The reason: (1) the two rules already end S2's joystick sequence if it is a departure: with rule 2 the
+   departing joystick is never configured with its interrupt pipe armed (the wait follows the report request, before
+   E16), and with rule 1 the folded re-attach removes the dead child, whose queued pipe reset is then dropped with the slot
+   (usbh_job_purge, G3-F7); (2) the reset loop it would shorten is bounded (three resets, then disarm, within 10 s: D13.1)
+   and harmless - a reset of a pipe whose device is gone fails and is counted; (3) under candidate (c) the parent port
+   reads enabled with no change and the read would change nothing; (4) the read is a new hub class request on an error
+   path (GetPortStatus to the parent while the hub's own status endpoint may report the same change), a new interleaving
+   with D9 H7 to model, test and mutate, for a case no S2 observation needs; (5) S2b reads whether it is needed
+   (R-USB-PIPE-PARENT below). If he chooses it: on an interrupt IN's cc 36 or cc 4 for a device behind a hub,
+   GetPortStatus(parent port) first; a port showing C_PORT_CONNECTION or not enabled skips the reset (the hub's change path
+   removes or re-enumerates), else the reset as today; spec 6.11, N39, two mutants.
 
 A2.3 EVERY HID INTERFACE ARMED, UP TO FOUR (D11.2; INV 3 (a); his "l'attivazione della terza interfaccia HID").
    The first interrupt-IN endpoint of each of the first FOUR HID interfaces (class 3, alternate 0) of a device is armed,
    instead of the first two; a hub keeps its one status endpoint. A fifth or later HID interface is not armed and is
    logged (note what=ifmax n=<the HID interface count>, replacing note if3). THE SESSION'S CHOICE (A2-i): the bound 4 - the
    S2 receiver has three, two- and three-interface combination receivers are the common case [INF from S2 and the
-   devices at hand], and 4 leaves one spare without a fifth ring page.
+   devices at hand], and 4 leaves one spare without a fifth ring page. At S2b all three of the receiver's interfaces are
+   armed, so no ifx record is written for it; the if record of if2 carries its class triple, endpoint, mps and bInterval,
+   which is what INV section 5 asked (review N-2).
    The ring budget changes (D6.1): per slot the EP0 ring, FOUR interrupt-IN rings (A, B, C, D; a hub uses A) and the buffer
    page, so EIGHT pages per slot instead of six: 5 + 8 x 8 + 128 = 197 pages, 806,912 bytes (was 181, 741,376) [INF,
    arithmetic], 64 KiB more .bss in the USB-host image only (the USB-host ELF's .bss 11,099,640 + 65,536 = 11,165,176 bytes,
    below check_rpi4_boot_image.sh's bound 11,963,248 at the code commit [INF, arithmetic]); still below 0xC000_0000 (D6.1's
    check). The buffer page keeps the control area [0, 2048) and splits [2048, 4096) into four 512-byte report areas (was
    two of 1,024), so an armed endpoint's Max Packet Size is capped at 512 (the TRB Length = Max Packet Size, D11.2): an
-   interrupt-IN endpoint above 512 bytes is not armed and is logged (note what=mpsmax n=<its MPS>) - FS and LS interrupt
-   endpoints are at most 64 bytes ("64 bytes or less for full-speed", USB 2.0 §5.7.3, PDF p.76) [PRIMARY], so only a HS HID device with a large endpoint is
-   affected, none of S2's. Each ring stays one 128-TRB segment with its upper half zero (TRB_OVERFETCH, D7.6). Why pages,
-   not smaller rings packed two to a page: the upper-half-zero rule of every ring page (spec 4.1) is the TRB_OVERFETCH
-   model, and a page shared by two rings breaks it. The Input Context already holds 32 endpoint contexts; Context Entries
-   = the largest DCI armed (spec E13), unchanged. U10's ranges (usbh_dma, usbh_state) contain the larger block; usbh_state
-   grows by two pipe records per slot (its size stays a multiple of 128, _Static_assert'ed).
+   interrupt-IN endpoint above 512 bytes is not armed and is logged (note what=mpsmax n=<its MPS>, and its ifx record) - FS
+   and LS interrupt endpoints are at most 64 bytes ("64 bytes or less for full-speed", USB 2.0 §5.7.3, PDF p.76) [PRIMARY],
+   so only a HS HID device with a large endpoint is affected, none of S2's; the case has its scenario (N46) and mutant
+   (K94) (review N-7). Each ring stays one 128-TRB segment with its upper half zero (TRB_OVERFETCH, D7.6). Why pages, not
+   smaller rings packed two to a page: the upper-half-zero rule of every ring page (spec 4.1) is the TRB_OVERFETCH model,
+   and a page shared by two rings breaks it. The Input Context already holds 32 endpoint contexts; Context Entries = the
+   largest DCI armed (spec E13), unchanged. U10's ranges (usbh_dma, usbh_state) contain the larger block; usbh_state grows
+   by two pipe records per slot (its size stays a multiple of 128, _Static_assert'ed).
 
-A2.4 TWO DIAGNOSTIC RECORDS FOR THE KEYBOARD (his "due righe di log in più per capire la tastiera"; INV 5).
+A2.4 TWO DIAGNOSTIC RECORDS (his "due righe di log in più per capire la tastiera"; INV 5).
    (1) "ifx": for every interface of alternate 0 of a non-hub device that is NOT armed - a non-HID class, a HID interface
        beyond the bound, an endpoint above 512 bytes, or no interrupt-IN endpoint - one record: slot, interface number,
-       class triple, bNumEndpoints, and its first endpoint's address, bmAttributes, wMaxPacketSize and bInterval ("-"
-       when it has none). With the armed interfaces' "if" records (unchanged), every interface's class triple and
-       endpoint is logged. [CONV]
+       class triple, bNumEndpoints, and its first endpoint's address, bmAttributes, wMaxPacketSize and bInterval. The
+       endpoint fields read "-" when bNumEndpoints is 0 or the endpoint address is 0 - never from mps = 0 or bInterval =
+       0, both legal values (review N-3). With the armed interfaces' "if" records (unchanged), every interface's class
+       triple and endpoint is logged. [CONV]
    (2) "epst": the Output Endpoint Context of every armed interrupt pipe, read by core 3 after usbh_hw_civac of the context
-       (D6.2's rule for controller-written memory): its EP State (dword 0 bits 2:0, Table 6-8, p.413) [PRIMARY], its TR
-       Dequeue Pointer's low dword (dwords 2, bits 31:4, p.416) [PRIMARY], with the ring's enqueue index, the pipe's
-       completion count since its arming and its last completion code. Written at core 3's own times 60 s, 120 s, ...,
-       600 s from its start (ten snapshots), every armed pipe of every slot each time (at most 8 x 4 = 32 records a
-       snapshot, drained in two status lines by D14.3's bound) [CONV]. THE SESSION'S CHOICE (A2-iii): the times. They
-       follow the S2b sheet's instruction to press keys after the demo starts (about a minute in) and leave nine snapshots
-       after it, so "a status line after input" holds; the reading: a pipe whose TR Dequeue does not move between two
-       snapshots, with EP State 1 (Running) and count 0, has its one TD pending - the device NAKs every IN (xHCI
-       §4.14.3.1, p.244) [PRIMARY for the controller's behaviour]; a Halted state (2) or an Error state shows a fault
-       the err records may not have named; a count > 0 names the interface that delivers. Core 3 only: no MMIO read
-       (the context is DMA memory), no per-line cost on core 0 beyond the drain.
+       (D6.2's rule for controller-written memory): its EP State (dword 0 bits 2:0, Table 6-8, p.413) [PRIMARY], with the
+       ring's enqueue index, the pipe's completion count n since its arming and its last completion code, and the TR
+       Dequeue Pointer's low dword (dword 2 & ~0xF, p.416) AS INFORMATION ONLY: as Output, the field "shall be undefined
+       when the endpoint is not in the Halted or Stopped states" (Table 6-10, p.416) [PRIMARY], and EP State 1 (Running)
+       also covers an endpoint waiting for a doorbell (Table 6-8, p.413) [PRIMARY]; Linux sets XHCI_EP_CTX_BROKEN_DCS for
+       the VL805 ("xHC write-back of the DCS field in the hardware dequeue pointer is wrong"; rpi xhci-pci.c:468,
+       xhci-ring.c:678-684, blobs 0757c969..., dee30221...) [HYP, admitted "VL805 quirks"] - the DCS bit is masked, and no
+       reading rests on deq unless the state is 2 (Halted) or 3 (Stopped) (review B-2, N-11). [DATED CORRECTION,
+       2026-11-25, draft 2, review B-2: draft 1 read "a TR Dequeue that does not move" as a pending TD; undefined while
+       Running. Fixed, not worked around.] Written at core 3's own times 60 s, 120 s, ..., 600 s from its start (ten
+       snapshots), every armed pipe of every slot each time (at most 8 x 4 = 32 records a snapshot) [CONV]. THE SESSION'S
+       CHOICE (A2-iii): the times. They follow the S2b sheet's instruction to press keys after the demo starts (about a
+       minute in) and again a minute later, and leave snapshots after both. The reading (A2.7, H35): a pipe with EP State 1,
+       n = 0 in two successive snapshots, its enqueue index showing its one TD posted (enq one past the arming position, 1 for
+       the fresh ring of an enumeration: the TRB written at arming, none since), and no err record for its slot, has had no TD completed: NOT SEPARABLE among a device NAKing every IN
+       (xHCI §4.14.3.1, p.244, a NAKed IN retried in the next service interval) [PRIMARY for the controller's behaviour] and
+       a TD never scheduled; a Halted state (2) or an Error state (4) shows a fault the err records may not have named; n
+       > 0 names the interface that delivers. Core 3 only: no MMIO read (the context is DMA memory), no per-line cost on
+       core 0 beyond the drain.
+   THE DRAIN (review C-7): D14.3 drains at most 512 bytes and 16 records per status line (usb_boot.c:483-484, :1185). An
+   epst line is about 73 bytes ("[USBH] epst t=60000 slot=2 dci=3 st=1 deq=0x00b7f010 enq=1 n=0 cc=0 #61", CR LF) and 96 at
+   most, so 5 to 7 fit a status line and the byte budget, not the record count, binds: a snapshot of 32 records takes 5 to
+   7 status lines; S2b's six pipes (the hub's status endpoint, the mouse's one, the receiver's three, the joystick's one)
+   take one, two at most [INF, arithmetic]. [DATED CORRECTION, 2026-11-25, draft 2, review C-7: draft 1 said 32 records
+   drain "in two status lines". Fixed, not worked around.] The worst case against the 256-record ring (usb_cells.h:32):
+   S2's whole tree enumeration wrote 30 records (#1-#30); for a full tree of 8 slots whose devices have at most 8
+   interfaces each, at most 8 x (3 port/addr + 4 hid + 1 dev + 8 if/ifx + 2 notes) = 144 records, plus one snapshot's 32,
+   is 176 < 256 even with nothing drained in between [INF, arithmetic]. Beyond it (a device with more interfaces), the
+   ring's loss is counted (stat.lost; 7.2's lost line; G1 explains the gap): no record is lost unrecorded.
 
 A2.5 THE WIRELESS RECEIVER (his answer).
-   Fact [OBS, his answer]: the FS device 3151:4011 is a receiver; its keyboard's power and pairing during S2 are unobserved.
-   Consequence [INF; HYP for this receiver]: a receiver may answer every interrupt IN with NAK until a paired, powered
-   keyboard sends a key - exactly S2's silence; so T3's keyboard clause cannot be read without his statement that the
-   keyboard was on, paired and used. Therefore: (1) the S2b sheet asks him, BEFORE power-on, to switch the keyboard on and
-   make sure it is paired with its receiver (a key that works on his PC with the same receiver is enough), and to press keys
-   during the run; after the run he states "tastiera accesa e associata: si/no"; (2) read_s2.py gains the input --kbd si|no
-   (THE SESSION'S CHOICE (A2-v)) and the row KBD INFO printing it; with --kbd no the keyboard's clauses of T3 and H35 are
-   NOT-REACHED and T3 is judged on the mouse and the joystick; with si they are judged as today. If he refuses (A2-v), T3
-   stays three devices whatever his statement, and a silent keyboard FAILS S2b however it is explained.
+   Fact [OBS, his answer]: the FS device 3151:4011 is a receiver; its keyboard's power, pairing and use during S2 are
+   unobserved. Consequence, after review B-3: under HID 1.11 F.3 the receiver's boot-keyboard interface (if0) reports when
+   polled whatever the keyboard does [INF from PRIMARY]; the keyboard's state can matter only to a receiver that does not
+   conform (it NAKs until its keyboard sends) [HYP] and to the non-boot interfaces. So his statement does not decide T3 by
+   itself; it decides how a zero count is read (review C-4). Therefore: (1) the S2b sheet asks him, BEFORE power-on, to
+   switch the keyboard on and make sure it is paired with its receiver (a key that works on his PC with the same receiver
+   is enough), and to press keys during the run; after the run he states "tastiera accesa, associata e usata: si/no" (one
+   wording throughout: review C-4); (2) read_s2.py gains the REQUIRED input --kbd si|no, as --demo is (review N-8), and the
+   row KBD INFO printing it; the reading of H35's zero counts uses it (A2.7).
+   WHAT HIS STATEMENT DOES TO T3 (A2-v), PUT TO HIM NEUTRALLY (his sheet's question 3; review C-4):
+   (a) with --kbd no, the keyboard's clauses of T3 (and H23) are NOT-REACHED and T3 is judged on the mouse and the joystick
+       (draft 1's text). Consequence: T3 and AT-10 can PASS on two devices, and R0568 could freeze without the keyboard
+       having delivered on the Pi; it changes ADR-0090 D15's T3 ("for each of the three devices") and moves the keyboard's
+       part of the acceptance to P4's sitting.
+   (b) with --kbd no, S2b is INVALID and repeated once, with the keyboard on, paired and used. Consequence: a possible
+       second boot; D15's T3 unchanged.
+   (c) T3 stays "for each of the three devices" whatever his statement; --kbd changes only how H35 reads a zero count.
+       Consequence: with --kbd no and a silent receiver, S2b FAILS on T3 and a further boot follows the correction; D15's
+       T3 unchanged.
+   THIS TEXT IS WRITTEN WITH (c), because it leaves D15's ratified T3 as it is (the smallest change to ratified text); with
+   (a) or (b) the spec delta's A14 and the S2b sheet's outcome table change as each says.
 
-A2.6 NO HID CLASS REQUEST IS ADDED (THE SESSION'S CHOICE (A2-vi); A GENUINELY OPEN POINT, put to him in his sheet).
-   SET_IDLE and SET_PROTOCOL (HID 1.11 §7.2.4, §7.2.6; spectxt/hid1_11.pdf.txt, PDF pages 62-64) are not sent. The texts,
-   as held: Set_Idle "causes the endpoint to NAK any polls on an interrupt in endpoint while its current report remains
-   unchanged" (PDF p.62) [PRIMARY] - so an untouched keyboard NAKing is normal HID behaviour, and only a key press can be
-   read; Set_Protocol: "When initialized, all devices default to report protocol. However the host should not make any
-   assumptions about the device's state and should set the desired protocol whenever initializing a device" (PDF p.64)
-   [PRIMARY: a SHOULD, for "devices in the boot subclass"]. The session's reason for not sending it in P3: the protocol
-   chooses the report FORMAT, not whether reports are sent, and P3 counts transfers without decoding them (D11.2; the
-   decode is P4's, which will set the protocol it decodes); a request added now would be a second change in the very path
-   S2b must read, and its effect could not be separated from the arming of the third interface. The epst snapshots tell a
-   NAKing device from a delivering one; if S2b shows a powered, paired, USED keyboard NAKing on every pipe, the class
-   request is the next release's first candidate (R-USB-HID-CLASSREQ). If he chooses to add it now: SET_PROTOCOL(report,
-   1) to every armed boot-subclass HID interface after E15 (bmRequestType 21h, bRequest 0Bh, wValue 1, wIndex the
-   interface), its STALL accepted and logged, no SET_IDLE (its default for a keyboard is the 500 ms rate, D11.4's note);
-   spec E15a, one scenario, one mutant; H35's "NAK" signature then excludes "a class request it waits for".
+A2.6 NO HID CLASS REQUEST IS ADDED IN THIS TEXT (A2-vi; A GENUINELY OPEN POINT, his sheet's question 2, put neutrally).
+   The texts, as held (HID 1.11; review B-3): Set_Idle "causes the endpoint to NAK any polls on an interrupt in endpoint
+   while its current report remains unchanged" and "The recommended default idle rate (rate when the device is initialized)
+   is 500 milliseconds for keyboards" (§7.2.4, PDF p.63) [PRIMARY]; Set_Protocol: "When initialized, all devices default to
+   report protocol. However the host should not make any assumptions about the device's state and should set the desired
+   protocol whenever initializing a device" (§7.2.6, PDF p.64) [PRIMARY: a SHOULD]; F.3 (PDF p.84): "The Boot Keyboard
+   shall send data reports when the interrupt in pipe is polled, even when there are no new key events" [PRIMARY]; F.4
+   (PDF p.85), under "Keyboard: Non-USB Aware System Design Requirements": "The system shall issue a Set_Protocol request to
+   the keyboard after configuring the keyboard device" [PRIMARY, its scope the non-USB-aware (BIOS) system, not a host such
+   as this one]. [DATED CORRECTION, 2026-11-25, draft 2, review B-3: draft 1 quoted Set_Idle at "PDF p.62", read it as
+   making an idle keyboard's NAK normal, and did not cite F.3 or F.4. Fixed, not worked around.]
+   (a) NO REQUEST IN P3 (this text). Reason: P3 counts transfers without decoding them (D11.2; the decode is P4's, which
+       will set the protocol it decodes); that the protocol changes the reports' format and not whether they are sent is
+       an INFERENCE from §7.2.6 [INF]; a request added now would be a second change in the very path S2b reads, and its
+       effect could not be separated from the arming of the third interface. Cost: if the receiver waits for the request
+       [HYP], S2b fails on the keyboard and the request is the next release's first candidate (R-USB-HID-CLASSREQ), with a
+       further boot.
+   (b) SET_PROTOCOL(report) NOW: to every armed boot-subclass HID interface after E15 (bmRequestType 21h, bRequest 0Bh,
+       wValue 1, wIndex the interface), its STALL accepted and logged, no SET_IDLE (the device's default rate applies,
+       D11.4's note); spec E15a, one scenario, one mutant. Benefit: §7.2.6's SHOULD is followed, and if the receiver waits
+       for the request [HYP], the keyboard could pass at S2b without a further boot. Cost: a second change in the path S2b
+       reads; H35's "NAK" signature then no longer includes "a class request it waits for".
+   Under candidate (c) (an FS periodic fault), neither option changes S2b's FS pipes [INF].
 
 A2.7 THE HYPOTHESES (P3's register continues after H31), each with its S2b signature written before the sitting.
-   H22 CHANGED: the sockets-to-ports map, information only. S2 read mouse 1, keyboard 3, joystick 4 and the replug on 4
-       (the plan said 1/2/3 and 4). S2b check: INFO, the ports printed beside the sockets the sheet names; no verdict.
-   H23 CHANGED: per-device counts > 0 for the devices he used; with --kbd no, the keyboard NOT-REACHED.
+   H22 CHANGED: the sockets-to-ports map, information only. S2 read mouse 1, receiver 3, joystick 4 and the replug on 4
+       (the plan said 1/2/3 and 4); which socket he used for the replug is asked after S2b (review N-5). S2b check: INFO,
+       the ports printed beside the sockets the sheet names and his answer; no verdict.
+   H23 CHANGED: per-device counts > 0 for the three devices (as T3 under A2-v (c); under (a), the keyboard NOT-REACHED with
+       --kbd no).
    H32 THE DROP BEHIND THE TT SHOWS AS A STALL. Fact: the Competition Pro's departure at its report-descriptor request
-       completes, behind the VL805's TT, as STALL, and its re-attach folds into one hub status change. Witness: USB 2.0
-       §11.17.1 p.364 [PRIMARY for the form], S2's #28/#35 [OBS, one boot]. S2b check: CONFIRMED when 0079:181C's first
-       enumeration ends "hid ... rd=dropped" within 1 s of its request with a gone reason=detach, followed by a reset of
-       the same port and an enumeration with "rd=skip"; REFUTED when "rd=stall" is logged for it (no disconnect within 1 s:
-       a genuine STALL, the device kept), the values printed; NOT-REACHED without a Competition Pro.
-   H33 THE FOLDED CHANGE IS A DETACH AND AN ATTACH. Fact: a hub port's C_PORT_CONNECTION with PORT_CONNECTION 1 on a port
-       whose child is live means the device left and came back. Witness: §11.24.2.7.2.1 p.431 [PRIMARY]; #35 [OBS]. S2b
-       check: CONFIRMED when such a port record is followed by the child's gone reason=detach and a reset record on the
-       same port; INFO "not seen" when no such change occurs (it is not a PASS condition: a device that does not drop
-       produces none).
-   H34 FS INTERRUPT IN THROUGH THE VL805's TT. Fact: FS interrupt-IN splits through the internal hub's TT deliver. Witness:
-       the LS mouse at S2 [OBS] and xHCI's periodic split model [PRIMARY]; the VL805 for FS [HYP]. S2b check: CONFIRMED
-       when the joystick's enumeration without the report request counts reports > 0 with no cc 36; REFUTED when cc 36
-       recurs on a device whose port shows no connection change within the following second - then INV 3 (c), a VL805
-       FS periodic defect, stands, and a corrective with its own investigation follows (R-USB-FS-PERIODIC); with no
-       report and no cc 36, read with H35.
-   H35 THE RECEIVER KEYBOARD. Fact: with its keyboard on, paired and used, the receiver delivers reports on one of its
-       armed interfaces. Witness: his answer [OBS], HID 1.11 [PRIMARY for the class], the device [HYP]. S2b check, with
-       --kbd si: CONFIRMED when some armed pipe of 3151:4011 counts > 0 (its epst record names the DCI, hence the
-       interface); REFUTED "NAK" when every armed pipe of it shows, in two successive epst snapshots after t = 60 s, EP
-       State 1, the same TR Dequeue and count 0 - the receiver NAKs every IN: a class request it waits for (A2.6), a
-       pairing the session cannot see, or a VL805 FS periodic defect, NOT SEPARABLE by S2b (one observation, no
-       separator); REFUTED "halted" when an epst state is 2 or above. With --kbd no: NOT-REACHED.
+       completes, behind the VL805's TT, as STALL. Witness: USB 2.0 §11.17.1, PDF p.392 [PRIMARY for the form], S2's
+       #28/#35 [OBS, one boot; the timing INF]. S2b check (review C-3, C-2): CONFIRMED when 0079:181C's first enumeration
+       logs "hid ... rd=dropped cc=6" within 1 s of its request, then its gone reason=detach, a reset of the same port and
+       an enumeration with "rd=skip"; INFO "drop not as STALL" when rd=dropped carries another cc (revision 5's path);
+       REFUTED "genuine STALL" when rd=stall cc=6 is logged and no connection change on its port follows within 10 s (the
+       device kept); REFUTED "late drop" when rd=stall cc=6 is followed by a rule-1 detach on its port (then A2-vii's
+       dropped-list entry and the re-enumeration with rd=skip); NOT-REACHED without a Competition Pro.
+   H33 THE FOLDED CHANGE IS A DETACH AND AN ATTACH. Fact: a hub port's C_PORT_CONNECTION with PORT_CONNECTION 1 and
+       PORT_ENABLE 0 on a port whose child is live means the device left and came back. Witness: §11.24.2.7.2.1 and
+       §11.24.2.7.1.2 (PDF p.459, p.456) [PRIMARY]; #35 [OBS]. S2b check (review C-3): CONFIRMED when such a port record is
+       followed by the child's gone reason=detach, a reset of the same port, a NEW addr record and then a dev record with
+       the same VID:PID on the same port; REFUTED when, after it, the reset or the address fails (an err record at H8 or
+       E3-E7 on that port, or no addr record); INFO "not seen" when no such change occurs; INFO "enabled, kept" for a
+       C_PORT_CONNECTION read with PORT_ENABLE 1 (note what=cconn).
+   H34 FS PERIODIC DELIVERY THROUGH THE VL805's TT (CHANGED from draft 1; the coordinator's note, review B-3). Fact: FS
+       interrupt-IN TDs behind the internal hub's TT complete with data. Witness: the LS mouse at S2 [OBS] and xHCI's
+       periodic split model [PRIMARY]; for FS, S2 is evidence AGAINST, not for: no FS pipe delivered (CONTEXT) [OBS +
+       INF]; so candidate (c) is NOT excluded by S2. S2b has two FS periodic witnesses, independent of the joystick's drop
+       and of the keyboard's state: (W1) the joystick's pipe after a correct enumeration (rd=skip after rule 2, or rd=stall
+       with the device kept), present (no connection change on its port for 10 s after its arming); (W2) the receiver's
+       if0, a boot keyboard that under HID 1.11 F.3 reports when polled. S2b check: CONFIRMED when any FS pipe behind the
+       TT (the receiver's or the joystick's) counts n > 0 with no cc 36; REFUTED - pointing to (c) - when W1 and W2 both
+       count zero while the LS mouse counts > 0, with the joystick's pipe either giving cc 36 with no connection change
+       on its port within the following second, or showing epst EP State 1 with n = 0, and the receiver's pipes showing
+       EP State 1 with n = 0 in two successive snapshots; NOT SEPARABLE when only one witness is reached (W1 not reached:
+       no correct joystick enumeration; W2: an epst state 2 or above on if0) - read with H32 and H35.
+       WHAT FOLLOWS IF H34 IS REFUTED: S2b FAILS T3 (and T5); R0568 does not pass; the correction is not designed in this
+       amendment, because no admitted primary source describes an FS periodic fault on this controller or TT: the next
+       step is an investigation (gate-deep-investigation) of FS interrupt-IN through the VL805's TT against xHCI 1.2c's
+       periodic and split rules, USB 2.0 §11.18-11.20 and the admitted VL805 quirk source, its findings brought to him
+       before any design (R-USB-FS-PERIODIC). If H34 is CONFIRMED, (c) is excluded for that boot and the remaining zeros
+       are device-specific (H32, H35).
+   H35 THE RECEIVER'S PIPES (CHANGED from draft 1; review B-2, B-3). Fact: the receiver delivers reports on its armed
+       interfaces when polled - on if0 whatever its keyboard does (F.3), on the others when the keyboard is used [HYP for
+       this receiver]. Witness: HID 1.11 F.3 (PDF p.84) [PRIMARY for the class], his answer [OBS], the device [HYP]. S2b
+       check, read from the counts WHATEVER --kbd says: CONFIRMED when some armed pipe of 3151:4011 counts n > 0 (its epst
+       or if record names the DCI, hence the interface; n > 0 on any of its pipes also confirms FS periodic delivery
+       through the TT: H34); REFUTED "no TD completed" when every armed pipe of it shows, in the capture's last two epst
+       snapshots (both at t >= 120 s), EP State 1, n = 0, enq one past its arming (its one TD posted) and no err record for its slot -
+       NOT SEPARABLE among: a class request it waits for (A2.6) [HYP], a receiver not conforming to F.3 [HYP], a keyboard
+       off or unpaired (only with --kbd no) [HYP], and a TD never scheduled, i.e. candidate (c) (read with H34) [HYP]; deq
+       printed, not used; REFUTED "halted" when an epst state of one of its pipes is 2 or above; NOT-REACHED "capture
+       short" when the capture holds fewer than two epst snapshots at t >= 120 s (the capture is still VALID by section
+       8's INVALID rules, which end at 120 s; review C-6).
+       [DATED CORRECTION, 2026-11-25, draft 2, review B-2: draft 1's "NAK" signature rested on an unmoved TR Dequeue,
+       undefined while Running. Fixed, not worked around.]
 
-A2.8 THE HOST PROOF (SPEC6 B5-B8): the fake gains four models (INV 4) - (F1) an LS/FS control transfer behind a TT that the
-   device does not answer (it departs) completes with STALL, cc 6, after the TT's three errors (§11.17.1); (F2) a detach
-   and an attach folded into one hub status period: the port reads connected, not enabled, C_PORT_CONNECTION (st 0x0101,
-   ch 0x0001), the device in the Default state; (F3) an interrupt IN to an absent device behind a TT completes cc 36, not
-   cc 4; (F4) an FS receiver with three HID interfaces (3/1/1 ep 0x81 mps 8, 3/0/0 ep 0x82 mps 16, 3/0/0 ep 0x83 mps 8, the
-   last triple the fake's own [CONV]: S2 did not log it), the interface carrying the keys a scenario field, and an
-   unpaired variant that NAKs every IN. T-ENUM gains N36-N42 (SPEC6 B6); the mutants K77-K90 (SPEC6 B8).
+A2.8 THE HOST PROOF (SPEC6 B5-B9): the fake gains five models (INV 4, and the review) - (F1) an LS/FS control transfer
+   behind a TT that the device does not answer (it departs) completes with STALL, cc 6, after the TT's three errors
+   (§11.17.1); (F2) a detach and an attach folded into one hub status period: the port reads connected, not enabled,
+   C_PORT_CONNECTION (st 0x0101, ch 0x0001), the device in the Default state; (F3) an interrupt IN to an absent device
+   behind a TT completes cc 36, not cc 4 [CONV, from S2's one boot: an observation whose cause is INF, candidate (c) not
+   excluded]; (F4) an FS receiver with three HID interfaces (3/1/1 ep 0x81 mps 8, 3/0/0 ep 0x82 mps 16, 3/0/0 ep 0x83 mps
+   8, the last triple the fake's own [CONV]: S2 did not log it), conforming to F.3 by default (if0 reports every Interval
+   when polled), the interface carrying the keys a scenario field, and a variant that NAKs every IN; (F5) FS periodic TDs
+   behind the TT never completed (the fake's controller never schedules them; LS and control unaffected) [CONV: a model of
+   S2b's REFUTED signature for the reader's tests, NOT a model of a mechanism]. The fake's Output Endpoint Context
+   write-back for interrupt endpoints writes EP State on every change and TR Dequeue only on entering Halted or Stopped;
+   while Running the field holds a value that changes at every write-back, unrelated to progress [CONV], so no reading
+   can rest on it (review B-2). T-ENUM gains N36-N48 (SPEC6 B6); the mutants K77-K99 (SPEC6 B8). The models are built from
+   the primary texts and S2's observations; no ADR-0088 S2 (secondary) source is used for them (review N-6).
 
 
 ALTERNATIVES CONSIDERED (Manifest §7.5)
@@ -244,9 +401,11 @@ ALTERNATIVES CONSIDERED (Manifest §7.5)
   fail again on the keyboard).
 - His Question 2 (c), a read-only boot first with the diagnostic records: refused by his "a" ("una seduta in più, contro la
   regola di ridurre i run sulla scheda").
-- Rule 1 requiring PORT_ENABLE = 0 as well: weaker evidence than the change bit itself (§11.24.2.7.2.1 makes any connection
-  change on an occupied port a departure); rejected, the enable bit is printed in the port record anyway.
+- Rule 1 WITHOUT the enable condition (draft 1): it would remove a fresh child on a C_PORT_CONNECTION left from before its
+  reset (review C-1); replaced by the condition, which §11.24.2.7.1.2 grounds. [DATED CORRECTION, 2026-11-25, draft 2:
+  draft 1 rejected the enable condition as "weaker evidence than the change bit itself". Fixed, not worked around.]
 - Rule 2 for every device (no TT condition): possible (A2-iv), at a 1 s wait on a root-port device's genuine STALL.
+- The re-enumeration bound as a per-port limit, not the dropped list (A2-vii): offered.
 - The parent-port read on cc 36 / cc 4 (A2.2): not taken, its form written for him to choose.
 - Arming every HID interface without a bound: the DMA block and usbh_state would have no fixed size (ADR-0090 D6's
   rule); rejected. A bound of 3 (S2's receiver exactly): no spare; a bound of 4 with 1,024-byte report areas: ten pages
@@ -254,10 +413,12 @@ ALTERNATIVES CONSIDERED (Manifest §7.5)
   inside (A2-i).
 - The epst record on every status line, or on every completion: a log volume the 256-record ring and D14.3's drain bound
   would not carry for three devices; snapshots instead (A2-iii).
-- SET_PROTOCOL now (A2.6): HID 1.11 says the host "should set the desired protocol"; not taken in P3 for the reason A2.6
-  gives; offered to him as a genuinely open point. SET_IDLE: not offered (its effect is the reporting rate, D11.4).
-- Comparing the endpoint fields with Linux's generic code: outside ADR-0088 S2's subjects (88A2 admitted one subject only);
-  not needed - the primary text settled every field (INV 1).
+- SET_PROTOCOL now (A2.6 (b)): put to him neutrally. SET_IDLE: not offered (its effect is the reporting rate, D11.4; with
+  F.3, sending it could only reduce if0's reports).
+- A design for candidate (c) now: none, because no admitted primary source describes such a fault; an investigation
+  first if S2b points to it (H34).
+- Comparing the endpoint fields with Linux's generic code: outside ADR-0088 S2's subjects; it needs his ruling, if wanted
+  (his sheet says so in one line; review N-9); the primary text settled every field (INV 1).
 - A test boot on the RP2040 path with the same receiver: not a P3 question, and a further sitting.
 
 
@@ -268,8 +429,8 @@ ADR-0090 and its A1 but for the clauses below; core 0's part entirely (D3, D13.7
 work: the new records are drained like the others); the option, its refusals and every default image (D2.3: off is
 byte-identical); U1-U12 and their check (no new instruction class; the epst read is a DMA read after civac through the
 seam); the event stream, the poll and its pace; the LS/FS convention (A1.3.5, now H31 CONFIRMED); the PSI rules (A1.3, H30
-CONFIRMED); the hub order (D9.3); the token (D8.1); 6.11's pipe reset; the TT quirk; S2b's devices (the same three); the
-Manifest and the Roadmap.
+CONFIRMED); the hub order (D9.3); the token (D8.1); 6.11's pipe reset; the TT quirk; section 8's INVALID rules; D15's T3
+(under A2-v (c)); S2b's devices (the same three); the Manifest and the Roadmap.
 
 
 RATIFIED TEXT THAT CHANGES (dated notes placed in docs/adr/0090-*.md at R0568's Gate 3, after ratification)
@@ -278,15 +439,15 @@ RATIFIED TEXT THAT CHANGES (dated notes placed in docs/adr/0090-*.md at R0568's 
 | where | ratified text | change |
 | status | Amendment A1 RATIFIED 2026-11-24 | a dated note: "Amendment A2 RATIFIED <date> (<his words>), text at <commit>" |
 | D6.1 | "six pages per slot ... two interrupt-IN rings, one buffer page ... 5 + 48 + 128 = 181 pages, 741,376 bytes" | "eight pages per slot, four interrupt-IN rings ...; 5 + 64 + 128 = 197 pages, 806,912 bytes (A2.3)" |
-| D8.2 / D8 E1 | the debounce on a connection | note: "a connection change on a port with a live child is a detach then an attach (A2.1 rule 1)" |
+| D8.2 / D8 E1 | the debounce on a connection | note: "a connection change on a not-enabled port with a live child is a detach then an attach; at a slot's free, a connected port past its debounce is enumerated (A2.1 rule 1)" |
 | D9.4 / H9-H10 (spec) | "a connection (bit 0 set, C_PORT_CONNECTION seen): E1's debounce ..."; "a disconnect (bit 0 clear ...)" | note: rule 1 (A2.1) |
 | D11.2 | "the first interrupt-IN endpoint of each of the first two HID interfaces" | "... of the first four HID interfaces (A2.3); a fifth: note ifmax; an endpoint above 512 bytes: note mpsmax" |
-| D11.4 | "If the device disconnects within 1 s of the request, the worker records 'rd=dropped' ..." | note: "and behind a TT a STALL on the request takes the same wait (A2.1 rule 2)" |
+| D11.4 | "If the device disconnects within 1 s of the request, the worker records 'rd=dropped' ..." | note: "and behind a TT a STALL on the request takes the same wait; a late drop puts the VID:PID on the dropped list (A2.1 rule 2)" |
 | D12.3 | "Hub ports: D9.4; a connection change starts the debounce of D8.2." | note: rule 1 (A2.1) |
-| D14.1 | the record types | note: "ifx and epst (A2.4); notes ifmax, mpsmax (A2.3)" |
-| D15 | the sitting S2 | note: "S2 read 2026-11-25, FAIL (T3, T5); S2b (A2.5, docs/gate4/sitting_plan_s2b.txt)" |
+| D14.1 | the record types | note: "ifx and epst (A2.4); notes ifmax, mpsmax, cconn (A2.1, A2.3); hid's cc (A2.7 H32)" |
+| D15 | the sitting S2 | note: "S2 read 2026-11-25, FAIL (T3, T5); S2b (A2.5, docs/gate4/sitting_plan_s2b.txt); T3 as his A2-v answer" |
 | hypothesis register | H18-H31 | H22, H23 changed; H32-H35 new (A2.7) |
-| conventions table | - | new rows: the bound four and the 512-byte areas (A2.3); the ifx and epst records and the snapshot times (A2.4); his keyboard statement (A2.5) |
+| conventions table | - | new rows: the bound four and the 512-byte areas (A2.3); the ifx and epst records and the snapshot times (A2.4); his keyboard statement (A2.5); the late drop (A2.1) |
 | Register | - | the rows below |
 | conventions "two HID interfaces armed per device" row | "two HID interfaces armed per device; ... 'dropped' if detached within 1 s" | "four ...; and behind a TT a STALL waits the same 1 s (A2.1, A2.3)" |
 | spec (usb_host.md revision 5 -> 6) | - | SPEC6 (specs/usb_host_rev6_delta.txt), applied after ratification |
@@ -299,9 +460,13 @@ AMENDS / ANNOTATES
 Amends ADR-0090: D6.1 (the slot's pages and the block's size, A2.3); D11.2 (the bound, A2.3); D11.4 (rule 2, A2.1); D9.4 and
   D12.3 (rule 1, A2.1); D14.1 (the records, A2.4); D15 (S2b, A2.5); the hypothesis register (H22, H23 changed; H32-H35
   new); the conventions table; the Register.
-Annotates ADR-0090: D8.2 (rule 1); its Amendment A1's A1.6 (H30, H31 read CONFIRMED at S2, 2026-11-25).
-Annotates ADR-0088: none needed (no subject added: USB 2.0 and xHCI 1.2c are S1's admitted texts; HID 1.11 is cited
-  only for what ADR-0090 D11.4 already cites it for).
+Annotates ADR-0090: D8.2 (rule 1); its Amendment A1's A1.6 (H30, H31 read CONFIRMED at S2, 2026-11-25); D11.4's note on
+  the idle rates (HID 1.11 F.3 now cited beside §7.2.4).
+Annotates ADR-0088: none needed: no subject is added. USB 2.0, xHCI 1.2c and HID 1.11 are S1's admitted texts, HID 1.11
+  for "the boot keyboard (Appendix F), the class requests (SET_PROTOCOL, SET_IDLE, SET_REPORT)" (ADR-0088:42); Linux's
+  VL805 quirk list is S2's admitted subject. [DATED CORRECTION, 2026-11-25, draft 2, review B-3: draft 1 said HID 1.11 was
+  cited "only for what ADR-0090 D11.4 already cites it for", which was false; the conclusion stands on ADR-0088:42. Fixed,
+  not worked around.]
 Not amended: ADR-0089 and its A1; ADR-0074, 0075, 0079, 0081, 0084 (no core, cell, wake or flip rule changes); the
   Manifest; the Roadmap.
 
@@ -311,9 +476,9 @@ REGISTER (rows this amendment opens, changes or closes)
 
 | row | class | owner | trigger |
 | R-USB-LSFS-SPEED | annotated: H31 CONFIRMED at S2 on one board (2026-11-25); stays OPEN as A1 says (a convention confirmed on one board) | P4 | as recorded |
-| R-USB-KBD-SILENT (new) | the receiver keyboard 3151:4011 delivered nothing at S2, its keyboard's power and pairing unobserved; read at S2b by H35 with his statement | P3 (S2b) | H35's reading |
-| R-USB-HID-CLASSREQ (new) | no SET_IDLE / SET_PROTOCOL sent (A2.6) | P3, then P4 | H35 REFUTED "NAK" with --kbd si |
-| R-USB-FS-PERIODIC (new) | INV 3 (c): a VL805 defect on FS periodic splits, no admitted source | P3 | H34 REFUTED |
+| R-USB-KBD-SILENT (new) | the receiver 3151:4011 delivered nothing at S2 on two armed pipes for 545 s, its keyboard's power, pairing and use unobserved, if0 a boot keyboard that F.3 says reports when polled; read at S2b by H34 and H35 | P3 (S2b) | H35's reading |
+| R-USB-HID-CLASSREQ (new) | no SET_IDLE / SET_PROTOCOL sent (A2.6 (a)) | P3, then P4 | H35 REFUTED "no TD completed" with H34 CONFIRMED |
+| R-USB-FS-PERIODIC (new) | INV 3 (c): an FS periodic fault on this controller and TT, NOT excluded by S2 (no FS pipe delivered); no admitted source describes one | P3 | H34 REFUTED: an investigation first, no design before it |
 | R-USB-PIPE-PARENT (new, trigger-only) | the parent-port read on cc 36 / cc 4 not taken (A2.2) | P3, then P4 | an S2b capture in which a pipe-reset loop disarms a present device or delays a re-enumeration past its port's change |
 | R-USB-RULEL-S2 | annotated: rule L held in all 109 windows at S2 | as recorded | S2b reads it again (information unless 10.8 (b) reads DIFFERS) |
 | H22, H23 | changed (A2.7) | S2b | S2b's reading |
@@ -325,24 +490,28 @@ REGISTER (rows this amendment opens, changes or closes)
 CONSEQUENCES
 ------------
 
-- The image grows by 64 KiB of .bss (the USB-host image only) and core 3's code by the two rules, the two arming slots and
-  the two records; core 0 by nothing but the records' formatting (two new types in usb0_format_rec).
+- The image grows by 64 KiB of .bss (the USB-host image only) and core 3's code by the two rules, the slot-free
+  re-enumeration, the late-drop entry, the two arming slots and the two records; core 0 by nothing but the records'
+  formatting (two new types and the hid record's cc in usb0_format_rec).
 - One boot, S2b, with the same three devices, the wireless keyboard switched on and paired before power-on; rule L read
   again as information (unless the structure check reads DIFFERS).
-- If H35 reads "NAK" with the keyboard on and paired, that is the board's answer, not a P3 bug to guess around: the next
-  release's first step is the class request or its own investigation, his to decide.
-- The host proof grows: the four fake models, N36-N42, the reader's KBD, H32-H35 rows and its --kbd input, the mutants
-  K77-K90; the identity, the verify and the S2b image as at Gate 3.
+- S2b can end three ways the text names before it: the FS pipes deliver (H34 CONFIRMED) and the rules are judged; the FS
+  pipes stay at zero while the mouse delivers (H34 REFUTED): an investigation of FS periodic delivery, no fix designed
+  here; or the receiver alone stays silent (H35 "no TD completed" with H34 CONFIRMED by the joystick): the class request or
+  its own investigation, his to decide.
+- The host proof grows: the five fake models, N36-N48, the reader's KBD, H32-H35 rows and its required --kbd input, the
+  mutants K77-K99; the identity, the verify and the S2b image as at Gate 3.
 
 
 QUESTIONS FOR FRANCESCO (docs/gate4/ratifica_a2.txt, in Italian)
 ---------------------------------------------------------------
 
-1. Ratify ADR-0090 Amendment A2 as written (A2.1-A2.8), with the spec's revision 6 (specs/usb_host_rev6_delta.txt) and the
-   S2b sheet, with the session's choices (A2-i)-(A2-vi) as they stand, or name those he changes (each says above what
+1. Ratify ADR-0090 Amendment A2 (draft 2) with the spec's revision 6 (specs/usb_host_rev6_delta.txt) and the S2b sheet,
+   with the session's choices (A2-i)-(A2-iv) and (A2-vii) as they stand, or name those he changes (each says above what
    changes).
-2. (A2-vi), the one choice the session judges genuinely open (HID 1.11's "should set the desired protocol"): no class
-   request in P3, or SET_PROTOCOL(report) to every armed boot-subclass interface now (A2.6 gives both).
+2. (A2-vi) a HID class request: (a) none in P3, or (b) SET_PROTOCOL(report) to every armed boot-subclass interface now -
+   A2.6's texts, reasons, benefit and costs, F.3 and F.4 with their scope.
+3. (A2-v) what his keyboard statement does to T3: (a), (b) or (c) of A2.5, each with its consequence.
 
 
 REVISION LOG
@@ -350,5 +519,14 @@ REVISION LOG
 
 - Draft 1 (2026-11-25): from S2 (docs/gate4/s2_record.md), the investigation (docs/gate4/s2_investigation.md) and his
   answers (docs/gate4/risposte_s2.md). Next: a blind Gate 2.
-- Draft 1, dated correction (2026-11-25, before the blind review): G3-F5 is not open - his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md); its question removed
+- Draft 1, dated correction (2026-11-25, before the blind review): G3-F5 is not open - his "a: sì, si aggiunge alla lista
+  (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md); its question removed
   from the sheet (question 3 is now question 2), its register row closed, the Status item corrected.
+- Draft 2 (2026-11-25): the blind Gate 2, attempt 1 (docs/gate4/a2_blind_review_1.md, c417f4fa) BLOCKED; every finding
+  disposed in docs/gate4/a2_response_1.txt and applied: the USB 2.0 pages in PDF numbering and §11.20.4 moved (B-1); epst's
+  deq information only, the signature on EP State, n, enq and err (B-2); HID 1.11 F.3/F.4 read, the receiver's silence
+  regraded, candidate (c) NOT excluded by S2 and separated by H34's two witnesses (B-3, the coordinator's note); the spec
+  delta re-anchored (B-4); rule 1's enable condition, sites, slot-free re-enumeration, idempotence and root-port test
+  (C-1); the late-drop bound, H32's two REFUTED branches, the STALL's cost (C-2); hid's cc and H33's new-device check
+  (C-3); A2-v put to him with its consequence (C-4); his sheet neutral (C-5); H35's short-capture case (C-6); the drain
+  arithmetic (C-7); N-1..N-11. Next: a narrow re-review.
