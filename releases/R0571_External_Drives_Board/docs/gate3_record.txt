@@ -203,4 +203,19 @@ kernel8-r0569-shipped.img's (I1); F's ELF, H (kernel8.img and ELF) and the boot 
 refexport and refexport_new identical after objcopy --strip-debug -R .note.gnu.build-id (raw differs: the build-id); check_rpi4_boot_image.sh's
 output on F identical (57 lines, 41 PASS, 0 FAIL). The commits after 6dd584f1 change only releases/R0571_External_Drives_Board/tests,
 its records and the mutation runner (git diff 6dd584f1 HEAD -- src include tools CMakeLists.txt tests: see section 9).
+======================================================================
+9. THE FULL VERIFY (spec 13.12; docs/gate3/verify_record.txt)
+======================================================================
+One attempt, on a clean clone of 110dedeb (the commits after it are records only), alone under the lock: QUEUED/START 2026-11-25 14:10:52,
+END 15:49:04, VERIFY_EXIT=0; 34,941 [PASS], 0 [FAIL] at a line start, 2 [SKIP] by design (S1, B14). Against R0570's freeze verify on main
+(34,908): +33, R0571's own block 19 and the amended checks 14 (itemised in the verify record). No flake rerun was needed.
 
+======================================================================
+10. STATE AT THE END OF GATE 3
+======================================================================
+Gate 3 DONE on the host, 2026-11-25: every test of spec 13 passes, 38 of 39 mutants killed and X19 argued equivalent (with X19h), the
+identity PASS (F = kernel8-r0569-shipped.img's sha256), the full verify VERIFY_EXIT=0. Nothing on the board; no image delivered; the shipped
+image stays kernel8-r0569-shipped.img. Next: Gate 4 (Sonnet), the host acceptance; then Gate 5 under rule 4 - R0571 merges first, R0568
+rebases (D13.3 inverted); R-XD-FATFS (the FatFs known-problems page re-read) is owed before the freeze; ctest r0571_off_view is to be
+retired at the freeze (it compares with B). Records to convert from .txt: this file and docs/gate3/*.txt (the *.py.txt scripts are kept as
+script records, R0568's practice); docs/adr/0092-external-drives-board.txt.
