@@ -250,7 +250,9 @@ M = [   # (id, what, mutation, killers)
  ("K84", "the bound five (past the slot's ring pages)", edits((HH, "#define USBH_PIPES       4u", "#define USBH_PIPES       5u")), ["T-ENUM N40"]),
  ("K85", "the epst read without its civac", edits((EN, "            c = usbh_ctx(w, 0u, p->dci);\n            usbh_hw_civac(c, S.ctxsz);", "            c = usbh_ctx(w, 0u, p->dci);")), ["T-ENUM N38u"]),
  ("K86", "epst's EP State read from the Input Context", edits((EN, "            c = usbh_ctx(w, 0u, p->dci);\n            usbh_hw_civac(c, S.ctxsz);", "            c = usbh_ctx(w, 1u, p->dci);\n            usbh_hw_civac(c, S.ctxsz);")), ["T-ENUM N38u"]),
- ("K87", "the ifx record omitted", edits((EN, "    for (k = 0u; k < d->nifx && k < USBH_IFX; k++) {", "    for (k = 0u; k < 0u; k++) {")), ["T-ENUM N40"]),
+ # [K87 and K95 re-cut after their first run: "k < 0u" and "if (0)" made the units fail to compile (-Werror: -Wtype-limits, an unused
+ #  parameter), a vacuous kill; each now plants the omission in a form that compiles]
+ ("K87", "the ifx record omitted", edits((EN, "    if (d->is_hub) {\n        return;                                          /* ifx: non-hub devices only", "    if (1) {\n        return;                                          /* ifx: non-hub devices only")), ["T-ENUM N40"]),
  ("K88", "the reader accepting a capture without --kbd", edits((RD, '    if kbd not in ("si", "no"):\n        print("usage: --kbd required', '    if False:\n        print("usage: --kbd required')), ["T-READ2"]),
  ("K89", "the reader reading H33 CONFIRMED without the reset, the new addr and the dev record that follow", edits((RD, '            if rst and ad and same: res.append(("CONFIRMED"', '            if True: res.append(("CONFIRMED"')), ["T-READ2"]),
  ("K90", "the reader reading H35 'no TD completed' from one snapshot, not two", edits((RD, '        elif len(late) < 2: row("H35", "NOT-REACHED"', '        elif len(late) < 1: row("H35", "NOT-REACHED"'),
@@ -260,7 +262,7 @@ M = [   # (id, what, mutation, killers)
  ("K92", "H9r not applied at root ports", edits((XH, "            usbh_port_change(port, (v & PS_CCS) != 0u, (v & PS_PED) != 0u, v & 0xFFFFu, v >> 16);", "            usbh_port_change(port, (v & PS_CCS) != 0u, 1u, v & 0xFFFFu, v >> 16);")), ["T-ENUM N44"]),
  ("K93", "the late-drop dropped-list entry omitted (A2-vii)", edits((EN, "            usbh_drop_add((uint32_t)d->vid << 16 | d->pid);   /* the late drop (THE SESSION'S CHOICE (A2-vii)) */", "            /* K93 */")), ["T-ENUM N45"]),
  ("K94", "the mpsmax check removed", edits((EN, "                if (mps > USBH_BUF_AREA) {               /* above the 512-byte report area", "                if (0) {               /* above the 512-byte report area")), ["T-ENUM N46"]),
- ("K95", "H9r without its PORT_ENABLE condition", edits((EN, "            if (enabled) {\n                /* H9r, enabled:", "            if (0) {\n                /* H9r, enabled:")), ["T-ENUM N47"]),
+ ("K95", "H9r without its PORT_ENABLE condition", edits((EN, "            if (enabled) {\n                /* H9r, enabled:", "            if (enabled && 0) {\n                /* H9r, enabled:")), ["T-ENUM N47"]),
  ("K96", "the idempotence guard not extended to the running J_REMOVE", edits((EN, "    return usbh_job_queued(J_REMOVE, ws, 0u) || (C.kind == J_REMOVE && C.ws == ws);", "    return usbh_job_queued(J_REMOVE, ws, 0u);")), ["T-ENUM N48"]),
  ("K97", "the reader reading H32 CONFIRMED without cc=6", edits((RD, '        elif h["rd"] == "dropped" and h["rdcc"] != "6": row("H32", "INFO", "drop not as STALL', '        elif False: row("H32", "INFO", "drop not as STALL')), ["T-READ2"]),
  ("K98", "the reader requiring an unmoved deq for 'no TD completed'", edits((RD, '            notd = dcis and all(k in a and k in b and all(x[k]["st"] == "1" and x[k]["n"] == "0" and x[k]["enq"] == "1" for x in (a, b)) for k in dcis) and not errs',
@@ -273,7 +275,13 @@ M = [   # (id, what, mutation, killers)
 EQUIV = {"K4": "the CPU never stores to an IN buffer between its zeroing (civac'd) and its transfer, and every read after a completion is "
                "preceded by its own civac: no dirty or stale line can reach the read, with or without the pre-doorbell civac",
          "K10": "the worker runs ONE job at a time (spec 6.6's 'one device past E3 at a time', the record's [CONV]): no second port is reset "
-                "before the first job ends or passes E8, wherever the token is taken"}
+                "before the first job ends or passes E8, wherever the token is taken",
+         "K96": "a J_REMOVE queued for a slot whose removal is running ends at once with no record when it runs (usbh_remove_run's first test, "
+                "the slot no longer used); it could act only on the slot RE-ALLOCATED before it runs, i.e. behind a J_ENUM queued between the "
+                "running removal's start and the second change's read; a change is read during a running J_REMOVE only on a ROOT port (a hub "
+                "port's change is read by a J_HUBCHG, which cannot run then: one job at a time), the VL805 and the fake have ONE USB 2 root "
+                "port (P2:H12, usb2=1-1), whose child is the removal's own target, so a J_ENUM queued meanwhile names a port of that child's "
+                "subtree and is purged at its free (usbh_job_purge, G3-F7): no observable difference in this machine (Gate 3 on A2)"}
 def reset():
     subprocess.run(["git", "-C", S, "reset", "-q", "--hard"], check=True)
     subprocess.run(["git", "-C", S, "clean", "-fdq"], check=True)
