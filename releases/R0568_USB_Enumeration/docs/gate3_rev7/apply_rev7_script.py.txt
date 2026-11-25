@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Apply specs/usb_host_rev7_delta.txt (R7.0-R7.7, Part A; Part B carried in the revision log) to specs/usb_host.md revision 6 (the file as at
+079c6445, unchanged by revision 7's drafts). Revision 6's method (docs/gate3_a2/apply_rev6_script.py.txt): every anchor checked against its
+line number AND its text before anything is written; applied bottom-up. Per the delta's own status ("each item as dated notes 'Revision 7
+(R7.n): ...' where it stands, without removing the text above them") every item is a dated note carrying the delta's text AS RATIFIED, placed
+after the last line of the text it amends; only the status line (R7.1) and the revision log are new text.
+Usage: python3 apply_rev7_script.py <usb_host.md> <usb_host_rev7_delta.txt>"""
+import re, sys
+spec_p, delta_p = sys.argv[1], sys.argv[2]
+S = open(spec_p, encoding='utf-8').read().split('\n')
+D = open(delta_p, encoding='utf-8').read().split('\n')
+DATE = '2026-11-25'
+WORDS = '"a: ratifico (Recommended)"'
+
+def block(first_re, last_re):
+    """the delta's lines from the one matching first_re to the one before last_re (blank and rule lines at the end dropped); each must match once"""
+    a = [i for i, l in enumerate(D) if re.match(first_re, l)]
+    assert len(a) == 1, (first_re, a)
+    b = [i for i, l in enumerate(D) if i > a[0] and re.match(last_re, l)]
+    assert b, last_re
+    out = D[a[0]:b[0]]
+    while out and (out[-1].strip() == '' or set(out[-1].strip()) <= set('-')): out.pop()
+    return out
+
+def note(items, lines, indent):
+    head = '%s[Revision 7 (%s), %s, RATIFIED %s (%s; docs/gate4/ratifica_rev7.md); the delta\'s %s as ratified:]' % (indent, items, DATE, DATE, WORDS, items)
+    return [head] + [(indent + '  ' + l) if l.strip() else '' for l in lines]
+
+R70 = block(r'^R7\.0\s', r'^PART A')
+R72 = block(r'^R7\.2\s', r'^R7\.3\s')
+R73 = block(r'^R7\.3\s', r'^R7\.4\s')
+R74 = block(r'^R7\.4\s', r'^R7\.5\s')
+R75 = block(r'^R7\.5\s', r'^R7\.6\s')
+R76 = block(r'^R7\.6\s', r'^R7\.7\s')
+R77 = block(r'^R7\.7\s', r'^PART B')
+PARTB = block(r'^PART B', r'^\Z\Z')            # to the end of the delta
+assert len(R72) > 40 and len(R77) > 70 and PARTB[0].startswith('PART B')
+
+ops = []
+def after(n, expect, new): ops.append((n, expect, new))
+
+after(3, '', [
+    'Status: revision 7, %s, after S2b (FAIL (T4, T5) on the joystick\'s naming, docs/gate4/s2b_record.md), RATIFIED %s (%s;' % (DATE, DATE, WORDS),
+    'docs/gate4/ratifica_rev7.md; draft 5 at c32d4d3a); revision 7 = revision 6 plus specs/usb_host_rev7_delta.txt (R7.0-R7.7), applied here at',
+    'Gate 3 (%s) as dated notes where each item stands. It changes the reader read_s2.py and its self-test only; no device-side code.' % DATE,
+    'Revision 6\'s status, as its history:'])
+after(880, '      unplugged: the one with a gone record of reason detach).', note('R7.0, R7.2', R70 + [''] + R72, '      '))
+after(884, '      it (he used all three).', note('R7.3', R73, '      '))
+after(888, '      PASS condition (that is H22\'s own fact: Gate 2 C-12)', note('R7.4', R74, '      '))
+after(949, '  (section 12; revision 4, Gate 2 N3-5; revision 5, A24).', [
+    '  [Revision 7 (R7.7), %s, RATIFIED %s (%s): --selftest gains the cases (t1)-(t14) and (m) amended (11.2c), and the reader\'s mutants' % (DATE, DATE, WORDS),
+    '  K102-K113 (section 12).]'])
+after(972, '        - --selftest gains A15\'s cases.', note('R7.5', R75, '        ') + [''] + note('R7.6', R76, '        '))
+after(1294, '    B7  T-READ2: A15\'s cases (m)-(s)', [
+    '',
+    '11.2c Revision 7\'s cases (the delta\'s R7.7, carried here as written):'] + note('R7.7', R77, '  ') + [
+    '  [Revision 7 (B7), %s: T-READ2 (read_s2.py --selftest): R7.7\'s cases (t1)-(t14), (m) amended; the reader\'s mutants K102-K113.]' % DATE])
+KROWS = [
+    ('K102', 'the joystick named by revision 6\'s rule (0079:181C\'s instances only)', '(t1), T4 FAIL'),
+    ('K103', 'T3 counting one identity of a lineage only', '(t1), the count 57,801 asserted exactly'),
+    ('K104', 'link (c) without the single-candidate condition', '(t4)'),
+    ('K105', 'H33\'s "same" taken as true when the earlier dev record is missing', '(t1) and (m)'),
+    ('K106', 'T6 over the first three VID:PIDs (revision 6\'s `three`)', '(t7)'),
+    ('K107', 'the three devices as the keyboard, mouse and joystick lineages (draft 2\'s R7.3)', 'the existing non-boot mouse case and (t6), T3 FAIL'),
+    ('K108', 'T5 accepting a later instance of ANY lineage', '(t5)'),
+    ('K109', 'T4 without its disconnect condition', '(t8)'),
+    ('K110', 'link (b) without its "no connect or disconnect" condition', '(t11)'),
+    ('K111', 'link (c) applied even when B\'s VID:PID matches an earlier instance', '(t12)'),
+    ('K112', 'the consumption corner removed (a candidate counted after it has tied)', '(t13), #57 finds two candidates, T4 and T5 FAIL'),
+    ('K113', 'the lost corner removed', '(t14), PASS where FAIL is expected')]
+after(1545, '      | K100 |', ['',
+    '      [Revision 7 (R7.7), %s, RATIFIED %s (%s); the delta\'s mutants K102-K113 as ratified (K101 stays reserved to the unapplied A25):]' % (DATE, DATE, WORDS)] +
+    ['      | %s | the reader: %s | T-READ2 %s |' % r for r in KROWS])
+# the revision log: after the rule under its heading
+after(1633, '----------------', ['',
+    '- Revision 7 (%s, RATIFIED %s, %s; draft 5 at c32d4d3a): R7.0-R7.7 of specs/usb_host_rev7_delta.txt, each a dated note where it stands,' % (DATE, DATE, WORDS),
+    '  the text above it not removed (R7.0 and R7.2 at T2; R7.3 at T3; R7.4 at T5; R7.5 and R7.6 at the reader\'s A14 note; R7.7 as 11.2c and section',
+    '  12\'s K102-K113). It changes read_s2.py and its self-test only. Part B of the delta, carried as written: ' + ' '.join(x.strip() for x in PARTB[1:]),
+    '  Applied at Gate 3 by a script, every anchor checked against revision 6\'s line and text (docs/gate3_rev7/apply_rev7_script.py.txt).'])
+
+for n, expect, new in ops:
+    got = S[n - 1]
+    assert got.startswith(expect) if expect else got == '', (n, expect, got[:90])
+for n, expect, new in sorted(ops, key=lambda o: -o[0]):
+    S[n:n] = new
+open(spec_p, 'w', encoding='utf-8').write('\n'.join(S))
+print('revision 7 applied: %d anchored insertions' % len(ops))
