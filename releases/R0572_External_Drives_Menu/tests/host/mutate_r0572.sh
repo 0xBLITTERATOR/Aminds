@@ -15,7 +15,8 @@ TREE="${W}/tree"; B="${W}/build"
 if [ ! -d "${TREE}" ] || [ "${R0572_MUT_FRESH:-1}" = 1 ]; then
     [ -e "${TREE}" ] && rm -r "${TREE}"
     mkdir -p "${TREE}"
-    (cd "${SRC}" && git ls-files -z | grep -zv '^releases/R05[0-3]\|^reference/\|^golden' | xargs -0 -I{} cp --parents {} "${TREE}/" 2>/dev/null; cd "${SRC}" && git ls-files --others --exclude-standard -z | xargs -0 -I{} cp --parents {} "${TREE}/" 2>/dev/null) || true
+    (cd "${SRC}" && git archive HEAD | tar -x -C "${TREE}") || exit 2   # the committed tree: the working tree must be clean
+    [ -z "$(cd "${SRC}" && git status --porcelain -- src include tools tests releases CMakeLists.txt)" ] || { echo "[FAIL] the working tree is not clean: commit first"; exit 2; }
 fi
 echo "=== mutate_r0572.sh: the scratch tree ${TREE} ($(cd "${SRC}" && git rev-parse --short HEAD) + the working tree), build ${B} ==="
 export R0572_TREE="${TREE}" R0572_BUILD="${B}" R0572_ONLY="${ONLY}"

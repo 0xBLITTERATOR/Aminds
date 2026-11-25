@@ -3682,7 +3682,6 @@ static int ks_dm_busy(void)
     return am_disk_swap_busy(&g_swap);
 #endif
 }
-
 #ifdef AM_EXT_DRIVES
 /*
  * R0572 (ADR-0086 Amendment A3.7, RATIFIED by Francesco 2026-11-25; spec 5.1 (4), 5.2, 5.2a, 5.6) - THE MENU'S PER-DRIVE TESTS AND WORDS.
