@@ -387,6 +387,9 @@ int main(void)
         gesture(); field();                                   /* a DF0 gesture during DF1's countdown */
         TCK(out_has("\n[R0529] df1 disk change NOT taken at field ") && g_sel.current == cur0 && df_holds(0, 0) && g_n_eject[0] == 0u,
             "a DF0 gesture during DF1's countdown: refused, its line names df1, current back on prev, DF0 untouched");
+        out_clear();
+        TCK(ks_disk_swap(&g_machine, 0u, "B.ADF") == AM_DM_OUT_REFUSED_PENDING && g_sel.current == cur0,
+            "ks_disk_swap itself, for DF0 during DF1's countdown: REFUSED_PENDING and no D6 restore (current stays on prev, not DF1's incoming)");
         fields(58u);
         TCK(df_empty(1) && card.nwrites == nw && card.nlog == nl, "nothing reached the card while DF1 was empty (G9)");
         out_clear(); field();

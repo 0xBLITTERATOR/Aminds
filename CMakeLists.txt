@@ -4346,6 +4346,26 @@ add_test(NAME r0571_config COMMAND test_xd_config)
 add_test(NAME r0571_storage COMMAND test_xd_storage)
 add_test(NAME r0571_driver COMMAND test_xd_driver)
 add_test(NAME r0571_boot COMMAND bash ${R0571_TESTS}/check_xd_boot.sh)
+add_test(NAME r0571_off_view COMMAND python3 -I ${R0571_TESTS}/xd_off_view.py --check f7e2a83e src/hal/rpi4/main.c src/hal/rpi4/guest.c src/hal/rpi4/guest.h
+    src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_storage_rpi4.h src/hal/am_disk_io.c include/aminds/am_disk_io.h src/hal/am_input_record.c
+    include/aminds/am_input_record.h tools/refexport/refexport.c tools/refexport/refexport.h tools/refexport/refexport_main.c WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_executable(r0571_xd_life ${R0571_TESTS}/xd_life_r0571.c)
+target_link_libraries(r0571_xd_life PRIVATE aminds_machine_xd)
+add_executable(test_xd_hash ${R0571_TESTS}/test_xd_hash.c src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)
+target_include_directories(test_xd_hash PRIVATE src/hal/rpi4 ${AMINDS_BUILD_IDENTITY_DIR})
+target_link_libraries(test_xd_hash PRIVATE aminds_machine_xd)
+target_compile_definitions(test_xd_hash PRIVATE
+    R0522_ROM="${AMINDS_R0521_ROM}"
+    R0522_FLOPPY_DIR="${AMINDS_R0521_FLOPPY_DIR}"
+    R0522_TOOL="${CMAKE_SOURCE_DIR}/tools/board_compare.sh"
+    R0522_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0571_REFEXPORT_XD="$<TARGET_FILE:refexport_xd>"
+    R0522_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_xd_hash refexport_new refexport_xd oracle aminds_build_identity)
+add_test(NAME r0571_life COMMAND r0571_xd_life life ${AMINDS_R0521_ROM} 200)
+add_test(NAME r0571_hash COMMAND test_xd_hash ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf
+    "${AMINDS_R0521_FLOPPY_DIR}/Eon (The Black Lotus) B.adf" "${AMINDS_R0521_FLOPPY_DIR}/State of the Art (Spaceballs).adf")
+set_tests_properties(r0571_life r0571_hash PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
