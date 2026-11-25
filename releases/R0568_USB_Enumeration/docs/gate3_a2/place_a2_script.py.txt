@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""R0568 Gate 1 placement of ADR-0090 Amendment A2 (RATIFIED 2026-11-25): its dated notes at the lines its table "RATIFIED
+TEXT THAT CHANGES" and its "AMENDS / ANNOTATES" name, and the amendment itself appended at the end of the ADR (A1's form).
+Every anchor is checked (its line number AND the start of its text) before anything is written; inserted bottom-up.
+Usage: python3 place_a2_script.py <repo root>"""
+import sys, textwrap, os
+
+ROOT = sys.argv[1]
+ADR = os.path.join(ROOT, 'docs/adr/0090-native-usb-host-stack.md')
+DRAFT = os.path.join(ROOT, 'releases/R0568_USB_Enumeration/docs/adr_0090_a2_draft.txt')
+HEAD = ('[Amendment A2 (R0568), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); placed 2026-11-25.]')
+
+def note(body, indent='   ', tail='The text above is not removed.'):
+    lines = textwrap.wrap(HEAD + ' ' + body + ' ' + tail, width=126 - len(indent))
+    return [indent + '> ' + l for l in lines]
+
+L = open(ADR, encoding='utf-8').read().split('\n')
+ops = []
+def after(n, expect, new):
+    ops.append((n, expect, new))
+
+# the status paragraph (after A1's own dated sentence)
+after(14, '  each line. (2026-11-24: the paragraph below said PROPOSED', [
+    '  AMENDMENT A2 (the section "AMENDMENT A2" at the end of this file) RATIFIED by Francesco 2026-11-25, "a: ratifico',
+    '  (Recommended)", the text ratified being draft 3 at e8ff0e39 (two path-only renames of its references at 3ea36988),',
+    '  with the spec\'s revision 6 (releases/R0568_USB_Enumeration/specs/usb_host_rev6_delta.txt) and the S2b sheet; his',
+    '  answers to its two open points, as received: (A2-vi) "a: no, niente richiesta in P3 (Recommended)" (no HID class',
+    '  request in P3, the text as written; the delta\'s A25, N50 and K101 not applied) and (A2-v) "c: T3 sempre sui tre',
+    '  (Recommended)" (T3 on the three devices whatever his keyboard statement, the text as written)',
+    '  (releases/R0568_USB_Enumeration/docs/gate4/risposte_s2.md). Placed here at R0568\'s Gate 3, 2026-11-25. Where',
+    '  ADR-0090\'s text, A1 and A2 disagree, A2 wins for the clauses its table "RATIFIED TEXT THAT CHANGES" names; the dated',
+    '  notes that table names are carried by A2 itself and by the notes placed at each line.'])
+# D6.1
+after(416, '     buffer, [3072, 4096) ring B\'s, each 1,024 bytes', note(
+    '(A2.3; its table row D6.1) Eight pages per slot: the Output Device Context, the Input Context, the EP0 ring, FOUR '
+    'interrupt-IN rings (A, B, C, D; a hub uses A) and the buffer page, whose [2048, 4096) is four 512-byte report areas '
+    '(ring k\'s at 2048 + 512k); 5 + 64 + 128 = 197 pages, 806,912 bytes, in the USB-host image\'s .bss only. An '
+    'interrupt-IN endpoint above 512 bytes is not armed (note mpsmax; A2.3).', indent='     '))
+# D8.2 (annotated: rule 1)
+after(555, '   report descriptors (D11.4); the device enters the tree', note(
+    '(A2.1 rule 1; its table row D8.2 / D8 E1) A connection change on a port that reads connected and NOT enabled, with a '
+    'live child, is a detach then an attach: the child\'s removal (reason detach), then E1\'s debounce; at the free of a '
+    'slot WHOSE REMOVAL RULE 1 QUEUED, a port with connection 1, its debounce over, not queued and without a child gets its '
+    'enumeration queued (an abandon\'s, a parent\'s or a disconnect\'s removal queues nothing).'))
+# D9.4
+after(605, '   errata (unchanged for these) [PRIMARY].', note(
+    '(A2.1 rule 1; its table row D9.4) A C_PORT_CONNECTION read with PORT_CONNECTION 1 and PORT_ENABLE 0 on a port whose '
+    'child is live is rule 1 (spec H9r): the child removed, the attach debounced; with PORT_ENABLE 1 the change predates '
+    'the port\'s last reset: cleared, a note what=cconn, the child kept. Applied on the hub\'s change path and at E15\'s '
+    'wait\'s port read.'))
+# D11.2
+after(686, '   INFO, and H23 is NOT-REACHED at S2.', note(
+    '(A2.3; its table row D11.2) "... of each of the first FOUR HID interfaces"; a fifth or later: not armed, one note '
+    'what=ifmax; an endpoint above 512 bytes: not armed, note what=mpsmax; every alternate-0 interface of a non-hub device '
+    'that is not armed has an ifx record (A2.4).'))
+# D11.4 (amended: rule 2; annotated: the idle rates)
+after(697, '   behaviour HYP].', note(
+    '(A2.1 rule 2; its table row D11.4; and the annotation of the idle rates) Behind a TT (the Slot Context\'s Parent Hub '
+    'Slot ID != 0) a STALL on the report-descriptor request takes the same wait of up to 1 s for the disconnect: '
+    '"rd=dropped cc=6" if it comes, "rd=stall cc=6" and the device kept if not; on a root-port device a STALL is '
+    '"rd=stall cc=6" at once. A rule-1 detach of a device whose enumeration ended rd=stall on some interface and whose '
+    'pipes counted zero reports puts its VID:PID on the dropped list (the late drop, A2-vii). The idle rates are read '
+    'beside HID 1.11 Appendix F.3 (PDF p.84): the Boot Keyboard "shall send data reports when the interrupt in pipe is '
+    'polled, even when there are no new key events". No SET_IDLE and no SET_PROTOCOL in P3 (A2.6; his "a: no, niente '
+    'richiesta in P3 (Recommended)").'))
+# D12.3
+after(709, '3. Hub ports: D9.4; a connection change starts the debounce of D8.2.', note(
+    '(A2.1 rule 1; its table row D12.3) Except under rule 1: a change reading connected and not enabled on a port with a '
+    'live child is a detach then an attach; a root port likewise on a Port Status Change Event with CSC 1, CCS 1, PED 0 '
+    '(xHCI Table 5-27, p.372, p.376). No J_REMOVE is queued for a child whose removal is queued or running (idempotence).'))
+# D14.1
+after(834, '   sitting.', note(
+    '(A2.4, A2.1, A2.3, A2.7 H32; its table row D14.1) New records "ifx" (an alternate-0 interface not armed) and "epst" '
+    '(an armed interrupt pipe\'s Output Endpoint Context, at core 3\'s 60 s, 120 s, ... 600 s); notes ifmax, mpsmax, cconn '
+    '(if3 kept in the grammar for revision-5 captures, never written); the hid record\'s rd=dropped and rd=stall carry '
+    'cc=<the request\'s completion code>.'))
+# D15
+after(863, '   he lets Spooky Town run as in its earlier sittings', note(
+    '(A2.5; its table row D15) S2 read 2026-11-25, FAIL (T3, T5) (releases/R0568_USB_Enumeration/docs/gate4/s2_record.md). '
+    'S2b: one boot with the same three devices, the wireless keyboard switched on and paired before power-on '
+    '(docs/gate4/sitting_plan_s2b.txt); read_s2.py requires --kbd si|no beside --demo; T3 stays on the three devices '
+    'whatever his keyboard statement (his "c: T3 sempre sui tre (Recommended)").'))
+# the hypothesis register
+after(964, '> The table above is not changed.', note(
+    '(A2.7; its table row "hypothesis register") H22 and H23 changed; H32-H35 new, each with its S2b signature (A2.7).',
+    indent='', tail='The table above is not changed.'))
+# the conventions table
+after(1038, '> LS 2, and HS behind a hub, under PSIC != 0 (A1.3.5)', note(
+    '(A2; its table rows "conventions table" and "two HID interfaces armed per device") New conventions: the bound of four '
+    'HID interfaces and the 512-byte report areas (A2.3, A2-i); the ifx and epst records and the snapshot times (A2.4, '
+    'A2-iii); his keyboard statement (A2.5); the late drop (A2.1, A2-vii); rule 2 behind a TT only (A2-iv); no parent-port '
+    'read on cc 36 / cc 4 (A2.2, A2-ii). The row "two HID interfaces armed per device; ... \'dropped\' if detached within '
+    '1 s" reads "four ...; and behind a TT a STALL waits the same 1 s (A2.1, A2.3)".', indent='',
+    tail='The table above is not changed.'))
+# the Register
+after(1116, '> R-USB-XHCI-ERRATA are new (A1\'s REGISTER).', note(
+    '(A2\'s Register) R-USB-KBD-SILENT, R-USB-HID-CLASSREQ, R-USB-FS-PERIODIC and R-USB-PIPE-PARENT (trigger-only) are new; '
+    'R-USB-LSFS-SPEED (H31 CONFIRMED at S2) and R-USB-RULEL-S2 (rule L held in all 109 windows at S2) annotated; G3-F5 '
+    'closed by his answer.', indent='', tail='The table above is not changed.'))
+# A1.6 (annotated)
+after(1476, '       Rests on H18.', note(
+    '(A2, its "Annotates" line) H30 and H31 read CONFIRMED at S2, 2026-11-25 (releases/R0568_USB_Enumeration/docs/gate4/'
+    's2_reader_output.txt); R-USB-LSFS-SPEED stays OPEN (a convention confirmed on one board).'))
+
+for n, expect, new in ops:
+    assert L[n - 1].startswith(expect), (n, expect, L[n - 1][:80])
+for n, expect, new in sorted(ops, key=lambda o: -o[0]):
+    L[n:n] = new
+
+# the amendment, appended (A1's form): its status paragraph rewritten, the rest as ratified
+D = open(DRAFT, encoding='utf-8').read().rstrip('\n').split('\n')
+assert D[6].startswith('Status: PROPOSED, draft 3 (2026-11-25), texts only, no code.'), D[6]
+end = 7
+while D[end].startswith('  '):
+    end += 1
+assert D[end].startswith('  - What is his already') or D[end].startswith('Date:') or True
+# keep the bullets ("  - ...") of the status; rewrite only its first paragraph (the lines up to the first "  - ")
+k = 7
+while not D[k].startswith('  - '):
+    k += 1
+status = [
+    'Status: RATIFIED by Francesco 2026-11-25, his answers as received (docs/gate4/risposte_s2.md, "The ratification of',
+    '  ADR-0090 Amendment A2"): to "Domanda 1. Ratifichi l\'emendamento A2 dell\'ADR-0090 (bozza 3), con le scelte della',
+    '  sessione come sono?" "a: ratifico (Recommended)"; to Domanda 2 (A2-vi, SET_PROTOCOL in P3) "a: no, niente richiesta',
+    '  in P3 (Recommended)"; to Domanda 3 (A2-v, his keyboard statement and T3) "c: T3 sempre sui tre (Recommended)". The',
+    '  text ratified is draft 3 at e8ff0e39 (two path-only renames of its references at 3ea36988), together with the spec\'s',
+    '  revision 6 (specs/usb_host_rev6_delta.txt) and the S2b sheet (docs/gate4/sitting_plan_s2b.txt). Both open points',
+    '  were answered with the option the text is written with, so no clause below changes: A2.5\'s (c) and A2.6\'s (a) stand;',
+    '  the delta\'s A25 (SET_PROTOCOL, N50, K101) is not applied. Placed here at R0568\'s Gate 3, 2026-11-25, from',
+    '  releases/R0568_USB_Enumeration/docs/adr_0090_a2_draft.txt, unchanged below this paragraph but for this status.',
+    'Before it: ' + D[6]] + D[7:k]
+A2 = D[:6] + status + D[k:]
+while L and L[-1] == '':
+    L.pop()
+L += ['', ''] + A2 + ['']
+open(ADR, 'w', encoding='utf-8').write('\n'.join(L))
+print('placed: %d notes, the amendment (%d lines)' % (len(ops), len(A2)))

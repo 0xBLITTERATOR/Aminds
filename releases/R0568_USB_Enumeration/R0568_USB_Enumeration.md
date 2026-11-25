@@ -1,6 +1,13 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-25, A2 RATIFIED and placed): ADR-0090 Amendment A2 RATIFIED by Francesco 2026-11-25, "a: ratifico
+(Recommended)" (draft 3 at e8ff0e39), with his Q2 "a: no, niente richiesta in P3 (Recommended)" and Q3 "c: T3 sempre sui
+tre (Recommended)" (docs/gate4/risposte_s2.md). Placed: A2 at the end of docs/adr/0090-native-usb-host-stack.md, its
+dated notes at D6.1, D8.2, D9.4, D11.2, D11.4, D12.3, D14.1, D15, the hypothesis register, the conventions table, the
+Register and A1.6; specs/usb_host.md at revision 6 (A1-A24, B5-B9 as dated notes; A25 not applied, his Q2 a). AT-1c
+(spec 13, A20): A2 ratified after a blind Gate 2, before any code of A2's. Next: Gate 3 on A2, then S2b. (2026-11-25: the
+status below said his ratification was next, true only until he gave it. Fixed, not worked around.)
 Status (2026-11-25, A2 draft 3): the narrow attempt 2 read draft 2 PASS WITH CONDITIONS (docs/gate4/a2_blind_review_2.md,
 d6ac8d6f); C-1..C-5 and N-1..N-8 disposed in docs/gate4/a2_response_2.md and applied in draft 3 (texts only); H34 REFUTED
 from the joystick's cc 36 branch only (the coordinating session's choice). Next: his ratification on
@@ -180,6 +187,10 @@ ACCEPTANCE (final; spec 13)
         of A1's. AT-4 read by A1.4: the den scan adds no new rejection on U's ELF (F-1, W9-4 on the shipped ELF,
         recorded separately); the flip scan passes, as ratified. AT-10's
         rows run to H31 (A1.6).
+- AT-1c (ADR-0090 A2, RATIFIED 2026-11-25; spec 13 as revision 6's A20 reads it) ADR-0090 Amendment A2 RATIFIED after a
+        blind Gate 2, before any code of A2's. AT-6 reads N1-N49; AT-8's mutants run to K100 (K101 not applied, his Q2
+        a); AT-10 reads S2b: read_s2.py on r0568_s2b_usbhost.log with his --demo and --kbd answers prints "S2 VERDICT
+        PASS"; every H18-H35 row recorded.
 - AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded before the S2 image is built; in the
         stacked case of his D2 (a), ADR-0090 D15.5's tolerance rule applied instead, and read_s2.py run with --s1 on boot
         1's capture (a VOID verdict is not a reading of P3).
