@@ -114,3 +114,15 @@ His words, as received, after the preview: **"La scrittura deve essere lampeggia
 **His answer:** **"a: in blu sulla scheda scelta (Recommended)"**
 
 Note (the session's, for Gate 1): the write form is drawn in the selected tab's inverse text colour, so "in blu" holds as long as the inverse text is the panel's blue; Option a's "Ritmo come la tua domanda 2" is his D2 a.
+
+## The preview approved, 2026-11-25
+
+Put to him with `docs/gate1/preview_tabs.png` and `docs/gate1/preview_icon_zoom.png` at commit `b4100874`, sent to him as files.
+
+**Question:** "R0572, la nuova anteprima dell'icona (due caselle; in scrittura alterna il floppy acceso bianco e quello arancione con l'etichetta a quadretti; sulla scheda scelta è blu sull'arancione). Va bene?"
+
+**Options:**
+- "a: approvo l'anteprima (Recommended)": "Si tiene questo disegno; la conferma vera resta alla seduta, sul tuo schermo (la tua domanda 5). Passo al controllo cieco dei testi e poi alla ratifica."
+- "b: cambia qualcosa, ti dico cosa": "Mi dici che cosa cambiare e ti rimando l'anteprima prima del controllo dei testi."
+
+**His answer:** **"a: approvo l'anteprima (Recommended)"**
