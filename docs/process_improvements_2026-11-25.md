@@ -56,3 +56,17 @@ Francesco asked, as received: "come stiamo andando? Sei soddisfatto del lavoro c
 After the session explained the light track in plain words (two tracks chosen by a checkable criterion; one document, one blind review, fewer releases; ratification, tests, verify, identity and sittings unchanged; what may be lost), he wrote, as received: **"ok per il binario leggero"**.
 
 Recorded as his agreement to the idea. It is not the ratification of the text: the text is still being written, it may change the Manifest, and it comes to him for ratification after its blind review and the question check (Miglioramenti 2 and 4). Nothing changes until then.
+
+## The light track shelved, 2026-11-25
+
+The proposal was written (branch `process-light-track`, `7d25d99e`: `docs/governance/light_track_proposal.txt`, `light_track_ratifica.txt`), and its blind review attempt 1 read **BLOCKED** (`docs/governance/light_track_blind_review_1.md`, `ff6782ff`). The decision put to him passed Miglioramento 2's question check first (`docs/governance/light_track_question_check_1.md`, `91bf0540`: "guadagno misurato" was misleading and the reach of improvements 1-3 overstated, both corrected before he saw it).
+
+**Question:** "Binario leggero: il controllo cieco l'ha BLOCCATO. Con il criterio scritto, nessuna delle sette release R0566-R0572 sarebbe entrata, e nemmeno P4 di Native USB, la release scelta per la prova. R0570 tocca la macchina, R0569 e R0572 cambiano l'immagine di serie, le altre modificano ADR o controlli che il criterio esclude. Allargare il criterio richiede altre regole automatiche (per esempio confrontare anche config.txt e il firmware, e vietare di modificare gli strumenti che giudicano la macchina) e un'altra revisione cieca. R0568, R0571 e R0572 finiscono comunque con le regole di oggi. Come procediamo?"
+
+**Options:**
+- "a: accantonarlo, tenere i miglioramenti 1-3 (Recommended)": "Il guadagno non è stato misurato: con il criterio scritto non sarebbe entrata nessuna release, e con un criterio allargato 8 revisioni cieche sarebbero diventate controlli meccanici. Restano in vigore il controllore delle domande (errori nei fogli che ti arrivano) e le prove dei fallimenti sul PC (sedute senza causa chiara). Gli errori nelle correzioni fatte dopo una revisione, la causa più frequente dei giri in più, non sono colpiti da 1-3. Ne riparliamo dopo qualche release, con i numeri. La prova su P4 non si fa."
+- "b: correggerlo e riprovare": "Si allarga il criterio con regole automatiche (per esempio: una modifica è ammessa solo se vale nelle immagini con un'opzione spenta di serie; si confrontano anche config.txt e il firmware) e si chiudono gli altri buchi trovati, poi una seconda revisione cieca. Costo: più ore di lavoro (stima mia, non misurata) e altre revisioni; il guadagno resta da dimostrare."
+
+**His answer:** **"a: accantonarlo, tenere i miglioramenti 1-3 (Recommended)"**
+
+The light track is SHELVED: nothing in the protocol changes; the branch `process-light-track` is kept as the record (not merged). Improvements 1-3 stay in force. To revisit after a few releases, with the three counts named to him: questions re-asked because they were wrong; failed sittings that needed an investigation to find their cause; time from research to ratification for releases that do not touch the machine.
