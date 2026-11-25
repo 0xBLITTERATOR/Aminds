@@ -50,3 +50,16 @@ Dopo la ratifica:
 - **"a: ratifico (Recommended)"**: "Gate 3 sul lettore, poi la rilettura dello stesso log di S2b, senza seduta."
 - **"b: ratifico, ma cambio qualcosa"**: "Dimmi cosa."
 - **"c: non ratifico"**: "Si ripropongono le alternative di prima: un'indagine sulle due identità, o un'altra seduta S2c. Il FAIL di S2b resta com'è."
+
+## His answer (2026-11-25), verbatim
+
+The question: "Ratifichi la revisione 7 della specifica (il joystick riconosciuto come catena di enumerazioni)?"
+
+The options as put to him:
+- "a: ratifico (Recommended)": "Gate 3 sul lettore (14 casi nuovi, 12 mutanti), poi la rilettura dello stesso log di S2b, senza seduta."
+- "b: ratifico, ma cambio qualcosa": "Dimmi cosa."
+- "c: non ratifico": "Si ripropongono le alternative di prima: un'indagine sulle due identità, o un'altra seduta S2c. Il FAIL di S2b resta com'è."
+
+His answer: **"a: ratifico (Recommended)"**.
+
+Spec revision 7 (`specs/usb_host_rev7_delta.txt`, draft 5 at c32d4d3a) is therefore RATIFIED on 2026-11-25. Next is Gate 3, on the reader.

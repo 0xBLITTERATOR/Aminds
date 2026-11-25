@@ -1,7 +1,7 @@
 SPEC DELTA - R0568 specs/usb_host.md revision 6 -> revision 7 (after S2b: the joystick's naming in the reader)
 ==============================================================================================================
 
-Status: PROPOSED, draft 5 (2026-11-25). Texts only. His decision "a: correggo regola e rileggo (Recommended)"
+Status: RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md), draft 5 at c32d4d3a. Texts only. His decision "a: correggo regola e rileggo (Recommended)"
 (docs/gate4/risposte_s2b.md). Before it is applied: a blind review, then his ratification. After that, Gate 3 applies it to
 usb_host.md as dated notes "Revision 7 (R7.n): ...", where each item stands, without removing the text above them.
 read_s2.py and its self-test change in the same Gate 3, and S2b's log is then re-read. There is no new sitting, and no
