@@ -19,8 +19,10 @@ Status: PROPOSED, draft 1 (2026-11-25), texts only, no code. Next: a blind Gate 
     report areas (A2.3); (A2-ii) the parent-port read on cc 36 / cc 4 NOT taken (A2.2); (A2-iii) the epst snapshots' times
     (A2.4); (A2-iv) rule 2 only behind a TT (A2.1); (A2-v) his keyboard statement as a reader input (A2.5, A2.7); (A2-vi)
     no HID class request (SET_IDLE, SET_PROTOCOL) added (A2.6).
-  - Carried open, not this amendment's: Gate 3 finding G3-F5 (M9 (e)'s exception list read as gaining usb0_after_status,
-    docs/gate3_record.md section 4), put to him again in the same sheet (its question 2), unchanged.
+  - Not open, not this amendment's: Gate 3 finding G3-F5 (M9 (e)'s exception list, docs/gate3_record.md section 4) was
+    answered by his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md): M9 (e)'s list gains usb0_after_status and clause (f) applies to it; nothing in the image
+    changes (spec 10.3 carries it as confirmed). [DATED CORRECTION, 2026-11-25, draft 1: this item said G3-F5 was carried
+    open and put to him again as the sheet's question 2; he had already answered it. Fixed, not worked around.]
 Date: 2026-11-25.
 Release: R0568 (P3 of Native USB Input), returned to Gate 1 after S2 (verdict FAIL (T3, T5)), as R0567 returned with ADR-0089
   A1 after S1.
@@ -316,7 +318,7 @@ REGISTER (rows this amendment opens, changes or closes)
 | R-USB-RULEL-S2 | annotated: rule L held in all 109 windows at S2 | as recorded | S2b reads it again (information unless 10.8 (b) reads DIFFERS) |
 | H22, H23 | changed (A2.7) | S2b | S2b's reading |
 | H32-H35 | hypothesis -> observation | S2b | S2b's reading |
-| G3-F5 (carried, his) | M9 (e)'s list read as gaining usb0_after_status | P3 | his answer (docs/gate4/ratifica_a2.txt, question 2) |
+| G3-F5 (closed) | M9 (e)'s list gains usb0_after_status, (f) applies to it: his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md) | P3 | closed by his answer |
 | F-1 (carried) | as recorded | as recorded | as recorded |
 
 
@@ -339,9 +341,7 @@ QUESTIONS FOR FRANCESCO (docs/gate4/ratifica_a2.txt, in Italian)
 1. Ratify ADR-0090 Amendment A2 as written (A2.1-A2.8), with the spec's revision 6 (specs/usb_host_rev6_delta.txt) and the
    S2b sheet, with the session's choices (A2-i)-(A2-vi) as they stand, or name those he changes (each says above what
    changes).
-2. G3-F5, carried from Gate 3 and unchanged by this amendment: confirm the reading of M9 (e) (usb0_after_status in its
-   exception list), or choose the function-pointer form.
-3. (A2-vi), the one choice the session judges genuinely open (HID 1.11's "should set the desired protocol"): no class
+2. (A2-vi), the one choice the session judges genuinely open (HID 1.11's "should set the desired protocol"): no class
    request in P3, or SET_PROTOCOL(report) to every armed boot-subclass interface now (A2.6 gives both).
 
 
@@ -350,3 +350,5 @@ REVISION LOG
 
 - Draft 1 (2026-11-25): from S2 (docs/gate4/s2_record.md), the investigation (docs/gate4/s2_investigation.md) and his
   answers (docs/gate4/risposte_s2.md). Next: a blind Gate 2.
+- Draft 1, dated correction (2026-11-25, before the blind review): G3-F5 is not open - his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md); its question removed
+  from the sheet (question 3 is now question 2), its register row closed, the Status item corrected.

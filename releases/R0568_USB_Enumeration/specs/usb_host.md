@@ -905,6 +905,8 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
     (e)'s exceptions are usb_boot_run, usb0_prop, usb0_status_field and usb0_after_status, and (f) holds for usb0_after_status too
     (it reaches no mailbox function). His G3-F3 a is applied as written: usb0_format_rec and usb0_drain are static. The text
     above is not removed.]
+    [CONFIRMED, 2026-11-25, G3-F5: his "a: sì, si aggiunge alla lista (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md): (e)'s exceptions are usb_boot_run, usb0_prop, usb0_status_field and
+    usb0_after_status, and (f) holds for usb0_after_status too. Nothing in the image changes.]
   - --selftest gains K9f (a run-phase function calls usb0_prop: M9 (e)), K9g (usb0_status_field calls
     am_fb_rpi4_probe_property: M9 (f) and M2), K9h (usb_boot_run called after marker 5: M9 (c)).
   - Its callers (check_publish_clean.sh, run_flip_cut_tests.sh, ctest r0546_flip_mbox, verify) re-run; Gate 3 sweeps the

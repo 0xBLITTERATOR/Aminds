@@ -33,21 +33,14 @@ Le scelte della sessione dentro questi punti (ognuna si puo' cambiare; il testo 
   (A2-iii) le righe di stato degli endpoint ogni minuto, per dieci minuti;
   (A2-iv) la regola 2 solo per i dispositivi dietro l'hub;
   (A2-v) la tua frase sulla tastiera come ingresso del lettore;
-  (A2-vi) nessuna richiesta HID in piu' (vedi la domanda 3).
+  (A2-vi) nessuna richiesta HID in piu' (vedi la domanda 2).
 
 DOMANDA 1 - L'emendamento A2.
   a: ratifico, con le scelte (A2-i)-(A2-v) come sono.
   b: ratifico, ma cambio alcune scelte (dimmi quali).
   c: no, ne parliamo (dimmi che cosa non va).
 
-DOMANDA 2 - G3-F5 (aperto dal Gate 3, l'emendamento non lo cambia). Il punto di chiamata dopo la riga di stato (la tua G3-F1
-"a") ha bisogno di una funzione pubblica in piu' in usb_boot.c, usb0_after_status. Un controllo ratificato (M9 (e)) elenca le
-sole funzioni che possono essere pubbliche, e quella non c'e'.
-  a: si aggiunge usb0_after_status all'elenco del controllo; il codice resta com'e'.
-  b: l'elenco resta com'e'; la funzione diventa statica e si chiama attraverso un puntatore. Costo: i controlli sul codice
-     sorgente non vedono piu' quella chiamata, e l'immagine cambia.
-
-DOMANDA 3 - (A2-vi) La specifica HID dice che il computer "dovrebbe impostare il protocollo che vuole" quando inizializza una
+DOMANDA 2 - (A2-vi) La specifica HID dice che il computer "dovrebbe impostare il protocollo che vuole" quando inizializza una
 tastiera o un mouse.
   a: non ancora in P3: P3 conta i rapporti e non li decodifica, e il protocollo cambia solo il loro formato. Se in S2b la
      tastiera accesa e associata non manda niente, la richiesta e' il primo passo della release successiva. Costo: in quel
