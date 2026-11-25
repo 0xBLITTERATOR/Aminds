@@ -1,0 +1,173 @@
+IL BINARIO LEGGERO - FOGLIO DA RATIFICARE
+==========================================
+
+Data: 2026-11-25. Il testo completo è docs/governance/light_track_proposal.txt (in inglese); questo foglio lo
+riassume. Prima di arrivarti passa dalla sua revisione cieca e dal controllore delle domande.
+
+Finché non ratifichi, non cambia niente. R0568, R0571 e R0572 finiscono con le regole di oggi, qualunque cosa decidi.
+[DOCUMENTO docs/process_improvements_2026-11-25.md:52]
+
+
+1. UNA PREMESSA DA CORREGGERE
+
+Nella domanda di oggi c'era scritto: "menu, USB sul core 3, configurazione". Nessuna di queste tre cose è "leggera"
+di per sé.
+
+- Il menu gira sul core 0: ogni quadro, dentro ks_field.
+  [CODICE src/hal/rpi4/main.c:3276, :3366; DOCUMENTO docs/adr/0086-disk-menu.md:152]
+- La USB sul core 3 fa lavorare anche il core 0, per svuotare il filo virtuale.
+  [DOCUMENTO NATIVE_USB_INPUT_MILESTONE_STATE.md:51]
+  Inoltre i quattro core condividono la stessa cache L2. [DOCUMENTO docs/adr/0086-disk-menu.md:298]
+- La configurazione sceglie un profilo della macchina. [DOCUMENTO EXTERNAL_DRIVES_MILESTONE_STATE.md:71]
+- Anche solo spostare il codice nella memoria ha già fatto fallire la regola L su Spooky Town (R0563).
+  [DOCUMENTO releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:5-10]
+
+Per questo decide un controllo, non l'argomento. [DEDOTTO]
+
+
+2. CHE COSA CAMBIA
+
+- CHI ENTRA. Entra nel binario leggero solo una release per cui i controlli automatici mostrano due cose:
+  - la macchina emulata non è toccata (nessun file della macchina, del Riferimento o dell'Oracolo cambia);
+  - il core 0 esegue lo stesso codice nell'immagine di serie.
+- UN SOLO DOCUMENTO. Ricerca, specifica, test e piano della seduta stanno in un solo documento.
+- UN SOLO FOGLIO PER TE. Sullo stesso foglio trovi le scelte e la ratifica, al più in due giri.
+- UNA SOLA REVISIONE CIECA, con controlli automatici prima e dopo:
+  - prima della revisione: le citazioni ricontrollate da uno script, il foglio controllato;
+  - un blocco solo di testo si chiude con un controllo meccanico;
+  - un blocco sul progetto, o su una premessa che ti si chiede, richiede una seconda revisione cieca;
+  - se si blocca di nuovo, si passa al binario pieno di oggi.
+- MENO RELEASE, dove il piano lo permette.
+
+
+3. CHE COSA RESTA UGUALE
+
+- Per tutto ciò che tocca la macchina, il binario pieno di oggi, senza sconti:
+  - le correzioni del Riferimento;
+  - le modifiche del Manifest e della Roadmap;
+  - le release che cambiano i tempi della macchina di serie.
+- La tua ratifica prima del codice.
+- Al Gate 3, come oggi:
+  - i test scritti prima del codice;
+  - i mutanti;
+  - l'identità delle immagini;
+  - la verifica completa;
+  - la simulazione sul PC dei modi di fallire.
+- I Gate 4 e 5.
+- Le sedute: sono solo tue, con il minimo dei passi e con la tabella.
+- La regola dei modelli e il controllore delle domande.
+
+Il motivo. Nelle release lette, i test e la compilazione hanno trovato errori che nessuna revisione aveva visto. In
+R0570, due testi già ratificati:
+- uno non si poteva compilare;
+- l'altro avrebbe rotto il determinismo.
+[DOCUMENTO EXTERNAL_DRIVES_MILESTONE_STATE.md:85-86]
+
+
+4. CHE COSA SI PUÒ PERDERE
+
+Ho contato i passaggi di revisione nelle sette release da R0566 a R0572: sono 25, e 15 di questi si sono fermati
+("BLOCKED"). Dieci dei 15 blocchi erano solo di testo, cioè citazioni e parole, secondo i revisori stessi. [DEDOTTO]
+(Le righe citate sono nel testo inglese, sezione 4.2.)
+
+Che cosa trovano le revisioni dopo la prima. Soprattutto due tipi di errori:
+- errori nelle correzioni fatte per rispondere alla revisione precedente;
+- errori nel foglio che arriva a te: ce ne sono 12 nelle tre release dei drive esterni (R0570-R0572).
+Due volte avevi già risposto su un dato sbagliato:
+- R0571, il costo della scrittura;
+- R0570, le conseguenze di PBON.
+[DOCUMENTO .../R0571.../blind_review_1.md:25; .../R0570.../blind_review_2.md:22]
+
+Nelle sette release, il binario leggero avrebbe tolto un solo passaggio: il controllo meccanico di R0572. R0572 però
+non avrebbe potuto entrare, perché cambia l'immagine di serie. [DEDOTTO] Quel controllo aveva trovato sette difetti:
+- una citazione sbagliata;
+- due frasi del foglio senza grado;
+- una scelta senza "Se rifiuti";
+- un mutante che non uccide niente;
+- tre difetti di forma.
+
+Le contromisure:
+- lo script delle citazioni;
+- il controllo del foglio;
+- il controllore delle domande;
+- i mutanti eseguiti al Gate 3.
+Resta un rischio accettato: un errore di progetto che la prima revisione non vede. In R0570 la seconda revisione ne
+ha trovato uno (C2-2).
+
+Il guadagno non è quasi mai nelle revisioni. Sta in meno documenti, in un giro di domande in meno e in meno release.
+[DEDOTTO]
+
+
+5. LE SCELTE DELLA SESSIONE (puoi rifiutarne una qualsiasi)
+
+(L-i) Chi entra lo decidono solo i controlli automatici. Una release che fallisce un controllo passa al binario pieno
+      da quel punto, tiene quello che ha già fatto e non torna più indietro. [CONVENZIONE]
+      Se rifiuti: si decide caso per caso, con un tuo sì per ogni release.
+
+(L-ii) Restano sempre fuori:
+       - le correzioni del Riferimento;
+       - il Manifest e la Roadmap;
+       - ogni modifica della macchina;
+       - ogni accensione di serie che cambia i tempi (come R0572, o la P6 della USB);
+       - gli strumenti di misura (Oracolo, regola L, confronto PC-scheda). [CONVENZIONE]
+       Se rifiuti: mi dici quale voce togliere, e la release relativa si giudica solo con i controlli.
+
+(L-iii) Per ora entra solo ciò che lascia l'immagine di serie identica byte per byte. Un'immagine di serie che cambia
+        può entrare solo quando esisterà lo strumento che ne confronta la struttura (tools/check_light_track.sh). Lo
+        scrive la prima release che ne ha bisogno. [CONVENZIONE]
+        Se rifiuti: anche un'immagine che cambia entra, con i controlli a mano descritti nel testo.
+
+(L-iv) Una revisione cieca sempre, anche dove oggi basterebbe l'autorevisione, come fu per R0569.
+       [CONVENZIONE; DOCUMENTO releases/R0569_Disk_Menu_Long_Names/docs/gate2_review.md:5]
+       Se rifiuti: le release che la regola dei modelli non segnala restano con l'autorevisione.
+
+(L-v) Che cosa succede dopo la revisione:
+      - "con condizioni": nessun secondo revisore, ma gli script rieseguiti;
+      - blocco solo di testo: un controllo meccanico da un agente nuovo;
+      - blocco di progetto o di premessa: una seconda revisione cieca;
+      - un secondo blocco così: binario pieno. [CONVENZIONE]
+      Se rifiuti: dopo ogni blocco, come oggi, una nuova revisione cieca.
+
+(L-vi) Un documento solo (ricerca, specifica, test, piano). Gli ADR si scrivono subito al loro posto, come "proposti".
+       Un solo foglio con scelte e ratifica, al più in due giri. [CONVENZIONE]
+       Se rifiuti: i documenti restano separati come oggi; il resto vale.
+
+(L-vii) Se nell'immagine di serie si spostano dei dati nella memoria, la seduta porta la riga della regola L su
+        Spooky Town. [CONVENZIONE] Oggi nessun controllo lo vede. R0569 li spostò e la seduta non portò quella riga.
+        [DOCUMENTO releases/R0569_Disk_Menu_Long_Names/R0569_Disk_Menu_Long_Names.md:101; .../docs/gate5_freeze.md:33]
+        Se rifiuti: lo spostamento si scrive soltanto nel registro, come in R0569.
+
+(L-viii) Meno release: si unisce solo ciò che ha un obiettivo solo e al più una seduta. Se si uniscono più idee nuove,
+         decidi tu, come per R0565 e per la P5 della USB. [CONVENZIONE; DOCUMENTO NATIVE_USB_INPUT_MILESTONE_STATE.md:76]
+         Se rifiuti: il numero delle release resta quello dei piani di oggi.
+
+(L-ix) Prima una prova su una sola release, la P4 della USB (la tastiera fino in fondo):
+       - non tocca la macchina, è spenta di serie fino alla P6 e non ha sedute sue;
+         [DOCUMENTO NATIVE_USB_INPUT_MILESTONE_STATE.md:55, :57; DEDOTTO da :61]
+       - dopo il congelamento, un controllo a posteriori misura che cosa si è perso;
+       - poi ti chiedo se tenerlo, cambiarlo o ritirarlo;
+       - nessun'altra release leggera prima di allora. [CONVENZIONE]
+       Se rifiuti: mi indichi un'altra release per la prova, oppure il binario vale subito per tutte quelle che entrano.
+
+
+6. IL MANIFEST
+
+Non serve cambiarlo, e non c'è nessuna versione 2.3.
+- Il Manifest dice che cosa verifica ogni Gate, e quello resta tutto.
+- Non dice quanti documenti servono, né quante revisioni cieche. La regola delle revisioni cieche sta nei file di
+  stato e nella guida, e lì si cambia.
+[DEDOTTO da Aminds_Development_Manifest_v2.2.md:3058-3184 e :2739-2750]
+Per questo non ti faccio una domanda a parte sul Manifest.
+
+
+7. LA DOMANDA
+
+D1. Ratifichi il binario leggero (docs/governance/light_track_proposal.txt, revisione 1), con le scelte da (L-i) a
+    (L-ix)?
+
+    a: ratifico (Recommended)
+       Il testo entra nelle due guide come scritto nella sezione 5; parte la prova sulla P4 della USB.
+    b: ratifico, ma cambio una o più scelte
+       Mi dici quali (L-...), e il testo cambiato ti torna prima di entrare.
+    c: no, ne parliamo
+       Non cambia niente; mi dici che cosa non ti convince.

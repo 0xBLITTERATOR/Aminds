@@ -1,0 +1,631 @@
+LIGHT TRACK: A SHORTER LIFECYCLE FOR RELEASES THAT CANNOT CHANGE WHAT THE MACHINE COMPUTES OR CORE 0's TIME
+================================================================================================================
+
+Status:   PROPOSED 2026-11-25, revision 1. It is a text for Francesco's ratification. Its blind review comes before it
+          reaches him. It is NOT in force: until he ratifies it, nothing changes. R0568, R0571 and R0572 finish under
+          today's rules whatever he decides (docs/process_improvements_2026-11-25.md:52).
+Origin:   his question and answer of 2026-11-25, verbatim (docs/process_improvements_2026-11-25.md:37-45):
+          "Miglioramento 4, il ritmo: ti scrivo come testo da ratificare (con la sua revisione cieca) un binario leggero per
+          ciò che non può cambiare quello che l'Amiga calcola né il tempo del core 0 nella riga (menu, USB sul core 3,
+          configurazione): ricerca e testi in un documento, un solo controllo cieco, meno release; ratifica, test, verifica
+          e identità restano?" -> "a: sì, scrivimi la proposta (Recommended)".
+Model:    written by a subagent of the coordinating session on Opus 5.5 (claude-opus-5-5). The project's
+          .claude/settings.json carries no model key. This is a governance text, not a Gate step of a release.
+Branch:   process-light-track, from origin/main 8b0c125b. No existing document is changed by this commit; every amendment
+          text is in section 5 below, to be placed only after his ratification.
+Grades:   [CODE path:line] and [DOC path:line] for facts read at that line; [DEDUCED] for a conclusion drawn from cited
+          facts; [CONVENTION] for a choice this text makes, which he may refuse; [HYPOTHESIS] for an expectation that
+          nothing yet measures. Paths without a branch are on origin/main 8b0c125b. R0568, R0571 and R0572 are read on
+          origin/r0568-gate0 (7c9635b6), origin/r0571-gate0 (110dedeb) and origin/r0572-gate0 (83271d4f), with git show.
+
+
+0. IN SHORT
+-----------
+
+- A release may take the light track only if mechanical checks show two things. First, the emulated machine is
+  untouched. Second, on the shipped configuration, core 0 runs the same code (section 1).
+- Admission is decided by checks alone [CONVENTION, (L-i)].
+- The light track merges Gate 0's research and Gate 1's texts into one document. It puts every question to him on one
+  sheet. It has one blind review, plus mechanical checks before and after it (section 2).
+- A second blind review is still required when the first finds a design defect, or a wrong premise put to him. A
+  blocking finding that is only textual is closed by a mechanical check instead.
+- Everything after ratification stays as today: tests first, mutants, identity, the full verify, Gates 4 and 5, and his
+  sittings (section 3).
+- The light track would have dropped one review in the seven releases read (section 4).
+- No Manifest change is needed (section 5.1). Two guides gain a section each.
+- A trial on Native USB Input's P4 comes first, then a review of its effect, then his decision (section 6).
+
+
+1. ADMISSION
+------------
+
+1.1 A premise of the question, corrected
+
+His question names three kinds of work: the menu, USB on core 3, and the configuration. None of them is light by its
+nature. Each is light only when the checks below say so:
+
+- The menu runs on core 0 [DOC docs/adr/0086-disk-menu.md:1, :152]:
+  - ks_menu_step is called from ks_field, once a field [CODE src/hal/rpi4/main.c:3276, :3366];
+  - the display sink fb_on_line also runs on core 0 [DOC docs/adr/0086-disk-menu.md:61].
+- USB on core 3 still costs core 0 something:
+  - the Native USB acceptance measures "core 0's drain cost" [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:51];
+  - the four cores share one 1 MB L2 [DOC docs/adr/0086-disk-menu.md:298].
+- The configuration reads the card before the machine is composed, and it selects a machine profile:
+  - R0571 moves that read ahead of the composition [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:71]; today the card is
+    read after it [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:87];
+  - the profiles are machine code, built by R0570 under the full track [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:70].
+- Code layout alone has broken rule L, with the emulated workload unchanged: R0563 lost rule L to the layout GCC gave the
+  per-colour-clock function [DOC releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:5-10].
+- Spooky Town's margin in the hottest loop is 2,615 us, "e piccoli cambi l'hanno già spostato (R0559, R0563, R0565)"
+  [DOC releases/R0570_External_Drives_Profile/docs/gate2/risposte.md:20].
+
+[DEDUCED] So whether a change can move the machine or core 0 must be decided by a check, not by its subject.
+
+1.2 LT-1, the admission criterion
+
+A release may run on the light track only if (A), (B) and (C) all hold. Each is decided by the named check. The checks
+are planned in the release's one document, and their results are recorded at Gate 3 and again on the merge commit at
+Gate 5.
+
+(A) THE MACHINE IS UNTOUCHED.
+
+  A1. This command prints nothing, where <base> is the main commit the release branches from:
+
+        git diff --name-only <base> <head> -- src/machine reference golden tools/oracle tools/refexport $(grep -rhoE \
+            '#include "aminds/[^"]+"' src/machine | sed -E 's|#include "(aminds/[^"]+)"|include/\1|' | sort -u)
+
+      - The include list is computed, not written by hand: the include/aminds headers that src/machine includes.
+      - There are 17 at 8b0c125b: am_audio_sink, am_bus, am_chipset, am_cia, am_cores, am_cpu, am_denise,
+        am_display_sink, am_drive, am_engine_profile, am_kbd_model, am_machine, am_memory, am_paula,
+        am_pointing_model, am_present, am_timing.
+      - A header that src/machine starts to include joins the list by itself.
+
+  A2. The full verify passes on the head (VERIFY_EXIT=0), with golden/ unchanged (A1 pins that). The Oracle's tests
+      are among its targets [CODE CMakeLists.txt:3807-3809, :3926].
+      - [DEDUCED] With A1 empty, the machine's host outputs are the base's by construction; A2 confirms it.
+      - This is how R0569 recorded "the machine is unchanged" [DOC releases/R0569_Disk_Menu_Long_Names/docs/gate5_freeze.md,
+        section 4: the git diff over reference, src/machine and include, empty].
+
+  A3. No ADR or contract text that governs the machine, or the machine's input boundary, is amended. This includes:
+      - the packet contract (docs/adr/packet_contract_rp2040_pi.md, ADR-0034);
+      - the board-hash record (ADR-0070);
+      - the barrier and the cores schedule (ADR-0080, ADR-0085);
+      - presentation's protocol (ADR-0084).
+      Code that feeds the same boundary in a new way, behind a build option that is off in the shipped configuration,
+      is allowed under (B1): the Native USB virtual wire is the case [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:57-58, :75].
+      A3 is decided by the list of ADR files the release's diff touches, read against those named here.
+
+(B) CORE 0 RUNS THE SAME CODE ON THE SHIPPED CONFIGURATION. B1 holds, or B2 holds.
+
+  B1. IDENTITY.
+      - Build the shipped configuration's kernel8.img from <base> and from <head>, by the shipped recipe and by the
+        differential method: both git-archived outside every repository into the same paths, SOURCE_DATE_EPOCH fixed.
+      - This is the method R0566, R0567 and R0570 used [DOC releases/R0570_External_Drives_Profile/docs/gate2/blind_review_2.md:35-39;
+        releases/R0570_External_Drives_Profile/tests/host/build_identity_r0570.sh].
+      - The two images must be cmp-identical. If the recipe embeds a build identity, only the bytes it names may
+        differ, and the record shows them with cmp -l. R0572's C-2 is the precedent for stating this honestly
+        [DOC origin/r0572-gate0:releases/R0572_External_Drives_Menu/docs/gate2/blind_review_1.md:30-39].
+      - Under B1 every new line is behind an option that the shipped image leaves off. The release that turns the option
+        on is judged by LT-1 again, on its own diff.
+
+  B2. SAME STRUCTURE. This applies when the shipped image does change.
+      - B2 is available only once tools/check_light_track.sh exists (LT-2).
+      - Until then, a release whose shipped image changes is not admitted [CONVENTION, (L-iii)].
+      - B2 holds iff all four of the following hold.
+        (a) check_cck_structure.sh in its strict form, with the base ELF built from <base> and the candidate ELF built
+            from <head>, both by the shipped recipe [DOC
+            releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:73]:
+            - it exits 0, so SC1 and every SC2 function read SAME STRUCTURE;
+            - each of the three SC3 lines reads "same structure" [CODE same file :137-139].
+            The base here is the release's own base, not the check's pinned base. The pinned base is R0565's sat
+            image, and SC3 already differed against it at R0570's Gate 3, whose default images were identical to
+            R0570's own base: ks_field read 1796 -> 1800 instructions
+            [DOC releases/R0570_External_Drives_Profile/docs/gate3/cck_structure.md:25, :28].
+        (b) fb_on_line, fb_on_line_panel and every function ks_field calls directly have the same structure in the two
+            ELFs. The comparison uses check_cck_structure's comparator, applied to that list.
+        (c) No file in this set differs between <base> and <head>:
+            - src/hal/rpi4/smp_*;
+            - src/hal/rpi4/board_cores.*;
+            - src/hal/rpi4/boot.S, link.ld, mmu.*;
+            - src/hal/rpi4/config.txt.
+            These set the other cores' work, the memory map and the scan-out. The PC cannot decide their effect on
+            core 0 [DEDUCED from the shared L2, docs/adr/0086-disk-menu.md:298].
+        (d) A data-placement report, which decides a sitting row, not admission:
+            - the object symbols (nm types b, B, d, D) of the two ELFs are compared by address;
+            - if any symbol moved, the release stays on the light track, but its sitting carries the Spooky Town rule-L
+              row (rule_l_reader.py, lead_min_us >= -5,000 us in every window) [CONVENTION, (L-vii)].
+            Why: check_cck_structure masks data addresses by design
+            [DOC releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:13-14]. R0569 moved every
+            .bss object after the catalogue by 0xC000 and judged it the one board unknown
+            [DOC releases/R0569_Disk_Menu_Long_Names/R0569_Disk_Menu_Long_Names.md:101], then sat without that row
+            [DOC releases/R0569_Disk_Menu_Long_Names/docs/gate5_freeze.md:16, :33].
+
+(C) EVERY IMAGE DELIVERED TO A SITTING meets (A).
+    - An image with a research option on may be sat, as today.
+    - Its core-0 timing is not evidence about the shipped machine. Rule L is read only on the shipped configuration,
+      as today.
+
+1.3 Always out of the light track, whatever the checks read [CONVENTION, (L-ii)]
+
+  1. Every correction of the Frozen Reference (Manifest §2.3.1). (A1 already excludes reference/.)
+  2. Every change of the Manifest or of the Roadmap. Both are his alone [DOC Aminds_Development_Manifest_v2.2.md:94, :102],
+     and neither is a release.
+  3. Every change to the emulated machine: new machine state, a new machine profile, a machine-side ADR or amendment.
+     R0570 is the example [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:70].
+  4. Every release that changes the shipped machine's timing, including a default flip that starts work on any core:
+     - examples are R0543, R0546, R0572 and Native USB's P6;
+     - R0572 switches the drives on in the shipped image [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:72];
+     - with the drives on, enter_one_cck.part.0 grows from 2,803 to 3,129 lines
+       [DOC origin/r0571-gate0:releases/R0571_External_Drives_Board/docs/gate3/bss_record.txt:25].
+  5. Every change to an instrument that judges the machine:
+     - the Oracle (tools/oracle);
+     - check_cck_structure.sh, board_compare.sh, tests/check_board_hash.sh, rule_l_reader.py;
+     - check_fb_on_line_identity.sh.
+     Moving check_cck_structure's base in a freeze commit, by its own rule, is not such a change.
+  6. A release that Gate 0 cannot place before its research is done is planned on the full track. It may move to the
+     light track only if (A) and (B) are shown before Gate 2.
+
+1.4 LT-3, a light-track release that fails the criterion
+
+- When any check of LT-1 fails, the release leaves the light track at that point. This covers a design that needs a
+  machine file, an identity that does not hold, and a structure that differs.
+- It keeps:
+  - its identifier;
+  - its branch;
+  - its documents;
+  - any ratification of texts the failure does not touch.
+- From that point, today's full rules apply:
+  1. A blind Gate 2 review of the texts as they stand, not only of the change, with as many attempts as needed and the
+     mechanical check after conditions, as today.
+  2. His ratification again, for every text that changes.
+  3. The sitting plan reconsidered under the D-A3.8 rule
+     [DOC releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:35-37].
+- The move is recorded as a dated note in the Release Document and in the state file. It is told to him in one line,
+  and it is a question only if the scope changes.
+- A release never returns to the light track [CONVENTION, (L-i)].
+
+
+2. THE LIGHT LIFECYCLE
+----------------------
+
+The Manifest's lifecycle and its six Gates stay (Manifest §28.1, §31.2-31.7,
+Aminds_Development_Manifest_v2.2.md:2677-2701, :3070-3149). What changes is how their records are grouped and how many
+independent reviews Gate 2 takes.
+
+2.1 LT-4: Gates 0 and 1 in one document
+
+The release has two files of its own text, plus its ADR texts.
+
+- The Release Document (RXXXX_ShortName.md) is the entry point, as Manifest §30.3 requires
+  (Aminds_Development_Manifest_v2.2.md:2902-2918). It holds:
+  - the objective, scope, exclusions and constraints;
+  - the machine configuration baseline;
+  - the LT-1 admission statement, with the checks that will decide it;
+  - the Gates table.
+- ONE specification file in specs/ (Manifest §30.2 keeps specs/, :2882-2898). It holds, in this order:
+  1. the research, with GATE0_RESEARCH_PROTOCOL's two checklists applied in full to every claim the release decides on;
+  2. the specification;
+  3. the acceptance tests (Manifest §30.5);
+  4. the mutants;
+  5. the sitting plan, as his table: kernel, log name, outcome to check.
+- ADR texts are written in place in docs/adr/, marked PROPOSED on the release branch. There is no separate draft copy
+  and no later "placement" step. They reach main only at the freeze merge [CONVENTION, (L-vi)].
+- Gate 0's and Gate 1's verifications (Manifest §31.2, §31.3, :3072-3089) each get a section with its own verdict,
+  date and model. Manifest §31.9's traceability (:3168) is kept within the one document.
+
+All his questions go on one Italian sheet (docs/ratifica.txt):
+- the design choices, each with its recommended option;
+- the session's own choices, each with "Se rifiuti:";
+- the ratification of the texts as written for the recommended options. This is R0569's advance ratification, made the
+  rule [DOC releases/R0569_Disk_Menu_Long_Names/docs/gate0/risposte.md:3-17].
+
+One exception: a question whose answer would reshape the texts may be asked before they are drafted. An example is
+R0572's icon, answered three times on previews [DOC origin/r0572-gate0:releases/R0572_External_Drives_Menu/docs/gate0/risposte.md:92, :98, :106, :114].
+That makes at most two rounds. If an answer changes a text beyond what its option said, the changed text goes back to
+him, with LT-5's review of the change.
+
+2.2 LT-5: Gate 2, one blind review, with mechanical checks before and after it
+
+1. BEFORE THE REVIEW the session runs and commits two mechanical checks:
+   - (i) a citation check: a script re-greps every file:line the texts and the sheet cite, in the form of R0569's
+     specs/verify_citations_gate1.sh, which read 34 PASS, 0 FAIL
+     [DOC releases/R0569_Disk_Menu_Long_Names/docs/gate1/verify_citations_out.txt:35];
+   - (ii) a sheet check: every session choice on the sheet carries a grade and a "Se rifiuti:" line, and every factual
+     sentence carries a grade or a cite.
+   The fresh question checker already in force (docs/process_improvements_2026-11-25.md:50) checks the sheet's figures
+   and premises before it reaches him, as today.
+2. ONE BLIND REVIEW by an agent that did not write the texts:
+   - its model is set by the Gate Model Policy (rule 13 for new HAL architecture, as today);
+   - it reads the one document, the ADR texts, the sheet and the code at its anchors;
+   - it also verifies the LT-1 admission statement.
+   This review is required even for a release that Gate 0 flags as a proven pattern [CONVENTION, (L-iv)]. Today such a
+   release may close Gate 2 with a self-review, as R0569 did
+   [DOC releases/R0569_Disk_Menu_Long_Names/docs/gate2_review.md:5-13;
+   docs/guides/CONCURRENT_RELEASE_PROTOCOL.md:219-223].
+3. THE VERDICT DECIDES WHAT FOLLOWS [CONVENTION, (L-v)]:
+   - PASS: the sheet goes to him.
+   - PASS WITH CONDITIONS: the session applies the conditions and disposes of each in a response record. It re-runs
+     checks (i) and (ii). No second agent follows.
+   - BLOCKED, with every blocking finding textual: a citation, a wording, a missing grade, which the reviewer says
+     changes no decision, no behaviour and no cost on the sheet. The session applies the fixes. A fresh agent then runs
+     a mechanical check of the changed lines against the code and the sources, as today's mechanical checks do.
+   - BLOCKED, with any blocking finding of design (a rule, a behaviour, a path) or of a premise put to him (a cost, a
+     consequence, a neutral statement of the options): the session applies the fixes, and a second, narrow blind review
+     reads the change and what it touches.
+     - If that second review blocks again on design or premise, the release moves to the full track (LT-3).
+     - If it blocks only on text, the textual rule above applies.
+4. RATIFICATION is his, on the sheet, unchanged (Manifest Preface and §6.3, Aminds_Development_Manifest_v2.2.md:94,
+   :965). No code is written before it.
+
+2.3 LT-6: Gates 3, 4 and 5 stay as they are
+
+- Gate 3:
+  - the tests are written and committed first, then the code;
+  - the mutants are run and each one's killer is recorded;
+  - the identity and the full verify are run;
+  - every failure mode the sitting plan foresees is injected on the PC, by his Improvement 3
+    (docs/process_improvements_2026-11-25.md:51);
+  - the LT-1 checks are run and recorded. A failure triggers LT-3.
+- Gate 4 runs the host validation and the board validation, as today. The sitting is his alone, with the minimum rows
+  and his table.
+- Gate 5 freezes the release, with the identity and the verify re-run on the merge commit, and the LT-1 checks re-run
+  there.
+- Integration into main stays serial (CONCURRENT_RELEASE_PROTOCOL.md rule 4).
+
+2.4 LT-7: fewer releases [CONVENTION, (L-viii)]
+
+A milestone's plan may put into one light-track release work that its plan would otherwise split, when all of these hold:
+- every part meets LT-1 on the combined diff;
+- the release has one objective, in one sentence;
+- it carries at most one sitting.
+
+Roadmap v2.4 §10 says "Every Release introduces exactly one new architectural concept" (Aminds_Strategic_Roadmap_v2.4.md:864),
+and this text does not change it. Where the parts bring more than one concept, he decides the merge, as he has before:
+- R0565, "un'unica release che corregge tutti i giochi" [DOC SIMD_PATHS_MILESTONE_STATE.md:91;
+  docs/history/claude_md_item1_until_2026-11-25.md:28];
+- Native USB's P5, which "may merge into P4 (his decision at P4's Gate 0)"
+  [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:76].
+
+
+3. WHAT STAYS EXACTLY AS TODAY, AND WHY
+---------------------------------------
+
+The full track, unchanged, for all of the following:
+- every release that touches the machine;
+- every Reference correction;
+- every release that changes the shipped machine's timing.
+None of its rules is softened by this text. The rest stays too:
+
+- The six Gates, each verified and recorded (Manifest §31). The lifecycle and the Definition of Done (Manifest §28, §32).
+- His ratification of every ADR and specification text before code. His sittings, alone. His freeze decision.
+- Gate 3 as above. Why: in the releases read, the tests and the build found what every review had missed.
+  - R0570's ratified texts held two errors that three Gate 2 passes did not see, both found at Gate 3:
+    - spec 12.9 could not be built (R-XD-HOTLOOP);
+    - D7.3 put a host pointer into the hash, which would have broken determinism (R-XD-HASHEXT).
+    [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:85-86; releases/R0570_External_Drives_Profile/docs/gate3_record.md:196, :221]
+  - R0571's Gate 3 fixed a board-hash image that did not compile, an extractor that took a prototype, and two mutants
+    that did not work as written [git log 18d34f01, 82235eba, 5819e40e, cc9506e0 on origin/r0571-gate0].
+- The model policy (CONCURRENT_RELEASE_PROTOCOL.md rules 10-14), the fresh question checker (Improvement 2) and the
+  verify's two-failure reading.
+- GATE0_RESEARCH_PROTOCOL's two families of checks, applied in full: the light track saves documents, not sources.
+
+
+4. WHAT THE LIGHT TRACK MAY LOSE: THE EVIDENCE, AND THE MITIGATIONS
+------------------------------------------------------------------
+
+4.1 How the counts were made
+
+- Files: git ls-tree -r --name-only <ref> releases/<R>/, piped to wc -l.
+- Reviews: the files named blind_review_N.md, mechanical_check*.md and gate2_review.md under the release's docs/. Each
+  verdict is read from the review's own Recommendation or Verdict line.
+- Findings: the labels B-n, C-n, N-n and MC-n at the start of a heading line, counted with grep -oE and sort -u.
+- His decisions: the lines that record "His answer" or "as received" in the release's risposte files and freeze record,
+  each cited below.
+- The commands are in Appendix A.
+
+4.2 The counts
+
+  R0569 (main): 32 files.
+    - His decisions, 2: gate0/risposte.md:11; gate5_freeze.md:13.
+    - Gate 2: no independent pass; one self-review, PASS (gate2_review.md:5-13).
+  R0570 (main): 49 files.
+    - His decisions, 11: gate0_research.md:314-317 (4); gate2/risposte.md:28-29, :58, :60 (3);
+      gate3/risposte_gate3.md:14, :23, :32 (3); gate5_freeze.md:16 (1).
+    - Gate 2, 3 passes (blocking / conditions / notes): blind 1 BLOCKED 2/9/11; blind 2 BLOCKED 2/9/12;
+      mechanical check PASS WITH CONDITIONS 0/5/6.
+  R0571 (r0571-gate0, at Gate 3): 43 files.
+    - His decisions so far, 8: gate0/risposte.md:14, :24, :34, :44; gate2/risposte.md:8, :13, :19, :31.
+    - Gate 2, 2 passes: blind 1 BLOCKED 2/10/12; blind 2 PASS WITH CONDITIONS 0/6/7.
+  R0572 (r0572-gate0, at Gate 2 done): 19 files.
+    - His decisions so far, 13: gate0/risposte.md:14, :25, :35, :45, :55, :65, :75, :92, :98, :106, :114, :128;
+      gate2/risposte.md:12.
+    - Gate 2, 2 passes: blind 1 PASS WITH CONDITIONS 0/9/8; mechanical check PASS WITH CONDITIONS, MC-1..MC-7.
+
+  Native USB Input, the light track's other target work (Gate 2 passes, the amendments' included; verdict lines cited):
+  R0566 (main): 41 files. 2 passes: BLOCKED (gate2/blind_review_1.md:10); PASS WITH CONDITIONS (gate2/blind_review_2.md:7).
+  R0567 (main): 121 files. 7 passes:
+    - Gate 2: BLOCKED three times (gate2/blind_review_1.md:11, blind_review_2.md:7, blind_review_3.md:14), then the
+      mechanical check PASSED (gate2/mechanical_check_3.md:17);
+    - Amendment A1: BLOCKED twice, then PASS WITH CONDITIONS (gate4/a1_blind_review_1.md:7, a1_blind_review_2.md:7,
+      a1_blind_review_3.md:7).
+  R0568 (r0568-gate0): 208 files. 9 passes:
+    - Gate 2: BLOCKED three times (gate2/blind_review_1.md:15, blind_review_2.md:15, blind_review_3.md:14), then the
+      mechanical check PASSED (gate2/mechanical_check_3.md:18);
+    - Amendment A1: BLOCKED twice, then the mechanical check PASS WITH CONDITIONS (gate3/a1_blind_review_1.md:9,
+      a1_blind_review_2.md:14, a1_mechanical_check.md:8);
+    - Amendment A2: BLOCKED, then PASS WITH CONDITIONS (gate4/a2_blind_review_1.md:11, a2_blind_review_2.md:15).
+
+  Over R0566-R0572 there are 25 independent passes, 15 of them BLOCKED. By the reviewers' own words, 10 of the 15 blocked
+  only on text:
+  - R0566 1: "All three fixes are text edits";
+  - R0567 Gate 2 1, 2 and 3: "text fixes"; "introduced by the rework, and both are text fixes"; "one new §6.4 wording
+    defect";
+  - R0567 A1 2: "a mechanical citation fix";
+  - R0568 Gate 2 1 and 2: "a text correction with no design change"; "The design is unchanged";
+  - R0568 A1 1 and 2: "both textual or source-ruling"; "one purely textual item";
+  - R0568 A2 1: "Four citation defects".
+  The other 5 blocked on design or on a premise put to him:
+  - R0567 A1 1: "B-1 needs a design decision from Francesco";
+  - R0568 Gate 2 3: "B3-1, C3-2 and C3-5 change rules";
+  - R0570 1 and 2;
+  - R0571 1.
+  [DEDUCED from the cited verdict lines]
+
+4.3 What the second pass caught that the first did not
+
+1. Defects in the text written to answer the first pass. This is the dominant class.
+   - R0570's attempt 2: both blocking findings.
+     - B2-1: the refusal answering C-3 was cited to a path that does not exist. It was also discarded at
+       am_memory.c:757, so a stale word would fail silently.
+     - B2-2: D-PBON (b), the option born of attempt 1's B-1, misstated its consequences, among them a gap run that
+       decodes wrong sectors. "He chose on that statement."
+     [DOC releases/R0570_External_Drives_Profile/docs/gate2/blind_review_2.md:13-31]
+   - R0570's mechanical check: "the new text added two defects" [DOC .../mechanical_check_3.md:22].
+   - R0571's attempt 2: "One new consistency problem (C2-1) appeared". It came from the fix of C-1, and the sheet
+     called the changed ADR "untouched" [DOC origin/r0571-gate0:releases/R0571_External_Drives_Board/docs/gate2/blind_review_2.md:20, :42].
+   - R0567: attempt 2's blockers were "introduced by the rework" [DOC releases/R0567_USB_Board_Probe/docs/gate2/blind_review_2.md:7-9].
+   - R0568: attempt 3's rule-changing B3-1 lay in the sentence written to fix attempt 2's textual B2-1
+     [DOC origin/r0568-gate0:releases/R0568_USB_Enumeration/docs/gate2/blind_review_3.md:16, :25].
+   - R0572's mechanical check: MC-1, the wrong cite, was in the text added for C-1; MC-7, the mutant that kills
+     nothing, was the mutant added for C-5 [DOC origin/r0572-gate0:releases/R0572_External_Drives_Menu/docs/gate2/mechanical_check.md:44, :56;
+     response_1.md:9, :26; M37 is absent from the spec at a60b294d, the commit attempt 1 read].
+2. Defects in what was put to him. There are 12 findings across the three External Drives releases (R0570-R0572). To count them, each
+   finding heading that names the sheet, the question, ratifica, risposte or his choice was read.
+   - First passes, 4: R0571 B-1 and C-9; R0572 C-2 and C-8.
+   - Second passes and mechanical checks, 8: R0570 B2-2, C2-9 and C3-3; R0571 C2-1, C2-3 and C2-6; R0572 MC-4 and MC-5.
+   Two of them changed what he had already answered:
+   - R0571 B-1: "Francesco's "a" was given on a misstated cost";
+   - R0570 B2-2.
+   [DOC .../R0571.../blind_review_1.md:25; .../R0570.../blind_review_2.md:22]
+3. A design defect present from draft 1, missed by the first pass. R0570's C2-2: AM_EXT_DRIVES passed "to the machine
+   sources only", which gives two layouts of am_machine_t in one image. The sentence is in draft 1
+   [DOC e5b46df5:releases/R0570_External_Drives_Profile/specs/external_drives_machine.txt:21]. Attempt 2 found it
+   [DOC releases/R0570_External_Drives_Profile/docs/gate2/blind_review_2.md:40-43].
+   [HYPOTHESIS] Gate 3's build might have found it too, but nothing shows that.
+
+4.4 What a single review would have lost in these releases, if the light track had applied
+
+- R0570 is outside the light track (machine). R0572 is outside it too (it switches the shipped machine's timing). R0571
+  is the one candidate among the three, through B1: the option is off by default [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:56].
+- R0571: attempt 1 blocked on a premise, W1's cost put to him. LT-5 therefore requires the second blind review, which is
+  what happened. Its attempt 2 was PASS WITH CONDITIONS, and no mechanical check followed, today or under LT-5. Nothing
+  is lost [DEDUCED].
+- R0572, had it been eligible: attempt 1 was PASS WITH CONDITIONS, so LT-5 drops the mechanical check, and MC-1..MC-7
+  would not have been found by a second agent:
+  - MC-1, a wrong citation;
+  - MC-2, MC-3 and MC-6, ordering, a stale label and a garbled header;
+  - MC-4 and MC-5, a choice with no "Se rifiuti" line and two ungraded statements on the sheet;
+  - MC-7, a mutant that kills nothing.
+- R0566-R0568: 10 blocked passes were textual. Under LT-5 each would have been closed by a fresh mechanical check
+  instead of a further blind review. [HYPOTHESIS] Whether those checks would have found what the later blind passes
+  found cannot be known. That includes R0568's B3-1, which changed rules and lay in a textual fix.
+- In total, the light track would have dropped one second-agent pass (R0572's) in the seven releases read. Its saving is
+  mostly elsewhere: one document instead of the Gate 0 record, the draft copies and their placement; one sheet instead
+  of two rounds; fewer releases where the plan allows. [DEDUCED]
+- His decisions are not reduced by the light track: they are his design choices. R0572's 13 are mostly the drive
+  light's look.
+
+4.5 The mitigations, each aimed at a class above
+
+- Class 1, defects in the fixes:
+  - after a PASS WITH CONDITIONS, the citation check (LT-5 (i)) is re-run on every changed line;
+  - a textual block still gets a fresh agent's mechanical check;
+  - a design block still gets a second blind review.
+  [HYPOTHESIS] Fewer rounds of rework mean fewer chances to add defects. The trial measures it (section 6).
+- Class 2, defects on the sheet:
+  - the sheet check (LT-5 (ii)) targets R0572's MC-4 and MC-5 exactly;
+  - the fresh question checker of Improvement 2 recomputes every figure and premise before he reads the sheet.
+  [HYPOTHESIS] It would have caught R0571's B-1 cost, which is a figure, and R0570's C3-3 imbalance only if it checks
+  neutrality. LT-5 asks it to.
+- Class 3, design defects missed by the first pass: no mechanical mitigation exists.
+  - Admission removes the machine from the light track, where R0570's C2-2 lay.
+  - The one blind review is kept.
+  - Gate 3's build and tests are kept.
+  This residual risk is accepted.
+- MC-7-type dead mutants: Gate 3 runs every mutant. R0571's first run found two that did not work [git log 5819e40e].
+- Data placement and the other cores: B2 (c) and (d), and the always-out list. These are the risks the PC cannot decide.
+
+
+5. EXACTLY WHICH DOCUMENTS CHANGE, AND THE TEXT FOR EACH
+--------------------------------------------------------
+
+5.1 The Manifest: no change, and no v2.3
+
+The Gates are defined in the Manifest (§31, Aminds_Development_Manifest_v2.2.md:3058-3184). What it defines is what each
+Gate verifies (:3072-3149) and what each Gate decision preserves (:3168). It does not fix:
+- how many documents a Gate's record has;
+- how many reviews Gate 2 takes, or whether they are independent: the word "blind" appears only in the revision
+  history, :13-19;
+- that each capability gets its own release: §28.3 says when a release must exist, :2739-2750.
+[DEDUCED] The light track keeps every Gate's verification. It keeps the directory structure (§30.2) and the Release
+Definition Document (§30.3). It changes no principle.
+
+The rules it changes live outside the Manifest:
+- the state files' "put to a blind Gate 2" [DOC EXTERNAL_DRIVES_MILESTONE_STATE.md:55; NATIVE_USB_INPUT_MILESTONE_STATE.md:56;
+  SIMD_PATHS_MILESTONE_STATE.md:48];
+- the protocol's review rule [DOC docs/guides/CONCURRENT_RELEASE_PROTOCOL.md:199-230].
+
+No Manifest version bump is needed. If he wanted the light track in the constitution, that would be Manifest v2.3, a
+change of his alone. This text does not propose it. §7.1 ("Development speed is never a primary success metric", :998)
+stands. The case for the light track is the evidence of section 4, not speed alone.
+
+5.2 The Roadmap: no change
+
+§10's "exactly one new architectural concept" (Aminds_Strategic_Roadmap_v2.4.md:864) stands. LT-7 sends a merge across
+concepts to him case by case.
+
+5.3 docs/guides/CONCURRENT_RELEASE_PROTOCOL.md: a new section, appended after "Gate ordering for new-architecture ADRs"
+(after :230), and one sentence added to that section's "What this does not change" paragraph (:219-223)
+
+  (a) Appended to the paragraph at :219-223, after "...the same trigger that already decides model escalation.":
+
+      A light-track release (section "Light track" below) takes one independent blind review whatever Gate 0 flags;
+      for a flagged release that review is the independent pass this rule requires.
+
+  (b) The new section, verbatim:
+
+      ---
+
+      ## Light track (releases that cannot change what the machine computes or core 0's time)
+
+      **Rule (origin: Francesco's ratification of docs/governance/light_track_proposal, <date>; trial first, LT-9).**
+      A release may run on the light track only if mechanical checks show that the emulated machine is untouched and
+      that core 0 runs the same code on the shipped configuration (LT-1). Everything after his ratification is as for
+      every release.
+
+      **LT-1 Admission.** All of (A), (B), (C), each decided by the named check, planned in the release's
+      specification, recorded at Gate 3 and again on the merge commit at Gate 5:
+      - (A) `git diff --name-only <base> <head>` over src/machine, reference, golden, tools/oracle, tools/refexport and
+        the include/aminds headers that src/machine includes (computed by grep, never listed by hand) is empty; the
+        full verify passes with golden/ unchanged; no ADR or contract governing the machine or its input boundary is
+        amended (the packet contract, ADR-0070, ADR-0080, ADR-0084, ADR-0085).
+      - (B) either B1, the shipped configuration's kernel8.img built from <base> and <head> by the shipped recipe and
+        the differential method is cmp-identical (only the build-identity bytes the recipe names may differ, shown by
+        cmp -l); or B2, once tools/check_light_track.sh exists (LT-2): check_cck_structure.sh strict on the base and
+        candidate ELFs exits 0 and its three SC3 lines read "same structure"; fb_on_line, fb_on_line_panel and every
+        direct callee of ks_field have the same structure; no file among src/hal/rpi4/smp_*, board_cores.*, boot.S,
+        link.ld, mmu.*, config.txt differs. Under B2, if any object symbol (nm b, B, d, D) moved, the sitting carries
+        the Spooky Town rule-L row.
+      - (C) every image delivered to a sitting meets (A).
+      Always out: Reference corrections; Manifest and Roadmap changes; any machine change; any release that changes
+      the shipped machine's timing, a default flip included; any change to an instrument that judges the machine.
+
+      **LT-2 The B2 instrument.** tools/check_light_track.sh composes the checks above; it is written by the first
+      release that needs B2, tests first (a selftest on synthetic inputs and one mutant per clause), and reviewed in
+      that release's blind review. Until it exists, a release whose shipped image changes is not admitted.
+
+      **LT-3 Failing the criterion.** When any LT-1 check fails, the release leaves the light track at that point,
+      keeping its identifier, branch, documents and the ratifications the failure does not touch; from then the full
+      rules apply (a blind review of the texts as they stand, as many attempts as needed and the mechanical check;
+      his ratification of every changed text; the sitting plan under D-A3.8). Recorded by a dated note in the Release
+      Document and the state file. It never returns to the light track.
+
+      **LT-4 One document.** The Release Document (Manifest §30.3) and one specification file in specs/ holding, in
+      order, the research (GATE0_RESEARCH_PROTOCOL in full), the specification, the acceptance tests, the mutants and
+      the sitting plan; ADR texts written in place in docs/adr/ as PROPOSED on the branch; Gate 0's and Gate 1's
+      verdicts each a section of the specification. One Italian sheet carries his design choices, the session's
+      choices (each graded, each with "Se rifiuti:") and the ratification of the texts as written for the
+      recommended options; a question that would reshape the texts may be asked before drafting (at most two rounds).
+
+      **LT-5 Gate 2.** Before the review: the citation check (every cited file:line re-grepped by a script) and the
+      sheet check (every choice graded and with "Se rifiuti:"), both committed. One blind review by an agent that did
+      not write the texts, model by rules 10-14, which also verifies the admission statement. Then:
+      PASS -> the question checker, then his sheet; PASS WITH CONDITIONS -> applied, each disposed, both checks
+      re-run, no second agent; BLOCKED only on text (the reviewer says no decision, behaviour or cost on the sheet
+      changes) -> fixes, then a fresh agent's mechanical check of the changed lines; BLOCKED on design or on a premise
+      put to him -> fixes, then a second narrow blind review; a second block on design or premise -> LT-3.
+
+      **LT-6 Gates 3-5 unchanged.** Tests first, mutants, identity, full verify, failure modes injected on the PC
+      before a sitting, the LT-1 checks; Gate 4 host and board; the sitting his alone; Gate 5 with the identity, the
+      verify and the LT-1 checks on the merge commit; integration serial (rule 4).
+
+      **LT-7 Fewer releases.** One light-track release may carry work a plan would split, when every part meets
+      LT-1 on the combined diff, the release has one objective and at most one sitting; a merge across more than one
+      new architectural concept (Roadmap §10) is his decision.
+
+      **What this does not change.** The full track for every other release, unsoftened; the Gate Model Policy; his
+      ratification, sittings and freeze decisions; the GATE0 research discipline.
+
+      ---
+
+5.4 docs/guides/GATE0_RESEARCH_PROTOCOL.md: a subsection appended at the end of the file (after :336)
+
+      ### Light-track releases
+
+      **Installed <date>, with the light track (CONCURRENT_RELEASE_PROTOCOL.md, "Light track").** A light-track
+      release keeps its research as the first part of its one specification file (LT-4), not as a separate Gate 0
+      record. Nothing else changes: every register, signal, mechanism, protocol field or cost the release decides on
+      is held to Family A (A-i to A-v, A-iv-bis to A-iv-quinquies, A-iv-quater) and Family B (B-i to B-iv) exactly as
+      in a separate record, and the one blind review checks them against the artifacts in the file. For host
+      specifications (USB, HID, xHCI, PCIe, the vendor documents) the corpus to sweep is the source set ADR-0088
+      grades. A light-track research section that cannot show its sweep is a Gate 2 finding, as anywhere else.
+
+5.5 Consequential edits, made after his ratification, in the files' own forms
+
+- NATIVE_USB_INPUT_MILESTONE_STATE.md, the P4 ledger row (:75), gains in its state cell:
+
+      "Light track (trial, docs/governance/light_track_proposal LT-9): admission by B1 (default images byte-identical until
+      P6, :57)."
+
+- CLAUDE.md, the "Where things live" bullet at :173-175 becomes:
+
+      "- `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` — concurrent release batching (dependency gating, serialized
+      integration, rollback), the Gate Model Policy (which model runs which Gate — see below), and the light track
+      (LT-1 to LT-7: admission by mechanical checks, one document, one blind review)."
+
+- The three state files' "Architecture before implementation" bullets (EXTERNAL_DRIVES_MILESTONE_STATE.md:55,
+  NATIVE_USB_INPUT_MILESTONE_STATE.md:56, SIMD_PATHS_MILESTONE_STATE.md:48) are unchanged. Each still requires a blind
+  Gate 2, which the light track keeps.
+- This proposal is converted to docs/governance/light_track_proposal.md by the coordinating session, as is the project's
+  practice. The protocol's citations then follow its new name.
+
+
+6. THE TRIAL (LT-9) [CONVENTION, (L-ix)]
+-----------------------------------------
+
+1. The light track applies first to ONE release: Native USB Input's P4, the keyboard end to end, the next to open in
+   that milestone [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:75].
+   Why P4:
+   - it adds no machine code [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:55];
+   - its additions sit behind an option off by default until P6, so it is admitted by B1, with today's tools
+     [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:57];
+   - it plans no sitting of its own [DEDUCED: the three planned sittings are S1, S2 and S3, of P2, P3 and P6,
+     NATIVE_USB_INPUT_MILESTONE_STATE.md:61];
+   - P5's merge into it is already his decision at P4's Gate 0 [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:76], so LT-7
+     is tried too.
+   P4's model is decided at its Gate 0 by rules 10-14, as the milestone says [DOC NATIVE_USB_INPUT_MILESTONE_STATE.md:66].
+2. Until the trial's review is done and he decides on it, no other release opens on the light track.
+3. The measurement, not gating:
+   - after P4's freeze, a fresh agent runs a retrospective mechanical check of P4's texts as ratified against the code
+     as frozen. This is what the light track may have dropped;
+   - each finding is classed by section 4.3's classes.
+4. The review record, beside this proposal:
+   - P4's counts by Appendix A's method: files, passes, his decisions, rounds;
+   - every defect found at Gate 3, Gate 4 or by the retrospective check that a dropped pass could have caught;
+   - each LT-1 check's reading;
+   - any move to the full track.
+5. It closes with one question to him: keep the light track as written, amend it, or withdraw it. A withdrawal leaves P4
+   frozen as it is.
+
+
+APPENDIX A. THE COUNTING COMMANDS (run in a worktree of the repository at origin/main 8b0c125b, with the branches fetched)
+---------------------------------------------------------------------------------------------------------------------
+
+  for spec in "R0569_Disk_Menu_Long_Names origin/main" "R0570_External_Drives_Profile origin/main" \
+              "R0571_External_Drives_Board origin/r0571-gate0" "R0572_External_Drives_Menu origin/r0572-gate0" \
+              "R0566_USB_Sources_And_Move origin/main" "R0567_USB_Board_Probe origin/main" \
+              "R0568_USB_Enumeration origin/r0568-gate0"; do
+    set -- $spec; P=releases/$1
+    echo "$1 files: $(git ls-tree -r --name-only $2 $P | wc -l)"
+    for f in $(git ls-tree -r --name-only $2 $P/docs | grep -E '(blind_review|mechanical_check)[_0-9a-z]*\.md$|gate2_review\.md$'); do
+      echo "  $f :: $(git show $2:$f | grep -n -m1 -iE 'recommendation|verdict')"
+      for L in 'B[0-9]?' 'C[0-9]?' 'N[0-9]?' 'MC'; do
+        echo "    $L: $(git show $2:$f | grep -oE "^(- )?\*\*${L}-[0-9]+\." | sort -u | wc -l)"; done
+    done
+  done
+  # his decisions: git show <ref>:<risposte file> | grep -n -iE 'his answer|as received' (each line read; cited in 4.2)
+  # R0570 draft 1: git show e5b46df5:releases/R0570_External_Drives_Profile/specs/external_drives_machine.txt | sed -n 21p
+
+  The finding counts in 4.2 come from this command. R0570 attempt 1's B/C/N count was also checked by hand against its
+  headings (blind_review_1.md:17-157). The R0566-R0568 verdicts are read from the cited lines, not from the label
+  counts, because those files use more than one heading form.
