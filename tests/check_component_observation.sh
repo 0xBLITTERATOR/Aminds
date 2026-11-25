@@ -523,6 +523,27 @@ my %FILE;   # path -> { raw, str (comments gone), code (no pp), st => [statement
 # default image's configuration" above is no longer all of them: the OFF view describes the host machine and every OFF-built image, (7c) the UNION for H,
 # W and K, and row (7d) image C's own inventory (the 'C' view below). The text above is kept.]
 our $CORES_ON = 0;
+# [R0571, ADR-0092 D11, RATIFIED by Francesco 2026-11-24; spec 11.3] THE AM_EXT_DRIVES VIEW: every row reads the DEFAULT view (the option
+# undefined) - the pins of rows (1)-(18) are the default image's and stand unchanged - and row (19) reads the XD view (defined), where the
+# disk unit gains its `unit` member and the driver its DF1-DF3 sites. Resolved first, before the AM_CORES* views.
+our $XD_ON = 0;
+sub xd_view {
+    my ($t, $on) = @_;
+    my (@out, @st);
+    my $act = 1;
+    for my $l (split /\n/, $t, -1) {
+        if ($l =~ /^\s*#\s*(ifdef|ifndef)\s+AM_EXT_DRIVES\b/) { my $c = ($1 eq 'ifdef') ? $on : !$on; push @st, ['x', $act, $c ? 1 : 0]; $act = $act && $c; push @out, ''; next; }
+        if ($l =~ /^\s*#\s*(ifdef|ifndef|if)\b/) { push @st, ['o', $act]; push @out, ($act ? $l : ''); next; }
+        if ($l =~ /^\s*#\s*(else|elif)\b/ && @st) {
+            if ($st[-1][0] eq 'x') { die "xd_view: an #elif inside an AM_EXT_DRIVES conditional\n" if $1 eq 'elif'; $act = $st[-1][1] && !$st[-1][2]; push @out, ''; next; }
+            push @out, ($st[-1][1] ? $l : ''); next;
+        }
+        if ($l =~ /^\s*#\s*endif\b/ && @st) { my $e = pop @st; $act = $e->[1]; push @out, ($e->[0] eq 'x' ? '' : ($e->[1] ? $l : '')); next; }
+        push @out, ($act ? $l : '');
+    }
+    die "xd_view: unbalanced conditionals\n" if @st;
+    return join("\n", @out);
+}
 # R0543 (ADR-0082 D10, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."); R-CORES-ONVIEW): a THIRD view, 'C' - exactly the macros image C defines
 # (AM_CORES, and nothing else of the AM_CORES* family: not AM_CORES_CHECK, which no board image defines, and not AM_CORES_FRAME_HASH,
 # AM_CORES_FORCE_WAIT, AM_CORES_SWITCH, which H, W and K define). Views 0 and 1 are read by the code below, which is NOT edited; the C view
@@ -609,8 +630,9 @@ sub cores_view {
 }
 sub load {
     my ($rel) = @_;
-    return $FILE{"$CORES_ON:$rel"} if $FILE{"$CORES_ON:$rel"};
+    return $FILE{"$CORES_ON:$XD_ON:$rel"} if $FILE{"$CORES_ON:$XD_ON:$rel"};
     my $raw = slurp("$ROOT/$rel");
+    $raw = xd_view($raw, $XD_ON) if defined $raw;   # [R0571]
     $raw = cores_view($raw, $CORES_ON) if defined $raw;
     my %f = (rel => $rel, raw => $raw);
     if (defined $raw) {
@@ -622,10 +644,11 @@ sub load {
         $f{empty} = 1;
         $f{st} = [];
     }
-    $FILE{"$CORES_ON:$rel"} = \%f;
+    $FILE{"$CORES_ON:$XD_ON:$rel"} = \%f;
     return \%f;
 }
 sub funcs { my ($f) = @_; return grep { $_->{kind} eq 'func' } @{$f->{st}}; }
+sub load_raw_xd { my ($rel) = @_; my $raw = slurp("$ROOT/$rel"); return defined $raw ? xd_view($raw, 1) : undef; }   # [R0571] row (19)'s tag reads
 sub stripper_fail {   # check number, file -> true (and the FAIL line emitted) when the text is missing
     my ($n, $f) = @_;
     if ($f->{empty}) {
@@ -3340,6 +3363,84 @@ sub r19 {
     }
 }
 
+# ---------------------------------------------------------------- (19) R0571: the XD view of the disk unit and its driver
+# [R0571, ADR-0092 D5.1, D7, D11, RATIFIED by Francesco 2026-11-24; spec 11.3] In the AM_EXT_DRIVES view: am_disk_io_t is the default
+# view's 21 members plus `unit`, tagged [machine]; am_disk_io_init_unit is the wiring's (it and am_disk_io_init are the only functions the
+# view adds or reshapes); the driver's DF1-DF3 sites are counted by function: am_disk_io_load( in ks_storage_load 1, ks_xd_poweron 1,
+# ks_disk_swap 1 and nowhere else; am_disk_io_insert( in ks_storage_load 2, ks_xd_poweron 2, ks_swap_boundary 1 and nowhere else;
+# ks_xd_poweron( only in ks_storage_load, three times, each after DF0's load (R10 (r): DF0's order unchanged, 6.1's order after it);
+# am_disk_io_persist( in ks_persist and ks_xd_persist_unit only; the new [driver] words g_swap_unit and g_xd_ident carry the tag, g_swap_unit
+# is written only in ks_disk_swap and g_xd_ident only in ks_storage_load, ks_xd_poweron, ks_disk_swap and ks_swap_boundary; g_df0_drive's
+# writers are the default view's (ks_catalogue_boot_drive 1, ks_dm_apply 2, ks_swap_boundary 2); guest.c's one new machine-facing call is
+# am_machine_init_with_profile, in guest_run_kickstart; refexport.c's one new load_file( destination is s->xmedium[i][0].bytes.
+{
+    my $n = 19;
+    local $XD_ON = 1;
+    my @x;
+    my $h = load("include/aminds/am_disk_io.h");
+    my ($sb) = ($h->{str} // '') =~ /typedef\s+struct\s+am_disk_io\s*\{(.*?)\}\s*am_disk_io_t\s*;/s;
+    my ($rb) = (load_raw_xd("include/aminds/am_disk_io.h") // '') =~ /typedef\s+struct\s+am_disk_io\s*\{(.*?)\}\s*am_disk_io_t\s*;/s;
+    if (!defined $sb || !defined $rb) { push @x, "am_disk_io_t not found in the XD view"; }
+    else {
+        my @mem = grep { /\S/ } split /;/, $sb;
+        my $dh; { local $XD_ON = 0; $dh = load("include/aminds/am_disk_io.h"); }
+        my ($db) = ($dh->{str} // '') =~ /typedef\s+struct\s+am_disk_io\s*\{(.*?)\}\s*am_disk_io_t\s*;/s;
+        my @dm = grep { /\S/ } split /;/, ($db // '');
+        push @x, "am_disk_io_t has " . scalar(@mem) . " member declarations in the XD view (want the default view's " . scalar(@dm) . " plus unit)" if @mem != @dm + 1;
+        push @x, "am_disk_io_t's `unit` is not tagged [machine] in the XD view" if $rb !~ /\buint8_t\s+unit\s*;\s*\/\*\s*\[machine\]/;
+    }
+    my $io = load("src/hal/am_disk_io.c");
+    my %iof = map { $_->{name} => $_ } funcs($io);
+    push @x, "am_disk_io_init_unit is not defined in the XD view" if !$iof{am_disk_io_init_unit};
+    push @x, "am_disk_io_init is not exactly a call of am_disk_io_init_unit(io, 0u, ...) in the XD view"
+        if !$iof{am_disk_io_init} || $iof{am_disk_io_init}{body} !~ /^\{\s*am_disk_io_init_unit\s*\(\s*io\s*,\s*0u\s*,\s*medium\s*,\s*card\s*,\s*long_stop_us\s*\)\s*;\s*\}$/;
+    my $m = load("src/hal/rpi4/main.c");
+    my %fn = map { $_->{name} => $_ } funcs($m);
+    my $cnt = sub { my ($t, $re) = @_; my $c = () = $t =~ /$re/g; return $c; };
+    my $sites = sub {
+        my ($re) = @_; my %s;
+        for my $f (funcs($m)) { my $c = $cnt->($f->{body}, $re); $s{$f->{name}} = $c if $c; }
+        return join(", ", map { "$_ $s{$_}" } sort keys %s);
+    };
+    my $ld = $sites->(qr/\bam_disk_io_load\s*\(/);
+    push @x, "R10 (i) XD: am_disk_io_load( sites are '$ld' (want 'ks_disk_swap 1, ks_storage_load 1, ks_xd_poweron 1')" if $ld ne 'ks_disk_swap 1, ks_storage_load 1, ks_xd_poweron 1';
+    my $in = $sites->(qr/\bam_disk_io_insert\s*\(/);
+    push @x, "R10 (i) XD: am_disk_io_insert( sites are '$in' (want 'ks_storage_load 2, ks_swap_boundary 1, ks_xd_poweron 2')" if $in ne 'ks_storage_load 2, ks_swap_boundary 1, ks_xd_poweron 2';
+    my $po = $sites->(qr/\bks_xd_poweron\s*\(/);
+    push @x, "R10 (r) XD: ks_xd_poweron( is called at '$po' (want 'ks_storage_load 3')" if $po ne 'ks_storage_load 3';
+    if ($fn{ks_storage_load}) {
+        my $b = $fn{ks_storage_load}{body};
+        my $l0 = index($b, 'am_disk_io_load(&g_disk_io'); my @p; while ($b =~ /\bks_xd_poweron\s*\(/g) { push @p, $-[0]; }
+        push @x, "R10 (r) XD: a ks_xd_poweron( call precedes DF0's am_disk_io_load in ks_storage_load" if $l0 < 0 || grep { $_ < $l0 } @p;
+        my $i0 = rindex($b, 'am_disk_io_published_generation(&g_disk_io)');
+        push @x, "R10 (r) XD: the last ks_xd_poweron( is not after DF0's `sd: inserted df0` line (its generation read)" if $i0 < 0 || !@p || $p[-1] < $i0;
+    }
+    my $pe = $sites->(qr/\bam_disk_io_persist\s*\(/);
+    push @x, "R10 (g) XD: am_disk_io_persist( sites are '$pe' (want 'ks_persist 1, ks_xd_persist_unit 1')" if $pe ne 'ks_persist 1, ks_xd_persist_unit 1';
+    my $raw = load_raw_xd("src/hal/rpi4/main.c") // '';
+    for my $w (qw(g_swap_unit g_xd_ident)) {
+        push @x, "the word $w is not defined with a [driver] tag in the XD view" if $raw !~ /^static\s+uint(?:8|32)_t\s+$w\b[^;]*;\s*\/\*\s*\[driver\]/m;
+    }
+    my $wr = sub { my ($w) = @_; my %s; for my $f (funcs($m)) { my $c = () = $f->{body} =~ /\b$w(?:\[[^\]]*\])?\s*=(?!=)/g; $s{$f->{name}} = $c if $c; } return join(", ", sort keys %s); };
+    my $su = $wr->('g_swap_unit'); push @x, "g_swap_unit is written in '$su' (want 'ks_disk_swap')" if $su ne 'ks_disk_swap';
+    my $xi = $wr->('g_xd_ident'); push @x, "g_xd_ident is written in '$xi' (want 'ks_disk_swap, ks_storage_load, ks_swap_boundary, ks_xd_poweron')" if $xi ne 'ks_disk_swap, ks_storage_load, ks_swap_boundary, ks_xd_poweron';
+    my %dw; for my $f (funcs($m)) { my $c = () = $f->{body} =~ /\bg_df0_drive\s*=(?!=)/g; $dw{$f->{name}} = $c if $c; }
+    my $dws = join(", ", map { "$_ $dw{$_}" } sort keys %dw);
+    push @x, "R10 (q) XD: g_df0_drive's writers are '$dws' (want 'ks_catalogue_boot_drive 1, ks_dm_apply 2, ks_swap_boundary 2')" if $dws ne 'ks_catalogue_boot_drive 1, ks_dm_apply 2, ks_swap_boundary 2';
+    my $g = load("src/hal/rpi4/guest.c");
+    my %gf = map { $_->{name} => $_ } funcs($g);
+    my $gi = join(", ", sort grep { $cnt->($gf{$_}{body}, qr/\bam_machine_init_with_profile\s*\(/) } keys %gf);
+    push @x, "guest.c: am_machine_init_with_profile( is called in '$gi' (want 'guest_run_kickstart')" if $gi ne 'guest_run_kickstart';
+    my $rx = load_raw_xd("tools/refexport/refexport.c") // '';
+    my @lf = $rx =~ /\bload_file\s*\([^,]*,\s*(s->xmedium\[[^\]]*\]\[[^\]]*\]\.bytes)/g;
+    push @x, "refexport.c: the XD view's load_file( into s->xmedium[i][0].bytes is not there exactly once" if @lf != 1 || $lf[0] ne 's->xmedium[i][0].bytes';
+    if (!@x) {
+        emit('PASS', $n, "R0571 (ADR-0092 D5.1, D7, D11): in the AM_EXT_DRIVES view am_disk_io_t is today's members plus `unit` [machine], am_disk_io_init is unit 0 of am_disk_io_init_unit, the driver's load and insert sites are DF0's plus ks_xd_poweron's (after DF0's path), the per-drive persist is ks_xd_persist_unit, g_swap_unit and g_xd_ident are [driver] words with their named writers, g_df0_drive keeps the default view's writers, guest.c's composition and refexport_xd's power-on loads are the two new machine-facing sites");
+    } else {
+        emit('FAIL', $n, join("; ", @x));
+    }
+}
+
 # an informational line (not a check): what G is
 print "INFO\t0\tG, the non-const extern objects declared in the headers of include/, src/, tools/: " . join(", ", sort keys %G) . "; macros that expand to them: " . join(", ", sort keys %GMAC) . "\n";
 PERL_EOF
@@ -3353,7 +3454,7 @@ while IFS=$'\t' read -r st n msg; do
     esac
 done <<<"${out}"
 # every one of the eighteen checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit; 19: R0571 (ADR-0092 D11), the XD view
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi

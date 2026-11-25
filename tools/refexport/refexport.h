@@ -64,6 +64,7 @@ typedef struct {
     int         barrier_groups; /* R0521: --barrier-groups, the eight group hashes after each record (88-byte records) */
 #ifdef AM_EXT_DRIVES
     const char *machine_profile; /* R0570 (ADR-0091 D8.1): --machine-profile, refexport_xd only; NULL = a500_pal */
+    const char *adf_df[3];       /* R0571 (ADR-0092 D8.5; spec 8.1): --adf-df1..3, DF1-DF3's power-on diskettes, refexport_xd only */
 #endif
 } rx_options_t;
 

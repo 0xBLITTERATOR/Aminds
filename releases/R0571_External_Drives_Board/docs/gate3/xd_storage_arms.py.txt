@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+# R0571 Gate 3 (spec 1.1, 4.1): the mechanical half of am_storage_rpi4.c's change. Every line that names a field of the load record
+# (sectors, n_sectors, clusters, n_clusters, dir_sect - never g.fil.dir_sect - have_dir_sect, cluster_bytes, loaded) is put in an
+# #ifdef AM_EXT_DRIVES arm naming the record, with #else keeping today's line; consecutive lines form one arm. The record named: g.r->
+# (the record the running load or write names) in record_sector, record_cluster, fail_load, am_storage_load, am_storage_write_sectors;
+# g.rec[0]. (record 0: the write-backs, CONV-SD8's due, guard 2's whitelist and the guards) everywhere else (spec 4.2). Run once, from the
+# repository root, on the tree before the hand-written part:  python3 -I <this file>
+import re, sys
+P = 'src/hal/rpi4/am_storage_rpi4.c'
+L = open(P, encoding='utf-8').read().split('\n')
+FIELDS = r'(sectors|n_sectors|clusters|n_clusters|dir_sect|have_dir_sect|cluster_bytes|loaded)\b'
+PAT = re.compile(r'\bg\.' + FIELDS)
+PTR_FUNCS = ('static int record_sector(', 'static int record_cluster(', 'static int fail_load(', 'int am_storage_load(', 'int am_storage_write_sectors(')
+cur = None; owner = []
+for l in L:
+    m = re.match(r'^(?:static )?(?:int|void|uint32_t|const char \*)\s*\**\s*\w+\(', l)
+    if m and not l.rstrip().endswith(';'):
+        cur = l
+    owner.append(cur)
+# the struct's record block is replaced by hand below; skip lines inside `static struct {` ... `} g;`
+s0 = L.index('static struct {'); s1 = L.index('} g;')
+out = []; i = 0; n_arms = 0; n_lines = 0
+while i < len(L):
+    if s0 <= i <= s1 or not PAT.search(L[i]) or L[i].lstrip().startswith(('*', '/*')):
+        out.append(L[i]); i += 1; continue
+    j = i
+    while j < len(L) and PAT.search(L[j]) and not (s0 <= j <= s1):
+        j += 1
+    # REVISION 2 (2026-11-25, Gate 3): an arm must be brace-balanced, or every check that reads both branches of a conditional (the
+    # union view: check_component_observation.sh, check_cores_board_structure.sh, ...) sees an unbalanced function; the arm is extended
+    # line by line to the line that closes what it opened, the extension copied into both arms (transformed where it names a field).
+    def bal(a, b):
+        s = re.sub(r'"(\\.|[^"\\])*"|/\*.*?\*/', '', '\n'.join(L[a:b]))
+        return s.count('{') - s.count('}')
+    while bal(i, j) > 0:
+        if L[j].lstrip().startswith('#'):
+            sys.exit('an arm would cross a preprocessor line at %d' % (j + 1))
+        j += 1
+    ptr = owner[i] is not None and owner[i].startswith(PTR_FUNCS)
+    rep = 'g.r->' if ptr else 'g.rec[0].'
+    out.append('#ifdef AM_EXT_DRIVES')
+    for k in range(i, j):
+        out.append(PAT.sub(lambda mm: rep + mm.group(1), L[k]))
+    out.append('#else')
+    out.extend(L[i:j])
+    out.append('#endif')
+    n_arms += 1; n_lines += j - i
+    i = j
+open(P, 'w', encoding='utf-8').write('\n'.join(out))
+print('arms', n_arms, 'lines', n_lines)

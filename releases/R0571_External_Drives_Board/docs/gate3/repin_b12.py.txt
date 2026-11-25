@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+# R0571 Gate 3: tests/check_smp_barrier.sh B12's pins moved with the files R0571 edits, amended where they live (its rule: "a later edit fails
+# B12 until the pin is reviewed and changed here"). Re-runnable: it re-reads the files' sha256 and rewrites only R0571's lines.
+import hashlib, re, sys
+P = 'tests/check_smp_barrier.sh'
+t = open(P, encoding='utf-8').read()
+sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
+cco = sha('tests/check_component_observation.sh')
+m = re.search(r'^R0541_CCO_PIN = "([0-9a-f]{64})"$', t, re.M)
+old = m.group(1)
+if old != cco:
+    note = ('# [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"), D11 / spec 11.3: every row reads the\n'
+            '# AM_EXT_DRIVES default view (rows (1)-(18) unchanged) and row (19) the XD view (the disk unit\'s `unit`, the DF1-DF3 sites, the new\n'
+            '# [driver] words). The pin moves with the file (the history above is kept). Was %s.]\n' % old)
+    if '# [Amended by ADR-0092 (R0571)' in t:
+        t = re.sub(r'# \[Amended by ADR-0092 \(R0571\)[^\n]*\n(#[^\n]*\n)*?(?=R0541_CCO_PIN)', lambda mm: re.sub(r'Was [0-9a-f]{64}\.\]', 'Was %s.]' % re.search(r'Was ([0-9a-f]{64})', mm.group(0)).group(1), mm.group(0)), t)
+    else:
+        t = t.replace(m.group(0), note + m.group(0))
+    t = re.sub(r'^R0541_CCO_PIN = "[0-9a-f]{64}"$', 'R0541_CCO_PIN = "%s"' % cco, t, flags=re.M)
+rows = {
+    'include/aminds/am_disk_io.h': 'R0571 Gate 3 (ADR-0092 D5.1, behind AM_EXT_DRIVES: the `unit` member [machine], am_disk_io_init_unit; the OFF view is the base\'s, xd_off_view.py) (was the base\'s blob)',
+    'include/aminds/am_input_record.h': 'R0571 Gate 3 (ADR-0092 D8.3, behind AM_EXT_DRIVES: am_inrec_bm_format_unit; the OFF view is the base\'s) (was the base\'s blob)',
+    'include/aminds/am_xd_config.h': 'R0571 Gate 3 (ADR-0092 D2.3): the parser of /aminds/drives.txt, a new portable HAL header (no base blob)',
+}
+for f, why in rows.items():
+    line = '    "%s": "%s",   # %s\n' % (f, sha(f), why)
+    if ('    "%s": "' % f) in t:
+        t = re.sub(r'^    "%s": "[0-9a-f]{64}",   # R0571[^\n]*\n' % re.escape(f), line.replace('\\', '\\\\'), t, flags=re.M)
+    else:
+        i = t.index('\n}\nfor _p, _h in sorted(R0549_PINS.items()):')
+        t = t[:i + 1] + line + t[i + 1:]
+open(P, 'w', encoding='utf-8').write(t)
+print('B12 pins: component check', cco[:16], 'and', ', '.join(rows))

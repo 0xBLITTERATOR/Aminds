@@ -87,6 +87,10 @@ int am_inrec_bk_format(char *buf, size_t n, uint64_t field, uint16_t line);
 
 /* "[BM] medium_id=<16 hex> insert_us=<n>" (no line end); the length or -1. */
 int am_inrec_bm_format(char *buf, size_t n, uint64_t medium_id, uint32_t insert_us);
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D8.3; spec 7.6): "[BM] df<unit> medium_id=<16 hex> insert_us=<n>", the same rule, for DF1-DF3's power-on inserts */
+int am_inrec_bm_format_unit(char *buf, size_t n, unsigned unit, uint64_t medium_id, uint32_t insert_us);
+#endif
 
 /* The [BH] fold: FNV-1a 64 over the barrier hash as 8 little-endian bytes. A
  * field's fold starts at AM_INREC_FNV_INIT. */

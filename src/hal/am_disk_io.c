@@ -29,13 +29,28 @@
 #include <string.h>
 #include "aminds/am_disk_io.h"
 
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D5.1; ADR-0068 A2 annotated; spec 5.1): the wiring names the drive; am_disk_io_init is unit 0 (DF0) */
 void am_disk_io_init(am_disk_io_t *io, am_disk_medium_t *medium,
                      const am_disk_io_card_t *card, uint64_t long_stop_us)
+{
+    am_disk_io_init_unit(io, 0u, medium, card, long_stop_us);
+}
+
+void am_disk_io_init_unit(am_disk_io_t *io, uint8_t unit, am_disk_medium_t *medium,
+                          const am_disk_io_card_t *card, uint64_t long_stop_us)
+#else
+void am_disk_io_init(am_disk_io_t *io, am_disk_medium_t *medium,
+                     const am_disk_io_card_t *card, uint64_t long_stop_us)
+#endif
 {
     if (io == NULL) {
         return;
     }
     memset(io, 0, sizeof *io);
+#ifdef AM_EXT_DRIVES
+    io->unit = unit;
+#endif
     io->medium = medium;
     io->card = *card;
     io->long_stop_us = long_stop_us;
@@ -92,7 +107,12 @@ static void io_publish_step(am_disk_io_t *io, am_machine_t *m)
 
 am_status_t am_disk_io_insert(am_disk_io_t *io, am_machine_t *m)
 {
+#ifdef AM_EXT_DRIVES
+    am_status_t st = (io->unit >= 1u) ? am_machine_disk_insert_unit(m, io->unit, io->medium)   /* R0571 (spec 5.1): DF1-DF3 */
+                                      : am_machine_disk_insert(m, io->medium);
+#else
     am_status_t st = am_machine_disk_insert(m, io->medium);
+#endif
     uint32_t i;
 
     if (st != AM_OK) {
@@ -120,7 +140,12 @@ am_status_t am_disk_io_insert(am_disk_io_t *io, am_machine_t *m)
 
 am_status_t am_disk_io_reinsert(am_disk_io_t *io, am_machine_t *m)
 {
+#ifdef AM_EXT_DRIVES
+    am_status_t st = (io->unit >= 1u) ? am_machine_disk_insert_unit(m, io->unit, io->medium)   /* R0571 (spec 5.1) */
+                                      : am_machine_disk_insert(m, io->medium);
+#else
     am_status_t st = am_machine_disk_insert(m, io->medium);
+#endif
 
     if (st == AM_OK) {
         io->lent = NULL;                 /* the same diskette: nothing re-seeded (I6) */
@@ -130,7 +155,12 @@ am_status_t am_disk_io_reinsert(am_disk_io_t *io, am_machine_t *m)
 
 am_status_t am_disk_io_eject(am_disk_io_t *io, am_machine_t *m)
 {
+#ifdef AM_EXT_DRIVES
+    am_status_t st = (io->unit >= 1u) ? am_machine_disk_eject_unit(m, io->unit)   /* R0571 (spec 5.1); decodes the pending track */
+                                      : am_machine_disk_eject(m);
+#else
     am_status_t st = am_machine_disk_eject(m);    /* decodes the pending track */
+#endif
 
     if (st != AM_OK) {
         return st;                       /* nothing else changed */

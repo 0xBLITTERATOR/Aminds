@@ -64,6 +64,21 @@ for f in "${STOR_C}" "${STOR_H}" "${SD_C}" "${SD_H}"; do
 done
 
 strip() { perl -0777 -pe 's{/\*.*?\*/}{}gs; s{//[^\n]*}{}g' "$1"; }
+# [R0571, ADR-0092 D11, RATIFIED by Francesco 2026-11-24; spec 11.5a] THE VIEWS OF AM_EXT_DRIVES: an AM_EXT_DRIVES arm is written whole
+# (spec 1.1), so the boot stop's verbatim copy of the SD lines (main.c, ks_xd_boot_stop) and the storage unit's two new codes are in the
+# text beside today's. Sections 2, 3 and 6 read the DEFAULT view (the option undefined) and pin today's counts and messages exactly; the
+# clause after section 6 reads the XD view and pins the same tables plus the configuration's read and the identity.
+xd_view() {   # xd_view FILE 0|1: #ifdef/#ifndef AM_EXT_DRIVES resolved (1 = defined), every other directive kept
+    perl -e 'my $d = $ARGV[1]; open(my $f, "<", $ARGV[0]) or die; my @st; my $act = 1;
+        while (my $l = <$f>) {
+            if ($l =~ /^\s*#\s*(ifdef|ifndef)\s+AM_EXT_DRIVES\b/) { my $c = ($1 eq "ifdef") ? $d : !$d; push @st, [1, $act, $c]; $act = $act && $c; print "\n"; next; }
+            if ($l =~ /^\s*#\s*(if|ifdef|ifndef)\b/) { push @st, [0]; print($act ? $l : "\n"); next; }
+            if ($l =~ /^\s*#\s*else\b/ && @st && $st[-1][0]) { my $s = $st[-1]; $act = $s->[1] && !$s->[2]; print "\n"; next; }
+            if ($l =~ /^\s*#\s*endif\b/ && @st) { my $s = pop @st; if ($s->[0]) { $act = $s->[1]; print "\n"; next; } }
+            print($act ? $l : "\n");
+        }' "$1" "$2"
+}
+strip_v() { xd_view "$1" "$2" | perl -0777 -pe 's{/\*.*?\*/}{}gs; s{//[^\n]*}{}g'; }
 
 # --- 1. the prefix ------------------------------------------------------
 NDEF=$(strip "${STOR_H}" | grep -cE '^[[:space:]]*#[[:space:]]*define[[:space:]]+AM_STORAGE_LINE_PREFIX[[:space:]]+"\[R0463\] "' || true)
@@ -93,7 +108,7 @@ fi
 # --- 2. the five line shapes (spec §6's table) --------------------------
 # fragment<TAB>count, measured on am_storage_rpi4.c at Gate 3 part 3. The
 # fragments carry leading and trailing spaces, so the field separator is a TAB.
-STOR_CODE=$(strip "${STOR_C}")
+STOR_CODE=$(strip_v "${STOR_C}" 0)   # [R0571] the default view
 NSHAPE=0
 while IFS=$'\t' read -r frag want; do
     [ -z "${frag}" ] && continue
@@ -148,7 +163,7 @@ fi
 # name and the comma, so the pattern has to allow it. (Written without it
 # first, this clause counted 24 and failed on a correct header: a check that
 # is wrong about the thing it guards is worse than no check.)
-NSTOR=$(strip "${STOR_H}" | awk '/AM_STORAGE_OK = 0/,/AM_STORAGE_ERR_COUNT/' \
+NSTOR=$(strip_v "${STOR_H}" 0 | awk '/AM_STORAGE_OK = 0/,/AM_STORAGE_ERR_COUNT/' \
         | grep -cE '^[[:space:]]*AM_STORAGE_(OK|ERR_[A-Z0-9_]+)([[:space:]]*=[[:space:]]*[0-9]+)?,' || true)
 if [ "${NSTOR}" -eq 25 ]; then
     pass "the storage enum holds exactly 25 codes before AM_STORAGE_ERR_COUNT"
@@ -230,7 +245,7 @@ MAIN_C="${ROOT}/src/hal/rpi4/main.c"
 if [ ! -f "${MAIN_C}" ]; then
     fail "src/hal/rpi4/main.c not found - refusing to pass vacuously"
 else
-    MAIN_CODE=$(strip "${MAIN_C}")
+    MAIN_CODE=$(strip_v "${MAIN_C}" 0)   # [R0571] the default view
     NSTAGE=0
     STAGE_BAD=0
     while IFS=$'\t' read -r frag want; do
@@ -282,5 +297,34 @@ STAGE
         fail "main.c calls am_sd_rpi4_error_name ${NCALL} time(s), want exactly 1 (spec §6)"
     fi
 fi
+
+# --- 7. [R0571, ADR-0092 D11; spec 11.5a] the XD view: the same tables, plus the configuration's read and the identity ---------
+XBAD=0
+xfrag() {   # xfrag CODE FILE-LABEL fragment want
+    local got
+    got=$(printf '%s\n' "$1" | grep -oF "\"$3\"" | wc -l)
+    [ "${got}" -eq "$4" ] || { fail "XD view: $2 spells \"$3\" ${got} time(s), want $4"; XBAD=$((XBAD + 1)); }
+}
+XSTOR=$(strip_v "${STOR_C}" 1)
+for kv in "storage: :2" "storage: entry :1" "dir:1" " entries in :1" "storage: loaded :1" " bytes=:1" " clusters=:1" " sectors=:1" " stop=:1" \
+          "us sha256=:1" "storage: written stop=:1" "us bytes=:1" " fsync=:1" " sha256=:1" " generation=:1" " refused :1" " fr=:1" " dev=:1" \
+          " lba=:1" " runs=:1" "identify:7" "config:6"; do
+    xfrag "${XSTOR}" am_storage_rpi4.c "${kv%:*}" "${kv##*:}"
+done
+XGOT=$(printf '%s\n' "${XSTOR}" | awk '/names\[AM_STORAGE_ERR_COUNT\][ \t]*=/,/^[ \t]*};/' | grep -oE '"[^"]*"' | tr -d '"' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
+[ "${XGOT}" = "${WANT_STOR} absent no-identity" ] || { fail "XD view: am_storage_error_name's table is [${XGOT}], want today's 25 then absent no-identity"; XBAD=$((XBAD + 1)); }
+XN=$(strip_v "${STOR_H}" 1 | awk '/AM_STORAGE_OK = 0/,/AM_STORAGE_ERR_COUNT/' | grep -cE '^[[:space:]]*AM_STORAGE_(OK|ERR_[A-Z0-9_]+)([[:space:]]*=[[:space:]]*[0-9]+)?,' || true)
+[ "${XN}" -eq 27 ] || { fail "XD view: the storage enum holds ${XN} codes before AM_STORAGE_ERR_COUNT, want 27"; XBAD=$((XBAD + 1)); }
+if [ -f "${MAIN_C}" ]; then
+    XMAIN=$(strip_v "${MAIN_C}" 1)
+    for kv in "sd: fw=:1" " emmc2=:1" "Hz measured=:1" "Hz power0=:1" "failed:1" "sd: asfound :1" "sd: signaling 1v8=:1" "sd: init ok base=:1" \
+              "Hz mbox=:1" " id=:1" "Hz data=:1" "Hz ver=:1" " ocr=:1" " rca=:1" " us=:1" "sd: :1" " refused :1" " step=:1" " cmd=:1" \
+              " present=:1" " int=:1" " resp=:1" " reset=:1" "sd: inserted df0 generation=:1" "sd: insert refused status=:1" "sd: inserted df:1"; do
+        xfrag "${XMAIN}" main.c "${kv%:*}" "${kv##*:}"
+    done
+    XC=$(printf '%s\n' "${XMAIN}" | grep -c 'am_sd_rpi4_error_name' || true)
+    [ "${XC}" -eq 1 ] || { fail "XD view: main.c calls am_sd_rpi4_error_name ${XC} time(s), want 1"; XBAD=$((XBAD + 1)); }
+fi
+[ "${XBAD}" -eq 0 ] && pass "[R0571] the AM_EXT_DRIVES view: the same 20 storage fragments plus identify x7 and config x6, today's 25 codes then absent and no-identity (27), the same 25 stage fragments plus sd: inserted df, the one error-name call (the boot stop's lines replace ks_storage_load's)"
 
 exit "${FAIL}"

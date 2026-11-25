@@ -839,6 +839,11 @@ option(AMINDS_EXT_DRIVES "R0570 (ADR-0091 D3.4): DF1-DF3 as machine profiles in 
 if(AMINDS_EXT_DRIVES)
     add_compile_definitions(AM_EXT_DRIVES=1)
 endif()
+# R0571 (ADR-0092 D7.5, D10.3, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; his X1 "a: niente menu fino a P3 (Recommended)";
+# spec 1.3): no image with the external drives carries the F12 menu until P3 (its outcome table has no row for "in DF<k>", ADR-0086 A3).
+if(AMINDS_EXT_DRIVES AND AMINDS_DISK_MENU)                                           # R0571-1
+    message(FATAL_ERROR "R0571: AMINDS_EXT_DRIVES=ON with AMINDS_DISK_MENU=ON is refused until P3 (ADR-0092 D7.5) - type -DAMINDS_DISK_MENU=OFF.")
+endif()
 if(AMINDS_DISK_MENU)
     add_compile_definitions(AMINDS_DISK_MENU=1)
 endif()
@@ -978,6 +983,11 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_memory.c
     ${AMINDS_ROOT}/src/machine/am_timing.c
 )
+# R0571 (ADR-0092 D2.3, D10.1; spec 1.2): the parser of /aminds/drives.txt, only in an image with the external drives (the target must exist
+# before its sources are added, so this stands after the executable, as the menu's and the probe's do, rather than in the option's block).
+if(AMINDS_EXT_DRIVES)
+    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/hal/am_xd_config.c)
+endif()
 # R0564 (ADR-0086; spec 9): the menu unit and the generated font, beside am_disk_select.c's role - and, by R0479's lesson above, ALSO in the
 # host targets that test them (root CMakeLists.txt, R0564's block). Under the option: an image without the menu does not carry them.
 if(AMINDS_DISK_MENU)

@@ -413,6 +413,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
 {
     rx_state_t *s = &g_state; am_display_sink_t ds; am_audio_sink_t as;
     rx_event_t *events = NULL; unsigned nev = 0, next_ev = 0; char rom_sha[65] = "none", adf_sha[65] = "none"; size_t rom_len = 0, adf_len = 0;
+#ifdef AM_EXT_DRIVES
+    char xadf_sha[3][65] = { "none", "none", "none" };   /* R0571 (spec 8.1) */
+#endif
     struct { char name[64]; uint32_t frame; } stages[RX_MAX_STAGES]; unsigned nst = 0, i;
     uint64_t field_hashes_cap = 0; (void)field_hashes_cap;
     uint64_t *stage_hash = NULL;
@@ -513,6 +516,18 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
 #endif
     if (am_machine_reset(&s->m) != AM_OK) { RX_DETACH(); return 3; }
     if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); RX_DETACH(); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) { RX_DETACH(); return 3; } s->inserted = &s->medium; }
+#ifdef AM_EXT_DRIVES
+    /* R0571 (ADR-0092 D8.5, RATIFIED by Francesco 2026-11-24; spec 8.1): DF1-DF3's power-on diskettes, after DF0's and before the first step,
+     * in unit order - the order the board inserts (D5.2); a unit the profile does not have is an argument error */
+    for (i = 0; i < 3; i++) {
+        size_t xl = 0;
+        if (!opt->adf_df[i]) continue;
+        if ((unsigned)(i + 1) > (unsigned)s->m.profile->ext_drives) { if (log) fprintf(log, "adf df%u: not in the machine profile\n", (unsigned)(i + 1)); RX_DETACH(); return 2; }
+        if (load_file(opt->adf_df[i], s->xmedium[i][0].bytes, sizeof s->xmedium[i][0].bytes, &xl, xadf_sha[i]) != 0 || xl != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf df%u: cannot read %s\n", (unsigned)(i + 1), opt->adf_df[i]); RX_DETACH(); return 2; }
+        if (am_machine_disk_insert_unit(&s->m, (unsigned)(i + 1), &s->xmedium[i][0]) != AM_OK) { RX_DETACH(); return 3; }
+        s->xinserted[i] = &s->xmedium[i][0];
+    }
+#endif
 
     am_kbd_model_init(&s->kbd); am_kbd_bind(&s->kbd, &s->m.chipset.cia_a);
     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
@@ -536,6 +551,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     fprintf(out, "machine %s\n", opt->machine_commit ? opt->machine_commit : "-");
     fprintf(out, "rom sha256 %s bytes %u\n", rom_sha, (unsigned)rom_len);
     fprintf(out, "adf sha256 %s bytes %u\n", adf_sha, (unsigned)adf_len);
+#ifdef AM_EXT_DRIVES
+    for (i = 0; i < 3; i++) if (opt->adf_df[i]) fprintf(out, "adf df%u sha256 %s medium_id=%016llx\n", (unsigned)(i + 1), xadf_sha[i], (unsigned long long)am_machine_medium_id_unit(&s->m, (unsigned)(i + 1)));   /* R0571 (spec 8.1) */
+#endif
     fprintf(out, "fields %u\n", (unsigned)opt->fields);
     fprintf(out, "hash fnv1a64 over (vpos,units,colour[units]) per line in field order; audio over (left,right) s16 per sample at the tap rate\n");
     fprintf(out, "columns F field frame_hash audio_hash samples lines same_as_previous\n");
