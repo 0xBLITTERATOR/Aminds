@@ -2,7 +2,7 @@
 #
 # build_images_r0572.sh - R0572's SITTING IMAGES (docs/gate1/sitting_plan.txt: four boots, two kernels): F (boots 1 and 3: the shipped image's configuration with the external drives,
 # name r0572-f, Wb13_1.adf) and H (boots 2 and 4: the board-hash image with the drives, name r0572-h, Wb13_1.adf). From a `git archive` of <commit> extracted outside every work tree,
-# SOURCE_DATE_EPOCH fixed, the Kickstart ROM by name; EACH BUILT TWICE in a fresh, named build directory (the computed default is cached by CMake: spec 9.1) and the two kernel8.img
+# SOURCE_DATE_EPOCH fixed, the Kickstart ROM by name (a clone, so the build identity of H is the commit); also builds refexport_xd, refexport_new and oracle from the same clone into <out-dir>/host-build (the sitting's comparison tools, same id); EACH BUILT TWICE in a fresh, named build directory (the computed default is cached by CMake: spec 9.1) and the two kernel8.img
 # and the two ELFs cmp-identical. Writes <out-dir>/kernel8-r0572-f/ and <out-dir>/kernel8-r0572-h/, each with its image, its config.txt (src/hal/rpi4/config.txt with only kernel=
 # changed, and the one-line comment first, as the delivered folders have it) and its SHA256SUMS - and NEVER the delivery directory.
 # Usage: bash build_images_r0572.sh <commit> <out-dir>        (R0572_J = make jobs, default 3)
@@ -22,7 +22,8 @@ FAIL=0
 CC="$(git -C "${REPO}" rev-parse --verify "${C}^{commit}" 2>/dev/null)" || { echo "[FAIL] ${C} is not a commit of ${REPO}"; exit 2; }
 X="$(mktemp -d "${TMPDIR:-/tmp}/images_r0572.XXXXXX")"; trap 'rm -r "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory ${X} is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
-T="${X}/t"; mkdir -p "${T}"; git -C "${REPO}" archive "${CC}" | tar -x -C "${T}" || exit 2
+# a CLONE at the commit, not an archive: the hash image's banner carries the build identity (the commit, clean), which tools/board_compare.sh checks against refexport_xd --version and refuses if dirty or unknown
+T="${X}/t"; git clone --quiet --no-hardlinks --no-checkout "${REPO}" "${T}" && git -C "${T}" checkout --quiet --detach "${CC}" || { echo "[FAIL] cannot clone ${REPO} at ${CC}"; exit 2; }
 echo "=== build_images_r0572.sh from ${CC:0:12}; SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}; $(aarch64-none-elf-gcc --version | head -1) ==="
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 build() {   # build <dir> <name> <extra cmake args...>
@@ -54,5 +55,11 @@ for k in f h; do
     ( cd "${f}" && sha256sum "kernel8-${nm}.img" config.txt > SHA256SUMS )
     echo "  ${nm}: $(stat -c %s "${f}/kernel8-${nm}.img") bytes; SHA256SUMS: $(tr '\n' ';' < "${f}/SHA256SUMS")"
 done
+HB="${OUT}/host-build"; [ -e "${HB}" ] && rm -r "${HB}"
+if cmake -B "${HB}" -S "${T}" > "${OUT}/host-build.cfg.log" 2>&1 && nice -n 19 cmake --build "${HB}" -j"${R0572_J:-3}" --target refexport_xd refexport_new oracle > "${OUT}/host-build.log" 2>&1; then
+    idx="$("${HB}/refexport_xd" --version 2>&1 | head -1)"; echo "  [INFO] host tools built from ${CC:0:12}: refexport_xd --version: ${idx}"
+    grep -qaF "id=${CC}" "${OUT}/kernel8-r0572-h/kernel8-r0572-h.img" && echo "  [PASS] the H image's banner id is the commit ${CC:0:12}, clean (id=${CC})" || { echo "  [FAIL] the H image's banner id is not the clean commit ${CC}"; FAIL=1; }
+    echo "${idx}" | grep -qF "${CC}" && echo "  [PASS] refexport_xd --version carries the same id" || { echo "  [FAIL] refexport_xd --version does not carry ${CC}"; FAIL=1; }
+else echo "  [FAIL] the host tools did not build (${OUT}/host-build.log)"; FAIL=1; fi
 [ "${FAIL}" -eq 0 ] && echo "IMAGES: ALL CHECKS PASS (in ${OUT}; nothing written to the delivery directory)" || echo "IMAGES: FAIL"
 exit ${FAIL}
