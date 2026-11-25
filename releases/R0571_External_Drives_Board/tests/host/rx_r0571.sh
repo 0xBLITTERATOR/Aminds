@@ -5,8 +5,8 @@
 #   X1 `--adf-df1 X` with a500_pal_df1 and a field-0 script `0 disk insert df1 X` give the same F lines (the picture and the sound) and the
 #      same END total over N fields;
 #   X2 the barrier at which DF1's diskette is first in the hash: with --adf-df1 the FIRST barrier already differs from the same profile with
-#      DF1 empty, and the field-0 script's first barrier equals the empty run's - the script cannot insert before the first step (its earliest
-#      event is applied at the first boundary, `E 0 0 ...`), --adf-df1 does, as the board's power-on loop does (FINDING F-RX: spec 13.9's
+#      DF1 empty, and from the field-0 script's - the script cannot insert before the first step (its earliest event is applied at the first
+#      step boundary, `E 0 0 ...`), --adf-df1 does, as the board's power-on loop does (FINDING F-RX: spec 13.9's
 #      "equals a script that inserts DF1 before the first step" has no script form; the equality with the board's order is T-HASH's PASS);
 #   X3 the manifest names the DF1 diskette: `adf df1 sha256 <hex> medium_id=<16 hex>`, the medium id equal to `oracle fnv` of the ADF;
 #   X4 `--adf-df1` with the profile a500_pal: exit 2, `adf df1: not in the machine profile`;
@@ -36,8 +36,12 @@ if cmp -s <(grep -E '^(F|END) ' "${W}/a.man") <(grep -E '^(F|END) ' "${W}/b.man"
 else bad "X1 the F lines or END differ between --adf-df1 and the field-0 script"; fi
 r0() { od -An -tx1 -j "$2" -N 24 "$1" | tr -d ' \n'; }   # the first barrier record (after the 8-byte magic and the 24-byte header)
 A0=$(r0 "${W}/a.ambar" 32); B0=$(r0 "${W}/b.ambar" 32); C0=$(r0 "${W}/c.ambar" 32)
-[ -n "${A0}" ] && [ "${A0}" != "${C0}" ] && [ "${B0}" = "${C0}" ] \
-    && ok "X2 the first barrier: --adf-df1's differs from DF1 empty, the field-0 script's equals it (the script inserts at the first boundary, $(grep -m1 '^E ' "${W}/b.man" | awk '{print $1, $2, $3, $4, $5}'); F-RX)" \
+# [Gate 3 fix, recorded: X2 first asserted that the field-0 script's first barrier equals the empty run's; the run (2a9b0335) showed all three
+#  first barriers distinct - the script's event is applied at the first step boundary (E 0 0 20), after one step and BEFORE the first barrier
+#  of line 0 - so the assertion is restated: --adf-df1's first barrier already holds DF1's medium (differs from DF1 empty) and differs from the
+#  script form's, the insert made before the first step as the board's power-on loop makes it.]
+[ -n "${A0}" ] && [ "${A0}" != "${C0}" ] && [ "${A0}" != "${B0}" ] \
+    && ok "X2 the first barrier: --adf-df1's (${A0:32:16}) differs from DF1 empty (${C0:32:16}) and from the field-0 script's (${B0:32:16}), whose event is applied after the first step ($(grep -m1 '^E ' "${W}/b.man" | awk '{print $1, $2, $3, $4, $5}'); F-RX)" \
     || bad "X2 first barriers: --adf-df1 ${A0:32:16}, script ${B0:32:16}, empty ${C0:32:16}"
 LINE=$(grep -m1 '^adf df1 sha256 ' "${W}/a.man"); MID=$(printf '%s\n' "${LINE}" | sed -n 's/.* medium_id=\([0-9a-f]\{16\}\)$/\1/p')
 [ -n "${MID}" ] && [ "${MID}" = "$("${B}/oracle" fnv "${EONB}")" ] && [ "$(printf '%s\n' "${LINE}" | awk '{print $4}')" = "$(sha256sum "${EONB}" | cut -d' ' -f1)" ] \

@@ -91,11 +91,12 @@ static int recap(const char *in, const char *outp, const char *xd)
 {
     size_t n = 0; char *t = slurp(in, &n), *s; FILE *f;
     if (!t) return 0;
-    s = strstr(t, "[XD] drives.txt: external=1 profile=a500_pal_df1\n");
+    /* [Gate 3 fix, recorded: the line was first matched with its LF, which the wire carries as CR LF; it is matched without its ending] */
+    s = strstr(t, "[XD] drives.txt: external=1 profile=a500_pal_df1");
     if (!s) { free(t); return 0; }
     f = fopen(outp, "wb");
     if (!f) { free(t); return 0; }
-    fwrite(t, 1, (size_t)(s - t), f); fputs(xd, f); s += strlen("[XD] drives.txt: external=1 profile=a500_pal_df1\n"); fwrite(s, 1, n - (size_t)(s - t), f);
+    fwrite(t, 1, (size_t)(s - t), f); fputs(xd, f); s += strlen("[XD] drives.txt: external=1 profile=a500_pal_df1"); fwrite(s, 1, n - (size_t)(s - t), f);
     fclose(f); free(t);
     return 1;
 }
@@ -119,11 +120,11 @@ int main(int argc, char **argv)
     XCK(rc == 2 && strstr(out, "REFUSED: ADF df1:") != NULL, "the DF1 ADF replaced by another: '%s' (exit %d)", out, rc);
     rc = xtool(cap, argv[1], argv[2], NULL, out, sizeof out);
     XCK(rc == 2 && strstr(out, "REFUSED: the capture has 1 [BM] df line(s) and 0 extra ADF(s)") != NULL, "the DF1 ADF omitted: '%s' (exit %d)", out, rc);
-    if (recap(cap, cap2, "[XD] drives.txt: external=2 profile=a500_pal_df1_df2\n")) {
+    if (recap(cap, cap2, "[XD] drives.txt: external=2 profile=a500_pal_df1_df2")) {
         rc = xtool(cap2, argv[1], argv[2], argv[3], out, sizeof out);
         XCK(rc != 0 && strncmp(out, "PASS", 4) != 0, "the [XD] line naming a500_pal_df1_df2: not PASS, '%s' (exit %d; F-HASH-PROF)", out, rc);
     } else XCK(0, "the capture's [XD] line could not be rewritten");
-    if (recap(cap, cap2, "[XD] drives.txt: external=2 profile=a500_pal_df1\n")) {
+    if (recap(cap, cap2, "[XD] drives.txt: external=2 profile=a500_pal_df1")) {
         rc = xtool(cap2, argv[1], argv[2], argv[3], out, sizeof out);
         XCK(rc == 2 && strstr(out, "REFUSED: the [XD] line names external=2 with profile a500_pal_df1") != NULL, "an inconsistent [XD] line: '%s' (exit %d)", out, rc);
     }
