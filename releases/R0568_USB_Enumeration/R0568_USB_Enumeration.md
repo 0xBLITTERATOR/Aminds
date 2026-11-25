@@ -1,7 +1,7 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
-Status (2026-11-25, Gate 3 on A2 DONE at the host layer): docs/gate3_a2_record.txt (to convert). Tests first (the fake's F1-F5,
+Status (2026-11-25, Gate 3 on A2 DONE at the host layer): docs/gate3_a2_record.md. The S2b image delivered 2026-11-25; next S2b (his), then Gate 4. Tests first (the fake's F1-F5,
 N36-N49 and N38u, T-ENC-U's records, read_s2.py with --kbd and H32-H35), the code at ef6613bc, T-ENUM 90 of 90, 106 mutants (103
 killed, K4, K10, K96 equivalent argued), the identity PASS (F = kernel8-r0569-shipped.img, 10.8 (b) SAME), the full verify
 VERIFY_EXIT=0 (35,107 PASS, first attempt), the S2b image built twice, cmp-identical, sha256 98069226...dde3b, its strict structure
