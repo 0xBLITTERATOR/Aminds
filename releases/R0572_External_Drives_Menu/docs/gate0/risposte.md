@@ -77,3 +77,18 @@ His answers to the seven questions of `domande.md`, put to him as AskUserQuestio
 ## Not put to him
 
 **The model.** Gate 0 proposed Sonnet for Gates 1-5 (rule 11: no genuinely new architecture), with one named escalation (an unexplained hot-loop or rule-L finding to `gate-deep-investigation`). The coordinating session's decision is recorded with Gate 1.
+
+## The icon, after the Gate 1 preview (his Domanda 5 a), 2026-11-25
+
+Put to him with the PC-rendered preview `docs/gate1/preview_tabs.png` (commit `e7bc29f7`), sent to him as a file.
+
+**Question:** "R0572, l'icona del floppy (la tua domanda 5, anteprima dal PC). Nell'immagine che ti ho mandato l'icona occupa una sola casella, quindi è un floppy alto e stretto, e la forma "scrittura" si distingue poco da "acceso". Come procediamo?"
+
+**Options:**
+- "b: due caselle, più larga (Recommended)": "L'icona occupa due caselle affiancate: il floppy ha la sua forma quadrata e le tre forme (spento, acceso, scrittura) si distinguono meglio. Costo: sei disegni invece di tre, e ogni scheda della riga diventa una casella più larga. Ti rimando l'anteprima prima della ratifica."
+- "a: va bene così, una casella": "Si tiene il disegno dell'anteprima; la conferma vera resta alla seduta, sul tuo schermo. Costo: se alla seduta non si legge bene, si ridisegna e si riguarda."
+- "c: ridisegnala, ti dico come": "Mi dici che cosa cambiare (forma, dimensione, come si vede la scrittura) e ti rimando l'anteprima."
+
+**His answer:** **"b: due caselle, più larga (Recommended)"**
+
+The statement "la forma scrittura si distingue poco da acceso" was the coordinating session's own reading of the preview, not a measurement.
