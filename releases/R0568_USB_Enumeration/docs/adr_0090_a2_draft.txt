@@ -7,7 +7,7 @@ by S2 and read at S2b; sitting S2b
 Status: PROPOSED, draft 3 (2026-11-25), texts only, no code. Draft 1 (ee453a7f, with 079af466's dated correction) was
   BLOCKED by its blind Gate 2, attempt 1 (docs/gate4/a2_blind_review_1.md, c417f4fa); every finding is disposed by id in
   docs/gate4/a2_response_1.md and applied in draft 2 (0d5abbd3). The narrow attempt 2 (docs/gate4/a2_blind_review_2.md,
-  d6ac8d6f) read draft 2 PASS WITH CONDITIONS; its C-1..C-5 and N-1..N-8 are disposed in docs/gate4/a2_response_2.txt
+  d6ac8d6f) read draft 2 PASS WITH CONDITIONS; its C-1..C-5 and N-1..N-8 are disposed in docs/gate4/a2_response_2.md
   and applied here. Next: Francesco's ratification
   (docs/gate4/ratifica_a2.txt, in Italian), BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified,
   at the end of docs/adr/0090-*.md as the section "AMENDMENT A2", below Amendment A1 (A1's form).
@@ -566,7 +566,7 @@ REVISION LOG
   (C-3); A2-v put to him with its consequence (C-4); his sheet neutral (C-5); H35's short-capture case (C-6); the drain
   arithmetic (C-7); N-1..N-11. Next: a narrow re-review.
 - Draft 3 (2026-11-25): the narrow attempt 2 (docs/gate4/a2_blind_review_2.md, d6ac8d6f) PASS WITH CONDITIONS; disposed in
-  docs/gate4/a2_response_2.txt and applied: the slot-free J_ENUM only after rule 1's removal, N49/K100 (C-1); F5's one
+  docs/gate4/a2_response_2.md and applied: the slot-free J_ENUM only after rule 1's removal, N49/K100 (C-1); F5's one
   consumer, T-READ2 (p3), never a golden or a killer (C-2); T-READ2 (q) on S2's records reads H34 NOT SEPARABLE (C-3);
   H34 REFUTED from the cc 36 branch only, the joystick's silence NOT SEPARABLE under §7.2.4, "both at zero" [INF], the
   coordinating session's choice with its reason (C-4); option (b) includes the mouse, its reason and cost (C-5); the epst
