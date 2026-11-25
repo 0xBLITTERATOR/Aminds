@@ -21,6 +21,7 @@ int main(int argc, char **argv) {
         if (!strcmp(a, "--barrier-groups")) { o.barrier_groups = 1; continue; }   /* R0521: a flag, no value */
 #ifdef AM_EXT_DRIVES
         if (!strcmp(a, "--machine-profile") && v) { o.machine_profile = v; i++; continue; }   /* R0570 (ADR-0091 D8.1): refexport_xd only */
+        if (!strncmp(a, "--adf-df", 8) && a[8] >= '1' && a[8] <= '3' && a[9] == 0 && v) { o.adf_df[a[8] - '1'] = v; i++; continue; }   /* R0571 (spec 8.1) */
 #endif
 #ifdef RX_CORES
         if (!strcmp(a, "--cores-delay-seed") && v) { rx_cores_set_delay_seed(strtoull(v, 0, 10)); i++; continue; }   /* R0541 (ADR-0080 D10.6 (c)) */

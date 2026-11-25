@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+# R0571 Gate 1 placement (2026-11-25): ADR-0092 revision 2.1 placed as RATIFIED 2026-11-24 ("a: ratifico (Recommended)"),
+# and every row of its "Amends / Annotates" table placed as a dated note in the ADR it names. Run once from the repository root:
+#   python3 -I releases/R0571_External_Drives_Board/docs/gate1/place_adr0092_script.py.txt
+# Every anchor must be found exactly once, or the script stops before writing anything.
+import sys, pathlib
+R = pathlib.Path('.')
+TAG = '**[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]**'
+edits = {}
+def load(p):
+    if p not in edits:
+        edits[p] = (R / p).read_text(encoding='utf-8')
+    return edits[p]
+def after_line(p, anchor_start, text):
+    s = load(p); lines = s.split('\n')
+    hits = [i for i, l in enumerate(lines) if l.startswith(anchor_start)]
+    if len(hits) != 1:
+        sys.exit('anchor %r in %s found %d times' % (anchor_start, p, len(hits)))
+    lines.insert(hits[0] + 1, '\n' + text)
+    edits[p] = '\n'.join(lines)
+def replace_once(p, old, new):
+    s = load(p)
+    if s.count(old) != 1:
+        sys.exit('text %r in %s found %d times' % (old[:60], p, s.count(old)))
+    edits[p] = s.replace(old, new)
+
+# ---- 1. the ADR itself
+D = 'releases/R0571_External_Drives_Board/docs/adr_0092_draft.txt'
+draft = (R / D).read_text(encoding='utf-8').split('\n')
+assert draft[2].startswith('- Status: **DRAFT, revision 2.1'), draft[2][:40]
+old_status = draft[2][len('- Status: '):]
+draft[2] = ('- Status: **RATIFIED by Francesco 2026-11-24, revision 2.1.** His words, as received, in the session\'s question dialog, to '
+    '"Domanda 4. Ratifichi l\'ADR-0092 e la specifica (revisione 2.1), con gli emendamenti e le annotazioni elencati sopra e con le tue risposte alle '
+    'domande 1-3?": **"a: ratifico (Recommended)"**; to W1 with its corrected cost (D6.2): **"a: tutti entro il campo (Recommended)"**; to C-3 (D5.4): '
+    '**"a: si caricano comunque (Recommended)"**; to X1 (D7.5): **"a: niente menu fino a P3 (Recommended)"** '
+    '(releases/R0571_External_Drives_Board/docs/gate2/risposte.md, recorded at 14beab0c; the sheet he read, docs/gate1/ratifica.txt). The text ratified is '
+    'the one at commit 5b5b084a (this ADR revision 2.1 and the specification revision 2.1, releases/R0571_External_Drives_Board/specs/external_drives_board.txt). '
+    'W1 a, C-3 a and X1 a are therefore the decisions of D6.2, D5.4 and D7.5 (each was drafted as (a)); D10.3\'s refusal stands. Gate 2 ran blind on Opus in '
+    'two attempts (attempt 1 BLOCKED, docs/gate2/blind_review_1.md; narrow attempt 2 PASS WITH CONDITIONS, blind_review_2.md; dispositions response_1.md, response_2.md).\n'
+    '  Placed here at R0571\'s Gate 3 (2026-11-25) from releases/R0571_External_Drives_Board/docs/adr_0092_draft.txt, unchanged below this status line '
+    '(R0570\'s practice for ADR-0091). The draft\'s status line before the ratification read "' + old_status.replace('"', "'") + '"; that text is in the draft, '
+    'unchanged. The rows of the table "Amends / Annotates" are placed in ADR-0059 (Amendment A4), ADR-0070 (Amendment A2), ADR-0071 (Amendment A1), ADR-0084 '
+    'D3.5 (placed text), and as annotations in ADR-0068 A2, ADR-0091 D2.4 and D3.4, ADR-0020 D1 and ADR-0086 D7.2 and D7.6, each at the clause it names.')
+draft[0] = draft[0]  # the title is the draft's
+edits['docs/adr/0092-external-drives-board.txt'] = '\n'.join(draft)
+
+# ---- 2. ADR-0059 Amendment A4
+A59 = 'docs/adr/0059-sd-storage-path.md'
+replace_once(A59, '- **Status:** **RATIFIED by Francesco 2026-09-15 ("ratifico ADR-0059"), revision 7.**',
+    '- **Status:** **RATIFIED by Francesco 2026-09-15 ("ratifico ADR-0059"), revision 7.** **AMENDED by Amendment A4 (ADR-0092, R0571), RATIFIED by '
+    'Francesco 2026-11-24 ("a: ratifico (Recommended)"):** in an image built with AMINDS_EXT_DRIVES the card has a first stop before the machine is composed '
+    '(D3), one new f_read site and no new f_* name (D4), four load records (D5, D9), a second path /aminds/drives.txt (D6), and every connected drive '
+    'persisted in the field it was written in (A2, A3; his W1 "a: tutti entro il campo (Recommended)"). Without the option the text below stands. '
+    'The amendment is at the end of this file; dated notes at D3, D4, D5, D6, D9, A2 and A3.')
+after_line(A59, '### D3 — The card is touched only at a stop point',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D3). In an image built with AMINDS_EXT_DRIVES the card has a FIRST stop before the machine is composed: '
+    'kernel_main\'s Kickstart block, after am_fb_rpi4_init and am_audio_rpi4_init and before guest_run_kickstart, makes the mailbox read-backs, the as-found '
+    'dump and am_sd_rpi4_init, then reads /aminds/drives.txt once (ADR-0092 D2, D3.1). No machine exists at that point, so this Decision\'s definition holds '
+    '("an interval in which no colour clocks advance and the card is read or written"); D3.3\'s placement sentence (the load stop in on_start, before the '
+    'prime) holds for the load stop, which keeps its place and its part after the SD\'s initialisation (ADR-0092 D3.3). The SD lines and the [XD] line print '
+    'before the Kickstart banner in such an image. Without the option this Decision stands as written.')
+after_line(A59, '### D4 — The filesystem is FatFs, used this narrowly',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D2.2, D4.3). The call list is unchanged in names and open modes: the configuration\'s read adds ONE f_read call '
+    'site (tests/check_fatfs_call_sites.sh clause 5: f_read 2) and reuses open_read() and close_file(); the file\'s identity (am_storage_identify) adds no '
+    'f_* call site. ADR-0060\'s register trigger "any new f_* call site" fires: R-XD-FATFS (the known-problems page re-read before the freeze).')
+after_line(A59, '### D5 — Writes go to the medium, and are written back in place',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D4). Under AM_EXT_DRIVES the unit keeps FOUR load records (one per drive: the sectors, the clusters, the '
+    'directory sector and its flag, the cluster size, `loaded`) in place of the one; am_storage_load_rec and am_storage_write_sectors_rec take a record '
+    '0..3 (outside: argument) and the unit-less entries are record 0; a load into record u discards record u only; the CONV-SD8 words are set and reset '
+    'only by a load into record 0. am_storage_writeback and _span get no record variant (unreached from the Kickstart image) and stay record 0\'s. '
+    'A file\'s identity is its first data cluster (am_storage_identify; ADR-0092 D4.3; R-XD-SAMEFILE).')
+after_line(A59, '### D6 — The directory',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D2.1). A second path, /aminds/drives.txt on the same FAT boot partition, beside /aminds/disks/ and outside it, '
+    'spelled once beside AM_STORAGE_DIR (AM_STORAGE_XD_CONFIG), in an image built with AMINDS_EXT_DRIVES only. The catalogue\'s walk never sees it.')
+after_line(A59, '### D9 — Where the code lives, and who owns what',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D4.1, D2.3). "ONE context" holds: one FATFS, FIL, DIR, FILINFO, path, med_lo/med_hi, run, walk buffer and '
+    'line, each set by the call that uses it; under AM_EXT_DRIVES the context\'s load record becomes four (above, D5). The parser of /aminds/drives.txt is '
+    'a portable HAL unit outside this file (src/hal/am_xd_config.c): it calls nothing.')
+after_line(A59, '## Amendment A2 (R0479, R0480) — the card is touched when the guest\'s data needs it, not on a schedule',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D6). Per drive: every connected drive\'s write-through runs at the field boundary in unit order, DF0 first, '
+    'each drive written in a field reaching the card in that field (his W1 "a: tutti entro il campo (Recommended)", confirmed on the corrected cost: about '
+    '5.4 ms for two commits after recent ones; 181-333 ms for a first commit after idle, the card\'s or each file\'s, unsourced; R-XD-PERSIST).')
+after_line(A59, '## Amendment A3 (R0482) — a commit is one block write, and a short stop is absorbed rather than forgiven',
+    '> ' + TAG + ' Amendment A4 (ADR-0092 D6, Context 10). A3.2 holds per drive: one commit is one block write by the LBAs of THAT drive\'s load record; '
+    'a stop of one field or more re-anchors the governor, per drive. This Amendment\'s board figures (2,677-2,727 us; 333,018 and 181,042 us for a first '
+    'commit after idle) are ADR-0092\'s reference for every write-through cost.')
+edits[A59] = load(A59).rstrip('\n') + '\n\n' + (
+    '## Amendment A4 (R0571, ADR-0092) — external drives: a first card stop before the composition, a load record per drive, a second path\n\n'
+    '- **Status:** **RATIFIED by Francesco 2026-11-24** ("a: ratifico (Recommended)"; ADR-0092 revision 2.1, text at 5b5b084a; '
+    'releases/R0571_External_Drives_Board/docs/gate2/risposte.md). Placed 2026-11-25 at R0571\'s Gate 3. The decision is ADR-0092 '
+    '(docs/adr/0092-external-drives-board.md); this section is its row of the Amends table, and the dated notes above are its placement.\n'
+    '- **Scope:** an image built with AMINDS_EXT_DRIVES (OFF by default; no delivered image turns it on before P3). Without the option every Decision and '
+    'Amendment of this ADR stands as written, and the default images are byte-identical (ADR-0092 D10.1).\n\n'
+    '| clause | change (ADR-0092) |\n|---|---|\n'
+    '| D3 (D3.3\'s placement) | a first card stop before the composition (D3) |\n'
+    '| D4 (the call list) | names unchanged; one new f_read site (D2.2) |\n'
+    '| D5, D9 ("ONE context") | four load records; the write-backs record 0\'s (D4) |\n'
+    '| D6 ("/aminds/disks/ ... spelled once") | a second path, /aminds/drives.txt, spelled once (D2.1) |\n'
+    '| A2, A3 | per drive; W1 a (D6) |\n')
+
+# ---- 3. ADR-0070 Amendment A2
+A70 = 'docs/adr/0070-board-hash-against-host-run.md'
+s = load(A70); first = s.split('\n')[2]
+assert first.startswith('- **Status:** **RATIFIED by Francesco 2026-10-04**')
+replace_once(A70, first, first + ' **AMENDED by Amendment A2 (ADR-0092 D8, R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"):** '
+    'in an image built with AMINDS_EXT_DRIVES the hash image refuses every swap on every drive (D1), prints the `[XD] drives.txt:` line naming the profile '
+    'and one `[BM] df<K> medium_id=<16 hex> insert_us=<n>` per drive that received a power-on diskette (D4), and board_compare.sh replays such a capture '
+    'with refexport_xd (D6). Dated notes at D1, D4 and D6.')
+after_line(A70, '### D1 — The first comparison: keyboard, joystick and /KBRST; no disk swap, no mouse',
+    '> ' + TAG + ' Amendment A2 (ADR-0092 D7.6, D8). Every drive: in an XD hash image the power-on diskettes of DF0-DF3 are the only media and every '
+    'swap on every drive is refused (R-0070-SWAP unchanged).')
+after_line(A70, '### D4 — What the board prints',
+    '> ' + TAG + ' Amendment A2 (ADR-0092 D8.3). In an XD hash image, after DF0\'s unchanged `[BM] medium_id=` line, one `[BM] df<K> medium_id=<16 hex> '
+    'insert_us=<n>` line per drive K that received a power-on diskette, in K order, printed only after its insert succeeded (am_inrec_bm_format\'s rule); '
+    'the `[XD] drives.txt:` line, before the banner, is the record naming the profile. DF0\'s `[BM]` match (`^\\[BM\\] medium_id=`) does not match the new lines.')
+after_line(A70, '### D6 — The host comparison',
+    '> ' + TAG + ' Amendment A2 (ADR-0092 D8.4). `board_compare.sh CAPTURE ROM ADF [DF1_ADF [DF2_ADF [DF3_ADF]]]`: a capture with an `[XD] drives.txt:` line '
+    '(either form) is replayed by refexport_xd with `--machine-profile <the line\'s profile>` and one `--adf-df<K>` per `[BM] df<K>` line, each ADF\'s '
+    '`oracle fnv` equal to its line\'s medium_id and the count of extra ADFs equal to the count of those lines; otherwise REFUSED. A capture with no `[XD]` '
+    'line is read exactly as before, and extra ADF arguments are then REFUSED.')
+
+# ---- 4. ADR-0071 Amendment A1
+A71 = 'docs/adr/0071-disk-swap-in-amiga-time.md'
+s = load(A71); st = [l for l in s.split('\n') if l.startswith('- **Status:** **RATIFIED by Francesco 2026-10-04** ("ratifico ADR-0071')]
+assert len(st) == 1
+replace_once(A71, st[0], st[0] + ' **AMENDED by Amendment A1 (ADR-0092 D7, D8, R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"):** '
+    'in an image built with AMINDS_EXT_DRIVES one countdown serves every drive, with a target-unit word; no image is ever in two drives; the lines name '
+    'the drive for DF1-DF3. Dated note at the Decision.')
+after_line(A71, '**Terms.** *Boundary*: one call of `ks_field`',
+    '> ' + TAG + ' Amendment A1 (ADR-0092 D7, D8; his S1 "a: uno alla volta (Recommended)", S2 a). Under AM_EXT_DRIVES: D1-D11 hold with ONE countdown '
+    'for the machine (g_swap unchanged in its struct and its eight functions) and a target-unit word beside it in main.c ([driver], written when the '
+    'countdown is armed); a request for any drive while it runs is refused by D6\'s rule, its print naming the drive; ks_disk_swap takes the target unit '
+    'and ks_swap_boundary acts on the pending target\'s instance. D6\'s restore of `current` is made only when the pending target is DF0; a swap whose '
+    'target is DF1-DF3 writes neither DF0\'s `current` nor g_df0_drive (ADR-0092 D7.1a). THE ONE-IMAGE RULE (D7.3): an image whose identity (its first data '
+    'cluster) equals another drive\'s is never loaded into a drive; tested before any eject, at the power-on loads and between the gesture\'s take and '
+    'ks_disk_swap, where a refusal prints `[R0571] disk change NOT taken: <name> is in DF<k>` (or `- cannot identify`) and puts `current` back on the entry '
+    'before the take. D10\'s lines for DF1-DF3 carry `df<K> ` after the tag; DF0\'s are byte for byte unchanged. DF1-DF3 have no board requester in P2 '
+    '(R-XD-NOREQ).')
+
+# ---- 5. ADR-0084 D3.5, placed text (ADR-0089's precedent)
+A84 = 'docs/adr/0084-flip-core.md'
+s = load(A84); l89 = [l for l in s.split('\n') if l.startswith('   > **[Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23')]
+assert len(l89) == 1
+replace_once(A84, l89[0], l89[0] + '\n   > **[Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** '
+    '(ADR-0092 D3.5; its Amends row 8) In an image built with AMINDS_EXT_DRIVES the list above gains one init-time caller on core 0 before the handover: '
+    'main.c\'s boot stop (the firmware revision, the EMMC2 clock and its measured rate, the SD power state), reached only from kernel_main\'s Kickstart '
+    'block before guest_run_kickstart. The static check is amended where it lives (tests/check_flip_mbox.sh, P2_CALLERS and BOOT gain the boot stop\'s '
+    'function, ks_xd_boot_stop); M4 (fc_start after every mailbox call) holds. R0568 (ADR-0090) amends the same list and the same two lines and rebases '
+    'on this text at its own merge (ADR-0092 D13.3, inverted order).')
+
+# ---- 6. annotations
+A68 = 'docs/adr/0068-hal-models-at-the-barrier.md'
+after_line(A68, '## Amendment A2 (R0525) — disk-image I/O\'s two halves and their hand-off',
+    '> ' + TAG + ' Annotation (ADR-0092 D5.1). Under AM_EXT_DRIVES am_disk_io_t gains `uint8_t unit` ([machine], set at wiring by '
+    'am_disk_io_init_unit; am_disk_io_init is unit 0); the machine half calls am_machine_disk_insert_unit / _eject_unit for unit 1-3 and the unit-less '
+    'entries for DF0. One instance per connected drive; G1-G9 hold for each instance; nothing else in the unit changes.')
+A91 = 'docs/adr/0091-external-drives-profile.md'
+s = load(A91); l = [x for x in s.split('\n') if x.startswith('4. am_machine_init keeps its meaning (ADR-0020 D4); no setter (D1, D5). How a board image chooses an object is P2\'s.')]
+assert len(l) == 1
+replace_once(A91, l[0], l[0] + '\n   > ' + TAG + ' Annotation (ADR-0092 D2-D3): the board\'s choice is ADR-0092\'s: an XD board image reads /aminds/drives.txt '
+    'once before the composition and composes with the profile object it names (guest_set_machine_profile, a stage setter read only by guest.c\'s '
+    'composition; no field of a profile and nothing in a composed machine is set).')
+l = [x for x in s.split('\n') if x.startswith('4. The board option AMINDS_EXT_DRIVES (default OFF) is one option and its definition block')]
+assert len(l) == 1
+replace_once(A91, l[0], l[0] + '\n   > ' + TAG + ' Annotation of the dated correction above (ADR-0092 D9.2, D12.1; his H1 "a: sì, tutte e tre (Recommended)"): '
+    'P2 (R0571) gives main.c\'s size assertions their AM_EXT_DRIVES arm (5,099,392 bytes with AM_CORES, 1,524,704 without) and builds the XD board image, '
+    'recording the hot loop\'s object-code comparison as information only; 12.9\'s obligation, on the image P3 ships, stays P3\'s (R-XD-HOTLOOP).')
+A20 = 'docs/adr/0020-machine-profiles.md'
+after_line(A20, '1. **A machine profile is a read-only descriptor, not a settings',
+    '   > ' + TAG + ' Annotation (ADR-0092 D3.1): an XD board image chooses one of the const profile objects at run time, before the composition, from '
+    '/aminds/drives.txt, through a STAGE setter (guest_set_machine_profile) read only by guest.c\'s composition. It sets no field of a profile object and '
+    'nothing in a composed machine: this Decision holds, and no profile setter exists.')
+A86 = 'docs/adr/0086-disk-menu.md'
+s = load(A86); row = [x for x in s.split('\n') if x.startswith('   | `REFUSED_PENDING` (ADR-0071 D6) |')]
+assert len(row) == 1 and row[0].endswith(' |')
+replace_once(A86, row[0], row[0][:-2] + ' *[' + TAG[2:-2] + ' Annotation (ADR-0092 D7.1a): in an image built with AMINDS_EXT_DRIVES, when the pending '
+    'swap is ANOTHER drive\'s, REFUSED_PENDING leaves DF0 in, unchanged, and `current` back on `prev`; the menu\'s row and status text for that case are '
+    'P3\'s (ADR-0086 A3; no XD image carries the menu until P3, his X1 "a: niente menu fino a P3 (Recommended)").]* |')
+r219 = [x for x in s.split('\n') if x.startswith('   **The rule `ks_field` applies** (the table\'s `current` column)')]
+assert len(r219) == 1
+replace_once(A86, r219[0], r219[0] + '\n   > ' + TAG + ' Annotation (ADR-0092 D7.1a): in an image built with AMINDS_EXT_DRIVES the REFUSED_PENDING clause reads: '
+    'D6\'s restore is made only when the pending target is DF0; when another drive\'s countdown runs, a DF0 request is refused (REFUSED_PENDING) without it '
+    'and the gesture\'s block restores `current` to `prev`, so DF0\'s `current` never names a diskette meant for another drive; a swap whose target is DF1-DF3 '
+    'writes neither `current` nor g_df0_drive and its outcome is never passed to ks_dm_apply. The invariant of this Decision holds. Without the option the '
+    'rule stands as written. ADR-0086\'s amendment (the menu\'s rows, the tabs) stays P3\'s A3.')
+
+# ---- 7. R0570's record (D12.1)
+G70 = 'releases/R0570_External_Drives_Profile/docs/gate0_research.md'
+replace_once(G70, '  - The board composes the machine at src/hal/rpi4/main.c:3605 (am_machine_init(&g_machine)).',
+    '  - The board composes the machine at src/hal/rpi4/main.c:3605 (am_machine_init(&g_machine)). *(DATED CORRECTION 2026-11-25, ADR-0092 D12.1, '
+    'RATIFIED 2026-11-24: the Kickstart stage\'s machine is composed at src/hal/rpi4/guest.c:858, inside guest_run_kickstart; main.c:3605 is the boot '
+    'self-test, shut down at :3706 (R0571 Gate 0 section 1). Fixed, not worked around.)*')
+
+for p, t in edits.items():
+    (R / p).write_text(t, encoding='utf-8')
+    print('written', p)
+
+# ---- 8. FIX, run once after the above (2026-11-25): the ADR-0020 annotation had been inserted after the FIRST line of D1's paragraph
+# (the anchor is the paragraph's first line); it is moved below the paragraph's last line, "   pointer to it.". Recorded, not rewritten.
+def fix_0020():
+    p = R / 'docs/adr/0020-machine-profiles.md'
+    t = p.read_text(encoding='utf-8')
+    marker = '1. **A machine profile is a read-only descriptor, not a settings\n\n   > **[ADR-0092 (R0571)'
+    assert t.count(marker) == 1
+    i = t.index('\n\n   > **[ADR-0092 (R0571)', t.index(marker))
+    j = t.index('\n', i + 2)
+    note = t[i:j]                       # "\n\n   > ...note..."
+    t = t[:i] + t[j:]
+    end = '   pointer to it.\n'
+    k = t.index(end, t.index('1. **A machine profile is a read-only descriptor'))
+    t = t[:k + len(end) - 1] + note + t[k + len(end) - 1:]
+    p.write_text(t, encoding='utf-8')
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--fix-0020':
+    fix_0020()

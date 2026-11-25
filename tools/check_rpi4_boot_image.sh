@@ -194,9 +194,19 @@ else
     else
         GM_SIZE=$(( 0x${GM_SIZE} ))
         BSS_MIN=1400000; [ "${GM_SIZE}" -gt "${BSS_MIN}" ] && BSS_MIN="${GM_SIZE}"
-        BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 ))
+        # [R0571, ADR-0092 D9.1, RATIFIED by Francesco 2026-11-24; spec 9.1] AN IMAGE BUILT WITH AMINDS_EXT_DRIVES carries DF1-DF3's media and
+        # disk I/O instances (g_xd_medium, g_xd_io, about 8.15 MB) and three more storage load records: the bound is stated against what the
+        # image contains, as R0543 stated it against g_machine. XD_SIZE = the nm -S sizes of g_xd_medium and g_xd_io (or their LTO-renamed
+        # g_xd_medium.* / g_xd_io.*) plus XD_REC, three records of 14,104 bytes (struct am_storage_rec, asserted in am_storage_rpi4.c); 0 for an
+        # image with neither symbol, so a default image's bound, and every line this script prints for it, are today's.
+        XD_REC=$(( 3 * 14104 ))
+        XD_SIZE=0
+        for XH in $("${NM}" -S "${ELF}" 2>/dev/null | awk '$4 ~ /^(g_xd_medium|g_xd_io)(\.|$)/ { print $2 }'); do XD_SIZE=$(( XD_SIZE + 0x${XH} )); done
+        [ "${XD_SIZE}" -gt 0 ] && XD_SIZE=$(( XD_SIZE + XD_REC ))
+        BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))
         if [ "${BSS_SIZE}" -ge "${BSS_MIN}" ] && [ "${BSS_SIZE}" -lt "${BSS_MAX}" ]; then
             echo "  [PASS] .bss is ${BSS_SIZE} bytes (g_machine ${GM_SIZE}; bound [${BSS_MIN}, ${BSS_MAX}) ) - the machine instance and the dispatch index are linked"
+            [ "${XD_SIZE}" -gt 0 ] && echo "  [PASS] [R0571] the bound includes the external drives' statics and records, ${XD_SIZE} bytes (ADR-0092 D9.1)"
         else
             echo "  [FAIL] .bss is ${BSS_SIZE} bytes - expected [${BSS_MIN}, ${BSS_MAX}) for a g_machine of ${GM_SIZE} bytes; is g_machine actually linked?"
             FAIL=1
@@ -429,7 +439,19 @@ if [ ! -f "${MAINC}" ]; then
     echo "  [FAIL] main.c not found"
     FAIL=1
 else
-    MCODE=$(sed -e 's://.*$::' "${MAINC}" | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+    # [R0571, ADR-0092 D11, RATIFIED by Francesco 2026-11-24; spec 11.5] main.c is read in THE IMAGE'S OWN VIEW of AM_EXT_DRIVES: an image
+    # with the external drives' statics (g_xd_medium in its symbols) is read with the option defined, every other image with it undefined,
+    # so a default image's clauses, counts and lines are today's. In both views the `_rec` spellings are counted with the unit-less ones.
+    XD_IMG=0
+    if [ "${HAVE_NM}" = 1 ] && "${NM}" "${ELF}" 2>/dev/null | awk '{ print $3 }' | grep -qE '^g_xd_medium(\.|$)'; then XD_IMG=1; fi
+    MCODE=$(perl -e 'my $d = $ARGV[1]; open(my $f, "<", $ARGV[0]) or die; my @st; my $act = 1;
+        while (my $l = <$f>) {
+            if ($l =~ /^\s*#\s*(ifdef|ifndef)\s+AM_EXT_DRIVES\b/) { my $c = ($1 eq "ifdef") ? $d : !$d; push @st, [1, $act, $c]; $act = $act && $c; print "\n"; next; }
+            if ($l =~ /^\s*#\s*(if|ifdef|ifndef)\b/) { push @st, [0]; print($act ? $l : "\n"); next; }
+            if ($l =~ /^\s*#\s*else\b/ && @st && $st[-1][0]) { my $s = $st[-1]; $act = $s->[1] && !$s->[2]; print "\n"; next; }
+            if ($l =~ /^\s*#\s*endif\b/ && @st) { my $s = pop @st; if ($s->[0]) { $act = $s->[1]; print "\n"; next; } }
+            print($act ? $l : "\n");
+        }' "${MAINC}" "${XD_IMG}" | sed -e 's://.*$::' | perl -0777 -pe 's{/\*.*?\*/}{}gs')
     KSSTART=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_on_start/,/^}/')
     L_LOAD=$(printf '%s\n' "${KSSTART}" | grep -n 'ks_storage_load' | head -1 | cut -d: -f1)
     L_PRIME=$(printf '%s\n' "${KSSTART}" | grep -n 'gov_prime' | head -1 | cut -d: -f1)
@@ -448,13 +470,39 @@ else
     # which the disk unit reaches only through am_disk_io_load; THAT is called
     # from the boot load and from ks_disk_swap and nowhere else. A second
     # route to the card's read, or a third call of the unit's load, fails.
-    NLOADCALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_load(' || true)
+    NLOADCALL=$(printf '%s\n' "${MCODE}" | grep -cE 'am_storage_load(_rec)?\(' || true)
     KSCARDLOAD=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_load\(/,/^}/')
-    NLOAD_CARD=$(printf '%s\n' "${KSCARDLOAD}" | grep -c 'am_storage_load(' || true)
+    NLOAD_CARD=$(printf '%s\n' "${KSCARDLOAD}" | grep -cE 'am_storage_load(_rec)?\(' || true)
     KSSWAP=$(printf '%s\n' "${MCODE}" | awk '/^static am_dm_outcome_t ks_disk_swap/,/^}/')
     NDIO_LOAD=$(printf '%s\n' "${MCODE}" | grep -c 'am_disk_io_load(' || true)
     NDIO_SWAP=$(printf '%s\n' "${KSSWAP}" | grep -c 'am_disk_io_load(' || true)
-    if [ "${NLOADCALL}" -eq 1 ] && [ "${NLOAD_CARD}" -eq 1 ] && [ "${NDIO_LOAD}" -eq 2 ] && [ "${NDIO_SWAP}" -eq 1 ]; then
+    if [ "${XD_IMG}" -eq 1 ]; then
+        # [R0571, spec 11.5] the XD routes: the card is read by am_storage_load in ks_card_load and am_storage_load_rec in ks_card_load_u
+        # and nowhere else; am_disk_io_load at three places: the boot load, ks_disk_swap and the power-on loop (ks_xd_poweron)
+        KSCARDLOADU=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_load_u\(/,/^}/')
+        NLOAD_CARDU=$(printf '%s\n' "${KSCARDLOADU}" | grep -c 'am_storage_load_rec(' || true)
+        KSPON=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_xd_poweron\(/,/^}/')
+        NDIO_PON=$(printf '%s\n' "${KSPON}" | grep -c 'am_disk_io_load(' || true)
+        if [ "${NLOADCALL}" -eq 2 ] && [ "${NLOAD_CARD}" -eq 1 ] && [ "${NLOAD_CARDU}" -eq 1 ] && [ "${NDIO_LOAD}" -eq 3 ] && [ "${NDIO_SWAP}" -eq 1 ] && [ "${NDIO_PON}" -eq 1 ]; then
+            echo "  [PASS] [R0571] the card is read by am_storage_load in ks_card_load and am_storage_load_rec in ks_card_load_u only, which the disk unit reaches through am_disk_io_load, called from the boot load, ks_disk_swap and the power-on loop (ADR-0092 D11)"
+        else
+            echo "  [FAIL] [R0571] XD view: am_storage_load(_rec) ${NLOADCALL} time(s), ${NLOAD_CARD} in ks_card_load, ${NLOAD_CARDU} in ks_card_load_u (want 2, 1, 1); am_disk_io_load ${NDIO_LOAD} time(s), ${NDIO_SWAP} in ks_disk_swap, ${NDIO_PON} in ks_xd_poweron (want 3, 1, 1)"
+            FAIL=1
+        fi
+        KSBOOT=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_xd_boot_stop\(/,/^}/')
+        KSGEST=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_xd_gesture_refused\(/,/^}/')
+        NCFG=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_read_config(' || true)
+        NCFG_B=$(printf '%s\n' "${KSBOOT}" | grep -c 'am_storage_read_config(' || true)
+        NID=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_identify(' || true)
+        NID_P=$(printf '%s\n' "${KSPON}" | grep -c 'am_storage_identify(' || true)
+        NID_G=$(printf '%s\n' "${KSGEST}" | grep -c 'am_storage_identify(' || true)
+        if [ "${NCFG}" -eq 1 ] && [ "${NCFG_B}" -eq 1 ] && [ "${NID}" -eq 2 ] && [ "${NID_P}" -eq 1 ] && [ "${NID_G}" -eq 1 ]; then
+            echo "  [PASS] [R0571] the configuration is read once, in the boot stop, and a file is identified at two sites, the power-on loop and the gesture's check (ADR-0092 D11)"
+        else
+            echo "  [FAIL] [R0571] am_storage_read_config ${NCFG} time(s), ${NCFG_B} in ks_xd_boot_stop (want 1, 1); am_storage_identify ${NID} time(s), ${NID_P} in ks_xd_poweron, ${NID_G} in ks_xd_gesture_refused (want 2, 1, 1)"
+            FAIL=1
+        fi
+    elif [ "${NLOADCALL}" -eq 1 ] && [ "${NLOAD_CARD}" -eq 1 ] && [ "${NDIO_LOAD}" -eq 2 ] && [ "${NDIO_SWAP}" -eq 1 ]; then
         echo "  [PASS] the card is read by exactly one call, am_storage_load inside ks_card_load, which the disk unit reaches only through am_disk_io_load, called from exactly two named places: the boot load and ks_disk_swap (R0479, ADR-0068 A2)"
     else
         echo "  [FAIL] main.c calls am_storage_load ${NLOADCALL} time(s), ${NLOAD_CARD} of them in ks_card_load (want 1 and 1); am_disk_io_load ${NDIO_LOAD} time(s), ${NDIO_SWAP} of them in ks_disk_swap (want 2 and 1)"
@@ -474,10 +522,23 @@ else
     # guards and printed `refused not-due` on the board). A write-back that
     # reappears here, or a second route to the card, fails this clause.
     KSCW=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_write\(/,/^}/')
-    NWS_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_write_sectors(' || true)
-    NWS_CW=$(printf '%s\n' "${KSCW}" | grep -c 'am_storage_write_sectors(' || true)
+    NWS_ALL=$(printf '%s\n' "${MCODE}" | grep -cE 'am_storage_write_sectors(_rec)?\(' || true)
+    NWS_CW=$(printf '%s\n' "${KSCW}" | grep -cE 'am_storage_write_sectors(_rec)?\(' || true)
     NPERSIST=$(printf '%s\n' "${MCODE}" | grep -c 'am_disk_io_persist(' || true)
-    if [ "${NWB_ALL}" -eq 0 ] && [ "${NWS_ALL}" -eq 1 ] && [ "${NWS_CW}" -eq 1 ] && [ "${NPERSIST}" -eq 1 ]; then
+    if [ "${XD_IMG}" -eq 1 ]; then
+        # [R0571, spec 11.5] the XD route: am_storage_write_sectors in ks_card_write and _rec in ks_card_write_u only; am_disk_io_persist in
+        # ks_persist and the per-drive ks_xd_persist_unit only
+        KSCWU=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_write_u\(/,/^}/')
+        NWS_CWU=$(printf '%s\n' "${KSCWU}" | grep -c 'am_storage_write_sectors_rec(' || true)
+        KSPU=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_xd_persist_unit\(/,/^}/')
+        NPERS_U=$(printf '%s\n' "${KSPU}" | grep -c 'am_disk_io_persist(' || true)
+        if [ "${NWB_ALL}" -eq 0 ] && [ "${NWS_ALL}" -eq 2 ] && [ "${NWS_CW}" -eq 1 ] && [ "${NWS_CWU}" -eq 1 ] && [ "${NPERSIST}" -eq 2 ] && [ "${NPERS_U}" -eq 1 ]; then
+            echo "  [PASS] [R0571] the card is written from ks_card_write and ks_card_write_u only, which the disk unit reaches through am_disk_io_persist, in ks_persist and ks_xd_persist_unit; the whole-image write-back is unreached (ADR-0092 D11)"
+        else
+            echo "  [FAIL] [R0571] XD view: am_storage_writeback ${NWB_ALL} (want 0); am_storage_write_sectors(_rec) ${NWS_ALL}, ${NWS_CW} in ks_card_write, ${NWS_CWU} in ks_card_write_u (want 2, 1, 1); am_disk_io_persist ${NPERSIST}, ${NPERS_U} in ks_xd_persist_unit (want 2, 1)"
+            FAIL=1
+        fi
+    elif [ "${NWB_ALL}" -eq 0 ] && [ "${NWS_ALL}" -eq 1 ] && [ "${NWS_CW}" -eq 1 ] && [ "${NPERSIST}" -eq 1 ]; then
         echo "  [PASS] the card is written from exactly one place: am_storage_write_sectors inside ks_card_write, which the disk unit reaches only through am_disk_io_persist, called once, in ks_persist (R0482, ADR-0068 A2); the whole-image write-back is unreached"
     else
         echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c (want 0); am_storage_write_sectors ${NWS_ALL} time(s), ${NWS_CW} of them in ks_card_write (want 1 and 1); am_disk_io_persist ${NPERSIST} time(s) (want 1)"

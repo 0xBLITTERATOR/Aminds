@@ -1,0 +1,308 @@
+R0571 SPECIFICATION - External drives on the board: /aminds/drives.txt, the card's first stop before the composition, a medium, a mirror and a card record per drive, one swap at a time, one image never in two drives (ADR-0092, draft revision 2.1)
+
+Revision 2.1, 2026-11-24: the narrow attempt 2's conditions applied (PASS WITH CONDITIONS; docs/gate2/blind_review_2.md; dispositions
+docs/gate2/response_2.md) on revision 2, the Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md). NOT ratified. Lines cited at main f7e2a83e unless stated.
+Each item names the ADR-0092 clause it implements. [DECIDE-G3] marks a spelling or a placement left to Gate 3 within the clause.
+
+======================================================================
+0. TERMS
+======================================================================
+XD: compiled with AM_EXT_DRIVES (board option AMINDS_EXT_DRIVES=ON; host libraries aminds_machine_xd, aminds_machine_cores_xd, R0570).
+N: the configuration's external drive count, 0-3. DFK: an external drive, K in 1-3. Unit u: 0-3, 0 = DF0.
+The boot stop: the card's first stop, before the composition (ADR-0092 D3.1). Identity: a file's first data cluster (D4.3).
+B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R0571's code commit.
+
+======================================================================
+1. BUILD, PLACEMENT, REGIONS (ADR-0092 Scope, D10, D13)
+======================================================================
+1.1 Every src/hal/ line added or changed is inside #ifdef AM_EXT_DRIVES, with #else keeping today's text where a line is replaced.
+    (2026-11-25, Gate 5: ctest r0571_off_view, which checks this against B (f7e2a83e), is RETIRED at the freeze: it guards the release's diff, not the tree, as R0570's spec 12.10 said of check_xd_hunks.sh. xd_off_view.py stays; mutate_r0571.sh uses it.)
+1.2 New files: src/hal/am_xd_config.c, include/aminds/am_xd_config.h (portable: no FatFs, no UART, no board header, no allocation; host
+    and board). Board: listed in src/hal/rpi4/CMakeLists.txt inside the existing if(AMINDS_EXT_DRIVES) block (:839-841 on main).
+1.3 src/hal/rpi4/CMakeLists.txt, beside that block: `if(AMINDS_EXT_DRIVES AND AMINDS_DISK_MENU) message(FATAL_ERROR "R0571:
+    AMINDS_EXT_DRIVES=ON with AMINDS_DISK_MENU=ON is refused until P3 (ADR-0092 D7.5) - type -DAMINDS_DISK_MENU=OFF.")` [IF X1 = a; if
+    X1 is answered otherwise, this item follows the answer].
+1.4 Declared regions (rule 3), re-checked against R0568's final text at Gate 3 (D13.3):
+    main.c: the size assertions :241-262; the disk statics and adapters :1742-1878; ks_storage_load :1990-2144; ks_on_start :2382-2410
+    (unchanged text unless 3.4 needs it); ks_persist :2860-2867; ks_disk_swap :2904-3000; ks_swap_boundary :3011-3045; ks_field's gesture
+    block and boundary tail :3336-3385; the KICKSTART block :4347-4392; a new block for the boot stop and the XD statics placed after
+    :1878 [DECIDE-G3: exact place, not adjacent to R0568's hunks].
+    guest.c: a setter beside guest_set_present_log (:64-80) and the composition :858. guest.h: the setter's declaration beside :72.
+    am_storage_rpi4.c/.h; am_disk_io.c/.h; am_xd_config.*; tools/refexport/refexport.c, refexport_main.c, refexport.h (XD paths);
+    tools/board_compare.sh; tools/check_rpi4_boot_image.sh :172-205; tests/check_flip_mbox.sh (P2_CALLERS, BOOT); the other checks of
+    section 11; CMakeLists.txt (root) R0571's test block appended after R0570's, not adjacent to R0568's (:3748, :4937 on its branch).
+
+======================================================================
+2. /aminds/drives.txt AND THE PARSER (ADR-0092 D2)
+======================================================================
+2.1 Path: `#define AM_STORAGE_XD_CONFIG "/aminds/drives.txt"` in am_storage_rpi4.c beside AM_STORAGE_DIR (:44), spelled once.
+2.2 Read: am_storage_read_config(bd, env, buf, cap, *out_len): mount_fat32; g.path = the constant; open_read(); size above cap ->
+    AM_STORAGE_ERR_SIZE without reading; f_read of the whole size into buf; close_file(). Returns AM_STORAGE_OK, or the code of the step
+    that failed (FR_NO_FILE / FR_NO_PATH -> a distinct ABSENT code) [DECIDE-G3: the code names]. cap = AM_XD_CFG_MAX = 4096.
+2.3 am_xd_config_parse(const uint8_t *bytes, uint32_t len, am_xd_config_t *out) -> 0 (accepted) or a reason code; out holds: ext (0-3),
+    name[3][256] (empty = not named), and on refusal reason and line (1-based). It calls nothing.
+2.4 The grammar, exactly ADR-0092 D2.4; the refusals, exactly D2.5, each with its code and its text:
+      R-ABSENT "absent"; R-UNREAD "unreadable"; R-LONG "too long"; R-ASCII "not ASCII at line L"; R-KEY "line L: unknown keyword";
+      R-ARG "line L: malformed"; R-RANGE "line L: out of range"; R-NOEXT "no external line"; R-DUPEXT "line L: external repeated";
+      R-DUPDF "line L: df<K> repeated"; R-DFGTN "line L: df<K> but external <N>"; R-NAME "line L: name".
+    (R-ABSENT and R-UNREAD come from 2.2, not from the parser.)
+2.5 The profile: ext 0..3 -> am_machine_profile_a500_pal, _pal_df1, _pal_df1_df2, _pal_df1_df3; on any refusal a500_pal.
+2.6 The line, printed by the boot stop: `[XD] drives.txt: external=<N> profile=<a500_pal|a500_pal_df1|...>` or
+    `[XD] drives.txt: <refusal text> - profile a500_pal`.
+
+======================================================================
+3. THE BOOT ORDER O1 (ADR-0092 D3)
+======================================================================
+3.1 The boot stop (a static function in main.c [DECIDE-G3: name]), called once from the KICKSTART block after am_fb_rpi4_init and
+    am_audio_rpi4_init succeed (:4363) and before guest_set_present_log / guest_run_kickstart (:4366-4387): it records its start time; makes
+    ks_storage_load's current first part verbatim (the four read-backs :2013-2016 and their line, the as-found dump and the 1v8 line,
+    g_sd.mbox_base_clock_hz and am_sd_rpi4_init with its lines, :2008-2070); on success reads and parses the file (2.2-2.3); prints 2.6;
+    calls guest_set_machine_profile(profile); records whether the SD initialised.
+3.2 guest.h/guest.c: `void guest_set_machine_profile(const am_machine_profile_t *p);` storing a static; guest.c:858 under AM_EXT_DRIVES
+    `am_machine_init_with_profile(m, g_ks_profile != NULL ? g_ks_profile : &am_machine_profile_a500_pal)`; #else today's line.
+3.3 ks_storage_load(m) under AM_EXT_DRIVES: its first part (:1995-2070) compiled out except the stop's start time, which it takes at
+    its first remaining statement (review C-10): DF0's load (:2096) receives that time, so DF0's printed `stop=...us` covers the
+    catalogue and the load only (its meaning changes in XD images; the boot stop prints its own duration). If the boot stop's SD init
+    failed it returns at once (as :2049-2053 does today); else it continues with today's text from am_disk_io_init (:2075), then 6.
+3.4 No other line of ks_on_start moves; fc_start (:2407) stays after every mailbox call.
+
+======================================================================
+4. THE STORAGE UNIT'S RECORDS AND THE IDENTITY (ADR-0092 D4)
+======================================================================
+4.1 Under AM_EXT_DRIVES the context `g` (am_storage_rpi4.c:66-128) holds `struct am_storage_rec rec[4]` with exactly: sectors[],
+    n_sectors, clusters[], n_clusters, dir_sect, have_dir_sect, cluster_bytes, loaded (review C-8). Single, set by each call: path[],
+    med_lo/med_hi, the walk buffer, the FatFs objects, the run, the line, the CONV-SD8 words. Default: today's fields.
+4.2 Entries under AM_EXT_DRIVES (settled, review C-8): am_storage_load_rec(bd, env, rec, name, medium, t0) and
+    am_storage_write_sectors_rec(bd, rec, medium, first, count); rec 0..3, outside -> AM_STORAGE_ERR_ARGUMENT. The unit-less entries are
+    rec 0. A load into rec u resets rec u only; the CONV-SD8 words (g.mark and g.has_mark among them, set by a successful load,
+    am_storage_rpi4.c:863-864) are set and reset only by a load into rec 0 (review N2-3). No record variant of
+    am_storage_writeback or _span (unreached from the Kickstart image, main.c:2745-2756; they stay rec 0's, host-tested).
+4.3 am_storage_identify(bd, env, name, *out_cluster): mount; the path in AM_STORAGE_DIR; open_read(); size != AM_STORAGE_DD_BYTES ->
+    AM_STORAGE_ERR_SIZE; out = (uint32_t)g.fil.obj.sclust; 0 -> refused; close_file(). Reads no data; touches no record.
+4.4 am_storage_rec_identity(rec) -> rec's clusters[0] if loaded, else 0.
+
+======================================================================
+5. PER-DRIVE DISK I/O (ADR-0092 D5.1)
+======================================================================
+5.1 am_disk_io_t under AM_EXT_DRIVES: `uint8_t unit; /* [machine] the drive, set at wiring */`; am_disk_io_init_unit(io, unit, medium,
+    card, long_stop_us); am_disk_io_init = _unit(..., 0, ...). insert / reinsert / eject call am_machine_disk_insert_unit /
+    am_machine_disk_eject_unit when unit >= 1, today's calls when 0. Nothing else in the unit changes; its tags and rows (10)-(13) hold.
+5.2 main.c statics under AM_EXT_DRIVES: g_xd_medium[3], g_xd_io[3], and card adapters ks_card_write_u / ks_card_load_u whose ctx is the
+    unit (an index cast through uintptr_t) calling the _rec entries; DF0's adapters (:1859-1878) unchanged.
+5.3 Wiring, in ks_storage_load after DF0's am_disk_io_init: am_disk_io_init_unit for K = 1..N only.
+
+======================================================================
+6. THE POWER-ON DISKETTES (ADR-0092 D5.2, D5.3, D7.3)
+======================================================================
+6.1 After DF0's power-on path, whatever its outcome (C-3, drafted (a): DF0's load failure at :2096-2102 and insert refusal at
+    :2134-2138 jump here instead of returning, under AM_EXT_DRIVES; if he answers (b), each named DFK prints `[XD] df<K> power-on:
+    skipped - DF0's power-on failed` instead), for K = 1..N with name[K] non-empty, in order:
+    (a) the catalogue holds name[K] by exact bytes (a loop in main.c reading s->count and s->name[] directly; ks_dm_entry, main.c:3123,
+        is the pattern only and is NOT called: it is compiled only with AMINDS_DISK_MENU, review N2-6; `current` not moved; am_disk_select
+        unchanged, review C-2) else
+        `[XD] df<K> power-on: <name> not in the catalogue`, next K;
+    (b) am_storage_identify; failure -> `... cannot identify`, next K;
+    (c) the identity equals g_xd_ident[j] for some j < K or DF0's identity (rec 0's) -> `... in DF<j>`, next K;
+    (d) am_disk_io_load on g_xd_io[K-1] -> failure `... load failed`, next K;
+    (e) am_disk_io_insert(&g_xd_io[K-1], m) -> failure `... insert refused`, next K;
+    (f) g_xd_ident[K] = identity; `sd: inserted df<K> generation=<g>`; in the hash image, 7.4's [BM] line.
+6.2 An unnamed DFK is connected and empty. No failure of 6.1 changes the profile or halts.
+
+======================================================================
+7. THE FIELD BOUNDARY, THE SWAP, THE LINES (ADR-0092 D6, D7, D8)
+======================================================================
+7.1 ks_field's tail (:3380-3381) under AM_EXT_DRIVES: for u = 0..N: am_disk_io_publish(io_u, m); persist(io_u) (ks_persist's body per
+    instance, the governor re-anchored when a stop >= AM_KS_FIELD_US). Order: unit order, every field (W1 a, to be confirmed by him).
+    The cost (review B-1; ADR-0092 Context 10, the reference for every figure, review N2-2): about 2.7 ms a commit after a recent one, so two in a field about 5.4 ms, absorbed;
+    the first commit after idle 181-333 ms, the card's or each file's (unsourced). If he answers W1 b: one drive persisted per field,
+    in turn, starting after the last drive persisted [then T-W1 and X15 follow the answer].
+7.2 The swap: g_swap unchanged; `static uint8_t g_swap_unit; /* [driver] */` set before am_disk_swap_begin; ks_disk_swap and
+    ks_swap_boundary take a unit (DF0 callers pass 0; their DF0 prints unchanged); a request while am_disk_swap_busy is refused for any
+    unit (ADR-0071 D6's text, naming the drive for K >= 1).
+7.2a DF0's menu state (review C-1; the ADR-0086 D7.2/D7.6 reading it makes, annotated for XD images, review C2-1): for a target unit >= 1, ks_swap_boundary does not call am_disk_select_set_current (:3029) nor
+    write g_df0_drive (:3026, :3030); the arm and every refusal leave both untouched; the outcome is never passed to ks_dm_apply.
+    ks_disk_swap's busy branch makes its restore (:2921) only when g_swap_unit == 0; when g_swap_unit >= 1 a DF0 request returns
+    REFUSED_PENDING without it, and the gesture's block restores `current` to s->name[prev] (prev < s->count).
+7.3 g_xd_ident[4] (/* [driver] */; [0] DF0): set at 6.1 (f) and DF0's boot insert (rec 0's identity), at the arm (the incoming's, from
+    am_storage_identify made before the eject), cleared on EMPTY_LOAD and EMPTY_ARM for the target unit, set at a successful insert.
+7.4 The gesture (S2 a), in ks_field's gesture block (:3346-3362) under AM_EXT_DRIVES and outside AMINDS_BOARD_HASH: after the take, before
+    ks_disk_swap: am_storage_identify(want); failure -> `[R0571] disk change NOT taken: <want> - cannot identify`; identity equal to
+    g_xd_ident[k] for some k != 0 -> `[R0571] disk change NOT taken: <want> is in DF<k>`; in both cases am_disk_select_set_current(s,
+    s->name[prev]) if prev < s->count, and ks_disk_swap is not called. The identify's stop re-anchors the governor if >= one field.
+    It is a card stop that can fall in the [prime, t = 60 s] window and is not counted by g_d8_window_swaps, which counts taken requests
+    (ADR-0071 "What does not change", 0071:88, annotated by ADR-0086 row 14a, 0071:90, 0086:265) (reviews N-10, C2-5).
+7.5 Lines for DF1-DF3, the tag then `df<K> `: every print of ks_disk_swap and ks_swap_boundary; `sd: inserted df<K>`; `[XD] ...`.
+7.6 The hash image (AMINDS_BOARD_HASH with AM_EXT_DRIVES): after 6.1 (e)'s success, `[BM] df<K> medium_id=<16 hex> insert_us=<n>`
+    formatted by am_inrec_bm_format's rule with the unit's medium id (am_machine_medium_id_unit) [DECIDE-G3: a sibling formatter in
+    am_input_record.c, host-tested].
+
+======================================================================
+8. THE HOST TOOLS (ADR-0092 D8.4, D8.5)
+======================================================================
+8.1 refexport_xd only (refexport_main.c, refexport.c under the XD exporter's definition): `--adf-df1|--adf-df2|--adf-df3 PATH`; after
+    DF0's --adf insert (refexport.c:515) and before the loop, in unit order, am_machine_disk_insert_unit; a unit > the profile's
+    ext_drives -> exit 2 with `adf df<K>: not in the machine profile`; the manifest gains `adf df<K> sha256 <hex> medium_id=<16 hex>`.
+    refexport and refexport_new unchanged.
+8.2 board_compare.sh: usage `CAPTURE ROM ADF [DF1_ADF [DF2_ADF [DF3_ADF]]]`; if the capture holds `[XD] drives.txt:` in either form
+    (`external=<N> profile=<name>`, or `<reason> - profile a500_pal`, the latter replayed with a500_pal, acceptable by R0570's DF0-profile
+    equality, its spec 12.2-12.4; review N-4, N-5): the exporter is
+    REFEXPORT_XD (default ${ROOT}/build/refexport_xd); its --version id must equal the banner's (the existing check, :346-348, against
+    it); the profile from the line; the `[BM] df<K>` lines in K order; their count equal to the extra ADFs given, each `oracle fnv`
+    equal; the replay passes --machine-profile and one --adf-df<K> per line. Any mismatch: REFUSED with its reason. Without an `[XD]`
+    line: today's path exactly, and extra ADF arguments REFUSED.
+8.3 --selftest gains: an XD synthetic capture accepted, in each of the two `[XD]` forms; an XD capture with no DF0 `[BM]` line (DF0's
+    power-on load failed under C-3 a) REFUSED by the existing :359 check (review N2-7); a profile mismatch, a missing `[BM] df1`, a wrong DF1 ADF REFUSED; a non-XD
+    capture byte-for-byte today's output.
+
+======================================================================
+9. THE .bss BOUND AND THE SIZE ASSERTIONS (ADR-0092 D9)
+======================================================================
+9.1 check_rpi4_boot_image.sh: XD_SIZE = the sum of nm -S sizes of the symbols matching ^(g_xd_medium|g_xd_io)(\.|$), plus the storage
+    records' growth (three records, 4.1) [DECIDE-G3: read as a named symbol's size, or as a constant the build asserts], 0 if the image
+    has none of these symbols; BSS_MAX = 8388608 + GM_SIZE - 1486096 + XD_SIZE. A default image's output is byte-identical to today's.
+9.2 main.c:257/:260 under AM_EXT_DRIVES: 5099392u (AM_CORES) and 1524704u; mmu.h's comment; check_cores_default.sh CD4 accepts both arms.
+9.3 H1 a: hotloop_r0571.sh (R0570's hotloop_r0570.sh method) builds F's configuration with -DAMINDS_EXT_DRIVES=OFF and =ON (with
+    -DAMINDS_DISK_MENU=OFF in both, per 1.3) and records the object code comparison of enter_one_cck (or its inliner). Information
+    only: no pass/fail; the obligation stays P3's. With 1.3's refusal, R0570's hotloop_r0570.sh (disabled) fails at configure unless
+    given -DAMINDS_DISK_MENU=OFF (review N-11).
+
+======================================================================
+10. WHAT DOES NOT CHANGE
+======================================================================
+src/machine/, include/aminds/am_machine.h, reference/, golden/, the Oracle; am_disk_swap.*; am_disk_select.*; am_disk_menu.*; ADR-0086's
+text; ks_disk_swap's body for DF0 and its outcomes; ks_dm_apply; g_df0_drive's writers; the hash image's swap refusal; DF0's power-on
+path; the packet contract and the firmware; every default image (13.1).
+
+======================================================================
+11. CHECKS AMENDED WHERE THEY LIVE (ADR-0092 D11)
+======================================================================
+11.1 tests/check_flip_mbox.sh: P2_CALLERS and BOOT gain the boot stop's function (appended to R0568's final lists); M4 still holds.
+11.2 tests/check_fatfs_call_sites.sh clause 5: f_read 2 (the load's loop; am_storage_read_config, the configuration); f_open 2 unchanged
+     (open_read is reused); the comment gives the reason.
+11.3 tests/check_component_observation.sh: row (10) am_disk_io_t's `unit` [machine]; R10 (i) the XD am_disk_io_load( / _insert( sites
+     counted by function name; R10 (r) DF0's order unchanged, 6.1's order after it; the new [driver] words g_swap_unit, g_xd_ident.
+11.4 tests/check_board_hash.sh (10): in the XD view the DF1-DF3 inserts lie after DF0's and before ks_on_start's model inits; the
+     `[BM] df<K>` emission only after a successful insert.
+11.5 tools/check_rpi4_boot_image.sh: 9.1; clause (a) unchanged (ks_storage_load still in ks_on_start before gov_prime); the read-route
+     and write-route clauses (:442-485; want am_storage_load( 1/1 in ks_card_load, am_disk_io_load( 2/1 in ks_disk_swap,
+     am_storage_write_sectors( 1/1 in ks_card_write, am_disk_io_persist( 1): in the XD view they name ks_card_load_u, ks_card_write_u,
+     the power-on loop's am_disk_io_load and the per-unit persist, and in BOTH views they count the `_rec` spellings with the unit-less
+     ones, so a `_rec` call outside the adapters fails; in the XD view am_storage_read_config is called exactly once, in the boot stop,
+     and am_storage_identify at exactly two sites, the power-on loop and the gesture block (review C2-2); the default view's counts
+     unchanged (review C-4).
+11.5a tools/check_r0463_line_spelling.sh: its 25 storage code spellings and its fragment counts gain the codes and fragments of
+     am_storage_read_config and am_storage_identify (2.2, 4.3), amended where it lives (review C-4).
+11.6 tests/check_cores_default.sh CD4: 9.2.
+11.7 releases/R0463_SD_Storage_Path/tests/host/check_r0463_clauses_bite.sh: its patterns re-pointed only if 3.3's #ifdef moves the text
+     they match; amended where it lives.
+11.8 A new structure check, releases/R0571_External_Drives_Board/tests/host/check_xd_boot.sh (13.3).
+
+======================================================================
+12. DEPENDENCIES AND THE ENVIRONMENT
+======================================================================
+Built on R0570 (frozen) and, at Gate 3, on main after R0568's freeze-merge (D13.3). Every build and host run under
+`flock -x /home/francesco/aminds-build/.timing.lock nice -n 19`, TMPDIR=/home/francesco/aminds-build/tmp, trees under
+/home/francesco/aminds-build/. The ROM and the ADFs read in place; no ROM or ADF byte, no ADF-derived pixel in committed evidence; FAT
+test images built by script from synthetic bytes (R0569's make_longname_images.sh method).
+
+======================================================================
+13. TESTS, MUTANTS, IDENTITY, VERIFY (Gate 3 writes them in releases/R0571_External_Drives_Board/tests/)
+======================================================================
+All decidable on the host. No sitting.
+
+13.1 IDENTITY (D10.1), by R0566/R0567/R0570's differential method, by citation (releases/R0570_External_Drives_Profile/tests/host/
+     build_identity_r0570.sh; R0567's and R0566's headers): B and R each git-archived into one fixed directory outside every repository,
+     built into the same paths, SOURCE_DATE_EPOCH fixed; without the option: F (the shipped recipe), H (board-hash) and the boot kernel:
+     kernel8.img and ELF cmp-identical; host: the machine objects, refexport and refexport_new identical after
+     `objcopy --strip-debug -R .note.gnu.build-id`; check_rpi4_boot_image.sh's output on F identical at B and R.
+13.2 T-CFG (am_xd_config, host): every accepted form (external 0-3; df lines; CRLF; blanks; comments; no final LF; names with blanks and
+     with '#' inside); every refusal of 2.4 with its code and line; the 4,096 boundary (4,096 accepted, 4,097 R-LONG); each refusal gives
+     a500_pal; the parse is a pure function (two calls, equal results).
+13.3a T-LIFE (aminds_machine_xd, host, the Kickstart ROM read in place; reviews C-6, C2-4). The board's sequence (main.c:3605-3632,
+     :3706; guest.c:858-884): (i) FORWARD: am_machine_init (a500_pal), the synthetic boot ROM loaded and am_machine_reset (as the
+     self-test, main.c:3618-3632), am_machine_shutdown, then am_machine_init_with_profile with each of the four PAL objects, the Kickstart
+     ROM loaded, am_machine_reset, 200 fields stepped (past the identification burst at field 104, R0570 kickstart_record.md); every
+     barrier hash equal to the same run from a fresh composition in zeroed storage; (ii) REVERSE: init_with_profile a500_pal_df1_df3,
+     Kickstart ROM, reset, 200 fields (the external units carry state), shutdown, am_machine_init (a500_pal), Kickstart ROM, reset, 200
+     fields; every barrier hash equal to a fresh a500_pal run. Why (ii): am_machine_shutdown unwires nothing (am_machine.c:935-970), so
+     only am_bus_init's whole-bus zeroing (am_bus.c:596) and the unconditional re-initialisation of the three units (am_machine.c:185-190)
+     stand between a df1_df3 lifetime and the a500_pal one; the forward order alone cannot see a stale wire, since a500_pal wires none.
+13.3 T-BOOT (check_xd_boot.sh, source structure, XD and default views): the boot stop is called once, from kernel_main's KICKSTART block,
+     after am_fb_rpi4_init and before guest_run_kickstart; it makes the read-backs before the dump before am_sd_rpi4_init before the
+     configuration read; guest_set_machine_profile precedes guest_run_kickstart; guest.c's composition uses the set profile in the XD view
+     and today's call in the default view; ks_storage_load's first part is absent in the XD view and present in the default view; every
+     insert lies in ks_on_start's path (after the reset, before the first step); fc_start follows every mailbox call (M4).
+13.4 T-STOR (am_storage_rpi4.c on the host against FAT32 images built by script, R0569's T-LN-FAT method): load A into rec 0 and B into
+     rec 1, then write sector k of A's medium through rec 0: only A's file changes, at A's LBAs; and through rec 1 only B's; a reload of
+     rec 1 leaves rec 0's write-through to A intact; identify returns the first cluster for A and for a case variant of A's name, the same
+     value; distinct files give distinct values; a wrong-size file and a missing name are refused.
+13.5 T-PON (the board's own ks_storage_load text extracted verbatim, the R0529/R0564 extraction method, with a fake card and
+     aminds_machine_xd): DF1 named and present -> inserted, DF1's identity set; DF1 not in the catalogue, a load failure, an insert refusal
+     -> DF1 empty with its line; DF1 named with DF0's image (exact) and with a case variant of it -> refused `in DF0`; DF2 named with
+     DF1's image -> refused `in DF1`; DF0's load failing and DF0's insert refused -> DF1 still loaded (C-3 a) [or skipped with its line,
+     C-3 b]; the profile unchanged in every case; DF0's path and lines byte-identical to the default text's.
+13.5a K-DF1ONLY (review C2-3; recorded, not asserted; R0570's Kickstart method, kickstart_r0570.sh, [MODEL]): profile a500_pal_df1, no
+     DF0 diskette, a diskette in DF1 at power-on, 6,000 fields: DF1's identification, polls, CHNG* and track reads; whether the guest
+     boots from DF1 or stays at its insert-a-disk screen (from the drives' counters and the frame hash's stability, no pixel); the free
+     memory. Counts and hashes only in committed evidence. It settles the unknown in C-3 (a)'s cost.
+13.6 T-SWAP-XD (R0529's T-SEQ method, the driver text extracted, aminds_machine_xd, profile a500_pal_df1 with DF1 holding X): one
+     countdown: a request for any unit while it runs refused with its line, nothing ejected; the DF0 gesture landing on X -> refused
+     `is in DF1`, DF0 unchanged, `current` restored to the entry before the take, ks_disk_swap not called, g_df0_drive unchanged; the
+     gesture landing on Y (in no drive) -> today's swap, byte-identical lines; the gesture with identify failing (a fake card error) ->
+     refused `cannot identify`, DF0 unchanged; a swap targeted at DF1 (unit argument, host only): eject at F, insert at F+N, prints
+     naming df1, nothing written to any card file while empty (G9); /KBRST in the interval; across DF1's whole swap DF0's `current`
+     and g_df0_drive unchanged; a DF0 gesture during DF1's countdown refused with `current` back on prev (review C-1).
+13.7 T-W1 (the board's ks_field tail extracted verbatim, R0529's T-SEQ method, with am_disk_io per unit and a fake card; review C-5):
+     DF0 and DF1 each commit a track in the same field: both instances' sectors on the fake card at the end of that field's tail, DF0's
+     write before DF1's; a failed persist on DF1 retries on its cadence and DF0's commit is unaffected.
+13.8 T-HASH (R0522's T3 method, releases/R0522_Board_Hash/tests/host/test_board_method.c, on aminds_machine_xd): profile a500_pal_df1
+     with a power-on DF1 diskette, the harness printing the `[XD]` and `[BM] df1` lines; board_compare.sh with the DF1 ADF: PASS over the
+     compared fields; a capture whose `[XD]` names a500_pal_df1_df2: REFUSED; the DF1 ADF replaced by another: REFUSED; the DF1 ADF
+     omitted: REFUSED; an R0522-form capture: today's output byte for byte (board_compare.sh --selftest, 8.3).
+13.9 T-RX (refexport_xd): `--adf-df1` with profile a500_pal_df1 equals a script that inserts DF1 before the first step in the harness's
+     order; with profile a500_pal: exit 2; R0570's goldens via refexport_xd --machine-profile a500_pal still reproduce (R0570 spec 12.2).
+13.10 T-BSS and H1 (Gate 3 builds): the XD board build (F + -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=OFF) compiles; check_rpi4_boot_image
+     passes with 9.1's bound and fails with today's (the bound is what moved); _stack_top inside RAM; nm -S of the XD statics recorded;
+     hotloop_r0571.sh's record (9.3), information only.
+13.11 MUTANTS (mutate_r0571.sh; each must make the named test FAIL; equivalences argued in the Gate 3 record; review C-5 reassigned):
+     X1 the parser accepts `external 4` (T-CFG); X2 a bad line skipped instead of refusing the file (T-CFG); X3 `dfK` with K > N accepted
+     (T-CFG); X4 CR not stripped (T-CFG); X5 the configuration read moved after guest_run_kickstart (T-BOOT); X6 guest.c composes with
+     a500_pal regardless of the setter (T-BOOT); X7 the records shared: write_sectors_rec ignores rec (T-STOR); X8 a load resets every
+     record (T-STOR); X9 identify by exact name instead of cluster (T-STOR, T-PON case variant); X10 the power-on check against DF0
+     dropped (T-PON); X11 the check against lower drives dropped (T-PON); X12 the gesture's check dropped (T-SWAP-XD); X13 the gesture's
+     refusal without the `current` restore (T-SWAP-XD); X14 one countdown per unit (a request for DF1 accepted while DF0's runs)
+     (T-SWAP-XD); X15 the tail persists DF0 only (T-W1, extracted tail); X16 DF1 published and persisted before DF0 (T-W1, extracted
+     tail); X17 `[BM] df1` emitted before the insert's success test, or not at all (check_board_hash.sh (10), amended); X18
+     board_compare.sh ignores the `[XD]` profile (T-HASH); X19 refexport_xd inserts DF1 after the first step (T-RX, T-HASH); X20 the
+     .bss bound's XD term dropped (T-BSS); X21 the XD arm removed from 3.3, so the SD is initialised twice (T-BOOT); X22 an identify
+     failure lets the swap proceed (T-SWAP-XD, its identify-fails case); X23 a DF1 insert writes DF0's `current` (T-SWAP-XD); X24 a DF1
+     insert writes g_df0_drive (T-SWAP-XD); X25 a DF0 busy refusal during DF1's countdown restores DF1's name (T-SWAP-XD); X26 a DF1
+     outcome passed to ks_dm_apply (T-SWAP-XD); X27 the power-on loop skipped after a DF0 failure (T-PON, under C-3 a); X28 a second
+     read route to the card (check_rpi4_boot_image.sh's read clause, amended); X29 a `_rec` write outside ks_card_write_u
+     (check_rpi4_boot_image.sh's write clause, amended); X30 a storage code re-spelled (check_r0463_line_spelling.sh, amended); X31 a
+     scratch copy of am_bus.c without am_bus_init's memset (am_bus.c:596), so the df1_df3 lifetime's ext[] wires and drv_next survive
+     into the a500_pal one (T-LIFE (ii): the stale DF1 answers the identification burst at field 104 and the barrier hashes diverge [INF;
+     if Gate 3 finds it survives, it is declared equivalent with that run as the argument]; review C2-4: revision 2's "a shutdown that
+     leaves ext[] wired" had no effect, shutdown unwiring nothing); X27b (under C-3 b) DF1 loaded although DF0's power-on failed (T-PON's
+     (b) case); X28 also covers a third am_storage_identify call site or a second am_storage_read_config call (check_rpi4_boot_image.sh,
+     amended, review C2-2).
+13.12 THE FULL VERIFY on a clean clone of R, `cmake -B build-verify`, `cmake --build build-verify -j3 --target verify` under the lock, alone:
+     VERIFY_EXIT=0, 0 [FAIL], the [SKIP] lines by design only; the count recorded against main's (34,908 at R0570's freeze plus R0568's
+     and this release's lines, each named).
+
+======================================================================
+14. REGISTER (owners and triggers proposed)
+======================================================================
+R-XD-BOOTORDER  restated (composition guest.c:858) | P2 (host half), P3 (board half) | Gate 3's T-BOOT; P3's boot 1
+R-XD-PERSIST    a two-drive write: about 5.4 ms for two commits after recent ones; 181-333 ms for a first commit after idle, the
+                card's or each file's (unsourced), so up to about twice that if each file's (review B-1) | P3 | a sitting row writing two drives
+R-XD-BSS        about 8.2 MB more .bss in an XD image; bound restated; data placement moves | P2 (bound), P3 (rule L) | Gate 3; P3's sitting
+R-XD-SAMEFILE   identity by first cluster; a cross-linked volume defeats it | Francesco | a missed duplicate or a false refusal on his card
+R-XD-CFGOFF     the shipped image ignores drives.txt until P3 | P3 | P3's freeze (closes)
+R-XD-FATFS      one new f_read site; FatFs page re-read | P2 | before R0571's freeze
+R-XD-BOOTTIME   boot time with the moved SD bring-up, the larger .bss and up to three power-on loads of 0.71-0.82 s each (ADR-0086
+                D7.3; ADR-0071 D3 (5)) unmeasured | P3 | P3's sitting
+R-XD-NOREQ      no board requester for DF1-DF3 in P2 | P3 | P3's Gate 3
+R-XD-STORREC    the storage unit's one load record (ADR-0092 Context 3) | P2 | closes at Gate 3 (T-STOR)
+R-XD-MENUXD     the menu absent from XD images until P3 (if X1 a) | P3 | P3's ADR-0086 A3
+R-XD-USBXD      AMINDS_USB_HOST with AMINDS_EXT_DRIVES neither refused nor analysed (review N-12) | P3 | the first image carrying both

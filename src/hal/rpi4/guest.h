@@ -70,6 +70,15 @@ void guest_set_run_end_hook(void (*hook)(void *), void *ctx);
  */
 struct am_present_log;
 void guest_set_present_log(struct am_present_log *log);
+#ifdef AM_EXT_DRIVES
+/*
+ * R0571 (ADR-0092 D3.1-D3.2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 3.2): THE PROFILE THE KICKSTART STAGE
+ * COMPOSES WITH, chosen by main.c's boot stop from /aminds/drives.txt before guest_run_kickstart. A STAGE setter, the R0528 pattern above:
+ * called once, before the composition, read only by the composition; it sets no field of a profile object and nothing in a composed
+ * machine (ADR-0020 D1, ADR-0091 D2.4). NULL, or never called: am_machine_profile_a500_pal.
+ */
+void guest_set_machine_profile(const am_machine_profile_t *p);
+#endif
 
 /*
  * R0532 (ADR-0072 A1.D3): the log's copy range, the lines and periods the board's

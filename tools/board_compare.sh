@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 #
-# tools/board_compare.sh CAPTURE ROM ADF
+# tools/board_compare.sh CAPTURE ROM ADF [DF1_ADF [DF2_ADF [DF3_ADF]]]
 #
+# R0571 (ADR-0092 D8.4; ADR-0070 Amendment A2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 8.2-8.3) - ONLY for a
+# capture holding an `[XD] drives.txt:` line (an image built with AMINDS_EXT_DRIVES), in either form (`external=<N> profile=<name>`, or
+# `<reason> - profile a500_pal`, replayed with a500_pal, acceptable by R0570's DF0-profile equality, its spec 12.2-12.4): the exporter is
+# REFEXPORT_XD (default build/refexport_xd), whose --version id must equal the banner's (the existing check, against it); the profile is the
+# line's; the `[BM] df<K>` lines, in K order, each K within the profile, their count equal to the extra ADFs given, the i-th extra ADF's
+# `oracle fnv` equal to the i-th line's medium_id; the replay passes --machine-profile and one --adf-df<K> per line. Any mismatch: REFUSED
+# with its reason. A capture with no `[XD]` line takes today's path exactly, and extra ADF arguments are then REFUSED.
 # R0522 (ADR-0070 D6, ratified 2026-10-04) - THE BOARD'S BARRIER HASH AGAINST
 # THE HOST RUN OF THE SAME BUILD. CAPTURE is the UART capture of the
 # `r0522-hash` image (AMINDS_BOARD_HASH=ON); ROM and ADF are the files the
@@ -83,7 +90,7 @@
 # cores capture without [BF] lines are DAMAGED, never FAIL; an R0522
 # capture (no smp-cores=on) takes no step. Exit 0 iff every case holds.
 #
-# Environment: REFEXPORT_NEW, ORACLE (default build/refexport_new,
+# Environment: REFEXPORT_NEW, REFEXPORT_XD (R0571: an XD capture's exporter), ORACLE (default build/refexport_new,
 # build/oracle); AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1 accepts a dirty build for
 # R0522's host tests, which run on an uncommitted tree: the tool says so, and
 # every PASS it then prints carries " - NOT ADMISSIBLE (dirty build)", so such
@@ -96,6 +103,48 @@ OR="${ORACLE:-${ROOT}/build/oracle}"
 
 refuse() { echo "REFUSED: $*"; exit 2; }
 NOTADM=""
+
+# xd_step CAP ORACLE [ADF1 [ADF2 [ADF3]]] (R0571, spec 8.2): for a capture with an [XD] line, prints "XD <profile>" and then, one per
+# line, the replay's extra arguments ("--adf-df<K>" and the ADF's path, so a path may hold blanks); for a capture without one, prints
+# "NONE" when no extra ADF was given; any mismatch prints "REFUSED: <reason>". Status 0 when it printed XD or NONE, 2 when it refused.
+# --selftest runs it on synthetic captures.
+xd_step() {
+    local cap="$1" ora="$2" xl prof n bm ks k id i af args=""; shift 2
+    xl=$(grep -a -m1 '^\[XD\] drives\.txt: ' "${cap}" || true)
+    if [ -z "${xl}" ]; then
+        [ $# -eq 0 ] || { echo "REFUSED: ${#} extra ADF argument(s) with a capture that has no [XD] line"; return 2; }
+        echo "NONE"; return 0
+    fi
+    if printf '%s\n' "${xl}" | grep -qE '^\[XD\] drives\.txt: external=[0-3] profile=a500_pal(_df1|_df1_df2|_df1_df3)?$'; then
+        n=$(printf '%s\n' "${xl}" | sed -n 's/^.*external=\([0-3]\) .*$/\1/p'); prof="${xl##* profile=}"
+        case "${n}:${prof}" in 0:a500_pal|1:a500_pal_df1|2:a500_pal_df1_df2|3:a500_pal_df1_df3) ;;
+            *) echo "REFUSED: the [XD] line names external=${n} with profile ${prof}"; return 2;; esac
+    elif printf '%s\n' "${xl}" | grep -qE '^\[XD\] drives\.txt: .+ - profile a500_pal$'; then
+        n=0; prof="a500_pal"
+    else
+        echo "REFUSED: the [XD] line '${xl}' is in neither of its two forms"; return 2
+    fi
+    bm=$(grep -a -E '^\[BM\] df[1-3] medium_id=[0-9a-f]{16} ' "${cap}" || true)
+    ks=$(printf '%s\n' "${bm}" | sed -n 's/^\[BM\] df\([1-3]\) .*/\1/p' | tr '\n' ' ')
+    i=0; k=0
+    for id in ${ks}; do
+        [ "${id}" -gt "${k}" ] || { echo "REFUSED: the [BM] df lines are not in drive order (df${id} after df${k})"; return 2; }
+        [ "${id}" -le "${n}" ] || { echo "REFUSED: a [BM] df${id} line, but the profile ${prof} has ${n} external drive(s)"; return 2; }
+        k="${id}"; i=$((i + 1))
+    done
+    [ "${i}" -eq $# ] || { echo "REFUSED: the capture has ${i} [BM] df line(s) and ${#} extra ADF(s) were given"; return 2; }
+    i=0
+    for id in ${ks}; do
+        i=$((i + 1)); af="${!i}"
+        [ -f "${af}" ] || { echo "REFUSED: no such file: ${af}"; return 2; }
+        local want got
+        want=$(printf '%s\n' "${bm}" | sed -n "s/^\[BM\] df${id} medium_id=\([0-9a-f]\{16\}\) .*/\1/p")
+        got=$("${ora}" fnv "${af}" 2>/dev/null)
+        [ -n "${got}" ] && [ "${got}" = "${want}" ] || { echo "REFUSED: ADF df${id}: the capture's [BM] df${id} medium_id '${want}', the ADF's ${got:-unreadable}"; return 2; }
+        args="${args}"$'\n'"--adf-df${id}"$'\n'"${af}"
+    done
+    echo "XD ${prof}${args}"; return 0
+}
 
 # cut_tail FILE (R0542, the ruling above): the unterminated last line of FILE is moved to FILE.tail, FILE keeps everything before it, and
 # the note is printed (status 0); a file that ends with a newline is left alone (status 1). The two lines marked CT-* are the two
@@ -321,12 +370,41 @@ PYEOF
     st_case picoinex2 3 "DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields" "picocom header removed (not board output)" "picocom trailer"
     st_case picohinex 0 "BF: 10 lines equal, 2 not compared" "picocom trailer removed (not board output)" "picocom header"
     st_case picomid 0 "BF: 10 lines equal, 2 not compared" none "picocom"
-    echo "selftest: $((12 + 8 - SFAIL)) of 20 cases as declared"
+    # R0571 (spec 8.3): the XD step on synthetic captures and two synthetic ADFs (their FNV-1a by the oracle)
+    echo "=== board_compare.sh --selftest: the XD step (R0571, ADR-0092 D8.4) ==="
+    head -c 901120 /dev/zero > "${ST}/x1.adf"; { head -c 901119 /dev/zero; printf 'Y'; } > "${ST}/x2.adf"
+    F1=$("${OR}" fnv "${ST}/x1.adf"); F2=$("${OR}" fnv "${ST}/x2.adf"); F0="0123456789abcdef"
+    BANX="=== Aminds IMAGE: r0571-xd [layout=default kickstart=yes disk=x.adf board-hash=on id=selftest] ==="
+    printf '%s\n' "[XD] drives.txt: external=1 profile=a500_pal_df1" "${BANX}" "[BM] medium_id=${F0} insert_us=5" "[BM] df1 medium_id=${F1} insert_us=6" > "${ST}/xd1"
+    printf '%s\n' "[XD] drives.txt: line 3: unknown keyword - profile a500_pal" "${BANX}" "[BM] medium_id=${F0} insert_us=5" > "${ST}/xdref"
+    printf '%s\n' "[XD] drives.txt: external=2 profile=a500_pal_df1_df2" "${BANX}" "[BM] df1 medium_id=${F1} insert_us=6" > "${ST}/xdnodf0"
+    printf '%s\n' "[XD] drives.txt: external=2 profile=a500_pal_df1" "${BANX}" "[BM] medium_id=${F0} insert_us=5" > "${ST}/xdmis"
+    printf '%s\n' "[XD] drives.txt: external=1 profile=a500_pal_df1" "${BANX}" "[BM] medium_id=${F0} insert_us=5" > "${ST}/xdnobm"
+    printf '%s\n' "${BANX}" "[BM] medium_id=${F0} insert_us=5" > "${ST}/noxd"
+    xd_case() {   # xd_case <name> <want status> <want text> [ADFs...]
+        local nm="$1" ws="$2" wt="$3" out rc; shift 3
+        out=$(xd_step "${ST}/${nm}" "${OR}" "$@"); rc=$?
+        if [ "${rc}" -eq "${ws}" ] && [ "${out}" = "${wt}" ]; then echo "  [PASS] selftest xd ${nm}: $(printf '%s' "${out}" | tr '\n' ' ')"
+        else echo "  [FAIL] selftest xd ${nm}: status ${rc} (want ${ws}), '${out}' (want '${wt}')"; SFAIL=$((SFAIL + 1)); fi
+    }
+    xd_case xd1 0 "XD a500_pal_df1"$'\n'"--adf-df1"$'\n'"${ST}/x1.adf" "${ST}/x1.adf"
+    xd_case xdref 0 "XD a500_pal"
+    xd_case xdmis 2 "REFUSED: the [XD] line names external=2 with profile a500_pal_df1"
+    xd_case xdnobm 2 "REFUSED: the capture has 0 [BM] df line(s) and 1 extra ADF(s) were given" "${ST}/x1.adf"
+    xd_case xd1 2 "REFUSED: ADF df1: the capture's [BM] df1 medium_id '${F1}', the ADF's ${F2}" "${ST}/x2.adf"
+    xd_case xd1 2 "REFUSED: the capture has 1 [BM] df line(s) and 0 extra ADF(s) were given"
+    xd_case noxd 0 "NONE"
+    xd_case noxd 2 "REFUSED: 1 extra ADF argument(s) with a capture that has no [XD] line" "${ST}/x1.adf"
+    # an XD capture with no DF0 [BM] line (DF0's power-on load failed, C-3 a): the XD step accepts it and the existing DF0 check refuses it
+    xd_case xdnodf0 0 "XD a500_pal_df1_df2"$'\n'"--adf-df1"$'\n'"${ST}/x1.adf" "${ST}/x1.adf"
+    if [ -z "$(grep -a -m1 '^\[BM\] medium_id=' "${ST}/xdnodf0" || true)" ]; then echo "  [PASS] selftest xd xdnodf0: no DF0 [BM] line, so the DF0 check refuses it"
+    else echo "  [FAIL] selftest xd xdnodf0: a DF0 [BM] line was found"; SFAIL=$((SFAIL + 1)); fi
+    echo "selftest: $((12 + 8 + 10 - SFAIL)) of 30 cases as declared"
     [ "${SFAIL}" -eq 0 ] && exit 0 || exit 1
 fi
 
-[ $# -eq 3 ] || refuse "usage: board_compare.sh CAPTURE ROM ADF"
-CAP="$1"; ROM="$2"; ADF="$3"
+[ $# -ge 3 ] && [ $# -le 6 ] || refuse "usage: board_compare.sh CAPTURE ROM ADF [DF1_ADF [DF2_ADF [DF3_ADF]]]"
+CAP="$1"; ROM="$2"; ADF="$3"; shift 3
 for f in "${CAP}" "${ROM}" "${ADF}"; do [ -f "$f" ] || refuse "no such file: $f"; done
 [ -x "${RX}" ] || refuse "no exporter at ${RX} (set REFEXPORT_NEW)"
 [ -x "${OR}" ] || refuse "no oracle at ${OR} (set ORACLE)"
@@ -340,6 +418,14 @@ tr -d '\r\000' < "${CAP}" > "${TMP}/cap"
 # R0542, the ruling in the header: a cores capture's unterminated last line is the cut of the power-off (cores captures only)
 # and, first, D1 (picocom_strip above): picocom's own header and closing block are not board output
 if grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" | grep -q ' smp-cores=on'; then picocom_strip "${TMP}/cap"; cut_tail "${TMP}/cap" || true; fi
+XDA=()   # R0571 (spec 8.2): the XD replay's extra arguments; empty, and nothing else changes, for a capture without an [XD] line
+XDS=$(xd_step "${TMP}/cap" "${OR}" "$@") || { echo "${XDS}"; exit 2; }
+if [ "${XDS}" != NONE ]; then
+    RX="${REFEXPORT_XD:-${ROOT}/build/refexport_xd}"
+    mapfile -t XDA < <(printf '%s\n' "${XDS}" | tail -n +2)
+    XDA=(--machine-profile "$(printf '%s\n' "${XDS}" | head -1 | cut -c4-)" "${XDA[@]}")
+    [ -x "${RX}" ] || refuse "no exporter at ${RX} (set REFEXPORT_XD)"
+fi
 
 # --- 1. provenance ------------------------------------------------------
 BAN=$(grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" || true)
@@ -432,7 +518,7 @@ NS=$(wc -l < "${TMP}/script")
 # --- 4. the replay ---------------------------------------------------------
 F=$((N + 2)); TRY=0
 while :; do
-    "${RX}" --rom "${ROM}" --adf "${ADF}" --fields "${F}" --script "${TMP}/script" \
+    "${RX}" --rom "${ROM}" --adf "${ADF}" "${XDA[@]}" --fields "${F}" --script "${TMP}/script" \
             --barriers "${TMP}/host.ambar" --out "${TMP}/host.manifest" 2> "${TMP}/host.log" \
         || refuse "replay: the exporter failed ($(tail -1 "${TMP}/host.log"))"
     "${OR}" barriers --fold-fields "${TMP}/host.ambar" > "${TMP}/host.folds" || refuse "replay: oracle --fold-fields failed"

@@ -254,12 +254,25 @@ void kernel_main(uint64_t entry_exception_level);
 /* R0542 (ADR-0081 D6.5, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; ADR-0080 D15.6): in a cores image
  * (AMINDS_SMP_CORES) the machine is built with AM_CORES and carries R0541's cells, pool and ring: 5,060,736 bytes, R0541's T-LAYOUT figure
  * (tests/machine/test_disk_drive.c pins the same ON figure on the host). The OFF figure below is unchanged. */
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D9.2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; his H1 a; ADR-0091 D3.4 annotated): an XD image's machine
+ * carries ext[3] (three am_drive_t) and the bus's wiring: R0570's host layout figure (releases/R0570_External_Drives_Profile/docs/gate3/
+ * hotloop_record.md), confirmed by the board compiler by this assertion at R0571's Gate 3. */
+_Static_assert(sizeof(am_machine_t) == 5099392u,
+               "am_machine_t (AM_CORES, AM_EXT_DRIVES) changed size: update the figure here, in mmu.h and in R0570's layout pins");
+#else
 _Static_assert(sizeof(am_machine_t) == 5060736u,
                "am_machine_t (AM_CORES) changed size: update the figure here, in mmu.h and in R0541's ON pins");
+#endif
+#else
+#ifdef AM_EXT_DRIVES
+_Static_assert(sizeof(am_machine_t) == 1524704u,   /* R0571 (ADR-0092 D9.2): the XD machine without AM_CORES, R0570's host figure */
+               "am_machine_t (AM_EXT_DRIVES) changed size: update the figure in this comment and in mmu.h");
 #else
 _Static_assert(sizeof(am_machine_t) == 1486096u,   /* R0565 (ADR-0011 A1, ADR-0087): was 1,486,080 (R0563 ADR-0023 A3: was 1,486,096 (R0563 ADR-0023 A2: was 1,486,048; R0559 ADR-0041 A1 D2: was 1,486,032; R0532 A2.D1: was 1,486,008) */
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
+#endif
 #endif
 
 /*
@@ -1877,6 +1890,76 @@ static int ks_card_load(void *ctx, const char *name, uint8_t *dst, uint64_t stop
 
 static const am_disk_io_card_t g_ks_card = { ks_card_write, ks_card_load, ks_now_us, NULL };
 
+#ifdef AM_EXT_DRIVES
+#include "aminds/am_xd_config.h"
+/*
+ * R0571 (ADR-0092, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; specs/external_drives_board.txt 5.2, 7.2, 7.3) - DF1-DF3
+ * ON THE BOARD. A medium and a disk I/O instance per external drive, statics like DF0's (the board has no allocator), for all three drives
+ * whatever the profile; only the drives the configuration connects (1..g_xd_n) are wired and used. The card adapters carry the drive in
+ * their ctx (an index cast through uintptr_t), so each drive's write and load reach its own storage record (ADR-0092 D4, D5.1); DF0's
+ * adapters above are unchanged.
+ */
+static am_disk_medium_t g_xd_medium[3];
+static am_disk_io_t     g_xd_io[3];
+static uint32_t g_xd_ident[4];      /* [driver] per drive (0 = DF0): the identity (first data cluster) of what it holds or of its incoming
+                                     * diskette while the countdown targets it; 0 when empty (ADR-0092 D7.2) */
+static uint8_t  g_xd_n;             /* [driver] the configuration's N, the connected external drives; written by the boot stop only */
+static int      g_xd_sd_ok;         /* [driver] the boot stop's SD initialisation succeeded; written by the boot stop only */
+static am_xd_config_t g_xd_cfg;     /* the configuration as parsed (the names); written by the boot stop only */
+static uint8_t  g_xd_cfg_buf[AM_XD_CFG_MAX];   /* /aminds/drives.txt's bytes (ADR-0092 D2.2) */
+#ifndef AMINDS_BOARD_HASH
+static uint8_t  g_swap_unit;        /* [driver] the countdown's target drive, written when it is armed (ADR-0092 D7.1; S1 a: one countdown) */
+#endif
+
+static int ks_card_write_u(void *ctx, const uint8_t *bytes, uint32_t first, uint32_t count)
+{
+    am_storage_medium_view_t v = { (uint8_t *)bytes, NULL, NULL, NULL };
+
+    return am_storage_write_sectors_rec(&g_ks_bd, (unsigned)(uintptr_t)ctx, &v, first, count);
+}
+
+static int ks_card_load_u(void *ctx, const char *name, uint8_t *dst, uint64_t stop_start_us)
+{
+    am_storage_medium_view_t v = { dst, NULL, NULL, NULL };
+
+    return am_storage_load_rec(&g_ks_bd, &g_ks_env, (unsigned)(uintptr_t)ctx, name, &v, stop_start_us);
+}
+
+static const am_disk_io_card_t g_xd_card[3] = {
+    { ks_card_write_u, ks_card_load_u, ks_now_us, (void *)(uintptr_t)1u },
+    { ks_card_write_u, ks_card_load_u, ks_now_us, (void *)(uintptr_t)2u },
+    { ks_card_write_u, ks_card_load_u, ks_now_us, (void *)(uintptr_t)3u }
+};
+
+/* the drive's instance: DF0's g_disk_io or DF1-DF3's */
+static am_disk_io_t *ks_xd_io(uint8_t unit)
+{
+    return (unit == 0u) ? &g_disk_io : &g_xd_io[unit - 1u];
+}
+
+#ifndef AMINDS_BOARD_HASH   /* the swap's prints only: the hash image refuses the swap (ADR-0070 D1) */
+/* ADR-0092 D8.1, spec 7.5: a line's tag, then `df<K> ` for DF1-DF3; DF0's lines are byte for byte today's */
+static void ks_xd_tag(const char *tag, uint8_t unit)
+{
+    uart0_puts(tag);
+    if (unit >= 1u) {
+        uart0_puts("df");
+        put_dec((uint64_t)unit);
+        uart0_puts(" ");
+    }
+}
+#endif
+
+/* ADR-0092 D6.1, spec 7.1: ks_persist's body for drive `unit`'s instance, the governor re-anchored when the stop reached one field */
+static void ks_xd_persist_unit(uint8_t unit)
+{
+    uint64_t stop_us = am_disk_io_persist(ks_xd_io(unit));
+
+    if (stop_us >= (uint64_t)AM_KS_FIELD_US) {
+        gov_prime();
+    }
+}
+#endif /* AM_EXT_DRIVES */
 
 
 /*
@@ -1979,6 +2062,225 @@ static void ks_sd_error(const char *op)
     put_dec((uint64_t)(unsigned)e->reset_timeout);
     uart0_puts("\n");
 }
+#ifdef AM_EXT_DRIVES
+/*
+ * R0571 (ADR-0092 D3.1, D2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 3.1, 2.2-2.6) - THE CARD'S BOOT STOP, the card's
+ * first stop, BEFORE THE MACHINE IS COMPOSED (the boot order O1, R-XD-BOOTORDER). Called once, from kernel_main's Kickstart block after
+ * am_fb_rpi4_init and am_audio_rpi4_init and before guest_run_kickstart: no machine exists, so ADR-0059 D3's definition holds. It makes, in
+ * order and VERBATIM, what ks_storage_load makes first in a default image (the mailbox read-backs, the as-found dump and the 1v8 line, the
+ * base clock and am_sd_rpi4_init with its lines), then reads and parses /aminds/drives.txt once, prints its [XD] line, and hands the profile
+ * to the stage (guest_set_machine_profile). Every outcome is a printed line; none halts: a refusal of any kind gives a500_pal (D2.5).
+ * Under AM_EXT_DRIVES ks_storage_load compiles its own first part out (spec 3.3). In an XD image these lines print before the Kickstart
+ * banner (D3.1); this stop prints its own duration on the line `[XD] boot stop=<n>us` (spec 3.3).
+ */
+static void ks_xd_boot_stop(void)
+{
+    uint64_t stop_start_us = ks_now_us(NULL);
+    uint32_t as_found[AM_SD_RPI4_AS_FOUND_WORDS];
+    uint32_t fw = 0u;
+    uint32_t rate = 0u;
+    uint32_t meas = 0u;
+    uint32_t power = 0u;
+    int fw_ok;
+    int rate_ok;
+    int meas_ok;
+    int power_ok;
+    unsigned i;
+    unsigned j;
+    int rc;
+    uint32_t len = 0u;
+    char why[48];
+
+    /* The mailbox read-backs (ADR-0059 D7.3, D7.4), in sequence: g_mbox is
+     * am_fb_rpi4.c's single message buffer and the ordering is ours (D2). */
+    fw_ok = am_fb_rpi4_query_firmware_revision(&fw);
+    rate_ok = am_fb_rpi4_query_clock_rate(AM_KS_MBOX_CLOCK_EMMC2, &rate);
+    meas_ok = am_fb_rpi4_query_clock_rate_measured(AM_KS_MBOX_CLOCK_EMMC2, &meas);
+    power_ok = am_fb_rpi4_query_power_state(AM_KS_MBOX_POWER_SD, &power);
+
+    ks_line("sd: fw=");
+    ks_put_query(fw_ok, fw);
+    uart0_puts(" emmc2=");
+    ks_put_query(rate_ok, rate);
+    uart0_puts("Hz measured=");
+    ks_put_query(meas_ok, meas);
+    uart0_puts("Hz power0=");
+    ks_put_query(power_ok, power);
+    uart0_puts("\n");
+
+    /* The as-found dump, BEFORE the first write to the controller (ADR-0059
+     * D7.1, D7.2; spec §3.1): 64 words of 000h-0FFh, and the signalling
+     * state, exactly as the firmware left them. */
+    am_sd_rpi4_read_as_found(as_found);
+    for (i = 0u; i < AM_SD_RPI4_AS_FOUND_WORDS; i += 8u) {
+        ks_line("sd: asfound ");
+        put_hex32(i * 4u);
+        for (j = 0u; j < 8u; j++) {
+            uart0_putc(' ');
+            put_hex32(as_found[i + j]);
+        }
+        uart0_puts("\n");
+    }
+    ks_line("sd: signaling 1v8=");
+    put_dec((uint64_t)AM_SD_AS_FOUND_1V8(as_found));
+    uart0_puts("\n");
+
+    /* The base clock is an INPUT (spec §1.1): the unit makes no mailbox call.
+     * A failed query hands in 0, which spec §3.3 refuses only if
+     * Capabilities' own base clock reads 0 as well. */
+    g_sd.mbox_base_clock_hz = rate_ok ? rate : 0u;
+    rc = am_sd_rpi4_init(&g_sd);
+    if (rc != AM_SD_OK) {
+        ks_sd_error("init");
+        g_xd_cfg.reason = AM_XD_R_UNREAD;                 /* spec 2.4: "the card not initialised ... the existing sd lines, then unreadable" */
+    } else {
+        ks_line("sd: init ok base=");
+        put_dec((uint64_t)g_sd.base_clock_hz);
+        uart0_puts("Hz mbox=");
+        put_dec((uint64_t)(unsigned)g_sd.base_clock_from_mailbox);
+        uart0_puts(" id=");
+        put_dec((uint64_t)g_sd.id_clock_hz);
+        uart0_puts("Hz data=");
+        put_dec((uint64_t)g_sd.data_clock_hz);
+        uart0_puts("Hz ver=");
+        put_dec((uint64_t)g_sd.host_version);
+        uart0_puts(" ocr=");
+        put_hex32(g_sd.ocr);
+        uart0_puts(" rca=");
+        put_hex32(g_sd.rca);
+        uart0_puts(" us=");
+        put_dec(g_sd.init_us);
+        uart0_puts("\n");
+        g_xd_sd_ok = 1;
+
+        /* ADR-0092 D2.2: the configuration, read once; D2.5: every refusal is the DF0-only profile */
+        rc = am_storage_read_config(&g_ks_bd, &g_ks_env, g_xd_cfg_buf, AM_XD_CFG_MAX, &len);
+        if (rc == AM_STORAGE_OK) {
+            (void)am_xd_config_parse(g_xd_cfg_buf, len, &g_xd_cfg);
+        } else {
+            g_xd_cfg.reason = (rc == AM_STORAGE_ERR_ABSENT) ? AM_XD_R_ABSENT
+                            : (rc == AM_STORAGE_ERR_SIZE)   ? AM_XD_R_LONG : AM_XD_R_UNREAD;
+        }
+    }
+    /* spec 2.6: the line, once, before the first step */
+    uart0_puts("[XD] drives.txt: ");
+    if (g_xd_cfg.reason == AM_XD_OK) {
+        uart0_puts("external=");
+        put_dec((uint64_t)g_xd_cfg.ext);
+        uart0_puts(" profile=");
+        uart0_puts(am_xd_config_profile_name(&g_xd_cfg));
+        g_xd_n = g_xd_cfg.ext;
+    } else {
+        am_xd_config_reason_text(&g_xd_cfg, g_xd_cfg.reason, why, (uint32_t)sizeof why);
+        uart0_puts(why);
+        uart0_puts(" - profile a500_pal");
+        g_xd_n = 0u;
+    }
+    uart0_puts("\n");
+    guest_set_machine_profile(am_xd_config_profile(&g_xd_cfg));   /* a500_pal on any refusal (spec 2.5) */
+    uart0_puts("[XD] boot stop=");
+    put_dec(ks_now_us(NULL) - stop_start_us);
+    uart0_puts("us\n");
+}
+
+/*
+ * R0571 (ADR-0092 D5.2, D5.3, D7.3; his B2 b, C-3 "a: si caricano comunque (Recommended)"; spec 6.1-6.2, 7.6) - DF1-DF3's POWER-ON
+ * DISKETTES, after DF0's power-on path whatever its outcome, in drive order, between the reset and the first step. Each failure leaves the
+ * drive connected and EMPTY with one printed line and the boot goes on; nothing here changes the profile. The catalogue is read directly
+ * (s->count, s->name[]) by exact bytes, as DF0's power-on name is matched; `current` is not moved.
+ */
+static void ks_xd_poweron(am_machine_t *m)
+{
+    const am_disk_select_t *s = kbd_input_disk_select();
+    uint8_t k;
+
+    for (k = 1u; k <= g_xd_n; k++) {
+        const char *name = g_xd_cfg.name[k - 1u];
+        uint32_t id = 0u;
+        uint32_t e;
+        int in_cat = 0;
+        int other = -1;
+        uint8_t j;
+        am_status_t st;
+
+        if (name[0] == '\0') {
+            continue;                                             /* spec 6.2: unnamed, connected and empty */
+        }
+        for (e = 0u; e < s->count && !in_cat; e++) {             /* (a) by exact bytes */
+            const char *a = s->name[e];
+            const char *b = name;
+
+            while (*a != '\0' && *a == *b) {
+                a++;
+                b++;
+            }
+            in_cat = (*a == '\0' && *b == '\0');
+        }
+        uart0_puts("[XD] df");
+        put_dec((uint64_t)k);
+        uart0_puts(" power-on: ");
+        uart0_puts(name);
+        if (!in_cat) {
+            uart0_puts(" not in the catalogue\n");
+            continue;
+        }
+        if (am_storage_identify(&g_ks_bd, &g_ks_env, name, &id) != AM_STORAGE_OK) {   /* (b) */
+            uart0_puts(" cannot identify\n");
+            continue;
+        }
+        for (j = 0u; j < k && other < 0; j++) {                   /* (c) DF0's identity and the lower drives' */
+            if (g_xd_ident[j] != 0u && g_xd_ident[j] == id) {
+                other = (int)j;
+            }
+        }
+        if (other >= 0) {
+            uart0_puts(" in DF");
+            put_dec((uint64_t)(unsigned)other);
+            uart0_puts("\n");
+            continue;
+        }
+        if (am_disk_io_load(&g_xd_io[k - 1u], name, ks_now_us(NULL)) != 0) {           /* (d) */
+            uart0_puts(" load failed\n");
+            if (g_sd.last_error.code != AM_SD_OK) {
+                ks_sd_error("io");
+            }
+            continue;
+        }
+#ifdef AMINDS_BOARD_HASH
+        {
+            /* spec 7.6 (ADR-0070 Amendment A2 D4): the drive's power-on medium and what it cost, after the insert's success only */
+            char bm[AM_INREC_LINE_MAX];
+            uint64_t t_ins = ks_now_us(NULL);
+
+            st = am_disk_io_insert(&g_xd_io[k - 1u], m);                               /* (e) */
+            t_ins = ks_now_us(NULL) - t_ins;
+            if (st == AM_OK) {
+                uart0_puts(" inserted\n");
+                if (am_inrec_bm_format_unit(bm, sizeof bm, k, am_machine_medium_id_unit(m, k), (uint32_t)t_ins) > 0) {
+                    uart0_puts(bm);
+                    uart0_puts("\n");
+                }
+            }
+        }
+#else
+        st = am_disk_io_insert(&g_xd_io[k - 1u], m);                                   /* (e) */
+        if (st == AM_OK) {
+            uart0_puts(" inserted\n");
+        }
+#endif
+        if (st != AM_OK) {
+            uart0_puts(" insert refused\n");
+            continue;
+        }
+        g_xd_ident[k] = id;                                                            /* (f) */
+        ks_line("sd: inserted df");
+        put_dec((uint64_t)k);
+        uart0_puts(" generation=");
+        put_dec((uint64_t)am_disk_io_published_generation(&g_xd_io[k - 1u]));
+        uart0_puts("\n");
+    }
+}
+#endif /* AM_EXT_DRIVES */
 
 /*
  * THE LOAD STOP (spec §5.1, I-SD16). It returns nothing because every outcome
@@ -1989,6 +2291,9 @@ static void ks_sd_error(const char *op)
  */
 static void ks_storage_load(am_machine_t *m)
 {
+#ifdef AM_EXT_DRIVES
+    uint64_t stop_start_us;   /* R0571 (spec 3.3, review C-10): taken at the first remaining statement below */
+#else
     /* FIRST, before any mailbox or card access: the stop starts here, so the
      * printed duration includes the read-backs, the dump and the
      * identification (spec §1.2, §3.7). */
@@ -2004,10 +2309,20 @@ static void ks_storage_load(am_machine_t *m)
     int power_ok;
     unsigned i;
     unsigned j;
+#endif
     int rc;
     int found;   /* R0564: the boot lookup's result (ADR-0086 D7.6) */
     am_status_t st;
 
+#ifdef AM_EXT_DRIVES
+    /* R0571 (ADR-0092 D3.3; spec 3.3): the read-backs, the dump and the SD's initialisation were made by the boot stop before the
+     * composition (ks_xd_boot_stop); a refused initialisation there returns here at once, as `init refused` does in a default image.
+     * DF0's printed stop= therefore covers the catalogue and the load only. */
+    stop_start_us = ks_now_us(NULL);
+    if (!g_xd_sd_ok) {
+        return;
+    }
+#else
     /* The mailbox read-backs (ADR-0059 D7.3, D7.4), in sequence: g_mbox is
      * am_fb_rpi4.c's single message buffer and the ordering is ours (D2). */
     fw_ok = am_fb_rpi4_query_firmware_revision(&fw);
@@ -2068,11 +2383,21 @@ static void ks_storage_load(am_machine_t *m)
     uart0_puts(" us=");
     put_dec(g_sd.init_us);
     uart0_puts("\n");
+#endif
 
     /* R0525 (ADR-0068 A2.D2, D8): the unit's wiring replaces I-SD10's four
      * view assignments - no live `generation` pointer, no writes-quiet
      * callback. The buffer starts lent: nothing is inserted yet. */
     am_disk_io_init(&g_disk_io, &g_disk_medium, &g_ks_card, (uint64_t)AM_KS_FIELD_US);
+#ifdef AM_EXT_DRIVES
+    {   /* R0571 (spec 5.3): DF1..DFN wired, each with its medium, its record's adapters and its unit */
+        uint8_t k;
+
+        for (k = 1u; k <= g_xd_n; k++) {
+            am_disk_io_init_unit(&g_xd_io[k - 1u], k, &g_xd_medium[k - 1u], &g_xd_card[k - 1u], (uint64_t)AM_KS_FIELD_US);
+        }
+    }
+#endif
 #ifndef AMINDS_BOARD_HASH
     /* R0529 (ADR-0071 D2): the interval is C-SW1's 100 fields, above the floor, which is the larger of two
      * bounds; both are asserted here, the second against the machine's own constants. 16,383 is DSKLEN's 14-bit
@@ -2099,6 +2424,9 @@ static void ks_storage_load(am_machine_t *m)
             ks_sd_error("io");   /* a card error reaches the capture with its
                                   * registers, not as a bare dev= code */
         }
+#ifdef AM_EXT_DRIVES
+        ks_xd_poweron(m);        /* R0571 (C-3 a, spec 6.1): DF1-DF3's power-on loads whatever DF0's outcome */
+#endif
         return;                  /* no diskette; the stage goes on (I-SD16) */
     }
 
@@ -2135,12 +2463,19 @@ static void ks_storage_load(am_machine_t *m)
         ks_line("sd: insert refused status=");
         put_dec((uint64_t)(unsigned)st);
         uart0_puts("\n");
+#ifdef AM_EXT_DRIVES
+        ks_xd_poweron(m);             /* R0571 (C-3 a, spec 6.1) */
+#endif
         return;
     }
     ks_catalogue_boot_drive(found);   /* R0564: after the insert's success test only */
     ks_line("sd: inserted df0 generation=");
     put_dec((uint64_t)am_disk_io_published_generation(&g_disk_io));
     uart0_puts("\n");
+#ifdef AM_EXT_DRIVES
+    g_xd_ident[0] = am_storage_rec_identity(0u);   /* R0571 (spec 7.3): DF0's identity, record 0's */
+    ks_xd_poweron(m);                              /* R0571 (spec 6.1): DF1-DF3, after DF0's power-on path */
+#endif
 }
 
 #ifdef AM_CORES_FLIP
@@ -2901,7 +3236,17 @@ static void ks_persist(void)
  * names the row of ADR-0086 D7.2's table it is; its order, calls and prints are unchanged, and D6's restore inside it stays.
  */
 #ifndef AMINDS_BOARD_HASH   /* R0522 (ADR-0070 D1): the hash image refuses the swap */
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D7.1, D7.1a, D8.1; ADR-0071 Amendment A1; spec 7.2, 7.2a, 7.3, 7.5): under AM_EXT_DRIVES the request names its target
+ * drive (`unit`, DF0's callers pass 0): the drive's instance is acted on, every DF1-DF3 print carries `df<K> ` after its tag, the countdown's
+ * target is recorded in g_swap_unit when it is armed, DF0's `current` and g_df0_drive are never written for a DF1-DF3 target, and the busy
+ * branch's restore is made only when the pending target is DF0. DF0's order, calls and prints are today's. */
+#endif
+#ifdef AM_EXT_DRIVES
+static am_dm_outcome_t ks_disk_swap(am_machine_t *m, uint8_t unit, const char *name)
+#else
 static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
+#endif
 {
     am_status_t st;
     int rc;
@@ -2911,14 +3256,25 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
          * window count, no change to the countdown. am_disk_select_take already advanced the catalogue index
          * and cleared the latch, so the index goes back to the incoming diskette, or the swap after the
          * insert would skip an entry. */
+#ifdef AM_EXT_DRIVES
+        ks_xd_tag("\n[R0529] ", g_swap_unit);      /* spec 7.2: refused for any unit; the line names the PENDING drive (D7.1a) */
+        uart0_puts("disk change NOT taken at field ");
+#else
         uart0_puts("\n[R0529] disk change NOT taken at field ");
+#endif
         put_dec((uint64_t)am_disk_swap_fields(&g_swap));
         uart0_puts(": the drive is empty until field ");
         put_dec((uint64_t)am_disk_swap_due_field(&g_swap));
         uart0_puts("; requested ");
         uart0_puts(name);
         uart0_puts("\n");
+#ifdef AM_EXT_DRIVES
+        if (g_swap_unit == 0u) {   /* spec 7.2a: D6's restore only when the pending target is DF0 */
+            (void)am_disk_select_set_current(kbd_input_disk_select(), am_disk_swap_name(&g_swap));
+        }
+#else
         (void)am_disk_select_set_current(kbd_input_disk_select(), am_disk_swap_name(&g_swap));
+#endif
         return AM_DM_OUT_REFUSED_PENDING;
     }
     if (g_d8_window_open != 0) {
@@ -2926,16 +3282,35 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
          * wants disk 2 in its first minute must be able to have it. */
         g_d8_window_swaps++;
     }
+#ifdef AM_EXT_DRIVES
+    ks_xd_tag("\n[R0479] ", unit);
+    uart0_puts("disk change requested: ");
+#else
     uart0_puts("\n[R0479] disk change requested: ");
+#endif
     uart0_puts(name);
     uart0_puts("\n");
 
+#ifdef AM_EXT_DRIVES
+    st = am_disk_io_eject(ks_xd_io(unit), m);   /* decodes the dirty track, publishes it, lends the buffer */
+#else
     st = am_disk_io_eject(&g_disk_io, m);   /* decodes the dirty track, publishes it, lends the buffer */
+#endif
     if (st != AM_OK) {
+#ifdef AM_EXT_DRIVES
+        ks_xd_tag("[R0479] ", unit);
+        uart0_puts("eject refused - the diskette stays in\n");
+#else
         uart0_puts("[R0479] eject refused - the diskette stays in\n");
+#endif
         return AM_DM_OUT_REFUSED_EJECT;
     }
+#ifdef AM_EXT_DRIVES
+    ks_xd_tag("[R0529] ", unit);
+    uart0_puts("eject at field ");
+#else
     uart0_puts("[R0529] eject at field ");
+#endif
     put_dec((uint64_t)am_disk_swap_fields(&g_swap));
     uart0_puts("\n");
 
@@ -2949,6 +3324,23 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
      * now writes exactly those sectors. The order is unchanged and still
      * normative: eject first, THEN the card.
      */
+#ifdef AM_EXT_DRIVES
+    if (unit == 0u) {
+        ks_persist();
+    } else {
+        ks_xd_persist_unit(unit);
+    }
+    if (am_disk_io_retry_pending(ks_xd_io(unit))) {
+        ks_xd_tag("[R0479] ", unit);
+        uart0_puts("WARNING: the outgoing diskette has sectors that did "
+                   "NOT reach the card - the swap is REFUSED so they are not "
+                   "lost; the diskette goes back in\n");
+        (void)am_disk_io_reinsert(ks_xd_io(unit), m);
+        return AM_DM_OUT_REFUSED_KEPT;
+    }
+
+    rc = am_disk_io_load(ks_xd_io(unit), name, ks_now_us(NULL));
+#else
     ks_persist();
     if (am_disk_io_retry_pending(&g_disk_io)) {
         uart0_puts("[R0479] WARNING: the outgoing diskette has sectors that did "
@@ -2959,6 +3351,7 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
     }
 
     rc = am_disk_io_load(&g_disk_io, name, ks_now_us(NULL));
+#endif
     if (rc != 0) {
         /*
          * A REFUSED LOAD LEAVES THE BYTES ZEROED (I-SD11), so re-inserting
@@ -2967,8 +3360,15 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
          * with no diskette is, and the guest sees DSKCHANGE exactly as it
          * would.
          */
+#ifdef AM_EXT_DRIVES
+        ks_xd_tag("[R0479] ", unit);
+        uart0_puts("load failed - the drive is left EMPTY rather than "
+                   "holding a zeroed image\n");
+        g_xd_ident[unit] = 0u;                  /* spec 7.3: cleared on EMPTY_LOAD */
+#else
         uart0_puts("[R0479] load failed - the drive is left EMPTY rather than "
                    "holding a zeroed image\n");
+#endif
         if (g_sd.last_error.code != AM_SD_OK) {
             ks_sd_error("io");
         }
@@ -2982,11 +3382,24 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
      * stop is far above one field, so the governor is re-anchored now, as
      * ADR-0059 D3 requires, rather than racing to recover it.
      */
+#ifdef AM_EXT_DRIVES
+    g_swap_unit = unit;                         /* spec 7.2: the countdown's target, set before it is armed */
+    if (am_disk_swap_begin(&g_swap, name) != AM_DISK_SWAP_OK) {
+        ks_xd_tag("[R0529] ", unit);
+        uart0_puts("swap interval refused - the drive is left EMPTY\n");
+        g_xd_ident[unit] = 0u;                  /* spec 7.3: cleared on EMPTY_ARM */
+        return AM_DM_OUT_EMPTY_ARM;
+    }
+    g_xd_ident[unit] = am_storage_rec_identity(unit);   /* spec 7.3: the incoming's identity (its record's first cluster) */
+    ks_xd_tag("[R0529] ", unit);
+    uart0_puts("the drive stays empty for ");
+#else
     if (am_disk_swap_begin(&g_swap, name) != AM_DISK_SWAP_OK) {
         uart0_puts("[R0529] swap interval refused - the drive is left EMPTY\n");
         return AM_DM_OUT_EMPTY_ARM;
     }
     uart0_puts("[R0529] the drive stays empty for ");
+#endif
     put_dec((uint64_t)am_disk_swap_interval(&g_swap));
     uart0_puts(" fields: ");
     uart0_puts(name);
@@ -2998,6 +3411,58 @@ static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
     return AM_DM_OUT_ARMED;
 }
 
+#ifdef AM_EXT_DRIVES
+/*
+ * R0571 (ADR-0092 D7.4, D7.3; his S2 a; spec 7.4) - THE ONE-IMAGE RULE AT THE GESTURE, after the take and before ks_disk_swap: the wanted
+ * image is identified (a card stop: an open and a close); if another drive holds it, or it cannot be identified, the change is refused, the
+ * catalogue's `current` goes back on the entry before the take, and ks_disk_swap is not called. Returns 1 when refused. g_d8_window_swaps
+ * counts taken requests only and does not count this stop (ADR-0071 "What does not change", as annotated by ADR-0086 row 14a).
+ */
+static int ks_xd_gesture_refused(const char *want, uint32_t prev)
+{
+    am_disk_select_t *s = kbd_input_disk_select();
+    uint32_t id = 0u;
+    uint64_t t0 = ks_now_us(NULL);
+    int rc = am_storage_identify(&g_ks_bd, &g_ks_env, want, &id);
+    int other = 0;
+    uint8_t k;
+
+    if (ks_now_us(NULL) - t0 >= (uint64_t)AM_KS_FIELD_US) {
+        gov_prime();                                       /* ADR-0059 A3.2 (4): a stop of one field re-anchors */
+    }
+    for (k = 1u; k <= 3u && rc == AM_STORAGE_OK && other == 0; k++) {
+        if (g_xd_ident[k] != 0u && g_xd_ident[k] == id) {
+            other = (int)k;
+        }
+    }
+    if (rc == AM_STORAGE_OK && other == 0) {
+        return 0;
+    }
+    uart0_puts("[R0571] disk change NOT taken: ");
+    uart0_puts(want);
+    if (rc != AM_STORAGE_OK) {
+        uart0_puts(" - cannot identify\n");
+    } else {
+        uart0_puts(" is in DF");
+        put_dec((uint64_t)(unsigned)other);
+        uart0_puts("\n");
+    }
+    if (prev < s->count) {
+        (void)am_disk_select_set_current(s, s->name[prev]);
+    }
+    return 1;
+}
+
+/* spec 7.2a: a DF0 request refused because ANOTHER drive's countdown runs keeps no D6 restore; `current` goes back on prev */
+static void ks_xd_pending_restore(uint32_t prev, am_dm_outcome_t o)
+{
+    am_disk_select_t *s = kbd_input_disk_select();
+
+    if (o == AM_DM_OUT_REFUSED_PENDING && g_swap_unit != 0u && prev < s->count) {
+        (void)am_disk_select_set_current(s, s->name[prev]);
+    }
+}
+#endif /* AM_EXT_DRIVES */
 /*
  * R0529 (ADR-0071 D4) - THE COUNTDOWN AND THE INSERT, once per field boundary,
  * after the port boundary and /KBRST and before the gesture is taken (ks_field).
@@ -3018,17 +3483,42 @@ static void ks_swap_boundary(am_machine_t *m)
         return;
     }
     t0 = ks_now_us(NULL);
+#ifdef AM_EXT_DRIVES
+    st = am_disk_io_insert(ks_xd_io(g_swap_unit), m);   /* R0571 (spec 7.2): the pending target's instance */
+#else
     st = am_disk_io_insert(&g_disk_io, m);   /* R0480: the new diskette is the new baseline (the mirror is seeded) */
+#endif
     us = ks_now_us(NULL) - t0;
     if (st != AM_OK) {
+#ifdef AM_EXT_DRIVES
+        ks_xd_tag("[R0479] ", g_swap_unit);
+        uart0_puts("insert refused\n");
+        ks_xd_tag("[R0529] ", g_swap_unit);
+        uart0_puts("the drive stays EMPTY\n");
+        g_xd_ident[g_swap_unit] = 0u;                      /* ADR-0092 D7.2: 0 when empty */
+        if (g_swap_unit == 0u) {                           /* spec 7.2a: DF0's drive word is DF0's */
+            g_df0_drive = (uint8_t)AM_DM_DRIVE_EMPTY;      /* R0564 (ADR-0086 D7.6) */
+        }
+#else
         uart0_puts("[R0479] insert refused\n");
         uart0_puts("[R0529] the drive stays EMPTY\n");
         g_df0_drive = (uint8_t)AM_DM_DRIVE_EMPTY;          /* R0564 (ADR-0086 D7.6) */
+#endif
         return;
     }
+#ifdef AM_EXT_DRIVES
+    g_xd_ident[g_swap_unit] = am_storage_rec_identity(g_swap_unit);   /* spec 7.3: set at a successful insert */
+    if (g_swap_unit == 0u) {                               /* spec 7.2a: never written for a DF1-DF3 target */
+        (void)am_disk_select_set_current(kbd_input_disk_select(), name);
+        g_df0_drive = (uint8_t)AM_DM_DRIVE_CATALOGUED;     /* R0564 (ADR-0086 D7.6) */
+    }
+    ks_xd_tag("[R0529] ", g_swap_unit);
+    uart0_puts("insert at field ");
+#else
     (void)am_disk_select_set_current(kbd_input_disk_select(), name);
     g_df0_drive = (uint8_t)AM_DM_DRIVE_CATALOGUED;         /* R0564 (ADR-0086 D7.6) */
     uart0_puts("[R0529] insert at field ");
+#endif
     put_dec((uint64_t)am_disk_swap_fields(&g_swap));
     uart0_puts(": ");
     uart0_puts(name);
@@ -3037,7 +3527,12 @@ static void ks_swap_boundary(am_machine_t *m)
     uart0_puts(" fields empty) insert_us=");
     put_dec(us);
     uart0_puts("\n");
+#ifdef AM_EXT_DRIVES
+    ks_xd_tag("[R0479] ", g_swap_unit);
+    uart0_puts("inserted: ");
+#else
     uart0_puts("[R0479] inserted: ");
+#endif
     uart0_puts(name);
     uart0_puts(" - DSKCHANGE stays low until the guest steps the heads "
                "(Table 8-5)\n");
@@ -3046,6 +3541,20 @@ static void ks_swap_boundary(am_machine_t *m)
     }
 }
 #endif /* !AMINDS_BOARD_HASH */
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D6.1; his W1 "a: tutti entro il campo (Recommended)"; spec 7.1): DF1..DFN at the field boundary, AFTER DF0's publication
+ * and persistence, in drive order: each drive's publication, then its persistence, so every drive written in a field reaches the card in
+ * that field; a failed persist on one drive retries on its own cadence and blocks no other (D6.3). */
+static void ks_xd_field_tail(am_machine_t *m)
+{
+    uint8_t k;
+
+    for (k = 1u; k <= g_xd_n; k++) {
+        am_disk_io_publish(&g_xd_io[k - 1u], m);
+        ks_xd_persist_unit(k);
+    }
+}
+#endif /* AM_EXT_DRIVES */
 
 /*
  * R0520 (ADR-0068 D5) - THE LINE BOUNDARY that does not close a field: the
@@ -3357,8 +3866,16 @@ static void ks_field(void *ctx)
             uart0_puts("\n");
             ks_dm_apply(prev, AM_DM_OUT_REFUSED_HASH);
 #else
+#ifdef AM_EXT_DRIVES
+            if (!ks_xd_gesture_refused(want, prev)) {      /* R0571 (spec 7.4, S2 a): never an image another drive holds */
+                am_dm_outcome_t o = ks_disk_swap(&g_machine, 0u, want);
+                ks_dm_apply(prev, o);
+                ks_xd_pending_restore(prev, o);            /* spec 7.2a */
+            }
+#else
             am_dm_outcome_t o = ks_disk_swap(&g_machine, want);
             ks_dm_apply(prev, o);
+#endif
 #endif
         }
     }
@@ -3379,6 +3896,9 @@ static void ks_field(void *ctx)
      */
     am_disk_io_publish(&g_disk_io, &g_machine);
     ks_persist();
+#ifdef AM_EXT_DRIVES
+    ks_xd_field_tail(&g_machine);          /* R0571 (spec 7.1): DF1..DFN after DF0, in drive order (W1 a) */
+#endif
 }
 #endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
@@ -4359,6 +4879,9 @@ void kernel_main(uint64_t entry_exception_level)
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         int ks;
 
+#ifdef AM_EXT_DRIVES
+        ks_xd_boot_stop();                    /* R0571 (ADR-0092 D3.1; spec 3.1): the card's first stop, before the composition */
+#endif
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         guest_set_present_log(&g_pres_log);   /* R0528 (ADR-0072 D1): the machine gets it after the sinks attach */

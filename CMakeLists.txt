@@ -4314,6 +4314,56 @@ add_test(NAME r0570_kickstart COMMAND bash ${R0570_TESTS}/kickstart_r0570.sh ${C
 add_test(NAME r0570_oracle COMMAND bash ${R0570_TESTS}/oracle_r0570.sh ${CMAKE_BINARY_DIR})
 add_test(NAME r0570_hotloop COMMAND bash ${R0570_TESTS}/hotloop_r0570.sh)
 set_tests_properties(r0570_mutants r0570_identity r0570_kickstart r0570_oracle r0570_hotloop PROPERTIES DISABLED TRUE)
+# R0571 (ADR-0092, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; W1 a, C-3 a, X1 a; releases/R0571_External_Drives_Board/
+# specs/external_drives_board.txt section 13) - DF1-DF3 on the board and /aminds/drives.txt, behind AM_EXT_DRIVES. The host tests: the parser
+# (T-CFG), the storage records on real FAT images (T-STOR), the boot order in two views (T-BOOT), the board's own driver text extracted at
+# build time over the real units and the XD machine (T-PON, T-SWAP-XD, T-W1). The runs that read the ROM or the ADFs in place (T-LIFE, T-HASH,
+# T-RX, K-DF1ONLY), the board builds (T-BSS, H1, the identity) and the mutants are Gate 3 runs outside ctest, registered DISABLED and run by
+# name, as R0570's are.
+set(R0571_TESTS ${CMAKE_SOURCE_DIR}/releases/R0571_External_Drives_Board/tests/host)
+add_executable(test_xd_config ${R0571_TESTS}/test_xd_config.c src/hal/am_xd_config.c)
+target_link_libraries(test_xd_config PRIVATE aminds_machine_xd)
+add_executable(test_xd_storage ${R0571_TESTS}/test_xd_storage.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c)
+target_sources(test_xd_storage PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_xd_storage PRIVATE src/hal/rpi4 third_party/fatfs include)
+target_compile_definitions(test_xd_storage PRIVATE AM_EXT_DRIVES=1
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0571_xd_images"
+    AM_STORAGE_TEST_GENERATOR="${R0571_TESTS}/make_xd_images.sh")
+set(R0571_XD_INC ${CMAKE_BINARY_DIR}/r0571_xd_driver.inc)
+set(R0571_XD_LOAD_INC ${CMAKE_BINARY_DIR}/r0571_xd_load.inc)
+add_custom_command(OUTPUT ${R0571_XD_INC}
+    COMMAND bash ${R0571_TESTS}/extract_xd_driver.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0571_XD_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0571_TESTS}/extract_xd_driver.sh)
+add_custom_command(OUTPUT ${R0571_XD_LOAD_INC}
+    COMMAND bash ${R0571_TESTS}/extract_xd_driver.sh --load ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0571_XD_LOAD_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0571_TESTS}/extract_xd_driver.sh)
+add_executable(test_xd_driver ${R0571_TESTS}/test_xd_driver.c src/hal/rpi4/am_disk_select.c ${R0571_XD_INC} ${R0571_XD_LOAD_INC})
+target_include_directories(test_xd_driver PRIVATE src src/hal/rpi4 include ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+target_link_libraries(test_xd_driver PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_driver PRIVATE -Wno-unused-function -Wno-unused-variable)
+target_compile_definitions(test_xd_driver PRIVATE XD_DRIVER_INC="r0571_xd_driver.inc" XD_LOAD_INC="r0571_xd_load.inc")
+add_test(NAME r0571_config COMMAND test_xd_config)
+add_test(NAME r0571_storage COMMAND test_xd_storage)
+add_test(NAME r0571_driver COMMAND test_xd_driver)
+add_test(NAME r0571_boot COMMAND bash ${R0571_TESTS}/check_xd_boot.sh)
+# r0571_off_view (xd_off_view.py --check f7e2a83e) RETIRED at R0571's freeze, 2026-11-25 (spec 1.1): it guards the release's diff against B (f7e2a83e), not the tree; xd_off_view.py stays, the mutation runner uses it.
+add_executable(r0571_xd_life ${R0571_TESTS}/xd_life_r0571.c)
+target_link_libraries(r0571_xd_life PRIVATE aminds_machine_xd)
+add_executable(test_xd_hash ${R0571_TESTS}/test_xd_hash.c src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)
+target_include_directories(test_xd_hash PRIVATE src/hal/rpi4 ${AMINDS_BUILD_IDENTITY_DIR})
+target_link_libraries(test_xd_hash PRIVATE aminds_machine_xd)
+target_compile_definitions(test_xd_hash PRIVATE
+    R0522_ROM="${AMINDS_R0521_ROM}"
+    R0522_FLOPPY_DIR="${AMINDS_R0521_FLOPPY_DIR}"
+    R0522_TOOL="${CMAKE_SOURCE_DIR}/tools/board_compare.sh"
+    R0522_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0571_REFEXPORT_XD="$<TARGET_FILE:refexport_xd>"
+    R0522_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_xd_hash refexport_new refexport_xd oracle aminds_build_identity)
+add_test(NAME r0571_life COMMAND r0571_xd_life life ${AMINDS_R0521_ROM} 200)
+add_test(NAME r0571_hash COMMAND test_xd_hash ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf
+    "${AMINDS_R0521_FLOPPY_DIR}/Eon (The Black Lotus) B.adf" "${AMINDS_R0521_FLOPPY_DIR}/State of the Art (Spaceballs).adf")
+set_tests_properties(r0571_life r0571_hash PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5197,6 +5247,13 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 the XD layouts - the offset of Denise in the XD and the XD+cores machines, ADR-0091 D4.1, ADR-0080 D3.3..."
     COMMAND $<TARGET_FILE:test_xd_layout>
     COMMAND $<TARGET_FILE:test_cores_xd_layout>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0571 DF1-DF3 on the board - the drives.txt parser, the storage records and the identity on FAT images, ADR-0092 D2, D4..."
+    COMMAND $<TARGET_FILE:test_xd_config>
+    COMMAND $<TARGET_FILE:test_xd_storage>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0571 the board driver text with DF1-DF3 - the power-on diskettes, the swap per drive, the field tail, ADR-0092 D5-D7..."
+    COMMAND $<TARGET_FILE:test_xd_driver>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0571 the boot order O1 in two views - the card before the composition, ADR-0092 D3..."
+    COMMAND bash ${R0571_TESTS}/check_xd_boot.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest

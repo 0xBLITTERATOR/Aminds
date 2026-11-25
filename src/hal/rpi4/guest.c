@@ -67,6 +67,15 @@ void guest_set_present_log(struct am_present_log *log)
 {
     g_ks_plog = log;
 }
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D3.1; spec 3.2): the stage's profile (guest.h), or NULL = a500_pal; read only by the composition below */
+static const am_machine_profile_t *g_ks_profile;
+
+void guest_set_machine_profile(const am_machine_profile_t *p)
+{
+    g_ks_profile = p;
+}
+#endif
 
 /* R0532 (ADR-0072 A1.D3): the Kickstart run's copy range (guest.h); win_pers 0 = none declared */
 static unsigned g_ks_win_line0, g_ks_win_lines, g_ks_win_per0, g_ks_win_pers;
@@ -855,10 +864,18 @@ int guest_run_kickstart(am_machine_t *m,
 #ifdef AMINDS_SMP_BARRIER
     smp_bar_part_a(pmu_ok);   /* R0536 (ADR-0075 D6): the boot micro-benchmark, before the machine exists; the governor is primed after it (on_start) */
 #endif
+#ifdef AM_EXT_DRIVES
+    /* R0571 (ADR-0092 D3.2; spec 3.2): the composition with the profile the boot stop chose from /aminds/drives.txt */
+    if (am_machine_init_with_profile(m, g_ks_profile != NULL ? g_ks_profile : &am_machine_profile_a500_pal) != AM_OK) {
+        uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
+        return 4;
+    }
+#else
     if (am_machine_init(m) != AM_OK) {
         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
         return 4;
     }
+#endif
     /* The ROM into the 256 KB window at $FC0000, then the reset: the
      * overlay (ADR-0016 D4) maps it at $000000, so the reset vectors are
      * the ROM's own. The overlay is the ROM's to release through CIA-A

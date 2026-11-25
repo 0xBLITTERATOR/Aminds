@@ -39,6 +39,10 @@
 # pre_r0542 now takes R0570's declared patch off first for src/hal/rpi4/CMakeLists.txt (R0570_DECLARED below: the AMINDS_EXT_DRIVES option
 # and its definition block, ADR-0091 D3.4, the release's only src/hal/ change). It is how check_smp_flip.sh F3 and check_smp_barrier.sh B11
 # read the tree that carries it; no caller changes. The text above is not removed.]
+#
+# [Annotated by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 1.3, 1.2: a FOURTEENTH LAYER.
+# pre_r0542 now takes R0571's declared patch off first for src/hal/rpi4/CMakeLists.txt (R0571_DECLARED below: the refusal of
+# AMINDS_EXT_DRIVES with AMINDS_DISK_MENU and the parser's source under the option). No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -430,6 +434,64 @@ R0570_DECLARED = {   # [ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: 
 }
 
 
+R0571_DECLARED = {   # [ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); releases/R0571_External_Drives_Board/specs/external_drives_board.txt 1.2-1.3] rel path -> sha256 of releases/R0571_External_Drives_Board/tests/host/declared/<rel with / as __>.patch
+    # [R0571 Gate 3: the whole of R0571's edit of the file, cut by git diff --abbrev=7 against B's text (f7e2a83e, main at R0571's Gate 3),
+    #  R0570's method: the refusal R0571-1 after R0570's option block and the target_sources of src/hal/am_xd_config.c under the option. A
+    #  FOURTEENTH LAYER, the very first - R0571's patch comes off before R0570's, zero fuzz. It must be RE-CUT in any commit that edits the
+    #  file, and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "02c63f6ddde4e0cb143c394f273e0b3444df08be07d719f3265a4ea400808b9f",
+}
+
+
+# [ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24; spec 1.1] R0571's C and header edits of src/hal/rpi4 are all inside #ifdef/#ifndef
+# AM_EXT_DRIVES with #else keeping the base's text (releases/R0571_External_Drives_Board/tests/host/xd_off_view.py --check proves it file by
+# file), and no default image defines the option: the OFF view of these files - every AM_EXT_DRIVES conditional resolved with the option
+# undefined, its directives deleted, every other line byte for byte - is their text before R0571. Part of the FOURTEENTH LAYER, first.
+R0571_OFF = {"src/hal/rpi4/main.c", "src/hal/rpi4/guest.c", "src/hal/rpi4/guest.h", "src/hal/rpi4/am_storage_rpi4.c", "src/hal/rpi4/am_storage_rpi4.h"}
+
+
+def off_r0571(data):
+    """the AM_EXT_DRIVES OFF view of a C or header text (bytes in, bytes out); None on an #elif inside such a conditional or unbalanced text."""
+    out, st, act = [], [], True
+    for l in data.decode("utf-8").split("\n"):
+        m = re.match(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$", l)
+        if m:
+            kw, rest = m.group(1), re.sub(r"/\*.*?\*/|//.*$", "", m.group(2)).strip()
+            if kw in ("ifdef", "ifndef") and rest == "AM_EXT_DRIVES":
+                c = (kw == "ifndef"); st.append(["x", act, c]); act = act and c; continue
+            if kw in ("if", "ifdef", "ifndef"):
+                st.append(["o", act])
+                if act: out.append(l)
+                continue
+            if kw in ("else", "elif") and st and st[-1][0] == "x":
+                if kw == "elif": return None
+                st[-1][2] = not st[-1][2]; act = st[-1][1] and st[-1][2]; continue
+            if kw == "endif" and st:
+                f = st.pop()
+                if f[0] == "x": act = f[1]; continue
+                if f[1]: out.append(l)
+                continue
+            if act: out.append(l)
+            continue
+        if act: out.append(l)
+    return None if st else "\n".join(out).encode("utf-8")
+
+
+def undo_r0571(root, rel, data):
+    """R0571's declared patch (the menu refusal and the parser's source in the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0571_External_Drives_Board/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0571_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0571_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def undo_r0570(root, rel, data):
     """R0570's declared patch (the AMINDS_EXT_DRIVES option and its definition block in the board CMakeLists) reverse-applied with zero fuzz, or None."""
     pf = os.path.join(root, "releases/R0570_External_Drives_Profile/tests/host/declared", rel.replace("/", "__") + ".patch")
@@ -447,6 +509,14 @@ def undo_r0570(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0571_OFF:        # [Annotated by ADR-0092 (R0571)] the FOURTEENTH LAYER for R0571's C and header files: their AM_EXT_DRIVES OFF view
+        data = off_r0571(data)
+        if data is None:
+            return None
+    if rel in R0571_DECLARED:   # [Annotated by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24] a FOURTEENTH LAYER, the very first: R0571's board CMakeLists edit comes off before R0570's
+        data = undo_r0571(root, rel, data)
+        if data is None:
+            return None
     if rel in R0570_DECLARED:   # [Annotated by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24] a THIRTEENTH LAYER, the very first: the AMINDS_EXT_DRIVES option block comes off before R0567's
         data = undo_r0570(root, rel, data)
         if data is None:

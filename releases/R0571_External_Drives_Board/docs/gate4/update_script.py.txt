@@ -1,0 +1,18 @@
+# R0571 Gate 4: the Release Document's Gates table row 4, and the state file's P2 row (direct edits of .md refused). Run from the repo root:
+#   python3 -I releases/R0571_External_Drives_Board/docs/gate4/update_script.py.txt   (as: python3 -I - < file)
+import re
+rd = "releases/R0571_External_Drives_Board/R0571_External_Drives_Board.md"
+t = open(rd, encoding="utf-8").read()
+old = "| 4 | the acceptance on the host (no sitting) | Sonnet | - |"
+new = ("| 4 | the acceptance on the host (no sitting) | Sonnet | **DONE 2026-11-25** (`docs/gate4_record.md`): 11 of 11 rows PASS (rows 3, 8, 9 on Gate 3's run records for what was not re-run); "
+       "F at HEAD cmp-identical to `kernel8-r0569-shipped.img`; the five ctests PASS; R-XD-FATFS re-read, no entry after 2026-07-10; `r0571_off_view`'s retirement proposed (Gate 5's edit); "
+       "H1 and H2 his, neither blocks |")
+assert t.count(old) == 1
+open(rd, "w", encoding="utf-8").write(t.replace(old, new))
+sf = "EXTERNAL_DRIVES_MILESTONE_STATE.md"
+s = open(sf, encoding="utf-8").read().split("\n")
+i = [k for k, l in enumerate(s) if l.startswith("| P2 | **R0571** |")]
+assert len(i) == 1
+assert s[i[0]].rstrip().endswith("|")
+s[i[0]] = s[i[0]].rstrip()[:-1].rstrip() + " *(2026-11-25, Gate 4: DONE on the host, `releases/R0571_External_Drives_Board/docs/gate4_record.md`: 11 of 11 acceptance rows PASS; next Gate 5. Dated note, not a rewrite.)*"
+open(sf, "w", encoding="utf-8").write("\n".join(s))

@@ -66,8 +66,10 @@ P2_API = ["am_fb_rpi4_flip", "am_fb_rpi4_init", "am_fb_rpi4_query_clock_rate", "
           "am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_health", "am_fb_rpi4_query_power_state", "am_fb_rpi4_set_vsync_once",
           "am_fb_rpi4_probe_property"]   # [R0567, ADR-0089 D6.7: the tenth, the probe's one-word property call]
 P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "ks_storage_load", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll",
-              "usbp_prop"]   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
-BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop"}   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
+              "usbp_prop",   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
+              "ks_xd_boot_stop"]   # [R0571, ADR-0092 D3.5 (ADR-0084 D3.5 amended, RATIFIED 2026-11-24): the card's boot stop of an AMINDS_EXT_DRIVES image, before the composition]
+BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop",   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
+        "ks_xd_boot_stop"}   # [R0571, ADR-0092 D3.5: an init-time caller on core 0, reached only from kernel_main's Kickstart block before guest_run_kickstart]
 
 class Die(Exception): pass
 

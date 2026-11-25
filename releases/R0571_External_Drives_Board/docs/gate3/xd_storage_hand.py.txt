@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+# R0571 Gate 3: the hand-written half of am_storage_rpi4.c's change (spec 2.1, 2.2, 4.1-4.4), applied after xd_storage_arms.py.txt (its
+# revision 2, balanced arms). Each anchor must be found exactly once. Run once, from the repository root.
+import sys
+P = 'src/hal/rpi4/am_storage_rpi4.c'
+t = open(P, encoding='utf-8').read()
+def rep(o, n):
+    global t
+    if t.count(o) != 1: sys.exit('anchor found %d times: %r' % (t.count(o), o[:70]))
+    t = t.replace(o, n)
+REC_STRUCT = '#ifdef AM_EXT_DRIVES\n/*\n * R0571 (ADR-0092 D4.1, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 4.1): ONE LOAD RECORD PER DRIVE. With two\n * drives a single record would make one drive\'s write-through write its bytes into the file the other drive last loaded (ADR-0092\n * Context 3). Exactly the fields a load records; everything else in the context stays single, set by the call that uses it (ADR-0060\n * S3.4: the module is not re-entrant). Record 0 is DF0\'s and the write-backs\'.\n */\nstruct am_storage_rec {\n    uint32_t sectors[AM_STORAGE_MAX_SECTORS];\n    uint32_t n_sectors;\n    uint32_t clusters[AM_STORAGE_MAX_CLUSTERS];\n    uint32_t n_clusters;\n    uint32_t dir_sect;\n    int      have_dir_sect;\n    uint32_t cluster_bytes;\n    int      loaded;\n};\n#endif\n'
+CONFIG_DEF = '#ifdef AM_EXT_DRIVES\n/* R0571 (ADR-0092 D2.1; ADR-0059 Amendment A4, D6): the second path, spelled once, beside the directory and outside it */\n#define AM_STORAGE_XD_CONFIG "/aminds/drives.txt"\n#endif\n'
+NEW_FUNCS = '#ifdef AM_EXT_DRIVES\n/* ==================================================================== */\n/* R0571 (ADR-0092 D2.2, D4.2-D4.4; spec 2.2, 4.2-4.4): the records\' unit-less entries, a file\'s identity, the configuration\'s read */\n/* ==================================================================== */\n\n/* spec 4.2: the unit-less entries are record 0 (DF0\'s), their contracts unchanged */\nint am_storage_load(const am_storage_blockdev_t *bd,\n                    const am_storage_env_t *env,\n                    const char *name,\n                    const am_storage_medium_view_t *medium,\n                    uint64_t stop_start_us)\n{\n    return am_storage_load_rec(bd, env, 0u, name, medium, stop_start_us);\n}\n\nint am_storage_write_sectors(const am_storage_blockdev_t *bd,\n                             const am_storage_medium_view_t *medium,\n                             uint32_t first_sector, uint32_t count)\n{\n    return am_storage_write_sectors_rec(bd, 0u, medium, first_sector, count);\n}\n\n/*\n * spec 4.3 (ADR-0092 D4.3): THE IDENTITY OF A FILE is its first data cluster, FFOBJID.sclust (ff.h), the first entry the load records\n * (record_cluster) and the one guard 1 walks from. The file is opened with open_read(), its size checked, the cluster taken and the file\n * closed: no data is read and no record is touched. FatFs matches long names case-insensitively, so two names that differ only in case\n * open one file and give one identity (ADR-0092 Context 6, D4.4). On a consistent FAT volume one cluster starts one chain [INF]; a\n * cross-linked volume defeats it (R-XD-SAMEFILE).\n */\nint am_storage_identify(const am_storage_blockdev_t *bd,\n                        const am_storage_env_t *env,\n                        const char *name,\n                        uint32_t *out_cluster)\n{\n    FRESULT fr = FR_OK;\n    int code;\n    size_t nlen, i, p;\n    uint32_t c;\n\n    if (out_cluster != NULL) {\n        *out_cluster = 0u;\n    }\n    if (env == NULL || env->print == NULL) {\n        return AM_STORAGE_ERR_ARGUMENT;\n    }\n    if (bd == NULL || bd->read == NULL || name == NULL || out_cluster == NULL) {\n        return fail(env, "identify", AM_STORAGE_ERR_ARGUMENT, FR_OK);\n    }\n    nlen = st_len(name);\n    if (nlen == 0u || nlen > (size_t)FF_MAX_LFN || st_has_separator(name)) {\n        return fail(env, "identify", AM_STORAGE_ERR_ARGUMENT, FR_OK);\n    }\n    p = 0u;\n    for (i = 0u; AM_STORAGE_DIR[i] != \'\\0\'; i++) {\n        g.path[p++] = AM_STORAGE_DIR[i];\n    }\n    g.path[p++] = \'/\';\n    for (i = 0u; i < nlen; i++) {\n        g.path[p++] = name[i];\n    }\n    g.path[p] = \'\\0\';\n\n    begin(bd);\n    code = mount_fat32(&fr);\n    if (code != AM_STORAGE_OK) {\n        return fail(env, "identify", code, fr);\n    }\n    fr = open_read();\n    if (fr != FR_OK) {\n        code = (fr == FR_NO_PATH) ? AM_STORAGE_ERR_NO_DIRECTORY : AM_STORAGE_ERR_OPEN;\n        return fail(env, "identify", code, fr);\n    }\n    if (g.fil.obj.objsize != (FSIZE_t)AM_STORAGE_DD_BYTES) {\n        cleanup_close();\n        return fail(env, "identify", AM_STORAGE_ERR_SIZE, fr);\n    }\n    c = (uint32_t)g.fil.obj.sclust;\n    if (c == 0u) {\n        cleanup_close();\n        return fail(env, "identify", AM_STORAGE_ERR_NO_IDENTITY, fr);   /* no data cluster: not an identity */\n    }\n    fr = close_file();\n    if (fr != FR_OK) {\n        return fail(env, "identify", AM_STORAGE_ERR_CLOSE, fr);\n    }\n    g.bd = NULL;\n    *out_cluster = c;\n    return AM_STORAGE_OK;\n}\n\n/* spec 4.4: the identity a record holds - its first recorded cluster while loaded, else 0 */\nuint32_t am_storage_rec_identity(unsigned rec)\n{\n    if (rec >= AM_STORAGE_RECS || !g.rec[rec].loaded || g.rec[rec].n_clusters == 0u) {\n        return 0u;\n    }\n    return g.rec[rec].clusters[0];\n}\n\n/*\n * spec 2.2 (ADR-0092 D2.2): THE CONFIGURATION\'S READ, once, at the card\'s first stop: the mount, the one spelling of the path, open_read()\n * (FA_READ, the existing open site), a size above `cap` refused without reading, ONE f_read of the whole file into `buf`, close_file().\n * The seam is idle throughout, so nothing is recorded and nothing can be written. A file that is not there (FR_NO_FILE, FR_NO_PATH) is\n * AM_STORAGE_ERR_ABSENT, distinct from a card that cannot be read.\n */\nint am_storage_read_config(const am_storage_blockdev_t *bd,\n                           const am_storage_env_t *env,\n                           uint8_t *buf, uint32_t cap, uint32_t *out_len)\n{\n    FRESULT fr = FR_OK;\n    UINT br = 0u;\n    int code;\n    size_t i;\n    uint32_t size;\n\n    if (out_len != NULL) {\n        *out_len = 0u;\n    }\n    if (env == NULL || env->print == NULL) {\n        return AM_STORAGE_ERR_ARGUMENT;\n    }\n    if (bd == NULL || bd->read == NULL || buf == NULL || out_len == NULL) {\n        return fail(env, "config", AM_STORAGE_ERR_ARGUMENT, FR_OK);\n    }\n    for (i = 0u; AM_STORAGE_XD_CONFIG[i] != \'\\0\'; i++) {\n        g.path[i] = AM_STORAGE_XD_CONFIG[i];\n    }\n    g.path[i] = \'\\0\';\n\n    begin(bd);\n    code = mount_fat32(&fr);\n    if (code != AM_STORAGE_OK) {\n        return fail(env, "config", code, fr);\n    }\n    fr = open_read();\n    if (fr != FR_OK) {\n        code = (fr == FR_NO_FILE || fr == FR_NO_PATH) ? AM_STORAGE_ERR_ABSENT : AM_STORAGE_ERR_OPEN;\n        return fail(env, "config", code, fr);\n    }\n    if (g.fil.obj.objsize > (FSIZE_t)cap) {\n        cleanup_close();\n        return fail(env, "config", AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */\n    }\n    size = (uint32_t)g.fil.obj.objsize;\n    fr = f_read(&g.fil, buf, (UINT)size, &br);\n    if (g.seam_error != AM_STORAGE_OK || fr != FR_OK || br != (UINT)size) {\n        code = (g.seam_error != AM_STORAGE_OK) ? g.seam_error : AM_STORAGE_ERR_READ;\n        cleanup_close();\n        return fail(env, "config", code, fr);\n    }\n    fr = close_file();\n    if (fr != FR_OK) {\n        return fail(env, "config", AM_STORAGE_ERR_CLOSE, fr);\n    }\n    g.bd = NULL;\n    *out_len = size;\n    return AM_STORAGE_OK;\n}\n#endif /* AM_EXT_DRIVES */\n'
+rep('enum { SEAM_IDLE = 0, SEAM_LOAD, SEAM_WRITE };\n', 'enum { SEAM_IDLE = 0, SEAM_LOAD, SEAM_WRITE };\n\n' + REC_STRUCT)
+rep('#define AM_STORAGE_DIR "/aminds/disks"\n', '#define AM_STORAGE_DIR "/aminds/disks"\n' + CONFIG_DEF)
+# the context's record fields (spec 4.1)
+rep('''    uintptr_t med_lo, med_hi;
+    uint32_t sectors[AM_STORAGE_MAX_SECTORS];
+    uint32_t n_sectors;
+    uint32_t clusters[AM_STORAGE_MAX_CLUSTERS];
+    uint32_t n_clusters;
+    uint32_t walk[AM_STORAGE_MAX_CLUSTERS];         /* guard 1's walk        */
+    uint32_t dir_sect;
+    int      have_dir_sect;
+    uint32_t cluster_bytes;
+    int      loaded;
+''', '''    uintptr_t med_lo, med_hi;
+#ifdef AM_EXT_DRIVES
+    struct am_storage_rec rec[AM_STORAGE_RECS];     /* R0571 (ADR-0092 D4.1): one load record per drive */
+    struct am_storage_rec *r;                       /* the record the running load or write names, set by its entry */
+    uint32_t walk[AM_STORAGE_MAX_CLUSTERS];         /* guard 1's walk        */
+#else
+    uint32_t sectors[AM_STORAGE_MAX_SECTORS];
+    uint32_t n_sectors;
+    uint32_t clusters[AM_STORAGE_MAX_CLUSTERS];
+    uint32_t n_clusters;
+    uint32_t walk[AM_STORAGE_MAX_CLUSTERS];         /* guard 1's walk        */
+    uint32_t dir_sect;
+    int      have_dir_sect;
+    uint32_t cluster_bytes;
+    int      loaded;
+#endif
+''')
+# the load's signature, its record check and its record binding (spec 4.2)
+rep('''int am_storage_load(const am_storage_blockdev_t *bd,
+                    const am_storage_env_t *env,
+                    const char *name,
+                    const am_storage_medium_view_t *medium,
+                    uint64_t stop_start_us)
+{''', '''#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D4.2; spec 4.2): the load into record `rec` (0..3); the unit-less am_storage_load below is record 0 */
+int am_storage_load_rec(const am_storage_blockdev_t *bd,
+                        const am_storage_env_t *env,
+                        unsigned rec,
+                        const char *name,
+                        const am_storage_medium_view_t *medium,
+                        uint64_t stop_start_us)
+#else
+int am_storage_load(const am_storage_blockdev_t *bd,
+                    const am_storage_env_t *env,
+                    const char *name,
+                    const am_storage_medium_view_t *medium,
+                    uint64_t stop_start_us)
+#endif
+{''')
+rep('''        medium == NULL || medium->bytes == NULL) {
+        return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+    nlen = st_len(name);''', '''        medium == NULL || medium->bytes == NULL) {
+        return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+#ifdef AM_EXT_DRIVES
+    if (rec >= AM_STORAGE_RECS) {
+        return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);   /* spec 4.2: a record outside 0..3 */
+    }
+#endif
+    nlen = st_len(name);''')
+rep('''    /* A new load discards the old one's record and the old mark. */
+#ifdef AM_EXT_DRIVES
+    g.r->loaded = 0;
+    g.r->have_dir_sect = 0;
+    g.r->n_sectors = 0u;
+    g.r->n_clusters = 0u;
+#else
+    g.loaded = 0;
+    g.have_dir_sect = 0;
+    g.n_sectors = 0u;
+    g.n_clusters = 0u;
+#endif
+    g.has_prev = 0;
+    g.has_cur = 0;
+    g.has_mark = 0;
+''', '''    /* A new load discards the old one's record and the old mark. */
+#ifdef AM_EXT_DRIVES
+    /* R0571 (spec 4.2): a load into record u discards record u only; the CONV-SD8 words are record 0's (review N2-3) */
+    g.r = &g.rec[rec];
+    g.r->loaded = 0;
+    g.r->have_dir_sect = 0;
+    g.r->n_sectors = 0u;
+    g.r->n_clusters = 0u;
+    if (rec == 0u) {
+        g.has_prev = 0;
+        g.has_cur = 0;
+        g.has_mark = 0;
+    }
+#else
+    g.loaded = 0;
+    g.have_dir_sect = 0;
+    g.n_sectors = 0u;
+    g.n_clusters = 0u;
+    g.has_prev = 0;
+    g.has_cur = 0;
+    g.has_mark = 0;
+#endif
+''')
+rep('''    g.mark = (medium->generation != NULL) ? *medium->generation : 0u;
+    g.has_mark = 1;                               /* §5.2, I-SD11 */
+    g.bd = NULL;
+''', '''#ifdef AM_EXT_DRIVES
+    if (rec == 0u) {                              /* R0571 (spec 4.2, N2-3): set by a load into record 0 only */
+        g.mark = (medium->generation != NULL) ? *medium->generation : 0u;
+        g.has_mark = 1;                           /* §5.2, I-SD11 */
+    }
+#else
+    g.mark = (medium->generation != NULL) ? *medium->generation : 0u;
+    g.has_mark = 1;                               /* §5.2, I-SD11 */
+#endif
+    g.bd = NULL;
+''')
+# the write's signature, its record check and binding (spec 4.2)
+rep('''int am_storage_write_sectors(const am_storage_blockdev_t *bd,
+                             const am_storage_medium_view_t *medium,
+                             uint32_t first_sector, uint32_t count)
+{''', '''#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D4.2; spec 4.2): the write through record `rec` (0..3); the unit-less am_storage_write_sectors below is record 0 */
+int am_storage_write_sectors_rec(const am_storage_blockdev_t *bd,
+                                 unsigned rec,
+                                 const am_storage_medium_view_t *medium,
+                                 uint32_t first_sector, uint32_t count)
+#else
+int am_storage_write_sectors(const am_storage_blockdev_t *bd,
+                             const am_storage_medium_view_t *medium,
+                             uint32_t first_sector, uint32_t count)
+#endif
+{''')
+rep('''            || medium->bytes == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+#ifdef AM_EXT_DRIVES
+    if (!g.r->loaded) {''', '''            || medium->bytes == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+#ifdef AM_EXT_DRIVES
+    if (rec >= AM_STORAGE_RECS) {
+        return AM_STORAGE_ERR_ARGUMENT;           /* spec 4.2 */
+    }
+    g.r = &g.rec[rec];
+    if (!g.r->loaded) {''')
+# the new entries and the two spellings
+rep('''/* ==================================================================== */
+/* §6: the spellings                                                     */
+/* ==================================================================== */''', NEW_FUNCS + '''
+/* ==================================================================== */
+/* §6: the spellings                                                     */
+/* ==================================================================== */''')
+rep('''        "sync",
+        "close"
+    };''', '''        "sync",
+        "close"
+#ifdef AM_EXT_DRIVES
+        ,
+        "absent",
+        "no-identity"
+#endif
+    };''')
+open(P, 'w', encoding='utf-8').write(t)
+print('am_storage_rpi4.c: hand edits applied')
+
+# REVISION 2 (2026-11-25, Gate 3): after this script, one hand edit: the _Static_assert of sizeof(struct am_storage_rec) == 14104u after the
+# struct (the figure tools/check_rpi4_boot_image.sh's XD term uses, spec 9.1). Recorded here.
