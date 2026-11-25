@@ -556,8 +556,8 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
      every NEW test lives in releases/R0572_External_Drives_Menu/tests/.
 13.5 tests/check_flip_mbox.sh, check_fatfs_call_sites.sh, check_input_boundary.sh: unchanged (no mailbox caller, no f_* site, no input change).
 13.6 tools/check_rpi4_boot_image.sh: the .bss bound is R0571's (ADR-0092 D9.1); its read-route and write-route clauses unchanged.
-13.8 [REV4, C-9] THE NEW SCRIPTS (1.2): releases/R0572_External_Drives_Menu/tests/host/hotloop_r0572.sh, tests/target/build_shipped_r0572_off.sh, tests/host/build_identity_r0572.sh, tests/host/mutate_r0572.sh; no edit of another release's script.
 13.7 The state file's register and the verify list gain R0572's tests (CMakeLists.txt, an R0572 block appended after R0571's, not adjacent to R0568's).
+13.8 [REV4, C-9] THE NEW SCRIPTS (1.2): releases/R0572_External_Drives_Menu/tests/host/hotloop_r0572.sh, tests/target/build_shipped_r0572_off.sh, tests/host/build_identity_r0572.sh, tests/host/mutate_r0572.sh; no edit of another release's script.
 
 ======================================================================
 14. TESTS, MUTANTS (Gate 3 writes them in releases/R0572_External_Drives_Menu/tests/; ALL decidable on the host; each is WRITTEN BEFORE its code and
@@ -643,7 +643,7 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
       M34 [REV4, C-6 (a)] am_fb_panel_set_row ignores the span in its diff (a selection move leaves row 0's cells unchanged: only the span marks it stale)  -> T-XD-PANEL (d)
       M35 [REV4, C-6 (b)] a stamp in the future (now < last_write) counts as written   -> T-XD-LIGHT (b)
       M36 [REV4, C-6 (c)] each deny term of 9.1 dropped from the computed default in turn (USB_HOST, VSYNC_PROBE, CORES_K, NO_MUSIC, the layout term; BOARD_HASH added as a deny term)  -> T-DEFAULT
-      M37 [REV4] the hoisted ink/paper arrays not recomputed when only the span changes -> T-XD-PANEL (d), (d2)
+      M37 [REV4; MC-7 reworded] the ink/paper arrays computed without the span term -> T-XD-PANEL (d), (d2)
       M38 [REV4, N-4] the REFUSED_INDRIVE / REFUSED_IDENT log line missing or without the drive   -> T-XD-TAKE
       M39 [REV4, C-6 (d)] the name-byte mapping dropped (a byte 0x05 in a name reaches the cell)  -> T-XD-FONT (c), T-XD-IDENT
 

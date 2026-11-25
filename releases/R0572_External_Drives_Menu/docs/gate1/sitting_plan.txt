@@ -1,4 +1,4 @@
-R0572 - PIANO DELLA SEDUTA (quattro avvii) - REVISIONE 4 (dopo il Gate 2 cieco, 2026-11-25; seguita da: bozza revisione 2, Gate 1, 2026-11-25 (rev. 3: l'icona è di due caselle, tua risposta "b"; la forma scrittura è ARANCIONE, in blu sulla scheda scelta, tue parole del 2026-11-25; la riga 5 e il passo c2 cambiano di conseguenza)
+R0572 - PIANO DELLA SEDUTA (quattro avvii) - REVISIONE 4 (dopo il Gate 2 cieco, 2026-11-25; precedute da: bozza revisione 2, Gate 1, 2026-11-25; rev. 3: l'icona è di due caselle, tua risposta "b"; la forma scrittura è ARANCIONE, in blu sulla scheda scelta, tue parole del 2026-11-25; la riga 5 e il passo c2 cambiano di conseguenza)
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, solo dopo la tua ratifica e dopo che R0568 e R0571 sono su main; il
 Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda e sul Pi sono tuoi: io non

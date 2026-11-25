@@ -21,10 +21,10 @@ COSA FANNO I TESTI
    cambia la tua D1 a "spia solo come forma" solo per la forma scrittura). Il ritmo, corretto dopo il Gate 2: la mezza-durata è 4 campi (79,9 ms), cioè 12,5 cambi al secondo e un
    lampeggio completo (acceso-scrittura-acceso) ogni 8 campi, circa 6,3 lampeggi al secondo [CALCOLO]. La tua D2 a dice "cambia ogni 4 quadri (circa 6 volte al secondo)": la leggo come
    mezza-durata di 4 campi e "6 volte" come lampeggi completi, l'unica lettura in cui le due cifre tornano [CONVENZIONE]; la tua risposta non è stata cambiata. Il lampeggio e l'arancione
-   NON sono dell'hardware (nessuna fonte: il colore e il cablaggio della spia dell'A500 non sono in nessuna fonte letta): l'ADR lo dichiara. Spia letta e disegnata solo a menu aperto.
+   NON sono dell'hardware (nessuna fonte: il colore e il cablaggio della spia dell'A500 non sono in nessuna fonte letta): l'ADR lo dichiara. Spia letta e disegnata solo a menu aperto [CONVENZIONE, la tua risposta 2 e la specifica 6.6].
 4. La voce già in un altro drive (D4 a): nella lista "(in DF1)" accanto al nome; Invio su quella voce è rifiutato subito ("<nome> is in DF1"), senza espellere niente. Il controllo vero, sul
    FILE e non sul nome, resta quello dell'ADR-0092 già ratificato; se la lettura fallisce: "cannot read <nome> on the card". Ogni rifiuto scrive una riga nel log [CONVENZIONE].
-5. L'interruttore (D7 a): le immagini di serie e di misura (F, H, e quelle che misurano la serie, come la sonda del core 0) hanno i drive acceso di serie; sono SPENTE le immagini di ricerca e
+5. L'interruttore (D7 a): le immagini di serie e di misura (F, H, e quelle che misurano la serie, come la sonda del core 0) hanno i drive acceso di serie [CONVENZIONE, vedi (A1-i), (A1-ii)]; sono SPENTE le immagini di ricerca e
    di banco (le stesse che l'opzione dei core esclude) e quelle con la USB nativa. Con -DAMINDS_EXT_DRIVES=OFF la ricetta di R0569 (releases/R0569_Disk_Menu_Long_Names/tests/target/
    build_shipped_r0569.sh) più quel solo flag deve dare un file IDENTICO byte per byte a kernel8-r0569-shipped.img (sha256 daf1645b...8c0a): la stessa ricetta l'ha già dato a R0568
    [CODICE: releases/R0568_USB_Enumeration/docs/gate3_a2/identity_record_ef6613bc.txt righe 8, 21, 38-39]; lo prova il Gate 3, e se non riesce la release torna indietro (non si attenua).
@@ -87,7 +87,7 @@ A1, la macchina e l'opzione:
 (A1-iv) Il ciclo caldo (12.9) si confronta spento contro acceso sullo stesso albero, con la ricetta di serie, non contro il commit di base: la domanda è che cosa fa l'interruttore. [CONVENZIONE]
    Se rifiuti: si confronta anche contro la base.
 (A1-v) Il segno "ext-drives=on" nel banner sta dopo "disk-menu=on" e prima di "disk="; la dichiarazione dell'opzione sale sopra il punto dove il banner si congela. [CONVENZIONE] Se rifiuti: altra posizione.
-(A1-vi) Il campo nella riga di stato con i contatori twosel e pbon_sel3 (un obbligo di R0570): lo scrive il Gate 3; se serve una funzione di lettura in più si aggiunge con una nota datata.
+(A1-vi) Il campo nella riga di stato con i contatori twosel e pbon_sel3 (un obbligo di R0570): lo scrive il Gate 3; se serve una funzione di lettura in più si aggiunge con una nota datata. [CONVENZIONE] Se rifiuti: nessun campo, e l'obbligo di R0570 (C2-4) resta aperto.
 (A1-vii) La prova dell'identità (punto 5): la ricetta di R0569 più un flag, in uno script nuovo di questa release (l'originale non si tocca). [CONVENZIONE] Se rifiuti: si modifica la ricetta di R0569.
 
 CHE COSA RESTA FUORI, O NON SO
