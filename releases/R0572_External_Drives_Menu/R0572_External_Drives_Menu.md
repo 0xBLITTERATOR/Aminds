@@ -1,11 +1,11 @@
 # R0572 - External drives in the F12 menu: four tabs on F1-F4, a drive light per tab, the shipped image switched, the milestone's one sitting (External Drives P3)
 
-**Status (2026-11-25): Gate 0 DONE** (`docs/gate0_research.txt`); **next: his answers to Q1-Q7** (`docs/gate0/domande.txt`), then the Gate 1 drafts (ADR-0086 Amendment A3, ADR-0091 Amendment A1, the specification) for a blind Gate 2. DRAFT; nothing ratified; no src/ change; nothing on the board; nothing delivered. The shipped image stays `kernel8-r0569-shipped.img`.
+**Status (2026-11-25): Gate 0 DONE** (`docs/gate0_research.md`); **next: his answers to Q1-Q7** (`docs/gate0/domande.md`), then the Gate 1 drafts (ADR-0086 Amendment A3, ADR-0091 Amendment A1, the specification) for a blind Gate 2. DRAFT; nothing ratified; no src/ change; nothing on the board; nothing delivered. The shipped image stays `kernel8-r0569-shipped.img`.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), Roadmap v2.4 §9B. P3 of three, the last. It runs beside SIMD Paths and Native USB Input (his R3, "a: in parallelo ora (Recommended)"). Release numbers are one sequence across the open milestones.
 
 **Model:**
-- **Sonnet at Gates 1 to 5**, by rule 11 of `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`: Gate 0 found no genuinely new architecture or state (`docs/gate0_research.txt` section 13). The tabs extend ADR-0086's ratified hand-off; the light is one read-only machine entry ADR-0091 D6.2 already deferred to P3; the per-drive swap and the profile choice are P2's, the machine state P1's, both reviewed on Opus. The blind Gate 2 is a fresh Sonnet reviewer.
+- **Sonnet at Gates 1 to 5**, by rule 11 of `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`: Gate 0 found no genuinely new architecture or state (`docs/gate0_research.md` section 13). The tabs extend ADR-0086's ratified hand-off; the light is one read-only machine entry ADR-0091 D6.2 already deferred to P3; the per-drive swap and the profile choice are P2's, the machine state P1's, both reviewed on Opus. The blind Gate 2 is a fresh Sonnet reviewer.
 - One named escalation (rule 13's second bullet): a finding of 12.9's comparison, `check_cck_structure.sh` or boot 1's rule L that R0563's D-A3.8 and R0565's D-A3.1 cannot explain goes, alone, to `gate-deep-investigation`, the reason recorded.
 - **Gate 0 ran on Opus 5.5**, the model the subagent was given: a recorded rule-14 deviation, as at P1 (R0570) and P2 (R0571).
 
@@ -13,10 +13,10 @@
 
 - The Roadmap's P3 row (`Aminds_Strategic_Roadmap_v2.4.md` §9B): "the menu's four tabs and the light per tab (ADR-0086 Amendment A3), the light's glyph drawn by the project and approved by him; the shipped image switched; the milestone's one sitting and its acceptance".
 - His request (2026-11-24), verbatim: "nel frattempo pensa pure a creare nel panello F12: 1. la gestione di almento 4 floppy (pensavo ad un sistema tipo tab, selezionalbili con F1, F2, F3, F4). 2. accoanto al titolo del tab un piccolla icona a forma di  floppy che indica in qualche modo (es. lampeggio intemittente?)  se Aminds sta leggendo/scrivendo sul floppy."
-- His answers that fix P3 (`docs/gate0_research.txt` section 2): "a: motore, più segno di scrittura (Recommended)"; "a: solo nel menu, per ora (Recommended)"; "a: solo DF0, gli altri a scelta (Recommended)"; R4 b and R5 a (one sitting, four boots); M1 b (the option off until P3); 12.9 "b: spostarlo a P3 (Recommended)"; R0571's B1 a, B2 b, S1 a, S2 a, W1 a, C-3 a and X1 "a: niente menu fino a P3 (Recommended)".
+- His answers that fix P3 (`docs/gate0_research.md` section 2): "a: motore, più segno di scrittura (Recommended)"; "a: solo nel menu, per ora (Recommended)"; "a: solo DF0, gli altri a scelta (Recommended)"; R4 b and R5 a (one sitting, four boots); M1 b (the option off until P3); 12.9 "b: spostarlo a P3 (Recommended)"; R0571's B1 a, B2 b, S1 a, S2 a, W1 a, C-3 a and X1 "a: niente menu fino a P3 (Recommended)".
 - R0570 (P1) FROZEN 2026-11-24; R0571 (P2) RATIFIED 2026-11-24, its Gate 3 in progress, not merged.
 
-## What Gate 0 found (`docs/gate0_research.txt`)
+## What Gate 0 found (`docs/gate0_research.md`)
 
 - **F1-F4 already reach the menu**: while it is open every key is withheld from the guest and given to the menu's decode, whose `default:` ignores F1-F4 (`src/hal/rpi4/am_disk_menu.c:185`); they are raw codes 0x50-0x53 (AHRM node019B, "50-59 Function keys F1-F10"; `src/hal/usbhid/am_keymap.c:50-51`). No input change, no conflict with the guest (section 5).
 - **The light's signals exist per drive**: the motor latch (`am_drive_t.motor`) and the colour clock of the drive's last stored word (`last_write_cck`). ADR-0091 D6.2 deferred their read to P3: one read-only machine entry, read once a field with the menu open only (section 7).
@@ -57,7 +57,7 @@
 
 | Gate | what | model | state |
 |---|---|---|---|
-| 0 | research, the questions, the model decision | Opus (deviation) | **DONE 2026-11-25** (`docs/gate0_research.txt`, `docs/gate0/domande.txt`) |
+| 0 | research, the questions, the model decision | Opus (deviation) | **DONE 2026-11-25** (`docs/gate0_research.md`, `docs/gate0/domande.md`) |
 | 1 | this document, ADR-0086 A3 and ADR-0091 A1 drafts, the specification, the ratification sheet; rule 3's regions against R0571's final text and Native USB P4's if opened | Sonnet | - |
 | 2 | a blind architecture review of both amendments and the specification; his ratification | Sonnet (blind, fresh reviewer) | - |
 | 3 | the tests, then the code, on the host; cut on `main` after R0571's freeze-merge; T-ID, check_cck_structure.sh, 12.9's comparison, the identity of OFF builds (per his Q7), the panel preview (per his Q5), the four images built twice and compared, the run sheet | Sonnet | - |
@@ -100,7 +100,7 @@
 
 ## Dependencies
 
-- **R0571 (P2), ratified, in its Gate 3.** P3 uses its D2-D10 as ratified (`docs/gate0_research.txt` 3.2, P2-1..P2-15): the profile from drives.txt, the boot order, the per-drive records, media and power-on diskettes, one countdown with a target unit, the one-image rule by identity, DF0's menu state kept DF0's, X1's refusal (lifted here), the `df<K>` lines and board_compare.sh's DF1 replay, the .bss bound and the size assertions' XD arm, H1 a's hot-loop script. Gate 3 is cut after R0571's freeze-merge; a dated correction from R0571's Gates 3-4 is followed by P3's Gate 1.
+- **R0571 (P2), ratified, in its Gate 3.** P3 uses its D2-D10 as ratified (`docs/gate0_research.md` 3.2, P2-1..P2-15): the profile from drives.txt, the boot order, the per-drive records, media and power-on diskettes, one countdown with a target unit, the one-image rule by identity, DF0's menu state kept DF0's, X1's refusal (lifted here), the `df<K>` lines and board_compare.sh's DF1 replay, the .bss bound and the size assertions' XD arm, H1 a's hot-loop script. Gate 3 is cut after R0571's freeze-merge; a dated correction from R0571's Gates 3-4 is followed by P3's Gate 1.
 - **Native USB Input P4** (not opened): it amends ADR-0086 D1.1, D2.5's wording and the F12 path; P3 amends D3, D5, D7, D8 and adds the light. Same file, different clauses; the amendment letter by ratification order (A3 if P3 is first). The second of the two to land re-reads rule L on an image carrying both (his R3 a). Rule 3's disjointness check at whichever Gate 1 comes second.
 - **R0568 (Native USB P3)** lands before R0571 (ADR-0092 D13); P3 after R0571.
 - **SIMD Paths:** R0561 held; no shared code.

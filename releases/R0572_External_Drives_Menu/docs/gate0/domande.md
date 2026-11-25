@@ -7,7 +7,7 @@ motore di quel drive gira (come sull'A500, AHRM node018F) e lampeggia quando l'A
 aggiunta); si legge una volta per quadro e solo a menu aperto. P3 accende i drive esterni nell'immagine consegnata; la seduta resta
 di quattro avvii, come hai scelto. Già deciso da te e non richiesto di nuovo: F1-F4 scelgono la scheda; un cambio disco alla volta;
 quattro avvii in una seduta; "not connected" in inglese come gli altri testi del menu (come nella Roadmap che hai approvato).
-Ricerca completa: releases/R0572_External_Drives_Menu/docs/gate0_research.txt.
+Ricerca completa: releases/R0572_External_Drives_Menu/docs/gate0_research.md.
 
 
 Domanda 1. Come si vede la riga delle schede?

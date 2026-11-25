@@ -527,7 +527,7 @@ finding is stated above so that it can be checked.
 
 
 =====================================================================================================================================
-14. QUESTIONS FOR HIM (docs/gate0/domande.txt, in Italian)
+14. QUESTIONS FOR HIM (docs/gate0/domande.md, in Italian)
 =====================================================================================================================================
 
 Q1 the tab row's look (6.1); Q2 the blink's rhythm and whether the help row declares it (7.3; R0570 I2, I3); Q3 which tab F12 opens on
