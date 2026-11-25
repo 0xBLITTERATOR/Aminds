@@ -1,6 +1,15 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-25, back to Gate 1): Gate 3 DONE (verify PASS, VERIFY_EXIT=0, 35,055 PASS at aed77d0c; the S2 image
+a60f5041...6ab8; docs/gate3_record.md). Sitting S2 sat 2026-11-25 and read FAIL (T3, T5): the mouse delivered (2,444
+reports), the keyboard (a wireless receiver, 3151:4011, his "senza fili (ricevitore)") and the joystick did not, nor the
+replugged joystick; rule L held in all 109 windows (information); docs/gate4/s2_record.md, s2_investigation.md,
+risposte_s2.md. His correction "a: torna al Gate 1 (Recommended)": R0568 returns to Gate 1 with ADR-0090 Amendment A2,
+DRAFT 1, PROPOSED, texts only, no code (docs/adr_0090_a2_draft.txt; specs/usb_host_rev6_delta.txt; the S2b plan
+docs/gate4/sitting_plan_s2b.txt; his sheet docs/gate4/ratifica_a2.txt). Next: A2's blind Gate 2, then his ratification,
+then placement and Gate 3 on A2, then sitting S2b (one boot). (2026-11-25: the status below said Gate 3 was part done,
+true only until Gate 3 was completed, S2 sat and his correction. Fixed, not worked around.)
 Status (2026-11-24, Gate 3 part done): the worker, core 0's unit, the fake and T-ENUM (32 of 32), T-ENC-U, T-INTV committed
 (b32cfabc), not built by any image yet; check_flip_mbox.sh amended (part 1). Finding G3-F1 blocks the S2 image and is his (the log
 drain inside the status line); G3-F2 and G3-F3 recorded. What remains is listed in docs/gate3_record.md section 5. (2026-11-24: the
