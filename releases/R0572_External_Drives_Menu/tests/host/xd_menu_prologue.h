@@ -43,4 +43,12 @@ int am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb) { (void)fb; return g_
 static am_status_t (*const g_real_light)(const am_machine_t *, unsigned, am_drive_light_t *) = am_machine_drive_light_unit;
 static am_status_t t_light(const am_machine_t *m, unsigned u, am_drive_light_t *o) { g_light_calls++; return g_real_light(m, u, o); }
 #define am_machine_drive_light_unit t_light
+#ifdef AMINDS_BOARD_HASH
+/* the hash image's view: main.c compiles g_swap_unit and ks_xd_tag only without AMINDS_BOARD_HASH, but R0571's extracted swap text (which this harness compiles whole, as R0571's
+ * does) names them; the stand-ins let it compile - the hash branch of ks_dm_take never reaches them */
+static uint8_t g_swap_unit;
+static void uart0_puts(const char *s);
+static void put_dec(uint64_t v);
+static void ks_xd_tag(const char *tag, uint8_t unit);
+#endif
 #endif

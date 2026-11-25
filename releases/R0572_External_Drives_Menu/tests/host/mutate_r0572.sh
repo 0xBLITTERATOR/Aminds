@@ -117,12 +117,14 @@ M = [
  ("M37", lambda: once(FB, "if (attr == AM_FB_PANEL_ATTR_BAR || (c >= c0 && c < c1)) {", "if (attr == AM_FB_PANEL_ATTR_BAR) {"), ["panel"]),
  ("M38a", lambda: once(MAIN, '    uart0_puts("[R0572] df");\n    put_dec((uint64_t)unit);\n    uart0_puts(" disk change NOT taken: ");', '    uart0_puts("[R0572] ");\n    uart0_puts(" disk change NOT taken: ");'), ["take"]),
  ("M38b", lambda: once(MAIN, '    uart0_puts("[R0572] df");\n    put_dec((uint64_t)unit);\n    uart0_puts(" disk change NOT taken: ");\n    uart0_puts(want);', '    uart0_puts(want);'), ["take"]),
+ ("M40", lambda: once(MAIN, "    if (hv->req_unit != 0u) {                                   /* R0572 (spec 5.1 (2)): the line names the drive after its tag */", "    if (0) {"), ["take-hash"]),
  ("M39", lambda: once(MENU, "((unsigned char)s[i] < 0x20u) ? (char)AM_DM_CELL_CUT : s[i];", "((unsigned char)s[i] < 0x20u && (unsigned char)s[i] > 6u) ? (char)AM_DM_CELL_CUT : s[i];"), ["panel", "menu"]),
 ]
 
 def kill(k):
     if k == "menu":    return sh("cd %s && nice -n 19 cmake --build . -j3 --target test_xd_menu > build.log 2>&1 && ./test_xd_menu" % B)
     if k == "take":    return sh("cd %s && nice -n 19 cmake --build . -j3 --target test_xd_take > build.log 2>&1 && ./test_xd_take" % B)
+    if k == "take-hash": return sh("cd %s && nice -n 19 cmake --build . -j3 --target test_xd_take_hash > build.log 2>&1 && ./test_xd_take_hash" % B)
     if k == "light":   return sh("cd %s && nice -n 19 cmake --build . -j3 --target test_xd_light > build.log 2>&1 && ./test_xd_light" % B)
     if k == "panel":   return sh("cd %s && bash %s/%s/run_xd_panel_tests.sh" % (B, T, HOST))
     if k == "default": return sh("bash %s/%s/check_ext_drives_default.sh" % (T, HOST))
@@ -134,7 +136,7 @@ rc, out = sh("cd %s && nice -n 19 cmake -S %s -B . > cfg.log 2>&1" % (B, T));
 if rc: print("[FAIL] cmake configure of the scratch tree failed"); sys.exit(2)
 # the unmutated tree must pass every killer first
 base_ok = True
-for k in ("menu", "light", "take", "panel", "default", "obs"):
+for k in ("menu", "light", "take", "take-hash", "panel", "default", "obs"):
     rc, out = kill(k)
     print("  baseline %-8s %s" % (k, "PASS" if rc == 0 else "FAIL"))
     if rc: base_ok = False; print(out[-600:])

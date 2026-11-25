@@ -54,6 +54,9 @@ LE SEI RIGHE CHE MI DICI (si/no, con una parola se no)
   6 L'icona va bene (forma e leggibilita', nelle tre forme; sulla scheda scelta SCRITTURA e' blu come ACCESO e solo la forma li distingue: guarda che il lampeggio li' si veda). Se no: che cosa cambieresti.
   Piu', come sempre: "nessun rallentamento e nessun crepitio, si/no".
 
+IL CONTROLLO DI STRUTTURA (check_cck_structure.sh --verify, sul commit di questa immagine F): legge DIFFERS (SC1 enter_one_cck.part.0: 2800 -> 3128 istruzioni; SC2 tre funzioni cambiate;
+  docs/gate3/cck_structure_verify.txt). Per ADR-0023 D-A3.8 punto 4 l'AVVIO 1 e' percio' la riga Spooky Town richiesta: la regola L la decide. Se la regola L non regge, la release torna al Gate 1.
+
 COME SI LEGGE OGNI LOG (sul PC; il lettore e' releases/R0572_External_Drives_Menu/tests/target/read_sitting_r0572.py; i criteri sono quelli del piano, scritti prima)
   HOST=/home/francesco/aminds-build/r0572-images/host-build        (refexport_xd, refexport_new e oracle, costruiti dallo STESSO commit dell'immagine H: stesso id)
   ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom      WB=<la COPIA del Workbench, il file originale che hai copiato sulla scheda>

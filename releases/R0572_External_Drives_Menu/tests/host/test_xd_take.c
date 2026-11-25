@@ -10,6 +10,9 @@
 #include "../../../R0571_External_Drives_Board/tests/host/test_xd_driver.c"
 #undef main
 
+#ifdef AMINDS_BOARD_HASH
+static void ks_xd_tag(const char *tag, uint8_t unit) { uart0_puts(tag); if (unit >= 1u) { uart0_puts("df"); put_dec((uint64_t)unit); uart0_puts(" "); } }
+#endif
 static am_dm_outcome_t g_out_o;
 static unsigned g_out_aux;
 static void hstep(void) { am_disk_menu_host_step(&g_menu, &g_port); }

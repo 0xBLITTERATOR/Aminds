@@ -254,6 +254,8 @@ appended to docs/adr/0091-external-drives-profile.md after its Revision log, and
   (guest.c's status line does it; this entry does not require it).
 - `now_cck` is the `now` with which the drive stamps `last_write_cck`: [REPO] the XD branch of the bus's boundary loop sets `uint64_t now = bus->timing->cck` (am_bus.c:232) and passes it to am_drive_word_boundary_ex (:255); the #else branch passes `bus->timing->cck` too (:271-272). [A rev 2 HYPOTHESIS, now REPO: blind review N-6.]
 
+> **[Dated note 2026-11-25, Gate 3 of R0572, under A1.7 (A1-vi) and spec 9.4: the entries of A1.1 are TWO.]** The status-line field for the counters twosel and pbon_sel3 (R0570's C2-4) is read through a second read-only entry of the same kind, `am_status_t am_machine_xd_counters(const am_machine_t *machine, uint32_t *out_twosel, uint32_t *out_pbon_sel3)` (AM_EXT_DRIVES only; NULL arguments INVALID_ARGUMENT, a machine not initialised NOT_INITIALIZED; it writes nothing), so that guest.c reads no struct member for it (A1 Context 2). No other change to A1.
+
 **A1.2 The option's default (D3.4's sentence and M1 b's "until P3"); [rev 4: NARROWED, blind review C-1; session choice (A1-i)].** AMINDS_EXT_DRIVES becomes a COMPUTED default, once, at the first configure, on the pattern of AMINDS_SMP_CORES's (src/hal/rpi4/CMakeLists.txt:270-288): ON only for the shipped configuration and the images that measure it, OFF for every research, bench and instrument option that SMP_CORES's own condition excludes. Spelled:
 
     set(_aminds_xd_default OFF)
