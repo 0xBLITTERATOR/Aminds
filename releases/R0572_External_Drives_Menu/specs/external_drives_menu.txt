@@ -1,7 +1,9 @@
 R0572 SPECIFICATION - The F12 menu's four tabs on F1-F4, the drive lights, the shipped image switched, the one sitting (External Drives P3)
 ==============================================================================================================================================
 
-Revision 1, 2026-11-25, Gate 1 draft for a blind Gate 2. NOT ratified. Nothing here binds until Francesco ratifies it (Manifest 6.3).
+Revision 2, 2026-11-25 (revision 1, the same day, had a ONE-cell icon). REVISED 2026-11-25 ON HIS ANSWER to the preview, as received: "b: due caselle, piu larga (Recommended)"
+(docs/gate0/risposte.md at 28b4313e): the light is a TWO-cell icon, six glyphs at the codes 0x01-0x06, the tab pitch eleven cells. Every change below is marked
+"[REV 2026-11-25, his b]". Gate 1 draft for a blind Gate 2. NOT ratified. Nothing here binds until Francesco ratifies it (Manifest 6.3).
 Governs (normative text, where the two disagree the ADR wins): docs/adr/0086-disk-menu.md Amendment A3 (draft: docs/adr_0086_a3_draft.txt)
 and docs/adr/0091-external-drives-profile.md Amendment A1 (draft: docs/adr_0091_a1_draft.txt). This file is the specification of what
 the code and the tests do under them. Each item names the clause it implements ("A3.n" = ADR-0086 A3's decision n; "A1.n" = ADR-0091 A1's).
@@ -21,6 +23,7 @@ here needs them. "[DECIDE-G3]" marks a spelling or a placement left to Gate 3 wi
 
 His answers that fix this text (docs/gate0/risposte.md, 2026-11-25, verbatim there; all seven "a ... (Recommended)"):
   D1 a  the selected tab in inverse (the cursor bar's colours), the light as a shape only, drawn in three forms (off, lit, write);
+  D5 b' 2026-11-25, on the preview (his words above): the icon takes two adjacent cells (a squarer diskette; the three forms told apart better; six drawings, a tab one cell wider);
   D2 a  the blink changes every 4 fields and continues for 8 fields after the last write; no legend on the panel; the ADR declares it is
         not hardware;
   D3 a  the menu always opens on DF0;
@@ -51,7 +54,7 @@ board-hash image (AMINDS_BOARD_HASH).
 1.2 Regions touched (rule 3, CONCURRENT_RELEASE_PROTOCOL.md; re-checked against R0568's and R0571's final text at Gate 3, ADR-0092 D13.3, and
     against Native USB P4's declared regions if P4 has opened by then, else at P4's Gate 1 against these):
       src/hal/rpi4/am_disk_menu.{c,h}; src/hal/rpi4/am_disk_outcome.h (two enumerators); src/hal/rpi4/am_fb_rpi4.{c,h} (the span);
-      src/hal/rpi4/am_menu_font.{c,h,txt} and tools/gen_menu_font.py (three glyphs); src/hal/rpi4/main.c (ks_menu_step, ks_dm_take, ks_dm_same,
+      src/hal/rpi4/am_menu_font.{c,h,txt} and tools/gen_menu_font.py (six glyphs); src/hal/rpi4/main.c (ks_menu_step, ks_dm_take, ks_dm_same,
       ks_dm_apply, the per-drive words, the light's read); src/hal/rpi4/guest.c (one status-line field, 9.4); src/machine/am_machine.c,
       src/machine/am_drive.c and include/aminds/am_machine.h, am_drive.h (the light entry, A1.1); src/hal/rpi4/CMakeLists.txt (the
       option's default, its declaration above the point where `_img_cfg` freezes, the refusal); tests and checks of section 13.
@@ -73,25 +76,29 @@ board-hash image (AMINDS_BOARD_HASH).
 The grid is unchanged: 80 x 16 cells, 10 list rows a page (am_disk_menu.h:51-54; ADR-0086 D3.3, D4.4). Rows are composed into out[80], cells
 not written are blanks (' '), as dm_fill does today.
 
-2.1 Row 0, THE TAB ROW [CONV (A3-i)]. For tab k = 0..3 the cells 10k .. 10k+9 hold
-        cell 10k+0  ' '
-        cell 10k+1  'F'
-        cell 10k+2  '1' + k
-        cell 10k+3  ' '
-        cell 10k+4  'D'  cell 10k+5 'F'  cell 10k+6 '0' + k
-        cell 10k+7  ' '
-        cell 10k+8  the light cell: for a CONNECTED tab the code 0x01 + (its light form: 0 OFF, 1 LIT, 2 WRITE); for an unconnected tab ' '
-        cell 10k+9  ' '
-    that is " F1 DF0 #  F2 DF1 #  F3 DF2 #  F4 DF3 #" (39 cells to the last '#', the '#' standing for the light cell) with every tab's ten
-    cells kept. Cells 40..77 are blank. The position "n/N" is drawn exactly as today (dm_put_dec_right(out, 78u, n, N), am_disk_menu.c:446-460 and :476): its last character in cell 78, for the SELECTED tab when it is connected (n = cursor + 1, or 0 with an empty catalogue; N the
-    catalogue's count); blank when the selected tab is not connected. Row 0 carries the span of 2.2 and the attribute AM_DM_ATTR_TEXT.
+2.1 Row 0, THE TAB ROW [CONV (A3-i); REV 2026-11-25, his b: eleven-cell tabs, two light cells]. For tab k = 0..3 the cells 11k .. 11k+10 hold
+        cell 11k+0  ' '
+        cell 11k+1  'F'
+        cell 11k+2  '1' + k
+        cell 11k+3  ' '
+        cell 11k+4  'D'  cell 11k+5 'F'  cell 11k+6 '0' + k
+        cell 11k+7  ' '
+        cell 11k+8  the light's LEFT half: for a CONNECTED tab the code 0x01 + 2 f, f the light form (0 OFF, 1 LIT, 2 WRITE); for an unconnected tab ' '
+        cell 11k+9  the light's RIGHT half: the code 0x02 + 2 f; for an unconnected tab ' '
+        cell 11k+10 ' '
+    that is " F1 DF0 ##  F2 DF1 ##  F3 DF2 ##  F4 DF3 ##" (the "##" the two light cells; 44 cells, the last blank at cell 43) with every tab's eleven
+    cells kept. Cells 44..77 are blank. IT FITS: the position "n/N" is drawn exactly as today (dm_put_dec_right(out, 78u, n, N), am_disk_menu.c:446-460
+    and :476): its last character in cell 78 and at most seven cells ("256/256", cells 72..78), so the four tabs (cells 0..43) and the position
+    (cells 72..78) leave cells 44..71 free, 28 cells [ARITH; the preview script asserts the row's 44 cells]. The position is drawn for the SELECTED
+    tab when it is connected (n = cursor + 1, or 0 with an empty catalogue; N the catalogue's count); blank when the selected tab is not connected.
+    Row 0 carries the span of 2.2 and the attribute AM_DM_ATTR_TEXT.
     Reason for [CONV]: ADR-0086 D3.3 says row 0 is "a title row (it names the drive; no product name, version or counter)"; the tab row
-    names every drive and the selected one by its inverse span; "DF0: choose a diskette" is retired with the single-drive menu. The 10-cell
-    pitch makes each tab's span a whole number of cells with one blank at each end.
+    names every drive and the selected one by its inverse span; "DF0: choose a diskette" is retired with the single-drive menu. The 11-cell
+    pitch makes each tab's span a whole number of cells with one blank at each end; the two light cells are the diskette's two halves (8.1).
 2.2 THE SPAN. The composer gains an output, a span (c0, c1) with 0 <= c0 <= c1 <= 80: cells [c0, c1) of the row are drawn in the cursor bar's
-    colours (index 0 on index 3: am_fb_rpi4.c:1249-1270's BAR case) whatever the row's attribute. Row 0's span is [10k, 10k+10) for the selected
-    tab k; every other row's span is (0, 0). [A3.3; his D1 a: the selected tab in inverse with the cursor bar's colours.] The light cell inside
-    the span is drawn by the same rule as any glyph: ink in the foreground colour (index 0 inside the span, index 1 outside it). The light is a
+    colours (index 0 on index 3: am_fb_rpi4.c:1249-1270's BAR case) whatever the row's attribute. Row 0's span is [11k, 11k+11) for the selected
+    tab k [REV 2026-11-25, his b: was [10k, 10k+10)]; every other row's span is (0, 0). [A3.3; his D1 a: the selected tab in inverse with the cursor bar's colours.] The two light cells inside
+    the span are drawn by the same rule as any glyph: ink in the foreground colour (index 0 inside the span, index 1 outside it). The light is a
     SHAPE only (his D1 a): no light form uses a colour of its own; the palette is Workbench 1.3's four colours (am_fb_rpi4.h:125-134).
 2.3 Row 1, THE DRIVE ROW, for the selected tab's drive DFk [CONV, extending ADR-0086 D3.3's rows; DF0's texts are today's]:
       connected, interval running for this unit (the view's pend_unit == k):  "DF<k>: empty - <name> is being inserted"   (the incoming)
@@ -277,7 +284,7 @@ not written are blanks (' '), as dm_fill does today.
     instruction keeps the stamp while am_timing_reset rewinds the clock, am_drive.c:767-771) the drive is not written [CONV]. The 313 is Gate 3's
     to re-read in am_timing.c at B.
 6.4 THE FORM, once a field, in the driver [CONV, his D2 a]:
-        not connected                         -> 0, drawn as ' '
+        not connected                         -> 0, both light cells drawn as ' '
         motor == 0                            -> OFF (0)           (a written drive whose motor latch is 0 is OFF: the light is the latch)
         motor == 1 and not written            -> LIT (1)
         motor == 1 and written                -> WRITE (2) when phase == 1, else LIT (1)         phase = (g_dm_fields >> 2) & 1
@@ -307,77 +314,117 @@ not written are blanks (' '), as dm_fill does today.
     (width - 640) / 2 and rows 128..383) are unchanged: am_fb_rpi4.h:105-134.
 
 ======================================================================
-8. THE FONT: THREE GLYPHS, THEIR CODES, THEIR PROCEDURE (A3.9; ADR-0086 D5; his D1 a, D5 a)
+8. THE FONT: SIX GLYPHS (THE TWO-CELL ICON), THEIR CODES, THEIR PROCEDURE (A3.9; ADR-0086 D5; his D1 a, D5 a and, 2026-11-25, "b: due caselle, piu larga")
 ======================================================================
-8.1 Codes. The light's glyphs are at the codes 0x01, 0x02, 0x03 (OFF, LIT, WRITE), appended to the font's table after the substitute as glyphs
-    96, 97, 98: the table grows from 96 to 99 glyphs and the generator's "96 glyphs in order" rule (tools/gen_menu_font.py:8-14, COUNT :43) grows to
-    99, a declared change [CONV (A3-ii)]. am_menu_font_glyph (am_menu_font.c:977-983) returns the glyph for 0x20..0x7E, the light glyphs for
-    0x01..0x03, and the substitute for every other byte. Reason: every non-printable byte draws the substitute today and a catalogue name keeps
-    its bytes (ADR-0086 D5.1), so the codes below 0x20 are free of any drawing and no printable code is spent.
+8.1 Codes [REV 2026-11-25, his b: six glyphs, was three]. The light is TWO ADJACENT CELLS (a left half and a right half), drawn in three forms; its six
+    glyphs are at the consecutive codes below 0x20
+        0x01 OFF left    0x02 OFF right    0x03 LIT left    0x04 LIT right    0x05 WRITE left    0x06 WRITE right
+    i.e. the left half of form f is 0x01 + 2 f and its right half 0x02 + 2 f, appended to the font's table after the substitute as glyphs 96..101: the
+    table grows from 96 to 102 glyphs [ARITH: 96 + 6] and the generator's "96 glyphs in order" rule (tools/gen_menu_font.py:8-14, COUNT :43) grows to 102, a
+    declared change [CONV (A3-ii)]. am_menu_font_glyph (am_menu_font.c:977-983) returns the glyph for 0x20..0x7E, the six light glyphs for 0x01..0x06, and the
+    substitute for every other byte. Reason for 0x01-0x06: every non-printable byte draws the substitute today and a catalogue name keeps its bytes (ADR-0086
+    D5.1), so the codes below 0x20 are free of any drawing and no printable code is spent; consecutive codes keep "left = 0x01 + 2 f" one expression.
+    Why two cells (his answer): a glyph pixel is 1 column x 2 framebuffer rows, so a 7-column one-cell diskette is 7 wide and 14 tall, a tall narrow shape; two cells
+    give 15 columns x 7 rows = 15 wide and 14 tall on the framebuffer, a square [ARITH], and room to tell the three forms apart.
 8.2 Names cannot draw a light. The composer writes every name byte below 0x20 as AM_DM_CELL_CUT (0x7F), which draws the substitute glyph, the
     same pixels it draws for that byte today (am_menu_font_glyph's last line), so the pixels of every row are unchanged for every name
     (T-XD-FONT proves it against a pinned copy, as A2's H3 did for the row text). Why it is safe to alter the cell and not the pixels: FatFs's
     name parser ends a name at the first character below 0x20 (third_party/fatfs/ff.c:2916) and rejects 0x7F in a long name (:2917), so a
     catalogue name with such a byte could never be opened as written [3P-CODE; INF from the parser]; whether f_readdir can hand such a name to the
     catalogue from a non-conforming volume was not checked, and am_disk_select_add tests only the length (am_disk_select.c:65-67) [REPO]
-    (R-XD-ICONCODE; the mapping makes it harmless either way).
-8.3 The procedure is ADR-0086 D5.3's, applied to three glyphs: (1) the rules first (the file's own, am_menu_font.txt:7-20): cell 8x8; column 7
-    the horizontal gutter; rows 0-6 the body; row 7 empty (only g j p q y use it): the three glyphs obey every mechanical rule the generator
-    checks and use rows 0-6 and columns 0-6; (3) the drawing is the source, '#'/'.' text, the byte table generated; one commit with the
-    statement of what was opened while drawing; (4) font_compare.py is run on the three glyphs against the 8x8 fonts installed, output
-    committed; (5) his judgement. His D5 a changes only WHEN he approves: first on the PC preview (docs/gate1/preview_tabs.png, drawn by
-    docs/gate1/render_preview.py.txt from the proposed text below and the file am_menu_font.txt as it stands), then confirmed on his screen at
-    boot 3. If he asks for a redraw at ratification, the block below changes, this revision is bumped and the preview regenerated.
-8.4 PROVENANCE OF THE PROPOSED DRAWING [(A3-xiii)] (the D5.3 (3) statement, for THIS session's drawing): drawn by Claude (Sonnet 5.5, Gate 1 of R0572,
-    2026-11-25) from the rules of 8.3 alone, iterating three times on this session's own PC-rendered previews. NO FONT FILE AND NO FONT IMAGE WAS
-    OPENED WHILE DRAWING: no /usr/share/consolefonts, /usr/share/fonts or /usr/share/kbd file, no PSF/BDF/TTF/OTF/FON file, no glyph table of
-    src/hal/rpi4/flip_cal.c, no icon set, no web page, no ROM and no ADF. The files read were src/hal/rpi4/am_menu_font.txt (the project's own
-    drawing, for the format and for the preview), tools/gen_menu_font.py and ADR-0086 D5. THIS STATEMENT CERTIFIES ONLY WHAT WAS OPENED, NOT WHAT
-    THE DRAFTER RECALLS (D5.3 (3)): the check that exists for that limit is font_compare.py at Gate 3 (R-DM-FONTCMP), and the last step is his.
-    A 3.5-inch diskette is a public shape (a square body, a notched corner, a shutter and a label); the drawing is a 7 x 7 abstraction of it.
-8.5 THE PROPOSED TEXT for src/hal/rpi4/am_menu_font.txt (NOT placed in src/ at Gate 1; Gate 3 appends it after "@sub substitute", and the
-    generator learns the three headers). Format and rules as the file's own (FORMAT, am_menu_font.txt:75-80). The drawing, seven columns by seven
-    rows in an 8 x 8 cell (a glyph pixel is 1 column x 2 framebuffer rows, so the shape is 7 wide and 14 tall on the framebuffer):
-
-    OFF = a hollow body (outline, shutter notch); LIT = a solid body (the shutter window clear); WRITE = the body half solid, the lower half filled.
-    The blink alternates LIT and WRITE; OFF is the motor stopped.
+    (R-XD-ICONCODE; the mapping makes it harmless either way). Unchanged by the second cell: bytes 0x01-0x06 of a name are mapped like every byte below 0x20.
+8.3 The procedure is ADR-0086 D5.3's, applied to six glyphs: (1) the rules first (the file's own, am_menu_font.txt:7-20): cell 8x8; column 7 the horizontal
+    gutter; rows 0-6 the body; row 7 empty (only g j p q y use it). [REV 2026-11-25, his b: ONE DECLARED EXCEPTION to the gutter rule: the LEFT half of each form
+    (codes 0x01, 0x03, 0x05) may use column 7, because the two cells are one picture and a blank column between them would cut the diskette in two; the RIGHT halves
+    (0x02, 0x04, 0x06) keep column 7 empty, row 7 is empty in all six, and the icon is therefore 15 columns wide (left cell columns 0-7, right cell columns 0-6) and 7 rows tall.
+    The generator knows the six codes and checks exactly this (8.6).] (3) the drawing is the source, '#'/'.' text, the byte table generated; one commit with the
+    statement of what was opened while drawing; (4) font_compare.py is run on the six glyphs against the 8x8 fonts installed, output committed; (5) his judgement.
+    His D5 a changes only WHEN he approves: first on the PC preview (docs/gate1/preview_tabs.png, preview_icon_zoom.png, drawn by docs/gate1/render_preview.py.txt from
+    the proposed text below and the file am_menu_font.txt as it stands), then confirmed on his screen at boot 3. If he asks for a redraw at ratification, the block
+    below changes, this revision is bumped and the preview regenerated.
+8.4 PROVENANCE OF THE PROPOSED DRAWING [(A3-xiii)] (the D5.3 (3) statement, for THIS session's drawing): the one-cell drawing of revision 1 (three glyphs) was drawn
+    by Claude (Sonnet 5.5, Gate 1 of R0572, 2026-11-25) from the rules of 8.3 alone, iterating on this session's own PC-rendered previews, and was SUPERSEDED the
+    same day by his answer "b: due caselle, piu larga"; the six glyphs below were drawn the same way, from the same rules plus the declared exception of 8.3,
+    iterating on the same script's previews (three renders). NO FONT FILE AND NO FONT IMAGE WAS OPENED WHILE DRAWING: no /usr/share/consolefonts, /usr/share/fonts or
+    /usr/share/kbd file, no PSF/BDF/TTF/OTF/FON file, no glyph table of src/hal/rpi4/flip_cal.c, no icon set, no web page, no ROM and no ADF. The files read were
+    src/hal/rpi4/am_menu_font.txt (the project's own drawing, for the format and for the preview), tools/gen_menu_font.py and ADR-0086 D5. THIS STATEMENT CERTIFIES
+    ONLY WHAT WAS OPENED, NOT WHAT THE DRAFTER RECALLS (D5.3 (3)): the check that exists for that limit is font_compare.py at Gate 3 (R-DM-FONTCMP), and the last step is
+    his. A 3.5-inch diskette is a public shape (a square body, a notched corner, a shutter and a label); the drawing is a 15 x 7 abstraction of it.
+8.5 THE PROPOSED TEXT for src/hal/rpi4/am_menu_font.txt (NOT placed in src/ at Gate 1; Gate 3 appends it after "@sub substitute", and the generator learns the six
+    headers). Format as the file's own (FORMAT, am_menu_font.txt:75-80). The drawing: 15 columns by 7 rows across two 8 x 8 cells (a glyph pixel is 1 column x 2
+    framebuffer rows, so the icon is 15 wide and 14 tall on the framebuffer):
+      OFF   = the diskette's outline, the shutter slide solid, the label area an OUTLINED (hollow) rectangle;
+      LIT   = the whole body solid (the motor runs), the shutter slot and a label slit left clear;
+      WRITE = the outline and the shutter slide, the label area filled with a CHECKER of data dots (3 rows): a hollow body with a dotted label, visibly unlike
+              LIT's solid body (the blink alternates the two: solid and dotted) and unlike OFF's empty label.
+    The blink alternates LIT and WRITE; OFF is the motor stopped. Left halves are the odd codes, right halves the even ones.
 
 -----BEGIN PROPOSED GLYPHS (am_menu_font.txt, appended)-----
-@01 light_off
+@01 light_off_left
+########
+#...####
+#...####
+#.######
+#.#.....
+#.######
+########
+........
+
+@02 light_off_right
 #####...
-#.##.#..
-#.....#.
-#.....#.
-#.....#.
-#.....#.
+##...#..
+##....#.
+#####.#.
+....#.#.
+#####.#.
 #######.
 ........
 
-@02 light_lit
+@03 light_lit_left
 #####...
-##..##..
+#####...
+#####...
+########
+###.....
+########
+########
+........
+
+@04 light_lit_right
+.####...
+.#####..
+.######.
 #######.
-#######.
-#######.
+....###.
 #######.
 #######.
 ........
 
-@03 light_write
+@05 light_write_left
+########
+#...####
+#...####
+#..#.#.#
+#.#.#.#.
+#..#.#.#
+########
+........
+
+@06 light_write_right
 #####...
-#.##.#..
-#.....#.
-#.....#.
-#######.
-#######.
+##...#..
+##....#.
+.#.#..#.
+#.#.#.#.
+.#.#..#.
 #######.
 ........
 -----END PROPOSED GLYPHS-----
 
-8.6 gen_menu_font.py (Gate 3): expected_headers() = '20'..'7E', 'sub', '01', '02', '03'; COUNT 99; the check() rules unchanged for the three glyphs
-    (column 7 empty, row 7 empty); the generated table and header carry the three rows and AM_MENU_FONT_COUNT 99 UNDER `#ifdef AM_EXT_DRIVES`
-    (D7 a: without the option the table is today's 96 glyphs, byte for byte, with no #ifdef text left in the preprocessed output); `--check` still
-    compares. check_menu_font.sh (R0564) is amended where it lives (96 -> 96 and 99 by view).
+8.6 gen_menu_font.py (Gate 3) [REV 2026-11-25, his b]: expected_headers() = '20'..'7E', 'sub', '01', '02', '03', '04', '05', '06'; COUNT 102; check() rules: column 7
+    empty in every glyph EXCEPT the codes 01, 03, 05 (a declared exception, 8.3); row 7 empty in all six; the generated table and header carry the six rows and
+    AM_MENU_FONT_COUNT 102 UNDER `#ifdef AM_EXT_DRIVES` (D7 a: without the option the table is today's 96 glyphs, byte for byte, with no #ifdef text left in the
+    preprocessed output); `--check` still compares. check_menu_font.sh (R0564) is amended where it lives (96 -> 96 and 102 by view).
 
 ======================================================================
 9. THE SHIPPED IMAGE SWITCHED (A1.2-A1.4, A3.11, A3.12)
@@ -490,7 +537,7 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
      Left/Right/Return on an unconnected tab change nothing; a request word carries the tab's unit and the cursor's entry; the hand-off words are
      bit-identical to R0564's for unit 0; the owner tags (a [driver] member is never written by the host group); no key reaches the guest while open.
 14.2 T-XD-ROWS (the composer; R0564/R0569's T-MENU method): every row of every tab in every state against a table of expected 80-cell strings and
-     attributes: the tab row's cells and span for each selected tab and every light combination (0x01-0x03 in the right cell, ' ' unconnected); n/N
+     attributes: the tab row's cells and span for each selected tab and every light combination (0x01-0x06 in the two light cells, '  ' unconnected); n/N
      at cell 78 for connected tabs, blank for unconnected; every drive row of 2.3; the "(in DFk)" mark on the right entries and only on them (the
      entry held by the selected drive unmarked; a FOREIGN DF0 marks nothing; the incoming diskette of an interval marked); the cut of a long
      name with and without the mark (the substitute the last name cell, the mark kept); every status text of 2.6 including the two new ones and
@@ -514,8 +561,8 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
      of forms read once a field is OFF, LIT (the motor's spin-up), then LIT/WRITE alternating while the write runs and for 8 fields after, then
      LIT, then OFF after the motor is turned off; DF0's light stays as its own motor says; (d) the closed menu reads nothing (the call count is 0
      over a run with the menu closed).
-14.6 T-XD-FONT / T-XD-PANEL (host): (a) gen_menu_font.py --check with the proposed block in place: 99 glyphs, the rules, the sha256 of the drawing
-     pinned in the test; the three drawings equal 8.5's text; (b) am_menu_font_glyph(0x01..0x03) return them and every other byte below 0x20 and
+14.6 T-XD-FONT / T-XD-PANEL (host): (a) gen_menu_font.py --check with the proposed block in place: 102 glyphs, the rules (column 7 empty but for the left halves 01, 03, 05), the sha256 of the drawing
+     pinned in the test; the six drawings equal 8.5's text; (b) am_menu_font_glyph(0x01..0x06) return them and every other byte below 0x20 and
      above 0x7E returns the substitute; (c) the composer's name bytes below 0x20 become 0x7F and the PIXELS of every row equal a pinned copy of
      R0569's draw for every name byte 0x00-0xFF; (d) the panel's span draws [c0, c1) with fg 0 on bg 3 and only there, a row whose span changes is
      stale, rows without a span are byte-identical to R0564's draw; (e) THE PREVIEW IS THE CODE'S: the panel's C render of the tab row (each
@@ -538,8 +585,8 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
       M5  an unconnected tab takes Return (a request is written)              -> T-XD-KEYS
       M6  the request word's unit shift or mask wrong                         -> T-XD-KEYS, T-XD-TAKE
       M7  the tab change keeps the old status                                 -> T-XD-KEYS, T-XD-ROWS
-      M8  the span ends one cell early / late                                 -> T-XD-ROWS, T-XD-PANEL
-      M9  the light cell index off by one cell                                -> T-XD-ROWS
+      M8  the span ends one cell early / late (11-cell tabs)                                 -> T-XD-ROWS, T-XD-PANEL
+      M9  a light half cell index off by one cell                               -> T-XD-ROWS
       M10 the mark compares <= instead of ==, or marks the selected drive's own entry -> T-XD-ROWS
       M11 the mark drops the incoming diskette of an interval                 -> T-XD-ROWS
       M12 the cut drops the mark                                              -> T-XD-ROWS
@@ -579,7 +626,7 @@ DECLARED IN THE ADR: R-XD-LIGHT (the external drive's light follows its own latc
 HIS CHOICE, ANSWERED: R-XD-PERSIST stays open (his D6 a); its trigger: a sitting row that writes to two drives.
 ANALYSED AT GATE 1: R-XD-USBXD: the combination is not planned (Native USB's option is OFF by default until its P6); refused at configure when both
 are explicit, a deny term of the computed default (A3.11).
-NEW: R-XD-ICONCODE (the light's glyphs at 0x01-0x03; a name byte below 0x20 drawn as the substitute; trigger: a catalogue name with such a byte,
+NEW: R-XD-ICONCODE (the light's six glyphs at 0x01-0x06; a name byte below 0x20 drawn as the substitute; trigger: a catalogue name with such a byte,
 or a font change); R-XD-TABMARK (the "(in DFk)" mark compares indexes, the refusal compares identities; trigger: a mark that disagrees with a
 refusal, e.g. a FOREIGN DF0); R-XD-ICONDRAW (the drawing is a model's, certified only by what was opened; his eye is the last step; trigger: his
 report, or font_compare.py).

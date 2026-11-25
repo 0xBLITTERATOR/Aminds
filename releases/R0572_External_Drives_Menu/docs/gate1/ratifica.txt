@@ -1,8 +1,8 @@
-R0572 - Foglio di ratifica (bozza revisione 1, 2026-11-25, Gate 1, PRIMA del Gate 2 cieco: la versione che ti pongo alla ratifica sarà rivista dopo)
+R0572 - Foglio di ratifica (bozza revisione 2, 2026-11-25, Gate 1, PRIMA del Gate 2 cieco; RIVEDUTA il 2026-11-25 sulla tua risposta "b: due caselle, più larga (Recommended)": l'icona è di DUE caselle: la versione che ti pongo alla ratifica sarà rivista dopo)
 
 Testi: docs/adr_0086_a3_draft.txt (l'emendamento A3 dell'ADR-0086, il menu), docs/adr_0091_a1_draft.txt (l'emendamento A1 dell'ADR-0091, la macchina e
-l'opzione), specs/external_drives_menu.txt (la specifica, revisione 1), docs/gate1/sitting_plan.txt (la seduta di quattro avvii), docs/gate1/preview_tabs.png e
-preview_tabs_1080p.png (l'anteprima dal PC dell'icona, la tua D5 a). Una domanda, in fondo. Modello: Sonnet 5.5 per i Gate 1-5 (regola 11: nessuna
+l'opzione), specs/external_drives_menu.txt (la specifica, revisione 1), docs/gate1/sitting_plan.txt (la seduta di quattro avvii), docs/gate1/preview_tabs.png,
+preview_tabs_1080p.png e preview_icon_zoom.png (l'anteprima dal PC dell'icona, ridisegnata a due caselle: la tua D5 a e la tua risposta "b"). Una domanda, in fondo. Modello: Sonnet 5.5 per i Gate 1-5 (regola 11: nessuna
 architettura nuova); il Gate 0 è girato su Opus (una deviazione registrata).
 Gradi: [FONTE] un passo del manuale ufficiale (AHRM); [CODICE] visto nel repository (file e riga); [DEDOTTO] un nostro ragionamento, con la ragione;
 [CONVENZIONE] una scelta nostra, non un fatto, con la ragione; [IPOTESI] da provare, con la prova nominata.
@@ -14,7 +14,7 @@ COSA FANNO I TESTI, IN PAROLE POVERE
    (collegare un drive si fa con il file sulla scheda SD e un riavvio: già deciso da te, B1 a). I tasti F1-F4 arrivano già al menu e oggi vengono ignorati
    [CODICE: am_disk_menu.c:185; FONTE: node019B, "50-59 Function keys F1-F10"]: nessuna modifica all'input, al pacchetto o al firmware.
 2. La scheda scelta in negativo (D1 a): nei colori della barra del cursore (blu su arancione), con la spia dentro che è solo una FORMA, mai un colore.
-3. La spia (D1, D2): un piccolo floppy disegnato in tre forme, spento / acceso / scrittura (guarda l'anteprima). Spento = il motore del drive è fermo; acceso =
+3. La spia (D1, D2): un piccolo floppy, ora di DUE caselle affiancate (tua risposta "b", 2026-11-25), disegnato in tre forme, spento / acceso / scrittura (guarda l'anteprima e lo zoom). Spento = il motore del drive è fermo; acceso =
    il motore gira [FONTE: node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; che la spia di un drive ESTERNO segua il suo motore
    è una lettura nostra, [DEDOTTO]]; scrittura = acceso e il drive ha scritto una parola negli ultimi 8 campi: la spia alterna "acceso" e "scrittura" ogni 4 campi
    (circa sei volte al secondo) (D2 a). Il lampeggio NON è dell'hardware: non esiste in nessuna fonte, è una nostra aggiunta e l'ADR lo dice [CONVENZIONE]. La spia
@@ -34,12 +34,15 @@ COSA FANNO I TESTI, IN PAROLE POVERE
 
 LE SCELTE DELLA SESSIONE DENTRO LE TUE RISPOSTE (tu non le hai scelte: le ho scelte io, ciascuna con la sua ragione; se ne rifiuti una, cambia quello che è scritto)
 
-(A3-i) La riga delle schede: ogni scheda occupa 10 caselle (" F1 DF0 # "), la scheda scelta è invertita sulle sue 10 caselle, la posizione "n/N" resta a destra, il titolo
-   "DF0: choose a diskette" sparisce. [CONVENZIONE: ADR-0086 chiedeva una riga titolo che nomina il drive; ora nomina tutti.] Se rifiuti: dimmi la riga che vuoi; cambia la
-   specifica (2.1) e un test.
-(A3-ii) I disegni della spia stanno ai codici 0x01, 0x02, 0x03 del font (dopo il glifo "sostituto"; il font passa da 96 a 99 glifi), e ogni byte sotto 0x20 in un nome di
-   dischetto viene mostrato come il quadratino vuoto di sempre, così nessun nome può disegnare una spia e nessun pixel di nessun nome cambia. [DEDOTTO: FatFs chiude un
-   nome al primo carattere sotto 0x20, ff.c:2916, quindi un tale nome non si potrebbe aprire.] Se rifiuti: altri codici o una cella sovrapposta fuori dal testo; più codice.
+(A3-i) La riga delle schede [RIVISTA 2026-11-25, tua risposta "b"]: ogni scheda occupa 11 caselle (" F1 DF0 ## ": sono le 8 di prima più le DUE della spia e una vuota), la scheda
+   scelta è invertita sulle sue 11 caselle, la posizione "n/N" resta a destra (casella 78), il titolo "DF0: choose a diskette" sparisce. Le quattro schede finiscono alla casella 43
+   e "n/N" (al massimo "256/256", 7 caselle) comincia alla 72: restano 28 caselle libere, ci sta [calcolo; lo scrive e lo verifica lo script dell'anteprima]. [CONVENZIONE: ADR-0086
+   chiedeva una riga titolo che nomina il drive; ora nomina tutti.] Se rifiuti: dimmi la riga che vuoi; cambia la specifica (2.1) e un test.
+(A3-ii) I disegni della spia [RIVISTA 2026-11-25, tua risposta "b"]: SEI glifi (la metà sinistra e la destra di spento, acceso, scrittura) ai codici 0x01-0x06 del font (dopo il glifo
+   "sostituto"; il font passa da 96 a 102 glifi), e ogni byte sotto 0x20 in un nome di dischetto viene mostrato come il quadratino vuoto di sempre, così nessun nome può disegnare
+   una spia e nessun pixel di nessun nome cambia. [DEDOTTO: FatFs chiude un nome al primo carattere sotto 0x20, ff.c:2916, quindi un tale nome non si potrebbe aprire.] UNA eccezione
+   dichiarata alla regola del font: la metà SINISTRA può usare la colonna 7 (di norma vuota), perché le due caselle formino un solo disegno senza un buco in mezzo; le metà destre e la
+   riga 7 restano come da regola. Se rifiuti: altri codici o una cella sovrapposta fuori dal testo (più codice), o una linea vuota in mezzo al floppy (senza eccezione).
 (A3-iii) Che cos'è "ha scritto": l'ultima parola scritta dal drive è entro 8 campi lunghi (8 x 313 linee x 227 cicli = 568.408 cicli) dall'orologio della macchina; la fase del
    lampeggio è dal conto dei campi del driver (stessa fase su tutte le schede); con il motore fermo la spia è SPENTA anche se si è appena scritto. [CONVENZIONE: l'8 e il 4 sono
    le tue; il resto è mio.] Se rifiuti: cambia solo la regola di 6.3-6.4 della specifica e due test.
@@ -60,9 +63,11 @@ LE SCELTE DELLA SESSIONE DENTRO LE TUE RISPOSTE (tu non le hai scelte: le ho sce
    quattro tasti nello stesso avvio.] Se rifiuti: l'avvio 1 apre e chiude il menu e basta.
 (A3-xii) La spia si legge con UNA funzione nuova e di sola lettura della macchina (non leggendo la struttura dal driver): è l'ADR-0091 A1. Non cambia lo stato né l'hash.
    [CONVENZIONE: la regola che il progetto già ha per il medium_id.] Se rifiuti: il driver legge i campi, contro quella regola.
-(A3-xiii) Il DISEGNO delle tre icone e le convenzioni dell'anteprima. Il disegno l'ho fatto io, da sole le regole del font, senza aprire nessun font né icona (dichiarato nella
-   specifica 8.4; "certifica solo quello che ho aperto, non quello che ricordo"). L'icona è alta e stretta sullo schermo (7 colonne per 14 righe, perché un pixel del font è
-   1 colonna x 2 righe): è un floppy "in piedi". Se non ti piace: dimmi cosa cambiare (o la versione a due caselle: più larga, più codici); si rifà l'anteprima prima del Gate 2.
+(A3-xiii) Il DISEGNO delle sei metà [RIVISTO 2026-11-25]: il floppy è ora quadrato (15 colonne per 7 righe di glifo = 15 x 14 pixel dello schermo, perché un pixel del font è 1 colonna x
+   2 righe): con la linguetta in alto e l'etichetta in basso. SPENTO = contorno con l'etichetta vuota (un rettangolo); ACCESO = corpo tutto pieno; SCRITTURA = contorno con l'etichetta
+   a puntini (a scacchiera, 3 righe): il lampeggio alterna pieno e a puntini, che si distinguono bene sullo zoom. Il disegno l'ho fatto io, da sole le regole del font, senza aprire
+   nessun font né icona (dichiarato nella specifica 8.4; "certifica solo quello che ho aperto, non quello che ricordo"). Il disegno di una casella è sostituito. Se non ti piace: dimmi cosa
+   cambiare; si rifà l'anteprima prima del Gate 2.
 (A3-xiv) La voce che il drive scelto già tiene non ha il segno; un DF0 con un dischetto "straniero" (non in catalogo) non segna nessuna voce. [CONVENZIONE.] Il rifiuto vero
    resta quello del file. Se rifiuti: si segna anche quella, con una lettura del file in più.
 (A3-xv) Il menu si apre sempre su F1 in ogni immagine, anche in quella hash. [CONVENZIONE su D3 a.]
@@ -81,16 +86,16 @@ IL REGISTRO
 - Si leggono, non si chiudono: R-XD-HOTPLUG, R-0070-SWAP (l'immagine hash rifiuta su ogni scheda), R-XD-BOOTTIME (informazione dagli avvii 3-4), R-DM-PROBE-L, R-DM-CUTSAME.
 - Si dichiarano: R-XD-LIGHT (la spia di un drive esterno segue il suo motore, [DEDOTTO]) e R-XD-BLINK (il lampeggio non è hardware).
 - Restano aperte per tua scelta: R-XD-PERSIST. Analizzata: R-XD-USBXD (rifiutata la combinazione, A3-ix).
-- Nuove: R-XD-ICONCODE (i codici 0x01-0x03), R-XD-TABMARK (il segno confronta gli indici, il rifiuto i file), R-XD-ICONDRAW (il disegno è di un modello; l'ultimo passo è il tuo occhio).
+- Nuove: R-XD-ICONCODE (i codici 0x01-0x06), R-XD-TABMARK (il segno confronta gli indici, il rifiuto i file), R-XD-ICONDRAW (il disegno è di un modello; l'ultimo passo è il tuo occhio).
 
-COME GUARDARE L'ANTEPRIMA: apri docs/gate1/preview_tabs.png (la riga delle schede in tutte le forme e un pannello intero) e preview_tabs_1080p.png (l'immagine intera come sul tuo
+COME GUARDARE L'ANTEPRIMA: apri docs/gate1/preview_icon_zoom.png (le tre forme a due caselle ingrandite 8 volte, normali e dentro la scheda invertita), docs/gate1/preview_tabs.png (la riga delle schede in tutte le forme e un pannello intero) e preview_tabs_1080p.png (l'immagine intera come sul tuo
 schermo a 1080p50, la scheda F2 scelta; un pixel del font è 1 colonna x 2 righe e lo schermo ingrandisce di 2,11 volte). I nomi dei dischetti nell'anteprima sono inventati; nessun
 pixel viene dall'immagine della demo, da un ADF o dalla ROM. La stessa immagine la ridisegna il codice al Gate 3 (T-XD-PANEL (e) li confronta pixel per pixel).
 
 DOMANDA D1 - La ratifica
 
 Ratifichi l'emendamento A3 dell'ADR-0086, l'emendamento A1 dell'ADR-0091 e la specifica (revisione 1), con le tue risposte D1-D7 e le scelte (A3-i)...(A3-xv), compreso il disegno
-dell'icona come lo vedi nell'anteprima?
+dell'icona a due caselle come lo vedi nell'anteprima e nello zoom?
    a: ratifico (Recommended)
    b: ratifico, ma cambio una o più scelte (dimmi quali; per l'icona dimmi cosa non va dell'anteprima)
    c: no, ne parliamo
