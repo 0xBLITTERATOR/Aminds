@@ -1,6 +1,6 @@
 # R0572 - External drives in the F12 menu: four tabs on F1-F4, a drive light per tab, the shipped image switched, the milestone's one sitting (External Drives P3)
 
-**Status (2026-11-25): Gate 0 DONE** (`docs/gate0_research.md`); **next: his answers to Q1-Q7** (`docs/gate0/domande.md`), then the Gate 1 drafts (ADR-0086 Amendment A3, ADR-0091 Amendment A1, the specification) for a blind Gate 2. DRAFT; nothing ratified; no src/ change; nothing on the board; nothing delivered. The shipped image stays `kernel8-r0569-shipped.img`.
+**Status (2026-11-25): Gate 0 DONE** (`docs/gate0_research.md`); **his answers to Q1-Q7 RECEIVED 2026-11-25**, all seven "a ... (Recommended)" (`docs/gate0/risposte.md`); **Gate 1 DRAFTED 2026-11-25** (Sonnet 5.5): `docs/adr_0086_a3_draft.txt` (ADR-0086 Amendment A3), `docs/adr_0091_a1_draft.txt` (ADR-0091 Amendment A1), `specs/external_drives_menu.txt` (revision 1), `docs/gate1/sitting_plan.txt`, `docs/gate1/ratifica.txt` (his sheet, Italian), `docs/gate1/preview_tabs.png` and `preview_tabs_1080p.png` (the icon's PC preview, his D5 a; `docs/gate1/render_preview.py.txt`). **Next: the blind Gate 2** of both amendments and the specification, then his ratification. DRAFT; nothing ratified; no src/ change; nothing on the board; nothing delivered. The shipped image stays `kernel8-r0569-shipped.img`.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), Roadmap v2.4 §9B. P3 of three, the last. It runs beside SIMD Paths and Native USB Input (his R3, "a: in parallelo ora (Recommended)"). Release numbers are one sequence across the open milestones.
 
@@ -58,8 +58,8 @@
 | Gate | what | model | state |
 |---|---|---|---|
 | 0 | research, the questions, the model decision | Opus (deviation) | **DONE 2026-11-25** (`docs/gate0_research.md`, `docs/gate0/domande.md`) |
-| 1 | this document, ADR-0086 A3 and ADR-0091 A1 drafts, the specification, the ratification sheet; rule 3's regions against R0571's final text and Native USB P4's if opened | Sonnet | - |
-| 2 | a blind architecture review of both amendments and the specification; his ratification | Sonnet (blind, fresh reviewer) | - |
+| 1 | this document, ADR-0086 A3 and ADR-0091 A1 drafts, the specification, the ratification sheet; rule 3's regions against R0571's final text and Native USB P4's if opened | Sonnet | **DRAFTED 2026-11-25** (`docs/adr_0086_a3_draft.txt`, `docs/adr_0091_a1_draft.txt`, `specs/external_drives_menu.txt`, `docs/gate1/sitting_plan.txt`, `docs/gate1/ratifica.txt`, `docs/gate1/preview_tabs*.png`); rule 3's regions: R0571's declared (spec-R0571 1.4) re-read, Native USB P4 not opened (spec 1.2-1.3) |
+| 2 | a blind architecture review of both amendments and the specification; his ratification | Sonnet (blind, fresh reviewer) | next |
 | 3 | the tests, then the code, on the host; cut on `main` after R0571's freeze-merge; T-ID, check_cck_structure.sh, 12.9's comparison, the identity of OFF builds (per his Q7), the panel preview (per his Q5), the four images built twice and compared, the run sheet | Sonnet | - |
 | 4 | the host acceptance, then **the sitting** (four boots, his alone), read against the run sheet | Sonnet | - |
 | 5 | the freeze; merged to `main` under rule 4; the new shipped image delivered with the rollback beside it | Sonnet | - |

@@ -1,0 +1,237 @@
+## Amendment A3 (R0572; DRAFT revision 1, 2026-11-25; NOT ratified) - the menu's four tabs on F1-F4, the drive light, the new outcomes, the "(in DFk)" mark, the three glyphs, the selected tab in inverse
+
+Status: DRAFT revision 1 (Gate 1 of R0572), for a blind Gate 2 and then his ratification. Nothing here binds until Francesco ratifies it
+(Manifest 6.3; CLAUDE.md "Architectural Authority"). When ratified it is appended to docs/adr/0086-disk-menu.md after Amendment A2, and the dated
+notes of A3.15 are applied inline in the same commit, in the project's form ("> **[Amended by ADR-0086 A3 (R0572), RATIFIED by Francesco <date>.]** ...").
+The letter A3 assumes this amendment is ratified before Native USB Input P4's (which amends D1.1, D2.5's wording and the F12 path); the second to land
+takes the next letter (Gate 0 section 11.1).
+
+- **Release:** R0572 *External Drives Menu* (releases/R0572_External_Drives_Menu/R0572_External_Drives_Menu.md), External Drives P3 (Roadmap v2.4
+  section 9B; EXTERNAL_DRIVES_MILESTONE_STATE.md). Branch r0572-gate0 (from main f7e2a83e; Gate 3 is cut on main after R0568's and R0571's freeze-merges).
+- **Model in force:** Sonnet 5.5 (claude-sonnet-5-5) at Gate 1, and proposed for Gates 2-5, by the Gate Model Policy rule 11
+  (docs/guides/CONCURRENT_RELEASE_PROTOCOL.md): Gate 0 found no genuinely new architecture or CPU state (docs/gate0_research.md section 13). Gate 0 ran on
+  Opus 5.5, a recorded rule-14 deviation. Gate 2 is a blind review by a fresh reviewer (the milestone's standing constraint: each amendment "put to a
+  blind Gate 2, and ratified by him before code").
+- **Evidence:** docs/gate0_research.md (cited "G0 n"); his answers docs/gate0/risposte.md (D1..D7, 2026-11-25, all "a ... (Recommended)"); the
+  specification specs/external_drives_menu.txt (cited "spec n"; where the two disagree this text wins); R0571's ratified texts on origin/r0571-gate0
+  (ADR-0092 revision 2.1, "ADR-0092 Dn"; spec-R0571 revision 2.1, "spec-R0571 n"); the preview docs/gate1/preview_tabs.png (his D5 a).
+- **Grades:** [PRIMARY] an AHRM passage (ADCD 2.1 rendering, /home/francesco/ahrm_adcd21/txt/), node and line; [REPO] file:line at main f7e2a83e or the
+  branch named; [3P-CODE] the pinned FatFs; [ARITH] arithmetic on cited figures; [INF] an inference, with its reason; [CONV] a declared convention, a
+  choice and not a fact, with its reason; [HYPOTHESIS] a claim with the test that settles it.
+- **Manifest 6.3:** this changes no hardware abstraction boundary, no repository structure and no development philosophy. It extends one HAL unit's
+  decisions (the menu) to four drives and adds one drawn thing (the light); the ADR's own text is his to ratify. It changes no input path, no packet and no
+  firmware (Context 3), and no machine code except through ADR-0091 Amendment A1's one read entry.
+
+### A3 Context
+
+1. **His request** (2026-11-24, as recorded in Roadmap v2.4 line 4; verbatim in R0572_External_Drives_Menu.md): "nel frattempo pensa pure a creare nel
+   panello F12: 1. la gestione di almento 4 floppy (pensavo ad un sistema tipo tab, selezionalbili con F1, F2, F3, F4). 2. accoanto al titolo del tab un
+   piccolla icona a forma di floppy che indica in qualche modo (es. lampeggio intemittente?) se Aminds sta leggendo/scrivendo sul floppy." [REPO]
+2. **What the menu is today.** One drive: "DF0: choose a diskette", the drive row, a catalogue of up to 256 entries of up to 255 characters, ten rows a page,
+   the status and help rows; the request and outcome words carry an entry and an outcome (ADR-0086 D3.3, D3.4, D7.2; A2) [REPO: am_disk_menu.h:48-54,
+   am_disk_menu.c:466-543]. The drive word g_df0_drive is DF0's alone, and the catalogue's `current` follows DF0 (main.c:1834; D7.6) [REPO].
+3. **F1-F4 already reach the menu.** The keymap sends the HID usages 0x3A-0x3D as the Amiga raw codes 0x50-0x53 (am_keymap.c:50-51) [REPO], which the
+   AHRM lists as "50-59 Function keys F1-F10" (node019B, sha256 092c81597ed51ee9e97be83ed49f7e7f1ce8d822979efdee66c72e4ecf93f982, line 31) [PRIMARY]. While
+   the menu is open or inserting the filter withholds every key from the guest and hands a MAKE while OPEN to dm_key, whose `default:` ignores them
+   (am_disk_menu.c:185; ADR-0086 D2.5) [REPO]. F12 is a HOST packet, not a key (am_hostmap.c:18) [REPO]. No input change is needed.
+4. **The drives exist in the machine and on the board** by R0570 (ADR-0091, FROZEN 2026-11-24: the profile objects a500_pal, _df1, _df1_df2, _df1_df3) and
+   R0571 (ADR-0092 revision 2.1, RATIFIED 2026-11-24, not merged: /aminds/drives.txt chooses the profile before the machine is composed; a medium, a mirror and
+   a card record per drive; ONE swap countdown for the machine with a target unit; one image never in two drives; the hash image refuses every swap on every
+   drive; DF0's menu state is DF0's) [REPO]. ADR-0092 D7.5/D10.3 REFUSES the menu with the drives until this amendment (his X1 "a: niente menu fino a P3"), and
+   its "P3's obligations" list names this amendment's work: the "(in DF<k>)" row, REFUSED_PENDING for another drive, the tabs' wiring, the drive words, the
+   unconnected text, the carried obligations [REPO: ADR-0092 D7.5, D10.3, "P3's obligations from this ADR"].
+5. **The light's signals.** [PRIMARY] node018F (sha256 b40b20df5e7cfe0acc31469f1c04d386e69b1a546783eae1af70717b16b6b223) lines 48-53: "Each drive will latch the
+   motor signal at the time its select signal turns on. The disk drive motor will stay in this state until the next time select turns on. DSKMOTOR* also
+   controls the activity light on the front of the disk drive." node0114: "4 MTR0D*(led)" for the internal drive's LED pin (docs/research/osd_drives/
+   sources_ground_truth.txt A4, as G0 4.2 cites it) [PRIMARY via a repository record]. The model holds a motor latch per drive (am_drive.h:166, set at SEL*'s
+   falling edge, am_drive.c:918-940) and the colour clock of the drive's last stored word (am_drive.h:236, set at am_drive.c:619) [REPO]. ADR-0091 D6.2
+   DEFERRED the read of both to P3, "its consumer" [REPO: docs/adr/0091-external-drives-profile.md D6.2]. That an EXTERNAL drive's light follows its OWN
+   latched motor is a reading [INF]: node01AA gives every external drive its own latch clocked by its own select; node018F ties the light to DSKMOTOR*;
+   no sentence names an external drive's light wiring. The A500 case's LED wiring and the light's colour are in no source read. A write blink has no source at all.
+6. **The panel draws per row.** An attribute per row (TEXT, BAR, RULE), no per-cell colour; fb_panel_draw_row draws a cell with foreground 1 on background 0, or
+   0 on 3 for a BAR row (am_fb_rpi4.c:1249-1270; am_fb_rpi4.h:136-138) [REPO]. The font has 96 glyphs, 0x20..0x7E and one substitute for every other byte
+   (am_menu_font_glyph, am_menu_font.c:977-983), drawn under D5.3's procedure; the catalogue keeps the bytes of the names (D5.1) [REPO].
+7. **A name cannot usefully hold a byte below 0x20.** FatFs's name parser ends a name at the first character below 0x20 (third_party/fatfs/ff.c:2916) and
+   rejects 0x7F in a long name (:2917) [3P-CODE]; so such an entry could never be opened as written [INF]. am_disk_select_add tests only the length
+   (am_disk_select.c:65-67) and whether f_readdir can hand over such a name from a non-conforming volume was not checked [REPO; Gap].
+8. **The cost frame.** Menu closed: nothing in fb_on_line (A1.5) and a closed ks_menu_step is a poll and two tests; menu open: the copy is added on 128 covered
+   lines, +340..375 us a field computed, +170..215 us measured on the board (R0564 freeze, boot 2); any render is bounded by the whole panel (170-187 us at x1,
+   340-375 us at x2, D4.6); rule L with the menu open held at R0564 boot 4 (t = 35 -1,173 us, t = 40 -1,756 us; the run's worst t = 120 -3,106 us) and on R0565's
+   c3 with the menu never opened (all 79 windows, worst t = 110 -2,385 us) [REPO: releases/R0564_Disk_Menu/docs/gate5_freeze.md:33-35;
+   releases/R0565_Games_Corrections/docs/gate5_freeze.md:23]. Rule L is lead_min_us >= -5,000 us in every window (R0558).
+9. **The switch is a code-shape risk.** Two things change on core 0 at once when the drives are in the shipped image: the machine (the merged earliest-boundary
+   compare, the external units; +0.61 % host time for the DF0 profile, +2.31 % with DF1-DF3, R0570's R-XD-NUMBERS) and the data layout (am_machine_t
+   +38,656 B; about 8.2 MB more .bss, ADR-0092 D9 and Consequences) [REPO]. R0563 (D-A3.8: the layout GCC gave the per-colour-clock function) and R0565 (boot 1
+   failed t = 10 at -9,905 us before D-A3.1) failed rule L on code shape with the work unchanged [REPO]. check_cck_structure.sh --verify is report-only; DIFFERS
+   requires a Spooky Town rule-L row in the sitting (ADR-0023 D-A3.8 item 4) [REPO: releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:30-37].
+10. **The DF0 identity rule (his D7 a).** ADR-0086 D8.2 says "an OFF image is not byte-identical to the base image" for AMINDS_DISK_MENU; his D7 a asks for the
+    opposite for AMINDS_EXT_DRIVES after P3: building it OFF must give today's image byte for byte, so the new menu code stands behind the same option.
+
+### A3 Decision
+
+**A3.1 What a tab is.** The menu has four TABS, one per drive DFk, k = 0..3, selected by F1..F4. A tab shows that drive's page: the drive row, the catalogue (the
+one catalogue of /aminds/disks, the same for every drive), the status and the help. A tab is CONNECTED when its drive is in the machine's profile
+(k <= N, ADR-0092 D2.6: fixed for the machine's life; N = 0 without /aminds/drives.txt); an unconnected tab is selectable and says so (A3.4). Return inserts
+the entry under the cursor into the SELECTED tab's drive. The menu opens on DF0 every time (his D3 a). The gesture (Ctrl + Left-Amiga + Left-Alt) stays DF0's
+(Roadmap v2.4 Out of scope). [spec 2.1-2.3, 3.4]
+
+**A3.2 The keys.** F1..F4 (raw codes 0x50..0x53, Context 3) select tab 0..3 while the menu is OPEN and the first view after the open has been read; before it, and
+while INSERTING, they are ignored like every key but F12, Esc and RESET (D3.2, D3.5 unchanged). The key of the selected tab does nothing. A tab change re-places
+the cursor by the first view's rule for the new drive (D3.2: the drive's entry when its drive word is CATALOGUED, else entry 0; none with an empty catalogue),
+keeps no per-tab cursor memory, and clears the status. On an unconnected tab Up, Down, Left, Right and Return do nothing. With the menu closed F1-F4 pass to the
+guest (D2.3). The open sets the tab to 0. [spec 3.1-3.4; (A3-iv), (A3-xv)]
+
+**A3.3 The tab row and the selected tab.** Row 0 is THE TAB ROW: for tab k the cells 10k..10k+9 hold " F<k+1> DF<k> <light> " (the light cell, A3.8-A3.10; a
+blank for an unconnected tab), i.e. " F1 DF0 #  F2 DF1 #  F3 DF2 #  F4 DF3 #", the position "n/N" right-aligned to cell 78 for a connected selected tab as today. The
+SELECTED tab's ten cells are drawn in inverse, in the cursor bar's colours (index 0 on 3), by a per-row SPAN [c0, c1) beside the row's attribute (his D1 a).
+The title text "DF0: choose a diskette" is retired with the single-drive menu. The light is a shape only, drawn in the foreground colour of its cell, so the selected
+tab and the light never contend for a colour (his D1 a). [spec 2.1-2.2; (A3-i)]
+
+**A3.4 The rows of a tab.** The drive row: "DF<k>: <name>", "DF<k>: empty", "DF<k>: empty - <name> is being inserted" (during that drive's ADR-0071 interval),
+"DF0: <name> (not in the catalogue)" (the drive word FOREIGN, DF0 only, D7.6), and for an unconnected tab "DF<k>: not connected (/aminds/drives.txt, then restart)".
+The status row's texts are D7.2's with the drive named where a text named DF0, plus the two outcomes of A3.7; a refusal's text is drawn only on the tab the request
+was made on. The help row is "F1-F4 drive  Up/Down move  Left/Right page  Return insert  Esc/F12 close"; it carries no legend of the blink (his D2 a). Texts are
+English, as every text of the panel is. [spec 2.3, 2.6, 2.7; (A3-v), (A3-viii)]
+
+**A3.5 The list's mark, and the panel's span.** An entry HELD BY ANOTHER connected drive is drawn "<name>  (in DF<j>)" by dm_put3's cut rule (name cut first, mark kept)
+(his D4 a); "held" is the other drive's view word CATALOGUED with the same catalogue index (its incoming diskette during an interval included). The mark is
+display only; the refusal is A3.7's. The renderer gains the span: am_fb_panel_t stores a span per text row, fb_panel_draw_row draws the cells of [c0, c1) in the bar's
+colours, a row whose span changes is stale. fb_on_line, the store loops, the latch and the swap are not touched (T-ID holds, A1.7). [spec 2.5, 7]
+
+**A3.6 The hand-off words, per drive (D3.4 extended; the owner-tag model kept).** The host group gains `tab` [host]. The request word is (seq << 16) | (unit << 14) |
+(index + 1), one store; the outcome word (seq << 16) | (aux << 8) | outcome, one store (aux: the other unit of REFUSED_PENDING and REFUSED_INDRIVE). The view gains, per unit,
+{connected, drive word, catalogue index, place, light form} and the unit whose interval runs. The driver group's read of the host half (am_disk_menu_drv_poll, D3.4's
+ONE cross-group read) gains `tab`; no word has two writing groups. With unit 0 the words equal R0564's bit for bit. [spec 3.2, 4.1]
+
+**A3.7 The outcomes and the take, per drive (D7 extended).** (1) Per unit u >= 1 the driver keeps a drive word (CATALOGUED or EMPTY only, ADR-0092 D5.2) and a catalogue
+index, written at the places of spec 4.2 and nowhere else; DF0's stay g_df0_drive and the catalogue's `current`, which a DF1-DF3 request never writes (ADR-0092
+D7.1a; this clause makes that reading the menu's own, as ADR-0092 D12.6 said P3 would). (2) At first sight a request is SAME (the drive's own entry, no interval running),
+REFUSED_HASH (the hash image, every unit), REFUSED_PENDING (an interval of any drive runs; aux = that unit), or **REFUSED_INDRIVE with no card stop when the entry is held by
+another connected drive's view word** (aux = j) [(A3-vi)]; otherwise the take waits for the Inserting frame as D7.3 says. (3) At the take the tests are made again, then for
+EVERY request the one-image rule of ADR-0092 D7.3 by the identity of ADR-0092 D4.3, BEFORE any eject: a failing identify gives **REFUSED_IDENT**, an identity equal to another
+drive's gives **REFUSED_INDRIVE** (aux = that drive; this catches a case variant, DF0's FOREIGN name and two names of one file), else ks_disk_swap acts on the target unit
+(ADR-0092 D7.1). (4) D7.2's table gains two rows: REFUSED_INDRIVE ("<name> is in DF<j>"; the drive as it was; stays open) and REFUSED_IDENT ("cannot read <name> on the
+card"; the drive as it was; stays open); REFUSED_PENDING for another drive's interval reads "DF<j>: empty - <name> is being inserted" and leaves the requesting drive as
+it was. The menu stays open on every refusal; only ARMED and SAME close it. [spec 5, 2.6]
+
+**A3.8 The light: signal and read.** A drive's light is its motor latch (Context 5), read once a field by the driver through ONE new read-only machine entry
+(ADR-0091 Amendment A1.1) that returns the latch, the colour clock of the drive's last stored word and the machine clock; it is read ONLY while the menu is open or inserting (his
+"solo nel menu"): with the menu closed nothing is read, nothing is drawn and the closed path is today's. The light is NOT hardware beyond the latch: the write blink is an
+Aminds addition (R-XD-BLINK), and that an external drive's light follows its own latch is a reading (R-XD-LIGHT). [spec 6.1-6.2, 4.3]
+
+**A3.9 The light: three forms, three glyphs.** OFF (the latch is 0), LIT (1, not written) and WRITE (1, written, on the blink's odd phases), drawn as three 8x8 glyphs of the project's font, a
+7 x 7 diskette in rows 0-6 and columns 0-6 (a hollow body, a solid body, a body half solid), at the codes 0x01, 0x02, 0x03, appended after the substitute (the table grows from
+96 to 99 glyphs, a declared change of D5.1's count and of tools/gen_menu_font.py's rule). Every name byte below 0x20 is written by the composer as AM_DM_CELL_CUT (0x7F), which draws
+the substitute glyph it draws today, so no name can draw a light and no row's pixels change. The glyphs are drawn under D5.3's procedure; his approval, which D5.3 (1) places "at
+the sitting", is made FIRST on the PC preview (docs/gate1/preview_tabs.png, his D5 a) and then confirmed on his screen at boot 3. [spec 8; (A3-ii)]
+
+**A3.10 The light: timing.** written = the drive's last stored word lies within W = 8 x 71,051 = 568,408 colour clocks of the machine clock (a stateless window: a write just before F12
+shows at the first drawn panel); the form is OFF with the latch 0 (even if written); LIT with the latch 1 and not written; with the latch 1 and written it is WRITE on the phases where
+(g_dm_fields >> 2) is odd and LIT on the others: it changes every 4 fields, about 6.3 times a second, the same phase on every tab (his D2 a). The ADR declares: the blink is not the
+hardware's. [spec 6.3-6.5; (A3-iii)]
+
+**A3.11 The shipped image.** AMINDS_EXT_DRIVES's default becomes COMPUTED (ADR-0091 Amendment A1.2): ON for every Kickstart-ROM image except the calibration image (the menu's own
+rule, D8.1), the board-hash image included, with the deny term AMINDS_USB_HOST; AMINDS_DISK_MENU's default is unchanged. R0571's configure refusal of the menu with the drives (ADR-0092
+D7.5, D10.3) is LIFTED, and the drives without the menu stay buildable. D8.2's identity sentence is restated for the option (A3.12). R-XD-USBXD (analysed here): AMINDS_USB_HOST (Native USB's
+option, OFF by default until its P6) with AMINDS_EXT_DRIVES is neither designed nor measured; by arithmetic on the two ADRs the .bss alone adds (XD about 8.2 MB, ADR-0092 Consequences;
+the USB host's DMA block 741,376 B, "in the USB-host image's .bss only", ADR-0090 D6.1 as on origin/r0568-gate0) [ARITH on figures cited], each image's rule L is read
+on its own and neither check is read on the other's image [INF]; so the combination is REFUSED at configure when both are explicit, and the computed default of the drives is OFF when
+AMINDS_USB_HOST is ON, until an image carrying both is planned; the second of this release and Native USB P4 to land reads rule L on it (his R3 a). [spec 9; (A3-ix), (A3-x)]
+
+**A3.12 Identity, and what checks move.** With AMINDS_EXT_DRIVES OFF every board image and the host's refexport and refexport_new equal the base's, by the differential method of R0566,
+R0567 and R0570 (ADR-0091 D3.2), proved at Gate 3 (his D7 a); the file kernel8-r0569-shipped.img stays the rollback. The ON images change bytes; their gates are T-ID
+(check_fb_on_line_identity.sh, unchanged), check_component_observation.sh (the menu unit's row, row (13), the one call of the light entry), check_cck_structure.sh --verify (expected
+DIFFERS: [HYPOTHESIS], settled at Gate 3), R0570's spec 12.9 discharged on the shipped image (the per-colour-clock function's object code, OFF against ON, explained), and rule L on Spooky
+Town at the sitting. The checks that quote 96 glyphs, the title row or the help row are amended where they live. [spec 10-11, 13]
+
+**A3.13 What does not change.** The machine and the Frozen Reference (but for ADR-0091 A1.1's read entry), the Oracle and its goldens; the HOST packet, the filter, the bridge, the firmware,
+the keymap; D1; D2; D3.5's inserting rules; D4's geometry, storage, latch and switch; D5.1's substitute and D5.3's procedure (A3.9 changes only when the three glyphs are first approved); D6
+(the catalogue, its bound, its sort), A2's cut; ADR-0071's swap and ADR-0092's storage, boot order, swap and one-image rule; the hash image's refusal; the gesture; hot-plug; write protect;
+the Manifest and the Roadmap.
+
+**A3.14 The session's choices inside his answers** (each is on his ratification sheet with what changes if he refuses it; none is a new decision of his):
+- (A3-i) the tab row's layout: a pitch of ten cells, the span of ten cells, the title retired, the position kept at cell 78 (A3.3);
+- (A3-ii) the glyph codes 0x01-0x03, appended as glyphs 96-98, and the mapping of every name byte below 0x20 to the substitute (A3.9);
+- (A3-iii) the light's definition: the latch is the light; "written" as a stateless window of 8 x 71,051 colour clocks; the phase (g_dm_fields >> 2) & 1; OFF when the latch is 0 (A3.10);
+- (A3-iv) no per-tab cursor memory; a tab change re-places the cursor and clears the status (A3.2);
+- (A3-v) a refusal is drawn only on the tab of its request (A3.4);
+- (A3-vi) the first-sight refusal by index, with no card stop, beside the identity test of the take (A3.7);
+- (A3-vii) the two new outcomes' wording and the "DF<j>" wording of REFUSED_PENDING (A3.4, A3.7);
+- (A3-viii) the unconnected tab's text and the help row's text (A3.4);
+- (A3-ix) the USB combination refused at configure when explicit (A3.11);
+- (A3-x) the computed default's deny term AMINDS_USB_HOST and the drives allowed without the menu (A3.11);
+- (A3-xi) boot 1 presses F2, F3, F4 and F1 once each while the menu is open (a tab change's render cost is board-only evidence, spec 15; sitting plan);
+- (A3-xii) the light read as a read-only machine ENTRY rather than a driver read of the struct (ADR-0091 A1.1);
+- (A3-xiii) the drawing of the three glyphs (Gate 1's, shown on the preview) and the preview's own conventions (spec 8.4, render_preview.py.txt);
+- (A3-xiv) an entry the selected drive itself holds is not marked; a FOREIGN DF0 marks nothing (A3.5);
+- (A3-xv) the open resets the tab to 0 in every image, the hash image included (A3.2).
+
+**A3.15 Amends / Annotates** (dated notes at ratification; each row was checked against the text it cites at main f7e2a83e):
+
+| # | text | kind | the note |
+|---|------|------|----------|
+| 1 | D3.1-D3.3 (the rows, "a title row (it names the drive ...)"; the help row's keys) | amendment | A3.3, A3.4: the tab row replaces the title row under AM_EXT_DRIVES; the help row gains "F1-F4 drive" |
+| 2 | D3.2 (Keys; "Every other key is ignored") | amendment | A3.2: F1-F4 select a tab |
+| 3 | D3.4 (the hand-offs; the request word `(seq, index + 1)`; the one cross-group read; `[host]` and `[driver]` members) | amendment | A3.6: tab [host]; the unit in the request; aux in the outcome; the per-unit view; `tab` in the read |
+| 4 | D3.5 (the inserting state) | annotation | unchanged: F1-F4 are ignored while inserting (A3.2) |
+| 5 | D4.1, D4.6 (the render path; the render's cost) | annotation | A3.5: a span per row in the render path only, fb_on_line unchanged; a light change re-renders row 0 (spec 6.5) |
+| 6 | D5.1 ("96 glyphs, 768 B"), D5.3 (1) ("Francesco approves them on his screen at the sitting") | amendment / annotation | A3.9: 99 glyphs under the option; the three light glyphs are approved first on the PC preview, then confirmed at the sitting (his D5 a) |
+| 7 | D7.1 (first sight), D7.2 (the outcomes table), D7.6 (the drive word `g_df0_drive` and `current`) | amendment | A3.7: per drive; two new outcomes; DF1-DF3's words; ADR-0092 D7.1a's annotation made the menu's text |
+| 8 | D8.1 ("ON by default in the shipped Kickstart image"), D8.2 ("an OFF image is not byte-identical") | amendment / annotation | A3.11, A3.12: the new option's default; OFF = today for AMINDS_EXT_DRIVES (D8.2's sentence stays true for AMINDS_DISK_MENU) |
+| 9 | D8.3 (the hash image carries the menu, swaps refused) | annotation | the tabs and the light work in it; every tab refuses (R-0070-SWAP) |
+| 10 | D9 ("The machine ... does not change") | annotation | but for ADR-0091 A1.1's one read-only entry |
+| 11 | A1.7, T-ID | annotation | unchanged: fb_on_line and its store loops are not touched |
+| 12 | A2.3 (the cut rule) | annotation | the "(in DF<j>)" mark uses it |
+| 13 | ADR-0092 D7.5, D10.3, D12.6, "P3's obligations" | discharged | the refusal lifted; the row, the status text, the wiring, the unconnected text, 12.9, R-XD-USBXD, the status-line field and the banner token done here (spec) |
+| 14 | ADR-0091 D6.2 ("DEFERRED to P3") | discharged | ADR-0091 A1.1 |
+| 15 | tests/check_component_observation.sh (the menu unit's row, R4's read list, row (13)); tests/check_cores_default.sh (the shipped options); tests/check_board_hash.sh (the banner's token order); R0564's check_menu_font.sh | amended where they live | spec 13 |
+| - | D1, D2, D3.5, D4.2-D4.5, D6, A1's switch, A2.1-A2.2 | not edited | A3.13 |
+
+### A3 Alternatives considered
+
+- **The tab marking (his D1): b, text only in brackets** (no renderer change; less visible) and **c, inverse plus an orange light** (more renderer change; the light's real colour is in no source,
+  so an orange light would be a choice of looks): not chosen; his D1 a.
+- **A two-cell icon** (a 14 x 7 glyph-pixel diskette would be as wide as it is tall on the framebuffer: a glyph pixel is 1 column x 2 rows, so one cell makes a 7-wide, 14-tall shape): one cell keeps
+  the tab row short and the font's generator and codes simple; the portrait shape is what the preview shows and he approves it, or asks for the two-cell form (A3.9's alternative: a second set of three codes).
+- **A per-row icon overlay outside cell[]** (no code shared with names; more renderer code): not chosen; the codes below 0x20 are free and the mapping makes names safe.
+- **The light read as a driver read of m->ext[k].motor** (r2): rejected against the rule am_machine.h states for medium_id, "A driver reads it here, never from the struct" (am_machine.h:745).
+- **"Written" as a per-field stamp** (compared field to field): misses a write made in the 8 fields before F12; the stateless window shows it at the first panel.
+- **Per-tab cursor memory; F12 opening on the last tab (his D3 b); a status shown on every tab:** a larger state / his D3 a / a refusal about DF1 shown under DF2.
+- **An index-only refusal** (no identity test): misses a case variant, DF0's FOREIGN name and two names of one file; the identity test alone (no first-sight index refusal) costs a card stop and a
+  "Inserting" frame before a refusal the mark already announces.
+- **The combination with Native USB admitted** (no refusal): a rule-L reading of an image carrying both exists on no branch; refused until planned.
+- **XD without the OFF identity (his D7 b):** one shape of the menu; not chosen; his D7 a.
+- **A legend on the help row for the blink (his D2 b); a slower blink (his D2 c):** not chosen.
+
+### A3 Consequences
+
+- The menu unit has TWO shapes (today's and A3's) until a release retires the old one, the cost his D7 a accepts; the generated font table carries `#ifdef` text.
+- The shipped image's bytes change (the machine with the drives, the larger am_machine_t, about 8.2 MB more .bss, the menu's new code); that is why the sitting exists and why rule L is read
+  at boot 1. A boot with three diskettes named is longer by up to about 2.5 s (R-XD-BOOTTIME).
+- Guest memory with the DF0 profile is unchanged (887,224 B free, R0570); with DF1 connected 864,112 B (G0 8.3 [REPO]).
+- The light is visible only with the menu open (his answer); an always-visible light is out of scope.
+- The icon is a 7-wide, 14-tall shape on the framebuffer (a glyph pixel is 1 column x 2 rows), a portrait diskette; his eye on the preview is the check.
+- A rule-L failure at boot 1 returns the release to Gate 1 (the R0563/R0565 path), with the structure check and 12.9's comparison as evidence.
+- R-XD-PERSIST stays open (his D6 a): the pause when two diskettes are first written after idle remains unmeasured.
+
+### A3 Acceptance obligations (host; the sitting's rows are the sitting plan's)
+
+H1 T-XD-KEYS; H2 T-XD-ROWS; H3 T-XD-IDENT (DF0's tab rows equal a pinned R0569 composer except the declared differences); H4 T-XD-TAKE; H5 T-XD-LIGHT (the entry, the form's table, the model run, the closed menu
+reads nothing); H6 T-XD-FONT and T-XD-PANEL (the generator at 99, the name-byte mapping, the span, the preview equal to the code's render); H7 T-DEFAULT; H8 the mutants M1-M27 (spec 14.10);
+H9 T-ID, T-OBS, the OFF identity, check_cck_structure.sh --verify read, spec 12.9 explained, the Oracle at epsilon = 0 on the three titles with the DF0 profile on the XD build, the verify. The
+sitting (docs/gate1/sitting_plan.txt) is boots 1, 2, 4, 3 (spec 15).
+
+### A3 Register rows it opens
+
+R-XD-ICONCODE, R-XD-TABMARK, R-XD-ICONDRAW (spec 16). Closes: R-XD-MENUXD, R-XD-NOREQ, R-XD-CFGOFF, R-XD-HOTLOOP, R-XD-BSS, R-XD-BOOTORDER's board half (spec 16). Reads: R-XD-HOTPLUG, R-0070-SWAP,
+R-XD-BOOTTIME, R-DM-PROBE-L, R-DM-CUTSAME. Declared: R-XD-LIGHT, R-XD-BLINK. Open by his choice: R-XD-PERSIST. Analysed: R-XD-USBXD.
+
+### A3 Questions for Francesco
+
+His D1-D7 are answered (docs/gate0/risposte.md, "a ... (Recommended)" x7). The ratification question and the session's choices (A3-i...) with what changes if he refuses each are on docs/gate1/ratifica.txt.
+
+### A3 Revision log
+
+| item | disposition | where |
+|---|---|---|
+| revision 1, 2026-11-25 | Gate 1 draft from Gate 0 and his answers D1-D7 | this text |

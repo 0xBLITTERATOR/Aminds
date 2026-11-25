@@ -1,0 +1,597 @@
+R0572 SPECIFICATION - The F12 menu's four tabs on F1-F4, the drive lights, the shipped image switched, the one sitting (External Drives P3)
+==============================================================================================================================================
+
+Revision 1, 2026-11-25, Gate 1 draft for a blind Gate 2. NOT ratified. Nothing here binds until Francesco ratifies it (Manifest 6.3).
+Governs (normative text, where the two disagree the ADR wins): docs/adr/0086-disk-menu.md Amendment A3 (draft: docs/adr_0086_a3_draft.txt)
+and docs/adr/0091-external-drives-profile.md Amendment A1 (draft: docs/adr_0091_a1_draft.txt). This file is the specification of what
+the code and the tests do under them. Each item names the clause it implements ("A3.n" = ADR-0086 A3's decision n; "A1.n" = ADR-0091 A1's).
+Model: SONNET (Claude Sonnet 5.5, claude-sonnet-5-5), Gate 1. Reason: Gate Model Policy rule 11 (docs/guides/CONCURRENT_RELEASE_PROTOCOL.md) -
+Gate 0 (docs/gate0_research.md section 13) found no genuinely new architecture or CPU state: the tabs extend ADR-0086's ratified hand-off
+model to four drives, the light is one read-only machine entry that ADR-0091 D6.2 already deferred to P3, the per-drive swap, the boot order
+and the profile choice are R0571's (reviewed on Opus), the machine state is R0570's (reviewed on Opus). Gate 0 itself ran on Opus 5.5, a
+recorded rule-14 deviation (gate0_research.md, header). The coordinating session records the model decision for Gates 2-5 with Gate 1.
+
+Grades. [PRIMARY] an Authorized Technical Ground Truth passage (Manifest 4.3.1), here the AHRM in the project's ADCD 2.1 rendering
+(/home/francesco/ahrm_adcd21/txt/), node and line, sha256 pinned in the ADR; [REPO] the repository at main f7e2a83e (file:line), or the
+branch named (origin/r0571-gate0 at caa0632f; R0571's texts are "ADR-0092 Dn" = releases/R0571_External_Drives_Board/docs/adr_0092_draft.txt
+revision 2.1 and "spec-R0571 n" = releases/R0571_External_Drives_Board/specs/external_drives_board.txt revision 2.1, RATIFIED 2026-11-24);
+[3P-CODE] the pinned FatFs source; [ARITH] arithmetic on cited figures; [INF] an inference, with its reason; [CONV] a declared convention (a
+choice, not a fact), with its reason; [HYPOTHESIS] a claim to be tested, with the test named. WinUAE and vAmiga were not consulted: no claim
+here needs them. "[DECIDE-G3]" marks a spelling or a placement left to Gate 3 within the clause.
+
+His answers that fix this text (docs/gate0/risposte.md, 2026-11-25, verbatim there; all seven "a ... (Recommended)"):
+  D1 a  the selected tab in inverse (the cursor bar's colours), the light as a shape only, drawn in three forms (off, lit, write);
+  D2 a  the blink changes every 4 fields and continues for 8 fields after the last write; no legend on the panel; the ADR declares it is
+        not hardware;
+  D3 a  the menu always opens on DF0;
+  D4 a  an entry held by another drive is marked "(in DFk)" beside its name;
+  D5 a  the icon is approved first on a PC-rendered preview, then confirmed at the sitting;
+  D6 a  no two-drive write at the sitting; R-XD-PERSIST stays open;
+  D7 a  building with AMINDS_EXT_DRIVES off after P3 gives today's image byte for byte (the new menu code stands behind the same option).
+The session's own choices inside those answers are marked "(A3-i)" ... on his ratification sheet (docs/gate1/ratifica.txt) and in the ADR
+(A3.14); each is named where it is used below.
+
+======================================================================
+0. TERMS
+======================================================================
+Tab k (k = 0..3): the menu's page for drive DFk; F1 = DF0 ... F4 = DF3 (his request, Roadmap v2.4 line 4, quoted in R0572_External_Drives_Menu.md).
+Unit u: the drive as the machine and R0571 number it, 0..3, 0 = DF0. A tab is CONNECTED when k <= N, N the configuration's external drive
+count (ADR-0092 D2.3-D2.6: fixed for the machine's life, 0-3; N = 0 with no drives.txt). Light form: 0 OFF, 1 LIT, 2 WRITE.
+XD: compiled with AM_EXT_DRIVES (the board option AMINDS_EXT_DRIVES on; R0570). "The menu unit" = src/hal/rpi4/am_disk_menu.{c,h};
+"the panel" = am_fb_rpi4.{c,h}'s am_fb_panel_t; "the composer" = am_dm_row_text. B: the main commit R0572's Gate 3 is cut on (after R0568's and
+R0571's freeze-merges); R: R0572's code commit. F: the shipped image's recipe (the Kickstart image, menu on, cores and flip on); H: the
+board-hash image (AMINDS_BOARD_HASH).
+
+======================================================================
+1. BUILD, PLACEMENT, REGIONS (A3.12, A1.2, A1.3)
+======================================================================
+1.1 Every line of this release in src/hal/ and include/aminds/ that is not a host tool or a check is compiled only with AM_EXT_DRIVES, with
+    #else keeping today's text where a line is replaced (D7 a; section 10). The menu unit therefore has two shapes until a later release
+    retires the old one (declared cost, his D7 a).
+1.2 Regions touched (rule 3, CONCURRENT_RELEASE_PROTOCOL.md; re-checked against R0568's and R0571's final text at Gate 3, ADR-0092 D13.3, and
+    against Native USB P4's declared regions if P4 has opened by then, else at P4's Gate 1 against these):
+      src/hal/rpi4/am_disk_menu.{c,h}; src/hal/rpi4/am_disk_outcome.h (two enumerators); src/hal/rpi4/am_fb_rpi4.{c,h} (the span);
+      src/hal/rpi4/am_menu_font.{c,h,txt} and tools/gen_menu_font.py (three glyphs); src/hal/rpi4/main.c (ks_menu_step, ks_dm_take, ks_dm_same,
+      ks_dm_apply, the per-drive words, the light's read); src/hal/rpi4/guest.c (one status-line field, 9.4); src/machine/am_machine.c,
+      src/machine/am_drive.c and include/aminds/am_machine.h, am_drive.h (the light entry, A1.1); src/hal/rpi4/CMakeLists.txt (the
+      option's default, its declaration above the point where `_img_cfg` freezes, the refusal); tests and checks of section 13.
+    NOT touched: fb_on_line and the two store loops (T-ID, A1.7 of ADR-0086); kbd_input.c, the input filter, the bridge, the packet, the
+    firmware (F1-F4 already reach dm_key: section 3.1); am_disk_select.*; am_disk_swap.*; am_disk_io.*; the storage unit; the machine's
+    stepping code; the Frozen Reference, the golden files, the Oracle.
+1.3 Overlap with R0571 (ratified, in Gate 3): main.c (R0571 declares the boot stop, the per-drive statics and adapters, ks_storage_load,
+    ks_persist, ks_disk_swap, ks_swap_boundary, ks_field's gesture block and tail: spec-R0571 1.4). R0572 is cut on main AFTER R0571's
+    freeze-merge (ADR-0092 D13; Freeze Before Progress, Roadmap section 10), so the overlap is merge-ordered, not concurrent; Gate 3 re-reads
+    every line below against R0571's final text, and a dated correction from R0571's Gates 3-4 is followed by this release's Gate 1 [CONV].
+    Overlap with Native USB P4 (not opened; NATIVE_USB_INPUT_MILESTONE_STATE.md:75, "the keyboard end to end ... F12 ... hot-plug"): it
+    amends ADR-0086 D1.1, D2.5's wording and the F12 path; this release amends D3.2-D3.4, D5, D7, D8 and adds D10: different clauses of the same
+    file [INF from the two scopes]; the amendment letter follows the order of ratification (A3 if this is first); the second of the two to land
+    re-reads rule L on an image carrying both (his R3 a, Roadmap v2.4 section 9B).
+
+======================================================================
+2. THE PANEL'S ROWS FOR EVERY TAB (A3.3, A3.4, A3.5; the composer, [pure] group)
+======================================================================
+The grid is unchanged: 80 x 16 cells, 10 list rows a page (am_disk_menu.h:51-54; ADR-0086 D3.3, D4.4). Rows are composed into out[80], cells
+not written are blanks (' '), as dm_fill does today.
+
+2.1 Row 0, THE TAB ROW [CONV (A3-i)]. For tab k = 0..3 the cells 10k .. 10k+9 hold
+        cell 10k+0  ' '
+        cell 10k+1  'F'
+        cell 10k+2  '1' + k
+        cell 10k+3  ' '
+        cell 10k+4  'D'  cell 10k+5 'F'  cell 10k+6 '0' + k
+        cell 10k+7  ' '
+        cell 10k+8  the light cell: for a CONNECTED tab the code 0x01 + (its light form: 0 OFF, 1 LIT, 2 WRITE); for an unconnected tab ' '
+        cell 10k+9  ' '
+    that is " F1 DF0 #  F2 DF1 #  F3 DF2 #  F4 DF3 #" (39 cells to the last '#', the '#' standing for the light cell) with every tab's ten
+    cells kept. Cells 40..77 are blank. The position "n/N" is drawn exactly as today (dm_put_dec_right(out, 78u, n, N), am_disk_menu.c:446-460 and :476): its last character in cell 78, for the SELECTED tab when it is connected (n = cursor + 1, or 0 with an empty catalogue; N the
+    catalogue's count); blank when the selected tab is not connected. Row 0 carries the span of 2.2 and the attribute AM_DM_ATTR_TEXT.
+    Reason for [CONV]: ADR-0086 D3.3 says row 0 is "a title row (it names the drive; no product name, version or counter)"; the tab row
+    names every drive and the selected one by its inverse span; "DF0: choose a diskette" is retired with the single-drive menu. The 10-cell
+    pitch makes each tab's span a whole number of cells with one blank at each end.
+2.2 THE SPAN. The composer gains an output, a span (c0, c1) with 0 <= c0 <= c1 <= 80: cells [c0, c1) of the row are drawn in the cursor bar's
+    colours (index 0 on index 3: am_fb_rpi4.c:1249-1270's BAR case) whatever the row's attribute. Row 0's span is [10k, 10k+10) for the selected
+    tab k; every other row's span is (0, 0). [A3.3; his D1 a: the selected tab in inverse with the cursor bar's colours.] The light cell inside
+    the span is drawn by the same rule as any glyph: ink in the foreground colour (index 0 inside the span, index 1 outside it). The light is a
+    SHAPE only (his D1 a): no light form uses a colour of its own; the palette is Workbench 1.3's four colours (am_fb_rpi4.h:125-134).
+2.3 Row 1, THE DRIVE ROW, for the selected tab's drive DFk [CONV, extending ADR-0086 D3.3's rows; DF0's texts are today's]:
+      connected, interval running for this unit (the view's pend_unit == k):  "DF<k>: empty - <name> is being inserted"   (the incoming)
+      connected, drive word CATALOGUED:                    "DF<k>: <name>"
+      connected, drive word FOREIGN (DF0 ONLY, ADR-0086 D7.6; DF1-DF3 are CATALOGUED or EMPTY only, ADR-0092 D5.2):  "DF0: <name> (not in the catalogue)"
+      connected, drive word EMPTY:                         "DF<k>: empty"
+      not connected:  "DF<k>: not connected (/aminds/drives.txt, then restart)"   (53 cells for k = 1..3) [CONV (A3-viii)]
+    A name too wide for its row is cut by dm_put3's rule (am_disk_menu.c:409-424): the last shown cell is AM_DM_CELL_CUT. The reason for the
+    unconnected text: his B1 a (ADR-0092 D1, "un file /aminds/drives.txt") means the user connects a drive by the file; the profile is fixed for
+    the machine's life (ADR-0020 D1; R-XD-HOTPLUG), hence "then restart"; every text of the panel is English (am_disk_menu.c:475-528) [REPO];
+    the Roadmap he approved writes "not connected" (Roadmap v2.4 section 9B Acceptance) [REPO].
+2.4 Rows 2 and 13: separators (AM_DM_ATTR_RULE), unchanged.
+2.5 Rows 3-12, THE LIST. For a connected tab, rows 3..12 hold entries idx = (cursor / 10) * 10 + (row - 3) as today (am_disk_menu.c:534), drawn
+    by dm_put3(out, "  ", name, mark) with
+      mark = "  (in DF<j>)" (10 cells) when the entry idx is HELD BY ANOTHER CONNECTED DRIVE j != k, i.e. the view's drive word of unit j is
+             CATALOGUED and its catalogue index equals idx (the incoming diskette of an interval included); else "";
+    the row's attribute is AM_DM_ATTR_BAR when idx == cursor, else AM_DM_ATTR_TEXT. A name wider than 80 - 2 - len(mark) is cut with the mark
+    kept (dm_put3's rule: the substitute is the last name cell, the mark follows). The entry the SELECTED drive itself holds carries no mark [CONV (A3-xiv)].
+    The mark is DISPLAY ONLY (his D4 a): the refusal of a request is decided by 5.2-5.3, never by the mark. A FOREIGN DF0 (a power-on name with
+    no catalogue entry) is held by no entry, so no entry carries "(in DF0)" for it; the identity test of 5.3 still refuses a diskette whose
+    file is the same (R-XD-TABMARK). For a NOT CONNECTED tab rows 3..12 are blank (AM_DM_ATTR_TEXT); no bar.
+    Compare mark and index by catalogue index: exact, cheap, no card read, because one directory cannot hold two names that differ only in
+    case (ADR-0086 D6; FatFs's case-insensitive lookup, ADR-0092 Context 6) [REPO].
+2.6 Row 14, THE STATUS ROW. Texts [CONV, the first six DF0's today (am_disk_menu.c:492-522) with the drive named where the text named DF0]:
+      NOCAT              "no diskette in /aminds/disks"                          (tab-independent)
+      INSERTING          "Inserting <name>"                                       (name = the entry requested)
+      REFUSED_PENDING    "DF<j>: empty - <name> is being inserted"               (j = the unit whose interval runs, aux of the outcome; name = its incoming entry)
+      REFUSED_EJECT      "eject refused: <name> stays in"                         (name = the requested unit's drive name; "<power-on name>" when FOREIGN)
+      REFUSED_KEPT       "kept: not saved to the card"
+      EMPTY_LOAD         "load failed: DF<k> is empty"                            (k = the request's unit; "DF0" for unit 0: today's text)
+      EMPTY_ARM          "swap refused: DF<k> is empty"
+      REFUSED_HASH       "this image keeps its diskette"
+      REFUSED_INDRIVE    "<name> is in DF<j>"                                     (NEW, (A3-vii); name = the entry requested, j = aux; cut by dm_put3)
+      REFUSED_IDENT      "cannot read <name> on the card"                         (NEW; ADR-0092 D7.4's `cannot identify`)
+    A refusal's status (every row but NOCAT and INSERTING) is drawn only while the SELECTED tab is the tab the request was made on (the unit of
+    the request word); on any other tab the row is blank [CONV (A3-v): a refusal about DF1 under DF2's tab would say something false of DF2;
+    the texts that do not name a drive would be misread]. A tab change also clears the host half's `status` (3.3). ARMED and SAME draw a blank row
+    (they close the menu).
+2.7 Row 15, THE HELP ROW: "F1-F4 drive  Up/Down move  Left/Right page  Return insert  Esc/F12 close" (72 cells [ARITH]; today's text with
+    "F1-F4 drive  " prefixed, 59 cells, am_disk_menu.c:528) [CONV (A3-viii)]. No legend of the blink (his D2 a).
+2.8 For every state of the selected tab DF0 with the other tabs' views any, rows 1-14 are the texts of ADR-0086 D3.3/D7.2 and A2.3 (the list
+    row and the cut) except where this section says otherwise (the mark, the per-drive wording, the two new outcomes); the exceptions are the
+    declared differences of T-XD-IDENT (section 14.3). Rows 0 and 15 differ from today's by 2.1 and 2.7.
+2.9 What the composer reads: the host half (hv: state, status, awaiting, cursor, req_seq, req_index_plus1, plus tab and req_unit, 3.2), the
+    view (the catalogue's count, pend_unit, and per unit: connected, drive word, catalogue index, place, light form), the outcome that answers
+    the request (and its aux), the names. It is pure: no state, no call (the [pure] group's rule, am_disk_menu.h:30-31).
+    Under AM_EXT_DRIVES its signature gains the span output: [DECIDE-G3: `unsigned am_dm_row_text(hv, v, answered, aux, n, row, out, &span)`].
+
+======================================================================
+3. THE KEYS, THE TAB STATE, THE HAND-OFF WORDS (A3.2, A3.6; ADR-0086 D2, D3)
+======================================================================
+3.1 F1-F4 are the Amiga raw codes 0x50-0x53 [PRIMARY: node019B (sha256 092c81597ed51ee9e97be83ed49f7e7f1ce8d822979efdee66c72e4ecf93f982),
+    line 31, "50-59   Function keys F1-F10"; node017A :33-39 the matrix's F1 (50), F2 (51)]; the keymap sends HID usages 0x3A-0x3D as them
+    (src/hal/usbhid/am_keymap.c:50-51) [REPO]. While the menu is OPEN or INSERTING the filter withholds every key from the guest and gives a
+    MAKE while OPEN to dm_key, whose `default:` ignores them today (am_disk_menu.c:185) [REPO]. This release adds four cases to dm_key and
+    changes nothing in the filter, the bridge, the port, the packet or the firmware. With the menu CLOSED F1-F4 pass to the guest unchanged
+    (the closed filter is the identity for a MAKE, ADR-0086 D2.3).
+3.2 The host half gains `uint8_t tab; /* [host] 0..3, the selected tab */`. The request word becomes
+        req = (seq << 16) | (unit << 14) | (index + 1)        one store; unit in bits 14-15, index + 1 in bits 0-13 (the catalogue holds at
+                                                               most 256 entries, ADR-0086 D6.1: 9 bits [ARITH])
+    The outcome word becomes out = (seq << 16) | (aux << 8) | outcome, one store; aux is the other unit of REFUSED_PENDING (the unit whose
+    interval runs) and of REFUSED_INDRIVE (the unit that holds the image), else 0. am_dm_hostview_t gains `tab` and `req_unit`; the
+    cross-group read of am_disk_menu_drv_poll gains `tab` (it reads req, state, cursor, status, awaiting_view and tab); am_disk_menu_drv_outcome
+    gains the aux argument; am_disk_menu_drv_answered gains an aux out. No word has two writing groups (ADR-0086 D3.4's rule): `tab` is
+    [host]; the per-unit view members are [driver]. Names and exact packing are [DECIDE-G3] within these fields.
+    With unit 0 and AM_EXT_DRIVES the words equal today's (aux 0), so DF0's request and outcome words are bit-identical to R0564's.
+3.3 dm_key's cases, on a MAKE while OPEN and after the first view has been read (awaiting_view clear; ADR-0086 D3.2: before it every key but
+    F12, Esc and RESET is ignored, F1-F4 included):
+      F1..F4 (0x50..0x53):  tab_new = code - 0x50. If tab_new == tab: nothing. Else tab = tab_new; the cursor is re-placed to the view's
+                            `place` of that unit clamped to the count (the first view's rule, ADR-0086 D3.2: the drive's entry when its drive
+                            word is CATALOGUED, else entry 0; none when the count is 0); the status is cleared (AM_DM_ST_NONE). No per-tab
+                            cursor memory [CONV (A3-iv): the smallest state]. A tab that is not connected IS selectable (the acceptance reads
+                            "F3 and F4 read not connected", Roadmap v2.4 section 9B).
+      Up, Down, Left, Right, Return on a tab that is not connected: nothing (no status change; the drive row already says why).
+      Up, Down, Left, Right on a connected tab: as today (cursor over the catalogue, the page of 10, wrapping).
+      Return on a connected tab: as today (count 0 -> NOCAT; an unanswered request -> INSERTING; else the request word with this tab's unit
+                            and the cursor's entry, state INSERTING). Return on a diskette already in this tab's drive is SAME (5.1).
+      Esc: close. F12 (HOST MENU) and RESET: as today.
+    While INSERTING every key but RESET is ignored (ADR-0086 D3.5): no tab change during a take (at most about 0.96 s, D3.5). Ctrl-Amiga-Amiga
+    closes first (D2.7), whatever the tab.
+3.4 The open resets the tab: dm_open sets tab = 0 (his D3 a: "sempre su DF0"; the menu opens on DF0 every time, since power-on included).
+    The first view places the cursor on DF0's entry as today (ADR-0086 D3.2), and the composer draws awaiting rows with tab 0 [CONV (A3-xv)].
+3.5 A key made while the menu is open is owned; if F2 is still held when the menu closes its later BREAK is dropped (ADR-0086 D2.6 "a release of a
+    key the guest never saw pressed is dropped") [REPO; INF]: no change of the filter is needed.
+
+======================================================================
+4. THE VIEW AND THE DRIVER'S WORDS (A3.6, A3.7; main.c)
+======================================================================
+4.1 am_dm_view_t (the driver writes it once a field while the menu is not closed, as today, ADR-0086 D3.4) gains, under AM_EXT_DRIVES:
+        uint8_t  pend_unit;      /* the unit whose ADR-0071 interval runs, or 0xFF none */
+        struct { uint8_t conn; uint8_t drive; uint8_t light; uint8_t pad; uint16_t idx; uint16_t place; } u[4];
+    conn = the tab is connected (unit <= N); drive = am_dm_drive_t (EMPTY, CATALOGUED, FOREIGN; FOREIGN only for unit 0); idx = the catalogue
+    index of the diskette the drive holds or, during its interval, the incoming one (meaningful only with CATALOGUED); place = idx when
+    CATALOGUED else 0; light = the form of 6.4 (0 OFF, 1 LIT, 2 WRITE; 0 when not connected). About 4 x 8 + 2 bytes [ARITH]. The existing
+    members (count, place, current, drive, busy) stay for unit 0 and keep today's meaning, so the unit-0 path is today's.
+4.2 main.c words ([driver], written only by the boundary-time code on the bus thread, ADR-0071 D11's owner), beside g_df0_drive
+    (main.c:1834) and R0571's g_swap_unit and g_xd_ident[4] (spec-R0571 7.2, 7.3):
+        per unit u = 1..3: a drive word (CATALOGUED or EMPTY) and a catalogue index       [DECIDE-G3: names]
+    DF0's stay g_df0_drive and the catalogue's `current` (ADR-0092 D7.1a: "DF0's menu state is DF0's"; spec-R0571 7.2a: a DF1-DF3 swap never
+    writes `current` or g_df0_drive). The new words are written at these places only: at DF1-DF3's power-on insert (spec-R0571 6.1, success ->
+    CATALOGUED with the entry's index, failure -> EMPTY); by ks_dm_apply for the request's unit (5.6); by ks_swap_boundary for a target unit
+    >= 1 (CATALOGUED with the incoming's index on a successful insert, EMPTY on a refused one) [mirroring D7.6's writers for DF0]. Wiring
+    leaves them EMPTY / 0. tests/check_component_observation.sh row (13) pins their writers as it pins g_df0_drive's (ADR-0086 D3.4 last
+    paragraph; A3.12).
+4.3 ks_menu_step (main.c:3181), with the menu not closed (`hv.state != AM_DM_CLOSED || g_panel.want`, the condition that writes the view today):
+    after its step 3 (the take) and before the view is written, for u = 0..N it reads the light (6.2) and derives the light form (6.4); then
+    the view is written with the per-unit members; the render is today's (all 16 rows composed, set_row diffs, render draws the changed rows).
+    With the menu CLOSED nothing is read: the closed path is today's poll and two tests (main.c:3181-3200; the light's read is inside the
+    open branch) [REPO]. [A3.8; his D1 a/A2 of the Roadmap "a: solo nel menu, per ora": the light is computed and drawn only while the menu is open.]
+4.4 The connected set: N is the configuration's external drive count that R0571's boot stop obtained (ADR-0092 D2.3-D3.1), held by a main.c
+    word whose name is R0571's Gate 3's [DECIDE-G3: read from main at B]. A unit above N is never read for its light and never requested.
+4.5 What is not in the view: the catalogue's names (the composer reads them through the names callback, as today, am_dm_names_t), the
+    identity words g_xd_ident[] (the driver's alone), the storage records.
+
+======================================================================
+5. THE OUTCOMES AND THE TAKE (A3.6, A3.7; ADR-0086 D7, ADR-0092 D7)
+======================================================================
+5.1 The first sight of a request (ADR-0086 D7.1), for the request's unit u (the word's bits 14-15), on live facts, in this order:
+      (1) SAME: unit u's drive word CATALOGUED, no ADR-0071 interval running (am_disk_swap_busy false: ONE countdown for the machine,
+          ADR-0092 D7.1), and the requested index equals unit u's catalogue index [DF0: `current`]. Consumed; nothing swapped; the menu closes.
+      (2) the hash image (AMINDS_BOARD_HASH): REFUSED_HASH, at once, for every unit (R-0070-SWAP; ADR-0070 D1); the print is DF0's today for unit 0
+          and names the drive for unit k >= 1: "[R0522] df<k> disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): <name>"
+          (ADR-0092 D8.1's rule: `df<K>` right after the tag) [CONV].
+      (3) an interval runs (for any unit, S1 a): REFUSED_PENDING, at once, aux = the pending unit (g_swap_unit).
+      (4) the requested index is held by ANOTHER connected unit j != u (that unit's drive word CATALOGUED and its index equal): REFUSED_INDRIVE,
+          aux = j, at once, with no card stop and no eject [CONV (A3-vi)]. Sound because one catalogue entry is one name and so one file, and the
+          identity word of unit j was set from that file (ADR-0092 D7.2) [INF]; it is the cheap half of ADR-0092 D7.3's rule.
+      (5) otherwise the take waits for the Inserting frame or the 6-field bound (ADR-0086 D7.3), unchanged.
+5.2 At the take (ADR-0086 D7.1 "the same tests are made again", then ADR-0092 D7.3's identity test): tests (1)-(4) again on that field's facts;
+    then, for EVERY request of every unit (ADR-0092 D7.3: "for every request, between the take and ks_disk_swap"), the one-image rule of ADR-0092
+    D7.3 by the identity of ADR-0092 D4.3: identify the wanted name (a card stop: an open and a close, no data read); a failure -> REFUSED_IDENT;
+    an identity equal to g_xd_ident[j] for some j != u -> REFUSED_INDRIVE with aux = j (this catches a case variant, DF0's FOREIGN power-on
+    name, and two names of one file, which the index test of (4) cannot); else ks_disk_swap(m, u, name). All refusals precede any eject, so the
+    requesting drive is as it was (ADR-0092 D7.3).
+5.3 The outcomes (ADR-0086 D7.2's table extended; ADR-0071 D5's outcomes unchanged):
+      for unit 0: every outcome as D7.2's table and D7.6's rule (the catalogue's `current`, g_df0_drive);
+      for unit u >= 1: the same outcomes with their own words: ARMED -> CATALOGUED, index = the requested; EMPTY_LOAD and EMPTY_ARM -> EMPTY;
+      REFUSED_EJECT, REFUSED_KEPT, REFUSED_HASH, REFUSED_PENDING, REFUSED_INDRIVE, REFUSED_IDENT leave the drive word and index as they were. The
+      catalogue's `current` and g_df0_drive are NOT written (ADR-0092 D7.1a; spec-R0571 7.2a). [This restates for the menu what ADR-0092
+      D7.1a annotates for ADR-0086 D7.2/D7.6: its "amendment ... stays P3's" (ADR-0092 D12.6, D7.5).]
+      NEW AM_DM_OUT_REFUSED_INDRIVE = 9 (S2 a; aux = the holder) and AM_DM_OUT_REFUSED_IDENT = 10 (identify failed), appended after REFUSED_HASH in
+      am_disk_outcome.h under AM_EXT_DRIVES; the existing values do not move.
+      The menu stays open on every refusal (ADR-0086 D7.2, his Question 14), the cursor on the entry asked for; only ARMED and SAME close it.
+5.4 ks_disk_swap and ks_swap_boundary act on the target unit (ADR-0092 D7.1, spec-R0571 7.2); this release changes neither. It supplies the unit
+    (the request's) and reads the outcome. Their prints and order for DF0 are today's; for DF1-DF3 they name the drive (ADR-0092 D8.1).
+5.5 The one-image rule's identify is a card stop at the take's boundary, inside the [prime, t = 60 s] window it can fall in; it is not counted by
+    g_d8_window_swaps, which counts taken requests (ADR-0092 D7.4's note; ADR-0071 D8 as annotated) [REPO]; the governor is re-anchored when the
+    stop reaches one field (spec-R0571 7.4). The take already waits for a frame with the Inserting row, so the identify adds no frame of its own.
+5.6 ks_dm_apply (main.c:3085) gains the request's unit; for unit 0 it is today's; for unit u >= 1 it applies 5.3's words and nothing else.
+5.7 The gesture (Ctrl + Left-Amiga + Left-Alt) stays DF0's (Roadmap v2.4 Out of scope); its refusal for an image in another drive is ADR-0092 D7.4's.
+    The gesture and the menu share the one countdown (ADR-0092 D7.1) and the take order of ADR-0086 D7.1 (the gesture first in every field).
+
+======================================================================
+6. THE DRIVE LIGHT (A3.8-A3.10; ADR-0091 A1; his D1 a, D2 a)
+======================================================================
+6.1 THE SIGNAL. The light is the drive's own motor latch, with a write mark that is Aminds's. [PRIMARY: node018F (sha256
+    b40b20df5e7cfe0acc31469f1c04d386e69b1a546783eae1af70717b16b6b223), :48-53: "Each drive will latch the motor signal at the time its select
+    signal turns on. The disk drive motor will stay in this state until the next time select turns on. DSKMOTOR* also controls the activity light on
+    the front of the disk drive."; node0114: "4 MTR0D*(led)" for the internal drive's LED pin]. That an EXTERNAL drive's light follows its own
+    latched motor is a reading [INF]: node01AA gives every external drive its own latch clocked by its own select, and node018F ties the light to
+    DSKMOTOR*; no sentence names an external drive's light wiring (R-XD-LIGHT). The A500 case LED's wiring and the light's colour are in no source
+    read (Gap). The model's latch is am_drive_t.motor (include/aminds/am_drive.h:166), per unit since R0570 (am_drive.c:918-940) [REPO].
+    The blink is NOT in any source: an Aminds addition, by his answer (R-XD-BLINK, ADR-0091's row), and not hardware (his D2 a: the ADR says so).
+    "Reading" has no separate light: the lit light covers it, as the A500's does (node018F) [INF; Gate 0 7.1].
+6.2 THE READ (A1.1). One new read-only machine entry, under AM_EXT_DRIVES, beside am_machine_disk_writes_quiet_unit (am_machine.h:761):
+        typedef struct { uint8_t motor; uint64_t last_write_cck; uint64_t now_cck; } am_drive_light_t;      [DECIDE-G3: spelling]
+        am_status_t am_machine_drive_light_unit(const am_machine_t *machine, unsigned unit, am_drive_light_t *out);
+    motor = the unit's am_drive_t.motor (0 or 1); last_write_cck = its am_drive_t.last_write_cck (the colour clock at which the drive last stored
+    a word, am_drive.c:619; KEPT by an eject, zero after DRESB, am_drive.c:767-791); now_cck = the machine's master clock, timing.cck
+    (am_timing.h; the value the drive's own `now` is, am_bus.c:243-270 [INF]). NULL machine or out -> AM_ERROR_INVALID_ARGUMENT; not initialised
+    -> AM_ERROR_NOT_INITIALIZED; a unit above the profile's ext_drives -> AM_ERROR_INVALID_ARGUMENT (R0570's rule for every unit entry,
+    am_machine.h:750-754). It WRITES NOTHING and calls nothing, and is legal between steps only (as every unit entry, am_machine.h:753-754): it
+    runs in ks_menu_step, at the field boundary, on core 0. [CONV (A3-xii)] It is a function of am_machine.c (the drive's fields read through a one-line
+    accessor in am_drive.c, as am_drive_writes_quiet reads them, am_drive.c:1245-1258). Rejected: main.c reading m->ext[k].motor directly
+    (guest.c:1299-1300 reads m->drive.motor for the status line), against the rule am_machine.h states for medium_id, "A driver reads it here,
+    never from the struct" (am_machine.h:745) [REPO] (A1.1).
+6.3 WRITTEN. written(u) = (last_write_cck != 0) && (now_cck - last_write_cck <= W) with W = 8 x 71,051 = 568,408 colour clocks [ARITH; CONV (A3-iii)].
+    The 8 is his D2 a ("continua per 8 quadri dopo l'ultima scrittura"). 71,051 = 313 x 227 is the longest field the machine runs: PAL lines are 227
+    colour clocks (am_timing.h:100-101, :111), and the PAL field is 312 or 313 lines ("312, then 313 lines", node004D as am_timing.c:62-74 quotes it;
+    every non-interlaced field is 313 lines after Kickstart's VPOSW write, R0565's G, am_timing.c:203-210) [REPO]: W is therefore at least 8 fields
+    and at most 8 fields plus 8 lines. It is a STATELESS window on the clock, so a write made just before F12 shows at the first drawn panel (the
+    first view is written at the open's field, ADR-0086 D3.2) [INF]. If now_cck < last_write_cck (a stamp from before a clock rewind; the RESET
+    instruction keeps the stamp while am_timing_reset rewinds the clock, am_drive.c:767-771) the drive is not written [CONV]. The 313 is Gate 3's
+    to re-read in am_timing.c at B.
+6.4 THE FORM, once a field, in the driver [CONV, his D2 a]:
+        not connected                         -> 0, drawn as ' '
+        motor == 0                            -> OFF (0)           (a written drive whose motor latch is 0 is OFF: the light is the latch)
+        motor == 1 and not written            -> LIT (1)
+        motor == 1 and written                -> WRITE (2) when phase == 1, else LIT (1)         phase = (g_dm_fields >> 2) & 1
+    g_dm_fields is the driver's own field count (main.c:1840: "ks_menu_step's own field count, once per call, every image"), so every tab blinks
+    in step and the form changes at most every 4 fields = 4 x 19,967 us = 79.9 ms (AM_KS_FIELD_US, main.c:1731) [ARITH], about 6.3 changes a
+    second (his D2 a: "cambia ogni 4 quadri (circa 6 volte al secondo)"). One revolution's write lasts about 0.2 s, about 10 fields (Gate 0 7.3
+    [ARITH on an INF]), so a written track gives at least two changes. The phase is a function of the field count alone: it is NOT synchronised to
+    the write.
+6.5 THE COST [ARITH on D4.6's figures, ADR-0086 0086:152 and A1]. A change of a light form re-composes row 0 only: one text row is drawn in 11-12 us
+    at x1 and 21-23 us at x2, at most once every 4 fields while blinking, plus the other buffer's copy at its next render; four unit reads a field
+    (one call each). Rule L's margin at R0564's menu-open windows (worst t = 40, -1,756 us against -5,000 us; the run's own worst, t = 120, -3,106 us, menu
+    closed: releases/R0564_Disk_Menu/docs/gate5_freeze.md:35) leaves 3,244 us at the menu-open worst; one row at x2 is about 0.7 % of that. A TAB CHANGE changes the drive row, up to 10 list rows, the position, the status and the help row: bounded by
+    the whole panel, 170-187 us at x1 and 340-375 us at x2 (ADR-0086 D4.6): the open's bound, once per key.
+6.6 What the light is NOT: not drawn with the menu closed (his Q "solo nel menu"); not a signal of the Amiga's DMA direction; not a reading
+    of DSKBYTR's DISKWRITE (names no drive, node0193) nor of DSKLEN's WRITE bit (node0192) [PRIMARY via R0570's sources record]; not hardware (the blink).
+
+======================================================================
+7. THE PANEL'S SPAN (A3.5; am_fb_rpi4.{c,h}, the render path only)
+======================================================================
+7.1 am_fb_panel_t gains, under AM_EXT_DRIVES, per text row a span (two bytes: c0, c1; 0, 0 = none) tagged [render], beside `attr[]`. am_fb_panel_set_row
+    gains the span argument [DECIDE-G3: a sibling am_fb_panel_set_row_span]; a row whose cells, attribute OR span differ from the stored ones is
+    stale in both buffers (am_fb_rpi4.c:1226-1247's rule extended by the span).
+7.2 fb_panel_draw_row (am_fb_rpi4.c:1249-1270) draws a cell with fg = 0 on bg = AM_FB_PANEL_BAR (the bar's colours) when the row's attribute is BAR OR
+    c0 <= c < c1; else as today (fg = index 1, bg = index 0). The RULE rows are unchanged.
+7.3 fb_on_line, the two store loops, the latch, the copy of the panel's rows into the picture and the swap are NOT changed (ADR-0086 D4.1, A1). T-ID
+    (check_fb_on_line_identity.sh) holds unchanged [REPO]. The panel's pixel storage, palette, geometry (640 x 256 framebuffer pixels at columns
+    (width - 640) / 2 and rows 128..383) are unchanged: am_fb_rpi4.h:105-134.
+
+======================================================================
+8. THE FONT: THREE GLYPHS, THEIR CODES, THEIR PROCEDURE (A3.9; ADR-0086 D5; his D1 a, D5 a)
+======================================================================
+8.1 Codes. The light's glyphs are at the codes 0x01, 0x02, 0x03 (OFF, LIT, WRITE), appended to the font's table after the substitute as glyphs
+    96, 97, 98: the table grows from 96 to 99 glyphs and the generator's "96 glyphs in order" rule (tools/gen_menu_font.py:8-14, COUNT :43) grows to
+    99, a declared change [CONV (A3-ii)]. am_menu_font_glyph (am_menu_font.c:977-983) returns the glyph for 0x20..0x7E, the light glyphs for
+    0x01..0x03, and the substitute for every other byte. Reason: every non-printable byte draws the substitute today and a catalogue name keeps
+    its bytes (ADR-0086 D5.1), so the codes below 0x20 are free of any drawing and no printable code is spent.
+8.2 Names cannot draw a light. The composer writes every name byte below 0x20 as AM_DM_CELL_CUT (0x7F), which draws the substitute glyph, the
+    same pixels it draws for that byte today (am_menu_font_glyph's last line), so the pixels of every row are unchanged for every name
+    (T-XD-FONT proves it against a pinned copy, as A2's H3 did for the row text). Why it is safe to alter the cell and not the pixels: FatFs's
+    name parser ends a name at the first character below 0x20 (third_party/fatfs/ff.c:2916) and rejects 0x7F in a long name (:2917), so a
+    catalogue name with such a byte could never be opened as written [3P-CODE; INF from the parser]; whether f_readdir can hand such a name to the
+    catalogue from a non-conforming volume was not checked, and am_disk_select_add tests only the length (am_disk_select.c:65-67) [REPO]
+    (R-XD-ICONCODE; the mapping makes it harmless either way).
+8.3 The procedure is ADR-0086 D5.3's, applied to three glyphs: (1) the rules first (the file's own, am_menu_font.txt:7-20): cell 8x8; column 7
+    the horizontal gutter; rows 0-6 the body; row 7 empty (only g j p q y use it): the three glyphs obey every mechanical rule the generator
+    checks and use rows 0-6 and columns 0-6; (3) the drawing is the source, '#'/'.' text, the byte table generated; one commit with the
+    statement of what was opened while drawing; (4) font_compare.py is run on the three glyphs against the 8x8 fonts installed, output
+    committed; (5) his judgement. His D5 a changes only WHEN he approves: first on the PC preview (docs/gate1/preview_tabs.png, drawn by
+    docs/gate1/render_preview.py.txt from the proposed text below and the file am_menu_font.txt as it stands), then confirmed on his screen at
+    boot 3. If he asks for a redraw at ratification, the block below changes, this revision is bumped and the preview regenerated.
+8.4 PROVENANCE OF THE PROPOSED DRAWING [(A3-xiii)] (the D5.3 (3) statement, for THIS session's drawing): drawn by Claude (Sonnet 5.5, Gate 1 of R0572,
+    2026-11-25) from the rules of 8.3 alone, iterating three times on this session's own PC-rendered previews. NO FONT FILE AND NO FONT IMAGE WAS
+    OPENED WHILE DRAWING: no /usr/share/consolefonts, /usr/share/fonts or /usr/share/kbd file, no PSF/BDF/TTF/OTF/FON file, no glyph table of
+    src/hal/rpi4/flip_cal.c, no icon set, no web page, no ROM and no ADF. The files read were src/hal/rpi4/am_menu_font.txt (the project's own
+    drawing, for the format and for the preview), tools/gen_menu_font.py and ADR-0086 D5. THIS STATEMENT CERTIFIES ONLY WHAT WAS OPENED, NOT WHAT
+    THE DRAFTER RECALLS (D5.3 (3)): the check that exists for that limit is font_compare.py at Gate 3 (R-DM-FONTCMP), and the last step is his.
+    A 3.5-inch diskette is a public shape (a square body, a notched corner, a shutter and a label); the drawing is a 7 x 7 abstraction of it.
+8.5 THE PROPOSED TEXT for src/hal/rpi4/am_menu_font.txt (NOT placed in src/ at Gate 1; Gate 3 appends it after "@sub substitute", and the
+    generator learns the three headers). Format and rules as the file's own (FORMAT, am_menu_font.txt:75-80). The drawing, seven columns by seven
+    rows in an 8 x 8 cell (a glyph pixel is 1 column x 2 framebuffer rows, so the shape is 7 wide and 14 tall on the framebuffer):
+
+    OFF = a hollow body (outline, shutter notch); LIT = a solid body (the shutter window clear); WRITE = the body half solid, the lower half filled.
+    The blink alternates LIT and WRITE; OFF is the motor stopped.
+
+-----BEGIN PROPOSED GLYPHS (am_menu_font.txt, appended)-----
+@01 light_off
+#####...
+#.##.#..
+#.....#.
+#.....#.
+#.....#.
+#.....#.
+#######.
+........
+
+@02 light_lit
+#####...
+##..##..
+#######.
+#######.
+#######.
+#######.
+#######.
+........
+
+@03 light_write
+#####...
+#.##.#..
+#.....#.
+#.....#.
+#######.
+#######.
+#######.
+........
+-----END PROPOSED GLYPHS-----
+
+8.6 gen_menu_font.py (Gate 3): expected_headers() = '20'..'7E', 'sub', '01', '02', '03'; COUNT 99; the check() rules unchanged for the three glyphs
+    (column 7 empty, row 7 empty); the generated table and header carry the three rows and AM_MENU_FONT_COUNT 99 UNDER `#ifdef AM_EXT_DRIVES`
+    (D7 a: without the option the table is today's 96 glyphs, byte for byte, with no #ifdef text left in the preprocessed output); `--check` still
+    compares. check_menu_font.sh (R0564) is amended where it lives (96 -> 96 and 99 by view).
+
+======================================================================
+9. THE SHIPPED IMAGE SWITCHED (A1.2-A1.4, A3.11, A3.12)
+======================================================================
+9.1 THE OPTION'S DEFAULT. AMINDS_EXT_DRIVES becomes a COMPUTED default, as AMINDS_SMP_CORES's (src/hal/rpi4/CMakeLists.txt:270-288) and AMINDS_DISK_MENU's
+    (:320-326) are [REPO]: ON for every Kickstart-ROM image except the calibration image, i.e. whenever the menu's computed default is ON (the
+    menu and the tabs never exist apart [CONV]); and with ONE more deny term, AMINDS_USB_HOST (R0568's option, once it exists on main) [CONV (A3-ix)]:
+        set(_aminds_xd_default OFF)
+        if(AMINDS_KICKSTART_ROM AND NOT AMINDS_FLIP_CAL AND NOT AMINDS_USB_HOST)  set(_aminds_xd_default ON)
+    A build directory keeps the value it first computed (CMake caches options, :280): every image of the sitting is built in a fresh, named
+    directory. The board-hash image H gets it ON too (the acceptance's DF1 row needs it: boot 4's DF1 profile is chosen from the card, so H must read
+    drives.txt) [INF from the acceptance, Roadmap v2.4 section 9B]. The option's declaration moves from :838 to a point ABOVE the freeze of
+    `_img_cfg` (the add_compile_definitions at :479-482 freezes it; "IT MUST SIT ABOVE the add_compile_definitions BELOW", the comment's own warning, :464-467) and the banner gains the token
+    `ext-drives=on` (R0570's N3-6), placed after `disk-menu=on` (:438) and before `disk=` (:476) [DECIDE-G3: exact place; check_board_hash.sh
+    pins the banner's token order]. AM_EXT_DRIVES is added with add_compile_definitions as today (:838-841).
+9.2 THE REFUSALS. R0571's refusal of AMINDS_EXT_DRIVES=ON with AMINDS_DISK_MENU=ON (ADR-0092 D7.5, D10.3; spec-R0571 1.3) is LIFTED, and its
+    reverse is allowed: XD without the menu is a build R0571's hotloop script makes (spec-R0571 9.3). Added: AMINDS_EXT_DRIVES=ON explicitly
+    with AMINDS_USB_HOST=ON explicitly is refused at configure, in R0568's refusal form, until an image carrying both is planned (R-XD-USBXD,
+    ADR-0092 P3's obligation: analyse it; A3.11 gives the analysis) [CONV (A3-ix)]. The refusal message says what to type.
+9.3 THE SWEEP (a default-flip obligation, as R0543's). Every image recipe in the repository that builds with the defaults and whose release
+    promised an image of its own (releases/*/tests/target/build_*.sh, tools/*.sh, tests/*.sh that run cmake with the board toolchain) is read at
+    Gate 3: where the recipe's promise is the pre-P3 image it passes -DAMINDS_EXT_DRIVES=OFF; where it means "the shipped image" it follows the
+    default. The list and the dispositions are in Gate 3's record (the R0543 form). T-DEFAULT (14.7) pins the default's computation.
+9.4 THE STATUS LINE (R0570's C2-4 obligation): under AM_EXT_DRIVES guest.c's status line gains one field printing the machine's twosel counter and
+    pbon_sel3 counter (ADR-0091 D5, D4.6; the counters exist in am_bus_t under the option) [DECIDE-G3: the field's spelling; the reading of the
+    counters through a machine entry or an existing read is Gate 3's, with the same "a driver never reads the struct" rule as 6.2; if a read
+    entry is needed it is added to ADR-0091 A1's list by a dated note]. Read from the log at boot 3 (information).
+9.5 THE .bss AND THE ASSERTIONS: R0571's (ADR-0092 D9) stand; this release adds about 1.3 KB of [driver] words and the panel's 32 B of span
+    [ARITH] and 24 B of glyphs. Rule L on the larger .bss is read at boot 1 (R-XD-BSS).
+
+======================================================================
+10. THE IDENTITY RULES (A3.12, A1.3; his D7 a)
+======================================================================
+10.1 OFF = TODAY. With AMINDS_EXT_DRIVES off (-DAMINDS_EXT_DRIVES=OFF), every board image the repository builds (F, H, the boot kernel) is cmp-
+    identical to the image built from B with the same recipe, and, on the host, the machine objects, refexport and refexport_new are identical
+    after `objcopy --strip-debug -R .note.gnu.build-id`: by R0566/R0567/R0570's differential method, by citation
+    (releases/R0570_External_Drives_Profile/tests/host/build_identity_r0570.sh; R0567's build_identity_r0567.sh; R0566's build_identity_r0566.sh;
+    R0571's, spec-R0571 13.1): B and R each extracted by `git archive` into ONE fixed directory outside every repository and built into the SAME
+    build-directory paths (equal paths keep debug information equal; AM_BUILD_ID reads "unknown-dirty" for both), SOURCE_DATE_EPOCH fixed. B has
+    R0571 merged, whose own D10.1 makes its OFF images B0's (the pre-R0571 main's); so the chain B0 = R0571-OFF = B = R-OFF is by two proofs.
+    Because B's own default is now computed, the proof builds BOTH sides with -DAMINDS_EXT_DRIVES=OFF explicitly (B's has no new option: its
+    option stays OFF by default; R's is the same text with the new default overridden).
+    The file kernel8-r0569-shipped.img stays the rollback (sha256 and place recorded in the sitting plan) and is not rebuilt by the proof
+    (its AM_BUILD_ID differs by construction); the differential proof stands in for "ricostruibile dai sorgenti" (his D7 a) [CONV].
+10.2 What "the same option" covers (D7 a): the menu unit's new shape, the composer's span, the font's three rows and the generator's three headers,
+    the panel's span, main.c's per-drive words, ks_dm_take's new tests, the light read, the status-line field, the banner token. Anything not
+    under AM_EXT_DRIVES that this release touches is named here and proved identical by 10.1: the CMake default's computation itself (a
+    configure-time text), the tests and checks.
+10.3 The ON images are NOT identical to B's (their bytes change; that is why the sitting exists). T-ID, T-OBS (check_component_observation.sh),
+    check_cck_structure.sh and 12.9 read them.
+
+======================================================================
+11. THE HOT LOOP (R0570's spec 12.9, moved here by his "b: spostarlo a P3 (Recommended)") AND RULE L
+======================================================================
+11.1 12.9 DISCHARGED. The per-colour-clock function's object code (enter_one_cck or the function GCC inlines it into) is compared between F built with
+    -DAMINDS_EXT_DRIVES=OFF and F built with the default (ON), on THE IMAGE THIS RELEASE SHIPS, by R0571's hotloop script (hotloop_r0571.sh,
+    spec-R0571 9.3, R0570's method), run with the menu ON in both; the difference is listed and explained in Gate 3's record (R-XD-HOTLOOP).
+    ADR-0092 D9.3: "The obligation stays P3's, on the image P3 ships".
+11.2 check_cck_structure.sh --verify is run on R0572's F image against the base the check records (R0565's c3 image; its base is NOT moved by this release):
+    expected DIFFERS [HYPOTHESIS; test: the check on R0572's F image at Gate 3]: the merged earliest-boundary compare and the external units are
+    in the bus process (ADR-0091 D4; R0570's +0.61 % host time, DF0 profile, +2.31 % with DF1-DF3, kickstart_record.md [REPO]), and the larger
+    am_machine_t (+38,656 B, 5,060,736 -> 5,099,392 with AM_CORES, ADR-0092 D9.2) moves every later object. By ADR-0023 D-A3.8 item 4 (the
+    report-only check; DIFFERS requires a Spooky Town row in the sitting plan, releases/R0563_Eon_Interrupt_Sampling/tests/target/
+    check_cck_structure.sh:35-37), boot 1 IS that row, whatever the check reads (a SAME would make it information; the row is booked either way).
+11.3 RULE L (lead_min_us >= -5,000 us in every window, throttled 0; R0558's restatement) is read at boot 1 on Spooky Town with the menu closed, then
+    opened once in the heavy phase (t = 30-50, R0564 boot 4's place) and closed. NO PROBE IMAGE (R-DM-PROBE-L: rule L on F images only). The
+    precedent that this matters: R0563 (D-A3.8, the GCC layout of the per-colour-clock function) and R0565 (boot 1 failed t = 10 at -9,905 us before
+    D-A3.1) both failed rule L on code shape with the work unchanged [REPO]; this release changes the code shape (the machine, the layout, +8.2 MB
+    .bss) in two ways at once. A rule-L failure at boot 1 therefore returns the release to Gate 1 with the structure check and the 12.9 comparison as
+    its evidence, the R0563/R0565 path [CONV]; the one named escalation of Gate 0 section 13 (a finding of 12.9, check_cck_structure.sh or boot 1
+    that R0563's D-A3.8 and R0565's D-A3.1 cannot explain goes, alone, to gate-deep-investigation) stands.
+11.4 The host Oracle at epsilon = 0 on the three titles (State of the Art, Capricorn One, Workbench 1.3) with the DF0 profile on the XD build is
+    re-run on R's tree (R0570's oracle_r0570.sh): the shipped machine is now the XD build's DF0 profile (ADR-0091 D1.3).
+11.5 The expected DIFFERS makes 12.9 and rule L this release's two hardest rows; they are not claims, they are the boot's reading.
+
+======================================================================
+12. WHAT DOES NOT CHANGE
+======================================================================
+The Frozen Reference and every golden file; the Oracle; the barrier hash; fb_on_line, its two store loops and the frame hash (T-ID); the HOST packet,
+the filter, the bridge and the firmware (F1-F4 need no input change); ADR-0086 D1, D2, D4 (the panel's geometry, storage, latch, switch), D5.1's
+substitute, D6 (the catalogue, its bound and sort), A2's cut; ADR-0071's swap and its outcomes; ADR-0092's storage, boot order, swap and one-image
+rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the gesture; hot-plug; write protect per diskette; the catalogue
+(/aminds/disks); R0571's lines and `[BM]` grammar; R0568's USB code; the Roadmap and the Manifest (no change; his G1 a stands).
+
+======================================================================
+13. CHECKS AMENDED WHERE THEY LIVE
+======================================================================
+13.1 tests/check_component_observation.sh: the menu unit's row (R4: the new [host] member `tab` and the per-unit [driver] view members; the
+     cross-group reads of am_disk_menu_drv_poll gain `tab`; the function set gains none unless 2.9's span output needs one; R1-R7 unchanged); row (13)
+     (R10 (q) and the drive words' writers: the new per-unit words are defined once and written only at 4.2's places; R10 (p) ks_menu_step once in
+     ks_field); the light entry's call: exactly ONE call of am_machine_drive_light_unit, in ks_menu_step, under AM_EXT_DRIVES (R16 (g)'s ban on a
+     second machine read inside ks_field is not touched: ks_menu_step is a separate function, and the pin is that ks_field names `timing` once).
+13.2 tests/check_cores_default.sh: the pins of the shipped options gain AMINDS_EXT_DRIVES ON by default (CD-rows, the computed-default form); CD4's
+     size assertions already accept R0571's XD arm.
+13.3 tests/check_board_hash.sh: the banner's token order with `ext-drives=on`; (10) R0571's XD view unchanged.
+13.4 releases/R0564_Disk_Menu/tests/host/check_menu_font.sh and the R0564/R0569 menu tests: their assertions that quote 96 glyphs and the row texts
+     are amended where they live only for the AM_EXT_DRIVES view (an API change is the one kind of edit an older test file may take, CLAUDE.md);
+     every NEW test lives in releases/R0572_External_Drives_Menu/tests/.
+13.5 tests/check_flip_mbox.sh, check_fatfs_call_sites.sh, check_input_boundary.sh: unchanged (no mailbox caller, no f_* site, no input change).
+13.6 tools/check_rpi4_boot_image.sh: the .bss bound is R0571's (ADR-0092 D9.1); its read-route and write-route clauses unchanged.
+13.7 The state file's register and the verify list gain R0572's tests (CMakeLists.txt, an R0572 block appended after R0571's, not adjacent to R0568's).
+
+======================================================================
+14. TESTS, MUTANTS (Gate 3 writes them in releases/R0572_External_Drives_Menu/tests/; ALL decidable on the host; each is WRITTEN BEFORE its code and
+    must FAIL first on B's text with the new interface stubbed, the failing run recorded)
+======================================================================
+14.1 T-XD-KEYS (the menu unit, host; R0564's T-FILTER harness reused by inclusion): F1-F4 select tab 0..3 after the first view and are ignored
+     before it, while INSERTING and with the menu closed (the filter passes them to the guest closed); the open resets the tab to 0 every time
+     (open, F3, Esc, open: tab 0); the same key does nothing; a tab change re-places the cursor by the view's place and clears the status; Up/Down/
+     Left/Right/Return on an unconnected tab change nothing; a request word carries the tab's unit and the cursor's entry; the hand-off words are
+     bit-identical to R0564's for unit 0; the owner tags (a [driver] member is never written by the host group); no key reaches the guest while open.
+14.2 T-XD-ROWS (the composer; R0564/R0569's T-MENU method): every row of every tab in every state against a table of expected 80-cell strings and
+     attributes: the tab row's cells and span for each selected tab and every light combination (0x01-0x03 in the right cell, ' ' unconnected); n/N
+     at cell 78 for connected tabs, blank for unconnected; every drive row of 2.3; the "(in DFk)" mark on the right entries and only on them (the
+     entry held by the selected drive unmarked; a FOREIGN DF0 marks nothing; the incoming diskette of an interval marked); the cut of a long
+     name with and without the mark (the substitute the last name cell, the mark kept); every status text of 2.6 including the two new ones and
+     the refusal-only-on-the-request's-tab rule; the help row (72 cells). Fuzz: 1,000 seeded random states, every row exactly 80 cells.
+14.3 T-XD-IDENT: for tab DF0 and an empty other-tab view, rows 1-14 equal a PINNED COPY of R0569's composer (R0564 + A2) cell for cell and attribute
+     for attribute, for names of 0 to 255 characters in every row and state, EXCEPT the declared differences: the "(in DFk)" mark when another drive
+     holds an entry, the per-drive wording (none for unit 0), row 0 and row 15. The request and outcome words for unit 0 equal R0564's bit for bit.
+14.4 T-XD-TAKE (R0529's T-SEQ method; the board's ks_dm_take / ks_dm_same / ks_dm_apply text EXTRACTED verbatim as R0564's extract_menu_driver.sh does,
+     with a fake card, aminds_machine_xd, profile a500_pal_df1_df2): SAME per unit; REFUSED_PENDING for another drive's interval with aux and the
+     drive unchanged; the first-sight index refusal (5.1 (4)) with no card read; the identity refusal for a case variant, for DF0's FOREIGN
+     power-on name and for two names of one file (R0569's make_longname_images.sh method builds the FAT images); REFUSED_IDENT on a failing identify;
+     the take precedes any eject (the requesting drive as it was); for unit u >= 1 the catalogue's `current` and g_df0_drive are NEVER written, at
+     the arm, the insert and every refusal (ADR-0092 D7.1a); the drive words and indexes of 4.2 follow ARMED, EMPTY_LOAD, EMPTY_ARM and the refusals;
+     the hash image refuses every unit with its print; one countdown for the machine; the menu stays open on every refusal and closes on ARMED and
+     SAME; a DF1 swap armed by the menu is inserted by ks_swap_boundary into DF1 only (R0571's T-SWAP-XD extended through the menu's request).
+14.5 T-XD-LIGHT (host): (a) the entry: unit 0 and units 1..N return the drive's motor, last_write_cck and the clock; a unit above ext_drives and NULLs
+     are refused with the named statuses; it writes nothing (the machine's state hash before and after, and two runs, identical); (b) the form's
+     logic (6.3-6.4) as a table over (motor, last_write, now, field): OFF, LIT, WRITE at phases 0 and 1, the window's edges (W exactly: written;
+     W + 1: not), last_write 0, a stamp in the future, the motor off with a recent write; the phase changes exactly every 4 fields; (c) a MODEL RUN
+     (aminds_machine_xd, profile a500_pal_df1, Kickstart read in place, R0570's kickstart_r0570.c method): the guest writes DF1, and the sequence
+     of forms read once a field is OFF, LIT (the motor's spin-up), then LIT/WRITE alternating while the write runs and for 8 fields after, then
+     LIT, then OFF after the motor is turned off; DF0's light stays as its own motor says; (d) the closed menu reads nothing (the call count is 0
+     over a run with the menu closed).
+14.6 T-XD-FONT / T-XD-PANEL (host): (a) gen_menu_font.py --check with the proposed block in place: 99 glyphs, the rules, the sha256 of the drawing
+     pinned in the test; the three drawings equal 8.5's text; (b) am_menu_font_glyph(0x01..0x03) return them and every other byte below 0x20 and
+     above 0x7E returns the substitute; (c) the composer's name bytes below 0x20 become 0x7F and the PIXELS of every row equal a pinned copy of
+     R0569's draw for every name byte 0x00-0xFF; (d) the panel's span draws [c0, c1) with fg 0 on bg 3 and only there, a row whose span changes is
+     stale, rows without a span are byte-identical to R0564's draw; (e) THE PREVIEW IS THE CODE'S: the panel's C render of the tab row (each
+     selected tab, each light form) equals the PNG renderer's (docs/gate1/render_preview.py.txt) pixel for pixel for the same rows: the preview his
+     D5 a approved is the picture the code draws.
+14.7 T-DEFAULT (check_cores_default.sh and a configure test): the computed default of AMINDS_EXT_DRIVES: ON for the Kickstart images F and H (every Kickstart-ROM image the
+     menu's default covers), OFF for the calibration image and with AMINDS_USB_HOST on; the explicit refusal of
+     XD with USB_HOST; the banner token on exactly the images with the option; the declaration above the freeze of `_img_cfg` (a source-order
+     check, the comment's own warning).
+14.8 T-ID: check_fb_on_line_identity.sh holds unchanged (the existing store loops' generated code against the base). T-OBS: check_component_observation.sh
+     with 13.1's rows. The identity of 10.1. The structure check and 12.9 of 11. The Oracle of 11.4. R0570's tests (test_xd_units, the bus trace,
+     two runs identical at every barrier for each DF1-DF3 profile) re-run on R's tree. The cross-check of ADR-0092's tests on the merged tree.
+14.9 THE FULL VERIFY on a clean clone of R, `cmake -B build-verify`, `cmake --build build-verify -j3 --target verify` under the lock, alone:
+     VERIFY_EXIT=0, 0 [FAIL], the [SKIP] lines by design only; the count recorded against main's at B plus this release's lines, each named.
+14.10 MUTANTS (mutate_r0572.sh; each must make the named test FAIL; equivalences argued in the Gate 3 record, never assumed):
+      M1  F-key code off by one (0x4F..0x52)                                  -> T-XD-KEYS
+      M2  F-keys accepted before the first view                               -> T-XD-KEYS
+      M3  F-keys accepted while INSERTING                                     -> T-XD-KEYS
+      M4  the open keeps the last tab                                         -> T-XD-KEYS
+      M5  an unconnected tab takes Return (a request is written)              -> T-XD-KEYS
+      M6  the request word's unit shift or mask wrong                         -> T-XD-KEYS, T-XD-TAKE
+      M7  the tab change keeps the old status                                 -> T-XD-KEYS, T-XD-ROWS
+      M8  the span ends one cell early / late                                 -> T-XD-ROWS, T-XD-PANEL
+      M9  the light cell index off by one cell                                -> T-XD-ROWS
+      M10 the mark compares <= instead of ==, or marks the selected drive's own entry -> T-XD-ROWS
+      M11 the mark drops the incoming diskette of an interval                 -> T-XD-ROWS
+      M12 the cut drops the mark                                              -> T-XD-ROWS
+      M13 a refusal drawn on a tab other than the request's                   -> T-XD-ROWS
+      M14 a name byte below 0x20 passed through                                -> T-XD-FONT
+      M15 the glyph codes swapped (LIT/WRITE)                                  -> T-XD-FONT, T-XD-ROWS
+      M16 the first-sight index refusal removed                                -> T-XD-TAKE
+      M17 the identity test after the eject                                    -> T-XD-TAKE
+      M18 a DF1 request writes `current` or g_df0_drive                        -> T-XD-TAKE
+      M19 REFUSED_INDRIVE's aux wrong                                          -> T-XD-ROWS, T-XD-TAKE
+      M20 SAME ignores the interval of another drive                           -> T-XD-TAKE
+      M21 the window W off by one colour clock                                 -> T-XD-LIGHT
+      M22 the phase's shift 2 -> 3 (8 fields) or 1                             -> T-XD-LIGHT
+      M23 the written test without the motor                                   -> T-XD-LIGHT
+      M24 the light read with the menu closed                                  -> T-XD-LIGHT (d)
+      M25 the entry writes a drive member                                      -> T-XD-LIGHT (a)
+      M26 the computed default ignores the calibration image                   -> T-DEFAULT
+      M27 the default declaration below the `_img_cfg` freeze                  -> T-DEFAULT
+
+======================================================================
+15. THE SITTING (the plan is docs/gate1/sitting_plan.txt; Gate 3 writes the run sheet)
+======================================================================
+FOUR boots, in the order 1, 2, 4, 3, two kernels (F: boots 1 and 3; H: boots 2 and 4), ONE card edit (drives.txt added after boot 2), the boot that
+WRITES last (his R4 b, R5 a; Gate 0 section 9). Rows are only what the PC cannot decide ("ridurre al minimo e all'essenziale"). His D6 a: no
+two-drive write. His D5 a: the icon was approved on the PC preview before; boot 3 confirms it on his screen. The acceptance read on the image
+this release ships is the Release Document's. Boot 1 also presses F2, F3, F4 and F1 once each while the menu is open [CONV (A3-xi)]: a tab
+change's whole-panel render (spec 6.5) is evidence only the board gives, and it costs four keys in a boot that is booked anyway.
+
+======================================================================
+16. REGISTER (owners and triggers proposed; EXTERNAL_DRIVES_MILESTONE_STATE.md, ADR-0092's rows)
+======================================================================
+CLOSES (proposed): R-XD-MENUXD (Gate 3, host); R-XD-NOREQ (Gate 3, confirmed at boot 3); R-XD-CFGOFF (the freeze); R-XD-HOTLOOP (the freeze, with 12.9
+explained and boot 1 holding rule L); R-XD-BSS and R-XD-BOOTORDER's board half (boot 1).
+READS: R-XD-HOTPLUG (the "not connected" text says restart); R-0070-SWAP (the hash image refuses on every tab); R-XD-BOOTTIME (boots 3-4's logs,
+information); R-DM-PROBE-L (rule L on F images only); R-DM-CUTSAME (a cut name can hide the mark's distinction; the cut rule is unchanged).
+DECLARED IN THE ADR: R-XD-LIGHT (the external drive's light follows its own latched motor [INF]); R-XD-BLINK (an Aminds addition, not hardware).
+HIS CHOICE, ANSWERED: R-XD-PERSIST stays open (his D6 a); its trigger: a sitting row that writes to two drives.
+ANALYSED AT GATE 1: R-XD-USBXD: the combination is not planned (Native USB's option is OFF by default until its P6); refused at configure when both
+are explicit, a deny term of the computed default (A3.11).
+NEW: R-XD-ICONCODE (the light's glyphs at 0x01-0x03; a name byte below 0x20 drawn as the substitute; trigger: a catalogue name with such a byte,
+or a font change); R-XD-TABMARK (the "(in DFk)" mark compares indexes, the refusal compares identities; trigger: a mark that disagrees with a
+refusal, e.g. a FOREIGN DF0); R-XD-ICONDRAW (the drawing is a model's, certified only by what was opened; his eye is the last step; trigger: his
+report, or font_compare.py).
+
+======================================================================
+17. GAPS (unsourced, stated) AND WHAT IS NOT DONE
+======================================================================
+- The A500 case LED's wiring and the light's colour (no source read); that an external drive's light follows its own latched motor is [INF].
+- The blink is an addition (his D2 a); no hardware source exists for a write blink.
+- Whether AmigaDOS writes a mounted diskette it was not asked to write (boot 4's replay would refuse rather than pass falsely, ADR-0092 D8.4).
+- Whether a catalogue name can carry a byte below 0x20 (8.2: harmless either way).
+- The first-commit stop's owner (card or file; ADR-0092 Context 10), which the two-drive write (R-XD-PERSIST) would have read.
+- The check_cck_structure verdict on R0572's F image: expected DIFFERS, a hypothesis until Gate 3.
+- The nominal 313-line field (6.3) and R0571's final text may move by a dated note; this text follows them (1.3).
+- No build, no host run, no board step at Gate 1. Every figure is cited or arithmetic on cited figures.

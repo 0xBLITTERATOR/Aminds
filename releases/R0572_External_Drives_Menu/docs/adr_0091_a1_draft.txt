@@ -1,0 +1,126 @@
+## Amendment A1 (R0572; DRAFT revision 1, 2026-11-25; NOT ratified) - the light's read-only machine entry, the option's computed default ON, the identity of OFF builds, spec 12.9 discharged
+
+Status: DRAFT revision 1 (Gate 1 of R0572), for a blind Gate 2 and then his ratification. Nothing here binds until Francesco ratifies it (Manifest 6.3). When ratified it is
+appended to docs/adr/0091-external-drives-profile.md after its Revision log, and the dated notes of A1.6 are applied inline in the same commit.
+
+- **Release:** R0572 *External Drives Menu* (External Drives P3; Roadmap v2.4 section 9B; EXTERNAL_DRIVES_MILESTONE_STATE.md). Companion text: ADR-0086 Amendment A3
+  (docs/adr_0086_a3_draft.txt), which carries the menu, the light's drawing and the session's choices; this amendment is the MACHINE's and the OPTION's half.
+- **Model in force:** Sonnet 5.5 (claude-sonnet-5-5) at Gate 1, and proposed for Gates 2-5 (Gate Model Policy rule 11: no genuinely new architecture, docs/gate0_research.md
+  section 13); one read-only entry of an existing component is not new architecture. Gate 0 ran on Opus 5.5, a recorded rule-14 deviation.
+- **Evidence:** docs/gate0_research.md (G0 n); docs/gate0/risposte.md (his D1-D7, 2026-11-25); specs/external_drives_menu.txt (spec n); ADR-0092 revision 2.1 on origin/r0571-gate0
+  (ADR-0092 Dn).
+- **Grades:** [PRIMARY] AHRM node and line; [REPO] file:line at main f7e2a83e or the branch named; [ARITH]; [INF] with its reason; [CONV] with its reason; [HYPOTHESIS] with its test.
+- **Manifest 6.3:** this adds one read-only entry to an existing machine interface (no new component, no new state, no change to the clock or the barrier) and changes the
+  default of a build option; it changes no hardware abstraction boundary, repository structure or development philosophy. Its text is his to ratify.
+
+### A1 Context
+
+1. **ADR-0091 D6.2** says: "The read of a drive's light state (motor latch, last_write_cck) is DEFERRED to P3, its consumer (review N-8)." [REPO: docs/adr/0091-external-drives-
+   profile.md D6.2]. P3 is the first consumer: the F12 menu's light (ADR-0086 A3.8-A3.10).
+2. **The rule for a driver's reads.** The machine's header says of medium_id: "A driver reads it here, never from the struct" (include/aminds/am_machine.h:745); the unit entries
+   are legal between steps only (am_machine.h:753-756) [REPO]. guest.c's status line reads m->drive.motor from the struct (guest.c:1299-1300), a diagnostic that predates the rule's
+   restatement [REPO]; this amendment does not rely on it.
+3. **What exists.** The unit entries insert, eject, writes-quiet and medium-id (am_machine.h:750-766). writes-quiet already returns the drive's last_write_cck, but asks the
+   chipset for its write state too (am_machine.c:1202-1227) [REPO]: the light needs neither the controller's pending test nor the medium's generation. The drive's fields: the motor
+   latch (am_drive.h:166, set at the select's falling edge, am_drive.c:918-940) and `last_write_cck` (am_drive.h:236; stamped with `now` at each stored word, am_drive.c:619; zero
+   after DRESB and KEPT by an eject, am_drive.c:767-791, :1236-1240) [REPO]. The machine's clock is timing.cck (am_timing.h; "colour clocks elapsed since reset"), and the drive's `now`
+   is the bus's clock at its boundary (am_bus.c:243-270) [INF].
+4. **The option.** D3.4: "The board option AMINDS_EXT_DRIVES (default OFF) ... no delivered image turns it on before P3" (docs/adr/0091-external-drives-profile.md D3.4), and its DATED
+   CORRECTION of 2026-11-24 (his "b: spostarlo a P3 (Recommended)"): "P3 must edit main.c to switch the drives on in the shipped image, builds it there, and compares the hot loop's object
+   code there." [REPO]. His M1 b: "dietro un'opzione spenta (Recommended)", off until P3 [REPO: Roadmap v2.4 section 9B; R0570's risposte_roadmap.md]. R0571 left the option OFF and refuses it with the
+   menu until P3 (ADR-0092 D10.3, D7.5) [REPO].
+5. **The default's precedent.** AMINDS_SMP_CORES's and AMINDS_DISK_MENU's defaults are COMPUTED once at the first configure, ON for the shipped configuration and OFF for the calibration
+   image and the bench or research options; a build directory keeps the value it first computed (CMake caches options) (src/hal/rpi4/CMakeLists.txt:270-288, :320-326) [REPO]. The
+   banner's tokens are frozen into AMINDS_IMAGE_CONFIG by the add_compile_definitions at :479-482; an option declared after it cannot add a token ("IT MUST SIT ABOVE the add_compile_definitions BELOW",
+   :464-467); the option is declared at :838 today [REPO].
+6. **His D7 a** (R0572, 2026-11-25): building with the option off after P3 gives today's image byte for byte; the new code stands behind the same option [REPO: docs/gate0/risposte.md].
+7. **The hot loop.** R0570's spec 12.9 (an OBLIGATION, not a test): the object code of enter_one_cck (or the function GCC inlines it into) in the XD board build compared with the default
+   build's, the difference explained; moved to P3 (above); ADR-0092 D9.3: "The obligation stays P3's, on the image P3 ships" [REPO].
+
+### A1 Decision
+
+**A1.1 The light entry (discharges D6.2's deferral).** Under AM_EXT_DRIVES, beside am_machine_disk_writes_quiet_unit (am_machine.h:761):
+
+    typedef struct { uint8_t motor; uint64_t last_write_cck; uint64_t now_cck; } am_drive_light_t;       [spelling Gate 3's]
+    am_status_t am_machine_drive_light_unit(const am_machine_t *machine, unsigned unit, am_drive_light_t *out);
+
+- `motor` is the unit's am_drive_t.motor, 0 or 1; `last_write_cck` its am_drive_t.last_write_cck; `now_cck` the machine's master clock timing.cck. The drive's two fields are read through a
+  one-line accessor in am_drive.c (as am_drive_writes_quiet reads them, am_drive.c:1245-1258), not by am_machine.c reaching into the struct's members.
+- A NULL machine or `out`: AM_ERROR_INVALID_ARGUMENT. A machine not initialised: AM_ERROR_NOT_INITIALIZED. A unit above the profile's ext_drives: AM_ERROR_INVALID_ARGUMENT (D6.1's rule for every
+  unit entry); unit 0 is DF0.
+- It WRITES NOTHING, calls no model and no callback, and is not in the barrier hash (it has no state); it is legal between steps only, as every unit entry (am_machine.h:753-756). It is
+  called once a field per connected unit, from the HAL driver's ks_menu_step, at the field boundary on core 0, only while the menu is open or inserting (ADR-0086 A3.8; spec 4.3, 6.2).
+- Why an entry and not a read of the struct (the HAL's options): the rule of Context 2; one place that names the three facts; a host test of the entry on its own (spec 14.5 (a)).
+  Why `now_cck` is returned with the others: the HAL must compare the drive's stamp with the machine's clock, and a driver reading timing.cck itself would be a second read of the struct
+  (guest.c's status line does it; this entry does not require it).
+- [HYPOTHESIS: that `now_cck` equals the `now` with which the drive stamps last_write_cck; test: T-XD-LIGHT (c) on a model run, which stamps and reads in the same boundary.]
+
+**A1.2 The option's default (D3.4's sentence and M1 b's "until P3").** AMINDS_EXT_DRIVES becomes a COMPUTED default, as the menu's is (Context 5): ON for every Kickstart-ROM image except the calibration
+image, the board-hash image included, and OFF when AMINDS_USB_HOST is ON (ADR-0086 A3.11); the computation sits in src/hal/rpi4/CMakeLists.txt beside the menu's, and the option's declaration and the
+add_compile_definitions(AM_EXT_DRIVES=1) block move above the point where `_img_cfg` is frozen, so that the banner announces the drives (`ext-drives=on`, his R0570 N3-6 obligation). The board-hash image
+needs it ON because its DF1 profile is chosen from the card (the acceptance's DF1 row, Roadmap v2.4 section 9B) [INF]. An explicit `-DAMINDS_EXT_DRIVES=OFF` stays accepted and meaningful (A1.3).
+A build directory keeps the value it first computed: every image of the sitting is built in a fresh, named directory. R0571's configure refusal of the drives with the menu is lifted (ADR-0086 A3.11).
+
+**A1.3 The identity of OFF builds (his D7 a; D3.2 restated).** D3.2's sentence "Without AM_EXT_DRIVES the machine's code is today's" stays and now covers the HAL as well: with
+`-DAMINDS_EXT_DRIVES=OFF` every board image the repository builds (F, H, the boot kernel) is cmp-identical to the image built from the base commit B with the same recipe, and, on the host,
+the machine objects and the refexport and refexport_new binaries are identical after `objcopy --strip-debug -R .note.gnu.build-id`. The proof is D3.2's differential method (R0566, R0567,
+R0570, R0571: B and R extracted by `git archive` into one fixed directory outside every repository, built into the same paths, SOURCE_DATE_EPOCH fixed), run BOTH sides with the option explicitly OFF,
+because R's default is now computed (spec 10.1). The file kernel8-r0569-shipped.img is the rollback and is not rebuilt by the proof; "rebuildable from the sources" is shown by the
+differential proof [CONV]. Every line of this release that changes a unit's text is under `#ifdef AM_EXT_DRIVES`, with `#else` keeping today's text where a line is replaced (ADR-0086 A3.12).
+
+**A1.4 Spec 12.9 and the hot loop are discharged on the image P3 ships.** R0572 builds F (the shipped recipe) with the option OFF and with the computed default (ON), the menu ON in both, by R0571's
+hot-loop script (spec-R0571 9.3; R0570's method), and records the comparison of the per-colour-clock function's object code and its explanation in its Gate 3 record (R-XD-HOTLOOP). It reads
+check_cck_structure.sh --verify on the ON image (expected DIFFERS [HYPOTHESIS], settled at Gate 3), and by ADR-0023 D-A3.8 item 4 the sitting carries a Spooky Town rule-L row: boot 1.
+The board's size assertions (R0571's, ADR-0092 D9.2) and the .bss bound (D9.1) are R0571's and are used as ratified.
+
+**A1.5 What does not change.** D1 (the Reference and the Oracle stay on DF0), D2 (the profile carries the count), D3.1-D3.3, D4 (four drives of one code, D4.6's PBON convention, D4.7), D5, D6.1 and D6.3
+(the unit entries and the taps), D7 (the hash), D8 (the exporter), D9; the machine's stepping code; reference/ and the goldens; the host libraries aminds_machine_xd and aminds_machine_cores_xd.
+
+**A1.6 Amends / Annotates** (dated notes at ratification):
+
+| # | text | kind | the note |
+|---|------|------|----------|
+| 1 | D3.4: "default OFF"; "no delivered image turns it on before P3" | amendment | A1.2: the default is computed, ON for the shipped configuration at P3's freeze |
+| 2 | D3.4's DATED CORRECTION (2026-11-24, "b: spostarlo a P3") | discharged | A1.4: the board build exists (main.c's assertions are R0571's), the hot loop is compared on the shipped image |
+| 3 | D3.2 ("Without AM_EXT_DRIVES the machine's code is today's") | annotation | A1.3: and the HAL's; the proof builds both sides OFF explicitly |
+| 4 | D6.2 ("DEFERRED to P3") | discharged | A1.1 |
+| 5 | Consequences: "the new code is off in every default image until P3" | annotation | true until P3's freeze; after it the default images carry the drives |
+| 6 | Acceptance obligation 6 (the hot loop, an obligation not a test) | discharged | A1.4 |
+| 7 | Register rows R-XD-LIGHT, R-XD-BLINK | stand | declared in ADR-0086 A3.8, A3.10; no source for the write blink, the external drive's light a reading |
+| - | ADR-0092 D9.3 ("The obligation stays P3's") | discharged | A1.4 |
+
+### A1 Alternatives considered
+
+- **r2, the HAL reads m->ext[k].motor and m->timing.cck from the struct:** no machine change; against the rule of Context 2; two struct reads in a driver that today makes one (the governor's clock, ks_field).
+- **Reuse am_machine_disk_writes_quiet_unit for last_write_cck and add a motor entry:** two calls and a chipset query per unit per field, the pending test and the generation unused; one entry is smaller.
+- **A per-field stamp in the HAL** (no `now_cck`): misses writes made before F12 (ADR-0086 A3's alternatives).
+- **The default ON as an unconditional `option(... ON)`:** would turn it on in the calibration image (no machine; refused with the ROM) and in the research and bench images, against the computed form every
+  shipped default of this project uses (R0543, R0546, R0564).
+- **Leave the option OFF and switch it at a separate release** (R0542 then R0543): his M1 b, "off until P3", and the Roadmap's P3 row ("the shipped image switched") put the switch in this release; the sitting reads the switched image.
+- **No identity promise for OFF (his D7 b):** not chosen.
+
+### A1 Consequences
+
+- One read-only entry in the machine's interface, under the option; no state, no hash, no change to the clock or the barrier.
+- The shipped image carries the drives; its bytes change; the identity of OFF builds is proved, not claimed.
+- The banner of every ON image gains `ext-drives=on`; captures of earlier images lack it by construction.
+- Every release recipe that builds with the defaults and promises an earlier image is swept at Gate 3 (spec 9.3), as R0543 swept its own.
+
+### A1 Acceptance obligations (host)
+
+T-XD-LIGHT (a) the entry (values, refusals, writes nothing, two runs equal); the identity of OFF builds (spec 10.1) on F, H and the boot kernel; T-DEFAULT (the computed default, the banner token, the declaration order);
+spec 12.9 and check_cck_structure.sh --verify read and explained; the Oracle at epsilon = 0 on the three titles with the DF0 profile on the XD build; R0570's and R0571's tests on the merged tree; the verify.
+
+### A1 Register rows
+
+R-XD-LIGHT and R-XD-BLINK stand (declared by ADR-0086 A3). R-XD-HOTLOOP closes at the freeze if boot 1 holds rule L and 12.9 is explained. R-XD-CFGOFF closes at the freeze (the shipped image reads drives.txt).
+
+### A1 Questions for Francesco
+
+None open beyond the ratification (docs/gate1/ratifica.txt).
+
+### A1 Revision log
+
+| item | disposition | where |
+|---|---|---|
+| revision 1, 2026-11-25 | Gate 1 draft from Gate 0 and his answers D1-D7 | this text |
