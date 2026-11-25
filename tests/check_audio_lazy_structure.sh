@@ -364,7 +364,10 @@ while IFS= read -r f; do
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
 expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails)" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
-want_s='src/hal/rpi4/main.c - 3
+# [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 9.2: main.c's size assertions gain their
+#  AM_EXT_DRIVES arm, 5,099,392 with AM_CORES and 1,524,704 without (file scope, sizeof(am_machine_t) only, no whole-representation operation):
+#  five at file scope, was three. Amended where it lives.]
+want_s='src/hal/rpi4/main.c - 5
 src/machine/am_chipset.c - 1
 src/machine/am_chipset.c am_chipset_init 1'
 got_s=""
@@ -373,7 +376,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_s="${got_s}${r}
 "
 done < <(grep -rlE 'sizeof' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every sizeof of am_chipset_t or am_machine_t (or of *chipset, *machine, g_machine, s->m) in src/ and tools/ is listed: main.c's three size assertions (file scope), am_chipset.c's assertion that the two representation fields are the struct's last bytes (file scope, O5's premise) and am_chipset_init's memset length" \
+expect "(d) every sizeof of am_chipset_t or am_machine_t (or of *chipset, *machine, g_machine, s->m) in src/ and tools/ is listed: main.c's five size assertions (file scope; R0571: the AM_EXT_DRIVES arm's two), am_chipset.c's assertion that the two representation fields are the struct's last bytes (file scope, O5's premise) and am_chipset_init's memset length" \
     "$(printf '%s' "${got_s}" | sort)" "${want_s}"
 # tests/ and releases/*/tests/: comparisons and copies of a whole or prefix chipset or machine, by file and function, with the disposition
 want_t='releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c main memcmp REF

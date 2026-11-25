@@ -1020,7 +1020,7 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"), D11 / spec 11.3: every row reads the
 # AM_EXT_DRIVES default view (rows (1)-(18) unchanged) and row (19) the XD view (the disk unit's `unit`, the DF1-DF3 sites, the new
 # [driver] words). The pin moves with the file (the history above is kept). Was dd899a3d6f713bd003687867f4267768847d35c9e7326a05ede2d6b4b95a784a.]
-R0541_CCO_PIN = "508459c03a141d0fd314ceae6d424ff1d960d954adb65a9bb4a9686292681b44"
+R0541_CCO_PIN = "f3bd4c52a2ffb458a44cb8250dc13b1de07ec0b12402527bd44a0a31d9c246b7"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1134,7 +1134,7 @@ R0549_PINS = {
     "include/aminds/am_drive.h": "b6d3f885cbf41c02a4032749f37693010d79bea047177293f0aad573319199a4",   # R0570 Gate 3 (ADR-0091 D4, D6.3, behind AM_EXT_DRIVES; the OFF-visible text held by CS7): first changed by R0570 (was the base's blob)
     "include/aminds/am_disk_io.h": "8564dab25c680b57cb357d399c33a50cab8f8b62dd1a9e35f61fea5ccd816953",   # R0571 Gate 3 (ADR-0092 D5.1, behind AM_EXT_DRIVES: the `unit` member [machine], am_disk_io_init_unit; the OFF view is the base's, xd_off_view.py) (was the base's blob)
     "include/aminds/am_input_record.h": "b3fb83904d1f8f857ae853d18d75b9a76edc024c5fbcb71005f77c75123bff6c",   # R0571 Gate 3 (ADR-0092 D8.3, behind AM_EXT_DRIVES: am_inrec_bm_format_unit; the OFF view is the base's) (was the base's blob)
-    "include/aminds/am_xd_config.h": "557cfe8ce132b72dc448797abb409676e87ebba523ef56e5896d09bec150d0ac",   # R0571 Gate 3 (ADR-0092 D2.3): the parser of /aminds/drives.txt, a new portable HAL header (no base blob)
+    "include/aminds/am_xd_config.h": "7dc37dd91f5aab02b2396a319275b795a37673a4d9461728ee2c190463d77ffd",   # R0571 Gate 3 (ADR-0092 D2.3): the parser of /aminds/drives.txt, a new portable HAL header (no base blob)
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)

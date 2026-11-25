@@ -541,7 +541,9 @@ sub xd_view {
         if ($l =~ /^\s*#\s*endif\b/ && @st) { my $e = pop @st; $act = $e->[1]; push @out, ($e->[0] eq 'x' ? '' : ($e->[1] ? $l : '')); next; }
         push @out, ($act ? $l : '');
     }
-    die "xd_view: unbalanced conditionals\n" if @st;
+    # an unclosed AM_EXT_DRIVES conditional dies here; any other unclosed conditional is left to the AM_CORES* views, which fail closed on
+    # it as before (R0543's mutant e3b, releases/R0543_Cores_Default_Flip/tests/host/mutate_observation_7d.sh)
+    die "xd_view: an unclosed AM_EXT_DRIVES conditional\n" if grep { $_->[0] eq 'x' } @st;
     return join("\n", @out);
 }
 # R0543 (ADR-0082 D10, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."); R-CORES-ONVIEW): a THIRD view, 'C' - exactly the macros image C defines

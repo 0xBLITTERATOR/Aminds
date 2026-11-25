@@ -82,7 +82,10 @@ def fresh():
                # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"): R0570's declared directory is
                #  copied too (the thirteenth layer of the pre-R0542 view takes R0570's patch of the board CMakeLists off first; without it the
                #  unmutated copy fails B11). Found by R0570 Gate 3 reading every runner that copies R0567's directory. Nothing else changes.]
-               "releases/R0570_External_Drives_Profile/tests/host/declared"):
+               "releases/R0570_External_Drives_Profile/tests/host/declared",
+               # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24: R0571's declared directory is copied too (the fourteenth layer of the
+               #  pre-R0542 view and CD1's twelfth take R0571's board CMakeLists patch off first). Nothing else changes.]
+               "releases/R0571_External_Drives_Board/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

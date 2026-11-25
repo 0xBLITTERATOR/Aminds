@@ -8,7 +8,8 @@
 #     third clause), the side's path replaced by <side> before the comparison.
 # Rows: P-1 (a) F, H and boot: kernel8.img and the ELF cmp-identical at B and R; (b) F's configure witnesses, H's banner and identity;
 #       P-2 the host default build's machine objects, refexport and refexport_new identical after objcopy --strip-debug -R .note.gnu.build-id;
-#       P-3 check_rpi4_boot_image.sh's output on F identical; I1 F's kernel8.img at R has the shipped image's sha256 (kernel8-r0569-shipped.img).
+#       P-3 check_rpi4_boot_image.sh's output on F identical; I1 F's kernel8.img at R has the shipped image's sha256 (kernel8-r0569-shipped.img);
+#       unlike R0570's, this script never reads the delivery directory (the sha256 from R0569's freeze record stands alone).
 # Output: <out-dir>/identity_record.txt.  Usage: bash build_identity_r0571.sh <B> <R> <out-dir>        (R0571_J = make jobs, default 2)
 set -u
 export LC_ALL=C
@@ -23,7 +24,6 @@ ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
 SHIPPED_SHA="daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a"   # kernel8-r0569-shipped.img (R0569's freeze record)
-SHIPPED_FILE="/home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img"          # read only
 WB13="Wb13_1.adf"
 J="${R0571_J:-2}"
 W="${TMPDIR:-/tmp}/r0571-identity"; T="${W}/t"
@@ -122,8 +122,6 @@ else fail "P-3 check_rpi4_boot_image.sh's output on F differs at B and R ($(diff
 echo "=== R0571's rows ==="
 got="$(sha256sum "${OUT}/R/F/kernel8.img" 2>/dev/null | cut -d' ' -f1)"
 [ "${got}" = "${SHIPPED_SHA}" ] && pass "I1 F's kernel8.img at R has the shipped image's sha256 ${SHIPPED_SHA} (kernel8-r0569-shipped.img)" || fail "I1 F's kernel8.img at R is ${got}, not the shipped ${SHIPPED_SHA}"
-if [ -f "${SHIPPED_FILE}" ]; then
-    cmp -s "${OUT}/R/F/kernel8.img" "${SHIPPED_FILE}" && pass "I1 F's kernel8.img is cmp-identical to ${SHIPPED_FILE} (read only)" || fail "I1 F differs from ${SHIPPED_FILE}"
-else info "I1 ${SHIPPED_FILE} is not present; the sha256 stands alone"; fi
+info "I1 the delivery directory is not read (R0571's Gate 3 instruction: never touch /home/francesco/aminds-target-images/); the sha256 stands alone"
 [ "${FAIL}" -eq 0 ] && echo "R0571 IDENTITY: PASS" || echo "R0571 IDENTITY: FAIL"
 exit "${FAIL}"

@@ -40,6 +40,21 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     #  R0570's option block (AMINDS_EXT_DRIVES, OFF) after this release's; R0570's pinned declared patch (tests/r0542_frozen_view.py's
     #  R0570_DECLARED) is reverse-applied first, zero fuzz, so that (a) compares R0567's own blocks with B as before. A missing patch, a
     #  wrong pin or a failed reverse-apply is reported as BAD.]
+    # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 1.1: R0571's edits come off first -
+    #  main.c's by its AM_EXT_DRIVES OFF view (tests/r0542_frozen_view.py's off_r0571; spec 1.1 makes it the pre-R0571 text), the board
+    #  CMakeLists' by R0571's pinned declared patch (R0571_DECLARED), zero fuzz - so that (a) compares R0567's own blocks with B as before.]
+    if [ "${f}" = src/hal/rpi4/main.c ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.off_r0571(open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: R0571's AM_EXT_DRIVES OFF view cannot be made"; continue; }
+    fi
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        pf71="releases/R0571_External_Drives_Board/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch"
+        if [ -f "${pf71}" ] && [ "$(sha256sum "${pf71}" | cut -d' ' -f1)" = "$(grep -A8 '^R0571_DECLARED' tests/r0542_frozen_view.py | sed -n 's/.*"src\/hal\/rpi4\/CMakeLists.txt": "\([0-9a-f]\{64\}\)".*/\1/p' | head -1)" ]; then
+            patch -R -F 0 -s -f -o "${X}/cur71" "${X}/cur" "${pf71}" > /dev/null 2>&1 && mv "${X}/cur71" "${X}/cur" || { echo "BAD ${f}: R0571's declared patch does not reverse-apply"; continue; }
+        elif grep -q 'R0571-1' "${X}/cur"; then
+            echo "BAD ${f}: R0571's declared patch is missing or differs from R0571_DECLARED's pin"; continue
+        fi
+    fi
     if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
         pf70="releases/R0570_External_Drives_Profile/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch"
         if [ -f "${pf70}" ] && [ "$(sha256sum "${pf70}" | cut -d' ' -f1)" = "$(grep -A8 '^R0570_DECLARED' tests/r0542_frozen_view.py | sed -n 's/.*"src\/hal\/rpi4\/CMakeLists.txt": "\([0-9a-f]\{64\}\)".*/\1/p' | head -1)" ]; then

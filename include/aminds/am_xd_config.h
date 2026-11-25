@@ -18,6 +18,7 @@
  */
 #ifndef AMINDS_AM_XD_CONFIG_H
 #define AMINDS_AM_XD_CONFIG_H
+#ifdef AM_EXT_DRIVES   /* compiled only with the option (ADR-0092 D10.1): an image or a library without it sees nothing here */
 
 #include <stdint.h>
 #include "aminds/am_machine.h"
@@ -64,4 +65,5 @@ const char *am_xd_config_profile_name(const am_xd_config_t *c);
 /* spec 2.4's text of c's refusal (or of `reason` when c is NULL: R-ABSENT, R-UNREAD, R-LONG), NUL-terminated in buf (cap >= 48); "" for OK */
 void am_xd_config_reason_text(const am_xd_config_t *c, int reason, char *buf, uint32_t cap);
 
+#endif /* AM_EXT_DRIVES */
 #endif /* AMINDS_AM_XD_CONFIG_H */
