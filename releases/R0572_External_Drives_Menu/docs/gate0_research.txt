@@ -433,8 +433,10 @@ aminds_sitting_table_kernel_log_outcome: kernel / log / outcome]:
 9.3 Not added, unless he chooses (Question 6): a two-drive write (R-XD-PERSIST: "a sitting row that writes to two drives"). The PC proves
 W1 a's logic (both drives on the fake card in one field, spec-R0571 13.7) [REPO]; the board alone gives the stop's length when two files
 are first written after idle (181-333 ms if the card's, up to about twice if each file's, unsourced, ADR-0092 Context 10) [REPO]. The
-row would need a second disposable diskette (in DF0, so that Workbench's own diskette is not written) and about two minutes inside
-boot 3 [INF]; it is not in the Roadmap's acceptance [REPO].
+row cannot ride on boot 3: there F3 must read "not connected" (the acceptance), and DF0 holds the Workbench diskette in use, which a
+test must not write [REPO; INF]. It would be a fifth boot: drives.txt with `external 2`, a copy to a disposable diskette in DF1 and one
+in DF2, so one more card edit and a second disposable diskette, against his four-boot choice (R5 a); it is not in the Roadmap's
+acceptance [REPO].
 
 
 =====================================================================================================================================
@@ -447,7 +449,7 @@ boot 3 [INF]; it is not in the Roadmap's acceptance [REPO].
 | R-XD-MENUXD | R0571's configure refusal lifted by ADR-0086 A3 | P3's Gate 3 |
 | R-XD-NOREQ | the tabs are DF1-DF3's board requester | P3's Gate 3 (host), confirmed by boot 3 |
 | R-XD-CFGOFF | the shipped image reads drives.txt | P3's freeze |
-| R-XD-PERSIST | his choice (Question 6): a row in boot 3, or kept open with its trigger | the row's reading, or stays open |
+| R-XD-PERSIST | his choice (Question 6): a fifth boot with two written drives, or kept open with its trigger | the row's reading, or stays open |
 | R-XD-HOTPLUG | read, unchanged: the "not connected" text says to restart | his word |
 | R-0070-SWAP | read, unchanged: the hash image refuses every swap on every drive; the menu shows REFUSED_HASH on every tab | its own trigger |
 | R-XD-BSS | rule L at boot 1 on the larger .bss | boot 1 |

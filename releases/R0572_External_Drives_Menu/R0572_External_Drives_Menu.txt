@@ -120,7 +120,7 @@
   - R-XD-LIGHT, R-XD-BLINK (declared in A3);
   - R-XD-BOOTTIME (boots 3-4, information);
   - R-DM-PROBE-L, R-DM-CUTSAME.
-- **His choice:** R-XD-PERSIST (Q6).
+- **His choice:** R-XD-PERSIST (Q6; a row would be a fifth boot).
 - **Analysed at Gate 1:** R-XD-USBXD (proposed: the combination refused at configure until an image carrying both is planned).
 - **New (proposed):** R-XD-ICONCODE, R-XD-TABMARK.
 

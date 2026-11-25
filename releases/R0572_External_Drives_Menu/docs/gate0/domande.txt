@@ -46,8 +46,9 @@ Domanda 6. Alla seduta proviamo anche una scrittura su due drive (la riga R-XD-P
 - "a: no, resta aperta (Recommended)": la regola "ogni drive scritto arriva sulla SD entro il suo quadro" viene provata sul PC in P2; resta da
   misurare solo quanto dura la pausa quando due dischetti vengono scritti per la prima volta dopo un po' di inattività. Non fa parte
   dell'accettazione. Costo: quella durata resta non misurata.
-- "b: sì, dentro l'avvio 3": dopo la copia su DF1, una copia anche su un secondo dischetto di prova in DF0 (non quello di Workbench).
-  Costo: un secondo dischetto di prova da preparare e circa due minuti in più.
+- "b: sì, con un avvio in più": drives.txt con due drive esterni e una copia sia su DF1 sia su DF2 (due dischetti di prova). Non si
+  può fare dentro l'avvio 3, dove F3 deve leggere "not connected", né su DF0, che contiene il dischetto di Workbench in uso. Costo: un
+  quinto avvio, una modifica in più della SD e un secondo dischetto di prova, contro la scelta dei quattro avvii.
 
 Domanda 7. Dopo P3, compilare con i drive esterni spenti deve ridare l'immagine di oggi identica, byte per byte?
 - "a: sì (Recommended)": anche il codice nuovo del menu sta dietro la stessa opzione; oltre al file di oggi, che resta il ritorno
