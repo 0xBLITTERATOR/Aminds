@@ -1,4 +1,4 @@
-R0572 - PIANO DELLA SEDUTA (quattro avvii) - bozza revisione 2, Gate 1, 2026-11-25 (rev. 2: l'icona è di due caselle, tua risposta "b"; i passi della seduta non cambiano)
+R0572 - PIANO DELLA SEDUTA (quattro avvii) - bozza revisione 2, Gate 1, 2026-11-25 (rev. 3: l'icona è di due caselle, tua risposta "b"; la forma scrittura è ARANCIONE, in blu sulla scheda scelta, tue parole del 2026-11-25; la riga 5 e il passo c2 cambiano di conseguenza)
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, solo dopo la tua ratifica e dopo che R0568 e R0571 sono su main; il
 Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda e sul Pi sono tuoi: io non
@@ -63,8 +63,10 @@ L'AVVIO 3 (immagine F, scheda con drives.txt; tutto con la tastiera e il mouse c
   c. Apri la finestra di D (doppio clic sull'icona del volume); MENTRE il drive gira (si sente e dura qualche secondo) premi F12 e
      poi F2: la spia di F2 è ACCESA (piena), non lampeggia; si spegne quando il drive si ferma. Poi Esc.                  -> RIGA 4
   c2. Con il mouse avvia una copia che duri (per esempio trascina il cassetto "C" del Workbench su D, o un file grosso: servono
-     una decina di secondi o più). MENTRE LA COPIA GIRA premi F12 e poi F2: la spia di F2 LAMPEGGIA (cambia circa sei volte al
-     secondo) finché la copia scrive. Il menu congela il mouse e la tastiera, la copia va avanti da sola. Poi Esc.        -> RIGA 5
+     una decina di secondi o più). MENTRE LA COPIA GIRA premi F12: il menu si apre su F1 e la spia di F2, nella riga delle schede,
+     LAMPEGGIA in ARANCIONE (alterna pieno bianco e puntinato arancione, circa sei volte al secondo) finché la copia scrive. Poi
+     premi F2: ora la spia di F2 sta sulla scheda scelta (sfondo arancione) e lampeggia in BLU (pieno e puntinato). Il menu congela
+     il mouse e la tastiera, la copia va avanti da sola. Poi Esc.                                                           -> RIGA 5
      (Se la copia finisce prima che tu apra il menu, ripeti la copia: non è un avvio nuovo.)
   d. Guarda l'icona, nelle sue tre forme (spenta, accesa, scrittura) sul tuo schermo: forma, leggibilità, dimensione. L'hai già
      vista sull'anteprima (docs/gate1/preview_tabs.png e preview_icon_zoom.png: l'icona è di DUE caselle, tua risposta "b" del 2026-11-25); qui la confermi.                                               -> RIGA 6
@@ -77,7 +79,7 @@ LE SEI RIGHE CHE MI DICI (si/no, con una parola se no):
   2. F3 e F4 leggono "not connected".
   3. D è comparso come volume sul Workbench.
   4. La spia di F2 era accesa mentre DF1 girava.
-  5. La spia di F2 lampeggiava durante la copia.
+  5. La spia di F2 lampeggiava durante la copia: arancione con F1 scelta, blu con F2 scelta.
   6. L'icona va bene (forma e leggibilità, nelle tre forme). Se no: che cosa cambieresti.
   Più, come sempre: "nessun rallentamento e nessun crepitio, si/no".
 

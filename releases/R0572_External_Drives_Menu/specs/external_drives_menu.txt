@@ -1,7 +1,7 @@
 R0572 SPECIFICATION - The F12 menu's four tabs on F1-F4, the drive lights, the shipped image switched, the one sitting (External Drives P3)
 ==============================================================================================================================================
 
-Revision 2, 2026-11-25 (revision 1, the same day, had a ONE-cell icon). REVISED 2026-11-25 ON HIS ANSWER to the preview, as received: "b: due caselle, piu larga (Recommended)"
+Revision 3, 2026-11-25: REVISED ON HIS WORDS, his words of 2026-11-25 (docs/gate0/risposte.md at 9a594150): "La scrittura deve essere lampeggiante arancione"; "a: arancione e acceso normale (Recommended)"; "a: in blu sulla scheda scelta (Recommended)": the WRITE form is ORANGE (BLUE on the selected tab); this changes D1 a for the write form only. Every change is marked "[REV3 2026-11-25]". Revision 2, 2026-11-25 (revision 1, the same day, had a ONE-cell icon). REVISED 2026-11-25 ON HIS ANSWER to the preview, as received: "b: due caselle, piu larga (Recommended)"
 (docs/gate0/risposte.md at 28b4313e): the light is a TWO-cell icon, six glyphs at the codes 0x01-0x06, the tab pitch eleven cells. Every change below is marked
 "[REV 2026-11-25, his b]". Gate 1 draft for a blind Gate 2. NOT ratified. Nothing here binds until Francesco ratifies it (Manifest 6.3).
 Governs (normative text, where the two disagree the ADR wins): docs/adr/0086-disk-menu.md Amendment A3 (draft: docs/adr_0086_a3_draft.txt)
@@ -22,7 +22,7 @@ choice, not a fact), with its reason; [HYPOTHESIS] a claim to be tested, with th
 here needs them. "[DECIDE-G3]" marks a spelling or a placement left to Gate 3 within the clause.
 
 His answers that fix this text (docs/gate0/risposte.md, 2026-11-25, verbatim there; all seven "a ... (Recommended)"):
-  D1 a  the selected tab in inverse (the cursor bar's colours), the light as a shape only, drawn in three forms (off, lit, write);
+  D1 a  the selected tab in inverse (the cursor bar's colours), the light drawn in three forms (off, lit, write), a shape only [REV3 2026-11-25: for OFF and LIT; the WRITE form is orange, blue on the selected tab: 7.4];
   D5 b' 2026-11-25, on the preview (his words above): the icon takes two adjacent cells (a squarer diskette; the three forms told apart better; six drawings, a tab one cell wider);
   D2 a  the blink changes every 4 fields and continues for 8 fields after the last write; no legend on the panel; the ADR declares it is
         not hardware;
@@ -53,7 +53,7 @@ board-hash image (AMINDS_BOARD_HASH).
     retires the old one (declared cost, his D7 a).
 1.2 Regions touched (rule 3, CONCURRENT_RELEASE_PROTOCOL.md; re-checked against R0568's and R0571's final text at Gate 3, ADR-0092 D13.3, and
     against Native USB P4's declared regions if P4 has opened by then, else at P4's Gate 1 against these):
-      src/hal/rpi4/am_disk_menu.{c,h}; src/hal/rpi4/am_disk_outcome.h (two enumerators); src/hal/rpi4/am_fb_rpi4.{c,h} (the span);
+      src/hal/rpi4/am_disk_menu.{c,h}; src/hal/rpi4/am_disk_outcome.h (two enumerators); src/hal/rpi4/am_fb_rpi4.{c,h} (the span; REV3: the write glyph's colour);
       src/hal/rpi4/am_menu_font.{c,h,txt} and tools/gen_menu_font.py (six glyphs); src/hal/rpi4/main.c (ks_menu_step, ks_dm_take, ks_dm_same,
       ks_dm_apply, the per-drive words, the light's read); src/hal/rpi4/guest.c (one status-line field, 9.4); src/machine/am_machine.c,
       src/machine/am_drive.c and include/aminds/am_machine.h, am_drive.h (the light entry, A1.1); src/hal/rpi4/CMakeLists.txt (the
@@ -99,7 +99,7 @@ not written are blanks (' '), as dm_fill does today.
     colours (index 0 on index 3: am_fb_rpi4.c:1249-1270's BAR case) whatever the row's attribute. Row 0's span is [11k, 11k+11) for the selected
     tab k [REV 2026-11-25, his b: was [10k, 10k+10)]; every other row's span is (0, 0). [A3.3; his D1 a: the selected tab in inverse with the cursor bar's colours.] The two light cells inside
     the span are drawn by the same rule as any glyph: ink in the foreground colour (index 0 inside the span, index 1 outside it). The light is a
-    SHAPE only (his D1 a): no light form uses a colour of its own; the palette is Workbench 1.3's four colours (am_fb_rpi4.h:125-134).
+    SHAPE only (his D1 a) for OFF and LIT [REV3 2026-11-25: the WRITE form alone has a colour of its own, orange outside the span, 7.4; inside the span it is the span's own ink]; the palette is Workbench 1.3's four colours (am_fb_rpi4.h:125-134).
 2.3 Row 1, THE DRIVE ROW, for the selected tab's drive DFk [CONV, extending ADR-0086 D3.3's rows; DF0's texts are today's]:
       connected, interval running for this unit (the view's pend_unit == k):  "DF<k>: empty - <name> is being inserted"   (the incoming)
       connected, drive word CATALOGUED:                    "DF<k>: <name>"
@@ -283,7 +283,7 @@ not written are blanks (' '), as dm_fill does today.
     first view is written at the open's field, ADR-0086 D3.2) [INF]. If now_cck < last_write_cck (a stamp from before a clock rewind; the RESET
     instruction keeps the stamp while am_timing_reset rewinds the clock, am_drive.c:767-771) the drive is not written [CONV]. The 313 is Gate 3's
     to re-read in am_timing.c at B.
-6.4 THE FORM, once a field, in the driver [CONV, his D2 a]:
+6.4 THE FORM, once a field, in the driver [CONV, his D2 a; REV3 2026-11-25: the colour of the forms is 7.4's, drawn by the renderer from the glyph code, never chosen by the driver]:
         not connected                         -> 0, both light cells drawn as ' '
         motor == 0                            -> OFF (0)           (a written drive whose motor latch is 0 is OFF: the light is the latch)
         motor == 1 and not written            -> LIT (1)
@@ -309,6 +309,16 @@ not written are blanks (' '), as dm_fill does today.
     stale in both buffers (am_fb_rpi4.c:1226-1247's rule extended by the span).
 7.2 fb_panel_draw_row (am_fb_rpi4.c:1249-1270) draws a cell with fg = 0 on bg = AM_FB_PANEL_BAR (the bar's colours) when the row's attribute is BAR OR
     c0 <= c < c1; else as today (fg = index 1, bg = index 0). The RULE rows are unchanged.
+7.4 [REV3 2026-11-25, his words in the header] THE WRITE FORM'S COLOUR, in the render path only (A3.5). fb_panel_draw_row (am_fb_rpi4.c:1249-1270; the per-cell choice `fg`/`bg`
+    at :1265-1266, today fg = index 1, bg = index 0, or 0 on 3 for a BAR row) gains, under AM_EXT_DRIVES, ONE rule: a cell whose code is 0x05 or 0x06 and which is NOT drawn
+    inverse (not in the row's span, not a BAR row) draws its ink with AM_FB_PANEL_BAR (index 3, COLOR03 = 0xF80, the Workbench 1.3 orange, am_fb_rpi4.h:125-134) on index 0.
+    Inside the span (or on a BAR row) the ordinary inverse colours apply (ink index 0 = COLOR00 0x05A, the blue, on index 3): the write form is therefore BLUE on the selected tab and
+    ORANGE on every other tab, and LIT and OFF are in the row's normal colours (white on blue, blue on orange). No new state, no new palette index or colour constant, no change
+    to the composer, the view or the hand-off words (they never knew a colour); a name cannot draw orange because the composer maps its bytes below 0x20 to 0x7F (8.2). The stale
+    rule is unchanged: a row whose cells change is stale, and a light change is a cell change. fb_on_line is not touched. Cost [INF]: one compare of the cell's code per cell of a
+    rendered row (at most 80 a row), inside D4.6's bound; [HYPOTHESIS: below 1 us a row at x1, ARITH 80 compares; read by boot 1's rule L with the menu opened and tabs changed].
+    The resulting blink: on an UNSELECTED tab the light alternates LIT (white) and WRITE (orange); on the SELECTED tab LIT and WRITE (both blue on orange, so only the SHAPE tells
+    them apart there: the dotted drawing is kept, 8.5). [CONV: the colour is his; the rule, the glyph-code carrier and the kept drawing are the session's (A3-xvi), (A3-xvii)]
 7.3 fb_on_line, the two store loops, the latch, the copy of the panel's rows into the picture and the swap are NOT changed (ADR-0086 D4.1, A1). T-ID
     (check_fb_on_line_identity.sh) holds unchanged [REPO]. The panel's pixel storage, palette, geometry (640 x 256 framebuffer pixels at columns
     (width - 640) / 2 and rows 128..383) are unchanged: am_fb_rpi4.h:105-134.
@@ -357,7 +367,8 @@ not written are blanks (' '), as dm_fill does today.
       LIT   = the whole body solid (the motor runs), the shutter slot and a label slit left clear;
       WRITE = the outline and the shutter slide, the label area filled with a CHECKER of data dots (3 rows): a hollow body with a dotted label, visibly unlike
               LIT's solid body (the blink alternates the two: solid and dotted) and unlike OFF's empty label.
-    The blink alternates LIT and WRITE; OFF is the motor stopped. Left halves are the odd codes, right halves the even ones.
+    The blink alternates LIT and WRITE; OFF is the motor stopped. Left halves are the odd codes, right halves the even ones. [REV3 2026-11-25: the dotted drawing is KEPT
+    although WRITE is now orange: on the selected tab WRITE is the span's blue ink, as LIT is, so only the drawing separates them there (7.4; (A3-xvii)). The preview shows both cases.]
 
 -----BEGIN PROPOSED GLYPHS (am_menu_font.txt, appended)-----
 @01 light_off_left
@@ -564,7 +575,7 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
 14.6 T-XD-FONT / T-XD-PANEL (host): (a) gen_menu_font.py --check with the proposed block in place: 102 glyphs, the rules (column 7 empty but for the left halves 01, 03, 05), the sha256 of the drawing
      pinned in the test; the six drawings equal 8.5's text; (b) am_menu_font_glyph(0x01..0x06) return them and every other byte below 0x20 and
      above 0x7E returns the substitute; (c) the composer's name bytes below 0x20 become 0x7F and the PIXELS of every row equal a pinned copy of
-     R0569's draw for every name byte 0x00-0xFF; (d) the panel's span draws [c0, c1) with fg 0 on bg 3 and only there, a row whose span changes is
+     R0569's draw for every name byte 0x00-0xFF; (d) the panel's span draws [c0, c1) with fg 0 on bg 3 and only there; (d2) [REV3 2026-11-25] THE COLOUR PER TAB STATE, over the pixels of the tab row: for each selected tab and each light form, OFF and LIT cells are ink 1 on 0 outside the span and ink 0 on 3 inside it; WRITE cells (0x05, 0x06) are ink 3 on 0 outside the span and ink 0 on 3 inside it (blue on orange: never 3 on 3); a not-connected tab draws blanks; a cell code 0x05/0x06 in a BAR row draws inverse; every other cell code is never ink 3 outside a BAR row or the span; a name byte 0x05 or 0x06 in a list row is drawn as the substitute in the normal colours; rows without light cells are byte-identical to R0564's draw; a row whose span changes is
      stale, rows without a span are byte-identical to R0564's draw; (e) THE PREVIEW IS THE CODE'S: the panel's C render of the tab row (each
      selected tab, each light form) equals the PNG renderer's (docs/gate1/render_preview.py.txt) pixel for pixel for the same rows: the preview his
      D5 a approved is the picture the code draws.
@@ -605,6 +616,12 @@ rule (used as ratified); ADR-0091's machine (but for A1's one read entry); the g
       M25 the entry writes a drive member                                      -> T-XD-LIGHT (a)
       M26 the computed default ignores the calibration image                   -> T-DEFAULT
       M27 the default declaration below the `_img_cfg` freeze                  -> T-DEFAULT
+      M28 [REV3 2026-11-25] the orange rule also covers 0x03/0x04 (LIT)       -> T-XD-PANEL (d2)
+      M29 the orange rule ignores the span (orange ink on the orange span)    -> T-XD-PANEL (d2)
+      M30 only the left half (0x05) is orange                                 -> T-XD-PANEL (d2)
+      M31 the rule covers every code below 0x20, or a BAR row                  -> T-XD-PANEL (d2), T-XD-FONT (c)
+      M32 the orange index is 2 (the rule colour) or a new constant           -> T-XD-PANEL (d2)
+      M33 the rule moved into fb_on_line                                      -> T-ID
 
 ======================================================================
 15. THE SITTING (the plan is docs/gate1/sitting_plan.txt; Gate 3 writes the run sheet)

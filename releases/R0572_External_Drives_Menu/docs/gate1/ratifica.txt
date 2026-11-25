@@ -1,4 +1,4 @@
-R0572 - Foglio di ratifica (bozza revisione 2, 2026-11-25, Gate 1, PRIMA del Gate 2 cieco; RIVEDUTA il 2026-11-25 sulla tua risposta "b: due caselle, più larga (Recommended)": l'icona è di DUE caselle: la versione che ti pongo alla ratifica sarà rivista dopo)
+R0572 - Foglio di ratifica (bozza revisione 3, 2026-11-25, Gate 1, PRIMA del Gate 2 cieco; RIVISTA ANCORA il 2026-11-25 sulle tue parole "La scrittura deve essere lampeggiante arancione" ("a: arancione e acceso normale", "a: in blu sulla scheda scelta"): la forma scrittura è ARANCIONE; RIVEDUTA il 2026-11-25 sulla tua risposta "b: due caselle, più larga (Recommended)": l'icona è di DUE caselle: la versione che ti pongo alla ratifica sarà rivista dopo)
 
 Testi: docs/adr_0086_a3_draft.txt (l'emendamento A3 dell'ADR-0086, il menu), docs/adr_0091_a1_draft.txt (l'emendamento A1 dell'ADR-0091, la macchina e
 l'opzione), specs/external_drives_menu.txt (la specifica, revisione 1), docs/gate1/sitting_plan.txt (la seduta di quattro avvii), docs/gate1/preview_tabs.png,
@@ -17,7 +17,7 @@ COSA FANNO I TESTI, IN PAROLE POVERE
 3. La spia (D1, D2): un piccolo floppy, ora di DUE caselle affiancate (tua risposta "b", 2026-11-25), disegnato in tre forme, spento / acceso / scrittura (guarda l'anteprima e lo zoom). Spento = il motore del drive è fermo; acceso =
    il motore gira [FONTE: node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; che la spia di un drive ESTERNO segua il suo motore
    è una lettura nostra, [DEDOTTO]]; scrittura = acceso e il drive ha scritto una parola negli ultimi 8 campi: la spia alterna "acceso" e "scrittura" ogni 4 campi
-   (circa sei volte al secondo) (D2 a). Il lampeggio NON è dell'hardware: non esiste in nessuna fonte, è una nostra aggiunta e l'ADR lo dice [CONVENZIONE]. La spia
+   (circa sei volte al secondo) (D2 a). [RIVISTO 2026-11-25, tue parole sopra] Durante la scrittura la spia alterna la forma ACCESO nei colori normali della riga e la forma SCRITTURA ARANCIONE; sulla scheda scelta, che ha lo sfondo arancione, la forma scrittura è in BLU (il colore del testo invertito). Questo cambia la tua D1 a ("spia solo come forma") solo per la forma scrittura; la scheda scelta in negativo resta. Il lampeggio NON è dell'hardware: non esiste in nessuna fonte, è una nostra aggiunta e l'ADR lo dice [CONVENZIONE]. La spia
    si legge e si disegna solo con il menu aperto (la tua risposta di Roadmap): a menu chiuso non cambia niente. Nessuna legenda sul pannello (D2 a).
 4. La voce già in un altro drive (D4 a): nella lista compare "(in DF1)" accanto al nome. Se premi Invio su una voce che un altro drive ha già, il menu rifiuta subito
    ("<nome> is in DF1"), senza espellere niente. Il controllo vero, che non si fida del nome ma del file (anche con maiuscole diverse o due nomi dello stesso file), resta
@@ -68,6 +68,17 @@ LE SCELTE DELLA SESSIONE DENTRO LE TUE RISPOSTE (tu non le hai scelte: le ho sce
    a puntini (a scacchiera, 3 righe): il lampeggio alterna pieno e a puntini, che si distinguono bene sullo zoom. Il disegno l'ho fatto io, da sole le regole del font, senza aprire
    nessun font né icona (dichiarato nella specifica 8.4; "certifica solo quello che ho aperto, non quello che ricordo"). Il disegno di una casella è sostituito. Se non ti piace: dimmi cosa
    cambiare; si rifà l'anteprima prima del Gate 2.
+(A3-xvi) [NUOVA 2026-11-25, tue parole sul colore] CHE COSA CAMBIA NEL DISEGNO DEL PANNELLO, in parole povere: oggi il pannello colora solo righe intere (testo, barra, filetto). Per
+   la forma scrittura serve un colore per CASELLA. La modifica più piccola: la funzione che disegna una riga (fb_panel_draw_row, am_fb_rpi4.c:1249) guarda il CODICE della casella;
+   se è una delle due metà della forma scrittura (0x05 o 0x06) e la casella non è in negativo, la disegna in arancione (il colore 3 del pannello, quello della barra; nessun colore
+   nuovo); dentro la scheda scelta (negativo) vale il negativo di sempre, cioè il blu su arancione. Una sola regola, nessuno stato in più, il compositore del testo e le parole di
+   passaggio non cambiano, e non si tocca la riga dell'immagine (fb_on_line: il controllo T-ID resta). Nessun nome di dischetto può diventare arancione (i byte sotto 0x20 sono già
+   mostrati come il quadratino vuoto). Costo: un confronto per casella in una riga che si ridisegna già (al massimo 80); lo giudico sotto 1 microsecondo [IPOTESI, calcolo]: lo
+   legge la regola L dell'avvio 1. Alternative scartate: una "zona arancione" per riga o una maschera per casella (stato in più, fino a quattro spie nella stessa riga), e un colore
+   nuovo. Se rifiuti: dimmi quale alternativa; costa stato in più nel pannello e nel compositore.
+(A3-xvii) [NUOVA 2026-11-25] Il disegno a puntini della forma SCRITTURA resta (non lo semplifico), anche se ora è arancione: sulla scheda scelta lo sfondo è arancione e la scrittura
+   è blu, come il resto del testo invertito, e lo sono anche ACCESO e SPENTO; lì solo la forma distingue ACCESO da SCRITTURA. Sulle altre schede la differenza è doppia (forma e colore).
+   Se rifiuti: la forma scrittura uguale ad ACCESO, e sulla scheda scelta il lampeggio non si vedrebbe.
 (A3-xiv) La voce che il drive scelto già tiene non ha il segno; un DF0 con un dischetto "straniero" (non in catalogo) non segna nessuna voce. [CONVENZIONE.] Il rifiuto vero
    resta quello del file. Se rifiuti: si segna anche quella, con una lettura del file in più.
 (A3-xv) Il menu si apre sempre su F1 in ogni immagine, anche in quella hash. [CONVENZIONE su D3 a.]
@@ -88,13 +99,13 @@ IL REGISTRO
 - Restano aperte per tua scelta: R-XD-PERSIST. Analizzata: R-XD-USBXD (rifiutata la combinazione, A3-ix).
 - Nuove: R-XD-ICONCODE (i codici 0x01-0x06), R-XD-TABMARK (il segno confronta gli indici, il rifiuto i file), R-XD-ICONDRAW (il disegno è di un modello; l'ultimo passo è il tuo occhio).
 
-COME GUARDARE L'ANTEPRIMA: apri docs/gate1/preview_icon_zoom.png (le tre forme a due caselle ingrandite 8 volte, normali e dentro la scheda invertita), docs/gate1/preview_tabs.png (la riga delle schede in tutte le forme e un pannello intero) e preview_tabs_1080p.png (l'immagine intera come sul tuo
+COME GUARDARE L'ANTEPRIMA: apri docs/gate1/preview_icon_zoom.png (le tre forme a due caselle ingrandite 8 volte, su una scheda non scelta con la scrittura arancione e sulla scheda scelta con la scrittura blu), docs/gate1/preview_tabs.png (la riga delle schede in tutte le forme e un pannello intero) e preview_tabs_1080p.png (l'immagine intera come sul tuo
 schermo a 1080p50, la scheda F2 scelta; un pixel del font è 1 colonna x 2 righe e lo schermo ingrandisce di 2,11 volte). I nomi dei dischetti nell'anteprima sono inventati; nessun
 pixel viene dall'immagine della demo, da un ADF o dalla ROM. La stessa immagine la ridisegna il codice al Gate 3 (T-XD-PANEL (e) li confronta pixel per pixel).
 
 DOMANDA D1 - La ratifica
 
-Ratifichi l'emendamento A3 dell'ADR-0086, l'emendamento A1 dell'ADR-0091 e la specifica (revisione 1), con le tue risposte D1-D7 e le scelte (A3-i)...(A3-xv), compreso il disegno
+Ratifichi l'emendamento A3 dell'ADR-0086, l'emendamento A1 dell'ADR-0091 e la specifica (revisione 1), con le tue risposte D1-D7 e le scelte (A3-i)...(A3-xvii), compreso il disegno
 dell'icona a due caselle come lo vedi nell'anteprima e nello zoom?
    a: ratifico (Recommended)
    b: ratifico, ma cambio una o più scelte (dimmi quali; per l'icona dimmi cosa non va dell'anteprima)
