@@ -1,0 +1,42 @@
+R0568 integration trial, 2026-11-25 (ADR-0092 D13.3: R0568 integrates onto main after R0571)
+Branch r0568-integration-trial = main (R0571 merged, ff74892c) + git merge --no-ff origin/r0568-gate0 (tip at the trial: see git log). Model: Opus 5.5.
+The full verify is NOT run here; it is run later, alone, under /home/francesco/aminds-build/.timing.lock. Nothing was merged into main or pushed to it.
+
+1. CONFLICTS (8), each resolved with BOTH releases' content, R0571's first, R0568's appended
+ CMakeLists.txt (root)  verify's DEPENDS line: R0571's targets kept, R0568's (test_usbh_encode test_usbh_interval test_usbh_cells test_usbh_enum test_usb0_boot) inserted after test_usbp_seq.
+ docs/adr/0084-flip-core.md  D3.5: R0571's amendment paragraph, then R0568's (both unchanged).
+ releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh  the copied declared directories: ... R0570, R0571, then R0568's (list closes with R0568's).
+ releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh  the same list, the same way.
+ src/hal/rpi4/CMakeLists.txt  R0570's and R0571's blocks, then R0568's six refusals (R0568-1..6) and its definition/witness; the one shared `endif()` is now R0568's last.
+ tests/check_cores_default.sh  CD1's reverse chain: R0568's layer (now the first to come off) before R0571's and R0570's; CD7's exempt table: AMINDS_EXT_DRIVES and AMINDS_USB_HOST both.
+ tests/check_flip_mbox.sh  P2_CALLERS ... usbp_prop, ks_xd_boot_stop, usb0_prop; BOOT {... usbp_prop, ks_xd_boot_stop, usb0_prop}, each with its own comment.
+ tests/r0542_frozen_view.py  the layer notes (R0570, R0571, R0568), R0570_DECLARED and R0571_DECLARED then R0568_DECLARED with its undo_*, and pre_r0542's chain with R0568 first, then R0571's OFF view and patch, then R0570's.
+
+2. CHANGED PIN, ANCHOR AND LAYER ORDER (the only content changes beyond the union)
+ - The three declared patches of R0570, R0571 and R0568 for src/hal/rpi4/CMakeLists.txt insert at the same place (after R0567's AM_USB_PROBE block, before `if(AMINDS_DISK_MENU)`) and each is applied with zero fuzz, so in the chain they come off innermost-first. R0568's patch (cut against fd3b5fe7, i.e. before R0570) no longer reversed (hunk 3 of 4: its context was R0567's block, now R0571's). Its file is therefore RE-CUT, by the rule the frozen view's own note states ("RE-CUT in any commit that edits the file, the previous pin recorded"): git diff --abbrev=7 origin/main -- src/hal/rpi4/CMakeLists.txt on the merged file. The added and removed lines are identical to the old patch; only the index line and the hunk 3 and 4 offsets/context change.
+     releases/R0568_USB_Enumeration/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch
+     pin in tests/r0542_frozen_view.py R0568_DECLARED["src/hal/rpi4/CMakeLists.txt"]:
+       old 4aae57990bfa66098dd73d36b30b36aacdbe90097b21229c220a5efc23fd4749
+       new 23dd81daa06b78a591ec00064a62c098da83762b160634648ae06833e64fda12
+   R0568's mmu.c, main.c and check_smp_release.sh patches still reverse-apply with zero fuzz on the merged files and are unchanged (checked with patch -R -F 0).
+ - R0568's layer number: it was the thirteenth at its Gate 3 base; at integration it is the fifteenth and the first to come off (frozen view, CD1). The notes in tests/r0542_frozen_view.py and tests/check_cores_default.sh say so. No other layer's number changes.
+ - Two base-comparing structure rows had no conflict but clashed semantically (found by running them):
+     releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh (a): reverse-applies R0568's pinned patch (v.undo_r0568) before R0571's and R0570's, as R0571's own cannot reverse past R0568's block.
+     releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh (a): its base B (734a6218) precedes R0570 and R0571, so it takes R0571's AM_EXT_DRIVES OFF view off main.c and guest.c (off_r0571) and R0571's then R0570's patch off the board CMakeLists, after R0568's own blocks have come out. No row text or count changes (mmu.c 3 / am_fb_rpi4.c 1 / am_fb_rpi4.h 1 widened directives; 39 CMakeLists lines).
+   No expected count of callers, hashes or line anchors in R0568's other text needed to change.
+
+3. AUTO-MERGED FILES CHECKED (both releases touched): src/hal/rpi4/main.c, guest.c, tools/check_rpi4_driver_syntax.sh, releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh, SIMD_PATHS_MILESTONE_STATE.md. No clash in the C text (both builds below, and the structure rows, read them); driver_syntax holds R0571's and R0568's lines; SIMD_PATHS_MILESTONE_STATE.md differs from main only in R0568's two rows. The semantic clash found is the one in check_usbp_structure.sh above.
+
+4. IMAGES (from a git archive of aad91b9a, the resolution commit; tools identical to the freeze's)
+ Shipped image: releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh aad91b9a -> shipped-1/kernel8.img sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a, built twice cmp-identical, boot-image check 41 PASS, control (r0565-f) equals the stacked F image; cmp against /home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img: IDENTICAL.
+ S2b recipe: releases/R0568_USB_Enumeration/tests/target/build_s2b_r0568.sh aad91b9a into a scratch directory (not the delivery directory): configures and builds, twice cmp-identical, banner "... disk-menu=on usb-host=on disk=spooky_town_fixed.adf", boot-image check 41 PASS, check_usb_worker.sh U1-U12 12 PASS. kernel8 sha256 980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b, 1040332 bytes, ELF 5deca8879935a90c66c3f1a40a756eb642c729df62680f31cc8e3eeef86ae84e. It is byte-identical to the delivered S2b image (kernel8-r0568-s2b-usbhost.img, same sha256): R0571's AM_EXT_DRIVES code is OFF by default, so the integrated tree gives the same bytes.
+
+5. CHECKS (on the resolved tree; quick checks only)
+ PASS  tests/check_flip_mbox.sh --selftest (every row as declared; M9 reads both callers)
+ PASS  tests/check_cores_default.sh (every rule holds; CD1 chain, CD7 29 inputs)
+ PASS  tests/check_smp_release.sh, check_smp_barrier.sh, check_smp_flip.sh (they read the frozen view, tests/r0542_frozen_view.py)
+ PASS  tests/check_cores_board_structure.sh; releases/R0558_Spooky_Core0/tests/host/check_r0558_structure.sh; tools/check_rpi4_driver_syntax.sh
+ PASS  R0567 check_usbp_structure.sh (after the fix in 2); R0568 check_usbh_refusals.sh; check_usbh_structure.sh (after the fix in 2); tests/check_usb_worker.sh and --selftest
+ PASS  R0567 mutate_usbp.sh: 43 of 43 killed; R0568 mutate_usbh.sh: 103 of 106 killed, 3 equivalent (argued) (run from the commit that carries the fix in 2; its first run on aad91b9a failed T-STRUCT-U (a) on the unmutated clone, which is how the fix was found)
+ PASS  R0543 mutate_default_flip.sh: 76 mutants, 76 killed, 0 survived
+ FAIL, PRE-EXISTING ON main, NOT CAUSED BY THE INTEGRATION: R0536 mutate_smp_bar.sh: the unmutated scratch copy fails B11 ("R0539's declared hunks do not reverse-apply" on main.c and CMakeLists.txt), because its copy list of declared directories lacks R0562 and R0564, which the frozen view needs for those two files. The same script on origin/main (a scratch worktree at ff74892c) gives the identical failure (rc=2, 19 rules, 1 failed). The list of directories this script copies now also carries R0568's, as R0571's and R0570's were added. It is outside this integration to repair; it should be repaired in its own release or by a decision (the script is not in the quick verify path run here: it is the only one of the eight listed that fails, and it fails identically before).
