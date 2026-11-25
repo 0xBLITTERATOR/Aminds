@@ -2,7 +2,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 ====================================================================================================================
 
 Status (2026-11-25, A2 draft 2): A2's blind Gate 2, attempt 1, BLOCKED (docs/gate4/a2_blind_review_1.md, c417f4fa: B-1..B-4,
-C-1..C-7, N-1..N-11); every finding disposed in docs/gate4/a2_response_1.txt and applied in draft 2 of the amendment, the
+C-1..C-7, N-1..N-11); every finding disposed in docs/gate4/a2_response_1.md and applied in draft 2 of the amendment, the
 spec delta, the S2b plan and his sheet (texts only, no code). Among them: candidate (c), an FS periodic fault through the
 TT, is NOT excluded by S2 and S2b's H34 separates it; his sheet carries three neutral questions (ratification; a HID class
 request; what his keyboard statement does to T3). Next: a narrow re-review, then his ratification. (2026-11-25: the status

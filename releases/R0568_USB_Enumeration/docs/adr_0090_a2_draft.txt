@@ -6,7 +6,7 @@ by S2 and read at S2b; sitting S2b
 
 Status: PROPOSED, draft 2 (2026-11-25), texts only, no code. Draft 1 (ee453a7f, with 079af466's dated correction) was
   BLOCKED by its blind Gate 2, attempt 1 (docs/gate4/a2_blind_review_1.md, c417f4fa); every finding is disposed by id in
-  docs/gate4/a2_response_1.txt and applied here. Next: a narrow re-review, then Francesco's ratification
+  docs/gate4/a2_response_1.md and applied here. Next: a narrow re-review, then Francesco's ratification
   (docs/gate4/ratifica_a2.txt, in Italian), BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified,
   at the end of docs/adr/0090-*.md as the section "AMENDMENT A2", below Amendment A1 (A1's form).
   Companions: specs/usb_host_rev6_delta.txt (the spec's revision 6 as a delta, "SPEC6 Bn" below); docs/gate4/
@@ -523,7 +523,7 @@ REVISION LOG
   (Recommended)" (2026-11-25, recorded verbatim at f5c3d5d5 in docs/gate3/risposte_a1_impact.md); its question removed
   from the sheet (question 3 is now question 2), its register row closed, the Status item corrected.
 - Draft 2 (2026-11-25): the blind Gate 2, attempt 1 (docs/gate4/a2_blind_review_1.md, c417f4fa) BLOCKED; every finding
-  disposed in docs/gate4/a2_response_1.txt and applied: the USB 2.0 pages in PDF numbering and §11.20.4 moved (B-1); epst's
+  disposed in docs/gate4/a2_response_1.md and applied: the USB 2.0 pages in PDF numbering and §11.20.4 moved (B-1); epst's
   deq information only, the signature on EP State, n, enq and err (B-2); HID 1.11 F.3/F.4 read, the receiver's silence
   regraded, candidate (c) NOT excluded by S2 and separated by H34's two witnesses (B-3, the coordinator's note); the spec
   delta re-anchored (B-4); rule 1's enable condition, sites, slot-free re-enumeration, idempotence and root-port test
