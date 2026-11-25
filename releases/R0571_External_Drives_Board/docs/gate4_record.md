@@ -16,7 +16,7 @@ THE CODE'S IDENTITY WITH THE EVIDENCE
   Likewise 6dd584f1 (the identity's R) .. 110dedeb: git diff --stat over src include tools CMakeLists.txt tests printed nothing; the
   only differences are in R0571's own tests/host (the runner mutate_r0571.sh, xd_off_view.py) and records.
 
-WHAT WAS RE-RUN HERE (docs/gate4/rerun_record.txt; flock -x .timing.lock, nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp; build trees
+WHAT WAS RE-RUN HERE (docs/gate4/rerun_record.md; flock -x .timing.lock, nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp; build trees
 /home/francesco/aminds-build/r0571-g4-* , removed at the end by literal path)
   a. F, built from a git archive of HEAD 2f553d61 with R0569's recipe's configure line (name r0569-f, Wb13_1.adf, the Kickstart ROM read
      in place), SOURCE_DATE_EPOCH=1795003200: build rc=0; sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a;
