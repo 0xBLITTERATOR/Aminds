@@ -46,7 +46,9 @@ fi
   b="$(perl -0777 -ne 'print $1 if /\n(    \{\n        const char \*want = NULL;\n.*?\n#ifdef AMINDS_DISK_MENU\n    ks_menu_step\(&g_machine\);[^\n]*\n#endif\n)/s' "$M")"
   need "ks_field's request block" "$b"
   printf 'static void ks_field_requests(void)\n{\n%s\n}\n\n' "$b"
-  e="$(perl -0777 -ne 'print $1 if /\n(    am_disk_io_publish\(&g_disk_io, &g_machine\);\n    ks_persist\(\);\n#ifdef AM_EXT_DRIVES\n    ks_xd_field_tail\(&g_machine\);[^\n]*\n#endif\n)}\n#endif \/\* AMINDS_KICKSTART \*\//s' "$M")"
+  # [Gate 3 revision, recorded: the tail is taken whole after the request block's `#endif`, whatever the order of its statements, so a
+  #  mutant that reorders them (X16) is extracted as written rather than failing the extraction]
+  e="$(perl -0777 -ne 'print $1 if /\n#ifdef AMINDS_DISK_MENU\n    ks_menu_step\(&g_machine\);[^\n]*\n#endif\n(.*?)\n}\n#endif \/\* AMINDS_KICKSTART \*\//s' "$M")"
   need "ks_field's tail" "$e"
   printf 'static void ks_field_tail(void)\n{\n%s\n}\n' "$e"
 } > "${OUT}"

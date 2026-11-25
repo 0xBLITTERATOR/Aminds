@@ -6,7 +6,7 @@
 #   xd_off_view.py FILE            prints the OFF view
 #   xd_off_view.py --check BASE PATH...   for each PATH, its OFF view equals the OFF view of `git show BASE:PATH` (which is the base's text
 #                                         where the base has no AM_EXT_DRIVES arm); a new file is reported with its code line count
-import re, subprocess, sys
+import os, re, subprocess, sys
 def off(text):
     out, st, act = [], [], True
     for l in text.split("\n"):
@@ -35,7 +35,9 @@ def off(text):
 if len(sys.argv) >= 2 and sys.argv[1] == "--check":
     base, bad = sys.argv[2], 0
     for p in sys.argv[3:]:
-        r = subprocess.run(["git", "show", "%s:%s" % (base, p)], capture_output=True)
+        # XDOFF_GIT names the repository holding BASE when PATH's tree has none (the mutation runner's scratch copy)
+        g = os.environ.get("XDOFF_GIT")
+        r = subprocess.run((["git", "-C", g] if g else ["git"]) + ["show", "%s:%s" % (base, p)], capture_output=True)
         now = off(open(p, encoding="utf-8").read())
         if r.returncode != 0:
             code = [l for l in now.split("\n") if l.strip() and not l.strip().startswith(("/*", "*", "//"))]

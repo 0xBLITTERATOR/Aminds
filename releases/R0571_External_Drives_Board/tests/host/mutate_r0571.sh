@@ -23,6 +23,7 @@ cmake -B "${HB}" -S "${T}" > "${OUT}/mut_cfg.log" 2>&1 || { echo "[FAIL] the scr
 nice -n 19 cmake --build "${HB}" -j"${R0571_J:-3}" --target test_xd_config test_xd_storage test_xd_driver refexport_xd refexport_new oracle test_xd_hash r0571_xd_life \
     > "${OUT}/mut_build0.log" 2>&1 || { echo "[FAIL] the scratch host build does not build unmutated"; exit 2; }
 XDELF="${R0571_XD_ELF:-}"
+export XDOFF_GIT="${REPO}"
 exec python3 -I -B - "${T}" "${HB}" "${OUT}" "${XDELF}" "$@" <<'PY'
 import os, re, subprocess, sys, shutil
 T, HB, OUT, XDELF = sys.argv[1:5]; ONLY = set(sys.argv[5:])
@@ -63,20 +64,21 @@ MUT = [
  ("X10", M, "        for (j = 0u; j < k && other < 0; j++) {", "        for (j = 1u; j < k && other < 0; j++) {", "T-PON", "the power-on check against DF0 dropped"),
  ("X11", M, "        for (j = 0u; j < k && other < 0; j++) {", "        for (j = 0u; j < 1u && other < 0; j++) {", "T-PON", "the check against the lower drives dropped"),
  ("X12", M, "    if (rc == AM_STORAGE_OK && other == 0) {\n        return 0;\n    }", "    if (1) {\n        return 0;\n    }", "T-PON", "the gesture's check dropped (T-SWAP-XD)"),
- ("X13", M, "    if (prev < s->count) {\n        (void)am_disk_select_set_current(s, s->name[prev]);\n    }\n    return 1;", "    return 1;", "T-PON", "the gesture's refusal without the current restore (T-SWAP-XD)"),
+ ("X13", M, "    if (prev < s->count) {\n        (void)am_disk_select_set_current(s, s->name[prev]);\n    }\n    return 1;", "    (void)prev;\n    return 1;", "T-PON", "the gesture's refusal without the current restore (T-SWAP-XD)"),
  ("X14", M, "    if (am_disk_swap_busy(&g_swap)) {", "    if (am_disk_swap_busy(&g_swap) && g_swap_unit == unit) {", "T-PON", "one countdown per unit (T-SWAP-XD)"),
  ("X15", M, "    for (k = 1u; k <= g_xd_n; k++) {\n        am_disk_io_publish(&g_xd_io[k - 1u], m);\n        ks_xd_persist_unit(k);\n    }", "    (void)k; (void)m;", "T-PON", "the tail persists DF0 only (T-W1)"),
  ("X16", M, "    am_disk_io_publish(&g_disk_io, &g_machine);\n    ks_persist();\n#ifdef AM_EXT_DRIVES\n    ks_xd_field_tail(&g_machine);", "#ifdef AM_EXT_DRIVES\n    ks_xd_field_tail(&g_machine);\n#endif\n    am_disk_io_publish(&g_disk_io, &g_machine);\n    ks_persist();\n#ifdef AM_EXT_DRIVES", "T-PON", "DF1 published and persisted before DF0 (T-W1)"),
  ("X17", M, "            st = am_disk_io_insert(&g_xd_io[k - 1u], m);                               /* (e) */\n            t_ins = ks_now_us(NULL) - t_ins;\n            if (st == AM_OK) {\n                uart0_puts(\" inserted\\n\");\n                if (am_inrec_bm_format_unit(", "            if (am_inrec_bm_format_unit(bm, sizeof bm, k, am_machine_medium_id_unit(m, k), 0u) > 0) { uart0_puts(bm); }\n            st = am_disk_io_insert(&g_xd_io[k - 1u], m);                               /* (e) */\n            t_ins = ks_now_us(NULL) - t_ins;\n            if (st == AM_OK) {\n                uart0_puts(\" inserted\\n\");\n                if (am_inrec_bm_format_unit(", "HASH10", "[BM] df1 emitted before the insert's success test"),
  ("X18", "tools/board_compare.sh", "    XDA=(--machine-profile \"$(printf '%s\\n' \"${XDS}\" | head -1 | cut -c4-)\" \"${XDA[@]}\")", "    XDA=(--machine-profile a500_pal_df1_df2 \"${XDA[@]}\")", "T-HASH", "board_compare.sh ignores the [XD] profile (replays another)"),
  ("X19", "tools/refexport/refexport.c", "    for (i = 0; i < 3; i++) {\n        size_t xl = 0;\n        if (!opt->adf_df[i]) continue;", "    if (opt->adf_df[0]) (void)am_machine_step(&s->m);\n    for (i = 0; i < 3; i++) {\n        size_t xl = 0;\n        if (!opt->adf_df[i]) continue;", "T-RX", "refexport_xd inserts DF1 after the first step"),
+ ("X19b", "tools/refexport/refexport.c", "    for (i = 0; i < 3; i++) {\n        size_t xl = 0;\n        if (!opt->adf_df[i]) continue;", "    if (opt->adf_df[0]) { unsigned long z; for (z = 0; z < 200000ul; z++) (void)am_machine_step(&s->m); }\n    for (i = 0; i < 3; i++) {\n        size_t xl = 0;\n        if (!opt->adf_df[i]) continue;", "T-RX", "refexport_xd inserts DF1 after many steps (a field and more)"),
  ("X20", "tools/check_rpi4_boot_image.sh", "        BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))", "        BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 ))", "BOOTIMG", "the .bss bound's XD term dropped (T-BSS)"),
  ("X21", M, "    stop_start_us = ks_now_us(NULL);\n    if (!g_xd_sd_ok) {\n        return;\n    }\n#else", "    stop_start_us = ks_now_us(NULL);\n    if (!g_xd_sd_ok) {\n        return;\n    }\n    (void)am_sd_rpi4_init(&g_sd);\n#else", "T-BOOT", "the SD initialised twice"),
  ("X22", M, "    if (rc == AM_STORAGE_OK && other == 0) {\n        return 0;\n    }", "    if (other == 0) {\n        return 0;\n    }", "T-PON", "an identify failure lets the swap proceed (T-SWAP-XD)"),
  ("X23", M, "    g_xd_ident[g_swap_unit] = am_storage_rec_identity(g_swap_unit);   /* spec 7.3: set at a successful insert */", "    g_xd_ident[g_swap_unit] = am_storage_rec_identity(g_swap_unit);\n    (void)am_disk_select_set_current(kbd_input_disk_select(), name);", "T-PON", "a DF1 insert writes DF0's current (T-SWAP-XD)"),
  ("X24", M, "    g_xd_ident[g_swap_unit] = am_storage_rec_identity(g_swap_unit);   /* spec 7.3: set at a successful insert */", "    g_xd_ident[g_swap_unit] = am_storage_rec_identity(g_swap_unit);\n    g_df0_drive = (uint8_t)AM_DM_DRIVE_CATALOGUED;", "T-PON", "a DF1 insert writes g_df0_drive (T-SWAP-XD)"),
  ("X25", M, "        if (g_swap_unit == 0u) {   /* spec 7.2a: D6's restore only when the pending target is DF0 */", "        if (1) {", "T-PON", "a DF0 busy refusal during DF1's countdown restores DF1's name (T-SWAP-XD)"),
- ("X26", M, "    gov_prime();\n    return AM_DM_OUT_ARMED;", "    gov_prime();\n    if (unit != 0u) ks_dm_apply(0u, AM_DM_OUT_ARMED);\n    return AM_DM_OUT_ARMED;", "T-PON", "a DF1 outcome passed to ks_dm_apply (T-SWAP-XD)", ("#ifdef AM_EXT_DRIVES\nstatic am_dm_outcome_t ks_disk_swap(am_machine_t *m, uint8_t unit, const char *name)", "#ifdef AM_EXT_DRIVES\nstatic void ks_dm_apply(uint32_t prev, am_dm_outcome_t o);\nstatic am_dm_outcome_t ks_disk_swap(am_machine_t *m, uint8_t unit, const char *name)")),
+ ("X26", M, "    gov_prime();\n    return AM_DM_OUT_ARMED;", "    gov_prime();\n    if (unit != 0u) ks_dm_apply(0u, AM_DM_OUT_ARMED);\n    return AM_DM_OUT_ARMED;", "T-PON", "a DF1 outcome passed to ks_dm_apply (T-SWAP-XD)", ("static uint8_t  g_swap_unit;        /* [driver] the countdown's target drive", "static void ks_dm_apply(uint32_t prev, am_dm_outcome_t o);\nstatic uint8_t  g_swap_unit;        /* [driver] the countdown's target drive")),
  ("X27", M, "#ifdef AM_EXT_DRIVES\n        ks_xd_poweron(m);        /* R0571 (C-3 a, spec 6.1): DF1-DF3's power-on loads whatever DF0's outcome */\n#endif\n", "", "T-PON", "the power-on loop skipped after a DF0 load failure (C-3 a)"),
  ("X28", M, "        if (am_storage_identify(&g_ks_bd, &g_ks_env, name, &id) != AM_STORAGE_OK) {   /* (b) */", "        (void)am_storage_load(&g_ks_bd, &g_ks_env, name, NULL, 0u);\n        if (am_storage_identify(&g_ks_bd, &g_ks_env, name, &id) != AM_STORAGE_OK) {   /* (b) */", "BOOTIMG", "a second read route to the card"),
  ("X28b", M, "    uint64_t t0 = ks_now_us(NULL);\n    int rc = am_storage_identify(&g_ks_bd, &g_ks_env, want, &id);", "    uint64_t t0 = ks_now_us(NULL);\n    int rc = am_storage_identify(&g_ks_bd, &g_ks_env, want, &id);\n    (void)am_storage_identify(&g_ks_bd, &g_ks_env, want, &id);", "BOOTIMG", "a third am_storage_identify call"),
@@ -99,29 +101,30 @@ for mu in MUT:
     mid, f, old, new, kind, what = mu[:6]
     if ONLY and mid not in ONLY: continue
     p = os.path.join(T, f); orig = open(p, encoding="utf-8").read()
+    def report(r):   # [Gate 3 fix, recorded: every row is printed, the NOT APPLIED and BUILD FAILED ones included]
+        res.append(r); print("  %-5s %-26s %-16s %s" % r, flush=True)
     if mid == "X31":
         mt = bus_nomemset(orig)
-        if mt is None: res.append((mid, "NOT APPLIED", "am_bus_init's memset not found", what)); continue
+        if mt is None: report((mid, "NOT APPLIED", "am_bus_init's memset not found", what)); continue
     else:
-        if orig.count(old) != 1: res.append((mid, "NOT APPLIED", "anchor found %d times" % orig.count(old), what)); continue
+        if orig.count(old) != 1: report((mid, "NOT APPLIED", "anchor found %d times" % orig.count(old), what)); continue
         mt = orig.replace(old, new)
         if len(mu) > 6:
             a, b = mu[6]
-            if mt.count(a) != 1: res.append((mid, "NOT APPLIED", "second anchor found %d times" % mt.count(a), what)); continue
+            if mt.count(a) != 1: report((mid, "NOT APPLIED", "second anchor found %d times" % mt.count(a), what)); continue
             mt = mt.replace(a, b)
     open(p, "w", encoding="utf-8").write(mt)
     try:
         tg, cmd = K[kind]
-        if kind == "BOOTIMG" and not XDELF: res.append((mid, "NOT RUN", "R0571_XD_ELF not set", what)); continue
+        if kind == "BOOTIMG" and not XDELF: report((mid, "NOT RUN", "R0571_XD_ELF not set", what)); continue
         if tg:
             if mid == "X31": tg = ["r0571_xd_life"]
             if build(tg, os.path.join(OUT, "mut_%s_build.log" % mid)) != 0:
-                res.append((mid, "BUILD FAILED - not a kill", kind, what)); continue
+                report((mid, "BUILD FAILED - not a kill", kind, what)); continue
         rc = sh(cmd, os.path.join(OUT, "mut_%s_run.log" % mid))
-        res.append((mid, "KILLED" if rc != 0 else "SURVIVED", "%s exit %d" % (kind, rc), what))
+        report((mid, "KILLED" if rc != 0 else "SURVIVED", "%s exit %d" % (kind, rc), what))
     finally:
         open(p, "w", encoding="utf-8").write(orig)
-    print("  %-5s %-26s %-16s %s" % res[-1], flush=True)
 # restore the builds to the unmutated tree
 build(["test_xd_config", "test_xd_storage", "test_xd_driver", "refexport_xd", "test_xd_hash", "r0571_xd_life"], os.path.join(OUT, "mut_rebuild.log"))
 killed = sum(1 for r in res if r[1] == "KILLED")
