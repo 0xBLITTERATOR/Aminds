@@ -93,3 +93,20 @@ The log is `/home/francesco/aminds-build/r0568-freeze-verify1.log`: 51,469 lines
 - **The two joystick identities** go to P5.
 
 R0568 is FROZEN 2026-11-25.
+
+## 7. After the freeze: `mutate_smp_bar.sh` corrected (2026-11-25, his option a)
+
+The runner `releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh` was stale in two ways. Both are corrected in one commit on main, each with a dated note where it stands.
+
+| Defect | Stale since | Correction |
+|---|---|---|
+| The copy list lacked the declared directories of R0555, R0558, R0562 and R0564. The frozen view reads them, and `mutate_default_flip.sh` already copies them. Without them the unmutated copy failed B11. | R0555 | The four directories are added. The question check had named R0562 and R0564; the comparison with `tests/r0542_frozen_view.py` found all four. |
+| M29's anchor did not find part A. R0571's `#ifdef AM_EXT_DRIVES ... #else` composition sits between part A and `am_machine_init` in `guest.c`. | R0571 | The pattern now follows the block to its `#endif`, as R0539 did for R0537's wrapper. The mutant itself is the same. |
+
+**The run.** It was made on main after the fix, under the timing lock (log `/home/francesco/aminds-build/r0536-mutate-fix.log`):
+- the unmutated copy: structural rc 0, host tests rc 0, live tests included;
+- **85 mutants: 84 killed, 1 survived (M37).**
+
+M37 is the survivor that Francesco ACCEPTED at R0541's Gate 5 ("R0541 Gate 4: 1 accetto, 2 accetto, 3 registra"). The runner's own note reads exit 1 with exactly M37 surviving as the expected result.
+
+The verify does not run this script, so its count does not change.

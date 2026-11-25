@@ -66,12 +66,21 @@ def fresh():
     # (check_smp_barrier.sh B12 reverse-applies R0554's pinned config.txt hunk; without it the unmutated copy fails B12). Nothing else changes.]
     for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared", "releases/R0546_Flip_Core/tests/host/declared", "releases/R0550_Presented_Area/tests/host/declared",
                "releases/R0554_Sharp_Presentation/tests/host/declared",
+               # [2026-11-25, after R0568's freeze (releases/R0568_USB_Enumeration/docs/gate5_freeze.md, section 6): the frozen view
+               #  (tests/r0542_frozen_view.py) has read R0555's, R0558's, R0562's and R0564's declared directories since those releases, but this
+               #  runner never copied them, so its unmutated copy failed B11 on main since R0555 (found by R0568's integration trial, identical on
+               #  main before the merge). The four are copied here as mutate_default_flip.sh already copies them. Nothing else changes.
+               #  Fixed, not worked around.]
+               "releases/R0555_Spooky_Real_Time/tests/host/declared",
+               "releases/R0558_Spooky_Core0/tests/host/declared",
                # [Amended by ADR-0041 A1 (R0559), RATIFIED by Francesco 2026-11-15: R0559's declared directory is copied too (the eighth layer of the pre-R0542
                #  view takes A1's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
                "releases/R0559_Lazy_Audio/tests/host/declared",
                # [Amended by ADR-0023 A2 (R0563), RATIFIED by Francesco 2026-11-18: R0563's declared directory is copied too (the ninth layer of the
                #  pre-R0542 view takes A2's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
+               "releases/R0562_Core0_HAL/tests/host/declared",
                "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared",
+               "releases/R0564_Disk_Menu/tests/host/declared",
                # [Amended by R0565 (ADR-0011 A1, ADR-0087, ADR-0040 A1), RATIFIED by Francesco 2026-11-22: R0565's declared directory is copied
                #  too (the eleventh layer of the pre-R0542 view takes R0565's patch of main.c and mmu.h off first). Nothing else changes.]
                "releases/R0565_Games_Corrections/tests/host/declared",
@@ -230,7 +239,10 @@ INIT = "    if (am_machine_init(m) != AM_OK) {\n        uart0_puts(\"[R0449 KS] 
 # the same (part A moved after am_machine_init). The runner had been stale since R0537.
 # R0541 (ADR-0080 D1.1; ADR-0079 D6.3): R0541's commit 1 deleted the '#ifdef AMINDS_LINE_PROFILE' wrapper again, so part A is once more directly before
 # am_machine_init and the anchor drops the wrapper; the mutant is the same (part A moved after am_machine_init).
-mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(" + re.escape(INIT) + ")", r"\2\1"))
+# [2026-11-25, after R0568's freeze: R0571 (ADR-0092 D3.2) put its '#ifdef AM_EXT_DRIVES ... #else' composition between part A and
+#  am_machine_init (guest.c), so the pattern follows it to the block's '#endif', as R0539 did for R0537's wrapper; the mutant is the same (part A
+#  moved after the machine's initialisation). The runner had been stale since R0571 (and its copy list since R0555, above). Fixed, not worked around.]
+mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(#ifdef AM_EXT_DRIVES\n[\s\S]*?#else\n" + re.escape(INIT) + "#endif\n)", r"\2\1"))
 
 
 def m30():
