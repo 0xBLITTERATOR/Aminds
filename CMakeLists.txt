@@ -4424,6 +4424,11 @@ target_include_directories(test_xd_take PRIVATE src src/hal/rpi4 include ${R0572
 target_link_libraries(test_xd_take PRIVATE aminds_machine_xd)
 target_compile_options(test_xd_take PRIVATE -Wno-unused-function -Wno-unused-variable)
 target_compile_definitions(test_xd_take PRIVATE AMINDS_DISK_MENU=1 XD_DRIVER_INC="r0572_xd_menu.inc" XD_LOAD_INC="r0571_xd_load.inc")
+add_executable(test_xd_light_run ${R0572_TESTS}/test_xd_light_run.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_xd_light_run PRIVATE include src/hal/rpi4 ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_xd_light_run PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_light_run PRIVATE -Wno-unused-variable)
+add_test(NAME r0572_light_run COMMAND test_xd_light_run)
 add_test(NAME r0572_menu COMMAND test_xd_menu)
 add_test(NAME r0572_light COMMAND test_xd_light)
 add_test(NAME r0572_take COMMAND test_xd_take)
@@ -5347,6 +5352,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_xd_menu>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT (a), (b): the machine's read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
     COMMAND $<TARGET_FILE:test_xd_light>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light on a model run - T-XD-LIGHT (c): DF1's own write path, the forms a field, ADR-0086 A3.10..."
+    COMMAND $<TARGET_FILE:test_xd_light_run>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board's menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT (d): the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
     COMMAND $<TARGET_FILE:test_xd_take>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the font and the panel - T-XD-FONT, T-XD-PANEL: six glyphs, the span, the write form's colour, the preview equals the code's, ADR-0086 A3.5, A3.9..."
@@ -5461,7 +5468,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_xd_menu test_xd_light test_xd_take test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
