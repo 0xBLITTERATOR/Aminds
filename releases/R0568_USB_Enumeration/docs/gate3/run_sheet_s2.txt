@@ -41,3 +41,8 @@ SE QUALCOSA VA STORTO
 
 COSA MI SERVE DOPO: il file r0568_s2_usbhost.log e la tua frase "demo come sempre si" oppure "no".
 (La lettura: python3 -I -B releases/R0568_USB_Enumeration/tests/target/read_s2.py r0568_s2_usbhost.log --demo si|no)
+
+CONSEGNA (2026-11-25, la sessione che coordina): la cartella copiata in /home/francesco/aminds-target-images/
+kernel8-r0568-s2-usbhost/ (sha256sum -c del suo SHA256SUMS: OK); la cartella kernel8-r0567-s1b-usbprobe/ (S1b, seduta fatta)
+tolta; lo SHA256SUMS di livello alto riscritto e verificato (r0565-shipped, r0568-s2-usbhost, r0569-shipped, rp2040-firmware).
+Il rientro resta kernel8-r0569-shipped/.
