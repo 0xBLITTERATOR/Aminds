@@ -50,3 +50,9 @@ Francesco asked, as received: "come stiamo andando? Sei soddisfatto del lavoro c
 2. **Questions:** from now on, every batch of questions that carries figures, citations or factual premises is checked, before it reaches him, by a fresh agent that did not write it and recomputes each figure and premise from its source; its record is kept beside the questions. Questions of pure preference are not checked.
 3. **Sittings:** from now on, before an image is delivered for a sitting, every failure mode the sitting plan foresees is injected on the PC (the fake, or the host model) and shown to give a log the reader classifies as that cause and no other; the record is part of Gate 3. It applies from R0568 on (S2b's harness already covers most of it; any gap is recorded, not retrofitted into the delivered image).
 4. **Pace:** a proposal for a light track (for work that cannot change what the Amiga computes nor core 0's time inside the line) is to be written as a text for his ratification, with its blind review. Until he ratifies it nothing changes; R0568, R0571 and R0572 finish under today's rules.
+
+## His words after the explanation, 2026-11-25
+
+After the session explained the light track in plain words (two tracks chosen by a checkable criterion; one document, one blind review, fewer releases; ratification, tests, verify, identity and sittings unchanged; what may be lost), he wrote, as received: **"ok per il binario leggero"**.
+
+Recorded as his agreement to the idea. It is not the ratification of the text: the text is still being written, it may change the Manifest, and it comes to him for ratification after its blind review and the question check (Miglioramenti 2 and 4). Nothing changes until then.
