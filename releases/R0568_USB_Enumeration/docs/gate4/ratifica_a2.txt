@@ -46,7 +46,7 @@ DOMANDA 1 - L'emendamento A2 (bozza 2).
   b: ratifico, ma cambio alcune scelte (dimmi quali).
   c: no, ne parliamo (dimmi che cosa non va).
 
-DOMANDA 2 - Mandare una richiesta HID al ricevitore? Che cosa dice la specifica HID 1.11:
+DOMANDA 2 - Mandare una richiesta HID (SET_PROTOCOL) alle interfacce di tipo boot? Che cosa dice la specifica HID 1.11:
   - Set_Protocol (§7.2.6): "tutti i dispositivi partono nel protocollo report", ma il computer "dovrebbe impostare il
     protocollo che vuole" quando inizializza il dispositivo (un "dovrebbe", non un obbligo);
   - Appendice F.3: la tastiera boot "deve mandare rapporti quando viene interrogata, anche senza nuovi tasti";
@@ -56,9 +56,10 @@ DOMANDA 2 - Mandare una richiesta HID al ricevitore? Che cosa dice la specifica 
      rapporti, e non se vengono mandati, e' una deduzione. Una richiesta in piu' sarebbe un secondo cambiamento nella strada
      che S2b deve leggere. Costo: se il ricevitore aspetta la richiesta, S2b non passa sulla tastiera e serve un'altra
      seduta.
-  b: SET_PROTOCOL a ogni interfaccia HID di tipo boot (quella del ricevitore e quella del mouse), gia' in P3. Vantaggio: si segue il "dovrebbe" della specifica, e
-     se il ricevitore aspetta la richiesta la tastiera potrebbe passare gia' in S2b, senza un'altra seduta. Costo: un
-     secondo cambiamento nella stessa strada, il suo effetto non si separa da quello della terza interfaccia attivata.
+  b: SET_PROTOCOL a ogni interfaccia HID di tipo boot (quella del ricevitore e quella del mouse), gia' in P3. Vantaggio:
+     si segue il "dovrebbe" della specifica, e se il ricevitore aspetta la richiesta la tastiera potrebbe passare gia' in
+     S2b, senza un'altra seduta. Costo: un secondo cambiamento nella stessa strada, il suo effetto non si separa da quello
+     della terza interfaccia attivata.
   Se il problema e' il traffico FS attraverso l'hub (l'ipotesi (c)), ne' (a) ne' (b) lo cambiano.
   Il testo e' scritto con (a): e' la forma che aggiunge meno, non una raccomandazione.
 
