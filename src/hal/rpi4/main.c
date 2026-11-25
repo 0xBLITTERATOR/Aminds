@@ -1937,6 +1937,7 @@ static am_disk_io_t *ks_xd_io(uint8_t unit)
     return (unit == 0u) ? &g_disk_io : &g_xd_io[unit - 1u];
 }
 
+#ifndef AMINDS_BOARD_HASH   /* the swap's prints only: the hash image refuses the swap (ADR-0070 D1) */
 /* ADR-0092 D8.1, spec 7.5: a line's tag, then `df<K> ` for DF1-DF3; DF0's lines are byte for byte today's */
 static void ks_xd_tag(const char *tag, uint8_t unit)
 {
@@ -1947,6 +1948,7 @@ static void ks_xd_tag(const char *tag, uint8_t unit)
         uart0_puts(" ");
     }
 }
+#endif
 
 /* ADR-0092 D6.1, spec 7.1: ks_persist's body for drive `unit`'s instance, the governor re-anchored when the stop reached one field */
 static void ks_xd_persist_unit(uint8_t unit)

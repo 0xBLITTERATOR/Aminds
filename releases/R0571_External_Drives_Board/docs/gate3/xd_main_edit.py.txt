@@ -813,3 +813,6 @@ print('main.c edited')
 # ---- REVISION 2 (2026-11-25, Gate 3): the boot stop's call moved from after the two sink lines to just after `int ks;` (still after
 # am_fb_rpi4_init and am_audio_rpi4_init succeed and before guest_set_present_log, spec 3.1), so tests/check_flip_mbox.sh --selftest's plant
 # anchor (the sink lines followed by guest_set_present_log) is untouched. Applied by hand at Gate 3; recorded here.
+# ---- REVISION 3 (2026-11-25, Gate 3, found by bss_hotloop_r0571.sh's XD board-hash build): ks_xd_tag is used only by ks_disk_swap and
+# ks_swap_boundary, which the hash image does not compile, so -Werror=unused-function failed it; ks_xd_tag now stands inside
+# #ifndef AMINDS_BOARD_HASH, as g_swap_unit does. Applied by hand; recorded here.
