@@ -95,7 +95,8 @@ static void t_take(void)
     fields(100u);
     menu_open();
     (void)ks_disk_swap(&g_machine, 0u, "B.ADF");               /* DF0's countdown runs */
-    TCK(request(1u, 2u) == AM_DM_OUT_REFUSED_PENDING && g_out_aux == 0u, "DF1 asks its own C.ADF during DF0's interval: PENDING (not SAME), aux 0");
+    TCK(df_holds(1, 3) && g_xd_idx[1] == 3u, "DF1 holds D.ADF (index 3) after its own swap");
+    TCK(request(1u, 3u) == AM_DM_OUT_REFUSED_PENDING && g_out_aux == 0u, "DF1 asks its own D.ADF during DF0's interval: PENDING (not SAME), aux 0");
     fields(100u);
 
     SECTION("the first-sight index refusal: no card read, no eject, aux = the holder");
