@@ -1,6 +1,10 @@
 SPEC - R0568 *USB enumeration on core 3* (P3 of Native USB Input): Gate 1's technical specification
 ===================================================================================================
 
+Status: revision 7, 2026-11-25, after S2b (FAIL (T4, T5) on the joystick's naming, docs/gate4/s2b_record.md), RATIFIED 2026-11-25 ("a: ratifico (Recommended)";
+docs/gate4/ratifica_rev7.md; draft 5 at c32d4d3a); revision 7 = revision 6 plus specs/usb_host_rev7_delta.txt (R7.0-R7.7), applied here at
+Gate 3 (2026-11-25) as dated notes where each item stands. It changes the reader read_s2.py and its self-test only; no device-side code.
+Revision 6's status, as its history:
 Status: revision 6, 2026-11-25, after S2 (FAIL (T3, T5), docs/gate4/s2_record.md) and ADR-0090 Amendment A2, RATIFIED by
 Francesco 2026-11-25 ("a: ratifico (Recommended)"; draft 3 at e8ff0e39; his Q2 "a: no, niente richiesta in P3 (Recommended)", Q3 "c: T3 sempre sui
 tre (Recommended)"; docs/gate4/risposte_s2.md); revision 6 = revision 5 plus specs/usb_host_rev6_delta.txt (A1-A24,
@@ -878,14 +882,107 @@ IS INVALID, R0567's C-11 form).
       are INFO: keyboard = an if of 3/1/1, mouse = 3/1/2, joystick = VID:PID 0079:181C or the remaining one; the reader
       prints which it guessed and why. T3-T5 use the joystick as named here (0079:181C if present, else the device he
       unplugged: the one with a gone record of reason detach).                                                PASS rule
+      [Revision 7 (R7.0, R7.2), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md); the delta's R7.0, R7.2 as ratified:]
+        R7.0  WHAT WIDENS AND WHAT IT DOES NOT COVER, said plainly (reviews R-2, S-5).
+              Revision 6 tied the replug to the unplugged joystick by one thing: the same VID:PID. Revision 7 adds two more
+              record-borne links (R7.2 (b) and (c)):
+              - the device's re-enumeration on its own port after a fold;
+              - a skipped report descriptor tied to the boot's single drop of an unrecorded identity.
+              T3 sums a device's count over its whole lineage. Without one of these links nothing is tied. His word ("stesso
+              joystick") corroborates the link but is not one of them: the reader decides on records alone.
+              What T3-T6 require of a device does not change:
+              - count > 0;
+              - an unplug at t > 20 s;
+              - a re-enumeration with reports;
+              - not abandoned.
+              T4 is made STRICTER: the unplug must show a disconnect record, so a fold cannot pass for an unplug (R7.4).
+              Limits that stay:
+              - Link (a) cannot tell two identical devices apart. The sheet attaches one of each, and two instances of one lineage
+                alive at once FAIL T2 (R7.2).
+              - Link (c) cannot tell which device a skip belongs to when the boot holds more than one candidate drop, or when
+                records were lost before the skip, so it then ties nothing.
+              - Every enumeration read here is behind the single hub of T1 (the VL805's internal hub). The sheet attaches nothing
+                to a root port.
+
+        R7.2  T2's devices and names (:875-880). Replace "The names are INFO: keyboard = ... (0079:181C if present, else the
+              device he unplugged: the one with a gone record of reason detach)." with:
+              "DEVICES ARE LINEAGES.
+              Records are ordered by their position in the capture, not by t (S-8).
+              An ENUMERATION is an addr record behind the hub, together with its slot's later hid, dev and gone records. It ends
+              at the first gone record or the next addr record for that slot (read_s2.py enumerations(), :168-181). An
+              enumeration with a dev record is an INSTANCE, with its VID:PID. An instance is ALIVE from its addr record
+              (inclusive) to the end of its enumeration (exclusive), or to the capture's end.
+              Two enumerations belong to the same lineage when one of these links joins them:
+              (a) THE SAME VID:PID: two instances with equal VID:PID. This is revision 6's link.
+              (b) A FOLD ON ONE PORT. On port P there is a port record that H33 reads as folded (read_s2.py folded(), :192-194:
+                  connected, not enabled, C_PORT_CONNECTION). Enumeration A was live on P at that record, and its gone record
+                  (reason detach) comes after it. Enumeration B is the next addr record on P after A's gone record. Between the
+                  folded record and B's addr record there is NO connect or disconnect record on P (H33's own condition, :238-241).
+                  This is the device re-enumerating where it is, as at S2b #29-#33. A real unplug logs a disconnect record and
+                  breaks this link (S-4).
+              (c) A SKIP TIED TO THE SINGLE CANDIDATE DROP. All three of these must hold:
+                  - B is behind the hub (as every enumeration here) and ANY of its hid records is rd=skip;
+                  - B's VID:PID is that of NO earlier instance (otherwise (a) decides);
+                  - before B, the capture holds EXACTLY ONE candidate enumeration A.
+                  A CANDIDATE is an enumeration behind the hub with no dev record, whose hid record is rd=dropped or rd=stall,
+                  and whose enumeration ended with a gone record (reason detach). Then B joins A's lineage.
+                  Why "candidate" (S-2): rd=skip means that B's VID:PID is on the drop list (usb_enum.c usbh_enum_e15_next,
+                  :895-912). The list gains entries in three places (usbh_drop_add, :1226 and :1266 on an rd=dropped; :573 on the
+                  late drop after an rd=stall). An enumeration with a dev record leaves its VID:PID in the records, and link (a)
+                  then ties any skip that matches it. Only an enumeration WITHOUT a dev record can have put an unrecorded VID:PID
+                  on the list, and that is what a candidate is. With two or more candidates, (c) ties nothing.
+                  Corners (U-6):
+                  - A candidate ties at most ONE enumeration, the first B that meets the conditions. Once it has tied one, it is no
+                    longer counted, so a later skip of another unrecorded VID:PID meets "exactly one" only if a new candidate has
+                    appeared.
+                  - If, before B, any status line reports lost > 0 or any "[USBH] lost" record appears, (c) ties nothing: a lost
+                    record could have been a candidate.
+              Lineages are the closure of these links. A lineage is an HID lineage when one of its instances has an if of class 3
+              behind the hub (parent = the hub's slot).
+              Names, INFO as in revision 6:
+              - keyboard = the HID lineage with an if of 3/1/1. It takes precedence: a lineage with both 3/1/1 and 3/1/2 is the
+                keyboard (R-5).
+              - mouse = the HID lineage with an if of 3/1/2 that is not the keyboard.
+              - joystick = the HID lineage containing an instance of 0079:181C. If there is none, the HID lineage, other than the
+                keyboard and the mouse, that meets THE UNPLUG CONDITION: an instance whose gone record (reason detach, t > 20 s)
+                is preceded on its port, after its addr record, by a port record ev=disconnect. This condition is defined here
+                once, and R7.4's T4 applies it to the joystick lineage (U-7, MC-6). If several lineages meet it, the first by
+                first addr record is taken. If there is none of those either, the first remaining HID lineage,
+                by its first addr record, as revision 6.
+              - Any other HID lineage is 'device <its VID:PIDs>', as revision 6 (the non-boot mouse).
+              T2 PASSES when:
+              - at some record position, instances of three distinct HID lineages are alive at once; AND
+              - no lineage has two instances alive at once.
+              If a lineage has two instances alive at once, T2 FAILs "<lineage>: two instances alive at once (<VID:PIDs>)": that is
+              two identical devices joined by (a), which the sheet does not attach.
+              The reader prints each HID lineage with its VID:PIDs and the links (a)/(b)/(c) that joined it."
   T3  reports: for each of the three devices, its count > 0, a device's count being the sum over its slots of the gone
       record's xfer= for a slot it left and the last status line's x= for a slot it holds (stat.xfer is zeroed when a
       slot is allocated, so a reused slot never carries another device's count: Gate 2 N-9). Zero for one: FAIL naming
       it (he used all three).                                                                                PASS rule
+      [Revision 7 (R7.3), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md); the delta's R7.3 as ratified:]
+        R7.3  The three devices: T3, T6 and H23 (:881-884, :889-890; read_s2.py `three` :394).
+              THE THREE DEVICES ARE THE FIRST THREE HID LINEAGES, by first addr record. They are lineages, not the first three
+              VID:PIDs. At S2b `ids[:3]` left the replugged 0079:181c out (R-3). The names stay INFO, so a non-boot mouse is one of
+              the three under its 'device <id>' name (S-1, as revision 6).
+              - T3: a device's count is the sum over its lineage's slots, by the per-slot rule: a gone record's xfer= for a slot
+                it left, and the last status line's x= for a slot it holds.
+              - T6: covers every instance of the three lineages.
+              - H23: prints the same counts.
   T4  the unplug: a gone record (reason detach) for the joystick's slot at t > 20 s.                         PASS rule
   T5  the replug: after T4's record, a new enumeration - a dev record with the joystick's VID:PID (or, without one, its
       class triples) - and its reports after the replug > 0 (its new slot's count). The hub port it lands on is NOT a
       PASS condition (that is H22's own fact: Gate 2 C-12); a different port is read in H22's row.         PASS rule
+      [Revision 7 (R7.4), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md); the delta's R7.4 as ratified:]
+        R7.4  T4 and T5 (:885-888).
+              - T4: "the joystick lineage meets THE UNPLUG CONDITION (R7.2): a gone record (reason detach) at t > 20 s for one of
+                its instances, with a port record ev=disconnect on its port between that instance's addr record and its gone
+                record". This is STRICTER than
+                revision 6 (S-5): a fold, which logs no disconnect, cannot pass for the unplug. At S2b it is #47 before #48.
+              - T5: "after T4's gone record, an instance of the joystick lineage with a later addr record, and that instance's
+                reports > 0".
+              The hub port is still not a PASS condition (H22). Revision 6's "(or, without one, its class triples)" is retired:
+              an instance always has a VID:PID, and the lineage's links make the tie.
   T6  none of the three abandoned (no gone reason=abandon for their slots; err records with act=retry that succeeded are
       INFO).                                                                                                 PASS rule
   U7  the Competition Pro: "rd=dropped" -> INFO "dropped after report descriptor (U7: as on the Pico)"; a rdlen -> INFO
@@ -947,6 +1044,8 @@ IS INVALID, R0567's C-11 form).
       ttq/late/err/lost counts; the hub's wHubCharacteristics and bPwrOn2PwrGood.
   --selftest: section 11's T-READ2 captures; each named row's expected outcome; the reader's mutants K30-K33, K42, K51, K53, K64, K65, K70 and K74
   (section 12; revision 4, Gate 2 N3-5; revision 5, A24).
+  [Revision 7 (R7.7), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"): --selftest gains the cases (t1)-(t14) and (m) amended (11.2c), and the reader's mutants
+  K102-K113 (section 12).]
   [Revision 6 (A2.5, A2.7), 2026-11-25, ADR-0090 Amendment A2 RATIFIED 2026-11-25 ("a: ratifico (Recommended)"); the delta's A14 as ratified:]
     A14 8 the reader (:738-843):
         - usage (:741-742): "--demo si|no" -> "--demo si|no --kbd si|no", BOTH REQUIRED (review N-8); --kbd is his statement
@@ -970,6 +1069,30 @@ IS INVALID, R0567's C-11 form).
         - E prints the ifx and epst records;
         - G1 parses ifx, epst, hid's cc, the new notes and ring=C|D; the INVALID rules unchanged (under A2-v (c));
         - --selftest gains A15's cases.
+        [Revision 7 (R7.5), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md); the delta's R7.5 as ratified:]
+          R7.5  The H rows that read the joystick (R-6, R-7, S-3, S-9):
+                - H32 reads the joystick lineage's FIRST enumeration, its earliest addr record, on its port P. It is NOT-REACHED when
+                  there is no joystick lineage. Its "next enumeration" is the next addr record on P after that enumeration's gone
+                  record (revision 6's meaning). Only in the rd=dropped cc=6 branch: if that first enumeration never ended (no
+                  gone record), H32 prints INFO "the joystick's first enumeration did not end" (U-8, MC-7). The rd=stall branches
+                  and the "answers its report descriptor" INFO are unchanged. Its CONFIRMED is unchanged: rd=dropped cc=6 within 1 s of the addr record, gone
+                  detach, a reset of P, and the next enumeration with rd=skip. If instead the next enumeration's hid record is
+                  rdlen=<n>, H32 prints INFO "rd=dropped cc=6, then re-enumerated as <VID:PID> with its descriptor asked
+                  (rdlen=<n>): neither CONFIRMED nor REFUTED". Its REFUTED branches are unchanged.
+                - H33's "same VID:PID" (usb_host.md :961; read_s2.py :247-249). When the enumeration before the fold has no dev
+                  record, its identity is not in the records. H33 then prints INFO "#<seq> on <port>: re-enumerated as <VID:PID>;
+                  the identity before the change not recorded". It no longer prints CONFIRMED. This was a test-authoring defect of
+                  revision 6, found by the question check. It moves the existing case (m) (N36) from H33 CONFIRMED to this INFO,
+                  and (m)'s expected row is amended where it stands, as a ratified rule changed.
+                - H34's W1 (read_s2.py :196 `joy`, :271) reads the joystick lineage's instances, no longer the 0079:181C instances
+                  alone.
+                - H22 prints the replug's port from T5's instance. At S2b it printed "None", because T5 had failed.
+                - U7 and H24 keep 0079:181C. They concern the Competition Pro by its identity, and do not name the joystick.
+
+        [Revision 7 (R7.6), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md); the delta's R7.6 as ratified:]
+          R7.6  The output (R-10). The reader's first line names the revision: "read_s2.py revision 7 (lineages)". Its T2 line
+                prints each lineage with its VID:PIDs and links. The re-reading of S2b goes to docs/gate4/s2b_reader_output_rev7.txt,
+                beside the revision 6 output s2b_reader_output.txt, which stays as it is.
 
 
 9. THE BYTE-IDENTITY PROOF OF THE DEFAULT IMAGES
@@ -1293,6 +1416,92 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
         the 512-byte area offsets (2048 + 512k).
     B7  T-READ2: A15's cases (m)-(s), (o2), (p2), (p3); the reader's mutants K88-K90, K97-K99.
 
+11.2c Revision 7's cases (the delta's R7.7, carried here as written):
+  [Revision 7 (R7.7), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"; docs/gate4/ratifica_rev7.md); the delta's R7.7 as ratified:]
+    R7.7  T-READ2 (:1221) gains these cases. Section 12, the --selftest sentence (:948-949) and the B7 line gain these mutants.
+          K102-K113 are checked free in the table at Gate 3. K101 stays reserved to the unapplied A25.
+          Every case is required. (t1) is the result the rule was fitted to, so the negative cases carry the evidence.
+          THE S2b CAPTURE: the lines of docs/gate4/s2b_usbh_records.txt that carry a " #<seq>" record number, from "psi" on.
+          The boot lines are left out, as they crash wrap() (S-7). It is wrapped as (q) is, with end=495. Its status lines
+          carry x= by xs(t) = "0:9,1:802,2:138,3:<n>":
+          - <n> = 0 before t = 140;
+          - <n> = 43447 from t = 140 on.
+          These are the real capture's last values (status line t=495 s, x=0:9,1:802,2:138,3:43447). They give the joystick
+          count 14,354 (gone #48's xfer=) + 43,447 = 57,801.
+          (t1) THE S2b CAPTURE, --demo si --kbd si. Expected:
+               - T2 PASS, the joystick lineage {0738:2217, 0079:181c}, joined by (b) (#29-#33) and (c) (#57 to the single
+                 candidate #28-#31);
+               - T3 PASS: joystick 57,801 exactly, mouse 802, keyboard 138;
+               - T4 PASS at 119293, with #47 the disconnect;
+               - T5 PASS, the replug on hub port 2;
+               - T6 PASS;
+               - H22 "the replug on 2";
+               - H32 INFO "re-enumerated as 0738:2217 with its descriptor asked (rdlen=49)";
+               - H33 INFO "the identity before the change not recorded";
+               - S2 VERDICT PASS.
+          (t2) (t1) with xs's 3:<n> at 0 throughout -> T5 FAIL "the replugged joystick sent no report".
+          (t3) (t1) cut after #46, end=120, with xs's 3:<n> = 14354 from t = 115 (the slot still held by 0738:2217) -> T3
+               PASS, T4 FAIL, T5 FAIL, VERDICT FAIL (T4, T5) (MC-1).
+               With end=118 the capture would be INVALID (it ends before 120 s), which proves nothing about T4 (U-2).
+          (t4) (t1) with the mouse's first enumeration given a second candidate: after #14 (its addr), a record
+               "hid t=<#14's t> slot=1 if=0 rd=dropped cc=6", followed by its gone and a re-enumeration of the mouse
+               that keeps its hid record rdlen=52 (not rd=skip: for that variant see (t13)). The records are renumbered to keep
+               the sequence whole (G1).
+               -> two candidates, so (c) ties nothing. The replug 0079:181c is its own lineage and the joystick by name. T4
+               FAILs (no unplug of that lineage) and T5 FAILs. Asserted besides, because K104 changes only these (U-3):
+               - T2's line carries "device 0738:2217={0738:2217} links b" and "joystick={0079:181c} links -";
+               - T3's line is "mouse 802, keyboard 138, device 0738:2217 14354".
+          (t5) the nominal capture (case (a)) with the MOUSE unplugged and replugged at t > 20 s (a disconnect, its gone
+               detach, a reconnect and its re-enumeration with reports), and the joystick never unplugged -> T4 FAIL, T5
+               FAIL. The mouse's replug does not satisfy the joystick's.
+          (t6) the existing non-boot mouse case (:1221) with its joystick replaced by (t1)'s joystick records -> T2 PASS, T3
+               PASS (three lineages: keyboard, joystick, 'device <the mouse's id>'), T4 PASS, T5 PASS, S2 VERDICT PASS. The
+               existing non-boot mouse case itself stays T2 PASS, T3 PASS and VERDICT PASS, unchanged.
+          (t7) (t1) with the replug's slot ending in gone reason=abandon after its reports -> T6 FAIL naming the joystick.
+          (t8) a fold at t > 20 s with its re-enumeration, and no disconnect record (the nominal capture with #29-#33's shape
+               moved to t = 30 s on the joystick's port) -> T4 FAIL: a fold is not an unplug (R7.4).
+          (t9) a fold whose next enumeration has no addr record -> H33 REFUTED "no addr record" (revision 6's text).
+          (t10) two identical devices: (t1) with a second 0738:2217 instance on a free port, alive at the same time as the
+               first -> T2 FAIL "two instances alive at once".
+          (m) amended: H33 INFO "the identity before the change not recorded" (R7.5). (q), S2's records, and every other
+          existing case keep their expected rows. The nominal capture (0079:181C alone) still names it the joystick.
+          Mutants, each with its killing case:
+          K102 the joystick named by revision 6's rule (0079:181C's instances only): (t1), T4 FAIL.
+          K103 T3 counting one identity of a lineage only: (t1), the count 57,801 asserted exactly.
+          K104 link (c) without the single-candidate condition: (t4).
+          K105 H33's "same" taken as true when the earlier dev record is missing: (t1) and (m).
+          K106 T6 over the first three VID:PIDs (revision 6's `three`): (t7).
+          K107 the three devices as the keyboard, mouse and joystick lineages (draft 2's R7.3): the existing non-boot mouse
+               case and (t6), T3 FAIL.
+          K108 T5 accepting a later instance of ANY lineage: (t5).
+          K109 T4 without its disconnect condition: (t8).
+          K110 link (b) without its "no connect or disconnect" condition: (t11).
+          (t11) a stranger after a real unplug (review 3's t11b, the S-4 scenario). Take THE S2b CAPTURE, remove #32-#36 and
+               #47-#48 (so the fold's re-enumeration and the unplug are absent), and add after #31, on hub=0.4, a port record
+               ev=disconnect, then a connect. A new 3/0/0 device (abcd:0001) is then enumerated there on slot 4 (slot 3 stays the replug's): reset, addr,
+               dev, if, with reports. Records are renumbered (G1).
+               -> the new device's lineage carries "links -". It does NOT join #28's lineage, because the disconnect breaks
+               link (b). Asserted on its T2 line.
+          (t12) a late-dropped device with its own dev record (review 2's S-2 case, review 3's t4b). Take (t1), and add a device
+               Y on hub port 2, free until the joystick's replug at t = 140 s, with golden N45's signature: rd=stall, a folded connect, gone detach xfer=0, and a replug with
+               rd=skip. All of it falls between t = 20 s and t = 119 s, so it comes before the joystick's replug #57. Then, under
+               K111, Y's replug would consume #28's candidate and the joystick's replug would find none. Records are
+               renumbered.
+               -> Y is its own lineage, links "ab" (its replug tied by (a), its VID:PID being recorded). The joystick lineage is
+               unchanged, {0738:2217, 0079:181c} links "bc". T2-T6 and VERDICT PASS.
+          (t13) (t4) with the mouse's re-enumeration logging rd=skip, as a real device on the drop list does (MC-2). The mouse's
+               skip comes at a point with exactly one candidate, its own drop, so it ties there and consumes it. The joystick's
+               replug #57 then finds one candidate, #28, and ties. -> mouse lineage links "c", joystick lineage {0738:2217,
+               0079:181c} links "bc", T2-T6 PASS, VERDICT PASS.
+          (t14) (t1) with a status line at t = 130 reporting lost=1 (before #57) -> (c) ties nothing. The replug is its own
+               lineage, and T4 and T5 FAIL.
+          K112 the consumption corner removed (a candidate counted after it has tied): (t13), #57 finds two candidates, T4 and
+               T5 FAIL.
+          K113 the lost corner removed: (t14), PASS where FAIL is expected.
+          K111 link (c) applied even when B's VID:PID matches an earlier instance: (t12). Y's replug joins #28's lineage (T2's
+               line), and the joystick's replug is left untied (T5 FAIL).
+  [Revision 7 (B7), 2026-11-25: T-READ2 (read_s2.py --selftest): R7.7's cases (t1)-(t14), (m) amended; the reader's mutants K102-K113.]
+
 11.3 T-ENUM's scenarios (each a script for the fake; the nominal topology is the S2 plan's: the internal hub HS on root
   port 1 with 4 ports, the keyboard LS on port 1, the mouse LS on port 2, the Competition Pro FS on port 3, port 4 free;
   w50 = 0x000138C0 unless named):
@@ -1544,6 +1753,20 @@ every path after the call reaches the flag; an equivalent mutant, recorded). Its
       | K99 | the reader reading H34 from the joystick's witness alone | T-READ2 (p2) |
       | K100 | the slot-free J_ENUM queued for every removal, not only H9r's | T-ENUM N49 (the abandoned device enumerated again, without end within the scenario's bound) |
 
+      [Revision 7 (R7.7), 2026-11-25, RATIFIED 2026-11-25 ("a: ratifico (Recommended)"); the delta's mutants K102-K113 as ratified (K101 stays reserved to the unapplied A25):]
+      | K102 | the reader: the joystick named by revision 6's rule (0079:181C's instances only) | T-READ2 (t1), T4 FAIL |
+      | K103 | the reader: T3 counting one identity of a lineage only | T-READ2 (t1), the count 57,801 asserted exactly |
+      | K104 | the reader: link (c) without the single-candidate condition | T-READ2 (t4) |
+      | K105 | the reader: H33's "same" taken as true when the earlier dev record is missing | T-READ2 (t1) and (m) |
+      | K106 | the reader: T6 over the first three VID:PIDs (revision 6's `three`) | T-READ2 (t7) |
+      | K107 | the reader: the three devices as the keyboard, mouse and joystick lineages (draft 2's R7.3) | T-READ2 the existing non-boot mouse case and (t6), T3 FAIL |
+      | K108 | the reader: T5 accepting a later instance of ANY lineage | T-READ2 (t5) |
+      | K109 | the reader: T4 without its disconnect condition | T-READ2 (t8) |
+      | K110 | the reader: link (b) without its "no connect or disconnect" condition | T-READ2 (t11) |
+      | K111 | the reader: link (c) applied even when B's VID:PID matches an earlier instance | T-READ2 (t12) |
+      | K112 | the reader: the consumption corner removed (a candidate counted after it has tied) | T-READ2 (t13), #57 finds two candidates, T4 and T5 FAIL |
+      | K113 | the reader: the lost corner removed | T-READ2 (t14), PASS where FAIL is expected |
+
 
 13. ACCEPTANCE (final; the Release Document carries the same list)
 ------------------------------------------------------------------
@@ -1631,6 +1854,11 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 
 16. REVISION LOG
 ----------------
+
+- Revision 7 (2026-11-25, RATIFIED 2026-11-25, "a: ratifico (Recommended)"; draft 5 at c32d4d3a): R7.0-R7.7 of specs/usb_host_rev7_delta.txt, each a dated note where it stands,
+  the text above it not removed (R7.0 and R7.2 at T2; R7.3 at T3; R7.4 at T5; R7.5 and R7.6 at the reader's A14 note; R7.7 as 11.2c and section
+  12's K102-K113). It changes read_s2.py and its self-test only. Part B of the delta, carried as written: - The device-side code, the image, and S2b's verdict as read under revision 6. That verdict stays in s2b_record.md. - These rows: G1, B1, B2, P1, C1-C3, T1, U7, L, D, KBD, H18-H21, H23's rule (its counts are by R7.3), H24-H31 and H35. H22, H32, H33 and H34's W1 change by R7.5. T4 is stricter by R7.4. - No new sitting. The re-reading is the same command on the same log (sha256 ae62532b...71d7a1), by R7.6. - The two identities are P5's question, not P3's: why the device switches, and which report format the Amiga reads.
+  Applied at Gate 3 by a script, every anchor checked against revision 6's line and text (docs/gate3_rev7/apply_rev7_script.py.txt).
 
 - Revision 6 (2026-11-25, ADR-0090 A2 ratified 2026-11-25, "a: ratifico (Recommended)"; Q2 "a: no, niente richiesta in P3
   (Recommended)", Q3 "c: T3 sempre sui tre (Recommended)"): A1-A24 and B5-B9 of specs/usb_host_rev6_delta.txt (draft 3),

@@ -15,9 +15,12 @@ Reads the capture (r0568_s2_usbhost.log; CR and NUL stripped) and prints one lin
 then "S2 VERDICT PASS" (exit 0), "S2 VERDICT FAIL (<rows>)" (1), "S2 VERDICT INVALID (<reason>)" (3) or "S2 VERDICT VOID (...)" (4);
 a malformed capture prints "S2 VERDICT INVALID (malformed at line <n>)" and exits 2 (R0567's C-11 form).
 The rows, their PASS rules and the V table are spec section 8's, as written; the grammar of every [USBH] line is section 7's.
-Readings recorded where the spec leaves a choice: a "device" of T2-T6 is a VID:PID (its slots across replugs summed); "alive at once" is a
+Readings recorded where the spec leaves a choice: a "device" of T2-T6 is a lineage (revision 7; revision 6: a VID:PID), its slots across replugs summed; "alive at once" is a
 moment where three HID devices hold slots; the first status line after the up record is the first status line that FOLLOWS the up
 record's line in the capture; rule L is releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py's own reading, imported by path.
+Revision 7 (spec revision 7, RATIFIED 2026-11-25; specs/usb_host_rev7_delta.txt R7.2-R7.6): the devices of T2-T6 are LINEAGES of enumerations,
+joined by records alone (the same VID:PID; a fold on one port; a skip tied to the single candidate drop), no longer VID:PIDs; the joystick is
+named by its lineage; T4 needs a disconnect record; H32, H33 and H34's W1 read the joystick lineage; the output's first line names the revision.
 V (the stacked case) runs only with --s1: the given reader is run on the --s1 capture; the stacked case did not arise at R0568 (A1.7
 I-6), so the S2 run sheet passes no --s1, and V prints nothing.
 """
@@ -92,7 +95,7 @@ def parse(lines):
             if u:
                 if u.group(1): st["torn"] = True
                 else:
-                    st["usb"] = {"st": u.group(2), "dev": int(u.group(3)), "polls": int(u.group(10)), "stk": int(u.group(12)),
+                    st["usb"] = {"st": u.group(2), "dev": int(u.group(3)), "lost": int(u.group(8)), "polls": int(u.group(10)), "stk": int(u.group(12)),
                                  "x": {} if u.group(13) == "-" else {int(a): int(b) for a, b in (p.split(":") for p in u.group(13).split(","))}}
             C["status"].append(st)
             continue
@@ -181,6 +184,64 @@ def enumerations(recs):
     return enums
 
 
+def folded(r):                                           # a port record H33 reads as folded: connected, not enabled, C_PORT_CONNECTION
+    v, c = int(r["st"], 16), int(r["ch"], 16)
+    return r["ev"] == "connect" and v & 1 and not v & 2 and c & 1
+
+
+def lineages(C, inst):
+    """revision 7 (R7.2): the enumerations behind the hub and their lineages, the closure of links (a) the same VID:PID, (b) a fold on one port,
+    (c) a skip tied to the single candidate drop. Returns (enums, groups: root -> enumeration indexes in capture order, links: root -> set of letters)"""
+    recs = C["recs"]
+    enums = enumerations(recs)
+    en = [i for i, e in enumerate(enums) if e["port"].startswith("hub=")]
+    parent = {i: i for i in en}
+    links = {i: set() for i in en}
+    def find(x):
+        while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    def union(a, b, k):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+            links[ra] |= links[rb]
+        links[ra].add(k)
+    byline = {d["line"]: d for d in inst}
+    for i in en:
+        e = enums[i]
+        e["inst"] = byline.get(e["dev"]["line"]) if e["dev"] else None
+        nx = next((r for r in recs if r["type"] == "addr" and r["slot"] == e["slot"] and r["line"] > e["line"]), None)   # an enumeration ends at its gone record or the next addr of its slot
+        e["end_line"] = min(e["gone"]["line"] if e["gone"] else 10 ** 9, nx["line"] if nx else 10 ** 9)
+    for n, i in enumerate(en):                                                   # (a)
+        for j in en[:n]:
+            if enums[i]["inst"] and enums[j]["inst"] and enums[i]["inst"]["id"] == enums[j]["inst"]["id"]: union(j, i, "a")
+    for r in recs:                                                               # (b)
+        if r["type"] != "port" or not folded(r): continue
+        P = r["port"]
+        for i in en:
+            A = enums[i]
+            if A["port"] != P or not (A["line"] < r["line"] and (A["gone"] is None or A["gone"]["line"] > r["line"])): continue
+            if A["gone"] is None or A["gone"]["reason"] != "detach": continue
+            Bn = next((j for j in en if enums[j]["port"] == P and enums[j]["line"] > A["gone"]["line"]), None)
+            if Bn is None: continue
+            if any(x["type"] == "port" and x["port"] == P and x["ev"] in ("connect", "disconnect") and r["line"] < x["line"] < enums[Bn]["line"] for x in recs): continue
+            union(i, Bn, "b")
+    def cand(e):                                                                 # a candidate drop: no dev record, rd=dropped or rd=stall, ended with a gone detach
+        return e["dev"] is None and any(h["rd"] in ("dropped", "stall") for h in e["hid"]) and e["gone"] is not None and e["gone"]["reason"] == "detach"
+    consumed = set()
+    for Bn in en:                                                                # (c)
+        B = enums[Bn]
+        if not B["inst"] or not any(h["rd"] == "skip" for h in B["hid"]): continue
+        if any(enums[j]["inst"] and enums[j]["inst"]["id"] == B["inst"]["id"] for j in en if enums[j]["line"] < B["line"]): continue   # (a) decides
+        if any(s["usb"] and s["usb"]["lost"] > 0 and s["line"] < B["line"] for s in C["status"]) or any(n < B["line"] for n, _ in C["lost"]): continue   # the lost corner
+        cs = [j for j in en if enums[j]["line"] < B["line"] and cand(enums[j]) and j not in consumed]                # the consumption corner
+        if len(cs) == 1:
+            union(cs[0], Bn, "c"); consumed.add(cs[0])
+    groups = {}
+    for i in en: groups.setdefault(find(i), []).append(i)
+    return enums, groups, {g: links[g] for g in groups}
+
+
 def a2_rows(C, inst, hid, names, count, kbd, row):
     """H32-H35 (ADR-0090 A2.7, the S2b check column; spec A14), from the records only"""
     recs = C["recs"]
@@ -189,30 +250,29 @@ def a2_rows(C, inst, hid, names, count, kbd, row):
     hubport = lambda d: "hub=%s" % d["parent"] if d["parent"] != "-" else None
     def ports_after(P, t0, t1):                          # port records on P with t in (t0, t1]
         return [r for r in recs if r["type"] == "port" and r["port"] == P and t0 < r["t"] <= t1 and r["ev"] in ("connect", "disconnect")]
-    def folded(r):                                       # connected, not enabled, C_PORT_CONNECTION (rule 1's reading)
-        v, c = int(r["st"], 16), int(r["ch"], 16)
-        return r["ev"] == "connect" and v & 1 and not v & 2 and c & 1
     enums = enumerations(recs)
-    joy = [d for d in inst if d["id"] == "0079:181c"]
-    jports = []
-    for d in joy:
-        if hubport(d) and hubport(d) not in jports: jports.append(hubport(d))
+    joy = C["jinst"]                                     # revision 7 (R7.5): the joystick lineage's instances, no longer the 0079:181c ones alone
     # H32
-    if not jports: row("H32", "NOT-REACHED", "no Competition Pro (0079:181C) in the capture")
+    if not C["jl"]: row("H32", "NOT-REACHED", "no joystick lineage in the capture")         # revision 7 (R7.5): the lineage's first enumeration
     else:
-        P = jports[0]
-        first = next((e for e in enums if e["port"] == P), None)
-        h = first["hid"][0] if first and first["hid"] else None
+        first = C["jl"][0]
+        P = first["port"]
+        h = first["hid"][0] if first["hid"] else None
         if h is None: row("H32", "INFO", "no report-descriptor record at the joystick's first enumeration on %s" % P)
         elif h["rd"] in ("dropped", "stall") and h["rdcc"] is None: row("H32", "INFO", "revision 5 capture: no cc field, branch not decided (rd=%s)" % h["rd"])
         elif h["rd"] == "dropped" and h["rdcc"] != "6": row("H32", "INFO", "drop not as STALL (rd=dropped cc=%s)" % h["rdcc"])
+        elif h["rd"] == "dropped" and first["gone"] is None: row("H32", "INFO", "the joystick's first enumeration did not end")   # revision 7 (R7.5)
         elif h["rd"] == "dropped":
-            nxt = next((e for e in enums if e["port"] == P and e["line"] > first["line"]), None)
+            nxt = next((e for e in enums if e["port"] == P and e["line"] > first["gone"]["line"]), None)     # revision 7 (R7.5): after that enumeration's gone record
             rst = nxt is not None and any(r["type"] == "port" and r["port"] == P and r["ev"] == "reset" and first["line"] < r["line"] < nxt["line"] for r in recs)
             ok = (h["t"] - first["t0"] <= 1000 and first["gone"] is not None and first["gone"]["reason"] == "detach" and rst
                   and any(x["rd"] == "skip" for x in nxt["hid"]))
-            row("H32", "CONFIRMED" if ok else "INFO", ("rd=dropped cc=6 %d ms after the joystick's addr record, gone reason=detach, a reset of %s, "
-                "re-enumerated with rd=skip" % (h["t"] - first["t0"], P)) if ok else "rd=dropped cc=6 without the rest of the signature")
+            nh = nxt["hid"][0] if nxt is not None and nxt["hid"] else None
+            if ok: row("H32", "CONFIRMED", "rd=dropped cc=6 %d ms after the joystick's addr record, gone reason=detach, a reset of %s, re-enumerated with rd=skip" % (h["t"] - first["t0"], P))
+            elif nh is not None and nh["rdlen"] is not None:      # revision 7 (R7.5)
+                row("H32", "INFO", "rd=dropped cc=6, then re-enumerated as %s with its descriptor asked (rdlen=%s): neither CONFIRMED nor REFUTED" % (
+                    (nxt["dev"]["vid"][2:] + ":" + nxt["dev"]["pid"][2:]) if nxt["dev"] else "?", nh["rdlen"]))
+            else: row("H32", "INFO", "rd=dropped cc=6 without the rest of the signature")
         elif h["rd"] == "stall":
             if h["rdcc"] != "6": row("H32", "INFO", "rd=stall cc=%s" % h["rdcc"])
             else:
@@ -246,7 +306,9 @@ def a2_rows(C, inst, hid, names, count, kbd, row):
             err = next((x for x in after if x["type"] == "err" and re.match(r"^(H8|E[3-7])$", x["step"]) and ad is None), None)
             want = e["dev"]["vid"] + ":" + e["dev"]["pid"] if e["dev"] else None
             dv = next((x for x in after if x["type"] == "dev" and ad and x["slot"] == ad["slot"] and x["line"] > ad["line"]), None)
-            same = dv is not None and (want is None or dv["vid"] + ":" + dv["pid"] == want)
+            same = dv is not None and want is not None and dv["vid"] + ":" + dv["pid"] == want                  # revision 7 (R7.5): a missing earlier dev record is no "same"
+            if rst and ad and dv is not None and want is None:
+                res.append(("INFO", "#%d on %s: re-enumerated as %s:%s; the identity before the change not recorded" % (r["seq"], P, dv["vid"][2:], dv["pid"][2:]))); continue
             if rst and ad and same: res.append(("CONFIRMED", "#%d on %s: gone reason=detach, a reset, a new addr and dev record" % (r["seq"], P)))
             else: res.append(("REFUTED", "#%d on %s: after the detach %s" % (r["seq"], P, "an err record at %s" % err["step"] if err else
                               ("no reset" if not rst else ("no addr record" if not ad else "no dev record with the same VID:PID")))))
@@ -360,49 +422,70 @@ def read(C, demo, kbd, cck, s1=None, s1_reader=None):
         "the internal hub: slot %s %s:%s, hub record ce_cc=%s" % (hub["slot"], hub["vid"], hub["pid"], hubrec["ce"]) if hub and hubrec else "no HS hub on a root port with its hub record")
     hid = [d for d in inst if any(i.startswith("3/") for i in d["ifs"]) and hub and d["parent"].split(".")[0] == hub["slot"]
            and d["route"] == int(d["parent"].split(".")[1])]
-    end_t = 10 ** 12
-    best = 0
-    for d in hid:
-        t = d["t0"]
-        alive = {x["id"] for x in hid if x["t0"] <= t and (x["t1"] is None or x["t1"] > t)}
+    # revision 7 (R7.2-R7.4): T2-T6 over LINEAGES of enumerations (the same VID:PID; a fold on one port; a skip tied to the single candidate drop)
+    enums, groups, lnk = lineages(C, inst)
+    hidlines = {d["line"] for d in hid}
+    hg = sorted([g for g in groups if any(enums[i]["inst"] and enums[i]["inst"]["line"] in hidlines for i in groups[g])],
+                key=lambda g: min(enums[i]["line"] for i in groups[g]))
+    def gifs(g): return [c for i in groups[g] if enums[i]["inst"] for c in enums[i]["inst"]["ifs"]]
+    def gids(g):
+        o = []
+        for i in groups[g]:
+            x = enums[i]["inst"]
+            if x and x["id"] not in o: o.append(x["id"])
+        return o
+    best, twice = 0, None                               # T2: three lineages alive at once; no lineage with two instances alive at once
+    for L in sorted({enums[i]["line"] for g in hg for i in groups[g] if enums[i]["inst"]}):
+        alive = {}
+        for g in hg:
+            n = [i for i in groups[g] if enums[i]["inst"] and enums[i]["line"] <= L < enums[i]["end_line"]]
+            if n: alive[g] = n
+            if len(n) > 1 and twice is None: twice = (g, [enums[i]["inst"]["id"] for i in n])
         best = max(best, len(alive))
-    ids = []
-    for d in hid:
-        if d["id"] not in ids: ids.append(d["id"])
-    def name(i):
-        ii = [d for d in hid if d["id"] == i]
-        f = [c for d in ii for c in d["ifs"]]
-        if i == "0079:181c": return "joystick"
-        if "3/1/1" in f: return "keyboard"
-        if "3/1/2" in f: return "mouse"
+    def unplug(g):                                      # THE UNPLUG CONDITION: a gone detach at t > 20 s, a disconnect on its port between its addr record and its gone record
+        for i in groups[g]:
+            e = enums[i]; x = e["inst"]
+            if x and x["gone"] == "detach" and x["t1"] > 20000:
+                d = next((r for r in recs if r["type"] == "port" and r["ev"] == "disconnect" and r["port"] == e["port"] and e["line"] < r["line"] < e["gone"]["line"]), None)
+                if d: return x, d
         return None
-    names = {i: name(i) for i in ids}
-    rest = [i for i in ids if names[i] is None]
-    if "joystick" not in names.values() and rest: names[rest[0]] = "joystick"
-    for i in ids:
-        if names[i] is None: names[i] = "device %s" % i
-    row("T2", "PASS" if best >= 3 else "FAIL", ("three HID devices behind the hub at once: %s" % ", ".join("%s=%s" % (names[i], i) for i in ids[:4]))
-        if best >= 3 else "fewer than three HID devices behind the hub at once (%d)" % best)
+    gname = {}
+    kbg = next((g for g in hg if "3/1/1" in gifs(g)), None)
+    for g in hg:
+        if g == kbg: gname[g] = "keyboard"
+        elif "3/1/2" in gifs(g): gname[g] = "mouse"
+    jg_ = next((g for g in hg if g not in gname and "0079:181c" in gids(g)), None)
+    if jg_ is None: jg_ = next((g for g in hg if g not in gname and unplug(g)), None)
+    if jg_ is None: jg_ = next((g for g in hg if g not in gname), None)
+    if jg_ is not None: gname[jg_] = "joystick"
+    for g in hg:
+        if g not in gname: gname[g] = "device %s" % "/".join(gids(g))
+    names = {i: gname[g] for g in hg for i in gids(g)}
+    C["jl"] = [enums[i] for i in groups[jg_]] if jg_ is not None else None
+    C["jinst"] = [enums[i]["inst"] for i in groups[jg_] if enums[i]["inst"]] if jg_ is not None else []
+    lin = "; ".join("%s={%s} links %s" % (gname[g], ",".join(gids(g)), "".join(sorted(lnk[g])) or "-") for g in hg)
+    ok2 = best >= 3 and twice is None
+    row("T2", "PASS" if ok2 else "FAIL", ("three HID lineages alive at once: %s" % lin) if ok2 else
+        ("%s: two instances alive at once (%s)" % (gname[twice[0]], ",".join(twice[1])) if twice else "fewer than three HID devices behind the hub at once (%d)" % best))
     lastx = next((s["usb"]["x"] for s in reversed(st) if s["usb"]), {})
     C["lastx"] = lastx
-    def count(i, since=None):
-        n = 0
-        for d in hid:
-            if d["id"] != i or (since is not None and d["line"] < since): continue
-            n += d["xfer"] if d["gone"] is not None else lastx.get(int(d["slot"]), 0)
-        return n
-    three = [i for i in ids][:3] if len(ids) >= 3 else ids
-    zero = [names[i] for i in three if count(i) == 0]
-    row("T3", "PASS" if len(three) >= 3 and not zero else "FAIL", ("reports: %s" % ", ".join("%s %d" % (names[i], count(i)) for i in three))
+    def icount(x): return x["xfer"] if x["gone"] is not None else lastx.get(int(x["slot"]), 0)       # the per-slot rule
+    def gcount(g): return sum(icount(enums[i]["inst"]) for i in groups[g] if enums[i]["inst"])       # summed over the lineage's slots
+    id2g = {i: g for g in hg for i in gids(g)}
+    def count(i): return gcount(id2g[i])
+    three = hg[:3]                                      # R7.3: the first three HID lineages by their first addr record
+    zero = [gname[g] for g in three if gcount(g) == 0]
+    row("T3", "PASS" if len(three) >= 3 and not zero else "FAIL", ("reports: %s" % ", ".join("%s %d" % (gname[g], gcount(g)) for g in three))
         if len(three) >= 3 and not zero else ("no reports from %s" % ", ".join(zero) if zero else "fewer than three devices"))
-    joy = next((i for i in ids if names[i] == "joystick"), None)
-    jg = next((d for d in hid if d["id"] == joy and d["gone"] == "detach" and d["t1"] > 20000), None)
-    row("T4", "PASS" if jg else "FAIL", ("the joystick (%s) unplugged at t=%d ms" % (joy, jg["t1"])) if jg else "no gone reason=detach for the joystick at t > 20 s")
-    re_ = next((d for d in hid if jg and d["id"] == joy and d["line"] > jg["gline"]), None)
-    rn = count(joy, since=re_["line"]) if re_ else 0
+    u4 = unplug(jg_) if jg_ is not None else None
+    jg = u4[0] if u4 else None
+    row("T4", "PASS" if jg else "FAIL", ("the joystick unplugged at t=%d ms (disconnect #%d)" % (jg["t1"], u4[1]["seq"])) if jg else
+        "no gone reason=detach with a disconnect record for the joystick at t > 20 s")
+    re_ = next((enums[i]["inst"] for i in groups[jg_] if jg and enums[i]["inst"] and enums[i]["line"] > jg["gline"]), None) if jg_ is not None else None
+    rn = icount(re_) if re_ else 0
     row("T5", "PASS" if re_ and rn > 0 else "FAIL", ("replugged: slot %s, %d reports after" % (re_["slot"], rn)) if re_ and rn > 0 else
         ("no new enumeration of the joystick after its unplug" if not re_ else "the replugged joystick sent no report"))
-    ab = [names[d["id"]] for d in hid if d["id"] in three and d["gone"] == "abandon"]
+    ab = [gname[g] for g in three for i in groups[g] if enums[i]["inst"] and enums[i]["inst"]["gone"] == "abandon"]
     row("T6", "PASS" if not ab else "FAIL", "none of the three abandoned" if not ab else "abandoned: %s" % ", ".join(ab))
     # U7
     jd = [d for d in inst if d["id"] == "0079:181c"]
@@ -463,7 +546,7 @@ def read(C, demo, kbd, cck, s1=None, s1_reader=None):
     # H22 CHANGED (A2.7): information only, the ports beside the sheet's sockets and his replug answer
     row("H22", "INFO", "ports %s; the replug on %s (the sheet: keyboard upper black, mouse upper blue, joystick lower black, replug lower blue; "
         "his replug socket: his after-sitting answer)" % (ports, rp))
-    cnt = {names[i]: count(i) for i in three}
+    cnt = {gname[g]: gcount(g) for g in three}                                  # revision 7 (R7.3): the lineages' counts
     # H23 CHANGED (A2.7): as T3, the three devices
     row("H23", ("CONFIRMED" if len(cnt) >= 3 and all(v > 0 for v in cnt.values()) else "REFUTED") if cnt else "NOT-REACHED", "per-device counts %s" % cnt if cnt else "")
     if jd: row("H24", "CONFIRMED", "the Competition Pro enumerates (%s); %s" % (jd[0]["slot"], "dropped at its report descriptor" if dropped else "answers it"))
@@ -581,7 +664,7 @@ def invalid(C):
 
 
 def run(lines, demo, kbd="si", cck=None, s1=None, s1_reader=None, quiet=False):
-    out = []
+    out = ["read_s2.py revision 7 (lineages)"]                                   # revision 7 (R7.6)
     try:
         C = parse(lines)
     except Malformed as e:
@@ -737,7 +820,9 @@ def selftest():
     n36 = gold("N36")
     # (m) N36: T3 PASS for the joystick, H32 CONFIRMED (cc=6), H33 CONFIRMED; and its variant without the re-enumeration's reset, addr
     # and dev records after the gone record -> H33 REFUTED (K89: read CONFIRMED without them)
-    case("(m) N36", wrap(n36, xs=x4), "si", None, ["T3 PASS", "H32 CONFIRMED rd=dropped cc=6", "H33 CONFIRMED"])
+    # revision 7 (R7.5, as a ratified rule changed): the enumeration before the fold has no dev record, so H33 is INFO, no longer CONFIRMED
+    case("(m) N36", wrap(n36, xs=x4), "si", None, ["T3 PASS", "H32 CONFIRMED rd=dropped cc=6", "H33 INFO #27 on hub=0.4: re-enumerated as 0079:181c; the identity before the change not recorded"],
+         forbid=["H33 CONFIRMED"])
     cut = int(next(re.search(r"#(\d+)$", l).group(1) for l in n36 if " gone " in l))
     n36c = [l for l in n36 if int(re.search(r"#(\d+)$", l).group(1)) <= cut]
     case("(m) N36 without the re-enumeration after the gone record", wrap(n36c, xs=lambda t: "0:%d,1:%d,2:%d" % (t, t, t)), "si", None, ["H33 REFUTED"])
@@ -806,6 +891,91 @@ def selftest():
         rc = main([cap, "--demo", "si"])
     ok_s = rc == 2 and "usage: --kbd required" in buf.getvalue()
     print("  [%s] selftest (s) a capture without --kbd: exit %d" % ("PASS" if ok_s else "FAIL", rc)); bad += not ok_s
+    # ---- revision 7 (spec R7.7): the cases (t1)-(t14); every one required. THE S2b CAPTURE: the " #<seq>" lines of docs/gate4/s2b_usbh_records.txt from "psi" on ----
+    raw = [l for l in open(os.path.join(HERE, "../../docs/gate4/s2b_usbh_records.txt")).read().split("\n") if re.search(r" #\d+$", l)]
+    S2B = raw[next(k for k, l in enumerate(raw) if l.startswith("[USBH] psi")):]
+    sq = lambda l: int(re.search(r"#(\d+)$", l).group(1))
+    tt = lambda l: int(re.search(r" t=(\d+) ", l).group(1))
+    def reseq(L): return [re.sub(r"#\d+$", "#%d" % (k + 1), l) for k, l in enumerate(L)]       # G1: the sequence kept whole
+    def tsort(L): return sorted(L, key=tt)                                                       # stable: records in capture order by t
+    def xsb(n=43447, cut=140): return lambda t: "0:9,1:802,2:138,3:%d" % (n if t >= cut else 0)   # the real capture's last values
+    def sb(L, end=495, xs=None, **kw): return wrap(reseq(L), end=end, xs=xs or xsb(), **kw)
+    def blk(slot, port, addr_t, vid, pid, ifcls="3/0/0", rdlen=49, rd=None, speed="fs"):         # reset, addr, hid, dev, if of one enumeration on hub port <port>
+        h = ("rd=%s" % rd) if rd else "rdlen=%d rdsum=0x00000001" % rdlen
+        return ["[USBH] port t=%d hub=0.%d ev=reset speed=%s st=0x0103 ch=0x0010 #0" % (addr_t - 12, port, speed),
+                "[USBH] addr t=%d slot=%d addr=%d speed=%s sctx=1 port=hub=0.%d #0" % (addr_t, slot, slot + 1, speed, port),
+                "[USBH] hid t=%d slot=%d if=0 %s #0" % (addr_t + 6, slot, h),
+                "[USBH] dev t=%d slot=%d id=4 addr=%d speed=%s root=1 route=0x%05x parent=0.%d vid=0x%04x pid=0x%04x bcd=0x0100 cls=0/0/0 mps0=64 cfg=1 len=41 #0" % (
+                    addr_t + 6, slot, slot + 1, speed, port, port, vid, pid),
+                "[USBH] if t=%d slot=%d if=0 cls=%s ep=0x81 mps=8 bint=8 ival=6 ring=A ce=1 #0" % (addr_t + 6, slot, ifcls)]
+    def after_seq(L, n, new):
+        o = []
+        for l in L:
+            o.append(l)
+            if sq(l) == n: o += new
+        return o
+    TL = lambda out: "\n".join(out)
+    # (t1) THE S2b CAPTURE, --demo si --kbd si
+    case("(t1) the S2b capture", sb(S2B), "si", 0, [
+        "read_s2.py revision 7 (lineages)", "T2 PASS three HID lineages alive at once: mouse={046d:c05a} links -; keyboard={3151:4011} links -; joystick={0738:2217,0079:181c} links bc",
+        "T3 PASS reports: mouse 802, keyboard 138, joystick 57801", "T4 PASS the joystick unplugged at t=119293 ms (disconnect #47)", "T5 PASS replugged: slot 3, 43447 reports after",
+        "T6 PASS", "H22 INFO", "the replug on 2 (", "H32 INFO rd=dropped cc=6, then re-enumerated as 0738:2217 with its descriptor asked (rdlen=49)",
+        "H33 INFO #29 on hub=0.4: re-enumerated as 0738:2217; the identity before the change not recorded", "S2 VERDICT PASS"])
+    # (t2) (t1) with xs's 3:<n> at 0 throughout -> T5 FAIL, the replugged joystick sent no report
+    case("(t2) the replug sends no report", sb(S2B, xs=xsb(0)), "si", 1, ["T5 FAIL the replugged joystick sent no report"])
+    # (t3) (t1) cut after #46, end=120, xs's 3:<n> = 14354 from t=115 (the slot still held by 0738:2217) -> T3 PASS, T4 FAIL, T5 FAIL, VERDICT FAIL (T4, T5)
+    case("(t3) cut after #46, end=120", sb([l for l in S2B if sq(l) <= 46], end=120, xs=lambda t: "0:9,1:802,2:138,3:%d" % (14354 if t >= 115 else 0)), "si", 1,
+         ["T3 PASS reports: mouse 802, keyboard 138, joystick 14354", "T4 FAIL", "T5 FAIL", "S2 VERDICT FAIL (T4, T5)"])
+    # (t4) a second candidate: after #14 the mouse's own drop, its gone and its re-enumeration keeping rdlen=52 -> (c) ties nothing
+    mouse2 = lambda tn: ["[USBH] hid t=%d slot=1 if=0 rd=dropped cc=6 #0" % tt(tn), "[USBH] gone t=%d slot=1 reason=detach xfer=0 #0" % tt(tn),
+                         "[USBH] addr t=%d slot=1 addr=2 speed=ls sctx=2 port=hub=0.1 #0" % (tt(tn) + 5)]
+    L4 = []
+    for l in S2B:
+        L4.append(l)
+        if sq(l) == 14: L4 += mouse2(l)
+    case("(t4) two candidates: (c) ties nothing", sb(L4), "si", 1, ["T2 PASS", "device 0738:2217={0738:2217} links b", "joystick={0079:181c} links -", "T3 PASS reports: mouse 802, keyboard 138, device 0738:2217 14354",
+         "T4 FAIL", "T5 FAIL"])
+    # (t5) the nominal capture, the MOUSE unplugged and replugged at t > 20 s, the joystick never unplugged -> T4 FAIL, T5 FAIL
+    base5 = [l for l in n3 if sq(l) <= 29]
+    mouse5 = ["[USBH] port t=30000 hub=0.2 ev=disconnect speed=- st=0x0100 ch=0x0001 #0", "[USBH] gone t=30000 slot=2 reason=detach xfer=100 #0",
+              "[USBH] port t=35000 hub=0.2 ev=connect speed=- st=0x0101 ch=0x0001 #0",
+              "[USBH] port t=35100 hub=0.2 ev=reset speed=ls st=0x0303 ch=0x0010 #0", "[USBH] addr t=35112 slot=2 addr=3 speed=ls sctx=2 port=hub=0.2 #0",
+              "[USBH] hid t=35113 slot=2 if=0 rdlen=52 rdsum=0x00001542 #0",
+              "[USBH] dev t=35113 slot=2 id=3 addr=3 speed=ls root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0002 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=34 #0",
+              "[USBH] if t=35113 slot=2 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #0"]
+    case("(t5) the mouse unplugged and replugged, the joystick never", wrap(reseq(base5 + mouse5), end=150, xs=x4), "si", 1, ["T4 FAIL", "T5 FAIL"])
+    # (t6) the non-boot mouse with (t1)'s joystick records (the S2b capture, its mouse not a boot mouse): T2-T5 PASS, three lineages, VERDICT PASS
+    case("(t6) a non-boot mouse beside (t1)'s joystick", sb([l.replace("cls=3/1/2", "cls=3/0/0") for l in S2B]), "si", 0,
+         ["T2 PASS", "keyboard={3151:4011} links -", "joystick={0738:2217,0079:181c} links bc", "device 046d:c05a={046d:c05a} links -", "T3 PASS", "T4 PASS", "T5 PASS", "S2 VERDICT PASS"])
+    # (t7) (t1) with the replug's slot ending in gone reason=abandon after its reports -> T6 FAIL naming the joystick
+    case("(t7) the replug abandoned", sb(after_seq(S2B, 77, ["[USBH] gone t=300000 slot=3 reason=abandon xfer=43447 #0"])), "si", 1, ["T6 FAIL abandoned: joystick"])
+    # (t8) a fold at t > 20 s with its re-enumeration, no disconnect record -> T4 FAIL: a fold is not an unplug
+    fold8 = ["[USBH] port t=30000 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #0", "[USBH] gone t=30000 slot=3 reason=detach xfer=131 #0"] + blk(3, 3, 30300, 0x79, 0x181c, rdlen=107)
+    case("(t8) a fold at 30 s, no disconnect", wrap(reseq(tsort(base5 + fold8)), end=150, xs=x4), "si", 1, ["T4 FAIL", "S2 VERDICT FAIL (T4, T5)"])
+    # (t9) a fold whose next enumeration has no addr record -> H33 REFUTED "no addr record"
+    n36gone = [l for l in n36 if sq(l) <= 29] + ["[USBH] port t=838 hub=0.4 ev=reset speed=fs st=0x0103 ch=0x0010 #30"]
+    case("(t9) a fold, no addr record after it", wrap(n36gone, xs=lambda t: "0:%d,1:%d,2:%d" % (t, t, t)), "si", None, ["H33 REFUTED #27 on hub=0.4: after the detach no addr record"])
+    # (t10) two identical devices: a second 0738:2217 on a free port, alive at the same time as the first -> T2 FAIL
+    two = blk(4, 2, 5000, 0x0738, 0x2217) + ["[USBH] port t=100000 hub=0.2 ev=disconnect speed=- st=0x0100 ch=0x0001 #0", "[USBH] gone t=100000 slot=4 reason=detach xfer=500 #0"]
+    case("(t10) two identical devices", sb(tsort(S2B + two)), "si", 1, ["T2 FAIL joystick: two instances alive at once (0738:2217,0738:2217)"])
+    # (t11) a stranger after a real unplug (review 3's t11b): #32-#36 and #47-#48 removed; after #31 a disconnect, a connect, a new 3/0/0 device (abcd:0001) on slot 4
+    L11 = [l for l in S2B if not (32 <= sq(l) <= 36 or sq(l) in (47, 48))]
+    new11 = ["[USBH] port t=1300 hub=0.4 ev=disconnect speed=- st=0x0100 ch=0x0001 #0", "[USBH] port t=1400 hub=0.4 ev=connect speed=- st=0x0101 ch=0x0001 #0"] + blk(4, 4, 1500, 0xabcd, 0x0001, rdlen=40)
+    L11 = after_seq(L11, 31, new11)
+    case("(t11) a stranger after a real unplug", sb(L11, xs=lambda t: "0:9,1:802,2:138,3:%d,4:%d" % (43447 if t >= 140 else 0, 1000 if t >= 5 else 0)), "si", None,
+         ["T2 PASS", "device abcd:0001={abcd:0001} links -", "joystick={0079:181c} links c"])
+    # (t12) a late-dropped device with its own dev record (N45's signature) on port 2, between 20 s and 119 s: Y is its own lineage "ab", the joystick lineage stays "bc"
+    Y = (blk(4, 2, 30300, 0x1234, 0x5678, rd="stall") + ["[USBH] port t=31000 hub=0.2 ev=connect speed=- st=0x0101 ch=0x0001 #0", "[USBH] gone t=31000 slot=4 reason=detach xfer=0 #0"]
+         + blk(4, 2, 32300, 0x1234, 0x5678, rd="skip") + ["[USBH] port t=100000 hub=0.2 ev=disconnect speed=- st=0x0100 ch=0x0001 #0", "[USBH] gone t=100000 slot=4 reason=detach xfer=77 #0"])
+    case("(t12) a late-dropped device with its own dev record", sb(tsort(S2B + Y)), "si", 0, ["device 1234:5678={1234:5678} links ab", "joystick={0738:2217,0079:181c} links bc",
+         "T2 PASS", "T3 PASS", "T4 PASS", "T5 PASS", "T6 PASS", "S2 VERDICT PASS"])
+    # (t13) (t4) with the mouse's re-enumeration logging rd=skip: it ties at its own drop and consumes that candidate, so #57 finds one candidate and ties
+    L13 = [l.replace("rdlen=52 rdsum=0x00000a20", "rd=skip") if " hid " in l and "rdlen=52" in l else l for l in L4]
+    case("(t13) the consumed candidate", sb(L13), "si", 0, ["mouse={046d:c05a} links c", "joystick={0738:2217,0079:181c} links bc", "T2 PASS", "T3 PASS", "T4 PASS", "T5 PASS", "T6 PASS", "S2 VERDICT PASS"])
+    # (t14) (t1) with a status line at t=130 reporting lost=1 (before #57) -> (c) ties nothing: the replug is its own lineage, T4 and T5 FAIL
+    L14 = sb(S2B)
+    L14 = [l.replace(" lost=0 ", " lost=1 ") if STATUS.match(l) and int(STATUS.match(l).group(1)) == 130 else l for l in L14]
+    case("(t14) a lost record before the skip", L14, "si", 1, ["joystick={0079:181c} links -", "T4 FAIL", "T5 FAIL"])
     subprocess.run(["rm", "-r", td])
     print("read_s2 selftest: %s" % ("every case as expected" if not bad else "%d FAILURES" % bad))
     return 1 if bad else 0

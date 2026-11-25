@@ -1,0 +1,92 @@
+read_s2.py revision 7 (lineages)
+G1 PASS the boot lines in 7.1's order, 95 records in sequence, every status line with usb:
+B1 PASS no FATAL, no core-3 fault, no flip WARNING
+B2 PASS status lines through t=495s, ratio in each: yes
+P1 PASS link=up, id=0x34831106, evidence=1, start=1
+C1 PASS the up record; st=run to the last line; no dead
+C2 PASS polls grow in every st=run window (13184 polls per Amiga second, 13,184 expected)
+C3 PASS stk=560 at the last status line (<= 4,096)
+T1 PASS the internal hub: slot 0 0x2109:0x3431, hub record ce_cc=1
+T2 PASS three HID lineages alive at once: mouse={046d:c05a} links -; keyboard={3151:4011} links -; joystick={0738:2217,0079:181c} links bc
+T3 PASS reports: mouse 802, keyboard 138, joystick 57801
+T4 PASS the joystick unplugged at t=119293 ms (disconnect #47)
+T5 PASS replugged: slot 3, 43447 reports after
+T6 PASS none of the three abandoned
+U7 INFO dropped after report descriptor (U7: as on the Pico) rd=dropped cc=6
+L INFO rule L (information, R-USB-RULEL-S2): holds in 99 windows
+D PASS demo come sempre: si
+KBD INFO tastiera accesa, associata e usata: si (his statement; it decides no row, A2-v (c))
+CMDN INFO the notify's cmd=0x00100146, bits 1-2 = 11
+CMD0 INFO the pre-sizing readback 0x00100000, bits 1-2 = 00
+PSI INFO psic=1 d=0x01e00023 past=0x00000000 hs=3 fs=1 ls=2 at=10
+H18 CONFIRMED the hub: cls 9/0/1, nports 4, hs on root port 1
+H19 INFO wHubCharacteristics 0x00e0, bPwrOn2PwrGood 100 ms
+H20 CONFIRMED 5 devices behind the hub addressed, 4 with descriptors read
+H21 CONFIRMED cfg_cc=1, the status endpoint completed
+H22 INFO ports {'mouse': '1', 'keyboard': '3', 'joystick': '4'}; the replug on 2 (the sheet: keyboard upper black, mouse upper blue, joystick lower black, replug lower blue; his replug socket: his after-sitting answer)
+H23 CONFIRMED per-device counts {'mouse': 802, 'keyboard': 138, 'joystick': 57801}
+H24 CONFIRMED the Competition Pro enumerates (3); dropped at its report descriptor
+H25 CONFIRMED bInterval 12
+H26 CONFIRMED 6 addresses, 5 device records
+H27 INFO w50=0x000138c0; babble 0, split errors 4; TT-quirk bound reached 0
+H28 CONFIRMED iman=0x00000000 usbsts=0x00000010
+H29 CONFIRMED no over-current change
+H30 CONFIRMED psic=1, 10h symmetric 480 Mb/s PSIV 3, hs=3
+H31 CONFIRMED every LS/FS device addressed with its sctx
+H32 INFO rd=dropped cc=6, then re-enumerated as 0738:2217 with its descriptor asked (rdlen=49): neither CONFIRMED nor REFUTED
+H33 INFO #29 on hub=0.4: re-enumerated as 0738:2217; the identity before the change not recorded
+H34 CONFIRMED FS periodic delivery through the TT: keyboard counts 138 with no cc 36
+H35 CONFIRMED the receiver delivers: 138 reports; n > 0 on DCI 3
+E INFO epst t=60000 slot 0 dci 3 st 1 enq 7 n 6 cc 1 deq 0x00b58000
+E INFO epst t=60000 slot 1 dci 3 st 1 enq 6 n 640 cc 1 deq 0x00b60000
+E INFO epst t=60000 slot 2 dci 3 st 1 enq 117 n 116 cc 1 deq 0x00b68000
+E INFO epst t=60000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=60000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=60000 slot 3 dci 3 st 1 enq 28 n 7139 cc 13 deq 0x00b70000
+E INFO epst t=120000 slot 0 dci 3 st 1 enq 8 n 7 cc 1 deq 0x00b58000
+E INFO epst t=120000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=120000 slot 2 dci 3 st 1 enq 6 n 132 cc 1 deq 0x00b68000
+E INFO epst t=120000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=120000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=180000 slot 0 dci 3 st 1 enq 10 n 9 cc 1 deq 0x00b58000
+E INFO epst t=180000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=180000 slot 2 dci 3 st 1 enq 12 n 138 cc 1 deq 0x00b68000
+E INFO epst t=180000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=180000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=180000 slot 3 dci 3 st 1 enq 20 n 4845 cc 13 deq 0x00b70000
+E INFO epst t=240000 slot 0 dci 3 st 1 enq 10 n 9 cc 1 deq 0x00b58000
+E INFO epst t=240000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=240000 slot 2 dci 3 st 1 enq 12 n 138 cc 1 deq 0x00b68000
+E INFO epst t=240000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=240000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=240000 slot 3 dci 3 st 1 enq 115 n 12179 cc 13 deq 0x00b70000
+E INFO epst t=300000 slot 0 dci 3 st 1 enq 10 n 9 cc 1 deq 0x00b58000
+E INFO epst t=300000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=300000 slot 2 dci 3 st 1 enq 12 n 138 cc 1 deq 0x00b68000
+E INFO epst t=300000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=300000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=300000 slot 3 dci 3 st 1 enq 74 n 19504 cc 13 deq 0x00b70000
+E INFO epst t=360000 slot 0 dci 3 st 1 enq 10 n 9 cc 1 deq 0x00b58000
+E INFO epst t=360000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=360000 slot 2 dci 3 st 1 enq 12 n 138 cc 1 deq 0x00b68000
+E INFO epst t=360000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=360000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=360000 slot 3 dci 3 st 1 enq 36 n 26832 cc 13 deq 0x00b70000
+E INFO epst t=420000 slot 0 dci 3 st 1 enq 10 n 9 cc 1 deq 0x00b58000
+E INFO epst t=420000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=420000 slot 2 dci 3 st 1 enq 12 n 138 cc 1 deq 0x00b68000
+E INFO epst t=420000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=420000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=420000 slot 3 dci 3 st 1 enq 2 n 34164 cc 13 deq 0x00b70000
+E INFO epst t=480000 slot 0 dci 3 st 1 enq 10 n 9 cc 1 deq 0x00b58000
+E INFO epst t=480000 slot 1 dci 3 st 1 enq 41 n 802 cc 1 deq 0x00b60000
+E INFO epst t=480000 slot 2 dci 3 st 1 enq 12 n 138 cc 1 deq 0x00b68000
+E INFO epst t=480000 slot 2 dci 5 st 1 enq 1 n 0 cc 0 deq 0x00b69000
+E INFO epst t=480000 slot 2 dci 7 st 1 enq 1 n 0 cc 0 deq 0x00b6a000
+E INFO epst t=480000 slot 3 dci 3 st 1 enq 91 n 41492 cc 13 deq 0x00b70000
+E INFO slot 0 2109:3431 hs parent - route 0x00000 cls 9/0/1 ifs 9/0/0
+E INFO slot 1 046d:c05a ls parent 0.1 route 0x00001 cls 0/0/0 ifs 3/1/2
+E INFO slot 2 3151:4011 fs parent 0.3 route 0x00003 cls 0/0/0 ifs 3/1/1,3/0/0,3/0/0
+E INFO slot 3 0738:2217 fs parent 0.4 route 0x00004 cls 0/0/0 ifs 3/0/0 gone=detach xfer=14354
+E INFO slot 3 0079:181c fs parent 0.2 route 0x00002 cls 0/0/0 ifs 3/0/0
+S2 VERDICT PASS
