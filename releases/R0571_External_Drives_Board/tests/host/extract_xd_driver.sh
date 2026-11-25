@@ -40,7 +40,9 @@ fi
   done
   s="$(blk '\n(#ifdef AM_EXT_DRIVES\nstatic am_dm_outcome_t ks_disk_swap\(.*?\n}\n)')"; need "ks_disk_swap (XD view)" "$s"; printf '%s\n' "$s"
   g="$(blk '\n(#ifdef AM_EXT_DRIVES\n\/\*\n \* R0571 \(ADR-0092 D7\.4.*?\n#endif \/\* AM_EXT_DRIVES \*\/\n)')"; need "the gesture's XD helpers" "$g"; printf '%s\n' "$g"
-  for pat in '^static void ks_swap_boundary\(' '^static void ks_xd_field_tail\(' '^static void ks_dm_apply\('; do
+  # [Gate 3 revision, recorded: ks_dm_apply by its definition line (ending in `)`), so a prototype earlier in the file (mutant X26) is not
+  #  taken for it]
+  for pat in '^static void ks_swap_boundary\(' '^static void ks_xd_field_tail\(' '^static void ks_dm_apply\(uint32_t prev, am_dm_outcome_t o\)$'; do
     t="$(fn "${pat}")"; need "${pat}" "$t"; printf '%s\n\n' "$t"
   done
   b="$(perl -0777 -ne 'print $1 if /\n(    \{\n        const char \*want = NULL;\n.*?\n#ifdef AMINDS_DISK_MENU\n    ks_menu_step\(&g_machine\);[^\n]*\n#endif\n)/s' "$M")"
