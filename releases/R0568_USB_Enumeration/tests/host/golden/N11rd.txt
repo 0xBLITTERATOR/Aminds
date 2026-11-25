@@ -19,11 +19,11 @@
 [USBH] if t=428 slot=1 if=1 cls=3/0/0 ep=0x82 mps=8 bint=10 ival=6 ring=B ce=1 #19
 [USBH] port t=443 hub=0.2 ev=reset speed=ls st=0x0303 ch=0x0010 #20
 [USBH] addr t=455 slot=2 addr=3 speed=ls sctx=2 port=hub=0.2 #21
-[USBH] hid t=456 slot=2 if=0 rd=stall #22
-[USBH] dev t=456 slot=2 id=3 addr=3 speed=ls root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0002 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=34 #23
-[USBH] if t=456 slot=2 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #24
-[USBH] port t=471 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #25
-[USBH] addr t=483 slot=3 addr=4 speed=fs sctx=1 port=hub=0.3 #26
-[USBH] hid t=484 slot=3 if=0 rdlen=107 rdsum=0x00003411 #27
-[USBH] dev t=484 slot=3 id=4 addr=4 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #28
-[USBH] if t=484 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #29
+[USBH] hid t=1456 slot=2 if=0 rd=stall cc=6 #22
+[USBH] dev t=1456 slot=2 id=3 addr=3 speed=ls root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0002 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=34 #23
+[USBH] if t=1456 slot=2 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #24
+[USBH] port t=1471 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #25
+[USBH] addr t=1483 slot=3 addr=4 speed=fs sctx=1 port=hub=0.3 #26
+[USBH] hid t=1484 slot=3 if=0 rdlen=107 rdsum=0x00003411 #27
+[USBH] dev t=1484 slot=3 id=4 addr=4 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #28
+[USBH] if t=1484 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #29

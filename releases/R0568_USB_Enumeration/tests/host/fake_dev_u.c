@@ -4,6 +4,10 @@
  * variant A answers it), the hubs' device side, a device with an IAD and unknown descriptor types, a device with a short interface
  * descriptor, one with bMaxPacketSize0 7, one whose configuration is 3,000 bytes, a keyboard with a third HID interface; each STALLs
  * unknown requests; THE DEVICE TOGGLE (C-1). VIDs and PIDs other than the Competition Pro's are the fake's own [CONV].
+ * Revision 6 (B9, ADR-0090 A2.8): F4, the FS receiver DK_RECV (3151:4011, S2's VID:PID and its two logged interfaces #24-#25 [OBS]; the
+ * third interface's triple and endpoint the fake's own [CONV]; its configuration 84 bytes, S2's #23), conforming by default to HID 1.11
+ * Appendix F.3 (if0 completes a report at every Interval when polled: bInterval 1 at FS = 1 ms), the keys on the interface a scenario
+ * field names, a NAK variant; DK_HID5 (five HID interfaces, N40); DK_HIDBIG (a HS HID device with a 1,024-byte interrupt IN, N46).
  * Model in force: Opus 5.5.
  */
 #include "fake_u.h"
@@ -15,6 +19,8 @@ int fu_hub_dev(int h);
 int fu_hub_nports(int h);
 int fu_hub_proto(int h);
 int fu_hub_bint(int h);
+int fu_dev_spec_keys(int d);
+int fu_dev_spec_nak(int d);
 
 static uint32_t put_dev(uint8_t *b, int kind, int hubproto)
 {
@@ -32,6 +38,9 @@ static uint32_t put_dev(uint8_t *b, int kind, int hubproto)
     case DK_IAD: pid = 0x0003u; cls = 0xEFu; sub = 2u; proto = 1u; break;
     case DK_SHORT: pid = 0x0004u; break;
     case DK_CFG3000: pid = 0x0005u; break;
+    case DK_RECV: vid = 0x3151u; pid = 0x4011u; mps0 = 64u; bcd = 0x0200u; break;      /* S2's #23 [OBS] */
+    case DK_HID5: pid = 0x0009u; mps0 = 64u; break;
+    case DK_HIDBIG: pid = 0x0008u; mps0 = 64u; bcd = 0x0200u; break;
     default: break;
     }
     b[0] = 18u; b[1] = DT_DEVICE; b[2] = (uint8_t)bcd; b[3] = (uint8_t)(bcd >> 8); b[4] = cls; b[5] = sub; b[6] = proto; b[7] = mps0;
@@ -68,6 +77,7 @@ static int rdlen_of(int kind, int ifn)
     if (kind == DK_KBD || kind == DK_KBD3) return ifn == 0 ? 63 : 50;
     if (kind == DK_MOUSE) return 52;
     if (kind == DK_PRO) return 107;
+    if (kind == DK_RECV) return ifn == 0 ? 59 : ifn == 1 ? 177 : 33;                  /* S2's #21-#22 [OBS]; the third the fake's own */
     return 40;
 }
 
@@ -99,6 +109,18 @@ static uint32_t put_cfg(uint8_t *b, int kind, int hub_bint)
     case DK_SHORT:
         n = put_if(b, n, 0, HID_CLASS, 1, 1, 1); n = put_ep(b, n, 0x81, 8, 10);
         break;
+    case DK_RECV:                                       /* F4: 9 + 3 x (9 + 9 + 7) = 84 bytes, S2's #23 */
+        n = put_if(b, n, 0, HID_CLASS, 1, 1, 0); n = put_hid(b, n, rdlen_of(kind, 0)); n = put_ep(b, n, 0x81, 8, 1);
+        n = put_if(b, n, 1, HID_CLASS, 0, 0, 0); n = put_hid(b, n, rdlen_of(kind, 1)); n = put_ep(b, n, 0x82, 16, 1);
+        n = put_if(b, n, 2, HID_CLASS, 0, 0, 0); n = put_hid(b, n, rdlen_of(kind, 2)); n = put_ep(b, n, 0x83, 8, 1);
+        break;
+    case DK_HID5:                                       /* N40: five HID interfaces */
+        for (i = 0u; i < 5u; i++) { n = put_if(b, n, (int)i, HID_CLASS, 0, 0, 0); n = put_hid(b, n, 40); n = put_ep(b, n, (int)(0x81u + i), 8, 10); }
+        break;
+    case DK_HIDBIG:                                     /* N46: a HS HID device, if0's interrupt IN 1,024 bytes, if1's 64 */
+        n = put_if(b, n, 0, HID_CLASS, 0, 0, 0); n = put_hid(b, n, 40); n = put_ep(b, n, 0x81, 1024, 4);
+        n = put_if(b, n, 1, HID_CLASS, 0, 0, 0); n = put_hid(b, n, 40); n = put_ep(b, n, 0x82, 64, 4);
+        break;
     default:
         n = put_if(b, n, 0, HID_CLASS, 1, 1, 0); n = put_hid(b, n, 30); n = put_ep(b, n, 0x81, 8, 10);
         break;
@@ -107,6 +129,10 @@ static uint32_t put_cfg(uint8_t *b, int kind, int hub_bint)
     b[0] = 9u; b[1] = DT_CONFIG; b[2] = (uint8_t)n; b[3] = (uint8_t)(n >> 8); b[4] = 1u; b[5] = 1u; b[6] = 0u; b[7] = 0xA0u; b[8] = 50u;
     return n;
 }
+
+static int rd_req[32];
+int fu_rd_requests(int kind) { return kind >= 0 && kind < 32 ? rd_req[kind] : 0; }
+void fu_dev_reset_counts(void) { memset(rd_req, 0, sizeof rd_req); }
 
 int fu_dev_std(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len, int *stall)
 {
@@ -138,6 +164,7 @@ int fu_dev_std(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len, int
         return 1;
     }
     if (rt == RT_D2H_STD_IF && rq == RQ_GET_DESCRIPTOR && (wv >> 8) == DT_HID_REPORT) {
+        if (kind >= 0 && kind < 32) rd_req[kind]++;      /* N45, K93: the requests counted per kind */
         if (fu_sc->rd_stall_kind == kind) { *stall = 1; return 1; }   /* N11, N29: the report descriptor STALLs */
         if (kind == DK_PRO && fu_devs[d].pending_drop == -1) {
             fu_devs[d].pending_drop = (int)fu_now_ms() + 2;   /* variant D: off the bus 2 ms after the request, unanswered */
@@ -173,6 +200,20 @@ int fu_dev_report(int d, int ep, uint8_t *buf, uint32_t mps, uint32_t *len)
     uint32_t i;
 
     if (fu_devs[d].cfg == 0) return 0;
+    if (fu_devs[d].kind == DK_RECV) {                  /* F4: per endpoint - if0 at every Interval (F.3), the keys' interface every 250 ms,
+                                                        * the others NAK; the NAK variant NAKs every IN [the fake's own rates] */
+        int keys = fu_dev_spec_keys(d), per;
+        if (fu_dev_spec_nak(d)) return 0;
+        per = ep == 1 ? 1 : (ep == keys ? 250 : 0);
+        if (per == 0) return 0;
+        if (fu_devs[d].next_ep_ms[ep] == 0) fu_devs[d].next_ep_ms[ep] = (int)ms + per;
+        if (ms < (uint64_t)fu_devs[d].next_ep_ms[ep]) return 0;
+        fu_devs[d].next_ep_ms[ep] = (int)ms + per;
+        fu_devs[d].toggle[ep] ^= 1;
+        for (i = 0u; i < mps && i < 8u; i++) buf[i] = (uint8_t)(ms + i);
+        *len = mps < 8u ? mps : 8u;
+        return 1;
+    }
     if (fu_devs[d].next_report_ms == 0) fu_devs[d].next_report_ms = (int)ms + period;
     if (ms < (uint64_t)fu_devs[d].next_report_ms) return 0;
     fu_devs[d].next_report_ms = (int)ms + period;

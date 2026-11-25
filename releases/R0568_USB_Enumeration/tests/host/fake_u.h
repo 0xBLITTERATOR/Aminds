@@ -1,5 +1,6 @@
 /*
- * fake_u.h - R0568 Gate 3 (spec revision 5, 11.1, 11.1a): the worker's fake - an xHCI controller (fake_xhc_u.c), a hub model with its
+ * fake_u.h - R0568 Gate 3 (spec revision 5, 11.1, 11.1a; revision 6, 11.1b, ADR-0090 A2.8: the models F1-F5, the interrupt Output
+ * Endpoint Context write-back, DK_RECV, DK_HID5, DK_HIDBIG): the worker's fake - an xHCI controller (fake_xhc_u.c), a hub model with its
  * TT (fake_hub_u.c) and device models (fake_dev_u.c) - behind usb_host_hw.h's seam. Model in force: Opus 5.5. Every value is the spec's
  * statement or a convention of the fake itself (named), never an S2 source; the VL805's observed values are S1b's [OBS] where named.
  * Every protocol rule the spec lists is a recorded VIOLATION (fu_vio), and T-ENUM fails a scenario on any.
@@ -20,7 +21,8 @@
 #define FU_MAXHUB      8
 
 /* the device kinds (spec 11.1's device models) */
-enum { DK_NONE = 0, DK_HUB_HS, DK_HUB_FS, DK_KBD, DK_MOUSE, DK_PRO, DK_IAD, DK_SHORT, DK_MPS7, DK_CFG3000, DK_KBD3 };
+enum { DK_NONE = 0, DK_HUB_HS, DK_HUB_FS, DK_KBD, DK_MOUSE, DK_PRO, DK_IAD, DK_SHORT, DK_MPS7, DK_CFG3000, DK_KBD3,
+       DK_RECV, DK_HID5, DK_HIDBIG };   /* revision 6 (B9): the FS receiver (F4), five HID interfaces (N40), a HS 1,024-byte endpoint (N46) */
 enum { SPD_LS = 2, SPD_FS = 1, SPD_HS = 3 };   /* the models' own classes */
 
 typedef struct {
@@ -32,6 +34,14 @@ typedef struct {
     int pro_variant_d;   /* the Competition Pro drops off at its report request */
     int reconnect_ms;    /* re-connect this long after a drop (0 never) */
     int cycle_ms;        /* plugged for this long, then unplugged for 100 ms, for ever (N19's command-ring wrap, N26) */
+    /* revision 6 (B9) */
+    int fold_at_ms;      /* F2: at this time the device departs; it is back fold_ms later, the detach and the attach folded into one hub
+                          * status period (the port reads conn 1, en 0, c_conn 1; the device in the Default state) */
+    int fold_ms;         /* F2's length; with pro_variant_d the drop itself is folded: back fold_ms after its departure */
+    int drop_every;      /* the Competition Pro drops at its report-descriptor request at EVERY attach (S2's #39-#48 repeated #28-#35) */
+    int keys_if;         /* F4: the interface carrying the keys, plus 1 (0: none) */
+    int nak_all;         /* F4's NAK variant: every IN NAKed */
+    int fold_us;         /* F2: microseconds added to fold_ms (N43 places the return inside a 1 ms window) */
 } fu_devspec_t;
 
 typedef struct {
@@ -82,6 +92,11 @@ typedef struct {
     int late_ev;                    /* N20: a Transfer Event naming a slot just disabled */
     int wake_ticks;                 /* K23: the harness calls the step this often (spurious wakes; default FU_WAKE) */
     int int_err_idx;                /* K14: a Transaction Error on the TD at this index of a ring page (126: the TRB before the Link) */
+    /* revision 6 (B9) */
+    int fs_periodic_dead;           /* F5: FS periodic TDs behind the TT never completed [CONV, not a model of a mechanism]; T-READ2 (p3) only */
+    int cconn_reset_kind;           /* N47: the hub raises C_PORT_CONNECTION at the start of this kind's port reset (once) */
+    int root_fold_at_ms, root_fold_ms;   /* F2's root-port form (N44, N48): CCS 1, PED 0, CSC 1 and a Port Status Change Event */
+    int root_fold2_on_stop;         /* N48: a second folded change raised when the first removal's Stop Endpoint or Disable Slot arrives */
 } fu_scenario_t;
 
 /* the harness */
@@ -104,6 +119,9 @@ typedef struct {
     int hubi;                               /* its hub model, for a hub */
     int int_errs;                           /* N12, N30: Transaction Errors given so far */
     uint64_t gone_at;
+    int fold_pending;                       /* F2: departed, back at fold_back (ms) */
+    uint64_t fold_back;                     /* in fake ticks */
+    int next_ep_ms[16];                     /* F4: per-endpoint report times */
 } fu_dev_t;
 
 extern fu_dev_t fu_devs[FU_MAXDEV];
@@ -124,6 +142,9 @@ extern const fu_scenario_t *fu_sc;          /* the running scenario (the device 
 uint64_t fu_idle_mmio(void);               /* MMIO reads made in polls that consumed no event, from 4 s on (K24) */
 uint64_t fu_polls_per_s(void);             /* the worker's polls per fake second over the run (K23) */
 int fu_ctt_count(void);
-int fu_torn_done(void);                    /* N28: the torn event was written and its first read straddled it */                    /* ClearTTBuffer requests the hubs received (K43, K50) */
+int fu_torn_done(void);
+int fu_hub_tt_of(int d);                   /* the HS hub isolating a LS/FS device (-1: none, no TT) */
+int fu_rd_requests(int kind);              /* GET_DESCRIPTOR(HID report) requests devices of this kind received (N45, K93) */
+void fu_dev_reset_counts(void);                    /* N28: the torn event was written and its first read straddled it */                    /* ClearTTBuffer requests the hubs received (K43, K50) */
 
 #endif

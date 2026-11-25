@@ -6,6 +6,18 @@
  * and its abort, the transfer rings sampled AT THE DOORBELL, the event ring, the NON-COHERENT DMA (the controller reads only what
  * usbh_hw_clean / usbh_hw_civac pushed, its writes reach the CPU only through usbh_hw_civac), and the VL805 quirks the spec names
  * (TRB_OVERFETCH, EP_CTX_BROKEN_DCS, AVOID_DQ_ON_LINK, VLI_HUB_TT_QUIRK), and B2's convention model in Address Device.
+ * Revision 6 (B9, ADR-0090 A2.8), each a recorded mechanism from the primary texts and S2's observations, no ADR-0088 S2 source:
+ *   F1 an LS/FS control transfer behind a TT that the device leaves unanswered (it departs) completes STALL, cc 6, on its Data or Status
+ *      TRB (USB 2.0 §11.17.1, PDF p.392: three errors through a TT reflected "as a stall status result") - replacing, for a device
+ *      behind a TT, the pending TD's Transaction Error at the detach; a root-port device keeps the old behaviour;
+ *   F2's root-port form: PORTSC CCS 1, PED 0, CSC 1 and a Port Status Change Event (N44, N48);
+ *   F3 an interrupt IN to an absent device behind a TT completes cc 36, Split Transaction Error (xHCI Table 6-90, p.469) [CONV, from S2's
+ *      one boot: the observation's cause INF, candidate (c) not excluded]; a root-port device keeps cc 4;
+ *   F5 FS periodic TDs behind the TT never completed [CONV, NOT a model of a mechanism]: T-READ2 (p3)'s input only, never a T-ENUM golden
+ *      and never a mutant's killer;
+ *   the Output Endpoint Context write-back for interrupt endpoints: EP State (dword 0 bits 2:0, Table 6-8, p.413) on every change; TR
+ *      Dequeue (dword 2) written as the ring's position only on entering Halted or Stopped, and while Running a value that changes at
+ *      every write-back, unrelated to progress [CONV] (Table 6-10, p.416: undefined unless Halted or Stopped).
  */
 #include "fake_u.h"
 #include "usb_host.h"
@@ -158,7 +170,7 @@ static void dwbuf(uint64_t pa, const uint8_t *b, uint32_t n)
 }
 
 /* ---- the controller's state -------------------------------------------------------------------------------------------- */
-typedef struct { int state; uint32_t type, mps, ival; uint64_t deq; int dcs; uint64_t td; int td_set; uint64_t td_due; } fu_ep_t;
+typedef struct { int state; uint32_t type, mps, ival; uint64_t deq; int dcs; uint64_t td; int td_set; uint64_t td_due; uint64_t td2; } fu_ep_t;
 typedef struct {
     int used, state, dev;                 /* state: 1 enabled (default), 2 addressed, 3 configured */
     uint32_t sc[4];                       /* the slot context as taken */
@@ -191,6 +203,10 @@ static int race_done;
 static uint32_t late_slot;
 static uint64_t late_due;
 static uint8_t int_err_done[9][32];
+static uint32_t wb_ctr;                 /* the Running TR Dequeue's write-back value [CONV] */
+static int root_fold_state;             /* 0 none, 1 departed, 2 back, 3 the second change raised (N48) */
+static uint64_t root_fold_back;
+static int root_fold_slot;
 
 static uint32_t cap_reg(uint32_t off)
 {
@@ -404,6 +420,44 @@ static void out_write_ep(int s, int dci)
     dw32(o + 12u, (uint32_t)(e->deq >> 32));
 }
 
+/* N48: the second folded change on the root port, raised when the first removal's Stop Endpoint or Disable Slot arrives (so the
+ * worker reads it while that removal is the running job) */
+static void root_fold2(uint32_t s)
+{
+    if (SC->root_fold2_on_stop && root_fold_state == 2 && (int)s == root_fold_slot) {
+        root_fold_state = 3;
+        portsc[1] = (portsc[1] & ~PS_PED) | 1u | PS_CSC;
+        ev_psc(1u);
+    }
+}
+
+/* the interrupt endpoints' write-back (B9): EP State on every change; TR Dequeue the ring's position only on entering Halted (2) or
+ * Stopped (3), else a value changing at every write-back, unrelated to progress [CONV] */
+static void out_write_int(int s, int dci)
+{
+    uint64_t o = out_ctx(s) + (uint64_t)(SC->csz ? 64u : 32u) * (uint32_t)dci;
+    fu_ep_t *e = &sl[s].ep[dci];
+
+    if (out_ctx(s) == 0u) return;
+    dw32(o + 0u, (uint32_t)e->state | e->ival << 16);
+    dw32(o + 4u, e->type << 3 | e->mps << 16 | 6u);
+    if (e->state == 2 || e->state == 3) {
+        dw32(o + 8u, ((uint32_t)e->deq & ~15u) | (uint32_t)(e->dcs ^ 1));   /* EP_CTX_BROKEN_DCS: the DCS written back inverted */
+        dw32(o + 12u, (uint32_t)(e->deq >> 32));
+    } else {
+        wb_ctr++;
+        dw32(o + 8u, 0x0D000000u | (wb_ctr << 4));
+        dw32(o + 12u, 0u);
+    }
+}
+
+static void ep_set(int s, int dci, int st)
+{
+    if (sl[s].ep[dci].state == st) return;
+    sl[s].ep[dci].state = st;
+    if (dci >= 2) out_write_int(s, dci);
+}
+
 static void cmd_exec(const uint32_t t[4], uint64_t pa)
 {
     uint32_t type = TRB_TYPE(t[3]), s = t[3] >> 24, dci = (t[3] >> 16) & 0x1Fu, icc[2], scx[4], ec[5], i, add;
@@ -420,6 +474,7 @@ static void cmd_exec(const uint32_t t[4], uint64_t pa)
         return;
     }
     if (s == 0u || s > 8u || !sl[s].used) { fu_vio("a slot command (type %u) for slot %u before its Enable Slot completed", type, s); ev_cce(pa, 11u, s); return; }
+    if (type == T_STOPEP || type == T_DISSLOT) root_fold2(s);
     if (type == T_DISSLOT) {
         for (i = 2u; i < 32u; i++) if (sl[s].ep[i].td_set && sl[s].ep[i].state == 1) fu_vio("Disable Slot with endpoint %u running a TD (slot %u)", i, s);
         d = sl[s].dev;
@@ -492,13 +547,13 @@ static void cmd_exec(const uint32_t t[4], uint64_t pa)
         for (i = 2u; i < 32u; i++) {
             if (add & (1u << i)) {
                 ctx_read(ip + 32u * (i + 1u), ec, 5u);
-                sl[s].ep[i].state = 1;
                 sl[s].ep[i].type = (ec[1] >> 3) & 7u;
                 sl[s].ep[i].mps = ec[1] >> 16;
                 sl[s].ep[i].ival = (ec[0] >> 16) & 0xFFu;
                 sl[s].ep[i].deq = ((uint64_t)ec[3] << 32 | ec[2]) & ~15ull;
                 sl[s].ep[i].dcs = (int)(ec[2] & 1u);
                 sl[s].ep[i].td_set = 0;
+                ep_set((int)s, (int)i, 1);
                 if (sl[s].ep[i].mps == 0u) fu_vio("an interrupt endpoint with MPS 0");
             }
         }
@@ -509,7 +564,7 @@ static void cmd_exec(const uint32_t t[4], uint64_t pa)
     }
     if (type == T_RESETEP) {
         if (sl[s].ep[dci].state != 2) { ev_cce(pa, CC_CTX_STATE, s); return; }
-        sl[s].ep[dci].state = 3;
+        ep_set((int)s, (int)dci, 3);
         sl[s].ep[dci].td_set = 0;
         if (sl[s].dev >= 0) fu_devs[sl[s].dev].host_reset[dci / 2u] = 1;
         ev_cce(pa, CC_SUCCESS, s);
@@ -517,7 +572,7 @@ static void cmd_exec(const uint32_t t[4], uint64_t pa)
     }
     if (type == T_STOPEP) {
         if (sl[s].ep[dci].td_set) { ev_xfer(sl[s].ep[dci].td, CC_STOPPED, 0u, s, dci); sl[s].ep[dci].td_set = 0; }
-        if (sl[s].ep[dci].state == 1) sl[s].ep[dci].state = 3;
+        if (sl[s].ep[dci].state == 1) ep_set((int)s, (int)dci, 3);
         ev_cce(pa, CC_SUCCESS, s);
         return;
     }
@@ -530,7 +585,8 @@ static void cmd_exec(const uint32_t t[4], uint64_t pa)
         if ((tt[3] & 1u) == c) fu_vio("a Set TR Dequeue DCS different from the ring's true cycle");
         sl[s].ep[dci].deq = q;
         sl[s].ep[dci].dcs = (int)c;
-        sl[s].ep[dci].state = 3;
+        sl[s].ep[dci].state = 0;                  /* re-written: Set TR Dequeue leaves it Stopped (3) with the new dequeue */
+        ep_set((int)s, (int)dci, 3);
         ev_cce(pa, CC_SUCCESS, s);
         return;
     }
@@ -621,6 +677,7 @@ static void td_control(int s, int dci)
     if (r == 0) {                                      /* the device does not answer: the TD stays pending; a detach ends it with a
                                                         * Transaction Error (ctl_tick), else the worker's own bound */
         e->td = has_data ? dpa : spa;
+        e->td2 = has_data ? dpa : sspa;              /* F1: the STALL names the Data or Status TRB */
         e->td_set = 1;
         return;
     }
@@ -663,7 +720,7 @@ static void db_write(uint32_t target_slot, uint32_t v)
     if (dci < 1 || sl[s].ep[dci].state == 0) { fu_vio("a doorbell to an endpoint not enabled (slot %d dci %d)", s, dci); return; }
     if (pend_cmd_set) { /* a command pending on it is allowed only for other slots; recorded loosely */ }
     if (sl[s].ep[dci].state == 2) return;            /* halted: the doorbell is ignored until the reset */
-    sl[s].ep[dci].state = 1;
+    ep_set(s, dci, 1);
     if (dci == 1) td_control(s, dci);
     else td_int_arm(s, dci);
 }
@@ -683,7 +740,14 @@ static void ctl_tick(void)
             pr_end[p] = 0u;
             portsc[p] = (portsc[p] & ~(PS_PR | PS_PLS_MASK | 0x3C00u)) | PS_PED | PS_PRC | ((uint32_t)(SC->root_speed ? SC->root_speed : 3) << 10);
             d = fu_dev_find(-1, (int)p);
-            if (d >= 0) { fu_devs[d].enabled = 1; fu_devs[d].at0 = 1; }
+            if (d >= 0) {
+                fu_devs[d].enabled = 1; fu_devs[d].at0 = 1;
+                /* a bus reset re-initialises the device's data toggles (USB 2.0 9.1.1.4), as the hub model's reset already did [Gate 3 on
+                 * A2 fix, found by N44: a root-port device re-enumerated after F2's folded change kept its old toggles] */
+                memset(fu_devs[d].toggle, 0, sizeof fu_devs[d].toggle);
+                memset(fu_devs[d].host_reset, 0, sizeof fu_devs[d].host_reset);
+                fu_devs[d].next_report_ms = 0;
+            }
             ev_psc(p);
         }
     }
@@ -693,23 +757,25 @@ static void ctl_tick(void)
         if (e->td_set && (!fu_devs[sl[s].dev].connected || !fu_devs[sl[s].dev].enabled)) {
             e->td_set = 0;
             e->state = 2;
-            ev_xfer(e->td, CC_TRANSACTION, 0u, (uint32_t)s, 1u);
+            if (fu_hub_tt_of(sl[s].dev) >= 0) ev_xfer(e->td2, CC_STALL, 0u, (uint32_t)s, 1u);   /* F1 */
+            else ev_xfer(e->td, CC_TRANSACTION, 0u, (uint32_t)s, 1u);
         }
         for (dci = 2; dci < 32; dci++) {
             e = &sl[s].ep[dci];
             if (!e->td_set || e->state != 1) continue;
             d = sl[s].dev;
+            if (SC->fs_periodic_dead && fu_devs[d].speed == SPD_FS && fu_hub_tt_of(d) >= 0) continue;   /* F5 */
             if (!fu_devs[d].connected || !fu_devs[d].enabled) {
                 if (fu_t >= e->td_due) {
-                    e->state = 2; e->td_set = 0;
-                    ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci);
+                    ep_set(s, dci, 2); e->td_set = 0;
+                    ev_xfer(e->td, fu_hub_tt_of(d) >= 0 ? CC_SPLIT : CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci);   /* F3 */
                 }
                 continue;
             }
             len = 0u;
             if (SC->int_err_idx && fu_devs[d].hubi < 0 && ((e->td - FU_PA) & 4095u) / 16u == (uint64_t)SC->int_err_idx && !int_err_done[s][dci]) {
                 int_err_done[s][dci] = 1;            /* K14: the TD before the Link fails; the reset's Set TR Dequeue must not name the Link */
-                e->state = 2; e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci);
+                ep_set(s, dci, 2); e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci);
                 continue;
             }
             if (fu_devs[d].hubi >= 0) {
@@ -717,7 +783,7 @@ static void ctl_tick(void)
             } else {
                 int r = fu_dev_report(d, dci / 2, buf, e->mps, &len);
                 if (r == 0) continue;
-                if (r < 0) { e->state = 2; e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci); continue; }
+                if (r < 0) { ep_set(s, dci, 2); e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci); continue; }
             }
             {
                 uint32_t t2 = d32(e->td + 8u) & 0x1FFFFu;
@@ -745,6 +811,18 @@ static void ctl_tick(void)
         static int done_ss, done_erf, done_hd, done_hr;
         uint64_t ms = fu_now_ms();
         if (ms < 50u) { done_ss = done_erf = done_hd = done_hr = 0; }
+        if (SC->root_fold_at_ms && root_fold_state == 0 && ms >= (uint64_t)SC->root_fold_at_ms && fu_devs[0].connected) {
+            root_fold_state = 1;                                          /* F2, root-port form: departs, PORTSC unchanged meanwhile */
+            root_fold_back = ms + (uint64_t)SC->root_fold_ms;
+            root_fold_slot = slot_of_dev(0);
+            fu_devs[0].connected = 0; fu_devs[0].enabled = 0; fu_devs[0].at0 = 0; fu_devs[0].addr = 0; fu_devs[0].cfg = 0;
+        }
+        if (root_fold_state == 1 && ms >= root_fold_back) {               /* back: CCS 1, PED 0, CSC 1, one Port Status Change Event */
+            root_fold_state = 2;
+            fu_devs[0].connected = 1;
+            portsc[1] = (portsc[1] & ~PS_PED) | 1u | PS_CSC;
+            ev_psc(1u);
+        }
         if (SC->ss_ms && !done_ss && ms >= (uint64_t)SC->ss_ms) {          /* N22: a USB 3 root port connects */
             done_ss = 1; portsc[2] |= 1u | PS_CSC; ev_psc(2u);
         }
@@ -945,6 +1023,7 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     halted = !sc->hch0; cnr = 1; in_reset = 0; ran = 0; crr = 0; abort_pending = 0; abort_at_set = 0;
     reset_end = 0u; cr_deq = 0u; cr_rcs = 1; er_ok = 0; nback = 0; pend_cmd_set = 0; next_addr = 1;
     erdp_prev_set = 0; addr_fails_left = sc->addr_fail; torn_armed = 0; race_done = 0; late_slot = 0u; memset(int_err_done, 0, sizeof int_err_done);
+    wb_ctr = 0u; root_fold_state = 0; root_fold_back = 0u; root_fold_slot = 0; fu_dev_reset_counts();
     memset(portsc, 0, sizeof portsc); memset(pr_end, 0, sizeof pr_end);
     g_mmio_reads = 0u;
     fu_t = 1000u;

@@ -7,29 +7,34 @@
 [USBH] hub t=124 slot=0 nports=4 chars=0x0021 ttt=1 p2pg_ms=100 proto=1 ival=11 cfg_cc=1 ce_cc=1 #7
 [USBH] dev t=225 slot=0 id=1 addr=1 speed=hs root=1 route=0x00000 parent=- vid=0x2109 pid=0x3431 bcd=0x0210 cls=9/0/1 mps0=64 cfg=1 len=25 #8
 [USBH] if t=225 slot=0 if=0 cls=9/0/0 ep=0x81 mps=1 bint=12 ival=11 ring=A ce=1 #9
-[USBH] port t=300 hub=0.1 ev=connect speed=- st=0x0301 ch=0x0001 #10
+[USBH] port t=300 hub=0.1 ev=connect speed=- st=0x0101 ch=0x0001 #10
 [USBH] port t=300 hub=0.2 ev=connect speed=- st=0x0101 ch=0x0001 #11
 [USBH] port t=300 hub=0.3 ev=connect speed=- st=0x0301 ch=0x0001 #12
 [USBH] port t=300 hub=0.4 ev=connect speed=- st=0x0101 ch=0x0001 #13
-[USBH] port t=415 hub=0.1 ev=reset speed=ls st=0x0303 ch=0x0010 #14
-[USBH] addr t=427 slot=1 addr=2 speed=ls sctx=2 port=hub=0.1 #15
-[USBH] note t=427 what=if3 n=3 #16
-[USBH] hid t=428 slot=1 if=0 rdlen=63 rdsum=0x00001b67 #17
-[USBH] hid t=428 slot=1 if=1 rdlen=50 rdsum=0x000014b1 #18
-[USBH] dev t=428 slot=1 id=2 addr=2 speed=ls root=1 route=0x00001 parent=0.1 vid=0x1209 pid=0x0001 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=84 #19
-[USBH] if t=428 slot=1 if=0 cls=3/1/1 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #20
-[USBH] if t=428 slot=1 if=1 cls=3/0/0 ep=0x82 mps=8 bint=10 ival=6 ring=B ce=1 #21
-[USBH] port t=443 hub=0.2 ev=reset speed=fs st=0x0103 ch=0x0010 #22
-[USBH] addr t=455 slot=2 addr=3 speed=fs sctx=1 port=hub=0.2 #23
-[USBH] hid t=456 slot=2 if=0 rdlen=30 rdsum=0x00000be5 #24
-[USBH] dev t=456 slot=2 id=3 addr=3 speed=fs root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0003 bcd=0x0110 cls=239/2/1 mps0=8 cfg=1 len=46 #25
-[USBH] if t=456 slot=2 if=0 cls=3/1/1 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #26
-[USBH] port t=471 hub=0.3 ev=reset speed=ls st=0x0303 ch=0x0010 #27
-[USBH] addr t=483 slot=3 addr=4 speed=ls sctx=2 port=hub=0.3 #28
-[USBH] err t=483 slot=3 step=E12 cc=1 try=1 act=abandon #29
-[USBH] gone t=483 slot=3 reason=abandon xfer=0 #30
-[USBH] port t=499 hub=0.4 ev=reset speed=fs st=0x0103 ch=0x0010 #31
-[USBH] addr t=511 slot=3 addr=5 speed=fs sctx=1 port=hub=0.4 #32
-[USBH] note t=511 what=cfglong n=3000 #33
-[USBH] err t=511 slot=3 step=E11 cc=0 try=1 act=abandon #34
-[USBH] gone t=511 slot=3 reason=abandon xfer=0 #35
+[USBH] port t=415 hub=0.1 ev=reset speed=fs st=0x0103 ch=0x0010 #14
+[USBH] addr t=427 slot=1 addr=2 speed=fs sctx=1 port=hub=0.1 #15
+[USBH] note t=427 what=ifmax n=5 #16
+[USBH] hid t=428 slot=1 if=0 rdlen=40 rdsum=0x00001254 #17
+[USBH] hid t=428 slot=1 if=1 rdlen=40 rdsum=0x0000127c #18
+[USBH] hid t=428 slot=1 if=2 rdlen=40 rdsum=0x000012a4 #19
+[USBH] hid t=428 slot=1 if=3 rdlen=40 rdsum=0x000012cc #20
+[USBH] dev t=428 slot=1 id=2 addr=2 speed=fs root=1 route=0x00001 parent=0.1 vid=0x1209 pid=0x0009 bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=134 #21
+[USBH] if t=428 slot=1 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #22
+[USBH] if t=428 slot=1 if=1 cls=3/0/0 ep=0x82 mps=8 bint=10 ival=6 ring=B ce=1 #23
+[USBH] if t=428 slot=1 if=2 cls=3/0/0 ep=0x83 mps=8 bint=10 ival=6 ring=C ce=1 #24
+[USBH] if t=428 slot=1 if=3 cls=3/0/0 ep=0x84 mps=8 bint=10 ival=6 ring=D ce=1 #25
+[USBH] ifx t=428 slot=1 if=4 cls=3/0/0 neps=1 ep=0x85 attr=0x03 mps=8 bint=10 #26
+[USBH] port t=443 hub=0.2 ev=reset speed=fs st=0x0103 ch=0x0010 #27
+[USBH] addr t=455 slot=2 addr=3 speed=fs sctx=1 port=hub=0.2 #28
+[USBH] hid t=456 slot=2 if=0 rdlen=30 rdsum=0x00000be5 #29
+[USBH] dev t=456 slot=2 id=3 addr=3 speed=fs root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0003 bcd=0x0110 cls=239/2/1 mps0=8 cfg=1 len=46 #30
+[USBH] if t=456 slot=2 if=0 cls=3/1/1 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #31
+[USBH] port t=471 hub=0.3 ev=reset speed=ls st=0x0303 ch=0x0010 #32
+[USBH] addr t=483 slot=3 addr=4 speed=ls sctx=2 port=hub=0.3 #33
+[USBH] err t=484 slot=3 step=E12 cc=1 try=1 act=abandon #34
+[USBH] gone t=484 slot=3 reason=abandon xfer=0 #35
+[USBH] port t=499 hub=0.4 ev=reset speed=fs st=0x0103 ch=0x0010 #36
+[USBH] addr t=511 slot=3 addr=5 speed=fs sctx=1 port=hub=0.4 #37
+[USBH] note t=511 what=cfglong n=3000 #38
+[USBH] err t=511 slot=3 step=E11 cc=0 try=1 act=abandon #39
+[USBH] gone t=511 slot=3 reason=abandon xfer=0 #40

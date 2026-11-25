@@ -28,5 +28,5 @@
 [USBH] dev t=484 slot=3 id=4 addr=4 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #28
 [USBH] if t=484 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #29
 [USBH] port t=3000 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #30
-[USBH] err t=3000 slot=3 step=X cc=4 try=1 act=reset #31
+[USBH] err t=3000 slot=3 step=X cc=36 try=1 act=reset #31
 [USBH] gone t=3000 slot=3 reason=detach xfer=8 #32

@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """read_s2.py - R0568 Gate 3, the reader of sitting S2 (spec revision 5, section 8; ADR-0090 D15; AT-10). Model in force: Opus 5.5.
+Revision 6 (ADR-0090 A2, RATIFIED 2026-11-25; spec A14): --kbd si|no REQUIRED beside --demo (his statement "tastiera accesa, associata e
+usata"; a capture read without it is exit 2, "usage: --kbd required"); the row KBD; U7 prints rd=dropped's cc; H22 INFO, H23 as T3;
+H32-H35 by A2.7's checks; E prints the ifx and epst records; G1 parses ifx, epst, hid's cc, the notes ifmax, mpsmax, cconn and rings
+C, D; T3 unchanged (his Q3 "c: T3 sempre sui tre (Recommended)"). Readings recorded where A2.7 leaves a choice: the report request's
+time is not logged, so H32's "within 1 s of its request" and both 10 s windows are read from the device's addr record (E9-E14, a few
+ms, precede the request); W1's "correct enumeration" is any enumeration of the joystick ending in its dev record (rd=skip, rd=stall
+kept, or a rdlen), present for 10 s after it; a snapshot is the epst records sharing one t=.
 
-Usage: python3 -I -B read_s2.py <capture> --demo si|no [--s1 <S1 capture>] [--s1-reader <read_s1.py>] [--cck SAME|DIFFERS]
+Usage: python3 -I -B read_s2.py <capture> --demo si|no --kbd si|no [--s1 <S1 capture>] [--s1-reader <read_s1.py>] [--cck SAME|DIFFERS]
        python3 -I -B read_s2.py --selftest
 Reads the capture (r0568_s2_usbhost.log; CR and NUL stripped) and prints one line per row,
     <row> <PASS|FAIL|CONFIRMED|REFUTED|NOT-REACHED|INFO> <meaning, with the values>
@@ -30,15 +37,18 @@ REC = {
     "up": r"hciver=0x[0-9a-f]{4} slots=\d+ ports=\d+ csz=[01] spb=\d+ ppc=[01] usb2=\d+-\d+ stype=\d+ psic=\d+ iman=(?P<iman>%s) usbsts=(?P<usbsts>%s) w50=(?P<w50>%s)" % (H8, H8, H8),
     "up2": r"dma=%s" % H8,
     "addr": r"slot=(?P<slot>\d+) addr=(?P<addr>\d+) speed=(?P<speed>%s) sctx=(?P<sctx>\d+) port=(?P<port>%s)" % (SPD, PORT),
-    "port": r"(?P<port>%s) ev=(?P<ev>connect|disconnect|reset|enable|oc|debounce) speed=(?P<speed>ls|fs|hs|ss|-) st=0x[0-9a-f]{4} ch=0x[0-9a-f]{4}" % PORT,
+    "port": r"(?P<port>%s) ev=(?P<ev>connect|disconnect|reset|enable|oc|debounce) speed=(?P<speed>ls|fs|hs|ss|-) st=(?P<st>0x[0-9a-f]{4}) ch=(?P<ch>0x[0-9a-f]{4})" % PORT,
     "dev": r"slot=(?P<slot>\d+) id=\d+ addr=(?P<addr>\d+) speed=(?P<speed>%s) root=\d+ route=(?P<route>0x[0-9a-f]{5}) parent=(?P<parent>\d+\.\d+|-) "
            r"vid=(?P<vid>0x[0-9a-f]{4}) pid=(?P<pid>0x[0-9a-f]{4}) bcd=0x[0-9a-f]{4} cls=(?P<cls>\d+/\d+/\d+) mps0=\d+ cfg=\d+ len=\d+" % SPD,
-    "if": r"slot=(?P<slot>\d+) if=\d+ cls=(?P<cls>\d+/\d+/\d+) ep=0x[0-9a-f]{2} mps=\d+ bint=(?P<bint>\d+) ival=\d+ ring=(?:A|B|-) ce=\d+",
+    "if": r"slot=(?P<slot>\d+) if=(?P<ifn>\d+) cls=(?P<cls>\d+/\d+/\d+) ep=(?P<ep>0x[0-9a-f]{2}) mps=\d+ bint=(?P<bint>\d+) ival=\d+ ring=(?P<ring>A|B|C|D|-) ce=\d+",
     "hub": r"slot=(?P<slot>\d+) nports=(?P<nports>\d+) chars=(?P<chars>0x[0-9a-f]{4}) ttt=\d+ p2pg_ms=(?P<p2pg>\d+) proto=\d+ ival=\d+ cfg_cc=(?P<cfg>\d+) ce_cc=(?P<ce>\d+)",
-    "hid": r"slot=(?P<slot>\d+) if=\d+ (?:rdlen=(?P<rdlen>\d+) rdsum=%s|rd=(?P<rd>dropped|stall|skip))" % H8,
+    "hid": r"slot=(?P<slot>\d+) if=\d+ (?:rdlen=(?P<rdlen>\d+) rdsum=%s|rd=(?P<rd>dropped|stall|skip)(?: cc=(?P<rdcc>\d+))?)" % H8,
     "gone": r"slot=(?P<slot>\d+) reason=(?P<reason>detach|abandon|parent) xfer=(?P<xfer>\d+)",
     "err": r"slot=(?P<slot>\d+|-) step=(?P<step>E\d+|H\d+|X) cc=(?P<cc>\d+) try=(?P<try>\d+) act=(?P<act>retry|abandon|reset|disarm|stall)",
-    "note": r"what=(?P<what>ttq|debounce|late|erf|ss|psic|deep|port16|cfglong|if3|speed|psi14) n=(?P<n>\d+)",
+    "note": r"what=(?P<what>ttq|debounce|late|erf|ss|psic|deep|port16|cfglong|if3|speed|psi14|ifmax|mpsmax|cconn) n=(?P<n>\d+)",
+    "ifx": r"slot=(?P<slot>\d+) if=(?P<ifn>\d+) cls=(?P<cls>\d+/\d+/\d+) neps=(?P<neps>\d+) ep=(?P<ep>0x[0-9a-f]{2}|-) attr=(?:0x[0-9a-f]{2}|-) "
+           r"mps=(?P<mps>\d+|-) bint=(?:\d+|-)",
+    "epst": r"slot=(?P<slot>\d+) dci=(?P<dci>\d+) st=(?P<st>[0-7]) enq=(?P<enq>\d+) n=(?P<n>\d+) cc=(?P<cc>\d+) deq=(?P<deq>%s)" % H8,
     "dead": r"why=(?P<why>[a-z0-9]+) rs=(?:done|skipped) hch=(?:0|1|unreadable|-)",
 }
 REC_RE = {k: re.compile(r"^\[USBH\] %s t=(?P<t>\d+) %s #(?P<seq>\d+)$" % (k, v)) for k, v in REC.items()}
@@ -155,7 +165,162 @@ def devices(C):
     return inst
 
 
-def read(C, demo, cck, s1=None, s1_reader=None):
+def enumerations(recs):
+    """one per addr record: its slot's hid, dev and gone records up to its gone record (a hid record precedes its device's dev record)"""
+    enums = []
+    for i, a in enumerate(recs):
+        if a["type"] != "addr": continue
+        e = {"addr": a, "slot": a["slot"], "port": a["port"], "t0": a["t"], "hid": [], "gone": None, "dev": None, "line": a["line"]}
+        for r in recs[i + 1:]:
+            if r.get("slot") != a["slot"]: continue
+            if r["type"] == "addr": break
+            if r["type"] == "hid": e["hid"].append(r)
+            if r["type"] == "dev" and e["dev"] is None: e["dev"] = r
+            if r["type"] == "gone": e["gone"] = r; break
+        enums.append(e)
+    return enums
+
+
+def a2_rows(C, inst, hid, names, count, kbd, row):
+    """H32-H35 (ADR-0090 A2.7, the S2b check column; spec A14), from the records only"""
+    recs = C["recs"]
+    st = C["status"]
+    end_ms = (st[-1]["t"] if st else 0) * 1000
+    hubport = lambda d: "hub=%s" % d["parent"] if d["parent"] != "-" else None
+    def ports_after(P, t0, t1):                          # port records on P with t in (t0, t1]
+        return [r for r in recs if r["type"] == "port" and r["port"] == P and t0 < r["t"] <= t1 and r["ev"] in ("connect", "disconnect")]
+    def folded(r):                                       # connected, not enabled, C_PORT_CONNECTION (rule 1's reading)
+        v, c = int(r["st"], 16), int(r["ch"], 16)
+        return r["ev"] == "connect" and v & 1 and not v & 2 and c & 1
+    enums = enumerations(recs)
+    joy = [d for d in inst if d["id"] == "0079:181c"]
+    jports = []
+    for d in joy:
+        if hubport(d) and hubport(d) not in jports: jports.append(hubport(d))
+    # H32
+    if not jports: row("H32", "NOT-REACHED", "no Competition Pro (0079:181C) in the capture")
+    else:
+        P = jports[0]
+        first = next((e for e in enums if e["port"] == P), None)
+        h = first["hid"][0] if first and first["hid"] else None
+        if h is None: row("H32", "INFO", "no report-descriptor record at the joystick's first enumeration on %s" % P)
+        elif h["rd"] in ("dropped", "stall") and h["rdcc"] is None: row("H32", "INFO", "revision 5 capture: no cc field, branch not decided (rd=%s)" % h["rd"])
+        elif h["rd"] == "dropped" and h["rdcc"] != "6": row("H32", "INFO", "drop not as STALL (rd=dropped cc=%s)" % h["rdcc"])
+        elif h["rd"] == "dropped":
+            nxt = next((e for e in enums if e["port"] == P and e["line"] > first["line"]), None)
+            rst = nxt is not None and any(r["type"] == "port" and r["port"] == P and r["ev"] == "reset" and first["line"] < r["line"] < nxt["line"] for r in recs)
+            ok = (h["t"] - first["t0"] <= 1000 and first["gone"] is not None and first["gone"]["reason"] == "detach" and rst
+                  and any(x["rd"] == "skip" for x in nxt["hid"]))
+            row("H32", "CONFIRMED" if ok else "INFO", ("rd=dropped cc=6 %d ms after the joystick's addr record, gone reason=detach, a reset of %s, "
+                "re-enumerated with rd=skip" % (h["t"] - first["t0"], P)) if ok else "rd=dropped cc=6 without the rest of the signature")
+        elif h["rd"] == "stall":
+            if h["rdcc"] != "6": row("H32", "INFO", "rd=stall cc=%s" % h["rdcc"])
+            else:
+                ch = ports_after(P, h["t"] - 1, first["t0"] + 10000)
+                ch = [r for r in ch if r["line"] > h["line"]]
+                r1 = next((r for r in ch if folded(r)), None)
+                if r1 is not None: row("H32", "REFUTED", "late drop: rd=stall cc=6, then a rule-1 detach on %s at t=%d (within 10 s of the request)" % (P, r1["t"]))
+                elif not ch: row("H32", "REFUTED", "genuine STALL: rd=stall cc=6 and no connection change on %s within 10 s (the device kept)" % P)
+                else: row("H32", "INFO", "rd=stall cc=6, then a connection change on %s within 10 s that is not rule 1's" % P)
+        else: row("H32", "INFO", "the joystick answers its report descriptor (%s)" % ("rd=skip" if h["rd"] == "skip" else "rdlen=%s" % h["rdlen"]))
+    # H33
+    cconn = [r for r in recs if r["type"] == "note" and r["what"] == "cconn"]
+    fl = []
+    for i, r in enumerate(recs):
+        if r["type"] != "port" or not folded(r): continue
+        live = [e for e in enums if e["port"] == r["port"] and e["line"] < r["line"] and (e["gone"] is None or e["gone"]["line"] > r["line"])]
+        if live: fl.append((r, live[-1]))
+    if not fl:
+        row("H33", "INFO", "not seen" + ("; enabled, kept: %d note(s) cconn" % len(cconn) if cconn else ""))
+    else:
+        res = []
+        for r, e in fl:
+            P = r["port"]
+            nextp = next((x for x in recs if x["type"] == "port" and x["port"] == P and x["line"] > r["line"] and x["ev"] in ("connect", "disconnect")), None)
+            g = e["gone"]
+            if g is None or g["reason"] != "detach" or (nextp is not None and g["line"] > nextp["line"]):
+                res.append(("INFO", "a folded change not acted on (#%d)" % r["seq"])); continue
+            after = [x for x in recs if x["line"] > g["line"] and (nextp is None or x["line"] < nextp["line"])]
+            rst = next((x for x in after if x["type"] == "port" and x["port"] == P and x["ev"] == "reset"), None)
+            ad = next((x for x in after if x["type"] == "addr" and x["port"] == P), None)
+            err = next((x for x in after if x["type"] == "err" and re.match(r"^(H8|E[3-7])$", x["step"]) and ad is None), None)
+            want = e["dev"]["vid"] + ":" + e["dev"]["pid"] if e["dev"] else None
+            dv = next((x for x in after if x["type"] == "dev" and ad and x["slot"] == ad["slot"] and x["line"] > ad["line"]), None)
+            same = dv is not None and (want is None or dv["vid"] + ":" + dv["pid"] == want)
+            if rst and ad and same: res.append(("CONFIRMED", "#%d on %s: gone reason=detach, a reset, a new addr and dev record" % (r["seq"], P)))
+            else: res.append(("REFUTED", "#%d on %s: after the detach %s" % (r["seq"], P, "an err record at %s" % err["step"] if err else
+                              ("no reset" if not rst else ("no addr record" if not ad else "no dev record with the same VID:PID")))))
+        k = "REFUTED" if any(a == "REFUTED" for a, _ in res) else ("CONFIRMED" if all(a == "CONFIRMED" for a, _ in res) else "INFO")
+        row("H33", k, "; ".join(t for _, t in res) + ("; enabled, kept: %d note(s) cconn" % len(cconn) if cconn else ""))
+    # the epst snapshots
+    ep = [r for r in recs if r["type"] == "epst"]
+    snaps = sorted({r["t"] for r in ep})
+    def ifdci(slot):                                    # the DCIs of a slot's if records, and its boot-keyboard if0's
+        ii = [r for r in recs if r["type"] == "if" and r["slot"] == slot]
+        return [2 * (int(r["ep"], 16) & 0xF) + 1 for r in ii], [2 * (int(r["ep"], 16) & 0xF) + 1 for r in ii if r["cls"] == "3/1/1"]
+    kb = next((d for d in reversed(hid) if names.get(d["id"]) == "keyboard"), None)
+    mouse = next((i for i in names if names[i] == "mouse"), None)
+    mouse_ok = mouse is not None and count(mouse) > 0
+    def slot_snap(slot, t): return {int(r["dci"]): r for r in ep if r["slot"] == slot and r["t"] == t}
+    # H34
+    fsd = [d for d in hid if d["speed"] == "fs"]
+    def cc36(d): return [r for r in recs if r["type"] == "err" and r["slot"] == d["slot"] and r["cc"] == "36" and r["line"] > d["line"]
+                         and (d["gone"] is None or r["line"] < d["gline"])]
+    def dcount(d): return d["xfer"] if d["gone"] is not None else C["lastx"].get(int(d["slot"]), 0)
+    conf = [d for d in fsd if dcount(d) > 0 and not cc36(d)]
+    w1 = [d for d in joy if hubport(d) and d["t0"] + 10000 <= end_ms and not ports_after(hubport(d), d["t0"], d["t0"] + 10000)]
+    w2 = None
+    if kb is not None and kb["speed"] == "fs":
+        _, if0 = ifdci(kb["slot"])
+        rs = [t for t in snaps if if0 and if0[0] in slot_snap(kb["slot"], t)]
+        if if0 and len(rs) >= 2:
+            a, b = slot_snap(kb["slot"], rs[-2])[if0[0]], slot_snap(kb["slot"], rs[-1])[if0[0]]
+            w2 = "zero" if all(x["st"] == "1" and x["n"] == "0" for x in (a, b)) else ("halted" if any(int(x["st"]) >= 2 for x in (a, b)) else "other")
+    if conf:
+        row("H34", "CONFIRMED", "FS periodic delivery through the TT: %s counts %d with no cc 36" % (names.get(conf[0]["id"], conf[0]["id"]), dcount(conf[0])))
+    else:
+        w1cc = []
+        for d in w1:
+            cs = cc36(d)
+            if len(cs) >= 2 and all(not ports_after(hubport(d), r["t"], r["t"] + 1000) for r in cs): w1cc.append(d)
+        if w1cc and w2 == "zero" and mouse_ok:
+            row("H34", "REFUTED", "(c) not excluded: the joystick's pipe gave cc 36 %d times with no port change, the receiver's if0 at EP State 1 n=0 in two "
+                "snapshots, the mouse delivering (both at zero point to (c): an inference)" % len(cc36(w1cc[0])))
+        else:
+            why = []
+            if not ep: why.append("revision 5 capture")
+            if not w1: why.append("W1 not reached (no correct joystick enumeration present 10 s)")
+            elif not w1cc: why.append("W1 at zero with no cc 36 (an unmoved joystick sends nothing, HID 1.11 7.2.4)")
+            if w2 is None: why.append("W2 not reached (no two epst snapshots of the receiver's if0)")
+            elif w2 == "halted": why.append("W2 at EP State 2 or above")
+            row("H34", "INFO", "NOT SEPARABLE: %s; read with H32 and H35" % "; ".join(why or ["no branch applies"]))
+    # H35
+    if kb is None: row("H35", "NOT-REACHED", "no boot-keyboard (3/1/1) device: no receiver")
+    else:
+        dcis, _ = ifdci(kb["slot"])
+        last = slot_snap(kb["slot"], snaps[-1]) if snaps else {}
+        live = [k for k, r in last.items() if r["n"] != "0"]
+        kc = sum(dcount(d) for d in hid if d["id"] == kb["id"])
+        halted = [r for r in ep if r["slot"] == kb["slot"] and int(r["st"]) >= 2 and r["line"] > kb["line"]]
+        late = [t for t in snaps if t >= 120000 and slot_snap(kb["slot"], t)]
+        if kc > 0 or live:
+            row("H35", "CONFIRMED", "the receiver delivers: %d reports%s" % (kc, ("; n > 0 on DCI %s" % ", ".join(str(k) for k in sorted(live))) if live else ""))
+        elif halted: row("H35", "REFUTED", "halted: DCI %s at EP State %s" % (halted[0]["dci"], halted[0]["st"]))
+        elif not ep: row("H35", "NOT-REACHED", "capture short (no epst records: a revision 5 capture)")
+        elif len(late) < 2: row("H35", "NOT-REACHED", "capture short (%d epst snapshot(s) at t >= 120 s)" % len(late))
+        else:
+            a, b = slot_snap(kb["slot"], late[-2]), slot_snap(kb["slot"], late[-1])
+            errs = [r for r in recs if r["type"] == "err" and r["slot"] == kb["slot"] and r["line"] > kb["line"]]
+            notd = dcis and all(k in a and k in b and all(x[k]["st"] == "1" and x[k]["n"] == "0" and x[k]["enq"] == "1" for x in (a, b)) for k in dcis) and not errs
+            if notd:
+                causes = ["a class request it waits for", "a receiver not conforming to F.3"] + (["a keyboard off or unpaired (--kbd no)"] if kbd == "no" else []) + \
+                         ["a TD never scheduled, candidate (c) (read with H34)"]
+                row("H35", "REFUTED", "no TD completed: DCI %s at EP State 1, n=0, enq=1 in the last two snapshots, no err record; NOT SEPARABLE among: %s; deq printed, "
+                    "not used (%s)" % (", ".join(str(k) for k in dcis), "; ".join(causes), ", ".join(b[k]["deq"] for k in dcis)))
+            else: row("H35", "INFO", "the receiver silent, its pipes not all at EP State 1 n=0 enq=1 without errors")
+
+
+def read(C, demo, kbd, cck, s1=None, s1_reader=None):
     R = []   # (row, status, text)
     def row(k, s, t=""): R.append((k, s, t))
     st = C["status"]; recs = C["recs"]
@@ -219,6 +384,7 @@ def read(C, demo, cck, s1=None, s1_reader=None):
     row("T2", "PASS" if best >= 3 else "FAIL", ("three HID devices behind the hub at once: %s" % ", ".join("%s=%s" % (names[i], i) for i in ids[:4]))
         if best >= 3 else "fewer than three HID devices behind the hub at once (%d)" % best)
     lastx = next((s["usb"]["x"] for s in reversed(st) if s["usb"]), {})
+    C["lastx"] = lastx
     def count(i, since=None):
         n = 0
         for d in hid:
@@ -240,10 +406,17 @@ def read(C, demo, cck, s1=None, s1_reader=None):
     row("T6", "PASS" if not ab else "FAIL", "none of the three abandoned" if not ab else "abandoned: %s" % ", ".join(ab))
     # U7
     jd = [d for d in inst if d["id"] == "0079:181c"]
-    hr = [d["hid"] for d in jd if d["hid"]] + [("rd=" + r["rd"]) if r["rd"] else "rdlen=%s" % r["rdlen"] for r in C.get("hid_orphan", [])]
+    # Gate 3 on A2 fix (a test-authoring bug of revision 5, recorded): hr took every orphan hid record - a hid record always precedes its
+    # device's dev record - so at S2 it printed the mouse's rdlen=52 as the joystick's; the joystick's own records are now read from its
+    # enumerations on its port (the same reading as H32)
+    jp = ["hub=%s" % d["parent"] for d in jd if d["parent"] != "-"]
+    hr = [("rd=" + r["rd"] + (" cc=" + r["rdcc"] if r["rdcc"] else "")) if r["rd"] else "rdlen=%s" % r["rdlen"]
+          for e in enumerations(recs) if jp and e["port"] == jp[0] for r in e["hid"]][:1]
     dropped = any(r["type"] == "hid" and r["rd"] == "dropped" for r in recs)
+    dcc = next((r["rdcc"] for r in recs if r["type"] == "hid" and r["rd"] == "dropped"), None)
     if not jd and not dropped: row("U7", "NOT-REACHED", "no Competition Pro (0079:181C) in the capture")
-    elif dropped: row("U7", "INFO", "dropped after report descriptor (U7: as on the Pico)")
+    elif dropped: row("U7", "INFO", "dropped after report descriptor (U7: as on the Pico)%s" % (" rd=dropped cc=%s" % dcc if dcc else ""))
+    elif hr and hr[0].startswith("rd=stall"): row("U7", "INFO", "STALLs its report descriptor on the VL805 (%s)" % hr[0])
     else: row("U7", "INFO", "answers its report descriptor on the VL805 (%s)" % (hr[0] if hr else "rdlen=?"))
     # L
     lr = None
@@ -256,6 +429,7 @@ def read(C, demo, cck, s1=None, s1_reader=None):
     if cck == "DIFFERS": row("L", "PASS" if lr and not badl else "FAIL", "rule L (a criterion: --cck DIFFERS): %s" % ("holds in %d windows" % len(lr) if lr and not badl else "fails at t=%s" % (badl[0][0] if badl else "-")))
     else: row("L", "INFO", "rule L (information, R-USB-RULEL-S2): %s" % ("holds in %d windows" % len(lr) if lr and not badl else ("fails at t=%d: %s" % (badl[0][0], badl[0][1][0]) if badl else "no windows")))
     row("D", "PASS" if demo == "si" else "FAIL", "demo come sempre: %s" % demo if demo == "si" else "demo (core 3 disturbed the machine)")
+    row("KBD", "INFO", "tastiera accesa, associata e usata: %s (his statement; it decides no row, A2-v (c))" % kbd)
     # INFO rows
     m = re.search(r" cmd=(0x[0-9a-f]{8}|none)", nt[-1]) if nt else None
     if m and m.group(1) != "none": row("CMDN", "INFO", "the notify's cmd=%s, bits 1-2 = %d%d" % (m.group(1), int(m.group(1), 16) >> 1 & 1, int(m.group(1), 16) >> 2 & 1))
@@ -284,15 +458,14 @@ def read(C, demo, cck, s1=None, s1_reader=None):
         row("H20", "CONFIRMED" if okd and addrd else "REFUTED", "%d devices behind the hub addressed, %d with descriptors read" % (len(addrd), sum(1 for d in inst if d["parent"] != "-")))
     row("H21", ("CONFIRMED" if hubrec["cfg"] == "1" and any(r["type"] == "port" and r["port"].startswith("hub=") for r in recs) else "REFUTED") if hubrec else "NOT-REACHED",
         ("cfg_cc=%s, the status endpoint completed" % hubrec["cfg"]) if hubrec else "")
-    plan = {"keyboard": "1", "mouse": "2", "joystick": "3"}
     ports = {names[d["id"]]: d["parent"].split(".")[1] for d in hid if d["line"] <= (jg["line"] if jg else 10 ** 9)}
     rp = re_["parent"].split(".")[1] if re_ else None
-    if len(ports) >= 3:
-        conf = all(ports.get(k) == v for k, v in plan.items()) and rp == "4"
-        row("H22", "CONFIRMED" if conf else "REFUTED", "ports %s; the replug on %s (plan: keyboard 1, mouse 2, joystick 3, replug 4)" % (ports, rp))
-    else: row("H22", "NOT-REACHED", "")
+    # H22 CHANGED (A2.7): information only, the ports beside the sheet's sockets and his replug answer
+    row("H22", "INFO", "ports %s; the replug on %s (the sheet: keyboard upper black, mouse upper blue, joystick lower black, replug lower blue; "
+        "his replug socket: his after-sitting answer)" % (ports, rp))
     cnt = {names[i]: count(i) for i in three}
-    row("H23", ("CONFIRMED" if cnt and all(v > 0 for v in cnt.values()) else "REFUTED") if cnt else "NOT-REACHED", "per-device counts %s" % cnt if cnt else "")
+    # H23 CHANGED (A2.7): as T3, the three devices
+    row("H23", ("CONFIRMED" if len(cnt) >= 3 and all(v > 0 for v in cnt.values()) else "REFUTED") if cnt else "NOT-REACHED", "per-device counts %s" % cnt if cnt else "")
     if jd: row("H24", "CONFIRMED", "the Competition Pro enumerates (%s); %s" % (jd[0]["slot"], "dropped at its report descriptor" if dropped else "answers it"))
     else: row("H24", "NOT-REACHED", "")
     hif = next((r for r in recs if r["type"] == "if" and hub and r["slot"] == hub["slot"]), None)
@@ -331,7 +504,11 @@ def read(C, demo, cck, s1=None, s1_reader=None):
                 e = next((x for x in seg if x["type"] == "err" and x["act"] == "abandon"), None)
                 res.append("abandoned at %s" % e["step"] if e else "detached")
         row("H31", "CONFIRMED" if res and all(x == "addressed" for x in res) else "INFO", "every LS/FS device addressed with its sctx" if res and all(x == "addressed" for x in res) else "mixed: %s" % res)
+    a2_rows(C, inst, hid, names, count, kbd, row)
     # E (the tree)
+    for r in recs:
+        if r["type"] == "ifx": row("E", "INFO", "ifx slot %s if %s cls %s neps %s ep %s mps %s" % (r["slot"], r["ifn"], r["cls"], r["neps"], r["ep"], r["mps"]))
+        if r["type"] == "epst": row("E", "INFO", "epst t=%d slot %s dci %s st %s enq %s n %s cc %s deq %s" % (r["t"], r["slot"], r["dci"], r["st"], r["enq"], r["n"], r["cc"], r["deq"]))
     for d in inst:
         row("E", "INFO", "slot %s %s %s parent %s route 0x%05x cls %s ifs %s%s" % (d["slot"], d["id"], d["speed"], d["parent"], d["route"], d["cls"], ",".join(d["ifs"]) or "-",
                                                                          " gone=%s xfer=%s" % (d["gone"], d["xfer"]) if d["gone"] else ""))
@@ -403,7 +580,7 @@ def invalid(C):
     return None
 
 
-def run(lines, demo, cck=None, s1=None, s1_reader=None, quiet=False):
+def run(lines, demo, kbd="si", cck=None, s1=None, s1_reader=None, quiet=False):
     out = []
     try:
         C = parse(lines)
@@ -420,7 +597,7 @@ def run(lines, demo, cck=None, s1=None, s1_reader=None, quiet=False):
     if inv:
         out.append("S2 VERDICT INVALID (%s)" % inv)
         return 3, out
-    R, void = read(C, demo, cck, s1, s1_reader)
+    R, void = read(C, demo, kbd, cck, s1, s1_reader)
     for k, s, t in R: out.append("%s %s %s" % (k, s, t))
     if s1 and not void: out.append("V INFO the stacked reading: no failing row rests on a part refuted at boot 1")
     code, v = verdict(C, R, void)
@@ -468,12 +645,12 @@ def selftest():
     def xs3(t): return "0:%d,1:%d,2:%d,3:%d" % (t * 2, t * 2, t * 4, t * 3 if t < 40 or t >= 55 else 0)
     nominal = wrap(n3, xs=xs3)
     bad = 0
-    def case(name, lines, demo, want_code, want_rows, cck=None, s1=None, s1r=None):
+    def case(name, lines, demo, want_code, want_rows, cck=None, s1=None, s1r=None, kbd="si", forbid=()):
         nonlocal bad
-        code, out = run(lines, demo, cck, s1, s1r)
+        code, out = run(lines, demo, kbd, cck, s1, s1r)
         txt = "\n".join(out)
-        miss = [w for w in want_rows if w not in txt]
-        ok = code == want_code and not miss
+        miss = [w for w in want_rows if w not in txt] + ["(forbidden) " + w for w in forbid if w in txt]
+        ok = (want_code is None or code == want_code) and not miss
         print("  [%s] selftest %s: %s (exit %d)%s" % ("PASS" if ok else "FAIL", name, out[-1][:150], code, "" if not miss else " missing: %s" % miss))
         bad += not ok
     # (a)
@@ -488,7 +665,7 @@ def selftest():
     case("(b) no replug", wrap(n3_noreplug, xs=lambda t: "0:%d,1:%d,2:%d" % (t, t, t)), "si", 1, ["T5 FAIL"])
     case("(b) a replug with zero reports after it", wrap(n3, xs=lambda t: "0:%d,1:%d,2:%d,3:%d" % (t, t, t, t if t < 40 else 0)), "si", 1, ["T5 FAIL"])
     samep = [l.replace("parent=0.4", "parent=0.3").replace("route=0x00004", "route=0x00003").replace("hub=0.4", "hub=0.3") for l in n3]
-    case("(b) a replug on the same port", wrap(samep, xs=xs3), "si", 0, ["T5 PASS", "H22 REFUTED", "S2 VERDICT PASS"])
+    case("(b) a replug on the same port", wrap(samep, xs=xs3), "si", 0, ["T5 PASS", "H22 INFO", "S2 VERDICT PASS"])   # revision 6: H22 INFO (A2.7)
     notboot = [l.replace("cls=3/1/2", "cls=3/0/0") for l in n3]
     case("(b) a mouse that is not a boot mouse", wrap(notboot, xs=xs3), "si", 0, ["T2 PASS", "S2 VERDICT PASS"])
     dead = n3[:3] + ["[USBH] dead t=3 why=hse rs=done hch=1 #4"]
@@ -510,7 +687,7 @@ def selftest():
     case("(b) --cck DIFFERS with a window at -6,000 us", wrap(n3, xs=xs3, lead=lambda t: "-6000" if t == 50 else "-1234"), "si", 1, ["L FAIL"], cck="DIFFERS")
     case("(b) the same window without --cck", wrap(n3, xs=xs3, lead=lambda t: "-6000" if t == 50 else "-1234"), "si", 0, ["L INFO rule L (information", "S2 VERDICT PASS"])
     # (c) H rows on the nominal capture
-    case("(c) H rows", nominal, "si", 0, ["H18 CONFIRMED", "H20 CONFIRMED", "H21 CONFIRMED", "H22 CONFIRMED", "H23 CONFIRMED", "H24 CONFIRMED", "H25 CONFIRMED",
+    case("(c) H rows", nominal, "si", 0, ["H18 CONFIRMED", "H20 CONFIRMED", "H21 CONFIRMED", "H22 INFO", "H23 CONFIRMED", "H24 CONFIRMED", "H25 CONFIRMED",
                                          "H26 CONFIRMED", "H28 CONFIRMED", "H29 CONFIRMED"])
     # (d) rule_l_reader.py and every key=value reader read a status line carrying the usb field unchanged
     sys.path.insert(0, os.path.dirname(RULE_L)); import rule_l_reader as RL
@@ -555,6 +732,80 @@ def selftest():
     # (l) N33 (c): at=14, note psi14 -> H30 'REFUTED (at 14h, tolerated by N-9 b)', C1 PASS
     n33c = gold("N33c")
     case("(l) N33 (c): tolerated at 14h", wrap(n33c, xs=lambda t: "0:%d,1:%d,2:%d,3:%d" % (t, t, t, t)), "si", 1, ["H30 REFUTED REFUTED (at 14h, tolerated by N-9 b)", "C1 PASS"])
+    # ---- revision 6 (ADR-0090 A2; spec A15, B7): (m)-(s), (o2), (p2), (p3) ----
+    x4 = lambda t: "0:%d,1:%d,2:%d,3:%d" % (t, t, t, t)
+    n36 = gold("N36")
+    # (m) N36: T3 PASS for the joystick, H32 CONFIRMED (cc=6), H33 CONFIRMED; and its variant without the re-enumeration's reset, addr
+    # and dev records after the gone record -> H33 REFUTED (K89: read CONFIRMED without them)
+    case("(m) N36", wrap(n36, xs=x4), "si", None, ["T3 PASS", "H32 CONFIRMED rd=dropped cc=6", "H33 CONFIRMED"])
+    cut = int(next(re.search(r"#(\d+)$", l).group(1) for l in n36 if " gone " in l))
+    n36c = [l for l in n36 if int(re.search(r"#(\d+)$", l).group(1)) <= cut]
+    case("(m) N36 without the re-enumeration after the gone record", wrap(n36c, xs=lambda t: "0:%d,1:%d,2:%d" % (t, t, t)), "si", None, ["H33 REFUTED"])
+    # (n) N38 (keys on if2), --kbd si: H35 CONFIRMED naming DCI 7, H34 CONFIRMED
+    n38 = gold("N38")
+    case("(n) N38", wrap(n38, xs=x4), "si", None, ["H35 CONFIRMED", "DCI 3, 7", "H34 CONFIRMED"])
+    # (o) N38u (every IN NAKed): H35 "no TD completed", T3 FAIL; with --kbd no the keyboard's state among the causes; truncated to one
+    # snapshot at t >= 120 s -> NOT-REACHED capture short (K90: one snapshot read as two)
+    n38u = gold("N38u")
+    xu = lambda t: "0:%d,1:0,2:%d,3:%d" % (t, t, t)
+    case("(o) N38u, --kbd si", wrap(n38u, end=200, xs=xu), "si", 1, ["H35 REFUTED no TD completed", "T3 FAIL", "KBD INFO tastiera accesa, associata e usata: si"],
+         forbid=["keyboard off or unpaired"])
+    case("(o) N38u, --kbd no", wrap(n38u, end=200, xs=xu), "si", 1, ["H35 REFUTED no TD completed", "a keyboard off or unpaired (--kbd no)", "T3 FAIL"], kbd="no")
+    n38u150 = [l for l in n38u if int(re.search(r" t=(\d+) ", l).group(1)) <= 150000]
+    case("(o) N38u to 150 s: one snapshot at t >= 120 s", wrap(n38u150, end=150, xs=xu), "si", 1, ["H35 NOT-REACHED capture short (1 epst snapshot"])
+    # (o2) every epst deq edited to differ between snapshots -> H35 unchanged (deq never used: K98)
+    k = [0]
+    def ndeq(l):
+        if " epst " not in l: return l
+        k[0] += 1
+        return re.sub(r"deq=0x[0-9a-f]{8}", "deq=0x%08x" % (0x00b7f000 + 16 * k[0]), l)
+    case("(o2) N38u, every deq moved", wrap([ndeq(l) for l in n38u], end=200, xs=xu), "si", 1, ["H35 REFUTED no TD completed"])
+    # (p) hand-made from N38u (not F5's): the joystick's pipe at zero with cc 36 recurring and no port change, the receiver at n=0, the mouse
+    # delivering -> H34 REFUTED "(c) not excluded"; (p2) the same with the receiver's if0 counting -> H34 CONFIRMED (K99)
+    js = next(re.search(r"slot=(\d+)", l).group(1) for l in n38u if " dev " in l and "vid=0x0079" in l)
+    def hand(lines, recv_count):
+        out, seq = [], 0
+        for l in lines:
+            if " epst " in l and " slot=%s " % js in l: l = re.sub(r"enq=\d+ n=\d+ cc=\d+", "enq=1 n=0 cc=36", l)
+            if " epst " in l and " slot=1 dci=3 " in l and recv_count: l = l.replace("n=0 cc=0", "n=500 cc=1")
+            out.append(l)
+        seqs = [int(re.search(r"#(\d+)$", l).group(1)) for l in out]
+        base = max(seqs)
+        extra = ["[USBH] err t=%d slot=%s step=X cc=36 try=1 act=reset #%d" % (5000 + 2000 * i, js, base + 1 + i) for i in range(3)]
+        return sorted(out + extra, key=lambda l: (int(re.search(r" t=(\d+) ", l).group(1)), int(re.search(r"#(\d+)$", l).group(1))))
+    def resq(lines):
+        return [re.sub(r"#\d+$", "#%d" % (i + 1), l) for i, l in enumerate(lines)]
+    xp = lambda t: "0:%d,1:0,2:%d,3:0" % (t, t)
+    case("(p) cc 36 recurring on the joystick, the receiver at zero", wrap(resq(hand(n38u, False)), end=200, xs=xp), "si", 1, ["H34 REFUTED (c) not excluded"])
+    xp2 = lambda t: "0:%d,1:%d,2:%d,3:0" % (t, t, t)
+    case("(p2) the same, the receiver's if0 counting", wrap(resq(hand(n38u, True)), end=200, xs=xp2), "si", 1, ["H34 CONFIRMED"])
+    # (p3) F5's transcript (B9's F5, never a golden: golden_read/F5p3.txt, pinned): both FS witnesses at EP State 1 n=0, no cc 36, the mouse
+    # delivering -> H34 NOT SEPARABLE, H35 "no TD completed"
+    GR = os.path.join(HERE, "../host/golden_read")
+    pins = dict(l.split()[::-1] for l in open(os.path.join(GR, "SHA256SUMS")).read().split("\n") if l)
+    import hashlib
+    f5raw = open(os.path.join(GR, "F5p3.txt"), "rb").read()
+    okpin = hashlib.sha256(f5raw).hexdigest() == pins.get("F5p3.txt")
+    print("  [%s] selftest (p3) golden_read/F5p3.txt equals its pin" % ("PASS" if okpin else "FAIL")); bad += not okpin
+    f5 = [l for l in f5raw.decode().split("\n") if l]
+    case("(p3) F5", wrap(f5, xs=lambda t: "0:%d,1:%d,2:0,3:0" % (t, t)), "si", 1, ["H34 INFO NOT SEPARABLE", "W1 at zero with no cc 36", "H35 REFUTED no TD completed"])
+    # (q) S2's own [USBH] records wrapped, --kbd no: T3, T5 FAIL; H32 INFO revision 5; H33 INFO a folded change not acted on (#35); H34 NOT
+    # SEPARABLE, revision 5 capture; H35 NOT-REACHED
+    s2 = [l for l in open(os.path.join(HERE, "../../docs/gate4/s2_usbh_records.txt")).read().split("\n") if l]
+    case("(q) S2's records", wrap(s2, end=545, xs=lambda t: "0:%d,1:%d,2:0,3:0" % (t, min(t * 5, 2444))), "si", 1,
+         ["T3 FAIL", "T5 FAIL", "U7 INFO STALLs its report descriptor on the VL805 (rd=stall)", "H32 INFO revision 5 capture: no cc field, branch not decided", "H33 INFO a folded change not acted on (#35)",
+          "H34 INFO NOT SEPARABLE: revision 5 capture", "H35 NOT-REACHED capture short (no epst records"], kbd="no")
+    # (r) N36 with the hid record's cc edited to 4 -> H32 INFO drop not as STALL (K97)
+    case("(r) N36, rd=dropped cc=4", wrap([l.replace("rd=dropped cc=6", "rd=dropped cc=4") for l in n36], xs=x4), "si", None, ["H32 INFO drop not as STALL"])
+    # (s) a capture read without --kbd -> exit 2 (K88)
+    cap = os.path.join(td, "s.log")
+    open(cap, "w").write("\n".join(nominal) + "\n")
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = main([cap, "--demo", "si"])
+    ok_s = rc == 2 and "usage: --kbd required" in buf.getvalue()
+    print("  [%s] selftest (s) a capture without --kbd: exit %d" % ("PASS" if ok_s else "FAIL", rc)); bad += not ok_s
     subprocess.run(["rm", "-r", td])
     print("read_s2 selftest: %s" % ("every case as expected" if not bad else "%d FAILURES" % bad))
     return 1 if bad else 0
@@ -570,8 +821,11 @@ def main(argv):
         return a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else d
     demo = opt("--demo")
     if demo not in ("si", "no"):
-        print("usage: read_s2.py <capture> --demo si|no [--s1 <capture>] [--s1-reader <read_s1.py>] [--cck SAME|DIFFERS]"); return 2
-    code, out = run(load(cap), demo, opt("--cck"), opt("--s1"), opt("--s1-reader"))
+        print("usage: read_s2.py <capture> --demo si|no --kbd si|no [--s1 <capture>] [--s1-reader <read_s1.py>] [--cck SAME|DIFFERS]"); return 2
+    kbd = opt("--kbd")
+    if kbd not in ("si", "no"):
+        print("usage: --kbd required (read_s2.py <capture> --demo si|no --kbd si|no ...)"); return 2
+    code, out = run(load(cap), demo, kbd, opt("--cck"), opt("--s1"), opt("--s1-reader"))
     print("\n".join(out))
     return code
 

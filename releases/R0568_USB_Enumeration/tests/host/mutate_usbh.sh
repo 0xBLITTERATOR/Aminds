@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# mutate_usbh.sh - R0568 Gate 3: THE MUTANTS K1-K76 of spec revision 5, section 12 (with K45b, K46b-K46d and the twins K42, K54). Model in
-# force: Opus 5.5. R0567's mutate_usbp.sh's form (releases/R0567_USB_Board_Probe/tests/host/mutate_usbp.sh): one scratch clone of the commit
+# mutate_usbh.sh - R0568 Gate 3: THE MUTANTS K1-K76 of spec revision 5, section 12 (with K45b, K46b-K46d and the twins K42, K54), and
+# K77-K100 of revision 6 (ADR-0090 A2, RATIFIED 2026-11-25; spec section 12 as the delta's B8 reads it; K101 not applied, his Q2 a). Model in
+# force: Opus 5.5. MUT_PLANT_ONLY=1 plants each mutant and resets, running no killer (a check that every edit still applies exactly). R0567's mutate_usbp.sh's form (releases/R0567_USB_Board_Probe/tests/host/mutate_usbp.sh): one scratch clone of the commit
 # under test (git clone --shared; it writes nothing in this repository), outside every work tree. First every killer runs on the UNMUTATED
 # clone and must pass (a kill on a tree that already fails means nothing). Then, for each mutant: the clone is reset (git reset --hard; git
 # clean -fdq, inside the clone only), the mutation planted by exact edits that must apply exactly as counted (exit 3 otherwise: a vacuous
@@ -20,7 +21,7 @@ export TMPDIR="${TMPDIR:-/tmp}"
 X="$(mktemp -d "${TMPDIR}/r0568_mut.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
 git clone -q --shared --no-checkout "${REPO}" "${X}/s" && git -C "${X}/s" checkout -q --detach "${C}" || { echo "[FAIL] cannot clone ${C}"; exit 2; }
-echo "=== R0568 mutate_usbh.sh: K1-K76 on ${C:0:12} (a shared clone in ${X}/s) ==="
+echo "=== R0568 mutate_usbh.sh: K1-K100 on ${C:0:12} (a shared clone in ${X}/s) ==="
 python3 -I -B - "${X}/s" "${X}" "$@" <<'PY'
 import os, re, subprocess, sys, hashlib
 S, X, ONLY = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -105,7 +106,8 @@ K = {"T-ENUM": tenum(), "T-ENC-U": tenc, "T-INTV": tintv, "T-CELLS": tcells, "T-
      "U-SRC": usrc, "U-ELF": uelf, "R8": rowcheck("bash %s/tests/check_smp_release.sh" % S, "R8", "check_smp_release"),
      "B12": rowcheck("bash %s/tests/check_smp_barrier.sh" % S, "B12", "check_smp_barrier")}
 for sc in ("N1", "N2", "N3", "N7", "N8", "N10", "N12", "N13twice", "N13hubdis", "N13ped", "N19", "N19dq", "N20", "N23cnr", "N24race", "N28", "N29",
-           "N29stall", "N30", "N31", "N32", "N33a", "N33c", "N33d", "N33e", "N33h", "N33i", "N33l", "N33m", "N33n", "N33o", "N34", "N1wake"):
+           "N29stall", "N30", "N31", "N32", "N33a", "N33c", "N33d", "N33e", "N33h", "N33i", "N33l", "N33m", "N33n", "N33o", "N34", "N1wake",
+           "N36", "N37", "N38", "N38u", "N40", "N41", "N42", "N43", "N44", "N45", "N46", "N47", "N48", "N49"):
     K["T-ENUM " + sc] = tenum(sc)
 def edit(rel, old, new, count=1):
     p = os.path.join(S, rel); s = open(p, encoding="utf-8").read()
@@ -156,7 +158,8 @@ M = [   # (id, what, mutation, killers)
  ("K18", "SET_CONFIGURATION(0) sent to a hub after its failed Configure Endpoint", edits((HU, "                d->cfg_failed = 1u;\n                usbh_hub_abandon_tree(ws, 3u, o->code);",
      "                d->cfg_failed = 1u;\n                usbh_ctl_begin(0u, ws, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, 0u, 0u, 0u);\n                usbh_hub_abandon_tree(ws, 3u, o->code);")), ["T-ENUM N31"]),
  ("K19", "the PORTSC write without the PRESERVE mask", edits((XH, "(v & PS_PRESERVE) | intended);", "v | intended);")), ["T-ENUM N7", "T-ENUM N3"]),
- ("K20", "Disable Slot before Stop Endpoint on removal", edits((EN, "        for (k = 0u; k < 2u; k++) {\n            if (d->p[k].dci != 0u && d->p[k].armed) {", "        for (k = 2u; k < 2u; k++) {\n            if (d->p[k].dci != 0u && d->p[k].armed) {")), ["T-ENUM N3"]),
+ # [K20 re-cut at Gate 3 on A2: the removal's loop runs over USBH_PIPES (four rings, A2.3); before it "k < 2u"]
+ ("K20", "Disable Slot before Stop Endpoint on removal", edits((EN, "        for (k = 0u; k < USBH_PIPES; k++) {\n            if (d->p[k].dci != 0u && d->p[k].armed) {", "        for (k = USBH_PIPES; k < USBH_PIPES; k++) {\n            if (d->p[k].dci != 0u && d->p[k].armed) {")), ["T-ENUM N3"]),
  ("K21", "the late check removed", edits((XH, "        if (ws == USBH_NONE8 || !S.s[ws].used) {\n            S.late++;\n            return;\n        }", "        if (ws == USBH_NONE8) {\n            return;\n        }")), ["T-ENUM N20"]),
  ("K22", "the R/S guard removed (USBCMD written with CNR stuck)", edits((XH, "    } else if ((sts = usbh_hw_rd32(S.xb + S.op + XO_USBSTS)) == 0xFFFFFFFFu || (sts & STS_CNR) != 0u) {\n        rs = 1u;",
      "    } else if (0) {\n        (void)sts; rs = 1u;")), ["T-ENUM N23cnr"]),
@@ -235,6 +238,36 @@ M = [   # (id, what, mutation, killers)
  ("K74", "the reader reading H30 CONFIRMED on at=14", edits((RD, '        if psi["psic"] == "1" and sym480 and psi["hs"] == "3" and psi["at"] == "10":', '        if psi["psic"] == "1" and psi["hs"] == "3":')), ["T-READ2"]),
  ("K75", "the withdrawn narrowing: a 10h set that trips (ii) or (iii) is DEAD before 14h is tried", edits((XH, "    if (!next_nonzero || psic > 3u || !haspast) {", "    for (i = 0u; i < psic; i++) {\n        if (usbh_psi_guard_bad(d10[i])) {\n            return;\n        }\n    }\n    if (!next_nonzero || psic > 3u || !haspast) {")), ["T-ENUM N33n"]),
  ("K76", "guard (iii) alone not applied to the 14h reading", edits((XH, "    for (i = 0u; i < n; i++) {\n        if (usbh_psi_guard_bad(r14[i])) {", "    for (i = 0u; i < n; i++) {\n        if (PSI_PSIV(r14[i]) == SPD_ID_FS || PSI_PSIV(r14[i]) == SPD_ID_LS) {")), ["T-ENUM N33o"]),
+ # ---- revision 6 (ADR-0090 A2; the delta's B8) ----
+ ("K77", "H9r removed (a connected change on a live child only debounces)", edits((EN, "        if (h->child != USBH_NONE8) {\n            if (enabled) {", "        if (0) {\n            if (enabled) {")), ["T-ENUM N36", "T-ENUM N37"]),
+ ("K78", "H9r not applied at E15's wait's port read (HB_W_CLR)", edits((HU, "        if ((C.wpc & WPC_CONNECTION) != 0u) {\n            /* H9r at E15's wait's port read", "        if (0) {\n            /* H9r at E15's wait's port read")), ["T-ENUM N36"]),
+ ("K79", "E15's STALL behind a TT kept as rd=stall (rule 2 removed)", edits((EN, "        if (o->code == CC_STALL && d->tt_id == 0u) {", "        if (o->code == CC_STALL) {")), ["T-ENUM N36"]),
+ ("K80", "rule 2 applied without the TT condition", edits((EN, "        if (o->code == CC_STALL && d->tt_id == 0u) {", "        if (0) {")), ["T-ENUM N41"]),
+ ("K81", "rule 2's dropped-list entry omitted", edits((EN, "            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, C.rdcc, 0u, 0u, 0u);\n            usbh_drop_add((uint32_t)d->vid << 16 | d->pid);",
+     "            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, C.rdcc, 0u, 0u, 0u);")), ["T-ENUM N36"]),
+ ("K82", "rule 2's timeout recorded rd=dropped, not rd=stall", edits((EN, "    usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_STALL, CC_STALL, 0u, 0u, 0u);", "    usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, CC_STALL, 0u, 0u, 0u);")), ["T-ENUM N42"]),
+ ("K83", "the arming bound back to two", edits((HH, "#define USBH_PIPES       4u", "#define USBH_PIPES       2u")), ["T-ENUM N38"]),
+ ("K84", "the bound five (past the slot's ring pages)", edits((HH, "#define USBH_PIPES       4u", "#define USBH_PIPES       5u")), ["T-ENUM N40"]),
+ ("K85", "the epst read without its civac", edits((EN, "            c = usbh_ctx(w, 0u, p->dci);\n            usbh_hw_civac(c, S.ctxsz);", "            c = usbh_ctx(w, 0u, p->dci);")), ["T-ENUM N38u"]),
+ ("K86", "epst's EP State read from the Input Context", edits((EN, "            c = usbh_ctx(w, 0u, p->dci);\n            usbh_hw_civac(c, S.ctxsz);", "            c = usbh_ctx(w, 1u, p->dci);\n            usbh_hw_civac(c, S.ctxsz);")), ["T-ENUM N38u"]),
+ ("K87", "the ifx record omitted", edits((EN, "    for (k = 0u; k < d->nifx && k < USBH_IFX; k++) {", "    for (k = 0u; k < 0u; k++) {")), ["T-ENUM N40"]),
+ ("K88", "the reader accepting a capture without --kbd", edits((RD, '    if kbd not in ("si", "no"):\n        print("usage: --kbd required', '    if False:\n        print("usage: --kbd required')), ["T-READ2"]),
+ ("K89", "the reader reading H33 CONFIRMED without the reset, the new addr and the dev record that follow", edits((RD, '            if rst and ad and same: res.append(("CONFIRMED"', '            if True: res.append(("CONFIRMED"')), ["T-READ2"]),
+ ("K90", "the reader reading H35 'no TD completed' from one snapshot, not two", edits((RD, '        elif len(late) < 2: row("H35", "NOT-REACHED"', '        elif len(late) < 1: row("H35", "NOT-REACHED"'),
+     (RD, '            a, b = slot_snap(kb["slot"], late[-2]), slot_snap(kb["slot"], late[-1])', '            a, b = slot_snap(kb["slot"], late[-1]), slot_snap(kb["slot"], late[-1])')), ["T-READ2"]),
+ ("K91", "the slot-free J_ENUM omitted", edits((EN, "        if (h->conn && !h->deb && !h->queued && h->child == USBH_NONE8) {\n            h->queued = 1u;                              /* the debounce's end is one-shot",
+     "        if (0) {\n            h->queued = 1u;                              /* the debounce's end is one-shot")), ["T-ENUM N43"]),
+ ("K92", "H9r not applied at root ports", edits((XH, "            usbh_port_change(port, (v & PS_CCS) != 0u, (v & PS_PED) != 0u, v & 0xFFFFu, v >> 16);", "            usbh_port_change(port, (v & PS_CCS) != 0u, 1u, v & 0xFFFFu, v >> 16);")), ["T-ENUM N44"]),
+ ("K93", "the late-drop dropped-list entry omitted (A2-vii)", edits((EN, "            usbh_drop_add((uint32_t)d->vid << 16 | d->pid);   /* the late drop (THE SESSION'S CHOICE (A2-vii)) */", "            /* K93 */")), ["T-ENUM N45"]),
+ ("K94", "the mpsmax check removed", edits((EN, "                if (mps > USBH_BUF_AREA) {               /* above the 512-byte report area", "                if (0) {               /* above the 512-byte report area")), ["T-ENUM N46"]),
+ ("K95", "H9r without its PORT_ENABLE condition", edits((EN, "            if (enabled) {\n                /* H9r, enabled:", "            if (0) {\n                /* H9r, enabled:")), ["T-ENUM N47"]),
+ ("K96", "the idempotence guard not extended to the running J_REMOVE", edits((EN, "    return usbh_job_queued(J_REMOVE, ws, 0u) || (C.kind == J_REMOVE && C.ws == ws);", "    return usbh_job_queued(J_REMOVE, ws, 0u);")), ["T-ENUM N48"]),
+ ("K97", "the reader reading H32 CONFIRMED without cc=6", edits((RD, '        elif h["rd"] == "dropped" and h["rdcc"] != "6": row("H32", "INFO", "drop not as STALL', '        elif False: row("H32", "INFO", "drop not as STALL')), ["T-READ2"]),
+ ("K98", "the reader requiring an unmoved deq for 'no TD completed'", edits((RD, '            notd = dcis and all(k in a and k in b and all(x[k]["st"] == "1" and x[k]["n"] == "0" and x[k]["enq"] == "1" for x in (a, b)) for k in dcis) and not errs',
+     '            notd = dcis and all(k in a and k in b and all(x[k]["st"] == "1" and x[k]["n"] == "0" and x[k]["enq"] == "1" for x in (a, b)) for k in dcis) and not errs and all(a[k]["deq"] == b[k]["deq"] for k in dcis)')), ["T-READ2"]),
+ ("K99", "the reader reading H34 from the joystick's witness alone", edits((RD, '    conf = [d for d in fsd if dcount(d) > 0 and not cc36(d)]', '    conf = [d for d in joy if dcount(d) > 0 and not cc36(d)]'),
+     (RD, '        if w1cc and w2 == "zero" and mouse_ok:', '        if w1cc and mouse_ok:')), ["T-READ2"]),
+ ("K100", "the slot-free J_ENUM queued for every removal, not only H9r's", edits((EN, "    if (d->rule1 && reason == USBH_GONE_DETACH) {        /* ONLY rule 1's removal", "    if (1) {        /* ONLY rule 1's removal")), ["T-ENUM N49"]),
 ]
 # EQUIVALENT MUTANTS, argued in docs/gate3_record.md (section 6): their survival is printed [EQUIV] and is not a failure; a kill is fine too
 EQUIV = {"K4": "the CPU never stores to an IN buffer between its zeroing (civac'd) and its transfer, and every read after a completion is "
@@ -245,6 +278,13 @@ def reset():
     subprocess.run(["git", "-C", S, "reset", "-q", "--hard"], check=True)
     subprocess.run(["git", "-C", S, "clean", "-fdq"], check=True)
 reset()
+if os.environ.get("MUT_PLANT_ONLY") == "1":
+    for mid, what, mut, ks in M:
+        if ONLY and mid not in ONLY: continue
+        reset()
+        try: mut(); print("  [PASS] %s plants" % mid)
+        except (ValueError, StopIteration) as e: print("  [FAIL] %s cannot plant (%s)" % (mid, e)); sys.exit(3)
+    reset(); print("mutate_usbh: every mutant plants"); sys.exit(0)
 need = sorted({k for m in M if not ONLY or m[0] in ONLY for k in m[3]})
 bad = 0
 print("--- the killers on the UNMUTATED clone (each must pass) ---")

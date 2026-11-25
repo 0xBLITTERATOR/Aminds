@@ -2,9 +2,14 @@
  * test_usbh_encode.c - R0568 Gate 3, T-ENC-U (spec revision 5, 11.2 and 11.2a B4): the worker's encoders and pure functions against
  * the spec's hand-derived literals. Model in force: Opus 5.5. Linked with the four worker units built -DUSBH_HOST_FAKE and the fake
  * (for the seam's symbols only; no scenario runs).
+ * Revision 6 (B5, ADR-0090 A2): the epst and ifx record packings, the hid record's cc, the 512-byte report areas (2048 + 512k) and the
+ * DMA block's arithmetic (197 pages, 806,912 bytes, the scratchpad pages from 69), against hand-derived literals, through usb_boot.c's
+ * formatter (his G3-F3 "a: i test includono usb_boot.c (Recommended)": the formatter alone, USB0_FMT_ONLY).
  */
 #include "usb_host.h"
 #include "usb_cells.h"
+#define USB0_FMT_ONLY 1
+#include "usb_boot.c"
 
 #include <stdio.h>
 #include <string.h>
@@ -35,9 +40,59 @@ static void sel(const char *n, uint32_t psic, uint32_t a, uint32_t b, uint32_t c
     snprintf(k, sizeof k, "select %s at", n); EQ(k, o.at, want_at);
 }
 
+static int fails6;
+static void line(const char *n, uint32_t type, uint32_t slot, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, const char *want)
+{
+    usb_rec_t r;
+    char out[256];
+
+    memset(&r, 0, sizeof r);
+    r.seq = 61u; r.t_ms = 60000u; r.type = (uint8_t)type; r.slot = (uint8_t)slot; r.a = (uint16_t)a; r.b = b; r.c = c; r.d = d; r.e = e;
+    (void)usb0_format_rec(&r, out, sizeof out);
+    if (strcmp(out, want) != 0) { printf("[FAIL] %s:\n  got  %s  want %s", n, out, want); fails6++; } else printf("[PASS] %s\n", n);
+}
+
+static void rev6(void)
+{
+    char k[64];
+    uint32_t i;
+    /* the DMA block (A2.3): 5 + 8 x 8 + 128 = 197 pages, 806,912 bytes; the scratchpad pages from 69; ring k's area at 2048 + 512k */
+    EQ("USBH_SLOT_PAGES", USBH_SLOT_PAGES, 8u);
+    EQ("USBH_PAGES", USBH_PAGES, 197u);
+    EQ("USBH_DMA_BYTES", USBH_DMA_BYTES, 806912u);
+    EQ("USBH_PG_SP0", USBH_PG_SP0, 69u);
+    EQ("USBH_SPG_BUF", USBH_SPG_BUF, 7u);
+    for (i = 0u; i < 4u; i++) { snprintf(k, sizeof k, "report area %u", i); EQ(k, USBH_BUF_RING(i), 2048u + 512u * i); }
+    EQ("report area D ends at the page's end", USBH_BUF_RING(3u) + USBH_BUF_AREA, 4096u);
+    /* the records (7.2 as revision 6 gives them): epst [a dci | st << 8; b deq; c enq; d n; e cc]; ifx [a if | neps << 8; b class; c ep |
+     * attr << 8 | bint << 16; d mps]; hid's cc in c */
+    line("epst (A2.4's example, 7.2's order)", USBH_REC_EPST, 2u, 3u | 1u << 8, 0x00b7f010u, 1u, 0u, 0u,
+         "[USBH] epst t=60000 slot=2 dci=3 st=1 enq=1 n=0 cc=0 deq=0x00b7f010 #61\n");
+    line("epst halted, cc 36", USBH_REC_EPST, 3u, 3u | 2u << 8, 0x00b81040u, 5u, 7u, 36u,
+         "[USBH] epst t=60000 slot=3 dci=3 st=2 enq=5 n=7 cc=36 deq=0x00b81040 #61\n");
+    line("ifx with an endpoint", USBH_REC_IFX, 4u, 4u | 1u << 8, 3u, 0x85u | 0x03u << 8 | 10u << 16, 8u, 0u,
+         "[USBH] ifx t=60000 slot=4 if=4 cls=3/0/0 neps=1 ep=0x85 attr=0x03 mps=8 bint=10 #61\n");
+    line("ifx with neps 0: the endpoint fields '-'", USBH_REC_IFX, 1u, 2u, 0xFFu | 1u << 8, 0u, 0u, 0u,
+         "[USBH] ifx t=60000 slot=1 if=2 cls=255/1/0 neps=0 ep=- attr=- mps=- bint=- #61\n");
+    line("ifx with mps 0 and bInterval 0 printed (legal values, N-3)", USBH_REC_IFX, 1u, 1u | 1u << 8, 3u, 0x81u | 0x03u << 8, 0u, 0u,
+         "[USBH] ifx t=60000 slot=1 if=1 cls=3/0/0 neps=1 ep=0x81 attr=0x03 mps=0 bint=0 #61\n");
+    line("hid rd=dropped cc=6", USBH_REC_HID, 3u, 0u, USBH_HID_DROPPED, 6u, 0u, 0u, "[USBH] hid t=60000 slot=3 if=0 rd=dropped cc=6 #61\n");
+    line("hid rd=stall cc=6", USBH_REC_HID, 3u, 0u, USBH_HID_STALL, 6u, 0u, 0u, "[USBH] hid t=60000 slot=3 if=0 rd=stall cc=6 #61\n");
+    line("hid rd=skip (no cc)", USBH_REC_HID, 3u, 0u, USBH_HID_SKIP, 0u, 0u, 0u, "[USBH] hid t=60000 slot=3 if=0 rd=skip #61\n");
+    line("if ring=C", USBH_REC_IF, 1u, 2u, 3u, 0x83u | 8u << 8, 1u | 3u << 8 | 3u << 16 | 1u << 24, 0u,
+         "[USBH] if t=60000 slot=1 if=2 cls=3/0/0 ep=0x83 mps=8 bint=1 ival=3 ring=C ce=1 #61\n");
+    line("if ring=D", USBH_REC_IF, 1u, 3u, 3u, 0x84u | 8u << 8, 10u | 6u << 8 | 4u << 16 | 1u << 24, 0u,
+         "[USBH] if t=60000 slot=1 if=3 cls=3/0/0 ep=0x84 mps=8 bint=10 ival=6 ring=D ce=1 #61\n");
+    line("note ifmax", USBH_REC_NOTE, 0xFFu, USBH_NOTE_IFMAX, 5u, 0u, 0u, 0u, "[USBH] note t=60000 what=ifmax n=5 #61\n");
+    line("note mpsmax", USBH_REC_NOTE, 0xFFu, USBH_NOTE_MPSMAX, 1024u, 0u, 0u, 0u, "[USBH] note t=60000 what=mpsmax n=1024 #61\n");
+    line("note cconn", USBH_REC_NOTE, 0xFFu, USBH_NOTE_CCONN, 2u, 0u, 0u, 0u, "[USBH] note t=60000 what=cconn n=2 #61\n");
+    fails += fails6;
+}
+
 int main(void)
 {
     uint32_t t[4], e[5];
+    rev6();
     const uint64_t buf = 0x0000000123456000ull;
 
     /* GET_DESCRIPTOR(device, 8) (spec 11.2) */

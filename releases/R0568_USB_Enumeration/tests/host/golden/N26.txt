@@ -28,7 +28,7 @@
 [USBH] dev t=484 slot=3 id=4 addr=4 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #28
 [USBH] if t=484 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #29
 [USBH] port t=1500 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #30
-[USBH] err t=1500 slot=3 step=X cc=4 try=1 act=reset #31
+[USBH] err t=1500 slot=3 step=X cc=36 try=1 act=reset #31
 [USBH] gone t=1500 slot=3 reason=detach xfer=3 #32
 [USBH] port t=1600 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #33
 [USBH] port t=1715 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #34
@@ -37,7 +37,7 @@
 [USBH] dev t=1728 slot=3 id=4 addr=5 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #37
 [USBH] if t=1728 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #38
 [USBH] port t=2300 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #39
-[USBH] err t=2300 slot=3 step=X cc=4 try=1 act=reset #40
+[USBH] err t=2300 slot=3 step=X cc=36 try=1 act=reset #40
 [USBH] gone t=2300 slot=3 reason=detach xfer=1 #41
 [USBH] port t=2400 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #42
 [USBH] port t=2515 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #43
@@ -46,7 +46,7 @@
 [USBH] dev t=2528 slot=3 id=4 addr=6 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #46
 [USBH] if t=2528 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #47
 [USBH] port t=3100 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #48
-[USBH] err t=3100 slot=3 step=X cc=4 try=1 act=reset #49
+[USBH] err t=3100 slot=3 step=X cc=36 try=1 act=reset #49
 [USBH] gone t=3100 slot=3 reason=detach xfer=1 #50
 [USBH] port t=3200 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #51
 [USBH] port t=3315 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #52
@@ -55,7 +55,7 @@
 [USBH] dev t=3328 slot=3 id=4 addr=7 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #55
 [USBH] if t=3328 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #56
 [USBH] port t=3900 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #57
-[USBH] err t=3900 slot=3 step=X cc=4 try=1 act=reset #58
+[USBH] err t=3900 slot=3 step=X cc=36 try=1 act=reset #58
 [USBH] gone t=3900 slot=3 reason=detach xfer=1 #59
 [USBH] port t=4000 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #60
 [USBH] port t=4115 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #61
@@ -64,7 +64,7 @@
 [USBH] dev t=4128 slot=3 id=4 addr=8 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #64
 [USBH] if t=4128 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #65
 [USBH] port t=4700 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #66
-[USBH] err t=4700 slot=3 step=X cc=4 try=1 act=reset #67
+[USBH] err t=4700 slot=3 step=X cc=36 try=1 act=reset #67
 [USBH] gone t=4700 slot=3 reason=detach xfer=1 #68
 [USBH] port t=4800 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #69
 [USBH] port t=4915 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #70
@@ -73,7 +73,7 @@
 [USBH] dev t=4928 slot=3 id=4 addr=9 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #73
 [USBH] if t=4928 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #74
 [USBH] port t=5500 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #75
-[USBH] err t=5500 slot=3 step=X cc=4 try=1 act=reset #76
+[USBH] err t=5500 slot=3 step=X cc=36 try=1 act=reset #76
 [USBH] gone t=5500 slot=3 reason=detach xfer=1 #77
 [USBH] port t=5600 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #78
 [USBH] port t=5715 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #79
@@ -82,7 +82,7 @@
 [USBH] dev t=5728 slot=3 id=4 addr=10 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #82
 [USBH] if t=5728 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #83
 [USBH] port t=6300 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #84
-[USBH] err t=6300 slot=3 step=X cc=4 try=1 act=reset #85
+[USBH] err t=6300 slot=3 step=X cc=36 try=1 act=reset #85
 [USBH] gone t=6300 slot=3 reason=detach xfer=1 #86
 [USBH] port t=6400 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #87
 [USBH] port t=6515 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #88
@@ -91,7 +91,7 @@
 [USBH] dev t=6528 slot=3 id=4 addr=11 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #91
 [USBH] if t=6528 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #92
 [USBH] port t=7100 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #93
-[USBH] err t=7100 slot=3 step=X cc=4 try=1 act=reset #94
+[USBH] err t=7100 slot=3 step=X cc=36 try=1 act=reset #94
 [USBH] gone t=7100 slot=3 reason=detach xfer=1 #95
 [USBH] port t=7200 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #96
 [USBH] port t=7315 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #97
@@ -100,7 +100,7 @@
 [USBH] dev t=7328 slot=3 id=4 addr=12 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #100
 [USBH] if t=7328 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #101
 [USBH] port t=7900 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #102
-[USBH] err t=7900 slot=3 step=X cc=4 try=1 act=reset #103
+[USBH] err t=7900 slot=3 step=X cc=36 try=1 act=reset #103
 [USBH] gone t=7900 slot=3 reason=detach xfer=1 #104
 [USBH] port t=8000 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #105
 [USBH] port t=8115 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #106
@@ -109,7 +109,7 @@
 [USBH] dev t=8128 slot=3 id=4 addr=13 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #109
 [USBH] if t=8128 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #110
 [USBH] port t=8700 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #111
-[USBH] err t=8700 slot=3 step=X cc=4 try=1 act=reset #112
+[USBH] err t=8700 slot=3 step=X cc=36 try=1 act=reset #112
 [USBH] gone t=8700 slot=3 reason=detach xfer=1 #113
 [USBH] port t=8800 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #114
 [USBH] port t=8915 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #115
@@ -118,7 +118,7 @@
 [USBH] dev t=8928 slot=3 id=4 addr=14 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #118
 [USBH] if t=8928 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #119
 [USBH] port t=9500 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #120
-[USBH] err t=9500 slot=3 step=X cc=4 try=1 act=reset #121
+[USBH] err t=9500 slot=3 step=X cc=36 try=1 act=reset #121
 [USBH] gone t=9500 slot=3 reason=detach xfer=1 #122
 [USBH] port t=9600 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #123
 [USBH] port t=9715 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #124
@@ -127,7 +127,7 @@
 [USBH] dev t=9728 slot=3 id=4 addr=15 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #127
 [USBH] if t=9728 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #128
 [USBH] port t=10300 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #129
-[USBH] err t=10300 slot=3 step=X cc=4 try=1 act=reset #130
+[USBH] err t=10300 slot=3 step=X cc=36 try=1 act=reset #130
 [USBH] gone t=10300 slot=3 reason=detach xfer=1 #131
 [USBH] port t=10400 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #132
 [USBH] port t=10515 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #133
@@ -136,7 +136,7 @@
 [USBH] dev t=10528 slot=3 id=4 addr=16 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #136
 [USBH] if t=10528 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #137
 [USBH] port t=11100 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #138
-[USBH] err t=11100 slot=3 step=X cc=4 try=1 act=reset #139
+[USBH] err t=11100 slot=3 step=X cc=36 try=1 act=reset #139
 [USBH] gone t=11100 slot=3 reason=detach xfer=1 #140
 [USBH] port t=11200 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #141
 [USBH] port t=11315 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #142
@@ -145,7 +145,7 @@
 [USBH] dev t=11328 slot=3 id=4 addr=17 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #145
 [USBH] if t=11328 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #146
 [USBH] port t=11900 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #147
-[USBH] err t=11900 slot=3 step=X cc=4 try=1 act=reset #148
+[USBH] err t=11900 slot=3 step=X cc=36 try=1 act=reset #148
 [USBH] gone t=11900 slot=3 reason=detach xfer=1 #149
 [USBH] port t=12000 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #150
 [USBH] port t=12115 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #151
@@ -154,7 +154,7 @@
 [USBH] dev t=12128 slot=3 id=4 addr=18 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #154
 [USBH] if t=12128 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #155
 [USBH] port t=12700 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #156
-[USBH] err t=12700 slot=3 step=X cc=4 try=1 act=reset #157
+[USBH] err t=12700 slot=3 step=X cc=36 try=1 act=reset #157
 [USBH] gone t=12700 slot=3 reason=detach xfer=1 #158
 [USBH] port t=12800 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #159
 [USBH] port t=12915 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #160
@@ -163,7 +163,7 @@
 [USBH] dev t=12928 slot=3 id=4 addr=19 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #163
 [USBH] if t=12928 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #164
 [USBH] port t=13500 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #165
-[USBH] err t=13500 slot=3 step=X cc=4 try=1 act=reset #166
+[USBH] err t=13500 slot=3 step=X cc=36 try=1 act=reset #166
 [USBH] gone t=13500 slot=3 reason=detach xfer=1 #167
 [USBH] port t=13600 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #168
 [USBH] port t=13715 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #169
@@ -172,7 +172,7 @@
 [USBH] dev t=13728 slot=3 id=4 addr=20 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #172
 [USBH] if t=13728 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #173
 [USBH] port t=14300 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #174
-[USBH] err t=14300 slot=3 step=X cc=4 try=1 act=reset #175
+[USBH] err t=14300 slot=3 step=X cc=36 try=1 act=reset #175
 [USBH] gone t=14300 slot=3 reason=detach xfer=1 #176
 [USBH] port t=14400 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #177
 [USBH] port t=14515 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #178
@@ -181,7 +181,7 @@
 [USBH] dev t=14528 slot=3 id=4 addr=21 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #181
 [USBH] if t=14528 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #182
 [USBH] port t=15100 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #183
-[USBH] err t=15100 slot=3 step=X cc=4 try=1 act=reset #184
+[USBH] err t=15100 slot=3 step=X cc=36 try=1 act=reset #184
 [USBH] gone t=15100 slot=3 reason=detach xfer=1 #185
 [USBH] port t=15200 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #186
 [USBH] port t=15315 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #187
@@ -190,7 +190,7 @@
 [USBH] dev t=15328 slot=3 id=4 addr=22 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #190
 [USBH] if t=15328 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #191
 [USBH] port t=15900 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #192
-[USBH] err t=15900 slot=3 step=X cc=4 try=1 act=reset #193
+[USBH] err t=15900 slot=3 step=X cc=36 try=1 act=reset #193
 [USBH] gone t=15900 slot=3 reason=detach xfer=1 #194
 [USBH] port t=16000 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #195
 [USBH] port t=16115 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #196
@@ -199,7 +199,7 @@
 [USBH] dev t=16128 slot=3 id=4 addr=23 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #199
 [USBH] if t=16128 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #200
 [USBH] port t=16700 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #201
-[USBH] err t=16700 slot=3 step=X cc=4 try=1 act=reset #202
+[USBH] err t=16700 slot=3 step=X cc=36 try=1 act=reset #202
 [USBH] gone t=16700 slot=3 reason=detach xfer=1 #203
 [USBH] port t=16800 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #204
 [USBH] port t=16915 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #205
@@ -208,7 +208,7 @@
 [USBH] dev t=16928 slot=3 id=4 addr=24 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #208
 [USBH] if t=16928 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #209
 [USBH] port t=17500 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #210
-[USBH] err t=17500 slot=3 step=X cc=4 try=1 act=reset #211
+[USBH] err t=17500 slot=3 step=X cc=36 try=1 act=reset #211
 [USBH] gone t=17500 slot=3 reason=detach xfer=1 #212
 [USBH] port t=17600 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #213
 [USBH] port t=17715 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #214
@@ -217,7 +217,7 @@
 [USBH] dev t=17728 slot=3 id=4 addr=25 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #217
 [USBH] if t=17728 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #218
 [USBH] port t=18300 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #219
-[USBH] err t=18300 slot=3 step=X cc=4 try=1 act=reset #220
+[USBH] err t=18300 slot=3 step=X cc=36 try=1 act=reset #220
 [USBH] gone t=18300 slot=3 reason=detach xfer=1 #221
 [USBH] port t=18400 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #222
 [USBH] port t=18515 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #223
@@ -226,7 +226,7 @@
 [USBH] dev t=18528 slot=3 id=4 addr=26 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #226
 [USBH] if t=18528 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #227
 [USBH] port t=19100 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #228
-[USBH] err t=19100 slot=3 step=X cc=4 try=1 act=reset #229
+[USBH] err t=19100 slot=3 step=X cc=36 try=1 act=reset #229
 [USBH] gone t=19100 slot=3 reason=detach xfer=1 #230
 [USBH] port t=19200 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #231
 [USBH] port t=19315 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #232
@@ -235,7 +235,7 @@
 [USBH] dev t=19328 slot=3 id=4 addr=27 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #235
 [USBH] if t=19328 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #236
 [USBH] port t=19900 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #237
-[USBH] err t=19900 slot=3 step=X cc=4 try=1 act=reset #238
+[USBH] err t=19900 slot=3 step=X cc=36 try=1 act=reset #238
 [USBH] gone t=19900 slot=3 reason=detach xfer=1 #239
 [USBH] port t=20000 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #240
 [USBH] port t=20115 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #241
@@ -244,7 +244,7 @@
 [USBH] dev t=20128 slot=3 id=4 addr=28 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #244
 [USBH] if t=20128 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #245
 [USBH] port t=20700 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #246
-[USBH] err t=20700 slot=3 step=X cc=4 try=1 act=reset #247
+[USBH] err t=20700 slot=3 step=X cc=36 try=1 act=reset #247
 [USBH] gone t=20700 slot=3 reason=detach xfer=1 #248
 [USBH] port t=20800 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #249
 [USBH] port t=20915 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #250
@@ -253,4 +253,4 @@
 [USBH] dev t=20928 slot=3 id=4 addr=29 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #253
 [USBH] if t=20928 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #254
 [USBH] port t=21500 hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #255
-[USBH] err t=21500 slot=3 step=X cc=4 try=1 act=reset #256
+[USBH] err t=21500 slot=3 step=X cc=36 try=1 act=reset #256

@@ -4,6 +4,12 @@
  * taking 15 ms, power, the speed bits, change bits held until cleared); GetHubDescriptor answered with garbage while unconfigured (a
  * VIOLATION); its TT (the busy non-periodic buffer of C-4); an external FS hub, routed by the Route String's second field. Also the
  * scenario's topology and timeline (connects, detaches, the Competition Pro's drop). Model in force: Opus 5.5.
+ * Revision 6 (B9, ADR-0090 A2.8): F2, a detach and an attach folded into one hub status period (the port reads conn 1, en 0, c_conn 1 -
+ * wPortStatus 0x0101, wPortChange 0x0001 - the device back in the Default state, address 0, to be reset; USB 2.0 §11.24.2.7.1.2, PDF
+ * p.456, §11.24.2.7.2.1, PDF p.459, S2's #35 [OBS]): while it is away the hub reports nothing for the port (one status period hides the
+ * transient), so the change is seen once, at the device's return; the Competition Pro's drop, folded or at every attach; N47's
+ * C_PORT_CONNECTION raised at the start of a port reset. The status-change bitmap reports a port whenever ANY of its C_ bits is set
+ * (USB 2.0 §11.12.4, PDF p.367): fu_hub_bitmap already did so before revision 6 (re-read at Gate 3 on A2, recorded).
  */
 #include "fake_u.h"
 #include "usb_host.h"
@@ -28,7 +34,7 @@ typedef struct {
 
 static fu_hub_t hubs[FU_MAXHUB];
 static int nhubs;
-static int oc_done, ctt_n;
+static int oc_done, ctt_n, cconn_done;
 int fu_ctt_count(void) { return ctt_n; }
 static fu_devspec_t spec[FU_MAXDEV];
 static int spec_dev[FU_MAXDEV];
@@ -62,7 +68,7 @@ static int add_dev(int kind, int parent, int port)
     fu_devs[d].parent = parent;
     fu_devs[d].port = port;
     fu_devs[d].hubi = -1;
-    fu_devs[d].speed = (kind == DK_HUB_HS) ? SPD_HS : (kind == DK_KBD || kind == DK_MOUSE || kind == DK_KBD3 || kind == DK_SHORT) ? SPD_LS : SPD_FS;
+    fu_devs[d].speed = (kind == DK_HUB_HS || kind == DK_HIDBIG) ? SPD_HS : (kind == DK_KBD || kind == DK_MOUSE || kind == DK_KBD3 || kind == DK_SHORT) ? SPD_LS : SPD_FS;
     if (kind == DK_HUB_HS || kind == DK_HUB_FS) {
         int h = nhubs++;
         memset(&hubs[h], 0, sizeof hubs[h]);
@@ -82,7 +88,7 @@ void fu_hub_reset_models(const fu_scenario_t *sc)
     int i, d;
 
     SC = sc;
-    oc_done = 0; ctt_n = 0;
+    oc_done = 0; ctt_n = 0; cconn_done = 0;
     memset(fu_devs, 0, sizeof fu_devs);
     ndevs = 0;
     nhubs = 0;
@@ -105,6 +111,8 @@ void fu_hub_reset_models(const fu_scenario_t *sc)
     }
 }
 
+int fu_dev_spec_keys(int d) { int i; for (i = 0; i < SC->ndev; i++) if (spec_dev[i] == d) return spec[i].keys_if; return 0; }
+int fu_dev_spec_nak(int d) { int i; for (i = 0; i < SC->ndev; i++) if (spec_dev[i] == d) return spec[i].nak_all; return 0; }
 int fu_dev_find(int parent, int port)
 {
     int d;
@@ -123,6 +131,18 @@ static void at0_check(void)
     if (n > 1) fu_vio("two devices at address 0 at once");
 }
 
+/* F2: the device leaves the bus; the hub's port state is left as it was until fold_back (one status period hides the transient) */
+static void fold_depart(int d, uint64_t back)
+{
+    fu_devs[d].connected = 0;
+    fu_devs[d].enabled = 0;
+    fu_devs[d].at0 = 0;
+    fu_devs[d].addr = 0;
+    fu_devs[d].cfg = 0;
+    fu_devs[d].fold_pending = 1;
+    fu_devs[d].fold_back = back;
+}
+
 void fu_hub_tick(void)
 {
     int h, p, i, d;
@@ -134,6 +154,25 @@ void fu_hub_tick(void)
         h = spec[i].parent;
         if (h < 0 || h >= nhubs) continue;
         p = spec[i].port;
+        if (fu_devs[d].fold_pending && fu_t >= fu_devs[d].fold_back) {     /* F2: back, the change folded: conn 1, en 0, c_conn 1 */
+            fu_devs[d].fold_pending = 0;
+            fu_devs[d].connected = 1;
+            fu_devs[d].enabled = 0;
+            fu_devs[d].at0 = 0;
+            fu_devs[d].addr = 0;
+            fu_devs[d].cfg = 0;
+            hubs[h].p[p].conn = 1;
+            hubs[h].p[p].en = 0;
+            hubs[h].p[p].c_conn = 1;
+            if (spec[i].drop_every && spec[i].kind == DK_PRO) fu_devs[d].pending_drop = -1;
+            continue;
+        }
+        if (fu_devs[d].fold_pending) continue;
+        if (fu_devs[d].connected && spec[i].fold_at_ms && ms >= (uint64_t)spec[i].fold_at_ms) {   /* F2: departs, unseen by the hub */
+            spec[i].fold_at_ms = 0;
+            fold_depart(d, fu_t + FU_MS(spec[i].fold_ms) + (uint64_t)spec[i].fold_us * 54u);
+            continue;
+        }
         if (!fu_devs[d].connected && fu_devs[d].gone_at == 0u && ms >= (uint64_t)spec[i].at_ms && hubs[h].p[p].pw
             && fu_devs[hubs[h].dev].connected) {
             fu_devs[d].connected = 1;
@@ -143,8 +182,12 @@ void fu_hub_tick(void)
         if (fu_devs[d].connected && spec[i].detach_ms && ms >= (uint64_t)spec[i].detach_ms && fu_devs[d].gone_at == 0u) {
             fu_devs[d].gone_at = ms;
         }
-        if (fu_devs[d].connected && fu_devs[d].pending_drop && ms >= (uint64_t)fu_devs[d].pending_drop) {
+        if (fu_devs[d].connected && fu_devs[d].pending_drop > 0 && ms >= (uint64_t)fu_devs[d].pending_drop) {
             fu_devs[d].pending_drop = 0;
+            if (spec[i].fold_ms) {                       /* the drop folded (N36, N45): back fold_ms later, the hub reporting once */
+                fold_depart(d, fu_t + FU_MS(spec[i].fold_ms) + (uint64_t)spec[i].fold_us * 54u);
+                continue;
+            }
             fu_devs[d].gone_at = ms;
         }
         if (fu_devs[d].connected && fu_devs[d].gone_at != 0u) {
@@ -212,7 +255,9 @@ int fu_hub_bitmap(int hd, uint8_t *buf, uint32_t *len)
 }
 
 /* the hub's TT: a split to a LS/FS child is refused while its non-periodic buffer is busy (C-4) */
-static int tt_hub_of(int d)
+int fu_hub_tt_of(int d);
+static int tt_hub_of(int d) { return fu_hub_tt_of(d); }
+int fu_hub_tt_of(int d)
 {
     int x = d;
     while (fu_devs[x].parent >= 0) {
@@ -298,6 +343,11 @@ int fu_hub_control(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len,
         *len = 0u;
         if (wv == PF_POWER) { q->pw = 1; return 1; }
         if (wv == PF_RESET) {
+            int cd = fu_dev_find(h, p);
+            if (SC->cconn_reset_kind && !cconn_done && cd >= 0 && fu_devs[cd].kind == SC->cconn_reset_kind) {
+                cconn_done = 1;                         /* N47: C_PORT_CONNECTION raised at the reset's start, left set by H8 */
+                q->c_conn = 1;
+            }
             if (q->conn) { q->rst = 1; q->rst_end = fu_t + FU_MS(15); q->en = 0; }
             return 1;
         }
