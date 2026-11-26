@@ -28,3 +28,25 @@ D4. Quale dischetto per provare il testo digitato e il Caps Lock?
         il testo digitato e il "guest concorda" del Caps Lock restano a P5/P6, che hanno il mouse (la spia del Caps Lock si guarda lo stesso).
     Raccomandazione: (a), se ne hai uno: e' la sola riga dell'accettazione della tastiera (Roadmap, S3: "the keyboard types, Caps Lock locks and its LED follows") che altrimenti non si legge in R0573.
     Il prezzo di (b): la riga resta a P6, a un costo piu' alto (se fallisse li' la causa sarebbe mescolata con il resto dell'accettazione).
+
+
+---
+
+(D3 e D4 qui sopra sono le bozze: le forme corrette dal controllo e le tue risposte sono in `risposte.md`.)
+
+D5 (BOZZA, 2026-11-26: non e' ancora passata dal controllo delle domande; ci deve passare prima di arrivare a te)
+-------------------------------------------------------------------------------------------------------------------
+
+D5. La tua tastiera USB e' ISO o ANSI?
+    Il fatto: la tabella che traduce i tasti USB nei codici Amiga ha due forme. Oggi il firmware del Pico usa quella ISO (firmware/rp2040/src/main.c:74, "#define KBD_FORM_FACTOR AM_KEYMAP_ISO";
+    il commento alle righe 70-73 dice di passare a AM_KEYMAP_ANSI "if the attached USB keyboard is ANSI"). R0573 porta la stessa costante nel filo del Pi (ISO) e nessuna fonte dice quale e' la tua.
+    Le due forme differiscono in due soli tasti (src/hal/usbhid/am_keymap.c:113-116 e 130-135): la forma ISO aggiunge "Non-US #" -> Amiga $2B e "Non-US \" -> Amiga $30; tutti gli altri tasti sono uguali.
+    L'AHRM (node019A, "RAW Keycodes 00-3F") dice che le tastiere internazionali hanno due tasti in piu' "ritagliati" da tasti piu' grandi della versione USA: $30, ritagliato dallo Shift sinistro, e $2B,
+    ritagliato dal tasto Return; la lingua dei tasti la decide l'Amiga con la sua keymap, non la tabella (nota di progetto, src/hal/usbhid/am_keymap.h:6-19).
+    Conseguenza [dedotta dalle due tabelle]: la forma ISO contiene tutto quello che contiene la ANSI, piu' due voci; con la forma ANSI una tastiera ISO perde i suoi due tasti in piu'. Non c'e' nessuna
+    fonte letta che dica se una tastiera ANSI puo' mandare quei due usi (la HUT 1.7 li elenca nella stessa tabella delle altre tastiere da 101/104 tasti): per questo la domanda e' tua.
+    (a) ISO, come oggi (Recommended): la tabella resta quella del firmware di oggi; nessun tasto che la forma ANSI traduce si perde; nessuna differenza da quello che hai usato finora; una variabile per volta.
+        Mi dici solo "ISO" o "ANSI" per il registro; se e' ISO, nella seduta provi anche i due tasti (quello vicino allo Shift sinistro e quello vicino a Invio) come informazione, mai come condizione;
+    (b) ANSI: la tabella senza i due tasti; cambia rispetto al firmware di oggi (e' una differenza in piu' da leggere nella seduta).
+    Raccomandazione: (a): non cambia niente rispetto a oggi e non toglie nessun tasto a nessuna delle due tastiere; la tua risposta serve a scrivere nel foglio e nel registro la forma della tastiera usata e,
+    se e' ANSI, a decidere se cambiare la tabella (b) prima del Gate 3 [mia valutazione: nell'esito di R0573 la forma non entra].

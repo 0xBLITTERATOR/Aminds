@@ -1,7 +1,7 @@
 ADR-0093 - Native USB Input's keyboard: the virtual keyboard MCU on core 3 and the virtual wire
 =================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26; Gate 1 draft). To be put to the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt,
+Status: PROPOSED, draft 2 (2026-11-26; Gate 1 redraft after his D3 a and D4 a, docs/gate1/risposte.md). To be put to the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt,
   docs/adr_0086_a4_draft.txt, the ratified ADR-0090 with A1 and A2, ADR-0034 with A2, and not the drafter's reasoning), and then to be ratified by Francesco, BEFORE ANY CODE
   (ADR-0034 A2.4: each companion text "drafted at the release that first needs it, put to a blind Gate 2 and ratified by him before code"; Manifest 6.3). Texts only: nothing
   was built, run or verified. Placed, once ratified, as docs/adr/0093-*.md (the coordinator renames .txt to .md and picks the file name), unchanged below this status line (R0570's
@@ -9,14 +9,14 @@ Status: PROPOSED, draft 1 (2026-11-26; Gate 1 draft). To be put to the blind Gat
 Number: 0093 is free. Checked 2026-11-26 on branch r0573-gate0 (docs/adr ends at 0092-external-drives-board.md), on origin/main and on origin/r0572-gate0
   (git ls-tree: the same last number, 0092): no other branch or file named 0093 at the time of this check. A branch opened later must be re-checked at placing.
 Release: R0573, Native USB Input P4 (Roadmap v2.4 9B; NATIVE_USB_INPUT_MILESTONE_STATE.md). Gate 0: docs/gate0_research.md (cited "G0 n"); his answers: docs/gate0/risposte.md; the
-  specification: specs/usb_keyboard.md revision 1 (cited "KB-n.m"; "SPEC n" a section); companions: docs/adr_0090_a3_draft.txt (cited "A3"), docs/adr_0086_a4_draft.txt (cited "A4"),
+  specification: specs/usb_keyboard.md revision 2 (cited "KB-n.m"; "SPEC n" a section); companions: docs/adr_0090_a3_draft.txt (cited "A3"), docs/adr_0086_a4_draft.txt (cited "A4"),
   docs/gate1_record.md (cited "the record").
 Model: drafted on Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (G0 6; Q10 a). No deviation. No subagent ran. No source outside the repository and the pinned text layers was read.
 Grades: those of the specification ([PRIMARY], [AHRM], [REPO], [OBS], [HYP], [INF], [CONV], [EXT]); each decision below names the KB statements it takes its grade from. A decision
   that carries no KB number is stated as the session's design choice with its reason (Manifest 7.2).
 His decisions that bind it (premises, not reopened): ADR-0034 Amendment A2 (variant D: "the Pi decodes HID on core 3", one input source per image, B the default until P6); ADR-0090 RATIFIED
   2026-11-23 with A1 (2026-11-24) and A2 (2026-11-25); "decisione b" (Circle consult-only); Q1-Q10 and N1-N7 as recommended; D1 "a: solo tastiera (Recommended)" and D2 "a: rinvio a P6
-  (Recommended)" of 2026-11-26 (docs/gate0/risposte.md); "ok avvia automaticamente e non chiedermi conferma"; "dobbiamo ridurre al minimo e all'essenziale i run sulla board"; his rule of
+  (Recommended)" of 2026-11-26 (docs/gate0/risposte.md); D3 "a: rinvio a P6 (Recommended)" and D4 "a: dischetto con la Shell (Recommended)" of 2026-11-26 (docs/gate1/risposte.md); "ok avvia automaticamente e non chiedermi conferma"; "dobbiamo ridurre al minimo e all'essenziale i run sulla board"; his rule of
   2026-11-25 (every foreseen failure of a sitting injected on the PC before an image is delivered).
 What is NOT yet his and is put to him with this text: every decision D1-D17 below marked [CONV] in the specification (the session's choices, "each for him to ratify or change with the ADR",
   record section 2); the Amends table; and, through A3, the K range (see D5).
@@ -51,7 +51,7 @@ CONTEXT
    reset combo) is unchanged and is not decided here (KB-6.12).
 4. WHAT THE GATE 1 READING FOUND (record section 3), as it bears on this ADR: the worst report is 21 frames, 105 bytes, not Gate 0's "about 14" (NEW-5; D7); an unwritten tables cell reads as zeros and
    types the grave key with no error (NEW-6; D4); a STALL to E17/E18 must be handled before usbh_ctl_result_retry, which would abandon the device (NEW-4; D8); after a dropped report the unit's previous
-   state would be wrong (NEW-8; D7); a board-hash image with the wire cannot be built by lifting R0568-4 (NEW-2; D14, open point O-A).
+   state would be wrong (NEW-8; D7); a board-hash image with the wire cannot be built by lifting R0568-4 and is P6's by his D3 a (NEW-2; D14 item 5).
 
 
 DECISIONS
@@ -74,7 +74,7 @@ D2 - The build option, its refusals, the one input source (THE SESSION'S CHOICE 
      the mechanism ADR-0090 D2.1 uses].
   2. R0573-1 (FATAL_ERROR, in the file's form, naming the fix): AMINDS_USB_KBD without AMINDS_USB_HOST is refused (KB-3.2).
   3. R0568-6 (USB_HOST with CORE0_PROBE) is lifted for AMINDS_USB_KBD only (condition "... AND NOT AMINDS_USB_KBD"); the amending text is A3.2 (2) (KB-3.3). R0568-4 (USB_HOST with BOARD_HASH) is
-     NOT lifted: see D14 and O-A. R0568-1, -2, -3, -5, R0572-1 and the computed default of AMINDS_EXT_DRIVES are unchanged; no refusal is added for the drives (KB-3.5; his D2 a).
+     NOT lifted (his D3 a): see D14 item 5. R0568-1, -2, -3, -5, R0572-1 and the computed default of AMINDS_EXT_DRIVES are unchanged; no refusal is added for the drives (KB-3.5; his D2 a).
   4. ONE INPUT SOURCE PER IMAGE (ADR-0034 A2, A5): with the option kbd_input_poll has the wire body and no reference to uart0_getc_nb; without it, the UART body and no reference to the wire's cells.
      No option selects "the UART path", so no refusal exists for "the wire with the UART path". The R0422 bring-up stage's kbd_ingest_loop is not a Kickstart path and is unchanged; UART TX is
      untouched; with the option on UART0 RX is not read by the guest path (KB-3.6, KB-1.6).
@@ -112,7 +112,7 @@ D4 - The tables: core 0 builds them, core 3 reads them behind a magic word (THE 
      pipe flagged, the host stack otherwise unaffected (KB-4.5, KB-6.2).
   3. Reasons: core 0 may use memset and the const tables, so the per-report units contain no table and U4's ".rodata size 0" stays word for word (G0 4.2 (i)); an unwritten cell reads as zeros and
      a zeroed keymap maps every usage to Amiga code 0x00, the grave key, which would type with no error, hence the magic (record NEW-6).
-  4. The form factor is the RP2040's constant, AM_KEYMAP_ISO (firmware/rp2040/src/main.c:74, 506-507 [REPO]); whether the keyboard in use is ISO or ANSI is not decided by any source (O-C).
+  4. The form factor is the RP2040's constant, AM_KEYMAP_ISO (firmware/rp2040/src/main.c:74, 506-507 [REPO]); whether the keyboard in use is ISO or ANSI is not decided by any source; it is his question D5 (docs/gate1/domande.md, O-C), and the ISO constant stands until he answers. The two tables differ in exactly two usages (HID 0x32 -> Amiga $2B, HID 0x64 -> Amiga $30; src/hal/usbhid/am_keymap.c:113-116, :130-135; AHRM node019A) (KB-10.1).
   Grades: [CONV, REPO]; No Magic: the constant 0x4B425431 has the reason of item 3.
 
 D5 - The worker rule set: what this ADR leaves to ADR-0090 A3 (KB-5)
@@ -237,11 +237,15 @@ D14 - Identity, the structure, rule L, the board-hash image (THE SESSION'S CHOIC
   4. The drain's ELF check (new): in the candidate ELF kbd_input_poll references g_usb_cells and NOT uart0_getc_nb; in every OFF image the opposite; uart0_getc_nb is referenced elsewhere only by
      kbd_ingest_loop. The frozen drain checks are amended where they live ONLY if a name changes (none expected, D12 item 1); R0566's M6 is amended by name; R0568's refusal check gains the R0573 rows
      (KB-12.5-12.7).
-  5. THE BOARD-HASH IMAGE IS NOT BUILT (open point O-A; his question D3, recommended a). R0568-4 is not lifted: AMINDS_USB_HOST needs AMINDS_FLIP_CORE (R0568-2) and ADR-0084 D15.3 refuses
-     AMINDS_FLIP_CORE with AMINDS_BOARD_HASH, so lifting R0568-4 alone builds nothing; a hash image with the wire needs two ratified decisions amended and a configuration that exists nowhere (KB-3.4).
-     Under (a) the Oracle-with-typed-input row moves to P6 and R0573 shows its equivalent on the HOST (T-WIRE: the same bytes through am_input_bridge_byte directly and through ring + wire body yield
-     identical events, counters and port records; ADR-0070: the record is transport-blind); HK10 is NOT-REACHED on the board (KB-12.8). R-USB-HASHUSB (owner P6) carries it. If he answers D3 b, a
-     Gate 1 revision adds the amendments and a third boot (SPEC 19.4); this ADR does not improvise it.
+  5. THE BOARD-HASH IMAGE IS NOT BUILT IN R0573 (his D3 a, "a: rinvio a P6 (Recommended)", 2026-11-26). R0568-4 and ADR-0090 D2.2's need of the flip core are NOT changed here. Facts [REPO]:
+     R0568-2 (src/hal/rpi4/CMakeLists.txt:858-859) makes AMINDS_USB_HOST need AMINDS_FLIP_CORE; refusal (16) (src/hal/rpi4/CMakeLists.txt:733-734; ADR-0084 D15.3, docs/adr/0084-flip-core.md:335)
+     refuses AMINDS_FLIP_CORE with AMINDS_BOARD_HASH; R0568-4 is :864-865. So lifting R0568-4 alone builds nothing. The hash image with the wire would have NO flip core, which is what D15.3 prescribes:
+     D15.3 is kept (annotation at most); what P6 must change is ADR-0090 D2.2 (the need of the flip core, the refusal with the hash image) and U1's wording "AFTER the core-2 branch", plus a new
+     CMake combination and a new justification that a live core 3 does not perturb the hash (HK10). The Oracle-with-typed-input row is P6's, on P6's hash image (not the shipped one; Roadmap v2.4
+     :441); R0573 shows its equivalent on the HOST (T-WIRE: identical events, counters and port records from the same bytes through am_input_bridge_byte and through ring + wire body). That the [BI]
+     records then agree follows from where ADR-0070 takes the record (after the bridge: D3, docs/adr/0070-board-hash-against-host-run.md:78-92) [INF; "transport-blind" is not a sentence of
+     ADR-0070]. HK10 is NOT-REACHED on the board (KB-12.8). R-USB-HASHUSB (owner P6) carries it. The cost of the deferral: a configuration that does not build, or an Oracle FAIL, is found at the
+     milestone's last release.
   6. The shipped image and the rollback are untouched; no default image changes before P6 (KB-12.9).
 
 D15 - Reporting: the records, the counters, the identities (THE SESSION'S CHOICE [CONV]; KB-13)
@@ -270,13 +274,13 @@ WHAT THIS ADR DOES NOT DECIDE
 
 - The mouse, the joystick, DEV_STATUS and the 8 ms pointing sample, the report-descriptor walk, the Competition Pro's identities: P5, by his D1 a "a: solo tastiera (Recommended)" (KB-1.2).
 - The pair USB + DF1-DF3: P6, by his D2 a "a: rinvio a P6 (Recommended)" (KB-1.4; A4.5); R0572-1 and the computed default of AMINDS_EXT_DRIVES stand.
-- The board-hash image with the wire: OPEN, his question D3 (D14 item 5; recommended a: P6). Under D3 b this ADR is revised, not improvised.
-- The typing disk of the sitting (his question D4): a sitting-plan fact, not an architectural decision.
+- The board-hash image with the wire: P6's, by his D3 a (D14 item 5); a change of that answer revises this ADR, it is not improvised.
+- The typing diskette of the sitting (his D4 a: a diskette that boots to a Shell, his own or a prepared Workbench 1.3 copy for the card only, SPEC 17.2a): a sitting-plan fact, not an architectural decision.
 - The rule set for the units on core 3: ADR-0090 A3 (D5).
 - ADR-0086's wording of the producer and who reads rule L on the pair: ADR-0086 A4 (cited, not restated).
 - The default input source, B the rollback and the removal of the RP2040 path: P6 and R-USB-RP2040-OUT (KB-1.3).
 - The A500 keyboard's reset behaviour, a second keyboard's separate state, non-boot keyboards (report-protocol only, NKRO bitmaps), USB 3, interrupts, the GIC (KB-1.3).
-- Whether the keyboard in use is ISO or ANSI (D4 item 4, O-C).
+- Whether the keyboard in use is ISO or ANSI (D4 item 4, O-C; his question D5, open).
 
 
 HYPOTHESES (register; each with its signature and its reading in KB-16)
@@ -285,7 +289,7 @@ HYPOTHESES (register; each with its signature and its reading in KB-16)
 HK1 SET_IDLE and SET_PROTOCOL(boot) complete or STALL harmlessly through the TT. HK2 the OUT data stage completes through the TT and the LED lights (his yes/no). HK3 if0's reports after
 SET_PROTOCOL(boot) are 8 bytes in the boot layout. HK4 with idle 0 the keyboard reports on change and no key sticks. HK5 the units' stack and time on core 3 fit U12 (stk <= 4,096). HK6 core 0's drain
 with the wire costs no more than the UART's (information). HK7 rule L holds on Spooky Town with USB on and a keyboard attached. HK8 the receiver delivers every press and release when awake. HK9
-hot-plug with a key held releases it. HK10 the Oracle on Workbench 1.3's board-hash form with typed input passes: NOT-REACHED on the board at R0573 under D3 a, shown on the host by T-WIRE.
+hot-plug with a key held releases it. HK10 the Oracle on Workbench 1.3's board-hash form with typed input passes: NOT-REACHED on the board at R0573 (his D3 a: P6), shown on the host by T-WIRE.
 
 
 CONVENTIONS (each constant with its reason; No Magic)
@@ -330,13 +334,13 @@ AMENDS / ANNOTATES (dated notes placed in the amended texts at R0573's Gate 3, a
 | ADR-0090 | D12.3, D12.4 (removal) | the removal path calls usbh_kbd_unmount; rule 1's detach-then-attach takes it (D11) | D11 | annotation |
 | ADR-0090 | D13 (the pipe reset limit's disarm; DEAD) | a disarm unmounts the keyboard pipe; DEAD calls usbh_kbd_dead; J_KBDLED errors are logged and not retried (D10, D11) | D10, D11 | annotation |
 | ADR-0090 | D14.1 (record types), D14.3 (the status line) | three NOTE types appended, err steps 17-19; the " kb:" and " wire_rd=" tokens (D15) | D15 | annotation |
-| ADR-0090 | D14.4 "Core 0 reads nothing of USB per line" | in a wire image core 0 reads g_usb_cells (D12), no host-stack register or function (D14 item 3, A3.2 (5)) | D12, D14 | annotation (NOT in the specification's O1 list; added by this draft, see For the coordinator, item 3) |
+| ADR-0090 | D14.4 "Core 0 reads nothing of USB per line" | in a wire image core 0 reads g_usb_cells (D12), no host-stack register or function (D14 item 3, A3.2 (5)) | D12, D14 | annotation (in the specification's O1 list since revision 2; For the coordinator, item 3, resolved) |
 | ADR-0090 | Register | rows of D17 | D17 | annotation |
 | ADR-0090 | D2 item 2, D4, D16.1, D16.3, conventions table | by A3, not by this ADR | D5 | cited |
 | ADR-0086 | D1.1, D1.6, D2.1, D2.5-D2.7, D2.9; A3.11 | by A4, not by this ADR (A2.4's row for them is closed by A4) | D13 | cited |
-| ADR-0090 | D6.1 (the DMA block) | NOT amended: the OUT data stage uses immediate data and no buffer (D9 item 1) | D9 | cited (the specification's O1 lists D6.1; see For the coordinator, item 2) |
+| ADR-0090 | D6.1 (the DMA block) | NOT amended: the OUT data stage uses immediate data and no buffer (D9 item 1) | D9 | cited (the specification's O1 cites it since revision 2, no longer lists it as amended; item 2, resolved) |
 | ADR-0084 | D15.3 | cited, not amended (D14 item 5; his D3) | D14 | cited |
-Not amended: ADR-0088, ADR-0089, ADR-0070 (the record is transport-blind; used as an argument, D14 item 5), ADR-0081, ADR-0091, ADR-0092; the packet frame and codes; the Manifest; the Roadmap.
+Not amended: ADR-0088, ADR-0089, ADR-0070 (cited for where the record is taken, an inference, D14 item 5), ADR-0081, ADR-0091, ADR-0092; the packet frame and codes; the Manifest; the Roadmap.
 
 
 ALTERNATIVES CONSIDERED (Manifest 7.5; limited to those the specification and the Gate 0/1 records name)
@@ -351,7 +355,7 @@ ALTERNATIVES CONSIDERED (Manifest 7.5; limited to those the specification and th
 7. A new function for the drain's loop: rejected; the loop is inline in kbd_input_poll so no frozen check changes a name (D12 item 1).
 8. The device's default idle (500 ms) instead of SET_IDLE(0): kept open for Gate 2 and HK4, a one-line change (D8 item 3).
 9. Retrying the LED request, or letting an LED failure disarm the pipes: rejected; cosmetic and host-facing (D10 item 5).
-10. Lifting R0568-4 to build a hash image with the wire: not buildable as a lift (D14 item 5); his question D3.
+10. Lifting R0568-4 to build a hash image with the wire: not buildable as a lift (D14 item 5); deferred to P6 by his D3 a.
 11. The pair USB + DF1-DF3 in R0573: rejected by his D2 a.
 (Alternatives for the ring's size, the frame granularity of the ring and the placing of the glue's hooks other than those above are not recorded in the specification; the drafter did not invent them.)
 
@@ -375,8 +379,8 @@ QUESTIONS FOR FRANCESCO
 -----------------------
 
 1. Ratify ADR-0093 as written, D1-D17, with the Amends table, or name the decisions he changes. Recommended: yes, after the blind Gate 2.
-2. His open questions D3 (the board-hash image with the wire; recommended a, P6) and D4 (the typing disk) are in docs/gate1/domande.md and are not repeated here; D3 changes D14 item 5 if he answers b.
-3. Open points named in the text: O-A = the board-hash image with the wire (his D3, D14 item 5); O-C = is the keyboard he uses ISO or ANSI? D4 item 4 takes the RP2040's constant (ISO); the specification does not ask.
+2. His D3 (a: P6) and D4 (a: a diskette with a Shell) are answered (docs/gate1/risposte.md) and applied here and in the specification. His question D5 (ISO or ANSI) is open (docs/gate1/domande.md).
+3. Open points named in the text: O-A = the board-hash image with the wire (closed by his D3 a: P6; D14 item 5); O-C = is the keyboard he uses ISO or ANSI? D4 item 4 takes the RP2040's constant (ISO) until he answers D5.
 
 
 For the coordinator
@@ -406,8 +410,21 @@ Inconsistencies and gaps found between the specification, the amendment drafts, 
 11. Number check: 0093 is free on branch r0573-gate0, origin/main and origin/r0572-gate0 (see Number above); the record's G0 4.11 says "no other branch claims 0093, checked at origin/*" and that still holds.
 
 
+STATUS OF THESE ITEMS (draft 2, 2026-11-26)
+  1. RESOLVED: the Release Document's Scope items 1 and 5, AT-4 and AT-8 are rewritten to match the specification (R0573_USB_Keyboard.md).
+  2. RESOLVED: D6.1 is cited, not amended; the specification's O1 says so.
+  3. RESOLVED: D14.4 is in the specification's O1 as an annotation.
+  4. OPEN for the blind Gate 2, as stated above (ADR-0068 A1.D3: annotation only; Gate 2 may find no edit needed).
+  5. OPEN for the blind Gate 2, as stated above (the contract's amended wording is Gate 3's).
+  6. OPEN for the blind Gate 2, as stated above ([INF]: confirm or strike).
+  7. RESOLVED: KB-4.2 now cites KB-6.7; KB-6.5 says the stage array is 128 bytes and holds at most one report's group, 105 bytes (110 = 105 + a 5-byte STATUS, which never shares a call with a report).
+  8. withdrawn (as above).
+  9-11. unchanged (notes).
+
 REVISION LOG
 ------------
 
 Draft 1 (2026-11-26): this text, derived from specs/usb_keyboard.md revision 1 sections 1-18; companions docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt, docs/gate1/domande.md (D3, D4),
 docs/gate1_record.md. Not yet through a blind Gate 2 and not ratified.
+Draft 2 (2026-11-26): his D3 a and D4 a applied (D14 item 5 rewritten with the corrected premise and the real file src/hal/rpi4/CMakeLists.txt:line; the typing diskette, SPEC 17.2a); D4 item 4 names the two-usage
+difference of the form factors and his question D5; coordinator items 1-3 and 7 resolved, 4-6 left open for the blind Gate 2; the specification is revision 2.

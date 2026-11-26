@@ -1,15 +1,14 @@
 AMENDMENT A3 (R0573) - the keyboard's six units on core 3 under a second rule set (the K range); R0568-6 lifted for the keyboard option; rule L's clause (c) amended by name
 =======================================================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.md and the ratified ADR-0090 with A1 and A2, and
+Status: PROPOSED, draft 2 (2026-11-26), texts only, no code. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.md and the ratified ADR-0090 with A1 and A2, and
   not the drafter's reasoning), then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4's sentence; Manifest 6.3). Placed, once ratified, at the end of docs/adr/0090-*.md as the section
   "AMENDMENT A3", below Amendment A2 (A1's and A2's form), with the dated notes of the table below placed inline at R0573's Gate 3.
   What is his already (premises, not reopened): ADR-0090 RATIFIED 2026-11-23, A1 2026-11-24, A2 2026-11-25 ("a: ratifico (Recommended)"); ADR-0034 Amendment A2 (variant D; "the Pi decodes
-  HID on core 3"); his D1 "a: solo tastiera (Recommended)" and D2 "a: rinvio a P6 (Recommended)" of 2026-11-26 (docs/gate0/risposte.md); "Default images byte-identical until P6" (U8).
+  HID on core 3"); his D1 "a: solo tastiera (Recommended)" and D2 "a: rinvio a P6 (Recommended)" of 2026-11-26 (docs/gate0/risposte.md) and his D3 "a: rinvio a P6 (Recommended)" of 2026-11-26 (docs/gate1/risposte.md); "Default images byte-identical until P6" (U8).
   What the session chose inside those, each marked THE SESSION'S CHOICE where it stands: (A3-i) a SECOND RANGE and rule set instead of relaxing U3, U4, U6, U10 (A3.1); (A3-ii) the glue's four
-  callbacks as the only function addresses (K3); (A3-iii) R0568-4 not lifted (A3.3, question D3).
-  Put to him as genuinely open (docs/gate1/domande.md, in Italian): D3 (the board-hash image with the wire: scope) - this text is written with the recommended answer (a); D4 (the typing
-  disk) does not touch this amendment.
+  callbacks as the only function addresses (K3); (A3-iii) R0568-4 and ADR-0090 D2.2's need of the flip core left as ratified in R0573 (A3.3; his D3 a).
+  His D3 (the board Oracle with the USB keyboard: R0573 or P6) is ANSWERED "a: rinvio a P6 (Recommended)": A3.3 is written under it. His D4 (the typing diskette) does not touch this amendment.
 Date: 2026-11-26.
 Release: R0573 (P4 of Native USB Input).
 Form: an amendment of ADR-0090 in A1's and A2's shape: ratified text (D2.2's refusals, D4's rule set, D16's "does not change" and its rule-L clause) corrected by the fact that P4 puts code on core 3
@@ -100,7 +99,7 @@ A3.2 D2.2'S REFUSALS: R0568-6 LIFTED FOR AMINDS_USB_KBD (THE SESSION'S CHOICE (x
  2. R0568-6 (AMINDS_USB_HOST with AMINDS_CORE0_PROBE) reads from A3 on: "refused unless AMINDS_USB_KBD is ON": the condition is AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD. The
     USB-host-only image keeps the refusal. Reason: the probe's "drain" slot is the instrument that measures what the wire costs core 0 (SPEC 10.5, HK6); it needs the probe and the wire in one image;
     the probe image is "the shipped configuration plus the probe" (CMakeLists.txt:316) and so remains one research instrument per image (the wire is not an instrument).
- 3. R0568-1, -2, -3, -4, -5 and R0572-1 (EXT_DRIVES with USB_HOST) are not changed. R0568-4 (the board-hash image) is NOT lifted: see A3.3.
+ 3. R0568-1, -2, -3, -4, -5 and R0572-1 (EXT_DRIVES with USB_HOST) are not changed. R0568-4 (the board-hash image) is NOT lifted (his D3 a): see A3.3.
  4. D16.1's "the guest's input (UART0 from the RP2040); the virtual wire (P4); ... src/hal/usbhid/ (no Pi image links a unit before P4)" reads, from A3 on: true of every image built without
     AMINDS_USB_KBD; with it the guest's input is the wire (one source per image, ADR-0034 A5) and exactly the units and files of SPEC 3.10 are linked (R0566's M6 amended by name, SPEC 12.6).
  5. D16.3's clause (c), as R0568 SPEC 10.8 (c) writes it ("the functions reachable from enter_one_cck.part.0 and from the field loop's per-line hand-overs name no usbh_, usb0_ or smp_usb symbol"), is
@@ -110,16 +109,21 @@ A3.2 D2.2'S REFUSALS: R0568-6 LIFTED FOR AMINDS_USB_KBD (THE SESSION'S CHOICE (x
     design, the script masks data addresses, so "SAME" is not read as "no cost"). D16.3's "WHAT THIS DOES NOT COVER" (the shared L2 and DRAM, core 3's broadcast maintenance) is the question the
     criterion asks; for the wire it adds one load of a cache line core 3 writes only per report. [CONV]
 
-A3.3 THE BOARD-HASH IMAGE: NOT LIFTED (his D3; THE SESSION'S CHOICE (A3-iii); D2.2 item 2)
+A3.3 THE BOARD-HASH IMAGE: NOTHING CHANGES IN R0573 (his D3 a, "a: rinvio a P6 (Recommended)", 2026-11-26; THE SESSION'S CHOICE (A3-iii) is only the wording of what stays)
 
- (a) RECOMMENDED, and the text of this draft. R0568-4 stays. Reason, a fact found at Gate 1 and absent from Gate 0's inventory: R0568-2 makes AMINDS_USB_HOST need AMINDS_FLIP_CORE, and ADR-0084 D15.3
-     (src/hal/rpi4/CMakeLists.txt:733-734, "the hash image is built with the flip core off, so the board hash covers the machine R0544's Oracle boots compare") refuses AMINDS_FLIP_CORE with
-     AMINDS_BOARD_HASH. A board-hash image with the USB host therefore needs two ratified decisions amended (D2.2's need of the flip core for that image, and ADR-0084 D15.3) and a configuration that
-     exists nowhere (SMP_CORES + hash + the worker, with U1's core-3 branch placed in an image that has no core-2 branch, smp_entry.S:248-255). That is a design of its own, not a lift. The
-     Oracle-with-typed-input row of the milestone's acceptance is then read where the image P6 ships exists (P6), and at R0573 on the host: the wire against the UART path on recorded frame streams
-     yields identical events, counters and port records (ADR-0070: the record is transport-blind), SPEC 12.8. R-USB-HASHUSB (new) carries it, owner P6.
- (b) IF HE ANSWERS D3 b ("now"): a Gate 1 revision adds an A3.3 (b) text amending D2.2's need of the flip core for the hash image with the wire only, ADR-0084 D15.3 by annotation, U1's branch order for an
-     image without core 2's branch, and a third boot (the hash form) to S3a; the amendments are his by ratification. Nothing of A3.1 or A3.2 changes.
+ R0568-4 stays, and ADR-0090 D2.2's need of the flip core (R0568-2) stays: this amendment changes neither, and no board-hash image carries the wire in R0573. The facts [REPO]: R0568-2
+ (src/hal/rpi4/CMakeLists.txt:858-859) makes AMINDS_USB_HOST need AMINDS_FLIP_CORE; refusal (16) of the same file (:733-734, "the hash image is built with the flip core off, so the board hash
+ covers the machine R0544's Oracle boots compare", ADR-0084 D15.3, docs/adr/0084-flip-core.md:335) refuses AMINDS_FLIP_CORE with AMINDS_BOARD_HASH; R0568-4 is :864-865 ("the hash image must not be
+ perturbed (ADR-0090 D2.2)"). A hash image with the USB host and core 3's worker is therefore a configuration WITHOUT a flip core, which exists nowhere.
+ CORRECTION of revision 1 of this draft, found by the Gate 1 question check (docs/gate1/question_check_gate1.txt, D3 item 4): revision 1 said that image "needs two ratified decisions amended
+ (D2.2 and ADR-0084 D15.3)". That was wrong. D15.3 PRESCRIBES a hash image without the flip core, which is what this configuration is, so D15.3 is KEPT and is not amended (annotated at most, because "the
+ board hash covers the same machine as before" would be re-argued with a live core 3). The text that has to change, and at P6 rather than here, is ADR-0090 D2.2 only: its need of the flip core and its
+ refusal with the hash image; and U1's wording "AFTER the core-2 branch" (docs/adr/0090-native-usb-host-stack.md:307), which in an image without a core-2 branch has nothing to follow. The code does not
+ obstruct it: smp_entry.S:248-258 places core 3's branch under its own #ifdef AM_CORES_USB, independent of the #ifdef AM_CORES_FLIP branch before it.
+ The Oracle-with-typed-input row of the milestone's acceptance (Roadmap v2.4 :441, "on Workbench 1.3's board-hash form") is read at P6, on P6's hash image (not on the image P6 ships); at R0573 the
+ equivalent is shown on the host: the wire against the UART path on recorded frame streams yields identical events, counters and port records (SPEC 12.8); that the [BI] records are then those of the UART
+ path is an inference from where ADR-0070 takes the record (after the bridge, D3, docs/adr/0070-board-hash-against-host-run.md:78-92), not a sentence of ADR-0070 [INF]. R-USB-HASHUSB (new) carries it,
+ owner P6. The cost of the deferral: the configuration's failure to build, or an Oracle FAIL, is found at the milestone's last release.
 
 A3.4 WHAT DOES NOT CHANGE
 
@@ -153,7 +157,7 @@ Amends ADR-0090: D2 item 2 (R0568-6, A3.2); D4 (the K range and K1-K9, U3's clau
 Annotates ADR-0090: D6.4 (the cell rule applied to kbw, kbr, kbt by ADR-0093); D11.4's note on "No SET_IDLE and no SET_PROTOCOL in P3" (they are sent in P4, ADR-0093; A2.6's register row closes).
 Annotates ADR-0088: none needed (no subject added: HID 1.11 is admitted for "the boot keyboard (Appendix F), the class requests (SET_PROTOCOL, SET_IDLE, SET_REPORT)", ADR-0088:42; xHCI 1.2c for the
   OUT data stage).
-Annotates ADR-0084: D15.3 is cited, not amended (A3.3 (a)).
+Annotates ADR-0084: D15.3 is cited, not amended (A3.3).
 Not amended: ADR-0089 and A1; ADR-0074, 0075, 0079, 0081; the Manifest; the Roadmap. (ADR-0075 D5 and ADR-0079 D2.3 are applied to three more cells; ADR-0090 D6.4 already amends the cell rule for four
   cells and ADR-0093 states the three it adds.)
 
@@ -163,7 +167,7 @@ REGISTER (rows this amendment opens, changes or closes)
 
 | row | class | owner | trigger |
 | R-USB-KBD-RANGE (new) | the K range is a second range checked by additive rules; a unit that grows a call outside K1's closed list, or whose object gains storage, fails the check (the fix is a flag or a ratified clause, never an edit of a unit) | P5 (the mouse and joystick units join, or a third range) | P5's Gate 1 |
-| R-USB-HASHUSB (new) | A3.3 (a): the board-hash image with the wire | P6 | the acceptance's Oracle row planned on the image P6 ships |
+| R-USB-HASHUSB (new) | A3.3 (a): the board-hash image with the wire | P6 | the acceptance's Oracle row planned on P6's board-hash image (not the shipped one); ADR-0090 D2.2 and U1's wording amended there |
 | R-DM-PROBE-L | unchanged: no rule-L criterion on the probe image (boot 2) | as recorded | as recorded |
 
 
@@ -181,3 +185,5 @@ REVISION LOG
 ------------
 
 Draft 1 (2026-11-26): this text. Companions: specs/usb_keyboard.md (R0573), docs/adr_0086_a4_draft.txt, docs/gate1/domande.md (D3, D4), docs/gate1_record.md.
+Draft 2 (2026-11-26): his D3 a applied; A3.3 rewritten (the false premise "two ratified texts must change" corrected: D15.3 untouched, the change P6 needs is ADR-0090 D2.2 and U1; refusals cited at
+  src/hal/rpi4/CMakeLists.txt with their lines; "transport-blind" marked as an inference); A3.3 (b) removed (D3 b not chosen).

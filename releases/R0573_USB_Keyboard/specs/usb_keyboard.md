@@ -1,7 +1,7 @@
 SPEC - R0573 *the USB keyboard end to end* (P4 of Native USB Input): Gate 1's technical specification
 =======================================================================================================
 
-Status: revision 1, 2026-11-26, DRAFT for the blind Gate 2. Texts only: nothing was built, run or verified (R0572's verify holds the timing lock), nothing was
+Status: revision 2, 2026-11-26 (the redraft after his D3 a and D4 a, docs/gate1/risposte.md; revision 1 was the same day's first Gate 1), DRAFT for the blind Gate 2. Texts only: nothing was built, run or verified (R0572's verify holds the timing lock), nothing was
   run on the board and none will be by this session. Next: the blind Gate 2 on a fresh Sonnet, then his ratification of the ADR texts (ADR-0090 Amendment A3,
   ADR-0086 Amendment A4, and ADR-0093 - see section 20, O1), BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3).
 Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 model decision (R0573_USB_Keyboard.md "Model"; docs/gate0_research.md section 6): Sonnet for Gates 0-5. No
@@ -12,6 +12,11 @@ Authority (Manifest 11.1): the Manifest, then the Release Document, then this sp
 His decisions that bind it (docs/gate0/risposte.md, verbatim there):
   D1 "a: solo tastiera (Recommended)"  - R0573 is the keyboard alone; mouse and joystick are P5, a release of their own; the Roadmap's sitting plan goes from three to four.
   D2 "a: rinvio a P6 (Recommended)"    - R0573's USB image is the shipped configuration WITHOUT DF1-DF3; the pair USB+drives is planned and read by P6.
+  D3 "a: rinvio a P6 (Recommended)"    - no board-hash boot in R0573; the equivalence is shown on the PC (T-WIRE); P6 reads the board Oracle with the USB keyboard on its own hash image.
+                                       ADR-0090 D2.2's need of the flip core and R0568-4 are NOT changed in R0573.
+  D4 "a: dischetto con la Shell (Recommended)" - the sitting uses a diskette that boots to a Shell from /aminds/disks: his own if he has one, else a Workbench 1.3 copy with the CLI kept
+                                       open that the session prepares for the card only (never committed, no ADF bytes in any evidence; R0470's precedent). Order: select in the F12 menu,
+                                       Ctrl-Amiga-Amiga, the Shell appears, type, Caps Lock twice.
   and, from the milestone: "decisione b" (Circle consult-only), Q1-Q10 and N1-N7 as recommended, "dobbiamo ridurre al minimo e all'essenziale i run sulla board", and his rule of
   2026-11-25 (rule 3): every foreseen failure of a sitting is injected on the PC and shown distinguishable BEFORE an image is delivered.
 
@@ -109,11 +114,18 @@ KB-3.1  AMINDS_USB_KBD (CMake option, default OFF) defines AM_CORES_USB_KBD=1. T
 KB-3.2  R0573-1 (FATAL_ERROR, in the file's form, naming the fix): AMINDS_USB_KBD=ON without AMINDS_USB_HOST=ON is refused - the keyboard is read by core 3's worker. [CONV]
 KB-3.3  R0568-6 (AMINDS_USB_HOST with AMINDS_CORE0_PROBE) is LIFTED for AMINDS_USB_KBD only: the condition becomes AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD, so
         the USB-host-only image keeps the refusal. Reason: the probe's "drain" slot measures what the wire costs core 0 (HK6), which needs the probe and the wire in one image. [ADR-0090 A3.2]
-KB-3.4  R0568-4 (AMINDS_USB_HOST with AMINDS_BOARD_HASH) is NOT lifted in this text. Reason (a finding of this Gate 1, G0's finding G4 incomplete): R0568-2 makes AMINDS_USB_HOST need
-        AMINDS_FLIP_CORE, and ADR-0084 D15.3 (CMakeLists refusal 16, src/hal/rpi4/CMakeLists.txt:733-734) refuses AMINDS_FLIP_CORE with AMINDS_BOARD_HASH ("the hash image is built with
-        the flip core off, so the board hash covers the machine R0544's Oracle boots compare"). Lifting R0568-4 alone therefore builds nothing: a hash image with the USB host needs two
-        ratified decisions amended (ADR-0090 D2.2's need of the flip core; ADR-0084 D15.3) and a configuration that exists nowhere (SMP_CORES + hash + the worker). That is a scope
-        question, put to him as D3 (docs/gate1/domande.md); under the recommended answer (a) the Oracle-with-typed-input row is read at P6 and at R0573 only on the host (KB-12.8, AT-8). [INF, REPO]
+KB-3.4  R0568-4 (AMINDS_USB_HOST with AMINDS_BOARD_HASH) is NOT lifted in R0573 and no board-hash image carries the wire in R0573 (his D3 "a: rinvio a P6 (Recommended)"). The facts [REPO]:
+        R0568-2 (src/hal/rpi4/CMakeLists.txt:858-859) makes AMINDS_USB_HOST need AMINDS_FLIP_CORE; refusal (16) (src/hal/rpi4/CMakeLists.txt:733-734, ADR-0084 D15.3, docs/adr/0084-flip-core.md:335:
+        "the hash image has no presentation window and is built with the flip core off (refused with the option)") refuses AMINDS_FLIP_CORE with AMINDS_BOARD_HASH; R0568-4 is
+        src/hal/rpi4/CMakeLists.txt:864-865 (message: "the hash image must not be perturbed (ADR-0090 D2.2)"). (The root CMakeLists.txt carries none of these refusals.) Lifting R0568-4 alone
+        therefore builds nothing: R0568-2 still demands the flip core and refusal (16) still refuses it with the hash. The image the Roadmap's acceptance needs (Roadmap v2.4 :441, "the board Oracle
+        PASSES on Workbench 1.3's board-hash form with typed input") is a hash image WITH the USB host and core 3's worker and WITHOUT a flip core, a configuration that exists nowhere. CORRECTION of
+        revision 1 (the question check, docs/gate1/question_check_gate1.txt, D3 item 4): revision 1 said "two ratified decisions must be amended (ADR-0090 D2.2 and ADR-0084 D15.3)". That was
+        wrong: the configuration has no flip core, which is exactly what D15.3 prescribes, so D15.3 is UNTOUCHED (at most annotated, because "the board hash covers the same machine as before"
+        would be re-argued with a live core 3). What P6 will have to change is ADR-0090 D2.2 (its need of the flip core, R0568-2, and its refusal with the hash image, R0568-4) and U1's wording
+        "AFTER the core-2 branch" (docs/adr/0090-native-usb-host-stack.md:307), which in an image without a core-2 branch has nothing to follow; plus a new CMake combination, a new justification
+        that the hash is not perturbed by a live core 3 (HK10) and a boot. The code does not obstruct it: smp_entry.S:248-258 places core 3's branch under its own #ifdef AM_CORES_USB, independent
+        of the #ifdef AM_CORES_FLIP branch before it. None of that is R0573's; ADR-0090 D2.2 and R0568-4 stay as ratified. [REPO, INF]
 KB-3.5  The inherited refusals stand unchanged: R0568-1 (USB_PROBE), R0568-2 (FLIP_CORE), R0568-3 (KICKSTART_ROM), R0568-5 (CORES_K); R0572-1 (EXT_DRIVES explicit with USB_HOST) and
         the computed default (EXT_DRIVES OFF when USB_HOST is ON). No refusal is added for the drives: they are refused through USB_HOST. [his D2 a; A3.11]
 KB-3.6  ONE INPUT SOURCE (ADR-0034 A2, A5): with the option, kbd_input_poll has the wire body and NO reference to uart0_getc_nb; without it, the UART body and no reference to the
@@ -144,7 +156,7 @@ KB-4.1  Under AM_CORES_USB_KBD usb_cells_t gains three cells after logr (offsets
         the block is 10,368 bytes. Each cell is 128-byte aligned, a multiple of 128 bytes, ONE (writer, reader) pair, no other object on its lines. [ADR-0075 D5 as ADR-0090 D6.4 and
         Amends row 11 amend it; ADR-0079 D2.3; CONV: the wire's own cells are the log ring's twin, usb_cells.h:70-85, in the same direction]
 KB-4.2  The wire is a byte ring of 512 bytes (102 whole frames and 2 bytes). Indices are free-running uint32; a byte's position is index & 511; free = 512 - (wr - rd). [CONV: sized
-        from KB-6.8's worst report (105 bytes): 4.8 worst reports; the downstream port queue holds 4,096 events, kbd_input.c:57-61, so core 0's drain is never the limit]
+        from KB-6.7's worst report (105 bytes; KB-6.9's arm threshold): 4.8 worst reports; the downstream port queue holds 4,096 events, kbd_input.c:57-61, so core 0's drain is never the limit]
 KB-4.3  Producer (core 3): ldar rd; check room; plain stores into data[]; then ONE stlr of wr advanced by the bytes written, after the data stores. Consumer (core 0): ldar wr; read
         bytes; THEN stlr rd advanced by the bytes consumed. No read-modify-write instruction on any cell (U8). Neither core does cache maintenance on the cells: Normal Write-Back, Inner
         Shareable, coherent (ADR-0090 D6.4). [REPO usb_cells.h:5-12]
@@ -219,7 +231,7 @@ KB-6.4  REPORT. In usbh_pipe_event, for a completion CC_SUCCESS or CC_SHORT on a
         buffer is never read by a unit, and the order "copy, then re-arm" is a rule: the re-armed TD reuses the buffer, G0 HK-F20); (c) am_hid_mount_has(&mnt, ws, pi) false -> counted and
         dropped; (d) kb_rep++; am_hid_report_feed(&rep, copy, 8, keymap, usbh_kbd_cb_key, glue, &hostsink); (e) the LED check (KB-8.2); (f) publish (KB-6.6); (g) the arm decision (KB-6.9). [CONV; REPO]
 KB-6.5  Callbacks. cb_key(ctx, code, down): am_kbd_mcu_key(&mcu, code, down); kb_edge++. cb_host(ctx, fn, down): am_kbd_mcu_host(&mcu, fn, down); kb_edge++. cb_emit(ctx, out): am_packetizer_send(&pk,
-        out). cb_tx(ctx, byte): append to stage[] (the stage holds at most 110 bytes: KB-6.7; a byte beyond stage's 128 is impossible by KB-6.7's bound and is a DEAD "kbd" if it happens: the
+        out). cb_tx(ctx, byte): append to stage[] (the stage array is 128 bytes and holds at most one report's group, 105 bytes (KB-6.7; 110 would be 105 + a 5-byte STATUS, which never shares a call with a report); a byte beyond the array's 128 is impossible by that bound and is a DEAD "kbd" if it happens: the
         check is a runtime guard, as D4's runtime guard is). Frames are counted when a 5th byte completes: stage_fr++. [CONV]
 KB-6.6  PUBLICATION. At the end of each call that can stage frames (mount, unmount, report, dead), the staged group is published as ONE unit: free = 512 - (wr - ldar rd); if stage_n <= free: the
         bytes are stored to data[(wr + i) & 511], then stlr wr; kb_fr += stage_fr; else the whole group is DROPPED: kb_drop += stage_fr, and (reason below) am_hid_report_init(&rep). stage_n = 0.
@@ -349,7 +361,10 @@ KB-10.1 THE TABLES. On the success path of usb_boot_run, after ctl is filled and
         tables into kbt with am_keymap_build(kbt.keymap, AM_KEYMAP_ISO) and am_hostmap_build(kbt.hostmap) (the RP2040's form factor and constants, firmware/rp2040/src/main.c:74, 506-507: "flip to
         AM_KEYMAP_ANSI here if the attached USB keyboard is ANSI"), stores kbt.form, then stlr kbt.magic (KB-4.5). They run once, on core 0, may use memset and the const tables, and are nowhere
         near core 3 (the reason G0 4.2 (i) chose this design: it keeps U4's .rodata == 0 in the worker's objects). On a FAIL path (start = 2) no table is built. No new boot marker is added (the
-        status field's " kb:" is the witness). [CONV; REPO]
+        status field's " kb:" is the witness). Which form factor his keyboard is: question D5 (docs/gate1/domande.md; not yet asked); the ISO constant stands until he answers. What the choice changes is
+        exactly two usages: AM_KEYMAP_ISO adds HID 0x32 -> Amiga $2B and HID 0x64 -> Amiga $30 to the common table (src/hal/usbhid/am_keymap.c:113-116 (k_iso_only) and :130-135; no other entry differs), and
+        the AHRM says the international keyboards "have two more keys that are 'cut out' of larger keys on the USA version ... $30, cut out from the left shift, and $2B, cut out from the return key"
+        (node019A, 8 / Type of Data Received / RAW Keycodes 00-3F) [AHRM, REPO]. [CONV; REPO]
 KB-10.2 THE DRAIN. kbd_input_poll, under AM_CORES_USB_KBD, replaces its UART loop by: w = ldar kbw.wr; r = kbr.rd (core 0's own word, plain load); n = w - r; if n > 16, n = 16; for each of the n
         bytes: am_input_bridge_byte(&g_bridge, kbw.data[(r + i) & 511]); then stlr kbr.rd = r + n; wire_rd += n. The loop is inline in kbd_input_poll (no new function: the component-observation
         groups and the call sites keep their names); the menu's host-group step (am_disk_menu_host_step) follows as today (kbd_input.c:219-224). [CONV: 16 = the PL011 FIFO's depth, so the worst
@@ -403,9 +418,13 @@ KB-12.5 The drain's ELF check (new, R0573's own tests/): in the candidate ELF, k
 KB-12.6 R0566's check row M6 ("no Pi image links a unit", check_usbhid_move.sh:20, :269-289: "until P4, which amends this row by name") is amended by name: with AMINDS_USB_KBD the image links exactly the
         units and files of KB-3.10 and nothing else of src/hal/usbhid/; without it M6 holds as written. [REPO; R0566's own sentence]
 KB-12.7 R0568's check_usbh_refusals.sh gains the rows: R0573-1 fires; R0568-6 is silent with the option and fires without it; R0568-4, R0568-1, -2, -3, -5 and R0572-1 unchanged. [KB-3]
-KB-12.8 THE BOARD-HASH IMAGE. Under D3 a (recommended; his decision) no H image carries the wire at R0573: AT-8's Oracle row is moved to P6 and R0573 shows the equivalent on the HOST (T-WIRE: the same
-        bytes through am_input_bridge_byte directly and through the ring + the wire body yield identical events, counters and port records, so the [BI] records of a typed run are those the UART path
-        gives; ADR-0070: the record is transport-blind). HK10 is NOT-REACHED on the board. If he answers D3 b, the text of ADR-0090 A3.3 (b) and a Gate 1 revision add the H candidate. [INF; question D3]
+KB-12.8 THE BOARD-HASH IMAGE (his D3 a). No H image carries the wire at R0573: AT-8's Oracle-with-typed-input row is P6's, read on P6's board-hash image (not on the image P6 ships: the acceptance
+        reads the Oracle on "Workbench 1.3's board-hash form", Roadmap v2.4 :441; the shipped image has the flip core, the hash image has not). The Roadmap's sitting table put that boot in S3 with P4
+        (:432); with his D1 a and D3 a S3 no longer coincides with R0573, and the row is read where the acceptance is (P6, :430-431). The cost of the deferral, stated: if that configuration does not
+        build or the Oracle FAILs there, it is found at the milestone's last release, before the default switch. R0573 shows the equivalent on the HOST (T-WIRE: the same bytes through
+        am_input_bridge_byte directly and through the ring + the wire body yield identical events, counters and port records). That the [BI] records of a typed run are then those the UART path
+        gives follows from where the record is taken: the sink folds the events port_take yields, after the bridge (ADR-0070 D3, docs/adr/0070-board-hash-against-host-run.md:78-92) [INF: the
+        phrase "transport-blind" is NOT in ADR-0070; it is this text's inference from where the record is taken]. HK10 is NOT-REACHED on the board. [INF; his D3 a]
 KB-12.9 The shipped image kernel8-r0569-shipped.img and the rollback kernel8-r0565-shipped.img are untouched: no default image changes before P6 (AT-2).
 
 
@@ -467,10 +486,10 @@ AT-4  The option builds; R0573-1 fires; R0568-6's lift is exact (KB-12.7); check
 AT-5  T-ENC-K, T-CELLS, T-WIRE, T-KBD, T-K-NAMES, T-DRAIN pass; every foreseen failure of KB-17.4 is injected on the PC and shown distinguishable, or declared NOT SEPARABLE in advance (F14, F33).
 AT-6  The mutants of KB-14.2 killed (survivors argued); the frozen checks amended where they live.
 AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock (/home/francesco/aminds-build/.timing.lock).
-AT-8  S3a (his), read by read_s3a.py (KB-17.3): the keyboard types in a Shell of the disk of his choice (his D4 answer); Caps Lock locks and the guest agrees; the LED follows (his yes/no);
-      the reset combo resets; F12 opens the menu and a swap is made from it; unplugging the keyboard with a key held releases it; rule L holds in every window of Spooky Town with the
-      keyboard attached (criterion); the probe's drain slot is recorded against the UART path's (information). The Oracle-with-typed-input row is NOT read at R0573 under D3 a (KB-12.8).
-      An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release, not a retry).
+AT-8  S3a (his), read by read_s3a.py (KB-17.3): from a diskette that boots to a Shell (his D4 a: KB-17.2) the keyboard types; Caps Lock locks and the guest agrees; the LED follows (his yes/no);
+      the reset combo resets; F12 opens the menu and the swap is made from it; unplugging the keyboard with a key held releases it; rule L holds in every window of Spooky Town with the
+      keyboard attached up to "menu opened" (criterion); the probe's drain slot is recorded against the UART path's (information). The Oracle-with-typed-input row is NOT read at R0573: it is P6's
+      (his D3 a, KB-12.8). An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release, not a retry).
 AT-9  Every HK of section 16 recorded CONFIRMED, REFUTED or NOT-REACHED.
 
 
@@ -490,7 +509,7 @@ HK7   Rule L holds on Spooky Town with USB on and a keyboard attached: lead_min_
 HK8   The receiver delivers every press and release when awake. CONFIRMED by his statement; a loss on the radio is NOT SEPARABLE from F8-class defects only by the identities (I1-I5 hold when the
       loss is upstream of the controller).
 HK9   Hot-plug releases keys: unplugging with a key held gives one STATUS detached frame and the guest's key goes up (his answer; kb_unmount; dm_orphan 0).
-HK10  The Oracle on Workbench 1.3's board-hash form with typed input PASSES and the replay equals the [BI] record. NOT-REACHED on the board at R0573 under D3 a; shown on the host by T-WIRE.
+HK10  The Oracle on Workbench 1.3's board-hash form with typed input PASSES and the replay equals the [BI] record. NOT-REACHED on the board at R0573 (his D3 a: P6 reads it); shown on the host by T-WIRE.
 
 
 17. THE SITTING S3a AND EVERY FORESEEN FAILURE
@@ -502,14 +521,23 @@ HK10  The Oracle on Workbench 1.3's board-hash form with typed input PASSES and 
 
 17.2 THE BOOTS (his table form; one visit; the sheet in Italian is docs/gate1/sitting_plan.md; sha256 of each image at Gate 3). Nothing but the keyboard in the Pi's sockets; the Pico plugged and idle:
   | boot | kernel (folder)                                                                  | log name           | to verify |
-  | 1 | kernel8-r0573-s3a-f/  (AMINDS_USB_HOST + AMINDS_USB_KBD, the shipped configuration, drives off)  | r0573_s3a_f.log    | Spooky Town in DF0: rule L in every window up to "menu opened" (criterion); a few keys pressed during the demo; F12 opens the menu, a swap to the typing disk is made from it; typing in its Shell; Caps Lock twice (guest lock and LED agree); the reset combo; unplug the keyboard with a key held, replug (no stuck key, LED restored); his answers |
+  | 1 | kernel8-r0573-s3a-f/  (AMINDS_USB_HOST + AMINDS_USB_KBD, the shipped configuration, drives off)  | r0573_s3a_f.log    | Spooky Town in DF0: rule L in every window up to "menu opened" (criterion); a few keys pressed during the demo; then, IN THIS ORDER: F12 opens the menu; the typing diskette (17.2a) is selected there (the swap only inserts it); Ctrl-Amiga-Amiga resets the guest; the Shell appears (his answer); typing in it; Caps Lock twice (guest lock and LED agree); the reset combo again; unplug the keyboard with a key held, replug (no stuck key, LED restored); his answers |
   | 2 | kernel8-r0573-s3a-p/  (the same with AMINDS_CORE0_PROBE)                         | r0573_s3a_p.log    | Spooky Town: the probe's "drain" slot recorded against R0562's UART figure; no rule-L criterion on this image (R-DM-PROBE-L); the keyboard counters sane (a real P4 boot) |
-  Rollback: kernel8-r0569-shipped (and kernel8-r0565-shipped). Under D3 b a third boot r0573_s3a_h.log (the hash form) is added by a revision. If R0572's sitting is still pending when the images are
-  ready, the boots may join its visit (his choice at Gate 4; G0 5.3 (5)). Everything the guest shows with a mouse is out: the image reads no mouse or joystick (they are on the RP2040's UART path, not read).
+  Rollback: kernel8-r0569-shipped (and kernel8-r0565-shipped). No third boot: the board-hash boot is P6's (his D3 a, KB-12.8). If R0572's sitting is still pending when the images are
+  ready, the boots may join its visit (his choice at Gate 4; G0 5.3 (5)). Everything the guest shows with a mouse is out: the image reads no mouse or joystick (they are on the RP2040's UART
+  path, not read).
+17.2a THE TYPING DISKETTE (his D4 a). The stock Workbench 1.3 does not leave a Shell open (its startup-sequence ends with LoadWB and endcli: releases/R0531_Lost_Sector/docs/gate0_research.md:150
+  [REPO, quoting the stock disk]). The sitting therefore uses a diskette of /aminds/disks (the card's catalogue: src/hal/rpi4/am_disk_menu.c:499, am_storage_rpi4.h:5) that boots to a Shell without
+  the mouse: (i) one of his own, if he has one and names it; else (ii) a Workbench 1.3 copy whose startup-sequence keeps the CLI open, prepared by the session FOR THE CARD ONLY, as R0470 did
+  (releases/R0470_Input_Integration/docs/gate4_sitting3.md:34-36: the prepared copy, sha 556d722c..., reached "1>"; the original, 921ccb7e..., did not). That copy is a file edit, not code; it is never
+  committed and no ADF byte enters any evidence (the repository keeps ADFs read in place; his D4 a is the yes to this departure, which holds for this copy and this sitting). Its name and sha256 go into
+  the sheet at Gate 3; a Workbench copy's mouse-less desktop is NOT used (the image has no mouse). The F12 menu lists the catalogue and Invio selects (R0569's sitting plan:
+  releases/R0569_Disk_Menu_Long_Names/docs/gate0/sitting_plan.md:29-36 [REPO]); the swap takes effect at the next guest reset (Ctrl-Amiga-Amiga), which is why the order above is fixed.
 
 17.3 THE READER (tests/target/read_s3a.py, R0573's own; criteria written before the sitting, each cause injected on the PC, KB-17.5):
   INVALID (not a reading; the same boot repeated once; a second INVALID stops and he is told): no "[USBH] boot start=" line; two "=== Aminds IMAGE" lines (the board rebooted); the banner lacks
-    " usb-host=on usb-kbd=on" (wrong image); a wrong sha in the banner; capture late (the banner or an initial SD line missing); the log ends before two minutes without FATAL; the log unreadable (exit 2).
+    " usb-host=on usb-kbd=on" (wrong image); a wrong sha in the banner; capture late (the banner or an initial SD line missing); the log ends before two minutes without FATAL; the log unreadable (exit 2); the swap's log line does not name the sheet's diskette, or no reset follows the swap (F36, F38); his answer
+    "la Shell e' comparsa" = no with the keyboard otherwise healthy (the diskette or the order, not the keyboard: F37; the typed-text and Caps Lock rows are then not a reading).
   FAIL (valid and failed: not repeated): "dead" or FATAL or "WARNING flip-mbox"; boot 1: kbd_present false at the end; kb_rep == 0; kb_prot ok == 0 on the interface that types (HK1); kb_short > 0
     (HK3); any of I1-I5 violated; kb_drop > 0 with one keyboard; dm_orphan > 0; stk > 4,096 (HK5); rule L violated in a window before "menu opened" (HK7); his "tastiera accesa, associata e usata" = no; "nessun
     tasto bloccato" = no; "il guest e il LED concordano" = no. Boot 2: banner and counters sane only.
@@ -552,6 +580,15 @@ HK10  The Oracle on Workbench 1.3's board-hash form with typed input PASSES and 
   F33 the receiver asleep or its radio dropping a key: NS from a device-side loss; his answer (HK8).
   F34 rule L fails in boot 1: a FAIL (criterion); the probe's slots (boot 2) say where; it is the board's answer, a corrective release; not repeated.
   F35 core 3 hung without DEAD: NS in the log except by "polls" not advancing (the existing stall trigger); keys held stay down (KB-9.5, R-USB-KBD-STALL).
+  F36 (his D4 a) the wrong diskette is selected in the menu (another title): fake menu outcome; the swap's log line names a diskette other than the sheet's; INVALID (not a keyboard reading);
+      the reader compares the name [Gate 3 reads the exact line the image prints at a swap; R0569's plan names "la riga del caricamento col nome intero"].
+  F37 the card's copy is not the prepared one (the stock Workbench 1.3, which leaves no Shell, or a stale copy) or the diskette boots to something else: the log may carry the same name: separable
+      only if the loading line prints the diskette's hash (R0470's image did: gate4_sitting3.md:34-36; Gate 3 reads whether this image's line does), else NOT SEPARABLE from F38 in the log and told
+      apart by his answer "la Shell e' comparsa si/no" and the diskette's name; reported INVALID, not a keyboard FAIL (the sheet states this in advance).
+  F38 the order is wrong (Ctrl-Amiga-Amiga before the selection, or no reset after it): a RESET frame counted with no swap line before it,
+      or a swap line with no RESET frame after it; the guest restarts Spooky Town or stays in it; INVALID; the sheet prints the order and the reader checks it.
+  F39 (his D5, if asked) the form factor in the table is not his keyboard's: the table is data and the log cannot show it; NOT SEPARABLE by the log; his observation of the two keys ($30 beside the
+      left Shift, $2B beside Return on an ISO keyboard) is information, never a FAIL.
 
 17.5 The injections are R0573's own: tests/target/inject_s3a.py with a table printed as R0572's rule3_injections.txt is ("62 of 62" is the form); a reader defect found by an injection is fixed and
   recorded before the images are delivered.
@@ -569,8 +606,8 @@ R-USB-KBD-LEDDEV       (new, informational) KB-8.7, F14. Trigger: his "il LED se
 R-USB-KBD-STALL        (new) KB-9.5, F35: a core-3 hang without DEAD leaves keys down. Owner P6; trigger: a "polls" stall trigger seen with a key held.
 R-USB-KBD-DROP         (new) KB-6.6: a drop with a Caps Lock edge leaves the unit's and the guest's locks different. Trigger: kb_drop > 0 on any capture.
 R-XD-USBXD             (R0572's) owner P6 by his D2 a; trigger: the image carrying both is planned (ADR-0086 A4.5).
-R-USB-HASHUSB          (new, from D3) the board-hash image with the wire: needs ADR-0090 D2.2's FLIP_CORE need and ADR-0084 D15.3 amended (KB-3.4). Owner P6 (D3 a) or R0573 (D3 b).
-
+R-USB-HASHUSB          (new, from his D3 a) the board-hash image with the wire: needs ADR-0090 D2.2 (its need of the flip core and its refusal with the hash image) and U1's wording changed, a new
+                       CMake combination and a new justification that the hash is not perturbed by a live core 3 (HK10); ADR-0084 D15.3 is untouched (annotation at most). Owner P6 (KB-3.4, KB-12.8).
 
 19. GATE 3'S ORDER OF WORK, AND THE CORRECTIONS OWED
 -----------------------------------------------------
@@ -584,23 +621,27 @@ R-USB-HASHUSB          (new, from D3) the board-hash image with the wire: needs 
   (IDT bit 6, TRT 17:16 with 0 none, 2 OUT, 3 IN). Gate 3 corrects the three comments where the encoders are edited anyway; T-ENC-U's goldens carry values, not pages. [REPO, PRIMARY]
 19.3 If Gate 3 finds that the units' objects contain a call this text did not foresee (a clone, a helper, a memset in spite of KB-3.10's flags), it stops and records it: the fix is a flag or a
   rule-set clause ratified by him, never an edit of a unit and never a silent widening of K1.
-19.4 If the H candidate's configuration (D3 b) were chosen, a Gate 1 revision is needed first; Gate 3 does not improvise it.
+19.4 Should a board-hash image with the wire be wanted before P6 (his D3 a says it is P6's), a Gate 1 revision is needed first; Gate 3 does not improvise it.
 
 
 20. OPEN POINTS
 ---------------
 
-O1  ADR-0093 (the virtual keyboard MCU and the wire: its decisions are this text's sections 3-11 with the grades above; its Amends table: ADR-0034 A2.4's rows (the packet contract sections 1, 3, 6;
-    ADR-0034 D4's link text; ADR-0068 D4 and A1.D3; ADR-0079 D2.3; ADR-0090 D6.1, D6.3, D6.4, D11.2-D11.4, D12, D13, D14.1, D14.3, the register) is NOT drafted by this Gate 1 pass: it was not in
-    the assignment (the assigned drafts are ADR-0090 A3, which carries D4 and D2.2, and ADR-0086 A4). It is a mechanical derivation of sections 3-13 plus the conventions table of section 7;
-    without it the blind Gate 2 has no ADR to ratify for the wire. The coordinator decides: draft it at Gate 1 (this session can) or fold it into A3.
-O2  D3 (docs/gate1/domande.md): the hash row. KB-3.4, KB-12.8. Written under the recommended answer; a revision follows a different one.
-O3  D4 (docs/gate1/domande.md): the typing disk. The image reads no mouse (the mouse and joystick are on the RP2040's UART path, which the wire image does not read), so the typed-text and Caps Lock
-    rows of AT-8 need a disk that boots to a Shell or a prompt without one; which disk of his catalogue does that is his knowledge, not a source's. Boot 1's step list names it as a placeholder.
+O1  ADR-0093 (the virtual keyboard MCU and the wire: its decisions are this text's sections 3-11 with the grades above) is DRAFTED: docs/adr_0093_draft.txt (D1-D17; its Amends table: ADR-0034
+    A2.4's rows (the packet contract sections 1, 3, 6; ADR-0034 D4's link text; ADR-0068 D4 and A1.D3; ADR-0079 D2.3; ADR-0090 D6.3, D6.4, D11.2-D11.4, D12, D13, D14.1, D14.3, the register) and
+    ADR-0090 D14.4 ("Core 0 reads nothing of USB per line (D16.3)", docs/adr/0090-native-usb-host-stack.md:900), an ANNOTATION: in a wire image core 0 reads g_usb_cells per kbd_input_poll call,
+    KB-10.2, admitted for D16.3's clause (c) by A3.2 (5)). ADR-0090 D6.1 (the DMA block) is CITED, NOT amended: the OUT data stage uses immediate data and no buffer (KB-7.6; A3.4). It goes to
+    the blind Gate 2 with sections 3-13 and 14-17 of this text.
+O2  D3: ANSWERED a (docs/gate1/risposte.md): KB-3.4, KB-12.8, AT-8, R-USB-HASHUSB written under it.
+O3  D4: ANSWERED a: 17.2a, AT-8, F36-F38; the diskette's name (his own, or the prepared copy's) and sha256 go into the sheet at Gate 3.
 O4  The K range (KB-5.2) may be read by the blind Gate 2 as a change of the rule set's contract (G0 6); the stated consequence is a return to Gate 1.
 O5  ADR-0086 A4 is drafted against A3 as it stands on origin/r0572-gate0 (not in main): if R0572 does not merge first, the letter and A3.11's text change (A4 header).
-O6  The questions of docs/gate1/domande.md carry figures and premises: under his rule of 2026-11-25 they go through a fresh agent's check before reaching him (the coordinator's step; not run here).
+O6  The questions went through a fresh agent's check (docs/gate1/question_check_gate1.txt) and its corrections are applied here. D5 (the ISO/ANSI keymap, docs/gate1/domande.md) has NOT: it
+    goes through that check before it reaches him.
 O7  The two-keyboard ring guarantee (KB-6.8) is by arithmetic on one interface; a keyboard with two boot interfaces (rare) shares it; R-USB-KBD-MULTI.
 O8  HK1's reading of a STALL behind the TT cannot separate a device STALL from a reflected error (KB-7.5); the receiver's behaviour decides.
 O9  Gate 3 reads, and does not guess here: the J_HUBCHG control-error path for a halted EP0 (KB-8.5); the exact err-record grammar for steps 17-19 (R0568 SPEC 7.2); whether the H or probe configurations
     accept USB_KBD in CMake exactly as stated (KB-3.3).
+O10 D5 (his keyboard's form factor, ISO or ANSI; KB-10.1): open, unasked; the ISO constant stands until he answers; F39.
+O11 ADR-0093's "For the coordinator" items 4-6 (ADR-0068 A1.D3's annotation; the wording of the packet contract's amended sections; the contract's reserved reverse channel) are stated as drafted and OPEN for
+    the blind Gate 2 (docs/gate1_record.md section 8).
