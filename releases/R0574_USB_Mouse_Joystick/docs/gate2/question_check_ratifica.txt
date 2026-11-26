@@ -36,7 +36,7 @@ Errori e omissioni
 - E7. Gergo e rumore di processo (da Francesco, non sviluppatore): punto 4 (K3, usb_kbd.c, "recinto", DEAD, "liste"), punto 6 (W8, W9, "involucro"), punto 7 (dettaglio del caso C-A), la sezione IL GATE 2 (numeri C/N); i nomi A4-N.. sono utili solo come riferimento. Il foglio sotto li riduce.
 - Verificato e a posto: esattamente una opzione (Recommended); l'opzione c elenca il costo (R0574 ferma, terzo Gate 2, nessun codice).
 
-2. FOGLIO CORRETTO (ricerca di brevita': 52 righe contro 55, meno gergo; stesse decisioni, ciascuna con il suo perche')
+2. FOGLIO CORRETTO (stesse decisioni, ciascuna con il suo perche'; meno gergo; non e' piu' corto di molto: tutte le decisioni vanno dette)
 
 R0574 (il mouse e il joystick USB): foglio di ratifica
 ======================================================
