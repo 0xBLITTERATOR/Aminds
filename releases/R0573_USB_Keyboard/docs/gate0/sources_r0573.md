@@ -2,13 +2,13 @@ R0573 GATE 0 - SOURCES READ, THEIR PINS, AND WHAT EACH CARRIES
 ==============================================================
 
 Date 2026-11-26. Local copies stay OUTSIDE the repository (ADR-0088 S7), under /home/francesco/aminds-build/ref-notes-usb/ and the AHRM cache named below. Only short attributed
-extracts are in docs/gate0_research.txt. Hashes: those ADR-0088 S1 pins; the two this session RECOMPUTED are marked. Grades: ADR-0088 (S1 primary, S2 hypothesis-grade implementations, S3 vendor
+extracts are in docs/gate0_research.md. Hashes: those ADR-0088 S1 pins; the two this session RECOMPUTED are marked. Grades: ADR-0088 (S1 primary, S2 hypothesis-grade implementations, S3 vendor
 secondary), Manifest 4.3.1 (Authorized Technical Ground Truth), "[REPO]" this repository. "Carries" = the claims the record rests on it for; nothing is cited for a claim it does not carry.
 
 1. AUTHORIZED TECHNICAL GROUND TRUTH (Manifest 4.3.1)
 
 1.1 Amiga Hardware Reference Manual, 3rd edition (ISBN 0-201-56776-8), ADCD 2.1 HTML cache at /home/francesco/ahrm_adcd21 (745 node*.html files, ISO-8859-1; the project's earlier
-    records call the same cache "ahrm_full", 745 nodes). Not hashed here (a directory); the sweep, its count and every node's disposition are in gate0_research.txt 1.1. Searched with
+    records call the same cache "ahrm_full", 745 nodes). Not hashed here (a directory); the sweep, its count and every node's disposition are in gate0_research.md 1.1. Searched with
     LC_ALL=C /bin/grep -a (Gate 0 protocol A-iv-bis); contexts printed by separate commands (A-iv-quinquies). Nodes read in full for this record and what they carry:
       node0172  Appendix G opener: KCLK/KDAT, open collector, pull-ups                              node0173  G / Keyboard Communications: handshake, 85 us, rotation, 60 us per bit
       node0174  G / Keycodes: the 7-bit code and the flag, worked example                           node0175  G / Caps Lock Key (whole text)

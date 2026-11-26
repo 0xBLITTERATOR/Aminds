@@ -11,11 +11,11 @@ Standing: Gate 0 of a release (Manifest v2.2 section 11; Roadmap v2.4 section 9B
   none will be: the board is Francesco's alone.
 Non-normative where it disagrees with the Manifest, the Roadmap, a ratified ADR or the active state file (section 11.1).
 
-Files of this record (all under releases/R0573_USB_Keyboard/; the coordinator renames .txt to .md):
-  docs/gate0_research.txt     this record (cited "R0573 G0 n.m")
-  docs/gate0/domande.txt      the questions for Francesco (Italian)
-  docs/gate0/sources_r0573.txt the sources read, their pins, what each carries
-  R0573_USB_Keyboard.txt      the Release Document draft
+Files of this record (all under releases/R0573_USB_Keyboard/):
+  docs/gate0_research.md     this record (cited "R0573 G0 n.m")
+  docs/gate0/domande.md      the questions for Francesco (Italian)
+  docs/gate0/sources_r0573.md the sources read, their pins, what each carries
+  R0573_USB_Keyboard.md      the Release Document draft
 
 Grades, as R0568's: [PRIMARY] a source ADR-0088 S1 makes primary (xHCI 1.2c, USB 2.0, HID 1.11, HID Usage Tables 1.7), read at the cited page;
   [AHRM] the Amiga Hardware Reference Manual, 3rd edition, which Manifest 4.3.1 makes Authorized Technical Ground Truth, read in the ADCD 2.1 HTML cache
@@ -46,7 +46,7 @@ Grades, as R0568's: [PRIMARY] a source ADR-0088 S1 makes primary (xHCI 1.2c, USB
   - "dobbiamo ridurre al minimo e all'essenziale i run sulla board" (the sitting rule).
   - "Default images byte-identical until P6" (U8; ADR-0086 D8's precedent): every P4 addition sits behind a build option, off by default.
   - His open decision, named by the state file: "P5 (mouse and joystick) may merge into P4 (his decision at P4's Gate 0)". It is question D1 of
-    docs/gate0/domande.txt. This record plans for it both ways (section 4.10).
+    docs/gate0/domande.md. This record plans for it both ways (section 4.10).
 
 0.3 What earlier ratified texts and records OWE to P4. This is the P4 inventory; each line is a thing P4 must do, with where it is owed.
   O1  ADR-0034 A2.4's table [REPO docs/adr/0034-keyboard-serial-input-and-external-input-offload.md, A2.4], rows that name P4:
@@ -592,7 +592,7 @@ R9  Two sittings of S3's kind needed if P5 is not merged (question D1): stated.
     HK8 the receiver delivers every press and release when awake;  HK9 hot-plug releases keys;  HK10 the Oracle on H with typed input PASSES and the replay equals the [BI] record.
 
 
-9. THE QUESTIONS FOR FRANCESCO: docs/gate0/domande.txt (Italian). D1: whether P5 merges into P4 (and how). D2: whether R0573's USB image carries DF1-DF3 (the pair R-XD-USBXD) or P6 plans it. Everything else (the ring's size and
+9. THE QUESTIONS FOR FRANCESCO: docs/gate0/domande.md (Italian). D1: whether P5 merges into P4 (and how). D2: whether R0573's USB image carries DF1-DF3 (the pair R-XD-USBXD) or P6 plans it. Everything else (the ring's size and
   overflow rule, SET_IDLE's value, the order of the class requests, the wire's cell, the amendment of the worker rule set, the option's name, the boots) is the session's choice under "ok avvia automaticamente e non
   chiedermi conferma", written into the ADR as [CONV] and ratified by him with the ADR, before any code.
 

@@ -1,7 +1,7 @@
 R0573 - NATIVE USB INPUT, P4: THE KEYBOARD END TO END (the virtual keyboard MCU on core 3, the virtual wire, F12, the Caps Lock LED, hot-plug)
 ===========================================================================================================================================
 
-Status (2026-11-26, Gate 0 DONE; DRAFT): docs/gate0_research.txt; the questions docs/gate0/domande.txt (D1: does P5 merge; D2: does the USB image carry DF1-DF3); the sources docs/gate0/sources_r0573.txt.
+Status (2026-11-26, Gate 0 DONE; DRAFT): docs/gate0_research.md; the questions docs/gate0/domande.md (D1: does P5 merge; D2: does the USB image carry DF1-DF3); the sources docs/gate0/sources_r0573.md.
 Branch r0573-gate0 from origin/main 309cece5. No src/ change; nothing built, run or verified (R0572's verify holds the timing lock); nothing on the board. Next: his answers to D1 and D2, then Gate 1 (the ADR, the
 specification, the sitting plan, texts only), then the blind Gate 2, then his ratification, BEFORE ANY CODE (ADR-0034 A2.4).
 
@@ -9,7 +9,7 @@ Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P4 of six (Ro
 Drives and Disk Menu, R0573 P4.
 
 Model. Decided once at Gate 0 (rule 10; Q10 a): Sonnet 5.5 at Gates 0 to 5; the blind Gate 2 on a fresh Sonnet reviewer; one named escalation (an unexplained rule-L, structure-check or hot-loop finding goes alone to
-gate-deep-investigation). Gate 0 ran on Sonnet 5.5, the model in force: no deviation. Reason and the arguable point (the worker rule set's amendment): docs/gate0_research.txt section 6.
+gate-deep-investigation). Gate 0 ran on Sonnet 5.5, the model in force: no deviation. Reason and the arguable point (the worker rule set's amendment): docs/gate0_research.md section 6.
 
 WHAT OPENS IT
 - Roadmap v2.4 section 9B, P4's row, approved by him 2026-11-22 ("a: approvo (Recommended)"; N1-N7 "a: tutte raccomandate (Recommended)"; N2 a: the virtual wire is born in P4).
@@ -30,7 +30,7 @@ SCOPE (proposed; the ADR and the spec at Gate 1 are the texts)
 4. Host proofs (R0573's own tests/): T-ENC-K (the OUT data stage and the class requests' TRB literals against the spec's hand-derived values), T-WIRE (the ring; the wire against the UART path on recorded frame
    streams, events, counters and port records), T-KBD (the glue against R0568's fake xHCI extended with a keyboard device: sequences, STALLs, timeouts, removal, DEAD, coalesced LED, ErrorRollOver, first report
    holding a key, F12, two keyboards), T-CELLS and T-ID (the option OFF byte-identical), the ELF checks with their self-test mutants, the mutants of the new code, the sitting reader with every foreseen cause injected.
-5. Sitting S3a (his): three boots, one visit (the candidate, the hash image, the core-0 probe image; docs/gate0_research.txt 8.2), read by tests/target/read_s3a.py. With D1 b or c the mouse and the joystick are
+5. Sitting S3a (his): three boots, one visit (the candidate, the hash image, the core-0 probe image; docs/gate0_research.md 8.2), read by tests/target/read_s3a.py. With D1 b or c the mouse and the joystick are
    added to the same boots.
 
 OUT OF SCOPE
@@ -52,7 +52,7 @@ ACCEPTANCE (proposed; final at Gate 1)
         reachable from core 0's per-line functions" amended by name (the drain reads a usb_cells_t member) and its amended form holds.
 - AT-4  The option builds; its refusals fire (the wire with the UART path, without USB_HOST, with the drives); check_usb_worker.sh (amended U3/U4) with its self-test, the den and flip scans, the amended drain checks,
         check_rpi4_boot_image.sh, check_usbhid_move.sh (M6 amended) pass on its ELF.
-- AT-5  T-ENC-K, T-WIRE, T-KBD, T-CELLS pass; every foreseen failure of docs/gate0_research.txt 8.4 injected on the PC and shown distinguishable (or declared not separable in advance).
+- AT-5  T-ENC-K, T-WIRE, T-KBD, T-CELLS pass; every foreseen failure of docs/gate0_research.md 8.4 injected on the PC and shown distinguishable (or declared not separable in advance).
 - AT-6  The mutants of the new code killed (survivors argued); the frozen checks amended where they live.
 - AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock.
 - AT-8  S3a (his): read_s3a.py prints PASS on the three logs: the keyboard types; Caps Lock locks and the guest agrees; the LED follows (his yes/no); the reset combo resets; F12 opens the menu and a swap is made
@@ -60,10 +60,10 @@ ACCEPTANCE (proposed; final at Gate 1)
         the keyboard attached; the core-0 probe's drain figure is recorded against the UART path's. An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release).
 - AT-9  Every HK1-HK10 recorded CONFIRMED, REFUTED or NOT-REACHED.
 
-SITTING. S3a, one visit, three boots (docs/gate0_research.txt 8.2); his table form (kernel, log name, outcome to verify) at Gate 1. Rollback: kernel8-r0569-shipped. Batching: joins R0572's visit if it has not been held when the
+SITTING. S3a, one visit, three boots (docs/gate0_research.md 8.2); his table form (kernel, log name, outcome to verify) at Gate 1. Rollback: kernel8-r0569-shipped. Batching: joins R0572's visit if it has not been held when the
 images are ready (his choice at Gate 4).
 
-DEPENDENCIES (docs/gate0_research.txt section 5)
+DEPENDENCIES (docs/gate0_research.md section 5)
 - R0568 and everything before it: FROZEN, in main (no wait).
 - R0572 (External Drives P3: the F12 tabs, the drive lights), open, in Gate 3-4, not integrated: disjoint in src/ and in main.c's hunks; shares the root CMakeLists.txt's verify DEPENDS line,
   tests/check_component_observation.sh, tests/r0542_frozen_view.py, tools/check_rpi4_boot_image.sh, the neighbourhood of the AMINDS_USB_HOST block in src/hal/rpi4/CMakeLists.txt, docs/adr/0086 (A3 is
@@ -74,7 +74,7 @@ DEPENDENCIES (docs/gate0_research.txt section 5)
 
 GATES
 | Gate | state | model | record |
-| 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.txt, docs/gate0/ |
+| 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | next (after his D1, D2) | Sonnet | the ADR draft, specs/, docs/gate1/ |
 | 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0572's freeze-merge | Sonnet | docs/gate3_record |
