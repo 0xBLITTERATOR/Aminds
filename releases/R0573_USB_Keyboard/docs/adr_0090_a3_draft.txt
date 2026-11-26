@@ -1,0 +1,183 @@
+AMENDMENT A3 (R0573) - the keyboard's six units on core 3 under a second rule set (the K range); R0568-6 lifted for the keyboard option; rule L's clause (c) amended by name
+=======================================================================================================================================================================
+
+Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.txt and the ratified ADR-0090 with A1 and A2, and
+  not the drafter's reasoning), then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4's sentence; Manifest 6.3). Placed, once ratified, at the end of docs/adr/0090-*.md as the section
+  "AMENDMENT A3", below Amendment A2 (A1's and A2's form), with the dated notes of the table below placed inline at R0573's Gate 3.
+  What is his already (premises, not reopened): ADR-0090 RATIFIED 2026-11-23, A1 2026-11-24, A2 2026-11-25 ("a: ratifico (Recommended)"); ADR-0034 Amendment A2 (variant D; "the Pi decodes
+  HID on core 3"); his D1 "a: solo tastiera (Recommended)" and D2 "a: rinvio a P6 (Recommended)" of 2026-11-26 (docs/gate0/risposte.md); "Default images byte-identical until P6" (U8).
+  What the session chose inside those, each marked THE SESSION'S CHOICE where it stands: (A3-i) a SECOND RANGE and rule set instead of relaxing U3, U4, U6, U10 (A3.1); (A3-ii) the glue's four
+  callbacks as the only function addresses (K3); (A3-iii) R0568-4 not lifted (A3.3, question D3).
+  Put to him as genuinely open (docs/gate1/domande.txt, in Italian): D3 (the board-hash image with the wire: scope) - this text is written with the recommended answer (a); D4 (the typing
+  disk) does not touch this amendment.
+Date: 2026-11-26.
+Release: R0573 (P4 of Native USB Input).
+Form: an amendment of ADR-0090 in A1's and A2's shape: ratified text (D2.2's refusals, D4's rule set, D16's "does not change" and its rule-L clause) corrected by the fact that P4 puts code on core 3
+  and one line on core 0 that the ratified text did not foresee. Not a new ADR: the subjects are ADR-0090's. The new subject (the virtual keyboard MCU and the wire) is ADR-0093's (specs/
+  usb_keyboard.txt sections 3-13 are its content; its text is the open point O1 of the specification).
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (docs/gate0_research.md section 6; Q10 a: "P4, P5 and P6 run Sonnet, with Opus only if their own Gate 0 finds new architecture
+  or state"). NO DEVIATION. The one place this text marks as arguable (A3-i: whether a second range is a change of the rule set's CONTRACT rather than of its list) is stated to the blind Gate 2
+  in advance, with the consequence: if the reviewer finds it IS a change of contract the release returns to Gate 1 and the model for the redraft is the coordinator's recorded decision (G0 6).
+
+Citation forms are ADR-0090's. "SPEC" = specs/usb_keyboard.txt (R0573), "KB-n.m" its statements; "R0568 SPEC n" = releases/R0568_USB_Enumeration/specs/usb_host.md revision 7. Line numbers of the code
+are at 309cece5. Grades: [PRIMARY], [REPO], [INF], [CONV], [OBS] as ADR-0090's.
+
+
+CONTEXT
+-------
+
+1. WHAT D4 SAYS. The worker's range is "the code reachable from usbh_worker_step by direct branches (clone suffixes resolved), plus smp_usb_worker.S", checked on the linked ELF. U3: every direct branch
+   target that leaves its function is a function whose name begins usbh_ and which is defined in one of the four worker units; no memset, memcpy or compiler helper. U4: the four units include only
+   <stdint.h>, <stddef.h>, <stdbool.h>, <stdatomic.h>, usb_host.h, usb_host_hw.h and usb_cells.h; none names aminds/ ...; and every section named .rodata* in the four objects has size 0. U6: no br
+   and no blr in the range. U10: every adrp lies in usbh_dma or usbh_state, none in .rodata. U12: the static stack chain at most 4,096 bytes. [REPO docs/adr/0090-*.md D4]
+2. WHAT P4 ADDS. ADR-0034 Amendment A2 (variant D) puts the keyboard's six portable units on core 3: am_hid_report, am_kbd_state, am_packetizer, am_hid_mount (the per-report units) and am_keymap,
+   am_hostmap (the tables), unchanged ("No unit, no constant, no type changes", A2.2 (3)). [REPO src/hal/usbhid/]
+3. WHAT BREAKS (Gate 0 found three clauses; Gate 1 reading the units' objects' source finds the fourth and the fifth):
+   (a) U3: the units' functions and their statics are not named usbh_;
+   (b) U4: they include aminds/am_packet.h and their own headers;
+   (c) U4's .rodata clause: am_keymap.c holds two static const tables (k_common, k_iso_only) and uses memset (am_keymap.c:16, 113, 119, 125, 151) [REPO];
+   (d) U6: the units call THROUGH FUNCTION POINTERS by construction - am_hid_report_feed calls on_key and on_host, am_kbd_state's emit calls the emit callback, am_packetizer_send calls tx
+       (am_hid_report.h:36-44, am_kbd_state.h:41-46, am_packetizer.c:23-25) [REPO]; each is a blr, which U6 forbids;
+   (e) U10: the glue must hand the units four callbacks, so it forms four function addresses (adrp into .text), which U10 forbids (its allow-list is usbh_dma and usbh_state).
+   Gate 0 settled (c) alone: core 0 builds the two 256-byte tables (am_keymap_build, am_hostmap_build) at initialisation, before core 3 starts, into a cell core 3 reads (SPEC 4.1, 10.1), so the
+   per-report units contain no table and no memset and U4's ".rodata size 0" stays word for word. (a), (b), (d), (e) remain.
+4. THE ALTERNATIVES CONSIDERED [CONV, B-i]:
+   (i) relax U3, U4, U6, U10 in place for the whole range: rejected. It removes "closed call graph" and "no indirect call" from the code that talks to the controller, to admit about 300 bytes of
+       keyboard logic, and the rule set's value is that it is uniform.
+   (ii) keep the units off core 3 and put the virtual MCU on core 0: rejected by ADR-0034 A2 itself (variant D: "decoded on core 3") and by Roadmap v2.4 9B ("core 3 to the USB stack").
+   (iii) change the units to avoid function pointers: rejected: A2.2 (3) forbids editing them, and the RP2040 firmware builds from the same sources.
+   (iv) THE CHOICE: a second range and a second rule set, additive: the worker's U1-U12 are untouched for the worker's code; a closed list of entry points ends the worker's range; the units and the
+        glue are checked by their own rules K1-K9, which are stricter than U3, U4, U6, U10 in the places the units can be (every indirect call is located and counted; every callback target is one of
+        four named functions), and equal to U5, U7, U8, U9, U11, U12 elsewhere (they apply to the union).
+
+
+DECISIONS
+---------
+
+A3.1 THE K RANGE AND ITS RULES K1-K9 (THE SESSION'S CHOICE (A3-i); D4)
+
+ The K range. The glue file usb_kbd.c (SPEC 2) defines extern functions all named usbh_kbd_*; they are the K range's ENTRY POINTS, and the worker's range ENDS at a direct call to any of them (U3's
+ sentence gains the clause: "or a function whose name begins usbh_kbd_ and which is defined in usb_kbd.c, whose closure is the K range of A3.1"). The K range is the closure of the entry points over
+ direct branches AND over the targets K3 names for indirect calls. Objects: usb_kbd.o, am_hid_report.o, am_kbd_state.o, am_packetizer.o, am_hid_mount.o. am_keymap.o and am_hostmap.o are linked but are
+ core 0's (SPEC 10.1) and lie in no range: a function of theirs reachable from either range is a K1/U3 failure. [CONV]
+ tests/check_usb_worker.sh (with tests/usb_worker_scan.py and --selftest) gains the K rows beside U1-U12; one fixed list, one line per rule, [PASS]/[FAIL]; the exit codes are unchanged.
+
+  K1  CLOSED CALL GRAPH. Every direct branch target that leaves its function, in the K range, is a function defined in usb_kbd.o or in one of the four unit objects, or one of a closed list of worker
+      functions named LITERALLY in the check (the glue's calls back into the worker: usbh_log, usbh_job_push, usbh_job_queued, usbh_pipe_arm, usbh_hw_now; the list is fixed at Gate 3 from the glue's
+      actual calls, each name with its reason in the check, and a name outside it is a failure). No memset, memcpy or compiler helper is reached (-fno-tree-loop-distribute-patterns and -mno-outline-atomics
+      are in the objects' flags, K5).
+  K2  INDIRECT CALLS. br and blr appear only inside the four unit objects, at a fixed LITERAL count per function (am_hid_report_feed and its statics; the emit function of am_kbd_state and the functions that
+      call it; am_packetizer_send), the counts being read from the unit sources at Gate 3 and written into the check as U5's constants are; usb_kbd.o contains none. A br is a failure anywhere
+      (-fno-jump-tables, -fno-tree-switch-conversion: no jump table).
+  K3  CALLBACK CLOSURE. The function addresses formed in the K range (an adrp of a .text page with its add, or an adr) are EXACTLY the four static functions usbh_kbd_cb_key, usbh_kbd_cb_host,
+      usbh_kbd_cb_emit and usbh_kbd_cb_tx, formed in usbh_kbd_init and nowhere else; the unit objects form none. Consequence: the target of every blr counted by K2 is one of the four, by
+      construction, and the K range's call graph is closed over them.
+  K4  NO STATIC STORAGE, NEUTRAL INCLUDES. Every section named .rodata*, .data* or .bss* of usb_kbd.o and of the four unit objects has size 0 (objdump -h; all state lives in usbh_state, SPEC 4.7-4.8);
+      usb_kbd.c includes only U4's list, aminds/am_packet.h and the four unit headers, and names none of U4's forbidden names (uart0_, am_fb_, am_audio_, am_storage_, am_sd_, mmu_, am_pmu_, am_machine,
+      pcie_rpi4, usb0_, smp_rpi4, mbox, g_mbox, and aminds/ other than am_packet.h). The unit objects' own includes (am_packet.h, am_keymap.h, the unit headers) are the same list by their source
+      (T-STRUCT-K).
+  K5  FLAGS. The five objects were compiled with -fno-lto, -mno-outline-atomics, -fno-jump-tables, -fno-tree-switch-conversion and -fno-tree-loop-distribute-patterns (read from the build's command
+      lines). [CONV: the fifth stops a clear or copy loop of a unit from becoming a memset or memcpy call, which K1 would then fail; a K1 finding is resolved by a flag or a ratified clause, never
+      by an edit of a unit]
+  K6  THE UNION. U5 (system registers), U7 (cache maintenance), U8 (no exclusives, no LSE), U9 (no peripheral address) and U11 (never prints, never configures) hold over the UNION of the worker's range
+      and the K range, unchanged; U2 is the assembly's and unchanged.
+  K7  ADDRESSES FORMED. Every adrp of the K range that K3 does not own lies in usbh_state or usbh_dma (one past the end allowed) and none in .rodata; the cells (kbw, kbr, kbt) are reached through a
+      pointer held in usbh_state, as the worker reaches the shared block through its argument pointer (U10's last clause).
+  K8  THE STACK. U12's bound (4,096 bytes) over the call tree of the UNION, where each indirect call site of K2 contributes the largest frame of K3's four callbacks; the painted high-water mark stk=
+      is a reader row (SPEC 17.3, HK5).
+  K9  SELF-TEST. --selftest plants, in an in-memory copy of the inputs, one mutant per rule and requires its named rule AND NO OTHER to fail (except where the set is named): MK1 a bl to a function outside
+      K1's list (expected {K1}); MK1b a bl uart0_putc in the K range (expected {K1, K6}: U11, like U11's own mutant); MK2 a blr in usb_kbd.o (K2); MK2b a unit's blr count changed (K2); MK3 an
+      adrp+add of a .text symbol outside usbh_kbd_init (K3); MK3b a fifth function address formed (K3); MK4 a .rodata section in a unit object (K4); MK5 a missing flag (K5); MK6 an msr in the K range
+      (K6); MK7 an adrp of g_mbox (K7); MK8 an inflated frame (K8). The retained U1-U12 mutants (MU1-MU12 ...) are unchanged and run as before.
+
+  U3, U4, U6 and U10 keep their text for the worker's range; their "range" is, from A3 on, the worker's range as defined above (it ends at the usbh_kbd_ entry points). U12's "the static chain from
+  usbh_worker_step" reads over the union (K8). The frozen checks that see the worker are amended where they live: check_usb_worker.sh and usb_worker_scan.py (the K rows and mutants); the den and flip
+  scans and check_cores_board_structure.sh pass UNCHANGED on the candidate's ELF.
+
+A3.2 D2.2'S REFUSALS: R0568-6 LIFTED FOR AMINDS_USB_KBD (THE SESSION'S CHOICE (x); D2.2 item 2); RULE L'S CLAUSE (c) AMENDED BY NAME (D16.3)
+
+ 1. AMINDS_USB_KBD (SPEC 3) is a build option of ADR-0093, default OFF, defining AM_CORES_USB_KBD=1; it needs AMINDS_USB_HOST (R0573-1). Everything D2.2 says of AMINDS_USB_HOST stands for the image.
+ 2. R0568-6 (AMINDS_USB_HOST with AMINDS_CORE0_PROBE) reads from A3 on: "refused unless AMINDS_USB_KBD is ON": the condition is AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD. The
+    USB-host-only image keeps the refusal. Reason: the probe's "drain" slot is the instrument that measures what the wire costs core 0 (SPEC 10.5, HK6); it needs the probe and the wire in one image;
+    the probe image is "the shipped configuration plus the probe" (CMakeLists.txt:316) and so remains one research instrument per image (the wire is not an instrument).
+ 3. R0568-1, -2, -3, -4, -5 and R0572-1 (EXT_DRIVES with USB_HOST) are not changed. R0568-4 (the board-hash image) is NOT lifted: see A3.3.
+ 4. D16.1's "the guest's input (UART0 from the RP2040); the virtual wire (P4); ... src/hal/usbhid/ (no Pi image links a unit before P4)" reads, from A3 on: true of every image built without
+    AMINDS_USB_KBD; with it the guest's input is the wire (one source per image, ADR-0034 A5) and exactly the units and files of SPEC 3.10 are linked (R0566's M6 amended by name, SPEC 12.6).
+ 5. D16.3's clause (c), as R0568 SPEC 10.8 (c) writes it ("the functions reachable from enter_one_cck.part.0 and from the field loop's per-line hand-overs name no usbh_, usb0_ or smp_usb symbol"), is
+    AMENDED BY NAME for AMINDS_USB_KBD: the reachable set may name the DATA symbol g_usb_cells (the wire's cells read by kbd_input_poll's inline body) and no function symbol of those prefixes. The
+    amended form must hold on the candidate's ELF (SPEC 12.4). Clauses (a) and (b) of D16.3 are read on the candidate as R0568 reads them (SPEC 12.2): check_cck_structure.sh --verify and the strict
+    comparison against B's F ELF, recorded; and whatever they read, the sitting's rule-L row on the candidate (boot 1) is a CRITERION (SPEC 12.2's reason: P4 changes core 0's per-line machine code by
+    design, the script masks data addresses, so "SAME" is not read as "no cost"). D16.3's "WHAT THIS DOES NOT COVER" (the shared L2 and DRAM, core 3's broadcast maintenance) is the question the
+    criterion asks; for the wire it adds one load of a cache line core 3 writes only per report. [CONV]
+
+A3.3 THE BOARD-HASH IMAGE: NOT LIFTED (his D3; THE SESSION'S CHOICE (A3-iii); D2.2 item 2)
+
+ (a) RECOMMENDED, and the text of this draft. R0568-4 stays. Reason, a fact found at Gate 1 and absent from Gate 0's inventory: R0568-2 makes AMINDS_USB_HOST need AMINDS_FLIP_CORE, and ADR-0084 D15.3
+     (src/hal/rpi4/CMakeLists.txt:733-734, "the hash image is built with the flip core off, so the board hash covers the machine R0544's Oracle boots compare") refuses AMINDS_FLIP_CORE with
+     AMINDS_BOARD_HASH. A board-hash image with the USB host therefore needs two ratified decisions amended (D2.2's need of the flip core for that image, and ADR-0084 D15.3) and a configuration that
+     exists nowhere (SMP_CORES + hash + the worker, with U1's core-3 branch placed in an image that has no core-2 branch, smp_entry.S:248-255). That is a design of its own, not a lift. The
+     Oracle-with-typed-input row of the milestone's acceptance is then read where the image P6 ships exists (P6), and at R0573 on the host: the wire against the UART path on recorded frame streams
+     yields identical events, counters and port records (ADR-0070: the record is transport-blind), SPEC 12.8. R-USB-HASHUSB (new) carries it, owner P6.
+ (b) IF HE ANSWERS D3 b ("now"): a Gate 1 revision adds an A3.3 (b) text amending D2.2's need of the flip core for the hash image with the wire only, ADR-0084 D15.3 by annotation, U1's branch order for an
+     image without core 2's branch, and a third boot (the hash form) to S3a; the amendments are his by ratification. Nothing of A3.1 or A3.2 changes.
+
+A3.4 WHAT DOES NOT CHANGE
+
+ ADR-0090 and A1, A2 but for the clauses above; U1-U12 for the worker's range (the wording of "the range" aside); D3 (the split and the handover; core 0's tables are a new step before B8, ADR-0093); D5 (the pace);
+ D6.1 (the DMA block), D6.2 (the hand-over rules); D7-D9; D10; D11.1, D11.3; D13; D15's S2/S2b; the option's refusals not named above; every default image (D2.3: off is byte-identical, SPEC 3.8);
+ the machine, the Oracle, the Frozen Reference; the Manifest and the Roadmap. D6.4's cell rule is applied (not amended) to the three new cells; D6.4, D6.3, D11.2-D11.4, D12, D13, D14.1, D14.3 receive
+ their dated notes from ADR-0093's Amends table (SPEC 20 O1), not from this amendment.
+
+
+RATIFIED TEXT THAT CHANGES (dated notes placed in docs/adr/0090-*.md at R0573's Gate 3, after ratification)
+------------------------------------------------------------------------------------------------------------
+
+| where | ratified text | change |
+| status | Amendment A2 RATIFIED 2026-11-25 | a dated note: "Amendment A3 RATIFIED <date> (<his words>), text at <commit>" |
+| D2 item 2 | "It is REFUSED with AMINDS_USB_PROBE, AMINDS_BOARD_HASH, AMINDS_CORES_K and AMINDS_CORE0_PROBE" ... "R0568-1..R0568-6" | note: "R0568-6 is lifted for AMINDS_USB_KBD only (A3.2 (2)); R0568-4 stays (A3.3)" |
+| D4, the sentence introducing U1-U12 and U3's text | "over the code reachable from usbh_worker_step by direct branches"; "a function whose name begins usbh_ and which is defined in one of the four worker units" | note: "ends at the usbh_kbd_ entry points of usb_kbd.c, whose closure is the K range (A3.1)" |
+| D4, after U12 | - | new rules K1-K9 (A3.1) |
+| D4, U12 | "the static chain from usbh_worker_step ... at most 4,096 bytes" | note: "over the union of the worker's range and the K range (K8)" |
+| D16.1 | "the guest's input (UART0 from the RP2040); the virtual wire (P4); ... no Pi image links a unit before P4" | note: A3.2 (4) |
+| D16.3 (c) / R0568 SPEC 10.8 (c) | "no usbh_, usb0_ or smp_usb symbol" | note: "g_usb_cells (data) is admitted by name for AMINDS_USB_KBD (A3.2 (5))" |
+| conventions table | - | new rows: the K range and its five objects (A3.1); the callbacks (K3); the flag (K5) |
+| Register | - | the rows below |
+| spec (usb_host.md revision 7) | - | no revision: R0573's specs/usb_keyboard.txt is its own text; the checks are amended where they live |
+| AT | - | AT-1c (A3 ratified after a blind Gate 2, before its code) |
+
+
+AMENDS / ANNOTATES
+------------------
+
+Amends ADR-0090: D2 item 2 (R0568-6, A3.2); D4 (the K range and K1-K9, U3's clause, U12's chain, A3.1); D16.1 and D16.3 (A3.2); the conventions table; the Register.
+Annotates ADR-0090: D6.4 (the cell rule applied to kbw, kbr, kbt by ADR-0093); D11.4's note on "No SET_IDLE and no SET_PROTOCOL in P3" (they are sent in P4, ADR-0093; A2.6's register row closes).
+Annotates ADR-0088: none needed (no subject added: HID 1.11 is admitted for "the boot keyboard (Appendix F), the class requests (SET_PROTOCOL, SET_IDLE, SET_REPORT)", ADR-0088:42; xHCI 1.2c for the
+  OUT data stage).
+Annotates ADR-0084: D15.3 is cited, not amended (A3.3 (a)).
+Not amended: ADR-0089 and A1; ADR-0074, 0075, 0079, 0081; the Manifest; the Roadmap. (ADR-0075 D5 and ADR-0079 D2.3 are applied to three more cells; ADR-0090 D6.4 already amends the cell rule for four
+  cells and ADR-0093 states the three it adds.)
+
+
+REGISTER (rows this amendment opens, changes or closes)
+-------------------------------------------------------
+
+| row | class | owner | trigger |
+| R-USB-KBD-RANGE (new) | the K range is a second range checked by additive rules; a unit that grows a call outside K1's closed list, or whose object gains storage, fails the check (the fix is a flag or a ratified clause, never an edit of a unit) | P5 (the mouse and joystick units join, or a third range) | P5's Gate 1 |
+| R-USB-HASHUSB (new) | A3.3 (a): the board-hash image with the wire | P6 | the acceptance's Oracle row planned on the image P6 ships |
+| R-DM-PROBE-L | unchanged: no rule-L criterion on the probe image (boot 2) | as recorded | as recorded |
+
+
+CONSEQUENCES
+------------
+
+- The worker's rule set gains nine rules and keeps twelve, with ten mutants more; the checker's cost is one more pass over five objects.
+- The image grows by the glue and the units' text (a few kilobytes), by the cells (1,408 bytes of .bss) and nothing else, in the candidate image only.
+- If he refuses A3.1 (A3-i): nothing of the SPEC's sections 3, 4, 7-13 changes; the units cannot run on core 3 under the unamended rule set, so the release returns to Gate 1 with the alternative he names
+  (the relaxation (i) above, or another).
+- If he refuses A3.2 (2): the probe row of S3a (boot 2) is dropped and HK6 is NOT-REACHED; rule L is read on the candidate alone.
+
+
+REVISION LOG
+------------
+
+Draft 1 (2026-11-26): this text. Companions: specs/usb_keyboard.txt (R0573), docs/adr_0086_a4_draft.txt, docs/gate1/domande.txt (D3, D4), docs/gate1_record.txt.

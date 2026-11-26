@@ -1,0 +1,606 @@
+SPEC - R0573 *the USB keyboard end to end* (P4 of Native USB Input): Gate 1's technical specification
+=======================================================================================================
+
+Status: revision 1, 2026-11-26, DRAFT for the blind Gate 2. Texts only: nothing was built, run or verified (R0572's verify holds the timing lock), nothing was
+  run on the board and none will be by this session. Next: the blind Gate 2 on a fresh Sonnet, then his ratification of the ADR texts (ADR-0090 Amendment A3,
+  ADR-0086 Amendment A4, and ADR-0093 - see section 20, O1), BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3).
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 model decision (R0573_USB_Keyboard.md "Model"; docs/gate0_research.md section 6): Sonnet for Gates 0-5. No
+  deviation. No subagent ran.
+Authority (Manifest 11.1): the Manifest, then the Release Document, then this specification. ADR-0090 (with A1, A2) and ADR-0034 (with A2) govern the USB host and the
+  link; where this file and a ratified ADR disagree the ADR wins and this file is fixed. This file proposes amendments (docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt);
+  they bind only once ratified.
+His decisions that bind it (docs/gate0/risposte.md, verbatim there):
+  D1 "a: solo tastiera (Recommended)"  - R0573 is the keyboard alone; mouse and joystick are P5, a release of their own; the Roadmap's sitting plan goes from three to four.
+  D2 "a: rinvio a P6 (Recommended)"    - R0573's USB image is the shipped configuration WITHOUT DF1-DF3; the pair USB+drives is planned and read by P6.
+  and, from the milestone: "decisione b" (Circle consult-only), Q1-Q10 and N1-N7 as recommended, "dobbiamo ridurre al minimo e all'essenziale i run sulla board", and his rule of
+  2026-11-25 (rule 3): every foreseen failure of a sitting is injected on the PC and shown distinguishable BEFORE an image is delivered.
+
+Citation forms. "G0 n.m" = docs/gate0_research.md. "R0568 SPEC n" = releases/R0568_USB_Enumeration/specs/usb_host.md revision 7. "ADR-0090 Dn" = docs/adr/0090-*.md on main.
+  "A3.11" = ADR-0086 Amendment A3 (R0572) at origin/r0572-gate0 (head 43304419; docs/adr/0086-disk-menu.md blob 30f466fcc3), NOT yet in main. xHCI = Intel 868295 rev 1.2c,
+  the text layer's page markers = the document's page numbers (G0 G9). HID = HID 1.11 (sha256 206272da...5d36), PDF page numbers (printed = PDF - 10). HUT = HID Usage Tables 1.7.
+  USB 2.0 = the usb.org package, PDF pages. AHRM = the ADCD 2.1 HTML cache, node numbers. Line numbers of the code are at main 916b033b (= 309cece5 for src/).
+Grades (as G0): [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page; [AHRM]; [REPO] this repository at the pin; [OBS] a board observation on record; [HYP] to be read
+  on the board; [INF] an inference of this text; [CONV] a convention proposed, with its reason (Manifest 7.2, No Magic); [EXT] hypothesis-grade (ADR-0088 S2), describes today's RP2040
+  path only. A statement without a grade is a decision of his (D1, D2) or a restatement of ratified text. Statements are numbered KB-<section>.<n> and are each testable by the check
+  named in section 14 or by the sitting of section 17; none rests on an [EXT] source alone.
+No line of Circle, Linux or U-Boot is consulted, copied or paraphrased by this text (G0 header). WinUAE and vAmiga were not consulted: the Amiga side of P4 changes nothing the guest sees.
+
+Contents
+  1  Scope
+  2  Files and declared regions
+  3  The build option, its refusals, the one input source
+  4  The shared cells: the wire, the tables, the counters
+  5  The units on core 3 and the rule set (the K range)
+  6  The virtual keyboard MCU: the glue (usb_kbd.c)
+  7  The class requests and the control encoders (the OUT data stage)
+  8  The Caps Lock LED
+  9  Hot-plug, removal, DEAD
+ 10  Core 0: the tables, the drain, the status line
+ 11  F12, the filter, Caps Lock, the reset combo
+ 12  Identity, structure and rule L; the frozen checks amended where they live
+ 13  Reporting: the records, the counters, the identities the reader checks
+ 14  The host tests, the mutants
+ 15  Acceptance AT-1..AT-9
+ 16  The hypotheses HK1-HK10
+ 17  The sitting S3a and every foreseen failure
+ 18  The register
+ 19  Gate 3's order of work, and the corrections owed
+ 20  Open points
+
+
+1. SCOPE
+--------
+
+KB-1.1  R0573 carries a USB boot keyboard (interface class 3, subclass 1, protocol 1) on the Pi's own USB, behind the internal hub (R0568), to the guest: the six portable
+        units run on core 3 as the virtual keyboard MCU, their frames cross to core 0 on the virtual wire, core 0 drains them into the existing bridge; F12, the Caps Lock LED
+        (SET_REPORT) and hot-plug work as on the RP2040 path. [Roadmap v2.4 9B, P4's row; ADR-0034 A2.2 (3), A2.4]
+KB-1.2  Mouse, joystick, the pointing duties (DEV_STATUS once a second, a pointing sample at least every 8 ms), the report-descriptor walk and the Competition Pro's two identities
+        are P5's. [his D1 a] Reports from every non-keyboard interface are counted (xfer, as today) and dropped. [ADR-0090 D11.2 as P3 shipped]
+KB-1.3  Out of scope: the default switch and the acceptance on the shipped image (P6); removal of the RP2040 path (R-USB-RP2040-OUT); any change to src/machine/, include/aminds/,
+        reference/, the Oracle, the Frozen Reference, the packet frame, the keymap and the behaviour of the six units; a model of the A500 keyboard's reset (undocumented: AHRM node0178,
+        node0179 [AHRM, G0 K9]); non-boot keyboards (report-protocol-only, NKRO bitmaps); a second keyboard's separate state (R-USB-KBD-MULTI); USB 3, interrupts, the GIC.
+KB-1.4  R0573's USB image is the shipped configuration without DF1-DF3: AMINDS_EXT_DRIVES's computed default is OFF with AMINDS_USB_HOST ON (A3.11; ADR-0091 A1.2) and R0572-1
+        refuses the pair when both are explicit; neither is changed here. [his D2 a] The pair is P6's (R-XD-USBXD, owner P6).
+KB-1.5  A keyboard whose interface answers SET_PROTOCOL(boot) with a STALL is not driven as a boot keyboard (section 7). A device that offers only the report protocol is not driven. [CONV:
+        the units decode the 8-byte boot format alone, am_hid_report.h AM_HID_REPORT_LEN; H6 "shall support the Set_Protocol request"]
+KB-1.6  The Pico stays plugged and powered with nothing attached and is never reflashed; with the option on, UART0 RX is not read by the guest path. [G0 4.1; milestone standing constraint]
+
+
+2. FILES AND DECLARED REGIONS (rule 3)
+--------------------------------------
+
+New, built only with AMINDS_USB_KBD=ON:
+  src/hal/rpi4/usb_kbd.c        the glue (section 6): the five extern entry points usbh_kbd_init, usbh_kbd_mount, usbh_kbd_unmount, usbh_kbd_report, usbh_kbd_dead, the
+                                four static callbacks usbh_kbd_cb_key, usbh_kbd_cb_host, usbh_kbd_cb_emit, usbh_kbd_cb_tx, and the worker-side helpers usbh_kbd_arm_ok, usbh_kbd_hold_poll,
+                                usbh_kbd_led_byte (every extern function of the file is named usbh_kbd_*)
+Edited, every added line under #ifdef AM_CORES_USB_KBD (C) or inside if(AMINDS_USB_KBD) (CMake), no line removed but the two directive lines named below:
+  src/hal/rpi4/usb_cells.h      the three cells and the stat counters (section 4); the sizeof assertion of the block conditional on the macro
+  src/hal/rpi4/usb_host.h       RT_H2D_CLS_IF 0x21, RQ_SET_REPORT 9, RQ_SET_IDLE 0x0A, RQ_SET_PROTOCOL 0x0B, TRB_TRT_OUT 2, J_KBDLED, the pipe record's kbd and held flags, the
+                                declarations of the new encoders and entry points
+  src/hal/rpi4/usb_xhci.c       usbh_trb_setup_out, usbh_trb_data_imm (section 7); the stale page citation of line 154 corrected (section 19)
+  src/hal/rpi4/usb_enum.c       E17, E18 (the class requests, before E16's arming), the report dispatch in usbh_pipe_event, usbh_ctl_begin_out, J_KBDLED, the mount call at E16,
+                                the unmount call on the removal path and on a pipe's disarm
+  src/hal/rpi4/usb_worker.c     usbh_kbd_init's call after the start word is read, the held-pipe poll in usbh_worker_step, the job purge's J_KBDLED case, usbh_dead's call to usbh_kbd_dead,
+                                the glue's state inside usbh_state
+  src/hal/rpi4/usb_boot.c, usb_boot.h   core 0: the tables built before B8's store-release of ctl.start (KB-10.1); the status field's " kb:" tokens (KB-13.3)
+  src/hal/rpi4/kbd_input.c      kbd_input_poll's wire body (KB-10.2) in place of the UART loop; a counter and its accessor (KB-10.4)
+  src/hal/rpi4/main.c           the status line's input block gains " wire_rd=" (KB-13.4); no other hunk (the drain's call sites ks_drain, hal_wait_cb, ks_field are untouched)
+  src/hal/rpi4/CMakeLists.txt   the option, R0573-1, the lift of R0568-6 (the one directive line "if(AMINDS_USB_HOST AND AMINDS_CORE0_PROBE)" gains " AND NOT AMINDS_USB_KBD"), the
+                                sources and their flags (KB-3.10), the banner token
+  CMakeLists.txt (root)         R0573's test block appended after the last frozen release's block (R0572's, once merged), the verify DEPENDS line
+  tests/                        check_usb_worker.sh and usb_worker_scan.py (the K range, ADR-0090 A3), check_cck_structure's callers as KB-12, check_uart_overrun.sh,
+                                check_input_integration.sh, check_component_observation.sh (only if a name changes; KB-12.5), check_cores_default.sh if it lists options, r0542_frozen_view.py
+                                (no patch expected: AM_CORES_USB_KBD resolves OFF by the AM_CORES prefix, KB-3.1)
+  tools/                        check_rpi4_driver_syntax.sh and check_rpi4_boot_image.sh (the new object; the banner token)
+  releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh   row M6 amended by name (KB-12.6)
+  releases/R0568_USB_Enumeration/tests/host/ check_usbh_refusals.sh and the structure check's clause (c) amended where they live (KB-12.4, KB-12.7)
+  docs/adr/0090 (A3), 0086 (A4), 0093 (new), 0034, 0068, 0079, packet_contract_rp2040_pi.md (the Amends of section 20, O1); NATIVE_USB_INPUT_MILESTONE_STATE.md; CLAUDE.md item 1's table.
+Not edited (T-ID proves it for the OFF images): src/machine/, include/aminds/, reference/, src/hal/am_input_bridge.c, the six units' sources (src/hal/usbhid/), the firmware.
+Shared with R0572 (G0 5.2): the root CMakeLists.txt's verify DEPENDS line, tests/check_component_observation.sh, tests/r0542_frozen_view.py, tools/check_rpi4_boot_image.sh, the
+  neighbourhood of the AMINDS_USB_HOST block in src/hal/rpi4/CMakeLists.txt, docs/adr/0086, the state files, CLAUDE.md's table. Integration order (CONCURRENT_RELEASE_PROTOCOL rule 4):
+  R0572 first, Gate 3 cut from main AFTER R0572's freeze-merge (G0 5.3 (2)); this text assumes it. Gate 3 re-reads every cited line at its base and records each shift (19.1).
+
+
+3. THE BUILD OPTION, ITS REFUSALS, THE ONE INPUT SOURCE
+-------------------------------------------------------
+
+KB-3.1  AMINDS_USB_KBD (CMake option, default OFF) defines AM_CORES_USB_KBD=1. The macro begins AM_CORES because tests/r0542_frozen_view.py resolves exactly the AM_CORES\w*
+        conditionals OFF in the files it views [REPO ADR-0090 D2.1's reason, the same mechanism]. [CONV]
+KB-3.2  R0573-1 (FATAL_ERROR, in the file's form, naming the fix): AMINDS_USB_KBD=ON without AMINDS_USB_HOST=ON is refused - the keyboard is read by core 3's worker. [CONV]
+KB-3.3  R0568-6 (AMINDS_USB_HOST with AMINDS_CORE0_PROBE) is LIFTED for AMINDS_USB_KBD only: the condition becomes AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD, so
+        the USB-host-only image keeps the refusal. Reason: the probe's "drain" slot measures what the wire costs core 0 (HK6), which needs the probe and the wire in one image. [ADR-0090 A3.2]
+KB-3.4  R0568-4 (AMINDS_USB_HOST with AMINDS_BOARD_HASH) is NOT lifted in this text. Reason (a finding of this Gate 1, G0's finding G4 incomplete): R0568-2 makes AMINDS_USB_HOST need
+        AMINDS_FLIP_CORE, and ADR-0084 D15.3 (CMakeLists refusal 16, src/hal/rpi4/CMakeLists.txt:733-734) refuses AMINDS_FLIP_CORE with AMINDS_BOARD_HASH ("the hash image is built with
+        the flip core off, so the board hash covers the machine R0544's Oracle boots compare"). Lifting R0568-4 alone therefore builds nothing: a hash image with the USB host needs two
+        ratified decisions amended (ADR-0090 D2.2's need of the flip core; ADR-0084 D15.3) and a configuration that exists nowhere (SMP_CORES + hash + the worker). That is a scope
+        question, put to him as D3 (docs/gate1/domande.txt); under the recommended answer (a) the Oracle-with-typed-input row is read at P6 and at R0573 only on the host (KB-12.8, AT-8). [INF, REPO]
+KB-3.5  The inherited refusals stand unchanged: R0568-1 (USB_PROBE), R0568-2 (FLIP_CORE), R0568-3 (KICKSTART_ROM), R0568-5 (CORES_K); R0572-1 (EXT_DRIVES explicit with USB_HOST) and
+        the computed default (EXT_DRIVES OFF when USB_HOST is ON). No refusal is added for the drives: they are refused through USB_HOST. [his D2 a; A3.11]
+KB-3.6  ONE INPUT SOURCE (ADR-0034 A2, A5): with the option, kbd_input_poll has the wire body and NO reference to uart0_getc_nb; without it, the UART body and no reference to the
+        wire's cells. No option selects the UART path: it is simply the body the macro does not select, so no refusal exists for "wire with the UART path". The R0422 bring-up stage's
+        kbd_ingest_loop (main.c:3999-4017) is not a Kickstart path and is unchanged; the ELF check of KB-12.5 allows uart0_getc_nb there and nowhere else in main.c's input path. UART TX
+        (console, capture) is untouched; its RX is not read by the guest path. [REPO main.c:3140-3165, 3803, 3999-4017; ADR-0034 A2.6]
+KB-3.7  The banner token " usb-kbd=on" follows " usb-host=on" and precedes " disk=" (ADR-0090 D2.4's slot; the options are not mutually refused). `message(STATUS "R0573 usb kbd: ON")`
+        is the build scripts' witness (R0568's form). [CONV]
+KB-3.8  With the option OFF every image is byte-identical to the same image built from the base B (the commit Gate 3 is cut from, after R0572's merge): F (shipped), H (board hash),
+        the bootstrap default, R0567's probe image (-DAMINDS_USB_PROBE=ON), the core-0 probe image (-DAMINDS_CORE0_PROBE=ON) and the USB-host image (-DAMINDS_USB_HOST=ON), kernel8.img
+        and the ELF, cmp, by R0566's differential method as R0568 SPEC 9 applied it; no default ELF holds a symbol of the wire (T-ID, KB-14.1). [U8; the milestone rule "Default
+        images byte-identical until P6"]
+KB-3.9  With the option ON the images that change are exactly the candidates: F + USB_HOST + USB_KBD, and the same with AMINDS_CORE0_PROBE. The USB-host-only image does not change
+        (the cells' extension, the stat counters and every edit are under the macro, KB-4.1). [T-ID]
+KB-3.10 Sources and flags under if(AMINDS_USB_KBD): usb_kbd.c; ../usbhid/am_hid_report.c, am_kbd_state.c, am_packetizer.c, am_hid_mount.c (the four unit objects of the K range) and
+        am_keymap.c, am_hostmap.c (core 0's, KB-10.1; outside the K range). usb_kbd.c and the four unit objects take the worker's compile options -fno-lto, -mno-outline-atomics,
+        -fno-jump-tables, -fno-tree-switch-conversion, and ADD -fno-tree-loop-distribute-patterns (so that no copy or clear loop is turned into a memset or memcpy call; a K1 finding is
+        resolved by a flag, never by an edit of a unit). [REPO CMakeLists.txt:1034-1037; CONV]
+
+
+4. THE SHARED CELLS: THE WIRE, THE TABLES, THE COUNTERS
+-------------------------------------------------------
+
+KB-4.1  Under AM_CORES_USB_KBD usb_cells_t gains three cells after logr (offsets and sizes _Static_assert'ed; without the macro the block is 8,960 bytes as R0568 froze it):
+          kbw  at 8,960, 640 bytes: writer core 3, reader core 0: wr (uint32, bytes written, free-running mod 2^32) at offset 0, reserved to 128, data[512] at offset 128;
+          kbr  at 9,600, 128 bytes: writer core 0, reader core 3: rd (uint32, bytes consumed) at offset 0, reserved to 128;
+          kbt  at 9,728, 640 bytes: writer core 0 BEFORE ctl.start, reader core 3: magic (uint32) at 0, form (uint32) at 4, reserved to 128, keymap[256] at 128, hostmap[256] at 384;
+        the block is 10,368 bytes. Each cell is 128-byte aligned, a multiple of 128 bytes, ONE (writer, reader) pair, no other object on its lines. [ADR-0075 D5 as ADR-0090 D6.4 and
+        Amends row 11 amend it; ADR-0079 D2.3; CONV: the wire's own cells are the log ring's twin, usb_cells.h:70-85, in the same direction]
+KB-4.2  The wire is a byte ring of 512 bytes (102 whole frames and 2 bytes). Indices are free-running uint32; a byte's position is index & 511; free = 512 - (wr - rd). [CONV: sized
+        from KB-6.8's worst report (105 bytes): 4.8 worst reports; the downstream port queue holds 4,096 events, kbd_input.c:57-61, so core 0's drain is never the limit]
+KB-4.3  Producer (core 3): ldar rd; check room; plain stores into data[]; then ONE stlr of wr advanced by the bytes written, after the data stores. Consumer (core 0): ldar wr; read
+        bytes; THEN stlr rd advanced by the bytes consumed. No read-modify-write instruction on any cell (U8). Neither core does cache maintenance on the cells: Normal Write-Back, Inner
+        Shareable, coherent (ADR-0090 D6.4). [REPO usb_cells.h:5-12]
+KB-4.4  Frame discipline: the producer publishes whole 5-byte frames only; wr is therefore always a multiple of 5 (wr == 5 * kb_fr, KB-13.5 I1), and the consumer never sees a half frame
+        by construction; the bridge's resync stays a defence, not a path (am_input_bridge.c:182-203). [CONV]
+KB-4.5  kbt.magic is 0x4B425431 ("KBT1"), stored with stlr by core 0 AFTER keymap[] and hostmap[] and BEFORE the store-release of ctl.start. Core 3 reads it after ldar of ctl.start
+        (the ctl cell's own pattern: xhci_cpu_base, usb_worker.c:187). If it is not 0x4B425431 at usbh_kbd_init the glue is DISABLED: one note record (what=kbt), kb counters at 0, no keyboard
+        pipe is flagged, the host stack is otherwise unaffected. Reason: an unwritten cell reads as zeros, and a zeroed keymap maps every usage to Amiga code 0x00 (the grave key, a valid
+        code, am_keymap.h AM_KEY_GRAVE), which would type without any error. [CONV; No Magic: the constant has this reason]
+KB-4.6  stat gains kb[20] (uint32) in its reserved bytes (the member's size stays 384; offsets _Static_assert'ed), published through the same seqlock as the other counters; index list in
+        KB-13.2. [CONV]
+KB-4.7  usbh_state gains the glue's state (section 6): about 300 bytes (one am_hid_report_t, one am_hid_mount_t, one am_kbd_mcu_t, one am_packetizer_t, the 128-byte stage, the LED and
+        hold fields, the pointers to the cells); the tables are NOT copied into it (they are read through the pointer to kbt). sizeof(usbh_state_t) % 128 == 0 stays (D6.3). [CONV]
+KB-4.8  The unit objects and usb_kbd.o define no .data, .bss or .rodata (K4): all state lives in usbh_state. [CONV; ADR-0090 A3.1 K4]
+
+
+5. THE UNITS ON CORE 3 AND THE RULE SET (THE K RANGE)
+-----------------------------------------------------
+
+KB-5.1  FINDING (this Gate 1; it enlarges G0's finding G2). ADR-0090 D4's rule set does not admit the units as written, and the reason is not only U3, U4 and U10 that G0 named:
+        (a) U3: the units' function names begin am_ and their statics have other names; (b) U4: the units include aminds/am_packet.h and the unit headers; (c) U6 forbids br and blr
+        in the range, and the units CALL THROUGH FUNCTION POINTERS by construction (am_hid_key_fn, am_hid_host_fn in am_hid_report_feed; am_kbd_emit_fn in am_kbd_state.c's emit;
+        am_pkt_tx_fn in am_packetizer_send, am_packetizer.c:23-25), each a blr [REPO]; (d) U10 admits an adrp only into usbh_dma and usbh_state, and the glue must form four function
+        addresses (the callbacks) to hand the units, an adrp into .text. The Gate 0 design (core 0 builds the 256-byte tables so that .rodata stays 0) is kept and settles U4 and U10's
+        .rodata clause; it does not settle U6 and U10's function-address clause. [REPO: am_hid_report.h:36-44, am_kbd_state.h:41-46, am_packetizer.h:16-27]
+KB-5.2  Decision [CONV, the session's, for the blind Gate 2 and his ratification; ADR-0090 A3.1]: the worker's range and its rules U1-U12 are NOT relaxed. A second range, THE K RANGE,
+        is added with its own rules K1-K9; the worker range ends at any call to an extern usbh_kbd_* function, and the K range is the closure of those functions. Both are checked by
+        tests/check_usb_worker.sh on the linked ELF with the same --selftest discipline. What the K range keeps of U1-U12: U5 (system registers), U7 (cache maintenance), U8 (no
+        exclusives, no LSE), U9 (no peripheral address), U11 (never prints, never configures) and U12 (the stack) apply to the UNION of the two ranges unchanged; U2 is the assembly's.
+        What differs: U3, U4, U6 and U10 are replaced, for the K range only, by K1-K4 and K7. The alternative (relax U3, U4, U6, U10 in place for the whole range) is rejected: it removes
+        "closed call graph" and "no indirect call" from the code that talks to the controller, for the benefit of 600 bytes of keyboard logic. [Whether adding a range is a change of the
+        rule set's CONTRACT rather than of its list is exactly G0 section 6's arguable point; this finding makes it stronger. If the blind Gate 2 finds it is a change of contract the
+        release returns to Gate 1 and the model for the redraft is the coordinator's recorded decision (G0 6).]
+KB-5.3  The K rules, in one line each (the text and the self-test mutants are ADR-0090 A3.1; the check is the ELF check):
+        K1 closed call graph: every direct branch target leaving a function of the K range is in {the functions of usb_kbd.o, the four unit objects, and a listed set of worker functions
+           (usbh_log and the ring/clock helpers the glue calls, fixed as a literal list in the check)}; no memset, memcpy or compiler helper; clone suffixes resolved.
+        K2 indirect calls: blr and br appear ONLY inside the four unit objects, in a fixed literal count per function (the counts are read from the unit sources at Gate 3 and written into
+           the check, as U5's literals are); usb_kbd.o contains none.
+        K3 callback closure: the function addresses formed (adrp + add of a .text symbol, or adr) in the K range are exactly the four usbh_kbd_cb_* statics, formed in usbh_kbd_init only;
+           the unit objects form none. So the set of targets of every blr of K2 is those four functions, by construction.
+        K4 no static storage: .rodata*, .data* and .bss* of usb_kbd.o and of the four unit objects have size 0 (objdump -h); includes of usb_kbd.c: U4's list plus aminds/am_packet.h
+           and the four unit headers, naming nothing of U4's forbidden list.
+        K5 compile flags: the objects carry KB-3.10's flags (read from the build).
+        K6 (U5, U7, U8, U9, U11 over the union) no msr/mrs but U5's, no cache maintenance outside the two helpers, no exclusives or LSE, no peripheral address, no uart0_.
+        K7 addresses formed: every adrp of the K range lies in usbh_state or usbh_dma (data) or is K3's four .text pages; none in .rodata; the cells are reached through a pointer held in
+           usbh_state, as the worker reaches them through its argument.
+        K8 stack: U12's bound (4,096 bytes) over the call tree of the union, where each blr site contributes the largest of K3's four callbacks.
+        K9 self-test: one planted mutant per rule K1-K8 (and the retained U-rule mutants), each failing its named rule and no other.
+KB-5.4  The units run UNCHANGED: no unit, constant or type is edited (ADR-0034 A2.2 (3)). The units' tests (tests/hal/usbhid/test_am_hid_report.c, test_am_hid_mount.c,
+        test_am_keymap.c, test_rp2040_firmware.c) are not edited and keep passing. [REPO]
+KB-5.5  Core 3 calls no function of the port, a model, a seam, the menu or the bridge (ADR-0034 A2.2 (2); Roadmap "Out of scope": "core 3 calling the input port's pushes"). Its only
+        output toward the guest is the wire. T-K-NAMES (KB-14.1) scans usb_kbd.o's undefined symbols for am_input_, am_disk_, am_machine, kbd_input_. [CONV]
+KB-5.6  The tables are the units' argument: am_hid_report_feed receives keymap (kbt.keymap) and a am_hid_host_sink_t whose map is kbt.hostmap, on_host the callback, ctx the glue. [REPO am_hid_report.h]
+
+
+6. THE VIRTUAL KEYBOARD MCU: THE GLUE (usb_kbd.c)
+--------------------------------------------------
+
+KB-6.1  State (inside usbh_state): am_hid_report_t rep; am_hid_mount_t mnt; am_kbd_mcu_t mcu; am_packetizer_t pk; uint8_t stage[128]; uint32_t stage_n, stage_fr; uint8_t led_want;
+        struct { uint8_t on; uint8_t sent; } led; uint8_t enabled; the pointers to kbt and the cells. [CONV]
+KB-6.2  usbh_kbd_init, called once by core 3 after it reads ctl.start == 1 and before its first poll: checks kbt.magic (KB-4.5); am_hid_report_init, am_hid_mount_init,
+        am_kbd_mcu_init(&mcu, usbh_kbd_cb_emit, glue), am_packetizer_init(&pk, usbh_kbd_cb_tx, glue); stage_n = 0; led.on = 0; led.sent = 0 ("the LED is dark at power-up", K8 [AHRM
+        node0177: "the Caps Lock LED is shut off" at the end of start-up]). The packetizer's first SEQ is its own (am_packetizer_t.seq); the bridge takes the first packet without a gap
+        check (am_input_bridge.c:90 have_seq). [REPO]
+KB-6.3  MOUNT. A pipe is a KEYBOARD PIPE when it is the first interrupt-IN pipe of an armed HID interface with cls[0] == 3, cls[1] == 1, cls[2] == 1, the glue is enabled, and SET_PROTOCOL(boot)
+        for it completed with CC_SUCCESS (section 7); the pipe record's kbd flag is then 1. At E16, BEFORE the pipes are armed, usbh_enum_e16 calls usbh_kbd_mount(ws, pi) for each keyboard
+        pipe. mount: if am_hid_mount_add(&mnt, ws, pi) returns true (the first keyboard interface): am_hid_report_init(&rep); am_kbd_mcu_attached(&mcu) (STATUS attached, once); publish the
+        staged frame (KB-6.6). It then sets led_want from mcu.caps_locked and queues the LED job (KB-8.2). A second interface's add returns false: no frame. [REPO am_hid_mount.c; RP2040 main.c:
+        307-358's order: add, report_init, attached; CONV: before the first arm, so STATUS attached is the first frame of the stream]
+KB-6.4  REPORT. In usbh_pipe_event, for a completion CC_SUCCESS or CC_SHORT on a pipe with kbd == 1, AFTER the existing count, length and civac of the report buffer (usb_enum.c:188-194) and
+        BEFORE the pipe's re-arm: usbh_kbd_report(ws, pi, len): (a) len != 8 -> kb_short++ and nothing else; (b) the 8 bytes are copied into a private array on the stack (the controller's
+        buffer is never read by a unit, and the order "copy, then re-arm" is a rule: the re-armed TD reuses the buffer, G0 HK-F20); (c) am_hid_mount_has(&mnt, ws, pi) false -> counted and
+        dropped; (d) kb_rep++; am_hid_report_feed(&rep, copy, 8, keymap, usbh_kbd_cb_key, glue, &hostsink); (e) the LED check (KB-8.2); (f) publish (KB-6.6); (g) the arm decision (KB-6.9). [CONV; REPO]
+KB-6.5  Callbacks. cb_key(ctx, code, down): am_kbd_mcu_key(&mcu, code, down); kb_edge++. cb_host(ctx, fn, down): am_kbd_mcu_host(&mcu, fn, down); kb_edge++. cb_emit(ctx, out): am_packetizer_send(&pk,
+        out). cb_tx(ctx, byte): append to stage[] (the stage holds at most 110 bytes: KB-6.7; a byte beyond stage's 128 is impossible by KB-6.7's bound and is a DEAD "kbd" if it happens: the
+        check is a runtime guard, as D4's runtime guard is). Frames are counted when a 5th byte completes: stage_fr++. [CONV]
+KB-6.6  PUBLICATION. At the end of each call that can stage frames (mount, unmount, report, dead), the staged group is published as ONE unit: free = 512 - (wr - ldar rd); if stage_n <= free: the
+        bytes are stored to data[(wr + i) & 511], then stlr wr; kb_fr += stage_fr; else the whole group is DROPPED: kb_drop += stage_fr, and (reason below) am_hid_report_init(&rep). stage_n = 0.
+        Reason for the group rule: a frame cut off the middle of a report is worse than a whole report lost (the SEQ values the packetizer already spent make the loss a GAP, which the
+        bridge answers with a release-all, am_input_bridge.c:90-100, "today's documented answer to a lost packet"). Reason for am_hid_report_init after a drop: the unit's previous report would
+        otherwise still list keys the guest has just been told were released; with have_previous false the next report MAKEs every key still held, after the gap's release-all. [CONV, INF]
+        Consequence, stated: a drop that carries a Caps Lock edge leaves the unit's lock and the guest's lock different (release_all BREAKs $62 if held, am_input_bridge.c:65-76); the drop is
+        a defect path, expected at 0 (KB-6.8, KB-13.5 I4), and not repaired.
+KB-6.7  Worst frames per report: at most 6 key releases + 8 modifier edges + 6 key presses = 20 frames, plus one RESET when the third reset qualifier lands in the report = 21 frames
+        = 105 bytes [INF from am_hid_report_feed's four steps, am_hid_report.c:145-200, and am_kbd_mcu_key's single RESET per combo, am_kbd_state.c:52-66]; the F12 HOST frame replaces a
+        key frame (a usage with no keymap entry gives no key frame). The stage is 128 bytes (>= 105 + a 5-byte STATUS in the same call: never occurs, mount/unmount are their own calls).
+KB-6.8  Backpressure is the rule, the drop the counted last resort: a keyboard pipe is armed only when free >= 105 bytes (KB-6.9). With ONE keyboard interface armed, the ring therefore
+        holds the next report when it completes and kb_drop stays 0; with two interfaces armed (R-USB-KBD-MULTI) the guarantee is not joint and a drop is possible. [CONV]
+KB-6.9  The arm decision (g): if free >= 105 the pipe is re-armed at once (usbh_pipe_arm); else the pipe record's held flag is set, kb_hold++ (once per hold episode), and the pipe is NOT
+        armed. usbh_worker_step calls usbh_kbd_hold_poll each step: for each held pipe, if free >= 105, held := 0 and usbh_pipe_arm. A held pipe has no TD outstanding: the device NAKs and
+        keeps its report [xHCI: no TD queued, no transaction; G0 findings A2, HK1-adjacent: read at S3a only if it ever happens, KB-17 F7]. Removal, disarm and J_EPRESET clear held. [CONV]
+KB-6.10 Reports of interfaces that are not keyboard pipes are counted and re-armed exactly as P3 shipped: no code of usbh_pipe_event changes for them. [T-ID of the USB-host-only image]
+KB-6.11 Two keyboard interfaces share one am_hid_report_t, one mount table and one MCU (as the RP2040's single g_hid, g_mount, g_mcu): STATUS attached at the first mount only, detached at
+        the last unmount only; reports of two keyboards interleave their diffs and give spurious edges. PRE-EXISTING, shown by a host test, registered (R-USB-KBD-MULTI), not fixed. [REPO
+        firmware/rp2040/src/main.c:40-41; am_hid_mount.c's comment]
+KB-6.12 ErrorRollOver, the Ctrl fold, the qualifier order, the rollover rule, the first-report rule (a MAKE for every key held after a mount, have_previous false) and the unmapped-position
+        rule are the unit's, unchanged, and are not re-tested by this release beyond one integration case each in T-KBD. [REPO am_hid_report.c]
+KB-6.13 The glue sends no frame but through the packetizer; it never writes a byte of the wire except in KB-6.6's publication. [CONV]
+
+
+7. THE CLASS REQUESTS AND THE CONTROL ENCODERS (THE OUT DATA STAGE)
+-------------------------------------------------------------------
+
+KB-7.1  Which interfaces and when. After E14 (SET_CONFIGURATION) and E15 (the report descriptors), and BEFORE E16 arms any pipe, for each armed pipe with cls == {3, 1, 1} the enumeration job
+        sends, in this order, step E17 SET_IDLE then step E18 SET_PROTOCOL(boot), on that interface; then E16 as today. Reason for the place: a pipe is armed only after its protocol is
+        set, so the first report is a boot report; the Competition Pro's report-descriptor path (E15, U7) is not touched, because E17-E18 are per keyboard interface only. The order
+        idle-then-protocol is not stated by the specification (H7 asks only for a Set_Protocol after configuring); it is TinyUSB's [EXT] and nothing depends on it [CONV]. [HID 7.2.4, 7.2.6; F.4, F.5 p.85]
+KB-7.2  SET_IDLE: bmRequestType 0x21, bRequest 0x0A, wValue 0x0000 (duration 0 in the high byte: indefinite; report ID 0 in the low byte: all reports), wIndex = the interface number,
+        wLength 0. [PRIMARY HID 7.2.4 p.62-63 (H2); the duration is a CONV: 0, reasons below]
+KB-7.3  SET_PROTOCOL: 0x21, 0x0B, wValue 0 (boot protocol), wIndex = the interface, wLength 0. [PRIMARY HID 7.2.6 p.64 (H1), F.5 p.85 (H7)]
+KB-7.4  Why SET_IDLE(0) and not the device default (500 ms for keyboards, H2) [CONV, B-i checked]: the virtual MCU never repeats (the Amiga's input.device repeats from the MAKE code, AHRM
+        node0199 K13; HID App. C/F.4 give repeat to the host, H5) and am_hid_report's diff makes a periodic duplicate invisible; today's path sets 0 [EXT, G0 2.6; not the basis]; fewer
+        periodic split transactions through the single TT. Cost: a report lost between the controller and the unit is not repaired by a duplicate (a key can stay down until the next
+        change); mitigations: backpressure (KB-6.8), the controller's own retry, STATUS detached at removal. If the blind Gate 2 or HK4's reading prefers the default, it is a one-line
+        change (the wValue's high byte) and no other statement moves.
+KB-7.5  A STALL to E17 is a valid answer (a request the device does not support: USB 2.0 9.2.7 as ADR-0090 A2.1 rule 2 reads it): logged (kb_idle_stall), not retried, not an abandon, not
+        a disarm; the interface is still driven. A STALL to E18 means the interface is NOT driven as a boot keyboard (H6: the boot keyboard shall support Set_Protocol): logged (kb_prot_stall)
+        with a HID record (USBH_HID_SKIP) and the note what=kbdproto; kbd stays 0; the interface's reports are counted (xfer) and not decoded; the device is kept. A STALL is handled BEFORE
+        usbh_ctl_result_retry is consulted, as E15 does (usb_enum.c, EN_E15: "o->code != CC_STALL"), because that function returns -1 (abandon) for a STALL [REPO usb_enum.c:usbh_ctl_result_retry].
+        Any other completion code on E17 or E18 takes that function's existing rule (one retry, then abandon of the device) with the err record's step 17 or 18. Behind a TT a transaction
+        error is reflected as a STALL status (USB 2.0 11.17.1, as ADR-0090 A2.1 rule 2 reads it), so a STALL on E17 or E18 behind the TT is not separable from the device's own answer: both are
+        taken as the device's answer, and HK1 reads what happens on the receiver. The 1 s wait for a disconnect is E15's alone (U7) and is NOT taken for E17-E18. [CONV]
+KB-7.6  Control OUT with a data stage, the one new mechanism of P4 (G0 G3). Today's encoders cannot send it: usbh_trb_setup writes TRT IN whenever wLength != 0 (usb_xhci.c:150-156),
+        usbh_trb_data writes DIR IN unconditionally (:158-164), usbh_ctl_begin cleans nothing before its doorbell and civac's only the IN buffer (usb_enum.c:105-137) [REPO]. The existing
+        functions and their frozen literal tests (T-ENC-U) are NOT changed; two functions and one begin are added (Smallest Correct Change):
+          usbh_trb_setup_out(t, bmrt, breq, wval, widx, wlen, cyc): as usbh_trb_setup except the Transfer Type field is 2 (OUT Data Stage) when wlen != 0 and 0 when wlen == 0;
+          usbh_trb_data_imm(t, data8, len, cyc): the immediate-data Data Stage TRB, DIR 0 (OUT), IDT 1, Length len (1..8), TD Size 0, no ISP, no IOC, no chain;
+          usbh_ctl_begin_out(i, ws, bmrt, breq, wval, widx, data8, wlen): Setup (usbh_trb_setup_out), Data (usbh_trb_data_imm), Status (usbh_trb_status(t, 0, cyc): DIR IN, IOC), one TD set on
+          the slot's EP0 ring, one doorbell, no buffer, no civac (the data is in the TRB, which the ring commit cleans like every TRB, ADR-0090 D6.2); the deadline is
+          usbh_ctl_bound_ms(d->is_hub, wlen, d->mps0) as for a one-packet data stage (a bound, not a prediction).
+        [PRIMARY xHCI Table 4-7 p.193 (host-to-device, wLength > 0: Setup TRT OUT Data Stage, Data Stage DIR OUT, Status Stage DIR IN); Table 6-26 p.431 (TRT 17:16: 0 no data, 2 OUT, 3 IN);
+        6.4.1.2.2 p.432-434, Tables 6-27 to 6-29 (Data Stage TRB: IDT bit 6 "contains data, not a pointer", Length "between 1 and 8", "the only Transfer TRB of the TD", DIR bit 16 cleared =
+        OUT, Transfer Length 16:0, TD Size 21:17)]
+KB-7.7  The literals (the spec's hand-derived values, against which T-ENC-K checks the encoders; cyc is the cycle bit; TRB_TYPE_SHIFT 10, T_SETUP 2, T_DATA 3, T_STATUS 4, TRB_IDT 0x40,
+        TRB_IOC 0x20, TRB_DIR_IN 0x10000, TRT shift 16 [REPO usb_host.h:157-175]):
+          SET_IDLE(0), interface 0:      Setup  dw0 0x00000A21  dw1 0x00000000  dw2 0x00000008  dw3 0x00000840|cyc
+          SET_PROTOCOL(boot), interface 0: Setup dw0 0x00000B21  dw1 0x00000000  dw2 0x00000008  dw3 0x00000840|cyc          (wLength 0: TRT 0, no Data stage)
+                                         Status dw0 0 dw1 0 dw2 0 dw3 0x00011020|cyc            (IOC, TRB type 4, DIR IN)
+          SET_REPORT(Output, 0x02), interface 0: Setup dw0 0x02000921  dw1 0x00010000  dw2 0x00000008  dw3 0x00020840|cyc   (TRT 2)
+                                         Data   dw0 0x00000002  dw1 0x00000000  dw2 0x00000001  dw3 0x00000C40|cyc            (IDT, type 3, DIR 0, length 1, TD size 0)
+                                         Status dw0 0 dw1 0 dw2 0 dw3 0x00011020|cyc
+          SET_REPORT(Output, 0x00): as above with Data dw0 0x00000000. wIndex = the interface number in dw1's low half (interface n: dw1 |= n).
+        The values come from: dw0 = bmRequestType | bRequest << 8 | wValue << 16; dw1 = wIndex | wLength << 16; dw2 = 8; dw3 = cycle | IDT | type << 10 | TRT << 16 (Table 6-26) [INF, arithmetic;
+        the field positions: PRIMARY Tables 6-26 to 6-29]. T-ENC-K recomputes none of them from the encoders' own constants for the comparison: the literals are typed in the test.
+KB-7.8  usb_host.h gains: RT_H2D_CLS_IF 0x21 (class, interface, host to device: D6..5 = 1, D4..0 = 1, USB 2.0 Table 9-2 p.276 [PRIMARY]); RQ_SET_REPORT 9, RQ_SET_IDLE 0x0A, RQ_SET_PROTOCOL 0x0B
+        (HID 7.2.2, 7.2.4, 7.2.6 [PRIMARY]); TRB_TRT_OUT 2. The first-order check: RQ_SET_CONFIGURATION is also 9 (a different request type; no confusion in the tables of T-ENC-K).
+KB-7.9  The step numbers: E17 = SET_IDLE, E18 = SET_PROTOCOL, E19 = SET_REPORT (the LED), as the err records' step field (E<n> = n). [CONV: E16 is the arming]
+KB-7.10 H3 (HID 7.2.2): wValue = report type in the high byte (2 = Output), report ID in the low byte (0, the boot descriptor has no Report ID); wLength = report length (1). [PRIMARY HID 7.2.1
+        p.61, 7.2.2 p.62; INF for the Report-ID-0 reading, G0 H3]. HID does not say what a boot keyboard does with a Set_Report whose wLength is not 1 (G0 2.5): P4 sends only 1.
+
+
+8. THE CAPS LOCK LED
+---------------------
+
+KB-8.1  The lock is am_kbd_mcu_t.caps_locked on core 3: the virtual MCU owns it as the RP2040 does [AHRM node0175 K6; ADR-0034 A2.2 (3), "under D only, its LED, lit by SET_REPORT(Output)"; Q8 a].
+        The AHRM documents no host-to-keyboard LED command (G0 1.4); the LED is a host-facing function of the virtual MCU, the guest sees nothing new.
+KB-8.2  After each report's feed (not each edge), and at mount, if mcu.caps_locked != led_want then led_want := mcu.caps_locked and, for every mounted keyboard interface that has no J_KBDLED
+        queued or running (usbh_job_queued(J_KBDLED, ws, pi)), usbh_job_push(J_KBDLED, ws, pi, 0). The job reads led_want WHEN IT STARTS, so an LED change while a request is in flight
+        coalesces (the last wins) by construction. [CONV]
+KB-8.3  The request: SET_REPORT, 0x21, 0x09, wValue 0x0200, wIndex = the interface, wLength 1, data one byte: 0x02 (Caps Lock on) or 0x00 (off); Num Lock, Scroll Lock, Compose, Kana and the
+        constant bits 5-7 are 0 (the output items are absolute: "the state of each LED must be included in output reports (0 = off, 1 = on)"). [PRIMARY HID App. B p.69-70 (H4), 7.2.2 (H3);
+        App. C p.72 (H5): LED states are set by the host with an absolute report; F.3 p.84: the boot keyboard does not maintain LED states without it]. Sent through usbh_ctl_begin_out (KB-7.6),
+        step E19.
+KB-8.4  The LED is also sent once at every mount (after the class requests and the arming, as the job queued by KB-6.3), with the unit's CURRENT lock: a replugged keyboard starts dark (K8
+        [AHRM node0177]) and the unit's lock persists across a detach (am_kbd_state.c clears it only in am_kbd_mcu_init and toggles it only at a Caps press). [CONV; REPO]
+KB-8.5  A STALL, a transaction error, a timeout or a halted EP0 on the request is logged ONCE and NOT retried (the LED is cosmetic and host-facing; the guest sees nothing, Q8 a): kb_led_stall or
+        kb_led_fail, one note record (USBH_NOTE_LED: a = cc, b = the byte sent, c = the interface). The keyboard's interrupt pipes are not disarmed by an EP0 error on the LED. A halted EP0 is
+        recovered by the existing mechanism for a control op on a configured device (the hub class requests of J_HUBCHG are the precedent: Gate 3 reads that path and records it; the requirement
+        is (a) no new recovery code, (b) T-KBD asserts the pipes keep re-arming after a failed LED request). [CONV; the path itself: Gate 3 reads usb_hub.c, not guessed here]
+KB-8.6  A device removed while the request is in flight is handled by the removal path first; the job purge (usb_worker.c:121-146, ws match) gains J_KBDLED beside J_HUBCHG and J_EPRESET, so no
+        op is left pending on a freed slot. [REPO usb_worker.c:129-130; G0 F12]
+KB-8.7  Whether the LED lights is a property of the keyboard and, for a wireless one, of its receiver; the log cannot separate "acknowledged and lit" from "acknowledged and ignored"
+        (G0 2.5, R-USB-KBD-LEDDEV). His answer "il LED segue si/no" decides (KB-17).
+KB-8.8  While the F12 menu is open the lock keeps moving on core 3 and the LED follows it; at close the guest's lock is pushed to agree with the MCU's (ADR-0086 D2.6, restated by A4): the LED
+        and the guest's lock agree again at the close. [ADR-0086 A4.3]
+
+
+9. HOT-PLUG, REMOVAL, DEAD
+---------------------------
+
+KB-9.1  UNMOUNT. usbh_kbd_unmount(ws, pi) is called for each keyboard pipe at the point where the removal path has stopped the slot's endpoints and before the slot is freed (J_REMOVE, usb_enum.c
+        usbh_job_to_remove and the J_REMOVE order, SPEC 6.10; children first, deepest first, ADR-0090 D12.4). If am_hid_mount_remove(&mnt, ws, pi) returns true (the last keyboard interface):
+        am_hid_report_init(&rep); am_kbd_mcu_detached(&mcu) -> STATUS detached; publish. The bridge's release_all then BREAKs every code it holds and sets present false (am_input_bridge.c:65-76,
+        the STATUS case in process()), so a keyboard removal cannot leave a stuck key (packet contract section 3). kbd and held are cleared; the pipe is not re-armed. [REPO; CONV for the place]
+KB-9.2  A Transfer Event that arrives for a gone slot after the removal is counted (stat.late) and dropped (ADR-0090 D12.4); no report is fed after the unmount (am_hid_mount_has false). [REPO]
+KB-9.3  A keyboard pipe DISARMED by the controller-error path (USBH_ACT_DISARM, the pipe reset limit of SPEC 6.11) while the device stays enumerated: usbh_kbd_unmount for that pipe (the keyboard
+        is, from then on, functionally gone), so keys do not stay down. A disarm is permanent for the device's life as P3 ships it. [CONV]
+KB-9.4  Rule 1 (ADR-0090 A2.1: a connection change on a live child whose port is no longer enabled is a detach then an attach) takes this same path: unmount, then a fresh enumeration, then mount
+        again: STATUS detached, STATUS attached, the LED re-sent. [REPO]
+KB-9.5  DEAD (usbh_dead, usb_worker.c:84-94): before the worker idles for ever, usbh_kbd_dead() unmounts every mounted keyboard pipe (best effort: a frame is published if the ring has room, KB-6.6)
+        so that keys do not stick while "the machine keeps running and only input is lost" (Roadmap, "Core 3"). A core 3 that hangs WITHOUT reaching DEAD writes nothing: keys held at that instant stay
+        down in the guest (R-USB-KBD-STALL, registered, not fixable from core 0 without a second writer on the wire). [CONV]
+KB-9.6  A keyboard replugged: STATUS attached clears the bridge's held set (process()'s STATUS case), the unit's previous report is reset (am_hid_report_init at the first mount), the MCU's lock persists and the LED
+        is re-sent (KB-8.4). [REPO]
+KB-9.7  J_EPRESET of a keyboard pipe (a halted endpoint) is unchanged: after the reset the pipe is re-armed under KB-6.9's rule; the unit keeps its state. [REPO usb_enum.c:204-216]
+
+
+10. CORE 0: THE TABLES, THE DRAIN, THE STATUS LINE
+--------------------------------------------------
+
+KB-10.1 THE TABLES. On the success path of usb_boot_run, after ctl is filled and BEFORE B8's store-release of ctl.start = 1 (usb_boot.c:1069-1074 at 309cece5), core 0 builds the two 256-byte
+        tables into kbt with am_keymap_build(kbt.keymap, AM_KEYMAP_ISO) and am_hostmap_build(kbt.hostmap) (the RP2040's form factor and constants, firmware/rp2040/src/main.c:74, 506-507: "flip to
+        AM_KEYMAP_ANSI here if the attached USB keyboard is ANSI"), stores kbt.form, then stlr kbt.magic (KB-4.5). They run once, on core 0, may use memset and the const tables, and are nowhere
+        near core 3 (the reason G0 4.2 (i) chose this design: it keeps U4's .rodata == 0 in the worker's objects). On a FAIL path (start = 2) no table is built. No new boot marker is added (the
+        status field's " kb:" is the witness). [CONV; REPO]
+KB-10.2 THE DRAIN. kbd_input_poll, under AM_CORES_USB_KBD, replaces its UART loop by: w = ldar kbw.wr; r = kbr.rd (core 0's own word, plain load); n = w - r; if n > 16, n = 16; for each of the n
+        bytes: am_input_bridge_byte(&g_bridge, kbw.data[(r + i) & 511]); then stlr kbr.rd = r + n; wire_rd += n. The loop is inline in kbd_input_poll (no new function: the component-observation
+        groups and the call sites keep their names); the menu's host-group step (am_disk_menu_host_step) follows as today (kbd_input.c:219-224). [CONV: 16 = the PL011 FIFO's depth, so the worst
+        cost per call equals today's, G0 4.3; the remainder waits for the next call: 28,300 calls a second (main.c:3159-3172) against a few hundred bytes a second at most]
+KB-10.3 Nothing else of core 0 changes: ks_drain (audio first: "ORDER IS NORMATIVE"), hal_wait_cb (main.c:426-430), ks_field (main.c:3803), the four sinks, R0564's filter, the port, the boundary,
+        the record sink, the bridge (src/hal/am_input_bridge.c is not edited). [REPO; T-ID of the OFF images and the structure check, section 12]
+KB-10.4 kbd_input.c gains one counter, wire_rd (uint32), and an accessor kbd_input_wire_rd(void) used by main.c's status line only. [CONV]
+KB-10.5 The cost relative to today [INF, to be measured, HK6]: one acquire load of a cache line that core 3 writes only when a frame is produced (a few frames a second at most), against a
+        Device-memory read of the PL011 flag register per call (uart0.c:241). The core-0 probe's "drain" slot (core0_probe.c:25-26) compares them at S3a.
+KB-10.6 Core 0 calls no function of usb_*.c from the drain; its data access is the cells (g_usb_cells.kbw, g_usb_cells.kbr) only. [KB-12.4]
+
+
+11. F12, THE FILTER, CAPS LOCK, THE RESET COMBO
+-----------------------------------------------
+
+KB-11.1 F12 (HID usage 0x45) is mapped by the host table (am_hostmap.c:18) to the host function MENU, leaves the unit as one HOST frame {0x0A, 0x10} on a press only (am_kbd_mcu_host,
+        am_kbd_state.c:97-103), crosses the wire like any frame and reaches the menu through the bridge's fourth sink as on the RP2040 path (kbd_input.c:129-139). The menu's code is not changed
+        by R0573. [REPO; ADR-0086 D1, as amended by A4.2]
+KB-11.2 The order of the frames of one report is the unit's (key releases, modifier releases, modifier presses, key presses) and the wire is a FIFO: the bridge sees the order the RP2040 path
+        gives. [REPO am_hid_report.c:145-200]
+KB-11.3 Caps Lock: the unit's lock toggles on each press and emits MAKE (lock on) or BREAK (lock off) of $62; the release emits nothing (am_kbd_state.c:77-87) [AHRM node0175 K6]. While the menu
+        is open the unit's lock keeps moving and the filter records caps_pending; at close the guest's lock is pushed to agree (ADR-0086 D2.6, "the keyboard MCU's" lock, A4.3).
+KB-11.4 The reset combo (Ctrl + both Amiga keys) is detected by the unit: one RESET frame per combo (reset_sent), re-armed by releasing any qualifier (am_kbd_state.c:52-66); with the menu open the
+        filter closes the menu first, then pushes the RESET (ADR-0086 D2.7). The qualifiers still transmit as ordinary MAKE/BREAK. [REPO]
+KB-11.5 R-USB-KBD-LOCKRESET. The sources do not state what an A500 keyboard does to its lock when the machine is reset (AHRM node0179 "Valid for all keyboards except the Amiga 500", node0178
+        "available on some A1000 and A2000 keyboards"; ADR-0034 D3.6, F-KB10 refuses to invent it). What the AHRM does state is adjacent: the lock is the keyboard's (node0175) and its LED is
+        shut off at the end of the keyboard's own start-up (node0177). So P4 specifies ONLY what the unit does, which is unchanged: the reset combo does not clear caps_locked (am_kbd_state.c: it is
+        cleared in am_kbd_mcu_init and toggled at line 84 only). The observable consequence, which the LED makes visible for the first time [INF from the code]: with the lock on, the combo leaves the
+        LED lit; the next Caps Lock press toggles the unit's lock OFF and emits BREAK $62 (the guest's own lock having been reset with the machine), so two presses are needed. Nothing is changed;
+        T-KBD shows the unit's sequence so it is not a surprise; the board reading is INFORMATION (KB-17, the answer "LED dopo il reset"), never a criterion. Owner Francesco; trigger his report
+        or a primary source for the A500 keyboard's reset. [Manifest 6.4, 6.5]
+
+
+12. IDENTITY, STRUCTURE AND RULE L; THE FROZEN CHECKS AMENDED WHERE THEY LIVE
+-----------------------------------------------------------------------------
+
+KB-12.1 T-ID (KB-3.8) is the proof of the OFF images; its method is R0568's build_identity_r0568.sh with the base B; the new nm rows (no wire symbol, no usbh_kbd_ symbol, no kbt/kbw/kbr member
+        reference in any default ELF) are part of it.
+KB-12.2 RULE L is the risk of P4 and is read on core 0's own code: R0568 SPEC 10.8 (a) and (b) apply as written to the candidate image: check_cck_structure.sh --verify and the strict comparison
+        against B's F ELF, SC1 and SC2, recorded at Gate 3. Whatever they read, boot 1's rule-L row is a CRITERION (KB-17.3), not information: P4 changes core 0's per-line machine code by design
+        (the drain's body), the script masks data addresses and may read SAME on a changed body, and R0568's own text makes a DIFFERS the criterion's trigger; reading it as a criterion always
+        spends nothing (the boot is taken anyway) and removes the conditional. [CONV; REPO R0568 SPEC 10.8 (b); ADR-0023 D-A3.8 item 4]
+KB-12.3 Rule L is lead_min_us >= -5,000 us in every window (R0558) [REPO]. On the probe image (boot 2) it is never read (R-DM-PROBE-L).
+KB-12.4 R0568 SPEC 10.8 (c) / T-STRUCT-U (g) ("the functions reachable from enter_one_cck.part.0 and from the field loop's per-line hand-overs name no usbh_, usb0_ or smp_usb symbol") is AMENDED BY
+        NAME for AMINDS_USB_KBD: the reachable set may name the DATA symbol g_usb_cells (the wire's cells) and no function symbol of those prefixes. Its amended form must hold on the candidate's
+        ELF. [ADR-0090 A3.2; the check is amended where it lives]
+KB-12.5 The drain's ELF check (new, R0573's own tests/): in the candidate ELF, kbd_input_poll references g_usb_cells (the wire) and NOT uart0_getc_nb; in every OFF image it references uart0_getc_nb
+        and no wire symbol; uart0_getc_nb is referenced elsewhere only by kbd_ingest_loop (the R0422 stage, KB-3.6). The frozen drain checks are amended where they live ONLY if a name changes:
+        tests/check_uart_overrun.sh (1)-(5) and (6) (the order: audio first), check_input_integration.sh:101, check_component_observation.sh:689 (the "host" group names sink_event, sink_reset,
+        sink_pointing, kbd_input_poll): with the loop inline in kbd_input_poll (KB-10.2) none changes; Gate 3 re-runs them on the candidate's ELF and records. [REPO]
+KB-12.6 R0566's check row M6 ("no Pi image links a unit", check_usbhid_move.sh:20, :269-289: "until P4, which amends this row by name") is amended by name: with AMINDS_USB_KBD the image links exactly the
+        units and files of KB-3.10 and nothing else of src/hal/usbhid/; without it M6 holds as written. [REPO; R0566's own sentence]
+KB-12.7 R0568's check_usbh_refusals.sh gains the rows: R0573-1 fires; R0568-6 is silent with the option and fires without it; R0568-4, R0568-1, -2, -3, -5 and R0572-1 unchanged. [KB-3]
+KB-12.8 THE BOARD-HASH IMAGE. Under D3 a (recommended; his decision) no H image carries the wire at R0573: AT-8's Oracle row is moved to P6 and R0573 shows the equivalent on the HOST (T-WIRE: the same
+        bytes through am_input_bridge_byte directly and through the ring + the wire body yield identical events, counters and port records, so the [BI] records of a typed run are those the UART path
+        gives; ADR-0070: the record is transport-blind). HK10 is NOT-REACHED on the board. If he answers D3 b, the text of ADR-0090 A3.3 (b) and a Gate 1 revision add the H candidate. [INF; question D3]
+KB-12.9 The shipped image kernel8-r0569-shipped.img and the rollback kernel8-r0565-shipped.img are untouched: no default image changes before P6 (AT-2).
+
+
+13. REPORTING: THE RECORDS, THE COUNTERS, THE IDENTITIES THE READER CHECKS
+---------------------------------------------------------------------------
+
+KB-13.1 Log records: USBH_NOTE_* gains, APPENDED (existing values unchanged, so revision-5/6 captures stay readable): USBH_NOTE_KBT (kbt.magic wrong; a = the value read), USBH_NOTE_KBDPROTO (SET_PROTOCOL
+        STALLed: a = the interface), USBH_NOTE_LED (the LED request's outcome: a = completion code, b = the byte sent, c = the interface). The HID record's USBH_HID_SKIP (existing) also names the skipped
+        interface. The err records of E17-E19 follow R0568 SPEC 7.2's grammar with step 17-19. [CONV]
+KB-13.2 stat.kb[20]: 0 kb_rep, 1 kb_short, 2 kb_edge, 3 kb_fr, 4 kb_drop, 5 kb_hold, 6 kb_idle_ok, 7 kb_idle_stall, 8 kb_idle_fail, 9 kb_prot_ok, 10 kb_prot_stall, 11 kb_prot_fail, 12 kb_led_sent,
+        13 kb_led_ok, 14 kb_led_stall, 15 kb_led_fail, 16 kb_led_last (the byte last sent), 17 kb_mount, 18 kb_unmount, 19 kb_skip (interfaces not driven: kbd proto skipped). [CONV]
+KB-13.3 usb0_status_field (core 0, at each status line) prints, under the macro, " kb: rep=<kb_rep> short=<kb_short> edge=<kb_edge> fr=<kb_fr> drop=<kb_drop> hold=<kb_hold>
+        idle=<ok>/<stall>/<fail> prot=<ok>/<stall>/<fail> led=<sent>/<ok>/<stall>/<fail>/<last> mnt=<kb_mount>/<kb_unmount> skip=<kb_skip> wr=<wr> rd=<rd>" from the stat seqlock and the two
+        words (ldar). Torn reads follow the field's existing rule (R0568 SPEC 7.3). [CONV]
+KB-13.4 main.c's input block prints " wire_rd=<n>" beside kbd_packets under the macro; the existing fields (kbd_present, kbd_bad_sync, kbd_bad_frame, kbd_seq_gaps, kbd_host, kbd_host_reserved,
+        dm_*, uart_rx_overruns, in_refused, kbd_packets) are printed as today. A sitting that cannot diagnose itself spends a board session to learn nothing (main.c:2895-2915). [REPO]
+KB-13.5 Identities, by the reader on every status line and on the last one (each injected, section 17):
+          I1  wr == 5 * kb_fr (mod 2^32)  (the producer's two counts agree; frames dropped are not in wr);
+          I2  0 <= wr - wire_rd <= 512  (core 0 never reads more than was written; the ring never holds more than it can);
+          I3  with kbd_bad_frame == 0 and kbd_bad_sync == 0: 0 <= wire_rd - 5 * kbd_packets <= 4  (the bridge counts each valid frame once, am_input_bridge.c:245; at most one partial frame);
+          I4  kb_drop == 0 and kbd_seq_gaps == 0 on a healthy run (an in-memory link has neither); with one keyboard, KB-6.8 makes kb_drop 0 by construction;
+          I5  kbd_bad_frame == 0 and kbd_bad_sync == 0 on a healthy run;
+          I6  kb_mount - kb_unmount == (kbd_present ? 1 : 0) when one interface is mounted (kbd_present follows STATUS, am_input_bridge.c process()).
+
+
+14. THE HOST TESTS, THE MUTANTS (registered in R0573's own tests/; a release's NEW tests go in its own tests/)
+--------------------------------------------------------------------------------------------------------------
+
+KB-14.1 The tests (each a COMMAND of verify and a DEPENDS entry; all host, none on the board):
+  T-ENC-K   usbh_trb_setup_out, usbh_trb_data_imm, usbh_trb_status for the three requests against the literals of KB-7.7 typed in the test; the existing encoders' T-ENC-U goldens unchanged.
+  T-CELLS   the layout (offsets, sizes, KB-4.1), the ring's protocol on a two-phase model and under a scripted second thread (wrap, full, empty, one frame at a time, the 16-byte bound, the order
+            "data stores then stlr wr"; "read then stlr rd"), kbt's magic protocol (core 0 order; core 3 disabled glue on a wrong magic), stat.kb's seqlock.
+  T-WIRE    the wire against the UART path on recorded frame streams: the same bytes through am_input_bridge_byte directly and through ring + kbd_input_poll's wire body yield identical events,
+            counters and, with the port, identical records ([BI]); the frames come from am_packetizer for scripted HID report sequences (the golden); a drop, a gap and a STATUS detached are
+            scripted; T-FILTER's P1-P4 are re-run through the wire (ADR-0086 D2.9's technique).
+  T-KBD     the glue against R0568's fake xHCI (fake_xhc_u.c, fake_dev_u.c) extended with a keyboard device (scripted boot reports; STALL, error and timeout answers per request; the OUT data stage in
+            the fake's control model; a non-coherent DMA model for the TRBs): the sequences E17-E18-E16-mount-LED; every row of KB-17.4 that is a glue behaviour; two keyboards; first report
+            holding a key; F12; Caps Lock with and without a request in flight; the reset combo with the lock on (KB-11.5); removal during a held key and during SET_REPORT; DEAD; the held pipe
+            (ring full, resumed); the drop and its resync; ErrorRollOver; wrong length; wrong magic.
+  T-ID      KB-12.1; T-ID2's nm rows; the frozen-view check (r0542_frozen_view.py) resolves AM_CORES_USB_KBD OFF with no declared patch.
+  T-K-ELF   check_usb_worker.sh with K1-K9 on the candidate's ELF and --selftest (one mutant per rule, each failing its rule and no other); the U1-U12 rows unchanged on the worker range.
+  T-K-NAMES KB-5.5: usb_kbd.o's undefined symbols name nothing of the port, a model, the menu or the bridge; core 3's text names no uart0_.
+  T-DRAIN   KB-12.5 (the ELF check of the drain: wire vs UART body).
+  T-READER  tests/target/read_s3a.py on recorded and injected logs (KB-17.5): every foreseen failure of KB-17.4 injected as one edit of a good log, the verdict printed and equal to the table's.
+KB-14.2 The mutants of the new code (the project's K-series style; each must be killed, a survivor argued): the stlr of wr before the data stores; rd stored before the bytes are read; the 16-byte
+        bound removed; re-arm before the copy (F20); the civac of the report removed (F21); the room test removed (arm always); the drop's am_hid_report_init removed; SET_PROTOCOL after the arm;
+        TRT 3 for the OUT request; DIR IN on the data stage; IDT cleared; the LED byte inverted; the coalescing removed (two queued jobs); unmount not called on disarm; STATUS detached not published on
+        DEAD; the magic test removed; a unit callback pointer replaced by a non-glue function (K3). The list is final at Gate 3; the tool is mutate_usbkbd.sh in R0573's tests/ (the R0536/R0568 form).
+
+
+15. ACCEPTANCE (final at Gate 1; revises the Release Document's proposal)
+--------------------------------------------------------------------------
+
+AT-1  ADR-0090 A3, ADR-0086 A4 and ADR-0093 (section 20, O1) RATIFIED by him after a blind Gate 2 and before any code.
+AT-2  With AMINDS_USB_KBD=OFF every image of KB-3.8 cmp-identical to B (kernel8.img and ELF); no default ELF holds a wire symbol (T-ID).
+AT-3  Rule L on core 0: check_cck_structure.sh --verify and the strict comparison read and recorded (KB-12.2); R0568's clause (c) amended by name (KB-12.4) and holding; boot 1's rule-L row is a criterion.
+AT-4  The option builds; R0573-1 fires; R0568-6's lift is exact (KB-12.7); check_usb_worker.sh with K1-K9 and U1-U12 and its --selftest, the den and flip scans, the drain checks (KB-12.5),
+      check_rpi4_boot_image.sh, check_usbhid_move.sh (M6 amended) pass on the candidate's ELF.
+AT-5  T-ENC-K, T-CELLS, T-WIRE, T-KBD, T-K-NAMES, T-DRAIN pass; every foreseen failure of KB-17.4 is injected on the PC and shown distinguishable, or declared NOT SEPARABLE in advance (F14, F33).
+AT-6  The mutants of KB-14.2 killed (survivors argued); the frozen checks amended where they live.
+AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock (/home/francesco/aminds-build/.timing.lock).
+AT-8  S3a (his), read by read_s3a.py (KB-17.3): the keyboard types in a Shell of the disk of his choice (his D4 answer); Caps Lock locks and the guest agrees; the LED follows (his yes/no);
+      the reset combo resets; F12 opens the menu and a swap is made from it; unplugging the keyboard with a key held releases it; rule L holds in every window of Spooky Town with the
+      keyboard attached (criterion); the probe's drain slot is recorded against the UART path's (information). The Oracle-with-typed-input row is NOT read at R0573 under D3 a (KB-12.8).
+      An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release, not a retry).
+AT-9  Every HK of section 16 recorded CONFIRMED, REFUTED or NOT-REACHED.
+
+
+16. THE HYPOTHESES (each with its signature, written BEFORE the sitting)
+------------------------------------------------------------------------
+
+HK1   SET_IDLE and SET_PROTOCOL(boot) on the receiver's if0 (and on any keyboard of his) complete, or STALL harmlessly, through the TT. CONFIRMED: kb_prot ok >= 1 on the interface that types;
+      REFUTED: a STALL on E18 on the interface that should type (kbd skip proto) or a failure with abandon.
+HK2   The OUT data stage of SET_REPORT completes through the TT and the LED lights. CONFIRMED: kb_led_ok >= 1 AND his "il LED segue si"; REFUTED: kb_led_stall or kb_led_fail on the typing
+      interface; "ok and dark" is F14 (NOT SEPARABLE: reported as "acknowledged, dark", the device's property, R-USB-KBD-LEDDEV).
+HK3   if0's reports after SET_PROTOCOL(boot) are 8 bytes in the boot layout. CONFIRMED: kb_rep > 0 and kb_short == 0; REFUTED: kb_short > 0.
+HK4   With idle 0 the keyboard reports on change and no key sticks in a run of typing and a hot-plug (S2b's 138 reports in 495 s are consistent, [INF]). CONFIRMED: his "nessun tasto bloccato si" and
+      the identities hold; REFUTED: a stuck key with I1-I5 holding (a lost report: KB-7.4's cost; the redraft restores the default idle).
+HK5   The units' stack and time on core 3 fit U12 and the poll. CONFIRMED: stk <= 4,096 on the last status line and no "dead".
+HK6   Core 0's drain with the wire costs no more than the UART's. CONFIRMED: the probe's drain slot <= R0562's recorded UART figure (Gate 3 quotes the figure and its file); information.
+HK7   Rule L holds on Spooky Town with USB on and a keyboard attached: lead_min_us >= -5,000 in every window up to "menu opened"; throttled 0 (S2b: 99 windows, information).
+HK8   The receiver delivers every press and release when awake. CONFIRMED by his statement; a loss on the radio is NOT SEPARABLE from F8-class defects only by the identities (I1-I5 hold when the
+      loss is upstream of the controller).
+HK9   Hot-plug releases keys: unplugging with a key held gives one STATUS detached frame and the guest's key goes up (his answer; kb_unmount; dm_orphan 0).
+HK10  The Oracle on Workbench 1.3's board-hash form with typed input PASSES and the replay equals the [BI] record. NOT-REACHED on the board at R0573 under D3 a; shown on the host by T-WIRE.
+
+
+17. THE SITTING S3a AND EVERY FORESEEN FAILURE
+----------------------------------------------
+
+17.1 WHAT THE PC DECIDES (so the board is asked only for the rest, his rule). Before any image: the ring and the wire's protocol (T-CELLS), the wire against the UART path (T-WIRE), the glue's
+  sequences, STALLs, timeouts, removals, DEAD, the held pipe, the drop (T-KBD), the encoders' literals (T-ENC-K), the rule set (T-K-ELF), the OFF images (T-ID), the drain's reference (T-DRAIN), the
+  reader on every injected failure (T-READER). What only the board knows: the devices' real behaviour (HK1-HK4, HK8, HK9), the LED lighting (HK2), the drain's cost (HK6), rule L (HK7).
+
+17.2 THE BOOTS (his table form; one visit; the sheet in Italian is docs/gate1/sitting_plan.txt; sha256 of each image at Gate 3). Nothing but the keyboard in the Pi's sockets; the Pico plugged and idle:
+  | boot | kernel (folder)                                                                  | log name           | to verify |
+  | 1 | kernel8-r0573-s3a-f/  (AMINDS_USB_HOST + AMINDS_USB_KBD, the shipped configuration, drives off)  | r0573_s3a_f.log    | Spooky Town in DF0: rule L in every window up to "menu opened" (criterion); a few keys pressed during the demo; F12 opens the menu, a swap to the typing disk is made from it; typing in its Shell; Caps Lock twice (guest lock and LED agree); the reset combo; unplug the keyboard with a key held, replug (no stuck key, LED restored); his answers |
+  | 2 | kernel8-r0573-s3a-p/  (the same with AMINDS_CORE0_PROBE)                         | r0573_s3a_p.log    | Spooky Town: the probe's "drain" slot recorded against R0562's UART figure; no rule-L criterion on this image (R-DM-PROBE-L); the keyboard counters sane (a real P4 boot) |
+  Rollback: kernel8-r0569-shipped (and kernel8-r0565-shipped). Under D3 b a third boot r0573_s3a_h.log (the hash form) is added by a revision. If R0572's sitting is still pending when the images are
+  ready, the boots may join its visit (his choice at Gate 4; G0 5.3 (5)). Everything the guest shows with a mouse is out: the image reads no mouse or joystick (they are on the RP2040's UART path, not read).
+
+17.3 THE READER (tests/target/read_s3a.py, R0573's own; criteria written before the sitting, each cause injected on the PC, KB-17.5):
+  INVALID (not a reading; the same boot repeated once; a second INVALID stops and he is told): no "[USBH] boot start=" line; two "=== Aminds IMAGE" lines (the board rebooted); the banner lacks
+    " usb-host=on usb-kbd=on" (wrong image); a wrong sha in the banner; capture late (the banner or an initial SD line missing); the log ends before two minutes without FATAL; the log unreadable (exit 2).
+  FAIL (valid and failed: not repeated): "dead" or FATAL or "WARNING flip-mbox"; boot 1: kbd_present false at the end; kb_rep == 0; kb_prot ok == 0 on the interface that types (HK1); kb_short > 0
+    (HK3); any of I1-I5 violated; kb_drop > 0 with one keyboard; dm_orphan > 0; stk > 4,096 (HK5); rule L violated in a window before "menu opened" (HK7); his "tastiera accesa, associata e usata" = no; "nessun
+    tasto bloccato" = no; "il guest e il LED concordano" = no. Boot 2: banner and counters sane only.
+  INFORMATION (never a FAIL): HK2's LED answer ("il LED segue si/no"), "LED dopo il reset acceso/spento" (KB-11.5), HK6's figure, rule L after "menu opened", the receiver's sleep behaviour.
+  S3a VERDICT = PASS when boot 1 is PASS (his answers included) and boot 2 is valid.
+
+17.4 EVERY FORESEEN FAILURE (Gate 3 injects each on the PC before an image is delivered, his rule 3; "NS" = declared NOT SEPARABLE in advance). Signature = what separates it from its neighbours.
+  F1  no boot keyboard enumerated (class 3/0/0 only): fake; ifx present, mnt 0/0, rep 0, idle/prot 0, kbd_present false.
+  F2  SET_IDLE STALL: fake; idle=0/1/0, prot ok, rep > 0 (still driven), no error record.
+  F3  SET_PROTOCOL STALL: fake; prot=0/1/0, note kbdproto, skip=1, rep 0 while xfer > 0, kbd_present false.
+  F4  E17/E18 error or timeout through the TT: fake, no completion in the bound; err record step 17/18, one retry, abandon, "gone" reason abandon, idle/prot fail 1.
+  F5  report of the wrong length: fake; short > 0, no frame from it, prot ok (distinct from F3).
+  F6  ErrorRollOver in all six slots: scripted; no key frame, modifiers still diffed; the counts equal the unit test's.
+  F7  ring full: core 0 not draining; hold > 0 (backpressure) first; with two keyboards drop > 0, then kbd_seq_gaps > 0 and the bridge's release-all; wire_rd lags; bad_frame 0 (so not F8).
+  F8  torn or corrupt frame (wr published before the bytes): the model's reorder; kbd_bad_frame or bad_sync > 0 with drop 0; I3 or I5 violated; the stlr-order mutant killed.
+  F9  the drain not running (an image whose kbd_input_poll still reads UART0): ELF check KB-12.5 fails; on a log: fr grows, wire_rd 0 from the start, then hold grows and the keyboard goes silent (not F7: no drop, no gap).
+  F10 core 3 DEAD mid-typing (fake HSE or guard): DEAD record with its why, one STATUS detached frame, release-all, keys stop, the machine runs.
+  F11 unplug with a key held: gone (detach), kb_fr + 1, the bridge's BREAK for the held code, kbd_present false, dm_orphan 0.
+  F12 unplug during SET_REPORT: the removal's records first; led=...fail or no outcome; no op left pending on the freed slot (the purge).
+  F13 SET_REPORT STALL: led=1/0/1/0, no retry, the unit's lock and the guest's unaffected.
+  F14 SET_REPORT acknowledged and the LED stays dark: NS from success in the log; his "il LED segue" decides (R-USB-KBD-LEDDEV).
+  F15 two keyboards: spurious edges of the shared am_hid_report_t: pre-existing, shown, registered, not fixed.
+  F16 first report after a mount holds a key / F12 held at mount: one MAKE per key held; one MENU (ADR-0086 D1.3).
+  F17 Caps Lock: press, release, press, release: MAKE $62, nothing, BREAK $62, nothing; the LED sent on each change; at mount the LED re-sent with the current lock; with and without a request in flight (coalesced).
+  F18 the reset combo: one RESET frame, re-armed by a release; with the menu open the menu closes first.
+  F19 F12 through the wire: a HOST frame, no key; the menu opens; keys withheld; the close pushes the lock's difference; dm_orphan 0.
+  F20 the report buffer re-armed before the copy: mutant killed (the next report's bytes seen twice or the first lost).
+  F21 stale cache on the report (no civac): R0568's non-coherent fake; mutant killed.
+  F22 the OUT data wrong (IDT unset, TRT 3, DIR IN, byte inverted): the literals of KB-7.7 and the non-coherent fake; the byte equals 0x02 or 0x00 exactly.
+  F23 core 0's per-call bound: a flood of frames; the loop does not exceed 16 bytes a call; wire_rd lags fr.
+  F24 the option OFF: every default image identical (T-ID).
+  F25 (reserved: the hash image, KB-12.8: not read at R0573; no injection).
+  F26 the wire and the UART in one image: impossible by construction; the ELF check of the body (KB-12.5) is the proof.
+  F27 power or cable lost, capture late, wrong folder, wrong image: INVALID classes of KB-17.3 or NS (cable lost mid-run is the log ending early).
+  F28 kbt not written or a wrong magic: fake core 0 skips the tables; note kbt, kb counters 0, no keyboard, the host stack otherwise unaffected (distinct from F1 by the note).
+  F29 the held pipe resumes: ring full then drained; hold > 0 then reports resume; no key lost (T-KBD).
+  F30 a drop's resync: after a drop the next report MAKEs the keys still held, after the bridge's release-all.
+  F31 K-range violations (blr outside the units, a function address formed outside usbh_kbd_init, a non-glue callback, .rodata in a unit object, a memset call): K1-K4 mutants, each failing its rule alone.
+  F32 stack: stk > 4,096: K8's mutant and the painted mark (HK5).
+  F33 the receiver asleep or its radio dropping a key: NS from a device-side loss; his answer (HK8).
+  F34 rule L fails in boot 1: a FAIL (criterion); the probe's slots (boot 2) say where; it is the board's answer, a corrective release; not repeated.
+  F35 core 3 hung without DEAD: NS in the log except by "polls" not advancing (the existing stall trigger); keys held stay down (KB-9.5, R-USB-KBD-STALL).
+
+17.5 The injections are R0573's own: tests/target/inject_s3a.py with a table printed as R0572's rule3_injections.txt is ("62 of 62" is the form); a reader defect found by an injection is fixed and
+  recorded before the images are delivered.
+
+
+18. THE REGISTER (rows this release opens, carries or closes)
+-------------------------------------------------------------
+
+R-USB-HID-CLASSREQ     CLOSED by KB-7 (the class requests are sent; R0568's register row).
+R-USB-RULEL-S2         carried: read again on the candidate (boot 1's criterion, HK7).
+R-USB-LSFS-SPEED       carried: an FS keyboard behind the TT is read by HK1-HK3 (owner P4 as A2 says).
+R-USB-KBD-LOCKRESET    (new) KB-11.5. Owner Francesco; trigger his report or a primary source for the A500 keyboard's reset.
+R-USB-KBD-MULTI        (new) KB-6.11. Trigger: his use of two keyboards.
+R-USB-KBD-LEDDEV       (new, informational) KB-8.7, F14. Trigger: his "il LED segue" answer.
+R-USB-KBD-STALL        (new) KB-9.5, F35: a core-3 hang without DEAD leaves keys down. Owner P6; trigger: a "polls" stall trigger seen with a key held.
+R-USB-KBD-DROP         (new) KB-6.6: a drop with a Caps Lock edge leaves the unit's and the guest's locks different. Trigger: kb_drop > 0 on any capture.
+R-XD-USBXD             (R0572's) owner P6 by his D2 a; trigger: the image carrying both is planned (ADR-0086 A4.5).
+R-USB-HASHUSB          (new, from D3) the board-hash image with the wire: needs ADR-0090 D2.2's FLIP_CORE need and ADR-0084 D15.3 amended (KB-3.4). Owner P6 (D3 a) or R0573 (D3 b).
+
+
+19. GATE 3'S ORDER OF WORK, AND THE CORRECTIONS OWED
+-----------------------------------------------------
+
+19.1 Order: (1) the base: cut from main AFTER R0572's freeze-merge (G0 5.3 (2)); the tests first, on current main if R0572's sitting is late (the fake's keyboard model, T-ENC-K, T-CELLS, T-WIRE do not
+  depend on the images), each cited line re-read at the base and every shift recorded; (2) the encoders and T-ENC-K; (3) the cells and T-CELLS; (4) the glue and T-KBD against the fake; (5) core 0's
+  tables and drain, T-WIRE, T-DRAIN; (6) the rule set K1-K9 and its --selftest on the ELF; (7) T-ID on every OFF image; (8) the reader and its injections; (9) the images (sha256 into the sheet,
+  the structure check's reading written into KB-12.2's record); (10) the mutants; (11) the verify, alone under the timing lock.
+19.2 CORRECTION OWED (a comment only, no behaviour; found at Gate 0, G9): usb_host.h:161 and :166 and usb_xhci.c:154 cite "Table 6-26, p.441" for the Setup Stage TRB's IDT bit, Transfer Type and
+  length. In the pinned text layer (868295.txt, page markers equal to the printed page numbers) Table 6-26 is at p.431 (bits 0-8) and p.432 (bits 17:16); the bit values the code uses are right
+  (IDT bit 6, TRT 17:16 with 0 none, 2 OUT, 3 IN). Gate 3 corrects the three comments where the encoders are edited anyway; T-ENC-U's goldens carry values, not pages. [REPO, PRIMARY]
+19.3 If Gate 3 finds that the units' objects contain a call this text did not foresee (a clone, a helper, a memset in spite of KB-3.10's flags), it stops and records it: the fix is a flag or a
+  rule-set clause ratified by him, never an edit of a unit and never a silent widening of K1.
+19.4 If the H candidate's configuration (D3 b) were chosen, a Gate 1 revision is needed first; Gate 3 does not improvise it.
+
+
+20. OPEN POINTS
+---------------
+
+O1  ADR-0093 (the virtual keyboard MCU and the wire: its decisions are this text's sections 3-11 with the grades above; its Amends table: ADR-0034 A2.4's rows (the packet contract sections 1, 3, 6;
+    ADR-0034 D4's link text; ADR-0068 D4 and A1.D3; ADR-0079 D2.3; ADR-0090 D6.1, D6.3, D6.4, D11.2-D11.4, D12, D13, D14.1, D14.3, the register) is NOT drafted by this Gate 1 pass: it was not in
+    the assignment (the assigned drafts are ADR-0090 A3, which carries D4 and D2.2, and ADR-0086 A4). It is a mechanical derivation of sections 3-13 plus the conventions table of section 7;
+    without it the blind Gate 2 has no ADR to ratify for the wire. The coordinator decides: draft it at Gate 1 (this session can) or fold it into A3.
+O2  D3 (docs/gate1/domande.txt): the hash row. KB-3.4, KB-12.8. Written under the recommended answer; a revision follows a different one.
+O3  D4 (docs/gate1/domande.txt): the typing disk. The image reads no mouse (the mouse and joystick are on the RP2040's UART path, which the wire image does not read), so the typed-text and Caps Lock
+    rows of AT-8 need a disk that boots to a Shell or a prompt without one; which disk of his catalogue does that is his knowledge, not a source's. Boot 1's step list names it as a placeholder.
+O4  The K range (KB-5.2) may be read by the blind Gate 2 as a change of the rule set's contract (G0 6); the stated consequence is a return to Gate 1.
+O5  ADR-0086 A4 is drafted against A3 as it stands on origin/r0572-gate0 (not in main): if R0572 does not merge first, the letter and A3.11's text change (A4 header).
+O6  The questions of docs/gate1/domande.txt carry figures and premises: under his rule of 2026-11-25 they go through a fresh agent's check before reaching him (the coordinator's step; not run here).
+O7  The two-keyboard ring guarantee (KB-6.8) is by arithmetic on one interface; a keyboard with two boot interfaces (rare) shares it; R-USB-KBD-MULTI.
+O8  HK1's reading of a STALL behind the TT cannot separate a device STALL from a reflected error (KB-7.5); the receiver's behaviour decides.
+O9  Gate 3 reads, and does not guess here: the J_HUBCHG control-error path for a halted EP0 (KB-8.5); the exact err-record grammar for steps 17-19 (R0568 SPEC 7.2); whether the H or probe configurations
+    accept USB_KBD in CMake exactly as stated (KB-3.3).

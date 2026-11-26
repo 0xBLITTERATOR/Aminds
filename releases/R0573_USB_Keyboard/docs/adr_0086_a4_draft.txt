@@ -1,0 +1,129 @@
+AMENDMENT A4 (R0573) - who produces the keyboard's events and who reads rule L on the pair (ADR-0086 D1.1, D1.6, D2.5, D2.6, D2.7, D2.9; A3.11)
+===============================================================================================================================================
+
+Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. DRAFTED AGAINST ADR-0086 AMENDMENT A3 AS IT STANDS ON origin/r0572-gate0 (head 43304419; docs/adr/0086-disk-menu.md, blob 30f466fcc3,
+  A3 at lines 849-1000 of that file): A3 is RATIFIED (2026-11-25, "a: ratifico (Recommended)") but is NOT YET IN main (R0572 is open, in Gate 4). The letter A4 and the quoted sentence of A3.11 hold only
+  if R0572 is merged first (its own sentence, A3's header: "The letter A3 assumes this amendment is ratified before Native USB Input P4's ...; the second to land takes the next letter"). If R0573 were
+  merged first, this text would be A3 and the sentence it restates (A3.11's) would not yet exist: the letter and the quoted text are then re-read at the merge (open point O5 of specs/usb_keyboard.txt).
+  Input of the blind Gate 2 and of his ratification, BEFORE ANY CODE (Manifest 6.3: the menu's input path is a HAL boundary). Placed, once ratified, at the end of docs/adr/0086-disk-menu.md below A3,
+  with the dated notes of the table below placed inline at R0573's Gate 3.
+  What is his already (premises, not reopened): ADR-0086 RATIFIED 2026-11-17 with A1, A2, A3; ADR-0034 Amendment A2 (variant D) and its A2.4 (this amendment is its row d); his D2 of 2026-11-26,
+  quoted below as the authority for A4.5.
+Date: 2026-11-26.
+Release: R0573 (P4 of Native USB Input).
+Form: an amendment in A3's shape: ratified text restated where it names the producer of the keyboard's events (the RP2040) or the pair that ships (firmware and Pi image). The menu itself is untouched.
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), no deviation (as ADR-0090 A3's draft).
+
+
+CONTEXT
+-------
+
+ADR-0086 was written when the only producer of the keyboard's frames was the RP2040, and says so in six places: D1.1 ("the usage-to-meaning table is the RP2040's", annotated by ADR-0034 A2 as the virtual
+keyboard MCU's, which "under B runs on the RP2040"), D1.6 (the firmware/Pi compatibility table and "The pair is shipped together"), D2.5 ("a Caps Lock edge only records caps_pending (the RP2040's lock
+moved)"), D2.6 ("so the guest's lock agrees with the RP2040's"), D2.7 ("RESET while open (Ctrl + both Amiga keys, detected on the RP2040)") and D2.9's property P2 ("the guest's Caps Lock equal to the
+RP2040's"). ADR-0034 Amendment A2's table A2.4 owes these to P4: "D1.6, D2.5-D2.7 and D2.9 are not annotated here (A2.4, P4)" (the annotation of D1.1 in ADR-0086 itself). R0573 adds a second producer,
+core 3's virtual keyboard MCU, behind the build option AMINDS_USB_KBD (specs/usb_keyboard.txt section 3): in that image the producer and the consumer are ONE image.
+A3.11 (R0572, ratified) says of the pair of options the drives and the native USB host: "R-XD-USBXD (analysed here): AMINDS_USB_HOST (Native USB's option, OFF by default until its P6) with
+AMINDS_EXT_DRIVES is neither designed nor measured; ... each image's rule L is read on its own and neither check is read on the other's image [INF]; so the combination is REFUSED at configure when both
+are explicit, and the computed default of the drives is OFF when AMINDS_USB_HOST is ON, until an image carrying both is planned; the second of this release and Native USB P4 to land reads rule L on it
+(his R3 a)." R0573 is the second to land. His answer to question D2 of R0573's Gate 0 (docs/gate0/risposte.md, verbatim):
+   The question: "R0573: l'immagine USB porta anche i drive esterni DF1-DF3? R0572 (non ancora congelata) rifiuta USB e drive insieme finché non è pianificata un'immagine con entrambi, e il testo
+   ratificato (ADR-0086 A3.11, conseguenza della tua R3 a) dice che chi arriva per secondo, cioè R0573, legge la regola L su un'immagine con entrambi. Dopo il freeze di R0572 l'immagine di serie ha i
+   drive; con USB acceso i drive sono spenti."
+   Option a: "a: rinvio a P6 (Recommended)": "L'immagine di R0573 è la configurazione di serie senza DF1-DF3; la coppia USB+drive la pianifica e la legge P6 (il cambio dell'impostazione predefinita), che
+   deve farlo comunque o l'immagine di serie perderebbe i drive. Una variabile per volta nella lettura della tastiera. Cambia la frase di A3.11 su chi legge la coppia (P6 invece di R0573): serve il tuo sì
+   a questo rinvio."
+   Option b: "b: subito in R0573": "R0573 toglie il rifiuto di R0572 e legge regola L e Oracolo con USB e drive insieme, come dice A3.11. Serve un emendamento (ADR-0086 A4) e un'immagine in più da
+   leggere nella seduta."
+   HIS ANSWER, 2026-11-26: "a: rinvio a P6 (Recommended)".
+That "sì" is the authority for A4.5 below; the sentence of A3.11 it changes is therefore restated here by him, not by the session.
+
+
+DECISIONS
+---------
+
+A4.1 D1.1: THE USAGE-TO-MEANING TABLE (annotation; D1.1)
+  The table (am_hostmap.c, usage 0x45 -> MENU = AM_PKT_HOST_MENU 0x10) is the virtual keyboard MCU's. In an image built WITHOUT AMINDS_USB_KBD the MCU runs on the RP2040 (the annotation of ADR-0034 A2
+  stands); in an image built WITH it, it runs on core 3, the table is the 256-byte hostmap cell core 0 builds before core 3 starts (specs/usb_keyboard.txt KB-4.1, KB-10.1), and the unit am_hid_report
+  reads it unchanged. The detection rule, the press-only rule and the first-report rule of D1.1 and D1.3 are the units' and do not move. [REPO am_hostmap.c:18, am_kbd_state.c:97-103]
+
+A4.2 D1.6: THE COMPATIBILITY TABLE AND "THE PAIR IS SHIPPED TOGETHER" (restatement)
+  The four-row table (firmware new/old x Pi image new/old) describes UART images: producer and consumer are two artifacts and can disagree. In an image built with AMINDS_USB_KBD there is no firmware: the
+  producer and the consumer are one image, the HOST type and its code are the same text on both sides, and the "new/old" rows do not arise; the old-firmware and new-firmware rows remain true of the
+  UART images, which remain the default until P6. The sentence "The pair is shipped together; the sitting checks it by the counters" reads, for a wire image: the sitting checks it by the same counters
+  (kbd_host, kbd_host_reserved) and by the wire's identities (specs/usb_keyboard.txt KB-13.5: wr == 5 * kb_fr; wire_rd within 4 of 5 * kbd_packets), and a reserved host code is still ignored and counted.
+
+A4.3 D2.5, D2.6, D2.7, D2.9: "THE RP2040'S" LOCK, RESET AND PROPERTY P2 (restatement of the producer)
+  Wherever D2.5, D2.6, D2.7 and D2.9 say the RP2040's lock moved, the guest's lock agrees with the RP2040's, RESET is detected on the RP2040, or the guest's Caps Lock equal to the RP2040's, they say it of
+  THE KEYBOARD MCU: the RP2040's in a UART image, the virtual MCU's on core 3 in a wire image. The rules are unchanged: the lock is the MCU's (AHRM node0175: the keyboard owns the lock and its LED);
+  while the menu is open a Caps Lock edge records caps_pending and the MCU's lock keeps moving; at close the guest's lock is pushed to agree with the MCU's (D2.6); RESET closes the menu first, then passes
+  (D2.7). In a wire image the Caps Lock LED (SET_REPORT, Q8 a) follows the MCU's lock at every change, open menu or not (specs/usb_keyboard.txt KB-8.8), so the LED and the guest's lock agree again at
+  the close. The properties P1-P4 of D2.9 are rebuilt by T-FILTER through the wire (the wire carries the same frames; with one keyboard a drop, hence a SEQ gap, does not occur, specs KB-6.8; P3 (SEQ gaps)
+  keeps its meaning for the UART images and for a wire image's drop path).
+
+A4.4 WHAT P4 CHANGES IN THE F12 MENU: NOTHING ON THE SCREEN OR IN THE MENU'S CODE
+  F12 arrives as a HOST frame {0x0A, 0x10} through the wire instead of through UART0; the bridge's fourth sink, the filter, the host group's step after kbd_input_poll's drain (D2.1, D3.4), the outcome
+  words, the panel, the tabs (A3) and the counters (D2.10) are the same objects in the same places. kbd_input_poll's drain loop (D2.1's "after its drain loop") reads the wire's cell instead of the PL011:
+  the step that follows it is unchanged and called at the same place. With AM_EXT_DRIVES the tabs F1-F4 (A3.2) arrive as ordinary keys (K15: F1-F4 = $50-$53) and are not changed by the keyboard's source.
+  R0573's image carries no external drives (A4.5), so the tabs' single-tab form (R0569's) is what it shows.
+
+A4.5 A3.11: WHO READS RULE L (AND THE ORACLE) ON THE PAIR USB + DF1-DF3 (restatement of one sentence, by his D2 a)
+  The last clause of A3.11, "the second of this release and Native USB P4 to land reads rule L on it (his R3 a)", reads from A4 on:
+     "Native USB Input's P6 (the default switch) plans and reads rule L, and the Oracle, on the image carrying both the native USB host and the external drives (his D2 a of 2026-11-26,
+      'a: rinvio a P6 (Recommended)'); R0573 reads rule L on the shipped configuration WITHOUT DF1-DF3 plus the keyboard's wire (AMINDS_USB_HOST + AMINDS_USB_KBD, the drives off) and on nothing else."
+  Everything else of A3.11 stands unchanged: the computed default of AMINDS_EXT_DRIVES (ADR-0091 A1.2) is OFF when AMINDS_USB_HOST is ON; R0572-1 refuses the pair when both are explicit; R-XD-USBXD's owner
+  is P6 (not "the second to land"), its trigger is the image carrying both being planned; no refusal of R0572 is lifted; ADR-0091 A1.2 is not touched. The reason his answer gave and this text keeps: P6
+  must plan the pair anyway (or the shipped image would lose the drives when it switches), and one variable at a time is read in the keyboard's sitting.
+
+A4.6 WHAT DOES NOT CHANGE
+  The filter's states and rules (D2.3-D2.6's behaviour), the host group's single-writer rule, the panel, the font, the tabs and the light (A3), the outcomes, the catalogue, the swap, the hash image's refusal
+  of swaps (R-0070-SWAP), the HOST packet's type and codes (D1.2), the bridge and its counters (D1.4, D2.10), D8's identity (each image's byte identity with the option off), the machine and the Oracle.
+
+
+RATIFIED TEXT THAT CHANGES (dated notes placed in docs/adr/0086-disk-menu.md at R0573's Gate 3, after ratification, "Amended by ADR-0086 A4 (R0573), RATIFIED <date> (<his words>); placed <date>.")
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+| where | ratified text | change |
+| status | Amendment A3 RATIFIED 2026-11-25 | a dated note: "Amendment A4 RATIFIED <date> (<his words>), text at <commit>" |
+| D1.1 annotation (ADR-0034 A2) | "D1.6, D2.5-D2.7 and D2.9 are not annotated here (A2.4, P4)" | note: "annotated by A4 (R0573): A4.1-A4.3" |
+| D1.1 | "The usage-to-meaning table is the RP2040's" (annotated: the virtual keyboard MCU's) | note: A4.1 (core 3 in a wire image) |
+| D1.6 | the table and "The pair is shipped together; the sitting checks it by the counters" | note: A4.2 |
+| D2.5 | "(the RP2040's lock moved)" | note: A4.3 (the keyboard MCU's lock) |
+| D2.6 | "so the guest's lock agrees with the RP2040's" | note: A4.3 |
+| D2.7 | "(Ctrl + both Amiga keys, detected on the RP2040)" | note: A4.3 (on the keyboard MCU) |
+| D2.9 | P2 "the guest's Caps Lock equal to the RP2040's" | note: A4.3 |
+| D2.1 | "after its drain loop (kbd_input.c:169-176)" | note: A4.4 (the loop's source is the wire in a wire image; the step is unchanged) |
+| A3.11 | "...; the second of this release and Native USB P4 to land reads rule L on it (his R3 a)." | the sentence of A4.5, by his D2 a (verbatim in the Context) |
+| A3.11 | "R-XD-USBXD (analysed here)" | note: "owner P6 (A4.5)" |
+| conventions table | - | no new row |
+| Register | - | the rows below |
+
+
+AMENDS / ANNOTATES
+------------------
+
+Amends ADR-0086: D1.1, D1.6, D2.5, D2.6, D2.7, D2.9 (A4.1-A4.3, the producer); A3.11 (A4.5, who reads the pair); D2.1 (annotation, A4.4).
+Annotates: ADR-0034 A2.4's row d (this amendment is that row's text); ADR-0091 A1.2 (cited, not touched).
+Not amended: ADR-0091 and ADR-0092; D1.2-D1.5, D1.7, D3-D8; the HOST packet; the filter's behaviour; the machine; the Oracle; the Manifest; the Roadmap.
+
+
+REGISTER (rows this amendment opens, changes or closes)
+-------------------------------------------------------
+
+| row | class | owner | trigger |
+| R-XD-USBXD | changed: owner P6 (was "the second to land", A3.11) | P6 | the image carrying both is planned (his D2 a) |
+| R-USB-KBD-LOCKRESET (R0573's) | cited: the LED makes the lock's survival of the reset combo visible (A4.3; specs KB-11.5) | Francesco | his report or a primary source |
+
+
+CONSEQUENCES
+------------
+
+- If he refuses A4.5: R0573 plans and reads rule L and the Oracle on the image with both, as A3.11 says; this needs ADR-0086 A4 to carry the lifting of R0572-1 and ADR-0091 A1.2's deny term (a second
+  amendment of R0572's ratified text) and one more image and boot in S3a (his D2 b). The remaining A4.1-A4.4 do not depend on it.
+- If he refuses A4.1-A4.3: ADR-0086 keeps naming the RP2040 and a wire image's menu is then specified by ADR-0093 alone; the menu's behaviour is the same either way.
+
+
+REVISION LOG
+------------
+
+Draft 1 (2026-11-26): this text, against A3 at origin/r0572-gate0 43304419. Companions: specs/usb_keyboard.txt, docs/adr_0090_a3_draft.txt, docs/gate1_record.txt.
