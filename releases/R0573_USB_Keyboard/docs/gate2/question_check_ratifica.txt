@@ -116,5 +116,5 @@ LA DOMANDA
 "Ratifichi R0573 (la tastiera USB): la specifica rev 5, ADR-0093, ADR-0090 A3 e ADR-0086 A4?"
 
 - "a: ratifico (Recommended)": "Gate 3 dopo il congelamento e l'unione di R0572: il codice dietro l'opzione, le prove sul PC, poi la seduta con due avvii."
-- "b: ratifico, ma cambio qualcosa": "Dimmi cosa: se tocchi un punto, torno ai testi su quel punto e il Gate 2 rilegge solo quello."
+- "b: ratifico, ma cambio qualcosa": "Dimmi cosa."
 - "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (se e' l'eccezione di k_modifiers: la tabella costruita dal core 0, con le tre eccezioni di costruzione di KB-5.7); poi un nuovo Gate 2 alla cieca. Nessun codice viene scritto e R0573 resta ferma mentre R0572 prosegue."
