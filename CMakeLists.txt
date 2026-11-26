@@ -5357,11 +5357,11 @@ add_custom_target(verify
     COMMAND bash ${R0571_TESTS}/check_xd_boot.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the menu tabs - T-XD-KEYS, T-XD-ROWS, T-XD-IDENT: F1-F4, the tab row, the marks, the statuses, R0569 composer cell for cell, ADR-0086 A3..."
     COMMAND $<TARGET_FILE:test_xd_menu>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT (a), (b): the machine read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT a and b: the machine read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
     COMMAND $<TARGET_FILE:test_xd_light>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light on a model run - T-XD-LIGHT (c): DF1 own write path, the forms a field, ADR-0086 A3.10..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light on a model run - T-XD-LIGHT c: DF1 own write path, the forms a field, ADR-0086 A3.10..."
     COMMAND $<TARGET_FILE:test_xd_light_run>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT (d): the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT d: the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
     COMMAND $<TARGET_FILE:test_xd_take>
     COMMAND $<TARGET_FILE:test_xd_take_hash>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the font and the panel - T-XD-FONT, T-XD-PANEL: six glyphs, the span, the write form colour, the preview equals the code, ADR-0086 A3.5, A3.9..."
