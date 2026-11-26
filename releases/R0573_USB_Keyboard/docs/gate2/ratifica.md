@@ -54,3 +54,22 @@ LA DOMANDA
 - "b: ratifico, ma cambio qualcosa": "Dimmi cosa."
 - "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (se e' l'eccezione di k_modifiers: la tabella costruita dal core 0, con le tre eccezioni di costruzione di KB-5.7); poi un nuovo Gate 2 alla cieca. Nessun codice viene scritto e R0573 resta ferma mentre R0572 prosegue."
 ```
+
+## His answer (2026-11-26), verbatim
+
+The question as put to him: "Ratifichi R0573 (la tastiera USB): la specifica rev 5, ADR-0093, ADR-0090 A3 e ADR-0086 A4? Dentro: una sola eccezione alle regole del core 3 (la tabellina di 8 byte k_modifiers, mai scritta dal codice); SET_IDLE(0), tollerato se rifiutato, mentre un SET_PROTOCOL rifiutato esclude la tastiera; il filo virtuale (coda di 512 byte, al massimo 16 byte per chiamata del core 0); i tuoi rinvii D2 a e D3 a scritti in A4.5 e A3.3; la spia del Caps Lock; il caso peggiore di 100 byte."
+
+The options as put to him:
+- "a: ratifico (Recommended)": "Gate 3 dopo il congelamento e l'unione di R0572: il codice dietro l'opzione, le prove sul PC, poi la seduta con due avvii."
+- "b: ratifico, ma cambio": "Dimmi cosa."
+- "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (se è l'eccezione di k_modifiers: la tabella costruita dal core 0, con le tre eccezioni di costruzione di KB-5.7); poi un nuovo Gate 2 alla cieca. Nessun codice viene scritto e R0573 resta ferma mentre R0572 prosegue."
+
+He was also sent the full sheet above. His answer: **"a: ratifico (Recommended)"**.
+
+The following are therefore RATIFIED on 2026-11-26 at head b3a35652:
+- spec `specs/usb_keyboard.md` revision 5;
+- ADR-0093 draft 5;
+- ADR-0090 Amendment A3 draft 5;
+- ADR-0086 Amendment A4 draft 4.
+
+They are placed in `docs/adr/` at Gate 3. Gate 3 is cut from `main` after R0572's freeze-merge, because A4 is drafted against R0572's A3.
