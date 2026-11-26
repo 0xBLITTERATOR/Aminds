@@ -1,8 +1,8 @@
 ADR-0093 - Native USB Input's keyboard: the virtual keyboard MCU on core 3 and the virtual wire
 =================================================================================================
 
-Status: PROPOSED, draft 3 (2026-11-26; the redraft after the blind Gate 2 attempt 1, BLOCKED: docs/gate2/review_1.txt, findings dispositioned in docs/gate1_record.md section 9; draft 2 was the redraft after his D3 a and D4 a,
-  docs/gate1/risposte.md). To be put to the blind Gate 2 attempt 2 (the changed clauses; a fresh Sonnet, given this file, specs/usb_keyboard.md revision 3, docs/adr_0090_a3_draft.txt,
+Status: PROPOSED, draft 4 (2026-11-26, the narrow redraft after the blind Gate 2 attempt 2, BLOCKED on N1: docs/gate2/review_2.txt; dispositions in docs/gate1_record.md section 10: N1 the safety argument of the exception, N2 I1b/I1c, N3-N7); draft 3 (2026-11-26; the redraft after the blind Gate 2 attempt 1, BLOCKED: docs/gate2/review_1.txt, findings dispositioned in docs/gate1_record.md section 9; draft 2 was the redraft after his D3 a and D4 a,
+  docs/gate1/risposte.md). To be put to the blind Gate 2 attempt 2 (the changed clauses; a fresh Sonnet, given this file, specs/usb_keyboard.md revision 4, docs/adr_0090_a3_draft.txt,
   docs/adr_0086_a4_draft.txt, the ratified ADR-0090 with A1 and A2, ADR-0034 with A2, and not the drafter's reasoning), and then to be ratified by Francesco, BEFORE ANY CODE
   (ADR-0034 A2.4: each companion text "drafted at the release that first needs it, put to a blind Gate 2 and ratified by him before code"; Manifest 6.3). Texts only: nothing
   was built, run or verified. Placed, once ratified, as docs/adr/0093-*.md (the coordinator renames .txt to .md and picks the file name), unchanged below this status line (R0570's
@@ -99,7 +99,7 @@ D3 - The virtual wire: three cells, a byte ring, whole frames only (THE SESSION'
      room test (any power of two from 256 up would be correct; changing it touches the constant and the layout assertions only); the downstream port queue holds 4,096 events, so core 0's drain is never the limit.
   3. Producer (core 3): ldar rd, check room, plain stores into data[], then ONE stlr of wr advanced by the bytes written, after the data stores. Consumer (core 0): ldar wr, read the bytes, THEN
      stlr rd. No read-modify-write instruction on any cell (U8); no cache maintenance on the cells (Normal Write-Back, Inner Shareable, coherent: ADR-0090 D6.4) (KB-4.3).
-  4. Frame discipline: only whole 5-byte frames are published, so wr is always a multiple of 5 (I1) and the consumer never sees a half frame by construction; the bridge's resync stays a
+  4. Frame discipline: only whole 5-byte frames are published, so wr is always a multiple of 5 (mod 2^32, as I1 states it) and the consumer never sees a half frame by construction; the bridge's resync stays a
      defence, not a path (KB-4.4).
   5. DECISION [CONV; a decision and not an inference, Gate 2 attempt 1, C11 item 6]: the link is unidirectional for frames, core 3 to core 0. kbr.rd is the consumer's index, FLOW CONTROL for the producer (it tells core 3 how much
      room the ring has), not a data channel and not the packet contract's "reserved reverse channel" (a future keyboard-LED write), which stays reserved and unused. Reason: under D the LED is a USB request issued by core 3 from its
@@ -127,7 +127,7 @@ D5 - The worker rule set: what this ADR leaves to ADR-0090 A3 (KB-5)
   R0568-6's lift, clause (c) of D16.3). This ADR depends on A3 as follows: the units can run on core 3 only if A3.1 is ratified or a rule set he names instead admits them (KB-5.1: the units call through function pointers,
   which U6 forbids; the glue forms four function addresses, which U10 forbids; and the unit am_hid_report calls am_keymap_modifier, a function of the tables' file that reads an 8-byte static const table, which U3, U4 and U10
   forbid). THE EXCEPTION, stated here so that he ratifies it with this ADR and not only with A3 (Gate 2 attempt 1, B1; KB-5.7): the K range admits ONE function of am_keymap.o, am_keymap_modifier (a leaf), and ONE read-only
-  8-byte object, k_modifiers, through ONE adrp; nothing else of am_keymap.o, nothing of am_hostmap.o, no other .rodata address. D4's "no .rodata on core 3" therefore gains one named 8-byte read-only exception (Consequences).
+  8-byte object, k_modifiers, through ONE adrp (read as the adrp's page plus the lo12 of the consuming add or load); nothing else of am_keymap.o, nothing of am_hostmap.o, no other .rodata address. WHY IT IS SAFE (Gate 2 attempt 2, N1): the object is static const and is read by one leaf with one load and NO store instruction (the ELF check, MK7d), at the fixed link address (link.ld:38), by core 3 on core 0's own page tables with MMU and caches on (smp_entry.S:154-175); NOT because of the linker's read-only segment, which carries no behaviour (link.ld:20-28; mmu.c maps flat): the property is the code's, not the MMU's. D4's "no .rodata on core 3" therefore gains one named 8-byte read-only exception (Consequences).
   The alternative (core 0 builds that table too) cannot remove the unit's call and was weighed and rejected in A3.1 and KB-5.7. If A3.1 is refused, nothing of D1-D4 and D6-D18 changes in substance, and the release returns
   to Gate 1 (A3, Consequences). The point the first blind Gate 2 was asked to decide is A3's: whether a second range is a change of the rule set's CONTRACT (O4 of the specification); attempt 1 judged it a change of the
   LIST, on condition that B1, C2 and C3 be repaired (they are in A3 draft 3); the judgement is his to ratify.
@@ -143,7 +143,7 @@ D6 - The glue: mount, the report path, the callbacks (THE SESSION'S CHOICE [CONV
   4. The four callbacks (usbh_kbd_cb_key, _host, _emit, _tx) are static to usb_kbd.c, formed in usbh_kbd_init only: init stores the key callback and the host sink in usbh_state (the other two are stored in the units'
      own state by their init calls), so a report only LOADS them and K3's "formed in usbh_kbd_init and nowhere else" holds (KB-6.1, KB-6.2; Gate 2 attempt 1, C1). cb_tx appends to the 128-byte stage; a byte beyond it is not
      stored and sets stage_over (a callback calls nothing of the worker); the entry point resets the stage FIRST, then raises DEAD "kbd" by a runtime guard (a new DEAD why, appended), from the entry points only and never
-     from usbh_kbd_dead's closure; the case cannot arise for a legal report (KB-6.5, KB-6.7).
+     from usbh_kbd_dead's closure; the case cannot arise for any report, legal or not (KB-6.5, KB-6.7: the counts use only structure).
   5. Reports of interfaces that are not keyboard pipes are counted and re-armed exactly as P3 shipped; no code of usbh_pipe_event changes for them (KB-6.10). The glue sends no frame but through the
      packetizer and writes no byte of the wire but in D7's publication (KB-6.13).
   Grades: [CONV, REPO].
@@ -162,7 +162,7 @@ D7 - Publication, backpressure, the drop (THE SESSION'S CHOICE [CONV, INF]; KB-6
      (xHCI: no TD queued, no transaction; read on the board only if it ever happens, F7). Removal, disarm and J_EPRESET clear held (KB-6.8, KB-6.9).
   5. With ONE keyboard interface armed the guarantee holds and kb_drop stays 0 (I4); with two it is not joint and a drop is possible (R-USB-KBD-MULTI).
   6. Stated consequence: a drop that carries a Caps Lock edge leaves the unit's lock and the guest's lock different (release_all BREAKs $62 if held); the drop is a defect path, expected at 0, and is
-     not repaired (R-USB-KBD-DROP). The group that carries STATUS detached (unmount, disarm, DEAD) is the one a drop is not expected for; if the ring is full anyway, keys stay down with no frame ever sent, kb_drop counts it and the
+     not repaired (R-USB-KBD-DROP). The group that carries STATUS detached (unmount, disarm, DEAD) is the one a drop is not expected for while the pipe is ARMED (the arm test keeps 100 bytes free); for a HELD pipe (D7 item 4) the ring can be nearly full at a removal and the group may be dropped; if the ring is full anyway, keys stay down with no frame ever sent, kb_drop counts it and the
      reader FAILs on kb_drop > 0 (KB-6.6).
 
 D8 - The class requests: SET_IDLE, then SET_PROTOCOL(boot), before any pipe is armed (THE SESSION'S CHOICE [CONV]; KB-7.1-7.5, 7.9; HID 7.2.4, 7.2.6, F.4, F.5)
@@ -305,7 +305,7 @@ D18 - Scanline determinism (Manifest 4.4): the wire does not change what the mac
      PL011 FIFO); the input sequence in 4.4's sense is the events with the line at which the boundary took them, as [BI] fixes it, and replay from that record is what the Oracle with typed input (P6) tests. (b) Core 0 never waits on
      core 3: its whole share is one ldar of wr, bounded plain loads (at most 16 bytes per call) and one stlr of rd - no spin, no lock, no call into core 3's code (KB-10.6); core 3's pace never delays a scanline's barrier, and a
      stalled or dead core 3 only WITHHOLDS events (no frame is produced; KB-9.5). (c) Publication is one stlr per whole group, so core 0 sees whole frames in the order core 3 produced them, as the UART's order is the RP2040's. (d)
-     The per-call work is bounded as today: 16 bytes a call is the PL011 FIFO's depth, so the worst cost of the drain call is no larger than the UART body's (HK6 measures the average, rule L is a criterion on the candidate). (e) The
+     The per-call WORK is bounded as today: 16 bytes a call is the PL011 FIFO's depth, so the number of operations of the drain call is no larger than the UART body's. Its TIME is not bounded by that depth: the first ldar after core 3 wrote the line is a coherence miss whose latency 16 does not bound; it does not touch the determinism of the published state (which depends on what the machine does, not on how long core 0 takes) but only rule L's time, which the text makes a criterion on the candidate (HK6 measures the average; HK7, KB-12.2). (e) The
      events reach the machine only through the bridge, the sinks, the queue and the boundary, all unchanged (KB-10.3).
   3. What it does not claim: that the arrival time of a given key relative to the machine is reproducible between two runs (for the UART it is not either; that is what [BI] is for). T-WIRE shows on the PC that the same bytes give the
      same events, counters and port records through am_input_bridge_byte directly and through the ring and the wire body (KB-14.1); the board Oracle with typed input is P6's (his D3 a), so no board reading of this argument is made in
@@ -510,4 +510,7 @@ difference of the form factors and his question D5; coordinator items 1-3 and 7 
 Draft 3 (2026-11-26, after the blind Gate 2 attempt 1, docs/gate2/review_1.txt; dispositions docs/gate1_record.md section 9): B1 the named exception (D5, with A3.1); B2 the unsupported repeat clause deleted (D8 item 3); C1 callbacks stored at init (D6
   item 4); C2 -fno-optimize-sibling-calls (D2 item 7); C4 the direction inference and the recovery path (D9 item 7, D10 item 5); C5 the identities by snapshot (D15); C6 the note payloads and the printer (D15 item 1); C8 counts and lists
   (D16), D5 as information (D4 item 4); C9 D18 (determinism); C11 the words W1-W7 and D3 item 5 as a decision; C13 (b) the worst report 100 bytes (D7), (c) the stage guard (D6 item 4), (d) E17 continues (D8 item 4), (g) the ring's
-  sizing (D3 item 2); review items 2 and 3 decided (D8). C3, C10, C12 are the specification's and A3's (K8, KB-12.5, K1). The specification is revision 3, A3 draft 3.
+  sizing (D3 item 2); review items 2 and 3 decided (D8). C3, C10, C12 are the specification's and A3's (K8, KB-12.5, K1). The specification is revision 4, A3 draft 4, this ADR draft 4.
+Draft 4 (2026-11-26, after the blind Gate 2 attempt 2, docs/gate2/review_2.txt; dispositions docs/gate1_record.md section 10): N1 D5's exception carries its safety argument (static const, one load and no store, fixed address, core 3 on core 0's tables;
+  not the linker's segment); N5 D18 (d) separates work from time; N6 D7 item 6 says "armed" and names the held-pipe exception; N7d D3 item 4 "(mod 2^32)"; N7e D6 item 4 "any report". The specification's I1b equality is replaced by I1c (N2); this ADR's list of identities (D16)
+  names I1b as an inequality only and is unchanged.
