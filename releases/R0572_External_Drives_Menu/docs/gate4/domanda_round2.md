@@ -34,3 +34,23 @@ G7. The sheet's rule: if the SAME non-timing cause invalidates twice, I stop and
 - **"a: rifaccio 2 e 3 (Recommended)"**: "L'avvio 4 vale dalla seconda parte del file di oggi, con il taglio registrato e il file originale intatto. Rifai l'avvio 2, senza drives.txt: cattura nuova, ti fermi alla riga t=180s, circa 3 minuti. Poi rifai l'avvio 3, con drives.txt corretto in `df1 ARKANOID.ADF` e una copia nuova di `pegasus.adf` come `prova_r0572.adf`. Se una delle due cause torna una terza volta, mi fermo."
 - **"b: rifaccio 2, 3 e 4"**: "Come a, e in più rifai l'avvio 4 nella sua cattura, fermandoti a t=180s. È un avvio in più, ma nessun file tagliato."
 - **"c: aspetta"**: "Non faccio niente. Dimmi cosa vuoi vedere prima."
+
+## His new request (verbatim), and its question
+
+His words, during round 2: "vorrei però che il menu F12 avesse un piccolo margine interno ed un bordo per separarlo meglio dallo sfondo".
+
+Facts to recheck:
+H1. The panel's geometry (its place, size and storage) is fixed by a ratified ADR: ADR-0086 (D1, D2 per R0572's spec section 13 / line 538 of specs/external_drives_menu.txt), amended by R0572's A3. A margin and a border change it: an amendment he ratifies.
+H2. R0572's images are built from 4aae81fe; any change to the panel changes the F and H images' bytes, so every boot of the sitting (1-4) would be owed again (the plan's rows are tied to the images' sha256).
+H3. R0573 (ratified) amends ADR-0086 too (A4) and its Gate 3 waits for R0572's freeze-merge (CLAUDE.md item 1; integration is serial).
+H4. His answer to row 6 of boot 3 was "SI" (the icon). Boot 1 and boot 3's rows say nothing on a border.
+
+The Italian text:
+
+**Il margine e il bordo del menu F12.** Si possono fare: una cornice di qualche pixel e un po' di spazio tra il bordo e il testo. Però cambiano la forma del pannello, che è fissata da una decisione che hai ratificato (ADR-0086). Quindi serve una modifica, che ratifichi tu. E ogni modifica al pannello cambia le immagini: con le immagini cambiate, tutti e quattro gli avvii andrebbero rifatti.
+
+The question: "Il margine interno e il bordo del menu F12: dove li facciamo?"
+
+- **"a: release a parte, dopo R0572 (Recommended)"**: "R0572 si chiude con il menu com'è, che hai approvato (riga 6 sì). Subito dopo apro una piccola release nella milestone dei drive esterni. Prima ti mostro un'anteprima sul PC con due o tre spessori, poi tu scegli e ratifichi, poi faccio una seduta breve. R0573 entra in coda dopo, come già previsto."
+- **"b: dentro R0572"**: "R0572 torna al Gate 1: la modifica all'ADR-0086 da ratificare, immagini nuove, e tutti e quattro gli avvii da rifare. R0573 aspetta più a lungo."
+- **"c: prima l'anteprima"**: "Ti preparo l'anteprima sul PC e decidi dopo averla vista. Intanto la seduta di R0572 resta ferma."
