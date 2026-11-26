@@ -1,12 +1,12 @@
 AMENDMENT A1 (R0574) to ADR-0093 - the virtual wire's second and third tenants: the mouse's and the joystick's frames on the same ring, the same packetizer and the same SEQ stream
 ================================================================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26), texts only: nothing was built, run or verified. Input of the blind Gate 2 (a fresh Sonnet, given this file, docs/adr_0090_a4_draft.txt, specs/usb_mouse_joystick.md revision 1,
+Status: PROPOSED, draft 2 (2026-11-26; draft 1 went to the blind Gate 2 attempt 1, PASS WITH CHANGES, docs/gate2/review_1.txt; the changes are in the REVISION LOG), texts only: nothing was built, run or verified. Input of the blind Gate 2 attempt 2 (a fresh Sonnet, given this file, docs/adr_0090_a4_draft.txt draft 2, specs/usb_mouse_joystick.md revision 2,
   R0573's texts named below, and not the drafter's reasoning), then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3). Placed, once ratified, at the end of docs/adr/0093-*.md as the section
   "AMENDMENT A1", below ADR-0093's text (placed unchanged: ADR-0089 A1's, ADR-0090 A1-A3's form).
 DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0, head 85b390783b7120e3924d7a1cce171992d0514c18: ADR-0093 draft 5 (docs/adr_0093_draft.txt there: "D1".."D18" cite it), ADR-0090 A3 draft 5
   ("A3.n", "K1".."K9"), specs/usb_keyboard.md revision 5 ("KB-n.m"). ADR-0093 is NOT in main at drafting: if R0573's Gate 3 changes a D-number or the ADR is renumbered at placing, every citation is re-read (a header
-  note; the number 0093 was checked free on 2026-11-26 on origin/main, origin/r0572-gate0 and origin/r0573-gate0 and R0574 takes no new ADR number). "SPEC" = specs/usb_mouse_joystick.md, "MJ-n.m" its statements.
+  note; the number 0093 was checked free on 2026-11-26 on origin/main, origin/r0572-gate0 and origin/r0573-gate0 and R0574 takes no new ADR number). "SPEC" = specs/usb_mouse_joystick.md revision 2, "MJ-n.m" its statements.
 Date: 2026-11-26.
 Release: R0574 (P5 of Native USB Input).
 Form: an amendment of ADR-0093 (the keyboard's ADR): its subject, the virtual keyboard MCU and the wire, GROWS by two tenants whose own subjects (the virtual pointing and switch MCU's halves) are the same MCU's
@@ -17,7 +17,8 @@ Grades: [PRIMARY], [AHRM], [REPO], [OBS], [INF], [CONV], [INHERITED] as the spec
 His decisions that bind it (premises, not reopened): ADR-0034 Amendment A2 (variant D; "the Pi decodes HID on core 3"); ADR-0093 and ADR-0090 A3 (RATIFIED 2026-11-26); ADR-0090 A4 (docs/adr_0090_a4_draft.txt, drafted with this
   text); his D1 "a: mai la richiesta (Recommended)" and D2 "a: una release (Recommended)" (docs/gate0/risposte.md); R0573's D1 a ("a: solo tastiera (Recommended)": mouse and joystick are P5); N4 a (the acceptance
   requires the joystick); "dobbiamo ridurre al minimo e all'essenziale i run sulla board"; his rule of 2026-11-25 (every foreseen failure injected on the PC before an image is delivered).
-What is NOT yet his and is put to him with this text: every item below marked [CONV] or [INF] (the session's choices) and, above all, A1.4 (the duties on the wire: carried for the mouse, none for the pad).
+What is NOT yet his and is put to him with this text: every item below marked [CONV] or [INF] (the session's choices) and, above all, the NAMED DECISIONS of the section "DECISIONS PUT TO HIM BY NAME" (A1-N1 to A1-N5). His E1
+  is ANSWERED (a: only the Competition Pro).
 
 
 SCOPE
@@ -26,7 +27,7 @@ SCOPE
 All of it compiled only with AM_CORES_USB_PTR (the build option AMINDS_USB_PTR, OFF by default; it needs AMINDS_USB_KBD): every image built without it, the R0573 keyboard image included, is byte-identical to the same
 image built from the base (SPEC MJ-3.6).
 - src/hal/rpi4/usb_ptr.c (new): the glue of the mouse and the pad, the virtual MCU's pointing and switch halves (SPEC 6-8).
-- the cell ptt, the stat words pt[26], the pipe kind pk, the log records of ADR-0090 A4.3; the kinds of the arm decision; one change of the shared publisher (A1.3).
+- the cell ptt, the stat words pt[29], the pipe kind pk, the log records of ADR-0090 A4.3; the kinds of the arm decision; the shared publisher's change in full and the mouse's pending slot (A1.2, A1.3).
 - core 0: the pad table beside R0573's tables (SPEC 10.1); the drain is NOT edited.
 
 
@@ -44,22 +45,43 @@ A1.1 THE TENANTS (amends D1, D3 item 1, D6; SPEC MJ-4.1, MJ-8.1, MJ-8.3-8.4) [CO
  4. The tenants share one unit's worth of state each (one mouse converter, one pad map): a second mouse or pad is R-USB-PTR-MULTI, as the RP2040's single g_mouse and g_pad_map. [REPO]
  Reason: the packet contract is one frame and one SEQ; the wire's cells exist; the Smallest Correct Change is to add producers, not rings (Manifest 6.5).
 
-A1.2 THE ARM DECISION PER KIND AND THE ROOM TESTS THAT SPEND NO SEQ VALUE (amends D7 items 3-5; SPEC MJ-8.2, MJ-8.5, MJ-8.6) [CONV, INF]
+A1.2 THE ARM DECISION PER KIND AND THE ROOM TESTS THAT SPEND NO SEQ VALUE (amends D7 items 3-5; SPEC MJ-8.2, MJ-8.5, MJ-8.6, MJ-8.10) [CONV, INF]
  1. A pipe is armed when free >= need(kind): mouse 15 bytes (a mouse report stages at most THREE frames, BTN, DX, DY: am_mouse_report_feed's three emissions), pad 5 (ONE SW_STATE frame), keyboard 100 (D7 item 3). Otherwise
-    held (the shared flag; pt_hold or pd_hold once per episode) and polled each step by usbh_ptr_hold_poll beside usbh_kbd_hold_poll. The three arm sites are D7 item 4's.
- 2. THE NEW INVARIANT: BEFORE a unit is called to emit, the glue tests the room for what the call can stage and, if it does not fit, does NOT call it: a mouse report (15), a pad report (5), the floor (5), the repeat
-    (5). A report is then DISCARDED UN-FED (pt_lost, pd_lost) and a timed duty DEFERRED (pt_defer); no SEQ value is spent, so no gap opens. core 3 is single-threaded and core 0 only advances rd, so a group tested to fit
-    always fits. The ONLY frames that can still be dropped after their SEQ is spent are the EDGE groups (mount, unmount, DEAD: one 5-byte frame each); a dropped edge is a FAIL (pt_drop, pd_drop: the reader).
+    held (the shared flag; pt_hold or pd_hold once per episode) and polled each step by usbh_ptr_hold_poll beside usbh_kbd_hold_poll. The three arm sites are D7 item 4's. A mouse pipe is not armed while the pending slot (item 2)
+    is occupied.
+ 2. THE NEW INVARIANT AND THE MOUSE'S PENDING SLOT (Gate 2 attempt 1, C1; named decision A1-N3): BEFORE a unit is called to emit, the glue tests the room for what the call can stage and, if it does not fit, does NOT call it,
+    so that no SEQ value is spent without room and no gap opens: a mouse report (15), a pad report (5), the floor (5), the repeat (5). What happens to what did not fit: the floor and the repeat are DEFERRED (pt_defer); a PAD
+    report is discarded un-fed (pd_lost) because the named device restates its state 8 ms later (122 reports a second, whether or not it moves: S2b #42, #65-#95), the pipe being unarmed meanwhile; a MOUSE report is NOT
+    discarded but PARKED whole (8 bytes and a length) in ONE slot of usbh_state and fed, in order, by usbh_ptr_hold_poll when 15 bytes are free, BEFORE any pipe is armed; the pipe stays unarmed while the slot is occupied, so the
+    device's next report cannot overtake it; the slot is emptied unfed at an unmount, a disarm, rule 1 and DEAD (a parked report is never fed after DEV_STATUS 0x00). WHY: draft 1 said a discarded mouse report's button word "is
+    restated by the floor within 8 ms"; that was FALSE (Gate 2 attempt 1, C1): the floor states the unit's PREVIOUS button word (am_mouse_report.c:132-139), a discarded report never reaches the unit, and a boot mouse reports on a
+    change only (idle infinity, HID 7.2.4), so a discarded release would leave the guest's button held (a stuck button) and a discarded press would be a lost click. The slot loses nothing: button word and displacement are fed
+    whole, only later. Bound: one report, 9 bytes of state; the delay is the drain's (16 bytes a call, 28,300 calls a second). The ONLY frames that can still be dropped after their SEQ is spent are the EDGE groups (mount,
+    unmount, DEAD: one 5-byte frame each); a dropped edge is a FAIL (pt_drop, pd_drop: the reader). FAILURE MODES AND INJECTION: the ring full with a button RELEASE in the parked report (FP10), the parked report fed after an
+    unmount (FP33, a ghost press), the parked report never fed, fed twice or overtaken (FP34); identities IP10 (the slot holds 0 or 1 reports) and IP10b (nothing parked at rest), pt_lost (a report found the slot occupied:
+    impossible with one mouse interface) a FAIL; each injected on the PC (SPEC MJ-16.4).
  3. Stated, so that nobody reads more into the arm test: with three tenants armed the guarantee is not joint (D7 item 5 says the same for two keyboards); what makes the whole safe is item 2 for the new tenants. The
     keyboard's drop rule (D7) is unchanged: its group can drop with kb_drop > 0 if the others have eaten the room between its arm test and its report; a FAIL (I4/IP4). The ring is 512 bytes, four worst keyboard
-    reports, against at most 2,130 bytes a second of P5 traffic while the mouse moves; a full ring means core 0 has not run for tens of milliseconds, which rule L already reports.
+    reports, against at most 2,130 bytes a second of P5 traffic while the mouse moves; with no drain at all it fills in about 0.8 s at rest or 0.24 s while the mouse moves (SPEC MJ-8.6; draft 1 said "tens of milliseconds"),
+    which rule L already reports.
 
-A1.3 THE SHARED PUBLISHER'S ONE CHANGE (amends D7 items 1-2; SPEC MJ-8.3) [CONV]
- D7 item 2 says that after a drop "am_hid_report_init is called" (the keyboard unit's resync). With three tenants that call cannot sit inside the shared publisher: a MOUSE or PAD edge group dropped would reset the
- KEYBOARD's unit and the next keyboard report would MAKE every key held, a spurious burst. The publisher (usbh_kbd_publish, noinline, one stlr, at least one ldar: KB-12.5) therefore RETURNS the number of frames dropped
- (0 = published) and the KEYBOARD's entry points (usbh_kbd_mount, _unmount, _report, _dead) call am_hid_report_init when it is not 0, exactly the behaviour of D7 for the keyboard. The tenants' counters are updated from
- the return. The change is under AM_CORES_USB_PTR: the OFF text is R0573's, so the keyboard image is cmp-identical (MJ-3.6). The instruction forms the ELF check reads (one stlr, an ldar, no exclusive or LSE) are
- unchanged; the literal counts are read again at Gate 3.
+A1.3 THE SHARED PUBLISHER'S CHANGE, IN FULL (amends D7 items 1-2 and the neighbourhood of KB-6.5, KB-6.6; SPEC MJ-8.3, MJ-18.2 (a); Gate 2 attempt 1, C2; named decision A1-N2) [CONV]
+ D7's publisher (KB-6.6) does four things that belong to the KEYBOARD: it adds the group's frames to kb_fr, adds the dropped frames to kb_drop, calls am_hid_report_init(&rep) on a drop (the keyboard unit's resync), and the stage
+ guard (KB-6.5) resets the stage together with that unit. With three tenants staging through the same stage none can stay in the publisher: the counters would count the mouse's frames as the keyboard's (IP1's disjoint sum), and a
+ MOUSE or PAD edge group dropped by the publisher would reset the KEYBOARD's unit, so the next keyboard report would MAKE every key held. THE CHANGE, all under AM_CORES_USB_PTR in usb_kbd.c, the #else text being R0573's
+ unchanged (so every image without the option, the keyboard image included, is cmp-identical, SPEC MJ-3.6), IS EXACTLY:
+ 1. usbh_kbd_publish (noinline, one stlr, at least one ldar: KB-12.5) becomes EXTERN and returns a two-word struct {published, dropped} (in x0): the frames of the group stored, or the frames of the group dropped; an empty stage
+    returns {0, 0}; it still keeps kb_wr (the ring's copy, shared) and clears the stage; it no longer touches kb_fr, kb_drop or the keyboard's unit.
+ 2. The KEYBOARD's four entry points (usbh_kbd_mount, _unmount, _report, _dead) do from the return, after it, exactly what D7 did inside: kb_fr += published; if dropped: kb_drop += dropped and am_hid_report_init(&rep). The tenants'
+    entry points do likewise with their own counters (every frame counter is incremented after the publisher's result: SPEC MJ-8.4).
+ 3. Two new extern helpers in usb_kbd.c, for usb_ptr.o: usbh_kbd_free() (the free bytes: one ldar, no stlr) and usbh_kbd_stage_guard() (when stage_over is set, resets the stage WITHOUT the keyboard's unit and returns the
+    stage_n reached, else 0). KB-6.5's own guard is NOT edited: it keeps its reset including the keyboard's unit; the helper serves the P5 entry points only, so that a P5 overrun cannot reset the keyboard (the same defect as above
+    through another door).
+ 4. All three functions are extern, in usb_kbd.o, in the K range, NOT entry points (the worker calls the sixteen entry points only; ADR-0090 A4.2 lists them). The ELF check (KB-12.5) finds usbh_kbd_publish by name as a global
+    symbol with its instruction forms unchanged, and gains one row for usbh_kbd_free.
+ 5. THE KEYBOARD IS PROVED UNCHANGED BY TEST: R0573's T-KBD and T-CELLS are re-run on the candidate (macro ON) with their keyboard-only expectations unchanged; T-CELLS-P adds the three tenants' interleavings.
+ 6. The R0573 clauses changed, listed once: SPEC MJ-18.2 (a): KB-6.6's body, D7 items 1-2, KB-12.5's symbol linkage and one row, A3.1's "The K range" paragraph (three extern non-entry functions); KB-6.5, KB-13.2's words are not
+    edited.
 
 A1.4 THE DUTIES ON THE WIRE (amends D1 item 3's "pointing duties are P5's"; closes ADR-0034 A2.4's row "A1.2 (13) and (16)"; SPEC MJ-6.5, MJ-7.14) [CONV; THE ARGUABLE POINT]
  1. THE MOUSE carries both duties as ratified, because "the same events" (A2.2 (3)) and the guest's recovery depend on them: while a mouse interface is mounted, a PTR_BTN floor frame (the current button word, no
@@ -76,7 +98,7 @@ A1.4 THE DUTIES ON THE WIRE (amends D1 item 3's "pointing duties are P5's"; clos
 A1.5 HOT-PLUG, REMOVAL, DEAD (amends D11; SPEC MJ-6.9, MJ-7.10, MJ-8.8) [CONV; REPO]
  1. Unmount of the last mouse interface: am_mouse_report_init then DEV_STATUS(0x00); of the last pad interface: DEV_STATUS(0x02) with NO SW_STATE(0) frame (the RP2040's, main.c:371-374; the model clears the switch
     word on a detach: src/machine/am_pointing_model.c:323-326). A disarm and rule 1 take the same path.
- 2. DEAD: usbh_dead calls usbh_kbd_dead, THEN usbh_ptr_dead, BOTH before its own usbh_publish() (R0573 review_3 M2: the one DEAD snapshot must contain every unmount frame, else IP1c fails every DEAD log).
+ 2. DEAD: usbh_dead calls usbh_kbd_dead, THEN usbh_ptr_dead (which first discards a parked mouse report), BOTH before its own usbh_publish() (R0573 review_3 M2: the one DEAD snapshot must contain every unmount frame, else IP1c fails every DEAD log).
  3. A core 3 that hangs without DEAD writes nothing: a button or a direction held stays down (R-USB-KBD-STALL widened).
 
 A1.6 CORE 0 (amends D4, D12; SPEC MJ-4.2-4.5, MJ-10) [CONV]
@@ -85,8 +107,8 @@ A1.6 CORE 0 (amends D4, D12; SPEC MJ-4.2-4.5, MJ-10) [CONV]
  2. The drain (D12) is NOT edited: it reads whatever the tenants wrote. P5 adds no per-line code on core 0.
 
 A1.7 REPORTING (amends D15; SPEC MJ-12) [CONV]
- 1. stat gains pt[26] (104 of the 208 reserved bytes left by kb[21]); the status line prints " pt:" and " pd:" from the SAME snapshot R0573's capture already takes (no new live word, no main.c edit expected).
- 2. Identities (three kinds, as KB-13.5): IP1 replaces I1 (kb_wr == 5 x the sum of every tenant's published frames); IP1b, IP1c extend I1b, I1c to the sum; IP4 replaces I4 (no drop of any tenant, no SEQ gap); IP6
+ 1. stat gains pt[29] (116 of the 208 reserved bytes left by kb[21]; three of the words are the pending slot's, A1.2 item 2); the status line prints " pt:" and " pd:" from the SAME snapshot R0573's capture already takes (no new live word, no main.c edit expected).
+ 2. Identities (three kinds, as KB-13.5): IP1 replaces I1 (kb_wr == 5 x the sum of every tenant's published frames); IP1b, IP1c extend I1b, I1c to the sum; IP4 replaces I4 (no drop of any tenant, no report lost to an occupied slot, no SEQ gap); IP10 and IP10b the pending slot's occupancy and its emptiness at rest; IP6
     extends I6 (one mouse, one pad); IP7, IP7b the per-tenant bounds; IP8 the floor and repeat RATES between two lines (a conservative 100 a second against the nominal 125, derived with the snapshot age of
     review_3 M5); IP9 the reason IP1 is exact. R0573's I2, I3, I5 are unchanged.
  3. The note subjects PTT, PTRPROTO, PTSTAGE and the DEAD why PTR are appended; the descriptor dump is a record type of ADR-0090 A4.3.
@@ -105,9 +127,25 @@ WHAT THIS AMENDMENT DOES NOT DECIDE
 -----------------------------------
 
 - The rule set for the new units on core 3 and rule 2's named device: ADR-0090 A4 (cited).
-- A joystick other than the Competition Pro, and non-boot pointing devices: not driven (his question E1; SPEC MJ-7.12); the receiver's interfaces if1 and if2.
+- A joystick other than the Competition Pro, and non-boot pointing devices: not driven (his E1 a, answered; owed by a later Native USB release, R-USB-OTHERPAD; SPEC MJ-7.12); the receiver's interfaces if1 and if2.
 - The default input source, B the rollback, the removal of the RP2040 path (P6, R-USB-RP2040-OUT); the board-hash image (P6); the USB+drives pair (P6).
 - The mouse's resolution (a convention), the hat's origin (no primary source), the port pair: INHERITED, named in SPEC 19.
+
+
+DECISIONS PUT TO HIM BY NAME (Gate 2 attempt 1's list D-1..D-9; each stated plainly with its reason, so that the ratification sheet can list them; the session's choice is shown, his to ratify or change)
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A1-N1  THE FLOOR AND THE REPEAT ON THE WIRE (A1.4 item 1; Gate 2's D-4): the mouse carries both duties of ADR-0034 A1.2 (13) and (16) on an in-memory wire that cannot lose a byte, as the RP2040 carries them on the UART (floor
+       every 8 ms, DEV_STATUS once a second), 630 bytes a second against a drain of about 450 KB a second. Reason: A2.2 (3)'s "the same events" is ratified and the Smallest Correct Change carries it; the floor's real job
+       here (repairing a button word after a SEQ gap) is only partly real, which is one more reason the pending slot exists (A1.2 item 2). A later release may drop the duties with its own text.
+A1-N2  THE SHARED PUBLISHER'S CHANGE, in full (A1.3), and the packet-contract words W9 (a frozen HAL boundary, Manifest 6.3): the only change of R0573's keyboard text, behaviour-preserving, proved by re-running T-KBD and T-CELLS
+       on the candidate. Reason: three tenants cannot share a publisher that counts and resyncs for one of them. (D-6)
+A1-N3  THE MOUSE'S PENDING SLOT (A1.2 item 2; Gate 2's C1, D-7): a mouse report that finds no room is parked and fed later, not discarded. Reason: the floor does not restate a discarded report's buttons, so discarding can
+       leave a button stuck. Alternative weighed and not taken: keep the discard, state the lost button edge, register a row.
+A1-N4  THE PAD CARRIES NEITHER TIMED DUTY (A1.4 items 2-3; the words W8; Gate 2's D-5): no floor, no repeat, SW_STATE on change only. Reason: A2.2 (3) and the RP2040's code say "pointing" (ptr_service counts the mouse alone); A1.2
+       (13) and (16) say "a device" (docs/adr/0034-*.md:839-840, :860-861): the discrepancy is named; the pad's "today" was read with that code; the alternative costs 625 bytes a second and changes it.
+A1-N5  THE INHERITED CONVENTIONS the texts carry and he owns (SPEC MJ-19; Gate 2's D-8): the mouse's CPI (1000), the hat's origin, the quarter-travel threshold and the first-two-buttons rule, the port pair (AM_PTR_PORT 0, AM_SW_PORT 1).
+       Nothing new is asked: none has a primary source, each is named [INHERITED] with its register row; P5 changes none of them (the units are unedited).
+(The decisions of ADR-0090 A4 - the named device's conditional, the acceptance, the K lists - are listed in that amendment.)
 
 
 AMENDS / ANNOTATES (dated notes placed in the amended texts at R0574's Gate 3, after ratification: "Amended by ADR-0093 A1 (R0574), RATIFIED <date> (<his words>); placed <date>.")
@@ -120,7 +158,7 @@ AMENDS / ANNOTATES (dated notes placed in the amended texts at R0574's Gate 3, a
 | packet contract | section 3, the last paragraph, as ADR-0093 W3 amended it | gains the pointing and switch senders (words W9); the semantics of every type unchanged | A1.4, A1.5 | amendment (words W9) |
 | ADR-0093 | "WHAT THIS ADR DOES NOT DECIDE", first bullet (the mouse, the joystick, DEV_STATUS, the 8 ms sample, the walk, the identities: P5) | DISCHARGED by this amendment and ADR-0090 A4 | A1 | annotation |
 | ADR-0093 | D1, D3 item 1, D6, D7 items 1-5, D11, D12, D15, D16, D17 | extended by A1.1-A1.7 | the tenants | amendment |
-| ADR-0093 | D7 item 2's "am_hid_report_init is called" (inside the publisher) | moves to the keyboard's entry points (A1.3) | the shared publisher | amendment (behaviour-preserving) |
+| ADR-0093 | D7 items 1-2 (the publisher's counting and "am_hid_report_init is called", inside the publisher); KB-6.6; KB-12.5's linkage | move to the keyboard's entry points; the publisher returns {published, dropped}; extern (A1.3) | the shared publisher | amendment (behaviour-preserving, proved by T-KBD and T-CELLS re-run) |
 | ADR-0090 | D6.4, D6.3, D14.1, D14.3, U3, K1-K9 and rule 2 | by ADR-0090 A4, not by this amendment | A4 | cited |
 | ADR-0075 / ADR-0079 | D5 / D2.3, the cell rule | applied to ptt (one more 128-byte cell, one writer, written before ctl.start) | A1.6 | annotation (the note ADR-0090 D6.4 placed is extended) |
 | R0566's check row M6; R0568's check_usbh_refusals.sh; the drain checks | rows | amended where they live (SPEC MJ-11.6, MJ-11.7); the drain checks re-run, no edit expected | A2.4 | amendment of the checks |
@@ -150,7 +188,8 @@ CONVENTIONS (each constant with its reason; No Magic)
 | the repeat period | 1 s | A1.2 (13) | A1.4 |
 | the copy bounds | 8 (mouse), 64 (pad) | the largest low- and full-speed interrupt payloads, USB 2.0 5.7.3 | SPEC MJ-6.7, MJ-7.7 |
 | IP8's rate bounds | 100 a second, 125 a second | the nominal 125 less 20 percent; separates running from not running | SPEC MJ-12.4 |
-| pt words | 26 | counters of the two tenants | A1.7 |
+| pt words | 29 | counters of the two tenants, three of them the pending slot's | A1.7 |
+| the pending slot | 8 bytes + a length byte | one mouse report whole: the largest low-speed payload | A1.2 item 2 |
 
 
 ALTERNATIVES CONSIDERED (Manifest 7.5)
@@ -158,8 +197,10 @@ ALTERNATIVES CONSIDERED (Manifest 7.5)
 
 - A second ring for the pointing tenants: rejected: one SEQ stream means one stream; two rings need a merge on core 0, a second consumer index and an ordering rule the bridge does not have.
 - A small ADR-0094 instead of an amendment: rejected (Form, above).
-- Dropping a report group on a full ring, as the keyboard's D7 does: rejected for the new tenants: pointing and switch reports are restated by the device or the floor, so a report discarded BEFORE its SEQ is spent costs a
-  displacement and opens no gap; D7's drop remains the rule for the keyboard, whose groups carry edges nothing restates.
+- Dropping a report group on a full ring, as the keyboard's D7 does: rejected for the new tenants: a drop spends the SEQ values and opens a gap. Discarding a report BEFORE its SEQ is spent (draft 1) was rejected for the MOUSE by Gate
+  2 attempt 1 (C1): the floor does not restate a discarded report's buttons, so it can leave a button stuck; the mouse's report is parked instead (A1.2 item 2). For the PAD discarding is kept: the named device restates its
+  state 8 ms later. D7's drop remains the rule for the keyboard, whose groups carry edges nothing restates.
+- Keeping the mouse discard and stating the lost button edge with a register row and a reader line: weighed (the reviewer's (b)), not taken (A1-N3).
 - Both timed duties for the pad: weighed, not taken (A1.4 item 3); an arguable point.
 - No timed duties on the wire at all (the loss they guard against is not physical): rejected for Smallest Correct Change; a later release may drop them.
 
@@ -169,18 +210,22 @@ CONSEQUENCES
 
 - One wire, one packetizer, three tenants: the bridge sees what it saw from the RP2040; the SEQ gap rule's blast radius is unchanged (any gap clears both devices' state and the keyboard's held set).
 - The mouse costs the wire 126 frames a second at rest; the pad costs frames only on a change.
-- The shared publisher's return value is the one change of R0573's keyboard code, behaviour-preserving; it is the single place where the tenants meet.
-- R-USB-PTR-DROP: a dropped edge group leaves the guest's button or switch word stale (mouse: until the floor; pad: until its next report change); expected 0; the reader FAILs on it.
+- The shared publisher's change (A1.3) is the one change of R0573's keyboard code, behaviour-preserving and proved by re-running R0573's T-KBD and T-CELLS; it is the single place where the tenants meet.
+- R-USB-PTR-DROP: a dropped edge group leaves the guest's button or switch word stale (mouse: until the bridge's gap rule or the next report; pad: until its next report change); expected 0; the reader FAILs on it.
+- The mouse costs the wire nothing it cannot hold: a report that finds no room waits in the slot; a stuck button from a full ring cannot arise (SPEC MJ-8.10).
 
 
 QUESTIONS FOR FRANCESCO
 -----------------------
 
-1. The tenants and the arm test per kind (A1.1-A1.3), including the one change of the shared publisher. 2. A1.4: the mouse carries both duties, the pad carries neither (the arguable point). 3. His open question E1
-(docs/gate1/domande.md). 4. The words W8, W9.
+1. The tenants, the arm test per kind and the pending slot (A1.1-A1.3), including the shared publisher's change in full (A1-N2, A1-N3). 2. A1.4: the mouse carries both duties, the pad carries neither (A1-N1, A1-N4). 3. The inherited
+conventions (A1-N5). 4. The words W8, W9. (His E1 is answered.)
 
 
 REVISION LOG
 ------------
 
 Draft 1 (2026-11-26): first Gate 1 draft, against R0573's texts at origin/r0573-gate0 85b39078.
+Draft 2 (2026-11-26): redraft after the blind Gate 2 attempt 1 (PASS WITH CHANGES). Changes: A1.2 item 2 (the mouse's pending slot, its bound, identities, failure modes and injection; the false sentence withdrawn: C1); A1.2 item 3
+(N6's figures); A1.3 rewritten (the publisher's whole change, the two helpers, the externs, the proof by T-KBD and T-CELLS re-run: C2, C3); A1.5 item 2, A1.7 (pt[29], IP10, IP10b, IP4); the DECISIONS section (A1-N1..N5: D-4, D-6,
+D-7, D-5, D-8); the alternatives and consequences; the questions. Unchanged: the words W8 and W9, A1.1, A1.4, A1.6, A1.8, A1.9.

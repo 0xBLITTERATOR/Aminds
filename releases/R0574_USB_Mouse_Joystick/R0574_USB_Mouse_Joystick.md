@@ -1,11 +1,11 @@
 R0574 - NATIVE USB INPUT, P5: THE MOUSE AND THE JOYSTICK END TO END (the pointing and switch glue on core 3, the three families on one virtual wire, the Competition Pro's identity)
 ==================================================================================================================================================================================
 
-Status (2026-11-26, Gate 0 DONE; Gate 1 DONE as drafts, awaiting the blind Gate 2): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md and his
-answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.md revision 1 (108 statements MJ-n.m, IP1-IP9,
-HP1-HP10, FP1-FP32), docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1/domande.md (one question, E1), docs/gate1/sitting_plan.md, docs/gate1_record.md (the coordinator renames .txt to .md).
+Status (2026-11-26, Gate 0 DONE; Gate 1 redrafted after the blind Gate 2 attempt 1 (PASS WITH CHANGES), awaiting Gate 2 attempt 2): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md and his
+answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.md revision 2 (MJ-n.m, IP1-IP9, IP10 and IP10b,
+HP1-HP10, FP1-FP34), docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1/domande.md (one question, E1), docs/gate1/sitting_plan.md, docs/gate1_record.md (the coordinator renames .txt to .md).
 Branch r0574-gate0 from origin/main c9c4d50d. DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0 head 85b39078 (spec rev 5, ADR-0093 draft 5, ADR-0090 A3 draft 5). No src/ change; nothing built,
-run or verified; nothing on the board. Next: the question check of E1 (the coordinator), then a blind Gate 2 (a fresh Sonnet), his ratification of A4, A1 and the specification's choices BEFORE ANY CODE (ADR-0034
+run or verified; nothing on the board. Next: a blind Gate 2 attempt 2 (a fresh Sonnet) on spec revision 2 and the ADR drafts 2 (A4, A1), his ratification of A4, A1 and the specification's choices BEFORE ANY CODE (ADR-0034
 A2.4); Gate 3 is cut from main only after R0573's freeze-merge, with a re-base note.
 
 Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P5 of six (Roadmap v2.4 section 9B). Release numbers are one sequence across the open milestones: R0566 P1, R0567 P2, R0568 P3, R0569-R0572 External
@@ -56,8 +56,8 @@ ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in the specification)
 - AT-6  The mutants of the new code killed (survivors argued); the frozen checks amended where they live.
 - AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock.
 - AT-8  S3b (his): the reader prints PASS: the mouse moves the pointer in the right directions and clicks; the joystick moves and fires in the title as on the RP2040; unplugging each releases it; rule L on Spooky Town with the
-        three devices attached up to "menu opened" (criterion); the drain figure with the floor (information); the Competition Pro keeps 0079:181c from a cold plug (HP2).
-- AT-9  Every HP1-HP9 recorded CONFIRMED, REFUTED or NOT-REACHED.
+        three devices attached up to "menu opened" (criterion); the drain figure with the floor (information); the Competition Pro keeps 0079:181c from a cold plug (HP2); a cold boot in which it switches identity anyway is a FAIL of P5 (spec AT-8, which supersedes this proposal).
+- AT-9  Every HP1-HP10 recorded CONFIRMED, REFUTED or NOT-REACHED.
 
 SITTING. S3b, one visit, two boots; his table form at Gate 1. Rollback: kernel8-r0569-shipped. May join R0573's visit if both image sets exist (his choice at Gate 4).
 
@@ -69,8 +69,8 @@ DEPENDENCIES (docs/gate0_research.md section 5)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a applied; E1 open) | Sonnet 5.5 | specs/usb_mouse_joystick.md, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.md, docs/gate1/ |
-| 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
+| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a, E1 a applied); REDRAFTED the same day after Gate 2 attempt 1: spec revision 2, ADR-0090 A4 draft 2, ADR-0093 A1 draft 2 | Sonnet 5.5 | specs/usb_mouse_joystick.md, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.md, docs/gate1/ |
+| 2 blind review, ratification | attempt 1 PASS WITH CHANGES (docs/gate2/review_1.txt: C1-C6, N1-N11); attempt 2 pending | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0573's freeze-merge | Sonnet | docs/gate3_record |
 | 4 acceptance (host + S3b) | - | Sonnet; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
@@ -83,7 +83,7 @@ REGISTER (rows this release opens, carries or closes)
   option. R-USB-PTR-CPI (new, informational): CPI 1000 is a convention, owner Francesco, trigger his "il puntatore va troppo veloce/piano". R-USB-HATORIGIN (new, informational): the hat's origin has no primary source
   (HID 1.11 and HUT 1.7 are silent), inherited unchanged, not exercised by the Competition Pro; trigger a pad whose hat is used. R-USB-CPRO-CAUSE (new): why the device changes identity is not established; trigger P16's
   signature or a primary source.
-- HP1-HP9: hypothesis -> observation at S3b.
+- HP1-HP10: hypothesis -> observation at S3b. (IP2, IP3 and IP5 of the reader are R0573's I2, I3 and I5: spec 12.4.)
 
 GATE NOTES
 - Gate 0 (2026-11-26, Sonnet 5.5): DONE. The Amiga side shown unchanged by P5 (55 AHRM nodes dispositioned; the port-bit dissent of node010C inherited as resolved at R0471); the USB side sourced to HID 1.11 (boot mouse,

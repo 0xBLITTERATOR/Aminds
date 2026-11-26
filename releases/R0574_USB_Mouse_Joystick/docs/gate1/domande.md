@@ -1,3 +1,5 @@
+[RISPOSTA DATA 2026-11-26: "a: solo Competition Pro (Recommended)", docs/gate1/risposte.md. Questo file resta com'era scritto al Gate 1, prima del controllo della domanda; la domanda come gli e' arrivata (corretta dal controllo) e' in risposte.md.]
+
 R0574 - DOMANDE PER FRANCESCO (Gate 1, 2026-11-26)
 ===================================================
 

@@ -1,10 +1,9 @@
-R0574 - PIANO DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - BOZZA del Gate 1 (2026-11-26)
+R0574 - PIANO DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - BOZZA del Gate 1, rifatta dopo il Gate 2 cieco, tentativo 1 (2026-11-26)
 ============================================================================================================
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, dopo la tua ratifica dei testi (dopo il Gate 2 cieco) e dopo che R0573 e' congelata e unita a main; il Gate 3 scrive il foglio di esecuzione con i
 nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5.
-Scritta con le tue risposte D1 a ("mai la richiesta": il Pi non chiede mai il descrittore al Competition Pro, nemmeno al primo avvio) e D2 a (mouse e joystick insieme, una seduta). Se la tua risposta a E1
-(docs/gate1/domande.md) e' (b), il piano cambia solo nella riga dei joystick diversi dal Competition Pro.
+Scritta con le tue risposte D1 a ("mai la richiesta": il Pi non chiede mai il descrittore al Competition Pro, nemmeno al primo avvio) e D2 a (mouse e joystick insieme, una seduta). E1 e' risposta: "a: solo Competition Pro (Recommended)" (docs/gate1/risposte.md): gli altri joystick non sono pilotati da questa release (il log ne stampa i byte; li usa una release successiva, prima della fine della milestone: R-USB-OTHERPAD).
 
 UNA VISITA, DUE AVVII (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Il PC decide prima, senza la scheda (specs/usb_mouse_joystick.md, sezioni 13 e 16): la lettura del
 descrittore di 123 byte e le parole d'interruttore del joystick su rapporti scritti a mano; il convertitore del mouse; la cella con la tabella del joystick; le richieste al mouse (SET_PROTOCOL) con le loro
@@ -38,7 +37,7 @@ Competition Pro). IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE (il Pi 
         |                                          |                     | dei menu"; 5 "il puntatore si ferma quando lascio il mouse"; 6 "il joystick muove e spara nel gioco";
         |                                          |                     | 7 "staccando il joystick non resta nessuna direzione"; 8 "staccando il mouse con un tasto premuto non resta
         |                                          |                     | niente premuto"; 9 "demo come sempre"; 10 "il gioco del joystick e' partito" (se no: non e' un difetto del
-        |                                          |                     | joystick). Informazione, mai una condizione: velocita' del puntatore (troppo veloce / giusta / troppo lenta).
+        |                                          |                     | joystick); 11 "ho mosso il mouse come chiesto"; 12 "ho mosso il joystick come chiesto" (se no a una delle due: l'avvio e' INVALID, non un difetto). Informazione, mai una condizione: velocita' del puntatore (troppo veloce / giusta / troppo lenta).
    2    | kernel8-r0574-s3b-p/                     | r0574_s3b_p.log     | Come l'avvio 1 nelle prese, ma l'immagine ha in piu' la sonda del core 0 (misura il costo del drenaggio con il
         | (la stessa con AMINDS_CORE0_PROBE;       |                     | campione del mouse che scorre). Solo la parte a. (Spooky Town, una trentina di secondi) poi lasci andare la demo
         | cartella e sha256 come sopra)            |                     | fino in fondo e spegni. Niente menu, niente gioco. Non guardi niente: il lettore legge la riga "drain" della
@@ -58,21 +57,22 @@ Qualunque cosa legga, la regola L dell'avvio 1 e' un CRITERIO: lead_min_us >= -5
 collegati), "throttled" a 0. Le finestre dopo l'apertura del menu sono solo informazione.
 
 LA PROVA A FREDDO (la tua D1 a: "il primo avvio a freddo si prova nella seduta"). L'avvio 1 parte con il Competition Pro gia' collegato: il Pi non gli chiede mai il descrittore, quindi il log deve mostrare per
-lui "rd=named" al primo enumerare, nessun "gone ... detach" prima del tuo stacco e nessun dispositivo 0738. Se invece il dispositivo cambia lo stesso identita' (non sappiamo PERCHE' lo faccia: l'unica cosa che
-sappiamo e' che con la richiesta cambiava 4 volte su 4), il log stampa il suo descrittore (il joystick resta muto finche' non lo riattacchi) e l'ipotesi HP2 risulta SMENTITA: e' una scoperta, non un tuo errore,
-e la risposta di questa seduta e' proprio quella.
+lui "rd=named" al primo enumerare e nessun dispositivo con vid 0x0738 in tutto l'avvio. Se invece il dispositivo cambia lo stesso identita' (non sappiamo PERCHE' lo faccia: l'unica cosa che sappiamo e' che con la
+richiesta cambiava 4 volte su 4), il log stampa il suo descrittore (il joystick resta muto finche' non lo riattacchi) e l'ipotesi HP2 risulta SMENTITA: e' una scoperta, non un tuo errore, MA L'AVVIO NON PASSA (il joystick
+morto al primo enumerare di ogni avvio e' proprio il caso che la regola doveva evitare, ed e' peggio del Pico di oggi: ADR-0090 A4.1 punto 6 (d); la tua N4 a chiede il joystick). Anche se ricollegandolo poi funziona, la
+risposta di questa seduta e' proprio quella, e la release successiva decide. CHE IL JOYSTICK ERA COLLEGATO PRIMA DI ACCENDERE lo controlla anche il log, non solo la tua risposta 1: il suo primo enumerare deve cadere nella
+raffica iniziale di tutti i dispositivi (entro 2 secondi dal primo collegamento di una porta dell'hub); se cade dopo, e' un collegamento a caldo e l'avvio e' INVALID per questa prova.
 
 ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py riceve anche le tue risposte)
   quello che stampa read_s3b.py + quello che dici tu                    | che cosa e'                         | dopo
   ----------------------------------------------------------------------+-------------------------------------+------------------------------------
-  avvio 1 PASS (risposte 1-10 si'; la velocita' e' informazione) e avvio 2 valido | PASSA                       | la release va avanti (P6)
+  avvio 1 PASS (risposte 1-12 si'; la velocita' e' informazione) e avvio 2 valido | PASSA                       | la release va avanti (P6)
   avvio 1 FAIL in una regola (mouse non montato, nessun rapporto, SET_PROTOCOL rifiutato dal mouse che muovi, rapporti troppo corti, una identita' dei contatori violata, la regola "rd=named" non scattata, una perdita di frame o un salto di SEQ, la regola L) | NON PASSA: FAIL con il nome della regola | release correttiva
-  il joystick cambia identita' LO STESSO dopo "rd=named" (HP2 smentita) ma ricollegandolo funziona e le tue risposte sono si' | PASSA per la lettura del joystick; HP2 smentita | la release successiva decide (la regola nominata non basta)
-  come sopra ma il joystick resta morto in fondo | NON PASSA | release correttiva
-  avvio INVALID (nessuna riga di avvio, due banner, banner o sha sbagliati, cattura in ritardo, joystick non collegato prima, dischetto sbagliato, nessun reset dopo lo scambio) | NON e' una lettura | si ripete UNA volta; la seconda volta mi fermo e te lo dico
+  il joystick cambia identita' LO STESSO dopo "rd=named" (HP2 smentita: un dispositivo 0738 nel log), anche se ricollegandolo funziona | NON PASSA (FAIL: HP2) | la release successiva decide (la regola nominata non basta)
+  avvio INVALID (nessuna riga di avvio, due banner, banner o sha sbagliati, cattura in ritardo, joystick non collegato prima (la tua risposta o il log), non hai mosso il mouse o il joystick come chiesto (risposte 11 e 12), dischetto sbagliato, nessun reset dopo lo scambio) | NON e' una lettura | si ripete UNA volta; la seconda volta mi fermo e te lo dico
   una tua risposta no, a mouse e joystick sani nel log | decide la tua risposta: FAIL per le 2-8, INVALID per la 10 | come sopra
   Il PC sa gia' tutto cio' che si puo' dire dal log; la tua risposta serve per quello che il log non puo' dire: la DIREZIONE del puntatore (se un asse fosse invertito il log non se ne accorgerebbe), quale tasto e'
   quale, se il gioco legge il joystick come lo leggeva con il Pico.
   Dichiarati in anticipo NON SEPARABILI dal log (solo le tue risposte li decidono): asse o tasto invertito o scambiato (FP5, FP6), deriva del puntatore dopo una raffica (FP9), direzione ruotata del joystick (FP18),
-  dispositivo nella presa sbagliata o ricevitore addormentato (FP28), gioco che legge il joystick a modo suo (FP29). Tutti gli altri guasti previsti (FP1-FP4, FP7, FP8, FP10-FP17, FP19-FP27, FP30-FP32 in
+  dispositivo nella presa sbagliata o ricevitore addormentato (FP28), gioco che legge il joystick a modo suo (FP29). Tutti gli altri guasti previsti (FP1-FP4, FP7, FP8, FP10-FP17, FP19-FP27, FP30-FP34 in
   specs/usb_mouse_joystick.md sezione 16) li provoco sul PC e mostro distinguibili PRIMA di consegnarti un'immagine.
