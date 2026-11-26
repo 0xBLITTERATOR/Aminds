@@ -29,3 +29,11 @@ His answer: **"a: dischetto con la Shell (Recommended)"**.
 - **D3 a.** No board-hash boot in R0573. The equivalence is shown on the PC. P6 reads the board Oracle with the USB keyboard on its own hash image. ADR-0090 D2.2's flip-core requirement and R0568-4 stay unchanged in R0573. The question check also corrected the record, the spec KB-3.4 and the ADR-0090 A3 draft: "two ratified texts must change" was wrong. Those corrections go into the Gate 1 redraft.
 - **D4 a.** The sitting uses a diskette that boots to a Shell. If he has none, the session prepares a Workbench 1.3 copy with the CLI open, for the card only. It is never committed, and no ADF bytes enter the evidence. The sitting order is: choose it in the F12 menu, then Ctrl-Amiga-Amiga, then the Shell appears.
 - **Still open, and not asked yet:** whether his keyboard is ISO or ANSI (raised by the ADR-0093 draft). It goes through the question check before it reaches him.
+
+## D4, what he has (2026-11-26)
+
+Asked in my reply after R0574's ratification: "hai un dischetto con la Shell? Se no, ti preparo io una copia del Workbench 1.3 con la CLI aperta, solo per la scheda (la tua D4 a)."
+
+His answer, verbatim: **"Non ho dischetto con la shell"**.
+
+So the second road of D4 a applies (`docs/gate1/sitting_plan.md`, "IL DISCHETTO CON LA SHELL", road 2). At Gate 3 the session prepares a Workbench 1.3 copy with the CLI open, for the card only. It is never committed, and no ADF bytes enter the evidence. The sitting sheet names it, with its sha256.
