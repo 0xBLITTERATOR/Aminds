@@ -25,6 +25,7 @@ SCOPE (proposed; the ADR and the spec at Gate 1 are the texts)
    needs AMINDS_USB_HOST, off by default, one input source per image) and its refusals; R0568-4 and R0568-6 lifted for the option only; the amendment of ADR-0090 D4's U3, U4, U12 (the worker rule set admits named unit
    functions); the hypothesis register HK1-HK10; the conventions table; the Amends table (ADR-0034 A2.4's rows, the packet contract sections 1, 3 and 6, ADR-0068 D4 and A1.D3, ADR-0090 D2.2, D4, D6, D11, D12, D14,
    ADR-0079 D2.3), and ADR-0086 Amendment A4 (D1.1, D1.6, D2.5-D2.7, D2.9: the producer and the consumer are one image; the letter assumes R0572's A3 lands first).
+   [2026-11-26, Gate 1] ADR-0093's draft: docs/adr_0093_draft.txt (D1-D17; its Amends table; its section "For the coordinator"). Where this item differs (R0568-4 NOT lifted, R0568-6 lifted by ADR-0090 A3; U3/U4/U12 replaced by the K range of A3; two boots, no hash boot), specs/usb_keyboard.md and the drafts govern.
 2. The specification (specs/): the wire's cell, the glue's sequences, the encoders' literals, the counters, the refusals, the checks.
 3. The code (Gate 3, behind the option): src/hal/rpi4/usb_kbd.c (new), usb_cells.h (the wire's cell), usb_host.h, usb_worker.c, usb_enum.c, usb_xhci.c, usb_boot.c, kbd_input.c (kbd_input_poll's wire body),
    main.c (the status line's input block and the init), the board CMakeLists, the frozen checks amended where they live (R0566's M6, R0568's AT-3 structure clause and U3/U4 checks, the three drain checks).
@@ -102,4 +103,4 @@ GATE NOTES
 - Gate 1 (2026-11-26, Sonnet 5.5): DONE as drafts. His D1 a and D2 a applied (the keyboard alone; the image without DF1-DF3, the pair P6's: ADR-0086 A4.5 restates A3.11's sentence with his words). Findings beyond
   Gate 0 (docs/gate1_record.md section 3): the units call through function pointers (U6) and need function addresses (U10), so the worker rule set gets a second range K1-K9 (ADR-0090 A3.1; arguable: a change of
   contract?); the board-hash image cannot be built by lifting R0568-4 alone (R0568-2 needs the flip core, ADR-0084 D15.3 refuses it with the hash): question D3; the sitting has no mouse: question D4; the worst report
-  is 21 frames; the OUT data stage and the class requests specified with hand-derived TRB literals. Open: ADR-0093 not drafted (not assigned); D3, D4; the blind Gate 2.
+  is 21 frames; the OUT data stage and the class requests specified with hand-derived TRB literals. Open: D3, D4; the blind Gate 2. (ADR-0093 drafted later 2026-11-26: docs/adr_0093_draft.txt.)

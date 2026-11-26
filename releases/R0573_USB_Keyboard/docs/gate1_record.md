@@ -86,3 +86,5 @@ read no source outside the repository and the pinned text layers (ref-notes-usb/
 6. WHAT THE BLIND GATE 2 SHOULD BE GIVEN
    specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt (with the note on A3), the ratified ADR-0090 (A1, A2), ADR-0034 A2, ADR-0086 (A3 at origin/r0572-gate0) and the sources named;
    NOT this record's section 2-3 reasoning, nor docs/gate0_research.md's section 6.
+
+7. UPDATE 2026-11-26 (later the same day): ADR-0093 DRAFTED (O1 resolved as to the text): docs/adr_0093_draft.txt (D1-D17, Amends table, conventions, hypotheses; inconsistencies found listed in its section "For the coordinator"). Number 0093 free on r0573-gate0, origin/main and origin/r0572-gate0. Not yet through the blind Gate 2; D3 and D4 still open.
