@@ -2,7 +2,7 @@ R0574 - DOMANDE PER FRANCESCO (Gate 1, 2026-11-26)
 ===================================================
 
 Solo quello che e' tuo. Tutto il resto (i nomi dei contatori, la forma delle regole del core 3, le soglie di spazio nell'anello, i limiti del lettore) e' una scelta della sessione sotto la tua "ok avvia
-automaticamente e non chiedermi conferma": e' scritto come PROPOSTO nei testi (specs/usb_mouse_joystick.txt, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt) e lo ratifichi, o lo cambi, insieme ad essi,
+automaticamente e non chiedermi conferma": e' scritto come PROPOSTO nei testi (specs/usb_mouse_joystick.md, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt) e lo ratifichi, o lo cambi, insieme ad essi,
 prima di qualunque codice. Questa domanda NON e' ancora passata dal controllo di una sessione nuova (la tua regola del 2026-11-25): e' il passo del coordinatore.
 
 Il contesto: con la tua D1 a (il Pi non chiede mai il descrittore al Competition Pro, usa quello salvato) e la tua D2 a (mouse e joystick in una release) R0574 pilota il Competition Pro. Resta una cosa che e'

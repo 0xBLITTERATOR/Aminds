@@ -4,9 +4,9 @@ R0574 - PIANO DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - BOZ
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, dopo la tua ratifica dei testi (dopo il Gate 2 cieco) e dopo che R0573 e' congelata e unita a main; il Gate 3 scrive il foglio di esecuzione con i
 nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5.
 Scritta con le tue risposte D1 a ("mai la richiesta": il Pi non chiede mai il descrittore al Competition Pro, nemmeno al primo avvio) e D2 a (mouse e joystick insieme, una seduta). Se la tua risposta a E1
-(docs/gate1/domande.txt) e' (b), il piano cambia solo nella riga dei joystick diversi dal Competition Pro.
+(docs/gate1/domande.md) e' (b), il piano cambia solo nella riga dei joystick diversi dal Competition Pro.
 
-UNA VISITA, DUE AVVII (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Il PC decide prima, senza la scheda (specs/usb_mouse_joystick.txt, sezioni 13 e 16): la lettura del
+UNA VISITA, DUE AVVII (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Il PC decide prima, senza la scheda (specs/usb_mouse_joystick.md, sezioni 13 e 16): la lettura del
 descrittore di 123 byte e le parole d'interruttore del joystick su rapporti scritti a mano; il convertitore del mouse; la cella con la tabella del joystick; le richieste al mouse (SET_PROTOCOL) con le loro
 risposte, i STALL e i silenzi; il filo contro la strada UART su flussi registrati (stessi eventi, stesso ordine, stessi contatori); il campione ogni 8 ms e la ripetizione ogni secondo; l'anello pieno; lo stacco
 con un tasto o una direzione premuti; il core 3 che muore; le tre famiglie insieme; il dump del descrittore; le regole del core 3 sul file dell'immagine; le immagini spente identiche byte per byte; il lettore su
@@ -75,4 +75,4 @@ ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py riceve anche le tue risposte)
   quale, se il gioco legge il joystick come lo leggeva con il Pico.
   Dichiarati in anticipo NON SEPARABILI dal log (solo le tue risposte li decidono): asse o tasto invertito o scambiato (FP5, FP6), deriva del puntatore dopo una raffica (FP9), direzione ruotata del joystick (FP18),
   dispositivo nella presa sbagliata o ricevitore addormentato (FP28), gioco che legge il joystick a modo suo (FP29). Tutti gli altri guasti previsti (FP1-FP4, FP7, FP8, FP10-FP17, FP19-FP27, FP30-FP32 in
-  specs/usb_mouse_joystick.txt sezione 16) li provoco sul PC e mostro distinguibili PRIMA di consegnarti un'immagine.
+  specs/usb_mouse_joystick.md sezione 16) li provoco sul PC e mostro distinguibili PRIMA di consegnarti un'immagine.

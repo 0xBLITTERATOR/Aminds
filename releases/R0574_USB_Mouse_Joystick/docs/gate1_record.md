@@ -8,7 +8,7 @@ beyond the hand decode. Worktree /home/francesco/aminds-build/r0574-gate0-wt, br
 85b390783b7120e3924d7a1cce171992d0514c18 (spec revision 5, ADR-0093 draft 5, ADR-0090 A3 draft 5, ADR-0086 A4 draft 4, gate2/review_1-3).
 
 1. WHAT WAS WRITTEN (all under releases/R0574_USB_Mouse_Joystick/)
-   specs/usb_mouse_joystick.txt     the specification, revision 1: 20 sections; 108 numbered statements MJ-n.m, each graded [PRIMARY]/[AHRM]/[REPO]/[OBS]/[INF]/[CONV]/[INHERITED] with its source or its reason;
+   specs/usb_mouse_joystick.md     the specification, revision 1: 20 sections; 108 numbered statements MJ-n.m, each graded [PRIMARY]/[AHRM]/[REPO]/[OBS]/[INF]/[CONV]/[INHERITED] with its source or its reason;
                                      IP1-IP9 (the reader's identities), AT-1..AT-9, HP1-HP10, FP1-FP32 (every foreseen failure with its PC injection and signature, or declared not separable), the verdict table, the register,
                                      Gate 3's order and readings, the inherited conventions named, open points O1-O6. The coordinator renames .txt to .md.
    docs/adr_0090_a4_draft.txt        ADR-0090 Amendment A4: rule 2's NAMED DEVICE (his D1 a, the paragraph quoted whole) and the K range's second tenant as additions to lists (K1-K9, MK mutants), the log's appended
@@ -16,9 +16,9 @@ beyond the hand decode. Worktree /home/francesco/aminds-build/r0574-gate0-wt, br
    docs/adr_0093_a1_draft.txt        ADR-0093 Amendment A1: the wire's second and third tenants (one ring, one packetizer, one SEQ stream, one stage, one publisher), the arm test per kind and the room tests that spend no
                                      SEQ value, the shared publisher's one change, the duties on the wire (mouse: both; pad: none), hot-plug and DEAD, core 0's table, reporting and identities, determinism, the option; the words W8
                                      (ADR-0034 A2.4's row) and W9 (the packet contract's section 3).
-   docs/gate1/domande.txt            ONE question for Francesco, E1 (Italian, a/b, one Recommended, the reason). It has NOT been through the question check (his rule of 2026-11-25): that is the coordinator's step.
-   docs/gate1/sitting_plan.txt       the sitting S3b's sheet (Italian, his table form: kernel, log name, outcome), with the verdict table written before the sitting and the failure modes declared not separable.
-   docs/gate1_record.txt             this file.
+   docs/gate1/domande.md            ONE question for Francesco, E1 (Italian, a/b, one Recommended, the reason). It has NOT been through the question check (his rule of 2026-11-25): that is the coordinator's step.
+   docs/gate1/sitting_plan.md       the sitting S3b's sheet (Italian, his table form: kernel, log name, outcome), with the verdict table written before the sitting and the failure modes declared not separable.
+   docs/gate1_record.md             this file.
    R0574_USB_Mouse_Joystick.md       its Gate 1 section and status updated.
    Not written (by design): a third ADR (ADR-0094 weighed and rejected, ADR-0093 A1 Form); any code, test or build file. Nothing in src/, tests/ or CMakeLists.txt was touched.
    Every ADR draft's header states that it is drafted against R0573's unmerged ratified texts at origin/r0573-gate0's head 85b39078.

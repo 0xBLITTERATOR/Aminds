@@ -1,12 +1,12 @@
 AMENDMENT A1 (R0574) to ADR-0093 - the virtual wire's second and third tenants: the mouse's and the joystick's frames on the same ring, the same packetizer and the same SEQ stream
 ================================================================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26), texts only: nothing was built, run or verified. Input of the blind Gate 2 (a fresh Sonnet, given this file, docs/adr_0090_a4_draft.txt, specs/usb_mouse_joystick.txt revision 1,
+Status: PROPOSED, draft 1 (2026-11-26), texts only: nothing was built, run or verified. Input of the blind Gate 2 (a fresh Sonnet, given this file, docs/adr_0090_a4_draft.txt, specs/usb_mouse_joystick.md revision 1,
   R0573's texts named below, and not the drafter's reasoning), then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3). Placed, once ratified, at the end of docs/adr/0093-*.md as the section
   "AMENDMENT A1", below ADR-0093's text (placed unchanged: ADR-0089 A1's, ADR-0090 A1-A3's form).
 DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0, head 85b390783b7120e3924d7a1cce171992d0514c18: ADR-0093 draft 5 (docs/adr_0093_draft.txt there: "D1".."D18" cite it), ADR-0090 A3 draft 5
   ("A3.n", "K1".."K9"), specs/usb_keyboard.md revision 5 ("KB-n.m"). ADR-0093 is NOT in main at drafting: if R0573's Gate 3 changes a D-number or the ADR is renumbered at placing, every citation is re-read (a header
-  note; the number 0093 was checked free on 2026-11-26 on origin/main, origin/r0572-gate0 and origin/r0573-gate0 and R0574 takes no new ADR number). "SPEC" = specs/usb_mouse_joystick.txt, "MJ-n.m" its statements.
+  note; the number 0093 was checked free on 2026-11-26 on origin/main, origin/r0572-gate0 and origin/r0573-gate0 and R0574 takes no new ADR number). "SPEC" = specs/usb_mouse_joystick.md, "MJ-n.m" its statements.
 Date: 2026-11-26.
 Release: R0574 (P5 of Native USB Input).
 Form: an amendment of ADR-0093 (the keyboard's ADR): its subject, the virtual keyboard MCU and the wire, GROWS by two tenants whose own subjects (the virtual pointing and switch MCU's halves) are the same MCU's
@@ -177,7 +177,7 @@ QUESTIONS FOR FRANCESCO
 -----------------------
 
 1. The tenants and the arm test per kind (A1.1-A1.3), including the one change of the shared publisher. 2. A1.4: the mouse carries both duties, the pad carries neither (the arguable point). 3. His open question E1
-(docs/gate1/domande.txt). 4. The words W8, W9.
+(docs/gate1/domande.md). 4. The words W8, W9.
 
 
 REVISION LOG

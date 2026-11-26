@@ -17,7 +17,7 @@ His decisions that bind it (docs/gate0/risposte.md, verbatim there):
   and, from before: R0573's D1 a "a: solo tastiera (Recommended)" (mouse and joystick are P5), D2 a (the USB image without DF1-DF3), D3 a (no board-hash boot; P6), D4 a (the Shell diskette); "decisione b" (Circle
   consult-only); Q1-Q10 and N1-N7 as recommended (N4 a: the acceptance requires the joystick); "dobbiamo ridurre al minimo e all'essenziale i run sulla board"; "ok avvia automaticamente e non chiedermi conferma";
   his rule of 2026-11-25 (every foreseen failure of a sitting injected on the PC and shown distinguishable BEFORE an image is delivered).
-One question is put to him at this Gate 1 (docs/gate1/domande.txt, E1: whether a joystick other than the Competition Pro is driven). The text below is written under its Recommended answer (a); the places that
+One question is put to him at this Gate 1 (docs/gate1/domande.md, E1: whether a joystick other than the Competition Pro is driven). The text below is written under its Recommended answer (a); the places that
   change under b are listed in MJ-20.2.
 
 Citation forms. "G0 n.m" = docs/gate0_research.md. "KB-n.m", "K1", "A3.n", "ADR-0093 Dn" = R0573's texts named above. "R0568 SPEC n" = releases/R0568_USB_Enumeration/specs/usb_host.md revision 7. "ADR-0090 Dn" and
@@ -599,7 +599,7 @@ MJ-16.1 WHAT THE PC DECIDES (so the board is asked only for the rest, his rule):
         STALLs, timeouts, removals, DEAD, the held pipes, the room tests, the floor and the repeat on a fake clock (T-PTR), the wire against the UART path (T-WIRE-P), the rule set (T-K-ELF), the OFF images (T-ID), the
         reader on every injected failure (T-READER). What only the board knows: the devices' real behaviour (HP1, HP2, HP3), the guest's reading of the pointer and the joystick (HP4, HP5, HP8), the drain's cost (HP6),
         rule L (HP7), the dump's content for the receiver's interfaces (HP9, HP10).
-MJ-16.2 THE BOOTS (his table form; ONE visit, TWO boots; the Italian sheet is docs/gate1/sitting_plan.txt; sha256 of each image at Gate 3). The devices: the keyboard receiver, the wired Logitech mouse 046d:c05a, the
+MJ-16.2 THE BOOTS (his table form; ONE visit, TWO boots; the Italian sheet is docs/gate1/sitting_plan.md; sha256 of each image at Gate 3). The devices: the keyboard receiver, the wired Logitech mouse 046d:c05a, the
         Competition Pro; the Pico plugged and idle. The sockets are S2b's map (R0568's S2b record: upper blue = hub port 1, upper black = 3, lower black = 4, lower blue = 2): the mouse upper blue, the receiver upper black,
         the Competition Pro lower black, COLD-PLUGGED, that is plugged BEFORE the power is applied (HP2: the first enumeration of the boot is the one rule 2's named device exists for).
   | boot | kernel (folder)                                                                          | log name          | to verify |
@@ -747,7 +747,7 @@ MJ-19.6 THE ROOM NEEDS (15, 5), THE 100 AND THE 20 PERCENT OF IP8, THE COPY BOUN
 MJ-20.1 O1 ADR-0090 A4 (the named device and the K lists) and ADR-0093 A1 (the tenants, the arm test per kind, the room tests, the duties on the wire, DEAD, the identities) are DRAFTED: docs/adr_0090_a4_draft.txt,
         docs/adr_0093_a1_draft.txt; their Amends tables are those of the drafts. They go to the blind Gate 2 with this text and are then his to ratify, BEFORE ANY CODE. The letter A4 is taken because R0573's amendment is A3;
         if R0573 is not merged first, or another amendment lands, the letter and the text's citations change (a header note of each draft).
-MJ-20.2 O2 HIS QUESTION E1 (docs/gate1/domande.txt): a joystick other than the Competition Pro. This text is written under a ("solo il Competition Pro"). Under b the changes are: MJ-7.4 and MJ-7.12 (a class 3/0/0
+MJ-20.2 O2 HIS QUESTION E1 (docs/gate1/domande.md): a joystick other than the Competition Pro. This text is written under a ("solo il Competition Pro"). Under b the changes are: MJ-7.4 and MJ-7.12 (a class 3/0/0
         interface of any device is a candidate pad pipe; its map is walked on core 3 at E15's completion from the control buffer, before the next request reuses it, into a per-interface map, one pad state, and a
         second pad is not driven); am_hid_descriptor.o joins the K range (K1's list, K2's budget (none), K4, K5, K8's frames); MJ-5.6 and MJ-5.8 change; DEV_STATUS 0x06 for a refused pad becomes general and the receiver's
         interfaces (HP10) become a real hazard (a mouse-like interface taking the pad state); T-PTR gains the receiver's descriptors; the K list is then still a list change but its test is heavier. Gate 2 is redone for

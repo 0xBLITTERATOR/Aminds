@@ -2,8 +2,8 @@ R0574 - NATIVE USB INPUT, P5: THE MOUSE AND THE JOYSTICK END TO END (the pointin
 ==================================================================================================================================================================================
 
 Status (2026-11-26, Gate 0 DONE; Gate 1 DONE as drafts, awaiting the blind Gate 2): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md and his
-answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.txt revision 1 (108 statements MJ-n.m, IP1-IP9,
-HP1-HP10, FP1-FP32), docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1/domande.txt (one question, E1), docs/gate1/sitting_plan.txt, docs/gate1_record.txt (the coordinator renames .txt to .md).
+answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.md revision 1 (108 statements MJ-n.m, IP1-IP9,
+HP1-HP10, FP1-FP32), docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1/domande.md (one question, E1), docs/gate1/sitting_plan.md, docs/gate1_record.md (the coordinator renames .txt to .md).
 Branch r0574-gate0 from origin/main c9c4d50d. DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0 head 85b39078 (spec rev 5, ADR-0093 draft 5, ADR-0090 A3 draft 5). No src/ change; nothing built,
 run or verified; nothing on the board. Next: the question check of E1 (the coordinator), then a blind Gate 2 (a fresh Sonnet), his ratification of A4, A1 and the specification's choices BEFORE ANY CODE (ADR-0034
 A2.4); Gate 3 is cut from main only after R0573's freeze-merge, with a re-base note.
@@ -69,7 +69,7 @@ DEPENDENCIES (docs/gate0_research.md section 5)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a applied; E1 open) | Sonnet 5.5 | specs/usb_mouse_joystick.txt, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.txt, docs/gate1/ |
+| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a applied; E1 open) | Sonnet 5.5 | specs/usb_mouse_joystick.md, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.md, docs/gate1/ |
 | 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0573's freeze-merge | Sonnet | docs/gate3_record |
 | 4 acceptance (host + S3b) | - | Sonnet; the sitting is his | - |
@@ -99,4 +99,4 @@ GATE NOTES
   returns the dropped count and the keyboard's entry points do the unit resync (the one change of R0573's text, behaviour-preserving). The mouse: SET_PROTOCOL(boot) (E18 for {3,1,2}), no SET_IDLE (HID 7.2.4), the
   floor and the repeat from the worker's tick with `now` passed in, never from a completion. The pad: nothing periodic (a discrepancy of A1.2 (13)/(16) "a device" against A2.2 (3) "pointing" is named). Findings:
   the receiver's non-boot 3/0/0 interfaces are a hazard for a descriptor-walking pad (his question E1); Gate 0's P14 and its Appendix G page were wrong (corrected). Acceptance, hypotheses and the sitting as
-  specs/usb_mouse_joystick.txt 14-16; the Proposed acceptance above is superseded by it where they differ (AT-3 and AT-8 as written there; the HP list gains HP10).
+  specs/usb_mouse_joystick.md 14-16; the Proposed acceptance above is superseded by it where they differ (AT-3 and AT-8 as written there; the HP list gains HP10).

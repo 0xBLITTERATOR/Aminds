@@ -1,12 +1,12 @@
 AMENDMENT A4 (R0574) - rule 2 gains a NAMED DEVICE (the Competition Pro is never asked for its report descriptor); the K range's second tenant (the mouse and the pad), by additions to its lists
 ===============================================================================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26), texts only: nothing was built, run or verified. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_mouse_joystick.txt revision 1, R0573's
+Status: PROPOSED, draft 1 (2026-11-26), texts only: nothing was built, run or verified. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_mouse_joystick.md revision 1, R0573's
   texts named below, the ratified ADR-0090 with A1 and A2, ADR-0034 with A2, and not the drafter's reasoning), and then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4's sentence; Manifest 6.3).
   Placed, once ratified, at the end of docs/adr/0090-*.md as the section "AMENDMENT A4", below Amendment A3 (A1's, A2's and A3's form), with the dated notes of the table below placed inline at R0574's Gate 3.
 DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0, head 85b390783b7120e3924d7a1cce171992d0514c18: ADR-0090 Amendment A3 draft 5 (docs/adr_0090_a3_draft.txt there; "A3.n", "K1".."K9", "X1".."X3" cite it),
   ADR-0093 draft 5, specs/usb_keyboard.md revision 5 ("KB-n.m"). A3 is R0573's: this amendment takes the next letter, A4, which is correct only if A3 lands first (R0572 -> R0573 -> R0574, serial, CONCURRENT_RELEASE_PROTOCOL
-  rule 4). If R0573 is not merged first, or another ADR-0090 amendment lands, the letter changes and every "A3.n" is re-read (header note). "SPEC" = specs/usb_mouse_joystick.txt revision 1, "MJ-n.m" its statements.
+  rule 4). If R0573 is not merged first, or another ADR-0090 amendment lands, the letter changes and every "A3.n" is re-read (header note). "SPEC" = specs/usb_mouse_joystick.md revision 1, "MJ-n.m" its statements.
 Date: 2026-11-26.
 Release: R0574 (P5 of Native USB Input).
 Form: an amendment of ADR-0090 in A1's, A2's and A3's shape: ratified text (A2.1 rule 2; D4's rule set as A3 extended it with the K range) corrected by the fact that P5 puts a second tenant's code on core 3 and names
@@ -19,7 +19,7 @@ His decisions that bind it (premises, not reopened): ADR-0090 RATIFIED 2026-11-2
   avvio: resta 0079:181C con il descrittore salvato, come fa oggi il Pico (C-PAD3, e la tua Q6 a ...). Cambia una regola ratificata (ADR-0090 A2.1 regola 2) con un dispositivo nominato; gli altri joystick come oggi, piu'
   i byte del descrittore scritti nel log. Prezzo: un clone con lo stesso codice ma un altro descrittore sarebbe letto male; il primo avvio a freddo si prova nella seduta."; his D2 a "a: una release (Recommended)".
 What is NOT yet his and is put to him with this text: A4-ii (the K range's second tenant as additions to lists, A4.2), the mechanism of the named skip (A4.1's cell and magic), the records of A4.3. His question E1
-  (docs/gate1/domande.txt: a joystick other than the Competition Pro) is open; A4 is written under its Recommended answer a (A4.2 notes what b would add).
+  (docs/gate1/domande.md: a joystick other than the Competition Pro) is open; A4 is written under its Recommended answer a (A4.2 notes what b would add).
 
 
 CONTEXT
@@ -167,7 +167,7 @@ QUESTIONS FOR FRANCESCO
 -----------------------
 
 1. A4.1 as drafted from his D1 a: the paragraph, the cell and its magic, the log kind rd=named. 2. A4.2: the second tenant as additions to lists (A4-ii); if he reads it as a change of contract, the release returns to Gate 1.
-3. His open question E1 (docs/gate1/domande.txt): the K list is the same size under a; under b it grows by am_hid_descriptor.o.
+3. His open question E1 (docs/gate1/domande.md): the K list is the same size under a; under b it grows by am_hid_descriptor.o.
 
 
 REVISION LOG
