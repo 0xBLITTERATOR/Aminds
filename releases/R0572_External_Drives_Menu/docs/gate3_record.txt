@@ -3,7 +3,7 @@ R0572 GATE 3 RECORD (External Drives P3: the F12 menu's four tabs, the drive lig
 Gate 3 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session, under the Gate Model Policy rule 11 (the model decision recorded with Gate 1); no escalation to
 gate-deep-investigation was needed (no unexplained hot-loop, structure-check or rule-L finding: section 9). Branch r0572-gate0 (main f53ce3b4 merged). Written as .txt (the session cannot create .md; the
 coordinating session renames it). Paths below are relative to releases/R0572_External_Drives_Menu/ unless they start with src/, tests/, tools/, docs/adr/.
-Code commit the images were built from: 7f65fb050f3d8be (see git log for later, docs-only commits; `git diff --stat 7f65fb05..HEAD -- src include tools` is empty after the one fix of section 14).
+Code commit the images were built from: 4aae81fe39765ec (see git log for later, docs-only commits; `git diff --stat 4aae81fe..HEAD -- src include tools` is empty after the one fix of section 14).
 
 1. WHAT WAS PLACED (step 1)
   - ADR-0086 Amendment A3 and ADR-0091 Amendment A1 (revision 4, RATIFIED 2026-11-25) appended to docs/adr/0086-disk-menu.md and docs/adr/0091-external-drives-profile.md with their dated notes inline (16 notes in
@@ -85,9 +85,9 @@ Code commit the images were built from: 7f65fb050f3d8be (see git log for later, 
   AM_EXT_DRIVES blocks, :212-270), which GCC inlines into the part clone; R0570 measured +0.61 % host time (DF0 profile), +2.31 % with DF1-DF3. check_cck_structure.sh --verify on R0572's F image against R0565's c3 base (the
   pinned bytes rebuilt, compiler pinned): DIFFERS as the spec hypothesised (SC1 enter_one_cck.part.0: 2,800 -> 3,128 instructions; SC2 differs in am_bus_instruction_boundary.constprop.0 (1 instruction), bus_den_hand_over (20));
   report-only; BY ADR-0023 D-A3.8 item 4 boot 1 IS the Spooky Town rule-L row, and the run sheet says so. Rule L itself is the sitting's.
-10. THE IMAGES (step 6; docs/gate3/images_build.txt): /home/francesco/aminds-build/r0572-images/ (NOT delivered): kernel8-r0572-f/kernel8-r0572-f.img sha256 70b589c00f2269386086628cf0a16857112e4cf5dbf1b034f72db1485f5088c8 (991,356 B; ELF
-  835b760ff4e2862a6d75e2e4d53d40435430af0c7dbc51fe21576eafc2b8cc84; config.txt 2087f0ac...) and kernel8-r0572-h/kernel8-r0572-h.img a723e0ab41a983dbcd3da59a5716a873c15cb554735a7deaabc0b9194cd487bd (995,936 B; ELF
-  6cb080743671f60146bff74802e2eb76019a4d4f870545031f490461b6835e9d; config.txt d6b8f04b...; banner id 7f65fb050f3d1e5f87a78c8943eafdf872fae81e, clean: built from a CLONE at the commit, so tools/board_compare.sh accepts it);
+10. THE IMAGES (step 6; docs/gate3/images_build.txt): /home/francesco/aminds-build/r0572-images/ (NOT delivered): kernel8-r0572-f/kernel8-r0572-f.img sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd (991,356 B; ELF
+  5f0625d178580a1785eea851da0d67161774cf46fe4cf80168fb29cae6471132; config.txt 2087f0ac...) and kernel8-r0572-h/kernel8-r0572-h.img 868f052fdf52314e94603873693b16e56827470d88df8c2696c2b35eb5f80b8a (995,936 B; ELF
+  12cd37ca64d03d55d8a6eecf5d55e50ec8b673c0ee7d22bd5c968f2229d74a47; config.txt d6b8f04b...; banner id 4aae81fe39765ece6a6483244c6524b9bea06c7c, clean: built from a CLONE at the commit, so tools/board_compare.sh accepts it);
   each built twice from a fresh named build directory, kernel8.img and ELF cmp-identical; ext-drives=on, disk-menu=on and disk=Wb13_1.adf in each; tools/check_rpi4_boot_image.sh 43 PASS each (.bss 18.5 MB: R-XD-BSS read at boot 1);
   refexport_xd, refexport_new and oracle of the SAME id in .../r0572-images/host-build (--version equal). The run sheet is docs/gate4/run_sheet.txt (Italian, the table first). THE PANEL PREVIEW (his Q5 a) was approved on the PC
   preview (docs/gate1/preview_tabs.png, preview_icon_zoom.png); the code's render equals it pixel for pixel (preview_equal.py, 20 variants), so it is not regenerated; the sitting's row 6 confirms it on his screen.
@@ -100,3 +100,13 @@ Code commit the images were built from: 7f65fb050f3d8be (see git log for later, 
   F5 DEVIATIONS from the instructions, said plainly: (a) `sed -i` was used once on tests/r0542_frozen_view.py (the pin of the sixteenth layer) and once on my own build chain script in /home/francesco/aminds-build, against "never sed test
      scripts"; the resulting texts are what an edit would have written (the pin is the sha256 of the committed patch); (b) one `pkill -f` was issued (it matched my own shell and killed nothing of anybody's), against "never pkill";
      (c) three commits after the images' recipe commit are docs, scripts and tests only (section 14 lists them).
+12. THE TARGETED RUN AND THE FULL VERIFY (step 7)
+  A targeted ctest of the tests this release can touch (R0564, R0569-R0572's, cores_default, board_hash, component_obs, smp_*, substrate, usb, r0563, check_*, fatfs, flip_mbox, input_boundary; 39 tests): 37 PASS; smp_barrier_unit
+  T10/T11 are the known timing flakes under load (rerun alone in the verify); smp_barrier_check B11/B12 failed and were FIXED (finding F4). THE FULL VERIFY on a clean clone (cmake -B build-verify; flock -x /home/francesco/aminds-build/.timing.lock
+  nice -n 19 cmake --build build-verify -j3 --target verify, alone): FIRST RUN at 0ea050a9: VERIFY_EXIT=2 on ONE cause - tests/check_drive_event_closure.sh (6): guest.c's new status-line field wrote the literal " pbon_sel3=" and the check reads a
+  `pbon_sel3 =` in src/ as a write of the counter outside am_bus_drive_cra_pbon; fixed (the name and the "=" in two strings) at 4aae81fe, which changes only guest.c's AM_EXT_DRIVES block; the images and the OFF proof were re-run from it (section 10).
+  RESULT OF THE FINAL RUN: see section 13.
+14. WHAT CHANGED AFTER THE FIRST IMAGES AND WHY IT IS SAFE
+  7f65fb05 -> 4aae81fe: src/hal/rpi4/guest.c's field (above), nothing else under src/include/tools. The images' shas in section 10 and in the run sheet are those of 4aae81fe. The OFF identity proofs: the delivered file cmp (section 8) was re-run at
+  4aae81fe: IDENTICAL; build_identity_r0572.sh (H and the boot kernel, the host objects) ran at 7f65fb05, and the change is inside an `#ifdef AM_EXT_DRIVES` of guest.c that an OFF build does not compile, so it stands (the F cmp-identity at 4aae81fe,
+  which links guest.c, is the proof of the file). The mutants M16-M20, M24, M38, M40, M5, M6 were re-run on the tree after the guard fix of F1 (docs/gate3/mutants_run2_after_guard_fix.txt: 11 of 11 killed); T-ID was re-run on the new F and H images (PASS).

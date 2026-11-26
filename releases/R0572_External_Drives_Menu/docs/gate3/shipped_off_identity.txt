@@ -1,10 +1,10 @@
-=== build_shipped_r0572_off.sh (R0572) from 7f65fb050f3d (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; build directories in /home/francesco/aminds-build/r0572-shipped-off; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+=== build_shipped_r0572_off.sh (R0572) from 4aae81fe3976 (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; build directories in /home/francesco/aminds-build/r0572-shipped-off; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
   [PASS] the F configuration with the drives OFF (R0572 ext drives: OFF), name r0569-f, disk=Wb13_1.adf
   [PASS] the OFF image built twice is cmp-identical (kernel8.img daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a)
   [PASS] the two ELFs are cmp-identical (a84c6bf7c1cd680d71c5646df09233d13352fffd07ba75b9aefd0ab4705287f3)
   [PASS] THE FILE: the OFF image is cmp-IDENTICAL to the delivered kernel8-r0569-shipped.img (daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a)
-  [PASS] the default build (the computed default, the drives ON) differs from the OFF image (991356 vs 955620 bytes, sha256 229fdf8850d457887d50a4ee8a3e3d111d836dcfcf662eae19e7b38687d080c1)
+  [PASS] the default build (the computed default, the drives ON) differs from the OFF image (991356 vs 955620 bytes, sha256 c14ef76d2eb6fd229ae68d7c0c5a095adf0871eafee9ca6e3993fceabc097dab)
   [PASS] the default build says ext-drives=on in its banner
 OFF r0569-f 955620 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a a84c6bf7c1cd680d71c5646df09233d13352fffd07ba75b9aefd0ab4705287f3
-DEFAULT 229fdf8850d457887d50a4ee8a3e3d111d836dcfcf662eae19e7b38687d080c1 a317789850226b298978a2a3f74f9126fdffa02a32e225dd518d22a4b7e49aab
+DEFAULT c14ef76d2eb6fd229ae68d7c0c5a095adf0871eafee9ca6e3993fceabc097dab cac2adffa8a2ec4f83f5e381b29a41e600217c3a8d52ec6b71323ac77815ba7e
 R0572 SHIPPED OFF: ALL CHECKS PASS

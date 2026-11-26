@@ -1,14 +1,14 @@
-=== build_images_r0572.sh from 7f65fb050f3d; SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
-  [PASS] r0572-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 70b589c00f2269386086628cf0a16857112e4cf5dbf1b034f72db1485f5088c8, ELF 835b760ff4e2862a6d75e2e4d53d40435430af0c7dbc51fe21576eafc2b8cc84)
+=== build_images_r0572.sh from 4aae81fe3976; SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0572-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd, ELF 5f0625d178580a1785eea851da0d67161774cf46fe4cf80168fb29cae6471132)
   [PASS] r0572-f: ext-drives=on, disk-menu=on, disk=Wb13_1.adf in the image and the configure log
   [PASS] r0572-f: tools/check_rpi4_boot_image.sh (43 PASS)
-  r0572-f: 991356 bytes; SHA256SUMS: 70b589c00f2269386086628cf0a16857112e4cf5dbf1b034f72db1485f5088c8  kernel8-r0572-f.img;2087f0acb9ffe8d8f57cc25bad473f1f97a243f92a02152663a87d8a321ecf7e  config.txt;
-  [PASS] r0572-h: built twice, kernel8.img and ELF cmp-identical (kernel8.img a723e0ab41a983dbcd3da59a5716a873c15cb554735a7deaabc0b9194cd487bd, ELF 6cb080743671f60146bff74802e2eb76019a4d4f870545031f490461b6835e9d)
+  r0572-f: 991356 bytes; SHA256SUMS: 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd  kernel8-r0572-f.img;2087f0acb9ffe8d8f57cc25bad473f1f97a243f92a02152663a87d8a321ecf7e  config.txt;
+  [PASS] r0572-h: built twice, kernel8.img and ELF cmp-identical (kernel8.img 868f052fdf52314e94603873693b16e56827470d88df8c2696c2b35eb5f80b8a, ELF 12cd37ca64d03d55d8a6eecf5d55e50ec8b673c0ee7d22bd5c968f2229d74a47)
   [PASS] r0572-h: ext-drives=on, disk-menu=on, disk=Wb13_1.adf in the image and the configure log
   [PASS] r0572-h: board-hash=on
   [PASS] r0572-h: tools/check_rpi4_boot_image.sh (43 PASS)
-  r0572-h: 995936 bytes; SHA256SUMS: a723e0ab41a983dbcd3da59a5716a873c15cb554735a7deaabc0b9194cd487bd  kernel8-r0572-h.img;d6b8f04bffcc1c900ea57128513463b995769f156ee01a55e45f8889a7308110  config.txt;
-  [INFO] host tools built from 7f65fb050f3d: refexport_xd --version: refexport id=7f65fb050f3d1e5f87a78c8943eafdf872fae81e
-  [PASS] the H image's banner id is the commit 7f65fb050f3d, clean (id=7f65fb050f3d1e5f87a78c8943eafdf872fae81e)
+  r0572-h: 995936 bytes; SHA256SUMS: 868f052fdf52314e94603873693b16e56827470d88df8c2696c2b35eb5f80b8a  kernel8-r0572-h.img;d6b8f04bffcc1c900ea57128513463b995769f156ee01a55e45f8889a7308110  config.txt;
+  [INFO] host tools built from 4aae81fe3976: refexport_xd --version: refexport id=4aae81fe39765ece6a6483244c6524b9bea06c7c
+  [PASS] the H image's banner id is the commit 4aae81fe3976, clean (id=4aae81fe39765ece6a6483244c6524b9bea06c7c)
   [PASS] refexport_xd --version carries the same id
 IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0572-images; nothing written to the delivery directory)

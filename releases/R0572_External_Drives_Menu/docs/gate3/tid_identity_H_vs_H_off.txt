@@ -1,4 +1,4 @@
-T-ID on the H image: the base is H built OFF at B (f53ce3b4; the F base of a2b1e900 is not H's configuration: H's fb_on_line is 152 instructions in both), the candidate H built ON
+T-ID on the H image: the base is H built OFF at B (f53ce3b4), the candidate H built ON (commit 4aae81fe)
   [INFO] (S) one symbol each: base fb_on_line at 0x80ad0, on fb_on_line.lto_priv.0 at 0x80ad0
   [INFO] (A) entry modulo 64 equal (16)
   [INFO] (W) 152 instructions; 8 raw words differ, all of them data-address words resolving to the same symbol+offset (11 data-address words in all)

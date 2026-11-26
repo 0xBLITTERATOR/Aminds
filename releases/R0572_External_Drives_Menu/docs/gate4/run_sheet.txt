@@ -1,6 +1,6 @@
 R0572 - FOGLIO DI ESECUZIONE DELLA SEDUTA (run sheet), Gate 3, 2026-11-25
 =========================================================================
-Le immagini sono costruite dal commit 7f65fb050f3d8be... (i testi sono quelli ratificati: docs/gate1/sitting_plan.txt, revisione 4); ogni immagine e' costruita DUE volte e le due sono
+Le immagini sono costruite dal commit 4aae81fe39765ec... (i testi sono quelli ratificati: docs/gate1/sitting_plan.txt, revisione 4); ogni immagine e' costruita DUE volte e le due sono
 identiche byte per byte. Io non collego, non carico e non avvio niente: tutti i passi sulla scheda e sul Pi sono tuoi. Le immagini sono in
 /home/francesco/aminds-build/r0572-images/ (la sessione coordinatrice le consegna in /home/francesco/aminds-target-images/; non le ho messe li').
 
@@ -22,11 +22,11 @@ TABELLA (quattro avvii, ordine 1, 2, 4, 3; due kernel; UNA modifica della scheda
         | (lo stesso di 1)    |                               | a sei righe.
 
 I NOMI E LE IMPRONTE (sha256) DA CONTROLLARE PRIMA DI OGNI AVVIO (sulla scheda: sha256sum della cartella copiata)
-  kernel8-r0572-f/kernel8-r0572-f.img   70b589c00f2269386086628cf0a16857112e4cf5dbf1b034f72db1485f5088c8   (991.356 byte; ELF 835b760ff4e2862a6d75e2e4d53d40435430af0c7dbc51fe21576eafc2b8cc84)
+  kernel8-r0572-f/kernel8-r0572-f.img   6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd   (991.356 byte; ELF 5f0625d178580a1785eea851da0d67161774cf46fe4cf80168fb29cae6471132)
   kernel8-r0572-f/config.txt            2087f0acb9ffe8d8f57cc25bad473f1f97a243f92a02152663a87d8a321ecf7e
-  kernel8-r0572-h/kernel8-r0572-h.img   a723e0ab41a983dbcd3da59a5716a873c15cb554735a7deaabc0b9194cd487bd   (995.936 byte; ELF 6cb080743671f60146bff74802e2eb76019a4d4f870545031f490461b6835e9d)
+  kernel8-r0572-h/kernel8-r0572-h.img   868f052fdf52314e94603873693b16e56827470d88df8c2696c2b35eb5f80b8a   (995.936 byte; ELF 12cd37ca64d03d55d8a6eecf5d55e50ec8b673c0ee7d22bd5c968f2229d74a47)
   kernel8-r0572-h/config.txt            d6b8f04bffcc1c900ea57128513463b995769f156ee01a55e45f8889a7308110
-  Il banner di F dice "r0572-f [... disk-menu=on ext-drives=on disk=Wb13_1.adf]"; quello di H dice "r0572-h [... ext-drives=on disk=Wb13_1.adf board-hash=on id=7f65fb050f3d...]".
+  Il banner di F dice "r0572-f [... disk-menu=on ext-drives=on disk=Wb13_1.adf]"; quello di H dice "r0572-h [... ext-drives=on disk=Wb13_1.adf board-hash=on id=4aae81fe3976...]".
   Una cartella con un'impronta diversa o un banner diverso rende l'avvio INVALIDO (la sha256 della cartella non e' nel log: la confronti tu a mano prima di accendere; vedi "NON SEPARABILE").
   Rientro: la cartella kernel8-r0569-shipped/ (l'immagine consegnata oggi, daf1645b...) resta com'e'; l'immagine di oggi ignora drives.txt.
 
