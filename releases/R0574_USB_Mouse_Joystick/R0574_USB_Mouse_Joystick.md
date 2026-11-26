@@ -1,9 +1,12 @@
 R0574 - NATIVE USB INPUT, P5: THE MOUSE AND THE JOYSTICK END TO END (the pointing and switch glue on core 3, the three families on one virtual wire, the Competition Pro's identity)
 ==================================================================================================================================================================================
 
-Status (2026-11-26, Gate 0 DONE; nothing else): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md (D1 the Competition Pro, D2 one release or two).
-Branch r0574-gate0 from origin/main c9c4d50d. No src/ change; nothing built, run or verified; nothing on the board. Next: his answers, then Gate 1 (the specification and the amendment texts), a blind Gate 2, his
-ratification BEFORE ANY CODE (ADR-0034 A2.4). Gate 3 is cut from main only after R0573's freeze-merge.
+Status (2026-11-26, Gate 0 DONE; Gate 1 DONE as drafts, awaiting the blind Gate 2): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md and his
+answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.txt revision 1 (108 statements MJ-n.m, IP1-IP9,
+HP1-HP10, FP1-FP32), docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1/domande.txt (one question, E1), docs/gate1/sitting_plan.txt, docs/gate1_record.txt (the coordinator renames .txt to .md).
+Branch r0574-gate0 from origin/main c9c4d50d. DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0 head 85b39078 (spec rev 5, ADR-0093 draft 5, ADR-0090 A3 draft 5). No src/ change; nothing built,
+run or verified; nothing on the board. Next: the question check of E1 (the coordinator), then a blind Gate 2 (a fresh Sonnet), his ratification of A4, A1 and the specification's choices BEFORE ANY CODE (ADR-0034
+A2.4); Gate 3 is cut from main only after R0573's freeze-merge, with a re-base note.
 
 Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P5 of six (Roadmap v2.4 section 9B). Release numbers are one sequence across the open milestones: R0566 P1, R0567 P2, R0568 P3, R0569-R0572 External
 Drives and Disk Menu, R0573 P4, R0574 P5.
@@ -66,7 +69,7 @@ DEPENDENCIES (docs/gate0_research.md section 5)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | after his answers to D1, D2 | Sonnet | specs/, texts |
+| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a applied; E1 open) | Sonnet 5.5 | specs/usb_mouse_joystick.txt, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.txt, docs/gate1/ |
 | 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0573's freeze-merge | Sonnet | docs/gate3_record |
 | 4 acceptance (host + S3b) | - | Sonnet; the sitting is his | - |
@@ -88,3 +91,12 @@ GATE NOTES
   Logitech 046d:c05a (802 reports) - corrected; the RP2040 comment "already in boot protocol" contradicts HID 7.2.6 and P5 must send SET_PROTOCOL(boot); the Competition Pro's 0738:2217 descriptor is NOT decodable from the
   records (length 49, sum 0x9a8 only) and its identity switch is associated with the report-descriptor request (4 against 4 non-requested episodes), cause not established; the joystick has no floor or keep-alive today
   (they are the mouse's); the K range's lists, the arm test and the stage are keyboard-shaped and need a second tenant; the hat's origin and the CPI have no primary source (inherited). Two questions for Francesco (D1, D2).
+- Gate 1 (2026-11-26, Sonnet 5.5): DONE as drafts. His D1 a applied: ADR-0090 A2.1 rule 2 gains a NAMED DEVICE (0x0079:0x181C, never asked for its report descriptor, rd=named; the identity published by core 0 in the
+  cell ptt from am_pad_quirk.h, the magic 0x50545431); the other class 3/0/0 interfaces keep P3's behaviour and their descriptor bytes go to the log (RDESC records, at most 256 bytes an interface, a sum identity). His
+  D2 a applied: one release, one sitting (S3b: one visit, two boots, the Competition Pro COLD-PLUGGED). The K range's second tenant is a change of the LIST (A4.2): the units were read in full, no rule is failed by them,
+  no third range and no changed rule meaning: the milestone's escalation trigger was NOT hit; the arguable point stands for Gate 2. The wire has three tenants and one stage, one publisher, one SEQ stream; the
+  arm test is per kind (mouse 15, pad 5, keyboard 100 bytes) and every report and timed frame of the new tenants is room-tested BEFORE its unit is called (no SEQ value spent without room); the shared publisher
+  returns the dropped count and the keyboard's entry points do the unit resync (the one change of R0573's text, behaviour-preserving). The mouse: SET_PROTOCOL(boot) (E18 for {3,1,2}), no SET_IDLE (HID 7.2.4), the
+  floor and the repeat from the worker's tick with `now` passed in, never from a completion. The pad: nothing periodic (a discrepancy of A1.2 (13)/(16) "a device" against A2.2 (3) "pointing" is named). Findings:
+  the receiver's non-boot 3/0/0 interfaces are a hazard for a descriptor-walking pad (his question E1); Gate 0's P14 and its Appendix G page were wrong (corrected). Acceptance, hypotheses and the sitting as
+  specs/usb_mouse_joystick.txt 14-16; the Proposed acceptance above is superseded by it where they differ (AT-3 and AT-8 as written there; the HP list gains HP10).

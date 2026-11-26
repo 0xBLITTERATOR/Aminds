@@ -1,0 +1,761 @@
+SPEC - R0574 *the USB mouse and joystick end to end* (P5 of Native USB Input): Gate 1's technical specification
+================================================================================================================
+
+Status: revision 1 (2026-11-26), DRAFT for the blind Gate 2. Texts only: nothing was built, run or verified (the timing lock may be held), nothing was run on the board and none will be by this
+  session. Next: Gate 2 (a fresh blind Sonnet), then his ratification of the ADR texts (ADR-0090 Amendment A4 and ADR-0093 Amendment A1, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt)
+  BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3). Gate 3 is cut from main only after R0573's freeze-merge.
+DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0, head 85b390783b7120e3924d7a1cce171992d0514c18: specs/usb_keyboard.md revision 5 (cited "KB-n.m"), docs/adr_0093_draft.txt draft 5
+  (cited "ADR-0093 Dn"), docs/adr_0090_a3_draft.txt draft 5 (cited "A3.n", "K1".."K9", "X1".."X3"), docs/adr_0086_a4_draft.txt draft 4. R0573 is RATIFIED (2026-11-26) but its code is not written: if
+  R0573's Gate 3 or 4 changes a clause this text cites, the text is re-read against the change before P5's Gate 3 (a "re-base note" in P5's Gate 3 record; the text is not frozen until R0573 is).
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (R0574_USB_Mouse_Joystick.md "Model"; docs/gate0_research.md 5.5): Sonnet for Gates 0-5. No deviation. No subagent ran. Recorded.
+Authority (Manifest 11.1): the Manifest, then the Release Document, then this specification. ADR-0090 (with A1, A2), ADR-0034 (with A2) govern the USB host and the link; R0573's ratified texts govern the wire
+  and the K range. Where this file and a ratified text disagree the ratified text wins and this file is fixed. This file proposes amendments (docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt); they bind only once ratified.
+His decisions that bind it (docs/gate0/risposte.md, verbatim there):
+  D1 "a: mai la richiesta (Recommended)" - the Pi never asks the Competition Pro (0079:181C) for its report descriptor, not even at the first boot; the stored 123-byte descriptor is used; ADR-0090 A2.1 rule 2
+        gains a NAMED DEVICE; "gli altri joystick come oggi, piu' i byte del descrittore scritti nel log"; "il primo avvio a freddo si prova nella seduta".
+  D2 "a: una release (Recommended)" - mouse and joystick together, one sitting (S3b).
+  and, from before: R0573's D1 a "a: solo tastiera (Recommended)" (mouse and joystick are P5), D2 a (the USB image without DF1-DF3), D3 a (no board-hash boot; P6), D4 a (the Shell diskette); "decisione b" (Circle
+  consult-only); Q1-Q10 and N1-N7 as recommended (N4 a: the acceptance requires the joystick); "dobbiamo ridurre al minimo e all'essenziale i run sulla board"; "ok avvia automaticamente e non chiedermi conferma";
+  his rule of 2026-11-25 (every foreseen failure of a sitting injected on the PC and shown distinguishable BEFORE an image is delivered).
+One question is put to him at this Gate 1 (docs/gate1/domande.txt, E1: whether a joystick other than the Competition Pro is driven). The text below is written under its Recommended answer (a); the places that
+  change under b are listed in MJ-20.2.
+
+Citation forms. "G0 n.m" = docs/gate0_research.md. "KB-n.m", "K1", "A3.n", "ADR-0093 Dn" = R0573's texts named above. "R0568 SPEC n" = releases/R0568_USB_Enumeration/specs/usb_host.md revision 7. "ADR-0090 Dn" and
+  "A2.1" = docs/adr/0090-*.md on main. "A2.2 (3)", "A1.2 (n)" = ADR-0034 (docs/adr/0034-*.md on main). HID = HID 1.11 (sha256 206272dacaf01ff34beda038b8ed59abbb02f028394896345c393bc026795d36), PDF page numbers of the
+  pinned text layer ref-notes-usb/spectxt/hid1_11.pdf.txt (printed = PDF - 10); HUT = HID Usage Tables 1.7 (sha256 65e85bd8...f5), PDF pages; USB 2.0 = ref-notes-usb/r0566-sources/usb_20.txt; AHRM = the ADCD 2.1 HTML
+  cache, node numbers. Line numbers of the code are at main c9c4d50d (this worktree) unless said. The text layers were re-read at THIS Gate 1 for every page cited below as "[re-read]".
+Grades: [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page; [AHRM]; [REPO] this repository at the pin; [OBS] a board observation on record; [HYP] to be read on the board; [INF] an inference of this
+  text; [CONV] a convention with its reason (Manifest 7.2, No Magic); [INHERITED] a convention the units already carry with no primary source, named so that nobody reads it as sourced (MJ-19). A statement without a
+  grade restates ratified text or his answer. Statements are numbered MJ-<section>.<n>, each testable by the check of section 13 or by the sitting of section 16; none rests on an [EXT] source alone.
+No line of Circle, Linux or U-Boot is consulted, copied or paraphrased by this text. WinUAE and vAmiga were not consulted: P5 changes nothing the guest sees (MJ-1.4).
+
+Contents
+  1  Scope, and what P5 changes on the Amiga side (nothing)
+  2  Files and declared regions
+  3  The build option, its refusals, the one input source
+  4  The cells: the pad table, the counters; no new wire cell
+  5  The K range's second tenant (list changes only) and the units that join it
+  6  The mouse path: the class request, mount, the report, the unit's duties, unmount
+  7  The joystick path: the named device, the stored descriptor, the pad pipe, the report, unmount
+  8  The wire's three tenants: the arm test per kind, the room tests, the shared stage and publisher, DEAD
+  9  The descriptor dump in the log (every other class 3/0/0 interface)
+  10 Core 0: the pad table, the drain (unchanged)
+  11 Identity, structure and rule L; the frozen checks amended where they live
+  12 Reporting: the records, the counters, the identities the reader checks
+  13 The host tests, the mutants
+  14 Acceptance AT-1..AT-9
+  15 The hypotheses HP1-HP10
+  16 The sitting S3b and every foreseen failure
+  17 The register
+  18 Gate 3's order of work, the corrections owed to R0573's text, and the readings Gate 3 owes
+  19 The inherited conventions, named
+  20 Open points
+
+
+1. SCOPE, AND WHAT P5 CHANGES ON THE AMIGA SIDE (NOTHING)
+---------------------------------------------------------
+
+MJ-1.1  R0574 carries a USB BOOT MOUSE (interface class 3, subclass 1, protocol 2) and the SPEEDLINK COMPETITION PRO EXTRA USB joystick (0079:181C, interface class 3/0/0) on the Pi's own USB, behind the internal
+        hub (R0568), to the guest: the mouse converter (am_mouse_report) and the pad's report decoder (am_pad_report) run on core 3 as the virtual keyboard MCU's pointing and switch halves, their frames cross to core 0
+        on R0573's virtual wire, the same packetizer and the same SEQ stream, and core 0 drains them into the existing bridge. [Roadmap v2.4 9B, P5's row; ADR-0034 A2.2 (3), A2.4; his D2 a]
+MJ-1.2  Out of scope: the keyboard (R0573); the default switch and the acceptance on the shipped image (P6); the board-hash image and the Oracle with the wire (P6, R0573 KB-12.8); the USB+drives pair (P6); removal of
+        the RP2040 path; non-boot mice and pointing devices (the receiver 3151:4011's interfaces if1 and if2 are class 3/0/0 non-boot interfaces that delivered 0 reports at S2b [OBS s2b_record.md; G0 0.2]); a joystick
+        other than the Competition Pro (his question E1; under its Recommended answer a: MJ-7.12); analogue sticks beyond the units' quarter-travel rule; the mouse's resolution beyond the CPI convention; a second mouse or
+        pad's separate state (R-USB-PTR-MULTI); USB 3, interrupts, the GIC.
+MJ-1.3  Nothing is edited in: src/machine/, include/aminds/, reference/, the Oracle, the Frozen Reference, src/hal/am_input_bridge.c, the packet frame and codes, the TEN units' sources (the six of R0573 plus
+        am_mouse_report, am_pad_report, am_hid_descriptor, am_pad_quirk, none edited: ADR-0034 A2.2 (3) "No unit, no constant, no type changes"), the firmware, any default image, the Amiga-side port
+        convention (AM_PTR_PORT 0 = JOY0DAT = J12 mouse, AM_SW_PORT 1 = JOY1DAT = J11 joystick) and the CIA fire-bit resolution (R0471, inherited). [REPO include/aminds/am_pointing_model.h]
+MJ-1.4  WHAT IS SHOWN, NOT HOPED, ABOUT THE AMIGA SIDE (Gate 0's sweep, G0 1.1-1.4, 55 AHRM nodes dispositioned; re-read here only where a claim below rests on it):
+        (a) the quadrature counters increment for movement to the right and "down" (toward the user) [AHRM node017F: "The counters increment when the mouse is moved to the right or 'down' (toward you)"; node010A];
+        (b) HID's X increases from left to right and Y from far to near [PRIMARY HUT 1.7 4.2, PDF p.39, text layer lines 1373-1375, re-read]; so the IDENTITY mapping (a positive HID dx is a positive PTR_DX; a positive HID dy is
+            a positive PTR_DY, no inversion) agrees with (a) from two primary sources [INF from (a) and (b)]; this also gives the joystick's axes: the LOW Y value is far, forward (am_pad_report.c:104-120, :180-190) [REPO];
+        (c) digital joysticks close switches that read 0, fire on CIAAPRA bits 6/7 [AHRM node0183, node012E]; the project's pin mapping (A1.2 (5)): SW_STATE bits 0-3 pins 1-4, bit 4 pin 6, bit 5 pin 9; PTR_BTN bit0 pin 6,
+            bit1 pin 9, bit2 pin 5 [AHRM node017D Table 8-1, node018B] - ratified, not reopened. The one AHRM dissent (node010C's prose on which fire bit belongs to which port) is inherited as RESOLVED at R0471 (five
+            witnesses; src/machine/am_pointing_model.c:229-230) [REPO]. P5 changes none of it.
+MJ-1.5  The guest receives from core 3 THE SAME PACKETS the RP2040 sends for the same HID reports, in the same order (ADR-0034 D2, A2.2 (3)): MJ-6 and MJ-7 are written from main.c:296-420, 440-476 and :200-262
+        [REPO firmware/rp2040/src/main.c] and every deviation from it is named as a deviation (MJ-6.6, MJ-7.9, MJ-8.7).
+
+
+2. FILES AND DECLARED REGIONS (rule 3)
+--------------------------------------
+
+New, built only with AMINDS_USB_PTR=ON:
+  src/hal/rpi4/usb_ptr.c          the glue (sections 6-8): the eight extern entry points usbh_ptr_init, usbh_ptr_mount, usbh_ptr_unmount, usbh_ptr_report, usbh_ptr_dead, usbh_ptr_arm_ok, usbh_ptr_hold_poll,
+                                  usbh_ptr_tick; ONE static callback usbh_ptr_cb_mout; static helpers. Every extern function of the file is named usbh_ptr_*.
+Edited, every added line under #ifdef AM_CORES_USB_PTR (C) or inside if(AMINDS_USB_PTR) (CMake), no line removed and none changed but the named exceptions (MJ-18.2):
+  src/hal/rpi4/usb_cells.h        the cell ptt and the stat words pt[26] (section 4); the sizeof assertion of the block conditional on the macro; the note subjects PTT, PTRPROTO, PTSTAGE, the record type RDESC, the HID
+                                  kind NAMED and the DEAD why PTR, each APPENDED to its enum
+  src/hal/rpi4/usb_host.h         the pipe record's kind field pk (0 none, 1 mouse, 2 pad); the declarations of the eight entry points; the state's tick fields
+  src/hal/rpi4/usb_enum.c         E18's condition gains class {3,1,2} (MJ-6.1); the named skip at E15 (MJ-7.2) and its HID record kind; the descriptor dump after the HID LEN record (MJ-9); the pad pipe's
+                                  classification at E16 (MJ-7.4); the mount call at E16 (usbh_ptr_mount, before the arms); the unmount call on the removal path and on a pipe's disarm; the report dispatch in usbh_pipe_event
+                                  (a pk != 0 pipe goes to usbh_ptr_report, as a kbd == 1 pipe goes to usbh_kbd_report); the three arm sites (E16's loop, the CC_MISSED re-arm, the J_EPRESET re-arm) route pk != 0 pipes through usbh_ptr_arm_ok
+  src/hal/rpi4/usb_worker.c       usbh_ptr_init's call after usbh_kbd_init, the call of usbh_ptr_hold_poll and usbh_ptr_tick in usbh_worker_step, usbh_dead's call of usbh_ptr_dead (MJ-8.8), the glue's state in usbh_state
+  src/hal/rpi4/usb_boot.c, usb_boot.h   core 0: the pad table built before B8's store-release of ctl.start, beside R0573's tables (MJ-10.1); the status field's " pt:" and " pd:" tokens (MJ-12.3); the record printer's
+                                  RDESC case, the NAMED kind, three note names and one why name (MJ-12.1)
+  src/hal/rpi4/main.c             NONE expected: ks_on_status's capture block reads the same snapshot, which carries the new words (MJ-12.3); Gate 3 reads it (MJ-18.3 (c))
+  src/hal/rpi4/kbd_input.c        NONE (the drain is the same loop, R0573 KB-10.2)
+  src/hal/rpi4/CMakeLists.txt     the option, R0574-1, the sources and their flags (MJ-3.8), the banner token
+  CMakeLists.txt (root)           R0574's test block appended after R0573's, the verify DEPENDS line
+  tests/                          check_usb_worker.sh and usb_worker_scan.py (the K lists, A4.2), check_cck_structure's callers as MJ-11, check_component_observation.sh and the three drain checks (re-run, no edit expected)
+  tools/                          check_rpi4_driver_syntax.sh and check_rpi4_boot_image.sh (the new object; the banner token)
+  releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh   row M6 amended by name (MJ-11.6)
+  releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh        the row R0574-1 (MJ-11.7)
+  docs/adr/0090 (A4), 0093 (A1), 0034 (A2.4 annotations), packet_contract_rp2040_pi.md (section 3's last paragraph: the Amends of the ADR drafts); NATIVE_USB_INPUT_MILESTONE_STATE.md; CLAUDE.md item 1's table.
+Not edited (T-ID proves it for the OFF images): src/machine/, include/aminds/, reference/, src/hal/am_input_bridge.c, src/hal/usbhid/ (all ten units), the firmware.
+Shared with R0573 (so P5 is NOT disjoint: it is sequenced after, G0 5.2): usb_cells.h, usb_host.h, usb_enum.c, usb_worker.c, usb_boot.c, the CMakeLists, check_usb_worker.sh, usb_worker_scan.py, check_usbhid_move.sh, the status line.
+Shared with R0572 (open, Gate 4, not in main): the root CMakeLists.txt verify DEPENDS line, tests/check_component_observation.sh, tests/r0542_frozen_view.py, tools/check_rpi4_boot_image.sh, the neighbourhood of the
+  AMINDS_USB_HOST block, the state files, CLAUDE.md's table. Integration order (CONCURRENT_RELEASE_PROTOCOL rule 4): R0572 -> R0573 -> R0574, serial, the full suite after each merge. Gate 3 re-reads every cited line at
+  its base and records each shift (MJ-18.1).
+
+
+3. THE BUILD OPTION, ITS REFUSALS, THE ONE INPUT SOURCE
+-------------------------------------------------------
+
+MJ-3.1  AMINDS_USB_PTR (CMake option, default OFF) defines AM_CORES_USB_PTR=1; the macro begins AM_CORES so that tests/r0542_frozen_view.py resolves it OFF in the files it views (R0573 KB-3.1's reason, the
+        same mechanism). [CONV]
+MJ-3.2  R0574-1 (FATAL_ERROR, in the file's form, naming the fix): AMINDS_USB_PTR=ON without AMINDS_USB_KBD=ON is refused - the mouse and the pad use R0573's wire, packetizer and stage, which exist only with the keyboard
+        option; AMINDS_USB_KBD itself needs AMINDS_USB_HOST (R0573-1), so AMINDS_USB_PTR needs both. [CONV]
+MJ-3.3  The inherited refusals stand unchanged: R0568-1, -2, -3, -4, -5; R0568-6 as R0573 lifted it (for AMINDS_USB_KBD, hence for the PTR image); R0572-1 and the computed default of AMINDS_EXT_DRIVES; R0573-1.
+        No refusal is added for the drives (they are refused through USB_HOST). The board-hash image and the Oracle are P6's (his R0573 D3 a; R0573 KB-3.4, KB-12.8). [his D2 a at R0573]
+MJ-3.4  ONE INPUT SOURCE (ADR-0034 A2, A5): with AMINDS_USB_PTR the guest's pointing and switch events come from the wire and from nowhere else; the RP2040's UART RX is not read by the guest path (R0573 KB-3.6,
+        which already holds with AMINDS_USB_KBD: the wire body of kbd_input_poll has no reference to uart0_getc_nb). The Pico stays plugged and powered, with nothing attached and is never reflashed. [R0573 KB-1.6]
+MJ-3.5  The banner token " usb-ptr=on" follows " usb-kbd=on" and precedes " disk=" (ADR-0090 D2.4's slot). `message(STATUS "R0574 usb ptr: ON")` is the build scripts' witness. [CONV]
+MJ-3.6  With the option OFF every image is byte-identical to the same image built from the base B (the commit Gate 3 is cut from, after R0573's merge): F, H, the bootstrap default, R0567's probe image, the core-0
+        probe image, the USB-host image AND THE R0573 KEYBOARD IMAGE (F + USB_HOST + USB_KBD), kernel8.img and the ELF, cmp, by R0566's differential method as R0568 SPEC 9 applied it; no ELF without the option holds a
+        symbol of the pointing wire (usbh_ptr_*, the ptt cell, g_usb_cells' ptt member) (T-ID, MJ-11.1). [U8; "Default images byte-identical until P6"]
+MJ-3.7  With the option ON the images that change are exactly the candidates: F + USB_HOST + USB_KBD + USB_PTR, and the same with AMINDS_CORE0_PROBE. The keyboard-only image does not change (the cells' extension, the
+        stat words and every edit are under the macro, MJ-4.1). [T-ID]
+MJ-3.8  Sources and flags under if(AMINDS_USB_PTR): usb_ptr.c; ../usbhid/am_mouse_report.c and am_pad_report.c (the two unit objects joining the K range) take the worker's compile options -fno-lto,
+        -mno-outline-atomics, -fno-jump-tables, -fno-tree-switch-conversion, -fno-tree-loop-distribute-patterns and -fno-optimize-sibling-calls (R0573 KB-3.10's list, unchanged); ../usbhid/am_hid_descriptor.c and
+        am_pad_quirk.c (CORE 0's: the walk and the stored descriptor) take the default flags. A K1 or K2 finding is resolved by a flag or a ratified clause, never by an edit of a unit (R0573 KB-3.10, KB-19.3).
+        Which units run where: core 3 (the K range): am_hid_report, am_kbd_state, am_packetizer, am_hid_mount (R0573), am_mouse_report, am_pad_report (P5); core 0 only: am_keymap, am_hostmap (R0573), am_hid_descriptor,
+        am_pad_quirk (P5); am_pad_quirk's 123-byte const table is .rodata and stays on core 0 (K4's reason; MJ-5.6). [REPO CMakeLists.txt; CONV]
+
+
+4. THE CELLS: THE PAD TABLE, THE COUNTERS; NO NEW WIRE CELL
+-----------------------------------------------------------
+
+MJ-4.1  P5 adds NO wire cell: the mouse and the pad write R0573's kbw (the ring), read R0573's kbr.rd and use R0573's packetizer and stage; the wire has three TENANTS and one producer (core 3), one consumer
+        (core 0). The keyboard's cells, the ring size (512), the 16-byte drain bound and the frame discipline are R0573's, unchanged (KB-4.1-4.4, KB-10.2). [CONV: the packet contract's frame is one stream, one SEQ]
+MJ-4.2  Under AM_CORES_USB_PTR usb_cells_t gains ONE cell after kbt (offsets and sizes _Static_assert'ed; without the macro the block is as R0573 or R0568 left it):
+          ptt  at 10,368, 128 bytes: writer core 0 BEFORE ctl.start, reader core 3: magic (uint32) at 0, state (uint32) at 4, vid (uint16) at 8, pid (uint16) at 10, maplen (uint32) at 12, map[64] (the bytes of an
+               am_pad_map_t, 8-aligned) at 16, reserved to 128;
+        the block is 10,496 bytes. The cell is 128-byte aligned, a multiple of 128 bytes, ONE (writer, reader) pair, no other object on its lines. [ADR-0075 D5 as ADR-0090 D6.4 and R0573 KB-4.1 amend it; CONV]
+MJ-4.3  ptt.magic is 0x50545431 ("PTT1"), stored with stlr by core 0 AFTER state, vid, pid, maplen and map and BEFORE the store-release of ctl.start (R0573 KB-10.1's place; kbt's pattern, KB-4.5). If it is not
+        0x50545431 at usbh_ptr_init the PAD is DISABLED: one note record (what=ptt, n = the value read), pd_map = 0, no pad pipe is classified, the named skip is NOT consulted (MJ-7.2), and the mouse is unaffected.
+        Reason: an unwritten cell reads as zeros: a zeroed map has ok == false, and a zero VID:PID would name no device, but the explicit magic makes the disabled state visible (a note), as kbt's does. [CONV; No Magic:
+        the constant has this reason]
+MJ-4.4  ptt.state: 1 = core 0's walk of the stored descriptor succeeded and map holds the result; 2 = the walk returned false (a defect of the build, not of a device: the stored descriptor is the project's own).
+        ptt.vid and ptt.pid are written by core 0 from the constants AM_PAD_QUIRK_CPRO_VID and AM_PAD_QUIRK_CPRO_PID of am_pad_quirk.h (0x0079, 0x181C) and are THE ONLY copy of the named identity that the worker's
+        range reads: the worker range includes no project header (U4) and spells no VID:PID literal; the identity has ONE source, am_pad_quirk.h. [REPO am_pad_quirk.h:26-27; CONV]
+MJ-4.5  ptt.maplen is sizeof(am_pad_map_t) as core 0 compiled it; core 3 compares it with its own sizeof (the same header, am_hid_descriptor.h) and on a difference disables the pad exactly as a wrong magic does
+        (note what=ptt, n = 0xFFFF0000 | maplen). Reason: the cell carries bytes of a struct two translation units must agree on; the comparison turns a layout drift into a note instead of a misread map. sizeof(am_pad_map_t)
+        is 48 by hand count (ok, report_id; hat field 4 bytes; hat_logical_min/max; two button fields; axis_x 4 bytes + x_logical_min/max; axis_y 4 bytes + y_logical_min/max [INF from am_hid_descriptor.h:84-111, arithmetic]);
+        a _Static_assert in usb_ptr.c requires sizeof(am_pad_map_t) <= 64 (the map[] size) and Gate 3 reads the real value. [INF; CONV]
+MJ-4.6  The map is copied into the cell and out of it BYTE BY BYTE through unsigned char, never by assignment of the struct through the cell's array (aliasing) and never by memcpy: core 0's copy may use memcpy; core
+        3's copy is a bounded byte loop (-fno-tree-loop-distribute-patterns keeps it a loop, K5). [CONV]
+MJ-4.7  stat gains pt[26] (uint32, 104 bytes of the 208 reserved bytes R0573 leaves: 292 - 84; the member's size stays 384; offsets _Static_assert'ed), published through the same seqlock as every other counter; the
+        index list is MJ-12.2. [CONV]
+MJ-4.8  usbh_state gains the glue's state (section 6-8): one am_mouse_report_t, two am_hid_mount_t (the mouse tracker and the pad tracker: R0573's mount type, a second and third instance, as firmware main.c:50-62
+        keeps three), one am_pad_map_t (the pad's map copied from ptt at init), the pad's last switch word, the tick's next-floor and next-status deadlines and periods, the stored callback pointer, the mouse unit's copy buffer
+        (8 bytes) and the pad's (64 bytes) as automatic variables NOT state (MJ-6.3, MJ-7.7), about 200 bytes; sizeof(usbh_state_t) % 128 == 0 stays (ADR-0090 D6.3; Gate 3 pads it). The R0573 stage (128 bytes), packetizer
+        and cell pointers are SHARED, not duplicated. [CONV]
+MJ-4.9  usb_ptr.o and the two unit objects define no .data, .bss or .rodata (K4); all state lives in usbh_state. [A3.1 K4 as extended by A4.2]
+
+
+5. THE K RANGE'S SECOND TENANT (LIST CHANGES ONLY) AND THE UNITS THAT JOIN IT
+-----------------------------------------------------------------------------
+
+MJ-5.1  THE QUESTION GATE 0 NAMED (G0 5.5 (2); the milestone's escalation trigger): is the mouse and pad's entry into the K range a change of R0573's rule set's LIST (more entries in closed lists) or of its CONTRACT (a new
+        rule, a relaxed rule, a new exception, a third range)? This text's answer is: A LIST CHANGE ONLY. Every K rule keeps its meaning word for word; each one's list grows by the entries below and by nothing else.
+        The test the text applies to itself, by reading the units' sources (not by hope; R0573's review_1 B1 found the draft rules FAILED on the unmodified units): the three new K-range objects are written out in
+        MJ-5.2-5.5 and each rule is checked against them. A rule the unedited units could not satisfy would be the escalation trigger; none was found (G0 and this Gate 1, MJ-5.8). [INF; CONV]
+MJ-5.2  THE ENTRY POINTS. The worker's range ends at a direct call to any function named usbh_ptr_* and defined in usb_ptr.c, as it ends at the eight usbh_kbd_* of A3.1; the K range is the closure of the SIXTEEN entry
+        points (R0573's eight and P5's eight) over direct branches and over K3's indirect targets. P5's eight: usbh_ptr_init, usbh_ptr_mount, usbh_ptr_unmount, usbh_ptr_report, usbh_ptr_dead, usbh_ptr_arm_ok, usbh_ptr_hold_poll, usbh_ptr_tick.
+        Objects of the K range after P5: usb_kbd.o, usb_ptr.o, am_hid_report.o, am_kbd_state.o, am_packetizer.o, am_hid_mount.o (R0573's five), am_mouse_report.o, am_pad_report.o (P5's three: usb_ptr.o and the two
+        units), and ONE FUNCTION of am_keymap.o (R0573's exception, unchanged). am_hid_descriptor.o, am_pad_quirk.o, am_keymap.o (but the one function) and am_hostmap.o are linked and are CORE 0's: any function of theirs
+        reachable from either range is a K1 failure. [A4.2]
+MJ-5.3  K1 (closed call graph): the list of targets gains the functions of usb_ptr.o, am_mouse_report.o and am_pad_report.o. The CLOSED LIST OF SIX WORKER FUNCTIONS (usbh_log, usbh_job_push, usbh_job_queued,
+        usbh_pipe_arm, usbh_buf8, usbh_dead) is UNCHANGED: usb_ptr.o calls usbh_log (the notes PTT, PTRPROTO, PTSTAGE), usbh_pipe_arm (the arm test), usbh_buf8 (the report copy), usbh_dead (the stage guard) and no other
+        worker function; it calls no clock and no usbh_hw_ accessor (the tick receives `now` from the worker as an argument, MJ-6.5). It calls functions of usb_kbd.o (the shared publisher and the free-space helper,
+        MJ-8.3), which are in the range. K1 names, beside "a function of am_keymap.o other than the exception", "a function of am_hid_descriptor.o or of am_pad_quirk.o": a call to either is a failure. The restriction
+        on usbh_dead generalises: it is called ONLY from the extern entry points that run units and publish (usbh_kbd_mount, usbh_kbd_unmount, usbh_kbd_report; usbh_ptr_mount, usbh_ptr_unmount, usbh_ptr_report,
+        usbh_ptr_tick), never from a callback, never from usbh_kbd_dead's or usbh_ptr_dead's closure (the premise of K8's acyclicity). No memset, memcpy or compiler helper is reached.
+MJ-5.4  K2 (indirect transfers): blr/br xN appear only inside the unit objects at fixed LITERAL totals per function. P5's units: am_mouse_report_feed holds THREE calls through the pointer `out` (BTN, DX, DY:
+        am_mouse_report.c:109, :121, :124 at c9c4d50d [REPO]), am_mouse_report_floor holds ONE (:139), am_pad_report_to_sw holds NONE (it has no function pointer: am_pad_report.c, read in full), usb_ptr.o holds none. The
+        literal counts are read at Gate 3 from the compiled objects (one per call site through a pointer) and written into the check as R0573's are; the rule is "calls through pointers", not "blr", and
+        -fno-optimize-sibling-calls keeps the last call of feed and of floor (both in tail position in the source) a blr (K5), the rule counting both forms in any case. [REPO; K2]
+MJ-5.5  K3 (callback closure): the function addresses formed in the K range are exactly FIVE: R0573's four usbh_kbd_cb_* statics, formed in usbh_kbd_init, and the ONE static usbh_ptr_cb_mout, formed in usbh_ptr_init
+        and nowhere else. usbh_ptr_init STORES it in usbh_state; usbh_ptr_report, usbh_ptr_tick and usbh_ptr_mount LOAD it (R0573 review_1 C1's lesson: a report path that passes the callback must not form its address).
+        The mouse converter's callback type is (void *ctx, uint8_t type, uint8_t arg) [REPO am_mouse_report.h:73]. The pad needs none: usbh_ptr_report calls am_pad_report_to_sw (a pure function) and itself builds the
+        am_kbd_out_t and calls am_packetizer_send; the unit objects form no address. K4 (no static storage), K5 (flags) and K6 (the union) extend to the three new objects. K7 (addresses formed): usb_ptr.c reaches the cells
+        and the state through the pointers usbh_kbd_init/usbh_ptr_init stored in usbh_state; no new .rodata adrp appears; the exception of R0573's X1-X3 is unchanged and not extended. [A4.2]
+MJ-5.6  K4's reason for keeping am_pad_quirk.o and am_hid_descriptor.o OFF core 3: am_pad_quirk.c's 123-byte table is a .rodata object (am_pad_quirk.c:12-20 [REPO]) and the walk is a loop with switch statements
+        (am_hid_descriptor.c:204-240); neither is needed on core 3, because core 0 walks the stored descriptor ONCE at init and publishes the 48-byte map (MJ-4.2, MJ-10.1). This is R0573's own method for the
+        keymap (core 0 builds, core 3 reads behind a magic), applied to a second table; no exception is added.
+MJ-5.7  K8 (stack): the graph the check builds gains these nodes and edges: usbh_ptr_report -> am_mouse_report_feed -> {usbh_ptr_cb_mout} -> am_packetizer_send -> {usbh_kbd_cb_tx}; usbh_ptr_tick ->
+        am_mouse_report_floor -> {usbh_ptr_cb_mout} -> ...; usbh_ptr_report -> am_pad_report_to_sw (a leaf; read_bits, hat_to_switches, axis_value and axis_to_switches are statics of it) and usbh_ptr_report ->
+        am_packetizer_send -> {usbh_kbd_cb_tx}; usbh_ptr_mount/unmount -> am_hid_mount_add/remove, am_mouse_report_init, am_packetizer_send. The table of literal targets gains: am_mouse_report_feed -> {usbh_ptr_cb_mout};
+        am_mouse_report_floor -> {usbh_ptr_cb_mout} (pinned by T-PTR's tagging fakes: the three call sites of feed reach only cb_mout). The graph must stay ACYCLIC: usbh_ptr_cb_mout calls only am_packetizer_send,
+        never usbh_ptr_*; the bound stays 4,096 and the heaviest path is expected to remain the keyboard's (the mouse and pad chains are shorter: no nested emit); Gate 3 reads the frames. [A4.2]
+MJ-5.8  WHAT THE UNEDITED UNITS DO, read at c9c4d50d (so that no rule is asserted of code that was not read): am_mouse_report.c (140 lines): no static or global object, no switch, no table, no call but the three
+        and one pointer calls; one signed division by a variable (convert, :55-70), which aarch64 compiles to sdiv (no helper call) [INF]. am_pad_report.c (206 lines): statics read_bits, hat_to_switches (a switch with
+        eight cases and a default: -fno-jump-tables and -fno-tree-switch-conversion, K5, keep it compares), axis_value, axis_to_switches; no function pointer, no external call, no string, no table. The struct am_pad_map_t
+        is passed by pointer (const). am_hid_mount.c (R0573's unit) is instantiated twice more, as data. The one thing a compiler could do that K1 would catch is a struct clear or copy turned into memset/memcpy (K5's
+        -fno-tree-loop-distribute-patterns covers loops, not an inlined struct initialisation): Gate 3 reads the objects (MJ-18.3 (a)); a finding is a flag or a ratified clause, never an edit of a unit. [REPO; INF]
+MJ-5.9  K9 (self-test): one planted mutant per delta, each failing its named rule and no other unless the set is named: MK1e a bl to am_hid_descriptor_walk from usb_ptr.o ({K1}); MK1f a bl to am_pad_quirk_cpro from
+        usb_ptr.o ({K1}); MK1g usbh_dead called from usbh_ptr_dead's closure ({K1, K8}: the restriction and the cycle); MK2d a blr in usb_ptr.o ({K2}); MK2e am_mouse_report_feed's indirect count changed ({K2}); MK3c a sixth
+        function address formed ({K3}); MK3d usbh_ptr_cb_mout's address formed in usbh_ptr_report instead of loaded ({K3}); MK4b a .rodata section in am_pad_report.o ({K4}); MK5b one mutant per flag and per new object
+        ({K5}); MK6b an msr in usb_ptr.o ({K6}); MK7e an adrp of g_mbox in usb_ptr.o ({K7}); MK8c an inflated frame in usbh_ptr_report ({K8}); MK8d a cycle, usbh_ptr_cb_mout calling usbh_ptr_report ({K8}). The retained
+        U1-U12 and MK1-MK8d mutants of R0573 run unchanged. [A4.2]
+
+
+6. THE MOUSE PATH
+-----------------
+
+MJ-6.1  THE CLASS REQUEST. After E14 (SET_CONFIGURATION) and E15 (the report descriptors) and BEFORE E16 arms any pipe, for each pipe that E16 would arm (usbh_pipe_t with dci != 0 and hid != 0) with cls == {3, 1, 2}
+        the enumeration job sends step E18, SET_PROTOCOL(boot), on that interface (bmRequestType 0x21, bRequest 0x0B, wValue 0, wIndex = the interface number, wLength 0: R0573 KB-7.3's request, encoded by the encoders
+        R0573 adds; P5 needs no new encoder: SET_REPORT's OUT stage is the keyboard LED's, and a mouse and a pad send no output report). R0573's E18 loop condition (cls == {3,1,1}) gains the class {3,1,2} under
+        AM_CORES_USB_PTR; E17 (SET_IDLE) stays for {3,1,1} ONLY. [PRIMARY HID 7.2.6, PDF p.64 (re-read): "When initialized, all devices default to report protocol. However the host should not make any assumptions about
+        the device's state and should set the desired protocol whenever initializing a device"; "This request is supported by devices in the boot subclass"; Appendix G, PRINTED p.78 = PDF p.88 (re-read; G0 cited "PDF
+        p.78", which is the printed number: corrected here): Boot Mouse, Set Protocol "Required"; Appendix B.2, PDF p.71 (re-read): the boot layout.] THE RP2040 COMMENT IS WRONG (firmware main.c:324-332 says the mouse "is
+        ALREADY in boot protocol ... this call confirms a state"): HID 7.2.6 says the opposite and F.5 (PDF p.85, re-read) "By default, the device comes up in non-boot mode"; the RP2040 works because TinyUSB sends the request
+        itself (hid_host.c:536-600 [EXT]). P3 (the Pi stack) sends none, so S2b's 802 reports of the wired Logitech 046d:c05a were received in the device's default protocol [INF HID 7.2.6; the log records no report bytes] and
+        counted only. [G0 1.5]
+MJ-6.2  NO SET_IDLE for a mouse. HID 7.2.4, PDF p.63 (re-read): "The recommended default idle rate (rate when the device is initialized) is 500 milliseconds for keyboards (delay before first repeat rate) and infinity for
+        joysticks and mice"; the glossary (PDF p.91): "Most devices only report new events and therefore default to an idle rate of infinity"; Appendix G (printed p.78): Boot Mouse Set Idle "Optional", so a boot mouse
+        may STALL it. The mouse needs no idle rate: the converter consumes displacement and button words, never repeats, and the floor of MJ-6.5 states the button word on its own clock. Not sending an optional request
+        that a device may refuse is the smaller change. [PRIMARY; CONV]
+MJ-6.3  E18's outcomes for a mouse follow R0573 KB-7.5's E18 rule word for word, with the mouse's names: (a) CC_SUCCESS: the pipe record's pk becomes 1 and pt_prot_ok++; (b) STALL (handled BEFORE usbh_ctl_result_retry is
+        consulted, because that function returns -1 for a STALL, as E15 and R0573's E18 do): the interface is NOT driven as a boot mouse (a boot mouse "shall support" Set_Protocol: Appendix G "Required"): logged
+        (pt_prot_stall++) with a HID record USBH_HID_SKIP and the note what=ptrproto n = the interface number; pk stays 0; the interface's reports are counted (xfer) and not decoded; the device is kept; pt_skip++; (c)
+        any other completion code takes usbh_ctl_result_retry's existing rule (one retry with the err record of step 18, then abandon of the device; pt_prot_fail++ at the abandon). Behind a TT a transaction error is
+        reflected as a STALL status (USB 2.0 11.17.1, as ADR-0090 A2.1 rule 2 reads it), so a STALL on a LOW-SPEED mouse behind the internal hub's TT is not separable from the device's own answer: both are taken as the device's
+        answer and HP1 reads what happens on his mouse (the S2b mouse is low speed, hub port 1, slot 1, mps 4, bInterval 10 [OBS s2b_usbh_records.txt #50, #61]). The 1 s wait for a disconnect is E15's alone (U7) and is NOT
+        taken for E18. [CONV; REPO]
+MJ-6.4  MOUNT. A pipe is a MOUSE PIPE when it is the first interrupt-IN pipe of a HID interface (dci != 0, hid != 0) with cls[0] == 3, cls[1] == 1, cls[2] == 2, the glue is enabled (R0573's kbt magic good, MJ-8.1), and
+        SET_PROTOCOL(boot) for it completed with CC_SUCCESS: pk is then 1. At E16, BEFORE the pipes are armed, usbh_enum_e16 calls usbh_ptr_mount(ws, pi) for each pk != 0 pipe. For a mouse pipe: if
+        am_hid_mount_add(&mouse_mnt, ws, pi) returns true (the first mouse interface; the mouse's tracker is a SECOND instance beside the keyboard's, so that a mouse's unplug can never emit the keyboard's STATUS detached,
+        which makes the Pi release every held key: main.c:57-62 [REPO]): am_mouse_report_init(&mouse); the staged frame DEV_STATUS(0x01) (ARG = AM_PKT_DEV_ATTACHED) is published (MJ-8.4); the tick's first-run flag is
+        set (MJ-6.5). A second mouse interface's add returns false: no frame. Order, as the RP2040's (am_hid_mount_add, then init, then DEV_STATUS: main.c:323-337) and as R0573's keyboard (mount before the first arm, so
+        the first frame of the stream is the attach). [REPO; CONV]
+MJ-6.5  THE TWO TIMED DUTIES (A1.2 (13) and (16), A2.4's row "P5"), carried as ratified, for the MOUSE, as the RP2040 carries them (main.c:440-476, ptr_service :463-476): while at least one mouse interface is mounted (am_hid_mount_count > 0),
+        (a) THE FLOOR: at least every 8 ms the current button word is stated, moving or still: am_mouse_report_floor(&mouse, usbh_ptr_cb_mout, ctx), which emits ONE PTR_BTN frame and sets have_previous; no motion is
+        ever synthesised [REPO am_mouse_report.c:139, am_mouse_report.h:98-106; A1.2 (16)]; (b) THE REPEAT: DEV_STATUS(0x01) once per second (A1.2 (13): "the firmware repeats DEV_STATUS once per second while a device is attached"). They are
+        run by usbh_ptr_tick(now), called by usbh_worker_step on every step, NEVER from a report completion (the RP2040's rule, main.c:455-458: the supplied proposal re-entered the stack from a callback). The worker
+        passes the counter's value `now` and, at usbh_ptr_init, the two periods in counter ticks (usbh_ms(8) and usbh_ms(1000), computed by the worker: the glue calls no clock and does no division by the frequency);
+        usbh_ptr_tick compares (int64_t)(now - next) >= 0 (a form that survives the counter's wrap as the RP2040's (int32_t) form does), sets next = now + period and, on the first call after a mount (the first-run flag),
+        sets both deadlines to now + period without emitting (so the attach frame of the mount is not followed at once by a duplicate). Floor and repeat are independent, each a group of one frame published on its own
+        (MJ-8.4). [CONV from main.c; INF]
+        Reason, stated because an in-memory wire cannot lose a byte: the duties exist so that "the Pi's gap rule and its button recovery both need samples to arrive when nothing moves" (am_mouse_report.h:98-104;
+        A1.2 (12), (13), (16)): the floor is what repairs a button word after a SEQ gap (the bridge's clear_pointing) and the repeat is what restores a lost attach. The wire is loss-free by construction only while core
+        0 drains; the ratified behaviours are what the guest sees, and Smallest Correct Change carries them (A2.2 (3): "the same events"). The arguable point, stated for Gate 2 (docs/gate0_research.md 6.2): should an
+        in-memory wire carry a keep-alive at all? The cost is 125 frames and 1 a second, 630 bytes a second, against a ring drained at up to 16 bytes a call, 28,300 calls a second (R0573 KB-10.2) [INF from R0573]: not a
+        capacity question. A later release may drop the duties with its own text. [CONV]
+MJ-6.6  DEVIATIONS FROM THE RP2040 (named, with their reasons; every other behaviour is the RP2040's): (1) the tick's first-run rule above (the RP2040's statics g_ptr_next_floor_ms and g_ptr_next_status_ms, main.c:67-68, start at 0 and are never reset, so a remount's first
+        floor and repeat are immediate; the Pi's are one period later; no frame is lost: the attach frame states the attach and the button word is 0 until a report); (2) the room test before each report, floor and repeat
+        (MJ-8.5), which has no UART counterpart (a UART loses bytes in the line; the ring never loses a frame the glue has spent a SEQ number on); (3) SET_PROTOCOL's STALL means "not driven" (the RP2040 ignores the outcome:
+        main.c:333 casts the call to void). Reasons: (1) determinism and tidiness; (2) the arm of a "no gap by construction" invariant; (3) the report layout is only known after the request (MJ-6.1).
+MJ-6.7  THE REPORT. In usbh_pipe_event, for a completion CC_SUCCESS or CC_SHORT on a pipe with pk == 1, AFTER the existing count, length and civac of the report buffer (usb_enum.c:188-194) and BEFORE the pipe's re-arm:
+        usbh_ptr_report(ws, pi, len): (a) the first min(len, 8) bytes are copied into a private array on the stack (8 = the largest low-speed interrupt payload and the largest the unit reads; USB 2.0 5.7.3, text layer
+        lines 2946-2949, re-read: "Low-speed devices are limited to eight bytes or less maximum data payload size"; a full-speed or high-speed mouse sends more and the unit reads three: the copy is of the FIRST 8) - the
+        controller's buffer is never read by a unit, and the order "copy, then re-arm" is a rule: the re-armed TD reuses the buffer (R0573 KB-6.4 (b), G0 HK-F20); (b) len < 3 (AM_MOUSE_REPORT_MIN_LEN): pt_short++ and
+        nothing else (a report below three bytes cannot carry a displacement pair: the unit ignores it entirely, am_mouse_report.h:89-91, am_mouse_report.c:92); (c) am_hid_mount_has(&mouse_mnt, ws, pi) false: counted and dropped; (d) the
+        room test of MJ-8.5 (15 bytes); on failure the report is DISCARDED UN-FED, pt_lost++, no SEQ spent; (e) pt_rep++; am_mouse_report_feed(&mouse, copy, min(len, 8), cb_mout, ctx) with cb_mout the value stored at init;
+        the callback builds an am_kbd_out_t{type, arg} and calls am_packetizer_send (main.c:88-95: the RP2040's ptr_emit) - at most three frames, buttons before motion; (f) publish (MJ-8.4); (g) the arm decision
+        (MJ-8.2). A report of 4 or 5 bytes (wheel, pan) is fed whole and the unit reads past the wheel (am_mouse_report.h:25-27, am_mouse_report.c:89 [REPO]; HID B.2: "3 to n: device specific (optional)"). [CONV; REPO; PRIMARY]
+MJ-6.8  THE UNIT'S MEANING, restated so that the tests can type it (all [REPO am_mouse_report.c], unedited): buttons = report[0] & 0x07 (left bit 0, right bit 1, middle bit 2: the project's mapping, [CONV, R0473] -
+        HUT 1.7 gives Button 1 as the primary button and the AHRM puts left on pin 6 and right on pin 9, node0182/node017D); a PTR_BTN frame is emitted on a CHANGE and on the FIRST report after init; dx and dy are
+        converted by acc += delta * 200, out = acc / cpi, clamped to +/-127, residual kept, residual capped at +/-4*127*cpi; zero results are not sent; the order of the frames is BTN, then DX, then DY.
+        CPI is 1000 [INHERITED: MJ-19, AM_MOUSE_DEFAULT_CPI, owner Francesco, R-USB-PTR-CPI]; 200 counts per inch is the Amiga's [AHRM node0181, node010A]. The identity sign mapping is MJ-1.4 (b).
+MJ-6.9  UNMOUNT. usbh_ptr_unmount(ws, pi) is called for each mouse pipe at the point where the removal path has stopped the slot's endpoints and before the slot is freed (R0573 KB-9.1's place: children first, deepest
+        first). If am_hid_mount_remove(&mouse_mnt, ws, pi) returns true (the last mouse interface): am_mouse_report_init(&mouse) (the buttons and the residuals are forgotten), then DEV_STATUS(0x00) is staged and
+        published (the RP2040's order, main.c:367-370); the guest model clears the mouse's buttons and pending motion on it (am_pointing_post, src/machine/am_pointing_model.c:304-327: "A DETACH ... clears that device's
+        state, so an unplugged mouse cannot strand a held button" [REPO]); pk and held are cleared; the pipe is not re-armed. The tick stops (the count is 0). A Transfer Event for a gone slot is counted late and
+        dropped (R0573 KB-9.2). A mouse pipe DISARMED by the controller-error path (USBH_ACT_DISARM) while the device stays enumerated is unmounted the same way (R0573 KB-9.3). Rule 1 (A2.1: a connection change on a
+        live child whose port is no longer enabled is a detach then an attach) takes this same path (unmount, then a fresh enumeration, then mount). J_EPRESET of a mouse pipe re-arms under MJ-8.2. [REPO; CONV]
+
+
+7. THE JOYSTICK PATH
+--------------------
+
+MJ-7.1  THE JOYSTICK THE Pi DRIVES is the Speedlink COMPETITION PRO EXTRA USB, VID:PID 0x0079:0x181C, interface class 3/0/0 (one HID interface, interrupt IN 0x81, wMaxPacketSize 64, bInterval 8, a 9-byte report [OBS
+        s2b_usbh_records.txt #58-#59, R0472 diag 2 "29 interrupt-IN transfers of 9 bytes each"]), through the stored descriptor of am_pad_quirk.c walked by core 0 (MJ-10.1) and decoded on core 3 by the unedited am_pad_report.
+        A joystick has no boot protocol (HID Appendix B lists the keyboard and mouse only; Boot Interface Subclass 1 with protocols 1 and 2: text layer lines 502-513 [Gate 0 read]), so its report layout is whatever its
+        report descriptor says (G0 2.2); that is why the descriptor is needed at all. [PRIMARY HID; REPO]
+MJ-7.2  THE D1 a RULE, WRITTEN EXACTLY. ADR-0090 A2.1 RULE 2 (D11.4, spec E15) gains one paragraph, placed after the rule's last sentence ("THE SESSION'S CHOICE (A2-iv): the TT condition ..."; docs/adr/0090-*.md, the
+        block A2.1 "RULE 2"), by Amendment A4 (docs/adr_0090_a4_draft.txt A4.1). Its words:
+          "NAMED DEVICE (A4, R0574; his D1 a, 'a: mai la richiesta (Recommended)', 2026-11-26). The Speedlink Competition Pro Extra USB, VID:PID 0x0079:0x181C - the identity of am_pad_quirk.h's
+           AM_PAD_QUIRK_CPRO_VID and AM_PAD_QUIRK_CPRO_PID, which core 0 publishes to the worker in the cell ptt - is NEVER asked for the report descriptor of any interface, at any enumeration of any boot, the first
+           included: at E15 the request is not made for an interface of a device whose VID:PID is the named one; the HID record reads 'rd=named' where a learned skip reads 'rd=skip'; the device is not added to the
+           learned list (it needs no entry). The named device's interface is driven from the stored descriptor (ADR-0034 A2.2 (3): 'the Competition Pro's application driver, which claims its VID:PID and walks the
+           stored descriptor'). The learned list, the late drop and the one-second wait are UNCHANGED for every other device. The named identity is consulted only when ptt carries its magic (A4.1)."
+        In the code: usbh_enum_e15_next's existing test `if (usbh_dropped(vidpid))` (usb_enum.c:909) becomes `if (usbh_dropped(vidpid) || usbh_named(vidpid))` under AM_CORES_USB_PTR, where usbh_named is a static of
+        usb_enum.c (worker range: reads the cell through S.cells, the pointer the worker already holds, U10's last clause; no project header is included; no VID:PID literal is spelled in the worker's range), true iff
+        ptt.magic == 0x50545431 and vidpid == ptt.vid << 16 | ptt.pid. The branch it takes is the existing one except for the HID record's kind (USBH_HID_NAMED, MJ-12.1) and pd_named++. [CONV for the form; the rule is HIS]
+MJ-7.3  WHY, in the words the record supports (No Magic): at S2b the device left the bus at its report-descriptor request and came back as 0738:2217 (4 enumerations that made the request ended in the switch, 4 that did not
+        stayed on the bus; one device throughout) [OBS, G0 4.2 (4)]; the replug (rd=skip, the learned list holding 0079:181C) stayed 0079:181C for 355 s [OBS #57-#95; the question check, item 4]; the RP2040 never asks
+        for it (C-PAD3, R0472) and "today" is the RP2040 [OBS R0472 sitting 3, R0565 boot 1]. The rule decides the question by construction, by the route the RP2040 took, at the price of ONE NAMED DEVICE in a ratified
+        rule. THE CAUSE of the switch is NOT established (association, not cause: G0 4.3 (a)); the rule works around it, it does not explain it, and says so (R-USB-CPRO-CAUSE). THE PRICE HE ACCEPTED (his D1 a text):
+        "un clone con lo stesso codice ma un altro descrittore sarebbe letto male". [OBS; INF; his D1 a]
+MJ-7.4  CLASSIFICATION. At E16, BEFORE the pipes are armed, for each HID pipe (dci != 0, hid != 0) with cls == {3,0,0} of a device whose VID:PID satisfies usbh_named (MJ-7.2): pk = 2, the pad pipe, if ptt.state == 1
+        (pd_map = 1) and the glue is enabled; with ptt.state == 2 (pd_map = 2) pk = 2 too and the pad is REFUSED (MJ-7.11). Every other class 3/0/0 interface is NOT a pad pipe: pk stays 0, pd_other++, the pipe is armed,
+        counted and dropped exactly as P3 ships it (R0573 KB-6.10), and NO frame is sent for it (MJ-7.12). A device of the named VID:PID whose interface is not 3/0/0 is not a pad pipe either. [CONV]
+MJ-7.5  NO CLASS REQUESTS to a pad pipe: no SET_IDLE, no SET_PROTOCOL (HID 7.2.6, PDF p.64: "This request is supported by devices in the boot subclass"; a 3/0/0 interface is subclass 0, not a boot interface; the RP2040
+        sends none to the pad either: main.c:338-356 sets no protocol "that being supported only for a boot interface", and cpro_* sends none). The enumeration of the named device is therefore SET_CONFIGURATION and nothing
+        else before the arm. [PRIMARY; REPO]
+MJ-7.6  MOUNT (a supported pad). At E16, before the arm: usbh_ptr_mount(ws, pi) for a pk == 2 pipe: the map is copied from ptt into usbh_state ONCE at usbh_ptr_init (a byte loop, MJ-4.6); if
+        am_hid_mount_add(&pad_mnt, ws, pi) returns true (the first pad interface; the pad's tracker is a THIRD instance, main.c:56-64): pad_sw_last = 0; DEV_STATUS(AM_PKT_DEV_SWITCH | AM_PKT_DEV_ATTACHED = 0x03) is
+        staged and published (MJ-8.4); pd_mount++. NO SW_STATE frame is sent at mount (the RP2040's g_pad_sw starts 0 and a frame is sent only when the word differs from it: main.c:404-408). A second pad interface's add
+        returns false: no frame, and it is not decoded separately (one pad map, one state: R-USB-PTR-MULTI, as the RP2040's single g_pad_map). [REPO; CONV]
+MJ-7.7  THE REPORT. In usbh_pipe_event, for a completion CC_SUCCESS or CC_SHORT on a pipe with pk == 2, after the count, length and civac and before the re-arm: usbh_ptr_report(ws, pi, len): (a) len == 0: counted by
+        the existing xfer and otherwise ignored (a zero-length data packet carries no state; the unit would read all fields absent and report "all open", USB 2.0 5.7.3 does not forbid a zero-length packet); (b) the first
+        min(len, 64) bytes are copied to a private array on the stack (64 = the largest full-speed interrupt payload, USB 2.0 5.7.3 text layer line 2946, re-read; the stored map's fields end at bit 71 = byte 8: the copy
+        bound never hides a field); (c) am_hid_mount_has(&pad_mnt, ws, pi) false: counted, dropped; (d) the room test of MJ-8.5 (5 bytes): failure discards the report un-fed, pd_lost++, no SEQ spent; (e) pd_rep++;
+        sw = am_pad_report_to_sw(&pmap, copy, copied length); (f) if sw != pad_sw_last: pad_sw_last = sw, ONE SW_STATE frame (AM_PKT_SW_STATE, sw) is staged, pd_chg++, and the frame is published (MJ-8.4); an unchanged word
+        sends NOTHING (the stream is continuous at 122 reports a second whether or not the stick moves: S2b #42, #65-#95 [OBS]; sending per report would flood the wire, and the RP2040 sends on change: G0 4.2 (1)); (g) the
+        arm decision (MJ-8.2). [REPO main.c:400-409; CONV]
+MJ-7.8  THE DECODE, with the vectors the test types (hand-derived from the stored descriptor, re-checked at this Gate 1 by a scratch script that reads am_pad_quirk.c and is not part of the repository; the vectors are
+        typed in the test, NOT computed from the unit [INF, arithmetic]). The 123 bytes declare, in this order [INF from HID 6.2.2.x; G0 3.3 agrees]: 15 one-bit buttons (usages 1-15) at bit offsets 0-14; 1 constant bit at
+        15; a 4-bit Hat Switch (logical 0..7, null state) at 16; 4 constant bits at 20; four 8-bit axes X, Y, Z, Rz (logical 0..255) at 24, 32, 40, 48; two 8-bit Simulation Controls bytes (Accelerator 0xC4, Brake 0xC5) at 56
+        and 64; 72 input bits = a 9-byte report; four LED-page OUTPUT items (never written by Aminds, MJ-7.5); no Report ID. The map core 0 builds (T-WALK): ok, report_id 0, hat {16, 4}, hat_logical_min 0, max 7,
+        button[0] {0, 1}, button[1] {1, 1}, axis_x {24, 8} range 0..255, axis_y {32, 8} range 0..255. The rules of the unit [REPO am_pad_report.c, unedited]: hat value v in the logical range -> hat_to_switches(v - min):
+        0 forward, 1 forward+right, 2 right, 3 back+right, 4 back, 5 back+left, 6 left, 7 forward+left; a value outside the range closes nothing; an axis closes its LOW switch when v <= lmin + (lmax - lmin)/4 and its HIGH
+        switch when v >= lmax - (lmax - lmin)/4, here 63 and 192 (255/4 = 63): X low = left, X high = right, Y low = forward, Y high = back; fire 1 and fire 2 are the first two buttons in descriptor order (bits 0 and 1).
+        SW bits: forward 0x01, back 0x02, left 0x04, right 0x08, fire1 0x10, fire2 0x20. Vectors (report bytes 0..8 in hex -> the SW word; where a vector ends in "..." the remaining bytes are those of the neutral vector):
+          00 00 0F 80 80 80 80 00 00 -> 0x00 (neutral: hat null 0xF, axes 128)         00 00 0F 00 80 80 80 00 00 -> 0x04 (X = 0: left)
+          00 00 0F 3F 80 80 80 00 00 -> 0x04 (X = 63: low edge)                          00 00 0F 40 80 80 80 00 00 -> 0x00 (X = 64: inside)
+          00 00 0F FF 80 80 80 00 00 -> 0x08 (right)   00 00 0F C0 80 ... -> 0x08 (X = 192)   00 00 0F BF 80 ... -> 0x00 (X = 191)
+          00 00 0F 80 00 80 80 00 00 -> 0x01 (Y = 0: forward)   00 00 0F 80 FF 80 80 00 00 -> 0x02 (Y = 255: back)   00 00 0F 00 00 80 80 00 00 -> 0x05 (left+forward)
+          01 00 0F 80 80 80 80 00 00 -> 0x10 (button 1)   02 00 ... -> 0x20 (button 2)   03 00 ... -> 0x30   04 00 ... and 00 01 ... (buttons 3 and 9) -> 0x00 (not mapped)
+          hat v at byte 2 (00 00 0v ...), axes neutral: v = 0 -> 0x01, 1 -> 0x09, 2 -> 0x08, 3 -> 0x0A, 4 -> 0x02, 5 -> 0x06, 6 -> 0x04, 7 -> 0x05, 8 -> 0x00
+          short reports (the unit's absent-field rule: a field not carried is ABSENT, never zero): len 3 (00 00 0F) -> 0x00; len 1 (01) -> 0x10; len 0 is never decoded (MJ-7.7 (a)).
+        The C-PAD1/C-PAD2/C-PAD3 mapping and thresholds are the project's [INHERITED, MJ-19]; the hat's origin has no primary source (HID 1.11 and HUT 1.7 are silent: G0 2.2) and the Competition Pro's hat never moves
+        (R0472 sitting 1 [OBS]), so the hat vectors test the unit's convention, not a source.
+MJ-7.9  DEVIATIONS FROM THE RP2040 (named): (1) the pad's report is decoded from a copy on the stack, not from the controller's buffer; (2) the room test before each report (MJ-8.5); (3) a zero-length packet is ignored
+        (MJ-7.7 (a)); (4) the pad is armed only for the NAMED device (MJ-7.4, MJ-7.12: the RP2040 drives any pad whose descriptor the walk accepts; his question E1); (5) the cell instead of the in-firmware walk at mount (the
+        walk is the same function on the same 123 bytes, core 0 running it once: MJ-10.1). The frames, the order and the "only on change" rule are the RP2040's.
+MJ-7.10 UNMOUNT. usbh_ptr_unmount for a pk == 2 pipe, at the removal point of MJ-6.9: if am_hid_mount_remove(&pad_mnt, ws, pi) returns true: pad_sw_last = 0 and DEV_STATUS(AM_PKT_DEV_SWITCH = 0x02) is staged and
+        published; pd_unmount++; the guest model clears the switch device's state on it (am_pointing_post: "if (!m->sw_present) m->sw = 0u", src/machine/am_pointing_model.c:323-326 [REPO]). NO SW_STATE(0) frame is sent: the
+        RP2040 sets g_pad_sw = 0 and sends only the DEV_STATUS (main.c:371-374; cpro_close :246-257), so a closed direction or button at the unplug is released by the detach alone. (Gate 0's P14 said "SW 0 frame then
+        DEV_STATUS 0x02": WRONG, corrected here against the code and the model.) A disarm and rule 1 take the same path (MJ-6.9). [REPO]
+MJ-7.11 THE REFUSED PAD (ptt.state == 2: core 0's walk of the stored descriptor returned false: a defect of the build, the descriptor being the project's own). usbh_ptr_mount for the pk == 2 pipe stages and publishes
+        DEV_STATUS(AM_PKT_DEV_SWITCH | AM_PKT_DEV_UNSUPPORTED = 0x06) ONCE (the RP2040's pad_dev_unsupported, main.c:122-126; AM_PKT_DEV_UNSUPPORTED 0x04 is the contract's reserved bit 2, which the Pi IGNORES on receipt:
+        R-PAD1), pd_unsup++, and the pipe is NOT ARMED (usbh_ptr_arm_ok returns "do not arm" for it and sets no held flag): the RP2040 "requests no reports" for a refused pad (main.c:352-355: "nothing here can be parsed");
+        arming it to count and drop would be polling for nothing. The pad tracker is not added to, so no unmount frame follows. Note: arg 0x06 has bit 0 clear, so the model reads it as "switch device detached" and clears
+        its switch state (am_pointing_post, bit 0 = 0 -> sw_present = false, sw = 0): harmless at mount. A sibling pk == 0 interface is NEVER sent this frame (MJ-7.12). [REPO; CONV]
+MJ-7.12 OTHER JOYSTICKS (his D1 a: "gli altri joystick come oggi, piu' i byte del descrittore scritti nel log"; under his question E1's Recommended answer a): a class 3/0/0 interface of any other device is NOT driven: no
+        pad pipe, no map, no frame to the guest (not even DEV_STATUS 0x06, which would clear the real pad's switch state through the model: MJ-7.11), the interface armed, counted and dropped as P3 ships it, pd_other++;
+        its report descriptor is requested as P3 requests it (E15, rule 2 and the late drop unchanged), and its BYTES are written to the log (MJ-9). "As today" means, on the Pi, what P3 does today: count and drop. The
+        RP2040 would walk and drive such a pad; that difference is DECLARED (MJ-7.9 (4)) and is his question E1 (a: the Competition Pro alone; b: others too, MJ-20.2). Reason for a: the receiver 3151:4011's interfaces if1
+        (rdlen 177, mps 16) and if2 (rdlen 20, mps 8) are class 3/0/0 non-boot interfaces that delivered nothing at S2b [OBS s2b_record.md; G0 0.2]; the walk accepts any descriptor with a hat or an X/Y pair and two
+        buttons, whatever the collection's usage (am_hid_descriptor.h:119-122 [REPO]), so a mouse-like or consumer-control interface could be accepted as a pad and, with ONE pad state, could take the place of the real
+        joystick; its descriptor is on no record (G0 4.3 (b) is the same gap for 0738:2217). [INF; CONV]
+MJ-7.13 THE SECOND IDENTITY, 0738:2217, is NOT driven (it is not the named VID:PID): if it ever appears (the device switches by its own cause after the named skip: FP21), its class 3/0/0 interface falls under MJ-7.12, its
+        descriptor is requested and printed (MJ-9), the joystick is silent, and a replug returns the device to 0079:181C (S2b #54-#59 [OBS]). This is the case the dump exists for. HP9 reads it.
+
+MJ-7.14 WHAT THE WIRE CARRIES FOR THE PAD (the question Gate 0 left to Gate 1): NO FLOOR AND NO REPEAT. The pad's frames are DEV_STATUS at mount (0x03), DEV_STATUS at unmount (0x02), the one refusal frame (0x06) and
+        SW_STATE on change: the RP2040's (main.c:338-356, 371-374, 400-409, and the C-PAD3 driver :215, :246-257); its ptr_service counts the MOUSE tracker alone (main.c:463-466) and the Competition Pro's Gate 4 reading
+        ("today": R0472 sitting 3, R0565 boot 1) was made with exactly that. A DISCREPANCY IS NAMED, not hidden: the ratified words of A1.2 (13) and (16) are "while a device is attached" ((13): "The firmware repeats `DEV_STATUS`
+        once per second while a device is attached", docs/adr/0034-*.md:839-840; (16): "The firmware sends a sample at least every 8 ms while a device is attached", :860-861; re-read at this Gate 1), which would cover a switch device, while A2.2 (3)'s restatement and the code say "pointing". P5 follows the code and A2.2 (3): the
+        reasons are (a) "the same events, in the same order" is the milestone's objective and the pad's "today" is the RP2040's; (b) the repeat's purpose is a lost ATTACH, which "gates nothing" (A1.2 (13)), and the
+        floor's purpose is the button word after a gap, which on this wire opens only through a dropped edge group (a FAIL, IP4) and never through a lost line byte; (c) a pad floor would add 125 SW_STATE frames a second
+        (625 bytes a second) for no event the RP2040 sends. The alternative (carry both for the pad, the ratified words read literally) costs those frames and changes the pad's "today"; it is an ARGUABLE POINT for Gate 2
+        and for his ratification of A1 (MJ-20.3 (v)), not a question. Consequence stated: a pad direction or fire that the guest's model lost to a SEQ gap is restored by the next change of the report, not by a timer
+        (R-USB-PTR-DROP). [CONV; REPO; INF]
+
+8. THE WIRE'S THREE TENANTS
+---------------------------
+
+MJ-8.1  ENABLED. usbh_ptr_init, called once by core 3 right after usbh_kbd_init and before the first poll, takes `enabled` from R0573's glue: if usbh_kbd_init disabled the keyboard glue (kbt's magic wrong, R0573 KB-4.5) the
+        pointing glue is disabled too (one wire, one set of tables' health, no tenant without the others); it also reads ptt (MJ-4.3, MJ-4.5), copies the map, stores usbh_ptr_cb_mout in usbh_state (K3), the two
+        periods (MJ-6.5), initialises the mouse unit (am_mouse_report_init), the mount trackers (am_hid_mount_init x2), pad_sw_last = 0, and sets pd_map. It reuses R0573's packetizer, stage and cell pointers (MJ-4.8). [CONV]
+MJ-8.2  THE ARM DECISION, per kind (R0573 KB-6.9 generalised; the three arm sites are the same three: E16's loop, the re-arm after a report and after CC_MISSED, the arm after J_EPRESET). A pipe with pk != 0 is armed
+        through usbh_ptr_arm_ok(ws, pi) (a pk == 0 and kbd == 0 pipe as P3 ships it; a kbd == 1 pipe through usbh_kbd_arm_ok): free = 512 - (wr - ldar rd); the pipe is armed when free >= need(kind): mouse 15, pad 5,
+        keyboard 100 (R0573). need(kind) is the largest group one report of the kind can stage: a mouse report stages at most THREE frames (BTN, DX, DY: am_mouse_report_feed's three call sites, MJ-5.4) = 15 bytes; a
+        pad report stages at most ONE frame = 5 bytes (MJ-7.7 (f)); a keyboard report at most 20 frames = 100 bytes (R0573 KB-6.7). Otherwise the pipe record's held flag (R0573's, shared) is set, the kind's hold counter
+        is incremented ONCE per hold episode (pt_hold or pd_hold) and the pipe is NOT armed; usbh_ptr_hold_poll, called by usbh_worker_step beside usbh_kbd_hold_poll on every step, arms each held pk != 0 pipe whose
+        need now fits. A held pipe has no TD outstanding: the device NAKs and keeps its report (R0573 KB-6.9; xHCI: no TD queued, no transaction [G0 HK1-adjacent, read on the board only if it ever happens]). Removal,
+        disarm and J_EPRESET clear held. The three needs are CONVENTIONS with this derivation, not measurements. [CONV; INF]
+MJ-8.3  ONE FREE-SPACE FUNCTION, ONE PUBLISHER. usb_kbd.o's extern helpers (named usbh_kbd_*, in the K range) are the ONLY code that touches the ring: usbh_kbd_free(void) -> free bytes (ldar rd) and the existing noinline
+        publisher usbh_kbd_publish (exactly one stlr, at least one ldar: R0573 KB-12.5), which usb_ptr.o calls. THE PUBLISHER'S ONE CHANGE (an amendment of R0573 KB-6.6, behaviour-preserving for the keyboard): on a drop it
+        no longer calls am_hid_report_init(&rep) itself (UNDER AM_CORES_USB_PTR: in the OFF text the lines are R0573's unchanged, so that the keyboard image is cmp-identical, MJ-3.6) - that resync belongs to the KEYBOARD's unit and a mouse or pad group dropped by the shared publisher must not reset it - it RETURNS the number of frames dropped
+        (0 when published), and R0573's keyboard entry points (usbh_kbd_mount, usbh_kbd_unmount, usbh_kbd_report, usbh_kbd_dead) call am_hid_report_init(&rep) when the return is non-zero, exactly as before. The tenants'
+        counters are updated by their own entry points from the return. (MJ-18.2 lists this among the R0573 texts P5 amends.) [CONV; the defect it avoids: a spurious MAKE for every held key after a MOUSE drop]
+MJ-8.4  PUBLICATION. Each entry point of a tenant that can stage frames (usbh_ptr_mount, usbh_ptr_unmount, usbh_ptr_report, usbh_ptr_tick, usbh_ptr_dead) publishes what it staged as ONE unit at its end, by R0573 KB-6.6's
+        rule: if stage_n <= free the bytes are stored and wr is advanced by one stlr (the tenant's frame counters are incremented by the frames published); otherwise the WHOLE group is DROPPED and the tenant's drop
+        counter (pt_drop, pd_drop) counts its frames. The stage (128 bytes) is shared and is EMPTY at the entry of every entry point (each publishes before returning); core 3 is single-threaded, so no two tenants
+        interleave in the stage. tick publishes the floor group and the repeat group SEPARATELY (two publications at most per call). THE STAGE GUARD of R0573 KB-6.5 applies to every extern entry point that runs units
+        (mount, unmount, report, tick): if stage_over is set at the end of the call, the stage is reset first and then one note (what=ptstage, n = the stage_n reached) and usbh_dead(USBH_WHY_PTR) follow; usbh_ptr_dead only
+        discards an overrun group and never calls usbh_dead (K1). The guard cannot arise for any report: the largest group a P5 entry point stages is 15 bytes against 128 (MJ-8.2). [CONV]
+MJ-8.5  THE ROOM TESTS THAT SPEND NO SEQ NUMBER (the invariant that makes a P5 report or tick lose no SEQ value): the packetizer spends a SEQ value the moment a unit calls out (am_packetizer_send), and a dropped
+        group would leave a GAP, which the bridge answers with a release-all and a clear of both devices' button and switch state (A1.2 (12); am_input_bridge.c:90-100). So BEFORE a unit is called: (a) a mouse report: free >=
+        15, else the report is discarded un-fed (pt_lost++); (b) a pad report: free >= 5, else discarded un-fed (pd_lost++); (c) the floor: free >= 5, else DEFERRED (pt_defer++; the deadline is not advanced, so the next
+        step tries again); (d) the repeat: free >= 5, else deferred (pt_defer++). free is read once (ldar rd) at the top of the test; between that read and the publication core 0 can only advance rd, so a group tested
+        to fit always fits (the producer is single-threaded). Consequences, stated: a mouse report discarded for room loses its displacement (the report was received and is not fed: the converter's
+        state is untouched, so the loss is that report's displacement alone, a fraction of an inch) and its button word is restated by the floor within 8 ms; a pad report discarded for room is restated by the next report, 8 ms later (the device reports continuously, MJ-7.7);
+        a deferred floor or repeat is a delay. None of these opens a SEQ gap. pt_lost, pd_lost and pt_defer are expected 0 (the ring holds 512 bytes against 630 bytes a second of P5 traffic at rest and at most 2,130 while the mouse moves: 100 reports a second of at most 15 bytes, bInterval 10); they are
+        INFORMATION in the reader, not failures (MJ-16.3). The ONLY frames that can be dropped after their SEQ is spent are the EDGE groups of mount, unmount and DEAD (one 5-byte frame each: published when free >= 5, which the arm test keeps true while a pipe is armed); a dropped edge group is a FAIL (IP4, MJ-12.4). [CONV; INF]
+MJ-8.6  THE JOINT-ROOM STATEMENT, so that nobody reads more into the arm test than it says: the arm test guarantees room for ONE report of the kind of the pipe being armed; with a keyboard, a mouse and a pad all armed
+        the ring's room is shared and the guarantee is not joint (R0573 KB-6.8 says the same for two keyboards). What makes the whole safe is MJ-8.5: no P5 report or timed frame is ever fed to a unit without room, so a full
+        ring costs the mouse a displacement and delays a floor, never a SEQ value; and the keyboard's R0573 drop rule is unchanged (its group can still drop with kb_drop > 0 when the other tenants have eaten the room
+        between its arm test and its report: a FAIL in the reader, with I4). The ring is 512 bytes, four worst keyboard reports; core 0 drains 16 bytes a call, 28,300 calls a second (R0573 KB-10.2): a full ring means core 0
+        has not run for tens of milliseconds, which rule L would already have reported. [INF; CONV]
+MJ-8.7  DEVIATION FROM THE UART PATH (named): the floor and the repeat of MJ-6.5 are core 3's clock, not the RP2040's; on the UART the three families shared a 115,200-baud line at "roughly 21.7 % duty"
+        (am_mouse_report.c:98-100 [REPO]) and a frame could be lost in the line; on the wire none can, except by MJ-8.5's counted paths. The events and their order are the same by construction (one packetizer, one SEQ
+        stream) and T-WIRE shows it on recorded streams (MJ-13.1).
+MJ-8.8  DEAD. usbh_dead (usb_worker.c:84-94): after S.phase = USB_ST_DEAD and S.dead_why are set and usbh_xhci_dead_rs() has run, usbh_dead calls usbh_kbd_dead(), THEN usbh_ptr_dead(), BOTH BEFORE its own usbh_publish()
+        (so that the one DEAD snapshot contains every unmount frame's counts: R0573 KB-9.5 / review_3 M2: a call after the publish would leave kb_wr one frame behind wr for ever and I1c would FAIL every DEAD log). usbh_ptr_dead
+        unmounts every mounted mouse and pad pipe through a static helper that carries no guard (best effort: a group is published if the ring has room, MJ-8.4), so that a held button or direction does not stay
+        down while "the machine keeps running and only input is lost" (Roadmap, "Core 3"). A core 3 that hangs WITHOUT reaching DEAD writes nothing: a held button stays down (R-USB-KBD-STALL, R0573's row, which now
+        names the mouse and pad as well). Gate 3 reads the order on the source and in T-PTR's DEAD case. [CONV; REPO usb_worker.c:84-93]
+MJ-8.9  The determinism argument is R0573 ADR-0093 D18's and is extended, not re-made: the P5 tenants add WORK to core 0's drain of at most 630 bytes a second (126 frames a second of mouse traffic while a mouse is
+        mounted) through the same bounded loop (16 bytes a call); the per-line machine code of core 0 is unchanged by P5 (the drain is R0573's); the TIME of a drain call is a coherence miss on one cache line (D18 (d)),
+        which touches rule L, a criterion (MJ-11.3), not the determinism of the published state. [ADR-0093 D18; Manifest 4.4]
+
+
+9. THE DESCRIPTOR DUMP IN THE LOG (EVERY OTHER CLASS 3/0/0 INTERFACE)
+---------------------------------------------------------------------
+
+MJ-9.1  WHAT IS WRITTEN. For each HID interface with cls == {3,0,0} whose report descriptor E15 receives successfully (a request that was made and completed CC_SUCCESS), after the existing HID LEN record
+        (usb_enum.c:1256: `usbh_log(USBH_REC_HID, ..., USBH_HID_LEN, len, sum, ...)`), the enumeration writes the descriptor's bytes as RDESC records (USBH_REC_RDESC, appended to the record-type enum): record k carries
+        a = (interface number << 8) | k, b = the descriptor's total length `len`, c, d, e, f = bytes 16k .. 16k+15 packed little-endian (byte j of the chunk is (word[j/4] >> (8 * (j % 4))) & 0xFF; bytes beyond len are 0). The
+        printer (core 0) prints: `[USBH] rdesc slot=<n> if=<i> off=<16k> len=<b> hex=<2 * min(16, len - 16k) lower-case hex digits>` (one record per line, in k order, nothing but the bytes: no ROM or ADF byte can
+        appear, the descriptors are devices'). The BOUND: at most 16 records per interface, i.e. the first 256 bytes; a longer descriptor is printed truncated, and its `len=` (and the HID LEN record's) states the total.
+        A descriptor of 49, 123 or 177 bytes is 4, 8 and 12 records. The dump is written by worker-range code (usb_enum.c; usbh_log; usbh_buf8 as the sum loop at :1253-1255 reads it): it forms no table (the formatting is
+        core 0's printer), so it is not in the K range. [CONV; REPO]
+MJ-9.2  THE DUMP'S OWN CHECK (reader, T-READER): for every (slot, if) whose rdesc records are present and len <= 256, the sum of the printed bytes equals the HID LEN record's `rdsum` for the same interface (the
+        existing record prints it, usb_enum.c:1256: the sum of the bytes of the same buffer) and the record count is ceil(len / 16): a mismatch is a FAIL of the dump (an off-by-one chunk, a wrong packing). For len > 256
+        the first 16 records are present and the count is 16. [CONV]
+MJ-9.3  WHICH INTERFACES: ONLY class 3/0/0 whose request was made (his D1 a: "gli altri joystick ... i byte del descrittore scritti nel log"). Not the keyboard's (3/1/1) or the mouse's (3/1/2), not the named device's
+        (no request is made), not a skipped, dropped or STALLed request. The receiver 3151:4011's if1 and if2 and, if it ever appears, 0738:2217's interface are the expected content: they give the next release the
+        descriptors that G0 4.3 (b) could not decode from a length and a sum. A host test decodes the printed bytes with am_hid_descriptor_walk at that time (information, HP9, HP10). [OBS; CONV]
+MJ-9.4  COST: at most 16 records per interface, at an enumeration only (never in a poll). The log ring holds 256 records (usb_cells.h: logw 8,320 bytes = 128 + 256 x 32) and core 0 drains it as R0568 specifies;
+        a burst of the receiver's three interfaces (about 4 + 12 + 2 records) is far below it. A record lost by the ring's own rule is counted by stat.lost (R0568) and the reader shows it. [REPO]
+
+
+10. CORE 0: THE PAD TABLE, THE DRAIN (UNCHANGED)
+------------------------------------------------
+
+MJ-10.1 THE PAD TABLE. On the success path of usb_boot_run, after ctl is filled and BEFORE B8's store-release of ctl.start = 1, beside R0573's tables (R0573 KB-10.1), core 0 (a) walks the stored descriptor ONCE with
+        am_hid_descriptor_walk(am_pad_quirk_cpro_desc, AM_PAD_QUIRK_CPRO_DESC_LEN, &map) into a local am_pad_map_t (the same call, on the same bytes, that the RP2040 makes at init: main.c:513-514 [REPO]); (b) stores
+        ptt.vid = AM_PAD_QUIRK_CPRO_VID, ptt.pid = AM_PAD_QUIRK_CPRO_PID, ptt.maplen = sizeof(map), the bytes of map into ptt.map (core 0's copy may use memcpy), ptt.state = 1 when the walk returned true and 2 when it
+        returned false; then (c) stlr ptt.magic = 0x50545431. On a FAIL path (start = 2) no table is built. No new boot marker is added: the status field's " pd:" tokens are the witness (pd_map). Core 0 may use memset,
+        the const table and the walk; none of them is near core 3. [CONV; REPO]
+MJ-10.2 THE DRAIN IS UNCHANGED: kbd_input_poll's wire body (R0573 KB-10.2: ldar kbw.wr, at most 16 bytes a call into am_input_bridge_byte, then stlr kbr.rd) reads whatever the tenants wrote; the bridge, the four sinks,
+        R0564's menu filter (kbd_input.c:112-120), the port, the boundary and the model are the ones the UART path feeds today. Core 0 knows nothing of tenants. P5 edits no line of kbd_input.c or of the
+        field loop. [REPO; R0573 KB-10.3]
+MJ-10.3 What the guest does with the events is unchanged and is not P5's to prove: PTR_BTN/PTR_DX/PTR_DY reach the pointing model (am_pointing_post), expanded into quadrature at the field tick (the model, ADR-0034 A1);
+        SW_STATE reaches the same model's switch word; the CIA-A fire bits and the JOYxDAT phases are driven from there (R0471, R0472). T-WIRE shows the events and their order are identical to the UART path's; the
+        guest's reading of them is the sitting's (his answers, HP4, HP5).
+
+
+11. IDENTITY, STRUCTURE AND RULE L; THE FROZEN CHECKS AMENDED WHERE THEY LIVE
+-----------------------------------------------------------------------------
+
+MJ-11.1 T-ID (MJ-3.6) is the proof of the OFF images; its method is R0566's build_identity script with the base B, as R0573 KB-12.1 and R0568 SPEC 9 apply it; the nm rows gain: no usbh_ptr_ symbol, no ptt member
+        reference, no am_mouse_report_ or am_pad_report_ symbol in any image without AMINDS_USB_PTR (the R0573 keyboard image included); the frozen-view check (tests/r0542_frozen_view.py) resolves AM_CORES_USB_PTR OFF with
+        no declared patch (the macro begins AM_CORES). [R0573 KB-12.1]
+MJ-11.2 RULE L is read on core 0's own code, by R0573 KB-12.2's method applied to the candidate: check_cck_structure.sh --verify and the strict comparison against B's F ELF, SC1 and SC2, recorded at Gate 3. P5 adds
+        NO per-line code on core 0 (MJ-10.2), only boot-time code (MJ-10.1): the expected reading is SAME against R0573's candidate. Whatever it reads, boot 1's rule-L row is a CRITERION (MJ-16.3). [CONV]
+MJ-11.3 Rule L is lead_min_us >= -5,000 us in every window (R0558) [REPO], measured from the start to the line "[R0564] menu opened" (Spooky Town alone, R0573 KB-17.3), with the keyboard, the mouse and the joystick
+        ATTACHED (the floor flowing at 125 frames a second). On the probe image (boot 2) it is never read (R-DM-PROBE-L).
+MJ-11.4 R0568 SPEC 10.8 (c) / T-STRUCT-U (g), as R0573 KB-12.4 amended it by name (the reachable set may name the DATA symbol g_usb_cells and no function symbol of the usbh_/usb0_/smp_usb prefixes), holds on the
+        candidate's ELF unchanged: P5's boot-time calls (am_hid_descriptor_walk, the table store) are not reachable from enter_one_cck.part.0 or the field loop's hand-overs; Gate 3 reads it.
+MJ-11.5 The drain's ELF check (R0573 KB-12.5) and the instruction-forms check are re-run on the candidate and are expected unchanged (the drain is not edited): kbd_input_poll references g_usb_cells and not
+        uart0_getc_nb; usbh_kbd_publish contains exactly one stlr and at least one ldar. The shared publisher's RETURN VALUE (MJ-8.3) changes its signature, not its instruction forms; the literal counts are read again
+        at Gate 3 and recorded. [R0573 KB-12.5]
+MJ-11.6 R0566's check row M6 ("no Pi image links a unit", check_usbhid_move.sh:20, :269-289; amended by name by R0573 KB-12.6 for the keyboard's units) is amended by name again: with AMINDS_USB_PTR the image links
+        exactly the units and files of R0573's list plus am_mouse_report.c and am_pad_report.c (core 3) and am_hid_descriptor.c and am_pad_quirk.c (core 0) and nothing else of src/hal/usbhid/; without the option M6 holds
+        as R0573 left it. [R0573 KB-12.6; REPO]
+MJ-11.7 R0568's check_usbh_refusals.sh gains the rows: R0574-1 fires; every R0568, R0572 and R0573 refusal unchanged. [MJ-3]
+MJ-11.8 The shipped image kernel8-r0569-shipped.img and the rollback kernel8-r0565-shipped.img are untouched: no default image changes before P6 (AT-2).
+
+
+12. REPORTING: THE RECORDS, THE COUNTERS, THE IDENTITIES THE READER CHECKS
+--------------------------------------------------------------------------
+
+MJ-12.1 Log records, all APPENDED to R0573's enums (existing values unchanged, so earlier captures stay readable): USBH_REC_RDESC (after USBH_REC_EPST); USBH_HID_NAMED (after USBH_HID_SKIP; printed "rd=named"; the
+        record names the skipped interface like SKIP); USBH_NOTE_PTT, USBH_NOTE_PTRPROTO, USBH_NOTE_PTSTAGE (after R0573's KBT, KBDPROTO, LED, KBSTAGE); USBH_WHY_PTR (after USBH_WHY_KBD, before USBH_WHY_N). The grammar is
+        the existing one (usb_rec_t, usb_cells.h:66-74): in a NOTE, a (uint16) is the SUBJECT printed what=note_name(a) and b is printed n=<b>. Payloads: PTT: n = the value read (hex, as KBT) or 0xFFFF0000 | maplen
+        (MJ-4.5); PTRPROTO: n = the interface number; PTSTAGE: n = the stage_n reached. note_name gains "ptt", "ptrproto", "ptstage"; why_name gains "ptr"; the RDESC case prints MJ-9.1's line; the HID case prints
+        "rd=named" for the new kind; every existing line is printed byte for byte as today. The err records of E18 for a mouse follow R0568 SPEC 7.2's grammar with step 18. [CONV; REPO usb_cells.h]
+MJ-12.2 stat.pt[26]: 0 pt_rep, 1 pt_short, 2 pt_lost, 3 pt_fr (frames of REPORTS published), 4 pt_floor, 5 pt_stat (repeat frames), 6 pt_defer, 7 pt_drop (mouse frames dropped, edge groups only), 8 pt_hold, 9 pt_prot_ok,
+        10 pt_prot_stall, 11 pt_prot_fail, 12 pt_mount (attach frames published), 13 pt_unmount (detach frames published), 14 pt_skip (mouse interfaces not driven), 15 pd_rep, 16 pd_chg (SW_STATE frames published), 17 pd_lost,
+        18 pd_drop, 19 pd_hold, 20 pd_mount, 21 pd_unmount, 22 pd_unsup, 23 pd_named (named skips taken, counted by the worker at E15), 24 pd_other (class 3/0/0 interfaces not driven), 25 pd_map (0 ptt absent or
+        rejected, 1 ok, 2 walk failed; written at init). Every counter COUNTS PUBLISHED FRAMES where it names frames; dropped frames are in the drop counters alone. The counters of the keyboard are R0573's kb[21] (KB-13.2),
+        unchanged; kb_wr is still the producer's own copy of the last wr it stored, now stored by whichever tenant published last. [CONV]
+MJ-12.3 usb0_status_field prints, under the macro, after R0573's " kb:" block and from the SAME stat snapshot: " pt: rep=<pt_rep> short=<pt_short> lost=<pt_lost> fr=<pt_fr> floor=<pt_floor> stat=<pt_stat> defer=<pt_defer>
+        drop=<pt_drop> hold=<pt_hold> prot=<ok>/<stall>/<fail> mnt=<pt_mount>/<pt_unmount> skip=<pt_skip>" and " pd: rep=<pd_rep> chg=<pd_chg> lost=<pd_lost> drop=<pd_drop> hold=<pd_hold> mnt=<pd_mount>/<pd_unmount>
+        unsup=<pd_unsup> named=<pd_named> other=<pd_other> map=<pd_map>". NO NEW LIVE WORD: every token comes from the one seqlock snapshot that R0573 KB-13.3 already captures at the START of ks_on_status and BEFORE its
+        first uart0_puts (the captures-before-puts rule of review_3 M1), so P5 adds no capture and no main.c edit is expected; Gate 3 reads that the printer takes the snapshot's words and no re-read at print time
+        (MJ-18.3 (c)). [R0573 KB-13.3-13.4]
+MJ-12.4 THE REGISTRY OF IDENTITIES, in R0573 KB-13.5's THREE KINDS (snapshot: published together in ONE snapshot, exact on every line; live: core 0's own words captured before the first puts, exact; cross: a snapshot
+        against a live word or against a later snapshot, an inequality, equality only after quiescence). R0573's I2, I3, I5 are UNCHANGED. The changed and new ones, each with the reason it cannot fail a healthy run:
+          IP1  (snapshot; replaces I1) kb_wr == 5 * (kb_fr + pt_fr + pt_floor + pt_stat + pt_mount + pt_unmount + pd_chg + pd_mount + pd_unmount + pd_unsup) (mod 2^32): the producer's two counts agree over ALL tenants (every
+               counter counts published frames only; kb_wr is the copy of wr in the same snapshot, R0573 KB-4.6);
+          IP1b (cross) as R0573 I1b: (wr - kb_wr) mod 2^32, read signed, is >= 0 (no equality on one line); IP1c (cross, quiescent) as I1c: for L and a later L2 at least 2 s after it, if the SUM of IP1's counters is the
+               same on L and L2 then wr(L) == kb_wr(L2) (the derivation of R0573 review_3 N2 applies to the sum: F(t), the count of frames stored, is monotone and every tenant's frames are in it);
+          IP4  (replaces I4) on a healthy run kb_drop == 0, pt_drop == 0, pd_drop == 0 and kbd_seq_gaps == 0 (an in-memory link has no loss; MJ-8.5 spends no SEQ value without room, so only an EDGE group can drop and
+               a dropped edge is a defect);
+          IP6  (snapshot; extends I6) 0 <= pt_mount - pt_unmount <= 1 and 0 <= pd_mount - pd_unmount <= 1 on every line (one mouse, one pad); and, after quiescence (2 s after the line on which a counter last
+               changed), pt_mount - pt_unmount == 1 exactly when a mouse is attached, which the reader takes from his answers and the final line, not from a live word (the bridge exposes no mouse-presence word to the
+               status line [REPO kbd_input.c]);
+          IP7  (snapshot) pd_chg <= pd_rep (a SW_STATE frame needs a fed report) and pt_fr <= 3 * pt_rep (a fed report stages at most three frames); pd_unsup <= 1 per mount of the named device;
+          IP7b (cross, the lines' own clock) pt_mount - pt_unmount == 1 on two lines L and L2 at least 2 s apart, with pt_mount equal on both, implies pt_floor + pt_stat is larger on L2 than on L (the mouse's duties are
+               running); this is the weak form of IP8 and holds when D is too short for IP8;
+          IP8  (cross, two lines L and L2 with the mouse mounted on both, pt_mount equal and pt_mount - pt_unmount == 1 on both, D = t(L2) - t(L) in the lines' own clock in seconds, D >= 4): the snapshots are each
+               less than 2 s old (one publication period plus at most a poll interval, R0573 review_3 M5), so the true time between them is greater than D - 2 and less than D + 2; the floor's deadline spacing is
+               >= 8 ms by construction (MJ-6.5), hence pt_floor(L2) - pt_floor(L) <= 125 * (D + 2) + 1; and a running floor emits about 125 a second less a margin of 20 percent for deferral and the poll, hence
+               >= 100 * (D - 2); likewise pt_stat(L2) - pt_stat(L) <= D + 3 and >= D - 4 (once a second by construction). A floor that does not run reads FAIL (FP7), a repeat that does not (FP8). The 100 and the
+               20 percent are CONVENTIONS of the reader, chosen to separate "running" (125 a second) from "not running" (0), not measured values [CONV];
+          IP9  (snapshot, the reason IP1 is exact, printed by the reader as two sides) every counter that names frames counts PUBLISHED frames and a staged frame is either published or in the tenant's drop counter, so
+               for the pad pd_chg + pd_mount + pd_unmount + pd_unsup is the frames the pad's entry points published and for the mouse pt_fr + pt_floor + pt_stat + pt_mount + pt_unmount likewise; the sum of the three
+               tenants' sides plus kb_fr is kb_wr / 5 (IP1).
+        T-READER injects the skew (a good log whose snapshot lags the live words by up to one publication period reads PASS; the stuck-snapshot case reads FAIL by IP1c; each identity violated by one edit reads FAIL;
+        and the floor-rate cases: a log with pt_floor frozen over 8 s reads FAIL by IP8, a log with the floor at 125 a second PASS, a log at 90 a second (a heavily deferred floor) FAIL). [CONV; INF]
+MJ-12.5 THE READER'S FAIL CONDITIONS and INFORMATION rows are MJ-16.3. The identities above are the reader's own arithmetic; none rests on a live word beyond R0573's I2 and I3.
+
+
+13. THE HOST TESTS, THE MUTANTS (registered in R0574's own tests/; a release's NEW tests go in its own tests/: Francesco, 2026-09-22)
+---------------------------------------------------------------------------------------------------------------------------------------
+
+MJ-13.1 The tests (each a COMMAND of verify and a DEPENDS entry; all host, none on the board; each reuses R0573's and R0568's harnesses by INCLUDING them, never by appending cases to their files):
+  T-PTT      core 0's table: the 123-byte descriptor walked into the map (MJ-7.8's field values typed in the test); the cell's layout (offsets, sizes, MJ-4.2), the magic protocol (core 0's order; core 3 DISABLES the
+             pad on a wrong magic, a wrong maplen, a state of 2, with the note), the byte copy of MJ-4.6 equal to the struct; usbh_named true for 0x0079:0x181C and for nothing else, false when the magic is wrong.
+  T-PADREP   am_pad_report_to_sw on the map of T-PTT against EVERY vector of MJ-7.8, typed (hand-derived), none computed from the unit; the short-report cases; the report-ID case on a SECOND descriptor that declares a
+             Report ID (HID Appendix D.1's joystick example, text layer line 3195, read at Gate 3; and a descriptor with bSize-3 (four-byte) items, so that the units' two load-bearing rules are re-proved where core 3 runs them).
+  T-MOUSE    the converter on recorded boot reports (3, 4 and 5 bytes; buttons only, motion only, both; the residual and the cap; dx/dy at the clamp 127 and -128; a first report with no button held emits the button word
+             once): frames typed from HUT 4.2 and node017F (a positive dx is a positive PTR_DX; a positive dy a positive PTR_DY); the order BTN, DX, DY.
+  T-PTR      the glue against R0568's fake xHCI (fake_xhc_u.c, fake_dev_u.c) EXTENDED with: a low-speed mouse behind the TT (mps 4, bInterval 10; scripted reports; STALL, error and timeout answers to SET_PROTOCOL; the
+             control model of R0573's keyboard device reused), a Competition Pro that leaves the bus at the report-descriptor request and returns as 0738:2217 (R0568 has the drop model, ADR-0090 U7) and one that does
+             not (the replug), a class 3/0/0 interface of ANOTHER device (the receiver's if1/if2 shapes, 177 and 20 bytes, mps 16 and 8), and a non-coherent DMA model for the TRBs (R0568's). The sequences: E15 skipped
+             for the named device (rd=named) and asked for every other; E18 for {3,1,2} and never for {3,0,0}; E17 never for a mouse; mount before the first arm; the first frame of the stream is the attach; the floor and
+             the repeat from the tick on a fake clock (8 ms and 1 s, the first-run rule, wrap-safe compare); the room tests (a ring pre-filled to every level: reports discarded un-fed, floor and repeat deferred, no SEQ
+             gap, nothing dropped; edge groups dropped and counted when the ring is full); the held pipe (ring full, resumed) per kind; unmount, disarm, J_EPRESET, rule 1; DEAD (the order of MJ-8.8: one DEAD snapshot
+             with every unmount frame in it); the stage guard; two mice, a mouse and a pad and a keyboard together in every mount order; a mouse DROP does not reset the keyboard unit (MJ-8.3); the refused pad (0x06 once,
+             not armed, no unmount frame); a non-named 3/0/0 interface sends NOTHING (a held direction in the pad survives its mount: the mutant that sends 0x06 for it is killed); the descriptor dump (MJ-9: the
+             records, the count, the sum identity, the 256-byte bound, a descriptor of 0, 1, 15, 16, 17, 256 and 257 bytes); tagging fakes showing that am_mouse_report_feed's three indirect sites reach only
+             usbh_ptr_cb_mout (K8's table); the frames of every sequence fed through am_pointing_post (the model) to show a detach clears the buttons and the switch word (src/machine/am_pointing_model.c is host-testable).
+  T-WIRE-P   the wire against the UART path on recorded mouse and pad streams, the form of R0573's T-WIRE: the same HID report scripts, with the floor and the repeat placed at scripted steps, run (A) through the
+             RP2040's order of calls (the units into a packetizer into am_input_bridge_byte directly) and (B) through usbh_ptr_* and the ring and kbd_input_poll's wire body; identical events, identical counters,
+             identical port records ([BI]); a drop, a gap and a detach scripted; the three families in one stream with ONE SEQ sequence; T-FILTER's cases re-run with pointing events during the menu.
+  T-CELLS-P  the ring with three producers' call sequences in every interleaving of whole entry points (no half group, no torn frame, wr a multiple of 5), the shared publisher's return value, kb_wr's meaning.
+  T-ID       MJ-11.1; the OFF images cmp-identical, the nm rows. T-K-ELF: check_usb_worker.sh with the lists of A4.2 and its --selftest (MJ-5.9). T-K-NAMES (R0573 KB-5.5): usb_ptr.o's undefined symbols name nothing of the
+             port, a model, the menu, the bridge, am_hid_descriptor_ or am_pad_quirk_. T-DRAIN: R0573's, re-run on the candidate. T-STRUCT: MJ-11.2 and MJ-11.4.
+  T-READER   tests/target/read_s3b.py on recorded and injected logs: every foreseen failure of MJ-16.4 injected as one edit of a good log, the verdict printed and equal to the table's, and the reader's false-FAIL
+             guards (the snapshot skew; the floor-rate margins; both "lost/defer" information rows; the replug sequence with a second mount).
+MJ-13.2 The mutants of the new code (R0536/R0568's form; each must be killed, a survivor argued): the stlr of wr issued before the data stores (via the shared publisher: R0573's mutant, re-run); the room test removed from
+        the report path (feed without room) and from the tick; the room threshold of a kind changed (15 -> 5, 5 -> 15); the arm test's kind table swapped; the tick called from usbh_ptr_report (a completion); the first-run
+        rule removed; the floor's period 8 ms -> 80 ms; the repeat's 1 s -> 10 s; SET_PROTOCOL sent to {3,0,0} or never to {3,1,2}; SET_IDLE sent to a mouse; the STALL of E18 driving the mouse anyway; the named skip
+        removed, or made unconditional of the magic, or made to add the device to the learned list; the named test comparing the wrong half; the pad's SW_STATE sent per report (no "only on change"); SW_STATE(0) sent at
+        unmount; DEV_STATUS 0x06 sent for a non-named 3/0/0 interface; the refused pad armed; the second pad interface decoded; the shared publisher calling am_hid_report_init on a mouse drop; usbh_ptr_dead after
+        usbh_publish in usbh_dead; the dump's chunk off by one, the byte order swapped, the bound removed; the copy bound of 8 or 64 removed; the pad's map copied without the maplen test; ptt's magic test removed; a unit callback pointer
+        replaced by a non-glue function (K3); the mouse's unmount not called on disarm; the mouse tracker shared with the keyboard's (an unplugged mouse emits STATUS detached). The list is final at Gate 3; the tool is
+        mutate_usbptr.sh in R0574's tests/.
+
+
+14. ACCEPTANCE (final at Gate 1; revises the Release Document's proposal)
+-------------------------------------------------------------------------
+
+AT-1  ADR-0090 Amendment A4 and ADR-0093 Amendment A1 RATIFIED by him after a blind Gate 2 and before any code (his D1 a is the rule 2 text's authority; the rest is the session's choices he ratifies).
+AT-2  With AMINDS_USB_PTR=OFF every image of MJ-3.6 (the R0573 keyboard image included) cmp-identical to B (kernel8.img and ELF); no default ELF holds a pointing wire symbol (T-ID).
+AT-3  Rule L on core 0: check_cck_structure.sh --verify and the strict comparison read and recorded (MJ-11.2); R0568's clause (c) holding as R0573 amended it (MJ-11.4); boot 1's rule-L row is a criterion.
+AT-4  The option builds; R0574-1 fires; check_usb_worker.sh with U1-U12, K1-K9 as A4.2 extends them and its --selftest, the den and flip scans, the drain checks, check_rpi4_boot_image.sh and check_usbhid_move.sh
+      (M6 amended again) pass on the candidate's ELF.
+AT-5  T-PTT, T-PADREP, T-MOUSE, T-PTR, T-WIRE-P, T-CELLS-P, T-K-NAMES, T-DRAIN pass; every foreseen failure of MJ-16.4 is injected on the PC and shown distinguishable, or declared NOT SEPARABLE in advance (FP5,
+      FP6, FP9, FP18, FP28, FP29 are declared there).
+AT-6  The mutants of MJ-13.2 killed (survivors argued); the frozen checks amended where they live.
+AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock (/home/francesco/aminds-build/.timing.lock).
+AT-8  S3b (his), read by read_s3b.py (MJ-16.3): the reader prints PASS: the mouse moves the pointer in the right directions and its buttons act; the joystick moves and fires in the title as on the RP2040;
+      unplugging each leaves nothing held; the Competition Pro, COLD-PLUGGED before power-up, keeps 0079:181C from the first enumeration and through a replug on another socket (HP2); rule L holds on Spooky Town
+      with the three devices attached up to "menu opened" (criterion); the drain figure with the floor (information). An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release).
+AT-9  Every HP of section 15 recorded CONFIRMED, REFUTED or NOT-REACHED.
+
+
+15. THE HYPOTHESES (each with its signature, written BEFORE the sitting)
+------------------------------------------------------------------------
+
+HP1   SET_PROTOCOL(boot) completes, or STALLs harmlessly, for the low-speed mouse behind the TT. CONFIRMED: pt_prot ok >= 1 on the mouse that moves; REFUTED: a STALL on the mouse that should move (note ptrproto,
+      pt_skip 1) or a failure with abandon (pt_prot fail 1).
+HP2   With rd=named on the FIRST enumeration after a COLD plug the Competition Pro stays 0079:181C for the whole session and across a replug. CONFIRMED: an hid record "rd=named" for it at its first enumeration, no
+      "gone" with reason detach before his unplug, no dev record with vid 0x0738 and no rdesc record for it; REFUTED: FP14's or FP21's signature.
+HP3   The stored descriptor's 9-byte report arrives on the Pi as on the RP2040 (endpoint mps 64, 9 bytes). CONFIRMED: pd_rep > 0 and the pipe record's last length 9 (the epst record); REFUTED: another length.
+HP4   The joystick moves and fires the guest in Shinobi as on the RP2040. CONFIRMED: his answer and pd_chg > 0.
+HP5   The mouse pointer follows the hand in the right sense at CPI 1000 and the buttons act. CONFIRMED: his answers; "feel" is information (the CPI convention).
+HP6   Core 0's drain with the floor costs no more than the UART's (information, R0573 HK6's form: the probe's "drain" slot with the floor flowing against R0573's recorded figure and the UART's).
+HP7   Rule L holds on Spooky Town with the three devices attached up to "menu opened": lead_min_us >= -5,000 in every window; throttled 0.
+HP8   Unplugging the joystick or the mouse leaves nothing held in the guest (his answers; dm_orphan 0; the final counters).
+HP9   (information) a class 3/0/0 interface other than the named device's delivers its descriptor in the log (rdesc records whose sum equals rdsum), and, if 0738:2217 appears (FP21), its descriptor is read from the
+      log and the walk's verdict on it is recorded by a host test after the sitting.
+HP10  (information) the receiver 3151:4011's interfaces if1 and if2 are or are not accepted by am_hid_descriptor_walk, read from their printed descriptors after the sitting: it decides whether his question E1's
+      option b would have mis-driven them.
+
+
+16. THE SITTING S3b AND EVERY FORESEEN FAILURE
+----------------------------------------------
+
+MJ-16.1 WHAT THE PC DECIDES (so the board is asked only for the rest, his rule): the descriptor's decode and the pad's switch word (T-PADREP), the converter (T-MOUSE), the table's protocol (T-PTT), the glue's sequences,
+        STALLs, timeouts, removals, DEAD, the held pipes, the room tests, the floor and the repeat on a fake clock (T-PTR), the wire against the UART path (T-WIRE-P), the rule set (T-K-ELF), the OFF images (T-ID), the
+        reader on every injected failure (T-READER). What only the board knows: the devices' real behaviour (HP1, HP2, HP3), the guest's reading of the pointer and the joystick (HP4, HP5, HP8), the drain's cost (HP6),
+        rule L (HP7), the dump's content for the receiver's interfaces (HP9, HP10).
+MJ-16.2 THE BOOTS (his table form; ONE visit, TWO boots; the Italian sheet is docs/gate1/sitting_plan.txt; sha256 of each image at Gate 3). The devices: the keyboard receiver, the wired Logitech mouse 046d:c05a, the
+        Competition Pro; the Pico plugged and idle. The sockets are S2b's map (R0568's S2b record: upper blue = hub port 1, upper black = 3, lower black = 4, lower blue = 2): the mouse upper blue, the receiver upper black,
+        the Competition Pro lower black, COLD-PLUGGED, that is plugged BEFORE the power is applied (HP2: the first enumeration of the boot is the one rule 2's named device exists for).
+  | boot | kernel (folder)                                                                          | log name          | to verify |
+  | 1 | kernel8-r0574-s3b-f/ (AMINDS_USB_HOST + USB_KBD + USB_PTR, the shipped configuration, drives off)   | r0574_s3b_f.log   | cold boot with the three devices in: Spooky Town in DF0: rule L in every window up to "menu opened" (criterion); then, IN THIS ORDER: F12, the Workbench 1.3 diskette (his own or the copy of R0470's form, MJ-16.2a), Ctrl-Amiga-Amiga: the pointer moves in the four directions, the left button selects an icon, the right button opens the menu bar, the pointer stops when the hand leaves the mouse; F12, the joystick title (Shinobi, as R0565), Ctrl-Amiga-Amiga: the joystick moves and fires; unplug and replug the joystick on ANOTHER socket (the lower blue), play again; unplug the mouse with a button held, replug; his answers |
+  | 2 | kernel8-r0574-s3b-p/ (the same with AMINDS_CORE0_PROBE)                                  | r0574_s3b_p.log   | Spooky Town only: the probe's "drain" slot with the floor flowing, against R0573's figure and the UART's (information); the counters sane; no rule-L criterion (R-DM-PROBE-L) |
+        Rollback: kernel8-r0569-shipped (and kernel8-r0565-shipped). No third boot. If R0573's sitting S3a is still pending when both image sets exist the two may join one visit (his choice at Gate 4; the images
+        differ: S3a's has no pointing glue). The titles come from /aminds/disks on his card, never copied into the repository. [G0 8.2; R0573 KB-17.2]
+MJ-16.2a THE WORKBENCH DISKETTE: Workbench 1.3 of his card (the mouse works on it: the image reads the mouse); no prepared copy is needed (R0573 D4 a was for a keyboard-only image). The joystick title is Shinobi as
+        R0565 boot 1 (his "tutto ok", the "today": R-DM-JOY CLOSED); Bubble Bobble (R0472) is the alternate; the sheet names the diskette he has. [REPO; G0 8.2]
+MJ-16.3 THE READER (tests/target/read_s3b.py, R0574's own; criteria written before the sitting, each cause injected on the PC, MJ-16.5):
+  INVALID (not a reading; the same boot repeated once; a second INVALID stops and he is told): no "[USBH] boot start=" line; two "=== Aminds IMAGE" lines (the board rebooted); the banner lacks " usb-host=on usb-kbd=on
+    usb-ptr=on"; a wrong sha in the banner; capture late (the banner or an initial SD line missing); the log ends before two minutes without FATAL; the log unreadable (exit 2); the Competition Pro was not plugged
+    before power-up (his answer to the sheet's first question "il joystick era collegato prima di accendere si/no" = no: HP2 not read); the swap's log line does not name the sheet's diskette, or no reset follows
+    the swap; his answer "il titolo del joystick e' partito si/no" = no with the devices otherwise healthy (the diskette or the order, not the wire).
+  FAIL (valid and failed: not repeated): "dead" or FATAL or "WARNING flip-mbox"; boot 1: any of R0573's FAIL rows for the keyboard that still apply (the keyboard is attached: kbd_present false at the end, kb_rep == 0
+    ... kb_drop > 0, dm_orphan > 0, stk > 4,096, rule L violated before "menu opened"); pt_mount - pt_unmount != 1 on the last line, or pt_rep == 0 (the mouse that he moved); pt_prot ok == 0 on the mouse that moves (HP1);
+    pt_short > 0 (a boot mouse's report is at least 3 bytes, HID B.2); pd_map != 1; no hid record "rd=named" for 0x0079:0x181C at the FIRST enumeration of the boot (the named rule did not act: FP14, FP15); pd_rep == 0; pd_chg == 0 (the stick that he moved); pd_unsup > 0;
+    pd_drop, pt_drop, kb_drop > 0 or kbd_seq_gaps > 0 (IP4); any of I2, I3, I5, IP1, IP1b, IP1c, IP6, IP7, IP7b, IP8 violated; the dump's identity MJ-9.2 violated; a "note what=ptt"; a "note what=ptstage"; a DEAD why=ptr; his
+    answers: "il puntatore segue la mano in tutte e quattro le direzioni" = no; "il tasto sinistro seleziona un'icona" = no; "il tasto destro apre la barra dei menu" = no; "il puntatore si ferma quando lascio il mouse" = no;
+    "il joystick muove e spara in Shinobi" = no; "staccando il mouse con un tasto premuto non resta niente premuto" = no; "staccando il joystick non resta nessuna direzione" = no. Boot 2: banner and counters sane only.
+  HP2 ROW (its own verdict, MJ-16.6): after a "rd=named" the reader looks for a "gone ... reason=detach" of the Competition Pro's slot before his unplug and for a dev record with vid=0x0738: either is HP2 REFUTED (FP21).
+  INFORMATION (never a FAIL): pt_lost, pd_lost, pt_defer, pt_hold, pd_hold (expected 0; a nonzero value says core 0 stalled, with no SEQ gap: MJ-8.5); "il puntatore e' troppo veloce / giusto / troppo lento" (the CPI
+    convention, R-USB-PTR-CPI); "il tasto centrale" if his mouse has one; the receiver's if1/if2 and any other 3/0/0 rdesc records (HP9, HP10: the content is printed and kept); pd_other; pd_named count; HP6's figure;
+    rule L after "menu opened"; the receiver's sleep behaviour.
+  S3b VERDICT = PASS when boot 1 is PASS (his answers included) and boot 2 is valid.
+MJ-16.4 EVERY FORESEEN FAILURE (Gate 3 injects each on the PC before an image is delivered, his rule; "NS" = declared NOT SEPARABLE in advance). Signature = what separates it from its neighbours.
+  FP1  mouse SET_PROTOCOL STALLs behind the TT: the fake STALL; pt_prot=0/1/0, note ptrproto, pt_skip=1, pt_rep 0 while xfer > 0, no DEV_STATUS attach for the mouse, the device kept.
+  FP2  SET_PROTOCOL error or timeout through the TT: no completion in the bound; err record step 18, one retry, then "gone" reason abandon, pt_prot=0/0/1. Distinct from FP1 (stall, device kept).
+  FP3  a mouse report shorter than 3 bytes: pt_short > 0, no frame from it, pt_rep unchanged (distinct from FP1: prot ok).
+  FP4  a 4- or 5-byte report (wheel, pan): fed whole; the frames equal the 3-byte report's; pt_short 0.
+  FP5  X or Y inverted, or a button swapped (FP6 below): the host test on recorded reports typed from HUT 4.2 and node017F kills the code defect; on the board the log counts frames and cannot show a sign: NS
+       from success in the log, decided by his "il puntatore segue la mano in tutte e quattro le direzioni".
+  FP6  buttons swapped or the middle button missing: host (the identity mask 0x07); NS in the log (PTR_BTN's word is not printed); his answers (left selects, right opens the menu bar).
+  FP7  the floor not running (the tick not called from the poll, or called from a completion): fake clock; pt_floor 0 (or frozen) while the mouse is mounted; IP8 FAILs; distinct from FP8 by pt_stat still moving.
+  FP8  the repeat not running: pt_stat stays 1 after 3 s of mounted mouse; pt_floor moves; IP8's second half.
+  FP9  the pointer drifts or winds up after a burst: the converter's cap (4 * 127 * cpi) on host; NS on the board except by his "il puntatore si ferma quando lascio il mouse".
+  FP10 the ring full with three tenants: a fake core 0 that does not drain; reports discarded un-fed (pt_lost), floor and repeat deferred (pt_defer), pipes held (pt_hold, pd_hold), kbd_seq_gaps 0, drops 0; on resume the
+       held pipes re-arm and the stream continues with no gap (INFORMATION in the reader, MJ-8.5); distinct from FP11 (drops, gaps).
+  FP11 an EDGE group dropped (mount, unmount or DEAD with a full ring): pt_drop or pd_drop > 0, and the bridge's kbd_seq_gaps > 0 with its release-all; FAIL by IP4. A held button left in the guest after an
+       unmount that dropped is the consequence stated (R-USB-PTR-DROP).
+  FP12 two tenants' frames interleaved or a torn frame: the stage per call and the whole-group publication; T-CELLS-P over every interleaving of entry points; kbd_bad_frame > 0 with drops 0 (so not FP11).
+  FP13 the shared publisher resets the KEYBOARD's unit on a mouse or pad drop (MJ-8.3's defect): the keyboard holds a key, a mouse edge group is dropped, a keyboard report follows: no spurious MAKE; the mutant
+       (publisher calling am_hid_report_init) is killed.
+  FP14 the Competition Pro is asked for its descriptor at its first enumeration (the named skip absent or not consulted): the fake pad leaves at the request; hid "rd=dropped cc=6" then dev vid=0x0738; pd_named 0;
+       pd_map 1; no rd=named. This is S2b's signature (#29-#35). On the cold sitting it reads HP2 REFUTED. Separable from FP15 by the note.
+  FP15 ptt invalid (the magic or the maplen wrong; the cell not written): the fake core 0 skips the table; note what=ptt, pd_map 0, no pad pipe, the named skip NOT taken (the rule is consulted only with the magic,
+       MJ-4.3), so the Competition Pro IS asked and leaves (FP14's records follow); the mouse unaffected. Distinct from FP14 by the note and pd_map 0.
+  FP16 ptt state 2 (the walk failed on core 0): pd_map 2; the pad pipe refused, one DEV_STATUS 0x06 frame (pd_unsup 1), the pipe not armed (its xfer stays 0), the named skip IS taken (rd=named); the mouse unaffected.
+  FP17 the decode wrong (a bit offset, a report ID, the bit order, a bSize-3 item): T-PADREP's typed vectors and the Appendix D.1 and bSize-3 descriptors kill it on the host.
+  FP18 a stuck or rotated direction on the board from a mapping or hat-origin error: pd_chg > 0 with a wrong effect in the guest: NS in the log (the log cannot say which direction); his answer; the hat does not move on
+       this device (R0472 sitting 1), so a hat error would not even show (R-USB-HATORIGIN).
+  FP19 a direction or a fire closed at the unplug: the fake unplug with sw != 0: DEV_STATUS 0x02 and no SW_STATE(0) frame; fed through am_pointing_post the model's switch word is 0 (T-PTR); the same for the mouse's
+       button word with DEV_STATUS 0x00; dm_orphan 0.
+  FP20 replug on another socket: the lineage rule of R0568 rev 7 (one device, one VID:PID) still reads; pd_named 2, pd_mount 2, pd_unmount 1 before the second unmount; reports after the replug.
+  FP21 the pad's identity switches mid-session although it was never asked (the switch by its own cause: R-USB-CPRO-CAUSE): a "gone" reason detach, then a NEW dev record vid=0x0738 whose class 3/0/0 interface is NOT
+       the named device (MJ-7.13): pd_other 1, no frame, the joystick silent; rdesc records print ITS descriptor (HP9); a replug restores 0079:181C. INFORMATION for the descriptor, but HP2 is REFUTED; the verdict follows
+       MJ-16.3's table.
+  FP22 a non-named class 3/0/0 interface (the receiver's if1 or if2) sends a frame or takes the pad's place: a held direction survives its mount; no frame; pd_other counts; the mutant that sends 0x06 for it is killed.
+  FP23 the three families in one stream: every mount order of (keyboard, mouse, pad) and every interleaving of their reports; ONE SEQ sequence, kbd_seq_gaps 0, no cross-effect (a mouse unplug never emits the keyboard's
+       STATUS detached: the shared-tracker mutant is killed).
+  FP24 stack over 4,096 (the mouse chain or the pad's decode deeper than the keyboard's): K8's mutant (MK8c) and the painted mark (stk=, HP of R0573 HK5).
+  FP25 K-range violations by the new objects (an indirect call outside the units' literal counts, a call into am_hid_descriptor or am_pad_quirk, a table in a unit object, a memset, a function address formed in a
+       report path): MK1e-MK8d, each failing its rule alone.
+  FP26 rule L fails with the three devices attached: a FAIL (criterion); the probe's slots (boot 2) say where; a corrective release.
+  FP27 INVALID classes (MJ-16.3): no boot line, a reboot, a wrong banner or sha, a late capture, a wrong folder, power or cable lost, the joystick not plugged before power-up, a wrong diskette, no reset after the swap:
+       not a reading; one repeat.
+  FP28 the mouse or joystick in the wrong socket, a dead battery, the receiver asleep, the mouse not moved when asked: NS from a device-side loss; his answers.
+  FP29 the guest does not read the joystick in the title as the title's own reading (a title that polls the port or the fire button differently): NS for the wire; "si muove e spara" = no with pd_chg > 0 and the
+       model's counters sane (kbd_input's fields, steps) is a finding for the title or the model, not the wire (R-DM-JOY's form); INVALID for the wire.
+  FP30 the descriptor dump malformed (a chunk off by one, a swapped byte order, the bound removed): the sum identity of MJ-9.2 and the record count read it on the host and in the log: FAIL of the dump; separable.
+  FP31 two mice, or a mouse with two boot interfaces, or two pads: shared state (one converter, one pad map): spurious edges; PRE-EXISTING (the RP2040's g_mouse, g_pad_map), shown by a host test, registered
+       (R-USB-PTR-MULTI), not fixed.
+  FP32 the tick's clock: a counter wrap or a stalled worker: the compare is signed (MJ-6.5): a host test at counter values near 2^63 and with a long stall (one floor, not a burst: next = now + period).
+  COUNT AND LISTS (the one place; every other text refers here). Failure modes FP1-FP32: 32 foreseen failure modes. NOT SEPARABLE in advance (declared, not injected): FP5, FP6, FP9, FP18, FP28, FP29. Every other row is
+  injected on the PC with its signature before an image is delivered.
+MJ-16.5 The injections are R0574's own: tests/target/inject_s3b.py with a table printed as R0573's and R0572's are ("N of N" is the form); a reader defect found by an injection is fixed and recorded before the images
+        are delivered. The table also carries the reader's false-FAIL guards (T-READER: the snapshot skew, the floor-rate margins, the information rows).
+MJ-16.6 THE VERDICT TABLE, decided BEFORE the sitting (the sheet prints it): boot 1 PASS and boot 2 valid -> PASSES, the release goes on (P6); boot 1 FAIL in a rule -> DOES NOT PASS, the rule named, a corrective release;
+        HP2 REFUTED by FP21 (the device switched although it was never asked) with the joystick otherwise working (his answers: the replug restored it) -> PASSES for the joystick's reading, and HP2's REFUTATION is
+        recorded as the finding, because rule 2's named device then does not decide the question and the next release must (the sitting measured it); FP21 with the joystick dead at the end -> DOES NOT PASS; FP14 or
+        FP15 (the named rule did not act) -> DOES NOT PASS (a defect of the code, FAIL); INVALID -> repeat once.
+
+
+17. THE REGISTER (rows this release opens, carries or closes)
+-------------------------------------------------------------
+
+R-USB-KBD-RANGE        (R0573's) CLOSED by A4.2: the second tenant joins the K range by list entries; the third range was not needed.
+R-DM-JOY               CLOSED (R0565): its "today" is the standard of AT-8.
+R-PAD1                 CARRIED: the refusal bit (DEV_STATUS bit 2) which the Pi ignores; P5 sends it for the one refused case (MJ-7.11); a status-line field is pd_unsup, and a consumer of the bit in the model is not P5's.
+R-USB-PTR-CPI          (new, informational) the mouse's resolution is a convention (AM_MOUSE_DEFAULT_CPI 1000, owner Francesco; no primary source: a boot mouse states none, HID B.2, G0 2.1). Trigger: his "il puntatore va troppo
+                       veloce/piano" (the sheet asks, information) or a release that reads the report descriptor.
+R-USB-HATORIGIN        (new, informational) the hat's value-to-direction origin has no primary source (HID 1.11 and HUT 1.7 are silent); inherited from the units; not exercised by the Competition Pro (its hat never moves).
+                       Trigger: a pad whose hat is used.
+R-USB-CPRO-CAUSE       (new) why the Competition Pro changes identity at its report-descriptor request is not established (association 4 against 4, G0 4.2 (4)); the named skip works around it. Trigger: FP21's signature or a
+                       primary source.
+R-USB-PTR-MULTI        (new) one mouse converter, one pad map and one switch state, as the RP2040's single g_mouse and g_pad_map; a second mouse or pad gives spurious edges (FP31). Trigger: his use of two.
+R-USB-PTR-DROP         (new) a dropped EDGE group (mount, unmount, DEAD) leaves the guest's button or switch word stale until the next packet's gap rule or the next floor (the mouse) or never (the pad has no floor):
+                       FP11; expected 0, a FAIL in the reader. Trigger: pt_drop or pd_drop > 0 on any capture.
+R-USB-PADS-OTHER       (new, from his question E1 a) joysticks other than the Competition Pro are not driven on the Pi though the RP2040 would drive them; their descriptors are in the log. Trigger: a second joystick wanted,
+                       or HP10's reading.
+R-USB-KBD-STALL        (R0573's) CARRIED and widened: a core-3 hang without DEAD leaves a mouse button or a pad direction down as well as keys (MJ-8.8).
+R-USB-RULEL-S2         (carried) read again on the candidate (HP7).
+R-USB-HASHUSB, R-XD-USBXD (R0573's, P6's) untouched.
+The hypotheses HP1-HP10: hypothesis -> observation at S3b.
+
+
+18. GATE 3'S ORDER OF WORK, THE CORRECTIONS OWED TO R0573'S TEXT, AND THE READINGS GATE 3 OWES
+-----------------------------------------------------------------------------------------------
+
+MJ-18.1 ORDER: (1) the base: cut from main AFTER R0573's freeze-merge (G0 5.3); each cited line re-read at the base and every shift recorded, and the re-base note written (every KB-n.m, K-rule and ADR-0093 D-number this text
+        cites is re-read against R0573 AS FROZEN); (2) the tests first: T-PADREP, T-MOUSE and T-PTT need no R0573 code (the descriptor decode, the converter, the cell layout) and may start on current main; the glue's
+        tests need R0573's fake and cells; (3) the cell and T-PTT; (4) the glue and T-PTR against the fake; (5) the named skip, the classification and the dump in usb_enum.c; (6) core 0's table; (7) the rule set's lists and its
+        --selftest on the ELF; (8) T-WIRE-P, T-CELLS-P, T-DRAIN; (9) T-ID on every OFF image; (10) the reader and its injections; (11) the images (sha256 into the sheet; the structure check's reading written into MJ-11.2's
+        record); (12) the mutants; (13) the verify, alone under the timing lock.
+MJ-18.2 THE R0573 TEXTS P5 AMENDS BY NAME (each is one line in A4/A1's Amends tables; no behaviour of the keyboard changes): (a) KB-6.6 and ADR-0093 D7 item 1: the publisher returns the dropped count and the
+        keyboard entry points call am_hid_report_init (MJ-8.3); (b) KB-6.9 and ADR-0093 D7 item 4: the arm decision is per kind (MJ-8.2); (c) KB-7.1's E18 condition gains {3,1,2} (MJ-6.1); (d) KB-5.3 K1-K9 and A3.1's
+        lists (MJ-5); (e) KB-13.2/13.5: stat.pt[26], IP1 for I1, IP4 for I4, IP6 for I6 (MJ-12); (f) KB-12.6 (M6) (MJ-11.6); (g) KB-9.5 (DEAD) gains usbh_ptr_dead (MJ-8.8); (h) usb_cells.h's block size and the
+        enums of KB-13.1 (MJ-4.2, MJ-12.1). Nothing of R0573 is REMOVED.
+MJ-18.3 READINGS GATE 3 OWES (a surprise is a DATED NOTE he ratifies, never an edit of a unit or of a check): (a) the K1/K2/K4 readings on the three new objects' machine code: no memset or memcpy from a struct
+        clear or copy, no jump table, no .rodata in am_pad_report.o or am_mouse_report.o, the K2 counts of am_mouse_report_feed (3) and _floor (1); (b) the K8 frames of the mouse and pad chains and the acyclicity;
+        (c) that ks_on_status's captures cover every token of MJ-12.3 without a main.c edit; (d) sizeof(am_pad_map_t) (expected 48) and sizeof(usbh_state_t) % 128; (e) the pipe record's room for pk without
+        changing its size (or the one assertion that moves); (f) the exact line of E18's loop and E16's mount call after R0573's code (the places named in MJ-2 are the intent); (g) the compiler's treatment of the
+        signed 64-bit counter compare of MJ-6.5; (h) the structure check's reading (MJ-11.2); (i) the err-record step 18's grammar for a mouse; (j) that the stat words fit (104 bytes of 208) and the offsets.
+MJ-18.4 CORRECTIONS OWED (a comment only, no behaviour): none in P5's own code. The Gate 0 record's citation "Appendix G, PDF p.78" is corrected in the Gate 1 record (printed p.78 = PDF p.88), and Gate 0's P14 ("SW 0 frame
+        then DEV_STATUS 0x02") is corrected in MJ-7.10; the records are history and are not edited.
+
+
+19. THE INHERITED CONVENTIONS, NAMED (so that nobody reads them as sourced)
+---------------------------------------------------------------------------
+
+MJ-19.1 THE HAT'S ORIGIN ("0 is up, increasing clockwise", am_pad_report.c:52-58): [INHERITED] no primary source (HUT 1.7 4.3, PDF p.40, gives the hat a null state and four switches and no value-to-direction map;
+        HID 1.11 is silent: G0 2.2); not exercised by the Competition Pro (R0472 sitting 1); owner Francesco, reversible with one word (the unit's header). Row R-USB-HATORIGIN.
+MJ-19.2 THE MOUSE'S CPI (AM_MOUSE_DEFAULT_CPI 1000, am_mouse_report.h:46-58): [INHERITED] a declared convention, owner Francesco; a boot mouse states no resolution (HID B.2). Row R-USB-PTR-CPI. 200 counts per inch is
+        the Amiga's [AHRM node0181].
+MJ-19.3 THE QUARTER-TRAVEL THRESHOLD (C-PAD2) and the "first two buttons in descriptor order" (C-PAD1): [INHERITED] his, 2026-10-03 ("continua"); the Competition Pro's stick is digital on X and Y (R0472 sitting 1 [OBS]).
+MJ-19.4 THE PORT PAIR (AM_PTR_PORT 0, AM_SW_PORT 1): [INHERITED] declared in am_pointing_model.h, owner Francesco; the AHRM names both ports and fixes neither (node0109, node017E). The fire-bit resolution of node010C's
+        prose dissent: [INHERITED] RESOLVED at R0471 on five witnesses.
+MJ-19.5 BUTTON NAMES: bit 0 = left, bit 1 = right, bit 2 = middle: [INHERITED CONV, R0473]; HUT 1.7 gives Button 1 as the primary button; the AHRM puts left on pin 6 (node0182).
+MJ-19.6 THE ROOM NEEDS (15, 5), THE 100 AND THE 20 PERCENT OF IP8, THE COPY BOUNDS (8, 64), THE DUMP'S 16 RECORDS: [CONV] of this text, each with its derivation above; none is a source.
+
+
+20. OPEN POINTS
+---------------
+
+MJ-20.1 O1 ADR-0090 A4 (the named device and the K lists) and ADR-0093 A1 (the tenants, the arm test per kind, the room tests, the duties on the wire, DEAD, the identities) are DRAFTED: docs/adr_0090_a4_draft.txt,
+        docs/adr_0093_a1_draft.txt; their Amends tables are those of the drafts. They go to the blind Gate 2 with this text and are then his to ratify, BEFORE ANY CODE. The letter A4 is taken because R0573's amendment is A3;
+        if R0573 is not merged first, or another amendment lands, the letter and the text's citations change (a header note of each draft).
+MJ-20.2 O2 HIS QUESTION E1 (docs/gate1/domande.txt): a joystick other than the Competition Pro. This text is written under a ("solo il Competition Pro"). Under b the changes are: MJ-7.4 and MJ-7.12 (a class 3/0/0
+        interface of any device is a candidate pad pipe; its map is walked on core 3 at E15's completion from the control buffer, before the next request reuses it, into a per-interface map, one pad state, and a
+        second pad is not driven); am_hid_descriptor.o joins the K range (K1's list, K2's budget (none), K4, K5, K8's frames); MJ-5.6 and MJ-5.8 change; DEV_STATUS 0x06 for a refused pad becomes general and the receiver's
+        interfaces (HP10) become a real hazard (a mouse-like interface taking the pad state); T-PTR gains the receiver's descriptors; the K list is then still a list change but its test is heavier. Gate 2 is redone for
+        those clauses. The Recommended a is the smaller correct change (Manifest 6.5).
+MJ-20.3 O3 THE ARGUABLE POINTS, stated for the blind Gate 2 and for him: (i) the K range's second tenant is a change of the LIST, not of the contract (MJ-5.1; the trigger of the milestone's escalation is "a third range
+        or a changed K rule meaning", neither is needed); (ii) the floor and the repeat on an in-memory wire (MJ-6.5: carried because ratified; a later release may drop them); (iii) the named device in a ratified rule
+        (his D1 a); (iv) the shared publisher's changed return value (MJ-8.3), the one change of R0573's keyboard text; (v) the pad carries no floor and no repeat (MJ-7.14: the ratified words of A1.2 (13) and (16) say "a device", the code and A2.2 (3) say "pointing").
+MJ-20.4 O4 The question E1 has NOT been through the question check (the coordinator's step, his rule of 2026-11-25); its premises and their sources are written in the question itself.
+MJ-20.5 O5 The sitting's diskettes: the Workbench 1.3 of his card and Shinobi (or the alternate) are read in place from /aminds/disks; no ADF byte enters any evidence or the repository. Their names go into the sheet at
+        Gate 3.
+MJ-20.6 O6 R0574's Gate 3 re-bases on R0573 as frozen (MJ-18.1); if R0573's Gate 3 finds that the units' objects need a flag or a clause the K lists inherit, R0574's text gains it by a dated note.
