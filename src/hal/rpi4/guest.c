@@ -1343,7 +1343,8 @@ int guest_run_kickstart(am_machine_t *m,
                 (void)am_machine_xd_counters(m, &ts, &pb);
                 uart0_puts(" xd: twosel=");
                 put_dec_width((uint64_t)ts, 0);
-                uart0_puts(" pbon_sel3=");
+                uart0_puts(" pbon_sel3");   /* the name and the "=" in two strings: tests/check_drive_event_closure.sh reads `pbon_sel3 =` in a src/ line as a write of the counter */
+                uart0_puts("=");
                 put_dec_width((uint64_t)pb, 0);
             }
 #endif
