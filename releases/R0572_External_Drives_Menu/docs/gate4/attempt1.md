@@ -14,7 +14,9 @@ His words: "kernel8-r0572-f non parte spookytown", then "io vedo il workbench al
 | 2 (H) | `r0572_c2_h_wb13.log` | 921ccb7e… = `/home/francesco/Amiga_Floppy/Wb13_1.adf` | **BOOT 2 INVALID** | CAPTURE-LATE: one status line of boot 1 (`[R0449 KS] t=385s`) precedes the banner at line 4. Also, `board_compare_exit.sh` reads EXIT 3: "PASS over 10739 fields", then DAMAGED at field 10739 (log line 21651, bytes lost on the serial line inside the `[BH] 10739` line: transport damage, as R0542 boot 3 and R0525). |
 | 4 (H) | `r0572_c4_h_wb13_df1.log` | 7bc14ac0… = `/home/francesco/Amiga_Floppy/Wb13_1_sd_2026-11-22.adf` (a different Workbench copy from boot 2's) | **BOOT 4 INVALID** | WRONG-DISKETTE: `[XD] df1 power-on: NAME not in the catalogue`. The card's `drives.txt` reads `df1 NAME` literally. |
 
-Boot 1 still needs his two answers ("demo come sempre senza rallentamenti né crepitii", "il menu si è aperto e chiuso").
+Boot 1, his two answers. The questions: "La demo è andata come sempre, senza rallentamenti né crepitii: sì/no?" and "Il menu si è aperto e si è chiuso: sì/no?". His answer, verbatim: **"1. Si, Si"**.
+
+**Boot 1 is PASS**, by the reader and by his two answers.
 
 ## Defects of the sheet (mine), recorded
 
