@@ -55,6 +55,12 @@ keep, n_out, bad, nw = [], 0, [], 0
 #  order they were cut in. Nothing else about the row changes; a failed peel is reported as BAD.]
 sys.path.insert(0, "tests")
 import r0542_frozen_view as V
+# [Amended by R0572 (ADR-0086 A3, ADR-0091 A1), RATIFIED by Francesco 2026-11-25: R0572 is the latest layer, so its pinned declared patch (undo_r0572, the board CMakeLists) comes off FIRST,
+#  before R0568's blocks; R0572's C and header edits are under AM_EXT_DRIVES and are taken off by the OFF view below (am_fb_rpi4.c and .h are in V.R0571_OFF now).]
+if f in V.R0572_DECLARED:
+    _u = V.undo_r0572(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0572's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
 if f in V.R0571_OFF:
     _o = V.off_r0571("\n".join(c).encode("utf-8"))
     if _o is None: bad.append("%s: R0571's AM_EXT_DRIVES OFF view cannot be made" % f); _o = "\n".join(c).encode("utf-8")

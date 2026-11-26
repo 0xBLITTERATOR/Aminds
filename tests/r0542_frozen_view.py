@@ -460,7 +460,8 @@ R0571_DECLARED = {   # [ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: 
 # AM_EXT_DRIVES with #else keeping the base's text (releases/R0571_External_Drives_Board/tests/host/xd_off_view.py --check proves it file by
 # file), and no default image defines the option: the OFF view of these files - every AM_EXT_DRIVES conditional resolved with the option
 # undefined, its directives deleted, every other line byte for byte - is their text before R0571. Part of the FOURTEENTH LAYER, first.
-R0571_OFF = {"src/hal/rpi4/main.c", "src/hal/rpi4/guest.c", "src/hal/rpi4/guest.h", "src/hal/rpi4/am_storage_rpi4.c", "src/hal/rpi4/am_storage_rpi4.h"}
+# [Annotated by ADR-0086 A3 (R0572), RATIFIED by Francesco 2026-11-25: am_fb_rpi4.c and .h join the set - every R0572 edit of them is inside #ifdef AM_EXT_DRIVES with #else keeping the base text (the panel's span and write colour).]
+R0571_OFF = {"src/hal/rpi4/main.c", "src/hal/rpi4/guest.c", "src/hal/rpi4/guest.h", "src/hal/rpi4/am_storage_rpi4.c", "src/hal/rpi4/am_storage_rpi4.h", "src/hal/rpi4/am_fb_rpi4.c", "src/hal/rpi4/am_fb_rpi4.h"}
 
 
 def off_r0571(data):

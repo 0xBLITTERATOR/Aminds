@@ -50,6 +50,16 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 1.1: R0571's edits come off first -
     #  main.c's by its AM_EXT_DRIVES OFF view (tests/r0542_frozen_view.py's off_r0571; spec 1.1 makes it the pre-R0571 text), the board
     #  CMakeLists' by R0571's pinned declared patch (R0571_DECLARED), zero fuzz - so that (a) compares R0567's own blocks with B as before.]
+    # [Amended by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); spec 1.1, 13: R0572's edits come off first - the board CMakeLists' by its
+    #  pinned declared patch (r0542_frozen_view.py's undo_r0572, the sixteenth layer), am_fb_rpi4.c and .h by their AM_EXT_DRIVES OFF view (off_r0571, the same resolution as main.c's) - so that (a)
+    #  compares R0567's own blocks with B as before.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0572(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: R0572's declared patch does not reverse-apply"; continue; }
+    fi
+    case "${f}" in src/hal/rpi4/am_fb_rpi4.c|src/hal/rpi4/am_fb_rpi4.h)
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.off_r0571(open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: the AM_EXT_DRIVES OFF view cannot be made"; continue; };; esac
     if [ "${f}" = src/hal/rpi4/main.c ]; then
         python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.off_r0571(open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
             || { echo "BAD ${f}: R0571's AM_EXT_DRIVES OFF view cannot be made"; continue; }
