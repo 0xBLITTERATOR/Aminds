@@ -1,7 +1,7 @@
 AMENDMENT A4 (R0573) - who produces the keyboard's events and who reads rule L on the pair (ADR-0086 D1.1, D1.6, D2.5, D2.6, D2.7, D2.9; A3.11)
 ===============================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. DRAFTED AGAINST ADR-0086 AMENDMENT A3 AS IT STANDS ON origin/r0572-gate0 (head 43304419; docs/adr/0086-disk-menu.md, blob 30f466fcc3,
+Status: PROPOSED, draft 2 (2026-11-26; draft 2 changes one parenthesis of A4.2 to the identities of specification revision 3 and nothing else: the blind Gate 2 attempt 1 found this text PASS, review_1 N4), texts only, no code. DRAFTED AGAINST ADR-0086 AMENDMENT A3 AS IT STANDS ON origin/r0572-gate0 (head 43304419; docs/adr/0086-disk-menu.md, blob 30f466fcc3,
   A3 at lines 849-1000 of that file): A3 is RATIFIED (2026-11-25, "a: ratifico (Recommended)") but is NOT YET IN main (R0572 is open, in Gate 4). The letter A4 and the quoted sentence of A3.11 hold only
   if R0572 is merged first (its own sentence, A3's header: "The letter A3 assumes this amendment is ratified before Native USB Input P4's ...; the second to land takes the next letter"). If R0573 were
   merged first, this text would be A3 and the sentence it restates (A3.11's) would not yet exist: the letter and the quoted text are then re-read at the merge (open point O5 of specs/usb_keyboard.md).
@@ -51,7 +51,7 @@ A4.2 D1.6: THE COMPATIBILITY TABLE AND "THE PAIR IS SHIPPED TOGETHER" (restateme
   The four-row table (firmware new/old x Pi image new/old) describes UART images: producer and consumer are two artifacts and can disagree. In an image built with AMINDS_USB_KBD there is no firmware: the
   producer and the consumer are one image, the HOST type and its code are the same text on both sides, and the "new/old" rows do not arise; the old-firmware and new-firmware rows remain true of the
   UART images, which remain the default until P6. The sentence "The pair is shipped together; the sitting checks it by the counters" reads, for a wire image: the sitting checks it by the same counters
-  (kbd_host, kbd_host_reserved) and by the wire's identities (specs/usb_keyboard.md KB-13.5: wr == 5 * kb_fr; wire_rd within 4 of 5 * kbd_packets), and a reserved host code is still ignored and counted.
+  (kbd_host, kbd_host_reserved) and by the wire's identities (specs/usb_keyboard.md KB-13.5: kb_wr == 5 * kb_fr within one published snapshot; wire_rd within 4 of 5 * kbd_packets), and a reserved host code is still ignored and counted.
 
 A4.3 D2.5, D2.6, D2.7, D2.9: "THE RP2040'S" LOCK, RESET AND PROPERTY P2 (restatement of the producer)
   Wherever D2.5, D2.6, D2.7 and D2.9 say the RP2040's lock moved, the guest's lock agrees with the RP2040's, RESET is detected on the RP2040, or the guest's Caps Lock equal to the RP2040's, they say it of
@@ -127,3 +127,4 @@ REVISION LOG
 ------------
 
 Draft 1 (2026-11-26): this text, against A3 at origin/r0572-gate0 43304419. Companions: specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/gate1_record.md.
+Draft 2 (2026-11-26, after the blind Gate 2 attempt 1, which found this text PASS, review_1 N4): A4.2's identity wording follows specification revision 3 (KB-13.5, I1 over one snapshot, Gate 2 C5). Nothing else changed; A4 still depends on R0572 merging first (O5).

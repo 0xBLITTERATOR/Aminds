@@ -1,4 +1,4 @@
-R0573 - PIANO DELLA SEDUTA S3a (la tastiera USB fino all'Amiga) - BOZZA del Gate 1, rifatta dopo le tue D3 a e D4 a (2026-11-26)
+R0573 - PIANO DELLA SEDUTA S3a (la tastiera USB fino all'Amiga) - BOZZA del Gate 1, rifatta dopo le tue D3 a e D4 a e dopo la revisione cieca del Gate 2, tentativo 1 (2026-11-26)
 ================================================================================================
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, dopo la tua ratifica dei testi (dopo il Gate 2 cieco) e dopo che R0572 e' congelata e unita a main; il Gate 3 scrive il foglio di
@@ -24,15 +24,19 @@ che muore; due tastiere; le regole del core 3 sul file dell'immagine; le immagin
         |                                          |                     |    Invio: compare "Inserting ..." e il menu si chiude. La demo continua: il dischetto e' solo inserito.
         |                                          |                     | c. Ctrl + Amiga sinistro + Amiga destro: la macchina riparte dal dischetto. Aspetta che compaia la Shell
         |                                          |                     |    (la finestra col prompt "1>"). Se non compare, dimmelo e basta: non e' un difetto della tastiera.
-        |                                          |                     | d. Scrivi qualche riga di testo e premi Invio. Premi Caps Lock, scrivi, premi Caps Lock ancora: la
-        |                                          |                     |    spia della tastiera e il testo (maiuscole) devono concordare.
+        |                                          |                     | d. Scrivi qualche riga di testo e premi Invio. Premi Caps Lock, scrivi, premi Caps Lock ancora: il testo
+        |                                          |                     |    deve andare in maiuscolo col Caps Lock acceso e tornare minuscolo spento. Se la spia della tastiera
+        |                                          |                     |    segue i tasti, deve concordare col testo; se la spia non si accende mai, dillo e basta (e' informazione).
         |                                          |                     | e. Ctrl + Amiga sinistro + Amiga destro ancora: la macchina riparte dal dischetto. Guarda la spia del Caps
         |                                          |                     |    Lock dopo il riavvio e dimmi se e' accesa o spenta (e' solo un'informazione).
         |                                          |                     | f. Tieni premuto un tasto e STACCA la tastiera dal Pi; ricolleghala. Il tasto deve smettere di ripetersi
         |                                          |                     |    e la spia tornare com'era; scrivi ancora qualcosa.
-        |                                          |                     | Spegni. Mi dici: "tastiera accesa, associata e usata si/no"; "la Shell e' comparsa si/no"; "il testo e la
-        |                                          |                     | spia del Caps Lock concordano si/no"; "il LED segue si/no"; "nessun tasto bloccato si/no"; "demo come
-        |                                          |                     | sempre si/no".
+        |                                          |                     | Spegni. Mi dici: 1 "tastiera accesa, associata e usata si/no"; 2 "la Shell e' comparsa si/no"; 3 "il testo va
+        |                                          |                     | in maiuscolo col Caps Lock acceso e in minuscolo spento si/no"; 4 "il LED segue si/no"; 5 SOLO se la 4 e' si:
+        |                                          |                     | "spia e testo concordano si/no" (se la 4 e' no, scrivi "non applicabile"); 6 "nessun tasto bloccato si/no";
+        |                                          |                     | 7 "demo come sempre si/no". E una riga di informazione per il registro, mai una condizione: scrivi "ISO"
+        |                                          |                     | o "ANSI" (la forma della tua tastiera); se e' ISO, premi anche i due tasti in piu' (quello vicino allo
+        |                                          |                     | Shift sinistro e quello vicino a Invio) e dimmi se scrivono qualcosa.
    2    | kernel8-r0573-s3a-p/                     | r0573_s3a_p.log     | Come l'avvio 1, ma l'immagine ha in piu' la sonda del core 0 (misura il costo del drenaggio del filo).
         | (la stessa con AMINDS_CORE0_PROBE;       |                     | Solo la parte a. (Spooky Town, qualche tasto per una decina di secondi) e poi lasci andare la demo fino
         | cartella e sha256 come sopra)            |                     | in fondo e spegni. Niente menu, niente Shell. Non guardi niente: il lettore legge la riga "drain" della
@@ -60,18 +64,20 @@ menu), con "throttled" a 0. Le finestre dopo l'apertura del menu sono solo infor
 ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3a.py riceve anche le tue risposte)
   quello che stampa read_s3a.py + quello che dici tu                   | che cosa e'                        | dopo
   ---------------------------------------------------------------------+------------------------------------+--------------------------------------
-  avvio 1 PASS (le sei risposte nell'ordine del foglio: 1, 2, 3, 5, 6 si'; la 4, il LED, e' informazione), avvio 2 valido | PASSA                              | la release va avanti (P5)
+  avvio 1 PASS (le sette risposte nell'ordine del foglio: 1, 2, 3, 6, 7 si'; la 4, il LED, e' informazione; la 5 conta solo se la 4 e' si'), avvio 2 valido | PASSA                              | la release va avanti (P5)
   avvio 1 FAIL in una regola: tastiera non presente (kbd_present false),| NON PASSA: FAIL con il nome della  | release correttiva
    zero rapporti, SET_PROTOCOL rifiutato dalla tastiera che scrive,     |  regola                            |
    rapporti di lunghezza sbagliata, un'identita' dei contatori violata, |                                    |
    un frame perso (drop > 0), orfani nel menu, pila del core 3 oltre    |                                    |
    4 KiB, "dead", FATAL, regola L violata in una finestra               |                                    |
-  una tua risposta "no" a "tastiera usata", "testo e spia concordano",  | NON PASSA                          | release correttiva
-   "nessun tasto bloccato", "demo come sempre"                          |                                    |
+  una tua risposta "no" a "tastiera usata", "il testo va in maiuscolo",   | NON PASSA                          | release correttiva
+   "nessun tasto bloccato", "demo come sempre"; oppure la 4 e' "si'" e la 5 |                                    |
+   ("spia e testo concordano") e' "no"                                  |                                    |
   "la Shell e' comparsa": no, con la tastiera sana (contatori a posto)  | NON E' UNA LETTURA delle righe     | si RIPETE UNA VOLTA lo stesso avvio con il
                                                                         |  del testo: il dischetto o l'ordine|  dischetto giusto; se di nuovo no, mi fermo
   "il LED segue": no, con la richiesta confermata dalla tastiera        | PASSA, informazione: "acknowledged, | il LED e' del dispositivo (e del suo
-                                                                        |  dark"                             |  ricevitore), registro R-USB-KBD-LEDDEV
+   (la 5 allora e' "non applicabile": spia e testo si confrontano       |  dark"                             |  ricevitore), registro R-USB-KBD-LEDDEV
+   solo se la spia segue i tasti)                                        |                                    |
   la spia dopo il riavvio acceso/spento                                 | informazione (R-USB-KBD-LOCKRESET) | nessuna correzione: il Caps Lock dell'unita'
                                                                         |                                    |  non si azzera con il reset del guest
   INVALID: nessuna riga "[USBH] boot start="; due righe "=== Aminds     | NON E' UNA LETTURA                 | si RIPETE UNA VOLTA lo stesso avvio;
@@ -82,10 +88,15 @@ ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3a.py riceve anche le tue risposte)
    foglio; nessun RESET dopo lo scambio (o un RESET prima dello scambio) |                                    |
 - Per ogni avvio VALIDO non si ripete niente: il log dice dove si e' fermato, e ti propongo la correzione con la sua seduta.
 - Le ipotesi HK1-HK10 (specs/usb_keyboard.md sezione 16) NON decidono l'esito da sole: ognuna esce CONFERMATA, SMENTITA o NON RAGGIUNTA. L'Oracolo con testo digitato (HK10) non si legge in R0573 (D3 a).
-- Ogni guasto previsto (38 righe F1-F39, la F25 e' riservata; specs/usb_keyboard.md 17.4: le nuove F36-F39 sono il dischetto sbagliato, la copia non preparata, l'ordine sbagliato e la tastiera ISO/ANSI) e' iniettato sul PC e distinto dagli altri PRIMA che l'immagine ti sia consegnata (tua regola del 2026-11-25); quelli che il log non
-  puo' distinguere sono dichiarati prima: la spia che riceve la richiesta e resta spenta (e' la tua risposta a decidere), la tastiera senza fili che perde un tasto per radio, il core 3 che si blocca senza
-  "dead", il dischetto che non e' quello preparato quando la riga del caricamento non stampa l'hash (si vede dalla tua risposta "la Shell e' comparsa"; e' un INVALID, mai un FAIL della tastiera), e la forma
-  ISO/ANSI della tastiera (informazione, domanda D5).
+- Ogni guasto previsto (39 righe F1-F40, la F25 e' riservata; specs/usb_keyboard.md 17.4: F36-F39 sono il dischetto sbagliato, la copia non preparata, l'ordine sbagliato e la tastiera ISO/ANSI; la F40 e' la richiesta SET_REPORT che fallisce dietro l'hub) e' iniettato sul PC e distinto dagli altri PRIMA che l'immagine ti sia consegnata (tua regola del 2026-11-25); quelli che il log non
+  puo' distinguere sono dichiarati prima (l'elenco e' uno solo, specs/usb_keyboard.md 17.4: F14, F33, F35, F37 e F39): la spia che riceve la richiesta e resta spenta (F14: e' la tua risposta a decidere), la tastiera senza fili
+  che perde un tasto per radio (F33), il core 3 che si blocca senza "dead" (F35), il dischetto che non e' quello preparato quando la riga del caricamento non stampa l'hash (F37: si vede dalla tua risposta "la Shell e' comparsa"; e'
+  un INVALID, mai un FAIL della tastiera), e la forma ISO/ANSI della tastiera (F39: informazione, nota D5, non una domanda).
+
+  Nota D5 (non e' una domanda, nessuna risposta richiesta). La tabella che traduce i tasti USB in codici Amiga ha due forme, ISO e ANSI, e R0573 usa la ISO come il firmware del Pico oggi (firmware/rp2040/src/main.c:74). La ISO
+  contiene tutto quello che contiene la ANSI piu' due tasti (USB "Non-US #" -> Amiga $2B, vicino a Invio; USB "Non-US \" -> Amiga $30, vicino allo Shift sinistro; src/hal/usbhid/am_keymap.c:113-116; AHRM node019A: sono i due tasti
+  delle tastiere internazionali "ritagliati" da Invio e dallo Shift sinistro). Quindi con la ISO nessuna tastiera, ISO o ANSI, perde un tasto, e la tua risposta non cambierebbe niente. Nella seduta il foglio ti chiede solo di
+  scrivere "ISO" o "ANSI" per il registro, e se e' ISO di premere quei due tasti come informazione, mai come condizione.
 
 COME SI UNISCE AD ALTRE SEDUTE
 - Se la seduta di R0572 non e' ancora stata fatta quando le immagini sono pronte, i due avvii possono entrare nella sua visita (scelta tua al Gate 4); altrimenti una visita da sola.

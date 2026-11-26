@@ -1,10 +1,10 @@
 R0573 - NATIVE USB INPUT, P4: THE KEYBOARD END TO END (the virtual keyboard MCU on core 3, the virtual wire, F12, the Caps Lock LED, hot-plug)
 ===========================================================================================================================================
 
-Status (2026-11-26, Gate 1 DONE; REDRAFTED the same day after his D3 a and D4 a): the specification specs/usb_keyboard.md (revision 2: statements KB-n.m, K1-K9, AT-1..AT-9, HK1-HK10, failure modes F1-F39 with F25 reserved),
-the amendment drafts docs/adr_0090_a3_draft.txt and docs/adr_0086_a4_draft.txt (A3 draft 2), ADR-0093's draft docs/adr_0093_draft.txt (draft 2), the questions docs/gate1/domande.md (D3 and D4 answered; D5, the ISO/ANSI
-keymap, open and not yet through the question check), his answers docs/gate1/risposte.md, the sitting sheet docs/gate1/sitting_plan.md, the record docs/gate1_record.md. Gate 0: docs/gate0_research.md; his answers D1 a
-and D2 a: docs/gate0/risposte.md. Branch r0573-gate0 from origin/main 309cece5. No src/ change; nothing built, run or verified; nothing on the board. Next: the question check of D5, then the blind Gate 2 and his
+Status (2026-11-26, Gate 1 DONE; REDRAFTED the same day after his D3 a and D4 a, and again after the blind Gate 2 attempt 1, BLOCKED: docs/gate2/review_1.txt, dispositions in docs/gate1_record.md section 9): the specification specs/usb_keyboard.md (revision 3: statements KB-n.m, K1-K9 and one named exception, AT-1..AT-9, HK1-HK10, failure modes F1-F40 with F25 reserved: 39),
+the amendment drafts docs/adr_0090_a3_draft.txt and docs/adr_0086_a4_draft.txt (A3 draft 3; A4 draft 2), ADR-0093's draft docs/adr_0093_draft.txt (draft 3), the questions docs/gate1/domande.md (D3 and D4 answered; D5, the ISO/ANSI
+keymap, is NOT a question: the question check made it an informational line of the sitting sheet), his answers docs/gate1/risposte.md, the sitting sheet docs/gate1/sitting_plan.md, the record docs/gate1_record.md. Gate 0: docs/gate0_research.md; his answers D1 a
+and D2 a: docs/gate0/risposte.md. Branch r0573-gate0 from origin/main 309cece5. No src/ change; nothing built, run or verified; nothing on the board. Next: the blind Gate 2 attempt 2 (the changed clauses), then his
 ratification of ADR-0090 A3, ADR-0086 A4 and ADR-0093, BEFORE ANY CODE (ADR-0034 A2.4).
 
 Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P4 of six (Roadmap v2.4 section 9B). Release numbers are one sequence across the open milestones: R0566 P1, R0567 P2, R0568 P3, R0569-R0572 External
@@ -57,7 +57,7 @@ ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in specs/usb_keyboard.md section
 - AT-5  T-ENC-K, T-WIRE, T-KBD, T-CELLS pass; every foreseen failure of docs/gate0_research.md 8.4 injected on the PC and shown distinguishable (or declared not separable in advance).
 - AT-6  The mutants of the new code killed (survivors argued); the frozen checks amended where they live.
 - AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock.
-- AT-8  S3a (his): read_s3a.py prints PASS on the two logs: from a diskette that boots to a Shell the keyboard types; Caps Lock locks and the guest agrees; the LED follows (his yes/no); the reset combo resets; F12
+- AT-8  S3a (his): read_s3a.py prints PASS on the two logs: from a diskette that boots to a Shell the keyboard types; Caps Lock locks and the guest agrees; the LED follows (his yes/no; text and LED are compared only if it does); the reset combo resets; F12
         opens the menu and the swap is made from it (order: select, Ctrl-Amiga-Amiga, the Shell appears); unplugging the keyboard releases its keys; rule L holds on Spooky Town with the keyboard attached up to "menu
         opened" (criterion); the core-0 probe's drain figure is recorded against the UART path's (information). The Oracle on Workbench 1.3's board-hash form with typed input is NOT read in R0573: it is P6's (his D3 a);
         R0573 shows the equivalent on the PC (T-WIRE). An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release).
@@ -78,8 +78,8 @@ DEPENDENCIES (docs/gate0_research.md section 5)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE 2026-11-26, redrafted after D3 a and D4 a (D5 open) | Sonnet 5.5 | specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt, docs/gate1/, docs/gate1_record.md |
-| 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
+| 1 specification | DONE 2026-11-26, redrafted after D3 a and D4 a, and after Gate 2 attempt 1 (D5 informational) | Sonnet 5.5 | specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt, docs/gate1/, docs/gate1_record.md |
+| 2 blind review, ratification | attempt 1 BLOCKED (docs/gate2/review_1.txt); attempt 2 on the changed clauses next | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0572's freeze-merge | Sonnet | docs/gate3_record |
 | 4 acceptance (host + S3a) | - | Sonnet; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
@@ -104,4 +104,4 @@ GATE NOTES
 - Gate 1 (2026-11-26, Sonnet 5.5): DONE as drafts. His D1 a and D2 a applied (the keyboard alone; the image without DF1-DF3, the pair P6's: ADR-0086 A4.5 restates A3.11's sentence with his words). Findings beyond
   Gate 0 (docs/gate1_record.md section 3): the units call through function pointers (U6) and need function addresses (U10), so the worker rule set gets a second range K1-K9 (ADR-0090 A3.1; arguable: a change of
   contract?); the board-hash image cannot be built by lifting R0568-4 alone (R0568-2 needs the flip core, ADR-0084 D15.3 refuses it with the hash): question D3; the sitting has no mouse: question D4; the worst report
-  is 21 frames; the OUT data stage and the class requests specified with hand-derived TRB literals. (ADR-0093 drafted later 2026-11-26: docs/adr_0093_draft.txt.) Redraft 2026-11-26: his D3 a (no hash boot; the false premise "two ratified texts must change" corrected: ADR-0084 D15.3 untouched, P6 changes ADR-0090 D2.2 and U1) and D4 a (a diskette with a Shell; the order select, Ctrl-Amiga-Amiga, Shell). Open: D5 (ISO or ANSI keymap); the blind Gate 2.
+  is 21 frames (Gate 2 attempt 1 and the redraft: 20 frames, 100 bytes, docs/gate1_record.md section 9); the OUT data stage and the class requests specified with hand-derived TRB literals. (ADR-0093 drafted later 2026-11-26: docs/adr_0093_draft.txt.) Redraft 2026-11-26: his D3 a (no hash boot; the false premise "two ratified texts must change" corrected: ADR-0084 D15.3 untouched, P6 changes ADR-0090 D2.2 and U1) and D4 a (a diskette with a Shell; the order select, Ctrl-Amiga-Amiga, Shell). D5 (ISO or ANSI) is an informational line of the sheet, not a question. Gate 2 attempt 1: BLOCKED (B1 the am_keymap_modifier call, B2 an unsupported citation, 13 CHANGE findings), redrafted 2026-11-26 (section 9 of the record); open: the blind Gate 2 attempt 2.
