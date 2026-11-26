@@ -1,8 +1,8 @@
 R0573 - NATIVE USB INPUT, P4: THE KEYBOARD END TO END (the virtual keyboard MCU on core 3, the virtual wire, F12, the Caps Lock LED, hot-plug)
 ===========================================================================================================================================
 
-Status (2026-11-26, Gate 1 DONE; DRAFT): the specification specs/usb_keyboard.txt (revision 1: 95 statements KB-n.m, K1-K9, AT-1..AT-9, HK1-HK10, failure modes F1-F35), the amendment drafts docs/adr_0090_a3_draft.txt
-and docs/adr_0086_a4_draft.txt, the questions docs/gate1/domande.txt (D3, D4), the sitting sheet docs/gate1/sitting_plan.txt, the record docs/gate1_record.txt. Gate 0: docs/gate0_research.md; his answers D1 a
+Status (2026-11-26, Gate 1 DONE; DRAFT): the specification specs/usb_keyboard.md (revision 1: 95 statements KB-n.m, K1-K9, AT-1..AT-9, HK1-HK10, failure modes F1-F35), the amendment drafts docs/adr_0090_a3_draft.txt
+and docs/adr_0086_a4_draft.txt, the questions docs/gate1/domande.md (D3, D4), the sitting sheet docs/gate1/sitting_plan.md, the record docs/gate1_record.md. Gate 0: docs/gate0_research.md; his answers D1 a
 and D2 a: docs/gate0/risposte.md. Branch r0573-gate0 from origin/main 309cece5. No src/ change; nothing built, run or verified (R0572's verify holds the timing lock); nothing on the board. Next: the coordinator's
 question check of D3 and D4, ADR-0093's draft (the record's O1), then the blind Gate 2 and his ratification, BEFORE ANY CODE (ADR-0034 A2.4).
 
@@ -46,7 +46,7 @@ DESIGN DECISIONS (the session's, each for him to ratify or change with the ADR; 
   units; .rodata stays 0]; (iv) SET_IDLE's duration [0, indefinite]; (v) the OUT data stage [IDT, one byte]; (vi) the LED sent at attach and on each change, coalesced, never retried; (vii) the STATUS detached
   on DEAD and on removal; (viii) the status counters; (ix) the option's name, refusals and banner token; (x) R0568-4 and -6 lifted for the option; (xi) the boots.
 
-ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in specs/usb_keyboard.txt section 15: AT-1 gains ADR-0090 A3 and ADR-0093; AT-3 makes boot 1's rule-L row a criterion; AT-8 drops the Oracle row and the hash boot (Gate 1's finding NEW-2: a hash image with the USB host needs R0568-2 and ADR-0084 D15.3 amended; question D3; recommended: P6) and keeps two boots, the typed-text rows needing his D4 answer)
+ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in specs/usb_keyboard.md section 15: AT-1 gains ADR-0090 A3 and ADR-0093; AT-3 makes boot 1's rule-L row a criterion; AT-8 drops the Oracle row and the hash boot (Gate 1's finding NEW-2: a hash image with the USB host needs R0568-2 and ADR-0084 D15.3 amended; question D3; recommended: P6) and keeps two boots, the typed-text rows needing his D4 answer)
 - AT-1  The ADR (with ADR-0086 A4 and the worker rule-set amendment) RATIFIED after a blind Gate 2, before any code.
 - AT-2  With AMINDS_USB_KBD=OFF every image (F, H, bootstrap, probe, USB-host) cmp-identical to the base (kernel8.img and ELF); no default ELF holds a wire symbol (T-ID).
 - AT-3  Rule L on core 0 does not move: check_cck_structure.sh --verify against the base reads SAME at SC1 and SC2, or its DIFFERS is recorded and S3a boot 1's rule-L row becomes a criterion; R0568's "no USB name
@@ -61,7 +61,7 @@ ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in specs/usb_keyboard.txt sectio
         the keyboard attached; the core-0 probe's drain figure is recorded against the UART path's. An INVALID boot is repeated once; a FAIL is the board's answer (a corrective release).
 - AT-9  Every HK1-HK10 recorded CONFIRMED, REFUTED or NOT-REACHED.
 
-SITTING. S3a, one visit, TWO boots at Gate 1 (specs/usb_keyboard.txt 17.2; Gate 0 had three: the hash boot is moved to P6 under D3 a); his table form (kernel, log name, outcome to verify) at Gate 1. Rollback: kernel8-r0569-shipped. Batching: joins R0572's visit if it has not been held when the
+SITTING. S3a, one visit, TWO boots at Gate 1 (specs/usb_keyboard.md 17.2; Gate 0 had three: the hash boot is moved to P6 under D3 a); his table form (kernel, log name, outcome to verify) at Gate 1. Rollback: kernel8-r0569-shipped. Batching: joins R0572's visit if it has not been held when the
 images are ready (his choice at Gate 4).
 
 DEPENDENCIES (docs/gate0_research.md section 5)
@@ -76,7 +76,7 @@ DEPENDENCIES (docs/gate0_research.md section 5)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE 2026-11-26 (drafts; D3, D4 and ADR-0093 open) | Sonnet 5.5 | specs/usb_keyboard.txt, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt, docs/gate1/, docs/gate1_record.txt |
+| 1 specification | DONE 2026-11-26 (drafts; D3, D4 and ADR-0093 open) | Sonnet 5.5 | specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt, docs/gate1/, docs/gate1_record.md |
 | 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0572's freeze-merge | Sonnet | docs/gate3_record |
 | 4 acceptance (host + S3a) | - | Sonnet; the sitting is his | - |
@@ -100,6 +100,6 @@ GATE NOTES
   for what P4 touches. Findings for Gate 1: the worker rule set U3/U4/U10 does not admit the units as written; P3's control path has no OUT data stage; R0572-1 keeps the USB image drive-less; the hash and probe
   images need R0568-4 and -6 lifted for the option; the lock outlives the reset combo today. Two questions for Francesco (D1, D2).
 - Gate 1 (2026-11-26, Sonnet 5.5): DONE as drafts. His D1 a and D2 a applied (the keyboard alone; the image without DF1-DF3, the pair P6's: ADR-0086 A4.5 restates A3.11's sentence with his words). Findings beyond
-  Gate 0 (docs/gate1_record.txt section 3): the units call through function pointers (U6) and need function addresses (U10), so the worker rule set gets a second range K1-K9 (ADR-0090 A3.1; arguable: a change of
+  Gate 0 (docs/gate1_record.md section 3): the units call through function pointers (U6) and need function addresses (U10), so the worker rule set gets a second range K1-K9 (ADR-0090 A3.1; arguable: a change of
   contract?); the board-hash image cannot be built by lifting R0568-4 alone (R0568-2 needs the flip core, ADR-0084 D15.3 refuses it with the hash): question D3; the sitting has no mouse: question D4; the worst report
   is 21 frames; the OUT data stage and the class requests specified with hand-derived TRB literals. Open: ADR-0093 not drafted (not assigned); D3, D4; the blind Gate 2.

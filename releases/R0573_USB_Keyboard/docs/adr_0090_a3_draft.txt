@@ -1,25 +1,25 @@
 AMENDMENT A3 (R0573) - the keyboard's six units on core 3 under a second rule set (the K range); R0568-6 lifted for the keyboard option; rule L's clause (c) amended by name
 =======================================================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.txt and the ratified ADR-0090 with A1 and A2, and
+Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. Input of the blind Gate 2 (a fresh Sonnet, given this file, specs/usb_keyboard.md and the ratified ADR-0090 with A1 and A2, and
   not the drafter's reasoning), then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4's sentence; Manifest 6.3). Placed, once ratified, at the end of docs/adr/0090-*.md as the section
   "AMENDMENT A3", below Amendment A2 (A1's and A2's form), with the dated notes of the table below placed inline at R0573's Gate 3.
   What is his already (premises, not reopened): ADR-0090 RATIFIED 2026-11-23, A1 2026-11-24, A2 2026-11-25 ("a: ratifico (Recommended)"); ADR-0034 Amendment A2 (variant D; "the Pi decodes
   HID on core 3"); his D1 "a: solo tastiera (Recommended)" and D2 "a: rinvio a P6 (Recommended)" of 2026-11-26 (docs/gate0/risposte.md); "Default images byte-identical until P6" (U8).
   What the session chose inside those, each marked THE SESSION'S CHOICE where it stands: (A3-i) a SECOND RANGE and rule set instead of relaxing U3, U4, U6, U10 (A3.1); (A3-ii) the glue's four
   callbacks as the only function addresses (K3); (A3-iii) R0568-4 not lifted (A3.3, question D3).
-  Put to him as genuinely open (docs/gate1/domande.txt, in Italian): D3 (the board-hash image with the wire: scope) - this text is written with the recommended answer (a); D4 (the typing
+  Put to him as genuinely open (docs/gate1/domande.md, in Italian): D3 (the board-hash image with the wire: scope) - this text is written with the recommended answer (a); D4 (the typing
   disk) does not touch this amendment.
 Date: 2026-11-26.
 Release: R0573 (P4 of Native USB Input).
 Form: an amendment of ADR-0090 in A1's and A2's shape: ratified text (D2.2's refusals, D4's rule set, D16's "does not change" and its rule-L clause) corrected by the fact that P4 puts code on core 3
   and one line on core 0 that the ratified text did not foresee. Not a new ADR: the subjects are ADR-0090's. The new subject (the virtual keyboard MCU and the wire) is ADR-0093's (specs/
-  usb_keyboard.txt sections 3-13 are its content; its text is the open point O1 of the specification).
+  usb_keyboard.md sections 3-13 are its content; its text is the open point O1 of the specification).
 Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (docs/gate0_research.md section 6; Q10 a: "P4, P5 and P6 run Sonnet, with Opus only if their own Gate 0 finds new architecture
   or state"). NO DEVIATION. The one place this text marks as arguable (A3-i: whether a second range is a change of the rule set's CONTRACT rather than of its list) is stated to the blind Gate 2
   in advance, with the consequence: if the reviewer finds it IS a change of contract the release returns to Gate 1 and the model for the redraft is the coordinator's recorded decision (G0 6).
 
-Citation forms are ADR-0090's. "SPEC" = specs/usb_keyboard.txt (R0573), "KB-n.m" its statements; "R0568 SPEC n" = releases/R0568_USB_Enumeration/specs/usb_host.md revision 7. Line numbers of the code
+Citation forms are ADR-0090's. "SPEC" = specs/usb_keyboard.md (R0573), "KB-n.m" its statements; "R0568 SPEC n" = releases/R0568_USB_Enumeration/specs/usb_host.md revision 7. Line numbers of the code
 are at 309cece5. Grades: [PRIMARY], [REPO], [INF], [CONV], [OBS] as ADR-0090's.
 
 
@@ -142,7 +142,7 @@ RATIFIED TEXT THAT CHANGES (dated notes placed in docs/adr/0090-*.md at R0573's 
 | D16.3 (c) / R0568 SPEC 10.8 (c) | "no usbh_, usb0_ or smp_usb symbol" | note: "g_usb_cells (data) is admitted by name for AMINDS_USB_KBD (A3.2 (5))" |
 | conventions table | - | new rows: the K range and its five objects (A3.1); the callbacks (K3); the flag (K5) |
 | Register | - | the rows below |
-| spec (usb_host.md revision 7) | - | no revision: R0573's specs/usb_keyboard.txt is its own text; the checks are amended where they live |
+| spec (usb_host.md revision 7) | - | no revision: R0573's specs/usb_keyboard.md is its own text; the checks are amended where they live |
 | AT | - | AT-1c (A3 ratified after a blind Gate 2, before its code) |
 
 
@@ -180,4 +180,4 @@ CONSEQUENCES
 REVISION LOG
 ------------
 
-Draft 1 (2026-11-26): this text. Companions: specs/usb_keyboard.txt (R0573), docs/adr_0086_a4_draft.txt, docs/gate1/domande.txt (D3, D4), docs/gate1_record.txt.
+Draft 1 (2026-11-26): this text. Companions: specs/usb_keyboard.md (R0573), docs/adr_0086_a4_draft.txt, docs/gate1/domande.md (D3, D4), docs/gate1_record.md.

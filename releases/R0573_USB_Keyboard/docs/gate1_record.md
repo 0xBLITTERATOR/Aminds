@@ -6,15 +6,15 @@ read no source outside the repository and the pinned text layers (ref-notes-usb/
 (R0572's verify holds /home/francesco/aminds-build/.timing.lock); nothing on the board. Branch r0573-gate0 (pulled: up to date at 938b8a55 when this Gate 1 began).
 
 1. WHAT WAS WRITTEN (all under releases/R0573_USB_Keyboard/)
-   specs/usb_keyboard.txt           the specification, revision 1: 20 sections; 95 numbered statements KB-n.m, each graded [PRIMARY]/[AHRM]/[REPO]/[OBS]/[HYP]/[INF]/[CONV]/[EXT] with its source or its
+   specs/usb_keyboard.md           the specification, revision 1: 20 sections; 95 numbered statements KB-n.m, each graded [PRIMARY]/[AHRM]/[REPO]/[OBS]/[HYP]/[INF]/[CONV]/[EXT] with its source or its
                                     reason; plus K1-K9 (the rule set, in ADR-0090 A3), AT-1..AT-9, HK1-HK10, F1-F35 (every foreseen failure with its PC injection and signature), I1-I6 (the reader's
                                     identities), O1-O9 (open points), the register rows
    docs/adr_0090_a3_draft.txt       ADR-0090 Amendment A3: the K range and K1-K9 (D4); R0568-6 lifted for AMINDS_USB_KBD; clause (c) of D16.3 amended by name; R0568-4 NOT lifted (A3.3)
    docs/adr_0086_a4_draft.txt       ADR-0086 Amendment A4, drafted against A3 AS IT STANDS ON origin/r0572-gate0 (43304419; blob 30f466fcc3), not yet in main: the producer of the keyboard's events
                                     (D1.1, D1.6, D2.5-D2.7, D2.9), A3.11's sentence on who reads rule L on the pair USB+drives (P6, his D2 a quoted verbatim as the authority), what P4 changes in the menu (nothing)
-   docs/gate1/domande.txt           D3 and D4, for Francesco (Italian); they have NOT been through the question check (his rule of 2026-11-25): that is the coordinator's step
-   docs/gate1/sitting_plan.txt      the sitting S3a's sheet (Italian, his table form: kernel, log name, outcome), with the verdict table written before the sitting
-   docs/gate1_record.txt            this file
+   docs/gate1/domande.md           D3 and D4, for Francesco (Italian); they have NOT been through the question check (his rule of 2026-11-25): that is the coordinator's step
+   docs/gate1/sitting_plan.md      the sitting S3a's sheet (Italian, his table form: kernel, log name, outcome), with the verdict table written before the sitting
+   docs/gate1_record.md            this file
    R0573_USB_Keyboard.md            its Gate 1 section and status updated (the draft's Gates table, the acceptance as revised, the notes)
    Not written: ADR-0093 (see section 4, O1). Nothing in src/ or tests/ was touched.
 
@@ -70,8 +70,8 @@ read no source outside the repository and the pinned text layers (ref-notes-usb/
 4. OPEN POINTS
    O1 ADR-0093 (the virtual keyboard MCU and the wire; the Amends table for ADR-0034 A2.4's rows, the packet contract, ADR-0068 D4/A1.D3, ADR-0079 D2.3, ADR-0090 D6, D11-D14) is NOT drafted: it was
       not in the assignment (the assigned drafts were ADR-0090's amendment for D4 and D2.2, and ADR-0086 A4). Without it the blind Gate 2 has no ADR to ratify for the wire itself (A2.4's sentence, Manifest 6.3).
-      Its content is specs/usb_keyboard.txt sections 3-13. RECOMMENDED: the coordinator asks for it (a mechanical derivation; one more pass).
-   O2 D3 (the hash row) and O3 D4 (the typing disk): docs/gate1/domande.txt, Italian, with (Recommended) options; they must pass the question check before reaching him.
+      Its content is specs/usb_keyboard.md sections 3-13. RECOMMENDED: the coordinator asks for it (a mechanical derivation; one more pass).
+   O2 D3 (the hash row) and O3 D4 (the typing disk): docs/gate1/domande.md, Italian, with (Recommended) options; they must pass the question check before reaching him.
    O4 The K range may be read as a change of contract (NEW-1): stated in A3's header; the blind Gate 2 decides; a return to Gate 1 costs a redraft.
    O5 ADR-0086 A4 is drafted against A3 at origin/r0572-gate0 (not in main). If R0572 does not merge first, the letter and A3.11's quoted sentence change (A4's header).
    O6 Gate 3 reads, and the spec does not guess: J_HUBCHG's control-error path for a halted EP0 (KB-8.5); the err-record grammar of steps 17-19 (R0568 SPEC 7.2); the exact CMake acceptance of the probe
@@ -84,5 +84,5 @@ read no source outside the repository and the pinned text layers (ref-notes-usb/
    None for Gate 1 itself. Two things are not decidable by the session and are put as questions: D3 (hash row scope) and D4 (typing disk). The blind Gate 2 cannot ratify the wire without ADR-0093 (O1).
 
 6. WHAT THE BLIND GATE 2 SHOULD BE GIVEN
-   specs/usb_keyboard.txt, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt (with the note on A3), the ratified ADR-0090 (A1, A2), ADR-0034 A2, ADR-0086 (A3 at origin/r0572-gate0) and the sources named;
+   specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/adr_0086_a4_draft.txt (with the note on A3), the ratified ADR-0090 (A1, A2), ADR-0034 A2, ADR-0086 (A3 at origin/r0572-gate0) and the sources named;
    NOT this record's section 2-3 reasoning, nor docs/gate0_research.md's section 6.

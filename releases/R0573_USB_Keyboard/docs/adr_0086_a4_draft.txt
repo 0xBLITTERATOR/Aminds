@@ -4,7 +4,7 @@ AMENDMENT A4 (R0573) - who produces the keyboard's events and who reads rule L o
 Status: PROPOSED, draft 1 (2026-11-26), texts only, no code. DRAFTED AGAINST ADR-0086 AMENDMENT A3 AS IT STANDS ON origin/r0572-gate0 (head 43304419; docs/adr/0086-disk-menu.md, blob 30f466fcc3,
   A3 at lines 849-1000 of that file): A3 is RATIFIED (2026-11-25, "a: ratifico (Recommended)") but is NOT YET IN main (R0572 is open, in Gate 4). The letter A4 and the quoted sentence of A3.11 hold only
   if R0572 is merged first (its own sentence, A3's header: "The letter A3 assumes this amendment is ratified before Native USB Input P4's ...; the second to land takes the next letter"). If R0573 were
-  merged first, this text would be A3 and the sentence it restates (A3.11's) would not yet exist: the letter and the quoted text are then re-read at the merge (open point O5 of specs/usb_keyboard.txt).
+  merged first, this text would be A3 and the sentence it restates (A3.11's) would not yet exist: the letter and the quoted text are then re-read at the merge (open point O5 of specs/usb_keyboard.md).
   Input of the blind Gate 2 and of his ratification, BEFORE ANY CODE (Manifest 6.3: the menu's input path is a HAL boundary). Placed, once ratified, at the end of docs/adr/0086-disk-menu.md below A3,
   with the dated notes of the table below placed inline at R0573's Gate 3.
   What is his already (premises, not reopened): ADR-0086 RATIFIED 2026-11-17 with A1, A2, A3; ADR-0034 Amendment A2 (variant D) and its A2.4 (this amendment is its row d); his D2 of 2026-11-26,
@@ -22,7 +22,7 @@ ADR-0086 was written when the only producer of the keyboard's frames was the RP2
 keyboard MCU's, which "under B runs on the RP2040"), D1.6 (the firmware/Pi compatibility table and "The pair is shipped together"), D2.5 ("a Caps Lock edge only records caps_pending (the RP2040's lock
 moved)"), D2.6 ("so the guest's lock agrees with the RP2040's"), D2.7 ("RESET while open (Ctrl + both Amiga keys, detected on the RP2040)") and D2.9's property P2 ("the guest's Caps Lock equal to the
 RP2040's"). ADR-0034 Amendment A2's table A2.4 owes these to P4: "D1.6, D2.5-D2.7 and D2.9 are not annotated here (A2.4, P4)" (the annotation of D1.1 in ADR-0086 itself). R0573 adds a second producer,
-core 3's virtual keyboard MCU, behind the build option AMINDS_USB_KBD (specs/usb_keyboard.txt section 3): in that image the producer and the consumer are ONE image.
+core 3's virtual keyboard MCU, behind the build option AMINDS_USB_KBD (specs/usb_keyboard.md section 3): in that image the producer and the consumer are ONE image.
 A3.11 (R0572, ratified) says of the pair of options the drives and the native USB host: "R-XD-USBXD (analysed here): AMINDS_USB_HOST (Native USB's option, OFF by default until its P6) with
 AMINDS_EXT_DRIVES is neither designed nor measured; ... each image's rule L is read on its own and neither check is read on the other's image [INF]; so the combination is REFUSED at configure when both
 are explicit, and the computed default of the drives is OFF when AMINDS_USB_HOST is ON, until an image carrying both is planned; the second of this release and Native USB P4 to land reads rule L on it
@@ -44,20 +44,20 @@ DECISIONS
 
 A4.1 D1.1: THE USAGE-TO-MEANING TABLE (annotation; D1.1)
   The table (am_hostmap.c, usage 0x45 -> MENU = AM_PKT_HOST_MENU 0x10) is the virtual keyboard MCU's. In an image built WITHOUT AMINDS_USB_KBD the MCU runs on the RP2040 (the annotation of ADR-0034 A2
-  stands); in an image built WITH it, it runs on core 3, the table is the 256-byte hostmap cell core 0 builds before core 3 starts (specs/usb_keyboard.txt KB-4.1, KB-10.1), and the unit am_hid_report
+  stands); in an image built WITH it, it runs on core 3, the table is the 256-byte hostmap cell core 0 builds before core 3 starts (specs/usb_keyboard.md KB-4.1, KB-10.1), and the unit am_hid_report
   reads it unchanged. The detection rule, the press-only rule and the first-report rule of D1.1 and D1.3 are the units' and do not move. [REPO am_hostmap.c:18, am_kbd_state.c:97-103]
 
 A4.2 D1.6: THE COMPATIBILITY TABLE AND "THE PAIR IS SHIPPED TOGETHER" (restatement)
   The four-row table (firmware new/old x Pi image new/old) describes UART images: producer and consumer are two artifacts and can disagree. In an image built with AMINDS_USB_KBD there is no firmware: the
   producer and the consumer are one image, the HOST type and its code are the same text on both sides, and the "new/old" rows do not arise; the old-firmware and new-firmware rows remain true of the
   UART images, which remain the default until P6. The sentence "The pair is shipped together; the sitting checks it by the counters" reads, for a wire image: the sitting checks it by the same counters
-  (kbd_host, kbd_host_reserved) and by the wire's identities (specs/usb_keyboard.txt KB-13.5: wr == 5 * kb_fr; wire_rd within 4 of 5 * kbd_packets), and a reserved host code is still ignored and counted.
+  (kbd_host, kbd_host_reserved) and by the wire's identities (specs/usb_keyboard.md KB-13.5: wr == 5 * kb_fr; wire_rd within 4 of 5 * kbd_packets), and a reserved host code is still ignored and counted.
 
 A4.3 D2.5, D2.6, D2.7, D2.9: "THE RP2040'S" LOCK, RESET AND PROPERTY P2 (restatement of the producer)
   Wherever D2.5, D2.6, D2.7 and D2.9 say the RP2040's lock moved, the guest's lock agrees with the RP2040's, RESET is detected on the RP2040, or the guest's Caps Lock equal to the RP2040's, they say it of
   THE KEYBOARD MCU: the RP2040's in a UART image, the virtual MCU's on core 3 in a wire image. The rules are unchanged: the lock is the MCU's (AHRM node0175: the keyboard owns the lock and its LED);
   while the menu is open a Caps Lock edge records caps_pending and the MCU's lock keeps moving; at close the guest's lock is pushed to agree with the MCU's (D2.6); RESET closes the menu first, then passes
-  (D2.7). In a wire image the Caps Lock LED (SET_REPORT, Q8 a) follows the MCU's lock at every change, open menu or not (specs/usb_keyboard.txt KB-8.8), so the LED and the guest's lock agree again at
+  (D2.7). In a wire image the Caps Lock LED (SET_REPORT, Q8 a) follows the MCU's lock at every change, open menu or not (specs/usb_keyboard.md KB-8.8), so the LED and the guest's lock agree again at
   the close. The properties P1-P4 of D2.9 are rebuilt by T-FILTER through the wire (the wire carries the same frames; with one keyboard a drop, hence a SEQ gap, does not occur, specs KB-6.8; P3 (SEQ gaps)
   keeps its meaning for the UART images and for a wire image's drop path).
 
@@ -126,4 +126,4 @@ CONSEQUENCES
 REVISION LOG
 ------------
 
-Draft 1 (2026-11-26): this text, against A3 at origin/r0572-gate0 43304419. Companions: specs/usb_keyboard.txt, docs/adr_0090_a3_draft.txt, docs/gate1_record.txt.
+Draft 1 (2026-11-26): this text, against A3 at origin/r0572-gate0 43304419. Companions: specs/usb_keyboard.md, docs/adr_0090_a3_draft.txt, docs/gate1_record.md.

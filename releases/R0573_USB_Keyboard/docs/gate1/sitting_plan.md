@@ -5,7 +5,7 @@ BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, dopo la tua ratifi
 esecuzione con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5.
 Scritta con le risposte raccomandate a D3 (l'Oracolo di scheda con la tastiera USB a P6) e D4 (un dischetto con la Shell: il nome lo dici tu); se rispondi diversamente il foglio si rifa.
 
-UNA VISITA, DUE AVVII (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Il PC decide prima, senza la scheda (specs/usb_keyboard.txt, sezioni 14 e 17): l'anello e il filo
+UNA VISITA, DUE AVVII (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Il PC decide prima, senza la scheda (specs/usb_keyboard.md, sezioni 14 e 17): l'anello e il filo
 virtuale (pieno, vuoto, ordine, il limite di 16 byte); il filo contro la strada UART su flussi di frame registrati (stessi eventi, stessi contatori, stesso record [BI]); le richieste alla tastiera
 (SET_IDLE, SET_PROTOCOL, SET_REPORT) con le loro risposte, i STALL e i silenzi; la spia del Caps Lock con le richieste che si sovrappongono; lo stacco con un tasto premuto e a meta' richiesta; il core 3
 che muore; due tastiere; le regole del core 3 sul file dell'immagine; le immagini spente identiche byte per byte; il lettore su ogni guasto previsto. Alla scheda restano solo: i dispositivi veri
@@ -62,8 +62,8 @@ ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3a.py riceve anche le tue risposte)
    sbagliato; cattura partita tardi; il log finisce prima di due minuti |                                    |  scrivo
    senza FATAL; il log e' illeggibile (read_s3a.py esce con codice 2)    |                                    |
 - Per ogni avvio VALIDO non si ripete niente: il log dice dove si e' fermato, e ti propongo la correzione con la sua seduta.
-- Le ipotesi HK1-HK10 (specs/usb_keyboard.txt sezione 16) NON decidono l'esito da sole: ognuna esce CONFERMATA, SMENTITA o NON RAGGIUNTA. L'Oracolo con testo digitato (HK10) non si legge in R0573 (D3 a).
-- Ogni guasto previsto (35 righe, specs/usb_keyboard.txt 17.4) e' iniettato sul PC e distinto dagli altri PRIMA che l'immagine ti sia consegnata (tua regola del 2026-11-25); quelli che il log non
+- Le ipotesi HK1-HK10 (specs/usb_keyboard.md sezione 16) NON decidono l'esito da sole: ognuna esce CONFERMATA, SMENTITA o NON RAGGIUNTA. L'Oracolo con testo digitato (HK10) non si legge in R0573 (D3 a).
+- Ogni guasto previsto (35 righe, specs/usb_keyboard.md 17.4) e' iniettato sul PC e distinto dagli altri PRIMA che l'immagine ti sia consegnata (tua regola del 2026-11-25); quelli che il log non
   puo' distinguere sono dichiarati prima: la spia che riceve la richiesta e resta spenta (e' la tua risposta a decidere), la tastiera senza fili che perde un tasto per radio, il core 3 che si blocca senza
   "dead".
 
