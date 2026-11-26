@@ -1,0 +1,198 @@
+R0574 - GATE 2 BLIND ARCHITECTURE REVIEW, attempt 2
+====================================================
+
+Reviewer: a fresh Sonnet 5.5, blind (wrote none of the texts, did not do attempt 1). Worktree /home/francesco/aminds-build/r0574-gate0-wt, branch r0574-gate0, pulled (head 9f2f1737).
+Nothing built, run or measured; no board. Only this file written. docs/gate1_record.md was NOT used as evidence; every "applied" claim was checked against the texts and the code.
+
+Read: specs/usb_mouse_joystick.md rev 2 (all 855 lines); docs/adr_0090_a4_draft.txt draft 2 and docs/adr_0093_a1_draft.txt draft 2 (whole); the Release Document and docs/gate1/sitting_plan.md (by grep, the
+parts that state the verdict and the cold-boot check); docs/gate2/review_1.txt (whole). R0573 at origin/r0573-gate0: specs/usb_keyboard.md rev 5 (KB-4.1, 4.6 by grep, 6.1-6.13, 13.2-13.5),
+docs/adr_0090_a3_draft.txt draft 5 (A3.1 K1-K9, X). Code at this worktree: src/hal/usbhid/am_mouse_report.c:76-140; src/hal/rpi4/usb_worker.c:60-90, 180-262 (usbh_dead, usbh_worker_step);
+usb_enum.c:640-660 (usbh_ctl_result_retry); usb_cells.h:36-66 (stat, USB_SLOTS = 8); releases/R0568_USB_Enumeration/docs/gate4/s2b_usbh_records.txt #1-#17 (the boot's records). I did not re-open the
+HID, HUT, USB 2.0 and AHRM pages attempt 1 verified (no text citing them changed in rev 2 except the corrections noted below).
+
+
+VERDICT: PASS WITH CHANGES
+==========================
+
+No BLOCKING finding. Attempt 1's six CHANGES and eleven NOTES are applied, and applied correctly except for ONE residual hole in the new mouse pending slot (C-A, below), which is a sentence and
+one test, not a design change. One further CHANGE is an editorial corruption of the text he will ratify (C-B: A4.1's items 7-9 are interleaved). The escalation trigger is NOT hit (section 1).
+
+
+1. THE ESCALATION TRIGGER: IS usbh_ptr_hold_poll AS A STAGER AND A CALLER OF usbh_dead A CONTRACT CHANGE?
+==========================================================================================================
+
+NO. Said plainly, with the one thing the text must still say.
+
+ - R0573's K1 (A3.1) says "usbh_dead is called only from usbh_kbd_mount, usbh_kbd_unmount and usbh_kbd_report, never from a callback and never from usbh_kbd_dead's closure". Its REASON (the premise of K8's
+   acyclicity) is: usbh_dead is reached from the extern entry points that run units and publish, never from inside a callback or a dead-closure, so the only edge between usbh_dead and the glue is
+   usbh_dead -> usbh_kbd_dead / usbh_ptr_dead. usbh_ptr_hold_poll and usbh_ptr_tick are extern entry points called from the worker's step, not callbacks, and not in either dead-closure. Adding them
+   (MJ-5.3, A4.2 K1: five P5 callers) extends the LIST of callers; the property is the same word for word.
+ - What is new in kind is only that R0573's usbh_kbd_hold_poll runs no unit (it arms), while usbh_ptr_hold_poll feeds one (the parked report). K1 never said hold_poll runs no unit; the K lists are
+   lists of functions, and the unit's feed is reached by the same literal indirect targets (K2 budget of am_mouse_report_feed unchanged at 3; K8 gains the edge hold_poll -> feed -> {usbh_ptr_cb_mout},
+   MK8e covers the cycle through it; A4.2's K8 and MJ-5.7 state it). K3: hold_poll LOADS the stored callback (MJ-5.5 names it among the loaders). Stack: worker_step -> hold_poll -> feed -> cb -> packetizer ->
+   cb_tx is shorter than the report path (no usbh_pipe_event frame above it): K8's bound is not threatened.
+ - It is, like K3's, a list change with one SENTENCE re-worded: K1's "only from usbh_kbd_mount, usbh_kbd_unmount and usbh_kbd_report" becomes a list of eight. A4.2's K1 line says "gains ... as the only callers
+   beside A3's three": adequate; no further word is owed.
+ So: three tenants' worth of objects, five more callers of usbh_dead, one more K3 address, one new K8 edge, one K9 mutant: all lists. No third range, no relaxed rule, no new exception, no rule whose meaning
+ (what it proves) changes. Gate 3 stays on Sonnet. (The Gate 3 readings of MJ-18.3 (a), (k), (l) remain the places a surprise would surface; a surprise is a flag or a ratified clause, not an escalation, unless it
+ needs a third range.)
+
+
+2. ATTEMPT 1's FINDINGS, ONE BY ONE
+===================================
+
+C1  RESOLVED in design, ONE RESIDUAL (new finding C-A below). MJ-8.5 now withdraws its false sentence in terms (the floor states r->buttons, the unit's previous word: confirmed again against
+    am_mouse_report.c:132-139, where floor sets have_previous and emits r->buttons). MJ-8.10 is a complete mechanism: one slot pend[8] + pend_len; park at MJ-6.7 (d); feed in usbh_ptr_hold_poll BEFORE any
+    arm; the pipe unarmed while occupied so no later report overtakes (single TD per pipe, completions in arming order); emptied unfed at the last mouse unmount, a disarm, rule 1, DEAD (the discard happens
+    BEFORE the DEV_STATUS(0x00) is staged, MJ-6.9 and MJ-8.8: so no ghost press); pt_lost a FAIL.
+    The questions asked of it:
+    (a) Thresholds: the park test, need(mouse) and the feed test are all 15 (one number). The feed then lets the arm test see the room the feed left (MJ-8.10 (3)); if the 15 bytes the feed used leave less than
+        15, the pipe stays held and the next step retries: no deadlock, because core 0's drain does not depend on the glue.
+    (b) Feed order in usbh_ptr_hold_poll: feed (guard, publish, counters) THEN arm: correct; both before any new completion because nothing is armed while occupied.
+    (c) Emptied unfed: unmount, disarm, rule 1, DEAD: listed and each in T-PTR (MJ-13.1) and FP33; the order at the unmount (slot emptied, then the frame staged) is stated in MJ-6.9.
+    (d) Counters: pt[29] indices 0-28 count to 29 words (I recounted: 0 pt_rep ... 25 pd_map, 26 pt_park, 27 pt_unpark, 28 pt_pdrop); 29 x 4 = 116 bytes; R0573's reserved 292 - kb[21] 84 = 208; 208 - 116 = 92
+        left. 292 itself: 384 - 13*4 - 8*4 - 8 (usb_cells.h:36-66, USB_SLOTS 8) = 292: correct. The status tokens (MJ-12.3) print park=/unpark=/pdrop= from the same snapshot.
+    (e) IP10 / IP10b: both are snapshot or snapshot-against-later-snapshot forms; no live word; no word read at a different moment than another in the same identity. All three counters are incremented inside one
+        entry point with no snapshot between (usbh_publish runs from the worker's step, between entry points, and from usbh_dead). The one place a snapshot can fall inside an entry point is usbh_dead called
+        by the stage guard from hold_poll's feed: the slot is already cleared, pt_unpark (which follows the publisher's result) is not yet incremented, so the DEAD snapshot reads park - unpark - pdrop = 1 with an
+        EMPTY slot: inside IP10's {0,1}, harmless, and that line is a FAIL anyway (DEAD, a ptstage note). Not a finding; recorded (N-8).
+        IP10b's derivation: both snapshots are less than 2 s old on lines D >= 4 apart, so the true interval exceeds D - 2 >= 2 s; with pt_park equal no park happened between them; a slot occupied at L2 was
+        parked before L and stood for more than 2 s. Sound. "Fed twice" reads IP10 FAIL (park - unpark - pdrop = -1, outside {0,1}): sound.
+    (f) pt_lost: now a FAIL in IP4 and MJ-16.3, INFORMATION removed for it; pt_lost is reachable only with two mouse interfaces or a defect (the pipe is unarmed while occupied).
+    (g) FP33 / FP34 injectable and distinguishable: yes (FP33 = pt_pdrop 1 + no BTN frame after DEV_STATUS(0x00); FP34 = fed once and before the next report on the PC; "fed twice" and "left standing" by IP10 and
+        IP10b). Two caveats: N-3 (the ring level FP33 must be pre-filled to) and N-7 (FP34's "late" and "overtaken" are host-only; the reader cannot see them).
+    THE RESIDUAL (C-A): the claim "a park always opens a hold episode" is false by a race. See C-A.
+C2  RESOLVED. MJ-8.3 lists the complete moved set: kb_fr and kb_drop and the unit resync move from the publisher to the keyboard's four entry points; the publisher returns {published, dropped} (two uint32 in
+    x0 under AAPCS64: an 8-byte composite is returned in x0, no memory, no helper); kb_wr stays in the publisher (the ring's copy, shared: correct, IP1 needs it written by the last tenant); two new externs
+    (usbh_kbd_free, usbh_kbd_stage_guard); usbh_kbd_publish extern; the three are K-range non-entry functions (MJ-5.2, A4.2, A1.3 item 4). KB-6.5's guard is NOT edited (confirmed in KB-6.5: the keyboard's own
+    guard keeps am_hid_report_init(&rep)); the P5 entry points use the new helper that resets the stage without the unit: NEW-3 is not re-introduced through that door. R0573 clauses changed: MJ-18.2 (a) lists
+    KB-6.6's body, D7 items 1-2, KB-12.5's linkage and one new row, A3.1's "The K range" paragraph and U3's sentence; A1.3 item 6 repeats the list. Checked against KB-6.6 as written: "kb_fr += stage_fr" and
+    "kb_drop += stage_fr, am_hid_report_init(&rep)", "stage_n = 0": all three reappear in the keyboard's entry points in the same order relative to the stlr (after it); no snapshot can fall between the stlr
+    and the counter updates (publication is the worker's, between entry points). THE KEYBOARD'S BEHAVIOUR IS UNCHANGED: by construction as above, and by test: T-KBD-R and T-CELLS-R re-run R0573's tests on the
+    PTR-ON build unchanged (MJ-13.1). A risk to that test, not to the claim: N-6.
+C3  RESOLVED. MJ-2 lists src/hal/rpi4/usb_kbd.c, "THE ONE FILE WHERE A LINE IS CHANGED AND NOT ONLY ADDED", the #else text R0573's, the OFF image cmp-identical (MJ-3.6, MJ-3.7 and T-ID). The sentence "no line removed
+    and none changed but the named exception" names the exception. usb_cells.h's header and usb_host.h hold the declarations (MJ-2 says which header, with the Gate 3 fallback).
+C4  RESOLVED. The cold-boot identity switch is a FAIL of P5 in every place I could find it: AT-8 (specs section 14), MJ-16.3 (FAIL row "any dev record with vid=0x0738"), MJ-16.6 (the verdict table), HP2 (REFUTED =
+    a FAIL), FP21 ("the boot is a FAIL of P5"), ADR-0090 A4.1 item 9 and A4-N2, the Release Document (line 59), docs/gate1/sitting_plan.md (lines 60-62, 71). They agree. The first draft's carve-out is gone, and the
+    carve-out is offered to him as the alternative in A4.1 item 9. One more place to keep in step at Gate 3: the printed sheet's table (the sitting_plan already carries it).
+C5  RESOLVED, with one soft spot (N-4). The HP2 row no longer asks for a "gone ... detach before his unplug"; it asks for any dev record with vid 0x0738 (decidable: S2b #35) and lists the connect records on the
+    CPro's own port with no preceding disconnect (S2b #29 against #47) as evidence. The log-side cross-check of his answer 1 is added to the INVALID row. Its 2,000 ms: see N-4.
+C6  RESOLVED. MJ-6.3 now picks: a STALL is NOT retried, with the reasons (it is what usbh_ctl_result_retry does for every STALL: I read usb_enum.c:644-659 and the test is `cc != CC_STALL && C.try_ == 0u` at :652,
+    so a STALL returns -1 and the caller decides; R0573's E18 does the same; HID 1.11 Appendix G / 7.2.6 are silent on what a host does after a STALL) and the price stated (behind the TT a transaction error
+    is reflected as a STALL: one transient fault can silence the mouse for the whole session; HP1 REFUTED = a corrective release which may add one retry on STALL to BOTH E18s). Citation correct.
+    The choice is the session's and it is a single point of failure of the board's one mouse: N-5 (it is in no named-decisions list).
+N1  RESOLVED (MJ-6.3 now cites #16 and #17; verified: #16 dev speed=ls vid 0x046d pid 0xc05a, #17 if cls=3/1/2 ep=0x81 mps=4 bint=10). N2 RESOLVED (MJ-4.3 last sentence). N3 RESOLVED (MJ-6.1's closing
+    sentence says where E17 is skipped and that Gate 3 writes the exact lines). N4 no action. N5 RESOLVED (MJ-8.4 states once that every frame counter is incremented after the publisher's result, from the counts
+    it returns). N6 RESOLVED (MJ-8.6: 0.8 s at rest and 0.24 s moving: 512/630 = 0.81, 512/2,130 = 0.24; conclusion stronger, correct). N7 RESOLVED (FP8 now "stays 0": MJ-6.5 emits no repeat at mount).
+    N8 RESOLVED (answers 11 and 12 on the sheet, sitting_plan.md line 40; INVALID in MJ-16.3; FP28 amended). N9 RESOLVED through C5. N10 RESOLVED (Release Document line 60 HP1-HP10; line 5 IP10, IP10b).
+    N11 RESOLVED (MJ-8.4: the tick returns at once after usbh_dead; mutant "the tick continuing after usbh_dead" in MJ-13.2).
+
+
+3. NEW FINDINGS
+===============
+
+C-A  CHANGE. The pending slot's "a park always opens a hold episode" is false by a race; as written the mouse can be left neither armed nor held, i.e. dead, silently.
+     Location: MJ-8.10 (2) ("free < 15 is the arm test's own failure ... so a park always opens a hold episode: the pipe is HELD"); MJ-8.2 ("a mouse pipe is never armed while the pending slot is occupied
+     (usbh_ptr_arm_ok refuses it ...)"; "Otherwise the pipe record's held flag is set ..." names the free-space failure only).
+     Evidence: the room test of MJ-8.5 reads free once (ldar rd) at the top of usbh_ptr_report; the arm decision (g) is a SEPARATE call (usbh_ptr_arm_ok) with its own read. Between the two reads core 0 can
+     drain: free 14 at the room test (park), free 30 at the arm test. The free-space part of the arm test then says "arm"; only the pend_len != 0 refusal stops it, and the text does not say the refusal sets the
+     held flag or counts pt_hold. usbh_ptr_hold_poll feeds the slot independently of any held flag, but then arms only "each held pk != 0 pipe": a pipe that was refused without being marked held is never armed
+     again (after J_EPRESET, which clears held and re-arms through arm_ok, the same). The window is a few microseconds on a drain of 28,300 calls a second, rare but certain over a long session, and the failure
+     is a silently dead mouse with pt_hold, pt_lost and every identity reading healthy (pt_park = pt_unpark = 1 afterwards).
+     Required change: say in MJ-8.2 and MJ-8.10 (2) that usbh_ptr_arm_ok, when it refuses a mouse pipe because pend_len != 0, SETS the held flag (and counts pt_hold once per episode) exactly as the free-space
+     refusal does, so that every refusal is a hold and hold_poll's loop is the only way back; and replace the sentence "free < 15 is the arm test's own failure ... a park always opens a hold episode" by the
+     true one ("the occupied slot is itself a refusal of the arm test"). Add to T-PTR the interleaving (the fake core 0 advances rd between the room test and the arm test, one read apart) and to FP34 the
+     signature "the pipe neither armed nor held after the slot is fed" (killed by a mutant "arm refusal for the slot does not set held"). The same sentence applies to the J_EPRESET arm and the CC_MISSED re-arm.
+C-B  CHANGE (editorial, in the text he ratifies). ADR-0090 A4 draft 2, A4.1: item 7 is broken in two by items 8 and 9.
+     Location: docs/adr_0090_a4_draft.txt, A4.1 items 7-9 (the lines from "7. OTHER JOYSTICKS (his D1 a: ...) ... every other class 3/0/0 interface is requested as P3 requests it (rule 2 and the late drop
+     unchanged), its" through "report descriptor's bytes are WRITTEN TO THE LOG (SPEC MJ-9 ...").
+     Evidence: item 7 ends mid-sentence at "its" and its end ("report descriptor's bytes are WRITTEN TO THE LOG ... not driven (his E1 a, answered ...)") follows item 9. The redraft inserted items 8 and 9 into the
+     middle of item 7. Item 9's sentences about the carve-out are intact; item 7's "its report descriptor's bytes" are not adjacent. A ratified text with a cut sentence is the same family as attempt 1's N10.
+     Required change: restore item 7 whole and place items 8 and 9 after it; re-read A4.1 for the rest (nothing else is cut: I read items 1-6 and the section ends). This is draft 3 of A4 by the revision log.
+
+N-1  NOTE. MJ-2's row for usb_worker.c names the calls of usbh_ptr_hold_poll and usbh_ptr_tick in usbh_worker_step but not where. usbh_worker_step (usb_worker.c:180-262) has a DEAD short-circuit after each
+     phase; both calls must sit under `S.phase != USB_ST_DEAD` and, since hold_poll and tick can each call usbh_dead, the second must test the phase again (usbh_dead from hold_poll's guard, then the tick in the
+     same step: harmless only because usbh_ptr_dead has unmounted everything and the tick is idle with count 0, but the text should say it and not rely on it). One sentence in MJ-8.4 or MJ-18.3 (f).
+N-2  NOTE. MJ-8.10 (4) "WHAT IS LOST: nothing" is true of the PARKED report. While the pipe is held the device NAKs and keeps its newest report: a press and its release both falling inside one hold window
+     reach the guest as no click (the device sends the latest state, not the history). The window is the core 0's drain stall (0.24 s and more, which rule L reports) and the same exposure exists for R0573's
+     held keyboard pipe; say "nothing the glue holds is lost" and bound the device-side fold by the hold's duration.
+N-3  NOTE. MJ-8.5's last sentence ("the ONLY frames that can be dropped after their SEQ is spent are the EDGE groups ... published when free >= 5, which the arm test keeps true while a pipe is armed") is
+     true only of an ARMED pipe. A parked mouse is, by design, HELD with free < 15 and possibly < 5; an unmount in that window can drop the DEV_STATUS(0x00) group (pt_drop, a FAIL: R0573 KB-6.6 says the same of
+     a held keyboard pipe). Not a defect (the drop is counted and the bridge's gap rule clears the guest's state on the next packet), but the sentence should say "armed" and FP33's recipe must state the ring level it
+     pre-fills to: free in 5..14 (a park with the edge group still fitting); at free < 5 the case turns into FP11 and its signature changes.
+N-4  NOTE. The 2,000 ms cross-check (C5) is a declared convention and is SOUND as a one-sided INVALID rule, with one improvement worth making. Evidence it is not arbitrary: s2b_usbh_records.txt #8-#12: the
+     hub's own `dev`/`hub` records are at t=233-126, the three hub-port connects at t=234, 235, 236, i.e. the cold devices appear in the hub's first port scan; a hand cannot plug a cable in two seconds of an
+     already-running board. The soft spot: the rule is anchored to "the boot's first `port hub=0.* ev=connect`". If ALL the devices were hot-plugged late (e.g. the three plugged after the power with the
+     joystick last), the first connect is itself late and the joystick lies inside "its" two seconds of it: the cold-plug fact would read true, the enumeration would be a hot-plug, and HP2 could read CONFIRMED
+     for the wrong reason (the more costly direction). A plainer, absolute rule from the same records: the CPro's connect record must lie within the hub's initial port scan, i.e. within X ms of the hub's own
+     `hub t=` record (S2b #7 = 126; the connects follow at 234-236, 108-110 ms later); X = 2,000 is as defensible and then no state of the other devices matters. Either form is a convention; the absolute one has no
+     failure mode that can read CONFIRMED wrongly. Recommended, not required (it is the reader's INVALID row; the sitting_plan states the relative form and would be edited with it).
+N-5  NOTE. The mouse's E18 and its STALL price (C6) are decided in the specification only. Neither ADR draft mentions SET_PROTOCOL for the mouse, and neither Amends table lists R0573's KB-7.1 (the E18
+     condition gains {3,1,2}; MJ-18.2 (c) says it is "one line in A4/A1's Amends tables"). The decision is a single point of failure he should see: add it to A4's named decisions (A4-N6: "the mouse is driven only
+     if its SET_PROTOCOL(boot) completes; a STALL is not retried; the corrective release may add one retry to both E18s") and one row to A4's Amends table (KB-7.1's E18 condition, amendment). Same for KB-9.5 (DEAD
+     gains usbh_ptr_dead): A1.5 item 2 states it; add the table row.
+N-6  NOTE. T-KBD-R and T-CELLS-R "run unchanged": if R0573's tests reach usbh_kbd_publish directly (its signature changes) or read kb_fr through the publisher alone, they cannot be unedited. MJ-8.3 (6) and MJ-13.1
+     say "none is edited". If Gate 3 finds R0573's tests call the publisher by name, the resolution is a thin test-local wrapper in R0574's own tests/ (not an edit of R0573's file), and a dated note. One sentence.
+N-7  NOTE. FP34's "fed late" and "overtaken" are host-only (T-PTR); the reader sees only "left standing" (IP10b) and "fed twice" (IP10). It is not a defect, but the table says "injected on the PC with its
+     signature": the signature for those two sub-cases is the model's button word after the resume in T-PTR, not a log line. Say so in the row.
+N-8  NOTE. IP10 at a DEAD snapshot taken from hold_poll's feed (see C1 (e)) reads 1 with an empty slot. Harmless; one sentence so that the reader's author does not "fix" it.
+N-9  NOTE (carried, not new). MJ-12.3's "no main.c edit expected" depends on R0573's capture block copying the whole 384-byte stat snapshot and not only kb[21]; R0573 is not written. Gate 3 reads it
+     (MJ-18.3 (c)); if the capture is per-field, main.c gains the pt/pd words under the macro. The text says so. Nothing owed now.
+
+
+4. THE NAMED DECISIONS (item 5)
+===============================
+
+A4-N1 .. A4-N5 and A1-N1 .. A1-N5: each states the decision in plain words, the session's choice, and its reason (A4.1 item 8, item 9, A4.2 and SPEC 5.8, SPEC 19, E1; A1.4, A1.3, A1.2, A1.4 item 3,
+SPEC 19). They match the SPEC's MJ-20.3 list (i)-(ix) one to one (i = A4-N3; ii = A4-N1; iii = A4-N2; iv = A1-N1; v = A1-N4; vi = A1-N2; vii = A1-N3; viii = A4-N4/A1-N5; ix = A4-N5). Missing: the mouse's E18
+STALL price (N-5). None of them is a decision the session has already taken for him: each is stated "his to ratify or change".
+
+
+5. R0573's DEFECT FAMILIES, RE-CHECKED ON REV 2
+===============================================
+
+(a) Rules the unedited units fail: unchanged from attempt 1 (am_mouse_report.c re-read at 76-140: three calls through `out` in feed, one in floor, no static, no table; the K lists are unchanged by the
+    redraft except MK8e). The pending slot adds a feed call site in usb_ptr.o, not in a unit: K2's budget is the unit's. The parked copy is a byte loop under K5's flags (MJ-18.3 (l)). PASS.
+(b) Live-vs-snapshot identities: every P5 identity is snapshot or snapshot-against-later-snapshot (section 2 C1 (e)). No word read at a different moment than another in the same identity; no read across a
+    uart0_puts (the capture of R0573 KB-13.3 is the one the text relies on). PASS (N-9 carried).
+(c) DEAD ordering: kbd_dead, then ptr_dead, both before usbh_publish; the slot is discarded before the unmount frames are staged. PASS.
+(d) Arithmetic: 29 words, 116 of 208, 92 left; 292 = 384 - 52 - 32 - 8; 10,368 + 128 = 10,496; 630 and 2,130 B/s; 0.81 s and 0.24 s; K9: fourteen mutants listed (MK1e, 1f, 1g, 2d, 2e, 3c, 3d, 4b, 5b, 6b,
+    7e, 8c, 8d, 8e = 14) and A4.2 K9 and MJ-5.9 both say fourteen. IP10b's margins (D >= 4, true interval > 2 s) re-derived. PASS.
+(e) Citations that carry their claim: usb_enum.c:644-659 and :652 (verified); S2b #16, #17 (verified); #8-#12 for the cold burst (verified); am_mouse_report.c:132-139 (verified). The HID/HUT/USB/AHRM citations
+    are those attempt 1 opened and the redraft did not change. PASS.
+(f) Tail-call br: K2 counts both forms and K5's flag is in the list for all three new objects; the pending slot's feed from hold_poll is a new call site of the same function; PASS.
+
+
+6. SCANLINE DETERMINISM
+=======================
+
+Unchanged from attempt 1: no machine-side code changes; the only new core 0 code is boot-time (the table). The slot, hold_poll's feed and the tick run on core 3 and cross by the ring. PASS.
+
+
+THE ESCALATION TRIGGER
+======================
+
+NOT HIT (section 1). hold_poll becoming a stager and a caller of usbh_dead is a list change: five callers of usbh_dead rather than three, one new K8 edge, one more K9 mutant. No rule's meaning changes.
+
+
+WHAT FRANCESCO RATIFIES (after C-A and C-B are applied: ADR-0090 A4 draft 3 and ADR-0093 A1 draft 3; the SPEC is revision 3)
+=============================================================================================================================
+
+Texts:
+ 1. ADR-0090 Amendment A4 (draft 3 after C-B): the paragraph of rule 2 (NAMED DEVICE) in his own D1 a words, with its Amends rows; the K range's second tenant as additions to lists (A4.2); the records (A4.3).
+ 2. ADR-0093 Amendment A1 (draft 3 after C-A): the tenants, the arm test per kind, the room tests and the pending slot (A1.1-A1.3), the duties (A1.4), hot-plug and DEAD (A1.5), core 0 (A1.6), reporting (A1.7).
+ 3. The words W8 (ADR-0034 A2.4's annotation: the mouse carries the floor and the repeat; the joystick neither) and W9 (the packet contract, section 3's last paragraph: the DEV_STATUS senders).
+ 4. The ADR-0034 A2.2 (3) and A1.2 (13), (16) annotations and R0566's M6 / R0568's refusals rows (checks amended where they live).
+Named decisions, in plain words:
+ A4-N1  "Never asked" for the Competition Pro, with ONE exception: if the build's own table of the joystick is missing, the rule has no name to consult and the device is asked as today.
+ A4-N2  A cold boot in which the Competition Pro changes identity anyway FAILS this release (no carve-out), even if replugging fixes it; the next release then decides.
+ A4-N3  The mouse and joystick code joins core 3's rule set by adding to the lists (callers of usbh_dead, indirect calls, callbacks, objects), not by changing a rule or adding a third range.
+ A4-N4  The conventions the project already carried and he owns: mouse resolution 1000, the hat's direction origin, the quarter-travel threshold, the first two buttons, which port is mouse and which joystick.
+ A4-N5  The price of his E1 a: only the Competition Pro is driven; other joysticks are counted and their descriptors written to the log; they are owed by a later release before the milestone closes.
+ A1-N1  The mouse keeps the 8 ms button refresh and the once-a-second attach repeat on a link that cannot lose a byte (630 bytes a second), because A2.2 (3) says "the same events".
+ A1-N2  The shared publisher is changed in full (it no longer counts or resyncs for the keyboard; it returns what it published and dropped; two helper functions) and the keyboard's behaviour is proved unchanged
+        by re-running R0573's tests.
+ A1-N3  A mouse report that finds no room is PARKED and fed later, not discarded (a discard could leave a button stuck). [add, after C-A: and the pipe is held whenever the slot is occupied]
+ A1-N4  The joystick has neither refresh nor repeat (A2.2 (3) and the RP2040's code say "pointing"; A1.2 (13), (16) say "a device": the discrepancy is named).
+ A1-N5  The inherited conventions again (same as A4-N4).
+ To add (N-5): the mouse is driven only if SET_PROTOCOL(boot) completes; a STALL is not retried; a single transient fault can silence the mouse for a session (a corrective release may add one retry).
