@@ -1,0 +1,142 @@
+R0572 - CONTROLLO DELLE DOMANDE sul foglio di esecuzione docs/gate4/run_sheet.txt (branch r0572-gate0, head bb597980)
+Controllore: agente nuovo, che non ha scritto il testo (regola di Francesco 2026-11-25). Nessuna build, nessun test, nessuna scheda: lettura dei sorgenti e sha256 delle cartelle consegnate.
+Fonti: docs/gate1/sitting_plan.txt (rev. 4), docs/gate3_record.txt, docs/gate3/{images_build,cck_structure_verify,rule3_injections}.txt, tests/target/read_sitting_r0572.py,
+tools/board_compare{,_exit}.sh, src/hal/rpi4/{CMakeLists.txt,am_disk_menu.c}, specs/external_drives_menu.txt, /home/francesco/aminds-target-images/.
+
+VERDETTO: il foglio e' quasi tutto esatto (cifre, sha256, nomi, tasti, token, ordine 1-2-4-3, righe del lettore), con UNA cifra SBAGLIATA, UNA premessa
+OBSOLETA (immagini "non consegnate"), UNA omissione che rende ambiguo un passo (il file di DF0 cambia tra l'avvio 1 e il 2), il rientro r0565 mancante,
+e una forma troppo lunga per un non sviluppatore. Correzioni qui sotto; il foglio corretto e' in fondo.
+
+A. VOCE PER VOCE (claim / fonte / verdetto)
+ 1. Immagini costruite dal commit 4aae81fe39765ec, testi rev. 4, ciascuna costruita due volte identica | images_build.txt:1-2,6-7; gate3_record.txt:10 | CORRETTO
+ 2. F: kernel8-r0572-f.img sha256 6366562a...8edd, 991.356 B, ELF 5f0625d1...1132 | ls/sha256sum della cartella consegnata; images_build.txt:2,5 | CORRETTO
+ 3. F config.txt 2087f0ac...321e | sha256sum -c / SHA256SUMS della cartella | CORRETTO
+ 4. H: kernel8-r0572-h.img 868f052f...0b8a, 995.936 B, ELF 12cd37ca...4a47; config.txt d6b8f04b...8110 | idem; images_build.txt:6,10 | CORRETTO
+ 5. kernel= nei config.txt: F "kernel8-r0572-f.img", H "kernel8-r0572-h.img" | config.txt riga 15 di ciascuna cartella | CORRETTO
+ 6. Cartelle kernel8-r0572-f/ e kernel8-r0572-h/ (un config.txt + un .img + SHA256SUMS ciascuna) | /home/francesco/aminds-target-images/ | CORRETTO nei nomi
+ 7. "Le immagini sono in /home/francesco/aminds-build/r0572-images/ ... non le ho messe li'" | le cartelle sono GIA' in /home/francesco/aminds-target-images/ (cmp identiche a quelle di build) | SBAGLIATO (obsoleto): la consegna e' fatta
+ 8. Banner F "r0572-f [... disk-menu=on ext-drives=on disk=Wb13_1.adf]" | CMakeLists.txt:458,468 (ordine dei token); strings sul .img: "... disk-menu=on ext-drives=on disk=Wb13_1.adf" | CORRETTO
+ 9. Banner H "... ext-drives=on disk=Wb13_1.adf board-hash=on id=4aae81fe3976..." | CMakeLists.txt:440 (board-hash=on id=), images_build.txt:12 (id 4aae81fe39765ece6a64...) | CORRETTO
+10. Ordine degli avvii 1, 2, 4, 3; due kernel (F: 1 e 3; H: 2 e 4); UNA modifica della scheda dopo l'avvio 2 | sitting_plan.txt:14-16 | CORRETTO. Perche' questo ordine (il foglio non lo dice,
+    e andrebbe detto in una riga): 1 e 2 vogliono la scheda SENZA drives.txt, 4 e 3 CON; l'avvio che SCRIVE (3) e' l'ultimo, cosi' il dischetto di DF1 dell'avvio 4 (NAME) non e' stato toccato
+    (il confronto dell'avvio 4 e' valido solo se NAME e' quello originale); F e H sono due kernel, quindi l'ordine 1,2,4,3 costa un solo drives.txt aggiunto.
+11. Nomi log r0572_c1_f_spooky.log, r0572_c2_h_wb13.log, r0572_c4_h_wb13_df1.log, r0572_c3_f_wb13_df1.log | sitting_plan.txt:24-47 | CORRETTO
+12. Avvio 1: F12 verso il trentesimo secondo; poi F2, F3, F4, F1 un tasto al secondo; poi F12 | sitting_plan.txt:26-33 | CORRETTO
+13. Avvio 1: regola L in ogni finestra, lead_min_us >= -5.000 us, throttled 0 | read_sitting_r0572.py:20,95-98 (fallisce se lead_min_us < -5000 o throttled != 0) | CORRETTO
+14. Avvio 1: riga "[XD] drives.txt: absent - profile a500_pal" | read_sitting_r0572.py:72 | CORRETTO
+15. Avvio 1: "righe SD prima del banner" | il lettore cerca "[R0463] sd: fw=" e "sd: init ok base=" DOPO il banner dell'immagine e PRIMA della prima riga "[R0449 KS] t=" (:49-56); il piano dice "prima del banner di Kickstart" | AMBIGUO: sono prima della riga [R0449 KS], non prima del banner dell'immagine. Non e' cosa sua: toglierla dal foglio.
+16. Avvio 1: menu aperto e chiuso | lettore :99-103 ("[R0564] menu opened/closed at field") | CORRETTO
+17. Avvio 2 e 4: lettore con board_compare (EXIT 0 = PASS, 1 = FAIL, 2 = rifiutato, 3 = catture danneggiata) | :105-117 | CORRETTO
+18. Avvio 4: board_compare con l'ADF di NAME; "oracle fnv NAME" per --name-fnv | board_compare.sh:10,22,142 ("oracle fnv"); lettore :89-92 | CORRETTO
+19. Comando board_compare_exit.sh CAPTURE ROM ADF [DF1_ADF] (avvio 4: $ROM $WB NAME.adf, DF1 = NAME: board_compare.sh:3,9-11; il foglio originale e' esatto), variabili REFEXPORT_XD e ORACLE | board_compare_exit.sh:2,11-13; board_compare.sh:424 | CORRETTO
+20. ROM /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; HOST=/home/francesco/aminds-build/r0572-images/host-build (oracle, refexport_xd, refexport_new) | ls: esistono | CORRETTO
+21. Il lettore stampa "BOOT n PASS" / "BOOT n FAIL (...)" / "BOOT n INVALID (...)", exit 0 / 1 / 3 | read_sitting_r0572.py:147-150 | CORRETTO
+22. "62 casi, 62 classificati come dichiarato" | rule3_injections.txt:ultima riga "62 injections, 62 classified as declared, 0 wrong" | CORRETTO
+23. Elenco NON SEPARABILE (sha della cartella; corrente/cavo/scheda = una classe BOOT-NOT-COMPLETED; log vuoto = log tardivo; copia dell'avvio 3 mai partita; le sue risposte) | rule3_injections.txt "NOT SEPARABLE" | CORRETTO
+24. Regola di ripetizione: invalido si ripete UNA volta per causa diversa; FAIL non si ripete | sitting_plan.txt:99-101 | CORRETTO
+25. Premessa "boot 1 e' la riga Spooky Town perche' check_cck_structure.sh --verify legge DIFFERS" | cck_structure_verify.txt:7 e ultima riga; gate3_record.txt:9 (sezione 9); ADR-0023 D-A3.8 punto 4 | CORRETTO
+26. "SC1 enter_one_cck.part.0: 2800 -> 3128 istruzioni" | cck_structure_verify.txt:7 | CORRETTO
+27. "SC2 tre funzioni cambiate" | cck_structure_verify.txt:10,13; gate3_record.txt:9 | SBAGLIATO: sono DUE (am_bus_instruction_boundary.constprop.0, 1 istruzione; bus_den_hand_over.lto_priv.0, 20). Le altre otto SC2 sono SAME.
+28. Il "[confronto] base": r0565 c3 (Spooky), non e' citato nel foglio | cck_structure_verify.txt:1-3 | OK, non serve a lui.
+29. Rientro "kernel8-r0569-shipped/ (daf1645b...)" | sha256sum: daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a | CORRETTO. Manca il secondo rientro kernel8-r0565-shipped/ (sha 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d): regola di seduta
+30. "l'immagine di oggi (r0569) ignora drives.txt" | sitting_plan.txt:92-93; gate3_record.txt:12 (la r0569 e' OFF-identica) | CORRETTO
+31. Avvio 3, passo a: F12 apre su F1; F2 mostra NAME; F3 e F4 "not connected (/aminds/drives.txt, then restart)" | am_disk_menu.c:635 (il testo e' "DFk: not connected (/aminds/drives.txt, then restart)") | CORRETTO
+32. Passo c2: lampeggio ARANCIONE (pieno bianco / puntinato arancione) sulla scheda non scelta; BLU sulla scelta; ~6 lampeggi/s, 12 cambi/s | spec 7.4 righe 293-295, 326-332: mezzo periodo 4 campi = 79,9 ms, 12,5 cambi/s, 6,3 lampeggi/s | CORRETTO (approssimazione dichiarata dalla spec)
+33. D: copia di un altro ADF rinominata, >= 100 KB liberi, formato AmigaDOS, l'unico che si scrive | sitting_plan.txt:56-59 | CORRETTO
+34. drives.txt: due righe esatte "external 1" e "df1 <NAME>", ASCII, LF; NAME esatto, gia' in /aminds/disks, DIVERSO da quello di DF0 | sitting_plan.txt:50-55; ADR-0092 D7.3 | CORRETTO
+35. "UNA modifica della scheda (dopo l'avvio 2)" | ma i file di DF0 sono DUE diversi: i due kernel hanno entrambi "disk=Wb13_1.adf" (banner, riga 8-9 qui sopra) e il lettore impone --df0 Wb13_1.adf in tutti gli avvii.
+    Avvio 1 vuole la copia di Spooky Town in /aminds/disks/Wb13_1.adf, avvii 2-3-4 quella del Workbench 1.3 con lo stesso nome | UNSUPPORTED/AMBIGUO: il foglio dice "UNA modifica" ma tra 1 e 2 il contenuto di
+    Wb13_1.adf cambia e non lo dice. Va scritto (correzione 3).
+36. sha256 "da controllare sulla scheda: sha256sum della cartella copiata" | il Pi non puo' calcolare sha256; ogni cartella ha SHA256SUMS | AMBIGUO: si controlla sul PC, `sha256sum -c SHA256SUMS`, PRIMA di copiare sulla scheda (correzione 4)
+37. Come si cattura il log (UART) e dove va (logs/ del repo) | il foglio dice solo "nome log" | AMBIGUO per un non sviluppatore: dire che i log vanno in logs/ con questi nomi (regola di seduta); il modo di catturare e' quello delle sedute precedenti (non riscritto qui)
+38. I comandi del lettore si lanciano da /home/francesco/aminds-build/r0572-gate0-wt (il lettore sta solo su questo branch fino al merge; ROOT e' calcolato dal suo percorso) | read_sitting_r0572.py:28-30 | il foglio scrive "releases/..." senza dire dove: aggiungere la cartella di lavoro
+39. Il foglio e' lungo (circa 90 righe fitte; celle della tabella di 4-5 righe) | regola "foglio corto" | TROPPO LUNGO: le righe del lettore e le cause stanno in un'appendice separata e corta; la tabella ha un esito per riga.
+40. Nulla chiede a lui di giudicare cio' che il lettore decide | righe 1-6 e "nessun rallentamento": sono solo suoi (occhio, orecchio, schermo; non nel log) | CORRETTO. Mancano pero' le istruzioni per il caso "non e' come descritto" (un passo non si verifica): rispondere "no" alla riga e continuare, non ripetere.
+
+B. CORREZIONI RICHIESTE (in ordine di peso)
+ 1. "SC2 tre funzioni cambiate" -> "SC2: due funzioni cambiate (am_bus_instruction_boundary, bus_den_hand_over)" (o togliere il dettaglio, che non serve a lui).
+ 2. Immagini: sono gia' in /home/francesco/aminds-target-images/ (togliere la frase "non le ho messe li'" e il percorso aminds-build/r0572-images, salvo per HOST).
+ 3. Dire che /aminds/disks/Wb13_1.adf e' la copia di Spooky Town per l'avvio 1 e va SOSTITUITA con la copia del Workbench 1.3 (stesso nome) prima dell'avvio 2; quindi le modifiche della scheda dopo l'avvio 1 sono due (il file di DF0 e drives.txt);
+    annotare sha256 di tutte le copie.
+ 4. sha256: `sha256sum -c SHA256SUMS` sul PC dentro la cartella, prima di copiarla; poi copiare .img e config.txt sulla partizione di boot.
+ 5. Rientro: due cartelle, kernel8-r0569-shipped (consegnata oggi) e kernel8-r0565-shipped.
+ 6. Aggiungere in una riga PERCHE' l'ordine e' 1, 2, 4, 3 (voce 10).
+ 7. Togliere "righe SD prima del banner" dalla cella dell'avvio 1 (e' del lettore, ed e' ambiguo).
+ 8. Dire dove si lanciano i comandi del lettore e che i log stanno in logs/ con i nomi della tabella.
+ 9. Per ogni "no" a una riga: si registra e si va avanti; per l'avvio 3 niente ripetizioni da parte sua.
+10. Accorciare (tabella: una riga di esito per avvio; il resto sotto).
+
+C. FOGLIO CORRETTO (italiano)
+==============================================================================================================================================================
+R0572 - FOGLIO DI ESECUZIONE DELLA SEDUTA (Gate 4, quattro avvii) - controllato dal controllore delle domande
+==============================================================================================================================================================
+Io non collego, non carico e non avvio niente: tutti i passi sulla scheda e sul Pi sono tuoi. Le immagini sono costruite dal commit 4aae81fe3976 (ogni immagine due volte, identiche byte per byte)
+e sono GIA' consegnate in /home/francesco/aminds-target-images/ (kernel8-r0572-f/ e kernel8-r0572-h/).
+
+TABELLA (ordine degli avvii: 1, 2, 4, 3)
+
+  avvio | kernel (cartella)   | nome log (in logs/)       | esito da verificare
+  ------+---------------------+---------------------------+---------------------------------------------------------------------------------------------
+   1    | kernel8-r0572-f/    | r0572_c1_f_spooky.log     | Tu: "demo come sempre, senza rallentamenti ne' crepitii si/no" e "il menu si e' aperto e chiuso si/no". Lettore: regola L, menu, scheda.
+   2    | kernel8-r0572-h/    | r0572_c2_h_wb13.log       | Niente da guardare. Lettore: board_compare (Workbench, DF0): BOOT 2 PASS o FAIL.
+   4    | kernel8-r0572-h/    | r0572_c4_h_wb13_df1.log   | Niente da guardare. Lettore: board_compare con NAME (DF1): BOOT 4 PASS o FAIL.
+   3    | kernel8-r0572-f/    | r0572_c3_f_wb13_df1.log   | Tu: sei righe si/no (sotto) piu' "nessun rallentamento e nessun crepitio si/no". Lettore: BOOT 3 PASS o FAIL.
+
+PERCHE' QUESTO ORDINE: gli avvii 1 e 2 vogliono la scheda SENZA drives.txt, il 4 e il 3 CON; l'avvio 3 SCRIVE un dischetto (D), quindi e' l'ultimo: NAME, che il 4 confronta, non e' ancora stato toccato.
+
+PRIMA DI TUTTO (sul PC)
+  - Per ogni cartella: `cd <cartella>; sha256sum -c SHA256SUMS` deve dire OK due volte (img e config.txt). Impronte:
+      F  kernel8-r0572-f.img  6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd  (991.356 byte)    config.txt 2087f0acb9ffe8d8f57cc25bad473f1f97a243f92a02152663a87d8a321ecf7e
+      H  kernel8-r0572-h.img  868f052fdf52314e94603873693b16e56827470d88df8c2696c2b35eb5f80b8a  (995.936 byte)    config.txt d6b8f04bffcc1c900ea57128513463b995769f156ee01a55e45f8889a7308110
+    (config.txt ha dentro kernel=kernel8-r0572-f.img, oppure -h.img.) Se non e' OK, non usare la cartella.
+  - Sulla scheda si copiano dalla cartella il .img e il config.txt (il config.txt sostituisce quello della partizione di boot). Banner atteso nel log: F "r0572-f [... disk-menu=on ext-drives=on disk=Wb13_1.adf]";
+    H "r0572-h [... ext-drives=on disk=Wb13_1.adf board-hash=on id=4aae81fe3976...]". Un banner diverso = avvio INVALIDO.
+  - In /aminds/disks: il dischetto di DF0 si chiama SEMPRE Wb13_1.adf (le due immagini lo cercano con quel nome): per l'avvio 1 e' la COPIA di Spooky Town; per gli avvii 2, 4 e 3 e' la COPIA del Workbench 1.3.
+    Un dischetto dati NAME (ADF gia' presente in /aminds/disks, nome ESATTO, diverso da Wb13_1.adf) e un dischetto D USA E GETTA: una copia di un altro ADF rinominata (per esempio prova_r0572.adf), con almeno 100 KB liberi,
+    formato AmigaDOS. D e' l'unico che si scrive.
+  - Annota gli sha256:  Spooky ______  Workbench ______  NAME ______  D ______ ; e `$HOST/oracle fnv NAME.adf` = ______ (serve al lettore per l'avvio 4).
+
+AVVIO 1 (immagine F; scheda SENZA drives.txt; Wb13_1.adf = Spooky Town): accendi; verso il trentesimo secondo premi F12; con il menu aperto premi F2, F3, F4, F1, un tasto al secondo circa; poi F12 per chiudere.
+  Lascia andare la demo fino in fondo e spegni. Rispondi: "demo come sempre senza rallentamenti ne' crepitii si/no", "il menu si e' aperto e chiuso si/no".
+  Questo avvio e' la riga Spooky Town richiesta da ADR-0023 D-A3.8 punto 4: il controllo di struttura (check_cck_structure.sh --verify) legge DIFFERS (SC1 enter_one_cck.part.0: 2800 -> 3128 istruzioni;
+  SC2 due funzioni cambiate; docs/gate3/cck_structure_verify.txt) e la regola L decide. Se la regola L non regge, la release torna al Gate 1.
+AVVIO 2 (immagine H; stessa scheda, MA Wb13_1.adf = COPIA del Workbench 1.3, sostituisci il file): accendi, lascia girare circa quattro minuti, spegni. Non devi guardare niente.
+PAUSA: crea /aminds/drives.txt, solo ASCII, righe terminate da LF, due righe esatte:      external 1      e      df1 NAME      (NAME esatto, maiuscole comprese). Una riga sbagliata fa rifiutare il file: il log lo dice (avvio INVALIDO, WRONG-CARD: correggi e ripeti).
+AVVIO 4 (immagine H; scheda con drives.txt; Wb13_1.adf = Workbench): accendi, circa quattro minuti, spegni. Niente da guardare.
+AVVIO 3 (immagine F; scheda con drives.txt; Wb13_1.adf = Workbench). Tastiera e mouse come al solito; F12 per il menu.
+  a. Accendi, aspetta il Workbench. F12: il menu si apre sulla scheda F1 (DF0). F2: la scheda DF1 mostra NAME. F3 poi F4: leggono "not connected (/aminds/drives.txt, then restart)".     -> RIGA 1 e RIGA 2
+  b. Su F2 scegli D con Su/Giu' e premi Invio. Il menu si chiude; sul Workbench compare il volume di D (qualche secondo).                                                                -> RIGA 3
+  c. Apri la finestra di D (doppio clic); MENTRE il drive gira (si sente, qualche secondo) premi F12 e poi F2: la spia di F2 e' ACCESA (piena), non lampeggia; si spegne quando il drive si ferma. Poi Esc.   -> RIGA 4
+  c2. Avvia con il mouse una copia che duri (per esempio trascina il cassetto "C" del Workbench su D: servono una decina di secondi o piu'). MENTRE LA COPIA GIRA premi F12: il menu si apre su F1 e la spia di F2
+      LAMPEGGIA in ARANCIONE (alterna pieno bianco e puntinato arancione, circa sei lampeggi completi al secondo). Poi premi F2: ora la spia sta sulla scheda scelta (sfondo arancione) e lampeggia in BLU (pieno e puntinato).
+      Il menu congela mouse e tastiera, la copia va avanti da sola. Poi Esc. (Se la copia finisce prima che tu apra il menu, ripeti la copia: non e' un avvio nuovo.)                                      -> RIGA 5
+  d. Guarda l'icona nelle tre forme (spenta, accesa, scrittura): forma, leggibilita', dimensione (due caselle; l'hai gia' vista sull'anteprima).                                                  -> RIGA 6
+  e. Aspetta che la copia sia finita e che il drive si fermi, poi spegni. SOLO dopo, sul PC, confronta gli sha256: D deve essere cambiato e il file copiato deve esserci. Se cambia anche Wb13_1.adf o NAME e' SOLO
+     informazione (non un FAIL); se e' cambiato Wb13_1.adf, R-XD-PERSIST non si legge da questo avvio (tua D6 a).
+  Se un passo non e' come descritto: rispondi "no" alla riga e vai avanti (non ripetere; lo registro io).
+
+LE SEI RIGHE (si/no, con una parola se no)
+  1 Il menu si apre sulla scheda F1 e F2 mostra NAME.  2 F3 e F4 leggono "not connected".  3 D e' comparso come volume sul Workbench.  4 La spia di F2 era accesa mentre DF1 girava.
+  5 La spia di F2 lampeggiava durante la copia: arancione con F1 scelta, blu con F2 scelta.
+  6 L'icona va bene (forma e leggibilita', nelle tre forme; sulla scheda scelta SCRITTURA e' blu come ACCESO e solo la forma li distingue: guarda che il lampeggio li' si veda). Se no: che cosa cambieresti.
+
+LOG: salvali in logs/ con i nomi della tabella (la cattura e' come nelle sedute precedenti, dall'accensione: un log che parte tardi e' INVALIDO).
+
+COME SI LEGGE OGNI LOG (sul PC, da /home/francesco/aminds-build/r0572-gate0-wt; il lettore e' releases/R0572_External_Drives_Menu/tests/target/read_sitting_r0572.py; criteri scritti prima nel piano)
+  HOST=/home/francesco/aminds-build/r0572-images/host-build   ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom   WB=<la COPIA del Workbench: il file originale che hai copiato>
+  R="python3 -I -B releases/R0572_External_Drives_Menu/tests/target/read_sitting_r0572.py"
+  $R logs/r0572_c1_f_spooky.log --boot 1 --name r0572-f --df0 Wb13_1.adf
+  REFEXPORT_XD=$HOST/refexport_xd ORACLE=$HOST/oracle bash tools/board_compare_exit.sh logs/r0572_c2_h_wb13.log $ROM $WB > logs/r0572_c2_h_wb13.cmp.out
+  $R logs/r0572_c2_h_wb13.log --boot 2 --name r0572-h --df0 Wb13_1.adf --cmp logs/r0572_c2_h_wb13.cmp.out
+  REFEXPORT_XD=$HOST/refexport_xd ORACLE=$HOST/oracle bash tools/board_compare_exit.sh logs/r0572_c4_h_wb13_df1.log $ROM $WB NAME.adf > logs/r0572_c4_h_wb13_df1.cmp.out      (DF0 = $WB, DF1 = NAME.adf)
+  $R logs/r0572_c4_h_wb13_df1.log --boot 4 --name r0572-h --df0 Wb13_1.adf --name-diskette NAME.adf --name-fnv <oracle fnv NAME> --cmp logs/r0572_c4_h_wb13_df1.cmp.out
+  $R logs/r0572_c3_f_wb13_df1.log --boot 3 --name r0572-f --df0 Wb13_1.adf --name-diskette NAME.adf --drive-d D.adf
+  Esiti: "BOOT n PASS" / "BOOT n FAIL (causa)" / "BOOT n INVALID (causa)" (exit 0 / 1 / 3). INVALID = non conta, si RIPETE (una volta per ogni causa diversa; se la STESSA causa non legata ai tempi invalida due volte mi fermo e ti chiedo).
+  FAIL = valido e fallito: non si ripete per vedere se passa. Le cause e le firme: docs/gate3/rule3_injections.txt (62 casi, 62 classificati come dichiarato).
+
+NON SEPARABILE (scritto prima, regola 3): l'impronta della cartella (non e' nel log: la controlli tu prima); corrente/cavo/scheda staccati (una classe: BOOT-NOT-COMPLETED); log vuoto o partito tardi (una classe: CAPTURE-LATE);
+  una copia dell'avvio 3 mai partita, senza richiesta ne' errore di scheda (la decide il tuo "no" alla riga 3); le tue risposte.
+
+RIENTRO: se qualcosa non va, rimetti sulla scheda kernel8-r0569-shipped/ (l'immagine consegnata oggi, sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a), o, se serve ancora indietro, kernel8-r0565-shipped/ (84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d).
+  Entrambe ignorano drives.txt; restano in /home/francesco/aminds-target-images/ e non si toccano.
+DOPO LA SEDUTA: sha256 dei dischetti (Spooky, Workbench, NAME invariati; D cambiato), i log con questi nomi, i verdetti dei lettori. Se tutto regge e l'icona e' approvata, il Gate 5 propone il congelamento.
