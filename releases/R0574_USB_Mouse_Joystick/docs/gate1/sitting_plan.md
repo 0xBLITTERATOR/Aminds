@@ -1,4 +1,4 @@
-R0574 - PIANO DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - BOZZA del Gate 1, rifatta dopo il Gate 2 cieco, tentativo 1 (2026-11-26)
+R0574 - PIANO DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - BOZZA del Gate 1, rifatta dopo il Gate 2 cieco, tentativi 1 e 2 (2026-11-26)
 ============================================================================================================
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, dopo la tua ratifica dei testi (dopo il Gate 2 cieco) e dopo che R0573 e' congelata e unita a main; il Gate 3 scrive il foglio di esecuzione con i
@@ -61,7 +61,7 @@ lui "rd=named" al primo enumerare e nessun dispositivo con vid 0x0738 in tutto l
 richiesta cambiava 4 volte su 4), il log stampa il suo descrittore (il joystick resta muto finche' non lo riattacchi) e l'ipotesi HP2 risulta SMENTITA: e' una scoperta, non un tuo errore, MA L'AVVIO NON PASSA (il joystick
 morto al primo enumerare di ogni avvio e' proprio il caso che la regola doveva evitare, ed e' peggio del Pico di oggi: ADR-0090 A4.1 punto 6 (d); la tua N4 a chiede il joystick). Anche se ricollegandolo poi funziona, la
 risposta di questa seduta e' proprio quella, e la release successiva decide. CHE IL JOYSTICK ERA COLLEGATO PRIMA DI ACCENDERE lo controlla anche il log, non solo la tua risposta 1: il suo primo enumerare deve cadere nella
-raffica iniziale di tutti i dispositivi (entro 2 secondi dal primo collegamento di una porta dell'hub); se cade dopo, e' un collegamento a caldo e l'avvio e' INVALID per questa prova.
+raffica iniziale di tutti i dispositivi (entro 2 secondi dal record dell'hub stesso, la riga "hub t=..." dell'hub a cui e' attaccato; nella seduta S2b i collegamenti arrivarono 108-110 ms dopo quel record); se cade dopo, e' un collegamento a caldo e l'avvio e' INVALID per questa prova.
 
 ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py riceve anche le tue risposte)
   quello che stampa read_s3b.py + quello che dici tu                    | che cosa e'                         | dopo

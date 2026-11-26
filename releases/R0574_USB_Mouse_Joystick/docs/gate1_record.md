@@ -193,3 +193,44 @@ OPEN POINTS OF THIS REDRAFT
   3. The pending slot adds usbh_ptr_hold_poll to the callers of usbh_dead (a list entry). It is a list change by the milestone's own test; the blind Gate 2 should confirm.
   4. The names T-KBD and T-CELLS, KB-6.5, KB-6.6, KB-12.5, KB-13.2 and U3/A3.1's sentence are R0573's at head 85b39078; if R0573's Gate 3 moves them, the re-base note (MJ-18.1) re-reads these clauses.
   5. Nothing was built or run; the pt[29] arithmetic (116 of 208 bytes) and the reader's new rows are hand-derived.
+
+
+AFTER GATE 2 ATTEMPT 2 (2026-11-26)
+===================================
+Review: docs/gate2/review_2.txt (a fresh blind Sonnet 5.5): PASS WITH CHANGES; no BLOCKING finding; the escalation trigger NOT hit (hold_poll as a stager and a caller of usbh_dead is a list change: five callers of usbh_dead,
+one new K8 edge, one K9 mutant). Result: spec revision 3, ADR-0090 A4 draft 3, ADR-0093 A1 draft 3. Each finding was checked against the code or the texts before it was applied; no code was written, built or run.
+
+  C-A  CONFIRMED and APPLIED. Checked: MJ-8.5 reads free once at the top of usbh_ptr_report and the arm decision (g) is a separate call (usbh_ptr_arm_ok) with its own read, so core 0 can drain between the two (free 14 at the park,
+       30 at the arm test); the only refusal left is pend_len != 0, which MJ-8.2 did not say sets held, and hold_poll arms held pipes only. APPLIED: MJ-8.2 (every refusal of the arm test is a hold, the occupied slot included, with
+       the race as the reason, and the three arm sites), MJ-6.7 (d), MJ-8.10 (2) (the false sentence "a park always opens a hold episode" is replaced by "the occupied slot is itself a refusal of the arm test" and its withdrawal
+       recorded in the text), ADR-0093 A1.2 items 1-2 and A1-N3; T-PTR's interleaving case (the fake core 0 advances rd one read apart, at the arm after a report, after CC_MISSED and after J_EPRESET); FP34's new signature and
+       the mutant "the arm refusal for the occupied slot does not set held" (MJ-13.2).
+  C-B  CONFIRMED and APPLIED. Checked: A4 draft 2's item 7 ended at "its" with the rest of the sentence after item 9. Restored: item 7 whole, then items 8 and 9 (their words unchanged). The rest of A4.1 re-read: nothing else is cut.
+  N-1  APPLIED. Checked against src/hal/rpi4/usb_worker.c: usbh_worker_step runs from :183, the guard's usbh_dead(USBH_WHY_GUARD) is at :222 and the once-a-second block at :225. MJ-8.4 now states the places: after the guard and after
+       R0573's usbh_kbd_hold_poll, before :225; (1) hold_poll under S.phase != USB_ST_DEAD, (2) the tick under its own S.phase != USB_ST_DEAD test, which is NOT redundant (hold_poll's stage guard can call usbh_dead); the DEAD
+       tick is harmless (count 0) but the text does not rely on it. A mutant for the missing second test is added. MJ-2's row for usb_worker.c points to it; A4.2 K1 and A1.4 item 1 carry a clause. The exact lines after R0573's code are a
+       Gate 3 reading (MJ-18.3 (f)); R0573's text says "each step" and no line.
+  N-2  APPLIED. "WHAT IS LOST: nothing" is replaced by "nothing the glue holds": while the pipe is held the device NAKs and keeps only its newest report, so a press and its release inside one hold window fold on the device into no
+       click; the window is the drain's stall (0.24 s and more, MJ-8.6) and the same exposure exists for R0573's held keyboard pipe; said plainly in MJ-8.10 (4), the reader's INFORMATION row (MJ-16.3), ADR-0093 A1.2 item 2 and A1-N3's price.
+  N-3  APPLIED. The edge-group claim (MJ-8.5, A1.2 item 2) now says "armed" and states that a held pipe, a parked mouse above all, can have free < 5 and drop DEV_STATUS(0x00) at an unmount (pt_drop, a FAIL, as R0573 KB-6.6 says of a
+       held keyboard pipe); FP33's recipe is stated to pre-fill the ring to free 5..14 (below 5 the case is FP11's). FP33's own row (MJ-16.4) carries the ring level.
+  N-4  APPLIED (the recommended absolute anchor). The cross-check of MJ-16.3 is now: the CPro's first connect record on its hub port lies more than 2,000 ms after the `hub t=` record of that same hub. Checked in S2b: the hub's record
+       is #7 `hub t=126 slot=0` and the three first connects #10-#12 are at t=234, 235, 236, 108-110 ms after it. It is one-sided (it can only raise INVALID, never CONFIRMED); with no hub parent it is not applied. The sitting plan
+       (docs/gate1/sitting_plan.md line 64) is edited in step.
+  N-5  APPLIED. A4.5 and the named decision A4-N6 (the mouse is driven only if SET_PROTOCOL(boot) completes; a STALL is not retried; one transient fault behind the TT can silence the mouse for the session; a corrective release may add one
+       retry to both E18s), with a row in A4's Amends table for R0573's KB-7.1/KB-7.5 E18 condition; the Amends row for KB-9.5 (DEAD gains usbh_ptr_dead) is in A1's table; MJ-20.3 gains (x). The spec cited an "A4.5" for the acceptance
+       (MJ-20.3 (iii)) which did not exist: corrected to A4.1 item 9 (the new A4.5 is the SET_PROTOCOL).
+  N-6  APPLIED. Checked R0573's text (specs/usb_keyboard.md rev 5 at origin/r0573-gate0, KB-14.1, KB-12.5): T-KBD "the glue against R0568's fake xHCI ... extended with a keyboard device", T-CELLS "the ring's protocol on a two-phase model,
+       kbt's magic protocol, stat.kb's seqlock"; the only place the publisher is NAMED is KB-12.5's ELF check (a noinline function named usbh_kbd_publish, which the check reads, it does not call). Neither text says a test calls it; the tests are not
+       written. MJ-13.1 now says what "re-run unchanged" means (the files are not edited, their assertions hold) and the resolution if Gate 3 finds a call by name or a read of kb_fr through the publisher alone: a thin test-local wrapper in
+       R0574's own tests/ and a dated note he ratifies (also A1.3 item 5).
+  N-7  APPLIED. FP34's row declares "fed late" and "overtaken" host-only (no log signature; the model's button word and the frame order in T-PTR) and the reader's two signatures (IP10b "left standing", IP10 "fed twice").
+  N-8  APPLIED. A sentence under IP10 (MJ-12.4) and in A1.2 item 2: a DEAD snapshot taken inside hold_poll's feed reads 1 with an empty slot, inside {0, 1}, and that line is a FAIL anyway.
+  N-9  APPLIED. MJ-12.3, MJ-2's main.c row and MJ-18.3 (c): "no main.c edit expected" depends on whether R0573's capture block (KB-13.3: "the stat snapshot (the seqlock, retried until stable)") copies the whole 384-byte snapshot
+       or the kb words one by one; if per-field, main.c gains the pt and pd reads in the same block under the macro (a dated note); a Gate 3 reading. A1.7 says the same.
+
+THE 2,000 ms CROSS-CHECK: adopted as the reviewer recommended (absolute anchor on the hub's `hub t=` record). A1/A4 do not cite the figure; the spec (MJ-16.3), the sitting plan and the ratification sheet do.
+
+COUNTS AFTER THIS REDRAFT
+  Failure modes FP1-FP34 unchanged in number (FP34's text and FP33's recipe extended); NOT SEPARABLE unchanged. K9 mutants: fourteen new (unchanged: the two added mutants are P5's own, MJ-13.2, not K9's). Named decisions: ten in the
+  spec's MJ-20.3 ((i)-(x)); A4-N1..N6 and A1-N1..N5 in the drafts.

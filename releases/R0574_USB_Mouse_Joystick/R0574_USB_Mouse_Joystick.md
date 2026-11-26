@@ -1,11 +1,11 @@
 R0574 - NATIVE USB INPUT, P5: THE MOUSE AND THE JOYSTICK END TO END (the pointing and switch glue on core 3, the three families on one virtual wire, the Competition Pro's identity)
 ==================================================================================================================================================================================
 
-Status (2026-11-26, Gate 0 DONE; Gate 1 redrafted after the blind Gate 2 attempt 1 (PASS WITH CHANGES), awaiting Gate 2 attempt 2): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md and his
-answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.md revision 2 (MJ-n.m, IP1-IP9, IP10 and IP10b,
+Status (2026-11-26, Gate 0 DONE; Gate 1 redrafted after the blind Gate 2 attempts 1 and 2 (both PASS WITH CHANGES), awaiting his ratification): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md and his
+answers docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"); Gate 1: the specification specs/usb_mouse_joystick.md revision 3 (MJ-n.m, IP1-IP9, IP10 and IP10b,
 HP1-HP10, FP1-FP34), docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1/domande.md (one question, E1), docs/gate1/sitting_plan.md, docs/gate1_record.md (the coordinator renames .txt to .md).
 Branch r0574-gate0 from origin/main c9c4d50d. DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0 head 85b39078 (spec rev 5, ADR-0093 draft 5, ADR-0090 A3 draft 5). No src/ change; nothing built,
-run or verified; nothing on the board. Next: a blind Gate 2 attempt 2 (a fresh Sonnet) on spec revision 2 and the ADR drafts 2 (A4, A1), his ratification of A4, A1 and the specification's choices BEFORE ANY CODE (ADR-0034
+run or verified; nothing on the board. Next: his ratification of spec revision 3 and the ADR drafts 3 (A4, A1), of A4, A1 and the specification's choices BEFORE ANY CODE (ADR-0034
 A2.4); Gate 3 is cut from main only after R0573's freeze-merge, with a re-base note.
 
 Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P5 of six (Roadmap v2.4 section 9B). Release numbers are one sequence across the open milestones: R0566 P1, R0567 P2, R0568 P3, R0569-R0572 External
@@ -69,8 +69,8 @@ DEPENDENCIES (docs/gate0_research.md section 5)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a, E1 a applied); REDRAFTED the same day after Gate 2 attempt 1: spec revision 2, ADR-0090 A4 draft 2, ADR-0093 A1 draft 2 | Sonnet 5.5 | specs/usb_mouse_joystick.md, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.md, docs/gate1/ |
-| 2 blind review, ratification | attempt 1 PASS WITH CHANGES (docs/gate2/review_1.txt: C1-C6, N1-N11); attempt 2 pending | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
+| 1 specification | DONE as drafts 2026-11-26 (his D1 a, D2 a, E1 a applied); REDRAFTED the same day after Gate 2 attempt 1 (rev 2, drafts 2) and narrowly after attempt 2 (spec revision 3, ADR-0090 A4 draft 3, ADR-0093 A1 draft 3) | Sonnet 5.5 | specs/usb_mouse_joystick.md, docs/adr_0090_a4_draft.txt, docs/adr_0093_a1_draft.txt, docs/gate1_record.md, docs/gate1/ |
+| 2 blind review, ratification | attempt 1 PASS WITH CHANGES (docs/gate2/review_1.txt: C1-C6, N1-N11); attempt 2 PASS WITH CHANGES (docs/gate2/review_2.txt: C-A, C-B, N-1..N-9; applied in revision 3 and drafts 3); his ratification pending | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0573's freeze-merge | Sonnet | docs/gate3_record |
 | 4 acceptance (host + S3b) | - | Sonnet; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
