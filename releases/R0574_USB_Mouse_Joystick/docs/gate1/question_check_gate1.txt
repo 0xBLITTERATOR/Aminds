@@ -1,0 +1,101 @@
+R0574 Gate 1 - QUESTION CHECK of E1 (docs/gate1/domande.md), 2026-11-26
+Checked by a fresh agent that did not write it, from the sources at the worktree (main c9c4d50d + the Gate 1 commits). domande.md not edited.
+
+VERDICT: NOT READY AS WRITTEN. Two substantive defects (items 9, 11) and several plain-language ones. The facts about the receiver, the
+descriptors and the log are right. A corrected E1 is at the end.
+
+PER CLAIM
+ #  claim                                                       source                                                      verdict
+ 1  Pico reads the descriptor of every 3/0/0 interface and      firmware/rp2040/src/main.c:310-356: the else branch        CORRECT. The branch is "protocol not keyboard, not
+    drives it if accepted                                       (proto NONE) calls am_hid_descriptor_walk, then mount_add   mouse", i.e. every such interface of every device.
+ 2  Acceptance: hat or X/Y pair, and >= 2 buttons               src/hal/usbhid/am_hid_descriptor.h:114-122                  CORRECT (":119-122" is the "NEVER GUESSES" sentence).
+ 3  The read does not look at what the interface is for         same lines + spec MJ-7.12                                   CORRECT (fields only).
+ 4  Pi today: a 3/0/0 interface is counted and dropped (R0568)  src/hal/rpi4/usb_enum.c; spec MJ-7.4 (pd_other++ "as P3     CORRECT in substance, but the question cites no file for
+                                                                ships it", R0573 KB-6.10); R0568 spec usb_host.md           it. usb_enum.c has no 3/0/0 test at all in R0568's file
+                                                                                                                            (the arm/count/drop is generic); the 3/0/0 wording is R0574
+                                                                                                                            spec MJ-7.4/7.12, which states "As today means ... count
+                                                                                                                            and drop" (spec :349). Cite that, not R0568.
+ 5  His D1 a text: "gli altri joystick come oggi, piu' i byte   docs/gate0/risposte.md:9                                     CORRECT in words (accents aside). Full option text:
+    del descrittore scritti nel log"                                                                                        "Il Pi non chiede mai il descrittore a quel joystick, nemmeno
+                                                                                                                            al primo avvio: resta 0079:181C con il descrittore salvato,
+                                                                                                                            come fa oggi il Pico (C-PAD3, e la tua Q6 a: \"...lo
+                                                                                                                            Speedlink Competition Pro con il suo descrittore salvato\").
+                                                                                                                            Cambia una regola ratificata (ADR-0090 A2.1 regola 2) con un
+                                                                                                                            dispositivo nominato; gli altri joystick come oggi, piu' i
+                                                                                                                            byte del descrittore scritti nel log. Prezzo: ..."
+                                                                                                                            "oggi" appears twice in the option, the first time meaning
+                                                                                                                            the Pico. See item 10.
+ 6  Receiver 3151:4011: two non-boot 3/0/0 interfaces,          s2b_usbh_records.txt #21,#22 (hid if=1 rdlen=177, if=2      CORRECT (if0 is 3/1/1, rdlen 59). The question cites only
+    descriptors 177 and 20 bytes                                rdlen=20), #24-#26 (cls 3/1/1, 3/0/0, 3/0/0)                s2b_record.md, which does not list them: cite the records
+                                                                                                                            file #21-#26.
+ 7  They sent no reports at S2b                                 s2b_usbh_records.txt epst #81-#94: dci=5, dci=7 n=0 at      CORRECT (dci 3 = if0 n=138). Not stated in s2b_record.md.
+                                                                t=360000..480000                                            (Whether they ever do under typing is not known.)
+ 8  0738:2217: "only length 49 and a sum"                       s2b_usbh_records.txt #34: rdlen=49 rdsum=0x000009a8          CORRECT. Same for the receiver: no descriptor bytes on
+                                                                                                                            record for either.
+ 9  "(b) ... guida come joystick la prima accettata, come il    src/hal/usbhid/am_hid_descriptor.c:155-180 (the walk zeroes WRONG about the Pico. The Pico has ONE g_pad_map
+    Pico"; "lo stato del joystick, nel Pi come nel Pico, e'     the map first, every call); main.c:64-65, 347-348, 400-406  (main.c:65) and walks EVERY 3/0/0 interface into it. Each
+    UNO solo: se un'interfaccia che non e' un joystick venisse                                                              walk first sets ok=false and clears the map; so a LATER
+    accettata, potrebbe occupare il posto"                                                                                  interface wipes or replaces the map of a joystick already
+                                                                                                                            mounted: the Pico takes the LAST interface walked, not the
+                                                                                                                            first accepted, and a rejected later interface can silence
+                                                                                                                            a working joystick. The state is one in both (g_pad_sw :66;
+                                                                                                                            spec MJ-20.2 "one pad state"): that part is CORRECT. So
+                                                                                                                            (b) as worded ("first accepted, like the Pico") describes
+                                                                                                                            neither the Pico nor a design; it is the Pi's possible
+                                                                                                                            rule under b, to be stated as such. (The receiver, plugged
+                                                                                                                            beside a joystick on the Pico, is the same hazard today.)
+10 Premise: his D1 a leaves "other joysticks" open            risposte.md:9 vs spec :349                                  PARTLY FAIR. "come oggi" is genuinely ambiguous (it stands
+                                                                                                                            right after "come fa oggi il Pico"). But the question says
+                                                                                                                            "la tua D1 a dice ..." and that "Sul Pi, oggi, ... scartata"
+                                                                                                                            as if the Pi reading were the only one; say plainly that
+                                                                                                                            the sentence can be read both ways and that the session read
+                                                                                                                            it the Pi way (spec :349), so he decides, not a reading.
+11 Recommendation (a) "rispetta 'gli stessi dispositivi di      docs/research/usb_native/domande.md:80-87 (Q6); his        WRONG / MISLEADING. Q6 a, which he approved ("tutte
+    oggi' nel senso della tua Q6 a (il Competition Pro con il   "tutte raccomandate", decisione.md:5); gate0 question       raccomandate"), reads: "Gli stessi di oggi: i dispositivi
+    suo descrittore salvato)"                                   check item 6 (the phrase is the session's own gloss)        HID letti dal loro descrittore (croce/hat + 2 pulsanti,
+                                                                                                                            levette ...) piu' lo Speedlink Competition Pro con il suo
+                                                                                                                            descrittore salvato." and "E' quello che il Pico fa oggi".
+                                                                                                                            That is MORE than the Competition Pro alone: (a) NARROWS
+                                                                                                                            his Q6 a, (b) is closer to it. The question presents (a)
+                                                                                                                            as the reading of Q6 a. It must say that (a) is a
+                                                                                                                            narrowing of what he approved and needs his explicit ok.
+12 "i primi 256 byte" vs the spec                              spec MJ-9.1 (:424): at most 16 records per interface, 16   CORRECT (16 x 16 = 256). 177 and 20 fit whole; a longer
+                                                                bytes each = the first 256 bytes; MJ-9.2                    descriptor is cut and says its total length.
+13 Costs of (b): "Gate 2 si rifa' per le clausole toccate,     spec MJ-20.2 (:750-754)                                     MOSTLY CORRECT, UNDERSTATED. MJ-20.2 also lists: a map per
+    piu' codice sul core 3 (lettura entra nell'insieme K), un                                                               interface, MJ-5.6 and MJ-5.8 change, DEV_STATUS 0x06 becomes
+    test in piu', rischio del ricevitore"                                                                                   general, and T-PTR gets the receiver's descriptors (a
+                                                                                                                            "heavier" test, not "one more"). "Un test in piu'" should be
+                                                                                                                            "un test piu' pesante".
+14 "Questa domanda NON e' ancora passata dal controllo"        domande.md:5; spec MJ-20.4                                  TRUE until now; after this check the sentence must be
+                                                                                                                            replaced (and MJ-20.4 updated by the coordinator).
+15 Exactly one (Recommended)                                   domande.md                                                  CORRECT (a only; "Raccomandazione: (a)" repeats it).
+16 Nothing confirmed that sources leave open                   -                                                           One gap: whether the receiver's two interfaces would be
+                                                                                                                            accepted by the walk is NOT known (descriptors unrecorded);
+                                                                                                                            the question says "non sappiamo", which is right, but its
+                                                                                                                            reason for (a) ("rubi il posto") then reads as a fact. Say
+                                                                                                                            "potrebbe".
+17 Plain for a non-developer                                   -                                                           NO. Jargon: "interfaccia 3/0/0", "rapporto", "core 3",
+                                                                                                                            "insieme delle regole K", "Gate 2", "descrittore salvato",
+                                                                                                                            "Manifest 6.5". And it never says what happens to a joystick
+                                                                                                                            he might plug in under each option (the one thing he decides).
+
+REQUIRED CORRECTIONS
+ 1. Say that (a) narrows his approved Q6 a ("gli stessi di oggi" = every joystick the descriptor can read + the Competition Pro) and ask his ok to that (item 11).
+ 2. Say that "come oggi" in D1 a can be read two ways and which the session chose (item 10).
+ 3. Remove "come il Pico" from (b): the Pico takes the last interface walked and can lose a working joystick; (b) on the Pi would take the first accepted (item 9).
+ 4. Put what each option means for a joystick he plugs in, in one line each. Keep one Recommended.
+ 5. Cite usb_host/R0574 spec :349 for the Pi's count-and-drop, and s2b_usbh_records.txt #21-#26, #81-#94 for the receiver.
+ 6. "un test in piu'" -> "un test piu' pesante"; "rubi" -> "potrebbe rubare"; drop the "NON ancora passata" sentence and the jargon.
+
+CORRECTED E1 (Italian, short)
+E1. Un joystick diverso dal Competition Pro: sul Pi lo facciamo giocare, o no (per ora)?
+    Cosa e' successo: il Pico oggi gioca con qualunque joystick USB il cui descrittore (la scheda che dice come leggere i tasti) ha una croce o due assi e almeno due pulsanti
+    (firmware/rp2040/src/main.c:338-356). Sul Pi, oggi, quelle interfacce vengono solo contate e scartate (spec :349). La tua D1 a diceva "gli altri joystick come oggi, piu' i byte del
+    descrittore scritti nel log": "come oggi" si puo' leggere come il Pi (scartati) o come il Pico (guidati). Io l'ho letta come il Pi, ma tocca a te. Attenzione: la tua Q6 a ("gli stessi
+    di oggi") comprendeva i joystick letti dal descrittore piu' il Competition Pro; la (a) qui sotto e' piu' stretta.
+    Non lo sappiamo: il ricevitore della tastiera (3151:4011) ha due interfacce dello stesso tipo (descrittori di 177 e 20 byte, nessun dato mandato all'S2b: s2b_usbh_records.txt #21-#26,
+    #81-#94). Non abbiamo i loro byte, quindi non sappiamo se verrebbero scambiate per un joystick. Il joystick e' uno solo, nel Pi come nel Pico.
+    (a) solo il Competition Pro: un altro joystick resta muto sul Pi (sul Pico giocherebbe); i suoi byte vanno nel log e una release dopo li usa (Recommended);
+    (b) anche gli altri: il Pi guida il primo joystick che il descrittore fa accettare. Un altro joystick gioca, ma il ricevitore potrebbe prendere il suo posto; il Gate 2 si rifa' per le
+        parti toccate, c'e' piu' codice e un test piu' pesante.
+    Raccomando (a): e' la modifica piu' piccola (Manifest 6.5), non rischia il ricevitore, e il log ci da' i dati per fare bene la (b) dopo. Il prezzo e' che stringe la tua Q6 a: serve il tuo ok.
