@@ -58,3 +58,21 @@ LA DOMANDA
 - "b: ratifico, ma cambio qualcosa": "Dimmi cosa. Correggo i testi come dici e te li ripresento prima di qualsiasi codice; se la modifica e' sostanziale (per esempio il punto 2 o il punto 4) vale come c."
 - "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (per esempio la regola del Competition Pro: tollerare un ricollegamento a freddo, o il nome scritto nel codice); poi un terzo Gate 2 alla cieca. Nessun codice viene scritto e R0574 resta ferma mentre le altre release proseguono."
 ```
+
+## His answer (2026-11-26), verbatim
+
+The question as put to him: "Ratifichi R0574 (mouse e joystick USB): la specifica rev 3, ADR-0090 A4 e ADR-0093 A1? Le decisioni principali: il Competition Pro mai interrogato, e se a freddo cambia identità lo stesso la release non passa; il mouse pilotato solo se accetta SET_PROTOCOL, senza riprovare; il mouse manda i segnali ogni 8 ms e ogni secondo come oggi, il joystick no; un rapporto del mouse senza posto tenuto da parte invece che scartato; solo il Competition Pro, gli altri joystick in una release successiva. Il foglio completo ti è arrivato come file."
+
+The options as put to him:
+- "a: ratifico (Recommended)": "Gate 3 dopo il congelamento e l'unione di R0573: il codice dietro l'opzione, le prove sul PC, poi la seduta con due avvii. Se a freddo il joystick cambia identità lo stesso, la release non passa e anche il mouse aspetta."
+- "b: ratifico, ma cambio": "Dimmi cosa. Correggo i testi come dici e te li ripresento prima di qualsiasi codice; se la modifica è sostanziale (per esempio il punto 2 o il punto 4) vale come c."
+- "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (per esempio la regola del Competition Pro: tollerare un ricollegamento a freddo, o il nome scritto nel codice); poi un terzo Gate 2 alla cieca. Nessun codice viene scritto e R0574 resta ferma mentre le altre release proseguono."
+
+His answer: **"a: ratifico (Recommended)"**.
+
+The following are therefore RATIFIED on 2026-11-26 at head 808425db:
+- spec `specs/usb_mouse_joystick.md` revision 3;
+- ADR-0090 Amendment A4 draft 3;
+- ADR-0093 Amendment A1 draft 3.
+
+They are placed in `docs/adr/` at Gate 3. Gate 3 is cut from `main` after R0573's freeze-merge.
