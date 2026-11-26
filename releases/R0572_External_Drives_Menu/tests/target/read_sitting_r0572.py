@@ -84,7 +84,11 @@ def read(path, boot, name, df0, name_diskette=None, name_fnv=None, cmp_path=None
     if not ins0:
         return invalid("WRONG-DISKETTE", "no DF0 insert line before the machine ran"), rows
     if boot in (3, 4):
-        if not any(re.match(r"\[XD\] df1 power-on: %s inserted" % re.escape(name_diskette or ""), l) for l in head):
+        # Gate 4 correction (2026-11-26, docs/gate4/question_check_avvio2.txt B1): the board prints "[XD] df1 power-on: <name>", then
+        # am_disk_io_load's own "[R0463] storage: loaded <name> ..." line, then " inserted" (main.c:2233-2282, in that order, one core), so
+        # the power-on line is always split by the load line. Read it in that form: the name, the load line naming it, " inserted" next.
+        pre = "[XD] df1 power-on: %s[R0463] storage: loaded %s " % (name_diskette or "", name_diskette or "")
+        if not any(l.startswith(pre) and i + 1 < len(head) and head[i + 1].strip() == "inserted" for i, l in enumerate(head)):
             return invalid("WRONG-DISKETTE", "DF1's power-on line does not say %s inserted" % name_diskette), rows
     if boot == 4 and name_fnv:
         bm = next((l for l in L if l.startswith("[BM] df1 medium_id=")), None)

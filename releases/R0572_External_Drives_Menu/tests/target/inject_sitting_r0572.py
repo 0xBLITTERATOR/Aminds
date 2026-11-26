@@ -24,7 +24,9 @@ def good(boot):
     L.append("[XD] boot stop=12345us")
     L.append("[R0463] sd: inserted df0 generation=1")
     if boot in (3, 4):
-        L += ["[XD] df1 power-on: %s inserted" % NAMEDISK, "[R0463] sd: inserted df1 generation=1"]
+        # Gate 4 correction (2026-11-26): the board's real form, the load line between the name and " inserted" (r0572_c2_h_wb13.log:55761-55762)
+        L += ["[XD] df1 power-on: %s[R0463] storage: loaded %s bytes=901120 clusters=1760 sectors=1760 stop=783914us sha256=%s" % (NAMEDISK, NAMEDISK, "ab" * 32),
+              " inserted", "[R0463] sd: inserted df1 generation=1"]
     L.append("[R0449 KS] ROM sha256 ...")
     for t in range(5, 65, 5):
         x = " xd: twosel=0 pbon_sel3=0"
@@ -80,6 +82,9 @@ def cases():
      ("drives.txt is REFUSED (a wrong line)", [3, 4], lambda b, L, c: (sub(L, "external=1 profile=a500_pal_df1", "line 2 has a bad grammar - profile a500_pal"), c), ex("INVALID", "WRONG-CARD")),
      ("DF0's diskette is not the sheet's", [1, 2, 3, 4], lambda b, L, c: (sub(L, "disk=" + WB, "disk=Other.adf"), c), ex("INVALID", "WRONG-DISKETTE")),
      ("DF1's power-on diskette is not NAME", [3, 4], lambda b, L, c: (sub(L, "power-on: " + NAMEDISK, "power-on: Another.adf"), c), ex("INVALID", "WRONG-DISKETTE")),
+     ("DF1's power-on: the load line names another diskette", [3, 4], lambda b, L, c: (sub(L, "storage: loaded " + NAMEDISK, "storage: loaded Another.adf"), c), ex("INVALID", "WRONG-DISKETTE")),
+     ("DF1's power-on: the load line, then not ' inserted' (insert refused)", [3, 4], lambda b, L, c: ([" insert refused" if l == " inserted" else l for l in L], c), ex("INVALID", "WRONG-DISKETTE")),
+     ("DF1's power-on: the old one-line form, never printed by the board", [3, 4], lambda b, L, c: ([("[XD] df1 power-on: %s inserted" % NAMEDISK) if l.startswith("[XD] df1 power-on: ") else l for l in L if l != " inserted"], c), ex("INVALID", "WRONG-DISKETTE")),
      ("DF1's medium_id is not NAME's", [4], lambda b, L, c: (sub(L, "[BM] df1 medium_id=" + FNV, "[BM] df1 medium_id=deadbeefdeadbeef"), c), ex("INVALID", "WRONG-DISKETTE")),
      ("the SD card init is refused", [1, 2, 3, 4], lambda b, L, c: (after(L, "[R0463] sd: fw=", ["[R0463] sd: init refused timeout step=3 cmd=8 present=1"]), c), ex("INVALID", "SD-ERROR")),
      ("the log ends before the machine ran (power, cable, card unseated)", [1, 2, 3, 4], lambda b, L, c: (L[:L.index("[R0449 KS] ROM sha256 ...")], c), ex("INVALID", "BOOT-NOT-COMPLETED")),
