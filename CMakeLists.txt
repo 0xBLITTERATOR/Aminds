@@ -5355,16 +5355,16 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_xd_driver>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0571 the boot order O1 in two views - the card before the composition, ADR-0092 D3..."
     COMMAND bash ${R0571_TESTS}/check_xd_boot.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the menu's tabs - T-XD-KEYS, T-XD-ROWS, T-XD-IDENT: F1-F4, the tab row, the marks, the statuses, R0569's composer cell for cell, ADR-0086 A3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the menu tabs - T-XD-KEYS, T-XD-ROWS, T-XD-IDENT: F1-F4, the tab row, the marks, the statuses, R0569 composer cell for cell, ADR-0086 A3..."
     COMMAND $<TARGET_FILE:test_xd_menu>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT (a), (b): the machine's read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT (a), (b): the machine read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
     COMMAND $<TARGET_FILE:test_xd_light>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light on a model run - T-XD-LIGHT (c): DF1's own write path, the forms a field, ADR-0086 A3.10..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light on a model run - T-XD-LIGHT (c): DF1 own write path, the forms a field, ADR-0086 A3.10..."
     COMMAND $<TARGET_FILE:test_xd_light_run>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board's menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT (d): the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT (d): the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
     COMMAND $<TARGET_FILE:test_xd_take>
     COMMAND $<TARGET_FILE:test_xd_take_hash>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the font and the panel - T-XD-FONT, T-XD-PANEL: six glyphs, the span, the write form's colour, the preview equals the code's, ADR-0086 A3.5, A3.9..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the font and the panel - T-XD-FONT, T-XD-PANEL: six glyphs, the span, the write form colour, the preview equals the code, ADR-0086 A3.5, A3.9..."
     COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the computed default of AMINDS_EXT_DRIVES - T-DEFAULT: the deny terms, the refusal, the banner token, the declaration above the freeze, ADR-0091 A1.2..."
     COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh
