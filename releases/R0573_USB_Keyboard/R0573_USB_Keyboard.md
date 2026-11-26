@@ -1,10 +1,10 @@
 R0573 - NATIVE USB INPUT, P4: THE KEYBOARD END TO END (the virtual keyboard MCU on core 3, the virtual wire, F12, the Caps Lock LED, hot-plug)
 ===========================================================================================================================================
 
-Status (2026-11-26, Gate 1 DONE; REDRAFTED the same day after his D3 a and D4 a, and again after the blind Gate 2 attempt 1, BLOCKED: docs/gate2/review_1.txt, dispositions in docs/gate1_record.md section 9): the specification specs/usb_keyboard.md (revision 4: statements KB-n.m, K1-K9 and one named exception, AT-1..AT-9, HK1-HK10, failure modes F1-F40 with F25 reserved: 39),
-the amendment drafts docs/adr_0090_a3_draft.txt and docs/adr_0086_a4_draft.txt (A3 draft 4; A4 draft 3), ADR-0093's draft docs/adr_0093_draft.txt (draft 4), the questions docs/gate1/domande.md (D3 and D4 answered; D5, the ISO/ANSI
+Status (2026-11-26, Gate 1 DONE; REDRAFTED the same day after his D3 a and D4 a, and again after the blind Gate 2 attempt 1, BLOCKED: docs/gate2/review_1.txt, dispositions in docs/gate1_record.md section 9): the specification specs/usb_keyboard.md (revision 5: statements KB-n.m, K1-K9 and one named exception, AT-1..AT-9, HK1-HK10, failure modes F1-F40 with F25 reserved: 39),
+the amendment drafts docs/adr_0090_a3_draft.txt and docs/adr_0086_a4_draft.txt (A3 draft 5; A4 draft 4), ADR-0093's draft docs/adr_0093_draft.txt (draft 5), the questions docs/gate1/domande.md (D3 and D4 answered; D5, the ISO/ANSI
 keymap, is NOT a question: the question check made it an informational line of the sitting sheet), his answers docs/gate1/risposte.md, the sitting sheet docs/gate1/sitting_plan.md, the record docs/gate1_record.md. Gate 0: docs/gate0_research.md; his answers D1 a
-and D2 a: docs/gate0/risposte.md. Branch r0573-gate0 from origin/main 309cece5. No src/ change; nothing built, run or verified; nothing on the board. Next: the blind Gate 2 attempt 2 (the changed clauses), then his
+and D2 a: docs/gate0/risposte.md. Branch r0573-gate0 from origin/main 309cece5. No src/ change; nothing built, run or verified; nothing on the board. Gate 2: attempt 1 BLOCKED, attempt 2 BLOCKED (N1, N2), attempt 3 PASS WITH CHANGES (M1-M5, applied 2026-11-26: docs/gate1_record.md section 11). Next: his
 ratification of ADR-0090 A3, ADR-0086 A4 and ADR-0093, BEFORE ANY CODE (ADR-0034 A2.4).
 
 Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P4 of six (Roadmap v2.4 section 9B). Release numbers are one sequence across the open milestones: R0566 P1, R0567 P2, R0568 P3, R0569-R0572 External
