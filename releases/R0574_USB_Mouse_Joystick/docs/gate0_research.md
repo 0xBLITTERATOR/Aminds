@@ -6,8 +6,8 @@ Model in force: Sonnet 5.5 (claude-sonnet-5-5). No subagent ran; every reading b
 Standing: Gate 0 of a release. Research and dependency analysis only. No src/ change. Nothing built, no test, no verify (the timing lock may be held). Nothing on the board.
 Non-normative where it disagrees with the Manifest, the Roadmap, a ratified ADR or the state file (Manifest 11.1).
 
-Files (releases/R0574_USB_Mouse_Joystick/): docs/gate0_research.txt (this record, cited "R0574 G0 n.m"); docs/gate0/domande.txt (questions for Francesco, Italian);
-  docs/gate0/sources_r0574.txt (sources, pins, what each carries); R0574_USB_Mouse_Joystick.txt (the Release Document draft). The coordinator renames .txt to .md.
+Files (releases/R0574_USB_Mouse_Joystick/): docs/gate0_research.md (this record, cited "R0574 G0 n.m"); docs/gate0/domande.md (questions for Francesco, Italian);
+  docs/gate0/sources_r0574.md (sources, pins, what each carries); R0574_USB_Mouse_Joystick.md (the Release Document draft). The coordinator renames .txt to .md.
 
 Grades (as R0568 and R0573): [PRIMARY] HID 1.11, HUT 1.7, xHCI 1.2c, USB 2.0 (ADR-0088 S1), read at the cited page; [AHRM] the Amiga Hardware Reference Manual, 3rd edition (Manifest 4.3.1),
   ADCD 2.1 HTML cache, read at the cited node; [REPO] this repository (file:line at c9c4d50d unless said); [OBS] a board or PC observation already on record; [INF] this record's inference;
@@ -202,7 +202,7 @@ Grades (as R0568 and R0573): [PRIMARY] HID 1.11, HUT 1.7, xHCI 1.2c, USB 2.0 (AD
        sitting shows its descriptor and the pad is reported unsupported visibly (DEV_STATUS bit 2, which the Pi ignores today, R-PAD1) rather than silently dead.
   D-D. DO NOTHING ABOUT THE FORK and accept the first-boot drop: the joystick would be dead on the first enumeration of every boot until replugged (the guest sees DEV_STATUS 0x06 or nothing) - rejected: it is today's
        RP2040 behaviour made worse (the RP2040 never drops it) and violates "the same devices as today" (Q6 a).
-  Recommended: D-C (D-A plus the dump). Whether the static entry is acceptable is a rule-set change and the choice is his (domande.txt Q1).
+  Recommended: D-C (D-A plus the dump). Whether the static entry is acceptable is a rule-set change and the choice is his (domande.md Q1).
 
 4.5 What P5 can NOT claim without the board: that the first-boot skip holds on EVERY cold plug (S2b's skip was a replug), that 0079:181c does not switch after hours, and that 0738:2217's layout works. HK-P1..HK-P3 (section 9).
 
@@ -355,5 +355,5 @@ R7 The first boot after power-on with the joystick cold-plugged is the case the 
 
 11. BLOCKING FINDINGS
 ---------------------
-None. One premise of the brief is corrected (0.2). Open questions for Francesco: two (docs/gate0/domande.txt). A citation that does not carry its claim: none found; one prior text's citation (firmware main.c:324-332 vs HID 7.2.6) is
+None. One premise of the brief is corrected (0.2). Open questions for Francesco: two (docs/gate0/domande.md). A citation that does not carry its claim: none found; one prior text's citation (firmware main.c:324-332 vs HID 7.2.6) is
 recorded as wrong (1.5), not relied on.

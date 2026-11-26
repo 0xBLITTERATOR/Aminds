@@ -5,7 +5,7 @@ Date 2026-11-26. Local copies stay OUTSIDE the repository (ADR-0088 S7): /home/f
 Searched with LC_ALL=C /bin/grep -a; page markers "=====PAGE n=====" of the text layers are PDF indexes.
 
 1. AUTHORIZED TECHNICAL GROUND TRUTH (Manifest 4.3.1)
-1.1 AHRM 3rd edition, ADCD 2.1 HTML cache, 748 files (745 node*.html). The sweep (patterns and counts) and EVERY one of the 55 hit nodes' disposition: gate0_research.txt 1.1-1.2.
+1.1 AHRM 3rd edition, ADCD 2.1 HTML cache, 748 files (745 node*.html). The sweep (patterns and counts) and EVERY one of the 55 hit nodes' disposition: gate0_research.md 1.1-1.2.
     Read in full for this record: node017D (Table 8-1), node017E, node017F (quadrature; count direction), node0180, node0181, node0182 (mouse buttons), node0183 (digital joystick), node018B (POTGO Table 8-4),
     node0038 (JOY0DAT/JOY1DAT), node003B (POTGO/POTGOR), node010A (mouse/trackball: y and x increments), node010B (joystick), node010C (fire buttons; the prose dissent), node012E (CIAA map), node0109, node0039,
     node003A, node0184, node0186, node0189. Carries: the pin table, the register bit layouts, the count directions, the active-low rules, the fire-button bits. Does NOT carry: which port a mouse belongs in (the project's

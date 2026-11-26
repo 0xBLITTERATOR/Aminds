@@ -1,7 +1,7 @@
 R0574 - NATIVE USB INPUT, P5: THE MOUSE AND THE JOYSTICK END TO END (the pointing and switch glue on core 3, the three families on one virtual wire, the Competition Pro's identity)
 ==================================================================================================================================================================================
 
-Status (2026-11-26, Gate 0 DONE; nothing else): the record docs/gate0_research.txt, the sources docs/gate0/sources_r0574.txt, the questions docs/gate0/domande.txt (D1 the Competition Pro, D2 one release or two).
+Status (2026-11-26, Gate 0 DONE; nothing else): the record docs/gate0_research.md, the sources docs/gate0/sources_r0574.md, the questions docs/gate0/domande.md (D1 the Competition Pro, D2 one release or two).
 Branch r0574-gate0 from origin/main c9c4d50d. No src/ change; nothing built, run or verified; nothing on the board. Next: his answers, then Gate 1 (the specification and the amendment texts), a blind Gate 2, his
 ratification BEFORE ANY CODE (ADR-0034 A2.4). Gate 3 is cut from main only after R0573's freeze-merge.
 
@@ -10,7 +10,7 @@ Drives and Disk Menu, R0573 P4, R0574 P5.
 
 Model. Decided once at Gate 0 (rule 10; Q10 a): Sonnet 5.5 at Gates 0 to 5; the blind Gate 2 on a fresh Sonnet reviewer; one named escalation (a Gate 2 finding that needs a third worker range or changes a K rule's meaning, an
 unexplained rule-L, structure-check or hot-loop finding, or an identity question that needs a new descriptor mechanism, goes alone to the escalation agent its kind names, never the whole Gate). Gate 0 ran on Sonnet 5.5,
-the model in force: no deviation. Reason and the arguable point (the K range's second tenant): docs/gate0_research.txt 5.5.
+the model in force: no deviation. Reason and the arguable point (the K range's second tenant): docs/gate0_research.md 5.5.
 
 WHAT OPENS IT
 - Roadmap v2.4 section 9B, P5's row; his D1 a at R0573's Gate 0 ("a: solo tastiera (Recommended)": mouse and joystick stay P5, a release of its own); N4 a (the acceptance requires the joystick).
@@ -31,7 +31,7 @@ SCOPE (proposed; the amendment texts and the specification at Gate 1 are the tex
 6. The option AMINDS_USB_PTR (macro AM_CORES_USB_PTR; needs AMINDS_USB_KBD, therefore AMINDS_USB_HOST), off by default, one input source per image; with it OFF every image cmp-identical to the base.
 7. Host proofs in R0574's own tests/: the converter and the pad mapping on recorded reports; the walk on the 123-byte descriptor, on HID Appendix D.1 and on bSize-3 items; T-WIRE for the mouse and pad streams against the UART
    path; T-PTR against R0568's fake xHCI extended with a low-speed mouse behind the TT and a pad that leaves at the descriptor request; the ELF checks with mutants; T-ID; the reader with every foreseen cause injected.
-8. Sitting S3b (his): one visit, TWO boots (the candidate; the core-0 probe image), docs/gate0_research.txt 8.2.
+8. Sitting S3b (his): one visit, TWO boots (the candidate; the core-0 probe image), docs/gate0_research.md 8.2.
 
 OUT OF SCOPE
 - The keyboard (R0573), the default switch and the acceptance on the shipped image (P6), the board-hash image and the Oracle with the wire (P6), the USB+drives pair (P6), removal of the RP2040 path.
@@ -49,7 +49,7 @@ ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in the specification)
 - AT-2  With AMINDS_USB_PTR=OFF every image cmp-identical to the base (kernel8.img and ELF); no default ELF holds a pointing wire symbol.
 - AT-3  Rule L on core 0 does not move on the candidate image (check_cck_structure.sh --verify SAME, or DIFFERS recorded and boot 1's rule-L row a criterion).
 - AT-4  The option builds; its refusals fire; check_usb_worker.sh with the extended K lists and its --selftest, the drain checks and check_rpi4_boot_image.sh pass on the candidate's ELF.
-- AT-5  The host proofs pass; every foreseen failure of docs/gate0_research.txt 8.4 injected on the PC and shown distinguishable (or declared not separable in advance).
+- AT-5  The host proofs pass; every foreseen failure of docs/gate0_research.md 8.4 injected on the PC and shown distinguishable (or declared not separable in advance).
 - AT-6  The mutants of the new code killed (survivors argued); the frozen checks amended where they live.
 - AT-7  The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit, alone under the timing lock.
 - AT-8  S3b (his): the reader prints PASS: the mouse moves the pointer in the right directions and clicks; the joystick moves and fires in the title as on the RP2040; unplugging each releases it; rule L on Spooky Town with the
@@ -58,14 +58,14 @@ ACCEPTANCE (proposed at Gate 0; FINAL at Gate 1 in the specification)
 
 SITTING. S3b, one visit, two boots; his table form at Gate 1. Rollback: kernel8-r0569-shipped. May join R0573's visit if both image sets exist (his choice at Gate 4).
 
-DEPENDENCIES (docs/gate0_research.txt section 5)
+DEPENDENCIES (docs/gate0_research.md section 5)
 - R0568 and before: FROZEN, in main. R0572: open, Gate 4, not integrated; disjoint in src/. R0561: held, machine-side, disjoint.
 - R0573 (P4): RATIFIED, Gate 3 not started: P5 BUILDS ON ITS UNFROZEN ARTIFACTS (the wire, the K range, usb_kbd.c's structure, option AMINDS_USB_KBD). Gates 0-2 in parallel; Gate 3 cut from main AFTER R0573's freeze-merge.
 - INTEGRATION ORDER: R0572 -> R0573 -> R0574, serial, full suite after each (rule 4).
 
 GATES
 | Gate | state | model | record |
-| 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.txt, docs/gate0/ |
+| 0 research | DONE 2026-11-26 | Sonnet 5.5 | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | after his answers to D1, D2 | Sonnet | specs/, texts |
 | 2 blind review, ratification | - | Sonnet (fresh, blind), then his ratification | docs/gate2/ |
 | 3 tests and implementation | after R0573's freeze-merge | Sonnet | docs/gate3_record |
