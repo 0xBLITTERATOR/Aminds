@@ -54,3 +54,7 @@ The question: "Il margine interno e il bordo del menu F12: dove li facciamo?"
 - **"a: release a parte, dopo R0572 (Recommended)"**: "R0572 si chiude con il menu com'è, che hai approvato (riga 6 sì). Subito dopo apro una piccola release nella milestone dei drive esterni. Prima ti mostro un'anteprima sul PC con due o tre spessori, poi tu scegli e ratifichi, poi faccio una seduta breve. R0573 entra in coda dopo, come già previsto."
 - **"b: dentro R0572"**: "R0572 torna al Gate 1: la modifica all'ADR-0086 da ratificare, immagini nuove, e tutti e quattro gli avvii da rifare. R0573 aspetta più a lungo."
 - **"c: prima l'anteprima"**: "Ti preparo l'anteprima sul PC e decidi dopo averla vista. Intanto la seduta di R0572 resta ferma."
+
+## Boot 3, his further answer (verbatim)
+
+The question: "Nessun rallentamento e nessun crepitio: sì/no?". His answer: **"1. si, nessun rallentamento né crepitio"**. The sha256s of the card's diskettes after boot 3 are still owed.
