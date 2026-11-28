@@ -92,3 +92,13 @@ writes no .md); the coordinating session converts. Paths are relative to release
   3. check_cck_structure.sh's base moved (section 5), by the session's reading of item 4 (g) (ii).
   4. The shipped image carries the name r0572-f, the same as the sitting's F (so the shipped file IS the sat file), not a different digit as R0569's did.
   5. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the task instructed, though this session ran on Sonnet 5.5.
+
+10. After the merge (2026-11-28)
+  - The merge commit 3e03e76f (main e13594b1, which had not moved since the branch merged it, plus r0572-gate0 at a88d0e5f; --no-ff; the tree equals the branch's, git diff a88d0e5f 3e03e76f empty).
+    The branch holds the freeze commit def552de and the record commit a88d0e5f (documents only after the recipe). Nothing pushed.
+  - The recipe on the merge commit: build_shipped_r0572.sh 3e03e76f (output /home/francesco/aminds-build/r0572-ship-merge.out): "R0572 SHIPPED: ALL CHECKS PASS": kernel8.img
+    6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd built twice cmp-identical, ELF 5f0625d1...; CONTROL = the sitting's F, cmp-identical to both copies; name check one byte;
+    check_rpi4_boot_image 43 PASS. The delivered file is that image (sha256 equal).
+  - Delivery listing of /home/francesco/aminds-target-images/: fw-2026-10-06/, kernel8-r0569-shipped/ (rollback), kernel8-r0572-shipped/ (kernel8-r0572-shipped.img 991,356 bytes, config.txt, SHA256SUMS),
+    rp2040-firmware/, SHA256SUMS (relative paths, sha256sum -c: 5 OK). kernel8-r0565-shipped/ removed after its two files checked OK; kernel8-r0572-f/ and kernel8-r0572-h/ (the sitting folders) removed.
+  - The full verify was run on the freeze commit (section 6); the merge adds only documents beyond it and was not re-verified (the R0569 and R0571 precedents).
