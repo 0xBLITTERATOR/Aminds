@@ -671,6 +671,59 @@ static void scn_two_ifs(void)
     CHK(nreqs(RQ_REPT) == 2, "LED per mounted interface: %d", nreqs(RQ_REPT));
 }
 
+/* ---- Gate 3 mutants M13b (mutate_usbkbd.sh): the coalescing at the mount. A second device's interface 0 is a keyboard pipe (kbd = 1) and unmounted while its interface 1's E17/E18 run;
+ * a Caps edge of the first keyboard in that window queues an LED job for that pipe (usbh_kbd_led_push reaches every kbd pipe); the mount that follows finds it queued and queues none: one
+ * SET_REPORT per interface for the second device (mount-time job == the coalesced one), not two for interface 0. KB-8.2 ---------------------------------------------------------------- */
+static int ld_done;
+static void ld_step(uint64_t ms)
+{
+    uint32_t w, k, n = 0u;
+    static const uint8_t caps[8] = { 0, 0, 0x39, 0, 0, 0, 0, 0 };
+    (void)ms;
+    if (ld_done || KB(KB_MOUNT) < 1u) {
+        return;
+    }
+    for (w = 0u; w < USBH_SLOTS; w++) {
+        for (k = 0u; k < USBH_PIPES; k++) {
+            n += (S.s[w].used && S.s[w].p[k].kbd) ? 1u : 0u;
+        }
+    }
+    if (n >= 2u && KB(KB_MOUNT) == 1u) {                       /* the second device's interface 0 is kbd and not yet mounted */
+        ld_done = 1;
+        fk_report(0, 1, caps, 8);
+    }
+}
+static void scn_led_mount_coalesce(void)
+{
+    fu_scenario_t sc; step_t st[1] = { { 0 } };
+    base(&sc); sc.ndev = 2; sc.dev[1] = (fu_devspec_t){ DK_KBD2, 0, 2, 1500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }; sc.run_ms = 8000;
+    ld_done = 0; per_step = ld_step; run(&sc, st, 0); wire_checks();
+    CHK(ld_done, "the window (a kbd pipe not yet mounted while the first keyboard reports) never opened");
+    CHK(KB(KB_MOUNT) == 3u, "mount %u", KB(KB_MOUNT));
+    /* dev0: mount LED + caps LED; dev1: interface 0's (queued by the edge, kept by the mount), interface 1's: 4 in all, never 5 */
+    CHK(nreqs(RQ_REPT) == 4, "SET_REPORT count %d (4: the mount's job was coalesced into the one the Caps edge queued)", nreqs(RQ_REPT));
+}
+
+/* ---- Gate 3 mutant M45: a device in the dropped list (the list is seeded: the fake cannot make the drop itself happen for a keyboard kind) is no keyboard: no E17, no E18, no mount (KB-7.1: "not dropped") -------------------------------------------- */
+static int dd_done;
+static void dd_step(uint64_t ms)
+{
+    if (!dd_done && ms >= 100u) {                              /* before the device attaches (t = 300 ms) */
+        dd_done = 1;
+        S.dropped[0] = 0x12090001u;                            /* the fake keyboard's vid:pid */
+        S.ndrop = 1u;
+    }
+}
+static void scn_dropped_not_kbd(void)
+{
+    fu_scenario_t sc; step_t st[1] = { { 0 } };
+    base(&sc); sc.run_ms = 5000;
+    dd_done = 0; per_step = dd_step; run(&sc, st, 0);
+    CHK(dd_done, "the dropped list was never seeded");
+    CHK(has("skip"), "no HID skip logged: the seeded device was not treated as dropped");
+    CHK(KB(KB_MOUNT) == 0u && nreqs(RQ_IDLE) == 0 && nreqs(RQ_PROT) == 0, "mount %u idle %d prot %d (a dropped device is never a keyboard)", KB(KB_MOUNT), nreqs(RQ_IDLE), nreqs(RQ_PROT));
+}
+
 /* ---- KB-9.7 / KB-6.9 (3): a halted keyboard endpoint is reset and re-armed; the unit keeps its state ------------------------------------------------------------------- */
 static void scn_epreset(void)
 {
@@ -788,6 +841,8 @@ static const scn_t SCN[] = {
     { "two_drop", "F7, F30", scn_two_drop },
     { "two_ifs", "F15", scn_two_ifs },
     { "epreset", "KB-9.7", scn_epreset },
+    { "led_mount_coalesce", "KB-8.2, mutant M13b", scn_led_mount_coalesce },
+    { "dropped_not_kbd", "KB-7.1, mutant M45", scn_dropped_not_kbd },
     { "tag_key", "K8", scn_tag_key },
     { "tag_host", "K8", scn_tag_host },
     { "tag_emit", "K8", scn_tag_emit },

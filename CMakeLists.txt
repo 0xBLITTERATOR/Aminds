@@ -4505,6 +4505,10 @@ add_test(NAME r0573_k_names COMMAND bash ${R0573_TESTS}/check_kbd_names.sh)
 add_test(NAME r0573_k_names_selftest COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest)
 add_test(NAME r0573_drain COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh)
 add_test(NAME r0573_drain_selftest COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest)
+add_test(NAME r0573_mutants COMMAND bash ${R0573_TESTS}/mutate_usbkbd.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0573_mutants PROPERTIES DISABLED TRUE)
+add_test(NAME r0573_capture_order COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0573_capture_order_selftest COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR})
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5446,6 +5450,8 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-DRAIN - one input source per image: the wire's drain against the UART's, the ldar and stlr forms of the publication and of the drain, with their plain-instruction mutants (the cut listings; the ELFs with --off)..."
     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh
     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest
+    COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR}
+    COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
