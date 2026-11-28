@@ -1856,6 +1856,9 @@ static am_fb_panel_t g_panel;            /* R0564 (spec 6.4): the panel, attache
 static uint32_t g_dm_first_field;        /* [driver] g_dm_fields at the first sight of the request waiting; 0 = none */
 static uint32_t g_dm_fields;             /* [driver] ks_menu_step's own field count, once per call, every image */
 static uint32_t g_dm_take_late;          /* [driver] takes made by the 6-field bound, not by the publication (dm_take_late) */
+#ifdef AM_EXT_DRIVES
+static uint8_t g_dm_aux;                 /* [driver] R0572 (A3.6): the aux of the outcome the take returned (the other unit of REFUSED_PENDING and REFUSED_INDRIVE) */
+#endif
 #endif
 
 #ifndef AMINDS_BOARD_HASH   /* R0522 (ADR-0070 D1): the hash image refuses the swap and never wires the countdown */
@@ -1908,6 +1911,12 @@ static am_disk_io_t     g_xd_io[3];
 static uint32_t g_xd_ident[4];      /* [driver] per drive (0 = DF0): the identity (first data cluster) of what it holds or of its incoming
                                      * diskette while the countdown targets it; 0 when empty (ADR-0092 D7.2) */
 static uint8_t  g_xd_n;             /* [driver] the configuration's N, the connected external drives; written by the boot stop only */
+/* R0572 (ADR-0086 Amendment A3.7, RATIFIED by Francesco 2026-11-25; spec 4.2) - THE MENU'S PER-DRIVE WORDS for DF1-DF3 (index 0 unused: DF0's are
+ * g_df0_drive and the catalogue's `current`, ADR-0092 D7.1a). Owner: the bus thread's boundary-time code ([driver]). Written at these places only
+ * (tests/check_component_observation.sh row (13)): ks_xd_poweron (success -> CATALOGUED with the entry's index, failure -> EMPTY); ks_dm_apply_unit
+ * (ARMED -> CATALOGUED with the requested index, EMPTY_LOAD and EMPTY_ARM -> EMPTY); ks_swap_boundary for a target unit >= 1. Wiring leaves them EMPTY / 0. */
+static uint8_t  g_xd_drive[4];      /* [driver] am_dm_drive_t per unit: EMPTY or CATALOGUED (DF1-DF3 are never FOREIGN, ADR-0092 D5.2) */
+static uint16_t g_xd_idx[4];        /* [driver] the catalogue index of what the drive holds, or of its incoming diskette; meaningful with CATALOGUED */
 static int      g_xd_sd_ok;         /* [driver] the boot stop's SD initialisation succeeded; written by the boot stop only */
 static am_xd_config_t g_xd_cfg;     /* the configuration as parsed (the names); written by the boot stop only */
 static uint8_t  g_xd_cfg_buf[AM_XD_CFG_MAX];   /* /aminds/drives.txt's bytes (ADR-0092 D2.2) */
@@ -2207,6 +2216,7 @@ static void ks_xd_poweron(am_machine_t *m)
         uint8_t j;
         am_status_t st;
 
+        g_xd_drive[k] = (uint8_t)AM_DM_DRIVE_EMPTY;               /* R0572 (spec 4.2): a failure below leaves the menu's word EMPTY */
         if (name[0] == '\0') {
             continue;                                             /* spec 6.2: unnamed, connected and empty */
         }
@@ -2277,6 +2287,8 @@ static void ks_xd_poweron(am_machine_t *m)
             continue;
         }
         g_xd_ident[k] = id;                                                            /* (f) */
+        g_xd_drive[k] = (uint8_t)AM_DM_DRIVE_CATALOGUED;                               /* R0572 (spec 4.2): the menu's word and the entry's index */
+        g_xd_idx[k] = (uint16_t)(e - 1u);
         ks_line("sd: inserted df");
         put_dec((uint64_t)k);
         uart0_puts(" generation=");
@@ -3505,6 +3517,8 @@ static void ks_swap_boundary(am_machine_t *m)
         g_xd_ident[g_swap_unit] = 0u;                      /* ADR-0092 D7.2: 0 when empty */
         if (g_swap_unit == 0u) {                           /* spec 7.2a: DF0's drive word is DF0's */
             g_df0_drive = (uint8_t)AM_DM_DRIVE_EMPTY;      /* R0564 (ADR-0086 D7.6) */
+        } else {
+            g_xd_drive[g_swap_unit] = (uint8_t)AM_DM_DRIVE_EMPTY;   /* R0572 (spec 4.2): a refused insert leaves DF1-DF3's menu word EMPTY */
         }
 #else
         uart0_puts("[R0479] insert refused\n");
@@ -3518,6 +3532,8 @@ static void ks_swap_boundary(am_machine_t *m)
     if (g_swap_unit == 0u) {                               /* spec 7.2a: never written for a DF1-DF3 target */
         (void)am_disk_select_set_current(kbd_input_disk_select(), name);
         g_df0_drive = (uint8_t)AM_DM_DRIVE_CATALOGUED;     /* R0564 (ADR-0086 D7.6) */
+    } else {
+        g_xd_drive[g_swap_unit] = (uint8_t)AM_DM_DRIVE_CATALOGUED;   /* R0572 (spec 4.2): the incoming's index was set when it was armed */
     }
     ks_xd_tag("[R0529] ", g_swap_unit);
     uart0_puts("insert at field ");
@@ -3648,6 +3664,12 @@ static int ks_dm_same(const am_dm_hostview_t *hv, int busy)
 {
     const am_disk_select_t *s = kbd_input_disk_select();
 
+#ifdef AM_EXT_DRIVES
+    if (hv->req_unit != 0u) {   /* R0572 (A3.7; spec 5.1 (1)): per unit - the drive's own word and index; DF0's `current` is DF0's */
+        return g_xd_drive[hv->req_unit] == (uint8_t)AM_DM_DRIVE_CATALOGUED && !busy && hv->req_index_plus1 != 0u
+            && (uint32_t)(hv->req_index_plus1 - 1u) == g_xd_idx[hv->req_unit];
+    }
+#endif
     return g_df0_drive == (uint8_t)AM_DM_DRIVE_CATALOGUED && !busy && hv->req_index_plus1 != 0u
         && (uint32_t)(hv->req_index_plus1 - 1u) == s->current;
 }
@@ -3660,6 +3682,133 @@ static int ks_dm_busy(void)
     return am_disk_swap_busy(&g_swap);
 #endif
 }
+#ifdef AM_EXT_DRIVES
+/*
+ * R0572 (ADR-0086 Amendment A3.7, RATIFIED by Francesco 2026-11-25; spec 5.1 (4), 5.2, 5.2a, 5.6) - THE MENU'S PER-DRIVE TESTS AND WORDS.
+ * ks_dm_holder: the connected drive other than `unit` that holds catalogue entry `idx` (its drive word CATALOGUED and its index equal; DF0's index is
+ * `current`, the incoming diskette of an interval included), or -1. No card read. ks_dm_ident_check: for a request that no interval blocks, the index
+ * refusal first (REFUSED_INDRIVE, no card stop), then the one-image rule of ADR-0092 D7.3 by the identity of D4.3 (a card stop: an open and a close, no
+ * data read): a failure -> REFUSED_IDENT, an identity equal to another drive's -> REFUSED_INDRIVE; each prints one line, `[R0572] df<u> disk change NOT
+ * taken: <name> is in DF<j>` or `... - cannot identify`, and sets g_dm_aux. Both precede any eject, so the requesting drive is as it was.
+ * ks_dm_apply_unit: the words of DF1-DF3 after an outcome (ARMED -> CATALOGUED, the requested index; EMPTY_LOAD and EMPTY_ARM -> EMPTY; every
+ * refusal leaves them); it never writes `current` or g_df0_drive (ADR-0092 D7.1a; spec 7.2a).
+ */
+#ifndef AMINDS_BOARD_HASH   /* the hash image refuses every swap at once (REFUSED_HASH): no holder test, no identity check, no per-drive apply */
+static int ks_dm_holder(uint8_t unit, uint32_t idx)
+{
+    uint8_t k;
+
+    for (k = 0u; k <= g_xd_n; k++) {
+        if (k == unit) {
+            continue;
+        }
+        if (k == 0u) {
+            if (g_df0_drive == (uint8_t)AM_DM_DRIVE_CATALOGUED && kbd_input_disk_select()->current == idx) {
+                return 0;
+            }
+        } else if (g_xd_drive[k] == (uint8_t)AM_DM_DRIVE_CATALOGUED && g_xd_idx[k] == idx) {
+            return (int)k;
+        }
+    }
+    return -1;
+}
+
+static am_dm_outcome_t ks_dm_ident_check(uint8_t unit, uint32_t idx)
+{
+    const am_disk_select_t *s = kbd_input_disk_select();
+    const char *want = (idx < s->count) ? s->name[idx] : "";
+    int other = ks_dm_holder(unit, idx);
+    int rc = AM_STORAGE_OK;
+    uint32_t id = 0u;
+    uint8_t k;
+
+    if (other < 0) {
+        uint64_t t0 = ks_now_us(NULL);
+
+        rc = am_storage_identify(&g_ks_bd, &g_ks_env, want, &id);
+        if (ks_now_us(NULL) - t0 >= (uint64_t)AM_KS_FIELD_US) {
+            gov_prime();                                   /* ADR-0059 A3.2 (4): a stop of one field re-anchors */
+        }
+        for (k = 0u; k < 4u && rc == AM_STORAGE_OK && other < 0; k++) {
+            if (k != unit && g_xd_ident[k] != 0u && g_xd_ident[k] == id) {
+                other = (int)k;
+            }
+        }
+    }
+    if (rc == AM_STORAGE_OK && other < 0) {
+        return AM_DM_OUT_NONE;
+    }
+    uart0_puts("[R0572] df");
+    put_dec((uint64_t)unit);
+    uart0_puts(" disk change NOT taken: ");
+    uart0_puts(want);
+    if (rc != AM_STORAGE_OK) {
+        uart0_puts(" - cannot identify\n");
+        g_dm_aux = 0u;
+        return AM_DM_OUT_REFUSED_IDENT;
+    }
+    uart0_puts(" is in DF");
+    put_dec((uint64_t)(unsigned)other);
+    uart0_puts("\n");
+    g_dm_aux = (uint8_t)other;
+    return AM_DM_OUT_REFUSED_INDRIVE;
+}
+
+static void ks_dm_apply_unit(uint8_t unit, uint32_t idx, am_dm_outcome_t o)
+{
+    switch (o) {
+    case AM_DM_OUT_EMPTY_LOAD:
+    case AM_DM_OUT_EMPTY_ARM:
+        g_xd_drive[unit] = (uint8_t)AM_DM_DRIVE_EMPTY;
+        break;
+    case AM_DM_OUT_ARMED:
+        g_xd_drive[unit] = (uint8_t)AM_DM_DRIVE_CATALOGUED;
+        g_xd_idx[unit] = (uint16_t)idx;
+        break;
+    default:
+        break;
+    }
+}
+#endif /* !AMINDS_BOARD_HASH */
+
+/* spec 4.3, 6.4: the view's per-unit block, once a field while the menu is not closed - the light is read here, for the connected drives only */
+static void ks_dm_fill_units(am_machine_t *m, am_dm_view_t *v)
+{
+    const am_disk_select_t *s = kbd_input_disk_select();
+    uint8_t u;
+
+    v->pend_unit = 0xFFu;
+#ifndef AMINDS_BOARD_HASH
+    if (am_disk_swap_busy(&g_swap)) {
+        v->pend_unit = g_swap_unit;
+    }
+#endif
+    for (u = 0u; u < 4u; u++) {
+        am_drive_light_t L;
+
+        v->u[u].conn = (uint8_t)(u <= g_xd_n);
+        v->u[u].drive = 0u;
+        v->u[u].light = 0u;
+        v->u[u].pad = 0u;
+        v->u[u].idx = 0u;
+        v->u[u].place = 0u;
+        if (u > g_xd_n) {
+            continue;
+        }
+        if (am_machine_drive_light_unit(m, u, &L) == AM_OK) {
+            v->u[u].light = (uint8_t)am_dm_light_form(L.motor, L.last_write_cck, L.now_cck, g_dm_fields);
+        }
+        if (u == 0u) {
+            v->u[0].drive = g_df0_drive;
+            v->u[0].idx = (uint16_t)s->current;
+        } else {
+            v->u[u].drive = g_xd_drive[u];
+            v->u[u].idx = g_xd_idx[u];
+        }
+        v->u[u].place = (uint16_t)((v->u[u].drive == (uint8_t)AM_DM_DRIVE_CATALOGUED) ? v->u[u].idx : 0u);
+    }
+}
+#endif /* AM_EXT_DRIVES */
 
 /* The take: `taken` written by drv_poll(take=1), then the tests of step 2 made again on this field's facts. Returns the outcome. */
 static am_dm_outcome_t ks_dm_take(am_machine_t *m, am_disk_menu_t *dm, am_dm_hostview_t *hv)
@@ -3670,12 +3819,25 @@ static am_dm_outcome_t ks_dm_take(am_machine_t *m, am_disk_menu_t *dm, am_dm_hos
 
     am_disk_menu_drv_poll(dm, hv, 1);
     idx = (uint32_t)hv->req_index_plus1 - 1u;
+#ifdef AM_EXT_DRIVES
+    g_dm_aux = 0u;
+#endif
     if (ks_dm_same(hv, ks_dm_busy())) {
         return AM_DM_OUT_SAME;
     }
 #ifdef AMINDS_BOARD_HASH
     (void)m;
+#ifdef AM_EXT_DRIVES
+    uart0_puts("[R0522] ");
+    if (hv->req_unit != 0u) {                                   /* R0572 (spec 5.1 (2)): the line names the drive after its tag */
+        uart0_puts("df");
+        put_dec((uint64_t)hv->req_unit);
+        uart0_puts(" ");
+    }
+    uart0_puts("disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): ");
+#else
     uart0_puts("[R0522] disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): ");
+#endif
     uart0_puts((idx < s->count) ? s->name[idx] : "");
     uart0_puts("\n");
     ks_dm_apply(prev, AM_DM_OUT_REFUSED_HASH);
@@ -3684,11 +3846,37 @@ static am_dm_outcome_t ks_dm_take(am_machine_t *m, am_disk_menu_t *dm, am_dm_hos
     {
         am_dm_outcome_t o;
 
+#ifdef AM_EXT_DRIVES
+        /* R0572 (A3.7; spec 5.2): while no interval runs, the index refusal and the identity refusal, before any write of `current` and any eject */
+        if (!ks_dm_busy()) {
+            o = ks_dm_ident_check(hv->req_unit, idx);
+            if (o != AM_DM_OUT_NONE) {
+                return o;
+            }
+        }
+        if (hv->req_unit != 0u) {   /* DF1-DF3: `current` and g_df0_drive are never written (ADR-0092 D7.1a) */
+            o = ks_disk_swap(m, hv->req_unit, s->name[idx]);
+            if (o == AM_DM_OUT_REFUSED_PENDING) {
+                g_dm_aux = g_swap_unit;
+            }
+            ks_dm_apply_unit(hv->req_unit, idx, o);
+            return o;
+        }
+#endif
         if (idx < s->count) {
             (void)am_disk_select_set_current(s, s->name[idx]);
         }
+#ifdef AM_EXT_DRIVES
+        o = ks_disk_swap(m, 0u, s->name[s->current]);
+        ks_dm_apply(prev, o);
+        ks_xd_pending_restore(prev, o);                         /* spec 7.2a: another drive's interval keeps no D6 restore; `current` goes back on prev */
+        if (o == AM_DM_OUT_REFUSED_PENDING) {
+            g_dm_aux = g_swap_unit;
+        }
+#else
         o = ks_disk_swap(m, s->name[s->current]);
         ks_dm_apply(prev, o);
+#endif
         return o;
     }
 #endif
@@ -3702,6 +3890,9 @@ static void ks_menu_step(am_machine_t *m)
     am_dm_outcome_t o = AM_DM_OUT_NONE;
     uint16_t o_seq = 0u;
     int have_o = 0;
+#ifdef AM_EXT_DRIVES
+    unsigned aux = 0u;
+#endif
 
     /* 1. the poll */
     g_dm_fields++;
@@ -3718,6 +3909,10 @@ static void ks_menu_step(am_machine_t *m)
             take = 1;                                   /* SAME first, else REFUSED_HASH: no wait, no bound (C-4) */
 #else
             take = ks_dm_same(&hv, ks_dm_busy()) || ks_dm_busy() || hv.state == AM_DM_CLOSED;   /* C-5 (b): closed by RESET */
+#ifdef AM_EXT_DRIVES
+            /* R0572 (spec 5.1 (4)): an entry another drive holds is refused at once, with no card stop and no wait for the Inserting frame */
+            take = take || (hv.req_index_plus1 != 0u && ks_dm_holder(hv.req_unit, (uint32_t)hv.req_index_plus1 - 1u) >= 0);
+#endif
 #endif
         } else if (am_fb_rpi4_panel_row_published(&g_fb)) {
             take = 1;
@@ -3741,14 +3936,25 @@ static void ks_menu_step(am_machine_t *m)
         v.drive = g_df0_drive;
         v.busy = (uint8_t)busy;
         v.place = (uint16_t)((g_df0_drive == (uint8_t)AM_DM_DRIVE_CATALOGUED) ? s->current : 0u);
+#ifdef AM_EXT_DRIVES
+        ks_dm_fill_units(m, &v);            /* R0572 (spec 4.3): the per-unit block, the light read here and nowhere else */
+#endif
         am_disk_menu_drv_view(dm, &v);
     }
     if (have_o) {
+#ifdef AM_EXT_DRIVES
+        am_disk_menu_drv_outcome(dm, o_seq, o, g_dm_aux);
+#else
         am_disk_menu_drv_outcome(dm, o_seq, o);
+#endif
     }
     if (hv.state != AM_DM_CLOSED) {
         am_dm_names_t names;
+#ifdef AM_EXT_DRIVES
+        am_dm_outcome_t answered = am_disk_menu_drv_answered(dm, hv.req_seq, &aux);
+#else
         am_dm_outcome_t answered = am_disk_menu_drv_answered(dm, hv.req_seq);
+#endif
         am_dm_view_t v = dm->view;
         int ins = (answered == AM_DM_OUT_NONE && hv.status == AM_DM_ST_INSERTING);
         int ins_changed = 0;
@@ -3765,7 +3971,12 @@ static void ks_menu_step(am_machine_t *m)
         names.foreign = AM_KS_DISK_IMAGE;
         for (r = 0u; r < AM_DM_ROWS; r++) {
             char cells[AM_DM_COLS];
+#ifdef AM_EXT_DRIVES
+            am_dm_span_t span;
+            unsigned attr = am_dm_row_text(&hv, &v, answered, aux, &names, r, cells, &span);
+#else
             unsigned attr = am_dm_row_text(&hv, &v, answered, &names, r, cells);
+#endif
             if (r == 14u && ins) {
                 unsigned c;
                 for (c = 0u; c < AM_DM_COLS; c++) {
@@ -3774,7 +3985,11 @@ static void ks_menu_step(am_machine_t *m)
                     }
                 }
             }
+#ifdef AM_EXT_DRIVES
+            am_fb_panel_set_row_span(&g_panel, r, cells, attr, span.c0, span.c1);
+#else
             am_fb_panel_set_row(&g_panel, r, cells, attr);
+#endif
         }
         (void)am_fb_panel_render(&g_panel);
         if (ins && ins_changed) {

@@ -594,5 +594,12 @@ am_status_t am_drive_eject(am_drive_t *drive);
 am_status_t am_drive_writes_quiet(const am_drive_t *drive, int controller_pending,
                                   int *out_quiet, uint64_t *out_last_write_cck,
                                   uint32_t *out_generation);
+#ifdef AM_EXT_DRIVES
+/*
+ * R0572 (ADR-0091 Amendment A1.1, RATIFIED by Francesco 2026-11-25; spec 6.2) - THE LIGHT'S READ: the motor latch and the kept write stamp, as
+ * am_drive_writes_quiet reads them (one accessor, so a driver never reads the struct). Writes nothing; NULL arguments are INVALID_ARGUMENT.
+ */
+am_status_t am_drive_light(const am_drive_t *drive, uint8_t *out_motor, uint64_t *out_last_write_cck);
+#endif
 
 #endif /* AMINDS_AM_DRIVE_H */

@@ -1,0 +1,557 @@
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_cpu.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_memory.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_timing.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_chipset.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_denise.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_paula.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_cia.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_kbd_model.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_pointing_model.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_drive.c.o
+[ 33%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_bus.c.o
+[ 66%] Building C object CMakeFiles/aminds_machine_xd.dir/src/machine/am_machine.c.o
+[ 66%] Linking C static library libaminds_machine_xd.a
+[ 66%] Built target aminds_machine_xd
+[ 66%] Building C object CMakeFiles/test_xd_menu.dir/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c.o
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘mkview’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:41:62: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+   41 |     v.count = (uint16_t)count; v.drive = AM_DM_DRIVE_EMPTY; v.pend_unit = 0xFFu;
+      |                                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:42:33: error: ‘am_dm_view_t’ has no member named ‘u’
+   42 |     for (k = 0; k < 4u; k++) { v.u[k].conn = (uint8_t)(k <= nconn); }
+      |                                 ^
+In file included from /home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:15:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘t_keys’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:60:11: error: ‘AM_DM_KEY_F1’ undeclared (first use in this function); did you mean ‘AM_DM_KEY_UP’?
+   60 |     CHECK(AM_DM_KEY_F1 == 0x50u && AM_DM_KEY_F2 == 0x51u && AM_DM_KEY_F3 == 0x52u && AM_DM_KEY_F4 == 0x53u, "F1-F4 are 0x50-0x53 (AHRM node019B)");
+      |           ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:60:11: note: each undeclared identifier is reported only once for each function it appears in
+   60 |     CHECK(AM_DM_KEY_F1 == 0x50u && AM_DM_KEY_F2 == 0x51u && AM_DM_KEY_F3 == 0x52u && AM_DM_KEY_F4 == 0x53u, "F1-F4 are 0x50-0x53 (AHRM node019B)");
+      |           ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:60:36: error: ‘AM_DM_KEY_F2’ undeclared (first use in this function); did you mean ‘AM_DM_KEY_UP’?
+   60 |     CHECK(AM_DM_KEY_F1 == 0x50u && AM_DM_KEY_F2 == 0x51u && AM_DM_KEY_F3 == 0x52u && AM_DM_KEY_F4 == 0x53u, "F1-F4 are 0x50-0x53 (AHRM node019B)");
+      |                                    ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:60:61: error: ‘AM_DM_KEY_F3’ undeclared (first use in this function); did you mean ‘AM_DM_KEY_UP’?
+   60 |     CHECK(AM_DM_KEY_F1 == 0x50u && AM_DM_KEY_F2 == 0x51u && AM_DM_KEY_F3 == 0x52u && AM_DM_KEY_F4 == 0x53u, "F1-F4 are 0x50-0x53 (AHRM node019B)");
+      |                                                             ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:60:86: error: ‘AM_DM_KEY_F4’ undeclared (first use in this function); did you mean ‘AM_DM_KEY_UP’?
+   60 |     CHECK(AM_DM_KEY_F1 == 0x50u && AM_DM_KEY_F2 == 0x51u && AM_DM_KEY_F3 == 0x52u && AM_DM_KEY_F4 == 0x53u, "F1-F4 are 0x50-0x53 (AHRM node019B)");
+      |                                                                                      ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:62:6: error: ‘am_dm_view_t’ has no member named ‘u’
+   62 |     v.u[1].place = 3; v.u[2].place = 7; v.u[3].place = 9; v.place = 1;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:62:24: error: ‘am_dm_view_t’ has no member named ‘u’
+   62 |     v.u[1].place = 3; v.u[2].place = 7; v.u[3].place = 9; v.place = 1;
+      |                        ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:62:42: error: ‘am_dm_view_t’ has no member named ‘u’
+   62 |     v.u[1].place = 3; v.u[2].place = 7; v.u[3].place = 9; v.place = 1;
+      |                                          ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:65:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   65 |     CHECK(g_m.tab == 0u, "before the first view F2 and F4 are ignored (awaiting_view)");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:67:61: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   67 |     CHECK(g_m.awaiting_view == 0u && g_m.cursor == 1u && g_m.tab == 0u, "the first view places the cursor on tab 0's place (1)");
+      |                                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:70:18: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   70 |         CHECK(g_m.tab == k, "F%u selects tab %u", k + 1u, k);
+      |                  ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:73:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   73 |     CHECK(g_m.tab == 2u && g_m.cursor == 7u, "F3: tab 2, the cursor re-placed on that unit's place (7)");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:77:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   77 |     CHECK(g_m.tab == 2u && g_m.cursor == 8u, "the same key does nothing (cursor stays 8)");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:79:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   79 |     CHECK(g_m.tab == 0u && g_m.cursor == 1u, "F1: tab 0, the cursor on the view's place (1): no per-tab cursor memory");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:81:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   81 |     CHECK(g_m.tab == 3u && g_m.cursor == 9u, "F4: tab 3's place (9)");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:84:24: error: ‘am_dm_view_t’ has no member named ‘u’
+   84 |     v = mkview(5, 1); v.u[1].place = 9;
+      |                        ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:89:34: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+   89 |     CHECK(g_m.cursor == 0u && g_m.tab == 1u, "no entries: cursor 0");
+      |                                  ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:106:43: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  106 |     CHECK(g_m.state == AM_DM_CLOSED && g_m.tab == 2u, "closed on tab 2");
+      |                                           ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:108:41: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  108 |     CHECK(g_m.state == AM_DM_OPEN && g_m.tab == 0u && g_m.awaiting_view == 1u, "reopened by F12: tab 0");
+      |                                         ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:111:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  111 |     CHECK(g_m.tab == 0u, "closed by F12 and reopened: tab 0");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:116:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  116 |     CHECK(g_m.tab == 3u, "an unconnected tab is selectable (F4 with N = 1)");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:145:53: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  145 |           CHECK(hv.pending && hv.req_seq == 1u && hv.req_unit == k && hv.req_index_plus1 == want_c + 1u && hv.tab == k, "tab %u: drv_poll reads unit, index and tab", k); }
+      |                                                     ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:145:110: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  145 |           CHECK(hv.pending && hv.req_seq == 1u && hv.req_unit == k && hv.req_index_plus1 == want_c + 1u && hv.tab == k, "tab %u: drv_poll reads unit, index and tab", k); }
+      |                                                                                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:160:10: error: ‘am_dm_view_t’ has no member named ‘u’
+  160 |         w.u[3].place = 255;
+      |          ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:164:17: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  164 |         CHECK(hv.req_unit == 3u && hv.req_index_plus1 == 256u, "read back: unit 3, index + 1 = 256");
+      |                 ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:171:46: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  171 |     CHECK(g_m.state == AM_DM_INSERTING && g_m.tab == 1u, "inserting: F3, F1 ignored (tab stays 1)");
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:174:14: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  174 |     CHECK(g_m.tab == 1u, "after the take, still inserting: F4 ignored");
+      |              ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:182:28: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  182 |         CHECK(r == 1 && g_m.tab == 0u && g_m.withheld == 0u, "closed: F%u returns 1, no tab, nothing withheld", k + 1u);
+      |                            ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:220:5: error: too many arguments to function ‘am_disk_menu_drv_outcome’
+  220 |     am_disk_menu_drv_outcome(&g_m, 7u, AM_DM_OUT_REFUSED_PENDING, 2u);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:13:
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:156:6: note: declared here
+  156 | void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o);
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:224:15: error: too many arguments to function ‘am_disk_menu_drv_answered’
+  224 |         CHECK(am_disk_menu_drv_answered(&g_m, 7u, &aux) == AM_DM_OUT_REFUSED_PENDING && aux == 2u, "answered returns the outcome and aux");
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:158:17: note: declared here
+  158 | am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_seq);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:226:15: error: too many arguments to function ‘am_disk_menu_drv_answered’
+  226 |         CHECK(am_disk_menu_drv_answered(&g_m, 6u, &aux) == AM_DM_OUT_NONE && aux == 0u, "another seq: NONE, aux 0");
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:158:17: note: declared here
+  158 | am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_seq);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:228:5: error: too many arguments to function ‘am_disk_menu_drv_outcome’
+  228 |     am_disk_menu_drv_outcome(&g_m, 3u, AM_DM_OUT_ARMED, 0u);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:156:6: note: declared here
+  156 | void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o);
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:230:42: error: ‘AM_DM_OUT_REFUSED_INDRIVE’ undeclared (first use in this function); did you mean ‘AM_DM_OUT_REFUSED_PENDING’?
+  230 |     CHECK(AM_DM_OUT_REFUSED_HASH == 8 && AM_DM_OUT_REFUSED_INDRIVE == 9 && AM_DM_OUT_REFUSED_IDENT == 10, "the new outcomes are 9 and 10; the existing values do not move");
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:230:76: error: ‘AM_DM_OUT_REFUSED_IDENT’ undeclared (first use in this function); did you mean ‘AM_DM_OUT_REFUSED_KEPT’?
+  230 |     CHECK(AM_DM_OUT_REFUSED_HASH == 8 && AM_DM_OUT_REFUSED_INDRIVE == 9 && AM_DM_OUT_REFUSED_IDENT == 10, "the new outcomes are 9 and 10; the existing values do not move");
+      |                                                                            ^~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:233:41: error: ‘AM_DM_ST_REFUSED_INDRIVE’ undeclared (first use in this function); did you mean ‘AM_DM_ST_REFUSED_PENDING’?
+  233 |         static const uint8_t sts[2] = { AM_DM_ST_REFUSED_INDRIVE, AM_DM_ST_REFUSED_IDENT };
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~~~
+      |                                         AM_DM_ST_REFUSED_PENDING
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:233:67: error: ‘AM_DM_ST_REFUSED_IDENT’ undeclared (first use in this function); did you mean ‘AM_DM_ST_REFUSED_KEPT’?
+  233 |         static const uint8_t sts[2] = { AM_DM_ST_REFUSED_INDRIVE, AM_DM_ST_REFUSED_IDENT };
+      |                                                                   ^~~~~~~~~~~~~~~~~~~~~~
+      |                                                                   AM_DM_ST_REFUSED_KEPT
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:238:13: error: too many arguments to function ‘am_disk_menu_drv_outcome’
+  238 |             am_disk_menu_drv_outcome(&g_m, hv.req_seq, os[k], 1u);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:156:6: note: declared here
+  156 | void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o);
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:240:73: error: ‘am_disk_menu_t’ {aka ‘struct am_disk_menu’} has no member named ‘tab’
+  240 |             CHECK(g_m.state == AM_DM_OPEN && g_m.status == sts[k] && g_m.tab == 2u, "outcome %d: open again with its status, the tab kept", (int)os[k]);
+      |                                                                         ^
+/home/francesco/aminds-build/r0572-base/releases/R0564_Disk_Menu/tests/host/dm_test.h:14:35: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(cond, ...) do { if (cond) { dm_pass++; } else { dm_fail++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+      |                                   ^~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘drive_name’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:265:10: error: ‘am_dm_view_t’ has no member named ‘u’
+  265 |     if (v->u[u].drive == AM_DM_DRIVE_CATALOGUED && v->count != 0u) return entry(NULL, v->u[u].idx);
+      |          ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:265:88: error: ‘am_dm_view_t’ has no member named ‘u’
+  265 |     if (v->u[u].drive == AM_DM_DRIVE_CATALOGUED && v->count != 0u) return entry(NULL, v->u[u].idx);
+      |                                                                                        ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘held_by’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:274:30: error: ‘am_dm_view_t’ has no member named ‘u’
+  274 |         if (j == except || !v->u[j].conn) continue;
+      |                              ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:276:18: error: ‘am_dm_view_t’ has no member named ‘u’
+  276 |         held = (v->u[j].drive == AM_DM_DRIVE_CATALOGUED && v->u[j].idx == idx);
+      |                  ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:276:61: error: ‘am_dm_view_t’ has no member named ‘u’
+  276 |         held = (v->u[j].drive == AM_DM_DRIVE_CATALOGUED && v->u[j].idx == idx);
+      |                                                             ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘oracle’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:283:46: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  283 |     unsigned count = v->count, cursor, t = hv->tab, attr = AM_DM_ATTR_TEXT, k;
+      |                                              ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:284:35: error: ‘am_dm_view_t’ has no member named ‘u’
+  284 |     int conn_t = (t == 0u) ? 1 : v->u[t].conn;
+      |                                   ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:291:60: error: ‘am_dm_view_t’ has no member named ‘u’
+  291 |             unsigned b = 11u * k; int c = (k == 0u) ? 1 : v->u[k].conn;
+      |                                                            ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:293:48: error: ‘am_dm_view_t’ has no member named ‘u’
+  293 |             if (c) { unsigned f = (k == 0u) ? v->u[0].light : v->u[k].light; out[b + 8] = (char)(0x01u + 2u * f); out[b + 9] = (char)(0x02u + 2u * f); }
+      |                                                ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:293:64: error: ‘am_dm_view_t’ has no member named ‘u’
+  293 |             if (c) { unsigned f = (k == 0u) ? v->u[0].light : v->u[k].light; out[b + 8] = (char)(0x01u + 2u * f); out[b + 9] = (char)(0x02u + 2u * f); }
+      |                                                                ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:306:37: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+  306 |         if (t == 0u ? (v->busy && (v->pend_unit == 0u || v->pend_unit > 3u)) : (v->pend_unit == t)) {
+      |                                     ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:306:59: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+  306 |         if (t == 0u ? (v->busy && (v->pend_unit == 0u || v->pend_unit > 3u)) : (v->pend_unit == t)) {
+      |                                                           ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:306:82: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+  306 |         if (t == 0u ? (v->busy && (v->pend_unit == 0u || v->pend_unit > 3u)) : (v->pend_unit == t)) {
+      |                                                                                  ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:307:127: error: ‘am_dm_view_t’ has no member named ‘u’
+  307 |             snprintf(tmp, sizeof tmp, "DF%u: empty - ", t); put3(out, tmp, (t == 0u) ? entry(NULL, v->current) : entry(NULL, v->u[t].idx), " is being inserted");
+      |                                                                                                                               ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:308:43: error: ‘am_dm_view_t’ has no member named ‘u’
+  308 |         } else if ((t == 0u ? v->drive : v->u[t].drive) == AM_DM_DRIVE_CATALOGUED) put3(out, tmp, drive_name(v, t), "");
+      |                                           ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:314:42: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  314 |         unsigned st = hv->status, ru = hv->req_unit;
+      |                                          ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:321:18: error: ‘AM_DM_OUT_REFUSED_INDRIVE’ undeclared (first use in this function); did you mean ‘AM_DM_OUT_REFUSED_PENDING’?
+  321 |             case AM_DM_OUT_REFUSED_INDRIVE: st = AM_DM_ST_REFUSED_INDRIVE; break; case AM_DM_OUT_REFUSED_IDENT: st = AM_DM_ST_REFUSED_IDENT; break;
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~
+      |                  AM_DM_OUT_REFUSED_PENDING
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:321:50: error: ‘AM_DM_ST_REFUSED_INDRIVE’ undeclared (first use in this function); did you mean ‘AM_DM_ST_REFUSED_PENDING’?
+  321 |             case AM_DM_OUT_REFUSED_INDRIVE: st = AM_DM_ST_REFUSED_INDRIVE; break; case AM_DM_OUT_REFUSED_IDENT: st = AM_DM_ST_REFUSED_IDENT; break;
+      |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~
+      |                                                  AM_DM_ST_REFUSED_PENDING
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:321:88: error: ‘AM_DM_OUT_REFUSED_IDENT’ undeclared (first use in this function); did you mean ‘AM_DM_OUT_REFUSED_KEPT’?
+  321 |             case AM_DM_OUT_REFUSED_INDRIVE: st = AM_DM_ST_REFUSED_INDRIVE; break; case AM_DM_OUT_REFUSED_IDENT: st = AM_DM_ST_REFUSED_IDENT; break;
+      |                                                                                        ^~~~~~~~~~~~~~~~~~~~~~~
+      |                                                                                        AM_DM_OUT_REFUSED_KEPT
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:321:118: error: ‘AM_DM_ST_REFUSED_IDENT’ undeclared (first use in this function); did you mean ‘AM_DM_ST_REFUSED_KEPT’?
+  321 |             case AM_DM_OUT_REFUSED_INDRIVE: st = AM_DM_ST_REFUSED_INDRIVE; break; case AM_DM_OUT_REFUSED_IDENT: st = AM_DM_ST_REFUSED_IDENT; break;
+      |                                                                                                                      ^~~~~~~~~~~~~~~~~~~~~~
+      |                                                                                                                      AM_DM_ST_REFUSED_KEPT
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:329:158: error: ‘am_dm_view_t’ has no member named ‘u’
+  329 |         case AM_DM_ST_REFUSED_PENDING: snprintf(tmp, sizeof tmp, "DF%u: empty - ", aux); put3(out, tmp, (aux == 0u) ? entry(NULL, v->current) : entry(NULL, v->u[aux & 3u].idx), " is being inserted"); break;
+      |                                                                                                                                                              ^~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘comp’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:360:5: error: unknown type name ‘am_dm_span_t’; did you mean ‘am_dm_view_t’?
+  360 |     am_dm_span_t sp; unsigned a;
+      |     ^~~~~~~~~~~~
+      |     am_dm_view_t
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:361:7: error: request for member ‘c0’ in something not a structure or union
+  361 |     sp.c0 = 0xEEu; sp.c1 = 0xEEu;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:361:22: error: request for member ‘c1’ in something not a structure or union
+  361 |     sp.c0 = 0xEEu; sp.c1 = 0xEEu;
+      |                      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:362:36: error: passing argument 4 of ‘am_dm_row_text’ makes pointer from integer without a cast [-Wint-conversion]
+  362 |     a = am_dm_row_text(hv, v, ans, aux, &g_n, row, out, &sp);
+      |                                    ^~~
+      |                                    |
+      |                                    unsigned int
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:175:46: note: expected ‘const am_dm_names_t *’ but argument is of type ‘unsigned int’
+  175 |                         const am_dm_names_t *n, unsigned row, char out[80]);
+      |                         ~~~~~~~~~~~~~~~~~~~~~^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:362:41: error: passing argument 5 of ‘am_dm_row_text’ makes integer from pointer without a cast [-Wint-conversion]
+  362 |     a = am_dm_row_text(hv, v, ans, aux, &g_n, row, out, &sp);
+      |                                         ^~~~
+      |                                         |
+      |                                         am_dm_names_t *
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:175:58: note: expected ‘unsigned int’ but argument is of type ‘am_dm_names_t *’
+  175 |                         const am_dm_names_t *n, unsigned row, char out[80]);
+      |                                                 ~~~~~~~~~^~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:362:47: error: passing argument 6 of ‘am_dm_row_text’ makes pointer from integer without a cast [-Wint-conversion]
+  362 |     a = am_dm_row_text(hv, v, ans, aux, &g_n, row, out, &sp);
+      |                                               ^~~
+      |                                               |
+      |                                               unsigned int
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:175:68: note: expected ‘char *’ but argument is of type ‘unsigned int’
+  175 |                         const am_dm_names_t *n, unsigned row, char out[80]);
+      |                                                               ~~~~~^~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:362:9: error: too many arguments to function ‘am_dm_row_text’
+  362 |     a = am_dm_row_text(hv, v, ans, aux, &g_n, row, out, &sp);
+      |         ^~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:174:10: note: declared here
+  174 | unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered,
+      |          ^~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:363:17: error: request for member ‘c0’ in something not a structure or union
+  363 |     span[0] = sp.c0; span[1] = sp.c1;
+      |                 ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:363:34: error: request for member ‘c1’ in something not a structure or union
+  363 |     span[0] = sp.c0; span[1] = sp.c1;
+      |                                  ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘t_rows’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:391:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  391 |     v.u[0].light = 0; v.u[1].light = 1; v.u[2].light = 2;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:391:24: error: ‘am_dm_view_t’ has no member named ‘u’
+  391 |     v.u[0].light = 0; v.u[1].light = 1; v.u[2].light = 2;
+      |                        ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:391:42: error: ‘am_dm_view_t’ has no member named ‘u’
+  391 |     v.u[0].light = 0; v.u[1].light = 1; v.u[2].light = 2;
+      |                                          ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:395:11: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  395 |         hv.tab = (uint8_t)k;
+      |           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:401:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  401 |     hv.tab = 0;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:404:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  404 |     hv.tab = 3;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:409:42: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  409 |         am_dm_view_t e = mkview(0, 0); hv.tab = 0; hv.awaiting = 0; hv.cursor = 0;
+      |                                          ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:422:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  422 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 5; v.u[2].drive = AM_DM_DRIVE_EMPTY;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:422:45: error: ‘am_dm_view_t’ has no member named ‘u’
+  422 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 5; v.u[2].drive = AM_DM_DRIVE_EMPTY;
+      |                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:422:61: error: ‘am_dm_view_t’ has no member named ‘u’
+  422 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 5; v.u[2].drive = AM_DM_DRIVE_EMPTY;
+      |                                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:424:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  424 |     hv.tab = 0; (void)comp(&hv, &v, AM_DM_OUT_NONE, 0, 1, got, gs);       CHECK(memcmp(got, "DF0: Disk_002.adf", 17) == 0 && got[17] == ' ', "DF0 catalogued");
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:425:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  425 |     hv.tab = 1; (void)comp(&hv, &v, AM_DM_OUT_NONE, 0, 1, got, gs);       CHECK(memcmp(got, "DF1: Disk_005.adf", 17) == 0 && got[17] == ' ', "DF1 catalogued");
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:426:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  426 |     hv.tab = 2; (void)comp(&hv, &v, AM_DM_OUT_NONE, 0, 1, got, gs);       CHECK(memcmp(got, "DF2: empty", 10) == 0 && got[10] == ' ', "DF2 empty");
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:427:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  427 |     hv.tab = 3; v.u[3].conn = 0;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:427:18: error: ‘am_dm_view_t’ has no member named ‘u’
+  427 |     hv.tab = 3; v.u[3].conn = 0;
+      |                  ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:429:38: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  429 |     v.drive = AM_DM_DRIVE_FOREIGN; hv.tab = 0;
+      |                                      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:431:53: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  431 |     v.drive = AM_DM_DRIVE_CATALOGUED; v.busy = 1; hv.tab = 0;
+      |                                                     ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:433:18: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+  433 |     v.busy = 0; v.pend_unit = 1; hv.tab = 1;
+      |                  ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:433:36: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  433 |     v.busy = 0; v.pend_unit = 1; hv.tab = 1;
+      |                                    ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:435:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  435 |     hv.tab = 0;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:441:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  441 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 5;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:441:45: error: ‘am_dm_view_t’ has no member named ‘u’
+  441 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 5;
+      |                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:442:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  442 |     v.u[2].drive = AM_DM_DRIVE_CATALOGUED; v.u[2].idx = 7; v.pend_unit = 2;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:442:45: error: ‘am_dm_view_t’ has no member named ‘u’
+  442 |     v.u[2].drive = AM_DM_DRIVE_CATALOGUED; v.u[2].idx = 7; v.pend_unit = 2;
+      |                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:442:61: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+  442 |     v.u[2].drive = AM_DM_DRIVE_CATALOGUED; v.u[2].idx = 7; v.pend_unit = 2;
+      |                                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:444:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  444 |     hv.tab = 0;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:448:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  448 |     hv.tab = 1;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:453:7: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  453 |     hv.tab = 3; v.u[3].conn = 0;
+      |       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:453:18: error: ‘am_dm_view_t’ has no member named ‘u’
+  453 |     hv.tab = 3; v.u[3].conn = 0;
+      |                  ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:458:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  458 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 4;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:458:45: error: ‘am_dm_view_t’ has no member named ‘u’
+  458 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 4;
+      |                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:459:72: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  459 |     memset(&hv, 0, sizeof hv); hv.state = AM_DM_OPEN; hv.cursor = 0; hv.tab = 0;
+      |                                                                        ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:464:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  464 |     v.u[1].drive = AM_DM_DRIVE_EMPTY;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:472:6: error: ‘am_dm_view_t’ has no member named ‘u’
+  472 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 6; v.u[2].drive = AM_DM_DRIVE_EMPTY;
+      |      ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:472:45: error: ‘am_dm_view_t’ has no member named ‘u’
+  472 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 6; v.u[2].drive = AM_DM_DRIVE_EMPTY;
+      |                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:472:61: error: ‘am_dm_view_t’ has no member named ‘u’
+  472 |     v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 6; v.u[2].drive = AM_DM_DRIVE_EMPTY;
+      |                                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:485:15: error: ‘AM_DM_OUT_REFUSED_INDRIVE’ undeclared (first use in this function); did you mean ‘AM_DM_OUT_REFUSED_PENDING’?
+  485 |             { AM_DM_OUT_REFUSED_INDRIVE, 1, 0, NULL, "Disk_008.adf is in DF0" },
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~
+      |               AM_DM_OUT_REFUSED_PENDING
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:487:15: error: ‘AM_DM_OUT_REFUSED_IDENT’ undeclared (first use in this function); did you mean ‘AM_DM_OUT_REFUSED_KEPT’?
+  487 |             { AM_DM_OUT_REFUSED_IDENT, 1, 0, NULL, "cannot read Disk_008.adf on the card" },
+      |               ^~~~~~~~~~~~~~~~~~~~~~~
+      |               AM_DM_OUT_REFUSED_KEPT
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:493:15: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  493 |             hv.req_unit = (uint8_t)T[i].ru;
+      |               ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:495:19: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  495 |                 hv.tab = (uint8_t)t;
+      |                   ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:501:11: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  501 |         hv.tab = 2; hv.status = AM_DM_ST_NOCAT; hv.req_unit = 0;
+      |           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:501:51: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  501 |         hv.tab = 2; hv.status = AM_DM_ST_NOCAT; hv.req_unit = 0;
+      |                                                   ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:504:43: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  504 |         hv.status = AM_DM_ST_INSERTING; hv.req_unit = 1; hv.tab = 0;
+      |                                           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:504:60: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  504 |         hv.status = AM_DM_ST_INSERTING; hv.req_unit = 1; hv.tab = 0;
+      |                                                            ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:522:25: error: ‘am_dm_view_t’ has no member named ‘u’
+  522 |     v = mkview(10, 3); v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 3;
+      |                         ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:522:64: error: ‘am_dm_view_t’ has no member named ‘u’
+  522 |     v = mkview(10, 3); v.u[1].drive = AM_DM_DRIVE_CATALOGUED; v.u[1].idx = 3;
+      |                                                                ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:523:33: error: ‘AM_DM_KEY_F2’ undeclared (first use in this function); did you mean ‘AM_DM_KEY_UP’?
+  523 |     fresh(); open_seen(&v); key(AM_DM_KEY_F2);
+      |                                 ^~~~~~~~~~~~
+      |                                 AM_DM_KEY_UP
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:525:38: error: too many arguments to function ‘am_disk_menu_drv_outcome’
+  525 |     { am_dm_hostview_t h2 = poll(1); am_disk_menu_drv_outcome(&g_m, h2.req_seq, AM_DM_OUT_REFUSED_KEPT, 0u); step(); }
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/src/hal/rpi4/am_disk_menu.h:156:6: note: declared here
+  156 | void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o);
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:527:9: error: ‘AM_DM_KEY_F3’ undeclared (first use in this function); did you mean ‘AM_DM_KEY_UP’?
+  527 |     key(AM_DM_KEY_F3);
+      |         ^~~~~~~~~~~~
+      |         AM_DM_KEY_UP
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:541:10: error: ‘am_dm_view_t’ has no member named ‘pend_unit’
+  541 |         v.pend_unit = (uint8_t)(rand() % 5 == 0 ? 0xFFu : (unsigned)(rand() % 4));
+      |          ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:542:37: error: ‘am_dm_view_t’ has no member named ‘u’
+  542 |         for (k = 0; k < 4u; k++) { v.u[k].light = (uint8_t)(rand() % 3); v.u[k].idx = (uint16_t)(cnt ? rand() % cnt : 0); v.u[k].place = v.u[k].idx; v.u[k].drive = (uint8_t)(k ? rand() % 2 : 0); }
+      |                                     ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:542:75: error: ‘am_dm_view_t’ has no member named ‘u’
+  542 |         for (k = 0; k < 4u; k++) { v.u[k].light = (uint8_t)(rand() % 3); v.u[k].idx = (uint16_t)(cnt ? rand() % cnt : 0); v.u[k].place = v.u[k].idx; v.u[k].drive = (uint8_t)(k ? rand() % 2 : 0); }
+      |                                                                           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:542:124: error: ‘am_dm_view_t’ has no member named ‘u’
+  542 |         for (k = 0; k < 4u; k++) { v.u[k].light = (uint8_t)(rand() % 3); v.u[k].idx = (uint16_t)(cnt ? rand() % cnt : 0); v.u[k].place = v.u[k].idx; v.u[k].drive = (uint8_t)(k ? rand() % 2 : 0); }
+      |                                                                                                                            ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:542:139: error: ‘am_dm_view_t’ has no member named ‘u’
+  542 |         for (k = 0; k < 4u; k++) { v.u[k].light = (uint8_t)(rand() % 3); v.u[k].idx = (uint16_t)(cnt ? rand() % cnt : 0); v.u[k].place = v.u[k].idx; v.u[k].drive = (uint8_t)(k ? rand() % 2 : 0); }
+      |                                                                                                                                           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:542:151: error: ‘am_dm_view_t’ has no member named ‘u’
+  542 |         for (k = 0; k < 4u; k++) { v.u[k].light = (uint8_t)(rand() % 3); v.u[k].idx = (uint16_t)(cnt ? rand() % cnt : 0); v.u[k].place = v.u[k].idx; v.u[k].drive = (uint8_t)(k ? rand() % 2 : 0); }
+      |                                                                                                                                                       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:544:49: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  544 |         hv.state = (uint8_t)(1 + rand() % 2); hv.tab = (uint8_t)(rand() % 4); hv.req_unit = (uint8_t)(rand() % 4); hv.awaiting = (uint8_t)(rand() % 2);
+      |                                                 ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:544:81: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  544 |         hv.state = (uint8_t)(1 + rand() % 2); hv.tab = (uint8_t)(rand() % 4); hv.req_unit = (uint8_t)(rand() % 4); hv.awaiting = (uint8_t)(rand() % 2);
+      |                                                                                 ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:546:25: error: ‘AM_DM_ST_REFUSED_IDENT’ undeclared (first use in this function); did you mean ‘AM_DM_ST_REFUSED_KEPT’?
+  546 |         if (hv.status > AM_DM_ST_REFUSED_IDENT) hv.status = AM_DM_ST_NONE;
+      |                         ^~~~~~~~~~~~~~~~~~~~~~
+      |                         AM_DM_ST_REFUSED_KEPT
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:554:124: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  554 |                 if (bad++ < 3u) { printf("  fuzz %u tab %u ru %u st %u ans %d aux %u: attr %u/%u span %u,%u/%u,%u\n", i, hv.tab, hv.req_unit, hv.status, (int)ans, aux, ga, wa, gs[0], gs[1], ws[0], ws[1]); show("composer vs oracle", r, got, want); }
+      |                                                                                                                            ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:554:132: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  554 |                 if (bad++ < 3u) { printf("  fuzz %u tab %u ru %u st %u ans %d aux %u: attr %u/%u span %u,%u/%u,%u\n", i, hv.tab, hv.req_unit, hv.status, (int)ans, aux, ga, wa, gs[0], gs[1], ws[0], ws[1]); show("composer vs oracle", r, got, want); }
+      |                                                                                                                                    ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c: In function ‘t_ident’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:584:15: error: ‘am_dm_hostview_t’ has no member named ‘tab’
+  584 |             hv.tab = 0; hv.req_unit = 0;
+      |               ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:584:27: error: ‘am_dm_hostview_t’ has no member named ‘req_unit’
+  584 |             hv.tab = 0; hv.req_unit = 0;
+      |                           ^
+gmake[3]: *** [CMakeFiles/test_xd_menu.dir/build.make:79: CMakeFiles/test_xd_menu.dir/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c.o] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:13255: CMakeFiles/test_xd_menu.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:13262: CMakeFiles/test_xd_menu.dir/rule] Error 2
+gmake: *** [Makefile:4996: test_xd_menu] Error 2

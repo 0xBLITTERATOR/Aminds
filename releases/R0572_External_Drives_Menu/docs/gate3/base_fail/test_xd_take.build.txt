@@ -1,0 +1,8 @@
+[ 66%] Built target aminds_machine_xd
+[ 66%] Generating r0572_xd_menu.inc
+extract_xd_menu.sh: ^static uint8_t g_dm_aux; not found in /home/francesco/aminds-build/r0572-base/src/hal/rpi4/main.c
+gmake[3]: *** [CMakeFiles/test_xd_take.dir/build.make:76: r0572_xd_menu.inc] Error 1
+gmake[3]: *** Eliminazione del file «r0572_xd_menu.inc»
+gmake[2]: *** [CMakeFiles/Makefile2:13318: CMakeFiles/test_xd_take.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:13326: CMakeFiles/test_xd_take.dir/rule] Error 2
+gmake: *** [Makefile:5022: test_xd_take] Error 2

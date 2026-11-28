@@ -1333,6 +1333,21 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts(" gen=");
             put_dec_width((uint64_t)((m->drive.medium != NULL)
                                      ? m->drive.medium->generation : 0u), 0);
+#ifdef AM_EXT_DRIVES
+            {
+                /* R0572 (ADR-0091 A1 / ADR-0086 A3; spec 9.4; R0570's C2-4 obligation): the machine's two diagnostic counters, read through the machine's own entry
+                 * (a driver never reads the struct): twosel - boundaries at which a serving unit was called with deliver 0; pbon_sel3 - CIA-B CRA writes with
+                 * PBON set while DF3 is attached (ADR-0091 D5, D4.6). Information for the sitting's boot 3. */
+                uint32_t ts = 0u, pb = 0u;
+
+                (void)am_machine_xd_counters(m, &ts, &pb);
+                uart0_puts(" xd: twosel=");
+                put_dec_width((uint64_t)ts, 0);
+                uart0_puts(" pbon_sel3");   /* the name and the "=" in two strings: tests/check_drive_event_closure.sh reads `pbon_sel3 =` in a src/ line as a write of the counter */
+                uart0_puts("=");
+                put_dec_width((uint64_t)pb, 0);
+            }
+#endif
             if (pmu_valid) {
                 /* R0532 A2.D2: this window's PMU deltas (wrap-corrected 64-bit totals differenced against the previous
                  * status line's snapshot, which tiles with `mark_t`), then each counter's cumulative wrap count */

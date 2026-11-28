@@ -84,6 +84,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  pinned declared patch (the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its define and its sources) comes off first of all,
 #  before R0564's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0567_DECLARED. TERMS unchanged: the probe image keeps the cores and the
 #  flip core.]
+# [Amended by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); spec 13.2: a sixteenth layer, the first to come off - R0572's
+#  pinned declared patch (the computed default of AMINDS_EXT_DRIVES above the freeze of `_img_cfg`, its banner token, the lifted refusal R0571-1, the new refusal R0572-1) comes off
+#  first of all, before R0568's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0572_DECLARED. TERMS unchanged: AMINDS_EXT_DRIVES is not a term of the cores default
+#  (CD7 exempts it); its own default is T-DEFAULT's (releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh).]
+pf72 = os.path.join(root, "releases/R0572_External_Drives_Menu/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod72 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m72 = re.search(r'R0572_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod72)
+if not os.path.exists(pf72) or not m72 or m72.group(1) != hashlib.sha256(open(pf72, "rb").read()).hexdigest():
+    bad.append("R0572's declared patch is missing or differs from R0572_DECLARED's pin")
+else:
+    t72 = tempfile.mkdtemp(prefix="cd1r0572.")
+    p72 = os.path.join(t72, "pre_r0572")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p72, p, pf72], capture_output=True).returncode != 0:
+        bad.append("R0572's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p72
 # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); spec revision 5, 10.2: a fifteenth layer, the first to come off (R0568 integrated after R0570 and R0571, ADR-0092 D13.3) - the USB
 #  host's pinned declared patch (the AMINDS_USB_HOST option, its banner token, its refusals R0568-1..6, its define and its sources) comes off first of
 #  all, before R0571's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0568_DECLARED. TERMS unchanged: the USB-host image keeps the cores
@@ -365,7 +381,9 @@ if { run CD3 || run CD6; } && [ "${CD_SKIP_RUN:-}" != build ]; then
             BD="${CD_PREBUILT}"
         else
         for v in on off; do
-            A=""; [ "${v}" = off ] && A="-DAMINDS_SMP_CORES=OFF"
+            # [Amended by R0572 (ADR-0091 A1.2, the default-flip sweep, spec 9.3): the OFF image is the pre-flip, pre-P3 cores-off image, whose promise is "byte for byte what it
+            #  was", so it types -DAMINDS_EXT_DRIVES=OFF too (the computed default would turn the drives on); the ON image is the shipped image C and follows the default]
+            A=""; [ "${v}" = off ] && A="-DAMINDS_SMP_CORES=OFF -DAMINDS_EXT_DRIVES=OFF"
             rm -rf "${X}/b-${v}"
             cmake -B "${X}/b-${v}" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${TCF}" -DAMINDS_IMAGE_NAME=r0543-cd -DAMINDS_KICKSTART_ROM="${ROM}" ${A} > "${X}/b-${v}.cfg" 2>&1 && \
             cmake --build "${X}/b-${v}" -j4 > "${X}/b-${v}.log" 2>&1 || { echo "  [FAIL] CD3: the ${v} build failed (${X}/b-${v}.log)"; tail -3 "${X}/b-${v}.log"; FAIL=1; }

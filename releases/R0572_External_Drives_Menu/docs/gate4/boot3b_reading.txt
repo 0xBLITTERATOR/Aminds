@@ -1,0 +1,26 @@
+R0572 Gate 4, round 3: boot 3 repeated (his "a: rifaccio 2 e 3", risposte_round2.md), read 2026-11-28.
+
+Log: logs/r0572_c3b_f_wb13_df1.log (main checkout), 129,931 bytes, sha256 f904097015afa6472f88af172f85034e89c67339f2c191cecd054a87ce9c81f8.
+Opens NUL LF NUL CR LF, banner "r0572-f [... disk-menu=on ext-drives=on disk=Wb13_1.adf]" at line 3 (no line of an earlier boot).
+[XD] drives.txt: external=1 profile=a500_pal_df1 (line 29).
+DF0 Wb13_1.adf sha256=7bc14ac0...eaaf6 (line 132).
+Line 134: "[XD] df1 power-on: ARKANOID.ADF" + loaded ARKANOID.ADF sha256=f590bd6f...bd65; line 136 inserted df1 (the WRONG-DISKETTE cause of rounds 1-2 does not recur).
+Change to prova_r0572.adf requested and taken (lines 181-187; sha256 before = 7c754b84...d82b, the same fresh copy of pegasus.adf as round 2).
+Menu opened/closed pairs from line 170; no WARNING, no FATAL, no "NOT taken"; last status line t=515s.
+Status field: xd: twosel=0 pbon_sel3=0. (wt_commits=0 throughout, as in round 2's boot 3: information only.)
+
+Reader: read_sitting_r0572.py --boot 3 --name r0572-f --df0 Wb13_1.adf --name-diskette ARKANOID.ADF --drive-d prova_r0572.adf -> "BOOT 3 PASS", exit 0.
+
+His six rows (verbatim, 2026-11-28): "menu su F1, F2 mostra ARKANOID.ADF -> SI", "F3 e F4 dicono \"not connected\" -> SI",
+"il volume è comparso -> SI", "spia accesa mentre il drive gira -> SI", "lampeggio arancione e blu -> SI", "l'icona va bene -> si".
+
+His answer to "nessun rallentamento e nessun crepitio si/no" (verbatim, 2026-11-28): "si, nessun rallentamento né crepitio".
+The written diskette (2026-11-28): he copied prova_r0572.adf from the card to /home/francesco/Amiga_Floppy/prova_r0572.adf
+(901,120 bytes, after the boot). sha256 be48bcc63f9c9ab7abb082dbe2f74ca336dcc25b33e1914a37c071ae17c71299 != 7c754b84...d82b (before): D CHANGED.
+Contents (unadf -r): a new drawer System/ (18 files) and System.info, dated 2025/09/08 18:29-18:30 (the guest clock).
+He copied the System drawer, not C (Workbench 1.3 shows no icon for C; the sheet's C was an example, "per esempio").
+diff -r of System/ against Wb13_1_sd_2026-11-22.adf's System/: IDENTICAL, 18 of 18 files. System.info differs at byte 10 only
+(the icon's position, written by Workbench on the drop). The copied drawer is present: step e MET.
+Wb13_1.adf and ARKANOID.ADF after the boot: not given (information only, the sheet's step e); R-XD-PERSIST not read from this boot.
+
+Verdict: BOOT 3 PASS. With boot 1 (attempt1.md), boot 2 (boot2b_reading.txt) and boot 4 (boot4_part2_reading.txt), all four boots PASS.

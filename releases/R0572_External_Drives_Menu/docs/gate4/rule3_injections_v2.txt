@@ -1,0 +1,79 @@
+R0572 Gate 4 correction (2026-11-26): the rule-3 injections re-run after the reader's DF1 power-on fix (docs/gate4/question_check_avvio2.txt B1). The good logs of boots 3 and 4 now carry the board's real split form; six new cases. Gate 3's table (docs/gate3/rule3_injections.txt, 62 cases) stays as history.
+
+INJECTION (one edit of a good log)                                             boot EXPECTED                   THE READER SAYS            OK
+a good log of boot 1                                                           1    PASS                       PASS                       ok
+a good log of boot 2                                                           2    PASS                       PASS                       ok
+a good log of boot 3                                                           3    PASS                       PASS                       ok
+a good log of boot 4                                                           4    PASS                       PASS                       ok
+capture started late: the banner is missing                                    1    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: the banner is missing                                    2    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: the banner is missing                                    3    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: the banner is missing                                    4    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: an initial SD line is missing                            1    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: an initial SD line is missing                            2    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: an initial SD line is missing                            3    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: an initial SD line is missing                            4    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: only junk before the banner                              1    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+capture started late: only junk before the banner                              3    INVALID CAPTURE-LATE       INVALID CAPTURE-LATE       ok
+the banner names another image                                                 1    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner names another image                                                 2    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner names another image                                                 3    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner names another image                                                 4    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner lacks ext-drives=on (the previous image)                            1    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner lacks ext-drives=on (the previous image)                            2    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner lacks ext-drives=on (the previous image)                            3    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the banner lacks ext-drives=on (the previous image)                            4    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the H image was booted for an F boot                                           1    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the H image was booted for an F boot                                           3    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the F image was booted for an H boot                                           2    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the F image was booted for an H boot                                           4    INVALID WRONG-IMAGE        INVALID WRONG-IMAGE        ok
+the card HAS drives.txt at a boot that wants none                              1    INVALID WRONG-CARD         INVALID WRONG-CARD         ok
+the card HAS drives.txt at a boot that wants none                              2    INVALID WRONG-CARD         INVALID WRONG-CARD         ok
+the card has NO drives.txt at a boot that wants it                             3    INVALID WRONG-CARD         INVALID WRONG-CARD         ok
+the card has NO drives.txt at a boot that wants it                             4    INVALID WRONG-CARD         INVALID WRONG-CARD         ok
+drives.txt is REFUSED (a wrong line)                                           3    INVALID WRONG-CARD         INVALID WRONG-CARD         ok
+drives.txt is REFUSED (a wrong line)                                           4    INVALID WRONG-CARD         INVALID WRONG-CARD         ok
+DF0's diskette is not the sheet's                                              1    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF0's diskette is not the sheet's                                              2    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF0's diskette is not the sheet's                                              3    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF0's diskette is not the sheet's                                              4    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on diskette is not NAME                                            3    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on diskette is not NAME                                            4    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on: the load line names another diskette                           3    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on: the load line names another diskette                           4    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on: the load line, then not ' inserted' (insert refused)           3    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on: the load line, then not ' inserted' (insert refused)           4    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on: the old one-line form, never printed by the board              3    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's power-on: the old one-line form, never printed by the board              4    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+DF1's medium_id is not NAME's                                                  4    INVALID WRONG-DISKETTE     INVALID WRONG-DISKETTE     ok
+the SD card init is refused                                                    1    INVALID SD-ERROR           INVALID SD-ERROR           ok
+the SD card init is refused                                                    2    INVALID SD-ERROR           INVALID SD-ERROR           ok
+the SD card init is refused                                                    3    INVALID SD-ERROR           INVALID SD-ERROR           ok
+the SD card init is refused                                                    4    INVALID SD-ERROR           INVALID SD-ERROR           ok
+the log ends before the machine ran (power, cable, card unseated)              1    INVALID BOOT-NOT-COMPLETED INVALID BOOT-NOT-COMPLETED ok
+the log ends before the machine ran (power, cable, card unseated)              2    INVALID BOOT-NOT-COMPLETED INVALID BOOT-NOT-COMPLETED ok
+the log ends before the machine ran (power, cable, card unseated)              3    INVALID BOOT-NOT-COMPLETED INVALID BOOT-NOT-COMPLETED ok
+the log ends before the machine ran (power, cable, card unseated)              4    INVALID BOOT-NOT-COMPLETED INVALID BOOT-NOT-COMPLETED ok
+boot 3: DF1's load fails on the card                                           3    INVALID COPY-CARD-ERROR    INVALID COPY-CARD-ERROR    ok
+boot 3: the MENU refuses DF1's request (the code's behaviour, not the card's)  3    FAIL MENU-REFUSED          FAIL MENU-REFUSED          ok
+boot 3: DF1's swap refused for another drive's interval                        3    FAIL MENU-REFUSED          FAIL MENU-REFUSED          ok
+boot 3: sectors that did not reach the card (WARNING ... kept)                 3    FAIL KEPT-WARNING          FAIL KEPT-WARNING          ok
+board_compare: the barrier hash differs (EXIT 1)                               2    FAIL COMPARE-FAIL          FAIL COMPARE-FAIL          ok
+board_compare: the barrier hash differs (EXIT 1)                               4    FAIL COMPARE-FAIL          FAIL COMPARE-FAIL          ok
+board_compare: REFUSED, the ADF is not the one the capture names (EXIT 2)      2    INVALID COMPARE-REFUSED    INVALID COMPARE-REFUSED    ok
+board_compare: REFUSED, the ADF is not the one the capture names (EXIT 2)      4    INVALID COMPARE-REFUSED    INVALID COMPARE-REFUSED    ok
+board_compare: the capture is damaged (EXIT 3)                                 2    INVALID CAPTURE-DAMAGED    INVALID CAPTURE-DAMAGED    ok
+board_compare: the capture is damaged (EXIT 3)                                 4    INVALID CAPTURE-DAMAGED    INVALID CAPTURE-DAMAGED    ok
+board_compare: no EXIT line (not run through board_compare_exit.sh)            2    INVALID COMPARE-REFUSED    INVALID COMPARE-REFUSED    ok
+board_compare: no EXIT line (not run through board_compare_exit.sh)            4    INVALID COMPARE-REFUSED    INVALID COMPARE-REFUSED    ok
+rule L: a window with lead_min_us -6000                                        1    FAIL RULE-L                FAIL RULE-L                ok
+rule L: a window throttled                                                     1    FAIL RULE-L                FAIL RULE-L                ok
+boot 1: the menu was never opened                                              1    FAIL MENU-NOT-OPENED       FAIL MENU-NOT-OPENED       ok
+
+NOT SEPARABLE on the PC (written before the sitting):
+  - the sha256 of the folder against the sheet's: it is not in the log (the person compares sha256sum before the boot; the banner's name and tokens are all the log carries of the image)
+  - a power loss, a cable pulled and a card unseated while booting: one class, BOOT-NOT-COMPLETED (the log of each ends at the same place)
+  - a capture started after the banner and an empty capture: one class, CAPTURE-LATE (an empty file has no first line to be late from)
+  - which of two causes ended a boot-3 copy that never started when the log shows neither a request line nor a card error (the person's 'no' on row 3 decides; the log reads PASS with 0 insert lines of D)
+  - his answers (the rows 1-6 and 'nessun rallentamento': si/no) are not in the log at all
+inject_sitting_r0572: 68 injections, 68 classified as declared, 0 wrong

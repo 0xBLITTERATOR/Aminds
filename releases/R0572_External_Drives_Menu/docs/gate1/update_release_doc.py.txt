@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""R0572 Gate 1: update R0572_External_Drives_Menu.md's Status line and Gates table (run with python3 -I from the repository root). A record of the edit."""
+import sys
+P = 'releases/R0572_External_Drives_Menu/R0572_External_Drives_Menu.md'
+s = open(P, encoding='utf-8').read()
+edits = [
+ ("**Status (2026-11-25): Gate 0 DONE** (`docs/gate0_research.md`); **next: his answers to Q1-Q7** (`docs/gate0/domande.md`), then the Gate 1 drafts (ADR-0086 Amendment A3, ADR-0091 Amendment A1, the specification) for a blind Gate 2. DRAFT; nothing ratified; no src/ change; nothing on the board; nothing delivered. The shipped image stays `kernel8-r0569-shipped.img`.",
+  "**Status (2026-11-25): Gate 0 DONE** (`docs/gate0_research.md`); **his answers to Q1-Q7 RECEIVED 2026-11-25**, all seven \"a ... (Recommended)\" (`docs/gate0/risposte.md`); **Gate 1 DRAFTED 2026-11-25** (Sonnet 5.5): `docs/adr_0086_a3_draft.txt` (ADR-0086 Amendment A3), `docs/adr_0091_a1_draft.txt` (ADR-0091 Amendment A1), `specs/external_drives_menu.txt` (revision 1), `docs/gate1/sitting_plan.txt`, `docs/gate1/ratifica.txt` (his sheet, Italian), `docs/gate1/preview_tabs.png` and `preview_tabs_1080p.png` (the icon's PC preview, his D5 a; `docs/gate1/render_preview.py.txt`). **Next: the blind Gate 2** of both amendments and the specification, then his ratification. DRAFT; nothing ratified; no src/ change; nothing on the board; nothing delivered. The shipped image stays `kernel8-r0569-shipped.img`."),
+ ("| 1 | this document, ADR-0086 A3 and ADR-0091 A1 drafts, the specification, the ratification sheet; rule 3's regions against R0571's final text and Native USB P4's if opened | Sonnet | - |",
+  "| 1 | this document, ADR-0086 A3 and ADR-0091 A1 drafts, the specification, the ratification sheet; rule 3's regions against R0571's final text and Native USB P4's if opened | Sonnet | **DRAFTED 2026-11-25** (`docs/adr_0086_a3_draft.txt`, `docs/adr_0091_a1_draft.txt`, `specs/external_drives_menu.txt`, `docs/gate1/sitting_plan.txt`, `docs/gate1/ratifica.txt`, `docs/gate1/preview_tabs*.png`); rule 3's regions: R0571's declared (spec-R0571 1.4) re-read, Native USB P4 not opened (spec 1.2-1.3) |"),
+ ("| 2 | a blind architecture review of both amendments and the specification; his ratification | Sonnet (blind, fresh reviewer) | - |",
+  "| 2 | a blind architecture review of both amendments and the specification; his ratification | Sonnet (blind, fresh reviewer) | next |"),
+]
+for a, b in edits:
+    if s.count(a) != 1:
+        sys.exit('edit not found exactly once: ' + a[:60])
+    s = s.replace(a, b)
+open(P, 'w', encoding='utf-8').write(s)
+print('ok')

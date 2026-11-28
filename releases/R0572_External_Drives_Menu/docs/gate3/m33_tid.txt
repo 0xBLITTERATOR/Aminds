@@ -1,0 +1,15 @@
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+  [FAIL] (W) 128 instruction(s) differ beyond the data-address rule: +0x0: base cbz x0, 80b20 <fb_on_line+0x150> | on nop ; +0x4: base ldr w2, [x0, #24] | on cbz x0, 80b28 <fb_on_line.lto_priv.0+0x158>; +0x8: base cmp w2, #0x0 | on ldr w2, [x0, #24]; +0xc: base ccmp x1, #0x0, #0x4, ne | on cmp w2, #0x0; +0x10: base b.eq 80b20 <fb_on_line+0x150> | on ccmp x1, #0x0, #0x4, ne; +0x14: base ldrh w2, [x1, #26] | on b.eq 80b28 <fb_on_line.lto_priv.0+0x158>; +0x18: base cmp w2, #0x2b | on ldrh w2, [x1, #26]; +0x1c: base b.ls 80b20 <fb_on_line+0x150> | on cmp w2, #0x2b; +0x20: base sub w2, w2, #0x2c | on b.ls 80b28 <fb_on_line.lto_priv.0+0x158>; +0x24: base cmp w2, #0xff | on sub w2, w2, #0x2c; +0x28: base b.hi 80b20 <fb_on_line+0x150> | on cmp w2, #0xff; +0x2c: base ldr w3, [x0, #84] | on b.hi 80b28 <fb_on_line.lto_priv.0+0x158>
+T-ID (identity): FAIL
+rc=1
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[FAIL] fb_on_line's source text differs from a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+  [FAIL] (W) 128 instruction(s) differ beyond the data-address rule: +0x0: base cbz x0, 80b20 <fb_on_line+0x150> | on nop ; +0x4: base ldr w2, [x0, #24] | on cbz x0, 80b28 <fb_on_line.lto_priv.0+0x158>; +0x8: base cmp w2, #0x0 | on ldr w2, [x0, #24]; +0xc: base ccmp x1, #0x0, #0x4, ne | on cmp w2, #0x0; +0x10: base b.eq 80b20 <fb_on_line+0x150> | on ccmp x1, #0x0, #0x4, ne; +0x14: base ldrh w2, [x1, #26] | on b.eq 80b28 <fb_on_line.lto_priv.0+0x158>; +0x18: base cmp w2, #0x2b | on ldrh w2, [x1, #26]; +0x1c: base b.ls 80b20 <fb_on_line+0x150> | on cmp w2, #0x2b; +0x20: base sub w2, w2, #0x2c | on b.ls 80b28 <fb_on_line.lto_priv.0+0x158>; +0x24: base cmp w2, #0xff | on sub w2, w2, #0x2c; +0x28: base b.hi 80b20 <fb_on_line+0x150> | on cmp w2, #0xff; +0x2c: base ldr w3, [x0, #84] | on b.hi 80b28 <fb_on_line.lto_priv.0+0x158>
+T-ID (identity): FAIL
+rc=1

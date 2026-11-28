@@ -18,6 +18,13 @@
 
 #define DM_SEQ(w)      ((uint16_t)((uint32_t)(w) >> 16))
 #define DM_PAYLOAD(w)  ((uint16_t)((uint32_t)(w) & 0xFFFFu))
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0086 Amendment A3.6; spec 3.2): the request word's low half is (unit << 14) | (index + 1), the outcome word's (aux << 8) | outcome */
+#define DM_REQ_IDX(w)   ((uint16_t)((uint32_t)(w) & 0x3FFFu))
+#define DM_REQ_UNIT(w)  ((uint8_t)(((uint32_t)(w) >> 14) & 3u))
+#define DM_OUT_CODE(w)  ((uint16_t)((uint32_t)(w) & 0xFFu))
+#define DM_OUT_AUX(w)   ((unsigned)(((uint32_t)(w) >> 8) & 0xFFu))
+#endif
 
 static int  dm_bit_get(const uint8_t set[16], uint8_t code) { return (set[(code >> 3) & 15u] >> (code & 7u)) & 1u; }
 static void dm_bit_set(uint8_t set[16], uint8_t code)       { set[(code >> 3) & 15u] = (uint8_t)(set[(code >> 3) & 15u] | (1u << (code & 7u))); }
@@ -57,6 +64,9 @@ static void dm_open(am_disk_menu_t *m, am_input_port_t *port)
     unsigned i, n;
 
     m->state = AM_DM_OPEN;
+#ifdef AM_EXT_DRIVES
+    m->tab = 0u;   /* R0572 (A3.2; his D3 a: "sempre su DF0"): every open starts on DF0 */
+#endif
     m->awaiting_view = 1u;
     m->view_seq_at_open = m->view_seq;
     m->status = dm_unanswered(m) ? AM_DM_ST_INSERTING : AM_DM_ST_NONE;
@@ -117,6 +127,10 @@ static uint8_t dm_status_of(am_dm_outcome_t o)
     case AM_DM_OUT_EMPTY_LOAD:      return AM_DM_ST_EMPTY_LOAD;
     case AM_DM_OUT_EMPTY_ARM:       return AM_DM_ST_EMPTY_ARM;
     case AM_DM_OUT_REFUSED_HASH:    return AM_DM_ST_REFUSED_HASH;
+#ifdef AM_EXT_DRIVES
+    case AM_DM_OUT_REFUSED_INDRIVE: return AM_DM_ST_REFUSED_INDRIVE;
+    case AM_DM_OUT_REFUSED_IDENT:   return AM_DM_ST_REFUSED_IDENT;
+#endif
     default:                        return AM_DM_ST_NONE;
     }
 }
@@ -151,6 +165,22 @@ static void dm_key(am_disk_menu_t *m, am_input_port_t *port, uint8_t code)
         return;
     }
     count = m->view.count;
+#ifdef AM_EXT_DRIVES
+    /* R0572 (A3.2, A3.4; spec 3.3): F1-F4 select a tab (selectable even when not connected); on a tab that is not connected the other keys do nothing */
+    if (code >= AM_DM_KEY_F1 && code <= AM_DM_KEY_F4) {
+        uint8_t t = (uint8_t)(code - AM_DM_KEY_F1);
+        if (t != m->tab) {
+            uint16_t p = (t == 0u) ? m->view.place : m->view.u[t].place;
+            m->tab = t;
+            m->cursor = (count == 0u) ? 0u : (uint16_t)((p >= count) ? (count - 1u) : p);   /* the first view's rule: no per-tab cursor memory */
+            m->status = AM_DM_ST_NONE;
+        }
+        return;
+    }
+    if (m->tab != 0u && m->view.u[m->tab].conn == 0u && code != AM_DM_KEY_ESC) {
+        return;
+    }
+#endif
     switch (code) {
     case AM_DM_KEY_UP:
         if (count != 0u) {
@@ -174,7 +204,11 @@ static void dm_key(am_disk_menu_t *m, am_input_port_t *port, uint8_t code)
         } else if (dm_unanswered(m)) {
             m->status = AM_DM_ST_INSERTING;   /* an earlier request is never overwritten (C-5 (a)) */
         } else {
+#ifdef AM_EXT_DRIVES
+            m->req = ((uint32_t)(uint16_t)(DM_SEQ(m->req) + 1u) << 16) | ((uint32_t)m->tab << 14) | (uint32_t)(m->cursor + 1u);   /* one store (A3.6) */
+#else
             m->req = ((uint32_t)(uint16_t)(DM_SEQ(m->req) + 1u) << 16) | (uint32_t)(m->cursor + 1u);   /* one store */
+#endif
             m->state = AM_DM_INSERTING;
             m->status = AM_DM_ST_INSERTING;
         }
@@ -305,7 +339,11 @@ void am_disk_menu_host_step(am_disk_menu_t *m, am_input_port_t *port)
     }
     m->seen = DM_SEQ(o);
     if (m->state == AM_DM_INSERTING && DM_SEQ(o) == DM_SEQ(m->req)) {
+#ifdef AM_EXT_DRIVES
+        am_dm_outcome_t r = (am_dm_outcome_t)DM_OUT_CODE(o);
+#else
         am_dm_outcome_t r = (am_dm_outcome_t)DM_PAYLOAD(o);
+#endif
         if (r == AM_DM_OUT_ARMED || r == AM_DM_OUT_SAME) {
             dm_close(m, port);   /* D2.6, in the host group */
         } else {
@@ -343,7 +381,13 @@ void am_disk_menu_drv_poll(am_disk_menu_t *m, am_dm_hostview_t *out, int take)
     out->awaiting = m->awaiting_view;
     out->cursor = m->cursor;
     out->req_seq = DM_SEQ(r);
+#ifdef AM_EXT_DRIVES
+    out->req_index_plus1 = DM_REQ_IDX(r);
+    out->req_unit = DM_REQ_UNIT(r);
+    out->tab = m->tab;
+#else
     out->req_index_plus1 = DM_PAYLOAD(r);
+#endif
     out->pending = (uint8_t)(DM_SEQ(r) != (uint16_t)m->taken);
     if (take != 0 && out->pending != 0u) {
         m->taken = DM_SEQ(r);
@@ -356,6 +400,28 @@ void am_disk_menu_drv_view(am_disk_menu_t *m, const am_dm_view_t *v)
     m->view_seq = m->view_seq + 1u;   /* last */
 }
 
+#ifdef AM_EXT_DRIVES
+void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o, unsigned aux)
+{
+    m->out = ((uint32_t)req_seq << 16) | ((uint32_t)(aux & 0xFFu) << 8) | (uint32_t)(uint8_t)o;   /* one store (A3.6) */
+}
+
+am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_seq, unsigned *aux)
+{
+    uint32_t o = m->out;
+
+    if (DM_SEQ(o) == req_seq) {
+        if (aux != NULL) {
+            *aux = DM_OUT_AUX(o);
+        }
+        return (am_dm_outcome_t)DM_OUT_CODE(o);
+    }
+    if (aux != NULL) {
+        *aux = 0u;
+    }
+    return AM_DM_OUT_NONE;
+}
+#else
 void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o)
 {
     m->out = ((uint32_t)req_seq << 16) | (uint32_t)(uint16_t)o;   /* one store */
@@ -367,6 +433,7 @@ am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_
 
     return (DM_SEQ(o) == req_seq) ? (am_dm_outcome_t)DM_PAYLOAD(o) : AM_DM_OUT_NONE;
 }
+#endif
 
 /* -------------------------------------------------------------- [pure] group */
 
@@ -399,7 +466,13 @@ static unsigned dm_put(char out[80], unsigned at, const char *s, unsigned room)
     unsigned i;
 
     for (i = 0u; s != NULL && s[i] != '\0' && i < room && at < AM_DM_COLS; i++) {
+#ifdef AM_EXT_DRIVES
+        /* R0572 (A3.9; spec 8.2): the codes 0x01-0x06 now draw the light; a name byte below 0x20 must keep drawing the substitute, so it is written as the
+         * cut cell (0x7F), which draws the same pixels it drew before */
+        out[at++] = ((unsigned char)s[i] < 0x20u) ? (char)AM_DM_CELL_CUT : s[i];
+#else
         out[at++] = s[i];
+#endif
     }
     return at;
 }
@@ -458,6 +531,210 @@ static void dm_put_dec_right(char out[80], unsigned last, unsigned a, unsigned b
     }
 }
 
+#ifdef AM_EXT_DRIVES
+/* ---------------------------------------------------------------------------------------------------------------------------------------------
+ * R0572 (ADR-0086 Amendment A3, RATIFIED by Francesco 2026-11-25; specs/external_drives_menu.txt sections 2 and 6.3-6.4): the composer with the tabs.
+ * ------------------------------------------------------------------------------------------------------------------------------------------- */
+
+/* THE FORM FUNCTION (spec 6.4; his D2 a): the light is the drive's motor latch; a drive written within W colour clocks blinks, the form changing every
+ * 4 fields; W = 8 x 71,051, the longest PAL field the machine runs in colour clocks (spec 6.3). A stamp of 0 (never written) or of the future (the clock
+ * was rewound by a RESET that kept the stamp) is not written. Reads no member and calls nothing. */
+unsigned am_dm_light_form(unsigned motor, uint64_t last_write_cck, uint64_t now_cck, uint32_t fields)
+{
+    int written;
+
+    if (motor == 0u) {
+        return AM_DM_LIGHT_OFF;
+    }
+    written = (last_write_cck != 0u) && (now_cck >= last_write_cck) && ((now_cck - last_write_cck) <= AM_DM_LIGHT_WINDOW_CCK);
+    return (written && ((fields >> 2) & 1u) != 0u) ? AM_DM_LIGHT_WRITE : AM_DM_LIGHT_LIT;
+}
+
+static int dm_unit_conn(const am_dm_view_t *v, unsigned u)
+{
+    return u == 0u || v->u[u & 3u].conn != 0u;
+}
+
+/* the catalogue index unit u's drive holds (or, during its interval, will hold), or -1 */
+static int dm_unit_held(const am_dm_view_t *v, unsigned u)
+{
+    if (u == 0u) {
+        return (v->drive == AM_DM_DRIVE_CATALOGUED) ? (int)v->current : -1;
+    }
+    return (v->u[u & 3u].conn != 0u && v->u[u & 3u].drive == AM_DM_DRIVE_CATALOGUED) ? (int)v->u[u & 3u].idx : -1;
+}
+
+static const char *dm_unit_name(const am_dm_view_t *v, const am_dm_names_t *n, unsigned u)
+{
+    if (u == 0u) {
+        return dm_drive_name(v, n);
+    }
+    return (v->u[u & 3u].drive == AM_DM_DRIVE_CATALOGUED && v->count != 0u) ? dm_entry(n, v->u[u & 3u].idx) : "";
+}
+
+/* "DF<u>: " style prefixes, written into a small buffer (u is 0..3) */
+static void dm_df(char b[64], unsigned u, const char *rest)
+{
+    unsigned i = 0u;
+
+    b[i++] = 'D'; b[i++] = 'F'; b[i++] = (char)('0' + (u & 3u));
+    while (*rest != '\0' && i < 63u) {
+        b[i++] = *rest++;
+    }
+    b[i] = '\0';
+}
+
+unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered, unsigned aux,
+                        const am_dm_names_t *n, unsigned row, char out[80], am_dm_span_t *span)
+{
+    unsigned count = v->count;
+    unsigned cursor;
+    unsigned tab = hv->tab & 3u;
+    int conn_t = dm_unit_conn(v, tab);
+    char b[64];
+
+    dm_fill(out);
+    span->c0 = 0u;
+    span->c1 = 0u;
+    if (hv->awaiting != 0u) {
+        cursor = (count == 0u) ? 0u : ((v->place >= count) ? count - 1u : v->place);
+    } else {
+        cursor = hv->cursor;
+    }
+    switch (row) {
+    case 0u: {
+        unsigned k;
+
+        for (k = 0u; k < 4u; k++) {
+            unsigned base = 11u * k;
+
+            out[base + 1u] = 'F';
+            out[base + 2u] = (char)('1' + k);
+            out[base + 4u] = 'D';
+            out[base + 5u] = 'F';
+            out[base + 6u] = (char)('0' + k);
+            if (dm_unit_conn(v, k)) {
+                unsigned f = v->u[k].light;
+
+                if (f > AM_DM_LIGHT_WRITE) {
+                    f = AM_DM_LIGHT_OFF;
+                }
+                out[base + 8u] = (char)(0x01u + 2u * f);    /* the light's left half */
+                out[base + 9u] = (char)(0x02u + 2u * f);    /* its right half */
+            }
+        }
+        if (conn_t) {
+            dm_put_dec_right(out, 78u, (count == 0u) ? 0u : cursor + 1u, count);
+        }
+        span->c0 = (uint8_t)(11u * tab);
+        span->c1 = (uint8_t)(11u * tab + 11u);
+        return AM_DM_ATTR_TEXT;
+    }
+    case 1u:
+        if (!conn_t) {
+            dm_df(b, tab, ": not connected (/aminds/drives.txt, then restart)");
+            (void)dm_put(out, 0u, b, AM_DM_COLS);
+        } else if (tab == 0u ? (v->busy != 0u && (v->pend_unit == 0u || v->pend_unit > 3u)) : (v->pend_unit == tab)) {
+            dm_df(b, tab, ": empty - ");
+            dm_put3(out, b, (tab == 0u) ? dm_entry(n, v->current) : dm_entry(n, v->u[tab].idx), " is being inserted");
+        } else if ((tab == 0u ? v->drive : v->u[tab].drive) == AM_DM_DRIVE_CATALOGUED) {
+            dm_df(b, tab, ": ");
+            dm_put3(out, b, dm_unit_name(v, n, tab), "");
+        } else if (tab == 0u && v->drive == AM_DM_DRIVE_FOREIGN) {
+            dm_put3(out, "DF0: ", dm_drive_name(v, n), " (not in the catalogue)");
+        } else {
+            dm_df(b, tab, ": empty");
+            (void)dm_put(out, 0u, b, AM_DM_COLS);
+        }
+        return AM_DM_ATTR_TEXT;
+    case 2u:
+    case 13u:
+        return AM_DM_ATTR_RULE;
+    case 14u: {
+        unsigned st = hv->status;
+        unsigned ru = hv->req_unit & 3u;
+        const char *rq = (hv->req_index_plus1 != 0u) ? dm_entry(n, hv->req_index_plus1 - 1u) : "";
+
+        if (answered != AM_DM_OUT_NONE) {
+            st = dm_status_of(answered);   /* ARMED and SAME: blank (C-1) */
+        }
+        if (st != AM_DM_ST_NONE && st != AM_DM_ST_NOCAT && st != AM_DM_ST_INSERTING && ru != tab) {
+            return AM_DM_ATTR_TEXT;        /* spec 2.6 (A3-v): a refusal is drawn only on the tab the request was made on */
+        }
+        switch (st) {
+        case AM_DM_ST_NOCAT:
+            (void)dm_put(out, 0u, "no diskette in /aminds/disks", AM_DM_COLS);
+            break;
+        case AM_DM_ST_INSERTING:
+            dm_put3(out, "Inserting ", rq, "");
+            break;
+        case AM_DM_ST_REFUSED_PENDING:
+            dm_df(b, aux, ": empty - ");
+            dm_put3(out, b, ((aux & 3u) == 0u) ? dm_entry(n, v->current) : dm_entry(n, v->u[aux & 3u].idx), " is being inserted");
+            break;
+        case AM_DM_ST_REFUSED_EJECT:
+            dm_put3(out, "eject refused: ", dm_unit_name(v, n, ru), " stays in");
+            break;
+        case AM_DM_ST_REFUSED_KEPT:
+            (void)dm_put(out, 0u, "kept: not saved to the card", AM_DM_COLS);
+            break;
+        case AM_DM_ST_EMPTY_LOAD:
+            dm_df(b, ru, " is empty");
+            dm_put3(out, "load failed: ", b, "");
+            break;
+        case AM_DM_ST_EMPTY_ARM:
+            dm_df(b, ru, " is empty");
+            dm_put3(out, "swap refused: ", b, "");
+            break;
+        case AM_DM_ST_REFUSED_HASH:
+            (void)dm_put(out, 0u, "this image keeps its diskette", AM_DM_COLS);
+            break;
+        case AM_DM_ST_REFUSED_INDRIVE:
+            dm_df(b, aux, "");
+            {
+                char post[24] = " is in ";
+                unsigned i = 7u, j = 0u;
+                while (b[j] != '\0' && i < 23u) {
+                    post[i++] = b[j++];
+                }
+                post[i] = '\0';
+                dm_put3(out, "", rq, post);
+            }
+            break;
+        case AM_DM_ST_REFUSED_IDENT:
+            dm_put3(out, "cannot read ", rq, " on the card");
+            break;
+        default:
+            break;
+        }
+        return AM_DM_ATTR_TEXT;
+    }
+    case 15u:
+        (void)dm_put(out, 0u, "F1-F4 drive  Up/Down move  Left/Right page  Return insert  Esc/F12 close", AM_DM_COLS);
+        return AM_DM_ATTR_TEXT;
+    default:
+        if (row >= 3u && row <= 12u && conn_t) {
+            unsigned idx = (cursor / AM_DM_PAGE) * AM_DM_PAGE + (row - 3u);
+            if (idx < count) {
+                char mark[16];
+                unsigned j;
+
+                mark[0] = '\0';
+                for (j = 0u; j < 4u; j++) {                  /* spec 2.5: held by ANOTHER connected drive, by catalogue index */
+                    if (j != tab && dm_unit_conn(v, j) && dm_unit_held(v, j) == (int)idx) {
+                        mark[0] = ' '; mark[1] = ' '; mark[2] = '('; mark[3] = 'i'; mark[4] = 'n'; mark[5] = ' '; mark[6] = 'D'; mark[7] = 'F';
+                        mark[8] = (char)('0' + j); mark[9] = ')'; mark[10] = '\0';
+                        break;
+                    }
+                }
+                dm_put3(out, "  ", dm_entry(n, idx), mark);
+                return (idx == cursor) ? AM_DM_ATTR_BAR : AM_DM_ATTR_TEXT;
+            }
+        }
+        return AM_DM_ATTR_TEXT;
+    }
+}
+#else
 unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered,
                         const am_dm_names_t *n, unsigned row, char out[80])
 {
@@ -541,3 +818,4 @@ unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm
         return AM_DM_ATTR_TEXT;
     }
 }
+#endif /* AM_EXT_DRIVES: the OFF composer above is today's, byte for byte */

@@ -151,6 +151,9 @@ typedef struct am_fb_panel {
     uint32_t pal[16];                          /* index -> XRGB8888, from AM_FB_PANEL_RGB12 by expand_12_to_xrgb8888 [wiring] */
     char     cell[AM_FB_PANEL_ROWS][AM_FB_PANEL_COLS];   /* the logical text rows now on the panel (1,280 B)      [render] */
     uint8_t  attr[AM_FB_PANEL_ROWS];                      /*                                                      [render] */
+#ifdef AM_EXT_DRIVES
+    uint8_t  span[AM_FB_PANEL_ROWS][2];        /* R0572 (ADR-0086 A3.5; spec 7.1): per text row, cells [c0, c1) drawn in the bar's colours; (0, 0) none  [render] */
+#endif
     uint16_t stale[2];                         /* per buffer, one bit a text row: rows the buffer lacks             [render] */
     uint8_t  want;                             /* the menu is open or inserting                                    [render] */
     uint8_t  fits;                             /* the grant holds the whole panel: width >= px0 + W, height >= TOP + H  [wiring] */
@@ -552,6 +555,11 @@ void     am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_
 void     am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb);
 int      am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb);
 void     am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr);
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0086 A3.5; spec 7.1): the same with a span, cells [c0, c1) drawn with ink index 0 on paper index 3; a row whose cells, attribute OR span differ
+ * is stale in both buffers. am_fb_panel_set_row is this with the span (0, 0). */
+void     am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr, unsigned c0, unsigned c1);
+#endif
 unsigned am_fb_panel_render(am_fb_panel_t *p);
 void     am_fb_panel_show(am_fb_panel_t *p);
 void     am_fb_panel_hide(am_fb_panel_t *p);

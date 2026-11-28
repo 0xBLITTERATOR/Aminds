@@ -1,0 +1,5 @@
+=== build_shipped_r0559.sh (R0559 + R0562 A) from a2b1e900adc4 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0572-tid-base; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-shipped-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0559-shipped; disk=Wb13_1.adf
+  [PASS] F build-shipped-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10064160 bytes (g_machine 5060736)
+F build-shipped-wb13 r0559-shipped "Wb13_1.adf" 941788 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907 1085184 88d0a1b2986da4cd8fd83a41a7f3d3e015463c902a33afb63e143eccd9b065e5
+
