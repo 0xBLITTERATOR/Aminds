@@ -5432,9 +5432,9 @@ add_custom_target(verify
     COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the computed default of AMINDS_EXT_DRIVES - T-DEFAULT: the deny terms, the refusal, the banner token, the declaration above the freeze, ADR-0091 A1.2..."
     COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-ENC-K - the control-OUT encoders against KB-7.7's literals..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-ENC-K - the control-OUT encoders against KB-7.7s literals..."
     COMMAND $<TARGET_FILE:test_usbk_encode>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-CELLS - the wire's cells, the ring protocol, kbt's magic, core 0's order, stat.kb's seqlock..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-CELLS - the wires cells, the ring protocol, kbts magic, core 0s order, stat.kbs seqlock..."
     COMMAND $<TARGET_FILE:test_usbk_cells>
     COMMAND $<TARGET_FILE:test_usbk_cells_off>
     COMMAND $<TARGET_FILE:test_usbk_boot>
@@ -5444,10 +5444,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_usbk_filter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-KBD - the keyboard glue against the fake xHCI with a boot keyboard..."
     COMMAND $<TARGET_FILE:r0573_test_usbk_glue>
-    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-K-NAMES - usb_kbd.o names nothing of the port, the models, the menu or the bridge; core 3's text names no uart0_ (the cut listings; the ELF when KBD_ELF names it)..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-K-NAMES - usb_kbd.o names nothing of the port, the models, the menu or the bridge; core 3s text names no uart0_ (the cut listings; the ELF when KBD_ELF names it)..."
     COMMAND bash ${R0573_TESTS}/check_kbd_names.sh
     COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-DRAIN - one input source per image: the wire's drain against the UART's, the ldar and stlr forms of the publication and of the drain, with their plain-instruction mutants (the cut listings; the ELFs with --off)..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-DRAIN - one input source per image: the wires drain against the UARTs, the ldar and stlr forms of the publication and of the drain, with their plain-instruction mutants (the cut listings; the ELFs with --off)..."
     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh
     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest
     COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR}
