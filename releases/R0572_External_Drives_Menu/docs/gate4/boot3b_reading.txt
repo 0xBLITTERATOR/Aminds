@@ -15,5 +15,12 @@ His six rows (verbatim, 2026-11-28): "menu su F1, F2 mostra ARKANOID.ADF -> SI",
 "il volume è comparso -> SI", "spia accesa mentre il drive gira -> SI", "lampeggio arancione e blu -> SI", "l'icona va bene -> si".
 
 His answer to "nessun rallentamento e nessun crepitio si/no" (verbatim, 2026-11-28): "si, nessun rallentamento né crepitio".
-Still owed from him: the diskettes' sha256 after the boot
-(prova_r0572.adf changed and the copied drawer present; Wb13_1.adf and ARKANOID.ADF unchanged, information only).
+The written diskette (2026-11-28): he copied prova_r0572.adf from the card to /home/francesco/Amiga_Floppy/prova_r0572.adf
+(901,120 bytes, after the boot). sha256 be48bcc63f9c9ab7abb082dbe2f74ca336dcc25b33e1914a37c071ae17c71299 != 7c754b84...d82b (before): D CHANGED.
+Contents (unadf -r): a new drawer System/ (18 files) and System.info, dated 2025/09/08 18:29-18:30 (the guest clock).
+He copied the System drawer, not C (Workbench 1.3 shows no icon for C; the sheet's C was an example, "per esempio").
+diff -r of System/ against Wb13_1_sd_2026-11-22.adf's System/: IDENTICAL, 18 of 18 files. System.info differs at byte 10 only
+(the icon's position, written by Workbench on the drop). The copied drawer is present: step e MET.
+Wb13_1.adf and ARKANOID.ADF after the boot: not given (information only, the sheet's step e); R-XD-PERSIST not read from this boot.
+
+Verdict: BOOT 3 PASS. With boot 1 (attempt1.md), boot 2 (boot2b_reading.txt) and boot 4 (boot4_part2_reading.txt), all four boots PASS.
