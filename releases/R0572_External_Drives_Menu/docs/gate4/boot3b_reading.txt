@@ -14,5 +14,6 @@ Reader: read_sitting_r0572.py --boot 3 --name r0572-f --df0 Wb13_1.adf --name-di
 His six rows (verbatim, 2026-11-28): "menu su F1, F2 mostra ARKANOID.ADF -> SI", "F3 e F4 dicono \"not connected\" -> SI",
 "il volume è comparso -> SI", "spia accesa mentre il drive gira -> SI", "lampeggio arancione e blu -> SI", "l'icona va bene -> si".
 
-Still owed from him: "nessun rallentamento e nessun crepitio si/no" for this boot; the diskettes' sha256 after the boot
+His answer to "nessun rallentamento e nessun crepitio si/no" (verbatim, 2026-11-28): "si, nessun rallentamento né crepitio".
+Still owed from him: the diskettes' sha256 after the boot
 (prova_r0572.adf changed and the copied drawer present; Wb13_1.adf and ARKANOID.ADF unchanged, information only).
