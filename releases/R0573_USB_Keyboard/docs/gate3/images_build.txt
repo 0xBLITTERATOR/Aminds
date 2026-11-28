@@ -1,0 +1,50 @@
+R0573 Gate 3: the S3a images (spec 17.2), built by releases/R0573_USB_Keyboard/tests/target/build_s3a_r0573.sh from the code commit 84f309e3 (git archive outside every work tree), SOURCE_DATE_EPOCH=1795003200, ROM read in place (Kickstart_v1.3_Rev_34.005_A500.rom), nice -n 19, -j3.
+Command: bash build_s3a_r0573.sh 84f309e3 /home/francesco/aminds-build/r0573-g3b/s3a /home/francesco/aminds-build/r0573-images   (nothing written to /home/francesco/aminds-target-images/; the coordinator delivers)
+
+=== build_s3a_r0573.sh (R0573) from 84f309e39b6f (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0573-s3a-f built twice: kernel8.img cmp-identical (1059228 B, sha256 1b7a7c531fe879708431df6daca62169fb50caba93db1e856cdf61fe7c0cd16c)
+  [PASS] r0573-s3a-f: the two ELFs cmp-identical (60aa8940dd1d46ea32458babe13edfe716ea61369e98754756b5dcde4f1b2b76)
+  [INFO] r0573-s3a-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-f: the banner carries ' usb-host=on usb-kbd=on' and disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-f: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0573-s3a-f: no core0-probe=on
+  [PASS] r0573-s3a-f: the image carries its name
+  [PASS] r0573-s3a-f: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0573-s3a-f: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0573-s3a-f: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 1b7a7c531fe879708431df6daca62169fb50caba93db1e856cdf61fe7c0cd16c  kernel8-r0573-s3a-f.img
+  SHA256SUMS: 8e7a39c048ab69ba309b50821a1afffdd0f564a2089c97f635f877912c12236c  config.txt
+S3a r0573-s3a-f spooky_town_fixed.adf 1059228 1b7a7c531fe879708431df6daca62169fb50caba93db1e856cdf61fe7c0cd16c 60aa8940dd1d46ea32458babe13edfe716ea61369e98754756b5dcde4f1b2b76
+  [PASS] r0573-s3a-p built twice: kernel8.img cmp-identical (1061524 B, sha256 2d05a5c366913a0e394e87c05e5bce7f764b0ef6deec0b6012053e5cd8061c3f)
+  [PASS] r0573-s3a-p: the two ELFs cmp-identical (43dce3754be09d597d96c8179e162e58f63271862cf4d73a6405b0e08276ab82)
+  [INFO] r0573-s3a-p banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on usb-host=on usb-kbd=on disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-p: the banner carries ' usb-host=on usb-kbd=on' and disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-p: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0573-s3a-p: core0-probe=on in the banner
+  [PASS] r0573-s3a-p: the image carries its name
+  [PASS] r0573-s3a-p: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0573-s3a-p: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0573-s3a-p: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 2d05a5c366913a0e394e87c05e5bce7f764b0ef6deec0b6012053e5cd8061c3f  kernel8-r0573-s3a-p.img
+  SHA256SUMS: c4db1a8813c79f33c89ee1fae3a032ab45d172b3c94813268a8b30b194b810cf  config.txt
+S3a r0573-s3a-p spooky_town_fixed.adf 1061524 2d05a5c366913a0e394e87c05e5bce7f764b0ef6deec0b6012053e5cd8061c3f 43dce3754be09d597d96c8179e162e58f63271862cf4d73a6405b0e08276ab82
+R0573 S3a: ALL CHECKS PASS
+
+DELIVERY FOLDERS (not the delivery directory): /home/francesco/aminds-build/r0573-images/kernel8-r0573-s3a-f/ and /home/francesco/aminds-build/r0573-images/kernel8-r0573-s3a-p/ (kernel8-<name>.img, config.txt, SHA256SUMS):
+  sha256sum -c (f): kernel8-r0573-s3a-f.img: OK
+  sha256sum -c (f): config.txt: OK
+  config.txt line 1: # R0573 seduta S3a, avvio 1 (la tastiera USB fino all'Amiga): il kernel di questa cartella e' kernel8-r0573-s3a-f.img (l
+  diff vs src/hal/rpi4/config.txt: 15c15
+  diff vs src/hal/rpi4/config.txt: < kernel=kernel8-r0573-s3a-f.img
+  diff vs src/hal/rpi4/config.txt: ---
+  diff vs src/hal/rpi4/config.txt: > kernel=kernel8.img
+  sha256sum -c (p): kernel8-r0573-s3a-p.img: OK
+  sha256sum -c (p): config.txt: OK
+  config.txt line 1: # R0573 seduta S3a, avvio 2 (la tastiera USB fino all'Amiga): il kernel di questa cartella e' kernel8-r0573-s3a-p.img (l
+  diff vs src/hal/rpi4/config.txt: 15c15
+  diff vs src/hal/rpi4/config.txt: < kernel=kernel8-r0573-s3a-p.img
+  diff vs src/hal/rpi4/config.txt: ---
+  diff vs src/hal/rpi4/config.txt: > kernel=kernel8.img
+
+THE LOADING LINE (for F37): the log's power-on load line is '[R0463] storage: loaded <name> bytes=<n> clusters=<n> sectors=<n> stop=<n>us sha256=<64 hex>' (src/hal/rpi4/am_storage_rpi4.c:1020; read_s3a.py's LOADED regex), printing the sha256 of the diskette bytes loaded, for the power-on diskette and for the swap. The banner line (first line, 'layout=default ... disk=<name>') carries the image name and 'disk=spooky_town_fixed.adf' but NO sha256 of the image. So the image's own hash is checked by the owner with sha256sum on the card before power-on (run sheet), and the log's loading line proves the DISKETTE (the power-on Spooky Town and the swapped copy), which is what F37 needs: the swap's 'loaded' line is compared by read_s3a.py with --shell-sha.
+THE DISKETTE NAME THE CARD MUST HOLD: the image loads /aminds/disks/spooky_town_fixed.adf at power-on (AM_KS_DISK_IMAGE = AMINDS_DISK_IMAGE = spooky_town_fixed.adf, main.c:2437; the banner prints disk=spooky_town_fixed.adf); the card must hold that file name in /aminds/disks (R0572's cards named a Spooky copy Wb13_1.adf for the Wb13_1.adf-named images; these two images are built for the name spooky_town_fixed.adf, as S2b's).

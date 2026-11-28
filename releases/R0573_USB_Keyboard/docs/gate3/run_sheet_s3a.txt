@@ -11,13 +11,13 @@ PRIMA DI TUTTO, sulla scheda (FAT, /aminds/disks):
      /home/francesco/aminds-build/r0573-images/sitting-diskette/ : copialo in /aminds/disks e controlla con sha256sum che sia quello sopra.
      Sul PC questa copia e' arrivata al prompt "1>" (emulatore dell'Oracolo): a schermo compare la riga "AMINDS R0573 USB keyboard sitting - type here, characters should appear."
      seguita da "1>". Se invece vedi l'icona di Workbench, la copia sulla scheda non e' questa.
-  - in DF0 una COPIA di Spooky Town: <NOME_SPOOKY> (e' il nome che l'immagine stampa nella prima riga, "disk=").
+  - in DF0 una COPIA di Spooky Town: spooky_town_fixed.adf (e' il nome che l'immagine stampa nella prima riga, "disk=").
   - sul bus del Pi SOLO la tastiera (la presa nera in alto, come alla S2b); niente mouse, niente joystick; il Pico collegato e alimentato come oggi, senza niente attaccato.
 
   avvio | kernel                                   | nome log            | esito da verificare
   ------+------------------------------------------+---------------------+--------------------------------------------------------------------------------
    1    | kernel8-r0573-s3a-f/                     | r0573_s3a_f.log     | (l'immagine di serie senza DF1-DF3 + l'host USB + la tastiera USB; la cartella ha il suo config.txt
-        | sha256 dell'immagine: <SHA_F>            |                     | con kernel= e il suo SHA256SUMS). Controlla lo sha256 prima di accendere. Accendi.
+        | sha256 dell'immagine: 1b7a7c531fe879708431df6daca62169fb50caba93db1e856cdf61fe7c0cd16c            |                     | con kernel= e il suo SHA256SUMS). Controlla lo sha256 prima di accendere. Accendi.
         |                                          |                     | a. Parte la demo: lasciala girare; premi qualche tasto per una decina di secondi (la demo deve andare come sempre).
         |                                          |                     | b. Verso il trentesimo secondo premi F12: il menu si apre. Scegli il dischetto Wb13_Shell_R0573.adf con
         |                                          |                     |    Su/Giu' e Invio: compare "Inserting ..." e il menu si chiude. La demo continua: il dischetto e' solo inserito.
@@ -36,7 +36,7 @@ PRIMA DI TUTTO, sulla scheda (FAT, /aminds/disks):
         |                                          |                     | sempre si/no". Una riga di informazione, mai una condizione: "ISO" o "ANSI"; se ISO, premi anche i due tasti in
         |                                          |                     | piu' (vicino allo Shift sinistro e vicino a Invio) e dimmi se scrivono qualcosa; e "LED dopo il riavvio acceso/spento".
    2    | kernel8-r0573-s3a-p/                     | r0573_s3a_p.log     | Come l'avvio 1, ma l'immagine ha in piu' la sonda del core 0 (misura il costo del drenaggio del filo).
-        | sha256 dell'immagine: <SHA_P>            |                     | Solo la parte a. (Spooky Town, qualche tasto per una decina di secondi), poi lasci andare la demo fino in fondo
+        | sha256 dell'immagine: 2d05a5c366913a0e394e87c05e5bce7f764b0ef6deec0b6012053e5cd8061c3f            |                     | Solo la parte a. (Spooky Town, qualche tasto per una decina di secondi), poi lasci andare la demo fino in fondo
         |                                          |                     | (circa 6 minuti e mezzo) e spegni. Niente menu, niente Shell. Su questa immagine la regola L non si legge mai
         |                                          |                     | (R-DM-PROBE-L); il lettore legge la riga "drain" della sonda.
   Rientro (rollback): kernel8-r0572-shipped (l'immagine di serie congelata con R0572, 2026-11-28, file kernel8-r0572-shipped.img). La r0569 e' il rientro piu' vecchio, non quello di oggi.
@@ -49,7 +49,7 @@ quale dischetto e' stato scelto e quale copia e' sulla scheda (il lettore confro
 che il riavvio ci sia stato dopo lo scambio lo dice la tua risposta 2, "la Shell e' comparsa".
 
 COME LEGGO I LOG (read_s3a.py riceve le tue risposte; esempio, con i nomi di questo foglio):
-  python3 -I -B tests/target/read_s3a.py --f r0573_s3a_f.log --p r0573_s3a_p.log --df0 <NOME_SPOOKY> --shell-disk Wb13_Shell_R0573.adf \
+  python3 -I -B tests/target/read_s3a.py --f r0573_s3a_f.log --p r0573_s3a_p.log --df0 spooky_town_fixed.adf --shell-disk Wb13_Shell_R0573.adf \
       --shell-sha ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114 --a1 <1> --a2 <2> --a3 <3> --a4 <4> --a5 <5 o na> --a6 <6> --a7 <7> --a8 acceso|spento --forma ISO|ANSI
 
 ESITO DELLA SEDUTA, DECIDO PRIMA
