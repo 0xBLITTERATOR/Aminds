@@ -40,6 +40,10 @@
 #include "am_disk_menu.h"
 #endif
 #include "kbd_input.h"
+#ifdef AM_CORES_USB_KBD
+#include "usb_cells.h"
+#include "smp_usb_ctx.h"
+#endif
 #ifdef AMINDS_BOARD_HASH
 #include "aminds/am_input_record.h"
 #include "guest.h"
@@ -212,13 +216,41 @@ void kbd_input_bind_record(void)
 /* Drain whatever the RP2040 has sent since the last call into the
  * decoder. Non-blocking: returns when the RX FIFO is empty. Call once
  * per main-loop iteration (or per scanline once the boundary exists). */
+#ifdef AM_CORES_USB_KBD
+/* R0573 (ADR-0093 D12, KB-10.2, KB-10.4): THE VIRTUAL WIRE'S DRAIN. Instead of the UART, core 0 reads the bytes core 3's keyboard glue published in the
+ * wire's cell: w = ldar kbw.wr; r = kbr.rd (core 0's own word); at most 16 bytes a call (the PL011 FIFO's depth: the worst cost per call equals
+ * today's); then stlr kbr.rd. One input source per image (A5): no reference to uart0_getc_nb in this function. */
+static uint32_t g_wire_rd;
+uint32_t kbd_input_wire_rd(void)
+{
+    return g_wire_rd;
+}
+#endif
+
 void kbd_input_poll(void)
 {
+#ifdef AM_CORES_USB_KBD
+    uint32_t w = __atomic_load_n(&g_usb_cells.kbw.wr, __ATOMIC_ACQUIRE);
+    uint32_t r = g_usb_cells.kbr.rd;
+    uint32_t n = w - r, i;
+
+    if (n > 16u) {
+        n = 16u;
+    }
+    for (i = 0u; i < n; i++) {
+        am_input_bridge_byte(&g_bridge, g_usb_cells.kbw.data[(r + i) & (USB_KBW_N - 1u)]);
+    }
+    if (n != 0u) {
+        __atomic_store_n(&g_usb_cells.kbr.rd, r + n, __ATOMIC_RELEASE);
+        g_wire_rd += n;
+    }
+#else
     int c;
 
     while ((c = uart0_getc_nb()) >= 0) {
         am_input_bridge_byte(&g_bridge, (uint8_t)c);
     }
+#endif
 #ifdef AMINDS_DISK_MENU
     /* R0564 (ADR-0086 D3.4, D2.6): the menu's host-group step reads the
      * outcome word and closes on ARMED or SAME; its closed path is one load

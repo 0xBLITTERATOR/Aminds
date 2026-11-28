@@ -18,6 +18,13 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "usb_cells.h"
+#ifdef AM_CORES_USB_KBD
+/* R0573 (ADR-0093; KB-4.7, KB-5.3 K4): the glue's state type needs the units' own types; includes: the four unit headers and aminds/am_packet.h only. */
+#include "../usbhid/am_hid_report.h"
+#include "../usbhid/am_hid_mount.h"
+#include "../usbhid/am_kbd_state.h"
+#include "../usbhid/am_packetizer.h"
+#endif
 
 /* ---- the DMA block (spec 4.1; ADR-0090 D6.1) ------------------------------------------------------------------------------- */
 #define USBH_PAGE        4096u
@@ -158,14 +165,17 @@ extern volatile uint32_t usbh_dma[USBH_PAGES * USBH_PAGE / 4u];
 #define TRB_TC           0x00000002u    /* the Link TRB's Toggle Cycle (p.459) */
 #define TRB_ISP          0x00000004u    /* Interrupt on Short Packet (p.440) */
 #define TRB_IOC          0x00000020u    /* p.440 */
-#define TRB_IDT          0x00000040u    /* Immediate Data (p.441) */
+#define TRB_IDT          0x00000040u    /* Immediate Data (Table 6-26, bit 6, p.431; corrected from p.441 by R0573, KB-19.2) */
 #define TRB_BSR          0x00000200u    /* Address Device's Block Set Address Request, bit 9, always 0 here */
 #define TRB_TYPE_SHIFT   10u
 #define TRB_TYPE(d3)     (((d3) >> TRB_TYPE_SHIFT) & 0x3Fu)
 #define TRB_DIR_IN       0x00010000u    /* Data Stage DIR, Status Stage DIR (bit 16) */
-#define TRB_TRT_SHIFT    16u            /* Setup's Transfer Type 17:16: 0 none, 2 OUT, 3 IN (Table 6-26, p.441) */
+#define TRB_TRT_SHIFT    16u            /* Setup's Transfer Type 17:16: 0 none, 2 OUT, 3 IN (Table 6-26, p.432; corrected from p.441 by R0573, KB-19.2) */
 #define TRB_TRT_NONE     0u
 #define TRB_TRT_IN       3u
+#ifdef AM_CORES_USB_KBD
+#define TRB_TRT_OUT      2u             /* R0573 (KB-7.8): the OUT Data Stage (Table 6-26, bits 17:16, p.432) */
+#endif
 #define TRB_SLOT_SHIFT   24u            /* Slot ID 31:24 in command TRBs */
 #define TRB_EP_SHIFT     16u            /* Endpoint ID 20:16 */
 #define TRB_ST_SHIFT     16u            /* Enable Slot's Slot Type 20:16 */
@@ -239,6 +249,9 @@ extern volatile uint32_t usbh_dma[USBH_PAGES * USBH_PAGE / 4u];
 #define RT_D2H_STD_DEV   0x80u          /* bmRequestType (Table 9-2, p.276) */
 #define RT_H2D_STD_DEV   0x00u
 #define RT_H2D_STD_EP    0x02u
+#ifdef AM_CORES_USB_KBD
+#define RT_H2D_CLS_IF    0x21u          /* R0573 (KB-7.8): class, interface, host to device (USB 2.0 Table 9-2, p.276) */
+#endif
 #define RT_D2H_STD_IF    0x81u
 #define RT_D2H_CLS_DEV   0xA0u          /* hub class: GetHubDescriptor, GetHubStatus (Table 11-15, p.448) */
 #define RT_D2H_CLS_OTH   0xA3u          /* GetPortStatus */
@@ -249,6 +262,11 @@ extern volatile uint32_t usbh_dma[USBH_PAGES * USBH_PAGE / 4u];
 #define RQ_SET_FEATURE   3u
 #define RQ_GET_DESCRIPTOR 6u
 #define RQ_SET_CONFIGURATION 9u
+#ifdef AM_CORES_USB_KBD
+#define RQ_SET_REPORT    9u             /* R0573 (HID 7.2.2); NOT RQ_SET_CONFIGURATION: a different request type */
+#define RQ_SET_IDLE      0x0Au          /* HID 7.2.4 */
+#define RQ_SET_PROTOCOL  0x0Bu          /* HID 7.2.6 */
+#endif
 #define RQ_CLEAR_TT_BUFFER 8u           /* Table 11-16, p.448 */
 #define FS_ENDPOINT_HALT 0u             /* Table 9-6 */
 #define DT_DEVICE        1u             /* Table 9-5 */
@@ -338,6 +356,9 @@ typedef struct {                        /* an interrupt-IN pipe (ring A, B, C or
     uint8_t  disarmed, nreset, cls[3], hid, cc;   /* cc: the last completion code (A2.4, epst) */
     uint16_t rdlen;
     uint8_t  bint, ival;
+#ifdef AM_CORES_USB_KBD
+    uint8_t  kbd, held;                 /* R0573 (KB-6.3, KB-6.9): a keyboard pipe; armed later, the ring having no room for a worst report */
+#endif
     uint16_t mps;
     uint32_t len;                       /* the last report's length */
     uint32_t n;                         /* the completions (Success, Short Packet) since its configuration (A2.4, epst) */
@@ -391,7 +412,11 @@ typedef struct {                        /* one pending operation of the current 
     uint8_t  code;                      /* the result's completion code (CC_TIMEOUT for a bound) */
     uint8_t  fail_dir;                  /* the direction of the stage whose transaction failed (H12) */
     uint8_t  cmdwait;                   /* waiting on the pending command */
+#ifdef AM_CORES_USB_KBD
+    uint8_t  has_data, port, dout, rsv1, rsv2;   /* dout (KB-7.6): the data stage is OUT; stored 0 by usbh_ctl_begin, 1 by usbh_ctl_begin_out */
+#else
     uint8_t  has_data, port, rsv0, rsv1, rsv2;
+#endif
     uint32_t dresid;                    /* the Data TRB's residual (a Short Packet) */
     uint32_t wlen;
     uint32_t slot_ret;                  /* a command completion's Slot ID */
@@ -412,6 +437,22 @@ typedef struct {
     uint32_t aux, aux2;
     uint64_t t_ref;
 } usbh_job_t;
+
+#ifdef AM_CORES_USB_KBD
+typedef struct {                        /* R0573 (KB-6.1): the glue's state, inside usbh_state (K4: the units and usb_kbd.o have no static storage) */
+    am_hid_report_t rep;
+    am_hid_mount_t  mnt;
+    am_kbd_mcu_t    mcu;
+    am_packetizer_t pk;
+    uint8_t         stage[128];
+    uint32_t        stage_n, stage_fr, kb_wr;
+    uint8_t         stage_over, led_want, led_on, led_sent, enabled, rsv[3];
+    am_hid_key_fn   key_fn;
+    am_hid_host_sink_t hostsink;
+    uint32_t        kb[USB_KB_N];       /* the counters; copied into stat.kb at each publication */
+    uint64_t        rsv8;
+} usbh_kbd_t;
+#endif
 
 typedef struct {
     _Alignas(128) usb_cells_t *cells;   /* the argument pointer, kept per step (U10: the shared block only through it) */
@@ -440,6 +481,9 @@ typedef struct {
     uint32_t ndrop;
     uint32_t dropped[USBH_DROPPED];     /* VID << 16 | PID */
     uint32_t epst_k;                    /* the epst snapshots taken (A2.4 (2)) */
+#ifdef AM_CORES_USB_KBD
+    usbh_kbd_t kb;                      /* R0573 (KB-4.7) */
+#endif
     uint8_t  pad[128];
 } usbh_state_t;
 
@@ -449,6 +493,10 @@ extern usbh_state_t usbh_state;
 void     usbh_trb_setup(uint32_t t[4], uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen, uint32_t cyc);
 void     usbh_trb_data(uint32_t t[4], uint64_t pa, uint32_t len, uint32_t cyc);
 void     usbh_trb_status(uint32_t t[4], int data_in, uint32_t cyc);
+#ifdef AM_CORES_USB_KBD
+void     usbh_trb_setup_out(uint32_t t[4], uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen, uint32_t cyc);   /* KB-7.6 */
+void     usbh_trb_data_imm(uint32_t t[4], const uint8_t *data8, uint32_t len, uint32_t cyc);                                           /* KB-7.6 */
+#endif
 void     usbh_trb_link(uint32_t t[4], uint64_t pa, uint32_t cyc);
 void     usbh_trb_normal(uint32_t t[4], uint64_t pa, uint32_t len, uint32_t cyc);
 void     usbh_trb_cmd(uint32_t t[4], uint32_t type, uint64_t pa, uint32_t slot, uint32_t ep, uint32_t extra, uint32_t cyc);
@@ -511,6 +559,9 @@ void     usbh_enum_xfer_event(uint32_t ws, uint32_t dci, uint32_t cc, uint32_t r
 void     usbh_enum_cce(uint32_t cc, uint32_t slot_id, uint64_t trb_pa);
 void     usbh_enum_timers(void);
 void     usbh_ctl_begin(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen);
+#ifdef AM_CORES_USB_KBD
+void     usbh_ctl_begin_out(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, const uint8_t *data8, uint32_t wlen);   /* KB-7.6 */
+#endif
 void     usbh_pipe_arm(uint32_t ws, uint32_t pi);
 void     usbh_remove_now(uint32_t ws, uint32_t reason);
 void     usbh_port_change(uint32_t pref, uint32_t connected, uint32_t enabled, uint32_t st, uint32_t ch);   /* enabled: A2.1 rule 1 */
@@ -525,13 +576,20 @@ void     usbh_hub_int(uint32_t ws, uint32_t bitmap);
 void     usbh_hub_timers(void);
 
 /* job kinds, op kinds */
-enum { J_NONE = 0, J_ENUM, J_HUBCHG, J_REMOVE, J_EPRESET };
+enum { J_NONE = 0, J_ENUM, J_HUBCHG, J_REMOVE, J_EPRESET
+#ifdef AM_CORES_USB_KBD
+       , J_KBDLED                       /* R0573 (KB-8.2): SET_REPORT(Output) for the Caps Lock LED */
+#endif
+};
 enum { OP_NONE = 0, OP_CMD, OP_XFER, OP_TIMER, OP_RRESET, OP_HUBBIT };
 enum { X_RUN = 1, X_RESETEP, X_CTT, X_STOP, X_SETDQ };
 /* J_ENUM's phases (usb_enum.c; the hub's, usb_hub.c) */
 enum {
     EN_BEGIN = 0, EN_RRESET, EN_E3, EN_E4, EN_E4R, EN_E6, EN_E6D, EN_E6E, EN_E7, EN_E9, EN_E9E, EN_E10, EN_E11A, EN_E11B,
     EN_E13, EN_E14, EN_E15, EN_E15W, EN_E16,
+#ifdef AM_CORES_USB_KBD
+    EN_E17 = 20, EN_E18,                 /* R0573 (KB-7.1, KB-7.9): SET_IDLE, SET_PROTOCOL(boot), before E16 */
+#endif
     HR_SET = 30, HR_WAIT, HR_GPS, HR_CLR,
     HB_H1 = 40, HB_H2, HB_H3, HB_H5, HB_H5T, HB_W_GPS, HB_W_CLR,
     AB_DIS = 60, AB_DONE
@@ -539,6 +597,20 @@ enum {
 enum { HC_NEXT = 0, HC_GS, HC_CLR };
 enum { RM_PICK = 0, RM_STOP, RM_DIS };
 enum { EP_BEGIN = 0, EP_RESET, EP_CF, EP_DQ };
+#ifdef AM_CORES_USB_KBD
+/* usb_kbd.c (R0573, KB-2, KB-5.3): the keyboard glue's eight entry points (K range) and the worker's calls into it */
+void     usbh_kbd_init(void);
+void     usbh_kbd_mount(uint32_t ws, uint32_t pi);
+void     usbh_kbd_unmount(uint32_t ws, uint32_t pi);
+void     usbh_kbd_report(uint32_t ws, uint32_t pi, uint32_t len);
+void     usbh_kbd_dead(void);
+int      usbh_kbd_arm_ok(uint32_t ws, uint32_t pi);          /* 1: the room test passed (arm); 0: held (KB-6.9) */
+void     usbh_kbd_hold_poll(void);
+uint32_t usbh_kbd_led_byte(void);                            /* the LED report's byte, read when the job starts (KB-8.2) */
+void     usbh_kbd_count(uint32_t idx);                       /* a counter's increment, for the enumeration's and the job's outcomes */
+void     usbh_kbd_set(uint32_t idx, uint32_t v);
+void     usbh_kbd_publish_counts(usb_stat_t *st);            /* usbh_publish's copy of kb[] into the seqlock */
+#endif
 /* shared between usb_enum.c and usb_hub.c */
 void     usbh_op_cmd(uint32_t i, const uint32_t t[4]);
 void     usbh_op_timer(uint32_t i, uint32_t ms);

@@ -2835,8 +2835,20 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     uint32_t temp_mC = 0u;
     uint32_t thr = 0u;
     am_disk_io_stats_t wt;
+#ifdef AM_CORES_USB_KBD
+    am_input_bridge_t kb_cap;
+    uint32_t wire_rd_cap;
+#endif
 
     (void)ctx;
+#ifdef AM_CORES_USB_KBD
+    /* R0573 (KB-13.3, KB-13.5; Gate 2 attempt 3, M1): every word the status line prints or checks for the wire is read ONCE, here, BEFORE the first uart0_puts (uart0_puts
+     * calls the wait hook when the TX ring is full, which drains the wire inside the line): the stat snapshot, then rd, then wr (usb0_kb_capture), then wire_rd, then the
+     * bridge's counters (kbd_packets and the kbd_ words). The printed values are these. */
+    usb0_kb_capture();
+    wire_rd_cap = kbd_input_wire_rd();
+    kb_cap = *kbd_input_bridge();
+#endif
 #ifdef AMINDS_SMP
     smp_rpi4_status_field();    /* R0535 (ADR-0074 D10): " smp=a/3 wk=..." and the latched WARNINGs, after pmu: */
 #endif
@@ -2927,7 +2939,11 @@ static void ks_on_status(void *ctx, uint64_t seconds)
      * field that cannot change is a field that says nothing.
      */
     {
+#ifdef AM_CORES_USB_KBD
+        const am_input_bridge_t *kb = &kb_cap;
+#else
         const am_input_bridge_t *kb = kbd_input_bridge();
+#endif
 
         uart0_puts(" kbd_present=");
         uart0_puts(kb->present ? "true" : "false");
@@ -2976,6 +2992,10 @@ static void ks_on_status(void *ctx, uint64_t seconds)
          * R0470 three sittings. */
         uart0_puts(" kbd_packets=");
         put_dec((uint64_t)kb->packets);
+#ifdef AM_CORES_USB_KBD
+        uart0_puts(" wire_rd=");
+        put_dec((uint64_t)wire_rd_cap);
+#endif
     }
     /* R0482: write-through reports HERE, on the line that is printed anyway,
      * instead of a line per commit - which cost ~15 ms of stopped machine to

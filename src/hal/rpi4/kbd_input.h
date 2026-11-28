@@ -80,6 +80,9 @@ const am_input_bridge_t *kbd_input_bridge(void);
  */
 struct am_disk_select;
 am_disk_select_t *kbd_input_disk_select(void);
+#ifdef AM_CORES_USB_KBD
+uint32_t kbd_input_wire_rd(void);                 /* R0573 (KB-10.4): bytes drained from the virtual wire, for the status line */
+#endif
 
 /*
  * R0520 (ADR-0068 D3, D4): the input port the three sinks push into. The

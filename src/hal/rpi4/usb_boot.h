@@ -15,6 +15,11 @@
 void usb_boot_run(void);
 void usb0_status_field(void);
 void usb0_after_status(void);
+#ifdef AM_CORES_USB_KBD
+void usb0_kb_capture(void);                          /* R0573 (KB-13.3): at the start of ks_on_status, before its first uart0_puts */
+uint32_t usb0_kb_cap_rd(void);
+uint32_t usb0_kb_cap_wr(void);
+#endif
 
 /* the one mailbox binding (spec 6.1, B6): defined in usb_boot.c's board branch as a call of am_fb_rpi4_probe_property, so that
  * tests/check_flip_mbox.sh M2/M3/M9 see the one caller in a .c file; returns 0 only if the transport refused */

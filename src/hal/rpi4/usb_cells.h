@@ -61,7 +61,12 @@ typedef struct {                       /* writer core 3, reader core 0: a seqloc
     uint32_t nhub;
     uint32_t xfer[USB_SLOTS];          /* per worker slot; zeroed when the slot is allocated (Gate 2 N-9) */
     uint8_t  slot_id[USB_SLOTS];       /* the xHC's Slot ID per worker slot, 0 = free */
+#ifdef AM_CORES_USB_KBD
+    uint32_t kb[21];                   /* R0573 (ADR-0093 D15, KB-4.6, KB-13.2): the keyboard glue's counters, same seqlock; [20] = kb_wr */
+    uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u];
+#else
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS];
+#endif
 } usb_stat_t;
 
 typedef struct {                       /* one log record, 32 bytes (spec 4.3; the payloads: spec 7.2) */
@@ -84,11 +89,41 @@ typedef struct {                       /* writer core 0, reader core 3 */
     uint8_t  rsv[124];
 } usb_logr_t;
 
+#ifdef AM_CORES_USB_KBD
+/* R0573 (ADR-0093 D3, ADR-0090 A3; KB-4.1): the virtual wire's cells. Same rules as the log ring's twin above, in the same direction. */
+#define USB_KBW_N        512u          /* the wire's bytes (102 whole frames and 2 bytes; KB-4.2) */
+#define USB_KBT_MAGIC    0x4B425431u   /* "KBT1" (KB-4.5) */
+#define USB_KB_N         21u           /* stat.kb[] words (KB-13.2) */
+typedef struct {                       /* writer core 3, reader core 0 */
+    uint32_t wr;                       /* bytes written, free-running mod 2^32; stlr after the data stores */
+    uint8_t  rsv[124];
+    uint8_t  data[USB_KBW_N];
+} usb_kbw_t;
+
+typedef struct {                       /* writer core 0, reader core 3 */
+    uint32_t rd;                       /* bytes consumed, free-running mod 2^32; stlr after the bytes are read */
+    uint8_t  rsv[124];
+} usb_kbr_t;
+
+typedef struct {                       /* writer core 0 BEFORE ctl.start, reader core 3 */
+    uint32_t magic;                    /* USB_KBT_MAGIC, stlr after keymap[] and hostmap[] */
+    uint32_t form;                     /* the keymap's form factor */
+    uint8_t  rsv[120];
+    uint8_t  keymap[256];
+    uint8_t  hostmap[256];
+} usb_kbt_t;
+#endif
+
 typedef struct {
     _Alignas(128) usb_ctl_t  ctl;
     _Alignas(128) usb_stat_t stat;
     _Alignas(128) usb_logw_t logw;
     _Alignas(128) usb_logr_t logr;
+#ifdef AM_CORES_USB_KBD
+    _Alignas(128) usb_kbw_t  kbw;
+    _Alignas(128) usb_kbr_t  kbr;
+    _Alignas(128) usb_kbt_t  kbt;
+#endif
 } usb_cells_t;
 
 _Static_assert(offsetof(usb_cells_t, ctl) == 0u && offsetof(usb_ctl_t, start) == USB_CTL_START, "R0568: ctl.start at offset 0 (C-8)");
@@ -98,7 +133,18 @@ _Static_assert(sizeof(usb_rec_t) == 32u, "R0568: a record is 32 bytes");
 _Static_assert(offsetof(usb_cells_t, logw) == 512u && sizeof(usb_logw_t) == 8320u, "R0568: logw at 512, 8,320 bytes");
 _Static_assert(offsetof(usb_logw_t, rec) == 128u, "R0568: logw.head in its own 128 bytes");
 _Static_assert(offsetof(usb_cells_t, logr) == 8832u && sizeof(usb_logr_t) == 128u, "R0568: logr at 8,832, 128 bytes");
+#ifdef AM_CORES_USB_KBD
+_Static_assert(sizeof(usb_stat_t) == 384u, "R0573: stat stays 384 bytes with kb[21]");
+_Static_assert(offsetof(usb_stat_t, kb) == 92u, "R0573: kb follows slot_id at 92");
+_Static_assert(offsetof(usb_cells_t, kbw) == 8960u && sizeof(usb_kbw_t) == 640u, "R0573: kbw at 8,960, 640 bytes (KB-4.1)");
+_Static_assert(offsetof(usb_kbw_t, data) == 128u, "R0573: kbw.wr in its own 128 bytes");
+_Static_assert(offsetof(usb_cells_t, kbr) == 9600u && sizeof(usb_kbr_t) == 128u, "R0573: kbr at 9,600, 128 bytes");
+_Static_assert(offsetof(usb_cells_t, kbt) == 9728u && sizeof(usb_kbt_t) == 640u, "R0573: kbt at 9,728, 640 bytes");
+_Static_assert(offsetof(usb_kbt_t, keymap) == 128u && offsetof(usb_kbt_t, hostmap) == 384u, "R0573: kbt's tables at 128 and 384");
+_Static_assert(sizeof(usb_cells_t) == 10368u, "R0573: the block is 10,368 bytes with the wire (KB-4.1)");
+#else
 _Static_assert(sizeof(usb_cells_t) == 8960u, "R0568: the block is 8,960 bytes");
+#endif
 
 /* ---- the record types (spec 7.2) ----------------------------------------------------------------------------------------- */
 enum {
@@ -110,7 +156,11 @@ enum {
 enum {
     USBH_WHY_NONE = 0, USBH_WHY_DMA, USBH_WHY_CAPLEN, USBH_WHY_BAR, USBH_WHY_CNR, USBH_WHY_UNREADABLE, USBH_WHY_HCH, USBH_WHY_HCRST,
     USBH_WHY_PAGESIZE, USBH_WHY_SLOTS, USBH_WHY_SPB, USBH_WHY_XECP, USBH_WHY_USB2, USBH_WHY_PSIC, USBH_WHY_MEM, USBH_WHY_RUN,
-    USBH_WHY_CMD, USBH_WHY_HSE, USBH_WHY_HCE, USBH_WHY_HALTED, USBH_WHY_GUARD, USBH_WHY_PED, USBH_WHY_N
+    USBH_WHY_CMD, USBH_WHY_HSE, USBH_WHY_HCE, USBH_WHY_HALTED, USBH_WHY_GUARD, USBH_WHY_PED,
+#ifdef AM_CORES_USB_KBD
+    USBH_WHY_KBD,                      /* R0573 (KB-6.5): the glue's stage guard; appended before _N */
+#endif
+    USBH_WHY_N
 };
 /* port record events (spec 7.2) */
 enum { USBH_PEV_CONNECT = 0, USBH_PEV_DISCONNECT, USBH_PEV_RESET, USBH_PEV_ENABLE, USBH_PEV_OC, USBH_PEV_DEBOUNCE };
@@ -124,7 +174,15 @@ enum {
     USBH_NOTE_TTQ = 0, USBH_NOTE_DEBOUNCE, USBH_NOTE_LATE, USBH_NOTE_ERF, USBH_NOTE_SS, USBH_NOTE_PSIC, USBH_NOTE_DEEP,
     USBH_NOTE_PORT16, USBH_NOTE_CFGLONG, USBH_NOTE_IF3, USBH_NOTE_SPEED, USBH_NOTE_PSI14,
     USBH_NOTE_IFMAX, USBH_NOTE_MPSMAX, USBH_NOTE_CCONN   /* revision 6 (A2.3, A2.1); if3 kept for revision-5 captures, never written */
+#ifdef AM_CORES_USB_KBD
+    , USBH_NOTE_KBT, USBH_NOTE_KBDPROTO, USBH_NOTE_LED, USBH_NOTE_KBSTAGE   /* R0573 (KB-13.1), APPENDED: existing values unchanged */
+#endif
 };
+#ifdef AM_CORES_USB_KBD
+/* stat.kb[] indices (KB-13.2) */
+enum { KB_REP = 0, KB_SHORT, KB_EDGE, KB_FR, KB_DROP, KB_HOLD, KB_IDLE_OK, KB_IDLE_STALL, KB_IDLE_FAIL, KB_PROT_OK, KB_PROT_STALL, KB_PROT_FAIL,
+       KB_LED_SENT, KB_LED_OK, KB_LED_STALL, KB_LED_FAIL, KB_LED_LAST, KB_MOUNT, KB_UNMOUNT, KB_SKIP, KB_WR };
+#endif
 #define USBH_STEP_H   0x100u           /* err step: E<n> = n, H<n> = 0x100 | n, X = 0x200 */
 #define USBH_STEP_X   0x200u
 

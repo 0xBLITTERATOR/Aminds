@@ -118,6 +118,9 @@ void usbh_ctl_begin(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint3
     o->dresid = 0u;
     o->wlen = wlen;
     o->has_data = wlen != 0u;
+#ifdef AM_CORES_USB_KBD
+    o->dout = 0u;
+#endif
     usbh_trb_setup(t, bmrt, breq, wval, widx, wlen, 0u);
     o->setup_pa = usbh_ring_put(&d->ep0, t, 1, &defer);
     o->data_pa = 0u;
@@ -135,6 +138,38 @@ void usbh_ctl_begin(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint3
     o->deadline = usbh_hw_now() + usbh_ms(usbh_ctl_bound_ms(d->is_hub, wlen, d->mps0));
     usbh_doorbell(d->id, 1u);
 }
+
+#ifdef AM_CORES_USB_KBD
+/* R0573 (KB-7.6): a control request with a one-packet OUT data stage in immediate data: Setup (TRT OUT), Data (IDT, DIR OUT), Status (DIR IN, IOC);
+ * no buffer, no civac (the data is in the TRB, which the ring commit cleans like every TRB) */
+void usbh_ctl_begin_out(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, const uint8_t *data8, uint32_t wlen)
+{
+    usbh_op_t *o = &S.o[i];
+    usbh_slot_t *d = slot(ws);
+    uint32_t t[4], defer;
+
+    o->kind = OP_XFER;
+    o->phase = X_RUN;
+    o->ws = (uint8_t)ws;
+    o->done = 0u;
+    o->code = 0u;
+    o->cmdwait = 0u;
+    o->dresid = 0u;
+    o->wlen = 0u;                                        /* no IN buffer: the success branch's civac does not run */
+    o->has_data = 1u;
+    o->dout = 1u;
+    usbh_trb_setup_out(t, bmrt, breq, wval, widx, wlen, 0u);
+    o->setup_pa = usbh_ring_put(&d->ep0, t, 1, &defer);
+    usbh_trb_data_imm(t, data8, wlen, 0u);
+    o->data_pa = usbh_ring_put(&d->ep0, t, 0, NULL);
+    usbh_trb_status(t, 0, 0u);                           /* DIR IN, IOC */
+    o->status_pa = usbh_ring_put(&d->ep0, t, 0, NULL);
+    usbh_ring_commit(&d->ep0, defer);
+    tt_quirk(d);
+    o->deadline = usbh_hw_now() + usbh_ms(usbh_ctl_bound_ms(d->is_hub, wlen, d->mps0));
+    usbh_doorbell(d->id, 1u);
+}
+#endif
 
 /* a command completion for the op that waits on it (the inner op first: its outer one waits on it) */
 void usbh_enum_cce(uint32_t cc, uint32_t slot_id, uint64_t trb_pa)
@@ -199,6 +234,12 @@ static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resi
             bm = usbh_buf8(ws, USBH_BUF_A) | (p->len > 1u ? usbh_buf8(ws, USBH_BUF_A + 1u) << 8 : 0u);
             usbh_hub_int(ws, bm);
         } else {
+#ifdef AM_CORES_USB_KBD
+            if (p->kbd) {
+                usbh_kbd_report(ws, pi, p->len);         /* KB-6.4: after the count, length and civac, BEFORE the re-arm (copy, then re-arm) */
+                (void)usbh_kbd_arm_ok(ws, pi);
+            }
+#endif
             usbh_pipe_arm(ws, pi);
         }
         return;
@@ -208,6 +249,9 @@ static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resi
     }
     S.errors++;
     if (cc == CC_MISSED) {
+#ifdef AM_CORES_USB_KBD
+        (void)usbh_kbd_arm_ok(ws, pi);
+#endif
         usbh_pipe_arm(ws, pi);                           /* counted only, no halt */
         return;
     }
@@ -249,7 +293,11 @@ void usbh_enum_xfer_event(uint32_t ws, uint32_t dci, uint32_t cc, uint32_t resid
             o->deadline = usbh_hw_now() + usbh_ms(USBH_STATUS_MS);
         } else if (cc != CC_SUCCESS && cc != CC_SHORT) {
             o->code = (uint8_t)cc;
+#ifdef AM_CORES_USB_KBD
+            o->fail_dir = (uint8_t)(trb_pa == o->data_pa ? (o->dout ? 0u : 1u) : (trb_pa == o->status_pa ? (o->has_data ? o->dout : 1u) : 0u));   /* KB-7.6: the direction of the stage that failed */
+#else
             o->fail_dir = (uint8_t)(trb_pa == o->data_pa ? 1u : (trb_pa == o->status_pa ? (o->has_data ? 0u : 1u) : 0u));
+#endif
             if (usbh_halting(cc)) {
                 usbh_xfer_cmd(i, T_RESETEP, 0u, 1u, X_RESETEP);
             } else {
@@ -374,6 +422,11 @@ void usbh_pipe_arm(uint32_t ws, uint32_t pi)
     if (p->dci == 0u || p->disarmed || p->armed || !d->used || d->removing) {
         return;
     }
+#ifdef AM_CORES_USB_KBD
+    if (p->held) {
+        return;                                          /* KB-6.9: a held keyboard pipe is armed by usbh_kbd_hold_poll once the ring has room */
+    }
+#endif
     usbh_trb_normal(t, usbh_pg_pa(usbh_spg(ws, USBH_SPG_BUF)) + off, p->mps, 0u);
     (void)usbh_ring_put(&p->r, t, 0, NULL);
     usbh_hw_clean(usbh_pg(p->r.pg), USBH_RING_TRBS * USBH_TRB_BYTES);
@@ -544,6 +597,18 @@ static void usbh_ws_free(uint32_t ws, uint32_t reason)
     usbh_slot_t *d = slot(ws);
     volatile uint32_t *dc = usbh_pg(USBH_PG_DCBAA);
 
+#ifdef AM_CORES_USB_KBD
+    {
+        uint32_t kp;                                     /* KB-9.1: each keyboard pipe unmounted after the endpoints were stopped, before the slot is freed */
+        for (kp = 0u; kp < USBH_PIPES; kp++) {
+            if (d->p[kp].kbd) {
+                usbh_kbd_unmount(ws, kp);
+                d->p[kp].kbd = 0u;
+                d->p[kp].held = 0u;
+            }
+        }
+    }
+#endif
     dc[2u * d->id] = 0u;
     dc[2u * d->id + 1u] = 0u;
     usbh_hw_clean(dc + 2u * d->id, 8u);
@@ -920,12 +985,44 @@ static void usbh_enum_e15_next(uint32_t ws)
     C.phase = EN_E16;
 }
 
+#ifdef AM_CORES_USB_KBD
+/* KB-7.1: the next keyboard interface (cls 3/1/1, a HID pipe) from the cursor C.bit gets E17 (SET_IDLE), then E18 (SET_PROTOCOL(boot)); 1 = E17 begun */
+static int usbh_enum_kbd_next(uint32_t ws)
+{
+    usbh_slot_t *d = slot(ws);
+
+    while (C.bit < USBH_PIPES) {
+        usbh_pipe_t *p = &d->p[C.bit];
+        if (p->dci != 0u && p->hid && p->cls[0] == 3u && p->cls[1] == 1u && p->cls[2] == 1u && S.kb.enabled && !usbh_dropped((uint32_t)d->vid << 16 | d->pid)) {
+            C.phase = EN_E17;
+            usbh_ctl_req(ws, 17u, RT_H2D_CLS_IF, RQ_SET_IDLE, 0u, p->ifn, 0u);
+            return 1;
+        }
+        C.bit++;
+    }
+    return 0;
+}
+#endif
+
 static void usbh_enum_e16(uint32_t ws)
 {
     usbh_slot_t *d = slot(ws);
     uint32_t k;
 
+#ifdef AM_CORES_USB_KBD
+    if (usbh_enum_kbd_next(ws)) {
+        return;
+    }
     for (k = 0u; k < USBH_PIPES; k++) {
+        if (d->p[k].kbd) {
+            usbh_kbd_mount(ws, k);                       /* KB-6.3: before the first arm, so STATUS attached is the first frame */
+        }
+    }
+#endif
+    for (k = 0u; k < USBH_PIPES; k++) {
+#ifdef AM_CORES_USB_KBD
+        (void)usbh_kbd_arm_ok(ws, k);
+#endif
         usbh_pipe_arm(ws, k);
     }
     d->configured = 1u;
@@ -1260,6 +1357,46 @@ static void usbh_in_enum_run(void)
             usbh_enum_e16(ws);
         }
         return;
+#ifdef AM_CORES_USB_KBD
+    case EN_E17:                                         /* KB-7.5: a failure of SET_IDLE never costs the keyboard */
+        if (o->code == CC_SUCCESS) {
+            S.kb.kb[KB_IDLE_OK]++;
+        } else if (o->code == CC_STALL) {
+            S.kb.kb[KB_IDLE_STALL]++;                    /* tolerated: logged, not retried */
+        } else {
+            r = usbh_ctl_result_retry(17u);
+            if (r == 0) {
+                return;
+            }
+            S.kb.kb[KB_IDLE_FAIL]++;
+        }
+        C.phase = EN_E18;
+        usbh_ctl_req(ws, 18u, RT_H2D_CLS_IF, RQ_SET_PROTOCOL, 0u, d->p[C.bit].ifn, 0u);
+        return;
+    case EN_E18:
+        if (o->code == CC_STALL) {                       /* before usbh_ctl_result_retry, which abandons a STALL (KB-7.5) */
+            S.kb.kb[KB_PROT_STALL]++;
+            S.kb.kb[KB_SKIP]++;
+            usbh_log(USBH_REC_HID, ws, d->p[C.bit].ifn, USBH_HID_SKIP, 0u, 0u, 0u, 0u);
+            usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_KBDPROTO, d->p[C.bit].ifn, 0u, 0u, 0u, 0u);
+        } else {
+            r = usbh_ctl_result_retry(18u);
+            if (r == 0) {
+                return;
+            }
+            if (r < 0) {
+                S.kb.kb[KB_PROT_FAIL]++;
+                usbh_abandon(18u, o->code, 2u);
+                return;
+            }
+            S.kb.kb[KB_PROT_OK]++;
+            d->p[C.bit].kbd = 1u;
+        }
+        C.bit++;
+        C.phase = EN_E16;
+        usbh_enum_e16(ws);
+        return;
+#endif
     case EN_E15W:
         if (C.abort) {
             usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, C.rdcc, 0u, 0u, 0u);
@@ -1355,6 +1492,13 @@ static void usbh_epreset_run(void)
         }
         if (n >= USBH_RESET_MAX) {                       /* more than 3 resets of one endpoint in 10 s: disarmed */
             p->disarmed = 1u;
+#ifdef AM_CORES_USB_KBD
+            if (p->kbd) {
+                usbh_kbd_unmount(ws, C.pref & 1u);       /* KB-9.3: the keyboard is, from then on, functionally gone */
+                p->kbd = 0u;
+                p->held = 0u;
+            }
+#endif
             usbh_err_rec(ws, USBH_STEP_X, C.aux, 1u, USBH_ACT_DISARM);
             usbh_job_end();
             return;
@@ -1375,10 +1519,47 @@ static void usbh_epreset_run(void)
         return;
     default:
         usbh_job_end();
+#ifdef AM_CORES_USB_KBD
+        (void)usbh_kbd_arm_ok(ws, C.pref & 1u);
+#endif
         usbh_pipe_arm(ws, C.pref & 1u);
         return;
     }
 }
+
+#ifdef AM_CORES_USB_KBD
+/* ---- J_KBDLED (KB-8.2, KB-8.3, KB-8.5): SET_REPORT(Output) with the Caps Lock byte, read when the job starts; one request, never retried --------------- */
+static void usbh_kbdled_run(void)
+{
+    usbh_op_t *o = &S.o[0];
+    uint32_t ws = C.ws, pi = C.pref & 3u, code;
+    usbh_slot_t *d = slot(ws);
+    usbh_pipe_t *p = &d->p[pi];
+    uint8_t byte;
+
+    if (!d->used || d->removing || !p->kbd) {
+        usbh_job_end();
+        return;
+    }
+    if (C.phase == 0u) {
+        byte = (uint8_t)usbh_kbd_led_byte();
+        C.phase = 1u;
+        C.aux = byte;
+        S.kb.kb[KB_LED_LAST] = byte;
+        S.kb.kb[KB_LED_SENT]++;
+        usbh_ctl_begin_out(0u, ws, RT_H2D_CLS_IF, RQ_SET_REPORT, 0x0200u, p->ifn, &byte, 1u);
+        return;
+    }
+    code = o->code;
+    if (code == CC_SUCCESS) {
+        S.kb.kb[KB_LED_OK]++;
+    } else {
+        S.kb.kb[code == CC_STALL ? KB_LED_STALL : KB_LED_FAIL]++;
+        usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_LED, code, C.aux, p->ifn, 0u, 0u);
+    }
+    usbh_job_end();
+}
+#endif
 
 /* ---- the agent ---------------------------------------------------------------------------------------------------------- */
 void usbh_enum_run(void)
@@ -1418,6 +1599,10 @@ void usbh_enum_run(void)
             usbh_epreset_run();
         } else if (C.kind == J_HUBCHG) {
             (void)usbh_hub_run();
+#ifdef AM_CORES_USB_KBD
+        } else if (C.kind == J_KBDLED) {
+            usbh_kbdled_run();
+#endif
         } else {
             C.kind = J_NONE;
         }
