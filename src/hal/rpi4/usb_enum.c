@@ -75,7 +75,11 @@ static void usbh_xfer_setdq(uint32_t i)                  /* Set TR Dequeue to th
 }
 
 /* the TT quirk (D7.6): before the doorbell of a control TD to a FS device on an internal-hub port, when w50 < 0x0138C0 */
+#ifdef AM_CORES_USB_KBD
+static inline __attribute__((always_inline)) void tt_quirk(usbh_slot_t *d)   /* R0573: two callers now (usbh_ctl_begin_out); inlined as when it had one, so no clone leaves the worker range (U3) */
+#else
 static void tt_quirk(usbh_slot_t *d)
+#endif
 {
     uint64_t t0, next;
     uint32_t mf;

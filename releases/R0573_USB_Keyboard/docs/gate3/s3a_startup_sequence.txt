@@ -1,0 +1,6 @@
+;AMINDS R0573 Gate 3 - the typing diskette (his D4 a). This startup-sequence REPLACES the
+;disk's own (R0462's adf_startup_edit.py rewrites the file in place), so it must not
+;call LoadWB or EndCLI: without EndCLI the CLI stays open and there is a 1> prompt to type at.
+;It writes NOTHING to the diskette - no MakeDir, no redirection - so the medium stays clean.
+cd c:
+Echo "AMINDS R0573 USB keyboard sitting - type here, characters should appear."

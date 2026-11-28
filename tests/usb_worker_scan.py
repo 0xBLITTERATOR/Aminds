@@ -28,6 +28,21 @@
 #       units name no uart0_.
 #   U12 the largest sum of frames (sub sp, sp, #N; stp/str ..., [sp, #-N]!) along any path of the reachable call tree (a DAG: recursion
 #       FAILS) <= 4,096.
+# R0573 (ADR-0090 AMENDMENT A3, RATIFIED by Francesco 2026-11-26; spec usb_keyboard.md KB-5.2, KB-5.3, KB-5.7, KB-12.5): THE WORKER RANGE ENDS AT ANY CALL TO AN EXTERN
+# usbh_kbd_* FUNCTION (U3, U6, U10, U12 and the rest read it as written, over the worker's functions), and THE K RANGE - the closure of the eight entry points over direct
+# branches and K8's literal indirect-target table - is read by K1-K8 and the three clauses of THE EXCEPTION (X1 the leaf, X2 the object, X3 no store: own check ids), on
+# the same ELF. K9 is the self-test. The K rows run when the build directory carries usb_kbd.c.obj (--bdir): a USB-host image without the keyboard prints them SKIPPED.
+#   K1  closed call graph: every direct target leaving a function of the K range is in usb_kbd.o, the four unit objects, am_keymap_modifier, or the closed list of six
+#       worker functions (written LITERALLY below); usbh_dead is called only from usbh_kbd_mount/unmount/report and never from usbh_kbd_dead's closure; no memset,
+#       memcpy, __aarch64_*; the extern functions of usb_kbd.o are exactly the eight entry points.
+#   K2  blr xN and br xN (N != 30) only in the unit objects, at a LITERAL count per function (read at Gate 3, see K2_COUNT); none in usb_kbd.o nor am_keymap_modifier.
+#   K3  the .text addresses formed in the K range are exactly the four usbh_kbd_cb_* statics, formed in usbh_kbd_init and nowhere else.
+#   K4  .rodata*, .data*, .bss* of size 0 in usb_kbd.o and the four unit objects; the glue's and the units' includes and names.
+#   K5  the five objects' compile commands (build.make + flags.make) carry the six flags; am_keymap.c carries -fno-lto.
+#   K6  U5, U7, U8, U9, U11 over the K range.
+#   K7  every adrp of the K range (resolved: page + the lo12 of the consumers) lies in usbh_state or usbh_dma, or is K3's, EXCEPT the one of the exception.
+#   K8  the call graph of the union (direct branches + K8's literal target table) is acyclic and its heaviest frame path from usbh_worker_step is <= 4,096 bytes.
+#   X1  am_keymap_modifier is a LEAF.  X2  k_modifiers is one 8-byte read-only object.  X3  am_keymap_modifier holds no store and no atomic (mnemonic prefix st, ld<op>, cas, swp).
 # --selftest plants one mutant per rule (MU1-MU12, MU4b, MU4c, MU5a-MU5d, MU6a, MU6b, MU10b) in an in-memory copy of the inputs and requires
 # its named rule AND NO OTHER to fail (MU11: exactly {U3, U11}); the unmodified input must pass.
 # usage: usb_worker_scan.py <dis> <nm-S> <objs-dir> <src-root> <base-smp_entry.S> [--selftest]
@@ -60,7 +75,7 @@ def target(ops):
     return (m.group(2), int(m.group(1), 16)) if m else (None, None)
 
 
-def reach(F, root):
+def reach(F, root, stop=frozenset()):   # stop: R0573 - the extern usbh_kbd_* functions END the worker's range (ADR-0090 A3; KB-5.2): the call is a branch out of it, K1's
     seen, todo = set(), [root]
     while todo:
         f = todo.pop()
@@ -69,7 +84,7 @@ def reach(F, root):
         for _, op, ops in F[f]["ins"]:
             if BRANCH.match(op):
                 t, _ = target(ops)
-                if t and t != f and t.startswith(("usbh_", "uw_", "smp_usb_worker")): todo.append(t)   # a branch out of the units is U3's (not followed)
+                if t and t != f and t not in stop and t.startswith(("usbh_", "uw_", "smp_usb_worker")): todo.append(t)   # a branch out of the units is U3's (not followed)
     return seen
 
 
@@ -78,10 +93,330 @@ def strip_c(s):
     return re.sub(r"//[^\n]*", "", s)
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# R0573: THE K RANGE (ADR-0090 A3, K1-K8, THE EXCEPTION X1-X3). Literals below are READ AT GATE 3 from the units' source and from the candidate ELF and written here, as
+# U5's constants are (KB-5.3 K1, K2, K8): a change of a unit, of the glue or of a flag changes a literal HERE, by a dated note, never silently.
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+KROWS = ["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "X1", "X2", "X3"]
+K_ENTRIES = ["usbh_kbd_init", "usbh_kbd_mount", "usbh_kbd_unmount", "usbh_kbd_report", "usbh_kbd_dead", "usbh_kbd_arm_ok", "usbh_kbd_hold_poll", "usbh_kbd_led_byte"]
+K_CBS = ["usbh_kbd_cb_key", "usbh_kbd_cb_host", "usbh_kbd_cb_emit", "usbh_kbd_cb_tx"]
+# K1's CLOSED list of six worker functions, each with its reason (KB-5.3): usbh_log (the KBT and KBSTAGE notes), usbh_job_push and usbh_job_queued (the LED job), usbh_pipe_arm
+# (the arm), usbh_buf8 (the report copy), usbh_dead (the stage guard).
+K_SIX = ["usbh_log", "usbh_job_push", "usbh_job_queued", "usbh_pipe_arm", "usbh_buf8", "usbh_dead"]
+K_DEAD_CALLERS = ["usbh_kbd_mount", "usbh_kbd_unmount", "usbh_kbd_report"]          # usbh_dead is called only from these three (K1)
+K_EXC_FN, K_EXC_OBJ, K_EXC_SIZE = "am_keymap_modifier", "k_modifiers", 8
+# K2: the literal count of calls through pointers (blr xN, br xN with N != 30) per ELF function, read at Gate 3 from the linked candidate (the source has one per call site:
+# am_hid_report.c diff_modifiers 2 sites, emit_usage 2, am_kbd_state.c emit 1 (inlined into the five am_kbd_mcu_* that call it: key 3 call sites of emit, host 1, attached 1,
+# detached 1), am_packetizer.c am_packetizer_send 1; -O3 unrolls and inlines them: diff_modifiers 7, feed 6, packetizer 2). Any other function of the K range: 0.
+K2_COUNT = {"am_hid_report_feed": 6, "diff_modifiers": 7, "am_kbd_mcu_key": 3, "am_kbd_mcu_host": 1, "am_kbd_mcu_attached": 1, "am_kbd_mcu_detached": 1, "am_packetizer_send": 2}
+# K8's literal TARGET-SET table (the glue's source read once at Gate 3, pinned by T-KBD's tagging fakes): the callbacks each indirect site can reach.
+K8_TARGETS = {"am_hid_report_feed": ["usbh_kbd_cb_key", "usbh_kbd_cb_host"], "diff_modifiers": ["usbh_kbd_cb_key"],
+              "am_kbd_mcu_key": ["usbh_kbd_cb_emit"], "am_kbd_mcu_host": ["usbh_kbd_cb_emit"], "am_kbd_mcu_attached": ["usbh_kbd_cb_emit"], "am_kbd_mcu_detached": ["usbh_kbd_cb_emit"],
+              "am_packetizer_send": ["usbh_kbd_cb_tx"]}
+K_FLAGS = ["-fno-lto", "-mno-outline-atomics", "-fno-jump-tables", "-fno-tree-switch-conversion", "-fno-tree-loop-distribute-patterns", "-fno-optimize-sibling-calls"]
+K_UNIT_OBJS = ["am_hid_report.c", "am_kbd_state.c", "am_packetizer.c", "am_hid_mount.c"]       # the four unit objects (src/hal/usbhid/)
+K_SRC = {"usb_kbd.c": "src/hal/rpi4/usb_kbd.c", "am_hid_report.c": "src/hal/usbhid/am_hid_report.c", "am_kbd_state.c": "src/hal/usbhid/am_kbd_state.c",
+         "am_packetizer.c": "src/hal/usbhid/am_packetizer.c", "am_hid_mount.c": "src/hal/usbhid/am_hid_mount.c", "am_keymap.c": "src/hal/usbhid/am_keymap.c"}
+K_STACK = 4096
+
+
+def base_name(n):
+    return CLONE.sub("", n)
+
+
+def operands(ops):
+    out, depth, cur = [], 0, ""
+    for ch in ops:
+        if ch in "[{": depth += 1
+        if ch in "]}": depth -= 1
+        if ch == "," and depth == 0: out.append(cur.strip()); cur = ""
+        else: cur += ch
+    if cur.strip(): out.append(cur.strip())
+    return out
+
+
+def xreg(r):
+    m = re.match(r"^[xw](\d+)$", r.strip())
+    return int(m.group(1)) if m else None
+
+
+def num(t):
+    t = t.strip().lstrip("#")
+    return int(t, 0)
+
+
+def resolve(ins, i, reg, page, rec=None):
+    """The addresses an adrp at ins[i] yields, as the code uses them: page + the lo12 of the add or the load/store offset that consumes it, read along the function in address
+    order (a register is followed through add/mov copies and dropped when redefined or clobbered by a call). A pointer that is only passed on (never loaded through) is one
+    address, its own value. Returns the sorted set of final addresses."""
+    nodes = []
+    tr = {reg: 0}
+    nodes.append({"val": page, "mem": [], "kids": 0})
+    def child(parent, val):
+        nodes[parent]["kids"] += 1
+        nodes.append({"val": val, "mem": [], "kids": 0}); return len(nodes) - 1
+    for ia, op, ops in ins[i + 1:]:
+        if not tr: break
+        if op in ("bl", "blr"):
+            for r in range(0, 19): tr.pop(r, None)
+            tr.pop(30, None); continue
+        o = operands(ops)
+        d = xreg(o[0]) if o else None
+        mem = None
+        for t in o:
+            m = re.match(r"^\[(x\d+|sp)(?:,\s*(.*))?\](!?)$", t)
+            if m: mem = m; break
+        if mem and mem.group(1).startswith("x"):
+            b = int(mem.group(1)[1:])
+            if b in tr:
+                off, rest = 0, (mem.group(2) or "")
+                mo = re.match(r"^#(-?(?:0x[0-9a-f]+|\d+))$", rest.strip())
+                if mo: off = int(mo.group(1), 0)
+                n = nodes[tr[b]]; n["mem"].append(n["val"] + off)
+                if rec is not None: rec.setdefault(ia, []).append(n["val"] + off)   # the effective address of the instruction at ia (the callers' per-instruction reading)
+            if op.startswith("ld"):
+                for r in (xreg(o[0]), xreg(o[1]) if op in ("ldp", "ldpsw") and len(o) > 1 else None):
+                    if r is not None: tr.pop(r, None)
+            continue
+        if op in ("add", "sub") and len(o) >= 3 and d is not None:
+            s1 = xreg(o[1])
+            if s1 in tr and o[1].startswith("x"):
+                mo = re.match(r"^#(0x[0-9a-f]+|\d+)$", o[2])
+                if mo:
+                    v = int(mo.group(1), 0)
+                    if len(o) > 3 and o[3].startswith("lsl"): v <<= int(re.search(r"#(\d+)", o[3]).group(1))
+                    val = nodes[tr[s1]]["val"] + (v if op == "add" else -v)
+                else: val = nodes[tr[s1]]["val"]       # a register index: the base is the address (the index is unknown, a non-negative offset into the object)
+                tr[d] = child(tr[s1], val); continue
+            s2 = xreg(o[2]) if o[2][0] in "xw" else None
+            if s2 in tr and o[2].startswith("x") and op == "add":
+                tr[d] = child(tr[s2], nodes[tr[s2]]["val"]); continue
+        if op == "mov" and len(o) == 2 and d is not None and o[1].startswith("x") and xreg(o[1]) in tr:
+            tr[d] = child(tr[xreg(o[1])], nodes[tr[xreg(o[1])]]["val"]); continue
+        if d is not None and op not in ("cmp", "cmn", "tst", "b", "cbz", "cbnz", "tbz", "tbnz", "ret", "nop", "br") and not op.startswith(("st", "b.")):
+            tr.pop(d, None)
+    out = set()
+    for n in nodes:
+        if n["mem"]: out.update(n["mem"])
+        elif n["kids"] == 0: out.add(n["val"])
+    return sorted(out)
+
+
+def k_adrps(F, f):
+    r = []
+    ins = F[f]["ins"]
+    for i, (a, op, ops) in enumerate(ins):
+        if op != "adrp": continue
+        m = re.match(r"(x\d+), ([0-9a-f]+)", ops)
+        if m: r.append((a, int(m.group(2), 16), resolve(ins, i, int(m.group(1)[1:]), int(m.group(2), 16))))
+    return r
+
+
+def is_indirect(op, ops):
+    return op == "blr" or (op == "br" and ops.strip() != "x30")
+
+
+def k_closure(F, K, roots, follow_table=True):
+    """The functions reached from roots over direct branches into the allowed sets (usb_kbd.o, the four unit objects, am_keymap_modifier) and, for a function that holds an
+    indirect transfer, K8's table edges. The closed six are returned apart (not followed: they are the worker's). Returns (set, outside) with outside = [(f, target)]."""
+    allowed = K["allowed"]
+    seen, todo, outside, six = set(), list(roots), [], set()
+    while todo:
+        f = todo.pop()
+        if f in seen or f not in F: continue
+        seen.add(f)
+        for _, op, ops in F[f]["ins"]:
+            if BRANCH.match(op):
+                t, _ = target(ops)
+                if not t or t == f: continue
+                b = base_name(t)
+                if b in K_SIX: six.add(b)
+                elif b in allowed: todo.append(t)
+                else: outside.append((f, t))
+            elif follow_table and is_indirect(op, ops) and base_name(f) in K8_TARGETS:
+                todo.extend(K8_TARGETS[base_name(f)])
+    return seen, outside, six
+
+
+def frame_of(F, f):
+    s = 0
+    for _, op, ops in F[f]["ins"]:
+        m = re.match(r"sp, sp, #(0x[0-9a-f]+|\d+)$", ops)
+        if op == "sub" and m: s += int(m.group(1), 0)
+        m = re.search(r"\[sp, #-(0x[0-9a-f]+|\d+)\]!$", ops)
+        if op in ("stp", "str") and m: s += int(m.group(1), 0)
+    return s
+
+
+def k_rules(I, rng):
+    F, nm, K, src = I["F"], I["nm"], I["K"], I["src"]
+    R = {k: [] for k in KROWS}
+    sym = {n: (a, s) for n, a, s in nm}
+    nmt = I["nmtype"]
+    allowed = K["allowed"]
+    # the entry points
+    for e in K_ENTRIES:
+        if e not in F: R["K1"].append("entry point %s is not in the listing" % e)
+    ext = set(K["kext"])
+    if ext != set(K_ENTRIES): R["K1"].append("the extern functions of usb_kbd.o are %s, not the eight entry points" % sorted(ext ^ set(K_ENTRIES)))
+    kr, outside, six = k_closure(F, K, [e for e in K_ENTRIES if e in F])
+    I["nk"] = len(kr)
+    KI = [(f, a, op, ops) for f in sorted(kr) for a, op, ops in F[f]["ins"]]
+    # K1
+    for f, t in outside: R["K1"].append("%s branches to %s" % (f, t))
+    for f, _, op, ops in KI:
+        if re.search(r"<(memset|memcpy|memmove|__aarch64_[a-z0-9_]*)>", ops): R["K1"].append("%s names %s" % (f, ops))
+    callers = sorted({f for f, _, op, ops in KI if BRANCH.match(op) and target(ops)[0] and base_name(target(ops)[0]) == "usbh_dead"})
+    for f in callers:
+        if base_name(f) not in K_DEAD_CALLERS: R["K1"].append("usbh_dead is called from %s (only %s may call it)" % (f, "/".join(K_DEAD_CALLERS)))
+    dcl, _, dsix = k_closure(F, K, ["usbh_kbd_dead"] if "usbh_kbd_dead" in F else [])
+    if "usbh_dead" in dsix: R["K1"].append("usbh_dead is reached from usbh_kbd_dead's closure")
+    for c in K_CBS:
+        if c in F and "usbh_dead" in k_closure(F, K, [c])[2]: R["K1"].append("usbh_dead is reached from the callback %s" % c)
+    # K2
+    for f in sorted(kr):
+        n = sum(1 for _, op, ops in F[f]["ins"] if is_indirect(op, ops))
+        want = K2_COUNT.get(base_name(f), 0)
+        if n != want: R["K2"].append("%s holds %d indirect transfer(s), the literal is %d" % (f, n, want))
+    for f in sorted(K2_COUNT):
+        if f not in kr and f in F: R["K2"].append("%s is not in the K range (the literal table names it)" % f)
+    # K7 / K3: the addresses formed
+    kmod = sym.get(K_EXC_OBJ)
+    nkmod = sum(1 for n, a, s in nm if n == K_EXC_OBJ)
+    def text_sym(addr):
+        for n, a, s in K["tsyms"]:
+            if a <= addr < a + max(s, 1): return n, a
+        return None
+    def in_obj(addr, name):
+        return name in sym and sym[name][0] <= addr <= sym[name][0] + sym[name][1]
+    cbaddr = {sym[c][0]: c for c in K_CBS if c in sym}
+    formed = collections.defaultdict(set)
+    exc_adrp = 0
+    for f in sorted(kr):
+        for a, page, addrs in k_adrps(F, f):
+            for ad in addrs:
+                ts = text_sym(ad)
+                if ts:
+                    formed[f].add(ad)
+                    continue
+                if in_obj(ad, "usbh_state") or in_obj(ad, "usbh_dma"): continue
+                if kmod and kmod[0] <= ad <= kmod[0] + K_EXC_SIZE:
+                    if base_name(f) != K_EXC_FN: R["K7"].append("%s forms an address in k_modifiers (0x%x): only %s may" % (f, ad, K_EXC_FN))
+                    else: exc_adrp += 1
+                    continue
+                R["K7"].append("%s: adrp 0x%x resolves to 0x%x, outside usbh_state, usbh_dma and the exception" % (f, page, ad))
+    exc_adrps = [x for x in k_adrps(F, K_EXC_FN)] if K_EXC_FN in F else []
+    if len(exc_adrps) != 1: R["K7"].append("%s holds %d adrp(s); the exception is exactly one" % (K_EXC_FN, len(exc_adrps)))
+    elif not any(kmod and kmod[0] <= ad <= kmod[0] + K_EXC_SIZE for ad in exc_adrps[0][2]): R["K7"].append("%s's adrp resolves to %s, not into k_modifiers" % (K_EXC_FN, ["0x%x" % x for x in exc_adrps[0][2]]))
+    if nkmod != 1: R["K7"].append("the symbol %s is defined %d times in the ELF" % (K_EXC_OBJ, nkmod))
+    # K3
+    want_cb = set(cbaddr)
+    for f, adset in sorted(formed.items()):
+        for ad in sorted(adset):
+            if f != "usbh_kbd_init": R["K3"].append("%s forms the .text address 0x%x (%s)" % (f, ad, text_sym(ad)[0]))
+            elif ad not in cbaddr: R["K3"].append("usbh_kbd_init forms the .text address 0x%x (%s), not one of the four callbacks" % (ad, text_sym(ad)[0]))
+    got = formed.get("usbh_kbd_init", set())
+    for ad, c in sorted(cbaddr.items()):
+        if ad not in got: R["K3"].append("usbh_kbd_init does not form %s" % c)
+    if len(cbaddr) != 4: R["K3"].append("the four callbacks are not all in the symbol table")
+    # K4
+    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+        for sec, size in K["objs"][u]["sec"]:
+            if sec.startswith((".rodata", ".data", ".bss")) and size != 0: R["K4"].append("%s.obj: %s of size 0x%x" % (u, sec, size))
+    OK_INC = {"<stdint.h>", "<stddef.h>", "<stdbool.h>", "<stdatomic.h>", '"usb_host.h"', '"usb_host_hw.h"', '"usb_cells.h"', '"aminds/am_packet.h"', '"am_packet.h"',
+              '"../usbhid/am_hid_report.h"', '"../usbhid/am_hid_mount.h"', '"../usbhid/am_kbd_state.h"', '"../usbhid/am_packetizer.h"',
+              '"am_hid_report.h"', '"am_hid_mount.h"', '"am_kbd_state.h"', '"am_packetizer.h"', '"am_keymap.h"'}
+    FORBID = re.compile(r"\b(uart0_|am_fb_|am_audio_|am_storage_|am_sd_|mmu_|am_pmu_|am_machine|pcie_rpi4|usb0_|smp_rpi4|aminds/|mbox|g_mbox)")
+    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+        t = strip_c(src[u])
+        for m in re.finditer(r"^\s*#\s*include\s+(\S+)", t, re.M):
+            if m.group(1) not in OK_INC: R["K4"].append("%s includes %s" % (u, m.group(1)))
+        body = re.sub(r'"(\\.|[^"\\\n])*"', '""', re.sub(r"^\s*#\s*include[^\n]*", "", t, flags=re.M))
+        if FORBID.search(body): R["K4"].append("%s names %s" % (u, FORBID.search(body).group(1)))
+    # K5
+    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+        toks = K["cmds"].get(u, "").split()
+        if not toks: R["K5"].append("%s: no compile command found in the build" % u); continue
+        for fl in K_FLAGS:
+            if fl not in toks: R["K5"].append("%s lacks %s" % (u, fl))
+        if "-fno-lto" in toks and "-flto" in toks and toks.index("-fno-lto") < max(i for i, x in enumerate(toks) if x == "-flto"): R["K5"].append("%s: -flto after -fno-lto" % u)
+    toks = K["cmds"].get("am_keymap.c", "").split()
+    if "-fno-lto" not in toks: R["K5"].append("am_keymap.c lacks -fno-lto")
+    # K6: U5, U7, U8, U9, U11 over the K range
+    X8 = re.compile(r"^(ld[a]?xr[bh]?|st[l]?xr[bh]?|ld[a]?xp|st[l]?xp|cas[a-z]*|ldadd[a-z]*|swp[a-z]*|ldclr[a-z]*|ldset[a-z]*|ldeor[a-z]*)$")
+    WIN = (0xFC000000, 0x100000000)
+    for f, _, op, ops in KI:
+        if op == "mrs" and not re.search(r",\s*(cntpct_el0|cntfrq_el0)$", ops): R["K6"].append("%s: mrs %s" % (f, ops))
+        if op == "msr": R["K6"].append("%s: msr %s" % (f, ops))
+        if op in ("dc", "ic", "tlbi", "at"): R["K6"].append("%s: %s (cache maintenance is the two helpers' alone)" % (f, op))
+        if X8.match(op): R["K6"].append("%s: %s" % (f, op))
+        if re.search(r"<uart0_", ops): R["K6"].append("%s names uart0_" % f)
+        if re.search(r"<(__bss_\w+|mmu_enable|build_tables)", ops): R["K6"].append("%s references %s" % (f, ops))
+        if op == "adrp":
+            m = re.match(r"(x\d+), ([0-9a-f]+)", ops)
+            if m and WIN[0] <= int(m.group(2), 16) < WIN[1]: R["K6"].append("%s: adrp of page 0x%s (a peripheral)" % (f, m.group(2)))
+    lits = {}
+    for f, a_, op, ops in KI:
+        m = re.match(r"(x\d+|w\d+), #(0x[0-9a-f]+|\d+)(, lsl #(\d+))?$", ops)
+        raw = F.get(f, {}).get("raw", {}).get(a_)
+        if (op == "movz" or (op == "mov" and raw is not None and (raw & 0x7F800000) == 0x52800000)) and m:
+            lits[(f, m.group(1)[1:])] = int(m.group(2), 0) << int(m.group(4) or 0)
+        elif op == "movk" and m and (f, m.group(1)[1:]) in lits:
+            lits[(f, m.group(1)[1:])] |= int(m.group(2), 0) << int(m.group(4) or 0)
+        else: continue
+        if WIN[0] <= lits[(f, m.group(1)[1:])] < WIN[1]: R["K6"].append("%s: a literal 0x%x (a peripheral)" % (f, lits[(f, m.group(1)[1:])]))
+    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+        if re.search(r"\buart0_", strip_c(src[u])): R["K6"].append("%s names uart0_" % u)
+    # K8: the call graph of the union
+    wk = set(rng) | kr | {x for x in six} | set(K_SIX)
+    def succ(f):
+        out = []
+        for _, op, ops in F[f]["ins"]:
+            if BRANCH.match(op):
+                t, _ = target(ops)
+                if t and t != f and t in F and (t in wk or t in kr): out.append(t)
+            elif is_indirect(op, ops):
+                out.extend(c for c in K8_TARGETS.get(base_name(f), []) if c in F)
+        return out
+    # the bound is the heaviest path that ENTERS the K range (the worker-only paths are U12's, over the worker's range, unchanged); the graph is acyclic as a whole
+    memo, onstack, cyc = {}, [], []
+    def depth(f):          # (frames of the heaviest path from f, whether it passed through the K range)
+        if f in memo: return memo[f]
+        if f in onstack:
+            cyc.append(" -> ".join(onstack[onstack.index(f):] + [f])); return (0, False)
+        onstack.append(f)
+        best = None
+        for t in succ(f):
+            v, ink = depth(t)
+            if (ink or t in kr) and (best is None or v > best): best = v
+        onstack.pop()
+        memo[f] = (frame_of(F, f) + (best or 0), best is not None or f in kr)
+        return memo[f]
+    d = depth("usbh_worker_step")[0] if "usbh_worker_step" in F else 0
+    I["k8"] = d
+    if cyc: R["K8"].append("a cycle in the call graph: %s" % cyc[0])
+    elif d > K_STACK: R["K8"].append("the heaviest chain of frames from usbh_worker_step sums to %d bytes (> %d)" % (d, K_STACK))
+    # THE EXCEPTION
+    if K_EXC_FN not in F or K_EXC_FN not in K["udefs_keymap"]: R["X1"].append("%s is not a function of am_keymap.o in the listing" % K_EXC_FN)
+    else:
+        for _, op, ops in F[K_EXC_FN]["ins"]:
+            if BRANCH.match(op):
+                t, _ = target(ops)
+                if t and t != K_EXC_FN: R["X1"].append("%s: %s %s leaves the function (it is a leaf)" % (K_EXC_FN, op, ops))
+            if is_indirect(op, ops): R["X1"].append("%s: %s %s (it is a leaf)" % (K_EXC_FN, op, ops))
+        XS = re.compile(r"^(st.*|ldadd[a-z]*|ldclr[a-z]*|ldeor[a-z]*|ldset[a-z]*|ldsmax[a-z]*|ldsmin[a-z]*|ldumax[a-z]*|ldumin[a-z]*|cas[a-z]*|swp[a-z]*)$")
+        for _, op, ops in F[K_EXC_FN]["ins"]:
+            if XS.match(op): R["X3"].append("%s: %s %s" % (K_EXC_FN, op, ops))
+    if kmod is None or kmod[1] != K_EXC_SIZE or nmt.get(K_EXC_OBJ, "r") not in ("r", "R"): R["X2"].append("%s is %s (nm -S size %s, type %s): it must be one 8-byte read-only object" % (K_EXC_OBJ, "absent" if kmod is None else "present", None if kmod is None else kmod[1], nmt.get(K_EXC_OBJ)))
+    return R
+
+
 def rules(I):
     F, nm, objs, src, base_entry = I["F"], I["nm"], I["objs"], I["src"], I["base_entry"]
     R = {k: [] for k in ["U%d" % i for i in range(1, 13)]}
-    rng = reach(F, "usbh_worker_step") if "usbh_worker_step" in F else set()
+    if I.get("K"): R.update({k: [] for k in KROWS})
+    kext = I.get("kext", frozenset())
+    rng = reach(F, "usbh_worker_step", kext) if "usbh_worker_step" in F else set()
     if not rng: R["U3"].append("usbh_worker_step is not in the listing")
     asm = [f for f in F if f == "smp_usb_worker" or f.startswith("uw_")]
     asm.sort(key=lambda f: F[f]["addr"])
@@ -136,7 +471,7 @@ def rules(I):
     for f, _, op, ops in RI:
         if BRANCH.match(op):
             t, _ = target(ops)
-            if t and t != f and (not t.startswith("usbh_") or t not in defined): R["U3"].append("%s branches to %s" % (f, t))
+            if t and t != f and t not in kext and (not t.startswith("usbh_") or t not in defined): R["U3"].append("%s branches to %s" % (f, t))
         if re.search(r"<(memset|memcpy|memmove|__aarch64_[a-z0-9_]*)>", ops): R["U3"].append("%s names %s" % (f, ops))
     # U4
     OK_INC = {"<stdint.h>", "<stddef.h>", "<stdbool.h>", "<stdatomic.h>", '"usb_host.h"', '"usb_host_hw.h"', '"usb_cells.h"'}
@@ -278,6 +613,8 @@ def rules(I):
     except RecursionError as e:
         R["U12"].append("recursion through %s" % e)
     I["nrange"] = len(rng)
+    if I.get("K"):
+        R.update(k_rules(I, rng))
     return R
 
 
@@ -292,15 +629,61 @@ TITLE = {"U1": "smp_idle's core-3 branch after core 2's; the file without it is 
          "U9": "no adrp page or movz/movk literal in [0xFC000000, 0x100000000)",
          "U10": "every adrp of the range inside usbh_dma or usbh_state; usbh_dma 64 KiB-, usbh_state 128-aligned",
          "U11": "never prints, never configures (summary: no uart0_, daif, __bss_*, mmu_enable, build_tables)",
-         "U12": "the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion"}
+         "U12": "the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion",
+         "K1": "the K range's call graph closed: usb_kbd.o, the four units, am_keymap_modifier, the six worker functions; usbh_dead only from mount/unmount/report; eight entry points",
+         "K2": "calls through pointers only in the unit objects, at the literal count per function; none in usb_kbd.o or am_keymap_modifier",
+         "K3": "the .text addresses formed in the K range are the four usbh_kbd_cb_* statics, in usbh_kbd_init only",
+         "K4": ".rodata*, .data*, .bss* of size 0 in usb_kbd.o and the four unit objects; their includes and names",
+         "K5": "the five objects' compile commands carry the six flags; am_keymap.c -fno-lto",
+         "K6": "U5, U7, U8, U9, U11 over the K range (no msr, no cache maintenance, no exclusive/LSE, no peripheral address, no uart0_)",
+         "K7": "every adrp of the K range resolves into usbh_state or usbh_dma (or is K3's), but the one of the exception, into k_modifiers",
+         "K8": "the call graph of the union (with K8's literal indirect-target table) is acyclic; its heaviest frame path from usbh_worker_step <= 4,096 bytes",
+         "X1": "THE EXCEPTION, X1: am_keymap_modifier is a leaf (no call, no indirect transfer)",
+         "X2": "THE EXCEPTION, X2: k_modifiers is one 8-byte read-only object (nm -S)",
+         "X3": "THE EXCEPTION, X3: am_keymap_modifier holds no store and no atomic (mnemonic prefix st; ld<op>, cas*, swp*)"}
 
 
-def load(dis, nmS, objs_dir, src_root, base_entry_path):
+def tool_out(tool, args):
+    return subprocess.run([os.environ.get(tool.upper(), tool)] + args, capture_output=True, text=True).stdout
+
+
+def load_k(bdir, src_root, nm, nmtype):
+    """R0573: the K range's inputs from the build directory (CMakeFiles/aminds_rpi4_boot.dir): the six objects' nm and sections, their compile commands, the sources."""
+    objp = {}
+    for root, _, files in os.walk(bdir):
+        for fn in files:
+            b = fn[:-3] if fn.endswith(".nm") else (fn[:-2] if fn.endswith(".h") else fn)    # an object, or the fixture's text beside its name (<name>.obj.nm, <name>.obj.h)
+            if b.endswith(".c.obj") and b[:-4] in K_SRC: objp[b[:-4]] = os.path.join(root, b)
+    miss = [u for u in K_SRC if u not in objp]
+    if miss: raise SystemExit("[FAIL] the K range's objects are missing from %s: %s" % (bdir, miss))
+    objs, defs, glob = {}, {}, {}
+    for u, pth in objp.items():
+        nmt = open(pth + ".nm").read() if os.path.exists(pth + ".nm") else tool_out("nm", [pth])
+        sht = open(pth + ".h").read() if os.path.exists(pth + ".h") else tool_out("objdump", ["-h", pth])
+        defs[u] = {m.group(2) for m in re.finditer(r"^[0-9a-f]+\s+([Tt])\s+(\S+)$", nmt, re.M)}
+        glob[u] = {m.group(1) for m in re.finditer(r"^[0-9a-f]+\s+T\s+(\S+)$", nmt, re.M)}
+        objs[u] = {"sec": [(m.group(1), int(m.group(2), 16)) for m in re.finditer(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s", sht, re.M)]}
+    allowed = {base_name(n) for u in ["usb_kbd.c"] + K_UNIT_OBJS for n in defs[u]} | {K_EXC_FN}
+    bm = open(os.path.join(bdir, "build.make"), errors="replace").read()
+    fl = open(os.path.join(bdir, "flags.make"), errors="replace").read()
+    cf = re.search(r"^C_FLAGS = (.*)$", fl, re.M)
+    cmds = {}
+    for u, pth in objp.items():
+        rel = "CMakeFiles/aminds_rpi4_boot.dir/" + os.path.relpath(pth, bdir)
+        m = re.search(r"^\t(\S*gcc) (.*) -o %s -c " % re.escape(rel), bm, re.M)
+        if m: cmds[u] = m.group(2).replace("$(C_FLAGS)", cf.group(1) if cf else "")
+    K = {"allowed": allowed, "kext": {n for n in glob["usb_kbd.c"] if n.startswith("usbh_kbd_")}, "objs": objs, "cmds": cmds,
+         "udefs_keymap": glob["am_keymap.c"], "tsyms": [(n, a, sz) for n, a, sz in nm if nmtype.get(n) in ("T", "t")]}
+    srcs = {u: open(os.path.join(src_root, pth), encoding="utf-8").read() for u, pth in K_SRC.items()}
+    return K, srcs
+
+
+def load(dis, nmS, objs_dir, src_root, base_entry_path, bdir=None):
     F = parse_dis(open(dis, errors="replace").read())
-    nm = []
+    nm, nmtype = [], {}
     for l in open(nmS, errors="replace"):
         p = l.split()
-        if len(p) == 4: nm.append((p[3], int(p[0], 16), int(p[1], 16)))
+        if len(p) == 4: nm.append((p[3], int(p[0], 16), int(p[1], 16))); nmtype[p[3]] = p[2]
     objs = {}
     for u in UNITS:
         base = os.path.join(objs_dir, u + ".obj")
@@ -322,8 +705,12 @@ def load(dis, nmS, objs_dir, src_root, base_entry_path):
             elif re.match(r"^\s*#\s*endif", l): skip -= 1
             continue
         out.append(l)
-    return {"F": F, "nm": nm, "objs": objs, "src": src, "entry_pp": pp, "entry_off": "\n".join(out),
-            "base_entry": open(base_entry_path, encoding="utf-8").read()}
+    I = {"F": F, "nm": nm, "nmtype": nmtype, "objs": objs, "src": src, "entry_pp": pp, "entry_off": "\n".join(out),
+         "base_entry": open(base_entry_path, encoding="utf-8").read()}
+    if bdir:
+        I["K"], ksrc = load_k(bdir, src_root, nm, nmtype)
+        I["src"].update(ksrc); I["kext"] = frozenset(I["K"]["kext"])
+    return I
 
 
 def show(R, I, quiet=False):
@@ -332,37 +719,61 @@ def show(R, I, quiet=False):
         extra = (" (%d functions in the range)" % I.get("nrange", 0)) if k == "U3" else ((" (the deepest chain: %d bytes)" % I.get("u12", 0)) if k == "U12" else "")
         if not quiet: print("  [%s] %s %s%s%s" % ("FAIL" if R[k] else "PASS", k, TITLE[k], extra, (": " + "; ".join(R[k][:3])) if R[k] else ""))
         bad += bool(R[k])
+    if I.get("K"):
+        for k in KROWS:
+            extra = (" (%d functions in the K range)" % I.get("nk", 0)) if k == "K1" else ((" (the deepest chain: %d bytes)" % I.get("k8", 0)) if k == "K8" else "")
+            if not quiet: print("  [%s] %s %s%s%s" % ("FAIL" if R[k] else "PASS", k, TITLE[k], extra, (": " + "; ".join(R[k][:3])) if R[k] else ""))
+            bad += bool(R[k])
+    elif not quiet:
+        print("  [SKIP] K1-K8, X1-X3: no usb-kbd image (the build directory carries no usb_kbd.c.obj: --bdir)")
     return bad
+
+
+def clone(I):
+    """A copy for one mutant: the listing is shared and each mutation copies the one function it touches (cow); the rest is copied."""
+    J = {k: (dict(v) if k == "F" else copy.deepcopy(v)) for k, v in I.items()}
+    return J
+
+
+def cow(J, f):
+    if not J.get("_cow", {}).get(f):
+        J["F"][f] = {k: (list(v) if k == "ins" else (dict(v) if k == "raw" else v)) for k, v in J["F"][f].items()}
+        J.setdefault("_cow", {})[f] = True
+    return J["F"][f]
 
 
 def selftest(I):
     fails = 0
-    J0 = copy.deepcopy(I)
+    J0 = clone(I)
     base = rules(J0)
-    I["nrange"] = J0.get("nrange", 0)
+    I["nrange"] = J0.get("nrange", 0); I["nk"] = J0.get("nk", 0); I["k8"] = J0.get("k8", 0)
     if any(base.values()):
         print("  [FAIL] selftest: the identity case does not pass: %s" % {k: v[:1] for k, v in base.items() if v}); return 1
-    print("  [PASS] selftest: the identity case passes (%d functions in the range)" % I["nrange"])
-    rng = sorted(reach(I["F"], "usbh_worker_step"))
+    print("  [PASS] selftest: the identity case passes (%d functions in the worker range%s)" % (I["nrange"], (", %d in the K range" % I["nk"]) if I.get("K") else ""))
+    rng = sorted(reach(I["F"], "usbh_worker_step", I.get("kext", frozenset())))
     victim = next(f for f in rng if f.startswith("usbh_enum_"))
     def plant(J, f, op, ops, at=0):
-        a = J["F"][f]["ins"][at][0]
-        J["F"][f]["ins"].insert(at, (a, op, ops)); return J
+        ins = cow(J, f)["ins"]
+        a = ins[at][0]
+        ins.insert(at, (a, op, ops)); return J
     def mu1(J):
         J["entry_pp"], k = re.subn(r"(\n[ \t]*cmp[ \t]+x21, #2\n[ \t]*b\.eq[ \t]+smp_flip_worker)(\n[ \t]*cmp[ \t]+x21, #3\n[ \t]*b\.eq[ \t]+smp_usb_worker)", r"\2\1", J["entry_pp"])
         if k != 1: raise SystemExit("selftest: MU1's anchor is missing")
         return J
     def mu2(J):
-        i = next(n for n, x in enumerate(J["F"]["uw_loop"]["ins"]) if x[1] == "bl")
-        J["F"]["uw_loop"]["ins"].insert(i + 1, J["F"]["uw_loop"]["ins"][i]); return J
+        ins = cow(J, "uw_loop")["ins"]
+        i = next(n for n, x in enumerate(ins) if x[1] == "bl")
+        ins.insert(i + 1, ins[i]); return J
     def mu4(J): J["src"]["usb_hub.c"] = J["src"]["usb_hub.c"].replace('#include "usb_cells.h"', '#include "usb_cells.h"\n#include "uart0.h"', 1); return J
     def mu4b(J): J["src"]["usb_enum.c"] += "\nstatic const uint8_t t[4] = { 1, 2, 3, 4 };\n"; return J
     def mu4c(J): J["objs"]["usb_enum.c"]["sec"].append((".rodata.cst16", 0x30)); return J
     def mu5b(J):
-        i = next(n for n, x in enumerate(J["F"]["uw_go"]["ins"]) if x[1] == "msr")
-        J["F"]["uw_go"]["ins"].insert(i + 1, J["F"]["uw_go"]["ins"][i]); return J
+        ins = cow(J, "uw_go")["ins"]
+        i = next(n for n, x in enumerate(ins) if x[1] == "msr")
+        ins.insert(i + 1, ins[i]); return J
     def drop(J, f, pred):
-        i = next(n for n, x in enumerate(J["F"][f]["ins"]) if pred(x)); del J["F"][f]["ins"][i]; return J
+        ins = cow(J, f)["ins"]
+        i = next(n for n, x in enumerate(ins) if pred(x)); del ins[i]; return J
     st = I["nm"]
     ro = next((n for n, a, s in st if n.startswith("am_menu_font") or n == "usb0_cfg_names" or n.startswith("g_")), "g_mbox")
     MU = [
@@ -386,13 +797,62 @@ def selftest(I):
         ("MU11 a bl uart0_putc", {"U3", "U11"}, lambda J: plant(J, victim, "bl", "0 <uart0_putc>")),
         ("MU12 a frame of 5,000 bytes", {"U12"}, lambda J: plant(J, victim, "sub", "sp, sp, #0x1388")),
     ]
+    if I.get("K"):
+        sym = {n: (a, s) for n, a, s in st}
+        kv = "usbh_kbd_unmount"                   # a K-range function of usb_kbd.o that nothing else depends on
+        A = lambda n: sym[n][0]
+        adrp_add = lambda J, f, n, at=0: plant(plant(J, f, "add", "x0, x0, #0x%x" % (A(n) & 0xfff), at), f, "adrp", "x0, %x <%s>" % (A(n) & ~0xfff, n), at)
+        def flag_mut(u, fl):
+            def m(J):
+                J["K"]["cmds"][u] = " ".join(t for t in J["K"]["cmds"][u].split() if t != fl); return J
+            return m
+        def mk4(J): J["K"]["objs"]["am_kbd_state.c"]["sec"].append((".rodata.cst8", 8)); return J
+        def mk7b(J):
+            ins = cow(J, K_EXC_FN)["ins"]
+            i = next(n for n, x in enumerate(ins) if x[1] == "adrp")
+            a, op, ops = ins[i]
+            ins[i] = (a, op, re.sub(r", ([0-9a-f]+) <.*>$", lambda m: ", %x <k_common>" % (int(m.group(1), 16) - 0x1000), ops)); return J
+        def mkx2(J):
+            J["nm"] = [(n, a, 16 if n == K_EXC_OBJ else sz) for n, a, sz in J["nm"]]; return J
+        MU += [
+            ("MK1 a bl usbh_hw_rd32 (a worker function outside the six) in usbh_kbd_unmount", {"K1"}, lambda J: plant(J, kv, "bl", "%x <usbh_hw_rd32>" % A("usbh_hw_rd32"))),
+            ("MK1b a bl uart0_putc in the K range", {"K1", "K6"}, lambda J: plant(J, kv, "bl", "0 <uart0_putc>")),
+            ("MK1c a second am_keymap.o function (am_keymap_validate) called from the K range", {"K1"}, lambda J: plant(J, kv, "bl", "%x <am_keymap_validate>" % A("am_keymap_validate"))),
+            ("MK1d usbh_dead called from usbh_kbd_dead's closure", {"K1", "K8"}, lambda J: plant(J, "usbh_kbd_dead", "bl", "%x <usbh_dead>" % A("usbh_dead"))),
+            ("MK2 a blr in usb_kbd.o (usbh_kbd_arm_ok)", {"K2"}, lambda J: plant(J, "usbh_kbd_arm_ok", "blr", "x3")),
+            ("MK2b a unit's indirect-transfer count changed (am_packetizer_send +1 blr)", {"K2"}, lambda J: plant(J, "am_packetizer_send", "blr", "x2")),
+            ("MK2c a br xN in a function with no budget (am_kbd_mcu_init)", {"K2"}, lambda J: plant(J, "am_kbd_mcu_init", "br", "x3")),
+            ("MK3 an adrp+add of a .text symbol outside usbh_kbd_init (usbh_kbd_arm_ok forms usbh_log)", {"K3"}, lambda J: adrp_add(J, "usbh_kbd_arm_ok", "usbh_log")),
+            ("MK3b a fifth function address formed in usbh_kbd_init (am_kbd_mcu_key)", {"K3"}, lambda J: adrp_add(J, "usbh_kbd_init", "am_kbd_mcu_key")),
+            ("MK4 a .rodata section in a unit object (am_kbd_state.c.obj)", {"K4"}, mk4),
+        ]
+        for fl in K_FLAGS:
+            MU.append(("MK5 %s missing from usb_kbd.c's command" % fl, {"K5"}, flag_mut("usb_kbd.c", fl)))
+        MU += [
+            ("MK5 -fno-lto missing from am_keymap.c's command", {"K5"}, flag_mut("am_keymap.c", "-fno-lto")),
+            ("MK5 -fno-optimize-sibling-calls missing from am_hid_report.c's command", {"K5"}, flag_mut("am_hid_report.c", "-fno-optimize-sibling-calls")),
+            ("MK5 -fno-jump-tables missing from am_kbd_state.c's command", {"K5"}, flag_mut("am_kbd_state.c", "-fno-jump-tables")),
+            ("MK5 -mno-outline-atomics missing from am_packetizer.c's command", {"K5"}, flag_mut("am_packetizer.c", "-mno-outline-atomics")),
+            ("MK5 -fno-tree-loop-distribute-patterns missing from am_hid_mount.c's command", {"K5"}, flag_mut("am_hid_mount.c", "-fno-tree-loop-distribute-patterns")),
+            ("MK6 an msr tpidr_el1 in the K range", {"K6"}, lambda J: plant(J, kv, "msr", "tpidr_el1, x0")),
+            ("MK7 an adrp of g_mbox in the K range", {"K7"}, lambda J: plant(J, kv, "adrp", "x0, %x <g_mbox>" % next((a for n, a, s in st if n == "g_mbox"), 0x1000))),
+            ("MK7b an adrp from am_keymap_modifier to another .rodata object", {"K7"}, mk7b),
+            ("MK7c a second function of the K range forming an adrp into k_modifiers", {"K7"}, lambda J: adrp_add(J, kv, K_EXC_OBJ)),
+            ("MK7d a store planted in am_keymap_modifier", {"X3"}, lambda J: plant(J, K_EXC_FN, "strb", "w0, [x1]", 3)),
+            ("MK8 an inflated frame (am_kbd_mcu_key sub sp, sp, #5000)", {"K8"}, lambda J: plant(J, "am_kbd_mcu_key", "sub", "sp, sp, #0x1388")),
+            ("MK8b a cycle: usbh_kbd_cb_tx calls am_packetizer_send", {"K8"}, lambda J: plant(J, "usbh_kbd_cb_tx", "bl", "%x <am_packetizer_send>" % A("am_packetizer_send"))),
+            ("MKX1 a bl usbh_log planted in am_keymap_modifier (a leaf no more)", {"X1"}, lambda J: plant(J, K_EXC_FN, "bl", "%x <usbh_log>" % A("usbh_log"))),
+            ("MKX2 k_modifiers of size 16", {"X2"}, mkx2),
+            ("MKX3 an atomic ldadd planted in am_keymap_modifier (an LSE instruction is K6's too: U8 over the union)", {"K6", "X3"}, lambda J: plant(J, K_EXC_FN, "ldadd", "w0, w1, [x2]", 3)),
+        ]
+    nk = 0
     for name, want, mut in MU:
-        J = mut(copy.deepcopy(I))
+        J = mut(clone(I))
         R = rules(J); got = {k for k, v in R.items() if v}
         ok = got == want
         print("  [%s] selftest: mutant '%s' fails %s%s" % ("PASS" if ok else "FAIL", name, sorted(want), "" if ok else " (got %s)" % sorted(got)))
         fails += not ok
-    print("selftest: %s" % ("every mutant fails its rule alone" if not fails else "%d mutant(s) not as declared" % fails))
+    print("selftest: %d of %d mutants fail exactly their rule%s" % (len(MU) - fails, len(MU), "" if not fails else "; %d not as declared" % fails))
     return fails
 
 
@@ -400,9 +860,12 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     st = "--selftest" in a
     a = [x for x in a if x != "--selftest"]
+    bd = None
+    if "--bdir" in a:
+        k = a.index("--bdir"); bd = a[k + 1]; del a[k:k + 2]
     if len(a) != 5:
-        print("usage: usb_worker_scan.py <dis> <nm-S> <objs-dir> <src-root> <base-smp_entry.S> [--selftest]"); sys.exit(2)
-    I = load(*a)
+        print("usage: usb_worker_scan.py <dis> <nm-S> <objs-dir> <src-root> <base-smp_entry.S> [--bdir <CMakeFiles/aminds_rpi4_boot.dir>] [--selftest]"); sys.exit(2)
+    I = load(*a, bdir=bd)
     if st:
         sys.exit(1 if selftest(I) else 0)
     R = rules(I)

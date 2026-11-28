@@ -4501,6 +4501,10 @@ target_compile_options(r0573_test_usbk_glue PRIVATE -Wno-unused-function)
 target_include_directories(r0573_test_usbk_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0573_TESTS})
 add_test(NAME r0573_kbd COMMAND r0573_test_usbk_glue)
 set_tests_properties(r0573_kbd PROPERTIES TIMEOUT 600)
+add_test(NAME r0573_k_names COMMAND bash ${R0573_TESTS}/check_kbd_names.sh)
+add_test(NAME r0573_k_names_selftest COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest)
+add_test(NAME r0573_drain COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh)
+add_test(NAME r0573_drain_selftest COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5436,6 +5440,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_usbk_filter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-KBD - the keyboard glue against the fake xHCI with a boot keyboard..."
     COMMAND $<TARGET_FILE:r0573_test_usbk_glue>
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-K-NAMES - usb_kbd.o names nothing of the port, the models, the menu or the bridge; core 3's text names no uart0_ (the cut listings; the ELF when KBD_ELF names it)..."
+    COMMAND bash ${R0573_TESTS}/check_kbd_names.sh
+    COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-DRAIN - one input source per image: the wire's drain against the UART's, the ldar and stlr forms of the publication and of the drain, with their plain-instruction mutants (the cut listings; the ELFs with --off)..."
+    COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh
+    COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest

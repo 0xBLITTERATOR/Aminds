@@ -1,0 +1,144 @@
+R0573 Gate 3, THE OWNER'S RULE 3 (2026-11-25): every failure mode of KB-17.4 injected on the PC and classified by the sitting's reader, and the reader's false-FAIL guards (T-READER).
+Reader: releases/R0573_USB_Keyboard/tests/target/read_s3a.py; injections: tests/target/inject_s3a.py (run: python3 -I -B tests/target/inject_s3a.py --table).
+THE GOOD LOGS ARE SYNTHETIC: their formats were taken from the image's SOURCES (usb_boot.c usb0_kb_field / usb0_format_rec, main.c ks_on_status / ks_disk_swap / ks_swap_boundary /
+ks_menu_step, am_storage_rpi4.c's load line, core0_probe.c), NOT from a capture; no R0573 image has run on a board. A format wrong in the generator is wrong in the reader too; the
+first real capture tests both. Each injection is ONE edit of a good log (a text edit, or one change of the generator's parameters: a counter, an event removed).
+"classified as declared" = the verdict, the exact set of FAIL causes (or the INVALID cause), the hypotheses and the information rows named in the DECLARED column, and no other cause.
+
+DEFECTS the injections found BEFORE delivery (all fixed in the reader, then re-run):
+ 1. The reader printed nothing for note kbt / kbdproto / kbstage / led, kb_hold, wire_rd 0, a LED request without outcome, so F28 (vs F1), F7 and F9 (vs each other) and F12 could not
+    be told apart in the log. Information rows added (never a verdict by themselves).
+ 2. KB-13.5's I6 cross-check AS WORDED ("a status line at least 2 s after the line on which kb_mount or kb_unmount last changed") FAILS A HEALTHY LOG: an unplug at t=150.0 puts
+    kbd_present = false at once (the STATUS frame through the drain) while the snapshot, up to 1.9 s old, still reads mount - unmount = 1, and the last CHANGE of the snapshot is far
+    behind, so the clause demands equality on that line. The injection 'the literal I6 clause applied to the lag-1.9 log' shows it fails at t=150. The reader judges the cross-check on a
+    line only when the NEXT line has the same kb_mount, kb_unmount and kbd_present (the same idea as I1c: a state that is stable over two lines is not a transition). The spec
+    text needs the same correction (reported, not edited here).
+ 3. Not found by an injection but fixed while writing: a FAIL of the log outranks an INVALID of the diskette or the order (a keyboard that cannot open the menu leaves no swap line:
+    reading that as INVALID would hide the FAIL); the MENU-NOT-OPENED FAIL follows R0572's reader.
+
+THE TABLE
+F-ROW     INJECTION (one edit of a good log)                                                                                     boot DECLARED                                             THE READER SAYS                                      OK
+G         a good log of boot 1 (his answers all si)                                                                              1    PASS [HK1=CONFIRMED,HK10=NOT-REACHED,HK2=CONFIRMED,H PASS [HK1=CONFIRMED,HK10=NOT-REACHED,HK2=CONFIRMED,H ok
+G         a good log of boot 2 (the probe)                                                                                       2    PASS                                                 PASS                                                 ok
+T-READER  the snapshot lags the live words by up to one publication period on every line (lags 0.1-1.9 s)                        1    PASS                                                 PASS                                                 ok
+T-READER  the snapshot lags by 1.9 s on every line                                                                               1    PASS                                                 PASS                                                 ok
+T-READER  snapshot unchanged on two lines (t=20, t=25), wr advanced between them: the deleted equality would FAIL it             1    PASS                                                 PASS                                                 ok
+T-READER  a stuck snapshot: kb_fr and kb_wr frozen over four lines while wr advances: FAIL by I1c                                1    FAIL I1c                                             FAIL I1c                                             ok
+T-READER  I6 cross: the line between a detach and the next publication (present false, snapshot still mnt-unmnt = 1): reads PASS 1    PASS                                                 PASS                                                 ok
+T-READER  snapshot torn on the line (kb: -): the line is skipped, the others read                                                1    PASS                                                 PASS                                                 ok
+T-READER  LED answers: the LED follows and agrees (a4 si, a5 si)                                                                 1    PASS [HK2=CONFIRMED]                                 PASS [HK2=CONFIRMED]                                 ok
+T-READER  LED answers: the LED follows and does NOT agree with the text (a4 si, a5 no)                                           1    FAIL ANSWER-SPIA-TESTO                               FAIL ANSWER-SPIA-TESTO                               ok
+T-READER  LED answers: the LED does not follow, request acknowledged (a4 no, a5 na): PASS, 'acknowledged, dark' (F14's report)   1    PASS [HK2=NOT-REACHED]                               PASS [HK2=NOT-REACHED]                               ok
+T-READER  LED answers: the LED does not follow (a4 no) and the text agrees: no comparison needed even if a5 reads 'no'           1    PASS                                                 PASS                                                 ok
+I1        I1: kb_wr is not 5 * kb_fr (one digit prefixed to kbwr on one line)                                                    1    FAIL I1,I1b                                          FAIL I1,I1b                                          ok
+I1b       I1b: the live wr lags the snapshot's kb_wr by one frame                                                                1    FAIL I1b,I2                                          FAIL I1b,I2                                          ok
+I2        I2: rd ahead of wr / wr - rd beyond 512 (a digit prefixed to rd on one line)                                           1    FAIL I2,I3                                           FAIL I2,I3                                           ok
+I2        I2: wr - rd = 515 (more than the ring holds)                                                                           1    FAIL I2                                              FAIL I2                                              ok
+I3        I3: wire_rd - 5 * kbd_packets = 5 (a packet short of the bytes consumed)                                               1    FAIL I3                                              FAIL I3                                              ok
+I3        I3: wire_rd != rd (wire_rd advanced by one frame after rd was captured)                                                1    FAIL I3                                              FAIL I3                                              ok
+T-READER  (M1) the drain inside the line: wire_rd and kbd_packets read after a drain, rd before it: wire_rd - rd and wire_rd - 5 1    FAIL I3                                              FAIL I3                                              ok
+I4        I4: kb_drop 1 with one keyboard (DROP names it, I4 states it)                                                          1    FAIL DROP,I4                                         FAIL DROP,I4                                         ok
+I4        I4: kbd_seq_gaps 1                                                                                                     1    FAIL I4                                              FAIL I4                                              ok
+I5        I5: kbd_bad_frame 1 (F8: a torn frame, drop 0)                                                                         1    FAIL I5                                              FAIL I5                                              ok
+I5        I5: kbd_bad_sync 2                                                                                                     1    FAIL I5                                              FAIL I5                                              ok
+I6        I6: kb_mount - kb_unmount = 2 (a snapshot edit)                                                                        1    FAIL I6                                              FAIL I6                                              ok
+I6        I6 cross: kb_mount - kb_unmount = 0 while kbd_present is true, stable over many lines                                  1    FAIL I6                                              FAIL I6                                              ok
+I6        I6 cross: kbd_present false while kb_mount - kb_unmount = 1, stable over six lines                                     1    FAIL I6                                              FAIL I6                                              ok
+F27       power or cable lost: the log ends at t=95 s (before two minutes, no FATAL)                                             1    INVALID BOOT-NOT-COMPLETED                           INVALID BOOT-NOT-COMPLETED                           ok
+F27       capture late: the banner is missing                                                                                    1    INVALID CAPTURE-LATE                                 INVALID CAPTURE-LATE                                 ok
+F27       capture late: an initial SD line is missing                                                                            1    INVALID CAPTURE-LATE                                 INVALID CAPTURE-LATE                                 ok
+F27       capture late: junk before the banner                                                                                   1    INVALID CAPTURE-LATE                                 INVALID CAPTURE-LATE                                 ok
+F27       the board rebooted: two '=== Aminds IMAGE' lines                                                                       1    INVALID REBOOTED                                     INVALID REBOOTED                                     ok
+F27       no '[USBH] boot start=' line                                                                                           1    INVALID NO-USB-BOOT                                  INVALID NO-USB-BOOT                                  ok
+F27       wrong image: the banner names another image                                                                            1    INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+F27       wrong image: the banner lacks ' usb-host=on usb-kbd=on' (R0568's image)                                                1    INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+F27       wrong image: the P image booted for boot 1 (core0-probe=on in the banner)                                              1    INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+F27       wrong image: the F image booted for boot 2 (no core0-probe=on)                                                         2    INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+F27       a wrong sha in the banner (a banner that carries one)                                                                  1    INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+F27       wrong folder: DF0's diskette is not the sheet's (banner disk=)                                                         1    INVALID WRONG-DISKETTE                               INVALID WRONG-DISKETTE                               ok
+F27       boot 2 unreadable log is exit 2 (checked below, not a verdict)                                                         2    PASS                                                 PASS                                                 ok
+F10       DEAD: usb st=dead from t=120 and a dead record (core 3 died mid-typing)                                                1    FAIL DEAD                                            FAIL DEAD                                            ok
+17.3      FATAL in the log                                                                                                       1    FAIL FATAL                                           FAIL FATAL                                           ok
+17.3      WARNING flip-mbox                                                                                                      1    FAIL FLIP-MBOX                                       FAIL FLIP-MBOX                                       ok
+17.3      a short log with FATAL is a FAIL, not INVALID                                                                          1    FAIL FATAL                                           FAIL FATAL                                           ok
+17.3      the USB host disabled by core 0 (the existing stall trigger: '[USBH] boot disable')                                    1    FAIL DEAD                                            FAIL DEAD                                            ok
+F1        no boot keyboard enumerated (class 3/0/0 only): mnt 0/0, rep 0, idle/prot 0, kbd_present false                         1    FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT [HK1 FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT [HK1 ok
+F28       kbt not written: note kbt, kb counters 0, no keyboard (distinct from F1 by the note)                                   1    FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT      FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT      ok
+F2        SET_IDLE STALL: idle=0/1/0, prot ok, rep > 0: still driven, PASS with the information                                  1    PASS [HK1=CONFIRMED]                                 PASS [HK1=CONFIRMED]                                 ok
+F3        SET_PROTOCOL STALL: prot=0/1/0, skip=1, note kbdproto, rep 0, kbd_present false                                        1    FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT [HK1 FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT [HK1 ok
+F4        E17 error through the TT: idle fail 1, the keyboard is kept (prot ok, rep > 0): PASS with the err records              1    PASS [HK1=CONFIRMED]                                 PASS [HK1=CONFIRMED]                                 ok
+F4        E18 error: abandon, prot fail 1, gone reason abandon, no keyboard                                                      1    FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT [HK1 FAIL MENU-NOT-OPENED,NO-REPORT,NOT-PRESENT,PROT [HK1 ok
+F5        report of the wrong length: kb_short > 0 (prot ok, rep > 0)                                                            1    FAIL SHORT [HK3=REFUTED]                             FAIL SHORT [HK3=REFUTED]                             ok
+F6        ErrorRollOver in all six slots: reports without frames: not a failure, PASS                                            1    PASS                                                 PASS                                                 ok
+F7        ring full: core 0 stops draining at t=125, hold > 0, wr - rd = 512, wire_rd stuck; the text stops (his a3 no): FAIL by 1    FAIL ANSWER-MAIUSCOLO                                FAIL ANSWER-MAIUSCOLO                                ok
+F8        torn or corrupt frame: kbd_bad_frame > 0 with drop 0                                                                   1    FAIL I5                                              FAIL I5                                              ok
+F9        the drain never ran: wire_rd 0 from the start, fr grows, hold grows, the menu never opens                              1    FAIL MENU-NOT-OPENED                                 FAIL MENU-NOT-OPENED                                 ok
+F11       unplug with a key held: a key stays down after the unplug (his a6 no): FAIL by his answer, HK9 REFUTED                 1    FAIL ANSWER-BLOCCATO [HK4=REFUTED,HK9=REFUTED]       FAIL ANSWER-BLOCCATO [HK4=REFUTED,HK9=REFUTED]       ok
+F11       unplug with a key held: dm_orphan 1 (the menu's orphan release)                                                        1    FAIL ORPHAN [HK9=REFUTED]                            FAIL ORPHAN [HK9=REFUTED]                            ok
+F11       the unplug never happened (kb_unmount 0): HK9 NOT-REACHED, PASS                                                        1    PASS [HK9=NOT-REACHED]                               PASS [HK9=NOT-REACHED]                               ok
+F11       unplug and no replug: kbd_present false on the last line, mnt 1/1                                                      1    FAIL NOT-PRESENT [HK9=CONFIRMED]                     FAIL NOT-PRESENT [HK9=CONFIRMED]                     ok
+F12       unplug during SET_REPORT: a LED request without outcome (led sent > ok+stall+fail), PASS                               1    PASS                                                 PASS                                                 ok
+F13       SET_REPORT STALL: led=...stall 1, no retry, note led: PASS, HK2 REFUTED                                                1    PASS [HK2=REFUTED]                                   PASS [HK2=REFUTED]                                   ok
+F40       SET_REPORT fails behind the TT: led fail 1 (a timeout): PASS, HK2 REFUTED                                              1    PASS [HK2=REFUTED]                                   PASS [HK2=REFUTED]                                   ok
+F19       F12 does not open the menu: no 'menu opened', no swap (kbd_host and dm_opens 0)                                        1    FAIL MENU-NOT-OPENED                                 FAIL MENU-NOT-OPENED                                 ok
+F32       stack: stk 4,200 > 4,096 (HK5)                                                                                         1    FAIL STACK [HK5=REFUTED]                             FAIL STACK [HK5=REFUTED]                             ok
+F34       rule L: a window before 'menu opened' with lead_min_us -5001                                                           1    FAIL RULE-L [HK7=REFUTED]                            FAIL RULE-L [HK7=REFUTED]                            ok
+F34       rule L: lead_min_us exactly -5000 passes                                                                               1    PASS [HK7=CONFIRMED]                                 PASS [HK7=CONFIRMED]                                 ok
+F34       rule L: a window throttled                                                                                             1    FAIL RULE-L                                          FAIL RULE-L                                          ok
+F34       rule L: a window with ratio 99                                                                                         1    FAIL RULE-L                                          FAIL RULE-L                                          ok
+F34       rule L after 'menu opened' is information, never a FAIL (lead -9000 at t=80)                                           1    PASS                                                 PASS                                                 ok
+F34       boot 2: rule L is never read (a lead of -9000 at t=20 on the probe image)                                              2    PASS                                                 PASS                                                 ok
+F36       the wrong diskette selected: the request line names another title                                                      1    INVALID WRONG-DISKETTE                               INVALID WRONG-DISKETTE                               ok
+F36       the request names the sheet's diskette but the load line names another                                                 1    INVALID WRONG-DISKETTE                               INVALID WRONG-DISKETTE                               ok
+F37       the card's copy is not the prepared one: the load line's sha256 is the stock Workbench 1.3's (the line prints the hash 1    INVALID WRONG-DISKETTE-HASH                          INVALID WRONG-DISKETTE-HASH                          ok
+F37       the card's copy is not the prepared one and the log names the same diskette with the stock hash, his a2 si: still INVA 1    INVALID WRONG-DISKETTE-HASH                          INVALID WRONG-DISKETTE-HASH                          ok
+F38       the order is wrong: the typing diskette was never selected (menu opened, no swap)                                      1    INVALID NO-SWAP                                      INVALID NO-SWAP                                      ok
+F38       no reset after the swap (the log carries no reset event): the log reads like a good one and his a2 no makes it INVALID 1    INVALID NO-SHELL                                     INVALID NO-SHELL                                     ok
+F38       the swap was refused (load failed): INVALID, not a keyboard reading                                                    1    INVALID SWAP-REFUSED                                 INVALID SWAP-REFUSED                                 ok
+F38       no 'inserted' line after the load                                                                                      1    INVALID SWAP-NOT-INSERTED                            INVALID SWAP-NOT-INSERTED                            ok
+F36       a diskette error and a keyboard FAIL together: the FAIL stands (an identity violated with the wrong diskette selected) 1    FAIL I5                                              FAIL I5                                              ok
+ANS       his a1 'tastiera usata' = no                                                                                           1    FAIL ANSWER-USATA [HK8=REFUTED]                      FAIL ANSWER-USATA [HK8=REFUTED]                      ok
+ANS       his a2 'la Shell e' comparsa' = no with the keyboard healthy                                                           1    INVALID NO-SHELL                                     INVALID NO-SHELL                                     ok
+ANS       his a3 'maiuscolo' = no                                                                                                1    FAIL ANSWER-MAIUSCOLO                                FAIL ANSWER-MAIUSCOLO                                ok
+ANS       his a6 'nessun tasto bloccato' = no with the identities holding: HK4 REFUTED                                           1    FAIL ANSWER-BLOCCATO [HK4=REFUTED]                   FAIL ANSWER-BLOCCATO [HK4=REFUTED]                   ok
+ANS       his a7 'demo come sempre' = no (the sheet's table; not in KB-17.3)                                                     1    FAIL ANSWER-DEMO                                     FAIL ANSWER-DEMO                                     ok
+ANS       his a8 'LED dopo il reset' and the form factor are information only                                                    1    PASS                                                 PASS                                                 ok
+B2        boot 2: an identity violated on the probe image (I5)                                                                   2    FAIL I5                                              FAIL I5                                              ok
+B2        boot 2: the keyboard absent at the end (kbd_present false)                                                             2    FAIL NOT-MOUNTED,NOT-PRESENT,PROT                    FAIL NOT-MOUNTED,NOT-PRESENT,PROT                    ok
+B2        boot 2: no key pressed (kb_rep 0): information, not a FAIL                                                             2    PASS                                                 PASS                                                 ok
+B2        boot 2: stk 5000                                                                                                       2    FAIL STACK                                           FAIL STACK                                           ok
+B2        boot 2: the probe's drain slot figure is recorded (2.0 cycles a line) and HK6 CONFIRMED against a UART figure of 3.0   2    PASS [HK6=CONFIRMED]                                 PASS [HK6=CONFIRMED]                                 ok
+B2        boot 2: the drain slot above the UART figure: HK6 REFUTED (information, never a FAIL)                                  2    PASS [HK6=REFUTED]                                   PASS [HK6=REFUTED]                                   ok
+B2        boot 2: no [C0P] lines: HK6 NOT-REACHED                                                                                2    PASS [HK6=NOT-REACHED]                               PASS [HK6=NOT-REACHED]                               ok
+F27       the log unreadable (an empty file; a missing file): exit 2                                                             1    UNREADABLE exit 2                                    UNREADABLE exit 2                                    ok
+T-READER  the literal I6 cross-check (no guard) applied to the log of the case above: it WOULD fail a healthy log (the reason fo 1    literal clause fails                                 literal clause fails at t=150                        ok
+T-READER  400 random good logs (random lags 0-1.99 s, typing and unplug times jittered): none may FAIL                           1    all PASS                                             all PASS                                             ok
+
+DECLARED NOT SEPARABLE in advance (declared, not injected):
+  - F14: SET_REPORT acknowledged and the LED stays dark: the log carries the same counters as a lit LED; his 'il LED segue' decides (reported 'acknowledged, dark', R-USB-KBD-LEDDEV)
+  - F33: the receiver asleep or its radio dropping a key: a loss upstream of the controller; the identities hold; his answer (HK8)
+  - F35: core 3 hung without DEAD: the log shows it only when the existing stall trigger fires ('polls' equal at three lines: then '> D disable', which this reader calls DEAD); keys held stay down (R-USB-KBD-STALL)
+  - F39: the keyboard's form factor (ISO/ANSI): a table fact; his observation of two keys is information, never a FAIL (D5)
+
+TEST-BORNE ROWS (their signature is not in a log: shown on the PC by the named test or mutant, not by this reader; the log of each reads like a good one):
+  - F15: two keyboards: spurious edges of the shared am_hid_report_t, pre-existing (T-KBD shows and registers it); the sitting has one keyboard
+  - F16: first report after a mount holds a key / F12 held at mount (T-KBD)
+  - F17: Caps Lock press/release sequences, the LED re-sent at mount, coalescing (T-KBD; the board reading is his a3-a5)
+  - F18: the reset combo: one RESET frame, re-armed by a release (T-KBD). The image prints NO event for it: the order 'reset after the swap' is not readable in the log (F38's second half)
+  - F20: report buffer re-armed before the copy: the mutant of KB-14.2 killed; the log of it reads like a good one
+  - F21: stale cache on the report (no civac): R0568's non-coherent fake, mutant killed
+  - F22: the OUT data wrong (IDT, TRT, DIR, byte inverted): T-ENC-K's literals and the fake; the log shows led ok or stall as any LED request
+  - F23: core 0's per-call bound of 16 bytes: T-DRAIN / T-CELLS
+  - F24: the option OFF: every default image identical (T-ID)
+  - F25: reserved: the hash image (P6)
+  - F26: the wire and the UART in one image: impossible by construction, the ELF check KB-12.5
+  - F29: the held pipe resumes: T-KBD (a log of hold then resume reads the same as F7 until his answer)
+  - F30: a drop's resync: T-KBD; with one keyboard kb_drop is 0 by construction
+  - F31: K-range violations: the K1-K4 mutants, each failing its rule alone (check_usb_worker.sh)
+
+ACCOUNTING of F1-F40 (17.4: 40 numbers, F25 reserved: 39 foreseen):
+  injected in a log (22): F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F19 F27 F28 F32 F34 F36 F37 F38 F40
+  declared NOT SEPARABLE, not injected (4): F14 F33 F35 F39
+  test-borne, no log signature (14, F25 reserved among them): F15 F16 F17 F18 F20 F21 F22 F23 F24 F25 F26 F29 F30 F31
+  every F number accounted for exactly once: yes
+inject_s3a: 95 injections, 95 classified as declared, 0 wrong

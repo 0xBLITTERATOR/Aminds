@@ -1,0 +1,7 @@
+0000000000000000 T am_keymap_build
+00000000000000a0 T am_keymap_modifier
+00000000000000d0 T am_keymap_validate
+0000000000000070 T am_keymap_variant_name
+0000000000000000 r k_common
+00000000000000b0 r k_modifiers
+                 U memset

@@ -17,7 +17,13 @@
 #   M5  HAL-only: nothing under src/machine/, include/, reference/ includes a
 #       unit header or a usbhid path; in the root CMakeLists.txt src/hal/usbhid
 #       appears only in the six unit-test targets' sources and includes
-#   M6  no Pi image links a unit (until P4, which amends this row by name)
+#   M6  no Pi image links a unit (until P4, which amends this row by name). R0573 (P4; spec usb_keyboard.md KB-12.6, ADR-0034 A2 / ADR-0093) AMENDS IT BY NAME:
+#       with AMINDS_USB_KBD the image links exactly the six units of KB-3.10 (am_hid_report, am_kbd_state, am_packetizer, am_hid_mount, am_keymap, am_hostmap), named
+#       in src/hal/rpi4/CMakeLists.txt only inside its if(AMINDS_USB_KBD) block, and the headers of those units are included only by usb_host.h (the four of the K range)
+#       and usb_boot.c (am_keymap.h, am_hostmap.h) - nothing else of src/hal/usbhid/; outside that block, and for every other unit, M6 holds as written
+#   M5  (R0573 amends it by name too, found at Gate 3: the release's host tests name the units): the root CMakeLists.txt also names src/hal/usbhid in R0573's seven host
+#       test targets (test_usbk_encode, test_usbk_cells, test_usbk_cells_off, test_usbk_boot, test_usbk_wire, test_usbk_wire_off, r0573_test_usbk_glue) and in the one
+#       variable R0573_HID that lists the units they build
 #   M7  the freestanding syntax check compiles all ten units from the folder
 #   P0  (not a spec row: Gate 3's guard) the include parser and the CMake
 #       readers are run on known lines first, so that an awk that errors fails
@@ -49,7 +55,8 @@ done
 # The names, spelled once (spec 1.1). A release that adds a unit adds its name here.
 UNITS="am_hid_descriptor am_hid_mount am_hid_report am_hostmap am_kbd_state am_keymap am_mouse_report am_packetizer am_pad_quirk am_pad_report"
 TESTS="test_am_hid_mount.c test_am_hid_report.c test_am_keymap.c test_rp2040_firmware.c"
-HOST_TARGETS="test_rp2040_firmware test_pad_quirk test_am_keymap test_am_hid_report test_am_hid_mount test_dm_firmware"
+HOST_TARGETS="test_rp2040_firmware test_pad_quirk test_am_keymap test_am_hid_report test_am_hid_mount test_dm_firmware test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off r0573_test_usbk_glue"   # the last seven: R0573's, by name (M5)
+KBD_UNITS="am_hid_report am_hid_mount am_kbd_state am_packetizer am_keymap am_hostmap"   # R0573 KB-3.10: the six units an AMINDS_USB_KBD image links (M6)
 STD_HEADERS="stdint.h stdbool.h stddef.h string.h aminds/am_packet.h"
 
 # A file's include lines: the "#include" lines, one per output line, as "file:line:text".
@@ -156,7 +163,7 @@ cmake_usbhid_outside() {   # cmake_usbhid_outside FILE
         for (i = 1; i <= length(line); i++) {
             c = substr(line, i, 1)
             if (substr(line, i, 14) == "src/hal/usbhid") {
-                good = (depth >= 1 && a1done && (cmd == "add_executable" || cmd == "target_include_directories") && (a1 in ok))
+                good = (depth >= 1 && a1done && (((cmd == "add_executable" || cmd == "target_include_directories") && (a1 in ok)) || (cmd == "set" && a1 == "R0573_HID")))
                 if (!good) bad = 1
             }
             if (inq) { if (c == "\\") i++; else if (c == "\"") inq = 0; continue }
@@ -266,27 +273,41 @@ no CMakeLists.txt"; fi
     d=$(printf '%s' "$d" | sed '/^$/d')
     [ -z "$d" ]; row M5 $? "HAL-only: no unit header or usbhid path included under src/machine/, include/, reference/; src/hal/usbhid in the root CMakeLists.txt only in the six unit-test targets" "$d"
 
-    # ---- M6
+    # ---- M6 (amended by name by R0573, KB-12.6)
     P="$R/src/hal/rpi4/CMakeLists.txt"; d=""
     if [ -f "$P" ]; then
-        d=$($GREP -an 'usbhid' "$P" | sed 's|^|src/hal/rpi4/CMakeLists.txt:|')
+        # the file without its if(AMINDS_USB_KBD) ... endif() block (line numbers kept), and that block's text
+        outside=$(awk 'BEGIN{b=0} /^if\(AMINDS_USB_KBD\)/ {b=1; print ""; next} b && /^endif\(\)/ {b=0; print ""; next} b {print ""; next} {print}' "$P")
+        inside=$(awk 'BEGIN{b=0} /^if\(AMINDS_USB_KBD\)/ {b=1; next} b && /^endif\(\)/ {b=0; next} b {print}' "$P")
+        d=$(printf '%s\n' "$outside" | $GREP -an 'usbhid' | sed 's|^|src/hal/rpi4/CMakeLists.txt:|')
         for u in $UNITS; do
-            h=$($GREP -anF "$u.c" "$P" | sed 's|^|src/hal/rpi4/CMakeLists.txt:|')
+            h=$(printf '%s\n' "$outside" | sed 's/^[[:space:]]*#.*$//' | $GREP -anF "$u.c" | sed 's|^|src/hal/rpi4/CMakeLists.txt:|')
             [ -z "$h" ] || d="$d
 $h"
         done
+        got_k=$(printf '%s\n' "$inside" | $GREP -ao 'usbhid/[A-Za-z0-9_]*\.c' | sed 's|usbhid/||; s|\.c$||' | sort -u | tr '\n' ' ' | sed 's/ $//')
+        want_k=$(sorted_words $KBD_UNITS)
+        [ "$got_k" = "$want_k" ] || d="$d
+src/hal/rpi4/CMakeLists.txt: the if(AMINDS_USB_KBD) block names the units [$got_k], the six of KB-3.10 are [$want_k]"
+        h=$(printf '%s\n' "$inside" | $GREP -an '\.\./usbhid\|[^/]usbhid[^/]' | $GREP -av 'AMINDS_ROOT}/src/hal/usbhid/' | sed 's|^|src/hal/rpi4/CMakeLists.txt (the keyboard block):|')
+        [ -z "$h" ] || d="$d
+$h"
     else d="no src/hal/rpi4/CMakeLists.txt"; fi
     pfiles=""
     for f in "$R"/src/hal/rpi4/*.c "$R"/src/hal/rpi4/*.h "$R"/src/hal/rpi4/*.S "$R"/src/hal/*.c "$R"/src/hal/*.h; do
         [ -f "$f" ] && pfiles="$pfiles $f"
     done
     if [ -n "$pfiles" ]; then
-        h=$(foreign_includes $pfiles | sed "s|^$R/||")
+        h=$(foreign_includes $pfiles | sed "s|^$R/||" | awk '{
+            f = $0; sub(/:.*$/, "", f); sub(/^.*\//, "", f)
+            t = $0; sub(/^[^:]*:[0-9]+:/, "", t); n = t; sub(/^[^"<]*["<]/, "", n); sub(/[">].*$/, "", n)
+            ok = (f == "usb_host.h" && n ~ /^\.\.\/usbhid\/(am_hid_report|am_hid_mount|am_kbd_state|am_packetizer)\.h$/) || (f == "usb_boot.c" && n ~ /^\.\.\/usbhid\/(am_keymap|am_hostmap)\.h$/)
+            if (!ok) print }')
         [ -z "$h" ] || d="$d
 $h"
     fi
     d=$(printf '%s' "$d" | sed '/^$/d')
-    [ -z "$d" ]; row M6 $? "no Pi image links a unit: src/hal/rpi4/CMakeLists.txt names none and no usbhid; no src/hal/rpi4/*.{c,h,S} or src/hal/*.{c,h} includes a unit header or a usbhid path" "$d"
+    [ -z "$d" ]; row M6 $? "no Pi image links a unit but, under AMINDS_USB_KBD (R0573, KB-12.6), the six of KB-3.10 in the if(AMINDS_USB_KBD) block of src/hal/rpi4/CMakeLists.txt; only usb_host.h and usb_boot.c include their headers (by name); no other src/hal/rpi4/*.{c,h,S} or src/hal/*.{c,h} includes a unit header or a usbhid path" "$d"
 
     # ---- M7
     S="$R/tools/check_rpi4_driver_syntax.sh"; d=""; ok=0
@@ -331,7 +352,7 @@ run_selftest() {
     first_machine_c=""
     for f in "$P"/src/machine/*.c; do [ -f "$f" ] && { first_machine_c=${f##*/}; break; }; done
 
-    for m in MU1:M1 MU2a:M2 MU2b:M2 MU3a:M3 MU3b:M3 MU3c:M3 MU4:M4 MU5a:M5 MU5b:M5 MU6a:M6 MU6b:M6 MU6c:M6 MU7:M7; do
+    for m in MU1:M1 MU2a:M2 MU2b:M2 MU3a:M3 MU3b:M3 MU3c:M3 MU4:M4 MU5a:M5 MU5b:M5 MU5c:M5 MU6a:M6 MU6b:M6 MU6c:M6 MU6d:M6 MU6e:M6 MU6f:M6 MU6g:M6 MU7:M7; do
         id=${m%%:*}; want=${m#*:}
         M="$T/$id"; cp -R "$P" "$M"
         case $id in
@@ -347,6 +368,11 @@ run_selftest() {
             MU6a) tgt=src/hal/rpi4/CMakeLists.txt; awk 'BEGIN{d=0} {print} !d && /^add_executable\(/ {print "    ${CMAKE_CURRENT_SOURCE_DIR}/../usbhid/am_keymap.c"; d=1}' "$P/$tgt" > "$M/$tgt"; what='${CMAKE_CURRENT_SOURCE_DIR}/../usbhid/am_keymap.c added to the first add_executable of src/hal/rpi4/CMakeLists.txt' ;;
             MU6b) tgt=src/hal/rpi4/kbd_input.c; printf '#include "am_keymap.h"\n' >> "$M/$tgt"; what='#include "am_keymap.h" appended to src/hal/rpi4/kbd_input.c' ;;
             MU6c) tgt=src/hal/am_input_bridge.c; printf '#include "usbhid/am_hid_report.h"\n' >> "$M/$tgt"; what='#include "usbhid/am_hid_report.h" appended to src/hal/am_input_bridge.c' ;;
+            MU5c) tgt=CMakeLists.txt; printf 'add_executable(r0573_other_target src/hal/usbhid/am_keymap.c)\n' | cat "$P/$tgt" - > "$M/$tgt"; what='an add_executable of a target outside the R0573 and six names that lists src/hal/usbhid/am_keymap.c' ;;
+            MU6d) tgt=src/hal/rpi4/CMakeLists.txt; awk '{print} /^if\(AMINDS_USB_KBD\)/ {print "    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/hal/usbhid/am_pad_quirk.c)"}' "$P/$tgt" > "$M/$tgt"; what='am_pad_quirk.c added inside the if(AMINDS_USB_KBD) block (a seventh unit)' ;;
+            MU6e) tgt=src/hal/rpi4/usb_kbd.c; printf '#include "../usbhid/am_pad_quirk.h"\n' >> "$M/$tgt"; what='#include "../usbhid/am_pad_quirk.h" appended to usb_kbd.c' ;;
+            MU6f) tgt=src/hal/rpi4/CMakeLists.txt; sed 's| ${AMINDS_ROOT}/src/hal/usbhid/am_hostmap\.c||g' "$P/$tgt" > "$M/$tgt"; what='am_hostmap.c removed from the if(AMINDS_USB_KBD) block (five of the six)' ;;
+            MU6g) tgt=src/hal/rpi4/kbd_input.c; printf '#include "../usbhid/am_hostmap.h"\n' >> "$M/$tgt"; what='#include "../usbhid/am_hostmap.h" appended to kbd_input.c (a file that is not usb_boot.c)' ;;
             MU7)  tgt=tools/check_rpi4_driver_syntax.sh; $GREP -avFx '$CC $FW "$ROOT/src/hal/usbhid/am_keymap.c"' "$P/$tgt" > "$M/$tgt"; what="am_keymap.c's compile line removed from the syntax check" ;;
         esac
         # The mutant must have changed the tree, or it proves nothing.
@@ -362,7 +388,7 @@ run_selftest() {
         fi
         rm -r "$M"
     done
-    if [ $SFAIL -eq 0 ]; then echo "  [PASS] check_usbhid_move.sh --selftest: the unmutated copy passes and all 13 mutants are killed, each by its own row"; fi
+    if [ $SFAIL -eq 0 ]; then echo "  [PASS] check_usbhid_move.sh --selftest: the unmutated copy passes and all 18 mutants are killed, each by its own row"; fi
     return $SFAIL
 }
 
