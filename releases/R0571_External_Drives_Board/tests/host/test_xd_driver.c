@@ -178,7 +178,14 @@ static int t_list_each(const am_storage_blockdev_t *bd, const am_storage_env_t *
 static am_disk_io_t g_disk_io;
 static am_disk_medium_t g_disk_medium;
 static am_disk_swap_t g_swap;
+/* 2026-11-28, the Release-build fix: at -O2 GCC inlines ks_swap_boundary into field() and cannot bound g_swap_unit (uint8_t),
+ * so -Werror=array-bounds fires on g_xd_ident[g_swap_unit]. On the board the unit is 0..3 by construction: ks_disk_swap is
+ * called with 0u or hv->req_unit = DM_REQ_UNIT(w) = (w >> 14) & 3u (am_disk_menu.c:24), the only writer of g_swap_unit.
+ * Silenced for the extracted driver text only; main.c is not changed (the shipped image's bytes stay). */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"
 #include XD_DRIVER_INC
+#pragma GCC diagnostic pop
 /* the DEFAULT view of the same ks_storage_load, for DF0's lines (the machine's layout is the XD one throughout; this text names none of it) */
 #undef AM_EXT_DRIVES
 #define ks_storage_load ks_storage_load_dflt
@@ -265,7 +272,7 @@ static void df0_lines(const char *in, char *out, size_t cap)
 
 int main(void)
 {
-    static char dfl[1u << 16], xdl[1u << 16];
+    static char dfl[1u << 17], xdl[1u << 16];   /* dfl as large as g_out (2026-11-28: -Werror=format-truncation at -O2) */
     const am_machine_profile_t *P1 = &am_machine_profile_a500_pal_df1, *P2 = &am_machine_profile_a500_pal_df1_df2;
 
     printf("=== R0571 T-PON / T-SWAP-XD / T-W1: the board's driver text with DF1-DF3 (spec 13.5-13.7) ===\n");
