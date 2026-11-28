@@ -1,0 +1,19 @@
+# R0572 Gate 3: the dated note ADR-0091 A1 itself allows (A1.7 (A1-vi); spec 9.4: "if a read entry is needed it is added to ADR-0091 A1's list by a dated note"):
+# the status line's counters are read through a second read-only entry, am_machine_xd_counters, beside am_machine_drive_light_unit. Anchored on A1.1's line and inserted before A1.2's.
+# Run from the repository root: python3 -I releases/R0572_External_Drives_Menu/docs/gate3/place_a1_note.py.txt
+import sys
+p = 'docs/adr/0091-external-drives-profile.md'
+t = open(p, newline='').read().split('\n')
+hits = [i for i, l in enumerate(t) if l.startswith('**A1.1')]
+if len(hits) != 1:
+    sys.exit('A1.1 anchor matched %d lines' % len(hits))
+note = ('> **[Dated note 2026-11-25, Gate 3 of R0572, under A1.7 (A1-vi) and spec 9.4: the entries of A1.1 are TWO.]** The status-line field for the counters twosel and pbon_sel3 '
+        '(R0570\'s C2-4) is read through a second read-only entry of the same kind, `am_status_t am_machine_xd_counters(const am_machine_t *machine, uint32_t *out_twosel, uint32_t *out_pbon_sel3)` '
+        '(AM_EXT_DRIVES only; NULL arguments INVALID_ARGUMENT, a machine not initialised NOT_INITIALIZED; it writes nothing), so that guest.c reads no struct member for it (A1 Context 2). No other change to A1.')
+nxt = [i for i, l in enumerate(t) if i > hits[0] and l.startswith('**A1.2')]
+if len(nxt) < 1:
+    sys.exit('A1.2 anchor not found')
+t.insert(nxt[0], note)
+t.insert(nxt[0] + 1, '')
+open(p, 'w', newline='').write('\n'.join(t))
+print('placed')

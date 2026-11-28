@@ -1,0 +1,9 @@
+=== mutate_r0572.sh: the scratch tree /home/francesco/aminds-build/r0572-mut/tree (c2b3055b + the working tree), build /home/francesco/aminds-build/r0572-mut/build ===
+  baseline menu     PASS
+  baseline light    PASS
+  baseline take     PASS
+  baseline panel    PASS
+  baseline default  PASS
+  baseline obs      PASS
+  M20              KILLED by take
+mutants run: 1; survivors: none; vacuous: none

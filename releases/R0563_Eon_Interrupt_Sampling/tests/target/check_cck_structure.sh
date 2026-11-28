@@ -70,6 +70,13 @@
 #   and the code it pins is the code R0565's sitting read with rule L holding, as (g) (ii) asks. Authorised by Francesco's "ok avvia
 #   automaticamente e non chiedermi conferma" (2026-11-22) to the plan that named this move; releases/R0566_USB_Sources_And_Move/docs/
 #   gate5_freeze.md.
+#   [2026-11-28, R0572's freeze: moved again, to R0572's own F Spooky Town image, name r0572-f, disk spooky_town_fixed.adf, built from the
+#    code commit 4aae81fe (the freeze commit's src/ include/ tools/ third_party/ are 4aae81fe's): kernel8.img f7ba80b9..., ELF 3becd273...
+#    (item 4 (g) (ii): this check read DIFFERS on R0572's F image (SC1 enter_one_cck.part.0 2,800 -> 3,128 instructions; the external drives'
+#    per-colour-clock loop), R0572's boot 1 carried the Spooky Town rule-L row and rule L held in all 75 windows (worst lead -2,375 us, throttled 0).
+#    The sat bytes are the Wb13_1.adf-named F (6366562a..., the card's Wb13_1.adf was the Spooky copy); this base differs from them only in the
+#    disk name's string, and this script run in strict mode, sat ELF 5f0625d1... against this base's ELF, reads PASS: SC1 and every SC2 function SAME
+#    STRUCTURE. releases/R0572_External_Drives_Menu/docs/gate5_freeze.txt section 5.]
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
 #        bash check_cck_structure.sh --verify                                                                 (report-only, above)
 #        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
@@ -85,10 +92,13 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # [2026-11-23, R0566's freeze: these were 821139e15a58376e6f80f1e2c9b82de607e77de3 (main at x1's control build; R0564's freeze code),
 #  357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9 (R0564's sat F Spooky image, boots 1 and 4),
 #  fdeaf99e8e74ab8d1c3baf692f0b4cb6ddfd1e1f53c2ee50a1e4dcca3643b995 (its ELF) and the name r0564-f. Moved by D-A3.8 item 4 (g) (header).]
-BASE_COMMIT=836a7801fa168f8320eaae2f4beeeb54d5712941   # R0565's freeze commit; its src/ include/ tools/ third_party/ = main's merge 0a02bfb0
-BASE_IMG=8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a      # R0565's sat c3 F Spooky image (its gate5_freeze.md: boot 3)
-BASE_ELF=cf3d89b70b4c24510d204f13e3acee60e4efe0398d7400b51e1297dddf90dfcc      # its ELF (R0565's build_shipped_r0565.sh, the c3 recipe)
-BASE_NAME=r0565-f                                                               # the base's F recipe's name (R0565's shipped recipe)
+# [2026-11-28, R0572's freeze: these were 836a7801fa168f8320eaae2f4beeeb54d5712941 (R0565's freeze commit),
+#  8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a (R0565's sat c3 F Spooky image), cf3d89b70b4c24510d204f13e3acee60e4efe0398d7400b51e1297dddf90dfcc
+#  (its ELF) and the name r0565-f. Moved by D-A3.8 item 4 (g) (header).]
+BASE_COMMIT=4aae81fe39765ece6a6483244c6524b9bea06c7c   # R0572's code commit; its src/ include/ tools/ third_party/ are the freeze commit's
+BASE_IMG=f7ba80b9ed480140dfbec72198b2a54b78d3eb630f1c7f601368e09e36ff8307      # R0572's F recipe on spooky_town_fixed.adf, built from 4aae81fe (structure = the sat F's, boot 1)
+BASE_ELF=3becd27369c3278b9303632508c13382408fb09b513a94101e45c029997f506c      # its ELF
+BASE_NAME=r0572-f                                                               # the base's F recipe's name (R0572's shipped recipe)
 BASE_GCC="aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0563_cck.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 
@@ -205,7 +215,7 @@ verify_mode() {
         BE="${X}/base/aminds_rpi4_boot.elf"; BI="${X}/base/kernel8.img"
         ge="$(sha256sum < "${BE}" | cut -d' ' -f1)"; gi="$(sha256sum < "${BI}" | cut -d' ' -f1)"
         if [ "${gi}" = "${BASE_IMG}" ] && [ "${ge}" = "${BASE_ELF}" ]; then
-            echo "  [PASS] the base (${BASE_COMMIT:0:12}, name ${BASE_NAME}, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img ${BASE_IMG:0:16}... (R0565's sat c3 F Spooky image), ELF ${BASE_ELF:0:16}..."
+            echo "  [PASS] the base (${BASE_COMMIT:0:12}, name ${BASE_NAME}, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img ${BASE_IMG:0:16}... (R0572's F Spooky image, structure equal to the sat F's), ELF ${BASE_ELF:0:16}..."
             if [ -n "${CCK_BASE_CACHE:-}" ]; then mkdir -p "${CCK_BASE_CACHE}" && cp "${BE}" "${BI}" "${CCK_BASE_CACHE}/"; fi
         elif [ "${gok}" = 1 ]; then
             echo "  [FAIL] the base rebuilt by the pinned compiler is not the pinned bytes (kernel8.img ${gi:0:16}..., ELF ${ge:0:16}...; pinned ${BASE_IMG:0:16}..., ${BASE_ELF:0:16}...): an input is not the pinned one, so the comparison would not be against the sat image"

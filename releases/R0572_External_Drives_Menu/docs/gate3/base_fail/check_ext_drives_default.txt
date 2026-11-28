@@ -1,0 +1,9 @@
+=== R0572 check_ext_drives_default.sh: the computed default of AMINDS_EXT_DRIVES (ADR-0091 A1.2, spec 9.1) ===
+  [FAIL] DF1: the computed-default block is not found
+the option does not take ${_aminds_xd_default}
+the declaration is below the freeze of _img_cfg (the comment's own warning)
+the banner token's block is missing
+R0571-1 (the refusal of XD with the menu) is still there
+  [FAIL] DF2: 23 of 23 differ: F(rc 0; '', token ''; want ON) F-explicit-OFF(rc 0; '', token ''; want OFF) H(rc 0; '', token ''; want ON) core0-probe(rc 0; '', token ''; want ON) usb-probe(rc 0; '', token ''; want ON) calibration(rc 0; '', token ''; want OFF) no-rom(rc 0; '', token ''; want OFF) smp-off-ks(rc 0; '', token ''; want OFF) layout-pin(rc 0; '', token ''; want OFF) layout-align64(rc 0; '', token ''; want OFF) smp-barrier(rc 0; '', token ''; want OFF) smp-fault-test(rc 0; '', token ''; want OFF) vsync-align(rc 0; '', token ''; want OFF) vsync-probe(rc 0; '', token ''; want OFF) cores-k(rc 0; '', token ''; want OFF) cores-force-wait(rc 0; '', token ''; want OFF) no-music(rc 0; '', token ''; want OFF) bringup(rc 0; '', token ''; want OFF) usb-host(rc 0; '', token ''; want OFF) xd-explicit-ON-no-rom(rc 0; '', token ''; want OFF) xd-with-menu(rc 1; '', token ''; want ON) xd-without-menu(rc 0; '', token ''; want ON) xd-with-usb-host(rc 1; want refusal 'R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=O')
+  [FAIL] DF3: the token's place is wrong: -- R0460 image name: r0572-dflt [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf]
+check_ext_drives_default: FAIL

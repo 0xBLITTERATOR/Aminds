@@ -1,0 +1,13 @@
+T-ID on the H image: the base is H built OFF at B (f53ce3b4), the candidate H built ON (commit 4aae81fe)
+  [INFO] (S) one symbol each: base fb_on_line at 0x80ad0, on fb_on_line.lto_priv.0 at 0x80ad0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 152 instructions; 8 raw words differ, all of them data-address words resolving to the same symbol+offset (11 data-address words in all)
+  [INFO]     +0x28 ldr -> g_bf_hash+0x0
+  [INFO]     +0x84 add -> g_uart0_tx_head.lto_priv.0+0x0
+  [INFO]     +0x88 str -> g_bf_hash+0x0
+  [INFO]     +0x8c ldr -> g_bf_lines+0x0
+  [INFO]     +0x94 str -> g_bf_lines+0x0
+  [INFO]     +0x168 add -> g_xrgb_lut+0x0
+  [INFO]     +0x1f8 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x80ad0
+T-ID (identity): PASS

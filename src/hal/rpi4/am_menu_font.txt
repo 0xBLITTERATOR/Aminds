@@ -1044,3 +1044,75 @@
 ##...##.
 #######.
 ........
+
+; ---------------------------------------------------------------------------------------------------------------------------------------------
+; R0572 (ADR-0086 Amendment A3.9, RATIFIED by Francesco 2026-11-25): THE DRIVE LIGHT, SIX GLYPHS, the codes 0x01-0x06 (OFF left and right, LIT left and
+; right, WRITE left and right): the two cells of one icon, 15 columns by 7 rows. They are drawn here for the F12 menu's tab row and exist in an image only
+; with AM_EXT_DRIVES (the generator emits them under it). The rules above hold with ONE declared exception: the LEFT half of each form (01, 03, 05) may
+; use column 7 (a blank column between the two cells would cut the diskette in two); the right halves keep column 7 empty and row 7 is empty in all six.
+; PROVENANCE (ADR-0086 D5.3 (3)): drawn by Claude (Sonnet 5.5, Gate 1 of R0572, 2026-11-25) from the rules alone, iterating on PC-rendered previews of
+; the project's own script (releases/R0572_External_Drives_Menu/docs/gate1/render_preview.py.txt); NO FONT FILE AND NO FONT IMAGE WAS OPENED WHILE DRAWING
+; (no /usr/share/consolefonts, /usr/share/fonts or /usr/share/kbd file, no PSF/BDF/TTF/OTF/FON file, no glyph table of flip_cal.c, no icon set, no web page,
+; no ROM, no ADF). THIS STATEMENT CERTIFIES ONLY WHAT WAS OPENED, NOT WHAT THE DRAFTER RECALLS: the check that exists for that limit is font_compare.py
+; (docs/gate3/font_compare.txt), and the last step is his eye (the PC preview 2026-11-25, "b: due caselle, piu larga", then the sitting). The drawing is the
+; specification's 8.5 text (revision 4), unchanged.
+; ---------------------------------------------------------------------------------------------------------------------------------------------
+@01 light_off_left
+########
+#...####
+#...####
+#.######
+#.#.....
+#.######
+########
+........
+
+@02 light_off_right
+#####...
+##...#..
+##....#.
+#####.#.
+....#.#.
+#####.#.
+#######.
+........
+
+@03 light_lit_left
+#####...
+#####...
+#####...
+########
+###.....
+########
+########
+........
+
+@04 light_lit_right
+.####...
+.#####..
+.######.
+#######.
+....###.
+#######.
+#######.
+........
+
+@05 light_write_left
+########
+#...####
+#...####
+#..#.#.#
+#.#.#.#.
+#..#.#.#
+########
+........
+
+@06 light_write_right
+#####...
+##...#..
+##....#.
+.#.#..#.
+#.#.#.#.
+.#.#..#.
+#######.
+........

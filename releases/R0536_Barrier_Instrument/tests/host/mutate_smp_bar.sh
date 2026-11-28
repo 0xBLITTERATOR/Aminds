@@ -98,7 +98,9 @@ def fresh():
                # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"): R0568's declared directory is copied
                #  too (the thirteenth layer of the pre-R0542 view, and CD1, take R0568's patches of mmu.c, main.c, the board CMakeLists and
                #  check_smp_release.sh off first). Nothing else changes.]
-               "releases/R0568_USB_Enumeration/tests/host/declared"):
+               "releases/R0568_USB_Enumeration/tests/host/declared",
+               # [Amended by R0572 (ADR-0086 A3, ADR-0091 A1), RATIFIED by Francesco 2026-11-25: R0572's declared directory is copied too (the sixteenth layer of the pre-R0542 view). Nothing else changes.]
+               "releases/R0572_External_Drives_Menu/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

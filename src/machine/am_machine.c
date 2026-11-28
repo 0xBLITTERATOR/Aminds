@@ -1226,6 +1226,42 @@ am_status_t am_machine_disk_writes_quiet_unit(const am_machine_t *machine, unsig
     return am_drive_writes_quiet(d, pending, out_quiet, out_last_write_cck, out_generation);
 }
 
+am_status_t am_machine_drive_light_unit(const am_machine_t *machine, unsigned unit, am_drive_light_t *out)
+{
+    const am_drive_t *d;
+    am_status_t status;
+
+    if (machine == NULL || out == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    d = machine_unit((am_machine_t *)machine, unit);
+    if (d == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    status = am_drive_light(d, &out->motor, &out->last_write_cck);
+    if (status != AM_OK) {
+        return status;
+    }
+    out->now_cck = machine->timing.cck;
+    return AM_OK;
+}
+
+am_status_t am_machine_xd_counters(const am_machine_t *machine, uint32_t *out_twosel, uint32_t *out_pbon_sel3)
+{
+    if (machine == NULL || out_twosel == NULL || out_pbon_sel3 == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    *out_twosel = machine->bus.twosel;
+    *out_pbon_sel3 = machine->bus.pbon_sel3;
+    return AM_OK;
+}
+
 uint64_t am_machine_medium_id_unit(const am_machine_t *machine, unsigned unit)
 {
     const am_drive_t *d;

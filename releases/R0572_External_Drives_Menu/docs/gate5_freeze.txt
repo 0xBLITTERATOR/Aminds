@@ -1,0 +1,94 @@
+R0572, Gates 4 and 5: acceptance and the freeze, 2026-11-28
+==========================================================
+
+The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session; the project's .claude/settings.json carries no model key. Gates 4 and 5
+on Sonnet are the Gate Model Policy's default (rule 13): no deviation. (Gate 0 ran on Opus 5.5, a recorded rule-14 deviation; Gates 1-3 on Sonnet.) Written as .txt (the session
+writes no .md); the coordinating session converts. Paths are relative to releases/R0572_External_Drives_Menu/ unless they start with src/, tests/, tools/ or docs/.
+
+1. His words, verbatim
+  - Gate 0, 2026-11-25 (docs/gate0/risposte.md): Q1-Q7 all "a ... (Recommended)". Gate 2 (docs/gate2/risposte.md): "a: ratifico (Recommended)" (ADR-0086 A3, ADR-0091 A1, the
+    specification at revision 4); on the preview "b: due caselle, piu' larga (Recommended)"; on the write form "La scrittura deve essere lampeggiante arancione".
+  - The sitting (docs/gate4_record.txt): boot 1 "1. Si, Si"; boot 3's six rows all yes ("l'icona va bene -> si") and "si, nessun rallentamento ne' crepitio"; after round 2 "a: rifaccio
+    2 e 3 (Recommended)" and "a: release a parte (Recommended)" (the F12 menu's margin and border: R-XD-FRAME, its own later release, NOT part of this freeze).
+  - The freeze, 2026-11-28 (docs/gate5/risposte.md), to the question "R0572: tutti e quattro gli avvii sono PASS ... Congelo R0572? Congelare vuol dire: unione nel ramo main, nuova
+    immagine di serie con i drive esterni e il menu F1-F4, kernel8-r0569-shipped.img accanto come rientro. Dopo parte il Gate 3 di R0573 (tastiera USB) e, a parte, la release della
+    cornice del menu (R-XD-FRAME).": "a: congela e unisci (Recommended)".
+
+2. Acceptance: docs/gate4_record.txt: ALL SIX ITEMS MET (boot 1 PASS, boot 2 PASS over 27,280 fields, boot 3 PASS with his six rows, boot 4 PASS over 33,678 fields; the host items by
+   docs/gate3_record.txt and section 6 below). The obligations carried from R0570 (C2-4, N3-6, 12.9/R-XD-HOTLOOP) are met there (section 5).
+
+3. THE SHIPPED IMAGE AND ITS IDENTITY
+  - What it is. The F configuration of the sitting's boots 1 and 3 and of ADR-0091 A1.2's computed default: the shipped Kickstart image (cores on, the flip on core 2, the cut, the disk menu
+    on) with AMINDS_EXT_DRIVES ON, taking its computed default (no flag), image name r0572-f (the repository's name for the shipped F image: r0569-f, r0565-f), disk Wb13_1.adf. No
+    board-hash, core0-probe, usb-probe or usb-host option (the banner reads "r0572-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on
+    disk-menu=on ext-drives=on disk=Wb13_1.adf]"). The H image (board hash) is a sitting image and is not shipped.
+  - Recipe: tests/target/build_shipped_r0572.sh (derived from R0569's build_shipped_r0569.sh: a git archive of the commit extracted outside every work tree, SOURCE_DATE_EPOCH=1795003200,
+    aarch64-none-elf-gcc 15.2.rel1 (15.2.1 20251203), the same configure line, no flag), commit db453844 (the recipe's own commit; src/, include/, tools/ equal the code commit 4aae81fe's). Run:
+    /home/francesco/aminds-build/r0572-ship-1.out, "R0572 SHIPPED: ALL CHECKS PASS".
+  - SHIPPED: kernel8.img 991,356 bytes, sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd; ELF 5f0625d178580a1785eea851da0d67161774cf46fe4cf80168fb29cae6471132. Built
+    twice: kernel8.img and ELF cmp-identical. tools/check_rpi4_boot_image.sh: 43 PASS.
+  - CONTROL: the shipped sha256 EQUALS the sitting's F image (docs/gate3_record.txt section 10, the run sheet): cmp-identical to /home/francesco/aminds-build/r0572-images/kernel8-r0572-f/
+    kernel8-r0572-f.img and to /home/francesco/aminds-target-images/kernel8-r0572-f/kernel8-r0572-f.img. So, unlike R0569 (whose shipped differed from the sat image by one name digit), the file
+    shipped is the very file boots 1 and 3 read: zero bytes differ. NAME CHECK: the same recipe with the name r0571-f (same length) differs from the shipped image in exactly one byte (offset
+    988,053, the name's digit): the name moves no code or layout.
+  - The OFF identity (the rollback from sources, his D7 a): tests/target/build_shipped_r0572_off.sh (Gate 3, docs/gate3/shipped_off_identity.txt): the R0569 recipe plus -DAMINDS_EXT_DRIVES=OFF
+    is cmp-identical to kernel8-r0569-shipped.img (sha256 daf1645b...). Not re-run here; the code is unchanged.
+  - Configuration choice, from the specification: spec 9.1 and ADR-0091 A1.2 make the option's default computed, ON for the shipped configuration (SMP_CORES's research and bench deny terms
+    plus AMINDS_USB_HOST), so the shipped recipe takes it without a flag; the H, probe and bench images are other configurations.
+
+4. What changed in src/ since the sitting's code commit: nothing (git diff 4aae81fe..HEAD -- src include tools is empty). The Frozen Reference and the Oracle's goldens are untouched (no file under
+   reference/ differs from main's), so no Reference correction and no tag. No Manifest change.
+
+5. check_cck_structure.sh (ADR-0023 D-A3.8 item 4) AND ITS BASE: MOVED
+  - The reading: DIFFERS on R0572's F image against the old base (R0565's c3 image 8d83b210): SC1 enter_one_cck.part.0 2,800 -> 3,128 instructions (the external drives' loop, spec 11.1; docs/gate3/
+    cck_structure_verify.txt). By item 4 (f) the release owed a Spooky Town rule-L row: boot 1 IS that row, on the F image, and rule L held in all 75 windows (lead_min_us worst -2,375 us, throttled 0).
+  - The text (item 4 (g), as ratified): the base moves "only in a release's freeze commit ... to that release's own F Spooky Town image built by its F recipe from the freeze commit (the sha256 of its
+    kernel8.img and ELF as built). It may move (i) when the check read PASS for that release, or (ii) when the check read DIFFERS and that release's sitting carried the Spooky Town rule-L row on
+    that code and rule L held. ... never to turn a DIFFERS into a PASS for a release whose sitting carried no such row. Moving is not required."
+  - Reading, stated so that it can be checked. (ii) is met in its letter: DIFFERS, the row carried, rule L held. The difficulty R0569 met is the one to settle: the base must be a Spooky Town image
+    built by the F recipe, and the sitting's bytes (disk=Wb13_1.adf, the card's Wb13_1.adf being the Spooky copy) are not the bytes of an image built with disk=spooky_town_fixed.adf, which the check's
+    cbuild types. R0569 refused to pin bytes with no rule-L reading. Here the reading exists for the code: the check was run in STRICT mode (check_cck_structure.sh --img ... <sat ELF 5f0625d1...>
+    <spooky-named build's ELF 3becd273...>), sat F against R0572's F recipe on spooky_town_fixed.adf built from 4aae81fe: PASS, SC0, SC1 (3,128 instructions, all 610 internal branch targets equal)
+    and every SC2 function SAME STRUCTURE, SC3 same. D-A3.8's own annotation names this structural check as "the criterion that stands for the board reading". So the pinned image differs from the
+    sat bytes in the disk name's string only and has, in every function the check guards, the structure the sitting read with rule L holding.
+  - Why move rather than leave it (moving is not required): with the base at R0565 every later release reads DIFFERS against it, because the external drives' loop is permanent in the shipped image;
+    each would owe a Spooky Town boot (item 4 (f)) for a reshape R0572 already sat. Moving keeps the check meaningful: it now guards against a further reshape. The move is made in this freeze commit
+    as item 4 (g) requires.
+  - What moved (tests: releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh): BASE_COMMIT 836a7801... -> 4aae81fe39765ece6a6483244c6524b9bea06c7c (R0572's code commit: its src/,
+    include/, tools/, third_party/ are the freeze commit's; the freeze commit itself cannot name itself); BASE_IMG 8d83b210... -> f7ba80b9ed480140dfbec72198b2a54b78d3eb630f1c7f601368e09e36ff8307; BASE_ELF
+    cf3d89b7... -> 3becd27369c3278b9303632508c13382408fb09b513a94101e45c029997f506c; BASE_NAME r0565-f -> r0572-f; BASE_GCC unchanged. The check's own message and its header were updated; a dated
+    note was added to ADR-0023's D-A3.8 status. The check in the work tree with the move: --verify "check_cck_structure: PASS" (the base rebuilds to the pinned bytes; SC1 and every SC2 SAME STRUCTURE)
+    (/home/francesco/aminds-build/r0572-cck/verify_moved.out), and again inside the verify (line 49996). --selftest ran inside the verify (PASS).
+  - If he wants the base elsewhere, it is a later freeze's commit (item 4 (g)) or his word. This reading is the session's.
+
+6. The verify, on a clean clone of the freeze commit
+  - Freeze commit def552de2fc05709719d685fe19b72ce1ddb1e8a (the recipe db453844, the Gate 4 record, the base's move, his answer): documents plus the recipe plus check_cck_structure.sh's pin and ADR-0023's note;
+    git diff --stat 4aae81fe..def552de over src include tools is empty. Clone /home/francesco/aminds-build/r0572-freeze-verify (from /home/francesco/projects/Aminds, git status empty),
+    `cmake -B build-verify`, `cmake --build build-verify -j3 --target verify` under nice -n 19 and flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR=/home/francesco/aminds-build/tmp, alone.
+  - RESULT: VERIFY_EXIT=0, 35,302 lines with [PASS], 0 [FAIL], 4 [SKIP] (by design, as Gate 3: R0568's ELF rows (g), U1-U12, B14 and the S1 wfe/wfi scope note); 51,556 lines; 14:07:07-15:44:39. Log
+    /home/francesco/aminds-build/r0572-freeze-verify1.log (sha256 ad6bd61fae0a8bf305fa8cc773ddc9e2d1f4979cebf8a7f94ce15949883b7941). Gate 3's was 35,299: the three more lines are the check_cck
+    rows of the moved base. No T-WAKE-LAT flake; no rerun needed.
+  - ONE FINDING, not a test failure: the first attempt, configured as `cmake -B build-verify -DCMAKE_BUILD_TYPE=Release` (R0569's configuration), stopped at the BUILD (not a test) at 94%: R0571's
+    tests/host test_xd_driver.c:282 (`snprintf(dfl, sizeof dfl, "%s", after_lines(g_out, 11u))`) fails -Werror=format-truncation under the Release flags (/home/francesco/aminds-build/
+    r0572-freeze-verify0-release-buildfail.log). R0571's test is on main and R0571's own verify and Gate 3's here ran with the default build type, which builds it. Not fixed (a test of another
+    release, outside a freeze's documents); the verify was run with the default build type, as Gate 3 and R0571's freeze did. For the coordinating session: a Release-typed verify of main fails to
+    build until that line is fixed (a destination of 65,536 against a source up to 131,072).
+
+7. Register and state
+  - Closed by this freeze: R-XD-MENUXD, R-XD-NOREQ, R-XD-CFGOFF, R-XD-HOTLOOP; R-XD-BSS and R-XD-BOOTORDER's board half read at boot 1. Read as information: R-XD-BOOTTIME. Stand as opened: R-XD-HOTPLUG,
+    R-XD-PERSIST (not read), R-XD-PROFILE, R-XD-TWOSEL, R-XD-PBON, R-XD-LIGHT, R-XD-BLINK, R-XD-525, R-XD-SAMEFILE, R-XD-USBXD, R-XD-FRAME (new, his request). Updated in place: CLAUDE.md item 1,
+    EXTERNAL_DRIVES_MILESTONE_STATE.md, NEXT_BENCH_SITTING.md (a new top section, Italian).
+
+8. Tag, merge, delivery
+  - No tag. The merge into main: --no-ff, citing his words; main had moved by state files, CLAUDE.md and docs/history only, merged into the branch first (7af4db8e, automatic, no conflict).
+  - Delivery (/home/francesco/aminds-target-images/): kernel8-r0572-shipped/ (kernel8-r0572-shipped.img, config.txt = src/hal/rpi4/config.txt with only kernel= changed and an Italian first comment
+    line, SHA256SUMS); kernel8-r0569-shipped/ stays as the rollback; kernel8-r0565-shipped/ removed (two rollbacks back; its files checked first); the sitting folders kernel8-r0572-f/ and
+    kernel8-r0572-h/ removed (R0572's sitting is over and no other release needs them; the precedent removes sitting folders when their release closes, and R0569 kept R0567's only because R0567
+    was still open; kernel8-r0572-f is byte-identical to the shipped image and is the same file). rp2040-firmware/ and fw-2026-10-06/ not touched.
+
+9. Deviations
+  1. This record and the Gate 4 record are .txt.
+  2. The verify ran with the default build type, not Release (section 6).
+  3. check_cck_structure.sh's base moved (section 5), by the session's reading of item 4 (g) (ii).
+  4. The shipped image carries the name r0572-f, the same as the sitting's F (so the shipped file IS the sat file), not a different digit as R0569's did.
+  5. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the task instructed, though this session ran on Sonnet 5.5.

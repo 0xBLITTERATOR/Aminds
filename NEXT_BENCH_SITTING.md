@@ -1,4 +1,14 @@
-# Cosa serve da Francesco — 2026-11-08: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-28: nessuna seduta in attesa
+
+R0572 (i drive esterni e le schede F1-F4 del menu F12) è congelata e unita a `main`: i quattro avvii sono PASS (1 Spooky Town con la regola L in tutte le finestre; 2 e 4 uguali al PC quadro per quadro; 3 con le tue sei righe sì e il dischetto scritto correttamente).
+
+**L'immagine di serie ora è `kernel8-r0572-shipped.img`** (cartella `/home/francesco/aminds-target-images/kernel8-r0572-shipped/`, con il suo `config.txt` e `SHA256SUMS`): i drive esterni sono accesi, si collegano con `/aminds/drives.txt` sulla scheda (senza quel file la macchina ha il solo DF0, come prima). **Il rientro è `kernel8-r0569-shipped/`**: se qualcosa non va, rimetti quella cartella sulla scheda; ignora `drives.txt`.
+
+Nessun avvio da fare ora. Prossimi passi, senza di te: il Gate 3 di R0573 (tastiera USB). A parte, se confermi la quarta fase, la release R-XD-FRAME (margine e bordo del menu F12): ti mostrerò prima le varianti sul PC.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) Cosa serve da Francesco — 2026-11-08: nessuna seduta in attesa
 
 La seduta di ricerca di R0555 è fatta e letta (le tue parole: «1. Si; 2.SI.»). Il prototipo "per campo" sposta l'attesa di core 0 a fine campo ma non la toglie: il limite è quanto lavora Denise per riga. Il dettaglio è in `docs/research/r0555_spooky_rt/gate0_findings.md` F6, sul ramo `r0555-gate0`. Le immagini di ricerca sono state tolte dalla cartella di consegna.
 
