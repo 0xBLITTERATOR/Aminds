@@ -1,0 +1,107 @@
+R0572 GATE 4 RECORD (External Drives P3): the host acceptance and the sitting read against the Release Document, 2026-11-28
+===========================================================================================================================
+Gate 4 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session; the project's .claude/settings.json carries no model key. Gate 4 on Sonnet is the Gate
+Model Policy's default (rule 13): no deviation. Written as .txt (this session writes no .md; the coordinating session converts). Nothing here was done on the board by the
+session: the sitting was Francesco's alone; the session read the logs he saved (in /home/francesco/projects/Aminds/logs, root-owned, read only, never committed; read with
+grep -a). Paths are relative to releases/R0572_External_Drives_Menu/ unless they start with src/, tests/, tools/, docs/adr/ or logs/.
+
+1. THE IMAGES THE SITTING SAT (docs/gate3_record.txt sections 10, 13, 14; docs/gate4/run_sheet.txt)
+  Code commit 4aae81fe39765ece6a6483244c6524b9bea06c7c. F: kernel8-r0572-f.img sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd (991,356 B, banner
+  "r0572-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf]"); H: kernel8-r0572-h.img
+  868f052fdf52314e94603873693b16e56827470d88df8c2696c2b35eb5f80b8a (995,936 B, board-hash=on). Each built twice cmp-identical. Boots 1 and 3 ran F, boots 2 and 4 ran H.
+  Rechecked at this Gate: the sitting's F is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0572-f/kernel8-r0572-f.img and to the shipped recipe's output
+  (section 6); git diff 4aae81fe..HEAD over src include tools is empty.
+
+2. THE SITTING'S HISTORY (his words verbatim where he gave them)
+  Round 1 (2026-11-26; docs/gate4/attempt1.md):
+   - An attempt with the wrong card before boot 1: his "kernel8-r0572-f non parte spookytown", "io vedo il workbench al posto di sppoky town"; the card's Wb13_1.adf was the
+     Workbench, not the Spooky Town copy. INVALID (the card); not saved as a log. After the swap: "OK ho fatto 1,2 e 4".
+   - Boot 1 (logs/r0572_c1_f_spooky.log): PASS. His answers to "demo come sempre, senza rallentamenti ne' crepitii" and "il menu si e' aperto e chiuso": "1. Si, Si".
+   - Boot 2 (logs/r0572_c2_h_wb13.log): INVALID, CAPTURE-LATE (one status line of boot 1 before the banner), and board_compare read EXIT 3 (DAMAGED at field 10739: bytes lost
+     on the serial line, transport damage, as R0542 boot 3 and R0525).
+   - Boot 4 (logs/r0572_c4_h_wb13_df1.log): INVALID, WRONG-DISKETTE: drives.txt read "df1 NAME" literally ("[XD] df1 power-on: NAME not in the catalogue").
+   - Defects of the SHEET (mine, recorded in attempt1.md): "NAME" was a placeholder not said plainly; the compare command lacked REFEXPORT_NEW; the throwaway diskette D was not
+     named; the capture was not restarted cleanly between boots. The redo named ARKANOID.ADF and prova_r0572.adf (a copy of pegasus.adf, sha256 7c754b84...d82b).
+  Round 2 (2026-11-26; docs/gate4/domanda_round2.md):
+   - His words: "ok ho fatto 2" (the c2 file, which also holds boot 4), "ho bisogno del dettaglio per l'avvio 3", "ok ho fatto , tutte e 6 SI" (boot 3).
+   - Boot 2 (first part of logs/r0572_c2_h_wb13.log): INVALID again, the same cause (capture started late: NUL, 0xFF, NUL, CR, LF before the banner) and board_compare found
+     damage at field 15970 (EXIT 3).
+   - Boot 4 (second part of the same file, cut at its banner, no byte changed; copy sha256 e1478e09...b5ed): PASS (section 3).
+   - Boot 3 (logs/r0572_c3_f_wb13_df1.log): INVALID, WRONG-DISKETTE again: drives.txt named "ARKANOID.adf" (lowercase extension) and the catalogue holds "ARKANOID.ADF";
+     "[XD] df1 power-on: ARKANOID.adf not in the catalogue", DF1 empty at power-on, so row 1 ("F2 mostra ARKANOID.ADF") spoke of a diskette not in DF1 at power-on.
+     The rest ran as the sheet says (the change to prova_r0572.adf requested and taken, six menu pairs, no WARNING).
+   - The sheet's stop rule (the same non-timing cause twice) applied twice over (the capture; DF1's name in drives.txt): the session stopped and asked.
+   - Two errors of mine, corrected: the sheet did not say when to stop (the status line t=180s); the reader expected the DF1 insert message on one line, the board prints it
+     in two (reader corrected, 68 of 68 injected cases classified).
+  The question (docs/gate4/risposte_round2.md): "R0572: come chiudiamo la seduta? ..." His answer: "a: rifaccio 2 e 3 (Recommended)". Boot 4 counts from the c2 file's second
+   part. His request in the same round, "vorrei pero' che il menu F12 avesse un piccolo margine interno ed un bordo per separarlo meglio dallo sfondo": "a: release a parte
+   (Recommended)": R-XD-FRAME, its own later release, NOT part of R0572 and not part of this freeze (EXTERNAL_DRIVES_MILESTONE_STATE.md).
+  Round 3 (2026-11-28; docs/gate4/boot2b_reading.txt, boot3b_reading.txt): boot 2 and boot 3 repeated under new log names (so boot 4's file is not overwritten):
+   logs/r0572_c2b_h_wb13.log and logs/r0572_c3b_f_wb13_df1.log. The causes of rounds 1 and 2 did not recur (the capture opens at the banner; drives.txt reads "df1 ARKANOID.ADF").
+   A first compare run of boot 2 without REFEXPORT_NEW was REFUSED (EXIT 2): the reader's operator error, not the boot; re-run with it.
+
+3. THE FOUR VALID BOOTS (rechecked at this Gate against the logs; sha256 of each log below)
+  Boot 1, F, no drives.txt, Spooky Town: logs/r0572_c1_f_spooky.log (96,402 B, sha256 9904c29f37407f7f7bea5aee068be709a9ed4993341b3f2edc1aa54666bdc21f). Banner at line 3 with
+   ext-drives=on; "[XD] drives.txt: absent - profile a500_pal"; "[XD] boot stop=22805us" before the Kickstart stage's lines; "[R0564] menu opened at field 1887", "menu closed
+   at field 2789". RULE L: 75 status windows, lead_min_us worst -2,375 us (>= -5,000 us), throttled=0x00000000 in all 75. The reader: "RULE L (restated) HOLDS; MENU opened 1
+   closed 1; BOOT 1 PASS". His two answers: "1. Si, Si". The status lines carry the field " xd: twosel=0 pbon_sel3=0" (the C2-4 obligation).
+  Boot 2 (repeated), H, no drives.txt, Workbench 1.3: logs/r0572_c2b_h_wb13.log (3,818,183 B, sha256 0ad5b35a95c72cadcd027407cd7b89076e341bb1e40a3a43b084c42d2a053cd2); banner
+   "r0572-h"; "[XD] drives.txt: absent - profile a500_pal"; DF0 = Wb13_1_sd_2026-11-22.adf (sha256 7bc14ac0...eaaf6). tools/board_compare_exit.sh with refexport_xd, refexport_new
+   and oracle of the sitting's id: "PASS over 27280 fields (script 0 events, host 27282 fields)", EXIT 0 (logs/r0572_c2b_h_wb13.cmp.out, re-read here); the reader: BOOT 2 PASS.
+  Boot 4 (from the c2 file's second part), H, drives.txt "external 1" / "df1 ARKANOID.ADF": docs/gate4/boot4_part2_reading.txt: board_compare "PASS over 33678 fields (script 0
+   events, host 33680 fields)", EXIT 0; DF1 = ARKANOID.ADF, medium_id = the oracle fnv of ARKANOID.ADF (5d9dca402ad328ee); BOOT 4 PASS. (It was read from the part cut at its
+   banner; the original file is kept as it is. His "a: rifaccio 2 e 3" is what makes the part count.)
+  Boot 3 (repeated), F, drives.txt, Workbench 1.3: logs/r0572_c3b_f_wb13_df1.log (129,931 B, sha256 f904097015afa6472f88af172f85034e89c67339f2c191cecd054a87ce9c81f8);
+   "[XD] drives.txt: external=1 profile=a500_pal_df1"; "[XD] df1 power-on: ARKANOID.ADF" with the load of ARKANOID.ADF (sha256 f590bd6f...bd65) and "sd: inserted df1"; the change
+   to prova_r0572.adf requested and taken ("[R0529] df1 eject at field 7281", "insert at field 7381: prova_r0572.adf"); 0 lines with WARNING or FATAL; the status field
+   "xd: twosel=0 pbon_sel3=0" throughout. The reader (re-run here): BOOT 3 PASS. His six rows (verbatim, 2026-11-28): "menu su F1, F2 mostra ARKANOID.ADF -> SI"; "F3 e F4 dicono
+   \"not connected\" -> SI"; "il volume e' comparso -> SI"; "spia accesa mentre il drive gira -> SI"; "lampeggio arancione e blu -> SI"; "l'icona va bene -> si"; and "si, nessun
+   rallentamento ne' crepitio". The diskette D (prova_r0572.adf), copied from the card to /home/francesco/Amiga_Floppy/prova_r0572.adf (901,120 B): sha256 be48bcc63f9c9ab7abb082dbe2f74ca336dcc25b33e1914a37c071ae17c71299
+   (re-checked here), not the 7c754b84...d82b of before: CHANGED. unadf -r: a new drawer System/ (18 files) and System.info (the guest clock); diff -r of System/ against
+   Wb13_1_sd_2026-11-22.adf's: 18 of 18 files IDENTICAL (System.info differs at byte 10 only: the icon's position, written by Workbench). The drawer copied is Workbench's System,
+   not C (Workbench 1.3 shows no icon for C; the sheet said "per esempio C"). Information only: wt_commits=0 in every status line of boot 3 (as in round 2's boot 3), and the
+   write reached the card all the same (D changed); R-XD-PERSIST is not read from this boot (his D6 a).
+
+4. THE ACCEPTANCE LIST, ITEM BY ITEM (Release Document, "Acceptance"; the Roadmap's, read on the image P3 ships)
+  1. No configuration on the card: MET.
+     - rule L holds on Spooky Town in every window, the menu closed and opened: boot 1, 75 of 75 windows (worst -2,375 us, throttled 0), the menu opened at field 1887 and closed at
+       2789 (t about 37-56 s, inside the t = 30-50 place the plan named plus the hold), by the reader and his "1. Si, Si".
+     - the board Oracle PASSES on Workbench 1.3's board-hash form: boot 2 repeated, PASS over 27,280 fields.
+     - on the host, the Oracle at epsilon = 0 on the three titles with the DF0 profile: docs/gate3/oracle_r0570_on_r0572.txt ("R0570 ORACLE: PASS"; frames, audio, per-cycle
+       trace and barrier files equal on State of the Art, Capricorn One, Workbench 1.3) and the verify of docs/gate3_record.txt section 13.
+  2. DF1 connected, Workbench 1.3 (boot 3): MET.
+     - a diskette chosen from tab F2 appears as a volume: his row 3 "il volume e' comparso -> SI" (prova_r0572.adf chosen on F2; the log's request, eject and insert lines);
+     - F2's light lit while DF1's motor runs and blinks while DF1 is written: his rows 4 and 5, "spia accesa mentre il drive gira -> SI", "lampeggio arancione e blu -> SI";
+     - F3 and F4 read "not connected": his row 2 "-> SI";
+     - the written diskette is on the card after the write-back (read on the PC): D's sha256 changed and its System drawer is identical to Workbench's, 18 of 18 files.
+  3. The board-hash image with the DF1 profile equals its host run (boot 4): MET, board_compare.sh with ARKANOID.ADF, PASS over 33,678 fields, DF1's medium_id the ADF's.
+  4. On the host: MET by docs/gate3_record.txt: every AHRM fact the drives rest on is a test (R0570, in the verify); two runs of a DF1-DF3 profile identical at every barrier
+     (oracle_r0570_on_r0572.txt (D) rows: 1,877,895 barriers); the menu's rows, keys, outcomes and light logic tested (T-XD-KEYS/ROWS/IDENT/LIGHT/TAKE/FONT/PANEL, mutants
+     M1-M40 killed, rule 3's 62 injections); T-ID holds (section 7 there: PASS on F, H against H OFF); the verify VERIFY_EXIT=0, 35,299 [PASS] (section 13 there), repeated at the
+     freeze (docs/gate5_freeze.txt section 7).
+  5. 12.9 (R-XD-HOTLOOP): MET. The per-colour-clock function's object code compared with the default build's (docs/gate3_record.txt section 9, docs/gate3/hotloop_12_9.txt):
+     enter_one_cck.part.0 2,803 -> 3,129 lines, explained by the machine-relative offsets (g_machine +38,656 B) and the merged compare and per-unit loop of ADR-0091 D4; no
+     unexplained finding; and boot 1 held rule L on that code.
+  6. The icon approved by him: MET, on the PC preview (his Q5 a, docs/gate1/preview_tabs.png, preview_icon_zoom.png) and on his screen at boot 3: "l'icona va bene -> si".
+  Verdict: ALL SIX ITEMS MET. No item is NOT MET: the freeze may proceed.
+
+5. THE OBLIGATIONS CARRIED FROM R0570, AND WHERE THEY WERE MET
+  - C2-4, a status-line field for the counters twosel and pbon_sel3: src/hal/rpi4/guest.c's field " xd: twosel=N pbon_sel3=N" (Gate 3 section 3, 14); read on the board in boot 1
+    (twosel=0 pbon_sel3=0 in every status line, also in the log's first line) and boot 3 (information: 0 and 0 throughout).
+  - N3-6, the XD-ON image announces itself in its banner, the token placed above CMakeLists.txt:479's freeze of _img_cfg: "ext-drives=on" in the banners of boots 1-4 (the F and H
+    banners above); T-DEFAULT (check_ext_drives_default.sh, 23 configurations) pins its place.
+  - 12.9 / R-XD-HOTLOOP (moved to P3 by his "b: spostarlo a P3 (Recommended)", 2026-11-24): discharged on the image P3 ships, item 5 above (the main.c size assertions are R0571's;
+    the board build exists).
+  The register rows P3 closes (EXTERNAL_DRIVES_MILESTONE_STATE.md): R-XD-MENUXD (Gate 3), R-XD-NOREQ (confirmed at boot 3: DF1's diskette was chosen from the menu, no board
+  requester needed), R-XD-CFGOFF (the shipped image reads drives.txt: boots 3 and 4), R-XD-HOTLOOP (item 5 with boot 1), R-XD-BSS and R-XD-BOOTORDER's board half (boot 1: the SD
+  lines and "[XD] boot stop" before the banner of Kickstart's stage, image .bss 18.5 MB, rule L held). Read as information: R-XD-BOOTTIME ("[XD] boot stop=22,805 us" boot 1,
+  23,315 us boot 3; the DF1 power-on load 784,712 us), R-XD-PERSIST not read (boot 3 wrote one drive; wt_commits=0 in the status line, D changed on the card).
+
+6. THE SHIPPED IMAGE'S IDENTITY WITH THE SAT F: section 6 of docs/gate5_freeze.txt (build_shipped_r0572.sh: the shipped kernel8.img IS the sitting's F, sha256 6366562a...).
+
+7. NOT READ, AND SAID SO
+  - The sha256 of each sitting folder against the sheet's was his to compare before powering on (not in the log); the logs' banners name the images, and the F image is cmp-identical
+    to the file on disk.
+  - Wb13_1.adf and ARKANOID.ADF after boot 3: not given (information only, the sheet's step e).
+  - A rule-L reading on the DF1 profile (not asked: spec 11.3); the DF1 profile's cost is the host's +2.31 % (R0570).
+  - His request for a margin and a border on the F12 menu (R-XD-FRAME): not part of this release.
