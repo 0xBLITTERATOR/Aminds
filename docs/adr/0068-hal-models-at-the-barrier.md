@@ -286,6 +286,8 @@ am_kbd_event_t}`, `{RESET}` or `{POINTING, am_pointing_event_t}`. Only
 today (`ks_drain`, `hal_wait_cb`, `ks_field`), because it touches no machine
 state. The bridge itself is unchanged.
 
+> **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D12; A2.4; words W7) In an image built with the virtual wire the decode's source is the wire's cells (ADR-0093 D12); the bridge, the sinks and the queue are unchanged.
+
 > **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** "Only `am_input_port_boundary` pops": the queue is popped only inside `port_take`, a function of the host half that the boundary pulls (A1.D2); no other function reads `head`, `q` or `count` to remove an event.
 
 - **The queue is the snapshot ADR-0063 D1 (5) asks for.** `am_pointing_post`
@@ -874,6 +876,8 @@ It returns true with `*out` filled with the next event of the host half's public
 4. **Exhausted:** false, and every later call false, changing nothing.
 
 The boundary becomes: step 1 (tick, hook), `while (port_take) dispatch`, step 4 (/KBRST), in that order, with the dispatch the **one** path the queue's events and the recovery's events both take: a KEY event through `port_key`, a RESET through `port_reset`, a POINTING event through `port_pointing` — the same three functions as today (`:240`, `:243`, `:246`; the recovery at `:264`, `:267-268`, `:273`, `:278`). So the observer (`port_key`, `:178-180`) and the record sink (`port_record`, `:155-166`) see one path, called in the same sequence.
+
+> **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 Amends row "A1.D3 (:876)"; words W6; one dated line, the text above is not edited) In an image built with the virtual wire the drain that feeds the bridge reads the wire's cells (kbd_input_poll's wire body); the dispatch described here (the take loop, port_key / port_reset / port_pointing) is unchanged." W7 (ADR-0068 D4, ':277'; annotation): "In an image built with the virtual wire the decode's source is the wire's cells (ADR-0093 D12); the bridge, the sinks and the queue are unchanged.
 
 **A1.D3 — The reach of each half.**
 
