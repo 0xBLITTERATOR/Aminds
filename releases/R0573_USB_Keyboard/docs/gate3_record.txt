@@ -1,0 +1,119 @@
+R0573 GATE 3 RECORD (Native USB Input P4: the USB keyboard, the virtual keyboard MCU on core 3 and the virtual wire)
+====================================================================================================================
+Gate 3 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session (Opus 5.5), the Gate 0 model decision (rule 10): no deviation. Sub-subagents (Sonnet) wrote the tests, the ELF checks,
+the reader and the mutants from the ratified texts; the code and the decisions below are this session's. No escalation to gate-deep-investigation was needed: no unexplained rule-L, structure-check or
+hot-loop finding (section 7). Written as .txt (the session writes no .md). Paths relative to releases/R0573_USB_Keyboard/ unless they start with src/, tests/, tools/, docs/adr/.
+Nothing was run on a board; the sitting S3a is his.
+
+1. THE CUT (step 1)
+  - Method: main merged INTO r0573-gate0 (the precedent: R0572's "Merge main into r0572-gate0 before the freeze", 7af4db8e; R0573 is a ratified-but-uncut release on its own branch): merge f9254674, main ae588671
+    (R0572 FROZEN and merged 2026-11-28, 3e03e76f), no conflict. The base for src/ is c9242d33 (= main's src/ plus the placed ADRs, docs only).
+  - RULE 3's re-check against R0572's ACTUAL merged diff (git diff 309cece5 main): R0572 touched NO file of src/hal/rpi4/usb_*.c, usb_*.h, kbd_input.c, src/hal/usbhid/, R0566's or R0568's code; its main.c hunks are at
+    ks_xd_poweron, ks_swap_boundary, ks_dm_*, ks_menu_step (lines 1858-3990 of the old numbering), R0573's at ks_on_status: disjoint; src/hal/rpi4/CMakeLists.txt: R0572's hunks at the option block (:336), the banner token
+    (:467), R0572-1 (:861-876), R0573's at its own option after AMINDS_USB_HOST's line, the banner token after usb-host=on, R0573-1 before R0568-6 and R0568-6's one directive line, the AM_CORES_USB_KBD define after
+    AM_CORES_USB's, the sources block after the AMINDS_USB_HOST sources: separately declared, non-adjacent insertion points. SHARED FILES: the root CMakeLists.txt (R0572's block ends at set_tests_properties(r0572_mutants...);
+    R0573's block follows it; verify's COMMAND chain: R0573's after R0572's last; DEPENDS line: R0573's names first), tests/check_component_observation.sh (R0572 added row (20); R0573 adds none, name-free:
+    check_component_observation.sh PASS 23 on the candidate), tests/r0542_frozen_view.py (R0572's sixteenth layer; R0573's SEVENTEENTH layer R0573_DECLARED, section 4), tools/check_rpi4_boot_image.sh (section 4),
+    docs/adr/0086 (A3 R0572's, A4 R0573's, appended after it), the state files and CLAUDE.md. Result: DISJOINT (no region overlaps); recorded as the check, not as narrative.
+  - ADR PLACEMENT (the precedent: R0572's place_adrs.py.txt): docs/adr/0093-native-usb-keyboard.md (new), ADR-0090 Amendment A3 and ADR-0086 Amendment A4 appended, 23 + 12 dated notes inline in ADR-0090 and 0086,
+    7 in ADR-0034, 2 in ADR-0068, 1 each in ADR-0075 and ADR-0079, 4 in the packet contract (W1-W7): docs/gate3/place_adrs.py.txt; commit c9242d33. Build type of the verify: section 9.
+
+2. FACTS CHANGED BY R0572'S FREEZE: DATED CORRECTIONS (2026-11-28; "Fixed, not worked around"; the ratified text is annotated at its end, not silently edited: specs/usb_keyboard.md section 21, and the Release Document's Gate notes)
+  C1  The shipped image is kernel8-r0572-shipped.img (sha256 6366562ab379e8d2...), the rollback of the SITTING is kernel8-r0572-shipped; kernel8-r0569-shipped.img is the older rollback. KB-12.9, KB-17.2, the Release
+      Document's SITTING and ROLLBACK and AT-2's reference named r0569 / r0565. T-ID's identity reference (I1) is kernel8-r0572-shipped.img: PASS (section 5). The run sheet names r0572.
+  C2  check_cck_structure.sh's base moved at R0572's freeze to R0572's F Spooky image (4aae81fe). AT-3 compares against it (section 7).
+  C3  AMINDS_EXT_DRIVES is ON in the default image (computed default; ADR-0091 A1.2 has AMINDS_USB_HOST as a deny term): the candidate images built with the host and the keyboard read "R0572 ext drives: OFF" in the
+      configure log and have no " ext-drives=on" token (section 6); the shipped (USB OFF) image is unchanged (T-ID: F cmp-identical to kernel8-r0572-shipped.img). R0572-1 keeps the USB image drive-less (his D2 a).
+  C4  Release build: ae588671 (test only) lets a Release-typed full verify build; the verify precedent (R0568 to R0572 freezes) uses the default build type; R0573's verify: section 9.
+
+3. THE TESTS FIRST AND THEIR FAILING RUNS ON THE BASE (step 2)
+  Written FROM THE SPEC (the literals of KB-7.7 typed in the test; the layout of KB-4.1; the sequences of 6-9 and 17.4), before and independently of the code's tests runs; each run on the base tree (git archive
+  c9242d33) in docs/gate3/base_fail/ (none builds: 406 errors on T-KBD; usbh_trb_setup_out, usb_kbd.c, kbw/kbr/kbt absent): test_usbk_{encode,cells,boot,wire,filter}.txt, t_kbd.txt.
+  Counts on the code (tests/host/): T-ENC-K test_usbk_encode 396 of 396; T-CELLS test_usbk_cells 257, test_usbk_cells_off 10, test_usbk_boot (core 0's order, stat.kb seqlock) 69; T-WIRE test_usbk_wire 61,
+  test_usbk_wire_off 48, test_usbk_filter (R0564's P1-P4 through the wire, 61 million frames, 4,411 sessions) 175; T-KBD r0573_test_usbk_glue 44 scenarios (42 written first; two added by the mutants run), all PASS.
+  Findings of the tests on the code (all FIXED in the code, none in a test): usb_boot.c's include of the two table headers sat inside #ifndef USBH_HOST_FAKE (R0568's host tests did not build with the macro);
+  usbh_pipe_event went on to arm after the stage guard declared DEAD (a doorbell after the controller was stopped: scenario stage_guard); three stale declarations removed.
+  Test faults of R0568's own T-CELLS line "block is 8,960 bytes" under the macro is expected (R0568's tests are built without the macro and pass).
+
+4. THE CODE (step 3, behind AMINDS_USB_KBD, OFF by default; every added line under AM_CORES_USB_KBD or inside if(AMINDS_USB_KBD))
+  src/hal/rpi4/: usb_kbd.c (new: the glue, KB-6), usb_cells.h (kbw 640 / kbr 128 / kbt 640 bytes, stat.kb[21], block 10,368 bytes), usb_host.h (class constants, pipe kbd/held flags, op dout, the glue state, J_KBDLED,
+  EN_E17/E18, the eight entry points), usb_xhci.c (usbh_trb_setup_out, usbh_trb_data_imm; the three page citations corrected, KB-19.2), usb_enum.c (E17/E18, the arm sites, usbh_ctl_begin_out, J_KBDLED, the corrected
+  fail_dir, unmount at slot free and at disarm), usb_worker.c (init, hold poll, purge, kb counters, usbh_kbd_dead before the DEAD publication), usb_boot.c (tables before B8, the status capture and " kb:" field,
+  the record printer), kbd_input.c (the wire body of kbd_input_poll, 16 bytes a call), main.c (ks_on_status's capture block and " wire_rd="), CMakeLists.txt (the option, R0573-1, R0568-6 lifted for the option, the
+  banner token, the sources and flags).
+  Textual deviations from "no line removed or changed but the named ones" (each is a pair with the OFF text unchanged, or a comment): the enum line of J_ kinds and the DEAD why list's last line are re-spelled to carry a
+  conditional enumerator; tt_quirk gets an always_inline pair under the macro (two callers now: GCC would otherwise outline tt_quirk.part.0 out of the worker range, U3); the three comments of KB-19.2.
+  Readings I chose where the spec allowed two: (1) the kbd-pipe cursor of the E17/E18 steps is C.bit (a J_ENUM does not use it); (2) the held-pipe rule sits in usbh_pipe_arm (a held pipe returns at once) so that the three
+  arm sites need only the added call to usbh_kbd_arm_ok before them; (3) usb_enum.c counts E17/E18/J_KBDLED outcomes straight into S.kb.kb[] (no extra extern function: K1's eight entry points stay eight);
+  (4) the LED job logs a note only on failure (counters for success).
+  PRE-EXISTING, NOT CHANGED (found by T-KBD's author): R0568's usbh_epreset_run indexes the pipe with C.pref & 1u although USBH_PIPES is 4: a keyboard interface at index 2 or 3 would be reset, unmounted or re-armed on the
+  wrong pipe. His receiver's keyboard is interface 0. Register candidate R-USB-EPRESET-IDX; the fix is R0568's code, not R0573's scope (Smallest Correct Change).
+
+5. T-ID (AT-2, KB-3.8, KB-12.1; docs/gate3/identity_record.txt; tests/host/build_identity_r0573.sh)
+  B = c9242d33, R = 84f309e3, option OFF: F, H, the bootstrap default, R0567's probe, the core-0 probe and the USB-host image: kernel8.img and ELF cmp-identical at B and R, six of six. I1: F's kernel8.img equals
+  kernel8-r0572-shipped.img (sha256 6366562ab379e8d2..., read only): PASS. P-2 (twelve machine objects, refexport) and P-3 (check_rpi4_boot_image.sh on F, 43 PASS) identical. nm: no wire symbol in any default ELF;
+  kbd_input_poll holds the UART0 data-register load and no wire form in every Kickstart default ELF (5 PASS). The frozen view resolves AM_CORES_USB_KBD OFF in 12 files, 0 failures.
+  FINDING: KB-12.1's nm pattern (usbh_kbd_|usb_kbd|kbw|kbr|kbt|wire) also matches ks_kbrst_prime, a keyboard-reset symbol of the BASE (the matched set is identical at B and R): the check requires the matched set to equal
+  B's, plus a word-form regex that matches nothing. FINDING: the frozen view equal byte-for-byte cannot hold for files whose comments R0573 corrected (KB-19.2): byte-exact for the files the frozen checks pin, comment-
+  and whitespace-normalised for the rest.
+
+6. THE IMAGES (docs/gate3/images_build.txt; tests/target/build_s3a_r0573.sh; /home/francesco/aminds-build/r0573-images/; NOT delivered)
+  r0573-s3a-f: kernel8.img 1,059,228 B, sha256 1b7a7c531fe879708431df6daca62169fb50caba93db1e856cdf61fe7c0cd16c; r0573-s3a-p (+ AMINDS_CORE0_PROBE): 1,061,524 B, sha256 2d05a5c366913a0e394e87c05e5bce7f764b0ef6deec0b6012053e5cd8061c3f.
+  Each built TWICE, kernel8.img and ELF cmp-identical. Banner " usb-host=on usb-kbd=on disk=spooky_town_fixed.adf", no ext-drives token; check_rpi4_boot_image.sh 41 PASS, check_usb_worker.sh 23 PASS on both.
+  The loading line "[R0463] storage: loaded <name> ... sha256=<64 hex>" prints the diskette's hash, so F37 is SEPARABLE (the spec allowed it either way).
+
+7. RULE L, THE STRUCTURE CHECK, THE HOT LOOP (AT-3, KB-12.2; docs/gate3/cck_structure_verify.txt, hotloop_r0573.txt)
+  --verify (the OFF F against R0572's F Spooky base): PASS (SC1 and every SC2 SAME). Strict, base against the candidate F+host+keyboard (and the host-only image): SC1 enter_one_cck.part.0 DIFFERS (3128 to 2800
+  instructions), SC2 2 of 10 DIFFER (am_bus_instruction_boundary.constprop.0 by 1, bus_den_hand_over.lto_priv.0 by 18). EXPLAINED, not escalated: the base carries the external drives, every USB image is drive-less
+  (2800 is the number R0572 recorded for its drives-OFF image); a control (the base tree's F built with the drives OFF) reads SAME at SC1 and all SC2 against both USB candidates, and the keyboard image against the
+  host-only image reads SAME at SC1, SC2 and SC3. The keyboard changes no per-line function but kbd_input_poll (436 to 540 instructions, the drain by design: hotloop_r0573.txt, R0572's method with the pair host-only /
+  host+keyboard). Boot 1's rule-L row is a criterion (KB-12.2) in any case.
+
+8. THE ELF CHECKS, THE FROZEN CHECKS AMENDED WHERE THEY LIVE (AT-4; docs/gate3/at4_record.txt)
+  check_usb_worker.sh: U1-U12 23 PASS (the worker range ends at an extern usbh_kbd_* call; U3, U6, U10, U12 as written), K1-K8 and X1-X3 on the ELF, K9 = --selftest: 50 of 50 mutants fail exactly their rule (19 U + 31 K/X),
+  71 PASS with the R0568 fixture; check_kbd_names (T-K-NAMES) 2 PASS + selftest 6 of 6; check_kbd_drain (T-DRAIN) 5 PASS + selftest 13 of 13 (the three plain-instruction mutants included); check_rpi4_boot_image 41 PASS;
+  check_flip_worker 11; check_cores_board_structure 10; check_usbh_structure --elf (g) 7; check_usbh_refusals 12 of 12 (R0573-1 fires; R0568-6 silent with the option, firing without; R0568-1,-2,-3,-4,-5, R0572-1 unchanged);
+  check_usbhid_move 8 (M6 amended by name; M5 too, below); check_uart_overrun 12; check_input_integration 10; check_component_observation 23; check_den_worker 8 PASS 1 FAIL = W9-4 am_denise_replay -> den_load_words, the
+  CARRIED F-1, failing identically on F and on every USB ELF at B and R (the candidate's rows equal F's).
+  Amendments the readings needed (each recorded here, each a reading and not an edit of a unit; for his ratification with the amendments): (a) K7: am_keymap_modifier forms its adrp in section-anchor form (adrp 17f000 + add
+  #0x410 + ldrb #176 = 0x17f4c0 = k_modifiers, size 8): the rule holds as the text foresaw; -fno-section-anchors NOT added; (b) K2/K8: the "emit function" of am_kbd_state.c does not exist as a symbol (inlined) and the
+  literal counts are keyed by the real ELF functions (am_hid_report_feed 6, diff_modifiers 7 (unrolled), am_kbd_mcu_key 3, _host 1, _attached 1, _detached 1, am_packetizer_send 2; no br); the K8 bound is over the heaviest
+  path that enters the K range (864 bytes; the whole union would also trip MU12, which must fail alone); (c) KB-3.1: ONE declared patch IS needed: R0573_DECLARED, the seventeenth frozen-view layer
+  (tests/r0542_frozen_view.py, the patch tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch, re-cut by tests/host/recut_declared_r0573.sh --pin; pin c51de43a...); check_cores_default.sh CD1, CD7;
+  check_smp_flip.sh F3; (d) KB-12.6 names M6 only; M5 (R0573's host-test targets name src/hal/usbhid in the root CMakeLists) is amended by name too; (e) tools/check_rpi4_boot_image.sh's 1 MiB image bound is 2 MiB (the
+  candidate is 1,059,228 B, the host-only image 1,040,332 B), a dated note in the file.
+
+9. THE MUTANTS (AT-6; docs/gate3/mutants_run1.txt, mutants_run2.txt; tests/host/mutate_usbkbd.sh)
+  84 mutants of the new code (KB-14.2's list and more; each anchored edit matches exactly once): 74 KILLED, 10 survivors ARGUED equivalent or unobservable on the host (M22c, M25, M26 (the room threshold 99 vs 100: the
+  ring's room is always 2 mod 5), M34, M38 and M39 (arm_ok skipped on the CC_MISSED and the endpoint-reset paths: the fake models no Missed Service event: the WEAKEST argument, only the board could kill them), M52, M53,
+  M57, M70). Run 1: 69 killed; the 15 others: 5 strengthened tests (scenarios led_mount_coalesce, dropped_not_kbd, check_kbd_capture_order.sh) and one vacuous mutant corrected, re-run in run 2.
+  The runner exits 1 while an argued survivor lives (it is registered DISABLED as R0568's and R0572's are; it needs an allowlist before it is enabled).
+
+10. THE READER (AT-5, KB-17; tests/target/read_s3a.py, inject_s3a.py; docs/gate3/s3a_injections.txt)
+  Written from the spec's criteria and from the formats in usb_boot.c and main.c (no capture of this image exists). 95 of 95 injections classified as declared and as no other cause: 22 formal-rule rows injected in a
+  log (F1-F13, F19, F27, F28, F32, F34, F36-F38, F40), 4 NOT SEPARABLE declared (F14, F33, F35, F39), 14 rows with no log signature shown on the PC by T-KBD/T-WIRE/the mutants (F15-F18, F20-F24, F25 reserved, F26,
+  F29-F31); the false-FAIL guards (snapshot skew, the quiet-snapshot case, a stuck snapshot FAIL by I1c, each of I1-I6 violated, the drain-inside-the-line skew FAIL, both LED answers) and 400 random good logs: all PASS.
+  THE INJECTIONS FOUND DEFECTS in the reader before delivery (fixed): it printed nothing for notes kbt/kbdproto/led, kb_hold, wire_rd 0, a LED request with no outcome (F28, F7, F9, F12 not separable).
+  THE ONE FINDING ON THE RATIFIED TEXT: KB-13.5's I6 cross-check (kb_mount - kb_unmount == kbd_present, required on a line at least 2 s after the last change of kb_mount/kb_unmount) FAILS A HEALTHY LOG: an unplug sets
+  kbd_present false at once while the snapshot, up to 1.9 s old, still reads mount - unmount = 1 and the last change of the counters is long past (the injection shows it at t=150). The reader judges the cross-check on
+  a line only when the NEXT line carries the same kb_mount, kb_unmount and kbd_present (the equality is then quiescent). The text is NOT edited: the wording is his to ratify (question Q-I6, below).
+  Other notes: the swap line prints the names and the hash (F36, F37 separable); the image prints nothing for the guest's reset, so F38's second half ("no reset after the swap") reads only from his answer 2 and
+  F38 is partly unobservable (not on the spec's NOT SEPARABLE list); a FAIL visible in the log outranks an INVALID of the diskette or order (a dead keyboard leaves no swap line); HK8's "his statement" has no row on the sheet.
+
+11. THE SITTING MATERIAL (docs/gate3/run_sheet_s3a.txt, Italian, his table form; s3a_diskette.txt; s3a_startup_sequence.txt)
+  The diskette (his D4 a, commit 5f0ee12b: card only): Wb13_Shell_R0573.adf, sha256 ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114, made from /home/francesco/Amiga_Floppy/Wb13_1.adf (sha256
+  921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5, untouched) by R0470's own adf_startup_edit.py (it reproduces R0470's 556d722c... bit for bit on R0470's content); read back with unadf: only blocks
+  195, 1183, 1184 differ, every checksum verifies, the bitmap block identical; the Oracle's host machine reached "1>" on a scratch copy at field 2,500 (the original's LoadWB/EndCLI path was not shown on the PC). It is in
+  /home/francesco/aminds-build/r0573-images/sitting-diskette/, outside every work tree, never committed, no ADF byte in any evidence.
+  Boot 1 kernel8-r0573-s3a-f/ (r0573_s3a_f.log), boot 2 kernel8-r0573-s3a-p/ (r0573_s3a_p.log); rollback kernel8-r0572-shipped. The two boots may join R0572's visit if it has not been held (his choice).
+
+12. VERIFY (AT-7): section 13 of this record, written after it ends.
+
+13. OPEN QUESTIONS FOR FRANCESCO (exact wording; none stops Gate 3)
+  Q-I6  "La verifica I6 della specifica (KB-13.5), come e' scritta, darebbe FAIL a una tastiera sana subito dopo lo scollegamento: il lettore la valuta solo quando la riga dopo ha gli stessi mount, unmount e
+         kbd_present. Ratifichi questa lettura (e la correzione del testo di KB-13.5), si o no?"
+  Q-HOLD "Il lettore deve dare FAIL se kb_hold > 0 (anello pieno)? Oggi e' solo informazione, perche' la 17.3 non lo elenca: si o no?"
+  Q-DEMO "La tua risposta 7 'demo come sempre = no' e' un FAIL nel foglio ma non e' elencata nella 17.3: lo lasciamo FAIL, si o no?"
+  Q-HK6  "Mi dai la cifra del 'drain' della sonda UART di R0562 (cicli per riga) e il file da cui viene? Non e' nel repository: senza, HK6 resta NOT-REACHED (e' informazione)."
+  Q-AMEND "Ratifichi le letture dell'amendamento A3 elencate al punto 8 (K7 in forma ancorata alla sezione, i conteggi K2/K8 per funzione dell'ELF, il bound K8 sul percorso che entra nel K range, il settimo livello
+         del frozen view, M5, il limite 2 MiB), si o no?"

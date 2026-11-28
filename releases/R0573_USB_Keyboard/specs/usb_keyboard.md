@@ -769,3 +769,13 @@ O11 ADR-0093's "For the coordinator" items 4-6 are RESOLVED in draft 3 (item 4: 
     kbr.rd is flow control, not the reserved reverse channel, a DECISION: D3 item 5).
 O12 The decisions this redraft makes inside the approved scope, for his ratification with the ADR texts and not as separate questions: the named exception for am_keymap_modifier and k_modifiers (KB-5.7); SET_IDLE(0) kept (KB-7.4);
     a failed SET_IDLE does not abandon the keyboard (KB-7.5); the worst report is 100 bytes, not 105 (KB-6.7); the callbacks stored at init (KB-6.2); the stage guard's DEAD why (KB-6.5); the corrected direction inference (KB-7.6).
+
+
+21. DATED NOTES AT GATE 3 (2026-11-28; "Fixed, not worked around"; nothing above is edited: the ratified text stands and these notes annotate it; the record is docs/gate3_record.txt)
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+N-1 (KB-12.9, 17.2, AT-2 and the Release Document's SITTING and ROLLBACK name kernel8-r0569-shipped.img and kernel8-r0565-shipped.img as the shipped image and the rollbacks): R0572 FROZE and merged 2026-11-28. The shipped
+    image is kernel8-r0572-shipped.img (sha256 6366562a...); the sitting's rollback and T-ID's identity reference are kernel8-r0572-shipped (I1 PASS); kernel8-r0569-shipped.img is the older rollback.
+N-2 (AT-3, KB-12.2): check_cck_structure.sh's base moved at R0572's freeze to R0572's F Spooky image (4aae81fe); AT-3 compares against it. Candidate reads DIFFERS (drive-less against a base with the drives), explained and shown SAME against the drives-OFF control.
+N-3 (KB-1.4, KB-3.5): AMINDS_EXT_DRIVES is ON in the default image; with AMINDS_USB_HOST it is a deny term of the computed default; the candidate images build drive-less ("R0572 ext drives: OFF"), the shipped image is unchanged.
+N-4 (KB-3.1, "no patch expected"): one declared patch of the board CMakeLists IS needed (the seventeenth frozen-view layer R0573_DECLARED). (KB-12.1): the nm pattern also matches the base's ks_kbrst_prime; the matched set must equal B's.
+N-5 (KB-13.5 I6): see docs/gate3_record.txt section 10 and question Q-I6: the cross-check as written fails a healthy log after an unplug; the reader's reading is the one stated there; his to ratify.
