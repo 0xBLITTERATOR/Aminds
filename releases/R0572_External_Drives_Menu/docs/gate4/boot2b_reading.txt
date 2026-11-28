@@ -1,0 +1,14 @@
+R0572 Gate 4, round 3: boot 2 repeated (his "a: rifaccio 2 e 3", risposte_round2.md), read 2026-11-28.
+
+Log: logs/r0572_c2b_h_wb13.log (main checkout), 3,818,183 bytes, sha256 0ad5b35a95c72cadcd027407cd7b89076e341bb1e40a3a43b084c42d2a053cd2.
+Opens NUL NUL CR LF then the banner "=== Aminds IMAGE: r0572-h [...]" at line 1 (no line of an earlier boot; od -c of the first bytes).
+[XD] drives.txt: absent - profile a500_pal (line 29). DF0 loaded Wb13_1.adf sha256=7bc14ac0...eaaf6 (line 132)
+= sha256sum of /home/francesco/Amiga_Floppy/Wb13_1_sd_2026-11-22.adf (the WB argument).
+Status line t=180s at line 18152; last status line t=545s; capture stopped at power-off (cut tail of 45 bytes, not compared).
+
+Compare (HOST=/home/francesco/aminds-build/r0572-images/host-build; REFEXPORT_NEW, REFEXPORT_XD, ORACLE set, as attempt1.md's correction):
+  board_compare_exit.sh LOG ROM WB -> EXIT 0, "PASS over 27280 fields (script 0 events, host 27282 fields)"
+  (a first run without REFEXPORT_NEW was REFUSED, EXIT 2: the reader's operator error, not the boot; re-run with it).
+Reader: read_sitting_r0572.py --boot 2 --name r0572-h --df0 Wb13_1.adf --cmp ... -> "BOOT 2 PASS", exit 0.
+
+Verdict: BOOT 2 PASS. Boots 1, 2 and 4 count; boot 3 (r0572_c3b_f_wb13_df1.log) remains.
