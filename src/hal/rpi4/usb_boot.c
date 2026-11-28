@@ -35,10 +35,10 @@
 #include "uart0.h"
 #include "smp_rpi4.h"
 #include "smp_layout.h"
+#endif
 #ifdef AM_CORES_USB_KBD
 #include "../usbhid/am_keymap.h"
 #include "../usbhid/am_hostmap.h"
-#endif
 #endif
 #endif
 

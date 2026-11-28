@@ -237,6 +237,9 @@ static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resi
 #ifdef AM_CORES_USB_KBD
             if (p->kbd) {
                 usbh_kbd_report(ws, pi, p->len);         /* KB-6.4: after the count, length and civac, BEFORE the re-arm (copy, then re-arm) */
+                if (S.phase == USB_ST_DEAD) {
+                    return;                              /* the stage guard declared DEAD: no TRB, no doorbell after the controller was stopped */
+                }
                 (void)usbh_kbd_arm_ok(ws, pi);
             }
 #endif

@@ -1,0 +1,50 @@
+# base tree: /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base
+# command: nice -n 19 gcc -std=c17 -Wall -Wextra -Werror -DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4 -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/include -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid -I/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0568_USB_Enumeration/tests/host /home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0568_USB_Enumeration/tests/host/fake_xhc_u.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0568_USB_Enumeration/tests/host/fake_hub_u.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0568_USB_Enumeration/tests/host/fake_dev_u.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_worker.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_xhci.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_enum.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_hub.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hid_report.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hid_mount.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_kbd_state.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_packetizer.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_keymap.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hostmap.c -o /tmp/tmp.syWusQs6J0/test_usbk_encode
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c: In function ‘idle’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:33:5: error: implicit declaration of function ‘usbh_trb_setup_out’; did you mean ‘usbh_trb_setup’? [-Wimplicit-function-declaration]
+   33 |     usbh_trb_setup_out(t, 0x21u, 0x0Au, 0x0000u, itf, 0u, cyc);
+      |     ^~~~~~~~~~~~~~~~~~
+      |     usbh_trb_setup
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c: In function ‘report’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:62:5: error: implicit declaration of function ‘usbh_trb_data_imm’; did you mean ‘usbh_trb_data’? [-Wimplicit-function-declaration]
+   62 |     usbh_trb_data_imm(t, d8, 1u, cyc);
+      |     ^~~~~~~~~~~~~~~~~
+      |     usbh_trb_data
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c: In function ‘main’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:79:31: error: ‘RQ_SET_REPORT’ undeclared (first use in this function)
+   79 |     EQ("RQ_SET_REPORT value", RQ_SET_REPORT, 9u);
+      |                               ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:16:79: note: in definition of macro ‘EQ’
+   16 | #define EQ(name, got, want) do { unsigned long long g_ = (unsigned long long)(got), w_ = (unsigned long long)(want); \
+      |                                                                               ^~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:79:31: note: each undeclared identifier is reported only once for each function it appears in
+   79 |     EQ("RQ_SET_REPORT value", RQ_SET_REPORT, 9u);
+      |                               ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:16:79: note: in definition of macro ‘EQ’
+   16 | #define EQ(name, got, want) do { unsigned long long g_ = (unsigned long long)(got), w_ = (unsigned long long)(want); \
+      |                                                                               ^~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:80:29: error: ‘RQ_SET_IDLE’ undeclared (first use in this function)
+   80 |     EQ("RQ_SET_IDLE value", RQ_SET_IDLE, 0x0Au);
+      |                             ^~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:16:79: note: in definition of macro ‘EQ’
+   16 | #define EQ(name, got, want) do { unsigned long long g_ = (unsigned long long)(got), w_ = (unsigned long long)(want); \
+      |                                                                               ^~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:81:33: error: ‘RQ_SET_PROTOCOL’ undeclared (first use in this function)
+   81 |     EQ("RQ_SET_PROTOCOL value", RQ_SET_PROTOCOL, 0x0Bu);
+      |                                 ^~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:16:79: note: in definition of macro ‘EQ’
+   16 | #define EQ(name, got, want) do { unsigned long long g_ = (unsigned long long)(got), w_ = (unsigned long long)(want); \
+      |                                                                               ^~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:82:31: error: ‘RT_H2D_CLS_IF’ undeclared (first use in this function); did you mean ‘RT_H2D_CLS_DEV’?
+   82 |     EQ("RT_H2D_CLS_IF value", RT_H2D_CLS_IF, 0x21u);
+      |                               ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:16:79: note: in definition of macro ‘EQ’
+   16 | #define EQ(name, got, want) do { unsigned long long g_ = (unsigned long long)(got), w_ = (unsigned long long)(want); \
+      |                                                                               ^~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:83:29: error: ‘TRB_TRT_OUT’ undeclared (first use in this function); did you mean ‘TRB_TRT_NONE’?
+   83 |     EQ("TRB_TRT_OUT value", TRB_TRT_OUT, 2u);
+      |                             ^~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_encode.c:16:79: note: in definition of macro ‘EQ’
+   16 | #define EQ(name, got, want) do { unsigned long long g_ = (unsigned long long)(got), w_ = (unsigned long long)(want); \
+      |                                                                               ^~~
+# RESULT: DOES NOT BUILD on the base (the interface under test is absent): the failing run

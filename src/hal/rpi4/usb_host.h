@@ -607,9 +607,6 @@ void     usbh_kbd_dead(void);
 int      usbh_kbd_arm_ok(uint32_t ws, uint32_t pi);          /* 1: the room test passed (arm); 0: held (KB-6.9) */
 void     usbh_kbd_hold_poll(void);
 uint32_t usbh_kbd_led_byte(void);                            /* the LED report's byte, read when the job starts (KB-8.2) */
-void     usbh_kbd_count(uint32_t idx);                       /* a counter's increment, for the enumeration's and the job's outcomes */
-void     usbh_kbd_set(uint32_t idx, uint32_t v);
-void     usbh_kbd_publish_counts(usb_stat_t *st);            /* usbh_publish's copy of kb[] into the seqlock */
 #endif
 /* shared between usb_enum.c and usb_hub.c */
 void     usbh_op_cmd(uint32_t i, const uint32_t t[4]);
