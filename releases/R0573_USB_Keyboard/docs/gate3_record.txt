@@ -107,7 +107,11 @@ Nothing was run on a board; the sitting S3a is his.
   /home/francesco/aminds-build/r0573-images/sitting-diskette/, outside every work tree, never committed, no ADF byte in any evidence.
   Boot 1 kernel8-r0573-s3a-f/ (r0573_s3a_f.log), boot 2 kernel8-r0573-s3a-p/ (r0573_s3a_p.log); rollback kernel8-r0572-shipped. The two boots may join R0572's visit if it has not been held (his choice).
 
-12. VERIFY (AT-7): section 13 of this record, written after it ends.
+12. VERIFY (AT-7), clean clone of the Gate 3 head under nice -n 19 and flock -x /home/francesco/aminds-build/.timing.lock, default build type (the precedent), TMPDIR=/home/francesco/aminds-build/tmp
+  ATTEMPT 1 (clone of fac0ea85; log /home/francesco/aminds-build/r0573-verify1.log): STOPPED at R0567's T-STRUCT row (a) after 32,615 [PASS]: check_usbp_structure.sh did not know R0573's layer (the board CMakeLists'
+  seventeenth-layer patch and main.c's AM_CORES_USB_KBD blocks): "BAD src/hal/rpi4/main.c ... BAD src/hal/rpi4/CMakeLists.txt: R0572's declared patch does not reverse-apply". It passed in no earlier run because
+  the AT-4 sweep had not run it. FIXED where it lives (R0567's check amended by name, as R0568's check_usbh_structure.sh was): PASS. grep shows these three files are the only users of the layers.
+  ATTEMPT 2: see below (written when it ends).
 
 13. OPEN QUESTIONS FOR FRANCESCO (exact wording; none stops Gate 3)
   Q-I6  "La verifica I6 della specifica (KB-13.5), come e' scritta, darebbe FAIL a una tastiera sana subito dopo lo scollegamento: il lettore la valuta solo quando la riga dopo ha gli stessi mount, unmount e

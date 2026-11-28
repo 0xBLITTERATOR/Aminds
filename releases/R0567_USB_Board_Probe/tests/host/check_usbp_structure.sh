@@ -53,6 +53,33 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     # [Amended by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); spec 1.1, 13: R0572's edits come off first - the board CMakeLists' by its
     #  pinned declared patch (r0542_frozen_view.py's undo_r0572, the sixteenth layer), am_fb_rpi4.c and .h by their AM_EXT_DRIVES OFF view (off_r0571, the same resolution as main.c's) - so that (a)
     #  compares R0567's own blocks with B as before.]
+    # [Amended by R0573 (ADR-0090 A3, ADR-0093), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); spec KB-3.1: R0573 is the latest layer (the seventeenth), so its pinned declared patch
+    #  (r0542_frozen_view.py's undo_r0573, the board CMakeLists) comes off FIRST, before R0572's, and its #ifdef AM_CORES_USB_KBD blocks in main.c are resolved OFF (the #else text stands: the base's), as
+    #  R0568's check_usbh_structure.sh (a) does; found by R0573's full verify, which stopped here. Nothing else about the row changes.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0573(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: R0573's declared patch does not reverse-apply"; continue; }
+    fi
+    if [ "${f}" = src/hal/rpi4/main.c ]; then
+        python3 -I -B - "${X}/cur" <<'PYK' || { echo "BAD ${f}: R0573's KBD OFF view cannot be made"; continue; }
+import re, sys
+c = open(sys.argv[1], encoding="utf-8").read().split("\n"); o = []; st = []
+for l in c:
+    m = re.match(r"^\s*#\s*(ifdef|ifndef|if|else|endif)\b\s*(.*)$", l)
+    if m:
+        k, a = m.group(1), m.group(2).strip()
+        if k in ("ifdef", "ifndef", "if"): st.append([k == "ifdef" and a.split()[0] == "AM_CORES_USB_KBD" if a else False, False])
+        elif k == "else" and st: st[-1][1] = True
+        if k == "endif" and st:
+            x = st.pop()
+            if x[0]: continue
+        if k in ("ifdef", "ifndef", "if") and st[-1][0]: continue
+        if k == "else" and st and st[-1][0]: continue
+    if any(x[0] and not x[1] for x in st): continue
+    o.append(l)
+open(sys.argv[1], "w", encoding="utf-8").write("\n".join(o))
+PYK
+    fi
     if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
         python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0572(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
             || { echo "BAD ${f}: R0572's declared patch does not reverse-apply"; continue; }
