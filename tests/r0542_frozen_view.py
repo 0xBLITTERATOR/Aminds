@@ -537,7 +537,7 @@ R0575_DECLARED = {   # [ADR-0086 Amendment A5 (R0575), RATIFIED by Francesco 202
     #  EIGHTEENTH LAYER, the very first - R0575's patches come off before R0573's and R0572's, zero fuzz, so the file they hand on is B's. They must be RE-CUT in any commit that edits either file
     #  (recut_declared_r0575.sh --pin), and the pins move with them.]
     "src/hal/rpi4/am_fb_rpi4.c": "f2e3b8be746a155bf7a26e1fa9808f431ac199b6cef9ecfc2f106bf2a4a71038",
-    "src/hal/rpi4/am_fb_rpi4.h": "63883ed08e64a8af5d67679f1ab68253d404dd1824da728d965bebcb5fec87f6",
+    "src/hal/rpi4/am_fb_rpi4.h": "8c8a482a352a9dec5a08f52b4264d442f6e7f56988ef34ad9f8c094cfdb3eb53",
 }
 
 

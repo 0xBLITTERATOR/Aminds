@@ -1,5 +1,5 @@
 diff --git a/src/hal/rpi4/am_fb_rpi4.h b/src/hal/rpi4/am_fb_rpi4.h
-index b417bc8..9d219c0 100644
+index b417bc8..a53dac3 100644
 --- a/src/hal/rpi4/am_fb_rpi4.h
 +++ b/src/hal/rpi4/am_fb_rpi4.h
 @@ -103,20 +103,33 @@
@@ -71,12 +71,12 @@ index b417bc8..9d219c0 100644
 +_Static_assert(AM_FB_PANEL_TOP / 2u + AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE >= AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE
 +               && (AM_FB_PANEL_TOP + AM_FB_PANEL_H - 1u) / 2u < AM_CHIPSET_PAL_STD_WINDOW_LINES, "R0575 A5: the panel lies inside the display window (lines 104..239)");
 +_Static_assert(AM_FB_PANEL_BYTES == AM_FB_PANEL_W * (AM_FB_PANEL_H / 2u), "R0575 A5: the buffer holds H / 2 index rows");
-+_Static_assert(AM_FB_PANEL_W <= AM_FB_RPI4_REQ_WIDTH_STD, "R0575 A5: the panel fits the 640 fallback grant");
++_Static_assert(AM_FB_PANEL_W <= AM_FB_RPI4_REQ_WIDTH_STD, "R0575 A5: the panel fits the fallback grant (the standard window width)");
 +_Static_assert(AM_FB_PANEL_TEXT_IDX0 == AM_FB_PANEL_PAD / 2u && 2u * (AM_FB_PANEL_TEXT_IDX0 + AM_FB_PANEL_ROWPX) + (AM_FB_PANEL_ROWS - 2u) * AM_FB_PANEL_ROWPX == AM_FB_PANEL_IDX_H,
 +               "R0575 A5: the ownership of the index rows covers every one exactly once (12 + 14 x 8 + 12)");
 +_Static_assert(AM_FB_PANEL_W == AM_FB_RPI4_REQ_WIDTH_STD && AM_FB_PANEL_H == 272u && AM_FB_PANEL_TOP == 120u && AM_FB_PANEL_IDX_H == 136u && AM_FB_PANEL_BYTES == 87040u
 +               && AM_FB_PANEL_COLS == 78u && AM_FB_PANEL_BORDER == 2u && AM_FB_PANEL_MARGIN == 6u && AM_FB_PANEL_FRAME == AM_FB_PANEL_FG,
-+               "R0575 A5: the literal pins of his numbers (640 x 272, P_TOP 120, 136 index rows, 87,040 B, 78 columns, a 2-pixel white border, a 6-pixel margin)");
++               "R0575 A5: the literal pins of his numbers (the standard window wide, 272 high, P_TOP 120, 136 index rows, 87,040 B, 78 columns, a 2-pixel white border, a 6-pixel margin)");
 +
  /*
   * The panel's state (spec 6.4). Declared here (C-11: am_fb_rpi4_t holds a pointer to it, and this driver does not depend on the menu
