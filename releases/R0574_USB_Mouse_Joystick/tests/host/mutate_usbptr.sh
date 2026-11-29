@@ -26,6 +26,7 @@ mkdir -p "${TREE}"
 (cd "${SRC}" && git archive HEAD | tar -x -C "${TREE}") || exit 2
 cp -a "${SRC}/releases/R0574_USB_Mouse_Joystick/tests/." "${TREE}/releases/R0574_USB_Mouse_Joystick/tests/" || exit 2
 cp -a "${SRC}/releases/R0573_USB_Keyboard/tests/." "${TREE}/releases/R0573_USB_Keyboard/tests/" || exit 2
+find "${TREE}" -type f -exec touch {} +   # git archive stamps the commit time: older than a reused build directory's objects, which would then be kept stale (R0573 found the same)
 echo "=== mutate_usbptr.sh: scratch tree ${TREE} ($(cd "${SRC}" && git rev-parse --short HEAD) + the working tree's R0574 and R0573 tests/), host build ${W}/hb ==="
 export R0574_TREE="${TREE}" R0574_W="${W}" R0574_ONLY="${ONLY}"
 exec python3 -I -B - <<'PY'

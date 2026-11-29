@@ -798,6 +798,7 @@ static void int_deliver_now(int s, int dci)
     if (d < 0 || !fk_is_kbd_dev(d) || !e->td_set || e->state != 1 || !fu_devs[d].connected || !fu_devs[d].enabled) return;
     r = fu_dev_report(d, dci / 2, buf, e->mps, &len);
     if (r == 0) return;
+    if (r == -2) { e->td_set = 0; ev_xfer(e->td, CC_MISSED, e->mps, (uint32_t)s, (uint32_t)dci); return; }   /* R0574 Gate 3 (Q46): counted only, the endpoint keeps running */
     if (r < 0) { ep_set(s, dci, 2); e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci); return; }
     t2 = d32(e->td + 8u) & 0x1FFFFu;
     b = (uint64_t)d32(e->td + 4u) << 32 | d32(e->td);
@@ -870,6 +871,7 @@ static void ctl_tick(void)
             } else {
                 int r = fu_dev_report(d, dci / 2, buf, e->mps, &len);
                 if (r == 0) continue;
+                if (r == -2) { e->td_set = 0; ev_xfer(e->td, CC_MISSED, e->mps, (uint32_t)s, (uint32_t)dci); continue; }   /* R0574 Gate 3 (Q46): counted only, the endpoint keeps running */
                 if (r < 0) { ep_set(s, dci, 2); e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci); continue; }
             }
             {

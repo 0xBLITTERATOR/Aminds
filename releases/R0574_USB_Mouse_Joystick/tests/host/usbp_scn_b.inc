@@ -252,6 +252,15 @@ static void scn_arm_e16_pad(void)
     CHK(ar_held == 1 && ar_armed == 0 && ar_hold == 1u, "pad mounted at free 2 (7 less the attach frame): held %d armed %d pd_hold %u (want 1, 0, 1: need 5 at E16)", ar_held, ar_armed, ar_hold);
     CHK(ppipe() != NULL && ppipe()->armed == 1 && ppipe()->held == 0, "the held pad pipe was not armed after core 0 started reading");
 }
+static void scn_arm_missed_mouse(void)       /* the CC_MISSED re-arm (usb_enum.c): counted only, no halt; the arm decision still applies */
+{
+    fu_scenario_t sc; step_t st[1] = { { 0 } };
+    base(&sc); add(&sc, DK_MOUSE, 1, 300); sc.int_miss_kind = DK_MOUSE; sc.int_miss_ms = 900;
+    sc.run_ms = 6000; live_ms = 3000u; ready_ms = 3300u; ar_filled = ar_sampled = 0; ar_target = 12u; ar_fill_ms = 800u; ar_pad = 0; per_step = ar_monitor;
+    run(&sc, st, 0); wire_checks_x(0); live_ms = 0u;
+    CHK(ar_held == 1 && ar_armed == 0 && ar_hold == 1u, "mouse after a Missed Service Error at free 12: held %d armed %d pt_hold %u (want 1, 0, 1: need 15 at the re-arm)", ar_held, ar_armed, ar_hold);
+    CHK(mpipe() != NULL && mpipe()->armed == 1 && mpipe()->held == 0 && PT(TP_UNMOUNT) == 0u, "the held mouse pipe was not armed after core 0 started reading (or it was unmounted)");
+}
 static void scn_arm_epreset_mouse(void)
 {
     ar_case(0, 12u, 800u, 1);
@@ -584,7 +593,7 @@ static const scn_t SCNB[] = {
     { "park_press", "MJ-8.10, FP10, FP34", scn_park_press }, { "park_release", "MJ-8.10, FP10 (the release case)", scn_park_release }, { "park_ca", "MJ-8.2 C-A, FP34 (the seam)", scn_park_ca }, { "mouse_report_at_17", "N-3: the reserve is for the timed duties only (R7)", scn_mouse_report_at_17 },
     { "pad_room_2", "MJ-8.5 (b), FP10", scn_pad_room_2 }, { "pad_room_7", "MJ-8.5 (b)", scn_pad_room_7 },
     { "park_two_ifs", "MJ-8.10 (2), R-USB-PTR-MULTI (pt_lost)", scn_park_two_ifs }, { "park_resume_same_step", "MJ-8.10 (3) (fed by hold_poll only)", scn_park_resume_same_step },
-    { "arm_e16_mouse", "MJ-8.2 (E16)", scn_arm_e16_mouse }, { "arm_e16_pad", "MJ-8.2 (E16)", scn_arm_e16_pad }, { "arm_epreset_mouse", "MJ-8.2 (J_EPRESET re-arm)", scn_arm_epreset_mouse },
+    { "arm_e16_mouse", "MJ-8.2 (E16)", scn_arm_e16_mouse }, { "arm_e16_pad", "MJ-8.2 (E16)", scn_arm_e16_pad }, { "arm_epreset_mouse", "MJ-8.2 (J_EPRESET re-arm)", scn_arm_epreset_mouse }, { "arm_missed_mouse", "MJ-8.2 (CC_MISSED re-arm)", scn_arm_missed_mouse },
     { "arm_pad_7", "MJ-8.2 (the arm test per kind)", scn_arm_pad_7 }, { "arm_mouse_12", "MJ-8.2 (the arm test per kind)", scn_arm_mouse_12 },
     { "edge_drop", "FP11, R-USB-PTR-DROP", scn_edge_drop }, { "drop_keeps_kbd_unit", "FP13, MJ-8.3", scn_drop_keeps_kbd_unit },
     { "park_then_rule1", "FP33 (rule 1 unmount: no ghost press)", scn_park_then_rule1 }, { "park_then_dead", "MJ-8.8, MJ-8.10 (5)", scn_park_then_dead },

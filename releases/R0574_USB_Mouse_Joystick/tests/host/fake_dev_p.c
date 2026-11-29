@@ -279,6 +279,10 @@ int fu_dev_report(int d, int ep, uint8_t *buf, uint32_t mps, uint32_t *len)
     if (fu_devs[d].cfg == 0) return 0;
     if (is_scripted(fu_devs[d].kind)) {                /* R0573: only the scripted reports; the device NAKs (keeps its report) until a TD is armed (R0574: the mouse and the pad too) */
         fk_rep_t *r;
+        if (ep == 1 && fu_sc->int_miss_kind == fu_devs[d].kind && fu_sc->int_miss_ms != 0 && !fu_devs[d].missed_done && ms >= (uint64_t)fu_sc->int_miss_ms) {
+            fu_devs[d].missed_done = 1;               /* R0574 Gate 3 (Q46): a Missed Service Error, the toggle untouched (the TD was skipped, not run) */
+            return -2;
+        }
         if (ep == 1 && fu_sc->int_err_kind == fu_devs[d].kind && fu_sc->int_err_ms != 0 && fu_devs[d].int_errs < fu_sc->int_err_n && ms >= (uint64_t)fu_sc->int_err_ms) {
             fu_devs[d].int_errs++;                    /* a Transaction Error on this interrupt IN, the device left at DATA1 (as R0568's model) */
             fu_devs[d].toggle[ep] = 1;

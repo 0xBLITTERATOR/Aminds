@@ -88,6 +88,7 @@ typedef struct {
     /* Gate 3's second batch (spec 11.3 N4-N32), each a mechanism of 11.1 */
     int rd_stall_kind;              /* N11, N29: this kind's GET_DESCRIPTOR(HID report) STALLs */
     int tt_fail_kind;               /* N29: this kind's first GET_DESCRIPTOR(configuration) fails through the TT at its IN data stage */
+    int int_miss_kind, int_miss_ms;        /* R0574 Gate 3 (mutant Q46): this kind's interrupt IN completes ONCE with CC_MISSED (Missed Service Error, 23) from int_miss_ms: counted only, no halt (usb_enum.c) */
     int int_err_kind, int_err_n, int_err_ms;   /* N12, N30: this kind's interrupt IN ends with a Transaction Error n times from int_err_ms */
     int oc_ms, oc_port;             /* N17: over-current on the internal hub's port at this time */
     int hub_detach_ms, hub_reattach_ms;        /* N21: the internal hub leaves root port 1, and returns */
@@ -164,6 +165,7 @@ typedef struct {
     int next_report_ms;
     int cfg;
     int hubi;                               /* its hub model, for a hub */
+    int missed_done;                        /* R0574 Gate 3: the Missed Service Error was given */
     int int_errs;                           /* N12, N30: Transaction Errors given so far */
     uint64_t gone_at;
     int fold_pending;                       /* F2: departed, back at fold_back (ms) */
