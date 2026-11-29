@@ -30,6 +30,7 @@ static const char *entry(void *ctx, unsigned i) { (void)ctx; return g_names[i]; 
 static void row(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, unsigned r, char out[81], unsigned *attr)
 {
     am_dm_names_t n; n.entry = entry; n.ctx = NULL; n.foreign = "Foreign_power_on.adf";
+    memset(out, ' ', 80);   /* R0575 (ADR-0086 A5.4): the composer writes AM_DM_COLS (78) cells; cells 78 and 79 stay blank, asserted below */
     *attr = am_dm_row_text(hv, v, ans, &n, r, out);
     out[80] = '\0';
 }
@@ -186,7 +187,8 @@ int main(void)
         h.state = AM_DM_OPEN; h.cursor = 12; h.awaiting = 0; h.status = AM_DM_ST_NONE;
         row(&h, &v, AM_DM_OUT_NONE, 0, out, &attr);
         CHECK(starts(out, " DF0: choose a diskette") && attr == AM_DM_ATTR_TEXT, "row 0: the title, TEXT");
-        CHECK(strncmp(out + 73, "13/256", 6) == 0 && out[78] == '6' && out[79] == ' ', "row 0: the position 13/256 right-aligned to cell 78 ('%.10s')", out + 70);
+        /* R0575 (ADR-0086 A5.4): the count ends at cell 76 (AM_DM_COUNT_LAST), was cell 78 of 80: out + 73 / out[78] / out[79]. */
+        CHECK(strncmp(out + 71, "13/256", 6) == 0 && out[76] == '6' && out[77] == ' ' && out[78] == ' ' && out[79] == ' ', "row 0: the position 13/256 right-aligned to cell 76 ('%.10s')", out + 68);
         row(&h, &v, AM_DM_OUT_NONE, 1, out, &attr);
         CHECK(starts(out, "DF0: Disk_003.adf") && blank_from(out, 17), "row 1: DF0: <name> (CATALOGUED)");
         row(&h, &v, AM_DM_OUT_NONE, 2, out, &attr); CHECK(attr == AM_DM_ATTR_RULE && blank_from(out, 0), "row 2: a separator");
@@ -234,22 +236,28 @@ int main(void)
         }
         SECTION("N-8: the first render after an open draws view.place, not the stale cursor");
         h.status = AM_DM_ST_NONE; h.awaiting = 1; h.cursor = 200; v.place = 3;
-        row(&h, &v, AM_DM_OUT_NONE, 0, out, &attr); CHECK(strncmp(out + 74, "4/256", 5) == 0, "the title shows 4/256 (place 3)");
+        row(&h, &v, AM_DM_OUT_NONE, 0, out, &attr); CHECK(strncmp(out + 72, "4/256", 5) == 0, "the title shows 4/256 (place 3)");   /* R0575: was out + 74 (cell 78 of 80) */
         row(&h, &v, AM_DM_OUT_NONE, 6, out, &attr); CHECK(attr == AM_DM_ATTR_BAR && starts(out + 2, "Disk_003.adf"), "the bar on entry 3");
         SECTION("a name too wide for its row is cut, its last shown cell the substitute (6.1)");
         h.awaiting = 0;
         memset(g_names[7], 'N', 63); g_names[7][63] = '\0';
-        memset(g_names[8], 'M', 78); g_names[8][78] = '\0';   /* R0569 (ADR-0086 A2.3): a list row holds 78 characters whole */
+        memset(g_names[8], 'M', 78); g_names[8][78] = '\0';   /* R0569 (ADR-0086 A2.3): a list row held 78 characters whole; R0575 (A5.4): it holds 76, so this one is cut */
+        memset(g_names[9], 'K', 76); g_names[9][76] = '\0';
         v.busy = 1; v.current = 7;
         row(&h, &v, AM_DM_OUT_NONE, 1, out, &attr);
-        CHECK(starts(out, "DF0: empty - NNN") && (unsigned char)out[61] == AM_DM_CELL_CUT && starts(out + 62, " is being inserted") && out[79] == 'd',
-              "the drive row: 13 + 48 + the cut mark + 18 = 80 cells");
+        /* R0575 (ADR-0086 A5.4): 13 + 46 + the cut mark + 18 = 78 cells; was out[61] the substitute, " is being inserted" at out + 62, out[79] == 'd' (80 cells) */
+        CHECK(starts(out, "DF0: empty - NNN") && (unsigned char)out[59] == AM_DM_CELL_CUT && starts(out + 60, " is being inserted") && out[77] == 'd' && out[78] == ' ' && out[79] == ' ',
+              "the drive row: 13 + 46 + the cut mark + 18 = 78 cells");
         h.cursor = 7; v.busy = 0;
         row(&h, &v, AM_DM_OUT_NONE, 10, out, &attr);
-        CHECK(out[2] == 'N' && out[64] == 'N' && out[65] == ' ', "a list row holds a 63-character name whole (2 + 63 <= 80)");
+        CHECK(out[2] == 'N' && out[64] == 'N' && out[65] == ' ', "a list row holds a 63-character name whole (2 + 63 <= 78)");
         h.cursor = 8;
         row(&h, &v, AM_DM_OUT_NONE, 11, out, &attr);
-        CHECK(out[2] == 'M' && out[79] == 'M' && (unsigned char)out[79] != AM_DM_CELL_CUT, "a list row holds a 78-character name whole (ADR-0086 A2.3: 2 + 78 <= 80)");
+        /* R0575 (ADR-0086 A5.4): a 78-character name is now cut: its first 75 bytes in cells 2..76 and the substitute in cell 77. Was: out[2] == 'M' && out[79] == 'M' (whole, 2 + 78 <= 80). */
+        CHECK(out[2] == 'M' && out[76] == 'M' && (unsigned char)out[77] == AM_DM_CELL_CUT && out[78] == ' ' && out[79] == ' ', "a list row cuts a 78-character name: 75 bytes in cells 2..76, the substitute in cell 77 (2 + 78 > 78)");
+        h.cursor = 9;
+        row(&h, &v, AM_DM_OUT_NONE, 12, out, &attr);
+        CHECK(out[2] == 'K' && out[77] == 'K' && out[78] == ' ' && out[79] == ' ', "a list row holds a 76-character name whole (2 + 76 <= 78)");
     }
     return dm_done("T-MENU");
 }

@@ -1,6 +1,10 @@
 /*
  * test_dm_longname_look.c - R0569 T-LN-LOOK (ADR-0086 Amendment A2.3, Acceptance H3; specs/long_names.txt 5.2): the list row's text.
  *
+ * R0575 (ADR-0086 A5.4; spec menu_frame.txt 12.3, 13.0): the composer is now 78 cells (AM_DM_COLS). THE IDENTITY BELOW IS THE RELATION OF fr_rel.h (cells 0..77 equal; the count two cells left;
+ * names of 77..80 cells cut), not cell-for-cell equality over 80 cells; the amended assertions keep their old text in a comment. The pinned reference still composes at 80 cells (its own header is
+ * pinned beside it, spec 13.1).
+ *
  * THE REFERENCE is R0564's text code verbatim (ref/am_disk_menu_r0564.c, via ref_dm_wrap.c, symbols renamed r0564_*), pinned by
  * sha256. The new composer (src/hal/rpi4/am_disk_menu.c) is compared with it cell for cell:
  *   b. IDENTITY, exhaustive: every name length 0..78, every row 0..15, the cursor, the page, the status, the answered outcome, the
@@ -17,6 +21,7 @@
 #include "am_disk_select.h"
 #include "am_disk_menu.h"
 #include "dm_test.h"
+#include "../../../R0575_Menu_Frame/tests/host/fr_rel.h"   /* R0575 (ADR-0086 A5.4, spec 12.3): the relation of the 78-cell composer to the pinned 80-cell one */
 
 #ifndef R0569_TESTS_DIR
 #error "R0569_TESTS_DIR must name releases/R0569_Disk_Menu_Long_Names/tests/host"
@@ -71,7 +76,8 @@ static int same_row(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_out
     xa = new_row(hv, v, ans, r, a);
     xb = ref_row(hv, v, ans, r, b);
     g_compared++;
-    if (xa != xb || memcmp(a, b, 80) != 0) { g_diff++; return 0; }
+    /* R0575: was `memcmp(a, b, 80) != 0` (all 80 cells equal); now the relation of spec 12.3, with cells 78 and 79 of the new row untouched (the 0x55 canary) */
+    if (xa != xb || !fr_rel(a, b, r, 0x55)) { g_diff++; return 0; }
     return 1;
 }
 
@@ -83,6 +89,8 @@ int main(void)
 
     SECTION("a. the pinned reference: R0564's text code, by hash");
     CHECK(dm_file_sha256_is(R0569_TESTS_DIR "/ref/am_disk_menu_r0564.c", REF_SHA256), "ref/am_disk_menu_r0564.c is the pinned copy of R0564's composer");
+    /* R0575 (ADR-0086 A5.4, spec 13.1): the pinned composer must find ITS header (c04efd0b's am_disk_menu.h, AM_DM_COLS 80) beside it, not the live one (78) */
+    CHECK(dm_file_sha256_is(R0569_TESTS_DIR "/ref/am_disk_menu.h", "02b58d4b2c343a97336fe86b9cdf0138e1c8051724a1efbf04bcf5e260f5f9c3"), "ref/am_disk_menu.h is the pinned header of R0564's composer (AM_DM_COLS 80)");
 
     SECTION("b. IDENTITY: every name of 0..78 characters, every row, every state, equal to R0564's");
     {
@@ -135,38 +143,42 @@ int main(void)
                     for (r = 3; r <= 12u; r++) {
                         unsigned idx = (cu / AM_DM_PAGE) * AM_DM_PAGE + (r - 3u);
                         char a[80], b[80];
-                        unsigned xa = new_row(&hv, &v, AM_DM_OUT_NONE, r, a), xb = ref_row(&hv, &v, AM_DM_OUT_NONE, r, b);
-                        if (idx >= count) { if (!is_blank(a, 80) || memcmp(a, b, 80) != 0) row_bad++; continue; }
+                        unsigned xa;
+                        memset(a, 0x55, sizeof a);   /* R0575: the canary of cells 78 and 79 */
+                        xa = new_row(&hv, &v, AM_DM_OUT_NONE, r, a), xb = ref_row(&hv, &v, AM_DM_OUT_NONE, r, b);
+                        if (idx >= count) { if (!is_blank(a, 78) || a[78] != 0x55 || !fr_rel(a, b, r, 0x55)) row_bad++; continue; }   /* R0575: was is_blank(a, 80) && memcmp(a, b, 80) */
                         nrows++;
                         if (!is_blank(a, 2)) blank_bad++;
-                        if (memcmp(a + 2, g_names[idx], 77) != 0) body_bad++;
-                        if ((unsigned char)a[79] != AM_DM_CELL_CUT) mark_bad++;
+                        if (memcmp(a + 2, g_names[idx], 75) != 0) body_bad++;                     /* R0575: was 77 bytes in cells 2-78 */
+                        if ((unsigned char)a[77] != AM_DM_CELL_CUT) mark_bad++;                    /* was cell 79 */
                         if (xa != ((idx == cu) ? AM_DM_ATTR_BAR : AM_DM_ATTR_TEXT) || xa != xb) attr_bad++;
-                        if (memcmp(a, b, 79) != 0 || (unsigned char)b[79] != (unsigned char)g_names[idx][77]) ref_bad++;
+                        /* R0575: was `memcmp(a, b, 79) != 0 || b[79] != g_names[idx][77]` (cells 0-78 equal, only cell 79 differs); the pinned reference still cuts at cell 79, the new row at cell 77 (spec 12.3 (iv)) */
+                        if (!fr_rel(a, b, r, 0x55) || (unsigned char)b[79] != (unsigned char)g_names[idx][77]) ref_bad++;
                     }
                 }
             }
         }
         CHECK(nrows > 1000u, "enough cut rows were examined (%u)", nrows);
         CHECK(blank_bad == 0u, "cells 0-1 are the blank cursor margin (%u bad)", blank_bad);
-        CHECK(body_bad == 0u, "cells 2-78 are the name's first 77 bytes (%u bad)", body_bad);
-        CHECK(mark_bad == 0u, "cell 79 is AM_DM_CELL_CUT (%u bad)", mark_bad);
+        CHECK(body_bad == 0u, "cells 2-76 are the name's first 75 bytes (%u bad)", body_bad);
+        CHECK(mark_bad == 0u, "cell 77 is AM_DM_CELL_CUT (%u bad)", mark_bad);
         CHECK(attr_bad == 0u, "the attribute is the bar on the cursor row and text elsewhere, as R0564's (%u bad)", attr_bad);
-        CHECK(ref_bad == 0u, "against R0564's row, cells 0-78 are equal and only cell 79 differs (%u bad)", ref_bad);
+        CHECK(ref_bad == 0u, "against R0564's row: the relation of spec 12.3 (iv): the two name cells before the substitute removed (%u bad)", ref_bad);
         CHECK(row_bad == 0u, "a list row past the last entry is blank and equal to R0564's (%u bad)", row_bad);
     }
 
-    SECTION("d. THE EDGE: 78 characters whole, 79 cut");
+    SECTION("d. THE EDGE: 76 characters whole, 77 cut (R0575; was 78 whole, 79 cut)");
     {
         am_dm_hostview_t hv; am_dm_view_t v; char a[80];
         memset(&hv, 0, sizeof hv); memset(&v, 0, sizeof v);
         v.count = 3; hv.state = AM_DM_OPEN;
-        fill_names(78); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
-        CHECK(memcmp(a + 2, g_names[0], 78) == 0 && (unsigned char)a[79] == (unsigned char)g_names[0][77], "78 characters: cells 2..79 hold the whole name, no mark");
-        fill_names(79); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
-        CHECK(memcmp(a + 2, g_names[0], 77) == 0 && (unsigned char)a[79] == AM_DM_CELL_CUT, "79 characters: the first 77 bytes, then the mark in cell 79");
+        memset(a, 0x55, sizeof a);
+        fill_names(76); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
+        CHECK(memcmp(a + 2, g_names[0], 76) == 0 && a[78] == 0x55 && a[79] == 0x55, "76 characters: cells 2..77 hold the whole name, no mark");   /* was 78 characters, cells 2..79 */
+        fill_names(77); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
+        CHECK(memcmp(a + 2, g_names[0], 75) == 0 && (unsigned char)a[77] == AM_DM_CELL_CUT, "77 characters: the first 75 bytes, then the mark in cell 77");   /* was 79: 77 bytes, cell 79 */
         fill_names(255); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 4, a);
-        CHECK(memcmp(a + 2, g_names[1], 77) == 0 && (unsigned char)a[79] == AM_DM_CELL_CUT && g_names[1][254] != '\0' && g_names[1][255] == '\0', "255 characters: cut the same way, the name itself kept whole");
+        CHECK(memcmp(a + 2, g_names[1], 75) == 0 && (unsigned char)a[77] == AM_DM_CELL_CUT && g_names[1][254] != '\0' && g_names[1][255] == '\0', "255 characters: cut the same way, the name itself kept whole");
     }
 
     SECTION("e. HIS CARD: the 31 names through the real catalogue; every page, every cursor, equal to R0564's; the record's rows");
@@ -201,19 +213,21 @@ int main(void)
         /* the record's rows (research record section 4): page 1, Workbench 1.3 in the drive, the cursor on entry 1 after Return */
         hv.cursor = 0; hv.status = AM_DM_ST_INSERTING; hv.req_index_plus1 = 1; v.busy = 0;
         (void)new_row(&hv, &v, AM_DM_OUT_NONE, 1, a);
-        CHECK(memcmp(a, "DF0: Wb13_1.adf", 15) == 0 && is_blank(a + 15, 65), "the drive row: DF0: Wb13_1.adf");
+        CHECK(memcmp(a, "DF0: Wb13_1.adf", 15) == 0 && is_blank(a + 15, 63), "the drive row: DF0: Wb13_1.adf");   /* was is_blank(a + 15, 65): 80 cells */
         (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
-        CHECK(memcmp(a, "  Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf", 73) == 0 && is_blank(a + 73, 7),
+        CHECK(memcmp(a, "  Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf", 73) == 0 && is_blank(a + 73, 5),   /* was is_blank(a + 73, 7) */
               "row 3: entry 1, Altered Beast Disk 1, 71 characters, whole (73 cells)");
         (void)new_row(&hv, &v, AM_DM_OUT_NONE, 4, a);
         CHECK(memcmp(a, "  Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 2 of 2).adf", 73) == 0, "row 4: entry 2, Altered Beast Disk 2, whole");
         (void)new_row(&hv, &v, AM_DM_OUT_NONE, 14, a);
-        CHECK(memcmp(a, "Inserting Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).a", 79) == 0 && (unsigned char)a[79] == AM_DM_CELL_CUT,
-              "the status row: Inserting + the name less its last two bytes, then the mark (R0564's cut, unchanged)");
+        /* R0575: 10 + 71 = 81 > 78: the name is cut after 67 bytes, the substitute in cell 77. Was: first 79 bytes "...(Disk 1 of 2).a" and a[79] the mark (80 cells). */
+        CHECK(memcmp(a, "Inserting Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2)", 77) == 0 && (unsigned char)a[77] == AM_DM_CELL_CUT,
+              "the status row: Inserting + the name less its last four bytes, then the mark in cell 77");
         v.busy = 1; v.current = 0;
         (void)new_row(&hv, &v, AM_DM_OUT_NONE, 1, a);
-        CHECK(memcmp(a, "DF0: empty - Altered Beast (1989)(Activision)[cr QTX][t +1 Av", 61) == 0 && (unsigned char)a[61] == AM_DM_CELL_CUT && memcmp(a + 62, " is being inserted", 18) == 0,
-              "the busy drive row for Altered Beast: 13 + 48 + the mark + 18 = 80 cells (R-DM-CUTSAME's row)");
+        /* R0575: 13 + 46 + the mark + 18 = 78 cells. Was: 61 bytes ending "[t +1 Av", the mark at cell 61, " is being inserted" from cell 62 (80 cells). */
+        CHECK(memcmp(a, "DF0: empty - Altered Beast (1989)(Activision)[cr QTX][t +1 ", 59) == 0 && (unsigned char)a[59] == AM_DM_CELL_CUT && memcmp(a + 60, " is being inserted", 18) == 0,
+              "the busy drive row for Altered Beast: 13 + 46 + the mark + 18 = 78 cells (R-DM-CUTSAME's row)");
         v.busy = 0;
         {   /* Samurai: entry 23 (index 22), page 3 (0-based 2), row 5 */
             unsigned sam = 0;
@@ -223,7 +237,7 @@ int main(void)
             (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3 + (sam % AM_DM_PAGE), a);
             CHECK(memcmp(a + 2, "Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf", 64) == 0 && a[66] == ' ', "Samurai's list row: 64 characters, whole");
             (void)new_row(&hv, &v, AM_DM_OUT_NONE, 1, a);
-            CHECK(memcmp(a, "DF0: Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf", 69) == 0 && is_blank(a + 69, 11), "the drive row: whole (5 + 64 = 69)");
+            CHECK(memcmp(a, "DF0: Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf", 69) == 0 && is_blank(a + 69, 9), "the drive row: whole (5 + 64 = 69)");   /* was is_blank(a + 69, 11) */
         }
     }
 

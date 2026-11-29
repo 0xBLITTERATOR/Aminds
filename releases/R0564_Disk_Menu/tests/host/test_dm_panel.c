@@ -7,7 +7,7 @@
  *   argv[1]: the file the closed scenarios' hashes are written to (both builds).
  *   closed: every row's bytes (hashed per scenario) equal the base's: 672 and 640 wide, LACE clear and set, both parities, short lines,
  *           the started flip mode; and the sink's on_line is the base function after every latch with the panel hidden.
- *   open  : every row equals the base function's except [px0, px1) of rows 128..383, which hold the panel's palette values; on short
+ *   open  : every row equals the base function's except [px0, px1) of rows 120..391 (R0575, ADR-0086 A5.1: was 128..383), which hold the panel's palette values; on short
  *           lines too; the bytes land in the buffer the base drew into and no other buffer changes (C-8); fc_rows_after_marker[fc.d] rises
  *           by exactly 1 per window row (C-8); the switch only at a latch, never on_frame or ctx; a grant without `fits` never switches;
  *           the stale masks (k = 1, 2, up to 8 renders between latches, each render's rows within k*c + c and 16); the latched buffer never
@@ -96,28 +96,38 @@ static void text_rows(unsigned seed)
 {
     unsigned r, c;
     for (r = 0; r < AM_FB_PANEL_ROWS; r++) {
-        char cells[80];
-        for (c = 0; c < 80u; c++) cells[c] = (char)(0x20 + ((r * 7u + c * 3u + seed) % 95u));
+        char cells[AM_FB_PANEL_COLS];   /* R0575 (ADR-0086 A5.4): was cells[80] */
+        for (c = 0; c < AM_FB_PANEL_COLS; c++) cells[c] = (char)(0x20 + ((r * 7u + c * 3u + seed) % 95u));
         am_fb_panel_set_row(&g_p, r, cells, (r == 2u || r == 13u) ? AM_FB_PANEL_ATTR_RULE : (r == 5u ? AM_FB_PANEL_ATTR_BAR : AM_FB_PANEL_ATTR_TEXT));
     }
 }
-/* the expected index byte of the panel at (text row r, index row ir, column x), from cell[] and the font table */
-static uint8_t expect_idx(const am_fb_panel_t *p, unsigned r, unsigned ir, unsigned x)
+/* R0575 (ADR-0086 A5.1, spec 2.1): the expected index byte of the panel at (index row y, column x), from cell[], attr[] and the font table. THE LAYOUT IS THE SPEC'S, written
+ * out here with its numbers (640 x 136 index rows: border 2, margin 6, text grid 78 x 16 at column 8 and index row 4); the old form took a text row and an index row of 8 and
+ * 640 columns of text. Was: expect_idx(p, r, ir, x) over 16 x 8 x 640 with no frame. */
+static uint8_t expect_idx(const am_fb_panel_t *p, unsigned y, unsigned x)
 {
-    unsigned attr = p->attr[r];
-    if (attr == AM_FB_PANEL_ATTR_RULE) return (ir == AM_FB_PANEL_RULE_IR0 || ir == AM_FB_PANEL_RULE_IR1) ? AM_FB_PANEL_RULE : AM_FB_PANEL_BG;
+    unsigned r, ir, cx;
+    if (y == 0u || y == 135u) return 1u;                      /* the top and bottom border rows: the frame colour (index 1) */
+    if (x < 2u || x >= 638u) return 1u;                       /* the border columns */
+    if (y <= 3u || (y >= 132u && y <= 134u)) return 0u;      /* the margin rows */
+    if (x < 8u || x >= 632u) return 0u;                       /* the margin columns */
+    r = (y - 4u) / 8u; ir = (y - 4u) % 8u; cx = x - 8u;
     {
-        uint8_t bits = am_menu_font_glyph((uint8_t)p->cell[r][x / 8u])[ir];
-        int on = (bits >> (7u - (x % 8u))) & 1u;
-        if (attr == AM_FB_PANEL_ATTR_BAR) return on ? AM_FB_PANEL_BG : AM_FB_PANEL_BAR;
-        return on ? AM_FB_PANEL_FG : AM_FB_PANEL_BG;
+        unsigned attr = p->attr[r];
+        if (attr == AM_FB_PANEL_ATTR_RULE) return (ir == AM_FB_PANEL_RULE_IR0 || ir == AM_FB_PANEL_RULE_IR1) ? AM_FB_PANEL_RULE : AM_FB_PANEL_BG;
+        {
+            uint8_t bits = am_menu_font_glyph((uint8_t)p->cell[r][cx / 8u])[ir];
+            int on = (bits >> (7u - (cx % 8u))) & 1u;
+            if (attr == AM_FB_PANEL_ATTR_BAR) return on ? AM_FB_PANEL_BG : AM_FB_PANEL_BAR;
+            return on ? AM_FB_PANEL_FG : AM_FB_PANEL_BG;
+        }
     }
 }
 static int buffer_matches_cells(const am_fb_panel_t *p, unsigned b)
 {
-    unsigned r, ir, x;
-    for (r = 0; r < AM_FB_PANEL_ROWS; r++) for (ir = 0; ir < AM_FB_PANEL_ROWPX; ir++) for (x = 0; x < AM_FB_PANEL_W; x++)
-        if (p->buf[b][(r * AM_FB_PANEL_ROWPX + ir) * AM_FB_PANEL_W + x] != expect_idx(p, r, ir, x)) return 0;
+    unsigned y, x;
+    for (y = 0; y < 136u; y++) for (x = 0; x < 640u; x++)
+        if (p->buf[b][(size_t)y * 640u + x] != expect_idx(p, y, x)) return 0;
     return 1;
 }
 
@@ -203,11 +213,13 @@ static void open_tests(void)
         CHECK(s.ctx == (void *)&fb, "%s ctx untouched", what);
         CHECK(fb.panel_top_x == (AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X), "%s panel_top_x shown", what);
         for (v = 100u; v < 245u; v += 7u) { open_line_case(&fb, &s, v, 908u, draw_buf, what); }
+        open_line_case(&fb, &s, 104u, 908u, draw_buf, what);   /* R0575 (A5.1): the panel's first machine line (was 108) */
+        open_line_case(&fb, &s, 239u, 908u, draw_buf, what);   /* its last (was 235) */
         open_line_case(&fb, &s, 108u, 260u, draw_buf, what);   /* a short line (n = 18 at margin 16): the panel whatever n */
         open_line_case(&fb, &s, 200u, 600u, draw_buf, what);   /* short, n inside the panel */
         open_line_case(&fb, &s, 235u, 0u, draw_buf, what);     /* no units: the base draws black; the panel still drawn */
-        open_line_case(&fb, &s, 236u, 908u, draw_buf, what);   /* below the panel (row 384..): nothing changes */
-        open_line_case(&fb, &s, 107u, 908u, draw_buf, what);   /* above it */
+        open_line_case(&fb, &s, 240u, 908u, draw_buf, what);   /* below the panel (row 392..): nothing changes (R0575: was 236) */
+        open_line_case(&fb, &s, 103u, 908u, draw_buf, what);   /* above it (was 107) */
         am_fb_panel_hide(&g_p);
         am_fb_rpi4_panel_latch(&fb);
         CHECK(s.on_line == fb.panel_line_closed && fb.panel_top_x == 0u, "%s hidden at the next latch: the base function again", what);
@@ -252,11 +264,11 @@ static void open_tests(void)
                 seed = seed * 1103515245u + 12345u;
                 c = 1u + (seed >> 16) % ((seed >> 8) % 5u == 0u ? 11u : 3u);    /* a cursor move (2), a page change (11), ... */
                 for (nch = 0; nch < c; nch++) {
-                    char cells[80]; unsigned x;
+                    char cells[AM_FB_PANEL_COLS]; unsigned x;   /* R0575 (ADR-0086 A5.4): was cells[80], % 80u */
                     seed = seed * 1103515245u + 12345u;
                     rr = (seed >> 16) % 16u;
-                    memcpy(cells, g_p.cell[rr], 80); cells[(seed >> 4) % 80u] = (char)(0x21 + (seed >> 24) % 90u);
-                    for (x = 0; x < 80u; x++) (void)x;
+                    memcpy(cells, g_p.cell[rr], AM_FB_PANEL_COLS); cells[(seed >> 4) % AM_FB_PANEL_COLS] = (char)(0x21 + (seed >> 24) % 90u);
+                    for (x = 0; x < AM_FB_PANEL_COLS; x++) (void)x;
                     am_fb_panel_set_row(&g_p, rr, cells, g_p.attr[rr]);
                 }
                 drawn = am_fb_panel_render(&g_p);

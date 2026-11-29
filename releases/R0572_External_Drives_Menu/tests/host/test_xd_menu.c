@@ -13,6 +13,7 @@
 #include "am_disk_menu.h"
 #define DM_WITH_SHA256
 #include "dm_test.h"
+#include "../../../R0575_Menu_Frame/tests/host/fr_rel.h"   /* R0575 (ADR-0086 A5.4, spec 12.3): the relation of the 78-cell composer to the pinned 80-cell one */
 
 #ifndef R0572_TESTS_DIR
 #error "R0572_TESTS_DIR must name releases/R0572_External_Drives_Menu/tests/host"
@@ -243,14 +244,16 @@ static void t_keys(void)
 }
 
 /* ============================================================ the oracle (the spec's 2.1-2.7) */
-static void put(char *o, unsigned at, const char *s) { unsigned i; for (i = 0; s[i] != '\0' && at + i < 80u; i++) o[at + i] = s[i]; }
+/* R0575 (ADR-0086 A5.4): the grid is XW = AM_DM_COLS = 78 cells; this file's width was the literal 80. Each amended line carries its old text. */
+#define XW 78u
+static void put(char *o, unsigned at, const char *s) { unsigned i; for (i = 0; s[i] != '\0' && at + i < XW; i++) o[at + i] = s[i]; }   /* was at + i < 80u */
 static void put3(char *o, const char *pre, const char *name, const char *post)
 {
     unsigned lp = (unsigned)strlen(pre), ln = (unsigned)strlen(name), lq = (unsigned)strlen(post), at;
     put(o, 0, pre); at = lp;
-    if (lp + ln + lq <= 80u) { put(o, at, name); at += ln; }
+    if (lp + ln + lq <= XW) { put(o, at, name); at += ln; }   /* was <= 80u */
     else {
-        unsigned room = (lp + lq < 80u) ? 80u - lp - lq : 0u, i;
+        unsigned room = (lp + lq < XW) ? XW - lp - lq : 0u, i;   /* was 80u */
         if (room > 0u) { for (i = 0; i + 1u < room; i++) o[at++] = name[i]; o[at++] = (char)AM_DM_CELL_CUT; }
     }
     put(o, at, post);
@@ -296,7 +299,7 @@ static unsigned oracle(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_
             unsigned n = (count == 0u) ? 0u : cursor + 1u, d = 0, x; char s[16];
             snprintf(s, sizeof s, "%u/%u", n, count);
             for (x = 0; s[x]; x++) d++;
-            for (x = 0; x < d; x++) out[78u - (d - 1u - x)] = s[x];
+            for (x = 0; x < d; x++) out[XW - 2u - (d - 1u - x)] = s[x];   /* was out[78u - ...]: the count ends at cell 76 */
         }
         span[0] = 11u * t; span[1] = 11u * t + 11u;
         return AM_DM_ATTR_TEXT;
@@ -359,6 +362,7 @@ static unsigned comp(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_ou
 {
     am_dm_span_t sp; unsigned a;
     sp.c0 = 0xEEu; sp.c1 = 0xEEu;
+    memset(out, ' ', 80);   /* R0575: the composer writes 78 cells; cells 78 and 79 stay blank, asserted by every 80-cell comparison below */
     a = am_dm_row_text(hv, v, ans, aux, &g_n, row, out, &sp);
     span[0] = sp.c0; span[1] = sp.c1;
     return a;
@@ -400,7 +404,7 @@ static void t_rows(void)
     }
     hv.tab = 0;
     ga = comp(&hv, &v, AM_DM_OUT_NONE, 0, 0, got, gs);
-    CHECK(memcmp(got + 72, "    5/12", 8) == 0 || memcmp(got + 72, "   5/12", 7) == 0, "the position 5/12 ends at cell 78 for the selected connected tab ('%.8s')", got + 72);
+    CHECK(memcmp(got + 70, "   5/12", 7) == 0 && got[77] == ' ' && got[78] == ' ' && got[79] == ' ', "the position 5/12 ends at cell 76 for the selected connected tab ('%.8s')", got + 70);   /* was got + 72, cell 78 */
     hv.tab = 3;
     ga = comp(&hv, &v, AM_DM_OUT_NONE, 0, 0, got, gs);
     CHECK(memcmp(got + 44, "                                ", 28) == 0, "an unconnected selected tab: no position (cells 44..71 blank); 72..79:");
@@ -408,11 +412,11 @@ static void t_rows(void)
     {
         am_dm_view_t e = mkview(0, 0); hv.tab = 0; hv.awaiting = 0; hv.cursor = 0;
         ga = comp(&hv, &e, AM_DM_OUT_NONE, 0, 0, got, gs);
-        CHECK(memcmp(got + 76, "0/0", 3) == 0 || got[78] == '0', "an empty catalogue: 0/0 ending at cell 78");
+        CHECK(memcmp(got + 74, "0/0", 3) == 0 && got[76] == '0', "an empty catalogue: 0/0 ending at cell 76");   /* was got + 76 / got[78] */
         {
             am_dm_view_t b = mkview(256, 0); hv.cursor = 255;
             ga = comp(&hv, &b, AM_DM_OUT_NONE, 0, 0, got, gs);
-            CHECK(memcmp(got + 72, "256/256", 7) == 0 && got[79] == ' ', "256/256 in cells 72..78");
+            CHECK(memcmp(got + 70, "256/256", 7) == 0 && got[77] == ' ' && got[79] == ' ', "256/256 in cells 70..76");   /* was cells 72..78 */
         }
     }
 
@@ -459,11 +463,11 @@ static void t_rows(void)
     memset(&hv, 0, sizeof hv); hv.state = AM_DM_OPEN; hv.cursor = 0; hv.tab = 0;
     mkname(g_names[4], 4, 100);
     (void)comp(&hv, &v, AM_DM_OUT_NONE, 0, 3 + 4, got, gs);
-    CHECK(memcmp(got, "  ", 2) == 0 && memcmp(got + 2, g_names[4], 80 - 2 - 10 - 1) == 0 && (unsigned char)got[69] == 0x7Fu && memcmp(got + 70, "  (in DF1)", 10) == 0,
-          "a 100-char name with the mark: 67 name cells, the substitute at cell 69, the mark at 70..79");
+    CHECK(memcmp(got, "  ", 2) == 0 && memcmp(got + 2, g_names[4], (size_t)XW - 2 - 10 - 1) == 0 && (unsigned char)got[67] == 0x7Fu && memcmp(got + 68, "  (in DF1)", 10) == 0,
+          "a 100-char name with the mark: 65 name cells, the substitute at cell 67, the mark at 68..77");   /* was 67 cells, cell 69, 70..79 */
     v.u[1].drive = AM_DM_DRIVE_EMPTY;
     (void)comp(&hv, &v, AM_DM_OUT_NONE, 0, 3 + 4, got, gs);
-    CHECK(memcmp(got + 2, g_names[4], 77) == 0 && (unsigned char)got[79] == 0x7Fu, "without the mark: 77 name cells, the substitute at cell 79 (R0569's cut)");
+    CHECK(memcmp(got + 2, g_names[4], 75) == 0 && (unsigned char)got[77] == 0x7Fu, "without the mark: 75 name cells, the substitute at cell 77 (R0569's cut at 78 cells)");   /* was 77 cells, cell 79 */
     snprintf(g_names[4], sizeof g_names[4], "Disk_004.adf");
 
     SECTION("T-XD-ROWS: every status text of 2.6 (literal), on the request's tab, and blank elsewhere");
@@ -567,6 +571,8 @@ static void t_ident(void)
     unsigned li, di, st, oi, r, busy, aw, cur, bad = 0, n = 0;
     SECTION("T-XD-IDENT: rows 1-14 of tab DF0 with an empty other-tab view equal R0569's composer cell for cell (the declared differences excepted)");
     CHECK(dm_file_sha256_is(R0572_TESTS_DIR "/ref/am_disk_menu_r0569.c", REF_SHA256), "the pinned copy of R0569's am_disk_menu.c");
+    /* R0575 (ADR-0086 A5.4, spec 13.1): the pinned composer includes "am_disk_menu.h", which resolved to the LIVE header; after A5 that would compose at 78 cells and make this identity vacuous. The header of the commit the .c is a copy of (939e18d7) is pinned beside it and found first. */
+    CHECK(dm_file_sha256_is(R0572_TESTS_DIR "/ref/am_disk_menu.h", "4ed65aa62cc3c6f33ad15427f4bec6d29c230f83e5fe300c5fd6ac2bc49925a9"), "the pinned header beside it (939e18d7's am_disk_menu.h, AM_DM_COLS 80)");
     for (li = 0; li < sizeof lens / sizeof lens[0]; li++) {
         unsigned L = lens[li], i;
         char *f = (char *)malloc(300);
@@ -588,7 +594,8 @@ static void t_ident(void)
                 ra = r0569_am_dm_row_text(&rh, &rv, outs[oi], &g_n, r, rc);
                 n++;
                 if (ga != ra || gs[0] != 0u || gs[1] != 0u) same = 0;
-                for (c = 0; c < 80u; c++) if (gc[c] != rc[c]) same = 0;
+                /* R0575 (ADR-0086 A5.4, spec 12.3): was `for (c = 0; c < 80u; c++) if (gc[c] != rc[c]) same = 0;`; the composer is 78 cells, so the relation of fr_rel.h applies */
+                (void)c; if (!fr_rel(gc, rc, r, ' ')) same = 0;
                 if (!same) { if (bad++ < 3u) { printf("  L %u drive %u st %u out %d busy %u cur %u row %u\n", L, di, st, (int)outs[oi], busy, cur, r); show("xd vs r0569", r, gc, rc); } }
             }
         }
