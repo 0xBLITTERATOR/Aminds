@@ -1,6 +1,6 @@
 # R0575 - The F12 menu's margin and border (R-XD-FRAME; External Drives P4)
 
-**Status (2026-11-29): Gate 0 DONE** (`docs/gate0_research.md`, `docs/gate0/domande.md`, `docs/gate0/question_check_gate0.txt`, previews in `docs/gate0/previews/`). His Domande 1-3 are not yet answered.
+**Status (2026-11-29): Gate 0 DONE**; his Domande 1-3 ANSWERED the same day (`docs/gate0/risposte.md`: variant 1 "a: bordo + margine, 78 col (Recommended)", the border white "a: bianco (Recommended)", the margin "a: 6 pixel (Recommended)"). **Gate 1 DRAFTED 2026-11-29** (Sonnet 5.5): `docs/adr_0086_a5_draft.txt` (ADR-0086 Amendment A5; A4 is R0573's), `specs/menu_frame.txt` (revision 1), `docs/gate1/sitting_plan.txt`, `docs/gate1/domande.md` (two questions: no option / an option, one or two boots), `docs/gate1/question_check_gate1.txt`. Next: the blind Gate 2 (a separate reviewer), then his ratification.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), a fourth phase confirmed by him 2026-11-29 ("a: R-XD-FRAME (Recommended)", `docs/gate0/risposte.md`). Branch `r0575-gate0`.
 
@@ -17,7 +17,7 @@ His words of 2026-11-27: "vorrei però che il menu F12 avesse un piccolo margine
 | Gate | what | state |
 |---|---|---|
 | 0 | facts, three variants previewed on the PC, questions | DONE 2026-11-29 |
-| 1 | this document, ADR-0086 A5 draft (A4 is R0573's, ratified), spec, sitting plan | after his answers |
+| 1 | this document, ADR-0086 A5 draft (A4 is R0573's, ratified), spec, sitting plan, his two Gate 1 questions | DRAFTED 2026-11-29 |
 | 2 | blind review, his ratification | - |
 | 3 | tests then code, host | after R0573's freeze-merge; rebase on `main` |
 | 4 | a short sitting, his alone | - |

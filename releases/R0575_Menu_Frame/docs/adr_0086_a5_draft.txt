@@ -1,0 +1,159 @@
+## Amendment A5 (R0575; DRAFT revision 1, 2026-11-29; the draft is releases/R0575_Menu_Frame/docs/adr_0086_a5_draft.txt, placed into docs/adr/0086-disk-menu.md only after his ratification) - the panel's border and inner margin (ADR-0086 D4.4, D4.5, D4.6, D4.7, D4.8, Question 4 (a); A1; A2.3; A3.5)
+
+Status: DRAFT revision 1 (Gate 1 of R0575), for a blind Gate 2 and then his ratification. Nothing here binds until Francesco ratifies it (Manifest 6.3; CLAUDE.md
+"Architectural Authority"). When ratified it is appended to docs/adr/0086-disk-menu.md after Amendment A4 and the dated notes of "Amends" below are applied inline in
+the same commit, in the project's form ("> **[Amended by ADR-0086 A5 (R0575), RATIFIED by Francesco <date> (<his words>); placed <date>.]** ...").
+The letter: A4 is R0573's (RATIFIED 2026-11-26, "a: ratifico (Recommended)", placed at R0573's Gate 3 on branch r0573-gate0: `git show r0573-gate0:docs/adr/0086-disk-menu.md`,
+line 1101). A4 is about who produces the keyboard's events and who reads rule L on the USB-plus-drives pair; it says "The menu itself is untouched" (A4.4, A4.6) and
+touches no clause this amendment touches (its rows: D1.1, D1.6, D2.1, D2.5, D2.6, D2.7, D2.9, A3.11). R0573 merges first; R0575 re-reads A4 and the menu path on
+top of it (R0572's round-2 text, docs/gate4/risposte_round2.md: "Se la cornice si unisce prima di R0573, la seduta di R0573 si rifà sul pannello nuovo", which the
+order avoids). R0574 amends ADR-0090 and ADR-0093 only.
+
+- **Release:** R0575 *The F12 menu's margin and border* (releases/R0575_Menu_Frame/R0575_Menu_Frame.md), External Drives P4 (the register row R-XD-FRAME, EXTERNAL_DRIVES_MILESTONE_STATE.md),
+  a fourth phase he confirmed 2026-11-29 ("a: R-XD-FRAME (Recommended)"). Branch r0575-gate0 from main 77355793; Gate 3 is cut on main after R0573's freeze-merge.
+- **Model in force:** Sonnet 5.5 (claude-sonnet-5-5) at every gate, no deviation (CONCURRENT_RELEASE_PROTOCOL.md rules 10-13: a drawing change in an established path, no new architecture
+  or machine state, docs/gate0_research.md section 7). Gate 2 is a blind review by a fresh reviewer, separate from this drafting session.
+- **Evidence:** docs/gate0_research.md (cited "G0 n"); his answers docs/gate0/risposte.md ("Domanda 1" a, "Domanda 2" a, "Domanda 3" a, 2026-11-29); the previews docs/gate0/previews/
+  (var1_s1.png, var1_s2.png, margins_V1_s1.png, colours_V1_s1.png; made with the project's own composer, driver and font, tests/host/run_dump.sh); the specification specs/menu_frame.txt
+  (cited "spec n"; where the two disagree this text wins).
+- **Grades:** [REPO] file:line at main 77355793 unless a branch is named; [ARITH] arithmetic on cited figures; [INF] an inference, with its reason; [CONV] a declared convention; [HYPOTHESIS] a claim with
+  the test that settles it.
+- **Manifest 6.3:** this changes no hardware abstraction boundary, no repository structure and no development philosophy. It changes what one HAL unit draws (the panel's frame and the width of its text
+  grid); the ADR's own text is his to ratify.
+
+### A5 Context
+
+1. **His request** (2026-11-27, R0572's sitting, verbatim): "vorrei però che il menu F12 avesse un piccolo margine interno ed un bordo per separarlo meglio dallo sfondo"; his answer "a: release a parte (Recommended)"
+   (releases/R0572_External_Drives_Menu/docs/gate4/risposte_round2.md) [REPO]. His answers at Gate 0 (docs/gate0/risposte.md): variant 1, "a: bordo + margine, 78 col (Recommended)"; the border white, "a: bianco (Recommended)";
+   the margin "a: 6 pixel (Recommended)".
+2. **The panel today** is an opaque 640 x 256 pixel rectangle of 80 x 16 text cells with nothing around the text (ADR-0086 D4.4; am_fb_rpi4.h:111-118), at framebuffer rows 128..383 (machine lines 108..235) and columns
+   (cols - 640) / 2, i.e. 16..655 at 672 wide and 0..639 at the 640 fallback (am_fb_rpi4.h:115; am_fb_rpi4.c:1078, 1095) [REPO]. Its colours are Workbench 1.3's COLOR00..COLOR03 (05A FFF 002 F80;
+   am_fb_rpi4.h:125-134), so on Workbench the panel and the backdrop are the same blue [REPO].
+3. **A stored panel row is drawn on two framebuffer rows** (am_fb_rpi4.h:116; the source row is `(top - P_TOP) >> 1`, am_fb_rpi4.c:1096) [REPO]. A border one pixel thick on all four sides would need a change of that storage; a
+   border two pixels thick (two columns, one stored row) does not. The frame is therefore 2 pixels, and the margin an even number of pixels vertically [INF, from the above].
+4. **There is room above and below, and none at the sides at the narrow grant.** The presented rectangle is 672 x 512 at the wide grant (the shipped image's last board reading: logs/r0572_c3b_f_wb13_df1.log:31, "[R0550] presented area: 672 x 512")
+   and 640 x 512 at the fallback (am_fb_rpi4.h:83-85; ADR-0058 A3.D5); the panel uses 256 of the 512 rows [REPO]. A panel 640 wide fits both grants; 656 wide only the wide one (Alternatives).
+5. **What a margin costs.** Keeping the panel 640 wide, 640 - 2 x (2 + m) = 8 x columns: m = 6 gives 78 columns. A list row holds a name whole up to 78 characters today and up to 76 with the 78-column grid; with the "(in DFn)" mark 68 and 66
+   (measured on the real composer and on scratch composers built with AM_DM_COLS 79, 78, 77: docs/gate0/previews/thresholds.txt) [REPO, measured]. The longest name on his card, measured at R0569, was 71 (A2 Context 4,
+   docs/adr/0086-disk-menu.md:743) [REPO]: it still fits whole without the mark.
+6. **Two composers.** The menu unit has two shapes until a later release retires the old one (A3 Consequences; his R0572 D7 a): the AM_EXT_DRIVES shape (am_disk_menu.c:587-736, the shipped image) and the shape of R0564/R0569
+   (am_disk_menu.c:738-820) used by every image without external drives, R0573's among them (A4.4: "R0573's image carries no external drives"). Both hard-code the count's right edge as cell 78 (:627, :753) and both
+   write through AM_DM_COLS (:445, :468, :486-496) [REPO].
+7. **The cost frame** (A3 Context 8): menu open, the copy adds +340..375 us a field computed and +170..215 us measured (R0564 freeze, boot 2) on 128 covered lines; any render is bounded by the whole panel (170-187 us at x1, 340-375 us at x2, D4.6);
+   rule L with the menu open held at R0564's boot 4 (t = 35 -1,173 us, t = 40 -1,756 us; the run's worst, t = 120, -3,106 us), the bound being lead_min_us >= -5,000 us [REPO: releases/R0564_Disk_Menu/docs/gate5_freeze.md:33-35].
+8. **The closed path is untouched by construction.** fb_on_line is not edited (A1.1); the panel is drawn by fb_on_line_panel, the sink's on_line only while the panel is shown (A1.3). The panel's code and object are compiled only under
+   AMINDS_DISK_MENU (am_fb_rpi4.c:1045-1412; main.c:1853-1855), its constants are macros [REPO].
+
+### A5 Decision
+
+**A5.1 The geometry (his D1 a, D2 a, D3 a; spec 2).** The panel is **640 x 272** framebuffer pixels: a **border of 2 pixels** in palette index 1 (AM_FB_PANEL_FG, the text's colour: no new colour), then a **margin of 6 pixels**
+in index 0 (AM_FB_PANEL_BG), then the **text grid of 78 x 16 cells = 624 x 256 pixels**, centred, at (8, 8) inside the panel. A stored panel row is 8 index rows to a text row as today; the panel has 136 index rows:
+1 border row, 3 margin rows, 128 text rows, 3 margin rows, 1 border row. [CONV: the numbers are his.]
+- **Position:** P_TOP = 120 (centred in 512 rows, as 128 was: (512 - 272) / 2), rows 120..391; **machine lines 104..239** (was 108..235) [ARITH: 120 / 2 + 44 = 104, 391 / 2 + 44 = 239, A1.3's rule]; columns (cols - 640) / 2 as today (16..655
+  at 672 wide, 0..639 at 640).
+- **The text keeps its rows:** the text grid's first row is framebuffer row 128, as today (120 + 8). Only its columns move (8 pixels right in the panel) and its width shrinks by two cells.
+- **A margin in the rows of rules and bars:** a rule row's separator and a bar row's bar span the text grid's 624 pixels, not the panel's 640; the margin and the border are not drawn over by either.
+
+**A5.2 The constants, spelled once (D4.8; spec 1).** In am_fb_rpi4.h: AM_FB_PANEL_BORDER 2, AM_FB_PANEL_MARGIN 6, AM_FB_PANEL_PAD (BORDER + MARGIN = 8), AM_FB_PANEL_COLS 78, AM_FB_PANEL_ROWS 16, AM_FB_PANEL_TEXT_W (COLS x 8 = 624),
+AM_FB_PANEL_W (TEXT_W + 2 PAD = 640, unchanged in value), AM_FB_PANEL_H (256 + 2 PAD = 272), AM_FB_PANEL_TOP 120, AM_FB_PANEL_IDX_H (H / 2 = 136), AM_FB_PANEL_BYTES (W x IDX_H = 87,040), AM_FB_PANEL_FRAME (= AM_FB_PANEL_FG).
+_Static_asserts in the header tie them (spec 1.3).
+
+**A5.3 The render (spec 3).** fb_panel_draw_row writes, for each of the 8 index rows of a text row, the whole 640 bytes: border (2), margin (6), the 624 text pixels, margin (6), border (2). The 8 frame index rows (index 0, 1-3, 132-134, 135)
+belong to no text row and are drawn **once, into both buffers, by am_fb_rpi4_panel_attach (wiring, before the machine starts)** through one new pure function (am_fb_panel_frame); nothing afterwards writes them (an invariant, tested).
+A render therefore writes the same number of bytes as today (16 text rows x 8 index rows x 640), so **the render's bound of D4.6 is unchanged** [ARITH]; am_fb_panel_show, the stale masks and the swap are unchanged.
+
+**A5.4 The composer, both shapes (spec 4).** AM_DM_COLS becomes **78**; AM_DM_ROWS 16 and AM_DM_PAGE 10 are unchanged, so the tie in main.c:3649 (`AM_DM_COLS == AM_FB_PANEL_COLS && AM_DM_ROWS == AM_FB_PANEL_ROWS && AM_DM_PAGE == AM_FB_PANEL_ROWS - 6u`)
+holds as written, with both sides 78. A new macro AM_DM_COUNT_LAST = AM_DM_COLS - 2 (76) replaces the two literals `78u` of the count's right edge (the cell to the left of the last, as today's 78 of 80). Every text of every row is unchanged
+(ADR-0086 D3.3, D7.2; A3.3-A3.6); the composer's cut rule (spec 6.1: the substitute in the last cell the name may use) is applied to a row of 78 cells: **a list row shows a name whole up to 76 characters (66 with the "(in DFn)" mark)**, a longer one as its
+first 75 bytes (65 with the mark) in cells 2-76 and the substitute in cell 77. The drive row and the status row are cut by the same function at 78 cells. The span of A3.5 is within [0, 78]. The buffers the composer, the renderer and main.c's ks_menu_step
+(main.c:3972-3989) declare are AM_DM_COLS / AM_FB_PANEL_COLS wide (they were the literal 80).
+
+**A5.5 What does not change (spec 11).** fb_on_line and its store loops (A1.1; T-ID); fb_on_line_panel's source (it reads AM_FB_PANEL_TOP, _H and _W: their values change, its text does not; px0 = (cols - 640) / 2); the latch, the switch and D4.3's
+points; `fits` (cols >= 640 && width >= px0 + 640 && height >= TOP + H = 392); the palette (four indices; the frame uses index 1); the font; the hand-off words, the tabs, the light, the outcomes, the catalogue; the machine, the Reference and the Oracle;
+the closed menu's per-line cost (one compare and branch).
+
+**A5.6 Both grants (spec 5).** At 672 wide the panel is at columns 16..655, the frame's outer edge on the 640-period window's edges; at the 640 fallback the panel fills the width (0..639) and the frame's outer columns are the presented rectangle's
+first and last. Both fit; no ladder, no second geometry.
+
+**A5.7 The cost, computed, and what the sitting reads (spec 7).** The copy covers 136 machine lines, not 128 (x 1.0625) [ARITH]: the per-field figures of Context 7 scale to +361..398 us computed and +181..228 us measured-scaled, i.e. **+21..23 us and
++11..13 us a field more than today** with the menu open; the render is unchanged (A5.3); the menu closed, nothing. Against rule L's bound (lead_min_us >= -5,000 us) and the worst open-menu reading of R0564's boot 4 (-3,106 us, a margin of 1,894 us)
+the increase is about 1 % of the margin [ARITH]. It is a computed bound on top of measured ones, not a measurement; **the sitting reads rule L with the menu open on *Spooky Town*** (spec 10).
+
+**A5.8 The images, and no new option (spec 9; his D-A5-1, put to him at Gate 1, docs/gate1/domande.md).** The frame is drawn by the panel's code, which exists only under AMINDS_DISK_MENU; **no new build option is added** (the precedent is R0569, which
+changed what the menu shows with no option, ADR-0086 D8.1: "the menu is invisible until F12 is pressed"; R0572 added AM_EXT_DRIVES because it changed the machine, and his D7 a asked for the rebuild of the previous image).
+- **Images that change (their bytes):** every image built with AMINDS_DISK_MENU=ON: the shipped image (F), the board-hash image (H), the R0573 USB images and the host's menu tests.
+- **Images that do not:** every image with AMINDS_DISK_MENU=OFF and the calibration image: cmp-identical to the base at the same recipe (the identity of ADR-0086 D8.2, "narrowed" by C6; obligation, spec 9.2).
+- **The identity that holds instead, for the ON images:** (1) fb_on_line's generated code equals the base's (T-ID, releases/R0564_Disk_Menu/tests/host/check_fb_on_line_identity.sh, unchanged); (2) the panel's text pixels equal the base's (the pinned R0572 driver's render of the same cells, row by row, columns 8..631
+  of the new row = columns 0..623 of the old: spec 12.2); (3) the composer's cells equal the pinned R0572 composer's for every row and state except the declared differences (spec 12.3).
+- **The rollback** is the file kernel8-r0572-shipped.img (the previous shipped image, kept as the rollback exactly as kernel8-r0569-shipped.img was kept for R0572); the previous image remains rebuildable from main's sources before this release's merge.
+  If he prefers an option (Alternatives), it costs the menu a third shape in both composers.
+
+**A5.9 Memory (spec 8).** g_panel: buf 2 x 87,040 = 174,080 B (+10,240 B), cell[16][78] 1,248 B (-32 B): **+10,208 B** before the struct's own rounding to 64 B [ARITH]; every .bss object placed after g_panel moves by the
+rounded figure, a multiple of the line and the page (A2.4's argument); data placement, which check_cck_structure.sh masks by design (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:17-18); its --verify verdict on R0575's F
+image is read at Gate 3.
+
+**A5.10 The sitting (spec 10; docs/gate1/sitting_plan.txt).** Two boots of one image (the new shipped image): *Workbench 1.3* (his eye on the frame on the guest's own blue, F12 and the tabs) and *Spooky Town* (rule L with the menu opened, and the frame
+over a game's picture), plus the Gate 3 verdict of check_cck_structure.sh --verify. Every board step is his.
+
+### Amends / Annotates (dated notes applied in the same commit as the ratification)
+
+| where | ratified text | change |
+|---|---|---|
+| status line | Amendment A4 (R0573) | a dated note: "Amendment A5 (R0575, the panel's border and margin) RATIFIED <date> (<his words>), text at <commit>" |
+| D4.4 (`:151`) | "Geometry: 640 x 256 framebuffer pixels ... rows 128..383 (machine lines 108..235; P_TOP = 128) ... 80 x 16 cells" | note: A5.1, A5.6 (640 x 272, P_TOP 120, lines 104..239, 78 x 16 cells) |
+| D4.5 (`:152`) | "640 x 128 ... = 81,920 B, double-buffered ... 163,840 B" | note: A5.2 (640 x 136 = 87,040 B; 174,080 B) |
+| D4.6 (`:153`) | the cost bounds (128 covered lines; the render bound) | note: A5.3, A5.7 (136 lines; the render's bytes unchanged; +21..23 us a field computed) |
+| D4.7 (`:159`) and Consequences (`:340`) | "panel 163,840 B" | note: A5.9 (+10,208 B) |
+| D4.8 (`:161`) | the constants spelled once in am_fb_rpi4.h | note: A5.2 (the list) |
+| Question 4 (a) (`:422`) | "80 x 16, hires proportions" | note: A5.1, A5.4 (78 x 16; his D1 a of 2026-11-29); the proportions are unchanged |
+| A1 Acceptance (`:628`) | "columns [px0, px1) of rows 128..383" | note: rows 120..391 (A5.1) |
+| A2 Context 4 (`:743`) | "The panel is 80 x 16 cells (AM_DM_COLS 80u)" | note: A5.4 (78) |
+| A2.3 (`:761-765`) | "78 characters or fewer ... 79 to 255 cut: first 77 bytes in cells 2-78, cell 79" | note: A5.4 (76 or fewer; first 75 bytes in cells 2-76, the substitute in cell 77); the byte-identity "to R0564's" holds to cell 77 (spec 12.3) |
+| A2 table row 4 (`:797`) and Acceptance H3 (`:828`) | "true to 78", "every row's 80 cells ... identical to R0564's" | note: spec 12.3's declared differences |
+| A3.4 / A3.5 / A3.3 | the mark, the span within [0, 80], the count at cell 78 | note: A5.4 (within [0, 78]; the count at cell 76) |
+| D8.2 | the option's identity claim | note: A5.8 (which images change) |
+| conventions table | - | no new row |
+| Register | - | the rows below |
+
+Amends ADR-0086: D4.4, D4.5, D4.6, D4.7, D4.8, Question 4 (a), A1's acceptance row, A2.3 and its context, A3's width figures, D8.2 (annotation). Annotates (cited, not changed): ADR-0058 A3.D5 (the grants); ADR-0085 A3's D-A3.8 (the structure check); A4 (cited, untouched).
+
+### A5 Alternatives considered (his answers cited)
+
+- **Variant 2, a grown panel, the text unchanged** (656 x 272 at x 8; 80 columns): not chosen (his "b: pannello più grande" was offered, he chose "a: bordo + margine, 78 col (Recommended)"). It needs the wide grant (656 > 640) and an undesigned fallback, changes fb_on_line_panel's px0
+  and width, and costs +14,592 B.
+- **Variant 3, a border on the edge pixels, no margin:** not chosen ("c: solo bordo sottile"). It overwrites 326 / 418 / 310 ink pixels in the previews' three scenarios (the tab row's top glyph row, the first letter of two rows, the descenders of the help row) and gives no margin.
+- **Another margin (2 or 10 pixels: 79 or 77 columns):** not chosen ("b: 2 pixel", "c: 10 pixel" were offered; he chose "a: 6 pixel (Recommended)").
+- **Another border colour (orange, index 3; the separators' dark blue, index 2; a new index):** not chosen ("b: arancione", "c: blu scuro" were offered; he chose "a: bianco (Recommended)"). Orange is the cursor bar's and the write light's colour; 002 is nearly black and
+  barely seen on Workbench or on black (docs/gate0/previews/colours_V1_s1.png).
+- **A 1-pixel border:** needs the panel's rows stored per framebuffer row (Context 3); rejected as a change of D4.5's storage.
+- **The frame drawn at every show, or by the line function:** a show would add the 8 frame rows (about 10 KB of stores, about 21-47 us at D4.6's rates [ARITH]) to the open's render; the line function would touch A1's ratified loops. Drawing once at wiring costs nothing in the run.
+- **A new build option** (an OFF build reproducing the previous image): offered to him at Gate 1 (docs/gate1/domande.md); not recommended: both composers gain a third shape for a change of a constant.
+
+### A5 Consequences
+
+- The shipped image's bytes change; its first F12 shows the frame. The text is 78 columns: a list name is whole to 76 characters (66 with the mark), two fewer than today; names of 77 or 78 characters, which were whole, are now cut (none known on his card: the longest is 71).
+- The panel is 16 framebuffer rows taller (8 above, 8 below the text) and covers 136 machine lines.
+- The previous panel's pinned copies in R0564/R0569/R0572's tests keep their text (they are the base the new identity is measured against); the assertions that quote 80 cells are amended where they live (spec 13).
+- Boot-time work: the frame's draw at attach is 2 x 8 x 640 = 10,240 stores before the machine starts [ARITH].
+- R0573's keyboard sitting S3a (on the old panel) stands: it merges first.
+
+### A5 Acceptance obligations (host; the sitting's rows are the sitting plan's)
+
+H1 T-FR-GEOM (constants, asserts, lines 104..239, both grants); H2 T-FR-PIX (the panel's 640 x 136 index buffer against an independent oracle, and the text pixels against the pinned R0572 driver); H3 T-FR-FRAME (the frame rows drawn once, in both buffers, invariant under renders and opens);
+H4 T-FR-LINE (the real fb_on_line_panel with the new constants: rows, parities, LACE, short lines, 672 and 640, the closed picture unchanged); H5 T-FR-ROWS (both composers against the pinned R0572 composer, with the declared differences);
+H6 the mutants (spec 14.4); H7 T-ID, T-OBS, the OFF-image identity, check_cck_structure.sh --verify read, the verify.
+
+### A5 Register rows it opens
+
+R-FR-RULEL (rule L with the menu open and 136 covered lines: computed +21..23 us a field, read at the sitting), R-FR-NONEXT (the non-EXT composer's shape proven on the host only: the shipped image carries the EXT shape; R0573's images carry the other), R-FR-H (the board-hash image
+rebuilt, not booted: the menu is closed under the Oracle). Closes: R-XD-FRAME at the freeze.
+
+### A5 Questions for Francesco
+
+His Gate 0 answers are recorded. Gate 1's two (the option, the second boot) are on docs/gate1/domande.md; the ratification itself is the Gate 2 step.
+
+### A5 Revision log
+
+| item | disposition | where |
+|---|---|---|
+| revision 1, 2026-11-29 | Gate 1 draft from Gate 0 and his answers Domande 1-3 | this text |
