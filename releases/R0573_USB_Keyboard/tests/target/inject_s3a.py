@@ -394,15 +394,15 @@ def cases2():
         return good(1, edit=cut95), A()
     case("F27", "power or cable lost: the log ends at the model's t=95 s (before two minutes, no FATAL; one reset in it: 35 + 60 s)", 1, trunc, st="INVALID", cause="BOOT-NOT-COMPLETED")
     # ---- Gate 3b (N-8): the reader follows the guest's resets (the REWOUND line and the restart of t=)
-    case("R-REWIND", "one reset in a good log (REWOUND after the status line t=35): boot length 35 + 165 s, PASS", 1, lambda: (good(1, resets=(35,)), A()), st="PASS", rows=["1 reset"])
-    case("R-REWIND", "two resets (the sitting's steps c and e): PASS, boot length the sum of the segments", 1, lambda: (good(1), A()), st="PASS", rows=["2 resets", "boot length 200 s"])
-    case("R-REWIND", "three resets: PASS", 1, lambda: (good(1, resets=(35, 130, 170)), A()), st="PASS", rows=["3 resets"])
+    case("R-REWIND", "one reset in a good log (REWOUND after the status line t=35): boot length 35 + 165 s, PASS", 1, lambda: (good(1, resets=(35,)), A()), st="PASS", rows=["1 reset(s) followed"])
+    case("R-REWIND", "two resets (the sitting's steps c and e): PASS, boot length the sum of the segments", 1, lambda: (good(1), A()), st="PASS", rows=["2 reset(s) followed", "boot length 200 s"])
+    case("R-REWIND", "three resets: PASS", 1, lambda: (good(1, resets=(35, 130, 170)), A()), st="PASS", rows=["3 reset(s) followed", "boot length 200 s"])
     case("R-REWIND", "a log truly shorter than two minutes with a rewind (35 + 60 s): INVALID BOOT-NOT-COMPLETED, the sum of the segments is read, not the last t=", 1,
          lambda: (good(1, resets=(35,), edit=cut95), A()), st="INVALID", cause="BOOT-NOT-COMPLETED")
     case("R-REWIND", "a log of 115 s with a reset at 100 (the last t= is 15): INVALID", 1,
          lambda: (good(1, resets=(35, 100), edit=lambda L: L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=120s ")))]), A()), st="INVALID", cause="BOOT-NOT-COMPLETED")
     case("R-REWIND", "the last segment is short (t=45 at the end after two resets, as S3a's first log): the boot is COMPLETE, PASS", 1,
-         lambda: (good(1, resets=(110, 155), edit=lambda L: L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=200s ")))]), A()), st="PASS", rows=["2 resets"])
+         lambda: (good(1, resets=(110, 155), edit=lambda L: L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=200s ")))]), A()), st="PASS", rows=["2 reset(s) followed", "boot length 195 s"])
     case("R-REWIND", "boot 2 (the probe image) with a reset in it: read as any boot, the length the sum of the segments", 2,
          lambda: (with_resets(good(2), (60,)), None), st="PASS")
     case("R-PREINIT", "the pre-init-loss signature of S3a's first log (kbd_present false on every line, wire_rd - 5 * kbd_packets = 5), the two resets of the sitting: COMPLETE boot, FAIL NOT-PRESENT, I3, I6",
@@ -474,7 +474,7 @@ def cases2():
     case("F37", "the card's copy is not the prepared one: the load line's sha256 is the stock Workbench 1.3's (the line prints the hash: separable)", 1, lambda: (good(1, load_sha=STOCK_SHA), A(a2="no")), st="INVALID", cause="WRONG-DISKETTE-HASH")
     case("F37", "the card's copy is not the prepared one and the log names the same diskette with the stock hash, his a2 si: still INVALID by the hash", 1, lambda: (good(1, load_sha=STOCK_SHA), A()), st="INVALID", cause="WRONG-DISKETTE-HASH")
     case("F38", "the order is wrong: the typing diskette was never selected (menu opened, no swap)", 1, lambda: (good(1, noswap=1), A(a2="no")), st="INVALID", cause="NO-SWAP")
-    case("F38", "no reset after the swap (the log carries no reset event): the log reads like a good one and his a2 no makes it INVALID", 1, lambda: (good(1), A(a2="no", a3="na" if False else "si")), st="INVALID", cause="NO-SHELL")
+    case("F38", "the reset happened (the log shows it) but the Shell did not come: the log reads like a good one and his a2 no makes it INVALID", 1, lambda: (good(1), A(a2="no", a3="na" if False else "si")), st="INVALID", cause="NO-SHELL")
     case("F38", "the swap was refused (load failed): INVALID, not a keyboard reading", 1, lambda: (good(1, swap_refused=1), A()), st="INVALID", cause="SWAP-REFUSED")
     case("F38", "no 'inserted' line after the load", 1, lambda: (drop(good(1), "[R0479] inserted:"), A()), st="INVALID", cause="SWAP-NOT-INSERTED")
     case("F36", "a diskette error and a keyboard FAIL together: the FAIL stands (an identity violated with the wrong diskette selected)", 1, lambda: (good(1, req_name="Other.adf", load_name="Other.adf", bad_frame=1), A()), st="FAIL", causes={"I5"})

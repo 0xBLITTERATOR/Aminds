@@ -140,6 +140,13 @@ static void sink_host(void *ctx, uint8_t fn)
 #endif
 }
 
+#ifdef AM_CORES_USB_KBD
+/* R0573 Gate 3b (N-8): set at the END of kbd_input_init, tested by kbd_input_poll's wire body. Core 0's own word, plain load and store (one core). Before it, the wire is not read:
+ * hal_wait_cb drains from inside the boot's UART waits, long before ks_on_start's kbd_input_init, which re-initialises g_bridge; a frame read then (core 3's STATUS attached,
+ * published at mount) was counted and lost (S3a's first reading: kbd_present false, wire_rd - 5 * kbd_packets = 5 on every line). The bytes wait in the 512-byte ring; core 3's hold (KB-6.9) covers a full one. */
+static uint32_t g_wire_live;
+#endif
+
 /* Bind the input path to the machine's keyboard model. Call once, after
  * uart0_init and after the model is initialised and bound to CIA-A. */
 void kbd_input_init(am_kbd_model_t *model)
@@ -150,6 +157,10 @@ void kbd_input_init(am_kbd_model_t *model)
                          (void *)0);
 #ifdef AMINDS_DISK_MENU
     am_disk_menu_init(&g_disk_menu);
+#endif
+#ifdef AM_CORES_USB_KBD
+    /* R0573 Gate 3b (spec section 21 N-8): from here, and only from here, the wire's bytes are read (see kbd_input_poll). LAST: nothing above reads the wire. */
+    g_wire_live = 1u;
 #endif
 }
 
@@ -236,6 +247,9 @@ void kbd_input_poll(void)
 
     if (n > 16u) {
         n = 16u;
+    }
+    if (!g_wire_live) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */
+        n = 0u;
     }
     for (i = 0u; i < n; i++) {
         am_input_bridge_byte(&g_bridge, g_usb_cells.kbw.data[(r + i) & (USB_KBW_N - 1u)]);

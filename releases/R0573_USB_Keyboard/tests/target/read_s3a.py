@@ -14,6 +14,12 @@ Exit: 0 PASS, 1 FAIL, 2 the log unreadable, 3 INVALID, 4 a usage error, 5 INCOMP
 Order of the verdict (one boot): (1) INVALID of the capture itself (not a reading); (2) every FAIL the LOG shows (a defect is a defect whatever the diskette); (3) his a1 = no
 (FAIL); (4) INVALID of the diskette / the order (no swap, wrong name, wrong hash, refused swap, a2 = no) only with the keyboard otherwise healthy; (5) his other FAILs.
 
+GATE 3b (2026-11-29, spec section 21 N-8): a guest reset (Ctrl-Amiga-Amiga) REWINDS machine time and the image prints, once per rewind, "[R0449 KS] MACHINE TIME REWOUND (reset): t= and
+the status window restart from here" (guest.c:1202); the status labels t= restart at 5. The reader FOLLOWS the rewinds: the status lines are in segments (a REWOUND line starts the next),
+a line's T is its time since the boot's start (the sum of the segments before it plus its own t= within its segment), the boot's length is the T of its last line, and every
+comparison of times (the two-minute bound, I1c, I6's two seconds) is on T, never on the label. A reset after the swap is read from the REWOUND line (F38, KB-17.3's INVALID "no reset
+follows the swap"). Gate 3's first version read the last t= as the boot's length and called S3a's first boot INVALID.
+
 The format of every line read here was taken from the image's sources (src/hal/rpi4/usb_boot.c usb0_kb_field and usb0_format_rec, main.c ks_on_status, ks_disk_swap,
 ks_swap_boundary, am_storage_rpi4.c's load line, core0_probe.c), NOT from a capture: no image of R0573 has run on a board.
 """
@@ -21,6 +27,8 @@ import os, re, statistics, sys
 
 M32 = 0xFFFFFFFF
 STATUS = re.compile(r"^\[R0449 KS\] t=(\d+)s ")
+REWOUND = "[R0449 KS] MACHINE TIME REWOUND (reset)"
+PERIOD = 5          # the status window, seconds (KS_STATUS_CCK)
 BANNER = re.compile(r"^=== Aminds IMAGE: (\S+) \[(.*)\] ===$")
 KB = re.compile(r" kb: rep=(\d+) short=(\d+) edge=(\d+) fr=(\d+) drop=(\d+) hold=(\d+) idle=(\d+)/(\d+)/(\d+) prot=(\d+)/(\d+)/(\d+) led=(\d+)/(\d+)/(\d+)/(\d+)/(\d+) "
                 r"mnt=(\d+)/(\d+) skip=(\d+) kbwr=(\d+) wr=(\d+) rd=(\d+)(?= |$)")
@@ -68,11 +76,12 @@ def tok(line, name, kind=int):
 def parse_status(L):
     """-> list of dict per status line (file order): idx, t, kb (dict or None), usb st/stk, live tokens"""
     out = []
+    rew = [i for i, l in enumerate(L) if l.startswith(REWOUND)]
     for i, l in enumerate(L):
         m = STATUS.match(l)
         if not m:
             continue
-        d = {"i": i, "t": int(m.group(1)), "line": l}
+        d = {"i": i, "t": int(m.group(1)), "line": l, "seg": sum(1 for r in rew if r < i)}
         k = KB.search(l)
         d["kb"] = dict(zip(KBNAMES, map(int, k.groups()))) if k else None
         u = USB.search(l)
@@ -87,6 +96,22 @@ def parse_status(L):
         m3 = re.search(r" throttled=(0x[0-9A-Fa-f]+)", l)
         d["thr"] = int(m3.group(1), 16) if m3 else None
         out.append(d)
+    # Gate 3b (N-8): follow the rewinds. A segment is the status lines between two REWOUND lines; a later segment's first line is the first window after the reset (t=5): its T continues
+    # from the end of the segment before (the segment's length: its last t= less its first, plus one window; the first segment's own last t=).
+    segs = {}
+    for d in out:
+        g = segs.setdefault(d["seg"], [d["t"], d["t"]])
+        g[1] = d["t"]
+    off, base = 0, {}
+    for k in sorted(segs):
+        first, last = segs[k]
+        base[k] = (off, first)
+        off += last if k == min(segs) else last - first + PERIOD
+    first_seg = min(segs) if segs else 0
+    for d in out:
+        o, first = base[d["seg"]]
+        d["T"] = d["t"] if d["seg"] == first_seg else o + d["t"] - first + PERIOD
+        d["lbl"] = "t=%d" % d["t"] + ("" if d["seg"] == 0 else " (after reset %d)" % d["seg"])
     return out
 
 # ---------------------------------------------------------------- the identities (KB-13.5)
@@ -97,34 +122,34 @@ def identities(S, why):
         k = s["kb"]
         if k is not None:
             if (k["kbwr"] - 5 * k["fr"]) & M32:
-                why.append(("I1", s["t"], "kb_wr %d != 5 * kb_fr %d" % (k["kbwr"], k["fr"])))
+                why.append(("I1", s["lbl"], "kb_wr %d != 5 * kb_fr %d" % (k["kbwr"], k["fr"])))
             if sgn32(k["wr"] - k["kbwr"]) < 0:
-                why.append(("I1b", s["t"], "wr %d lags the snapshot's kb_wr %d" % (k["wr"], k["kbwr"])))
+                why.append(("I1b", s["lbl"], "wr %d lags the snapshot's kb_wr %d" % (k["wr"], k["kbwr"])))
             d = (k["wr"] - k["rd"]) & M32
             if d > 512:
-                why.append(("I2", s["t"], "wr - rd = %d outside 0..512 (wr %d rd %d)" % (d, k["wr"], k["rd"])))
+                why.append(("I2", s["lbl"], "wr - rd = %d outside 0..512 (wr %d rd %d)" % (d, k["wr"], k["rd"])))
             if k["drop"] != 0:
-                why.append(("I4", s["t"], "kb_drop %d" % k["drop"]))
+                why.append(("I4", s["lbl"], "kb_drop %d" % k["drop"]))
             if not (0 <= k["mount"] - k["unmount"] <= 1):
-                why.append(("I6", s["t"], "kb_mount - kb_unmount = %d outside 0..1" % (k["mount"] - k["unmount"])))
+                why.append(("I6", s["lbl"], "kb_mount - kb_unmount = %d outside 0..1" % (k["mount"] - k["unmount"])))
         if s["kbd_seq_gaps"]:
-            why.append(("I4", s["t"], "kbd_seq_gaps %d" % s["kbd_seq_gaps"]))
+            why.append(("I4", s["lbl"], "kbd_seq_gaps %d" % s["kbd_seq_gaps"]))
         if s["kbd_bad_frame"] or s["kbd_bad_sync"]:
-            why.append(("I5", s["t"], "kbd_bad_frame %s kbd_bad_sync %s" % (s["kbd_bad_frame"], s["kbd_bad_sync"])))
+            why.append(("I5", s["lbl"], "kbd_bad_frame %s kbd_bad_sync %s" % (s["kbd_bad_frame"], s["kbd_bad_sync"])))
         elif s["wire_rd"] is not None and s["kbd_packets"] is not None:
             e = (s["wire_rd"] - 5 * s["kbd_packets"]) & M32
             if e > 4:
-                why.append(("I3", s["t"], "wire_rd - 5 * kbd_packets = %d outside 0..4 (wire_rd %d packets %d)" % (sgn32(e), s["wire_rd"], s["kbd_packets"])))
+                why.append(("I3", s["lbl"], "wire_rd - 5 * kbd_packets = %d outside 0..4 (wire_rd %d packets %d)" % (sgn32(e), s["wire_rd"], s["kbd_packets"])))
             if k is not None and (s["wire_rd"] - k["rd"]) & M32:
-                why.append(("I3", s["t"], "wire_rd %d != rd %d" % (s["wire_rd"], k["rd"])))
+                why.append(("I3", s["lbl"], "wire_rd %d != rd %d" % (s["wire_rd"], k["rd"])))
     # I1c: L and a later L2 at least 2 s after it, equal kb_fr: wr(L) == kb_wr(L2) and wr(L) == 5 * kb_fr(L2)
     for a in range(len(snap)):
         for b in range(a + 1, len(snap)):
             L1, L2 = snap[a], snap[b]
-            if L2["t"] - L1["t"] >= 2 and L1["kb"]["fr"] == L2["kb"]["fr"]:
+            if L2["T"] - L1["T"] >= 2 and L1["kb"]["fr"] == L2["kb"]["fr"]:
                 if (L1["kb"]["wr"] - L2["kb"]["kbwr"]) & M32 or (L1["kb"]["wr"] - 5 * L2["kb"]["fr"]) & M32:
-                    why.append(("I1c", L1["t"], "kb_fr %d the same at t=%d and t=%d, but wr(t=%d) = %d, kb_wr(t=%d) = %d, 5 * kb_fr = %d"
-                                % (L1["kb"]["fr"], L1["t"], L2["t"], L1["t"], L1["kb"]["wr"], L2["t"], L2["kb"]["kbwr"], 5 * L2["kb"]["fr"])))
+                    why.append(("I1c", L1["lbl"], "kb_fr %d the same at %s and %s, but wr(%s) = %d, kb_wr(%s) = %d, 5 * kb_fr = %d"
+                                % (L1["kb"]["fr"], L1["lbl"], L2["lbl"], L1["lbl"], L1["kb"]["wr"], L2["lbl"], L2["kb"]["kbwr"], 5 * L2["kb"]["fr"])))
                     break          # one report per L
     # I6 cross: kb_mount - kb_unmount == (kbd_present ? 1 : 0) on a line at least 2 s after the line on which mnt/unmnt last changed (KB-13.5), AND (this reader's guard, see the
     # file's header in docs/gate3/s3a_injections.txt: the clause as written fails a healthy log read between a detach and the next publication) judged only when the NEXT snapshot line
@@ -135,19 +160,19 @@ def identities(S, why):
     for s in snap:
         cur = (s["kb"]["mount"], s["kb"]["unmount"])
         if prev is None or cur != prev:
-            last_change_t = s["t"]
+            last_change_t = s["T"]
         prev = cur
         ch.append(last_change_t)
     for n, s in enumerate(snap):
         if s["kbd_present"] is None or n + 1 >= len(snap):
             continue
         nxt = snap[n + 1]
-        if s["t"] - ch[n] < 2:
+        if s["T"] - ch[n] < 2:
             continue
         if (nxt["kb"]["mount"], nxt["kb"]["unmount"], nxt["kbd_present"]) != (s["kb"]["mount"], s["kb"]["unmount"], s["kbd_present"]):
             continue
         if s["kb"]["mount"] - s["kb"]["unmount"] != (1 if s["kbd_present"] else 0):
-            why.append(("I6", s["t"], "kb_mount - kb_unmount = %d but kbd_present = %s, stable on the next line too" % (s["kb"]["mount"] - s["kb"]["unmount"], s["kbd_present"])))
+            why.append(("I6", s["lbl"], "kb_mount - kb_unmount = %d but kbd_present = %s, stable on the next line too" % (s["kb"]["mount"] - s["kb"]["unmount"], s["kbd_present"])))
 
 def rule_l(S, upto_idx):
     """windows = status lines BEFORE the 'menu opened' line (file index upto_idx). -> (rows, bad)"""
@@ -164,9 +189,9 @@ def rule_l(S, upto_idx):
             why.append("ratio %d" % s["ratio"])
         if s["thr"] != 0:
             why.append("throttled 0x%08x" % s["thr"])
-        rows.append((s["t"], s["lead"], why))
+        rows.append((s["lbl"], s["lead"], why))
         if why:
-            bad.append((s["t"], why))
+            bad.append((s["lbl"], why))
     return rows, bad
 
 # ---------------------------------------------------------------- the reader
@@ -231,11 +256,19 @@ def read_boot(path, boot, a):
         if fails:
             return verdict("FAIL", fails[0][0], fails[0][1]), rows, hk, info
         return verdict("INVALID", "BOOT-NOT-COMPLETED", "the log ends before the first status line (power, cable, card: the log cannot tell them apart)"), rows, hk, info
-    if not fatal and last["t"] < 120 and not fails:
-        return verdict("INVALID", "BOOT-NOT-COMPLETED", "the log ends at t=%s s, before two minutes, without FATAL (power, cable, card: the log cannot tell them apart)" % last["t"]), rows, hk, info
+    rew = [i for i, l in enumerate(L) if l.startswith(REWOUND)]
+    if not fatal and last["T"] < 120 and not fails:
+        return verdict("INVALID", "BOOT-NOT-COMPLETED", "the log ends at t=%s s (%s), before two minutes, without FATAL (power, cable, card: the log cannot tell them apart)"
+                       % (last["T"], "the boot's length: the sum of %d segment(s) after %d reset(s)" % (last["seg"] + 1, len(rew)) if rew else "no reset in it")), rows, hk, info
     snap = [s for s in S if s["kb"] is not None]
     nsnap, ntorn = len(snap), len(S) - len(snap)
-    rows.append("STATUS lines %d (t = %s..%s s), with a kb snapshot %d, without (torn or none) %d" % (len(S), S[0]["t"] if S else "-", last["t"] if S else "-", nsnap, ntorn))
+    segtxt = []
+    for k in sorted({s_["seg"] for s_ in S}):
+        ss = [s_["t"] for s_ in S if s_["seg"] == k]
+        segtxt.append("%d..%d" % (ss[0], ss[-1]))
+    rows.append("STATUS lines %d (t = %s s), with a kb snapshot %d, without (torn or none) %d" % (len(S), ", ".join(segtxt), nsnap, ntorn))
+    if rew:
+        rows.append("RESETS %d reset(s) followed (REWOUND lines), %d segment(s), boot length %d s" % (len(rew), len({s_["seg"] for s_ in S}), last["T"]))
     kb = snap[-1]["kb"] if snap else None
     if kb is None:
         notekbt = [l for l in L if l.startswith("[USBH] note ") and "what=kbt" in l]
@@ -253,7 +286,7 @@ def read_boot(path, boot, a):
             F("DROP", "kb_drop %d > 0 with one keyboard" % kb["drop"])
     if last is not None:
         if last["kbd_present"] is False:
-            F("NOT-PRESENT", "kbd_present false on the last status line (t=%d)" % last["t"])
+            F("NOT-PRESENT", "kbd_present false on the last status line (%s)" % last["lbl"])
         if (last["dm_orphan"] or 0) > 0:
             F("ORPHAN", "dm_orphan %d > 0" % last["dm_orphan"])
     stks = [s["usb"]["stk"] for s in S if s["usb"] and s["usb"]["stk"] is not None]
@@ -263,7 +296,7 @@ def read_boot(path, boot, a):
     idw = []
     identities(S, idw)
     for n, t, w in idw:
-        F(n, "t=%d: %s" % (t, w))
+        F(n, "%s: %s" % (t, w))
     # rule L (boot 1): the windows before "menu opened"
     mopen = next((i for i, l in enumerate(L) if l.startswith("[R0564] menu opened at field")), None)
     rl_rows, rl_bad = [], []
@@ -271,7 +304,7 @@ def read_boot(path, boot, a):
         rl_rows, rl_bad = rule_l(S, mopen)
         rows.append("RULE-L %d windows up to the menu's opening%s: %d violated" % (len(rl_rows), "" if mopen is not None else " (the menu never opened: all windows)", len(rl_bad)))
         for t, why in rl_bad:
-            F("RULE-L", "t=%d: %s" % (t, "; ".join(why)))
+            F("RULE-L", "%s: %s" % (t, "; ".join(why)))
         if mopen is None:
             F("MENU-NOT-OPENED", "no '[R0564] menu opened at field' line (F12 did not open the menu: kbd_host %s dm_opens %s)" % (last["kbd_host"] if last else "-", last["dm_opens"] if last else "-"))
     # ---- hypotheses
@@ -368,11 +401,14 @@ def read_boot(path, boot, a):
             inv = ("WRONG-DISKETTE-HASH", "F37: the load line's sha256 %s... is not the prepared copy's %s... (the stock Workbench 1.3 or a stale copy)" % (ld[0].group(6)[:16], sha[:16]))
         elif not ii or ii[-1][1] != shell:
             inv = ("SWAP-NOT-INSERTED", "no '[R0479] inserted: %s' follows the load" % shell)
+        elif not any(r > lastreq[0] for r in rew):
+            inv = ("NO-RESET-AFTER-SWAP", "F38: no 'MACHINE TIME REWOUND (reset)' line follows the request of %s (line %d): %s (the guest was never reset after the swap: Ctrl-Amiga-Amiga before the selection, or not at all)"
+                   % (shell, lastreq[0] + 1, "no reset in the log" if not rew else "%d reset(s), all before it" % len(rew)))
         else:
             rows.append("SWAP request, load (sha256 %s...) and insert of %s: in order, %d request(s) in all" % (ld[0].group(6)[:16], shell, len(reqs)))
             if len(reqs) > 1:
                 info.append("INFORMATION: %d swap requests; the last one is read: %s" % (len(reqs), "; ".join(n for _, n in reqs)))
-    info.append("INFORMATION: the image prints no event for the guest's reset (Ctrl-Amiga-Amiga): 'a reset follows the swap' is not readable from this log (F38); his a2 stands for it")
+    info.append("INFORMATION: %d guest reset(s) read from the REWOUND lines (the image prints one per reset, guest.c:1202); the order 'a reset follows the swap' is read from them (F38); his a2 says the Shell came" % len(rew))
     # his answers
     ans = a.get("ans", {})
     def A(k):
