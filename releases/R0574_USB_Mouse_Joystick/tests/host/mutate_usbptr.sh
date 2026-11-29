@@ -158,7 +158,7 @@ M = [
  ("R8", "the reserve applied to the pad report's room test (5 -> 15)", edits((PT, "if (usbh_kbd_free() < PTR_NEED_PAD) {             /* MJ-8.5 (b)", "if (usbh_kbd_free() < 15u) {             /* MJ-8.5 (b)")), "host"),
  # ---- places the tests may not watch (found by reading the new code) ----
  ("Q01", "usbh_kbd_free: one frame too much room", edits((KB, "    return USB_KBW_N - (K.kb[KB_WR] - __atomic_load_n(&S.cells->kbr.rd, __ATOMIC_ACQUIRE));\n}\n\n/* MJ-8.3 (3): an overrun", "    return USB_KBW_N - (K.kb[KB_WR] - __atomic_load_n(&S.cells->kbr.rd, __ATOMIC_ACQUIRE)) + 5u;\n}\n\n/* MJ-8.3 (3): an overrun")), "host"),
- ("Q02", "usbh_ptr_finish: the stage guard never called", edits((PT, "uint32_t over = guard != 0u ? usbh_kbd_stage_guard() : 0u;", "uint32_t over = 0u;")), "host"),
+ ("Q02", "usbh_ptr_finish: the stage guard never called", edits((PT, "uint32_t over = guard != 0u ? usbh_kbd_stage_guard() : 0u;", "uint32_t over = guard != 0u ? 0u : 0u;")), "host"),
  ("Q03", "usbh_ptr_finish: no usbh_dead after the overrun", edits((PT, "        usbh_dead(USBH_WHY_PTR);\n", "")), "host"),
  ("Q04", "usbh_ptr_feed: pt_fr not counted", edits((PT, "    r = usbh_ptr_finish(1u);\n    P.pt[PT_FR] += r.published;\n", "    r = usbh_ptr_finish(1u);\n")), "host"),
  ("Q05", "usbh_ptr_feed: pt_drop not counted", edits((PT, "    P.pt[PT_FR] += r.published;\n    P.pt[PT_DROP] += r.dropped;\n}", "    P.pt[PT_FR] += r.published;\n}")), "host"),
@@ -209,11 +209,15 @@ M = [
  ("Q50", "the report dispatch: usbh_ptr_report not called for a pointing pipe", edits((EN, "                usbh_ptr_report(ws, pi, p->len);         /* MJ-6.7", "                (void)p->len;         /* MJ-6.7")), "host"),
  ("Q51", "core 0: the pad table's magic stored BEFORE the table", edits((UB, "        __atomic_store_n(&g_usb_cells.ptt.magic, USB_PTT_MAGIC, __ATOMIC_RELEASE);\n", ""),
     (UB, "        for (pi = 0u; pi < (uint32_t)sizeof g_usb_cells.ptt.map; pi++) {", "        __atomic_store_n(&g_usb_cells.ptt.magic, USB_PTT_MAGIC, __ATOMIC_RELEASE);\n        for (pi = 0u; pi < (uint32_t)sizeof g_usb_cells.ptt.map; pi++) {")), "host"),
- ("Q52", "core 0: the pad table's state always 1", edits((UB, "g_usb_cells.ptt.state = ok ? 1u : 2u;", "g_usb_cells.ptt.state = 1u;")), "host"),
+ ("Q52", "core 0: the pad table's state always 1", edits((UB, "g_usb_cells.ptt.state = ok ? 1u : 2u;", "g_usb_cells.ptt.state = ok ? 1u : 1u;")), "host"),
  ("Q53", "core 0: the pad table's maplen wrong", edits((UB, "g_usb_cells.ptt.maplen = (uint32_t)sizeof pmap;", "g_usb_cells.ptt.maplen = (uint32_t)sizeof pmap + 1u;")), "host"),
  ("Q54", "core 0: the pad table's pid not stored", edits((UB, "        g_usb_cells.ptt.pid = AM_PAD_QUIRK_CPRO_PID;\n", "")), "host"),
  ("Q55", "usbh_publish: the pt counters not copied into the seqlock", edits((WK, "        st->pt[i] = S.ptr.pt[i];", "        st->pt[i] = 0u;")), "host"),
  ("Q56", "usb0_read_stat: the pt counters not copied", edits((UB, "            o->pt[i] = st->pt[i];", "            o->pt[i] = 0u;")), "host"),
+ ("Q57", "the mouse unit initialised neither at mount nor at unmount (Q20 and Q21 together)", edits((PT, "        if (am_hid_mount_add(&P.mmnt, (uint8_t)ws, (uint8_t)pi)) {\n            am_mouse_report_init(&P.mouse);\n            usbh_ptr_send(AM_PKT_DEV_STATUS, AM_PKT_DEV_ATTACHED);", "        if (am_hid_mount_add(&P.mmnt, (uint8_t)ws, (uint8_t)pi)) {\n            usbh_ptr_send(AM_PKT_DEV_STATUS, AM_PKT_DEV_ATTACHED);"),
+    (PT, "            am_mouse_report_init(&P.mouse);              /* the buttons and the residuals are forgotten */\n", "")), "host"),
+ ("Q58", "the pad's last switch word reset neither at mount nor at unmount (Q10 and its twin together)", edits((PT, "            P.pad_sw_last = 0u;\n            usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_ATTACHED));", "            usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_ATTACHED));"),
+    (PT, "            P.pad_sw_last = 0u;\n            usbh_ptr_send(AM_PKT_DEV_STATUS, AM_PKT_DEV_SWITCH);", "            usbh_ptr_send(AM_PKT_DEV_STATUS, AM_PKT_DEV_SWITCH);")), "host"),
 ]
 
 def run_mutant(label, edit, fam):

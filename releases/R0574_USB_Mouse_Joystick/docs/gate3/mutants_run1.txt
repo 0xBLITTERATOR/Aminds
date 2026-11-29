@@ -1,0 +1,212 @@
+R0574 Gate 3: THE MUTANTS, RUN 1 (tests/host/mutate_usbptr.sh at 7cc7cbd6 plus the two scenarios and two mutant repairs of fa1d9b34 for the 4-mutant re-run below; the unmutated scratch tree passed every killer first)
+114 anchored mutants of MJ-13.2 and N-3's R1-R8 and the places the tests might not watch (P01-P40, R1-R8, Q01-Q56); host killers: r0574_padrep, mouse, ptt, named, wire, cells, ptr, ptr_tags, kbd_r (R0573's T-KBD re-run), cells_r (R0573's T-CELLS re-run), check_kbd_capture_order.sh
+
+=== mutate_usbptr.sh: scratch tree /home/francesco/aminds-build/r0574-scratch-c2b/tree (9ddd32a4 + the working tree's R0574 and R0573 tests/), host build /home/francesco/aminds-build/r0574-scratch-c2b/hb ===
+  baseline host   PASS
+  P01   KILLED by r0574_cells_r   [stlr of wr before the data stores (the shared publisher)]
+        all killers: r0574_cells_r
+  P02   KILLED by r0574_cells   [the room test removed from the mouse report path]
+        all killers: r0574_cells, r0574_ptr
+  P03a  KILLED by r0574_wire   [the room test removed from the floor]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  P03b  KILLED by r0574_wire   [the room test removed from the repeat]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  P03c  KILLED by r0574_cells   [the room test removed from the pad report path]
+        all killers: r0574_cells, r0574_ptr
+  P04a  KILLED by r0574_cells   [the mouse's room threshold 15 -> 5]
+        all killers: r0574_cells, r0574_ptr
+  P04b  KILLED by r0574_cells   [the pad's room threshold 5 -> 15]
+        all killers: r0574_cells, r0574_ptr
+  P05   SURVIVED  [the arm test's kind table swapped]
+  P06   KILLED by r0574_wire   [the tick called from a completion (usbh_ptr_report) and no longer from the worker]
+        all killers: r0574_wire, r0574_ptr, r0574_ptr_tags
+  P07   KILLED by r0574_wire   [the first-run rule removed]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  P08   KILLED by r0574_ptr   [the floor's period 8 ms -> 80 ms]
+        all killers: r0574_ptr, r0574_ptr_tags
+  P09   KILLED by r0574_ptr   [the repeat's period 1 s -> 10 s]
+        all killers: r0574_ptr
+  P10   KILLED by r0574_ptr   [SET_PROTOCOL sent to {3,0,0} (any class 3 interface that is not a keyboard)]
+        all killers: r0574_ptr, r0574_kbd_r
+  P11   KILLED by r0574_ptr   [SET_PROTOCOL never sent to {3,1,2}]
+        all killers: r0574_ptr, r0574_ptr_tags
+  P12   KILLED by r0574_ptr   [SET_IDLE sent to a mouse (E17 for every boot interface)]
+        all killers: r0574_ptr, r0574_kbd_r
+  P13   KILLED by r0574_ptr   [the STALL of E18 drives the mouse anyway]
+        all killers: r0574_ptr, r0574_kbd_r
+  P14a  KILLED by r0574_ptr   [the named skip removed]
+        all killers: r0574_ptr
+  P14b  KILLED by r0574_named   [the named test made unconditional of the magic]
+        all killers: r0574_named
+  P14c  SURVIVED  [the named device added to the learned list]
+  P15   KILLED by r0574_named   [the named test compares the wrong half (pid and vid swapped)]
+        all killers: r0574_named, r0574_ptr
+  P16   KILLED by r0574_wire   [the pad's SW_STATE sent per report (no only-on-change)]
+        all killers: r0574_wire, r0574_ptr
+  P17   KILLED by r0574_wire   [SW_STATE(0) sent at the pad's unmount]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  P18   VACUOUS  a non-named 3/0/0 interface classified as a pad pipe (a frame for it): the host build fails (a mutant that does not compile kills nothing)
+  P19   KILLED by r0574_ptr   [the refused pad armed]
+        all killers: r0574_ptr
+  P20   KILLED by r0574_wire   [a pad report decoded for a pipe that is not mounted (the second pad interface's report decoded)]
+        all killers: r0574_wire
+  P21   KILLED by r0574_cells   [the shared publisher calls am_hid_report_init on a drop (a mouse drop resets the keyboard's unit)]
+        all killers: r0574_cells, r0574_ptr
+  P22   KILLED by r0574_ptr   [usbh_ptr_dead after usbh_publish in usbh_dead]
+        all killers: r0574_ptr
+  P23a  KILLED by r0574_ptr   [the dump's record count off by one]
+        all killers: r0574_ptr
+  P23b  KILLED by r0574_ptr   [the dump's byte order swapped]
+        all killers: r0574_ptr
+  P23c  KILLED by r0574_ptr   [the dump's 16-record bound removed]
+        all killers: r0574_ptr
+  P24a  SURVIVED  [the mouse copy bound 8 removed]
+  P24b  SURVIVED  [the pad copy bound 64 removed]
+  P25   KILLED by r0574_ptt   [the pad's map copied without the maplen test]
+        all killers: r0574_ptt, r0574_ptr
+  P26   KILLED by r0574_ptt   [ptt's magic test removed]
+        all killers: r0574_ptt, r0574_ptr
+  P27   VACUOUS  a unit callback pointer replaced by a non-glue function (K3): the host build fails (a mutant that does not compile kills nothing)
+  P28   KILLED by r0574_ptr   [the mouse's unmount not called on disarm]
+        all killers: r0574_ptr
+  P29   KILLED by r0574_wire   [the mouse tracker shared with the keyboard's (an unplugged mouse emits STATUS detached)]
+        all killers: r0574_wire, r0574_ptr
+  P30   KILLED by r0574_ptt   [the publisher counts kb_fr for another tenant's frames]
+        all killers: r0574_ptt, r0574_cells, r0574_ptr, r0574_kbd_r, r0574_cells_r
+  P31   KILLED by r0574_cells   [the publisher counts kb_drop for another tenant's frames]
+        all killers: r0574_cells, r0574_ptr, r0574_kbd_r, r0574_cells_r
+  P32   KILLED by r0574_cells   [usbh_kbd_stage_guard resets the keyboard's unit]
+        all killers: r0574_cells, r0574_ptr
+  P33   KILLED by r0574_cells   [the parked report never fed]
+        all killers: r0574_cells, r0574_ptr
+  P34   KILLED by r0574_cells   [the parked report fed before the room test]
+        all killers: r0574_cells, r0574_ptr
+  P35a  KILLED by r0574_ptr   [the mouse pipe armed while the slot is occupied (usbh_ptr_arm_ok)]
+        all killers: r0574_ptr
+  P35b  SURVIVED  [the mouse pipe armed while the slot is occupied (usbh_ptr_hold_poll)]
+  P36   SURVIVED  [the slot overwritten by a second report (no occupied test)]
+  P37   KILLED by r0574_ptr   [the slot not emptied at an unmount]
+        all killers: r0574_ptr
+  P38   SURVIVED  [the slot fed from usbh_ptr_report]
+  P39a  KILLED by r0574_ptr   [the tick continues after usbh_dead]
+        all killers: r0574_ptr
+  P39b  SURVIVED  [the tick called without the second S.phase test after hold_poll (N-1)]
+  P40   KILLED by r0574_ptr   [the arm refusal for the occupied slot does not set the held flag (C-A)]
+        all killers: r0574_ptr
+  R1    KILLED by r0574_wire   [floor and repeat threshold 15 -> 5 (the old text; N-2's defect)]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  R2    KILLED by r0574_wire   [floor and repeat threshold 15 -> 10]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  R3    KILLED by r0574_wire   [floor and repeat threshold 15 -> 20]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  R4    KILLED by r0574_wire   [the repeat's threshold left at 5 (the floor at 15)]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  R5    KILLED by r0574_wire   [the floor's threshold left at 5 (the repeat at 15)]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  R6    KILLED by r0574_cells   [free read once per tick and reused for the repeat's test]
+        all killers: r0574_cells, r0574_ptr
+  R7    KILLED by r0574_cells   [the reserve applied to the mouse report's room test (15 -> 25)]
+        all killers: r0574_cells, r0574_ptr
+  R8    KILLED by r0574_cells   [the reserve applied to the pad report's room test (5 -> 15)]
+        all killers: r0574_cells, r0574_ptr
+  Q01   KILLED by r0574_wire   [usbh_kbd_free: one frame too much room]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  Q02   VACUOUS  usbh_ptr_finish: the stage guard never called: the host build fails (a mutant that does not compile kills nothing)
+  Q03   KILLED by r0574_ptr   [usbh_ptr_finish: no usbh_dead after the overrun]
+        all killers: r0574_ptr
+  Q04   KILLED by r0574_wire   [usbh_ptr_feed: pt_fr not counted]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  Q05   SURVIVED  [usbh_ptr_feed: pt_drop not counted]
+  Q06   KILLED by r0574_wire   [the pad's pd_chg not counted]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  Q07   SURVIVED  [the pad's pd_drop not counted at a change]
+  Q08   KILLED by r0574_cells   [pt_mount counts at the staging, not from the publisher's result]
+        all killers: r0574_cells
+  Q09   KILLED by r0574_wire   [pd_mount not counted]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  Q10   SURVIVED  [the pad's pad_sw_last not reset at mount]
+  Q11   KILLED by r0574_wire   [the pad's attach frame 0x03 -> 0x01]
+        all killers: r0574_wire, r0574_ptr
+  Q12   KILLED by r0574_ptr   [the refused pad's frame 0x06 -> 0x02]
+        all killers: r0574_ptr
+  Q13   KILLED by r0574_wire   [the repeat's frame is DETACHED instead of ATTACHED]
+        all killers: r0574_wire, r0574_cells, r0574_ptr, r0574_ptr_tags
+  Q14   KILLED by r0574_wire   [the floor's deadline compare > instead of >=]
+        all killers: r0574_wire, r0574_cells
+  Q15   KILLED by r0574_cells   [the floor's deadline not advanced after an emission]
+        all killers: r0574_cells, r0574_ptr, r0574_ptr_tags
+  Q16   KILLED by r0574_wire   [the repeat's deadline not advanced after an emission]
+        all killers: r0574_wire, r0574_cells, r0574_ptr, r0574_ptr_tags
+  Q17   KILLED by r0574_wire   [the tick runs with no mouse mounted]
+        all killers: r0574_wire, r0574_ptr, r0574_ptr_tags, r0574_kbd_r
+  Q18   KILLED by r0574_ptr   [the tick's compare unsigned (breaks at the counter's wrap)]
+        all killers: r0574_ptr
+  Q19   KILLED by r0574_wire   [the mount does not set the first-run flag]
+        all killers: r0574_wire, r0574_cells, r0574_ptr
+  Q20   SURVIVED  [the mouse unit not initialised at mount]
+  Q21   SURVIVED  [the mouse unit not initialised at unmount]
+  Q22   KILLED by r0574_ptr   [the slot emptied after the unmount frame is staged (a report parked before the unplug survives the order)]
+        all killers: r0574_ptr
+  Q23   KILLED by r0574_ptr   [the short mouse report fed (the length test removed)]
+        all killers: r0574_ptr
+  Q24   KILLED by r0574_ptr   [the zero-length pad report decoded]
+        all killers: r0574_ptr
+  Q25   KILLED by r0574_wire   [the mouse report taken whole for a report not mounted (the mount test removed)]
+        all killers: r0574_wire
+  Q26   KILLED by r0574_ptr   [the pad report: PD_REP not counted]
+        all killers: r0574_ptr
+  Q27   KILLED by r0574_cells   [the mouse feed: PT_REP not counted (the report path)]
+        all killers: r0574_cells, r0574_ptr
+  Q28   KILLED by r0574_cells   [the parked report: PT_PARK not counted]
+        all killers: r0574_cells, r0574_ptr
+  Q29   KILLED by r0574_cells   [the parked report's length stored short]
+        all killers: r0574_cells, r0574_ptr
+  Q30   KILLED by r0574_ptr   [hold_poll: the pipe armed with the held flag still set]
+        all killers: r0574_ptr
+  Q31   KILLED by r0574_ptr   [usbh_ptr_arm_ok: pt_hold not counted]
+        all killers: r0574_ptr
+  Q32   SURVIVED  [usbh_ptr_arm_ok: the held flag not cleared when room returns]
+  Q33   SURVIVED  [usbh_kbd_hold_poll arms a mouse or pad pipe by the keyboard's need (the pk continue removed)]
+  Q34   KILLED by r0574_ptr   [the worker's hold_poll for the pointing glue not called]
+        all killers: r0574_ptr
+  Q35   KILLED by r0574_ptt   [usbh_ptr_init: the keyboard glue's enabled flag not honoured]
+        all killers: r0574_ptt
+  Q36   KILLED by r0574_ptt   [usbh_ptr_init: the refused state (2) read as 1]
+        all killers: r0574_ptt, r0574_ptr
+  Q37   KILLED by r0574_cells   [the publisher: n < room (the exact fit dropped)]
+        all killers: r0574_cells, r0574_cells_r
+  Q38   KILLED by r0574_wire   [the publisher: kb_wr not updated]
+        all killers: r0574_wire, r0574_cells, r0574_ptr, r0574_ptr_tags, r0574_kbd_r, r0574_cells_r
+  Q39   KILLED by r0574_cells   [the keyboard's publish_k: kb_fr not counted]
+        all killers: r0574_cells, r0574_ptr, r0574_kbd_r, r0574_cells_r
+  Q40   KILLED by r0574_cells   [the keyboard's publish_k: the unit's resync removed]
+        all killers: r0574_cells, r0574_kbd_r, r0574_cells_r
+  Q41   KILLED by r0574_ptr   [usbh_ptr_unmount for a freed slot not called (usbh_ws_free)]
+        all killers: r0574_ptr
+  Q42   KILLED by r0574_ptr   [the classification ignores the 3/0/0 class (any HID interface of the named device)]
+        all killers: r0574_ptr
+  Q43   KILLED by r0574_ptr   [E18 for a mouse: the success path does not mark the pipe]
+        all killers: r0574_ptr, r0574_ptr_tags
+  Q44   KILLED by r0574_ptr   [E18 for a mouse: the failure does not abandon the device]
+        all killers: r0574_ptr
+  Q45   KILLED by r0574_ptr   [the mouse report dispatch: no usbh_ptr_arm_ok after the report (re-arm unconditional)]
+        all killers: r0574_ptr
+  Q46   SURVIVED  [the CC_MISSED arm without usbh_ptr_arm_ok]
+  Q47   SURVIVED  [the J_EPRESET re-arm without usbh_ptr_arm_ok]
+  Q48   SURVIVED  [E16: the arm without usbh_ptr_arm_ok]
+  Q49   KILLED by r0574_ptr   [E16: usbh_ptr_mount not called]
+        all killers: r0574_ptr, r0574_ptr_tags
+  Q50   KILLED by r0574_ptr   [the report dispatch: usbh_ptr_report not called for a pointing pipe]
+        all killers: r0574_ptr, r0574_ptr_tags
+  Q51   KILLED by r0574_ptt   [core 0: the pad table's magic stored BEFORE the table]
+        all killers: r0574_ptt
+  Q52   VACUOUS  core 0: the pad table's state always 1: the host build fails (a mutant that does not compile kills nothing)
+  Q53   KILLED by r0574_ptt   [core 0: the pad table's maplen wrong]
+        all killers: r0574_ptt
+  Q54   KILLED by r0574_ptt   [core 0: the pad table's pid not stored]
+        all killers: r0574_ptt
+  Q55   KILLED by r0574_ptt   [usbh_publish: the pt counters not copied into the seqlock]
+        all killers: r0574_ptt, r0574_ptr
+  Q56   KILLED by r0574_ptt   [usb0_read_stat: the pt counters not copied]
+        all killers: r0574_ptt
+mutants run: 114; killed: 92/114; survivors: ['P05', 'P14c', 'P24a', 'P24b', 'P35b', 'P36', 'P38', 'P39b', 'Q05', 'Q07', 'Q10', 'Q20', 'Q21', 'Q32', 'Q33', 'Q46', 'Q47', 'Q48']; elf-pending: none; vacuous: ['P18', 'P27', 'Q02', 'Q52']

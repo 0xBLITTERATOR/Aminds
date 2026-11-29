@@ -198,6 +198,67 @@ static void scn_arm_mouse_12(void)
     CHK(PT(TP_REP) == 1u, "pt_rep %u (want 1: the report after the drain is fed, the held pipe re-armed)", PT(TP_REP));
 }
 
+/* ---- Gate 3 mutants run 1 (P36, P38): TWO mouse interfaces: a report that completes on the second while the first's report waits in the slot is DISCARDED un-fed and counted (pt_lost, a FAIL in the reader: MJ-8.10 (2));
+ * the slot is fed by usbh_ptr_hold_poll only, never from usbh_ptr_report: a report that completes in the very step in which core 0 resumes finds the slot still occupied ----------------------------------- */
+static uint32_t tw_lost, tw_park, tw_rep, tw_pend;
+static void snap_tw(void) { tw_lost = PT(TP_LOST); tw_park = PT(TP_PARK); tw_rep = PT(TP_REP); tw_pend = PEND_LEN(); }
+static void scn_park_two_ifs(void)
+{
+    fu_scenario_t sc; static const uint8_t press[3] = { 1, 0, 0 }, mv[3] = { 0, 5, 5 };
+    step_t st[] = { DRAIN(0, 0), WAIT(floor_emitted), FN(0, to12), REPB(30, 0, 1, press), REPB(50, 0, 2, mv), FN(200, snap_tw), DRAIN(400, 1) };
+    base(&sc); add(&sc, DK_MOUSE2, 1, 300); sc.run_ms = 6000; fe_reset(); run(&sc, st, NSTEP(st)); wire_checks_x(0);
+    CHK(tw_park == 1u && tw_pend != 0u, "park %u pending %u (want 1, 1: the press waits in the slot)", tw_park, tw_pend);
+    CHK(tw_lost == 1u, "pt_lost %u (want 1: the second interface's report found the slot occupied and was discarded un-fed)", tw_lost);
+    CHK(PT(TP_UNPARK) == 1u && PEND_LEN() == 0u, "unpark %u pending %u after the resume (the parked press fed once)", PT(TP_UNPARK), PEND_LEN());
+    { static char f[32768]; frames(f, sizeof f); CHK(ntok(f, "T01") >= 1, "the parked press never reached the wire (frames: %s)", f); }
+}
+static void scn_park_resume_same_step(void)
+{
+    fu_scenario_t sc; static const uint8_t press[3] = { 1, 0, 0 }, mv[3] = { 0, 5, 5 };
+    step_t st[] = { DRAIN(0, 0), WAIT(floor_emitted), FN(0, to12), REPB(30, 0, 1, press), FN(200, snap_tw), DRAIN(400, 1), REPB(400, 0, 2, mv) };
+    base(&sc); add(&sc, DK_MOUSE2, 1, 300); sc.run_ms = 6000; fe_reset(); run(&sc, st, NSTEP(st)); wire_checks_x(0);
+    CHK(tw_park == 1u && tw_pend != 0u, "park %u pending %u (want 1, 1)", tw_park, tw_pend);
+    CHK(PT(TP_UNPARK) == 1u && PEND_LEN() == 0u, "unpark %u pending %u at the end", PT(TP_UNPARK), PEND_LEN());
+    CHK(PT(TP_LOST) == 1u && PT(TP_REP) == 1u, "lost %u rep %u (want 1, 1: the second interface's report completed in the step in which core 0 resumed, BEFORE hold_poll fed the slot, found it occupied and was discarded; a feed from the report path would give 0, 2)", PT(TP_LOST), PT(TP_REP));
+}
+
+/* ---- Gate 3 mutants run 1 (Q47, Q48): the arm decision at the arm sites with core 0 NOT reading (live_ms) and the ring pre-filled BEFORE the device mounts / BEFORE the endpoint reset: the pipe is HELD at the kind's need ---- */
+static int ar_filled, ar_sampled; static uint32_t ar_target, ar_fill_ms, ar_hold; static int ar_held, ar_armed; static int ar_pad;
+static void ar_monitor(uint64_t ms)
+{
+    if (!ar_filled && ms >= ar_fill_ms) { ar_filled = 1; prefill_to(ar_target); }
+    if (!ar_sampled && ms >= 2800u) {
+        usbh_pipe_t *p = ar_pad ? ppipe() : mpipe();
+        ar_sampled = 1; ar_held = p ? p->held : -1; ar_armed = p ? p->armed : -1; ar_hold = ar_pad ? PT(TD_HOLD) : PT(TP_HOLD);
+    }
+}
+static void ar_case(int pad, uint32_t target, uint32_t fill_ms, int epreset)
+{
+    fu_scenario_t sc; step_t st[1] = { { 0 } };
+    base(&sc); add(&sc, pad ? DK_PRO : DK_MOUSE, pad ? 4 : 1, 300);
+    if (epreset) { sc.int_err_kind = pad ? DK_PRO : DK_MOUSE; sc.int_err_n = 1; sc.int_err_ms = 900; }
+    sc.run_ms = 6000; live_ms = 3000u; ready_ms = 3300u; ar_filled = ar_sampled = 0; ar_target = target; ar_fill_ms = fill_ms; ar_pad = pad; per_step = ar_monitor;
+    run(&sc, st, 0); wire_checks_x(0); live_ms = 0u;
+}
+static void scn_arm_e16_mouse(void)
+{
+    ar_case(0, 12u, 200u, 0);
+    CHK(ar_held == 1 && ar_armed == 0 && ar_hold == 1u, "mouse mounted at free 7 (12 less the attach frame): held %d armed %d pt_hold %u (want 1, 0, 1: need 15 at E16)", ar_held, ar_armed, ar_hold);
+    CHK(mpipe() != NULL && mpipe()->armed == 1 && mpipe()->held == 0, "the held mouse pipe was not armed after core 0 started reading");
+}
+static void scn_arm_e16_pad(void)
+{
+    ar_case(1, 7u, 200u, 0);
+    CHK(ar_held == 1 && ar_armed == 0 && ar_hold == 1u, "pad mounted at free 2 (7 less the attach frame): held %d armed %d pd_hold %u (want 1, 0, 1: need 5 at E16)", ar_held, ar_armed, ar_hold);
+    CHK(ppipe() != NULL && ppipe()->armed == 1 && ppipe()->held == 0, "the held pad pipe was not armed after core 0 started reading");
+}
+static void scn_arm_epreset_mouse(void)
+{
+    ar_case(0, 12u, 800u, 1);
+    CHK(ar_held == 1 && ar_armed == 0 && ar_hold == 1u, "mouse after J_EPRESET at free 12: held %d armed %d pt_hold %u (want 1, 0, 1: need 15 at the re-arm)", ar_held, ar_armed, ar_hold);
+    CHK(mpipe() != NULL && mpipe()->armed == 1 && mpipe()->held == 0 && PT(TP_UNMOUNT) == 0u, "the held mouse pipe was not armed after core 0 started reading");
+}
+
 /* ---- FP11: an EDGE group that does not fit is dropped whole and counted, the SEQ spent, the bridge sees the gap; the keyboard's unit is NOT reset by a mouse drop (FP13, MJ-8.3) ---------- */
 static void scn_edge_drop(void)
 {
@@ -522,6 +583,8 @@ static const scn_t SCNB[] = {
     { "both_due", "N-3 (1): each room test reads free for itself (R6)", scn_both_due },
     { "park_press", "MJ-8.10, FP10, FP34", scn_park_press }, { "park_release", "MJ-8.10, FP10 (the release case)", scn_park_release }, { "park_ca", "MJ-8.2 C-A, FP34 (the seam)", scn_park_ca }, { "mouse_report_at_17", "N-3: the reserve is for the timed duties only (R7)", scn_mouse_report_at_17 },
     { "pad_room_2", "MJ-8.5 (b), FP10", scn_pad_room_2 }, { "pad_room_7", "MJ-8.5 (b)", scn_pad_room_7 },
+    { "park_two_ifs", "MJ-8.10 (2), R-USB-PTR-MULTI (pt_lost)", scn_park_two_ifs }, { "park_resume_same_step", "MJ-8.10 (3) (fed by hold_poll only)", scn_park_resume_same_step },
+    { "arm_e16_mouse", "MJ-8.2 (E16)", scn_arm_e16_mouse }, { "arm_e16_pad", "MJ-8.2 (E16)", scn_arm_e16_pad }, { "arm_epreset_mouse", "MJ-8.2 (J_EPRESET re-arm)", scn_arm_epreset_mouse },
     { "arm_pad_7", "MJ-8.2 (the arm test per kind)", scn_arm_pad_7 }, { "arm_mouse_12", "MJ-8.2 (the arm test per kind)", scn_arm_mouse_12 },
     { "edge_drop", "FP11, R-USB-PTR-DROP", scn_edge_drop }, { "drop_keeps_kbd_unit", "FP13, MJ-8.3", scn_drop_keeps_kbd_unit },
     { "park_then_rule1", "FP33 (rule 1 unmount: no ghost press)", scn_park_then_rule1 }, { "park_then_dead", "MJ-8.8, MJ-8.10 (5)", scn_park_then_dead },
