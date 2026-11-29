@@ -1,4 +1,36 @@
-# Cosa serve da Francesco — 2026-11-28: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-29: la seduta S3a di R0573 RIPETUTA (la tastiera USB), due avvii
+
+La prima seduta S3a non è passata per due difetti di R0573, ora corretti (Gate 3b): il core 0 leggeva il filo della tastiera prima di `kbd_input_init` (la tastiera risultava "non presente"), e il lettore non seguiva il riavvio Ctrl-Amiga-Amiga. **La procedura è identica; cambiano le due immagini e i nomi dei log**, e c'è una risposta in più (la 8).
+
+**Il foglio completo** è `releases/R0573_USB_Keyboard/docs/gate3/run_sheet_s3a.txt`, sul ramo `r0573-gate0` (worktree `/home/francesco/aminds-build/r0573-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`sha256sum -c SHA256SUMS` dà tutti OK).
+
+**Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` e il dischetto con la Shell `Wb13_Shell_R0573.adf` (invariato, cartella `r0573-s3a-dischetto/`, sha256 `ff2ad815…`). Sul Pi SOLO la tastiera USB (la presa nera in alto); il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0573-s3a-f/` (sha256 `97211cda…`) | `r0573_s3a_f2.log` | demo con qualche tasto; F12, scegli `Wb13_Shell_R0573.adf`; Ctrl-Amiga-Amiga; nella Shell scrivi, Caps Lock due volte; il combo ancora; stacca con un tasto premuto e ricollega. Le tue 7 risposte sì/no del foglio, la 8 (la spia del Caps Lock dopo il riavvio: accesa o spenta) e ISO/ANSI |
+| 2 | `kernel8-r0573-s3a-p/` (sha256 `9a90266a…`) | `r0573_s3a_p2.log` | solo la demo con qualche tasto, poi fino in fondo (circa 6 minuti e mezzo); niente menu, niente Shell |
+
+**Rientro:** `kernel8-r0572-shipped/` (l'immagine di serie). Dopo la seduta: i due log in `logs/` con questi nomi e le tue risposte; li leggo io con `read_s3a.py`.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) Cosa serve da Francesco — 2026-11-29: la prima seduta S3a di R0573 (la tastiera USB), due avvii
+
+**Il foglio completo** è `releases/R0573_USB_Keyboard/docs/gate3/run_sheet_s3a.txt`, sul ramo `r0573-gate0` (worktree `/home/francesco/aminds-build/r0573-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`SHA256SUMS`: `sha256sum -c` dà 10 OK).
+
+**Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` e il dischetto con la Shell `Wb13_Shell_R0573.adf` (cartella `r0573-s3a-dischetto/`, sha256 `ff2ad815…`). Sul Pi SOLO la tastiera USB (la presa nera in alto); il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0573-s3a-f/` (sha256 `1b7a7c53…`) | `r0573_s3a_f.log` | demo con qualche tasto; F12, scegli `Wb13_Shell_R0573.adf`; Ctrl-Amiga-Amiga; nella Shell scrivi, Caps Lock due volte; il combo ancora; stacca con un tasto premuto e ricollega. Le tue 7 risposte sì/no del foglio, più ISO/ANSI e la spia dopo il riavvio |
+| 2 | `kernel8-r0573-s3a-p/` (sha256 `2d05a5c3…`) | `r0573_s3a_p.log` | solo la demo con qualche tasto, poi fino in fondo (circa 6 minuti e mezzo); niente menu, niente Shell |
+
+**Rientro:** `kernel8-r0572-shipped/` (l'immagine di serie). Dopo la seduta: i due log in `logs/` con questi nomi e le tue risposte; li leggo io con `read_s3a.py`.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) Cosa serve da Francesco — 2026-11-28: nessuna seduta in attesa
 
 R0572 (i drive esterni e le schede F1-F4 del menu F12) è congelata e unita a `main`: i quattro avvii sono PASS (1 Spooky Town con la regola L in tutte le finestre; 2 e 4 uguali al PC quadro per quadro; 3 con le tue sei righe sì e il dischetto scritto correttamente).
 
