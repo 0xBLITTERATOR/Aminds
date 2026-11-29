@@ -1,0 +1,48 @@
+R0574 GATE 3: THE SITTING IMAGES (step 3; build_s3b_r0574.sh at tests/target/; NOT delivered: /home/francesco/aminds-build/r0574-images/deliver/ for him to deliver to the card)
+==================================================================================================================================================================================
+Built 2026-11-30 from commit 548fbd95 (git archive outside every work tree; src/ and include/ at HEAD 29d5c195 are identical to it: git diff 548fbd95 HEAD -- src include is empty), SOURCE_DATE_EPOCH=1795003200,
+toolchain arm-gnu 15.2.Rel1, under the timing lock (the build waited about 1 h 45 min for another release's verify). Out: /home/francesco/aminds-build/r0574-images/out; deliver: .../deliver/<folder>/.
+Each image built TWICE (two build directories), kernel8.img and the ELF cmp-identical (both PASS). The script needed no fix. NOTHING was written to /home/francesco/aminds-target-images.
+
+  kernel8-r0574-s3b-f  kernel8.img 1,077,956 B  sha256 676878126c6cbbde39b2fd845768749d2d7a44a06569ea42dea6e5391e7f0091   ELF sha256 3471d4b68b95410340591e4127ebd7bee5161af9c0160b5a3acec06f9f61e801
+                       config.txt 3,577 B sha256 9c303507dfa5745d98a304148cdbf6058964a75f6a8d03185bbac52c6187a7bc
+                       (the F Spooky configuration without DF1-DF3, + USB_HOST + USB_KBD + USB_PTR; boot 1, log r0574_s3b_f.log)
+  kernel8-r0574-s3b-p  kernel8.img 1,082,300 B  sha256 83380356c2e37c48ad3393b43685d20dfcb4b4e79d93c6a56d6e44ff51eeb6fc   ELF sha256 60116b705627d6875468b65307a370d1398a40305e6cf56b9dc7a5921ab77614
+                       config.txt 3,532 B sha256 83c58cb4632e6f66af43f330ae8ab5ca54710bdd81bcbe7add0128f06de4dec4
+                       (the same + AMINDS_CORE0_PROBE; boot 2, log r0574_s3b_p.log)
+  The f image's kernel8.img and ELF are the same bytes as the cck record's candidate (docs/gate3/cck_image_sha256.txt: 67687812..., 3471d4b6...).
+  Banner f: " usb-host=on usb-kbd=on usb-ptr=on disk=spooky_town_fixed.adf", no ext-drives token, no core0-probe; p: the same with core0-probe=on. No board-hash, no usb-probe.
+  Checks on each (by the script): tools/check_rpi4_boot_image.sh 41 PASS; tests/check_usb_worker.sh 23 PASS; the configure witnesses; the image carries its name; config.txt = the tree's file with only kernel= changed.
+  Checks by me on the ELF of each (-1 directories): check_kbd_drain.sh T-DRAIN D1-D5 5 PASS with --off the R0573 OFF references (/home/francesco/aminds-build/r0573-off/off-cand and off-cand-usbhost: kbd_input_poll's
+  OFF text is unchanged by R0574 and by R0573 Gate 3b, T-ID); check_kbd_names.sh N1 N2 2 PASS (usb_ptr.o included). off-base (c9242d33) was not used: it predates R0573's Gate 3b.
+  The script's full output follows (the log: /home/francesco/aminds-build/r0574-images/build.log).
+
+=== build_s3b_r0574.sh (R0574) from 548fbd95438c (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0574-s3b-f built twice: kernel8.img cmp-identical (1077956 B, sha256 676878126c6cbbde39b2fd845768749d2d7a44a06569ea42dea6e5391e7f0091)
+  [PASS] r0574-s3b-f: the two ELFs cmp-identical (3471d4b68b95410340591e4127ebd7bee5161af9c0160b5a3acec06f9f61e801)
+  [INFO] r0574-s3b-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-f: the banner carries ' usb-host=on usb-kbd=on usb-ptr=on' and disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-f: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0574-s3b-f: no core0-probe=on
+  [PASS] r0574-s3b-f: the image carries its name
+  [PASS] r0574-s3b-f: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0574-s3b-f: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0574-s3b-f: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 676878126c6cbbde39b2fd845768749d2d7a44a06569ea42dea6e5391e7f0091  kernel8-r0574-s3b-f.img
+  SHA256SUMS: 9c303507dfa5745d98a304148cdbf6058964a75f6a8d03185bbac52c6187a7bc  config.txt
+S3a r0574-s3b-f spooky_town_fixed.adf 1077956 676878126c6cbbde39b2fd845768749d2d7a44a06569ea42dea6e5391e7f0091 3471d4b68b95410340591e4127ebd7bee5161af9c0160b5a3acec06f9f61e801
+  [PASS] r0574-s3b-p built twice: kernel8.img cmp-identical (1082300 B, sha256 83380356c2e37c48ad3393b43685d20dfcb4b4e79d93c6a56d6e44ff51eeb6fc)
+  [PASS] r0574-s3b-p: the two ELFs cmp-identical (60116b705627d6875468b65307a370d1398a40305e6cf56b9dc7a5921ab77614)
+  [INFO] r0574-s3b-p banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-p: the banner carries ' usb-host=on usb-kbd=on usb-ptr=on' and disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-p: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0574-s3b-p: core0-probe=on in the banner
+  [PASS] r0574-s3b-p: the image carries its name
+  [PASS] r0574-s3b-p: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0574-s3b-p: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0574-s3b-p: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 83380356c2e37c48ad3393b43685d20dfcb4b4e79d93c6a56d6e44ff51eeb6fc  kernel8-r0574-s3b-p.img
+  SHA256SUMS: 83c58cb4632e6f66af43f330ae8ab5ca54710bdd81bcbe7add0128f06de4dec4  config.txt
+S3a r0574-s3b-p spooky_town_fixed.adf 1082300 83380356c2e37c48ad3393b43685d20dfcb4b4e79d93c6a56d6e44ff51eeb6fc 60116b705627d6875468b65307a370d1398a40305e6cf56b9dc7a5921ab77614
+R0574 S3b: ALL CHECKS PASS
+EXIT=0

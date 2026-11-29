@@ -1,0 +1,91 @@
+R0574 - FOGLIO DI ESECUZIONE DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - Gate 3 (basato su docs/gate1/sitting_plan.md, aggiornato ai nomi finali e alla nota N-3)
+==========================================================================================================================================================================
+BOZZA DEL GENERATORE: i segnaposto __SHA_F__, __SHA_P__, __FOLDER_F__, __FOLDER_P__ si riempiono quando le immagini esistono (Gate 3, dopo la costruzione doppia). Nessuna immagine e' stata ancora costruita.
+
+Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. UNA VISITA, DUE AVVII (la tua regola: il minimo e l'essenziale sulla board).
+Il PC ha gia' deciso tutto il resto (specs/usb_mouse_joystick.md 13 e 16); alla scheda restano i dispositivi veri (il tuo mouse dietro l'hub del VL805, il Competition Pro a FREDDO), la direzione del puntatore,
+il joystick nel gioco, la regola L, il costo del drenaggio sul core 0.
+
+PRIMA DI ACCENDERE (per tutti e due gli avvii):
+  - sulla scheda (FAT, /aminds/disks): il Workbench 1.3 (il tuo, il mouse ci funziona: non serve la copia con la Shell di R0573) e il gioco del joystick (Shinobi, come R0565; se non ce l'hai dimmi quale:
+    Bubble Bobble e' l'alternativo). Niente e' copiato nel repository. Il lettore vuole i NOMI ESATTI dei due file (--wb-disk e --game-disk, sotto).
+  - in DF0 una COPIA di Spooky Town: spooky_town_fixed.adf (il nome che l'immagine stampa nella prima riga, "disk=").
+  - le prese del Pi come alla S2b: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il ricevitore della tastiera; in basso NERA = porta 4: il Competition Pro;
+    in basso BLU = porta 2 (libera, serve al passo e).
+  - IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE: il Pi spento, poi colleghi il joystick (e gli altri due), poi accendi. E' la prova a freddo della tua D1 a: se lo colleghi dopo, la prova non vale
+    (e il lettore lo controlla anche dal log: il primo collegamento del joystick deve cadere entro 2 secondi dal record dell'hub; se no l'avvio e' INVALID, non un difetto).
+  - il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+  avvio | kernel                                   | nome log            | esito da verificare
+  ------+------------------------------------------+---------------------+--------------------------------------------------------------------------------
+   1    | __FOLDER_F__/                            | r0574_s3b_f.log     | (l'immagine di serie senza DF1-DF3 + host USB + tastiera USB + mouse e joystick USB; la cartella ha il suo
+        | sha256 dell'immagine: __SHA_F__          |                     | config.txt con kernel= e il suo SHA256SUMS). Controlla lo sha256 prima di accendere. Accendi con i tre dispositivi
+        |                                          |                     | collegati (il joystick PRIMA della corrente).
+        |                                          |                     | a. Lascia girare la demo (Spooky Town) per una trentina di secondi senza toccare niente: la demo deve andare come sempre.
+        |                                          |                     | b. Premi F12, scegli il Workbench 1.3 con Su/Giu' e Invio (compare "Inserting ..." e il menu si chiude), POI
+        |                                          |                     |    Ctrl + Amiga sinistro + Amiga destro: la macchina riparte dal Workbench.
+        |                                          |                     | c. Muovi il mouse nelle quattro direzioni: il puntatore deve seguire la mano. Lascia il mouse: il puntatore deve
+        |                                          |                     |    fermarsi. Col tasto sinistro seleziona un'icona; col destro, tenuto premuto, la barra dei menu compare. Dimmi se
+        |                                          |                     |    il puntatore e' troppo veloce, giusto o troppo lento (e' solo informazione).
+        |                                          |                     | d. F12, scegli il gioco del joystick, POI Ctrl-Amiga-Amiga: il joystick deve muovere e sparare come col Pico.
+        |                                          |                     | e. Stacca il joystick e ricollegalo in un'ALTRA presa (in basso BLU): gioca ancora un momento. Poi stacca il joystick
+        |                                          |                     |    con una direzione premuta: la direzione non deve restare.
+        |                                          |                     | f. Torna al Workbench (F12, Workbench, Ctrl-Amiga-Amiga) se vuoi; tieni premuto un tasto del mouse e STACCA il mouse;
+        |                                          |                     |    ricollegalo: nessun tasto deve restare premuto e il puntatore deve tornare a funzionare. Lascialo collegato.
+        |                                          |                     | Spegni. Mi dici (si/no): 1 "il joystick era collegato prima di accendere"; 2 "il puntatore segue la mano in tutte e
+        |                                          |                     | quattro le direzioni"; 3 "il tasto sinistro seleziona un'icona"; 4 "il tasto destro apre la barra dei menu"; 5 "il
+        |                                          |                     | puntatore si ferma quando lascio il mouse"; 6 "il joystick muove e spara nel gioco"; 7 "staccando il joystick non
+        |                                          |                     | resta nessuna direzione"; 8 "staccando il mouse con un tasto premuto non resta niente premuto"; 9 "demo come sempre";
+        |                                          |                     | 10 "il gioco del joystick e' partito" (se no: non e' un difetto del joystick); 11 "ho mosso il mouse come chiesto";
+        |                                          |                     | 12 "ho mosso il joystick come chiesto" (se no a 1, 10, 11 o 12: l'avvio e' INVALID, non un difetto).
+        |                                          |                     | Informazione, mai una condizione: la velocita' del puntatore (troppo-veloce / giusta / troppo-lenta).
+   2    | __FOLDER_P__/                            | r0574_s3b_p.log     | Come l'avvio 1 nelle prese (il joystick PRIMA della corrente), ma l'immagine ha in piu' la sonda del core 0
+        | sha256 dell'immagine: __SHA_P__          |                     | (misura il costo del drenaggio con il campione del mouse che scorre). Solo la parte a. (Spooky Town, una trentina
+        |                                          |                     | di secondi), poi lasci andare la demo fino in fondo (circa 3 minuti) e spegni. Niente menu, niente gioco, non muovi
+        |                                          |                     | niente. Il lettore legge la riga "drain" della sonda. Su questa immagine la regola L non si legge mai (R-DM-PROBE-L).
+
+NON C'E' UN TERZO AVVIO. Rientro (rollback): kernel8-r0572-shipped (l'immagine di serie congelata con R0572, 2026-11-28, file kernel8-r0572-shipped.img). La r0569 e' il rientro piu' vecchio, non quello di oggi
+(CORREZIONE DATATA 2026-11-29: il piano del Gate 1 diceva r0569 e r0565; spec section 21 N-1). Se la seduta S3a di R0573 non e' ancora fatta quando le immagini di tutte e due sono pronte, possono stare in una sola
+visita (la scelta e' tua, al Gate 4): le immagini sono diverse (quella di S3a non ha il mouse ne' il joystick; questa ha anche la tastiera).
+
+L'ORDINE conta e il lettore lo controlla: il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto solo con Ctrl-Amiga-Amiga. Il lettore controlla nel log, per ciascuna delle due scelte
+(Workbench, poi il gioco), la riga "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome>", poi "[R0479] inserted: <nome>", e che DOPO ciascuna ci sia un riavvio del guest: l'immagine stampa
+"[R0449 KS] MACHINE TIME REWOUND (reset)" a ogni Ctrl-Amiga-Amiga e il contatore t= riparte da 5; il lettore SEGUE i riavvii (la lunghezza dell'avvio e' la somma dei tratti: lezione di R0573). Se manca la riga
+dello scambio o il riavvio che la segue, l'avvio e' INVALID, non una lettura.
+
+COSA VEDRAI NEL LOG (nota N-3, 2026-11-29, la tua riserva di 10 byte): nella PRIMA riga di stato di ogni avvio il campione del mouse puo' risultare rinviato molte volte (pt_defer grande) e le code della tastiera
+e del joystick "trattenute" (kb_hold, pd_hold = 1): e' il filo che nei primi secondi non viene letto dal core 0 (R0573 N-8) e la riserva di 10 byte che lavora. E' informazione, mai una condizione. Quello che
+INVECE e' un FAIL: un frame di collegamento perso (pd_drop, pt_drop o kb_drop maggiore di 0, o un salto di SEQ), con il joystick che resterebbe muto (FP35).
+
+LA REGOLA L (il rischio). Il mouse e il joystick aggiungono traffico sullo stesso anello della tastiera (il campione ogni 8 ms: 125 frame al secondo mentre il mouse e' collegato) ma NESSUN codice per linea sul core 0.
+Qualunque cosa legga il controllo di struttura, la regola L dell'avvio 1 e' un CRITERIO: lead_min_us >= -5.000 us in ogni finestra dall'inizio fino alla riga "[R0564] menu opened" (Spooky Town da sola, con i tre
+dispositivi collegati), "throttled" a 0. Le finestre dopo l'apertura del menu sono solo informazione.
+
+LA PROVA A FREDDO (la tua D1 a): il Pi non chiede mai il descrittore al Competition Pro: il log deve mostrare per lui "rd=named" al primo enumerare e nessun dispositivo con vid 0x0738 in tutto l'avvio. Se il
+dispositivo cambia lo stesso identita' (non sappiamo PERCHE' lo faccia), l'ipotesi HP2 risulta SMENTITA: e' una scoperta, non un tuo errore, MA L'AVVIO NON PASSA, anche se ricollegandolo poi funziona; la release
+successiva decide.
+
+COME LEGGO I LOG (read_s3b.py riceve le tue risposte; esempio, con i nomi di questo foglio; sostituisci <nome del Workbench> e <nome del gioco> con i nomi esatti dei file sulla scheda):
+  python3 -I -B tests/target/read_s3b.py --f r0574_s3b_f.log --p r0574_s3b_p.log --df0 spooky_town_fixed.adf --wb-disk "<nome del Workbench>" --game-disk "<nome del gioco>" \
+      --a1 <1> --a2 <2> --a3 <3> --a4 <4> --a5 <5> --a6 <6> --a7 <7> --a8 <8> --a9 <9> --a10 <10> --a11 <11> --a12 <12> --velocita troppo-veloce|giusta|troppo-lenta \
+      --uart-drain 3091.05 --kbd-drain 4341      (HP6, solo informazione: 3091.05 = la mediana di logs/r0562_probe_spooky.log, la strada UART; 4341 = la cifra della tastiera sul filo di R0573, HK6)
+  (--selftest rilancia le iniezioni.)
+
+ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py stampa questa tabella)
+  quello che stampa read_s3b.py + quello che dici tu                    | che cosa e'                         | dopo
+  ----------------------------------------------------------------------+-------------------------------------+------------------------------------
+  avvio 1 PASS (risposte 1-12 si'; la velocita' e' informazione) e avvio 2 valido | PASSA                       | la release va avanti (P6)
+  avvio 1 FAIL in una regola del log: mouse non montato, nessun rapporto del mouse, SET_PROTOCOL rifiutato dal mouse che muovi, rapporti troppo corti, una identita' dei contatori violata (IP1-IP10), un frame
+   perso (drop o salto di SEQ), "rd=named" non scattata, il joystick mai collegato o muto, tabella del joystick assente (nota ptt, pd_map != 1), un DEAD o FATAL, la pila oltre 4 KiB, la regola L violata prima
+   di "menu opened", il menu non si e' aperto, il dump dei descrittori malformato | NON PASSA: FAIL con il nome della regola | release correttiva
+  il joystick cambia identita' LO STESSO (un dispositivo con vid 0x0738 nel log: HP2 smentita), anche se ricollegandolo funziona | NON PASSA (FAIL: HP2) | la release successiva decide (la regola nominata non basta)
+  una tua risposta "no" a 2, 3, 4, 5, 6, 7, 8 o 9, con il log sano | NON PASSA (FAIL con la risposta) | release correttiva
+  avvio INVALID: nessuna riga di avvio, due banner, banner o sha sbagliati, cattura in ritardo, il log finisce prima di due minuti senza FATAL, joystick non collegato prima di accendere (la tua risposta 1 o il log),
+   non hai mosso il mouse o il joystick come chiesto (11 e 12), dischetto o gioco sbagliato, nessuno scambio, nessun riavvio dopo uno scambio, il gioco non e' partito (10) | NON E' UNA LETTURA | si ripete UNA volta;
+   la seconda volta mi fermo e te lo dico
+  Il PC sa gia' tutto cio' che si puo' dire dal log; la tua risposta serve per quello che il log non puo' dire: la DIREZIONE del puntatore (se un asse fosse invertito il log non se ne accorgerebbe), quale tasto e' quale,
+  se il gioco legge il joystick come lo leggeva col Pico. Dichiarati in anticipo NON SEPARABILI dal log (solo le tue risposte li decidono): asse o tasto invertito o scambiato (FP5, FP6), deriva del puntatore dopo una
+  raffica (FP9), direzione ruotata del joystick (FP18), dispositivo nella presa sbagliata o ricevitore addormentato (FP28), gioco che legge il joystick a modo suo (FP29).
+- Le ipotesi HP1-HP10 escono CONFERMATE, SMENTITE o NON RAGGIUNTE; HP6 (il drenaggio), HP9 e HP10 (i descrittori del ricevitore nel log) sono informazione.
+- I guasti previsti sono 35 (FP1-FP35; FP35 e' della nota N-3): 23 sono iniettati in un log sul PC (docs/gate3/s3b_injections.txt); 6 non hanno firma nel log (provati dai test e dai mutanti del PC); 6 il log non li
+  distingue e sono dichiarati prima (FP5, FP6, FP9, FP18, FP28, FP29).

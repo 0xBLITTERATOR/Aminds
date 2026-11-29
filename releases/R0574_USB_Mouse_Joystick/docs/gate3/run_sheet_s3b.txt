@@ -1,6 +1,6 @@
 R0574 - FOGLIO DI ESECUZIONE DELLA SEDUTA S3b (il mouse e il joystick USB fino all'Amiga) - Gate 3 (basato su docs/gate1/sitting_plan.md, aggiornato ai nomi finali e alla nota N-3)
 ==========================================================================================================================================================================
-BOZZA DEL GENERATORE: i segnaposto __SHA_F__, __SHA_P__, __FOLDER_F__, __FOLDER_P__ si riempiono quando le immagini esistono (Gate 3, dopo la costruzione doppia). Nessuna immagine e' stata ancora costruita.
+IMMAGINI COSTRUITE 2026-11-30 (Gate 3, dal commit 548fbd95; ciascuna costruita DUE volte, kernel8.img ed ELF identici byte per byte; docs/gate3/images_build.txt). Stanno in /home/francesco/aminds-build/r0574-images/deliver/ (le cartelle kernel8-r0574-s3b-f/ e kernel8-r0574-s3b-p/, ognuna con kernel, config.txt e SHA256SUMS): la consegna sulla scheda e' tua, io non copio niente in aminds-target-images. Sezione 3 del Gate 3 (docs/gate3_record.txt).
 
 Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. UNA VISITA, DUE AVVII (la tua regola: il minimo e l'essenziale sulla board).
 Il PC ha gia' deciso tutto il resto (specs/usb_mouse_joystick.md 13 e 16); alla scheda restano i dispositivi veri (il tuo mouse dietro l'hub del VL805, il Competition Pro a FREDDO), la direzione del puntatore,
@@ -18,8 +18,8 @@ PRIMA DI ACCENDERE (per tutti e due gli avvii):
 
   avvio | kernel                                   | nome log            | esito da verificare
   ------+------------------------------------------+---------------------+--------------------------------------------------------------------------------
-   1    | __FOLDER_F__/                            | r0574_s3b_f.log     | (l'immagine di serie senza DF1-DF3 + host USB + tastiera USB + mouse e joystick USB; la cartella ha il suo
-        | sha256 dell'immagine: __SHA_F__          |                     | config.txt con kernel= e il suo SHA256SUMS). Controlla lo sha256 prima di accendere. Accendi con i tre dispositivi
+   1    | kernel8-r0574-s3b-f/                     | r0574_s3b_f.log     | (l'immagine di serie senza DF1-DF3 + host USB + tastiera USB + mouse e joystick USB; la cartella ha il suo
+        | sha256 dell'immagine: 676878126c6cbbde39b2fd845768749d2d7a44a06569ea42dea6e5391e7f0091          |                     | config.txt con kernel= e il suo SHA256SUMS). Controlla lo sha256 prima di accendere. Accendi con i tre dispositivi
         |                                          |                     | collegati (il joystick PRIMA della corrente).
         |                                          |                     | a. Lascia girare la demo (Spooky Town) per una trentina di secondi senza toccare niente: la demo deve andare come sempre.
         |                                          |                     | b. Premi F12, scegli il Workbench 1.3 con Su/Giu' e Invio (compare "Inserting ..." e il menu si chiude), POI
@@ -39,8 +39,8 @@ PRIMA DI ACCENDERE (per tutti e due gli avvii):
         |                                          |                     | 10 "il gioco del joystick e' partito" (se no: non e' un difetto del joystick); 11 "ho mosso il mouse come chiesto";
         |                                          |                     | 12 "ho mosso il joystick come chiesto" (se no a 1, 10, 11 o 12: l'avvio e' INVALID, non un difetto).
         |                                          |                     | Informazione, mai una condizione: la velocita' del puntatore (troppo-veloce / giusta / troppo-lenta).
-   2    | __FOLDER_P__/                            | r0574_s3b_p.log     | Come l'avvio 1 nelle prese (il joystick PRIMA della corrente), ma l'immagine ha in piu' la sonda del core 0
-        | sha256 dell'immagine: __SHA_P__          |                     | (misura il costo del drenaggio con il campione del mouse che scorre). Solo la parte a. (Spooky Town, una trentina
+   2    | kernel8-r0574-s3b-p/                     | r0574_s3b_p.log     | Come l'avvio 1 nelle prese (il joystick PRIMA della corrente), ma l'immagine ha in piu' la sonda del core 0
+        | sha256 dell'immagine: 83380356c2e37c48ad3393b43685d20dfcb4b4e79d93c6a56d6e44ff51eeb6fc          |                     | (misura il costo del drenaggio con il campione del mouse che scorre). Solo la parte a. (Spooky Town, una trentina
         |                                          |                     | di secondi), poi lasci andare la demo fino in fondo (circa 3 minuti) e spegni. Niente menu, niente gioco, non muovi
         |                                          |                     | niente. Il lettore legge la riga "drain" della sonda. Su questa immagine la regola L non si legge mai (R-DM-PROBE-L).
 
@@ -66,10 +66,11 @@ dispositivo cambia lo stesso identita' (non sappiamo PERCHE' lo faccia), l'ipote
 successiva decide.
 
 COME LEGGO I LOG (read_s3b.py riceve le tue risposte; esempio, con i nomi di questo foglio; sostituisci <nome del Workbench> e <nome del gioco> con i nomi esatti dei file sulla scheda):
-  python3 -I -B tests/target/read_s3b.py --f r0574_s3b_f.log --p r0574_s3b_p.log --df0 spooky_town_fixed.adf --wb-disk "<nome del Workbench>" --game-disk "<nome del gioco>" \
-      --a1 <1> --a2 <2> --a3 <3> --a4 <4> --a5 <5> --a6 <6> --a7 <7> --a8 <8> --a9 <9> --a10 <10> --a11 <11> --a12 <12> --velocita troppo-veloce|giusta|troppo-lenta \
+  (dalla radice del repository, con i due log nella cartella corrente o col loro percorso; le risposte sono si oppure no)
+  python3 -I -B releases/R0574_USB_Mouse_Joystick/tests/target/read_s3b.py --f r0574_s3b_f.log --p r0574_s3b_p.log --df0 spooky_town_fixed.adf --wb-disk "<nome del Workbench>" --game-disk "<nome del gioco>" \
+      --a1 <si|no> --a2 <si|no> ... --a12 <si|no> --velocita troppo-veloce|giusta|troppo-lenta \
       --uart-drain 3091.05 --kbd-drain 4341      (HP6, solo informazione: 3091.05 = la mediana di logs/r0562_probe_spooky.log, la strada UART; 4341 = la cifra della tastiera sul filo di R0573, HK6)
-  (--selftest rilancia le iniezioni.)
+  (--selftest rilancia le iniezioni. Provato sul PC su due log sintetici sani: S3B VERDICT PASS, uscita 0; nessun log di scheda esiste.)
 
 ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py stampa questa tabella)
   quello che stampa read_s3b.py + quello che dici tu                    | che cosa e'                         | dopo
