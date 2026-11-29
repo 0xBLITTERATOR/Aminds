@@ -53,3 +53,8 @@ DATED NOTES (surprises and readings; none changes ratified text; the ratified te
       the signed 64-bit counter compare compiles to `cmp x19, x0; b.pl` (the sign of the difference, as MJ-6.5's form). sizeof figures are C1's.
   S8  CD7 exempts AMINDS_USB_PTR by name with its reason (the R0573 precedent for AMINDS_USB_KBD).
   S9  check_den_worker.sh W9-4 FAILS on the default F image itself (the carried F-1): the candidate's rows equal F's.
+
+THE TWO MUTATION RUNNERS (run from the source dir, the declared-directory copy amended for the eighteenth layer; outputs in docs/gate3/at4/)
+  mutate_default_flip.sh (R0543): 76 mutants, 76 killed, 0 survived, rc 0 (the unmutated copy passes CD1-CD7, F1-F10, B1-B19).
+  mutate_smp_bar.sh (R0536): 85 mutants, 84 killed, 1 survived, rc 1: the survivor is M37 (named B12), the ACCEPTED SURVIVOR of R0541 Gate 5 (Francesco, "1 accetto, 2 accetto, 3 registra"; the runner's own comment, lines 267-274:
+  exit 1 with exactly one survivor, M37, and 84 of 85 killed is the expected result). The unmutated copy passes.
