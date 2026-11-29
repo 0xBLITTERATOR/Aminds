@@ -1,0 +1,65 @@
+# R0573 (ADR-0093, ADR-0090 A3, ADR-0086 A4; releases/R0573_USB_Keyboard/specs/usb_keyboard.md revision 5, 14.1): the keyboard's host tests T-ENC-K, T-CELLS,
+# T-WIRE. APPEND AFTER R0568's block (it uses R0568_TESTS, R0567_TESTS and R0564_TESTS, all set above it). Every unit is built -DAM_CORES_USB_KBD=1 (the
+# macro AMINDS_USB_KBD defines); the OFF compiles of T-CELLS and T-WIRE are the same sources without it. Each new test lives in the release's own tests/host.
+set(R0573_TESTS ${CMAKE_SOURCE_DIR}/releases/R0573_USB_Keyboard/tests/host)
+set(R0573_UNITS src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c)
+set(R0573_HID src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_hid_mount.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c)
+set(R0573_INPUT src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c)
+find_package(Threads REQUIRED)
+# T-ENC-K: the control-OUT encoders against KB-7.7's literals (R0568's fake for the seam's symbols only)
+add_executable(test_usbk_encode ${R0573_TESTS}/test_usbk_encode.c ${R0568_FAKE} ${R0573_UNITS} src/hal/rpi4/usb_kbd.c ${R0573_HID})
+target_compile_definitions(test_usbk_encode PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_include_directories(test_usbk_encode PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0568_TESTS})
+# T-CELLS: the layout, the ring on the real producer (usb_kbd.c, #included) and the real consumer (kbd_input.c, #included), the two-phase hooks, kbt's magic on core 3
+add_executable(test_usbk_cells ${R0573_TESTS}/test_usbk_cells.c ${R0573_UNITS} ${R0573_HID} src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/rpi4/am_disk_select.c)
+target_compile_definitions(test_usbk_cells PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_include_directories(test_usbk_cells PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+target_link_libraries(test_usbk_cells PRIVATE Threads::Threads)
+add_executable(test_usbk_cells_off ${R0573_TESTS}/test_usbk_cells.c)          # the OFF compile: the block is R0568's 8,960 bytes
+target_compile_definitions(test_usbk_cells_off PRIVATE USBH_HOST_FAKE=1)
+target_include_directories(test_usbk_cells_off PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+# T-CELLS (core 0): core 0's order of kbt (usb_boot_run on R0567's fake, by R0568's T-BOOT inclusion) and stat.kb's seqlock (real usbh_publish, real usb0_read_stat)
+add_executable(test_usbk_boot ${R0573_TESTS}/test_usbk_boot.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c ${R0573_HID})
+target_compile_definitions(test_usbk_boot PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_compile_options(test_usbk_boot PRIVATE -Wno-unused-function)
+target_include_directories(test_usbk_boot PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_usbk_boot PRIVATE Threads::Threads)
+# T-WIRE: the wire against the UART path on scripted HID sequences (the glue, the ring, kbd_input_poll's wire body, the real bridge, menu, port and records)
+add_executable(test_usbk_wire ${R0573_TESTS}/test_usbk_wire.c ${R0573_UNITS} ${R0573_HID} ${R0573_INPUT})
+target_compile_definitions(test_usbk_wire PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AMINDS_DISK_MENU=1)
+target_include_directories(test_usbk_wire PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+add_executable(test_usbk_wire_off ${R0573_TESTS}/test_usbk_wire.c ${R0573_HID} ${R0573_INPUT})   # the OFF compile: the wire world is the shipped UART body
+target_compile_definitions(test_usbk_wire_off PRIVATE AMINDS_DISK_MENU=1)
+target_include_directories(test_usbk_wire_off PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+# T-WIRE (filter): R0564's T-FILTER (P1-P4, C5) with its four sink calls carried over the wire (a build-time rewrite, as R0564's T-SWAP's extract_menu_driver.sh)
+set(R0573_FILTER_INC ${CMAKE_BINARY_DIR}/r0573_test_dm_filter_wire.inc)
+add_custom_command(OUTPUT ${R0573_FILTER_INC}
+    COMMAND bash ${R0573_TESTS}/gen_usbk_filter.sh ${R0564_TESTS}/test_dm_filter.c ${R0573_FILTER_INC}
+    DEPENDS ${R0564_TESTS}/test_dm_filter.c ${R0573_TESTS}/gen_usbk_filter.sh)
+add_executable(test_usbk_filter ${R0573_TESTS}/test_usbk_filter.c ${R0573_FILTER_INC} src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/am_input_record.c
+    src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c)
+set_source_files_properties(${R0573_FILTER_INC} PROPERTIES HEADER_FILE_ONLY TRUE)
+target_compile_definitions(test_usbk_filter PRIVATE AM_CORES_USB_KBD=1 AMINDS_DISK_MENU=1 WF_INC="${R0573_FILTER_INC}")
+target_include_directories(test_usbk_filter PRIVATE src/hal/rpi4 include ${R0564_TESTS} ${R0573_TESTS})
+add_test(NAME r0573_enc COMMAND test_usbk_encode)
+add_test(NAME r0573_cells COMMAND test_usbk_cells)
+add_test(NAME r0573_cells_off COMMAND test_usbk_cells_off)
+add_test(NAME r0573_cells_core0 COMMAND test_usbk_boot)
+add_test(NAME r0573_wire COMMAND test_usbk_wire)
+add_test(NAME r0573_wire_off COMMAND test_usbk_wire_off)
+add_test(NAME r0573_wire_filter COMMAND test_usbk_filter)
+set_tests_properties(r0573_cells r0573_cells_core0 r0573_wire_filter PROPERTIES TIMEOUT 600)
+# the verify target (KB-14.1: each a COMMAND of verify and a DEPENDS entry): add the next lines to the verify target's command list, after R0568's T-CELLS command, and
+#   test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter
+# to its DEPENDS list (the line that names test_usbh_cells):
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-ENC-K - the control-OUT encoders against KB-7.7's literals..."
+#    COMMAND $<TARGET_FILE:test_usbk_encode>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-CELLS - the wire's cells, the ring protocol on the two-phase model, kbt's magic, core 0's order, stat.kb's seqlock..."
+#    COMMAND $<TARGET_FILE:test_usbk_cells>
+#    COMMAND $<TARGET_FILE:test_usbk_cells_off>
+#    COMMAND $<TARGET_FILE:test_usbk_boot>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-WIRE - the wire against the UART path, P1-P4 through the wire..."
+#    COMMAND $<TARGET_FILE:test_usbk_wire>
+#    COMMAND $<TARGET_FILE:test_usbk_wire_off>
+#    COMMAND $<TARGET_FILE:test_usbk_filter>

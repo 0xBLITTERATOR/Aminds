@@ -1,0 +1,37 @@
+=== mutate_usbkbd.sh: scratch tree /home/francesco/aminds-build/r0573-mut/tree (8373db75 + R0573's tests/ of the working tree), host build /home/francesco/aminds-build/r0573-mut/hb, image build /home/francesco/aminds-build/r0573-mut/eb ===
+  baseline host   PASS
+  baseline image  PASS
+  M13b  KILLED by r0573_kbd   [coalescing removed: usbh_kbd_mount queues without the queued test]
+        all killers: r0573_kbd
+  M22c  SURVIVED  [usb_boot.c: the magic stored plain (no release)]
+  M23   KILLED by check_kbd_capture_order   [main.c ks_on_status: the capture after the first puts (KB-13.3)]
+        all killers: check_kbd_capture_order
+  M23b  KILLED by check_kbd_capture_order   [main.c ks_on_status: wr captured before rd (KB-13.3: rd, then wr)]
+        all killers: check_kbd_capture_order
+  M24   KILLED by r0573_kbd   [usbh_kbd_report: the length test removed]
+        all killers: r0573_kbd
+  M25   SURVIVED  [usbh_kbd_report: the mount test removed]
+  M26   SURVIVED  [KB_WORST_BYTES 99 (the room threshold)]
+  M34   SURVIVED  [usbh_kbd_mount: led_want not taken from caps_locked]
+  M38   SURVIVED  [usbh_pipe_event: the CC_MISSED arm without usbh_kbd_arm_ok]
+  M39   SURVIVED  [usbh_epreset_run: the re-arm after a reset without usbh_kbd_arm_ok]
+  M45   KILLED by r0573_kbd   [usbh_enum_kbd_next: the dropped-device test removed]
+        all killers: r0573_kbd
+  M52   SURVIVED  [usbh_ctl_begin_out: wlen kept (the success branch's civac runs)]
+  M53   SURVIVED  [usbh_ctl_begin_out: tt_quirk removed]
+  M57   SURVIVED  [usbh_kbd_arm_ok: the held flag not cleared when room returns]
+  M70   SURVIVED  [usbh_kbd_overrun: the report state not reset]
+mutants run: 15; killed: 5/15; survivors: ['M22c', 'M25', 'M26', 'M34', 'M38', 'M39', 'M52', 'M53', 'M57', 'M70']; vacuous: none
+
+DISPOSITION (run 1: 84 mutants, 69 killed, 14 survived, M24 vacuous; run 2 after the strengthening: M13b, M23, M23b, M24, M45 killed; 10 argued)
+Strengthened: scenarios led_mount_coalesce (M13b) and dropped_not_kbd (M45) in test_usbk_scn.inc; check_kbd_capture_order.sh (M23, M23b); M24's edit made compilable.
+Argued (equivalent in every reachable state, source cited):
+ M22c  the magic's release is subsumed by the stlr of ctl.start that follows (core 3 reads start with acquire before the magic): no state sees the magic without the tables.
+ M25   usbh_kbd_report is reached only for p->kbd pipes, armed only after the mount, and kbd is cleared at every unmount/disarm/free: the mount test is defence in depth.
+ M26   USB_KBW_N = 512 and frames are 5 bytes: room is always = 2 mod 5; 99 and 100 are unreachable, so thresholds 99 and 100 decide identically (97 and 102 are the neighbours).
+ M34   led_want tracks caps_locked at every change (report feed, KB-8.4: the lock persists across detach): the mount's re-read is a no-op.
+ M38/M39  CC_MISSED is not modelled by the fake and a reset completing with the ring full needs a second keyboard filling the ring during the reset: not reachable in the host world (hardware-only).
+ M52   o->wlen for the OUT request only adds a civac of the control buffer after success: a cache op with no state effect on the host.
+ M53   tt_quirk only delays the doorbell by microframes on a TT slot boundary: no time model in the fake.
+ M57   the pipe stays held=1 for the remaining part of the same worker step; usbh_kbd_hold_poll clears it and arms in the same step: step-granular equivalent.
+ M70   the overrun is followed by usbh_dead, whose usbh_kbd_dead unmounts every keyboard (am_hid_report_init on the last): the state is reset on that path.

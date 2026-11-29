@@ -1,0 +1,24 @@
+# R0573 Gate 3b (2026-11-29): T-PREINIT on the CURRENT HEAD d523b9ed (kbd_input.c as Gate 3 left it: the wire is drained whenever kbd_input_poll runs, init or no init).
+# tree: git archive d523b9ed; command: tests/host/test_usbk_preinit.c with the Gate 3 build options of test_usbk_wire (-DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -DAMINDS_DISK_MENU=1)
+=== R0573 T-PREINIT: the wire before kbd_input_init, scenario 'a' ===
+  [FAIL] before kbd_input_init core 0 consumed nothing: kbr.rd is 5
+  [FAIL] before kbd_input_init wire_rd is 0 (it is 5)
+  [FAIL] before kbd_input_init the bridge counted no packet (packets 1 present 1)
+  [FAIL] 15 bytes wait in the ring, nothing read (wr 15 rd 15 wire_rd 15)
+  [FAIL] kbd_input_init itself reads nothing
+  [FAIL] after init the delivered attach frame makes kbd_present true
+  [FAIL] all three packets counted after init (packets 0)
+  [FAIL] I3: wire_rd 15 - 5 * packets 0 == 0
+  [FAIL] the guest sees STATUS attached, MAKE $20, BREAK $20 (0 events)
+  [FAIL] after init a press and a release arrive as ever (packets 2 wire_rd 25 events 2)
+FAIL: 3 passed, 10 failed
+# exit 1
+=== R0573 T-PREINIT: the wire before kbd_input_init, scenario 'b' ===
+  [FAIL] core 3's back-pressure engaged: a group was dropped with the ring full and nothing consumed (kb_drop 0)
+  [FAIL] nothing was consumed before init (rd 2005 wire_rd 2005)
+  [FAIL] the keyboard is present after the whole ring was delivered
+  [FAIL] what core 3 dropped is a SEQ gap for the bridge (seq_gaps 0)
+  [FAIL] I3 after the drain: wire_rd 2010 - 5 * packets 1 == 0, rd == wr (2010, 2010)
+FAIL: 401 passed, 5 failed
+# exit 1
+# RESULT: built, run FAILED (expected: the test judges the order the board has). Scenario a on the board's own numbers: wire_rd 15, packets 0, present false after init: the signature of S3a's first log (wire_rd - 5 * kbd_packets != 0, kbd_present false).

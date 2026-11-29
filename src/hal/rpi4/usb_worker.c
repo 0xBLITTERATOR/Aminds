@@ -77,6 +77,11 @@ void usbh_publish(void)
         st->xfer[i] = S.s[i].used ? S.s[i].xfer : 0u;
         st->slot_id[i] = S.s[i].used ? S.s[i].id : 0u;
     }
+#ifdef AM_CORES_USB_KBD
+    for (i = 0u; i < USB_KB_N; i++) {
+        st->kb[i] = S.kb.kb[i];                           /* KB-4.6: the glue's counters in the same seqlock */
+    }
+#endif
     __atomic_store_n(&st->seq, s + 2u, __ATOMIC_RELEASE);
 }
 
@@ -89,6 +94,9 @@ void usbh_dead(uint32_t why)
     S.phase = USB_ST_DEAD;
     S.dead_why = why;
     usbh_xhci_dead_rs();
+#ifdef AM_CORES_USB_KBD
+    usbh_kbd_dead();                                  /* KB-9.5: BEFORE the publication, so the one DEAD snapshot holds the unmount frame's counts */
+#endif
     usbh_publish();
 }
 
@@ -126,6 +134,11 @@ void usbh_job_purge(uint32_t ws)
 
     for (i = 0u; i < n; i++) {
         j = &S.q[(S.qh + i) % USBH_JOBS];
+#ifdef AM_CORES_USB_KBD
+        if (j->kind == J_KBDLED && j->ws == ws) {
+            continue;
+        }
+#endif
         if ((j->kind == J_ENUM && (j->pref & USBH_PREF_HUB) != 0u && ((j->pref >> 8) & 0x7Fu) == ws)
             || ((j->kind == J_HUBCHG || j->kind == J_EPRESET) && j->ws == ws)) {
             continue;
@@ -190,6 +203,9 @@ uint32_t usbh_worker_step(usb_cells_t *c)
     now = usbh_hw_now();
     if (!S.started) {
         usbh_state_init(c, now);
+#ifdef AM_CORES_USB_KBD
+        usbh_kbd_init();                              /* KB-6.2: after ctl.start was read (acquire) and before the first poll */
+#endif
         usbh_publish();                               /* START's entry */
     }
     S.cells = c;
@@ -208,6 +224,11 @@ uint32_t usbh_worker_step(usb_cells_t *c)
         return S.phase == USB_ST_DEAD ? 1u : 0u;
     }
     usbh_xhci_events();
+#ifdef AM_CORES_USB_KBD
+    if (S.phase != USB_ST_DEAD) {
+        usbh_kbd_hold_poll();
+    }
+#endif
     if (S.phase != USB_ST_DEAD) {
         usbh_enum_timers();
         usbh_hub_timers();

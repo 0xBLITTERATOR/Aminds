@@ -1,0 +1,69 @@
+R0573 (la tastiera USB): foglio di ratifica
+===========================================
+
+Questo e' il testo italiano che gli viene dato. Le cifre sono tutte nei testi elencati sotto; il foglio passa il controllo delle domande prima di arrivare a lui.
+
+IL RIASSUNTO
+------------
+
+Ratifichi quattro testi, nelle loro bozze finali dopo il Gate 2:
+- la specifica specs/usb_keyboard.md, revisione 5;
+- ADR-0093 (la tastiera virtuale sul core 3 e il filo virtuale), bozza 5;
+- ADR-0090, Emendamento A3 (le regole del core 3 per la tastiera), bozza 5;
+- ADR-0086, Emendamento A4 (il menu F12 e la tastiera: solo parole, nessun cambiamento allo schermo), bozza 4.
+
+Che cosa dicono, in breve: il Pi legge la tastiera USB sul core 3, la trasforma negli stessi pacchetti che oggi manda il Pico (RP2040) e li passa al core 0 attraverso un "filo virtuale", cioe' una coda in memoria. Il core 0 li legge come oggi legge la porta seriale. Tutto dietro un'opzione di costruzione, spenta di serie.
+
+Le decisioni dentro questi testi, una per una:
+
+1. Le regole del core 3 e la loro UNICA eccezione. Il core 3 gira sotto un secondo gruppo di regole, K1-K9, accanto a quelle gia' ratificate (U1-U12). C'e' una sola eccezione: una funzione (am_keymap_modifier) legge una tabellina di 8 byte (k_modifiers) che sta nella memoria di sola lettura. L'eccezione serve perche' i sei moduli della tastiera non si possono modificare, e quella funzione la chiamano per nome. E' sicura per il codice (la tabella e' "static const", la funzione ha un solo accesso, una lettura, e nessuna scrittura, verificato sul file dell'immagine), NON per l'hardware: il processore non impedirebbe una scrittura. Le regole di prima dicevano "niente memoria di sola lettura sul core 3": ora dicono "salvo questa". Se la rifiuti, la release torna al Gate 1 con l'alternativa che indichi (core 0 costruisce anche questa tabella: costa tre eccezioni di costruzione per evitarne una).
+
+2. SET_IDLE(0), e andare avanti se la tastiera rifiuta. Chiediamo alla tastiera di mandare un rapporto solo quando qualcosa cambia (non ogni 500 ms): meno traffico sull'hub. Se una tastiera risponde STALL (rifiuto) a SET_IDLE o a SET_PROTOCOL, la usiamo lo stesso, e lo scriviamo nel log. Motivo: per le specifiche USB HID quelle richieste non sono obbligatorie per l'host; il codice non ne dipende. Il costo: un rapporto perso non verrebbe riparato entro 500 ms (lo leggiamo nella seduta).
+
+3. Il filo virtuale. Una coda di 512 byte di pacchetti da 5 byte: il core 3 scrive, il core 0 legge (al massimo 16 byte per chiamata). Il core 3 pubblica un gruppo intero o niente. Se la coda si riempie, il tasto non va perso in silenzio: si ferma l'armamento della tastiera finche' c'e' posto; l'ultima risorsa e' uno scarto contato (kb_drop), e se il contatore e' sopra zero il lettore dice FAIL. Il lavoro del core 0 resta limitato (16 byte a chiamata), quindi la macchina resta deterministica; il tempo di una lettura puo' variare, e questo tocca la regola L (un criterio), non il risultato.
+
+4. I rinvii che avevi scelto, ora scritti nei testi. D3 a: nessun avvio con l'immagine hash in R0573 (l'Oracolo di scheda con la tastiera USB e' di P6; R0568-4 non viene tolta): scritto in A3.3. D2 a: scritto in A4 (le parole sul produttore e sulle verifiche).
+
+5. Le verifiche che il lettore fa sul log, e quando dice FAIL. Alcune sono uguaglianze esatte, altre disuguaglianze, e una sola uguaglianza vale solo dopo un po' di quiete. La revisione 5 dice anche che core 0 legge tutte le sue parole una sola volta, all'inizio della riga di stato, prima di scrivere qualsiasi carattere (la scrittura sulla seriale fa girare la lettura della tastiera a meta' riga e sfalserebbe i conti), e che in caso di DEAD (core 3 morto) lo scarico dei tasti avviene prima dell'ultima pubblicazione. Queste regole decidono il verdetto della seduta sulla scheda.
+
+6. La richiesta per la spia del Caps Lock. E' l'unico meccanismo nuovo di trasferimento: una richiesta con un byte di dati dal Pi alla tastiera (stadio dati in uscita). La direzione di quel passo e' una deduzione dichiarata nel testo, e gli errori di direzione non fanno danno. Se la spia non si accende, e' informazione, non un difetto.
+
+7. 100 byte come rapporto peggiore. Un rapporto di tastiera produce al massimo 20 pacchetti, cioe' 100 byte (la prima bozza diceva 105: la derivazione e' nella specifica, KB-6.7). Il buffer di appoggio e' di 128 byte; se mai si superasse, il core 3 va in DEAD invece di scrivere oltre.
+
+8. L'ambito e la seduta. Solo la tastiera (D1 a): mouse e joystick restano al P5. Per la seduta, un dischetto con la Shell (D4 a: il tuo, oppure una copia di Workbench 1.3 con la CLI aperta, solo per la scheda, mai nel repository). ISO o ANSI: una riga informativa (due tasti da premere), non una domanda.
+
+9. I controlli sono letture del Gate 3 sugli oggetti veri. Se una lettura da' una sorpresa (ad esempio una ottimizzazione del compilatore), diventa una nota datata che ratifichi tu, mai una modifica a un modulo o al controllo.
+
+CHE COSA NON COPRE
+------------------
+- Nessun avvio dell'immagine hash con la tastiera USB: e' di P6.
+- Mouse, joystick, il Pico: P5 e P6.
+- Tastiere senza protocollo boot e piu' tastiere insieme: fuori ambito.
+- Un core 3 che si blocca senza arrivare a DEAD: i tasti premuti in quel momento restano premuti nell'Amiga (rischio registrato, R-USB-KBD-STALL).
+- Le regole K1-K9 sull'immagine vera: le legge il Gate 3, non le prova nessuno oggi.
+
+CHE COSA CAMBIA E CHE COSA NO
+-----------------------------
+Cambiano solo testi: nessun codice ancora, nessun cambio all'immagine di serie (resta kernel8-r0569-shipped.img). Le immagini di R0573 si costruiscono al Gate 3 dopo la tua ratifica, e le immagini spente (senza l'opzione) devono restare identiche byte per byte.
+
+I TRE TENTATIVI DEL GATE 2 (una revisione alla cieca ciascuno)
+--------------------------------------------------------------
+1. BLOCCATO (B1: la chiamata a am_keymap_modifier; B2: una citazione che non reggeva; piu' 13 correzioni). Applicato.
+2. BLOCCATO (N1: la sicurezza dell'eccezione era argomentata con un segmento "di sola lettura" che in realta' non protegge nulla; N2: una verifica che avrebbe dato FAIL a una tastiera sana). Applicato.
+3. PASSA CON MODIFICHE (M1: la lettura delle parole a meta' riga; M2: l'ordine delle operazioni in DEAD; M3-M5: note di precisione). Tutte applicate nella specifica rev 5, ADR-0093 bozza 5, A3 bozza 5, A4 bozza 4.
+
+DOPO LA RATIFICA
+----------------
+1. Il Gate 3 si taglia da main DOPO il congelamento e l'unione di R0572 (R0572 ha il numero piu' basso e va per prima).
+2. Si costruisce il codice dietro l'opzione e si provano le regole, i casi di prova e il lettore sul PC.
+3. Le immagini sono due, e la seduta sulla scheda e' una visita con DUE AVVII (sono tuoi: io non collego ne' avvio niente). Prima il PC decide tutto cio' che puo'.
+4. Se una lettura del Gate 3 non da' quello che i testi dicono, torno da te.
+
+LA DOMANDA
+----------
+
+"Ratifichi R0573 (la tastiera USB): la specifica rev 5, ADR-0093, ADR-0090 A3 e ADR-0086 A4?"
+
+- "a: ratifico (Recommended)": "Gate 3 dopo il congelamento e l'unione di R0572: il codice dietro l'opzione, le prove sul PC, poi la seduta con due avvii."
+- "b: ratifico, ma cambio qualcosa": "Dimmi cosa."
+- "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (se e' l'eccezione di k_modifiers: la tabella costruita dal core 0, con le tre eccezioni di costruzione descritte in KB-5.7); poi un nuovo Gate 2 alla cieca. Nessun codice viene scritto."

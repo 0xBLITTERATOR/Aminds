@@ -1,0 +1,143 @@
+R0573 GATE 3: QUESTION CHECK (checker, read-only on code; this file only). Date 2026-11-29. Worktree head read: b42c8e2d on r0573-gate0.
+Sources: docs/gate3_record.txt section 13 (the five draft questions), specs/usb_keyboard.md rev 5 (KB-13.5, 17.2, 17.3, 21), docs/gate2/ratifica.txt, docs/gate1/sitting_plan.md,
+docs/gate3/run_sheet_s3a.txt, tests/target/read_s3a.py, docs/gate3/s3a_injections.txt, R0562's files and /home/francesco/projects/Aminds/logs. House style: R0572's question_check_round2.txt.
+Paths relative to releases/R0573_USB_Keyboard/ unless they start with src/, tests/, tools/ (repository root) or logs/ (/home/francesco/projects/Aminds/logs).
+
+======================================================================================================================================================================
+A. THE FACTS, ONE BY ONE
+======================================================================================================================================================================
+
+Q-I6
+ I6-1  "KB-13.5's I6, as written, would FAIL a healthy keyboard just after an unplug": TRUE. The clause (specs/usb_keyboard.md:558-560) requires kb_mount - kb_unmount == (kbd_present ? 1 : 0) "on a
+       status line at least 2 s after the line on which kb_mount or kb_unmount last changed". At an unplug kbd_present goes false at once (the STATUS frame through the drain), while the
+       once-a-second snapshot (age < 2 s, :543-544) still reads mount - unmount = 1; its last change is the plug-in, long past. So the clause demands 1 == 0 and FAILs. Shown by an injection:
+       docs/gate3/s3a_injections.txt:11-13 ("the literal I6 clause applied to the lag-1.9 log ... fails at t=150").
+       Same hole at an ATTACH (kbd_present true through the drain while the snapshot has not yet counted the mount); the draft names only the unplug, the reading covers both.
+       The clause's OWN sentence states the intent (:559-560): "at an attach or a detach the two disagree for up to a second and the reader must not call that a failure". The wording misses its intent.
+ I6-2  "The reader evaluates it only when the next line has the same mount, unmount and kbd_present": TRUE. tests/target/read_s3a.py:129-131 (comment), :144-150 (skips when the next snapshot line differs
+       in (mount, unmount, kbd_present); the last line is not judged, :141-142). The 2 s test is kept (:146-147).
+ I6-3  "and the correction of KB-13.5's text": TRUE WITH CORRECTION. The text is NOT edited: it is annotated, specs/usb_keyboard.md:781 (N-5: "the cross-check as written fails a healthy log after an
+       unplug; the reader's reading is the one stated there; his to ratify"). What he ratifies is the reading plus the dated note, not an edit of rev 5.
+ I6-4  Where it belongs: docs/gate2/ratifica.txt, point 9 ("I controlli sono letture del Gate 3 ... Se una lettura da' una sorpresa ... diventa una nota datata che ratifichi tu").
+
+Q-HOLD
+ H-1   "kb_hold > 0 is information today": TRUE. read_s3a.py:287-288 (INFORMATION row "kb_hold %d ... 17.3 lists no FAIL for it").
+ H-2   "17.3 does not list it": TRUE. The FAIL list of 17.3 (specs/usb_keyboard.md:654-657) names dead/FATAL, kb_rep 0, kb_short > 0, I1-I6, kb_drop > 0, dm_orphan > 0, stk > 4096, rule L, the answers;
+       not kb_hold. The INFORMATION list (:659) does not name it either: the spec is silent and the reader's information row is the default.
+ H-3   What kb_hold is: KB-6.9 (specs/usb_keyboard.md:309): the pipe is NOT armed while the ring has less than 100 bytes free, kb_hold++ once per hold episode; it is the designed flow control, and
+       its consequence (a lost frame) is already a FAIL through kb_drop (:295-297, 17.3). A held episode with no drop loses nothing.
+
+Q-DEMO
+ D-1   "His answer 7 'demo come sempre' = no is a FAIL on the sheet": TRUE. docs/gate1/sitting_plan.md:74 and docs/gate3/run_sheet_s3a.txt:62 ("una tua risposta 'no' a 1, 3, 6, 7 ... NON PASSA ... release
+       correttiva"); the reader does the same, read_s3a.py:432-433 (ANSWER-DEMO, whose message already says "KB-17.3 does not list it").
+ D-2   "it is not listed in 17.3": TRUE. specs/usb_keyboard.md:654-659 lists the answers usata, bloccato, maiuscolo, LED/spia; "demo" is in neither the FAIL nor the INFORMATION list. The spec is SILENT,
+       not contrary.
+ D-3   Caution: sitting_plan.md:37 and run_sheet_s3a.txt:35-36 print "7 'demo come sempre si/no'" just before the sentence "Una riga di informazione, mai una condizione: ISO o ANSI". The "informazione"
+       is the ISO/ANSI line; the table at run_sheet_s3a.txt:62 makes 7 a condition. Read as consistent.
+
+Q-HK6
+ K-1   "Not in the repository": FALSE. R0562's probe boot is logs/r0562_probe_spooky.log (122,002 bytes, 2026-11-15; line 2 "Aminds IMAGE: r0562-probe ... core0-probe=on"; the probe image 24e1ccc9 of
+       releases/R0562_Core0_HAL/docs/gate5_freeze.md:19). It carries "[C0P] <t> S ... drain=<calls>/<cycles>/<max>" and "[C0P] <t> W cyc=.. lines=.." records, the format the reader parses
+       (read_s3a.py:36-37). logs/ is not tracked by git (git ls-files logs/r0562_probe_spooky.log: empty); the file is on the machine.
+ K-2   The figure, by the reader's own formula (median over windows with t >= 30 of drain cycles / lines, read_s3a.py:320; python3 -I over the log, run today): 83 windows, MEDIAN 3,091.1 CYCLES A LINE
+       (min 846.6, max 5,221.9); median 736.2 cycles a call; max call 43,390 cycles. In R0562's image the drain slot is "audio_drain_cb, kbd_input_poll, uart0_tx_drain" with no wire
+       (releases/R0562_Core0_HAL/specs/core0_probe.md:37): the UART's drain, which is what HK6 compares against.
+ K-3   CAVEAT: R0562's own reading VOIDED this column. gate5_freeze.md:19: "the instrument cost 25-47 % of a window, null N6 voided every column but the clean in 81 of 83 windows; the clean-only fallback
+       read median 2,083 cycles a line". So 3,091.1 is a raw median of a column R0562 did not accept as a measurement. For an INFORMATION row (HK6: specs/usb_keyboard.md:621, 17.3) it is usable if named
+       raw and N6-voided; it is not a ruled threshold.
+
+Q-AMEND
+ A-1   "Il settimo livello del frozen view": FALSE. It is the SEVENTEENTH layer (R0573_DECLARED; gate3_record.txt section 8 (c); specs/usb_keyboard.md:779 N-4). "Settimo" is a slip.
+ A-2   (a) K7 anchored to the section ("adrp 17f000 + add #0x410 + ldrb #176 = 0x17f4c0 = k_modifiers, size 8"): TRUE as recorded (gate3_record.txt section 8 (a)), and it is exactly the case the ratified text
+       FORESAW (specs/usb_keyboard.md:228: "if the compiler forms the adrp against a section anchor ... the resolved address is still k_modifiers' and the rule holds"); -fno-section-anchors is NOT
+       added, which was the only part the text reserved for a ratified clause. => needs NO ratification; information only.
+ A-3   (b) K2/K8 counts keyed by the real ELF functions and the K8 bound on the heaviest path that enters the K range (864 bytes): TRUE as recorded (section 8 (b)). The ratified text
+       (specs/usb_keyboard.md:232-233) says "the emit function of am_kbd_state.c -> {cb_emit}" (a symbol that does not exist: inlined) and "the bound is the heaviest path of sub-sp frames from
+       usbh_worker_step to a leaf". Keying the table by real functions was foreseen ("the table is the glue's source read once at Gate 3"); the K8 bound over the path that ENTERS the K range is a
+       narrowing of "from usbh_worker_step" (the worker's own frames are U12's, already checked). => a reading to ratify.
+ A-4   (c) the seventeenth layer: TRUE; the ratified text said "no patch expected" (specs/usb_keyboard.md:103-104, KB-3.1); one declared patch of the board CMakeLists was needed (:779 N-4). => ratify.
+ A-5   (d) M5 amended by name while KB-12.6 names M6 only: TRUE (specs/usb_keyboard.md:513 and :105). => ratify.
+ A-6   (e) "il limite 2 MiB": TRUE. tools/check_rpi4_boot_image.sh:147-149 (the bound is 2 MiB, not 1 MiB; the keyboard image is 1,059,228 B). A LOOSENING of a bound; the file's note says why 2 MiB still
+       catches an empty image and a .bss that is not NOLOAD (about 12 MB). => ratify.
+ A-7   Commit 28c97630 (tests/check_flip_mbox.sh, R0546's frozen check): TRUE as described. (e)'s nonstatic list gains usb0_kb_capture, usb0_kb_cap_rd, usb0_kb_cap_wr; (f)'s root list gains the same
+       three, and a missing root is skipped only for "usb0_kb_" names (a tree without R0573); every other missing root still fails. Stricter in (f), wider only by three names. Not in the ratified file
+       list (specs/usb_keyboard.md:98-106). => belongs under Q-AMEND.
+ A-8   Commit 48c586f2 (R0567's check_usbp_structure.sh, T-STRUCT row (a)): the frozen row's input changes: the board CMakeLists' R0573 patch comes off FIRST and main.c's AM_CORES_USB_KBD blocks are resolved
+       OFF (+27 lines). The same as R0568's check_usbh_structure.sh (a) already does for R0573, and as R0572's Gate 3 did for its layer. Not in the ratified list. => belongs under Q-AMEND.
+ A-9   Commit a7b46381 (R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh): one more directory in a fixed copy list in each (+ a comment). Same kind as R0572's own amendment. Not in the ratified
+       list. => belongs under Q-AMEND.
+ A-10  FALSE CLAIM INSIDE THE COMMITS (to fix, not a question): the comments added in 48c586f2 (check_usbp_structure.sh: "RATIFIED by Francesco 2026-11-26 ('a: ratifico (Recommended)'); spec KB-3.1") and
+       a7b46381 (both runners: "RATIFIED by Francesco 2026-11-26") say the amendment was ratified. His 2026-11-26 ratification covered the spec, ADR-0093, A3 and A4, whose file list
+       (specs/usb_keyboard.md:98-106) does NOT name these files, and KB-3.1 says "no patch expected". The comments become true only when he ratifies the dated note. The session should reword them
+       (for example "dated 2026-11-28; ratified with the Gate 3 notes, docs/gate3/question_check_gate3.txt") or leave "pending" until he answers. Counter-argument noted: KB-12's title and AT-6 say
+       "the frozen checks amended where they live" (specs/usb_keyboard.md:46, :601); that is a general phrase, the file list is the specific one; asking costs one bundled line.
+ A-11  The echo-text fixes c500eed8 and 5dff8de7: they edit the root CMakeLists.txt's R0573 test block (R0573's OWN text, never a ratified check): NOT a frozen check, no ratified text amended.
+       => not under Q-AMEND (recorded in gate3_record.txt section 12; nothing to ask).
+ A-12  Commit b42c8e2d (src/hal/rpi4/usb_cells.h: two _Static_asserts spell 640 as 128 + USB_KBW_N and 128 + 2u*256u; +2 -2): edits R0573's own new header to satisfy R0461's check; no frozen check changes.
+       A fix, not a reading. Information only.
+
+======================================================================================================================================================================
+B. DISPOSITION OF EACH QUESTION
+======================================================================================================================================================================
+
+ Q-I6    HIS. A reading of ratified text that changes what the reader calls FAIL (KB-13.5 I6); ratified as a dated note (ratifica.txt point 9). Kept, merged into the single question below.
+ Q-HOLD  SETTLED BY THE SESSION, not asked. The reader follows the ratified text exactly: 17.3's FAIL list does not name kb_hold, and a hold episode that loses a frame is already a FAIL by kb_drop.
+         Making it a FAIL would ADD a criterion to ratified text on a mechanism designed to hold; keeping the information row changes nothing ratified. Reported under "per tua informazione".
+ Q-DEMO  SETTLED BY THE SESSION, reported (no separate question). The spec is silent; the sheet he reads (run_sheet_s3a.txt:62, sitting_plan.md:74) says "no a 7 = NON PASSA", and the reader does the same.
+         Leaving the reader as the sheet says is the conservative, consistent choice; making it information would contradict the table in front of him. Reported under "per tua informazione".
+ Q-HK6   DROPPED, SETTLED BY THE SESSION. The figure is not a fact only he holds: it is in logs/r0562_probe_spooky.log (K-1, K-2). The session passes --uart-drain 3091.05 to the reader (cycles a line,
+         raw median, R0562's probe boot, t >= 30, 83 windows) and names the file and the N6 caveat (K-3) in the HK6 row; HK6 stays INFORMATION as 17.3 says. Nothing for him to decide.
+ Q-AMEND KEPT, MERGED with Q-I6 into ONE question (his standing instruction "ridurre al minimo"). His, because each item is a reading, an amendment or a loosening of a ratified text or a frozen check
+         (A-3 to A-9; the 2 MiB bound is a loosening). CORRECTED: "settimo" becomes "diciassettesimo" (A-1); K7 is dropped from the list (A-2: the ratified text covers it); the frozen-check edits of the
+         verify attempts are ADDED (A-7, A-8, A-9: R0546's check_flip_mbox, R0567's row (a), R0543's and R0536's runners); the echo-text fixes (A-11) and b42c8e2d (A-12) are NOT.
+ Total   ONE question to Francesco (was five). Information lines without a question: kb_hold, "demo" as FAIL, the HK6 figure, K7, the 640 spelling fix.
+ To the session (not to him): (1) reword the "RATIFIED by Francesco 2026-11-26" comments of 48c586f2 and a7b46381 (A-10); (2) pass --uart-drain 3091.05 and name the source and the N6 caveat in the HK6 row
+ and in the report; (3) after his answer, section 21 of the spec gets one dated note per ratified item (N-5 exists); (4) gate3_record.txt section 13 should be replaced by this file's section C.
+
+======================================================================================================================================================================
+C. THE TEXT TO HAND FRANCESCO (Italian, ready to paste)
+======================================================================================================================================================================
+
+**R0573 (la tastiera USB): il codice e le prove sul PC sono pronti. Mi serve una sola ratifica.**
+
+Durante il Gate 3 sono emerse una lettura del testo che hai ratificato e alcuni controlli di release precedenti che ho dovuto adattare. Nessuna tocca il codice che gira sulla scheda. Per la regola che hai
+approvato (una sorpresa diventa una nota datata che ratifichi tu) te le metto qui tutte insieme.
+
+**1. Una verifica del testo che darebbe un falso FAIL a una tastiera sana (la I6).**
+Il lettore confronta quanti collegamenti ha contato il core 3 (la sua fotografia, aggiornata una volta al secondo) con la tastiera "presente" che vede il core 0. Il testo dice di farlo solo se sono passati
+almeno 2 secondi dall'ultimo cambio. Ma quando scolleghi (o colleghi) la tastiera, il core 0 lo sa subito e la fotografia arriva fino a un secondo dopo: in quel secondo il confronto, come scritto, dice FAIL
+a una tastiera sana. L'ho visto simulando un log buono. Il testo stesso dice che quel secondo non deve essere un errore: le parole non ci riescono. Il lettore fa quello che il testo vuole: giudica il
+confronto solo se la riga dopo mostra gli stessi numeri (stato fermo). La specifica non la modifico: aggiungo una nota datata.
+- Se ratifichi: il lettore resta com'e', e una tastiera sana non prende piu' un FAIL per quel secondo.
+- Se non ratifichi: il lettore torna alla lettera del testo e dara' FAIL ogni volta che stacchi o riattacchi la tastiera, anche se va tutto bene.
+
+**2. Come ho letto tre controlli sul codice della tastiera (nessuno e' stato tolto).**
+- Il controllo della pila (K8) e dei salti indiretti (K2) contava su una funzione ("emit") che nel file dell'immagine non esiste, perche' il compilatore l'ha incorporata. I conteggi ora sono per le
+  funzioni vere. Il limite di 4 KiB della pila si legge sul percorso piu' pesante che entra nel codice della tastiera (864 byte); il resto del percorso del core 3 e' gia' coperto dalla regola di prima.
+- Il testo diceva "nessuna correzione attesa" al modo in cui il PC ricostruisce l'immagine di serie per confrontarla (il "frozen view"). Ne serve una: un diciassettesimo livello, con una piccola
+  correzione fissata (con hash) del file CMakeLists della scheda, che toglie le righe della tastiera quando si ricostruisce la base.
+- Il testo nominava solo la riga M6 di R0566 ("nessuna immagine Pi usa le unita'"). Con la tastiera va adattata anche la M5 (i test sul PC di R0573 nominano la cartella delle unita').
+
+**3. Il limite di dimensione dell'immagine: da 1 MiB a 2 MiB.** L'immagine con la tastiera pesa 1.059.228 byte, 10.652 sopra 1 MiB. Il controllo serve a prendere un'immagine vuota o una di circa 12 MB
+(una sezione non azzerata): con 2 MiB le prende ancora tutte e due. E' l'unica soglia che allento.
+
+**4. Quattro controlli di release precedenti che ho allargato perche' riconoscano il codice della tastiera.** Li ha trovati la verifica completa, uno alla volta, fermandosi.
+- R0567 (T-STRUCT, riga a) e le due prove di mutazione di R0543 e R0536 riconoscono la cartella di R0573 (il diciassettesimo livello). E' lo stesso trattamento che R0568 e R0572 hanno gia' avuto. Niente di piu'
+  debole: sono elenchi allungati di una voce, piu' la ricostruzione della base senza le righe della tastiera.
+- R0546 (check_flip_mbox.sh) ammette tre nuove funzioni di R0573 che stampano la riga di stato e dimostra, con la regola (f), che nessuna arriva a una funzione della mailbox. Piu' severo, non meno.
+
+Una correzione mia: nei commenti di tre di questi file avevo scritto "ratificato il 26 novembre". Per queste modifiche non era vero (il tuo 26 novembre non le nominava): le sistemo, e diventano vere
+solo se rispondi a.
+
+**La domanda: "R0573: ratifichi le note datate del Gate 3 (punti 1-4)?"**
+
+- **"a: ratifico tutte (Recommended)"**: "Il lettore resta com'e' (I6 giudicata sulla riga che si ripete), i controlli adattati restano, le note entrano nella specifica (sezione 21) e il Gate 3 va avanti: ultima verifica completa, poi ti consegno le due immagini e il foglio per la seduta."
+- **"b: ratifico, tranne quelle che indichi"**: "Dimmi i numeri. Per ognuna che rifiuti rifaccio la parte corrispondente (o la riporto al Gate 1); il resto va avanti."
+- **"c: non ratifico"**: "Il Gate 3 si ferma e torno da te con le alternative: nessuna immagine viene consegnata."
+
+**Per tua informazione, senza risposta (sono scelte dentro il testo gia' ratificato):**
+- **Anello pieno (kb_hold).** Se l'anello dei tasti si riempie e il core 3 aspetta, il lettore lo scrive come informazione, non come FAIL: la specifica non lo mette tra i FAIL, e se un tasto andasse perso scatterebbe gia' il FAIL di kb_drop.
+- **La tua risposta 7 ("demo come sempre": no).** Resta un FAIL, come scrive il foglio che ti ho dato; la specifica 17.3 non la elenca, ma nemmeno la esclude.
+- **La cifra del "drain" di R0562.** Esiste: e' nel log della scheda logs/r0562_probe_spooky.log, mediana 3.091 cicli a riga (83 finestre, t >= 30). R0562 stesso aveva pero' annullato quella colonna (il suo controllo N6: lo strumento era troppo invadente), quindi e' un numero grezzo; lo uso solo come informazione nella riga HK6.
+- **K7.** La tabella dei modificatori e' raggiunta con un indirizzo "ancorato alla sezione": e' il caso che il testo prevedeva, la regola regge, non aggiungo opzioni del compilatore.
+- **Un numero scritto diversamente.** Un controllo di R0461 vieta il numero 640 nel codice; due asserzioni di R0573 ora scrivono "128 + ..." al suo posto. Nessun byte dell'immagine cambia.

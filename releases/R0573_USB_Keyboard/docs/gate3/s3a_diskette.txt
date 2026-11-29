@@ -1,0 +1,41 @@
+R0573 Gate 3 - THE TYPING DISKETTE (his D4 a, spec 17.2a; R0470's precedent): a Workbench 1.3 COPY whose startup-sequence keeps the CLI open, made for the CARD ONLY.
+No ADF byte is in this file or anywhere in the repository; the ADF is never committed.
+
+NAME            Wb13_Shell_R0573.adf
+LOCATION        /home/francesco/aminds-build/r0573-images/sitting-diskette/Wb13_Shell_R0573.adf   (901,120 bytes; OUTSIDE the repository: /home/francesco/aminds-build is not a git
+                work tree and the Aminds worktrees are /home/francesco/aminds-build/r0573-gate0-wt and /home/francesco/projects/Aminds)
+SHA256          ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114
+ORIGINAL        /home/francesco/Amiga_Floppy/Wb13_1.adf (the file the repository reads in place), SHA256 921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5, left unedited;
+                the same hash R0470's gate4_sitting3.md:34-36 records for its original. (Two other copies in that directory, Wb13_1_sd_2026-11-15.adf and _2026-11-22.adf, are
+                board write-backs with different hashes: not used.)
+HOW             cp original -> copy; python3 releases/R0462_Drive_And_Medium/tests/host/adf_startup_edit.py --write <copy> --content docs/gate3/s3a_startup_sequence.txt
+                (R0470's own tool: it rewrites the CONTENT of s/Startup-Sequence in the same data blocks; allocates, frees and moves nothing). The content file is text, committed beside this
+                one; it has no LoadWB and no EndCLI, writes nothing to the medium, and ends with the one Echo line that shows on the guest's screen. The tool pads the file with one
+                comment line (";....") to keep its two data blocks: harmless to AmigaDOS.
+TOOL CHECK      the same tool on the same original with R0470's content (releases/R0470_Input_Integration/host/kbd_startup.txt) gives sha256 556d722ccd41a2dd3757469fefd997d7ac1a097819151f6c890a3ed77f1c2324,
+                bit for bit the diskette R0470's board sitting recorded as reaching "1>": so the tool and this original reproduce a diskette the board has accepted. (Scratch copy, deleted
+                with the session's scratch.)
+FORM            DOS\0 = OFS, 880 KB DD, volume "Workbench1.3", 98.0% filled; unadf 0.7.11a lists it. unadf warns "adfReadBootBlock: incorrect checksum" on the ORIGINAL too (blocks 0-1 are
+                identical in both): pre-existing, untouched.
+READ BACK       (1) unadf extracts s/Startup-Sequence: 489 bytes, the content file plus the one comment pad line; (2) blocks that differ from the original: 195 (data), 1183 (file header),
+                1184 (data) and no other; (3) the stored checksum of each of them verifies; (4) every one of the 1,754 header/directory/root/data blocks of the image verifies; (5) the
+                volume bitmap block (1573) is byte-identical to the original's and its checksum verifies.
+HOST BOOT       NOT the board: the host Oracle machine (refexport_new, id a5bf27fb...-dirty, the R0572 host build in /home/francesco/aminds-build/r0572-host; its Kickstart 1.3 ROM
+                /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom read in place) booted a scratch copy of the diskette for 3,000 fields: at field 2,500 the screen shows the AmigaDOS
+                window with "Release 1.3", the line "AMINDS R0573 USB keyboard sitting - type here, characters should appear." and the prompt "1>" with its cursor (frame f002500.ppm,
+                viewed; the frames are in the session scratch and are not committed: they are image bytes of a Workbench screen, not evidence). The control, the ORIGINAL, was run to field
+                2,000 only: still inside its startup-sequence ("[CLI 2]", no prompt yet); the original's later LoadWB/EndCLI was not shown on the PC (R0470's board record and R0531's
+                reading of the stock disk are what say it).
+WHAT THE IMAGE PRINTS AT A SWAP (read from the sources, no capture exists): main.c ks_disk_swap (3283-3445) and ks_swap_boundary (3516-3580), without AM_EXT_DRIVES (the S3a image has no
+                DF1-DF3, so no "df<k>" tags):
+                  "\n[R0479] disk change requested: <name>"            (the request, the name in full)
+                  "[R0529] eject at field <n>"
+                  "[R0463] storage: loaded <name> bytes=901120 clusters=<n> sectors=<n> stop=<us>us sha256=<64 hex>"   (am_storage_rpi4.c:1019-1039; the hash is of the 901,120 bytes
+                                                                       loaded, hashed in place: so it equals the sha256 of the ADF file)
+                  "[R0529] the drive stays empty for <n> fields: <name> is inserted at field <m>"
+                  "[R0529] insert at field <m>: <name> (<n> fields empty) insert_us=<us>"
+                  "[R0479] inserted: <name> - DSKCHANGE stays low until the guest steps the heads (Table 8-5)"
+                and, around it, "[R0564] menu opened at field <n>" / "[R0564] menu closed at field <n>". Refusals: "[R0479] eject refused", "[R0479] WARNING: the outgoing diskette has sectors
+                that did NOT reach the card", "[R0479] load failed - the drive is left EMPTY", "[R0479] insert refused", "[R0529] disk change NOT taken at field ...".
+                => the swap's line DOES print the diskette's hash: F37 (the card's copy is not the prepared one) is SEPARABLE in the log, not NOT SEPARABLE; F36 (the wrong title) is separable
+                by the name. The image prints NO line for the guest's reset (Ctrl-Amiga-Amiga): the order 'reset after the swap' (F38's second half) cannot be read from the log.

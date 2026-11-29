@@ -1,0 +1,1 @@
+[PASS] KB-13.3: the captures are read once, in order, before the first uart0_puts of ks_on_status; usb0_kb_capture reads rd, then wr; N-8: g_wire_live is the last statement of kbd_input_init and tested before the drain feeds the bridge

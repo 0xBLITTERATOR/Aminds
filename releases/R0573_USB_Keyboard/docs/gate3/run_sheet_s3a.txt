@@ -1,0 +1,83 @@
+R0573 - FOGLIO DI ESECUZIONE DELLA SEDUTA S3a (la tastiera USB fino all'Amiga) - Gate 3 (basato su docs/gate1/sitting_plan.md, aggiornato ai nomi finali)
+================================================================================================================================================
+
+NOTA DATATA 2026-11-29 (Gate 3b, la seduta e' RIPETUTA con due immagini nuove; la procedura e' identica): la prima seduta non e' passata per due difetti miei, entrambi corretti (specs/usb_keyboard.md
+sezione 21, N-8): il core 0 leggeva il filo prima di kbd_input_init (la tastiera risultava "non presente"; ora il filo non si legge prima), e il lettore non seguiva il riavvio Ctrl-Amiga-Amiga (ora lo segue e
+legge dal log che dopo lo scambio c'e' stato un riavvio). Le immagini e i log hanno nomi nuovi, per non sovrascrivere quelli della prima seduta: r0573_s3a_f2.log e r0573_s3a_p2.log. Una risposta in piu':
+la spia del Caps Lock dopo il riavvio, accesa o spenta (la volta scorsa mancava).
+
+Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Una visita, due avvii (la tua regola: il minimo e l'essenziale sulla board).
+Il PC ha gia' deciso tutto il resto (specs/usb_keyboard.md 14 e 17.1); alla scheda restano la tua tastiera con il suo ricevitore, la spia, la regola L, il costo del drenaggio.
+
+PRIMA DI TUTTO, sulla scheda (FAT, /aminds/disks):
+  - il dischetto con la Shell: Wb13_Shell_R0573.adf   sha256 ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114
+    (una COPIA di Workbench 1.3 con la startup-sequence che tiene la CLI aperta, preparata da me solo per la scheda, mai nel repository; l'originale
+     Wb13_1.adf ha sha256 921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5 e NON lascia una Shell). Il file e' in
+     /home/francesco/aminds-build/r0573-images/sitting-diskette/ : copialo in /aminds/disks e controlla con sha256sum che sia quello sopra.
+     Sul PC questa copia e' arrivata al prompt "1>" (emulatore dell'Oracolo): a schermo compare la riga "AMINDS R0573 USB keyboard sitting - type here, characters should appear."
+     seguita da "1>". Se invece vedi l'icona di Workbench, la copia sulla scheda non e' questa.
+  - in DF0 una COPIA di Spooky Town: spooky_town_fixed.adf (e' il nome che l'immagine stampa nella prima riga, "disk=").
+  - sul bus del Pi SOLO la tastiera (la presa nera in alto, come alla S2b); niente mouse, niente joystick; il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+  avvio | kernel                                   | nome log            | esito da verificare
+  ------+------------------------------------------+---------------------+--------------------------------------------------------------------------------
+   1    | kernel8-r0573-s3a-f/                     | r0573_s3a_f2.log    | (l'immagine di serie senza DF1-DF3 + l'host USB + la tastiera USB; la cartella ha il suo config.txt
+        | sha256 dell'immagine: 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e            |                     | con kernel= e il suo SHA256SUMS). Controlla lo sha256 prima di accendere. Accendi.
+        |                                          |                     | a. Parte la demo: lasciala girare; premi qualche tasto per una decina di secondi (la demo deve andare come sempre).
+        |                                          |                     | b. Verso il trentesimo secondo premi F12: il menu si apre. Scegli il dischetto Wb13_Shell_R0573.adf con
+        |                                          |                     |    Su/Giu' e Invio: compare "Inserting ..." e il menu si chiude. La demo continua: il dischetto e' solo inserito.
+        |                                          |                     | c. POI Ctrl + Amiga sinistro + Amiga destro: la macchina riparte dal dischetto. Aspetta la Shell (la finestra
+        |                                          |                     |    col prompt "1>"). Se non compare dimmelo e basta: non e' un difetto della tastiera.
+        |                                          |                     | d. Scrivi qualche riga di testo e premi Invio. Premi Caps Lock, scrivi, premi Caps Lock ancora: il testo va in
+        |                                          |                     |    maiuscolo col Caps Lock acceso e torna minuscolo spento. Se la spia della tastiera segue i tasti, deve
+        |                                          |                     |    concordare col testo; se non si accende mai, dillo e basta (e' informazione).
+        |                                          |                     | e. Ctrl + Amiga sinistro + Amiga destro ancora: riparte dal dischetto. Guarda la spia del Caps Lock dopo il
+        |                                          |                     |    riavvio e dimmi se e' accesa o spenta (informazione).
+        |                                          |                     | f. Tieni premuto un tasto e STACCA la tastiera dal Pi; ricolleghala. Il tasto deve smettere di ripetersi e la
+        |                                          |                     |    spia tornare com'era; scrivi ancora qualcosa.
+        |                                          |                     | Spegni. Mi dici: 1 "tastiera accesa, associata e usata si/no"; 2 "la Shell e' comparsa si/no"; 3 "il testo va
+        |                                          |                     | in maiuscolo col Caps Lock acceso e in minuscolo spento si/no"; 4 "il LED segue si/no"; 5 SOLO se la 4 e' si:
+        |                                          |                     | "spia e testo concordano si/no" (se la 4 e' no: "non applicabile"); 6 "nessun tasto bloccato si/no"; 7 "demo come
+        |                                          |                     | sempre si/no"; 8 "la spia del Caps Lock dopo il riavvio (passo e): accesa o spenta" (informazione, non una condizione:
+        |                                          |                     | ma dimmela, la volta scorsa mancava). Una riga di informazione, mai una condizione: "ISO" o "ANSI"; se ISO, premi anche
+        |                                          |                     | i due tasti in piu' (vicino allo Shift sinistro e vicino a Invio) e dimmi se scrivono qualcosa.
+   2    | kernel8-r0573-s3a-p/                     | r0573_s3a_p2.log    | Come l'avvio 1, ma l'immagine ha in piu' la sonda del core 0 (misura il costo del drenaggio del filo).
+        | sha256 dell'immagine: 9a90266a44e894ac2244271f59c08719c064c4978042529aba3dafc169b13315            |                     | Solo la parte a. (Spooky Town, qualche tasto per una decina di secondi), poi lasci andare la demo fino in fondo
+        |                                          |                     | (circa 6 minuti e mezzo) e spegni. Niente menu, niente Shell. Su questa immagine la regola L non si legge mai
+        |                                          |                     | (R-DM-PROBE-L); il lettore legge la riga "drain" della sonda.
+  Rientro (rollback): kernel8-r0572-shipped (l'immagine di serie congelata con R0572, 2026-11-28, file kernel8-r0572-shipped.img). La r0569 e' il rientro piu' vecchio, non quello di oggi.
+  Se la seduta di R0572 non e' ancora fatta, i due avvii possono entrare nella sua visita (scelta tua). Non si unisce alla S3 (serve il mouse).
+
+L'ORDINE conta e il lettore lo controlla dove il log lo permette: il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto solo con Ctrl-Amiga-Amiga.
+Dunque: scegli dal menu, POI Ctrl-Amiga-Amiga, solo allora la Shell; si digita; Caps Lock due volte; il combo ancora; stacca con un tasto premuto; ricolleghi.
+Quello che il log mostra dello scambio (riga "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome> ... sha256=<hash>", poi "[R0479] inserted: <nome>") dice
+quale dischetto e' stato scelto e quale copia e' sulla scheda (il lettore confronta nome e sha256 con quelli sopra). (CORREZIONE DATATA 2026-11-29, Gate 3b: il foglio diceva che il log non stampa niente per il riavvio del guest. ERA SBAGLIATO: a ogni
+Ctrl-Amiga-Amiga l'immagine stampa "[R0449 KS] MACHINE TIME REWOUND (reset): t= ..." e il contatore t= riparte da 5. Il lettore ora segue i riavvii, e legge da quella riga
+che dopo lo scambio c'e' stato un riavvio: se non c'e', l'avvio e' INVALID, non una lettura. La tua risposta 2, "la Shell e' comparsa", resta.)
+
+COME LEGGO I LOG (read_s3a.py riceve le tue risposte; esempio, con i nomi di questo foglio):
+  python3 -I -B tests/target/read_s3a.py --f r0573_s3a_f2.log --p r0573_s3a_p2.log --df0 spooky_town_fixed.adf --shell-disk Wb13_Shell_R0573.adf \
+      --shell-sha ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114 --a1 <1> --a2 <2> --a3 <3> --a4 <4> --a5 <5 o na> --a6 <6> --a7 <7> --a8 <8: acceso|spento> --forma ISO|ANSI \
+      --uart-drain 3091.05      (HK6, solo informazione: la mediana di logs/r0562_probe_spooky.log, 83 finestre con t >= 30; R0562 aveva annullato quella colonna, il suo N6:
+                                 un numero grezzo; docs/gate3/question_check_gate3.txt A-HK6. Aggiunto 2026-11-29)
+
+ESITO DELLA SEDUTA, DECIDO PRIMA
+  quello che stampa read_s3a.py + quello che dici tu                    | che cosa e'                         | dopo
+  ----------------------------------------------------------------------+-------------------------------------+-----------------------------------------
+  avvio 1 PASS (risposte 1, 2, 3, 6, 7 si'; la 4 e' informazione; la 5 conta solo se la 4 e' si') e avvio 2 PASS | PASSA                              | la release va avanti (P5)
+  avvio 1 o 2 FAIL in una regola del log: tastiera non presente, zero rapporti, SET_PROTOCOL rifiutato, rapporti di lunghezza sbagliata, una identita' I1-I6 violata,
+   drop > 0, orfani nel menu, pila del core 3 oltre 4 KiB, "dead", FATAL, WARNING flip-mbox, regola L violata in una finestra prima di "menu opened" (solo avvio 1),
+   il menu non si e' aperto con F12                                     | NON PASSA, con il nome della regola | release correttiva (non si ripete)
+  una tua risposta "no" a 1, 3, 6, 7; oppure 4 "si'" e 5 "no"           | NON PASSA                           | release correttiva
+  "la Shell e' comparsa": no, con la tastiera sana                     | NON E' UNA LETTURA                  | si RIPETE UNA VOLTA lo stesso avvio; se di nuovo no, mi fermo
+  il dischetto scelto non e' quello del foglio (nome), o la copia sulla scheda non e' quella preparata (sha256 diverso: ora il log lo stampa), o lo scambio e' stato rifiutato,
+   o non c'e' nessuno scambio (menu aperto, dischetto mai scelto)       | NON E' UNA LETTURA (INVALID)        | si RIPETE UNA VOLTA lo stesso avvio
+  "il LED segue": no, con la richiesta confermata (la 5: non applicabile) | PASSA, informazione: "acknowledged, dark" | il LED e' del dispositivo (R-USB-KBD-LEDDEV)
+  la spia dopo il riavvio; ISO/ANSI; la sonda (cicli per riga); regola L dopo "menu opened" | informazione          | nessuna correzione
+  INVALID: nessuna riga "[USBH] boot start="; due righe "=== Aminds IMAGE"; manca " usb-host=on usb-kbd=on"; avvio 2 senza core0-probe=on (o avvio 1 con); sha sbagliato nella prima
+   riga (se la riga ne porta uno); cattura partita tardi; il log finisce prima di due minuti senza FATAL (la lunghezza dell'avvio e' la somma dei tratti tra un riavvio e l'altro del guest);
+   dopo lo scambio non c'e' nessun riavvio del guest nel log; il log e' illeggibile (codice 2) | NON E' UNA LETTURA | si RIPETE UNA VOLTA lo stesso avvio; se di nuovo INVALID mi fermo e ti scrivo
+- Le ipotesi HK1-HK10 escono CONFERMATE, SMENTITE o NON RAGGIUNTE; non decidono da sole (HK10, l'Oracolo con testo digitato, e' di P6).
+- I guasti previsti sono 39 (F1-F40, la F25 e' riservata): 22 sono iniettati in un log sul PC (docs/gate3/s3a_injections.txt); 14 non hanno firma nel log (sono provati dai test e dai mutanti del PC);
+  4 il log non li distingue e sono dichiarati prima: F14 (spia che riceve la richiesta e resta spenta: decide la tua risposta 4), F33 (ricevitore addormentato o tasto perso per radio),
+  F35 (core 3 bloccato senza "dead"), F39 (ISO/ANSI). La F37 (copia sbagliata sulla scheda) NON e' piu' tra questi: la riga del caricamento stampa lo sha256 del dischetto.

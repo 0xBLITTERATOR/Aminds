@@ -1,0 +1,38 @@
+R0573 Gate 3: AT-4 and the hot-loop reading. Candidate = the S3a boot-1 image r0573-s3a-f (F + AMINDS_USB_HOST + AMINDS_USB_KBD, Spooky Town; kernel8.img 1b7a7c531fe87970..., ELF 60aa8940dd1d46ea..., built from 84f309e3 by tests/target/build_s3a_r0573.sh, build tree kept).
+Toolchain aarch64-none-elf-gcc 15.2.1 20251203 (Arm GNU Toolchain 15.2.Rel1, Build arm-15.86). Every check below run at 84f309e3's tree (git status clean) on that ELF, objects from its build tree.
+
+check                                                              exit  PASS  FAIL
+tools/check_rpi4_boot_image.sh (ELF + kernel8.img)                 0     41    0
+tests/check_usb_worker.sh --objs <build tree> <ELF> (U1-U12, K1-K9, X1-X3) 0     23    0
+tests/check_usb_worker.sh --selftest                               0     71    0
+tests/check_den_worker.sh <ELF>  (W9-4: F-1, CARRIED, see below)   1     8     1
+tests/check_flip_worker.sh <ELF>                                   0     11    0
+tests/check_cores_board_structure.sh <ELF>                         0     10    0
+check_usbh_structure.sh --elf <ELF> ((g) as amended, KB-12.4)      0     7     0
+check_usbh_refusals.sh (12 of 12: R0573-1, R0568-6 lift, R0572-1, ...) 0     12    0
+check_usbhid_move.sh (M6 amended)                                  0     8     0
+check_kbd_names.sh --bdir <build tree> <ELF> (T-K-NAMES)           0     2     0
+check_kbd_drain.sh --off off-base --off off-cand --off off-cand-usbhost <ELF> (D1-D5) 0     5     0
+tests/check_uart_overrun.sh (source; (1)-(6))                      0     12    0
+tests/check_input_integration.sh                                   0     10    0
+tests/check_component_observation.sh                               0     23    0
+frozen-view readers, for KB-12.1's frozen-view row: check_smp_release.sh 30 PASS 0 FAIL; check_smp_barrier.sh 19/0; check_smp_flip.sh 10/0; check_cores_default.sh 7/0 (CD1-CD7)
+
+check_kbd_drain.sh's OFF references: build_off_refs_r0573.sh built off-base (c9242d33 default F), off-cand (84f309e3 default F) and off-cand-usbhost; the identity run also ran it with the five Kickstart default ELFs of R (F, H, probe, core0, usb) as --off: 5 PASS (identity_record.txt).
+usb_worker.sh's K rows and the literal counts are in the output; the per-check outputs are kept in /home/francesco/aminds-build/r0573-g3b/at4/*.out.
+
+F-1 (carried, not R0573's): tests/check_den_worker.sh W9-4 fails on the SHIPPED F ELF itself ('am_denise_replay: bl to den_load_words, outside the allow-list'), as recorded at R0567 and R0568. Here: 8 PASS, 1 FAIL on F at B, F at R, the USB-host ELF at B and R and the candidate; the candidate's PASS/FAIL rows (hex stripped) equal F-at-R's row for row (diff empty). R0573 adds no rejection.
+
+=== hot-loop reading (R0572's method, hotloop_r0572.sh, applied by tests/host/hotloop_r0573.sh) ===
+The method APPLIES, with the pair changed: R0572 compared the same F image with the drives OFF and ON; R0573's images are drive-less, so the pair is the USB-host-only image (OFF) against the same + AMINDS_USB_KBD (ON), which is exactly what the keyboard adds. Same symbols (nm -S), same sed stripping, differing lines listed; plus one column R0572 lacked, the masking of every immediate and symbolic address (the structure check's mask), because the 'differing' count of the plain strip counts only shifted data addresses (R0572's own 4346 for enter_one_cck.part.0 is that effect).
+  OFF symbols, size in bytes: enter_one_cck.lto_priv.0 252; enter_one_cck.constprop.0 284; am_bus_instruction_boundary.constprop.0 572; am_bus_cpu_cycle 880; kbd_input_poll 1728; ks_field.lto_priv.0 7116; guest_run_kickstart.constprop.0 7952; enter_one_cck.part.0 11196; 
+  ON  symbols, size in bytes: enter_one_cck.lto_priv.0 252; enter_one_cck.constprop.0 284; am_bus_instruction_boundary.constprop.0 572; am_bus_cpu_cycle 880; kbd_input_poll 2144; ks_field.lto_priv.0 7116; guest_run_kickstart.constprop.0 7952; enter_one_cck.part.0 11196; 
+  am_bus_cpu_cycle: OFF 224 lines, ON 224 lines, 82 differing; with every immediate masked: 2 differing
+  am_bus_instruction_boundary.constprop.0: OFF 147 lines, ON 147 lines, 60 differing; with every immediate masked: 2 differing
+  enter_one_cck.constprop.0: OFF 75 lines, ON 75 lines, 30 differing; with every immediate masked: 2 differing
+  enter_one_cck.lto_priv.0: OFF 67 lines, ON 67 lines, 30 differing; with every immediate masked: 2 differing
+  enter_one_cck.part.0: OFF 2803 lines, ON 2803 lines, 1126 differing; with every immediate masked: 2 differing
+  guest_run_kickstart.constprop.0: OFF 1992 lines, ON 1992 lines, 1120 differing; with every immediate masked: 2 differing
+  kbd_input_poll: OFF 436 lines, ON 540 lines, 860 differing; with every immediate masked: 724 differing
+  ks_field.lto_priv.0: OFF 1783 lines, ON 1783 lines, 800 differing; with every immediate masked: 2 differing
+READING: every hot symbol (enter_one_cck.part.0, .constprop.0, .lto_priv.0, am_bus_cpu_cycle, am_bus_instruction_boundary.constprop.0, guest_run_kickstart.constprop.0, ks_field.lto_priv.0) has the SAME SIZE in bytes and the SAME line count in both images, and with every immediate and address masked differs by exactly 2 lines: the disassembly's two file-name header lines (the ELF path), nothing in the code. The plain-strip counts (82, 60, 30, 30, 1126, 1120, 800) are data addresses shifted by the keyboard's cells and code placed before them. The only function whose code differs is kbd_input_poll (436 -> 540 instructions; 1,728 -> 2,144 bytes): the drain's wire body replacing the UART body, by design (KB-10.2). Its cost on the board is HK6, read by the probe's drain slot on boot 2.

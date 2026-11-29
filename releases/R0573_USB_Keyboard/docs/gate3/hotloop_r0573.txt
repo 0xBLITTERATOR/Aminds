@@ -1,0 +1,10 @@
+  off: enter_one_cck.lto_priv.0 252; enter_one_cck.constprop.0 284; am_bus_instruction_boundary.constprop.0 572; am_bus_cpu_cycle 880; kbd_input_poll 1728; ks_field.lto_priv.0 7116; guest_run_kickstart.constprop.0 7952; enter_one_cck.part.0 11196; 
+  on: enter_one_cck.lto_priv.0 252; enter_one_cck.constprop.0 284; am_bus_instruction_boundary.constprop.0 572; am_bus_cpu_cycle 880; kbd_input_poll 2144; ks_field.lto_priv.0 7116; guest_run_kickstart.constprop.0 7952; enter_one_cck.part.0 11196; 
+  am_bus_cpu_cycle: OFF 224 lines, ON 224 lines, 82 differing; with every immediate masked: 2 differing
+  am_bus_instruction_boundary.constprop.0: OFF 147 lines, ON 147 lines, 60 differing; with every immediate masked: 2 differing
+  enter_one_cck.constprop.0: OFF 75 lines, ON 75 lines, 30 differing; with every immediate masked: 2 differing
+  enter_one_cck.lto_priv.0: OFF 67 lines, ON 67 lines, 30 differing; with every immediate masked: 2 differing
+  enter_one_cck.part.0: OFF 2803 lines, ON 2803 lines, 1126 differing; with every immediate masked: 2 differing
+  guest_run_kickstart.constprop.0: OFF 1992 lines, ON 1992 lines, 1120 differing; with every immediate masked: 2 differing
+  kbd_input_poll: OFF 436 lines, ON 540 lines, 860 differing; with every immediate masked: 724 differing
+  ks_field.lto_priv.0: OFF 1783 lines, ON 1783 lines, 800 differing; with every immediate masked: 2 differing

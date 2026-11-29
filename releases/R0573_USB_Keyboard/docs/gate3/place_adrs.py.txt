@@ -1,0 +1,251 @@
+# R0573 Gate 3: places ADR-0093 (new file), ADR-0090 Amendment A3, ADR-0086 Amendment A4 and the dated notes of ADR-0093's Amends table and of A3's and A4's tables,
+# RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.
+# Anchored: every insertion names the START of exactly one line of the target file; a prefix that matches zero or several lines stops the script
+# before it writes anything. It refuses to run twice (the new ADR's file, or any R0573 note already in a target, stops it). Run from the repository root:
+#   python3 -I releases/R0573_USB_Keyboard/docs/gate3/place_adrs.py.txt
+import sys, os, re
+
+REL = 'releases/R0573_USB_Keyboard/docs/'
+ADR = 'docs/adr/'
+WORDS = '("a: ratifico (Recommended)"); placed 2026-11-28.]**'
+RAT = 'RATIFIED by Francesco 2026-11-26 ' + WORDS
+A93 = '> **[Amended by ADR-0093 (R0573), ' + RAT
+N93 = '> **[Annotated by ADR-0093 (R0573), ' + RAT
+A90 = '> **[Amended by ADR-0090 A3 (R0573), ' + RAT
+A86 = '> **[Amended by ADR-0086 A4 (R0573), ' + RAT
+HIS = 'RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"'
+SRC = '(releases/R0573_USB_Keyboard/docs/gate2/ratifica.md; docs/gate1_record.md section 11)'
+NEW93 = ADR + '0093-native-usb-keyboard.md'
+GUARDS = ('ADR-0093 (R0573)', 'ADR-0090 A3 (R0573)', 'ADR-0086 A4 (R0573)')
+
+def read(p):
+    with open(p, 'r', newline='') as f:
+        return f.read()
+
+def find(pattern):
+    import glob
+    g = glob.glob(ADR + pattern)
+    if len(g) != 1:
+        sys.exit('target %r matched %d files' % (pattern, len(g)))
+    return g[0]
+
+def words():
+    """W1..W7 of the draft, verbatim (the quoted text, outer quotes removed)."""
+    lines = read(REL + 'adr_0093_draft.txt').split('\n')
+    out = {}
+    for i, l in enumerate(lines):
+        m = re.match(r'^W(\d) \(', l)
+        if not m:
+            continue
+        body, j = [], i + 1
+        while j < len(lines) and lines[j].strip() != '':
+            body.append(lines[j].strip()); j += 1
+        t = ' '.join(body)
+        if not (t.startswith('"') and t.endswith('"')):
+            sys.exit('W%s is not a quoted text' % m.group(1))
+        out['W' + m.group(1)] = t[1:-1]
+    if sorted(out) != ['W%d' % k for k in range(1, 8)]:
+        sys.exit('W1..W7 not all found: %r' % sorted(out))
+    return out
+
+ERRORS = []
+
+def apply(text, ops, name):
+    """ops: (mode, prefix, lines[, skip]); mode 'after' | 'before' | 'block' (after the run of lines that start with skip)."""
+    lines = text.split('\n')
+    before, after = {}, {}
+    for op in ops:
+        mode, prefix, new = op[0], op[1], op[2]
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            ERRORS.append('%s: anchor %r matched %d lines' % (name, prefix, len(hits)))
+            continue
+        i = hits[0]
+        if mode == 'before':
+            before.setdefault(i, []).extend(new)
+        else:
+            if mode == 'block':
+                j = i + 1
+                while lines[j].startswith(op[3]):
+                    j += 1
+                i = j - 1
+            after.setdefault(i, []).extend(new)
+    out = []
+    for i, l in enumerate(lines):
+        out.extend(before.get(i, []))
+        out.append(l)
+        out.extend(after.get(i, []))
+    return '\n'.join(out)
+
+def status_paragraph(lines, start, stop_prefix=None):
+    """From lines[start] ('Status: ...') to the line before the first line that does not start with two spaces (or starts with stop_prefix)."""
+    j = start + 1
+    while j < len(lines) and lines[j].startswith('  ') and not (stop_prefix and lines[j].startswith(stop_prefix)):
+        j += 1
+    return j
+
+def old_status(lines, start, end):
+    t = ' '.join(l.strip() for l in lines[start:end])
+    assert t.startswith('Status: PROPOSED'), t[:40]
+    t = t[len('Status: '):]
+    k = t.find('Placed, once ratified')
+    assert k > 0
+    return t[:k].rstrip()
+
+W = words()
+t93 = read(REL + 'adr_0093_draft.txt').split('\n')
+t90 = read(REL + 'adr_0090_a3_draft.txt').split('\n')
+t86 = read(REL + 'adr_0086_a4_draft.txt').split('\n')
+
+# ---- idempotency: refuse to run twice
+if os.path.exists(NEW93):
+    sys.exit('refused: %s exists (already placed)' % NEW93)
+if [p for p in os.listdir(ADR) if p.startswith('0093')]:
+    sys.exit('refused: a docs/adr/0093* file exists')
+
+# ---- the new ADR-0093
+assert t93[0].startswith('ADR-0093 - ') and t93[3].startswith('Status: PROPOSED, draft 5')
+e = status_paragraph(t93, 3)
+assert t93[e].startswith('Number: 0093')
+hist = old_status(t93, 3, e)
+st = ('Status: ' + HIS + ', draft 5, after the blind Gate 2 (three attempts); placed 2026-11-28 at Gate 3 of R0573 from releases/R0573_USB_Keyboard/docs/adr_0093_draft.txt, '
+      'unchanged below this status line ' + SRC + '. The dated notes of the Amends table are placed in the amended texts (the packet contract, ADR-0034, ADR-0068, ADR-0075, ADR-0079, ADR-0090), '
+      'Amendment A3 at the end of ADR-0090 and Amendment A4 at the end of ADR-0086. The draft\'s status line before the ratification read: "' + hist + '"')
+adr93 = '\n'.join(['# ' + t93[0], '', st] + t93[e:])
+if not adr93.endswith('\n'):
+    adr93 += '\n'
+
+# ---- ADR-0090: notes, then Amendment A3 appended
+f90 = find('0090-*.md')
+a90 = read(f90)
+def T(p): return p
+n90 = [
+ ('after', '  notes that table names are carried by A2 itself', ['  ' + A90 + ' Amendment A3 (R0573) is RATIFIED (the section "AMENDMENT A3" at the end of this file; ' + HIS + ' ' + SRC + ', draft 5; placed 2026-11-28 at R0573\'s Gate 3). Where ADR-0090\'s text, A1, A2 and A3 disagree, A3 wins for the clauses its table "RATIFIED TEXT THAT CHANGES" names; the dated notes that table names are placed at each line.']),
+ ('after', '   AMINDS_FLIP_CORE. Each refusal a FATAL_ERROR', ['   ' + A90 + ' (A3.2 (2)) R0568-6 is lifted for AMINDS_USB_KBD only: the refusal reads "AMINDS_USB_HOST with AMINDS_CORE0_PROBE and not AMINDS_USB_KBD"; R0568-4 stays (A3.3). The text above is not removed.']),
+ ('after', '--selftest plants each rule\'s mutant', ['  ' + A90 + ' (A3.1) "The code reachable from usbh_worker_step by direct branches" ends, for an image built with AMINDS_USB_KBD, at the usbh_kbd_ entry points of usb_kbd.c, whose closure is the K range, checked by the rules K1-K9 and THE EXCEPTION of A3.1; U1-U12 keep their text for the worker\'s range. The text above is not removed.']),
+ ('after', '      memset/memcpy in src/ and stays as it is)', ['      ' + A90 + ' (A3.1) "A function whose name begins usbh_ and which is defined in one of the four worker units" holds for the worker\'s range; the usbh_kbd_ entry points of usb_kbd.c end it, and their closure is the K range (A3.1). The text above is not removed.']),
+ ('after', '      objects has size 0 (objdump -h;', ['      ' + A90 + ' (A3.1) "Every section named .rodata* in the four objects has size 0" holds for the worker\'s range and for the K range\'s five objects but for THE EXCEPTION of A3.1: am_keymap_modifier\'s one 8-byte object. The text above is not removed.']),
+ ('after', '      pointer (as the flip worker\'s, F10).', ['      ' + A90 + ' (A3.1) "No adrp page lies in .rodata" holds for the worker\'s range and for the K range but for THE EXCEPTION of A3.1: am_keymap_modifier\'s one 8-byte object (the one .rodata adrp of the K range, K7). The text above is not removed.']),
+ ('after', '      the status field (D14.3), at most 4,096 bytes at S2 (a reader row).', ['      ' + A90 + ' (A3.1, K8) The static chain is measured over the union of the worker\'s range and the K range, at most 4,096 bytes. The text above is not removed.']),
+ ('after', '  controller\'s window [xhci_cpu_base, +BAR size)', ['  ' + A90 + ' (A3.1) After U12: the new rules K1-K9 and THE EXCEPTION (am_keymap_modifier and k_modifiers) for the K range are the section "AMENDMENT A3" at the end of this file.']),
+ ('after', '   > I-8) The shipped image is kernel8-r0569', ['    ' + A90 + ' (A3.2 (4)) "The guest\'s input (UART0 from the RP2040); the virtual wire (P4); ... no Pi image links a unit before P4" is true of every image built without AMINDS_USB_KBD; with it the guest\'s input is the wire (one source per image) and exactly the units and files of the specification\'s 3.10 are linked. The text above is not removed.']),
+ ('after', '   release stops there.', ['   ' + A90 + ' (A3.2 (5)) Clause (c), "no usbh_, usb0_ or smp_usb symbol", is amended by name for AMINDS_USB_KBD: the data symbol g_usb_cells is admitted (the wire\'s cells read by kbd_input_poll\'s inline body), no function symbol of those prefixes; on the candidate image the rule-L row of the sitting (boot 1) is a criterion. The text above is not removed.']),
+ ('block', '| the worker\'s units -fno-lto', [A90 + ' (A3.1) New rows: the K range and its five objects; the callbacks (K3); the flag (K5). The table above is not changed.'], '> '),
+ ('block', '| G-GIC, R-SMP-ASYNC', [A90 + ' (A3 REGISTER) R-USB-KBD-RANGE (new; owner P5) and R-USB-HASHUSB (new; owner P6) are opened; R-DM-PROBE-L is unchanged. The table above is not changed.',
+                               A93 + ' (ADR-0093 D17; Amends row "Register") ADR-0093\'s rows: R-USB-HID-CLASSREQ is closed; R-USB-RULEL-S2 and R-USB-LSFS-SPEED are carried; R-USB-KBD-LOCKRESET, R-USB-KBD-MULTI, R-USB-KBD-LEDDEV (informational), R-USB-KBD-STALL (owner P6) and R-USB-KBD-DROP are opened; R-XD-USBXD (ADR-0086 A3.11) has owner P6 (ADR-0086 A4.5). The table above is not changed.'], '> '),
+ ('after', '   holds another core\'s data (Gate 2 C-6; ADR-0075 D5\'s reason).', ['   ' + N93 + ' (ADR-0093 D1 item 1; Amends row D6.3) In an image built with AMINDS_USB_KBD usbh_state gains the glue\'s state (one am_hid_report_t, am_hid_mount_t, am_kbd_mcu_t, am_packetizer_t, a 128-byte stage, the LED fields and the pointers to the cells; about 340 bytes by D1 item 1, "about 300" in the Amends row); the "multiple of 128 bytes" rule holds. The text above is not removed.']),
+ ('after', '   S2 needs].', ['   ' + A93 + ' (ADR-0093 D3; Amends row D6.4) In an image built with AMINDS_USB_KBD g_usb_cells gains three cells after logr: kbw (at 8,960, 640 bytes, writer core 3, reader core 0), kbr (at 9,600, 128 bytes, writer core 0, reader core 3) and kbt (at 9,728, 640 bytes, the tables, writer core 0 before ctl.start, reader core 3); the block grows from 8,960 to 10,368 bytes under the macro, and stat gains kb[21]. ADR-0075 D5\'s rule is amended again, in the same way, for two more multi-line cells (kbw and kbt; Amends row 11\'s rule). The text above is not removed.']),
+ ('block', '   INFO, and H23 is NOT-REACHED at S2.', ['   ' + N93 + ' (ADR-0093 D6, D7; Amends row D11.2) In an image built with AMINDS_USB_KBD a keyboard pipe\'s report is decoded by the glue, after the count and before the re-arm (D6 item 3), and the pipe is armed only when a worst-case report fits the wire (D7); the other pipes are unchanged: "it decodes nothing" is true of them, and H23\'s "P4 keeps the decode, the boot protocol and the virtual wire" is discharged there.'], '   > '),
+ ('block', '   behaviour HYP].', ['   ' + N93 + ' (ADR-0093 D8; Amends row D11.4) In an image built with AMINDS_USB_KBD SET_IDLE(0) and SET_PROTOCOL(boot) are sent in P4, before any pipe is armed (D8); A2\'s note "No SET_IDLE and no SET_PROTOCOL in P3" is true of P3 and of every image without the option; A2.6\'s register row (R-USB-HID-CLASSREQ) closes.'], '   > '),
+ ('after', '   vanished device [silent]; the order is a convention.', ['   ' + N93 + ' (ADR-0093 D11 items 1 and 4; Amends row D12.3, D12.4) In an image built with AMINDS_USB_KBD the removal path calls usbh_kbd_unmount for each keyboard pipe, after the slot\'s endpoints are stopped and before the slot is freed (children first, deepest first); rule 1\'s detach-then-attach (D12.3, A2.1) takes the same path: unmount, fresh enumeration, mount.']),
+ ('after', '   disarmed and logged.', ['   ' + N93 + ' (ADR-0093 D10, D11 item 3; Amends row D13) In an image built with AMINDS_USB_KBD a keyboard pipe disarmed by this limit is unmounted (usbh_kbd_unmount); a J_KBDLED error is logged and not retried.']),
+ ('after', '   publishes stat.state = DEAD with its why', ['   ' + N93 + ' (ADR-0093 D11 item 5; Amends row D13) In an image built with AMINDS_USB_KBD DEAD calls usbh_kbd_dead, before usbh_dead\'s own publish, which unmounts every mounted keyboard pipe, best effort; DEAD gains the why "kbd" (ADR-0093 D6 item 4, D15 item 1).']),
+ ('before', '2. Core 0 prints, at initialisation, its own "[USBH] boot ..." lines', ['   ' + N93 + ' (ADR-0093 D15 item 1; Amends row D14.1) In an image built with AMINDS_USB_KBD four NOTE types (KBT, KBDPROTO, LED, KBSTAGE) and one DEAD why (KBD) are appended, existing values unchanged, and the err records gain steps 17-19; every existing line is byte for byte as today.']),
+ ('before', '4. Core 0 reads nothing of USB per line (D16.3).', ['   ' + N93 + ' (ADR-0093 D15 items 3 and 4; Amends row D14.3) In an image built with AMINDS_USB_KBD the status line gains the tokens " kb:" and " wire_rd=" (core 0, from the stat seqlock and two live words, all captured once before the line\'s first uart0_puts); the identities I1-I6 are read on every status line.']),
+ ('after', '4. Core 0 reads nothing of USB per line (D16.3).', ['   ' + N93 + ' (ADR-0093 D12, D14 item 3; A3.2 (5); Amends row D14.4) In an image built with AMINDS_USB_KBD core 0 reads g_usb_cells (kbw and kbr) in kbd_input_poll\'s inline drain; it reads no host-stack register and calls no host-stack function, which is what "reads nothing of USB" now means per line.']),
+]
+a90 = apply(a90, n90, f90)
+assert t90[0].startswith('AMENDMENT A3 (R0573) - ') and t90[3].startswith('Status: PROPOSED, draft 5')
+e = status_paragraph(t90, 3, '  What is his already')
+assert t90[e].startswith('  What is his already')
+hist = old_status(t90, 3, e)
+head90 = ('AMENDMENT A3 (R0573; ' + HIS + ', draft 5; the draft is releases/R0573_USB_Keyboard/docs/adr_0090_a3_draft.txt, placed at Gate 3) - ' + t90[0].split(' - ', 1)[1])
+st90 = ('Status: ' + HIS + ' ' + SRC + ', draft 5, after the blind Gate 2 (three attempts); placed 2026-11-28 at Gate 3 of R0573 from releases/R0573_USB_Keyboard/docs/adr_0090_a3_draft.txt, '
+        'unchanged below this status; the dated notes of its table are applied inline above, in the project\'s form. The draft\'s status line before the ratification read: "' + hist + '"')
+blk90 = [head90, '=' * len(head90), '', st90] + t90[e:]
+if not a90.endswith('\n'):
+    a90 += '\n'
+a90 += '\n\n' + '\n'.join(blk90)
+if not a90.endswith('\n'):
+    a90 += '\n'
+
+# ---- ADR-0086: notes, then Amendment A4 appended
+f86 = find('0086-disk-menu.md')
+a86 = read(f86)
+n86 = [
+ ('after', '- **Status:** **Amendment A2 (R0569', ['  - ' + A86 + ' Amendment A4 (R0573, who produces the keyboard\'s events and who reads rule L on the pair) is RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)", draft 4; placed 2026-11-28 at R0573\'s Gate 3 as the section "Amendment A4" at the end of this file.']),
+ ('after', '   > **[Annotated by ADR-0034 A2 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (ADR-0034 A2.2 (3); A2.8 row 10)',
+  ['', '   ' + A86 + ' (A4.1-A4.3; row 2) D1.6, D2.5-D2.7 and D2.9, which the annotation above leaves to P4, are annotated by A4 (R0573): A4.1-A4.3.',
+   '', '   ' + A86 + ' (A4.1; row 3) In an image built with AMINDS_USB_KBD the virtual keyboard MCU runs on core 3: the usage-to-meaning table is the 256-byte hostmap cell core 0 builds before core 3 starts, and the unit am_hid_report reads it unchanged; without the option the MCU runs on the RP2040 as above. The detection, press-only and first-report rules of D1.1 and D1.3 are the units\' and do not move.']),
+ ('after', '   The pair is shipped together; the sitting checks it by the counters', ['   ' + A86 + ' (A4.2; row 4) The four-row table describes UART images. In an image built with AMINDS_USB_KBD there is no firmware: producer and consumer are one image and the "new/old" rows do not arise (they remain true of the UART images, the default until P6). "The pair is shipped together; the sitting checks it by the counters" reads, for a wire image: the sitting checks it by the same counters (kbd_host, kbd_host_reserved) and by the wire\'s identities (kb_wr == 5 * kb_fr within one published snapshot; wire_rd within 4 of 5 * kbd_packets); a reserved host code is still ignored and counted.']),
+ ('after', '5. **While open.**', ['   ' + A86 + ' (A4.3; row 5) "The RP2040\'s lock moved" reads: the keyboard MCU\'s lock moved (the RP2040\'s in a UART image, the virtual MCU\'s on core 3 in a wire image); the rule is unchanged.']),
+ ('after', '6. **Close (F12, Esc', ['   ' + A86 + ' (A4.3; row 6) "So the guest\'s lock agrees with the RP2040\'s" reads: with the keyboard MCU\'s (the RP2040\'s in a UART image, core 3\'s virtual MCU in a wire image); the rule is unchanged.']),
+ ('after', '7. **RESET while open**', ['   ' + A86 + ' (A4.3; row 7) "Detected on the RP2040" reads: detected on the keyboard MCU (the RP2040 in a UART image, core 3\'s virtual MCU in a wire image); RESET closes the menu first, then passes, as above.']),
+ ('after', '9. **The properties, already shown on the real port**', ['   ' + A86 + ' (A4.3; row 8) P2, "the guest\'s Caps Lock equal to the RP2040\'s", reads: equal to the keyboard MCU\'s; in a wire image the Caps Lock LED follows the MCU\'s lock at every change (ADR-0093 D10). P1-P4 are rebuilt by T-FILTER through the wire; P3 keeps its meaning for the UART images and for a wire image\'s drop path.']),
+ ('after', '   **`kbd_input.c`\'s functions and groups after this release**', ['   ' + A86 + ' (A4.4; row 9) "After its drain loop (`kbd_input.c:169-176`)": in an image built with AMINDS_USB_KBD the loop\'s source is the wire\'s cell instead of the PL011; the host-group step that follows it is unchanged and called at the same place. F12 arrives as a HOST frame {0x0A, 0x10} through the wire.']),
+ ('after', '**A3.11 The shipped image.**', ['', A86 + ' (A4.5; row 10, by his D2 a of 2026-11-26, "a: rinvio a P6 (Recommended)") The last clause of A3.11, "the second of this release and Native USB P4 to land reads rule L on it (his R3 a)", reads from A4 on: "Native USB Input\'s P6 (the default switch) plans and reads rule L, and the Oracle, on the image carrying both the native USB host and the external drives (his D2 a of 2026-11-26, \'a: rinvio a P6 (Recommended)\'); R0573 reads rule L on the shipped configuration WITHOUT DF1-DF3 plus the keyboard\'s wire (AMINDS_USB_HOST + AMINDS_USB_KBD, the drives off) and on nothing else." Everything else of A3.11 stands.',
+  '', A86 + ' (A4.5; row 11) "R-XD-USBXD (analysed here)": owner P6 (A4.5), its trigger the image carrying both being planned.']),
+]
+a86 = apply(a86, n86, f86)
+assert t86[0].startswith('AMENDMENT A4 (R0573) - ') and t86[3].startswith('Status: PROPOSED, draft 4')
+e = status_paragraph(t86, 3, '  What is his already')
+assert t86[e].startswith('  What is his already')
+hist = old_status(t86, 3, e)
+head86 = ('## Amendment A4 (R0573; ' + HIS + ', draft 4; the draft is releases/R0573_USB_Keyboard/docs/adr_0086_a4_draft.txt, placed at Gate 3) - ' + t86[0].split(' - ', 1)[1])
+st86 = ('Status: ' + HIS + ' ' + SRC + ', draft 4, after the blind Gate 2 (three attempts); placed 2026-11-28 at Gate 3 of R0573; the dated notes of its table are applied inline above, in the project\'s form. '
+        'R0572 is FROZEN and merged (A3 stands in this file), so the letter A4 holds. The draft\'s status line before the ratification read: "' + hist + '"')
+blk86 = [head86, t86[1] if False else '', st86] + t86[e:]
+if not a86.endswith('\n'):
+    a86 += '\n'
+a86 += '\n' + '\n'.join(blk86)
+if not a86.endswith('\n'):
+    a86 += '\n'
+
+# ---- the notes of ADR-0093's Amends table in the other texts
+w = W
+fpc = ADR + 'packet_contract_rp2040_pi.md'
+pc = read(fpc)
+npc = [
+ ('after', 'ADR-0034 D2).', ['', N93 + ' (ADR-0093 Amends row "title and preamble"; words W1) ' + w['W1']]),
+ ('after', '  belt-and-suspenders, not a design load.', ['', A93 + ' (ADR-0093 D3; words W2) ' + w['W2']]),
+ ('after', 'lock; ADR-0034 D3.5).', ['', A93 + ' (ADR-0093 D1 item 3, D11; words W3) ' + w['W3']]),
+ ('before', 'R-c and R-d must share exactly this header', [N93 + ' (ADR-0093 D1; words W4; an annotation of the comment in the header above) ' + w['W4'], '']),
+]
+pc = apply(pc, npc, fpc)
+
+f34 = find('0034-*.md')
+a34 = read(f34)
+n34 = [
+ ('after', 'version field, and that its payload is post-keymap Amiga codes.', ['', N93 + ' (ADR-0093 D3; A2.2 (4); words W5) ' + w['W5']]),
+ ('after', '| the default input source (D1\'s annotation above)', [
+   '', N93 + ' (ADR-0093 D3; Amends row "A2.4, the packet contract section 1") The P4 row "the packet contract section 1 (link layer), its title and its preamble" is decided by ADR-0093: the third link is the in-memory wire (D3); the contract\'s reserved reverse channel stays reserved and unused; the words are W1 and W2 of ADR-0093, placed as notes in the packet contract. The table above is not changed.',
+   '', N93 + ' (ADR-0093 D1 item 3, D11; Amends row "A2.4, the packet contract section 3") The P4 row "who sends STATUS attached at link bring-up under D; the lock\'s owner named as the virtual keyboard MCU" is decided by ADR-0093: STATUS attached is sent by the virtual keyboard MCU at the first keyboard mount, detached at the last unmount, at a pipe\'s disarm and, best effort, on DEAD; "the RP2040 owns the lock" reads "the virtual keyboard MCU owns the lock"; the words are W3 and W4 of ADR-0093, placed in the packet contract. The table above is not changed.',
+   '', N93 + ' (ADR-0093 D10; Amends row "the Caps Lock LED") The P4 row "the Caps Lock LED by SET_REPORT(Output)" is decided by ADR-0093 D10 (his Q8 a); A2.2 (3)\'s "named here and decided at P4" is closed. The table above is not changed.',
+   '', N93 + ' (ADR-0093 D1, D11; Amends row "A1.2 (13) and (16)") The keyboard\'s part of the P4 row on A1.2 (13) and (16) is decided by ADR-0093: STATUS with the keyboard (D1, D11); the DEV_STATUS keep-alive and the 8 ms sample are P5\'s (his D1 a). The table above is not changed.',
+   '', N93 + ' (ADR-0093 D14 item 4; Amends row "the checks that pin the drain\'s shape" and "R0566\'s row M6") The P4 rows on the checks that pin the drain\'s shape are amended where the checks live, only if a name changes (none expected); R0566\'s check row M6 is amended by name (ADR-0093 D14 item 4). The table above is not changed.',
+   '', N93 + ' (ADR-0093 D12; Amends rows "ADR-0068 D4 and A1.D3" and "ADR-0034 D4") The P4 row on core 0\'s drain of the in-memory link is decided by ADR-0093 D12: the drain reads the wire\'s cells; the notes are in D4 above (W5) and in ADR-0068 D4 (W7) and A1.D3 (W6). The table above is not changed.']),
+]
+a34 = apply(a34, n34, f34)
+
+f68 = find('0068-*.md')
+a68 = read(f68)
+n68 = [
+ ('after', 'state. The bridge itself is unchanged.', ['', N93 + ' (ADR-0093 D12; A2.4; words W7) ' + w['W7']]),
+ ('after', 'The boundary becomes: step 1 (tick, hook)', ['', N93 + ' (ADR-0093 Amends row "A1.D3 (:876)"; words W6; one dated line, the text above is not edited) ' + w['W6']]),
+]
+a68 = apply(a68, n68, f68)
+
+f75 = find('0075-*.md')
+a75 = read(f75)
+n75 = [
+ ('after', '> **[Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]** (ADR-0090 D6.4; its Amends row 11) **In `AM_CORES_USB`',
+  ['', N93 + ' (ADR-0093 D3; Amends row "ADR-0075 D5") The note above is extended: in `AM_CORES_USB_KBD` images three more cells apply the rule, `kbw` (640 bytes), `kbr` (128) and `kbt` (640), each 128-byte aligned, a multiple of 128 bytes, one (writer, reader) pair, no other object on its lines, its size `_Static_assert`ed; `kbw` and `kbt` are of several 64-byte lines, and `kbt`\'s single writer (core 0) writes before `ctl.start` (the `ctl` cell\'s pattern). Every other cell keeps D5\'s two-line rule. The text above is not removed.']),
+]
+a75 = apply(a75, n75, f75)
+
+f79 = find('0079-*.md')
+a79 = read(f79)
+n79 = [
+ ('after', '   > **[Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]** (ADR-0090 D6.4; its Amends row 11) The cell rule as restated here',
+  ['   ' + N93 + ' (ADR-0093 D3; Amends row "ADR-0079 D2.3") The note above is extended as ADR-0075 D5\'s is (the note there): in `AM_CORES_USB_KBD` images three more cells apply the cell rule and "one writer per cell", `kbw` (640 bytes), `kbr` (128) and `kbt` (640); `kbw` and `kbt` are of several 64-byte lines, and `kbt`\'s single writer (core 0) writes before `ctl.start` (the `ctl` cell\'s pattern). The text above is not removed.']),
+]
+a79 = apply(a79, n79, f79)
+
+# ---- write all (nothing was written before this point; any anchor that matched 0 or several lines stops the script here)
+if ERRORS:
+    sys.exit('\n'.join(ERRORS))
+for p, t in ((NEW93, adr93), (f90, a90), (f86, a86), (fpc, pc), (f34, a34), (f68, a68), (f75, a75), (f79, a79)):
+    with open(p, 'w', newline='') as f:
+        f.write(t)
+print('placed: ADR-0093 (new file), ADR-0090 A3 (+%d notes), ADR-0086 A4 (+%d notes), packet contract (+%d), ADR-0034 (+%d), ADR-0068 (+%d), ADR-0075 (+1), ADR-0079 (+1); the appended amendments carry their own status' %
+      (len(n90) + 1, len(n86) + 3, len(npc), len(n34) + 5, len(n68)))

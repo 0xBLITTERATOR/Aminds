@@ -1,0 +1,74 @@
+R0573 Gate 1 - question check of D5 (ISO or ANSI keyboard)
+Checker: a fresh agent that did not write D5. Date 2026-11-26. Worktree r0573-gate0-wt, branch r0573-gate0 (pulled; up to date).
+No build, no tests. Every claim re-found in its primary source.
+
+1. CLAIMS
+
+C1  main.c:74 "#define KBD_FORM_FACTOR AM_KEYMAP_ISO"; comment lines 70-73 say flip to AM_KEYMAP_ANSI "if the attached USB keyboard is ANSI".
+    Source: firmware/rp2040/src/main.c:70-74 (comment 70-73, define 74); the use is main.c:506 (am_keymap_build(g_keymap, KBD_FORM_FACTOR)).
+    CORRECT. (The comment also says "ISO is the default physical form factor": a default, not a measured fact about his keyboard. D5 says the same.)
+
+C2  The two forms differ in exactly two keys: HID 0x32 "Non-US #" -> Amiga $2B and HID 0x64 "Non-US \" -> Amiga $30; nothing else.
+    Source: src/hal/usbhid/am_keymap.c:113-116 (k_iso_only: {0x32,0x2B}, {0x64,0x30}); :130-134 (the loop that adds them for AM_KEYMAP_ISO; line 135 is the closing brace).
+    The whole table read (lines 16-109, k_common), and am_keymap_build (124-135): the ANSI map is memset 0xFF plus k_common only; the ISO map is the same plus the two pairs.
+    Checked that the two additions do not collide with k_common: HID 0x32 and 0x64 do not appear in k_common (0x31 and 0x33 do; 0x65 does, 0x63 does, 0x64 does not);
+    Amiga $2B and $30 do not appear in k_common as values ($2A, $2D, $31, $32 do). So the ISO map is a strict superset of the ANSI map; no entry is replaced or moved.
+    CORRECT. Line cite 130-135 is right as the block (the loop ends at 134, brace at 135); fine.
+
+C3  am_keymap.h:6-19: the Amiga keyboard sends positional codes, language is done by the Amiga's keymap, the only variability is ANSI vs ISO form factor (two extra keys).
+    Source: src/hal/usbhid/am_keymap.h:6-19 (the DESIGN NOTE; "The only real variability is ANSI vs ISO physical form factor (two extra keys), handled by AM_KEYMAP_ISO").
+    CORRECT.
+
+C4  AHRM node019A "RAW Keycodes 00-3F": international keyboards have two more keys "cut out" of larger keys of the USA version; $30 from the left shift, $2B from the return key.
+    Source: /home/francesco/ahrm_adcd21/txt/node019A.txt:21-23, verbatim: 'international keyboards have two more keys that are "cut out" of larger keys on the USA version.
+    These are $30, cut out from the the left shift, and $2B, cut out from the return key.'
+    CORRECT, both the keys and which key each is cut from. (Positions also agree with the table: HID 0x64 is "near the Left-Shift key", HUT footnote 10; HID 0x32 is the # key beside Return.)
+    Also stated in releases/R0424_RP2040_Firmware/docs/keymap_gate0_crosscheck.md:35 (MATCH).
+
+C5  HUT 1.7: "la HUT 1.7 li elenca nella stessa tabella delle altre tastiere da 101/104 tasti".
+    Source: /home/francesco/aminds-build/ref-notes-usb/spectxt/hut1_7.pdf.txt:2889 "32 Keyboard Non-US # and ~5 Sel 42 ... 4/101/104" and :2942 "64 Keyboard Non-US \ and |9,10 Sel 45 ... 4/101/104",
+    in the single Keyboard/Keypad Page (0x07) table (from line 2836), Boot column "4/101/104" like the neighbouring keys.
+    CORRECT as a statement of where they are listed.
+
+C6  "Non c'e' nessuna fonte letta che dica se una tastiera ANSI puo' mandare quei due usi."
+    WRONG (a source does say something, and D5 did not read it). HUT 1.7 footnotes, same page (hut1_7.pdf.txt:3078 and :3083-3085):
+      footnote 5 (usage 0x32): "Typical language mappings: US: \|  ... UK: # ~"  -> some US keyboards put their backslash on usage 0x32;
+      footnote 9 (usage 0x64): "UK: \|, Brazil: \|, German <|>..." -> the 102nd key;
+      footnote 10 (usage 0x64): "Typically near the Left-Shift key in AT-102 implementations" -> the key an ANSI (101/104) keyboard does not have.
+    So: 0x64 is the AT-102 (ISO) key only; 0x32 is the ISO # key, but the HUT lists a US mapping for it, so an ANSI keyboard MAY send 0x32 for its backslash key. The usual ANSI keyboard sends 0x31 (listed with AT-101 position 29).
+    This strengthens, not weakens, the recommendation: with the ISO form nothing an ANSI keyboard can send is lost; with the ANSI form a US keyboard that uses 0x32 would lose its backslash.
+
+C7  The consequence "ISO contains everything ANSI contains, plus two".
+    TRUE, from the tables (C2: superset, no collision). "With the ANSI form an ISO keyboard loses its two extra keys": TRUE.
+
+C8  "R0573 porta la stessa costante nel filo del Pi (ISO)."
+    Supported by spec KB-10.1 (specs/usb_keyboard.md:360-365, am_keymap_build(kbt.keymap, AM_KEYMAP_ISO) on core 0 in usb_boot_run) and ADR-0093 draft D4 item 4. A design statement for code not yet written
+    (usb_boot.c is Gate 3). CORRECT as a statement of the specified design; "the Pi's wire" is loose (it is a table built on core 0, not a wire). Not a defect for him.
+
+2. IS THE QUESTION NEEDED?
+
+No. The question is not a decision.
+- Option (a) ISO is the table he would get under either answer, because the ISO table loses nothing (C2, C7, C6). If he says ANSI, D5 itself says the session still keeps ISO ("la forma non entra nell'esito"); (b) is
+  worse for an ISO keyboard and gains nothing for an ANSI one except removing two entries that an ANSI keyboard (almost) never sends. So no answer moves Gate 2/Gate 3, the spec, the ADR or the image.
+- What his answer changes is only the record: the sheet and the register name the keyboard form. That is a fact, not a choice; it is better gathered where it costs him nothing: as one line of the sitting sheet,
+  where he types and sees which keys exist (F39 already needs his observation of the two keys).
+- D5's own last sentence ("se e' ANSI, a decidere se cambiare la tabella (b) prima del Gate 3") invents a decision the tables do not support; it should go.
+- Francesco wants only the decisions that are his. This one is not. Replace D5 with an informational line in the Gate 1 record / the sitting sheet, not a question.
+
+3. REQUIRED CORRECTIONS
+
+R1  D5 must not be asked as a question. Remove it from domande.md (keep a one-line note); the spec O10 / gate1_record 8.4 / ADR-0093 D4 item 4 / KB-10.1 text "question D5 ... not yet asked" is to be changed to
+    "informational: the sitting sheet records the keyboard form; no decision depends on it".
+R2  C6 corrected: HUT 1.7 does say something (footnotes 5, 9, 10); drop "nessuna fonte letta".
+R3  Drop the sentence that his answer may lead to changing the table before Gate 3.
+R4  Options: if it were kept, (a) is short and (Recommended) but (b) would carry no honest cost statement beyond "una differenza in piu'"; it has none worth his time. (This is why it is no longer a question.)
+R5  Wording: "nel filo del Pi" -> "nella tabella di core 0".
+
+4. REPLACEMENT TEXT (Italian; informational line, not a decision)
+
+   Nota D5 (non e' una domanda, nessuna risposta richiesta). La tabella che traduce i tasti USB in codici Amiga ha due forme, ISO e ANSI, e R0573 usa la ISO come il firmware del Pico oggi
+   (firmware/rp2040/src/main.c:74). La ISO contiene tutto quello che contiene la ANSI piu' due tasti (USB "Non-US #" -> Amiga $2B, vicino a Invio; USB "Non-US \" -> Amiga $30, vicino allo Shift sinistro;
+   src/hal/usbhid/am_keymap.c:113-116; AHRM node019A: sono i due tasti delle tastiere internazionali "ritagliati" da Invio e dallo Shift sinistro). Quindi con la ISO nessuna tastiera, ISO o ANSI, perde un tasto,
+   e la tua risposta non cambierebbe niente. Nella seduta il foglio ti chiede solo di scrivere "ISO" o "ANSI" per il registro, e se e' ISO di premere quei due tasti come informazione, mai come condizione.
+
+   (If an actual question were ever wanted, it would have only one honest option and so is not a question.)

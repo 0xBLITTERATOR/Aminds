@@ -1,0 +1,37 @@
+# base tree: /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base
+# command: nice -n 19 gcc -std=c17 -Wall -Wextra -Werror -DAM_CORES_USB_KBD=1 -DAMINDS_DISK_MENU=1 -DWF_INC="/tmp/tmp.syWusQs6J0/wire_filter.inc" -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4 -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/include -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid -I/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0564_Disk_Menu/tests/host /home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/am_input_bridge.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/am_input_port.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/am_disk_select.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/am_disk_menu.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/am_input_record.c -o /tmp/tmp.syWusQs6J0/test_usbk_filter
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c: In function ‘wf_session_start’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:45:24: error: ‘usb_cells_t’ has no member named ‘kbw’
+   45 |     memset(&g_usb_cells.kbw, 0, sizeof g_usb_cells.kbw);
+      |                        ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:45:51: error: ‘usb_cells_t’ has no member named ‘kbw’
+   45 |     memset(&g_usb_cells.kbw, 0, sizeof g_usb_cells.kbw);
+      |                                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:46:24: error: ‘usb_cells_t’ has no member named ‘kbr’
+   46 |     memset(&g_usb_cells.kbr, 0, sizeof g_usb_cells.kbr);
+      |                        ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:46:51: error: ‘usb_cells_t’ has no member named ‘kbr’
+   46 |     memset(&g_usb_cells.kbr, 0, sizeof g_usb_cells.kbr);
+      |                                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:47:5: error: ‘g_wire_rd’ undeclared (first use in this function)
+   47 |     g_wire_rd = 0u;
+      |     ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:47:5: note: each undeclared identifier is reported only once for each function it appears in
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c: In function ‘wf_send’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:56:30: error: ‘usb_cells_t’ has no member named ‘kbw’
+   56 |     uint32_t wr = g_usb_cells.kbw.wr, i;
+      |                              ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:59:12: error: ‘USB_KBW_N’ undeclared (first use in this function); did you mean ‘USB_LOG_N’?
+   59 |     while (USB_KBW_N - (wr - __atomic_load_n(&g_usb_cells.kbr.rd, __ATOMIC_ACQUIRE)) < AM_PKT_LEN) {   /* core 0 is behind: the hold of KB-6.9 */
+      |            ^~~~~~~~~
+      |            USB_LOG_N
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:59:58: error: ‘usb_cells_t’ has no member named ‘kbr’
+   59 |     while (USB_KBW_N - (wr - __atomic_load_n(&g_usb_cells.kbr.rd, __ATOMIC_ACQUIRE)) < AM_PKT_LEN) {   /* core 0 is behind: the hold of KB-6.9 */
+      |                                                          ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:63:50: error: ‘usb_cells_t’ has no member named ‘kbw’
+   63 |     for (i = 0u; i < AM_PKT_LEN; i++) g_usb_cells.kbw.data[(wr + i) & (USB_KBW_N - 1u)] = f[i];
+      |                                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_filter.c:64:34: error: ‘usb_cells_t’ has no member named ‘kbw’
+   64 |     __atomic_store_n(&g_usb_cells.kbw.wr, wr + AM_PKT_LEN, __ATOMIC_RELEASE);
+      |                                  ^
+# RESULT: DOES NOT BUILD on the base (the interface under test is absent): the failing run

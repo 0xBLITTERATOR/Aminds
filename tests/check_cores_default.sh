@@ -84,6 +84,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  pinned declared patch (the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its define and its sources) comes off first of all,
 #  before R0564's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0567_DECLARED. TERMS unchanged: the probe image keeps the cores and the
 #  flip core.]
+# [Amended by ADR-0090 A3 and ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); spec usb_keyboard.md KB-3, KB-12.7: a seventeenth layer, the first to come off - R0573's
+#  pinned declared patch (the AMINDS_USB_KBD option, the refusal R0573-1, the lifted R0568-6 condition, the banner token, the definition and the keyboard sources) comes off first of all, before
+#  R0572's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0573_DECLARED (cut by releases/R0573_USB_Keyboard/tests/host/recut_declared_r0573.sh). TERMS unchanged: the keyboard
+#  image is the USB-host image plus the keyboard; AMINDS_USB_KBD is not a term of the cores default (CD7 exempts it).]
+pf73 = os.path.join(root, "releases/R0573_USB_Keyboard/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod73 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m73 = re.search(r'R0573_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod73)
+if not os.path.exists(pf73) or not m73 or m73.group(1) != hashlib.sha256(open(pf73, "rb").read()).hexdigest():
+    bad.append("R0573's declared patch is missing or differs from R0573_DECLARED's pin")
+else:
+    t73 = tempfile.mkdtemp(prefix="cd1r0573.")
+    p73 = os.path.join(t73, "pre_r0573")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p73, p, pf73], capture_output=True).returncode != 0:
+        bad.append("R0573's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p73
 # [Amended by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); spec 13.2: a sixteenth layer, the first to come off - R0572's
 #  pinned declared patch (the computed default of AMINDS_EXT_DRIVES above the freeze of `_img_cfg`, its banner token, the lifted refusal R0571-1, the new refusal R0572-1) comes off
 #  first of all, before R0568's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0572_DECLARED. TERMS unchanged: AMINDS_EXT_DRIVES is not a term of the cores default
@@ -504,6 +520,8 @@ EXEMPT = {
     # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4]
     "AMINDS_EXT_DRIVES": "a machine option, not a deny term: DF1-DF3 in the machine behind AM_EXT_DRIVES, OFF by default, no delivered image turns it on before P3 (R0570, ADR-0091 D3.4); it changes the machine's layout, not whether the cores are on",
     "AMINDS_USB_HOST": "an instrument ADDED to the shipped configuration, not a deny term: the USB-host image is the shipped flip-core image plus the host on core 3 (OFF by default; refused with the probe, without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0568-1..6); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23; spec revision 5, 10.2]
+    # [Amended by R0573 (ADR-0093; spec usb_keyboard.md KB-3, KB-12.7; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"): the new input AMINDS_USB_KBD, by name]
+    "AMINDS_USB_KBD": "a feature ADDED to the USB-host image, not a deny term: the keyboard on core 3 and the virtual wire to core 0's drain (OFF by default; refused without AMINDS_USB_HOST, which is itself not a term; research image until P6, R0573 KB-3.1, KB-3.2); it changes which input source the drain reads, not whether the cores default is on",
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))
