@@ -177,6 +177,27 @@ static void scn_pad_room_7(void)
     { static char f[32768]; frames(f, sizeof f); CHK(ntok(f, "W04") == 1, "W04 count: %s", f); }
 }
 
+/* ---- Gate 3 mutants run 1 (P05): the arm decision per KIND at the levels between the needs: a pad pipe (need 5) is armed at free 7 by an UNCHANGED report; a mouse pipe (need 15) is HELD at free 12 after a short report ----- */
+static uint32_t ak_hold, ak_rep, ak_short;
+static void snap_ak(void) { ak_hold = PT(TD_HOLD); ak_rep = PT(TD_REP); }
+static void snap_akm(void) { ak_hold = PT(TP_HOLD); ak_rep = PT(TP_REP); ak_short = PT(TP_SHORT); }
+static void scn_arm_pad_7(void)
+{
+    fu_scenario_t sc;
+    step_t st[] = { DRAIN(0, 0), FN(0, to7), REPB(40, 0, 1, PN), REPB(80, 0, 1, PN), REPB(120, 0, 1, PN), FN(200, snap_ak), DRAIN(300, 1) };
+    base(&sc); add(&sc, DK_PRO, 4, 300); sc.run_ms = 4000; run(&sc, st, NSTEP(st)); wire_checks_x(0);
+    CHK(ak_rep == 3u && ak_hold == 0u, "pad at free 7: rep %u hold %u (want 3, 0: need 5, the pipe stays armed)", ak_rep, ak_hold);
+}
+static void scn_arm_mouse_12(void)
+{
+    fu_scenario_t sc;
+    static const uint8_t r2[2] = { 1, 5 }, r3[3] = { 0, 5, 5 };
+    step_t st[] = { DRAIN(0, 0), FN(0, to12), REPB(40, 0, 1, r2), FN(200, snap_akm), DRAIN(300, 1), REPB(700, 0, 1, r3) };
+    base(&sc); add(&sc, DK_MOUSE, 1, 300); sc.run_ms = 4000; run(&sc, st, NSTEP(st)); wire_checks_x(0);
+    CHK(ak_short == 1u && ak_hold == 1u, "mouse at free 12 after a short report: short %u hold %u (want 1, 1: need 15, the pipe is held)", ak_short, ak_hold);
+    CHK(PT(TP_REP) == 1u, "pt_rep %u (want 1: the report after the drain is fed, the held pipe re-armed)", PT(TP_REP));
+}
+
 /* ---- FP11: an EDGE group that does not fit is dropped whole and counted, the SEQ spent, the bridge sees the gap; the keyboard's unit is NOT reset by a mouse drop (FP13, MJ-8.3) ---------- */
 static void scn_edge_drop(void)
 {
@@ -501,6 +522,7 @@ static const scn_t SCNB[] = {
     { "both_due", "N-3 (1): each room test reads free for itself (R6)", scn_both_due },
     { "park_press", "MJ-8.10, FP10, FP34", scn_park_press }, { "park_release", "MJ-8.10, FP10 (the release case)", scn_park_release }, { "park_ca", "MJ-8.2 C-A, FP34 (the seam)", scn_park_ca }, { "mouse_report_at_17", "N-3: the reserve is for the timed duties only (R7)", scn_mouse_report_at_17 },
     { "pad_room_2", "MJ-8.5 (b), FP10", scn_pad_room_2 }, { "pad_room_7", "MJ-8.5 (b)", scn_pad_room_7 },
+    { "arm_pad_7", "MJ-8.2 (the arm test per kind)", scn_arm_pad_7 }, { "arm_mouse_12", "MJ-8.2 (the arm test per kind)", scn_arm_mouse_12 },
     { "edge_drop", "FP11, R-USB-PTR-DROP", scn_edge_drop }, { "drop_keeps_kbd_unit", "FP13, MJ-8.3", scn_drop_keeps_kbd_unit },
     { "park_then_rule1", "FP33 (rule 1 unmount: no ghost press)", scn_park_then_rule1 }, { "park_then_dead", "MJ-8.8, MJ-8.10 (5)", scn_park_then_dead },
     { "dead_three", "MJ-8.8 (order, one DEAD snapshot, IP1)", scn_dead_three },

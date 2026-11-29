@@ -280,6 +280,7 @@ static void scn_pad_named(void)
     CHK(!has("vid=0x0738"), "the device changed identity (FP21)");
     CHK(!has("rd=dropped") && !has("rd=skip"), "a dropped or learned-skip record for the named device (FP14)");
     CHK(PT(TD_NAMED) == 1 && PT(TD_MAP) == 1 && PT(TD_OTHER) == 0, "named %u map %u other %u", PT(TD_NAMED), PT(TD_MAP), PT(TD_OTHER));
+    CHK(S.ndrop == 0u, "the named device was added to the learned list (ndrop %u): it needs no entry (MJ-7.2)", S.ndrop);
     CHK(nclass_kinds(DK_PRO) == 0, "class requests to the pad: %d (MJ-7.5: SET_CONFIGURATION and nothing else)", nclass_kinds(DK_PRO));
     CHK(ppipe() != NULL && mpipe() == NULL, "pk 2 on the pad pipe only");
     CHK(PT(TD_MOUNT) == 1 && PT(TD_UNSUP) == 0, "pd mount %u unsup %u", PT(TD_MOUNT), PT(TD_UNSUP));
