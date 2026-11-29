@@ -242,6 +242,7 @@ D2 - The build option (THE SESSION'S CHOICE (x); PROPOSED)
    tests/r0542_frozen_view.py resolves exactly the AM_CORES\w* conditionals OFF in the files it views (ADR-0084 D8.1's
    reason, the same mechanism): the hunk of smp_entry.S needs no declared patch; the files with declared layers (mmu.c,
    main.c, the board CMakeLists, am_fb_rpi4.c if a check views it) gain R0568's layer (SPEC 10.1).
+   > **[Annotated by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (SPEC MJ-3; ADR-0093 A1.9; Amends row D2, D2.4, D5) AMINDS_USB_PTR (macro AM_CORES_USB_PTR, default OFF) needs AMINDS_USB_KBD and therefore AMINDS_USB_HOST (refusal R0574-1); the banner token " usb-ptr=on" follows " usb-kbd=on" and precedes " disk=". Cited here, decided there.
 2. It NEEDS AMINDS_FLIP_CORE=ON (which brings AMINDS_SMP and AMINDS_SMP_CORES: the image is the shipped configuration plus
    the option, the flip core, the cut, the cores and the disk menu as shipped, so the same boot reads the machine
    undisturbed) and AMINDS_KICKSTART_ROM. It is REFUSED with AMINDS_USB_PROBE (one instrument per image; and both claim the
@@ -324,6 +325,7 @@ plus smp_usb_worker.S. One fixed list, one line per rule, [PASS]/[FAIL]; exit 1 
       and copies are volatile 32-bit loops, as R0567's units do; tests/check_audio_lazy_structure.sh (d) lists every
       memset/memcpy in src/ and stays as it is); -mno-outline-atomics is in the units' flags.
       > **[Amended by ADR-0090 A3 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (A3.1) "A function whose name begins usbh_ and which is defined in one of the four worker units" holds for the worker's range; the usbh_kbd_ entry points of usb_kbd.c end it, and their closure is the K range (A3.1). The text above is not removed.
+      > **[Amended by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.2; Amends row D4 U3) The worker's range also ends at a direct call to any function named usbh_ptr_ and defined in usb_ptr.c, as it ends at the usbh_kbd_ entry points of A3.1: the K range is the closure of SIXTEEN entry points (A3's eight and P5's eight). The text above is not removed.
   U4  NEUTRAL INCLUDES. The four units include only <stdint.h>, <stddef.h>, <stdbool.h>, <stdatomic.h>, usb_host.h,
       usb_host_hw.h and usb_cells.h; none of them names uart0_, am_fb_, am_audio_, am_storage_, am_sd_, mmu_, am_pmu_,
       am_machine, pcie_rpi4, usb0_, smp_rpi4, aminds/, mbox or g_mbox; and none defines a const-qualified object of static
@@ -459,6 +461,7 @@ D6 - The memory core 3 owns: the DMA block under D1 a, the private state, the sh
    multiple of 128 bytes (a _Static_assert; an nm row of T-ID2), so no 64-byte line or adjacent-line pair it occupies
    holds another core's data (Gate 2 C-6; ADR-0075 D5's reason).
    > **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D1 item 1; Amends row D6.3) In an image built with AMINDS_USB_KBD usbh_state gains the glue's state (one am_hid_report_t, am_hid_mount_t, am_kbd_mcu_t, am_packetizer_t, a 128-byte stage, the LED fields and the pointers to the cells; about 340 bytes by D1 item 1, "about 300" in the Amends row); the "multiple of 128 bytes" rule holds. The text above is not removed.
+   > **[Annotated by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4; SPEC MJ-4.8; Amends row D6.3) In an image built with AMINDS_USB_PTR usbh_state gains the pointing glue's state (one mouse converter, two mount trackers, the pad's map and last switch word, the tick's deadlines, the stored callback, the mouse's pending slot), about 210 bytes; the size stays a multiple of 128 bytes.
 4. g_usb_cells: the shared block, Normal Write-Back Inner Shareable, coherent between the cores (ADR-0074 D4.3), no cache
    maintenance (cores, not DMA). ADR-0075 D5 says "a cell is two 64-byte lines, 128-byte aligned, and both lines belong
    to one (writer, reader) pair"; ADR-0084 row 3a amended it "for one cell", the flip worker's stat (ADR-0075:110). THIS
@@ -477,6 +480,7 @@ D6 - The memory core 3 owns: the DMA block under D1 a, the private state, the sh
    full core 3 drops the NEW record and counts it in stat.lost [CONV: the earliest records, the device tree, are the ones
    S2 needs].
    > **[Amended by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D3; Amends row D6.4) In an image built with AMINDS_USB_KBD g_usb_cells gains three cells after logr: kbw (at 8,960, 640 bytes, writer core 3, reader core 0), kbr (at 9,600, 128 bytes, writer core 0, reader core 3) and kbt (at 9,728, 640 bytes, the tables, writer core 0 before ctl.start, reader core 3); the block grows from 8,960 to 10,368 bytes under the macro, and stat gains kb[21]. ADR-0075 D5's rule is amended again, in the same way, for two more multi-line cells (kbw and kbt; Amends row 11's rule). The text above is not removed.
+   > **[Amended by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.1 item 3; SPEC MJ-4.2, MJ-4.7; Amends row D6.4) In an image built with AMINDS_USB_PTR g_usb_cells gains ONE more multi-line cell after kbt: ptt (128 bytes at 10,368, writer core 0 before ctl.start, reader core 3: the pad table and the named identity), the block becoming 10,496 bytes, and stat gains pt[29] (116 of the 208 reserved bytes); ADR-0075 D5, as this section amends it, applies to ptt (Amends row 11's rule); the text above is not removed.
 
 D7 - The controller in steady state (PROPOSED)
 
@@ -743,6 +747,7 @@ D11 - Interrupt endpoints, and the HID report descriptor for U7 (THE SESSION'S C
    > "shall send data reports when the interrupt in pipe is polled, even when there are no new key events". No SET_IDLE and no
    > SET_PROTOCOL in P3 (A2.6; his "a: no, niente richiesta in P3 (Recommended)"). The text above is not removed.
    > **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D8; Amends row D11.4) In an image built with AMINDS_USB_KBD SET_IDLE(0) and SET_PROTOCOL(boot) are sent in P4, before any pipe is armed (D8); A2's note "No SET_IDLE and no SET_PROTOCOL in P3" is true of P3 and of every image without the option; A2.6's register row (R-USB-HID-CLASSREQ) closes.
+   > **[Annotated by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.1 item 1; Amends row D11.4 and U7) "the Competition Pro" of this item is realised by the NAMED DEVICE of A2.1 rule 2 as A4.1 amends it: for 0x0079:0x181C the request is never made (rd=named), so the device never reaches the 1 s wait; every other device does, as written. The text above is not removed.
 
 D12 - Hot-plug and removal (THE SESSION'S CHOICE (vii); PROPOSED)
 
@@ -893,6 +898,7 @@ D14 - Reporting: the log, the status field, the bounded drain (THE SESSION'S CHO
    > for revision-5 captures, never written); the hid record's rd=dropped and rd=stall carry cc=<the request's completion code>.
    > The text above is not removed.
    > **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D15 item 1; Amends row D14.1) In an image built with AMINDS_USB_KBD four NOTE types (KBT, KBDPROTO, LED, KBSTAGE) and one DEAD why (KBD) are appended, existing values unchanged, and the err records gain steps 17-19; every existing line is byte for byte as today.
+   > **[Annotated by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.3; SPEC MJ-12.1; Amends row D14.1) In an image built with AMINDS_USB_PTR the record type RDESC (the descriptor dump of every other class 3/0/0 interface), the HID kind NAMED, the notes PTT, PTRPROTO, PTSTAGE and the DEAD why PTR are APPENDED to their enums, existing values unchanged; the err records gain no new step grammar (step 18 for a mouse).
 2. Core 0 prints, at initialisation, its own "[USBH] boot ..." lines (the PCIe path, the identity, the notify, BAR0, the
    start word) through uart0 as R0567's probe does (core 0 at initialisation may print; markers flushed before each risky
    access, ADR-0089 D8.1's form).
@@ -914,6 +920,7 @@ D14 - Reporting: the log, the status field, the bounded drain (THE SESSION'S CHO
    > its lines) run in a second call, usb0_after_status, in guest.c just after the status line's newline - inside the line they
    > would split it (ADR-0059 D3). The bounds above are unchanged. Spec revision 5, 3.3 (d), (e). The text above is not removed.
    > **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D15 items 3 and 4; Amends row D14.3) In an image built with AMINDS_USB_KBD the status line gains the tokens " kb:" and " wire_rd=" (core 0, from the stat seqlock and two live words, all captured once before the line's first uart0_puts); the identities I1-I6 are read on every status line.
+   > **[Annotated by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.3; SPEC MJ-12.3; Amends row D14.3) In an image built with AMINDS_USB_PTR the status line gains the tokens " pt:" and " pd:" after " kb:", from the same stat snapshot, with no new live word.
 4. Core 0 reads nothing of USB per line (D16.3).
    > **[Annotated by ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (ADR-0093 D12, D14 item 3; A3.2 (5); Amends row D14.4) In an image built with AMINDS_USB_KBD core 0 reads g_usb_cells (kbw and kbr) in kbd_input_poll's inline drain; it reads no host-stack register and calls no host-stack function, which is what "reads nothing of USB" now means per line.
 
@@ -1956,6 +1963,7 @@ A2.1 THE TWO ENUMERATION RULES (INV 2's fix 1 and 2; his "a").
    cited "§9.2.7, p.280"; p.280 is the PDF page of §9.4's sentence, §9.2.7 is on PDF p.275. Fixed, not worked around.]
    THE SESSION'S CHOICE (A2-iv): the TT condition; if he removes it, every device's report STALL waits 1 s (N41 then
    changes, K80 is dropped).
+   > **[Amended by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.1; his D1 a, "a: mai la richiesta (Recommended)", 2026-11-26) Rule 2 gains the NAMED DEVICE paragraph of A4.1: the Speedlink Competition Pro Extra USB, VID:PID 0x0079:0x181C (the identity of am_pad_quirk.h, published to the worker by core 0 in the cell ptt), is NEVER asked for the report descriptor of any interface, at any enumeration of any boot, the first included; the HID record reads "rd=named"; the device is not added to the learned list; the named identity is consulted only when ptt carries its magic. The learned list, the late drop and the 1 s wait are UNCHANGED for every other device. The text above is not removed.
    THE COST OF A GENUINE STALL BEHIND THE TT (review C-2): a device that STALLs the request and never disconnects costs 1 s
    per armed interface, up to 4 s per device (A2.3's bound), the job engine serialised meanwhile (one job at a time, D8):
    other ports' enumerations wait behind it [INF from D8].
@@ -2396,6 +2404,7 @@ A3.1 THE K RANGE AND ITS RULES K1-K9 (THE SESSION'S CHOICE (A3-i); D4)
  range: any other function of theirs reachable from either range is a K1/U3 failure. [CONV]
  tests/check_usb_worker.sh (with tests/usb_worker_scan.py and --selftest) gains the K rows beside U1-U12; one fixed list, one line per rule, [PASS]/[FAIL]; the exit codes are unchanged.
 
+ > **[Amended by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.2; Amends row "A3.1 K1, K2, K3, K4, K5, K8, K9 and The K range paragraph") The K range's rule set keeps every K rule's meaning; its LISTS grow by the second tenant (a LIST change, not a contract change: A4.2's own test of itself): the entry points are sixteen (R0573's usbh_kbd_ eight and the usbh_ptr_ eight of usb_ptr.c); the K range's objects gain usb_ptr.o, am_mouse_report.o and am_pad_report.o; usb_kbd.o's three extern non-entry helpers (usbh_kbd_publish, usbh_kbd_free, usbh_kbd_stage_guard) are in the range and are not entry points; K1 gains "a function of am_hid_descriptor.o or of am_pad_quirk.o" among the calls that fail; K2's literal counts gain am_mouse_report_feed (3) and am_mouse_report_floor (1); K4, K5 and K8 extend to the three new objects; K9 gains fourteen planted mutants. The text of the rules below is not removed.
   K1  CLOSED CALL GRAPH. Every direct branch target (bl, or a b to another function) that leaves its function, in the K range, is a function defined in usb_kbd.o or in one of the four unit objects, or THE ONE FUNCTION
       am_keymap_modifier of am_keymap.o (THE EXCEPTION), or one of a CLOSED list of six worker functions named LITERALLY in the check, from the glue as SPEC 6 specifies it, each with its reason: usbh_log (the KBT and KBSTAGE
       notes), usbh_job_push and usbh_job_queued (the LED job, SPEC 8.2), usbh_pipe_arm (the arm, SPEC 6.9), usbh_buf8 (the report copy, SPEC 6.4 (b)), usbh_dead (the stage guard, SPEC 6.5). The glue calls no clock and no usbh_hw_
@@ -2407,6 +2416,7 @@ A3.1 THE K RANGE AND ITS RULES K1-K9 (THE SESSION'S CHOICE (A3-i); D4)
       U5's constants are; usb_kbd.o contains none, and neither does am_keymap_modifier. The rule is "calls through pointers", not "blr": K5's -fno-optimize-sibling-calls is expected to make them all blr (the last statements
       of emit and emit_usage are calls through pointers in tail position and GCC turns them into br at -O3 otherwise, Gate 2 attempt 1, C2), and the rule does not depend on it. A br in a function that has no budget is a
       failure (-fno-jump-tables, -fno-tree-switch-conversion: no jump table).
+ > **[Amended by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (A4.2; K3's sentence, the one K rule whose WORDS change) "EXACTLY FOUR ... formed in usbh_kbd_init and nowhere else" reads "EXACTLY FIVE: the four usbh_kbd_cb_* statics formed in usbh_kbd_init and usbh_ptr_cb_mout formed in usbh_ptr_init, and nowhere else"; the property it proves is unchanged. The text below is not removed.
   K3  CALLBACK CLOSURE. The function addresses formed in the K range (an adrp of a .text page with its add, or an adr) are EXACTLY the four static functions usbh_kbd_cb_key, usbh_kbd_cb_host,
       usbh_kbd_cb_emit and usbh_kbd_cb_tx, formed in usbh_kbd_init and nowhere else: the glue stores the key callback and the host sink (map, on_host, ctx) in usbh_state at init (SPEC 6.1, 6.2) and every later call LOADS
       them, so SPEC 6.4 (d) forms no address (Gate 2 attempt 1, C1); the unit objects form none. Consequence: the target of every indirect transfer counted by K2 is one of the four, by construction (no static storage
@@ -2563,3 +2573,224 @@ Draft 4 (2026-11-26, after the blind Gate 2 attempt 2, docs/gate2/review_2.txt):
   rests on static const, one leaf with one load and no store (X1's no-store clause, new mutant MK7d, eighteen in all; draft 5 renames the clause X3), the fixed link address, core 3 on core 0's tables with MMU and caches on, and says the property is the code's, not the MMU's;
   N3 K7 states how the address is read (adrp page + lo12 within the leaf). Dispositions: docs/gate1_record.md section 10.
 Draft 5 (2026-11-26, after the blind Gate 2 attempt 3, docs/gate2/review_3.txt): M3 X3 is the no-store clause's own check id and MK7d is tagged {X3}; M4 the check is any mnemonic beginning with "st" or any atomic (ld<op>, cas*, swp*), not a list. M1 and M2 (the status line's captures, the order of usbh_dead's publish) are in the specification and change no word of A3. Dispositions: docs/gate1_record.md section 11.
+
+
+AMENDMENT A4 (R0574; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)", draft 3; the draft is releases/R0574_USB_Mouse_Joystick/docs/adr_0090_a4_draft.txt, placed at Gate 3) - rule 2 gains a NAMED DEVICE (the Competition Pro is never asked for its report descriptor); the K range's second tenant (the mouse and the pad), by additions to its lists
+======================================================================================================================================================================================================================================================================================================================================================================
+
+Status: RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)" (releases/R0574_USB_Mouse_Joystick/docs/gate2/ratifica.md), draft 3, after the blind Gate 2 (two attempts, each PASS WITH CHANGES); placed 2026-11-29 at Gate 3 of R0574 from releases/R0574_USB_Mouse_Joystick/docs/adr_0090_a4_draft.txt, unchanged below this status; the dated notes of its table are applied inline above, in the project's form. R0573 is FROZEN and merged (merge b7e27f4c): A3 and ADR-0093 stand in main as drafted against, so the letter A4 holds and "A3.n", "K1".."K9", "D1".."D18" keep their numbers. The text "UNMERGED" in the next paragraph is the draft's own history. The draft's status line before the ratification read: "PROPOSED, draft 3 (2026-11-26; draft 1 went to the blind Gate 2 attempt 1, PASS WITH CHANGES, docs/gate2/review_1.txt; draft 2 to attempt 2, PASS WITH CHANGES, docs/gate2/review_2.txt; the changes of both are in the REVISION LOG), texts only: nothing was built, run or verified. Input of his ratification, BEFORE ANY CODE (ADR-0034 A2.4's sentence; Manifest 6.3), after the blind Gate 2 attempt 2 (a fresh Sonnet, given draft 2, specs/usb_mouse_joystick.md revision 2, R0573's texts named below, the ratified ADR-0090 with A1 and A2, ADR-0034 with A2, and not the drafter's reasoning). Placed, once ratified, at the end of docs/adr/0090-*.md as the section "AMENDMENT A4", below Amendment A3 (A1's, A2's and A3's form), with the dated notes of the table below placed inline at R0574's Gate 3."
+DRAFTED AGAINST R0573's UNMERGED RATIFIED TEXTS at origin/r0573-gate0, head 85b390783b7120e3924d7a1cce171992d0514c18: ADR-0090 Amendment A3 draft 5 (docs/adr_0090_a3_draft.txt there; "A3.n", "K1".."K9", "X1".."X3" cite it),
+  ADR-0093 draft 5, specs/usb_keyboard.md revision 5 ("KB-n.m"). A3 is R0573's: this amendment takes the next letter, A4, which is correct only if A3 lands first (R0572 -> R0573 -> R0574, serial, CONCURRENT_RELEASE_PROTOCOL
+  rule 4). If R0573 is not merged first, or another ADR-0090 amendment lands, the letter changes and every "A3.n" is re-read (header note). "SPEC" = specs/usb_mouse_joystick.md revision 3, "MJ-n.m" its statements.
+Date: 2026-11-26.
+Release: R0574 (P5 of Native USB Input).
+Form: an amendment of ADR-0090 in A1's, A2's and A3's shape: ratified text (A2.1 rule 2; D4's rule set as A3 extended it with the K range) corrected by the fact that P5 puts a second tenant's code on core 3 and names
+  one device in a rule. Not a new ADR: the subjects are ADR-0090's. The new subject (the pointing and switch tenants of the virtual wire) is ADR-0093 Amendment A1's (docs/adr_0093_a1_draft.txt).
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (docs/gate0_research.md 5.5; Q10 a). NO DEVIATION. No subagent ran. The one place this text marks as arguable (A4-ii: whether the second tenant is a
+  change of the rule set's LIST or of its CONTRACT) is stated in A4.2 with the test the text applies to itself; the milestone's named escalation (a third range, or a changed K rule meaning) was NOT hit.
+Grades: [PRIMARY], [REPO], [OBS], [INF], [CONV], [INHERITED] as the specification's.
+His decisions that bind it (premises, not reopened): ADR-0090 RATIFIED 2026-11-23, A1 2026-11-24, A2 2026-11-25; ADR-0034 Amendment A2; R0573's A3 and ADR-0093 (RATIFIED 2026-11-26, not merged);
+  his D1 a, THE AUTHORITY OF A4.1: "a: mai la richiesta (Recommended)" (2026-11-26, docs/gate0/risposte.md), with the option's text as put to him: "Il Pi non chiede mai il descrittore a quel joystick, nemmeno al primo
+  avvio: resta 0079:181C con il descrittore salvato, come fa oggi il Pico (C-PAD3, e la tua Q6 a ...). Cambia una regola ratificata (ADR-0090 A2.1 regola 2) con un dispositivo nominato; gli altri joystick come oggi, piu'
+  i byte del descrittore scritti nel log. Prezzo: un clone con lo stesso codice ma un altro descrittore sarebbe letto male; il primo avvio a freddo si prova nella seduta."; his D2 a "a: una release (Recommended)".
+What is NOT yet his and is put to him with this text: the NAMED DECISIONS of the section "DECISIONS PUT TO HIM BY NAME" below (A4-N1 to A4-N6), A4-ii (the K range's second tenant as additions to lists, A4.2), the mechanism of the named
+  skip (A4.1's cell and magic), the records of A4.3. His question E1 is ANSWERED: "a: solo Competition Pro (Recommended)" (docs/gate1/risposte.md, 2026-11-26), with the price he accepted ("gli altri joystick arrivano in una release
+  prima della fine della milestone", registered as R-USB-OTHERPAD); A4 is written under it (A4.2 notes what b would have added).
+
+
+CONTEXT
+-------
+
+1. WHAT RULE 2 SAYS TODAY (ratified, A2.1): behind a TT a STALL on GET_DESCRIPTOR(HID report) takes the wait-for-disconnect path (up to USBH_DROP_MS = 1 s); if the device leaves, "rd=dropped cc=6", its VID:PID is added
+   to the DROPPED LIST (never asked again in that boot), the slot is removed and the port re-enumerated at its next attach "without the request (rd=skip)". The list is RAM, learned at runtime, empty at every boot
+   (usb_enum.c: usbh_drop_add at :573, :1226, :1266; the list S.dropped, usb_host.h). [REPO]
+2. WHAT S2b SHOWED [OBS releases/R0568_USB_Enumeration/docs/gate4/s2b_usbh_records.txt]: the Competition Pro (0079:181C, 123-byte report descriptor on a PC, R0472) left the bus at its report-descriptor request
+   (#29-#31) and returned by itself as 0738:2217 with a 49-byte descriptor of which only the length and a byte sum are on record (#34-#35); on the replug, with the learned list holding 0079:181C, the request was skipped
+   (#57) and the device stayed 0079:181C for 355 s (#57-#95). Four enumerations that made the request ended in the switch, four that did not stayed on the bus. THE CAUSE IS NOT ESTABLISHED (association, not cause).
+3. WHAT THE RP2040 DOES [REPO firmware/rp2040/src/main.c:128-274, 513-514; src/hal/usbhid/am_pad_quirk.c]: for this one VID:PID it never asks for the report descriptor (C-PAD3, R0472, ratified 2026-10-03), claims the
+   interface with its own driver and walks the stored descriptor. ADR-0034 A2.2 (3) carries that duty to the Pi's glue by name: "the Competition Pro's application driver, which claims its VID:PID and walks the stored
+   descriptor (R0472 C-PAD3; main.c:156-274, the driver and its registration hook)".
+4. WHAT P5 ADDS TO CORE 3: the mouse converter and the pad's decoder (am_mouse_report, am_pad_report: unedited units) and one glue file, usb_ptr.c, with eight entry points; all of it is code R0573's K range
+   (A3.1) was built to hold and does not yet list.
+
+
+DECISIONS
+---------
+
+A4.1 RULE 2'S NAMED DEVICE (HIS D1 a; SPEC MJ-7.2-7.4, MJ-4.2-4.5)
+ A2.1 RULE 2 gains ONE PARAGRAPH, placed after the rule's last sentence ("THE SESSION'S CHOICE (A2-iv): the TT condition; if he removes it, every device's report STALL waits 1 s (N41 then changes, K80 is dropped)."):
+   "NAMED DEVICE (A4, R0574; his D1 a, 'a: mai la richiesta (Recommended)', 2026-11-26). The Speedlink Competition Pro Extra USB, VID:PID 0x0079:0x181C - the identity of am_pad_quirk.h's
+    AM_PAD_QUIRK_CPRO_VID and AM_PAD_QUIRK_CPRO_PID, which core 0 publishes to the worker in the cell ptt - is NEVER asked for the report descriptor of any interface, at any enumeration of any boot, the first
+    included: at E15 the request is not made for an interface of a device whose VID:PID is the named one; the HID record reads 'rd=named' where a learned skip reads 'rd=skip'; the device is not added to the learned
+    list (it needs no entry). The named device's interface is driven from the stored descriptor (ADR-0034 A2.2 (3): 'the Competition Pro's application driver, which claims its VID:PID and walks the stored
+    descriptor'). The learned list, the late drop and the one-second wait are UNCHANGED for every other device. The named identity is consulted only when ptt carries its magic (A4.1 item 3)."
+ 1. WHERE IT ACTS: usbh_enum_e15_next's test `if (usbh_dropped(vidpid))` (usb_enum.c:909) becomes `if (usbh_dropped(vidpid) || usbh_named(vidpid))` under AM_CORES_USB_PTR (the OFF text unchanged: R0574's T-ID). The branch taken is the
+    existing one (the HID record, the interface counter), with the new record kind USBH_HID_NAMED for the log (A4.3). U7's text ("the Competition Pro's case", the wait of up to 1 s for a disconnect) is ANNOTATED, not
+    changed: the named device never reaches it; every other device does, as ratified.
+ 2. WHAT MAKES THE RULE A SINGLE-SOURCE RULE: the worker's range includes no project header (U4) and spells no VID:PID literal; usbh_named reads ptt.vid and ptt.pid, which core 0 writes from am_pad_quirk.h's two macros
+    (MJ-4.4): the identity has ONE source. usbh_named is a static of usb_enum.c in the worker's range and reads the cell through S.cells, the pointer the worker already holds (U10's last clause: "the shared block only
+    through its argument pointer"); it forms no .rodata address and adds no worker function to K1's list.
+ 3. THE CELL AND ITS MAGIC (SPEC MJ-4.2-4.5): usb_cells_t gains ptt (128 bytes at 10,368 under AM_CORES_USB_PTR): magic 0x50545431 "PTT1" (stored by core 0 with stlr AFTER the table and BEFORE ctl.start), state (1 ok,
+    2 the walk of the stored descriptor failed), vid, pid, maplen, map[64] (the bytes of the am_pad_map_t). If the magic is wrong or the maplen differs from core 3's sizeof, the pad is DISABLED, the named skip is NOT
+    consulted (the device is then asked, as before this amendment: FP15), and one note what=ptt records it. Reason: an unwritten cell reads zero, and the visible state is better than a silent one (kbt's reason,
+    R0573 KB-4.5). The cell is written by core 0 because the walk and the stored 123-byte descriptor are core 0's: am_pad_quirk.c's table is a .rodata object that K4 keeps off core 3 (A4.2).
+ 4. THE EVIDENCE THE RULE RESTS ON [OBS; the question check, docs/gate0/question_check_gate0.txt, items 1-9]: 355 s stable under rd=skip (S2b #57-#95); 215 s of play under the RP2040 (R0472 sitting 3) and the Shinobi
+    session (R0565 boot 1) with the request never made; four requests, four switches. The rule is therefore a WORKAROUND of an unexplained association, by the route the RP2040 took, and says so: R-USB-CPRO-CAUSE.
+ 5. THE PRICE HE ACCEPTED (his D1 a text): "un clone con lo stesso codice ma un altro descrittore sarebbe letto male": a device with this VID:PID and another descriptor would be decoded with the stored one. And the
+    cold first boot of the named device without the request is proved only at the sitting (HP2; S2b's skip was a replug).
+ 6. ALTERNATIVES CONSIDERED [G0 4.4]: (b) the rule as it is (his option b): the first enumeration of every boot asks, loses the device for about 270 ms and returns it as 0738:2217, whose descriptor is not on record and
+    which the project cannot read: a further sitting to print it and a release to map it, with a replug returning the device to a working identity meanwhile; (c) reading 0738:2217's descriptor first (D-B): needed anyway for
+    any generic pad, not for this device if (a) is taken; (d) doing nothing: the joystick dead on the first enumeration of every boot, WORSE than the RP2040 today, against "the same devices as today" (Q6 a).
+ 7. OTHER JOYSTICKS (his D1 a: "gli altri joystick come oggi, piu' i byte del descrittore scritti nel log"): every other class 3/0/0 interface is requested as P3 requests it (rule 2 and the late drop unchanged), its report descriptor's bytes are WRITTEN TO THE LOG (SPEC MJ-9: record type RDESC, 16 bytes a record, at most 16 records an interface, the first 256 bytes, the total length in every record, a sum identity with the
+    existing HID LEN record), and it is not driven (his E1 a, answered; R-USB-OTHERPAD).
+ 8. THE CONDITIONAL IN THE PARAGRAPH (named decision A4-N1; Gate 2 attempt 1's D-2). The paragraph he ratifies says "NEVER asked ... consulted only when ptt carries its magic": a "never" with ONE exception, a defect of the build:
+    if the cell ptt does not carry its magic (or its maplen disagrees with core 3's sizeof), usbh_named is false and the device IS asked and leaves (FP14, FP15). REASON: the identity has ONE source, am_pad_quirk.h, which the
+    worker's range may not include or spell (U4, U10), so it reaches the worker only through the cell; with no valid cell the rule has no name to consult, exactly as kbt's keymap has no table; the alternative (a VID:PID
+    literal in the worker's range) is the duplication the cell exists to avoid. THE EXCEPTION CANNOT REACH A DELIVERED IMAGE UNNOTICED: the cell's absence is a note (what=ptt) and pd_map 0, and the sitting's reader FAILs on no
+    "rd=named" at the Competition Pro's first enumeration (SPEC MJ-16.3). He ratifies the "never" with this exception, or asks for the unconditional form (and the literal).
+ 9. THE ACCEPTANCE THIS RULE IS HELD TO (named decision A4-N2; Gate 2 attempt 1's C4 and D-3; SPEC AT-8, MJ-16.6). The rule exists so that the joystick works on the FIRST enumeration of every boot (item 6 (d) rejects the
+    alternative of a joystick dead there as worse than the RP2040 today). It is therefore held to that: a cold boot in which the Competition Pro SWITCHES IDENTITY ANYWAY (a dev record with vid 0x0738: HP2 REFUTED, FP21) is a
+    FAIL of P5, even if replugging restores the joystick; the refutation is recorded as the finding and the next release decides (R-USB-CPRO-CAUSE). The first draft passed that case "for the joystick's reading", which
+    contradicted item 6 (d); the alternative (a ratified carve-out, "the joystick may need a replug on a cold boot; P6 does not freeze the default until it is closed") is NOT taken and is his to choose instead.
+
+A4.2 THE K RANGE'S SECOND TENANT: ADDITIONS TO LISTS, NOTHING ELSE (THE SESSION'S CHOICE (A4-ii); D4, A3.1; SPEC MJ-5)
+ THE TEST THIS TEXT APPLIES TO ITSELF: A3.1's rules K1-K9 and the exception X1-X3 are kept word for word. Each rule's LIST is extended by the entries below. A change of CONTRACT would be: a new rule, a rule relaxed, a
+ new exception, a third range, a K rule whose meaning (what it proves) changes. None is needed; the milestone's named escalation ("a third worker range or a changed K rule meaning" goes alone to the escalation agent) is
+ NOT hit; if the blind Gate 2 reads one of the deltas below as a change of contract the release returns to Gate 1 with that finding alone. The units were READ in full for this test (the lesson of R0573's review_1 B1,
+ which found its first rules failed by the unmodified units): am_mouse_report.c (140 lines), am_pad_report.c (206 lines) and am_hid_mount.c (as R0573) hold no static or global object, no table, no string, no jump
+ table, and no indirect call but the four through am_mouse_report's `out` pointer (SPEC MJ-5.4, MJ-5.8).
+ The entry points: the worker's range ENDS at a direct call to any function named usbh_ptr_* and defined in usb_ptr.c (A3.1's sentence gains "or usbh_ptr_"): usbh_ptr_init, usbh_ptr_mount, usbh_ptr_unmount,
+ usbh_ptr_report, usbh_ptr_dead, usbh_ptr_arm_ok, usbh_ptr_hold_poll, usbh_ptr_tick (eight; SIXTEEN with A3's). Objects of the K range: A3's (usb_kbd.o, am_hid_report.o, am_kbd_state.o, am_packetizer.o,
+ am_hid_mount.o and the one function am_keymap_modifier) plus usb_ptr.o, am_mouse_report.o, am_pad_report.o. am_hid_descriptor.o, am_pad_quirk.o and the rest of am_keymap.o and am_hostmap.o are CORE 0's.
+  K1  the targets gain: the functions of usb_ptr.o, am_mouse_report.o, am_pad_report.o. The closed list of six worker functions is UNCHANGED (usb_ptr.o uses a subset). K1 gains the explicit refusal of a function of
+      am_hid_descriptor.o or am_pad_quirk.o. The restriction on usbh_dead gains the entry points usbh_ptr_mount, usbh_ptr_unmount, usbh_ptr_report, usbh_ptr_tick, usbh_ptr_hold_poll (it feeds the mouse's parked report, SPEC MJ-8.10) as the only callers beside A3's three (their place in usbh_worker_step, each under its own S.phase != USB_ST_DEAD test: SPEC MJ-8.4), never a callback
+      and never usbh_ptr_dead's or usbh_kbd_dead's closure. The glue calls no clock: the tick receives `now` and the two periods from the worker (SPEC MJ-6.5).
+  K2  the unit objects with budgets gain: am_mouse_report_feed (three calls through the pointer `out`), am_mouse_report_floor (one); am_pad_report_to_sw and usb_ptr.o have none. The counts are read from the compiled
+      objects at Gate 3 and written into the check as A3's are; the rule stays "calls through pointers", counted whether blr or br.
+  K3  the function addresses formed are exactly FIVE: A3's four in usbh_kbd_init and usbh_ptr_cb_mout in usbh_ptr_init; the glue stores it in usbh_state and later calls LOAD it (A3's C1 lesson). THE ONE RULE WHOSE SENTENCE
+      CHANGES (Gate 2 attempt 1, 1.1): A3.1's K3 reads "EXACTLY FOUR ... formed in usbh_kbd_init and nowhere else"; it becomes "EXACTLY FIVE ...: the four usbh_kbd_cb_* statics formed in usbh_kbd_init and usbh_ptr_cb_mout formed in
+      usbh_ptr_init, and nowhere else". What the rule proves (every indirect target is a glue static, formed once at init, loaded elsewhere) is unchanged: a list of locations grows.
+  K4  the objects whose .rodata*, .data*, .bss* have size 0 gain usb_ptr.o, am_mouse_report.o, am_pad_report.o; usb_ptr.c includes U4's list, aminds/am_packet.h and the unit headers of its units (am_mouse_report.h,
+      am_pad_report.h, am_hid_descriptor.h for the type am_pad_map_t only, am_hid_mount.h, am_packetizer.h, am_kbd_state.h for am_kbd_out_t). The 123-byte stored descriptor stays in am_pad_quirk.o, core 0's, and the
+      map crosses to core 3 by the cell (A4.1 item 3): R0573's method for the keymap, applied to a second table; NO NEW EXCEPTION.
+  K5  the three new objects carry A3's flag list; am_hid_descriptor.c and am_pad_quirk.c (core 0's) carry the default flags.
+  K6  the union rule extends to the three objects, unchanged.
+  K7  addresses formed: usb_ptr.c reaches the cells and the state through pointers held in usbh_state; the exception's one .rodata adrp is unchanged and not extended.
+  K8  the stack graph gains usbh_ptr_report -> am_mouse_report_feed -> {usbh_ptr_cb_mout} -> am_packetizer_send -> {usbh_kbd_cb_tx}; usbh_ptr_tick -> am_mouse_report_floor -> {usbh_ptr_cb_mout}; usbh_ptr_hold_poll -> am_mouse_report_feed -> {usbh_ptr_cb_mout}; usbh_ptr_report -> am_pad_report_to_sw (a leaf) and -> am_packetizer_send; every usb_ptr.o entry point -> usbh_kbd_publish, usbh_kbd_free, usbh_kbd_stage_guard (leaves); the table of literal targets gains am_mouse_report_feed -> {usbh_ptr_cb_mout} and am_mouse_report_floor -> {usbh_ptr_cb_mout}; the graph stays acyclic (the
+      callback calls only am_packetizer_send); the bound is U12's 4,096 and the heaviest path is expected to remain the keyboard's; Gate 3 reads the frames.
+  K9  the self-test gains one mutant per delta (FOURTEEN): MK1e (a call to am_hid_descriptor_walk from usb_ptr.o), MK1f (a call to am_pad_quirk_cpro), MK1g (usbh_dead from usbh_ptr_dead's closure: {K1, K8}), MK2d (a blr in
+      usb_ptr.o), MK2e (feed's count changed), MK3c (a sixth address), MK3d (the callback's address formed in a report path), MK4b (a .rodata in am_pad_report.o), MK5b (one per flag and object), MK6b (an msr), MK7e (an adrp
+      of g_mbox), MK8c (an inflated frame), MK8d (a cycle), MK8e (a cycle through usbh_ptr_hold_poll: the callback calling it): each failing its named rule and no other unless named.
+ THE THREE EXTERN HELPERS OF usb_kbd.c (Gate 2 attempt 1, C2; SPEC MJ-8.3, MJ-5.2): usbh_kbd_publish (made extern; still noinline and still found by name by KB-12.5), usbh_kbd_free and usbh_kbd_stage_guard (new) are extern
+ functions of usb_kbd.o named usbh_kbd_*, in the K range (callees of the keyboard's entry points and of usb_ptr.o) and NOT entry points: the worker's range calls the sixteen entry points only. A3.1's sentence "defines extern
+ functions all named usbh_kbd_*; EIGHT of them are the K range's ENTRY POINTS" already admits non-entry extern functions; this amendment lists the three. No K rule changes by their linkage; KB-12.5's ELF check gains one row
+ (usbh_kbd_free: an ldar, no stlr, no exclusive or LSE) and reads usbh_kbd_publish as a global symbol.
+ (His E1 was answered a. Had it been b:) am_hid_descriptor.o would join the K range (K1's list, K4, K5, K8's frames; the walk has loops and switch statements, no function pointer), the K list stays a list change and its tests are
+ heavier (SPEC MJ-20.2); Gate 2 is redone for those clauses.
+ CONSEQUENCE STATED: the amended check_usb_worker.sh and usb_worker_scan.py (and their --selftest) are the only edits of the frozen checks; the den and flip scans and check_cores_board_structure.sh pass UNCHANGED on the
+ candidate's ELF, as for A3.
+
+A4.3 THE LOG: RECORDS APPENDED (SPEC MJ-12.1, MJ-9)
+ USBH_REC_RDESC (after USBH_REC_EPST): the descriptor bytes of a class 3/0/0 interface whose request was made: a = (interface << 8) | chunk, b = total length, c..f = 16 bytes little-endian; at most 16 records an
+ interface; printed `[USBH] rdesc slot=<n> if=<i> off=<o> len=<L> hex=<digits>`. USBH_HID_NAMED (after USBH_HID_SKIP), printed "rd=named". USBH_NOTE_PTT, USBH_NOTE_PTRPROTO, USBH_NOTE_PTSTAGE (after R0573's KBT,
+ KBDPROTO, LED, KBSTAGE); USBH_WHY_PTR (after USBH_WHY_KBD, before USBH_WHY_N). Existing values unchanged, so earlier captures stay readable. ADR-0090 D14.1's list of record types is annotated.
+
+A4.4 WHAT A4 DOES NOT CHANGE
+ U1-U12 for the worker's range; A3.1's exception X1-X3; D2.2 (the flip core, the hash image: P6's); R0568-4; D6.1 (the DMA block); D12; D13 (a disarm unmounts a mouse or pad pipe like a keyboard's: R0573's KB-9.3 text
+ read for the new kinds, SPEC MJ-6.9); D16.3's clause (c) as A3.2 amended it; the Frozen Reference and the Oracle.
+
+A4.5 THE MOUSE'S SET_PROTOCOL (named decision A4-N6; Gate 2 attempt 2, N-5; SPEC MJ-6.1, MJ-6.3, MJ-18.2 (c))
+ R0573's E18 (KB-7.1, KB-7.5: the request SET_PROTOCOL(boot) before the keyboard is driven) gains the condition cls == {3, 1, 2}: a boot MOUSE interface is also sent SET_PROTOCOL(boot) and is driven only if it completes. The outcome
+ rules are R0573's word for word with the mouse's names (SPEC MJ-6.3): a completion drives the mouse; any other completion code takes the existing rule (one retry, then the device is abandoned); a STALL is NOT retried: the interface
+ is not driven as a boot mouse, the device is kept, the note what=ptrproto and a HID skip record say so. REASON FOR THE STALL RULE: it is what usbh_ctl_result_retry does for every STALL (its test `cc != CC_STALL && C.try_ == 0u`,
+ usb_enum.c:652, inside :644-659 [REPO]), R0573's E18 does the same for the keyboard, and HID 1.11 (Appendix G, 7.2.6) says nothing of what a host does after a STALL. THE PRICE, stated: behind the transaction translator a
+ transaction error is reflected as a STALL, so one transient fault at this one request can leave the board's one mouse silent for the whole session. If the sitting shows that (HP1 REFUTED), the answer is a corrective release that
+ may add ONE retry on STALL to BOTH E18s (the keyboard's and the mouse's); this amendment does not add it, because R0573's E18 is ratified without it. It is a decision of the session, not a rule of the specification he can read off,
+ and it is a single point of failure, so it is his to ratify or change.
+
+
+DECISIONS PUT TO HIM BY NAME (Gate 2 attempt 1's list D-1..D-9; each stated plainly with its reason, so that the ratification sheet can list them; the session's choice is shown, his to ratify or change)
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A4-N1  The paragraph of rule 2 as drafted, INCLUDING its one conditional ("consulted only when ptt carries its magic": a "never" with a build-defect exception). Reason: A4.1 item 8. (D-2)
+A4-N2  The acceptance: a cold boot in which the Competition Pro switches identity anyway is a FAIL of P5 (AT-8; no carve-out). Reason: A4.1 item 9, item 6 (d). (D-3)
+A4-N3  The K range's second tenant as additions to LISTS (A4.2), with the one K3 sentence re-worded and the three extern helpers of usb_kbd.c; the milestone's escalation (a third range or a changed K rule meaning) is not hit.
+       Reason: every rule keeps its meaning word for word; the units were read in full (SPEC MJ-5.8). (D-9, 1.1)
+A4-N4  The conventions the texts inherit and he owns (SPEC MJ-19): the mouse's CPI 1000 (AM_MOUSE_DEFAULT_CPI), the hat's value-to-direction origin, the quarter-travel threshold (C-PAD2) and "the first two buttons in descriptor
+       order" (C-PAD1), the port pair (AM_PTR_PORT 0 = J12 mouse, AM_SW_PORT 1 = J11 joystick). Nothing new is asked of him: none has a primary source; each is named [INHERITED] with its owner and its register row
+       (R-USB-PTR-CPI, R-USB-HATORIGIN). Reason: P5 changes none of them (the units are unedited) and says so rather than let them read as sourced. (D-8)
+A4-N5  The price of his E1 a, which this amendment carries: only the Competition Pro is driven; every other class 3/0/0 interface is counted and its descriptor bytes are written to the log; the other joysticks are owed by a later
+       Native USB release before the milestone closes (R-USB-OTHERPAD). (D-1, answered)
+A4-N6  The mouse's SET_PROTOCOL: the mouse is driven only if its SET_PROTOCOL(boot) completes; a STALL is not retried; one transient fault behind the transaction translator can silence the mouse for the session; a corrective release
+       may add one retry on STALL to both E18s (the keyboard's and the mouse's). Reason: A4.5; R0573's E18 does the same for the keyboard. (Gate 2 attempt 2, N-5)
+(The decisions of ADR-0093 A1 - the duties on the wire, the pad's lack of them, the shared publisher, the pending slot - are listed in that amendment.)
+
+
+AMENDS / ANNOTATES (dated notes placed in the amended texts at R0574's Gate 3, after ratification: "Amended by ADR-0090 A4 (R0574), RATIFIED <date> (<his words>); placed <date>.")
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+| ADR / text | clause | what changes | why | form |
+| ADR-0090 A2.1 | RULE 2 (D11.4, E15) | one paragraph: the NAMED DEVICE, quoted whole in A4.1 | his D1 a | amendment (a change to a rule of his) |
+| ADR-0090 | D11.4 and U7 ("the Competition Pro's case") | the named device never reaches the 1 s wait; every other device does | A4.1 item 1 | annotation |
+| ADR-0090 | D4 U3 (the worker's range ends at the usbh_kbd_ entry points, A3) | gains "or usbh_ptr_" | A4.2 | amendment (A3's sentence extended) |
+| ADR-0090 A3.1 | K1, K2, K3 (its sentence), K4, K5, K8, K9 and "The K range" paragraph (three extern non-entry functions of usb_kbd.c) | the lists of A4.2 | A4.2 | amendment (A3 is unmerged at drafting: the dated note is placed in A3 as A3 stands after R0573's merge) |
+| ADR-0090 | D6.4 (g_usb_cells) | the block gains ptt (10,368 -> 10,496 bytes under AM_CORES_USB_PTR) and stat.pt[29] | A4.1 item 3 | amendment (ADR-0075 D5 amended again, for one more multi-line cell: Amends row 11's rule) |
+| ADR-0090 | D14.1 (record types), D14.3 (the status line) | A4.3's appended values; the " pt:" and " pd:" tokens | SPEC MJ-12 | annotation |
+| ADR-0090 | D6.3 (usbh_state) | gains the pointing glue's state, about 200 bytes; % 128 holds | SPEC MJ-4.8 | annotation |
+| ADR-0034 | A2.4 row "A1.2 (13) and (16) and the other glue duties" | the pointing and switch duties of A2.2 (3) are CARRIED by P5's glue (SPEC MJ-6.5, MJ-7); the row is closed | A2.4 names it P5's | annotation (words in ADR-0093 A1's table) |
+| ADR-0034 | A2.2 (3), "the Competition Pro's application driver" | realised on the Pi by A4.1 (the named skip, the cell, the stored descriptor walked on core 0) | A2.2 (3) | annotation |
+| ADR-0034 | A1.2 (13) and (16) ("while a device is attached") | read as the pointing device's duties (the code's and A2.2 (3)'s reading); the pad carries neither: ADR-0093 A1 item 4, an ARGUABLE POINT | SPEC MJ-7.14 | annotation |
+| ADR-0090 | D2 (options), D2.4 (the banner), D5 | the option AMINDS_USB_PTR, refusal R0574-1, the token " usb-ptr=on" (by ADR-0093 A1) | SPEC MJ-3 | cited |
+| ADR-0090 A3 (R0573's KB-7.1, KB-7.5) | E18's condition | gains cls {3, 1, 2}: the mouse is sent SET_PROTOCOL(boot) and driven only if it completes; a STALL is not retried (A4.5, A4-N6) | SPEC MJ-6.1, MJ-6.3 | amendment (A3 is unmerged at drafting: the dated note is placed in A3 as A3 stands after R0573's merge) |
+| R0566's M6, R0568's check_usbh_refusals.sh | rows | amended where they live (SPEC MJ-11.6, MJ-11.7) | A2.4 | amendment of the checks |
+Not amended: ADR-0088, ADR-0089, ADR-0070, ADR-0084, ADR-0086, ADR-0091, ADR-0092, ADR-0093's D1-D18 (by ADR-0093 A1), the packet frame and codes, the Manifest, the Roadmap.
+
+
+CONVENTIONS (each constant with its reason; No Magic)
+-----------------------------------------------------
+
+| name | value | reason | where |
+| ptt.magic | 0x50545431 "PTT1" | an unwritten cell reads zero; the state is visible | A4.1, MJ-4.3 |
+| the named identity | 0x0079:0x181C | am_pad_quirk.h's macros, the Speedlink Competition Pro Extra USB; his D1 a | A4.1, MJ-4.4 |
+| ptt size | 128 bytes, at 10,368 | one multi-line cell after kbt; the map is 48 bytes by hand count | MJ-4.2, MJ-4.5 |
+| stat.pt | 29 words | 116 of the 208 bytes left by kb[21] | MJ-4.7 |
+| the dump | 16 bytes a record, at most 16 records an interface | the 49-, 123- and 177-byte descriptors in question fit; the ring has 256 records | MJ-9.1 |
+| the macro / the option | AM_CORES_USB_PTR / AMINDS_USB_PTR | begins AM_CORES: the frozen-view check resolves it OFF | MJ-3.1 |
+| the refusal | R0574-1 | USB_PTR needs USB_KBD (and so USB_HOST) | MJ-3.2 |
+| the banner token | " usb-ptr=on" | after " usb-kbd=on", before " disk=" | MJ-3.5 |
+| the entry points | eight usbh_ptr_* | the worker's range ends at them | A4.2 |
+| the one callback | usbh_ptr_cb_mout | the mouse converter's `out` | MJ-5.5 |
+
+
+REGISTER (rows)
+---------------
+
+R-USB-KBD-RANGE (R0573's): CLOSED by A4.2. R-USB-CPRO-CAUSE (new): why the device changes identity is not established; the named skip works around it; trigger FP21's signature or a primary source. R-USB-OTHERPAD (new, from his E1 a): joysticks other than the named one are not driven on the Pi; their descriptors are in the log; owed by a later Native USB release before the milestone closes (his price); trigger that release or a second joystick wanted. R-USB-HATORIGIN, R-USB-PTR-CPI, R-USB-PTR-MULTI, R-USB-PTR-DROP: SPEC 17.
+
+
+CONSEQUENCES
+------------
+
+- Rule 2 is no longer one rule for every device: it carries one name. The named device is a CONSTANT of am_pad_quirk.h, published to the worker by a cell: adding a second named device is a new amendment, not an edit.
+- A clone with the named VID:PID and another descriptor would be decoded wrongly (his stated price). A device that is NOT the named one but switches identity at the request (the problem the rule solves for one device)
+  is not helped; its descriptor is at least printed in the log.
+- The K checker gains rows and mutants and nothing else; R0573's rules keep their meaning.
+- If the sitting shows the named device switching anyway (FP21), HP2 is REFUTED, the boot is a FAIL of P5 and the rule does not decide the question; the next release must (SPEC AT-8, MJ-16.6; A4.1 item 9).
+
+
+QUESTIONS FOR FRANCESCO
+-----------------------
+
+1. A4.1 as drafted from his D1 a: the paragraph (with its conditional, A4-N1), the cell and its magic, the log kind rd=named; and the acceptance it is held to (A4-N2). 2. A4.2: the second tenant as additions to lists (A4-N3); if he
+reads it as a change of contract, the release returns to Gate 1. 3. A4-N4 and A4-N5: the inherited conventions and the price of E1 a (answered). 4. A4.5 (A4-N6): the mouse's SET_PROTOCOL, a STALL not retried, and its price.
+
+
+REVISION LOG
+------------
+
+Draft 1 (2026-11-26): first Gate 1 draft, against R0573's texts at origin/r0573-gate0 85b39078.
+Draft 2 (2026-11-26): redraft after the blind Gate 2 attempt 1 (PASS WITH CHANGES). Changes: A4.1 items 8 and 9 (the conditional, the acceptance: C4, D-2, D-3); A4.2 K1 (hold_poll joins the callers of usbh_dead), K3 (the sentence
+re-worded), K8, K9 (MK8e; fourteen), the three extern helpers (C2); the DECISIONS section (A4-N1..N5); stat.pt[29] (the slot's counters, C1); R-USB-PADS-OTHER renamed R-USB-OTHERPAD (E1 answered); the questions section; the
+consequences' FP21 line. Unchanged: the paragraph of rule 2 (his words), the cell, the records.
+Draft 3 (2026-11-26): narrow redraft after the blind Gate 2 attempt 2 (PASS WITH CHANGES, docs/gate2/review_2.txt). Changes: A4.1 items 7-9 restored in order (C-B: item 7 had been cut in two by items 8 and 9; its text is whole
+again and items 8 and 9 follow it, words unchanged); A4.5 and the named decision A4-N6 and the Amends row for KB-7.1's E18 (N-5); A4.2 K1's sentence names the place of hold_poll and the tick (N-1). C-A (the slot's refusal sets held) is
+in SPEC MJ-8.2 and MJ-8.10 and in ADR-0093 A1.2. Unchanged: the paragraph of rule 2 (his words), the cell, the records, the K lists.
