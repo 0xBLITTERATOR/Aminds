@@ -1,0 +1,25 @@
+# R0574 (ADR-0090 Amendment A4, ADR-0093 Amendment A1, RATIFIED 2026-11-26; N-3 RATIFIED 2026-11-29): T-PTR, set B (releases/R0574_USB_Mouse_Joystick/tests/host). FRAGMENT: the code fork integrates it after the
+# R0573 block of the root CMakeLists.txt and adds r0574_ptr, r0574_ptr_tags to verify's COMMAND chain (echo texts without apostrophes, parentheses or other shell metacharacters) and DEPENDS line.
+set(R0574_TESTS ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/host)
+set(R0574_GLUE_COMMON ${R0574_TESTS}/usbp_chipset_stubs.c ${R0574_TESTS}/fake_xhc_p.c ${R0574_TESTS}/fake_hub_p.c ${R0574_TESTS}/fake_dev_p.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c
+    src/hal/am_input_bridge.c src/machine/am_pointing_model.c)
+add_executable(r0574_test_usbp_glue ${R0574_TESTS}/test_usbp_glue.c ${R0574_GLUE_COMMON} src/hal/usbhid/am_mouse_report.c)
+target_compile_definitions(r0574_test_usbp_glue PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(r0574_test_usbp_glue PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_usbp_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0574_ptr COMMAND r0574_test_usbp_glue)
+set_tests_properties(r0574_ptr PROPERTIES TIMEOUT 600)
+# K8's table: the same glue linked against the TAGGING fakes of the mouse unit (am_mouse_report.c is NOT linked; test_usbp_glue.c defines init, feed and floor under USBP_TAGS)
+add_executable(r0574_test_usbp_tags ${R0574_TESTS}/test_usbp_glue.c ${R0574_GLUE_COMMON})
+target_compile_definitions(r0574_test_usbp_tags PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 USBP_TAGS=1)
+target_compile_options(r0574_test_usbp_tags PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_usbp_tags PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0574_ptr_tags COMMAND r0574_test_usbp_tags)
+# verify's chain, two lines to add (no apostrophes, no parentheses):
+#   COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR - the mouse and joystick glue against the fake xHCI: mouse, pad, named device, room tests, slot, DEAD, pre-init reserve..."
+#   COMMAND $<TARGET_FILE:r0574_test_usbp_glue>
+#   COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR tags - the mouse units callback is one..."
+#   COMMAND $<TARGET_FILE:r0574_test_usbp_tags>

@@ -1,0 +1,359 @@
+== (2) base + the spec's declarations, no glue: every scenario must FAIL ==
+  [FAIL] mouse_seq: the mouse pipe was never armed
+  [FAIL] mouse_seq: mount counted 0 at the first arm (want 1: E16 mounts BEFORE arming)
+  [FAIL] mouse_seq: SET_PROTOCOL requests answered when the first arm was seen: 0 (want 1: E18 before E16)
+  [FAIL] mouse_seq: wr 0 at the first arm (want 5: DEV_STATUS attached is the first frame)
+  [FAIL] mouse_seq: pk 0 at the first arm (want 1)
+  [FAIL] mouse_seq: class requests to the mouse: protocol 0 idle 0 report 0 total 0 (want 1 0 0 1: no SET_IDLE for a mouse, MJ-6.2)
+  [FAIL] mouse_seq: no SET_PROTOCOL
+  [FAIL] mouse_seq: prot 0/0/0 (want 1/0/0)
+  [FAIL] mouse_seq: mount/unmount/skip 0/0/0
+  [FAIL] mouse_seq: pk 1 on the mouse pipe only
+  [FAIL] mouse_seq: rep 0 short 0
+  [FAIL] mouse_seq: frames (collapsed)
+      got:  
+      want: D01 T00 X01 Y01
+[FAIL] mouse_seq (FP1, MJ-6.1, MJ-6.2, MJ-6.4 (E18 only, mount before arm, attach first)): 12 checks failed
+  [FAIL] mouse_frames: frames (collapsed)
+      got:  
+      want: D01 T00 X01 Y01 T01 T00 XFF YFF T03 X01 YFF T00
+  [FAIL] mouse_frames: rep 0 (want 6)
+  [FAIL] mouse_frames: model: btn 0 present 0
+[FAIL] mouse_frames (MJ-6.7, MJ-6.8 (BTN DX DY, identity signs)): 3 checks failed
+  [FAIL] mouse_long_short: frames (collapsed)
+      got:  
+      want: D01 T00 X01 Y01 X01 Y01 X01 Y01 X01 Y01
+  [FAIL] mouse_long_short: short 0 rep 0 (want 1, 4)
+[FAIL] mouse_long_short (FP3, FP4): 2 checks failed
+  [FAIL] mouse_clamp: frames (collapsed)
+      got:  
+      want: D01 T00 X19 YE7 X19 YE6 X1A YE7
+[FAIL] mouse_clamp (MJ-6.8 (127, -128, residuals)): 1 checks failed
+  [FAIL] mouse_residual: frames (collapsed)
+      got:  
+      want: D01 T00 X01
+[FAIL] mouse_residual (MJ-6.8 (five times 200 is one count)): 1 checks failed
+  [FAIL] mouse_prot_stall: prot 0/0/0 (want 0/1/0)
+  [FAIL] mouse_prot_stall: skip 0
+  [FAIL] mouse_prot_stall: no ptrproto note
+  [FAIL] mouse_prot_stall: no HID skip record
+  [FAIL] mouse_prot_stall: SET_PROTOCOL retried after a STALL (0 attempts: the text picks no retry, MJ-6.3)
+[FAIL] mouse_prot_stall (FP1, MJ-6.3 (STALL: not driven, no retry)): 5 checks failed
+  [FAIL] mouse_prot_err: SET_PROTOCOL attempts 0 (want 1 + one retry)
+  [FAIL] mouse_prot_err: no retry record
+  [FAIL] mouse_prot_err: no err record of step 18
+  [FAIL] mouse_prot_err: prot 0/0/0 (want 0/0/1)
+  [FAIL] mouse_prot_err: the device was not abandoned
+[FAIL] mouse_prot_err (FP2, MJ-6.3 (error: one retry, abandon)): 5 checks failed
+  [FAIL] mouse_prot_timeout: SET_PROTOCOL attempts 0
+  [FAIL] mouse_prot_timeout: prot 0/0/0
+  [FAIL] mouse_prot_timeout: the device was not abandoned
+[FAIL] mouse_prot_timeout (FP2): 3 checks failed
+  [FAIL] mouse_duties: samples 0 (the mouse never mounted or the run was too short)
+[FAIL] mouse_duties (FP7, FP8, MJ-6.5 (floor, repeat, first-run, tick not from a completion)): 1 checks failed
+  [FAIL] mouse_duties_wrap: samples 0 (the mouse never mounted or the run was too short)
+[FAIL] mouse_duties_wrap (MJ-6.5 (the counter's wrap)): 1 checks failed
+  [FAIL] mouse_unplug: frames (collapsed)
+      got:  
+      want: D01 T00 T01 D00
+  [FAIL] mouse_unplug: the model never saw the button down
+  [FAIL] mouse_unplug: mount/unmount 0/0
+  [FAIL] mouse_unplug: no floor
+[FAIL] mouse_unplug (MJ-6.9, FP (a held button released by the detach)): 4 checks failed
+  [FAIL] mouse_replug: mount/unmount 0/0 (want 2/1)
+  [FAIL] mouse_replug: SET_PROTOCOL on each enumeration (0, ok 0)
+  [FAIL] mouse_replug: frames (collapsed)
+      got:  
+      want: D01 T00 T01 D00 D01 T00
+  [FAIL] mouse_replug: model after the replug: present 0 btn 0
+[FAIL] mouse_replug (MJ-6.9 (a second mount, the unit re-initialised)): 4 checks failed
+  [FAIL] mouse_not_keyboard: D00 count 0
+  [FAIL] mouse_not_keyboard: keyboard frames: S1
+[FAIL] mouse_not_keyboard (MJ-6.4 (the mouse tracker is its own)): 2 checks failed
+  [FAIL] mouse_two_ifs: attach frames 0 (want 1: the second interface's add returns false)
+  [FAIL] mouse_two_ifs: pt_mount 0
+  [FAIL] mouse_two_ifs: reports fed 0
+  [FAIL] mouse_two_ifs: SET_PROTOCOL for each of the two interfaces: 0
+[FAIL] mouse_two_ifs (MJ-6.4, R-USB-PTR-MULTI): 4 checks failed
+  [FAIL] pad_named: the pad pipe was never armed
+  [FAIL] pad_named: at the first arm: mount 0 wr 0 (want 1, 5: the attach first)
+  [FAIL] pad_named: the report descriptor was requested 1 times (his D1 a: NEVER)
+  [FAIL] pad_named: no rd=named HID record
+  [FAIL] pad_named: a dropped or learned-skip record for the named device (FP14)
+  [FAIL] pad_named: named 0 map 0 other 0
+  [FAIL] pad_named: pk 2 on the pad pipe only
+  [FAIL] pad_named: pd mount 0 unsup 0
+  [FAIL] pad_named: frames (collapsed)
+      got:  
+      want: D03 W04
+  [FAIL] pad_named: model: sw_present 0 sw 0
+[FAIL] pad_named (MJ-7.2-7.6, FP14 (good side), D1 a): 10 checks failed
+  [FAIL] pad_vectors: frames (collapsed)
+      got:  
+      want: D03 W04 W00 W08 W00 W01 W02 W05 W10 W20 W30 W00 W01 W09 W08 W0A W02 W06 W04 W05 W00 W10 W00
+  [FAIL] pad_vectors: pd_rep 0 pd_chg 0 (want 28 fed, 22 changes; the zero-length report is not fed, MJ-7.7 (a))
+[FAIL] pad_vectors (T-PADREP through the glue, MJ-7.7, MJ-7.8): 2 checks failed
+  [FAIL] pad_unplug: frames (collapsed)
+      got:  
+      want: D03 W04 D02
+  [FAIL] pad_unplug: the model never saw the direction held
+  [FAIL] pad_unplug: pd mount/unmount 0/0
+[FAIL] pad_unplug (MJ-7.10): 3 checks failed
+  [FAIL] pad_replug: frames (collapsed)
+      got:  
+      want: D03 W04 D02 D03 W04
+  [FAIL] pad_replug: named twice 0, requests 1
+  [FAIL] pad_replug: pd mount/unmount 0/0
+[FAIL] pad_replug (MJ-7.10, S2b #54-#59): 3 checks failed
+  [FAIL] ptt_absent: no ptt note
+[FAIL] ptt_absent (FP15, MJ-4.3): 1 checks failed
+  [FAIL] ptt_badmagic: no ptt note
+[FAIL] ptt_badmagic (FP15, MJ-4.3): 1 checks failed
+  [FAIL] ptt_badlen: no ptt note
+  [FAIL] ptt_badlen: no note
+[FAIL] ptt_badlen (FP15, MJ-4.5): 2 checks failed
+  [FAIL] ptt_absent_switches: no ptt note
+  [FAIL] ptt_absent_switches: pd_other 0: the returned identity is an other 3/0/0 interface
+[FAIL] ptt_absent_switches (FP14, FP21 (the S2b signature without the rule), MJ-7.13): 2 checks failed
+  [FAIL] pad_refused: frames (collapsed)
+      got:  
+      want: D06
+  [FAIL] pad_refused: pd_unsup 0 pd_map 0 (want 1, 2)
+  [FAIL] pad_refused: the named skip is taken even when the walk failed
+  [FAIL] pad_refused: the queued report was taken by a pipe that must not be armed (0 pending)
+[FAIL] pad_refused (MJ-7.11): 4 checks failed
+  [FAIL] other_3_0_0: pad frames: 
+  [FAIL] other_3_0_0: the held direction did not survive the receiver's mount: sw 0 present 0
+  [FAIL] other_3_0_0: pd_other 0 pd_named 0 (want 2: if1 and if2; 1)
+  [FAIL] other_3_0_0: if1: 0 records len 0 (want 12, 177)
+  [FAIL] other_3_0_0: if1: printed sum 0, HID LEN record rdsum 21913 rdlen 177 (MJ-9.2)
+  [FAIL] other_3_0_0: if1 byte 0 is 0x20 (want 0x01)
+  [FAIL] other_3_0_0: if2: 0 records len 0 (want 2, 20)
+  [FAIL] other_3_0_0: if2: sum 0 rdsum 1370
+[FAIL] other_3_0_0 (MJ-7.12, MJ-9, FP (nothing sent for another device)): 8 checks failed
+  [FAIL] dump_0: len 0: pd_other 0
+[FAIL] dump_0 (MJ-9): 1 checks failed
+  [FAIL] dump_1: len 1: 0 rdesc records (want 1)
+  [FAIL] dump_1: len 1: printed len 0
+  [FAIL] dump_1: len 1: pd_other 0
+[FAIL] dump_1 (MJ-9): 3 checks failed
+  [FAIL] dump_15: len 15: 0 rdesc records (want 1)
+  [FAIL] dump_15: len 15: printed len 0
+  [FAIL] dump_15: len 15: byte 1 is 0x00, want 0x07 (chunk packing or order)
+  [FAIL] dump_15: len 15: printed sum 0, HID LEN record rdlen 15 rdsum 735
+  [FAIL] dump_15: len 15: pd_other 0
+[FAIL] dump_15 (MJ-9): 5 checks failed
+  [FAIL] dump_16: len 16: 0 rdesc records (want 1)
+  [FAIL] dump_16: len 16: printed len 0
+  [FAIL] dump_16: len 16: byte 1 is 0x00, want 0x07 (chunk packing or order)
+  [FAIL] dump_16: len 16: printed sum 0, HID LEN record rdlen 16 rdsum 840
+  [FAIL] dump_16: len 16: pd_other 0
+[FAIL] dump_16 (MJ-9): 5 checks failed
+  [FAIL] dump_17: len 17: 0 rdesc records (want 2)
+  [FAIL] dump_17: len 17: printed len 0
+  [FAIL] dump_17: len 17: byte 1 is 0x00, want 0x07 (chunk packing or order)
+  [FAIL] dump_17: len 17: printed sum 0, HID LEN record rdlen 17 rdsum 952
+  [FAIL] dump_17: len 17: pd_other 0
+[FAIL] dump_17 (MJ-9): 5 checks failed
+  [FAIL] dump_256: len 256: 0 rdesc records (want 16)
+  [FAIL] dump_256: len 256: printed len 0
+  [FAIL] dump_256: len 256: byte 1 is 0x00, want 0x07 (chunk packing or order)
+  [FAIL] dump_256: len 256: printed sum 0, HID LEN record rdlen 256 rdsum 32640
+  [FAIL] dump_256: len 256: pd_other 0
+[FAIL] dump_256 (MJ-9): 5 checks failed
+  [FAIL] dump_257: len 257: 0 rdesc records (want 16)
+  [FAIL] dump_257: len 257: printed len 0
+  [FAIL] dump_257: len 257: byte 1 is 0x00, want 0x07 (chunk packing or order)
+  [FAIL] dump_257: len 257: pd_other 0
+[FAIL] dump_257 (MJ-9 (the 256-byte bound)): 4 checks failed
+  [FAIL] requests_by_class: mouse requests
+[FAIL] requests_by_class (MJ-6.1, MJ-7.5): 1 checks failed
+  [FAIL] floor_level_22: ring room 0 after 2.3 s with nothing drained (want 12: the stall of N-3)
+  [FAIL] floor_level_22: floor frames after the prefill: 0 (want 2)
+  [FAIL] floor_level_22: the floor moved after the stall was reached: 0 -> 0
+  [FAIL] floor_level_22: pt_defer 0 -> 0: the floor was never deferred
+[FAIL] floor_level_22 (N-3: free 22 -> 17 -> 12 stall (R3, R1, R2, R5)): 4 checks failed
+  [FAIL] floor_level_17: ring room 0 after 2.3 s with nothing drained (want 12: the stall of N-3)
+  [FAIL] floor_level_17: floor frames after the prefill: 0 (want 1)
+  [FAIL] floor_level_17: the floor moved after the stall was reached: 0 -> 0
+  [FAIL] floor_level_17: pt_defer 0 -> 0: the floor was never deferred
+[FAIL] floor_level_17 (N-3: free 17 -> 12): 4 checks failed
+  [FAIL] floor_level_12: ring room 0 after 2.3 s with nothing drained (want 12: the stall of N-3)
+  [FAIL] floor_level_12: the floor moved after the stall was reached: 0 -> 0
+  [FAIL] floor_level_12: pt_defer 0 -> 0: the floor was never deferred
+[FAIL] floor_level_12 (N-3: stalled, floor and repeat deferred (R4, R5)): 3 checks failed
+  [FAIL] floor_level_7: ring room 0 after 2.3 s with nothing drained (want 7: the stall of N-3)
+  [FAIL] floor_level_7: the floor moved after the stall was reached: 0 -> 0
+  [FAIL] floor_level_7: pt_defer 0 -> 0: the floor was never deferred
+[FAIL] floor_level_7 (N-3): 3 checks failed
+  [FAIL] floor_level_2: ring room 0 after 2.3 s with nothing drained (want 2: the stall of N-3)
+  [FAIL] floor_level_2: the floor moved after the stall was reached: 0 -> 0
+  [FAIL] floor_level_2: pt_defer 0 -> 0: the floor was never deferred
+[FAIL] floor_level_2 (N-3): 3 checks failed
+  [FAIL] stall_resume: at the end of the stall: room 0 pt_stat 0 (want 12, 0)
+  [FAIL] stall_resume: the repeat did not resume after the drain (pt_stat 0)
+  [FAIL] stall_resume: the floor did not resume (0 frames after the stall)
+[FAIL] stall_resume (FP10 resume, MJ-8.5): 3 checks failed
+  [FAIL] both_due: floor frames in the tick: 0 (want 1)
+  [FAIL] both_due: room after the tick 0 (want 12)
+[FAIL] both_due (N-3 (1): each room test reads free for itself (R6)): 2 checks failed
+  [FAIL] park_press: park 0 pending 0 after the report at free 12 (want 1, 1)
+  [FAIL] park_press: pipe held 0 armed 0 (want 1, 0: the slot occupied is a hold, MJ-8.2)
+  [FAIL] park_press: pt_hold 0 (want 1 episode)
+  [FAIL] park_press: unpark 0 pdrop 0 pending 0 after the resume
+  [FAIL] park_press: the pipe is not armed again after the feed
+  [FAIL] park_press: the parked press never reached the wire (frames: )
+  [FAIL] park_press: pt_rep 0 (want 2: the parked report and the later one, each fed once)
+[FAIL] park_press (MJ-8.10, FP10, FP34): 7 checks failed
+  [FAIL] park_release: the release was not parked: pending 0 park 0 held 0
+  [FAIL] park_release: unpark 0 pending 0
+[FAIL] park_release (MJ-8.10, FP10 (the release case)): 2 checks failed
+  [FAIL] park_ca: usbp_seam was never called: the glue must call usbp_seam(1) between the mouse room test and the arm decision under USBH_HOST_FAKE (INTERFACE_NOTES_B.txt)
+  [FAIL] park_ca: pt_park 0 (want 1: free 12 at the room test)
+  [FAIL] park_ca: pt_hold 0 (want 1: the occupied slot refused the arm test although free read 92, and every refusal is a hold)
+  [FAIL] park_ca: the next hold_poll step must feed the slot once: unpark 0 pending 0
+  [FAIL] park_ca: the pipe was left neither armed nor held (FP34): armed -1 held -1
+  [FAIL] park_ca: the stream did not go on after the feed: pt_rep 0
+[FAIL] park_ca (MJ-8.2 C-A, FP34 (the seam)): 6 checks failed
+  [FAIL] mouse_report_at_17: rep 0 -> 0 park 0 -> 0 (want fed, not parked: free 17 >= 15)
+  [FAIL] mouse_report_at_17: wr 0 -> 0 (want two frames, X01 Y01: 10 bytes)
+[FAIL] mouse_report_at_17 (N-3: the reserve is for the timed duties only (R7)): 2 checks failed
+  [FAIL] pad_room_2: lost 0 rep 0 at free 2 (want 1, 0: discarded un-fed)
+  [FAIL] pad_room_2: pipe held 0 armed 0 pd_hold 0 (want 1 0 1)
+  [FAIL] pad_room_2: the pad pipe was not armed again after the drain
+  [FAIL] pad_room_2: the restated report must give W04 once: 
+  [FAIL] pad_room_2: chg 0 lost 0 gaps 0
+[FAIL] pad_room_2 (MJ-8.5 (b), FP10): 5 checks failed
+  [FAIL] pad_room_7: rep 0 lost 0 at free 7 (want 1, 0: fed)
+  [FAIL] pad_room_7: wr 0 -> 0 (want one 5-byte W04 frame)
+  [FAIL] pad_room_7: W04 count: 
+[FAIL] pad_room_7 (MJ-8.5 (b)): 3 checks failed
+  [FAIL] edge_drop: pt_drop 0 (want 1: the unmount group did not fit at free 2)
+  [FAIL] edge_drop: seq_gaps 0: the dropped edge must be a gap for the bridge at the next frame
+  [FAIL] edge_drop: the replugged mouse is not present in the model
+[FAIL] edge_drop (FP11, R-USB-PTR-DROP): 3 checks failed
+  [FAIL] drop_keeps_kbd_unit: pt_drop 0 (want 1)
+  [FAIL] drop_keeps_kbd_unit: a mouse drop reset the keyboard's unit: spurious MAKEs (frames: S1)
+[FAIL] drop_keeps_kbd_unit (FP13, MJ-8.3): 2 checks failed
+  [FAIL] park_then_rule1: D00 0 D01 0 (rule 1: a detach then an attach)
+  [FAIL] park_then_rule1: park 0 pdrop 0 unpark 0 pending 0 (want 1 1 0 0)
+[FAIL] park_then_rule1 (FP33 (rule 1 unmount: no ghost press)): 2 checks failed
+  [FAIL] park_then_dead: phase 1 why 0
+  [FAIL] park_then_dead: frames after DEAD with a parked press: 
+  [FAIL] park_then_dead: pdrop 0 pending 0
+[FAIL] park_then_dead (MJ-8.8, MJ-8.10 (5)): 3 checks failed
+  [FAIL] dead_three: phase 1 why 0
+  [FAIL] dead_three: unmount frames missing: S1
+  [FAIL] dead_three: order: usbh_kbd_dead (S0) must come BEFORE usbh_ptr_dead's frames (MJ-8.8): S1
+  [FAIL] dead_three: the published state is not DEAD
+  [FAIL] dead_three: snapshot unmounts: mouse 0 pad 0 kbd 0
+  [FAIL] dead_three: the guest was not cleared: btn 0 sw 0 ptr 0 sw 0 kbd 1
+  [FAIL] dead_three: DEAD logged 0 times
+  [FAIL] dead_three: pk or kbd flags left set after DEAD
+[FAIL] dead_three (MJ-8.8 (order, one DEAD snapshot, IP1)): 8 checks failed
+  [FAIL] stage_guard_mouse: phase 1 why 0 (want DEAD, ptr)
+  [FAIL] stage_guard_mouse: no ptstage note n=128 or no why=ptr
+  [FAIL] stage_guard_mouse: DEAD logged 0 times
+[FAIL] stage_guard_mouse (MJ-8.4): 3 checks failed
+  [FAIL] stage_guard_pad: phase 1 why 0
+[FAIL] stage_guard_pad (MJ-8.4): 1 checks failed
+  [FAIL] tick_stops_after_dead: phase 1 why 0
+  [FAIL] tick_stops_after_dead: dead 0 ptstage notes 0
+[FAIL] tick_stops_after_dead (MJ-8.4, N11): 2 checks failed
+  [FAIL] publisher_direct: usbh_kbd_free 0 != the ring's room 512
+  [FAIL] publisher_direct: published 0 dropped 0 wr 10 (want 2 0 20)
+  [FAIL] publisher_direct: stage not emptied
+  [FAIL] publisher_direct: no room: published 0 dropped 0 (want 0 2), wr moved 0
+  [FAIL] publisher_direct: stage not emptied after a drop
+  [FAIL] publisher_direct: the guard did not return the stage_n reached
+  [FAIL] publisher_direct: the guard did not reset the stage
+[FAIL] publisher_direct (MJ-8.3 (1)-(3)): 7 checks failed
+  [FAIL] three_kmp: the events of the three families, in order: 
+  [FAIL] three_kmp: attach frames S1 1 D01 0 D03 0 (want 1 each)
+  [FAIL] three_kmp: present: kbd 1 ptr 0 sw 0
+  [FAIL] three_kmp: mounts 0 0 1
+[FAIL] three_kmp (T-CELLS-P, FP12 (order keyboard, mouse, pad)): 4 checks failed
+  [FAIL] three_mpk: the events of the three families, in order: 
+  [FAIL] three_mpk: attach frames S1 1 D01 0 D03 0 (want 1 each)
+  [FAIL] three_mpk: present: kbd 1 ptr 0 sw 0
+  [FAIL] three_mpk: mounts 0 0 1
+[FAIL] three_mpk (T-CELLS-P (mouse, pad, keyboard)): 4 checks failed
+  [FAIL] three_pkm: the events of the three families, in order: 
+  [FAIL] three_pkm: attach frames S1 1 D01 0 D03 0 (want 1 each)
+  [FAIL] three_pkm: present: kbd 1 ptr 0 sw 0
+  [FAIL] three_pkm: mounts 0 0 1
+[FAIL] three_pkm (T-CELLS-P (pad, keyboard, mouse)): 4 checks failed
+  [FAIL] second_pad: two pads: frames  (want one attach, no refusal: R-USB-PTR-MULTI)
+  [FAIL] second_pad: pd_mount 0 unsup 0
+[FAIL] second_pad (R-USB-PTR-MULTI, MJ-7.6): 2 checks failed
+  [FAIL] mouse_eperr: frames (collapsed)
+      got:  
+      want: D01 T00 X01 Y01
+  [FAIL] mouse_eperr: the pipe was not re-armed after the endpoint reset (J_EPRESET)
+[FAIL] mouse_eperr (MJ-6.9 (J_EPRESET re-arm)): 2 checks failed
+  [FAIL] mouse_disarm: the disarm did not unmount the mouse: 0/0
+  [FAIL] mouse_disarm: frames 
+[FAIL] mouse_disarm (MJ-6.9 (USBH_ACT_DISARM)): 2 checks failed
+  [FAIL] pad_disarm: frames (collapsed)
+      got:  
+      want: D03 D02
+  [FAIL] pad_disarm: pad mount/unmount 0/0
+[FAIL] pad_disarm (MJ-7.10): 2 checks failed
+  [FAIL] rule1_fold: rule 1 (detach, then attach): 
+  [FAIL] rule1_fold: mounts mouse 0/0 pad 0/0
+[FAIL] rule1_fold (MJ-6.9 (rule 1: unmount, then enumeration, then mount)): 2 checks failed
+  [FAIL] pre_a: the ring's room at the stall 512 (want 12: N-3's reserve; with threshold 5 it is 2)
+  [FAIL] pre_a: pt_defer 0: the floor never deferred before core 0 started reading
+  [FAIL] pre_a: the pad's attach frame is not in the ring before init (frames: S1)
+  [FAIL] pre_a: the mouse's attach frame is not in the ring before init
+  [FAIL] pre_a: after kbd_input_init: kbd present 1 mouse 0 pad 0
+  [FAIL] pre_a: the pad pipe is not armed after the drain
+  [FAIL] pre_a: the mouse pipe is not armed after the drain
+  [FAIL] pre_a: after init the typed key and the stick arrive: S1 M20
+  [FAIL] pre_a: model sw 0
+  [FAIL] pre_a: kb_rep 1 pd_chg 0
+[FAIL] pre_a (T-PTR-PRE A: S2b order mouse, keyboard, pad): 10 checks failed
+  [FAIL] pre_b: the pad's attach frame is not in the ring before init (frames: S1)
+  [FAIL] pre_b: the mouse's attach frame is not in the ring before init
+  [FAIL] pre_b: after kbd_input_init: kbd present 1 mouse 0 pad 0
+  [FAIL] pre_b: the pad pipe is not armed after the drain
+  [FAIL] pre_b: the mouse pipe is not armed after the drain
+  [FAIL] pre_b: after init the typed key and the stick arrive: S1 M20
+  [FAIL] pre_b: model sw 0
+  [FAIL] pre_b: kb_rep 1 pd_chg 0
+[FAIL] pre_b (T-PTR-PRE: pad, keyboard, mouse): 8 checks failed
+  [FAIL] pre_c: the pad's attach frame is not in the ring before init (frames: S1)
+  [FAIL] pre_c: the mouse's attach frame is not in the ring before init
+  [FAIL] pre_c: after kbd_input_init: kbd present 1 mouse 0 pad 0
+  [FAIL] pre_c: the pad pipe is not armed after the drain
+  [FAIL] pre_c: the mouse pipe is not armed after the drain
+  [FAIL] pre_c: after init the typed key and the stick arrive: S1 M20
+  [FAIL] pre_c: model sw 0
+  [FAIL] pre_c: kb_rep 1 pd_chg 0
+[FAIL] pre_c (T-PTR-PRE: keyboard, pad, mouse): 8 checks failed
+  [FAIL] pre_d: the ring's room at the stall 512 (want 12: N-3's reserve; with threshold 5 it is 2)
+  [FAIL] pre_d: pt_defer 0: the floor never deferred before core 0 started reading
+  [FAIL] pre_d: the pad's attach frame is not in the ring before init (frames: S1)
+  [FAIL] pre_d: the mouse's attach frame is not in the ring before init
+  [FAIL] pre_d: after kbd_input_init: kbd present 1 mouse 0 pad 0
+  [FAIL] pre_d: the pad pipe is not armed after the drain
+  [FAIL] pre_d: the mouse pipe is not armed after the drain
+  [FAIL] pre_d: after init the typed key and the stick arrive: S1 M20
+  [FAIL] pre_d: model sw 0
+  [FAIL] pre_d: kb_rep 1 pd_chg 0
+[FAIL] pre_d (T-PTR-PRE: mouse, pad, keyboard): 10 checks failed
+  [FAIL] pre_e: pt_drop 0 (want 1: the third group, the mouse's unmount, found free 2)
+  [FAIL] pre_e: kbd 1 pad 0
+[FAIL] pre_e (T-PTR-PRE E: the documented limit, a third edge group): 2 checks failed
+  [FAIL] pre_f: kb_drop 0 (want 1: the keyboard's attach after the pad's attach and its first SW_STATE)
+  [FAIL] pre_f: pad: drop 0 chg 0 mount 0
+  [FAIL] pre_f: the keyboard looks present although its attach was dropped
+  [FAIL] pre_f: the pad is not attached in the model
+  [FAIL] pre_f: seq_gaps 0: the dropped attach is a gap for the bridge at the next frame, which also clears the switch word (am_input_bridge.c clear_pointing)
+[FAIL] pre_f (T-PTR-PRE F: pad then keyboard with a held direction): 5 checks failed
+  [FAIL] pre_g: the mouse report at free 12: park 0 pending 0 (want 1 1)
+  [FAIL] pre_g: the pad report at free 12 was not fed: rep 0 chg 0
+  [FAIL] pre_g: after init: unpark 0 btn 0 sw 0
+[FAIL] pre_g (T-PTR-PRE G: mouse report parked, pad report fed at free 12): 3 checks failed
+T-PTR: 0 of 69 scenarios passed, 509 of 768 checks held
+exit 1

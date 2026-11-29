@@ -455,7 +455,7 @@ static void scn_requests_by_class(void)
     CHK(nclass_of(DK_KBD, RQ_IDLE) == 1 && nclass_of(DK_KBD, RQ_PROT) == 1 && nclass_of(DK_KBD, RQ_REPT) == 1, "the keyboard's E17, E18 and the LED request are R0573's: %d %d %d", nclass_of(DK_KBD, RQ_IDLE), nclass_of(DK_KBD, RQ_PROT), nclass_of(DK_KBD, RQ_REPT));
 }
 
-static const struct { const char *name, *rows; void (*fn)(void); } SCNA[] = {
+static const scn_t SCNA[] = {
     { "mouse_seq", "FP1, MJ-6.1, MJ-6.2, MJ-6.4 (E18 only, mount before arm, attach first)", scn_mouse_seq },
     { "mouse_frames", "MJ-6.7, MJ-6.8 (BTN DX DY, identity signs)", scn_mouse_frames },
     { "mouse_long_short", "FP3, FP4", scn_mouse_long_short },

@@ -28,6 +28,7 @@
 #include "am_hid_report.h"
 #include "am_kbd_state.h"
 #include "am_packetizer.h"
+#include "am_mouse_report.h"
 #include "am_hid_descriptor.h"
 #include "am_pad_quirk.h"
 
@@ -434,6 +435,8 @@ static void prefill_to(uint32_t free_target)
     }
 }
 
+typedef struct { const char *name, *rows; void (*fn)(void); } scn_t;
+
 #include "usbp_scn_a.inc"
 #include "usbp_scn_b.inc"
 
@@ -442,6 +445,7 @@ int main(int argc, char **argv)
     int i, fails = 0, total = 0;
     const char *only = argc > 1 ? argv[1] : NULL;
 
+    build_scn();
     for (i = 0; SCN[i].name != NULL; i++) {
         if (only != NULL && strcmp(only, SCN[i].name) != 0) {
             continue;
@@ -452,6 +456,7 @@ int main(int argc, char **argv)
         total++;
         SCN[i].fn();
         no_violations();
+        if (getenv("USBP_TX") != NULL) { printf("---- transcript of %s ----\n%s\n---- frames: ", g_name, tx); { static char fb[65536]; printf("%s\n", frames(fb, sizeof fb)); } }   /* debugging aid */
         if (g_scn_bad == 0) {
             printf("[PASS] %s (%s)\n", SCN[i].name, SCN[i].rows);
         } else {

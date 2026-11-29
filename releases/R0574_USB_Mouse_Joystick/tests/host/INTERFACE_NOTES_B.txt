@@ -1,0 +1,49 @@
+R0574 Gate 3, T-PTR (set B): NOTES FOR THE CODE FORK (the interfaces the tests assume, what the fakes add, the mutant map, what is NOT proved here)
+=================================================================================================================================================
+Files (releases/R0574_USB_Mouse_Joystick/tests/host/): test_usbp_glue.c (harness), usbp_scn_a.inc (mouse, pad, named device, ptt, other interfaces, dump: 32 scenarios), usbp_scn_b.inc (room tests, N-3,
+slot, DEAD, guard, three tenants, removal, T-PTR-PRE: 37 scenarios, plus "tags" under -DUSBP_TAGS), usbp_iface.h (the assumed names), usbp_chipset_stubs.c (the six chipset functions the pointing model
+links to; they abort), fake_p.h fake_xhc_p.c fake_hub_p.c fake_dev_p.c (COPIES of R0573's fake_*_k.*; R0573's and R0568's files are untouched), cmake_block_ptr_b.txt, run_base_fail_ptr_b.sh.
+Usage: r0574_test_usbp_glue [scenario]; USBP_TX=1 prints each scenario's transcript and raw frames (debugging aid). ctest names: r0574_ptr, r0574_ptr_tags.
+
+1. WHAT THE TESTS USE BY THE SPEC'S OWN NAMES (the code must have exactly these)
+   usbh_ptr_init/mount/unmount/report/dead/arm_ok/hold_poll/tick (only through the worker); usbh_kbd_publish (extern, returns usbh_pub_t {published, dropped}), usbh_kbd_free(), usbh_kbd_stage_guard(), declared in
+   usb_host.h (MJ-2); the cell ptt at byte offset 10,368 of usb_cells_t, 128 bytes: magic u32 at 0, state u32 at 4, vid u16 at 8, pid u16 at 10, maplen u32 at 12, map[64] at 16, magic 0x50545431 (MJ-4.2, MJ-4.3);
+   usb_cells_t.stat.pt[29] with MJ-12.2's indices (TP_REP=0 ... TP_PDROP=28 in usbp_iface.h); usbh_pipe_t.pk (0 none, 1 mouse, 2 pad; MJ-2); USBH_WHY_PTR; the note and record texts: "what=ptt", "what=ptrproto n=<if>",
+   "what=ptstage n=<n>", "why=ptr", "rd=named", "rd=skip", "rd=dropped", "[USBH] rdesc slot=<n> if=<i> off=<16k> len=<b> hex=<hex>" (MJ-9.1), "[USBH] hid ... rdlen=<n> rdsum=0x<hex>" (existing), "act=retry", "act=abandon",
+   "reason=abandon", "step=E18"|"step=18" for the err record of SET_PROTOCOL; the HID record kind NAMED printed as "rd=named".
+2. NAMES THE SPEC DOES NOT GIVE (macros in usbp_iface.h, defaults below; adapt in ONE place or tell me the real names)
+   PTS = (usbh_state.ptr): the glue's state, the pattern of S.kb; PT(i) = PTS.pt[i]: the LIVE counters (stat.pt is the snapshot; the tests read both); PEND_LEN() = PTS.pend_len (the slot's length, MJ-8.10 (1));
+   PTS.next_floor and PTS.next_stat (uint64, the tick's deadlines, MJ-6.5) written by PTS_SET_DUE() (both 0: due) and moved by PTS_HOLD_OFF() (unused by the final scenarios; kept for the code fork's own use).
+   S.kb.pk.seq (the packetizer's SEQ, am_packetizer_t) and S.kb.kb[KB_WR] (kb_wr), S.kb.stage_n/stage_fr/stage_over, S.kb.rep: R0573's names, used by prefill_to() (valid PTR_DX(0) filler frames with the packetizer's own
+   SEQ) and by the direct publisher and guard calls.
+3. THE ONE SEAM THE TESTS NEED IN THE GLUE (MJ-8.2 C-A: "core 0 advances rd between the room test and the arm test of ONE report"): under USBH_HOST_FAKE ONLY, in usbh_ptr_report between the room test
+   (and the park) and the call that decides the arm (usbh_ptr_arm_ok): `extern void (*usbp_seam)(int where); if (usbp_seam != 0) usbp_seam(1);` The test DEFINES the pointer (test_usbp_glue.c). The call must be absent
+   from every image (the macro is host-only; K2 counts indirect calls in the ELF). Scenario park_ca fails with "usbp_seam was never called" until it is there. The same interleaving at the two other arm sites (the re-arm
+   after CC_MISSED and after J_EPRESET) is NOT covered by a scenario (a pipe is not armed while the slot is occupied, so no completion can reach those sites with the slot occupied except by a defect): the mutant
+   "the occupied-slot refusal does not set the held flag" is killed by park_ca at the report site; the other two sites share usbh_ptr_arm_ok (spec MJ-8.2), so one function is tested.
+4. N-3's reserve: the glue's threshold is a compile-time constant PTR_TIMED_NEED (15 = 5 + PTR_EDGE_RESERVE 10). To reproduce the defect of N-2 on the PC the glue must honour `#ifdef PTR_TIMED_NEED_TEST / #define PTR_TIMED_NEED
+   PTR_TIMED_NEED_TEST` (host builds only; documented here as the way the "reserve at 5" run of docs/gate3/base_fail is made: -DPTR_TIMED_NEED_TEST=5 turns pre_a, pre_d, floor_level_12 and floor_level_22 red with
+   the drops N-2 describes).
+5. THE FAKES' ADDITIONS (fake_p.h; every one named): kinds DK_MOUSE8 (mps 8), DK_MOUSE2 (two 3/1/2 interfaces), DK_GEN3 (one 3/0/0 interface, report descriptor length = scenario gen_rdlen); DK_PRO now has mps 64,
+   bInterval 8, a 123-byte report descriptor (49 after it came back as 0738:2217: fu_dev_t.ident2 set when it leaves at the request, cleared by a user unplug), SCRIPTED reports of up to 64 bytes (fk_report), like the keyboard;
+   the receiver's if2 is 20 bytes; the mouse and the keyboards answer class requests (kreq_mouse selects which kind the kreq_* failures apply to); every class request of any kind is logged (fk_nclass, fk_class,
+   fk_class_kind), so "never sent to a pad" is a count; the 64-bit counter can start near its wrap (scenario cnt_off). usb_boot.c is included by fake_xhc_p.c as R0568's and R0573's are (the record formatter).
+6. MOUNT ORDER AND TIMES: the fake enumerates one device in about 100 ms (a mouse at_ms 300 mounts at about 430 ms; hub record at 124). T-PTR-PRE puts the keyboard and the pad at 1.7 to 1.9 s so that they mount AFTER the
+   stall (the mouse's mount + 0.78 s); core 0 goes live at 3,000 ms. If the code fork's enumeration is slower or faster the stall sample (1,600 ms) is the thing to move.
+7. WHAT IS NOT PROVED HERE (said so that nobody reads more into the failing run): the expectations are written from the spec and the units' source, not run against a glue. The base run (docs/gate3/base_fail) shows
+   69 of 69 scenarios failing on the base plus the spec's declarations and NO glue; it cannot show that an expectation is right. The code fork must read each failing check on its first green attempt and decide
+   whether the code or the expectation is wrong; an expectation changed is a dated note in the Gate 3 record. Declared limits: the counter-wrap scenario (mouse_duties_wrap) also exercises the worker's own timers
+   across the wrap (a failure there that is not about the tick is a finding about the worker, not about the glue); the receiver's if0 keyboard is not driven (class requests to DK_RECV are answered as the base fake
+   answers an unknown device, a STALL: R0573's note); the FS mouse's 8-byte copy bound (MJ-6.7 (a)) is not exercised (the fake has no FS mouse): the mutant "copy bound removed" is argued, not killed, here.
+8. MUTANT MAP (spec MJ-13.2 and N-3's R1-R8; the runner mutate_usbptr.sh is the code fork's): R1 floor and repeat 15 -> 5: floor_level_12, floor_level_7, floor_level_2, pre_a, pre_d. R2 15 -> 10: floor_level_12, floor_level_22, pre_a.
+   R3 15 -> 20: floor_level_22, floor_level_17. R4 repeat left at 5: floor_level_12 (pt_stat), stall_resume. R5 floor left at 5: floor_level_12, floor_level_7. R6 free read once per tick: both_due.
+   R7 the reserve on the mouse report's room test: mouse_report_at_17. R8 the reserve on the pad's: pad_room_7. Others: the room test removed from the report path: park_press, pad_room_2, pre_g; tick from a completion:
+   mouse_duties (floor with a silent mouse); first-run rule removed: mouse_duties; period 8 ms -> 80 ms, 1 s -> 10 s: mouse_duties; SET_PROTOCOL to {3,0,0} or never to {3,1,2}: requests_by_class, mouse_seq;
+   SET_IDLE to a mouse: mouse_seq; STALL driving the mouse: mouse_prot_stall; named skip removed or unconditional of the magic or added to the learned list: pad_named, ptt_absent*, pad_replug (a learned-list entry
+   would show as rd=skip); the pad's SW_STATE per report: pad_vectors; SW_STATE(0) at unmount: pad_unplug; DEV_STATUS 0x06 for a non-named interface: other_3_0_0; the refused pad armed: pad_refused;
+   usbh_ptr_dead after the publication: dead_three; the dump's chunk off by one, byte order, bound: dump_*; copy bound 64 removed: argued; maplen test removed: ptt_badlen; magic test removed: ptt_absent, ptt_badmagic;
+   mouse tracker shared with the keyboard's: mouse_not_keyboard; publisher counting kb_fr/kb_drop for another tenant, and the keyboard unit reset by a mouse drop: drop_keeps_kbd_unit, publisher_direct, three_*;
+   the guard resetting the keyboard's unit: publisher_direct; the parked report never fed / fed before the room test / pipe armed while occupied / slot overwritten / slot not emptied at an unmount: park_press, park_release,
+   park_ca, park_then_rule1, park_then_dead, mouse_two_ifs (pt_lost); the tick continuing after usbh_dead: tick_stops_after_dead; the second S.phase test after hold_poll: argued (needs a DEAD inside hold_poll's guard:
+   no scenario reaches it without a seam; stated here).
+9. THE ELF-SIDE ROWS ARE NOT HERE: K1-K9, T-ID, the structure checks, T-WIRE-P, T-CELLS-P's randomised interleavings and T-PTT, T-PADREP, T-MOUSE (set A) are other files.
