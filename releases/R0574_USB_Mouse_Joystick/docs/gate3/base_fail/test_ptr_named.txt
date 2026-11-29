@@ -1,0 +1,37 @@
+# base tree: /home/francesco/aminds-build/r0574-scratch-a/base
+# command: nice -n 19 gcc -std=c17 -Wall -Wextra -Werror -DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 -Wno-unused-function -I/home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4 -I/home/francesco/aminds-build/r0574-scratch-a/base/include -I/home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid -I/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host -I/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host -I/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0568_USB_Enumeration/tests/host -I/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0567_USB_Board_Probe/tests/host /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_worker.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_xhci.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_hub.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hid_report.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hid_mount.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_kbd_state.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_packetizer.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_keymap.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hostmap.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_mouse_report.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_pad_report.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hid_descriptor.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_pad_quirk.c -o /tmp/tmp.rXETBRblwf/test_ptr_named
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c: In function ‘main’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:44:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   44 |     g_usb_cells.ptt.vid = AM_PAD_QUIRK_CPRO_VID; g_usb_cells.ptt.pid = AM_PAD_QUIRK_CPRO_PID;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:44:61: error: ‘usb_cells_t’ has no member named ‘ptt’
+   44 |     g_usb_cells.ptt.vid = AM_PAD_QUIRK_CPRO_VID; g_usb_cells.ptt.pid = AM_PAD_QUIRK_CPRO_PID;
+      |                                                             ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:45:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   45 |     g_usb_cells.ptt.magic = 0u;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:46:12: error: implicit declaration of function ‘usbh_named’; did you mean ‘usbh_enum_e5’? [-Wimplicit-function-declaration]
+   46 |     CHECK(!usbh_named(id), "magic 0: the Competition Pro is NOT named (the rule is consulted only when ptt carries its magic)");
+      |            ^~~~~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:29:34: note: in definition of macro ‘CHECK’
+   29 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:47:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   47 |     g_usb_cells.ptt.magic = 0x50545430u;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:49:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   49 |     g_usb_cells.ptt.magic = 0x31545450u;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:51:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   51 |     g_usb_cells.ptt.magic = 0x50545431u;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:59:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   59 |     g_usb_cells.ptt.vid = 0x1234u; g_usb_cells.ptt.pid = 0x5678u;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:59:47: error: ‘usb_cells_t’ has no member named ‘ptt’
+   59 |     g_usb_cells.ptt.vid = 0x1234u; g_usb_cells.ptt.pid = 0x5678u;
+      |                                               ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_named.c:62:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   62 |     g_usb_cells.ptt.magic = 0u;
+      |                ^
+# RESULT: DOES NOT BUILD on the base (the interface under test is absent): the failing run

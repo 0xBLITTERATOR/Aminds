@@ -1,0 +1,40 @@
+R0574 Gate 3, set A of the tests (T-PTT, T-PADREP, T-MOUSE, T-WIRE-P, T-CELLS-P): THE INTERFACE THE TESTS ASSUME, for the code fork to implement to.
+=================================================================================================================================================
+Everything below is either named by the ratified spec (specs/usb_mouse_joystick.md, with MJ numbers) or a SEAM the spec leaves open and the tests need (marked SEAM). A seam the code cannot honour is
+changed by editing THIS file and the test together (both in tests/host/), never by weakening an assertion. Built as in cmake_block_ptr_a.txt (the macro AM_CORES_USB_PTR with AM_CORES_USB_KBD).
+The tests were written BEFORE any of this code exists: T-PADREP and T-MOUSE (unedited units) were run and pass on the base; T-PTT, T-WIRE-P, T-CELLS-P and the named-rule test could NOT be compiled
+(usb_ptr.c, ptt, usbh_pub_t are absent) and have never been compiled: expect compile faults to fix on the first build (the fork that writes the code owns them).
+
+1. usb_cells.h (MJ-4.2, MJ-4.3, MJ-4.7, MJ-12.2), all under AM_CORES_USB_PTR
+   #define USB_PTT_MAGIC 0x50545431u ;  #define USB_PT_N 29u
+   typedef struct { uint32_t magic; uint32_t state; uint16_t vid; uint16_t pid; uint32_t maplen; uint8_t map[64]; uint8_t rsv[...]; } usb_ptt_t;   offsets magic 0, state 4, vid 8, pid 10, maplen 12, map 16; 128 bytes
+   usb_cells_t.ptt = _Alignas(128) usb_ptt_t after kbt (offset 10,368); sizeof(usb_cells_t) == 10,496; usb_stat_t gains uint32_t pt[USB_PT_N] at offset 176 (after kb[21]); sizeof(usb_stat_t) stays 384.
+   enum (the names are MJ-12.2's words upper-cased, in its order, values 0..28): PT_REP, PT_SHORT, PT_LOST, PT_FR, PT_FLOOR, PT_STAT, PT_DEFER, PT_DROP, PT_HOLD, PT_PROT_OK, PT_PROT_STALL, PT_PROT_FAIL,
+        PT_MOUNT, PT_UNMOUNT, PT_SKIP, PD_REP, PD_CHG, PD_LOST, PD_DROP, PD_HOLD, PD_MOUNT, PD_UNMOUNT, PD_UNSUP, PD_NAMED, PD_OTHER, PD_MAP, PT_PARK, PT_UNPARK, PT_PDROP.
+   Note records (MJ-12.1): USBH_NOTE_PTT, USBH_NOTE_PTRPROTO, USBH_NOTE_PTSTAGE appended; USBH_WHY_PTR before USBH_WHY_N. A NOTE record is usb_rec_t{type = USBH_REC_NOTE, a = the note, b = n}.
+2. usb_host.h
+   usbh_pipe_t gains `uint8_t pk;` (0 none, 1 mouse, 2 pad) under the macro (MJ-2); `held` is R0573's shared flag.
+   typedef struct { uint32_t published; uint32_t dropped; } usbh_pub_t;   (MJ-8.3 (1))
+   usbh_pub_t usbh_kbd_publish(void);  uint32_t usbh_kbd_free(void);  uint32_t usbh_kbd_stage_guard(void);  (MJ-8.3 (1), (3))
+   void usbh_ptr_init(uint64_t floor_period, uint64_t stat_period);   SEAM: the two periods in counter ticks (usbh_ms(8), usbh_ms(1000)) as MJ-6.5 says "at usbh_ptr_init"; the host tests pass 8000 and 1000000 (freq 1 MHz).
+   void usbh_ptr_mount(uint32_t ws, uint32_t pi); void usbh_ptr_unmount(uint32_t ws, uint32_t pi); void usbh_ptr_report(uint32_t ws, uint32_t pi, uint32_t len);
+   void usbh_ptr_dead(void); int usbh_ptr_arm_ok(uint32_t ws, uint32_t pi); void usbh_ptr_hold_poll(void); void usbh_ptr_tick(uint64_t now);
+   usbh_state_t gains `usbh_ptr_t ptr;` (the glue's state, MJ-4.8) with AT LEAST these members, which the tests read: uint32_t pt[USB_PT_N] (the counters; copied into stat.pt at each publication like kb[]);
+        uint8_t enabled; uint8_t pend[8]; uint8_t pend_len; am_pad_map_t map (the pad's map copied from ptt at init); uint32_t pad_sw_last; am_mouse_report_t mouse; am_hid_mount_t mmnt, pmnt.
+   The report reaches usbh_ptr_report through the controller's buffer exactly as the keyboard's: the first bytes at usbh_pg(USBH_PG_SLOT0 + ws * USBH_SLOT_PAGES + USBH_SPG_BUF)[USBH_BUF_RING(pi) + i].
+   The glue (usb_ptr.c) shares R0573's packetizer, stage and cell pointers: the packetizer IS usbh_state.kb.pk (one SEQ stream).
+3. The OFF compile: with AM_CORES_USB_PTR undefined every file compiles to R0573's (MJ-3.6); the tests that include usb_kbd.c without the macro are NOT used for P5.
+4. Order of publication in a tick (MJ-8.4, MJ-6.5): the FLOOR group first, then the REPEAT group (DEV_STATUS 0x01 for the mouse), two publications at most, each preceded by its OWN read of free (N-3).
+   SEQ: floor and repeat frames take the next SEQ of the one packetizer in publication order.
+5. The test seams in the TUs: T-WIRE-P and T-CELLS-P #include R0573's test_usbk_wire.c with `main` renamed (its static helpers world_open_ref, world_open_wire, wpoll, wdrain, boundary ... are reused as they are),
+   and R0568/R0573's hw stubs (usbh_hw_*) come from that file. world_open_wire() leaves two keyboard pipes (slots 0 and 1); the P5 tests ADD: slot 2 pipe 0 = mouse (pk 1), slot 3 pipe 0 = pad (pk 2),
+   ptt filled as core 0 would (state 1, vid 0x0079, pid 0x181C, maplen sizeof(am_pad_map_t), the map's bytes), then usbh_ptr_init(8000, 1000000).
+6. T-PTT's usbh_named test (test_ptr_named.c) #includes usb_enum.c in its TU: usbh_named must be a `static` function of usb_enum.c taking the uint32_t vidpid (vid << 16 | pid) and returning non-zero iff
+   ptt.magic == USB_PTT_MAGIC and vidpid == (ptt.vid << 16 | ptt.pid), reading the cell through S.cells (MJ-7.2).
+7. mount/unmount frames (MJ-6.4, MJ-6.9, MJ-7.6, MJ-7.10, MJ-7.11): mouse attach DEV_STATUS(0x01), detach DEV_STATUS(0x00); pad attach DEV_STATUS(0x03), detach 0x02, refused 0x06; the pad's SW_STATE only on change;
+   a mouse floor frame is PTR_BTN(buttons) (am_mouse_report_floor), the repeat DEV_STATUS(0x01). pt_mount counts mouse attach frames PUBLISHED, pd_mount the pad's.
+8. usbh_ptr_hold_poll arms held pipes through usbh_pipe_arm (usb_enum.c): on the bare slots that T-CELLS-P's report_room case (5b) sets up (used = 1, dci 3, hid 1, pk set, no rings) that call may not be
+   safe in the host build. The three calls of usbh_ptr_hold_poll in (5b) (parked report fed; the pipe's later arming) are the only ones; if usbh_pipe_arm cannot be made tolerant of a slot with no ring
+   in USBH_HOST_FAKE, MOVE those two checks to T-PTR (fork B's fake xHCI slots) and say so here. (T-CELLS-P's interleavings never call hold_poll, by design.)
+9. Two seams assumed by T-CELLS-P and T-WIRE-P in the keyboard's glue (R0573's names, unchanged): K.rep.have_previous, K.pk.seq, K.stage_n / stage_fr / stage_over, K.kb[KB_*]; and in the worker state
+   usbh_state.s[w].used and .p[k].dci / .hid / .pk / .held.
