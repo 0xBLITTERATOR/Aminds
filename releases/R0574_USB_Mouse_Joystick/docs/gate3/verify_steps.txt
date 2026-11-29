@@ -1,0 +1,17 @@
+R0574 GATE 3: THE VERIFY CHAIN'S SCRIPT STEPS RUN ONE BY ONE FROM THE SOURCE DIR, BEFORE THE FULL VERIFY (2026-11-29/30, fork V1, Sonnet 5.5)
+===========================================================================================================================================
+Method: every COMMAND of the root CMakeLists.txt target verify that is a bash/python3/sh script (or env-wrapped one) and needs no build tree (484 COMMANDs, 134 selected; the $<TARGET_FILE:...> steps and
+the three that need a build tree (R0555 clx_v21, pfull64, R0532 run_memcpy) left to the full verify), run from /home/francesco/aminds-build/r0574-gate0-wt with TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19,
+a 1800 s limit each, no timing lock taken (R0575's verify held it meanwhile). Runner and logs: /home/francesco/aminds-build/r0574-steps/ (run.py, stepNNN.log); the index: docs/gate3/verify_steps_index.txt.
+RESULT: 134 of 134 EXIT 0 (the cck steps ran with a scratch CCK_BASE_CACHE inside the steps directory). Longest: R0541 mutate_cores 852 s, R0543 mutate_default_flip 568 s. No T-WAKE-LAT flake met (it is a build-tree step).
+
+THE HISTORICAL FAILURE CLASSES OF R0573's ATTEMPTS, CHECKED BEFORE THE FULL VERIFY
+ (a) echo texts (R0573 attempts 2-3: apostrophe, parentheses): 435 echo lines scanned for ' ( ) ; & | < > ` \ $; ONE finding in R0574's text, the T-K-NAMES/T-DRAIN echo of the usb-ptr candidates (two semicolons).
+     FIXED where it lives (root CMakeLists.txt line 5576): commits 8040b37f and b4786f3a. The other four lines with apostrophes are older releases' and pass in main's verify.
+ (b) R0461 (attempt 5 tail): check_display_window_spelling.sh EXIT 0; no 258, 897, 299, 640 in the lines R0574 added to src/ and include/ (git diff f3ff88b2..HEAD).
+ (c) the audit of R0573 section 12 (every script that copies or lists the declared directories or the usb_*.c files): the users of the layers are r0542_frozen_view.py, check_cores_default.sh, check_usbp_structure.sh,
+     check_usbh_structure.sh, mutate_default_flip.sh, mutate_smp_bar.sh: each names R0574 already (C2a's amendments); mutate_flip.sh, mutate_usbp.sh, mutate_usbh.sh, recut_declared.sh, check_smp_barrier.sh name no R0573
+     layer either, so they need none (R0573's own reasoning). check_flip_mbox M9 (e)/(f): the only function R0574 adds to usb_boot.c is static (usb0_pt_field); no new non-static usb0_ function.
+ (d) check_move_matrix_derivation.py ran from the source dir: EXIT 0.
+ (e) R0541 T-WAKE-LAT: a build-tree step, not in this run; a known host-timing flake, to be noted if it fails in the full verify.
+Head at the end of this run: see the commit of this file.

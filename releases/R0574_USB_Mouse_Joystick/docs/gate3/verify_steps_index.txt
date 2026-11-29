@@ -1,0 +1,134 @@
+000 EXIT 0 84s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/verify_repository.sh
+001 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_reference_frozen.sh
+002 EXIT 0 4s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0563_Eon_Interrupt_Sampling/tests/host/check_ipl_text.sh
+003 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0565_Games_Corrections/tests/host/check_r0565_twins.sh
+004 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0565_Games_Corrections/tests/host/check_d_addendum_equiv.sh
+005 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0555_Spooky_Real_Time/tests/host/check_r0555_structure.sh
+006 EXIT 0 0s python3 -I /home/francesco/aminds-build/r0574-gate0-wt/releases/R0555_Spooky_Real_Time/tests/target/k_allp_rule.py --selftest
+007 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0530_Workbench_Hang/tests/host/check_level_latch_text.sh
+008 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0530_Workbench_Hang/tests/host/check_reference_correction.sh
+009 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0531_Lost_Sector/tests/host/check_reference_correction_r0531.sh
+010 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0549_Blitter_Idle_Correction/tests/host/check_reference_correction_r0549.sh
+011 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0551_Scroll_Delayed_Load/tests/host/check_reference_correction_r0551.sh
+012 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0556_Spooky_Missing_Pictures/tests/host/check_reference_correction_r0556.sh
+013 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0557_Spooky_Artefacts/tests/host/check_reference_correction_r0557.sh
+014 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0563_Eon_Interrupt_Sampling/tests/host/check_reference_correction_r0563.sh
+015 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0565_Games_Corrections/tests/host/check_reference_correction_r0565.sh
+016 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_blitter_structure.sh
+017 EXIT 0 7s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_denise_structure.sh
+018 EXIT 0 5s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_denise_process_structure.sh
+019 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_disk_sense_structure.sh
+020 EXIT 0 3s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_drive_event_closure.sh
+021 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_disk_disclosure_spelling.sh
+022 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_input_integration.sh
+023 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_pointing_integration.sh
+024 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_uart_overrun.sh
+025 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_kbd_reset.sh
+026 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_input_boundary.sh
+027 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_hash_coverage.sh
+028 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_board_hash.sh
+029 EXIT 0 6s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_component_observation.sh
+030 EXIT 0 0s sh /home/francesco/aminds-build/r0574-gate0-wt/tools/check_rpi4_driver_syntax.sh
+031 EXIT 0 0s sh /home/francesco/aminds-build/r0574-gate0-wt/releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh
+032 EXIT 0 3s sh /home/francesco/aminds-build/r0574-gate0-wt/releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh --selftest
+033 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0567_USB_Board_Probe/tests/host/run_usbp_mbox.sh
+034 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0567_USB_Board_Probe/tests/host/run_usbp_mmu.sh
+035 EXIT 0 0s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0567_USB_Board_Probe/tests/host/../target/read_s1.py --selftest
+036 EXIT 0 4s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh
+037 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh
+038 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0568_USB_Enumeration/tests/host/run_usbh_mmu.sh
+039 EXIT 0 0s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0568_USB_Enumeration/tests/host/../target/read_s2.py --selftest
+040 EXIT 0 10s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh
+041 EXIT 0 3s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh
+042 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_usb_worker.sh
+043 EXIT 0 12s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_usb_worker.sh --selftest
+044 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_vecmem_wraps.sh
+045 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_no_dynamic_allocation.sh
+046 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_bus_discipline.sh
+047 EXIT 0 0s env python3 /home/francesco/aminds-build/r0574-gate0-wt/tests/check_immediate_timing_derivation.py
+048 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_pmu_confinement.sh
+049 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_substrate_probe.sh
+050 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0534_Substrate_Probe/tests/host/run_unit_tests.sh
+051 EXIT 0 3s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_smp_release.sh
+052 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh
+053 EXIT 0 3s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_smp_barrier.sh
+054 EXIT 0 9s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0536_Barrier_Instrument/tests/host/run_unit_tests.sh
+055 EXIT 0 17s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_smp_flip.sh
+056 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0539_SMP_Flip/tests/host/run_unit_tests.sh
+057 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0539_SMP_Flip/tests/host/fpsimd_filter_test.sh
+058 EXIT 0 1s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0539_SMP_Flip/tests/host/flip_sitting_rule.py --selftest
+059 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh
+060 EXIT 0 3s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest
+061 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh
+062 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_cores_structure.sh
+063 EXIT 0 6s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_cores_structure.sh --selftest
+064 EXIT 0 852s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0541_Denise_Core1/tests/host/mutate_cores.sh
+065 EXIT 0 17s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh
+066 EXIT 0 279s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0542_Denise_Core1_Board/tests/host/mutate_fw_hold.sh
+067 EXIT 0 53s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0542_Denise_Core1_Board/tests/host/mutate_observation_7c.sh
+068 EXIT 0 73s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0542_Denise_Core1_Board/tests/host/mutate_bf.sh
+069 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_cores_log_grammar.sh --selftest
+070 EXIT 0 38s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py --selftest
+071 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0542_Denise_Core1_Board/tests/host/mutate_k_instrument.sh
+072 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/host/mutate_ksw.sh
+073 EXIT 0 3s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/host/mutate_probe.sh
+074 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/host/check_r0558_structure.sh
+075 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/host/check_r0558_structure.sh --selftest
+076 EXIT 0 0s python3 -I /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest
+077 EXIT 0 0s python3 -I /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest
+078 EXIT 0 0s python3 -I /home/francesco/aminds-build/r0574-gate0-wt/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest
+079 EXIT 0 7s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_audio_lazy_structure.sh
+080 EXIT 0 30s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0559_Lazy_Audio/tests/host/../target/check_audio_loop_split.sh
+081 EXIT 0 16s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0559_Lazy_Audio/tests/host/../target/check_audio_loop_split.sh --selftest
+082 EXIT 0 16s env CCK_BASE_CACHE=/home/francesco/aminds-build/r0574-steps/bd/r0563_cck_base bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0563_Eon_Inte
+083 EXIT 0 9s env CCK_BASE_CACHE=/home/francesco/aminds-build/r0574-steps/bd/r0563_cck_base bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0563_Eon_Inte
+084 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0562_Core0_HAL/tests/host/check_r0562_digest_structure.sh
+085 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0562_Core0_HAL/tests/host/check_r0562_digest_structure.sh --selftest
+086 EXIT 0 20s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0564_Disk_Menu/tests/host/run_panel_tests.sh
+087 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0564_Disk_Menu/tests/host/run_hash_dm.sh
+088 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0564_Disk_Menu/tests/host/check_menu_font.sh
+089 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0571_External_Drives_Board/tests/host/check_xd_boot.sh
+090 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0572_External_Drives_Menu/tests/host/run_xd_panel_tests.sh
+091 EXIT 0 10s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh
+092 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0573_USB_Keyboard/tests/host/check_kbd_names.sh
+093 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0573_USB_Keyboard/tests/host/check_kbd_names.sh --selftest
+094 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0573_USB_Keyboard/tests/host/check_kbd_drain.sh
+095 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0573_USB_Keyboard/tests/host/check_kbd_drain.sh --selftest
+096 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0573_USB_Keyboard/tests/host/check_kbd_capture_order.sh /home/francesco/aminds-build/r0574-
+097 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0573_USB_Keyboard/tests/host/check_kbd_capture_order.sh --selftest /home/francesco/aminds-b
+098 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/check_ptr_elf.sh names
+099 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/check_ptr_elf.sh names --selftest
+100 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/check_ptr_elf.sh drain
+101 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/check_ptr_elf.sh drain --selftest
+102 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_cores_board_structure.sh
+103 EXIT 0 9s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_cores_board_structure.sh --selftest
+104 EXIT 0 40s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_cores_default.sh
+105 EXIT 0 568s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh
+106 EXIT 0 115s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0543_Cores_Default_Flip/tests/host/mutate_observation_7d.sh
+107 EXIT 0 22s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0543_Cores_Default_Flip/tests/host/default_flip_rule.py --selftest
+108 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/check_publish_clean.sh --selftest
+109 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/run_publish_nohook_test.sh
+110 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/run_fb_flip_core_test.sh
+111 EXIT 0 19s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_flip_mbox.sh --selftest
+112 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_flip_log_grammar.sh --selftest
+113 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/old_grammars_on_flip.sh
+114 EXIT 0 13s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/flip_sitting_rule.py --selftest
+115 EXIT 0 194s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/mutate_flip_rules.sh
+116 EXIT 0 7s python3 -I -B /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/flip_cal_reading.py --selftest
+117 EXIT 0 110s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/mutate_flip_cal_reading.sh
+118 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0546_Flip_Core/tests/host/mutate_interlace_gating_r0546.sh
+119 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_display_window_spelling.sh
+120 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_interlace_gating.sh
+121 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/run_presented_area_tests.sh
+122 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/run_init_tests.sh
+123 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/run_replica_test.sh
+124 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/run_hash_test.sh
+125 EXIT 0 3s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/run_grammar_check.sh
+126 EXIT 0 2s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/check_presented_area.sh
+127 EXIT 0 20s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/check_presented_area.sh --selftest
+128 EXIT 0 23s bash /home/francesco/aminds-build/r0574-gate0-wt/releases/R0550_Presented_Area/tests/host/mutate_presented_area.sh
+129 EXIT 0 1s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_fatfs_vendoring.sh
+130 EXIT 0 0s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_storage_confinement.sh
+131 EXIT 0 8s bash /home/francesco/aminds-build/r0574-gate0-wt/tests/check_fatfs_call_sites.sh
+132 EXIT 0 8s bash /home/francesco/aminds-build/r0574-gate0-wt/tools/check_r0463_line_spelling.sh
+133 EXIT 0 0s env python3 /home/francesco/aminds-build/r0574-gate0-wt/tests/check_move_matrix_derivation.py
