@@ -137,6 +137,13 @@ echo "  freestanding syntax check: src/hal/rpi4/usb_boot.c, smp_usb_ctx.c, kbd_i
 $CC $FLAGS -DAMINDS_SMP=1 -DAM_CORES=1 -DAM_CORES_FLIP=1 -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/usb_boot.c"
 $CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/smp_usb_ctx.c"
 $CC $FLAGS -DAM_CORES=1 -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/kbd_input.c"
+# R0574 (ADR-0090 A4, ADR-0093 A1; spec usb_mouse_joystick.md MJ-2, MJ-3; a dated note of Gate 3, 2026-11-29): the pointing glue behind AMINDS_USB_PTR (AM_CORES_USB_PTR, which needs AM_CORES_USB_KBD), OFF in every shipped
+# image: usb_ptr.c, the worker's four files and core 0's usb_boot.c with the three macros as the image's CMake gives them (kbd_input.c is not edited by R0574).
+echo "  freestanding syntax check: src/hal/rpi4/usb_ptr.c (AM_CORES_USB + AM_CORES_USB_KBD + AM_CORES_USB_PTR: the mouse and the pad on core 3)"
+$CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 "$ROOT/src/hal/rpi4/usb_ptr.c"
+echo "  freestanding syntax check: usb_kbd.c, usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c, usb_boot.c (AM_CORES_USB_PTR: the pointing hooks and the pad table)"
+for u in usb_kbd usb_worker usb_xhci usb_enum usb_hub; do $CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 "$ROOT/src/hal/rpi4/$u.c"; done
+$CC $FLAGS -DAMINDS_SMP=1 -DAM_CORES=1 -DAM_CORES_FLIP=1 -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 "$ROOT/src/hal/rpi4/usb_boot.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/src/hal/usbhid"
 echo "  freestanding syntax check: src/hal/usbhid/am_kbd_state.c"
 $CC $FW "$ROOT/src/hal/usbhid/am_kbd_state.c"

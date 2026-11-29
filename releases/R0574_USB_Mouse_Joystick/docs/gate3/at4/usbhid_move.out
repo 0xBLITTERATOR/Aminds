@@ -1,0 +1,9 @@
+check_usbhid_move.sh over /home/francesco/aminds-build/r0574-gate0-wt
+  [PASS] P0 the include parser and the CMake readers give the known answers on known lines
+  [PASS] M1 firmware/rp2040/ keeps only src/main.c and include/tusb_config.h; firmware/rp2040/tests/ is gone
+  [PASS] M2 src/hal/usbhid/ holds exactly the ten units and their ten headers; tests/hal/usbhid/ exactly the four tests
+  [PASS] M3 every #include in src/hal/usbhid/ parses and names <stdint.h>, <stdbool.h>, <stddef.h>, <string.h>, "aminds/am_packet.h" or a header of the folder
+  [PASS] M4 the RP2040 build names src/main.c and the ten units as ${AMINDS_USBHID}/am_<unit>.c, AMINDS_USBHID is src/hal/usbhid, its includes are include, ${AMINDS_USBHID}, ../../include
+  [PASS] M5 HAL-only: no unit header or usbhid path included under src/machine/, include/, reference/; src/hal/usbhid in the root CMakeLists.txt only in the six unit-test targets
+  [PASS] M6 no Pi image links a unit but, under AMINDS_USB_KBD (R0573, KB-12.6), the six of KB-3.10 in the if(AMINDS_USB_KBD) block and, under AMINDS_USB_PTR (R0574, MJ-11.6), the four of MJ-3.8 in the if(AMINDS_USB_PTR) block of src/hal/rpi4/CMakeLists.txt; only usb_host.h and usb_boot.c include their headers (by name); no other src/hal/rpi4/*.{c,h,S} or src/hal/*.{c,h} includes a unit header or a usbhid path
+  [PASS] M7 the freestanding syntax check reads src/hal/usbhid and compiles each of the ten units from it

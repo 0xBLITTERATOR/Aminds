@@ -1,0 +1,20 @@
+=== R0573 check_kbd_drain.sh (T-DRAIN, KB-12.5) on /home/francesco/aminds-build/r0574-scratch-c2a/cand/aminds_rpi4_boot.elf and 2 OFF image(s), selftest ===
+  [PASS] selftest: the identity case passes (the candidate and 2 OFF image(s))
+  [PASS] selftest: mutant 'a plain str replacing the stlr of wr in usbh_kbd_publish (KB-12.5)' fails ['D4']
+  [PASS] selftest: mutant 'a plain ldr replacing the ldar of wr in kbd_input_poll (KB-12.5)' fails ['D5']
+  [PASS] selftest: mutant 'a plain str replacing the stlr of rd in kbd_input_poll (KB-12.5)' fails ['D5']
+  [PASS] selftest: mutant 'a plain ldr replacing the ldar of rd in usbh_kbd_publish' fails ['D4']
+  [PASS] selftest: mutant 'a second stlr in usbh_kbd_publish' fails ['D4']
+  [PASS] selftest: mutant 'an stlr planted in usbh_kbd_free (it must not store)' fails ['D4']
+  [PASS] selftest: mutant 'a plain ldr replacing the ldar of rd in usbh_kbd_free' fails ['D4']
+  [PASS] selftest: mutant 'an ldaxr in usbh_kbd_free' fails ['D4']
+  [PASS] selftest: mutant 'usbh_kbd_publish a local symbol (nm type t)' fails ['D4']
+  [PASS] selftest: mutant 'an ldaxr in usbh_kbd_publish' fails ['D4']
+  [PASS] selftest: mutant 'an stxr in kbd_input_poll' fails ['D5']
+  [PASS] selftest: mutant 'a bl uart0_getc_nb in the candidate's kbd_input_poll' fails ['D1', 'D2']
+  [PASS] selftest: mutant 'the candidate's kbd_input_poll no longer addresses g_usb_cells (the cell is elsewhere in the symbol table)' fails ['D1', 'D5']
+  [PASS] selftest: mutant 'a bl uart0_getc_nb in another function of the candidate' fails ['D2']
+  [PASS] selftest: mutant 'an OFF kbd_input_poll with an stlr (a wire form)' fails ['D3']
+  [PASS] selftest: mutant 'an OFF kbd_input_poll without its UART body (the literal's movk dropped)' fails ['D3']
+  [PASS] selftest: mutant 'an OFF image whose other function calls uart0_getc_nb' fails ['D3']
+selftest: 17 of 17 mutants fail exactly their rows

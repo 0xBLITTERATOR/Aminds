@@ -113,7 +113,9 @@ def fresh():
               "releases/R0572_External_Drives_Menu/tests/host/declared",
               # [Amended by ADR-0093 and ADR-0090 A3 (R0573), RATIFIED by Francesco 2026-11-29 at R0573 Gate 3 ("a: ratifico tutte (Recommended)", the dated notes, spec section 21): R0573's declared directory is copied too (the seventeenth layer: CD1 and the pre-R0542 view take R0573's
               #  board CMakeLists patch off first). Found by R0573 Gate 3's verify (attempt 4). Nothing else changes.]
-              "releases/R0573_USB_Keyboard/tests/host/declared"):
+              "releases/R0573_USB_Keyboard/tests/host/declared",
+              # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1), RATIFIED by Francesco 2026-11-26; a dated note of R0574 Gate 3, 2026-11-29: the eighteenth layer's declared directory is copied too (the frozen view and CD1 take R0574's board CMakeLists patch off first). Nothing else changes.]
+              "releases/R0574_USB_Mouse_Joystick/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))

@@ -5573,6 +5573,11 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-KBD-R and T-CELLS-R - R0573s own tests re-run unchanged on the candidate build with the pointing option defined..."
     COMMAND $<TARGET_FILE:r0574_test_usbk_glue_r>
     COMMAND $<TARGET_FILE:r0574_test_usbk_cells_r>
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0574 T-K-NAMES and T-DRAIN on the usb-ptr candidates cut listings - usb_ptr.o names nothing of the port, the models, the menu, the bridge, core 0s two units; usbh_kbd_free and the global publisher rows; each with its self-test..."
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh names
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh names --selftest
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest

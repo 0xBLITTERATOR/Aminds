@@ -1,0 +1,35 @@
+  freestanding syntax check: src/hal/am_input_bridge.c
+  freestanding syntax check: src/hal/rpi4/kbd_input.c
+  freestanding syntax check: src/hal/rpi4/main.c (ADR-0016 C10 size assertions)
+  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART: the stage's own code)
+  freestanding syntax check: src/hal/rpi4/substrate_probe.c (no skip token)
+  freestanding syntax check: src/hal/rpi4/substrate_probe.c (all eight skip tokens)
+  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_SMP: the secondary release's call sites)
+  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART + AMINDS_SMP: the status-line field)
+  freestanding syntax check: src/hal/rpi4/smp_rpi4.c (AMINDS_SMP)
+  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART + AMINDS_SMP + AMINDS_SMP_BARRIER: the barrier's three blocks)
+  freestanding syntax check: src/hal/rpi4/smp_bar.c (AMINDS_SMP + AMINDS_SMP_BARRIER)
+  freestanding syntax check: src/hal/rpi4/am_sd_rpi4.c
+  freestanding syntax check: src/hal/rpi4/am_sha256.c
+  freestanding syntax check: src/hal/rpi4/usb_boot.c, smp_usb_ctx.c (AM_CORES_USB)
+  freestanding syntax check: src/hal/rpi4/usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c (AM_CORES_USB: core 3's worker)
+  freestanding syntax check: src/hal/rpi4/am_fb_rpi4.c (AM_CORES_USB: am_fb_rpi4_probe_property under the widened directive)
+  freestanding syntax check: src/hal/rpi4/usb_kbd.c (AM_CORES_USB + AM_CORES_USB_KBD: the virtual keyboard MCU on core 3)
+  freestanding syntax check: src/hal/rpi4/usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c (AM_CORES_USB + AM_CORES_USB_KBD: the keyboard's hooks)
+  freestanding syntax check: src/hal/rpi4/usb_boot.c, smp_usb_ctx.c, kbd_input.c (AM_CORES_USB + AM_CORES_USB_KBD: core 0's tables and the wire's drain)
+  freestanding syntax check: src/hal/rpi4/usb_ptr.c (AM_CORES_USB + AM_CORES_USB_KBD + AM_CORES_USB_PTR: the mouse and the pad on core 3)
+  freestanding syntax check: usb_kbd.c, usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c, usb_boot.c (AM_CORES_USB_PTR: the pointing hooks and the pad table)
+  freestanding syntax check: src/hal/usbhid/am_kbd_state.c
+  freestanding syntax check: src/hal/usbhid/am_packetizer.c
+  freestanding syntax check: src/hal/usbhid/am_keymap.c
+  freestanding syntax check: src/hal/usbhid/am_hid_report.c
+  freestanding syntax check: src/hal/usbhid/am_hid_mount.c
+  freestanding syntax check: src/hal/usbhid/am_mouse_report.c
+  freestanding syntax check: src/hal/usbhid/am_hid_descriptor.c
+  freestanding syntax check: src/hal/usbhid/am_pad_report.c
+  freestanding syntax check: src/hal/usbhid/am_hostmap.c
+  freestanding syntax check: src/hal/usbhid/am_pad_quirk.c
+  freestanding syntax check: src/hal/rpi4/pcie_rpi4.c (AM_USB_PROBE)
+  freestanding syntax check: src/hal/rpi4/usb_probe.c (AM_USB_PROBE)
+  freestanding syntax check: src/hal/rpi4/am_fb_rpi4.c (AM_USB_PROBE: am_fb_rpi4_probe_property)
+  [PASS] the input driver and RP2040 firmware logic compile freestanding
