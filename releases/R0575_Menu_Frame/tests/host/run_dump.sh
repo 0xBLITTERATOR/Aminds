@@ -2,6 +2,8 @@
 # run_dump.sh - R0575 Gate 0: builds dump_panel.c against the REAL driver, font and composer (scratch copies, R0550's common.sh method) and writes the
 # dumps tools preview_frame.py lays out. The narrower composers are SCRATCH copies of src/hal/rpi4/am_disk_menu.{c,h} with two substitutions, each
 # asserted to apply the stated number of times (variant 1's width: AM_DM_COLS 79, 78 or 77; the count's right edge 78u -> cols-2; one copy per width); src/ is never edited.
+# (2026-11-29, Gate 3: this is the GATE 0 record tool. Since ADR-0086 A5 the live header already says AM_DM_COLS 78, so its substitution of the old 80u no longer applies to the tree; it still reproduces Gate 0's previews from
+#  main 77355793. The PNG of the built code is run_real_png.sh. Fixed, not worked around.)
 # Usage: bash run_dump.sh <outdir>
 set -eu
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../R0550_Presented_Area/tests/host/common.sh"

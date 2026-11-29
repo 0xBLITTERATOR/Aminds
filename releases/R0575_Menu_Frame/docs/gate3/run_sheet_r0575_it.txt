@@ -1,0 +1,62 @@
+==============================================================================================================================================================
+R0575 - FOGLIO DI ESECUZIONE DELLA SEDUTA (due avvii, una sola immagine) - bordo e margine del menu F12 (ADR-0086, emendamento A5, RATIFICATO 2026-11-29)
+==============================================================================================================================================================
+Io non collego, non carico e non avvio niente: tutti i passi sulla scheda e sul Pi sono tuoi. L'immagine e' costruita dal commit @COMMIT@ (due volte, identica byte per byte) e NON e' ancora consegnata in
+/home/francesco/aminds-target-images/: la consegna la fa la sessione che coordina. Seduta breve, come hai chiesto: UNA immagine, DUE avvii, nessuna modifica della scheda (niente drives.txt).
+
+TABELLA (ordine degli avvii: 1, 2)
+
+  avvio | kernel (cartella)   | nome log (in logs/)       | dischetto in /aminds/disks      | esito da verificare
+  ------+---------------------+---------------------------+---------------------------------+-------------------------------------------------------------------------------------------------
+   1    | kernel8-r0575-f/    | r0575_c1_f_wb13.log       | Wb13_1.adf = COPIA del Workbench | Tu: guardi il menu (sei righe si/no, sotto). Lettore: BOOT 1 PASS o FAIL (banner, finestra 672 x 512, menu aperto e chiuso).
+   2    | kernel8-r0575-f/    | r0575_c2_f_spooky.log     | Wb13_1.adf = COPIA di Spooky Town| Tu: "demo come sempre, senza rallentamenti ne' crepitii si/no", "il bordo si vede sopra il quadro del gioco si/no". Lettore: BOOT 2 PASS o FAIL (regola L).
+
+PRIMA DI TUTTO (sul PC)
+  - `cd kernel8-r0575-f; sha256sum -c SHA256SUMS` deve dire OK due volte (img e config.txt). Impronte:
+      F  kernel8-r0575-f.img  @SHA_IMG@  (@SIZE@ byte)    config.txt @SHA_CFG@     (config.txt ha dentro kernel=kernel8-r0575-f.img)
+    Se non e' OK, non usare la cartella.
+  - Sulla scheda si copiano dalla cartella il .img e il config.txt (il config.txt sostituisce quello della partizione di boot). Banner atteso nel log:
+      "r0575-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf]". Un banner diverso = avvio INVALIDO.
+  - In /aminds/disks il dischetto di DF0 si chiama SEMPRE Wb13_1.adf (l'immagine lo cerca con quel nome): per l'avvio 1 e' la COPIA del Workbench 1.3; per l'avvio 2 la COPIA di Spooky Town (sostituisci il file).
+    NIENTE /aminds/drives.txt sulla scheda (il log deve dire "[XD] drives.txt: absent - profile a500_pal").
+  - Annota gli sha256:  Workbench ______  Spooky ______ .
+
+AVVIO 1 (Workbench 1.3). Accendi, aspetta il Workbench, premi F12. TU GUARDI, sul tuo schermo (nella cartella previews/ c'e' il disegno fatto dal PC con il codice vero: real_panel_s1.png):
+  1. Il menu ha un bordo bianco sottile e, tra bordo e testo, un margine dello stesso blu del pannello, su tutti e quattro i lati.
+  2. Il bordo si distingue dallo sfondo blu di Workbench.
+  3. Il testo non tocca il bordo: la riga delle schede (F1 DF0 ...) e' intera in alto, "DF0:" intero a sinistra, la riga di aiuto intera in basso.
+  4. Il testo e' leggibile come prima.
+  5. F2, F3, F4 mostrano "not connected" e F1 torna alla scheda DF0; Su/Giu' muovono la barra arancione, che resta dentro il margine.
+  6. F12 chiude e Workbench continua.
+  Poi spegni. Se un passo non e' come descritto: rispondi "no" alla riga e vai avanti (non ripetere).
+
+AVVIO 2 (Spooky Town). Accendi. Verso il trentesimo secondo (come nel piano di R0572, avvio 1: t = 30-50) premi F12; con il menu aperto premi F2, F3, F4, F1, un tasto al secondo circa; poi F12 per chiudere.
+  Lascia andare la demo fino in fondo (circa 6 minuti) e spegni. Rispondi: "demo come sempre, senza rallentamenti ne' crepitii si/no", "il bordo si vede sopra il quadro del gioco si/no", "il menu si e' aperto e chiuso si/no".
+  Questo avvio legge la regola L con il menu aperto: il CRITERIO e' il limite (lead_min_us >= -5.000 us in ogni finestra, throttled 0), non l'aumento calcolato (circa 23 us a quadro: una lettura a finestre non lo vede).
+  Copre anche lo spostamento dei dati in memoria (circa 10 KB), che il controllo di struttura non vede. Una finestra oltre il limite: la release torna al Gate 1.
+
+LE RISPOSTE (si/no, con una parola se no)
+  Avvio 1: righe 1-6 (sopra).  Avvio 2: "demo come sempre", "bordo visibile sopra il gioco", "menu aperto e chiuso".  Se il disegno non ti va (bordo tagliato, invisibile sul blu, margine non voluto): dillo; non e' un FAIL del codice
+  ma una revisione dell'emendamento (i numeri sono costanti: margine, colonne) e una nuova immagine, un avvio per guardarla.
+
+LOG: salvali in logs/ con i nomi della tabella (la cattura e' come nelle sedute precedenti, dall'accensione: un log che parte tardi e' INVALIDO).
+
+COME SI LEGGE OGNI LOG (sul PC, da /home/francesco/aminds-build/r0575-gate0-wt; il lettore e' releases/R0575_Menu_Frame/tests/target/read_sitting_r0575.py)
+  R="python3 -I -B releases/R0575_Menu_Frame/tests/target/read_sitting_r0575.py"
+  $R logs/r0575_c1_f_wb13.log --boot 1 --name r0575-f --df0 Wb13_1.adf
+  $R logs/r0575_c2_f_spooky.log --boot 2 --name r0575-f --df0 Wb13_1.adf
+  Esiti: "BOOT n PASS" / "BOOT n FAIL (causa)" / "BOOT n INVALID (causa)" (exit 0 / 1 / 3). INVALID = non conta, si RIPETE (una volta per ogni causa diversa; se la STESSA causa non legata ai tempi invalida due volte mi fermo e ti chiedo).
+  FAIL = valido e fallito: non si ripete per vedere se passa.
+  Il lettore stampa, come INFORMAZIONE e non come criterio, le finestre dell'avvio 2 con il menu aperto e il confronto con R0572 (avvio 1: aperto, peggiore -1.073 us a t = 40; corsa, peggiore -2.375 us a t = 110, a menu CHIUSO)
+  e con R0564 (avvio 4: aperto -1.173 us a t = 35 e -1.756 us a t = 40; -3.106 us a t = 120, a menu CHIUSO).
+
+ESITI ATTESI (tabella; scritti prima della seduta)
+  avvio | atteso
+  ------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   1    | banner r0575-f; "[XD] drives.txt: absent - profile a500_pal"; "[R0550] presented area: 672 x 512"; "[R0564] menu opened at field N" poi "menu closed at field M"; nessun FATAL. Il disegno come real_panel_s1.png.
+   2    | gli stessi; regola L in ogni finestra (>= -5.000 us, throttled 0) su circa 75 finestre (t = 5..375); il peggiore con il menu aperto circa -1.000..-2.000 us (informazione); la demo come sempre.
+
+NON SEPARABILE (scritto prima): l'impronta della cartella (non e' nel log: la controlli tu prima); corrente/cavo/scheda staccati (una classe: BOOT-NOT-COMPLETED); log vuoto o partito tardi (una classe: CAPTURE-LATE); le tue risposte.
+
+RIENTRO: se qualcosa non va, rimetti sulla scheda kernel8-r0572-shipped/ (l'immagine di serie di R0572 con le schede dei drive; resta in /home/francesco/aminds-target-images/ e non si tocca).
+DOPO LA SEDUTA: sha256 dei dischetti (Workbench e Spooky invariati), i log con questi nomi, i verdetti del lettore e le tue risposte. Se tutto regge e il disegno ti va, il Gate 5 propone il congelamento.

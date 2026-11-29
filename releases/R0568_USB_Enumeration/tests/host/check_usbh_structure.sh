@@ -64,6 +64,12 @@ import r0542_frozen_view as V
 # [Amended by R0573 (ADR-0090 A3, ADR-0093), RATIFIED by Francesco 2026-11-26; spec usb_keyboard.md KB-3.1, KB-12.4: the SEVENTEENTH LAYER, the very first - R0573's pinned declared patch of the
 #  board CMakeLists comes off before R0572's (tests/r0542_frozen_view.py's R0573_DECLARED), and in the C files R0573's #ifdef AM_CORES_USB_KBD blocks are resolved OFF (the #else branch, if any, stands:
 #  the base's text) before R0568's blocks are taken out. Nothing else about the row changes.]
+# [Amended by ADR-0086 A5 (R0575), RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"); spec menu_frame.txt 13.0: the EIGHTEENTH LAYER, the very first - R0575's pinned declared patches of am_fb_rpi4.c and .h (the panel's
+#  constants and the frame's draw, not under an option) come off before R0573's (tests/r0542_frozen_view.py's R0575_DECLARED). Found by R0575's verify script steps. Nothing else about the row changes.]
+if f in V.R0575_DECLARED:
+    _w = V.undo_r0575(".", f, "\n".join(c).encode("utf-8"))
+    if _w is None: bad.append("%s: R0575's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _w.decode("utf-8").split("\n")
 if f in V.R0573_DECLARED:
     _u = V.undo_r0573(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0573's declared patch is missing, differs from its pin or does not reverse-apply" % f)
