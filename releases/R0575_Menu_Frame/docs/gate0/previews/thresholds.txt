@@ -1,0 +1,4 @@
+composer width 80: the longest name shown whole: 78 characters without the mark, 68 with the mark "  (in DF1)"
+composer width 79: the longest name shown whole: 77 characters without the mark, 67 with the mark "  (in DF1)"
+composer width 78: the longest name shown whole: 76 characters without the mark, 66 with the mark "  (in DF1)"
+composer width 77: the longest name shown whole: 75 characters without the mark, 65 with the mark "  (in DF1)"

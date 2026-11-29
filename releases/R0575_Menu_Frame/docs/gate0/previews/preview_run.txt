@@ -1,0 +1,11 @@
+[PASS] the re-draw equals the real panel buffer for s1, s2, s3 at 80, 79, 78 and 77 columns
+font (102 glyphs: 0x01-0x06, 0x20-0x7E, the substitute 0x7F): ink in the 2 leftmost pixel columns 98, 1 leftmost 88; 2 rightmost 22, 1 rightmost 3; glyph row 0 69; glyph row 7 5
+  glyphs with ink in the 2 leftmost columns: <01><02><03><04><05><06>"#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{}~<7f>
+  glyphs with ink in the 2 rightmost columns: <01><02><03><04><05><06>#%&0MNQUVW[mvw~<7f>
+  glyphs with ink in glyph row 7 (descender row): gjpqy
+V3 overwrites in s1 (ink pixels, doubled rows): {'left': 56, 'right': 0, 'top': 242, 'bottom': 28}; by text row: [(('bottom', 15), 28), (('left', 1), 28), (('left', 15), 28), (('top', 0), 242)]
+V3 overwrites in s2 (ink pixels, doubled rows): {'left': 66, 'right': 28, 'top': 296, 'bottom': 28}; by text row: [(('bottom', 15), 28), (('left', 1), 28), (('left', 14), 10), (('left', 15), 28), (('right', 1), 14), (('right', 7), 14), (('top', 0), 296)]
+V3 overwrites in s3 (ink pixels, doubled rows): {'left': 56, 'right': 0, 'top': 226, 'bottom': 28}; by text row: [(('bottom', 15), 28), (('left', 1), 28), (('left', 15), 28), (('top', 0), 226)]
+variant 3, scenario s1: 326 glyph-ink pixels overwritten by the border (framebuffer pixels)
+variant 3, scenario s2: 418 glyph-ink pixels overwritten by the border (framebuffer pixels)
+variant 3, scenario s3: 310 glyph-ink pixels overwritten by the border (framebuffer pixels)
