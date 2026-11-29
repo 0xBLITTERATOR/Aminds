@@ -1,0 +1,29 @@
+R0573 Gate 4 - the repeated sitting S3a, second reading (boot 1)
+================================================================
+Dated 2026-11-29. Coordinating session (Opus 5.5). The board steps are Francesco's alone.
+
+Log: logs/r0573_s3a_f2.log (main checkout, root-owned, never committed), 75,616 B, sha256 c4fb72a13fd111a39c783ee3b43ccf980e66ddf18e9d985a83b9a7a6825fc564.
+Image: kernel8-r0573-s3a-f, sha256 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e (Gate 3b).
+
+His answers, as received (verbatim): "1.SI; 2.SI;3.SI; 4.si;5.si; 6. no, si blocca comunque dopo 3 righe e mezzo circa;7.SI; 8. spenta; 9. ANSI US"
+
+Answer 6. His "no" named the Shell's freeze ("si blocca comunque dopo 3 righe e mezzo circa"), which the investigation shows is guest-level and
+independent of the unplug (s3a_boot1_rerun_freeze.txt; his own retry: "Ho appena rifatto il test, la tastiera si blocca anche se non stacco e
+riattacco"). The sheet's answer 6 asks only whether the held key stops repeating at the unplug. The question put to him, verbatim:
+  "S3a avvio 1, risposta 6. La domanda 6 ("nessun tasto bloccato") del foglio chiede solo questo: tenendo premuto un tasto e STACCANDO la
+   tastiera, il tasto smette di ripetersi? Il blocco della Shell dopo circa 3 righe e mezzo di J è un'altra cosa: succede anche senza staccare
+   la tastiera, nasce dal software dell'Amiga, e sul PC si riproduce identico. Il log dice che allo stacco il rilascio del tasto è stato
+   mandato. Quando hai staccato la tastiera tenendo premuta la J, le J hanno smesso di comparire?"
+  options "a: sì, si sono fermate" / "b: no, continuavano" / "c: non lo so" (with their descriptions in the dialog).
+His answer: "a: sì, si sono fermate". Answer 6 is read as "si".
+
+The reader (read_s3a.py at bbb41290's parent tree, Gate 3b's), boot 1 only, with --a1..--a7 si, --a8 spento, --forma ANSI, --uart-drain 3091.05:
+BOOT 1 PASS (read_s3a_output_2_boot1.txt). S3A VERDICT INCOMPLETE: boot 2 (r0573_s3a_p2.log) not yet run.
+For the record, the same reader with --a6 no gives BOOT 1 FAIL (ANSWER-BLOCCATO) and nothing else: every log rule holds (I1-I6, drop 0,
+rule L 20 windows up to the menu's opening 0 violated, the swap in order with the sheet's sha256, 2 resets followed, stack 640 <= 4096, no dead,
+no FATAL/WARNING).
+
+Information rows: the Caps Lock light after the reset: spento (R-USB-KBD-LOCKRESET); the form factor ANSI (US); rule L after "menu opened"
+(never judged): 23 windows, worst lead_min_us -2501.
+
+Next: boot 2 (kernel8-r0573-s3a-p, log r0573_s3a_p2.log), his.
