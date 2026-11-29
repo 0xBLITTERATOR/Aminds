@@ -145,3 +145,46 @@ Nothing was run on a board; the sitting S3a is his.
   Q-HK6  "Mi dai la cifra del 'drain' della sonda UART di R0562 (cicli per riga) e il file da cui viene? Non e' nel repository: senza, HK6 resta NOT-REACHED (e' informazione)."
   Q-AMEND "Ratifichi le letture dell'amendamento A3 elencate al punto 8 (K7 in forma ancorata alla sezione, i conteggi K2/K8 per funzione dell'ELF, il bound K8 sul percorso che entra nel K range, il settimo livello
          del frozen view, M5, il limite 2 MiB), si o no?"
+
+14. GATE 3b (2026-11-29; Sonnet 5.5, a subagent of the coordinating session (Opus 5.5), rule 10: no deviation). Back to Gate 3 by his "a: correggo dentro R0573 (Recommended)" after S3a's first reading
+  (docs/gate4/s3a_reading_1.txt); spec section 21 N-8 is the dated note. Paths relative to releases/R0573_USB_Keyboard/. Nothing was run on a board.
+  14.1 THE ROOT CAUSE, CONFIRMED against the code and the two real logs (not only the coordinating session's reading). Core 3's STATUS attached frame (5 bytes) is published at mount, right after "[USBH]
+       boot start=1" (line 36 of r0573_s3a_f.log, 35 of the P log); hal_wait_cb (main.c:429) calls kbd_input_poll inside every UART TX wait of the boot's prints; ks_on_start's kbd_input_init (main.c:2790)
+       runs later and re-initialises g_bridge. The first status line of both boots: t=5 mnt=1/0 kbd_present=false kbd_packets=0 wire_rd=5; boot 1's last line after the step-f re-plug (a new attach frame, after the
+       init): present true, kbd_packets 573, wire_rd 2870, still wire_rd - 5 * packets = 5. The host reproduction (T-PREINIT a on d523b9ed): after init wire_rd 15, packets 0, present false. NOT corrected:
+       nothing of the coordinating session's account. ADDED: the UART image has the same drain-before-init order (unchanged: every default image stays as it is).
+       The P log in logs/ is NOT the one of the first reading (62,969 B, d00cb03d...): it is 147,980 B, sha256 7928d9a23cfc9aeaf2c8ace560d23df697e6548db1eaecc2a5fe25d4132f693f, a full 6.5-minute run
+       (t = 5..400); it carries the same signature. Asked of the coordinator: whether he re-ran boot 2 (information only; the F log is unchanged, aa3b032f...).
+  14.2 THE FIX (src/hal/rpi4/kbd_input.c, 14 added lines, ALL under AM_CORES_USB_KBD; no other file of src/ or include/): a static word g_wire_live (0), set as the LAST statement of kbd_input_init; the wire body
+       of kbd_input_poll keeps its ldar of kbw.wr, its plain load of kbr.rd, its bound of 16 and its stlr, and takes n = 0 while the word is 0 (nothing read, no stlr, wire_rd unmoved); am_disk_menu_host_step
+       keeps its place (last, always run). Why nothing else depends on being polled before the init: the sinks are not wired until the init (the bridge reads nothing it can deliver), the host step on the zero
+       menu is what every default image does before it, wire_rd is read only by ks_on_status (after the init). The bytes wait in the 512-byte ring; a ring that fills before the init is core 3's own hold and
+       drop (KB-6.6, KB-6.9), shown by T-PREINIT b. Compiled shape: kbd_input_poll 2144 -> 2428 B (540 -> 611 lines) in the keyboard image: the compiler hoists the flag test to the entry and duplicates the
+       inlined menu step on the flag-clear path; the flag-set path (every call after the init) gains one load and one compare. The image grew 2,048 B (1,059,228 -> 1,061,276): the 270 B pushed the
+       2 KiB-aligned handler blocks (fc_field, ks_cut, handle_* at 0x800 multiples) up by one step; only the keyboard images change.
+  14.3 THE TESTS, written first (commit 223b6b9d, before the code): tests/host/test_usbk_preinit.c (T-PREINIT, ctest r0573_preinit_a and _b, in verify's chain), one process a scenario. FAILING RUN on d523b9ed
+       (docs/gate3/base_fail/t_preinit_head_d523b9ed.txt): a 10 of 13 checks fail (wire_rd 15 packets 0 present false after init), b 5 of 406. On the fix: a 13 of 13, b 109 of 109. The readers
+       injections (tests/target/inject_s3a.py, 108 injections: 95 of Gate 3 unchanged in what they declare, on logs that now carry the guest's resets as the board prints them, plus 13 new: R-REWIND one, two and three
+       resets PASS, a log truly shorter than two minutes with a rewind INVALID (twice), a last segment short PASS, boot 2 with a reset PASS; R-PREINIT the pre-init-loss signature FAIL NOT-PRESENT, I3, I6 (boot 1, boot 2, and
+       the rows after the second reset); F38 on the log: no reset after the swap, and the reset before the selection, INVALID NO-RESET-AFTER-SWAP, a reset before and one after PASS). On d523b9ed's reader: 33
+       of 108 as declared, 75 wrong (docs/gate3/base_fail/inject_s3a_head_d523b9ed.txt); on the corrected reader: 108 of 108 (docs/gate3/s3a_injections.txt, the dated note and the rows). The fuzz of 400 good
+       logs (now with resets): PASS. test_usbk_filter.c sets the flag in its session start (it wires its own bridge). check_kbd_capture_order.sh has the source rows and a self-test (PASS).
+  14.4 MUTANTS (tests/host/mutate_usbkbd.sh, M85-M90; docs/gate3/mutants_3b.txt): M85 test removed KILLED (preinit a, b, capture_order); M86 set removed KILLED (cells, wire, preinit); M87 flag born set KILLED
+       (preinit); M88 set at the top of kbd_input_init KILLED (check_kbd_capture_order only: on the host it is equivalent, the board order is the source row); M89 test inverted KILLED; M90 a bound that lets the
+       attach frame through KILLED. 6 of 6; the ten argued survivors of Gate 3 are unchanged. Two runner faults found and fixed on the way (a wrong anchor, an #ifdef missing in a mutant's text) and one of the
+       scratch build (stale objects from git archive's mtimes: the baseline refused to go on, the build dir was emptied).
+  14.5 T-ID: build_identity_r0573.sh c9242d33 209913fa (docs/gate3/identity_record_3b.txt): R0573 IDENTITY PASS. The six default images (F, H, bootstrap, R0567 probe, core-0 probe, USB host) kernel8.img and ELF cmp-identical at
+       B and R; I1: F's kernel8.img sha256 6366562ab379e8d2... == kernel8-r0572-shipped.img, cmp-identical to the delivered file; I2 nm and T-DRAIN against the five Kickstart ELFs; the frozen view over 12 files, 0 failures.
+  14.6 THE ELF CHECKS on the new S3a-f ELF (docs/gate3/at4_3b/*.out): check_rpi4_boot_image 41, check_usb_worker U/K/X 23, --selftest 71, check_kbd_names 2 (+ selftest 7), check_kbd_drain D1-D5 (in the identity run, 5 PASS),
+       check_flip_worker 11, check_cores_board_structure 10, check_usbh_structure --elf 7, check_usbh_refusals 12, check_uart_overrun 12, check_input_integration 10, check_component_observation 23, the four frozen-view readers
+       30 / 19 / 10 / 7, check_den_worker 8 PASS 1 FAIL (the CARRIED F-1, as at Gate 3): every figure as at Gate 3. check_usbhid_move.sh M5 FAILED on the new test target (its list names R0573's host targets): amended by
+       name (test_usbk_preinit added, R0566's script), 8 PASS and the self-test 18 of 18. No expected figure was changed otherwise.
+  14.7 THE HOT LOOP (docs/gate3/hotloop_r0573_3b.txt): every hot symbol (enter_one_cck.part.0, .constprop.0, .lto_priv.0, am_bus_cpu_cycle, am_bus_instruction_boundary.constprop.0, guest_run_kickstart.constprop.0,
+       ks_field.lto_priv.0) has the same size and line count in the host-only and host+keyboard images and 2 masked-differing lines (as Gate 3); kbd_input_poll 2144 -> 2428 B (14.2). check_cck_structure.sh --verify
+       (the OFF F against R0572's base) is a step of verify's chain; the OFF F is the shipped image bit for bit (14.5), so SC1 and SC2 read SAME by construction.
+  14.8 THE REAL LOGS RE-READ (docs/gate3/s3a_reread_old_logs_3b.txt; the run sheet's command, his answers a1-a7 si, a8 nd, ANSI, --uart-drain 3091.05): exit 1, S3A VERDICT FAIL. BOOT 1 is now a COMPLETE boot
+       (56 status lines in three segments t = 5..110, 5..125, 5..45, two resets followed, boot length 280 s, rule L 10 windows 0 violated, swap in order, 2 guest resets read from the REWOUND lines): FAIL on I3 (from t=5,
+       wire_rd - 5 * packets = 5) and I6; NOT-PRESENT does NOT fire for boot 1 because its last line (t=45 of the last segment) comes after the step-f re-plug: kbd_present true; the first reading's NOT-PRESENT for boot 1
+       was boot 2's. BOOT 2 (the present 147,980 B log): FAIL NOT-PRESENT, I3 and I6, the probe's drain slot median 2,600.7 cycles a line against 3,091.05 (HK6 CONFIRMED, information). This is the expected and correct
+       reading of the old images.
+  14.9 IMAGES, RUN SHEET: see section 15 (filled after the verify).

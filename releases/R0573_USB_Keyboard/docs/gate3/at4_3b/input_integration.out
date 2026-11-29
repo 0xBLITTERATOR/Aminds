@@ -1,0 +1,11 @@
+=== Checking the keyboard reaches the guest (R0470, C1-C4) ===
+  [PASS] ks_on_start: init, then bind to g_machine.chipset.cia_a, then kbd_input_init
+  [PASS] nothing sits between the init and the bind
+  [PASS] ks_field: the governor first and complete, then the poll, then the port's field-closing boundary (the tick, R0520)
+  [PASS] exactly one run call passes ks_field (the Kickstart stage)
+  [PASS] the other three run calls still pass gov_field_paced untouched
+  [PASS] AM_KS_FIELD_US is 19967 us
+  [PASS] its comment derives it from AM_TIMING_CCK_PER_FRAME_PAL and AM_TIMING_CCK_HZ_PAL
+  [PASS] ks_on_status prints the four keyboard diagnostic fields
+  [PASS] they are read through kbd_input_bridge(), the bridge the poll feeds
+  [PASS] the keyboard is bound, polled and ticked, and nothing else moved

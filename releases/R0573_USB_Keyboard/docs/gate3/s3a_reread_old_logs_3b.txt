@@ -1,0 +1,292 @@
+R0573 Gate 3b: the corrected reader (read_s3a.py of 209913fa) on S3a's two REAL logs (logs/r0573_s3a_f.log sha256 aa3b032f..., 94,675 B; logs/r0573_s3a_p.log as it stands now: 147,980 B, sha256 7928d9a2... NOT the one of the first reading, see docs/gate3_record.txt section 14), the run sheet's command, his answers (a1-a7 si, a8 nd, ANSI)
+  STATUS lines 56 (t = 5..110, 5..125, 5..45 s), with a kb snapshot 56, without (torn or none) 0
+  RESETS 2 reset(s) followed (REWOUND lines), 3 segment(s), boot length 280 s
+  KB  rep=554 short=0 edge=575 fr=574 drop=0 hold=0 idle=2/0/0 prot=2/0/0 led=6/6/0/0/0 mnt=2/1 skip=0 kbwr=2870 wr=2870 rd=2870
+  RULE-L 10 windows up to the menu's opening: 0 violated
+  SWAP request, load (sha256 ff2ad815c3a5f2a0...) and insert of Wb13_Shell_R0573.adf: in order, 4 request(s) in all
+  FAIL-ROW I3: t=5: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=10: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=15: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=20: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=25: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=30: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=35: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=40: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 285 packets 56)
+  FAIL-ROW I3: t=45: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 355 packets 70)
+  FAIL-ROW I3: t=50: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 355 packets 70)
+  FAIL-ROW I3: t=55: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 360 packets 71)
+  FAIL-ROW I3: t=60: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 360 packets 71)
+  FAIL-ROW I3: t=65: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 405 packets 80)
+  FAIL-ROW I3: t=70: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 420 packets 83)
+  FAIL-ROW I3: t=75: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 420 packets 83)
+  FAIL-ROW I3: t=80: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 430 packets 85)
+  FAIL-ROW I3: t=85: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 430 packets 85)
+  FAIL-ROW I3: t=90: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 460 packets 91)
+  FAIL-ROW I3: t=95: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 490 packets 97)
+  FAIL-ROW I3: t=100: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 495 packets 98)
+  FAIL-ROW I3: t=105: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 700 packets 139)
+  FAIL-ROW I3: t=110: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 835 packets 166)
+  FAIL-ROW I3: t=5 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 870 packets 173)
+  FAIL-ROW I3: t=10 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 870 packets 173)
+  FAIL-ROW I3: t=15 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 870 packets 173)
+  FAIL-ROW I3: t=20 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 870 packets 173)
+  FAIL-ROW I3: t=25 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 870 packets 173)
+  FAIL-ROW I3: t=30 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 1070 packets 213)
+  FAIL-ROW I3: t=35 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 1290 packets 257)
+  FAIL-ROW I3: t=40 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 1450 packets 289)
+  FAIL-ROW I3: t=45 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 1695 packets 338)
+  FAIL-ROW I3: t=50 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 1860 packets 371)
+  FAIL-ROW I3: t=55 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 1960 packets 391)
+  FAIL-ROW I3: t=60 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2020 packets 403)
+  FAIL-ROW I3: t=65 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2070 packets 413)
+  FAIL-ROW I3: t=70 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2175 packets 434)
+  FAIL-ROW I3: t=75 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2220 packets 443)
+  FAIL-ROW I3: t=80 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2420 packets 483)
+  FAIL-ROW I3: t=85 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2600 packets 519)
+  FAIL-ROW I3: t=90 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2600 packets 519)
+  FAIL-ROW I3: t=95 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2600 packets 519)
+  FAIL-ROW I3: t=100 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2600 packets 519)
+  FAIL-ROW I3: t=105 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2600 packets 519)
+  FAIL-ROW I3: t=110 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2600 packets 519)
+  FAIL-ROW I3: t=115 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2605 packets 520)
+  FAIL-ROW I3: t=120 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2740 packets 547)
+  FAIL-ROW I3: t=125 (after reset 1): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2740 packets 547)
+  FAIL-ROW I3: t=5 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2775 packets 554)
+  FAIL-ROW I3: t=10 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2775 packets 554)
+  FAIL-ROW I3: t=15 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2775 packets 554)
+  FAIL-ROW I3: t=20 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2850 packets 569)
+  FAIL-ROW I3: t=25 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2855 packets 570)
+  FAIL-ROW I3: t=30 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2855 packets 570)
+  FAIL-ROW I3: t=35 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2855 packets 570)
+  FAIL-ROW I3: t=40 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2870 packets 573)
+  FAIL-ROW I3: t=45 (after reset 2): wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 2870 packets 573)
+  FAIL-ROW I6: t=10: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=15: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=20: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=25: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=30: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=35: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=40: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=45: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=50: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=55: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=60: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=65: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=70: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=75: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=80: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=85: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=90: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=95: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=100: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=105: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=110: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=5 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=10 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=15 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=20 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=25 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=30 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=35 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=40 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=45 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=50 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=55 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=60 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=65 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=70 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=75 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=80 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=85 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=90 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=95 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=100 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=105 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=110 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=115 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=120 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=125 (after reset 1): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=5 (after reset 2): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=10 (after reset 2): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=15 (after reset 2): kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  INFORMATION: 4 swap requests; the last one is read: Wb13_Shell_R0573.adf; XENON.ADF; Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf; Wb13_Shell_R0573.adf
+  INFORMATION: 2 guest reset(s) read from the REWOUND lines (the image prints one per reset, guest.c:1202); the order 'a reset follows the swap' is read from them (F38); his a2 says the Shell came
+  INFORMATION: LED after the reset: nd (R-USB-KBD-LOCKRESET)
+  INFORMATION: the keyboard's form factor: ANSI (D5, F39: the log cannot show it)
+  INFORMATION: rule L after 'menu opened' (never judged): 46 windows, worst lead_min_us -2547
+BOOT 1 FAIL (I3: t=5: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0))
+  STATUS lines 80 (t = 5..400 s), with a kb snapshot 80, without (torn or none) 0
+  KB  rep=48 short=0 edge=48 fr=49 drop=0 hold=0 idle=1/0/0 prot=1/0/0 led=1/1/0/0/0 mnt=1/0 skip=0 kbwr=245 wr=245 rd=245
+  PROBE drain slot, 75 windows (t >= 30): median 2600.7 cycles a line, median 663.3 cycles a call, max call 47179 cycles
+  FAIL-ROW NOT-PRESENT: kbd_present false on the last status line (t=400)
+  FAIL-ROW I3: t=5: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=10: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=15: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=20: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=25: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=30: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=35: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=40: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 5 packets 0)
+  FAIL-ROW I3: t=45: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 55 packets 10)
+  FAIL-ROW I3: t=50: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=55: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=60: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=65: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=70: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=75: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=80: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=85: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=90: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=95: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=100: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=105: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=110: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=115: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=120: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=125: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=130: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=135: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=140: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=145: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=150: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 155 packets 30)
+  FAIL-ROW I3: t=155: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 195 packets 38)
+  FAIL-ROW I3: t=160: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=165: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=170: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=175: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=180: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=185: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=190: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=195: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=200: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=205: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=210: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=215: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=220: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=225: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=230: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=235: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=240: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=245: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=250: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=255: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=260: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=265: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=270: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=275: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=280: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=285: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=290: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=295: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=300: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=305: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=310: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=315: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=320: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=325: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=330: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=335: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=340: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=345: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=350: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=355: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=360: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=365: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=370: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=375: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=380: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=385: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=390: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 215 packets 42)
+  FAIL-ROW I3: t=395: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 220 packets 43)
+  FAIL-ROW I3: t=400: wire_rd - 5 * kbd_packets = 5 outside 0..4 (wire_rd 245 packets 48)
+  FAIL-ROW I6: t=10: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=15: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=20: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=25: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=30: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=35: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=40: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=45: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=50: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=55: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=60: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=65: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=70: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=75: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=80: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=85: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=90: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=95: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=100: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=105: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=110: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=115: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=120: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=125: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=130: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=135: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=140: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=145: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=150: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=155: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=160: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=165: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=170: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=175: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=180: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=185: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=190: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=195: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=200: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=205: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=210: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=215: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=220: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=225: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=230: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=235: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=240: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=245: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=250: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=255: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=260: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=265: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=270: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=275: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=280: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=285: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=290: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=295: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=300: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=305: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=310: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=315: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=320: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=325: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=330: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=335: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=340: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=345: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=350: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=355: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=360: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=365: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=370: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=375: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=380: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=385: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=390: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+  FAIL-ROW I6: t=395: kb_mount - kb_unmount = 1 but kbd_present = False, stable on the next line too
+BOOT 2 FAIL (NOT-PRESENT: kbd_present false on the last status line (t=400))
+HYPOTHESES
+  HK1 CONFIRMED   (boot 1) kb_prot ok 2, rep 554
+  HK2 CONFIRMED   (boot 1) kb_led_ok 6 and his 'il LED segue si'
+  HK3 CONFIRMED   (boot 1) kb_rep 554, kb_short 0
+  HK4 NOT-REACHED (boot 1) no answer, or the identities failed first
+  HK5 CONFIRMED   (boot 1) stk max 640 <= 4096, no dead
+  HK6 CONFIRMED   (boot 2) drain 2600.7 cycles a line against R0562's UART figure 3091.05 (information)
+  HK7 CONFIRMED   (boot 1) 10 windows up to menu opened, lead_min_us >= -5000, throttled 0
+  HK8 CONFIRMED   (boot 1) his 'usata si' and 'nessun tasto bloccato si'
+  HK9 CONFIRMED   (boot 1) kb_unmount 1, 1 gone detach record(s), dm_orphan 0, his 'nessun tasto bloccato si'
+  HK10 NOT-REACHED (boot 1) his D3 a: P6 reads it; shown on the host by T-WIRE
+S3A VERDICT FAIL

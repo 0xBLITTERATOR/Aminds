@@ -1,0 +1,26 @@
+R0573 Gate 3b (2026-11-29): the three mutant runs of M85-M90 (mutate_usbkbd.sh; run 1 at 209913fa with the ELF killers; M86 and M88 had wrong anchors/ifdef in the mutant text, fixed in the runner, re-run host-only; the scratch host build dir was emptied before each re-run because git archive's old mtimes left stale objects: the baseline said so, FAIL, and the run refused to go on)
+=== mutate_usbkbd.sh: scratch tree /home/francesco/aminds-build/r0573-mut/tree (209913fa + R0573's tests/ of the working tree), host build /home/francesco/aminds-build/r0573-mut/hb, image build /home/francesco/aminds-build/r0573-mut/eb ===
+  baseline host   PASS
+  baseline image  PASS
+  M85   KILLED by r0573_preinit_a   [kbd_input_poll: the init flag not tested (the wire is read before kbd_input_init)]
+        all killers: r0573_preinit_a, r0573_preinit_b, check_kbd_capture_order
+  M86   VACUOUS  kbd_input_init: the flag never set (the wire is never read): VACUOUS (0 matches of '    g_wire_live = 1u;\n}\n' in src/hal/rpi4/kbd_input.c)
+  M87   KILLED by r0573_preinit_a   [the flag born set (set early: live from the start)]
+        all killers: r0573_preinit_a, r0573_preinit_b
+  M88   VACUOUS  the flag set at the top of kbd_input_init (not last): VACUOUS (0 matches of '    g_wire_live = 1u;\n}\n' in src/hal/rpi4/kbd_input.c)
+  M89   KILLED by r0573_cells   [the flag test inverted (the wire is read only before the init)]
+        all killers: r0573_cells, r0573_wire, r0573_wire_filter, r0573_preinit_a, r0573_preinit_b, check_kbd_capture_order
+  M90   KILLED by r0573_preinit_a   [the flag test lets the first call through (n = 0 only from the second poll: the bound removed from the test)]
+        all killers: r0573_preinit_a, r0573_preinit_b, check_kbd_capture_order
+mutants run: 6; killed: 4/6; survivors: none; vacuous: ['M86', 'M88']
+=== mutate_usbkbd.sh: scratch tree /home/francesco/aminds-build/r0573-mut/tree (209913fa + R0573's tests/ of the working tree), host build /home/francesco/aminds-build/r0573-mut/hb, image build /home/francesco/aminds-build/r0573-mut/eb ===
+  baseline host   PASS
+  M86   KILLED by r0573_cells   [kbd_input_init: the flag never set (the wire is never read)]
+        all killers: r0573_cells, r0573_wire, r0573_preinit_a, r0573_preinit_b, check_kbd_capture_order
+  M88   VACUOUS  the flag set at the top of kbd_input_init (not last): the host build fails (a mutant that does not compile kills nothing)
+mutants run: 2; killed: 1/2; survivors: none; vacuous: ['M88']
+=== mutate_usbkbd.sh: scratch tree /home/francesco/aminds-build/r0573-mut/tree (209913fa + R0573's tests/ of the working tree), host build /home/francesco/aminds-build/r0573-mut/hb, image build /home/francesco/aminds-build/r0573-mut/eb ===
+  baseline host   PASS
+  M88   KILLED by check_kbd_capture_order   [the flag set at the top of kbd_input_init (not last)]
+        all killers: check_kbd_capture_order
+mutants run: 1; killed: 1/1; survivors: none; vacuous: none
