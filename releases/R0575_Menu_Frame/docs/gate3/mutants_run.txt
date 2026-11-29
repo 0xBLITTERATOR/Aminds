@@ -1,0 +1,36 @@
+  [KILLED] M1 AM_FB_PANEL_BORDER 1 (the assert)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M2 AM_FB_PANEL_MARGIN 4 (the assert)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M3 AM_FB_PANEL_TOP 128 (the assert and T-FR-GEOM)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M4 the frame in the bar's colour (the literal pin)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M5 the frame in the background colour  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M24 AM_FB_PANEL_TOP odd (the assert)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M31 AM_FB_PANEL_BORDER 3 (odd: a stored row is two rows)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M32 AM_FB_PANEL_COLS 77 (the width assert)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M33 AM_FB_PANEL_MARGIN 5  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M34 AM_FB_PANEL_TEXT_H 240  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M6 text row 0 omits the top border row  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (640 bytes differ; first at index row 0 co
+  [KILLED] M7 text row 15 omits the bottom border row  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (640 bytes differ; first at index row 135 
+  [KILLED] M8 the margin rows without their border columns  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (24 bytes differ; first at index row 1 col
+  [KILLED] M9 the right border columns omitted  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (268 bytes differ; first at index row 1 co
+  [KILLED] M10 the left border columns omitted  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (268 bytes differ; first at index row 1 co
+  [KILLED] M11 a margin column written as the frame  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (804 bytes differ; first at index row 1 co
+  [KILLED] M12 the text at column 0 (the margin lost)  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (18441 bytes differ; first at index row 4 
+  [KILLED] M13 a bar row painting into the margin  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (32 bytes differ; first at index row 4 col
+  [KILLED] M14 a rule row painting over the margin  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (56 bytes differ; first at index row 20 co
+  [KILLED] M15 AM_DM_COLS left 80 with AM_FB_PANEL_COLS 78 (the host twin of main.c's assert)  <- run_fr_tests: [FAIL] the twin
+  [KILLED] M16 the count's right edge left at 78 in the first composer shape (EXT)  <- run_fr_tests:   [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pin
+  [KILLED] M17 the same in the non-EXT shape  <- run_fr_tests:   [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pin
+  [KILLED] M18 the cut rule off by one  <- run_fr_tests:   [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pin
+  [KILLED] M19 a list row's name column 3 (non-EXT shape)  <- run_fr_tests:   [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pin
+  [KILLED] M20 the mark dropped by the cut  <- run_fr_tests:   [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pin
+  [KILLED] M21 the renderer's cell loop at a literal 80  <- run_fr_tests: [FAIL] build (new)
+  [KILLED] M22 the line function's H spelled 256  <- run_panel_tests:   [FAIL] open geo=0 lace=0 parity=0 mode=0: vpos 233 units 908: the panel's 2 row(s) hold 
+  [KILLED] M23 px0 computed for 656  <- run_panel_tests:   [FAIL] open geo=0 lace=0 parity=0 mode=0: vpos 107 units 908: every byte outside the pan
+  [KILLED] M25 a text row's draw writing a byte past its owned index rows  <- run_fr_tests:   [FAIL] text row 0, buffer 0: draws index rows 0..11 whole (0 unwritten) and nothing else
+  [KILLED] M27 set_row copying 80 cells into the 78-wide array  <- run_fr_tests: [FAIL] build (new)
+  [KILLED] M28 fits tests height > TOP + H instead of >=  <- run_fr_tests:   [FAIL] fits for margin 16, width 672, height 392 is 1 (px0 16)  (line 141)
+  [KILLED] M29 text row 0 owning only its own 8 index rows (the top frame never drawn)  <- run_fr_tests:   [FAIL] scenario 0: buffer 0 equals the oracle (652 bytes differ; first at index row 0 co
+  [KILLED] M30 am_fb_panel_show not marking both stale masks full  <- run_fr_tests:   [FAIL] blank: buffer 1 equals the oracle (1816 bytes differ; first at index row 0 column
+  [N/A] M26 (a span accepted with c1 = 79 and drawn in the margin): the renderer has no span clamp to mutate, and the composer never produces c1 > 78 (T-FR-ROWS (b), (c) read every span against the pinned composer's)
+mutate_r0575: 33 mutants, 33 killed, 0 survived (M26 not applicable)
+mutate_r0575: PASS

@@ -1,6 +1,6 @@
 # R0575 - The F12 menu's margin and border (R-XD-FRAME; External Drives P4)
 
-**Status (2026-11-29): Gate 1 DRAFT REVISION 3 after the blind Gate 2 attempts 1 and 2** (both PASS WITH CONDITIONS, no blocking: `docs/gate2/blind_review_1.md` at `85cd6a37`, `blind_review_2.md` at `af8d5571`; every item disposed in `docs/gate2/response_1.md` and `response_2.md`; `docs/gate2/mechanical_check.md`). Gate 0 DONE; his Gate 0 answers (`docs/gate0/risposte.md`: variant 1, the border white, the margin 6 pixels) and Gate 1 answers (`docs/gate1/risposte.md`: no option, two boots) are RECORDED; the rule-L figure in his Domanda 2 text was wrong (a menu-closed window) and is corrected in `docs/gate1/risposte.md`. Texts at revision 3: `docs/adr_0086_a5_draft.txt` (ADR-0086 Amendment A5; A4 is R0573's), `specs/menu_frame.txt`, `docs/gate1/sitting_plan.txt`. **Next: his ratification** (`docs/gate2/ratifica.txt`), then Gate 3 after R0573's freeze-merge.
+**Status (2026-11-30): Gate 3 DONE on the host** (`docs/gate3_record.txt`): ADR-0086 A5 RATIFIED 2026-11-29 ("a: ratifico, due avvii (Recommended)") and PLACED after R0573's merge; the tests first (failing on the base), the code, 33 mutants killed, T-ID PASS on F and H, the images without the menu cmp-identical to the base, check_cck_structure.sh --verify PASS, the full verify VERIFY_EXIT=0 with 35,487 [PASS]; the sitting image (`kernel8-r0575-f`, built twice identical) and the run sheet (`docs/gate3/run_sheet_r0575_it.txt`) are ready, NOT delivered; **next: the sitting (two boots), his alone**. Earlier: Gates 0-2 DONE (his answers `docs/gate0/risposte.md`, `docs/gate1/risposte.md`, the ratification `docs/gate2/risposte.md`).
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), a fourth phase confirmed by him 2026-11-29 ("a: R-XD-FRAME (Recommended)", `docs/gate0/risposte.md`). Branch `r0575-gate0`.
 
@@ -19,7 +19,7 @@ His words of 2026-11-27: "vorrei però che il menu F12 avesse un piccolo margine
 | 0 | facts, three variants previewed on the PC, questions | DONE 2026-11-29 |
 | 1 | this document, ADR-0086 A5 draft (A4 is R0573's, ratified), spec, sitting plan; his two Gate 1 answers recorded | DRAFT REVISION 2 2026-11-29 |
 | 2 | blind review, his ratification | attempt 1 DONE 2026-11-29: PASS WITH CONDITIONS C-1..C-10, N-1..N-5, all disposed; mechanical check; his ratification next (`docs/gate2/ratifica.txt`) |
-| 3 | tests then code, host | after R0573's freeze-merge; rebase on `main` |
+| 3 | tests then code, host | DONE 2026-11-30 (`docs/gate3_record.txt`) |
 | 4 | a short sitting, his alone | - |
 | 5 | freeze, merge | - |
 
