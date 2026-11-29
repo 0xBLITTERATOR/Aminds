@@ -117,7 +117,12 @@ Nothing was run on a board; the sitting S3a is his.
   shell metacharacters removed from every R0573 echo line of the verify chain; they are text, not a test).
   ATTEMPT 4 (clone of 5dff8de7; log r0573-verify4.log): 34,853 [PASS], then R0543's mutation runner: "the unmutated copy fails check_cores_default.sh: ['CD1']": its scratch copy lists each layer's declared
   directory and did not copy R0573's. FIXED where it lives (R0543's mutate_default_flip.sh and, same list, R0536's mutate_smp_bar.sh, amended by name as R0572's Gate 3 did for its layer); both run: killed.
-  ATTEMPT 5: see below (written when it ends).
+  AUDIT between attempts 4 and 5 (the coordinating session's instruction: every script that copies or lists the tree's directories for a fixed list lacking R0573's paths): grep over the repository for the
+  declared-directory lists and tree copies: users of the layers: tests/r0542_frozen_view.py and tests/check_cores_default.sh (amended at AT-4), releases/R0567 check_usbp_structure.sh (amended, attempt 1),
+  R0568 check_usbh_structure.sh (amended at AT-4), R0543 mutate_default_flip.sh and R0536 mutate_smp_bar.sh (amended, attempt 4); NOT amended, with the reason: R0568's mutate_usbh.sh and R0567's mutate_usbp.sh
+  (registered r0568_mutants / r0567_mutants, outside the verify chain, they patch mmu.c's declared patches of their own releases and read nothing of R0573); the scripts after R0543's mutants in verify's
+  chain (mutate_observation_7d, R0546's runners, mutate_flip_rules (it excludes every declared directory), R0550's, the storage and FatFs checks) name no layer and copy no per-release declared directory.
+  Their run is attempt 5's own tail. ATTEMPT 5: see below (written when it ends).
 
 13. OPEN QUESTIONS FOR FRANCESCO (exact wording; none stops Gate 3)
   Q-I6  "La verifica I6 della specifica (KB-13.5), come e' scritta, darebbe FAIL a una tastiera sana subito dopo lo scollegamento: il lettore la valuta solo quando la riga dopo ha gli stessi mount, unmount e
