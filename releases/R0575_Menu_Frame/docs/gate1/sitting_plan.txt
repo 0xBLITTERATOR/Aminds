@@ -1,4 +1,4 @@
-R0575 - PIANO DELLA SEDUTA (due avvii, una sola immagine) - REVISIONE 2 (dopo il Gate 2 cieco, 2026-11-29)
+R0575 - PIANO DELLA SEDUTA (due avvii, una sola immagine) - REVISIONE 3 (dopo i Gate 2 ciechi 1 e 2, 2026-11-29)
 
 BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento A5 dell'ADR-0086 e dopo che R0573 è unito a main;
 il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda e sul Pi sono tuoi: io non collego,
@@ -28,8 +28,8 @@ probe. Il PC decide tutto il resto: le costanti e le loro verifiche, ogni pixel 
    2    | la stessa immagine            | r0575_c2_f_spooky.log     | SCHEDA COME L'AVVIO 1. Nel drive una COPIA di Spooky Town.
         |                               |                           | (Questo avvio c'è: la tua risposta "a: due, Workbench e Spooky".)
         |                               |                           | Accendi.
-        |                               |                           | Verso il trentesimo secondo (come nella tua seduta di R0572,
-        |                               |                           | avvio 1: t = 30-50) premi F12; con il menu aperto premi F2, F3,
+        |                               |                           | Verso il trentesimo secondo (come nel piano di R0572, avvio 1:
+        |                               |                           | t = 30-50) premi F12; con il menu aperto premi F2, F3,
         |                               |                           | F4, F1, un tasto al secondo circa; poi F12 per chiudere. Lascia
         |                               |                           | andare la demo fino in fondo e spegni. TU GUARDI: "la demo come
         |                               |                           | sempre, senza rallentamenti né crepitii si/no"; "il bordo si
@@ -39,7 +39,9 @@ probe. Il PC decide tutto il resto: le costanti e le loro verifiche, ogni pixel 
         |                               |                           | criterio, il limite, non l'aumento (circa 23 us a quadro: una
         |                               |                           | lettura a finestre non lo vede). Accanto stampa, come informazione,
         |                               |                           | la lettura di R0572, avvio 1, sulla stessa immagine di serie: 75
-        |                               |                           | finestre, peggiore -2.375 us (menu aperto una volta a t = 30-50);
+        |                               |                           | finestre; il menu fu aperto dal campo 1887 al 2789 (t circa 38-56);
+        |                               |                           | con il menu aperto il peggiore fu -1.073 us (t = 40); il peggiore
+        |                               |                           | della corsa, -2.375 us a t = 110, era a menu CHIUSO;
         |                               |                           | e quella di R0564, avvio 4: con il menu aperto -1.173 us a t = 35
         |                               |                           | e -1.756 us a t = 40; il peggiore di quella corsa, -3.106 us a
         |                               |                           | t = 120, era a menu CHIUSO. Una finestra oltre il limite: la

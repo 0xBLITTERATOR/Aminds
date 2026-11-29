@@ -35,3 +35,5 @@ ADR = `docs/adr_0086_a5_draft.txt` (A5); spec = `specs/menu_frame.txt`; plan = `
 - N-1 changes the design the blind reviewer was given; the reviewer's own alternative was adopted, so the amended A5.3 and spec 3 are new text for the mechanical check.
 - C-5: the answer to his Domanda 1 a (no option) stands; what changes is that the ratification sheet states its cost to A3.12.
 - The C-4 correction is also recorded where he answered (docs/gate1/risposte.md), with a statement that the error could not have changed his choice and what he can still ask for (a single boot).
+
+*(2026-11-29, Gate 2 attempt 2: C-4's row above gave R0572's boot 1 as a menu-open baseline ("worst -2,375 us, 2,625 us left"); -2,375 us is t = 110, a menu-CLOSED window; the open worst is -1,073 us at t = 40 (response_2.md C2-1). C-7's row said 159 lines over 14 files; the inventory holds 157 candidate lines in 16 files (N2-4). Fixed, not worked around.)*

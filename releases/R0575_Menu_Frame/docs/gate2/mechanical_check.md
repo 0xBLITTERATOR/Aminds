@@ -134,3 +134,47 @@ The two FAILs are not defects: the sitting plan (Italian, his table) prints the 
 
 ## 6. Result
 All arithmetic PASS; all citations PASS after the two corrections above; no stale text found. One residual for Gate 3, stated in the spec: the sizeof figure is from a mirror (8.1), and the T-ID base for H is the H image built at the base commit (12.1), to be built then.
+
+---
+
+# Revision 3 (after Gate 2 attempt 2): mechanical check of the changed lines (appended 2026-11-29)
+
+By the drafting session again (not blind). Scope: the changed lines of `docs/adr_0086_a5_draft.txt`, `specs/menu_frame.txt`, `docs/gate1/sitting_plan.txt`, `docs/gate1/risposte.md`, `domande.md`, `question_check_gate1.txt`, `docs/gate2/ratifica.txt`, `R0575_Menu_Frame.md`, `response_1.md`'s dated note, `response_2.md`.
+
+## 7. Arithmetic and log facts (redone)
+```
+[PASS] open margins: 5000-1756=3244; 5000-1073=3927; closed run worst 5000-2375=2625
+[PASS] shares of 3244: copy 0.71 %, worst field 1.42 %
+[PASS] shares of 3927: copy 0.59 %, worst field 1.17 %
+[PASS] shares of 2625: copy 0.88 %, worst field 1.75 %
+[PASS] shares stated: 3244 -> 0.7/1.4; 3927 -> 0.6/1.2; 2625 -> 0.9/1.8
+[PASS] D4.6 share restated: 181/2454=7.4 %, 398/2454=16.2 % (7.4-16.2); old 170/2454=6.9, 375/2454=15.3
+[PASS] open interval: frame 1887 between 1747 (t=35) and 1997 (t=40): t = 35 + 5*(1887-1747)/250 = 37.8; 2789 between 2745 (t=55) and 2995 (t=60): t = 55.9
+[PASS] non-EXT sizeof 165,248 -> 175,488 = +10,240 = 160 x 64; EXT +10,176 = 159 x 64
+[PASS] 12.3 (iv): N last cell 77 of 78 and O 79 of 80; N post cells 78-lq..77, O 80-lq..79 (lq 0 and 10)
+[PASS] 12.3 (iv): name bytes N 75/65, O 77/67
+[PASS] inventory: 157 candidate lines, 16 files, 159 file lines (counted by grep -c and uniq in this session)
+```
+
+## 8. Citations and log lines (re-opened)
+```
+[PASS] logs/r0572_c1_f_spooky.log:150 has 'menu opened at field 1887'
+[PASS] logs/r0572_c1_f_spooky.log:155 has 'menu closed at field 2789'
+[PASS] logs/r0572_c1_f_spooky.log:149 has 't=35s frame=1747'
+[PASS] logs/r0572_c1_f_spooky.log:151 has 't=40s frame=1997'
+[PASS] logs/r0572_c1_f_spooky.log:154 has 't=55s frame=2745'
+[PASS] logs/r0572_c1_f_spooky.log:156 has 't=60s frame=2995'
+[PASS] releases/R0572_External_Drives_Menu/docs/gate4_record.txt:67-68 has "t about 37-56 s" (the cite is the two-line sentence)
+[PASS] releases/R0572_External_Drives_Menu/docs/gate5_freeze.txt:44 has '-2,375'
+[PASS] releases/R0572_External_Drives_Menu/docs/gate5_freeze.txt:43 has 'DIFFERS'
+[PASS] releases/R0564_Disk_Menu/docs/gate5_freeze.md:35 has 'the same kernel as boot 1'
+```
+Also re-run in this session: `rule_l_reader.py` on `logs/r0572_c1_f_spooky.log` (75 windows; t = 35 -1,805, t = 40 -1,073, t = 45 825, t = 50 4,569, t = 55 3,236, t = 60 60, t = 110 -2,375; the other windows outside the open interval) and on `logs/r0564_c4_f_spooky_menu.log` (77 windows; t = 35 -1,173, t = 40 -1,756, t = 120 -3,106); the menu lines of both logs (R0564: opened 1502, closed 2557; R0572: opened 1887, closed 2789).
+The window t = 35 of R0572's boot 1 (-1,805 us) lies before the menu opened (t about 37.8): a closed window, and not used.
+
+## 9. Stale-text sweep
+`grep` over the six texts for "2,625", "2.625", "t = 30-50", "probe-era", "159 lines", "both buffers", "10,208", "1,894": every remaining hit is (a) a labelled conservative reference or the plan's intended place, (b) a dated correction, or (c) the +10,208 B member sum (kept, with the sizeof figures beside it). The sheet, the ADR (Context 7, A5.7), the spec (7.4, 10.1) and the plan (boot 2) give the same R0572 reading: open from field 1887 to 2789, open worst -1,073 us at t = 40, run worst -2,375 us at t = 110 closed.
+
+## 10. Result
+All new arithmetic PASS; all new citations PASS (the gate4_record cite is the two-line sentence at :67-68); no stale text found.
+
