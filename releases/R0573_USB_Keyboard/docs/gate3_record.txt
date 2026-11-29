@@ -113,7 +113,9 @@ Nothing was run on a board; the sitting S3a is his.
   the AT-4 sweep had not run it. FIXED where it lives (R0567's check amended by name, as R0568's check_usbh_structure.sh was): PASS. grep shows these three files are the only users of the layers.
   ATTEMPT 2 (clone of 48c586f2; log r0573-verify2.log): 34,699 [PASS] and then /bin/sh "Unterminated quoted string" in verify's COMMAND chain: an APOSTROPHE in one of R0573's own echo texts (core 3's, wire's), the
   known failure of R0565's attempt 1 (r0565-verify.attempt1-apostrophe.log). FIXED (the apostrophes removed from R0573's echo lines). Everything before it passed.
-  ATTEMPT 3: see below (written when it ends).
+  ATTEMPT 3 (clone of c500eed8; log r0573-verify3.log): 34,785 [PASS], T-KBD 44 of 44, then /bin/sh "Syntax error: word unexpected" at the next echo: parentheses in R0573's own echo text. FIXED (the
+  shell metacharacters removed from every R0573 echo line of the verify chain; they are text, not a test).
+  ATTEMPT 4: see below (written when it ends).
 
 13. OPEN QUESTIONS FOR FRANCESCO (exact wording; none stops Gate 3)
   Q-I6  "La verifica I6 della specifica (KB-13.5), come e' scritta, darebbe FAIL a una tastiera sana subito dopo lo scollegamento: il lettore la valuta solo quando la riga dopo ha gli stessi mount, unmount e
