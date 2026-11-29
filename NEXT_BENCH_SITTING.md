@@ -1,4 +1,19 @@
-# Cosa serve da Francesco — 2026-11-29: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-30: la seduta di R0575 (la cornice del menu F12), due avvii, una sola immagine
+
+**Il foglio completo** è `releases/R0575_Menu_Frame/docs/gate3/run_sheet_r0575_it.txt`, sul ramo `r0575-gate0` (worktree `/home/francesco/aminds-build/r0575-gate0-wt`). La cartella è `/home/francesco/aminds-target-images/kernel8-r0575-f/` (`kernel8-r0575-f.img` sha256 `854bb47b…`, con il suo `config.txt`; `sha256sum -c SHA256SUMS` nella cartella madre dà tutti OK). Il disegno atteso, fatto dal PC con il codice vero: `/home/francesco/aminds-build/r0575-images/previews/real_panel_s1.png`.
+
+**Sulla scheda:** niente `drives.txt`. Il dischetto di DF0 si chiama sempre `Wb13_1.adf` (come alla seduta di R0572): per l'avvio 1 la COPIA di Workbench 1.3, per l'avvio 2 la COPIA di Spooky Town.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0575-f/` | `r0575_c1_f_wb13.log` | Workbench caricato, F12: bordo bianco e margine blu sui quattro lati; il bordo si stacca dal blu di Workbench; il testo non tocca il bordo; leggibile come prima; F2-F4 "not connected", F1 torna a DF0, la barra resta dentro il margine; F12 chiude. Sei risposte sì/no |
+| 2 | `kernel8-r0575-f/` | `r0575_c2_f_spooky.log` | verso t=30 F12; F2, F3, F4, F1 un tasto al secondo; F12 chiude; demo fino in fondo. Tre risposte: demo come sempre, bordo visibile sopra il gioco, menu aperto e chiuso |
+
+**Rientro:** `kernel8-r0572-shipped/`. Dopo la seduta: i due log in `logs/` con questi nomi e le tue risposte; li leggo io.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) Cosa serve da Francesco — 2026-11-29: nessuna seduta in attesa
 
 R0573 (la tastiera USB) è congelata e unita a `main`: la seduta S3a ripetuta è PASS (entrambi gli avvii). **L'immagine di serie NON cambia: resta `kernel8-r0572-shipped.img`** (la tastiera USB sta dietro la sua opzione, spenta, fino a P6); il rientro resta quella cartella. Il blocco della Shell con un tasto tenuto a lungo è registrato come R-MACH-SHELLFLOOD (limite del software dell'Amiga, fuori da R0573; da confermare da te).
 
