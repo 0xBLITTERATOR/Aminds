@@ -873,3 +873,23 @@ N-2 (2026-11-29, STOP at Gate 3's step 1: a ratified-text conflict found by re-r
     gap rule clears the guest's state, and a dropped DEV_STATUS(0x03) leaves the joystick dead (sw_present false; the pad has no repeat, MJ-7.14) until a replug. S2b's enumeration times (ms from the USB start:
     mouse 513, keyboard receiver 767, the Competition Pro 1,534 with the descriptor request, about 1,26x without it) put the pad's mount at about the instant the ring fills: no margin worth the board's time.
     A FIX CHANGES RATIFIED TEXT (MJ-8.5 (c), (d); ADR-0093 A1) and is therefore his: see docs/gate3_record.txt section 2 (options a, b, c).
+
+N-3 (2026-11-29, Gate 3 step 1; PROPOSED, AWAITING HIS RATIFICATION; nothing above is edited and no code is written until he ratifies). His answer to N-2: "a: riserva 10 byte (Recommended)" (docs/gate3/risposte.md).
+    The analysis, the bound, the ADR-0093 A1 annotation, the tests, the reader rows and the line-by-line self-check are in docs/gate3/n3_reserve_note.txt; the normative wording of the SPEC changes is, exactly:
+    (1) MJ-8.5 (c) and (d): the floor and the repeat need free >= 15 (PTR_TIMED_NEED = 5 for the frame + PTR_EDGE_RESERVE = 10 for the edge groups of two tenants), else DEFERRED (pt_defer++; the deadline is not
+        advanced); free is read at the top of EACH test (a tick that publishes the floor reads again for the repeat). Every other number of MJ-8.5 and MJ-8.2 (15 mouse report, 5 pad report, arm needs 15 / 5 / 100)
+        is unchanged.
+    (2) MJ-8.5's consequences: "pt_park, pt_unpark, pd_lost and pt_defer are expected 0" reads "expected 0 after kbd_input_init; in the first status line of a boot pt_defer is > 0 and pt_hold, pd_hold and kb_hold
+        are 1 by design: core 0 reads nothing before kbd_input_init (R0573 N-8) and the floor stalls the ring at 12 free bytes about 0.8 s after the mouse's mount". The sentence on the EDGE groups gains: "before
+        kbd_input_init the floor and the repeat leave free >= 10 (12 in practice, free being 2 mod 5 while rd is 0): room for TWO edge groups; a third edge group, a pad SW_STATE group or a keyboard group that took
+        the room first can still be dropped, and a dropped edge is a FAIL (IP4)".
+    (3) MJ-8.6: a full ring "which rule L would already have reported" is true after kbd_input_init only; before it the stall is by design (the machine is not running, rule L does not exist yet).
+    (4) MJ-6.5 gains: "Both duties are subject to MJ-8.5's room tests at the threshold 15."
+    (5) MJ-13.1 T-PTR: the pre-filled ring levels run from 0 to 19 bytes and above; the floor and the repeat each tested at free 22, 17, 12, 7 and 2; the NEW CASE T-PTR-PRE (a fake core 0 that reads nothing from the USB
+        start to a scripted kbd_input_init at about 2.2 s, S2b's order and times for the three devices, and the orders pad-keyboard-mouse, keyboard-pad-mouse, mouse-pad-keyboard; ASSERT both attach frames published,
+        kb_drop = pd_drop = pt_drop = 0, free 12 at the stall, then no SEQ gap after the drain, the bridge present, the model's switch and pointer devices attached, both held pipes armed; plus the documented limits:
+        a third edge group dropped and counted, pad then keyboard with a held direction dropping the keyboard's attach, a mouse report at free 12 parked, a pad report at free 12 fed). MJ-13.2 gains the mutants R1-R8
+        of the note's section 5.
+    (6) MJ-16.3 INFORMATION: "(expected 0 ...)" gains "after kbd_input_init; the first status line of a boot may carry pt_defer > 0 and held pipes: information". The FAIL list is unchanged. MJ-16.4 gains FP35.
+    (7) MJ-12.4: nothing changes in the identities; the reader never takes the first line of a segment as an endpoint of IP8.
+    The one thing his text of the option does not state: the ten bytes protect against the floor and the repeat only (note section 3); the ratification question says so.

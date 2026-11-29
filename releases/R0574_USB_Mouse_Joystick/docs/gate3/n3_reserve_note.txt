@@ -1,0 +1,120 @@
+R0574 N-3: THE EDGE RESERVE (his N-2 answer "a: riserva 10 byte (Recommended)", 2026-11-29) - DRAFT FOR HIS RATIFICATION, nothing applied, no code
+=====================================================================================================================================
+Sonnet 5.5. Paths relative to releases/R0574_USB_Mouse_Joystick/ unless src/. Line numbers are those of this worktree at 74a7f5d5 (main 770167b9 merged); "spec" = specs/usb_mouse_joystick.md.
+The normative wording is in spec section 21 N-3; this file holds the analysis, the bound, the ADR-0093 A1 annotation, the tests, the reader rows and the self-check.
+
+1. THE CHANGE, IN ONE SENTENCE
+  The floor (MJ-6.5 (a)) and the repeat (MJ-6.5 (b)) are emitted only when free >= 15 bytes (PTR_TIMED_NEED = 5 + PTR_EDGE_RESERVE 10); otherwise deferred as today. Nothing else changes: the arm
+  test's needs (mouse 15, pad 5, keyboard 100), the mouse report's room test (15), the pad report's (5), the pending slot, the publisher, the cells: untouched. No new cell, no new core 0 duty.
+
+2. WHAT IT BUYS (the arithmetic, self-checked in section 7)
+  - Before kbd_input_init nothing is read (src/hal/rpi4/kbd_input.c:147, :163, :251-253), so kbr.rd stays 0 and free = 512 - (wr - 0). Every group is a multiple of 5 bytes (frames), so free takes the values
+    502, 497, ..., 17, 12, 7, 2 (= 2 mod 5: src/hal/rpi4/usb_cells.h:94 "102 whole frames and 2 bytes"). With the rule the floor emits at free 17 (leaves 12) and defers at 12: THE RING STALLS AT free = 12.
+    Those 12 bytes hold TWO whole 5-byte edge groups (leaving 2). Without the rule the stall is at free 2 (R0573's ring, "the room is always 2 mod 5"): no edge group fits.
+  - The nominal cold boot (S2b's order and times, ms after the USB start: mouse mount 513, keyboard receiver 767, the Competition Pro about 1,26x without the descriptor request, 1,534 with it:
+    releases/R0568_USB_Enumeration/docs/gate4/s2b_usbh_records.txt): the mouse's attach precedes its own floor (the first-run rule emits nothing at mount: spec MJ-6.4, MJ-6.5); the floor fills the ring to
+    free 12 about 0.8 s after the mouse mount (about 1.3 s); the keyboard's attach and the pad's attach are then the TWO edge groups after the stall: 10 bytes, they fit, leaving free 2. Both are published,
+    kb_drop = pd_drop = 0, no SEQ gap. Both pipes are then HELD (the keyboard needs 100: src/hal/rpi4/usb_kbd.c:21, :250-266; the pad needs 5, and free is 2) with kb_hold = 1 and pd_hold = 1, and are armed by
+    the hold polls once core 0 has drained (usb_kbd.c:269-284; spec MJ-8.2): nothing is lost, the devices NAK and keep their state. pt_defer counts worker steps while the floor is deferred (MJ-8.5: the
+    deadline is not advanced): LARGE and legitimate in the first status line; information.
+  - After kbd_input_init core 0 drains 16 bytes a call, 28,300 calls a second (R0573 KB-10.2): the ring is never near full again; the stale floor frames (about 100 PTR_BTN frames of the unmoved mouse) are delivered in order, harmless.
+
+3. THE BOUND, HONESTLY (his words "10 byte restano sempre" are NOT literally true; what is true is below)
+  3.1 WHAT THE RESERVE COVERS: the floor and the repeat can never take the last 12 bytes (two edge groups) while the ring is undrained. It covers exactly TWO 5-byte groups after the stall.
+  3.2 EDGE SEQUENCES IN THE PRE-INIT WINDOW THAT COULD EXCEED IT (each ends in a dropped group: pt_drop, pd_drop or kb_drop > 0, the SEQ value spent, kbd_seq_gaps 1 at the first frame after init, and the
+      bridge's release-all and clear of both pointing devices: src/hal/am_input_bridge.c:90-100; the publisher drops the whole group: src/hal/rpi4/usb_kbd.c:84-109):
+      (a) a THIRD edge group after the stall: any replug before kbd_input_init (an unmount is one group, a mount another: two for one device), rule 1's detach-then-attach (spec MJ-6.9), a hub port glitch
+          that re-enumerates a device, a device enumerated later than the stall;
+      (b) DEAD in the window: up to three unmount groups (15 bytes: keyboard, mouse, pad; spec MJ-8.8, usb_kbd.c:222-242), best effort by design, and already a FAIL;
+      (c) a SECOND mount of the same kind adds no group (usb_kbd.c:158 only the first interface; spec MJ-6.4, MJ-7.6): the receiver's two extra 3/0/0 interfaces and a second keyboard or mouse interface send
+          NO frame (MJ-7.12): they do not consume the reserve;
+      (d) the order PAD, then KEYBOARD, with the stick off-centre at power-up: pad attach (5, free 12 to 7), the pad pipe is armed (needs 5), its first report changes the switch word (a SW_STATE frame, 5, a
+          REPORT not an edge: room test 5 passes at 7, free 2), then the keyboard's attach finds free 2 and is DROPPED. The nominal order is by hub port, ascending (S2b: 1, 3, 4: keyboard before pad), and the
+          sitting's sockets keep it, so this needs both a different order and a held direction at power-up; stated, not excluded.
+  3.3 THE OTHER CONSUMERS OF THE RESERVE (it protects against the floor and the repeat ONLY):
+      - THE PAD'S REPORT ROOM TEST (5 bytes, spec MJ-8.5 (b), MJ-7.7 (d)) passes at free 12 and 7: each SW_STATE CHANGE takes 5 bytes of the reserve. A stick moved or held in the window can eat it (3.2 (d)).
+        A pad report is discarded un-fed when free < 5 (pd_lost, information); that costs no SEQ value and no edge.
+      - THE MOUSE REPORT ROOM TEST (15) does NOT interact with a STALLED ring: at free 12 or 7 or 2 a mouse report is PARKED (free < 15), never fed, so a mouse report cannot eat the reserve once the ring has
+        stalled; BEFORE the stall (free >= 15) a report can take up to 15 bytes and so can leave the ring below the reserve: a mouse moved in the first 0.8 s after the mouse mount (the first status line
+        would show pt_rep > 0 with pt_hold or pt_park > 0). The parked report waits in the slot (spec MJ-8.10), is fed after init, and the pending slot holds no ring bytes, so it does not interact with the reserve.
+      - THE KEYBOARD (R0573, unchanged): a keyboard report group is published whole if it fits and DROPPED whole otherwise (usb_kbd.c:84-109); a keyboard pipe is armed only with 100 free (usb_kbd.c:21, :257),
+        so a keyboard that mounted after the stall is held and delivers nothing in the window, and a keyboard that mounted BEFORE the floor (the order keyboard, mouse) is armed and a key pressed in the window
+        publishes 1 to 20 frames: it can eat the reserve or be dropped itself (R0573's own text foresaw this, specs/usb_keyboard.md N-8: "a ring that fills before the init is core 3's own hold and drop").
+        The keyboard's frames are not a reserve consumer in the nominal boot (nobody types before the machine runs).
+      - The mouse pipe: armed at its mount with free >= 15 (usbh_ptr_arm_ok), before any floor: no interaction. The pad's mouse-like duties: none (spec MJ-7.14).
+  3.4 WHAT HAPPENS WHEN IT IS EXCEEDED: the dropped edge is a FAIL by IP4 (spec MJ-12.4, line 565) and by the reader's FAIL list (MJ-16.3, line 699): pd_drop, pt_drop, kb_drop > 0 or kbd_seq_gaps > 0. Effects on
+      the guest, by family: the PAD's attach lost = the joystick is dead until a replug (the pad has no repeat, MJ-7.14: sw_present stays false); the MOUSE's attach lost = restored within 1 s by the repeat
+      once core 0 drains (A1.2 (13)); the KEYBOARD's attach lost = kbd_present false in the status line (as R0573's S3a first reading), keys still work. The release-all/clear_pointing at the gap is harmless
+      (nothing is held in the window).
+  3.5 NOT COVERED AT ALL: a core 0 that is live and stalls (rule L's case, unchanged); a device that enumerates so late (after about 2 s, i.e. after kbd_input_init in the nominal boot) that the ring is drained
+      is NOT a problem (core 0 drains); the window is bounded by the boot's own duration; the size of the window is an ESTIMATE (at least 2 s; no capture prints the instant of kbd_input_init) and the
+      reserve does not depend on it.
+
+4. THE EXACT WORDING (applied to the text only when he ratifies; section 21 N-3 repeats the spec's part)
+  4.1 SPEC MJ-8.5 (c) and (d) (lines 425-426) become: "(c) the floor: free >= 15 (PTR_TIMED_NEED = 5 for the frame plus PTR_EDGE_RESERVE = 10 kept for the edge groups of two tenants), else DEFERRED (pt_defer++; the deadline
+      is not advanced, so the next step tries again); (d) the repeat: free >= 15, else deferred (pt_defer++). free is read at the top of EACH of the two tests (ldar rd; a tick that publishes the floor group
+      reads again for the repeat); between that read and the publication core 0 can only advance rd, so a group tested to fit always fits (the producer is single-threaded)."
+  4.2 SPEC MJ-8.5 CONSEQUENCES paragraph (lines 435-437): "pt_park, pt_unpark, pd_lost and pt_defer are expected 0" becomes "... are expected 0 after kbd_input_init; pt_defer is NON-ZERO, and large, in the first status
+      line of every boot, by design (the ring is not read before kbd_input_init, R0573 Gate 3b N-8: the floor fills it to free 12 and then defers once per worker step), and pt_hold, pd_hold and kb_hold are 1
+      there (the keyboard and the pad pipes held at free < their needs); all information". The sentence "The ONLY frames that can be dropped after their SEQ is spent are the EDGE groups ... published when
+      free >= 5, which the arm test keeps true while a pipe is ARMED" gains: "and, before kbd_input_init, THE EDGE RESERVE: the floor and the repeat leave free >= 10 (12 in practice: free is 2 mod 5 while rd is 0),
+      room for TWO edge groups; a third, or a SW_STATE or keyboard group that took the room first, can still drop (N-3 section 3)".
+  4.3 SPEC MJ-8.6 (lines 439-443): "a full ring means core 0 has not drained for about 0.8 s at rest ... which rule L would already have reported" becomes: "the ring STALLS (free 12) about 0.8 s after the mouse's mount when core 0
+      does not drain; AFTER kbd_input_init a stall is core 0's and rule L reports it; BEFORE it the stall is by design (R0573 N-8) and rule L does not exist yet (the machine is not running)".
+  4.4 SPEC MJ-6.5 (line 253) gains at its end: "Both duties are subject to MJ-8.5's room tests at the threshold 15 (N-3)." MJ-6.6 deviation (2) names "the room test before each report, floor and repeat" unchanged.
+  4.5 SPEC MJ-12.4: IP4's text (line 565) unchanged; IP8's floor-rate rows are read between lines at least 4 s apart AFTER the first status line, so the pre-init deferral does not touch them (the reader keeps
+      its rule that the first line of a segment is not an endpoint of IP8: recorded in the reader's header).
+  4.6 SPEC MJ-13.1 T-PTR (line 604-606): "a ring pre-filled to every free level from 0 to 14 bytes and above" reads "from 0 to 19 bytes and above"; the floor and the repeat each tested at free 17 (emit, leaves 12), 12
+      (defer), 22 (emit), 7 and 2 (defer); and the NEW CASE T-PTR-PRE (section 5). MJ-13.2 gains the mutants of section 5.
+  4.7 SPEC MJ-16.3 INFORMATION (line 705): "pt_defer, ... pt_hold, pd_hold (expected 0 ...)" reads "(expected 0 after kbd_input_init; in the first status line of a boot pt_defer > 0 and pt_hold ... are the
+      reserve working, see N-3)"; the reader prints the first line's values as information and judges nothing on them. The reader's FAIL list is UNCHANGED (IP4 covers the exceeded reserve).
+  4.8 SPEC MJ-16.4 gains FP35 (section 6) and FP10's text gains "(INFORMATION; a floor deferred from the reserve's threshold, not from 5)".
+  4.9 ADR-0093 A1 (docs/adr_0093_a1_draft.txt), the annotation to be placed at Gate 3 with the amendment (docs/adr/0093-*.md, A1.2 at the line of "a mouse report (15), a pad report (5), the floor (5), the repeat (5)",
+      draft line 52, and the edge sentence, draft line 60), exactly: 
+        "A1.2 NOTE N-3 (2026-11-29; his N-2 answer 'a: riserva 10 byte (Recommended)'). The room needed by the floor and by the repeat is 15 bytes, not 5: 5 for the frame and PTR_EDGE_RESERVE = 10 kept for
+         the edge groups (mount, unmount) of the keyboard and the pad while core 0 does not drain (before kbd_input_init: R0573 N-8; kbd_input.c g_wire_live). Reason: the floor writes 625 bytes a second into a
+         512-byte ring that nobody reads for the first seconds of a boot, and an edge group has no room test (it is dropped whole if it does not fit, with its SEQ value spent). With the rule the ring stalls
+         at 12 free bytes (free is 2 mod 5 while the ring is unread), room for two 5-byte groups. It is a reserve against the TIMED duties only: a pad report (5), a keyboard group and a third edge group can
+         still take it (SPEC N-3 section 3), the arm test's needs and the pending slot are unchanged, no cell and no core 0 duty are added. The pad's duty rows (A1.4 items 2-3) are unchanged."
+        and A1.2's sentence "the floor (5), the repeat (5)" reads "the floor (15), the repeat (15)".
+
+5. THE TESTS AND MUTANTS THAT CHANGE OR ARE ADDED (Gate 3 writes them FIRST, with their failing run on the base)
+  T-PTR-PRE (new case of R0574's own T-PTR; a fake core 0 with the REAL pre-init order of R0573's T-PREINIT, tests/host/test_usbk_preinit.c, reused by inclusion): kbr.rd never advances from the USB start until a
+    scripted "kbd_input_init" instant (about 2.2 s on the fake clock), then the real kbd_input_poll wire body drains through a bridge initialised AT that instant. Scenario A (S2b's order and times: mouse 513 ms,
+    keyboard 767 ms, pad 1,259 ms and again 1,534 ms): ASSERT both attach frames published (kb_mount and pd_mount frames counted), kb_drop = pd_drop = pt_drop = 0, free at the stall = 12, pt_defer > 0, kb_hold = pd_hold
+    = 1, then after the drain: kbd_seq_gaps 0, the bridge present, the pointing model's sw_present and ptr attached true (frames fed through am_pointing_post), both pipes armed and the stream goes on. Scenarios
+    B, C, D: the orders (pad, keyboard, mouse), (keyboard, pad, mouse), (mouse, pad, keyboard). Scenario E (the bound, 3.2 (a)): a THIRD edge group after the stall (a mouse replug) is dropped and COUNTED, the bridge
+    shows the gap: the documented limit, asserted as such. Scenario F (3.2 (d)): pad, a held direction, keyboard: the keyboard's attach dropped and counted. Scenario G (3.3): a mouse report at free 12 is PARKED
+    and a pad report at 12 is fed (the reserve is consumed by the pad: asserted). FAILING RUN ON THE BASE: T-PTR-PRE with the reserve at 5 reads the drop of scenario A (the defect N-2 names).
+  Boundary cases in T-PTR (4.6) and T-CELLS-P: the floor and the repeat at free 22, 17, 12, 7, 2; the two tests of one tick reading free separately.
+  T-READER (tests/target/inject_s3b.py): a good log whose FIRST status line carries pt_defer > 0, pt_hold = 1, pd_hold = 1, kb_hold = 1, pt_floor about 100: PASS; the same with pd_drop = 1 (and kbd_seq_gaps 1): FAIL by IP4;
+    the same with pd_mount = 0 and pd_rep = 0 at the end: FAIL (the dead pad); a good log whose first line has pt_defer = 0 PASS (a short pre-init window: the reserve not reached).
+  MUTANTS (mutate_usbptr.sh, each killed or argued): R1 the floor's threshold 15 -> 5; R2 15 -> 10; R3 15 -> 20 (killed by the boundary at free 17); R4 the repeat's threshold left at 5 (floor at 15); R5 the floor's
+    threshold left at 5 (repeat at 15); R6 free read once per tick and reused for the repeat's test; R7 the threshold applied to the mouse report's room test (15 -> 25, the parked report then never fed at
+    free 17..24: killed by FP10's cases); R8 the reserve applied to the pad's report test (5 -> 15: pd_lost in scenario G).
+  No change to the ELF rule set: the constant adds no function, no table, no .rodata (K1-K9 unaffected; usb_ptr.o still defines no .data/.bss/.rodata: MJ-4.9).
+
+6. NEW FORESEEN FAILURE
+  FP35 the ring undrained before kbd_input_init and an edge group dropped (the reserve exceeded or absent): pd_drop, pt_drop or kb_drop > 0, kbd_seq_gaps 1 on the first status line, pt_defer > 0, the joystick dead
+       (pd_rep 0 although the stick was moved, pd_mount 0 at the end) when it is the pad's attach; separable from FP11 (a drop with a LIVE core 0: pt_defer 0 and pt_hold 0 on the line) by pt_defer > 0 on the
+       first line and a first line with t <= 5; injected on the PC (T-READER and T-PTR-PRE E, F).
+
+7. SELF-CHECK OF EVERY CLAIM (file:line, re-read at 74a7f5d5 unless said)
+  - g_wire_live: src/hal/rpi4/kbd_input.c:147 (declaration), :163 (set at the end of kbd_input_init), :251-253 (n = 0 while clear). CONFIRMED.
+  - The publisher drops a whole group that does not fit, counts KB_DROP, resets the keyboard unit: src/hal/rpi4/usb_kbd.c:84-109 (n <= room, else the else branch :102-104). CONFIRMED.
+  - The keyboard's attach is one frame, only for the first interface: usb_kbd.c:153-168 (am_hid_mount_add true only for the first, :158) and the unmount :171-182. CONFIRMED.
+  - Keyboard arm needs 100: usb_kbd.c:21 (KB_WORST_BYTES 100u), :257 and :278. CONFIRMED. DEAD publishes the kb unmount group best effort: :222-242. CONFIRMED.
+  - Ring size 512, "102 whole frames and 2 bytes": src/hal/rpi4/usb_cells.h:94. CONFIRMED. free = 512 - (wr - rd): usb_kbd.c:90 and :246.
+  - "free is 2 mod 5 while rd is 0": by arithmetic (every published group is a multiple of 5 bytes: the packetizer emits whole frames, src/hal/usbhid/am_packetizer.c:20-21; rd = 0 while core 0 reads nothing). It is
+    FALSE once core 0 drains (rd advances by up to 16, not a multiple of 5); the note uses it for the undrained window only. CONFIRMED by arithmetic, not by a run.
+  - The floor emits 125 frames a second: spec MJ-6.5 (period usbh_ms(8)); 625 bytes a second: spec MJ-8.5 text and the ratifica point 5 (630 with the repeat). The first-run rule emits nothing at mount:
+    spec lines 258-259. Time to the stall: (502 - 12) / 625 = 0.78 s: ARITHMETIC.
+  - S2b times: releases/R0568_USB_Enumeration/docs/gate4/s2b_usbh_records.txt (dev t=513 mouse, t=767 receiver, t=1534 CPro with the request; the CPro without the request is an ESTIMATE of about 270 ms less:
+    NOT measured). The window's length (at least about 2 s) is an ESTIMATE from logs/r0573_s3a_f2.log line 160 (storage load 1,062,690 us) plus the listing and prints; no capture prints kbd_input_init's instant.
+    THEREFORE the nominal margin: pad attach about 1.26 s against the stall at about 1.3 s was the N-2 finding; with the reserve the pad's and keyboard's attaches fit whatever their times.
+  - The bridge's gap rule: src/hal/am_input_bridge.c:90-100 (release_all, clear_pointing); STATUS attached sets present: :129 (b->present = true). CONFIRMED.
+  - The pointing model is initialised once, main.c:2804 (am_pointing_model_init), not at a guest reset: CONFIRMED by grep (no other call). R0573's reader lesson: specs/usb_keyboard.md N-8 and
+    releases/R0573_USB_Keyboard/docs/gate4/s3a_reading_1.txt.
+  - THE ONE CLAIM OF HIS TEXT THAT DOES NOT HOLD LITERALLY: "10 byte restano sempre per i frame di collegamento di tastiera e joystick" (his option a). It holds against the floor and the repeat, not against a
+    pad report, a keyboard group or a third edge group (3.2, 3.3). The note says so; the ratification question says so.
+  - NOT VERIFIED (no code exists): every behaviour above beyond the arithmetic and the quoted lines is a prediction until T-PTR-PRE runs.
