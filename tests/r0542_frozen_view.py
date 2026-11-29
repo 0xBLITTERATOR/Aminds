@@ -43,6 +43,10 @@
 # [Annotated by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 1.3, 1.2: a FOURTEENTH LAYER.
 # pre_r0542 now takes R0571's declared patch off first for src/hal/rpi4/CMakeLists.txt (R0571_DECLARED below: the refusal of
 # AMINDS_EXT_DRIVES with AMINDS_DISK_MENU and the parser's source under the option). No caller changes. The text above is not removed.]
+# [Annotated by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); spec 1.2: a SIXTEENTH LAYER.
+# pre_r0542 now takes R0572's declared patch off first for src/hal/rpi4/CMakeLists.txt (R0572_DECLARED below: the computed default of AMINDS_EXT_DRIVES moved above
+# the freeze of `_img_cfg`, its banner token, the lifted refusal R0571-1 and the new refusal R0572-1). Every C and header edit of R0572 in main.c and guest.c is inside
+# #ifdef AM_EXT_DRIVES with #else keeping the base's text, which R0571_OFF's view resolves. No caller changes. The text above is not removed.]
 # [Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"), with Amendment A1 RATIFIED 2026-11-24; spec
 # revision 5, 10.1: a THIRTEENTH LAYER at R0568's Gate 3 base (734a6218: R0567's was the twelfth, none integrated between), a FIFTEENTH at its integration after R0570's and R0571's layers (ADR-0092 D13.3, the order inverted; its patches re-cut against the text that carries theirs). pre_r0542
 # now takes R0568's declared patch off first, before R0571's, for mmu.c (the two directive lines R0568 widens - three at the merged text, the
@@ -456,7 +460,8 @@ R0571_DECLARED = {   # [ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: 
 # AM_EXT_DRIVES with #else keeping the base's text (releases/R0571_External_Drives_Board/tests/host/xd_off_view.py --check proves it file by
 # file), and no default image defines the option: the OFF view of these files - every AM_EXT_DRIVES conditional resolved with the option
 # undefined, its directives deleted, every other line byte for byte - is their text before R0571. Part of the FOURTEENTH LAYER, first.
-R0571_OFF = {"src/hal/rpi4/main.c", "src/hal/rpi4/guest.c", "src/hal/rpi4/guest.h", "src/hal/rpi4/am_storage_rpi4.c", "src/hal/rpi4/am_storage_rpi4.h"}
+# [Annotated by ADR-0086 A3 (R0572), RATIFIED by Francesco 2026-11-25: am_fb_rpi4.c and .h join the set - every R0572 edit of them is inside #ifdef AM_EXT_DRIVES with #else keeping the base text (the panel's span and write colour).]
+R0571_OFF = {"src/hal/rpi4/main.c", "src/hal/rpi4/guest.c", "src/hal/rpi4/guest.h", "src/hal/rpi4/am_storage_rpi4.c", "src/hal/rpi4/am_storage_rpi4.h", "src/hal/rpi4/am_fb_rpi4.c", "src/hal/rpi4/am_fb_rpi4.h"}
 
 
 def off_r0571(data):
@@ -501,6 +506,46 @@ def undo_r0571(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0573_DECLARED = {   # [ADR-0090 Amendment A3 and ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); releases/R0573_USB_Keyboard/specs/usb_keyboard.md KB-3, KB-12] rel path -> sha256 of releases/R0573_USB_Keyboard/tests/host/declared/<rel with / as __>.patch
+    # [R0573 Gate 3 (found by tests/check_cores_default.sh CD1, tests/check_smp_flip.sh F3 and check_usbh_structure.sh (a): the spec expected no patch, KB-3.1, and the C files indeed need none -
+    #  AM_CORES_USB_KBD begins AM_CORES - but the board CMakeLists carries R0573's edit: the AMINDS_USB_KBD option, the refusal R0573-1, the lifted R0568-6 condition, the banner token, the
+    #  compile definition and the keyboard sources (KB-3.10)). Cut by releases/R0573_USB_Keyboard/tests/host/recut_declared_r0573.sh (git diff --abbrev=7 against B = c9242d33). A
+    #  SEVENTEENTH LAYER, the very first - R0573's patch comes off before R0572's, zero fuzz, so the file it hands on is B's. It must be RE-CUT in any commit that edits the file
+    #  (recut_declared_r0573.sh --pin), and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "c51de43a6a5394beaf51fd2f6124da552311425b8f231576a2db45cccf7e57ee",
+}
+
+
+def undo_r0573(root, rel, data):
+    """R0573's declared patch (the keyboard's option, refusal, banner token, definition and sources in the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0573_USB_Keyboard/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0573_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0573_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
+def undo_r0572(root, rel, data):
+    """R0572's declared patch (the computed default of AMINDS_EXT_DRIVES, its banner token and its refusals in the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0572_External_Drives_Menu/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0572_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0572_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def undo_r0570(root, rel, data):
     """R0570's declared patch (the AMINDS_EXT_DRIVES option and its definition block in the board CMakeLists) reverse-applied with zero fuzz, or None."""
     pf = os.path.join(root, "releases/R0570_External_Drives_Profile/tests/host/declared", rel.replace("/", "__") + ".patch")
@@ -514,6 +559,15 @@ def undo_r0570(root, rel, data):
         return open(out, "rb").read() if r.returncode == 0 else None
     finally:
         subprocess.run(["rm", "-rf", d])
+
+
+R0572_DECLARED = {   # [ADR-0086 Amendment A3 and ADR-0091 Amendment A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); releases/R0572_External_Drives_Menu/specs/external_drives_menu.txt 1.2, 9.1-9.2] rel path -> sha256 of releases/R0572_External_Drives_Menu/tests/host/declared/<rel with / as __>.patch
+    # [R0572 Gate 3: the whole of R0572's edit of the board CMakeLists, cut by git diff --abbrev=7 against B's text (f53ce3b4, main at R0572's Gate 3, after R0568's and
+    #  R0571's freeze-merges): the computed default and the declaration of AMINDS_EXT_DRIVES above the freeze of `_img_cfg`, the banner token, the lifted refusal R0571-1,
+    #  the new refusal R0572-1 and the configure witness. A SIXTEENTH LAYER, the very first - R0572's patch comes off before R0568's, zero fuzz, so the file it hands on is
+    #  B's. It must be RE-CUT in any commit that edits the file, and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "4e66b2495fadcbece5061f68eb338b39d362f383fe963a47c486f0c3f855f7f5",
+}
 
 
 R0568_DECLARED = {   # [ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); releases/R0568_USB_Enumeration/specs/usb_host.md 10.1] rel path -> sha256 of releases/R0568_USB_Enumeration/tests/host/declared/<rel with / as __>.patch
@@ -541,6 +595,14 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0573_DECLARED:   # [Annotated by ADR-0090 A3 and ADR-0093 (R0573), RATIFIED by Francesco 2026-11-26] a SEVENTEENTH LAYER, the very first: R0573's board CMakeLists edit comes off before R0572's
+        data = undo_r0573(root, rel, data)
+        if data is None:
+            return None
+    if rel in R0572_DECLARED:   # [Annotated by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25] a SIXTEENTH LAYER, the very first: R0572's board CMakeLists edit comes off before R0568's
+        data = undo_r0572(root, rel, data)
+        if data is None:
+            return None
     if rel in R0568_DECLARED:   # [Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23] a FIFTEENTH LAYER, the very first (R0568 integrated after R0570 and R0571, ADR-0092 D13.3; its patches re-cut against the text that carries theirs): the USB host's declared patch of mmu.c, main.c, the board CMakeLists and check_smp_release.sh comes off before R0571's
         data = undo_r0568(root, rel, data)
         if data is None:

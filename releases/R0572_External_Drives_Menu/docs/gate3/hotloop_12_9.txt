@@ -1,0 +1,12 @@
+=== hotloop_r0572.sh at 7f65fb050f3d; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  off (AMINDS_EXT_DRIVES=OFF): configure exit 0, build exit 0
+    kernel8.img sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a, 955620 B
+  on (AMINDS_EXT_DRIVES=ON): configure exit 0, build exit 0
+    kernel8.img sha256 229fdf8850d457887d50a4ee8a3e3d111d836dcfcf662eae19e7b38687d080c1, 991356 B
+  off: 00000000000a8c10 00000000000000fc T enter_one_cck.lto_priv.0;00000000000a8d10 000000000000011c T enter_one_cck.constprop.0;00000000000a9330 000000000000023c T am_bus_instruction_boundary.constprop.0;00000000000a8e30 0000000000000370 T am_bus_cpu_cycle;00000000000a6050 0000000000002bbc t enter_one_cck.part.0;
+  on: 00000000000afd60 00000000000000fc T enter_one_cck.lto_priv.0;00000000000afe60 000000000000011c T enter_one_cck.constprop.0;00000000000b0480 000000000000023c T am_bus_instruction_boundary.constprop.0;00000000000aff80 0000000000000370 T am_bus_cpu_cycle;00000000000acc80 00000000000030d4 t enter_one_cck.part.0;
+  am_bus_cpu_cycle: OFF 224 lines, ON 224 lines, 82 differing
+  am_bus_instruction_boundary.constprop.0: OFF 147 lines, ON 147 lines, 66 differing
+  enter_one_cck.constprop.0: OFF 75 lines, ON 75 lines, 36 differing
+  enter_one_cck.lto_priv.0: OFF 67 lines, ON 67 lines, 30 differing
+  enter_one_cck.part.0: OFF 2803 lines, ON 3129 lines, 4346 differing

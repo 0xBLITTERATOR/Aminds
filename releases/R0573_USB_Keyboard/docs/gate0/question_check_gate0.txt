@@ -1,0 +1,109 @@
+R0573 GATE 0 - QUESTION CHECK of docs/gate0/domande.md (D1, D2), 2026-11-26
+Checker: a fresh agent that did not write the questions. Nothing built or run. Branch refs: origin/r0572-gate0, origin/r0568-gate0.
+Roadmap note: the sitting plan sits in Roadmap v2.4 section 9B (v2.3 has the same text, 6 lines earlier); both read alike.
+
+VERDICT: D1 has facts right but ONE false quotation and two unsupported/incomplete points; D2 has a MATERIAL OMISSION (the ratified R3 a: "the second to land
+re-reads rule L on an image carrying both") that bears directly on its recommendation, and a doubtful premise in (b). Both questions need the corrections below.
+
+=== D1 ===
+1. Quote "P5 puo' unirsi a P4, lo decidi al Gate 0 di P4" given as "Il tuo stato dice:"
+   Source: NATIVE_USB_INPUT_MILESTONE_STATE.md:77 (/home/francesco/projects/Aminds): "Mouse and joystick; may merge into P4 (his decision at P4's Gate 0)".
+   Roadmap v2.4 s.9B P5 row: "may merge into P4 if P3 went cleanly (Q10 a; findings section 5)".
+   WRONG as a quotation: the state file is in English and says something else in words. Fix: drop the quotation marks (paraphrase), or quote the English.
+2. Mouse 802, receiver/keyboard 138, joystick 0738:2217 14,354 reports
+   Source: releases/R0568_USB_Enumeration/docs/gate4/s2b_record.md:21-23; s2b_reader_output_rev7.txt:11 and :27 (H23: mouse 802, keyboard 138, joystick 57801).
+   CORRECT. Note: 138 is the receiver 3151:4011's if0 (the boot keyboard); the reader's whole-joystick count is 57,801 (both identities, replug included), the 14,354 is
+   the 0738:2217 lineage's first lifetime only (s2b_record.md:45, :47). The text says "(14.354 rapporti)" next to 0738:2217: acceptable.
+3. Joystick "0079:181C all'inizio, che esce dal bus quando gli si chiede il descrittore dei rapporti"
+   Source: s2b_record.md:44 (hid slot=3 rd=dropped cc=6; gone reason=detach), :63.
+   CORRECT in substance, but 0079:181C at that moment is INFERRED, not observed: s2b_record.md:44 "It has no dev record ... The VID:PID is inferred from the next row". Soften
+   to "(identita' dedotta)" or say "il Competition Pro, che compare come 0079:181C quando e' collegato (replug, :48, :62)".
+4. "quale identita' e quale formato di rapporto legga l'Amiga e' ancora da decidere"
+   Source: state file :75 ("The two joystick identities go to P5"); Roadmap v2.4 P5 row (Competition Pro U7). CORRECT (open, assigned to P5).
+5. "Il joystick e' l'unico dispositivo con una questione aperta"
+   Source: state file :75; Roadmap P5 row "medium: U7". CORRECT (the mouse has no recorded open question).
+6. "Roadmap v2.4: P5 unito a P4 conta una sola seduta, S3; con (a) sono due"
+   Source: Roadmap v2.4 s.9B sitting table: "S3 | P4 with P5 merged, and P6's acceptance rows"; "Two levers ... (1) P5 merged into P4 ... if it does not merge, P5
+   needs a sitting of its own (four)". CORRECT in substance, but it is the PLAN's total that changes: three planned sittings become FOUR (S3 = P4 with P6's rows
+   is not stated for the unmerged case). Say "il piano passa da tre sedute a quattro".
+7. "...una per mouse e joystick, che legge anche l'accettazione completa"
+   Source: none. The Roadmap puts "P6's acceptance rows" in S3 in the merged plan; for the unmerged plan it only says "P5 needs a sitting of its own". UNSUPPORTED:
+   which sitting reads the acceptance is not decided. Remove the clause.
+8. Mouse's work "i segnali di vita ogni secondo e il campione ogni 8 ms"
+   Source: docs/adr/0034-...md:1088-1089 and :860 on origin/r0572-gate0 (A1.2 (13) DEV_STATUS re-sent once a second; (16) a pointing sample at least every 8 ms);
+   R0573 gate0_research.md:60, :432. CORRECT. (Wording: "DEV_STATUS ogni secondo", "almeno ogni 8 ms".)
+9. "(c) non risparmia nessuna seduta rispetto ad (a), perche' il joystick ne vuole comunque una"
+   Source: Roadmap v2.4 s.9B levers (merge of the whole of P5 is what saves the sitting). CORRECT: with (c) the joystick still needs a sitting, so four sittings in
+   both (a) and (c); only (b) keeps three. But the text never says what (b) SAVES or risks. INCOMPLETE: (b) = three sittings (the plan's), at the price that the open
+   joystick question (U7) can hold the keyboard's freeze, and a large release (keyboard, mouse, joystick, three per-device decoders on core 3; research 4.10).
+10. (Recommended) on exactly one option: (a). CORRECT. Nothing is stated as confirmed that the sources leave open.
+
+=== D2 ===
+11. "R0572 rifiuta ... 'finche' non e' pianificata un'immagine con entrambi' (rifiuto R0572-1, riga R-XD-USBXD)"
+    Source: origin/r0572-gate0:src/hal/rpi4/CMakeLists.txt:872-876 (NOT the root CMakeLists.txt; research O6 names the wrong file): "AMINDS_EXT_DRIVES=ON with
+    AMINDS_USB_HOST=ON is refused until an image carrying both is planned (ADR-0086 A3.11, R-XD-USBXD)". Row: origin/r0572-gate0:EXTERNAL_DRIVES_MILESTONE_STATE.md:96
+    (owner P3, closes at "the first image carrying both").
+    The refusal and row EXIST. The phrase in quotation marks is a translation of the English: WRONG as a verbatim quotation; drop the marks. Also the refusal is only for
+    BOTH EXPLICIT; the drives' computed default is OFF when USB_HOST is ON (A3.11; src/hal/rpi4/CMakeLists.txt:873).
+12. ADR-0086 A3.11 and ADR-0091 A1.2 exist and are RATIFIED
+    Source: origin/r0572-gate0:docs/adr/0086-disk-menu.md:976 (A3.11); docs/adr/0091-external-drives-profile.md:200-202, :259 (A1.2; "RATIFIED by Francesco 2026-11-25,
+    a: ratifico (Recommended), revision 4"); EXTERNAL_DRIVES_MILESTONE_STATE.md:72 (ADR-0086 A3 and ADR-0091 A1 RATIFIED). They exist only ON THAT BRANCH, not in main. CORRECT.
+13. "(b) ... modifica un testo gia' ratificato (ADR-0091 A1.2, ADR-0086 A3.11)"
+    PARTLY WRONG / OVERSTATED. A1.2 lists AMINDS_USB_HOST as a deny term of the computed default; A3.11 says the combination is refused "until an image carrying both is
+    planned" and, in the SAME sentence, "the second of this release and Native USB P4 to land reads rule L on it (his R3 a)" (0086:976). Planning the image is the text's
+    own lifting condition, so (b) executes a ratified clause rather than contradicting it; what (b) does change is the code refusal (R0572-1) and A1.2's deny term
+    (an amendment, A4 of ADR-0086 or an annotation). Say that precisely.
+14. MATERIAL OMISSION: R3 a. Roadmap v2.4 s.12 External Drives paragraph and EXTERNAL_DRIVES_MILESTONE_STATE.md:14: "P3 amends ADR-0086, which Native USB's P4 also amends:
+    they are merged in order, and the second to land re-reads rule L on an image carrying both (R3 a)". The Roadmap adds: core 0's two new costs "are then read together;
+    telling them apart would need a probe image". R0572 lands first (research 5.3), so R0573 is the second to land. Ratified text therefore assigns to R0573 the
+    rule-L reading on an image with both. D2(a) hands it to P6 and so DEPARTS from R3 a (and from A3.11's clause); the question does not say so, and its line "nessun
+    testo ratificato viene toccato" is then misleading. Also R0573's own research O3 reads "the ADR-0086 amenders each owe their own reading" (R0568 gate5_freeze s.5).
+    Option (a) must be presented as: "R3 a e' rinviata a P6 (la rilegge lui, non R0573)", needing his word; (b) as "R3 a rispettata alla lettera".
+15. "Dopo R0572 l'immagine di serie avra' i drive"
+    Source: origin/r0572-gate0 ADR-0091 A1.2/A1.6 ("ON for the shipped configuration at P3's freeze"); CLAUDE.md item 1 table (/home/francesco/projects/Aminds/CLAUDE.md:42:
+    "the shipped image switched"). CORRECT as a plan; as of today R0572 is Gate 3 DONE on the host (state file :72), NOT frozen: the shipped image is still
+    kernel8-r0569-shipped.img. Say "dopo il freeze di R0572".
+16. "R0572 (le schede F1-F4 del menu, in corso)" CORRECT (Gate 3 done on the host 2026-11-26, sitting and Gate 4/5 pending).
+17. "P6 (il cambio dell'impostazione predefinita)" Source: NATIVE_USB_INPUT_MILESTONE_STATE.md:78 "The default switch and the acceptance". CORRECT. Missing consequence of (a):
+    P6's default switch makes the shipped image USB, whose computed default is drives OFF (A1.2), so at P6 the shipped image would LOSE DF1-DF3 unless the pair is
+    planned there: (a) is a forced deferral, not just a preference.
+18. "la regola L del core 0 e' il rischio di P4" Source: R0573 gate0_research.md:518 (R1), Roadmap v2.4 (core 0 margin: "up to 103.8% of a line on Spooky Town before R0559").
+    CORRECT, but the same argument applies to the drives (cost of the merged compare); the "one variable at a time" reasoning is the session's opinion, fine as such.
+19. Memory/size: (b) additionally needs the pair's .bss (XD about 8.2 MB plus the USB host's DMA block 741,376 B, A3.11 arithmetic): not claimed unconfirmed
+    here; not in the question; OK to leave to the ADR.
+20. (Recommended) on exactly one option: (a). CORRECT.
+
+=== REQUIRED CORRECTIONS ===
+C1 D1: remove quotation marks on the state file sentence (it is English: "may merge into P4 (his decision at P4's Gate 0)").
+C2 D1: soften "0079:181C all'inizio" (inferred, not recorded).
+C3 D1: say the plan passes from three sittings to four (not "two"), and drop "che legge anche l'accettazione completa".
+C4 D1: state what (b) gives (three sittings kept) and costs (joystick's open question may hold the keyboard; larger release).
+C5 D2: mention R3 a (Roadmap v2.4 s.12; state file :14; A3.11): the second to land (R0573) re-reads rule L on an image carrying both; (a) defers that to P6.
+C6 D2: remove the quotation marks around the translated phrase; say the refusal applies when both are typed; "dopo il freeze di R0572".
+C7 D2: (b) does not simply "modify a ratified text": it executes A3.11's own condition and amends A1.2's deny term and the R0572-1 refusal.
+C8 D2: add (a)'s consequence that P6's switch would otherwise drop the drives from the shipped image.
+
+=== CORRECTED TEXT (Italian) ===
+D1. P5 (mouse e joystick) dentro R0573?
+    Lo stato Native USB dice che P5 "puo' unirsi a P4" e che lo decidi tu al Gate 0 di P4 (riga P5 del libro). Nella S2b il mouse ha dato 802 rapporti e la
+    tastiera 138; il joystick e' comparso con due identita' (0079:181C, dedotta, che esce dal bus quando gli si chiede il descrittore dei rapporti; poi
+    0738:2217, 14.354 rapporti). Quale identita' e quale formato legga l'Amiga e' ancora da decidere (U7).
+    (a) no: R0573 e' solo la tastiera; mouse e joystick restano P5, una release a parte (Recommended);
+    (b) si': R0573 porta tastiera, mouse e joystick;
+    (c) a meta': R0573 porta tastiera e mouse, il joystick resta P5.
+    Sedute (Roadmap v2.4, par. 9B): il piano ne ha tre, con P5 unito a P4. (b) le tiene a tre ma una release piu' grande, e la questione aperta del joystick
+    puo' fermare la tastiera. (a) e (c) le portano a quattro (il joystick ne vuole una sua); (c) in piu' allarga P4 con il lavoro del mouse (DEV_STATUS
+    ogni secondo, un campione almeno ogni 8 ms). Raccomandazione: (a): la tastiera e' pronta e non aspetta il joystick.
+
+D2. L'immagine USB di R0573 porta anche i drive esterni DF1-DF3?
+    R0572 (in corso: Gate 3 fatto sul PC) rifiuta in configurazione i drive con l'host USB quando sono scritti insieme (R0572-1, riga R-XD-USBXD), fino a
+    quando e' pianificata un'immagine con entrambi. Il testo ratificato (ADR-0086 A3.11, Roadmap v2.4 par. 12, tua R3 a) dice che chi arriva per secondo tra
+    R0572 e R0573, cioe' R0573, rilegge la regola L su un'immagine con entrambi. Dopo il freeze di R0572 l'immagine di serie ha i drive; con USB acceso i
+    drive sono spenti (A1.2).
+    (a) rinvio: l'immagine USB di R0573 e' la configurazione di serie senza DF1-DF3; la coppia la pianifica e la legge P6 (il cambio dell'impostazione
+        predefinita; senza questo il passaggio a USB farebbe perdere i drive all'immagine di serie). Cio' sposta a P6 la lettura che la R3 a affida a R0573
+        (Recommended);
+    (b) subito: R0573 toglie il rifiuto R0572-1 e il termine di rifiuto di A1.2, e legge la regola L e l'Oracolo con USB e drive insieme: e' la condizione
+        stessa di A3.11, ma serve un emendamento (ADR-0086 A4) e un'immagine in piu' da leggere.
+    Raccomandazione: (a): una sola variabile per volta nella lettura della tastiera (la regola L del core 0 e' il rischio di P4). Il prezzo: la R3 a e'
+    rinviata a P6, che deve leggere la coppia nella sua seduta di accettazione. Serve il tuo si' esplicito a questo rinvio.

@@ -1,0 +1,24 @@
+=== R0568/R0573 check_usb_worker.sh: U1-U12 (and K1-K9 on a usb-kbd image) on /home/francesco/aminds-build/r0573-images-3b/out/r0573-s3a-f-1/aminds_rpi4_boot.elf (usb-kbd=on: K1-K8, X1-X3) ===
+  [PASS] U1 smp_idle's core-3 branch after core 2's; the file without it is pre-R0568's; one branch to smp_usb_worker in the ELF
+  [PASS] U2 the assembly's skeleton (5.2); one bl, to usbh_worker_step; every branch target a label of the file
+  [PASS] U3 the range's call graph closed over usbh_ functions of the four objects; no memset, memcpy, __aarch64_* (78 functions in the range)
+  [PASS] U4 the four units' includes and names; no const table, string, initialised aggregate; .rodata* of size 0 in the four objects
+  [PASS] U5 the range reads only cntpct_el0/cntfrq_el0, writes no system register; uw_go's block is the seven instructions of 5.2
+  [PASS] U6 no svc/hvc/smc/sev/sevl/wfi; wfe only at uw_loop and uw_idle; no br/blr in the range
+  [PASS] U7 dc only cvac/civac, only in usbh_hw_clean/usbh_hw_civac; no ic, tlbi, at
+  [PASS] U8 no exclusive or LSE instruction in the range or the assembly
+  [PASS] U9 no adrp page or movz/movk literal in [0xFC000000, 0x100000000)
+  [PASS] U10 every adrp of the range inside usbh_dma or usbh_state; usbh_dma 64 KiB-, usbh_state 128-aligned
+  [PASS] U11 never prints, never configures (summary: no uart0_, daif, __bss_*, mmu_enable, build_tables)
+  [PASS] U12 the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion (the deepest chain: 720 bytes)
+  [PASS] K1 the K range's call graph closed: usb_kbd.o, the four units, am_keymap_modifier, the six worker functions; usbh_dead only from mount/unmount/report; eight entry points (28 functions in the K range)
+  [PASS] K2 calls through pointers only in the unit objects, at the literal count per function; none in usb_kbd.o or am_keymap_modifier
+  [PASS] K3 the .text addresses formed in the K range are the four usbh_kbd_cb_* statics, in usbh_kbd_init only
+  [PASS] K4 .rodata*, .data*, .bss* of size 0 in usb_kbd.o and the four unit objects; their includes and names
+  [PASS] K5 the five objects' compile commands carry the six flags; am_keymap.c -fno-lto
+  [PASS] K6 U5, U7, U8, U9, U11 over the K range (no msr, no cache maintenance, no exclusive/LSE, no peripheral address, no uart0_)
+  [PASS] K7 every adrp of the K range resolves into usbh_state or usbh_dma (or is K3's), but the one of the exception, into k_modifiers
+  [PASS] K8 the call graph of the union (with K8's literal indirect-target table) is acyclic; its heaviest frame path from usbh_worker_step <= 4,096 bytes (the deepest chain: 816 bytes)
+  [PASS] X1 THE EXCEPTION, X1: am_keymap_modifier is a leaf (no call, no indirect transfer)
+  [PASS] X2 THE EXCEPTION, X2: k_modifiers is one 8-byte read-only object (nm -S)
+  [PASS] X3 THE EXCEPTION, X3: am_keymap_modifier holds no store and no atomic (mnemonic prefix st; ld<op>, cas*, swp*)

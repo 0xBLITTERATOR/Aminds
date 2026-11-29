@@ -4400,6 +4400,121 @@ add_test(NAME r0571_life COMMAND r0571_xd_life life ${AMINDS_R0521_ROM} 200)
 add_test(NAME r0571_hash COMMAND test_xd_hash ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf
     "${AMINDS_R0521_FLOPPY_DIR}/Eon (The Black Lotus) B.adf" "${AMINDS_R0521_FLOPPY_DIR}/State of the Art (Spaceballs).adf")
 set_tests_properties(r0571_life r0571_hash PROPERTIES DISABLED TRUE)
+# R0572 (ADR-0086 Amendment A3 and ADR-0091 Amendment A1, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; releases/R0572_External_Drives_Menu/
+# specs/external_drives_menu.txt section 14) - the F12 menu's four tabs on F1-F4, the drive light, the shipped image switched. The host tests: the menu unit's keys,
+# rows and identity with R0569's composer (T-XD-KEYS, T-XD-ROWS, T-XD-IDENT), the light entry and the form function (T-XD-LIGHT (a), (b)), the board's own menu driver
+# text extracted at build time (T-XD-TAKE, T-XD-LIGHT (d)), the font and the panel's render on the real driver (T-XD-FONT, T-XD-PANEL), the computed default
+# (T-DEFAULT). The runs that build board images, read the ROM or the ADFs in place, the hot loop, the identity and the mutants are Gate 3 runs outside ctest,
+# registered DISABLED and run by name, as R0570's and R0571's are. Appended after R0571's block, not adjacent to R0568's (spec 13.7).
+set(R0572_TESTS ${CMAKE_SOURCE_DIR}/releases/R0572_External_Drives_Menu/tests/host)
+add_executable(test_xd_menu ${R0572_TESTS}/test_xd_menu.c ${R0572_TESTS}/ref_xd_wrap.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c src/hal/rpi4/am_sha256.c)
+target_include_directories(test_xd_menu PRIVATE include src/hal/rpi4 ${R0564_TESTS} ${R0572_TESTS})
+target_link_libraries(test_xd_menu PRIVATE aminds_machine_xd)
+target_compile_definitions(test_xd_menu PRIVATE R0572_TESTS_DIR="${R0572_TESTS}")
+add_executable(test_xd_light ${R0572_TESTS}/test_xd_light.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_xd_light PRIVATE include src/hal/rpi4 ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_xd_light PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_light PRIVATE -Wno-unused-variable)
+set(R0572_XD_INC ${CMAKE_BINARY_DIR}/r0572_xd_menu.inc)
+add_custom_command(OUTPUT ${R0572_XD_INC}
+    COMMAND bash ${R0572_TESTS}/extract_xd_menu.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0572_XD_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0572_TESTS}/extract_xd_menu.sh ${R0571_TESTS}/extract_xd_driver.sh)
+add_executable(test_xd_take ${R0572_TESTS}/test_xd_take.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c ${R0572_XD_INC} ${R0571_XD_LOAD_INC})
+target_include_directories(test_xd_take PRIVATE src src/hal/rpi4 include ${R0572_TESTS} ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+target_link_libraries(test_xd_take PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_take PRIVATE -Wno-unused-function -Wno-unused-variable)
+target_compile_definitions(test_xd_take PRIVATE AMINDS_DISK_MENU=1 XD_DRIVER_INC="r0572_xd_menu.inc" XD_LOAD_INC="r0571_xd_load.inc")
+add_executable(test_xd_light_run ${R0572_TESTS}/test_xd_light_run.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_xd_light_run PRIVATE include src/hal/rpi4 ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_xd_light_run PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_light_run PRIVATE -Wno-unused-variable)
+add_test(NAME r0572_light_run COMMAND test_xd_light_run)
+# the hash image's view of the same driver text: every unit's request is refused with its print (spec 5.1 (2); R-0070-SWAP)
+add_executable(test_xd_take_hash ${R0572_TESTS}/test_xd_take.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c src/hal/am_input_record.c ${R0572_XD_INC} ${R0571_XD_LOAD_INC})
+target_include_directories(test_xd_take_hash PRIVATE src src/hal/rpi4 include ${R0572_TESTS} ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+target_link_libraries(test_xd_take_hash PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_take_hash PRIVATE -Wno-unused-function -Wno-unused-variable)
+target_compile_definitions(test_xd_take_hash PRIVATE AMINDS_DISK_MENU=1 AMINDS_BOARD_HASH=1 XD_DRIVER_INC="r0572_xd_menu.inc" XD_LOAD_INC="r0571_xd_load.inc")
+add_test(NAME r0572_take_hash COMMAND test_xd_take_hash)
+add_test(NAME r0572_menu COMMAND test_xd_menu)
+add_test(NAME r0572_light COMMAND test_xd_light)
+add_test(NAME r0572_take COMMAND test_xd_take)
+add_test(NAME r0572_panel COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh)
+add_test(NAME r0572_default COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh)
+add_test(NAME r0572_mutants COMMAND bash ${R0572_TESTS}/mutate_r0572.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0572_identity COMMAND bash ${R0572_TESTS}/build_identity_r0572.sh)
+add_test(NAME r0572_hotloop COMMAND bash ${R0572_TESTS}/hotloop_r0572.sh)
+set_tests_properties(r0572_mutants r0572_identity r0572_hotloop PROPERTIES DISABLED TRUE)
+# R0573 (ADR-0093, ADR-0090 Amendment A3, ADR-0086 Amendment A4, RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; releases/R0573_USB_Keyboard/specs/usb_keyboard.md
+# revision 5, section 14): T-ENC-K, T-CELLS, T-WIRE (with R0564's P1-P4 through the wire) and T-KBD, all host, each with AM_CORES_USB_KBD given to its own targets only (the root build never defines it).
+set(R0573_TESTS ${CMAKE_SOURCE_DIR}/releases/R0573_USB_Keyboard/tests/host)
+set(R0573_UNITS src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c)
+set(R0573_HID src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_hid_mount.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c)
+set(R0573_INPUT src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c)
+find_package(Threads REQUIRED)
+add_executable(test_usbk_encode ${R0573_TESTS}/test_usbk_encode.c ${R0568_FAKE} ${R0573_UNITS} src/hal/rpi4/usb_kbd.c ${R0573_HID})
+target_compile_definitions(test_usbk_encode PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_include_directories(test_usbk_encode PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0568_TESTS})
+add_executable(test_usbk_cells ${R0573_TESTS}/test_usbk_cells.c ${R0573_UNITS} ${R0573_HID} src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/rpi4/am_disk_select.c)
+target_compile_definitions(test_usbk_cells PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_include_directories(test_usbk_cells PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+target_link_libraries(test_usbk_cells PRIVATE Threads::Threads)
+add_executable(test_usbk_cells_off ${R0573_TESTS}/test_usbk_cells.c)          # the OFF compile: the block is R0568's 8,960 bytes
+target_compile_definitions(test_usbk_cells_off PRIVATE USBH_HOST_FAKE=1)
+target_include_directories(test_usbk_cells_off PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+add_executable(test_usbk_boot ${R0573_TESTS}/test_usbk_boot.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c ${R0573_HID})
+target_compile_definitions(test_usbk_boot PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_compile_options(test_usbk_boot PRIVATE -Wno-unused-function)
+target_include_directories(test_usbk_boot PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_usbk_boot PRIVATE Threads::Threads)
+add_executable(test_usbk_wire ${R0573_TESTS}/test_usbk_wire.c ${R0573_UNITS} ${R0573_HID} ${R0573_INPUT})
+target_compile_definitions(test_usbk_wire PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AMINDS_DISK_MENU=1)
+target_include_directories(test_usbk_wire PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+add_executable(test_usbk_wire_off ${R0573_TESTS}/test_usbk_wire.c ${R0573_HID} ${R0573_INPUT})   # the OFF compile: the wire world is the shipped UART body
+target_compile_definitions(test_usbk_wire_off PRIVATE AMINDS_DISK_MENU=1)
+target_include_directories(test_usbk_wire_off PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+set(R0573_FILTER_INC ${CMAKE_BINARY_DIR}/r0573_test_dm_filter_wire.inc)
+add_custom_command(OUTPUT ${R0573_FILTER_INC}
+    COMMAND bash ${R0573_TESTS}/gen_usbk_filter.sh ${R0564_TESTS}/test_dm_filter.c ${R0573_FILTER_INC}
+    DEPENDS ${R0564_TESTS}/test_dm_filter.c ${R0573_TESTS}/gen_usbk_filter.sh)
+add_executable(test_usbk_filter ${R0573_TESTS}/test_usbk_filter.c ${R0573_FILTER_INC} src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/am_input_record.c
+    src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c)
+set_source_files_properties(${R0573_FILTER_INC} PROPERTIES HEADER_FILE_ONLY TRUE)
+target_compile_definitions(test_usbk_filter PRIVATE AM_CORES_USB_KBD=1 AMINDS_DISK_MENU=1 WF_INC="${R0573_FILTER_INC}")
+target_include_directories(test_usbk_filter PRIVATE src/hal/rpi4 include ${R0564_TESTS} ${R0573_TESTS})
+add_test(NAME r0573_enc COMMAND test_usbk_encode)
+add_test(NAME r0573_cells COMMAND test_usbk_cells)
+add_test(NAME r0573_cells_off COMMAND test_usbk_cells_off)
+add_test(NAME r0573_cells_core0 COMMAND test_usbk_boot)
+add_test(NAME r0573_wire COMMAND test_usbk_wire)
+add_test(NAME r0573_wire_off COMMAND test_usbk_wire_off)
+add_test(NAME r0573_wire_filter COMMAND test_usbk_filter)
+# R0573 Gate 3b (spec section 21 N-8): T-PREINIT, the wire before kbd_input_init; one process a scenario (the module state before the init is the boards own)
+add_executable(test_usbk_preinit ${R0573_TESTS}/test_usbk_preinit.c ${R0573_UNITS} ${R0573_HID} ${R0573_INPUT})
+target_compile_definitions(test_usbk_preinit PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AMINDS_DISK_MENU=1)
+target_include_directories(test_usbk_preinit PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+add_test(NAME r0573_preinit_a COMMAND test_usbk_preinit a)
+add_test(NAME r0573_preinit_b COMMAND test_usbk_preinit b)
+set_tests_properties(r0573_cells r0573_cells_core0 r0573_wire_filter PROPERTIES TIMEOUT 600)
+add_executable(r0573_test_usbk_glue ${R0573_TESTS}/test_usbk_glue.c
+    ${R0573_TESTS}/fake_xhc_k.c ${R0573_TESTS}/fake_hub_k.c ${R0573_TESTS}/fake_dev_k.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c src/hal/am_input_bridge.c)
+target_compile_definitions(r0573_test_usbk_glue PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_compile_options(r0573_test_usbk_glue PRIVATE -Wno-unused-function)
+target_include_directories(r0573_test_usbk_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0573_TESTS})
+add_test(NAME r0573_kbd COMMAND r0573_test_usbk_glue)
+set_tests_properties(r0573_kbd PROPERTIES TIMEOUT 600)
+add_test(NAME r0573_k_names COMMAND bash ${R0573_TESTS}/check_kbd_names.sh)
+add_test(NAME r0573_k_names_selftest COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest)
+add_test(NAME r0573_drain COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh)
+add_test(NAME r0573_drain_selftest COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest)
+add_test(NAME r0573_mutants COMMAND bash ${R0573_TESTS}/mutate_usbkbd.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0573_mutants PROPERTIES DISABLED TRUE)
+add_test(NAME r0573_capture_order COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0573_capture_order_selftest COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR})
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5310,6 +5425,42 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_xd_driver>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0571 the boot order O1 in two views - the card before the composition, ADR-0092 D3..."
     COMMAND bash ${R0571_TESTS}/check_xd_boot.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the menu tabs - T-XD-KEYS, T-XD-ROWS, T-XD-IDENT: F1-F4, the tab row, the marks, the statuses, R0569 composer cell for cell, ADR-0086 A3..."
+    COMMAND $<TARGET_FILE:test_xd_menu>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT a and b: the machine read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
+    COMMAND $<TARGET_FILE:test_xd_light>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light on a model run - T-XD-LIGHT c: DF1 own write path, the forms a field, ADR-0086 A3.10..."
+    COMMAND $<TARGET_FILE:test_xd_light_run>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT d: the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
+    COMMAND $<TARGET_FILE:test_xd_take>
+    COMMAND $<TARGET_FILE:test_xd_take_hash>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the font and the panel - T-XD-FONT, T-XD-PANEL: six glyphs, the span, the write form colour, the preview equals the code, ADR-0086 A3.5, A3.9..."
+    COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the computed default of AMINDS_EXT_DRIVES - T-DEFAULT: the deny terms, the refusal, the banner token, the declaration above the freeze, ADR-0091 A1.2..."
+    COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-ENC-K - the control-OUT encoders against KB-7.7s literals..."
+    COMMAND $<TARGET_FILE:test_usbk_encode>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-CELLS - the wires cells, the ring protocol, kbts magic, core 0s order, stat.kbs seqlock..."
+    COMMAND $<TARGET_FILE:test_usbk_cells>
+    COMMAND $<TARGET_FILE:test_usbk_cells_off>
+    COMMAND $<TARGET_FILE:test_usbk_boot>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-WIRE - the wire against the UART path, P1-P4 through the wire..."
+    COMMAND $<TARGET_FILE:test_usbk_wire>
+    COMMAND $<TARGET_FILE:test_usbk_wire_off>
+    COMMAND $<TARGET_FILE:test_usbk_filter>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 Gate 3b T-PREINIT - the wire before kbd_input_init: nothing read, then everything delivered after it..."
+    COMMAND $<TARGET_FILE:test_usbk_preinit> a
+    COMMAND $<TARGET_FILE:test_usbk_preinit> b
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-KBD - the keyboard glue against the fake xHCI with a boot keyboard..."
+    COMMAND $<TARGET_FILE:r0573_test_usbk_glue>
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-K-NAMES - usb_kbd.o names nothing of the port, the models, the menu or the bridge core 3s text names no uart0_ the cut listings the ELF when KBD_ELF names it ..."
+    COMMAND bash ${R0573_TESTS}/check_kbd_names.sh
+    COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-DRAIN - one input source per image: the wires drain against the UARTs, the ldar and stlr forms of the publication and of the drain, with their plain-instruction mutants the cut listings the ELFs with --off ..."
+    COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh
+    COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest
+    COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR}
+    COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5418,7 +5569,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

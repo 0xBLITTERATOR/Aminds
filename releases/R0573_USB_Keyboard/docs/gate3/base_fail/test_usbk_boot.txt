@@ -1,0 +1,115 @@
+# base tree: /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base
+# command: nice -n 19 gcc -std=c17 -Wall -Wextra -Werror -DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -DUSBP_HOST_FAKE=1 -Wno-unused-function -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4 -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/include -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid -I/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0568_USB_Enumeration/tests/host -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/releases/R0567_USB_Board_Probe/tests/host -pthread /home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/pcie_rpi4.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hid_report.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hid_mount.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_kbd_state.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_packetizer.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_keymap.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hostmap.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_worker.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_xhci.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_enum.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_hub.c -o /tmp/tmp.syWusQs6J0/test_usbk_boot
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c: In function ‘bk_st’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:32:26: error: ‘usb_cells_t’ has no member named ‘kbt’
+   32 |     if (p == &g_usb_cells.kbt.magic) {
+      |                          ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:34:47: error: ‘usb_cells_t’ has no member named ‘kbt’
+   34 |         g_magic_tables_ok = memcmp(g_usb_cells.kbt.keymap, g_want_km, 256) == 0 && memcmp(g_usb_cells.kbt.hostmap, g_want_hm, 256) == 0;
+      |                                               ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:34:102: error: ‘usb_cells_t’ has no member named ‘kbt’
+   34 |         g_magic_tables_ok = memcmp(g_usb_cells.kbt.keymap, g_want_km, 256) == 0 && memcmp(g_usb_cells.kbt.hostmap, g_want_hm, 256) == 0;
+      |                                                                                                      ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:35:38: error: ‘usb_cells_t’ has no member named ‘kbt’
+   35 |         g_magic_form_ok = g_usb_cells.kbt.form == (uint32_t)AM_KEYMAP_ISO;
+      |                                      ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:39:39: error: ‘usb_cells_t’ has no member named ‘kbt’
+   39 |         g_start_magic_ok = g_usb_cells.kbt.magic == 0x4B425431u;
+      |                                       ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c: In function ‘order’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:92:31: error: ‘usb_cells_t’ has no member named ‘kbt’
+   92 |             KCHECK(g_usb_cells.kbt.magic == 0x4B425431u && memcmp(g_usb_cells.kbt.keymap, g_want_km, 256) == 0
+      |                               ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:92:78: error: ‘usb_cells_t’ has no member named ‘kbt’
+   92 |             KCHECK(g_usb_cells.kbt.magic == 0x4B425431u && memcmp(g_usb_cells.kbt.keymap, g_want_km, 256) == 0
+      |                                                                              ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:93:41: error: ‘usb_cells_t’ has no member named ‘kbt’
+   93 |                    && memcmp(g_usb_cells.kbt.hostmap, g_want_hm, 256) == 0, "%s: at the end the cell holds the magic and the two tables", c->name);
+      |                                         ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:95:50: error: ‘usb_cells_t’ has no member named ‘kbt’
+   95 |             KCHECK(g_ev_magic == 0 && g_usb_cells.kbt.magic == 0u && is_zero(g_usb_cells.kbt.keymap, 256) && is_zero(g_usb_cells.kbt.hostmap, 256)
+      |                                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:95:89: error: ‘usb_cells_t’ has no member named ‘kbt’
+   95 |             KCHECK(g_ev_magic == 0 && g_usb_cells.kbt.magic == 0u && is_zero(g_usb_cells.kbt.keymap, 256) && is_zero(g_usb_cells.kbt.hostmap, 256)
+      |                                                                                         ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:95:129: error: ‘usb_cells_t’ has no member named ‘kbt’
+   95 |             KCHECK(g_ev_magic == 0 && g_usb_cells.kbt.magic == 0u && is_zero(g_usb_cells.kbt.keymap, 256) && is_zero(g_usb_cells.kbt.hostmap, 256)
+      |                                                                                                                                 ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:96:34: error: ‘usb_cells_t’ has no member named ‘kbt’
+   96 |                    && g_usb_cells.kbt.form == 0u, "%s: a FAIL path (start %u): no table built, the magic never stored", c->name, g_usb_cells.ctl.start);
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c: In function ‘writer_thread’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:110:26: error: ‘USB_KB_N’ undeclared (first use in this function); did you mean ‘USB_LOG_N’?
+  110 |         for (i = 0u; i < USB_KB_N; i++) usbh_state.kb.kb[i] = v * 64u + i;
+      |                          ^~~~~~~~
+      |                          USB_LOG_N
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:110:26: note: each undeclared identifier is reported only once for each function it appears in
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:110:52: error: ‘usbh_state_t’ has no member named ‘kb’; did you mean ‘xb’?
+  110 |         for (i = 0u; i < USB_KB_N; i++) usbh_state.kb.kb[i] = v * 64u + i;
+      |                                                    ^~
+      |                                                    xb
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c: In function ‘seqlock’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:129:22: error: ‘USB_KB_N’ undeclared (first use in this function); did you mean ‘USB_LOG_N’?
+  129 |     for (i = 0u; i < USB_KB_N; i++) usbh_state.kb.kb[i] = 1000u + 7u * i;
+      |                      ^~~~~~~~
+      |                      USB_LOG_N
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:129:48: error: ‘usbh_state_t’ has no member named ‘kb’; did you mean ‘xb’?
+  129 |     for (i = 0u; i < USB_KB_N; i++) usbh_state.kb.kb[i] = 1000u + 7u * i;
+      |                                                ^~
+      |                                                xb
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:133:60: error: ‘usb_stat_t’ has no member named ‘kb’
+  133 |     for (i = 0u; i < USB_KB_N; i++) KCHECK(g_usb_cells.stat.kb[i] == 1000u + 7u * i, "stat.kb[%u] is the glue's counter %u", i, i);
+      |                                                            ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:136:42: error: ‘usb_stat_t’ has no member named ‘kb’
+  136 |     for (i = 0u; i < USB_KB_N; i++) if (o.kb[i] != 1000u + 7u * i) { KCHECK(0, "the reader's kb[%u] = %u", i, o.kb[i]); break; }
+      |                                          ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:136:112: error: ‘usb_stat_t’ has no member named ‘kb’
+  136 |     for (i = 0u; i < USB_KB_N; i++) if (o.kb[i] != 1000u + 7u * i) { KCHECK(0, "the reader's kb[%u] = %u", i, o.kb[i]); break; }
+      |                                                                                                                ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:69: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                                                     ^~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:137:13: error: ‘usb_stat_t’ has no member named ‘kb’
+  137 |     KCHECK(o.kb[KB_WR] == 1000u + 7u * 20u, "kb_wr (index 20) travels in the same snapshot");
+      |             ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:137:17: error: ‘KB_WR’ undeclared (first use in this function)
+  137 |     KCHECK(o.kb[KB_WR] == 1000u + 7u * 20u, "kb_wr (index 20) travels in the same snapshot");
+      |                 ^~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:61:35: note: in definition of macro ‘KCHECK’
+   61 | #define KCHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); kfails++; } else kpass++; } while (0)
+      |                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:142:48: error: ‘usbh_state_t’ has no member named ‘kb’; did you mean ‘xb’?
+  142 |     for (i = 0u; i < USB_KB_N; i++) usbh_state.kb.kb[i] = i;      /* the state of publication 0: polls 0, events ~0, kb[i] = i */
+      |                                                ^~
+      |                                                xb
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_boot.c:153:50: error: ‘usb_stat_t’ has no member named ‘kb’
+  153 |             for (j = 0u; j < USB_KB_N; j++) if (o.kb[j] != v * 64u + j) { torn++; break; }
+      |                                                  ^
+# RESULT: DOES NOT BUILD on the base (the interface under test is absent): the failing run

@@ -1,0 +1,355 @@
+# base tree: /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base
+# command: nice -n 19 gcc -std=c17 -Wall -Wextra -Werror -DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4 -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/include -I/tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid -I/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host -pthread /home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_worker.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_xhci.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_enum.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/usb_hub.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hid_report.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hid_mount.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_kbd_state.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_packetizer.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_keymap.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/usbhid/am_hostmap.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/am_input_bridge.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/am_input_port.c /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/base/src/hal/rpi4/am_disk_select.c -o /tmp/tmp.syWusQs6J0/test_usbk_cells
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c: In function ‘layout’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:50:11: error: ‘usb_cells_t’ has no member named ‘kbw’
+   50 |     CHECK(offsetof(usb_cells_t, kbw) == 8960u && sizeof(usb_kbw_t) == 640u, "kbw at 8,960, 640 bytes");
+      |           ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:50:57: error: ‘usb_kbw_t’ undeclared (first use in this function); did you mean ‘usb_logw_t’?
+   50 |     CHECK(offsetof(usb_cells_t, kbw) == 8960u && sizeof(usb_kbw_t) == 640u, "kbw at 8,960, 640 bytes");
+      |                                                         ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:50:57: note: each undeclared identifier is reported only once for each function it appears in
+   50 |     CHECK(offsetof(usb_cells_t, kbw) == 8960u && sizeof(usb_kbw_t) == 640u, "kbw at 8,960, 640 bytes");
+      |                                                         ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:51:20: error: expected specifier-qualifier-list before ‘usb_kbw_t’
+   51 |     CHECK(offsetof(usb_kbw_t, wr) == 0u && offsetof(usb_kbw_t, data) == 128u && sizeof(((usb_kbw_t *)0)->data) == 512u, "kbw: wr at 0, data[512] at 128");
+      |                    ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:51:53: error: expected specifier-qualifier-list before ‘usb_kbw_t’
+   51 |     CHECK(offsetof(usb_kbw_t, wr) == 0u && offsetof(usb_kbw_t, data) == 128u && sizeof(((usb_kbw_t *)0)->data) == 512u, "kbw: wr at 0, data[512] at 128");
+      |                                                     ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:51:101: error: expected expression before ‘)’ token
+   51 |     CHECK(offsetof(usb_kbw_t, wr) == 0u && offsetof(usb_kbw_t, data) == 128u && sizeof(((usb_kbw_t *)0)->data) == 512u, "kbw: wr at 0, data[512] at 128");
+      |                                                                                                     ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:52:11: error: ‘usb_cells_t’ has no member named ‘kbr’
+   52 |     CHECK(offsetof(usb_cells_t, kbr) == 9600u && sizeof(usb_kbr_t) == 128u && offsetof(usb_kbr_t, rd) == 0u, "kbr at 9,600, 128 bytes, rd at 0");
+      |           ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:52:57: error: ‘usb_kbr_t’ undeclared (first use in this function); did you mean ‘usb_logr_t’?
+   52 |     CHECK(offsetof(usb_cells_t, kbr) == 9600u && sizeof(usb_kbr_t) == 128u && offsetof(usb_kbr_t, rd) == 0u, "kbr at 9,600, 128 bytes, rd at 0");
+      |                                                         ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:52:88: error: expected specifier-qualifier-list before ‘usb_kbr_t’
+   52 |     CHECK(offsetof(usb_cells_t, kbr) == 9600u && sizeof(usb_kbr_t) == 128u && offsetof(usb_kbr_t, rd) == 0u, "kbr at 9,600, 128 bytes, rd at 0");
+      |                                                                                        ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:53:11: error: ‘usb_cells_t’ has no member named ‘kbt’
+   53 |     CHECK(offsetof(usb_cells_t, kbt) == 9728u && sizeof(usb_kbt_t) == 640u, "kbt at 9,728, 640 bytes");
+      |           ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:53:57: error: ‘usb_kbt_t’ undeclared (first use in this function); did you mean ‘usb_rec_t’?
+   53 |     CHECK(offsetof(usb_cells_t, kbt) == 9728u && sizeof(usb_kbt_t) == 640u, "kbt at 9,728, 640 bytes");
+      |                                                         ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:54:20: error: expected specifier-qualifier-list before ‘usb_kbt_t’
+   54 |     CHECK(offsetof(usb_kbt_t, magic) == 0u && offsetof(usb_kbt_t, form) == 4u && offsetof(usb_kbt_t, keymap) == 128u
+      |                    ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:54:56: error: expected specifier-qualifier-list before ‘usb_kbt_t’
+   54 |     CHECK(offsetof(usb_kbt_t, magic) == 0u && offsetof(usb_kbt_t, form) == 4u && offsetof(usb_kbt_t, keymap) == 128u
+      |                                                        ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:54:91: error: expected specifier-qualifier-list before ‘usb_kbt_t’
+   54 |     CHECK(offsetof(usb_kbt_t, magic) == 0u && offsetof(usb_kbt_t, form) == 4u && offsetof(usb_kbt_t, keymap) == 128u
+      |                                                                                           ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:55:23: error: expected specifier-qualifier-list before ‘usb_kbt_t’
+   55 |           && offsetof(usb_kbt_t, hostmap) == 384u && sizeof(((usb_kbt_t *)0)->keymap) == 256u && sizeof(((usb_kbt_t *)0)->hostmap) == 256u,
+      |                       ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:55:74: error: expected expression before ‘)’ token
+   55 |           && offsetof(usb_kbt_t, hostmap) == 384u && sizeof(((usb_kbt_t *)0)->keymap) == 256u && sizeof(((usb_kbt_t *)0)->hostmap) == 256u,
+      |                                                                          ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:55:118: error: expected expression before ‘)’ token
+   55 |           && offsetof(usb_kbt_t, hostmap) == 384u && sizeof(((usb_kbt_t *)0)->keymap) == 256u && sizeof(((usb_kbt_t *)0)->hostmap) == 256u,
+      |                                                                                                                      ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:57:11: error: ‘usb_cells_t’ has no member named ‘kbw’
+   57 |     CHECK(offsetof(usb_cells_t, kbw) + sizeof(usb_kbw_t) == offsetof(usb_cells_t, kbr) - 0u + 0u || offsetof(usb_cells_t, kbw) + 640u <= offsetof(usb_cells_t, kbr),
+      |           ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:57:61: error: ‘usb_cells_t’ has no member named ‘kbr’
+   57 |     CHECK(offsetof(usb_cells_t, kbw) + sizeof(usb_kbw_t) == offsetof(usb_cells_t, kbr) - 0u + 0u || offsetof(usb_cells_t, kbw) + 640u <= offsetof(usb_cells_t, kbr),
+      |                                                             ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:57:101: error: ‘usb_cells_t’ has no member named ‘kbw’
+   57 |     CHECK(offsetof(usb_cells_t, kbw) + sizeof(usb_kbw_t) == offsetof(usb_cells_t, kbr) - 0u + 0u || offsetof(usb_cells_t, kbw) + 640u <= offsetof(usb_cells_t, kbr),
+      |                                                                                                     ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:57:138: error: ‘usb_cells_t’ has no member named ‘kbr’
+   57 |     CHECK(offsetof(usb_cells_t, kbw) + sizeof(usb_kbw_t) == offsetof(usb_cells_t, kbr) - 0u + 0u || offsetof(usb_cells_t, kbw) + 640u <= offsetof(usb_cells_t, kbr),
+      |                                                                                                                                          ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:60:11: error: ‘usb_stat_t’ has no member named ‘kb’
+   60 |     CHECK(offsetof(usb_stat_t, kb) == 92u && sizeof(((usb_stat_t *)0)->kb) == 84u, "stat.kb[21] at 92, 84 bytes (KB-4.6)");
+      |           ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:60:70: error: ‘usb_stat_t’ has no member named ‘kb’
+   60 |     CHECK(offsetof(usb_stat_t, kb) == 92u && sizeof(((usb_stat_t *)0)->kb) == 84u, "stat.kb[21] at 92, 84 bytes (KB-4.6)");
+      |                                                                      ^~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:62:11: error: ‘USB_KBW_N’ undeclared (first use in this function); did you mean ‘USB_LOG_N’?
+   62 |     CHECK(USB_KBW_N == 512u && USB_KBT_MAGIC == 0x4B425431u && USB_KB_N == 21u, "ring 512, magic KBT1, 21 counters");
+      |           ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:62:32: error: ‘USB_KBT_MAGIC’ undeclared (first use in this function)
+   62 |     CHECK(USB_KBW_N == 512u && USB_KBT_MAGIC == 0x4B425431u && USB_KB_N == 21u, "ring 512, magic KBT1, 21 counters");
+      |                                ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:62:64: error: ‘USB_KB_N’ undeclared (first use in this function); did you mean ‘USB_LOG_N’?
+   62 |     CHECK(USB_KBW_N == 512u && USB_KBT_MAGIC == 0x4B425431u && USB_KB_N == 21u, "ring 512, magic KBT1, 21 counters");
+      |                                                                ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:63:11: error: ‘USBH_WHY_KBD’ undeclared (first use in this function); did you mean ‘USBH_WHY_PED’?
+   63 |     CHECK(USBH_WHY_KBD == 22 && USBH_WHY_N == 23, "DEAD's why 'kbd' is appended at 22 before _N");
+      |           ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:64:11: error: ‘USBH_NOTE_KBT’ undeclared (first use in this function); did you mean ‘USBH_NOTE_IF3’?
+   64 |     CHECK(USBH_NOTE_KBT == 15 && USBH_NOTE_KBDPROTO == 16 && USBH_NOTE_LED == 17 && USBH_NOTE_KBSTAGE == 18, "notes kbt 15, kbdproto 16, led 17, kbstage 18 appended");
+      |           ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:64:34: error: ‘USBH_NOTE_KBDPROTO’ undeclared (first use in this function); did you mean ‘USBH_NOTE_PORT16’?
+   64 |     CHECK(USBH_NOTE_KBT == 15 && USBH_NOTE_KBDPROTO == 16 && USBH_NOTE_LED == 17 && USBH_NOTE_KBSTAGE == 18, "notes kbt 15, kbdproto 16, led 17, kbstage 18 appended");
+      |                                  ^~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:64:62: error: ‘USBH_NOTE_LED’ undeclared (first use in this function); did you mean ‘USBH_NOTE_SPEED’?
+   64 |     CHECK(USBH_NOTE_KBT == 15 && USBH_NOTE_KBDPROTO == 16 && USBH_NOTE_LED == 17 && USBH_NOTE_KBSTAGE == 18, "notes kbt 15, kbdproto 16, led 17, kbstage 18 appended");
+      |                                                              ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:64:85: error: ‘USBH_NOTE_KBSTAGE’ undeclared (first use in this function); did you mean ‘USBH_NOTE_MPSMAX’?
+   64 |     CHECK(USBH_NOTE_KBT == 15 && USBH_NOTE_KBDPROTO == 16 && USBH_NOTE_LED == 17 && USBH_NOTE_KBSTAGE == 18, "notes kbt 15, kbdproto 16, led 17, kbstage 18 appended");
+      |                                                                                     ^~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:11: error: ‘KB_REP’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |           ^~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:26: error: ‘KB_SHORT’ undeclared (first use in this function); did you mean ‘CC_SHORT’?
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                          ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:43: error: ‘KB_EDGE’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                                           ^~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:59: error: ‘KB_FR’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                                                           ^~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:73: error: ‘KB_DROP’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                                                                         ^~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:89: error: ‘KB_HOLD’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                                                                                         ^~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:105: error: ‘KB_IDLE_OK’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                                                                                                         ^~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:65:124: error: ‘KB_IDLE_STALL’ undeclared (first use in this function)
+   65 |     CHECK(KB_REP == 0 && KB_SHORT == 1 && KB_EDGE == 2 && KB_FR == 3 && KB_DROP == 4 && KB_HOLD == 5 && KB_IDLE_OK == 6 && KB_IDLE_STALL == 7
+      |                                                                                                                            ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:66:14: error: ‘KB_IDLE_FAIL’ undeclared (first use in this function)
+   66 |           && KB_IDLE_FAIL == 8 && KB_PROT_OK == 9 && KB_PROT_STALL == 10 && KB_PROT_FAIL == 11 && KB_LED_SENT == 12 && KB_LED_OK == 13
+      |              ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:66:35: error: ‘KB_PROT_OK’ undeclared (first use in this function)
+   66 |           && KB_IDLE_FAIL == 8 && KB_PROT_OK == 9 && KB_PROT_STALL == 10 && KB_PROT_FAIL == 11 && KB_LED_SENT == 12 && KB_LED_OK == 13
+      |                                   ^~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:66:54: error: ‘KB_PROT_STALL’ undeclared (first use in this function)
+   66 |           && KB_IDLE_FAIL == 8 && KB_PROT_OK == 9 && KB_PROT_STALL == 10 && KB_PROT_FAIL == 11 && KB_LED_SENT == 12 && KB_LED_OK == 13
+      |                                                      ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:66:77: error: ‘KB_PROT_FAIL’ undeclared (first use in this function)
+   66 |           && KB_IDLE_FAIL == 8 && KB_PROT_OK == 9 && KB_PROT_STALL == 10 && KB_PROT_FAIL == 11 && KB_LED_SENT == 12 && KB_LED_OK == 13
+      |                                                                             ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:66:99: error: ‘KB_LED_SENT’ undeclared (first use in this function)
+   66 |           && KB_IDLE_FAIL == 8 && KB_PROT_OK == 9 && KB_PROT_STALL == 10 && KB_PROT_FAIL == 11 && KB_LED_SENT == 12 && KB_LED_OK == 13
+      |                                                                                                   ^~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:66:120: error: ‘KB_LED_OK’ undeclared (first use in this function)
+   66 |           && KB_IDLE_FAIL == 8 && KB_PROT_OK == 9 && KB_PROT_STALL == 10 && KB_PROT_FAIL == 11 && KB_LED_SENT == 12 && KB_LED_OK == 13
+      |                                                                                                                        ^~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:14: error: ‘KB_LED_STALL’ undeclared (first use in this function); did you mean ‘USBH_HID_STALL’?
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |              ^~~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:36: error: ‘KB_LED_FAIL’ undeclared (first use in this function)
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |                                    ^~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:57: error: ‘KB_LED_LAST’ undeclared (first use in this function)
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |                                                         ^~~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:78: error: ‘KB_MOUNT’ undeclared (first use in this function)
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |                                                                              ^~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:96: error: ‘KB_UNMOUNT’ undeclared (first use in this function)
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |                                                                                                ^~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:116: error: ‘KB_SKIP’ undeclared (first use in this function)
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |                                                                                                                    ^~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:67:133: error: ‘KB_WR’ undeclared (first use in this function)
+   67 |           && KB_LED_STALL == 14 && KB_LED_FAIL == 15 && KB_LED_LAST == 16 && KB_MOUNT == 17 && KB_UNMOUNT == 18 && KB_SKIP == 19 && KB_WR == 20,
+      |                                                                                                                                     ^~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:70:18: error: ‘usbh_kbd_t’ undeclared (first use in this function); did you mean ‘usbh_job_t’?
+   70 |     CHECK(sizeof(usbh_kbd_t) < 400u, "the glue's state is about 340 bytes (KB-4.7): %zu", sizeof(usbh_kbd_t));
+      |                  ^~~~~~~~~~
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:73:39: error: ‘usb_cells_t’ has no member named ‘kbw’
+   73 |         CHECK(((uintptr_t)&g_usb_cells.kbw % 128u) == 0u && ((uintptr_t)&g_usb_cells.kbr % 128u) == 0u && ((uintptr_t)&g_usb_cells.kbt % 128u) == 0u
+      |                                       ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:73:85: error: ‘usb_cells_t’ has no member named ‘kbr’
+   73 |         CHECK(((uintptr_t)&g_usb_cells.kbw % 128u) == 0u && ((uintptr_t)&g_usb_cells.kbr % 128u) == 0u && ((uintptr_t)&g_usb_cells.kbt % 128u) == 0u
+      |                                                                                     ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:73:131: error: ‘usb_cells_t’ has no member named ‘kbt’
+   73 |         CHECK(((uintptr_t)&g_usb_cells.kbw % 128u) == 0u && ((uintptr_t)&g_usb_cells.kbr % 128u) == 0u && ((uintptr_t)&g_usb_cells.kbt % 128u) == 0u
+      |                                                                                                                                   ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:34:34: note: in definition of macro ‘CHECK’
+   34 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c: In function ‘hk_pt’:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:115:40: error: ‘usb_cells_t’ has no member named ‘kbw’
+  115 |     if (p == (const void *)&g_usb_cells.kbw.wr) return store ? PT_ST_WR : PT_LD_WR;
+      |                                        ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:116:40: error: ‘usb_cells_t’ has no member named ‘kbr’
+  116 |     if (p == (const void *)&g_usb_cells.kbr.rd) return store ? PT_ST_RD : PT_LD_RD;
+      |                                        ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:117:40: error: ‘usb_cells_t’ has no member named ‘kbt’
+  117 |     if (p == (const void *)&g_usb_cells.kbt.magic) return PT_LD_MAGIC;
+      |                                        ^
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c: At top level:
+/home/francesco/aminds-build/r0573-gate0-wt/releases/R0573_USB_Keyboard/tests/host/test_usbk_cells.c:156:10: fatal error: usb_kbd.c: File o directory non esistente
+  156 | #include "usb_kbd.c"
+      |          ^~~~~~~~~~~
+compilation terminated.
+# RESULT: DOES NOT BUILD on the base (the interface under test is absent): the failing run

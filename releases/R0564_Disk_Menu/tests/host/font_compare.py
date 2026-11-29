@@ -29,6 +29,10 @@ below N to any compared font over the nine shifts, and lists those glyphs
 space (0x20) is EXEMPT: a blank cell cannot differ from another blank cell, so
 it is reported but never fails. Exit 0 when every other glyph reaches N.
 """
+# [Amended by R0572 (ADR-0086 Amendment A3.9, RATIFIED by Francesco 2026-11-25; spec 8.3 (4), R-DM-FONTCMP), the one kind of edit an older release's test file may
+#  take: the generated table now also holds the SIX LIGHT GLYPHS at the codes 0x01-0x06 (under AM_EXT_DRIVES). They have no counterpart "by character code" (a console
+#  font's U+0001 is not an icon), so each is compared with EVERY glyph of every installed 8x8 font, by the same least Hamming distance over the nine shifts, and is
+#  subject to the same --require-min-distance rule. The 95 coded glyphs are compared exactly as before; the text above is kept.]
 import gzip, os, re, sys
 
 SHIFTS = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
@@ -117,7 +121,8 @@ def main():
         except Exception: r = None
         if r and r[0] == 8 and r[1] == 8:
             fonts.append((f, r))
-    codes = sorted(mine)
+    light = [c for c in sorted(mine) if 0x01 <= c <= 0x06]
+    codes = sorted(c for c in mine if c not in light)
     # res[font][code] = (d0, dmin, shift of dmin, or None if no glyph)
     res = {}
     for name, (w, h, glyphs, umap) in fonts:
@@ -158,13 +163,28 @@ def main():
     P('Glyphs identical to the same code in at least one font: %d of %d' % (len(anyid), len(codes)))
     P('  ' + ' '.join('%s(%d)' % (label(c), len(anyid[c])) for c in sorted(anyid)))
     P('Maximum identical glyphs in any single font: %d' % max(len([1 for c in codes if res[n][c] and res[n][c][0] == 0]) for n, _ in fonts))
+    # R0572: the light glyphs against every glyph of every font (distances, counts and names only)
+    lres = {}
+    for c in light:
+        lres[c] = {}
+        for name, (w, h, glyphs, umap) in fonts:
+            lres[c][name] = min((ham(shift(mine[c], dx, dy), fg), abs(dx) + abs(dy), (dx, dy), gi) for gi, fg in enumerate(glyphs) for dx, dy in SHIFTS)[:3] if glyphs else None
+    if light:
+        P('')
+        P('THE LIGHT GLYPHS (R0572, the codes 0x01-0x06, compared with EVERY glyph of every font above: least Hamming distance over the nine shifts; the glyph\'s position is not printed)')
+        for c in light:
+            vals = [(lres[c][n][0], n) for n, _ in fonts if lres[c][n]]
+            least = min(v for v, _ in vals)
+            P('glyph 0x%02X: least over all fonts, all glyphs and shifts: %d (reached by %d font(s))' % (c, least, sum(1 for v, _ in vals if v == least)))
+            for n, _ in fonts:
+                P('  %-30s %2d' % (n, lres[c][n][0] if lres[c][n] else -1))
     P('')
     P('PER GLYPH: least distance over shifts, per font; "(dx,dy)" is the shift of the project glyph that reaches it, shown when not (0,0);')
     P('"d0" the unshifted distance, shown when it differs from the least. "-" = the font has no glyph for the code.')
     for c in codes:
         P('')
         P('glyph 0x%02X %s' % (c, label(c)))
-        best_all = min(res[n][c][1] for n, _ in fonts if res[n][c])
+        best_all = min((res[n][c][1] for n, _ in fonts if res[n][c]), default=-1)
         P('  least over all fonts and shifts: %d (reached by %d font(s))' % (best_all, sum(1 for n, _ in fonts if res[n][c] and res[n][c][1] == best_all)))
         for name, _ in fonts:
             r = res[name][c]
@@ -186,6 +206,10 @@ def main():
             least = min(vals)
             if least < need:
                 fails.append('%s(%d,%d)' % (label(c), least, sum(1 for v in vals if v == least)))
+        for c in light:
+            vals = [lres[c][n][0] for n, _ in fonts if lres[c][n]]
+            if vals and min(vals) < need:
+                fails.append('0x%02X(%d,%d)' % (c, min(vals), sum(1 for v in vals if v == min(vals))))
         P('  failing %d: %s' % (len(fails), ' '.join(fails) or '-'))
         P('  "x(d,k)": glyph x, least distance d, reached by k font(s)')
         P('  RESULT: %s' % ('PASS' if not fails else 'FAIL'))

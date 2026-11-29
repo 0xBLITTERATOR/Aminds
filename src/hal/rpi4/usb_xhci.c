@@ -151,7 +151,7 @@ void usbh_trb_setup(uint32_t t[4], uint32_t bmrt, uint32_t breq, uint32_t wval, 
 {
     t[0] = (bmrt & 0xFFu) | (breq & 0xFFu) << 8 | (wval & 0xFFFFu) << 16;
     t[1] = (widx & 0xFFFFu) | (wlen & 0xFFFFu) << 16;
-    t[2] = 8u;                                                   /* TRB Transfer Length 8 (Table 6-26, p.441) */
+    t[2] = 8u;                                                   /* TRB Transfer Length 8 (Table 6-26, p.431; corrected from p.441 by R0573, KB-19.2) */
     t[3] = (cyc & 1u) | TRB_IDT | T_SETUP << TRB_TYPE_SHIFT | (wlen != 0u ? TRB_TRT_IN : TRB_TRT_NONE) << TRB_TRT_SHIFT;
 }
 
@@ -170,6 +170,37 @@ void usbh_trb_status(uint32_t t[4], int data_in, uint32_t cyc)  /* DIR = 0 after
     t[2] = 0u;
     t[3] = (cyc & 1u) | TRB_IOC | T_STATUS << TRB_TYPE_SHIFT | (data_in ? 0u : TRB_DIR_IN);
 }
+
+#ifdef AM_CORES_USB_KBD
+/* R0573 (KB-7.6; ADR-0093 D9): the Setup Stage of a control request WITH an OUT data stage: as usbh_trb_setup, except the Transfer Type is 2
+ * (OUT Data Stage, Table 6-26 bits 17:16, p.432) when wlen != 0 and 0 when wlen == 0. The existing encoder is not changed. */
+void usbh_trb_setup_out(uint32_t t[4], uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen, uint32_t cyc)
+{
+    t[0] = (bmrt & 0xFFu) | (breq & 0xFFu) << 8 | (wval & 0xFFFFu) << 16;
+    t[1] = (widx & 0xFFFFu) | (wlen & 0xFFFFu) << 16;
+    t[2] = 8u;
+    t[3] = (cyc & 1u) | TRB_IDT | T_SETUP << TRB_TYPE_SHIFT | (wlen != 0u ? TRB_TRT_OUT : TRB_TRT_NONE) << TRB_TRT_SHIFT;
+}
+
+/* the immediate-data Data Stage TRB (Tables 6-27 to 6-29, p.432-434): DIR 0 (OUT), IDT 1 (the TRB holds the data, bytes 0..7 in dwords 0-1),
+ * Length len (1..8), TD Size 0, no ISP, no IOC, no chain */
+void usbh_trb_data_imm(uint32_t t[4], const uint8_t *data8, uint32_t len, uint32_t cyc)
+{
+    uint32_t i, lo = 0u, hi = 0u;
+
+    for (i = 0u; i < len && i < 8u; i++) {
+        if (i < 4u) {
+            lo |= (uint32_t)data8[i] << (8u * i);
+        } else {
+            hi |= (uint32_t)data8[i] << (8u * (i - 4u));
+        }
+    }
+    t[0] = lo;
+    t[1] = hi;
+    t[2] = len & 0x1FFFFu;
+    t[3] = (cyc & 1u) | TRB_IDT | T_DATA << TRB_TYPE_SHIFT;
+}
+#endif
 
 void usbh_trb_link(uint32_t t[4], uint64_t pa, uint32_t cyc)
 {

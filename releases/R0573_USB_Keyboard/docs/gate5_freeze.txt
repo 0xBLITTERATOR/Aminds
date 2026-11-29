@@ -1,0 +1,50 @@
+R0573, Gate 5: the freeze record (Native USB Input P4, the USB keyboard), 2026-11-29
+=====================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session; the Gate Model Policy's default for P4 (Q10 a, rule 13): no deviation. Written as .txt (the session writes no .md).
+Paths are relative to releases/R0573_USB_Keyboard/ unless they start with src/, tests/, tools/ or docs/.
+
+1. His words, verbatim
+   - The decisions of Gates 0-3b: docs/gate0/risposte.md, docs/gate1/risposte.md (D1 a, D2 a, D3 a, D4 a), docs/gate2/ratifica.md, docs/gate3_record.txt (his "a: ratifico tutte (Recommended)", "a: correggo dentro R0573 (Recommended)").
+   - The sitting: docs/gate4_record.txt (his answers to S3a's boots, "a: sì, si sono fermate" to answer 6).
+   - The freeze, 2026-11-29 (docs/gate5/risposte.md), to "R0573 (tastiera USB): la seduta S3a ripetuta è PASS ... Congelo R0573?": "a: congela e unisci (Recommended)".
+
+2. Acceptance: docs/gate4_record.txt, section 6 and S3A VERDICT PASS (both boots). Deferred to P6 by his D2 a and D3 a: the USB+drives pair and the board Oracle with the USB keyboard.
+
+3. WHAT SHIPS: NOTHING CHANGES IN THE SHIPPED IMAGE
+   - The USB keyboard is behind AMINDS_USB_KBD, OFF by default, until P6. The shipped image stays kernel8-r0572-shipped.img (kernel8.img 991,356 bytes, sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd);
+     the rollback stays kernel8-r0572-shipped. No delivery change; no new shipped folder.
+   - IDENTITY on the frozen head: tests/host/build_identity_r0573.sh 77355793 c5d35dd6 (B = main, R = the frozen head; output /home/francesco/aminds-build/r0573-g5-identity.out, record docs/gate5/identity_record.txt,
+     sha256 7905b184d732247dd1979ea46a46638cb07f6b670b7c663518e58b07c4a26a59): "R0573 IDENTITY (OFF = today): PASS". The six default images (F, H, bootstrap, R0567 probe, core-0 probe, USB host) kernel8.img and ELF
+     cmp-identical at B and R; F's kernel8.img sha256 6366562a... equals kernel8-r0572-shipped.img and is cmp-identical to the delivered file; I2 (nm, T-DRAIN) and I3 (the frozen view over 12 files, 0 failures) PASS.
+     Ran alone, 1 min 41 s.
+   - src/, include/, tools/ at the frozen head equal Gate 3b's (git diff 209913fa..c5d35dd6 over them is empty; the only test file that moved is tests/host/mutate_usbkbd.sh, 2 lines, already in Gate 3b's verify).
+   - The Frozen Reference and the Oracle's goldens are untouched: no Reference correction, no tag. No Manifest change.
+
+4. The verify, on a clean clone of the frozen head
+   - Head c5d35dd6 (r0573-gate0 after merging main 77355793 into 85c16e5d; main's two commits touched CLAUDE.md and NEXT_BENCH_SITTING.md only; one conflict, in CLAUDE.md item 1, resolved to main's text, which is
+     the latest). The freeze commit adds documents only (docs/gate4_record.txt, docs/gate5*, docs/gate5/identity_record.txt, NATIVE_USB_INPUT_MILESTONE_STATE.md's register). Clone /home/francesco/aminds-build/r0573-g5-clone
+     (git clone of /home/francesco/projects/Aminds, the head fetched from the worktree and checked out), `cmake -B build-verify` (default build type), `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build
+     build-verify -j3 --target verify`, TMPDIR=/home/francesco/aminds-build/tmp, toolchain from ~/.local/opt.
+   - RESULT: VERIFY_EXIT=0; 35,480 lines with [PASS] (Gate 3b's: 35,480); 0 lines starting with [FAIL]; 4 [SKIP] lines; 51,922 lines; 19:46:26-21:25:06 (1 h 39 min). The [FAIL] text that appears on 104 other lines is inside
+     [PASS] lines and expected-failure narration (66 "KILLED" mutant lines; 38 lines that are [PASS] lines quoting a FAIL, e.g. R0535's checker). Gate 3b's count was 68 by its own counting; this count is by `grep KILLED | grep -c FAIL`
+     and is not the same measure; no PASS line is missing (35,480 = 35,480).
+   - Log /home/francesco/aminds-build/r0573-g5-verify.log (sha256 ec2464f010508a90d9b0c398c811a62167cc7a5e108b0347d435bbd30fd0d6a0). R0541 T-WAKE-LAT: 0 failure(s); no flake, no rerun.
+   - The clone was removed after the figures were recorded.
+
+5. Register (NATIVE_USB_INPUT_MILESTONE_STATE.md)
+   - NEW: R-MACH-SHELLFLOOD (the Workbench 1.3 Shell wedges under a long typematic flood; guest-level; whether a real A500 does the same is unsourced; owner Francesco; a machine-fidelity question, NOT R0573's;
+     PROPOSED, his to confirm).
+   - Closed by S3a: R-USB-HID-CLASSREQ (already by KB-7), R-USB-RULEL-S2, R-USB-KBD-LEDDEV. Information read, row stands: R-USB-KBD-LOCKRESET (the light after the reset: spento). Stand as opened: R-USB-LSFS-SPEED,
+     R-USB-KBD-MULTI, R-USB-KBD-STALL, R-USB-KBD-DROP, R-USB-HASHUSB, R-XD-USBXD, R-USB-KBD-RANGE. HK6 (drain 4341 cycles a line against 3091.05) is information, with no row.
+   - Updated after the merge: CLAUDE.md item 1, NATIVE_USB_INPUT_MILESTONE_STATE.md (P4 FROZEN), NEXT_BENCH_SITTING.md (a new top section, Italian: no sitting waiting).
+
+6. Tag, merge, delivery
+   - No tag. The merge into main: --no-ff, citing his words. Nothing pushed (his rule: push only when the process foresees it; it does not here). No delivery change (no new image; the S3a sitting folders in
+     /home/francesco/aminds-target-images/ are not touched by this record).
+
+7. Deviations
+   1. This record and the Gate 4 record are .txt.
+   2. The verify ran on c5d35dd6, the head before the freeze commit (documents only after it), not on the freeze commit itself (R0569 and R0571 precedent for documents-only differences).
+   3. Verify count of [FAIL] text lines differs in method from Gate 3b's 68 (section 4); no PASS line differs.
+   4. The S3a logs in logs/ were still being appended to when read for Gate 5 (docs/gate4_record.txt section 3): the readings' sizes and hashes are those at the time of the reading; r0573_s3a_p.log's first reading hash does not match the file now.
+   5. The commit trailer is "Co-Authored-By: Claude Sonnet 5.5", as the task instructed.

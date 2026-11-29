@@ -1,0 +1,20 @@
+# ---- R0573 T-KBD (spec revision 5, KB-14.1): the keyboard glue against R0568's fake xHCI extended with a boot keyboard (copies in R0573's own tests/host). ----
+# APPEND 1 of 3: this block, to the root CMakeLists.txt after the R0568 block (after the line  set_tests_properties(r0568_identity r0568_mutants PROPERTIES DISABLED TRUE) ).
+# It needs no R0568 variable. The macro AM_CORES_USB_KBD is given to this one target only (the root build never defines it for host tests).
+set(R0573_TESTS ${CMAKE_SOURCE_DIR}/releases/R0573_USB_Keyboard/tests/host)
+add_executable(r0573_test_usbk_glue ${R0573_TESTS}/test_usbk_glue.c
+    ${R0573_TESTS}/fake_xhc_k.c ${R0573_TESTS}/fake_hub_k.c ${R0573_TESTS}/fake_dev_k.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c src/hal/am_input_bridge.c)
+target_compile_definitions(r0573_test_usbk_glue PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1)
+target_compile_options(r0573_test_usbk_glue PRIVATE -Wno-unused-function)
+target_include_directories(r0573_test_usbk_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0573_TESTS})
+add_test(NAME r0573_kbd COMMAND r0573_test_usbk_glue)
+set_tests_properties(r0573_kbd PROPERTIES TIMEOUT 600)
+
+# APPEND 2 of 3: in the verify target's COMMAND chain (the one that carries "Running R0568 T-ENUM ..." near line 5136), after R0568's T-STRUCT-U/T-WORKER commands:
+#     COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-KBD - the keyboard glue against the fake xHCI with a boot keyboard: the sequences, the LED, the OUT data stage, the TT, DEAD, the stage guard..."
+#     COMMAND $<TARGET_FILE:r0573_test_usbk_glue>
+#
+# APPEND 3 of 3: in that target's DEPENDS list (the long line near 5479, after test_usb0_boot): add   r0573_test_usbk_glue

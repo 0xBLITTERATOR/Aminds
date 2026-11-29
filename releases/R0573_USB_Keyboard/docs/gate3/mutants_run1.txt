@@ -1,0 +1,158 @@
+=== mutate_usbkbd.sh: scratch tree /home/francesco/aminds-build/r0573-mut/tree (8373db75 + R0573's tests/ of the working tree), host build /home/francesco/aminds-build/r0573-mut/hb, image build /home/francesco/aminds-build/r0573-mut/eb ===
+  baseline host   PASS
+  baseline image  PASS
+  M01   KILLED by r0573_cells   [stlr of wr before the data stores]
+        all killers: r0573_cells
+  M02   KILLED by r0573_cells   [rd stored before the bytes are read (kbd_input_poll)]
+        all killers: r0573_cells
+  M03   KILLED by r0573_cells   [the 16-byte bound removed (kbd_input.c)]
+        all killers: r0573_cells, r0573_wire
+  M04a  KILLED by r0573_kbd   [re-arm before the copy (usb_enum.c: arm, then usbh_kbd_report)]
+        all killers: r0573_kbd
+  M04b  KILLED by r0573_kbd   [re-arm before the copy (usb_kbd.c: arm at the head of the copy)]
+        all killers: r0573_kbd
+  M05   KILLED by r0573_kbd   [the civac of the report buffer removed (F21)]
+        all killers: r0573_kbd
+  M06a  KILLED by r0573_kbd   [the room test removed in usbh_kbd_arm_ok (arm always)]
+        all killers: r0573_kbd
+  M06b  KILLED by r0573_kbd   [the room test removed in usbh_kbd_hold_poll]
+        all killers: r0573_kbd
+  M07   KILLED by r0573_cells   [the drop's am_hid_report_init removed]
+        all killers: r0573_cells, r0573_wire, r0573_kbd
+  M08   KILLED by r0573_kbd   [SET_PROTOCOL after the arm (the pipe armed before E17/E18)]
+        all killers: r0573_kbd
+  M09   KILLED by r0573_enc   [TRT 3 (IN) for the OUT request (usbh_trb_setup_out)]
+        all killers: r0573_enc, r0573_kbd
+  M10   KILLED by r0573_enc   [DIR IN on the data stage (usbh_trb_data_imm)]
+        all killers: r0573_enc, r0573_kbd
+  M11a  KILLED by r0573_enc   [IDT cleared on the data stage]
+        all killers: r0573_enc, r0573_kbd
+  M11b  KILLED by r0573_enc   [IDT cleared on the OUT setup stage]
+        all killers: r0573_enc, r0573_kbd
+  M12   KILLED by r0573_kbd   [the LED byte inverted (usbh_kbd_led_byte)]
+        all killers: r0573_kbd
+  M13a  KILLED by r0573_kbd   [coalescing removed: usbh_kbd_led_push queues without the queued test]
+        all killers: r0573_kbd
+  M13b  SURVIVED  [coalescing removed: usbh_kbd_mount queues without the queued test]
+  M14a  KILLED by r0573_kbd   [unmount not called on disarm (usbh_epreset_run)]
+        all killers: r0573_kbd
+  M14b  KILLED by r0573_kbd   [unmount not called on the slot's free (usbh_ws_free)]
+        all killers: r0573_kbd
+  M15   KILLED by r0573_kbd   [STATUS detached not published on DEAD (the usbh_kbd_dead call removed from usbh_dead)]
+        all killers: r0573_kbd
+  M16   KILLED by r0573_cells   [the magic test removed (usbh_kbd_init)]
+        all killers: r0573_cells, r0573_kbd
+  M17   KILLED by r0573_kbd   [a unit callback pointer replaced by a non-glue function (K3)]
+        all killers: r0573_kbd, check_usb_worker K2/K3
+  M18a  KILLED by check_kbd_drain D4   [a plain str for the stlr of wr (usbh_kbd_publish)]
+        all killers: check_kbd_drain D4
+  M18b  KILLED by check_kbd_drain D5   [a plain ldr for the ldar of wr (kbd_input_poll)]
+        all killers: check_kbd_drain D5
+  M18c  KILLED by check_kbd_drain D5   [a plain str for the stlr of rd (kbd_input_poll)]
+        all killers: check_kbd_drain D5
+  M19a  KILLED by r0573_kbd   [fail_dir of the OUT request's data stage as for an IN op (F40)]
+        all killers: r0573_kbd
+  M19b  KILLED by r0573_kbd   [fail_dir of the OUT request's status stage as for an IN op (F40)]
+        all killers: r0573_kbd
+  M20   KILLED by r0573_kbd   [the stage guard calls usbh_dead from a callback (K1, K8)]
+        all killers: r0573_kbd, check_usb_worker K1/K8
+  M21a  KILLED by r0573_kbd   [E17's failure abandons the device (KB-7.5)]
+        all killers: r0573_kbd
+  M21b  KILLED by r0573_kbd   [E17's STALL abandons the device (KB-7.5)]
+        all killers: r0573_kbd
+  M22a  KILLED by r0573_cells_core0   [usb_boot.c: the tables built AFTER the ctl.start store]
+        all killers: r0573_cells_core0
+  M22b  KILLED by r0573_cells_core0   [usb_boot.c: the magic stored BEFORE the tables]
+        all killers: r0573_cells_core0
+  M22c  SURVIVED  [usb_boot.c: the magic stored plain (no release)]
+  M22d  KILLED by r0573_cells_core0   [usb_boot.c: the form constant AM_KEYMAP_ANSI]
+        all killers: r0573_cells_core0
+  M22e  KILLED by r0573_cells_core0   [usb_boot.c: the hostmap not built]
+        all killers: r0573_cells_core0
+  M23   SURVIVED  [main.c ks_on_status: the capture after the first puts (KB-13.3)]
+  M23b  SURVIVED  [main.c ks_on_status: wr captured before rd (KB-13.3: rd, then wr)]
+  M24   VACUOUS  usbh_kbd_report: the length test removed: the host build fails (a mutant that does not compile kills nothing)
+  M25   SURVIVED  [usbh_kbd_report: the mount test removed]
+  M26   SURVIVED  [KB_WORST_BYTES 99 (the room threshold)]
+  M27   KILLED by r0573_cells   [usbh_kbd_publish: n < room (the exact fit dropped)]
+        all killers: r0573_cells
+  M28   KILLED by r0573_cells   [usbh_kbd_publish: KB_FR not counted]
+        all killers: r0573_cells, r0573_kbd
+  M29   KILLED by r0573_cells   [usbh_kbd_publish: KB_DROP not counted]
+        all killers: r0573_cells, r0573_wire, r0573_kbd
+  M30   KILLED by r0573_kbd   [usbh_kbd_cb_tx: the stage bound > instead of >=]
+        all killers: r0573_kbd
+  M31   KILLED by r0573_kbd   [usbh_kbd_cb_tx: stage_over never set]
+        all killers: r0573_kbd
+  M32   KILLED by r0573_kbd   [usbh_kbd_dead: the final publish removed]
+        all killers: r0573_kbd
+  M33   KILLED by r0573_kbd   [usbh_kbd_report: the LED test (caps change) removed]
+        all killers: r0573_kbd
+  M34   SURVIVED  [usbh_kbd_mount: led_want not taken from caps_locked]
+  M35   KILLED by r0573_kbd   [usbh_worker_step: usbh_kbd_hold_poll not called]
+        all killers: r0573_kbd
+  M36   KILLED by r0573_kbd   [usbh_job_purge: J_KBDLED no longer kept]
+        all killers: r0573_kbd
+  M37   KILLED by r0573_kbd   [usbh_pipe_event: the DEAD return after usbh_kbd_report removed]
+        all killers: r0573_kbd
+  M38   SURVIVED  [usbh_pipe_event: the CC_MISSED arm without usbh_kbd_arm_ok]
+  M39   SURVIVED  [usbh_epreset_run: the re-arm after a reset without usbh_kbd_arm_ok]
+  M40   KILLED by r0573_kbd   [usbh_pipe_arm: the held guard removed]
+        all killers: r0573_kbd
+  M41   KILLED by r0573_kbd   [usbh_enum_e16: the arm without usbh_kbd_arm_ok]
+        all killers: r0573_kbd
+  M42   KILLED by r0573_kbd   [usbh_enum_e16: usbh_kbd_mount not called]
+        all killers: r0573_kbd
+  M43   KILLED by r0573_kbd   [E18: the STALL branch removed (a STALL abandons through the retry path)]
+        all killers: r0573_kbd
+  M44   KILLED by r0573_kbd   [E18: the pipe not marked kbd]
+        all killers: r0573_kbd
+  M45   SURVIVED  [usbh_enum_kbd_next: the dropped-device test removed]
+  M46   KILLED by r0573_kbd   [usbh_enum_kbd_next: the protocol byte (cls[2] == 1) not tested]
+        all killers: r0573_kbd
+  M47   KILLED by r0573_kbd   [J_KBDLED: wValue 0x0100 (Input report) instead of 0x0200 (Output)]
+        all killers: r0573_kbd
+  M48   KILLED by r0573_kbd   [J_KBDLED: KB_LED_LAST not recorded]
+        all killers: r0573_kbd
+  M49   KILLED by r0573_kbd   [J_KBDLED: STALL counted as a failure]
+        all killers: r0573_kbd
+  M50   KILLED by r0573_kbd   [usbh_ctl_begin_out: dout 0]
+        all killers: r0573_kbd
+  M51   KILLED by r0573_kbd   [usbh_ctl_begin_out: the status stage's DIR as for an IN request]
+        all killers: r0573_kbd
+  M52   SURVIVED  [usbh_ctl_begin_out: wlen kept (the success branch's civac runs)]
+  M53   SURVIVED  [usbh_ctl_begin_out: tt_quirk removed]
+  M54   KILLED by r0573_enc   [usbh_trb_data_imm: the Length field 8 instead of len]
+        all killers: r0573_enc, r0573_kbd
+  M55   KILLED by r0573_enc   [usbh_trb_data_imm: the data byte at bits 15:8]
+        all killers: r0573_enc, r0573_kbd
+  M56   KILLED by r0573_kbd   [usbh_kbd_hold_poll: arm before the held flag is cleared]
+        all killers: r0573_kbd
+  M57   SURVIVED  [usbh_kbd_arm_ok: the held flag not cleared when room returns]
+  M58   KILLED by r0573_kbd   [usbh_kbd_arm_ok: KB_HOLD not counted]
+        all killers: r0573_kbd
+  M59   KILLED by r0573_kbd   [usbh_dead: usbh_kbd_dead after the publication]
+        all killers: r0573_kbd
+  M60   KILLED by r0573_cells   [usbh_kbd_mount: am_kbd_mcu_attached not called]
+        all killers: r0573_cells, r0573_wire, r0573_kbd, check_usb_worker K2
+  M61   KILLED by r0573_wire   [usbh_kbd_unmount_one: am_kbd_mcu_detached not called]
+        all killers: r0573_wire, r0573_kbd, check_usb_worker K2
+  M62   KILLED by r0573_kbd   [usbh_kbd_cb_key: KB_EDGE not counted]
+        all killers: r0573_kbd
+  M63   KILLED by r0573_cells   [usbh_kbd_init: the host sink on the keymap table]
+        all killers: r0573_cells, r0573_wire, r0573_kbd
+  M64   KILLED by r0573_wire   [usbh_kbd_report: the feed on the host table]
+        all killers: r0573_wire, r0573_kbd
+  M65   KILLED by r0573_cells_core0   [usbh_publish: the kb counters copied one short]
+        all killers: r0573_cells_core0, r0573_kbd
+  M66   KILLED by r0573_cells_core0   [usb0_read_stat: the kb counters not copied]
+        all killers: r0573_cells_core0
+  M67   KILLED by r0573_cells   [kbd_input_poll: wire_rd counts one per call]
+        all killers: r0573_cells
+  M68   KILLED by r0573_cells   [kbd_input_poll: the ring index not masked]
+        all killers: r0573_cells, r0573_wire, r0573_wire_filter
+  M69   KILLED by r0573_cells   [usbh_kbd_publish: the ring index not masked]
+        all killers: r0573_cells, r0573_wire, r0573_kbd, check_usb_worker K6
+  M70   SURVIVED  [usbh_kbd_overrun: the report state not reset]
+mutants run: 84; killed: 69/84; survivors: ['M13b', 'M22c', 'M23', 'M23b', 'M25', 'M26', 'M34', 'M38', 'M39', 'M45', 'M52', 'M53', 'M57', 'M70']; vacuous: ['M24']
+exit 3

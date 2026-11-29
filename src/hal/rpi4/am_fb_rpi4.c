@@ -1222,6 +1222,36 @@ int am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb)
     return p->published_nf != 0u;
 }
 
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0086 A3.5; spec 7.1): see am_fb_rpi4.h. A row is stale when its cells, its attribute OR its span differ (a selection move changes only the span). */
+void am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr, unsigned c0, unsigned c1)
+{
+    unsigned i, diff;
+
+    if (p == NULL || text_row >= AM_FB_PANEL_ROWS) {
+        return;
+    }
+    diff = (p->attr[text_row] != (uint8_t)attr) || (p->span[text_row][0] != (uint8_t)c0) || (p->span[text_row][1] != (uint8_t)c1);
+    for (i = 0u; i < AM_FB_PANEL_COLS; i++) {
+        if (p->cell[text_row][i] != cells[i]) {
+            p->cell[text_row][i] = cells[i];
+            diff = 1u;
+        }
+    }
+    p->attr[text_row] = (uint8_t)attr;
+    p->span[text_row][0] = (uint8_t)c0;
+    p->span[text_row][1] = (uint8_t)c1;
+    if (diff) {
+        p->stale[0] = (uint16_t)(p->stale[0] | (1u << text_row));
+        p->stale[1] = (uint16_t)(p->stale[1] | (1u << text_row));
+    }
+}
+
+void am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr)
+{
+    am_fb_panel_set_row_span(p, text_row, cells, attr, 0u, 0u);
+}
+#else
 /* R0564 (spec 6.5): see am_fb_rpi4.h. */
 void am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr)
 {
@@ -1245,6 +1275,51 @@ void am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[8
     }
 }
 
+#endif /* AM_EXT_DRIVES */
+
+#ifdef AM_EXT_DRIVES
+/* One text row into buffer b: 8 index rows x 640 bytes (spec 6.5). R0572 (ADR-0086 A3.5; spec 7.2, 7.4): a cell is drawn in the bar's colours (ink 0 on
+ * paper 3) when the row is a BAR row or the cell lies in the row's span [c0, c1); else the write form's glyphs (codes 0x05, 0x06) draw their ink in index 3
+ * (COLOR03, the Workbench 1.3 orange) on index 0; every other cell is ink 1 on paper 0 as before. The 80 ink and paper indices are computed ONCE, before
+ * the loop over the glyph rows. fb_on_line is not touched. */
+static void fb_panel_draw_row(am_fb_panel_t *p, unsigned b, unsigned r)
+{
+    uint8_t *dst = p->buf[b & 1u] + (uintptr_t)r * AM_FB_PANEL_ROWPX * AM_FB_PANEL_W;
+    unsigned attr = p->attr[r], ir, c, k;
+    unsigned c0 = p->span[r][0], c1 = p->span[r][1];
+    uint8_t ink[AM_FB_PANEL_COLS], paper[AM_FB_PANEL_COLS];
+
+    if (attr != AM_FB_PANEL_ATTR_RULE) {
+        for (c = 0u; c < AM_FB_PANEL_COLS; c++) {
+            uint8_t code = (uint8_t)p->cell[r][c];
+
+            if (attr == AM_FB_PANEL_ATTR_BAR || (c >= c0 && c < c1)) {
+                ink[c] = AM_FB_PANEL_BG;                                           /* the bar's colours: index 0 on 3 */
+                paper[c] = AM_FB_PANEL_BAR;
+            } else {
+                ink[c] = (code == 0x05u || code == 0x06u) ? AM_FB_PANEL_BAR : AM_FB_PANEL_FG;   /* the write form: orange ink */
+                paper[c] = AM_FB_PANEL_BG;
+            }
+        }
+    }
+    for (ir = 0u; ir < AM_FB_PANEL_ROWPX; ir++) {
+        uint8_t *d = dst + (uintptr_t)ir * AM_FB_PANEL_W;
+        if (attr == AM_FB_PANEL_ATTR_RULE) {
+            uint8_t v = (ir == AM_FB_PANEL_RULE_IR0 || ir == AM_FB_PANEL_RULE_IR1) ? AM_FB_PANEL_RULE : AM_FB_PANEL_BG;
+            for (c = 0u; c < AM_FB_PANEL_W; c++) {
+                d[c] = v;
+            }
+            continue;
+        }
+        for (c = 0u; c < AM_FB_PANEL_COLS; c++) {
+            uint8_t bits = am_menu_font_glyph((uint8_t)p->cell[r][c])[ir];
+            for (k = 0u; k < AM_FB_PANEL_CELL_W; k++) {
+                d[c * AM_FB_PANEL_CELL_W + k] = ((bits >> (7u - k)) & 1u) ? ink[c] : paper[c];   /* bit 7 is the leftmost column */
+            }
+        }
+    }
+}
+#else
 /* One text row into buffer b: 8 index rows x 640 bytes (spec 6.5). */
 static void fb_panel_draw_row(am_fb_panel_t *p, unsigned b, unsigned r)
 {
@@ -1270,6 +1345,8 @@ static void fb_panel_draw_row(am_fb_panel_t *p, unsigned b, unsigned r)
         }
     }
 }
+
+#endif /* AM_EXT_DRIVES */
 
 /* R0564 (spec 6.5): see am_fb_rpi4.h. */
 unsigned am_fb_panel_render(am_fb_panel_t *p)
@@ -1308,6 +1385,10 @@ void am_fb_panel_show(am_fb_panel_t *p)
             p->cell[r][c] = ' ';
         }
         p->attr[r] = 0u;
+#ifdef AM_EXT_DRIVES
+        p->span[r][0] = 0u;
+        p->span[r][1] = 0u;
+#endif
     }
     p->stale[0] = 0xFFFFu;
     p->stale[1] = 0xFFFFu;

@@ -1,0 +1,55 @@
+=== mutate_r0572.sh: the scratch tree /home/francesco/aminds-build/r0572-mut/tree (4cd8e180 + the working tree), build /home/francesco/aminds-build/r0572-mut/build ===
+  baseline menu     PASS
+  baseline light    PASS
+  baseline take     PASS
+  baseline panel    PASS
+  baseline default  PASS
+  baseline obs      PASS
+  M1               KILLED by menu
+  M2               KILLED by menu
+  M3               KILLED by menu
+  M4               KILLED by menu
+  M5               KILLED by menu
+  M6               KILLED by menu, take
+  M7               KILLED by menu
+  M8               KILLED by menu, panel
+  M9               KILLED by menu
+  M10a             KILLED by menu
+  M10b             KILLED by menu
+  M11              KILLED by menu
+  M12              KILLED by menu
+  M13              KILLED by menu
+  M14              KILLED by panel, menu
+  M15              KILLED by menu, panel
+  M16              KILLED by take
+  M17              KILLED by take
+  M18              KILLED by take
+  M19a             KILLED by take
+  M19b             KILLED by menu
+  M20              SURVIVED (take all passed)
+  M21              KILLED by light
+  M22              KILLED by light, take
+  M23              KILLED by light
+  M24              KILLED by take, obs
+  M25              KILLED by light
+  M26              KILLED by default
+  M27              KILLED by default
+  M28              KILLED by panel
+  M29              KILLED by panel
+  M30              KILLED by panel
+  M31a             KILLED by panel
+  M31b             KILLED by panel
+  M32              KILLED by panel
+  M34              KILLED by panel
+  M35              KILLED by light
+  M36-USB_HOST     KILLED by default
+  M36-VSYNC_PROBE  KILLED by default
+  M36-CORES_K      KILLED by default
+  M36-NO_MUSIC     KILLED by default
+  M36-LAYOUT       KILLED by default
+  M36-BOARD_HASH   KILLED by default
+  M37              KILLED by panel
+  M38a             KILLED by take
+  M38b             KILLED by take
+  M39              KILLED by panel, menu
+mutants run: 47; survivors: ['M20']; vacuous: none

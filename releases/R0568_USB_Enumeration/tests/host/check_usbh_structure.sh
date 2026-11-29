@@ -21,12 +21,16 @@
 #   (g) [ELF, with --elf <U's ELF>] spec 10.8 (c): the functions reachable by direct branches from enter_one_cck.part.0 and the per-line
 #       hand-overs (check_cck_structure.sh's SC1 and SC2 list) name no usbh_, usb0_ or smp_usb symbol; usb0_status_field is reached only
 #       from ks_on_status (its one bl site), and usb0_after_status only from guest_run_kickstart (G3-F1 a).
+#       [AMENDED BY NAME by R0573 (KB-12.4, ADR-0090 A3.2) for AMINDS_USB_KBD: the reachable set may name the DATA symbol g_usb_cells (the wire's cells) and no
+#        function symbol of the usbh_, usb0_, smp_usb prefixes; the amended form also reads every symbol the reachable functions' instructions name (an adrp, a
+#        load, a call): none of those prefixes, g_usb_cells excepted. It holds on the usb-kbd candidate's ELF and on every image without the option.]
 # Usage: bash check_usbh_structure.sh [--root <tree>] [--base <commit>] [--elf <USB-host aminds_rpi4_boot.elf>]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
 BASE=734a621826d64aa29470599ef24e6a57c74fc157   # B: R0568's Gate 3 base (main 74e5a65c merged; R0567 and R0569 frozen)
 ELF=""
-while [ $# -gt 0 ]; do case "$1" in --root) ROOT="$2"; shift 2;; --base) BASE="$2"; shift 2;; --elf) ELF="$2"; shift 2;; *) echo "usage"; exit 2;; esac; done
+DIS=""   # R0573: --dis <objdump -d listing> reads (g) from a listing (the amendment's mutants)
+while [ $# -gt 0 ]; do case "$1" in --root) ROOT="$2"; shift 2;; --base) BASE="$2"; shift 2;; --elf) ELF="$2"; shift 2;; --dis) DIS="$2"; ELF="${2}"; shift 2;; *) echo "usage"; exit 2;; esac; done
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0568_struct.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 FAIL=0
@@ -55,6 +59,35 @@ keep, n_out, bad, nw = [], 0, [], 0
 #  order they were cut in. Nothing else about the row changes; a failed peel is reported as BAD.]
 sys.path.insert(0, "tests")
 import r0542_frozen_view as V
+# [Amended by R0572 (ADR-0086 A3, ADR-0091 A1), RATIFIED by Francesco 2026-11-25: R0572 is the latest layer, so its pinned declared patch (undo_r0572, the board CMakeLists) comes off FIRST,
+#  before R0568's blocks; R0572's C and header edits are under AM_EXT_DRIVES and are taken off by the OFF view below (am_fb_rpi4.c and .h are in V.R0571_OFF now).]
+# [Amended by R0573 (ADR-0090 A3, ADR-0093), RATIFIED by Francesco 2026-11-26; spec usb_keyboard.md KB-3.1, KB-12.4: the SEVENTEENTH LAYER, the very first - R0573's pinned declared patch of the
+#  board CMakeLists comes off before R0572's (tests/r0542_frozen_view.py's R0573_DECLARED), and in the C files R0573's #ifdef AM_CORES_USB_KBD blocks are resolved OFF (the #else branch, if any, stands:
+#  the base's text) before R0568's blocks are taken out. Nothing else about the row changes.]
+if f in V.R0573_DECLARED:
+    _u = V.undo_r0573(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0573's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
+if not f.endswith("CMakeLists.txt"):
+    _o, _st = [], []   # the stack of open conditionals: (is_kbd, in_else)
+    for _l in c:
+        _m = re.match(r"^\s*#\s*(ifdef|ifndef|if|else|endif)\b\s*(.*)$", _l)
+        if _m:
+            _k, _a = _m.group(1), _m.group(2).strip()
+            if _k in ("ifdef", "ifndef", "if"): _st.append([_k == "ifdef" and _a.split()[0] == "AM_CORES_USB_KBD" if _a else False, False])
+            elif _k == "else" and _st: _st[-1][1] = True
+            if _k == "endif" and _st:
+                _x = _st.pop()
+                if _x[0]: continue
+            if _k in ("ifdef", "ifndef", "if") and _st[-1][0]: continue
+            if _k == "else" and _st and _st[-1][0]: continue
+        if any(x[0] and not x[1] for x in _st): continue
+        _o.append(_l)
+    c = _o
+if f in V.R0572_DECLARED:
+    _u = V.undo_r0572(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0572's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
 if f in V.R0571_OFF:
     _o = V.off_r0571("\n".join(c).encode("utf-8"))
     if _o is None: bad.append("%s: R0571's AM_EXT_DRIVES OFF view cannot be made" % f); _o = "\n".join(c).encode("utf-8")
@@ -226,14 +259,14 @@ fi
 
 # (g) [ELF]
 if [ -n "${ELF}" ]; then
-    "${TCBIN}/aarch64-none-elf-objdump" -d --no-show-raw-insn "${ELF}" > "${X}/dis" 2>/dev/null || { echo "[FAIL] objdump cannot read ${ELF}"; exit 2; }
+    if [ -n "${DIS}" ]; then cp "${DIS}" "${X}/dis"; else "${TCBIN}/aarch64-none-elf-objdump" -d --no-show-raw-insn "${ELF}" > "${X}/dis" 2>/dev/null || { echo "[FAIL] objdump cannot read ${ELF}"; exit 2; }; fi
     g_out="$(python3 -I -B - "${X}/dis" <<'PY'
 import re, sys, collections
 F, cur = collections.defaultdict(list), None
 for l in open(sys.argv[1], errors="replace"):
     m = re.match(r"^[0-9a-f]+ <(.+)>:$", l.strip())
     if m: cur = m.group(1); continue
-    m = re.match(r"^\s*[0-9a-f]+:\s+(\S+)\s*(.*)$", l)
+    m = re.match(r"^\s*[0-9a-f]+:\s+(?:[0-9a-f]{8}\s+)?(\S+)\s*(.*)$", l)
     if m and cur: F[cur].append((m.group(1), m.group(2)))
 ROOTS = ['enter_one_cck.part.0', 'enter_one_cck.lto_priv.0', 'enter_one_cck.constprop.0', 'am_bus_present', 'am_bus_settle.constprop.0',
          'am_bus_instruction_boundary.constprop.0', 'am_bus_deliver_rows', 'cores_spin.lto_priv.0', 'bus_den_hand_over.lto_priv.0',
@@ -251,12 +284,21 @@ while todo:
             if m and m.group(1) != f: todo.append(m.group(1))
 hit = sorted(f for f in seen if re.match(r"(usbh_|usb0_|smp_usb)", f))
 if hit: bad.append("the per-line paths reach %s" % hit)
+# R0573's amendment (KB-12.4): the symbols the reachable functions' instructions name: g_usb_cells (data) may be named, nothing else of the three prefixes
+named, cells = set(), set()
+for f in seen:
+    for op, a in F[f]:
+        for mm in re.finditer(r"<([^>+]+)(?:\+0x[0-9a-f]+)?>", a):
+            n = mm.group(1)
+            if n == "g_usb_cells": cells.add(f)
+            elif re.match(r"(usbh_|usb0_|smp_usb)", n) and n != f: named.add("%s names %s" % (f, n))
+if named: bad.append("the per-line paths name %s" % sorted(named)[:4])
 def callers(sym):
     return sorted(set(f for f, ins in F.items() for op, a in ins if op in ("bl", "b") and re.search(r"<%s>" % re.escape(sym), a)))
 c1, c2 = callers("usb0_status_field"), callers("usb0_after_status")
 if not c1 or any(not c.startswith("ks_on_status") for c in c1): bad.append("usb0_status_field is called from %s, want ks_on_status only" % c1)
 if not c2 or any(not c.startswith("guest_run_kickstart") for c in c2): bad.append("usb0_after_status is called from %s, want guest_run_kickstart only" % c2)
-print("; ".join(bad) if bad else "OK %d functions reachable from the %d per-line roots; usb0_status_field from %s; usb0_after_status from %s" % (len(seen), len(ROOTS), c1, c2))
+print("; ".join(bad) if bad else "OK %d functions reachable from the %d per-line roots%s; usb0_status_field from %s; usb0_after_status from %s" % (len(seen), len(ROOTS), ("; g_usb_cells named by %s" % sorted(cells)) if cells else "", c1, c2))
 PY
 )"
     row "(g)" "$(case "${g_out}" in OK*) echo ok;; esac)" "${g_out}"

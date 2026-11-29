@@ -1,0 +1,132 @@
+R0573 - QUESTION CHECK, GATE 1 (D3 and D4 of docs/gate1/domande.md), 2026-11-26
+Checker: a fresh agent (Sonnet 5.5) that did not write the questions. Every figure, citation and premise recomputed from source on branch r0573-gate0
+(HEAD aece27f7; the files named below are identical on origin/main: git diff origin/main on src/hal/rpi4/CMakeLists.txt, CMakeLists.txt, ADR-0084, ADR-0090 is empty).
+No build, no tests.
+
+OVERALL VERDICT: D3 and D4 both survive (neither question disappears), but BOTH need corrections before they reach him.
+  D3: the facts about the refusals are right; the claim "TWO ratified texts must change (ADR-0090 D2.2 AND ADR-0084 D15.3)" is WRONG for the configuration the question itself
+      describes; "P6 reads it on the image it ships" is WRONG (the Oracle is read on the hash form, a different image); the acceptance's placement is not stated and should be.
+  D4: the premise "no mouse in the sitting" is CORRECT; but "which of your disks does it, you know" misses a project precedent (R0470's prepared copy of Workbench 1.3 that keeps
+      the CLI open), and the stock Workbench 1.3 disk does not leave a CLI (so option (a) as worded probably has no answer among his stock disks).
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+D3 - ITEM BY ITEM
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 1. "AMINDS_USB_HOST needs the flip core (refusal R0568-2, ADR-0090 D2.2)"
+    src/hal/rpi4/CMakeLists.txt:858-859 (R0568-2: "AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON"); docs/adr/0090-native-usb-host-stack.md:244 (D2 item 2, "It NEEDS AMINDS_FLIP_CORE=ON").  CORRECT.
+ 2. "AMINDS_FLIP_CORE is refused with AMINDS_BOARD_HASH; ADR-0084 D15.3; the file src/hal/rpi4/CMakeLists.txt line 733; message 'the hash image is built with the flip core off'"
+    src/hal/rpi4/CMakeLists.txt:733-734 (refusal (16), message verbatim); docs/adr/0084-flip-core.md:335 (D15 item 3: "the hash image has no presentation window and is built with the flip core off
+    (refused with the option)"). CORRECT. NOTE for the record/spec/A3 draft: they cite "CMakeLists.txt:733-734" bare; the line is in src/hal/rpi4/CMakeLists.txt, not the root
+    CMakeLists.txt (the root file has no such refusal; grep AMINDS_FLIP_CORE root = none). The domande text itself names the right file.
+ 3. "Lifting R0568-4 alone, as Gate 0 thought, builds nothing"
+    R0568-4: src/hal/rpi4/CMakeLists.txt:864-865 (USB_HOST with BOARD_HASH refused). Gate 0 thought so: gate0_research.md:419-422 (4.9), :526 (R6), :624 (G4 "R0568-4 and -6 must be lifted").
+    With only R0568-4 lifted, R0568-2 still demands the flip core and refusal (16) (:733) still refuses it with the hash: the build fails. CORRECT.
+ 4. "servirebbero DUE testi ratificati cambiati (ADR-0090 D2.2 e ADR-0084 D15.3) e una configurazione che oggi non esiste (hash + core + core 3 con il lavoro USB, SENZA il core flip)"
+    WRONG as worded (internally contradictory). The configuration the sentence itself names has NO flip core, which is exactly what ADR-0084 D15.3 prescribes; D15.3 is therefore
+    KEPT, not changed. What changes is ADR-0090 D2.2 only: its need of the flip core (item 2) and its refusal with the hash image (item 2, "BOARD_HASH (the hash image must not be perturbed)"),
+    plus U1's wording "AFTER the core-2 branch" (ADR-0090 D4 U1, :307), which in an image without a core-2 branch has nothing to follow. The code does not obstruct it: src/hal/rpi4/smp_entry.S:248-258
+    has the core-3 branch under its own #ifdef AM_CORES_USB, independent of the #ifdef AM_CORES_FLIP branch before it. The draft's own A3.3 (b) already says "ADR-0084 D15.3 by annotation"
+    (docs/adr_0090_a3_draft.txt:121-122), i.e. not amended. The refusal in the CMake file ((16), R0546) needs no lift either: it refuses flip+hash, and this image has no flip.
+    What D15.3's SENTENCE does lose: "the board hash covers the same machine as before" (and R-ORACLE-MINUTE) would be re-argued for an image with a running core 3; that is a new
+    justification (an annotation to D15.3 at most), not a change of its text. Also needed by (b), omitted in the question: ADR-0090's reason "the hash image must not be perturbed" (D2.2) must be
+    answered by a new rule (it is the point of HK10), a new CMake combination (SMP_CORES + BOARD_HASH + USB_HOST + USB_KBD, with R0567-3/R0568-4 handling), identity checks of image H with the option
+    off, and the third boot (specs/usb_keyboard.md:507).
+ 5. "(a) rinvio a P6: in R0573 l'Oracolo con testo digitato si prova SUL PC ... il record e' indipendente dal trasporto, ADR-0070"
+    The record is taken at the port's boundary, after the bridge: ADR-0070 (docs/adr/0070-board-hash-against-host-run.md:86-92: the sink folds the events port_take yields into [BI]); the first
+    comparison carries keyboard, joystick, /KBRST (D1, :49). ADR-0070 does NOT contain a sentence "transport-blind"; that is an inference (spec KB-12.8 writes it as [INF]). UNSUPPORTED as a
+    citation, SUPPORTED as an inference. Write "il record si prende dopo il ponte (ADR-0070 D3/D4), quindi non dipende dal trasporto [dedotto]".
+ 6. "(a) ... sulla scheda lo legge P6, SULL'IMMAGINE CHE CONSEGNA, dove la configurazione va comunque disegnata"
+    WRONG in part. The Roadmap acceptance (Aminds_Strategic_Roadmap_v2.4.md:441) reads the Oracle "on Workbench 1.3's board-hash form with typed input", which is a different image from the one
+    P6 ships (the shipped image has the flip core ON, the hash image has it off: ADR-0084 D15.3). The sentence "Read at S3 on the image P6 ships" (:431) covers the other rows. Say
+    "sull'immagine hash di P6". "La configurazione va comunque disegnata" and "P6 deve comunque avere un'immagine hash con USB per la sua accettazione": CORRECT (:441; NATIVE_USB_INPUT_MILESTONE_STATE.md:52).
+ 7. Does the Native USB acceptance require a board Oracle row, and at which release? (NOT in the question; must be)
+    YES. Roadmap v2.4 section 9B acceptance (:441): "the board Oracle PASSES on Workbench 1.3's board-hash form with typed input, the [BI] record replayed on the host (A7; ADR-0070)";
+    state file :52 (same); N5 a (state :48, Roadmap :364) fixes the title (Workbench 1.3 alone), not the release. The acceptance is P6's ("P6 | The default switch and the acceptance; sitting S3",
+    state :78; Roadmap :430-431). BUT the Roadmap's S3 row (:432) places the hash boot in S3 = "P4 with P5 merged, and P6's acceptance rows" ("the candidate image, the board-hash image, the
+    core-0 probe image: three boots"). Since his D1 a splits P4 from P5 and D2 a moves the pair to P6, S3 no longer coincides with R0573, so under (a) the row is P6's and the Roadmap's
+    sitting table is already being revised (four sittings). No acceptance row is lost under (a); it is deferred to the release that owns the acceptance. (a) is consistent with the Roadmap; (b) is
+    consistent with the table's S3 row. Both honest; the question should say so.
+ 8. "Is P6 really the release that can carry it?"
+    P6 is the owner of the acceptance, but it CAN carry the board-hash-with-USB row only after the same ADR-0090 D2.2 amendment and the same new CMake combination; (a) postpones that work, it
+    does not remove it. The question says "va comunque disegnata": true. Add the risk side: if the configuration turns out not to be buildable or the Oracle FAILs at P6, the failure
+    appears at the milestone's last release, one release away from the default switch (the cost of (a); the question names only the HK10 hypothesis).
+ 9. "(b) ... si emendano ADR-0090 D2.2 e ADR-0084 D15.3 e si disegna la nuova configurazione; la seduta ha un avvio in piu'"
+    Amendments: ADR-0090 D2.2 (and U1's order wording) by an amendment A3.3 (b) (draft: adr_0090_a3_draft.txt:121); ADR-0084 D15.3 by annotation only (item 4). "Un avvio in piu'": CORRECT
+    (spec :507, third boot r0573_s3a_h.log). Recommended count: one (a). CORRECT.
+10. "Una sola variabile per volta nella lettura della tastiera (la regola L e' il suo rischio)": spec KB-12 / HK7 (rule L is the release's risk: sitting_plan.md "LA REGOLA L"); consistent with his
+    D2 a reasoning (risposte.md D2). CORRECT.
+11. "nessun testo ratificato di ADR-0084 si tocca" (the recommendation) - CORRECT for (a); under (b) it is also (almost) true (annotation) - so it is NOT a differentiator and must be dropped.
+12. "l'ipotesi HK10 resta non raggiunta in R0573": spec :493. CORRECT.
+
+D3 REQUIRED CORRECTIONS: (i) remove "ADR-0084 D15.3 changed": it is kept (annotation at most); (ii) "sull'immagine che consegna" -> "sull'immagine hash di P6"; (iii) say that the
+Roadmap acceptance requires this row at P6 (S3), that the Roadmap's S3 row put the hash boot with P4, and what (a) leaves for P6; (iv) "transport-blind" is an inference; (v) in
+(b) list what it really needs (D2.2 amended, U1 wording, new CMake combination, new justification of "hash not perturbed", one more boot); (vi) the same errors are in
+gate1_record.md:48-53 (NEW-2), specs/usb_keyboard.md:112-116 (KB-3.4), :572 (R-USB-HASHUSB), docs/adr_0090_a3_draft.txt:115-120, which say "two ratified decisions amended"; fix the four.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+D4 - ITEM BY ITEM
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 1. "the keyboard reaches the Amiga from the Pi, but mouse and joystick NO: they are P5; even if attached to the Pi their reports are counted and dropped"
+    specs/usb_keyboard.md:57-58 (KB-1.2: "Reports from every non-keyboard interface are counted (xfer, as today) and dropped"); risposte.md D1 a. CORRECT.
+ 2. "la strada del Pico (la UART) in quest'immagine non si legge" and so no RP2040 mouse alongside
+    specs/usb_keyboard.md:66 (KB-1.6: "with the option on, UART0 RX is not read by the guest path"); :119-121 (KB-3.6: ONE INPUT SOURCE, the wire body has NO reference to uart0_getc_nb; no option
+    selects the UART path); :399 (KB-12.5 ELF check); :508 ("the image reads no mouse or joystick (they are on the RP2040's UART path, not read)"). The RP2040 path is DISABLED in the USB image,
+    so the Pico's mouse cannot be used alongside. CORRECT. (The Pico stays plugged only to keep the board as today, KB-1.6.)
+ 3. "Quindi nella seduta non c'e' il mouse": CORRECT as a consequence. Not an obstacle by itself: Intuition 1.3 moves the pointer from the keyboard (an Amiga key + a cursor key; Left Alt + Amiga =
+    left button), verified on the host in releases/R0564_Disk_Menu/docs/gate3/host_observation.md:55-62. Not needed by the recommended option; keep out of the question, one clause at most.
+ 4. "per aprirla serve un dischetto che parte direttamente su una Shell senza bisogno del mouse. Quale dei tuoi dischetti lo fa lo sai tu."
+    INCOMPLETE. Precedent: R0470's keyboard sitting used a prepared COPY of Workbench 1.3 whose startup-sequence keeps the CLI open (sha 556d722c..., not the original 921ccb7e... which does not),
+    guest reached "1>" (releases/R0470_Input_Integration/docs/gate4_sitting3.md:34-36; docs/gate4/uart_sitting1_r0470-kbd.txt:13-15). The stock Workbench 1.3 startup-sequence ends with LoadWB
+    and EndCLI (releases/R0531_Lost_Sector/docs/gate0_research.md:150), i.e. no CLI is left. So (i) a stock disk from his catalogue most likely does not do it; (ii) the way the project has done it
+    is a prepared copy, which the session can make (no code, a file edit on a copy; he never has to know which of his disks "does it"). The question puts a burden on him that the project's own
+    precedent removes. WRONG premise: "lo sai tu" (the session can know/produce it).
+ 5. "il catalogo (/aminds/disks)": src/hal/rpi4/am_disk_menu.c:499 ("no diskette in /aminds/disks"), am_storage_rpi4.h:5. CORRECT; the menu lists the disks of /aminds/disks on the SD card.
+ 6. Sequence the plan gives (docs/gate1/sitting_plan.md, avvio 1 b-d): "choose the disk in the F12 menu ... wait for the Shell to appear" - the F12 swap only inserts the diskette; a running Spooky Town
+    does not boot from it. The Shell appears after the reset (Ctrl-Amiga-Amiga), as R0569's sitting plan has it (releases/R0569_Disk_Menu_Long_Names/docs/gate0/sitting_plan.md:32-35: select, then reset,
+    then it starts). The sitting plan's steps b-d must be reordered (select, Ctrl-Amiga-Amiga, Shell, type, Caps Lock); not a D4 premise but D4's consequence, fix in the plan.
+ 7. (b) "Invio su Altered Beast Disk 1, Ctrl-Amiga-Amiga, come nelle sedute di prima": the Invio goes to the F12 MENU, not to a title; Altered Beast + Invio + Ctrl-Amiga-Amiga is R0569's sitting
+    (R0569 sitting_plan.md:29-36), not "a title that receives keys". Reword: "Invio nel menu F12 e Ctrl-Amiga-Amiga (le sedute di R0569), e la spia". The claim "i tasti che arrivano a un titolo" is inexact.
+ 8. "(b) ... il testo digitato e il 'guest concorda' del Caps Lock restano a P5/P6, che hanno il mouse (la spia del Caps Lock si guarda lo stesso)": consistent with the plan (a-e) and the acceptance
+    (Roadmap :435-441 "the keyboard types, Caps Lock locks and its LED follows" in Workbench 1.3). CORRECT. P6 and P5 are the earliest with the mouse (P5 opens later; D1 a).
+ 9. "(Roadmap, S3: 'the keyboard types, Caps Lock locks and its LED follows')": the quote is in the acceptance, Roadmap v2.4 :435 and state file :52 (the exact words "the keyboard types, Caps Lock locks
+    and its LED follows"). CORRECT; "S3" is the sitting, the line is in the Acceptance.
+10. "Il prezzo di (b): la riga resta a P6, a un costo piu' alto (se fallisse li' la causa sarebbe mescolata con il resto)": an inference (nothing in the sources says it); acceptable as the stated
+    reasoning, mark "[mia valutazione]".
+11. Exactly one (Recommended): yes, (a). A catalogue disk (a) or a prepared copy changes nothing about the recommendation, only who supplies the disk.
+
+D4 REQUIRED CORRECTIONS: (i) drop "quale lo sai tu" as the only path; add that the stock Workbench 1.3 leaves no CLI and the project's precedent (R0470) is a prepared copy the session can make
+(he only has to accept a modified copy of Wb13_1.adf placed in /aminds/disks); (ii) (a) = a diskette that starts on a CLI: his own if he has one, else the R0470-style copy made by the session;
+(iii) reword (b)'s "tasti che arrivano a un titolo"; (iv) fix the order in the sitting plan (select, then reset, then the Shell); (v) the premise "no mouse" stays.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CORRECTED ITALIAN TEXT (for domande.md; D1/D2 untouched)
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+D3. L'Oracolo di scheda con la tastiera USB: in R0573 o a P6?
+    Il fatto: l'accettazione del Roadmap (par. 9B) chiede che "l'Oracolo di scheda PASSI su Workbench 1.3, nella forma con l'hash di scheda, con testo digitato" ed e' una riga di P6 (la S3).
+    Quella forma e' un'immagine diversa da quella di serie: l'hash si costruisce SENZA il core "flip" (ADR-0084 D15.3; src/hal/rpi4/CMakeLists.txt:733-734), mentre l'host USB PRETENDE il core "flip"
+    (rifiuto R0568-2, ADR-0090 D2.2) ed e' rifiutato con l'hash (R0568-4). Togliere solo R0568-4, come pensava il Gate 0, non costruisce niente. Serve una configurazione che oggi non esiste:
+    hash + core + core 3 con il lavoro USB, senza il core "flip". Non cambia il testo di ADR-0084 D15.3 (che chiede proprio questo, e si annota soltanto); cambia ADR-0090 D2.2 (il bisogno del core
+    "flip" e il rifiuto con l'hash) e la regola U1 sull'ordine dei rami del core 3, e va giustificato di nuovo che l'hash non e' disturbato da un core 3 vivo (e' proprio l'ipotesi HK10).
+    (a) rinvio a P6: in R0573 la riga si prova SUL PC (gli stessi frame dal filo virtuale e dalla UART danno gli stessi eventi, gli stessi contatori e lo stesso record [BI]; il record si prende dopo
+        il ponte, quindi non dipende dal trasporto [dedotto da ADR-0070]); sulla scheda la legge P6, sull'immagine hash di P6, dove la configurazione va disegnata comunque (Recommended);
+    (b) subito in R0573: si emenda ADR-0090 D2.2 (con U1), si annota ADR-0084 D15.3, si disegna la configurazione; la seduta ha un avvio in piu' (l'immagine hash con la tastiera) e l'Oracolo
+        di scheda con USB si legge adesso.
+    Raccomandazione: (a). Una sola variabile per volta nella lettura della tastiera (la regola L e' il suo rischio). Il prezzo di (a): nessuna lettura di scheda dell'Oracolo con la tastiera USB
+    fino a P6 (HK10 resta non raggiunta in R0573) e, se la configurazione non si costruisce o l'Oracolo non passa, lo si scopre all'ultima release, prima del cambio dell'impostazione di serie.
+    Nota: il piano del Roadmap metteva il boot hash nella S3 con P4; con la tua D1 a (solo tastiera) la S3 non coincide piu' con R0573.
+
+D4. Quale dischetto per provare il testo digitato e il Caps Lock?
+    Nell'immagine di R0573 la tastiera arriva all'Amiga dal Pi, ma il mouse e il joystick NO: sono P5 (anche se li attacchi al Pi, i loro rapporti si contano e si scartano) e la strada del Pico
+    (la UART) in quest'immagine non si legge. Nella seduta non c'e' il mouse. "La tastiera scrive" e "il Caps Lock del guest concorda con la spia" si vedono solo dove compare del testo: una Shell.
+    Il Workbench 1.3 di serie non lascia una Shell aperta (la sua startup-sequence finisce con LoadWB ed EndCLI). In R0470 si e' usata una copia di Workbench 1.3 con la startup-sequence che
+    tiene la CLI aperta ("1>"); quella copia la posso rifare io, e' un file modificato, non codice.
+    (a) un dischetto che parte su una Shell (CLI) senza mouse, nel catalogo /aminds/disks: uno tuo, se ne hai uno; altrimenti la copia di Workbench 1.3 con la CLI aperta come in R0470, che preparo io
+        e tu metti sulla scheda; si sceglie dal menu F12, si preme Ctrl-Amiga-Amiga, compare la Shell, si digita e si preme Caps Lock due volte (Recommended);
+    (b) nessun dischetto con la Shell: nella seduta si provano solo il menu F12 con Invio, Ctrl-Amiga-Amiga (come in R0569) e la spia del Caps Lock; il testo digitato e il "guest concorda" restano
+        a P5/P6, che hanno il mouse.
+    Raccomandazione: (a): e' la sola riga dell'accettazione della tastiera (Roadmap: "the keyboard types, Caps Lock locks and its LED follows") che altrimenti non si legge in R0573.
+    Il prezzo di (b): la riga resta a P6, a un costo piu' alto (se fallisse li' la causa sarebbe mescolata con il resto dell'accettazione) [mia valutazione].
+    (Cambia il foglio della seduta: prima si sceglie il dischetto dal menu, POI Ctrl-Amiga-Amiga, e solo allora compare la Shell.)
+
+Co-checked claims NOT verifiable by me (left to him): that no disk of his catalogue already boots on a CLI (I did not read his SD card); that the shipped hash/cores configuration with a live core 3
+builds at all (no build, as instructed).

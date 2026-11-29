@@ -36,6 +36,10 @@
 #include "smp_rpi4.h"
 #include "smp_layout.h"
 #endif
+#ifdef AM_CORES_USB_KBD
+#include "../usbhid/am_keymap.h"
+#include "../usbhid/am_hostmap.h"
+#endif
 #endif
 
 /* ---- the record formatter (spec 7.2) ----------------------------------------------------------------------------------- */
@@ -161,6 +165,9 @@ static const char *why_name(uint32_t w)
     case USBH_WHY_HALTED: return "halted";
     case USBH_WHY_GUARD: return "guard";
     case USBH_WHY_PED: return "ped";
+#ifdef AM_CORES_USB_KBD
+    case USBH_WHY_KBD: return "kbd";
+#endif
     default: return "none";
     }
 }
@@ -183,6 +190,12 @@ static const char *note_name(uint32_t w)
     case USBH_NOTE_IFMAX: return "ifmax";
     case USBH_NOTE_MPSMAX: return "mpsmax";
     case USBH_NOTE_CCONN: return "cconn";
+#ifdef AM_CORES_USB_KBD
+    case USBH_NOTE_KBT: return "kbt";
+    case USBH_NOTE_KBDPROTO: return "kbdproto";
+    case USBH_NOTE_LED: return "led";
+    case USBH_NOTE_KBSTAGE: return "kbstage";
+#endif
     default: return "?";
     }
 }
@@ -443,7 +456,19 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
         break;
     case USBH_REC_NOTE:
         fb_ks(&b, "what", note_name(r->a));
+#ifdef AM_CORES_USB_KBD
+        if (r->a == USBH_NOTE_KBT) {
+            fb_kx(&b, "n", r->b, 8u);                    /* KB-13.1: the value read, in hex */
+            break;
+        }
+#endif
         fb_kd(&b, "n", r->b);
+#ifdef AM_CORES_USB_KBD
+        if (r->a == USBH_NOTE_LED) {
+            fb_kd(&b, "byte", r->c);
+            fb_kd(&b, "if", r->d);
+        }
+#endif
         break;
     case USBH_REC_DEAD:
         fb_ks(&b, "why", why_name(r->a));
@@ -1066,6 +1091,13 @@ void usb_boot_run(void)
         usb0_fail("cmd readback");
         return;
     }
+#ifdef AM_CORES_USB_KBD
+    /* KB-10.1: core 0 builds the two 256-byte tables (the units' argument) BEFORE B8's store-release of ctl.start; magic last (KB-4.5). Never on a FAIL path. */
+    am_keymap_build(g_usb_cells.kbt.keymap, AM_KEYMAP_ISO);       /* the RP2040's form factor constant (firmware/rp2040/src/main.c:74) */
+    am_hostmap_build(g_usb_cells.kbt.hostmap);
+    g_usb_cells.kbt.form = (uint32_t)AM_KEYMAP_ISO;
+    __atomic_store_n(&g_usb_cells.kbt.magic, USB_KBT_MAGIC, __ATOMIC_RELEASE);
+#endif
     usb0_marker(8u, "start");                            /* B8: ctl filled, then stlr ctl.start = 1 */
     g_usb_cells.ctl.w50 = w50;
     g_usb_cells.ctl.form = form == 'A' ? 1u : 2u;
@@ -1127,6 +1159,11 @@ static int usb0_read_stat(usb_stat_t *o)
             o->xfer[i] = st->xfer[i];
             o->slot_id[i] = st->slot_id[i];
         }
+#ifdef AM_CORES_USB_KBD
+        for (i = 0u; i < USB_KB_N; i++) {
+            o->kb[i] = st->kb[i];
+        }
+#endif
         __atomic_thread_fence(__ATOMIC_ACQUIRE);
         s1 = __atomic_load_n(&st->seq, __ATOMIC_RELAXED);
         if (s0 == s1) {
@@ -1135,6 +1172,49 @@ static int usb0_read_stat(usb_stat_t *o)
     }
     return 0;
 }
+
+#ifdef AM_CORES_USB_KBD
+/* KB-13.3: the status line's captures, ONCE, at the start of ks_on_status and before its first uart0_puts (no drain can intervene): the stat snapshot (the seqlock,
+ * retried until stable), then rd (core 0's own word), then wr (ldar); main.c reads wire_rd and the kbd_ words after. The printed values are these. */
+static usb_stat_t usb0_kbst;
+static int usb0_kbok;
+static uint32_t usb0_kb_rd, usb0_kb_wr;
+void usb0_kb_capture(void)
+{
+    usb0_kbok = __atomic_load_n(&g_usb_cells.ctl.start, __ATOMIC_ACQUIRE) == 1u && usb0_read_stat(&usb0_kbst);
+    usb0_kb_rd = g_usb_cells.kbr.rd;
+    usb0_kb_wr = __atomic_load_n(&g_usb_cells.kbw.wr, __ATOMIC_ACQUIRE);
+}
+uint32_t usb0_kb_cap_rd(void) { return usb0_kb_rd; }
+uint32_t usb0_kb_cap_wr(void) { return usb0_kb_wr; }
+
+/* KB-13.3's " kb:" tokens from the captured snapshot and the two live words */
+static void usb0_kb_field(void)
+{
+    const uint32_t *k = usb0_kbst.kb;
+
+    if (!usb0_kbok) {
+        ln_s(" kb: -");
+        return;
+    }
+    ln_s(" kb:");
+    ln_d("rep", k[KB_REP]);
+    ln_d("short", k[KB_SHORT]);
+    ln_d("edge", k[KB_EDGE]);
+    ln_d("fr", k[KB_FR]);
+    ln_d("drop", k[KB_DROP]);
+    ln_d("hold", k[KB_HOLD]);
+    ln_key("idle"); ln_dec(k[KB_IDLE_OK]); ln_c('/'); ln_dec(k[KB_IDLE_STALL]); ln_c('/'); ln_dec(k[KB_IDLE_FAIL]);
+    ln_key("prot"); ln_dec(k[KB_PROT_OK]); ln_c('/'); ln_dec(k[KB_PROT_STALL]); ln_c('/'); ln_dec(k[KB_PROT_FAIL]);
+    ln_key("led"); ln_dec(k[KB_LED_SENT]); ln_c('/'); ln_dec(k[KB_LED_OK]); ln_c('/'); ln_dec(k[KB_LED_STALL]); ln_c('/'); ln_dec(k[KB_LED_FAIL]);
+    ln_c('/'); ln_dec(k[KB_LED_LAST]);
+    ln_key("mnt"); ln_dec(k[KB_MOUNT]); ln_c('/'); ln_dec(k[KB_UNMOUNT]);
+    ln_d("skip", k[KB_SKIP]);
+    ln_d("kbwr", k[KB_WR]);
+    ln_d("wr", usb0_kb_wr);
+    ln_d("rd", usb0_kb_rd);
+}
+#endif
 
 void usb0_status_field(void)
 {
@@ -1175,6 +1255,9 @@ void usb0_status_field(void)
             if (k == 0u) {
                 ln_c('-');
             }
+#ifdef AM_CORES_USB_KBD
+            usb0_kb_field();
+#endif
             usb0_ln[usb0_ln_n] = '\0';
             usbp_hw_puts(usb0_ln);                       /* the field itself: inline, after fc_status's flip block */
             usb0_ln_n = 0u;

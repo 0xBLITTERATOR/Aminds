@@ -3443,6 +3443,53 @@ sub r19 {
     }
 }
 
+# ---------------------------------------------------------------- (20) R0572: the XD view of the menu unit and its driver
+# [R0572, ADR-0086 Amendment A3.6, A3.8, RATIFIED by Francesco 2026-11-25; spec 13.1] In the AM_EXT_DRIVES view: the menu unit's new [host] member `tab` (written only
+# by dm_open and dm_key, read across the groups only by am_disk_menu_drv_poll); no [driver] member of the unit (view, view_seq, taken, out) is written by a function that
+# is not an am_disk_menu_drv_ function; the new [driver] words g_xd_drive and g_xd_idx carry the tag and are written at the places of ADR-0086 A3.7 only
+# (ks_xd_poweron, ks_dm_apply_unit, ks_swap_boundary); the light entry is called ONCE in main.c, in ks_dm_fill_units, which ks_menu_step calls once (the closed
+# path reads nothing: the call is inside the open branch); ks_field itself makes no call of it.
+{
+    my $n = 20;
+    local $XD_ON = 1;
+    my @x;
+    my $hraw = load_raw_xd("src/hal/rpi4/am_disk_menu.h") // '';
+    push @x, "am_disk_menu_t has no `uint8_t tab; /* [host]` member in the XD view" if $hraw !~ /\buint8_t\s+tab\s*;\s*\/\*\s*\[host\]/;
+    my $c = load("src/hal/rpi4/am_disk_menu.c");
+    my %cf = map { $_->{name} => $_ } funcs($c);
+    my $tw = join(", ", sort grep { ($cf{$_}{body} =~ /\bm->tab\s*=(?!=)/) } keys %cf);
+    push @x, "m->tab is written in '$tw' (want 'dm_key, dm_open')" if $tw ne 'dm_key, dm_open';
+    my @bad = sort grep { $_ !~ /^am_disk_menu_drv_/ && $cf{$_}{body} =~ /\bm->(?:view|view_seq|taken|out)\s*=(?!=)/ } keys %cf;
+    push @x, "a [driver] member of the menu unit is written by " . join(", ", @bad) if @bad;
+    push @x, "am_disk_menu_drv_poll does not read m->tab in the XD view" if !$cf{am_disk_menu_drv_poll} || $cf{am_disk_menu_drv_poll}{body} !~ /\bm->tab\b/;
+    my $m = load("src/hal/rpi4/main.c");
+    my %fn = map { $_->{name} => $_ } funcs($m);
+    my $raw = load_raw_xd("src/hal/rpi4/main.c") // '';
+    for my $w (qw(g_xd_drive g_xd_idx)) {
+        push @x, "the word $w is not defined with a [driver] tag in the XD view" if $raw !~ /^static\s+uint(?:8|16)_t\s+$w\b[^;]*;\s*\/\*\s*\[driver\]/m;
+    }
+    my $wr = sub { my ($w) = @_; my %s; for my $f (funcs($m)) { my $k = () = $f->{body} =~ /\b$w(?:\[[^\]]*\])?\s*=(?!=)/g; $s{$f->{name}} = $k if $k; } return join(", ", map { "$_ $s{$_}" } sort keys %s); };
+    my $dwr = $wr->('g_xd_drive'); push @x, "g_xd_drive is written in '$dwr' (want 'ks_dm_apply_unit 2, ks_swap_boundary 2, ks_xd_poweron 2')" if $dwr ne 'ks_dm_apply_unit 2, ks_swap_boundary 2, ks_xd_poweron 2';
+    my $iwr = $wr->('g_xd_idx'); push @x, "g_xd_idx is written in '$iwr' (want 'ks_dm_apply_unit 1, ks_xd_poweron 1')" if $iwr ne 'ks_dm_apply_unit 1, ks_xd_poweron 1';
+    my $sites = sub { my ($re) = @_; my %s; for my $f (funcs($m)) { my $k = () = $f->{body} =~ /$re/g; $s{$f->{name}} = $k if $k; } return join(", ", map { "$_ $s{$_}" } sort keys %s); };
+    my $ls = $sites->(qr/\bam_machine_drive_light_unit\s*\(/);
+    push @x, "am_machine_drive_light_unit( sites are '$ls' (want 'ks_dm_fill_units 1')" if $ls ne 'ks_dm_fill_units 1';
+    my $fs = $sites->(qr/\bks_dm_fill_units\s*\(/);
+    push @x, "ks_dm_fill_units( sites are '$fs' (want 'ks_menu_step 1')" if $fs ne 'ks_menu_step 1';
+    if ($fn{ks_menu_step}) {
+        my $b = $fn{ks_menu_step}{body};
+        my $o = index($b, 'if (hv.state != AM_DM_CLOSED || g_panel.want)'); my $f = index($b, 'ks_dm_fill_units(');
+        my $v = index($b, 'am_disk_menu_drv_view(');
+        push @x, "ks_dm_fill_units( is not inside the open branch, before the view is written" if $o < 0 || $f < $o || $v < $f;
+    }
+    push @x, "ks_field makes a call of the light entry" if $fn{ks_field} && $fn{ks_field}{body} =~ /am_machine_drive_light_unit/;
+    if (!@x) {
+        emit('PASS', $n, "R0572 (ADR-0086 A3.6, A3.8; ADR-0091 A1.1): in the AM_EXT_DRIVES view the menu unit's `tab` is a [host] member written only by dm_open and dm_key and read across the groups by drv_poll; no [driver] member is written outside the am_disk_menu_drv_ functions; g_xd_drive and g_xd_idx carry the [driver] tag and are written at A3.7's places only; the light entry is called once, in ks_dm_fill_units, called once by ks_menu_step inside the open branch, never by ks_field");
+    } else {
+        emit('FAIL', $n, join("; ", @x));
+    }
+}
+
 # an informational line (not a check): what G is
 print "INFO\t0\tG, the non-const extern objects declared in the headers of include/, src/, tools/: " . join(", ", sort keys %G) . "; macros that expand to them: " . join(", ", sort keys %GMAC) . "\n";
 PERL_EOF
@@ -3456,7 +3503,7 @@ while IFS=$'\t' read -r st n msg; do
     esac
 done <<<"${out}"
 # every one of the eighteen checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit; 19: R0571 (ADR-0092 D11), the XD view
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit; 19: R0571 (ADR-0092 D11), the XD view; 20: R0572 (ADR-0086 A3), the XD view of the menu
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi

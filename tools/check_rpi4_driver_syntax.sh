@@ -127,6 +127,16 @@ echo "  freestanding syntax check: src/hal/rpi4/usb_worker.c, usb_xhci.c, usb_en
 for u in usb_worker usb_xhci usb_enum usb_hub; do $CC $FLAGS -DAM_CORES_USB=1 "$ROOT/src/hal/rpi4/$u.c"; done
 echo "  freestanding syntax check: src/hal/rpi4/am_fb_rpi4.c (AM_CORES_USB: am_fb_rpi4_probe_property under the widened directive)"
 $CC $FLAGS -DAM_CORES_USB=1 "$ROOT/src/hal/rpi4/am_fb_rpi4.c"
+# R0573 (ADR-0093; spec usb_keyboard.md KB-3.10, KB-12): the keyboard behind AMINDS_USB_KBD (AM_CORES_USB_KBD, which needs AM_CORES_USB), OFF in every shipped image: usb_kbd.c (the K range's glue),
+# the worker, usb_boot.c and smp_usb_ctx.c and kbd_input.c's wire body, each compiled with both macros as the image's CMake gives them.
+echo "  freestanding syntax check: src/hal/rpi4/usb_kbd.c (AM_CORES_USB + AM_CORES_USB_KBD: the virtual keyboard MCU on core 3)"
+$CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/usb_kbd.c"
+echo "  freestanding syntax check: src/hal/rpi4/usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c (AM_CORES_USB + AM_CORES_USB_KBD: the keyboard's hooks)"
+for u in usb_worker usb_xhci usb_enum usb_hub; do $CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/$u.c"; done
+echo "  freestanding syntax check: src/hal/rpi4/usb_boot.c, smp_usb_ctx.c, kbd_input.c (AM_CORES_USB + AM_CORES_USB_KBD: core 0's tables and the wire's drain)"
+$CC $FLAGS -DAMINDS_SMP=1 -DAM_CORES=1 -DAM_CORES_FLIP=1 -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/usb_boot.c"
+$CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/smp_usb_ctx.c"
+$CC $FLAGS -DAM_CORES=1 -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 "$ROOT/src/hal/rpi4/kbd_input.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/src/hal/usbhid"
 echo "  freestanding syntax check: src/hal/usbhid/am_kbd_state.c"
 $CC $FW "$ROOT/src/hal/usbhid/am_kbd_state.c"

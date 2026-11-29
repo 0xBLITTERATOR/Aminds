@@ -1,0 +1,3 @@
+  COMPARE EXIT 0 PASS over 33678 fields (script 0 events, host 33680 fields)
+BOOT 4 PASS
+e1478e093f614d8f45d8551673c2c8272d8065ecf7bb4081ba317df31c03b5ed  /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/part2_boot4_info.log

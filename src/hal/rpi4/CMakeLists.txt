@@ -332,7 +332,26 @@ option(AMINDS_USB_PROBE "R0567 (ADR-0089): the USB board probe - on core 0 at in
 # on core 3. OFF by default and never set ON by any computed default; with it OFF every image is what it was, byte for byte
 # (releases/R0568_USB_Enumeration/tests/host/build_identity_r0568.sh). Refusals R0568-1..6 are below R0567's.
 option(AMINDS_USB_HOST "R0568 (ADR-0090): the USB host on core 3 - core 0 brings up PCIe and the VL805 at initialisation, core 3 runs the xHCI, the internal hub and enumeration, polled on its own event stream; no device is passed to the guest (P4); research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
+# R0573 (ADR-0093, RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; spec KB-3): the USB keyboard - the virtual keyboard MCU on core 3 (the six portable units) and the virtual wire to core 0's drain,
+# in place of the UART path (one input source per image, ADR-0034 A2/A5); needs AMINDS_USB_HOST; OFF = byte-identical images (T-ID).
+option(AMINDS_USB_KBD "R0573 (ADR-0093): the USB keyboard on core 3 and the virtual wire to core 0 (research image until P6; needs AMINDS_USB_HOST; OFF = byte-identical images)" OFF)
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
+# R0572 (ADR-0091 Amendment A1.2, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; spec 9.1; his R0570 M1 b and the Roadmap's P3 row "the shipped image
+# switched"): THE COMPUTED DEFAULT OF AMINDS_EXT_DRIVES, ON where SMP_CORES's own research and bench deny terms (above) leave it on, plus AMINDS_USB_HOST (the
+# host is refused with the drives until an image carrying both is planned, R-XD-USBXD), and nothing else: the shipped image F and the board-hash image H carry the
+# drives; the calibration image, every research or bench image and the USB-host image do not. AMINDS_SMP is NOT a term (AM_EXT_DRIVES and AM_CORES are independent,
+# ADR-0091 D3.3); AMINDS_BOARD_HASH is NOT a deny term (the acceptance's DF1 row needs H with the drives); AMINDS_CORE0_PROBE and AMINDS_USB_PROBE are not deny terms
+# (their images are the shipped configuration plus the probe). Computed ONCE, at the option's first configure: a build directory keeps the value it first computed, so
+# every image of the sitting is built in a fresh, named directory. DECLARED ABOVE THE FREEZE OF `_img_cfg` (the add_compile_definitions below), as the comment there
+# warns. -DAMINDS_EXT_DRIVES=OFF is today's image, byte for byte (releases/R0572_External_Drives_Menu/tests/target/build_shipped_r0572_off.sh).
+set(_aminds_xd_default OFF)
+if(AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default" AND NOT AMINDS_FLIP_CAL
+   AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
+   AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT AND NOT AMINDS_NO_MUSIC
+   AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_USB_HOST)
+    set(_aminds_xd_default ON)
+endif()
+option(AMINDS_EXT_DRIVES "R0570 (ADR-0091 D3.4), default computed since R0572 (ADR-0091 A1.2): DF1-DF3 as machine profiles in the machine, the F12 menu's tabs and the drive light (AM_EXT_DRIVES on every unit); ON for the shipped configuration, OFF = today's image byte for byte" ${_aminds_xd_default})
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
@@ -447,6 +466,12 @@ if(AMINDS_SMP)
     if(AMINDS_USB_HOST)
         string(APPEND _img_cfg " usb-host=on")      # R0568 (spec 2): at R0567's place, after disk-menu=on, before disk=
     endif()
+    if(AMINDS_USB_KBD)
+        string(APPEND _img_cfg " usb-kbd=on")       # R0573 (KB-3.7): after usb-host=on, before disk=
+    endif()
+endif()
+if(AMINDS_EXT_DRIVES)
+    string(APPEND _img_cfg " ext-drives=on")        # R0572 (ADR-0091 A1.5, R0570's N3-6): the image says it carries the drives; after disk-menu=on and the SMP tokens, before disk=
 endif()
 if(NOT AMINDS_IMAGE_NAME)
     set(AMINDS_IMAGE_NAME "unnamed-build")
@@ -839,17 +864,21 @@ endif()
 if(AMINDS_USB_PROBE)
     add_compile_definitions(AM_USB_PROBE=1)   # R0567: every edit of an existing file is under #ifdef AM_USB_PROBE
 endif()
-# R0570 (ADR-0091 D3.4, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 1.3): the external drives DF1-DF3 in the
-# machine, behind AM_EXT_DRIVES, defined on EVERY unit of the image (machine and HAL: am_machine_t, am_bus_t, am_drive_t and
-# am_machine_profile_t change layout under it), as AM_CORES is. OFF by default; no delivered image turns it on before P3.
-option(AMINDS_EXT_DRIVES "R0570 (ADR-0091 D3.4): DF1-DF3 as machine profiles in the machine (AM_EXT_DRIVES on every unit); OFF = byte-identical images" OFF)
+# R0570 (ADR-0091 D3.4, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 1.3): the external drives DF1-DF3 in the machine, behind
+# AM_EXT_DRIVES, defined on EVERY unit of the image (machine and HAL: am_machine_t, am_bus_t, am_drive_t and am_machine_profile_t change layout under it),
+# as AM_CORES is. [R0572 (ADR-0091 Amendment A1.2, RATIFIED by Francesco 2026-11-25): the option is DECLARED ABOVE the freeze of `_img_cfg` (after
+# AMINDS_USB_HOST, where its default is computed), its default computed there; this block keeps the definition.]
 if(AMINDS_EXT_DRIVES)
     add_compile_definitions(AM_EXT_DRIVES=1)
 endif()
-# R0571 (ADR-0092 D7.5, D10.3, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; his X1 "a: niente menu fino a P3 (Recommended)";
-# spec 1.3): no image with the external drives carries the F12 menu until P3 (its outcome table has no row for "in DF<k>", ADR-0086 A3).
-if(AMINDS_EXT_DRIVES AND AMINDS_DISK_MENU)                                           # R0571-1
-    message(FATAL_ERROR "R0571: AMINDS_EXT_DRIVES=ON with AMINDS_DISK_MENU=ON is refused until P3 (ADR-0092 D7.5) - type -DAMINDS_DISK_MENU=OFF.")
+message(STATUS "R0572 ext drives: ${AMINDS_EXT_DRIVES}")   # the build scripts' and T-DEFAULT's witness
+# R0571 (ADR-0092 D7.5, D10.3, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; his X1 "a: niente menu fino a P3 (Recommended)"; spec 1.3)
+# refused AMINDS_EXT_DRIVES=ON with AMINDS_DISK_MENU=ON until P3 (R0571-1). [R0572 (ADR-0086 A3, ADR-0091 A1.2, RATIFIED by Francesco 2026-11-25; spec 9.2):
+# LIFTED - the menu has its tabs and its row "in DF<k>". The reverse is allowed (the external drives without the menu: R0571's hotloop script builds it).
+# Added, R0572-1: the external drives with the USB host are refused until an image carrying both is planned (R-XD-USBXD, ADR-0086 A3.11): the host is a
+# deny term of the computed default, so the pair happens only when both are typed.]
+if(AMINDS_EXT_DRIVES AND AMINDS_USB_HOST)                                            # R0572-1
+    message(FATAL_ERROR "R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=ON is refused until an image carrying both is planned (ADR-0086 A3.11, R-XD-USBXD) - type -DAMINDS_EXT_DRIVES=OFF or -DAMINDS_USB_HOST=OFF.")
 endif()
 # R0568 (ADR-0090 D2.2; spec 2): the USB host's refusals, each saying what to type, then its one definition and the configure witness
 if(AMINDS_USB_HOST AND AMINDS_USB_PROBE)                                             # R0568-1
@@ -867,12 +896,20 @@ endif()
 if(AMINDS_USB_HOST AND AMINDS_CORES_K)                                               # R0568-5
     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORES_K=OFF.")
 endif()
-if(AMINDS_USB_HOST AND AMINDS_CORE0_PROBE)                                           # R0568-6
+if(AMINDS_USB_KBD AND NOT AMINDS_USB_HOST)                                           # R0573-1
+    message(FATAL_ERROR "R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON - the keyboard is read by core 3's worker. Type -DAMINDS_USB_HOST=ON.")
+endif()
+
+if(AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD)                    # R0568-6 (lifted for AMINDS_USB_KBD only: R0573 KB-3.3, ADR-0090 A3.2)
     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORE0_PROBE=OFF.")
 endif()
 if(AMINDS_USB_HOST)
     add_compile_definitions(AM_CORES_USB=1)   # R0568: every edit of an existing C or assembly file is under #ifdef AM_CORES_USB
     message(STATUS "R0568 usb host: ON")      # the build scripts' witness (R-CORES-STALEDIR's form)
+endif()
+if(AMINDS_USB_KBD)
+    add_compile_definitions(AM_CORES_USB_KBD=1)   # R0573 (KB-3.1): begins AM_CORES so tests/r0542_frozen_view.py resolves it OFF
+    message(STATUS "R0573 usb kbd: ON")           # the build scripts' witness
 endif()
 if(AMINDS_DISK_MENU)
     add_compile_definitions(AMINDS_DISK_MENU=1)
@@ -1036,6 +1073,20 @@ if(AMINDS_USB_HOST)
     set_source_files_properties(usb_worker.c usb_xhci.c usb_enum.c usb_hub.c PROPERTIES
         COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion")
     set_source_files_properties(usb_boot.c smp_usb_ctx.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+endif()
+# R0573 (KB-3.10): the keyboard glue and the four unit objects of the K range carry the worker's flags plus -fno-tree-loop-distribute-patterns and
+# -fno-optimize-sibling-calls (a call through a pointer stays blr + ret); am_keymap.c and am_hostmap.c (core 0's tables; the one function am_keymap_modifier is
+# KB-5.7's exception) take -fno-lto so the exception is read from a plain object whose symbols are the source's names.
+if(AMINDS_USB_KBD)
+    target_sources(aminds_rpi4_boot PRIVATE usb_kbd.c
+        ${AMINDS_ROOT}/src/hal/usbhid/am_hid_report.c ${AMINDS_ROOT}/src/hal/usbhid/am_kbd_state.c
+        ${AMINDS_ROOT}/src/hal/usbhid/am_packetizer.c ${AMINDS_ROOT}/src/hal/usbhid/am_hid_mount.c
+        ${AMINDS_ROOT}/src/hal/usbhid/am_keymap.c ${AMINDS_ROOT}/src/hal/usbhid/am_hostmap.c)
+    set_source_files_properties(usb_kbd.c
+        ${AMINDS_ROOT}/src/hal/usbhid/am_hid_report.c ${AMINDS_ROOT}/src/hal/usbhid/am_kbd_state.c
+        ${AMINDS_ROOT}/src/hal/usbhid/am_packetizer.c ${AMINDS_ROOT}/src/hal/usbhid/am_hid_mount.c PROPERTIES
+        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion;-fno-tree-loop-distribute-patterns;-fno-optimize-sibling-calls")
+    set_source_files_properties(${AMINDS_ROOT}/src/hal/usbhid/am_keymap.c ${AMINDS_ROOT}/src/hal/usbhid/am_hostmap.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
 if(AMINDS_SUBSTRATE_PROBE)

@@ -144,7 +144,9 @@ fi
 
 echo "=== Checking kernel8.img size ==="
 SIZE=$(wc -c < "${IMG}" 2>/dev/null || echo 0)
-if [ "${SIZE}" -gt 0 ] && [ "${SIZE}" -lt 1048576 ]; then
+# R0573: the bound is 2 MiB, not 1 MiB (dated 2026-11-28): the usb-kbd image (the keyboard glue, the six units, core 0's tables) is 1,059,228 bytes, 10,652 over 1 MiB, the USB-host-only image
+# 1,040,332 (the margin was 8,244 bytes). The check's purpose is unchanged - an empty image or a .bss that was not NOLOAD (the image would be about 12 MB) - and 2 MiB still catches both.
+if [ "${SIZE}" -gt 0 ] && [ "${SIZE}" -lt 2097152 ]; then
     echo "  [PASS] kernel8.img is ${SIZE} bytes (sane range for this Release's own minimal scope)"
 else
     echo "  [FAIL] kernel8.img is ${SIZE} bytes - either empty or implausibly large (check that .bss is marked NOLOAD in link.ld)"
@@ -496,10 +498,13 @@ else
         NID=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_identify(' || true)
         NID_P=$(printf '%s\n' "${KSPON}" | grep -c 'am_storage_identify(' || true)
         NID_G=$(printf '%s\n' "${KSGEST}" | grep -c 'am_storage_identify(' || true)
-        if [ "${NCFG}" -eq 1 ] && [ "${NCFG_B}" -eq 1 ] && [ "${NID}" -eq 2 ] && [ "${NID_P}" -eq 1 ] && [ "${NID_G}" -eq 1 ]; then
-            echo "  [PASS] [R0571] the configuration is read once, in the boot stop, and a file is identified at two sites, the power-on loop and the gesture's check (ADR-0092 D11)"
+        # [Amended by R0572 (ADR-0086 A3.7, RATIFIED by Francesco 2026-11-25; spec 5.2): a THIRD site, the menu's one-image check ks_dm_ident_check]
+        KSMENU=$(printf '%s\n' "${MCODE}" | awk '/^static am_dm_outcome_t ks_dm_ident_check\(/,/^}/')
+        NID_M=$(printf '%s\n' "${KSMENU}" | grep -c 'am_storage_identify(' || true)
+        if [ "${NCFG}" -eq 1 ] && [ "${NCFG_B}" -eq 1 ] && [ "${NID}" -eq 3 ] && [ "${NID_P}" -eq 1 ] && [ "${NID_G}" -eq 1 ] && [ "${NID_M}" -eq 1 ]; then
+            echo "  [PASS] [R0571, R0572] the configuration is read once, in the boot stop, and a file is identified at three sites, the power-on loop, the gesture's check and the menu's check (ADR-0092 D11; ADR-0086 A3.7)"
         else
-            echo "  [FAIL] [R0571] am_storage_read_config ${NCFG} time(s), ${NCFG_B} in ks_xd_boot_stop (want 1, 1); am_storage_identify ${NID} time(s), ${NID_P} in ks_xd_poweron, ${NID_G} in ks_xd_gesture_refused (want 2, 1, 1)"
+            echo "  [FAIL] [R0571, R0572] am_storage_read_config ${NCFG} time(s), ${NCFG_B} in ks_xd_boot_stop (want 1, 1); am_storage_identify ${NID} time(s), ${NID_P} in ks_xd_poweron, ${NID_G} in ks_xd_gesture_refused, ${NID_M} in ks_dm_ident_check (want 3, 1, 1, 1)"
             FAIL=1
         fi
     elif [ "${NLOADCALL}" -eq 1 ] && [ "${NLOAD_CARD}" -eq 1 ] && [ "${NDIO_LOAD}" -eq 2 ] && [ "${NDIO_SWAP}" -eq 1 ]; then
