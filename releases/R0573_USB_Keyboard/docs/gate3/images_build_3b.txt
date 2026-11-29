@@ -1,0 +1,28 @@
+=== build_s3a_r0573.sh (R0573) from 9ef07f3e1da6 (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0573-s3a-f built twice: kernel8.img cmp-identical (1061276 B, sha256 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e)
+  [PASS] r0573-s3a-f: the two ELFs cmp-identical (7b87b8410f2c2cc6df248ee54596a3526f66d5f864af096acee3c8492dcf31d6)
+  [INFO] r0573-s3a-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-f: the banner carries ' usb-host=on usb-kbd=on' and disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-f: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0573-s3a-f: no core0-probe=on
+  [PASS] r0573-s3a-f: the image carries its name
+  [PASS] r0573-s3a-f: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0573-s3a-f: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0573-s3a-f: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e  kernel8-r0573-s3a-f.img
+  SHA256SUMS: 8e7a39c048ab69ba309b50821a1afffdd0f564a2089c97f635f877912c12236c  config.txt
+S3a r0573-s3a-f spooky_town_fixed.adf 1061276 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e 7b87b8410f2c2cc6df248ee54596a3526f66d5f864af096acee3c8492dcf31d6
+  [PASS] r0573-s3a-p built twice: kernel8.img cmp-identical (1063572 B, sha256 9a90266a44e894ac2244271f59c08719c064c4978042529aba3dafc169b13315)
+  [PASS] r0573-s3a-p: the two ELFs cmp-identical (160f2edcaf4e3a155372757fc603a5d9ba4c7aeb459e8555412505dd2ffd8230)
+  [INFO] r0573-s3a-p banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on usb-host=on usb-kbd=on disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-p: the banner carries ' usb-host=on usb-kbd=on' and disk=spooky_town_fixed.adf
+  [PASS] r0573-s3a-p: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0573-s3a-p: core0-probe=on in the banner
+  [PASS] r0573-s3a-p: the image carries its name
+  [PASS] r0573-s3a-p: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0573-s3a-p: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0573-s3a-p: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 9a90266a44e894ac2244271f59c08719c064c4978042529aba3dafc169b13315  kernel8-r0573-s3a-p.img
+  SHA256SUMS: c4db1a8813c79f33c89ee1fae3a032ab45d172b3c94813268a8b30b194b810cf  config.txt
+S3a r0573-s3a-p spooky_town_fixed.adf 1063572 9a90266a44e894ac2244271f59c08719c064c4978042529aba3dafc169b13315 160f2edcaf4e3a155372757fc603a5d9ba4c7aeb459e8555412505dd2ffd8230
+R0573 S3a: ALL CHECKS PASS
