@@ -1,0 +1,20 @@
+R0574 GATE 3 RECORD (Native USB Input P5: the USB mouse and joystick) - IN PROGRESS, STOPPED AT STEP 1 (2026-11-29)
+=====================================================================================================================
+Gate 3 runs on Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 model decision (rule 10): no deviation. Written as .txt. Nothing was run on a board.
+
+1. THE CUT (step 1)
+  - main (770167b9, R0573 FROZEN, merge b7e27f4c) merged INTO r0574-gate0 (rule 4): merge f3ff88b2, no conflict. Base for src/ = main's src/ (R0573's frozen code in).
+  - R0573's frozen code re-read against the ratified texts: the wire g_usb_cells (kbw 512-byte ring, kbr, kbt), kbd_input.c (wire body, 16 bytes a call, g_wire_live), usb_worker, usb_kbd.c, am_input_bridge
+    (SEQ gap rule: release_all plus clear_pointing), kbd_input.c sink_reset, main.c (am_pointing_model_init once, at ks_on_start; a guest reset does not clear the pointing model).
+
+2. DATED NOTES AND THE CONFLICT (specs/usb_mouse_joystick.md section 21, N-1 and N-2)
+  N-2 is the stop-worthy one. R0573's lesson 1 (a wire read before its consumer's init) has a MIRROR image for P5: the producer fills a wire that nobody drains. Before kbd_input_init core 0 reads nothing;
+  the mouse floor (125 frames a second, 5 bytes) fills the 512-byte ring in about 0.8 s after the mouse's mount; the keyboard's and the pad's attach frames are edge groups with no room test and can be
+  DROPPED with their SEQ spent; a dropped pad attach leaves the joystick dead until a replug. S2b timing puts the pad's mount at about the same instant as the ring's filling.
+  R0573's lesson 2 (the reader must follow the guest's resets): read_s3b.py takes the boot's length as the sum of the status-window segments between "MACHINE TIME REWOUND (reset)" lines. A guest reset
+  does not clear the pointing model (main.c am_pointing_model_init runs once), so the pad's and the mouse's attach state survives the sitting's Ctrl-Amiga-Amiga: no change of text.
+  OPTIONS (his; none applied):
+   a  the floor and the repeat need free >= 15 instead of 5 (5 for itself, 10 reserved for two edge groups), deferred otherwise: changes MJ-8.5 (c), (d) and ADR-0093 A1's numbers; no new cell. (Recommended)
+   b  core 0 publishes a "live" word (a new field of ptt, stored by kbd_input_init) and the mouse tick emits nothing until it reads it: a new cross-core cell write, more text.
+   c  leave the text as ratified: the reader shows the drop (pd_drop FAIL) and a failed boot costs a sitting.
+  No code is written until he answers.

@@ -854,3 +854,22 @@ MJ-20.4 O4 The question E1 is ANSWERED (his a, docs/gate1/risposte.md); it went 
 MJ-20.5 O5 The sitting's diskettes: the Workbench 1.3 of his card and Shinobi (or the alternate) are read in place from /aminds/disks; no ADF byte enters any evidence or the repository. Their names go into the sheet at
         Gate 3.
 MJ-20.6 O6 R0574's Gate 3 re-bases on R0573 as frozen (MJ-18.1); if R0573's Gate 3 finds that the units' objects need a flag or a clause the K lists inherit, R0574's text gains it by a dated note.
+
+
+21. DATED NOTES AFTER RATIFICATION (annotations at the end; the ratified text above is NOT edited)
+---------------------------------------------------------------------------------------------------
+
+N-1 (2026-11-29, Gate 3 re-base, Sonnet 5.5; "Fixed, not worked around"). R0573 is FROZEN and merged (merge b7e27f4c; main 770167b9; main merged into r0574-gate0 as f3ff88b2, no conflict).
+    Facts changed by R0573 and R0572 since this text was written: (a) the shipped image and the sitting's rollback are kernel8-r0572-shipped.img (sha256 6366562ab379e8d2...), not r0569 / r0565 (MJ-3.8's
+    reference, MJ-11.8, the sitting plan): the run sheet names r0572; (b) check_cck_structure.sh's base is R0572's F Spooky image; (c) R0573 needed ONE declared patch in the frozen view (the seventeenth layer,
+    R0573_DECLARED, for src/hal/rpi4/CMakeLists.txt), so MJ-11.1's "with no declared patch" is expected to read otherwise for R0574's CMake lines; Gate 3 records what it finds; (d) R0573's reader lesson (the
+    guest's reset rewinds the status window: "MACHINE TIME REWOUND (reset)" lines) binds read_s3b.py, whose boot length is the sum of the segments.
+N-2 (2026-11-29, STOP at Gate 3's step 1: a ratified-text conflict found by re-reading R0573 AS FROZEN; reported to Francesco before any code). R0573's Gate 3b (its N-8) made core 0 NOT read the wire
+    until kbd_input_init has run (kbd_input.c g_wire_live): before that, the ring is undrained, where this text (MJ-8.5, MJ-8.6) assumes core 0 drains from hal_wait_cb throughout and reads "a full ring" as a
+    stall that rule L would report. The window is the boot's prints, the storage listing and the diskette load (storage loaded stop=1,062,690 us alone, r0573_s3a_f2.log line 160), so at least about 2 s
+    after "[USBH] boot start=1" [ESTIMATE: no capture prints the instant of kbd_input_init]. In that window the mouse tick (MJ-6.5) emits the floor at 125 frames a second = 625 bytes a second into a 512-byte
+    ring: from the mouse's mount (S2b: about 0.51 s after the USB start) the ring is FULL about 0.8 s later (about 1.3 s), and the floor then defers (MJ-8.5 (c)) while it leaves free < 5, as designed. The
+    EDGE groups (the keyboard's and the pad's attach frames, 5 bytes each, no room test: MJ-8.5, MJ-8.4) after that instant are DROPPED with their SEQ spent: pd_drop or kb_drop > 0 (a FAIL, IP4), the bridge's
+    gap rule clears the guest's state, and a dropped DEV_STATUS(0x03) leaves the joystick dead (sw_present false; the pad has no repeat, MJ-7.14) until a replug. S2b's enumeration times (ms from the USB start:
+    mouse 513, keyboard receiver 767, the Competition Pro 1,534 with the descriptor request, about 1,26x without it) put the pad's mount at about the instant the ring fills: no margin worth the board's time.
+    A FIX CHANGES RATIFIED TEXT (MJ-8.5 (c), (d); ADR-0093 A1) and is therefore his: see docs/gate3_record.txt section 2 (options a, b, c).
