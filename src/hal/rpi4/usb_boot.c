@@ -40,6 +40,10 @@
 #include "../usbhid/am_keymap.h"
 #include "../usbhid/am_hostmap.h"
 #endif
+#ifdef AM_CORES_USB_PTR
+#include "../usbhid/am_hid_descriptor.h"     /* R0574 (MJ-10.1): core 0's walk of the stored descriptor */
+#include "../usbhid/am_pad_quirk.h"
+#endif
 #endif
 
 /* ---- the record formatter (spec 7.2) ----------------------------------------------------------------------------------- */
@@ -168,6 +172,9 @@ static const char *why_name(uint32_t w)
 #ifdef AM_CORES_USB_KBD
     case USBH_WHY_KBD: return "kbd";
 #endif
+#ifdef AM_CORES_USB_PTR
+    case USBH_WHY_PTR: return "ptr";
+#endif
     default: return "none";
     }
 }
@@ -195,6 +202,11 @@ static const char *note_name(uint32_t w)
     case USBH_NOTE_KBDPROTO: return "kbdproto";
     case USBH_NOTE_LED: return "led";
     case USBH_NOTE_KBSTAGE: return "kbstage";
+#endif
+#ifdef AM_CORES_USB_PTR
+    case USBH_NOTE_PTT: return "ptt";
+    case USBH_NOTE_PTRPROTO: return "ptrproto";
+    case USBH_NOTE_PTSTAGE: return "ptstage";
 #endif
     default: return "?";
     }
@@ -278,6 +290,11 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
     case USBH_REC_EPST:
         fb_s(&b, "epst");
         break;
+#ifdef AM_CORES_USB_PTR
+    case USBH_REC_RDESC:
+        fb_s(&b, "rdesc");
+        break;
+#endif
     default:
         fb_s(&b, "unknown");
         break;
@@ -405,7 +422,11 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
             fb_kd(&b, "rdlen", r->c);
             fb_kx(&b, "rdsum", r->d, 8u);
         } else {
+#ifdef AM_CORES_USB_PTR
+            fb_ks(&b, "rd", r->b == USBH_HID_DROPPED ? "dropped" : r->b == USBH_HID_STALL ? "stall" : r->b == USBH_HID_NAMED ? "named" : "skip");
+#else
             fb_ks(&b, "rd", r->b == USBH_HID_DROPPED ? "dropped" : r->b == USBH_HID_STALL ? "stall" : "skip");
+#endif
             if (r->b == USBH_HID_DROPPED || r->b == USBH_HID_STALL) {
                 fb_kd(&b, "cc", r->c);                   /* the request's completion code (A2.7 H32; review C-3) */
             }
@@ -437,6 +458,26 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
         fb_kd(&b, "cc", r->e);
         fb_kx(&b, "deq", r->b, 8u);
         break;
+#ifdef AM_CORES_USB_PTR
+    case USBH_REC_RDESC: {                                /* MJ-9.1 [a ifn << 8 | k; b len; c..f bytes 16k..16k+15, little-endian words]: nothing but the bytes, lower-case hex */
+        static const char hxl[] = "0123456789abcdef";
+        uint32_t off = 16u * (r->a & 0xFFu), n = r->b > off ? r->b - off : 0u, j;
+        const uint32_t w[4] = { r->c, r->d, r->e, r->f };
+
+        n = n < 16u ? n : 16u;
+        fb_kd(&b, "slot", r->slot);
+        fb_kd(&b, "if", r->a >> 8);
+        fb_kd(&b, "off", off);
+        fb_kd(&b, "len", r->b);
+        fb_key(&b, "hex");
+        for (j = 0u; j < n; j++) {
+            uint32_t v = (w[j / 4u] >> (8u * (j % 4u))) & 0xFFu;
+            fb_c(&b, hxl[v >> 4]);
+            fb_c(&b, hxl[v & 0xFu]);
+        }
+        break;
+    }
+#endif
     case USBH_REC_GONE:
         fb_kd(&b, "slot", r->slot);
         fb_ks(&b, "reason", r->a == USBH_GONE_DETACH ? "detach" : r->a == USBH_GONE_ABANDON ? "abandon" : "parent");
@@ -1098,6 +1139,25 @@ void usb_boot_run(void)
     g_usb_cells.kbt.form = (uint32_t)AM_KEYMAP_ISO;
     __atomic_store_n(&g_usb_cells.kbt.magic, USB_KBT_MAGIC, __ATOMIC_RELEASE);
 #endif
+#ifdef AM_CORES_USB_PTR
+    {
+        /* MJ-10.1: core 0 walks the stored descriptor ONCE (the call the RP2040 makes at init, main.c:513-514) into a local map and stores the table beside kbt's, BEFORE B8's
+         * store-release of ctl.start: vid and pid from am_pad_quirk.h (the one source), maplen, the map's bytes, the state, and the magic LAST (MJ-4.3). Never on a FAIL path. */
+        am_pad_map_t pmap;
+        const uint8_t *pb = (const uint8_t *)&pmap;
+        uint32_t pi;
+        int ok = am_hid_descriptor_walk(am_pad_quirk_cpro_desc, AM_PAD_QUIRK_CPRO_DESC_LEN, &pmap) ? 1 : 0;
+
+        for (pi = 0u; pi < (uint32_t)sizeof g_usb_cells.ptt.map; pi++) {
+            g_usb_cells.ptt.map[pi] = pi < (uint32_t)sizeof pmap ? pb[pi] : 0u;
+        }
+        g_usb_cells.ptt.vid = AM_PAD_QUIRK_CPRO_VID;
+        g_usb_cells.ptt.pid = AM_PAD_QUIRK_CPRO_PID;
+        g_usb_cells.ptt.maplen = (uint32_t)sizeof pmap;
+        g_usb_cells.ptt.state = ok ? 1u : 2u;
+        __atomic_store_n(&g_usb_cells.ptt.magic, USB_PTT_MAGIC, __ATOMIC_RELEASE);
+    }
+#endif
     usb0_marker(8u, "start");                            /* B8: ctl filled, then stlr ctl.start = 1 */
     g_usb_cells.ctl.w50 = w50;
     g_usb_cells.ctl.form = form == 'A' ? 1u : 2u;
@@ -1164,6 +1224,11 @@ static int usb0_read_stat(usb_stat_t *o)
             o->kb[i] = st->kb[i];
         }
 #endif
+#ifdef AM_CORES_USB_PTR
+        for (i = 0u; i < USB_PT_N; i++) {
+            o->pt[i] = st->pt[i];                        /* R0574 (MJ-12.3): the pt and pd words ride the same seqlock snapshot; ks_on_status's one capture holds them: no main.c edit */
+        }
+#endif
         __atomic_thread_fence(__ATOMIC_ACQUIRE);
         s1 = __atomic_load_n(&st->seq, __ATOMIC_RELAXED);
         if (s0 == s1) {
@@ -1216,6 +1281,44 @@ static void usb0_kb_field(void)
 }
 #endif
 
+#ifdef AM_CORES_USB_PTR
+/* MJ-12.3's " pt:" and " pd:" tokens from the SAME captured snapshot (tests/target/FORMAT_NOTES.txt); a torn snapshot prints " pt: - pd: -" */
+static void usb0_pt_field(void)
+{
+    const uint32_t *t = usb0_kbst.pt;
+
+    if (!usb0_kbok) {
+        ln_s(" pt: - pd: -");
+        return;
+    }
+    ln_s(" pt:");
+    ln_d("rep", t[PT_REP]);
+    ln_d("short", t[PT_SHORT]);
+    ln_d("lost", t[PT_LOST]);
+    ln_d("fr", t[PT_FR]);
+    ln_d("floor", t[PT_FLOOR]);
+    ln_d("stat", t[PT_STAT]);
+    ln_d("defer", t[PT_DEFER]);
+    ln_d("drop", t[PT_DROP]);
+    ln_d("hold", t[PT_HOLD]);
+    ln_key("prot"); ln_dec(t[PT_PROT_OK]); ln_c('/'); ln_dec(t[PT_PROT_STALL]); ln_c('/'); ln_dec(t[PT_PROT_FAIL]);
+    ln_key("mnt"); ln_dec(t[PT_MOUNT]); ln_c('/'); ln_dec(t[PT_UNMOUNT]);
+    ln_d("skip", t[PT_SKIP]);
+    ln_key("park"); ln_dec(t[PT_PARK]); ln_c('/'); ln_dec(t[PT_UNPARK]); ln_c('/'); ln_dec(t[PT_PDROP]);
+    ln_s(" pd:");
+    ln_d("rep", t[PD_REP]);
+    ln_d("chg", t[PD_CHG]);
+    ln_d("lost", t[PD_LOST]);
+    ln_d("drop", t[PD_DROP]);
+    ln_d("hold", t[PD_HOLD]);
+    ln_key("mnt"); ln_dec(t[PD_MOUNT]); ln_c('/'); ln_dec(t[PD_UNMOUNT]);
+    ln_d("unsup", t[PD_UNSUP]);
+    ln_d("named", t[PD_NAMED]);
+    ln_d("other", t[PD_OTHER]);
+    ln_d("map", t[PD_MAP]);
+}
+#endif
+
 void usb0_status_field(void)
 {
     usb_stat_t st;
@@ -1257,6 +1360,9 @@ void usb0_status_field(void)
             }
 #ifdef AM_CORES_USB_KBD
             usb0_kb_field();
+#endif
+#ifdef AM_CORES_USB_PTR
+            usb0_pt_field();
 #endif
             usb0_ln[usb0_ln_n] = '\0';
             usbp_hw_puts(usb0_ln);                       /* the field itself: inline, after fc_status's flip block */
