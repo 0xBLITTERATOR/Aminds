@@ -1,0 +1,27 @@
+  STATUS lines 43 (t = 5..105, 5..45, 5..65 s), with a kb snapshot 43, without (torn or none) 0
+  RESETS 2 reset(s) followed (REWOUND lines), 3 segment(s), boot length 215 s
+  KB  rep=347 short=0 edge=373 fr=377 drop=0 hold=0 idle=3/0/0 prot=3/0/0 led=5/5/0/0/0 mnt=3/2 skip=0 kbwr=1885 wr=1885 rd=1885
+  RULE-L 20 windows up to the menu's opening: 0 violated
+  SWAP request, load (sha256 ff2ad815c3a5f2a0...) and insert of Wb13_Shell_R0573.adf: in order, 1 request(s) in all
+  INFORMATION: 2 guest reset(s) read from the REWOUND lines (the image prints one per reset, guest.c:1202); the order 'a reset follows the swap' is read from them (F38); his a2 says the Shell came
+  INFORMATION: LED after the reset: spento (R-USB-KBD-LOCKRESET)
+  INFORMATION: the keyboard's form factor: ANSI (D5, F39: the log cannot show it)
+  INFORMATION: rule L after 'menu opened' (never judged): 23 windows, worst lead_min_us -2501
+BOOT 1 PASS
+  STATUS lines 138 (t = 5..690 s), with a kb snapshot 138, without (torn or none) 0
+  KB  rep=81 short=0 edge=82 fr=83 drop=0 hold=0 idle=1/0/0 prot=1/0/0 led=1/1/0/0/0 mnt=1/0 skip=0 kbwr=415 wr=415 rd=415
+  PROBE drain slot, 133 windows (t >= 30): median 4341.0 cycles a line, median 653.2 cycles a call, max call 41434 cycles
+BOOT 2 PASS
+HYPOTHESES
+  HK1 CONFIRMED   (boot 1) kb_prot ok 3, rep 347
+  HK2 CONFIRMED   (boot 1) kb_led_ok 5 and his 'il LED segue si'
+  HK3 CONFIRMED   (boot 1) kb_rep 347, kb_short 0
+  HK4 CONFIRMED   (boot 1) his 'nessun tasto bloccato si' and I1-I5 hold
+  HK5 CONFIRMED   (boot 1) stk max 640 <= 4096, no dead
+  HK6 REFUTED     (boot 2) drain 4341.0 cycles a line against R0562's UART figure 3091.05 (information)
+  HK7 CONFIRMED   (boot 1) 20 windows up to menu opened, lead_min_us >= -5000, throttled 0
+  HK8 CONFIRMED   (boot 1) his 'usata si' and 'nessun tasto bloccato si'
+  HK9 CONFIRMED   (boot 1) kb_unmount 2, 2 gone detach record(s), dm_orphan 0, his 'nessun tasto bloccato si'
+  HK10 NOT-REACHED (boot 1) his D3 a: P6 reads it; shown on the host by T-WIRE
+S3A VERDICT PASS
+exit=0
