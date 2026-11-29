@@ -1,0 +1,52 @@
+R0573 GATE 4 RECORD (Native USB Input P4, the USB keyboard): the sitting S3a, both sittings, read against the Release Document, 2026-11-29
+==========================================================================================================================================
+Gate 4 was run by the coordinating session (Opus 5.5) with Sonnet 5.5 subagents for the investigation and the Gate 5 paperwork; the project's .claude/settings.json carries no model key. Nothing
+here was done on the board by the session: the sittings were Francesco's alone; the session read the logs he saved (in /home/francesco/projects/Aminds/logs, root-owned, read only, never
+committed; read with grep -a). Written as .txt (the session writes no .md). Paths are relative to releases/R0573_USB_Keyboard/ unless they start with src/, tests/, tools/ or logs/.
+
+1. THE TWO SITTINGS AT A GLANCE
+   | sitting | images | verdict |
+   | S3a, first, 2026-11-29 (morning) | kernel8-r0573-s3a-f 1b7a7c53..., kernel8-r0573-s3a-p 2d05a5c3... (Gate 3) | FAIL (two defects of R0573's own): docs/gate4/s3a_reading_1.txt, read_s3a_output_1.txt |
+   | Gate 3b | his "a: correggo dentro R0573 (Recommended)" | spec section 21 N-8; head ac484f04; the verify's attempt 7 VERIFY_EXIT=0, 35,480 [PASS]; docs/gate3_record.txt section 14 |
+   | S3a, repeated, 2026-11-29 (evening) | kernel8-r0573-s3a-f 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e, kernel8-r0573-s3a-p 9a90266a... (Gate 3b) | S3A VERDICT PASS: docs/gate4/s3a_reading_2.txt, read_s3a_output_2_boot1.txt, read_s3a_output_2_full.txt |
+
+2. THE FIRST SITTING (docs/gate4/s3a_reading_1.txt)
+   - His answers to boot 1: "1. ok; 2:ok; 3.OK; 4.OK;5.Si;6.SI;7Si. Tastiera ANSI USA"; a8 not given (read as nd).
+   - Logs: r0573_s3a_f.log 94,675 B sha256 aa3b032f5971dce2e417c272731742cf44291e1c297910f559ce3dcf957babcc; r0573_s3a_p.log 62,969 B (at the reading) sha256 d00cb03de4d8fb9baaffad658f6a679bd035d4a3fb916a1f2fa98336bbab57b3.
+   - read_s3a.py: exit 1, S3A VERDICT FAIL: boot 1 INVALID (BOOT-NOT-COMPLETED: the reader took the last t= after the second Ctrl-Amiga-Amiga as the boot's length), boot 2 FAIL (NOT-PRESENT, I3 on every line, I6 from t=10).
+   - Two defects, both R0573's own: (1) core 0 drained the wire (hal_wait_cb) before kbd_input_init re-initialised the bridge, so the attach frame was lost: kbd_present false for the whole boot; (2) the reader
+     did not follow the guest's resets (the image prints one "MACHINE TIME REWOUND (reset)" line per reset). The keys themselves worked (his answers).
+   - His answer to "come procediamo?": "a: correggo dentro R0573 (Recommended)". R0573 returned to Gate 3 as Gate 3b.
+
+3. THE REPEATED SITTING (docs/gate4/s3a_reading_2.txt)
+   Boot 1, F image (log r0573_s3a_f2.log, 75,616 B, sha256 c4fb72a13fd111a39c783ee3b43ccf980e66ddf18e9d985a83b9a7a6825fc564; still that size and hash at Gate 5):
+   - His answers, verbatim: "1.SI; 2.SI;3.SI; 4.si;5.si; 6. no, si blocca comunque dopo 3 righe e mezzo circa;7.SI; 8. spenta; 9. ANSI US".
+   - Answer 6 was put to him again, because the sheet's question 6 asks only whether a held key stops repeating when the keyboard is unplugged; the Shell's freeze is another matter (section 4). His answer:
+     "a: sì, si sono fermate". Answer 6 is read as "si".
+   - Reader result: BOOT 1 PASS (43 status lines, 2 resets followed, 3 segments, boot length 215 s; rep=347 short=0 edge=373 fr=377 drop=0 hold=0; wr=rd=1885; mnt=3/2; led=5/5; rule L 20 windows up to the menu's
+     opening, 0 violated; the swap of Wb13_Shell_R0573.adf in order with the sheet's sha256 ff2ad815...; stack 640 <= 4096; no dead, no FATAL, no WARNING).
+   Boot 2, P image (core-0 probe; log r0573_s3a_p2.log): at the reading 245,599 B sha256 79eac319e57c8a2f9cc12642460f8c128a7f9e2f3359f72a59c6b387ef81204d (re-checked at Gate 5: the first 245,599 bytes of the
+     file hash to it). BOOT 2 PASS: 138 status lines, t = 5..690 s; rep=81, drop 0, wr=rd=415, mnt=1/0.
+   S3A VERDICT PASS (read_s3a_output_2_full.txt, exit 0). HK1-HK5 and HK7-HK9 CONFIRMED; HK10 NOT-REACHED (his D3 a: P6 reads it); HK6 REFUTED as information, not a condition.
+   NOTE ON THE LOGS' SIZES: logs/r0573_s3a_p2.log was still being appended to by the capture at Gate 5 (320,686 B at 19:46, 330,701 B a minute later; the reading's 245,599 B is a prefix). logs/r0573_s3a_p.log is now
+   147,980 B and its first 62,969 bytes do NOT hash to d00cb03d... (the first reading's recorded hash); r0573_s3a_f.log still matches. The verdicts above rest on the readings as made, which are stored in docs/gate4/.
+
+4. THE SHELL'S FREEZE UNDER A LONG HELD KEY (docs/gate4/s3a_boot1_rerun_freeze.txt)
+   - His words: "la shell si è bloccata quando ho riattaco la tastiera con il tasto premuto 'J'"; "Ma solo la shell si blocca, sia la combinazione di reset che F12 vengono correttamente intercettati da aminds";
+     and after the host result was put to him: "Ho appena rifatto il test, la tastiera si blocca anche se non stacco e riattacco".
+   - Finding: guest-level, not R0573's. On the host, Kickstart 1.3 (Rev 34.005) with a scratch copy of the Shell diskette: J held about 14 s fills the Shell line to about 184 characters, then no key is accepted
+     (not "a", not Return), with or without the detach/attach; held 5 s and released, it works; 250 separate presses work. During the wedge the model is idle, nothing in flight, the CPU at the board's idle PC.
+     On the board: about 3.5 lines. No correction to R0573's code follows. Whether a real A500 does the same is unsourced. Registered as R-MACH-SHELLFLOOD (NATIVE_USB_INPUT_MILESTONE_STATE.md): owner Francesco,
+     a machine-fidelity question, NOT R0573's, proposed, his to confirm.
+
+5. THE INFORMATION ROWS (no condition, no correction)
+   - The Caps Lock light after the reset combo: spento (his answer 8). Row R-USB-KBD-LOCKRESET stands (the A500's behaviour is undocumented).
+   - The keyboard's form factor: ANSI (US), his answer 9 (D5, F39).
+   - HK6, the drain's cost on core 0: the probe's drain slot reads median 4341.0 cycles a line (133 windows, t >= 30; median 653.2 cycles a call, max call 41434) against R0562's UART figure of 3091.05. The sheet's
+     outcome table: "la sonda (cicli per riga) | informazione | nessuna correzione". (In the first sitting, the figure was 1731.7 over 26 windows, a boot whose keyboard was not present.)
+   - Rule L after "menu opened" (never judged): 23 windows, worst lead_min_us -2501.
+
+6. ACCEPTANCE (the Release Document's items, as far as this release reads them): the host items by docs/gate3_record.txt (35,480 [PASS] at Gate 3b; the default images byte-identical, T-ID); the board
+   items by S3a: the keyboard associated and used (his 1), the Shell appeared after the swap and the reset (his 2), Caps Lock locked and its LED followed, the light and the text agreeing (his 3-5), no key
+   stuck (his 6, with the unplug's release-all in the log: two detach records, dm_orphan 0), the demo as always (his 7), rule L held in the 20 windows up to the menu's opening, HK1-HK9 confirmed. The items
+   deferred to P6 by his D2 a and D3 a (the USB+drives pair, the board Oracle with the USB keyboard) are not read here.
