@@ -111,7 +111,7 @@ def fresh():
               #  sixteenth layer of the pre-R0542 view and CD1's first take R0572's board CMakeLists patch off first). Found by R0572 Gate 3's verify
               #  (the unmutated copy failed CD1). Nothing else changes.]
               "releases/R0572_External_Drives_Menu/tests/host/declared",
-              # [Amended by ADR-0093 and ADR-0090 A3 (R0573), RATIFIED by Francesco 2026-11-26: R0573's declared directory is copied too (the seventeenth layer: CD1 and the pre-R0542 view take R0573's
+              # [Amended by ADR-0093 and ADR-0090 A3 (R0573), RATIFIED by Francesco 2026-11-29 at R0573 Gate 3 ("a: ratifico tutte (Recommended)", the dated notes, spec section 21): R0573's declared directory is copied too (the seventeenth layer: CD1 and the pre-R0542 view take R0573's
               #  board CMakeLists patch off first). Found by R0573 Gate 3's verify (attempt 4). Nothing else changes.]
               "releases/R0573_USB_Keyboard/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))

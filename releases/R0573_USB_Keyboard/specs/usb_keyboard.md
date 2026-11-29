@@ -779,3 +779,12 @@ N-2 (AT-3, KB-12.2): check_cck_structure.sh's base moved at R0572's freeze to R0
 N-3 (KB-1.4, KB-3.5): AMINDS_EXT_DRIVES is ON in the default image; with AMINDS_USB_HOST it is a deny term of the computed default; the candidate images build drive-less ("R0572 ext drives: OFF"), the shipped image is unchanged.
 N-4 (KB-3.1, "no patch expected"): one declared patch of the board CMakeLists IS needed (the seventeenth frozen-view layer R0573_DECLARED). (KB-12.1): the nm pattern also matches the base's ks_kbrst_prime; the matched set must equal B's.
 N-5 (KB-13.5 I6): see docs/gate3_record.txt section 10 and question Q-I6: the cross-check as written fails a healthy log after an unplug; the reader's reading is the one stated there; his to ratify.
+N-6 (2026-11-29, after the verify's attempts 5 and 6): tests/check_flip_mbox.sh (R0546) admits usb0_kb_capture, usb0_kb_cap_rd and usb0_kb_cap_wr in usb_boot.c's closed chain (e) and
+    roots them in (f), which proves they reach no mailbox function (28c97630); usb_cells.h's two size assertions spell 640 as 128 + USB_KBW_N and 128 + 2u * 256u, because
+    R0461's check_display_window_spelling.sh bans the literal in src/ (b42c8e2d; no object byte changes, the S3a images rebuilt cmp-identical). The comments of 48c586f2 and
+    a7b46381 that said "RATIFIED by Francesco 2026-11-26" were reworded: that ratification did not name those files.
+N-7 RATIFIED 2026-11-29: Francesco, to the question "R0573 (tastiera USB), Gate 3: ratifichi le note datate? ...", answered "a: ratifico tutte (Recommended)" (docs/gate3/risposte.md):
+    the reading of I6 (N-5: judged only where the next line repeats mount, unmount and kbd_present), the readings of A3 (K2 and K8 by the ELF's own functions, K8's bound on the
+    heaviest path entering the K range, the seventeenth frozen-view layer, M5, the boot-image bound 2 MiB), and the four earlier releases' checks widened (R0567 T-STRUCT (a),
+    R0543's and R0536's mutation runners, R0546's check_flip_mbox.sh). Settled by the session within the ratified text and told him for information: kb_hold stays information;
+    his row 7 "no" stays a FAIL as the sheet says; HK6 reads R0562's raw figure 3,091.05 cycles a line, information only; K7's anchored form is the case the text foresaw.

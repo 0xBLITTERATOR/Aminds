@@ -50,7 +50,9 @@ che il riavvio ci sia stato dopo lo scambio lo dice la tua risposta 2, "la Shell
 
 COME LEGGO I LOG (read_s3a.py riceve le tue risposte; esempio, con i nomi di questo foglio):
   python3 -I -B tests/target/read_s3a.py --f r0573_s3a_f.log --p r0573_s3a_p.log --df0 spooky_town_fixed.adf --shell-disk Wb13_Shell_R0573.adf \
-      --shell-sha ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114 --a1 <1> --a2 <2> --a3 <3> --a4 <4> --a5 <5 o na> --a6 <6> --a7 <7> --a8 acceso|spento --forma ISO|ANSI
+      --shell-sha ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114 --a1 <1> --a2 <2> --a3 <3> --a4 <4> --a5 <5 o na> --a6 <6> --a7 <7> --a8 acceso|spento --forma ISO|ANSI \
+      --uart-drain 3091.05      (HK6, solo informazione: la mediana di logs/r0562_probe_spooky.log, 83 finestre con t >= 30; R0562 aveva annullato quella colonna, il suo N6:
+                                 un numero grezzo; docs/gate3/question_check_gate3.txt A-HK6. Aggiunto 2026-11-29)
 
 ESITO DELLA SEDUTA, DECIDO PRIMA
   quello che stampa read_s3a.py + quello che dici tu                    | che cosa e'                         | dopo

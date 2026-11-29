@@ -53,7 +53,7 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     # [Amended by ADR-0086 A3 and ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); spec 1.1, 13: R0572's edits come off first - the board CMakeLists' by its
     #  pinned declared patch (r0542_frozen_view.py's undo_r0572, the sixteenth layer), am_fb_rpi4.c and .h by their AM_EXT_DRIVES OFF view (off_r0571, the same resolution as main.c's) - so that (a)
     #  compares R0567's own blocks with B as before.]
-    # [Amended by R0573 (ADR-0090 A3, ADR-0093), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); spec KB-3.1: R0573 is the latest layer (the seventeenth), so its pinned declared patch
+    # [Amended by R0573 (ADR-0090 A3, ADR-0093), RATIFIED by Francesco 2026-11-29 at R0573 Gate 3 ("a: ratifico tutte (Recommended)", the dated notes, spec section 21; KB-3.1 had said no patch expected): R0573 is the latest layer (the seventeenth), so its pinned declared patch
     #  (r0542_frozen_view.py's undo_r0573, the board CMakeLists) comes off FIRST, before R0572's, and its #ifdef AM_CORES_USB_KBD blocks in main.c are resolved OFF (the #else text stands: the base's), as
     #  R0568's check_usbh_structure.sh (a) does; found by R0573's full verify, which stopped here. Nothing else about the row changes.]
     if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then

@@ -122,9 +122,22 @@ Nothing was run on a board; the sitting S3a is his.
   R0568 check_usbh_structure.sh (amended at AT-4), R0543 mutate_default_flip.sh and R0536 mutate_smp_bar.sh (amended, attempt 4); NOT amended, with the reason: R0568's mutate_usbh.sh and R0567's mutate_usbp.sh
   (registered r0568_mutants / r0567_mutants, outside the verify chain, they patch mmu.c's declared patches of their own releases and read nothing of R0573); the scripts after R0543's mutants in verify's
   chain (mutate_observation_7d, R0546's runners, mutate_flip_rules (it excludes every declared directory), R0550's, the storage and FatFs checks) name no layer and copy no per-release declared directory.
-  Their run is attempt 5's own tail. ATTEMPT 5: see below (written when it ends).
+  Their run is attempt 5's own tail.
+  ATTEMPT 5 (clone of 88619517; log r0573-verify5.log; the coordinating session read it, 2026-11-29): 35,026 [PASS], every R0573 step passed, then R0546's check_flip_mbox.sh M9 (e): usb_boot.c's
+  usb0_kb_capture, usb0_kb_cap_rd, usb0_kb_cap_wr are not static (main.c's ks_on_status calls them, KB-13.3). FIXED where it lives (28c97630): (e) admits the three, (f) roots them and proves they reach
+  no mailbox function; --selftest EXIT 0, every row as declared.
+  THE TAIL RUN ALONE (the coordinating session, 2026-11-29, clone at 28c97630, under the timing lock; log /home/francesco/aminds-build/r0573-tail-after5.log): the 33 verify steps from check_flip_mbox
+  to the end, one by one. 31 EXIT 0 at once; check_move_matrix_derivation.py failed only for the working directory (verify runs from the source tree: EXIT 0 there); check_display_window_spelling.sh
+  (R0461) FAILED for real: usb_cells.h spelled the banned window literal 640 in two _Static_asserts (kbw and kbt are 640 bytes each: a coincidence). FIXED (b42c8e2d: 128 + USB_KBW_N, 128 + 2u * 256u);
+  EXIT 0. The S3a images rebuilt at b42c8e2d by build_s3a_r0573.sh (log /home/francesco/aminds-build/r0573-images-b42c8e2d.log, ALL CHECKS PASS) are cmp-identical: F 1b7a7c53..., P 2d05a5c3....
+  ATTEMPT 6 (a new clean clone of b42c8e2d, /home/francesco/aminds-build/r0573-verify6-clone, git status empty; log /home/francesco/aminds-build/r0573-verify6.log): VERIFY_EXIT=0, 35,480 [PASS],
+  no failing [FAIL] line (the only [FAIL] text is mutants killed, self-tests and doctored cases), 4 [SKIP] by design; no T-WAKE-LAT flake. GATE 3's VERIFY: PASS.
+  After attempt 6 (2026-11-29): comments only in three scripts (the RATIFIED dates of 48c586f2 and a7b46381 reworded; bash -n OK; check_usbp_structure.sh re-run: PASS) and documents
+  (this record, spec section 21 N-6/N-7, docs/gate3/risposte.md, the run sheet's --uart-drain): no build input changes in behaviour.
 
-13. OPEN QUESTIONS FOR FRANCESCO (exact wording; none stops Gate 3)
+13. QUESTIONS FOR FRANCESCO: ANSWERED 2026-11-29. The five drafts below went through the question check (docs/gate3/question_check_gate3.txt) and became ONE question; his answer
+  "a: ratifico tutte (Recommended)" (docs/gate3/risposte.md; spec section 21 N-7). Q-HOLD, Q-DEMO settled within the ratified text, Q-HK6 dropped (the figure found: 3,091.05), told him for information.
+  The drafts, as first written:
   Q-I6  "La verifica I6 della specifica (KB-13.5), come e' scritta, darebbe FAIL a una tastiera sana subito dopo lo scollegamento: il lettore la valuta solo quando la riga dopo ha gli stessi mount, unmount e
          kbd_present. Ratifichi questa lettura (e la correzione del testo di KB-13.5), si o no?"
   Q-HOLD "Il lettore deve dare FAIL se kb_hold > 0 (anello pieno)? Oggi e' solo informazione, perche' la 17.3 non lo elenca: si o no?"
