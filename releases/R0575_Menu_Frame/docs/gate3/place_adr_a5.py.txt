@@ -1,0 +1,90 @@
+# R0575 Gate 3 (placement): places ADR-0086 Amendment A5 and its dated notes (the draft's Amends table), RATIFIED 2026-11-29 ("a: ratifico, due avvii (Recommended)").
+# Anchored: every insertion names the START of exactly one line of docs/adr/0086-disk-menu.md; a prefix that matches zero or several lines stops the script before it writes
+# anything. Run from the repository root:  python3 -I releases/R0575_Menu_Frame/docs/gate3/place_adr_a5.py.txt
+import sys
+
+REL = 'releases/R0575_Menu_Frame/docs/'
+A5 = '> **[Amended by ADR-0086 A5 (R0575), RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"); placed 2026-11-29.]** '
+
+def read(p):
+    with open(p, 'r', newline='') as f:
+        return f.read()
+
+def place(text, notes):
+    lines = text.split('\n')
+    for kind, prefix, note in notes:
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            sys.exit('anchor %r matched %d lines' % (prefix, len(hits)))
+    pend_after = dict((p, n) for k, p, n in notes if k == 'after')
+    pend_before = dict((p, n) for k, p, n in notes if k == 'before')
+    out = []
+    for l in lines:
+        for prefix in list(pend_before):
+            if l.startswith(prefix):
+                out.append(pend_before.pop(prefix))
+        out.append(l)
+        for prefix in list(pend_after):
+            if l.startswith(prefix):
+                out.append(pend_after.pop(prefix))
+    return '\n'.join(out)
+
+a86 = read('docs/adr/0086-disk-menu.md')
+I = '   '
+notes = [
+ ('after', '  - > **[Amended by ADR-0086 A4 (R0573)', '  - ' + A5 + 'Amendment A5 (R0575, the panel\'s border and inner margin: 640 x 272, a 2-pixel white border, a 6-pixel margin, a text grid of 78 x 16 cells) is RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"; `releases/R0575_Menu_Frame/docs/gate2/risposte.md`), text below; its Gate 3 on the host and its sitting follow R0573\'s freeze (R0573 merged first, A4 stands unchanged).'),
+ ('after', '4. **Geometry:** 640 x 256 framebuffer pixels', I + A5 + '(A5.1, A5.6; Amends row D4.4) The panel is 640 x 272 framebuffer pixels (a 2-pixel border, a 6-pixel margin, the text grid of 78 x 16 cells = 624 x 256): `P_TOP` = 120, rows 120..391, machine lines 104..239 (136 lines); the text grid\'s first row stays at framebuffer row 128; columns (cols - 640) / 2 as before.'),
+ ('after', '5. **Storage:** 8-bit colour indices', I + A5 + '(A5.2, A5.3; Amends row D4.5) 640 x 136 index rows = 87,040 B a buffer, 174,080 B double-buffered; text row 0 owns index rows 0..11 and text row 15 owns 124..135, so the frame is drawn by the text rows\' own draws.'),
+ ('after', '   > **[Amended by ADR-0086 A3 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); placed 2026-11-25.]** (A3.5; rows 5, 5a) Under AM_EXT_DRIVES the panel carries a span per text row', I + A5 + '(A5.3, A5.7; Amends row D4.6) 136 covered lines instead of 128: the copy adds +361..398 us a field computed (+21..23 us more than today); a full render writes x 1.0625 the bytes (181-199 us at x1, 361-398 us at x2, i.e. 7.4-16.2 % of the worst window\'s 2,454 us instead of 7-15 %); a render of text row 0 or 15 writes 12 index rows instead of 8. Menu closed: nothing.'),
+ ('after', '   > **[Amended by ADR-0086 A2 (R0569), RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.]** The catalogue is 65,536 B at 256 entries of 256 B', I + A5 + '(A5.9; Amends row D4.7) The panel is 174,080 B (+10,240 B) and the cell array 1,248 B (-32 B); sizeof(am_fb_panel_t) grows by 10,176 B in the AM_EXT_DRIVES shape and 10,240 B in the non-EXT shape, line-aligned only (A2.4\'s 0xC000 argument does not transfer).'),
+ ('after', '8. **The panel\'s constants** (rectangle, cell size, rows)', I + A5 + '(A5.2; Amends row D4.8) The constants of A5.2 (BORDER, MARGIN, PAD, COLS 78, TEXT_W, TEXT_H, W, H, TOP 120, IDX_H, BYTES, TEXT_IDX0, FRAME; AM_DM_COLS 78, AM_DM_COUNT_LAST) are spelled once, in am_fb_rpi4.h and am_disk_menu.h, with literal pins.'),
+ ('after', '- **Memory**: about 181 KB more (panel 163,840 B', '> **[Amended by ADR-0086 A5 (R0575), RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"); placed 2026-11-29.]** The panel is 174,080 B (A5.9).'),
+ ('after', '   - (a) **80 x 16, hires proportions.**', I + A5 + '(A5.1, A5.4) His answer of 2026-11-29 to the frame question, "a: bordo + margine, 78 col (Recommended)": the text grid is 78 x 16 cells; the proportions are unchanged; a list row holds a name whole up to 76 characters (66 with the mark).'),
+ ('after', '  - **menu open:** every row\'s bytes equal the base function\'s, except columns `[px0, px1)` of rows 128..383', '  ' + A5 + '(A5.1) Rows 120..391 (machine lines 104..239) of columns `[px0, px1)`.'),
+ ('after', '   - **Menu open, LACE clear:** the copy is *added* to Denise\'s span', I + A5 + '(A5.7; Amends A1.5 and row 19) Over 136 covered lines the copy is +541,280..596,904 cycles a field, +361..398 us at 1.5 GHz computed.'),
+ ('after', '   > **[Amended by ADR-0086 A2 (R0569), RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.]** True for names of up to 78 characters', I + A5 + '(A5.4; Amends D6.5\'s note) True for names of up to 76 characters (2 + 76 = 78): a longer one is cut, its first 75 bytes in cells 2-76 and the substitute in cell 77.'),
+ ('after', '4. **It is not the screen.** The panel is 80 x 16 cells', I + A5 + '(A5.4) The panel\'s text grid is 78 x 16 cells (AM_DM_COLS 78u); a list row holds 76 characters whole.'),
+ ('after', '- A name of **78 characters or fewer** is drawn exactly as today', '  ' + A5 + '(A5.4, spec 12.3) 76 characters or fewer; a name of 77 to 255 is cut: its first 75 bytes in cells 2-76, the substitute in cell 77. The byte-identity to R0564\'s holds to cell 77 except the declared differences of spec 12.3 (the count two cells to the left; names of 77-80 cells cut).'),
+ ('after', '- **H3 T-MENU, the look:**', '  ' + A5 + '(A5.4, spec 12.3; Amends A2.8 row 4) The identity of the 80 cells to a pinned R0564 copy holds with the declared differences of spec 12.3.'),
+ ('after', '2. **What the option guards, and the identity claim, narrowed**', ''),  # placeholder replaced below
+ ('before', '**A3.12 Identity, and what checks move.**', ''),  # placeholder replaced below
+]
+# the D8.2 note goes after the R0572 note that follows item 2; the A3.12 note before the paragraph after A3.12's (find its end below)
+notes = [n for n in notes if n[2] != '']
+d82 = I + A5 + '(A5.8; Amends D8.2 and A3.12) The literal identity of an AMINDS_EXT_DRIVES=OFF build with the R0569 image (his R0572 D7 a) holds up to R0572\'s commit; from R0575 an EXT=OFF build carries the frame and 78 columns (the panel and the non-EXT composer are shared). Images with AMINDS_DISK_MENU=OFF and the calibration image stay cmp-identical to the base; the images with the menu change as A5.8 declares. No new option (his Gate 1 Domanda 1 a); the rollback is kernel8-r0572-shipped.img.'
+notes.append(('after', '   > **[Amended by ADR-0086 A3 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); placed 2026-11-25.]** (A3.12; row 8) This sentence stays true', d82))
+a86 = place(a86, notes)
+
+# A3.12's own paragraph: the note goes after the paragraph's last line (the line before the next blank line)
+lines = a86.split('\n')
+i = [k for k, l in enumerate(lines) if l.startswith('**A3.12 Identity, and what checks move.**')]
+if len(i) != 1:
+    sys.exit('A3.12 anchor')
+j = i[0]
+while lines[j + 1].strip() != '':
+    j += 1
+lines.insert(j + 1, A5 + '(A5.8) The literal identity above holds up to R0572\'s commit: an AMINDS_EXT_DRIVES=OFF build from R0575\'s tree carries the border, the margin and 78 columns (see D8.2\'s note).')
+a86 = '\n'.join(lines)
+
+a5 = read(REL + 'adr_0086_a5_draft.txt').split('\n')
+head = a5[0]
+assert head.startswith('## Amendment A5 (R0575; DRAFT revision 3') and 'placed into docs/adr/0086-disk-menu.md only after his ratification) - ' in head
+rest = head.split('only after his ratification) - ', 1)[1]
+new_head = '## Amendment A5 (R0575; RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)", revision 3; the draft is releases/R0575_Menu_Frame/docs/adr_0086_a5_draft.txt, placed at Gate 3 after R0573\'s merge) - ' + rest
+assert a5[2].startswith('Status: DRAFT revision 3')
+k = 2
+while not a5[k].startswith('- **Release:**'):
+    k += 1
+status = ('Status: RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)" (releases/R0575_Menu_Frame/docs/gate2/risposte.md), revision 3, after the blind Gate 2 attempts 1 and 2 and the mechanical check. '
+          'Placed at Gate 3 of R0575, after R0573\'s freeze-merge (main 770167b9), which A5 re-read on top: A4 and the menu path as merged leave A5 unchanged; the four files A5 pins (am_disk_menu.{c,h}, am_fb_rpi4.{c,h}) are byte-identical to the base (sha256 as spec 12.0).\n'
+          '(2026-11-29, placement: the line numbers cited in the Amends table below and in the spec are those of main 77355793, before A4\'s dated notes were placed; in the merged tree the ADR lines are +11 (D4.4 is at :162) and main.c:3649 is :3669, main.c:3972-3989 is :3992-4009. The clauses are the same. Fixed, not worked around.)\n'
+          'The dated notes of the Amends table are applied inline above, in the project\'s form.\n')
+a5 = [new_head, a5[1], status] + a5[k:]
+if not a86.endswith('\n'):
+    a86 += '\n'
+a86 += '\n' + '\n'.join(a5)
+if not a86.endswith('\n'):
+    a86 += '\n'
+with open('docs/adr/0086-disk-menu.md', 'w', newline='') as f:
+    f.write(a86)
+print('placed: ADR-0086 A5 (+%d inline notes plus the A3.12 note)' % len(notes))
