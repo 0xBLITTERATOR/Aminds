@@ -136,10 +136,10 @@ _Static_assert(offsetof(usb_cells_t, logr) == 8832u && sizeof(usb_logr_t) == 128
 #ifdef AM_CORES_USB_KBD
 _Static_assert(sizeof(usb_stat_t) == 384u, "R0573: stat stays 384 bytes with kb[21]");
 _Static_assert(offsetof(usb_stat_t, kb) == 92u, "R0573: kb follows slot_id at 92");
-_Static_assert(offsetof(usb_cells_t, kbw) == 8960u && sizeof(usb_kbw_t) == 640u, "R0573: kbw at 8,960, 640 bytes (KB-4.1)");
+_Static_assert(offsetof(usb_cells_t, kbw) == 8960u && sizeof(usb_kbw_t) == 128u + USB_KBW_N, "R0573: kbw at 8,960: 128 + 512 bytes (KB-4.1)");
 _Static_assert(offsetof(usb_kbw_t, data) == 128u, "R0573: kbw.wr in its own 128 bytes");
 _Static_assert(offsetof(usb_cells_t, kbr) == 9600u && sizeof(usb_kbr_t) == 128u, "R0573: kbr at 9,600, 128 bytes");
-_Static_assert(offsetof(usb_cells_t, kbt) == 9728u && sizeof(usb_kbt_t) == 640u, "R0573: kbt at 9,728, 640 bytes");
+_Static_assert(offsetof(usb_cells_t, kbt) == 9728u && sizeof(usb_kbt_t) == 128u + 2u * 256u, "R0573: kbt at 9,728: 128 + 2 x 256 bytes");
 _Static_assert(offsetof(usb_kbt_t, keymap) == 128u && offsetof(usb_kbt_t, hostmap) == 384u, "R0573: kbt's tables at 128 and 384");
 _Static_assert(sizeof(usb_cells_t) == 10368u, "R0573: the block is 10,368 bytes with the wire (KB-4.1)");
 #else
