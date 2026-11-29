@@ -188,3 +188,17 @@ Nothing was run on a board; the sitting S3a is his.
        was boot 2's. BOOT 2 (the present 147,980 B log): FAIL NOT-PRESENT, I3 and I6, the probe's drain slot median 2,600.7 cycles a line against 3,091.05 (HK6 CONFIRMED, information). This is the expected and correct
        reading of the old images.
   14.9 IMAGES, RUN SHEET: see section 15 (filled after the verify).
+
+15. GATE 3b: VERIFY, IMAGES, RUN SHEET (2026-11-29)
+  VERIFY (attempt 7; a clean clone of d7903790, git status empty, /home/francesco/aminds-build/r0573-verify7-clone; cmake default build type; flock -x .timing.lock nice -n 19 cmake --build build-verify -j3 --target verify;
+  TMPDIR=/home/francesco/aminds-build/tmp; log /home/francesco/aminds-build/r0573-verify7.log): VERIFY_EXIT=0, 35,480 [PASS] (the same count as Gate 3: T-PREINIT prints its own "PASS:" lines, and the capture-order self-test
+  line replaced one), no failing [FAIL] line (only mutants killed, self-tests, doctored cases), 4 [SKIP] by design; T-PREINIT a 13 passed and b 109 passed in the chain. BEFORE it, the 133 script steps of verify's chain that
+  need no build tree were run one by one from the source dir (/home/francesco/aminds-build/r0573-3b-steps/): all EXIT 0 but R0542's mutate_bf.sh once, whose declared-equivalent Q2 was reported killed under load; alone: exit 0,
+  Q2 survives as declared (the known host-timing flake family; no relation to kbd_input.c). The one finding of this pass: R0566's check_usbhid_move.sh M5 (14.6), fixed before the verify.
+  IMAGES (build_s3a_r0573.sh 9ef07f3e, built twice cmp-identical, and cmp-identical to the first build at 209913fa; docs/gate3/images_build_3b.txt; /home/francesco/aminds-build/r0573-images-3b/{out,deliver}, NOT delivered):
+    r0573-s3a-f kernel8.img 1,061,276 B sha256 97211cdaab932b13cd1931b1ed99f3ea59a7fb595e75b348526d02a9c9b3d30e (config.txt 8e7a39c0..., unchanged);
+    r0573-s3a-p kernel8.img 1,063,572 B sha256 9a90266a44e894ac2244271f59c08719c064c4978042529aba3dafc169b13315 (config.txt c4db1a88..., unchanged).
+    Banner " usb-host=on usb-kbd=on", no ext-drives token, check_rpi4_boot_image 41 PASS and check_usb_worker 23 PASS on both. The Shell diskette is unchanged (ff2ad815...).
+  RUN SHEET docs/gate3/run_sheet_s3a.txt, in place, dated notes: the new sha256s, the logs r0573_s3a_f2.log and r0573_s3a_p2.log, answer 8 (the Caps Lock light after the restart, accesa o spenta), the corrected paragraph on the
+  guest's reset, the INVALID rows (the boot's length is the sum of the segments; no reset after the swap), the reader command. The procedure is otherwise identical.
+  After the verify: documents only (this section, the run sheet's wording was before it).
