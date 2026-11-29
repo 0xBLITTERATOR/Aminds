@@ -207,11 +207,10 @@ enum { USBH_SPD_NONE = 0, USBH_SPD_FS = 1, USBH_SPD_LS = 2, USBH_SPD_HS = 3, USB
 /* gone reasons, err actions, hid kinds, note subjects (spec 7.2) */
 enum { USBH_GONE_DETACH = 0, USBH_GONE_ABANDON, USBH_GONE_PARENT };
 enum { USBH_ACT_RETRY = 0, USBH_ACT_ABANDON, USBH_ACT_RESET, USBH_ACT_DISARM, USBH_ACT_STALL };
-enum { USBH_HID_LEN = 0, USBH_HID_DROPPED, USBH_HID_STALL, USBH_HID_SKIP
+enum { USBH_HID_LEN = 0, USBH_HID_DROPPED, USBH_HID_STALL, USBH_HID_SKIP };
 #ifdef AM_CORES_USB_PTR
-       , USBH_HID_NAMED                /* R0574 (MJ-7.2, MJ-12.1): the named device's report descriptor is never asked for; printed rd=named */
+enum { USBH_HID_NAMED = USBH_HID_SKIP + 1 };   /* R0574 (MJ-7.2, MJ-12.1): the named device's report descriptor is never asked for; printed rd=named; APPENDED */
 #endif
-};
 enum {
     USBH_NOTE_TTQ = 0, USBH_NOTE_DEBOUNCE, USBH_NOTE_LATE, USBH_NOTE_ERF, USBH_NOTE_SS, USBH_NOTE_PSIC, USBH_NOTE_DEEP,
     USBH_NOTE_PORT16, USBH_NOTE_CFGLONG, USBH_NOTE_IF3, USBH_NOTE_SPEED, USBH_NOTE_PSI14,
