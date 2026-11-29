@@ -37,7 +37,7 @@ Branch `r0575-gate0` from `main` 77355793. Previews: `docs/gate0/previews/`; har
 | buffer a / double | 87,040 / 174,080 B (+10,240) | 89,216 / 178,432 B (+14,592) | unchanged |
 | machine lines covered | 104..239 (was 108..235) | 104..239 | 108..235 |
 | needs the 672 grant | no | yes (656 > 640); fallback undesigned | no |
-| code touched | `am_fb_rpi4.h` constants, `fb_panel_draw_row`, `am_fb_panel_show`; both composers (`AM_DM_COLS`, the two `78u`); `main.c:3649` | as V1 minus the composers, plus `fb_on_line_panel`'s `px0`/width and `fits` | `fb_panel_draw_row` only |
+| code touched | `am_fb_rpi4.h` constants, `fb_panel_draw_row`; both composers (`AM_DM_COLS`, the two `78u`); `main.c:3649` | as V1 minus the composers, plus `fb_on_line_panel`'s `px0`/width and `fits` | `fb_panel_draw_row` only |
 | text damage | none | none | measured below |
 - V3's damage, measured (`preview_run.txt`): the border overwrites 326 / 418 / 310 ink pixels (scenarios s1 / s2 / s3), almost all in the tab row's top glyph row (242 / 296 / 226), the left stroke of the first letter of the drive row and of the help row, and the descenders of the help row; in s2 also the last cell of two long names.
 - `fb_on_line` is not touched in any variant (T-ID stands); V2 changes `fb_on_line_panel` (A1's function), V1 and V3 only its constants' values.
@@ -48,8 +48,8 @@ Real code path: `run_dump.sh` builds R0550's scratch copy of `am_fb_rpi4.c`, the
 
 ## 6. Concurrency and the amendment
 - R0573 (branch `r0573-gate0`, Gate 3b) has ADR-0086 **A4** RATIFIED 2026-11-26 (producer of the keyboard, rule L on the pair; "The menu itself is untouched", A4.4/A4.6): `git show r0573-gate0:docs/adr/0086-disk-menu.md`, line 1101. R0575's amendment is therefore **A5**. R0574 touches ADR-0090 and ADR-0093 only.
-- A5 would annotate: D4.4 geometry (`:151`), D4.5 storage (`:152`), D4.6 cost, D4.7 memory, D4.8 constants, Question 4 (a) "80 x 16" (`:421`, V1 only), A2's "78 characters" and A3.5. Disjoint from A4's rows (D1.1, D1.6, D2.x, A3.11, D2.1).
-- Rule 3 declared regions (proposed): `src/hal/rpi4/am_fb_rpi4.{h,c}` (panel constants, `fb_panel_draw_row`, `am_fb_panel_show`; V2 also `fb_on_line_panel`, `am_fb_rpi4_panel_attach`), `am_disk_menu.{h,c}` (V1), `main.c:3649` (the assert; `ks_menu_step` at `:3972-3989` only if COLS changes), R0572's `tests/host` (80-column assumptions), ADR-0086. R0573's `main.c` hunks are at `:2838-2995` (ks_on_status), plus `kbd_input.c/h`, `usb_*`, CMake: disjoint. R0573 touches neither `am_fb_rpi4.*` nor `am_disk_menu.*`.
+- A5 would annotate: D4.4 geometry (`:151`), D4.5 storage (`:152`), D4.6 cost, D4.7 memory, D4.8 constants, Question 4 (a) "80 x 16" (`:422`, V1 only), A2's "78 characters" and A3.5. Disjoint from A4's rows (D1.1, D1.6, D2.x, A3.11, D2.1).
+- Rule 3 declared regions (proposed): `src/hal/rpi4/am_fb_rpi4.{h,c}` (panel constants, `fb_panel_draw_row`; V2 also `fb_on_line_panel`, `am_fb_rpi4_panel_attach`), `am_disk_menu.{h,c}` (V1), `main.c:3649` (the assert; `ks_menu_step` at `:3972-3989` only if COLS changes), R0572's `tests/host` (80-column assumptions), ADR-0086. R0573's `main.c` hunks are at `:2838-2995` (ks_on_status), plus `kbd_input.c/h`, `usb_*`, CMake: disjoint. R0573 touches neither `am_fb_rpi4.*` nor `am_disk_menu.*`.
 - Merge order: R0573 first (its sitting S3a is on the current panel; his round-2 text said a frame merged first would force R0573's sitting to be redone); R0575 re-reads A4 and rebases on top. R0573's image has no external drives, so V1 must change the non-EXT composer too.
 
 ## 7. Model decision (rule 10-13)
@@ -60,3 +60,5 @@ Sonnet for all gates: a drawing change in an established path (R0572's panel pre
 - V2's behaviour at the 640 fallback is undesigned (Gate 1 if chosen).
 - Rule L with the panel 8 lines taller: computed at Gate 1, not measured.
 - The previews' backdrop is synthetic; his screen's scaling (1080p, nearest) shows a pixel as about 2.1 screen pixels (ADR-0058 A4 D3-A4, per R0572's preview).
+
+*(2026-11-29: sections 4 and 6 named `am_fb_panel_show` as touched and Question 4 (a) at `:421`; the Gate 1 design leaves `am_fb_panel_show` and `am_fb_rpi4_panel_attach` unchanged (the frame is owned by text rows 0 and 15, spec 3), and the line is `:422`. Gate 2's C-10. Fixed, not worked around.)*

@@ -1,4 +1,4 @@
-R0575 - PIANO DELLA SEDUTA (due avvii, una sola immagine) - REVISIONE 1 (Gate 1, 2026-11-29)
+R0575 - PIANO DELLA SEDUTA (due avvii, una sola immagine) - REVISIONE 2 (dopo il Gate 2 cieco, 2026-11-29)
 
 BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento A5 dell'ADR-0086 e dopo che R0573 è unito a main;
 il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda e sul Pi sono tuoi: io non collego,
@@ -25,9 +25,9 @@ probe. Il PC decide tutto il resto: le costanti e le loro verifiche, ogni pixel 
         |                               |                           | Il resto lo legge il lettore dal log: la riga "[R0550] presented
         |                               |                           | area: 672 x 512"; le righe "[R0564] menu opened at field" e
         |                               |                           | "menu closed at field"; nessun FATAL.
-   2    | la stessa immagine            | r0575_c2_f_spooky.log     | SCHEDA COME L AVVIO 1. Nel drive una COPIA di Spooky Town.
-        |                               |                           | (Questo avvio c'è se rispondi "a" alla domanda 2 del Gate 1, o se
-        |                               |                           | il controllo della struttura al Gate 3 dà DIFFERS.) Accendi.
+   2    | la stessa immagine            | r0575_c2_f_spooky.log     | SCHEDA COME L'AVVIO 1. Nel drive una COPIA di Spooky Town.
+        |                               |                           | (Questo avvio c'è: la tua risposta "a: due, Workbench e Spooky".)
+        |                               |                           | Accendi.
         |                               |                           | Verso il trentesimo secondo (come nella tua seduta di R0572,
         |                               |                           | avvio 1: t = 30-50) premi F12; con il menu aperto premi F2, F3,
         |                               |                           | F4, F1, un tasto al secondo circa; poi F12 per chiudere. Lascia
@@ -35,13 +35,21 @@ probe. Il PC decide tutto il resto: le costanti e le loro verifiche, ogni pixel 
         |                               |                           | sempre, senza rallentamenti né crepitii si/no"; "il bordo si
         |                               |                           | vede sopra il quadro del gioco si/no"; "il menu si è aperto e
         |                               |                           | chiuso si/no". Il lettore legge dal log: regola L in ogni
-        |                               |                           | finestra (lead_min_us >= -5.000 us, throttled 0), con il menu
-        |                               |                           | aperto nelle finestre di t = 30-50 (la lettura di R0564, avvio 4,
-        |                               |                           | lasciava -1.173 us a t = 35, -1.756 us a t = 40, -3.106 us il
-        |                               |                           | peggiore a t = 120); nessun FATAL.
+        |                               |                           | finestra (lead_min_us >= -5.000 us, throttled 0): QUESTO è il
+        |                               |                           | criterio, il limite, non l'aumento (circa 23 us a quadro: una
+        |                               |                           | lettura a finestre non lo vede). Accanto stampa, come informazione,
+        |                               |                           | la lettura di R0572, avvio 1, sulla stessa immagine di serie: 75
+        |                               |                           | finestre, peggiore -2.375 us (menu aperto una volta a t = 30-50);
+        |                               |                           | e quella di R0564, avvio 4: con il menu aperto -1.173 us a t = 35
+        |                               |                           | e -1.756 us a t = 40; il peggiore di quella corsa, -3.106 us a
+        |                               |                           | t = 120, era a menu CHIUSO. Una finestra oltre il limite: la
+        |                               |                           | release torna al Gate 1. Nessun FATAL. Questo avvio copre anche lo
+        |                               |                           | spostamento dei dati in memoria (circa 10 KB: il controllo di
+        |                               |                           | struttura non lo vede).
 
 ORDINE: 1, poi 2. Se un avvio non vale (un file di disturbo, byte persi) si ripete solo quello.
 Che cosa NON si prova sulla scheda, e perché (registro): l'immagine con l'hash della scheda (H; il menu è chiuso sotto l'Oracolo e il suo hash è la prima
 istruzione, prima del pannello: R-FR-H); la forma del menu senza drive esterni, che porta l'immagine di R0573 (la prova è sul PC: R-FR-NONEXT);
 la larghezza di 640 pixel (la prova è sul PC: il pannello è largo 640 anche a 672).
+Se al tuo sguardo il bordo è tagliato, non si vede sul blu di Workbench o il margine non è quello che vuoi: dillo, e non è un FAIL del codice ma una revisione dell'emendamento.
 Se il disegno non ti va, i numeri sono costanti (margine, colonne): cambiarli è una revisione dell'emendamento e una nuova immagine, un avvio per guardarla.

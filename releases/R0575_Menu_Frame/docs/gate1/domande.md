@@ -17,8 +17,10 @@ Domanda 1. Serve un'opzione di compilazione per poter rifare l'immagine di oggi 
 Domanda 2. Quanti avvii alla seduta?
 - "a: due, Workbench e Spooky Town (Recommended)": avvio 1 per guardare il menu su Workbench (il blu uguale al pannello, il caso che ti ha fatto
   chiedere il bordo); avvio 2 su Spooky Town con il menu aperto, per leggere la regola L e vedere il bordo sopra un gioco. Il pannello è più alto di 16
-  pixel (272 invece di 256) e copre 136 linee invece di 128: il costo calcolato è +21..23 us a quadro, circa l'1 % del margine che l'ultima lettura con il menu
-  aperto lasciava (1.894 us); è un calcolo, non una misura.
+  pixel (272 invece di 256) e copre 136 linee invece di 128: il costo calcolato è +21..23 us a quadro, meno dell'1 % (0,9 %) del margine che la lettura più recente
+  sull'immagine di serie lascia (2.625 us dal limite di -5.000 us); è un calcolo, non una misura.
 - "b: uno solo, Workbench": la regola L con il menu aperto resta calcolata. Se il controllo della struttura (check_cck_structure.sh --verify, al
   Gate 3, sul PC) dà DIFFERS, l'avvio su Spooky Town torna obbligatorio (ADR-0085 A3, D-A3.8). Costo: una lettura in meno, la regola L con il menu
   aperto non misurata sulla scheda.
+
+(2026-11-29: il testo di Domanda 2, come mostrato, diceva circa l'1 % del margine rimasto con il menu aperto (1.894 us); la cifra era sbagliata: 1.894 us = 5.000 - 3.106 us, e -3.106 us era a menu CHIUSO; con il menu aperto -1.173 us a t = 35 e -1.756 us a t = 40; sull'immagine di serie, R0572 avvio 1, peggiore -2.375 us. Corretto qui; la nota in docs/gate1/risposte.md dice che cosa cambia. Fixed, not worked around.)

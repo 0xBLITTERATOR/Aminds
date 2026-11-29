@@ -1,6 +1,6 @@
 # R0575 - The F12 menu's margin and border (R-XD-FRAME; External Drives P4)
 
-**Status (2026-11-29): Gate 0 DONE**; his Domande 1-3 ANSWERED the same day (`docs/gate0/risposte.md`: variant 1 "a: bordo + margine, 78 col (Recommended)", the border white "a: bianco (Recommended)", the margin "a: 6 pixel (Recommended)"). **Gate 1 DRAFTED 2026-11-29** (Sonnet 5.5): `docs/adr_0086_a5_draft.txt` (ADR-0086 Amendment A5; A4 is R0573's), `specs/menu_frame.txt` (revision 1), `docs/gate1/sitting_plan.txt`, `docs/gate1/domande.md` (two questions: no option / an option, one or two boots), `docs/gate1/question_check_gate1.txt`. Next: the blind Gate 2 (a separate reviewer), then his ratification.
+**Status (2026-11-29): Gate 1 DRAFT REVISION 2 after the blind Gate 2 attempt 1** (PASS WITH CONDITIONS, no blocking, C-1..C-10 and N-1..N-5: `docs/gate2/blind_review_1.md` at `85cd6a37`; every item disposed in `docs/gate2/response_1.md`; `docs/gate2/mechanical_check.md`). Gate 0 DONE; his Gate 0 answers (`docs/gate0/risposte.md`: variant 1 "a: bordo + margine, 78 col (Recommended)", the border white "a: bianco (Recommended)", the margin "a: 6 pixel (Recommended)") and his Gate 1 answers (`docs/gate1/risposte.md`: "a: no, rientro = r0572-shipped (Recommended)", "a: due, Workbench e Spooky (Recommended)") are RECORDED. Texts at revision 2: `docs/adr_0086_a5_draft.txt` (ADR-0086 Amendment A5; A4 is R0573's), `specs/menu_frame.txt`, `docs/gate1/sitting_plan.txt`. **Next: his ratification** (`docs/gate2/ratifica.txt`), then Gate 3 after R0573's freeze-merge.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), a fourth phase confirmed by him 2026-11-29 ("a: R-XD-FRAME (Recommended)", `docs/gate0/risposte.md`). Branch `r0575-gate0`.
 
@@ -10,15 +10,15 @@
 His words of 2026-11-27: "vorrei però che il menu F12 avesse un piccolo margine interno ed un bordo per separarlo meglio dallo sfondo"; "a: release a parte (Recommended)".
 
 ## Scope (proposed; Gate 1 writes ADR-0086 Amendment A5)
-- In: a border (2 px) and, per his choice, an inner margin around the panel; the chosen variant of three (V1 border + margin at 78 columns, V2 grown panel, V3 border only); the border colour; the margin size; the constants of `am_fb_rpi4.h`, `fb_panel_draw_row`, `am_fb_panel_show`; V1 also both composers and `main.c:3649`.
+- In: a 2-pixel white border and a 6-pixel inner margin around the panel (his variant 1: 78 columns); the constants of `am_fb_rpi4.h` and `fb_panel_draw_row` (text rows 0 and 15 own the frame's index rows; `am_fb_panel_show` and `am_fb_rpi4_panel_attach` are unchanged); both composers (`AM_DM_COLS` 78, `AM_DM_COUNT_LAST`); `main.c:3649` holds as written. The older releases' tests that quote 80 columns are amended where they live (spec 13).
 - Out: `fb_on_line` (T-ID), the machine, the input path, the tabs' logic, the font, R0573's and R0574's code.
 
 ## Gates
 | Gate | what | state |
 |---|---|---|
 | 0 | facts, three variants previewed on the PC, questions | DONE 2026-11-29 |
-| 1 | this document, ADR-0086 A5 draft (A4 is R0573's, ratified), spec, sitting plan, his two Gate 1 questions | DRAFTED 2026-11-29 |
-| 2 | blind review, his ratification | - |
+| 1 | this document, ADR-0086 A5 draft (A4 is R0573's, ratified), spec, sitting plan; his two Gate 1 answers recorded | DRAFT REVISION 2 2026-11-29 |
+| 2 | blind review, his ratification | attempt 1 DONE 2026-11-29: PASS WITH CONDITIONS C-1..C-10, N-1..N-5, all disposed; mechanical check; his ratification next (`docs/gate2/ratifica.txt`) |
 | 3 | tests then code, host | after R0573's freeze-merge; rebase on `main` |
 | 4 | a short sitting, his alone | - |
 | 5 | freeze, merge | - |

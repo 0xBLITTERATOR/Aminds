@@ -43,3 +43,5 @@ QUESTIONS TO HIM (docs/gate1/domande.md)
 31. The F image shown with no drives.txt: F2..F4 read "not connected" (the composer: DFk: not connected (/aminds/drives.txt, then restart), am_disk_menu.c:633-635). [V] TRUE.
 
 Corrections made while checking: 21 (the T-ID path), 27 (D4.8's line), 29 (the questions's "16 righe"), 8 and 9 (two line ranges).
+
+(2026-11-29, after Gate 2 attempt 1: item 16 called -3,106 us 'the worst open-menu reading' and 1,894 us the margin with the menu open: WRONG, -3,106 us (R0564 boot 4, t = 120) is a menu-CLOSED window; the open windows read -1,173 / -1,756 us; the newest shipped-image reading is R0572 boot 1, worst -2,375 us. Item 29 repeated it. Item 21's T-ID base (the R0572 image's ELF) was also wrong: the script needs the R0559 shipped base (spec 12.1). Items 28-29 carried 'his choice' conditionals, now decided. Corrected in docs/gate2/response_1.md and the texts; docs/gate1/risposte.md carries the dated note. Fixed, not worked around.)
