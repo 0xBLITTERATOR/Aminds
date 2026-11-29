@@ -21,8 +21,8 @@
 #       with AMINDS_USB_KBD the image links exactly the six units of KB-3.10 (am_hid_report, am_kbd_state, am_packetizer, am_hid_mount, am_keymap, am_hostmap), named
 #       in src/hal/rpi4/CMakeLists.txt only inside its if(AMINDS_USB_KBD) block, and the headers of those units are included only by usb_host.h (the four of the K range)
 #       and usb_boot.c (am_keymap.h, am_hostmap.h) - nothing else of src/hal/usbhid/; outside that block, and for every other unit, M6 holds as written
-#   M5  (R0573 amends it by name too, found at Gate 3: the release's host tests name the units): the root CMakeLists.txt also names src/hal/usbhid in R0573's seven host
-#       test targets (test_usbk_encode, test_usbk_cells, test_usbk_cells_off, test_usbk_boot, test_usbk_wire, test_usbk_wire_off, r0573_test_usbk_glue) and in the one
+#   M5  (R0573 amends it by name too, found at Gate 3: the release's host tests name the units): the root CMakeLists.txt also names src/hal/usbhid in R0573's eight host
+#       test targets (test_usbk_encode, test_usbk_cells, test_usbk_cells_off, test_usbk_boot, test_usbk_wire, test_usbk_wire_off, test_usbk_preinit (Gate 3b, spec section 21 N-8, 2026-11-29), r0573_test_usbk_glue) and in the one
 #       variable R0573_HID that lists the units they build
 #   M7  the freestanding syntax check compiles all ten units from the folder
 #   P0  (not a spec row: Gate 3's guard) the include parser and the CMake
@@ -55,7 +55,7 @@ done
 # The names, spelled once (spec 1.1). A release that adds a unit adds its name here.
 UNITS="am_hid_descriptor am_hid_mount am_hid_report am_hostmap am_kbd_state am_keymap am_mouse_report am_packetizer am_pad_quirk am_pad_report"
 TESTS="test_am_hid_mount.c test_am_hid_report.c test_am_keymap.c test_rp2040_firmware.c"
-HOST_TARGETS="test_rp2040_firmware test_pad_quirk test_am_keymap test_am_hid_report test_am_hid_mount test_dm_firmware test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off r0573_test_usbk_glue"   # the last seven: R0573's, by name (M5)
+HOST_TARGETS="test_rp2040_firmware test_pad_quirk test_am_keymap test_am_hid_report test_am_hid_mount test_dm_firmware test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_preinit r0573_test_usbk_glue"   # the last seven: R0573's, by name (M5)
 KBD_UNITS="am_hid_report am_hid_mount am_kbd_state am_packetizer am_keymap am_hostmap"   # R0573 KB-3.10: the six units an AMINDS_USB_KBD image links (M6)
 STD_HEADERS="stdint.h stdbool.h stddef.h string.h aminds/am_packet.h"
 

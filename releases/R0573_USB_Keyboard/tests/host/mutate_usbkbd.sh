@@ -200,9 +200,9 @@ M = [
  ("M70", "usbh_kbd_overrun: the report state not reset", edits((KB, "    K.stage_over = 0u;\n    am_hid_report_init(&K.rep);\n    return n;", "    K.stage_over = 0u;\n    return n;")), "host"),
  # ---- Gate 3b (N-8): the init flag of the wire's drain ----
  ("M85", "kbd_input_poll: the init flag not tested (the wire is read before kbd_input_init)", edits((KI, "    if (!g_wire_live) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */\n        n = 0u;\n    }\n", "")), "host"),
- ("M86", "kbd_input_init: the flag never set (the wire is never read)", edits((KI, "    g_wire_live = 1u;\n}\n", "}\n")), "host"),
+ ("M86", "kbd_input_init: the flag never set (the wire is never read)", edits((KI, "    g_wire_live = 1u;\n#endif\n}\n", "#endif\n}\n")), "host"),
  ("M87", "the flag born set (set early: live from the start)", edits((KI, "static uint32_t g_wire_live;\n", "static uint32_t g_wire_live = 1u;\n")), "host"),
- ("M88", "the flag set at the top of kbd_input_init (not last)", edits((KI, "    g_wire_live = 1u;\n}\n", "}\n"), (KI, "    am_input_port_init(&g_port, model, g_port.ptr);\n", "    g_wire_live = 1u;\n    am_input_port_init(&g_port, model, g_port.ptr);\n")), "host"),
+ ("M88", "the flag set at the top of kbd_input_init (not last)", edits((KI, "    g_wire_live = 1u;\n#endif\n}\n", "#endif\n}\n"), (KI, "    am_input_port_init(&g_port, model, g_port.ptr);\n", "#ifdef AM_CORES_USB_KBD\n    g_wire_live = 1u;\n#endif\n    am_input_port_init(&g_port, model, g_port.ptr);\n")), "host"),
  ("M89", "the flag test inverted (the wire is read only before the init)", edits((KI, "    if (!g_wire_live) {     /* R0573", "    if (g_wire_live) {     /* R0573")), "host"),
  ("M90", "the flag test lets the first call through (n = 0 only from the second poll: the bound removed from the test)", edits((KI, "    if (!g_wire_live) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */\n        n = 0u;\n", "    if (!g_wire_live && n > 5u) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */\n        n = 0u;\n")), "host"),
 ]

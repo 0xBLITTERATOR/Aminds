@@ -788,3 +788,40 @@ N-7 RATIFIED 2026-11-29: Francesco, to the question "R0573 (tastiera USB), Gate 
     heaviest path entering the K range, the seventeenth frozen-view layer, M5, the boot-image bound 2 MiB), and the four earlier releases' checks widened (R0567 T-STRUCT (a),
     R0543's and R0536's mutation runners, R0546's check_flip_mbox.sh). Settled by the session within the ratified text and told him for information: kb_hold stays information;
     his row 7 "no" stays a FAIL as the sheet says; HK6 reads R0562's raw figure 3,091.05 cycles a line, information only; K7's anchored form is the case the text foresaw.
+N-8 (2026-11-29, Gate 3b: back to Gate 3 after S3a's first reading, docs/gate4/s3a_reading_1.txt; nothing above is edited, the ratified text stands and this note annotates it). The sitting S3a
+    ran the two Gate 3 images (F 1b7a7c53..., P 2d05a5c3...) once, 2026-11-29; the reader's verdict was FAIL, and the cause was two defects of R0573's own. HIS ANSWER, to the question "R0573,
+    seduta S3a: non passa per due difetti miei, tutti e due trovati ... Come procediamo?": "a: correggo dentro R0573 (Recommended)" ("Si torna al Gate 3 di R0573 con una nota datata. Il core 0 non
+    legge il filo prima di kbd_input_init (solo nell'immagine USB, quella di serie non cambia). Il lettore segue i riavvii. Aggiungo le prove sul PC per entrambi i casi, rifaccio il verify e le
+    immagini, poi una nuova seduta S3a di due avvii.").
+    (1) THE CODE (KB-10.2, KB-12.4, KB-13.5 I3, I6). Core 3 publishes the keyboard's STATUS attached frame (5 bytes) at mount, right after "[USBH] boot start=1" (log line 36 of the F capture);
+        core 0 drains the wire from hal_wait_cb (main.c:429), which every UART TX wait of the boot's prints runs, BEFORE ks_on_start's kbd_input_init (main.c:2790) re-initialises g_bridge
+        (am_input_bridge_init): the frame reached the bridge (packets 1, present true) and was then wiped (packets 0, present false); g_wire_rd, the module's own count, was not reset. Nothing
+        re-sends the attach. The log shows exactly this on every status line of both boots: kbd_present false, kb_mount - kb_unmount = 1, wire_rd - 5 * kbd_packets = 5 (t=5: wire_rd 5, packets 0;
+        t=40 of boot 1's last segment: 2870 and 573, present true only after the step f's re-plug sent a fresh attach frame, after the init). So the fault is the presence state and the identities that
+        read it, not the keys (his answers: the keyboard typed, the lock locked, the reset combo reset, F12 swapped, nothing stuck). THE UART image has the same drain-before-init order, but
+        the RP2040's frames reach it later (R0562's c3b log: present becomes true once keys are typed), and no default image changes. THE FIX, under AM_CORES_USB_KBD ONLY: kbd_input.c holds
+        a core-0-private word g_wire_live, 0 at start; kbd_input_init sets it as its LAST statement (after the bridge, the port and the menu are initialised: nothing of the init reads the wire);
+        the wire body of kbd_input_poll reads kbw.wr (the ldar), kbr.rd and the 16-byte bound exactly as KB-10.2 states, then takes n = 0 while g_wire_live is 0: no byte is read, no
+        stlr of kbr.rd, no am_input_bridge_byte, wire_rd unmoved. The bytes wait in the 512-byte ring (KB-4.1), where core 3's room test, hold and drop (KB-6.6, KB-6.9) are what they always
+        were: a ring that fills before the init holds back core 3's re-arm and, in the limit, drops a whole group with a SEQ gap the bridge sees at the next packet (T-PREINIT scenario b). The
+        ldar/stlr protocol (K, D5), the per-call bound 16, and the place of am_disk_menu_host_step (the last statement of kbd_input_poll, run before the init as it is in every default image) are
+        unchanged. Nothing else of kbd_input_poll or of the menu depends on being polled before the init: the host step on the zero menu is what the default image has always done before the init,
+        and the sinks, which would have fed the menu and the port, are not wired until the init. THE PROOF: T-PREINIT (tests/host/test_usbk_preinit.c; r0573_preinit_a and _b, one process a
+        scenario because the module's state before the init is the board's own static zero), written before the fix and failing on d523b9ed with the board's own numbers (wire_rd 15, packets 0,
+        kbd_present false after the init), passing after it; test_usbk_filter.c (which wires its own bridge and never calls kbd_input_init) sets the flag in its session start; check_kbd_capture_order.sh
+        gained the source rows (the set is the last statement of kbd_input_init, the test precedes the bridge in the poll) with their self-test; the mutants M85-M90 (the test removed, the set removed,
+        the flag born set, the set at the top of the init, the test inverted, a bound that lets the attach frame through) are in tests/host/mutate_usbkbd.sh.
+    (2) THE READER (KB-17.3, KB-17.4 F38; docs/gate3/s3a_injections.txt's correction). The guest's reset rewinds machine time; the image prints, once per rewind, "[R0449 KS] MACHINE TIME REWOUND
+        (reset): t= and the status window restart from here ..." (guest.c:1202) and the status labels t= restart at 5. Gate 3's reader took the last t= as the boot's length (read_s3a.py:234, 235), so
+        S3a's boot 1 (t = 5..110, 5..125, 5..45, his two Ctrl-Amiga-Amiga) read as 45 s and INVALID BOOT-NOT-COMPLETED; and Gate 3's note that "the image prints NO event for it" (s3a_injections.txt:127,
+        F18, F38) was wrong. The reader now follows the rewinds: a segment is the status lines between two REWOUND lines; a line's T is the time since the boot's start (the sum of the segments before it
+        plus its own t= within its segment); the two-minute bound of 17.3's INVALID, I1c's "at least 2 s" and I6's "2 s after the last change" are judged on T, never on the label; the rows print the
+        segments and the boot's length. The rewind lines also let the reader check F38's second half, "no reset after the swap", which 17.3's INVALID list ALREADY names ("the swap's log line does not
+        name the sheet's diskette, or no reset follows the swap (F36, F38)"): the reader reads it as at least one REWOUND line after the request line of the sheet's diskette (the REWOUND line is
+        printed by the loop at its next check, so it may come before the swap's own "inserted" line, as in S3a's first log: lines 252 and 254), else INVALID NO-RESET-AFTER-SWAP. No criterion of 17.3
+        is added or changed; the reader had only lacked the signature. THE PROOF: tests/target/inject_s3a.py: the good logs of boot 1 now carry two resets as the board prints them (108 injections, all
+        classified as declared; the Gate 3 ones unchanged in what they declare): one, two and three resets PASS; a log truly shorter than two minutes with a rewind INVALID; the pre-init-loss
+        signature (present false, wire_rd - 5 * packets = 5) FAIL NOT-PRESENT, I3, I6; no reset after the swap, and the reset before the selection, INVALID NO-RESET-AFTER-SWAP. Their failing runs on
+        the head d523b9ed are docs/gate3/base_fail/.
+    (3) THE RE-READING of S3a's two real logs by the corrected reader is in docs/gate3_record.txt section 14. The sitting S3a is repeated with the two new images (run sheet updated in place; the
+        logs r0573_s3a_f2.log and r0573_s3a_p2.log; one more answer: the Caps Lock light after the restart).
