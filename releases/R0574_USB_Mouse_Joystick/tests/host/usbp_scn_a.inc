@@ -375,7 +375,8 @@ static int parse_rdesc(int ifn, uint32_t *len_out, uint32_t *sum_out, uint8_t *b
     while ((p = strstr(p, "[USBH] rdesc ")) != NULL) {
         unsigned slot, i2, off, len; char hex[64]; int got;
         const char *e = strchr(p, '\n');
-        got = sscanf(p, "[USBH] rdesc slot=%u if=%u off=%u len=%u hex=%63s", &slot, &i2, &off, &len, hex);
+        got = sscanf(p, "[USBH] rdesc t=%*u slot=%u if=%u off=%u len=%u hex=%63s", &slot, &i2, &off, &len, hex);   /* the printer puts t= after the name in EVERY record (usb0_format_rec); MJ-9.1's sample line omits it */
+        if (got != 5) got = sscanf(p, "[USBH] rdesc slot=%u if=%u off=%u len=%u hex=%63s", &slot, &i2, &off, &len, hex);
         p += 12;
         if (got != 5 || (int)i2 != ifn) { if (e == NULL) break; continue; }
         { size_t h; for (h = 0; h + 1u < strlen(hex); h += 2u) { unsigned v; sscanf(hex + h, "%2x", &v); if (off + nb % 16u < (unsigned)cap) bytes[off + (nb % 16u)] = (uint8_t)v; sum += v; nb++; } }
