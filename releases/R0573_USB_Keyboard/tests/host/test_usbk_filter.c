@@ -45,6 +45,7 @@ static void wf_session_start(void)
     memset(&g_usb_cells.kbw, 0, sizeof g_usb_cells.kbw);
     memset(&g_usb_cells.kbr, 0, sizeof g_usb_cells.kbr);
     g_wire_rd = 0u;
+    g_wire_live = 1u;                  /* R0573 Gate 3b (N-8): this harness wires its own bridge and never calls kbd_input_init: the wire is live from here */
     g_wf_seq = 0u;
     am_input_bridge_init(&g_bridge, kbi_sink_event, kbi_sink_reset, kbi_sink_pointing, kbi_sink_host, (void *)0);
 }

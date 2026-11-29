@@ -4490,6 +4490,12 @@ add_test(NAME r0573_cells_core0 COMMAND test_usbk_boot)
 add_test(NAME r0573_wire COMMAND test_usbk_wire)
 add_test(NAME r0573_wire_off COMMAND test_usbk_wire_off)
 add_test(NAME r0573_wire_filter COMMAND test_usbk_filter)
+# R0573 Gate 3b (spec section 21 N-8): T-PREINIT, the wire before kbd_input_init; one process a scenario (the module state before the init is the boards own)
+add_executable(test_usbk_preinit ${R0573_TESTS}/test_usbk_preinit.c ${R0573_UNITS} ${R0573_HID} ${R0573_INPUT})
+target_compile_definitions(test_usbk_preinit PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AMINDS_DISK_MENU=1)
+target_include_directories(test_usbk_preinit PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+add_test(NAME r0573_preinit_a COMMAND test_usbk_preinit a)
+add_test(NAME r0573_preinit_b COMMAND test_usbk_preinit b)
 set_tests_properties(r0573_cells r0573_cells_core0 r0573_wire_filter PROPERTIES TIMEOUT 600)
 add_executable(r0573_test_usbk_glue ${R0573_TESTS}/test_usbk_glue.c
     ${R0573_TESTS}/fake_xhc_k.c ${R0573_TESTS}/fake_hub_k.c ${R0573_TESTS}/fake_dev_k.c
@@ -5442,6 +5448,9 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_usbk_wire>
     COMMAND $<TARGET_FILE:test_usbk_wire_off>
     COMMAND $<TARGET_FILE:test_usbk_filter>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 Gate 3b T-PREINIT - the wire before kbd_input_init: nothing read, then everything delivered after it..."
+    COMMAND $<TARGET_FILE:test_usbk_preinit> a
+    COMMAND $<TARGET_FILE:test_usbk_preinit> b
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0573 T-KBD - the keyboard glue against the fake xHCI with a boot keyboard..."
     COMMAND $<TARGET_FILE:r0573_test_usbk_glue>
     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-K-NAMES - usb_kbd.o names nothing of the port, the models, the menu or the bridge core 3s text names no uart0_ the cut listings the ELF when KBD_ELF names it ..."
@@ -5560,7 +5569,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

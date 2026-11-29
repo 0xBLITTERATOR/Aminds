@@ -7,6 +7,11 @@ ks_swap_boundary / ks_menu_step, am_storage_rpi4.c's load line, core0_probe.c), 
 reader too; the first capture is the test of both. Each injection is ONE edit of a good log: here a text edit, or ONE change of the generator's parameters (the model of what the
 board counts: a counter, an event removed), which is how a counter edit stays coherent over every line of the log.
 
+GATE 3b (2026-11-29, spec section 21 N-8): the guest's reset (Ctrl-Amiga-Amiga) REWINDS machine time; the image prints "[R0449 KS] MACHINE TIME REWOUND (reset): ..." and the status
+labels t= restart at 5 (S3a's first log: two rewinds in boot 1, his steps c and e). The good logs of boot 1 now carry it as the board does: good(1) has resets=(35, 130) (the nominal
+times of the model, a status line's own time; the rewind line follows the status line of that time and the labels after it restart: with_resets, applied AFTER the injection's own edit, so
+every edit and every option still speaks in the model's nominal time). resets=() is a log with no reset line at all (F38, no reset after the swap), resets=(35,) one reset.
+
 Usage: python3 -I -B inject_s3a.py [--table] [--quick]      exit 0 iff every injection is classified as declared
 """
 import os, random, sys
@@ -161,6 +166,8 @@ def status_line(boot, t, m, opt, k):
     if opt.get("wire_zero"):
         wr = min(5 * fr_l, 512)
     present = live["present"]
+    if opt.get("preinit_loss"):
+        present, packets = False, max(0, fr_l - 1)     # S3a's first log: the attach frame read before kbd_input_init and lost: present never true, packets one short of the frames
     kb = " kb: rep=%d short=%d edge=%d fr=%d drop=%d hold=%d idle=%d/%d/%d prot=%d/%d/%d led=%d/%d/%d/%d/%d mnt=%d/%d skip=%d kbwr=%d wr=%d rd=%d" % (
         c["rep"], c["short"], c["edge"], c["fr"], c["drop"], c["hold"], c["idle_ok"], c["idle_stall"], c["idle_fail"], c["prot_ok"], c["prot_stall"], c["prot_fail"],
         c["led_sent"], c["led_ok"], c["led_stall"], c["led_fail"], c["led_last"], c["mount"], c["unmount"], c["skip"], kbwr, wr, rdv)
@@ -181,6 +188,25 @@ def status_line(boot, t, m, opt, k):
             "wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2350 pres_inline=0 pres_peak=1/3 throttled=0x%08x temp_mC=51000"
             ) % (t, t * 50, ratio, usb + (kb if not opt.get("torn", {}).get(t) else " kb: -") if not opt.get("nousb") else "", lead, "true" if present else "false",
                  opt.get("bad_sync", 0), opt.get("bad_frame", 0), opt.get("seq_gaps", 0), live["host"], live["dm_opens"], opt.get("orphan", 0), packets, wire, thr)
+
+REWOUND_LINE = ("[R0449 KS] MACHINE TIME REWOUND (reset): t= and the status window restart from here; the governor re-anchors on its next field")
+DEFAULT_RESETS = (35, 130)
+
+def with_resets(L, resets):
+    """the board's log of a guest reset: after the status line of nominal time r the image prints the REWOUND line, and t= (and frame=) restart from 5 on the next status line"""
+    import re
+    out, off = [], 0
+    for l in L:
+        m = re.match(r"^\[R0449 KS\] t=(\d+)s frame=(\d+) ", l)
+        if not m:
+            out.append(l)
+            continue
+        t = int(m.group(1))
+        out.append("[R0449 KS] t=%ds frame=%d " % (t - off, (t - off) * 50) + l[m.end():])
+        if t in resets:
+            out.append(REWOUND_LINE)
+            off = t
+    return out
 
 def good(boot, **opt):
     m, lines, end = timeline(boot, opt)
@@ -204,6 +230,8 @@ def good(boot, **opt):
     L += out
     if opt.get("edit"):
         L = opt["edit"](L)
+    if boot == 1:
+        L = with_resets(L, opt.get("resets", DEFAULT_RESETS))
     return L
 
 # ---------------------------------------------------------------- helpers
@@ -265,6 +293,7 @@ def cases():
                 out.append(pend[k][1]); k += 1
             out.append(status_line(1, t, m, opt, n))
         out += [x for _, x in pend[k:]]
+        out = with_resets(out, DEFAULT_RESETS)
         s30 = [l for l in out if l.startswith("[R0449 KS] t=20s ")][0]; s35 = [l for l in out if l.startswith("[R0449 KS] t=25s ")][0]
         k30, k35 = rd.KB.search(s30), rd.KB.search(s35)
         assert k30 and k35 and k30.group(4) == k35.group(4) and k30.group(23) != k35.group(23), (k30.group(4), k35.group(4), k30.group(23), k35.group(23))
@@ -359,9 +388,32 @@ def cases2():
     def case(fid, label, boot, build, **exp):
         C.append((fid, label, boot, build, exp))
     # ---- 17.3: INVALID, the capture
+    def cut95(L):
+        return L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=100s ")))]
     def trunc():
-        L = good(1); return L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=100s ")))], A()
-    case("F27", "power or cable lost: the log ends at t=95 s (before two minutes, no FATAL)", 1, trunc, st="INVALID", cause="BOOT-NOT-COMPLETED")
+        return good(1, edit=cut95), A()
+    case("F27", "power or cable lost: the log ends at the model's t=95 s (before two minutes, no FATAL; one reset in it: 35 + 60 s)", 1, trunc, st="INVALID", cause="BOOT-NOT-COMPLETED")
+    # ---- Gate 3b (N-8): the reader follows the guest's resets (the REWOUND line and the restart of t=)
+    case("R-REWIND", "one reset in a good log (REWOUND after the status line t=35): boot length 35 + 165 s, PASS", 1, lambda: (good(1, resets=(35,)), A()), st="PASS", rows=["1 reset"])
+    case("R-REWIND", "two resets (the sitting's steps c and e): PASS, boot length the sum of the segments", 1, lambda: (good(1), A()), st="PASS", rows=["2 resets", "boot length 200 s"])
+    case("R-REWIND", "three resets: PASS", 1, lambda: (good(1, resets=(35, 130, 170)), A()), st="PASS", rows=["3 resets"])
+    case("R-REWIND", "a log truly shorter than two minutes with a rewind (35 + 60 s): INVALID BOOT-NOT-COMPLETED, the sum of the segments is read, not the last t=", 1,
+         lambda: (good(1, resets=(35,), edit=cut95), A()), st="INVALID", cause="BOOT-NOT-COMPLETED")
+    case("R-REWIND", "a log of 115 s with a reset at 100 (the last t= is 15): INVALID", 1,
+         lambda: (good(1, resets=(35, 100), edit=lambda L: L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=120s ")))]), A()), st="INVALID", cause="BOOT-NOT-COMPLETED")
+    case("R-REWIND", "the last segment is short (t=45 at the end after two resets, as S3a's first log): the boot is COMPLETE, PASS", 1,
+         lambda: (good(1, resets=(110, 155), edit=lambda L: L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=200s ")))]), A()), st="PASS", rows=["2 resets"])
+    case("R-REWIND", "boot 2 (the probe image) with a reset in it: read as any boot, the length the sum of the segments", 2,
+         lambda: (with_resets(good(2), (60,)), None), st="PASS")
+    case("R-PREINIT", "the pre-init-loss signature of S3a's first log (kbd_present false on every line, wire_rd - 5 * kbd_packets = 5), the two resets of the sitting: COMPLETE boot, FAIL NOT-PRESENT, I3, I6",
+         1, lambda: (good(1, preinit_loss=1), A()), st="FAIL", causes={"NOT-PRESENT", "I3", "I6"})
+    case("R-PREINIT", "the same signature in boot 2 (the probe image, no reset): FAIL NOT-PRESENT, I3, I6", 2, lambda: (good(2, preinit_loss=1), None), st="FAIL", causes={"NOT-PRESENT", "I3", "I6"})
+    case("R-PREINIT", "the signature with the rows read across a rewind: I3 and I6 are reported after the second reset too (label restarted)", 1,
+         lambda: (good(1, preinit_loss=1), A()), st="FAIL", causes={"NOT-PRESENT", "I3", "I6"}, rows=["FAIL-ROW I3: t=25 (after reset 2)"])
+    # F38 from the log (the rewind lines let the reader see it): 17.3's INVALID 'no reset follows the swap'
+    case("F38", "no reset after the swap: the log has the swap and no REWOUND line at all (keyboard healthy, his a2 si): INVALID NO-RESET-AFTER-SWAP", 1, lambda: (good(1, resets=()), A()), st="INVALID", cause="NO-RESET-AFTER-SWAP")
+    case("F38", "the reset before the selection (Ctrl-Amiga-Amiga first): the only REWOUND line precedes the swap request: INVALID NO-RESET-AFTER-SWAP", 1, lambda: (good(1, resets=(30,)), A()), st="INVALID", cause="NO-RESET-AFTER-SWAP")
+    case("F38", "a reset before the selection and one after the swap: the order holds, PASS", 1, lambda: (good(1, resets=(30, 130)), A()), st="PASS")
     case("F27", "capture late: the banner is missing", 1, lambda: (good(1)[3:], A()), st="INVALID", cause="CAPTURE-LATE")
     case("F27", "capture late: an initial SD line is missing", 1, lambda: (drop(good(1), "[R0463] sd: init ok"), A()), st="INVALID", cause="CAPTURE-LATE")
     case("F27", "capture late: junk before the banner", 1, lambda: (["garbage"] + good(1), A()), st="INVALID", cause="CAPTURE-LATE")
@@ -454,7 +506,7 @@ NOT_LOG_BORNE = [
     ("F15", "two keyboards: spurious edges of the shared am_hid_report_t, pre-existing (T-KBD shows and registers it); the sitting has one keyboard"),
     ("F16", "first report after a mount holds a key / F12 held at mount (T-KBD)"),
     ("F17", "Caps Lock press/release sequences, the LED re-sent at mount, coalescing (T-KBD; the board reading is his a3-a5)"),
-    ("F18", "the reset combo: one RESET frame, re-armed by a release (T-KBD). The image prints NO event for it: the order 'reset after the swap' is not readable in the log (F38's second half)"),
+    ("F18", "the reset combo: one RESET frame, re-armed by a release (T-KBD). (Gate 3b, 2026-11-29: the image DOES print an event for the guest's reset, the REWOUND line; the order 'a reset after the swap' is read from it, F38)"),
     ("F20", "report buffer re-armed before the copy: the mutant of KB-14.2 killed; the log of it reads like a good one"),
     ("F21", "stale cache on the report (no civac): R0568's non-coherent fake, mutant killed"),
     ("F22", "the OUT data wrong (IDT, TRT, DIR, byte inverted): T-ENC-K's literals and the fake; the log shows led ok or stall as any LED request"),
@@ -489,7 +541,7 @@ def fuzz(n, seed=573):
                 out.append(pend[q][1]); q += 1
             out.append(status_line(1, t, m, {"lag": rnd.uniform(0.0, 1.99)}, n_))
         out += [x for _, x in pend[q:]]
-        r = classify(1, out)
+        r = classify(1, with_resets(out, DEFAULT_RESETS))
         if r["st"] != "PASS":
             bad.append((k, j, r["st"], r["cause"], r["why"]))
     return bad
@@ -549,7 +601,7 @@ def main(argv):
     bad, table = 0, []
     for c in cases():
         r, ok = run_case(c)
-        table.append((c[0], c[1], c[2], exp_text(c[4]), describe(r) + ((" [" + ",".join("%s=%s" % (k, r["hk"][k]) for k in sorted(c[4].get("hk", {}))) + "]") if c[4].get("hk") else ""), ok, r["why"]))
+        table.append((c[0], c[1], c[2], exp_text(c[4]), describe(r) + ((" [" + ",".join("%s=%s" % (k, r["hk"].get(k)) for k in sorted(c[4].get("hk", {}))) + "]") if c[4].get("hk") else ""), ok, r["why"]))
         if not ok:
             bad += 1
     # the exit-2 case and the usage checks

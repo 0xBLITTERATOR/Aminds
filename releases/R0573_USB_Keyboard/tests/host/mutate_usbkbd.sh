@@ -6,7 +6,7 @@
 # of the repository are never touched). Every edit must match EXACTLY as counted, else the run exits 3 (a VACUOUS mutant); a mutant whose build fails is vacuous too.
 # Killers (a mutant is KILLED iff at least one of them fails; the first failing one is named, all are listed):
 #   host: check_kbd_capture_order.sh (KB-13.3, the source rows of main.c and usb_boot.c) and the r0573 tests built in a scratch cmake build of the scratch tree and run through ctest: r0573_enc (test_usbk_encode), r0573_cells, r0573_cells_core0, r0573_wire,
-#         r0573_wire_filter, r0573_kbd (r0573_test_usbk_glue), and the OFF compiles r0573_cells_off, r0573_wire_off;
+#         r0573_wire_filter, r0573_preinit_a and r0573_preinit_b (Gate 3b, N-8), r0573_kbd (r0573_test_usbk_glue), and the OFF compiles r0573_cells_off, r0573_wire_off;
 #   elf:  the candidate image (AMINDS_USB_HOST=ON, AMINDS_USB_KBD=ON) built incrementally in one reused scratch build directory, then tests/check_usb_worker.sh (U1-U12, K1-K8, X1-X3),
 #         check_kbd_names.sh (N1, N2) and check_kbd_drain.sh (D1-D5, with the three OFF reference ELFs of build_off_refs_r0573.sh).
 # ARGUED SURVIVORS (equivalent in every reachable state; the argument is in docs/gate3/mutants_run1.txt and the final report): M22c, M25, M26, M34, M38, M39, M52, M53, M57, M70.
@@ -66,8 +66,8 @@ KB, EN, XH, WK, UB, MA, KI = D + "usb_kbd.c", D + "usb_enum.c", D + "usb_xhci.c"
 FILES = (KB, EN, XH, WK, UB, MA, KI)
 
 # the killers -------------------------------------------------------------------------------------------------------------------------------------------
-HOSTT = ["r0573_enc", "r0573_cells", "r0573_cells_core0", "r0573_wire", "r0573_wire_filter", "r0573_kbd", "r0573_cells_off", "r0573_wire_off"]
-TARGETS = "test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter r0573_test_usbk_glue"
+HOSTT = ["r0573_enc", "r0573_cells", "r0573_cells_core0", "r0573_wire", "r0573_wire_filter", "r0573_kbd", "r0573_cells_off", "r0573_wire_off", "r0573_preinit_a", "r0573_preinit_b"]
+TARGETS = "test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue"
 def k_host():
     rc, o = sh("nice -n 19 cmake --build %s -j2 --target %s > %s/hb.log 2>&1" % (HB, TARGETS, W))
     if rc: return None, ["BUILD"]
@@ -198,6 +198,13 @@ M = [
  ("M68", "kbd_input_poll: the ring index not masked", edits((KI, "g_usb_cells.kbw.data[(r + i) & (USB_KBW_N - 1u)]);", "g_usb_cells.kbw.data[(r + i) % (USB_KBW_N + 1u)]);")), "host"),
  ("M69", "usbh_kbd_publish: the ring index not masked", edits((KB, "c->kbw.data[(wr + i) & (USB_KBW_N - 1u)] = K.stage[i];", "c->kbw.data[(wr + i) % (USB_KBW_N + 1u)] = K.stage[i];")), "host"),
  ("M70", "usbh_kbd_overrun: the report state not reset", edits((KB, "    K.stage_over = 0u;\n    am_hid_report_init(&K.rep);\n    return n;", "    K.stage_over = 0u;\n    return n;")), "host"),
+ # ---- Gate 3b (N-8): the init flag of the wire's drain ----
+ ("M85", "kbd_input_poll: the init flag not tested (the wire is read before kbd_input_init)", edits((KI, "    if (!g_wire_live) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */\n        n = 0u;\n    }\n", "")), "host"),
+ ("M86", "kbd_input_init: the flag never set (the wire is never read)", edits((KI, "    g_wire_live = 1u;\n}\n", "}\n")), "host"),
+ ("M87", "the flag born set (set early: live from the start)", edits((KI, "static uint32_t g_wire_live;\n", "static uint32_t g_wire_live = 1u;\n")), "host"),
+ ("M88", "the flag set at the top of kbd_input_init (not last)", edits((KI, "    g_wire_live = 1u;\n}\n", "}\n"), (KI, "    am_input_port_init(&g_port, model, g_port.ptr);\n", "    g_wire_live = 1u;\n    am_input_port_init(&g_port, model, g_port.ptr);\n")), "host"),
+ ("M89", "the flag test inverted (the wire is read only before the init)", edits((KI, "    if (!g_wire_live) {     /* R0573", "    if (g_wire_live) {     /* R0573")), "host"),
+ ("M90", "the flag test lets the first call through (n = 0 only from the second poll: the bound removed from the test)", edits((KI, "    if (!g_wire_live) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */\n        n = 0u;\n", "    if (!g_wire_live && n > 5u) {     /* R0573 Gate 3b (N-8): kbd_input_init has not run: the bytes stay in the ring */\n        n = 0u;\n")), "host"),
 ]
 
 def run_mutant(label, edit, fam):
