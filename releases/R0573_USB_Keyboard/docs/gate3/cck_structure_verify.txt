@@ -1,0 +1,137 @@
+R0573 Gate 3: check_cck_structure.sh (AT-3, KB-12.2). Code commit 84f309e3 (R), base B c9242d33. Recorded 2026-11-28 by Gate 3's build session; builds outside every work tree, SOURCE_DATE_EPOCH=1795003200.
+
+=== 1. --verify (report-only), CCK_ROOT = this tree at 84f309e3 (the option OFF: the candidate it builds is F on Spooky Town, name r0563a3-f), base pinned = R0572's F Spooky image (4aae81fe, name r0572-f) ===
+=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree /home/francesco/aminds-build/r0573-gate0-wt; base 4aae81fe3976 (sat f7ba80b9ed480140...) ===
+  [PASS] the compiler is the pinned one: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+  [PASS] the base (4aae81fe3976, name r0572-f, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img f7ba80b9ed480140... (R0572's F Spooky image, structure equal to the sat F's), ELF 3becd27369c3278b...
+  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img 4700317a75d70f16c8f20e16167475c3acb0faff05300c140b45ba817633967b, ELF 33ce361ae968f6c5396b00cbe78e466c6099d877c3148a5a5fe9b8ffdbd7a919
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3128 instructions, the same masked sequence, all 610 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2164 instructions, the same masked sequence, all 386 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1104 instructions, the same masked sequence, all 185 internal branch targets equal
+check_cck_structure: PASS (report-only mode: the candidate's per-colour-clock function and SC2's functions have the base's structure)
+rc=0
+cckdone
+
+=== 2. strict mode: the base ELF is the one --verify builds as the pinned base (CCK_BASE_CACHE: ELF sha256 3becd27369c3278b..., kernel8.img f7ba80b9ed480140..., both the pinned bytes), against the candidates ===
+    (a) candidate F + AMINDS_USB_HOST + AMINDS_USB_KBD = the S3a boot-1 image r0573-s3a-f (kernel8.img 1b7a7c53..., ELF 60aa8940...); (b) the USB-host-only image (off-cand-usbhost: F + AMINDS_USB_HOST, Spooky, ELF 1227d8fc..., kernel8.img 7527cd1e...). --img given: SC0 passes on both.
+##### strict (a): base ELF vs s3a/r0573-s3a-f-1
+=== R0563 check_cck_structure: base 3becd27369c3278b... cckcache/aminds_rpi4_boot.elf
+                                candidate 60aa8940dd1d46ea... s3a/r0573-s3a-f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (1b7a7c531fe87970...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 2800 instructions, 2643 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [FAIL] SC2 am_bus_instruction_boundary.constprop.0: STRUCTURE DIFFERS; 144 -> 144 instructions, 1 in changed regions
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [FAIL] SC2 bus_den_hand_over.lto_priv.0: STRUCTURE DIFFERS; 228 -> 228 instructions, 18 in changed regions
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 2164 -> 1988 instructions, 501 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1104 -> 1780 instructions, 1784 in changed regions
+check_cck_structure: FAIL
+
+##### strict (b): base ELF vs off/off-cand-usbhost
+=== R0563 check_cck_structure: base 3becd27369c3278b... cckcache/aminds_rpi4_boot.elf
+                                candidate 1227d8fc023a1fdf... off/off-cand-usbhost/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (7527cd1e5c21e093...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 2800 instructions, 2643 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [FAIL] SC2 am_bus_instruction_boundary.constprop.0: STRUCTURE DIFFERS; 144 -> 144 instructions, 1 in changed regions
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [FAIL] SC2 bus_den_hand_over.lto_priv.0: STRUCTURE DIFFERS; 228 -> 228 instructions, 18 in changed regions
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 2164 -> 1988 instructions, 501 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1104 -> 1780 instructions, 1784 in changed regions
+check_cck_structure: FAIL
+
+
+READING (strict (a) and (b)): exit 1, SC1 DIFFERS, SC2 two DIFFER (am_bus_instruction_boundary.constprop.0 1 changed instruction of 144; bus_den_hand_over.lto_priv.0 18 of 228).
+  The difference is NAMED, not unexplained: it is the external drives. The pinned base is R0572's F, which has AMINDS_EXT_DRIVES=ON (enter_one_cck.part.0 = 3,128 instructions); every USB host image is drive-less
+  (AMINDS_EXT_DRIVES is a deny term of the computed default whenever AMINDS_USB_HOST is ON, ADR-0091 A1.2; both candidates' banners and configure logs carry no ext-drives=on / 'R0572 ext drives: OFF'),
+  and the drive-less tick is 2,800 instructions: exactly the figures R0572's own record gives for its OFF/ON pair (2,800 -> 3,128; the same two SC2 functions, 1 and 18 changed instructions here against 1 and 20 there).
+  The proof by the check itself (below, strict (c)-(e)): against B's F built with -DAMINDS_EXT_DRIVES=OFF (c9242d33, Spooky, name off-xd-off, ELF d89f0852..., configure log R0572 ext drives: OFF), both the USB-host-only image and the keyboard image read SAME STRUCTURE at SC1 (2,800 instructions, 539 internal branch targets) and at every SC2 function; and the keyboard image against the USB-host-only image reads SAME STRUCTURE at SC1, every SC2 function and all three SC3 functions.
+  So what the keyboard adds to core 0's per-colour-clock tick and its hot callers is nothing the structure check can see (SC3 guest_run_kickstart.constprop.0 1988 -> 1988 and ks_field.lto_priv.0 1780 -> 1780, same masked sequences); the only guest-visible hot-path change is kbd_input_poll's body, which is not in the check's lists and is read by check_kbd_drain.sh (D1-D5).
+  Caveat the spec states (KB-12.2): the script masks immediates and data addresses and so may read SAME on a changed body; P4 changes core 0's per-line machine code by design (the drain's body: kbd_input_poll 436 -> 540 instructions, hotloop_r0573.txt). Boot 1's rule-L row is therefore a CRITERION whatever this reads, as KB-12.2 fixes.
+  Note for the sitting: the strict reading against the pinned (drive-ON) base is DIFFERS, so the run sheet's rule-L row on boot 1 (Spooky Town, every window up to 'menu opened') stands as the criterion; the structure it exercises is the drive-less one (= B's F with the drives off, the pre-R0572 tick), a structure rule L has held on before (R0565's sat F Spooky, 79 windows).
+
+=== 3. the isolating strict runs (c), (d), (e); base ELF of (c),(d): B = c9242d33's F Spooky image built with -DAMINDS_EXT_DRIVES=OFF; of (e): the USB-host-only ELF ===
+##### strict (c: B drives-OFF F vs USB-host-only (b))
+=== R0563 check_cck_structure: base d89f08521b9a8196... xdoff/aminds_rpi4_boot.elf
+                                candidate 1227d8fc023a1fdf... off/off-cand-usbhost/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (7527cd1e5c21e093...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2800 instructions, the same masked sequence, all 539 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 1988 -> 1988 instructions, 2 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1800 -> 1780 instructions, 761 in changed regions
+check_cck_structure: PASS
+##### strict (d: B drives-OFF F vs candidate (a))
+=== R0563 check_cck_structure: base d89f08521b9a8196... xdoff/aminds_rpi4_boot.elf
+                                candidate 60aa8940dd1d46ea... s3a/r0573-s3a-f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (1b7a7c531fe87970...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2800 instructions, the same masked sequence, all 539 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 1988 -> 1988 instructions, 2 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1800 -> 1780 instructions, 761 in changed regions
+check_cck_structure: PASS
+##### strict (e: USB-host-only (b) vs candidate (a): what the keyboard adds)
+=== R0563 check_cck_structure: base 1227d8fc023a1fdf... off/off-cand-usbhost/aminds_rpi4_boot.elf
+                                candidate 60aa8940dd1d46ea... s3a/r0573-s3a-f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (1b7a7c531fe87970...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2800 instructions, the same masked sequence, all 539 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 1988 instructions, the same masked sequence, all 351 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1780 instructions, the same masked sequence, all 290 internal branch targets equal
+check_cck_structure: PASS
+
+VERDICTS: --verify PASS (option OFF tree); strict (a) FAIL = DIFFERS at SC1 and two SC2 functions, explained by the drives (above); strict (b) the same, identical figures to (a); strict (c) PASS, (d) PASS, (e) PASS (SC1 and every SC2 SAME STRUCTURE; SC3 SAME in (e)). Nothing unexplained; nothing stops.

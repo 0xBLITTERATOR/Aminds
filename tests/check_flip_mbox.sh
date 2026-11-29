@@ -375,7 +375,10 @@ def m9(root):
         return out
     ub = st.get("usb_boot.c", "")
     if not ub: bad.append("(e) usb_boot.c is missing")
-    bad += nonstatic(ub, ("usb_boot_run", "usb0_prop", "usb0_status_field", "usb0_after_status"), "usb_boot.c")   # usb0_after_status: G3-F5
+    # R0573 (2026-11-28, found by the verify's fifth attempt): usb0_kb_capture, usb0_kb_cap_rd and usb0_kb_cap_wr (KB-13.3, under AM_CORES_USB_KBD)
+    # are called from main.c's ks_on_status; they read the cells only, and (f) below now proves they reach no mailbox function.
+    bad += nonstatic(ub, ("usb_boot_run", "usb0_prop", "usb0_status_field", "usb0_after_status",
+                          "usb0_kb_capture", "usb0_kb_cap_rd", "usb0_kb_cap_wr"), "usb_boot.c")   # usb0_after_status: G3-F5
     for f, t in st.items():
         k = len(re.findall(r"\busb0_prop\b", t))
         if f == "usb_boot.c": continue
@@ -387,8 +390,10 @@ def m9(root):
     for f, fs in fn.items():
         for n, bs in fs.items(): allfn.setdefault(n, []).extend(bs)
     MAILBOX = set(P2_API) | {"mbox_call", "usbp_prop", "usb0_prop"}
-    for root_fn in ("usb0_status_field", "usb0_after_status"):
-        if root_fn not in allfn: bad.append("(f) %s is not defined" % root_fn); continue
+    for root_fn in ("usb0_status_field", "usb0_after_status", "usb0_kb_capture", "usb0_kb_cap_rd", "usb0_kb_cap_wr"):   # the kb_ three: R0573
+        if root_fn not in allfn:
+            if root_fn.startswith("usb0_kb_"): continue   # R0573's three exist only in a tree that has R0573
+            bad.append("(f) %s is not defined" % root_fn); continue
         seen, todo = {root_fn}, [root_fn]
         while todo:
             n = todo.pop()

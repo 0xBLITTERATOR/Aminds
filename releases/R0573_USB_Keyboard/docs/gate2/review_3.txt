@@ -1,0 +1,135 @@
+R0573 - GATE 2 BLIND ARCHITECTURE REVIEW, attempt 3 (narrow)
+============================================================
+
+Reviewer: a fresh Sonnet 5.5; blind (wrote none of the texts, did neither earlier attempt). Worktree /home/francesco/aminds-build/r0573-gate0-wt, branch r0573-gate0,
+pulled, head 080b9b5e. Nothing built, run or measured; no board. Only this file written. gate1_record.md section 10 was read as the CLAIM, never as evidence.
+
+Read: specs/usb_keyboard.md rev 4 (KB-4.4, 4.6, 5.3, 5.7, 6.4-6.6, 7.6, 9.5, 13.2-13.5, 17 by grep); A3 draft 4 (THE EXCEPTION, K1-K9 mutant list); ADR-0093 draft 4 (D5, D18,
+the I1b/I1c line); A4 draft 3 (status and draft log); the Release Document status. Code: src/hal/usbhid/am_keymap.c:119-147, am_hid_report.c:112, src/hal/rpi4/link.ld:15-80,
+mmu.c:8-12, smp_entry.S:150-178, usb_enum.c:120-136 and :238-258, usb_worker.c:57-96 and :190-240, uart0.c:163-220, main.c:426-430, :2835-2845, :2955-2966.
+
+
+VERDICT: PASS WITH CHANGES
+==========================
+
+N1 and N3-N7 are resolved. N2 is resolved in the sense asked (I1b no longer fails a healthy keyboard, and I1c is sound as derived below). But the review of the rest of
+I1-I6 for the same skew, which attempt 2 asked for and the record claims done (10.2: "I3 ... all core 0's own words, read in one call of the status line, no snapshot"),
+found a real skew in I3 (and a latent one in I2) that WOULD FAIL a healthy typing run: new finding M1 (CHANGE). One smaller change, M2, on the DEAD order, and notes M3-M5.
+No finding is a citation that fails to carry its claim; every citation of N1's paragraph now carries it. None needs a design change; M1 and M2 are one sentence each in KB-13.3/13.4/9.5.
+
+
+1. ATTEMPT 2's FINDINGS
+=======================
+
+N1  RESOLVED. KB-5.7 (specs:242-257), A3 THE EXCEPTION (:108-123) and ADR-0093 D5 (:125-131) now say what carries the safety, and each citation carries its claim:
+    - am_keymap.c:119 `static const uint8_t k_modifiers[8]`; grep of src/hal/usbhid/*.c finds the name at :76 (a comment), :119, :146 only; am_keymap_modifier (:145-147) is a leaf:
+      one compare, one load, no call, no store; its only caller is am_hid_report.c:112. Checked.
+    - link.ld:20-28 is quoted correctly ("the segments carry no behaviour; they carry the linker's diagnostic"); :30-34 is the PHDRS block with rodata FLAGS(4) at :32; :78 places
+      .rodata in it; :38 is `. = 0x80000;`. mmu.c:10 "THE MAP IS FLAT AND IDENTITY". smp_entry.S:154-175: STEP_E 16-18 load MAIR, TCR, TTBR0 from g_smp_param and set SCTLR M|C|I. Every
+      line number and every quotation is exact, and the texts now say outright that nothing enforces const-ness at run time ("the property is the code's, not the MMU's"), which is
+      the correction asked for. The phrase "read-only PT_LOAD" survives only as the thing disclaimed.
+    - The claim "no core-0 code writes it" rests on file-static const plus one naming function: stated as such (the record 10.1 is honest that it claims no more).
+    - X1's no-store clause and MK7d are checkable as written in substance: a disassembly scan of one named function for store mnemonics is mechanical. Two wording defects, NOTES M3, M4.
+    The K7 reading (adrp page + lo12 of the consuming add/ldr) is the correct way to read an adrp; with a one-load leaf there is one consumer.
+    The exception stays a change of the LIST (the properties D4 exists to keep still hold), his to ratify.
+
+N2  RESOLVED for what was asked, with M1 below for the rest of the family.
+    Derivation. Facts from the code and spec: usbh_publish runs at core 3's start, at DEAD and when now - last_sec >= freq in the worker step (usb_worker.c:190-208, 226-229), i.e. about
+    once a second (+ the poll floor); kb_fr and kb_wr are core 3's own state, copied into one seqlock snapshot, so a snapshot is always internally consistent (I1 exact, sound). The
+    producer does `stlr wr; kb_fr += stage_fr` inside one entry point; the snapshot is taken from the worker step on the same core, so it can never fall between the two.
+    wr only grows and moves in 5-byte steps (KB-4.4). Let F(t) be the count of frames stored by core 3 at time t; wr(t) = 5F(t) (mod 2^32); snapshot S taken at tS carries kb_fr = F(tS),
+    kb_wr = 5F(tS).
+    - I1b: wr(L) is read after S_L, F is monotone, so wr(L) - kb_wr(L) = 5(F(tL) - F(tS_L)) >= 0, read as signed 32 bit (sound for any gap below 2^31). It can neither fail a
+      healthy keyboard nor, alone, catch much: it catches a snapshot ahead of wr (a stored-before-published reorder). Fine as an inequality.
+    - I1c: L at tL reads S_L then wr(L); L2 is at least 2 s later by core 0's clock, so S_L2 was taken at tS_L2 >= tL2 - (one publication period) > tL (the period is 1 s plus at most a poll
+      floor, well under 2 s; see M5). F(tS_L) <= F(tL) <= F(tS_L2). If kb_fr(L) == kb_fr(L2) then F(tS_L) == F(tS_L2), so F(tL) is sandwiched equal, and wr(L) = 5F(tL) = kb_wr(L2) = 5 kb_fr(L2).
+      So I1c cannot fail a healthy keyboard. The premise (equal kb_fr) is the only way it speaks, so a frame published between S_L and the read of wr(L) makes kb_fr(L2) differ and the
+      clause is silent, exactly as the text says. Dropped groups are in neither count. Mod 2^32 is carried (KB-4.4's note).
+    - Can it pass a broken one? It has less power than an equality but it is not vacuous: a stuck snapshot while wr advances (core 3 publishing frames and not publishing stat, or the
+      stat not updating) fails it; a producer storing frames without counting them fails I1 / I1b / I1c. A broken keyboard that produces nothing is the dead-keyboard case, caught by
+      the sitting's own key evidence (AT/HK), not by an identity. Acceptable; the text does not oversell it.
+    - The redraft's reason for deviating from attempt 2's quiescence rule ("kb_edge and kb_rep unchanged across three lines" does not prove no frame was published after the third
+      snapshot and before the live read of wr, so it can fail a healthy log whose last line follows a late key) is CORRECT: attempt 2's wording compared a live wr with an
+      older snapshot. I1c compares it with a LATER one, which is the right fix. The deviation is accepted.
+    - T-READER's three injections (skewed good log PASS; "snapshot unchanged on two lines, wr advanced" PASS; stuck snapshot FAIL by I1c) are consistent with the derivation.
+
+N3  RESOLVED as far as it can be before a build: K7 reads the adrp as page + lo12 within the leaf, names the section-anchor and constant-folding cases and says they are Gate 3
+    readings resolved by a flag or a clause he ratifies, never by editing a unit (KB-19.3). Honest and checkable.
+N4  RESOLVED. KB-7.6 marks the direction inference [INF] beside the [PRIMARY] quote and states that a wrong direction is a no-op by 11.24.2.3; the begin_out list of setup_pa, data_pa,
+    status_pa matches usb_enum.c:127-134 exactly (data_pa 0 when wlen == 0, status_pa always), and the fail_dir test it cites is at :252 (`trb_pa == o->data_pa ? 1 : (trb_pa == o->status_pa ? (has_data ? 0 : 1) : 0)`),
+    so the text's remark that a begin_out leaving data_pa 0 sends every data-stage failure down the 'else 0' arm is correct; o->wlen = 0 keeps the success civac (:243-245) off.
+N5  RESOLVED. ADR-0093 D18 (d) separates the WORK of the drain call (bounded by the 16-byte FIFO) from its TIME (a coherence miss on the first ldar, not bounded by 16) and says the
+    time touches rule L (a criterion), not determinism of the published state. That is the right reading of Manifest 4.4.
+N6  RESOLVED. KB-6.6 says "while the pipe is ARMED" and names the held-pipe exception (free < 100, no TD outstanding, a few ms while core 0 drains), with its consequence (kb_drop > 0 FAILs the reader).
+N7  RESOLVED. (a) "G0 K8" for the research item; (b) A4's head id ef02e5d2 matches `git rev-parse --short origin/r0572-gate0` today; (c) "20 frames, 100 bytes" in the Release Document;
+    (d) "(mod 2^32)" in KB-4.4; (e) "legal or not" in KB-6.5. Draft numbers agree across the four texts: spec rev 4, A3 draft 4, ADR-0093 draft 4, A4 draft 3, the Release Document's status line.
+
+
+2. NEW FINDINGS
+===============
+
+M1  [CHANGE] I3 (and I2 by omission) compare live words read at different moments of a line during which core 0 drains the wire; a healthy typing run FAILS I3.
+  Evidence: the record 10.2 claims "I3 (wire_rd and rd and kbd_packets all core 0's own words, read in one call of the status line, no snapshot)". The spec does not say that and the code
+  does not do it. rd is printed by usb0_status_field at main.c:2842 (KB-13.3); wire_rd and kbd_packets are printed by the input block at main.c:2955-2966 (KB-13.4), many characters later,
+  with the read of kbd_packets placed after the puts of " kbd_packets=". uart0_puts calls the wait hook while the PL011 TX FIFO is full (uart0.c:196-197, :218-219), and the hook is
+  hal_wait_cb, which calls kbd_input_poll (main.c:426-430, installed at :885-886): the DRAIN RUNS INSIDE THE STATUS LINE'S OWN PRINTING, at every wait. Each drain call advances rd,
+  wire_rd and kbd_packets (KB-10.3: `wire_rd += n`, stlr rd, the bridge counts frames). So between the print of rd (early) and the print of wire_rd (later), a poll that drains a frame makes
+  wire_rd != rd on a healthy keyboard; and wire_rd read before kbd_packets with a drain between makes wire_rd - 5*kbd_packets negative (I3's lower bound 0 fails). The statement of I3 as
+  "LIVE, exact on every line" (KB-13.5) is therefore false for the cross-field parts. I2 (0 <= wr - rd <= 512, rd read BEFORE wr) is sound only if both reads happen with no uart0_puts
+  between them (an intervening drain moves rd, and then wr - rd_old can exceed 512 by what the producer wrote against the newer rd); KB-13.3 says "read in this order" but not "both
+  before the first character of the field is printed", and the argument "rd is core 0's own word and cannot move between the two reads" holds only then.
+  Required change: KB-13.3 and KB-13.4 state that core 0 captures rd, wr, wire_rd and kbd_packets (and the other kbd fields it prints) into locals ONCE, at the start of the status line,
+  before the first uart0_puts of the line (no puts, hence no hook, hence no drain between the captures), in the order rd, wr (ldar), then wire_rd, kbd_packets; the printed values are the
+  captured ones; and I2, I3 are stated on those captures. If main.c's existing code prints kbd_packets by reading it at print time, either the capture is added for it too (one line,
+  under the macro) or I3's bounds are widened to the largest the drain's 16 bytes per call times the polls of one line can move, which is weaker; the capture is the smaller change.
+  KB-12.x's T-READER should get one injection: a good log whose wire_rd - rd and wire_rd - 5*kbd_packets differ by one frame reads PASS only if the spec allows it (it must not, after the
+  capture), and the code's order of captures is added to the ELF/source check list as a Gate 3 reading. Severity: CHANGE (the reader would FAIL a healthy typing run, the same family as C5 and N2).
+
+M2  [CHANGE] The order of usbh_dead's publish and its call of usbh_kbd_dead is not specified, and I1c depends on it after DEAD.
+  Evidence: usb_worker.c:84-93 usbh_dead: phase = DEAD; usbh_xhci_dead_rs(); usbh_publish(); then the worker idles for ever. KB-9.5 says usbh_dead calls usbh_kbd_dead (spec :92 lists
+  "usbh_dead's call to usbh_kbd_dead" with no position), and that call may publish a frame (KB-6.6). If the call comes AFTER the existing usbh_publish(), the last snapshot is stale for
+  ever: wr has advanced by one frame, kb_fr and kb_wr have not and no later publication exists, so on a DEAD log L2's snapshot has kb_wr one frame behind wr(L) and I1c FAILS
+  (a log in which DEAD is the expected outcome, e.g. F-cases and AT's DEAD row, would read FAIL by the reader's own identity).
+  Required change: KB-9.5 (and A3/ADR-0093 where the worker edit is listed) state that usbh_kbd_dead is called BEFORE the publish in usbh_dead (after the phase is set to DEAD), so that
+  the DEAD snapshot contains the unmount frame; or exempt the DEAD snapshot from I1c. The first is one line and what the edit naturally is.
+
+M3  [NOTE] The no-store clause is assigned to no rule. KB-5.7 and A3 K9 tag MK7d "{K1}" ("K1, the no-store clause"), but K1 (KB-5.3, A3) is a rule about direct branch targets; nowhere in K1-K9
+  is a store scan stated. The self-test convention is "each mutant fails its rule and no other", so the clause needs a home: either give X1's no-store clause its own check id and tag
+  MK7d with it, or add it to K7's text. Wording only; the mechanism is checkable.
+M4  [NOTE] The list of forbidden store forms ("no str*, stp, stlr, stxr, atomic") omits stur*, stnp, stlur*, SIMD st1-st4 and the atomics' names; the text says "of any kind", which governs,
+  but the check should be written as "any mnemonic starting with st or a cas/swp/ld<op> atomic", not as the list. Gate 3 reading; say so.
+M5  [NOTE] "L2's snapshot is at most one second old" (KB-13.5, I1c) is the period of last_sec, not a bound: the worker polls at the poll floor and the publish fires at the first poll after
+  1 s, so the age is 1 s plus a poll interval (plus the worker being busy). I1c needs only "less than 2 s", which is true on any healthy run; say "less than the 2 s of the clause" so that
+  the clause states the true margin. The same one-clock caveat applies to I6's 2 s.
+
+
+3. CONSISTENCY
+==============
+
+Spec rev 4, A3 draft 4, ADR-0093 draft 4, A4 draft 3 and the Release Document's status agree on the exception, the identities (A4 cites I1 and the wire_rd tolerance only, still true) and
+the draft numbers. The Release Document's "open: the blind Gate 2 attempt 3, narrow (N1, N2)" is the line this review closes. The sitting plan carries no identity (per the record; not re-read).
+No new architecture appeared; every finding is a text defect; Sonnet suffices (rule 14).
+
+
+4. WHAT FRANCESCO RATIFIES (the reviewer decides none of these)
+===============================================================
+
+Texts, with their draft numbers: ADR-0090 Amendment A3 draft 4 (with A3.1 THE EXCEPTION, A3.2, A3.3); ADR-0093 draft 4 (D1-D18, the Amends table); ADR-0086 Amendment A4 draft 3 (depends on
+R0572's A3 merging first); specification usb_keyboard.md revision 4. After M1 and M2 are applied the numbers move (spec rev 5, ADR-0093 draft 5, A3 only if it repeats the DEAD order);
+he should ratify the numbers of the next redraft, not these.
+The decisions inside them he should see named:
+ 1. The K range (a second rule set beside the worker's U1-U12, K1-K9, eight entry points) and its ONE EXCEPTION: am_keymap_modifier and k_modifiers, a named 8-byte .rodata read on core 3,
+    admitted because the units cannot be edited; safe by the code (static const, one load, no store, checked on the ELF), NOT by the hardware (the MMU map is flat and the linker's
+    segment flags carry no behaviour). It is D4's "no .rodata on core 3" gaining one named exception; if refused, the release returns to Gate 1 with the alternative he names.
+ 2. SET_IDLE(0) (idle rate zero: report only on change) kept, and continue-on-failure (a keyboard that STALLs SET_IDLE or SET_PROTOCOL is still driven), KB-7.4, ADR-0093 D8.
+ 3. The virtual wire: a 512-byte SPSC byte ring of 5-byte frames, core 3 the producer (stlr wr), core 0 the consumer in kbd_input_poll (one ldar, at most 16 bytes a call, one stlr rd),
+    the group-or-nothing publication rule and the drop consequence (a gap, release-all, kb_drop > 0 FAILs the reader), the held-pipe exception; D18's argument that the wire keeps
+    scanline determinism (work bounded, time a criterion on rule L).
+ 4. The deferrals: D3 a (no board-hash boot with the wire in R0573; R0568-4 not lifted; the Oracle with typed input is P6's) written into A3.3 and the Release Document; D2 a written
+    into A4 (the producer wording; the identities).
+ 5. The identity kinds of KB-13.5 (snapshot, live, cross) and I1b as an inequality, I1c as the quiescent equality against a later snapshot; the reader's FAIL conditions, which decide a board sitting.
+ 6. The control OUT data stage (usbh_trb_setup_out, usbh_trb_data_imm, usbh_ctl_begin_out) as the one new transfer mechanism, with its [INF] direction inference and the hand-derived TRB literals.
+ 7. 100 bytes (20 frames), not 105, as the worst report's frame total; the 128-byte stage; the stage guard that DEADs the worker if it ever overran.
+ 8. D4 a (a diskette with a Shell for the sitting) and D5 (ISO or ANSI as an informational line); the keyboard-only scope (D1 a), the mouse and joystick left to P5.
+ 9. That the checks (K rules, the exception's ELF clause and MK7d) are Gate 3 readings on the real objects: -fsection-anchors, constant folding of the 8-entry table, the counts of K2,
+    the frames of K8 are named as readings, and a surprise there is a dated note he ratifies, never an edit of a unit or of the check.

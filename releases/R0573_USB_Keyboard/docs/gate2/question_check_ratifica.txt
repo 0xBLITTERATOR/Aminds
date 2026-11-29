@@ -1,0 +1,120 @@
+R0573 - CONTROLLO DELLA DOMANDA su docs/gate2/ratifica.txt (2026-11-26)
+Controllore: agente nuovo, non l'autore. Sorgenti rilette: specs/usb_keyboard.md rev 5, adr_0093 bozza 5, adr_0090_a3 bozza 5, adr_0086_a4 bozza 4, Release Document, review_1-3, gate0/gate1 risposte, src/hal/usbhid/am_keymap.c.
+(Percorsi relativi a releases/R0573_USB_Keyboard/ salvo src/.)
+
+VERDETTO: NON PASSA COSI' COM'E'. Quattro errori di sostanza (E1-E4), due imprecisioni (E5-E6). Il foglio corretto e' in fondo.
+
+1. ELENCO DELLE AFFERMAZIONI
+-----------------------------
+Testi e numeri
+- Spec rev 5; ADR-0093 bozza 5; A3 bozza 5; A4 bozza 4: CORRETTO (specs/usb_keyboard.md:4; adr_0093_draft.txt:3; adr_0090_a3_draft.txt:3; adr_0086_a4_draft.txt:3).
+- K1-K9 (nuove) e U1-U12 (ratificate): CORRETTO (adr_0090_a3_draft.txt:31, 59-68).
+- Eccezione: am_keymap_modifier, k_modifiers 8 byte, "static const", un solo caricamento, nessuna scrittura: CORRETTO nel sorgente (src/hal/usbhid/am_keymap.c:119 e :145-147; il nome e' citato solo li' e in un commento a :76).
+- "verificato sul file dell'immagine": ERRATO (E1). Il controllo sull'ELF (X3, MK7d) lo fa il Gate 3 (specs :242-257: "checked on the ELF: X3"; nulla e' stato costruito, specs:5). Verificato e' il sorgente. Il foglio stesso, piu' sotto, dice che le regole K1-K9 sull'immagine le legge il Gate 3: si contraddice.
+- "NON per l'hardware: il processore non impedirebbe una scrittura": CORRETTO (specs:247-250: link.ld segmenti "senza comportamento", mmu.c mappa piatta).
+- "Le regole di prima dicevano niente memoria di sola lettura sul core 3": CORRETTO (D4 di ADR-0090, adr_0090_a3_draft.txt:10).
+- Alternativa: core 0 costruisce anche la tabella, "tre eccezioni di costruzione per evitarne una": CORRETTO (specs:257-259: una seconda definizione della funzione, un -D per rinominare l'originale, e il codice non e' piu' quello dell'unita'; il testo li chiama "three build and naming exceptions to avoid one"). L'opzione c dice "tre eccezioni di costruzione descritte in KB-5.7": CORRETTO.
+- "i sei moduli non si possono modificare": CORRETTO (specs:259, "six units unedited"; KB-5.4).
+
+SET_IDLE / SET_PROTOCOL
+- Default 500 ms della tastiera: CORRETTO (specs:331, HID 7.2.4 p.63). SET_IDLE(0) = rapporto solo al cambiamento: CORRETTO (specs:332-333).
+- "Se una tastiera risponde STALL a SET_IDLE o a SET_PROTOCOL, la usiamo lo stesso": ERRATO per SET_PROTOCOL (E2). Specs:348-349 e KB-1.5 (:70): uno STALL su SET_PROTOCOL = l'interfaccia NON viene pilotata come tastiera boot (kbd resta 0, rapporti contati e non decodificati, il dispositivo resta). Solo SET_IDLE e' tollerato (specs:343-346; adr_0093_draft.txt:178-179).
+- "per le specifiche USB HID quelle richieste non sono obbligatorie per l'host": ERRATO come enunciato (E2). Specs:341-343 (HID 7.2 p.61): obbligatori sono Get_Report e, "only for boot devices", Get_Protocol e Set_Protocol; Set_Idle non ha la nota; F.4 lo cita solo come opzione; F.3: il boot keyboard DEVE supportare Set_Idle (dovere del dispositivo). Quindi: SET_IDLE non e' richiesto all'host; SET_PROTOCOL si'. Il foglio li mette nello stesso sacco.
+- Costo "un rapporto perso non verrebbe riparato entro 500 ms (lo leggiamo nella seduta)": CORRETTO (specs:337-340, HK4).
+
+Il filo virtuale
+- 512 byte, pacchetti da 5 byte: CORRETTO (specs:165, KB-4.4). 16 byte per chiamata: CORRETTO (specs:296, :686 F23). Gruppo intero o niente: CORRETTO (KB-6.6). Armamento fermo se meno di 100 byte liberi: CORRETTO (KB-6.8-6.9). kb_drop > 0 = FAIL del lettore: CORRETTO (specs:656; KB-6.6 :296).
+- "il tempo di una lettura puo' variare, e questo tocca la regola L (un criterio)": SOSTANZIALMENTE CORRETTO ma oscuro (E5): il lavoro e' limitato a 16 byte, il tempo no (primo ldar con mancata coerenza; ADR-0093 D18 (d), review_2 N5); e la regola L e' CRITERIO nell'avvio 1 perche' P4 cambia il codice di core 0 per costruzione (specs:495-497). "non il risultato" non ha un referente chiaro.
+
+Rinvii
+- D3 a in A3.3 e "R0568-4 non viene tolta": CORRETTO (adr_0090_a3_draft.txt:138, 148-150; risposte gate1).
+- D2 a "scritto in A4 (le parole sul produttore e sulle verifiche)": ERRATO (E3). D2 a e' il rinvio a P6 della coppia USB+drive DF1-DF3: A4.5 (adr_0086_a4_draft.txt:67-76) riscrive la frase di A3.11: la regola L e l'Oracolo sulla coppia li pianifica e li legge P6, R0573 la legge sulla configurazione di serie SENZA DF1-DF3 + la tastiera. "Le parole sul produttore" (A4.1-A4.3) e' un'altra cosa, non e' D2 a. Inoltre A4.5 e' l'unico punto in cui serve il suo si' a D2 a (A4, CONSEGUENZE: se lo rifiuta, D2 b = un avvio e un'immagine in piu').
+- D1 a (solo tastiera), D4 a (dischetto con Shell, il suo o una copia di WB 1.3 solo per la scheda), ISO/ANSI informativo, nessuna condizione: CORRETTO (risposte; specs:451-452).
+
+Cifre
+- 20 pacchetti, 100 byte, 105 nella prima bozza, KB-6.7: CORRETTO (specs:298-304, "total 105 ... the total is 100"). Appoggio da 128 byte: CORRETTO (:304). DEAD se si supera: CORRETTO per mount/unmount/report (KB-6.5, :283-288).
+- Core 0 legge le sue parole una volta all'inizio della riga di stato: CORRETTO (KB-13.3/13.4, review_3 M1). DEAD: scarico prima dell'ultima pubblicazione: CORRETTO (KB-9.5, M2).
+- "una sola uguaglianza vale solo dopo un po' di quiete": ERRATO (E4). Sono DUE: I1c e la seconda meta' di I6 (specs:544-546, 556-558).
+
+Stadio dati in uscita, spia
+- Unico meccanismo nuovo (OUT data stage, un byte): CORRETTO (KB-7.6; ADR-0093 sez. 7). Direzione "deduzione dichiarata": CORRETTO ([INF], specs:367-368).
+- "gli errori di direzione non fanno danno": INCERTO / troppo forte (E6). La fonte dice: una direzione sbagliata nel Clear_TT_Buffer e' "a functional no-operation" (USB 2.0 11.24.2.3, [PRIMARY] per l'ultima frase; la lettura per-fase e' [INF]) e la spia e' cosmetica. Si puo' dire "al peggio una richiesta inutile e la spia non si accende"; non "nessun danno" come fatto.
+- LED spento = informazione: CORRETTO (specs:659, KB-8.7).
+
+Contorno
+- R-USB-KBD-STALL esiste: CORRETTO (specs:727; KB-9.5).
+- Tre tentativi del Gate 2: CORRETTO. 1: BLOCCATO, B1 (chiamata a am_keymap_modifier), B2 (citazione input.device), C1-C13 = 13 correzioni (review_1:49,65,79-179). 2: BLOCCATO, N1 (segmento "read-only"), N2 (I1b) (review_2:181,196). 3: PASSA CON MODIFICHE, M1 (letture a meta' riga), M2 (ordine DEAD), M3-M5 note (review_3:12,71,88,96-101).
+- "due avvii", due immagini: CORRETTO (specs:636-640; Release Doc:66). Immagine di serie kernel8-r0569-shipped.img: CORRETTO (CLAUDE.md, specs:641 "Rollback: kernel8-r0569-shipped"). Immagini con opzione spenta identiche byte per byte: CORRETTO (KB-3.8, specs:142). Gate 3 dopo freeze e unione di R0572: CORRETTO (Release Doc:73).
+- Riga 4 del foglio "il foglio passa il controllo delle domande prima di arrivare a lui" e riga 3 "Questo e' il testo italiano che gli viene dato": rumore di processo, da togliere.
+
+2. FORMA
+--------
+- Troppo lungo e tecnico per un non sviluppatore: 9 punti, molte sigle (K1-K9, U1-U12, I1c, kb_drop, KB-6.7, ldar...). Le sigle servono al Gate 3, non alla sua scelta. Il foglio corretto tiene 6 decisioni, una frase di motivo ciascuna, e rinvia ai testi per i dettagli.
+- Ogni decisione ha il suo motivo: SI' nei punti 1, 2, 3, 6, 7; NO nel punto 5 (non dice perche' il verdetto cambia) e nel 9 (motivo vago). Corretto.
+- Cose dette come confermate che le fonti lasciano aperte: "verificato sul file dell'immagine" (E1); "gli errori di direzione non fanno danno" (E6); "la usiamo lo stesso" per SET_PROTOCOL (E2).
+- Conseguenze delle opzioni: a) ok; b) ok; c) incompleta: manca il costo (un nuovo giro Gate 1 + Gate 2, e R0573 resta ferma mentre R0572 e le altre procedono). Aggiunto.
+- Esattamente una "(Recommended)": SI' (a). Mantenuta.
+
+3. CORREZIONI RICHIESTE
+-----------------------
+E1  punto 1: togliere "verificato sul file dell'immagine"; dire "verificato sul sorgente; il controllo sull'immagine lo fa il Gate 3".
+E2  punto 2: solo SET_IDLE e' tollerato; SET_PROTOCOL rifiutato = tastiera non usata come boot (messa nel log, il resto continua). Motivo giusto: SET_IDLE non e' richiesto all'host dalla specifica HID; SET_PROTOCOL e' richiesto per i dispositivi boot.
+E3  punto 4: D2 a = coppia USB+drive DF1-DF3 a P6 (A4.5, con il suo si' esplicito); A4.1-A4.3 sono la riscrittura "produttore" (core 3 invece del Pico), che non e' D2 a.
+E4  punto 5: "due uguaglianze (I1c e la seconda parte di I6) valgono solo dopo almeno 2 secondi di quiete", o semplicemente senza il numero.
+E5  punto 3: spiegare la regola L: il tempo di una lettura non e' limitato, e la regola L resta un criterio nella seduta.
+E6  punto 6: "al peggio una richiesta inutile e la spia resta spenta" al posto di "non fanno danno".
+
+4. FOGLIO CORRETTO (per Francesco)
+==================================
+
+R0573 (la tastiera USB): foglio di ratifica
+===========================================
+
+COSA RATIFICHI. Quattro testi, nelle bozze finali dopo il Gate 2:
+- la specifica specs/usb_keyboard.md, revisione 5;
+- ADR-0093 (la tastiera virtuale sul core 3 e il "filo virtuale"), bozza 5;
+- ADR-0090, Emendamento A3 (le regole del core 3 per la tastiera), bozza 5;
+- ADR-0086, Emendamento A4 (il menu F12 e la tastiera: solo parole), bozza 4.
+
+In breve: il Pi legge la tastiera USB sul core 3, la trasforma negli stessi pacchetti che oggi manda il Pico (RP2040) e li passa al core 0 in una coda in memoria (il "filo virtuale"); il core 0 li legge come oggi legge la porta seriale. Tutto dietro un'opzione di costruzione, spenta di serie. Nessun codice e' ancora scritto.
+
+LE DECISIONI DENTRO I TESTI
+
+1. Una sola eccezione alle regole del core 3. Il core 3 ha regole nuove (K1-K9) accanto a quelle gia' ratificate (U1-U12). Quelle di prima dicevano "niente memoria di sola lettura". Ora: "salvo una tabellina di 8 byte (k_modifiers), letta da una sola funzione (am_keymap_modifier)". Perche': i sei moduli della tastiera non si possono modificare e quella funzione la chiamano per nome. E' sicura perche' il codice non la scrive mai (verificato sul sorgente: un solo accesso, una lettura); NON perche' l'hardware lo impedisca. Il controllo sull'immagine vera lo fa il Gate 3. Se rifiuti: la release torna al Gate 1 e il core 0 costruisce anche questa tabella, a costo di tre eccezioni di costruzione per evitarne una (specifica KB-5.7).
+
+2. SET_IDLE(0). Chiediamo alla tastiera di mandare un rapporto solo quando qualcosa cambia (di serie ne manda uno anche ogni 500 ms): meno traffico sull'hub. Se la tastiera rifiuta SET_IDLE la usiamo lo stesso e lo scriviamo nel log: la specifica USB HID non lo richiede all'host. Se invece rifiuta SET_PROTOCOL (il passaggio al formato "boot", che la specifica richiede ai dispositivi boot) NON la usiamo come tastiera: e' nel log, il resto continua. Il costo di SET_IDLE(0): un rapporto perso non verrebbe ripetuto entro 500 ms; lo leggiamo nella seduta.
+
+3. Il filo virtuale. Coda di 512 byte, pacchetti da 5 byte: il core 3 scrive, il core 0 legge al massimo 16 byte per chiamata. Un gruppo di pacchetti entra intero o non entra. Se la coda si riempie, il core 3 smette di chiedere altri rapporti alla tastiera finche' c'e' posto: i tasti non si perdono in silenzio. Ultima risorsa: uno scarto contato; se il contatore e' sopra zero il lettore della seduta dice FAIL. Il lavoro del core 0 resta limitato (16 byte), ma il tempo di una lettura puo' variare: per questo la regola L (il margine di tempo della macchina) e' un criterio nella seduta, non un'informazione.
+
+4. I due rinvii che hai scelto, ora scritti. D3 a: nessun avvio con l'immagine "hash" in R0573; l'Oracolo di scheda con la tastiera USB e' di P6; la regola R0568-4 non viene tolta (scritto in A3.3). D2 a: la coppia USB + drive DF1-DF3 la pianifica e la legge P6; R0573 legge la regola L sulla configurazione di serie senza DF1-DF3, con la tastiera (scritto in A4.5: e' l'unico punto che richiede il tuo si' esplicito a D2 a; se lo rifiuti, serve un avvio in piu' e un'immagine in piu'). A4.1-A4.3 dicono soltanto che il "produttore" della tastiera e' il core 3 invece del Pico.
+
+5. Le regole del lettore sul log: quali controlli sono uguaglianze esatte, quali disuguaglianze, e quali valgono solo dopo almeno due secondi di quiete (altrimenti una tastiera sana darebbe FAIL). Il core 0 legge tutte le sue parole una volta all'inizio della riga di stato, prima di scrivere sulla seriale; in caso di DEAD (core 3 morto) lo scarico dei tasti avviene prima dell'ultima pubblicazione. Decidono il verdetto della seduta sulla scheda.
+
+6. La spia del Caps Lock. E' l'unico meccanismo nuovo di trasferimento: una richiesta con un byte di dati dal Pi alla tastiera. La direzione di un suo passo e' una deduzione dichiarata nel testo; se e' sbagliata, al peggio una richiesta inutile e la spia resta spenta. Spia spenta = informazione, non un difetto.
+
+7. Il caso peggiore. Un rapporto di tastiera produce al massimo 20 pacchetti = 100 byte (la prima bozza diceva 105: la derivazione e' nella specifica, KB-6.7). Il buffer di appoggio e' di 128 byte; se mai si superasse, il core 3 va in DEAD invece di scrivere oltre.
+
+GIA' DECISO DA TE, NIENTE DA SCEGLIERE: solo tastiera (D1 a, mouse e joystick restano a P5); per la seduta un dischetto con la Shell (D4 a: il tuo, o una copia di Workbench 1.3 con la CLI aperta solo per la scheda, mai nel repository); ISO o ANSI e' una riga informativa (due tasti da premere), non una domanda.
+
+CHE COSA NON COPRE
+- Nessun avvio dell'immagine hash con la tastiera USB (P6). Mouse, joystick, Pico (P5, P6). La coppia USB + DF1-DF3 (P6).
+- Tastiere senza protocollo boot e piu' tastiere insieme: fuori ambito.
+- Un core 3 che si blocca senza arrivare a DEAD: i tasti premuti in quel momento restano premuti nell'Amiga (rischio registrato, R-USB-KBD-STALL).
+- Le regole K1-K9 sull'immagine vera: le legge il Gate 3.
+
+CHE COSA CAMBIA
+Cambiano solo testi. L'immagine di serie resta kernel8-r0569-shipped.img; le immagini con l'opzione spenta devono restare identiche byte per byte. Le immagini di R0573 nascono al Gate 3, dopo la tua ratifica e dopo il congelamento e l'unione di R0572.
+
+IL GATE 2 (tre revisioni alla cieca)
+1. BLOCCATO (la chiamata a am_keymap_modifier; una citazione che non reggeva; 13 correzioni): applicato. 2. BLOCCATO (l'argomento di sicurezza dell'eccezione; una verifica che avrebbe dato FAIL a una tastiera sana): applicato. 3. PASSA CON MODIFICHE (letture a meta' riga; ordine delle operazioni in DEAD; tre note): applicato nelle bozze finali.
+
+DOPO LA RATIFICA
+Gate 3: il codice dietro l'opzione e le prove sul PC. Poi la seduta sulla scheda: due immagini, DUE AVVII, tuoi (io non collego ne' avvio niente); prima il PC decide tutto cio' che puo'. Se una lettura del Gate 3 non da' quello che i testi dicono, torno da te.
+
+LA DOMANDA
+
+"Ratifichi R0573 (la tastiera USB): la specifica rev 5, ADR-0093, ADR-0090 A3 e ADR-0086 A4?"
+
+- "a: ratifico (Recommended)": "Gate 3 dopo il congelamento e l'unione di R0572: il codice dietro l'opzione, le prove sul PC, poi la seduta con due avvii."
+- "b: ratifico, ma cambio qualcosa": "Dimmi cosa."
+- "c: non ratifico": "La release torna al Gate 1 sul punto che indichi (se e' l'eccezione di k_modifiers: la tabella costruita dal core 0, con le tre eccezioni di costruzione di KB-5.7); poi un nuovo Gate 2 alla cieca. Nessun codice viene scritto e R0573 resta ferma mentre R0572 prosegue."

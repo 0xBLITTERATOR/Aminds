@@ -144,7 +144,9 @@ fi
 
 echo "=== Checking kernel8.img size ==="
 SIZE=$(wc -c < "${IMG}" 2>/dev/null || echo 0)
-if [ "${SIZE}" -gt 0 ] && [ "${SIZE}" -lt 1048576 ]; then
+# R0573: the bound is 2 MiB, not 1 MiB (dated 2026-11-28): the usb-kbd image (the keyboard glue, the six units, core 0's tables) is 1,059,228 bytes, 10,652 over 1 MiB, the USB-host-only image
+# 1,040,332 (the margin was 8,244 bytes). The check's purpose is unchanged - an empty image or a .bss that was not NOLOAD (the image would be about 12 MB) - and 2 MiB still catches both.
+if [ "${SIZE}" -gt 0 ] && [ "${SIZE}" -lt 2097152 ]; then
     echo "  [PASS] kernel8.img is ${SIZE} bytes (sane range for this Release's own minimal scope)"
 else
     echo "  [FAIL] kernel8.img is ${SIZE} bytes - either empty or implausibly large (check that .bss is marked NOLOAD in link.ld)"

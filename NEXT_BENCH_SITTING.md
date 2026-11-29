@@ -1,4 +1,12 @@
-# Cosa serve da Francesco — 2026-11-29: la seduta S3a di R0573 RIPETUTA (la tastiera USB), due avvii
+# Cosa serve da Francesco — 2026-11-29: nessuna seduta in attesa
+
+R0573 (la tastiera USB) è congelata e unita a `main`: la seduta S3a ripetuta è PASS (entrambi gli avvii). **L'immagine di serie NON cambia: resta `kernel8-r0572-shipped.img`** (la tastiera USB sta dietro la sua opzione, spenta, fino a P6); il rientro resta quella cartella. Il blocco della Shell con un tasto tenuto a lungo è registrato come R-MACH-SHELLFLOOD (limite del software dell'Amiga, fuori da R0573; da confermare da te).
+
+Nessun avvio da fare ora. Prossimi passi, senza di te: il Gate 3 di R0574 (mouse e joystick) e quello di R0575 (la cornice del menu F12).
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) Cosa serve da Francesco — 2026-11-29: la seduta S3a di R0573 RIPETUTA (la tastiera USB), due avvii
 
 La prima seduta S3a non è passata per due difetti di R0573, ora corretti (Gate 3b): il core 0 leggeva il filo della tastiera prima di `kbd_input_init` (la tastiera risultava "non presente"), e il lettore non seguiva il riavvio Ctrl-Amiga-Amiga. **La procedura è identica; cambiano le due immagini e i nomi dei log**, e c'è una risposta in più (la 8).
 

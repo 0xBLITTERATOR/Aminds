@@ -11,7 +11,12 @@
 #       printed (some are shadowed by earlier refusals of other releases, as R0567's were: refused either way);
 #   I1..I6, on a SCRATCH COPY of src/hal/rpi4/CMakeLists.txt in which every single-line numbered refusal of another release
 #       (`message(FATAL_ERROR "R0nnn:` with nnn != 568) is demoted to message(STATUS ...), each R0568-n fires WITH ITS OWN MESSAGE.
-# Rows: T0 and I1..I6 are the "7 of 7" of spec 11.2. Exit 0 iff all seven pass.
+# Rows: T0 and I1..I6 are the "7 of 7" of spec 11.2. Exit 0 iff all rows pass.
+# R0573 (spec usb_keyboard.md KB-3, KB-12.7; ADR-0090 A3.2) AMENDS THIS FILE BY NAME with five rows, "12 of 12" in all: T1 the keyboard configuration (USB_HOST + USB_KBD) configures,
+#   its log carries "R0573 usb kbd: ON" and its banner reads ' usb-host=on usb-kbd=on disk='; I7 R0573-1 (USB_KBD without USB_HOST) fires with its own message; L6 R0568-6 is SILENT with the
+#   option (USB_HOST + USB_KBD + CORE0_PROBE configures, on the real file and on the scratch copy) and I6 above is the same configuration WITHOUT it, firing; I4K R0568-4 still fires with
+#   USB_KBD (the board-hash image carries no wire at R0573, KB-3.4); I72 R0572-1 (EXT_DRIVES explicit with USB_HOST) fires with its own message. R0568-1, -2, -3, -5 are I1, I2, I3, I5, unchanged.
+#   The scratch copy now keeps R0572's and R0573's refusals beside R0568's (it demotes the rest).
 # Usage: bash check_usbh_refusals.sh [<repo root>]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="${1:-$(cd "${HERE}/../../../.." && pwd)}"
@@ -27,7 +32,7 @@ mkdir -p "${X}/copy/src/hal/rpi4"
 python3 -I -B - "${ROOT}/src/hal/rpi4/CMakeLists.txt" "${X}/copy/src/hal/rpi4/CMakeLists.txt" <<'PY' || { echo "[FAIL] the scratch copy could not be made"; exit 2; }
 import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
-rx = re.compile(r'^(\s*)message\(FATAL_ERROR "(R0(?!568)\d{3}:)', re.M)
+rx = re.compile(r'^(\s*)message\(FATAL_ERROR "(R0(?!568|572|573)\d{3}:)', re.M)
 n = len(rx.findall(s))
 if n == 0:
     sys.exit("demoted %d (want > 0)" % n)
@@ -35,7 +40,7 @@ k = s.count('message(FATAL_ERROR "R0568:')
 if k != 6:   # [Gate 3 fix: reported, not fatal, so that the row of the missing refusal (I1..I5) is the one that fails]
     print("  [INFO] the file holds %d R0568 refusals, not 6" % k)
 open(sys.argv[2], "w", encoding="utf-8").write(rx.sub(r'\1message(STATUS "\2', s))
-print("  [INFO] the scratch copy: %d numbered refusals of other releases demoted to STATUS; R0568's six kept" % n)
+print("  [INFO] the scratch copy: %d numbered refusals of other releases demoted to STATUS; R0568's six, R0572's and R0573's kept" % n)
 PY
 FAIL=0; K=0
 cfg() {   # cfg <name> <source dir> <args...>: configure; prints the log path
@@ -74,5 +79,34 @@ for c in "${COMBO[@]}"; do
         echo "  [PASS] I${n} R0568-${n} fires with its own message: '${msg} ...'"
     else echo "  [FAIL] I${n} R0568-${n} does not fire with its message (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
 done
-[ "${FAIL}" = 0 ] && echo "check_usbh_refusals: PASS (7 of 7)" || echo "check_usbh_refusals: FAIL"
+# ---- R0573's rows (KB-12.7)
+PK=(-DAMINDS_IMAGE_NAME=r0573-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf)
+KA=(-DAMINDS_KICKSTART_ROM=${ROM})
+cfg t1 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
+if [ "$(cat "${X}/t1.rc")" = 0 ] && grep -qF "R0573 usb kbd: ON" "${X}/t1.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf\]" "${X}/t1.log"; then
+    echo "  [PASS] T1 the keyboard configuration (USB_HOST + USB_KBD) configures (R0573 usb kbd: ON); its banner reads '... disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf'"
+else echo "  [FAIL] T1 the keyboard configuration does not configure as required ($(first_err "${X}/t1.log"))"; FAIL=1; fi
+cfg r7 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_KBD=ON
+[ "$(cat "${X}/r7.rc")" != 0 ] && grep -q 'CMake Error' "${X}/r7.log" && echo "  [INFO] R7 real file: USB_KBD without USB_HOST is refused, by '$(first_err "${X}/r7.log")'" || { echo "  [FAIL] R7 real file: USB_KBD without USB_HOST configures"; FAIL=1; }
+cfg i7 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_KBD=ON
+got="$(grep -A3 'CMake Error' "${X}/i7.log" | tr '\n' ' ' | sed 's/  */ /g')"
+if [ "$(cat "${X}/i7.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON" && [ "$(grep -c 'CMake Error' "${X}/i7.log")" = 1 ]; then
+    echo "  [PASS] I7 R0573-1 fires with its own message: 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON ...'"
+else echo "  [FAIL] I7 R0573-1 does not fire with its message (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
+cfg l6r "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_CORE0_PROBE=ON
+cfg l6c "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_CORE0_PROBE=ON
+if [ "$(cat "${X}/l6r.rc")" = 0 ] && ! grep -q 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE' "${X}/l6r.log" "${X}/l6c.log"; then
+    echo "  [PASS] L6 R0568-6 is silent with the option: USB_HOST + USB_KBD + CORE0_PROBE configures (the same without USB_KBD is I6, refused)"
+else echo "  [FAIL] L6 R0568-6 is not silent with the option (real rc $(cat "${X}/l6r.rc"): $(first_err "${X}/l6r.log"); copy: $(first_err "${X}/l6c.log"))"; FAIL=1; fi
+cfg i4k "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON
+got="$(grep -A3 'CMake Error' "${X}/i4k.log" | tr '\n' ' ' | sed 's/  */ /g')"
+if [ "$(cat "${X}/i4k.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused" && [ "$(grep -c 'CMake Error' "${X}/i4k.log")" = 1 ]; then
+    echo "  [PASS] I4K R0568-4 still fires with USB_KBD (the board-hash image carries no wire at R0573)"
+else echo "  [FAIL] I4K R0568-4 does not fire with USB_KBD (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
+cfg i72 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_EXT_DRIVES=ON
+got="$(grep -A3 'CMake Error' "${X}/i72.log" | tr '\n' ' ' | sed 's/  */ /g')"
+if [ "$(cat "${X}/i72.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=ON is refused" && [ "$(grep -c 'CMake Error' "${X}/i72.log")" = 1 ]; then
+    echo "  [PASS] I72 R0572-1 fires with its own message (unchanged)"
+else echo "  [FAIL] I72 R0572-1 does not fire with its message (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
+[ "${FAIL}" = 0 ] && echo "check_usbh_refusals: PASS (12 of 12)" || echo "check_usbh_refusals: FAIL"
 exit "${FAIL}"

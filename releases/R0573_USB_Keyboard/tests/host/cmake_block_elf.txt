@@ -1,0 +1,24 @@
+# ---- R0573 T-K-ELF, T-K-NAMES, T-DRAIN (spec revision 5, KB-5.3, KB-5.5, KB-5.7, KB-12.5, KB-14.1): the ELF checks of the keyboard. Text to APPEND to the root CMakeLists.txt; the root file is NOT edited by this file. ----
+# What the existing lines of R0568's block already run, now WIDER (no new line needed):
+#   add_test(NAME r0568_usb_worker_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh --selftest)      line ~3799, and verify's "check_usb_worker.sh --selftest" ~5211:
+#       the R0568 fixture's 19 U mutants, then (new) the R0573 fixture's (releases/R0573_USB_Keyboard/tests/host/fixture_usb_kbd/) 50 mutants: U1-U12's 19 and K1-K8, X1-X3's 31.
+#   add_test(NAME r0568_refusals ...)  (12 rows now: R0573-1, R0568-6 lifted, R0568-4, R0572-1 added), r0568_structure ((a) 17th layer, (g) amended), r0566's check_usbhid_move.sh (M5, M6 amended, 18 mutants).
+#   The ELF rows (K1-K8, X1-X3 and U1-U12 with the worker range ending at usbh_kbd_*) run on the candidate's ELF with:   USBH_ELF=<usb-kbd aminds_rpi4_boot.elf> bash tests/check_usb_worker.sh   (or  ... --selftest <elf>).
+# APPEND 1 of 2: after R0573's add_test(NAME r0573_kbd COMMAND r0573_test_usbk_glue) / set_tests_properties(r0573_kbd ...) lines (root ~4503), with R0573_TESTS already set above them:
+add_test(NAME r0573_k_names COMMAND bash ${R0573_TESTS}/check_kbd_names.sh)
+add_test(NAME r0573_k_names_selftest COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest)
+add_test(NAME r0573_drain COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh)
+add_test(NAME r0573_drain_selftest COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest)
+# APPEND 2 of 2: in verify's COMMAND chain, after   COMMAND $<TARGET_FILE:r0573_test_usbk_glue>   (root ~5438) and before the "Running R0542 Part B the cores board structure" echo:
+#     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-K-NAMES - usb_kbd.o names nothing of the port, the models, the menu or the bridge; core 3's text names no uart0_ (the cut listings; the ELF when KBD_ELF names it)..."
+#     COMMAND bash ${R0573_TESTS}/check_kbd_names.sh
+#     COMMAND bash ${R0573_TESTS}/check_kbd_names.sh --selftest
+#     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0573 T-DRAIN - one input source per image: the wire's drain against the UART's, the ldar and stlr forms of the publication and of the drain, with their plain-instruction mutants (the cut listings; the ELFs with --off)..."
+#     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh
+#     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest
+# The same lines as add_test/verify text, uncommented, for the coordinator to paste (verify chain):
+#   (the six COMMAND lines above, without the leading "#     ")
+# Not registered (they build images, as R0568's identity script is DISABLED-registered): releases/R0573_USB_Keyboard/tests/host/build_off_refs_r0573.sh <out-dir> builds the three OFF reference ELFs of T-DRAIN;
+# then  bash check_kbd_drain.sh --off <out>/off-base/aminds_rpi4_boot.elf --off <out>/off-cand/aminds_rpi4_boot.elf --off <out>/off-cand-usbhost/aminds_rpi4_boot.elf <candidate ELF>.
+# The fixtures are regenerated, after any change of the candidate, by  mk_fixture_usb_kbd.py <elf> <CMakeFiles/aminds_rpi4_boot.dir> fixture_usb_kbd  and
+#  kbd_elf_checks.py make-fixture <elf> <OFF elf> <build dir> fixture_kbd_elf; the declared patch of the board CMakeLists by  recut_declared_r0573.sh --pin  (any commit that edits src/hal/rpi4/CMakeLists.txt).

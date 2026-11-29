@@ -1,0 +1,12 @@
+# ---- R0573 mutants (KB-14.2, AT-6): text to APPEND to the root CMakeLists.txt (not edited by this file) ----
+# After R0573's add_test(NAME r0573_drain_selftest ...) line (root ~4507), as R0568 (line ~3801) and R0572 (line ~4444) register theirs: DISABLED (the run builds a scratch tree and an
+# image: ~25 minutes), run by hand:  bash releases/R0573_USB_Keyboard/tests/host/mutate_usbkbd.sh <repo-root> [label ...]   (R0573_MUT_DIR, R0573_OFF_DIR, MUT_PLANT_ONLY=1, MUT_NO_ELF=1).
+add_test(NAME r0573_mutants COMMAND bash ${R0573_TESTS}/mutate_usbkbd.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0573_mutants PROPERTIES DISABLED TRUE)
+# The new source-row check of KB-13.3 (main.c is not compiled by a host test), registered like r0573_drain:
+add_test(NAME r0573_capture_order COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0573_capture_order_selftest COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR})
+# Verify chain: R0572's precedent has none (r0572_mutants is not in verify; a mutants run is a Gate 3 record, docs/gate3). Only the two cheap checks go in verify, after check_kbd_drain.sh --selftest (root ~5448):
+#     COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR}
+#     COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR}
+# Not registered: r0573_test_usbk_glue gained two scenarios (led_mount_coalesce, dropped_not_kbd): no registration change.
