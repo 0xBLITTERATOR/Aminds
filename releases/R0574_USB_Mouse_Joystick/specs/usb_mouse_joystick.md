@@ -874,7 +874,7 @@ N-2 (2026-11-29, STOP at Gate 3's step 1: a ratified-text conflict found by re-r
     mouse 513, keyboard receiver 767, the Competition Pro 1,534 with the descriptor request, about 1,26x without it) put the pad's mount at about the instant the ring fills: no margin worth the board's time.
     A FIX CHANGES RATIFIED TEXT (MJ-8.5 (c), (d); ADR-0093 A1) and is therefore his: see docs/gate3_record.txt section 2 (options a, b, c).
 
-N-3 (2026-11-29, Gate 3 step 1; PROPOSED, AWAITING HIS RATIFICATION; nothing above is edited and no code is written until he ratifies). His answer to N-2: "a: riserva 10 byte (Recommended)" (docs/gate3/risposte.md).
+N-3 (2026-11-29, Gate 3 step 1; RATIFIED 2026-11-29: his "a: ratifico (Recommended)", docs/gate3/risposte.md; nothing above is edited). His answer to N-2: "a: riserva 10 byte (Recommended)" (docs/gate3/risposte.md).
     The analysis, the bound, the ADR-0093 A1 annotation, the tests, the reader rows and the line-by-line self-check are in docs/gate3/n3_reserve_note.txt; the normative wording of the SPEC changes is, exactly:
     (1) MJ-8.5 (c) and (d): the floor and the repeat need free >= 15 (PTR_TIMED_NEED = 5 for the frame + PTR_EDGE_RESERVE = 10 for the edge groups of two tenants), else DEFERRED (pt_defer++; the deadline is not
         advanced); free is read at the top of EACH test (a tick that publishes the floor reads again for the repeat). Every other number of MJ-8.5 and MJ-8.2 (15 mouse report, 5 pad report, arm needs 15 / 5 / 100)

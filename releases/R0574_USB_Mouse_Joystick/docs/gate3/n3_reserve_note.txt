@@ -1,4 +1,4 @@
-R0574 N-3: THE EDGE RESERVE (his N-2 answer "a: riserva 10 byte (Recommended)", 2026-11-29) - DRAFT FOR HIS RATIFICATION, nothing applied, no code
+R0574 N-3: THE EDGE RESERVE (his N-2 answer "a: riserva 10 byte (Recommended)", 2026-11-29) - RATIFIED 2026-11-29 ("a: ratifico (Recommended)"), docs/gate3/risposte.md; the wording below is ratified text
 =====================================================================================================================================
 Sonnet 5.5. Paths relative to releases/R0574_USB_Mouse_Joystick/ unless src/. Line numbers are those of this worktree at 74a7f5d5 (main 770167b9 merged); "spec" = specs/usb_mouse_joystick.md.
 The normative wording is in spec section 21 N-3; this file holds the analysis, the bound, the ADR-0093 A1 annotation, the tests, the reader rows and the self-check.
