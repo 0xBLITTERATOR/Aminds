@@ -112,7 +112,8 @@ for rel in [l.strip() for l in open(lst) if l.strip()]:
     code_leak = b"AM_CORES_USB_PTR" in norm(rv).encode()
     if not b:
         print("%-5s %s: a new file at R (not in B); AM_CORES_USB_PTR in its code (comments removed): %s" % ("FAIL" if code_leak else "OK", rel, "yes" if code_leak else "no")); bad += code_leak; continue
-    bv = V.pre_r0542(root, rel, b)   # B carries R0573's layer too (merged): both views go through the same declared layers
+    sv = dict(V.R0574_DECLARED); V.R0574_DECLARED.clear()   # B has no R0574 layer to take off; it carries R0573's (merged), which both views take off
+    bv = V.pre_r0542(root, rel, b); V.R0574_DECLARED.update(sv)
     ex = rv == bv; nm = bv is not None and norm(rv) == norm(bv)
     ok = (ex if rel in EXACT else nm) and not code_leak
     print("%-5s %s: R view %s B view byte-exact, %s after comments and whitespace are removed; AM_CORES_USB_PTR in R's code: %s%s" % ("OK" if ok else "FAIL", rel, "==" if ex else "!=", "==" if nm else "!=", "yes" if code_leak else "no", " [required byte-exact: pinned by a frozen check]" if rel in EXACT else ""))
