@@ -4609,6 +4609,13 @@ target_include_directories(r0574_test_usbk_cells_r PRIVATE src/hal/rpi4 src/hal/
 target_link_libraries(r0574_test_usbk_cells_r PRIVATE Threads::Threads)
 add_test(NAME r0574_cells_r COMMAND r0574_test_usbk_cells_r)
 set_tests_properties(r0574_cells_r PROPERTIES TIMEOUT 600)
+# R0574 Gate 3 (I1): the reader against the real printer
+add_executable(test_ptr_fmt ${R0574_TESTS}/test_ptr_fmt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_fmt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_fmt PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_ptr_fmt PRIVATE Threads::Threads)
+add_test(NAME r0574_reader_fmt COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5578,6 +5585,8 @@ add_custom_target(verify
     COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh names --selftest
     COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain
     COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 reader against printer - the real status and record printers fed to the readers parsers..."
+    COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5686,7 +5695,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
