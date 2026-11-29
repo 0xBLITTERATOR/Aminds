@@ -1,0 +1,12 @@
+[PASS] the base driver and composer copies are pinned (sha256 of f53ce3b4's am_fb_rpi4.{c,h} and am_disk_menu.c)
+[FAIL] build (xd)
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c: In function ‘rowpix’:
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c:40:85: error: ‘AM_FB_PANEL_TEXT_IDX0’ undeclared (first use in this function); did you mean ‘AM_FB_PANEL_RULE_IR0’?
+   40 | static const uint8_t *rowpix(unsigned r) { return g_p.buf[g_p.back & 1u] + (size_t)(AM_FB_PANEL_TEXT_IDX0 + r * AM_FB_PANEL_ROWPX) * AM_FB_PANEL_W + AM_FB_PANEL_PAD; }
+      |                                                                                     ^~~~~~~~~~~~~~~~~~~~~
+      |                                                                                     AM_FB_PANEL_RULE_IR0
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c:40:85: note: each undeclared identifier is reported only once for each function it appears in
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c:40:150: error: ‘AM_FB_PANEL_PAD’ undeclared (first use in this function); did you mean ‘AM_FB_PANEL_BAR’?
+   40 | static const uint8_t *rowpix(unsigned r) { return g_p.buf[g_p.back & 1u] + (size_t)(AM_FB_PANEL_TEXT_IDX0 + r * AM_FB_PANEL_ROWPX) * AM_FB_PANEL_W + AM_FB_PANEL_PAD; }
+gen_menu_font: rules PASS (102 glyphs: 96 + the six light glyphs under AM_EXT_DRIVES; 8x8, column 7 empty but for the light's left halves 01 03 05, row 7 only g j p q y); src/hal/rpi4/am_menu_font.c and src/hal/rpi4/am_menu_font.h match src/hal/rpi4/am_menu_font.txt (sha256 e16052ebd3ee06c88e621b5aa66a4dce0a09cd47dd32569d7841cbc05102d1e2)
+run_xd_panel_tests: FAIL

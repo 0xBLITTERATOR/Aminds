@@ -1,0 +1,18 @@
+--- open, the first view, keys ignored before it (D3.2)
+--- Up/Down wrap; Left/Right page at 256 entries (26 pages of 10, the last of 6)
+--- Return: the request, consumed once (seq against taken), with every drive-word value (SAME is the driver's)
+--- the outcome word for each row of D7.2: ARMED and SAME close (from host_step, never from the driver group); refusals reopen
+--- inserting: every key but RESET ignored (F12 and Esc included), before and after the take
+--- C-5 (a): RESET closes an inserting menu with its request unanswered; F12 then Return posts nothing; the status reads Inserting
+--- RESET while open closes (D2.7); RESET while closed does nothing but return 1
+--- the host step's closed path; reserved host codes; counters
+--- the panel's text (6.1; revision 3, 14 items 6-8)
+  [FAIL] row 0: the position 13/256 right-aligned to cell 76 ('     13/25')  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0564_Disk_Menu/tests/host/test_dm_menu.c:191)
+--- C-1: an answered request never draws Inserting (SAME, REFUSED_PENDING, REFUSED_HASH at first sight; ARMED)
+--- N-8: the first render after an open draws view.place, not the stale cursor
+  [FAIL] the title shows 4/256 (place 3)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0564_Disk_Menu/tests/host/test_dm_menu.c:239)
+--- a name too wide for its row is cut, its last shown cell the substitute (6.1)
+  [FAIL] the drive row: 13 + 46 + the cut mark + 18 = 78 cells  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0564_Disk_Menu/tests/host/test_dm_menu.c:249)
+  [FAIL] a list row cuts a 78-character name: 75 bytes in cells 2..76, the substitute in cell 77 (2 + 78 > 78)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0564_Disk_Menu/tests/host/test_dm_menu.c:257)
+T-MENU: 101 checks, 97 PASS, 4 FAIL
+[FAIL] T-MENU

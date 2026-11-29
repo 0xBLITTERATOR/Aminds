@@ -103,20 +103,33 @@
 
 /*
  * R0564 (ADR-0086 D4, RATIFIED by Francesco 2026-11-17, "R0564: ratifico; tutte a»."; spec 6.2, 6.4): THE DISK MENU'S PANEL. Its
- * constants are spelled once, here (A3.D10's rule; ADR-0086 D4.8): an opaque 640 x 256 rectangle of 80 x 16 text cells (8 x 8 glyphs drawn
- * at 1 column x 2 rows a pixel), centred in the presented rectangle: rows 128..383 (machine lines 108..235), columns
- * (pres_cols - 640) / 2 .. + 639 (16..655 at 672 wide, 0..639 at the 640 fallback). The panel is stored as 8-bit colour indices, one byte a
- * column, its rows stored once and drawn on two framebuffer rows (as Denise's are), double-buffered.
+ * constants are spelled once, here (A3.D10's rule; ADR-0086 D4.8). The panel is stored as 8-bit colour indices, one byte a column, its rows
+ * stored once and drawn on two framebuffer rows (as Denise's are), double-buffered.
+ *
+ * R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; spec menu_frame.txt 1.1, 2.1): THE FRAME.
+ * The panel is an opaque rectangle of AM_FB_PANEL_W x AM_FB_PANEL_H framebuffer pixels (640 x 272), centred in the presented rectangle:
+ * rows AM_FB_PANEL_TOP .. + H - 1 (machine lines 104..239), columns (pres_cols - W) / 2 .. + W - 1 (16..655 at 672 wide, 0..639 at the 640
+ * fallback). From its edge inwards: a BORDER of 2 pixels (palette index AM_FB_PANEL_FRAME, his "a: bianco": the text's colour), a MARGIN of 6
+ * pixels (index 0), then the text grid of AM_FB_PANEL_COLS x AM_FB_PANEL_ROWS cells (78 x 16 = 624 x 256 pixels, 8 x 8 glyphs drawn at 1 column x
+ * 2 rows a pixel). A stored row is two framebuffer rows, so the panel has AM_FB_PANEL_IDX_H = 136 index rows: 1 border row, 3 margin rows, the
+ * 128 index rows of the 16 text rows, 3 margin rows, 1 border row. OWNERSHIP: text row 0 owns index rows 0..11 and text row 15 owns 124..135, every
+ * other text row r owns 4 + 8r .. 11 + 8r, so the frame is drawn by the text rows' own draws (fb_panel_draw_row).
  */
-#define AM_FB_PANEL_COLS     80u    /* text columns (cells) */
+#define AM_FB_PANEL_BORDER   2u     /* pixels; a stored row is two framebuffer rows, so one index row on the top and bottom */
+#define AM_FB_PANEL_MARGIN   6u     /* pixels between the border and the text grid (his "a: 6 pixel") */
+#define AM_FB_PANEL_PAD      (AM_FB_PANEL_BORDER + AM_FB_PANEL_MARGIN)   /* 8: the distance from the panel's edge to the text grid, on every side */
+#define AM_FB_PANEL_COLS     78u    /* text columns (cells) */
 #define AM_FB_PANEL_CELL_W   8u     /* a glyph is 8 pixels wide */
-#define AM_FB_PANEL_W        (AM_FB_PANEL_COLS * AM_FB_PANEL_CELL_W)   /* 640 */
-#define AM_FB_PANEL_H        256u   /* 16 text rows x 16 framebuffer rows */
-#define AM_FB_PANEL_TOP      128u   /* framebuffer row of the panel's first row: machine line 44 + 64 = 108 */
-#define AM_FB_PANEL_IDX_H    128u   /* index rows (each stored once, drawn on two framebuffer rows) */
-#define AM_FB_PANEL_BYTES    (AM_FB_PANEL_W * AM_FB_PANEL_IDX_H)   /* 81,920 */
 #define AM_FB_PANEL_ROWS     16u    /* text rows */
-/* The menu header spells its own grid (AM_DM_COLS 80, AM_DM_ROWS 16, AM_DM_PAGE 10); main.c, which includes both, holds the one place
+#define AM_FB_PANEL_TEXT_W   (AM_FB_PANEL_COLS * AM_FB_PANEL_CELL_W)   /* 624 */
+#define AM_FB_PANEL_TEXT_H   256u   /* 16 text rows x 16 framebuffer rows */
+#define AM_FB_PANEL_W        (AM_FB_PANEL_TEXT_W + 2u * AM_FB_PANEL_PAD)   /* the presented standard window's width: the panel fits both grants */
+#define AM_FB_PANEL_H        (AM_FB_PANEL_TEXT_H + 2u * AM_FB_PANEL_PAD)   /* 272 */
+#define AM_FB_PANEL_TOP      120u   /* framebuffer row of the panel's first row: (512 - H) / 2; machine line 44 + 60 = 104 */
+#define AM_FB_PANEL_IDX_H    (AM_FB_PANEL_H / 2u)   /* index rows (each stored once, drawn on two framebuffer rows): 136 */
+#define AM_FB_PANEL_BYTES    (AM_FB_PANEL_W * AM_FB_PANEL_IDX_H)   /* 87,040 */
+#define AM_FB_PANEL_TEXT_IDX0 (AM_FB_PANEL_PAD / 2u)   /* 4: the first index row of the text grid (text row 0's own 8 rows start here) */
+/* The menu header spells its own grid (AM_DM_COLS 78, AM_DM_ROWS 16, AM_DM_PAGE 10); main.c, which includes both, holds the one place
  * they are tied: _Static_assert(AM_DM_COLS == AM_FB_PANEL_COLS && AM_DM_ROWS == AM_FB_PANEL_ROWS && AM_DM_PAGE == AM_FB_PANEL_ROWS - 6u). (C-11) */
 #define AM_FB_PANEL_ROWPX    8u     /* index rows per text row */
 /* The "shown" encoding of the latched word panel_top_x (spec 6.2): 0 = hidden (every hand-built struct), shown = TOP ^ this. */
@@ -132,6 +145,7 @@
 #define AM_FB_PANEL_FG       1u     /* palette index: text */
 #define AM_FB_PANEL_RULE     2u     /* palette index: a separator */
 #define AM_FB_PANEL_BAR      3u     /* palette index: the cursor bar */
+#define AM_FB_PANEL_FRAME    AM_FB_PANEL_FG   /* R0575 (A5.1; his "a: bianco"): the border's palette index: the text's colour, no new colour */
 /* A text row's attribute, as the menu's composer returns it (AM_DM_ATTR_TEXT/_BAR/_RULE; main.c ties the two by _Static_assert). */
 #define AM_FB_PANEL_ATTR_TEXT 0u
 #define AM_FB_PANEL_ATTR_BAR  1u
@@ -139,6 +153,25 @@
 /* A separator text row: index rows 3 and 4 of its 8 carry the rule (spec 6.5). */
 #define AM_FB_PANEL_RULE_IR0 3u
 #define AM_FB_PANEL_RULE_IR1 4u
+
+/* R0575 (ADR-0086 A5.2; spec 1.3 (a), (a')): the constants are tied, so that a wrong one does not build. The derived asserts restate the definitions and
+ * the LITERAL PINS catch a consistent wrong pair; they are his numbers (a change of one is a revision of A5). The panel's width is the standard window's
+ * (AM_FB_RPI4_REQ_WIDTH_STD, 640: R0461 bans the literal), so the panel fits both grants. */
+_Static_assert(AM_FB_PANEL_W == AM_FB_PANEL_COLS * AM_FB_PANEL_CELL_W + 2u * AM_FB_PANEL_PAD, "R0575 A5: the panel's width is the text grid plus two pads");
+_Static_assert(AM_FB_PANEL_H == AM_FB_PANEL_ROWS * 2u * AM_FB_PANEL_ROWPX + 2u * AM_FB_PANEL_PAD, "R0575 A5: the panel's height is the text grid plus two pads");
+_Static_assert((AM_FB_PANEL_H % 2u) == 0u && (AM_FB_PANEL_PAD % 2u) == 0u && (AM_FB_PANEL_BORDER % 2u) == 0u, "R0575 A5: a stored row is two framebuffer rows");
+_Static_assert((AM_FB_PANEL_TOP % 2u) == 0u, "R0575 A5: P_TOP is even (the parity of top under LACE)");
+_Static_assert(AM_FB_PANEL_TOP + AM_FB_PANEL_H <= AM_FB_RPI4_REQ_HEIGHT, "R0575 A5: the panel lies inside the presented rows");
+_Static_assert(AM_FB_PANEL_TOP == (AM_FB_RPI4_REQ_HEIGHT - AM_FB_PANEL_H) / 2u, "R0575 A5: the panel is centred");
+_Static_assert(AM_FB_PANEL_TOP / 2u + AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE >= AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE
+               && (AM_FB_PANEL_TOP + AM_FB_PANEL_H - 1u) / 2u < AM_CHIPSET_PAL_STD_WINDOW_LINES, "R0575 A5: the panel lies inside the display window (lines 104..239)");
+_Static_assert(AM_FB_PANEL_BYTES == AM_FB_PANEL_W * (AM_FB_PANEL_H / 2u), "R0575 A5: the buffer holds H / 2 index rows");
+_Static_assert(AM_FB_PANEL_W <= AM_FB_RPI4_REQ_WIDTH_STD, "R0575 A5: the panel fits the 640 fallback grant");
+_Static_assert(AM_FB_PANEL_TEXT_IDX0 == AM_FB_PANEL_PAD / 2u && 2u * (AM_FB_PANEL_TEXT_IDX0 + AM_FB_PANEL_ROWPX) + (AM_FB_PANEL_ROWS - 2u) * AM_FB_PANEL_ROWPX == AM_FB_PANEL_IDX_H,
+               "R0575 A5: the ownership of the index rows covers every one exactly once (12 + 14 x 8 + 12)");
+_Static_assert(AM_FB_PANEL_W == AM_FB_RPI4_REQ_WIDTH_STD && AM_FB_PANEL_H == 272u && AM_FB_PANEL_TOP == 120u && AM_FB_PANEL_IDX_H == 136u && AM_FB_PANEL_BYTES == 87040u
+               && AM_FB_PANEL_COLS == 78u && AM_FB_PANEL_BORDER == 2u && AM_FB_PANEL_MARGIN == 6u && AM_FB_PANEL_FRAME == AM_FB_PANEL_FG,
+               "R0575 A5: the literal pins of his numbers (640 x 272, P_TOP 120, 136 index rows, 87,040 B, 78 columns, a 2-pixel white border, a 6-pixel margin)");
 
 /*
  * The panel's state (spec 6.4). Declared here (C-11: am_fb_rpi4_t holds a pointer to it, and this driver does not depend on the menu
@@ -554,11 +587,11 @@ void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
 void     am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink_t *sink);
 void     am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb);
 int      am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb);
-void     am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr);
+void     am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[AM_FB_PANEL_COLS], unsigned attr);
 #ifdef AM_EXT_DRIVES
 /* R0572 (ADR-0086 A3.5; spec 7.1): the same with a span, cells [c0, c1) drawn with ink index 0 on paper index 3; a row whose cells, attribute OR span differ
  * is stale in both buffers. am_fb_panel_set_row is this with the span (0, 0). */
-void     am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr, unsigned c0, unsigned c1);
+void     am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned text_row, const char cells[AM_FB_PANEL_COLS], unsigned attr, unsigned c0, unsigned c1);
 #endif
 unsigned am_fb_panel_render(am_fb_panel_t *p);
 void     am_fb_panel_show(am_fb_panel_t *p);

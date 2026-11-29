@@ -210,7 +210,7 @@ int main(void)
         v.drive = AM_DM_DRIVE_EMPTY;
         row(&h, &v, AM_DM_OUT_NONE, 1, out, &attr); CHECK(starts(out, "DF0: empty") && blank_from(out, 10), "EMPTY");
         v.count = 0; h.cursor = 0;
-        row(&h, &v, AM_DM_OUT_NONE, 0, out, &attr); CHECK(strncmp(out + 76, "0/0", 3) == 0, "an empty catalogue's position: 0/0");
+        row(&h, &v, AM_DM_OUT_NONE, 0, out, &attr); CHECK(strncmp(out + 74, "0/0", 3) == 0, "an empty catalogue's position: 0/0");   /* R0575 (ADR-0086 A5.4): the count ends at cell 76, was out + 76 (cell 78) */
         h.status = AM_DM_ST_NOCAT;
         row(&h, &v, AM_DM_OUT_NONE, 14, out, &attr); CHECK(starts(out, "no diskette in /aminds/disks"), "NOCAT");
 
