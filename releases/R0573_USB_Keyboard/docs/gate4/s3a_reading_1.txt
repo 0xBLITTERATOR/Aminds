@@ -23,3 +23,9 @@ BOOT 1 INVALID (BOOT-NOT-COMPLETED, "the log ends at t=45 s"); BOOT 2 FAIL (NOT-
 3. INFORMATION: boot 2's probe drain slot median 1,731.7 cycles a line (26 windows, t >= 30) against R0562's raw UART figure 3,091.05 (HK6); kb stack max 576 bytes;
    drop 0, hold 0; the form factor ANSI (US).
 Verdict per the run sheet's table (written before): a FAIL in a log rule = NOT PASS, not repeated as it stands. The cause is named above; the path is his to choose.
+
+HIS ANSWER (2026-11-29), to the question "R0573, seduta S3a: non passa per due difetti miei, tutti e due trovati. (1) Il lettore non segue il riavvio Ctrl-Amiga-Amiga e ha
+giudicato l'avvio 1 'non completato'. (2) Nel codice il frame 'tastiera collegata' viene letto prima che il decodificatore del core 0 sia inizializzato, e va perso: la
+tastiera funziona, ma risulta 'non presente'. Come procediamo?": "a: correggo dentro R0573 (Recommended)" (option text: "Si torna al Gate 3 di R0573 con una nota datata.
+Il core 0 non legge il filo prima di kbd_input_init (solo nell'immagine USB, quella di serie non cambia). Il lettore segue i riavvii. Aggiungo le prove sul PC per entrambi
+i casi, rifaccio il verify e le immagini, poi una nuova seduta S3a di due avvii."). R0573 returns to Gate 3 (revision: Gate 3b).
