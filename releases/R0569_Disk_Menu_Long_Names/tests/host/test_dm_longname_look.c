@@ -143,9 +143,9 @@ int main(void)
                     for (r = 3; r <= 12u; r++) {
                         unsigned idx = (cu / AM_DM_PAGE) * AM_DM_PAGE + (r - 3u);
                         char a[80], b[80];
-                        unsigned xa;
+                        unsigned xa, xb;
                         memset(a, 0x55, sizeof a);   /* R0575: the canary of cells 78 and 79 */
-                        xa = new_row(&hv, &v, AM_DM_OUT_NONE, r, a), xb = ref_row(&hv, &v, AM_DM_OUT_NONE, r, b);
+                        xa = new_row(&hv, &v, AM_DM_OUT_NONE, r, a); xb = ref_row(&hv, &v, AM_DM_OUT_NONE, r, b);
                         if (idx >= count) { if (!is_blank(a, 78) || a[78] != 0x55 || !fr_rel(a, b, r, 0x55)) row_bad++; continue; }   /* R0575: was is_blank(a, 80) && memcmp(a, b, 80) */
                         nrows++;
                         if (!is_blank(a, 2)) blank_bad++;
