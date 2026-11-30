@@ -105,12 +105,12 @@ def norm(b):   # comments and whitespace removed: what the compiler sees
     t = b.decode("utf-8", "surrogateescape")
     t = re.sub(r"/\*.*?\*/", "", t, flags=re.S); t = re.sub(r"//[^\n]*", "", t)
     return re.sub(r"\s+", "", t)
-# N-4 (R-USB-EPRESET-IDX): the declared hunks of usb_enum.c outside every option: B's text -> R's text, exact (docs/gate3/n4_epreset_note.txt section 4). The two R0574 lines (usbh_ptr_unmount, usbh_ptr_arm_ok) sit under AM_CORES_USB_PTR, which the view resolves OFF in both: not seen here.
+# N-4 (R-USB-EPRESET-IDX): the declared hunks of usb_enum.c outside every option: B's text -> R's text, exact (docs/gate3/n4_epreset_note.txt section 4). The four lines under AM_CORES_USB_KBD or AM_CORES_USB_PTR (usbh_kbd_unmount, usbh_kbd_arm_ok, R0574's usbh_ptr_unmount, usbh_ptr_arm_ok) are not seen by the view (it resolves those options OFF in both): the kbd ones are optional hunks.
 N4_HUNKS = {"src/hal/rpi4/usb_enum.c": [
     ("    usbh_pipe_t *p = &d->p[C.pref & 1u];\n    uint64_t now = usbh_hw_now();\n\n    if (!d->used || d->removing || p->dci == 0u) {",
      "    usbh_pipe_t *p;\n    uint64_t now = usbh_hw_now();\n\n    if (C.pref >= USBH_PIPES) {                          /* R-USB-EPRESET-IDX (N-4): a job names a pipe 0..USBH_PIPES-1; no other index is ever pushed */\n        usbh_job_end();\n        return;\n    }\n    p = &d->p[C.pref];\n    if (!d->used || d->removing || p->dci == 0u) {"),
-    ("usbh_kbd_unmount(ws, C.pref & 1u);       /*", "usbh_kbd_unmount(ws, C.pref);       /*"),
-    ("(void)usbh_kbd_arm_ok(ws, C.pref & 1u);", "(void)usbh_kbd_arm_ok(ws, C.pref);"),
+    ("usbh_kbd_unmount(ws, C.pref & 1u);       /*", "usbh_kbd_unmount(ws, C.pref);       /*", 1),
+    ("(void)usbh_kbd_arm_ok(ws, C.pref & 1u);", "(void)usbh_kbd_arm_ok(ws, C.pref);", 1),
     ("usbh_pipe_arm(ws, C.pref & 1u);\n        return;", "usbh_pipe_arm(ws, C.pref);\n        return;")]}
 EXACT = ("src/hal/rpi4/main.c", "src/hal/rpi4/CMakeLists.txt")   # the files the frozen checks pin (R8, B11, B12, F3): byte-exact views
 bad = 0; n = 0
@@ -128,7 +128,8 @@ for rel in [l.strip() for l in open(lst) if l.strip()]:
     bv = V.pre_r0542(root, rel, b); V.R0574_DECLARED.update(sv)
     if rel in N4_HUNKS and bv is not None:   # N-4: B's view with the declared hunks applied (each present exactly once), then the same comparison
         bt = bv.decode("utf-8", "surrogateescape")
-        for (bh, rh) in N4_HUNKS[rel]:
+        for (bh, rh, *opt) in N4_HUNKS[rel]:
+            if opt and bt.count(bh) == 0: continue   # optional: under AM_CORES_USB_KBD, which the frozen view resolves OFF
             if bt.count(bh) != 1: print("FAIL  %s: the N-4 hunk's B text is present %d times in B's view" % (rel, bt.count(bh))); bad += 1; bt = None; break
             bt = bt.replace(bh, rh)
         if bt is None: continue
