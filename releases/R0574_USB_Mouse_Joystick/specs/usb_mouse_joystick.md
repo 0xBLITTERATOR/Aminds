@@ -570,11 +570,15 @@ MJ-12.4 THE REGISTRY OF IDENTITIES, in R0573 KB-13.5's THREE KINDS (snapshot: pu
           IP7  (snapshot) pd_chg <= pd_rep (a SW_STATE frame needs a fed report) and pt_fr <= 3 * pt_rep (a fed report stages at most three frames); pd_unsup <= 1 per mount of the named device;
           IP7b (cross, the lines' own clock) pt_mount - pt_unmount == 1 on two lines L and L2 at least 2 s apart, with pt_mount equal on both, implies pt_floor + pt_stat is larger on L2 than on L (the mouse's duties are
                running); this is the weak form of IP8 and holds when D is too short for IP8;
+               [AMENDED 2026-11-30 by N-5: D here is the TRUE interval (real time), not t(L2) - t(L), which is machine time; see N-5. The text above is left as it was written.]
           IP8  (cross, two lines L and L2 with the mouse mounted on both, pt_mount equal and pt_mount - pt_unmount == 1 on both, D = t(L2) - t(L) in the lines' own clock in seconds, D >= 4): the snapshots are each
                less than 2 s old (one publication period plus at most a poll interval, R0573 review_3 M5), so the true time between them is greater than D - 2 and less than D + 2; the floor's deadline spacing is
                >= 8 ms by construction (MJ-6.5), hence pt_floor(L2) - pt_floor(L) <= 125 * (D + 2) + 1; and a running floor emits about 125 a second less a margin of 20 percent for deferral and the poll, hence
                >= 100 * (D - 2); likewise pt_stat(L2) - pt_stat(L) <= D + 3 and >= D - 4 (once a second by construction). A floor that does not run reads FAIL (FP7), a repeat that does not (FP8). The 100 and the
                20 percent are CONVENTIONS of the reader, chosen to separate "running" (125 a second) from "not running" (0), not measured values [CONV];
+               [AMENDED 2026-11-30 by N-5: "D = t(L2) - t(L) in the lines' own clock" and "the true time between them is greater than D - 2 and less than D + 2" assumed that t= is real time; it is MACHINE time, equal
+               to real time only at ratio=100. D, in every bound of IP8, is the true interval of N-5 (the sum, over the lines after L up to and including L2, of (t(k) - t(k-1)) * 100 / ratio(k)), widened by the
+               rounding of ratio=; the 2 s, the 125 and the 100 are unchanged. The text above is left as it was written.]
           IP9  (snapshot, the reason IP1 is exact, printed by the reader as two sides) every counter that names frames counts PUBLISHED frames and a staged frame is either published or in the tenant's drop counter, so
                for the pad pd_chg + pd_mount + pd_unmount + pd_unsup is the frames the pad's entry points published and for the mouse pt_fr + pt_floor + pt_stat + pt_mount + pt_unmount likewise; the sum of the three
                tenants' sides plus kb_fr is kb_wr / 5 (IP1).
@@ -582,6 +586,7 @@ MJ-12.4 THE REGISTRY OF IDENTITIES, in R0573 KB-13.5's THREE KINDS (snapshot: pu
                (Gate 2 attempt 2, N-8: a DEAD snapshot taken inside hold_poll's feed, through the stage guard's usbh_dead, falls after the slot is cleared and before pt_unpark is incremented, so it reads 1 with an EMPTY slot: inside {0, 1}, harmless, and that line is a FAIL anyway (a DEAD, with a ptstage note). It is not a defect of IP10 and is not to be "fixed" by a reader's author.)
           IP10b (cross, quiescent) for lines L and L2 with D = t(L2) - t(L) >= 4 in the lines' own clock and pt_park EQUAL on both: pt_park - pt_unpark - pt_pdrop == 0 on L2 (the snapshots are each less than 2 s old, so the
                true interval exceeds 2 s: a report parked before L and still standing 2 s later with no further park means the feed does not run or core 0 does not drain; derived as IP8's margins are);
+               [AMENDED 2026-11-30 by N-5: D is the TRUE interval of N-5, as for IP8 and IP7b. The text above is left as it was written.]
         T-READER injects the skew (a good log whose snapshot lags the live words by up to one publication period reads PASS; the stuck-snapshot case reads FAIL by IP1c; each identity violated by one edit reads FAIL;
         and the floor-rate cases: a log with pt_floor frozen over 8 s reads FAIL by IP8, a log with the floor at 125 a second PASS, a log at 90 a second (a heavily deferred floor) FAIL; and the slot cases: pt_park - pt_unpark - pt_pdrop = 2 FAILs IP10, a parked report standing over 8 s with pt_park unmoved FAILs IP10b, parks all fed PASS). [CONV; INF]
 MJ-12.5 THE READER'S FAIL CONDITIONS and INFORMATION rows are MJ-16.3. The identities above are the reader's own arithmetic; none rests on a live word beyond R0573's I2 and I3.
@@ -665,6 +670,8 @@ HP5   The mouse pointer follows the hand in the right sense at CPI 1000 and the 
 HP6   Core 0's drain with the floor costs no more than the UART's (information, R0573 HK6's form: the probe's "drain" slot with the floor flowing against R0573's recorded figure and the UART's).
 HP7   Rule L holds on Spooky Town with the three devices attached up to "menu opened": lead_min_us >= -5,000 in every window; throttled 0.
 HP8   Unplugging the joystick or the mouse leaves nothing held in the guest (his answers; dm_orphan 0; the final counters).
+      [AMENDED 2026-11-30 by N-5: HP8 is split. HP8 joystick (his a7 si, dm_orphan 0) and HP8 mouse: CONFIRMED only if his a8 is si AND pt_unmount >= 1 in boot 1 (the mouse was unplugged in the log); NOT-REACHED otherwise,
+      and when his a8 is "na" (he did not do the step) it is NOT-REACHED, recorded as the named risk R-USB-PTR-UNPLUG-BOARD, never a FAIL and never an INVALID. The text above is left as it was written.]
 HP9   (information) a class 3/0/0 interface other than the named device's delivers its descriptor in the log (rdesc records whose sum equals rdsum), and, if 0738:2217 appears (FP21), its descriptor is read from the
       log and the walk's verdict on it is recorded by a host test after the sitting.
 HP10  (information) the receiver 3151:4011's interfaces if1 and if2 are or are not accepted by am_hid_descriptor_walk, read from their printed descriptors after the sitting: it decides whether his question E1's
@@ -907,3 +914,26 @@ N-4 (2026-11-30, Gate 3, Sonnet 5.5; "Fixed, not worked around"; his answer "a: 
         and the bound guard; MJ-13.2 gains the eleven mutants of docs/gate3/n4_epreset_note.txt section 6 (tests/host/mutate_epreset.sh).
     (4) The two S3b images are rebuilt (their sha256 change; docs/gate3/images_build.txt); the sitting, the run sheet's procedure and the reader do not change. The Gate 3 record's dated note 7 ("as R0573's
         code does") is superseded by this note.
+
+N-5 (2026-11-30, Gate 4, Sonnet 5.5; "Fixed, not worked around"; his answers "a: correggo il lettore (Recommended)" (question 1) and "b: accetto senza" (question 2), docs/gate4/risposte.md, docs/gate4/domande.md; the questions
+    were checked by a fresh session, docs/gate4/question_check_1.md; nothing above is edited but the dated pointers on IP7b, IP8, IP10b and HP8). The sitting S3b was run (logs r0574_s3b_f.log, r0574_s3b_p.log); the reader
+    printed BOOT 1 PASS, BOOT 2 FAIL (IP8, 1,493 FAIL-ROWs). The defect is the reader's and this text's, not the mouse's:
+    (1) THE DERIVATION OF IP8 WAS WRONG. IP8 (and IP7b, IP10b, "D in the lines' own clock") takes D = t(L2) - t(L1) and says "the true time between them is greater than D - 2 and less than D + 2". That assumed that the t=
+        of a status line is real time. It is MACHINE (guest) time: guest.c prints next_status / CCK_HZ_PAL. The line's ratio= is (guest ms / real ms) x 100 over the window that ENDS at that line (d_cck = cck - mark_cck,
+        d_t = now - mark_t, ratio = (d_cck * hz * 100 + den / 2) / den; mark_cck and mark_t are set at the start, at the previous status line and at a rewind). Machine time equals real time only at ratio=100. On the
+        probe image (boot 2) ratio ranges 80 to 129, so 5 guest seconds are 4 to 7 real seconds, while pt_floor (about 125 a real second) and pt_stat (once a real second) count real time: their ratio on every row of the log
+        is 124.2 to 124.5. The floor was right and the reader's clock was wrong.
+    (2) THE NEW RULE. The true interval between two lines L1 and L2 of one segment is the sum, over the lines k after L1 up to and including L2, of (t(k) - t(k-1)) * 100 / ratio(k). IP7b, IP8 and IP10b use it in place of D, with
+        the same gates (2 s, 4 s), the same 125, 100, 2 and the same +-2 s of snapshot age; to the margin are added the rounding of the integer ratio (the true ratio is within +-0.5 of the printed one: at most 0.5 percent of
+        a window at ratio 100, 0.6 percent at 80) and the overshoot of the status check past its threshold (below the line's max_step_cck), both summed per window and derived, not guessed (the comment in read_s3b.py).
+        A pair whose span has a line with ratio 0 or no ratio= is NOT judged: the reader counts such pairs and prints the count as INFORMATION. The printed FAIL-ROW says both the guest D and the true interval.
+    (3) DECLARED: THE RULE WAS CHANGED AFTER THE LOG WAS SEEN. His decision, question 1, "a: correggo il lettore (Recommended)": the same two logs are re-read, no extra boot. The corrected reader must still FAIL the
+        faults proved on the PC (a floor frozen, a floor at 90 a real second, a repeat frozen) and PASS a log whose ratio varies 80..129 with the counters following real time (docs/gate3/s3b_injections.txt, the N-5
+        injections of tests/target/inject_s3b.py; the old reader FAILs the varying-ratio log, shown in docs/gate4/n5_mutants.txt); the mutants are in docs/gate4/n5_mutants.txt. Nothing was tuned on the two logs: the margins above were fixed from guest.c before the
+        reader was run on them.
+    (4) HP8 IS SPLIT. HP8 joystick: his a7 si and dm_orphan 0 (as before). HP8 mouse: CONFIRMED only if his a8 is si AND pt_unmount >= 1 in boot 1; NOT-REACHED otherwise (his a8 si with the mouse never unplugged in the log
+        is NOT-REACHED: "the mouse was never unplugged in the log"; the reader before N-5 printed CONFIRMED there). His a8 no with a healthy log stays FAIL ANSWER-MOUSE-STACCO.
+    (5) HIS a8 MAY BE "na". In the sitting his answer 8 was "N/A": the step was not done, the mouse was never unplugged (pt_unmount 0 throughout boot 1). His question 2, "b: accetto senza": no further boot. HP8 mouse is
+        NOT-REACHED, recorded as the named risk R-USB-PTR-UNPLUG-BOARD (a mouse unplugged with a button held is proved on the PC only, for the converter part; on the board it is found by using the machine). It is never a
+        FAIL and never an INVALID. The reader accepts "na" for a8 alone (--a8 na); any other answer must still be si or no.
+    (6) The verdict table of docs/gate3/run_sheet_s3b.txt is not rewritten: a dated line points here. The two S3b images, the sitting and src/ do not change.

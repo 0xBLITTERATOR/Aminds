@@ -91,3 +91,6 @@ ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py stampa questa tabella)
 - Le ipotesi HP1-HP10 escono CONFERMATE, SMENTITE o NON RAGGIUNTE; HP6 (il drenaggio), HP9 e HP10 (i descrittori del ricevitore nel log) sono informazione.
 - I guasti previsti sono 35 (FP1-FP35; FP35 e' della nota N-3): 23 sono iniettati in un log sul PC (docs/gate3/s3b_injections.txt); 6 non hanno firma nel log (provati dai test e dai mutanti del PC); 6 il log non li
   distingue e sono dichiarati prima (FP5, FP6, FP9, FP18, FP28, FP29).
+
+AGGIORNAMENTO 2026-11-30 (nota N-5 della specifica, specs/usb_mouse_joystick.md sezione 21; le tue risposte "a: correggo il lettore (Recommended)" e "b: accetto senza", docs/gate4/risposte.md): la tabella qui sopra NON e' riscritta. Cambia solo
+la lettura: IP7b, IP8 e IP10b usano il tempo VERO fra due righe (dal ratio= di ogni riga), non il "t=" dell'Amiga; HP8 e' diviso in joystick e mouse, e la risposta 8 puo' essere "na" (HP8 mouse NON RAGGIUNTA, rischio R-USB-PTR-UNPLUG-BOARD, mai FAIL ne' INVALID).

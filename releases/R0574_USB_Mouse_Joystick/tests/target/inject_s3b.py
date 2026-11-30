@@ -155,7 +155,7 @@ def timeline(boot, opt):
     unplug_pad, replug_pad, unplug_pad2 = 150.0, 156.0, 185.0
     unplug_mouse, replug_mouse = 195.0, 199.0
     fr = opt.get("floor_rate", 125)
-    if boot == 1:
+    if boot == 1 and not opt.get("mouse_nounplug"):
         mouse_stop = unplug_mouse
     else:
         mouse_stop = 10 ** 6
@@ -247,7 +247,7 @@ def timeline(boot, opt):
             else:
                 m.add(unplug_pad2, "c", pd_unmount=1)
     # the mouse: unplug with a button held, replug
-    if mouse_ok and not opt.get("mouse_stall") and not opt.get("mouse_err"):
+    if mouse_ok and not opt.get("mouse_stall") and not opt.get("mouse_err") and not opt.get("mouse_nounplug"):
         lines += [(unplug_mouse, "[USBH] port t=%d hub=0.1 ev=disconnect speed=- st=0x0100 ch=0x0001 #96" % int(unplug_mouse * 1000)),
                   (unplug_mouse, "[USBH] gone t=%d slot=1 reason=detach xfer=9000 #97" % int(unplug_mouse * 1000))]
         if opt.get("mouse_unmount_drop"):
@@ -285,9 +285,10 @@ def timeline(boot, opt):
 LAGS = [0.3, 0.9, 1.7, 0.1, 1.2, 0.6, 1.9, 0.5]
 
 def status_line(boot, t, m, opt, k):
-    live = m.state(t)
-    lag = opt.get("lag", LAGS[k % len(LAGS)])
-    snap = m.state(max(0.0, t - lag))
+    tt = opt["real_of"][t] if opt.get("real_of") else t     # N-5: with a warp the counters follow REAL time, the line's t= is guest time
+    live = m.state(tt)
+    lag = opt["lagf"](k) if opt.get("lagf") else opt.get("lag", LAGS[k % len(LAGS)])
+    snap = m.state(max(0.0, tt - lag))
     fr_l = sumfr(live)
     wr = (5 * fr_l) & rd.M32
     rdv = wr
@@ -335,7 +336,19 @@ def with_resets(L, resets):
             off = t
     return out
 
+def warp_ratio(t):
+    """N-5: a deterministic guest speed 80..129 (the probe image's range): a window's ratio = (guest ms / real ms) x 100"""
+    return 80 + (t * 7) % 50
+
 def good(boot, **opt):
+    if opt.get("warp"):
+        # the model's counters follow REAL time: line t (guest) is at real(t) = real(t-5) + 5 * 100 / ratio(t); the status line prints ratio=
+        end_ = (opt.get("end") or 230) if boot == 1 else (opt.get("end") or 180)
+        ratio, real, acc = {}, {}, 0.0
+        off = opt.get("true_below", 0.0)      # the true ratio is the printed one minus this (the printed integer is rounded to nearest: 0.49 is the edge)
+        for t in range(5, end_ + 1, 5):
+            ratio[t] = opt["warp"](t); acc += 500.0 / (ratio[t] - off); real[t] = acc
+        opt = dict(opt, ratio=ratio, real_of=real)
     m, lines, end = timeline(boot, opt)
     L = ["", "=== Aminds IMAGE: %s [%s] ===" % (NAME[boot], CFG % ("core0-probe=on " if boot == 2 else "", DF0)), "=== Aminds R0374 - Target Configuration ===",
          "[R0463] sd: fw=0x7 clk=1", "[R0463] sd: init ok base=100000000Hz mbox=1 id=400000Hz data=25000000Hz ver=2 ocr=0x1 rca=0x2 us=900", "[R0463] sd: inserted df0 generation=1",
@@ -396,7 +409,7 @@ def classify(boot, L, ans=None, **kw):
             os.unlink(os.path.join(d, f))
         os.rmdir(d)
     causes = {r.split()[1].rstrip(":") for r in rows if r.startswith("FAIL-ROW ")}
-    return {"st": v["st"], "cause": v["cause"], "why": v["why"], "causes": causes, "rows": rows, "hk": {k: x[0] for k, x in hk.items()}, "info": info}
+    return {"st": v["st"], "cause": v["cause"], "why": v["why"], "causes": causes, "rows": rows, "hk": {k: x[0] for k, x in hk.items()}, "hkw": {k: x[1] for k, x in hk.items()}, "info": info}
 
 def A(**kw):
     a = dict(YESALL); a.update(kw); return a
@@ -406,7 +419,7 @@ def cases():
     C = []
     def case(fid, label, boot, build, **exp):
         C.append((fid, label, boot, build, exp))
-    G1 = dict(HP1="CONFIRMED", HP2="CONFIRMED", HP3="CONFIRMED", HP4="CONFIRMED", HP5="CONFIRMED", HP7="CONFIRMED", HP8="CONFIRMED", HP9="CONFIRMED")
+    G1 = dict(HP1="CONFIRMED", HP2="CONFIRMED", HP3="CONFIRMED", HP4="CONFIRMED", HP5="CONFIRMED", HP7="CONFIRMED", HP8j="CONFIRMED", HP8m="CONFIRMED", HP9="CONFIRMED")
     case("G", "a good log of boot 1 (his answers all si; the pre-init first line carries pt_defer > 0 and held pipes)", 1, lambda: (good(1), A()), st="PASS", hk=G1,
          info=["pre-init stall", "rdesc records (HP9, HP10)"], rows=["2 reset(s) followed"])
     case("G", "a good log of boot 2 (the probe image)", 2, lambda: (good(2), None), st="PASS", rows=["PROBE drain slot"], hk={"HP2": "CONFIRMED"})
@@ -518,7 +531,7 @@ def cases():
     case("17.3", "F12 does not open the menu: no 'menu opened', no swap", 1, lambda: (good(1, nomenu=1, noswap=1), A()), st="FAIL", causes={"MENU-NOT-OPENED"})
     case("17.3", "the keyboard absent at the end (kbd_present false)", 1, lambda: (good(1, edit=lambda L: [_st(l, lambda x: x.replace(" kbd_present=true ", " kbd_present=false "), 215) for l in L]), A()), st="FAIL", causes={"NOT-PRESENT", "IP6"})
     case("17.3", "dm_orphan 1 (the menu's orphan release)", 1, lambda: (good(1, orphan=1), A()), st="FAIL", causes={"ORPHAN"})
-    case("FP19", "an unplug with a direction closed: dm_orphan 1 or his a7/a8 no (the model clears the switch word: T-PTR); here his a7 no: FAIL ANSWER-JOY-STACCO, HP8 REFUTED", 1, lambda: (good(1), A(a7="no")), st="FAIL", cause="ANSWER-JOY-STACCO", hk={"HP8": "REFUTED"})
+    case("FP19", "an unplug with a direction closed: dm_orphan 1 or his a7/a8 no (the model clears the switch word: T-PTR); here his a7 no: FAIL ANSWER-JOY-STACCO, HP8 REFUTED", 1, lambda: (good(1), A(a7="no")), st="FAIL", cause="ANSWER-JOY-STACCO", hk={"HP8j": "REFUTED"})
     # ---- INVALID: the capture (FP27)
     def cut95(L):
         return L[:L.index(next(l for l in L if l.startswith("[R0449 KS] t=100s ")))]
@@ -551,6 +564,27 @@ def cases():
     case("FP27", "the Workbench swap was refused (load failed): INVALID SWAP-REFUSED", 1, lambda: (good(1, wb_refused=1), A()), st="INVALID", cause="SWAP-REFUSED")
     case("FP27", "no 'inserted' line after the game's load", 1, lambda: (sub_last_inserted(good(1)), A()), st="INVALID", cause="SWAP-NOT-INSERTED")
     case("FP27", "a diskette error and a FAIL together: the FAIL stands (an identity violated with the wrong diskette)", 1, lambda: (good(1, wb_name="Other.adf", bad_frame=1), A()), st="FAIL", causes={"I5"})
+    # ---- N-5 (2026-11-30): the pair rules read the TRUE interval (ratio-weighted), HP8 is split, a8 may be na
+    # boot 2 (the probe image) is where ratio varies (80..129); the counters follow REAL time, t= is guest time
+    case("N-5", "ratio 80..129 over the boot, pt_floor 125/real s and pt_stat 1/real s: PASS (the guest-D reader FAILed this, IP8)", 2, lambda: (good(2, warp=warp_ratio), None), st="PASS", info=["on the TRUE interval"], info_not=[" 0 pair(s) read"])
+    case("N-5", "the rounding edge: the printed ratio is the true one + 0.49 (real windows longer than the printed ratio says) and the snapshots are 1.99 s old on every other line: the floor at 125 a real second still PASSes (the margin is the derived one)", 2,
+         lambda: (good(2, warp=warp_ratio, true_below=0.49, lagf=lambda k: 1.99 if k % 2 == 0 else 0.0), None), st="PASS")
+    case("N-5", "ratio 80..129 and the floor frozen from real 20 s: FAIL IP8", 2, lambda: (good(2, warp=warp_ratio, floor_freeze_from=20), None), st="FAIL", causes={"IP8", "IP7b"} if False else {"IP8"})
+    case("N-5", "ratio 80..129 and the floor at 90 a real second (a heavily deferred floor): FAIL IP8", 2, lambda: (good(2, warp=warp_ratio, floor_rate=90), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129 and the repeat frozen from real 20 s: FAIL IP8 (pt_stat)", 2, lambda: (good(2, warp=warp_ratio, stat_freeze_from=20), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129, the floor and the repeat both frozen from real 20 s: FAIL IP7b and IP8", 2, lambda: (good(2, warp=warp_ratio, floor_freeze_from=20, stat_freeze_from=20), None), st="FAIL", causes={"IP7b", "IP8"})
+    case("N-5", "a ratio=0 line inside a span (t=50, boot 2): the pairs across it are not judged, counted, no crash: PASS", 2, lambda: (good(2, ratio={50: 0}), None), st="PASS", info=["NOT judged"], info_not=[" 0 pair(s) NOT judged"])
+    case("N-5", "a ratio= token missing on one line (t=50, boot 2): the same, not judged, PASS", 2, lambda: (good(2, edit=lambda L: [_st(l, lambda x: x.replace(" ratio=100 ", " ", 1), 50, 51) for l in L]), None), st="PASS", info_not=[" 0 pair(s) NOT judged"])
+    case("N-5", "a ratio=0 line AND the floor frozen over the whole boot: the pairs not spanning the ratio=0 line are still judged: FAIL IP8", 2, lambda: (good(2, ratio={50: 0}, floor_freeze_from=20), None), st="FAIL", causes={"IP8"})
+    case("N-5", "a8 na (his 'b: accetto senza'), the log healthy: PASS, HP8 mouse NOT-REACHED with the named risk, the joystick half CONFIRMED", 1, lambda: (good(1), A(a8="na")), st="PASS",
+         hk={"HP8m": "NOT-REACHED", "HP8j": "CONFIRMED"}, hkw={"HP8m": "R-USB-PTR-UNPLUG-BOARD"})
+    case("N-5", "a8 na and a mouse never unplugged in the log (his real sitting): PASS, HP8 mouse NOT-REACHED", 1, lambda: (good(1, mouse_nounplug=1), A(a8="na")), st="PASS", hk={"HP8m": "NOT-REACHED", "HP8j": "CONFIRMED"}, hkw={"HP8m": "R-USB-PTR-UNPLUG-BOARD"})
+    case("N-5", "a8 si but pt_unmount 0 in boot 1 (the mouse was never unplugged in the log): PASS, HP8 mouse NOT-REACHED, never CONFIRMED", 1, lambda: (good(1, mouse_nounplug=1), A()), st="PASS",
+         hk={"HP8m": "NOT-REACHED", "HP8j": "CONFIRMED"}, hkw={"HP8m": "never unplugged in the log"})
+    case("N-5", "a8 si with a mouse unplug in the log (pt_unmount 1): HP8 mouse CONFIRMED", 1, lambda: (good(1), A()), st="PASS", hk={"HP8m": "CONFIRMED", "HP8j": "CONFIRMED"})
+    case("N-5", "a8 no with the log healthy: still FAIL ANSWER-MOUSE-STACCO, HP8 mouse REFUTED", 1, lambda: (good(1), A(a8="no")), st="FAIL", cause="ANSWER-MOUSE-STACCO", hk={"HP8m": "REFUTED"})
+    case("N-5", "a8 na does not hide a log FAIL: dm_orphan 1 with a8 na is still FAIL ORPHAN", 1, lambda: (good(1, orphan=1), A(a8="na")), st="FAIL", causes={"ORPHAN"})
+    case("N-5", "a8 na does not hide his other no: a7 no with a8 na is FAIL ANSWER-JOY-STACCO, HP8 joystick REFUTED", 1, lambda: (good(1), A(a8="na", a7="no")), st="FAIL", cause="ANSWER-JOY-STACCO", hk={"HP8j": "REFUTED", "HP8m": "NOT-REACHED"})
     # ---- the guest's resets (R0573's lesson: the reader follows the rewinds)
     case("R-REWIND", "no reset at all: no reset follows the Workbench swap: INVALID NO-RESET-AFTER-SWAP", 1, lambda: (good(1, resets=()), A()), st="INVALID", cause="NO-RESET-AFTER-SWAP")
     case("R-REWIND", "one reset only (after the Workbench swap): none after the game's: INVALID NO-RESET-AFTER-SWAP", 1, lambda: (good(1, resets=(40,)), A()), st="INVALID", cause="NO-RESET-AFTER-SWAP")
@@ -634,6 +668,10 @@ def run_case(c):
             ok = ok and any(s in i for i in r["info"] + r["rows"])
         for s in exp.get("rows", []):
             ok = ok and any(s in x for x in r["rows"] + [r["why"]] + [w for w in r["info"]])
+        for k, sub_ in exp.get("hkw", {}).items():
+            ok = ok and sub_ in r["hkw"].get(k, "")
+        for s in exp.get("info_not", []):
+            ok = ok and not any(s in i for i in r["info"])
         for s in exp.get("rows_not", []):
             ok = ok and not any(s in x for x in r["rows"])
     return r, ok
@@ -679,6 +717,11 @@ def main(argv):
     ok2 = code == 2 and code2 == 2
     table.append(("FP27", "the log unreadable (an empty file; a missing file): exit 2", 1, "UNREADABLE exit 2", "UNREADABLE exit %s" % code, ok2, ""))
     if not ok2:
+        bad += 1
+    ca = [rd.check_answers(dict(YESALL, a8="na")), rd.check_answers(dict(YESALL, a7="na")), rd.check_answers(dict(YESALL, a8="x")), rd.check_answers(dict(YESALL, a8=None)), rd.check_answers(dict(YESALL, a1="na"))]
+    ok3 = ca[0] == [] and len(ca[1]) == 1 and len(ca[2]) == 1 and len(ca[3]) == 1 and len(ca[4]) == 1
+    table.append(("N-5", "check_answers: na accepted for a8 only; na for any other answer, a8 'x' or an a8 missing are usage errors", 1, "a8 na ok, others rejected", "ok" if ok3 else "WRONG %r" % (ca,), ok3, ""))
+    if not ok3:
         bad += 1
     nfz = 60 if quick else 400
     fz = fuzz(nfz)

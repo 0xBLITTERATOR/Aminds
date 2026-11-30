@@ -1,0 +1,28 @@
+R0574 N-5 (2026-11-30) - the mutants of the corrected reader (tests/target/read_s3b.py), hand-applied one at a time as an exact text substitution in the file,
+then `python3 -I -B read_s3b.py --selftest` and `inject_s3b.py --table` (which rows turn wrong), then the file restored from a copy and compared (cmp: identical;
+git diff shows only the N-5 change). 15 mutants: 14 killed, 1 survives (M15, explained). The selftest is 145 injections, 0 wrong on the unmutated reader.
+
+BEFORE THE MUTANTS: the old reader (HEAD's read_s3b.py, before N-5) against the same new injections (inject_s3b.py of this change), to show the first injection is a real test:
+  N-5 "ratio 80..129 over the boot, pt_floor 125/real s and pt_stat 1/real s: PASS"  ->  the OLD reader says FAIL IP8: "t=35: pt_floor grew 2132 in D = 15 s (allowed 1300..2125...)".
+  (The same old reader still FAILs the floor frozen, the floor at 90, the repeat frozen; and has no HP8j/HP8m, so every a8 na / HP8 injection reads wrong on it.)
+
+ #   mutant (the substitution)                                                  killed? how
+ M1  ratio inverted: window real = guest * ratio / 100                         KILLED  20 rows wrong: the good boot 2 log reads FAIL IP8 (true interval 85.4..84.6, lo > hi), the varying-ratio PASS, the rounding edge, the ratio=0 PASS
+ M2  the 100 dropped: real = guest / ratio                                     KILLED  12 rows wrong: the T-READER floor-rate rows (floor at 90, FP7, FP8, FP7+FP8, FP34 IP10b) read PASS (the true interval becomes ~0.05 s, nothing is judged)
+ M3  the ratio-rounding margin removed (r +- 0.5 -> r)                         KILLED  1 row wrong, by the edge case added for it: the printed ratio = true + 0.49 with snapshots 1.99 s old on alternate lines reads FAIL IP8 (the plain ratio-100 and varying-ratio rows do NOT see it: the 125-a-second floor is an upper bound, so only a window longer than its printed ratio says can cross it)
+ M4  the +-2 s snapshot-age margin removed (IP8 floor bounds)                   KILLED  112 rows wrong: every good log (lag 1.9 s and the rest) reads FAIL IP8
+ M5  window off by one line: L1's own window included in the span              KILLED  115 rows wrong: the good logs read FAIL IP8 (true interval 10.0 s for D = 5 s)
+ M6  window off by one line: L2's own window left out of the span              KILLED  115 rows wrong: the good logs read FAIL IP8 (true interval 5.0 s for D = 10 s)
+ M7  the ratio=0 / missing-ratio guard removed                                  KILLED  the selftest crashes (TypeError on a missing ratio; with 0 the span would be judged at ~200 times its length): the ratio=0 and the missing-ratio injections
+ M8  the not-judged pairs not counted (skipped += 1 removed)                    KILLED  2 rows wrong: the ratio=0 and the missing-ratio injections require "N pair(s) NOT judged" with N > 0 (info_not " 0 pair(s) NOT judged")
+ M9  the guest D used as the interval again (the old rule): Tlo, Thi = D, D     KILLED  2 rows wrong: the varying-ratio PASS and the rounding-edge PASS read FAIL IP8 (this is the defect itself)
+ M10 HP8 mouse: the pt_unmount >= 1 condition dropped                           KILLED  1 row wrong: "a8 si but pt_unmount 0 in boot 1" must read HP8m NOT-REACHED, reads CONFIRMED
+ M11 HP8 mouse CONFIRMED on a8 si alone (M10 plus the never-unplugged branch removed) KILLED  the same row
+ M12 na accepted for every answer (check_answers)                               KILLED  1 row wrong: the check_answers row (a7 na, a1 na must be usage errors)
+ M13 a8 na treated as no (HP8m REFUTED)                                         KILLED  3 rows wrong: a8 na must read HP8m NOT-REACHED (the healthy log, the never-unplugged log, the a7 no log)
+ M14 the named risk R-USB-PTR-UNPLUG-BOARD missing from the a8 na text         KILLED  2 rows wrong: the a8 na rows check the risk name in the HP8m text (hkw)
+ M15 IP7b's 2 s gate and IP10b's 4 s gate read the guest D, IP8 the true interval SURVIVES  0 rows wrong. Why: every pair spans at least one 5 s guest window, so D >= 5, and a 5 s window at the highest ratio seen (129) is 3.9 real s: the
+                                                                                 2 s gate cannot differ; the 4 s gate differs only for a pair of ADJACENT lines at ratio > 125 with a parked report standing across exactly that pair. Not
+                                                                                 killed by an injection (that case would need a standing slot visible on one pair only, and a later pair of the same log judges it anyway). Reported, not hidden.
+
+Mutants 1-9 are on the interval; 10-14 on HP8 and the a8 answers. The corrected reader on the unmutated file: selftest 145 injections, 0 wrong, exit 0.

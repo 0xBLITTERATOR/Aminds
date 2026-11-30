@@ -1,0 +1,46 @@
+  STATUS lines 126 (t = 5..70, 5..145, 5..415 s), with the kb/pt/pd snapshot 126, without (torn or none) 0
+  RESETS 2 reset(s) followed (REWOUND lines), 3 segment(s), boot length 630 s
+  KB  rep=184 short=0 edge=184 fr=185 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=416195 wr=416470 rd=416470
+  PT  rep=1602 short=0 lost=0 fr=2266 floor=79413 stat=638 defer=0 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=69011 chg=723 lost=0 drop=0 hold=0 mount=7 unmount=6 unsup=0 named=7 other=2 map=1
+  RULE-L 9 windows up to the menu's opening: 0 violated
+  SWAPS Wb13_1.adf then Bubble Bobble.adf: requested, loaded, inserted and a guest reset after each, in order (2 request(s) in all)
+  INFORMATION: IP7b/IP8/IP10b read 3777 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span)
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 7
+  INFORMATION: 2 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: the pointer's speed: giusta (the CPI convention, R-USB-PTR-CPI: information, never a condition)
+  INFORMATION: rule L after 'menu opened' (never judged): 117 windows, worst lead_min_us -440
+BOOT 1 PASS
+  STATUS lines 75 (t = 5..375 s), with the kb/pt/pd snapshot 75, without (torn or none) 0
+  KB  rep=0 short=0 edge=0 fr=1 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=247310 wr=247790 rd=247790
+  PT  rep=0 short=0 lost=0 fr=0 floor=49065 stat=394 defer=0 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=48120 chg=0 lost=0 drop=0 hold=0 mount=1 unmount=0 unsup=0 named=1 other=2 map=1
+  PROBE drain slot, 70 windows (t >= 30): median 2517.3 cycles a line, median 668.8 cycles a call, max call 48246 cycles
+  INFORMATION: IP7b/IP8/IP10b read 2701 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span)
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 1
+BOOT 2 PASS
+HYPOTHESES
+  HP1 CONFIRMED   (boot 1) pt_prot ok 1, pt_rep 1602
+  HP2 CONFIRMED   (boot 1) rd=named at the first enumeration, no dev with vid 0x0738, no rdesc for it
+  HP3 CONFIRMED   (boot 1) pd_rep 69011 > 0 (the report length 9 is not in the epst record: see FORMAT_NOTES; read from the guest's behaviour)
+  HP4 CONFIRMED   (boot 1) his 'il joystick muove e spara si' and pd_chg 723
+  HP5 CONFIRMED   (boot 1) his 'il puntatore segue la mano si', the left and right buttons act
+  HP6 INFORMATION (boot 2) the drain with the mouse's floor flowing is 2517.3 cycles a line; against R0562's UART figure 3091.05, R0573's keyboard-wire figure 4341.0 (information, never a FAIL)
+  HP7 CONFIRMED   (boot 1) 9 windows up to menu opened, lead_min_us >= -5000, throttled 0
+  HP8j CONFIRMED   (boot 1) his a7 si, dm_orphan 0, pd_unmount 6
+  HP8m NOT-REACHED (boot 1) his a8 na (he did not do the step): the named risk R-USB-PTR-UNPLUG-BOARD: the mouse unplugged with a button held is proved on the PC only, for the converter part (N-5)
+  HP9 CONFIRMED   (boot 1) 2 rdesc interface(s) printed, the sum identity holds
+  HP10 NOT-REACHED (boot 1) information: read from the printed descriptors after the sitting (a host test walks them)
+S3B VERDICT PASS
+THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet_s3b.txt):
+  boot 1 PASS (his answers 1-12 included; the speed is information) and boot 2 valid ......... PASSES: the release goes on (P6)
+  boot 1 FAIL in a rule (named) ...................................................... DOES NOT PASS: the rule named, a corrective release
+  HP2 REFUTED (a dev record with vid 0x0738), whether or not a replug restores it ........ DOES NOT PASS (FAIL HP2): the next release decides
+  FP14 or FP15 (the named rule did not act: no rd=named, or a note ptt) ................. DOES NOT PASS (FAIL): a defect of the code
+  INVALID (no boot line, two banners, wrong banner or sha, late capture, joystick not plugged before power-up (his a1 or the log), mouse or joystick not moved (a11, a12), wrong diskette, no reset after a swap, a10 no) ... NOT a reading: repeated ONCE; the second time he is told
+  a no of his (a2-a9) with a healthy log ............................................... FAIL for 2-9 (a10 is INVALID)
+  N-5 (2026-11-30, spec section 21; his "a: correggo il lettore (Recommended)" and "b: accetto senza"): (1) IP7b, IP8 and IP10b read the TRUE interval between two lines (the sum of the windows'
+  guest seconds x 100 / ratio=), not the lines' guest t=; (2) HP8 is split: the joystick half (his a7) and the mouse half, CONFIRMED only with his a8 si AND pt_unmount >= 1 in boot 1;
+  (3) his a8 may be na: the mouse half is NOT-REACHED (never a FAIL, never an INVALID), the named risk R-USB-PTR-UNPLUG-BOARD; a8 si with the mouse never unplugged in the log is NOT-REACHED too

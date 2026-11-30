@@ -2,7 +2,7 @@
 """read_s3b.py - R0574's reader of the two S3b logs (specs/usb_mouse_joystick.md MJ-16.3, MJ-12.4, MJ-9.2, MJ-16.6, section 21 N-3; the criteria were written there BEFORE this script).
 
   python3 -I -B read_s3b.py --f r0574_s3b_f.log --p r0574_s3b_p.log --df0 <Spooky Town diskette name> --wb-disk <Workbench 1.3 diskette name> --game-disk <joystick title diskette name>
-                            --a1 si|no ... --a12 si|no [--velocita troppo-veloce|giusta|troppo-lenta] [--uart-drain <cycles a line>] [--kbd-drain <cycles a line>]
+                            --a1 si|no ... --a12 si|no (a8 alone may be na, N-5) [--velocita troppo-veloce|giusta|troppo-lenta] [--uart-drain <cycles a line>] [--kbd-drain <cycles a line>]
   python3 -I -B read_s3b.py --selftest
 
 Boot 1 (the F image) is read with his twelve answers (docs/gate3/run_sheet_s3b.txt), boot 2 (the P image, the core-0 probe) without. Either log may be given alone (INCOMPLETE then, never PASS).
@@ -60,6 +60,8 @@ REC_NOTE = re.compile(r"^\[USBH\] note t=\d+ what=(\w+) n=(\S+)")
 REC_GONE = re.compile(r"^\[USBH\] gone t=(\d+) slot=(\d+) reason=(\w+) ")
 YES, NO, NA = "si", "no", "na"
 CPRO = ("0079", "181c")
+CCK_HZ = 3546895    # AM_TIMING_CCK_HZ_PAL (include/aminds/am_timing.h:58): the Amiga colour clock, the unit of max_step_cck
+RISK_PTR_UNPLUG = "R-USB-PTR-UNPLUG-BOARD"
 COLD_MS = 2000      # the cold-plug cross-check's convention (MJ-16.3): not a measurement
 
 class Unreadable(Exception):
@@ -107,7 +109,7 @@ def parse_status(L):
         d["usb"] = None
         if u:
             d["usb"] = {"torn": u.group(1) is not None, "st": u.group(2), "stk": int(u.group(12)) if u.group(12) else None, "polls": int(u.group(10)) if u.group(10) else None}
-        for n in ("kbd_present", "kbd_bad_sync", "kbd_bad_frame", "kbd_seq_gaps", "kbd_host", "dm_opens", "dm_orphan", "kbd_packets", "wire_rd", "ratio", "lead_min_us", "late"):
+        for n in ("kbd_present", "kbd_bad_sync", "kbd_bad_frame", "kbd_seq_gaps", "kbd_host", "dm_opens", "dm_orphan", "kbd_packets", "wire_rd", "ratio", "max_step_cck", "lead_min_us", "late"):
             d[n] = tok(l, n)
         m2 = re.search(r" lead_min_us=(none|-?\d+)(?= |$)", l)
         d["lead"] = None if (not m2 or m2.group(1) == "none") else int(m2.group(1))
@@ -139,8 +141,8 @@ def ip1_sum(s):
     k, p, q = s["kb"], s["pt"], s["pd"]
     return k["fr"] + p["fr"] + p["floor"] + p["stat"] + p["mount"] + p["unmount"] + q["chg"] + q["mount"] + q["unmount"] + q["unsup"]
 
-def identities(S, why):
-    """Appends (name, label, text) to why for each violation."""
+def identities(S, why, pairinfo=None):
+    """Appends (name, label, text) to why for each violation. pairinfo (a dict, optional) receives the counts of the pairs IP7b/IP8/IP10b judged and did not judge (N-5)."""
     snap = [s for s in S if s["snap"]]
     first_line_of_boot = S[0]["i"] if S else None
     for s in S:
@@ -197,28 +199,60 @@ def identities(S, why):
                     why.append(("IP1c", L1["lbl"], "the sum of IP1's counters %d the same at %s and %s, but wr(%s) = %d, kb_wr(%s) = %d, 5 * sum = %d"
                                 % (ip1_sum(L1), L1["lbl"], L2["lbl"], L1["lbl"], L1["kb"]["wr"], L2["lbl"], L2["kb"]["kbwr"], 5 * ip1_sum(L2))))
                     break
-    # IP7b, IP8, IP10b: pairs of lines in ONE segment, the first line of a segment never an endpoint, D in the lines' own clock
+    # IP7b, IP8, IP10b: pairs of lines in ONE segment, the first line of a segment never an endpoint. N-5 (2026-11-30): the interval is the TRUE (real) time, NOT t(L2) - t(L1).
+    # t= on a status line is GUEST (machine) time; ratio= on each line is (guest ms / real ms) x 100 over the window that ENDS at that line (guest.c: d_cck = cck - mark_cck, d_t = now - mark_t,
+    # ratio = (d_cck * hz * 100 + den/2) / den; mark_* are set at the previous status line, at the start and at a rewind), so the real time of the window ending at line k is
+    # (t(k) - t(k-1)) * 100 / ratio(k) and the true interval from L1 to L2 is the sum over the lines k after L1 up to and including L2 (the window of L1 itself is before L1 and is not part of it).
+    # The margin is derived: (a) ratio is an INTEGER rounded to nearest, so the real ratio is in [r - 0.5, r + 0.5] and a window's real time is in [g*100/(r+0.5), g*100/(r-0.5)] (at most 0.5 percent
+    # of the window at ratio 100, 0.6 percent at 80), summed per window; (b) t= prints the threshold next_status, while d_cck is measured when the check fires, up to one loop step later: the
+    # overshoot of a line is below its own max_step_cck, so each window's guest time is the label difference +- (max_step_cck(k) + max_step_cck(k-1)) / CCK_HZ (a missing max_step_cck counts 0);
+    # (c) the old +-2 s of snapshot age (one publication period plus at most a poll interval, R0573 review_3 M5) is kept as it was. A ratio of 0 or a missing ratio on any line of the span: the
+    # pair is not judged (counted, printed as INFORMATION).
+    judged = skipped = 0
     segs = {}
-    for s in snap:
+    for s in S:
         segs.setdefault(s["seg"], []).append(s)
-    for g, lst in segs.items():
-        lst = [s for s in lst if not s["first_of_seg"]]
+    for g, full in segs.items():
+        pos = {id(s): n for n, s in enumerate(full)}
+        lo_c, hi_c, bad_c = [0.0], [0.0], [0]
+        for n in range(1, len(full)):
+            k, pv = full[n], full[n - 1]
+            gd, r = k["t"] - pv["t"], k["ratio"]
+            if not r or r <= 0:
+                lo_c.append(lo_c[-1]); hi_c.append(hi_c[-1]); bad_c.append(bad_c[-1] + 1)
+                continue
+            ov = ((k.get("max_step_cck") or 0) + (pv.get("max_step_cck") or 0)) / CCK_HZ
+            lo_c.append(lo_c[-1] + max(0.0, gd - ov) * 100.0 / (r + 0.5))
+            hi_c.append(hi_c[-1] + (gd + ov) * 100.0 / (r - 0.5 if r > 0.5 else 0.5))
+            bad_c.append(bad_c[-1])
+        lst = [s for s in full if s["snap"] and not s["first_of_seg"]]
         for a in range(len(lst)):
             for b in range(a + 1, len(lst)):
                 L1, L2 = lst[a], lst[b]
-                D = L2["t"] - L1["t"]
+                i1, i2 = pos[id(L1)], pos[id(L2)]
+                if bad_c[i2] - bad_c[i1]:
+                    skipped += 1
+                    continue
+                judged += 1
+                D = L2["t"] - L1["t"]                      # the guest's seconds, kept for the printed row
+                Tlo, Thi = lo_c[i2] - lo_c[i1], hi_c[i2] - hi_c[i1]    # the true interval's bounds, real seconds
+                span = "D = %d s guest, true interval %.1f..%.1f s real" % (D, Tlo, Thi)
                 p1, p2 = L1["pt"], L2["pt"]
                 if p1["mount"] == p2["mount"] and p1["mount"] - p1["unmount"] == 1 and p2["mount"] - p2["unmount"] == 1 and p1["unmount"] == p2["unmount"]:
-                    if D >= 2 and (p2["floor"] + p2["stat"]) <= (p1["floor"] + p1["stat"]):
-                        why.append(("IP7b", L1["lbl"], "pt_mount - pt_unmount == 1 on %s and %s (D %d s) but pt_floor + pt_stat did not grow: the mouse's duties are not running" % (L1["lbl"], L2["lbl"], D)))
-                    if D >= 4:
+                    if Tlo >= 2 and (p2["floor"] + p2["stat"]) <= (p1["floor"] + p1["stat"]):
+                        why.append(("IP7b", L1["lbl"], "pt_mount - pt_unmount == 1 on %s and %s (%s) but pt_floor + pt_stat did not grow: the mouse's duties are not running" % (L1["lbl"], L2["lbl"], span)))
+                    if Tlo >= 4:
                         df, ds = p2["floor"] - p1["floor"], p2["stat"] - p1["stat"]
-                        if df > 125 * (D + 2) + 1 or df < 100 * (D - 2):
-                            why.append(("IP8", L1["lbl"], "pt_floor grew %d in D = %d s (allowed %d..%d): FP7" % (df, D, int(100 * (D - 2)), 125 * (D + 2) + 1)))
-                        if ds > D + 3 or ds < D - 4:
-                            why.append(("IP8", L1["lbl"], "pt_stat grew %d in D = %d s (allowed %d..%d): FP8" % (ds, D, D - 4, D + 3)))
-                if D >= 4 and p1["park"] == p2["park"] and sgn32(p2["park"] - p2["unpark"] - p2["pdrop"]) > 0:
-                    why.append(("IP10b", L1["lbl"], "a report parked before %s and still standing at %s with no further park (%d s): the feed does not run or core 0 does not drain" % (L1["lbl"], L2["lbl"], D)))
+                        fmax, fmin = int(125 * (Thi + 2) + 1), int(100 * (Tlo - 2))
+                        if df > fmax or df < fmin:
+                            why.append(("IP8", L1["lbl"], "pt_floor grew %d in %s (allowed %d..%d): FP7" % (df, span, fmin, fmax)))
+                        smax, smin = int(Thi + 3), int(Tlo - 4)
+                        if ds > smax or ds < smin:
+                            why.append(("IP8", L1["lbl"], "pt_stat grew %d in %s (allowed %d..%d): FP8" % (ds, span, smin, smax)))
+                if Tlo >= 4 and p1["park"] == p2["park"] and sgn32(p2["park"] - p2["unpark"] - p2["pdrop"]) > 0:
+                    why.append(("IP10b", L1["lbl"], "a report parked before %s and still standing at %s with no further park (%s): the feed does not run or core 0 does not drain" % (L1["lbl"], L2["lbl"], span)))
+    if pairinfo is not None:
+        pairinfo["judged"], pairinfo["skipped"] = judged, skipped
     # R0573's I6 cross-check (guarded as R0573 Gate 3 did) for the keyboard
     last_change_t, prev, ch = None, None, []
     for s in snap:
@@ -449,7 +483,9 @@ def read_boot(path, boot, a):
     if stkmax is not None and stkmax > 4096:
         F("STACK", "stk %d > 4,096" % stkmax)
     idw = []
-    identities(S, idw)
+    pairinfo = {}
+    identities(S, idw, pairinfo)
+    info.append("INFORMATION: IP7b/IP8/IP10b read %d pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); %d pair(s) NOT judged (a ratio of 0 or none on a line of the span)" % (pairinfo.get("judged", 0), pairinfo.get("skipped", 0)))
     seen = set()
     for n, t, w in idw:
         key = (n, w[:40])
@@ -683,8 +719,19 @@ def read_boot(path, boot, a):
         ("REFUTED", "his 'il joystick muove e spara no' with the model's counters healthy: a finding for the title or the model") if A("a6") == NO else ("NOT-REACHED", "no answer or pd_chg 0")
     hk["HP5"] = ("CONFIRMED", "his 'il puntatore segue la mano si', the left and right buttons act") if A("a2") == YES and A("a3") == YES and A("a4") == YES else \
         ("REFUTED", "one of his pointer answers is no") if NO in (A("a2"), A("a3"), A("a4"), A("a5")) else ("NOT-REACHED", "no answer")
-    hk["HP8"] = ("CONFIRMED", "his a7 and a8 si, dm_orphan 0, pt_unmount %d pd_unmount %d" % (pt["unmount"], pd["unmount"])) if snap and A("a7") == YES and A("a8") == YES and not (last["dm_orphan"] or 0) else \
-        ("REFUTED", "a direction or a button stayed down after an unplug (his a7 or a8 no)") if NO in (A("a7"), A("a8")) else ("NOT-REACHED", "no answer")
+    # HP8 is split (spec section 21 N-5, 2026-11-30): the joystick half (his a7) and the mouse half (his a8 AND a mouse unplug in the log: pt_unmount >= 1 in this boot)
+    hk["HP8j"] = ("CONFIRMED", "his a7 si, dm_orphan 0, pd_unmount %d" % pd["unmount"]) if snap and A("a7") == YES and not (last["dm_orphan"] or 0) else \
+        ("REFUTED", "a direction stayed down after the joystick's unplug (his a7 no)") if A("a7") == NO else ("NOT-REACHED", "no answer")
+    if snap and A("a8") == NO:
+        hk["HP8m"] = ("REFUTED", "a button stayed down after the mouse's unplug (his a8 no)")
+    elif A("a8") == NA:
+        hk["HP8m"] = ("NOT-REACHED", "his a8 na (he did not do the step): the named risk %s: the mouse unplugged with a button held is proved on the PC only, for the converter part (N-5)" % RISK_PTR_UNPLUG)
+    elif snap and A("a8") == YES and pt["unmount"] >= 1 and not (last["dm_orphan"] or 0):
+        hk["HP8m"] = ("CONFIRMED", "his a8 si, dm_orphan 0, pt_unmount %d (the mouse was unplugged in the log)" % pt["unmount"])
+    elif snap and A("a8") == YES and pt["unmount"] < 1:
+        hk["HP8m"] = ("NOT-REACHED", "the mouse was never unplugged in the log (pt_unmount %d): his a8 si has nothing to confirm; the named risk %s" % (pt["unmount"], RISK_PTR_UNPLUG))
+    else:
+        hk["HP8m"] = ("NOT-REACHED", "no answer")
     if a.get("velocita"):
         info.append("INFORMATION: the pointer's speed: %s (the CPI convention, R-USB-PTR-CPI: information, never a condition)" % a["velocita"])
     if last is not None and mopen is not None:
@@ -725,7 +772,8 @@ def parse_answers(ns):
     return ans
 
 def check_answers(ans):
-    return ["--%s must be si or no" % k for k in ["a%d" % n for n in range(1, 13)] if ans.get(k) not in (YES, NO)]
+    """N-5: only a8 (the mouse unplugged with a button held) may be na (he did not do the step, his "b: accetto senza"); every other answer is si or no"""
+    return ["--%s must be si or no%s" % (k, " or na" if k == "a8" else "") for k in ["a%d" % n for n in range(1, 13)] if ans.get(k) not in ((YES, NO, NA) if k == "a8" else (YES, NO))]
 
 TABLE = """THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet_s3b.txt):
   boot 1 PASS (his answers 1-12 included; the speed is information) and boot 2 valid ......... PASSES: the release goes on (P6)
@@ -733,7 +781,10 @@ TABLE = """THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet_s
   HP2 REFUTED (a dev record with vid 0x0738), whether or not a replug restores it ........ DOES NOT PASS (FAIL HP2): the next release decides
   FP14 or FP15 (the named rule did not act: no rd=named, or a note ptt) ................. DOES NOT PASS (FAIL): a defect of the code
   INVALID (no boot line, two banners, wrong banner or sha, late capture, joystick not plugged before power-up (his a1 or the log), mouse or joystick not moved (a11, a12), wrong diskette, no reset after a swap, a10 no) ... NOT a reading: repeated ONCE; the second time he is told
-  a no of his (a2-a9) with a healthy log ............................................... FAIL for 2-9 (a10 is INVALID)"""
+  a no of his (a2-a9) with a healthy log ............................................... FAIL for 2-9 (a10 is INVALID)
+  N-5 (2026-11-30, spec section 21; his "a: correggo il lettore (Recommended)" and "b: accetto senza"): (1) IP7b, IP8 and IP10b read the TRUE interval between two lines (the sum of the windows'
+  guest seconds x 100 / ratio=), not the lines' guest t=; (2) HP8 is split: the joystick half (his a7) and the mouse half, CONFIRMED only with his a8 si AND pt_unmount >= 1 in boot 1;
+  (3) his a8 may be na: the mouse half is NOT-REACHED (never a FAIL, never an INVALID), the named risk R-USB-PTR-UNPLUG-BOARD; a8 si with the mouse never unplugged in the log is NOT-REACHED too"""
 
 def run(paths, a, out=print):
     res = {}
@@ -748,7 +799,7 @@ def run(paths, a, out=print):
             out("  " + i)
         out("BOOT %d %s%s" % (b, v["st"], "" if v["st"] == "PASS" else " (%s: %s)" % (v["cause"], v["why"])))
     out("HYPOTHESES")
-    for k in ["HP%d" % n for n in range(1, 11)]:
+    for k in ["HP1", "HP2", "HP3", "HP4", "HP5", "HP6", "HP7", "HP8j", "HP8m", "HP9", "HP10"]:
         got = [(b, res[b][2][k]) for b in sorted(res) if k in res[b][2] and (k != "HP6" or b == 2)]
         best = None
         for b, (s, w) in got:
