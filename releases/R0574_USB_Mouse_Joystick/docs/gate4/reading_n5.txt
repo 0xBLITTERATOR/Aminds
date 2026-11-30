@@ -5,7 +5,7 @@
   PD  rep=69011 chg=723 lost=0 drop=0 hold=0 mount=7 unmount=6 unsup=0 named=7 other=2 map=1
   RULE-L 9 windows up to the menu's opening: 0 violated
   SWAPS Wb13_1.adf then Bubble Bobble.adf: requested, loaded, inserted and a guest reset after each, in order (2 request(s) in all)
-  INFORMATION: IP7b/IP8/IP10b read 3777 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span)
+  INFORMATION: IP7b/IP8/IP10b read 3777 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
   INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
   INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 7
   INFORMATION: 2 guest reset(s) read from the REWOUND lines (guest.c:1202)
@@ -17,7 +17,7 @@ BOOT 1 PASS
   PT  rep=0 short=0 lost=0 fr=0 floor=49065 stat=394 defer=0 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
   PD  rep=48120 chg=0 lost=0 drop=0 hold=0 mount=1 unmount=0 unsup=0 named=1 other=2 map=1
   PROBE drain slot, 70 windows (t >= 30): median 2517.3 cycles a line, median 668.8 cycles a call, max call 48246 cycles
-  INFORMATION: IP7b/IP8/IP10b read 2701 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span)
+  INFORMATION: IP7b/IP8/IP10b read 2701 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
   INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
   INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 1
 BOOT 2 PASS

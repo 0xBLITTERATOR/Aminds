@@ -77,6 +77,13 @@ def rdesc_lines(slot, ifn, ln, seed, t_ms, with_t=True, defect=None):
         recs = recs + ["[USBH] rdesc %sslot=%d if=%d off=%d len=%d hex=%s #99" % ("t=%d " % t_ms if with_t else "", slot, ifn, 16 * nrec, ln, "00" * 16)]
     return out + recs
 
+def _cut(t0, t1, pauses):
+    """[(u0, u1), ...]: the interval t0..t1 without the pauses (a counter that stops for a while and goes on: no counter ever goes down)"""
+    out = [(t0, t1)]
+    for a, b in pauses:
+        out = [piece for u0, u1 in out for piece in ((u0, min(u1, a)), (max(u0, b), u1)) if piece[1] > piece[0]]
+    return out
+
 def timeline(boot, opt):
     """the model of a good boot and the lines (time, text) printed between status lines"""
     m = Model()
@@ -166,13 +173,20 @@ def timeline(boot, opt):
         stop = min(t1, ff) if ff is not None and t0 < ff else t1
         if ff is not None and t0 >= ff:
             stop = t0
-        m.rate(t0, stop, "pt_floor", fr)
+        for u0, u1 in _cut(t0, stop, opt.get("floor_pause", [])):
+            m.rate(u0, u1, "pt_floor", fr)
         sf = opt.get("stat_freeze_from")
         stop2 = min(t1, sf) if sf is not None and t0 < sf else t1
         if sf is not None and t0 >= sf:
             stop2 = t0
-        m.rate(t0, stop2, "pt_stat", 1)
+        for u0, u1 in _cut(t0, stop2, opt.get("stat_pause", [])):
+            m.rate(u0, u1, "pt_stat", 1)
     mouse_runs(2.5, mouse_stop)
+    # N-5 (review 3, 4): a one-off step of the counters at a REAL time, to put a bound's edge on an integer count: stat_adj / floor_adj = [(real_s, +-count), ...]
+    for t_, d_ in opt.get("stat_adj", []):
+        m.add(t_, "c", pt_stat=d_)
+    for t_, d_ in opt.get("floor_adj", []):
+        m.add(t_, "c", pt_floor=d_)
     if opt.get("rep_stuck"):
         pass
     if pad_ok and not opt.get("nopad") and not opt.get("ptt_state2"):
@@ -576,6 +590,26 @@ def cases():
     case("N-5", "a ratio=0 line inside a span (t=50, boot 2): the pairs across it are not judged, counted, no crash: PASS", 2, lambda: (good(2, ratio={50: 0}), None), st="PASS", info=["NOT judged"], info_not=[" 0 pair(s) NOT judged"])
     case("N-5", "a ratio= token missing on one line (t=50, boot 2): the same, not judged, PASS", 2, lambda: (good(2, edit=lambda L: [_st(l, lambda x: x.replace(" ratio=100 ", " ", 1), 50, 51) for l in L]), None), st="PASS", info_not=[" 0 pair(s) NOT judged"])
     case("N-5", "a ratio=0 line AND the floor frozen over the whole boot: the pairs not spanning the ratio=0 line are still judged: FAIL IP8", 2, lambda: (good(2, ratio={50: 0}, floor_freeze_from=20), None), st="FAIL", causes={"IP8"})
+    # ---- N-5 review (blind_review_n5.md, conditions 3 and 4, notes 2 and 8): the margins are not too wide, a missing status line is not judged, the minima round up
+    W = dict(warp=warp_ratio)
+    case("N-5", "ratio 80..129 and the floor at 128 a REAL second (too fast: over the 125): FAIL IP8 (kills the maximum 125 -> 130)", 2, lambda: (good(2, floor_rate=128, **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129 and the floor at 126.1 a real second (0.9 percent over: the rounding margin of 0.5 allows 125.8, a margin of 1.0 would allow 126.45): FAIL IP8 (kills the rounding margin 0.5 -> 1.0)", 2, lambda: (good(2, floor_rate=126.1, **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129 and the floor at 97.5 a real second (2.5 percent under the 100 minimum): FAIL IP8 (kills the minimum 100 -> 95)", 2, lambda: (good(2, floor_rate=97.5, **W), None), st="FAIL", causes={"IP8"})
+    # the edges on the integer count: the first one that fails is one count past the bound, the one before it passes (found by scanning the model; deterministic; synthetic, not from the board's logs)
+    case("N-5", "ratio 80..129, pt_stat 1 count over the bound (2 extra counts at real 60 s): FAIL IP8 (kills pt_stat's +3 -> +4)", 2, lambda: (good(2, stat_adj=[(60.0, 2)], **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129, pt_stat 1 extra count at real 60 s: PASS (the edge, one count inside)", 2, lambda: (good(2, stat_adj=[(60.0, 1)], **W), None), st="PASS")
+    case("N-5", "ratio 80..129, pt_stat stopped for 1.6 s at real 60 s (1 count under the bound): FAIL IP8 (kills pt_stat's -4 -> -5 and smin - 1)", 2, lambda: (good(2, stat_pause=[(60.0, 61.6)], **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129, pt_stat stopped for 1.55 s at real 60 s: PASS (the edge, one count inside)", 2, lambda: (good(2, stat_pause=[(60.0, 61.55)], **W), None), st="PASS")
+    case("N-5", "ratio 80..129, pt_floor stopped for 1.7 s at real 60 s (1 count under the bound): FAIL IP8 (kills the snapshot age 2 s -> 3 s)", 2, lambda: (good(2, floor_pause=[(60.0, 61.7)], **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "ratio 80..129, pt_floor stopped for 1.696 s at real 60 s: PASS (the edge, one count inside)", 2, lambda: (good(2, floor_pause=[(60.0, 61.696)], **W), None), st="PASS")
+    case("N-5", "ratio 80..129, pt_floor 69 extra counts at real 60 s (1 count over the upper bound): FAIL IP8 (kills the snapshot age 2 s -> 3 s on the upper side)", 2, lambda: (good(2, floor_adj=[(60.0, 69)], **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "a status line MISSING (t=50, the ratios 95/80/115 around it): the pairs across the step t(k) - t(k-1) = 10 are NOT judged and counted, no false FAIL: PASS (the reader without the guard FAILs IP8 here)", 2,
+         lambda: (good(2, edit=lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")], **W), None), st="PASS", info=["of them across such a step"], info_not=[" 0 of them across such a step"])
+    case("N-5", "a status line missing (t=50) AND the floor frozen from real 20 s: the pairs not across the step are still judged: FAIL IP8", 2,
+         lambda: (good(2, edit=lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")], floor_freeze_from=20, **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "a8 si, the mouse unplugged in the log (pt_unmount 1) and dm_orphan 1: FAIL ORPHAN, HP8 mouse REFUTED (consistent, not 'no answer')", 1, lambda: (good(1, orphan=1), A()), st="FAIL", causes={"ORPHAN"}, hk={"HP8m": "REFUTED"}, hkw={"HP8m": "dm_orphan 1"})
+    case("N-5", "a8 na but the log shows a mouse unplug (pt_unmount 1): PASS, an INFORMATION line says so, HP8 mouse NOT-REACHED", 1, lambda: (good(1), A(a8="na")), st="PASS", hk={"HP8m": "NOT-REACHED"}, info=["the log shows a mouse unplug"])
+    case("N-5", "a8 na and the mouse never unplugged in the log: no such INFORMATION line", 1, lambda: (good(1, mouse_nounplug=1), A(a8="na")), st="PASS", info_not=["the log shows a mouse unplug"])
     case("N-5", "a8 na (his 'b: accetto senza'), the log healthy: PASS, HP8 mouse NOT-REACHED with the named risk, the joystick half CONFIRMED", 1, lambda: (good(1), A(a8="na")), st="PASS",
          hk={"HP8m": "NOT-REACHED", "HP8j": "CONFIRMED"}, hkw={"HP8m": "R-USB-PTR-UNPLUG-BOARD"})
     case("N-5", "a8 na and a mouse never unplugged in the log (his real sitting): PASS, HP8 mouse NOT-REACHED", 1, lambda: (good(1, mouse_nounplug=1), A(a8="na")), st="PASS", hk={"HP8m": "NOT-REACHED", "HP8j": "CONFIRMED"}, hkw={"HP8m": "R-USB-PTR-UNPLUG-BOARD"})

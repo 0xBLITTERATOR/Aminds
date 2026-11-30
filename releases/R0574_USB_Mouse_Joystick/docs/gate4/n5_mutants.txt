@@ -26,3 +26,29 @@ BEFORE THE MUTANTS: the old reader (HEAD's read_s3b.py, before N-5) against the 
                                                                                  killed by an injection (that case would need a standing slot visible on one pair only, and a later pair of the same log judges it anyway). Reported, not hidden.
 
 Mutants 1-9 are on the interval; 10-14 on HP8 and the a8 answers. The corrected reader on the unmutated file: selftest 145 injections, 0 wrong, exit 0.
+
+==== N-5 REVIEW ROUND (2026-11-30; docs/gate4/blind_review_n5.md conditions 3 and 4, notes 1, 2, 8; answers in docs/gate4/response_n5.md) ====
+The conventions are NOT changed (125, 100, 2 s, +3, -4). New injections (inject_s3b.py, boot 2, warp_ratio 80..129): the floor at 128 / 126.1 / 97.5 a real second; pt_stat +2 counts and a pause of 1.6 s (and the
+one-count-inside neighbours 1 count / 1.55 s, which PASS); pt_floor a pause of 1.7 s, +69 counts (and 1.696 s, which PASSes); a status line missing (t=50), alone and with the floor frozen; HP8m REFUTED on
+a8 si + unmount + orphan; the a8 na INFORMATION line with and without a mouse unplug in the log. The edges (+2, 1.6 s, 1.7 s, +69) were found by scanning the model for the first count that fails: the one before
+passes, so each edge is one integer count wide (synthetic and deterministic, not read from the board's logs). Selftest: 160 injections, 0 wrong. Mutants applied by exact substitution to the text of read_s3b.py
+in memory (tmp/mut.py, not committed), the selftest rerun for each; "wrong" = rows of the selftest that turn wrong:
+
+ #    mutant                                                          killed? by which new injection(s)
+ R1   rounding margin 0.5 -> 1.0 (both bounds)                        KILLED 4 wrong: the floor at 126.1 (the unmutated bound fails at 125.82, the mutant only at 126.45), the stat pause 1.6, the floor pause 1.7 and the stat edge
+ R2   floor maximum 125 -> 130                                        KILLED 3 wrong: the floor at 128 (a real second), the floor at 126.1, the floor +69
+ R3   floor minimum 100 -> 95                                         KILLED 2 wrong: the floor at 97.5, the floor pause 1.7. NOT argued as equivalent: the 100 is the convention, the band between 95 and 100 is ONLY 5 percent, an
+                                                                      under-rate of 2.5 percent is a real fault class of FP7 (a deferred floor), and it is injected
+ R4   pt_stat maximum +3 -> +4                                        KILLED 1 wrong: pt_stat +2 counts at real 60 s
+ R5   pt_stat minimum -4 -> -5                                        KILLED 1 wrong: pt_stat paused 1.6 s
+ R6   smin - 1 (after ceil)                                           KILLED 1 wrong: the same pause (smin - 1 is the same bound as -5 on an integer count)
+ R7   snapshot age 2 s -> 3 s (floor bounds, both sides)              KILLED 3 wrong: the floor pause 1.7 (lower side), the floor +69 counts (upper side), the 126.1 over-rate
+ R8   floor minimum - 1                                               KILLED 1 wrong: the floor pause 1.7
+ R9   M3 again: the rounding margin removed                           KILLED 3 wrong: the rounding-edge PASS case and the two one-count-inside PASS neighbours
+ R10  ceil -> int for fmin / for smin (Note 2, round down)            KILLED 1 wrong each: the floor pause 1.7 / the stat pause 1.6
+ R11  smin + 1 (too tight)                                            KILLED 1 wrong: the stat pause 1.55 (PASS neighbour)
+ R12  the step guard (t(k) - t(k-1) != 5 s: not judged) removed        KILLED 1 wrong: the missing status line (t=50) reads FAIL IP8 without the guard: the ratios are 95, 80 (the lost line), 115; the true windows are 6.25 + 4.35 = 10.6 real s,
+                                                                      the reader would apply ratio 115 to 10 guest s = 8.7 real s, underestimating the interval by about 1.9 s, so the floor's upper bound is crossed
+ R13  the pairs across the step not counted                           KILLED 1 wrong: the same case requires "N of them across such a step" with N > 0
+The rounding direction of the bounds (Note 2): the lower bounds (fmin, smin) now round UP with math.ceil, because an integer count below the real bound is below it; the upper bounds (fmax = int(125 (Thi + 2) + 1),
+smax = int(Thi + 3)) round DOWN with int on positive numbers, which is the correct direction (a count above the floor of the bound is above the bound; the "+ 1" in fmax is one count granted on purpose).
