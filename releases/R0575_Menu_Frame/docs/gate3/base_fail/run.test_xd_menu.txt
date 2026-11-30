@@ -1,0 +1,55 @@
+--- T-XD-KEYS: F1-F4 select a tab after the first view only; the codes are the Amiga raw codes 0x50-0x53
+--- T-XD-KEYS: a place past the count is clamped; an empty catalogue gives cursor 0
+--- T-XD-KEYS: the tab change clears the status (and only the tab change)
+--- T-XD-KEYS: the open resets the tab to 0 every time
+--- T-XD-KEYS: Up/Down/Left/Right/Return on a tab that is not connected change nothing
+--- T-XD-KEYS: the request word carries the tab's unit and the cursor's entry, in one store
+--- T-XD-KEYS: no key while INSERTING changes the tab (F1-F4 ignored); a second Return is not posted
+--- T-XD-KEYS: with the menu CLOSED F1-F4 pass to the guest (the filter's identity for a MAKE)
+--- T-XD-KEYS: while OPEN no key reaches the guest (the filter returns 0 for F1-F4 too)
+--- T-XD-KEYS: owner tags - a [driver] member is never written by the host group
+--- T-XD-KEYS: the outcome word (seq << 16) | (aux << 8) | outcome, in one store; unit 0's equals R0564's
+--- T-XD-ROWS: the tab row, literal (spec 2.1): every selected tab, the light forms 0x01-0x06, unconnected '  '
+  [FAIL] the position 5/12 ends at cell 76 for the selected connected tab ('     5/1')  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:407)
+  [FAIL] an empty catalogue: 0/0 ending at cell 76  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:415)
+  [FAIL] 256/256 in cells 70..76  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:419)
+--- T-XD-ROWS: every drive row (spec 2.3), literal
+--- T-XD-ROWS: the "(in DFk)" mark (spec 2.5), literal
+--- T-XD-ROWS: the cut, with and without the mark (substitute the last name cell, the mark kept)
+  [FAIL] a 100-char name with the mark: 65 name cells, the substitute at cell 67, the mark at 68..77  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:466)
+  [FAIL] without the mark: 75 name cells, the substitute at cell 77 (R0569's cut at 78 cells)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:470)
+--- T-XD-ROWS: every status text of 2.6 (literal), on the request's tab, and blank elsewhere
+--- T-XD-ROWS: the help row, 72 cells (spec 2.7)
+--- T-XD-ROWS: rows 2 and 13 are separators; the span is (0, 0) on every row but row 0
+--- T-XD-ROWS: the tab change clears the status end to end (real dm_key, then the composer)
+--- T-XD-ROWS: fuzz - 1,000 seeded random states, every row exactly 80 cells and equal to the oracle
+  fuzz 3 tab 0 ru 3 st 0 ans 3 aux 1: attr 0/0 span 0,11/0,11
+    composer vs oracle row 0:
+      got ' F1 DF0 ~~  F2 DF1 ~~  F3 DF2     F4 DF3                                  10/11 '
+      want ' F1 DF0 ~~  F2 DF1 ~~  F3 DF2     F4 DF3                                10/11   '
+  fuzz 4 tab 0 ru 0 st 4 ans 2 aux 0: attr 0/0 span 0,11/0,11
+    composer vs oracle row 0:
+      got ' F1 DF0 ~~  F2 DF1 ~~  F3 DF2 ~~  F4 DF3                                    3/9 '
+      want ' F1 DF0 ~~  F2 DF1 ~~  F3 DF2 ~~  F4 DF3                                  3/9   '
+  fuzz 5 tab 1 ru 1 st 0 ans 3 aux 2: attr 0/0 span 11,22/11,22
+    composer vs oracle row 0:
+      got ' F1 DF0 ~~  F2 DF1 ~~  F3 DF2 ~~  F4 DF3 ~~                                 4/5 '
+      want ' F1 DF0 ~~  F2 DF1 ~~  F3 DF2 ~~  F4 DF3 ~~                               4/5   '
+  [FAIL] all 1,000 x 16 rows equal the oracle (649 differ)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:562)
+--- T-XD-IDENT: rows 1-14 of tab DF0 with an empty other-tab view equal R0569's composer cell for cell (the declared differences excepted)
+  L 63 drive 0 st 0 out 0 busy 1 cur 0 row 1
+    xd vs r0569 row 1:
+      got 'DF0: empty - `ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38= is being inserted'
+      want 'DF0: empty - `ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38= is being inserted'
+  L 63 drive 0 st 0 out 0 busy 1 cur 1 row 1
+    xd vs r0569 row 1:
+      got 'DF0: empty - HMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz% is being inserted'
+      want 'DF0: empty - HMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz% is being inserted'
+  L 63 drive 0 st 0 out 0 busy 1 cur 2 row 1
+    xd vs r0569 row 1:
+      got 'DF0: empty - oty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGL is being inserted'
+      want 'DF0: empty - oty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGL is being inserted'
+  [FAIL] rows 1-14 equal R0569's in 612360 cases (129884 differ)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0572_External_Drives_Menu/tests/host/test_xd_menu.c:604)
+--- T-XD-IDENT: a name byte below 0x20 reaches the cell as 0x7F (spec 8.2); printable bytes are equal cell for cell
+R0572 T-XD-KEYS, T-XD-ROWS, T-XD-IDENT: 187 checks, 180 PASS, 7 FAIL
+[FAIL] R0572 T-XD-KEYS, T-XD-ROWS, T-XD-IDENT

@@ -70,6 +70,12 @@ if f in V.R0574_DECLARED:
     _u = V.undo_r0574(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0574's declared patch is missing, differs from its pin or does not reverse-apply" % f)
     else: c = _u.decode("utf-8").split("\n")
+# [Amended by ADR-0086 A5 (R0575), RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"); spec menu_frame.txt 13.0: the EIGHTEENTH LAYER, the very first - R0575's pinned declared patches of am_fb_rpi4.c and .h (the panel's
+#  constants and the frame's draw, not under an option) come off before R0573's (tests/r0542_frozen_view.py's R0575_DECLARED). Found by R0575's verify script steps. Nothing else about the row changes.]
+if f in V.R0575_DECLARED:
+    _w = V.undo_r0575(".", f, "\n".join(c).encode("utf-8"))
+    if _w is None: bad.append("%s: R0575's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _w.decode("utf-8").split("\n")
 if f in V.R0573_DECLARED:
     _u = V.undo_r0573(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0573's declared patch is missing, differs from its pin or does not reverse-apply" % f)

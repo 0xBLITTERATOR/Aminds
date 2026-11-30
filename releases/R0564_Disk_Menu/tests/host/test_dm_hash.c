@@ -36,7 +36,7 @@ static unsigned run(int open, rec_t *out)
     s = am_fb_rpi4_sink(&fb);
     memset(&g_p, 0, sizeof g_p);
     am_fb_rpi4_panel_attach(&fb, &g_p, &s);
-    if (open) { char cells[80]; unsigned r; memset(cells, 'M', 80); am_fb_panel_show(&g_p); for (r = 0; r < 16u; r++) am_fb_panel_set_row(&g_p, r, cells, 0u); (void)am_fb_panel_render(&g_p); }
+    if (open) { char cells[AM_FB_PANEL_COLS]; unsigned r; memset(cells, 'M', AM_FB_PANEL_COLS);   /* R0575 (ADR-0086 A5.4): was cells[80], memset 80 */ am_fb_panel_show(&g_p); for (r = 0; r < 16u; r++) am_fb_panel_set_row(&g_p, r, cells, 0u); (void)am_fb_panel_render(&g_p); }
     am_fb_rpi4_panel_latch(&fb);
     if (open && s.on_line != fb.panel_line_open) { printf("  [FAIL] the sink was not switched to the panel's function\n"); return 0; }
     g_n = 0;

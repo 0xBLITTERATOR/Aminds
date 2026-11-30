@@ -1,0 +1,8 @@
+=== R0569 T-LN-SWAP (the F image's path, Francesco's long names) ===
+--- a. the card of the three titles' kind: Altered Beast Disk 1 and 2 are catalogue entries
+--- b. Return on Disk 1: the load is asked for the full name; Inserting is drawn cut as R0564 cuts it
+  [FAIL] the status row: Inserting + the name cut after 67 bytes + the substitute in cell 77 (the 71-character name is four cells too wide for 78)  (line 59)
+--- c. the drive row reads the whole name once it is in (5 + 71 = 76 cells)
+--- d. the power-on diskette: 71 and 255 characters CATALOGUED, 256 FOREIGN with the print
+T-LN-SWAP: 20 checks, 1 FAIL
+[FAIL] T-LN-SWAP

@@ -48,8 +48,10 @@
 
 /* The panel's grid (ADR-0086 D3.3, D4.4, Question 4 (a)). main.c ties these to
  * am_fb_rpi4.h's AM_FB_PANEL_* with one _Static_assert (spec C-11). */
-#define AM_DM_COLS               80u   /* 640 / 8 */
+#define AM_DM_COLS               78u   /* 624 / 8 (R0575, ADR-0086 A5.4: the panel's text grid; was 80, 640 / 8) */
 #define AM_DM_ROWS               16u   /* 256 / 16 */
+#define AM_DM_COUNT_LAST         (AM_DM_COLS - 2u)   /* R0575 (A5.4): the cell the position count a/b ends at (was the literal 78 of 80: the cell left of the last) */
+_Static_assert(AM_DM_COUNT_LAST == AM_DM_COLS - 2u && AM_DM_COLS == 78u && AM_DM_COUNT_LAST == 76u, "R0575 A5.4: the menu's grid is 78 cells and the count ends at cell 76");
 #define AM_DM_PAGE               10u   /* 16 - (title + drive + 2 rules + status + help) */
 #define AM_DM_NAME_COL           2u    /* the list row's first name cell; cells 0-1 are the cursor margin */
 /* ADR-0084's longest legitimate gap in core 2's consumption, 4 fields
@@ -203,7 +205,7 @@ typedef struct { const char *(*entry)(void *ctx, unsigned index); void *ctx; con
 /* The cell written where a name too wide for its row is cut (spec 6.1): a byte outside 0x20..0x7E, which the
  * renderer draws as the substitute glyph (ADR-0086 D5.1). */
 #define AM_DM_CELL_CUT  0x7Fu
-/* Composes text row `row` (0..15) of the panel into out[80] (ASCII and bytes >= 0x80 as they are; the renderer maps what
+/* Composes text row `row` (0..15) of the panel into out[AM_DM_COLS] (ASCII and bytes >= 0x80 as they are; the renderer maps what
  * is outside 0x20..0x7E to the substitute glyph) and returns the row's attribute. hv: the host half (state, status,
  * cursor), v: the view, n: the catalogue's names as the driver reads them. `answered` (C-1, ADR D3.4): the outcome that
  * answers the posted request (am_disk_menu_drv_answered), or AM_DM_OUT_NONE. When it is not NONE it OVERRIDES hv->status
@@ -214,7 +216,7 @@ typedef struct { const char *(*entry)(void *ctx, unsigned index); void *ctx; con
  * cursor bar's colours - and composes the tab row, the drive row of the selected tab, the marks and the per-drive statuses. */
 typedef struct { uint8_t c0; uint8_t c1; } am_dm_span_t;
 unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered, unsigned aux,
-                        const am_dm_names_t *n, unsigned row, char out[80], am_dm_span_t *span);
+                        const am_dm_names_t *n, unsigned row, char out[AM_DM_COLS], am_dm_span_t *span);
 /* The light's forms (A3.8-A3.10; spec 6.3, 6.4) and THE FORM FUNCTION, in the [pure] group (reads no member, calls nothing): OFF when the motor latch is
  * 0; LIT when it is 1 and the drive was not written within W = 8 x 71,051 colour clocks (a stamp of 0 or of the future is not written); WRITE when it was,
  * at phase (fields >> 2) & 1 == 1, else LIT. */
@@ -225,7 +227,7 @@ unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm
 unsigned am_dm_light_form(unsigned motor, uint64_t last_write_cck, uint64_t now_cck, uint32_t fields);
 #else
 unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered,
-                        const am_dm_names_t *n, unsigned row, char out[80]);
+                        const am_dm_names_t *n, unsigned row, char out[AM_DM_COLS]);
 #endif
 
 #endif /* AMINDS_AM_DISK_MENU_H */

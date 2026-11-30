@@ -1,0 +1,6 @@
+=== build_images_r0575.sh from 3d52da26aaed; SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0575-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817, ELF 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008)
+  [PASS] r0575-f: ext-drives=on, disk-menu=on, disk=Wb13_1.adf in the image and the configure log
+  [PASS] r0575-f: tools/check_rpi4_boot_image.sh (43 PASS)
+  r0575-f: 993420 bytes; SHA256SUMS: 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817  kernel8-r0575-f.img;46f3d0e3bc532f734980cfb20327c8c8d189d8e582a588042f866b026bb17b1c  config.txt;
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0575-g5-identity; nothing written to the delivery directory)

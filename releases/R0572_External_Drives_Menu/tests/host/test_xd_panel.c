@@ -31,20 +31,34 @@ static const char *entry(void *ctx, unsigned i) { (void)ctx; return g_names[i % 
 static am_dm_names_t g_n = { entry, NULL, "Foreign_power_on.adf" };
 
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; size_t i; for (i = 0; i < n; i++) { h ^= p[i]; h *= 1099511628211ull; } return h; }
+/* R0575 (ADR-0086 A5; spec 13.0): rowpix(r) is the first pixel of text row r's TEXT REGION: in the new panel the grid starts at column AM_FB_PANEL_PAD of index row TEXT_IDX0 + 8r (the frame and the margin
+ * are not text); the base build's header has no such constants. Was: g_p.buf[back] + r * ROWPX * W (the old panel: text from column 0 of index row 8r). The hashes below fold the 8 index rows of
+ * the 78-cell text region, so the two builds agree iff their text pixels agree (spec 12.2). */
+#ifdef R0572_BASE
 static const uint8_t *rowpix(unsigned r) { return g_p.buf[g_p.back & 1u] + (size_t)r * AM_FB_PANEL_ROWPX * AM_FB_PANEL_W; }
+#else
+static const uint8_t *rowpix(unsigned r) { return g_p.buf[g_p.back & 1u] + (size_t)(AM_FB_PANEL_TEXT_IDX0 + r * AM_FB_PANEL_ROWPX) * AM_FB_PANEL_W + AM_FB_PANEL_PAD; }
+#endif
+static uint64_t row_hash(unsigned r)
+{
+    uint64_t h = 1469598103934665603ull;
+    unsigned ir;
+    for (ir = 0; ir < AM_FB_PANEL_ROWPX; ir++) { h ^= fnv(rowpix(r) + (size_t)ir * AM_FB_PANEL_W, 78u * AM_FB_PANEL_CELL_W); h *= 1099511628211ull; }
+    return h;
+}
 static void fresh_panel(void) { memset(&g_p, 0, sizeof g_p); am_fb_panel_show(&g_p); }
 
 #ifdef R0572_BASE
 /* the BASE: R0569's composer and driver. A row is composed, set and rendered; the pixels are hashed */
 typedef struct { uint16_t count; uint16_t place; uint16_t current; uint8_t drive; uint8_t busy; } base_view_t;
-static unsigned compose_set(unsigned row, const am_dm_hostview_t *hv, const base_view_t *v, am_dm_outcome_t ans, char out[80])
+static unsigned compose_set(unsigned row, const am_dm_hostview_t *hv, const base_view_t *v, am_dm_outcome_t ans, char out[AM_FB_PANEL_COLS])
 {
     unsigned a = am_dm_row_text(hv, (const am_dm_view_t *)v, ans, &g_n, row, out);
     am_fb_panel_set_row(&g_p, row, out, a);
     return a;
 }
 #else
-static unsigned compose_set(unsigned row, const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, char out[80])
+static unsigned compose_set(unsigned row, const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, char out[AM_FB_PANEL_COLS])
 {
     am_dm_span_t sp; unsigned a;
     a = am_dm_row_text(hv, v, ans, 0u, &g_n, row, out, &sp);
@@ -65,7 +79,7 @@ static void hash_scenarios(FILE *out)
 #else
         am_dm_view_t v;
 #endif
-        char cells[80];
+        char cells[AM_FB_PANEL_COLS];
         memset(&hv, 0, sizeof hv); memset(&v, 0, sizeof v);
         v.count = 5; v.drive = AM_DM_DRIVE_CATALOGUED; v.current = 1;
         hv.state = AM_DM_OPEN; hv.cursor = 2;
@@ -77,7 +91,7 @@ static void hash_scenarios(FILE *out)
         fresh_panel();
         for (r = 2; r <= 13u; r++) (void)compose_set(r, &hv, &v, AM_DM_OUT_NONE, cells);
         (void)am_fb_panel_render(&g_p);
-        for (r = 2; r <= 13u; r++) fprintf(out, "byte %02x row %u %016llx\n", b, r, (unsigned long long)fnv(rowpix(r), AM_FB_PANEL_ROWPX * AM_FB_PANEL_W));
+        for (r = 2; r <= 13u; r++) fprintf(out, "byte %02x row %u %016llx\n", b, r, (unsigned long long)row_hash(r));
     }
     for (i = 0; i < 300u; i++) snprintf(g_names[i], sizeof g_names[i], "Disk_%03u.adf", i);
     {   /* the printable-name rows, the status row, the rules, a cut name */
@@ -88,18 +102,18 @@ static void hash_scenarios(FILE *out)
         am_dm_view_t v;
 #endif
         static const am_dm_outcome_t outs[] = { AM_DM_OUT_NONE, AM_DM_OUT_REFUSED_EJECT, AM_DM_OUT_REFUSED_KEPT, AM_DM_OUT_EMPTY_LOAD, AM_DM_OUT_REFUSED_HASH };
-        unsigned o; char cells[80];
+        unsigned o; char cells[AM_FB_PANEL_COLS];
         memset(&hv, 0, sizeof hv); memset(&v, 0, sizeof v);
         v.count = 12; v.drive = AM_DM_DRIVE_FOREIGN; v.current = 3; hv.state = AM_DM_OPEN; hv.cursor = 4;
 #ifndef R0572_BASE
         v.u[0].conn = 1; v.pend_unit = 0xFFu;
 #endif
-        memset(g_names[6], 'n', 120); g_names[6][120] = '\0';
+        memset(g_names[6], 'n', 60); g_names[6][60] = '\0';   /* R0575 (A5.4): was 120 characters, cut in both builds at cell 79; the 78-cell grid cuts at cell 77, so the cut is T-FR-ROWS's; a 60-character name is whole in both */
         for (o = 0; o < sizeof outs / sizeof outs[0]; o++) {
             fresh_panel();
             for (r = 2; r <= 14u; r++) (void)compose_set(r, &hv, &v, outs[o], cells);
             (void)am_fb_panel_render(&g_p);
-            for (r = 2; r <= 14u; r++) fprintf(out, "scn %u row %u %016llx\n", o, r, (unsigned long long)fnv(rowpix(r), AM_FB_PANEL_ROWPX * AM_FB_PANEL_W));
+            for (r = 2; r <= 14u; r++) fprintf(out, "scn %u row %u %016llx\n", o, r, (unsigned long long)row_hash(r));
         }
     }
 }
@@ -125,7 +139,7 @@ static void exp_colours(unsigned attr, unsigned code, int in_span, unsigned *ink
 static int row_matches(unsigned tr, const char *cells, unsigned attr, unsigned c0, unsigned c1)
 {
     unsigned ir, c, k;
-    for (ir = 0; ir < AM_FB_PANEL_ROWPX; ir++) for (c = 0; c < 80u; c++) {
+    for (ir = 0; ir < AM_FB_PANEL_ROWPX; ir++) for (c = 0; c < AM_FB_PANEL_COLS; c++) {
         const uint8_t *g = am_menu_font_glyph((uint8_t)cells[c]);
         unsigned ink, paper;
         exp_colours(attr, (unsigned char)cells[c], c >= c0 && c < c1, &ink, &paper);
@@ -170,12 +184,12 @@ static void t_font(void)
 
 static void t_panel(void)
 {
-    char cells[80];
+    char cells[AM_FB_PANEL_COLS];
     unsigned t, f, r, c, ir, k, bad;
     printf("--- T-XD-PANEL (d): the span draws [c0, c1) with ink 0 on paper 3, and only there\n");
-    for (c = 0; c < 80u; c++) cells[c] = (char)('A' + (c % 26u));
+    for (c = 0; c < AM_FB_PANEL_COLS; c++) cells[c] = (char)('A' + (c % 26u));
     {
-        static const unsigned sp[][2] = { { 0, 0 }, { 0, 11 }, { 11, 22 }, { 33, 44 }, { 5, 6 }, { 0, 80 }, { 79, 80 } };
+        static const unsigned sp[][2] = { { 0, 0 }, { 0, 11 }, { 11, 22 }, { 33, 44 }, { 5, 6 }, { 0, AM_FB_PANEL_COLS }, { AM_FB_PANEL_COLS - 1u, AM_FB_PANEL_COLS } };   /* R0575: was { 0, 80 }, { 79, 80 } */
         for (t = 0; t < sizeof sp / sizeof sp[0]; t++) {
             fresh_panel();
             am_fb_panel_set_row_span(&g_p, 0, cells, AM_FB_PANEL_ATTR_TEXT, (uint8_t)sp[t][0], (uint8_t)sp[t][1]);
@@ -196,15 +210,15 @@ static void t_panel(void)
         (void)am_fb_panel_render(&g_p);
         CHECK(row_matches(0, cells, a, sp.c0, sp.c1), "tab %u, forms rotated by %u: every cell in its colours (OFF/LIT white or inverse, WRITE orange or inverse, blanks)", t, f);
         bad = 0;
-        for (ir = 0; ir < 8u; ir++) for (c = 0; c < 80u; c++) for (k = 0; k < 8u; k++) {
+        for (ir = 0; ir < 8u; ir++) for (c = 0; c < AM_FB_PANEL_COLS; c++) for (k = 0; k < 8u; k++) {
             unsigned p = px(0, ir, c, k), in_span = (c >= sp.c0 && c < sp.c1), code = (unsigned char)cells[c];
             if (p == 3u && !in_span && !(code == 5u || code == 6u)) bad++;
         }
         CHECK(bad == 0u, "tab %u: index 3 never appears outside the span but as the write halves' ink (%u)", t, bad);
     }
     {   /* a BAR row with the codes 5 and 6 draws inverse; a name byte 0x05 in a list row is the substitute in normal colours */
-        char row5[80];
-        memset(row5, ' ', 80); row5[3] = 5; row5[4] = 6; row5[10] = 3; row5[11] = 4;
+        char row5[AM_FB_PANEL_COLS];
+        memset(row5, ' ', AM_FB_PANEL_COLS); row5[3] = 5; row5[4] = 6; row5[10] = 3; row5[11] = 4;
         fresh_panel(); am_fb_panel_set_row_span(&g_p, 4, row5, AM_FB_PANEL_ATTR_BAR, 0, 0); (void)am_fb_panel_render(&g_p);
         CHECK(row_matches(4, row5, AM_FB_PANEL_ATTR_BAR, 0, 0), "a BAR row with 0x05/0x06: inverse (ink 0 on 3), never 3 on 3");
         fresh_panel(); am_fb_panel_set_row_span(&g_p, 5, row5, AM_FB_PANEL_ATTR_TEXT, 0, 0); (void)am_fb_panel_render(&g_p);
@@ -214,7 +228,7 @@ static void t_panel(void)
             for (ir = 0; ir < 8u; ir++) for (k = 0; k < 16u; k++) if (px(5, ir, 10u + k / 8u, k % 8u) == 3u) any3++;
             CHECK(any3 == 0u, "the LIT halves (0x03, 0x04) draw no orange pixel");
         }
-        memset(row5, ' ', 80);
+        memset(row5, ' ', AM_FB_PANEL_COLS);
         {
             unsigned bad2 = 0;
             for (k = 0; k < 40u; k++) row5[k] = (char)(k % 7u);   /* 0x00..0x06 mixed */
@@ -224,7 +238,7 @@ static void t_panel(void)
         }
     }
     printf("--- T-XD-PANEL: a row whose span changes is stale; a row with no span change and no cell change is not\n");
-    memset(cells, ' ', 80); cells[2] = 'x';
+    memset(cells, ' ', AM_FB_PANEL_COLS); cells[2] = 'x';
     fresh_panel();
     am_fb_panel_set_row_span(&g_p, 0, cells, AM_FB_PANEL_ATTR_TEXT, 0, 11); (void)am_fb_panel_render(&g_p);
     g_p.stale[0] = 0; g_p.stale[1] = 0;
@@ -249,7 +263,7 @@ static void dump_preview(FILE *o)
     /* the tab row for every selected tab and several light patterns, N = 2 (tab 3 not connected), count 12, cursor 4: raw index bytes, 8 rows x 640 */
     static const unsigned pat[5][3] = { { 0, 0, 0 }, { 1, 1, 1 }, { 2, 2, 2 }, { 0, 1, 2 }, { 2, 1, 0 } };
     unsigned t, p, k, i;
-    char cells[80];
+    char cells[AM_FB_PANEL_COLS];
     for (i = 0; i < 300u; i++) snprintf(g_names[i], sizeof g_names[i], "Disk_%03u.adf", i);
     for (t = 0; t < 4u; t++) for (p = 0; p < 5u; p++) {
         am_dm_hostview_t hv; am_dm_view_t v; am_dm_span_t sp; unsigned a;
@@ -260,7 +274,8 @@ static void dump_preview(FILE *o)
         a = am_dm_row_text(&hv, &v, AM_DM_OUT_NONE, 0u, &g_n, 0, cells, &sp);
         fresh_panel(); am_fb_panel_set_row_span(&g_p, 0, cells, a, sp.c0, sp.c1); (void)am_fb_panel_render(&g_p);
         fprintf(o, "tab %u pattern %u %u %u\n", t, pat[p][0], pat[p][1], pat[p][2]);
-        for (i = 0; i < AM_FB_PANEL_ROWPX; i++) { size_t j; for (j = 0; j < 640u; j++) fputc('0' + rowpix(0)[(size_t)i * 640u + j], o); fputc('\n', o); }
+        /* R0575: the tab row's cells 0..43 (352 pixels of the text region); was 640 pixels of the old row (the position count, at cell 78 then and 76 now, is the composer's and no longer in the picture) */
+        for (i = 0; i < AM_FB_PANEL_ROWPX; i++) { size_t j; for (j = 0; j < 44u * AM_FB_PANEL_CELL_W; j++) fputc('0' + rowpix(0)[(size_t)i * AM_FB_PANEL_W + j], o); fputc('\n', o); }
     }
 }
 #endif

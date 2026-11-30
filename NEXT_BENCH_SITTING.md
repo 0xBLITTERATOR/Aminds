@@ -1,4 +1,40 @@
-# Cosa serve da Francesco — 2026-11-29: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-30: UNA seduta in attesa, R0574 S3b (il mouse e il joystick USB); R0575 (la cornice del menu F12) è CONGELATA
+
+Una sola seduta in attesa: R0574 S3b (due avvii). **R0575 è congelata (2026-11-30):** l'immagine di serie è ora `kernel8-r0575-shipped.img` (gli stessi byte di `kernel8-r0575-f`, sha256 `854bb47b…`; la cartella `kernel8-r0575-shipped/` è preparata e la consegna a `/home/francesco/aminds-target-images/` la fa la sessione coordinatrice) e il **rientro** è `kernel8-r0572-shipped/` (come già per R0574). Dopo la seduta: i log in `logs/` con i nomi qui sotto e le tue risposte; li leggo io. Prima di una nuova cattura chiudi picocom (Ctrl-A Ctrl-X) se è ancora aperto.
+
+## R0574 S3b — il mouse e il joystick USB, due avvii
+
+**ATTENZIONE (2026-11-30): le due immagini S3b vengono ricostruite** con la nota N-4 di R0574 (R-USB-EPRESET-IDX, la tua risposta "a: dentro R0574, ora (Recommended)"). Non usare le cartelle `kernel8-r0574-s3b-f/` e `-p/` consegnate prima: gli sha256 qui sotto vengono sostituiti a consegna fatta. La procedura non cambia.
+
+**Il foglio completo** è `releases/R0574_USB_Mouse_Joystick/docs/gate3/run_sheet_s3b.txt`, sul ramo `r0574-gate0` (worktree `/home/francesco/aminds-build/r0574-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`sha256sum -c SHA256SUMS` dà 18 OK).
+
+**Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` (in DF0), il tuo Workbench 1.3 e Shinobi (o Bubble Bobble); mi servono i nomi esatti dei due file. Prese del Pi: in alto BLU il mouse; in alto NERA il ricevitore della tastiera; in basso NERA il Competition Pro, **collegato PRIMA di dare corrente**; in basso BLU libera (serve al passo e). Il Pico collegato e alimentato, senza niente attaccato.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0574-s3b-f/` (sha256 `67687812…`) | `r0574_s3b_f.log` | demo 30 s; F12 Workbench + Ctrl-Amiga-Amiga; il mouse nelle quattro direzioni, tasto sinistro e destro; F12 il gioco + Ctrl-Amiga-Amiga, il joystick muove e spara; il joystick staccato e ricollegato nella presa in basso BLU, poi staccato con una direzione premuta; il mouse staccato con un tasto premuto e ricollegato. Dodici risposte sì/no e la velocità del puntatore |
+| 2 | `kernel8-r0574-s3b-p/` (sha256 `83380356…`) | `r0574_s3b_p.log` | prese come l'avvio 1; solo la demo fino in fondo (circa 3 minuti), senza toccare niente |
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) R0575 — la cornice del menu F12, due avvii, una sola immagine — FATTA il 2026-11-30, PASS, congelata
+
+**FATTA il 2026-11-30:** entrambi gli avvii PASS (avvio 1 "tutti e 6 Si!", avvio 2 "tutti e 3 sì"; la regola L regge: il peggiore con il menu aperto +58 us, il peggiore della corsa -1.898 us, il limite -5.000 us); la tua risposta al congelamento: "a: congela e unisci (Recommended)". La lettura: `releases/R0575_Menu_Frame/docs/gate4/sitting_reading.txt`; il record: `releases/R0575_Menu_Frame/docs/gate5_freeze.txt`. **L'immagine di serie è ora `kernel8-r0575-shipped.img`; il rientro è `kernel8-r0572-shipped.img`.** Quello che segue è il foglio com'era.
+
+**Il foglio completo** è `releases/R0575_Menu_Frame/docs/gate3/run_sheet_r0575_it.txt`, sul ramo `r0575-gate0` (worktree `/home/francesco/aminds-build/r0575-gate0-wt`). La cartella è `/home/francesco/aminds-target-images/kernel8-r0575-f/` (`kernel8-r0575-f.img` sha256 `854bb47b…`, con il suo `config.txt`; `sha256sum -c SHA256SUMS` nella cartella madre dà tutti OK). Il disegno atteso, fatto dal PC con il codice vero: `/home/francesco/aminds-build/r0575-images/previews/real_panel_s1.png`.
+
+**Sulla scheda:** niente `drives.txt`. Il dischetto di DF0 si chiama sempre `Wb13_1.adf` (come alla seduta di R0572): per l'avvio 1 la COPIA di Workbench 1.3, per l'avvio 2 la COPIA di Spooky Town.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0575-f/` | `r0575_c1_f_wb13.log` | Workbench caricato, F12: bordo bianco e margine blu sui quattro lati; il bordo si stacca dal blu di Workbench; il testo non tocca il bordo; leggibile come prima; F2-F4 "not connected", F1 torna a DF0, la barra resta dentro il margine; F12 chiude. Sei risposte sì/no |
+| 2 | `kernel8-r0575-f/` | `r0575_c2_f_spooky.log` | verso t=30 F12; F2, F3, F4, F1 un tasto al secondo; F12 chiude; demo fino in fondo. Tre risposte: demo come sempre, bordo visibile sopra il gioco, menu aperto e chiuso |
+
+**Rientro:** `kernel8-r0572-shipped/`. Dopo la seduta: i due log in `logs/` con questi nomi e le tue risposte; li leggo io.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) Cosa serve da Francesco — 2026-11-29: nessuna seduta in attesa
 
 R0573 (la tastiera USB) è congelata e unita a `main`: la seduta S3a ripetuta è PASS (entrambi gli avvii). **L'immagine di serie NON cambia: resta `kernel8-r0572-shipped.img`** (la tastiera USB sta dietro la sua opzione, spenta, fino a P6); il rientro resta quella cartella. Il blocco della Shell con un tasto tenuto a lungo è registrato come R-MACH-SHELLFLOOD (limite del software dell'Amiga, fuori da R0573; da confermare da te).
 

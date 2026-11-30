@@ -438,7 +438,7 @@ am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_
 /* -------------------------------------------------------------- [pure] group */
 
 /* Blank the row. */
-static void dm_fill(char out[80])
+static void dm_fill(char out[AM_DM_COLS])
 {
     unsigned i;
 
@@ -461,7 +461,7 @@ static unsigned dm_len(const char *s)
 }
 
 /* Writes s at cell `at`, at most `room` cells; returns the cell after it. */
-static unsigned dm_put(char out[80], unsigned at, const char *s, unsigned room)
+static unsigned dm_put(char out[AM_DM_COLS], unsigned at, const char *s, unsigned room)
 {
     unsigned i;
 
@@ -477,9 +477,9 @@ static unsigned dm_put(char out[80], unsigned at, const char *s, unsigned room)
     return at;
 }
 
-/* pre + name + post from cell 0; a name too wide for the row is cut so that the whole row is 80 cells, its last
+/* pre + name + post from cell 0; a name too wide for the row is cut so that the whole row is AM_DM_COLS cells, its last
  * shown cell the substitute (spec 6.1). */
-static void dm_put3(char out[80], const char *pre, const char *name, const char *post)
+static void dm_put3(char out[AM_DM_COLS], const char *pre, const char *name, const char *post)
 {
     unsigned lp = dm_len(pre), ln = dm_len(name), lq = dm_len(post), at;
 
@@ -516,7 +516,7 @@ static const char *dm_drive_name(const am_dm_view_t *v, const am_dm_names_t *n)
     return "";
 }
 
-static void dm_put_dec_right(char out[80], unsigned last, unsigned a, unsigned b)
+static void dm_put_dec_right(char out[AM_DM_COLS], unsigned last, unsigned a, unsigned b)
 {
     char t[16];
     unsigned k = 0u, i;
@@ -585,7 +585,7 @@ static void dm_df(char b[64], unsigned u, const char *rest)
 }
 
 unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered, unsigned aux,
-                        const am_dm_names_t *n, unsigned row, char out[80], am_dm_span_t *span)
+                        const am_dm_names_t *n, unsigned row, char out[AM_DM_COLS], am_dm_span_t *span)
 {
     unsigned count = v->count;
     unsigned cursor;
@@ -624,7 +624,7 @@ unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm
             }
         }
         if (conn_t) {
-            dm_put_dec_right(out, 78u, (count == 0u) ? 0u : cursor + 1u, count);
+            dm_put_dec_right(out, AM_DM_COUNT_LAST, (count == 0u) ? 0u : cursor + 1u, count);
         }
         span->c0 = (uint8_t)(11u * tab);
         span->c1 = (uint8_t)(11u * tab + 11u);
@@ -736,7 +736,7 @@ unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm
 }
 #else
 unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered,
-                        const am_dm_names_t *n, unsigned row, char out[80])
+                        const am_dm_names_t *n, unsigned row, char out[AM_DM_COLS])
 {
     unsigned count = v->count;
     unsigned cursor;
@@ -750,7 +750,7 @@ unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm
     switch (row) {
     case 0u:
         (void)dm_put(out, 0u, " DF0: choose a diskette", AM_DM_COLS);
-        dm_put_dec_right(out, 78u, (count == 0u) ? 0u : cursor + 1u, count);
+        dm_put_dec_right(out, AM_DM_COUNT_LAST, (count == 0u) ? 0u : cursor + 1u, count);
         return AM_DM_ATTR_TEXT;
     case 1u:
         if (v->busy != 0u) {

@@ -43,6 +43,12 @@ echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUC
 out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
     git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
     git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    # [Amended by ADR-0086 A5 (R0575), RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"); spec menu_frame.txt 13.0: R0575's edits of am_fb_rpi4.c and .h (the panel's constants and the frame's draw) are not under an option,
+    #  so R0575 is the latest layer (the EIGHTEENTH): its pinned declared patches (r0542_frozen_view.py's R0575_DECLARED) come off FIRST, zero fuzz, so that (a) compares R0567's own blocks with B as before. Found by R0575's verify script steps.]
+    if [ "${f}" = src/hal/rpi4/am_fb_rpi4.c ] || [ "${f}" = src/hal/rpi4/am_fb_rpi4.h ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0575(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
+            || { echo "BAD ${f}: R0575's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
+    fi
     # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4: the board CMakeLists carries
     #  R0570's option block (AMINDS_EXT_DRIVES, OFF) after this release's; R0570's pinned declared patch (tests/r0542_frozen_view.py's
     #  R0570_DECLARED) is reverse-applied first, zero fuzz, so that (a) compares R0567's own blocks with B as before. A missing patch, a

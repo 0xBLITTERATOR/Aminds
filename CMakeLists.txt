@@ -4623,6 +4623,14 @@ target_compile_options(test_ptr_fmt PRIVATE -Wno-unused-function)
 target_include_directories(test_ptr_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
 target_link_libraries(test_ptr_fmt PRIVATE Threads::Threads)
 add_test(NAME r0574_reader_fmt COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target)
+# R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
+# pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
+set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
+add_test(NAME r0575_frame COMMAND bash ${R0575_TESTS}/run_fr_tests.sh)
+add_test(NAME r0575_mutants COMMAND bash ${R0575_TESTS}/mutate_r0575.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0575_identity COMMAND bash ${R0575_TESTS}/build_identity_r0575.sh)
+add_test(NAME r0575_tid COMMAND bash ${R0575_TESTS}/tid_r0575.sh)
+set_tests_properties(r0575_identity r0575_tid PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5596,6 +5604,8 @@ add_custom_target(verify
     COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 reader against printer - the real status and record printers fed to the readers parsers..."
     COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target
+    COMMAND bash ${R0575_TESTS}/run_fr_tests.sh
+    COMMAND bash ${R0575_TESTS}/mutate_r0575.sh ${CMAKE_SOURCE_DIR}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest

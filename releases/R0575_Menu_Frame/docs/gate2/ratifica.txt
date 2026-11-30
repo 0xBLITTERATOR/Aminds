@@ -1,0 +1,40 @@
+R0575 - Foglio di ratifica, REVISIONE 3 (2026-11-29). Dopo due revisioni cieche del Gate 2:
+- tentativo 1: PASS WITH CONDITIONS, nessun blocco, C-1..C-10 e N-1..N-5 applicate (docs/gate2/blind_review_1.md, response_1.md);
+- tentativo 2 (stretto): PASS WITH CONDITIONS, nessun blocco, il disegno regge; C2-1..C2-3 e N2-1..N2-6 applicate (docs/gate2/blind_review_2.md, response_2.md).
+
+Testi a revisione 3: docs/adr_0086_a5_draft.txt (ADR-0086, emendamento A5: bordo e margine del pannello F12; A4 è di R0573), specs/menu_frame.txt (la specifica),
+docs/gate1/sitting_plan.txt (la seduta), le anteprime docs/gate0/previews/var1_s1.png e var1_s2.png (fatte dal PC con il codice vero del menu; la cornice è disegnata a parte).
+Una domanda, in fondo. Modello: Sonnet 5.5 per tutti i Gate.
+
+COSA RATIFICHI
+1. Il disegno, come lo hai scelto: pannello 640 x 272 pixel, bordo bianco di 2 pixel (il bianco del testo, nessun colore nuovo), margine interno di 6 pixel, testo 78 colonne x 16 righe.
+   Un nome in lista è intero fino a 76 caratteri (66 con "(in DFn)"). OGGI è intero fino a 78 (68 con la dicitura): un nome di 77 o 78 caratteri, intero oggi, diventa tagliato
+   (il più lungo sulla tua scheda a R0569 era 71: non cambia). Tutto il resto del menu (testi, tasti, schede, spia, barra) non cambia. Il pannello ridisegna 87.040 byte invece di 81.920 per un ridisegno completo.
+2. Il bordo è disegnato dalle stesse righe di testo (la prima e l'ultima), senza funzioni nuove: è venuto dalla prima revisione cieca.
+3. Nessuna opzione di compilazione (la tua risposta "a: no, rientro = r0572-shipped"). CONSEGUENZA CHE DEVI SAPERE: l'identità letterale che avevi voluto per R0572 (la tua D7 a: con i drive esterni
+   spenti l'immagine è quella di R0569 byte per byte) finisce a R0572. Da R0575 anche una build con i drive esterni spenti ha il bordo e le 78 colonne, perché il pannello e il menu senza drive sono gli
+   stessi. Lo scrive l'emendamento (A3.12 e la nota di D8.2). Devono restare identiche byte per byte (lo prova il Gate 3) le immagini senza il menu. Il ritorno indietro è il file kernel8-r0572-shipped.img.
+4. La seduta (la tua risposta "a: due, Workbench e Spooky"): due avvii, una sola immagine, nessuna modifica della scheda: avvio 1 Workbench 1.3 (guardi bordo e margine sul blu di Workbench);
+   avvio 2 Spooky Town con il menu aperto (regola L e bordo sopra un gioco).
+
+UNA CORREZIONE: LA CIFRA CHE TI È STATA MOSTRATA ERA SBAGLIATA (due volte, e l'abbiamo corretta due volte)
+La domanda sugli avvii diceva che il costo calcolato è "circa l'1 % del margine rimasto con il menu aperto (1.894 us)". Era una finestra a menu CHIUSO (-3.106 us, R0564, t = 120), non a menu aperto.
+Con il menu aperto i margini veri sono PIÙ GRANDI: 3.244 us dal limite di -5.000 us (R0564, t = 40, -1.756 us) e 3.927 us (R0572 avvio 1, il peggiore con il menu aperto, -1.073 us a t = 40; il menu fu aperto dal
+campo 1887 al 2789, t circa 38-56). Anche la nostra prima correzione sbagliò: citò -2.375 us di R0572 come lettura a menu aperto, ma era a t = 110, menu CHIUSO.
+Quindi il costo pesa MENO di quanto ti dicemmo: l'aumento calcolato è +21..23 us a quadro per la copia (circa 46 us nel quadro peggiore, che copia e ridisegna tutto), cioè lo 0,7 % (1,4 % nel peggiore) di 3.244 us,
+non l'1,2 %. Il costo ti sembrava più grande di quel che è: poteva averti spinto verso i due avvii per una ragione che non regge.
+Cambia il caso per i due avvii? Toglie il peso del costo, che da solo non giustificherebbe un avvio. Restano tre ragioni: una lettura a finestre non vede 23 us (l'avvio 2 prova il LIMITE di -5.000 us, non
+l'aumento); l'avvio 2 copre lo spostamento dei dati in memoria (circa 10 KB: il controllo di struttura non lo vede); mostra il bordo sopra un gioco. L'avvio solo su Workbench resta difendibile: se lo preferisci
+scegli "b" qui sotto e dillo; ma se il controllo di struttura (check_cck_structure.sh --verify, al Gate 3, sul PC) dà DIFFERS l'avvio su Spooky Town torna obbligatorio comunque (regola già ratificata; a R0572
+diede DIFFERS).
+
+COSA NON È PROVATO (dichiarato)
+- La regola L con il menu aperto: calcolata, non misurata; si misura all'avvio 2 (il limite). Una finestra oltre il limite riporta la release al Gate 1.
+- L'immagine con l'hash della scheda (H) e il menu senza drive esterni (l'immagine di R0573) sono provati sul PC, non sulla scheda.
+- Il controllo di identità di fb_on_line (T-ID) dipende dal posizionamento del linker: il Gate 3 lo prova per primo; se fallisce si torna qui.
+
+DOMANDA (come va posta)
+"R0575: ratifichi l'emendamento A5 dell'ADR-0086 (bordo bianco di 2 pixel e margine di 6 pixel intorno al menu F12, testo 78 colonne, nessuna opzione) e la specifica, revisione 3?"
+- "a: ratifico, due avvii (Recommended)": "Il disegno è quello che hai scelto; i nomi di 77-78 caratteri vengono tagliati. Le immagini con il menu cambiano (ritorno indietro: kernel8-r0572-shipped.img); con i drive esterni spenti l'immagine non è più quella di R0569 byte per byte (la tua D7 a di R0572 finisce a R0572). Seduta: due avvii, Workbench e Spooky. La cifra del margine che ti fu mostrata è corretta qui sopra: il costo pesa meno, e i due avvii reggono per le altre ragioni."
+- "b: ratifico, un solo avvio": "Come a, ma la seduta è il solo avvio su Workbench; la regola L con il menu aperto resta calcolata. Se il controllo di struttura dà DIFFERS al Gate 3, l'avvio su Spooky Town torna obbligatorio. Il piano perde l'avvio 2 (revisione 4)."
+- "c: non ratifico, cambia qualcosa": "Dimmi cosa: per esempio l'opzione AMINDS_MENU_FRAME (la bozza torna al Gate 1), un altro margine o un altro colore."

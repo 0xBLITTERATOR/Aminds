@@ -21,7 +21,7 @@ while i + 8 < len(lines) and lines[i].startswith('tab '):
     got = [bytes(int(ch) for ch in lines[i + 1 + r]) for r in range(8)]
     s, attr, span = rpm.tab_row(lights, t, count=(12 if t < 3 else None), pos=5)   # an unconnected selected tab shows no position (spec 2.1)
     img = rpm.draw_rows([(s, attr, span)])
-    want = [img[2 * r] for r in range(8)]
+    want = [img[2 * r][:352] for r in range(8)]   # R0575 (ADR-0086 A5): the tab row's cells 0..43 only (was the whole 640-pixel row); the count moved with the width
     n += 1
     if got != want:
         bad += 1
