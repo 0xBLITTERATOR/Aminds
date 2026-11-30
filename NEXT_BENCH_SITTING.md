@@ -1,4 +1,19 @@
-# Cosa serve da Francesco — 2026-11-30: la seduta di R0575 (la cornice del menu F12), due avvii, una sola immagine
+# Cosa serve da Francesco — 2026-11-30: DUE sedute in attesa, R0575 (la cornice del menu F12) e R0574 S3b (il mouse e il joystick USB)
+
+Le due sedute sono indipendenti e possono stare nella stessa visita o in due visite, nell'ordine che preferisci (le immagini sono diverse). Ogni seduta ha due avvii. Dopo ogni seduta: i log in `logs/` con i nomi qui sotto e le tue risposte; li leggo io. **Rientro per tutte e due:** `kernel8-r0572-shipped/`. Prima di una nuova cattura chiudi picocom (Ctrl-A Ctrl-X) se è ancora aperto.
+
+## R0574 S3b — il mouse e il joystick USB, due avvii
+
+**Il foglio completo** è `releases/R0574_USB_Mouse_Joystick/docs/gate3/run_sheet_s3b.txt`, sul ramo `r0574-gate0` (worktree `/home/francesco/aminds-build/r0574-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`sha256sum -c SHA256SUMS` dà 18 OK).
+
+**Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` (in DF0), il tuo Workbench 1.3 e Shinobi (o Bubble Bobble); mi servono i nomi esatti dei due file. Prese del Pi: in alto BLU il mouse; in alto NERA il ricevitore della tastiera; in basso NERA il Competition Pro, **collegato PRIMA di dare corrente**; in basso BLU libera (serve al passo e). Il Pico collegato e alimentato, senza niente attaccato.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0574-s3b-f/` (sha256 `67687812…`) | `r0574_s3b_f.log` | demo 30 s; F12 Workbench + Ctrl-Amiga-Amiga; il mouse nelle quattro direzioni, tasto sinistro e destro; F12 il gioco + Ctrl-Amiga-Amiga, il joystick muove e spara; il joystick staccato e ricollegato nella presa in basso BLU, poi staccato con una direzione premuta; il mouse staccato con un tasto premuto e ricollegato. Dodici risposte sì/no e la velocità del puntatore |
+| 2 | `kernel8-r0574-s3b-p/` (sha256 `83380356…`) | `r0574_s3b_p.log` | prese come l'avvio 1; solo la demo fino in fondo (circa 3 minuti), senza toccare niente |
+
+## R0575 — la cornice del menu F12, due avvii, una sola immagine
 
 **Il foglio completo** è `releases/R0575_Menu_Frame/docs/gate3/run_sheet_r0575_it.txt`, sul ramo `r0575-gate0` (worktree `/home/francesco/aminds-build/r0575-gate0-wt`). La cartella è `/home/francesco/aminds-target-images/kernel8-r0575-f/` (`kernel8-r0575-f.img` sha256 `854bb47b…`, con il suo `config.txt`; `sha256sum -c SHA256SUMS` nella cartella madre dà tutti OK). Il disegno atteso, fatto dal PC con il codice vero: `/home/francesco/aminds-build/r0575-images/previews/real_panel_s1.png`.
 
