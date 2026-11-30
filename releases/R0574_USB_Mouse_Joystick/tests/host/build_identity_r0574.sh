@@ -35,8 +35,9 @@ export SOURCE_DATE_EPOCH=1795003200
 ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
-SHIPPED_SHA="6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd"   # kernel8-r0572-shipped.img (R0572's freeze record)
-SHIPPED_FILE="/home/francesco/aminds-target-images/kernel8-r0572-shipped/kernel8-r0572-shipped.img"   # read only
+# [2026-11-30, after the merge of main with R0575 FROZEN (d518c5d6): the shipped image is kernel8-r0575-shipped.img, F built under the name r0575-f (R0575's gate5_freeze.txt section 3; the banner carries the name). B is main at d518c5d6. Pinned by name, dated.]
+SHIPPED_SHA="854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817"   # kernel8-r0575-shipped.img (R0575's freeze record)
+SHIPPED_FILE="/home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img"   # read only
 WB13="Wb13_1.adf"; PROBE_NAME="r0567-s1b-usbprobe"; H_NAME="r0574-h"; C0_NAME="r0574-c0"; U_NAME="r0574-u"; K_NAME="r0574-k"
 J="${R0574_J:-3}"
 W="${TMPDIR:-/tmp}/r0574-identity"; T="${W}/t"
@@ -54,6 +55,7 @@ later="$(git -C "${REPO}" ls-tree -r --name-only "${BC}" -- releases | grep -E '
 [ -z "${later}" ] || { echo "[FAIL] B carries a shipped recipe later than R0572's (${later}); the F name must be re-read from it"; exit 2; }
 F_NAME="$(git -C "${REPO}" show "${BC}:${F_RECIPE}" | sed -n "s/.*NAME=\"\(${F_PAT}\)\".*/\1/p" | head -1)"
 [ "${F_NAME}" = "${F_PAT}" ] || { echo "[FAIL] cannot read the F name from ${F_RECIPE} at B"; exit 2; }
+F_NAME="r0575-f"   # R0575's shipped image keeps its build name (the recipe's configuration is the same: cores on, flip, cut, disk menu, drives at the computed default, Wb13_1.adf)
 git -C "${REPO}" show "${BC}:${F_RECIPE}" | grep -q 'EXT_DRIVES=' && info "note: ${F_RECIPE} mentions EXT_DRIVES in comments only (its cmake line carries no drives flag)"
 HOSTT="aminds_machine refexport refexport_new"
 MOBJ="am_cpu am_memory am_timing am_chipset am_denise am_paula am_cia am_kbd_model am_pointing_model am_drive am_bus am_machine"
@@ -225,7 +227,7 @@ else fail "P-3 check_rpi4_boot_image.sh's output on F differs at B and R ($(diff
 
 echo "=== R0573's rows ==="
 got="$(sha256sum "${OUT}/R/F/kernel8.img" 2>/dev/null | cut -d' ' -f1)"
-[ "${got}" = "${SHIPPED_SHA}" ] && pass "I1 F's kernel8.img at R has the shipped image's sha256 ${SHIPPED_SHA} (kernel8-r0572-shipped.img)" || fail "I1 F's kernel8.img at R is ${got}, not the shipped ${SHIPPED_SHA}"
+[ "${got}" = "${SHIPPED_SHA}" ] && pass "I1 F's kernel8.img at R has the shipped image's sha256 ${SHIPPED_SHA} (kernel8-r0575-shipped.img)" || fail "I1 F's kernel8.img at R is ${got}, not the shipped ${SHIPPED_SHA}"
 if [ -f "${SHIPPED_FILE}" ]; then
     cmp -s "${OUT}/R/F/kernel8.img" "${SHIPPED_FILE}" && pass "I1 F's kernel8.img is cmp-identical to ${SHIPPED_FILE} (read only; its sha256 $(sha256sum "${SHIPPED_FILE}" | cut -d' ' -f1))" || fail "I1 F differs from ${SHIPPED_FILE}"
 else info "I1 ${SHIPPED_FILE} is not present; the sha256 stands alone"; fi
