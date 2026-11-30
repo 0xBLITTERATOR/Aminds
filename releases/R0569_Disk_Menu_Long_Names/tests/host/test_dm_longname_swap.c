@@ -55,7 +55,8 @@ int main(void)
     TCK(g_menu.state == AM_DM_INSERTING, "first sight: waiting for the publication");
     {
         const char *want = "Inserting Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).a";
-        TCK(strncmp(g_panel.cell[14], want, 79) == 0 && (unsigned char)g_panel.cell[14][79] == AM_DM_CELL_CUT, "the status row: Inserting + the name less its last two bytes + the mark (the 71-character name is two cells too wide)");
+        /* R0575 (ADR-0086 A5.4): the grid is 78 cells, so 10 + 71 = 81 > 78: the name is cut after 67 bytes, the substitute in cell 77. Was: strncmp(.., want, 79) == 0 && cell[14][79] == AM_DM_CELL_CUT (80 cells; 69 bytes). */
+        TCK(strncmp(g_panel.cell[14], want, 77) == 0 && (unsigned char)g_panel.cell[14][77] == AM_DM_CELL_CUT, "the status row: Inserting + the name cut after 67 bytes + the substitute in cell 77 (the 71-character name is four cells too wide for 78)");
     }
     g_published = 1; g_last_load_name[0] = '\0'; field();
     TCK(strcmp(g_last_load_name, k_ab1) == 0, "the card's load was asked for the FULL 71-character name (got '%s')", g_last_load_name);

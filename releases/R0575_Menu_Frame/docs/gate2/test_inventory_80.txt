@@ -1,0 +1,159 @@
+R0575 Gate 2 response, C-7: the grep-driven inventory of the tests that quote the old width or geometry (2026-11-29, main 77355793 + R0575's drafts). Pattern: \b80\b|\b79\b|\b78\b|\[80\]|\b80u\b|AM_FB_PANEL_(W|H|TOP|IDX_H|BYTES|ROWPX)|128\.\.383|cell\[14\]\[79|cells 2-78|cell 7[89]
+Directories: R0564_Disk_Menu, R0569_Disk_Menu_Long_Names, R0572_External_Drives_Menu: tests/host (c, h, sh, py) and their ref/. A match is a CANDIDATE: Gate 3 disposes each (amended, or not the panel's); the count is the work.
+
+R0564_Disk_Menu/tests/host/test_dm_catalogue.c:29:    char nm[300];   /* R0569: was 80; names go to 256 characters (ADR-0086 A2.1) */
+R0564_Disk_Menu/tests/host/test_dm_hash.c:39:    if (open) { char cells[80]; unsigned r; memset(cells, 'M', 80); am_fb_panel_show(&g_p); for (r = 0; r < 16u; r++) am_fb_panel_set_row(&g_p, r, cells, 0
+R0564_Disk_Menu/tests/host/test_dm_menu.c:28:static char g_names[256][80];
+R0564_Disk_Menu/tests/host/test_dm_menu.c:34:    out[80] = '\0';
+R0564_Disk_Menu/tests/host/test_dm_menu.c:37:static int blank_from(const char *row80, unsigned from) { unsigned i; for (i = from; i < 80u; i++) if (row80[i] != ' ') return 0; return 1; }
+R0564_Disk_Menu/tests/host/test_dm_menu.c:189:        CHECK(strncmp(out + 73, "13/256", 6) == 0 && out[78] == '6' && out[79] == ' ', "row 0: the position 13/256 right-aligned to cell 78 ('%.10s')", ou
+R0564_Disk_Menu/tests/host/test_dm_menu.c:242:        memset(g_names[8], 'M', 78); g_names[8][78] = '\0';   /* R0569 (ADR-0086 A2.3): a list row holds 78 characters whole */
+R0564_Disk_Menu/tests/host/test_dm_menu.c:245:        CHECK(starts(out, "DF0: empty - NNN") && (unsigned char)out[61] == AM_DM_CELL_CUT && starts(out + 62, " is being inserted") && out[79] == 'd',
+R0564_Disk_Menu/tests/host/test_dm_menu.c:246:              "the drive row: 13 + 48 + the cut mark + 18 = 80 cells");
+R0564_Disk_Menu/tests/host/test_dm_menu.c:249:        CHECK(out[2] == 'N' && out[64] == 'N' && out[65] == ' ', "a list row holds a 63-character name whole (2 + 63 <= 80)");
+R0564_Disk_Menu/tests/host/test_dm_menu.c:252:        CHECK(out[2] == 'M' && out[79] == 'M' && (unsigned char)out[79] != AM_DM_CELL_CUT, "a list row holds a 78-character name whole (ADR-0086 A2.3: 2 +
+R0564_Disk_Menu/tests/host/test_dm_panel.c:10: *   open  : every row equals the base function's except [px0, px1) of rows 128..383, which hold the panel's palette values; on short
+R0564_Disk_Menu/tests/host/test_dm_panel.c:99:        char cells[80];
+R0564_Disk_Menu/tests/host/test_dm_panel.c:100:        for (c = 0; c < 80u; c++) cells[c] = (char)(0x20 + ((r * 7u + c * 3u + seed) % 95u));
+R0564_Disk_Menu/tests/host/test_dm_panel.c:119:    for (r = 0; r < AM_FB_PANEL_ROWS; r++) for (ir = 0; ir < AM_FB_PANEL_ROWPX; ir++) for (x = 0; x < AM_FB_PANEL_W; x++)
+R0564_Disk_Menu/tests/host/test_dm_panel.c:120:        if (p->buf[b][(r * AM_FB_PANEL_ROWPX + ir) * AM_FB_PANEL_W + x] != expect_idx(p, r, ir, x)) return 0;
+R0564_Disk_Menu/tests/host/test_dm_panel.c:130:    uint32_t cols = am_fb_rpi4_pres_cols(fb), px0 = (cols - AM_FB_PANEL_W) / 2u, top, x;
+R0564_Disk_Menu/tests/host/test_dm_panel.c:144:    under = vpos >= 44u && vpos < 300u && top >= AM_FB_PANEL_TOP && top < AM_FB_PANEL_TOP + AM_FB_PANEL_H;
+R0564_Disk_Menu/tests/host/test_dm_panel.c:150:            int in = under && buf == draw_buf && rr >= top && rr < top + nrows && cx >= px0 && cx < px0 + AM_FB_PANEL_W;
+R0564_Disk_Menu/tests/host/test_dm_panel.c:155:        for (r = 0; r < nrows; r++) for (x = 0; x < AM_FB_PANEL_W; x++) {
+R0564_Disk_Menu/tests/host/test_dm_panel.c:156:            uint32_t v; uint8_t idx = g_p.buf[fb->panel_buf & 1u][((top - AM_FB_PANEL_TOP) >> 1) * AM_FB_PANEL_W + x];
+R0564_Disk_Menu/tests/host/test_dm_panel.c:204:        CHECK(fb.panel_top_x == (AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X), "%s panel_top_x shown", what);
+R0564_Disk_Menu/tests/host/test_dm_panel.c:248:            static uint8_t snap[AM_FB_PANEL_BYTES];
+R0564_Disk_Menu/tests/host/test_dm_panel.c:249:            memcpy(snap, g_p.buf[lb], AM_FB_PANEL_BYTES);
+R0564_Disk_Menu/tests/host/test_dm_panel.c:255:                    char cells[80]; unsigned x;
+R0564_Disk_Menu/tests/host/test_dm_panel.c:258:                    memcpy(cells, g_p.cell[rr], 80); cells[(seed >> 4) % 80u] = (char)(0x21 + (seed >> 24) % 90u);
+R0564_Disk_Menu/tests/host/test_dm_panel.c:259:                    for (x = 0; x < 80u; x++) (void)x;
+R0564_Disk_Menu/tests/host/test_dm_panel.c:267:                CHECK(memcmp(snap, g_p.buf[lb], AM_FB_PANEL_BYTES) == 0, "trial %u: the latched buffer unchanged by the render (never half a panel)", tri
+R0564_Disk_Menu/tests/host/test_dm_swap.c:74:void am_fb_panel_set_row(am_fb_panel_t *p, unsigned r, const char cells[80], unsigned attr) { memcpy(p->cell[r], cells, 80); p->attr[r] = (uint8_t)attr; }
+R0564_Disk_Menu/tests/host/test_dm_swap.c:263:        static char names[300][80];
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:6: *   b. IDENTITY, exhaustive: every name length 0..78, every row 0..15, the cursor, the page, the status, the answered outcome, the
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:7: *      drive word, busy, current and the request index over their cases: all 80 cells and the attribute byte are equal.
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:8: *   c. THE CUT: every length 79..255, every list row: cells 0-1 blank, cells 2-78 the first 77 bytes, cell 79 AM_DM_CELL_CUT, the
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:9: *      attribute unchanged; against the reference only cell 79 differs.
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:10: *   d. THE EDGE: 78 whole, 79 first cut.
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:28:                              const am_dm_names_t *n, unsigned row, char out[80]);
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:54:static unsigned new_row(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, unsigned r, char out[80])
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:59:static unsigned ref_row(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, unsigned r, char out[80])
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:68:    char a[80], b[80];
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:74:    if (xa != xb || memcmp(a, b, 80) != 0) { g_diff++; return 0; }
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:87:    SECTION("b. IDENTITY: every name of 0..78 characters, every row, every state, equal to R0564's");
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:120:        CHECK(bad == 0u, "every row of every state, names of 0..78 characters, equals R0564's (%lu rows compared, %u differ)", g_compa
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:124:    SECTION("c. THE CUT: names of 79..255 characters, every list row");
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:127:        for (L = 79; L <= 255u; L++) {
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:137:                        char a[80], b[80];
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:139:                        if (idx >= count) { if (!is_blank(a, 80) || memcmp(a, b, 80) != 0) row_bad++; continue; }
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:143:                        if ((unsigned char)a[79] != AM_DM_CELL_CUT) mark_bad++;
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:145:                        if (memcmp(a, b, 79) != 0 || (unsigned char)b[79] != (unsigned char)g_names[idx][77]) ref_bad++;
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:152:        CHECK(body_bad == 0u, "cells 2-78 are the name's first 77 bytes (%u bad)", body_bad);
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:153:        CHECK(mark_bad == 0u, "cell 79 is AM_DM_CELL_CUT (%u bad)", mark_bad);
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:155:        CHECK(ref_bad == 0u, "against R0564's row, cells 0-78 are equal and only cell 79 differs (%u bad)", ref_bad);
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:159:    SECTION("d. THE EDGE: 78 characters whole, 79 cut");
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:161:        am_dm_hostview_t hv; am_dm_view_t v; char a[80];
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:164:        fill_names(78); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:165:        CHECK(memcmp(a + 2, g_names[0], 78) == 0 && (unsigned char)a[79] == (unsigned char)g_names[0][77], "78 characters: cells 2..79
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:166:        fill_names(79); (void)new_row(&hv, &v, AM_DM_OUT_NONE, 3, a);
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:167:        CHECK(memcmp(a + 2, g_names[0], 77) == 0 && (unsigned char)a[79] == AM_DM_CELL_CUT, "79 characters: the first 77 bytes, then t
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:169:        CHECK(memcmp(a + 2, g_names[1], 77) == 0 && (unsigned char)a[79] == AM_DM_CELL_CUT && g_names[1][254] != '\0' && g_names[1][25
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:179:        am_dm_hostview_t hv; am_dm_view_t v; char a[80];
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:211:        CHECK(memcmp(a, "Inserting Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).a", 79) == 0 && (unsigned char)
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:216:              "the busy drive row for Altered Beast: 13 + 48 + the mark + 18 = 80 cells (R-DM-CUTSAME's row)");
+R0569_Disk_Menu_Long_Names/tests/host/mutate_longname.sh:91:fresh; edit "$MC" "$LIST" '(void)dm_put(out, AM_DM_NAME_COL, dm_entry(n, idx), AM_DM_COLS - AM_DM_NAME_COL - 1u);'; M "M12 a cut with no mar
+R0569_Disk_Menu_Long_Names/tests/host/mutate_longname.sh:92:fresh; edit "$MC" 'if (lp + ln + lq <= AM_DM_COLS) {' 'if (lp + ln + lq < AM_DM_COLS) {'; M "M13 the cut starts at 78 (a name of exactly 78 
+R0569_Disk_Menu_Long_Names/tests/host/ref/am_disk_menu_r0564.c:374:static void dm_fill(char out[80])
+R0569_Disk_Menu_Long_Names/tests/host/ref/am_disk_menu_r0564.c:397:static unsigned dm_put(char out[80], unsigned at, const char *s, unsigned room)
+R0569_Disk_Menu_Long_Names/tests/host/ref/am_disk_menu_r0564.c:407:/* pre + name + post from cell 0; a name too wide for the row is cut so that the whole row is 80 cells, its last
+R0569_Disk_Menu_Long_Names/tests/host/ref/am_disk_menu_r0564.c:409:static void dm_put3(char out[80], const char *pre, const char *name, const char *post)
+R0569_Disk_Menu_Long_Names/tests/host/ref/am_disk_menu_r0564.c:446:static void dm_put_dec_right(char out[80], unsigned last, unsigned a, unsigned b)
+R0569_Disk_Menu_Long_Names/tests/host/ref/am_disk_menu_r0564.c:462:                        const am_dm_names_t *n, unsigned row, char out[80])
+R0572_External_Drives_Menu/tests/host/xd_menu_prologue.h:36:void am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned r, const char cells[80], unsigned attr, unsigned c0, unsigned c1)
+R0572_External_Drives_Menu/tests/host/xd_menu_prologue.h:37:{ memcpy(p->cell[r], cells, 80); p->attr[r] = (uint8_t)attr; p->span[r][0] = (uint8_t)c0; p->span[r][1] = (uint8_t)c1; g_set_rows++; }
+R0572_External_Drives_Menu/tests/host/xd_menu_prologue.h:38:void am_fb_panel_set_row(am_fb_panel_t *p, unsigned r, const char cells[80], unsigned attr) { am_fb_panel_set_row_span(p, r, cells, attr, 0u
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:34:static const uint8_t *rowpix(unsigned r) { return g_p.buf[g_p.back & 1u] + (size_t)r * AM_FB_PANEL_ROWPX * AM_FB_PANEL_W; }
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:40:static unsigned compose_set(unsigned row, const am_dm_hostview_t *hv, const base_view_t *v, am_dm_outcome_t ans, char out[80])
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:47:static unsigned compose_set(unsigned row, const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, char out[80])
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:68:        char cells[80];
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:80:        for (r = 2; r <= 13u; r++) fprintf(out, "byte %02x row %u %016llx\n", b, r, (unsigned long long)fnv(rowpix(r), AM_FB_PANEL_ROWPX * AM_F
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:91:        unsigned o; char cells[80];
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:102:            for (r = 2; r <= 14u; r++) fprintf(out, "scn %u row %u %016llx\n", o, r, (unsigned long long)fnv(rowpix(r), AM_FB_PANEL_ROWPX * AM
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:116:static unsigned px(unsigned tr, unsigned ir, unsigned c, unsigned k) { return rowpix(tr)[(size_t)ir * AM_FB_PANEL_W + c * AM_FB_PANEL_CELL_W +
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:128:    for (ir = 0; ir < AM_FB_PANEL_ROWPX; ir++) for (c = 0; c < 80u; c++) {
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:173:    char cells[80];
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:176:    for (c = 0; c < 80u; c++) cells[c] = (char)('A' + (c % 26u));
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:178:        static const unsigned sp[][2] = { { 0, 0 }, { 0, 11 }, { 11, 22 }, { 33, 44 }, { 5, 6 }, { 0, 80 }, { 79, 80 } };
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:199:        for (ir = 0; ir < 8u; ir++) for (c = 0; c < 80u; c++) for (k = 0; k < 8u; k++) {
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:206:        char row5[80];
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:207:        memset(row5, ' ', 80); row5[3] = 5; row5[4] = 6; row5[10] = 3; row5[11] = 4;
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:217:        memset(row5, ' ', 80);
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:227:    memset(cells, ' ', 80); cells[2] = 'x';
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:252:    char cells[80];
+R0572_External_Drives_Menu/tests/host/test_xd_panel.c:263:        for (i = 0; i < AM_FB_PANEL_ROWPX; i++) { size_t j; for (j = 0; j < 640u; j++) fputc('0' + rowpix(0)[(size_t)i * 640u + j], o); fputc(
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:374:static void dm_fill(char out[80])
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:397:static unsigned dm_put(char out[80], unsigned at, const char *s, unsigned room)
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:407:/* pre + name + post from cell 0; a name too wide for the row is cut so that the whole row is 80 cells, its last
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:409:static void dm_put3(char out[80], const char *pre, const char *name, const char *post)
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:446:static void dm_put_dec_right(char out[80], unsigned last, unsigned a, unsigned b)
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:462:                        const am_dm_names_t *n, unsigned row, char out[80])
+R0572_External_Drives_Menu/tests/host/ref/am_disk_menu_r0569.c:534:                /* R0569 (ADR-0086 A2.3): the two spaces are the cursor margin (AM_DM_NAME_COL cells). A name of up to 78 characters 
+R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_swap.c:58:        TCK(strncmp(g_panel.cell[14], want, 79) == 0 && (unsigned char)g_panel.cell[14][79] == AM_DM_CELL_CUT, "the status row: Inserti
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:106: * constants are spelled once, here (A3.D10's rule; ADR-0086 D4.8): an opaque 640 x 256 rectangle of 80 x 16 text cells (8 x 8 glyp
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:107: * at 1 column x 2 rows a pixel), centred in the presented rectangle: rows 128..383 (machine lines 108..235), columns
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:111:#define AM_FB_PANEL_COLS     80u    /* text columns (cells) */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:113:#define AM_FB_PANEL_W        (AM_FB_PANEL_COLS * AM_FB_PANEL_CELL_W)   /* 640 */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:114:#define AM_FB_PANEL_H        256u   /* 16 text rows x 16 framebuffer rows */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:115:#define AM_FB_PANEL_TOP      128u   /* framebuffer row of the panel's first row: machine line 44 + 64 = 108 */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:116:#define AM_FB_PANEL_IDX_H    128u   /* index rows (each stored once, drawn on two framebuffer rows) */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:117:#define AM_FB_PANEL_BYTES    (AM_FB_PANEL_W * AM_FB_PANEL_IDX_H)   /* 81,920 */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:119:/* The menu header spells its own grid (AM_DM_COLS 80, AM_DM_ROWS 16, AM_DM_PAGE 10); main.c, which includes both, holds the one pl
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:121:#define AM_FB_PANEL_ROWPX    8u     /* index rows per text row */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:150:    uint8_t  buf[2][AM_FB_PANEL_BYTES] __attribute__((aligned(64)));   /* 163,840 B: the panel, double-buffered    [render] */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:292:     * AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X, so fb_on_line's test is one unsigned compare. panel_buf: the latched buffer (0 or 1).
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:296:    uint32_t panel_top_x;           /* LATCHED. 0 = hidden. Shown: AM_FB_PANEL_TOP ^ 0x80000000u. Written by the latch only. */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.h.txt:554:void     am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr);
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:25:unsigned r0569_am_dm_row_text(const ref_hv_t *hv, const ref_view_t *v, am_dm_outcome_t answered, const am_dm_names_t *n, unsigned row, char out[
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:246:static void put(char *o, unsigned at, const char *s) { unsigned i; for (i = 0; s[i] != '\0' && at + i < 80u; i++) o[at + i] = s[i]; }
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:251:    if (lp + ln + lq <= 80u) { put(o, at, name); at += ln; }
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:253:        unsigned room = (lp + lq < 80u) ? 80u - lp - lq : 0u, i;
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:281:static unsigned oracle(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, unsigned aux, unsigned row, char out[80], unsign
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:286:    memset(out, ' ', 80); span[0] = span[1] = 0u;
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:358:static unsigned comp(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, unsigned aux, unsigned row, char out[80], unsigned
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:374:    char x[81], y[81]; memcpy(x, a, 80); x[80] = 0; memcpy(y, b, 80); y[80] = 0;
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:375:    for (unsigned i = 0; i < 80; i++) { if ((unsigned char)x[i] < 0x20u) x[i] = '~'; if ((unsigned char)y[i] < 0x20u) y[i] = '~'; }
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:383:    char got[80], want[80];
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:403:    CHECK(memcmp(got + 72, "    5/12", 8) == 0 || memcmp(got + 72, "   5/12", 7) == 0, "the position 5/12 ends at cell 78 for the selected conn
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:406:    CHECK(memcmp(got + 44, "                                ", 28) == 0, "an unconnected selected tab: no position (cells 44..71 blank); 72..79
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:407:    for (i = 72; i < 80u; i++) CHECK(got[i] == ' ', "cell %u blank for an unconnected selected tab", i);
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:411:        CHECK(memcmp(got + 76, "0/0", 3) == 0 || got[78] == '0', "an empty catalogue: 0/0 ending at cell 78");
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:415:            CHECK(memcmp(got + 72, "256/256", 7) == 0 && got[79] == ' ', "256/256 in cells 72..78");
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:454:    for (r = 3; r <= 12u; r++) { ga = comp(&hv, &v, AM_DM_OUT_NONE, 0, r, got, gs); CHECK(ga == AM_DM_ATTR_TEXT && memcmp(got, "               
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:462:    CHECK(memcmp(got, "  ", 2) == 0 && memcmp(got + 2, g_names[4], 80 - 2 - 10 - 1) == 0 && (unsigned char)got[69] == 0x7Fu && memcmp(got + 70,
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:463:          "a 100-char name with the mark: 67 name cells, the substitute at cell 69, the mark at 70..79");
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:466:    CHECK(memcmp(got + 2, g_names[4], 77) == 0 && (unsigned char)got[79] == 0x7Fu, "without the mark: 77 name cells, the substitute at cell 79 
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:498:                else { CHECK(memcmp(got, "                                                                                ", 80) == 0, "outcome
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:508:        CHECK(memcmp(got, "                                                                                ", 80) == 0, "ARMED answers: a blank
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:510:        CHECK(memcmp(got, "                                                                                ", 80) == 0, "SAME answers: a blank 
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:530:    CHECK(memcmp(got, "                                                                                ", 80) == 0, "after the tab change the s
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:532:    SECTION("T-XD-ROWS: fuzz - 1,000 seeded random states, every row exactly 80 cells and equal to the oracle");
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:553:            if (ga != wa || memcmp(got, want, 80) != 0 || gs[0] != ws[0] || gs[1] != ws[1]) {
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:564:    static const unsigned lens[] = { 0, 1, 2, 12, 40, 63, 64, 76, 77, 78, 79, 80, 100, 200, 255 };
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:586:                char gc[80], rc[80]; unsigned ga, ra; unsigned c; int same = 1;
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:591:                for (c = 0; c < 80u; c++) if (gc[c] != rc[c]) same = 0;
+R0572_External_Drives_Menu/tests/host/test_xd_menu.c:605:            am_dm_hostview_t hv; am_dm_view_t v; char gc[80]; unsigned gs[2];
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1078:    if ((top - (fb->panel_top_x ^ AM_FB_PANEL_SHOWN_X)) >= AM_FB_PANEL_H) {
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1095:    px0 = (cols - AM_FB_PANEL_W) / 2u;
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1096:    src = p->buf[fb->panel_buf & 1u] + (uintptr_t)((top - AM_FB_PANEL_TOP) >> 1) * AM_FB_PANEL_W;
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1099:        for (x = 0u; x < AM_FB_PANEL_W; x++) {
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1105:        for (x = 0u; x < AM_FB_PANEL_W; x++) {
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1158:    px0 = (cols >= AM_FB_PANEL_W) ? (cols - AM_FB_PANEL_W) / 2u : 0u;
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1159:    p->fits = (uint8_t)(cols >= AM_FB_PANEL_W && fb->width >= px0 + AM_FB_PANEL_W
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1160:                        && fb->height >= AM_FB_PANEL_TOP + AM_FB_PANEL_H);
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1186:    fb->panel_top_x = (p->want && p->fits) ? (AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X) : 0u;   /* the two words of ADR-0086 D4.3 */
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1226:void am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr)
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1251:    uint8_t *dst = p->buf[b & 1u] + (uintptr_t)r * AM_FB_PANEL_ROWPX * AM_FB_PANEL_W;
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1254:    for (ir = 0u; ir < AM_FB_PANEL_ROWPX; ir++) {
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1255:        uint8_t *d = dst + (uintptr_t)ir * AM_FB_PANEL_W;
+R0572_External_Drives_Menu/tests/host/ref/am_fb_rpi4_r0569.c.txt:1258:            for (c = 0u; c < AM_FB_PANEL_W; c++) {

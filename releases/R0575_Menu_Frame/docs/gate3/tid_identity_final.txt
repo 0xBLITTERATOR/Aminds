@@ -1,0 +1,28 @@
+=== tid_r0575.sh: base 770167b998a4, tree /home/francesco/aminds-build/r0575-work/code-tree; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  base F: /home/francesco/aminds-build/r0575-work/tid-final/base-f/build-shipped-wb13
+=== F: check_fb_on_line_identity.sh --identity (base: the R0559 shipped image) ===
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+T-ID F: PASS
+=== H: tid_identity.py, base = H built at 770167b998a4 ===
+  [INFO] (S) one symbol each: base fb_on_line.lto_priv.0 at 0x80ad0, on fb_on_line.lto_priv.0 at 0x80ad0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 152 instructions; 2 raw words differ, all of them data-address words resolving to the same symbol+offset (11 data-address words in all)
+  [INFO]     +0x28 ldr -> g_bf_hash+0x0
+  [INFO]     +0x84 add -> g_uart0_tx_head.lto_priv.0+0x0
+  [INFO]     +0x88 str -> g_bf_hash+0x0
+  [INFO]     +0x8c ldr -> g_bf_lines+0x0
+  [INFO]     +0x94 str -> g_bf_lines+0x0
+  [INFO]     +0x168 add -> g_xrgb_lut+0x0
+  [INFO]     +0x1f8 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x80ad0
+T-ID (identity): PASS
+T-ID H: PASS
+T-ID: PASS on F and H

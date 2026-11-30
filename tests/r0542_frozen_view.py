@@ -531,6 +531,31 @@ def undo_r0573(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0575_DECLARED = {   # [ADR-0086 Amendment A5 (R0575), RATIFIED by Francesco 2026-11-29 ("a: ratifico, due avvii (Recommended)"); releases/R0575_Menu_Frame/specs/menu_frame.txt 1.4, 13] rel path -> sha256 of releases/R0575_Menu_Frame/tests/host/declared/<rel with / as __>.patch
+    # [R0575 Gate 3 (found by the verify chain's script steps: R0567's check_usbp_structure.sh (a) and R0568's check_usbh_structure.sh (a)): the panel's constants and the frame's draw in am_fb_rpi4.c and .h are NOT under an option,
+    #  so those two checks, which compare the files with their own bases (B of R0567, B of R0568), find R0575's text. Cut by releases/R0575_Menu_Frame/tests/host/recut_declared_r0575.sh (git diff --abbrev=7 against B = 770167b9). An
+    #  EIGHTEENTH LAYER, the very first - R0575's patches come off before R0573's and R0572's, zero fuzz, so the file they hand on is B's. They must be RE-CUT in any commit that edits either file
+    #  (recut_declared_r0575.sh --pin), and the pins move with them.]
+    "src/hal/rpi4/am_fb_rpi4.c": "f2e3b8be746a155bf7a26e1fa9808f431ac199b6cef9ecfc2f106bf2a4a71038",
+    "src/hal/rpi4/am_fb_rpi4.h": "8c8a482a352a9dec5a08f52b4264d442f6e7f56988ef34ad9f8c094cfdb3eb53",
+}
+
+
+def undo_r0575(root, rel, data):
+    """R0575's declared patch (the panel's constants and the frame's draw in am_fb_rpi4.c / .h) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0575_Menu_Frame/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0575_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0575_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def undo_r0572(root, rel, data):
     """R0572's declared patch (the computed default of AMINDS_EXT_DRIVES, its banner token and its refusals in the board CMakeLists) reverse-applied with zero fuzz, or None."""
     pf = os.path.join(root, "releases/R0572_External_Drives_Menu/tests/host/declared", rel.replace("/", "__") + ".patch")

@@ -71,7 +71,8 @@ static unsigned g_renders;
 /* the panel's functions of am_fb_rpi4.c, as stubs: they keep the text rows the driver composes */
 void am_fb_panel_show(am_fb_panel_t *p) { memset(p->cell, ' ', sizeof p->cell); p->want = 1u; }
 void am_fb_panel_hide(am_fb_panel_t *p) { p->want = 0u; }
-void am_fb_panel_set_row(am_fb_panel_t *p, unsigned r, const char cells[80], unsigned attr) { memcpy(p->cell[r], cells, 80); p->attr[r] = (uint8_t)attr; }
+/* R0575 (ADR-0086 A5.4): the panel's cell rows are AM_FB_PANEL_COLS (78) wide; was [80] / 80. */
+void am_fb_panel_set_row(am_fb_panel_t *p, unsigned r, const char cells[AM_FB_PANEL_COLS], unsigned attr) { memcpy(p->cell[r], cells, AM_FB_PANEL_COLS); p->attr[r] = (uint8_t)attr; }
 unsigned am_fb_panel_render(am_fb_panel_t *p) { p->rseq++; g_renders++; return 16u; }
 void am_fb_panel_mark(am_fb_panel_t *p) { p->mark_seq++; }
 int am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb) { (void)fb; return g_published; }

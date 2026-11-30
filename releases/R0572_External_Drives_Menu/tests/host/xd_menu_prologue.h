@@ -33,9 +33,10 @@ static unsigned g_set_rows;
 
 void am_fb_panel_show(am_fb_panel_t *p) { memset(p->cell, ' ', sizeof p->cell); memset(p->attr, 0, sizeof p->attr); memset(p->span, 0, sizeof p->span); p->want = 1u; }
 void am_fb_panel_hide(am_fb_panel_t *p) { p->want = 0u; }
-void am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned r, const char cells[80], unsigned attr, unsigned c0, unsigned c1)
-{ memcpy(p->cell[r], cells, 80); p->attr[r] = (uint8_t)attr; p->span[r][0] = (uint8_t)c0; p->span[r][1] = (uint8_t)c1; g_set_rows++; }
-void am_fb_panel_set_row(am_fb_panel_t *p, unsigned r, const char cells[80], unsigned attr) { am_fb_panel_set_row_span(p, r, cells, attr, 0u, 0u); }
+/* R0575 (ADR-0086 A5.4): the panel's cell rows are AM_FB_PANEL_COLS (78) wide; was cells[80], memcpy 80 */
+void am_fb_panel_set_row_span(am_fb_panel_t *p, unsigned r, const char cells[AM_FB_PANEL_COLS], unsigned attr, unsigned c0, unsigned c1)
+{ memcpy(p->cell[r], cells, AM_FB_PANEL_COLS); p->attr[r] = (uint8_t)attr; p->span[r][0] = (uint8_t)c0; p->span[r][1] = (uint8_t)c1; g_set_rows++; }
+void am_fb_panel_set_row(am_fb_panel_t *p, unsigned r, const char cells[AM_FB_PANEL_COLS], unsigned attr) { am_fb_panel_set_row_span(p, r, cells, attr, 0u, 0u); }
 unsigned am_fb_panel_render(am_fb_panel_t *p) { p->rseq++; g_renders++; return 16u; }
 void am_fb_panel_mark(am_fb_panel_t *p) { p->mark_seq++; }
 int am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb) { (void)fb; return g_published; }

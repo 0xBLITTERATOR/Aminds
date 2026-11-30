@@ -1,0 +1,107 @@
+=== the pins (spec 12.0)
+[PASS] the four base copies ref/base/* have the sha256 of main 77355793's am_disk_menu.{c,h} and am_fb_rpi4.{c,h}
+=== T-FR-GEOM: the host twin of main.c's static asserts
+[PASS] main.c carries the assert text once and the twin carries the same
+[PASS] the twin compiles: the two headers tie (AM_DM_COLS == AM_FB_PANEL_COLS, ROWS, PAGE)
+=== T-FR-PIX, T-FR-OWN, T-FR-GEOM (runtime): the real driver
+[FAIL] build (new)
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0575_Menu_Frame/tests/host/test_fr_panel.c: In function ‘dump_hashes’:
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0575_Menu_Frame/tests/host/test_fr_panel.c:75:68: error: ‘AM_FB_PANEL_TEXT_IDX0’ undeclared (first use in this function); did you mean ‘AM_FB_PANEL_RULE_IR0’?
+   75 |             const uint8_t *row = g_p.buf[g_p.back & 1u] + (size_t)(AM_FB_PANEL_TEXT_IDX0 + r * AM_FB_PANEL_ROWPX + ir) * AM_FB_PANEL_W;
+      |                                                                    ^~~~~~~~~~~~~~~~~~~~~
+      |                                                                    AM_FB_PANEL_RULE_IR0
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0575_Menu_Frame/tests/host/test_fr_panel.c:75:68: note: each undeclared identifier is reported only once for each function it appears in
+/home/francesco/aminds-build/r0575-work/basetree/releases/R0575_Menu_Frame/tests/host/test_fr_panel.c:76:97: error: ‘AM_FB_PANEL_PAD’ undeclared (first use in this function); did you mean ‘AM_FB_PANEL_BAR’?
+   76 |             fprintf(o, "scn %u row %u ir %u %016llx\n", k, r, ir, (unsigned long long)fnv(row + AM_FB_PANEL_PAD, 78u * 8u));
+=== T-FR-ROWS: the composer against the pinned composer, both shapes
+--- T-FR-ROWS (b): a seeded fuzz, every row related to the pinned composer's by spec 12.3
+    state 0 row 0 (L 255): a=' F1 DF0   F2 DF1   F3 DF2     F4 DF3                              208/256 ' b=' F1 DF0   F2 DF1   F3 DF2     F4 DF3                              208/256 '
+    state 0 row 3 (L 255): a='  :?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DIN' b='  :?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DIN'
+    state 0 row 4 (L 255): a='  EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY' b='  EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY'
+  [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pinned composer's by 12.3 (81643 differ)  (line 121)
+--- T-FR-ROWS (c): every dm_put3 call site, names of 0..255 characters
+    list row L 77: new '  @EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOT ' want '  @EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJ  '
+    list row L 78: new '  AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ' want '  AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFK  '
+  [FAIL] list row: lengths 0..255: the new row equals the oracle at 78 cells (179 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (179); whole to 76, cut from 77  (line 182)
+    catalogued drive row L 74: new 'DF0: ',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"', ' want 'DF0: ',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"  '
+    catalogued drive row L 75: new 'DF0: (-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-2' want 'DF0: (-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#  '
+  [FAIL] catalogued drive row: lengths 0..255: the new row equals the oracle at 78 cells (182 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (182); whole to 73, cut from 74  (line 182)
+    foreign drive row L 51: new 'DF0: AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(- (not in the catalogue) ' want 'DF0: AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx# (not in the catalogue)  '
+    foreign drive row L 52: new 'DF0: BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).3 (not in the catalogue)' want 'DF0: BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$ (not in the catalogue)  '
+  [FAIL] foreign drive row: lengths 0..255: the new row equals the oracle at 78 cells (205 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (205); whole to 50, cut from 51  (line 182)
+    inserting drive row L 48: new 'DF0: empty - glqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?D is being inserted ' want 'DF0: empty - glqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05: is being inserted  '
+    inserting drive row L 49: new 'DF0: empty - hmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJ is being inserted' want 'DF0: empty - hmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16; is being inserted  '
+  [FAIL] inserting drive row: lengths 0..255: the new row equals the oracle at 78 cells (208 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (208); whole to 47, cut from 48  (line 182)
+    status Inserting L 69: new 'Inserting NSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05: ' want 'Inserting NSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+0  '
+    status Inserting L 70: new 'Inserting OTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@' want 'Inserting OTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',1  '
+  [FAIL] status Inserting: lengths 0..255: the new row equals the oracle at 78 cells (187 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (187); whole to 68, cut from 69  (line 182)
+    status REFUSED_PENDING L 48: new 'DF0: empty - rw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJO is being inserted ' want 'DF0: empty - rw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@E is being inserted  '
+    status REFUSED_PENDING L 49: new 'DF0: empty - sx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPU is being inserted' want 'DF0: empty - sx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AF is being inserted  '
+  [FAIL] status REFUSED_PENDING: lengths 0..255: the new row equals the oracle at 78 cells (208 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (208); whole to 47, cut from 48  (line 182)
+    status REFUSED_EJECT L 55: new 'eject refused: y$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty stays in ' want 'eject refused: y$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejo stays in  '
+    status REFUSED_EJECT L 56: new 'eject refused: z%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz% stays in' want 'eject refused: z%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkp stays in  '
+  [FAIL] status REFUSED_EJECT: lengths 0..255: the new row equals the oracle at 78 cells (201 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (201); whole to 54, cut from 55  (line 182)
+    list row with the mark L 67: new '  6;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmr  (in DF1) ' want '  6;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^ch  (in DF1)  '
+    list row with the mark L 68: new '  7<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx  (in DF1)' want '  7<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_di  (in DF1)  '
+  [FAIL] list row with the mark: lengths 0..255: the new row equals the oracle at 78 cells (189 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (189); whole to 66, cut from 67  (line 182)
+    catalogued drive row DF2 L 74: new 'DF2: HMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHM ' want 'DF2: HMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>C  '
+    catalogued drive row DF2 L 75: new 'DF2: INSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINS' want 'DF2: INSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?D  '
+  [FAIL] catalogued drive row DF2: lengths 0..255: the new row equals the oracle at 78 cells (182 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (182); whole to 73, cut from 74  (line 182)
+    inserting drive row DF1 L 48: new 'DF1: empty - .38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`e is being inserted ' want 'DF1: empty - .38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[ is being inserted  '
+    inserting drive row DF1 L 49: new 'DF1: empty - /49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afk is being inserted' want 'DF1: empty - /49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\ is being inserted  '
+  [FAIL] inserting drive row DF1: lengths 0..255: the new row equals the oracle at 78 cells (208 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (208); whole to 47, cut from 48  (line 182)
+    status REFUSED_INDRIVE L 69: new 'dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKP is in DF1 ' want 'dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AF is in DF1  '
+    status REFUSED_INDRIVE L 70: new 'ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV is in DF1' want 'ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BG is in DF1  '
+  [FAIL] status REFUSED_INDRIVE: lengths 0..255: the new row equals the oracle at 78 cells (187 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (187); whole to 68, cut from 69  (line 182)
+    status REFUSED_IDENT L 55: new 'cannot read V[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV on the card ' want 'cannot read V[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGL on the card  '
+    status REFUSED_IDENT L 56: new 'cannot read W\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\ on the card' want 'cannot read W\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHM on the card  '
+  [FAIL] status REFUSED_IDENT: lengths 0..255: the new row equals the oracle at 78 cells (201 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (201); whole to 54, cut from 55  (line 182)
+--- T-FR-ROWS (d): the position count ends at cell 76
+  [FAIL] the count 0/0 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 1/1 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 14/14 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 115/256 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 256/256 ends at cell 76, cell 77 blank  (line 200)
+--- T-FR-ROWS (e): the help row fits and is unchanged; cells 78 and 79 are never written
+  [FAIL] no cell 78 or 79 was ever written, 64,000 rows (64000 violations)  (line 233)
+test_fr_rows (EXT shape): 20 checks, 19 failures
+[FAIL] R0575 T-FR-ROWS (EXT)
+--- T-FR-ROWS (b): a seeded fuzz, every row related to the pinned composer's by spec 12.3
+    state 0 row 0 (L 255): a=' DF0: choose a diskette                                                 208/256 ' b=' DF0: choose a diskette                                                 208/256 '
+    state 0 row 1 (L 255): a='DF0: Y^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@E (not in the catalogue)' b='DF0: Y^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@E (not in the catalogue)'
+    state 0 row 3 (L 255): a='  :?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DIN' b='  :?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DIN'
+  [FAIL] 640000 rows of 40,000 seeded states: attribute, span and cells related to the pinned composer's by 12.3 (138417 differ)  (line 121)
+--- T-FR-ROWS (c): every dm_put3 call site, names of 0..255 characters
+    list row L 77: new '  @EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOT ' want '  @EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJ  '
+    list row L 78: new '  AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ' want '  AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFK  '
+  [FAIL] list row: lengths 0..255: the new row equals the oracle at 78 cells (179 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (179); whole to 76, cut from 77  (line 182)
+    catalogued drive row L 74: new 'DF0: ',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"', ' want 'DF0: ',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"  '
+    catalogued drive row L 75: new 'DF0: (-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-2' want 'DF0: (-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#  '
+  [FAIL] catalogued drive row: lengths 0..255: the new row equals the oracle at 78 cells (182 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (182); whole to 73, cut from 74  (line 182)
+    foreign drive row L 51: new 'DF0: AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(- (not in the catalogue) ' want 'DF0: AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx# (not in the catalogue)  '
+    foreign drive row L 52: new 'DF0: BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).3 (not in the catalogue)' want 'DF0: BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$ (not in the catalogue)  '
+  [FAIL] foreign drive row: lengths 0..255: the new row equals the oracle at 78 cells (205 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (205); whole to 50, cut from 51  (line 182)
+    inserting drive row L 48: new 'DF0: empty - glqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?D is being inserted ' want 'DF0: empty - glqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05: is being inserted  '
+    inserting drive row L 49: new 'DF0: empty - hmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJ is being inserted' want 'DF0: empty - hmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16; is being inserted  '
+  [FAIL] inserting drive row: lengths 0..255: the new row equals the oracle at 78 cells (208 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (208); whole to 47, cut from 48  (line 182)
+    status Inserting L 69: new 'Inserting NSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05: ' want 'Inserting NSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+05:?DINSX]bglqv!&+0  '
+    status Inserting L 70: new 'Inserting OTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@' want 'Inserting OTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',1  '
+  [FAIL] status Inserting: lengths 0..255: the new row equals the oracle at 78 cells (187 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (187); whole to 68, cut from 69  (line 182)
+    status REFUSED_PENDING L 48: new 'DF0: empty - rw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@EJO is being inserted ' want 'DF0: empty - rw"',16;@EJOTY^chmrw"',16;@EJOTY^chmrw"',16;@E is being inserted  '
+    status REFUSED_PENDING L 49: new 'DF0: empty - sx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AFKPU is being inserted' want 'DF0: empty - sx#(-27<AFKPUZ_dinsx#(-27<AFKPUZ_dinsx#(-27<AF is being inserted  '
+  [FAIL] status REFUSED_PENDING: lengths 0..255: the new row equals the oracle at 78 cells (208 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (208); whole to 47, cut from 48  (line 182)
+    status REFUSED_EJECT L 55: new 'eject refused: y$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty stays in ' want 'eject refused: y$).38=BGLQV[`ejoty$).38=BGLQV[`ejoty$).38=BGLQV[`ejo stays in  '
+    status REFUSED_EJECT L 56: new 'eject refused: z%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz% stays in' want 'eject refused: z%*/49>CHMRW\afkpuz%*/49>CHMRW\afkpuz%*/49>CHMRW\afkp stays in  '
+  [FAIL] status REFUSED_EJECT: lengths 0..255: the new row equals the oracle at 78 cells (201 differ), the pinned row the oracle at 80 (0), the relation of 12.3 holds (201); whole to 54, cut from 55  (line 182)
+--- T-FR-ROWS (d): the position count ends at cell 76
+  [FAIL] the count 0/0 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 1/1 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 14/14 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 115/256 ends at cell 76, cell 77 blank  (line 200)
+  [FAIL] the count 256/256 ends at cell 76, cell 77 blank  (line 200)
+--- T-FR-ROWS (e): the help row fits and is unchanged; cells 78 and 79 are never written
+  [FAIL] no cell 78 or 79 was ever written, 64,000 rows (64000 violations)  (line 233)
+test_fr_rows (non-EXT shape): 15 checks, 14 failures
+[FAIL] R0575 T-FR-ROWS (non-EXT)
+gen_menu_font: rules PASS (102 glyphs: 96 + the six light glyphs under AM_EXT_DRIVES; 8x8, column 7 empty but for the light's left halves 01 03 05, row 7 only g j p q y); src/hal/rpi4/am_menu_font.c and src/hal/rpi4/am_menu_font.h match src/hal/rpi4/am_menu_font.txt (sha256 e16052ebd3ee06c88e621b5aa66a4dce0a09cd47dd32569d7841cbc05102d1e2)
+run_fr_tests: FAIL

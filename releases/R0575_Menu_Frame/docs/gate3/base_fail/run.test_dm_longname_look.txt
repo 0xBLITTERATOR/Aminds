@@ -1,0 +1,19 @@
+--- a. the pinned reference: R0564's text code, by hash
+--- b. IDENTITY: every name of 0..78 characters, every row, every state, equal to R0564's
+  [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 24572160 differ)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:128)
+--- c. THE CUT: names of 79..255 characters, every list row
+  [FAIL] cell 77 is AM_DM_CELL_CUT (8673 bad)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:164)
+  [FAIL] against R0564's row: the relation of spec 12.3 (iv): the two name cells before the substitute removed (8673 bad)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:166)
+  [FAIL] a list row past the last entry is blank and equal to R0564's (3717 bad)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:167)
+--- d. THE EDGE: 76 characters whole, 77 cut (R0575; was 78 whole, 79 cut)
+  [FAIL] 76 characters: cells 2..77 hold the whole name, no mark  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:177)
+  [FAIL] 77 characters: the first 75 bytes, then the mark in cell 77  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:179)
+  [FAIL] 255 characters: cut the same way, the name itself kept whole  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:181)
+--- e. HIS CARD: the 31 names through the real catalogue; every page, every cursor, equal to R0564's; the record's rows
+  [FAIL] every row of the four pages, the cursor on every entry, plain and Inserting: equal to R0564's (992 differ)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:211)
+  [FAIL] the status row: Inserting + the name less its last four bytes, then the mark in cell 77  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:224)
+  [FAIL] the busy drive row for Altered Beast: 13 + 46 + the mark + 18 = 78 cells (R-DM-CUTSAME's row)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:229)
+--- f. THE OTHER ROWS are unchanged for every length 0..255
+  [FAIL] the title, drive, rule, status and help rows equal R0564's for names of 0..255 characters (92160 differ)  (/home/francesco/aminds-build/r0575-work/basetree/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:258)
+T-LN-LOOK: 25 checks, 14 PASS, 11 FAIL
+[FAIL] T-LN-LOOK

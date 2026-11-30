@@ -1,0 +1,57 @@
+R0575 - PIANO DELLA SEDUTA (due avvii, una sola immagine) - REVISIONE 3 (dopo i Gate 2 ciechi 1 e 2, 2026-11-29)
+
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento A5 dell'ADR-0086 e dopo che R0573 è unito a main;
+il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda e sul Pi sono tuoi: io non collego,
+non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).
+
+Seduta breve, come hai chiesto ("una seduta breve") e come vuole la tua regola ("dobbiamo ridurre al minimo e all'essenziale i run sulla board"):
+UNA sola immagine (la nuova immagine di serie, F, con i drive esterni come oggi), NESSUNA modifica della scheda (niente drives.txt), nessuna immagine di
+probe. Il PC decide tutto il resto: le costanti e le loro verifiche, ogni pixel del pannello contro un calcolo indipendente, i testi di ogni riga
+(78 colonne), il disegno della cornice, l'identità del codice di fb_on_line, le immagini spente, il confronto con la regola L calcolata.
+
+  avvio | immagine                      | nome log                  | esito da verificare
+  ------+-------------------------------+---------------------------+--------------------------------------------------------------------
+   1    | kernel8-r0575-f/              | r0575_c1_f_wb13.log       | SCHEDA COME OGGI (nessun drives.txt). Nel drive una COPIA di
+        | (l'immagine di serie nuova;   |                           | Workbench 1.3. Accendi; a Workbench caricato premi F12.
+        | la cartella ha il suo         |                           | TU GUARDI, sul tuo schermo: (1) il menu ha un bordo bianco
+        | config.txt e il suo           |                           | sottile e, tra bordo e testo, un margine dello stesso blu del
+        | SHA256SUMS; sha256 al         |                           | pannello, su tutti e quattro i lati; (2) il bordo si distingue
+        | Gate 3)                       |                           | dallo sfondo blu di Workbench; (3) il testo non tocca il bordo:
+        |                               |                           | la riga delle schede (F1 DF0 ...) è intera in alto, "DF0:" intero
+        |                               |                           | a sinistra, la riga di aiuto intera in basso; (4) il testo è
+        |                               |                           | leggibile come prima; (5) F2, F3, F4 mostrano "not connected" e
+        |                               |                           | F1 torna alla scheda DF0; Su/Giu muovono la barra arancione, che
+        |                               |                           | resta dentro il margine; (6) F12 chiude, Workbench continua.
+        |                               |                           | Il resto lo legge il lettore dal log: la riga "[R0550] presented
+        |                               |                           | area: 672 x 512"; le righe "[R0564] menu opened at field" e
+        |                               |                           | "menu closed at field"; nessun FATAL.
+   2    | la stessa immagine            | r0575_c2_f_spooky.log     | SCHEDA COME L'AVVIO 1. Nel drive una COPIA di Spooky Town.
+        |                               |                           | (Questo avvio c'è: la tua risposta "a: due, Workbench e Spooky".)
+        |                               |                           | Accendi.
+        |                               |                           | Verso il trentesimo secondo (come nel piano di R0572, avvio 1:
+        |                               |                           | t = 30-50) premi F12; con il menu aperto premi F2, F3,
+        |                               |                           | F4, F1, un tasto al secondo circa; poi F12 per chiudere. Lascia
+        |                               |                           | andare la demo fino in fondo e spegni. TU GUARDI: "la demo come
+        |                               |                           | sempre, senza rallentamenti né crepitii si/no"; "il bordo si
+        |                               |                           | vede sopra il quadro del gioco si/no"; "il menu si è aperto e
+        |                               |                           | chiuso si/no". Il lettore legge dal log: regola L in ogni
+        |                               |                           | finestra (lead_min_us >= -5.000 us, throttled 0): QUESTO è il
+        |                               |                           | criterio, il limite, non l'aumento (circa 23 us a quadro: una
+        |                               |                           | lettura a finestre non lo vede). Accanto stampa, come informazione,
+        |                               |                           | la lettura di R0572, avvio 1, sulla stessa immagine di serie: 75
+        |                               |                           | finestre; il menu fu aperto dal campo 1887 al 2789 (t circa 38-56);
+        |                               |                           | con il menu aperto il peggiore fu -1.073 us (t = 40); il peggiore
+        |                               |                           | della corsa, -2.375 us a t = 110, era a menu CHIUSO;
+        |                               |                           | e quella di R0564, avvio 4: con il menu aperto -1.173 us a t = 35
+        |                               |                           | e -1.756 us a t = 40; il peggiore di quella corsa, -3.106 us a
+        |                               |                           | t = 120, era a menu CHIUSO. Una finestra oltre il limite: la
+        |                               |                           | release torna al Gate 1. Nessun FATAL. Questo avvio copre anche lo
+        |                               |                           | spostamento dei dati in memoria (circa 10 KB: il controllo di
+        |                               |                           | struttura non lo vede).
+
+ORDINE: 1, poi 2. Se un avvio non vale (un file di disturbo, byte persi) si ripete solo quello.
+Che cosa NON si prova sulla scheda, e perché (registro): l'immagine con l'hash della scheda (H; il menu è chiuso sotto l'Oracolo e il suo hash è la prima
+istruzione, prima del pannello: R-FR-H); la forma del menu senza drive esterni, che porta l'immagine di R0573 (la prova è sul PC: R-FR-NONEXT);
+la larghezza di 640 pixel (la prova è sul PC: il pannello è largo 640 anche a 672).
+Se al tuo sguardo il bordo è tagliato, non si vede sul blu di Workbench o il margine non è quello che vuoi: dillo, e non è un FAIL del codice ma una revisione dell'emendamento.
+Se il disegno non ti va, i numeri sono costanti (margine, colonne): cambiarli è una revisione dell'emendamento e una nuova immagine, un avvio per guardarla.
