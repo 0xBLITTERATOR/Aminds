@@ -4,6 +4,8 @@ Le due sedute sono indipendenti e possono stare nella stessa visita o in due vis
 
 ## R0574 S3b — il mouse e il joystick USB, due avvii
 
+**ATTENZIONE (2026-11-30): le due immagini S3b vengono ricostruite** con la nota N-4 di R0574 (R-USB-EPRESET-IDX, la tua risposta "a: dentro R0574, ora (Recommended)"). Non usare le cartelle `kernel8-r0574-s3b-f/` e `-p/` consegnate prima: gli sha256 qui sotto vengono sostituiti a consegna fatta. La procedura non cambia.
+
 **Il foglio completo** è `releases/R0574_USB_Mouse_Joystick/docs/gate3/run_sheet_s3b.txt`, sul ramo `r0574-gate0` (worktree `/home/francesco/aminds-build/r0574-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`sha256sum -c SHA256SUMS` dà 18 OK).
 
 **Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` (in DF0), il tuo Workbench 1.3 e Shinobi (o Bubble Bobble); mi servono i nomi esatti dei due file. Prese del Pi: in alto BLU il mouse; in alto NERA il ricevitore della tastiera; in basso NERA il Competition Pro, **collegato PRIMA di dare corrente**; in basso BLU libera (serve al passo e). Il Pico collegato e alimentato, senza niente attaccato.
