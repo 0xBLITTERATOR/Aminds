@@ -135,3 +135,10 @@ Nothing was run on a board; the sitting S3b is his alone.
   REGISTER: R-USB-EPRESET-IDX is FIXED in R0574 (usb_enum.c, six sites and the bound guard); R0573's recorded limitation and R0568's mask are closed by it. A note for the coordinator: the USB-host image and R0573's keyboard
     image of an older build carry the defect; R0574 is the first release whose code carries the fix, so the S3b images are the first to have it.
   NOT CLAIMED: nothing was run on the board; the effect on his receiver is shown by the host test with the fake, not by the board.
+  VERIFY (N-4), ATTEMPTS ON A CLEAN CLONE (cmake -B build-verify; flock -x .timing.lock nice -n 19 cmake --build build-verify -j3 --target verify; logs /home/francesco/aminds-build/r0574-verify-n4-attempt1.log and r0574-verify-n4.log):
+    ATTEMPT 1 (clone of db8b460c): VERIFY_EXIT=2 at the COMPILE of test_ptr_epreset.c (the root build's -Werror=missing-field-initializers: 13 rows lacked the last field): fixed in the test (2c18a506), the test and the 11 mutants re-run.
+    ATTEMPT 2 (clone of 2c18a506): VERIFY_EXIT=2 after 32,357 [PASS], at R0566's check_usbhid_move.sh M5 (the new test target names src/hal/usbhid: the same finding as test_ptr_fmt's; amended BY NAME where it lives, the
+    target list gains r0574_test_epreset; the script and its --selftest, 21 of 21, pass). Everything before it passed, including r0574_epreset.
+    THE FULL VERIFY OF N-4 IS NOT RE-RUN HERE: his answer "a: R0574 prende main (Recommended)" (docs/gate3/risposte.md) moves the single full verify and the rebuild of the S3b images to AFTER main (with R0575) is merged
+    into r0574-gate0. The images built at de9240ba (sha256 49be5627... and 2ce9b3e5..., section 14 above) are therefore an INTERMEDIATE result, superseded by that rebuild. The N-4 targeted re-runs (T-EPRESET, the mutants, T-ID, the
+    structure checks, the ELF checks) stay valid for src/ at de9240ba.
