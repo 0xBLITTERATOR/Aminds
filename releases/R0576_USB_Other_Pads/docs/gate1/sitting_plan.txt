@@ -57,7 +57,7 @@ ESITI ATTESI, decisi prima (la tabella completa e' specs/usb_other_pads.md OP-18
   - px_walk (le letture eseguite) = le righe "hid ... rdlen=" delle interfacce 3/0/0 diverse dal Competition Pro (due per il ricevitore se rispondono entrambe, quattro dopo che lo ricolleghi; un'interfaccia che
     risponde con STALL o che viene saltata non ha riga e non conta).
   - Nessun fotogramma all'Amiga da un'interfaccia che non e' un joystick (pd_unsup 0).
-  - Il tempo della lettura di ogni interfaccia sul core 3 (la somma dei campi dt delle righe "padcls" di quell'interfaccia, in microsecondi) al massimo 2.000 us (un quarto del periodo piu' stretto del core 3, 8 ms). Altrimenti FAIL. Per le carte d'identita' piu' lunghe di 256 byte il verdetto
+  - Il tempo della lettura di ogni interfaccia sul core 3 (il campo dt della riga "padcls" di quell'interfaccia, in microsecondi) al massimo 2.000 us (un quarto del periodo piu' stretto del core 3, 8 ms). Altrimenti FAIL. Per le carte d'identita' piu' lunghe di 256 byte il verdetto
     non si puo' confrontare con il PC dal log: e' solo informazione.
   - Regola L: lead_min_us >= -5.000 us in ogni finestra fino a "menu opened", throttled 0. Altrimenti FAIL (la release torna al Gate 1).
   - stk al massimo 4.096; nessun FATAL, dead, "WARNING flip-mbox"; kb_drop, pt_drop, pd_drop, kbd_seq_gaps a 0; il mouse e la tastiera come a S3b. Altrimenti FAIL.
