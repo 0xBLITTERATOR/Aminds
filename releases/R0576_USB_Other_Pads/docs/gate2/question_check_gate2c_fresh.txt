@@ -1,0 +1,41 @@
+R0576 Gate 2, revision 4 - fresh check of docs/gate2/domande.md (Domande 7-10). READ-ONLY. Done BEFORE reading question_check_gate2*.txt.
+SPEC = r0576-gate0-wt/releases/R0576_USB_Other_Pads/specs/usb_other_pads.md rev 4.
+
+INTRO
+1 TRUE  "venticinque punti, tre giri": C-1..C-12 + C2-1..C2-10 + C3-1..C3-3 = 25 (response_1/2/3).
+2 TRUE  D1 b, D2 a, D3 a, D4 a, D5 a, D6 a; D3 label "un giocatore ora, due giocatori in una release dopo" (gate0/risposte.md); full text "qualunque pad tu colleghi funziona, anche piu' di uno" is gate0/domande.md:29 (dialog showed shortened lines: he may not have seen it; the question says "il testo della domanda", fine).
+3 TRUE  D2 a words "una croce o due assi X/Y e almeno due pulsanti": gate0/domande.md:20-21.
+4 TRUE  7, 8, 10 touch D3 a; 9 touches D2 a. Recommended 7 b, 8 a, 9 a, 10 a = SPEC OP-21.2 (O2).
+5 TRUE  Domanda 7 recommended b while text is under a, OP-21.3 as the switch: stated clearly in the intro (paragraph 2) and in the b line; "un'unica modifica che toglie e non aggiunge" = OP-21.3.
+6 TRUE  R-USB-TWOPLAYER; R-USB-PAD-MULTICOLL (OP-21.3 (6)).
+D7
+7 TRUE  "due dei dieci punti del secondo giro esistono solo per lei": C2-5, C2-6.
+8 TRUE  list of what a costs / b removes (chain, dispatch by Report ID, record per collection, two refusal classes, per-interface budget, test cases): OP-21.3 (1)-(5), blind_review_3 C3-3 iii.
+9 TRUE  8 joysticks in all incl. other pads; adapter with 8 takes all 8; CP refused if adapter first, one adapter joystick POOLFULL if after: OP-6.4, OP-1.5 (A)(9), blind_review_3.
+10 TRUE  >4 joysticks each with an extra report declared before its own: 4 driven, rest "long", order-dependent; 8 attempts = OP_WALK_MAX 8 per interface (OP-10.3, blind_review_3 c2).
+11 TRUE  0.5-1.4 ms = plausible range for the WORST descriptor (OP-10.2), an estimate [INF], measured as dt in PADCLS; "circa un terzo delle voci" for a real adapter: blind_review_3; typical pad ~0.003 ms (OP-10.2).
+12 TRUE  b: 0.2-0.6 ms (OP-21.3 (4), [INF]); "extra" field; separate cables and one-interface-per-joystick adapters work and are OR-summed (OP-21.3 end, OP-7.4).
+13 UNVERIFIABLE  a-line "Una seconda verifica ristretta prima della tua ratifica": OP-21.3 says "if a, nothing changes"; OP-20.1 requires the rev-3 narrow re-check (done, blind_review_3). No text plans a further one for a.
+D8
+14 TRUE  8 B low speed, 64 full speed, up to 1,024 high speed (USB 2.0; not in repo); copy min(MPS,64) and refusal of the selected report above it: OP-1.5 (A)(6).
+15 TRUE  R0574 arms each TD with p->mps (usb_enum.c:454) so each packet is decoded as a report (OP-5.2, probe C); R0574 drives only the named CP.
+16 TRUE  length of ALL Input reports of the interface checked; Output (LED) excluded; verdict "multipkt" with lowest ID: OP-5.2, OP-11.1, blind_review_3 C3-3 ii.
+17 TRUE  a: wider than it looks (refuses a pad whose long report belongs to an unused collection); b: new code, per-pipe store, resync, new narrow review; R0574 receive unchanged.
+D9
+18 TRUE  D-pad Up/Down/Right/Left = 0x90-0x93 (HUT Generic Desktop); four Button bits not recognisable as a cross; OP-4.3 refuses STRUCT, Pico same; stick + cross: driven by the stick (blind_review_3 C3-3 i, OP-4.2).
+19 TRUE  b costs: shared reader/decoder do not know the bits; second Pi-only decoder or change shared pieces (Pico, against D6 a); four-button pads still refused.
+D10
+20 TRUE  toorid >4 IDs in the selected collection; long >1,024 B; poolfull >8 in all (OP-1.5 (A)(7)-(9)); logged descriptors 49, 59, 123, 177 B, HID example <100 (OP-10.3); b: two 1,024 B buffers (OP-6.5), OP-21.3 [Q10 b].
+21 FALSE-ish  "tre cose che il Pico invece prova a guidare, spesso leggendole male": for poolfull the Pico has no pool (one map, a second pad overwrites it, OP-1.5 (C)); it does not "try to drive" a 9th joystick.
+22 FALSE (as the text is written under 7 a)  b: "il limite di 4 numeri di rapporto serve anche a tenere sotto i 2 millisecondi": OP-5.2 and blind_review_3 N3-4: with the per-interface budget the time reason for TOORID is gone, only the fixed array of 4 remains. True only under 7 b (OP-21.3 (4): at most 4 projections/walks).
+23 PARTLY  "8, gia' ratificato" by R0574: R0574's text does not state 8; it is AM_HID_MOUNT_SLOTS of R0573's unit (am_hid_mount.h:32) used by R0574's pad tracker (MJ-4.8). Harmless.
+Recommended = spec's: TRUE for all four. Implementation-only question: none. Missing: other Pi refusals (PUSHDEEP, EXTUSAGE, FIELDBIG, MALFORMED, NOTJOY) not told, but blind_review_3 judges them within "descrizione che non so leggere": acceptable. Spec nit (not question): OP-20.1 lists Domande 7, 8, 9, not 10.
+
+CORRECTIONS (Italian)
+C1 D10 intro: "tre cose che il Pico invece prova a guidare, spesso leggendole male" -> "tre limiti che il Pico non ha (i primi due sono pad che il Pico prova a leggere, spesso male; il terzo nasce dal fatto che il Pi somma piu' pad e il Pico ne tiene uno solo)".
+C2 D10 b: "il limite di 4 numeri di rapporto serve anche a tenere sotto i 2 millisecondi la lettura di un'interfaccia" -> "il limite di 4 numeri di rapporto oggi fissa solo la dimensione dell'elenco dei candidati; se rispondi 7 b serve anche a tenere sotto i 2 millisecondi la lettura di un'interfaccia".
+C3 (optional) D7 a: delete "Una seconda verifica ristretta prima della tua ratifica." or say who requires it.
+C4 (optional) D10 b: "(8, gia' ratificato" -> "(8, la costante del tracker di R0573 che R0574 usa per i pad".
+
+COMPARISON with question_check_gate2b_fresh.txt (rev 3) - disagreements only
+Its C1-C6 are applied in rev 4 (Domanda 10, "al peggio", "tutti i joystick ... 8 tentativi", "il messaggio del joystick", "canale USB", "nessun log contiene"). My items 21, 22 are new (Domanda 10 did not exist then); its #14/#15 resolved. Its C7 (D3 label) applied.
