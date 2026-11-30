@@ -1,0 +1,38 @@
+R0576 Gate 2 - fresh question check of docs/gate2/domande.md (Domande 7, 8). Read-only. Paths under releases/R0576_USB_Other_Pads/ unless noted. SPEC = specs/usb_other_pads.md rev 2.
+
+CONTEXT
+1 TRUE  "dodici punti", applied: blind_review_1 C-1..C-12; response_1.md. Slight: C-10(a) was PUT to him, not applied ("li ho applicati tutti" is loose).
+2 TRUE  D1b D2a D3a D4a D5a D6a as given: docs/gate0/risposte.md, docs/gate1/risposte.md.
+3 FALSE-ish "Due di questi toccano cio' che avevi deciso": the review flagged only C-10(a) (Q7) as a narrowing of D3a. Q8 comes from C-3 (a correctness defect); but Q8 a also narrows D2a/D3a ("qualunque pad") for long-report pads, and the text never says so.
+4 TRUE  Receiver not asked: SPEC OP-12.5.
+Q7
+5 TRUE  One device, several joysticks: HID 1.11 l.1648-1654, l.2884 (several application collections, one report ID each). [no such adapter on record: INF]
+6 TRUE  Draft 1 drove the first, row R-USB-PAD-MULTICOLL: SPEC OP-4.5, sec. 19.
+7 TRUE  D3a quote: docs/gate0/domande.md:29.
+8 TRUE  "non te lo avevamo chiesto": review C-10(a).
+9 TRUE  a = OR on the second port, one player: SPEC OP-6.7, OP-7.4; gate0/risposte D3.
+10 PARTLY "fino a 8 per cavo": the 8 is the whole pad pool/tracker (OP-6.4, am_hid_mount.h:32), shared with every other pad; a collection also needs a distinct non-zero Report ID (OP-6.7). An upper bound, not per cable.
+11 TRUE  "numero ... all'inizio del messaggio" = Report ID: OP-7.3(d); HID l.1992. Plain enough; Gate-1 domande already used "numero di rapporto" (gate1/domande.md:23).
+12 TRUE  second narrow re-check: response_1.md last section.
+13 FALSE "sulla scheda non cambia niente": the board image does contain the chain/ID-dispatch code (the Competition Pro runs through a pool slot, OP-18.1, AT-9); what is true is that nothing NEW can be shown on the board (OP-18.5, D1b).
+14 TRUE  b: log says it (px_coll, PADCLS extra: OP-11).
+Q8
+15 PARTLY "8 byte lenti, fino a 64": HID l.716-721, 4097 say 8/64 ("high-speed" there = full speed); real high-speed pads may have 1024 (code accepts mps <= 512, usb_enum.c:922-925). Worse, the code refuses any report over min(mps,64) (OP-5.2) even if it fits one packet; the title/text miss that.
+16 PARTLY "Oggi il codice legge ogni pezzo come intero": R0574 arms TDs with mps (usb_enum.c:454) and decodes per completion, but today no generic pad is driven at all (only the named device); it is what R0576's path WOULD do. Not "oggi".
+17 TRUE  phantom button/direction: review C-3(b), inferred, not run.
+18 TRUE  Honest; no pad on record.
+19 TRUE  a: verdict multipkt, R-USB-PAD-MULTIPKT: OP-5.2, sec. 19.
+20 FALSE "nessun codice di altre release toccato": R0576 already edits R0574's usb_ptr.c, usb_enum.c, usb_host.h (SPEC sec. 2, "Edited"), under #ifdef. True only: R0574's receive/arming mechanism untouched.
+21 TRUE  R0574 ratified, unmerged: r0574-gate0 not ancestor of main; releases/R0574.../docs/gate3_record.txt. "R0576 dipende da R0574": INF, a cost.
+Recommended = spec's choice (Q7 a, Q8 a): TRUE (spec 1 header, OP-4.5, OP-5.2).
+Pure implementation: none. Missing decision: none; but D3a/D2a narrowing by Q8 a must be declared.
+b answers: Q7 b narrows D3a; Q7 a honours; Q8 b honours; Q8 a narrows D2a/D3a. Neither widens. D1-D6 otherwise untouched.
+
+CORRECTIONS
+C1 Intro: "Due di questi toccano" -> "Due di questi toccano cio' che avevi deciso (D3 a, 'qualunque pad funziona'): la 7 e la 8."
+C2 Q7a: "un cavo puo' avere fino a 8 joystick" -> "in tutto fino a 8 joystick insieme, contando anche gli altri pad collegati"; "sulla scheda non cambia niente" -> "sulla scheda non c'e' niente di nuovo da provare".
+C3 Q8 body: "Oggi il codice legge ogni pezzo" -> "Il codice di ricezione di R0574, se guidasse un pad cosi', leggerebbe ogni pezzo"; "(8 byte ... fino a 64 per gli altri)" -> "(8 byte per i pad lenti, 64 per i veloci; rifiuto anche i messaggi sopra 64 byte)".
+C4 Q8a: "Nessun tasto fantasma, nessun codice di altre release toccato" -> "Nessun tasto fantasma; il modo in cui R0574 riceve i messaggi non cambia. Attenzione: e' un limite in piu' su 'qualunque pad funziona' (D3 a)."
+
+COMPARISON with question_check_gate2.txt (author)
+Disagree: #13 (author TRUE), #15 (author TRUE, ignores >64 refusal and HS 1024), #16 (author TRUE, "oggi"), item 2 ("nothing narrows except the two": Q8 a narrows too), item 10 (per-cable). Not checked by author: "nessun codice di altre release toccato" (#20). Agree on the rest.
