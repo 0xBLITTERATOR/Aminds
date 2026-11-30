@@ -30,7 +30,7 @@ import math, os, re, statistics, sys
 M32 = 0xFFFFFFFF
 STATUS = re.compile(r"^\[R0449 KS\] t=(\d+)s ")
 REWOUND = "[R0449 KS] MACHINE TIME REWOUND (reset)"
-PERIOD = 5          # the status window, seconds (KS_STATUS_CCK)
+PERIOD = 5          # the status window, seconds (KS_STATUS_CCK = 5 * CCK_HZ_PAL, guest.c:771): the guest seconds between two status lines inside a segment
 BANNER = re.compile(r"^=== Aminds IMAGE: (\S+) \[(.*)\] ===$")
 KB = re.compile(r" kb: rep=(\d+) short=(\d+) edge=(\d+) fr=(\d+) drop=(\d+) hold=(\d+) idle=(\d+)/(\d+)/(\d+) prot=(\d+)/(\d+)/(\d+) led=(\d+)/(\d+)/(\d+)/(\d+)/(\d+) "
                 r"mnt=(\d+)/(\d+) skip=(\d+) kbwr=(\d+) wr=(\d+) rd=(\d+)(?= |$)")
@@ -60,7 +60,6 @@ REC_NOTE = re.compile(r"^\[USBH\] note t=\d+ what=(\w+) n=(\S+)")
 REC_GONE = re.compile(r"^\[USBH\] gone t=(\d+) slot=(\d+) reason=(\w+) ")
 YES, NO, NA = "si", "no", "na"
 CPRO = ("0079", "181c")
-STATUS_PERIOD_S = 5     # guest.c:771 KS_STATUS_CCK = 5 * CCK_HZ_PAL: the guest seconds between two status lines (N-5 condition 4: a step of t= inside a segment that is not this is a missing line)
 CCK_HZ = 3546895    # AM_TIMING_CCK_HZ_PAL (include/aminds/am_timing.h:58): the Amiga colour clock, the unit of max_step_cck
 RISK_PTR_UNPLUG = "R-USB-PTR-UNPLUG-BOARD"
 COLD_MS = 2000      # the cold-plug cross-check's convention (MJ-16.3): not a measurement
@@ -142,6 +141,22 @@ def ip1_sum(s):
     k, p, q = s["kb"], s["pt"], s["pd"]
     return k["fr"] + p["fr"] + p["floor"] + p["stat"] + p["mount"] + p["unmount"] + q["chg"] + q["mount"] + q["unmount"] + q["unsup"]
 
+def status_defects(S):
+    """N-5 repeat review condition 1: a CAPTURE defect of the status lines. Inside a segment a step of t= other than PERIOD is a missing (or doubled) line, and a ratio of 0 or none
+    on a line that is not the first of its segment is a lying or torn line; the first line after a reset is legitimate (its window starts at the mark of the reset), so it is never judged here."""
+    gap, rat = [], []
+    segs = {}
+    for s in S:
+        segs.setdefault(s["seg"], []).append(s)
+    for full in segs.values():
+        for n in range(1, len(full)):
+            k, pv = full[n], full[n - 1]
+            if k["t"] - pv["t"] != PERIOD:
+                gap.append(k["lbl"])
+            elif not k["ratio"] or k["ratio"] <= 0:
+                rat.append(k["lbl"])
+    return gap, rat
+
 def identities(S, why, pairinfo=None):
     """Appends (name, label, text) to why for each violation. pairinfo (a dict, optional) receives the counts of the pairs IP7b/IP8/IP10b judged and did not judge (N-5)."""
     snap = [s for s in S if s["snap"]]
@@ -210,7 +225,7 @@ def identities(S, why, pairinfo=None):
     # (c) the old +-2 s of snapshot age (one publication period plus at most a poll interval, R0573 review_3 M5) is kept as it was. A ratio of 0 or a missing ratio on any line of the span: the
     # pair is not judged (counted, printed as INFORMATION). The overshoot margin in (b) is WIDER than the exact one (the exact bounds of a window are [gd - ms(k-1)/H, gd + ms(k)/H]; this uses
     # +-(ms(k) + ms(k-1))/H), by at most about 1.3 ms a window: accepted, it is far below the 2 s snapshot age and the 0.5 percent rounding margin, and it can only widen a bound.
-    # N-5 condition 4: ratio(k) covers the window that ENDS at line k, which is one status period; if t(k) - t(k-1) is not STATUS_PERIOD_S inside a segment, a line is missing (or doubled) and
+    # N-5 condition 4: ratio(k) covers the window that ENDS at line k, which is one status period; if t(k) - t(k-1) is not PERIOD inside a segment, a line is missing (or doubled) and
     # ratio(k) would stand for a longer span than it measured: every pair whose span crosses that step is not judged (counted, printed as INFORMATION, like ratio=0).
     # The lower bounds are rounded UP (math.ceil: an integer count below the real bound is below it), the upper bounds DOWN (int on a positive number: a count above the floor of the bound is above it;
     # the "+ 1" of the floor's upper bound is one count deliberately granted).
@@ -224,8 +239,8 @@ def identities(S, why, pairinfo=None):
         for n in range(1, len(full)):
             k, pv = full[n], full[n - 1]
             gd, r = k["t"] - pv["t"], k["ratio"]
-            gap_c.append(gap_c[-1] + (1 if gd != STATUS_PERIOD_S else 0))
-            if not r or r <= 0 or gd != STATUS_PERIOD_S:
+            gap_c.append(gap_c[-1] + (1 if gd != PERIOD else 0))
+            if not r or r <= 0 or gd != PERIOD:
                 lo_c.append(lo_c[-1]); hi_c.append(hi_c[-1]); bad_c.append(bad_c[-1] + 1)
                 continue
             ov = ((k.get("max_step_cck") or 0) + (pv.get("max_step_cck") or 0)) / CCK_HZ
@@ -493,7 +508,13 @@ def read_boot(path, boot, a):
     idw = []
     pairinfo = {}
     identities(S, idw, pairinfo)
-    info.append("INFORMATION: IP7b/IP8/IP10b read %d pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); %d pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not %d s: a missing status line), %d of them across such a step" % (pairinfo.get("judged", 0), pairinfo.get("skipped", 0), STATUS_PERIOD_S, pairinfo.get("gap", 0)))
+    info.append("INFORMATION: IP7b/IP8/IP10b read %d pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); %d pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not %d s: a missing status line), %d of them across such a step" % (pairinfo.get("judged", 0), pairinfo.get("skipped", 0), PERIOD, pairinfo.get("gap", 0)))
+    # the INFORMATION above still says what the pair guard skipped; the boot itself cannot PASS with a skipped span (the counts are never above 0 on a valid boot)
+    gapl, ratl = status_defects(S)
+    if gapl:
+        return verdict("INVALID", "STATUS-GAP", "a status line is missing inside a segment (t= steps other than %d s before %s%s): a capture defect, not a reading" % (PERIOD, ", ".join(gapl[:4]), " ..." if len(gapl) > 4 else "")), rows, hk, info
+    if ratl:
+        return verdict("INVALID", "STATUS-RATIO", "ratio= is 0 or missing on %s%s, a line that is not the first of its segment: a capture defect, not a reading" % (", ".join(ratl[:4]), " ..." if len(ratl) > 4 else "")), rows, hk, info
     seen = set()
     for n, t, w in idw:
         key = (n, w[:40])
@@ -792,11 +813,12 @@ TABLE = """THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet_s
   boot 1 FAIL in a rule (named) ...................................................... DOES NOT PASS: the rule named, a corrective release
   HP2 REFUTED (a dev record with vid 0x0738), whether or not a replug restores it ........ DOES NOT PASS (FAIL HP2): the next release decides
   FP14 or FP15 (the named rule did not act: no rd=named, or a note ptt) ................. DOES NOT PASS (FAIL): a defect of the code
-  INVALID (no boot line, two banners, wrong banner or sha, late capture, joystick not plugged before power-up (his a1 or the log), mouse or joystick not moved (a11, a12), wrong diskette, no reset after a swap, a10 no) ... NOT a reading: repeated ONCE; the second time he is told
+  INVALID (no boot line, two banners, wrong banner or sha, late capture, a status line missing or a ratio of 0 on a line that is not the first of its segment (N-5 repeat review), joystick not plugged before power-up (his a1 or the log), mouse or joystick not moved (a11, a12), wrong diskette, no reset after a swap, a10 no) ... NOT a reading: repeated ONCE; the second time he is told
   a no of his (a2-a9) with a healthy log ............................................... FAIL for 2-9 (a10 is INVALID)
   N-5 (2026-11-30, spec section 21; his "a: correggo il lettore (Recommended)" and "b: accetto senza"): (1) IP7b, IP8 and IP10b read the TRUE interval between two lines (the sum of the windows'
   guest seconds x 100 / ratio=), not the lines' guest t=; (2) HP8 is split: the joystick half (his a7) and the mouse half, CONFIRMED only with his a8 si AND pt_unmount >= 1 in boot 1;
-  (3) his a8 may be na: the mouse half is NOT-REACHED (never a FAIL, never an INVALID), the named risk R-USB-PTR-UNPLUG-BOARD; a8 si with the mouse never unplugged in the log is NOT-REACHED too"""
+  (3) his a8 may be na: the mouse half is NOT-REACHED (never a FAIL, never an INVALID), the named risk R-USB-PTR-UNPLUG-BOARD; a8 si with the mouse never unplugged in the log is NOT-REACHED too;
+  (4) repeat review condition 1: a status line missing inside a segment (STATUS-GAP) or a ratio of 0 / none on a line that is not the first of its segment (STATUS-RATIO) is a capture defect: that boot is INVALID, repeated ONCE (the INVALID row above)"""
 
 def run(paths, a, out=print):
     res = {}

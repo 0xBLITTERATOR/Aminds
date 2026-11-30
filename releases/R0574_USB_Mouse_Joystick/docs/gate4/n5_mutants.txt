@@ -52,3 +52,16 @@ in memory (tmp/mut.py, not committed), the selftest rerun for each; "wrong" = ro
  R13  the pairs across the step not counted                           KILLED 1 wrong: the same case requires "N of them across such a step" with N > 0
 The rounding direction of the bounds (Note 2): the lower bounds (fmin, smin) now round UP with math.ceil, because an integer count below the real bound is below it; the upper bounds (fmax = int(125 (Thi + 2) + 1),
 smax = int(Thi + 3)) round DOWN with int on positive numbers, which is the correct direction (a count above the floor of the bound is above the bound; the "+ 1" in fmax is one count granted on purpose).
+
+==== N-5 REPEAT REVIEW (2026-11-30; docs/gate4/blind_review_n5b.md condition 1, note 7, note 8; answers in docs/gate4/response_n5.md) ====
+A status line missing inside a segment (STATUS-GAP) and a ratio of 0 / none on a line that is not the first of its segment (STATUS-RATIO) now make the boot INVALID (a capture defect). Selftest 163 injections, 0 wrong
+(the missing-line case and the ratio=0 cases changed their declared verdict from PASS to INVALID; three injections added: every 2nd line missing with the floor and the repeat frozen, ratio=0 on every line with the
+floor frozen, ratio=0 on the first line only: PASS). Mutants, exact text substitutions in read_s3b.py, the file restored and compared with cmp after each:
+ C1  the STATUS-GAP INVALID removed (if gapl -> if False)                    KILLED  3 wrong: the missing line t=50, the same with the floor frozen, every 2nd line missing
+ C2  the STATUS-RATIO INVALID removed (if ratl -> if False)                  KILLED  4 wrong: ratio=0, ratio token missing, ratio=0 with the floor frozen, ratio=0 on every line
+ C3  the INVALID applied to the first line of a segment as well              KILLED  1 wrong: ratio=0 on the first line only (t=5) must PASS
+ M3  (the review's survivor) every skipped pair counted "across such a step" KILLED  1 wrong: the ratio=0 case now asserts " 0 of them across such a step"
+The review's other survivors, left as argued (the review's own reasoning):
+ M1  gd != 5 -> gd > 5: equivalent in practice (the review). Still true: a step below 5 s (a doubled line) is now caught earlier, as STATUS-GAP, by the != 5 test of status_defects; the pair-level test is a second guard behind it.
+ M6  HP8m REFUTED without the premise pt_unmount >= 1: cosmetic (the review): dm_orphan can come from the joystick, and the verdict (FAIL ORPHAN) is the same either way.
+ M7  the hole count includes L1's own window: quasi equivalent (the review); it only changes the INFORMATION count, and a boot with a hole is INVALID now whatever the count.

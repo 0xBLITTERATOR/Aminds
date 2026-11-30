@@ -587,9 +587,9 @@ def cases():
     case("N-5", "ratio 80..129 and the floor at 90 a real second (a heavily deferred floor): FAIL IP8", 2, lambda: (good(2, warp=warp_ratio, floor_rate=90), None), st="FAIL", causes={"IP8"})
     case("N-5", "ratio 80..129 and the repeat frozen from real 20 s: FAIL IP8 (pt_stat)", 2, lambda: (good(2, warp=warp_ratio, stat_freeze_from=20), None), st="FAIL", causes={"IP8"})
     case("N-5", "ratio 80..129, the floor and the repeat both frozen from real 20 s: FAIL IP7b and IP8", 2, lambda: (good(2, warp=warp_ratio, floor_freeze_from=20, stat_freeze_from=20), None), st="FAIL", causes={"IP7b", "IP8"})
-    case("N-5", "a ratio=0 line inside a span (t=50, boot 2): the pairs across it are not judged, counted, no crash: PASS", 2, lambda: (good(2, ratio={50: 0}), None), st="PASS", info=["NOT judged"], info_not=[" 0 pair(s) NOT judged"])
-    case("N-5", "a ratio= token missing on one line (t=50, boot 2): the same, not judged, PASS", 2, lambda: (good(2, edit=lambda L: [_st(l, lambda x: x.replace(" ratio=100 ", " ", 1), 50, 51) for l in L]), None), st="PASS", info_not=[" 0 pair(s) NOT judged"])
-    case("N-5", "a ratio=0 line AND the floor frozen over the whole boot: the pairs not spanning the ratio=0 line are still judged: FAIL IP8", 2, lambda: (good(2, ratio={50: 0}, floor_freeze_from=20), None), st="FAIL", causes={"IP8"})
+    case("N-5", "a ratio=0 line inside a span (t=50, boot 2): a capture defect (repeat review condition 1): INVALID STATUS-RATIO; the pairs are still counted as not judged, none of them across a missing-line step", 2, lambda: (good(2, ratio={50: 0}), None), st="INVALID", cause="STATUS-RATIO", info=["NOT judged", " 0 of them across such a step"], info_not=[" 0 pair(s) NOT judged"])
+    case("N-5", "a ratio= token missing on one line (t=50, boot 2): a capture defect: INVALID STATUS-RATIO", 2, lambda: (good(2, edit=lambda L: [_st(l, lambda x: x.replace(" ratio=100 ", " ", 1), 50, 51) for l in L]), None), st="INVALID", cause="STATUS-RATIO", info=["NOT judged"], info_not=[" 0 pair(s) NOT judged"])
+    case("N-5", "a ratio=0 line AND the floor frozen over the whole boot: INVALID STATUS-RATIO (not FAIL, not PASS)", 2, lambda: (good(2, ratio={50: 0}, floor_freeze_from=20), None), st="INVALID", cause="STATUS-RATIO")
     # ---- N-5 review (blind_review_n5.md, conditions 3 and 4, notes 2 and 8): the margins are not too wide, a missing status line is not judged, the minima round up
     W = dict(warp=warp_ratio)
     case("N-5", "ratio 80..129 and the floor at 128 a REAL second (too fast: over the 125): FAIL IP8 (kills the maximum 125 -> 130)", 2, lambda: (good(2, floor_rate=128, **W), None), st="FAIL", causes={"IP8"})
@@ -603,10 +603,15 @@ def cases():
     case("N-5", "ratio 80..129, pt_floor stopped for 1.7 s at real 60 s (1 count under the bound): FAIL IP8 (kills the snapshot age 2 s -> 3 s)", 2, lambda: (good(2, floor_pause=[(60.0, 61.7)], **W), None), st="FAIL", causes={"IP8"})
     case("N-5", "ratio 80..129, pt_floor stopped for 1.696 s at real 60 s: PASS (the edge, one count inside)", 2, lambda: (good(2, floor_pause=[(60.0, 61.696)], **W), None), st="PASS")
     case("N-5", "ratio 80..129, pt_floor 69 extra counts at real 60 s (1 count over the upper bound): FAIL IP8 (kills the snapshot age 2 s -> 3 s on the upper side)", 2, lambda: (good(2, floor_adj=[(60.0, 69)], **W), None), st="FAIL", causes={"IP8"})
-    case("N-5", "a status line MISSING (t=50, the ratios 95/80/115 around it): the pairs across the step t(k) - t(k-1) = 10 are NOT judged and counted, no false FAIL: PASS (the reader without the guard FAILs IP8 here)", 2,
-         lambda: (good(2, edit=lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")], **W), None), st="PASS", info=["of them across such a step"], info_not=[" 0 of them across such a step"])
-    case("N-5", "a status line missing (t=50) AND the floor frozen from real 20 s: the pairs not across the step are still judged: FAIL IP8", 2,
-         lambda: (good(2, edit=lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")], floor_freeze_from=20, **W), None), st="FAIL", causes={"IP8"})
+    case("N-5", "a status line MISSING (t=50, the ratios 95/80/115 around it): the pairs across the step t(k) - t(k-1) = 10 are NOT judged and counted, no false FAIL, and the boot is INVALID STATUS-GAP (a capture defect, no longer PASS)", 2,
+         lambda: (good(2, edit=lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")], **W), None), st="INVALID", cause="STATUS-GAP", info=["of them across such a step"], info_not=[" 0 of them across such a step"])
+    case("N-5", "a status line missing (t=50) AND the floor frozen from real 20 s: INVALID STATUS-GAP, not FAIL", 2,
+         lambda: (good(2, edit=lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")], floor_freeze_from=20, **W), None), st="INVALID", cause="STATUS-GAP")
+    case("N-5", "every 2nd status line missing (t=10, 20, ...) AND the floor frozen from real 20 s and pt_stat frozen: INVALID STATUS-GAP (0 pairs judged, formerly PASS: the hole of the repeat review)", 2,
+         lambda: (good(2, edit=lambda L: [l for l in L if not any(l.startswith("[R0449 KS] t=%ds " % t) for t in range(10, 700, 10))], floor_freeze_from=20, stat_freeze_from=20), None), st="INVALID", cause="STATUS-GAP")
+    case("N-5", "ratio=0 on every line AND the floor frozen from real 20 s: INVALID STATUS-RATIO (formerly PASS)", 2,
+         lambda: (good(2, ratio={t: 0 for t in range(5, 700, 5)}, floor_freeze_from=20, stat_freeze_from=20), None), st="INVALID", cause="STATUS-RATIO")
+    case("N-5", "ratio=0 on the FIRST line of a segment only (t=5, boot 2, no reset): legitimate, PASS (kills the INVALID applied to the first line of a segment)", 2, lambda: (good(2, ratio={5: 0}), None), st="PASS")
     case("N-5", "a8 si, the mouse unplugged in the log (pt_unmount 1) and dm_orphan 1: FAIL ORPHAN, HP8 mouse REFUTED (consistent, not 'no answer')", 1, lambda: (good(1, orphan=1), A()), st="FAIL", causes={"ORPHAN"}, hk={"HP8m": "REFUTED"}, hkw={"HP8m": "dm_orphan 1"})
     case("N-5", "a8 na but the log shows a mouse unplug (pt_unmount 1): PASS, an INFORMATION line says so, HP8 mouse NOT-REACHED", 1, lambda: (good(1), A(a8="na")), st="PASS", hk={"HP8m": "NOT-REACHED"}, info=["the log shows a mouse unplug"])
     case("N-5", "a8 na and the mouse never unplugged in the log: no such INFORMATION line", 1, lambda: (good(1, mouse_nounplug=1), A(a8="na")), st="PASS", info_not=["the log shows a mouse unplug"])
