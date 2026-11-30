@@ -18,3 +18,9 @@ Consequences (the session's reading; his words are the four lines above):
 - His D1 b, D2 a, D3 a, D4 a, D5 a and D6 a stay as given, with the one narrowing of 7 b.
 
 Next: the removal applied and shown (revision 5), the register rows, and the ratification sheet (`docs/gate2/ratifica.txt`); his ratification of the specification and the two amendments is a separate, later answer.
+
+Ratification (2026-11-30). Question as put: "R0576: ratifichi la specifica (revisione 5) e gli emendamenti ADR-0090 A5 e ADR-0093 A2? Il disegno è quello delle tue risposte D1-D10,
+dopo quattro revisioni cieche senza blocchi. Foglio completo: releases/R0576_USB_Other_Pads/docs/gate2/ratifica.txt." (the sheet at 9084a068).
+His answer, verbatim: "a: ratifico (Recommended)"
+R0576 is RATIFIED: spec revision 5 (5a), ADR-0090 A5 and ADR-0093 A2 drafts revision 5. Open by design: the receiver's two interfaces and HP1, read from the S3b log
+(a "driven" prediction returns the release to him before Gate 3; a vid 0x0738 record blocks it). Gate 3 starts only after R0574 is frozen and merged to main.
