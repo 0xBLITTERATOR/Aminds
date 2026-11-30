@@ -1,6 +1,6 @@
-R0576 - PIANO DELLA SEDUTA (un avvio, una sola immagine) - BOZZA, revisione 2 dopo il Gate 2 (2026-11-30)
+R0576 - PIANO DELLA SEDUTA (un avvio, una sola immagine) - BOZZA, revisione 3 dopo il Gate 2, secondo tentativo (2026-11-30)
 
-BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo: la tua ratifica delle specifiche e degli emendamenti (ADR-0090 A5, ADR-0093 A2) e delle risposte alle Domande 5 e 6;
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo: la tua ratifica delle specifiche e degli emendamenti (ADR-0090 A5, ADR-0093 A2) e delle risposte alle Domande 5, 6, 7, 8 e 9 (le prime due gia' date);
 dopo che R0574 e' congelata e unita a main; e dopo che il log della seduta S3b di R0574 e' stato letto (le carte d'identita' del ricevitore, vedi sotto). Il Gate 3 scrive il foglio di
 esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).
 
@@ -9,7 +9,7 @@ all'essenziale i run sulla board"): UNA sola immagine (quella di serie con USB t
 drenaggio del core 0 non cambia: lo ha gia' letto R0574).
 
 IL PC DECIDE PRIMA, senza la scheda: quali interfacce sono joystick e quali no su ogni carta d'identita' (quelle dello standard HID, quelle costruite dalle regole dello standard, quella del
-Competition Pro, e le due del ricevitore se il log di S3b le da'); le quattro correzioni del codice di lettura; la somma di piu' pad e l'anello pieno; lo stacco; le regole del core 3 sul
+Competition Pro, e le due del ricevitore se il log di S3b le da'); le otto correzioni del codice di lettura (W1-W8); la somma di piu' pad e l'anello pieno; lo stacco; le regole del core 3 sul
 file dell'immagine; le immagini spente identiche byte per byte; il lettore su ogni guasto previsto. Alla scheda restano solo: il Competition Pro vero (che funzioni ancora come con R0574),
 le due interfacce vere del ricevitore (che la scheda le giudichi come il PC), il tempo vero della lettura sul core 3, la regola L.
 
@@ -57,7 +57,7 @@ ESITI ATTESI, decisi prima (la tabella completa e' specs/usb_other_pads.md OP-18
   - px_walk (le letture eseguite) = le righe "hid ... rdlen=" delle interfacce 3/0/0 diverse dal Competition Pro (due per il ricevitore se rispondono entrambe, quattro dopo che lo ricolleghi; un'interfaccia che
     risponde con STALL o che viene saltata non ha riga e non conta).
   - Nessun fotogramma all'Amiga da un'interfaccia che non e' un joystick (pd_unsup 0).
-  - Il tempo di ogni lettura sul core 3 (campo dt della riga "padcls", in microsecondi) al massimo 2.000 us (un quarto del periodo piu' stretto del core 3, 8 ms). Altrimenti FAIL. Per le carte d'identita' piu' lunghe di 256 byte il verdetto
+  - Il tempo della lettura di ogni interfaccia sul core 3 (la somma dei campi dt delle righe "padcls" di quell'interfaccia, in microsecondi) al massimo 2.000 us (un quarto del periodo piu' stretto del core 3, 8 ms). Altrimenti FAIL. Per le carte d'identita' piu' lunghe di 256 byte il verdetto
     non si puo' confrontare con il PC dal log: e' solo informazione.
   - Regola L: lead_min_us >= -5.000 us in ogni finestra fino a "menu opened", throttled 0. Altrimenti FAIL (la release torna al Gate 1).
   - stk al massimo 4.096; nessun FATAL, dead, "WARNING flip-mbox"; kb_drop, pt_drop, pd_drop, kbd_seq_gaps a 0; il mouse e la tastiera come a S3b. Altrimenti FAIL.
