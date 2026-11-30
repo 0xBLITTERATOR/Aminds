@@ -1,0 +1,15 @@
+R0576 Gate 2 attempt 1 - rdesc_check.py: self-test and run record (2026-11-30)
+===========================================================================
+command: python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --selftest
+selftest OK (fixtures only: nothing here is a reading of the receiver)
+exit=0
+
+command: python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py /home/francesco/projects/Aminds/logs/r0573_s3a_f.log   (read-only; a log with no rdesc records, as at Gate 1)
+no rdesc records in the log (R0574's S3b was not run with the dump, or the log is from another image)
+exit=1
+
+command: python3 -I -m py_compile docs/gate1/rdesc_check.py
+py_compile OK
+
+THE WALK PORT AGAINST THE C WALK (the check the review's C-11 b asks the script to deserve): docs/gate2/port_check/walk_dump.c is a 12-line harness that calls the UNEDITED am_hid_descriptor_walk (src/hal/usbhid, built with gcc -O1 -I src/hal/usbhid on this aarch64 host, scratch, not committed as a build) on each line of cases.txt (12 descriptors and the projections the script's selection builds for each candidate: 24 lines) and prints the map; the script's walk() port printed the same line format; diff:
+identical on all 24 lines (hat, X, Y, button offsets and sizes, logical ranges, report_id, ok)
