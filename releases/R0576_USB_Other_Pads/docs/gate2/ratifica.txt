@@ -1,4 +1,4 @@
-R0576 - Foglio di ratifica, REVISIONE 5 (2026-11-30). Dopo tre revisioni cieche del Gate 2 e le tue risposte alle Domande 7-10:
+R0576 - Foglio di ratifica, REVISIONE 5 (2026-11-30). Dopo quattro revisioni cieche del Gate 2 (la quarta solo sulla 7 b) e le tue risposte alle Domande 7-10:
 - tentativo 1: PASS WITH CONDITIONS, nessun blocco; C-1..C-12 e N-1..N-14 applicate (docs/gate2/blind_review_1.md, response_1.md);
 - tentativo 2 (stretto): PASS WITH CONDITIONS, nessun blocco; C2-1..C2-10 e N2-1..N2-7 applicate (blind_review_2.md, response_2.md);
 - tentativo 3 (stretto): PASS WITH CONDITIONS, nessun blocco, "ratificabile una volta applicate C3-1..C3-3, senza un'altra revisione completa"; C3-1..C3-3 e N3-1..N3-5 applicate (blind_review_3.md, response_3.md);
@@ -34,7 +34,7 @@ COSA RATIFICHI (il disegno, in parole semplici)
    misurato dal lavoro stesso (dt) e' sotto 2.000 us; (iv) la regola L regge con i tre dispositivi; (v) lo scollega/ricollega. Che cosa prova SOLO il PC: il percorso "guidato" per un pad vero (lo slot, il controllo del
    numero di rapporto, la somma, il rinvio) con la finta scheda xHCI, tutti i verdetti sui descrittori d'esempio dello standard e sui sintetici, il controllo di tutte le immagini spente (T-ID), il lettore del log su ogni guasto iniettato.
 
-I TRE GIRI DEL GATE 2, ONESTAMENTE
+I GIRI DEL GATE 2, ONESTAMENTE (tre giri, piu' il quarto solo sulla 7 b)
 - Venticinque condizioni (12 + 10 + 3) e 26 note, nessuna di blocco. Le condizioni erano quasi tutte errori silenziosi o limiti non detti: il lettore condiviso leggeva male senza dirlo (un tasto fantasma da un messaggio
   lungo, un asse a 255 letto come -1, un asse che teneva una diagonale, un'estensione d'uso che faceva diventare un asse un pulsante), e le bozze avevano restrizioni che non ti erano state chieste (piu' joystick per interfaccia,
   messaggi lunghi, la croce, i tre limiti): ora sono le tue Domande 7-10. Ogni errore e' stato riprodotto sul PC contro il codice vero (non modificato) prima e dopo la correzione (response_2_probes.txt, response_3_probes.txt).
