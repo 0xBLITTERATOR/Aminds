@@ -1,0 +1,27 @@
+R0576 Gate 2 attempt 1 - question check of docs/gate2/domande.md (the AUTHOR's check, 2026-11-30; a fresh-session check is still to be done before the coordinator asks, the rule of 2026-11-25). Paths relative to releases/R0576_USB_Other_Pads/ unless noted. SPEC = specs/usb_other_pads.md revision 2.
+
+CONTEXT
+1  TRUE  "dodici punti": docs/gate2/blind_review_1.md C-1..C-12 (plus 14 notes); all applied or answered: docs/gate2/response_1.md.
+2  TRUE  His D1 b, D2 a, D3 a, D4 a, D5 a, D6 a stand: docs/gate0/risposte.md, docs/gate1/risposte.md; nothing in revision 2 widens or narrows them except the two points asked here (response_1.md C-10).
+3  TRUE  "se rispondi diversamente rivedo solo quelle parti": SPEC marks them [Q7 b] (OP-1.5, OP-4.1, OP-4.5, OP-6.7, section 19) and [Q8 b] (OP-1.5, OP-5.2).
+4  TRUE  The receiver is not asked: SPEC OP-12.5 (a DRIVEN prediction returns the release to him with one question before any image).
+DOMANDA 7
+5  TRUE  An adapter can present several joysticks as one USB device: SPEC OP-4.5 (revision 1: "a two-port adapter presents two"); the review C-10 a. [INF, not observed: no such adapter is on record; HID allows several top-level collections in one descriptor, HID p.67 l.2884]
+6  TRUE  Revision 1 drove the first and counted the others (R-USB-PAD-MULTICOLL): rev-1 OP-4.5 (git show 777c1f86:releases/R0576_USB_Other_Pads/specs/usb_other_pads.md).
+7  TRUE  His D3 a words "qualunque pad tu colleghi funziona, anche piu' di uno": docs/gate0/domande.md (D3 "a" as asked), quoted by the review C-10 a.
+8  TRUE  "non te lo avevamo chiesto": rev 1 recorded the narrowing only as a register row (SPEC 19, rev 1).
+9  TRUE  a: two collections drive the second port as one player, summed: SPEC OP-6.7, OP-7.4; two players are R-USB-TWOPLAYER (his D3 a answer, docs/gate0/risposte.md).
+10 TRUE  "fino a 8 joystick per cavo": OP_COLL_MAX = the pool's 8 slots (SPEC OP-6.7, OP-6.4; am_hid_mount.h:32).
+11 TRUE  "riconosciuto dal numero che il pad mette all'inizio del suo messaggio": the Report ID byte, SPEC OP-6.7, OP-7.3 (d); HID p.49 l.1992-1993.
+12 TRUE  "seconda verifica ristretta": response_1.md "What needs more than a narrow re-check".
+13 TRUE  "sulla scheda non cambia niente ... si prova solo sul PC": D1 b; SPEC OP-18.5.
+14 TRUE  b: "il log lo dice": PADCLS's `extra` and px_coll (OP-11.1, OP-11.2 [Q7 b text: rev 1's px_extra]).
+DOMANDA 8
+15 TRUE  8 bytes for low-speed, up to 64 otherwise: USB 2.0 interrupt endpoint maximum packet sizes (low speed 8; full speed 64; high speed up to 1,024, of which R0574 copies 64: MJ-7.7 (b)); the review C-3 b quotes HID 8.4 (PDF p.67, l.2876-2881).
+16 TRUE  "legge ogni pezzo come un messaggio intero": R0574 usb_enum.c:454 arms every interrupt TD with length p->mps; usb_ptr.c:275 decodes each completion as a whole report (read by the review; this author did not re-read R0574's usb_ptr.c beyond lines 92-125 and 270-280).
+17 TRUE  "puo' leggere un tasto o una direzione che nessuno ha premuto": the review C-3 b (a continuation read at the first packet's offsets); not run on a pad: INFERRED from the decoder's reading of offsets (am_pad_report.c:140-206).
+18 TRUE  "non so quanti pad veri siano cosi'": honest; no pad on record (D1 b).
+19 TRUE  a: verdict "multipkt", register R-USB-PAD-MULTIPKT: SPEC OP-4.6, OP-5.2, section 19.
+20 TRUE  b costs: R0574's interrupt path changes (ratified, unmerged): the review C-3 / SPEC OP-5.2 [Q8 b]; "nuova revisione cieca": a new mechanism in a release's code.
+21 UNVERIFIABLE (inference) "R0576 dipende da una modifica di R0574": true if the reassembly is placed in R0574's receive path (usb_ptr.c / usb_enum.c completion handling), which is where the TDs and the report copy are; a placement in R0576's own glue would still need the completion boundaries R0574 does not keep. Worded as a cost, not a fact.
+NEED-TO-DECIDE: both are his: D3 a's reading (Q7) and a limit on "any pad" (Q8). No other named decision is new (A5-N7 lists both).
