@@ -13,3 +13,9 @@ py_compile OK
 
 THE WALK PORT AGAINST THE C WALK (the check the review's C-11 b asks the script to deserve): docs/gate2/port_check/walk_dump.c is a 12-line harness that calls the UNEDITED am_hid_descriptor_walk (src/hal/usbhid, built with gcc -O1 -I src/hal/usbhid on this aarch64 host, scratch, not committed as a build) on each line of cases.txt (12 descriptors and the projections the script's selection builds for each candidate: 24 lines) and prints the map; the script's walk() port printed the same line format; diff:
 identical on all 24 lines (hat, X, Y, button offsets and sizes, logical ranges, report_id, ok)
+
+GATE 2 ATTEMPT 2 - revision 3 of the script (2026-11-30)
+command: python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --selftest
+selftest OK (fixtures only: nothing here is a reading of the receiver)
+exit=0
+The walk port against the C walk again (C2-8 c): the 24 lines of docs/gate2/port_check/cases.txt and the current projections of the 12 fixtures: 34 compared, 0 mismatches; and 9,000 random descriptors (seeds 576, 1, 2) with 4,776 of their projections: 0 mismatches; the identity property 1,958 of 1,958; the W8-shaped descriptors (195) carry a non-negative repaired maximum. The runs and the reviewer's probes before and after: docs/gate2/response_2_probes.txt.
