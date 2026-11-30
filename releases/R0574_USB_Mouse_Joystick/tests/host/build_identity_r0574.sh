@@ -15,6 +15,11 @@
 #       tests/host/check_kbd_drain.sh with the six R ELFs as --off references: kbd_input_poll holds uart0_getc_nb (UART0's data register, inlined) and no wire form in each, and the candidate
 #       the wire (D1-D5);
 #   I3  the frozen view (tests/r0542_frozen_view.py): for every src/ file that differs between B and R, pre_r0542() of R's text equals pre_r0542() of B's text (the AM_CORES_USB_PTR conditionals resolve OFF), and none of R's views holds AM_CORES_USB_PTR.
+# [2026-11-30, N-4 (R-USB-EPRESET-IDX; docs/gate3/n4_epreset_note.txt): the fix is in R0568's usb_enum.c, outside every option, so TWO of the seven images, the ones that compile usb_enum.c (usb = the USB-host
+#  image, kbd = R0573's keyboard image), are NOT identical at B and R by design. The other five (F, H, bootstrap, R0567 probe, core-0 probe) stay cmp-identical, F equal to the shipped image. The usb and kbd rows
+#  become: kernel8.img and ELF DIFFER, and a masked per-function disassembly comparison (addresses, immediates and symbolic operands masked) finds EXACTLY ONE differing function, usbh_enum_run, where the static
+#  usbh_epreset_run is inlined (N4_FUNCS below); I3 reads usb_enum.c as B's view with the N-4 hunks applied (N4_HUNKS below, an exact declared patch, each hunk present once). Amended by name where it lives.
+#  Also fixed: the drain rows called check_kbd_drain.sh from this directory; it lives in R0573's tests/host (the rows had not run before: no candidate ELF was given). Fixed, not worked around.]
 # Output: <out-dir>/identity_record.txt.
 # Usage: bash build_identity_r0574.sh <B> <R> <out-dir> [<candidate aminds_rpi4_boot.elf>]        (R0574_J = make jobs, default 3)
 set -u
@@ -100,6 +105,13 @@ def norm(b):   # comments and whitespace removed: what the compiler sees
     t = b.decode("utf-8", "surrogateescape")
     t = re.sub(r"/\*.*?\*/", "", t, flags=re.S); t = re.sub(r"//[^\n]*", "", t)
     return re.sub(r"\s+", "", t)
+# N-4 (R-USB-EPRESET-IDX): the declared hunks of usb_enum.c outside every option: B's text -> R's text, exact (docs/gate3/n4_epreset_note.txt section 4). The two R0574 lines (usbh_ptr_unmount, usbh_ptr_arm_ok) sit under AM_CORES_USB_PTR, which the view resolves OFF in both: not seen here.
+N4_HUNKS = {"src/hal/rpi4/usb_enum.c": [
+    ("    usbh_pipe_t *p = &d->p[C.pref & 1u];\n    uint64_t now = usbh_hw_now();\n\n    if (!d->used || d->removing || p->dci == 0u) {",
+     "    usbh_pipe_t *p;\n    uint64_t now = usbh_hw_now();\n\n    if (C.pref >= USBH_PIPES) {                          /* R-USB-EPRESET-IDX (N-4): a job names a pipe 0..USBH_PIPES-1; no other index is ever pushed */\n        usbh_job_end();\n        return;\n    }\n    p = &d->p[C.pref];\n    if (!d->used || d->removing || p->dci == 0u) {"),
+    ("usbh_kbd_unmount(ws, C.pref & 1u);       /*", "usbh_kbd_unmount(ws, C.pref);       /*"),
+    ("(void)usbh_kbd_arm_ok(ws, C.pref & 1u);", "(void)usbh_kbd_arm_ok(ws, C.pref);"),
+    ("usbh_pipe_arm(ws, C.pref & 1u);\n        return;", "usbh_pipe_arm(ws, C.pref);\n        return;")]}
 EXACT = ("src/hal/rpi4/main.c", "src/hal/rpi4/CMakeLists.txt")   # the files the frozen checks pin (R8, B11, B12, F3): byte-exact views
 bad = 0; n = 0
 for rel in [l.strip() for l in open(lst) if l.strip()]:
@@ -114,6 +126,13 @@ for rel in [l.strip() for l in open(lst) if l.strip()]:
         print("%-5s %s: a new file at R (not in B); AM_CORES_USB_PTR in its code (comments removed): %s" % ("FAIL" if code_leak else "OK", rel, "yes" if code_leak else "no")); bad += code_leak; continue
     sv = dict(V.R0574_DECLARED); V.R0574_DECLARED.clear()   # B has no R0574 layer to take off; it carries R0573's (merged), which both views take off
     bv = V.pre_r0542(root, rel, b); V.R0574_DECLARED.update(sv)
+    if rel in N4_HUNKS and bv is not None:   # N-4: B's view with the declared hunks applied (each present exactly once), then the same comparison
+        bt = bv.decode("utf-8", "surrogateescape")
+        for (bh, rh) in N4_HUNKS[rel]:
+            if bt.count(bh) != 1: print("FAIL  %s: the N-4 hunk's B text is present %d times in B's view" % (rel, bt.count(bh))); bad += 1; bt = None; break
+            bt = bt.replace(bh, rh)
+        if bt is None: continue
+        bv = bt.encode("utf-8", "surrogateescape")
     ex = rv == bv; nm = bv is not None and norm(rv) == norm(bv)
     ok = (ex if rel in EXACT else nm) and not code_leak
     print("%-5s %s: R view %s B view byte-exact, %s after comments and whitespace are removed; AM_CORES_USB_PTR in R's code: %s%s" % ("OK" if ok else "FAIL", rel, "==" if ex else "!=", "==" if nm else "!=", "yes" if code_leak else "no", " [required byte-exact: pinned by a frozen check]" if rel in EXACT else ""))
@@ -133,9 +152,39 @@ side R "${RC}"
 clean
 
 echo "=== P-1: the six images ==="
+N4_IMAGES="usb kbd"     # N-4: the images that compile usb_enum.c
+N4_FUNCS="usbh_enum_run"   # N-4: the ONLY function whose masked disassembly differs (usbh_epreset_run is static and inlined into it)
+n4_fdiff() {   # n4_fdiff <B elf> <R elf>: the masked per-function comparison; prints the differing function names, space separated
+    python3 -I -B - "$1" "$2" "${TCBIN}/aarch64-none-elf-objdump" <<'PY'
+import sys, subprocess, re
+def funcs(elf, od):
+    out = subprocess.run([od, "-d", "--no-show-raw-insn", elf], capture_output=True, text=True).stdout
+    d = {}; cur = None
+    for l in out.split("\n"):
+        m = re.match(r"^[0-9a-f]+ <(.+)>:$", l)
+        if m: cur = m.group(1); d[cur] = []; continue
+        if cur and re.match(r"^\s+[0-9a-f]+:\s", l):
+            t = l.split(":", 1)[1].strip()
+            t = re.sub(r"#[-0-9a-fx]+", "#", t); t = re.sub(r"<[^>]*>", "<>", t); t = re.sub(r"\b0x[0-9a-f]+\b", "0x", t); t = re.sub(r"\b[0-9a-f]{4,}\b", "A", t)
+            d[cur].append(t)
+    return d
+a = funcs(sys.argv[1], sys.argv[3]); b = funcs(sys.argv[2], sys.argv[3])
+print(" ".join(k for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)))
+PY
+}
 for c in ${CFGS}; do
     for f in kernel8.img aminds_rpi4_boot.elf; do
         a="${OUT}/B/${c}/${f}"; r="${OUT}/R/${c}/${f}"
+        case " ${N4_IMAGES} " in *" ${c} "*)
+            if [ -f "${a}" ] && [ -f "${r}" ] && ! cmp -s "${a}" "${r}"; then pass "P-1 (a) ${c} ${f} DIFFERS at B and R, as N-4 declares (B $(sha256sum "${a}" | cut -c1-16)..., R $(sha256sum "${r}" | cut -c1-16)...)"
+            else fail "P-1 (a) ${c} ${f}: N-4 declares it differs (it compiles usb_enum.c), it does not (or is missing)"; fi
+            if [ "${f}" = aminds_rpi4_boot.elf ]; then
+                got="$(n4_fdiff "${a}" "${r}")"
+                if [ "${got}" = "${N4_FUNCS}" ]; then pass "P-1 (a) ${c}: the masked per-function disassembly differs in exactly [${N4_FUNCS}] (usbh_epreset_run, inlined): nothing else of the image moved"
+                else fail "P-1 (a) ${c}: the masked per-function disassembly differs in [${got}], N-4 declares [${N4_FUNCS}]"; fi
+            fi
+            continue;;
+        esac
         if [ -f "${a}" ] && [ -f "${r}" ] && cmp -s "${a}" "${r}"; then pass "P-1 (a) ${c} ${f} cmp-identical at B and R, $(stat -c %s "${r}") B, sha256 $(sha256sum "${r}" | cut -d' ' -f1)"
         else fail "P-1 (a) ${c} ${f} differs (B $(sha256sum "${a}" 2>/dev/null | cut -d' ' -f1), R $(sha256sum "${r}" 2>/dev/null | cut -d' ' -f1))"; fi
     done
@@ -195,7 +244,7 @@ for c in ${CFGS}; do
 done
 if [ -n "${CAND}" ]; then
     offs=(); for c in ${CFGS}; do [ "${c}" = boot ] && continue; [ "${c}" = kbd ] && continue; offs+=(--off "${OUT}/R/${c}/aminds_rpi4_boot.elf"); done   # the bootstrap default has no Kickstart input path: no kbd_input_poll
-    RPI4_TOOLCHAIN_BIN="${TCBIN}" bash "${HERE}/check_kbd_drain.sh" "${offs[@]}" "${CAND}" > "${OUT}/R/drain.out" 2>&1; rc=$?
+    RPI4_TOOLCHAIN_BIN="${TCBIN}" bash "${HERE}/../../../R0573_USB_Keyboard/tests/host/check_kbd_drain.sh" "${offs[@]}" "${CAND}" > "${OUT}/R/drain.out" 2>&1; rc=$?
     if [ "${rc}" -eq 0 ]; then pass "I2 check_kbd_drain.sh, the five Kickstart R ELFs as OFF references (the bootstrap default has no kbd_input_poll) against the candidate $(sha256sum "${CAND}" | cut -c1-16)...: $(grep -c '\[PASS\]' "${OUT}/R/drain.out") PASS (in each OFF ELF kbd_input_poll holds uart0_getc_nb and no wire form)"
     else fail "I2 check_kbd_drain.sh exit ${rc}: $(grep '\[FAIL\]' "${OUT}/R/drain.out" | head -3 | tr '\n' ' ')"; fi
     sed 's/^/      /' "${OUT}/R/drain.out"
