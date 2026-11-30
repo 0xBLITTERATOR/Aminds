@@ -33,7 +33,7 @@ Citation forms. "G0 n.m" = docs/gate0_research.md. "MJ-n.m", "A4.n", "A1.n" = R0
 
 REVISION 2: CHANGE LIST (the narrow re-check reads these clauses and the new ones; everything else is revision 1's text, unchanged except for the cross-references the edits forced)
   C-1  placement: the Pi-only piece is src/hal/rpi4/am_hid_select.{c,h}, NOT src/hal/usbhid/ (OP-1.3, OP-2, OP-3.6, OP-3.7, OP-5.1, OP-5.6, OP-14 K1, OP-21.1): ADR-0034 A2.3 (1) and check_usbhid_move.sh M2, M3, M7 untouched; M6 (amended by name since R0573) is amended again by name.
-  C-2  W6 (Report Size/Count truncated to uint8 and a uint16 cursor) and W7 (Delimiter sets): OP-5.0 W6-W7, OP-5.2, OP-5.3, OP-5.4; verdict FIELDBIG; T-PROJ/T-SEL cases and mutants (OP-15). Own finding W8 (a Logical Maximum the walk reads negative): OP-5.0, OP-5.4 (the map repair), T-PROJ.
+  C-2  W6 (Report Size/Count truncated to uint8 and a uint16 cursor) and W7 (Delimiter sets): section 5 intro W6-W8, OP-5.2, OP-5.3, OP-5.4; verdict FIELDBIG; T-PROJ/T-SEL cases and mutants (OP-15). Own finding W8 (a Logical Maximum the walk reads negative): section 5 intro, OP-5.4 (the map repair), T-PROJ.
   C-3  OP-5.2 (the report's true byte length against min(MPS, 64): verdict MULTIPKT, which also covers revision 1's FIELDFAR bound), OP-7.3, OP-4.6, OP-6.2; Domanda 8; T-SEL boundaries.
   C-4  OP-5.3 (every snapshot and Pop Global item in 4-byte data, size code 3); T-PROJ Logical Maximum 255 and 65,535.
   C-5  the re-send after a dropped group is DELETED (OP-7.5, OP-9.1, OP-13.2, OP-15.1, OP-15.2; ADR-0093 A2.3 item 4 and A2-N3); R-USB-PTR-DROP stays as R0574 wrote it.

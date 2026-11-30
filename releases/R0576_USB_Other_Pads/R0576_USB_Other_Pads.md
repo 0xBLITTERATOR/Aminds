@@ -1,9 +1,10 @@
 # R0576 - Every standard USB HID joystick on the Pi's own USB (R-USB-OTHERPAD; Native USB Input P5b)
 
-**Status (2026-11-30): Gate 1 DRAFTS written 2026-11-30 (specification revision 1, ADR-0090 A5 and ADR-0093 A2 drafts, Domande 5 and 6, the sitting plan); the receiver's section and HP1 are [PENDING S3b].** Gate 0 is done: his answers D1 b, D2 a, D3 a, D4 a (`docs/gate0/risposte.md`).
-Specification `specs/usb_other_pads.md`; ADR drafts `docs/adr_0090_a5_draft.txt`, `docs/adr_0093_a2_draft.txt`; questions `docs/gate1/domande.md` (Domanda 5, the analogue threshold; Domanda 6, a Pi-side wrapper or an edit of the shared units) and `docs/gate1/question_check_gate1.txt`;
-sitting plan `docs/gate1/sitting_plan.txt`; the check for the receiver's descriptors `docs/gate1/rdesc_check.py`; the record `docs/gate1_record.md`. No `src/` change, nothing built, nothing on the board. Next: his answers to Domande 5 and 6, the S3b log of R0574
-(the receiver's if1/if2 `rdesc` records and HP2, run `rdesc_check.py` on it), the blind Gate 2 (the coordinator names the reviewer: spec section 21), his ratification; Gate 3 only after R0574 is frozen and merged.
+**Status (2026-11-30): Gate 2 attempt 1 APPLIED (blind review `docs/gate2/blind_review_1.md`, Opus 5.5, PASS WITH CONDITIONS, C-1..C-12 and N-1..N-14; dispositions `docs/gate2/response_1.md`; specification revision 2, ADR-0090 A5 draft 2, ADR-0093 A2 draft 2). NARROW RE-CHECK of the changed clauses NEXT (the change list is at the head of the spec), then his ratification.** The receiver's section and HP1 are still [PENDING S3b].
+Gate 0 is done: his answers D1 b, D2 a, D3 a, D4 a (`docs/gate0/risposte.md`); Gate 1's D5 a and D6 a (`docs/gate1/risposte.md`): the new selection piece is Pi-only by placement, `src/hal/rpi4/am_hid_select.{c,h}`, `src/hal/usbhid/` untouched.
+Specification `specs/usb_other_pads.md`; ADR drafts `docs/adr_0090_a5_draft.txt`, `docs/adr_0093_a2_draft.txt`; Gate 1 questions `docs/gate1/domande.md` (answered) and `docs/gate1/question_check_gate1.txt`; **Gate 2 questions `docs/gate2/domande.md` (Domanda 7, several joystick collections in one interface; Domanda 8, a report longer than one USB packet; NOT YET ASKED) and `docs/gate2/question_check_gate2.txt`**;
+sitting plan `docs/gate1/sitting_plan.txt`; the check for the receiver's descriptors `docs/gate1/rdesc_check.py` (rewritten at Gate 2; self-test `docs/gate2/rdesc_check_selftest.txt`); the records `docs/gate1_record.md`, `docs/gate2/response_1.md`. No `src/` change, nothing built, nothing on the board. Next: the narrow re-check by a fresh reviewer (the coordinator names it), his answers to Domande 7 and 8, the S3b log of R0574
+(the receiver's if1/if2 `rdesc` records and HP2, run `rdesc_check.py` on it; a DRIVEN prediction returns the release to him: spec OP-12.5), his ratification; Gate 3 only after R0574 is frozen and merged.
 
 **Milestone:** *Native USB Input* (`NATIVE_USB_INPUT_MILESTONE_STATE.md`, row P5b and register row R-USB-OTHERPAD). Branch `r0576-gate0` from `main` 7b1616e4.
 
@@ -24,7 +25,7 @@ His words of 2026-11-26: "Ok comunque vorrei che alla fine funzionino tutti i jo
 |---|---|---|
 | 0 | facts, probe, questions | DONE 2026-11-30; his answers D1 b, D2 a, D3 a, D4 a recorded |
 | 1 | specification, ADR amendments (ADR-0090 A5, ADR-0093 A2), sitting plan | DRAFTS DONE 2026-11-30 (`docs/gate1_record.md`); receiver section [PENDING S3b]; two questions to him |
-| 2 | blind review, his ratification | - |
+| 2 | blind review, his ratification | ATTEMPT 1 DONE 2026-11-30 (PASS WITH CONDITIONS), APPLIED (spec revision 2); narrow re-check next, two questions to him (Domande 7, 8), then ratification |
 | 3 | tests then code, host | after R0574's freeze-merge only |
 | 4 | the sitting, his alone | - |
 | 5 | freeze, merge | - |
