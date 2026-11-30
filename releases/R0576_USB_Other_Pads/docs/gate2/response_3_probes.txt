@@ -66,3 +66,5 @@ one walk over the raw 1,024-class descriptor (a stand-in for one pass-1 or one p
 two joystick collections, IDs 1 and 2; the shared table pre-filled with 0xFFFF (a projection left in the buffer); calls for collection 1 then 0
   cleared at entry [(1, 'ok'), (0, 'ok')]
   MUTANT, not cleared [(1, 'multipkt'), (0, 'multipkt')]
+
+FINAL: after the N3-3 edit (a top-level collection with no Usage item prints usage 0xFFFF) the self-test was run again: `python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --selftest` -> selftest OK, exit 0 (the self-test now holds the C3-1 cases, the C3-2 cleared/not-cleared pair and the N3-3 case).

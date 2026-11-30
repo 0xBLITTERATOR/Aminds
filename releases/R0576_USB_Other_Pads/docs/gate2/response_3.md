@@ -1,0 +1,31 @@
+# R0576: Gate 2 attempt 3, dispositions (revision 4 of the drafts), 2026-11-30
+
+Review: `docs/gate2/blind_review_3.md` (Opus 5.5, blind, narrow): PASS WITH CONDITIONS, C3-1..C3-3, N3-1..N3-5; "ratifiable once C3-1..C3-3 are applied, with no further full review". Model: Sonnet 5.5 (the drafting session). No subagent ran. Nothing was built in any repository, nothing ran on the board; `src/` and `include/` are untouched.
+SPEC = `specs/usb_other_pads.md` revision 4; A5 = `docs/adr_0090_a5_draft.txt` draft 4; A2 = `docs/adr_0093_a2_draft.txt` draft 4; RC = `docs/gate1/rdesc_check.py` revision 4. Runs: `docs/gate2/response_3_probes.txt` (the reviewer's p_targeted.py, the truth fuzz, the differential fuzz and p_time.py, plus `probes_3/p_c31.py`); the reviewer's harness is built from the unedited `am_hid_descriptor.c` (7cf62b45...) and `am_pad_report.c` (666d92b1...).
+
+## Disposition table
+
+| # | verdict | evidence | where applied |
+|---|---|---|---|
+| C3-1 | APPLIED, the reviewer's fix | Reproduced (b1, b2). The repair is emitted only if the Logical Maximum item's width unsigned value is at most 2^ReportSize - 1 at that Input (Report Size >= 32 always fits). After: b1 and b2 decode sw=0x00 at the centre and at both extremes (the Pico's dead axis), D keeps 0..255 (centre 0x00, extreme 0x0a), b3-b8 unchanged. Own sweep p_c31.py (Report Size 1..16, one- and two-byte maxima 0x80..0xFFFF, C decoder): non-fitting shapes 2,240 decodes, 2,062 held directions at revision 3, 0 at revision 4; fitting shapes 672 decodes, 0 wrong against the quarter rule. Truth fuzz seeds 3576 and 77, 20,000 interfaces each: 0 misreads, 0 over MPS, 0 duplicate IDs, 0 non-determinism. Differential fuzz: 0 raw mismatches, 0 of 1,583 projection mismatches; identity failures 2 of 726 (revision 3: 5), both repaired shapes that fit, so outside OP-5.5's precondition, now stated. | SPEC OP-5.3 (4), W8, OP-5.5, OP-1.5 (D) (the Pico-shared form `15 00 26 FF 00` on a 4-bit field, the reviewer's optional point), T-PROJ, mutant "repair without the fit test"; RC (`project`, self-test). |
+| C3-2 | APPLIED | Agreed: no test caught a missing clear. The table is zeroed at the entry of every call and is `uint16_t replen[256]`, a member of `union { uint8_t proj[1024]; uint16_t replen[256]; }`. Model: `select(d, coll, mps, scratch, clear)`; `predict` carries ONE scratch across the calls of an interface; the self-test pre-fills it with 0xFFFF: cleared gives ok/ok, the mutant gives a spurious descriptor-level `multipkt` at k = 1 and k = 0. | SPEC OP-5.1, OP-5.2, OP-6.5; T-SEL case; mutant "table not cleared"; RC. |
+| C3-3 | APPLIED | `docs/gate2/domande.md` rewritten with the fresh check's C1-C7 and the reviewer's (i)-(iii): the likely Q9 case, no LED claim, "di quella interfaccia", Q7's true cost, the worst case labelled, 8 attempts per interface, "toorid", only the joystick's own report refused above 64 B, "per canale", no "oggi", the order dependence. Author's check updated: `question_check_gate2.txt`. A fresh-session check of the new wording is still owed. | domande.md; question_check_gate2.txt; `question_check_gate2b_fresh.txt` kept. |
+| N3-1 | APPLIED | TIME-E's old shape needs about 8 KB. Replaced by the reviewer's p_time.py shape (1,000 bytes, 8 collections, each projection 882 bytes by Pop expansion, 63-byte reports, all driven). Re-run: 8 walks 9.4 us, one pass 4.5 us on this host; the estimate stays conservative. | SPEC OP-15.3 (TIME-E). |
+| N3-2 | APPLIED | px_prj is a flag the projector sets when it rewrites something (Feature rewrite, dropped Report ID, Delimiter or alternative, Pop snapshot, W8 item); the 25-byte snapshot is not a rewrite; no extra walk of the original. | SPEC OP-11.2. |
+| N3-3 | APPLIED | A collection with no Usage item: usage 0xFFFF in PADCLS' b and in the script's line (was `-`); self-test case `05 01 A1 01 C0` -> notjoy, app 1:ffff. | SPEC OP-11.1, T-SEL; RC. |
+| N3-4 | APPLIED as a statement, the alternative DECLINED | TOORID's time reason is gone under the budget; what remains (the fixed array of 4 candidates) is stated. "Try the first 4 and refuse the rest LONG" would add a verdict path for no real descriptor, the reviewer said it is not needed. | SPEC OP-5.2. |
+| N3-5 | NOTED (positive) | No change. | none |
+
+## The recommendation of Domanda 7, re-derived
+
+Evidence: (1) the reviewer judges a, several joysticks in one interface (OP-6.7), to be the only reason for the slot chain, the ID dispatch over a chain, one record per collection, the two refusal classes (C2-5), the per-interface budget (C2-6), px_coll and much of the OP-11.1 table; (2) it serves an adapter that no one has seen or owns, shown only on the PC (D1 b, G0 4.1/4.3); (3) every round has paid for fixes with new mechanism and the source is that clause; C2-5 and C2-6 exist only for it; (4) b was revision 1's rule and was reviewed at attempt 1; (5) b costs one narrowing of D3 a, confined to several joysticks in ONE interface (separate cables and one interface per joystick still work, OP-1.1, OP-7.4), and the row R-USB-PAD-MULTICOLL reopens it when a real adapter's descriptor exists. Against: D3 a's words "anche piu' di uno" read literally, which is why it is his, not mine. The recommendation is therefore b, stated plainly with its cost. The spec stays written under a and OP-21.3 lists, as one edit that removes and adds nothing, what b takes out (chain, dispatch, loop, per-collection records, the two classes, the budget, TIME-D/E, probe H, the chain mutants; the bound falls to about 0.2-0.6 ms [INF]; what stays).
+
+Domanda 10 (not folded into the intro, because the three refusals narrow D3 a and he can choose to lift them): toorid, long over 1,024 bytes, poolfull over 8; b's cost is named, and OP-21.3 says what lifting would touch.
+
+## What the fixes added that a further reviewer must SEE
+
+1. The fit comparison in the projector (one comparison, RC models it).
+2. The clear of the table at each call and the union in `usbh_state` (storage declaration, no new logic).
+3. OP-21.3, a list of removals for Domanda 7 b and of what Domanda 10 b would touch: it is text about alternatives, no mechanism.
+4. The 0xFFFF usage and px_prj's definition (record/counter conventions).
+No new mechanism is added; the only new code-visible rule is the fit test.

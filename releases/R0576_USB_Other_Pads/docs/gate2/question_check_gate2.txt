@@ -1,54 +1,47 @@
-R0576 Gate 2 attempt 2 - question check of docs/gate2/domande.md (the AUTHOR's check of the REWORDED text, 2026-11-30). Paths relative to releases/R0576_USB_Other_Pads/ unless noted. SPEC = specs/usb_other_pads.md revision 3.
-A fresh-session check of the PREVIOUS wording (Domande 7 and 8) exists: docs/gate2/question_check_gate2_fresh.txt (its file gives the Italian corrections C1-C4). This file covers the NEW wording: the fresh check's corrections, the blind review 2's C2-7, N2-5 and C2-9, and Domanda 9.
-A FRESH-SESSION CHECK OF THE NEW WORDING IS STILL OWED before the coordinator asks (the rule of 2026-11-25); the author's grades below are not a substitute for it.
+R0576 Gate 2 attempt 3 - the AUTHOR's check of the REWORDED docs/gate2/domande.md (Domande 7, 8, 9, 10; 2026-11-30). Paths relative to releases/R0576_USB_Other_Pads/ unless noted. SPEC = specs/usb_other_pads.md revision 4.
+Earlier checks: question_check_gate2_fresh.txt (revision 2's wording) and question_check_gate2b_fresh.txt (revision 3's wording; its corrections C1-C7 and blind_review_3.md's C3-3 are applied below). A FRESH-SESSION CHECK OF THIS NEW WORDING IS STILL OWED before the coordinator asks (rule of 2026-11-25); these grades are not a substitute.
 
-FRESH CHECK'S CORRECTIONS (question_check_gate2_fresh.txt) AND WHERE EACH WENT
-F1  Intro "Due di questi toccano cio' che avevi deciso": reworded: the three questions touch D3 a (7, 8) and D2 a (9) by name.                                         APPLIED
-F2  Q7 a "fino a 8 joystick per cavo" -> "in tutto fino a 8 joystick insieme, contando anche gli altri pad collegati"; "sulla scheda non cambia niente" -> "non c'e' niente di nuovo da provare".   APPLIED
-F3  Q8 body "Oggi il codice legge ogni pezzo" -> "Il codice di ricezione di R0574, se guidasse un pad cosi', leggerebbe ..."; "(8 byte ... fino a 64)" -> with the refusal above 64 bytes and the 1,024-byte high-speed packet.   APPLIED
-F4  Q8 a "nessun codice di altre release toccato" -> "il modo in cui R0574 riceve i messaggi non cambia" + the D3 a narrowing stated.                                    APPLIED
-F5  (its item 3 and "Comparison") Q8 a also narrows D2 a/D3 a: now said in Q8 a ("e' un limite in piu' su qualunque pad funziona") and widened to ALL reports of the device (C2-2).    APPLIED
-C2-7 (blind_review_2.md) Q8: "Nessun tasto fantasma" is now TRUE (C2-2 fixed: SPEC OP-5.2, response_2_probes.txt probe C); option b's cost is no longer "change R0574's receive code ... R0576 depends on a change of R0574" (not established: usb_ptr.c:232-293 gets one call per packet, R0576 already edits that pad branch); "dedotto dal codice" for the lead-in; the 1,024-byte packet named.   APPLIED
-N2-5 Q7 a: an 8-joystick adapter takes the whole pool of 8; the time per interface.                                                                             APPLIED
-C2-9 Domanda 9 (new): "croce" read as the hat.                                                                                                                   APPLIED (a question)
+CORRECTIONS APPLIED AND WHERE
+fresh C1  undeclared Pi-only refusals (toorid, long, poolfull)           -> Domanda 10 (a question, because they narrow D3 a); at most 4 questions in all.      APPLIED
+fresh C2  "0,5-1,4 ms for an 8-joystick adapter" is the worst-case bound   -> Q7 a: "nel caso peggiore (descrizione costruita apposta, con 8 joystick) ... un adattatore vero ha circa un terzo delle voci".   APPLIED
+fresh C3  "8 tentativi ... long" and toorid                                -> Q7 a: "8 tentativi per interfaccia", "long" for the rest; "toorid" in Q10 (more than 4 Report IDs).   APPLIED
+fresh C4  only the joystick's own report is refused above 64 bytes         -> Q8 lead and Q8 a.   APPLIED
+fresh C5  "per canale USB", not "per porta"                                -> Q8 b.   APPLIED
+fresh C6  no "oggi" for what arrives with R0576; "nessun log contiene la descrizione di un pad, tranne quella del Competition Pro"  -> Q8, Q9.   APPLIED
+fresh C7  the D3 label                                                      -> intro quotes his answer "un giocatore ora, ..." and says the question's text had "qualunque pad ...".   APPLIED
+C3-3 i    Q9 must state the likely real case                               -> "un pad che ha uno stick E una croce di quattro tasti ... funziona con lo stick e la sua croce non fa niente" (OP-4.2: the walk needs one hat or X/Y); in a and b.   APPLIED
+C3-3 ii   no LED claim; "di quella interfaccia"                            -> Q8: "i messaggi in uscita, per esempio per i LED, non contano"; "che quell'interfaccia manda al Pi".   APPLIED
+C3-3 iii  Q7's true cost                                                    -> Q7: option a is the only reason for the slot chain, the dispatch, one record per joystick, the two refusal classes, the budget; the pool order dependence; >4 joysticks each with an extra report declared first drive only 4.   APPLIED
+Q7's Recommended re-derived (SPEC OP-21.3): b. Reason: blind_review_3 (4) judges option a the source of the growth (C2-5, C2-6 exist only for OP-6.7), for an adapter nobody owns and testable only on the PC (D1 b); b narrows D3 a only for several joysticks in ONE interface (stated in the option); a clean switch is listed in OP-21.3.
 
-CONTEXT
-1  TRUE  "ventidue punti": blind_review_1.md C-1..C-12 (12) + blind_review_2.md C2-1..C2-10 (10); dispositions docs/gate2/response_1.md, response_2.md. "due aspettano la tua risposta (la 7 e la 9)": C-10 a is Domanda 7, C2-9 is Domanda 9; "la 8 e' un limite che ho applicato": C-3 is applied as a refusal (SPEC OP-5.2) and put to him as a limit.
-2  TRUE  His D1 b, D2 a, D3 a, D4 a, D5 a, D6 a as given: docs/gate0/risposte.md, docs/gate1/risposte.md. "restano come le hai date, salvo questi tre punti": Q7 b narrows D3 a; Q8 a narrows D3 a and D2 a; Q9 a narrows D2 a; nothing widens.
-3  TRUE  "se rispondi diversamente rivedo solo quelle parti": SPEC marks [Q7 b] (OP-1.5, OP-4.1, OP-4.5, OP-6.7, section 19), [Q8 b] (OP-1.5, OP-5.2, section 19) and [Q9 b] (OP-4.3, section 19).
-4  TRUE  The receiver is not asked: SPEC OP-12.5.
+CLAIM-BY-CLAIM (grades: TRUE / INF / UNVERIFIABLE)
+INTRO
+1  TRUE  "tre giri ... venticinque punti": C-1..C-12 (12) + C2-1..C2-10 (10) + C3-1..C3-3 (3) = 25; the N-notes are not counted.
+2  TRUE  D3 a answer and the question's own words: docs/gate0/risposte.md, docs/gate0/domande.md:29-30; D2 a quote: gate0/domande.md:20-21.
+3  TRUE  "salvo questi quattro punti": Q7 b, Q8 a, Q10 a narrow D3 a; Q9 a narrows D2 a; nothing widens. The undeclared OP-1.5 (A) limits are now Q10.
+4  TRUE  "per la 7 le bozze sono ancora scritte sulla a ... OP-21.3": SPEC OP-21.3, OP-4.5, OP-6.7 say so.
 DOMANDA 7
-5  TRUE  "lo standard HID ammette piu' joystick in una descrizione": several top-level application collections, one Report ID each: HID 1.11 l.1648-1654, l.2884 (fresh check item 5). "non ho visto un adattatore cosi'": true, none on record [INF].
-6  TRUE  Draft 1 drove the first and counted the others: git show 777c1f86 (rev-1 OP-4.5); SPEC section 19 (R-USB-PAD-MULTICOLL, [Q7 b] only).
-7  TRUE  D3 a words quoted: docs/gate0/domande.md:29 (fresh check item 7).
-8  TRUE  "non te lo avevamo chiesto": blind_review_1.md C-10 a.
-9  TRUE  a = OR on the second port, one player: SPEC OP-6.7, OP-7.4; docs/gate0/risposte.md D3.
-10 TRUE  "in tutto fino a 8 joystick insieme, contando anche gli altri pad": the pool of 8 = AM_HID_MOUNT_SLOTS (SPEC OP-6.4, am_hid_mount.h:32); "un adattatore con 8 joystick riempie da solo tutti gli 8 posti ... nemmeno il Competition Pro": the named device takes a pool slot (OP-6.4) and the ninth is refused by the tracker (OP-7.2, px_mfull); the 8 joysticks need 8 distinct non-zero Report IDs (OP-6.7) [blind_review_2.md N2-5].
-11 TRUE  "riconosciuto dal numero che il pad mette all'inizio del suo messaggio": the Report ID byte, SPEC OP-7.3 (d); HID p.49 l.1992-1993.
-12 INF   "pochi millesimi di millisecondo" (a normal pad) and "circa 0,5-1,4 millisecondi" (an 8-joystick adapter): SPEC OP-10.2's estimate, 0.75 million instructions for the worst interface; stated as "una stima, non una misura". The worst interface is the budget's bound (8 projections), not a real device.
-13 TRUE  "la lettura si ferma dopo 8 tentativi e il log lo dice (verdetto long)": SPEC OP-10.3 OP_WALK_MAX, OP-4.6 LONG; response_2_probes.txt probe H (2 STRUCT, 6 LONG).
-14 TRUE  "seconda verifica ristretta": response_1.md and response_2.md ("What needs more than a narrow re-check").
-15 TRUE  "sulla scheda non c'e' niente di nuovo da provare ... si prova solo sul PC": D1 b; SPEC OP-18.1, OP-18.5 (the board shows only the Competition Pro through the slot and the refusal branch).
-16 TRUE  b: "il log lo dice": px_coll and the PADCLS `extra` (SPEC OP-11.1, OP-11.2 [Q7 b text]).
+5  TRUE  HID allows several top-level application collections: HID l.2884-2885. "non ho visto un adattatore cosi'": none on record (G0 4.1/4.3). "tu non ne hai uno": D1 b.
+6  TRUE  "la a e' la ragione di catena, instradamento, un record per joystick, due classi, limite di lavoro": SPEC OP-6.7, OP-4.6, OP-10.3 and blind_review_3 C3-3 iii. "due dei dieci punti del secondo giro esistono solo per lei": C2-5 and C2-6.
+7  TRUE  a: pool of 8 = AM_HID_MOUNT_SLOTS (R0574 am_hid_mount.h:32); the named device takes a slot (OP-6.4); order of enumeration decides who is POOLFULL (blind_review_3 c2, c3, c4).
+8  TRUE  "piu' di 4 joystick ciascuno con un messaggio in piu' dichiarato prima del suo ne guida solo 4; 8 tentativi per interfaccia; long": blind_review_3 probe c2 (4 driven, 4 long); OP-10.3 OP_WALK_MAX = 8.
+9  INF   "pochi millesimi di ms; 0,5-1,4 ms nel caso peggiore; un terzo delle voci": OP-10.2's estimate, labelled "una stima"; the third is the reviewer's judgement of a real adapter; the host's own figure is 9.4 us (p_time.py).
+10 INF   b: "0,2-0,6 ms": OP-21.3 (4), the same method as OP-10.2 on 1 pass 1 + 4 projections + 4 walks + 4 x 512 iterations.
+11 TRUE  b: "extra" in the record; the log says it (OP-11.1). "pad separati su cavi separati ... sommati": OP-7.4. "interfaccia a parte funziona": OP-1.1 (every class 3/0/0 interface); not proven on an adapter, said so.
 DOMANDA 8
-17 TRUE  "8 byte per i pad lenti, 64 per i veloci": USB 2.0 interrupt endpoints: low speed 8, full speed 64 (HID 8.4 l.716-721, 4097 call the full-speed case "high-speed"); "pacchetti fino a 1.024 byte": USB 2.0 high-speed interrupt endpoints; SPEC OP-5.2 (the copy is 64 bytes: MJ-7.7 (b)); R0574 usb_enum.c:921-928 accepts mps <= 512 [fresh check item 15].
-18 INF   "il codice di ricezione di R0574 ... leggerebbe ogni pezzo come intero ... un tasto o una direzione che nessuno ha premuto": R0574 usb_enum.c:454 arms every TD with p->mps; usb_ptr.c:232-293 decodes each completion; probe C (the host decode of a continuation, response_2_probes.txt) shows it on the unedited decoder; "dedotto dal codice, non provato su un pad" says what it is.
-19 TRUE  "oggi nessun pad generico viene guidato": the generic path exists only in this release's drafts.
-20 TRUE  "guardo la lunghezza di TUTTI i messaggi del dispositivo": SPEC OP-5.2 (the table of every Report ID), OP-4.6 MULTIPKT; probe C and the boundary cases in response_2_probes.txt.
-21 TRUE  a: verdict "multipkt" and the number of the long report in the record (rid): SPEC OP-11.1's table (the lowest ID whose report is longer than the MPS).
-22 TRUE  a: "il modo in cui R0574 riceve i messaggi non cambia": R0576 does not edit usb_enum.c:454 (the arming) or the receive count; it edits usb_ptr.c's pad branch under the macro (SPEC OP-2). It is NOT true that "no code of other releases is touched" (fresh check C4's point): the sentence says only the receive mechanism.
-23 TRUE  "e' un limite in piu' su qualunque pad funziona (D3 a), e piu' largo di quanto sembri": C2-2's widening (SPEC OP-1.5 (A)(6)).
-24 TRUE  b costs: "un deposito per ogni porta USB, la lunghezza dei messaggi di ogni numero di rapporto, il riallineamento dopo una pausa o uno scollegamento": blind_review_2.md C2-7 (a per-pipe buffer, the per-ID lengths from pass 1, resynchronisation after a held or disarmed pipe); SPEC OP-5.2 [Q8 b]. "i suoi test e una nuova revisione cieca stretta": a new mechanism in a release's code.
-25 TRUE  "e' R0576 che rimonta i pezzi, dopo averli ricevuti": the completion boundaries are R0574's, one call per packet (usb_ptr.c:232-293): the reassembly is downstream of them.
-26 TRUE  "Non so quanti pad veri siano fatti cosi'": honest; no pad on record (D1 b).
+12 TRUE  8/64/1,024 byte packets: USB 2.0 (not in repo; HID l.2876-2881); "ne copio al massimo 64 ... rifiuto il messaggio del joystick se supera 64": OP-5.2, OP-7.3 (b).
+13 TRUE  R0574 would decode each packet as a report: usb_enum.c:454, usb_ptr.c:232-293; probe C of response_2_probes.txt; "R0574 guida solo il Competition Pro": usbh_ptr_classify.
+14 TRUE  all Input reports of the interface checked, outputs not counted: OP-5.2 and blind_review_3 probe a12 (Feature, same for Output).
+15 TRUE  a: other reports pass if they fit one packet: OP-5.2 (a1, a2, a3 boundaries).
+16 TRUE  b: per-pipe buffer, resync, new review: blind_review_2 C2-7; OP-5.2 [Q8 b].
 DOMANDA 9
-27 TRUE  His D2 a words "una croce o due assi X/Y e almeno due pulsanti": docs/gate0/domande.md:20-21 (the option as asked), quoted by blind_review_2.md C2-9.
-28 TRUE  "come fa il Pico oggi": L2 is the walk's `ok` (a hat, or an X axis and a Y axis, and two buttons: am_hid_descriptor.c:281-285); the walk looks for usage 0x39 and 0x30/0x31 only.
-29 TRUE  "quattro tasti direzione dello standard (D-pad, usi 0x90-0x93)": HUT p.48, l.1639-1642 (SPEC OP-4.3).
-30 TRUE  "Dai pulsanti normali non si capisce quali siano la croce": the Button page (0x09) has no direction semantics; a descriptor of four buttons is the same bytes whether the author meant a cross or fire buttons. [INF from HUT's button usage definition; the sentence is a reason, not a fact about a device]
-31 TRUE  "oggi ... rifiutati e annotati (verdetto struct)": response_2_probes.txt, the D-pad probe (STRUCT); SPEC OP-4.3, R-USB-PAD-DPAD.
-32 TRUE  "nessun pad di questo tipo tra i tuoi (D1 b) e nessuna descrizione in nessun log": D1 b; the logs on record hold the Competition Pro's, the mouse's and the receiver's lengths only (G0).
-33 TRUE  b: "ne il lettore della descrizione ne il decoder condivisi conoscono quei quattro bit": am_hid_descriptor_walk matches only usage 0x39/0x30/0x31 and the Button page; am_pad_report.c decodes hat/X/Y/buttons only (OP-4.2). "contro la D6 a": D6 a says the shared code and the Pico do not change.
-34 TRUE  "I pad con quattro pulsanti normali restano rifiutati comunque": the reason of item 30.
-NEED-TO-DECIDE: all three are his: D3 a's reading (7), a limit on "any pad" (8), D2 a's word "croce" (9). No other named decision is new (A5-N7 lists the three).
-Recommended = the spec's choice in all three (Q7 a, Q8 a, Q9 a): SPEC section 1 header, OP-4.3, OP-4.5, OP-5.2.
+17 TRUE  hat 0x39 or X/Y + 2 buttons: am_hid_descriptor.c:281-285; D-pad usages HUT l.1639-1642; no direction semantics on the Button page.
+18 TRUE  stick + four-button cross: driven by the stick, cross does nothing: OP-4.2, OP-4.3; blind_review_3 C3-3 i.
+19 TRUE  "nessun log contiene la descrizione di un pad, tranne quella del Competition Pro": gate0_research.md:98.
+20 TRUE  b costs: OP-4.3; D6 a.
+DOMANDA 10
+21 TRUE  toorid: more than 4 distinct IDs in the selected collection (OP-5.2, OP-4.6); long: descriptor > 1,024 bytes (OP-10.3); poolfull: pool of 8 (OP-6.4). "il Pico invece prova a guidare, spesso leggendole male": the walk has no such bounds (OP-1.5 (A)); the misreads are W1-W8.
+22 TRUE  "descrizioni in log di 49, 59, 123 e 177 byte; l'esempio dello standard sotto i 100": OP-10.3.
+23 TRUE  b costs: OP-6.5 (two 1,024-byte buffers), OP-10.3 (the 4-ID bound and the 2,000 us detector), AM_HID_MOUNT_SLOTS is R0574's ratified constant, OP-21.3.
+NEED-TO-DECIDE: Q7 (D3 a reading), Q8 (a limit on "any pad"), Q9 (D2 a's "croce"), Q10 (the undeclared limits on "any pad"). Recommended: 7 b (new), 8 a, 9 a, 10 a.
+Implementation questions: none.
