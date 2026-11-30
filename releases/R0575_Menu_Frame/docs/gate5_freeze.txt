@@ -1,0 +1,68 @@
+R0575, Gate 5: the freeze record (External Drives P4, the F12 menu's border and margin, R-XD-FRAME, ADR-0086 Amendment A5), 2026-11-30
+=====================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session (Opus 5.5); the Gate Model Policy's default (rule 13). Written as .txt (the session writes no .md).
+Paths are relative to releases/R0575_Menu_Frame/ unless they start with src/, tests/, tools/ or docs/.
+
+1. His words, verbatim
+   - Gate 0 (docs/gate0/risposte.md: variant 1, white, 6 px), Gate 1 (docs/gate1/risposte.md: D-A5-1 "a: no, rientro = r0572-shipped (Recommended)", D-A5-2 "a: due, Workbench e Spooky (Recommended)"),
+     Gate 2 (docs/gate2/risposte.md): "a: ratifico, due avvii (Recommended)" (ADR-0086 A5, specification revision 3).
+   - The sitting (docs/gate4/sitting_reading.txt): boot 1 "OK, avvio 1 completato: tutti e 6 Si!"; boot 2 "Avvio 2 completato: tutti e 3 sì".
+   - The freeze, 2026-11-30 (docs/gate5/risposte.md), to "R0575 (la cornice del menu F12): tutti e due gli avvii sono PASS sul log e alle tue nove risposte. La regola L regge: il peggiore con il menu
+     aperto è +58 us, il peggiore della corsa -1.898 us, il limite -5.000 us. Congelo e unisco a main? L'immagine di serie diventa kernel8-r0575-shipped.img (gli stessi byte di kernel8-r0575-f) e il
+     rientro resta kernel8-r0572-shipped.": "a: congela e unisci (Recommended)".
+
+2. Acceptance: docs/gate4/sitting_reading.txt, VERDICT R0575 Gate 4 PASS, both boots, his nine answers yes. The host items by docs/gate3_record.txt (tests first and failing on the base, 33 mutants killed,
+   M26 not applicable, T-ID PASS on F and H, the images without the menu cmp-identical, check_cck_structure.sh --verify PASS, the full verify VERIFY_EXIT=0 with 35,487 [PASS]).
+   The Gate 4 readings (the sitting's image kernel8-r0575-f.img sha256 854bb47b..., banner "r0575-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on
+   disk-menu=on ext-drives=on disk=Wb13_1.adf]" in both logs):
+   - Boot 1, Workbench 1.3 (logs/r0575_c1_f_wb13.log, 46,278 B, sha256 c598c284...): the reader "BOOT 1 PASS (the capture; the look is his)"; the menu opened at field 5888, closed at 7455; his six rows yes
+     (border and margin on four sides; the border distinct from Workbench's blue; the text clear of the border; legible as before; F2-F4 "not connected", F1 back to DF0, the bar inside the margin; F12 closes).
+   - Boot 2, Spooky Town with the menu open (logs/r0575_c2_f_spooky.log, 100,753 B, sha256 ebeefb48...): the reader "RULE L (restated) HOLDS", "BOOT 2 PASS"; windows with the menu open (fields 2348..3986)
+     t=50 4514, t=55 3327, t=60 58, t=65 3916, t=70 3262, t=75 4900, t=80 4428 us (lead, as the reader prints them); worst with the menu open t=60 +58 us; worst of the run t=160 -1,898 us (the bound -5,000 us;
+     R0572's boot 1 run worst was -2,375 us). The menu was opened four times (the sheet asked for one): information, the rule holds on every window. His three rows yes.
+   - The capture note (docs/gate4/sitting_reading.txt section 4): picocom replaced an existing file of the same name; no effect on the reading.
+
+3. THE SHIPPED IMAGE CHANGES: kernel8-r0575-shipped.img
+   - What it is: the sitting's F image, byte for byte (spec 9.2 and 9.4; ADR-0086 A5.8). kernel8-r0575-shipped.img == kernel8-r0575-f.img: 993,420 B, sha256
+     854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 (ELF 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008). Its banner still names the image "r0575-f" (the name is the build's;
+     R0572's shipped image kept "r0572-f" the same way). The configuration is the shipped one: cores on, the flip on core 2, the cut, the disk menu on, AMINDS_EXT_DRIVES at its computed default (ON), disk
+     Wb13_1.adf; no board-hash, probe or bench option.
+   - Its folder (PREPARED, NOT DELIVERED; this record writes nothing into /home/francesco/aminds-target-images/): /home/francesco/aminds-build/r0575-images/shipped/kernel8-r0575-shipped/ with
+       kernel8-r0575-shipped.img  854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817  (993,420 B; cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-f/kernel8-r0575-f.img)
+       config.txt                 f226683e9c1438b8d140bb59c5dd18184128d73ea9ce069acec3417cd20d3b67  (src/hal/rpi4/config.txt with only kernel=kernel8-r0575-shipped.img changed, and the one comment line first,
+                                  in the style of kernel8-r0572-shipped/config.txt; diff against the sitting's config.txt: the first comment line and the kernel= line)
+       SHA256SUMS                 (sha256sum -c: OK for both files)
+     The coordinator delivers it; the delivered SHA256SUMS of the parent directory takes the two lines.
+   - The rollback stays kernel8-r0572-shipped.img (kernel8.img 991,356 B, sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd): kept in /home/francesco/aminds-target-images/kernel8-r0572-shipped/.
+     kernel8-r0569-shipped.img, the earlier rollback, is no longer named by the state files (it stays on disk if present).
+   - IDENTITY, rebuilt on the frozen head: tests/target/build_images_r0575.sh at 3d52da26 (the merge of main into r0575-gate0; src, include and CMakeLists.txt equal 3fe22779's, the Gate 4 head, which equal the
+     sitting's code), Gate 3's recipe, once (the script builds twice inside): /home/francesco/aminds-build/r0575-g5-identity.out (docs/gate5/identity_record.txt, sha256
+     d8f5d1f6e97b89eb8801c2105e0130de4b4d0a0cf6c0ca53803139fe4910ac4f): built twice kernel8.img and ELF cmp-identical, kernel8.img 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+     = the sitting's image, ELF 918ca280..., the witnesses PASS, tools/check_rpi4_boot_image.sh 43 PASS: "IMAGES: ALL CHECKS PASS". So the file shipped is the very file both boots read.
+   - Unchanged by this release (spec 9.2): every image with AMINDS_DISK_MENU=OFF and the calibration image (cmp-identical to the base's, docs/gate3/identity_record.txt). An AMINDS_EXT_DRIVES=OFF build
+     is no longer the R0569 image (A5.8, spec 9.5); the rollback is the file, not a rebuild.
+   - src/, include/ and CMakeLists.txt at the frozen head equal 3fe22779's (git diff 3fe22779 HEAD -- src include CMakeLists.txt is empty); main's four commits merged (88769a0d, 0cbf84f9, 65898713,
+     6fc34a71) are documents only. The Frozen Reference and the Oracle's goldens are untouched: no Reference correction, no tag. No Manifest change.
+
+4. The verify: NOT re-run at Gate 5. Gate 3 ran the full verify on a clean clone of 52d8582e: VERIFY_EXIT=0, 35,487 [PASS] (docs/gate3_record.txt section 9), and the commits since (891a6c3d, 3fe22779 and the
+   merge of main) change documents only (git diff 52d8582e HEAD over src include tools tests CMakeLists.txt releases/*/tests reference firmware third_party is empty; the 9 files changed are documents). check_cck_structure.sh --verify read PASS at Gate 3 (SAME STRUCTURE), its base is NOT moved (item 4 (g): PASS needs no move; the reading is docs/gate3/cck_structure_verify.txt) and the
+   sitting's boot 2 is a Spooky Town rule-L row on this code with rule L holding. The project has no separate docs/state consistency step in the verify chain (CMakeLists.txt names none); none was run.
+
+5. Register (EXTERNAL_DRIVES_MILESTONE_STATE.md)
+   - CLOSED: R-XD-FRAME (his request of 2026-11-27: the F12 menu's border and margin; done, read at the sitting, his nine rows yes). R-FR-RULEL (rule L with the menu open): CLOSED by boot 2's reading: held in
+     every window, worst with the menu open +58 us at t=60, worst of the run -1,898 us at t=160, against the bound -5,000 us (the computed +21..23 us a field for the copy is far inside it).
+   - STAND, as the specification says (spec 10.3, 15): R-FR-NONEXT (the non-EXT composer's shape proven on the host only; R0573's images carry it and are not booted with the menu in this release) and R-FR-H
+     (the board-hash image H rebuilt, T-ID PASS on it, not booted: the menu is closed under the Oracle); they close when a release boots those shapes. R-DM-PROBE-L: not read (no probe image). R-DM-COST:
+     D4.5's assumption read as R0564's, information. The R0572 rows (R-XD-HOTPLUG, R-XD-PERSIST, ...) are untouched.
+   - Updated: CLAUDE.md item 1, EXTERNAL_DRIVES_MILESTONE_STATE.md (P4 FROZEN, the shipped image), NEXT_BENCH_SITTING.md (the R0575 section is (storia); the shipped image and the rollback at the top),
+     docs/adr/0086-disk-menu.md (A5 and its sixteen dated notes: FROZEN 2026-11-30), the Release Document's status.
+
+6. Tag, merge, delivery
+   - No tag. The merge into main: --no-ff, citing his words, serial after R0573 and before or after R0574 (CONCURRENT_RELEASE_PROTOCOL rule 4; R0574's Gate 3b images are being rebuilt). Nothing pushed (his
+     rule: push only when the process foresees it; it does not here).
+   - Delivery: the coordinator copies /home/francesco/aminds-build/r0575-images/shipped/kernel8-r0575-shipped/ into /home/francesco/aminds-target-images/ and extends its SHA256SUMS; kernel8-r0572-shipped/ stays.
+
+7. Deviations
+   1. This record is .txt.
+   2. The verify was not re-run at Gate 5 (section 4): documents only since Gate 3's verify; R0573's and R0569's freeze precedent for documents-only differences, here stricter (the identity rebuild ran).
+   3. The commit trailer is "Co-Authored-By: Claude Opus 5.5", as the task instructed.
