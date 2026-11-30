@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0576 - the check to run on R0574's S3b log for the receiver's report descriptors (SPEC OP-12.2). Revision 3 (Gate 2 attempt 2: C2-1..C2-6, C2-8, N2-3; attempt 1: C-9, C-11 b).
+"""R0576 - the check to run on R0574's S3b log for the receiver's report descriptors (SPEC OP-12.2). Revision 4 (Gate 2 attempt 3: C3-1, C3-2; attempt 2: C2-1..C2-6, C2-8, N2-3; attempt 1: C-9, C-11 b).
 
 Usage:  python3 -I rdesc_check.py <log>          read the log, print one block per (slot, interface) descriptor
         python3 -I rdesc_check.py --selftest     exercise the parser, the selection, the projection and the walk port on fixtures
@@ -201,7 +201,7 @@ def new_shadow():
     return dict(page=0, lmin=0, lmax=0, lmax_w=4, size=0, count=0, rid=0)       # lmax_w: the data width (1, 2 or 4) of the Logical Maximum item in force (C2-3)
 
 
-def select(d, coll, mps):
+def select(d, coll, mps, scratch=None, clear=True):
     """OP-5.2 pass 1 for the coll-th joystick collection. returns (verdict, info).
     info: iface (True: the refusal is DESCRIPTOR-LEVEL, ends the interface), ncoll, app, cands [(rid, refusal|None, bits, length)], span, its, bad_rid (MULTIPKT: the lowest Report ID whose report is longer than mps)."""
     info = {"ncoll": 0, "app": None, "cands": [], "span": None, "iface": False, "bad_rid": 0}
@@ -220,7 +220,11 @@ def select(d, coll, mps):
     first_usage, first_top = None, None
     jcount, in_sel, sel_start, sel_end = 0, False, None, None
     cands, outside_ids, outside_noid, rid0_input = [], set(), False, False
-    rep = {}                                                               # Report ID -> Input bits, EVERY Input item of the descriptor, clamped at REP_CLAMP (C2-2)
+    # C3-2: the report-length table is 256 uint16 entries in the caller's scratch (the first 512 bytes of the projection buffer, a union with it), ZEROED AT THE ENTRY OF EVERY CALL.
+    # `scratch` stands for that storage: the caller may pass one list across calls and interfaces (it then holds the previous projection's bytes in the real glue); clear=False is the mutant "table not cleared".
+    rep = scratch if scratch is not None else [0] * 256                    # Report ID -> Input bits, EVERY Input item of the descriptor, clamped at REP_CLAMP (C2-2)
+    if clear:
+        rep[:] = [0] * 256
     cref = None                                                            # the first COLLECTION-LEVEL refusal raised inside the selected collection (scan order)
     ext_first, ext_diff = None, False                                      # the pending 4-byte Usages' pages since the last Main item: the first page, and whether two differ (C2-1)
     for idx, (pos, t, tag, sc, data) in enumerate(its):
@@ -295,7 +299,7 @@ def select(d, coll, mps):
                     in_sel, sel_end = False, idx
             elif tag == 8:                                                 # Input
                 r = g["rid"]
-                rep[r] = min(rep.get(r, 0) + g["size"] * g["count"], REP_CLAMP)      # the true size in untruncated arithmetic, saturating (C2-2)
+                rep[r] = min(rep[r] + g["size"] * g["count"], REP_CLAMP)      # the true size in untruncated arithmetic, saturating (C2-2)
                 if r == 0:
                     rid0_input = True                                      # descriptor-wide (C2-4): in or out of the selected collection
                 if in_sel:
@@ -324,7 +328,7 @@ def select(d, coll, mps):
         return desc_refuse("malformed")                                    # C2-4
     info["ncoll"] = jcount                                                 # the scan completed: ncoll, app and the candidates are known from here on
     info["first_top"] = first_top
-    bad = sorted(r for r, bits in rep.items() if (1 if r else 0) + (bits + 7) // 8 > mps)
+    bad = [r for r, bits in enumerate(rep) if bits and (1 if r else 0) + (bits + 7) // 8 > mps]
     if jcount > 0 and coll < jcount and bad:                               # C2-2: a report of the descriptor longer than one packet, whatever its collection or ID
         info.update(iface=True, bad_rid=bad[0], cands=[[c[0], c[1], rep[c[0]], 0] for c in cands] if cands else [])
         return "multipkt", info
@@ -341,7 +345,7 @@ def select(d, coll, mps):
         if (r == 0 and outside_noid) or (r != 0 and r in outside_ids):
             info["cands"] = []
             return "malformed", info                                       # two top-level collections share a report
-        bits = rep.get(r, 0)
+        bits = rep[r]
         length = (1 if r else 0) + (bits + 7) // 8
         if ref is None and length > min(mps, COPY_MAX):
             ref = "multipkt"                                               # the 64-byte copy bound (OP-7.3 (b)); longer than mps is descriptor-level above
@@ -413,7 +417,9 @@ def project(info, d, c):
             else:                                                          # C2-3: the W8 repair, where the item's width is still known
                 want = g["lmax"]
                 if g["lmin"] >= 0 and g["lmax"] < 0 and g["lmax_w"] in (1, 2):
-                    want = g["lmax"] & ((1 << (8 * g["lmax_w"])) - 1)
+                    v = g["lmax"] & ((1 << (8 * g["lmax_w"])) - 1)
+                    if g["size"] >= 32 or v <= (1 << g["size"]) - 1:       # C3-1: repair only a maximum the field CAN reach; else the walk keeps its value (the Pico's dead axis)
+                        want = v
                 if want != wl:
                     out += bytes([0x27]) + (want & 0xFFFFFFFF).to_bytes(4, "little")
                     wl = want
@@ -424,7 +430,8 @@ def project(info, d, c):
 def predict(d, mps=COPY_MAX):
     """list of per-collection results {coll, verdict, app, rid, ncand, plen, f, ncoll, iface}: the PADCLS fields of every verdict are those of SPEC OP-11.1's table (revision 3, C2-5)."""
     res = []
-    v, info = select(d, 0, mps)
+    sc = [0] * 256                                                         # ONE table for all the calls of the interface, zeroed at each entry (C3-2)
+    v, info = select(d, 0, mps, sc)
     ncoll = info["ncoll"]
 
     def rec(k, v, info, **kw):
@@ -434,7 +441,7 @@ def predict(d, mps=COPY_MAX):
     walks = 0                                                              # projections made for this interface: the budget of OP-10.3 (C2-6)
     for k in range(min(max(ncoll, 1), OP_COLL_MAX)):
         if k:
-            v, info = select(d, k, mps)
+            v, info = select(d, k, mps, sc)
         if v != "ok":
             res.append(rec(k, v, info, rid=info.get("bad_rid", 0) if v == "multipkt" and info["iface"] else 0))
             if info["iface"]:
@@ -730,6 +737,24 @@ def selftest():
     out = []
     report(lg, out.append)
     assert any("expected px_walk = 2" in x for x in out), out
+    # 13. Gate 2 attempt 3 (revision 4): C3-1 the W8 repair only when the maximum fits the field; C3-2 the length table zeroed at every call
+    b1 = H("05 01 09 05 A1 01 09 30 09 31 15 00 26 FF FF 75 08 95 02 81 02 " + BT2 + " C0")                  # 8-bit X/Y, maximum written `26 FF FF` = 65,535 > 255: NOT repaired
+    r = v1(b1)
+    assert r["verdict"] == "driven" and (r["map"]["xmax"], r["map"]["ymax"]) == (-1, -1), r                  # the walk keeps its value: the Pico's dead axis (b1 of blind_review_3)
+    b2 = H("05 01 09 05 A1 01 09 30 09 31 15 00 25 FF 75 04 95 02 81 02 " + BT2 + " C0")                      # 4-bit X/Y, `25 FF` = 255 > 15: not repaired
+    assert v1(b2)["map"]["xmax"] == -1
+    assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 25 FF 75 08 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 255     # fits exactly (255 = 2^8 - 1): repaired
+    assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 25 80 75 07 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == -128    # 128 > 2^7 - 1: not repaired
+    assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 25 7F 75 07 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 127     # a positive one-byte maximum is not a W8 shape
+    assert v1(D.replace(b"\x25\xFF", b"\x26\xFF\xFF"))["map"]["xmax"] == 65535                                         # 16-bit field, `26 FF FF`: fits: repaired
+    assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 26 FF FF 75 20 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 65535  # Report Size >= 32 always fits
+    # C3-2: one scratch carried across calls (the real storage holds the previous projection); the clear is what makes the second call independent
+    GA = H("05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 02 " + GPT + " " + BT2 + " C0")
+    sc = [0] * 256
+    sc[:] = [0xFFFF] * 256                                                                                   # a projection's bytes left in the buffer
+    assert select(GA, 1, 64, sc)[0] == "ok" and select(GA, 0, 64, sc)[0] == "ok"                              # cleared at entry: call k >= 1 sees only this descriptor
+    sc[:] = [0xFFFF] * 256
+    assert select(GA, 1, 64, sc, clear=False)[0] == "multipkt"                                               # the mutant "table not cleared": a spurious descriptor-level MULTIPKT
     print("selftest OK (fixtures only: nothing here is a reading of the receiver)")
 
 

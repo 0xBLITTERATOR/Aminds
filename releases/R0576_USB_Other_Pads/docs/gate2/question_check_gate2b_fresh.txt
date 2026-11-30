@@ -1,0 +1,58 @@
+R0576 Gate 2, revision 3 - fresh question check of docs/gate2/domande.md (Domande 7, 8, 9). READ-ONLY. Done BEFORE reading question_check_gate2*.txt.
+Paths: SPEC = r0576-gate0-wt/releases/R0576_USB_Other_Pads/specs/usb_other_pads.md; R0574 = r0574-gate0-wt; HID/HUT = ref-notes-usb/spectxt/{hid1_11,hut1_7}.pdf.txt.
+
+CONTEXT
+1 TRUE  "ventidue punti, due giri": C-1..C-12 + C2-1..C2-10 = 22 conditions (blind_review_1/2; response_1/2). The 21 N-notes are not counted; fine.
+2 TRUE  D1 b..D6 a as given: docs/gate0/risposte.md, docs/gate1/risposte.md.
+3 UNVERIFIABLE  D3 a quote "qualunque pad tu colleghi funziona, anche piu' di uno" is the FULL text of gate0/domande.md:29-30; risposte.md:3-4 says the dialog showed SHORTENED consequence lines, and D3 was re-asked with the label "a: un giocatore ora, due giocatori in una release dopo". Not shown that he saw the quote.
+4 TRUE  D2 a quote "una croce o due assi X/Y e almeno due pulsanti": gate0/domande.md:20-21.
+5 TRUE  "se rispondi diversamente rivedo solo quelle parti": [Q7 b]/[Q8 b]/[Q9 b] markers, SPEC l.26, 108-110, 162, 173, 178, 226, 565-567.
+6 FALSE-ish  "restano come le hai date, salvo questi tre punti": OP-1.5 (A) (SPEC l.105-109) lists more Pi refusals where the Pico drives: TOORID (>4 Report IDs), LONG (descriptor >1,024 B, 9th projection), PUSHDEEP, POOLFULL (>8), FIELDBIG, EXTUSAGE, MALFORMED. Gate 1 Domanda 6 did not tell him these. They narrow "qualunque pad" too (see C1).
+D7
+7 TRUE  HID allows several top-level application collections, one report each: HID l.2884-2885.
+8 TRUE  "non ho visto un adattatore cosi'": none on record (gate0_research 4.1/4.3).
+9 TRUE  draft 1 drove only the first (OP-4.5, l.176-178); blind review C-10 a flagged it, not asked before.
+10 TRUE  a: every collection driven, own Report ID, OR-summed, second port, one player: OP-6.7, OP-7.3(d), OP-7.4; R-USB-TWOPLAYER (l.564).
+11 TRUE  pool of 8: AM_HID_MOUNT_SLOTS 8 (r0574 am_hid_mount.h:32); separate pad tracker pmnt (usb_ptr.c:100, 145); named Competition Pro takes a slot (OP-6.4). 8-joystick adapter fills it; the CP is refused if it comes second (POOLFULL).
+12 TRUE  "numero all'inizio del messaggio" = Report ID: OP-6.7, OP-7.3(d).
+13 TRUE  read once at enumeration; typical pad ~0.003 ms: OP-10.2 (l.332-338) [INF].
+14 MISLEADING  "adattatore con 8 joystick circa 0,5-1,4 ms": that range is the WORST interface bound (8 projections x 4 candidates, 1,024 B), not an 8-joystick adapter as such (OP-10.2 l.337). Stated as estimate, measured as dt in PADCLS: TRUE.
+15 PARTLY  "tanti numeri di rapporto ... dopo 8 tentativi, long": OP_WALK_MAX 8 per interface (OP-10.3, OP-5.4) gives LONG; but >4 Report IDs in ONE collection gives TOORID, not long (OP-5.2). Then only that collection is refused, the others go on.
+16 TRUE  "seconda verifica ristretta": response_2.md l.51-52 (re-check of the change list).
+17 TRUE  "sulla scheda niente di nuovo": D1 b, OP-18.
+18 TRUE  b: log says it (px_coll, PADCLS extra), OP-11.
+D8
+19 TRUE  8/64/1,024 byte packets: USB 2.0 low/full/high speed (not in repo; HID l.2876-2881 confirms a report may span transactions); R0574 does not arm mps >512 (usb_enum.c:921-926) - not said, harmless.
+20 TRUE  R0574 would decode each packet as a report: arms mps (usb_enum.c:454), usb_ptr.c:271-282 decodes each completion; deduced, probe C in response_2_probes.txt.
+21 TRUE  "oggi nessun pad generico guidato": usbh_ptr_classify gives pk=2 only to the named device (usb_enum.c:1105-1108).
+22 TRUE  length of ALL reports checked against MPS: OP-5.2 (l.221-224), descriptor-level MULTIPKT, record names lowest ID (l.361).
+23 FALSE  "rifiuto comunque i messaggi sopra 64 byte": only the SELECTED report is refused above min(MPS,64); other reports up to the MPS are accepted (OP-5.2 l.219, 226).
+24 TRUE  a: R0574 receive unchanged (SPEC l.226, C2-7); extra limit on D3 a, wider than it looks: OP-1.5 (A)(6).
+25 FALSE-ish  b "un deposito per ogni porta USB": spec says per pipe (endpoint), not per port (OP-5.2 [Q8 b]). Costs otherwise TRUE.
+26 UNVERIFIABLE  b: whether reports above 64 bytes would work under b (not stated in spec).
+D9
+27 TRUE  walk accepts hat 0x39 or X/Y pair + 2 buttons (r0574 am_hid_descriptor.c:112-130, 281-285); no 0x90-0x93 handling: Pico same walk (firmware main.c:347).
+28 TRUE  D-pad Up/Down/Right/Left 0x90-0x93, OOC, single-bit: HUT l.1221-1224, 1639-1646; Button page has no directions (OP-4.3).
+29 FALSE-ish  "Oggi questi pad vengono rifiutati e annotati (struct)": today the Pi drives no generic pad; "struct" logging is R0576's design; the Pico refuses without that record.
+30 MISLEADING  "nessuna descrizione di questo tipo in nessun log": no log holds any pad descriptor but the CP's (gate0_research.md:98).
+31 TRUE  b costs (shared reader/decoder unknown to the bits; second Pi-only decoder or change Pico, against D6 a): OP-4.3, D6 risposte.
+Recommended: Q7 a, Q8 a, Q9 a = spec's (SPEC l.26, OP-4.3, OP-4.5, OP-5.2). TRUE.
+Implementation questions: none. Missing decision/disclosure: the OP-1.5 (A) limits (C1).
+
+CORRECTIONS (Italian)
+C1 line 6, replace "salvo questi tre punti." with "salvo questi tre punti e alcuni limiti di sicurezza che il Pico non ha e che il log mostra sempre: piu' di 4 numeri di rapporto in un joystick (toorid), una descrizione sopra 1.024 byte (long), piu' di 8 joystick in tutto; nessun pad che conosco li raggiunge." (or make it a Domanda 10 if the coordinator thinks it narrows D3 a)
+C2 Q7 a: "per un adattatore con 8 joystick circa 0,5-1,4 millisecondi" -> "al peggio (8 joystick e descrizioni complicate) tra 0,5 e 1,4 millisecondi".
+C3 Q7 a: "(tanti numeri di rapporto che non servono) la lettura si ferma dopo 8 tentativi" -> "(tanti joystick, ciascuno con piu' numeri di rapporto da provare) la lettura si ferma dopo 8 tentativi in tutto; i joystick rimasti sono rifiutati e il log dice "long" (con piu' di 4 numeri di rapporto in un solo joystick dice "toorid")".
+C4 Q8 lead: "rifiuto comunque i messaggi sopra 64 byte" -> "rifiuto comunque il messaggio del joystick se supera 64 byte".
+C5 Q8 b: "un deposito per ogni porta USB" -> "un deposito per ogni canale USB del pad".
+C6 Q9: "Oggi questi pad vengono rifiutati e annotati (verdetto "struct"), come fa il Pico." -> "Questi pad sarebbero rifiutati e annotati nel log (verdetto "struct"); il Pico li rifiuta allo stesso modo." and "nessuna descrizione di questo tipo in nessun log" -> "nessun log contiene la descrizione di un pad, tranne quella del Competition Pro".
+C7 line 5: add the D3 label: D3 a ("un giocatore ora...", in origine "qualunque pad tu colleghi funziona, anche piu' di uno").
+Silent widen/narrow: none widens; Q7 b, Q8 a, Q9 a narrow, all declared; only C1 is undeclared.
+
+COMPARISON with question_check_gate2.txt / _fresh.txt (read after)
+fresh.txt checked rev 2 (Q7, Q8 only); its C1-C4 are applied. Disagreements with the author's check (gate2.txt):
+ #12/#13 author TRUE/INF on 0.5-1.4 ms and "8 tentativi": I call them misleading/partly (C2, C3).
+ #2 author says no widening beyond three: I find undeclared OP-1.5 (A) limits (C1).
+ #17 author TRUE on "veloci 64/1,024": my #23, text says all >64 refused; only the selected one is.
+ #24 author TRUE "per ogni porta USB": my C5. #31/#32: author TRUE "oggi"/"nessun log": my C6.
+ Agree on the rest.
