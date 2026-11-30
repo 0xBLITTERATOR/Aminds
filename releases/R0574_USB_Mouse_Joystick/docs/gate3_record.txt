@@ -104,3 +104,34 @@ Nothing was run on a board; the sitting S3b is his alone.
 13. DEVIATIONS
   1. Gate 3 ran with forks of the coordinating session; the code, decisions and this record are the coordinating session's.
   2. The sitting plan's rollback (r0569) is replaced by r0572 (N-1). 3. The shipped image is untouched. 4. The images were built at 548fbd95; later commits changed documents and the root CMakeLists only.
+
+14. N-4 (2026-11-30, Sonnet 5.5; R-USB-EPRESET-IDX; his answer "a: dentro R0574, ora (Recommended)", docs/gate3/risposte.md; the note: spec section 21 N-4 and docs/gate3/n4_epreset_note.txt)
+  THE DEFECT: usbh_epreset_run (usb_enum.c) indexed the pipe with C.pref & 1u, USBH_PIPES being 4 since R0568's ADR-0090 A2 (ef6613bc): a halted interrupt IN on pipe 2 or 3 reset, disarmed, unmounted and re-armed pipe 0 or 1
+  and was never recovered. Six sites; two of them R0574's own lines (usbh_ptr_unmount, usbh_ptr_arm_ok). Dated note 7 of section 3 ("as R0573's code does") is SUPERSEDED: section 12's "met again" and note 7 are replaced by this fix.
+  TESTS FIRST (commit d48738dd): T-EPRESET (tests/host/test_ptr_epreset.c, ctest r0574_epreset, verify's chain beside T-PTR); R0574's fake extended in its own directory (fake_dev_p.c, fake_p.h: ep_err_* and the devices DK_MIXKP,
+    DK_MIXPK); no R0573 or R0568 file edited. FAILING RUN ON 44bbf7c9: docs/gate3/n4_base_fail.txt, 192 of 248 checks held (the control passes; every pipe 2 and 3 case and every forged index 4..7 fails). 17 cases.
+  THE FIX (commit de9240ba; src/hal/rpi4/usb_enum.c only, +11 -6): `C.pref & 1u` -> `C.pref` at the six sites and `if (C.pref >= USBH_PIPES) { usbh_job_end(); return; }` at the top of usbh_epreset_run, before the pipe pointer
+    is formed. On the fixed file T-EPRESET: 248 of 248.
+  MUTANTS (tests/host/mutate_epreset.sh; docs/gate3/n4_mutants.txt): 11 run, 11 KILLED, 0 argued, 0 vacuous: `& 1u` restored at each of the six sites separately (M1-M6), the guard removed (M7), off by one (M8: > for >=),
+    one too tight (M9), the guard returning without ending the job (M10; the first run of the script let M10 survive: T-EPRESET gained the assertion that the job ended and the worker is not stuck), the guard against 2 (M11).
+    M7 and M8 are killed by the forged index 4 alone, one check each: p[4] is the memory after the pipe array; the kill depends on the slot layout, which the build fixes (said in the note, section 6).
+  T-ID (tests/host/build_identity_r0574.sh amended by name, dated; docs/gate3/identity_record_n4.txt): 72 [PASS], 0 [FAIL]. FIVE of the seven images stay cmp-identical at B (f3ff88b2) and R: F (the shipped image, sha256 6366562a...),
+    H, bootstrap, probe, core-0 probe: usb_enum.c is not compiled in them. The TWO that compile it (the USB-host image and R0573's keyboard image) DIFFER BY DESIGN: the masked per-function disassembly (addresses, immediates and
+    symbolic operands masked) differs in EXACTLY ONE function of each ELF, usbh_enum_run, where the static usbh_epreset_run is inlined: nothing else moved. I3 (the frozen view) reads usb_enum.c as B's view with the N-4 hunks
+    applied (the four hunks outside every option, exact; the kbd ones optional because the view resolves AM_CORES_USB_KBD OFF), 8 files read, 0 failures. Two script faults fixed on the way: the drain rows called
+    check_kbd_drain.sh from R0574's directory (it lives in R0573's; the rows had not run before: no candidate ELF was given), and I3 had no N-4 hunks (run 1 failed there). Runs 1 and 2 kept in the build directory
+    (r0574-n4-id-run1, -run2), the final run is the record.
+  STRUCTURE (docs/gate3/n4_cck_structure_verify.txt, n4_hotloop_r0574.txt, n4_cck_image_sha256.txt; cck_hot_r0574.sh at the head): check_cck_structure.sh --verify PASS (SAME: SC1 and every SC2, SC3); the strict readings are IDENTICAL
+    to section 5 in every figure (the drives against the pinned drive-ON base: SC1 3128 to 2800, SC2 1 of 144 and 18 of 228; SAME against the drives-OFF control and against R0573's keyboard image). The candidate in it is the new
+    s3b-f image (kernel8.img 49be5627..., ELF fe80ba2f...). The fix adds nothing to core 0's per-line code (core 3's job path only).
+  ELF CHECKS ON THE NEW IMAGES (docs/gate3/n4_elf_checks.txt): check_rpi4_boot_image 41 PASS and check_usb_worker 23 PASS on both (the script); T-DRAIN D1-D5 5 PASS and T-K-NAMES 2 PASS on both; check_usb_worker --selftest on the
+    candidate 72 of 72; check_ptr_elf names/drain with their selftests 13 of 13 and 17 of 17; check_usbh_structure --elf PASS; check_usbh_refusals 15 of 15. K8's deepest chain reads 848 bytes (section 6 read 832): a frame moved by the
+    fix, within the bound 4,096.
+  THE IMAGES (docs/gate3/images_build.txt; /home/francesco/aminds-build/r0574-images/deliver/; NOT delivered): rebuilt from de9240ba, each TWICE, kernel8.img and ELF cmp-identical:
+    kernel8-r0574-s3b-f  kernel8.img 1,077,956 B sha256 49be562783a03acacd7b412e081b5a3d8bcc5d6a0267d9570f288c821d2577e3 (ELF fe80ba2f...; config.txt 9c303507..., unchanged)
+    kernel8-r0574-s3b-p  kernel8.img 1,082,300 B sha256 2ce9b3e5a19c00e82cbf089fd1b3fd5549bc816549627793b4244933d3aadb26 (ELF 353b9c3c...; config.txt 83c58cb4..., unchanged)
+    The superseded images (676878126c6c..., 83380356c2e3...) are at /home/francesco/aminds-build/r0574-images/superseded-44bbf7c9/. The run sheet carries the new sha256 and a dated line (N-4 changed the images only, the procedure
+    is unchanged); tests/target/read_s3b.py pins no image sha256 (it reads the sheet's), its --selftest passes unchanged. Nothing was written to /home/francesco/aminds-target-images.
+  REGISTER: R-USB-EPRESET-IDX is FIXED in R0574 (usb_enum.c, six sites and the bound guard); R0573's recorded limitation and R0568's mask are closed by it. A note for the coordinator: the USB-host image and R0573's keyboard
+    image of an older build carry the defect; R0574 is the first release whose code carries the fix, so the S3b images are the first to have it.
+  NOT CLAIMED: nothing was run on the board; the effect on his receiver is shown by the host test with the fake, not by the board.

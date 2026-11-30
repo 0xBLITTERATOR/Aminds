@@ -103,3 +103,6 @@ GATE NOTES
 
 GATE 3 DONE ON THE HOST (2026-11-30, Sonnet 5.5): docs/gate3_record.txt. N-2/N-3 (the edge reserve, RATIFIED 2026-11-29) in the spec's section 21; the verify VERIFY_EXIT=0, 35,766 [PASS]; the images in
 /home/francesco/aminds-build/r0574-images/deliver/ (not delivered); the run sheet docs/gate3/run_sheet_s3b.txt. Next: Gate 4 = the sitting S3b, his alone. Rollback kernel8-r0572-shipped (not r0569).
+
+GATE 3, N-4 (2026-11-30, his "a: dentro R0574, ora (Recommended)"): R-USB-EPRESET-IDX fixed in usb_enum.c (the pipe index of the endpoint reset on pipes 2 and 3), test T-EPRESET first, 11 mutants, the two S3b images rebuilt (new sha256 in
+docs/gate3/images_build.txt and the run sheet; the sitting is unchanged); docs/gate3_record.txt section 14, spec section 21 N-4.
