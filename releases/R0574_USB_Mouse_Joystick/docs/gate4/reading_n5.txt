@@ -1,3 +1,4 @@
+# command (run from releases/R0574_USB_Mouse_Joystick, 2026-11-30, after review n5c): python3 -I -B tests/target/read_s3b.py --f /home/francesco/projects/Aminds/logs/r0574_s3b_f.log --p /home/francesco/projects/Aminds/logs/r0574_s3b_p.log --df0 spooky_town_fixed.adf --wb-disk "Wb13_1.adf" --game-disk "Bubble Bobble.adf" --velocita giusta --uart-drain 3091.05 --kbd-drain 4341 --a1 si --a2 si --a3 si --a4 si --a5 si --a6 si --a7 si --a8 na --a9 si --a10 si --a11 si --a12 si > docs/gate4/reading_n5.txt
   STATUS lines 126 (t = 5..70, 5..145, 5..415 s), with the kb/pt/pd snapshot 126, without (torn or none) 0
   RESETS 2 reset(s) followed (REWOUND lines), 3 segment(s), boot length 630 s
   KB  rep=184 short=0 edge=184 fr=185 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=416195 wr=416470 rd=416470

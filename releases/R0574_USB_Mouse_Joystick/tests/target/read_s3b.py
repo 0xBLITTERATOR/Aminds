@@ -511,10 +511,13 @@ def read_boot(path, boot, a):
     info.append("INFORMATION: IP7b/IP8/IP10b read %d pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); %d pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not %d s: a missing status line), %d of them across such a step" % (pairinfo.get("judged", 0), pairinfo.get("skipped", 0), PERIOD, pairinfo.get("gap", 0)))
     # the INFORMATION above still says what the pair guard skipped; the boot itself cannot PASS with a skipped span (the counts are never above 0 on a valid boot)
     gapl, ratl = status_defects(S)
+    # N-5 repeat review 2 (finding 3): the capture INVALID yields to any FAIL (as BOOT-NOT-COMPLETED does): a missing line does not make a FATAL, a cumulative counter or the stack false;
+    # the pair rules are protected by the per-pair guard. It is returned in the final verdict, after the FAIL list, together with the other INVALIDs.
+    stat_inv = None
     if gapl:
-        return verdict("INVALID", "STATUS-GAP", "a status line is missing inside a segment (t= steps other than %d s before %s%s): a capture defect, not a reading" % (PERIOD, ", ".join(gapl[:4]), " ..." if len(gapl) > 4 else "")), rows, hk, info
-    if ratl:
-        return verdict("INVALID", "STATUS-RATIO", "ratio= is 0 or missing on %s%s, a line that is not the first of its segment: a capture defect, not a reading" % (", ".join(ratl[:4]), " ..." if len(ratl) > 4 else "")), rows, hk, info
+        stat_inv = ("STATUS-GAP", "a status line is missing inside a segment (t= steps other than %d s before %s%s): a capture defect, not a reading" % (PERIOD, ", ".join(gapl[:4]), " ..." if len(gapl) > 4 else ""))
+    elif ratl:
+        stat_inv = ("STATUS-RATIO", "ratio= is 0 or missing on %s%s, a line that is not the first of its segment: a capture defect, not a reading" % (", ".join(ratl[:4]), " ..." if len(ratl) > 4 else ""))
     seen = set()
     for n, t, w in idw:
         key = (n, w[:40])
@@ -702,6 +705,8 @@ def read_boot(path, boot, a):
         if live:
             rows.extend("FAIL-ROW %s: %s" % (c, w) for c, w, _ in live)
             return verdict("FAIL", live[0][0], live[0][1]), rows, hk, info
+        if stat_inv:
+            return verdict("INVALID", stat_inv[0], stat_inv[1]), rows, hk, info
         if inval:
             return verdict("INVALID", inval[0], inval[1]), rows, hk, info
         return verdict("PASS"), rows, hk, info
@@ -775,6 +780,8 @@ def read_boot(path, boot, a):
     if live:
         rows.extend("FAIL-ROW %s: %s" % (c, w) for c, w, _ in live)
         return verdict("FAIL", live[0][0], live[0][1]), rows, hk, info
+    if stat_inv:
+        return verdict("INVALID", stat_inv[0], stat_inv[1]), rows, hk, info
     if inval:
         return verdict("INVALID", inval[0], inval[1]), rows, hk, info
     if inv2:

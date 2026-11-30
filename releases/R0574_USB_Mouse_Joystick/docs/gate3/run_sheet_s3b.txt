@@ -94,3 +94,5 @@ ESITO DELLA SEDUTA, DECIDO PRIMA (read_s3b.py stampa questa tabella)
 
 AGGIORNAMENTO 2026-11-30 (nota N-5 della specifica, specs/usb_mouse_joystick.md sezione 21; le tue risposte "a: correggo il lettore (Recommended)" e "b: accetto senza", docs/gate4/risposte.md): la tabella qui sopra NON e' riscritta. Cambia solo
 la lettura: IP7b, IP8 e IP10b usano il tempo VERO fra due righe (dal ratio= di ogni riga), non il "t=" dell'Amiga; HP8 e' diviso in joystick e mouse, e la risposta 8 puo' essere "na" (HP8 mouse NON RAGGIUNTA, rischio R-USB-PTR-UNPLUG-BOARD, mai FAIL ne' INVALID).
+
+AGGIORNAMENTO 2026-11-30 (punto (4) della tabella stampata dal lettore; revisione N-5, docs/gate4/response_n5.md): la tabella e la sua frase "decisa prima della seduta" non sono riscritte. Il punto (4) e' stato aggiunto DOPO la seduta (condizione 1 della ripetizione della revisione, docs/gate4/blind_review_n5b.md): una riga di stato mancante in un segmento o un ratio 0 / assente su una riga che non e' la prima del segmento rende l'avvio INVALID (cattura difettosa, si ripete UNA volta); un FAIL del log viene comunque riportato per primo (blind_review_n5c.md, punto 3).
