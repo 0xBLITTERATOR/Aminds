@@ -33,3 +33,10 @@ Selftest 171 injections, 0 wrong (was 163: eight cases added; two declared verdi
 4 (named risk, PRE-EXISTING, not fixed in N-5) Recorded as R-S3B-READER-TORN in the N-5 spec text (specs/usb_mouse_joystick.md section 21) and here: a stuck stats seqlock or dense torn snapshots can leave the pair rules with few or no judged pairs and read PASS; the reader as ratified at Gate 3 already had it; both real logs contain 0 torn lines (grep -a -c "torn": 0 and 0), so this reading is not exposed; to be fixed in the next release that touches a sitting reader.
 5 (pass) Selftest 163/163 and the re-read confirmed; no action.
 6 (note) Done: docs/gate3/run_sheet_s3b.txt gets a dated pointer line for point (4) (the table is not rewritten); the exact command line is the first line of docs/gate4/reading_n5.txt.
+
+RISPOSTA ALLA TERZA RIPETIZIONE (blind_review_n5d.md), 2026-11-30, sessione coordinatrice
+1 (pass; cosmetico) Nessuna modifica: il buco nascosto sotto un FAIL non cambia il verdetto (FAIL comunque).
+2, 3, 4 (pass) Nessuna modifica. I rischi R-USB-PTR-UNPLUG-BOARD e R-S3B-READER-TORN vanno nel registro di chiusura (gate5 e NATIVE_USB_INPUT_MILESTONE_STATE.md).
+5 (CONDIZIONE) Fatto: il punto (4) della tabella stampata (read_s3b.py, TABLE) ora dice "a FAIL in the log is reported first (blind_review_n5c finding 3)", cosi' la frase della risposta e' vera; la docstring
+  dell'ordine del verdetto ha una riga datata: STATUS-GAP e STATUS-RATIO sono l'eccezione al punto (1), cedono a ogni FAIL del punto (2). Selftest 171/171, 0 sbagliate; reading_n5.txt rigenerata:
+  cambia solo la riga 48 (il testo del punto (4)) e l'intestazione (n5d); BOOT 1 PASS, BOOT 2 PASS, S3B VERDICT PASS. Nessuna logica cambiata: niente altra ripetizione.

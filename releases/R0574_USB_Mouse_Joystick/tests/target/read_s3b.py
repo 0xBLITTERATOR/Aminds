@@ -15,6 +15,7 @@ Exit: 0 PASS, 1 FAIL, 2 the log unreadable, 3 INVALID, 4 a usage error, 5 INCOMP
 Order of the verdict (one boot): (1) INVALID of the capture itself (not a reading); (2) every FAIL the LOG shows (a defect is a defect whatever the diskette), EXCEPT the rows whose premise his
 answers or the log's own cross-check deny (the joystick not cold-plugged: the pad rows and HP2; the mouse not moved: pt_rep; the joystick not moved: pd_chg), which are dropped and make the boot
 INVALID; (3) INVALID of the precondition, the diskette or the order (a1, a10, a11, a12, the cold-plug cross-check, the swaps, no reset after a swap); (4) his FAIL answers (a2-a9).
+N-5 (2026-11-30, blind_review_n5c finding 3): the capture INVALIDs STATUS-GAP and STATUS-RATIO are the exception to (1): they yield to every FAIL of (2), then stand with the INVALIDs of (3).
 
 Gate 3b's lessons of R0573 (spec section 21 N-1): the guest's reset (Ctrl-Amiga-Amiga) REWINDS machine time and the image prints, once per rewind, "[R0449 KS] MACHINE TIME REWOUND (reset): ..."
 (guest.c:1202), the status labels t= restart at 5. The reader FOLLOWS the rewinds: the boot's length is the sum of the segments, every comparison of times is on T (the sum), never on the label;
@@ -825,7 +826,7 @@ TABLE = """THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet_s
   N-5 (2026-11-30, spec section 21; his "a: correggo il lettore (Recommended)" and "b: accetto senza"): (1) IP7b, IP8 and IP10b read the TRUE interval between two lines (the sum of the windows'
   guest seconds x 100 / ratio=), not the lines' guest t=; (2) HP8 is split: the joystick half (his a7) and the mouse half, CONFIRMED only with his a8 si AND pt_unmount >= 1 in boot 1;
   (3) his a8 may be na: the mouse half is NOT-REACHED (never a FAIL, never an INVALID), the named risk R-USB-PTR-UNPLUG-BOARD; a8 si with the mouse never unplugged in the log is NOT-REACHED too;
-  (4) repeat review condition 1: a status line missing inside a segment (STATUS-GAP) or a ratio of 0 / none on a line that is not the first of its segment (STATUS-RATIO) is a capture defect: that boot is INVALID, repeated ONCE (the INVALID row above)"""
+  (4) repeat review condition 1: a status line missing inside a segment (STATUS-GAP) or a ratio of 0 / none on a line that is not the first of its segment (STATUS-RATIO) is a capture defect: that boot is INVALID, repeated ONCE (the INVALID row above); a FAIL in the log is reported first (blind_review_n5c finding 3)"""
 
 def run(paths, a, out=print):
     res = {}
