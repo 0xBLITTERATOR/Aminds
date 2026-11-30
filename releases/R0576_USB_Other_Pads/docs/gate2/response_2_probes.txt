@@ -1,0 +1,161 @@
+R0576 Gate 2 attempt 2 - the reviewer's probes run through rdesc_check.py revision 2 (BEFORE) and revision 3 (AFTER)   (2026-11-30)
+=====================================================================================================================================
+What this is: the host demonstration, requested for C2-1..C2-4 (silent misreads) and run also for C2-5, C2-6, C2-8, C2-9, that the FIXED RULES change the verdict from the misread to the intended outcome.
+BEFORE = docs/gate1/rdesc_check.py as of commit 850e3702 (revision 2, the script the reviewer drove); AFTER = revision 3 (this attempt). The script is the Python model of pass 1, pass 2 (the projection) and the walk of SPEC OP-5;
+the consequences are decoded by the UNEDITED C walk and decoder (src/hal/usbhid/am_hid_descriptor.c sha256 7cf62b45..., am_pad_report.c 666d92b1..., unchanged since the reviewer's run), through
+docs/gate2/probes_2/harness.c (the reviewer's harness, 'D' decodes a report through the map the walk made, 'F' adds revision 2's OP-5.4 step 5 map repair; built here with gcc -O2 -I src/hal/usbhid).
+The descriptors are the reviewer's (probes.py, probe_time.py of blind_review_2.md's scratch) plus the mirrors and boundaries named. Scripts: docs/gate2/probes_2/probes2.py, fuzz3.py (absolute scratch paths inside: they were run from
+/home/francesco/aminds-build/r0576-resp2-scratch/ with TMPDIR=/home/francesco/aminds-build/tmp). A refusal has no "consequence" line: no slot is taken and no report is decoded, so nothing can be misread (that IS the outcome).
+How to read a PADCLS line: coll=k/N verdict app=page:usage rid=<Report ID> cand=<candidates> len=<descriptor bytes>/<projection bytes> f=<field mask>; the field values of every verdict are the table of SPEC OP-11.1 (revision 3).
+
+THE FOUR SILENT MISREADS, BEFORE -> AFTER
+  C2-1 probe A   DRIVEN with sw=0x10 (fire held at rest)            ->  EXTUSAGE (refused, visible)        and its mirror (pages agree at the Input): EXTUSAGE -> DRIVEN
+  C2-2 probe C   DRIVEN, a continuation packet decodes as sw=0x01   ->  MULTIPKT rid=2 (refused, visible)
+  C2-3 probe D   DRIVEN, X=Y centre AND full both sw=0x05           ->  DRIVEN with x=[0..255]: centre sw=0x00, full right/back sw=0x0a
+  C2-4 probe B   DRIVEN, a mouse report decodes as sw=0x06          ->  MALFORMED (refused, visible)
+
+THE RUNS (python3 -I probes_2/probes2.py)
+-----------------------------------------
+== C2-1 probe A: an extended Generic Desktop X, then Usage Page 9 before its Input  (descriptor 65 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=65/86 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=65/0 mps=64 f=0x00
+  BEFORE consequence (C walk on revision 2's projection, at-rest report hat=null X=0x80 button=0): sw=0x10
+  AFTER consequence: refused EXTUSAGE: no slot is taken, no report is decoded: nothing can be misread
+== C2-1 mirror: a 4-byte Usage of page 9 under page 1, Usage Page 9 declared before the Input (the pages AGREE at the Input)  (descriptor 58 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=58/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=58/79 mps=64 f=0x19
+  AFTER consequence (button 1 pressed, report 08 01): sw=0x10
+== C2-2 probe C: a gamepad (ID 1, 3 bytes) and a vendor Input report ID 2 of 101 bytes  (descriptor 74 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=74/72 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=74/0 mps=64 f=0x00
+  BEFORE consequence (second packet of report 2 = 01 30 00.., dispatched by its first byte to slot 1): sw=0x01
+  AFTER consequence: the whole interface is refused MULTIPKT (rid=2 names the long report): no slot, no dispatch
+== C2-2 boundary: a vendor report of 64 bytes (ID + 63) at MPS 64 fits one packet: accepted  (descriptor 74 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=74/72 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=74/72 mps=64 f=0x19
+== C2-2 boundary +1: a vendor report of 65 bytes (ID + 64): refused  (descriptor 74 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=74/72 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=74/0 mps=64 f=0x00
+== C2-2 saturation: a vendor report of Report Size 0xFFFFFFFF x Count 0xFFFFFFFF (no overflow, refused MULTIPKT)  (descriptor 75 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=75/72 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=75/0 mps=64 f=0x00
+== C2-3 probe D: 16-bit X and Y with Logical Maximum written `25 FF` (one byte)  (descriptor 41 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=41/62 mps=64 f=0x1e
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=41/67 mps=64 f=0x1e
+  BEFORE (walk + OP-5.4 step 5 fixmap, harness F mode), X=Y=0x0080 (centre of 0..255): sw=0x05
+  BEFORE, X=Y=0x00FF: sw=0x05
+  AFTER projection holds an explicit 4-byte Logical Maximum before the Input: True
+  AFTER (unedited walk, no fixmap) map and X=Y=0x0080: ok=1 rid=0 hat=0@0/0[0,0] x=1@0/16[0,255] y=1@16/16[0,255] b0=1@32/1 b1=1@33/1 | sw=0x00
+  AFTER, X=Y=0x00FF (full right and back): sw=0x0a
+C2-3 8-bit field with `25 80`: AFTER map: ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,128] y=1@8/8[0,128] b0=1@16/1 b1=1@17/1  (expected x=[0..128]); X=Y=0x80 (the top): sw=0x0a
+== C2-4 probe B: the HID B.2 mouse (no Report ID) followed by a gamepad with Report ID 1  (descriptor 101 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=101/72 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=101/0 mps=64 f=0x00
+  BEFORE consequence (a MOUSE report 01 05 00 through the gamepad slot): sw=0x06
+  AFTER consequence: the interface is refused MALFORMED: no slot, no dispatch
+== C2-5 probe G: collection 0 has a 4-byte Usage Minimum (EXTUSAGE), collection 1 is a good pad  (descriptor 96 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=96/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/2 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=96/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=1/2 verdict=driven app=1:4 rid=2 cand=1 extra=0 len=96/72 mps=64 f=0x19
+== C2-5 the reverse order: a good pad first, then the EXTUSAGE collection  (descriptor 96 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/2 verdict=driven app=1:4 rid=2 cand=1 extra=0 len=96/72 mps=64 f=0x19
+    [USBH] padcls slot=1 if=1 coll=1/2 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=96/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/2 verdict=driven app=1:4 rid=2 cand=1 extra=0 len=96/72 mps=64 f=0x19
+    [USBH] padcls slot=1 if=1 coll=1/2 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=96/0 mps=64 f=0x00
+== C2-5 a DESCRIPTOR-level fault after a good collection (the last Collection is never closed): ends the interface  (descriptor 101 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=1:4 rid=0 cand=0 extra=0 len=101/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=101/0 mps=64 f=0x00
+== C2-5 two collections that share Report ID 1 (collection-level MALFORMED for both), a third independent one is driven  (descriptor 153 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/3 verdict=malformed app=1:5 rid=0 cand=0 extra=0 len=153/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/3 verdict=malformed app=1:5 rid=0 cand=0 extra=0 len=153/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=1/3 verdict=malformed app=1:4 rid=0 cand=0 extra=0 len=153/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=2/3 verdict=driven app=1:4 rid=3 cand=1 extra=0 len=153/72 mps=64 f=0x19
+== C2-6 probe H: 8 joystick collections, each of 4 Report IDs of 504 constant bits (all STRUCT if walked)  (descriptor 328 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=1/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=2/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=3/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=4/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=5/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=6/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=7/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=1/8 verdict=struct app=1:4 rid=0 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=2/8 verdict=long app=1:4 rid=9 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=3/8 verdict=long app=1:4 rid=13 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=4/8 verdict=long app=1:4 rid=17 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=5/8 verdict=long app=1:4 rid=21 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=6/8 verdict=long app=1:4 rid=25 cand=4 extra=0 len=328/0 mps=64 f=0x00
+    [USBH] padcls slot=1 if=1 coll=7/8 verdict=long app=1:4 rid=29 cand=4 extra=0 len=328/0 mps=64 f=0x00
+  BEFORE: collections walked to a STRUCT verdict: 8
+  AFTER: collections walked to a STRUCT verdict: 2
+  walks run (projections made) AFTER = OP_WALK_MAX = 8; field iterations at most 8 x 504 = 4032 (BEFORE: 32 walks, 16128 iterations)
+== C2-8 b probe E: a Delimiter set before a PHYSICAL collection (HID l.2135 forbids it only on an Application collection)  (descriptor 60 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=60/75 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=60/75 mps=64 f=0x19
+== C2-8 b: a Delimiter set before the APPLICATION collection's usage (refused by both)  (descriptor 55 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=55/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=55/0 mps=64 f=0x00
+== C2-8 a probe F: 45 Push/Pop pairs inside the collection (each Pop expands to 25 bytes)  (descriptor 139 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=139/1195 mps=64 f=0x19
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=long app=1:5 rid=0 cand=1 extra=0 len=139/0 mps=64 f=0x00
+  BEFORE: projection length 1195
+  AFTER: projection length None (over the 1,024-byte cap: LONG)
+== C2-9 a gamepad whose cross is the four HUT D-pad usages 0x90-0x93 (unchanged by design: Domanda 9)  (descriptor 49 bytes, MPS 64)
+  BEFORE (revision 2):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=struct app=1:5 rid=0 cand=1 extra=0 len=49/0 mps=64 f=0x00
+  AFTER  (revision 3):
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=struct app=1:5 rid=0 cand=1 extra=0 len=49/0 mps=64 f=0x00
+
+THE TIME FIGURE FOR C2-6 (host, the unedited C walk, this aarch64 host, -O2)
+  AFTER (budget of 8): 8 walks, 448 projection bytes walked, sum of the walk times 3.20 us (revision 2 and the reviewer: 32 walks, 12.8 us). The ratio, not the absolute value, is the point: the board's own figure is the PADCLS dt (SPEC OP-10.2).
+
+THE RANDOM COMPARISON AGAINST THE C WALK (the reviewer's fuzz.py generator, seed 576 and two more; python3 -I probes_2/fuzz3.py <seed> 3000)
+ "raw" = the script's walk() on a random descriptor against the C walk; "projection" = the script's walk() on every projection revision 3 builds against the C walk on the same bytes;
+ "identity" = for a single-collection descriptor with no ID, Push or Delimiter and NO W8 shape, the C walk on the projection against the C walk on the original (OP-5.5);
+ "W8 shaped" = the same kind of descriptor WITH a Logical Maximum written in 1 or 2 bytes that the walk reads negative under a minimum >= 0: there the projection must hold the repaired (non-negative) maximum and the identity does not apply (OP-5.5, revision 3).
+seed 576 descriptors 3000 W8-shaped single-collection cases 70 W8 repairs not applied 0
+raw mismatches: 0  projection mismatches: 0 of 1583  identity failures: 0 of 656
+seed 1 descriptors 3000 W8-shaped single-collection cases 81 W8 repairs not applied 0
+raw mismatches: 0  projection mismatches: 0 of 1628  identity failures: 0 of 633
+seed 2 descriptors 3000 W8-shaped single-collection cases 44 W8 repairs not applied 0
+raw mismatches: 0  projection mismatches: 0 of 1565  identity failures: 0 of 669
+
+THE WALK PORT ON THE REVISION 2 PORT-CHECK SET (docs/gate2/port_check/cases.txt: 24 lines) AND THE CURRENT PROJECTIONS OF THE 12 FIXTURES
+  24 lines of cases.txt + 10 current projections = 34 compared, 0 mismatches
+
+THE SELF-TEST
+selftest OK (fixtures only: nothing here is a reading of the receiver)
+exit=0

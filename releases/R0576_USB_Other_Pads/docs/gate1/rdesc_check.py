@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0576 - the check to run on R0574's S3b log for the receiver's report descriptors (SPEC OP-12.2). Revision 2 (Gate 2 attempt 1: C-9, C-11 b).
+"""R0576 - the check to run on R0574's S3b log for the receiver's report descriptors (SPEC OP-12.2). Revision 3 (Gate 2 attempt 2: C2-1..C2-6, C2-8, N2-3; attempt 1: C-9, C-11 b).
 
 Usage:  python3 -I rdesc_check.py <log>          read the log, print one block per (slot, interface) descriptor
         python3 -I rdesc_check.py --selftest     exercise the parser, the selection, the projection and the walk port on fixtures
@@ -17,9 +17,9 @@ What it does, per SPEC OP-12.2 steps (1)-(4):
      the dump carries 256 bytes, R0574 usb_enum.c:1010-1016, and no verdict is predicted for it);
  (2) requires an interface of 177 bytes / 0x271d and one of 20 bytes / 0x6ba (the receiver's if1 and if2) or says that none has those identities (exit 3);
  (3) predicts the verdict of the C piece am_hid_select + the UNEDITED walk (SPEC OP-4, OP-5): an INDEPENDENT reimplementation here of the selection
-     (layer 1 with the Usage Page bound at the Collection item, FIELDBIG, MULTIPKT with the logged MPS, EXTUSAGE, Delimiter sets, the shared-report rule),
-     of the projection (OP-5.3) and of the walk (a port of am_hid_descriptor_walk, with its uint8 and uint16 casts, Usage Maximum before Minimum included),
-     and of the map repair (OP-5.4 step 5);
+     (layer 1 with the Usage Page bound at the Collection item, FIELDBIG, MULTIPKT with the logged MPS for EVERY report of the descriptor, EXTUSAGE with the page compared at the Input item, Delimiter sets, the shared-report rule, the descriptor-level and collection-level refusals of OP-4.6),
+     of the projection (OP-5.3, with the W8 repair emitted into it and the 1,024-byte cap), of the walk (a port of am_hid_descriptor_walk, with its uint8 and uint16 casts, Usage Maximum before Minimum included)
+     and of the per-interface budget of OP_WALK_MAX projections (OP-10.3);
  (4) prints the predicted PADCLS line in the printer's form, without dt; and the expected px_walk (the LEN records of class 3/0/0 interfaces of non-named devices).
 If any interface of the receiver is predicted DRIVEN it says so in capitals and exits 4: THE RELEASE GOES BACK TO THE OWNER (SPEC OP-12.5).
 It decides nothing by itself: its output is typed into T-RECV and into the reader BEFORE the image is built, and Gate 3 cross-checks it against the C piece on the corpus.
@@ -28,6 +28,9 @@ import re
 import sys
 
 OP_DESC_MAX, OP_PUSH_MAX, OP_RID_MAX, OP_COLL_MAX, COPY_MAX, DUMP_MAX = 1024, 4, 4, 8, 64, 256
+PROJ_CAP = OP_DESC_MAX        # OP-5.3: a projection over this is LONG (collection-level)
+OP_WALK_MAX = 8               # OP-10.3: projections (and walks) per interface, the work bound of C2-6
+REP_CLAMP = 0xFFFF            # OP-5.2: a Report ID's Input bits saturate here (above 8 x the largest MPS 2,047 = 16,376 anyway)
 NAMED = (0x0079, 0x181C)
 VERDICT_NAMES = ("driven", "notjoy", "struct", "long", "malformed", "pushdeep", "extusage", "fieldbig", "multipkt", "poolfull", "torid")
 
@@ -38,7 +41,7 @@ def parse_log(text):
     for n, ln in enumerate(text.splitlines()):
         m = re.search(r"\[USBH\] hid t=(\d+) slot=(\d+) if=(\d+) rdlen=(\d+) rdsum=0x([0-9a-f]+)", ln)
         if m:
-            hid.setdefault((int(m.group(2)), int(m.group(3))), []).append((n, int(m.group(4)), int(m.group(5), 16)))
+            hid.setdefault((int(m.group(2)), int(m.group(3))), []).append((n, int(m.group(4)), int(m.group(5), 16), devs.get(int(m.group(2)))))     # + the device in force at this log line (N2-3)
             continue
         m = re.search(r"\[USBH\] hid t=(\d+) slot=(\d+) if=(\d+) rd=(\w+)", ln)
         if m:
@@ -62,7 +65,7 @@ def parse_log(text):
         cur["chunks"][off] = bytes.fromhex(hx)
     for g in groups:
         k = g["key"]
-        g["hid"] = next(((r, s) for (n, r, s) in hid.get(k, []) if n < g["line"]), None)
+        g["hid"] = next(((r, s) for (n, r, s, _) in hid.get(k, []) if n < g["line"]), None)
         later = [t for t in ifs.get(k, []) if t[0] > g["line"]] or ifs.get(k, [])
         g["if"] = later[0] if later else None
         g["dev"] = devs.get(k[0])
@@ -167,19 +170,12 @@ def walk(d):
     return out
 
 
-def fixmap(m):                                  # SPEC OP-5.4 step 5 (W8)
-    for fld, lo, hi in (("hat", "hmin", "hmax"), ("x", "xmin", "xmax"), ("y", "ymin", "ymax")):
-        sz = m[fld]["size"]
-        if m[fld]["found"] and m[lo] >= 0 and m[hi] < 0 and sz < 32:
-            m[hi] = (m[hi] & 0xFFFFFFFF) & ((1 << sz) - 1)
-    return m
-
-
 def fmask(m):
     return (1 if m["hat"]["found"] else 0) | (2 if m["x"]["found"] else 0) | (4 if m["y"]["found"] else 0) | (8 if m["b"][0]["found"] else 0) | (16 if m["b"][1]["found"] else 0)
 
 
 # ------------------------------------------------------------------ the selection (SPEC OP-5.2) and the projection (OP-5.3)
+# Refusal classes (SPEC OP-4.6, revision 3, C2-5): a DESCRIPTOR-LEVEL refusal ends the interface (one record, the loop of OP-6.2 stops); a COLLECTION-LEVEL one ends only collection k.
 def short_items(d):
     """list of (pos, type, tag, size_code, data); None if a long or truncated item is met (MALFORMED)."""
     its, i = [], 0
@@ -201,66 +197,84 @@ def snapshot(g):
     return it(0x04, g["page"]) + it(0x14, g["lmin"]) + it(0x24, g["lmax"]) + it(0x74, g["size"]) + it(0x94, g["count"])
 
 
+def new_shadow():
+    return dict(page=0, lmin=0, lmax=0, lmax_w=4, size=0, count=0, rid=0)       # lmax_w: the data width (1, 2 or 4) of the Logical Maximum item in force (C2-3)
+
+
 def select(d, coll, mps):
-    """returns (verdict, info). info: ncoll, app, cands [(rid, refusal|None, bits, length)], span (first item idx, last item idx), its."""
-    info = {"ncoll": 0, "app": None, "cands": [], "span": None}
+    """OP-5.2 pass 1 for the coll-th joystick collection. returns (verdict, info).
+    info: iface (True: the refusal is DESCRIPTOR-LEVEL, ends the interface), ncoll, app, cands [(rid, refusal|None, bits, length)], span, its, bad_rid (MULTIPKT: the lowest Report ID whose report is longer than mps)."""
+    info = {"ncoll": 0, "app": None, "cands": [], "span": None, "iface": False, "bad_rid": 0}
+
+    def desc_refuse(v):                                                    # descriptor-level syntax refusal: nothing counted, nothing selected
+        info.update(iface=True, ncoll=0, app=None, cands=[])
+        return v, info
     if len(d) > OP_DESC_MAX:
-        return "long", info
+        return desc_refuse("long")
     its = short_items(d)
     if its is None:
-        return "malformed", info
+        return desc_refuse("malformed")
     any_rid = any(t == 1 and tag == 8 for (_, t, tag, _, _) in its)
-    g = dict(page=0, lmin=0, lmax=0, size=0, count=0, rid=0)
+    g = new_shadow()
     stack, depth, delim, delim_seen = [], 0, False, False
     first_usage, first_top = None, None
     jcount, in_sel, sel_start, sel_end = 0, False, None, None
     cands, outside_ids, outside_noid, rid0_input = [], set(), False, False
+    rep = {}                                                               # Report ID -> Input bits, EVERY Input item of the descriptor, clamped at REP_CLAMP (C2-2)
+    cref = None                                                            # the first COLLECTION-LEVEL refusal raised inside the selected collection (scan order)
+    ext_first, ext_diff = None, False                                      # the pending 4-byte Usages' pages since the last Main item: the first page, and whether two differ (C2-1)
     for idx, (pos, t, tag, sc, data) in enumerate(its):
         if t == 1:
             v = item_data(data)
             if tag == 0: g["page"] = v & 0xFFFF
             elif tag == 1: g["lmin"] = item_data_signed(data)
-            elif tag == 2: g["lmax"] = item_data_signed(data)
+            elif tag == 2: g["lmax"], g["lmax_w"] = item_data_signed(data), len(data)
             elif tag == 7: g["size"] = v
             elif tag == 9: g["count"] = v
             elif tag == 8:
                 if v == 0 or v > 255:
-                    return "malformed", info
+                    return desc_refuse("malformed")
                 g["rid"] = v
             elif tag == 10:
                 if len(stack) >= OP_PUSH_MAX:
-                    return "pushdeep", info
+                    return desc_refuse("pushdeep")
                 stack.append(dict(g))
             elif tag == 11:
                 if not stack:
-                    return "malformed", info
+                    return desc_refuse("malformed")
                 g = stack.pop()
         elif t == 2:
             if tag == 10:                                                  # Delimiter
                 delim_seen = True
                 if data and item_data(data) == 1:
                     if delim:
-                        return "malformed", info
+                        return desc_refuse("malformed")
                     delim = True
                 elif data and item_data(data) == 0:
                     if not delim:
-                        return "malformed", info
+                        return desc_refuse("malformed")
                     delim = False
                 else:
-                    return "malformed", info
+                    return desc_refuse("malformed")
             elif tag in (0, 1, 2):
                 if tag == 0 and first_usage is None:
                     first_usage = (((item_data(data) >> 16) if len(data) == 4 else g["page"]), item_data(data) & 0xFFFF, len(data) == 4)
                 if in_sel and len(data) == 4:
-                    if tag in (1, 2) or (item_data(data) >> 16) != g["page"]:
-                        return "extusage", info
+                    if tag in (1, 2):
+                        cref = cref or "extusage"                          # a 4-byte Usage Minimum or Maximum: at the item
+                    elif tag == 0:                                         # a 4-byte Usage: its page is compared at the Input item that consumes it (C2-1)
+                        pg = item_data(data) >> 16
+                        if ext_first is None:
+                            ext_first = pg
+                        elif pg != ext_first:
+                            ext_diff = True
         else:
             if delim:
-                return "malformed", info                                   # a Main item inside an open set
+                return desc_refuse("malformed")                            # a Main item inside an open set
             if tag == 10:                                                  # Collection
                 if depth == 0 and item_data(data) == 1:
                     if delim_seen:
-                        return "malformed", info                           # HID l.2135: no Delimiter on an Application collection's usage
+                        return desc_refuse("malformed")                    # HID l.2135: no Delimiter on an Application collection's usage
                     if first_usage is None:
                         usage = (g["page"], None)
                     else:
@@ -275,75 +289,93 @@ def select(d, coll, mps):
                 depth += 1
             elif tag == 12:
                 if depth == 0:
-                    return "malformed", info
+                    return desc_refuse("malformed")
                 depth -= 1
                 if depth == 0 and in_sel:
                     in_sel, sel_end = False, idx
             elif tag == 8:                                                 # Input
                 r = g["rid"]
+                rep[r] = min(rep.get(r, 0) + g["size"] * g["count"], REP_CLAMP)      # the true size in untruncated arithmetic, saturating (C2-2)
+                if r == 0:
+                    rid0_input = True                                      # descriptor-wide (C2-4): in or out of the selected collection
                 if in_sel:
                     if g["size"] == 0 and g["count"] > 0:
-                        return "malformed", info
-                    if r == 0:
-                        rid0_input = True
+                        cref = cref or "malformed"                         # a field of no bits (collection-level)
+                    if ext_first is not None and (ext_diff or ext_first != g["page"]):
+                        cref = cref or "extusage"                          # C2-1: the page in force AT THIS INPUT
                     c = next((c for c in cands if c[0] == r), None)
                     if c is None:
                         if len(cands) == OP_RID_MAX:
-                            return "torid", info
-                        c = [r, None, 0]
-                        cands.append(c)
-                    if c[1] is None:
-                        if g["size"] > 255 or g["count"] > 255:
-                            c[1] = "fieldbig"
+                            cref = cref or "torid"
                         else:
-                            c[2] += g["size"] * g["count"]
+                            c = [r, None]
+                            cands.append(c)
+                    if c is not None and c[1] is None and (g["size"] > 255 or g["count"] > 255):
+                        c[1] = "fieldbig"
                 elif r == 0:
                     outside_noid = True
                 else:
                     outside_ids.add(r)
-            first_usage, delim_seen = None, False
+            first_usage, delim_seen, ext_first, ext_diff = None, False, None, False
+    # ---- end of pass 1: the DESCRIPTOR-LEVEL checks, in this order (the first that fires is the verdict, whatever collection was asked for)
     if depth != 0 or delim:
-        return "malformed", info
+        return desc_refuse("malformed")
     if rid0_input and any_rid:
-        return "malformed", info
-    info["ncoll"] = jcount
+        return desc_refuse("malformed")                                    # C2-4
+    info["ncoll"] = jcount                                                 # the scan completed: ncoll, app and the candidates are known from here on
     info["first_top"] = first_top
+    bad = sorted(r for r, bits in rep.items() if (1 if r else 0) + (bits + 7) // 8 > mps)
+    if jcount > 0 and coll < jcount and bad:                               # C2-2: a report of the descriptor longer than one packet, whatever its collection or ID
+        info.update(iface=True, bad_rid=bad[0], cands=[[c[0], c[1], rep[c[0]], 0] for c in cands] if cands else [])
+        return "multipkt", info
     if jcount == 0 or coll >= jcount:
         info["app"] = first_top
         return "notjoy", info
-    info["span"] = (sel_start, sel_end)
-    info["its"] = its
+    # ---- COLLECTION-LEVEL results
+    if cref:
+        return cref, info                                                  # cands stays [] (cand=0) for a refusal raised during the scan
     if not cands:
-        cands = [[0, None, 0]]
+        cands = [[0, None]]
     out = []
-    for r, ref, bits in cands:
+    for r, ref in cands:
         if (r == 0 and outside_noid) or (r != 0 and r in outside_ids):
+            info["cands"] = []
             return "malformed", info                                       # two top-level collections share a report
+        bits = rep.get(r, 0)
         length = (1 if r else 0) + (bits + 7) // 8
         if ref is None and length > min(mps, COPY_MAX):
-            ref = "multipkt"
+            ref = "multipkt"                                               # the 64-byte copy bound (OP-7.3 (b)); longer than mps is descriptor-level above
         out.append((r, ref, bits, length))
+    info["span"] = (sel_start, sel_end)
+    info["its"] = its
     info["cands"] = out
     return "ok", info
 
 
 def project(info, d, c):
+    """OP-5.3 pass 2 for candidate c. returns the projection bytes, or None when it exceeds PROJ_CAP (collection-level LONG)."""
     its = info["its"]
     a, b = info["span"]
-    g = dict(page=0, lmin=0, lmax=0, size=0, count=0, rid=0)
+    g = new_shadow()
     stack, out, in_set, kept = [], bytearray(), False, 0
+    wl = None                                                              # the Logical Maximum the WALK holds at this point of the output (C2-3)
+
+    def emit_snapshot():
+        nonlocal wl
+        out.extend(snapshot(g))
+        wl = g["lmax"]
     for idx, (pos, t, tag, sc, data) in enumerate(its):
         raw = bytes([(tag << 4) | (t << 2) | sc]) + data
         inside = a <= idx <= b
         if idx == a:
-            out += snapshot(g)
+            emit_snapshot()
             if c:
                 out += bytes([0x85, c])
         if t == 1:
             v = item_data(data)
             if tag == 0: g["page"] = v & 0xFFFF
             elif tag == 1: g["lmin"] = item_data_signed(data)
-            elif tag == 2: g["lmax"] = item_data_signed(data)
+            elif tag == 2: g["lmax"], g["lmax_w"] = item_data_signed(data), len(data)
             elif tag == 7: g["size"] = v
             elif tag == 9: g["count"] = v
             elif tag == 8: g["rid"] = v
@@ -353,12 +385,14 @@ def project(info, d, c):
             elif tag == 11:
                 g = stack.pop()
                 if inside:
-                    out += snapshot(g)
+                    emit_snapshot()
                 continue
             if tag == 8:
                 continue                                                   # Report ID items are dropped
             if inside:
                 out += raw
+                if tag == 2:
+                    wl = item_data_signed(data)
             continue
         if not inside:
             continue
@@ -373,38 +407,62 @@ def project(info, d, c):
             else: continue
             out += raw
             continue
-        if t == 0 and tag == 8 and g["rid"] != c:
-            raw = bytes([0xB0 | sc]) + data                                # Input -> Feature, same length
+        if t == 0 and tag == 8:
+            if g["rid"] != c:
+                raw = bytes([0xB0 | sc]) + data                            # Input -> Feature, same length
+            else:                                                          # C2-3: the W8 repair, where the item's width is still known
+                want = g["lmax"]
+                if g["lmin"] >= 0 and g["lmax"] < 0 and g["lmax_w"] in (1, 2):
+                    want = g["lmax"] & ((1 << (8 * g["lmax_w"])) - 1)
+                if want != wl:
+                    out += bytes([0x27]) + (want & 0xFFFFFFFF).to_bytes(4, "little")
+                    wl = want
         out += raw
-    return bytes(out)
+    return bytes(out) if len(out) <= PROJ_CAP else None
 
 
 def predict(d, mps=COPY_MAX):
-    """list of per-collection results {coll, verdict, app, rid, ncand, plen, f, ncoll}."""
-    v, info = select(d, 0, mps)
-    if v != "ok":
-        return [{"coll": 0, "verdict": v, "app": info.get("app"), "rid": 0, "ncand": len(info.get("cands", [])), "plen": 0, "f": 0, "ncoll": info.get("ncoll", 0)}]
-    ncoll = info["ncoll"]
+    """list of per-collection results {coll, verdict, app, rid, ncand, plen, f, ncoll, iface}: the PADCLS fields of every verdict are those of SPEC OP-11.1's table (revision 3, C2-5)."""
     res = []
-    for k in range(min(ncoll, OP_COLL_MAX)):
-        v, info = select(d, k, mps)
-        r = {"coll": k, "verdict": v, "app": info.get("app"), "rid": 0, "ncand": len(info.get("cands", [])), "plen": 0, "f": 0, "ncoll": ncoll}
-        if v == "ok":
-            first_ref, win = None, None
-            for (rid, ref, bits, length) in info["cands"]:
-                if ref is not None:
-                    first_ref = first_ref or ref
-                    continue
-                proj = project(info, d, rid)
-                m = walk(proj)
-                if m["ok"]:
-                    win = (rid, proj, fixmap(m))
-                    break
-            if win:
-                r.update(verdict="driven", rid=win[0], plen=len(win[1]), f=fmask(win[2]), map=win[2])
-            else:
-                r["verdict"] = first_ref or "struct"
-        res.append(r)
+    v, info = select(d, 0, mps)
+    ncoll = info["ncoll"]
+
+    def rec(k, v, info, **kw):
+        r = {"coll": k, "verdict": v, "app": info.get("app"), "rid": 0, "ncand": len(info.get("cands", [])), "plen": 0, "f": 0, "ncoll": ncoll, "iface": info.get("iface", False)}
+        r.update(kw)
+        return r
+    walks = 0                                                              # projections made for this interface: the budget of OP-10.3 (C2-6)
+    for k in range(min(max(ncoll, 1), OP_COLL_MAX)):
+        if k:
+            v, info = select(d, k, mps)
+        if v != "ok":
+            res.append(rec(k, v, info, rid=info.get("bad_rid", 0) if v == "multipkt" and info["iface"] else 0))
+            if info["iface"]:
+                break                                                      # the loop of OP-6.2 stops at a descriptor-level refusal
+            continue
+        first_ref, win = None, None
+        for (rid, ref, bits, length) in info["cands"]:
+            if ref is not None:
+                first_ref = first_ref or (ref, rid)
+                continue
+            if walks == OP_WALK_MAX:                                       # the budget is spent: this candidate is neither projected nor walked
+                first_ref = first_ref or ("long", rid)
+                continue
+            walks += 1
+            proj = project(info, d, rid)
+            if proj is None:
+                first_ref = first_ref or ("long", rid)
+                continue
+            m = walk(proj)
+            if m["ok"]:
+                win = (rid, proj, m)
+                break
+        if win:
+            res.append(rec(k, "driven", info, rid=win[0], plen=len(win[1]), f=fmask(win[2]), map=win[2]))
+        elif first_ref:
+            res.append(rec(k, first_ref[0], info, rid=first_ref[1]))
+        else:
+            res.append(rec(k, "struct", info))
     return res
 
 
@@ -468,9 +526,11 @@ def report(log_text, out=print, ids=RECEIVER_IDS):
     # px_walk's expected value: the LEN records of class 3/0/0 interfaces of non-named devices
     n_walk = 0
     for k, recs in hid.items():
-        cls = ifs.get(k, [(0, None, 0)])[-1][1]
-        if cls == (3, 0, 0) and devs.get(k[0]) != NAMED:
-            n_walk += len(recs)
+        for (ln, _, _, dv) in recs:                                        # N2-3: each LEN record is attributed to the device and the `if` record in force AT ITS OWN LOG LINE
+            before = [t for t in ifs.get(k, []) if t[0] < ln]
+            ifr = before[-1] if before else (ifs.get(k) or [(0, None, 0)])[0]
+            if ifr[1] == (3, 0, 0) and dv != NAMED:
+                n_walk += 1
     stalls = sum(1 for k, v in rds.items() for (_, s) in v if s in ("stall", "skip"))
     out("expected px_walk = %d (the hid LEN records of class 3/0/0 interfaces of non-named devices); %d rd=stall/skip records have no LEN record and are NOT counted" % (n_walk, stalls))
     if driven and (has1 or has2):
@@ -510,6 +570,7 @@ TWOCOLL = H("05 01 09 05 A1 01 85 01 05 01 09 39 15 00 25 07 75 04 95 01 81 42 0
             "05 01 09 04 A1 01 85 02 05 01 09 39 15 00 25 07 75 04 95 01 81 42 05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 C0")
 SAMEID = H("05 01 09 05 A1 01 85 01 05 01 09 39 15 00 25 07 75 04 95 01 81 42 05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 C0 "
            "05 01 09 04 A1 01 85 01 05 01 09 39 15 00 25 07 75 04 95 01 81 42 05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 C0")
+RC256B = H("05 01 09 05 A1 01 06 00 FF 09 01 15 00 25 01 75 01 96 00 01 81 02 05 01 09 39 15 00 25 07 75 04 95 01 81 42 05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 C0")   # Report Count 256 of one bit before the hat
 PAGE_A = H("05 01 09 05 05 09 A1 01 05 01 09 39 15 00 25 07 75 04 95 01 81 42 05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 C0")                     # 09 05 05 09 A1 01: page 9
 PAGE_B = H("05 09 09 05 05 01 A1 01 05 01 09 39 15 00 25 07 75 04 95 01 81 42 05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 C0")                     # page 1 at the Collection: a Game Pad
 
@@ -542,7 +603,8 @@ def selftest():
     assert (r["verdict"], r["rid"], r["ncand"]) == ("driven", 2, 2), r
     # 2. the reviewer's probes (C-2 a, C-4/W8)
     assert walk(RC256)["ok"] and walk(RC256)["hat"]["off"] == 0                    # the bare walk's wrong map: hat at bit 0 (truth 2048)
-    assert v1(RC256)["verdict"] == "fieldbig"
+    assert v1(RC256)["verdict"] == "multipkt" and v1(RC256, 512)["verdict"] == "fieldbig"   # revision 3: its report is 257 bytes: longer than a 64-byte packet (descriptor-level MULTIPKT; revision 2 said FIELDBIG), and at MPS 512 only FIELDBIG refuses it
+    assert v1(RC256B)["verdict"] == "fieldbig" and walk(RC256B)["ok"] and walk(RC256B)["hat"]["off"] == 0       # 256 one-bit fields (32 bytes) fit a packet: only FIELDBIG refuses; the bare walk misreads
     assert walk(XY255)["xmax"] == -1                                               # W8 on the bare walk
     r = v1(XY255)
     assert r["verdict"] == "driven" and r["map"]["xmax"] == 255 and r["map"]["ymax"] == 255, r
@@ -568,7 +630,7 @@ def selftest():
     assert v1(H("05 01 09 05 A1 01 75 00 95 04 81 02 C0"))["verdict"] == "malformed"      # Report Size 0
     assert v1(H("05 01 09 05 A1 01 85 00 C0"))["verdict"] == "malformed"           # Report ID 0
     assert v1(H("A4 A4 A4 A4 A4 05 01 09 05 A1 01 C0"))["verdict"] == "pushdeep"
-    assert v1(H("05 01 09 05 A1 01 0B 01 00 09 00 05 01 09 39 C0"))["verdict"] == "extusage"   # 4-byte usage of page 9 under page 1... (see below)
+    assert v1(H("05 01 09 05 A1 01 0B 01 00 09 00 05 01 09 39 15 00 25 07 75 04 95 01 81 42 C0"))["verdict"] == "extusage"   # a 4-byte usage of page 9 consumed by an Input under page 1
     assert v1(H("05 01 09 05 A1 01 1B 00 00 01 00 2B 07 00 01 00 15 00 25 07 75 04 95 01 81 42 C0"))["verdict"] == "extusage"       # 4-byte Min/Max
     assert v1(H("05 01 09 05 A1 01 85 01 81 02 85 02 81 02 85 03 81 02 85 04 81 02 85 05 81 02 C0"))["verdict"] == "torid"
     assert v1(H("05 01 09 05 A1 01 85 01 75 08 95 04 81 02 81 02 C0")) ["verdict"] != "driven"
@@ -611,6 +673,63 @@ def selftest():
     out = []
     rc = report("", out.append)
     assert rc == 1
+    # 12. Gate 2 attempt 2 (revision 3): the reviewer's probes A-H and their fixed rules (docs/gate2/response_2.md, response_2_probes.txt)
+    GPT = "05 01 09 39 15 00 25 07 75 04 95 01 81 42 75 04 95 01 81 01"
+    BT2 = "05 09 19 01 29 02 15 00 25 01 75 01 95 02 81 02 75 06 95 01 81 01"
+    GP1 = H("05 01 09 05 A1 01 85 01 " + GPT + " " + BT2 + " C0")
+    A = H("05 01 09 05 A1 01 " + GPT + " 05 01 0B 30 00 01 00 05 09 15 00 26 FF 00 75 08 95 01 81 02 19 01 29 01 25 01 75 01 95 01 81 02 75 07 95 01 81 01 C0")
+    assert v1(A)["verdict"] == "extusage"                                                  # C2-1 probe A: the page is compared at the Input item (page 9 in force, extended page 1)
+    A2 = H("05 01 09 05 A1 01 " + GPT + " 0B 01 00 09 00 05 09 15 00 25 01 75 01 95 01 81 02 19 02 29 02 95 01 81 02 75 06 95 01 81 01 C0")
+    assert v1(A2)["verdict"] == "driven"                                                   # C2-1 mirror: extended page 9, Usage Page 9 in force at the Input: the pages agree
+    assert v1(H("05 01 09 05 A1 01 " + GPT + " 0B 01 00 09 00 0B 30 00 01 00 05 09 15 00 25 01 75 01 95 02 81 02 C0"))["verdict"] == "extusage"      # two different pending pages: one of them differs from the page in force
+    assert v1(H("05 01 09 05 A1 01 " + GPT + " 0B 01 00 09 00 05 09 " + BT2 + " C0"))["verdict"] == "driven"                                          # a pending page cleared by a Main item is not carried over
+    VEND = lambda n: H("06 00 FF 09 01 A1 01 85 02 09 01 15 00 26 FF 00 75 08 95 %02X 81 02 C0" % n)
+    r = predict(GP1 + VEND(100), 64)
+    assert len(r) == 1 and (r[0]["verdict"], r[0]["rid"], r[0]["coll"], r[0]["ncoll"]) == ("multipkt", 2, 0, 1), r             # C2-2 probe C: a FOREIGN report of 101 bytes
+    assert v1(GP1 + VEND(63))["verdict"] == "driven" and v1(GP1 + VEND(64))["verdict"] == "multipkt"                             # 64 bytes with its ID fit one packet, 65 do not
+    assert v1(GP1 + VEND(100), 512)["verdict"] == "driven"                                                                       # at MPS 512 the same report is one packet
+    assert v1(GP1 + H("06 00 FF 09 01 A1 01 85 02 09 01 77 FF FF FF FF 97 FF FF FF FF 81 02 C0"))["verdict"] == "multipkt"       # saturation: no overflow
+    D = H("05 01 09 05 A1 01 09 30 09 31 15 00 25 FF 75 10 95 02 81 02 05 09 19 01 29 02 25 01 75 01 95 02 81 02 75 06 95 01 81 01 C0")
+    r = v1(D)
+    assert r["verdict"] == "driven" and (r["map"]["xmax"], r["map"]["ymax"]) == (255, 255) and r["plen"] == 67, r                  # C2-3 probe D: 16-bit field, one-byte maximum: 255, not 65,535
+    assert v1(D.replace(b"\x25\xFF", b"\x26\xFF\xFF"))["map"]["xmax"] == 65535                                                    # a two-byte maximum 0xFFFF: 65,535
+    assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 25 80 75 08 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 128                 # 8-bit field, `25 80`: 128
+    assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 81 25 7F 75 08 95 02 81 02 " + BT2 + " C0"))["map"]["xmin"] == -127                 # a signed range is left alone
+    r = predict(MOUSE + GP1, 64)
+    assert len(r) == 1 and (r[0]["verdict"], r[0]["coll"], r[0]["ncoll"], r[0]["app"]) == ("malformed", 0, 0, None), r             # C2-4 probe B: an ID-less Input in ANOTHER collection
+    assert v1(MOUSE)["verdict"] == "notjoy"                                                                                        # (a descriptor with no Report ID at all is untouched)
+    G = H("05 01 09 05 A1 01 85 01 1B 01 00 09 00 2B 02 00 09 00 " + GPT + " 75 01 95 02 81 02 C0") + H("05 01 09 04 A1 01 85 02 " + GPT + " " + BT2 + " C0")
+    r = predict(G, 64)
+    assert [(x["coll"], x["ncoll"], x["verdict"], x["rid"], x["ncand"], x["plen"], x["f"]) for x in r] == [(0, 2, "extusage", 0, 0, 0, 0), (1, 2, "driven", 2, 1, 72, 0x19)], r   # C2-5 probe G
+    GU = H("05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 02 " + GPT + " " + BT2)
+    r = predict(GU, 64)
+    assert len(r) == 1 and (r[0]["verdict"], r[0]["coll"], r[0]["ncoll"], r[0]["app"], r[0]["ncand"]) == ("malformed", 0, 0, None, 0), r   # C2-5: a descriptor-level fault ends the interface, ONE record
+    GS = H("05 01 09 05 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0")
+    assert [(x["coll"], x["verdict"]) for x in predict(GS, 64)] == [(0, "malformed"), (1, "malformed"), (2, "driven")]          # C2-5: the shared report is collection-level
+    r = predict(GP1 + VEND(100), 64)[0]
+    assert pad_line(1, 1, r, 74, 64) == "[USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=74/0 mps=64 f=0x00"     # the fields after a refusal, OP-11.1's table
+    dh = b""
+    for k in range(8):
+        dh += H("05 01 09 04 A1 01 75 01")
+        for j in range(4):
+            dh += bytes([0x85, 4 * k + j + 1]) + H("95 FC 81 03 81 03")
+        dh += b"\xC0"
+    r = predict(dh, 64)
+    assert [x["verdict"] for x in r] == ["struct", "struct"] + ["long"] * 6 and len(r) == 8, [x["verdict"] for x in r]            # C2-6 probe H: the budget of 8 projections per interface
+    r = predict(TWOCOLL, 64)
+    assert [x["verdict"] for x in r] == ["driven", "driven"]                                                                       # the budget leaves ordinary interfaces alone
+    E = H("05 01 09 05 A1 01 A9 01 09 01 09 02 A9 00 A1 00 " + GPT + " " + BT2 + " C0 C0")
+    assert v1(E)["verdict"] == "driven"                                                    # C2-8 b: a Delimiter set before a Physical collection is not refused (HID l.2135)
+    assert v1(H("A9 01 09 05 09 04 A9 00 05 01 A1 01 " + GPT + " " + BT2 + " C0"))["verdict"] == "malformed"       # ... one before an Application collection is
+    F = H("05 01 09 05 A1 01 " + "A4 B4 " * 45 + GPT + " " + BT2 + " C0")
+    assert v1(F)["verdict"] == "long" and v1(H("05 01 09 05 A1 01 " + "A4 B4 " * 3 + GPT + " " + BT2 + " C0"))["verdict"] == "driven"   # C2-8 a: a projection over 1,024 bytes is LONG
+    assert v1(H("05 01 09 05 A1 01 05 01 09 90 09 91 09 92 09 93 15 00 25 01 75 01 95 04 81 02 " + BT2 + " C0"))["verdict"] == "struct"    # C2-9: the D-pad usages are NOT driven (Domanda 9)
+    # LEN records follow the device in force at their own log line (N2-3)
+    lg = log_of([(1, 1, MOUSE, 16), (1, 2, TWOID, 8)])
+    lg = "[USBH] dev t=1 slot=1 id=2 addr=2 speed=fs vid=0x3151 pid=0x4011 cls=0/0/0 #0\n" + lg + "\n[USBH] dev t=90 slot=1 id=5 addr=5 speed=fs vid=0x0079 pid=0x181c cls=0/0/0 #50\n[USBH] hid t=91 slot=1 if=0 rd=named #51"
+    out = []
+    report(lg, out.append)
+    assert any("expected px_walk = 2" in x for x in out), out
     print("selftest OK (fixtures only: nothing here is a reading of the receiver)")
 
 
