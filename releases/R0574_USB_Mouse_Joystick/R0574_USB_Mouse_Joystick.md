@@ -100,3 +100,6 @@ GATE NOTES
   floor and the repeat from the worker's tick with `now` passed in, never from a completion. The pad: nothing periodic (a discrepancy of A1.2 (13)/(16) "a device" against A2.2 (3) "pointing" is named). Findings:
   the receiver's non-boot 3/0/0 interfaces are a hazard for a descriptor-walking pad (his question E1); Gate 0's P14 and its Appendix G page were wrong (corrected). Acceptance, hypotheses and the sitting as
   specs/usb_mouse_joystick.md 14-16; the Proposed acceptance above is superseded by it where they differ (AT-3 and AT-8 as written there; the HP list gains HP10).
+
+GATE 3 DONE ON THE HOST (2026-11-30, Sonnet 5.5): docs/gate3_record.txt. N-2/N-3 (the edge reserve, RATIFIED 2026-11-29) in the spec's section 21; the verify VERIFY_EXIT=0, 35,766 [PASS]; the images in
+/home/francesco/aminds-build/r0574-images/deliver/ (not delivered); the run sheet docs/gate3/run_sheet_s3b.txt. Next: Gate 4 = the sitting S3b, his alone. Rollback kernel8-r0572-shipped (not r0569).

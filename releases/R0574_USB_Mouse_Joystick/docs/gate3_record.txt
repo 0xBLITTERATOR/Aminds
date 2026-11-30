@@ -87,7 +87,15 @@ Nothing was run on a board; the sitting S3b is his alone.
   (longest: R0541 mutate_cores 852 s, R0543 mutate_default_flip 568 s). Findings: R0574's own echo at root CMakeLists.txt:5576 had two semicolons (fixed, 8040b37f, b4786f3a); R0461's literals: none in R0574's lines;
   check_move_matrix_derivation.py EXIT 0 from the source dir; the only function R0574 adds to usb_boot.c is static (check_flip_mbox M9 needs nothing). Shared scratch path /home/francesco/aminds-build/tmp/r0541_mutate was
   used at the same time by R0575's verify (both passed).
-  FULL VERIFY: __VERIFY__
+  FULL VERIFY (AT-7):
+  ATTEMPT 1 (clone of c02790bc; log /home/francesco/aminds-build/r0574-verify1.log): stopped at the LINK of test_ptr_fmt (the reader-against-printer test integrated from its fragment: the chipset stubs of
+  test_ptr_ptt.c were missing; the fork had built it outside the root CMake). FIXED in the test (e0a511ad). ATTEMPT 2 (log r0574-verify2.log): 32,357 [PASS], then R0566's check_usbhid_move.sh M5 FAILED:
+  the new test target names src/hal/usbhid in the root CMakeLists (the same finding as R0573's Gate 3b: amended by name where it lives, 5fb5ed5b; the script and its selftest 21 of 21 pass).
+  ATTEMPT 3 (a clean clone of 5fb5ed5b, /home/francesco/aminds-build/r0574-verify-clone, git status empty; cmake -B build-verify default build type; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19
+  cmake --build build-verify -j3 --target verify; TMPDIR=/home/francesco/aminds-build/tmp; log /home/francesco/aminds-build/r0574-verify.log, sha256 09c0100092ddd2abb80288e3e9826b575123bf13b060e8003c80700efd89128b):
+  VERIFY_EXIT=0; 35,766 lines with [PASS]; 0 lines starting with [FAIL]; 4 [SKIP] by design; 51,067 lines; R0541 T-WAKE-LAT: 0 failure(s), no flake. Ran alongside R0575's verify under the same lock
+  (waited for it). Every R0574 step ran in the chain (T-PADREP, T-MOUSE, T-PTT, T-WIRE-P, T-CELLS-P, T-PTR, T-PTR tags, T-KBD-R, T-CELLS-R, the reader against the printer, T-K-NAMES/T-DRAIN of the candidate).
+  src/, include/ and tools/ at the verified head equal the images' build head 548fbd95 (git diff over them is empty). The clone was removed after the figures were recorded.
 
 12. REGISTER AND STATE
   Rows opened or carried as the spec's section 17 (R-USB-PTR-CPI, R-USB-HATORIGIN, R-USB-CPRO-CAUSE, R-USB-PTR-MULTI, R-USB-PTR-DROP, R-USB-OTHERPAD, R-USB-KBD-STALL widened). R-USB-EPRESET-IDX (R0573's
