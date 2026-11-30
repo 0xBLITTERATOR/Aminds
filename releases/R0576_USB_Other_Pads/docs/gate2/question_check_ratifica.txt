@@ -1,0 +1,35 @@
+R0576 Gate 2 - question check of docs/gate2/ratifica.txt (the author's check, 2026-11-30, Sonnet 5.5, the drafting session; NOT a fresh session: a fresh-session check of the wording is still owed before the question is put, the rule of 2026-11-25)
+=================================================================================================================================================================
+Each fact of the sheet against its source in the repository. "OK" = read and equal; "CORRECTED" = the sheet was changed; "NOTE" = a fact to see.
+
+ 1. His four answers verbatim (risposte.md)                                              OK: the four strings are those he gave (the brief), dated 2026-11-30; the dialog's shortened lines are said to be shortened.
+ 2. Three rounds, conditions 12 + 10 + 3 = 25, notes 14 + 7 + 5 = 26, all PASS WITH CONDITIONS, no blocker   OK: counted in blind_review_1 (C-1..C-12, N-1..N-14), blind_review_2 (C2-1..C2-10, N2-1..N2-7), response_3 (C3-1..C3-3, N3-1..N3-5). Domande said "venticinque punti": the 25 are the conditions.
+ 3. "ratificabile una volta applicate C3-1..C3-3, senza un'altra revisione completa"        OK: response_3.md quotes it as the reviewer's.
+ 4. Which pads: usage 0x04/0x05, hat or X/Y, two buttons; no XInput                      OK: spec OP-1.1, OP-4.1, OP-4.2; his D2 a.
+ 5. Second port, one player, mouse on the first; two players R-USB-TWOPLAYER              OK: his D3 a; spec OP-1.1, OP-7.4; state file row.
+ 6. Buttons: first = fire, second = second button; others nothing                         OK: OP-7.7, his D4 a.
+ 7. Threshold: the outer quarter                                                          OK: OP-8.1, his D5 a. "a meta' strada fra il centro e il bordo" is his own Domanda 5 wording.
+ 8. The Pi-only piece in src/hal/rpi4/, src/hal/usbhid/ and the Pico unchanged            OK: OP-1.3, OP-5.6, his D6 a. "dieci unita'" OK (OP-1.3). The Pico keeps W1-W8: R-USB-PAD-PICO.
+ 9. The Competition Pro keeps its named path, never asked                                  OK: OP-1.1.
+10. 7 b: the first joystick of an interface driven, the others counted; narrows D3 a for ONE interface only; separate cables or one interface per joystick work, summed   OK: OP-4.5, OP-21.3; the adapter is deduced, not seen (domande Domanda 7).
+11. 8 a: any report of the interface longer than one packet refused (also a part the joystick does not use)   OK: OP-5.2, OP-4.6 (MULTIPKT 8).
+12. 9 a: cross = hat or two axes; a stick-plus-cross pad works with the stick only         OK: OP-4.3, Domanda 9.
+13. 10 a: more than 4 Report IDs, descriptor over 1,024 bytes, more than 8 joysticks; verdict names   OK for the limits (OP-1.5 (A)(7)-(9)); NOTE: the log's word is `torid` (spec OP-11.1, script VERDICT_NAMES), Domanda 10 wrote "toorid": the sheet says both. Descriptors on record 49, 59, 123, 177 bytes: from Domanda 10 / Gate 0.
+14. The other visible refusals (notjoy, struct, malformed, extusage, fieldbig, pushdeep)   OK: OP-4.6 verdict list.
+15. Option off by default, AMINDS_USB_PAD needs AMINDS_USB_PTR; OFF images byte-identical; shipped image unchanged until P6   OK: OP-3.1-OP-3.5 (R0576-1), AT-2; "until P6" is U8's wording (OP-3.5).
+16. Sitting: one boot, one image F + HOST + KBD + PTR + PAD, Competition Pro cold-plugged, mouse and receiver; what the board proves (HP3, HP2, dt, rule L, replug)   OK: OP-18.1, OP-18.2, OP-18.3, HP3-HP7.
+17. What only the PC proves (the DRIVEN branch, the OR, the deferral, the OFF images, the reader on injected failures)   OK: OP-18.1, OP-18.5.
+18. The time estimate 0.2-0.6 ms, one call, 4 Report IDs; "was 0.5-1.4 ms with 8 joysticks"   OK: OP-10.2 revision 5 and response_7b_probes.txt section 9 (0.3 million instructions); an ESTIMATE, said so. The criterion 2,000 us is a detector.
+19. "stack circa 450 byte" an estimate                                                      OK: OP-10.1 "about 450 bytes [INF]".
+20. The probes after 7 b: self-test OK; two random truth runs of 20,000 (0 misreads); differential 0 of 9,000 raw and 0 of 4,776 projections   OK: response_7b_probes.txt sections 1, 7, 8. (The reviewer's A-G set: identical for collection 0.)
+21. "La rimozione non e' puramente di soppressione in alcuni punti" listed                  OK: removal_7b.md section C items 1-6 (the sheet names four of them and the parameter; the full list is there).
+22. R-USB-PAD-REAL (not proven on real pads), R-USB-PAD-IDENT (asking a pad may change its identity)   OK: OP-19, HP1, D1 b.
+23. [PENDING S3b]: receiver's if1 177 B and if2 20 B, rdesc_check.py one command; a DRIVEN prediction returns the release to him before Gate 3; HP1 blocks behind R-USB-CPRO-CAUSE if a vid 0x0738 dev record appears   OK: OP-12.1, OP-12.2, OP-12.5, HP1.
+24. "Tutto il resto non aspetta S3b: puoi ratificare ora"                                   OK: spec head ("No clause outside sections 12 and 17 waits for S3b"); OP-12.5 ("Ratifying A5 and A2 BEFORE the log is safe...").
+25. Order: code only after R0574 frozen and merged (rule 3 and 4)                          OK: OP-20.1, Release Document, CONCURRENT_RELEASE_PROTOCOL rules 3 and 4.
+26. The receiver "asked at every enumeration since S2b and never dropped"                  OK: HP1's text, r0573_s3a_f.log:187-188 as cited there. Not re-read in the logs here (logs are root-owned; not opened by this session).
+27. "Nessun file di src/ o include/ toccato; niente costruito; niente sulla scheda"        OK: git status of src/ and include/ empty at this commit; the runs were host scripts only.
+28. The question and its two options verbatim from the brief; each option has a one-line consequence   OK.
+29. The sheet is one question, no other asks; it does not claim the S3b result or that anything was shown on the board   OK.
+
+Corrections made while checking: none to the facts; one typo ("un'asse"). Open: the fresh-session check; the `torid`/`toorid` spelling is for the coordinator to settle (Domanda 10 was his to read as written).
