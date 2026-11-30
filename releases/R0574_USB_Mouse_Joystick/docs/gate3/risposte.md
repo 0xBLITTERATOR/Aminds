@@ -18,3 +18,11 @@ The question as put (verbatim, as relayed by the coordinator): "R0574, nota N-3 
 Options as put: "a: ratifico (Recommended)": "La nota diventa testo ratificato e il Gate 3 di R0574 riprende: prima i test (compreso quello con il core 0 che non legge dall'arrivo del mouse fino ai collegamenti), poi il codice."; "b: ratifico, ma cambio qualcosa": "Dimmi cosa, per esempio una riserva più grande (15 o 20 byte) o la parola "pronto" del core 0: correggo la nota e te la ripresento prima del codice."
 
 His answer: **"a: ratifico (Recommended)"**. N-3 is RATIFIED 2026-11-29 (spec section 21; docs/gate3/n3_reserve_note.txt). Gate 3 resumes at step 2.
+
+# R0574 Gate 3: his answer to N-4 (2026-11-30)
+
+The question as put (verbatim, as relayed by the coordinator): "R-USB-EPRESET-IDX: quando una porta USB 2 o 3 di un dispositivo si blocca, il Pi ripristina la porta 0 o 1 (di solito la tastiera) e lascia bloccata quella vera. La prova sul PC lo conferma; il tuo ricevitore usa la porta 2, mentre l'immagine di serie non contiene questo codice. Dove lo correggo?"
+
+His answer: **"a: dentro R0574, ora (Recommended)"**, whose description as put was: "Nota datata N-4 di R0574: le righe nuove del mouse e del joystick ripetono lo stesso errore. Correggo le righe, aggiungo la prova che fallisce col difetto, rifaccio il verify e ricostruisco le due immagini S3b, circa 3 ore, finito prima che tu torni. Le immagini S3b cambiano: ti do i nuovi sha256, la seduta resta uguale."
+
+What follows: the note N-4 (specs/usb_mouse_joystick.md section 21; docs/gate3/n4_epreset_note.txt). The code is usbh_epreset_run in src/hal/rpi4/usb_enum.c only; the test T-EPRESET (tests/host/test_ptr_epreset.c) was written first and fails on 44bbf7c9 (docs/gate3/n4_base_fail.txt); the two S3b images are rebuilt (docs/gate3/images_build.txt); the sitting procedure does not change.

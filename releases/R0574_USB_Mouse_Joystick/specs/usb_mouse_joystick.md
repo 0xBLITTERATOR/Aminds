@@ -893,3 +893,17 @@ N-3 (2026-11-29, Gate 3 step 1; RATIFIED 2026-11-29: his "a: ratifico (Recommend
     (6) MJ-16.3 INFORMATION: "(expected 0 ...)" gains "after kbd_input_init; the first status line of a boot may carry pt_defer > 0 and held pipes: information". The FAIL list is unchanged. MJ-16.4 gains FP35.
     (7) MJ-12.4: nothing changes in the identities; the reader never takes the first line of a segment as an endpoint of IP8.
     The one thing his text of the option does not state: the ten bytes protect against the floor and the repeat only (note section 3); the ratification question says so.
+
+N-4 (2026-11-30, Gate 3, Sonnet 5.5; "Fixed, not worked around"; his answer "a: dentro R0574, ora (Recommended)", docs/gate3/risposte.md; nothing above is edited). R-USB-EPRESET-IDX: usbh_epreset_run (usb_enum.c, J_EPRESET)
+    indexes the pipe with C.pref & 1u although USBH_PIPES is 4 (R0568's ADR-0090 A2 raised it from 2, ef6613bc, and left the mask; R0573's keyboard lines copied it; R0574's usbh_ptr_unmount and
+    usbh_ptr_arm_ok repeat it). A halted interrupt IN on pipe 2 or 3 therefore reset, disarmed, unmounted and re-armed pipe 0 or 1 and was never recovered itself. The analysis, the test, the mutants and the
+    self-check are in docs/gate3/n4_epreset_note.txt; the normative wording is:
+    (1) usbh_epreset_run uses C.pref, not C.pref & 1u, at its six sites (the pipe pointer, usbh_kbd_unmount, usbh_ptr_unmount, usbh_kbd_arm_ok, usbh_ptr_arm_ok, usbh_pipe_arm), and begins with
+        `if (C.pref >= USBH_PIPES) { usbh_job_end(); return; }`. Nothing else in the code changes (usbh_kbdled_run's `& 3u` and usb_boot.c's bit-field are not defects).
+    (2) MJ-6.9 (a mouse or pad pipe disarmed while the device stays enumerated is unmounted) holds on every pipe 0..3; the unmount names the pipe that was disarmed. MJ-8.2 (the arm decision at the three arm
+        sites) holds at the re-arm after an endpoint reset on every pipe.
+    (3) MJ-13.1 gains T-EPRESET (tests/host/test_ptr_epreset.c, ctest r0574_epreset, in verify): errors on one endpoint of devices with HID interfaces on pipes 0..3 (the receiver's shape, a four-pipe shape,
+        a keyboard and a mouse on pipes 2 and 3 in both orders), nreset 3 then disarmed 1 on the halted pipe and 0 on every other, the unmount of that pipe's mount only, the re-arm held when the ring is short,
+        and the bound guard; MJ-13.2 gains the eleven mutants of docs/gate3/n4_epreset_note.txt section 6 (tests/host/mutate_epreset.sh).
+    (4) The two S3b images are rebuilt (their sha256 change; docs/gate3/images_build.txt); the sitting, the run sheet's procedure and the reader do not change. The Gate 3 record's dated note 7 ("as R0573's
+        code does") is superseded by this note.
