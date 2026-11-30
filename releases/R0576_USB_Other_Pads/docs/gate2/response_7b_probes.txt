@@ -1,0 +1,162 @@
+R0576 Gate 2, his Domanda 7 b - the removal re-checked: reviewer 3's probes, the earlier probe sets A-G, the fuzzes, the differential comparison and the timing (2026-11-30)
+=============================================================================================================================================================
+What this is: rdesc_check.py revision 5 (docs/gate1/rdesc_check.py in this commit: one call per interface for the FIRST joystick collection; the per-collection loop, the budget of OP_WALK_MAX = 8 projections and the refusal-class flag removed; `coll` is no longer a parameter of select) run against the same probes as revision 4, and against the UNEDITED C walk and decoder (src/hal/usbhid/am_hid_descriptor.c sha256 7cf62b45..., am_pad_report.c 666d92b1..., unchanged: git status of src/ and include/ is empty), through the harness rebuilt from them (gcc -O2).
+Scratch: /home/francesco/aminds-build/r0576-7b-scratch/ (a copy of r0576-gate2c-scratch's scripts; rc3.py there = the script under test; run with TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19). The scripts are the reviewers' and this release's (docs/gate2/probes_3/p_targeted.py and p_c31.py, probes_2/fuzz3.py, and the scratch's p_truthfuzz.py, fuzz_on_r3.py, probes_r2_on_r3b.py), copied with their import path and the arity of rc.select changed ONLY, together with the new p_time_7b.py and port_check.py, into docs/gate2/probes_7b/ (each prints the scratch path /home/francesco/aminds-build/r0576-7b-scratch/ in its sys.path line and drives ./harness there) (`select(d, coll, mps)` -> `select(d, mps)`; their first-collection calls were all coll = 0). Nothing was changed in any assertion by hand except the script's own self-test (below). No `src/` or `include/` file changed, nothing built in the repository, nothing on the board.
+BEFORE = revision 4 (the script at HEAD c8c25191, a copy kept as rc4_baseline.py in the scratch: its outputs were re-run today and equal docs/gate2/response_3_probes.txt); AFTER = revision 5.
+READING THE COMPARISONS: under 7 b a descriptor with several joystick collections gives ONE padcls line (collection 0, `coll=0/N`, `extra=N-1`); at revision 4 it gave one line per collection (up to 8) and `extra` was max(0, N-8).
+
+== 1. the script's own self-test (revision 5)
+COMMAND  python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --selftest
+selftest OK (fixtures only: nothing here is a reading of the receiver)
+exit=0
+(Self-test cases CHANGED by the removal, each from the several-collection behaviour to the first-collection one: item 9 (two collections: ONE record, collection 0 driven, `cand=1 extra=1`); C2-5 probe G (the first collection refused EXTUSAGE: one record, the second is NOT tried; and its reverse, the first good and driven, the refused second only counted); the shared report (collection 0 shares ID 1 with collection 1: ONE record MALFORMED; and a shared report between the OTHER collections leaves collection 0 driven); probe H's shape (8 collections of 4 IDs: ONE record, STRUCT, 4 candidates, extra=7: the budget cases are gone); C3-2 (the scratch carried from one interface to the next: the cleared table gives ok, the mutant "table not cleared" a descriptor-level MULTIPKT). Every other case is unchanged.)
+
+== 2. reviewer 3's probes, p_targeted.py, section (b) AFTER (revision 5): the W8 repair, the same as revision 4
+######## (b) W8 repair: width, signedness, Push/Pop, Logical vs Physical
+== b1 8-bit X/Y, `15 00 26 FF FF` (44 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=44/65 mps=64 f=0x1e x=[0..-1] y=[0..-1] h=[0..0]
+    bare walk (Pico): sw=0x00 at centre
+    Pi centre: report 80 80 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,-1] y=1@8/8[0,-1] b0=1@16/1 b1=1@17/1]
+    Pi full right/back: report FF FF 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,-1] y=1@8/8[0,-1] b0=1@16/1 b1=1@17/1]
+    Pi full left/fwd: report 00 00 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,-1] y=1@8/8[0,-1] b0=1@16/1 b1=1@17/1]
+== b2 4-bit X/Y, `15 00 25 FF` (43 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=43/64 mps=64 f=0x1e x=[0..-1] y=[0..-1] h=[0..0]
+    bare walk (Pico): sw=0x00 at centre 8,8
+    Pi centre 8,8: report 88 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/4[0,-1] y=1@4/4[0,-1] b0=1@8/1 b1=1@9/1]
+    Pi full 15,15: report FF 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/4[0,-1] y=1@4/4[0,-1] b0=1@8/1 b1=1@9/1]
+== b3 Push(25 FF) ... 26 FF 03 ... Pop, X/Y after the Pop (60 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=60/109 mps=64 f=0x1e x=[0..255] y=[0..255] h=[0..0]
+    projection: 07010000001700000000270000000077000000009700000000a101150025ff750826ff03751005010932950181020701000000170000000027ffffffff77080000009700000000050109300931950227ff000000810205091901290215002501750195028102750695018101c0
+    Pi centre: report 0000 80 80 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@16/8[0,255] y=1@24/8[0,255] b0=1@32/1 b1=1@33/1]
+    Pi extreme: report 0000 FF FF 00 -> sw=0x0a   [ok=1 rid=0 hat=0@0/0[0,0] x=1@16/8[0,255] y=1@24/8[0,255] b0=1@32/1 b1=1@33/1]
+== b4 `25 FF 15 00` X, then `15 81` Y (max still the `25 FF`) (47 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=47/78 mps=64 f=0x1e x=[0..255] y=[-127..-1] h=[0..0]
+    projection: 07010000001700000000270000000077000000009700000000a10125ff150009307508950127ff00000081021581093127ffffffff810205091901290215002501750195028102750695018101c0
+== b5 Physical `35 00 45 FF`, Logical `15 00 26 FF 00` (48 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=48/69 mps=64 f=0x1e x=[0..255] y=[0..255] h=[0..0]
+    projection == identity-shaped? True
+== b6 `27 FF FF FF FF` (width 4) (46 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=46/67 mps=64 f=0x1e x=[0..-1] y=[0..-1] h=[0..0]
+== b7 Push(25 7F) 25 FF Z Pop X/Y (55 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=55/104 mps=64 f=0x1e x=[0..127] y=[0..127] h=[0..0]
+== b8 X/Y `25 FF` then a hat `25 07` (59 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=59/85 mps=64 f=0x1f x=[0..255] y=[0..255] h=[0..7]
+    projection: 07010000001700000000270000000077000000009700000000a10109300931150025ff7508950227ff00000081020939250775049501814275049501810105091901290215002501750195028102750695018101c0
+
+== 3. p_targeted.py, sections (a), (c), (d): the report-length table, the 8- and 9-joystick adapters, the refusals of the other collections (AFTER)
+######## (a) the report-length table: IDs 0..255, no ID, outside collections, boundaries
+== a1 gamepad ID 255 (51 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=255 cand=1 extra=0 len=51/72 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== a2 gamepad ID 1 + vendor ID 255 of 63 data bytes (64 with ID) (74 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=74/72 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== a3 gamepad ID 1 + vendor ID 255 of 64 data bytes (65 with ID) (74 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=255 cand=1 extra=0 len=74/0 mps=64 f=0x00
+== a4 `85 FF` then `86 00 01` (ID 256) (54 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=54/0 mps=64 f=0x00
+== a5 a depth-0 Input of ID 1 after the gamepad collection (59 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=malformed app=1:5 rid=0 cand=0 extra=0 len=59/0 mps=64 f=0x00
+== a6 a depth-0 Input of ID 2 of 70 bytes (no collection) (59 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=59/0 mps=64 f=0x00
+== a7 no IDs, a nested Logical collection of 61 bytes: report 64 bytes (58 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=58/79 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== a8 the same, 62 bytes: report 65 (58 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=58/79 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== a9 gamepad ID 1 + vendor ID 2 of 7 data bytes at mps 8 (74 bytes, mps 8)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=74/72 mps=8 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== a10 gamepad ID 1 + vendor ID 2 of 8 data bytes at mps 8 (74 bytes, mps 8)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=74/0 mps=8 f=0x00
+== a11 no-ID gamepad + a no-ID vendor collection of Size/Count 0xFFFFFFFF (69 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=0 cand=1 extra=0 len=69/0 mps=64 f=0x00
+== a12 gamepad ID 1 + a Feature report ID 2 of 200 bytes (70 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=1 cand=1 extra=0 len=70/72 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+######## (c) the budget: an 8-joystick adapter, with and without a status report per joystick
+== c1 8 joysticks, one ID each (408 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/8 verdict=driven app=1:5 rid=1 cand=1 extra=7 len=408/72 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== c2 8 joysticks, each a 2-byte vendor status report (own ID) BEFORE its joystick report (512 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/8 verdict=driven app=1:4 rid=2 cand=2 extra=7 len=512/83 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== c3 the same with the status report AFTER the joystick report (512 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/8 verdict=driven app=1:4 rid=1 cand=2 extra=7 len=512/83 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== c4 9 joysticks (459 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/9 verdict=driven app=1:5 rid=1 cand=1 extra=8 len=459/72 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+######## (d) refusal classes
+== d1 coll 0 TOORID, coll 1 good (78 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/2 verdict=torid app=1:5 rid=0 cand=0 extra=1 len=78/0 mps=64 f=0x00
+== d2 coll 0 good, a vendor coll with Report ID 0 item after it (61 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=61/0 mps=64 f=0x00
+== d3 coll 0 good, a vendor coll with a long item after it (63 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=63/0 mps=64 f=0x00
+== d4 coll 0 good, coll 1 with an unclosed Delimiter (84 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=84/0 mps=64 f=0x00
+== d5 coll 0 good, coll 1 FIELDBIG, coll 2 good (160 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/3 verdict=driven app=1:5 rid=1 cand=1 extra=2 len=160/72 mps=64 f=0x19 x=[0..0] y=[0..0] h=[0..7]
+== d6 Mouse w/o ID only (NOTJOY with app) (50 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=notjoy app=1:2 rid=0 cand=0 extra=0 len=50/0 mps=64 f=0x00
+== d7 a top-level collection with no Usage (47 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/0 verdict=notjoy app=1:ffff rid=0 cand=0 extra=0 len=47/0 mps=64 f=0x00
+== d8 descriptor-level MULTIPKT where coll 0 has TOORID (50 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=9 cand=4 extra=0 len=50/0 mps=64 f=0x00
+
+== 4. p_targeted.py, BEFORE vs AFTER compared mechanically
+identical: every line of revision 4 for collection 0, and every non-padcls line (the decodes, the projections), is the same at revision 5, once the lines of collections 1..7 and the 'extra' field are set aside
+lines of collections 1 and later in revision 4's output (31 lines in sections (c) and (d)): now absent by design: 31
+
+== 5. the earlier probe set A-G (the reviewer of attempt 2's, probes_r2_on_r3b.py; H is the budget, section 3 c1/c4 and 6) AFTER
+== A extended GD X followed by Usage Page 9 before its Input len 65
+  script: [USBH] padcls slot=1 if=1 coll=0/1 verdict=extusage app=1:5 rid=0 cand=0 extra=0 len=65/0 mps=64 f=0x00
+== B mouse with no Report ID, then a gamepad with ID 1 len 101
+  script: [USBH] padcls slot=1 if=1 coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=101/0 mps=64 f=0x00
+== C gamepad ID 1 (3 bytes) + vendor Input ID 2 (101 bytes) on MPS 64 len 74
+  script: [USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=74/0 mps=64 f=0x00
+== D 16-bit X/Y with 15 00 25 FF len 41
+  script: [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=41/67 mps=64 f=0x1e
+== E Delimiter set before a Physical collection (SPEC OP-4.1/OP-1.5: MALFORMED) len 60
+  script: [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=60/75 mps=64 f=0x19
+== F 45 Push/Pop pairs inside the collection len 139
+  script: [USBH] padcls slot=1 if=1 coll=0/1 verdict=long app=1:5 rid=0 cand=1 extra=0 len=139/0 mps=64 f=0x00
+== G two joystick collections, the first EXTUSAGE len 96
+  script: [USBH] padcls slot=1 if=1 coll=0/2 verdict=extusage app=1:5 rid=0 cand=0 extra=1 len=96/0 mps=64 f=0x00
+BEFORE vs AFTER:
+identical once probe G's second line (collection 1, driven at revision 4) and the 'extra' field are set aside: under 7 b probe G shows the first collection refused EXTUSAGE and the second only COUNTED (extra=1)
+
+== 6. C3-1 sweep (p_c31.py), BEFORE and AFTER the removal (the W8 repair is untouched by it)
+revision 4:
+sweep: 2912 decodes; maximum does not fit: 2240 decodes, 0 held directions; fits: 672 decodes, 0 wrong against the quarter rule
+revision 5:
+sweep: 2912 decodes; maximum does not fit: 2240 decodes, 0 held directions; fits: 672 decodes, 0 wrong against the quarter rule
+
+== 7. truth fuzz (generated pads with a known layout, one to three joystick collections and foreign collections; every driven record compared with the truth; the first collection is the one driven)
+seed 3576, 20,000 interfaces:
+{'n': 20000, 'drv': 13653, 'mis': 0, 'big': 0, 'nondet': 0, 'dup': 0, 'refused_valid': {'multipkt': 4113, 'malformed': 2234}}
+seed 77, 20,000 interfaces:
+{'n': 20000, 'drv': 13566, 'mis': 0, 'big': 0, 'nondet': 0, 'dup': 0, 'refused_valid': {'multipkt': 4170, 'malformed': 2264}}
+(revision 4, response_3_probes.txt: 38,396 driven collections over 40,000 interfaces; revision 5 drives one collection an interface, 27,219 driven, 'mis' 0 and 'big' 0 and 'dup' 0 and 'nondet' 0 in both seeds; refused_valid malformed falls from 4,954/4,944 to 2,234/2,264 because the shared-report and per-collection refusals of collections 1 and 2 are no longer judged)
+
+== 8. differential fuzz against the C walk (fuzz_on_r3.py, seed 576, 3,000 descriptors; and probes_2/fuzz3.py seeds 576, 1, 2, 9,000 descriptors, the attempt-2 comparison)
+raw mismatches: 0  projection mismatches: 0 of 1583  identity failures: 2 of 726
+seed 576 descriptors 3000 W8-shaped single-collection cases 70 W8 repairs not applied 3
+raw mismatches: 0  projection mismatches: 0 of 1583  identity failures: 0 of 656
+seed 1 descriptors 3000 W8-shaped single-collection cases 81 W8 repairs not applied 2
+raw mismatches: 0  projection mismatches: 0 of 1628  identity failures: 0 of 633
+seed 2 descriptors 3000 W8-shaped single-collection cases 44 W8 repairs not applied 5
+raw mismatches: 0  projection mismatches: 0 of 1565  identity failures: 0 of 669
+port check: 24 lines, 0 mismatches
+(identity failures at fuzz_on_r3: 2 of 726 as at revision 4, both repaired W8 shapes whose maximum FITS the field, outside OP-5.5's precondition; fuzz3's identity count is 0 of 1,958 over its three seeds. 'W8 repairs not applied' in fuzz3 counts the maxima that do not fit the field, left as the walk reads them by C3-1, and are not mismatches.)
+
+== 9. TIME: the worst interface ONE call can walk in full under 7 b (p_time_7b.py: one joystick collection, 4 Report IDs, each a 63-byte report of 504 bits written as 56 small Input items, 951 bytes, three constant-only candidates then one driven: 4 projections of 966 bytes and 4 walks, the TOORID bound)
+descriptor bytes 951
+[('driven', 4, 4, 966)]
+select: ok [(1, None, 504, 64), (2, None, 504, 64), (3, None, 504, 64), (4, None, 504, 64)]
+  candidate 1: projection 966 bytes: len=966 ok=0 1.451 us/walk
+  candidate 2: projection 966 bytes: len=966 ok=0 1.434 us/walk
+  candidate 3: projection 966 bytes: len=966 ok=0 1.428 us/walk
+  candidate 4: projection 966 bytes: len=966 ok=1 1.427 us/walk
+4 walks over the projections: 5.74 us total on this host
+one walk over the raw descriptor (a stand-in for one pass-1 or one projection pass): len=951 ok=1 2.449 us/walk
+Host figures (aarch64 host, -O2, the unedited C walk): 4 walks over the projections 5.74 us in all; one pass over the raw 951-byte descriptor 2.45 us (a stand-in for pass 1 and for each projection pass: 5 passes, about 12 us); about 18 us for the whole interface on this host. Revision 4's worst interface (8 collections, all driven) was 9.4 us for its 8 walks and 4.5 us a pass.
+
+THE ESTIMATE REDONE (SPEC OP-10.2, revision 5; the same method and the same constants as revision 4: 20 instructions an item-byte, 60 an iteration of the field loop, 1.5 GHz and one instruction a cycle, then 1-2.8 times for a Cortex-A72 with the K flags):
+  item-bytes: pass 1 once (1,024) + 4 projections (4 x 1,024) + 4 walks (4 x 1,024) = 9,216, at about 20 = about 184,000 instructions;
+  fields: 4 walks x at most 512 iterations = 2,048, at about 60 = about 123,000;
+  the end-of-pass scan of the 256-entry table about 1,300 and its clear a few hundred: about 2,000;
+  total about 309,000, about 0.3 million (revision 4: about 0.75 million for 8 walks), about 0.21 ms at 1.5 GHz and one instruction a cycle; times 1 to 2.8 = about 0.2 to 0.6 ms (the top: 0.58 ms).
+  THE QUESTION'S FIGURE "circa 0,2-0,6 millisecondi" IS CONFIRMED: it is the same arithmetic. It stays an ESTIMATE [INF], not a measurement: the board measures it (dt in the padcls record). The 2,000 us detector is unchanged and is now more than three times the top of the range (it was 1.4 times). The typical pad (one collection, one candidate, 35-123 bytes) is unchanged, about 0.003 ms.

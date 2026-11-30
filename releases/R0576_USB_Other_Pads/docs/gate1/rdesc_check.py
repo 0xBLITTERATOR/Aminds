@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0576 - the check to run on R0574's S3b log for the receiver's report descriptors (SPEC OP-12.2). Revision 4 (Gate 2 attempt 3: C3-1, C3-2; attempt 2: C2-1..C2-6, C2-8, N2-3; attempt 1: C-9, C-11 b).
+"""R0576 - the check to run on R0574's S3b log for the receiver's report descriptors (SPEC OP-12.2). Revision 5 (his Domanda 7 b, 2026-11-30: ONE joystick collection per interface, the first; a REMOVAL of the per-collection loop, the budget and the refusal classes: SPEC OP-21.3, docs/gate2/removal_7b.md; revision 4: C3-1, C3-2; revision 3: C2-1..C2-6, C2-8, N2-3; revision 2: C-9, C-11 b).
 
 Usage:  python3 -I rdesc_check.py <log>          read the log, print one block per (slot, interface) descriptor
         python3 -I rdesc_check.py --selftest     exercise the parser, the selection, the projection and the walk port on fixtures
@@ -17,9 +17,8 @@ What it does, per SPEC OP-12.2 steps (1)-(4):
      the dump carries 256 bytes, R0574 usb_enum.c:1010-1016, and no verdict is predicted for it);
  (2) requires an interface of 177 bytes / 0x271d and one of 20 bytes / 0x6ba (the receiver's if1 and if2) or says that none has those identities (exit 3);
  (3) predicts the verdict of the C piece am_hid_select + the UNEDITED walk (SPEC OP-4, OP-5): an INDEPENDENT reimplementation here of the selection
-     (layer 1 with the Usage Page bound at the Collection item, FIELDBIG, MULTIPKT with the logged MPS for EVERY report of the descriptor, EXTUSAGE with the page compared at the Input item, Delimiter sets, the shared-report rule, the descriptor-level and collection-level refusals of OP-4.6),
-     of the projection (OP-5.3, with the W8 repair emitted into it and the 1,024-byte cap), of the walk (a port of am_hid_descriptor_walk, with its uint8 and uint16 casts, Usage Maximum before Minimum included)
-     and of the per-interface budget of OP_WALK_MAX projections (OP-10.3);
+     (layer 1 with the Usage Page bound at the Collection item, the FIRST joystick collection only and the others counted, FIELDBIG, MULTIPKT with the logged MPS for EVERY report of the descriptor, EXTUSAGE with the page compared at the Input item, Delimiter sets, the shared-report rule, the refusals of OP-4.6 in their order),
+     of the projection (OP-5.3, with the W8 repair emitted into it and the 1,024-byte cap) and of the walk (a port of am_hid_descriptor_walk, with its uint8 and uint16 casts, Usage Maximum before Minimum included);
  (4) prints the predicted PADCLS line in the printer's form, without dt; and the expected px_walk (the LEN records of class 3/0/0 interfaces of non-named devices).
 If any interface of the receiver is predicted DRIVEN it says so in capitals and exits 4: THE RELEASE GOES BACK TO THE OWNER (SPEC OP-12.5).
 It decides nothing by itself: its output is typed into T-RECV and into the reader BEFORE the image is built, and Gate 3 cross-checks it against the C piece on the corpus.
@@ -27,9 +26,8 @@ It decides nothing by itself: its output is typed into T-RECV and into the reade
 import re
 import sys
 
-OP_DESC_MAX, OP_PUSH_MAX, OP_RID_MAX, OP_COLL_MAX, COPY_MAX, DUMP_MAX = 1024, 4, 4, 8, 64, 256
-PROJ_CAP = OP_DESC_MAX        # OP-5.3: a projection over this is LONG (collection-level)
-OP_WALK_MAX = 8               # OP-10.3: projections (and walks) per interface, the work bound of C2-6
+OP_DESC_MAX, OP_PUSH_MAX, OP_RID_MAX, COPY_MAX, DUMP_MAX = 1024, 4, 4, 64, 256
+PROJ_CAP = OP_DESC_MAX        # OP-5.3: a projection over this is LONG
 REP_CLAMP = 0xFFFF            # OP-5.2: a Report ID's Input bits saturate here (above 8 x the largest MPS 2,047 = 16,376 anyway)
 NAMED = (0x0079, 0x181C)
 VERDICT_NAMES = ("driven", "notjoy", "struct", "long", "malformed", "pushdeep", "extusage", "fieldbig", "multipkt", "poolfull", "torid")
@@ -175,7 +173,8 @@ def fmask(m):
 
 
 # ------------------------------------------------------------------ the selection (SPEC OP-5.2) and the projection (OP-5.3)
-# Refusal classes (SPEC OP-4.6, revision 3, C2-5): a DESCRIPTOR-LEVEL refusal ends the interface (one record, the loop of OP-6.2 stops); a COLLECTION-LEVEL one ends only collection k.
+# Revision 5 (Domanda 7 b): one call per interface, for the FIRST joystick or gamepad collection; the others are only counted (ncoll). A refusal that the scan finds in the descriptor as a whole
+# (syntax, an unbalanced item, an ID-less Input in a descriptor with IDs, a report longer than the MPS) is named before one that only the selected collection has (SPEC OP-4.6's order, kept).
 def short_items(d):
     """list of (pos, type, tag, size_code, data); None if a long or truncated item is met (MALFORMED)."""
     its, i = [], 0
@@ -201,13 +200,13 @@ def new_shadow():
     return dict(page=0, lmin=0, lmax=0, lmax_w=4, size=0, count=0, rid=0)       # lmax_w: the data width (1, 2 or 4) of the Logical Maximum item in force (C2-3)
 
 
-def select(d, coll, mps, scratch=None, clear=True):
-    """OP-5.2 pass 1 for the coll-th joystick collection. returns (verdict, info).
-    info: iface (True: the refusal is DESCRIPTOR-LEVEL, ends the interface), ncoll, app, cands [(rid, refusal|None, bits, length)], span, its, bad_rid (MULTIPKT: the lowest Report ID whose report is longer than mps)."""
-    info = {"ncoll": 0, "app": None, "cands": [], "span": None, "iface": False, "bad_rid": 0}
+def select(d, mps, scratch=None, clear=True):
+    """OP-5.2 pass 1 for the FIRST joystick collection (revision 5). returns (verdict, info).
+    info: ncoll, app, cands [(rid, refusal|None, bits, length)], span, its, bad_rid (MULTIPKT: the lowest Report ID whose report is longer than mps)."""
+    info = {"ncoll": 0, "app": None, "cands": [], "span": None, "bad_rid": 0}
 
-    def desc_refuse(v):                                                    # descriptor-level syntax refusal: nothing counted, nothing selected
-        info.update(iface=True, ncoll=0, app=None, cands=[])
+    def desc_refuse(v):                                                    # a refusal of the descriptor as a whole: pass 1 stops, nothing counted (the record prints 0/0 and app none)
+        info.update(ncoll=0, app=None, cands=[])
         return v, info
     if len(d) > OP_DESC_MAX:
         return desc_refuse("long")
@@ -225,7 +224,7 @@ def select(d, coll, mps, scratch=None, clear=True):
     rep = scratch if scratch is not None else [0] * 256                    # Report ID -> Input bits, EVERY Input item of the descriptor, clamped at REP_CLAMP (C2-2)
     if clear:
         rep[:] = [0] * 256
-    cref = None                                                            # the first COLLECTION-LEVEL refusal raised inside the selected collection (scan order)
+    cref = None                                                            # the first refusal raised inside the selected collection (scan order)
     ext_first, ext_diff = None, False                                      # the pending 4-byte Usages' pages since the last Main item: the first page, and whether two differ (C2-1)
     for idx, (pos, t, tag, sc, data) in enumerate(its):
         if t == 1:
@@ -286,7 +285,7 @@ def select(d, coll, mps, scratch=None, clear=True):
                     if first_top is None:
                         first_top = usage
                     if usage[0] == 1 and usage[1] in (4, 5):
-                        if jcount == coll:
+                        if jcount == 0:                                    # the FIRST joystick or gamepad collection is the selected one; the others only count (Domanda 7 b)
                             in_sel, sel_start = True, idx
                             info["app"] = usage
                         jcount += 1
@@ -321,7 +320,7 @@ def select(d, coll, mps, scratch=None, clear=True):
                 else:
                     outside_ids.add(r)
             first_usage, delim_seen, ext_first, ext_diff = None, False, None, False
-    # ---- end of pass 1: the DESCRIPTOR-LEVEL checks, in this order (the first that fires is the verdict, whatever collection was asked for)
+    # ---- end of pass 1: the checks of the descriptor as a whole, in this order (the first that fires is the verdict)
     if depth != 0 or delim:
         return desc_refuse("malformed")
     if rid0_input and any_rid:
@@ -329,13 +328,13 @@ def select(d, coll, mps, scratch=None, clear=True):
     info["ncoll"] = jcount                                                 # the scan completed: ncoll, app and the candidates are known from here on
     info["first_top"] = first_top
     bad = [r for r, bits in enumerate(rep) if bits and (1 if r else 0) + (bits + 7) // 8 > mps]
-    if jcount > 0 and coll < jcount and bad:                               # C2-2: a report of the descriptor longer than one packet, whatever its collection or ID
-        info.update(iface=True, bad_rid=bad[0], cands=[[c[0], c[1], rep[c[0]], 0] for c in cands] if cands else [])
+    if jcount > 0 and bad:                                                 # C2-2: a report of the descriptor longer than one packet, whatever its collection or ID
+        info.update(bad_rid=bad[0], cands=[[c[0], c[1], rep[c[0]], 0] for c in cands] if cands else [])
         return "multipkt", info
-    if jcount == 0 or coll >= jcount:
+    if jcount == 0:
         info["app"] = first_top
         return "notjoy", info
-    # ---- COLLECTION-LEVEL results
+    # ---- the results that concern the selected collection
     if cref:
         return cref, info                                                  # cands stays [] (cand=0) for a refusal raised during the scan
     if not cands:
@@ -344,11 +343,11 @@ def select(d, coll, mps, scratch=None, clear=True):
     for r, ref in cands:
         if (r == 0 and outside_noid) or (r != 0 and r in outside_ids):
             info["cands"] = []
-            return "malformed", info                                       # two top-level collections share a report
+            return "malformed", info                                       # the selected collection shares a report with another top-level collection
         bits = rep[r]
         length = (1 if r else 0) + (bits + 7) // 8
         if ref is None and length > min(mps, COPY_MAX):
-            ref = "multipkt"                                               # the 64-byte copy bound (OP-7.3 (b)); longer than mps is descriptor-level above
+            ref = "multipkt"                                               # the 64-byte copy bound (OP-7.3 (b)); longer than mps is refused above
         out.append((r, ref, bits, length))
     info["span"] = (sel_start, sel_end)
     info["its"] = its
@@ -357,7 +356,7 @@ def select(d, coll, mps, scratch=None, clear=True):
 
 
 def project(info, d, c):
-    """OP-5.3 pass 2 for candidate c. returns the projection bytes, or None when it exceeds PROJ_CAP (collection-level LONG)."""
+    """OP-5.3 pass 2 for candidate c. returns the projection bytes, or None when it exceeds PROJ_CAP (LONG)."""
     its = info["its"]
     a, b = info["span"]
     g = new_shadow()
@@ -428,55 +427,41 @@ def project(info, d, c):
 
 
 def predict(d, mps=COPY_MAX):
-    """list of per-collection results {coll, verdict, app, rid, ncand, plen, f, ncoll, iface}: the PADCLS fields of every verdict are those of SPEC OP-11.1's table (revision 3, C2-5)."""
-    res = []
-    sc = [0] * 256                                                         # ONE table for all the calls of the interface, zeroed at each entry (C3-2)
-    v, info = select(d, 0, mps, sc)
+    """the ONE per-interface result {coll, verdict, app, rid, ncand, plen, f, ncoll}, in a list of one (the shape of the earlier revisions): the PADCLS fields of every verdict are those of SPEC OP-11.1's table.
+    Revision 5: no loop over collections and no budget (at most 4 candidates, so at most 4 projections and 4 walks, OP-10.3)."""
+    sc = [0] * 256                                                         # the report-length table of the caller's scratch, zeroed at the entry of the call (C3-2)
+    v, info = select(d, mps, sc)
     ncoll = info["ncoll"]
-
-    def rec(k, v, info, **kw):
-        r = {"coll": k, "verdict": v, "app": info.get("app"), "rid": 0, "ncand": len(info.get("cands", [])), "plen": 0, "f": 0, "ncoll": ncoll, "iface": info.get("iface", False)}
-        r.update(kw)
-        return r
-    walks = 0                                                              # projections made for this interface: the budget of OP-10.3 (C2-6)
-    for k in range(min(max(ncoll, 1), OP_COLL_MAX)):
-        if k:
-            v, info = select(d, k, mps, sc)
-        if v != "ok":
-            res.append(rec(k, v, info, rid=info.get("bad_rid", 0) if v == "multipkt" and info["iface"] else 0))
-            if info["iface"]:
-                break                                                      # the loop of OP-6.2 stops at a descriptor-level refusal
+    r = {"coll": 0, "verdict": v, "app": info.get("app"), "rid": 0, "ncand": len(info.get("cands", [])), "plen": 0, "f": 0, "ncoll": ncoll}
+    if v != "ok":
+        r["rid"] = info.get("bad_rid", 0) if v == "multipkt" else 0
+        return [r]
+    first_ref, win = None, None
+    for (rid, ref, bits, length) in info["cands"]:
+        if ref is not None:
+            first_ref = first_ref or (ref, rid)
             continue
-        first_ref, win = None, None
-        for (rid, ref, bits, length) in info["cands"]:
-            if ref is not None:
-                first_ref = first_ref or (ref, rid)
-                continue
-            if walks == OP_WALK_MAX:                                       # the budget is spent: this candidate is neither projected nor walked
-                first_ref = first_ref or ("long", rid)
-                continue
-            walks += 1
-            proj = project(info, d, rid)
-            if proj is None:
-                first_ref = first_ref or ("long", rid)
-                continue
-            m = walk(proj)
-            if m["ok"]:
-                win = (rid, proj, m)
-                break
-        if win:
-            res.append(rec(k, "driven", info, rid=win[0], plen=len(win[1]), f=fmask(win[2]), map=win[2]))
-        elif first_ref:
-            res.append(rec(k, first_ref[0], info, rid=first_ref[1]))
-        else:
-            res.append(rec(k, "struct", info))
-    return res
+        proj = project(info, d, rid)
+        if proj is None:
+            first_ref = first_ref or ("long", rid)
+            continue
+        m = walk(proj)
+        if m["ok"]:
+            win = (rid, proj, m)
+            break
+    if win:
+        r.update(verdict="driven", rid=win[0], plen=len(win[1]), f=fmask(win[2]), map=win[2])
+    elif first_ref:
+        r.update(verdict=first_ref[0], rid=first_ref[1])
+    else:
+        r.update(verdict="struct")
+    return [r]
 
 
 def pad_line(slot, ifn, r, srclen, mps):
     app = "none" if r["app"] is None else "%x:%s" % (r["app"][0], "-" if r["app"][1] is None else "%x" % r["app"][1])
     return ("[USBH] padcls slot=%d if=%d coll=%d/%d verdict=%s app=%s rid=%d cand=%d extra=%d len=%d/%d mps=%d f=0x%02x"
-            % (slot, ifn, r["coll"], r["ncoll"], r["verdict"], app, r["rid"], r["ncand"], max(0, r["ncoll"] - OP_COLL_MAX), srclen, r["plen"], mps, r["f"]))
+            % (slot, ifn, r["coll"], r["ncoll"], r["verdict"], app, r["rid"], r["ncand"], max(0, r["ncoll"] - 1), srclen, r["plen"], mps, r["f"]))
 
 
 # ------------------------------------------------------------------ the report
@@ -602,7 +587,7 @@ def selftest():
     assert r["plen"] == 25 + (123 - 4), r["plen"]                                  # snapshot 5 x 5 bytes + every item from the Collection item (hand-derived)
     assert len(CPRO) == 123 and sum(CPRO) == 0x1CB7
     assert walk(CPRO)["hat"]["off"] == 16 and walk(CPRO)["b"][0]["off"] == 0       # R0574's map, hand-decoded (MJ-7.8): the bare walk
-    assert project(select(CPRO, 0, 64)[1], CPRO, 0) and walk(project(select(CPRO, 0, 64)[1], CPRO, 0))["hat"]["off"] == 16   # identity property
+    assert project(select(CPRO, 64)[1], CPRO, 0) and walk(project(select(CPRO, 64)[1], CPRO, 0))["hat"]["off"] == 16   # identity property
     assert v1(MOUSE)["verdict"] == "notjoy" and walk(MOUSE)["ok"]                  # W1: the bare walk accepts the mouse
     r = v1(D1)
     assert r["verdict"] == "driven" and r["plen"] == 25 + (len(D1) - 4) - 1 - 1 + 25, r      # D.1 has a Push and a Pop: its own case (N-8)
@@ -643,9 +628,10 @@ def selftest():
     assert v1(H("05 01 09 05 A1 01 85 01 75 08 95 04 81 02 81 02 C0")) ["verdict"] != "driven"
     # 8. more than 16 usages: silently dropped as on the Pico (no USAGEQ): STRUCT here (no hat/XY inside the queue), not a refusal
     assert v1(H("05 01 09 05 A1 01 " + "09 30 " * 17 + "75 08 95 11 81 02 C0"))["verdict"] == "struct"
-    # 9. several collections of one interface (OP-6.7) and the shared-report rule
+    # 9. several collections of one interface (revision 5, Domanda 7 b): ONE record, the FIRST collection driven, the others counted in `extra`; and the shared-report rule
     rs = predict(TWOCOLL, 64)
-    assert [(x["coll"], x["verdict"], x["rid"]) for x in rs] == [(0, "driven", 1), (1, "driven", 2)], rs
+    assert [(x["coll"], x["ncoll"], x["verdict"], x["rid"]) for x in rs] == [(0, 2, "driven", 1)], rs
+    assert pad_line(1, 1, rs[0], len(TWOCOLL), 64).split(" cand=")[1].startswith("1 extra=1 "), pad_line(1, 1, rs[0], len(TWOCOLL), 64)
     assert predict(SAMEID, 64)[0]["verdict"] == "malformed"
     # 10. the adversarial descriptors (C-8): refused before any walk
     timea = H("05 01 09 05 A1 01") + H("75 01 95 FF 81 02") * ((1023 - 7) // 6) + b"\xC0"
@@ -707,12 +693,16 @@ def selftest():
     assert v1(MOUSE)["verdict"] == "notjoy"                                                                                        # (a descriptor with no Report ID at all is untouched)
     G = H("05 01 09 05 A1 01 85 01 1B 01 00 09 00 2B 02 00 09 00 " + GPT + " 75 01 95 02 81 02 C0") + H("05 01 09 04 A1 01 85 02 " + GPT + " " + BT2 + " C0")
     r = predict(G, 64)
-    assert [(x["coll"], x["ncoll"], x["verdict"], x["rid"], x["ncand"], x["plen"], x["f"]) for x in r] == [(0, 2, "extusage", 0, 0, 0, 0), (1, 2, "driven", 2, 1, 72, 0x19)], r   # C2-5 probe G
+    assert [(x["coll"], x["ncoll"], x["verdict"], x["rid"], x["ncand"], x["plen"], x["f"]) for x in r] == [(0, 2, "extusage", 0, 0, 0, 0)], r   # probe G under Domanda 7 b: the first collection refused, the second NOT tried (counted)
+    GR = H("05 01 09 04 A1 01 85 02 " + GPT + " " + BT2 + " C0 ") + H("05 01 09 05 A1 01 85 01 1B 01 00 09 00 2B 02 00 09 00 " + GPT + " 75 01 95 02 81 02 C0")
+    assert [(x["coll"], x["ncoll"], x["verdict"], x["rid"], x["f"]) for x in predict(GR, 64)] == [(0, 2, "driven", 2, 0x19)]               # probe G reversed: the first is good, the refused second is only counted
     GU = H("05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 02 " + GPT + " " + BT2)
     r = predict(GU, 64)
     assert len(r) == 1 and (r[0]["verdict"], r[0]["coll"], r[0]["ncoll"], r[0]["app"], r[0]["ncand"]) == ("malformed", 0, 0, None, 0), r   # C2-5: a descriptor-level fault ends the interface, ONE record
     GS = H("05 01 09 05 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0")
-    assert [(x["coll"], x["verdict"]) for x in predict(GS, 64)] == [(0, "malformed"), (1, "malformed"), (2, "driven")]          # C2-5: the shared report is collection-level
+    assert [(x["coll"], x["verdict"]) for x in predict(GS, 64)] == [(0, "malformed")]                                            # the shared report: collection 0 shares ID 1 with collection 1 (the third is only counted)
+    GS2 = H("05 01 09 05 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0")
+    assert [(x["coll"], x["verdict"], x["rid"]) for x in predict(GS2, 64)] == [(0, "driven", 1)]                                  # a shared report BETWEEN the others does not touch collection 0
     r = predict(GP1 + VEND(100), 64)[0]
     assert pad_line(1, 1, r, 74, 64) == "[USBH] padcls slot=1 if=1 coll=0/1 verdict=multipkt app=1:5 rid=2 cand=1 extra=0 len=74/0 mps=64 f=0x00"     # the fields after a refusal, OP-11.1's table
     dh = b""
@@ -722,9 +712,10 @@ def selftest():
             dh += bytes([0x85, 4 * k + j + 1]) + H("95 FC 81 03 81 03")
         dh += b"\xC0"
     r = predict(dh, 64)
-    assert [x["verdict"] for x in r] == ["struct", "struct"] + ["long"] * 6 and len(r) == 8, [x["verdict"] for x in r]            # C2-6 probe H: the budget of 8 projections per interface
+    assert [(x["verdict"], x["ncoll"], x["ncand"]) for x in r] == [("struct", 8, 4)], r                                           # probe H's shape under Domanda 7 b: collection 0 only, at most 4 projections and 4 walks, 7 collections counted
+    assert pad_line(1, 1, r[0], len(dh), 64).split(" cand=")[1].startswith("4 extra=7 "), pad_line(1, 1, r[0], len(dh), 64)
     r = predict(TWOCOLL, 64)
-    assert [x["verdict"] for x in r] == ["driven", "driven"]                                                                       # the budget leaves ordinary interfaces alone
+    assert [x["verdict"] for x in r] == ["driven"]
     E = H("05 01 09 05 A1 01 A9 01 09 01 09 02 A9 00 A1 00 " + GPT + " " + BT2 + " C0 C0")
     assert v1(E)["verdict"] == "driven"                                                    # C2-8 b: a Delimiter set before a Physical collection is not refused (HID l.2135)
     assert v1(H("A9 01 09 05 09 04 A9 00 05 01 A1 01 " + GPT + " " + BT2 + " C0"))["verdict"] == "malformed"       # ... one before an Application collection is
@@ -750,13 +741,13 @@ def selftest():
     assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 26 FF FF 75 20 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 65535  # Report Size >= 32 always fits
     r = v1(H("05 01 A1 01 C0"))                                                                               # N3-3: no Usage item on the collection: app=1:ffff
     assert r["verdict"] == "notjoy" and pad_line(1, 1, r, 5, 64).split(" app=")[1].split()[0] == "1:ffff", r
-    # C3-2: one scratch carried across calls (the real storage holds the previous projection); the clear is what makes the second call independent
+    # C3-2: one scratch carried from interface to interface (the real storage holds the previous interface's projection); the clear at the entry of the call is what makes the next call independent
     GA = H("05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 02 " + GPT + " " + BT2 + " C0")
     sc = [0] * 256
     sc[:] = [0xFFFF] * 256                                                                                   # a projection's bytes left in the buffer
-    assert select(GA, 1, 64, sc)[0] == "ok" and select(GA, 0, 64, sc)[0] == "ok"                              # cleared at entry: call k >= 1 sees only this descriptor
+    assert select(GA, 64, sc)[0] == "ok"                                                                     # cleared at entry: the call sees only this descriptor
     sc[:] = [0xFFFF] * 256
-    assert select(GA, 1, 64, sc, clear=False)[0] == "multipkt"                                               # the mutant "table not cleared": a spurious descriptor-level MULTIPKT
+    assert select(GA, 64, sc, clear=False)[0] == "multipkt"                                                  # the mutant "table not cleared": a spurious descriptor-level MULTIPKT
     print("selftest OK (fixtures only: nothing here is a reading of the receiver)")
 
 

@@ -1,0 +1,1 @@
+selftest OK (fixtures only: nothing here is a reading of the receiver)
