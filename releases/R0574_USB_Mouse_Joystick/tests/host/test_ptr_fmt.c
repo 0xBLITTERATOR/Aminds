@@ -20,6 +20,16 @@
 #include "test_usb0_boot.c"
 #undef main
 
+/* the chipset accessors the linked worker range needs (as test_ptr_ptt.c's, the same host stubs) */
+uint32_t usbh_hw_rd32(uint64_t pa) { (void)pa; return 0u; }
+void usbh_hw_wr32(uint64_t pa, uint32_t v) { (void)pa; (void)v; }
+uint64_t usbh_hw_now(void) { return 1000u; }
+uint64_t usbh_hw_freq(void) { return 1000000u; }
+void usbh_hw_clean(const volatile void *p, uint32_t n) { (void)p; (void)n; }
+void usbh_hw_civac(const volatile void *p, uint32_t n) { (void)p; (void)n; }
+int usbh_hw_dma_ok(uint64_t pa, uint64_t len) { (void)pa; (void)len; return 1; }
+uint64_t usbh_hw_pa(const volatile void *p) { return (uint64_t)(uintptr_t)p; }
+
 static void rec(uint8_t type, uint8_t slot, uint16_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 {
     uint32_t h = g_usb_cells.logw.head;

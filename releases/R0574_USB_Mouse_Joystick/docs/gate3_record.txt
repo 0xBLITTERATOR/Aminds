@@ -1,20 +1,98 @@
-R0574 GATE 3 RECORD (Native USB Input P5: the USB mouse and joystick) - IN PROGRESS, STOPPED AT STEP 1 (2026-11-29)
-=====================================================================================================================
-Gate 3 runs on Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 model decision (rule 10): no deviation. Written as .txt. Nothing was run on a board.
+R0574 GATE 3 RECORD (Native USB Input P5: the USB mouse and joystick, behind AMINDS_USB_PTR, off by default)
+=======================================================================================================
+Gate 3 ran on Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (rule 10): no deviation. The coordinating session was this one; Sonnet forks wrote the ADR placement, the tests, the reader, the code, the ELF
+checks, the mutants and the images from the ratified texts (the decisions below are the coordinating session's). Written as .txt. Paths relative to releases/R0574_USB_Mouse_Joystick/ unless src/, tests/, tools/, docs/adr/.
+Nothing was run on a board; the sitting S3b is his alone.
 
-1. THE CUT (step 1)
-  - main (770167b9, R0573 FROZEN, merge b7e27f4c) merged INTO r0574-gate0 (rule 4): merge f3ff88b2, no conflict. Base for src/ = main's src/ (R0573's frozen code in).
-  - R0573's frozen code re-read against the ratified texts: the wire g_usb_cells (kbw 512-byte ring, kbr, kbt), kbd_input.c (wire body, 16 bytes a call, g_wire_live), usb_worker, usb_kbd.c, am_input_bridge
-    (SEQ gap rule: release_all plus clear_pointing), kbd_input.c sink_reset, main.c (am_pointing_model_init once, at ks_on_start; a guest reset does not clear the pointing model).
+1. THE CUT (step 1) AND THE RE-BASE NOTES
+  main 770167b9 (R0573 FROZEN, merge b7e27f4c) merged INTO r0574-gate0 (rule 4): merge f3ff88b2, no conflict. Base B for src/ = f3ff88b2. The re-reading of R0573 AS FROZEN against the ratified texts found ONE
+  ratified-text conflict (N-2: the ring undrained before kbd_input_init, g_wire_live, kbd_input.c:147,163,251) and the dated notes N-1 (facts changed: the shipped image and rollback are kernel8-r0572-shipped;
+  the cck base is R0572's F Spooky image; R0573 needed a declared frozen-view patch; the reader must follow the guest's resets). Sequence: STOP at step 1 (commits 9fb2d5be, 74a7f5d5), his answer to N-2
+  "a: riserva 10 byte (Recommended)", N-3 drafted (9b652a0b: spec section 21, docs/gate3/n3_reserve_note.txt), N-3 RATIFIED 2026-11-29 "a: ratifico (Recommended)" (92e87c7a; docs/gate3/risposte.md verbatim).
+  N-3: the floor and the repeat need free >= 15 (5 + a reserve of 10); the ring stalls at 12 free bytes before kbd_input_init, room for TWO edge groups; the bound, honestly: the reserve covers the floor and the
+  repeat only (a pad SW_STATE, a keyboard group, a third edge group can still take it: note section 3), the exceeded case is a FAIL (IP4, FP35).
+  ADR placement (c332ffc1, docs/gate3/place_adrs.py.txt): ADR-0090 A4, ADR-0093 A1 appended with the N-3 annotation, 496 inserted lines, 0 deleted, dated notes in ADR-0034, 0075, 0079, the packet contract (W9).
 
-2. DATED NOTES AND THE CONFLICT (specs/usb_mouse_joystick.md section 21, N-1 and N-2)
-  N-2 is the stop-worthy one. R0573's lesson 1 (a wire read before its consumer's init) has a MIRROR image for P5: the producer fills a wire that nobody drains. Before kbd_input_init core 0 reads nothing;
-  the mouse floor (125 frames a second, 5 bytes) fills the 512-byte ring in about 0.8 s after the mouse's mount; the keyboard's and the pad's attach frames are edge groups with no room test and can be
-  DROPPED with their SEQ spent; a dropped pad attach leaves the joystick dead until a replug. S2b timing puts the pad's mount at about the same instant as the ring's filling.
-  R0573's lesson 2 (the reader must follow the guest's resets): read_s3b.py takes the boot's length as the sum of the status-window segments between "MACHINE TIME REWOUND (reset)" lines. A guest reset
-  does not clear the pointing model (main.c am_pointing_model_init runs once), so the pad's and the mouse's attach state survives the sitting's Ctrl-Amiga-Amiga: no change of text.
-  OPTIONS (his; none applied):
-   a  the floor and the repeat need free >= 15 instead of 5 (5 for itself, 10 reserved for two edge groups), deferred otherwise: changes MJ-8.5 (c), (d) and ADR-0093 A1's numbers; no new cell. (Recommended)
-   b  core 0 publishes a "live" word (a new field of ptt, stored by kbd_input_init) and the mouse tick emits nothing until it reads it: a new cross-core cell write, more text.
-   c  leave the text as ratified: the reader shows the drop (pd_drop FAIL) and a failed boot costs a sitting.
-  No code is written until he answers.
+2. THE TESTS FIRST AND THEIR FAILING RUNS ON THE BASE (commits c4eaaa4d, a163d10b, before any src/ change)
+  Set A (tests/host/): T-PADREP 103 checks, T-MOUSE 90, T-PTT 143 (usbh_named clause 43), T-WIRE-P 66, T-CELLS-P 63 (the N-3 boundary at free 22,17,15,14,12,7,2). Set B: T-PTR 69 scenarios (781 checks;
+  T-PTR-PRE A-G and the three device orders), 128 tag checks; R0574-owned fakes (fake_p.h, fake_xhc_p.c, fake_hub_p.c, fake_dev_p.c). Failing runs on the base: docs/gate3/base_fail/ (genuine base: the four code-dependent
+  tests and T-PTR do not build, 329 errors on T-PTR; with the spec's declarations shimmed in and no glue: 0 of 69 scenarios pass, 509 of 768 checks hold). T-PADREP and T-MOUSE test unedited units: they PASS on the
+  base by construction (said so), and a flipped typed vector kills each. T-PTR-PRE with the reserve forced back to 5 (-DPTR_TIMED_NEED_TEST=5) reads the defect N-2 names: docs/gate3/base_fail/t_ptr_reserve5.txt
+  (54 of 69 pass; pre_a drops both attach frames, free 2 instead of 12).
+
+3. THE CODE (commits 5c039ca0, 54b661d9 and the enum commit; every added line under AM_CORES_USB_PTR or inside if(AMINDS_USB_PTR); git diff 74a7f5d5..HEAD -U0 -- src shows 0 removed lines)
+  New src/hal/rpi4/usb_ptr.c; edits usb_cells.h (ptt at 10,368, stat pt[29], block 10,496), usb_host.h, usb_kbd.c (the publisher extern returning usbh_pub_t, usbh_kbd_free, usbh_kbd_stage_guard; R0573's body in #else),
+  usb_enum.c (+153 lines: E18 for {3,1,2}, usbh_named, the named skip, the pad classification, the dump), usb_worker.c, usb_boot.c, src/hal/rpi4/CMakeLists.txt (option, R0574-1, banner token). main.c: NO edit
+  (usb0_read_stat copies the kb words one by one, the pt loop was added there, usb0_kbst holds the whole snapshot). Readings (MJ-18.3): sizeof(am_pad_map_t) 48; sizeof(usbh_state_t) 10,112 (mod 128 = 0);
+  usb_cells_t 10,496; usb_stat_t 384. Host results: all 10 r0574_* tests PASS; R0573's T-KBD and T-CELLS re-run on the candidate (T-KBD-R pass; T-CELLS-R 257 of 257 via a build-time generated copy that restores the
+  publisher's call shape, the foreseen N-6 wrapper: R0573's file untouched, every keyboard assertion verbatim).
+  DATED NOTES / DEVIATIONS (for his ratification with the record): (1) T-CELLS-R is the generated copy (above); (2) five test faults fixed in tests/host/TEST_FIXES.txt, no expectation weakened; (3) the rdesc line
+  carries t= (every record's printer adds it; MJ-9.1's sample omits it; the reader accepts both); (4) usbh_pipe_arm also refuses a pk == 2 pipe when pd_map == 2 (MJ-7.11: the arm sites call it unconditionally);
+  (5) usbh_named also requires the pad not disabled (MJ-4.5); (6) usbh_kbd_hold_poll skips pk != 0 pipes (one continue); (7) the J_EPRESET and disarm paths index the pipe with C.pref & 1u as R0573's code does
+  (R-USB-EPRESET-IDX, R0573's recorded limitation, not P5's). One warning class on the candidate build: 6 -Wstringop-overflow in freestanding.c and am_sha256.c (none in R0574 code).
+
+4. T-ID (AT-2; tests/host/build_identity_r0574.sh; docs/gate3/identity_record.txt, identity_record_run1.txt)
+  B = f3ff88b2, R = the head, AMINDS_USB_PTR OFF: the SEVEN images (F, H, bootstrap, R0567 probe, core-0 probe, USB-host, and R0573's keyboard image F+HOST+KBD) kernel8.img and ELF cmp-identical at B and R, 7 of 7.
+  I1: F's kernel8.img (991,356 B, sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd) equals kernel8-r0572-shipped.img, cmp-identical. nm: no usbh_ptr_, ptt, am_mouse_report_ or am_pad_report_
+  symbol in any ELF; the matched set equals B's (ks_kbrst_prime); the keyboard image holds its 13 usbh_kbd_ symbols as at B. 64 [PASS], 0 [FAIL]. Run 1 failed in the script only (the frozen-view row cleared the wrong
+  layer for B): kept as identity_record_run1.txt, fixed, re-run at the final src.
+
+5. RULE L, STRUCTURE, HOT LOOP (AT-3; docs/gate3/cck_structure_verify.txt, hotloop_r0574.txt, cck_image_sha256.txt)
+  check_cck_structure.sh --verify: PASS (SAME: SC1 and every SC2, SC3). Strict base (R0572 F Spooky, drives ON) against the candidate F+HOST+KBD+PTR, R0573's keyboard image and the host-only image: DIFFERS with IDENTICAL
+  figures in all three (SC1 enter_one_cck.part.0 3128 to 2800 instructions; SC2 am_bus_instruction_boundary.constprop.0 1 of 144; bus_den_hand_over.lto_priv.0 18 of 228): the drives, as R0573 section 7; against a drives-OFF
+  control (B's F built with -DAMINDS_EXT_DRIVES=OFF): SAME for all three. R0573's keyboard image against the candidate: SAME at SC1, SC2, SC3 (what the pointing glue adds to core 0's per-line code: nothing, AT-3's
+  expected reading). Hot loop: candidate 1,077,956 B against the keyboard image 1,061,276 B; every enter_one_cck symbol and its callers the same size and line count; kbd_input_poll 2,428 B, 611 lines in both; two masked-differing
+  lines per symbol (objdump headers). Boot 1's rule-L row is a criterion regardless.
+
+6. THE ELF CHECKS, THE FROZEN CHECKS AMENDED WHERE THEY LIVE (AT-4; docs/gate3/at4_record.txt, docs/gate3/at4/*.out; commits c60fad8b, 9e240ca6)
+  On the candidate ELF: check_rpi4_boot_image 41 PASS (the keyboard image 41); check_usb_worker U1-U12, K1-K8, X1-X3 23 PASS (candidate and keyboard image); --selftest 19 of 19, 50 of 50 (R0573 fixture unchanged), 72 of 72
+  (new pointing fixture and the candidate ELF); check_kbd_names 2 PASS + selftest 13 of 13; check_kbd_drain 5 + 17 of 17; check_ptr_elf names and drain 2 + 13 of 13 / 5 + 17 of 17; check_den_worker 8 PASS 1 FAIL (the
+  CARRIED F-1, identical on the default F image); check_flip_worker 11; check_cores_board_structure 10; check_usbh_structure --elf 7; check_usbh_refusals 15 of 15 (R0574-1 fires); check_usbhid_move 8 + selftest (3 new
+  mutants); frozen-view readers 30 / 19 / 10 / 7; check_usbp_structure 7, check_usbh_structure (a) 6; check_uart_overrun 12; check_input_integration 10; check_component_observation 23; mutate_default_flip 76 of 76; mutate_smp_bar
+  84 of 85 (M37, the survivor he accepted at R0541 Gate 5). Readings: K2 literals feed 3, floor 1; K3 exactly five addresses; deepest K8 chain 832 B (the keyboard's). Amended by name: tests/usb_worker_scan.py and
+  check_usb_worker.sh (A4.2 lists, 22 pointing mutants MK1e-MK8e), kbd_elf_checks.py, check_usbhid_move.sh M5 and M6, check_usbh_refusals.sh, check_rpi4_driver_syntax.sh, the frozen view's EIGHTEENTH layer
+  R0574_DECLARED (patch, pin 58499c54...a55e, recut_declared_r0574.sh), CD1, CD7, F3, check_usbp_structure, check_usbh_structure, the two mutation runners' declared-directory copy.
+  SURPRISES (dated notes S1-S9 in at4_record.txt): S1 MJ-11.1's "no declared patch" held for the C files but NOT for the board CMakeLists (fixed with the eighteenth layer as R0573 did); S2 U10 failed on usbh_worker_step
+  (an adrp in an out-of-line block: the resolver follows one unconditional backward branch; R0568 and R0573 fixtures read identically); S3 MK8d and MK8e fail {K1, K8}, not {K8} (usbh_ptr_report and usbh_ptr_hold_poll both reach
+  usbh_dead): the true sets declared, MK8d2 added; S4 am_pad_quirk_cpro is not linked, MK1f plants a symbolic bl.
+
+7. THE MUTANTS (AT-6; tests/host/mutate_usbptr.sh; docs/gate3/mutants_run1.txt, mutants_run2.txt)
+  116 mutants (MJ-13.2's list, N-3's R1-R8, and mutants from reading the code): 104 KILLED, 12 ARGUED, 0 vacuous. Run 1: 92 killed, 18 survivors, 4 vacuous (-Werror in the mutant: repaired). Test strengthenings (tests
+  only): the named device never enters the learned list; the arm test per kind; two mouse interfaces (pt_lost, the slot fed only by hold_poll); the arm sites at E16, J_EPRESET and CC_MISSED (a Missed Service Error added to
+  R0574's own copy of the fake xHCI, which R0573 could only argue). Argued survivors: P24a/P24b (the copy bounds 8 and 64 unreachable), P35b, P39b, Q05, Q07, Q10, Q20, Q21 (twin guards, killed together by Q57/Q58), Q32,
+  Q33, Q52. The runner exits 1 while an argued survivor lives (registered DISABLED as R0568's, R0572's, R0573's are).
+
+8. THE READER (AT-5; tests/target/read_s3b.py, inject_s3b.py, FORMAT_NOTES.txt; docs/gate3/s3b_injections.txt) and the reader against the REAL printer (tests/host/test_ptr_fmt.c + check_reader_fmt.py, ctest r0574_reader_fmt)
+  Written from the spec's criteria and the formats; 128 injections, 128 classified as declared, 0 wrong: 23 failure modes injected in a log (FP1-4, 7, 8, 10-12, 14-16, 19-22, 24, 26, 27, 30, 33-35), 6 NOT SEPARABLE declared
+  (FP5, FP6, FP9, FP18, FP28, FP29), 6 test-borne (FP13, 17, 23, 25, 31, 32); the false-FAIL guards (snapshot skew, floor rate, lost/defer rows, the pre-init first line with pt_defer > 0 and held pipes PASS, pd_drop 1
+  FAIL by IP4, the dead pad FAIL), the guest's resets (one, two, three PASS; a log truly shorter than two minutes INVALID: R0573's lesson 2) and 400 random good logs PASS. Reader-vs-printer: every printed value of the
+  status line (" kb:", " pt:", " pd:"), the hub/port/dev/hid records (rd=named, rdlen), the rdesc dump, the notes and dead why=ptr parses; no mismatch. Spec ambiguities the reader met (none conflicts with ratified
+  text; the reader applies the spec's stronger clause): FP11's "pt_defer 0 on the line" cannot hold under N-3 (the reader separates FP35 from FP11 by a drop on the FIRST status line); the cold-plug cross-check takes the first
+  dev record of EITHER identity as the device's first; HP3 is read as pd_rep > 0 (the epst record prints no length); boot 2 applies AT-8 (a 0x0738 device FAILs it); the sheet's step e leaves the joystick unplugged, so
+  pd_mount >= 2 (boot 1) is the row, not "attached at the end"; IP8 and IP10b are judged inside one status-window segment.
+
+9. THE IMAGES (docs/gate3/images_build.txt; tests/target/build_s3b_r0574.sh; /home/francesco/aminds-build/r0574-images/deliver/; NOT delivered, he delivers)
+  Built from 548fbd95 (git diff 548fbd95..HEAD over src/ and include/ is empty), each TWICE, kernel8.img and ELF cmp-identical:
+    kernel8-r0574-s3b-f  kernel8.img 1,077,956 B sha256 676878126c6cbbde39b2fd845768749d2d7a44a06569ea42dea6e5391e7f0091 (ELF 3471d4b6...e801; config.txt 9c303507dfa5745d98a304148cdbf6058964a75f6a8d03185bbac52c6187a7bc)
+    kernel8-r0574-s3b-p  kernel8.img 1,082,300 B sha256 83380356c2e37c48ad3393b43685d20dfcb4b4e79d93c6a56d6e44ff51eeb6fc (ELF 60116b70...7614; config.txt 83c58cb4632e6f66af43f330ae8ab5ca54710bdd81bcbe7add0128f06de4dec4)
+  Banner " usb-host=on usb-kbd=on usb-ptr=on" (boot 2 also core0-probe=on), no ext-drives token; check_rpi4_boot_image 41 PASS, check_usb_worker 23 PASS, T-DRAIN D1-D5 5 PASS, T-K-NAMES 2 PASS on both. The loading line
+  prints the diskette hash. (The cck scratch builds of section 5 carry their own sha256s, not these.)
+
+10. THE SITTING MATERIAL (docs/gate3/run_sheet_s3b.txt, Italian, his table form; template run_sheet_s3b.template.txt)
+  Boot 1 kernel8-r0574-s3b-f/ (r0574_s3b_f.log), boot 2 kernel8-r0574-s3b-p/ (r0574_s3b_p.log); rollback kernel8-r0572-shipped (NOT r0569: N-1); the expected-outcomes table decided beforehand; the Competition Pro
+  cold-plugged; the reader command (exact, run on a synthetic good log for both boots: PASS, exit 0). The sheet tells him the first status line shows the reserve working (pt_defer > 0, held pipes).
+
+11. VERIFY (AT-7)
+  BEFORE it, the 134 script steps of verify's chain that need no build tree were run one by one from the source dir (/home/francesco/aminds-build/r0574-steps/, docs/gate3/verify_steps.txt): 134 of 134 EXIT 0
+  (longest: R0541 mutate_cores 852 s, R0543 mutate_default_flip 568 s). Findings: R0574's own echo at root CMakeLists.txt:5576 had two semicolons (fixed, 8040b37f, b4786f3a); R0461's literals: none in R0574's lines;
+  check_move_matrix_derivation.py EXIT 0 from the source dir; the only function R0574 adds to usb_boot.c is static (check_flip_mbox M9 needs nothing). Shared scratch path /home/francesco/aminds-build/tmp/r0541_mutate was
+  used at the same time by R0575's verify (both passed).
+  FULL VERIFY: __VERIFY__
+
+12. REGISTER AND STATE
+  Rows opened or carried as the spec's section 17 (R-USB-PTR-CPI, R-USB-HATORIGIN, R-USB-CPRO-CAUSE, R-USB-PTR-MULTI, R-USB-PTR-DROP, R-USB-OTHERPAD, R-USB-KBD-STALL widened). R-USB-EPRESET-IDX (R0573's
+  finding) is met again by the J_EPRESET path (dated note 7, section 3). The state file's P5 row is updated (Gate 3 done on the host; S3b is his). R0574 is NOT frozen: the sitting is his.
+
+13. DEVIATIONS
+  1. Gate 3 ran with forks of the coordinating session; the code, decisions and this record are the coordinating session's.
+  2. The sitting plan's rollback (r0569) is replaced by r0572 (N-1). 3. The shipped image is untouched. 4. The images were built at 548fbd95; later commits changed documents and the root CMakeLists only.
