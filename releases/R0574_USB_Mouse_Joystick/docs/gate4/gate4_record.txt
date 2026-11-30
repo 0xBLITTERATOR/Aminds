@@ -1,0 +1,20 @@
+R0574 - Gate 4, registro della seduta S3b (2026-11-30 / 2026-12-01), sessione coordinatrice (Opus 5.5)
+=====================================================================================================
+LOG (suoi, root, mai copiati nel repository): logs/r0574_s3b_f.log sha256 0192039e01fa07bd08a61e5fa9aa8d26a554337830914ad15d00f999981ff6d6 (503 righe);
+logs/r0574_s3b_p.log sha256 3cee8443583bab00d8c578a7c93aa35dfe860311e2ca08ca7d0fe97162a0674f (482 righe). Immagini: kernel8-r0574-s3b-f f51bade9..., kernel8-r0574-s3b-p 0069c55c....
+LE SUE RISPOSTE: docs/gate4/risposte.md (testuali): 1-7 e 9-12 SI, 8 "N/A", velocita' "giusta", dischetti "Wb13_1.adf" e "Bubble Bobble.adf".
+PRIMA LETTURA (lettore di Gate 3, a8 si solo per prova): avvio 1 PASS, avvio 2 FAIL IP8 (1493 righe): il lettore misurava con il t= dell'Amiga; sull'immagine con la sonda ratio= va da 80 a 129.
+DOMANDE (docs/gate4/domande.md, controllate: question_check_1.md): D1 "a: correggo il lettore (Recommended)"; D2 "b: accetto senza".
+NOTA N-5 (spec sezione 21): 96014c42 (intervallo vero dal ratio=, HP8 diviso, a8 na), 9268f891 (condizioni della revisione 1), be83a2f1 (riga di stato mancante = INVALID), 496ec296 (un FAIL prima
+  dell'INVALID), 89326a4f (testo). Revisioni cieche strette (Opus): blind_review_n5.md, n5b, n5c, n5d, tutte PASS WITH CONDITIONS, condizioni applicate (response_n5.md); l'ultima solo di testo.
+  Mutanti: n5_mutants.txt. Selftest finale: 171 iniezioni, 0 sbagliate.
+LETTURA FINALE (docs/gate4/reading_n5.txt, il comando in testa): BOOT 1 PASS, BOOT 2 PASS, S3B VERDICT PASS. Coppie giudicate 3777 e 2701, 0 saltate; 0 righe "torn" in tutti e due i log.
+  HP1-HP5, HP7, HP9, HP8j CONFIRMED; HP6 informazione (drenaggio 2517,3 cicli a riga, contro 3091,05 dell'UART e 4341 della tastiera); HP8m NOT-REACHED (R-USB-PTR-UNPLUG-BOARD); HP10 NOT-REACHED.
+  Regola L: 9 finestre fino a "menu opened", nessuna sotto -5.000 us, throttled 0; dopo il menu (informazione) il peggiore -440 us. Velocita' del puntatore: giusta (informazione).
+RISCHI NOMINATI NUOVI: R-USB-PTR-UNPLUG-BOARD (il mouse staccato con un tasto premuto provato solo sul PC, per la parte del convertitore; sua "b: accetto senza");
+  R-S3B-READER-TORN (istantanee "torn" dense o seqlock bloccato possono lasciare poche coppie giudicate; preesistente; i log veri ne hanno 0).
+R0576 (dallo stesso log, rdesc_check.py): il ricevitore 3151:4011 if1 177 B e if2 20 B -> "notjoy" tutti e due; nessun 0738 (HP1 di R0576): nessuna domanda per R0576.
+VERIFY COMPLETO su un clone pulito di be83a2f1 (cmake -B build-verify; flock -x .timing.lock nice -n 19 cmake --build build-verify -j3 --target verify): VERIFY_EXIT=0, 35.790 [PASS]
+  (log /home/francesco/aminds-build/r0574-verify-n5c.log, sha256 3304f86a4ff00e00...). Da be83a2f1 alla testa 89326a4f cambiano solo read_s3b.py e documenti di release: git diff su src/, include/,
+  tools/ e CMakeLists.txt vuoto. Sulla testa: ctest r0574_reader_fmt (il lettore contro la stampa vera) PASS; --selftest 171/171. I due verify precedenti (96014c42, 9268f891) fermati perche' superati.
+L'IMMAGINE DI SERIE non cambia: F e' cmp-identica a kernel8-r0575-shipped.img (gate3_record sezione 15, identity_record_n4b.txt); il codice non e' cambiato da allora.
