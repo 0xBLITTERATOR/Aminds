@@ -7,7 +7,7 @@ CONTEXT PARAGRAPH
     D3 "a: un giocatore ora, due giocatori in una release dopo (Recommended)"; D4 "a: come oggi, i primi due pulsanti (Recommended)"). TRUE.
  2. "tutti i joystick comandano la seconda porta, sommati, il mouse resta alla prima": D3's consequence line in risposte.md; ports: include/aminds/am_pointing_model.h:65,75-76 (AM_PTR_PORT 0, AM_SW_PORT 1). TRUE.
  3. "ADR-0090 A5 e ADR-0093 A2": the letters: ADR-0090 has A1-A3 on main and A4 in R0574's text (R0574 docs/adr_0090_a4_draft.txt; placed in docs/adr/0090 on r0574-gate0 at line 2581); ADR-0093 has A1 (R0574 docs/adr_0093_a1_draft.txt;
-    docs/adr/0093 on r0574-gate0, line 325 annotation). A git grep for "ADR-0090 A5" and "ADR-0093 A2" on main and the r057* branches finds only R0576's own Gate 0 research (a guess). TRUE; correct only if R0574 lands first, stated in both drafts' headers.
+    docs/adr/0093 on r0574-gate0, the A1 text near line 541). A git grep for "ADR-0090 A5" and "ADR-0093 A2" on main and the r057* branches finds only R0576's own Gate 0 research (a guess). TRUE; correct only if R0574 lands first, stated in both drafts' headers.
  4. "vanno alla revisione cieca (Gate 2), poi le ratifichi tu": ADR-0034 A2.4 and Manifest 6.3 as R0574 used them (R0574 spec header line 5-6; CONCURRENT_RELEASE_PROTOCOL "Gate ordering for new-architecture ADRs"). TRUE.
  5. "Il ricevitore (3151:4011) ha due interfacce di cui non conosciamo ancora il contenuto": logs/r0573_s3a_f.log lines 186-188 (if0 rdlen=59, if1 rdlen=177 rdsum=0x271d, if2 rdlen=20 rdsum=0x6ba) and R0568's s2b_record.md: lengths and sums only; no rdesc record exists in any log
     (grep -a over /home/francesco/projects/Aminds/logs: no "rdesc"; no r0574* log yet). TRUE.
