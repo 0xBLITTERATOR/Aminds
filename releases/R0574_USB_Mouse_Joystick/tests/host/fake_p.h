@@ -112,6 +112,8 @@ typedef struct {
     int kreq_mouse;                 /* the kreq_* answers apply to the mouse kinds (DK_MOUSE, DK_MOUSE8) instead of the keyboards */
     int gen_rdlen;                  /* DK_GEN3's report descriptor length */
     uint64_t cnt_off;               /* added to the counter the worker reads (a start near the 64-bit wrap) */
+    /* R0574 N-4 (R-USB-EPRESET-IDX): a Transaction Error on ONE endpoint (ep_err_ep, the endpoint NUMBER 1..15) of this kind, ep_err_n times from ep_err_ms; the device is left at DATA1 as int_err_kind's */
+    int ep_err_kind, ep_err_ep, ep_err_n, ep_err_ms;
 } fu_scenario_t;
 
 /* R0573 (T-KBD) ---------------------------------------------------------------------------------------------------------------- */
@@ -120,6 +122,8 @@ typedef struct { uint8_t bytes[64]; int len; } fk_rep_t;   /* R0574: 64 bytes (t
 #define DK_MOUSE8 21                /* R0574: a LS boot mouse with an 8-byte interrupt endpoint (a 4- or 5-byte report fits; DK_MOUSE has mps 4, S2b #17) */
 #define DK_MOUSE2 23                /* R0574: a LS boot mouse with TWO boot mouse interfaces (3/1/2 both; endpoints 0x81, 0x82), R-USB-PTR-MULTI */
 #define DK_GEN3 22                  /* R0574: a FS device with ONE HID interface 3/0/0 whose report descriptor length is the scenario's gen_rdlen (the descriptor dump, MJ-9) */
+#define DK_MIXKP 24                 /* R0574 N-4: a FS device with FOUR HID interfaces 3/0/0, 3/0/0, 3/1/1, 3/1/2 (endpoints 0x81..0x84): the keyboard is pipe 2, the mouse pipe 3 */
+#define DK_MIXPK 25                 /* R0574 N-4: the same with the mouse at pipe 2 (3/1/2) and the keyboard at pipe 3 (3/1/1) */
 #define DK_KBD2 20                  /* a LS keyboard with TWO boot interfaces (3/1/1 both; endpoints 0x81, 0x82) */
 typedef struct {                    /* one class request the keyboard device model received */
     uint32_t rt, rq, wv, wi, wl;

@@ -43,6 +43,8 @@ static uint32_t put_dev(uint8_t *b, int kind, int hubproto, int ident2)
     case DK_CFG3000: pid = 0x0005u; break;
     case DK_RECV: vid = 0x3151u; pid = 0x4011u; mps0 = 64u; bcd = 0x0200u; break;      /* S2's #23 [OBS] */
     case DK_HID5: pid = 0x0009u; mps0 = 64u; break;
+    case DK_MIXKP: pid = 0x0020u; mps0 = 64u; break;       /* R0574 N-4 */
+    case DK_MIXPK: pid = 0x0021u; mps0 = 64u; break;
     case DK_HIDBIG: pid = 0x0008u; mps0 = 64u; bcd = 0x0200u; break;
     default: break;
     }
@@ -134,6 +136,12 @@ static uint32_t put_cfg(uint8_t *b, int kind, int hub_bint)
         n = put_if(b, n, 1, HID_CLASS, 0, 0, 0); n = put_hid(b, n, rdlen_of(kind, 1)); n = put_ep(b, n, 0x82, 16, 1);
         n = put_if(b, n, 2, HID_CLASS, 0, 0, 0); n = put_hid(b, n, rdlen_of(kind, 2)); n = put_ep(b, n, 0x83, 8, 1);
         break;
+    case DK_MIXKP: case DK_MIXPK:                       /* R0574 N-4: four HID interfaces, a keyboard and a mouse among them */
+        n = put_if(b, n, 0, HID_CLASS, 0, 0, 0); n = put_hid(b, n, rdlen_of(kind, 0)); n = put_ep(b, n, 0x81, 8, 10);
+        n = put_if(b, n, 1, HID_CLASS, 0, 0, 0); n = put_hid(b, n, rdlen_of(kind, 1)); n = put_ep(b, n, 0x82, 8, 10);
+        n = put_if(b, n, 2, HID_CLASS, 1, kind == DK_MIXKP ? 1 : 2, 0); n = put_hid(b, n, rdlen_of(kind, 2)); n = put_ep(b, n, 0x83, 8, 10);
+        n = put_if(b, n, 3, HID_CLASS, 1, kind == DK_MIXKP ? 2 : 1, 0); n = put_hid(b, n, rdlen_of(kind, 3)); n = put_ep(b, n, 0x84, 8, 10);
+        break;
     case DK_HID5:                                       /* N40: five HID interfaces */
         for (i = 0u; i < 5u; i++) { n = put_if(b, n, (int)i, HID_CLASS, 0, 0, 0); n = put_hid(b, n, 40); n = put_ep(b, n, (int)(0x81u + i), 8, 10); }
         break;
@@ -202,8 +210,8 @@ int fu_dev_std(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len, int
 }
 
 /* ---- R0573 (T-KBD): the boot keyboard's class requests and its scripted reports ------------------------------------------------ */
-static int is_kbd(int kind) { return kind == DK_KBD || kind == DK_KBD3 || kind == DK_KBD2; }
-static int is_mouse(int kind) { return kind == DK_MOUSE || kind == DK_MOUSE8 || kind == DK_MOUSE2; }
+static int is_kbd(int kind) { return kind == DK_KBD || kind == DK_KBD3 || kind == DK_KBD2 || kind == DK_MIXKP || kind == DK_MIXPK; }
+static int is_mouse(int kind) { return kind == DK_MOUSE || kind == DK_MOUSE8 || kind == DK_MOUSE2 || kind == DK_MIXKP || kind == DK_MIXPK; }
 static int is_scripted(int kind) { return is_kbd(kind) || is_mouse(kind) || kind == DK_PRO; }   /* R0574: the mouse and the pad send only the scripted reports too */
 int fk_is_kbd_dev(int d) { return is_scripted(fu_devs[d].kind); }
 static fk_req_t classlog[256]; static int classkind[256], nclass;
@@ -277,6 +285,11 @@ int fu_dev_report(int d, int ep, uint8_t *buf, uint32_t mps, uint32_t *len)
     uint32_t i;
 
     if (fu_devs[d].cfg == 0) return 0;
+    if (fu_sc->ep_err_kind == fu_devs[d].kind && fu_sc->ep_err_ep == ep && fu_devs[d].int_errs < fu_sc->ep_err_n && ms >= (uint64_t)fu_sc->ep_err_ms) {
+        fu_devs[d].int_errs++;                        /* R0574 N-4: a Transaction Error on THIS endpoint only, the device left at DATA1 (only ClearFeature(ENDPOINT_HALT) brings it back) */
+        fu_devs[d].toggle[ep] = 1;
+        return -1;
+    }
     if (is_scripted(fu_devs[d].kind)) {                /* R0573: only the scripted reports; the device NAKs (keeps its report) until a TD is armed (R0574: the mouse and the pad too) */
         fk_rep_t *r;
         if (ep == 1 && fu_sc->int_miss_kind == fu_devs[d].kind && fu_sc->int_miss_ms != 0 && !fu_devs[d].missed_done && ms >= (uint64_t)fu_sc->int_miss_ms) {

@@ -4581,6 +4581,13 @@ target_compile_definitions(r0574_test_usbp_tags PRIVATE USBH_HOST_FAKE=1 AM_CORE
 target_compile_options(r0574_test_usbp_tags PRIVATE -Wno-unused-function)
 target_include_directories(r0574_test_usbp_tags PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
 add_test(NAME r0574_ptr_tags COMMAND r0574_test_usbp_tags)
+# R0574 N-4 (R-USB-EPRESET-IDX; RATIFIED by his answer "a: dentro R0574, ora (Recommended)", 2026-11-30): T-EPRESET, the pipe index of the endpoint reset on pipes 2 and 3 (fake_dev_p.c ep_err_*, DK_MIXKP, DK_MIXPK)
+add_executable(r0574_test_epreset ${R0574_TESTS}/test_ptr_epreset.c ${R0574_GLUE_COMMON} src/hal/usbhid/am_mouse_report.c)
+target_compile_definitions(r0574_test_epreset PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(r0574_test_epreset PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_epreset PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0574_epreset COMMAND r0574_test_epreset)
+set_tests_properties(r0574_epreset PROPERTIES TIMEOUT 600)
 # verify's chain, two lines to add (no apostrophes, no parentheses):
 #   COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR - the mouse and joystick glue against the fake xHCI: mouse, pad, named device, room tests, slot, DEAD, pre-init reserve..."
 #   COMMAND $<TARGET_FILE:r0574_test_usbp_glue>
@@ -5577,6 +5584,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:r0574_test_usbp_glue>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR tags - the mouse units callback is one..."
     COMMAND $<TARGET_FILE:r0574_test_usbp_tags>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 N-4 T-EPRESET - a halted interrupt IN on pipe 2 or 3 is reset, disarmed, unmounted and re-armed on that pipe..."
+    COMMAND $<TARGET_FILE:r0574_test_epreset>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-KBD-R and T-CELLS-R - R0573s own tests re-run unchanged on the candidate build with the pointing option defined..."
     COMMAND $<TARGET_FILE:r0574_test_usbk_glue_r>
     COMMAND $<TARGET_FILE:r0574_test_usbk_cells_r>
@@ -5695,7 +5704,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
