@@ -65,7 +65,7 @@ ESITI ATTESI, decisi prima (la tabella completa e' specs/usb_other_pads.md OP-18
   - NON VALE (si ripete una volta lo stesso avvio): nessuna riga "boot start=", due righe d'immagine, il banner senza " usb-pad=on", sha sbagliato, log troppo corto senza FATAL, il Competition
     Pro non collegato prima di accendere (la tua risposta e il confronto con il log).
 
-ALLA RIPRESA DEL PIANO (Gate 2, N-6): scollegando e ricollegando il Competition Pro l'Amiga riceve prima "dispositivo staccato" (0x02) e poi "dispositivo attaccato" (0x03), in questo ordine.
+ORDINE DEI FOTOGRAMMI (Gate 2, N-6): scollegando e ricollegando il Competition Pro l'Amiga riceve prima "dispositivo staccato" (0x02) e poi "dispositivo attaccato" (0x03), in questo ordine.
 SE L'ATTESA CAMBIA: se S3b di R0574 mostra che il Competition Pro cambia identita' anche senza richiesta (una riga con vid 0x0738), R0576 si ferma e torna al coordinatore (l'unico pad della
 scheda non terrebbe l'identita'). Se il log di S3b manca o e' incompleto, la parte del ricevitore resta aperta e il Gate 3 non scrive il test del ricevitore.
 ORDINE: un solo avvio. Se non vale si ripete solo quello. Se il disegno dei verdetti o la tabella non ti vanno, e' una revisione dell'emendamento, non un FAIL del codice.
