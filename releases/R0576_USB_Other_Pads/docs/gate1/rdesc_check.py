@@ -30,7 +30,7 @@ OP_DESC_MAX, OP_PUSH_MAX, OP_RID_MAX, COPY_MAX, DUMP_MAX = 1024, 4, 4, 64, 256
 PROJ_CAP = OP_DESC_MAX        # OP-5.3: a projection over this is LONG
 REP_CLAMP = 0xFFFF            # OP-5.2: a Report ID's Input bits saturate here (above 8 x the largest MPS 2,047 = 16,376 anyway)
 NAMED = (0x0079, 0x181C)
-VERDICT_NAMES = ("driven", "notjoy", "struct", "long", "malformed", "pushdeep", "extusage", "fieldbig", "multipkt", "poolfull", "torid")
+VERDICT_NAMES = ("driven", "notjoy", "struct", "long", "malformed", "pushdeep", "extusage", "fieldbig", "multipkt", "poolfull", "toorid")
 
 
 # ------------------------------------------------------------------ the log
@@ -303,13 +303,13 @@ def select(d, mps, scratch=None, clear=True):
                     rid0_input = True                                      # descriptor-wide (C2-4): in or out of the selected collection
                 if in_sel:
                     if g["size"] == 0 and g["count"] > 0:
-                        cref = cref or "malformed"                         # a field of no bits (collection-level)
+                        cref = cref or "malformed"                         # a field of no bits
                     if ext_first is not None and (ext_diff or ext_first != g["page"]):
                         cref = cref or "extusage"                          # C2-1: the page in force AT THIS INPUT
                     c = next((c for c in cands if c[0] == r), None)
                     if c is None:
                         if len(cands) == OP_RID_MAX:
-                            cref = cref or "torid"
+                            cref = cref or "toorid"
                         else:
                             c = [r, None]
                             cands.append(c)
@@ -595,7 +595,7 @@ def selftest():
     assert (r["verdict"], r["rid"], r["ncand"]) == ("driven", 2, 2), r
     # 2. the reviewer's probes (C-2 a, C-4/W8)
     assert walk(RC256)["ok"] and walk(RC256)["hat"]["off"] == 0                    # the bare walk's wrong map: hat at bit 0 (truth 2048)
-    assert v1(RC256)["verdict"] == "multipkt" and v1(RC256, 512)["verdict"] == "fieldbig"   # revision 3: its report is 257 bytes: longer than a 64-byte packet (descriptor-level MULTIPKT; revision 2 said FIELDBIG), and at MPS 512 only FIELDBIG refuses it
+    assert v1(RC256)["verdict"] == "multipkt" and v1(RC256, 512)["verdict"] == "fieldbig"   # revision 3: its report is 257 bytes: longer than a 64-byte packet (MULTIPKT; revision 2 said FIELDBIG), and at MPS 512 only FIELDBIG refuses it
     assert v1(RC256B)["verdict"] == "fieldbig" and walk(RC256B)["ok"] and walk(RC256B)["hat"]["off"] == 0       # 256 one-bit fields (32 bytes) fit a packet: only FIELDBIG refuses; the bare walk misreads
     assert walk(XY255)["xmax"] == -1                                               # W8 on the bare walk
     r = v1(XY255)
@@ -624,7 +624,7 @@ def selftest():
     assert v1(H("A4 A4 A4 A4 A4 05 01 09 05 A1 01 C0"))["verdict"] == "pushdeep"
     assert v1(H("05 01 09 05 A1 01 0B 01 00 09 00 05 01 09 39 15 00 25 07 75 04 95 01 81 42 C0"))["verdict"] == "extusage"   # a 4-byte usage of page 9 consumed by an Input under page 1
     assert v1(H("05 01 09 05 A1 01 1B 00 00 01 00 2B 07 00 01 00 15 00 25 07 75 04 95 01 81 42 C0"))["verdict"] == "extusage"       # 4-byte Min/Max
-    assert v1(H("05 01 09 05 A1 01 85 01 81 02 85 02 81 02 85 03 81 02 85 04 81 02 85 05 81 02 C0"))["verdict"] == "torid"
+    assert v1(H("05 01 09 05 A1 01 85 01 81 02 85 02 81 02 85 03 81 02 85 04 81 02 85 05 81 02 C0"))["verdict"] == "toorid"
     assert v1(H("05 01 09 05 A1 01 85 01 75 08 95 04 81 02 81 02 C0")) ["verdict"] != "driven"
     # 8. more than 16 usages: silently dropped as on the Pico (no USAGEQ): STRUCT here (no hat/XY inside the queue), not a refusal
     assert v1(H("05 01 09 05 A1 01 " + "09 30 " * 17 + "75 08 95 11 81 02 C0"))["verdict"] == "struct"
@@ -698,7 +698,7 @@ def selftest():
     assert [(x["coll"], x["ncoll"], x["verdict"], x["rid"], x["f"]) for x in predict(GR, 64)] == [(0, 2, "driven", 2, 0x19)]               # probe G reversed: the first is good, the refused second is only counted
     GU = H("05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 02 " + GPT + " " + BT2)
     r = predict(GU, 64)
-    assert len(r) == 1 and (r[0]["verdict"], r[0]["coll"], r[0]["ncoll"], r[0]["app"], r[0]["ncand"]) == ("malformed", 0, 0, None, 0), r   # C2-5: a descriptor-level fault ends the interface, ONE record
+    assert len(r) == 1 and (r[0]["verdict"], r[0]["coll"], r[0]["ncoll"], r[0]["app"], r[0]["ncand"]) == ("malformed", 0, 0, None, 0), r   # C2-5: a descriptor-wide fault ends the interface, ONE record
     GS = H("05 01 09 05 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0")
     assert [(x["coll"], x["verdict"]) for x in predict(GS, 64)] == [(0, "malformed")]                                            # the shared report: collection 0 shares ID 1 with collection 1 (the third is only counted)
     GS2 = H("05 01 09 05 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 03 " + GPT + " " + BT2 + " C0")
@@ -747,7 +747,7 @@ def selftest():
     sc[:] = [0xFFFF] * 256                                                                                   # a projection's bytes left in the buffer
     assert select(GA, 64, sc)[0] == "ok"                                                                     # cleared at entry: the call sees only this descriptor
     sc[:] = [0xFFFF] * 256
-    assert select(GA, 64, sc, clear=False)[0] == "multipkt"                                                  # the mutant "table not cleared": a spurious descriptor-level MULTIPKT
+    assert select(GA, 64, sc, clear=False)[0] == "multipkt"                                                  # the mutant "table not cleared": a spurious MULTIPKT
     print("selftest OK (fixtures only: nothing here is a reading of the receiver)")
 
 

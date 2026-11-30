@@ -33,3 +33,5 @@ Each fact of the sheet against its source in the repository. "OK" = read and equ
 29. The sheet is one question, no other asks; it does not claim the S3b result or that anything was shown on the board   OK.
 
 Corrections made while checking: none to the facts; one typo ("un'asse"). Open: the fresh-session check; the `torid`/`toorid` spelling is for the coordinator to settle (Domanda 10 was his to read as written).
+
+Revision 5a (C4-4): the log's verdict word is now `toorid` everywhere; the parenthetical on `torid` in ratifica.txt is gone. Fresh check (question_check_ratifica_fresh.txt) points 1-4 applied to ratifica.txt.
