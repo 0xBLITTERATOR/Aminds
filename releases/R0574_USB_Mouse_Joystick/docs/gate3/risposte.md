@@ -26,3 +26,11 @@ The question as put (verbatim, as relayed by the coordinator): "R-USB-EPRESET-ID
 His answer: **"a: dentro R0574, ora (Recommended)"**, whose description as put was: "Nota datata N-4 di R0574: le righe nuove del mouse e del joystick ripetono lo stesso errore. Correggo le righe, aggiungo la prova che fallisce col difetto, rifaccio il verify e ricostruisco le due immagini S3b, circa 3 ore, finito prima che tu torni. Le immagini S3b cambiano: ti do i nuovi sha256, la seduta resta uguale."
 
 What follows: the note N-4 (specs/usb_mouse_joystick.md section 21; docs/gate3/n4_epreset_note.txt). The code is usbh_epreset_run in src/hal/rpi4/usb_enum.c only; the test T-EPRESET (tests/host/test_ptr_epreset.c) was written first and fails on 44bbf7c9 (docs/gate3/n4_base_fail.txt); the two S3b images are rebuilt (docs/gate3/images_build.txt); the sitting procedure does not change.
+
+# R0574 Gate 3: his answer on what the sitting S3b proves (2026-11-30)
+
+The question as put (verbatim, as relayed by the coordinator): "Che cosa prova la seduta S3b?"
+
+His answer: **"a: R0574 prende main (Recommended)"**, whose description as put was: "Dopo il lavoro N-4 porto main (con R0575) dentro r0574-gate0, rifaccio il verify e ricostruisco le immagini S3b: la seduta prova gli stessi byte che verranno uniti. Costa altre 2-3 ore sul PC, nessun avvio in più."
+
+What follows: once main holds R0575's merge, main is merged into r0574-gate0, T-ID and the structure checks are re-run on the merged head, then ONE full verify on a clean clone and the rebuild of the two S3b images (the images built at de9240ba for N-4 are then superseded). Not done yet at the time of writing.
