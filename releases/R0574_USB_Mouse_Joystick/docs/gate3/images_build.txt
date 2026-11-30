@@ -1,3 +1,50 @@
+R0574 GATE 3 AFTER THE MERGE OF MAIN (R0575 FROZEN, d518c5d6): THE SITTING IMAGES REBUILT (2026-11-30; build_s3b_r0574.sh at tests/target/; NOT delivered: /home/francesco/aminds-build/r0574-images/deliver/)
+==================================================================================================================================================================================
+His answer "a: R0574 prende main (Recommended)" (docs/gate3/risposte.md): main (with R0575, the F12 menu frame) is merged into r0574-gate0 (4e0edcba), and the sitting proves the bytes that will be merged. Built from commit
+3b2de0d3 (git archive outside every work tree; src/ and include/ at the head equal it: git diff 3b2de0d3 HEAD -- src include is empty), SOURCE_DATE_EPOCH=1795003200, toolchain arm-gnu 15.2.Rel1, under the timing lock.
+Each image built TWICE (two build directories), kernel8.img and the ELF cmp-identical (both PASS). The script needed no fix. NOTHING was written to /home/francesco/aminds-target-images. Superseded and kept:
+/home/francesco/aminds-build/r0574-images/superseded-44bbf7c9/ (before N-4) and superseded-de9240ba/ (N-4 on the old main, the second section below).
+
+  kernel8-r0574-s3b-f  kernel8.img 1,080,020 B  sha256 f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80   ELF sha256 c780e310e1a32f6043a10c8dbfca81d9d92deaa38f44243d5f8df85a74f7e698
+                       config.txt 3,577 B sha256 9c303507dfa5745d98a304148cdbf6058964a75f6a8d03185bbac52c6187a7bc (unchanged)
+  kernel8-r0574-s3b-p  kernel8.img 1,082,316 B  sha256 0069c55c1ffed150980badbf522340a11ecc50d87b8b79366af3c47ae98ff30e   ELF sha256 62ecace2795aeb1355ec9ceae407ae0c49b967e9734122ae4cfc644fd079e644
+                       config.txt 3,532 B sha256 83c58cb4632e6f66af43f330ae8ab5ca54710bdd81bcbe7add0128f06de4dec4 (unchanged)
+  Checks on each (by the script): check_rpi4_boot_image 41 PASS; check_usb_worker 23 PASS; the configure witnesses; banner " usb-host=on usb-kbd=on usb-ptr=on" (p also core0-probe=on); config.txt = the tree's file with only kernel= changed.
+  By me on the ELF of each: T-DRAIN D1-D5 5 PASS, T-K-NAMES 2 PASS, check_usb_worker --selftest 72 of 72, check_ptr_elf 13 of 13 and 17 of 17 (docs/gate3/n4b_elf_checks.txt). K8's deepest chain 848 B (U12 752 B).
+  The script's full output follows (the log: /home/francesco/aminds-build/r0574-images/build.log).
+
+=== build_s3b_r0574.sh (R0574) from 3b2de0d32251 (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0574-s3b-f built twice: kernel8.img cmp-identical (1080020 B, sha256 f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80)
+  [PASS] r0574-s3b-f: the two ELFs cmp-identical (c780e310e1a32f6043a10c8dbfca81d9d92deaa38f44243d5f8df85a74f7e698)
+  [INFO] r0574-s3b-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-f: the banner carries ' usb-host=on usb-kbd=on usb-ptr=on' and disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-f: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0574-s3b-f: no core0-probe=on
+  [PASS] r0574-s3b-f: the image carries its name
+  [PASS] r0574-s3b-f: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0574-s3b-f: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0574-s3b-f: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80  kernel8-r0574-s3b-f.img
+  SHA256SUMS: 9c303507dfa5745d98a304148cdbf6058964a75f6a8d03185bbac52c6187a7bc  config.txt
+S3a r0574-s3b-f spooky_town_fixed.adf 1080020 f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80 c780e310e1a32f6043a10c8dbfca81d9d92deaa38f44243d5f8df85a74f7e698
+  [PASS] r0574-s3b-p built twice: kernel8.img cmp-identical (1082316 B, sha256 0069c55c1ffed150980badbf522340a11ecc50d87b8b79366af3c47ae98ff30e)
+  [PASS] r0574-s3b-p: the two ELFs cmp-identical (62ecace2795aeb1355ec9ceae407ae0c49b967e9734122ae4cfc644fd079e644)
+  [INFO] r0574-s3b-p banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-p: the banner carries ' usb-host=on usb-kbd=on usb-ptr=on' and disk=spooky_town_fixed.adf
+  [PASS] r0574-s3b-p: no 'ext-drives=on' token (the drives are off with the USB host)
+  [PASS] r0574-s3b-p: core0-probe=on in the banner
+  [PASS] r0574-s3b-p: the image carries its name
+  [PASS] r0574-s3b-p: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] r0574-s3b-p: tests/check_usb_worker.sh (23 PASS)
+  [PASS] r0574-s3b-p: config.txt is the tree's file with only kernel= changed (and the first comment line)
+  SHA256SUMS: 0069c55c1ffed150980badbf522340a11ecc50d87b8b79366af3c47ae98ff30e  kernel8-r0574-s3b-p.img
+  SHA256SUMS: 83c58cb4632e6f66af43f330ae8ab5ca54710bdd81bcbe7add0128f06de4dec4  config.txt
+S3a r0574-s3b-p spooky_town_fixed.adf 1082316 0069c55c1ffed150980badbf522340a11ecc50d87b8b79366af3c47ae98ff30e 62ecace2795aeb1355ec9ceae407ae0c49b967e9734122ae4cfc644fd079e644
+R0574 S3b: ALL CHECKS PASS
+EXIT=0
+
+=================================== SUPERSEDED: N-4 ON THE OLD MAIN (de9240ba; sha256 49be5627... and 2ce9b3e5...) and, below it, 44bbf7c9's ===================================
+
 R0574 GATE 3 N-4: THE SITTING IMAGES REBUILT (2026-11-30; build_s3b_r0574.sh at tests/target/; NOT delivered: /home/francesco/aminds-build/r0574-images/deliver/ for him to deliver to the card)
 ==================================================================================================================================================================================
 N-4 (R-USB-EPRESET-IDX, his answer "a: dentro R0574, ora (Recommended)") changed src/hal/rpi4/usb_enum.c: the two S3b images change, the sitting does not. Built from commit de9240ba (git archive outside every work tree;

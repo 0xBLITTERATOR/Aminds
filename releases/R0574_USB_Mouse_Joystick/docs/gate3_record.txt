@@ -142,3 +142,19 @@ Nothing was run on a board; the sitting S3b is his alone.
     THE FULL VERIFY OF N-4 IS NOT RE-RUN HERE: his answer "a: R0574 prende main (Recommended)" (docs/gate3/risposte.md) moves the single full verify and the rebuild of the S3b images to AFTER main (with R0575) is merged
     into r0574-gate0. The images built at de9240ba (sha256 49be5627... and 2ce9b3e5..., section 14 above) are therefore an INTERMEDIATE result, superseded by that rebuild. The N-4 targeted re-runs (T-EPRESET, the mutants, T-ID, the
     structure checks, the ELF checks) stay valid for src/ at de9240ba.
+
+15. THE MERGE OF MAIN (R0575 FROZEN 2026-11-30, d518c5d6) AND THE REDONE CHECKS (his answer "a: R0574 prende main (Recommended)", docs/gate3/risposte.md)
+  MERGE 4e0edcba (git merge --no-ff main). CONFLICTS, two, both textual and resolved by keeping both sides: CMakeLists.txt (R0574's blocks and R0575's registration block, and verify's chain: R0574's lines and R0575's two lines)
+    and R0568's check_usbh_structure.sh (both declared layers in the row: R0574's, then R0575's: disjoint files, so the order is immaterial). tests/r0542_frozen_view.py merged without conflict (main does not call undo_r0575 in pre_r0542;
+    it is called by the two checks that name it). R0574's code files: no conflict (R0575 is am_fb_rpi4.c and menu files).
+  THE IDENTITY BASE MOVES: B is main at d518c5d6; the shipped image is kernel8-r0575-shipped.img (sha256 854bb47b...), F built under the name r0575-f. build_identity_r0574.sh's pin and F name amended by name, dated (3b2de0d3).
+  T-ID (docs/gate3/identity_record_n4b.txt): 72 [PASS], 0 [FAIL]. F cmp-identical at B and R and equal to kernel8-r0575-shipped.img (I1, also cmp to the delivered file, read only); H, bootstrap, probe, core-0 probe cmp-identical;
+    the USB-host and keyboard images differ by N-4's design in usbh_enum_run only; I3 8 files, 0 failures.
+  STRUCTURE (docs/gate3/n4b_cck_structure_verify.txt, n4b_hotloop_r0574.txt, n4b_cck_image_sha256.txt): --verify PASS (SAME); every SC1 and SC2 reading identical to section 5 and 14 (the drives' DIFFERS against the pinned drive-ON base,
+    SAME against the drives-OFF control, now B's F at d518c5d6); only the information-only SC3 ks_field figures moved (R0575's panel code in ks_field: 1104 -> 2116 to 2132 instructions). The R0575 reading was followed: its record
+    (releases/R0575_Menu_Frame/docs/gate3/cck_structure_verify.txt) uses the same pinned base (R0572's F Spooky), so no change of base was needed.
+  ELF CHECKS (docs/gate3/n4b_elf_checks.txt): T-DRAIN 5 PASS and T-K-NAMES 2 PASS and check_usb_worker 23 PASS on both images; --selftest 72 of 72; check_ptr_elf 13 of 13 and 17 of 17; check_usbh_structure --elf PASS; refusals 15 of 15.
+  K8's DEEPEST CHAIN 832 -> 848 B (U12 736 -> 752): TRACED TO THE FRAME. usbh_enum_run's frame grows from 208 to 224 B (stp x29, x30, [sp, #-208]! to #-224]!) between 44bbf7c9 and the N-4 fix; the fix is inlined into it
+    (the bound guard and the pipe pointer formed after it change its register allocation). The chain runs through usbh_enum_run; 16 B = the whole difference. Why the compiler needs 16 B more was not traced further.
+  THE IMAGES (docs/gate3/images_build.txt): rebuilt from 3b2de0d3, each TWICE cmp-identical: s3b-f 1,080,020 B sha256 f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80; s3b-p 1,082,316 B sha256
+    0069c55c1ffed150980badbf522340a11ecc50d87b8b79366af3c47ae98ff30e; config.txt unchanged. Section 14's images (49be5627..., 2ce9b3e5...) are SUPERSEDED (superseded-de9240ba/). Run sheet updated.
