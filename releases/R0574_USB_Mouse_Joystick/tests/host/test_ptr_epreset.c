@@ -136,6 +136,7 @@ static void run_case(const cs_t *c)
         while ((q = strstr(q, "act=")) != NULL) { n++; q += 4; }
         EQ("the forged job was pushed", forge_done, 1);
         EQ("bound guard: no reset, disarm or err record for a pipe that does not exist", n, 0);
+        EQ("bound guard: the job ended (the worker is not stuck on it)", S.cur.kind == J_NONE && S.qn == 0u, 1);
     }
     chk(seen >= 3u, "pipes with an endpoint", (long)seen, 3);
     if (c->want_reset == 3) {                  /* the unmount frames: exactly the halted pipe's mount */

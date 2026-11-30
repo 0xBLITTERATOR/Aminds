@@ -1628,9 +1628,14 @@ static void usbh_epreset_run(void)
 {
     uint32_t ws = C.ws, i, n;
     usbh_slot_t *d = slot(ws);
-    usbh_pipe_t *p = &d->p[C.pref & 1u];
+    usbh_pipe_t *p;
     uint64_t now = usbh_hw_now();
 
+    if (C.pref >= USBH_PIPES) {                          /* R-USB-EPRESET-IDX (N-4): a job names a pipe 0..USBH_PIPES-1; no other index is ever pushed */
+        usbh_job_end();
+        return;
+    }
+    p = &d->p[C.pref];
     if (!d->used || d->removing || p->dci == 0u) {
         usbh_job_end();
         return;
@@ -1644,14 +1649,14 @@ static void usbh_epreset_run(void)
             p->disarmed = 1u;
 #ifdef AM_CORES_USB_KBD
             if (p->kbd) {
-                usbh_kbd_unmount(ws, C.pref & 1u);       /* KB-9.3: the keyboard is, from then on, functionally gone */
+                usbh_kbd_unmount(ws, C.pref);       /* KB-9.3: the keyboard is, from then on, functionally gone */
                 p->kbd = 0u;
                 p->held = 0u;
             }
 #endif
 #ifdef AM_CORES_USB_PTR
             if (p->pk) {
-                usbh_ptr_unmount(ws, C.pref & 1u);       /* MJ-6.9: a mouse or pad pipe disarmed while the device stays enumerated is unmounted the same way */
+                usbh_ptr_unmount(ws, C.pref);       /* MJ-6.9: a mouse or pad pipe disarmed while the device stays enumerated is unmounted the same way */
                 p->pk = 0u;
                 p->held = 0u;
             }
@@ -1677,12 +1682,12 @@ static void usbh_epreset_run(void)
     default:
         usbh_job_end();
 #ifdef AM_CORES_USB_KBD
-        (void)usbh_kbd_arm_ok(ws, C.pref & 1u);
+        (void)usbh_kbd_arm_ok(ws, C.pref);
 #endif
 #ifdef AM_CORES_USB_PTR
-        (void)usbh_ptr_arm_ok(ws, C.pref & 1u);
+        (void)usbh_ptr_arm_ok(ws, C.pref);
 #endif
-        usbh_pipe_arm(ws, C.pref & 1u);
+        usbh_pipe_arm(ws, C.pref);
         return;
     }
 }
