@@ -280,7 +280,7 @@ def select(d, coll, mps, scratch=None, clear=True):
                     if delim_seen:
                         return desc_refuse("malformed")                    # HID l.2135: no Delimiter on an Application collection's usage
                     if first_usage is None:
-                        usage = (g["page"], None)
+                        usage = (g["page"], 0xFFFF)                                  # N3-3: a top-level collection with no Usage item: usage 0xFFFF
                     else:
                         usage = (first_usage[0] if first_usage[2] else g["page"], first_usage[1])    # the page IN FORCE AT THE COLLECTION ITEM (C-9)
                     if first_top is None:
@@ -748,6 +748,8 @@ def selftest():
     assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 25 7F 75 07 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 127     # a positive one-byte maximum is not a W8 shape
     assert v1(D.replace(b"\x25\xFF", b"\x26\xFF\xFF"))["map"]["xmax"] == 65535                                         # 16-bit field, `26 FF FF`: fits: repaired
     assert v1(H("05 01 09 05 A1 01 09 30 09 31 15 00 26 FF FF 75 20 95 02 81 02 " + BT2 + " C0"))["map"]["xmax"] == 65535  # Report Size >= 32 always fits
+    r = v1(H("05 01 A1 01 C0"))                                                                               # N3-3: no Usage item on the collection: app=1:ffff
+    assert r["verdict"] == "notjoy" and pad_line(1, 1, r, 5, 64).split(" app=")[1].split()[0] == "1:ffff", r
     # C3-2: one scratch carried across calls (the real storage holds the previous projection); the clear is what makes the second call independent
     GA = H("05 01 09 04 A1 01 85 01 " + GPT + " " + BT2 + " C0 05 01 09 04 A1 01 85 02 " + GPT + " " + BT2 + " C0")
     sc = [0] * 256
