@@ -1,0 +1,70 @@
+R0577 - Foglio di ratifica, REVISIONE 2b (2026-12-01). Dopo tre giri ciechi del Gate 2 (il primo completo, gli altri due stretti) e le tue risposte D1-D5 del Gate 0 (docs/gate0/risposte.md).
+Modello: Opus 5.5 per i Gate 2 e 3, Sonnet 5.5 per gli 0, 1 e 5 (in fondo, perche').
+
+I GIRI DEL GATE 2, ONESTAMENTE
+- Giro 1 (completo): FAIL. Un BLOCCO (B-1) e dieci condizioni (C-1..C-10); tutte verificate su una copia di prova e applicate (blind_review_1.md, response_1.md).
+  Il blocco, in parole semplici: la lettura dell'Oracolo (la prova che la macchina Amiga calcola gli stessi risultati del PC) ha una "fase quieta" prima che tu tocchi niente. La bozza la faceva finire alla
+  prima riga di input registrata, ma il Pi ne scrive di sue appena acceso (tastiera, mouse e joystick che si annunciano; il mouse fermo manda un segnale ogni 8 ms): la fase quieta finiva dopo un secondo e
+  una scheda sana non poteva mai leggere PASS (DS-5.12). Ora le righe "da fermo" sono previste e controllate; le righe "da persona" (tasti, movimenti, pulsanti) chiudono la fase quieta.
+  Le altre dieci: un controllo che falliva sull'albero nuovo, spellature che cambiavano i byte in silenzio (DS-3.5), una tastiera USB che non apriva il menu leggeva solo "non valido" e mai "fallito" (DS-10.4),
+  il modo di consegnare l'immagine RP2040 (DS-4.2), due buchi nei controlli dell'immagine hash con USB (DS-5.3).
+- Giro 2 (stretto): PASS WITH CONDITIONS, C2-1..C2-4, tutte applicate (blind_review_2.md, response_2.md). Tra queste, due frasi FALSE nel testo che ratificavi: "con i dispositivi fermi nessun rapporto arriva alla
+  memoria USB" (il Competition Pro, fermo, manda circa 122 rapporti al secondo, DS-5.11) e "l'immagine senza drive e senza USB e' quella di R0569, byte per byte" (non lo e' piu' dal R0575, DS-3.6).
+- Giro 3 (stretto): PASS WITH CONDITIONS, C3-1..C3-6, "nessun altro giro cieco" (blind_review_3.md, response_3.md); tutte applicate come correzioni di solo testo. La piu' importante: la fase quieta separa solo cio' che diverge
+  DENTRO la sua durata (60-90 s), non "la presenza del core 3" in generale (DS-5.11, 5.13). Le altre: "l'ultima riga di montaggio" che restava in quattro punti, un'etichetta vecchia nell'ADR-0090, un nome di errore
+  detto sia tolto sia tenuto, una scelta sbagliata nel menu che sarebbe diventata un FALLITO su scheda sana (DS-10.9), il tavolo urtato (DS-10.5).
+- Nessuna domanda per te e' uscita dal Gate 2 (DS-19.3). Non e' stata toccata la scheda, ne' un file di src/ (solo prove sul PC su copie).
+
+TESTI A REVISIONE 2b: specs/usb_default_switch.md (la specifica), docs/adr_0090_a6_draft.txt (emendamento A6: i default e l'immagine hash con USB), docs/adr_0091_a2_draft.txt (emendamento A2: i drive),
+docs/adr_0086_a6_draft.txt (emendamento A6: chiude A3.11/A4.5), docs/gate1/sitting_plan.txt (la seduta). Una domanda, in fondo.
+
+COSA RATIFICHI
+1. L'interruttore dei default (DS-1.1, DS-3, DS-6.2).
+   - L'immagine di serie diventa "la coppia": la configurazione di oggi + USB (tastiera, mouse, joystick sul core 3) + i drive DF1-DF3 insieme. Il filo del Pico non e' piu' letto da quell'immagine (una sorgente di input per immagine).
+   - L'immagine RP2040 e' la cartella che hai gia', kernel8-r0575-shipped/, IDENTICA byte per byte e NON avviata (la tua D2 a). Il PC lo prova ricostruendola dal nuovo albero con il nome r0575-f: se i byte non
+     tornano, la release si ferma e la domanda torna da te con i numeri (DS-4.1..4.3). Con un altro nome differirebbe di UN byte (DS-4.2).
+   - Restano com'erano l'immagine hash di oggi, le immagini di misura e di ricerca, quella senza Kickstart, la senza-flip, la di taratura (DS-3.5).
+     Portano USB ORA anche le varianti spellate "-DAMINDS_DISK_MENU=OFF" e "-DAMINDS_EXT_DRIVES=OFF" (senza menu, o senza drive); per avere l'immagine UART si aggiunge "-DAMINDS_USB_HOST=OFF" (DS-3.5).
+   - W+U (l'immagine hash a ritardi forzati, con l'USB): RIFIUTATA, perche' avrebbe due cause di temporizzazione insieme e nessuna seduta la legge (DS-5.3).
+   - Cambia il codice: l'opzione dei default nel CMakeLists.txt, una regola dei drive tolta (R0572-1), una riga in main.c (DS-3.8). Il resto della macchina e il Pico non si toccano (DS-1.3).
+2. L'immagine hash con USB, "H+U" (DS-5): ARCHITETTURA NUOVA. E' l'immagine "hash" (quella che l'Oracolo legge) con core 1, i drive e il core 3 con l'USB; senza il core 2 del flip. Una configurazione che prima non
+   esisteva e che si costruisce con una piccola modifica dell'ADR-0090 D2.2 e della frase di U1 (DS-5.2, 5.4). Non e' mai un'immagine di serie.
+   - Cosa prova il PC (DS-5.14): che il core 3 non scrive nella memoria della macchina (23 controlli passano), che i tasti passano uguali dal filo USB e dalla UART, che il codice del core 0 non e' cambiato, che i log
+     non confondono il lettore. Cosa decide SOLO l'avvio 2 (DS-5.11): che la vera scheda USB del Pi non scrive dove non deve, e che il traffico del core 3 cambia solo i tempi e non il risultato. E' UN campione di dieci minuti, non una dimostrazione.
+   - Se l'Oracolo FALLISCE ci sono due righe, con nomi nuovi (DS-5.13): PERTURBED = la prima differenza viene PRIMA che tu tocchi qualcosa (il primo sospetto e' il core 3); AFTER-INPUT = la prima differenza viene DOPO
+     il primo input (tre cause non separate: il percorso dell'input; un disturbo legato al traffico della tastiera o del mouse; un disturbo raro del core 3 che si mostra tardi). NESSUNA delle due "assolve" il core 3;
+     in entrambi i casi l'immagine di serie non cambia e R-HU-DMA resta aperta (DS-15). La stima dell'autore e' che PASSI, ma e' una stima.
+3. La seduta S3, tua, in una visita, DUE avvii (D1 a), TUTTI i passi obbligatori (DS-10).
+   - Avvio 1, l'immagine di serie nuova (~20 min): dopo l'accensione con i tre dispositivi gia' collegati, la demo Spooky Town; F12 e la scheda DF1; scelta del dischetto Shell con Su/Giu'/Invio; Ctrl-Amiga-Amiga; cinque righe
+     e Caps Lock; scambio di dischetto in DF1 e "dir df1:"; Workbench col mouse; il gioco col Competition Pro; lo stacco e il ricollegamento del joystick; poi ALMENO DUE MINUTI fermo prima di spegnere (DS-10.3).
+     Domande q1-q16.
+   - Avvio 2, l'immagine hash con USB (~10 min): niente F12 e niente Ctrl-Amiga-Amiga (un reset ferma l'Oracolo); cattura del log avviata PRIMA di accendere; aspetta ALMENO un minuto dopo il prompt; digita; muovi il mouse;
+     muovi il joystick e premi fuoco tre volte; poi ALMENO DUE MINUTI fermo (DS-10.5). Domande h1-h8.
+   - TUTTE le domande sono in forma POSITIVA: "si" se la cosa e' successa, "no" se no; niente "na" (la lezione di R0576, dove una risposta negativa scritta male diede un FALLITO falso, DS-10).
+   - "Se urti il tavolo, NON fermarti: continua il foglio fino in fondo e dimmelo." Decide il lettore se l'avvio vale (DS-10.5).
+   - Un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta; un FALLITO del log vale subito (DS-10.7).
+4. Le tabelle dei verdetti (DS-10.9, DS-5.13), decise PRIMA di qualsiasi avvio: regola L sulla coppia (>= -5.000 us in ogni finestra fino all'apertura del menu), il menu e la scelta e il reset dalla tastiera USB (se non funzionano:
+   FALLITO, non solo "non valido"), le due interfacce del ricevitore, il Competition Pro, il drenaggio finale, la lettura dell'Oracolo (PASS / PERTURBED / AFTER-INPUT / DAMAGED / REFUSED), le sue soglie di copertura
+   (almeno 2.500 campi di quiete, 20 tasti, 10 righe di puntatore, 2 di joystick). Il verdetto S3 e' PASS solo se i due avvii valgono, ogni riga e' soddisfatta e ogni risposta e' "si".
+5. Il rollback (DS-4.5, DS-14): kernel8-r0575-shipped/ (l'immagine RP2040, quella che usi da ieri), poi kernel8-r0572-shipped; non si toglie niente. Se la seduta fallisce l'immagine di serie NON cambia e la release torna
+   al Gate 3 come correttiva.
+6. I rischi nominati che restano aperti (DS-15, DS-10.10):
+   - R-USB-PTR-UNPLUG-BOARD (la tua D3 b): nessun passo di stacco del mouse; la riga resta aperta oltre la chiusura della milestone.
+   - R-MMU-LOWPERI (D4 a): registrata com'e'; nessun cambio della mappa di memoria.
+   - R-USB-PAD-REAL e R-USB-PAD-IDENT (D5 a): nessun altro pad nella seduta; li decidi alla chiusura di P6 con tutti i risultati davanti (R-USB-OTHERPAD si chiude con loro).
+   - Nuove, aperte da questa specifica: R-RP-IMAGE (se un giorno l'albero non ricostruisce piu' quei byte, la release di quel giorno consegna una immagine RP2040 nuova e ti pone la domanda); R-HU-UART (byte persi sulla
+     seriale nella cattura hash: si ripete una volta); R-HU-DMA (il residuo dell'Oracolo: resta una sorveglianza anche dopo un PASS).
+   - Non provati e dichiarati (DS-10.10): l'immagine RP2040 sulla scheda (byte identici); il costo di drenaggio del core 0 sulla coppia (D1 a: resta letto sulle immagini senza drive); lo stacco della tastiera
+     sulla coppia; Pang (era un esempio della Roadmap).
+7. L'immagine di serie cambia SOLO al congelamento di P6, dopo la seduta (DS-10.9, DS-6.2, DS-16.5): oggi non e' stato costruito niente per la consegna, niente e' girato sulla scheda, e se una riga FALLISCE la
+   coppia non diventa l'immagine di serie.
+
+IL MODELLO
+Gate 2 e 3 su Opus 5.5; Gate 0, 1 e 5 su Sonnet 5.5 (Release Document, "Model"; regola 13: si passa al modello piu' forte quando c'e' architettura nuova). Perche': la politica della milestone da' P6 a Sonnet "salvo che il Gate 0 trovi
+architettura o stato nuovi", e li trova in un punto solo: l'immagine hash con l'host USB e senza core del flip (DS-19.1), che emenda l'ADR-0090 D2.2 e U1 e chiede un'argomentazione che un core 3 vivo non perturbi l'hash.
+Il resto ripete lo schema di R0573-R0576. Il Gate 2 lo ha fatto Opus in modo cieco (senza le conclusioni dell'autore). Il Gate 4 e' la tua seduta. Non e' Fable.
+
+DOMANDA (come va posta)
+"R0577: ratifichi la specifica (revisione 2b) e gli emendamenti ADR-0090 A6, ADR-0091 A2 e ADR-0086 A6?"
+- "a: ratifico (Recommended)": "Il disegno e' quello che hai scelto con D1-D5: la coppia diventa l'immagine di serie solo dopo la tua seduta e la lettura dell'Oracolo; l'immagine RP2040 e' quella che hai gia'. Parte il Gate 3 (prima i test, poi il codice, poi le immagini)."
+- "b: non ancora": "Dimmi cosa vuoi cambiare: per esempio un altro modo di leggere l'Oracolo, un'altra consegna dell'immagine RP2040, o un'altra parte del disegno."
