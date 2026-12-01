@@ -1,0 +1,13 @@
+R0577 Gate 2 response 1 - facts read from board logs (read-only, grep -a; the logs are not copied here). Each line: the command's meaning, then its result.
+
+spooky_h.log (Spooky Town S2, 2026-11-07; banner: smp-cores=on disk=spooky_town_fixed.adf board-hash=on id=3a4ab5b27fb9c996bc09de0...)
+  [BI] lines: 59051; of which 'mouse btn 0': 58577; 'pad status 1': 470; 'joy sw 0': 4
+  first three [BI] lines: [BI] 0:1 mouse btn 0;[BI] 0:1 mouse btn 0;[BI] 0:1 mouse btn 0;
+  its comparison (docs/research/spooky_town/s2_board_compare.out): PASS over 17612 fields (script 48011 events, host 17614 fields)
+
+r0564_c3_h_wb13.log: [BI] lines 190, of which status lines 0, mouse lines 0
+
+r0572_c2b_h_wb13.log: status lines 109; the last status line's t= [R0449 KS] t=545s; [BH] lines 27281
+  the t=15s status line's tokens: ratio=96  vs: off  aw: lead_min_us=-189886 tx_stalls=3583 tx_max_fill=4096 
+  its comparison: BF: 27280 lines equal, 1 not compared PASS over 27280 fields (script 0 events, host 27282 fields) EXIT 0 
+r0565_c2_h_wb13.cmp.out: PASS over 10720 fields (script 0 events, host 10722 fields) EXIT 0 

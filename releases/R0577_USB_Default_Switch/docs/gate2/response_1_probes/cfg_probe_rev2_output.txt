@@ -1,0 +1,11 @@
+default rc=0 | R0568 usb host: ON | R0573 usb kbd: ON | R0576 usb pad: ON | R0572 ext drives: ON | 
+extdrv_off rc=0 | R0568 usb host: ON | R0573 usb kbd: ON | R0576 usb pad: ON | R0572 ext drives: OFF | 
+menu_off rc=0 | R0568 usb host: ON | R0573 usb kbd: ON | R0576 usb pad: ON | R0572 ext drives: ON | 
+cut_off_M rc=0 |  |  |  | R0572 ext drives: ON | 
+kbd_off rc=0 | R0568 usb host: ON |  |  | R0572 ext drives: ON | 
+W_U rc=1 |  |  |  | R0572 ext drives: OFF |   R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused - the hash
+H_U rc=0 | R0568 usb host: ON | R0573 usb kbd: ON | R0576 usb pad: ON | R0572 ext drives: ON | 
+H_U_kbdonly rc=0 | R0568 usb host: ON | R0573 usb kbd: ON |  | R0572 ext drives: ON | 
+G_sota rc=0 |  |  |  | R0572 ext drives: ON | 
+rp2040 rc=0 |  |  |  | R0572 ext drives: ON | 
+noRom rc=0 |  |  |  | R0572 ext drives: OFF | 
