@@ -88,3 +88,22 @@ Decisions of the session in this step (each ratified with the texts; NONE is put
   - A divergence in the quiet phase is PERTURBED, with its meaning stated. The input-path defect visible there has its own row (MOUNT-RECORD).
 
 Next: a narrow re-check of the changed clauses (the spec's change list; response_1.md's "What the narrow re-check should read"), then his ratification, then Gate 3 (Opus 5.5).
+
+GATE 2 NARROW RE-REVIEW 2 ANSWERED - 2026-12-01 (addendum)
+------------------------------------------------------------
+The narrow re-review (docs/gate2/blind_review_2.md, Opus 5.5, kept at bfad90de) read PASS WITH CONDITIONS: C2-1..C2-4 and N2-1..N2-9, with no blocker. All four conditions were accepted after verification; the dispositions are in docs/gate2/response_2.md.
+Model: Opus 5.5 (the Gate 2 author). No subagent ran. No deviation.
+
+Commit:
+  42d9d383  response_2.md; specification revision 2a (text fixes only, its change list at the head); ADR-0090 A6 and ADR-0091 A2 drafts 2a; the sitting plan revision 2a; the Release Document's status
+
+What was run (read-only; nothing built, no probe re-run):
+  - code reads: usb_ptr.c :124-140, :375-393, :563, :712-748; am_input_record.c :170; main.c :1955-1961, :3325-3328;
+  - grep -a on logs/r0576_s4_f.log and logs/r0574_s3b_f.log (the Competition Pro's pd rep at about 122 a second, the xHCI's slot-3 counter, kb/pt rep 0);
+  - ADR-0086 A5.8 (docs/adr/0086-disk-menu.md:256, :1012) and R0575 gate5_freeze.txt:40-43;
+  - sha256sum of the delivery directory's kernel8-r0575-f/ and kernel8-r0575-shipped/ images (the same bytes);
+  - a script over the row names of read_s3b.py, read_s4.py and read_sitting_r0572.py against DS-11.5.
+
+response_1.md is not edited. Its C-5 premise (no report DMA while idle) and C-9's "one sha256, one name" are withdrawn in response_2.md.
+
+Next: his ratification (no question for him), then Gate 3 (Opus 5.5).
