@@ -1,0 +1,6 @@
+== (b) base + the spec's declarations, empty bodies: test_pad_sel
+[FAIL] sel: 81 of 241 checks held
+[FAIL] proj: 8 of 45 checks held
+[FAIL] cpro: 8 of 31 checks held
+[FAIL] padrep: 0 of 10 checks held
+[FAIL] recv: 2 of 4 checks held

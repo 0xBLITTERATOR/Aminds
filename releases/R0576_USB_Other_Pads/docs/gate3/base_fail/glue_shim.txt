@@ -1,0 +1,32 @@
+== (b) base + the spec's declarations (usb_host.h, usb_cells.h, the entry point with an empty body), the base's glue: test_pad_glue
+[FAIL] one_pad
+[FAIL] receiver_like
+[FAIL] scratch_map
+[FAIL] or2_ab
+[FAIL] or2_ba
+[FAIL] unplug_ab
+[FAIL] unplug_ba
+[FAIL] or3
+[FAIL] report_id
+[FAIL] multicoll
+[FAIL] refused
+[FAIL] defer
+[FAIL] defer_return
+[FAIL] named
+[FAIL] named_slot
+[FAIL] named_refused_generic
+[PASS] named_refused_alone
+[FAIL] poolfull
+[FAIL] named_poolfull
+[FAIL] dead
+[FAIL] pad_off
+[PASS] stall_skip
+[FAIL] never_mounted
+[FAIL] silent
+[FAIL] snapshot
+T-PADGLUE (glue): 2 of 25 scenarios passed, 337 of 429 checks held
+[FAIL] wire
+[FAIL] wire_or
+T-PADGLUE (wire): 0 of 2 scenarios passed, 72 of 79 checks held
+[FAIL] cells
+T-PADGLUE (cells): 0 of 1 scenarios passed, 316 of 361 checks held
