@@ -46,3 +46,45 @@ The session read nothing outside the repository (no outside source: the release 
    If the coordinator rejects that form (a differently named RP2040 image), D2 a's clause applies and the question to him is: "the RP2040 image differs from the one you use in ONE byte (the banner's release number) - a: use it without booting (Recommended); b: boot it" with this number.
 
 6. NEXT: the coordinator's review; the blind Gate 2 on Opus 5.5 given spec 5, the A6 draft and docs/gate1/host_probe/ (spec 19.1's questions); his ratification of the texts; Gate 3 only after that (tests then code; cut from main at that time; a re-base note if main moved).
+
+GATE 2 ATTEMPT 1 ANSWERED - 2026-12-01 (addendum; the Gate 1 record above is unchanged)
+-------------------------------------------------------------------------------------------
+The blind review (docs/gate2/blind_review_1.md, Opus 5.5, kept at 50925d2a) read FAIL: one blocker (B-1) and ten conditions (C-1..C-10), with notes N-1..N-12. Every claim was verified before it was applied, and each disposition is in docs/gate2/response_1.md.
+Model for this step: Opus 5.5 (claude-opus-5-5), the Gate 2 author under the Gate 0 decision. No subagent ran. No deviation.
+
+Commits:
+  14826d4d  the dispositions (docs/gate2/response_1.md) and the probes (docs/gate2/response_1_probes/)
+  500f0b4b  specification revision 2 (its change list at the head), ADR-0090 A6 draft 2, ADR-0091 A2 draft 2, ADR-0086 A6 draft 2, the sitting plan revision 2, the Release Document's status
+
+What was run (host only, scratch only, in /home/francesco/aminds-build/r0577-probe/g2resp/; heavy runs under flock and nice):
+  - The repository's checks, on a git clone --shared of this worktree at 50925d2a with the Gate 1 probe's two patches:
+    - check_smp_barrier (also with the CMake patch alone), check_smp_flip, check_smp_release;
+    - check_usbh_structure, check_usbp_structure;
+    - check_cores_default, mutate_default_flip;
+    - check_usbh_refusals, check_ext_drives_default, check_usbp_refusals;
+    - off_preprocessed_identity, check_r0558_structure, mutate_flip_rules;
+    - check_cores_options.
+  - check_usbh_structure.sh (g), on the Gate 1 probe's H+U and pair ELFs.
+  - r0542_frozen_view.off_view() on the base main.c and the probe's main.c.
+  - Configure-only rows, on the revision-1 tree and on a revision-2 scratch tree (the eighteenth term and R0568-4's forced-wait term), and S's closed world on both.
+  - grep -a (read-only) on board logs: spooky_h.log, r0564_c3_h_wb13.log, r0572_c2b_h_wb13.log and its .cmp.out, r0565_c2_h_wb13.cmp.out.
+NOT run: the verify; any image build for delivery; R0577's main.c and CMakeLists layer (Gate 3's); anything on the board.
+
+Dispositions:
+  - Accepted: B-1 (and widened by an own finding: the mouse's floor and repeat are in the hash record), C-1, C-2 (a)-(d), C-3, C-5, C-8 (narrower and wider), C-9, C-10 (W+U refused; (g) added), N-1..N-7, N-10.
+  - Partly accepted:
+    - C-4: R8 of check_smp_release.sh and B12 are not affected;
+    - C-6: the text was wrong, the code it derives from was not;
+    - C-7: boot 2 is read through the boot-1 path with removals by name, because R0574's boot-2 path is the P image's;
+    - N-8: both sizes are right; the eight bytes are the image name;
+    - N-9: the residual cannot reach boot 2's verdict.
+  - Noted: N-11, N-12.
+
+Decisions of the session in this step (each ratified with the texts; NONE is put to him, so docs/gate2/domande.md is not written):
+  - AMINDS_FLIP_CUT is S's eighteenth term.
+  - AMINDS_DISK_MENU and AMINDS_EXT_DRIVES stay feature deltas, so their OFF spellings now carry USB; ADR-0091 A1.3 is amended to "-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF is R0569's image".
+  - The RP2040 image is delivered as the existing folder kernel8-r0575-shipped/.
+  - W with the host is refused.
+  - A divergence in the quiet phase is PERTURBED, with its meaning stated. The input-path defect visible there has its own row (MOUNT-RECORD).
+
+Next: a narrow re-check of the changed clauses (the spec's change list; response_1.md's "What the narrow re-check should read"), then his ratification, then Gate 3 (Opus 5.5).
