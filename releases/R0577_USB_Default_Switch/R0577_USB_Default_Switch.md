@@ -1,6 +1,6 @@
 # R0577 - Native USB Input P6: the default switch and the acceptance (USB becomes the shipped input; two images)
 
-**Status (2026-12-01): Gate 0 DONE on the host, questions to him pending.** Branch `r0577-gate0` from `main` 68bfb0a5 (R0576 FROZEN 2026-12-01). Research `docs/gate0_research.md`; the host probe of the pair `docs/gate0/pair_probe/`; round-1 questions `docs/gate0/domande.md` (five, in Italian, positive form) with the author's check `docs/gate0/question_check_gate0.txt` (a fresh-session check is owed). No `src/` change, nothing built for delivery, nothing on the board.
+**Status (2026-12-01): Gate 1 drafts.** Gate 0 DONE on the host and his five answers recorded (D1 a, D2 a, D3 b, D4 a, D5 a: `docs/gate0/risposte.md`). Gate 1 (Sonnet 5.5, 2026-12-01) wrote the specification revision 1 `specs/usb_default_switch.md`, the ADR drafts `docs/adr_0090_a6_draft.txt` (the defaults; the hash image with the USB host; U1's wording), `docs/adr_0091_a2_draft.txt` (the drives' deny term and R0572-1) and `docs/adr_0086_a6_draft.txt` (A3.11/A4.5 discharged), the sitting plan `docs/gate1/sitting_plan.txt` (two boots, Italian), the host probe `docs/gate1/host_probe/` (scratch only: the default switch and the hash+USB image prototyped in a scratch copy and built) and `docs/gate1_record.md`. NO question for him at Gate 1. No `src/` change, nothing built for delivery, nothing on the board. Next: the blind Gate 2 (Opus 5.5), his ratification, then Gate 3 (Opus 5.5).
 
 **Milestone:** *Native USB Input* (`NATIVE_USB_INPUT_MILESTONE_STATE.md`, row P6). The release number is the next in the one sequence (R0577 was unused: `releases/`, the state files and `git log --all` checked).
 
@@ -18,7 +18,7 @@ His "a" of 2026-11-28: the shipped image switches to USB and an RP2040-input ima
 | Gate | what | state |
 |---|---|---|
 | 0 | facts, host probe, questions | DONE 2026-12-01; his answers pending |
-| 1 | specification; ADR-0090 A6 (D2.2, U1, the hash image with the host), the drives' computed default (ADR-0091), ADR-0086's R-XD-USBXD, the defaults and their checks; the sitting plan and run sheet | not started |
+| 1 | specification; ADR-0090 A6 (D2.2, U1, the hash image with the host), the drives' computed default (ADR-0091 A2), ADR-0086 A6 (R-XD-USBXD), the defaults and their checks; the sitting plan (the run sheet is Gate 3's) | DRAFTED 2026-12-01 (`specs/usb_default_switch.md` rev 1; no question for him) |
 | 2 | blind review (Opus), his ratification | not started |
 | 3 | tests then code, host (T-ID re-pinned; the pair; the hash image with USB; the two images) | not started |
 | 4 | the sitting, his alone: the shipped pair, the hash image with USB, (his choices) | not started |
