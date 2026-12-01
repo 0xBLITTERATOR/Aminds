@@ -1,0 +1,127 @@
+=== build_identity_r0577.sh: B 68bfb0a584b0, R ece978b051e8; SOURCE_DATE_EPOCH=1795003200; -j3; T=/home/francesco/aminds-build/tmp/r0577-identity/t ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin); cmake: cmake version 3.31.6
+=== B = 68bfb0a584b09f489bfa736d85ac32b347b35cee extracted into /home/francesco/aminds-build/tmp/r0577-identity/t ===
+  [INFO] B rp: built
+  [INFO] B H: built
+  [INFO] B W: built
+  [INFO] B K: built
+  [INFO] B core0: built
+  [INFO] B usbprobe: built
+  [INFO] B C: built
+  [INFO] B M: built
+  [INFO] B boot: built
+  [INFO] B xduart: built
+  [INFO] B menuuart: built
+  [INFO] B pad4: built
+  [INFO] B F: built
+  [INFO] B xdoff: built
+  [INFO] B menuoff: built
+  [INFO] B HU: the configure refused (R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the   shipped configuration plus the host, and core 3)
+=== R = ece978b051e874bec71924ccac9068b0ba876a29 extracted into /home/francesco/aminds-build/tmp/r0577-identity/t ===
+  [INFO] R rp: built
+  [INFO] R H: built
+  [INFO] R W: built
+  [INFO] R K: built
+  [INFO] R core0: built
+  [INFO] R usbprobe: built
+  [INFO] R C: built
+  [INFO] R M: built
+  [INFO] R boot: built
+  [INFO] R xduart: built
+  [INFO] R menuuart: built
+  [INFO] R pad4: built
+  [INFO] R F: built
+  [INFO] R pair: built
+  [INFO] R xdoff: built
+  [INFO] R menuoff: built
+  [INFO] R HU: built
+=== U: the images the default switch must not change (DS-8.2, AT-3) ===
+  [PASS] U rp kernel8.img cmp-identical at B and R, 993420 B, sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] U rp aminds_rpi4_boot.elf cmp-identical at B and R, 1139792 B, sha256 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008
+  [PASS] U H kernel8.img cmp-identical at B and R, 997976 B, sha256 7529c02491282e056bcc01701d8bd439690885f0747ca21ca60b24df60dbb449
+  [PASS] U H aminds_rpi4_boot.elf cmp-identical at B and R, 1144744 B, sha256 ea7f60212dd2c67876f83d3fb6f7679c1c0dd56feaecced5abe8e39677dda3dc
+  [PASS] U W kernel8.img cmp-identical at B and R, 964416 B, sha256 a32a2219ed3640f39f792166e36325bd93c4a170cc238db7189ef92e8de1f590
+  [PASS] U W aminds_rpi4_boot.elf cmp-identical at B and R, 1109296 B, sha256 426132c06aa7dc20838cb394ab26dd6b5795af064f3de3d4bf22d9a2ba757875
+  [PASS] U K kernel8.img cmp-identical at B and R, 961036 B, sha256 c7a8fd20684e8fcc40502ad58681f229c2af472df8bbe53b8974aa33fa7a3623
+  [PASS] U K aminds_rpi4_boot.elf cmp-identical at B and R, 1105208 B, sha256 5ba721ca9d53a6d07f30c5b59bfb0e04501dacb14e2a75873211edb8e26d828a
+  [PASS] U core0 kernel8.img cmp-identical at B and R, 995716 B, sha256 e6e407cb8b63d5dde241c21a4038a2716b111b93b2c6873ce544d7c1ed62beea
+  [PASS] U core0 aminds_rpi4_boot.elf cmp-identical at B and R, 1142392 B, sha256 2613b477103ec905f29ba8dccd3f73aa75bc37122c09e6acf77d08cc4f56aeb7
+  [PASS] U usbprobe kernel8.img cmp-identical at B and R, 1024608 B, sha256 37180291936d1675cc60f973304073e21c4fa05fafbbb57a80285397f554e199
+  [PASS] U usbprobe aminds_rpi4_boot.elf cmp-identical at B and R, 1172472 B, sha256 49f9209005547fe9c5422fa17cc9f288c014a99851cbc707f360eb91fc157411
+  [PASS] U C kernel8.img cmp-identical at B and R, 978032 B, sha256 b1d52fdc5ecfeb3211b8f886629c6496d9abb8db1ea169d9cf541757ad0e51d2
+  [PASS] U C aminds_rpi4_boot.elf cmp-identical at B and R, 1123024 B, sha256 6f17baa86abb3b77fb70a3bc65340e1f6160c86ced9849600c8cbf2919fbb935
+  [PASS] U M kernel8.img cmp-identical at B and R, 991364 B, sha256 15a9b796f4aff5504463ff523fe022f47f39915fef44f318e49e254643d6ffac
+  [PASS] U M aminds_rpi4_boot.elf cmp-identical at B and R, 1137536 B, sha256 64f281b581e3b55d7b35b3161fc2f66eb164eacf704fcf4be99d852114a1b108
+  [PASS] U boot kernel8.img cmp-identical at B and R, 641620 B, sha256 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+  [PASS] U boot aminds_rpi4_boot.elf cmp-identical at B and R, 781360 B, sha256 f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+  [PASS] U xduart kernel8.img cmp-identical at B and R, 957692 B, sha256 58cb75de85223456f1e935fee13f4c2e4adad5dfa12bf195060582357eec328c
+  [PASS] U xduart aminds_rpi4_boot.elf cmp-identical at B and R, 1102648 B, sha256 e790c28bf8e5c291f8455ff2a5924fca94aa8afe1d5a0e77aa88797b10bba27d
+  [PASS] U menuuart kernel8.img cmp-identical at B and R, 971380 B, sha256 9f63defafcbdadb38009d74048532d92bb1aab8717735b69ba06537484054f1f
+  [PASS] U menuuart aminds_rpi4_boot.elf cmp-identical at B and R, 1116504 B, sha256 c4848424b89d0bb7b446d2bb2e5ec1a195253c27c13f273a4f2a45cf4405a88f
+  [PASS] U pad4 kernel8.img cmp-identical at B and R, 1098748 B, sha256 43b37259a105942e5e241076e2373958aa23f02131b13a8ce719d944c5203823
+  [PASS] U pad4 aminds_rpi4_boot.elf cmp-identical at B and R, 1253136 B, sha256 a1498e9c22302c2ad14f715f9bb02a1a8428eede2e965e0f6b1643aeee8987ae
+  [PASS] U rp: R's -DAMINDS_USB_HOST=OFF build (name r0575-f) has kernel8-r0575-shipped.img's sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] U rp: cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+=== X: the images that DO change, exactly (DS-8.2) ===
+  [PASS] X F: R's default (the pair) differs from B's default (F, UART): sizes 993420 -> 1132396
+  [PASS] X F: R's default == R's default with the four USB options typed ON (kernel8.img and ELF): the pair
+  [PASS] X F: R's default carries the four USB witnesses and ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on '
+  [PASS] X F: B's default carries no USB witness (the UART image)
+  [PASS] X xdoff: the same spelling now builds a USB image (R: the four witnesses; B: none) - DS-3.5
+  [PASS] X menuoff: the same spelling now builds a USB image (R: the four witnesses; B: none) - DS-3.5
+  [PASS] X H+U: refused at B by R0568-2 (it exists nowhere before R0577)
+  [PASS] X H+U: built at R, the four USB witnesses and the board hash (1139016 B)
+=== S: the USB symbols ===
+  [PASS] S R rp: none of the ELF's 1581 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R H: none of the ELF's 1593 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R W: none of the ELF's 1562 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R K: none of the ELF's 1544 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R core0: none of the ELF's 1589 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R usbprobe: none of the ELF's 1616 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R C: none of the ELF's 1551 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R M: none of the ELF's 1577 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R boot: none of the ELF's 1447 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R xduart: none of the ELF's 1554 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R menuuart: none of the ELF's 1561 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [PASS] S R F: the ELF defines usb0_status_field
+  [PASS] S R HU: the ELF defines usb0_status_field
+=== V: the frozen view ===
+  files that differ between B and R under src/ include/ tools/: ['src/hal/rpi4/CMakeLists.txt', 'src/hal/rpi4/main.c']
+  OK    src/hal/rpi4/CMakeLists.txt: R's frozen view == B's, byte for byte
+  OK    src/hal/rpi4/main.c: R's frozen view == B's, byte for byte
+  files read through the frozen view: 2, failures: 0
+  [PASS] V the frozen view of main.c and the board CMakeLists is B's at R (R0577_DECLARED, the twentieth layer); no other src/ file differs
+  [INFO] B rp banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B H banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B W banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk-menu=on disk=Wb13_1.adf
+  [INFO] B K banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-k=on disk-menu=on disk=Wb13_1.adf
+  [INFO] B core0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B usbprobe banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B C banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B M banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B boot banner: layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf
+  [INFO] B xduart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] B menuuart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B pad4 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf
+  [INFO] B F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B xdoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] B menuoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R rp banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R H banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R W banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk-menu=on disk=Wb13_1.adf
+  [INFO] R K banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-k=on disk-menu=on disk=Wb13_1.adf
+  [INFO] R core0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R usbprobe banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R C banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R M banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R boot banner: layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf
+  [INFO] R xduart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] R menuuart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R pad4 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf
+  [INFO] R F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R xdoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf
+  [INFO] R menuoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R pair banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R HU banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+T-ID: PASS (48 [PASS], 0 [FAIL])
+exit 0

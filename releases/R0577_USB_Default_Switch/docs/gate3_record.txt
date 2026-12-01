@@ -1,0 +1,139 @@
+R0577 GATE 3 RECORD (Native USB Input P6: the shipped image switches to the Pi's USB host, with the drives DF1-DF3; the RP2040 image is kernel8-r0575-shipped, byte-identical, not booted; the board-hash image H+U)
+==========================================================================================================================================================================================================
+Gate 3 ran on Opus 5.5 (claude-opus-5-5) as the gate-new-mechanism-implementation escalation (the Gate 0 decision, rule 13: the board-hash image with the USB host and no flip core is new architecture;
+the agent file's CPU-milestone wording is history, the Manifest in force is v2.2). The coordinating session wrote the CMake and main.c edit, T-DEFAULT, T-HU-REFUSALS, T-RP, T-ID, T-HU-ELF, T-DELIVER,
+the mutants and every amendment of section 7; two forks of it (same model) wrote T-WIRE-H and T-HU-CAP (one) and the reader read_s3.py, its injections, T-QTEXT and the run sheet (two); a fresh
+general-purpose agent placed the ADR texts and their annotations (three). Every decision below is the coordinating session's. Paths relative to releases/R0577_USB_Default_Switch/ unless src/, tests/,
+tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone. Written 2026-12-01/02.
+
+1. THE BASE AND THE CITATION CHECK
+  main had not moved: main = 68bfb0a5 (R0576's freeze-merge; 555d87e7 is its ancestor), the branch's base. No merge was needed. Every line the specification cites in src/hal/rpi4/CMakeLists.txt
+  (:309, :314, :334, :337, :340, :344, :343-361, :893-895, :900, :906) and main.c (:2864-2870) was re-read at 4483727e: each holds what the spec says. No STOP.
+
+2. THE TESTS FIRST AND THEIR FAILING RUNS ON THE BASE (commit ad653381; docs/gate3/base_fail/, README_base_fail.txt)
+  The base tree: a clone of 4483727e with the Gate 3 tests and the amended checks overlaid and src/ the base's. HONEST ORDER: the CMake/main.c edit was drafted in the working tree alongside the tests
+  (uncommitted); the tests were committed first, the code next (ece978b0), and the base runs are on the base's src/.
+  FAIL ON THE BASE (as they must): T-DEFAULT (tests/host/check_default_switch.sh) 18 rows (S-TERMS, S-CW, the pair's nine spellings, the chain's, the USB spellings); T-HU-REFUSALS
+  (check_hu_refusals.sh) 5 rows (A1 H+U, A2, F1-F3); T-HU-ELF (no H+U image: the configure stops at R0568-2); T-ID (build_identity_r0577.sh with R = B, the changed set: 7 FAIL); the re-pinned checks:
+  CD1, DF1 and DF2, I4K, check_cores_options' F and default rows, B11, F3, check_usbh_structure.sh (a), check_usbp_structure.sh (a), R0543's runner (the unmutated copy, rc 2).
+  PASS ON THE BASE BY DESIGN, recorded honestly (identity guards and tests of frozen code, not tests of the switch): T-RP (a)-(e) - the RP2040 image IS the base's F; T-WIRE-H and T-HU-CAP (the
+  bridge, the record, the wire body and board_compare.sh are not edited by R0577, DS-1.3): their power is shown by 11 of 11 planted mutants (docs/gate3/base_fail/wire_h_and_hu_cap.txt); the re-spelled
+  rows of check_usbh_refusals.sh (written to keep their meaning on both trees). The reader: absent on the base (the injection runner stops on the import); a stub that says PASS to everything gets 211
+  of 229 injections wrong (s3_injections_stub.txt).
+  TEST-AUTHORING FAULTS FOUND AND FIXED (each the test's, the code right; no expectation weakened): (1) T-HU-REFUSALS A1 looked for `board-hash=on` in the configure banner, which the image prints at
+  run time from the build identity (now: `R0522 board hash image: ON`); (2) its F5 row's scratch copy kept R0546's refusals, so (16)'s K-with-flip refusal fired first (now a copy per row family);
+  (3) T-HU-ELF E3/P3 read check_den_worker.sh's carried F-1 (W9-4 am_denise_replay -> den_load_words, failing identically on kernel8-r0575-shipped's ELF, recorded at R0567-R0574) as a failure (now: the
+  carried F-1 and nothing else, the same offending branch as on the RP2040 ELF); (4) E7 read only the symbol usb0_status_field, which survives without the call (now: a bl from ks_on_status; mutant MD7
+  showed it); (5) the banner was read as the FIRST `layout=default...` occurrence in kernel8.img, which holds partial copies of the string too (now: the longest occurrence).
+
+3. THE CODE (commit ece978b0; src/hal/rpi4/CMakeLists.txt and src/hal/rpi4/main.c ONLY; `git diff 68bfb0a5 ece978b0 -- src` names those two files)
+  CMakeLists: `_aminds_usb_default` (S) with the EIGHTEEN terms of DS-3.1 in order (the drives' thirteen with AMINDS_FLIP_CORE and AMINDS_FLIP_CUT after the layout, then NOT AMINDS_BOARD_HASH,
+  NOT AMINDS_CORE0_PROBE, NOT AMINDS_USB_PROBE); AMINDS_USB_HOST takes it; the chain KBD <- S AND HOST, PTR <- S AND KBD, PAD <- S AND PTR; the block's comment carries N-6's stale-directory sentence; the
+  options' descriptions say what they now are. The drives' default loses NOT AMINDS_USB_HOST; its comment at :343-353 and its description at :361 in the words of section 2 (d) (2b, N3-5). R0572-1
+  DELETED (a dated note in its place). R0568-2: `AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMINDS_SMP_CORES)`, its message keeping its first words and naming both ways out;
+  R0568-4: `AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND (NOT AMINDS_USB_KBD OR AMINDS_CORES_FORCE_WAIT)`, its message keeping "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused" and naming
+  the admitted form. main.c: `#ifdef AM_CORES_USB usb0_status_field(); #endif` after vs_status() in the #else branch of the flip block (DS-5.9). No banner token, macro or configure message added.
+  THE DECLARED LAYER: tests/host/recut_declared_r0577.sh cuts BOTH files against 68bfb0a5 (CMakeLists 2 hunks, 855d75a6...; main.c 1 hunk, 7cbbe4dd...); tests/r0542_frozen_view.py R0577_DECLARED and
+  undo_r0577, the TWENTIETH layer, first in pre_r0542; re-cut at ece978b0: pins unchanged.
+
+4. THE CHECKS RE-PINNED (spec section 7; docs/gate3/section7_sweep.txt, item by item, each with a dated note on the script where it was amended)
+  Amended by name: tests/check_cores_default.sh (CD1's layer; CD7's four USB reasons re-worded, the exemptions kept), tests/r0542_frozen_view.py, R0572's check_ext_drives_default.sh (DF1 13 terms, the
+  "below USB_HOST's" rule retired, DF2's two rows), R0568's check_usbh_refusals.sh (17 of 17; I72 retired, I4K's assertion with A6.2), R0573's build_off_refs_r0573.sh, R0542's check_cores_options.sh (F
+  and default rows; M unchanged), R0568's check_usbh_structure.sh (a), R0567's check_usbp_structure.sh (a), R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh (they copy R0577's declared
+  directory - done BEFORE the verify, the R0576 lesson), R0566's check_usbhid_move.sh M5 (R0577's two T-WIRE-H targets; found by running it, not in section 7's list). Dated notes "SUPERSEDED FOR THE
+  DEFAULT BY R0577's T-ID" on the nine identity scripts of R0568-R0576 (item 6; no logic edited). Not edited and passing: check_smp_barrier.sh B11, check_smp_flip.sh F3 (through the module),
+  check_usb_worker.sh, check_kbd_drain.sh, check_component_observation.sh, check_uart_overrun.sh, check_input_integration.sh, check_smp_release.sh, check_substrate_probe.sh, check_usbp_refusals.sh,
+  R0543's runner (76 of 76 killed).
+
+5. R0577'S OWN TESTS (tests/host/, tests/target/; registered in the root CMakeLists after R0576's block)
+  T-DEFAULT check_default_switch.sh (verify): S-TERMS, S-CW (32 inputs, 18 terms, 14 named exemptions with their reasons, none unclassified, none stale), 42 configuration rows (the pair in nine
+    spellings, the chain, the RP2040 image, the USB spellings and their UART forms, H, W, K, both probes, C, M, G, no ROM, calibration, each bench and research term), STALE: 45 rows, 0 failed.
+  T-HU-REFUSALS check_hu_refusals.sh (verify): A1 H+U configures (no flip core, the board hash, the drives), A2 H + HOST + KBD configures, F1 W+U refused by R0568-4's new message, F2 the hash image
+    without the cores by R0568-2's, F3 the host-only hash image, F4-F7 R0568-1, -5, -6, (16), F8-F10 R0573-1, R0574-1, R0576-1: 12 of 12, each with its own message and one CMake Error.
+  T-RP check_rp_identity.sh: --cfg (verify) 1 PASS; full, on build_images' rp-1 and rp-2: (a)-(e) 5 PASS - the RP2040 image (name r0575-f) IS kernel8-r0575-shipped.img, 993,420 B,
+    854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817, cmp-identical to the delivered file (read only). DS-4.2's one-byte fact re-run on the Gate 3 tree: the same build named r0577-f
+    differs in exactly 1 byte (mutant MD6). AT-2 holds: the question does NOT return to him.
+  T-ID build_identity_r0577.sh 68bfb0a5 ece978b0 (docs/gate3/identity_record.txt): 48 [PASS], 0 [FAIL], first run. UNCHANGED, kernel8.img and ELF cmp-identical at B and R: the RP2040 image
+    (and == kernel8-r0575-shipped.img), H, W, K, the core-0-probe image, the USB-probe image, C, M, the bootstrap default, the drive-less UART image (-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF ==
+    B's -DAMINDS_EXT_DRIVES=OFF), the menu-less UART image, and R0576's four-option research candidate re-spelled with -DAMINDS_EXT_DRIVES=OFF (beyond DS-8.2: the USB code unchanged). CHANGED, exactly:
+    F (R's default == R's four typed ON, the pair; != B's), -DAMINDS_EXT_DRIVES=OFF and -DAMINDS_DISK_MENU=OFF (now USB images), H+U (refused at B by R0568-2, built at R). No ELF of the unchanged set
+    holds a usbh_/usb0_/smp_usb symbol or g_usb_cells; the pair and H+U hold usb0_status_field. The frozen view of main.c and the CMakeLists at R == B's, byte for byte; no other src/ file differs.
+  T-HU-ELF check_hu_elf.sh on build_images' h-1 with rp-1's ELF and --pair f-1 (docs/gate3/elf_checks.txt): E1 check_usb_worker.sh 23 [PASS]; E2 check_rpi4_boot_image.sh 43 [PASS]; E3 the den scan
+    (check_den_worker.sh, kind H) 8 [PASS] and the carried F-1 only; E4 check_cores_board_structure.sh 10 [PASS]; E5 check_usbh_structure.sh (g): 46 functions from the 11 per-line roots,
+    usb0_status_field from ks_on_status only, usb0_after_status from guest_run_kickstart only; E6 check_kbd_drain.sh --off <RP2040 ELF> 5 [PASS]; E7 ks_on_status calls usb0_status_field, the ' usb: '
+    literal, the build identity, no flip-core=on; E8 T-DMA-BOX cited (fake_xhc_u.c:86, :76). On the pair: P1 23, P2 43, P3 den kind C 8 + F-1, P4 the FLIP scan (check_flip_worker.sh, cores) 11
+    [PASS], P5 10, P6 (g) OK, P7 5. Spec 8.4 says the flip scan is not run on H+U (no flip worker, as on H); it was run on the pair, where the flip worker is.
+  STRUCTURE (docs/gate3/cck_structure.txt): R0563's check_cck_structure.sh strict, the pair against the RP2040 image's ELF: PASS (SC1 enter_one_cck.part.0 SAME, every SC2 SAME; SC3 guest_run_kickstart
+    2164 -> 2164, 2 in changed regions); H against H+U: PASS (SC1 SAME, 3152 instructions; SC3 3048 -> 3052, 4 in changed regions). The verify's --verify line: section 9.
+  T-WIRE-H tests/host/test_wire_h.c (compiled twice: the wire path with usb_kbd.c/usb_ptr.c and kbd_input_poll's wire body; the UART path with the Pico's units in its order of calls; both with
+    kbd_input.c's hash record sink and board_hash.c) and compare_wire_h.py (verify): the two UART captures byte-identical, 1,241,378 bytes, 76 scenarios (R0573's keyboard, R0574's mouse, repeat,
+    Competition Pro, three-family and lost-SEQ scenarios, R0576's standard gamepad, a small "boot 2", 60 random sequences), 44,554 [BI] and 1,384 [BH] lines; a typed golden in both builds. R0573's T-WIRE
+    re-run unchanged in verify (ON 61/61, OFF 48/48).
+  T-HU-CAP check_hu_cap.py (verify): the UNEDITED tools/board_compare.sh through board_compare_exit.sh on H+U-style captures whose record lines are the wire build's: plain PASS; [USBH] and status lines
+    between the record lines: identical verdict; a [BI] line cut by a [USBH] print: DAMAGED (EXIT 3), never FAIL; a [BH] cut by a status line: DAMAGED; a cut [USBH] tail: PASS. 5 of 5.
+    mutate_wire_h.sh (DISABLED, by name): 11 of 11 killed, M0 passes.
+  T-READ3 tests/target/read_s3.py (--selftest: 229 of 229 rows as declared) and inject_s3.py (verify): 229 injections, 229 classified as declared, 0 wrong (25 random good logs per boot PASS; the
+    exit codes 0/1/2/3/4; "na" rejected; DS-11.5 by name: 23 REMOVED and 64 KEPT names each with its row; MD-R1, MD-R2, MD-R3; (f1)'s quiet length a hand-derived number); R0576's injections through
+    read_s3.py 48 as declared, 41 skipped with reasons, 0 wrong; R0574's boot-1 injections 106 as declared, 62 skipped, 0 wrong (docs/gate3/s3_injections.txt). T-QTEXT (read_s3.py --qtext, verify): the 24
+    sentences q1-q16, h1-h8 equal in the reader, docs/gate1/sitting_plan.txt and docs/gate3/run_sheet.txt, all positive. The inherited rules on the REAL board logs (r0576_s4_f, r0574_s3b_f/_p, the R0572,
+    R0565, R0564 hash logs and Spooky Town's S2; read in place, never copied; docs/gate3/real_log_reading.txt): rates from ratio= (34,037 / 3,777 / 2,701 pairs, 0 violations), the drain idle on every log
+    (the hash logs' hundreds of [BH]/[BI]/[BF] lines between status lines do not count), the cut last lines dropped, TORN 0 of 332 on S4, S2's 59,051 [BI] lines all IDLE kinds, the Oracle row reads the
+    real .cmp.out files (INVALID ORACLE-COVERAGE: none had user input), R0572's boot-4 head rows PASS, other sittings' images refused (WRONG-IMAGE).
+  T-DELIVER tests/target/build_images_r0577.sh (section 7 of this record).
+
+6. THE MUTANTS (tests/host/mutate_r0577.sh, DISABLED, by name; docs/gate3/mutants_run1.txt, mutants_run2.txt)
+  17 hand-applied mutants, each one anchored edit of one file of a scratch copy, a plant-only pass first: MD1, MD2a-MD2e, MD3, MD4, MD5, MD6, MD7, MD8a, MD8b, MD9, MD10, MD11, MD12 (DS-8.9). RUN 1: 15
+  KILLED, 2 SURVIVED: MD2d (S's AMINDS_FLIP_CORE term dropped: EQUIVALENT in behaviour - S's AMINDS_FLIP_CUT term already excludes C, whose cut defaults OFF with the core and is refused without it, (17);
+  its named killer re-pointed to S-TERMS/S-CW) and MD7 (E7 read the symbol only; E7 corrected). RUN 2: 17 of 17 KILLED, M0 PASS. FINDING (spec DS-8.9's MD2 wording, "T-DEFAULT fails on the row of that
+  image"): for NOT AMINDS_BOARD_HASH (MD2a) and AMINDS_FLIP_CORE (MD2d) no configuration row can fail, because another term of S already excludes those images (FLIP_CORE excludes every hash image by
+  refusal (16); FLIP_CUT excludes C); T-DEFAULT's text rows S-TERMS and S-CW kill both. The terms stay (ratified; DS-3.2 gives each its reason). The reader's MD-R1..MD-R3 are inject_s3.py's (killed).
+
+7. THE IMAGES (docs/gate3/images_build.txt; /home/francesco/aminds-build/r0577-images/deliver/<name>/; NOT delivered: the coordinator delivers)
+  Built from a clone at ece978b0, SOURCE_DATE_EPOCH 1795003200, each TWICE, kernel8.img and ELF cmp-identical; the script run twice (four builds of each image, identical):
+  kernel8-r0577-f/  kernel8-r0577-f.img 1,132,396 B sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf (ELF 6e561d1a...); config.txt e1aac7f25020c32ed22908e71952a8313ed78216d2a55d32347cee60b68fa155
+     banner "... smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf" - boot 1's image AND the shipped image's bytes.
+  kernel8-r0577-h/  kernel8-r0577-h.img 1,139,048 B sha256 79b543240567a8665ce2d9d72b69f78b70aa69e3adb52b2f5e4ade1a8c3a61a2 (ELF 3e7298d0...); config.txt 387abe1c826a7d9dc64f5d9468b2a49e8327112961b5324acf3fc0caf5363f2c
+     banner "... smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf", board-hash=on id=ece978b051e874bec71924ccac9068b0ba876a29, no flip core.
+  r0575-f (T-RP's build; NO folder, DS-6.2): 993,420 B, 854bb47b..., cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img.
+  The host tools of the same id: /home/francesco/aminds-build/r0577-images/host-ece978b0/ (refexport_xd, refexport_new, oracle; --version id=ece978b0...).
+  check_rpi4_boot_image.sh 43 [PASS] on each of the three. Nothing written to /home/francesco/aminds-target-images.
+
+8. THE RUN SHEET AND THE ADR TEXTS
+  docs/gate3/run_sheet.txt (Italian, two boots): every step mandatory ("facoltativo" nowhere), q1-q16 and h1-h8 verbatim from the plan (T-QTEXT), the card's preparation (Wb13_1.adf = the Spooky Town
+  copy; his Workbench 1.3 under the name Wb13_mio.adf, with a blank to write it; Wb13_Shell_R0573.adf ff2ad815...; "Bubble Bobble.adf"; drives.txt "external 1" / "df1 ARKANOID.ADF"; prova_r0572.adf),
+  the sockets, the two-minute untouched waits, "SE URTI IL TAVOLO, NON FERMARTI", the reader's and board_compare_exit.sh's command lines with /home/francesco/aminds-target-images/kernel8-r0577-{f,h}/
+  and the host tools of ece978b0, the verdict tables decided before (DS-10.9, DS-5.13, the S3 verdict), the sha256s above.
+  ADR texts (docs/gate3/place_adrs.py.txt, run once, insertions only): ADR-0090 A6 appended (161 lines with notes at D2.1, D2.2, D2.3, D4 U1, D16.1), ADR-0091 A2 (51; notes at A1.2, A1.3), ADR-0086 A6
+  (27; notes at A3.11, A4.5, a header bullet), annotations in ADR-0084 D15.3, ADR-0070 D2 and D3, ADR-0034 (A2's "one input source per image" and A2.4's P6 row), ADR-0089 D3.3 and R-MMU-LOWPERI.
+  Status of each: RATIFIED 2026-12-01, placed 2026-12-02, IMPLEMENTED on the host at Gate 3, NOT frozen.
+
+9. VERIFY
+  (written after the run: see the addendum at the end of this record)
+
+10. FINDINGS, DEVIATIONS, OPEN POINTS (for the coordinator's review)
+  G3-1 (the spec's DS-8.9 MD2 wording): MD2a and MD2d are equivalent in configure behaviour (section 6); killed by S-TERMS/S-CW. No code consequence.
+  G3-2 (spec section 18, rows 8 and 9, a label): the annotations of ADR-0070 and ADR-0034 are A6.8 in the ratified A6 (draft 2b), not "A6.6" and "A6.7" as section 18 says (A6.6 is the hash argument,
+       A6.7 the main.c edit); the notes cite A6.8 and the spec row. ADR-0034 has no Amendment A5 and does not contain "the shipped image's input is the RP2040": only A2's "one input source per image" and
+       A2.4's P6 row were annotated. The spec is not edited (a dated note is the coordinator's to place).
+  G3-3 (THE READER, a conflict inside the ratified DS-10.9, NOT DECIDED HERE): if step g (the Competition Pro's unplug and re-plug) is NOT done and he does NOT say so, DS-10.9's "joystick unplug" row
+       says INVALID, while its Competition Pro row expects "mount 2, unmount 1" (a FAIL row) and DS-11.2 (5) puts every FAIL before the INVALIDs. The reader (its decision D4) reads FAIL PAD-NOT-ATTACHED
+       there, as R0576's reader read its own step e. A DECLARED skip of g reads INVALID (D3), as the plan says. Whether an undeclared skip of g is a FAIL or an INVALID is a reading of his ratified
+       table; it is put to the coordinator (and, if wanted, to him) before the sitting.
+  G3-4 (the reader's own decisions beyond the letter, each in read_s3.py's header D1-D8): D1 "wr = rd at the end" read with two 5-byte frames in flight (the real logs show 5/10-byte gaps on healthy
+       lines); D2 "led requests acknowledged" = led_ok >= 2 and no stall or failure; D3 a declared skip holds the FAIL rows resting on that step (NOT-JUDGED) and reads INVALID SKIPPED-STEP (--skipped-f /
+       --skipped-h); D5 RESET-KEYS from the log with q5 "no", or q5 "no" alone (an answer FAIL of the same name); D6 an EXIT 1 that names no field is FAIL ORACLE-FAIL-NOFIELD, an EXIT outside 0-3 a FAIL;
+       D7 T-QTEXT's negative words; D8 RECV-DROPPED stays the receiver's rd=dropped only, but attributes the record to the port last CONNECTED OR RESET (R0576's: connected only) - the real S4
+       enumeration resets the port just before the receiver's requests; without it a cold-enumeration drop would read FAIL, not DS-10.9's INVALID. Also: his Workbench's card name Wb13_mio.adf is the
+       sheet's choice (the plan said "another name").
+  G3-5 T-WIRE-H, T-HU-CAP and T-RP pass on the base by construction (section 2); their power is shown by mutants (WH1-WH7, HC1-HC4; MD6).
+  G3-6 T-WIRE-H's UART side is the Pico's one-map model, one pad at a time; the Pi's OR of several pads stays R0576's T-WIRE-PAD's. T-HU-CAP's host side is a stand-in exporter (the oracle real): it
+       tests the tool's capture grammar (DS-5.10's subject); the machine's replay stays R0522's test_board_method in verify.
+  G3-7 T-ID's unchanged set adds R0576's four-option research candidate re-spelled (beyond DS-8.2's list; information that the USB code itself is unchanged); its "bootstrap default" and "no-ROM default"
+       are the one configuration with no option (built once).
+  Deviations: Gate 3 used two forks and one fresh agent; the flip scan run on the pair (spec 8.4 excludes it on H+U); the dated notes on the nine identity scripts are comments only.
+  Not claimed: nothing ran on the board; HK10 (the Oracle on H+U), rule L on the pair, the menu by the USB keyboard with drive tabs and the real devices are the sitting's (spec section 17).
+
+11. THE COMMITS (branch r0577-gate0; nothing pushed)
+  ad653381  the tests first, the amended checks, the declared layer, the root CMakeLists registration, the base-fail records
+  ece978b0  the code (src/hal/rpi4/CMakeLists.txt, src/hal/rpi4/main.c) - THE IMAGES' BUILD COMMIT
+  (next)    the Gate 3 test correction (the banner read as its longest occurrence), the reader's sha256 pins, the run sheet, the ADR texts, the records, the Release Document's status and the P6 row

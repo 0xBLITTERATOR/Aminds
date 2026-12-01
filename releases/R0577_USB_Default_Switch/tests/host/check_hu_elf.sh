@@ -41,7 +41,7 @@ run() {   # run <label> <want: N passes or -> <what> <cmd...>: no [FAIL] line, e
     else rule "${lab}" bad "${what}: exit ${rc}, ${np} [PASS], ${nf} [FAIL]: $(grep -m3 '\[FAIL\]' "${X}/${lab}.out" | tr '\n' ' ' | cut -c1-400)"; fi
 }
 echo "=== R0577 check_hu_elf.sh: T-HU-ELF on ${ELF} ==="
-echo "  [INFO] banner: $(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${IMG}" | head -1)"
+echo "  [INFO] banner: $(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${IMG}" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }')"
 run E1 23 "check_usb_worker.sh on the H+U ELF (U1-U12, K1-K8, X1-X3)" bash tests/check_usb_worker.sh "${ELF}"
 run E2 - "check_rpi4_boot_image.sh on the H+U ELF" bash tools/check_rpi4_boot_image.sh "${ELF}" "${IMG}"
 den() {   # den <label> <elf> <kind>: the carried F-1 (W9-4 am_denise_replay -> den_load_words) and nothing else, the same distinct offending branches as on the RP2040 ELF
@@ -65,7 +65,7 @@ ok=1; why=""
 "${OBJDUMP}" -d --no-show-raw-insn "${ELF}" | awk '/^[0-9a-f]+ <.*>:$/ { f = $2 } /\tbl?\t.*<usb0_status_field>/ { print f }' | grep -q '^<ks_on_status' || { ok=0; why="${why} [no bl to usb0_status_field from ks_on_status in the ELF]"; }
 LC_ALL=C grep -aqF ' usb: ' "${IMG}" || { ok=0; why="${why} [no ' usb: ' literal in kernel8.img]"; }
 LC_ALL=C grep -aqE 'board-hash=on id=[0-9a-f]{40}' "${IMG}" || LC_ALL=C grep -aqE '[0-9a-f]{40}' "${IMG}" || { ok=0; why="${why} [no 40-hex build identity]"; }
-LC_ALL=C grep -aoE 'layout=default[ -~]*' "${IMG}" | head -1 | grep -qF ' flip-core=on' && { ok=0; why="${why} [flip-core=on in the banner]"; }
+LC_ALL=C grep -aoE 'layout=default[ -~]*' "${IMG}" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }' | grep -qF ' flip-core=on' && { ok=0; why="${why} [flip-core=on in the banner]"; }
 [ "${ok}" = 1 ] && rule E7 ok "ks_on_status calls usb0_status_field in the ELF (DS-5.9's call in the no-flip branch), kernel8.img carries the ' usb: ' field's literal and the build identity, and no flip-core=on" || rule E7 bad "${why}"
 FX="${ROOT}/releases/R0568_USB_Enumeration/tests/host/fake_xhc_u.c"
 if grep -qF 'fu_vio("pa() of an address outside usbh_dma");' "${FX}" && grep -qE 'int usbh_hw_dma_ok\(uint64_t pa, uint64_t len\) \{ return pa == FU_PA && len == DMA; \}' "${FX}"; then
@@ -73,7 +73,7 @@ if grep -qF 'fu_vio("pa() of an address outside usbh_dma");' "${FX}" && grep -qE
 else rule E8 bad "fake_xhc_u.c no longer holds the out-of-block assertion or the one-block seam"; fi
 if [ -n "${PAIR}" ]; then
     PE="${PAIR}/aminds_rpi4_boot.elf"; PI="${PAIR}/kernel8.img"
-    echo "  [INFO] the pair: $(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${PI}" | head -1)"
+    echo "  [INFO] the pair: $(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${PI}" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }')"
     run P1 23 "check_usb_worker.sh on the pair's ELF" bash tests/check_usb_worker.sh "${PE}"
     run P2 - "check_rpi4_boot_image.sh on the pair" bash tools/check_rpi4_boot_image.sh "${PE}" "${PI}"
     den P3 "${PE}" C

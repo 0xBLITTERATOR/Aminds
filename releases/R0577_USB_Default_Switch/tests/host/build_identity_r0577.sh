@@ -181,6 +181,6 @@ if [ -z "${ONLY}" ]; then
     sed 's/^/  /' "${OUT}/R/frozen_view.out"
     [ "$(cat "${OUT}/R/frozen_view.rc" 2>/dev/null)" = 0 ] && pass "V the frozen view of main.c and the board CMakeLists is B's at R (R0577_DECLARED, the twentieth layer); no other src/ file differs" || fail "V the frozen view"
 fi
-for s in B R; do for c in ${UCFGS} ${XCFGS} pair HU; do [ -f "${OUT}/${s}/${c}/kernel8.img" ] && info "${s} ${c} banner: $(grep -aoE 'layout=[a-z0-9]+[ -~]*' "${OUT}/${s}/${c}/kernel8.img" | head -1)"; done; done
+for s in B R; do for c in ${UCFGS} ${XCFGS} pair HU; do [ -f "${OUT}/${s}/${c}/kernel8.img" ] && info "${s} ${c} banner: $(grep -aoE 'layout=[a-z0-9]+[ -~]*' "${OUT}/${s}/${c}/kernel8.img" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }')"; done; done
 echo "T-ID: $([ "${FAIL}" -eq 0 ] && echo 'PASS' || echo 'FAIL') ($(grep -c '^  \[PASS\]' "${OUT}/identity_record.txt") [PASS], $(grep -c '^  \[FAIL\]' "${OUT}/identity_record.txt") [FAIL])"
 exit "${FAIL}"

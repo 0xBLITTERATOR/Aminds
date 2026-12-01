@@ -77,8 +77,8 @@ YES, NO = R.YES, R.NO
 M32 = R.M32
 NAME = {1: "r0577-f", 2: "r0577-h"}
 LOGNAME = {1: "r0577_s3_f.log", 2: "r0577_s3_h.log"}
-# the delivered images (docs/gate3/images_build.txt; the run sheet): pinned (placeholders until the images are built; the Gate 3 session writes the sha256s)
-PIN = {1: {"img": "SHA_F_IMG", "cfg": "SHA_F_CFG"}, 2: {"img": "SHA_H_IMG", "cfg": "SHA_H_CFG"}}
+# the delivered images (docs/gate3/images_build.txt; the run sheet): pinned at Gate 3 (built twice from ece978b0, 2026-12-02)
+PIN = {1: {"img": "9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf", "cfg": "e1aac7f25020c32ed22908e71952a8313ed78216d2a55d32347cee60b68fa155"}, 2: {"img": "79b543240567a8665ce2d9d72b69f78b70aa69e3adb52b2f5e4ade1a8c3a61a2", "cfg": "387abe1c826a7d9dc64f5d9468b2a49e8327112961b5324acf3fc0caf5363f2c"}}
 USB4 = " usb-host=on usb-kbd=on usb-ptr=on usb-pad=on"
 QUIET_MIN = 2500            # DS-5.13 (ii) [CONV]: 50 s at 50 fields a second
 KEYS_MIN, PTR_MIN, JOY_MIN = 20, 10, 2      # DS-5.13 (iii) [CONV]

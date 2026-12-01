@@ -1,0 +1,30 @@
+R0577 Gate 3 - T-HU-ELF and T-RP on the sitting images' builds (build_images_r0577.sh at ece978b0: build/h-1, build/f-1, build/rp-1, build/rp-2), 2026-12-02
+
+=== R0577 check_hu_elf.sh: T-HU-ELF on /home/francesco/aminds-build/r0577-images/build/h-1/aminds_rpi4_boot.elf ===
+  [INFO] banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [PASS] E1: check_usb_worker.sh on the H+U ELF (U1-U12, K1-K8, X1-X3): exit 0, 23 [PASS], 0 [FAIL] (  [PASS] X3 THE EXCEPTION, X3: am_keymap_modifier holds no store and no atomic (mnemonic prefix st; ld<op>, cas*, swp*))
+  [PASS] E2: check_rpi4_boot_image.sh on the H+U ELF: exit 0, 43 [PASS], 0 [FAIL] (  [PASS] the frozen binary still matches its recorded hash)
+  [PASS] E3: check_den_worker.sh on /home/francesco/aminds-build/r0577-images/build/h-1/aminds_rpi4_boot.elf (kind H): 8 [PASS] and only the CARRIED F-1 (W9-4 am_denise_replay -> den_load_words), the same offending branch as on the RP2040 image's ELF (kernel8-r0575-shipped's): not R0577's
+  [PASS] E4: check_cores_board_structure.sh on the H+U ELF: exit 0, 10 [PASS], 0 [FAIL] (  [PASS] S4 the PMU pair is noinline (and, in a K image, two functions of the linked image))
+  [PASS] E5: check_usbh_structure.sh --elf, row (g): OK 46 functions reachable from the 11 per-line roots; usb0_status_field from ['ks_on_status.lto_priv.0']; usb0_after_status from ['guest_run_kickstart.constprop.0']
+  [PASS] E6: check_kbd_drain.sh --off <the RP2040 ELF> on the H+U ELF (D1-D5): exit 0, 5 [PASS], 0 [FAIL] (  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no excl)
+  [PASS] E7: ks_on_status calls usb0_status_field in the ELF (DS-5.9's call in the no-flip branch), kernel8.img carries the ' usb: ' field's literal and the build identity, and no flip-core=on
+  [PASS] E8: T-DMA-BOX cited on this tree: fake_xhc_u.c:86 reports an address outside usbh_dma as a violation, and usbh_hw_dma_ok (:76) accepts the one block only; verify's T-ENUM runs it; mutant MD9 shows it kills an out-of-block address
+  [INFO] the pair: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [PASS] P1: check_usb_worker.sh on the pair's ELF: exit 0, 23 [PASS], 0 [FAIL] (  [PASS] X3 THE EXCEPTION, X3: am_keymap_modifier holds no store and no atomic (mnemonic prefix st; ld<op>, cas*, swp*))
+  [PASS] P2: check_rpi4_boot_image.sh on the pair: exit 0, 43 [PASS], 0 [FAIL] (  [PASS] the frozen binary still matches its recorded hash)
+  [PASS] P3: check_den_worker.sh on /home/francesco/aminds-build/r0577-images/build/f-1/aminds_rpi4_boot.elf (kind C): 8 [PASS] and only the CARRIED F-1 (W9-4 am_denise_replay -> den_load_words), the same offending branch as on the RP2040 image's ELF (kernel8-r0575-shipped's): not R0577's
+  [PASS] P4: check_flip_worker.sh on the pair's ELF, cores: exit 0, 11 [PASS], 0 [FAIL] (  [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_t)
+  [PASS] P5: check_cores_board_structure.sh on the pair's ELF: exit 0, 10 [PASS], 0 [FAIL] (  [PASS] S4 the PMU pair is noinline (and, in a K image, two functions of the linked image))
+  [PASS] P6: check_usbh_structure.sh --elf on the pair, row (g): OK 46 functions reachable from the 11 per-line roots; usb0_status_field from ['ks_on_status.lto_priv.0']; usb0_after_status from ['guest_run_kickstart.constprop.0']
+  [PASS] P7: check_kbd_drain.sh --off <the RP2040 ELF> on the pair's ELF: exit 0, 5 [PASS], 0 [FAIL] (  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no excl)
+check_hu_elf: PASS
+
+=== R0577 check_rp_identity.sh: the RP2040 image (-DAMINDS_USB_HOST=OFF, name r0575-f) against kernel8-r0575-shipped.img (DS-4.1..4.3) ===
+  [INFO] reading the finished builds /home/francesco/aminds-build/r0577-images/build/rp-1 and /home/francesco/aminds-build/r0577-images/build/rp-2
+  [PASS] (a): the configure with -DAMINDS_USB_HOST=OFF carries no USB witness and 'R0572 ext drives: ON', 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON'; banner [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf]
+  [PASS] (b): built twice, kernel8.img and the ELF cmp-identical (993420 B)
+  [PASS] (c): kernel8.img sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 = kernel8-r0575-shipped.img's, cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+  [PASS] (d): no usb- banner token in kernel8.img (banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf)
+  [PASS] (e): none of the ELF's 1581 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+check_rp_identity: PASS (the RP2040 image is kernel8-r0575-shipped.img, byte for byte)

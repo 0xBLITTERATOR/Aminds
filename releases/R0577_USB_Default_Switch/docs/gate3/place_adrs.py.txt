@@ -1,0 +1,250 @@
+# R0577 Gate 3: places ADR-0090 Amendment A6, ADR-0091 Amendment A2 and ADR-0086 Amendment A6 (appended sections) and the dated notes of
+# the specification's section 18 ("THE AMENDMENTS THIS TEXT ASKS FOR", rows 1-10) in the amended and annotated texts (ADR-0090, ADR-0091,
+# ADR-0086, ADR-0084, ADR-0070, ADR-0034, ADR-0089);
+# RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)", releases/R0577_USB_Default_Switch/docs/gate2/risposte.md; spec revision 2b,
+# ADR-0090 A6 draft 2b, ADR-0091 A2 draft 2b, ADR-0086 A6 draft 2); placed 2026-12-02. The form is R0576's
+# (releases/R0576_USB_Other_Pads/docs/gate3/place_adrs.py.txt): insertions only, no existing line is edited or removed.
+# Anchored: every insertion names the START of exactly one line of the target file; a prefix that matches zero or several lines stops the
+# script before it writes anything.
+# It refuses to run twice (any R0577 amendment or note already in a target stops it). Run from the repository root:
+#   python3 -I -B releases/R0577_USB_Default_Switch/docs/gate3/place_adrs.py.txt
+# Numbering, stated once: SPEC section 18 names the ADR-0070 and ADR-0034 annotations "A6.6" and "A6.7"; in the RATIFIED A6 (draft 2b) A6.6
+# is the hash argument and A6.7 the one edit of main.c, and those annotations are A6.8 (A6's own Amends row 6). The notes cite A6.8 (and
+# A6.6 (B), (E) where the hash argument is what they rest on) and name the SPEC row.
+import sys, glob
+
+REL = 'releases/R0577_USB_Default_Switch/docs/'
+ADR = 'docs/adr/'
+SRC = 'releases/R0577_USB_Default_Switch/docs/gate2/risposte.md'
+HIS = 'RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"'
+RAT = 'RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]'
+A90 = '**[Amended by ADR-0090 A6 (R0577), ' + RAT + '**'
+N90 = '**[Annotated by ADR-0090 A6 (R0577), ' + RAT + '**'
+A91 = '**[Amended by ADR-0091 A2 (R0577), ' + RAT + '**'
+A86 = '**[Amended by ADR-0086 A6 (R0577), ' + RAT + '**'
+N89 = '[Annotated by ADR-0090 A6 (R0577), ' + RAT          # ADR-0089's notes are not bold (its form)
+STATUS = ('Status: RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)", ' + SRC + '); placed 2026-12-02 at R0577\'s Gate 3; '
+          'IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).')
+NOTREM = ' The text above is not removed.'
+MARKS = ('ADR-0090 A6 (R0577)', 'ADR-0091 A2 (R0577)', 'ADR-0086 A6 (R0577)', 'AMENDMENT A6 (R0577', 'Amendment A2 (R0577', 'Amendment A6 (R0577')
+
+def read(p):
+    with open(p, 'r', encoding='utf-8', newline='') as f:
+        return f.read()
+
+def find(pattern):
+    g = glob.glob(ADR + pattern)
+    if len(g) != 1:
+        sys.exit('target %r matched %d files' % (pattern, len(g)))
+    return g[0]
+
+ERRORS = []
+
+def apply(text, ops, name):
+    """ops: (mode, prefix, lines[, arg]); mode 'after' | 'before' | 'run' (after the last '>'-line of the run of '>' and blank lines that
+    follows the anchor line)."""
+    lines = text.split('\n')
+    before, after = {}, {}
+    for op in ops:
+        mode, prefix, new = op[0], op[1], op[2]
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            ERRORS.append('%s: anchor %r matched %d lines' % (name, prefix, len(hits)))
+            continue
+        i = hits[0]
+        if mode == 'before':
+            before.setdefault(i, []).extend(new)
+        elif mode == 'after':
+            after.setdefault(i, []).extend(new)
+        elif mode == 'run':
+            j, last = i + 1, i
+            while j < len(lines) and (lines[j].strip() == '' or lines[j].lstrip().startswith('>')):
+                if lines[j].lstrip().startswith('>'):
+                    last = j
+                j += 1
+            after.setdefault(last, []).extend(new)
+        else:
+            ERRORS.append('%s: unknown mode %r' % (name, mode))
+    out = []
+    for i, l in enumerate(lines):
+        out.extend(before.get(i, []))
+        out.append(l)
+        out.extend(after.get(i, []))
+    return '\n'.join(out)
+
+def added(ops):
+    return sum(1 for op in ops for l in op[2] if l != '')
+
+def drop_proposed(line, cut, head):
+    """The draft's status line without its PROPOSED sentence: everything up to and including `cut` is replaced by `head`."""
+    assert line.startswith('Status: PROPOSED, draft 2 (2026-12-01)') and line.count(cut) == 1, line[:80]
+    return head + ' ' + line.split(cut, 1)[1]
+
+def md_body(lines, letter, blank_before):
+    """The draft's body set in the file's markdown form (whitespace and the two section words only): CONTEXT and DECISIONS become
+    '### <letter> Context' / '### <letter> Decision' (the form of the file's previous amendment); a blank line is put before each line
+    that opens one of the draft's paragraphs (blank_before: line prefixes), so that markdown does not run them together. No word changes."""
+    out = []
+    for l in lines:
+        if l == 'CONTEXT':
+            out.append('### ' + letter + ' Context')
+            continue
+        if l == 'DECISIONS':
+            out.append('### ' + letter + ' Decision')
+            continue
+        if any(l.startswith(p) for p in blank_before) and out and out[-1] != '':
+            out.append('')
+        out.append(l)
+    return out
+
+t90 = read(REL + 'adr_0090_a6_draft.txt').split('\n')
+t91 = read(REL + 'adr_0091_a2_draft.txt').split('\n')
+t86 = read(REL + 'adr_0086_a6_draft.txt').split('\n')
+
+f90 = find('0090-*.md'); a90 = read(f90)
+f91 = find('0091-*.md'); a91 = read(f91)
+f86 = find('0086-*.md'); a86 = read(f86)
+f84 = find('0084-*.md'); a84 = read(f84)
+f70 = find('0070-*.md'); a70 = read(f70)
+f34 = find('0034-*.md'); a34 = read(f34)
+f89 = find('0089-*.md'); a89 = read(f89)
+TARGETS = [f90, f91, f86, f84, f70, f34, f89]
+TEXTS = {f90: a90, f91: a91, f86: a86, f84: a84, f70: a70, f34: a34, f89: a89}
+
+# ---- idempotency: refuse to run twice
+for p in TARGETS:
+    for m in MARKS:
+        if m in TEXTS[p]:
+            sys.exit('refused: %s already carries an R0577 amendment or note (%r: already placed)' % (p, m))
+
+assert t90[0].startswith('AMENDMENT A6 (R0577) to ADR-0090 - ') and t90[1].startswith('====')
+assert t91[0].startswith('AMENDMENT A2 (R0577) to ADR-0091 - ') and t91[1].startswith('====')
+assert t86[0].startswith('AMENDMENT A6 (R0577) to ADR-0086 - ') and t86[1].startswith('====')
+assert '\nAMENDMENT A5 (R0576;' in a90 and 'AMENDMENT A6' not in a90, 'ADR-0090: A5 is not the last amendment, the letter A6 would not hold'
+assert '\n## Amendment A1 (R0572;' in a91 and '## Amendment A2' not in a91, 'ADR-0091: A1 is not the last amendment'
+assert '\n## Amendment A5 (R0575;' in a86 and '## Amendment A6' not in a86, 'ADR-0086: A5 is not the last amendment'
+
+# ================= ADR-0090: the dated notes of SPEC 18 rows 1-4 (A6's Amends rows 1-4), then Amendment A6 appended below A5
+n90 = [
+ # row 1: D2.1 "default OFF" (after the item's existing notes, before item 2)
+ ('before', '2. It NEEDS AMINDS_FLIP_CORE=ON', [
+   '   > ' + A90 + ' (A6.1; SPEC DS-3.1..3.4; SPEC 18 row 1) "Default OFF" no longer holds: the defaults of AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PTR and AMINDS_USB_PAD are COMPUTED once, at the first configure. AMINDS_USB_HOST is ON iff the eighteen terms of the predicate S hold (the drives\' thirteen, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, NOT AMINDS_BOARD_HASH, NOT AMINDS_CORE0_PROBE, NOT AMINDS_USB_PROBE); each dependent is ON iff S holds and its parent is effectively ON, so `-DAMINDS_USB_HOST=OFF` alone builds the RP2040 image. A build directory configured before P6 keeps the value it first computed.' + NOTREM]),
+ # row 2: D2.2 R0568-2, R0568-4 (after the item's A3 note, before item 3)
+ ('before', '3. With the option OFF every image is byte-identical to the same image built from R0568', [
+   '   > ' + A90 + ' (A6.2; SPEC DS-5.1..5.3; SPEC 18 row 2) R0568-2 refuses `AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMINDS_SMP_CORES)`; R0568-4 refuses `AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND (NOT AMINDS_USB_KBD OR AMINDS_CORES_FORCE_WAIT)`. The hash image with the host is therefore a cores hash image with the four options and NO flip core; the hash image without the cores, the host with the hash but no keyboard, and the forced-wait image W with the host stay refused. Every other refusal of D2.2 stands.' + NOTREM]),
+ # row 1: D2.3 the identity (before item 4)
+ ('before', '4. The banner token " usb-host=on"', [
+   '   > ' + A90 + ' (A6.1 item 3; SPEC DS-4; SPEC 18 row 1) D2.3 reads from P6: "every image the predicate excludes, and the RP2040 image (the four options OFF), is byte-identical to the base\'s"; the default image is no longer F: it is the pair (the native USB host and the external drives). The milestone\'s rule "default images byte-identical until P6" ends here.' + NOTREM]),
+ # row 3: D4 U1's wording
+ ('after', '      branch and before the idle loop, which is unchanged; no other branch out of smp_entry.S is added.', [
+   '      > ' + A90 + ' (A6.3; SPEC DS-5.4; SPEC 18 row 3) U1 reads: "smp_idle gains, under #ifdef AM_CORES_USB, `cmp x21, #3; b.eq smp_usb_worker` after the core-1 branch and, in an image that has one, after the core-2 branch, and before the idle loop, which is unchanged". The two instructions, the order of the source file and the check (check_usb_worker.sh U1) are unchanged; in an image without the flip core (the hash image with the host, A6.2) there is no core-2 branch to follow.' + NOTREM]),
+ # row 4: D16.1 (after the item's existing notes, before item 2)
+ ('before', '2. Shared state: core 3 reads no machine state', [
+   '   > ' + N90 + ' (A6.4; SPEC 18 row 4) "Every default image (D2.3); the shipped image (kernel8-r0565-shipped.img)" is a statement of R0568\'s time: from P6 the shipped image is the pair (kernel8-r0577-shipped) and the RP2040 image the rollback, the existing file kernel8-r0575-shipped.img, delivered unchanged in its own folder; D16.2 and D16.3\'s reasoning stand.' + NOTREM]),
+]
+a90 = apply(a90, n90, f90)
+head90 = ('AMENDMENT A6 (R0577; ' + HIS + ', draft 2b; the draft is ' + REL + 'adr_0090_a6_draft.txt, placed at Gate 3) - ' + t90[0].split(' - ', 1)[1])
+st90 = drop_proposed(t90[3], 'Nothing here binds until ratified. ',
+        STATUS + ' The text ratified is draft 2b (draft 2 of 2026-12-01, the answer to the blind Gate 2 attempt 1 (docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md), with the text fixes of drafts 2a and 2b named below); '
+        'placed from ' + REL + 'adr_0090_a6_draft.txt, unchanged below this status but for the draft\'s PROPOSED sentence; its paths docs/..., specs/... and tests/... are the release folder\'s (releases/R0577_USB_Default_Switch/); '
+        'the dated notes of its table (SPEC section 18 rows 1-4 here; rows 7-10 in ADR-0084, ADR-0070, ADR-0034 and ADR-0089) are applied inline, in the project\'s form. '
+        'R0576 is FROZEN (2026-12-01) and merged: A5 stands in main as the last amendment, so the letter A6 holds.')
+blk90 = [head90, '=' * len(head90), '', st90] + t90[4:]
+if not a90.endswith('\n'):
+    a90 += '\n'
+a90 += '\n\n' + '\n'.join(blk90)
+if not a90.endswith('\n'):
+    a90 += '\n'
+
+# ================= ADR-0084 D15.3 (SPEC 18 row 7): annotation, D15.3 unchanged
+n84 = [
+ ('before', '4. **Scanline determinism** (Manifest 4.4)', [
+   '   > ' + N90 + ' (ADR-0090 A6.5, A6.6; SPEC 18 row 7) NOT amended: the board-hash image that carries the native USB host (ADR-0090 A6.2) has no flip core, which is what this clause prescribes. That its hash still covers the same machine with a live core 3 is re-argued by ADR-0090 A6.6; its residue (the controller\'s DMA, R-HU-DMA) is read by R0577\'s Oracle boot.' + NOTREM]),
+]
+a84 = apply(a84, n84, f84)
+
+# ================= ADR-0070 D2, D3 (SPEC 18 row 8): annotations
+n70 = [
+ ('before', '### D3 — The port', [
+   '> ' + N90 + ' (ADR-0090 A6.8, A6.2, A6.6 (E); SPEC 18 row 8) The hash image may carry the virtual wire as its input source: the board-hash image built with the native USB host and its three dependent options (no flip core, ADR-0090 A6.2) takes the guest\'s input from core 3\'s wire, not UART0; its capture may carry `[USBH]` lines, which the capture parser ignores (it reads only the banner, `[BM]`, `[BI]`, `[BK]`, `[BH]`, `[BF]`, `[XD]`).' + NOTREM, '']),
+ ('before', '### D4 — What the board prints', [
+   '> ' + N90 + ' (ADR-0090 A6.8, A6.6 (B); SPEC 18 row 8) With the wire as the input source the record is still after the bridge: kbd_input_poll\'s wire body calls am_input_bridge_byte where the UART body does, and the record sink fires after the bridge, as this decision says.' + NOTREM, '']),
+]
+a70 = apply(a70, n70, f70)
+
+# ================= ADR-0034 D1's A2 note (one input source per image; "B is the default until P6") and A2.4's P6 row (SPEC 18 row 9)
+n34 = [
+ ('after', '> **[Amended by ADR-0034 A2 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (A2.2 (1); A2.8 row 2)', [
+   '', '> ' + N90 + ' (ADR-0090 A6.8, A6.1; SPEC 18 row 9) P6 switches the default by its own text: from R0577 the shipped image\'s input source is the virtual wire (D) and the RP2040 image (`-DAMINDS_USB_HOST=OFF`, the file kernel8-r0575-shipped.img) is the other (B, the rollback); still exactly one input source per image.' + NOTREM]),
+ ('run', "| the default input source (D1's annotation above)", [
+   '', '> ' + N90 + ' (ADR-0090 A6.1, A6.8; SPEC 18 row 9) The P6 row is decided by ADR-0090 A6 (R0577): D is the default (the shipped image\'s source is the wire), B the rollback (the RP2040 image). The table is not changed.']),
+]
+a34 = apply(a34, n34, f34)
+
+# ================= ADR-0089 D3.3 and R-MMU-LOWPERI (SPEC 18 row 10): annotation only
+n89 = [
+ ('before', '4. R-SMP-MAPCOUPLE re-checked (ADR-0074 D4.5)', [
+   '   > ' + N89 + ' (ADR-0090 A6.8; SPEC 18 row 10; his R0577 D4, "a: la lascio registrata com\'è (Recommended)") P6 does not move MMU_DEVICE_BASE and does not edit mmu.c: no MMU change; R-MMU-LOWPERI stays registered as recorded.' + NOTREM]),
+ ('run', '| R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET', [
+   '> ' + N89 + ' (ADR-0090 A6.8; SPEC 18 row 10; his R0577 D4 a) R-MMU-LOWPERI: P6 (R0577) uses no peripheral below 0xFE000000 and does not edit mmu.c; the row stays registered (his D4 a), its owner now the first release that uses another peripheral below 0xFE000000. The table is not changed.']),
+]
+a89 = apply(a89, n89, f89)
+
+# ================= ADR-0091: the notes at A1.2 and A1.3 (SPEC 18 rows 5, 5b), then Amendment A2 appended below A1
+n91 = [
+ ('before', '**A1.3 The identity of OFF builds', [
+   '> ' + A91 + ' (A2.1, A2.2; SPEC DS-3.6; SPEC 18 row 5) The computed default has THIRTEEN terms: the deny term NOT AMINDS_USB_HOST is removed (the image carrying the host and the drives is planned by R0577 and read at its sitting, R-XD-USBXD, A2.4), and refusal R0572-1 (the explicit pair) is DELETED. Everything else of A1.2 stands.' + NOTREM, '']),
+ ('before', '**A1.4 Spec 12.9 and the hot loop', [
+   '> ' + A91 + ' (A2.3; SPEC 18 row 5b) On a post-P6 tree `-DAMINDS_EXT_DRIVES=OFF` alone builds a drive-less USB image. A1.3\'s identity reads: "-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF is the base\'s drive-less UART image, byte for byte (T-ID: == B\'s -DAMINDS_EXT_DRIVES=OFF); the literal identity with kernel8-r0569-shipped.img ended at R0575 (ADR-0086 A5.8)". The frozen proof script (build_shipped_r0572_off.sh) is not edited.' + NOTREM, '']),
+]
+a91 = apply(a91, n91, f91)
+head91 = ('## Amendment A2 (R0577; ' + HIS + ', draft 2b; the draft is ' + REL + 'adr_0091_a2_draft.txt, placed at Gate 3) - ' + t91[0].split(' - ', 1)[1])
+st91 = drop_proposed(t91[3], 'for a narrow re-check and his ratification. ',
+        STATUS + ' The text ratified is draft 2b (draft 2 of 2026-12-01 answered the blind Gate 2 attempt 1, docs/gate2/response_1.md, C-2 (c); the text fixes of drafts 2a and 2b are named below); '
+        'placed from ' + REL + 'adr_0091_a2_draft.txt, unchanged below this status but for the draft\'s PROPOSED sentence and its two section words set as this file\'s headings; its paths docs/... and specs/... are the release folder\'s; '
+        'the dated notes at A1.2 and A1.3 (SPEC section 18 rows 5, 5b) are applied inline above.')
+body91 = md_body(t91[4:], 'A2', ('Draft 2a (', 'Draft 2b (', 'Letter:', 'Model:', 'A2.1 ', 'A2.2 ', 'A2.3 ', 'A2.4 ', 'AMENDS:', 'ALTERNATIVES:', 'CONSEQUENCES:', 'REVISION LOG:'))
+blk91 = [head91, '', st91, ''] + body91   # the draft's next line ("Draft 2 changes ...") opens a paragraph of its own
+if not a91.endswith('\n'):
+    a91 += '\n'
+a91 += '\n' + '\n'.join(blk91)
+if not a91.endswith('\n'):
+    a91 += '\n'
+
+# ================= ADR-0086: the header line, the notes at A3.11 and A4.5 (SPEC 18 row 6), then Amendment A6 appended below A5
+n86 = [
+ ('after', '  - > **[Amended by ADR-0086 A5 (R0575)', [
+   '  - > ' + A86 + ' Amendment A6 (R0577, A3.11\'s last clause and A4.5 discharged: the image carrying the native USB host and the external drives is the shipped image) is RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"; `' + SRC + '`), draft 2; placed 2026-12-02 at R0577\'s Gate 3 as the section "Amendment A6" at the end of this file; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).']),
+ ('before', '**A3.12 Identity, and what checks move.**', [
+   '> ' + A86 + ' (A6.1, A6.3; SPEC 18 row 6) DISCHARGED: the image carrying the native USB host and the external drives is the shipped image from R0577 (ADR-0090 A6.1; the drives\' deny term AMINDS_USB_HOST removed and R0572-1 deleted, ADR-0091 A2.1, A2.2); rule L is read on it at R0577\'s sitting, boot 1, and the Oracle with the drives on the hash image at boot 2. R-XD-USBXD closes at the freeze if boot 1 reads PASS; if it does not, the row stays and the shipped image does not switch.' + NOTREM, '']),
+ ('before', 'A4.6 WHAT DOES NOT CHANGE', [
+   '  > ' + A86 + ' (A6.1-A6.3; SPEC 18 row 6) DISCHARGED by P6 (R0577): the pair is planned (the default configure builds it) and read at its sitting (rule L at boot 1, the Oracle at boot 2); "the computed default of AMINDS_EXT_DRIVES ... is OFF when AMINDS_USB_HOST is ON" and "R0572-1 refuses the pair when both are explicit" no longer hold (ADR-0091 A2.1, A2.2).' + NOTREM, '']),
+]
+a86 = apply(a86, n86, f86)
+head86 = ('## Amendment A6 (R0577; ' + HIS + ', draft 2; the draft is ' + REL + 'adr_0086_a6_draft.txt, placed at Gate 3) - ' + t86[0].split(' - ', 1)[1])
+st86 = drop_proposed(t86[3], 'for a narrow re-check and his ratification. ',
+        STATUS + ' The text ratified is draft 2; placed from ' + REL + 'adr_0086_a6_draft.txt, unchanged below this status but for the draft\'s PROPOSED sentence and its two section words set as this file\'s headings; its paths docs/... and specs/... are the release folder\'s; '
+        'the dated notes at A3.11 and A4.5 (SPEC section 18 row 6) are applied inline above.')
+body86 = md_body(t86[4:], 'A6', ('Letter:', 'A6.1 ', 'A6.2 ', 'A6.3 ', 'AMENDS:'))
+blk86 = [head86, '', st86] + body86
+if not a86.endswith('\n'):
+    a86 += '\n'
+a86 += '\n' + '\n'.join(blk86)
+if not a86.endswith('\n'):
+    a86 += '\n'
+
+# ---- write all (nothing was written before this point; any anchor that matched 0 or several lines stops the script here)
+if ERRORS:
+    sys.exit('\n'.join(ERRORS))
+OUT = {f90: a90, f91: a91, f86: a86, f84: a84, f70: a70, f34: a34, f89: a89}
+for p in TARGETS:
+    old, new = TEXTS[p].split('\n'), OUT[p].split('\n')
+    # insertions only: the old lines are a subsequence of the new, in order
+    it = iter(new)
+    if not all(any(o == n for n in it) for o in old):
+        sys.exit('%s: an existing line would change; nothing written' % p)
+for p in TARGETS:
+    with open(p, 'w', encoding='utf-8', newline='') as f:
+        f.write(OUT[p])
+print('placed: ADR-0090 A6 (+%d notes), ADR-0091 A2 (+%d), ADR-0086 A6 (+%d), ADR-0084 (+%d), ADR-0070 (+%d), ADR-0034 (+%d), ADR-0089 (+%d)'
+      % (added(n90), added(n91), added(n86), added(n84), added(n70), added(n34), added(n89)))

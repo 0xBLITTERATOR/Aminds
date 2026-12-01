@@ -1,0 +1,24 @@
+R0577 Gate 3 - T-DELIVER: build_images_r0577.sh ece978b0 /home/francesco/aminds-build/r0577-images (2026-12-02). This is the SECOND run of the script on the same commit (after a cosmetic fix of the
+banner's INFO line: the first run's record printed the 'longest occurrence' comment inside the line); both runs built each image twice and gave the same sha256s (four builds of each image, identical).
+Folders: /home/francesco/aminds-build/r0577-images/deliver/kernel8-r0577-f/ and kernel8-r0577-h/; host tools /home/francesco/aminds-build/r0577-images/host-ece978b0/. NOT delivered (the coordinator delivers).
+
+=== build_images_r0577.sh from ece978b051e874bec71924ccac9068b0ba876a29; SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0577-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf, 1132396 B; ELF 6e561d1a4d67b36cdf9582d707ed76b3bd31197708e71b5dce1525955a81da5c)
+  [INFO] r0577-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0577-f: the pair - the four USB witnesses, the drives, the flip core with the cut, the cores, the menu; banner '... flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf'; no board-hash
+  [PASS] r0577-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  r0577-f: 1132396 bytes; SHA256SUMS: 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf  kernel8-r0577-f.img;e1aac7f25020c32ed22908e71952a8313ed78216d2a55d32347cee60b68fa155  config.txt;
+  [PASS] r0577-h: built twice, kernel8.img and ELF cmp-identical (kernel8.img 79b543240567a8665ce2d9d72b69f78b70aa69e3adb52b2f5e4ade1a8c3a61a2, 1139048 B; ELF 3e7298d070b027dd44e662f34050a396793441c945bf81121726333fde60dda5)
+  [INFO] r0577-h banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [PASS] r0577-h: H+U - the four USB witnesses, the drives, the cores, the board hash, NO flip core; banner '... smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf'; the build identity ece978b051e8 in the image
+  [PASS] r0577-h: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  r0577-h: 1139048 bytes; SHA256SUMS: 79b543240567a8665ce2d9d72b69f78b70aa69e3adb52b2f5e4ade1a8c3a61a2  kernel8-r0577-h.img;387abe1c826a7d9dc64f5d9468b2a49e8327112961b5324acf3fc0caf5363f2c  config.txt;
+  [PASS] r0575-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817, 993420 B; ELF 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008)
+  [INFO] r0575-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0575-f: no USB configure witness, no usb- banner token
+  [PASS] r0575-f (the RP2040 image): sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 = kernel8-r0575-shipped.img's
+  [PASS] r0575-f is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+  [PASS] r0575-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [INFO] host tools built from ece978b051e8 into /home/francesco/aminds-build/r0577-images/host-ece978b0: refexport_xd --version: refexport id=ece978b051e874bec71924ccac9068b0ba876a29; refexport_new --version: refexport id=ece978b051e874bec71924ccac9068b0ba876a29
+  [PASS] refexport_xd and refexport_new --version carry the image's id ece978b051e8
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0577-images; nothing written to the delivery directory)

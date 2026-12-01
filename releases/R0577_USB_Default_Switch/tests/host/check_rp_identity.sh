@@ -63,7 +63,7 @@ if [ -f "${SHIPPED_FILE}" ]; then
     else nb="$(cmp -l "${IMG}" "${SHIPPED_FILE}" 2>/dev/null | wc -l)"; fo="$(cmp "${IMG}" "${SHIPPED_FILE}" 2>/dev/null | head -1)"
         rule "(c)" bad "NOT IDENTICAL: sha256 ${S} (want ${SHIPPED_SHA}); ${nb} byte(s) differ of $(stat -c %s "${SHIPPED_FILE}") (sizes ${IMG##*/} $(stat -c %s "${IMG}") / $(stat -c %s "${SHIPPED_FILE}")); first: ${fo#* }. STOP: the question returns to him with these numbers (D2 a)"; fi
 else rule "(c)" bad "${SHIPPED_FILE} is not present (sha256 ${S})"; fi
-grep -qaF " usb-" "${IMG}" && rule "(d)" bad "kernel8.img carries a usb- banner token: $(grep -aoE ' usb-[a-z]+=on' "${IMG}" | sort -u | tr '\n' ' ')" || rule "(d)" ok "no usb- banner token in kernel8.img (banner: $(grep -aoE 'layout=default[ -~]*' "${IMG}" | head -1))"
+grep -qaF " usb-" "${IMG}" && rule "(d)" bad "kernel8.img carries a usb- banner token: $(grep -aoE ' usb-[a-z]+=on' "${IMG}" | sort -u | tr '\n' ' ')" || rule "(d)" ok "no usb- banner token in kernel8.img (banner: $(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${IMG}" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }'))"
 syms="$("${TCB}/aarch64-none-elf-nm" "${ELF}" 2>/dev/null | awk '{print $NF}' | grep -E '^(usbh_|usb0_|smp_usb)|g_usb_cells' | sort -u | tr '\n' ' ')"
 n="$("${TCB}/aarch64-none-elf-nm" "${ELF}" 2>/dev/null | wc -l)"
 [ -z "${syms}" ] && [ "${n}" -gt 1000 ] && rule "(e)" ok "none of the ELF's ${n} symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells" || rule "(e)" bad "USB symbols in the ELF: ${syms:-none} (${n} symbols)"
