@@ -19,7 +19,7 @@ Che cosa la scheda NON prova (la tua D1 b): nessun pad diverso dal Competition P
 standard" resta dimostrato sul PC e non su pad veri (R-USB-PAD-REAL).
 
 PRIMA DI ACCENDERE (tutto OBBLIGATORIO):
-  1. Sulla scheda (FAT, /aminds/disks): il Workbench 1.3 (il tuo) e il gioco del joystick (Shinobi, come a S3b; se non ce l'hai dimmelo prima della seduta). Il lettore vuole i NOMI ESATTI dei
+  1. Sulla scheda (FAT, /aminds/disks): il Workbench 1.3 (il tuo) e il gioco del joystick: gli STESSI due file di S3b, Wb13_1.adf e Bubble Bobble.adf (i nomi che hai dato a S3b; correzione del coordinatore 2026-12-01: qui c'era scritto Shinobi). Il lettore vuole i NOMI ESATTI dei
      due file (--wb-disk e --game-disk, sotto).
   2. In DF0 una COPIA di Spooky Town: spooky_town_fixed.adf (il nome che l'immagine stampa nella prima riga, "disk=").
   3. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS nella cartella): se uno non torna, NON accendere e dimmelo.
@@ -69,9 +69,9 @@ DOMANDE CHE TI FARO' ALLA FINE: OGNI risposta e' "si" oppure "no" (nessuna doman
   q8 "dopo aver scollegato il Competition Pro non resta nessuna direzione premuta"
   q9 "dopo aver ricollegato il ricevitore la tastiera funziona" (cioe': Ctrl-Amiga-Amiga del passo f ha fatto ripartire la macchina)
 
-COME LEGGO IL LOG (read_s4.py riceve le tue risposte; dalla radice del repository, col log nella cartella corrente o col suo percorso; sostituisci <nome del Workbench> e <nome del gioco> con i nomi
-esatti dei file sulla scheda; --img e --cfg sono i due file che hai avviato, la cartella consegnata):
-  python3 -I -B releases/R0576_USB_Other_Pads/tests/target/read_s4.py --f r0576_s4_f.log --df0 spooky_town_fixed.adf --wb-disk "<nome del Workbench>" --game-disk "<nome del gioco>" \
+COME LEGGO IL LOG (read_s4.py riceve le tue risposte; dalla radice del repository, col log nella cartella corrente o col suo percorso; i nomi dei due dischetti sono quelli di S3b (se sulla scheda sono
+diversi, metti quelli esatti); --img e --cfg sono i due file che hai avviato, la cartella consegnata):
+  python3 -I -B releases/R0576_USB_Other_Pads/tests/target/read_s4.py --f r0576_s4_f.log --df0 spooky_town_fixed.adf --wb-disk "Wb13_1.adf" --game-disk "Bubble Bobble.adf" \
       --img /home/francesco/aminds-target-images/kernel8-r0576-f/kernel8-r0576-f.img --cfg /home/francesco/aminds-target-images/kernel8-r0576-f/config.txt \
       --q1 <si|no> --q2 <si|no> --q3 <si|no> --q4 <si|no> --q5 <si|no> --q6 <si|no> --q7 <si|no> --q8 <si|no> --q9 <si|no>
   Provato sul PC su un log sintetico sano (Gate 3, 2026-12-01; docs/gate3/s4_injections.txt): "S4 VERDICT PASS", uscita 0. Nessun log di scheda di R0576 esiste.
