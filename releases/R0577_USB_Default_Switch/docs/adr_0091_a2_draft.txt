@@ -1,9 +1,10 @@
 AMENDMENT A2 (R0577) to ADR-0091 - the drives' computed default loses its last deny term, NOT AMINDS_USB_HOST; refusal R0572-1 is deleted
 =============================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-12-01), for the blind Gate 2 and his ratification. "SPEC" = releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 1.
+Status: PROPOSED, draft 2 (2026-12-01), the answer to the blind Gate 2 attempt 1 (docs/gate2/response_1.md, C-2 (c)), for a narrow re-check and his ratification. "SPEC" = releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 2.
+Draft 2 changes A2.2 (the comment at :353), A2.3 (rewritten: draft 1 said A1.3 was untouched, which is false), AMENDS and CONSEQUENCES; draft 1 is in the git history (b588e276).
 Letter: A2 follows A1 (R0572), the last amendment of docs/adr/0091-external-drives-profile.md (the heading at line 200). Date: 2026-12-01. Release: R0577.
-Model: Sonnet 5.5. No deviation. His decisions: his "a" of 2026-11-28 (the shipped image switches to USB), R0573's D2 a ("rinvio a P6": the pair is planned and read by P6).
+Model: draft 1 Sonnet 5.5, draft 2 Opus 5.5 (the Gate 2 author). No deviation. His decisions: his "a" of 2026-11-28 (the shipped image switches to USB), R0573's D2 a ("rinvio a P6": the pair is planned and read by P6).
 
 CONTEXT
 1. A1.2 made AMINDS_EXT_DRIVES's default COMPUTED: ON for the shipped configuration, with AMINDS_USB_HOST as the last of fourteen deny terms "(the host is refused with the drives until an image carrying both is planned, R-XD-USBXD)"; R0572-1 refuses the explicit pair (src/hal/rpi4/CMakeLists.txt:354-360, :893-895). Every USB image to date (R0573, R0574, R0576) was therefore drive-less.
@@ -12,10 +13,16 @@ CONTEXT
 DECISIONS
 A2.1 The computed default of AMINDS_EXT_DRIVES has THIRTEEN terms: A1.2's fourteen without NOT AMINDS_USB_HOST. Everything else of A1.2 (the ordering above the freeze of `_img_cfg`, AMINDS_BOARD_HASH, AMINDS_CORE0_PROBE and AMINDS_USB_PROBE not being terms, the banner token, "a build directory keeps the value it first computed") stands. Its declaration may stay where it is (below the USB options: it no longer names the host; the R0572 check's "declared below USB_HOST's" rule is retired with the term).
 A2.2 R0572-1 is DELETED (not amended): no combination is refused for being a pair. The sentence of A1.2's comment and of CMakeLists.txt:343-352 naming the host is brought to what it now says (SPEC 2 (d)).
-A2.3 A1.3's identity statement (with the option OFF the image is today's, byte for byte) is untouched; the shipped configuration's identity moves with ADR-0090 A6.1.
+A2.3 A1.3's IDENTITY STATEMENT IS AMENDED (draft 2, C-2 (c)). A1.3 says, and the comment at CMakeLists.txt:353 says, that with the option OFF the image is "today's, byte for byte" (R0569's, proved by build_shipped_r0572_off.sh with ONE
+     flag, -DAMINDS_EXT_DRIVES=OFF). On a post-P6 tree that spelling builds a drive-less USB image: AMINDS_EXT_DRIVES is not a term of ADR-0090 A6's predicate S (a feature option of the shipped configuration, SPEC DS-3.2, DS-3.9), so the
+     shipped image's other delta, the USB host, stays [PROBE response_1: `-DAMINDS_EXT_DRIVES=OFF` configures `R0568 usb host: ON`, `R0572 ext drives: OFF` on the draft-1 tree]. A1.3 then reads: "-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF
+     is R0569's image, byte for byte" (on a tree whose RP2040 image is r0575's; T-ID's row, SPEC DS-8.2), and the comment at :353 says the same. The frozen proof script (build_shipped_r0572_off.sh) archives its own pinned commit and is not
+     edited. Draft 1's "A1.3 is untouched" was wrong. The shipped configuration's identity moves with ADR-0090 A6.1.
 A2.4 R-XD-USBXD: planned by this release and read by the sitting's boot 1 (the pair: Spooky Town with DF1 present, the F12 menu's DF1 tab, a swap into DF1 by the USB keyboard); closes with ADR-0086 A6's reading.
 
-AMENDS: A1.2 (the term; "until an image carrying both is planned"), A1.3's cited script row `xd-with-usb-host|REFUSED` (retired by name in releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh: DF1's terms, DF2's rows, DF3: SPEC 7 item 3).
+AMENDS: A1.2 (the term; "until an image carrying both is planned"); A1.3's identity statement (A2.3) and its cited script row `xd-with-usb-host|REFUSED` (retired by name in releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh: DF1's
+terms and DF2's two rows `usb-host` and `xd-with-usb-host`; DF3, the banner-order rule, passes unchanged: SPEC 7 item 3).
 ALTERNATIVES: keep the term and make the shipped image drive-less (rejected: it removes a shipped feature on his word of R0572's freeze); keep R0572-1 with a new exemption (rejected: no image remains that it protects).
-CONSEQUENCES: every typed -DAMINDS_USB_HOST=ON now also carries the drives; the research recipes of R0573-R0576 that meant "no drives" type -DAMINDS_EXT_DRIVES=OFF (SPEC DS-3.5). QUESTIONS FOR FRANCESCO: none.
-REVISION LOG: draft 1, 2026-12-01.
+CONSEQUENCES: every typed -DAMINDS_USB_HOST=ON now also carries the drives; the research recipes of R0573-R0576 that meant "no drives" type -DAMINDS_EXT_DRIVES=OFF (SPEC DS-3.5); a recipe that means R0569's UART image types
+-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF (A2.3). QUESTIONS FOR FRANCESCO: none.
+REVISION LOG: draft 1, 2026-12-01 (Gate 1). Draft 2, 2026-12-01 (Gate 2 attempt 1, C-2 (c), C-4): A2.2's comment, A2.3 rewritten, AMENDS, CONSEQUENCES.

@@ -1,7 +1,8 @@
 AMENDMENT A6 (R0577) to ADR-0086 - A3.11's last clause and A4.5 discharged: the image carrying the native USB host and the external drives is the shipped image; the Oracle and rule L on it are read by P6's sitting
 ================================================================================================================================================================================================================
 
-Status: PROPOSED, draft 1 (2026-12-01), for the blind Gate 2 and his ratification. "SPEC" = releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 1.
+Status: PROPOSED, draft 2 (2026-12-01), for a narrow re-check and his ratification. "SPEC" = releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 2. Draft 2 adds one sentence to A6.2 (C-8 of the blind Gate 2 attempt 1,
+docs/gate2/response_1.md); the rest is draft 1's.
 Letter: A6 follows A5 (R0575, RATIFIED 2026-11-29, FROZEN 2026-11-30), the last amendment of docs/adr/0086-disk-menu.md (the heading "A5 Context" at line 1262; A5's section is the last). Date: 2026-12-01. Release: R0577. Model: Sonnet 5.5. No deviation.
 
 CONTEXT
@@ -10,7 +11,8 @@ CONTEXT
 
 DECISIONS
 A6.1 A3.11's clause "the second of this release and Native USB P4 to land reads rule L on it (his R3 a)", as A4.5 restated it, is DISCHARGED by this release: rule L is read on the pair at boot 1 with the criterion of ADR-0090 D16.3's rule as R0574 wrote it (lead_min_us >= -5,000 us in every window from the start to the first `[R0564] menu opened`, ratio 100, throttled 0); the Oracle with the drives on the hash image at boot 2 (no swap: the menu is closed under the Oracle, R-FR-H).
-A6.2 The menu's host map is unchanged by USB: F1-F4 and the cursor keys arrive as the bridge's key events from the wire exactly as from the UART (R0573 KB-12.8's equivalence, T-WIRE-H); the menu, the tabs, the drive light and the swap are the machine's and the HAL's, not the transport's. What was never read on the board is exactly that (the tabs by a USB keyboard on the pair): boot 1 reads it (SPEC DS-10.3 (b), (d)).
+A6.2 The menu's host map is unchanged by USB: F1-F4 and the cursor keys arrive as the bridge's key events from the wire exactly as from the UART (R0573 KB-12.8's equivalence, T-WIRE-H); the menu, the tabs, the drive light and the swap are the machine's and the HAL's, not the transport's. What was never read on the board is exactly that (the tabs by a USB keyboard on the pair): boot 1 reads it (SPEC DS-10.3 (b), (d)). Draft 2 (C-8): the reading has a FAIL path, not only an INVALID one: the menu not opened by F12
+(MENU-NOT-OPENED, or his "no" to "every time you pressed F12 the menu opened"), no choice made by Up/Down and Enter (MENU-NO-CHOICE), the guest not reset by Ctrl-Amiga-Amiga (RESET-KEYS) are FAILs (SPEC DS-10.4, DS-10.9).
 A6.3 R-XD-USBXD closes at the freeze if boot 1 reads PASS; if it does not, the row stays and the shipped image does not switch.
 
-AMENDS: A3.11 (its last clause), A4.5 (rows 10, 11). ALTERNATIVES: a separate drive sitting with the RP2040 (rejected: the RP2040 image has the drives already, R0572's boots; it is the identical file). CONSEQUENCES: none beyond ADR-0090 A6 and ADR-0091 A2. QUESTIONS FOR FRANCESCO: none. REVISION LOG: draft 1, 2026-12-01.
+AMENDS: A3.11 (its last clause), A4.5 (rows 10, 11). ALTERNATIVES: a separate drive sitting with the RP2040 (rejected: the RP2040 image has the drives already, R0572's boots; it is the identical file). CONSEQUENCES: none beyond ADR-0090 A6 and ADR-0091 A2. QUESTIONS FOR FRANCESCO: none. REVISION LOG: draft 1, 2026-12-01 (Gate 1). Draft 2, 2026-12-01 (Gate 2 attempt 1, C-8): A6.2's last sentence.
