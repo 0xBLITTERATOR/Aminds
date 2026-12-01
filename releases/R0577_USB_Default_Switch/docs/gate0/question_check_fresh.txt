@@ -1,0 +1,8 @@
+R0577 Gate 0 - controllo delle domande da una sessione nuova (Sonnet 5.5, sola lettura), 2026-12-01. Verdetto "fix first".
+Fatti giusti: 4341 (R0573 gate4_record.txt:45), 2517.3 (R0574 reading_n5.txt, avvio 2), 3091.05 (R0562); "da ieri" (r0575-shipped del 2026-11-30, 854bb47b); sedici descrittori e due
+controlli (ADR-0089 D3.3); "b: accetto senza" di R0574. Il perimetro di due avvii e' fissato dai registri (D2 a, D3 a, testo dell'accettazione): giusto non chiederlo. Default calcolati e
+termini di esclusione: non suoi.
+Correzioni, tutte applicate in domande.md: "mezz'ora" non sostenuto (-> circa dieci minuti piu' i preparativi); Q4 si contraddiceva ("nessun driver la usa" ma il blocco PCIe 0xFD400000 e'
+nella zona); "due avvii sicuri" esagerava (l'immagine hash con USB non esiste ancora); Q1 rinuncia a una voce scritta dell'accettazione e deve dirlo, parole piu' semplici; Q2 senza "Gate 3",
+l'impegno a ridomandare e' del coordinatore; Q3 la domanda del foglio era in forma negativa ("non resta niente premuto?") e "tasto" ambiguo -> "pulsante risulta rilasciato?"; 3a chiude la
+riga solo se il passo passa; Q5 "alla chiusura della milestone, cioe' al congelamento di P6"; 5b: un pad che cambia identita' realizza il rischio, non chiude la riga.
