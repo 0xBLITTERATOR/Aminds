@@ -1,0 +1,192 @@
+R0576 GATE 3 RECORD (Native USB Input P5b: every standard USB HID joystick and gamepad on the Pi 4's own USB, behind AMINDS_USB_PAD, off by default)
+=================================================================================================================================================
+Gate 3 ran on Opus 5.5 (claude-opus-5-5) as the gate-new-mechanism-implementation escalation. ESCALATION REASON (the coordinator's decision, recorded as given): Gate 1 found NEW ARCHITECTURE in the
+recommended path (spec section 21: the walk joins the K range; a Pi-only wrapper unit; the pad as state with a deferral; per-pad slots), so Gate 3 runs on Opus. The agent file's CPU-milestone wording is
+history; the Manifest in force is v2.2. The coordinating session wrote the unit, the glue, the tests and the checks' amendments; two forks of it (same model) wrote T-ID, the structure reading and
+the sitting image (one), and the sitting reader, its injections and the run sheet (two); a fresh general-purpose agent placed the ADR texts and the dated notes (three). Every decision below is the
+coordinating session's. Written as .txt. Paths relative to releases/R0576_USB_Other_Pads/ unless src/, tests/, tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone.
+
+1. THE CUT AND THE RE-BASE NOTE (OP-20.1)
+  R0574 FROZEN 2026-12-01 and merged into main (merge 365e22b7). Step 1: main merged INTO r0576-gate0 (git merge --no-ff main): merge 9dc4195e. ONE conflict, textual, in
+  NATIVE_USB_INPUT_MILESTONE_STATE.md (main's P5 row, R0574 FROZEN, against this branch's older P5 row): resolved by taking main's P5 row and keeping this branch's P5b row (updated at the end of Gate 3).
+  Base B for src/ = 365e22b7 (its src/ equals 9dc4195e's).
+  THE CITATION CHECK. The specification was drafted against R0574's branch head 12d771b4 ("R0574 file:line") and main 7b1616e4. `git diff 12d771b4 main` touches NO file under src/, tests/*.sh, tests/*.py,
+  tools/, firmware/ or CMakeLists.txt (R0574's commits after 12d771b4 are its reader, its Gate 4/5 records and documents), and 12d771b4 is an ancestor of main: every R0574 code line the specification cites
+  is byte-identical at the base. Re-read at main nevertheless, each holds what the spec says: usb_enum.c:454 (the TD armed with p->mps), :921-928 (wMaxPacketSize & 0x7FF; p->mps set), :1010-1016 (the dump,
+  16 records), :1052-1055 (the learned-list skip), :1077-1085 (E18 for {3,1,2}), :1096 (usbh_ptr_classify), :1154 (the stall kept), :1433-1452 (E15), :1468 (the civac), :1475 (usbh_rdesc_dump); usb_ptr.c:84 and :111
+  (pad_off), :232-293 (the report path); usb_kbd.c:95-110 (the publisher drops only when n > room); tests/usb_worker_scan.py's enable_ptr trigger and MU entries; check_usb_worker.sh FX4. src/hal/usbhid/ and
+  firmware/ are unchanged since 7b1616e4, so every am_hid_descriptor.c / am_pad_report.c / main.c line cited stands. NO citation moved materially: no STOP. (After R0576's own insertions some of
+  these lines moved within usb_enum.c, e.g. p->mps is now set at :939; the spec's numbers refer to the base.)
+  R0574's S3b and Gate 4/5 changed no clause the spec cites: its N-5 corrected R0574's READER (the status line's t= is guest time; rates from ratio=), which R0576's reader inherits (section 9).
+
+2. THE S3b LOG, READ FOR R0576 (section 12, HP1; docs/gate3/s3b_log_reading.txt)
+  Read first by the coordinator on 2026-11-30; re-run here: `python3 -I docs/gate1/rdesc_check.py /home/francesco/projects/Aminds/logs/r0574_s3b_f.log` (read in place, never copied), exit 0.
+  The receiver 3151:4011, slot 2: if1 177 bytes (rdsum 0x271d, cls 3/0/0, mps 16) PREDICTED verdict=notjoy app=c:1 (its top-level collections: Consumer, System Control, Keyboard, Mouse, vendor);
+  if2 20 bytes (0x6ba, mps 8) PREDICTED verdict=notjoy app=ffff:2 (one vendor collection with a 64-byte FEATURE report); expected px_walk = 2 per enumeration. No DRIVEN prediction: OP-12.5 does not
+  fire, nothing returns to Francesco. HP1 CONFIRMED: no dev record with vid 0x0738 (seven dev records of the Competition Pro, all 0x0079). The two descriptors are typed into T-RECV and T-PADGLUE.
+  Finding G3-M2 (cosmetic, the script is not edited): its "receiver identity" line labels the identities by sorted (length, sum), printing "if1" beside the 20-byte one; the slot/if numbers it prints are right.
+
+3. THE TESTS FIRST AND THEIR FAILING RUNS ON THE BASE (commit 49a4abbe, before any src/ change was committed)
+  tests/host (R0576's own; R0574's fake controller and hub compiled unedited; R0576's copy of the device model, fake_dev_x.c, adds ONE kind, DK_XPAD, typed report descriptors per interface):
+    test_pad_sel.c  T-SEL (81 typed corpus descriptors after the mutant run, each with its WHOLE PADCLS line of OP-11.1's table, and the same 81 on a projection buffer pre-filled 0xFF: C3-2), T-PROJ (W1-W8 with the bare
+                    walk's wrong map as the contrast, the Feature rewrite, C-4's 4-byte snapshot, the W8 repair and its fit test C3-1, the identity property on 8 entries, HID D.1 its own case), T-CPRO-EQ
+                    (the 123 bytes through the selection: the map equals core 0's walk and MJ-7.8's fields; 26 MJ-7.8 vectors), T-PADREP-X (five pads, hand-derived vectors), T-RECV (the receiver's two
+                    descriptors, typed from the log).
+    sel_loop.h      the selection loop of OP-5.4 written in the TEST from the spec (the glue's own loop is T-PADGLUE's subject).
+    pad_xcheck.c, check_pad_model.py   the model cross-check (OP-12.2, FPJ): the C piece against docs/gate1/rdesc_check.py's predict() on the model's fixtures at four MPS, the boundaries, the
+                    receiver's two, and a seeded fuzz (several collections, IDs, Push/Pop, Delimiters, 4-byte usages, long counts): the whole line AND, for DRIVEN, the map and the projection byte for byte.
+                    20,096 descriptors, 0 differences, every verdict class but POOLFULL (the glue's) represented (driven 806, notjoy 5,957, struct 1,334, long 343, malformed 9,037, pushdeep 248,
+                    extusage 1,195, fieldbig 24, multipkt 661, toorid 491). Verify runs it with --fuzz 20000.
+    test_pad_glue.c T-PADGLUE (27 scenarios after the mutant run: one pad; the receiver-like interfaces; the scratch map; the OR of two pads both mount orders; both unmount orders; three pads; the Report ID check; several
+                    collections; refused interfaces; the deferral at free 0..4, press and press-then-release; a deferred word returning to last_sent; the named device and its slot; the named device refused
+                    with and without a generic pad (0x06); POOLFULL and the slots reused after a replug; the named device at a full pool; DEAD; pad_off; stall and skip; a never-mounted pipe; a silent pad;
+                    the stat snapshot; the candidates' order in the glue; a descriptor over 1,024 bytes), T-WIRE-PAD (six pads against the RP2040's order of calls; two pads against the OR computed by the test), T-CELLS-PA (the
+                    deferral and flush at every free level 0..14 with three resume points: 45 runs). IPX1-IPX5, IP1 and "PADCLS records = px_walk" after every scenario.
+  FAILING ON THE BASE 9dc4195e (docs/gate3/base_fail/): the genuine base does not build (am_hid_select.h absent; 150 errors for the glue test). With the spec's declarations and EMPTY bodies: T-SEL 81/241,
+  T-PROJ 8/45, T-CPRO-EQ 8/31, T-PADREP-X 0/10, T-RECV 2/4 checks held; T-PADGLUE 2/25 scenarios (the two that pass are R0574's own behaviours: the refused named device alone, and the stall/skip rows),
+  T-WIRE-PAD 0/2, T-CELLS-PA 0/1. HONEST ORDER: the unit was drafted in the working tree alongside the tests (uncommitted); the tests were committed first and the failing runs are on the base.
+  TEST-AUTHORING FAULTS FOUND AND FIXED (each the test's, the unit right; no expectation weakened): T-PROJ (1) counted the snapshot's own 0x27 byte as a repair item, (2) placed a Push before the Usage
+  Page (the Pop restored page 0), (3) miscounted the snapshots of the W3 case; T-PADGLUE (4) typed T-SEL's 53-byte FIELDBIG length for a 65-byte fixture, (5) typed 94/117 for a 95/114 fixture.
+
+4. THE CODE (commit ba0ae569; every added line under AM_CORES_USB_PAD or inside if(AMINDS_USB_PAD); `git diff 9dc4195e ba0ae569 -U0 -- src` shows 0 removed lines)
+  New src/hal/rpi4/am_hid_select.{c,h} (Pi-only BY ITS PLACE; freestanding; no static object, table, string or function pointer; includes stdint, stdbool, ../usbhid/am_hid_descriptor.h, ../usbhid/am_pad_report.h).
+  API written at Gate 3 (OP-5.1 declared it "written at Gate 3"): am_hid_select(desc, len, mps, info, replen) and am_hid_select_project(desc, len, info, rid, proj, proj_cap, plen, rewrote); the info
+  struct carries the selected collection's byte span, which the projector needs (the spec's sketch listed six arguments without it).
+  Edited (R0574's text kept word for word, R0576's branches under the macro, R0574's lines moved into #else where an R0576 branch replaces them): usb_ptr.c (the ninth entry point usbh_ptr_pad_walk, the pool,
+  the slot of the named device from the template, the ID check, the OR, the deferral and the flush, unmounts), usb_enum.c (the call after the dump at E15 with the two counter reads, THE SOLE OWNER of PADCLS
+  and px_walk..px_full, px_coll, px_dt_max, px_prj; classify through pm; the removal of a never-mounted pipe; the arm refusal narrowed to the refused NAMED device), usb_host.h (pm; the pool, the buffers,
+  the union replen/proj; usbh_padres_t; the declaration), usb_cells.h (stat.px[16] after pt[29], the assert; USBH_REC_PADCLS; PX_* indices), usb_worker.c (px published in the seqlock), usb_boot.c (the
+  PADCLS printer; " px:" token; " px: -" on a torn snapshot), the board CMakeLists (option, R0576-1, banner token, definition, am_hid_select.c and am_hid_descriptor.c with the worker's flags).
+  No note subject was added: no clause of the specification writes a note (section 2's "the note subject" row names none).
+  TWO CODE SHAPES CHOSEN TO KEEP EXISTING RULES' MEANING (no rule edited): (a) the three pad helpers that reach the publication (and so the stage guard's usbh_dead) are static inline
+  always_inline (the repository's form, am_pmu_rpi4.c, smp_den_worker_main_fw.c), so R0574's K1 sentence "usbh_dead only from the named mount/unmount/report/tick/hold_poll entry points" holds of the linked
+  code with NO list change (the unamended checker found usbh_dead in the non-inlined usbh_pad_publish); (b) the map copy stores through a volatile byte pointer (as usbh_ptr_init copies the cell), so
+  the compiler keeps an indexed byte loop: its unaligned path had a base pointer at usbh_state - 1, which K7's static reading of the adrp placed outside usbh_state.
+  OP-20.3 READINGS: sizeof(am_pad_map_t) 48 on aarch64; sizeof(usbh_state_t) 12,672 (10,112 without the option: +2,560 = the 1,024-byte source, the 1,024-byte union, the 416-byte pool and the glue's
+  words, as OP-6.5 estimated "about 2.5 KB"), % 128 = 0; usb_stat_t 384 and usb_cells_t 10,496 unchanged. The objects of am_hid_descriptor.o and am_hid_select.o against K1-K8: K4 zero .data/.bss/.rodata,
+  K2 zero indirect calls, no memset/memcpy (fork one's docs/gate3/elf_checks.txt). The stack: the new chain usbh_ptr_pad_walk (224) -> am_hid_select (320) = 544 bytes (the spec estimated about 450 [INF]);
+  the deepest K8 chain 912 bytes, U12 768 (R0574's candidate rebuilt at the same head: 848 and 752); all far below 4,096. p->mps is set while the configuration descriptor is parsed (usb_enum.c:939 now, :928 at the base),
+  before E15. usbh_hw_now() reads CNTPCT_EL0; the printer converts dt at CNTFRQ_EL0 (usbp_hw_freq on core 0; usbh_hw_freq in the formatter-only host build) (N-7). The `if` record's mps= is p->mps
+  (usb_enum.c:581-583, printed as r->c >> 8): the same value the PADCLS record carries (N2-2). R0574's tests calling usbh_kbd_publish by name: test_ptr_cells.c and usbp_scn_b.inc (unchanged by R0576; they
+  build and pass with the option, section 5). K7 and the source copy (N-1): K7's text admits an adrp resolving into usbh_dma, so a pointer into the control buffer formed in the K range would pass K7; dropping
+  the copy would still hand a non-volatile pointer into the DMA area to the pure units in place of usbh_buf8's accessor, and the spec's own step (2) is the copy: KEPT as ratified (1 KB of state, one loop);
+  dropping it is a dated note for his decision, not proposed. TIME-C (OP-10.2, OP-15.3): the host's PMU is not exposed (perf_event_paranoid 3, no armv8 PMU event source), so an instruction count cannot be
+  read on this host; the worst accepted call (TIME-C's shape, 951 bytes, 4 candidates, 4 projections, 4 walks; DRIVEN rid 4) TIMED with the K flags at -O3: 15.2-15.9 us per call on this host. The board's
+  own dt (PADCLS, px_dt_max) is the measurement OP-10.2 makes the criterion (2,000 us); the estimate 0.2-0.6 ms stands as an estimate.
+
+5. R0574'S TESTS RE-RUN WITH THE OPTION (OP-15.1, AT-5; root CMakeLists, R0576's block)
+  r0576_test_ptr_ptt_r (T-PTT), r0576_test_ptr_wire_r (T-WIRE-P), r0576_test_usbk_glue_r (T-KBD-R), r0576_test_usbk_cells_r (T-CELLS-R), r0576_test_usbp_glue_r (T-PTR): R0574's and R0573's files built with
+  AM_CORES_USB_PAD=1 and am_hid_select.c. ONE assertion is amended, BY NAME, where it lives: releases/R0574_USB_Mouse_Joystick/tests/host/usbp_scn_b.inc, scenario pad_room_2 (MJ-8.5 (b), FP10): under the
+  option the report at free 2 is FED and its word deferred (rep 1, lost 0; the one W04 is the flush; pd_lost stays 0), per OP-7.5 / OP-13.2 / ADR-0093 A2.3; without the option the row reads as R0574 wrote it
+  (#else). T-PTR 77 of 77 both with and without the option; the others pass unchanged.
+
+6. THE K RANGE AND THE FROZEN CHECKS, AMENDED WHERE THEY LIVE (AT-4, AT-6; all dated 2026-12-01, by name)
+  tests/usb_worker_scan.py: A5.3's lists behind enable_pad() (trigger: am_hid_select.c.obj with usb_ptr.c.obj): the ninth entry point, the two new K objects, their includes; A4.2's refusal of
+  am_hid_descriptor.o lifted for the PAD image only; MK1e INVERTED on the pad image (an expected EMPTY set); the K9 mutants MK1h, MK2f, MK4c, MK4d, MK5c (six flags x two objects), MK8f, MK8g.
+  On the candidate ELF: 23 PASS (U1-U12, K1-K8, X1-X3); --selftest 90 of 90. tests/check_usb_worker.sh: FX5, the cut of the pad candidate (tests/host/fixture_usb_pad/, by tests/host/mk_fixture_usb_pad.py,
+  R0576's copy of R0574's cutter), read in verify's --selftest: 90 of 90; the retained fixtures read exactly as before: R0568 19 of 19, R0573 50 of 50, R0574 72 of 72.
+  T-K-NAMES and T-DRAIN: releases/R0573_USB_Keyboard/tests/host/kbd_elf_checks.py amended (the pad image's forbid list for usb_ptr.o, am_hid_select.o and am_hid_descriptor.o; R0574's walk mutant inverted
+  on the pad image; five new mutants); R0576's wrapper tests/host/check_pad_elf.sh on its cut tests/host/fixture_pad_elf/ (make-fixture from kernel8-r0576-f and the default F at R): names 2 PASS and 18 of 18,
+  drain 5 PASS and 17 of 17; R0574's check_ptr_elf.sh (13 of 13, 17 of 17) and R0573's check_kbd_names (6 of 6) unchanged.
+  The board CMakeLists' frozen views: tests/r0542_frozen_view.py gains a NINETEENTH LAYER (R0576_DECLARED, undo_r0576: tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch, cut by
+  tests/host/recut_declared_r0576.sh against B = 365e22b7, sha256 0629a4a0...b310b2), the very first to come off; its consumers amended to take it off first: tests/check_cores_default.sh (CD1; CD7
+  exempts AMINDS_USB_PAD with its reason), R0568's check_usbh_structure.sh (a), R0567's check_usbp_structure.sh (a); tests/check_smp_flip.sh F3 and check_smp_barrier.sh B11 pass through the module (found
+  by running them: all five failed before the amendment, as R0573's and R0574's did). R0566's check_usbhid_move.sh: M5 (R0576's nine host targets, R0576_SEL_UNITS, R0576_GLUE), M6 (the if(AMINDS_USB_PAD)
+  block names exactly am_hid_descriptor; am_hid_select.h may include am_hid_descriptor.h and am_pad_report.h), two mutants MU6k, MU6l: 23 of 23; M2, M3, M7 unchanged (src/hal/usbhid holds the ten units).
+  R0568's check_usbh_refusals.sh: T3 (the pad configuration and its banner), I9 (R0576-1 fires, names the fix), L6D (R0568-6 silent with the pad and the core-0 probe): 18 of 18.
+  tools/check_rpi4_driver_syntax.sh: ONE compile line for am_hid_select.c (OP-2).
+
+7. THE MUTANTS (AT-6; tests/host/mutate_usbpad.sh; docs/gate3/mutants_run1.txt, mutants_run2.txt)
+  88 hand-applied mutants of the new code, each ONE anchored edit of a scratch copy (git archive HEAD + the working tree's R0576 tests/ and root CMakeLists), every anchor matching exactly once (a plant-only
+  pass first: 88 of 88); killers: R0576's 15 host tests and re-runs (ctest). The list covers OP-15.2: the selection (36: layer 1 removed or widened to 0x02/0x06/0x08, the first top-level collection taken,
+  the page bound at the Usage item, PUSHDEEP's bound, the long and truncated items, USAGEQ back, EXTUSAGE removed, widened or judged at the Usage item, the 4-byte Minimum/Maximum, the 1,024 and
+  64-byte bounds off by one either way, the ID byte left out, the MPS ignored, revision 1's bit-512 bound, FIELDBIG removed, a 16-bit sum, the saturation removed, the table not zeroed (C3-2), foreign and
+  unselected candidates' lengths ignored (probe C), the ID-less Input counted only inside (probe B), Report Size 0 and shared reports accepted, TOORID removed, the Delimiter rule widened (probe E),
+  Report ID 0 accepted, an unbalanced End Collection, C2-4 and the long-foreign-report MULTIPKT removed), the projection (14: the Feature rewrite dropped or removed, the Report ID kept, Pop not expanded,
+  the snapshot's maximum in the smallest size code (C-4), the W8 repair removed, applied under a negative minimum, by the FIELD's size (probe D), once only, without the fit test (C3-1), a Delimiter
+  alternative kept or the item passed on, a projection over 1,024 bytes walked, the snapshot not emitted), the glue (25: the walk into slot 0 (the Pico's live-map defect), the candidates reversed, the ID
+  check removed or on the wrong byte, px_rid not counted, the OR replaced by last/first/AND, the dirty flag not set or not cleared, a flush before the room test, a word sent without room, 0x06 with a
+  generic pad mounted, SW_STATE(0) at the last unmount, no recompute at a non-last unmount, DEV_STATUS for the second pad, 0x06 for a refused interface, a ninth pad given a slot, the slot not freed,
+  the named device without its slot, the refused named device armed, R0574's arm condition kept, DEAD not freeing, a pad report discarded for room (MJ-8.5 (b) back), the glue's LONG removed),
+  usb_enum.c (10: a never-mounted pipe leaked, a DRIVEN interface not classified, the call before the dump, px_walk counting a skip, the record written twice, the verdict code swapped, a counter on the
+  wrong verdict, px_coll and extra miscounted, dt around the wrong call) and the printer (3).
+  RUN 1 (mutants_run1.txt): 74 killed, 6 survivors, 8 vacuous. The eight did not compile under -Werror (variables left set but unused): re-cut with the same semantics. Survivors S09 (a truncated item after a
+  balanced descriptor) and G01 (the walk into the live slot) were TEST GAPS: T-SEL gained truncated_after_balanced, T-PADGLUE's scratch_map a STRUCT interface that reaches the walk (the NOTJOY ones are
+  refused before any walk). G22 was equivalent as cut (usbh_ptr_arm_ok's return is ignored at the arm sites; the refusal that matters is usbh_pipe_arm's): re-cut at both refusals. T-PADGLUE also gained
+  cand_order (the glue's candidate order) and long (the LONG record).
+  RUN 2 (mutants_run2.txt): 88 mutants, 85 KILLED, 0 vacuous, 3 ARGUED: G23 (DEAD not freeing a classified-never-mounted slot: DEAD is terminal, nothing reads the pool after it), G25 (the glue's own
+  LONG guard: the unit refuses LONG by itself; the copy it prevents would stay inside usbh_state), E10 (dt bracket: the fake counter advances one tick per read, the selection reads none). The runner
+  exits 1 while they live: registered DISABLED (r0576_mutants), run by name, as R0574's and R0572's are.
+  The K9 mutants of section 14 are check_usb_worker.sh's self-test (90 of 90 on the candidate and on fixture_usb_pad).
+
+8. T-ID, STRUCTURE, ELF CHECKS (AT-2, AT-3, AT-4; fork one; docs/gate3/identity_record.txt, cck_structure_verify.txt, hotloop_r0576.txt, cck_image_sha256.txt, elf_checks.txt)
+  T-ID (tests/host/build_identity_r0576.sh; B = 365e22b7, R = ba0ae569, AMINDS_USB_PAD OFF at both): 83 [PASS], 0 [FAIL], first run. NINE images, kernel8.img AND ELF cmp-identical at B and R: F, H, boot,
+  R0567's probe, the core-0 probe, the USB-host image, R0573's keyboard image and R0574's two candidates (ptr = F + HOST + KBD + PTR, ptrc0 = the same with the core-0 probe). I1: F at R is
+  854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817, cmp-identical to kernel8-r0575-shipped.img (read only). I2: no pad-selection symbol in any of the nine ELFs; R0574's pointing symbol sets
+  equal B's. I3: the frozen view reads the 9 changed src files with 0 failures (the board CMakeLists through R0576_DECLARED); `git diff B R -- src/hal/usbhid firmware` is empty (the firmware's units
+  unchanged, his D6 a). P-2 and P-3 identical. The candidate configures with "R0576 usb pad: ON" and its banner ends " usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=spooky_town_fixed.adf".
+  STRUCTURE (rule L, OP-10.5): check_cck_structure.sh --verify PASS (SAME); the strict comparison against the pinned base DIFFERS with exactly R0574's figures (SC1 3128 -> 2800; SC2 1 of 144 and 18 of 228:
+  the drives, as R0574 recorded); SAME against the drives-OFF control; R0574's candidate against R0576's: SAME at SC1 and every SC2. The one movement is SC3 ks_field (information only), 2132 -> 2116
+  instructions: the status line's code, where " px:" is printed. Hot loop: kbd_input_poll and every enter_one_cck/am_bus_* symbol the same size and line count. R0576 adds no per-line code on core 0.
+  Cross-check: R0574's S3b recipe rebuilt at R gives f51bade9..., the image R0574's sitting ran on.
+  ELF CHECKS on the sitting image: check_rpi4_boot_image.sh 41 PASS; check_usb_worker.sh 23 PASS and --selftest 90 of 90; check_usbh_structure.sh --elf (a)-(g) PASS.
+
+9. THE READER AND THE SITTING MATERIAL (AT-5, OP-11.5, OP-18; fork two; tests/target/read_s4.py, inject_s4.py, FORMAT_NOTES.txt; tests/host/test_pad_fmt.c, check_reader_fmt_pad.py; docs/gate3/run_sheet.txt,
+   s4_injections.txt)
+  read_s4.py loads R0574's read_s3b.py by path (unedited) and adds R0576's rows: IPX1-IPX5, PADCLS count = px_walk, px_walk = the LEN records of non-named 3/0/0 interfaces attributed to the dev/if records in
+  force at their own line (N2-3), each PADCLS of a descriptor <= 256 bytes equal to the host prediction for the dumped bytes (every field but dt, slot, if), the receiver's two lines fixed beforehand, POOLFULL
+  and > 256 bytes INFORMATION, dt <= 2,000 us, px_rid, pd_unsup, px_mount - px_unmount = 1, the Competition Pro rows, HP6/HP7, rule L, and R0574's rows. Two R0574 rows read differently, documented in the
+  reader: IP7's first inequality is IPX3 (OP-11.4); R0574's dump-identity row is read per dump (one interface dumped twice by the receiver's replug of step f made it fail falsely; its meaning unchanged).
+  N-5's lessons applied: rates from ratio= (true interval), STATUS-GAP / STATUS-RATIO INVALID that any FAIL outranks. R-S3B-READER-TORN: torn lines counted and printed; FAIL TORN-DENSE if more than
+  10 % of status lines are torn, three or more in a row, or the last line torn (reason: a tear needs core 0 to read during core 3's once-a-second publication; both real S3b logs had 0; dense tearing is a
+  defect of the publication, so FAIL, not INVALID; any other FAIL is reported first). No question accepts "na" (every step a-f is mandatory; a step not done makes the boot INVALID, repeated once).
+  --selftest PASS; inject_s4.py 59 injections classified as declared, 0 wrong (FPB, FPD, FPE, FPH-FPM injected in a log; FPA, FPF, FPG declared NOT SEPARABLE on the board's log; FPB-FPD, FPN-FPR
+  test-borne with their host tests named), 200 random good logs PASS; R0574's boot-1 injections through the new reader 106 as declared, 62 skipped with reasons, 0 wrong; R0574's own inject_s3b.py 171 of 171.
+  The reader against the REAL printer: 13 PADCLS records of every verdict, the 16 px words and both torn forms round-trip. The sheet's exact command on a synthetic good log: S4 VERDICT PASS, exit 0.
+  The run sheet (Italian): one boot, kernel8-r0576-f, the sockets of S2b, the Competition Pro cold-plugged, steps a-f of the plan, the questions, the verdict table decided before the sitting with the
+  receiver's two predicted lines written out, the rollback kernel8-r0575-shipped. "facoltativo" appears nowhere. TWO PRECISIONS BEYOND THE PLAN'S LETTER (the coordinator and he may undo either before the
+  sitting): step e asks that a direction be HELD while the Competition Pro is unplugged (so that "no direction stays pressed" is judged), and step f asks for Ctrl-Amiga-Amiga after the receiver's replug
+  (so that "the keyboard works" shows in the log as a reset). The sheet's reader command names the delivery folder /home/francesco/aminds-target-images/kernel8-r0576-f/, which exists once the coordinator
+  delivers the image.
+
+10. THE IMAGE (docs/gate3/images_build.txt; tests/target/build_s4_r0576.sh; /home/francesco/aminds-build/r0576-images/deliver/kernel8-r0576-f/; NOT delivered: the coordinator delivers)
+  Built from ba0ae569, TWICE, kernel8.img and ELF cmp-identical: kernel8-r0576-f.img 1,098,764 B sha256 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237 (ELF
+  ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4; config.txt 4fd2d424c2231e285f132ae9739ffe3c6637343de5dec4ccefac7bcb1457e340, the tree's file with only kernel= changed; SHA256SUMS).
+  F + USB_HOST + USB_KBD + USB_PTR + USB_PAD, Spooky Town (spooky_town_fixed.adf) in the drive; banner " usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=spooky_town_fixed.adf", no ext-drives=on, no
+  core0-probe=on. The same kernel8.img and ELF as T-ID's candidate and the structure run's pad build. Nothing was written to /home/francesco/aminds-target-images.
+
+11. THE ADR TEXTS (agent three; docs/gate3/place_adrs.py.txt, run once, refuses a second run; insertions only)
+  ADR-0090 Amendment A5 appended below A4 (166 lines with 10 inline notes: D2/D2.4, D4 U3's seventeen entry points, D6.3, D6.4, D11, D14.1, D14.3, A2.1 rule 2, A4.2's K1 refusal sentence and its lists);
+  ADR-0093 Amendment A2 appended below A1 (138 lines with 7 notes: D7, D15, A1.1 item 4, A1.2 item 2, the named device's 0x06, A1.4/A1-N4, A1.5); ADR-0034 (A1.2 (13)/(16), two notes under A2.4's P5 row;
+  A2.3 (1) and A2.2 (4) NOT amended); packet_contract_rp2040_pi.md section 3 (one annotation); R0574's specification (24 dated notes at the clauses of OP-13.1 and OP-13.2, including the FP31 line OP-13.1
+  cites for R-USB-PTR-MULTI). Status lines: RATIFIED 2026-11-30, placed 2026-12-01, IMPLEMENTED on the host at Gate 3, NOT frozen.
+
+12. VERIFY (AT-7)
+  ATTEMPT 1 (a clean clone of 7b35eb06, /home/francesco/aminds-build/r0576-verify-1; cmake -B build-verify; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3
+  --target verify; TMPDIR=/home/francesco/aminds-build/tmp; the toolchain on PATH; log /home/francesco/aminds-build/r0576-verify-1.log): VERIFY_EXIT=2 after 35,485 [PASS], at R0543's mutation runner
+  (mutate_default_flip.sh): its unmutated scratch copy failed CD1 because the runner copies each release's declared/ directory and did not know R0576's (R0574 found the same for its own). Every R0576 step
+  had run and passed before it (T-SEL 244 of 244, T-PROJ 45, T-CPRO-EQ 31, T-PADREP-X 10, T-RECV 4; the model cross-check 20,096 descriptors, 0 differ; T-PADGLUE 27 of 27, T-WIRE-PAD 2, T-CELLS-PA 1;
+  the re-runs; the reader; T-K-NAMES 18 of 18). AMENDED BY NAME (commit eaab75af): R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh copy R0576's declared directory too.
+  ATTEMPT 2 (a clean clone of eaab75af, /home/francesco/aminds-build/r0576-verify-2, git status empty but the build directory; the same command; log /home/francesco/aminds-build/r0576-verify-2.log,
+  sha256 797c7fefeb3e22dbc47fd735f26f9e95c7da000f1655919cacae8a7ef841e08e): VERIFY_EXIT=0; 36,112 lines with [PASS]; 0 lines starting [FAIL] (the [FAIL] text inside [KILLED] mutant lines is by design);
+  4 [SKIP] by design; 53,104 lines. No flake: R0541 T-WAKE-LAT 0 failure(s), T10 passed first time; no re-run was needed. src/, include/, tools/ and firmware/ at the verified head equal the image's build
+  commit ba0ae569 (git diff over them is empty). Both clones were removed after the figures were recorded.
+
+13. FINDINGS, DEVIATIONS, OPEN POINTS
+  G3-M1 (the Python model, not the C piece): docs/gate1/rdesc_check.py's select() handles an item of the RESERVED type 3 in its Main branch (a 0xAC would be read as a Collection); the C piece skips it, as the
+    unedited walk does and as OP-5.2's text reads (Collection, End Collection and Input are Main items, type 0). Declared in check_pad_model.py (its fuzz emits no type-3 item) and pinned by T-SEL's typed
+    row reserved_type3_g3m1 (DRIVEN). No effect on the receiver (its two descriptors carry no type-3 item; the C piece and the model agree on both). The script is a ratified Gate 1/2 artifact: not edited.
+  G3-M2: the script's identity label (section 2). Cosmetic.
+  G3-M3 (a text inconsistency of the specification, no behaviour depends on it): OP-13.2 amends MJ-7.11 (the named device's 0x06 only while the pad tracker is empty, N-3) while OP-13.3's "NOT CHANGED" list
+    names 7.11 too; OP-7.10 is explicit and the code follows it. A dated note correcting OP-13.3's list is the coordinator's to place.
+  Deviations: (1) Gate 3 used forks and one fresh agent (section 0 above); (2) the API carries the selected collection's span in the info struct (section 4); (3) two code shapes chosen to keep existing rules
+  (section 4); (4) the run sheet's two precisions (section 9); (5) TIME-C timed, not counted (no PMU on this host).
+  Not claimed: nothing was run on the board; the DRIVEN branch of the rule is shown on the PC only (OP-18.5); "tutti i joystick standard" stays NOT PROVEN on real third-party pads (R-USB-PAD-REAL).
+
+14. THE COMMITS (branch r0576-gate0; nothing pushed)
+  9dc4195e  the merge of main (R0574 FROZEN, 365e22b7)
+  49a4abbe  the tests first and their failing runs on the base; the S3b log reading
+  ba0ae569  the code behind AMINDS_USB_PAD; the checks amended by name (the image's build commit)
+  7b35eb06  T-ID, structure, the image's script, the reader and run sheet, the pad fixtures and T-K-NAMES, the mutants, the ADR texts
+  eaab75af  R0543's and R0536's mutation runners copy R0576's declared directory (verify attempt 1's finding)
+  (this record, the Release Document's status and the state file's P5b row: the next commit)
