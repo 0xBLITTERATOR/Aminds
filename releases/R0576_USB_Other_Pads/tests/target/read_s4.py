@@ -23,8 +23,9 @@ private instance's identities() is wrapped to drop exactly that row, and IPX3 is
 step f re-enumerates the receiver and R0574's function keyed one dump per (slot, if) per boot (the wrapper below, the rule's meaning unchanged). Every other R0574 row stands as written.
 
 THE R0576 ROWS (OP-11.4, OP-11.5, OP-18.3): IPX1-IPX5 on every status line that carries the full snapshot (kb, pt, pd and px); the PADCLS record count = the expected px_walk = the hid LEN
-records (rdlen=) of class 3/0/0 interfaces of non-named devices, each LEN record attributed to the dev and if records IN FORCE AT ITS OWN LOG LINE (N2-3: rdesc_check.py's own counting, its
-parse_log reused), an interface with rd=stall or rd=skip having no LEN record and no count; px_walk on the last snapshot within [total - late, total] (late: the LEN records printed after that
+records (rdlen=) of class 3/0/0 interfaces of non-named devices, each LEN record attributed to the dev and if records of its slot that FOLLOW it (the same enumeration: the board prints them
+after hid, rdesc and padcls; blind_review_s4 MAJOR-1, the dated note on OP-11.5 replaces N2-3's "in force at its own log line"; rdesc_check.parse_log's LEN list reused, not its backward
+attribution), an interface with rd=stall or rd=skip having no LEN record and no count; px_walk on the last snapshot within [total - late, total] (late: the LEN records printed after that
 snapshot's line); EVERY PADCLS record of a descriptor of at most 256 bytes equal to docs/gate1/rdesc_check.py's predict() on the bytes the same log dumped (every field but dt, slot and if;
 POOLFULL is INFORMATION: it depends on the other pads); the receiver 3151:4011's two lines FIXED BEFORE THE SITTING from the S3b log (if1 and if2 below) and its bytes equal to those typed in T-RECV
 (a receiver whose bytes differ is a FAIL of identity, not a new prediction); a PADCLS record above 2,000 us (its own us figure) FAIL; px_rid > 0 with no interface driven FAIL; px_mount -
@@ -33,15 +34,34 @@ px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes (
 
 R-S3B-READER-TORN (register; this reader's rule, decided before the sitting): a TORN status line is one whose kb/pt/pd/px snapshot is absent (" kb: - pt: - pd: - px: -" by design when core 0's
 seqlock read straddles core 3's publication, or a token that does not parse). A tear needs core 0 to read within the few hundred nanoseconds of core 3's once-a-second publication, so it is rare
-by construction: the two real S3b logs (126 and about 50 status lines) hold 0. The boot is FAIL "TORN-DENSE" (a stuck or racing stats publication, a code defect: the identities could not be read)
+by construction: the two real S3b logs (126 and 75 status lines) hold 0. The boot is FAIL "TORN-DENSE" (a stuck or racing stats publication, a code defect: the identities could not be read)
 if ANY of: (a) more than 10 percent of the status lines are torn; (b) three or more CONSECUTIVE status lines are torn (15 s of guest time with no identity read); (c) the LAST status line is torn (the
 end-of-sitting rows would read a stale snapshot). No minimum count of untorn lines is added: a log shorter than two minutes is R0574's INVALID BOOT-NOT-COMPLETED, and on a complete
 log (at least 24 lines) rule (a) already leaves at least 21 untorn. The number of torn lines is always printed.
 
+BLIND_REVIEW_S4 (2026-12-01; docs/gate3/blind_review_s4.md; decided before the sitting; the dated notes in specs/usb_other_pads.md OP-11.5 and OP-18.3):
+  A CAPTURE CUT MID-LINE (BLOCKER-2): a last line with no line end ('\n'; a file ending in '\r' lost its '\n') is DROPPED before every rule, R0574's included (its lines_of is wrapped), and printed
+  as INFORMATION ("THE CAPTURE WAS CUT MID-LINE"): a status line cut by the power-off is not a torn line, and its missing ratio= is not a capture defect.
+  LOG-NOT-DRAINED (BLOCKER-1): core 0 prints core 3's ring records ONLY in usb0_drain(), just after each status line (guest.c:1409 -> usb0_after_status -> usb_boot.c:1515-1538), at most 16
+  records and 512 bytes a call (usb_boot.c:673-674), while the counters reach the status line's snapshot within a second (usb_worker.c:270-273): when a boot ends the snapshot may be AHEAD of
+  the printed records. THE DRAIN WAS IDLE iff, after the last ring record that is not an epst record, the log holds TWO status lines with NO ring record of any kind between them (the drain
+  after the first printed nothing: core 3's ring was empty; the second line shows that drain finished before the log ended). epst records are never "the last record": core 3 takes the epst
+  snapshots on its own clock, at 60 s, 120 s, ... 600 s (usb_worker.c:254-256, USBH_EPST_S and USBH_EPST_N, usb_host.h:337-338), whatever the sitting does; but an epst record between the two
+  lines spoils that pair (a drain that printed something was not shown empty). A dropped cut last line that begins as a ring record other than epst is a record printed after the last
+  status line: not idle. Not idle -> INVALID LOG-NOT-DRAINED (repeated once; the run sheet's two untouched minutes after step f make it idle). It takes precedence over EXACTLY the FAILs that
+  undrained records cause, DUMP, PADCLS-COUNT, PX-WALK and PX-VERDICTS (printed "NOT-JUDGED <row> (LOG-NOT-DRAINED)"), and over INVALID RECV-NOT-REPLUGGED; every other FAIL is reported
+  before it (N-5). The one residual: an empty drain can also be a drain that found less than 1,024 bytes free in the UART's 4,096-byte ring (usb_boot.c:1527, uart0.c:113); its records then
+  print after the next status line, so only a log that ends exactly there could hide them.
+  RECV-DROPPED (MINOR-1): the receiver left the bus during a descriptor request (rd=dropped; its vid:pid joins the learned list, so its later enumerations are rd=skip and its keyboard is not
+  mounted: usb_enum.c:1488-1493, :1098-1101, :1120): a plug event, not a reading of step f. INVALID RECV-DROPPED (repeated once; a second time the coordinator stops and asks him), which takes
+  precedence over its two consequences, RECV-RECORDS and R0574's NOT-PRESENT (printed NOT-JUDGED); every other FAIL first.
+  One numbering of the lines (MINOR-5): the text given to rdesc_check.parse_log has the characters str.splitlines() splits on and split("\n") does not replaced by '?'.
+
 Exit: 0 PASS, 1 FAIL, 2 the log unreadable, 3 INVALID, 4 a usage error. ORDER of the verdict (R0574's, kept): (1) INVALID of the capture itself (two banners, late capture, wrong image, no USB boot
-line); (2) EVERY FAIL the log shows, R0574's rows and R0576's, except those whose premise his answers or the cold-plug cross-check deny (the Competition Pro's rows when it was not cold-plugged);
-the capture INVALIDs STATUS-GAP and STATUS-RATIO and a log shorter than two minutes yield to any FAIL (N-5); (3) INVALID of the precondition or the order (q1 no or the log's cold cross-check,
-q5 no, the swaps, no reset after a swap, step e or step f not done, a wrong image sha); (4) his FAIL answers.
+line); (2) EVERY FAIL the log shows, R0574's rows and R0576's, except those whose premise his answers or the cold-plug cross-check deny (the Competition Pro's rows when it was not cold-plugged)
+and those held as NOT-JUDGED by LOG-NOT-DRAINED or RECV-DROPPED (above); the capture INVALIDs STATUS-GAP and STATUS-RATIO and a log shorter than two minutes yield to any FAIL (N-5);
+(2b) INVALID LOG-NOT-DRAINED, then INVALID RECV-DROPPED (blind_review_s4); (3) INVALID of the precondition or the order (q1 no or the log's cold cross-check, q5 no, the swaps, no reset after a
+swap, step e or step f not done, a wrong image sha); (4) his FAIL answers.
 """
 import hashlib, importlib.util, os, re, sys
 
@@ -126,6 +146,29 @@ def _check_dump_per_dump(rec):
 
 R.check_dump = _check_dump_per_dump
 
+# ---------------------------------------------------------------- blind_review_s4 BLOCKER-2: a capture cut mid-line (decided 2026-12-01, before the sitting)
+# R0574's lines_of (the private instance's, wrapped, not edited) deletes every '\r' and NUL and splits on '\n'. A LAST LINE with no '\n' after it was cut by the power-off or by the
+# capture's stop: it is DROPPED here, before every rule (R0574's and R0576's both read through this wrapper), and printed as INFORMATION. A file that ends with '\r' (a CRLF capture
+# that lost its last '\n') ends with an unterminated line too: it is dropped the same way. A whole capture ends with '\n' ('\r\n'), and nothing is dropped.
+_orig_lines_of = R.lines_of
+
+
+def _lines_of_r0576(path):
+    L = _orig_lines_of(path)                    # raises Unreadable for an unreadable or empty file, exactly as R0574's
+    raw = open(path, "rb").read().replace(b"\0", b"")
+    _CUR["cut"] = None
+    if not raw.endswith(b"\n"):
+        frag = L[-1]
+        _CUR["cut"] = frag
+        L = L[:-1] + [""]                       # the shape of a whole capture: a final empty element after the last '\n'
+        if not any(l.strip() for l in L):
+            raise Unreadable("%s: no complete line (the capture holds one unterminated line)" % path)
+    return L
+
+
+R.lines_of = _lines_of_r0576
+_CUR["cut"] = None
+
 
 def parse_px(S):
     """px per status line (None when absent or torn) and the torn flag of each line"""
@@ -174,22 +217,85 @@ def ipx(S, why):
 
 def pred_line(d, mps):
     r = RC.predict(d, mps)[0]
-    app = "none" if r["app"] is None else "%x:%x" % (r["app"][0], r["app"][1])
+    app = "none" if r["app"] is None else "%x:%s" % (r["app"][0], "-" if r["app"][1] is None else "%x" % r["app"][1])    # rdesc_check.pad_line's form (blind_review_s4 MINOR-4)
     return "coll=0/%d verdict=%s app=%s rid=%d cand=%d extra=%d len=%d/%d mps=%d f=0x%02x" % (
         r["ncoll"], r["verdict"], app, r["rid"], r["ncand"], max(0, r["ncoll"] - 1), len(d), r["plen"], mps, r["f"]), r["verdict"]
 
 
-def expected_walk(text):
-    """rdesc_check.py's own counting (OP-11.5, N2-3), per LEN record: -> list of the counted LEN records' (log line, slot, if)"""
-    groups, hid, rds, ifs, devs = RC.parse_log(text)
+# blind_review_s4 MINOR-5: str.splitlines() (rdesc_check.parse_log's) also splits on these characters, split("\n") (lines_of's) does not; each is replaced in the text handed to
+# parse_log, so that ONE numbering of the lines (L's) is used everywhere
+_SPLITLINES_EXTRA = dict.fromkeys(map(ord, "\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"), "?")
+
+
+def text_of(L):
+    return "\n".join(l.translate(_SPLITLINES_EXTRA) for l in L)
+
+
+REC_DEV_ANY = re.compile(r"\[USBH\] dev t=(\d+) slot=(\d+) .*vid=0x([0-9a-f]+) pid=0x([0-9a-f]+)")     # rdesc_check.parse_log's own patterns
+REC_IF_ANY = re.compile(r"\[USBH\] if t=(\d+) slot=(\d+) if=(\d+) cls=(\d+)/(\d+)/(\d+) ep=0x([0-9a-f]+) mps=(\d+)")
+
+
+def expected_walk(L, text):
+    """the expected px_walk (OP-11.5), per LEN record: -> list of the counted LEN records' (log line, slot, if).
+    ATTRIBUTION (blind_review_s4 MAJOR-1, the dated note on OP-11.5): the board prints an enumeration's hid LEN record, its rdesc dump and its PADCLS record at E15 and the dev and if
+    records of the SAME enumeration only after them (usb_enum.c:1521, :1038, :1072 before :572, :581; logs/r0574_s3b_f.log:193-216). Each LEN record is therefore attributed to the FIRST
+    dev record of its slot and the FIRST if record of its (slot, if) AFTER its own log line, as padcls_rows attributes a PADCLS record to its enumeration; the last ones before it are
+    used only when none follows (an enumeration abandoned after its LEN record, or a log cut there). rdesc_check.parse_log attributes backward (the device in force at the LEN line, the
+    previous occupant of the slot): its LEN list and line numbers are reused here, its attribution is not (its own callers are unchanged)."""
+    hid = RC.parse_log(text)[1]
+    devs, ifs = {}, {}
+    for i, l in enumerate(L):
+        m = REC_DEV_ANY.search(l)
+        if m:
+            devs.setdefault(int(m.group(2)), []).append((i, (int(m.group(3), 16), int(m.group(4), 16))))
+            continue
+        m = REC_IF_ANY.search(l)
+        if m:
+            ifs.setdefault((int(m.group(2)), int(m.group(3))), []).append((i, (int(m.group(4)), int(m.group(5)), int(m.group(6)))))
+
+    def near(lst, ln):
+        after = [x for x in lst if x[0] > ln]
+        before = [x for x in lst if x[0] < ln]
+        return after[0][1] if after else (before[-1][1] if before else None)
     out = []
     for k, recs in hid.items():
-        for (ln, _, _, dv) in recs:
-            before = [t for t in ifs.get(k, []) if t[0] < ln]
-            ifr = before[-1] if before else (ifs.get(k) or [(0, None, 0)])[0]
-            if ifr[1] == (3, 0, 0) and dv != RC.NAMED:
+        for (ln, _, _, _) in recs:
+            if near(ifs.get(k, []), ln) == (3, 0, 0) and near(devs.get(k[0], []), ln) != RC.NAMED:
                 out.append((ln, k[0], k[1]))
-    return out
+    return sorted(out)
+
+
+# ---------------------------------------------------------------- blind_review_s4 BLOCKER-1: the drain idle (decided 2026-12-01, before the sitting; the docstring's LOG-NOT-DRAINED)
+RING_NAMES = ("up", "up2", "psi", "addr", "port", "dev", "if", "hub", "hid", "gone", "err", "note", "dead", "ifx", "epst", "rdesc", "padcls", "unknown")
+RING = re.compile(r"^\[USBH\] (?:%s) t=\d+" % "|".join(RING_NAMES))    # a ring record: usb0_format_rec's names, then " t=" always (usb_boot.c:292-353)
+DRAIN_DEP = ("DUMP", "PADCLS-COUNT", "PX-WALK", "PX-VERDICTS")       # the FAILs undrained records cause; RECV-NOT-REPLUGGED, an INVALID, yields too
+
+
+def cut_is_record(cut):
+    """the unterminated last line is (the start of) a ring record other than epst: '[U' .. '[USBH] ', or '[USBH] ' and a word that is, or may still become, a record name"""
+    if len(cut) >= 2 and "[USBH] ".startswith(cut):
+        return True
+    m = re.match(r"^\[USBH\] (\w*)(.?)", cut)
+    if not m:
+        return False
+    names = [n for n in RING_NAMES if n.startswith(m.group(1))] if m.group(2) == "" else [n for n in RING_NAMES if n == m.group(1)]
+    return any(n != "epst" for n in names)
+
+
+def drain_idle(L, cut):
+    """-> (idle, text). idle iff, after the last ring record that is not an epst record, two status lines follow with NO ring record of any kind between them. `cut` is the dropped
+    unterminated last line: if it begins as a ring record other than epst (or is too short to tell), a record was being printed after the last status line."""
+    recs = [i for i, l in enumerate(L) if RING.match(l) and not l.startswith("[USBH] epst ")]
+    if cut is not None and cut_is_record(cut):
+        return False, "the capture ends inside a record line (%r): core 0 was still printing core 3's records when the log stopped" % cut[:40]
+    last = recs[-1] if recs else -1
+    st = [i for i, l in enumerate(L) if i > last and R.STATUS.match(l)]
+    for a, b in zip(st, st[1:]):
+        if not any(RING.match(l) for l in L[a + 1:b]):
+            return True, "the drain after the status line at log line %d printed nothing (the next status line, line %d, follows it): the ring was empty after the last record (line %d); %d status line(s) after it" % (
+                a + 1, b + 1, last + 1, len(st))
+    return False, "%d status line(s) after the last record (log line %d), and no two of them with no record between them: core 0 had not printed every record of core 3 when the log ended" % (
+        len(st), last + 1)
 
 
 def padcls_rows(L, text, fails, info):
@@ -245,8 +351,9 @@ def padcls_rows(L, text, fails, info):
 
 
 def read_boot4(path, a):
-    L = R.lines_of(path)
-    text = "\n".join(L)
+    L = R.lines_of(path)                        # the wrapper: a cut last line is already dropped (_CUR["cut"])
+    cut = _CUR["cut"]
+    text = text_of(L)                           # one numbering of the lines (MINOR-5)
     b1 = [l for l in L if l.startswith("=== Aminds IMAGE")]
     if len(b1) == 1:
         m = R.BANNER.match(b1[0].strip())
@@ -257,6 +364,10 @@ def read_boot4(path, a):
     a74 = {"name": {1: a.get("name", NAME)}, "df0": a.get("df0"), "wb_disk": a.get("wb_disk"), "game_disk": a.get("game_disk"), "ans": amap, "image_sha": {1: PIN_IMG}}       # a banner that carries a sha must carry the delivered image's
     _CUR["L"] = L
     v, rows, hk74, info = R.read_boot(path, 1, a74)
+    r74rows = [(i, r[len("FAIL-ROW "):].split(":", 1)[0], r.split(":", 1)[1].strip() if ":" in r else "") for i, r in enumerate(rows) if r.startswith("FAIL-ROW ")]
+    if cut is not None:
+        info.insert(0, "INFORMATION: THE CAPTURE WAS CUT MID-LINE: the log's last line has no line end (the power went off, or the capture stopped, while it was printed); it is dropped "
+                       "before every rule (%d characters: %r)" % (len(cut), cut[:80]))
     EARLY = ("REBOOTED", "CAPTURE-LATE", "WRONG-IMAGE", "WRONG-DISKETTE", "NO-USB-BOOT")
     hk = {}
     if v["st"] == "INVALID" and v["cause"] in EARLY:
@@ -279,7 +390,7 @@ def read_boot4(path, a):
             seen.add((n, w[:30]))
             fails.append((n, "%s: %s" % (t, w), None))
     recs, recv_enums, driven = padcls_rows(L, text, fails, info)
-    cnt = expected_walk(text)
+    cnt = expected_walk(L, text)
     if len(recs) != len(cnt):
         fails.append(("PADCLS-COUNT", "%d PADCLS records, %d expected (the hid LEN records of class 3/0/0 interfaces of non-named devices, OP-11.5; FPM)" % (len(recs), len(cnt)), None))
     rows.append("PADCLS %d record(s) (%s); expected px_walk %d" % (len(recs), ", ".join("slot %d if %d %s" % (r["slot"], r["if"], r["verdict"]) for r in recs) or "none", len(cnt)))
@@ -317,6 +428,15 @@ def read_boot4(path, a):
         both = [k for k, s in recv_enums.items() if {1, 2} <= s]
         if len(both) < 2:
             fails.append(("RECV-RECORDS", "the receiver enumerated %d times but only %d enumeration(s) carry both PADCLS records of if1 and if2 (HP7)" % (len(recv), len(both)), None))
+    # blind_review_s4 MINOR-1: the receiver left the bus during its descriptor request (rd=dropped; its vid:pid joins the learned list, so every later enumeration of it is
+    # rd=skip and its keyboard is not mounted: usb_enum.c:1488-1493, :1098-1101, :1120): a plug event, not a reading of step f
+    rdrop = [h for e in recv for h in e["hids"] if h["rd"] in ("dropped", "skip")]
+    inv_drop = ("RECV-DROPPED", "the receiver 3151:4011 left the bus during a descriptor request (%s): its later enumerations are not asked (rd=skip) and its keyboard is not "
+                "mounted; step f (HP7) and q9 cannot be read; repeated once (a second time: the release stops and asks him)" % ", ".join("if%d rd=%s" % (h["if"], h["rd"]) for h in rdrop[:4])) if rdrop else None
+    # blind_review_s4 BLOCKER-1: had core 0's drain printed every record of core 3 when the log ended?
+    idle, dtxt = drain_idle(L, cut)
+    rows.append(("DRAIN idle: " if idle else "DRAIN NOT IDLE: ") + dtxt)
+    inv_drain = None if idle else ("LOG-NOT-DRAINED", dtxt + " (the run sheet: two minutes untouched after step f's Ctrl-Amiga-Amiga); not a reading, repeated once")
     if len(cp) < 2 and inv is None:
         inv = ("CPRO-NOT-REPLUGGED", "the Competition Pro enumerated %d time(s): step e (unplug and replug on another socket) is not in the log; HP6 cannot be read" % len(cp))
     if a.get("img"):
@@ -329,10 +449,28 @@ def read_boot4(path, a):
             inv = inv or ("WRONG-SHA", "the config.txt %s has sha256 %s, the run sheet's %s" % (a["cfg"], h, PIN_CFG))
     # ---- combine with R0574's verdict
     deny = {"cold"} if (v["st"] == "INVALID" and v["cause"] == "NOT-COLD") else set()
-    mine = [f for f in fails if f[2] not in deny]
+    # the FAILs that are CONSEQUENCES of an INVALID of the log (blind_review_s4): printed NOT-JUDGED, never a FAIL; every other FAIL keeps N-5's order (before any INVALID)
+    held = {}
+    if inv_drain:
+        held.update(dict.fromkeys(DRAIN_DEP, "LOG-NOT-DRAINED"))
+    if inv_drop:
+        held.update({"RECV-RECORDS": "RECV-DROPPED", "NOT-PRESENT": "RECV-DROPPED"})
+    mine = [f for f in fails if f[2] not in deny and f[0] not in held]
+    for c, w, _ in [f for f in fails if f[2] not in deny and f[0] in held]:
+        rows.append("NOT-JUDGED %s (%s): %s" % (c, held[c], w))
     for c, w, _ in mine:
         rows.append("FAIL-ROW %s: %s" % (c, w))
     r74fail = v["st"] == "FAIL" and not v["cause"].startswith("ANSWER-")
+    if r74fail and held:
+        for i, c, w in r74rows:
+            if c in held:
+                rows[i] = "NOT-JUDGED %s (%s): %s" % (c, held[c], w)
+        if v["cause"] in held:                  # R0574's verdict names a held FAIL: its first FAIL that is not held stands (a verdict R0574 returns without a FAIL-ROW, e.g. its short-log FATAL, is never held)
+            r74live = [(c, w) for _, c, w in r74rows if c not in held]
+            if r74live:
+                v = R.verdict("FAIL", r74live[0][0], r74live[0][1])
+            else:
+                r74fail = False                 # R0574's only FAILs were held: the INVALID that holds them (inv_drain or inv_drop, never None here) is returned below
     # ---- hypotheses (SPEC 17)
     hk["HP1"] = hk74.get("HP2", ("NOT-REACHED", "-"))
     rl = [r for r in recs if r["slot"] in {e["slot"] for e in recv}]
@@ -348,7 +486,7 @@ def read_boot4(path, a):
     hk["HP6"] = ("CONFIRMED", "the Competition Pro enumerated %d times (step e), pd_mount %d pd_unmount %d, his q8 si, dm_orphan 0" % (len(cp), pdl["mount"], pdl["unmount"])) if pdl and len(cp) >= 2 and pdl["unmount"] >= 1 and pdl["mount"] >= 2 and ans.get("q8") == YES and not (S[-1]["dm_orphan"] or 0) else \
         ("REFUTED", "his q8 no, or dm_orphan > 0 after the unplug") if ans.get("q8") == NO or (S and (S[-1]["dm_orphan"] or 0)) else ("NOT-REACHED", "step e not read")
     both = [k for k, s in recv_enums.items() if {1, 2} <= s]
-    hk["HP7"] = ("CONFIRMED", "%d receiver enumerations each with both PADCLS records, px_walk = the LEN records (%d), his q9 si" % (len(both), len(cnt))) if len(both) >= 2 and ans.get("q9") == YES and not any(c in ("PADCLS-COUNT", "PX-WALK") for c, _, _ in mine) else \
+    hk["HP7"] = ("NOT-REACHED", "%s: %s" % (inv_drain or inv_drop)) if (inv_drain or inv_drop) else ("CONFIRMED", "%d receiver enumerations each with both PADCLS records, px_walk = the LEN records (%d), his q9 si" % (len(both), len(cnt))) if len(both) >= 2 and ans.get("q9") == YES and not any(c in ("PADCLS-COUNT", "PX-WALK") for c, _, _ in mine) else \
         ("REFUTED", "his q9 no, or the counts disagree") if ans.get("q9") == NO or any(c in ("PADCLS-COUNT", "PX-WALK") for c, _, _ in mine) else ("NOT-REACHED", "step f not read")
     hk["HP8"] = ("INFORMATION", "px_defer %d, driven interfaces %d (expected absent on the board; read, never a FAIL)" % (last["px"]["defer"], driven)) if last else ("NOT-REACHED", "no snapshot")
     hk["HP9"] = ("NOT-REACHED", "real third-party pads: none on the board (his D1 b), R-USB-PAD-REAL")
@@ -357,6 +495,9 @@ def read_boot4(path, a):
         return v, rows, hk, info
     if mine:
         return R.verdict("FAIL", mine[0][0], mine[0][1]), rows, hk, info
+    for x in (inv_drain, inv_drop):             # before R0574's INVALIDs and RECV-NOT-REPLUGGED (it yields to LOG-NOT-DRAINED), after every FAIL that is not their consequence
+        if x:
+            return R.verdict("INVALID", x[0], x[1]), rows, hk, info
     if v["st"] == "INVALID":
         return v, rows, hk, info
     if inv:
@@ -394,9 +535,12 @@ TABLE = """THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet.t
   the receiver's PADCLS line differs from the line fixed before the sitting (HP2) ............. DOES NOT PASS (FAIL RECV-LINE): the PC and the board disagree on the same bytes, a code defect
   HP1 REFUTED (a dev record with vid 0x0738) ................................................. DOES NOT PASS (FAIL HP2 in R0574's row names)
   INVALID (two banners, wrong or late capture, wrong image or sha, no USB boot line, the joystick not plugged before power (q1 or the log), the title did not start (q5), a swap
-           missing or no reset after it, step e or f not in the log, a status line missing or ratio 0 on a non-first line) ... NOT a reading: repeated ONCE; a FAIL in the log is reported first
+           missing or no reset after it, step e or f not in the log, a status line missing or ratio 0 on a non-first line, the log ended before core 0 printed every record (LOG-NOT-DRAINED),
+           the receiver dropped during its descriptor request (RECV-DROPPED)) ... NOT a reading: repeated ONCE; a FAIL in the log is reported first, except the FAILs printed
+           NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
+  rule L before the menu: lead_min_us >= -5,000 us, ratio = 100, throttled 0 in every window (R0574's rule as written) ......... else FAIL RULE-L
   a no of his (q2-q4, q6-q9) with a healthy log ................................................ FAIL (q5 no is INVALID, q1 no is INVALID)
-  INFORMATION, never a FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes"""
+  INFORMATION, never a FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes, a last line cut by the power-off (dropped)"""
 
 
 def run(path, a, out=print):

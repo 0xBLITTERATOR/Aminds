@@ -340,9 +340,10 @@ def cases():
     case("DUMP", "the receiver's dump: a 13th record (the bound): FAIL DUMP and RECV-IDENTITY", lambda: (good4(edit=dump_edit(lambda L, ix: L[:ix[-1] + 1] + ["[USBH] rdesc t=766 slot=2 if=1 off=192 len=177 hex=00 #99"] + L[ix[-1] + 1:])), Q()),
          st="FAIL", causes={"DUMP", "RECV-IDENTITY"})
     case("DUMP", "the receiver dumped TWICE (step f) with both dumps whole: R0574's identity read per dump: PASS (the good log)", lambda: (good4(), Q()), st="PASS")
-    case("FPK", "the named device asked and walked (rd=named missing, a LEN record and a dump of the Competition Pro at its first enumeration): FAIL NAMED-NOT-TAKEN, PADCLS-COUNT and PX-WALK (the LEN record counts as a walk)",
+    case("FPK", "the named device asked (rd=named missing, a LEN record of the Competition Pro at its first enumeration; the edit adds no PADCLS record and no px count): FAIL NAMED-NOT-TAKEN "
+         "(blind_review_s4 MAJOR-1: the LEN record is the named device's, whose dev record follows it, so it is not an expected walk; at 7b35eb06 it was counted, attributed to no device)",
          lambda: (good4(edit=lambda L: [l.replace("[USBH] hid t=1260 slot=3 if=0 rd=named #30", "[USBH] hid t=1260 slot=3 if=0 rdlen=123 rdsum=0x00001cb7 #30") for l in L]), Q()),
-         st="FAIL", causes={"NAMED-NOT-TAKEN", "PADCLS-COUNT", "PX-WALK"})
+         st="FAIL", causes={"NAMED-NOT-TAKEN"})
     case("FPK", "the named device asked and walked AS THE BOARD WOULD COUNT IT (its LEN record, and px_walk and px_drv one more; blind_review_s4 MAJOR-1: the LEN record is the named "
          "device's, whose dev record follows it, so the expected count stays 4): FAIL NAMED-NOT-TAKEN, PX-WALK and PX-VERDICTS",
          lambda: (good4(px_adj=[(1.3, {"walk": 1, "drv": 1})], edit=lambda L: [l.replace("[USBH] hid t=1260 slot=3 if=0 rd=named #30", "[USBH] hid t=1260 slot=3 if=0 rdlen=123 rdsum=0x00001cb7 #30") for l in L]), Q()),
@@ -555,6 +556,9 @@ R74_EXTRA = {   # label prefix -> the extra FAIL rows R0576 adds for the same in
     "the replug never happened": ({"PX-MOUNT"}, "R0574's timeline unplugs once and never replugs: not attached at the end"),
     "ptt invalid (the cell not written)": ({"PADCLS-COUNT", "PX-WALK", "PX-MOUNT"}, "pad_off: the Competition Pro is asked and its LEN record counts as a walk, but R0574's synthetic log carries neither its PADCLS record nor its px count (an R0576 image would print and count both), and it is not attached at the end"),
     "the Competition Pro asked for its descriptor at its FIRST": ({"PADCLS-COUNT", "PX-WALK", "PX-MOUNT"}, "the same: asked, its LEN record is a walk the synthetic log neither prints nor counts; not attached at the end"),
+    "the pad's identity switches mid-session": ({"PADCLS-COUNT", "PX-WALK"}, "the 0738:2217 device is not the named one: its LEN record, attributed to the dev record that FOLLOWS it "
+                                                "(blind_review_s4 MAJOR-1), is a walk an R0576 image would print a PADCLS record for and count; R0574's synthetic log does neither (at 7b35eb06 the "
+                                                "record was attributed to the Competition Pro that held the slot before, MAJOR-1's defect)"),
 }
 R74_OVERRIDE = {   # label prefix -> (state, causes) R0576 declares instead, with the reason (OP-13: the clauses R0576 amends)
     "lost/defer information rows": ("FAIL", {"PD-LOST"}, "OP-7.5 amends MJ-8.5 (b): under the option a pad report is never discarded for room, pd_lost is expected 0 (R0574 read it as information)"),
