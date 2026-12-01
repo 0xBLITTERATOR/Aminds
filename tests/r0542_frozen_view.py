@@ -506,6 +506,31 @@ def undo_r0571(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0576_DECLARED = {   # [ADR-0090 Amendment A5 and ADR-0093 Amendment A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); releases/R0576_USB_Other_Pads/specs/usb_other_pads.md OP-3] rel path -> sha256 of releases/R0576_USB_Other_Pads/tests/host/declared/<rel with / as __>.patch
+    # [R0576 Gate 3, 2026-12-01 (AMENDED BY NAME; found by tests/check_cores_default.sh CD1, tests/check_smp_flip.sh F3, tests/check_smp_barrier.sh B11, check_usbh_structure.sh (a) and check_usbp_structure.sh (a), as R0573 and R0574
+    #  found): the C files need no patch (every R0576 line is under AM_CORES_USB_PAD, which begins AM_CORES and is resolved OFF), but the board CMakeLists carries R0576's edit (the AMINDS_USB_PAD option, the refusal R0576-1,
+    #  the banner token, the compile definition and the selection's source with the walk's flags: OP-3.1-3.6). Cut by releases/R0576_USB_Other_Pads/tests/host/recut_declared_r0576.sh (git diff --abbrev=7 against
+    #  B = 365e22b7, main after R0574's merge). A NINETEENTH LAYER, the very first - R0576's patch comes off before R0574's, zero fuzz, so the file it hands on is B's. It must be RE-CUT in any commit that edits the
+    #  file (recut_declared_r0576.sh --pin), and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "0629a4a03764b41f780bd7df31e3d76e18a713d217873866f4ce93fe34b310b2",
+}
+
+
+def undo_r0576(root, rel, data):
+    """R0576's declared patch (the pad option, refusal, banner token, definition, the selection's source and the walk's flags in the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0576_USB_Other_Pads/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0576_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0576_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0574_DECLARED = {   # [ADR-0090 Amendment A4 and ADR-0093 Amendment A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); releases/R0574_USB_Mouse_Joystick/specs/usb_mouse_joystick.md MJ-3, MJ-11.1] rel path -> sha256 of releases/R0574_USB_Mouse_Joystick/tests/host/declared/<rel with / as __>.patch
     # [R0574 Gate 3, 2026-11-29 (a dated note; found by tests/check_cores_default.sh CD1, tests/check_smp_flip.sh F3, tests/check_smp_barrier.sh B11, check_usbh_structure.sh (a) and check_usbp_structure.sh (a)): MJ-11.1 said
     #  "no declared patch" because AM_CORES_USB_PTR begins AM_CORES, and the C files indeed need none; but the board CMakeLists carries R0574's edit (the AMINDS_USB_PTR option, the refusal R0574-1, the banner token,
@@ -645,6 +670,10 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0576_DECLARED:   # [Annotated by ADR-0090 A5 and ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30] a NINETEENTH LAYER, the very first: R0576's board CMakeLists edit comes off before R0574's
+        data = undo_r0576(root, rel, data)
+        if data is None:
+            return None
     if rel in R0574_DECLARED:   # [Annotated by ADR-0090 A4 and ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26] an EIGHTEENTH LAYER, the very first: R0574's board CMakeLists edit comes off before R0573's
         data = undo_r0574(root, rel, data)
         if data is None:

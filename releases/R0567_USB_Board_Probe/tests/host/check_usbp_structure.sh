@@ -64,6 +64,12 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     #  R0568's check_usbh_structure.sh (a) does; found by R0573's full verify, which stopped here. Nothing else about the row changes.]
     # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1), RATIFIED by Francesco 2026-11-26; a DATED NOTE of R0574's Gate 3, 2026-11-29 (MJ-11.1 had said no declared patch): R0574 is the latest layer (the eighteenth), so its pinned
     #  declared patch of the board CMakeLists (r0542_frozen_view.py's undo_r0574) comes off FIRST, before R0573's. R0574's C edits are under AM_CORES_USB_PTR, which begins AM_CORES and is OFF in every view the frozen checks make.]
+    # [Amended by R0576 (ADR-0090 A5, ADR-0093 A2), RATIFIED by Francesco 2026-11-30; AMENDED BY NAME at R0576's Gate 3, 2026-12-01: R0576 is the latest layer (the nineteenth), so its pinned declared patch of the
+    #  board CMakeLists (r0542_frozen_view.py's undo_r0576) comes off FIRST, before R0574's. R0576's C edits are under AM_CORES_USB_PAD, which begins AM_CORES and is OFF in every view the frozen checks make.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0576(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: R0576's declared patch does not reverse-apply"; continue; }
+    fi
     if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
         python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0574(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
             || { echo "BAD ${f}: R0574's declared patch does not reverse-apply"; continue; }

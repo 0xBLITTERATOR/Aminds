@@ -4623,6 +4623,69 @@ target_compile_options(test_ptr_fmt PRIVATE -Wno-unused-function)
 target_include_directories(test_ptr_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
 target_link_libraries(test_ptr_fmt PRIVATE Threads::Threads)
 add_test(NAME r0574_reader_fmt COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target)
+# R0576 (ADR-0090 Amendment A5, ADR-0093 Amendment A2, RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; specs/usb_other_pads.md revision 5, OP-15): the host tests, R0576's own
+# (releases/R0576_USB_Other_Pads/tests/host). T-SEL, T-PROJ, T-CPRO-EQ, T-PADREP-X, T-RECV on the Pi-only selection over the UNEDITED walk; the model cross-check (FPJ: the C piece against
+# docs/gate1/rdesc_check.py, the corpus, the receiver's two descriptors and a seeded fuzz); T-PADGLUE, T-WIRE-PAD, T-CELLS-PA against the fake xHCI as R0574 extended it (R0574's files, not
+# edited) with R0576's copy of the device model (fake_dev_x.c); the sitting's reader with its self-test and injections. Integrated from tests/host/cmake_block_pad.txt by the code commit; the verify
+# COMMAND lines and the DEPENDS entries below.
+set(R0576_TESTS ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/tests/host)
+set(R0576_SEL_UNITS src/hal/rpi4/am_hid_select.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_pad_quirk.c)
+add_executable(r0576_test_pad_sel ${R0576_TESTS}/test_pad_sel.c ${R0576_SEL_UNITS})
+target_compile_options(r0576_test_pad_sel PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_pad_sel PRIVATE src/hal/rpi4 src/hal/usbhid ${R0576_TESTS})
+add_test(NAME r0576_sel COMMAND r0576_test_pad_sel sel)
+add_test(NAME r0576_proj COMMAND r0576_test_pad_sel proj)
+add_test(NAME r0576_cpro_eq COMMAND r0576_test_pad_sel cpro)
+add_test(NAME r0576_padrep_x COMMAND r0576_test_pad_sel padrep)
+add_test(NAME r0576_recv COMMAND r0576_test_pad_sel recv)
+add_executable(r0576_pad_xcheck ${R0576_TESTS}/pad_xcheck.c ${R0576_SEL_UNITS})
+target_compile_options(r0576_pad_xcheck PRIVATE -Wno-unused-function)
+target_include_directories(r0576_pad_xcheck PRIVATE src/hal/rpi4 src/hal/usbhid ${R0576_TESTS})
+add_test(NAME r0576_model_xcheck COMMAND python3 -I ${R0576_TESTS}/check_pad_model.py $<TARGET_FILE:r0576_pad_xcheck> ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --fuzz 20000)
+set(R0576_GLUE ${R0574_TESTS}/usbp_chipset_stubs.c ${R0574_TESTS}/fake_xhc_p.c ${R0574_TESTS}/fake_hub_p.c ${R0576_TESTS}/fake_dev_x.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c
+    src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_mouse_report.c src/hal/am_input_bridge.c src/machine/am_pointing_model.c)
+add_executable(r0576_test_pad_glue ${R0576_TESTS}/test_pad_glue.c ${R0576_GLUE})
+target_compile_definitions(r0576_test_pad_glue PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_pad_glue PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_pad_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0576_TESTS} ${R0574_TESTS})
+add_test(NAME r0576_padglue COMMAND r0576_test_pad_glue glue)
+add_test(NAME r0576_wire_pad COMMAND r0576_test_pad_glue wire)
+add_test(NAME r0576_cells_pa COMMAND r0576_test_pad_glue cells)
+set_tests_properties(r0576_padglue r0576_wire_pad r0576_cells_pa PROPERTIES TIMEOUT 900)
+# R0576 OP-15.1 (T-ID's last line, AT-5): R0574's T-PTT, T-WIRE-P, T-KBD-R, T-CELLS-R and T-PTR RE-RUN on the PAD-ON candidate - R0574's and R0573's files NOT edited, built here with
+# AM_CORES_USB_PAD=1 and am_hid_select.c linked; their expectations stand except the clauses OP-13 amends, each amended assertion edited where it lives, by name (docs/gate3_record.txt).
+add_executable(r0576_test_ptr_ptt_r ${R0574_TESTS}/test_ptr_ptt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(r0576_test_ptr_ptt_r PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_ptr_ptt_r PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_ptr_ptt_r PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(r0576_test_ptr_ptt_r PRIVATE Threads::Threads)
+add_test(NAME r0576_ptt_r COMMAND r0576_test_ptr_ptt_r)
+add_executable(r0576_test_ptr_wire_r ${R0574_TESTS}/test_ptr_wire.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS})
+target_compile_definitions(r0576_test_ptr_wire_r PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1 AMINDS_DISK_MENU=1)
+target_compile_options(r0576_test_ptr_wire_r PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_ptr_wire_r PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_test(NAME r0576_wire_p_r COMMAND r0576_test_ptr_wire_r)
+add_executable(r0576_test_usbk_glue_r ${R0573_TESTS}/test_usbk_glue.c ${R0573_TESTS}/fake_xhc_k.c ${R0573_TESTS}/fake_hub_k.c ${R0573_TESTS}/fake_dev_k.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c src/hal/am_input_bridge.c ${R0574_UNITS})
+target_compile_definitions(r0576_test_usbk_glue_r PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_usbk_glue_r PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_usbk_glue_r PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0573_TESTS})
+add_test(NAME r0576_kbd_r COMMAND r0576_test_usbk_glue_r)
+add_executable(r0576_test_usbk_cells_r ${R0574_CELLS_R_SRC} ${R0573_UNITS} ${R0573_HID} src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0574_UNITS} src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/rpi4/am_disk_select.c)
+target_compile_definitions(r0576_test_usbk_cells_r PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_include_directories(r0576_test_usbk_cells_r PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+target_link_libraries(r0576_test_usbk_cells_r PRIVATE Threads::Threads)
+add_test(NAME r0576_cells_r COMMAND r0576_test_usbk_cells_r)
+add_executable(r0576_test_usbp_glue_r ${R0574_TESTS}/test_usbp_glue.c ${R0574_GLUE_COMMON} src/hal/rpi4/am_hid_select.c src/hal/usbhid/am_mouse_report.c)
+target_compile_definitions(r0576_test_usbp_glue_r PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_usbp_glue_r PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_usbp_glue_r PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0576_ptr_r COMMAND r0576_test_usbp_glue_r)
+set_tests_properties(r0576_ptt_r r0576_wire_p_r r0576_kbd_r r0576_cells_r r0576_ptr_r PROPERTIES TIMEOUT 900)
 # R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
 # pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
 set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
@@ -5606,6 +5669,24 @@ add_custom_target(verify
     COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target
     COMMAND bash ${R0575_TESTS}/run_fr_tests.sh
     COMMAND bash ${R0575_TESTS}/mutate_r0575.sh ${CMAKE_SOURCE_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0576 T-SEL T-PROJ T-CPRO-EQ T-PADREP-X T-RECV - the Pi-only selection and projection over the unedited walk, every verdict, W1-W8, the receivers two descriptors..."
+    COMMAND $<TARGET_FILE:r0576_test_pad_sel> sel
+    COMMAND $<TARGET_FILE:r0576_test_pad_sel> proj
+    COMMAND $<TARGET_FILE:r0576_test_pad_sel> cpro
+    COMMAND $<TARGET_FILE:r0576_test_pad_sel> padrep
+    COMMAND $<TARGET_FILE:r0576_test_pad_sel> recv
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0576 the model cross-check - the C piece against docs/gate1/rdesc_check.py on the corpus, the receiver and a seeded fuzz..."
+    COMMAND python3 -I ${R0576_TESTS}/check_pad_model.py $<TARGET_FILE:r0576_pad_xcheck> ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --fuzz 20000
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0576 T-PADGLUE T-WIRE-PAD T-CELLS-PA - the pad glue against the fake xHCI: the slot, the ID check, the OR, the deferral, the pool, the RP2040 order of calls..."
+    COMMAND $<TARGET_FILE:r0576_test_pad_glue> glue
+    COMMAND $<TARGET_FILE:r0576_test_pad_glue> wire
+    COMMAND $<TARGET_FILE:r0576_test_pad_glue> cells
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0576 the re-runs on the pad candidate - R0574 T-PTT T-WIRE-P T-KBD-R T-CELLS-R T-PTR built with the pad option, the amended clauses by name..."
+    COMMAND $<TARGET_FILE:r0576_test_ptr_ptt_r>
+    COMMAND $<TARGET_FILE:r0576_test_ptr_wire_r>
+    COMMAND $<TARGET_FILE:r0576_test_usbk_glue_r>
+    COMMAND $<TARGET_FILE:r0576_test_usbk_cells_r>
+    COMMAND $<TARGET_FILE:r0576_test_usbp_glue_r>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5714,7 +5795,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

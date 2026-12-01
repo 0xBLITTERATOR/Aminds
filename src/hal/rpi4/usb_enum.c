@@ -447,9 +447,15 @@ void usbh_pipe_arm(uint32_t ws, uint32_t pi)
     }
 #endif
 #ifdef AM_CORES_USB_PTR
+#ifdef AM_CORES_USB_PAD
+    if (p->pk == 2u && S.ptr.pt[PD_MAP] == 2u && p->pm == 0u) {
+        return;                                          /* MJ-7.11 under R0576 (OP-7.10): the refused NAMED device only (no slot); a generic pad's map is its own walk's */
+    }
+#else
     if (p->pk == 2u && S.ptr.pt[PD_MAP] == 2u) {
         return;                                          /* MJ-7.11: the refused pad is never armed (usbh_ptr_arm_ok returns 0 and sets no held flag) */
     }
+#endif
 #endif
     usbh_trb_normal(t, usbh_pg_pa(usbh_spg(ws, USBH_SPG_BUF)) + off, p->mps, 0u);
     (void)usbh_ring_put(&p->r, t, 0, NULL);
@@ -637,6 +643,11 @@ static void usbh_ws_free(uint32_t ws, uint32_t reason)
     {
         uint32_t pp;                                     /* MJ-6.9, MJ-7.10: each mouse and pad pipe unmounted at the same point, children first */
         for (pp = 0u; pp < USBH_PIPES; pp++) {
+#ifdef AM_CORES_USB_PAD
+            if (d->p[pp].pk == 0u && d->p[pp].pm != 0u) {
+                usbh_ptr_unmount(ws, pp);                /* OP-6.4: a pipe classified at E15 and never mounted frees its slot at removal, whatever pk */
+            }
+#endif
             if (d->p[pp].pk) {
                 usbh_ptr_unmount(ws, pp);
                 d->p[pp].pk = 0u;
@@ -1029,6 +1040,40 @@ static void usbh_rdesc_dump(uint32_t ws, uint32_t ifn, uint32_t len)
 }
 #endif
 
+#ifdef AM_CORES_USB_PAD
+/* R0576 (SPEC OP-6.2, OP-11.1, OP-11.2; ADR-0090 A5.4, A5.5): the selection of a class 3/0/0 interface of a non-named device, ONCE, bracketed by two reads of the counter HERE (the glue
+ * calls no clock: A5.3 K1); this function is THE SOLE OWNER of the PADCLS record and of px_walk, px_drv, px_notjoy, px_struct, px_refused_other, px_full, px_coll, px_dt_max, px_prj (C-6) */
+static void usbh_padcls(uint32_t ws, uint32_t ifi, uint32_t len)
+{
+    usbh_padres_t res;
+    uint64_t t0 = usbh_hw_now(), dt;
+    uint32_t v = usbh_ptr_pad_walk(ws, ifi, len, &res), extra = res.ncoll > 1u ? res.ncoll - 1u : 0u;
+
+    dt = usbh_hw_now() - t0;
+    S.ptr.px[PX_WALK]++;
+    if (v == AM_HID_SEL_DRIVEN) {
+        S.ptr.px[PX_DRV]++;
+    } else if (v == AM_HID_SEL_NOTJOY) {
+        S.ptr.px[PX_NOTJOY]++;
+    } else if (v == AM_HID_SEL_STRUCT) {
+        S.ptr.px[PX_STRUCT]++;
+    } else if (v == AM_HID_SEL_POOLFULL) {
+        S.ptr.px[PX_FULL]++;
+    } else {
+        S.ptr.px[PX_OTHER]++;                            /* long, malformed, pushdeep, extusage, fieldbig, multipkt, toorid */
+    }
+    S.ptr.px[PX_COLL] += extra;                          /* the joystick collections NOT driven: the sum of the records' extra (N4-1) */
+    if ((uint32_t)dt > S.ptr.px[PX_DTMAX]) {
+        S.ptr.px[PX_DTMAX] = (uint32_t)dt;
+    }
+    S.ptr.px[PX_PRJ] += res.prj;
+    /* OP-11.1: a = if << 8 | verdict; b = page << 16 | usage (or none); c = rid | cand << 8 | extra << 16 | collection index (0) << 24; d = source length | projection length << 16;
+     * e = dt (counter ticks, low 32 bits); f = fields | ncoll << 8 | mps << 16 */
+    usbh_log(USBH_REC_PADCLS, ws, (uint32_t)S.s[ws].p[ifi].ifn << 8 | v, res.app, res.rid | res.ncand << 8 | extra << 16, res.slen | res.plen << 16, (uint32_t)dt,
+             res.f | res.ncoll << 8 | res.mps << 16);
+}
+#endif
+
 /* E15: the next armed HID interface's report descriptor, or E16 */
 static void usbh_enum_e15_next(uint32_t ws)
 {
@@ -1105,6 +1150,10 @@ static void usbh_ptr_classify(uint32_t ws)
         }
         if (named && S.ptr.enabled) {
             p->pk = 2u;
+#ifdef AM_CORES_USB_PAD
+        } else if (p->pm != 0u && S.ptr.enabled) {
+            p->pk = 2u;                                  /* OP-7.1 (b): the selection DROVE it at E15 (MJ-7.4 amended) */
+#endif
         } else {
             S.ptr.pt[PD_OTHER]++;
         }
@@ -1473,6 +1522,9 @@ static void usbh_in_enum_run(void)
 #ifdef AM_CORES_USB_PTR
         if (d->p[C.ifi].cls[0] == 3u && d->p[C.ifi].cls[1] == 0u && d->p[C.ifi].cls[2] == 0u) {
             usbh_rdesc_dump(ws, d->p[C.ifi].ifn, len);       /* MJ-9.1: after the HID LEN record, for every other class 3/0/0 interface whose request completed */
+#ifdef AM_CORES_USB_PAD
+            usbh_padcls(ws, C.ifi, len);                     /* R0576 OP-6.2: AFTER the dump (the log has the bytes whatever follows), before C.ifi++ */
+#endif
         }
 #endif
         C.ifi++;

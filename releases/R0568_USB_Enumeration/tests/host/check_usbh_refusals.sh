@@ -33,7 +33,7 @@ mkdir -p "${X}/copy/src/hal/rpi4"
 python3 -I -B - "${ROOT}/src/hal/rpi4/CMakeLists.txt" "${X}/copy/src/hal/rpi4/CMakeLists.txt" <<'PY' || { echo "[FAIL] the scratch copy could not be made"; exit 2; }
 import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
-rx = re.compile(r'^(\s*)message\(FATAL_ERROR "(R0(?!568|572|573|574)\d{3}:)', re.M)
+rx = re.compile(r'^(\s*)message\(FATAL_ERROR "(R0(?!568|572|573|574|576)\d{3}:)', re.M)   # [R0576, amended by name 2026-12-01: R0576-1 kept too]
 n = len(rx.findall(s))
 if n == 0:
     sys.exit("demoted %d (want > 0)" % n)
@@ -41,7 +41,7 @@ k = s.count('message(FATAL_ERROR "R0568:')
 if k != 6:   # [Gate 3 fix: reported, not fatal, so that the row of the missing refusal (I1..I5) is the one that fails]
     print("  [INFO] the file holds %d R0568 refusals, not 6" % k)
 open(sys.argv[2], "w", encoding="utf-8").write(rx.sub(r'\1message(STATUS "\2', s))
-print("  [INFO] the scratch copy: %d numbered refusals of other releases demoted to STATUS; R0568's six, R0572's, R0573's and R0574's kept" % n)
+print("  [INFO] the scratch copy: %d numbered refusals of other releases demoted to STATUS; R0568's six, R0572's, R0573's, R0574's and R0576's kept" % n)
 PY
 FAIL=0; K=0
 cfg() {   # cfg <name> <source dir> <args...>: configure; prints the log path
@@ -124,5 +124,21 @@ cfg l6p "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
 if [ "$(cat "${X}/l6p.rc")" = 0 ] && ! grep -q 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE' "${X}/l6p.log"; then
     echo "  [PASS] L6P R0568-6 is silent with the pointing option: USB_HOST + USB_KBD + USB_PTR + CORE0_PROBE configures"
 else echo "  [FAIL] L6P R0568-6 is not silent with the pointing option (rc $(cat "${X}/l6p.rc"): $(first_err "${X}/l6p.log"))"; FAIL=1; fi
-[ "${FAIL}" = 0 ] && echo "check_usbh_refusals: PASS (15 of 15)" || echo "check_usbh_refusals: FAIL"
+# ---- R0576's rows (ADR-0090 A5, ADR-0093 A2, RATIFIED by Francesco 2026-11-30; spec usb_other_pads.md OP-3.2, OP-3.4, OP-3.5; AMENDED BY NAME at R0576's Gate 3, 2026-12-01: "18 of 18" in all): T3 the pad
+#   configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures, its log carries "R0576 usb pad: ON" and its banner reads ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk='; I9 R0576-1 (USB_PAD without
+#   USB_PTR) fires with its own message, named fix included; L6D R0568-6 is SILENT with USB_PAD too (OP-3.5's second changed image: the pad candidate with the core-0 probe).
+cfg t3 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON
+if [ "$(cat "${X}/t3.rc")" = 0 ] && grep -qF "R0576 usb pad: ON" "${X}/t3.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf\]" "${X}/t3.log"; then
+    echo "  [PASS] T3 the pad configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures (R0576 usb pad: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf'"
+else echo "  [FAIL] T3 the pad configuration does not configure as required ($(first_err "${X}/t3.log"))"; FAIL=1; fi
+cfg i9 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PAD=ON
+got="$(grep -A3 'CMake Error' "${X}/i9.log" | tr '\n' ' ' | sed 's/  */ /g')"
+if [ "$(cat "${X}/i9.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON" && printf '%s' "${got}" | grep -qF -e "-DAMINDS_USB_PTR=ON" && [ "$(grep -c 'CMake Error' "${X}/i9.log")" = 1 ]; then
+    echo "  [PASS] I9 R0576-1 fires with its own message and names the fix: 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON ...'"
+else echo "  [FAIL] I9 R0576-1 does not fire with its message (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
+cfg l6d "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON -DAMINDS_CORE0_PROBE=ON
+if [ "$(cat "${X}/l6d.rc")" = 0 ] && ! grep -q 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE' "${X}/l6d.log"; then
+    echo "  [PASS] L6D R0568-6 is silent with the pad option: USB_HOST + USB_KBD + USB_PTR + USB_PAD + CORE0_PROBE configures"
+else echo "  [FAIL] L6D R0568-6 is not silent with the pad option (rc $(cat "${X}/l6d.rc"): $(first_err "${X}/l6d.log"))"; FAIL=1; fi
+[ "${FAIL}" = 0 ] && echo "check_usbh_refusals: PASS (18 of 18)" || echo "check_usbh_refusals: FAIL"
 exit "${FAIL}"

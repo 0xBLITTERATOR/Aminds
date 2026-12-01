@@ -131,6 +131,16 @@ K_PTR_K2 = {"am_mouse_report_feed": 3, "am_mouse_report_floor": 1}
 K_PTR_K8 = {"am_mouse_report_feed": ["usbh_ptr_cb_mout"], "am_mouse_report_floor": ["usbh_ptr_cb_mout"]}
 K_KBD_ENTRIES0 = list(K_ENTRIES)
 PTR = [False]
+# R0576 (ADR-0090 AMENDMENT A5, RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; spec usb_other_pads.md OP-14; AMENDED BY NAME at R0576's Gate 3, 2026-12-01): THE WALK JOINS THE
+# K RANGE, by LIST CHANGES ONLY. When the build directory carries am_hid_select.c.obj (a usb-pad=on image) enable_pad() extends the lists: the NINTH entry point of usb_ptr.o, the two new K
+# objects (the Pi-only selection in src/hal/rpi4/ and the shared walk), their includes; A4.2's refusal of "a function of am_hid_descriptor.o" is therefore LIFTED for this image only (the walk
+# is a K object), and stays for am_pad_quirk.o; no K2 literal (neither object holds an indirect call), no K8 target, no callback, no new usbh_dead caller. A PTR-only image (R0574's candidate and
+# its fixture FX4) keeps A4.2's lists word for word: K1's meaning is unchanged per image (C-7).
+K_PAD_ENTRIES = ["usbh_ptr_pad_walk"]
+K_PAD_UNIT_OBJS = ["am_hid_select.c", "am_hid_descriptor.c"]
+K_PAD_SRC = {"am_hid_select.c": "src/hal/rpi4/am_hid_select.c", "am_hid_descriptor.c": "src/hal/usbhid/am_hid_descriptor.c"}
+K_PAD_INC = {'"am_hid_select.h"', '"am_hid_descriptor.h"', '"../usbhid/am_hid_descriptor.h"', '"../usbhid/am_pad_report.h"'}
+PAD = [False]
 
 
 def enable_ptr():
@@ -138,6 +148,13 @@ def enable_ptr():
     PTR[0] = True
     K_ENTRIES.extend(K_PTR_ENTRIES); K_CBS.extend(K_PTR_CBS); K_DEAD_CALLERS.extend(K_PTR_DEAD_CALLERS)
     K_UNIT_OBJS.extend(K_PTR_UNIT_OBJS); K_SRC.update(K_PTR_SRC); K2_COUNT.update(K_PTR_K2); K8_TARGETS.update(K_PTR_K8)
+
+
+def enable_pad():
+    if PAD[0]: return
+    PAD[0] = True
+    K_ENTRIES.extend(K_PAD_ENTRIES); K_PTR_ENTRIES.extend(K_PAD_ENTRIES)
+    K_UNIT_OBJS.extend(K_PAD_UNIT_OBJS); K_SRC.update(K_PAD_SRC)
 
 
 def glue_objs():
@@ -373,6 +390,7 @@ def k_rules(I, rng):
               '"../usbhid/am_hid_report.h"', '"../usbhid/am_hid_mount.h"', '"../usbhid/am_kbd_state.h"', '"../usbhid/am_packetizer.h"',
               '"am_hid_report.h"', '"am_hid_mount.h"', '"am_kbd_state.h"', '"am_packetizer.h"', '"am_keymap.h"',
               '"am_mouse_report.h"', '"am_pad_report.h"', '"../usbhid/am_mouse_report.h"', '"../usbhid/am_pad_report.h"'}      # R0574: the two units' own headers
+    if PAD[0]: OK_INC |= K_PAD_INC                                                                  # R0576 (A5.3 K4): the selection's and the walk's own headers
     FORBID = re.compile(r"\b(uart0_|am_fb_|am_audio_|am_storage_|am_sd_|mmu_|am_pmu_|am_machine|pcie_rpi4|usb0_|smp_rpi4|aminds/|mbox|g_mbox)")
     for u in glue_objs() + K_UNIT_OBJS:
         t = strip_c(src[u])
@@ -707,8 +725,9 @@ def load_k(bdir, src_root, nm, nmtype):
     for root, _, files in os.walk(bdir):
         for fn in files:
             b = fn[:-3] if fn.endswith(".nm") else (fn[:-2] if fn.endswith(".h") else fn)    # an object, or the fixture's text beside its name (<name>.obj.nm, <name>.obj.h)
-            if b.endswith(".c.obj") and (b[:-4] in K_SRC or b[:-4] in K_PTR_SRC): objp[b[:-4]] = os.path.join(root, b)
+            if b.endswith(".c.obj") and (b[:-4] in K_SRC or b[:-4] in K_PTR_SRC or b[:-4] in K_PAD_SRC): objp[b[:-4]] = os.path.join(root, b)
     if "usb_ptr.c" in objp: enable_ptr()        # R0574: a usb-ptr=on build directory
+    if "usb_ptr.c" in objp and "am_hid_select.c" in objp: enable_pad()    # R0576 (A5.3 K1): a usb-pad=on build directory
     miss = [u for u in K_SRC if u not in objp]
     if miss: raise SystemExit("[FAIL] the K range's objects are missing from %s: %s" % (bdir, miss))
     objs, defs, glob = {}, {}, {}
@@ -907,7 +926,10 @@ def selftest(I):
         pv = "usbh_ptr_unmount"                  # a K-range function of usb_ptr.o that nothing else depends on
         def mk4b(J): J["K"]["objs"]["am_pad_report.c"]["sec"].append((".rodata.cst8", 8)); return J
         MU += [
-            ("MK1e a bl am_hid_descriptor_walk (core 0's unit) in usb_ptr.o", {"K1"}, lambda J: plant(J, pv, "bl", "%x <am_hid_descriptor_walk>" % A("am_hid_descriptor_walk"))),
+            # R0576 (A5.3 K9, N2-1; amended by name 2026-12-01): MK1e is KEPT for the PTR-only image and fixture ({K1}) and INVERTED on a usb-pad=on image, where the walk is a K object: an EXPECTED
+            # EMPTY set (the harness fails if any rule fires on it). It pins K1's list selection by the image's option.
+            ("MK1e a bl am_hid_descriptor_walk (core 0's unit) in usb_ptr.o" + (" - INVERTED on the pad image: no finding" if PAD[0] else ""), set() if PAD[0] else {"K1"},
+             lambda J: plant(J, pv, "bl", "%x <am_hid_descriptor_walk>" % A("am_hid_descriptor_walk"))),
             ("MK1f a bl am_pad_quirk_cpro (core 0's unit) in usb_ptr.o", {"K1"}, lambda J: plant(J, pv, "bl", "0 <am_pad_quirk_cpro>")),
             ("MK1g usbh_dead called from usbh_ptr_dead's closure", {"K1", "K8"}, lambda J: plant(J, "usbh_ptr_dead", "bl", "%x <usbh_dead>" % A("usbh_dead"))),
             ("MK2d a blr in usb_ptr.o (usbh_ptr_arm_ok)", {"K2"}, lambda J: plant(J, "usbh_ptr_arm_ok", "blr", "x3")),
@@ -930,6 +952,23 @@ def selftest(I):
             # reaches no usbh_dead is MK8d2 below ({K8} alone).
             ("MK8d2 a cycle with no usbh_dead: usbh_ptr_cb_mout calls am_mouse_report_feed", {"K8"}, lambda J: plant(J, "usbh_ptr_cb_mout", "bl", "%x <am_mouse_report_feed>" % A("am_mouse_report_feed"))),
             ("MK8e a cycle through the new node: usbh_ptr_cb_mout calls usbh_ptr_hold_poll", {"K1", "K8"}, lambda J: plant(J, "usbh_ptr_cb_mout", "bl", "%x <usbh_ptr_hold_poll>" % A("usbh_ptr_hold_poll"))),
+        ]
+    if I.get("K") and PTR[0] and PAD[0]:
+        # R0576 (ADR-0090 A5.3 K9, spec OP-14; 2026-12-01): one mutant per delta, each failing exactly its named rule (MK1e's inversion is above, in R0574's list)
+        def mk4c(J): J["K"]["objs"]["am_hid_select.c"]["sec"].append((".rodata", 8)); return J
+        def mk4d(J): J["K"]["objs"]["am_hid_descriptor.c"]["sec"].append((".bss", 4)); return J
+        MU += [
+            ("MK1h a bl am_pad_quirk_cpro (core 0's unit) from am_hid_select.o", {"K1"}, lambda J: plant(J, "am_hid_select", "bl", "0 <am_pad_quirk_cpro>")),
+            ("MK2f a blr in am_hid_select.o (am_hid_select)", {"K2"}, lambda J: plant(J, "am_hid_select", "blr", "x3")),
+            ("MK4c a .rodata section in am_hid_select.o", {"K4"}, mk4c),
+            ("MK4d a static (.bss) in am_hid_descriptor.o", {"K4"}, mk4d),
+        ]
+        for u in K_PAD_UNIT_OBJS:
+            for fl in K_FLAGS:
+                MU.append(("MK5c %s missing from %s's command" % (fl, u), {"K5"}, flag_mut(u, fl)))
+        MU += [
+            ("MK8f an inflated frame (usbh_ptr_pad_walk sub sp, sp, #5000)", {"K8"}, lambda J: plant(J, "usbh_ptr_pad_walk", "sub", "sp, sp, #0x1388")),
+            ("MK8g a cycle through the new node: am_hid_descriptor_walk calls usbh_ptr_pad_walk", {"K8"}, lambda J: plant(J, "am_hid_descriptor_walk", "bl", "%x <usbh_ptr_pad_walk>" % A("usbh_ptr_pad_walk"))),
         ]
     nk = 0
     for name, want, mut in MU:

@@ -29,6 +29,9 @@
 #include "../usbhid/am_mouse_report.h"
 #include "../usbhid/am_hid_descriptor.h"
 #include "../usbhid/am_pad_report.h"
+#ifdef AM_CORES_USB_PAD
+#include "am_hid_select.h"             /* R0576 (SPEC OP-6.5): the selection's types for the glue's state; Pi-only, src/hal/rpi4/ */
+#endif
 #endif
 #endif
 
@@ -366,6 +369,9 @@ typedef struct {                        /* an interrupt-IN pipe (ring A, B, C or
     uint8_t  kbd, held;                 /* R0573 (KB-6.3, KB-6.9): a keyboard pipe; armed later, the ring having no room for a worst report */
 #ifdef AM_CORES_USB_PTR
     uint8_t  pk;                        /* R0574 (MJ-2): 0 none, 1 a mouse pipe, 2 the pad pipe; shares R0573's held flag */
+#ifdef AM_CORES_USB_PAD
+    uint8_t  pm;                        /* R0576 (SPEC OP-6.4): the pipe's pad slot, 0 none, n = slot + 1 (set at E15 by usbh_ptr_pad_walk, or at E16 for the named device) */
+#endif
 #endif
 #endif
     uint16_t mps;
@@ -474,8 +480,35 @@ typedef struct {                        /* R0574 (MJ-4.8): the pointing glue's s
     uint8_t         pend_len;
     uint8_t         enabled, first, pad_off;   /* pad_off: ptt rejected at init (magic or maplen): the pad is disabled and the named skip not consulted */
     uint8_t         rsv[4];
+#ifdef AM_CORES_USB_PAD
+    /* R0576 (SPEC OP-6.4, OP-6.5, OP-7.5; ADR-0093 A2.1, A2.3): the pad pool, the combined word, the deferral, the selection's buffers; K4: no static storage in the glue */
+    struct {
+        am_pad_map_t map;               /* the pad's map: from the walk of its projection (a generic pad) or the template P.map (the named device) */
+        uint8_t      sw;                /* the pad's last decoded switch word */
+        uint8_t      used;
+        uint8_t      rsv[2];
+    } ps[AM_HID_MOUNT_SLOTS];           /* 8 slots: the pad tracker's own bound (am_hid_mount.h:32) */
+    uint8_t         pd_comb, pd_sent, pd_dirty, pd_rsv;   /* the OR of the slots' words; the last word published; a word waits for room (OP-7.5) */
+    uint32_t        px[USB_PX_N];       /* the counters; copied into stat.px at each publication (OP-11.2) */
+    uint8_t         src[AM_HID_SEL_DESC_MAX];             /* the descriptor copied from the control buffer (OP-6.2 (2), N-1: kept) */
+    union {
+        uint8_t     proj[AM_HID_SEL_DESC_MAX];            /* the projection of one candidate */
+        uint16_t    replen[256];        /* pass 1's report-length table, a TYPED member (C3-2); dead before the call's first projection */
+    } pj;
+#endif
 } usbh_ptr_t;
 typedef struct { uint32_t published; uint32_t dropped; } usbh_pub_t;   /* MJ-8.3 (1): returned in x0 and x1 under AAPCS64 */
+#ifdef AM_CORES_USB_PAD
+typedef struct {                        /* R0576 (SPEC OP-6.2 (6), C-6): what usbh_ptr_pad_walk found, for usb_enum.c's PADCLS record (OP-11.1's table) */
+    uint32_t verdict;                   /* AM_HID_SEL_* */
+    uint32_t app;                       /* page << 16 | usage, or AM_HID_SEL_NOAPP */
+    uint32_t ncoll, rid, ncand;
+    uint32_t slen, plen;                /* the descriptor's length; the winning projection's length (0 when there is none) */
+    uint32_t f;                         /* the winning map's fields: 1 hat, 2 X, 4 Y, 8 button 0, 16 button 1 */
+    uint32_t mps;                       /* p->mps, the value the TDs are armed with (N2-2) */
+    uint32_t prj;                       /* 1: a projection of this call rewrote something (px_prj, N3-2) */
+} usbh_padres_t;
+#endif
 #endif
 #endif
 
@@ -649,6 +682,10 @@ void     usbh_ptr_dead(void);
 int      usbh_ptr_arm_ok(uint32_t ws, uint32_t pi);          /* 1: the arm test passed; 0: held (every refusal sets the held flag) or, for a refused pad, never armed */
 void     usbh_ptr_hold_poll(void);
 void     usbh_ptr_tick(uint64_t now);
+#ifdef AM_CORES_USB_PAD
+/* usb_ptr.c, R0576 (SPEC OP-6.2; ADR-0090 A5.3): the NINTH entry point of the glue - the selection of a class 3/0/0 interface at E15's completion; returns the verdict, writes no record, calls no clock */
+uint32_t usbh_ptr_pad_walk(uint32_t ws, uint32_t ifi, uint32_t len, usbh_padres_t *res);
+#endif
 #endif
 #endif
 /* shared between usb_enum.c and usb_hub.c */

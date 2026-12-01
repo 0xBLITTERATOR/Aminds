@@ -25,6 +25,9 @@
 #include "usb_cells.h"
 
 #include <stdint.h>
+#ifdef AM_CORES_USB_PAD
+#include "am_hid_select.h"                   /* R0576 (OP-11.1): the verdict numbers the PADCLS printer names (the formatter needs them alone too) */
+#endif
 
 #ifndef USB0_FMT_ONLY
 #include "smp_usb_ctx.h"
@@ -102,6 +105,28 @@ static void fb_kd(usb0_buf_t *b, const char *k, uint32_t v) { fb_key(b, k); fb_d
 static void fb_kx(usb0_buf_t *b, const char *k, uint32_t v, uint32_t d) { fb_key(b, k); fb_hex(b, v, d); }
 static void fb_ks(usb0_buf_t *b, const char *k, const char *v) { fb_key(b, k); fb_s(b, v); }
 static void fb_kdash(usb0_buf_t *b, const char *k, uint32_t v) { fb_key(b, k); if (v == 0u) { fb_c(b, '-'); } else { fb_dec(b, v); } }
+#ifdef AM_CORES_USB_PAD
+#define USB0_PX_US_PER_S 1000000ull          /* R0576: microseconds in a second, for the PADCLS record's dt (N-7) */
+#ifdef USB0_FMT_ONLY
+#define USB0_PX_FREQ() usbh_hw_freq()        /* the formatter alone (the host tests): the fake counter's frequency, usb_host_hw.h's seam */
+#else
+#define USB0_PX_FREQ() usbp_hw_freq()        /* core 0: CNTFRQ_EL0 (usb_probe_hw.h), the frequency of CNTPCT_EL0, which usbh_hw_now() reads on core 3 (N-7, OP-20.3) */
+#endif
+/* R0576 OP-11.1: lower-case hex without "0x" and without leading zeros (app=<page:usage>, as docs/gate1/rdesc_check.py prints it) */
+static void fb_hexnz(usb0_buf_t *b, uint32_t v)
+{
+    static const char hx[] = "0123456789abcdef";
+    uint32_t d = 8u;
+
+    while (d > 1u && ((v >> (4u * (d - 1u))) & 0xFu) == 0u) {
+        d--;
+    }
+    while (d > 0u) {
+        d--;
+        fb_c(b, hx[(v >> (4u * d)) & 0xFu]);
+    }
+}
+#endif
 
 static const char *spd_name(uint32_t cls)
 {
@@ -212,6 +237,27 @@ static const char *note_name(uint32_t w)
     }
 }
 
+#ifdef AM_CORES_USB_PAD
+/* R0576 OP-11.1: the verdict names, in OP-4.6's numbering */
+static const char *padcls_name(uint32_t v)
+{
+    switch (v) {
+    case AM_HID_SEL_DRIVEN: return "driven";
+    case AM_HID_SEL_NOTJOY: return "notjoy";
+    case AM_HID_SEL_STRUCT: return "struct";
+    case AM_HID_SEL_LONG: return "long";
+    case AM_HID_SEL_MALFORMED: return "malformed";
+    case AM_HID_SEL_PUSHDEEP: return "pushdeep";
+    case AM_HID_SEL_EXTUSAGE: return "extusage";
+    case AM_HID_SEL_FIELDBIG: return "fieldbig";
+    case AM_HID_SEL_MULTIPKT: return "multipkt";
+    case AM_HID_SEL_POOLFULL: return "poolfull";
+    case AM_HID_SEL_TOORID: return "toorid";
+    default: return "?";
+    }
+}
+#endif
+
 static const char *pev_name(uint32_t e)
 {
     switch (e) {
@@ -294,6 +340,11 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
     case USBH_REC_RDESC:
         fb_s(&b, "rdesc");
         break;
+#ifdef AM_CORES_USB_PAD
+    case USBH_REC_PADCLS:
+        fb_s(&b, "padcls");
+        break;
+#endif
 #endif
     default:
         fb_s(&b, "unknown");
@@ -477,6 +528,39 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
         }
         break;
     }
+#ifdef AM_CORES_USB_PAD
+    case USBH_REC_PADCLS:                                 /* R0576 OP-11.1 [a if << 8 | verdict; b page << 16 | usage; c rid | cand << 8 | extra << 16 | coll << 24; d src | proj << 16; e dt ticks;
+                                                           * f fields | ncoll << 8 | mps << 16]: `slot= if= coll=<k>/<n> verdict= app=<page:usage hex> rid= cand= extra= len=<src>/<proj> mps= dt=<ticks>/<us> f=` */
+        fb_kd(&b, "slot", r->slot);
+        fb_kd(&b, "if", r->a >> 8);
+        fb_key(&b, "coll");
+        fb_dec(&b, r->c >> 24);
+        fb_c(&b, '/');
+        fb_dec(&b, (r->f >> 8) & 0xFFu);
+        fb_ks(&b, "verdict", padcls_name(r->a & 0xFFu));
+        fb_key(&b, "app");
+        if (r->b == AM_HID_SEL_NOAPP) {
+            fb_s(&b, "none");
+        } else {
+            fb_hexnz(&b, r->b >> 16);
+            fb_c(&b, ':');
+            fb_hexnz(&b, r->b & 0xFFFFu);
+        }
+        fb_kd(&b, "rid", r->c & 0xFFu);
+        fb_kd(&b, "cand", (r->c >> 8) & 0xFFu);
+        fb_kd(&b, "extra", (r->c >> 16) & 0xFFu);
+        fb_key(&b, "len");
+        fb_dec(&b, r->d & 0xFFFFu);
+        fb_c(&b, '/');
+        fb_dec(&b, r->d >> 16);
+        fb_kd(&b, "mps", r->f >> 16);
+        fb_key(&b, "dt");
+        fb_dec(&b, r->e);
+        fb_c(&b, '/');
+        fb_dec(&b, (uint32_t)((uint64_t)r->e * USB0_PX_US_PER_S / USB0_PX_FREQ()));   /* N-7: CNTPCT_EL0 ticks (usbh_hw_now) at CNTFRQ_EL0, converted here */
+        fb_kx(&b, "f", r->f & 0xFFu, 2u);
+        break;
+#endif
 #endif
     case USBH_REC_GONE:
         fb_kd(&b, "slot", r->slot);
@@ -1228,6 +1312,11 @@ static int usb0_read_stat(usb_stat_t *o)
         for (i = 0u; i < USB_PT_N; i++) {
             o->pt[i] = st->pt[i];                        /* R0574 (MJ-12.3): the pt and pd words ride the same seqlock snapshot; ks_on_status's one capture holds them: no main.c edit */
         }
+#ifdef AM_CORES_USB_PAD
+        for (i = 0u; i < USB_PX_N; i++) {
+            o->px[i] = st->px[i];                        /* R0576 (OP-11.3): the px words in the same snapshot */
+        }
+#endif
 #endif
         __atomic_thread_fence(__ATOMIC_ACQUIRE);
         s1 = __atomic_load_n(&st->seq, __ATOMIC_RELAXED);
@@ -1289,6 +1378,9 @@ static void usb0_pt_field(void)
 
     if (!usb0_kbok) {
         ln_s(" pt: - pd: -");
+#ifdef AM_CORES_USB_PAD
+        ln_s(" px: -");                                   /* R0576: a torn snapshot prints no px word either */
+#endif
         return;
     }
     ln_s(" pt:");
@@ -1316,6 +1408,27 @@ static void usb0_pt_field(void)
     ln_d("named", t[PD_NAMED]);
     ln_d("other", t[PD_OTHER]);
     ln_d("map", t[PD_MAP]);
+#ifdef AM_CORES_USB_PAD
+    {
+        const uint32_t *x = usb0_kbst.px;                /* R0576 OP-11.3: " px:" after " pd:", from the SAME snapshot */
+        ln_s(" px:");
+        ln_d("walk", x[PX_WALK]);
+        ln_d("drv", x[PX_DRV]);
+        ln_d("notjoy", x[PX_NOTJOY]);
+        ln_d("struct", x[PX_STRUCT]);
+        ln_d("other", x[PX_OTHER]);
+        ln_d("full", x[PX_FULL]);
+        ln_key("mnt"); ln_dec(x[PX_MOUNT]); ln_c('/'); ln_dec(x[PX_UNMOUNT]);
+        ln_d("rid", x[PX_RID]);
+        ln_d("or", x[PX_OR]);
+        ln_d("defer", x[PX_DEFER]);
+        ln_d("flush", x[PX_FLUSH]);
+        ln_d("coll", x[PX_COLL]);
+        ln_d("dtmax", x[PX_DTMAX]);
+        ln_d("prj", x[PX_PRJ]);
+        ln_d("mfull", x[PX_MFULL]);
+    }
+#endif
 }
 #endif
 
