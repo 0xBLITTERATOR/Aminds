@@ -1,0 +1,95 @@
+R0576, Gate 5: the freeze record (Native USB Input P5b, every standard USB HID joystick and gamepad, R-USB-OTHERPAD), 2026-12-01
+================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session. Written as .txt (the session writes no .md).
+Paths are relative to releases/R0576_USB_Other_Pads/ unless they start with src/, tests/, tools/, firmware/ or docs/adr/.
+
+1. His words, verbatim
+   - Gate 0 (docs/gate0/risposte.md, 2026-11-30): D1 "b: non ho altri pad adesso: basta provare con le carte d'identita' registrate"; D2 "a: joystick e gamepad HID, senza Xbox/XInput (Recommended)";
+     D3, first his question "Con la A, se collego due joystick su due porte del Pi 4 funzionano come giocatore 1 e 2?", then, to the re-asked question, "a: un giocatore ora, due giocatori in una release dopo (Recommended)";
+     D4 "a: come oggi, i primi due pulsanti (Recommended)".
+   - Gate 1 (docs/gate1/risposte.md): D5 "a: come oggi, a meta' strada fra il centro e il bordo (Recommended)"; D6 "a: un pezzo nuovo solo per il Pi; il codice condiviso e il Pico non cambiano (Recommended)".
+   - Gate 2 (docs/gate2/risposte.md): D7 "b: guido solo il primo joystick dell'adattatore, gli altri sono contati e annotati (R-USB-PAD-MULTICOLL) (Recommended)"; D8 "a: lo rifiuto in modo visibile e lo annoto (R-USB-PAD-MULTIPKT) (Recommended)";
+     D9 "a: croce vuol dire hat o due assi; gli altri pad sono rifiutati e annotati (R-USB-PAD-DPAD) (Recommended)"; D10 "a: accetto questi limiti, annotati (R-USB-PAD-LONG e gli altri) (Recommended)".
+   - The ratification, 2026-11-30 (docs/gate2/risposte.md, docs/gate2/ratifica.txt), to "R0576: ratifichi la specifica (revisione 5) e gli emendamenti ADR-0090 A5 e ADR-0093 A2?": "a: ratifico (Recommended)".
+   - Gate 4, the sitting S4, 2026-12-01 (docs/gate4/risposte.md). His first message: q1 SI, q2 SI, q3 SI, q4 SI, q5 SI, q6 SI, q7 "NO", q8 SI, q9 SI (q7 is "Scrivendo sulla tastiera con una direzione tenuta, la direzione non cambia?", a question in the
+     negative form). With q7 as written the reader gave S4 VERDICT FAIL (ANSWER-PRESA: q7 no) with every rule of the log sound (docs/gate4/reading_s4_first.txt). THE COORDINATOR TOLD HIM THAT VERDICT (FAIL for q7 alone, the log sound) and asked
+     what he had seen, BEFORE he corrected; the correction came after he had read the FAIL (stated plainly in docs/gate4/risposte.md; the fresh-session check of the Gate 5 question had read it the other way round and was wrong on that one point,
+     docs/gate5/question_check.md). His correction, verbatim: "ho sbagliato a scrivere, la direzione non è cambiata". So q7 = SI (the direction did not change). The log agrees with the correction (no receiver interface was ever driven as a joystick:
+     px drv=0, notjoy=4, pd other=4; the typing step is visible, about 80 key presses at t=1160-1175 s of the third stretch, with no sign in the log): docs/gate4/reading_s4.txt, S4 VERDICT PASS, exit 0. The coordinator's note: questions in the
+     negative form invite this error; the next ones are written in the positive form.
+   - Gate 5, 2026-12-01 (docs/gate5/risposte.md; the question as put, docs/gate5/domanda.md, checked by a fresh session: docs/gate5/question_check.md), to "R0576 (gli altri joystick USB standard): la seduta S4 e' PASS ... Congelo e unisco a main?
+     ... Dopo l'unione il prossimo passo e' P6": "a: congela e unisci (Recommended)".
+
+2. WHAT IS FROZEN
+   - The specification specs/usb_other_pads.md, revision 5 (5a), RATIFIED 2026-11-30, with its dated notes (Gate 3's section 21; the notes of blind_review_s4 and blind_review_s4b at OP-11.5 and OP-18.3; the note on OP-13.3, G3-M3, a96422aa).
+     The ratified text above the dated notes is not edited.
+   - ADR-0090 Amendment A5 (the HID report-descriptor walk joins the K range; the Pi-only selection on core 3; every refusal visible; the bounds) and ADR-0093 Amendment A2 (the switch half has one slot per pad; the OR; the pad as state with a
+     deferral; hot-plug; the option), RATIFIED 2026-11-30 ("a: ratifico (Recommended)"), placed 2026-12-01 in docs/adr/0090-native-usb-host-stack.md (ten "Annotated"/"Amended" notes and the amendment's status line) and
+     docs/adr/0093-native-usb-keyboard.md (seven notes and the status line): each is now marked IMPLEMENTED and FROZEN 2026-12-01 (R0576), as ADR-0090 A4 and ADR-0093 A1 were at R0574. The drafts docs/adr_0090_a5_draft.txt and
+     docs/adr_0093_a2_draft.txt stay as the record of what was ratified.
+   - The code behind AMINDS_USB_PAD (OFF by default; needs AMINDS_USB_PTR, refusal R0576-1): the Pi-only selection piece src/hal/rpi4/am_hid_select.{c,h} over the UNEDITED shared walk (src/hal/usbhid/ untouched), the additions to usb_ptr.c,
+     usb_enum.c, usb_cells.h, usb_host.h, usb_worker.c, the board CMakeLists and the checks amended by name (R0543's mutate_default_flip.sh, R0536's mutate_smp_bar.sh, the K lists); the tests in R0576's own tests/.
+   - The reader tests/target/read_s4.py (with inject_s4.py), as corrected by blind_review_s4 and blind_review_s4b BEFORE the sitting and not changed after the log was seen.
+
+3. The sitting S4 (his; 2026-12-01), the reading: docs/gate4/gate4_record.txt, reading_s4.txt, reading_s4_first.txt
+   - ONE boot. Log (his, root, never copied into the repository): logs/r0576_s4_f.log sha256 a9ec5250bbdc87cca3083eeba0ae11927f8b87d49518f8f8db5df7a5c3afd377 (595,487 bytes). Image kernel8-r0576-f sha256
+     08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237 (1,098,764 bytes; config 4fd2d424...), built twice identical from ba0ae569, delivered in /home/francesco/aminds-target-images/kernel8-r0576-f/.
+   - READING: S4 VERDICT PASS (exit 0) with his corrected q7. HP1-HP7 CONFIRMED (the Competition Pro recognised by name at each connection, twice; the receiver's two interfaces read four times and judged "notjoy" as the PC predicted);
+     HP8 INFORMATION (px_defer 0, no driven interface); HP9 NOT-REACHED (R-USB-PAD-REAL, his D1 b). Rule L: 14 windows to the menu, 0 violated, none below -5,000 us, throttled 0. TORN 0 of 332 status lines. Drain idle (32 status lines after the
+     last record); the last line, cut by the power-off, dropped as information. px_dt_max 411 us; PADCLS dt max 7 us. No packet lost (RECV-DROPPED not raised).
+
+4. The verify, on a clean clone
+   - A clean clone of eaab75af (/home/francesco/aminds-build/r0576-verify-2; git status empty but the build directory): `cmake -B build-verify`; `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify`.
+     RESULT: VERIFY_EXIT=0; 36,112 lines with [PASS]; no true [FAIL] (the [FAIL] text inside [KILLED] mutant lines is by design); 4 [SKIP] by design. Log /home/francesco/aminds-build/r0576-verify-2.log, sha256
+     797c7fefeb3e22dbc47fd735f26f9e95c7da000f1655919cacae8a7ef841e08e (docs/gate3_record.txt section 12). Attempt 1 (7b35eb06, VERIFY_EXIT=2 at R0543's mutation runner, which did not know R0576's declared directory) was fixed by name in eaab75af.
+   - After eaab75af only the reader, its tests and documents changed. `git diff --stat eaab75af..HEAD -- src include tools firmware CMakeLists.txt` (run at the head dc8c4f49, before this commit) printed NOTHING (empty, exit 0).
+     The files that changed since eaab75af are: NATIVE_USB_INPUT_MILESTONE_STATE.md, the Release Document, docs/gate3/ (the two blind reviews, run_sheet.txt, s4_injections.txt, base_fail/), docs/gate3_record.txt, docs/gate4/, docs/gate5/,
+     specs/usb_other_pads.md (dated notes), tests/target/inject_s4.py and tests/target/read_s4.py.
+   - The reader's tests pass on the head (ctest -R r0576_reader in /home/francesco/aminds-build/r0576-hb: 3 of 3 Passed, r0576_reader_selftest and r0576_reader_injections among them); read_s4.py --selftest: "inject_s4: 93 injections, 93 classified as declared,
+     0 wrong"; R0574's boot-1 injections through read_s4.py: 106 classified, 62 skipped, 0 wrong. The full verify was NOT re-run after eaab75af (no code, CMakeLists or image byte changed; R0569, R0571, R0573, R0574 precedent).
+
+5. The two blind reviews of the reader (docs/gate3/blind_review_s4.md, blind_review_s4b.md), both done BEFORE the sitting, host only, src/ and the image unchanged (08a70c44...); the injections written first and run failing on the unchanged reader
+   (docs/gate3/base_fail/), then the reader fixed (docs/gate3_record.txt section 14):
+   - blind_review_s4 (ea216867; fixes 88a15169, notes 7700d724): BLOCKER-1 (INVALID LOG-NOT-DRAINED), BLOCKER-2 (a capture cut mid-line: the cut last line dropped), MAJOR-1 (a LEN record attributed forward; rdesc_check.py not edited),
+     MINOR-1 (INVALID RECV-DROPPED), MINOR-2 (by BLOCKER-2), MINOR-3 (rule L's ratio in the sheet and the note), MINOR-4, MINOR-5, MINOR-7 fixed; MINOR-6 by the sheet and the OP-18.3 note (step a by the log; SW_STATE judged by q7 only; a skipped
+     step told by him is INVALID, repeated once). Result: inject_s4 85 of 85.
+   - blind_review_s4b (4660652d; fixes f7088a91, notes daf96122; no BLOCKER): F1 MAJOR fixed (the drain's FAILs held per instance by their undrained shape); F2 fixed (RECV-DROPPED only on the receiver's rd=dropped); F3 and F4 fixed in the sheet;
+     F5 fixed (the slot's "gone" bound for an enumeration, also for a PADCLS record's and mps); F6.2 and F6.3 fixed; F6.1 LEFT (a cut fragment that may still become epst or another record counts as a record: the conservative side, about 1e-4 a
+     sitting). Result: inject_s4 93 of 93.
+   - The sitting's own two-minute wait (the drain) is part of the sheet: without it a well-made boot would have been annulled (NOT VALE).
+
+6. Gate 3 decisions recorded in docs/gate5/question_check.md (not shown to him: not his decisions, too technical)
+   - G3-M1: a defect of the Python model docs/gate1/rdesc_check.py (select() reads a reserved type-3 item in its Main branch; the C piece skips it); no effect on the receiver's bytes; the script is a ratified Gate 1/2 artifact and is NOT edited;
+     pinned by T-SEL's typed row reserved_type3_g3m1.
+   - G3-M3: OP-13.3's "NOT CHANGED" list names MJ-7.11 and MJ-8.8, which OP-13.2 amends (OP-7.10 is explicit and the code follows it): a dated note, a96422aa, at OP-13.3; the text above it is not edited.
+   - N-1: kept as ratified (K7's text and the source copy; docs/gate3_record.txt).
+   - RECV-DROPPED: an INVALID over R0574's NOT-PRESENT row, accepted by the coordinator (the receiver dropped at its descriptor request would otherwise read as "not present").
+   - Also not shown to him: the sheet's additions (the typing step with a direction held, Ctrl-Amiga-Amiga at step f, the two minutes), which he had already executed.
+
+7. WHAT SHIPS: NOTHING CHANGES IN THE SHIPPED IMAGE
+   - The pads are behind AMINDS_USB_PAD (needs AMINDS_USB_PTR, hence AMINDS_USB_KBD and AMINDS_USB_HOST), OFF by default, until P6. The shipped image stays kernel8-r0575-shipped.img (kernel8.img 993,420 bytes, sha256
+     854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817); the rollback stays kernel8-r0572-shipped (kernel8-r0572-shipped.img, sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd). No delivery change.
+   - IDENTITY (docs/gate3/identity_record.txt; T-ID: B = 365e22b7, R = ba0ae569, AMINDS_USB_PAD off at both): 83 [PASS], 0 [FAIL]; NINE images, kernel8.img and ELF cmp-identical at B and R, F = kernel8-r0575-shipped.img. The sitting's F
+     (kernel8-r0576-f, 08a70c44...) is the shipped image plus AMINDS_USB_HOST, KBD, PTR and PAD.
+   - The Frozen Reference and the Oracle's goldens are untouched: no Reference correction, no tag. No Manifest change.
+
+8. Register (NATIVE_USB_INPUT_MILESTONE_STATE.md; the rows' text is spec section 19, not edited)
+   - R-USB-OTHERPAD: CLOSED as far as his D1 b allows (driven by the descriptor rule on the PC; on the board the Competition Pro and the receiver's two interfaces).
+   - R-USB-PAD-REAL and R-USB-PAD-IDENT: STAND OPEN (rows added to the state file). His decision at the milestone's closure whether the proof on the PC is enough (AT-9, spec O6); not closed by this freeze. His D1 b was given with that price.
+   - R-S3B-READER-TORN: R0576's reader read_s4.py enforces it as a FAIL rule (TORN-DENSE); R0576's log has 0 of 332 lines torn. NOT closed: the row's text names tests/target/read_s3b.py (R0574's reader), whose pair rules still accept torn
+     snapshots; a dated note records this in the state file. It closes when that reader is given the same rule or retired.
+   - Stand as the spec opened them: R-USB-PAD-MULTICOLL, -MULTIPKT, -FIELDBIG, -LONG, -TOORID, -POOLFULL, -EXTUSAGE, -DPAD, -SILENT, -STICKS, -PICO, R-USB-TWOPLAYER (its own release), and R0574's R-USB-HATORIGIN, R-USB-PTR-CPI, R-USB-CPRO-CAUSE,
+     R-USB-PTR-DROP, R-USB-PTR-UNPLUG-BOARD. R-USB-PTR-MULTI is split: pads closed, a second mouse stands.
+   - Updated at this freeze: CLAUDE.md item 1, NATIVE_USB_INPUT_MILESTONE_STATE.md (P5b FROZEN), NEXT_BENCH_SITTING.md (no sitting pending), the Release Document's status.
+
+9. Tag, merge, delivery
+   - No tag. The merge into main: --no-ff, by the coordinating session, citing his words. Nothing pushed (his rule: push only when the process foresees it; it does not here). No delivery change. CLAUDE.md and NEXT_BENCH_SITTING.md on this
+     branch were built from main's 555d87e7 versions (the sitting S4 pointers) so that the merge resolves in favour of the frozen state.
+   - Next: P6 (the shipped image switches to USB).
+
+10. Deviations
+   1. This record and the Gate 4 record are .txt.
+   2. The verify ran on eaab75af, not on the freeze commit (the reader, its tests and documents only after it; R0569, R0571, R0573, R0574 precedent).
+   3. The reader was corrected before the sitting (two blind reviews), not after the log was seen.
+   4. His q7 answer was written wrongly in a negative-form question and corrected by him after he had been told the FAIL; recorded in full above and in docs/gate4/risposte.md.
+   5. The commit trailer is "Co-Authored-By: Claude Opus 5.5", as the task instructed.

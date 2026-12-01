@@ -1,8 +1,24 @@
-# Cosa serve da Francesco — 2026-12-01: nessuna seduta in attesa; R0574 (il mouse e il joystick USB) è CONGELATA
+# Cosa serve da Francesco — 2026-12-01: nessuna seduta in attesa; R0576 (gli altri joystick USB) è CONGELATA
 
-R0574 (il mouse e il joystick USB) è congelata e unita a `main` (la tua risposta: "a: congela e unisci (Recommended)"): la seduta S3b è PASS su tutti e due gli avvii (letta con il lettore corretto, la tua "a: correggo il lettore (Recommended)"). **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`** (il mouse e il joystick USB stanno dietro la loro opzione, spenta, fino a P6); il **rientro** resta `kernel8-r0572-shipped/`. Il mouse staccato con un tasto premuto non è stato provato sulla scheda (la tua risposta 8 "N/A", "b: accetto senza"): è il rischio R-USB-PTR-UNPLUG-BOARD.
+R0576 (gli altri joystick USB standard) è congelata e unita a `main` (la tua risposta: "a: congela e unisci (Recommended)"): la seduta S4 è PASS. **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`** (tastiera, mouse e joystick USB stanno dietro le loro opzioni, spente, fino a P6); il **rientro** resta `kernel8-r0572-shipped/`. Restano aperti, per una tua decisione alla chiusura della milestone, R-USB-PAD-REAL (nessun pad diverso dal Competition Pro provato sulla scheda) e R-USB-PAD-IDENT.
 
-**La prossima seduta sarà quella di R0576** (R-USB-OTHERPAD: gli altri joystick USB): un solo avvio, con il Competition Pro, dopo il suo Gate 3; il foglio lo preparo allora. Fino a quel momento non serve niente dalla scheda.
+**Il prossimo passo è P6: l'immagine di serie passa all'USB.** Non serve niente dalla scheda adesso; la sessione ti farà le domande di P6 quando arriva il momento.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) R0576 S4 — gli altri joystick USB, UN SOLO AVVIO con il Competition Pro — FATTA il 2026-12-01, PASS, congelata
+
+**FATTA il 2026-12-01:** PASS (le tue nove risposte sì; la q7, scritta "NO" in una domanda in forma negativa, l'hai corretta tu: "ho sbagliato a scrivere, la direzione non è cambiata"; la regola L regge: 14 finestre fino al menu, nessuna oltre -5.000 us); la tua risposta al congelamento: "a: congela e unisci (Recommended)". La lettura: `releases/R0576_USB_Other_Pads/docs/gate4/gate4_record.txt`; il record: `releases/R0576_USB_Other_Pads/docs/gate5_freeze.txt`. Quello che segue è il foglio com'era.
+
+**Il foglio completo** è `releases/R0576_USB_Other_Pads/docs/gate3/run_sheet.txt`, sul ramo `r0576-gate0` (worktree `/home/francesco/aminds-build/r0576-gate0-wt`). La cartella è `/home/francesco/aminds-target-images/kernel8-r0576-f/` (`kernel8-r0576-f.img` sha256 `08a70c44…`, con il suo `config.txt`; `sha256sum -c SHA256SUMS` nella cartella dà 2 OK). **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`; il rientro è `kernel8-r0572-shipped/`.**
+
+**Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` (in DF0), `Wb13_1.adf` e `Bubble Bobble.adf` (gli stessi di S3b). Prese del Pi come a S3b: in alto BLU il mouse; in alto NERA il ricevitore; in basso NERA il Competition Pro, **collegato PRIMA di dare corrente**; in basso BLU libera (serve al passo e). Il Pico collegato e alimentato, senza niente attaccato.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0576-f/` | `r0576_s4_f.log` | a demo 30 s senza toccare; b F12 Workbench + Ctrl-Amiga-Amiga, mouse quattro direzioni, tasto sinistro e destro; c F12 Bubble Bobble + Ctrl-Amiga-Amiga, un minuto di gioco; d direzione tenuta e scrivi 5-6 tasti: la direzione non cambia; e direzione tenuta, stacca il Competition Pro, ricollegalo in basso BLU; f stacca e ricollega il ricevitore, Ctrl-Amiga-Amiga, poi **DUE MINUTI senza toccare niente**, poi spegni. Nove risposte sì/no |
+
+Dopo la seduta: il log in `logs/` con questo nome e le tue nove risposte; lo leggo io con `read_s4.py`.
 
 *Le sezioni qui sotto sono la storia delle sedute passate.*
 
