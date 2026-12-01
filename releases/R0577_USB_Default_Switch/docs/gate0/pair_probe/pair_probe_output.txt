@@ -1,0 +1,56 @@
+built a 854bb47bc090 993420
+built b 41f98ee594c9 1132404
+layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+== cck strict: shipped F vs USB+drives
+=== R0563 check_cck_structure: base 918ca28040d41036... a/aminds_rpi4_boot.elf
+                                candidate f596d83c1178a2aa... b/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (41f98ee594c933fb...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3128 instructions, the same masked sequence, all 610 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 2164 -> 2164 instructions, 2 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1104 instructions, the same masked sequence, all 185 internal branch targets equal
+check_cck_structure: PASS
+rc=0
+== check_usb_worker on the pair
+  [PASS] U9 no adrp page or movz/movk literal in [0xFC000000, 0x100000000)
+  [PASS] U10 every adrp of the range inside usbh_dma or usbh_state; usbh_dma 64 KiB-, usbh_state 128-aligned
+  [PASS] U11 never prints, never configures (summary: no uart0_, daif, __bss_*, mmu_enable, build_tables)
+  [PASS] U12 the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion (the deepest chain: 768 bytes)
+  [PASS] K1 the K range's call graph closed: usb_kbd.o (and usb_ptr.o), the units, am_keymap_modifier, the six worker functions; usbh_dead only from the named mount/unmount/report/tick/hold_poll entry points; eight entry points a tenant (50 functions in the K range)
+  [PASS] K2 calls through pointers only in the unit objects, at the literal count per function; none in usb_kbd.o or am_keymap_modifier
+  [PASS] K3 the .text addresses formed in the K range are the four usbh_kbd_cb_* statics, in usbh_kbd_init only (and, with usb_ptr.o, usbh_ptr_cb_mout in usbh_ptr_init only: exactly five)
+  [PASS] K4 .rodata*, .data*, .bss* of size 0 in usb_kbd.o and the four unit objects; their includes and names
+  [PASS] K5 the five objects' compile commands carry the six flags; am_keymap.c -fno-lto
+  [PASS] K6 U5, U7, U8, U9, U11 over the K range (no msr, no cache maintenance, no exclusive/LSE, no peripheral address, no uart0_)
+  [PASS] K7 every adrp of the K range resolves into usbh_state or usbh_dma (or is K3's), but the one of the exception, into k_modifiers
+  [PASS] K8 the call graph of the union (with K8's literal indirect-target table) is acyclic; its heaviest frame path from usbh_worker_step <= 4,096 bytes (the deepest chain: 912 bytes)
+  [PASS] X1 THE EXCEPTION, X1: am_keymap_modifier is a leaf (no call, no indirect transfer)
+  [PASS] X2 THE EXCEPTION, X2: k_modifiers is one 8-byte read-only object (nm -S)
+  [PASS] X3 THE EXCEPTION, X3: am_keymap_modifier holds no store and no atomic (mnemonic prefix st; ld<op>, cas*, swp*)
+== check_rpi4_boot_image on the pair
+  [PASS] print_d8_line prints every A3 field of the snapshot
+  [PASS] print_d8_line reads the snapshot, never the live window
+  [PASS] the signed fields go through put_signed (5 calls)
+=== Checking the embedded guest image (R0375) ===
+  [PASS] guest_image.h carries the frozen binary's hash (b9137c749f846e73a03ef6f0b3f6f4a2d95e941c4fd8876722dcf8edf03b8ea5)
+  [PASS] the frozen binary still matches its recorded hash
+PROBE_DONE
+
+(appended by hand from the same scratch directory, same builds)
+check_rpi4_boot_image.sh on the pair: exit 0, 43 [PASS], 0 [FAIL] (bound on .bss included).
+check_usb_worker.sh --objs on the pair's ELF: exit 0, 23 [PASS], 0 [FAIL] (U1-U12, K1-K8, X1-X3; the banner has usb-kbd=on, usb-ptr=on, usb-pad=on).
+sizes: shipped F kernel8.img 993,420 B sha256 854bb47b... (the probe's own build of F reproduces the shipped image byte for byte);
+       the pair (F + USB host/kbd/ptr/pad + ext-drives, R0572-1 removed in the scratch copy only) 1,132,404 B sha256 41f98ee5...; .bss 18,543,872 -> 19,412,224.
+The board-hash image with the USB host, configured as R0575's build_images_r0575.sh builds H plus -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON:
+  CMake Error at CMakeLists.txt:900 (message): R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - ... (ADR-0090 D2.2, D4 U1).
+  (and, with the flip core typed on, refusal (16) refuses it with the hash image; R0568-4 refuses the host with the hash image: src/hal/rpi4/CMakeLists.txt:771, 906.)
