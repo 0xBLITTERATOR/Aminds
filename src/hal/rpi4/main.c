@@ -2867,6 +2867,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
 #endif
 #else
     vs_status();            /* R0510-B */
+#ifdef AM_CORES_USB
+    usb0_status_field();    /* R0577 (ADR-0090 A6; DS-5.9): the cores hash image with the host has no flip core - " usb: ..." after " vs: off", so its counters are printed */
+#endif
 #endif
     /*
      * R0489 (R-AUD1): THE AUDIO STATUS WINDOW - what the fields INSIDE this
