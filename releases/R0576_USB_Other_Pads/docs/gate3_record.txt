@@ -190,3 +190,11 @@ coordinating session's. Written as .txt. Paths relative to releases/R0576_USB_Ot
   7b35eb06  T-ID, structure, the image's script, the reader and run sheet, the pad fixtures and T-K-NAMES, the mutants, the ADR texts
   eaab75af  R0543's and R0536's mutation runners copy R0576's declared directory (verify attempt 1's finding)
   (this record, the Release Document's status and the state file's P5b row: the next commit)
+  BLIND_REVIEW_S4 (2026-12-01; docs/gate3/blind_review_s4.md, a blind review of the reader and the run sheet; host only, src/ and the image UNCHANGED, sha256 08a70c44...):
+    ea216867 the review recorded as written; b585b6b5 the injections FIRST and their failing run on the unchanged reader (24 of 26 new rows wrong: docs/gate3/base_fail/s4_review_injections_before.txt);
+    88a15169 the reader fixed, docs/gate3/s4_injections.txt regenerated (inject_s4 85 of 85; R0574's boot-1 injections 106 ok, 62 skipped, 0 wrong; inject_s3b 171 of 171; read_s3b.py --selftest exit 0;
+    ctest -R r0576_reader 3 of 3 in /home/francesco/aminds-build/r0576-hb); 7700d724 the specification's dated notes (OP-11.5, OP-18.3) and the run sheet (two minutes untouched after step f);
+    this line: the next commit. Dispositions: BLOCKER-1 (INVALID LOG-NOT-DRAINED), BLOCKER-2 (the cut last line dropped), MAJOR-1 (a LEN record attributed forward; rdesc_check.py not edited),
+    MINOR-1 (INVALID RECV-DROPPED), MINOR-2 (by BLOCKER-2), MINOR-3 (rule L's ratio in the sheet and the note), MINOR-4, MINOR-5, MINOR-7 fixed; MINOR-6 by the sheet and the OP-18.3 note
+    (step a by the log; SW_STATE judged by q7 only; a skipped step told by him, INVALID, repeated once). The full verify was NOT re-run: no code under src/, include/, tools/ or firmware/,
+    no CMakeLists and no image byte changed; the reader's own verify commands were run. The reviewer's logs derived from the real R0574 log were read in the session's scratchpad only, never copied.
