@@ -441,6 +441,7 @@ OP-13.2 ALSO AMENDED (found while writing; each with its reason):
   MJ-7.11 (the named device's refusal frame 0x06 "harmless at mount") -> sent only while the pad tracker is empty (OP-7.10, N-3). MJ-8.8 (DEAD: best-effort unmount) -> read with OP-7.6 (one DEV_STATUS 0x02, no per-pad recompute: N-2). MJ-7.12 and MJ-9 as OP-13.1 and OP-13.3 say.
   A1.4 (ADR-0093: the pad carries neither timed duty) -> unchanged (ADR-0093 A2 restates it WITHOUT the re-send of revision 1: C-5).
 OP-13.3 NOT CHANGED: MJ-6 (the mouse path), MJ-7.1-7.3, 7.5, 7.8, 7.11, 7.13, 7.14, MJ-8.1-8.4, 8.6-8.10, MJ-9 (the dump: it stays for every 3/0/0 interface whose request completed and is what the verdicts are checked against), MJ-10, the K rules' meanings (list changes only, section 14), the named-device rule (A4.1), the Competition Pro's path end to end. [R0574]
+  NOTE (2026-12-01, coordinator, Gate 3 finding G3-M3): this list wrongly names MJ-7.11 and, inside "8.6-8.10", MJ-8.8; both are AMENDED by OP-13.2 above (MJ-7.11 by OP-7.10, MJ-8.8 by OP-7.6/N-2). Read OP-13.3 as "MJ-7.1-7.3, 7.5, 7.8, 7.13, 7.14, MJ-8.1-8.4, 8.6, 8.7, 8.9, 8.10". The code follows OP-7.10 and OP-7.6 (docs/gate3_record.txt); no code or test changes.
 
 
 14. THE K RANGE (SUMMARY OF ADR-0090 A5)
