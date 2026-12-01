@@ -1,0 +1,69 @@
+R0574, Gate 5: the freeze record (Native USB Input P5, the USB mouse and joystick), 2026-12-01
+===============================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session; the Gate Model Policy's default for P5 (Q10 a, rule 13): no deviation. Written as .txt (the session writes no .md).
+Paths are relative to releases/R0574_USB_Mouse_Joystick/ unless they start with src/, tests/, tools/ or docs/.
+
+1. His words, verbatim
+   - The decisions of Gates 0-3: docs/gate0/risposte.md (D1 a "a: mai la richiesta (Recommended)", D2 a "a: una release (Recommended)"), docs/gate1/risposte.md (E1 a "a: solo Competition Pro (Recommended)"),
+     docs/gate2/ratifica.md (the ratification of 2026-11-26, "a: ratifico (Recommended)"), docs/gate3/risposte.md (N-2: "a: riserva 10 byte (Recommended)", N-3: "a: ratifico (Recommended)"; N-4: "a: dentro R0574, ora (Recommended)";
+     the merge of main: "a: R0574 prende main (Recommended)").
+   - The sitting S3b: docs/gate4/risposte.md. His answers 1-7 and 9-12 SI; 8 "N/A" (the mouse was never unplugged with a button held); pointer speed "giusta"; the diskettes "Wb13_1.adf" and "Bubble Bobble.adf".
+     After the reading: question 1 (IP8 failed boot 2: the reader's error) "a: correggo il lettore (Recommended)"; question 2 (answer 8 N/A) "b: accetto senza" (docs/gate4/domande.md, checked by a fresh session: docs/gate4/question_check_1.md).
+   - The freeze, 2026-12-01 (docs/gate5/risposte.md; the question as put, docs/gate5/domanda.md, checked by a fresh session: docs/gate5/question_check.md), to "R0574 (mouse e joystick USB): la seduta S3b e' PASS su tutti e due gli avvii ...
+     Congelo e unisco a main?": "a: congela e unisci (Recommended)".
+
+2. WHAT IS FROZEN
+   - The specification specs/usb_mouse_joystick.md, revision 3 (2026-11-26, ratified), with its dated notes N-1 (Gate 3 re-base on R0573 and R0572 frozen), N-2 and N-3 (the pre-init ring reserve: the floor and the repeat need free >= 15; N-3 RATIFIED
+     2026-11-29), N-4 (R-USB-EPRESET-IDX fixed, his "a: dentro R0574, ora"), N-5 (the reader's IP7b, IP8, IP10b measured in true time from the status lines' ratio=; HP8 split; his a8 "na"; the capture INVALIDs STATUS-GAP and STATUS-RATIO; the named
+     risk R-S3B-READER-TORN): section 21. The ratified text above section 21 is not edited.
+   - ADR-0090 Amendment A4 (rule 2's NAMED DEVICE; the K range's second tenant; the status-line tokens; the mouse's SET_PROTOCOL, A4-N6) and ADR-0093 Amendment A1 (the virtual wire's second and third tenants), RATIFIED 2026-11-26 ("a: ratifico
+     (Recommended)"), placed 2026-11-29 in docs/adr/0090-native-usb-host-stack.md (the five "Amended" and five "Annotated" notes and the amendment's status line) and docs/adr/0093-native-usb-keyboard.md (six "Amended by ADR-0093 A1" notes, one "Annotated by ADR-0093 A1", one
+     "Amended by ADR-0090 A4" and the status line): each is now marked IMPLEMENTED and FROZEN 2026-12-01 (R0574), as ADR-0086 A5 was at R0575. The drafts docs/adr_0090_a4_draft.txt and docs/adr_0093_a1_draft.txt stay as the record of what was ratified.
+   - The code behind AMINDS_USB_PTR (OFF by default): src/hal/rpi4/usb_ptr.c (new), and the additions to usb_boot.c, usb_cells.h, usb_enum.c (R-USB-EPRESET-IDX), usb_host.h, usb_kbd.c, usb_worker.c, src/hal/rpi4/CMakeLists.txt,
+     CMakeLists.txt, tools/check_rpi4_driver_syntax.sh; the tests in R0574's own tests/; the reader tests/target/read_s3b.py as corrected by N-5.
+
+3. The sitting S3b (his; 2026-11-30 / 2026-12-01), the reading: docs/gate4/gate4_record.txt, docs/gate4/reading_n5.txt
+   - Logs (his, root, never copied into the repository): logs/r0574_s3b_f.log sha256 0192039e01fa07bd08a61e5fa9aa8d26a554337830914ad15d00f999981ff6d6 (503 lines); logs/r0574_s3b_p.log sha256
+     3cee8443583bab00d8c578a7c93aa35dfe860311e2ca08ca7d0fe97162a0674f (482 lines). Images: kernel8-r0574-s3b-f sha256 f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80 (boot 1) and kernel8-r0574-s3b-p sha256
+     0069c55c1ffed150980badbf522340a11ecc50d87b8b79366af3c47ae98ff30e (boot 2, the probe image), delivered in /home/francesco/aminds-target-images/.
+   - FIRST READING (the Gate 3 reader): boot 1 PASS, boot 2 FAIL IP8 (1,493 FAIL-ROWs): the reader measured with the Amiga's t=, which is machine time; on the probe image ratio= runs 80 to 129. The floor was right (124.2 to 124.5 a real second).
+     N-5 corrected the reader after the log was seen (declared in N-5 (3); the review's finding 6: the real logs give 0 FAIL also without the margins) through four narrow blind reviews (Opus), all PASS WITH CONDITIONS, conditions applied
+     (docs/gate4/blind_review_n5.md, n5b, n5c, n5d, response_n5.md); the mutants docs/gate4/n5_mutants.txt; the final selftest 171 injections, 0 wrong.
+   - FINAL READING: BOOT 1 PASS, BOOT 2 PASS, S3B VERDICT PASS. Pairs judged 3,777 and 2,701, 0 skipped; 0 "torn" lines in both logs. HP1-HP5, HP7, HP9, HP8j CONFIRMED; HP6 information (drain 2517.3 cycles a line against the UART's
+     3091.05 and the keyboard's 4341); HP8 mouse NOT-REACHED (R-USB-PTR-UNPLUG-BOARD); HP10 NOT-REACHED. Rule L: 9 windows up to "menu opened", none below -5,000 us, throttled 0; after the menu (information) the worst -440 us.
+     Pointer speed: "giusta" (information; R-USB-PTR-CPI stands as the convention, AM_MOUSE_DEFAULT_CPI 1000).
+   - R0576 (from the same log, rdesc_check.py): the receiver 3151:4011's interface 1 (177 B) and interface 2 (20 B) are both "notjoy"; no 0738 device (R0576's HP1): no question for R0576.
+
+4. The verify, on a clean clone
+   - Head be83a2f1 (the code's last change; the clone was of be83a2f1): `cmake -B build-verify`, `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify`.
+     RESULT: VERIFY_EXIT=0; 35,790 lines with [PASS]; no true [FAIL] (the FAIL text in the log is inside mutant narration, as at R0573's Gate 5). Log /home/francesco/aminds-build/r0574-verify-n5c.log, sha256
+     3304f86a4ff00e005e89fb1939d3b9601709a445755b8df29607335901a62416. The two earlier verifies (96014c42, 9268f891) were stopped as superseded by later N-5 conditions.
+   - From be83a2f1 to the head 89326a4f (and to the freeze) only tests/target/read_s3b.py and release documents change: git diff over src/, include/, tools/ and CMakeLists.txt is empty. On the head: ctest r0574_reader_fmt (the reader against the
+     real printed lines) PASS; the reader's --selftest 171/171. The freeze commit and the merge of main (7b1616e4, aa93b297: CLAUDE.md and NEXT_BENCH_SITTING.md only) add documents only; src/, include/, tools/ and CMakeLists.txt were not touched at Gate 5.
+
+5. WHAT SHIPS: NOTHING CHANGES IN THE SHIPPED IMAGE
+   - Mouse and joystick are behind AMINDS_USB_PTR (needs AMINDS_USB_KBD, hence AMINDS_USB_HOST), OFF by default, until P6. The shipped image stays kernel8-r0575-shipped.img (kernel8.img 993,420 bytes, sha256
+     854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817); the rollback stays kernel8-r0572-shipped.img (sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd). No delivery change; no new shipped folder.
+   - IDENTITY (docs/gate3/identity_record_n4b.txt, base d518c5d6 = main with R0575, R = 3b2de0d3; "R0574 IDENTITY (OFF = today): PASS"): the five default and probe images (F, H, bootstrap, R0567 probe, core-0 probe) kernel8.img and ELF
+     cmp-identical at B and R, F = 854bb47b... = kernel8-r0575-shipped.img, cmp-identical to the delivered file; no image of the seven carries " usb-ptr=on"; I2 (no pointing-wire symbol in any default image; T-DRAIN) and I3 (the frozen view over 8
+     files, 0 failures) PASS. The USB-host and keyboard images differ at N-4's declared function only (usbh_enum_run, usbh_epreset_run inlined). The sitting's F (f51bade9...) is the shipped image plus AMINDS_USB_PTR.
+   - The Frozen Reference and the Oracle's goldens are untouched: no Reference correction, no tag. No Manifest change.
+
+6. Register (NATIVE_USB_INPUT_MILESTONE_STATE.md)
+   - NEW, opened at this freeze: R-USB-PTR-UNPLUG-BOARD (a mouse unplugged with a button held is proved on the PC only, for the converter part; his "b: accetto senza"; found by using the machine; HP8 mouse NOT-REACHED);
+     R-S3B-READER-TORN (torn snapshots are accepted by design and never counted as skipped: a stuck stats seqlock or dense torn snapshots can leave few judged pairs and a PASS; pre-existing, not fixed in N-5; the real logs have 0).
+   - Opened at Gate 1 (spec section 17) and standing as opened: R-USB-PTR-CPI (the mouse's 1000 CPI is a convention; "giusta" is information), R-USB-HATORIGIN, R-USB-CPRO-CAUSE (the named skip works around it; the pad mounted as the named device, named=7 and 1 in the two captures), R-USB-PTR-MULTI, R-USB-PTR-DROP (pt_drop and pd_drop 0 on both captures), R-USB-OTHERPAD (carried to R0576, RATIFIED 2026-11-30), R-USB-KBD-STALL (carried and widened), R-USB-HASHUSB and R-XD-USBXD (P6's).
+     R-DM-PROBE-L (no rule-L criterion on a probe image) binds the milestone's S3: rule L was read on the candidate image, never on the probe image.
+   - CLOSED: R-USB-EPRESET-IDX (N-4, fixed in usb_enum.c; R0573's recorded limitation and R0568's mask), R-USB-KBD-RANGE (by A4.2: the second tenant joined the K range by list entries; no third range), R-DM-JOY (its "today" is the standard of AT-8).
+   - Updated after the merge: CLAUDE.md item 1, NATIVE_USB_INPUT_MILESTONE_STATE.md (P5 FROZEN), NEXT_BENCH_SITTING.md (no sitting pending).
+
+7. Tag, merge, delivery
+   - No tag. The merge into main: --no-ff, by the coordinating session, citing his words. Nothing pushed (his rule: push only when the process foresees it; it does not here). No delivery change.
+   - Next: R0576 (R-USB-OTHERPAD, RATIFIED 2026-11-30, branch r0576-gate0): Gate 3 after this merge; then P6.
+
+8. Deviations
+   1. This record and the Gate 4 record are .txt.
+   2. The verify ran on be83a2f1, not on the freeze commit (documents and the reader only after it; R0569, R0571, R0573 precedent).
+   3. The reader's rule was changed after the log was seen (N-5 (3)), with his "a: correggo il lettore"; the evidence that the PASS does not depend on it is the review's finding 6.
+   4. His answer 8 was "N/A" and the mouse unplug is not proved on the board (R-USB-PTR-UNPLUG-BOARD, his "b: accetto senza").
+   5. The commit trailer is "Co-Authored-By: Claude Opus 5.5", as the task instructed.

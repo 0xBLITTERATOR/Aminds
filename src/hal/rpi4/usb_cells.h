@@ -63,7 +63,12 @@ typedef struct {                       /* writer core 3, reader core 0: a seqloc
     uint8_t  slot_id[USB_SLOTS];       /* the xHC's Slot ID per worker slot, 0 = free */
 #ifdef AM_CORES_USB_KBD
     uint32_t kb[21];                   /* R0573 (ADR-0093 D15, KB-4.6, KB-13.2): the keyboard glue's counters, same seqlock; [20] = kb_wr */
+#ifdef AM_CORES_USB_PTR
+    uint32_t pt[29];                   /* R0574 (MJ-4.7, MJ-12.2): the mouse and pad glue's counters, same seqlock */
+    uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u - 29u * 4u];
+#else
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u];
+#endif
 #else
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS];
 #endif
@@ -114,6 +119,21 @@ typedef struct {                       /* writer core 0 BEFORE ctl.start, reader
 } usb_kbt_t;
 #endif
 
+#ifdef AM_CORES_USB_PTR
+/* R0574 (MJ-4.2 to MJ-4.5): the pad table, written by core 0 BEFORE ctl.start, read by core 3; the magic is stored last. */
+#define USB_PTT_MAGIC    0x50545431u   /* "PTT1" (MJ-4.3) */
+#define USB_PT_N         29u           /* stat.pt[] words (MJ-12.2) */
+typedef struct {                       /* writer core 0 BEFORE ctl.start, reader core 3 */
+    uint32_t magic;                    /* USB_PTT_MAGIC, stlr after state, vid, pid, maplen and map */
+    uint32_t state;                    /* 1 the walk of the stored descriptor succeeded, 2 it failed (a defect of the build) */
+    uint16_t vid;                      /* the named device's identity, from am_pad_quirk.h (the only copy the worker reads) */
+    uint16_t pid;
+    uint32_t maplen;                   /* sizeof(am_pad_map_t) as core 0 compiled it */
+    uint8_t  map[64];                  /* the bytes of an am_pad_map_t (MJ-4.6: copied byte by byte on core 3) */
+    uint8_t  rsv[128u - 16u - 64u];
+} usb_ptt_t;
+#endif
+
 typedef struct {
     _Alignas(128) usb_ctl_t  ctl;
     _Alignas(128) usb_stat_t stat;
@@ -123,6 +143,9 @@ typedef struct {
     _Alignas(128) usb_kbw_t  kbw;
     _Alignas(128) usb_kbr_t  kbr;
     _Alignas(128) usb_kbt_t  kbt;
+#endif
+#ifdef AM_CORES_USB_PTR
+    _Alignas(128) usb_ptt_t  ptt;
 #endif
 } usb_cells_t;
 
@@ -141,7 +164,16 @@ _Static_assert(offsetof(usb_kbw_t, data) == 128u, "R0573: kbw.wr in its own 128 
 _Static_assert(offsetof(usb_cells_t, kbr) == 9600u && sizeof(usb_kbr_t) == 128u, "R0573: kbr at 9,600, 128 bytes");
 _Static_assert(offsetof(usb_cells_t, kbt) == 9728u && sizeof(usb_kbt_t) == 128u + 2u * 256u, "R0573: kbt at 9,728: 128 + 2 x 256 bytes");
 _Static_assert(offsetof(usb_kbt_t, keymap) == 128u && offsetof(usb_kbt_t, hostmap) == 384u, "R0573: kbt's tables at 128 and 384");
+#ifdef AM_CORES_USB_PTR
+_Static_assert(sizeof(usb_stat_t) == 384u, "R0574: stat stays 384 bytes with pt[29]");
+_Static_assert(offsetof(usb_stat_t, pt) == 92u + 21u * 4u, "R0574: pt follows kb at 176 (MJ-4.7)");
+_Static_assert(offsetof(usb_cells_t, ptt) == 10368u && sizeof(usb_ptt_t) == 128u, "R0574: ptt at 10,368, 128 bytes (MJ-4.2)");
+_Static_assert(offsetof(usb_ptt_t, state) == 4u && offsetof(usb_ptt_t, vid) == 8u && offsetof(usb_ptt_t, pid) == 10u
+               && offsetof(usb_ptt_t, maplen) == 12u && offsetof(usb_ptt_t, map) == 16u, "R0574: ptt's fields (MJ-4.2)");
+_Static_assert(sizeof(usb_cells_t) == 10496u, "R0574: the block is 10,496 bytes with the pad table (MJ-4.2)");
+#else
 _Static_assert(sizeof(usb_cells_t) == 10368u, "R0573: the block is 10,368 bytes with the wire (KB-4.1)");
+#endif
 #else
 _Static_assert(sizeof(usb_cells_t) == 8960u, "R0568: the block is 8,960 bytes");
 #endif
@@ -151,6 +183,9 @@ enum {
     USBH_REC_UP = 1, USBH_REC_UP2, USBH_REC_PSI, USBH_REC_ADDR, USBH_REC_PORT, USBH_REC_DEV, USBH_REC_IF, USBH_REC_HUB,
     USBH_REC_HID, USBH_REC_GONE, USBH_REC_ERR, USBH_REC_NOTE, USBH_REC_DEAD,
     USBH_REC_IFX, USBH_REC_EPST        /* revision 6 (ADR-0090 A2.4): an interface not armed; an armed pipe's Output Endpoint Context */
+#ifdef AM_CORES_USB_PTR
+    , USBH_REC_RDESC                   /* R0574 (MJ-9.1, MJ-12.1): 16 bytes of a class 3/0/0 interface's report descriptor, APPENDED */
+#endif
 };
 /* DEAD's why (spec 6.12), in that list's order */
 enum {
@@ -159,6 +194,9 @@ enum {
     USBH_WHY_CMD, USBH_WHY_HSE, USBH_WHY_HCE, USBH_WHY_HALTED, USBH_WHY_GUARD, USBH_WHY_PED,
 #ifdef AM_CORES_USB_KBD
     USBH_WHY_KBD,                      /* R0573 (KB-6.5): the glue's stage guard; appended before _N */
+#ifdef AM_CORES_USB_PTR
+    USBH_WHY_PTR,                      /* R0574 (MJ-12.1): the pointing glue's stage guard */
+#endif
 #endif
     USBH_WHY_N
 };
@@ -170,18 +208,30 @@ enum { USBH_SPD_NONE = 0, USBH_SPD_FS = 1, USBH_SPD_LS = 2, USBH_SPD_HS = 3, USB
 enum { USBH_GONE_DETACH = 0, USBH_GONE_ABANDON, USBH_GONE_PARENT };
 enum { USBH_ACT_RETRY = 0, USBH_ACT_ABANDON, USBH_ACT_RESET, USBH_ACT_DISARM, USBH_ACT_STALL };
 enum { USBH_HID_LEN = 0, USBH_HID_DROPPED, USBH_HID_STALL, USBH_HID_SKIP };
+#ifdef AM_CORES_USB_PTR
+enum { USBH_HID_NAMED = USBH_HID_SKIP + 1 };   /* R0574 (MJ-7.2, MJ-12.1): the named device's report descriptor is never asked for; printed rd=named; APPENDED */
+#endif
 enum {
     USBH_NOTE_TTQ = 0, USBH_NOTE_DEBOUNCE, USBH_NOTE_LATE, USBH_NOTE_ERF, USBH_NOTE_SS, USBH_NOTE_PSIC, USBH_NOTE_DEEP,
     USBH_NOTE_PORT16, USBH_NOTE_CFGLONG, USBH_NOTE_IF3, USBH_NOTE_SPEED, USBH_NOTE_PSI14,
     USBH_NOTE_IFMAX, USBH_NOTE_MPSMAX, USBH_NOTE_CCONN   /* revision 6 (A2.3, A2.1); if3 kept for revision-5 captures, never written */
 #ifdef AM_CORES_USB_KBD
     , USBH_NOTE_KBT, USBH_NOTE_KBDPROTO, USBH_NOTE_LED, USBH_NOTE_KBSTAGE   /* R0573 (KB-13.1), APPENDED: existing values unchanged */
+#ifdef AM_CORES_USB_PTR
+    , USBH_NOTE_PTT, USBH_NOTE_PTRPROTO, USBH_NOTE_PTSTAGE                  /* R0574 (MJ-12.1), APPENDED */
+#endif
 #endif
 };
 #ifdef AM_CORES_USB_KBD
 /* stat.kb[] indices (KB-13.2) */
 enum { KB_REP = 0, KB_SHORT, KB_EDGE, KB_FR, KB_DROP, KB_HOLD, KB_IDLE_OK, KB_IDLE_STALL, KB_IDLE_FAIL, KB_PROT_OK, KB_PROT_STALL, KB_PROT_FAIL,
        KB_LED_SENT, KB_LED_OK, KB_LED_STALL, KB_LED_FAIL, KB_LED_LAST, KB_MOUNT, KB_UNMOUNT, KB_SKIP, KB_WR };
+#ifdef AM_CORES_USB_PTR
+/* stat.pt[] indices (MJ-12.2) */
+enum { PT_REP = 0, PT_SHORT, PT_LOST, PT_FR, PT_FLOOR, PT_STAT, PT_DEFER, PT_DROP, PT_HOLD, PT_PROT_OK, PT_PROT_STALL, PT_PROT_FAIL,
+       PT_MOUNT, PT_UNMOUNT, PT_SKIP, PD_REP, PD_CHG, PD_LOST, PD_DROP, PD_HOLD, PD_MOUNT, PD_UNMOUNT, PD_UNSUP, PD_NAMED, PD_OTHER, PD_MAP,
+       PT_PARK, PT_UNPARK, PT_PDROP };
+#endif
 #endif
 #define USBH_STEP_H   0x100u           /* err step: E<n> = n, H<n> = 0x100 | n, X = 0x200 */
 #define USBH_STEP_X   0x200u

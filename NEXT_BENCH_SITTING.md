@@ -1,8 +1,14 @@
-# Cosa serve da Francesco — 2026-11-30: UNA seduta in attesa, R0574 S3b (il mouse e il joystick USB); R0575 (la cornice del menu F12) è CONGELATA
+# Cosa serve da Francesco — 2026-12-01: nessuna seduta in attesa; R0574 (il mouse e il joystick USB) è CONGELATA
 
-Una sola seduta in attesa: R0574 S3b (due avvii). **R0575 è congelata (2026-11-30):** l'immagine di serie è ora `kernel8-r0575-shipped.img` (gli stessi byte di `kernel8-r0575-f`, sha256 `854bb47b…`; la cartella `kernel8-r0575-shipped/` è preparata e la consegna a `/home/francesco/aminds-target-images/` la fa la sessione coordinatrice) e il **rientro** è `kernel8-r0572-shipped/` (come già per R0574). Dopo la seduta: i log in `logs/` con i nomi qui sotto e le tue risposte; li leggo io. Prima di una nuova cattura chiudi picocom (Ctrl-A Ctrl-X) se è ancora aperto.
+R0574 (il mouse e il joystick USB) è congelata e unita a `main` (la tua risposta: "a: congela e unisci (Recommended)"): la seduta S3b è PASS su tutti e due gli avvii (letta con il lettore corretto, la tua "a: correggo il lettore (Recommended)"). **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`** (il mouse e il joystick USB stanno dietro la loro opzione, spenta, fino a P6); il **rientro** resta `kernel8-r0572-shipped/`. Il mouse staccato con un tasto premuto non è stato provato sulla scheda (la tua risposta 8 "N/A", "b: accetto senza"): è il rischio R-USB-PTR-UNPLUG-BOARD.
 
-## R0574 S3b — il mouse e il joystick USB, due avvii
+**La prossima seduta sarà quella di R0576** (R-USB-OTHERPAD: gli altri joystick USB): un solo avvio, con il Competition Pro, dopo il suo Gate 3; il foglio lo preparo allora. Fino a quel momento non serve niente dalla scheda.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) R0574 S3b — il mouse e il joystick USB, due avvii — FATTA il 2026-11-30 / 2026-12-01, PASS, congelata
+
+**FATTA:** entrambi gli avvii PASS (avvio 1: le tue risposte 1-7 e 9-12 sì, la 8 "N/A", velocità "giusta"; avvio 2: la demo fino in fondo; la regola L regge: fino all'apertura del menu nessuna finestra oltre -5.000 us); la tua risposta al congelamento: "a: congela e unisci (Recommended)". La lettura: `releases/R0574_USB_Mouse_Joystick/docs/gate4/gate4_record.txt` e `reading_n5.txt`; il record: `releases/R0574_USB_Mouse_Joystick/docs/gate5_freeze.txt`. **L'immagine di serie resta `kernel8-r0575-shipped.img`; il rientro è `kernel8-r0572-shipped.img`.** Quello che segue è il foglio com'era.
 
 **Immagini aggiornate 2026-11-30** (la nota N-4 di R0574, R-USB-EPRESET-IDX, e R0575 portata dentro R0574: il menu F12 ha la cornice anche qui). Le cartelle consegnate prima sono sostituite; la procedura non cambia.
 
@@ -15,7 +21,6 @@ Una sola seduta in attesa: R0574 S3b (due avvii). **R0575 è congelata (2026-11-
 | 1 | `kernel8-r0574-s3b-f/` (sha256 `f51bade9…`) | `r0574_s3b_f.log` | demo 30 s; F12 Workbench + Ctrl-Amiga-Amiga; il mouse nelle quattro direzioni, tasto sinistro e destro; F12 il gioco + Ctrl-Amiga-Amiga, il joystick muove e spara; il joystick staccato e ricollegato nella presa in basso BLU, poi staccato con una direzione premuta; il mouse staccato con un tasto premuto e ricollegato. Dodici risposte sì/no e la velocità del puntatore |
 | 2 | `kernel8-r0574-s3b-p/` (sha256 `0069c55c…`) | `r0574_s3b_p.log` | prese come l'avvio 1; solo la demo fino in fondo (circa 3 minuti), senza toccare niente |
 
-*Le sezioni qui sotto sono la storia delle sedute passate.*
 
 ## (storia) R0575 — la cornice del menu F12, due avvii, una sola immagine — FATTA il 2026-11-30, PASS, congelata
 

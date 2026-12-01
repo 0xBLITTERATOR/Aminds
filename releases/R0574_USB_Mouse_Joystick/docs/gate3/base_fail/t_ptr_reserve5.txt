@@ -1,0 +1,23 @@
+T-PTR built with -DPTR_TIMED_NEED_TEST=5 (the floor and the repeat at the OLD threshold 5: the defect of N-2, reproduced on the PC); the same tests at 15 pass 69 of 69
+[FAIL] floor_level_22 (N-3: free 22 -> 17 -> 12 stall (R3, R1, R2, R5)): 2 checks failed
+[FAIL] floor_level_17 (N-3: free 17 -> 12): 2 checks failed
+[FAIL] floor_level_12 (N-3: stalled, floor and repeat deferred (R4, R5)): 2 checks failed
+[FAIL] floor_level_7 (N-3): 2 checks failed
+[FAIL] stall_resume (FP10 resume, MJ-8.5): 1 checks failed
+[FAIL] both_due (N-3 (1): each room test reads free for itself (R6)): 2 checks failed
+[FAIL] park_press (MJ-8.10, FP10, FP34): 1 checks failed
+[FAIL] mouse_report_at_17 (N-3: the reserve is for the timed duties only (R7)): 1 checks failed
+[FAIL] park_then_rule1 (FP33 (rule 1 unmount: no ghost press)): 2 checks failed
+[FAIL] park_then_dead (MJ-8.8, MJ-8.10 (5)): 1 checks failed
+  [FAIL] pre_a: the ring's room at the stall 2 (want 12: N-3's reserve; with threshold 5 it is 2)
+  [FAIL] pre_a: the keyboard's attach frame is not in the ring before init (frames: D01 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00)
+  [FAIL] pre_a: the pad's attach frame is not in the ring before init (frames: D01 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00 T00)
+  [FAIL] pre_a: drops: kb 1 pad 1 mouse 0 (want 0 0 0: both attach frames enter at any time)
+  [FAIL] pre_a: seq_gaps 1 after the first drain
+  [FAIL] pre_a: after kbd_input_init: kbd present 0 mouse 1 pad 0
+[FAIL] pre_a (T-PTR-PRE A: S2b order mouse, keyboard, pad): 6 checks failed
+[FAIL] pre_d (T-PTR-PRE: mouse, pad, keyboard): 6 checks failed
+[FAIL] pre_e (T-PTR-PRE E: the documented limit, a third edge group): 2 checks failed
+[FAIL] pre_f (T-PTR-PRE F: pad then keyboard with a held direction): 2 checks failed
+[FAIL] pre_g (T-PTR-PRE G: mouse report parked, pad report fed at free 12): 2 checks failed
+T-PTR: 54 of 69 scenarios passed, 747 of 781 checks held

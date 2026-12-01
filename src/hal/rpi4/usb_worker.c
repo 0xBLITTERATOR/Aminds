@@ -82,6 +82,11 @@ void usbh_publish(void)
         st->kb[i] = S.kb.kb[i];                           /* KB-4.6: the glue's counters in the same seqlock */
     }
 #endif
+#ifdef AM_CORES_USB_PTR
+    for (i = 0u; i < USB_PT_N; i++) {
+        st->pt[i] = S.ptr.pt[i];                          /* MJ-4.7: the pointing glue's counters in the same seqlock */
+    }
+#endif
     __atomic_store_n(&st->seq, s + 2u, __ATOMIC_RELEASE);
 }
 
@@ -96,6 +101,9 @@ void usbh_dead(uint32_t why)
     usbh_xhci_dead_rs();
 #ifdef AM_CORES_USB_KBD
     usbh_kbd_dead();                                  /* KB-9.5: BEFORE the publication, so the one DEAD snapshot holds the unmount frame's counts */
+#endif
+#ifdef AM_CORES_USB_PTR
+    usbh_ptr_dead();                                  /* MJ-8.8: after the keyboard's, BEFORE the publication: the one DEAD snapshot holds every unmount frame's counts */
 #endif
     usbh_publish();
 }
@@ -206,6 +214,9 @@ uint32_t usbh_worker_step(usb_cells_t *c)
 #ifdef AM_CORES_USB_KBD
         usbh_kbd_init();                              /* KB-6.2: after ctl.start was read (acquire) and before the first poll */
 #endif
+#ifdef AM_CORES_USB_PTR
+        usbh_ptr_init(usbh_ms(8u), usbh_ms(1000u));   /* MJ-8.1, MJ-6.5: after usbh_kbd_init; the floor's and the repeat's periods in counter ticks, computed here (the glue calls no clock) */
+#endif
         usbh_publish();                               /* START's entry */
     }
     S.cells = c;
@@ -243,6 +254,14 @@ uint32_t usbh_worker_step(usb_cells_t *c)
     if (S.phase != USB_ST_DEAD && S.guard != 0u) {
         usbh_dead(USBH_WHY_GUARD);
     }
+#ifdef AM_CORES_USB_PTR
+    if (S.phase != USB_ST_DEAD) {
+        usbh_ptr_hold_poll();                         /* MJ-8.4 (N-1): after the guard and the keyboard's hold poll, before the once-a-second block */
+    }
+    if (S.phase != USB_ST_DEAD) {
+        usbh_ptr_tick(now);                           /* the second test is not redundant: hold_poll's stage guard can call usbh_dead */
+    }
+#endif
     if (S.phase != USB_ST_DEAD && now - S.last_sec >= S.freq) {
         S.last_sec = now;
         usbh_xhci_second();

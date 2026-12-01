@@ -1,0 +1,5 @@
+00000000000001c0 T am_hid_mount_add
+00000000000001a0 T am_hid_mount_count
+0000000000000020 T am_hid_mount_has
+0000000000000000 T am_hid_mount_init
+0000000000000400 T am_hid_mount_remove

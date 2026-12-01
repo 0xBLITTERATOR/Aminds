@@ -1,0 +1,13 @@
+=== Checking the dropped byte is counted (R0474, E1-E5) ===
+  [PASS] uart0_getc_nb reads DR once, tests UART0_DR_OE and returns the low 8 bits
+  [PASS] the overrun is counted where it is read
+  [PASS] UART0_DR_OE is (1u << 11)
+  [PASS] the datasheet's own sentence is quoted at the define, with its table
+  [PASS] ks_drain: the audio producer first and complete, then the UART drain
+  [PASS] exactly one run call passes ks_drain
+  [PASS] ks_field still drains at the field boundary - what runs when the guest is not stepping
+  [PASS] the status line prints uart_rx_overruns through the accessor
+  [PASS] hal_wait_cb feeds the audio first, then drains the input
+  [PASS] all three wait hooks (framebuffer, UART, SD) bind hal_wait_cb
+  [PASS] the status line prints kbd_packets - zero errors against zero traffic is no longer indistinguishable from zero errors against real traffic
+  [PASS] the dropped byte is counted, and the drain runs at the traffic's rate

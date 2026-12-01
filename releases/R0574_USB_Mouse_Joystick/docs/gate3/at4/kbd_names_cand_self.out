@@ -1,0 +1,16 @@
+=== R0573 check_kbd_names.sh (T-K-NAMES, KB-5.5) on /home/francesco/aminds-build/r0574-scratch-c2a/cand/aminds_rpi4_boot.elf, selftest ===
+  [PASS] selftest: the identity case passes (122 functions in core 3's range)
+  [PASS] selftest: mutant 'usb_kbd.o undefined am_input_bridge_byte' fails ['N1']
+  [PASS] selftest: mutant 'usb_kbd.o undefined am_disk_select_event' fails ['N1']
+  [PASS] selftest: mutant 'usb_kbd.o undefined am_machine_step' fails ['N1']
+  [PASS] selftest: mutant 'usb_kbd.o undefined kbd_input_poll' fails ['N1']
+  [PASS] selftest: mutant 'usb_enum.c.obj undefined uart0_puts' fails ['N2']
+  [PASS] selftest: mutant 'a bl uart0_putc in a K-range function' fails ['N2']
+  [PASS] selftest: mutant 'usb_ptr.o undefined am_input_bridge_byte' fails ['N1']
+  [PASS] selftest: mutant 'usb_ptr.o undefined am_pointing_post' fails ['N1']
+  [PASS] selftest: mutant 'usb_ptr.o undefined am_disk_menu_host' fails ['N1']
+  [PASS] selftest: mutant 'usb_ptr.o undefined am_hid_descriptor_walk' fails ['N1']
+  [PASS] selftest: mutant 'usb_ptr.o undefined am_pad_quirk_cpro' fails ['N1']
+  [PASS] selftest: mutant 'usb_ptr.c.obj undefined uart0_puts' fails ['N2']
+  [PASS] selftest: mutant 'am_pad_report.c.obj undefined uart0_putc' fails ['N2']
+selftest: 13 of 13 mutants fail exactly their rows

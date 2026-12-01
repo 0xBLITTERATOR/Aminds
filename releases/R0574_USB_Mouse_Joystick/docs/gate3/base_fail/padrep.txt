@@ -1,0 +1,17 @@
+# base tree: /home/francesco/aminds-build/r0574-scratch-a/base (the unit under test is UNEDITED by R0574: this test builds and passes on the base; its power is the typed vectors)
+=== R0574 T-PADREP: am_pad_report_to_sw against every typed vector of MJ-7.8, D.1 with a Report ID, four-byte items ===
+  [PASS] the Competition Pro: the walk's fields and every typed vector of MJ-7.8
+  [PASS] HID Appendix D.1 with a Report ID: the id byte skipped once, signed 8-bit axes
+  [PASS] four-byte (bSize 3) items: whole and signed, truncation never overread
+T-PADREP: 103 checks, 103 PASS, 0 FAIL
+[PASS] T-PADREP
+# RESULT 1: builds and PASSES on the base (as declared)
+# --- the vector mutant: -DT_MUTANT_VECTOR flips ONE typed expectation ---
+=== R0574 T-PADREP: am_pad_report_to_sw against every typed vector of MJ-7.8, D.1 with a Report ID, four-byte items ===
+  [FAIL] CPro vector 'X=63 (low edge)': want 0x00 got 0x04
+  [FAIL] the Competition Pro: the walk's fields and every typed vector of MJ-7.8
+  [PASS] HID Appendix D.1 with a Report ID: the id byte skipped once, signed 8-bit axes
+  [PASS] four-byte (bSize 3) items: whole and signed, truncation never overread
+T-PADREP: 103 checks, 102 PASS, 1 FAIL
+[FAIL] T-PADREP
+# RESULT 2: the mutant is KILLED (the run FAILED, as it must)

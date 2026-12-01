@@ -1,0 +1,9 @@
+=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUCT) ===
+  [PASS] (a): the edited existing files' added lines are all under the option, none removed (src/hal/rpi4/mmu.c 29; src/hal/rpi4/main.c 21; src/hal/rpi4/am_fb_rpi4.c 37; src/hal/rpi4/am_fb_rpi4.h 11; src/hal/rpi4/CMakeLists.txt 31 added lines)
+  [PASS] (b): pcie_rpi4.{c,h} and usb_probe.{c,h} name no MMIO32, uart0_, asm, mrs or msr
+  [PASS] (c): no DAIF or ISR_EL1 write, no msr; USBCMD written only 0, R/S or HCRST (INTE and HSEE 0), DISABLE only clears R/S, IMAN written 0
+  [PASS] (d): no exclusive or LSE instruction in the 2 objects
+  [PASS] (e): no memset, memcpy or memmove in the 2 objects
+  [PASS] (f): the seven PCIE_RPI4_* addresses are #defined once, in pcie_rpi4.h; their values appear in no other probe file and in no AM_USB_PROBE block of mmu.c or am_fb_rpi4.c
+  [PASS] (g): usb_probe.c calls no am_fb_rpi4_query_firmware_revision
+check_usbp_structure: PASS

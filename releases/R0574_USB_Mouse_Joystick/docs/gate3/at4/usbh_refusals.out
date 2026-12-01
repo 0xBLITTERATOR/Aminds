@@ -1,0 +1,24 @@
+  [INFO] the scratch copy: 53 numbered refusals of other releases demoted to STATUS; R0568's six, R0572's, R0573's and R0574's kept
+  [PASS] T0 the USB-host configuration configures (R0568 usb host: ON); its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf'
+  [INFO] R1 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB'
+  [PASS] I1 R0568-1 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused ...'
+  [INFO] R2 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the'
+  [PASS] I2 R0568-2 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON ...'
+  [INFO] R3 real file: the combination is refused, by 'R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is'
+  [PASS] I3 R0568-3 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM ...'
+  [INFO] R4 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash'
+  [PASS] I4 R0568-4 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused ...'
+  [INFO] R5 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire'
+  [PASS] I5 R0568-5 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused ...'
+  [INFO] R6 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one'
+  [PASS] I6 R0568-6 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused ...'
+  [PASS] T1 the keyboard configuration (USB_HOST + USB_KBD) configures (R0573 usb kbd: ON); its banner reads '... disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf'
+  [INFO] R7 real file: USB_KBD without USB_HOST is refused, by 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON - the keyboard is read by'
+  [PASS] I7 R0573-1 fires with its own message: 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON ...'
+  [PASS] L6 R0568-6 is silent with the option: USB_HOST + USB_KBD + CORE0_PROBE configures (the same without USB_KBD is I6, refused)
+  [PASS] I4K R0568-4 still fires with USB_KBD (the board-hash image carries no wire at R0573)
+  [PASS] I72 R0572-1 fires with its own message (unchanged)
+  [PASS] T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures (R0574 usb ptr: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf'
+  [PASS] I8 R0574-1 fires with its own message and names the fix: 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON ...'
+  [PASS] L6P R0568-6 is silent with the pointing option: USB_HOST + USB_KBD + USB_PTR + CORE0_PROBE configures
+check_usbh_refusals: PASS (15 of 15)

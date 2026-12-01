@@ -1,0 +1,32 @@
+== f: drain
+5
+== f: names
+2
+== f: usb_worker
+23
+=== R0568/R0573 check_usb_worker.sh: U1-U12 (and K1-K9 on a usb-kbd image) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-f-1/aminds_rpi4_boot.elf (usb-kbd=on: K1-K8, X1-X3) ===
+  [PASS] U12 the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion (the deepest chain: 752 bytes)
+  [PASS] K8 the call graph of the union (with K8's literal indirect-target table) is acyclic; its heaviest frame path from usbh_worker_step <= 4,096 bytes (the deepest chain: 848 bytes)
+== p: drain
+5
+== p: names
+2
+== p: usb_worker
+23
+=== R0568/R0573 check_usb_worker.sh: U1-U12 (and K1-K9 on a usb-kbd image) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-p-1/aminds_rpi4_boot.elf (usb-kbd=on: K1-K8, X1-X3) ===
+  [PASS] U12 the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion (the deepest chain: 752 bytes)
+  [PASS] K8 the call graph of the union (with K8's literal indirect-target table) is acyclic; its heaviest frame path from usbh_worker_step <= 4,096 bytes (the deepest chain: 848 bytes)
+== selftest
+selftest: 72 of 72 mutants fail exactly their rule
+== check_ptr_elf names --selftest
+selftest: 13 of 13 mutants fail exactly their rows
+== check_ptr_elf drain --selftest
+selftest: 17 of 17 mutants fail exactly their rows
+== check_ptr_elf names
+  [PASS] N2 core 3's text names no uart0_ (the nine objects' undefined symbols; the worker's and the K range's functions
+== check_ptr_elf drain
+  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no excl
+== usbh_structure --elf
+check_usbh_structure: PASS
+== refusals
+check_usbh_refusals: PASS (15 of 15)

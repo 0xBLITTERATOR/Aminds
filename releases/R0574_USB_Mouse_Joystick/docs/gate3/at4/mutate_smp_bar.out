@@ -1,0 +1,89 @@
+=== R0536 mutation runner: 85 mutants (66 structural, 19 unit/live); scratch /home/francesco/aminds-build/tmp/r0536_mut.6hq6lwmc; live tests on (aarch64) ===
+  unmutated copy: structural rc 0, host tests rc 0 (live included)
+  [KILLED]   M1   named B1     failed: B1,B6,B7,B14
+  [KILLED]   M2   named B1     failed: B1,B2,B3,B4,B5,B6,B7,B14,B15,B19
+  [KILLED]   M3   named B2     failed: B2
+  [KILLED]   M4   named B2     failed: B2
+  [KILLED]   M5   named B2     failed: B2
+  [KILLED]   M6   named B2     failed: B2,B8
+  [KILLED]   M7   named B2     failed: B2
+  [KILLED]   M8   named B3     failed: B3,B19
+  [KILLED]   M9   named B3     failed: B3
+  [KILLED]   M10  named B3     failed: B3,B15
+  [KILLED]   M50  named B3     failed: B3
+  [KILLED]   M11  named B4     failed: B2,B4,B19
+  [KILLED]   M12  named B4     failed: B4,B19
+  [KILLED]   M13  named B4     failed: B4
+  [KILLED]   M14  named B4     failed: B4
+  [KILLED]   M15  named B5     failed: B5
+  [KILLED]   M16  named B5     failed: B5
+  [KILLED]   M17  named B6     failed: B6
+  [KILLED]   M18  named B6     failed: B6
+  [KILLED]   M19  named B6     failed: B6
+  [KILLED]   M20  named B6     failed: B6
+  [KILLED]   M51  named B6     failed: B6
+  [KILLED]   M21  named B7     failed: B7
+  [KILLED]   M22  named B7     failed: B7
+  [KILLED]   M23  named B8     failed: B8
+  [KILLED]   M24  named B8     failed: B8
+  [KILLED]   M25  named B8     failed: B8,B11
+  [KILLED]   M26  named B9     failed: B9
+  [KILLED]   M27  named B9     failed: B9
+  [KILLED]   M28  named B9     failed: B9
+  [KILLED]   M29  named B9     failed: B9
+  [KILLED]   M30  named B10    failed: B10,B11
+  [KILLED]   M31  named B10    failed: B10,B17
+  [KILLED]   M32  named B10    failed: B10
+  [KILLED]   M33  named B11    failed: B11
+  [KILLED]   M34  named B11    failed: B11,B12
+  [KILLED]   M35  named B11    failed: B11
+  [KILLED]   M36  named B12    failed: B12
+  [SURVIVED] M37  named B12     <- the check must be fixed (or the spec declares it equivalent)
+  [KILLED]   M38  named B13    failed: B13
+  [KILLED]   M39  named B13    failed: B13
+  [KILLED]   M40  named B13    failed: B11,B13
+  [KILLED]   M41  named B13    failed: B11,B13
+  [KILLED]   M42  named B13    failed: B11,B13
+  [KILLED]   M43  named B14    failed: B14
+  [KILLED]   M44  named B14    failed: B14
+  [KILLED]   M45  named B15    failed: B15
+  [KILLED]   M46  named B15    failed: B15
+  [KILLED]   M47  named B15    failed: B15
+  [KILLED]   M52  named B15    failed: B15
+  [KILLED]   M53  named B15    failed: B15
+  [KILLED]   M48  named B16    failed: B16
+  [KILLED]   M49  named B17    failed: B17
+  [KILLED]   M54  named B18    failed: B18
+  [KILLED]   M55  named B18    failed: B18
+  [KILLED]   M56  named B19    failed: B19
+  [KILLED]   M57  named B19    failed: B19
+  [KILLED]   M58  named B19    failed: B19
+  [KILLED]   M59  named B19    failed: B19
+  [KILLED]   M60  named B19    failed: B19
+  [KILLED]   U1   named T1     failed: T1,T5,T6,T7,T8
+  [KILLED]   U2   named T3     failed: T3,T5,T7
+  [KILLED]   U3   named T7     failed: T7
+  [KILLED]   U4   named T7     failed: T7
+  [KILLED]   U5   named T5,T7  failed: T5,T7,T12
+  [KILLED]   U6   named T5     failed: T5
+  [KILLED]   U7   named T8,T9  failed: T7,T8,T9
+  [KILLED]   U8   named T7     failed: T7
+  [KILLED]   U9   named T1     failed: T1
+  [KILLED]   U10  named T7     failed: T7
+  [KILLED]   U15  named T4     failed: T4,T5,T6,T7,T10,T11
+  [KILLED]   U16  named T5     failed: T5
+  [KILLED]   U17  named T7     failed: T7
+  [KILLED]   U18  named T12    failed: T7,T12
+  [KILLED]   U11  named T10    failed: T10
+  [KILLED]   U12  named T10    failed: T10,T11
+  [KILLED]   U13  named T11    failed: T4,T5,T6,T7,T11 [T11: (ii) 124996, (iii) 13 inconsistent; x_d==0 0 of 199943]
+  [KILLED]   U14  named T11    failed: T4,T5,T6,T7,T11 [T11: (ii) 111324, (iii) 3 inconsistent; x_d==0 199920 of 199964]
+  [KILLED]   U19  named T11    failed: T11 (try 1 of at most 5) [T11: (ii) 4, (iii) 0 inconsistent; x_d==0 0 of 199959]
+  [KILLED]   M61  named B11    failed: B11
+  [KILLED]   M62  named B11    failed: B11
+  [KILLED]   M63  named B11    failed: B11
+  [KILLED]   M64  named B12    failed: B12
+  [KILLED]   M65  named B12    failed: B12
+  [KILLED]   M66  named B13    failed: B13
+85 mutant(s): 84 killed, 1 survived, 0 skipped
+rc=1

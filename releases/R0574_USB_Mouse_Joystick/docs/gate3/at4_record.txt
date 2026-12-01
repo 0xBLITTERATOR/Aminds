@@ -1,0 +1,60 @@
+R0574 Gate 3: AT-4 and the frozen checks amended where they live (fork C2a, Sonnet 5.5, 2026-11-29). Candidate = F + AMINDS_USB_HOST + AMINDS_USB_KBD + AMINDS_USB_PTR (Spooky Town diskette, ROM read in place),
+built from the worktree at C1's code (5c039ca0 and its two successors) into a scratch tree (deleted); kernel8.img 1,077,956 B. Toolchain aarch64-none-elf-gcc 15.2.1 (Arm GNU Toolchain 15.2.Rel1).
+References built the same way: the R0573 keyboard image (HOST + KBD), the default F image, the USB-host-only image. Outputs: docs/gate3/at4/*.out. No unit was edited; every edit below is of a check, with a dated note in the file.
+
+check                                                                           cand   kbd image   default F
+tools/check_rpi4_boot_image.sh (ELF + kernel8.img)                              41     41          -
+tests/check_usb_worker.sh --objs (U1-U12, K1-K8, X1-X3)                         23     23          -
+tests/check_usb_worker.sh --selftest (fixtures: R0568 / R0573 / R0574)          19 of 19 / 50 of 50 / 72 of 72 mutants fail exactly their rule (unchanged for the first two)
+tests/check_usb_worker.sh --selftest on the candidate ELF                       72 of 72
+check_kbd_names.sh (T-K-NAMES) on the ELF; --selftest                           2 PASS; 13 of 13   (the kbd image: unchanged, 7 as R0573)
+check_kbd_drain.sh (D1-D5) with --off default F and host-only; --selftest       5 PASS (cand) 5 PASS (kbd); 17 of 17
+check_ptr_elf.sh names / drain, and --selftest (the cut listings, verify's case) 2 PASS, 13 of 13; 5 PASS, 17 of 17
+tests/check_den_worker.sh                                                       8 PASS 1 FAIL (the CARRIED F-1, W9-4 am_denise_replay -> den_load_words: identical on cand, kbd and default F)
+tests/check_flip_worker.sh                                                      11     11          11
+tests/check_cores_board_structure.sh <ELF>                                      10
+check_usbh_structure.sh --elf                                                   7      7
+check_usbh_structure.sh (a), check_usbp_structure.sh (a), check_usbh_refusals   6; 7; 15 of 15 (was 12: T2, I8, L6P added)
+check_usbhid_move.sh; --selftest                                                8 PASS; 21 mutants killed (18 + MU6h, MU6i, MU6j)
+check_smp_release 30, check_smp_barrier 19, check_smp_flip 10, check_cores_default 7 (CD1 and CD7 amended)   all PASS
+check_uart_overrun 12, check_input_integration 10, check_component_observation 23, check_flip_mbox --selftest 26, tools/check_rpi4_driver_syntax.sh PASS
+mutate_default_flip.sh and mutate_smp_bar.sh (R0543 / R0536 runners, the declared-directory copy amended): see the end of this file.
+
+WHAT WAS AMENDED, WHERE IT LIVES (each with its dated note in the file)
+  tests/usb_worker_scan.py (check_usb_worker.sh): ADR-0090 A4.2's lists by LIST CHANGES ONLY, enabled when the build directory carries usb_ptr.c.obj (enable_ptr(); without it the R0573 fixture reads as at its freeze: 50 of 50):
+    sixteen entry points (eight kbd + eight ptr); the three extern usbh_kbd_* helpers (publish, free, stage_guard) named in K1; K1's closed list of six unchanged; core 0's am_hid_descriptor.o and am_pad_quirk.o are not
+    allowed, any branch to them is a K1 failure; usbh_dead callers = the three kbd + usbh_ptr_mount, unmount, report, tick, hold_poll, and not from usbh_ptr_dead's closure; K2 literals read from the linked objects:
+    am_mouse_report_feed 3, am_mouse_report_floor 1 (the pad function has none; usb_ptr.o none); K3 EXACTLY FIVE (four in usbh_kbd_init, usbh_ptr_cb_mout in usbh_ptr_init); K4-K7 over usb_ptr.o, am_mouse_report.o,
+    am_pad_report.o (their includes added to the allowed list); K8 table: feed and floor -> usbh_ptr_cb_mout; the union acyclic, deepest chain 832 bytes (the keyboard's, unchanged; usbh_ptr_report 160 + feed 64 + cb 16 +
+    packetizer 64 are below it); K9 = fourteen deltas' mutants MK1e-MK8e (22 mutants with the flags: 72 in all).
+  tests/usb_worker_scan.py: two readings of the ELF changed (see surprise 2). tests/check_usb_worker.sh: the new fixture releases/R0574_USB_Mouse_Joystick/tests/host/fixture_usb_ptr/ (mk_fixture_usb_ptr.py).
+  releases/R0573_USB_Keyboard/tests/host/kbd_elf_checks.py: T-K-NAMES for usb_ptr.o (am_pointing_, am_hid_descriptor_, am_pad_quirk_ added to the forbidden prefixes, uart0_ over its three objects), T-DRAIN's usbh_kbd_free row and the
+    global-symbol rows of the three helpers (nm type T), D3 also refuses usbh_ptr_ symbols in an OFF image, --fx <dir> for the R0574 fixture; check_ptr_elf.sh and fixture_ptr_elf/ (verify's case; two steps in the chain).
+  tests/r0542_frozen_view.py: R0574_DECLARED, undo_r0574, the EIGHTEENTH LAYER, first to come off (pin 58499c54bc3b951f4926d81ff447ea55b9e40fe90d8fa5acac6de76d2bc2a55e, five hunks, cut against B = 770167b9 by
+    releases/R0574_USB_Mouse_Joystick/tests/host/recut_declared_r0574.sh; it MUST be re-cut with --pin in any commit that edits src/hal/rpi4/CMakeLists.txt). tests/check_cores_default.sh CD1 (the layer) and CD7
+    (AMINDS_USB_PTR exempt, with its reason); check_usbp_structure.sh (a); check_usbh_structure.sh (a); R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh copy the declared directory. check_smp_flip F3 and
+    check_smp_barrier B11 read the layer through the frozen view and pass with no edit.
+  check_usbhid_move.sh: M5 (ten test targets, two variables) and M6 (the if(AMINDS_USB_PTR) block names exactly the four units of MJ-3.8; the three headers of usb_host.h and the two of usb_boot.c by name), three mutants.
+  check_usbh_refusals.sh: R0574-1 fires with its message and names the fix (I8); the pointing configuration configures with banner ' usb-host=on usb-kbd=on usb-ptr=on' (T2); R0568-6 silent with PTR (L6P); 15 of 15.
+  tools/check_rpi4_driver_syntax.sh: usb_ptr.c and the six glue files compiled with AM_CORES_USB_PTR. tools/check_rpi4_boot_image.sh needed no edit (41 PASS; the 2 MiB bound holds at 1,077,956 B).
+
+DATED NOTES (surprises and readings; none changes ratified text; the ratified texts were not edited)
+  S1  MJ-11.1 said "no declared patch" (AM_CORES_USB_PTR begins AM_CORES). TRUE for the C files, FALSE for the board CMakeLists: CD1, F3, B11, (a) of both structure checks failed on the first run, as R0573's did. Fixed where it lives:
+      the eighteenth layer above. The identity script of R0574 (a copy of build_identity_r0573.sh) must clear V.R0574_DECLARED for B as that script clears R0573_DECLARED (line 115).
+  S2  U10 failed on usbh_worker_step in the candidate: adrp x5, 0xb55000 sits in an out-of-line block that ends in an unconditional `b` BACK to the hot code, where its consumers are (the compiler's layout changed by the two new calls). The
+      scanner read the page itself as the address. Amended in resolve() (U10's own window and the K7 resolver): an unconditional backward branch to code before the adrp, not yet read in the scan, is followed once; forward or
+      already-read branches are read as before (the R0568 and R0573 fixtures and ELFs read identically: 19/50 mutants, 23 PASS).
+  S3  MK8d and MK8e are declared {K8} in MJ-5.9 and fail {K1, K8}: usbh_ptr_report and usbh_ptr_hold_poll reach usbh_dead (the stage guard), so a callback that calls either also breaks K1's retained rule "no callback reaches usbh_dead".
+      Declared as {K1, K8} (the correct reading of the unchanged rules); MK8d2 (the callback calls am_mouse_report_feed, no usbh_dead on the way) is the {K8}-alone case.
+  S4  MK1f's named target am_pad_quirk_cpro is not a linked function in the image (the symbol table holds only the const table am_pad_quirk_cpro_desc), so the mutant plants `bl 0 <am_pad_quirk_cpro>` as MK1b plants uart0_putc.
+  S5  K1's "extern functions of usb_kbd.o are exactly the eight entry points" reads, with usb_ptr.o, "the eight and the three helpers of MJ-5.2"; usb_ptr.o's externs are exactly its eight (checked).
+  S6  The shared publisher compiled form (MJ-18.3 (k)): usbh_pub_t returned in x0 (mov w0; orr x0, x0, x1, lsl #32; ret), no memory, no helper call; one stlr, one ldar; usbh_kbd_free no stlr, one ldar; the three are global (T).
+  S7  MJ-18.3 (a),(l): no memset, memcpy or __aarch64_ helper in usb_ptr.o, am_mouse_report.o, am_pad_report.o (K1 over the union); no .rodata, .data or .bss in the three objects (K4); no jump table (K5 flags carried, no br);
+      the signed 64-bit counter compare compiles to `cmp x19, x0; b.pl` (the sign of the difference, as MJ-6.5's form). sizeof figures are C1's.
+  S8  CD7 exempts AMINDS_USB_PTR by name with its reason (the R0573 precedent for AMINDS_USB_KBD).
+  S9  check_den_worker.sh W9-4 FAILS on the default F image itself (the carried F-1): the candidate's rows equal F's.
+
+THE TWO MUTATION RUNNERS (run from the source dir, the declared-directory copy amended for the eighteenth layer; outputs in docs/gate3/at4/)
+  mutate_default_flip.sh (R0543): 76 mutants, 76 killed, 0 survived, rc 0 (the unmutated copy passes CD1-CD7, F1-F10, B1-B19).
+  mutate_smp_bar.sh (R0536): 85 mutants, 84 killed, 1 survived, rc 1: the survivor is M37 (named B12), the ACCEPTED SURVIVOR of R0541 Gate 5 (Francesco, "1 accetto, 2 accetto, 3 registra"; the runner's own comment, lines 267-274:
+  exit 1 with exactly one survivor, M37, and 84 of 85 killed is the expected result). The unmutated copy passes.

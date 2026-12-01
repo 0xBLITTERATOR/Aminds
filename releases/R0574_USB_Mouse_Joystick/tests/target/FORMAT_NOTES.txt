@@ -1,0 +1,30 @@
+R0574 tests/target/FORMAT_NOTES.txt - the line formats read_s3b.py and inject_s3b.py ASSUME (no R0574 image has run; the first capture is the test of the code, the reader and this file)
+=====================================================================================================================================================================================
+The code that prints these lines (src/hal/rpi4/usb_boot.c, main.c) is written AFTER the reader (tests first); it MUST match, or the reader is amended in the same commit with a dated note.
+
+1. The status line (main.c ks_on_status, usb_boot.c usb0_status_field): unchanged up to " usb: st=... x=...", then R0573's " kb: rep=.. short=.. edge=.. fr=.. drop=.. hold=.. idle=a/b/c prot=a/b/c
+   led=a/b/c/d/e mnt=m/u skip=.. kbwr=.. wr=.. rd=..", then, NEW, in this order and with these exact names (spec MJ-12.3, ln_d's " name=value" form):
+     " pt: rep=<> short=<> lost=<> fr=<> floor=<> stat=<> defer=<> drop=<> hold=<> prot=<ok>/<stall>/<fail> mnt=<mount>/<unmount> skip=<> park=<park>/<unpark>/<pdrop>"
+     " pd: rep=<> chg=<> lost=<> drop=<> hold=<> mnt=<mount>/<unmount> unsup=<> named=<> other=<> map=<>"
+   followed by the live tokens as today (aw: ... kbd_present=... wire_rd=...). When the snapshot is torn R0573 prints " kb: -": the reader accepts " kb: - pt: - pd: -" and " kb: -" alone (the line is
+   then skipped by every snapshot identity). A line whose kb token parses but whose pt or pd token does not is also skipped (so a printer that omits pt or pd turns every identity into a skip: the
+   injections would still PASS but the sitting would read "NO-SNAPSHOT": FAIL).
+   The values are PUBLISHED-frame counters (MJ-8.4, MJ-12.2): pt_mount, pt_unmount, pd_mount, pd_unmount, pd_unsup, pd_chg, pt_fr, pt_floor, pt_stat are incremented after the publisher's result.
+2. The USB records (usb0_format_rec): "[USBH] <type> t=<ms> ..." as R0568/R0573 print them. The reader reads: hub (slot=), port (hub=<slot>.<port> ev=connect|disconnect), dev (slot=, parent=<slot>.<port>,
+   vid=0x%04x pid=0x%04x), hid (slot= if=, then rdlen= rdsum= for the LEN kind, or rd=skip|dropped|stall|named [cc=]), gone (slot= reason=), note (what= n=), err, dead, if.
+   NEW kind: "rd=named" (USBH_HID_NAMED) in place of rd=skip, for the Competition Pro at EVERY enumeration, the record printed BEFORE the device's dev record as every hid record is.
+   NEW record rdesc (USBH_REC_RDESC): the spec (MJ-9.1) writes "[USBH] rdesc slot=<n> if=<i> off=<16k> len=<b> hex=<hex>"; the record printer prints " t=<ms>" after the name for every record, so the line is
+   "[USBH] rdesc t=<ms> slot=<n> if=<i> off=<16k> len=<b> hex=<2*min(16,len-off) lower-case hex digits>". THE READER ACCEPTS BOTH (with and without t=). The records of one interface follow its HID LEN
+   record (same slot and if) in k order; at most 16 records an interface.
+   NEW notes: "[USBH] note t=<ms> what=ptt n=<hex or decimal>", what=ptrproto n=<if>, what=ptstage n=<n>; NEW why: "[USBH] dead ... why=ptr".
+3. THE FIRST dev RECORD of the Competition Pro (cold-plug cross-check, MJ-16.3): the reader takes the first dev record whose identity is 0x0079:0x181c OR 0x0738:0x2217 (the same device under either identity,
+   S2b #35); its parent=<slot>.<port> names the hub and the port; the hub's own record is "hub t=<ms> slot=<slot>"; the first "port t=.. hub=<slot>.<port> ev=connect" is compared (> 2,000 ms later than
+   the hub record: INVALID, a hot plug). Reading "the first dev record with vid 0x0079 pid 0x181c" literally would take the replug on another socket as the first record in a boot where the cold enumeration
+   came back as 0x0738 (FP14, FP21) and call a cold boot hot: a deviation from the letter of MJ-16.3, named in the report.
+4. HP3's "the pipe record's last length 9 (the epst record)": the epst record (usb_boot.c USBH_REC_EPST) prints dci, st, enq, n, cc and deq; it prints NO transfer length. The reader reads HP3 as pd_rep > 0
+   and says so; a length field in epst would let it read the 9 (a code change owed to a decision, not made here).
+5. FP11 against FP35 (MJ-16.4 FP11: "pt_defer 0 and pt_hold 0 on the line"): pt_defer counts the PRE-INIT stall too (N-3: > 0 in the first line of every boot) and is cumulative, so it cannot read 0 on a later
+   line. The reader separates them by WHERE the drop appears: on the first status line of the boot = FP35 (the pre-init reserve exceeded); on a later line = FP11 (a group dropped while core 0 was reading).
+6. The swap lines are R0573's unchanged: "[R0479] disk change requested: <name>", "[R0463] storage: loaded <name> bytes=.. sha256=..", "[R0479] inserted: <name> - DSKCHANGE stays low ...",
+   "[R0449 KS] MACHINE TIME REWOUND (reset): ...", "[R0564] menu opened at field N" (the FIRST one ends rule L's windows).
+7. The pad's rows count only the named device: pd_mount >= 2 on boot 1 (the cold mount and the replug on another socket, the sheet's step e) and >= 1 on boot 2; the replug is a step of the sheet.

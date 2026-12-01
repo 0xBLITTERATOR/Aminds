@@ -1,0 +1,123 @@
+== (1) the genuine base: does the test build? ==
+gcc exit 1
+errors: 329 (first 120 lines of the compiler output follow)
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c: In function ‘pipe_where’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:217:111: error: ‘usbh_pipe_t’ has no member named ‘pk’
+  217 |             if (S.s[w].used && S.s[w].p[k].dci != 0u && (kbd ? S.s[w].p[k].kbd == 1u : (pk != 0 && S.s[w].p[k].pk == pk))) {
+      |                                                                                                               ^
+In file included from /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:22:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c: In function ‘ip1_live’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:32: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:44: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                            ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:59: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                           ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:73: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                                         ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:88: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                                                        ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:105: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                                                                         ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:118: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                                                                                      ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:133: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                                                                                                     ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:398:150: note: in expansion of macro ‘PT’
+  398 |     uint32_t sum = KB(KB_FR) + PT(TP_FR) + PT(TP_FLOOR) + PT(TP_STAT) + PT(TP_MOUNT) + PT(TP_UNMOUNT) + PT(TD_CHG) + PT(TD_MOUNT) + PT(TD_UNMOUNT) + PT(TD_UNSUP);
+      |                                                                                                                                                      ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:71:38: note: in definition of macro ‘CHK’
+   71 | #define CHK(c, ...) chk((c) ? 1 : 0, __VA_ARGS__)
+      |                                      ^~~~~~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:400:9: note: in expansion of macro ‘PT’
+  400 |         PT(TP_FR), PT(TP_FLOOR), PT(TP_STAT), PT(TP_MOUNT), PT(TP_UNMOUNT), PT(TD_CHG), PT(TD_MOUNT), PT(TD_UNMOUNT), PT(TD_UNSUP));
+      |         ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:71:38: note: in definition of macro ‘CHK’
+   71 | #define CHK(c, ...) chk((c) ? 1 : 0, __VA_ARGS__)
+      |                                      ^~~~~~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:400:20: note: in expansion of macro ‘PT’
+  400 |         PT(TP_FR), PT(TP_FLOOR), PT(TP_STAT), PT(TP_MOUNT), PT(TP_UNMOUNT), PT(TD_CHG), PT(TD_MOUNT), PT(TD_UNMOUNT), PT(TD_UNSUP));
+      |                    ^~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:14:24: error: ‘usbh_state_t’ has no member named ‘ptr’
+   14 | #define PTS (usbh_state.ptr)
+      |                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c:71:38: note: in definition of macro ‘CHK’
+   71 | #define CHK(c, ...) chk((c) ? 1 : 0, __VA_ARGS__)
+      |                                      ^~~~~~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/usbp_iface.h:17:16: note: in expansion of macro ‘PTS’
+   17 | #define PT(i) (PTS.pt[(i)])                 /* the LIVE counters, indices of MJ-12.2 (the snapshot is usb_cells_t.stat.pt[], same indices) */
+      |                ^~~

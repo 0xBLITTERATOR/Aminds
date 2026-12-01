@@ -1,0 +1,87 @@
+R0574 Gate 3: THE MUTANTS, RUN 2 (tests/host/mutate_usbptr.sh; run at 53acc8f2 plus the working tree's tests, then the commit that follows this record)
+=========================================================================================================================================================
+Run 1 (mutants_run1.txt): 114 mutants, 92 KILLED, 18 survivors, 4 vacuous (P18, P27, Q02, Q52: a mutant that does not compile kills nothing; the four were repaired in the script). Run 2 re-runs the 22
+survivors and vacuous ones, plus two mutants added after run 1 (Q57, Q58: the pairs of twin guards that Q10, Q20 and Q21 showed redundant), with the tests STRENGTHENED:
+  - usbp_scn_a.inc scn_pad_named: S.ndrop == 0 (MJ-7.2: the named device is not added to the learned list)                                   kills P14c;
+  - usbp_scn_b.inc arm_pad_7, arm_mouse_12 (the arm test per kind at free 7 and 12)                                                              kills P05;
+  - park_two_ifs (two mouse interfaces: the second's report finds the slot occupied, pt_lost 1, the press fed once) and park_resume_same_step     kill P36, P38;
+  - arm_e16_mouse, arm_e16_pad (the pipe mounted with the ring pre-filled, core 0 not reading: held at the kind's need), arm_epreset_mouse        kill Q48, Q47;
+  - arm_missed_mouse and, for it, a Missed Service Error (CC_MISSED, once) in R0574's own copy of the fake xHCI and device (fake_p.h, fake_dev_p.c, fake_xhc_p.c: int_miss_kind, int_miss_ms)  kills Q46,
+    which R0573 could only argue (its M38 and M39: "the fake models no Missed Service event: the WEAKEST argument");
+  - the script: Q02 and Q52 and P18, P27 made compilable; Q57 and Q58 added; the scratch tree's files touched after the archive (a reused build directory kept the objects of the last mutant of the
+    previous run: found when run 2b's baseline failed, fixed, the baseline then PASS).
+Run 2 output (24 mutants), then run 2b (Q46 alone, after the fake gained the Missed Service Error; its first attempt, before the second of the two places in the fake was patched, SURVIVED and is not shown:
+the err record in the transcript read cc=4, not 23, which is how the omission was found):
+
+=== mutate_usbptr.sh: scratch tree /home/francesco/aminds-build/r0574-scratch-c2b/tree (53acc8f2 + the working tree's R0574 and R0573 tests/), host build /home/francesco/aminds-build/r0574-scratch-c2b/hb ===
+  baseline host   PASS
+  P05   KILLED by r0574_ptr   [the arm test's kind table swapped]
+        all killers: r0574_ptr
+  P14c  KILLED by r0574_ptr   [the named device added to the learned list]
+        all killers: r0574_ptr
+  P18   KILLED by r0574_ptr   [a non-named 3/0/0 interface classified as a pad pipe (a frame for it)]
+        all killers: r0574_ptr, r0574_kbd_r
+  P24a  SURVIVED  [the mouse copy bound 8 removed]
+  P24b  SURVIVED  [the pad copy bound 64 removed]
+  P27   KILLED by r0574_wire   [a unit callback pointer replaced by a non-glue function (K3)]
+        all killers: r0574_wire, r0574_cells, r0574_ptr, r0574_ptr_tags
+  P35b  SURVIVED  [the mouse pipe armed while the slot is occupied (usbh_ptr_hold_poll)]
+  P36   KILLED by r0574_ptr   [the slot overwritten by a second report (no occupied test)]
+        all killers: r0574_ptr
+  P38   KILLED by r0574_ptr   [the slot fed from usbh_ptr_report]
+        all killers: r0574_ptr
+  P39b  SURVIVED  [the tick called without the second S.phase test after hold_poll (N-1)]
+  Q02   KILLED by r0574_ptr   [usbh_ptr_finish: the stage guard never called]
+        all killers: r0574_ptr
+  Q05   SURVIVED  [usbh_ptr_feed: pt_drop not counted]
+  Q07   SURVIVED  [the pad's pd_drop not counted at a change]
+  Q10   SURVIVED  [the pad's pad_sw_last not reset at mount]
+  Q20   SURVIVED  [the mouse unit not initialised at mount]
+  Q21   SURVIVED  [the mouse unit not initialised at unmount]
+  Q32   SURVIVED  [usbh_ptr_arm_ok: the held flag not cleared when room returns]
+  Q33   SURVIVED  [usbh_kbd_hold_poll arms a mouse or pad pipe by the keyboard's need (the pk continue removed)]
+  Q46   SURVIVED  [the CC_MISSED arm without usbh_ptr_arm_ok]
+  Q47   KILLED by r0574_ptr   [the J_EPRESET re-arm without usbh_ptr_arm_ok]
+        all killers: r0574_ptr
+  Q48   KILLED by r0574_ptr   [E16: the arm without usbh_ptr_arm_ok]
+        all killers: r0574_ptr
+  Q52   SURVIVED  [core 0: the pad table's state always 1]
+  Q57   KILLED by r0574_wire   [the mouse unit initialised neither at mount nor at unmount (Q20 and Q21 together)]
+        all killers: r0574_wire, r0574_ptr
+  Q58   KILLED by r0574_wire   [the pad's last switch word reset neither at mount nor at unmount (Q10 and its twin together)]
+        all killers: r0574_wire, r0574_ptr
+mutants run: 24; killed: 11/24; survivors: ['P24a', 'P24b', 'P35b', 'P39b', 'Q05', 'Q07', 'Q10', 'Q20', 'Q21', 'Q32', 'Q33', 'Q46', 'Q52']; elf-pending: none; vacuous: none
+
+--- run 2b ---
+=== mutate_usbptr.sh: scratch tree /home/francesco/aminds-build/r0574-scratch-c2b/tree (53acc8f2 + the working tree's R0574 and R0573 tests/), host build /home/francesco/aminds-build/r0574-scratch-c2b/hb ===
+  baseline host   PASS
+  Q46   KILLED by r0574_ptr   [the CC_MISSED arm without usbh_ptr_arm_ok]
+        all killers: r0574_ptr
+mutants run: 1; killed: 1/1; survivors: none; elf-pending: none; vacuous: none
+
+TALLY (116 mutants: the 114 of run 1 and Q57, Q58): KILLED 104 (92 of run 1; P18, P27, Q02 repaired and killed; P05, P14c, P36, P38, Q46, Q47, Q48 killed after the strengthenings; Q57, Q58),
+ARGUED 12 (below), VACUOUS 0.
+THE 12 ARGUED SURVIVORS (each equivalent or unreachable in every state the host can reach and the board can; none argued where a test could be written):
+  P24a  the mouse copy bound 8 removed (n = len): the converter reads at most 5 bytes of a report (am_mouse_report.c), so the frames are the same for len 8..64; the array is 64 bytes and len is the pipe's
+        wMaxPacketSize, at most 64 for every device the glue drives (a boot mouse is low or full speed; the named pad is full speed, mps 64). The bound is a defensive clamp that matters only for a
+        high-speed interrupt endpoint (mps up to 1024), which the host's fake does not model and which neither driven device is. UNREACHABLE.
+  P24b  the pad copy bound 64 removed: the same argument (the named pad's mps is 64; the unit reads the fields up to byte 8). UNREACHABLE.
+  P35b  the mouse pipe armed while the slot is occupied, in usbh_ptr_hold_poll: the feed of the slot is the first thing hold_poll does; when it runs, pend_len != 0 afterwards only if free < 15, and then the
+        free test of the same condition refuses; the pend_len test is a redundant second guard (the real one is usbh_ptr_arm_ok's, P35a, KILLED). EQUIVALENT.
+  P39b  the tick without the second S.phase test after hold_poll (N-1): after usbh_ptr_dead every mouse and pad pipe is unmounted, so the tick finds am_hid_mount_count == 0 and returns; the spec says so
+        itself ("harmless, the text does not rely on that"). EQUIVALENT (the DEAD inside hold_poll's guard has no seam; R0574's INTERFACE_NOTES_B.txt declared it argued).
+  Q05   usbh_ptr_feed: pt_drop not counted: a report group is fed only after the room test (free >= 15 against a worst group of 15), so the publisher cannot drop it (single producer: core 0 only advances rd).
+        UNREACHABLE (the edge groups, the only ones that can drop, are counted by the mount, unmount and DEAD paths, killed by edge_drop, pre_e, pre_f).
+  Q07   the pad's pd_drop not counted at a change: a SW_STATE frame is sent after the room test (free >= 5): the same. UNREACHABLE.
+  Q10   the pad's pad_sw_last not reset at mount: the unmount resets it too, and a mount always follows an unmount or the init (0): EQUIVALENT alone; the PAIR (Q58: neither at mount nor at unmount) is KILLED by
+        pad_replug.
+  Q20   the mouse unit not initialised at mount: the unmount and the init do it: EQUIVALENT alone; the pair Q57 is KILLED by mouse_replug.
+  Q21   the mouse unit not initialised at unmount: the mount does it: EQUIVALENT alone; the pair Q57 as above.
+  Q32   usbh_ptr_arm_ok: the held flag not cleared when room returns: the arm sites are reached for a pipe only after a completion or at E16, and a held pipe has no TD, so no completion; hold_poll clears the
+        flag itself before arming (Q30 KILLED). UNREACHABLE (R0573's M57 is argued the same way).
+  Q33   usbh_kbd_hold_poll arms a pointing pipe by the keyboard's need (the pk continue removed): in the one step in which core 0 resumes, the keyboard's hold poll (which runs first) arms the held pointing pipe
+        when free >= 100, and usbh_ptr_hold_poll arms it at its own need otherwise; the parked report is fed by usbh_ptr_hold_poll later in the SAME step, before any completion is processed, so the
+        order of the two arms is invisible. ORDER-ONLY.
+  Q52   core 0's pad table: ptt.state always 1: usb0's walk of the project's own 123-byte descriptor succeeds on the host, so state 2 never occurs there; core 3's reading of state 2 is tested through the
+        fake's prestart (ptt_mode 4, pad_refused, ptt_*). Only a defect of the build (a changed stored descriptor) reaches it; T-PTT's walk test would then fail first. EQUIVALENT on the host.
+THE RUNNER exits 1 while an argued survivor lives; it is registered DISABLED if added to ctest (R0573's, R0568's and R0572's are); it needs an allowlist before it is enabled.

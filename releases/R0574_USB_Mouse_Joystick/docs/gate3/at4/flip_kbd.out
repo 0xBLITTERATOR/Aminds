@@ -1,0 +1,14 @@
+=== R0546 check_flip_worker.sh: F1-F10 on /home/francesco/aminds-build/r0574-scratch-c2a/kbd/aminds_rpi4_boot.elf (kind cores) ===
+== flip worker: 2 functions reachable from smp_flip_worker_main (1788 instructions): fw_mbox_call, smp_flip_worker_main
+  [PASS] F1 system registers: cntpct_el0, cntfrq_el0 reads only; no msr
+  [PASS] F2 no svc hvc smc sev sevl wfi wfe (range and assembly)
+  [PASS] F3 no br, no blr
+  [PASS] F4 branch targets in {smp_flip_worker_main, fw_mbox_call}
+  [PASS] F5 peripheral window: only the three mailbox addresses, only in fw_mbox_call
+  [PASS] F6 cache maintenance: dc civac only, only in fw_mbox_call
+  [PASS] F7 no exclusive pair, no LSE (range, assembly); the image census by kind
+  [PASS] F8 the assembly's form: one bl, no wfe, the descriptor reloaded and tested
+  [PASS] F9 the sources: include set, names, mrs/msr text, always_inline helpers, fw_mbox_call noinline
+  [PASS] F10 data addresses: only fw_mbox, fw_hist; fw_mbox in whole 64-byte lines
+  [PASS] stack: the static chain from smp_flip_worker_main is 688 bytes (bound 2048, ADR-0084 D1.4); deepest path smp_flip_worker_main
+  [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
