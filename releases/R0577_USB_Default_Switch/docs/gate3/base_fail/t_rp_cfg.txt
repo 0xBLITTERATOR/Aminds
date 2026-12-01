@@ -1,0 +1,4 @@
+=== R0577 check_rp_identity.sh: the RP2040 image (-DAMINDS_USB_HOST=OFF, name r0575-f) against kernel8-r0575-shipped.img (DS-4.1..4.3) ===
+  [PASS] (a): the configure with -DAMINDS_USB_HOST=OFF carries no USB witness and 'R0572 ext drives: ON', 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON'; banner [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf]
+check_rp_identity --cfg: PASS
+rc=0

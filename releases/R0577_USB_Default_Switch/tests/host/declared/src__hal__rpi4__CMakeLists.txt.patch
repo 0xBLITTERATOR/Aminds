@@ -1,0 +1,114 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index 68d376a..d1d7537 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -329,36 +329,62 @@ option(AMINDS_DISK_MENU "R0564 (ADR-0086): the F12 disk menu - the menu unit and
+ # Refusals R0567-1..5 are below R0564's.
+ option(AMINDS_USB_PROBE "R0567 (ADR-0089): the USB board probe - on core 0 at initialisation, the BCM2711 PCIe root complex, the VL805 notify, the xHCI registers and one command round trip, every result printed as [USBP] lines; research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
+ # R0568 (ADR-0090 D2 with Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24, "a: ratifico (Recommended)"; spec revision 5, 2): the USB host
+-# on core 3. OFF by default and never set ON by any computed default; with it OFF every image is what it was, byte for byte
+-# (releases/R0568_USB_Enumeration/tests/host/build_identity_r0568.sh). Refusals R0568-1..6 are below R0567's.
+-option(AMINDS_USB_HOST "R0568 (ADR-0090): the USB host on core 3 - core 0 brings up PCIe and the VL805 at initialisation, core 3 runs the xHCI, the internal hub and enumeration, polled on its own event stream; no device is passed to the guest (P4); research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
++# on core 3. Refusals R0568-1..6 are below R0567's.
++# R0577 (ADR-0090 Amendment A6.1, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md DS-3.1..3.4) - THE SHIPPED IMAGE SWITCHES TO USB: the four USB options take a
++# default COMPUTED ONCE, at the option's first configure, as every default above. `_aminds_usb_default` (the predicate S) is ON iff the drives' thirteen terms below hold with AMINDS_FLIP_CORE and
++# AMINDS_FLIP_CUT (their effective values) after the layout, and AMINDS_BOARD_HASH, AMINDS_CORE0_PROBE and AMINDS_USB_PROBE are OFF: the shipped configuration only. Every other image (the hash images,
++# the probes, K, the pre-flip image C, the M image without the cut, the calibration, bench, research and no-ROM images) computes OFF and is what it was. -DAMINDS_USB_HOST=OFF is the RP2040 image (the
++# chain below turns the keyboard, the mouse and the pads OFF with it). A typed OFF of a feature of the shipped configuration (-DAMINDS_DISK_MENU=OFF, -DAMINDS_EXT_DRIVES=OFF) keeps the USB host: its
++# UART form adds -DAMINDS_USB_HOST=OFF. A BUILD DIRECTORY CONFIGURED BEFORE P6 keeps AMINDS_USB_HOST=OFF in its cache and keeps building the RP2040 image: use a fresh, named directory.
++set(_aminds_usb_default OFF)
++if(AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default" AND AMINDS_FLIP_CORE AND AMINDS_FLIP_CUT AND NOT AMINDS_FLIP_CAL
++   AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
++   AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT AND NOT AMINDS_NO_MUSIC
++   AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_BOARD_HASH AND NOT AMINDS_CORE0_PROBE AND NOT AMINDS_USB_PROBE)
++    set(_aminds_usb_default ON)
++endif()
++option(AMINDS_USB_HOST "R0568 (ADR-0090): the USB host on core 3 - core 0 brings up PCIe and the VL805 at initialisation, core 3 runs the xHCI, the internal hub and enumeration, polled on its own event stream; default ON for the shipped configuration since R0577 (ADR-0090 A6.1); needs AMINDS_FLIP_CORE (or the cores hash image, A6.2) and AMINDS_KICKSTART_ROM; -DAMINDS_USB_HOST=OFF = the RP2040 image" ${_aminds_usb_default})
+ # R0573 (ADR-0093, RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; spec KB-3): the USB keyboard - the virtual keyboard MCU on core 3 (the six portable units) and the virtual wire to core 0's drain,
+-# in place of the UART path (one input source per image, ADR-0034 A2/A5); needs AMINDS_USB_HOST; OFF = byte-identical images (T-ID).
+-option(AMINDS_USB_KBD "R0573 (ADR-0093): the USB keyboard on core 3 and the virtual wire to core 0 (research image until P6; needs AMINDS_USB_HOST; OFF = byte-identical images)" OFF)
++# in place of the UART path (one input source per image, ADR-0034 A2/A5); needs AMINDS_USB_HOST. [R0577 (ADR-0090 A6.1, DS-3.3): its default is computed, ON iff S and the effective AMINDS_USB_HOST.]
++set(_aminds_usb_kbd_default OFF)
++if(_aminds_usb_default AND AMINDS_USB_HOST)
++    set(_aminds_usb_kbd_default ON)
++endif()
++option(AMINDS_USB_KBD "R0573 (ADR-0093): the USB keyboard on core 3 and the virtual wire to core 0 (needs AMINDS_USB_HOST; default ON with the host's computed default since R0577, ADR-0090 A6.1)" ${_aminds_usb_kbd_default})
+ # R0574 (ADR-0090 Amendment A4, ADR-0093 Amendment A1, RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; N-3 2026-11-29; spec MJ-3): the USB mouse and joystick - the pointing and switch halves of the virtual
+-# MCU on core 3 (the converter and the pad decoder) on R0573's virtual wire; needs AMINDS_USB_KBD (and so AMINDS_USB_HOST); OFF = byte-identical images (T-ID).
+-option(AMINDS_USB_PTR "R0574 (ADR-0090 A4, ADR-0093 A1): the USB mouse and the Competition Pro joystick on core 3 and the virtual wire (research image until P6; needs AMINDS_USB_KBD; OFF = byte-identical images)" OFF)
++# MCU on core 3 (the converter and the pad decoder) on R0573's virtual wire; needs AMINDS_USB_KBD (and so AMINDS_USB_HOST). [R0577 (ADR-0090 A6.1, DS-3.3): its default is computed, ON iff S and the effective
++# AMINDS_USB_KBD.]
++set(_aminds_usb_ptr_default OFF)
++if(_aminds_usb_default AND AMINDS_USB_KBD)
++    set(_aminds_usb_ptr_default ON)
++endif()
++option(AMINDS_USB_PTR "R0574 (ADR-0090 A4, ADR-0093 A1): the USB mouse and the Competition Pro joystick on core 3 and the virtual wire (needs AMINDS_USB_KBD; default ON with the keyboard's computed default since R0577, ADR-0090 A6.1)" ${_aminds_usb_ptr_default})
+ # R0576 (ADR-0090 Amendment A5, ADR-0093 Amendment A2, RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; spec OP-3): every standard USB HID joystick and gamepad - the report descriptor
+ # selected on core 3 (am_hid_select, Pi-only) and walked by the shared walk into a pad slot, several pads OR-summed onto the one switch word; a SEPARATE option so that R0574's candidate stays
+-# reproducible byte for byte (OP-3.3); needs AMINDS_USB_PTR; OFF = byte-identical images (T-ID).
+-option(AMINDS_USB_PAD "R0576 (ADR-0090 A5, ADR-0093 A2): every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (research image until P6; needs AMINDS_USB_PTR; OFF = byte-identical images)" OFF)
++# reproducible byte for byte (OP-3.3); needs AMINDS_USB_PTR. [R0577 (ADR-0090 A6.1, DS-3.3): its default is computed, ON iff S and the effective AMINDS_USB_PTR.]
++set(_aminds_usb_pad_default OFF)
++if(_aminds_usb_default AND AMINDS_USB_PTR)
++    set(_aminds_usb_pad_default ON)
++endif()
++option(AMINDS_USB_PAD "R0576 (ADR-0090 A5, ADR-0093 A2): every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (needs AMINDS_USB_PTR; default ON with the pointing option's computed default since R0577, ADR-0090 A6.1)" ${_aminds_usb_pad_default})
+ option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
+ # R0572 (ADR-0091 Amendment A1.2, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; spec 9.1; his R0570 M1 b and the Roadmap's P3 row "the shipped image
+-# switched"): THE COMPUTED DEFAULT OF AMINDS_EXT_DRIVES, ON where SMP_CORES's own research and bench deny terms (above) leave it on, plus AMINDS_USB_HOST (the
+-# host is refused with the drives until an image carrying both is planned, R-XD-USBXD), and nothing else: the shipped image F and the board-hash image H carry the
+-# drives; the calibration image, every research or bench image and the USB-host image do not. AMINDS_SMP is NOT a term (AM_EXT_DRIVES and AM_CORES are independent,
++# switched"): THE COMPUTED DEFAULT OF AMINDS_EXT_DRIVES, ON where SMP_CORES's own research and bench deny terms (above) leave it on, and nothing else: the shipped
++# image F and the board-hash image H carry the drives; the calibration image and every research or bench image do not. [R0577 (ADR-0091 Amendment A2, RATIFIED by
++# Francesco 2026-12-01): the fourteenth term, NOT AMINDS_USB_HOST, is gone with R0572-1 - the shipped image is the pair, the USB host with the drives (A2.1, A2.2).]
++# AMINDS_SMP is NOT a term (AM_EXT_DRIVES and AM_CORES are independent,
+ # ADR-0091 D3.3); AMINDS_BOARD_HASH is NOT a deny term (the acceptance's DF1 row needs H with the drives); AMINDS_CORE0_PROBE and AMINDS_USB_PROBE are not deny terms
+ # (their images are the shipped configuration plus the probe). Computed ONCE, at the option's first configure: a build directory keeps the value it first computed, so
+ # every image of the sitting is built in a fresh, named directory. DECLARED ABOVE THE FREEZE OF `_img_cfg` (the add_compile_definitions below), as the comment there
+-# warns. -DAMINDS_EXT_DRIVES=OFF is today's image, byte for byte (releases/R0572_External_Drives_Menu/tests/target/build_shipped_r0572_off.sh).
++# warns. -DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF is the UART image without the drives (ADR-0091 A2.3).
+ set(_aminds_xd_default OFF)
+ if(AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default" AND NOT AMINDS_FLIP_CAL
+    AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
+    AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT AND NOT AMINDS_NO_MUSIC
+-   AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_USB_HOST)
++   AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE)
+     set(_aminds_xd_default ON)
+ endif()
+-option(AMINDS_EXT_DRIVES "R0570 (ADR-0091 D3.4), default computed since R0572 (ADR-0091 A1.2): DF1-DF3 as machine profiles in the machine, the F12 menu's tabs and the drive light (AM_EXT_DRIVES on every unit); ON for the shipped configuration, OFF = today's image byte for byte" ${_aminds_xd_default})
++option(AMINDS_EXT_DRIVES "R0570 (ADR-0091 D3.4), default computed since R0572 (ADR-0091 A1.2): DF1-DF3 as machine profiles in the machine, the F12 menu's tabs and the drive light (AM_EXT_DRIVES on every unit); ON for the shipped configuration, OFF = the image without the drives (with -DAMINDS_USB_HOST=OFF, the UART one: ADR-0091 A2.3)" ${_aminds_xd_default})
+ 
+ # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
+ # 2026-10-02 sitting (release document: every resync waited a whole period,
+@@ -889,22 +915,22 @@ message(STATUS "R0572 ext drives: ${AMINDS_EXT_DRIVES}")   # the build scripts'
+ # refused AMINDS_EXT_DRIVES=ON with AMINDS_DISK_MENU=ON until P3 (R0571-1). [R0572 (ADR-0086 A3, ADR-0091 A1.2, RATIFIED by Francesco 2026-11-25; spec 9.2):
+ # LIFTED - the menu has its tabs and its row "in DF<k>". The reverse is allowed (the external drives without the menu: R0571's hotloop script builds it).
+ # Added, R0572-1: the external drives with the USB host are refused until an image carrying both is planned (R-XD-USBXD, ADR-0086 A3.11): the host is a
+-# deny term of the computed default, so the pair happens only when both are typed.]
+-if(AMINDS_EXT_DRIVES AND AMINDS_USB_HOST)                                            # R0572-1
+-    message(FATAL_ERROR "R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=ON is refused until an image carrying both is planned (ADR-0086 A3.11, R-XD-USBXD) - type -DAMINDS_EXT_DRIVES=OFF or -DAMINDS_USB_HOST=OFF.")
+-endif()
+-# R0568 (ADR-0090 D2.2; spec 2): the USB host's refusals, each saying what to type, then its one definition and the configure witness
++# deny term of the computed default, so the pair happens only when both are typed.] [R0577 (ADR-0091 Amendment A2.2, ADR-0086 Amendment A6, RATIFIED by Francesco 2026-12-01):
++# R0572-1 is DELETED - the pair is the shipped image; no combination is refused for being a pair.]
++# R0568 (ADR-0090 D2.2; spec 2): the USB host's refusals, each saying what to type, then its one definition and the configure witness. [R0577 (ADR-0090 Amendment A6.2, RATIFIED by Francesco
++# 2026-12-01; DS-5.2, DS-5.3): R0568-2 admits the cores hash image H (AMINDS_BOARD_HASH with AMINDS_SMP_CORES) without the flip core; R0568-4 admits the host in H with the wire (AMINDS_USB_KBD) and
++# without the forced wait - the image H+U the board Oracle reads; the hash image without the cores, the host-only hash image and W with the host stay refused.]
+ if(AMINDS_USB_HOST AND AMINDS_USB_PROBE)                                             # R0568-1
+     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB instrument per image; both take the init slot after the secondary release (ADR-0090 D2.2). Type -DAMINDS_USB_PROBE=OFF.")
+ endif()
+-if(AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE)                                         # R0568-2
+-    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the shipped configuration plus the host, and core 3's branch follows core 2's (ADR-0090 D2.2, D4 U1). Type -DAMINDS_FLIP_CORE=ON (or leave it out).")
++if(AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMINDS_SMP_CORES))   # R0568-2 (R0577: widened for the cores hash image, ADR-0090 A6.2)
++    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or AMINDS_BOARD_HASH=ON with AMINDS_SMP_CORES=ON (the cores hash image, ADR-0090 A6) - the host runs on core 3 of the shipped configuration or of the cores hash image (ADR-0090 D2.2, A6.2). Type -DAMINDS_FLIP_CORE=ON (or leave it out), or -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON.")
+ endif()
+ if(AMINDS_USB_HOST AND NOT AMINDS_KICKSTART_ROM)                                     # R0568-3
+     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM - the machine runs beside the host, so the same boot reads it undisturbed (ADR-0090 D2.2). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
+ endif()
+-if(AMINDS_USB_HOST AND AMINDS_BOARD_HASH)                                            # R0568-4
+-    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused - the hash image must not be perturbed (ADR-0090 D2.2). Type -DAMINDS_BOARD_HASH=OFF.")
++if(AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND (NOT AMINDS_USB_KBD OR AMINDS_CORES_FORCE_WAIT))   # R0568-4 (R0577: lifted for H with the wire, not for W, ADR-0090 A6.2)
++    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H with the wire, AMINDS_USB_KBD=ON, and without the forced wait, AMINDS_CORES_FORCE_WAIT=OFF - ADR-0090 A6 (ADR-0090 D2.2, A6.2). Type -DAMINDS_BOARD_HASH=OFF, or -DAMINDS_USB_KBD=ON -DAMINDS_CORES_FORCE_WAIT=OFF.")
+ endif()
+ if(AMINDS_USB_HOST AND AMINDS_CORES_K)                                               # R0568-5
+     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORES_K=OFF.")

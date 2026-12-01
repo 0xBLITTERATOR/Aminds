@@ -18,6 +18,14 @@
 #   option (USB_HOST + USB_KBD + CORE0_PROBE configures, on the real file and on the scratch copy) and I6 above is the same configuration WITHOUT it, firing; I4K R0568-4 still fires with
 #   USB_KBD (the board-hash image carries no wire at R0573, KB-3.4); I72 R0572-1 (EXT_DRIVES explicit with USB_HOST) fires with its own message. R0568-1, -2, -3, -5 are I1, I2, I3, I5, unchanged.
 #   The scratch copy now keeps R0572's and R0573's refusals beside R0568's (it demotes the rest).
+# [AMENDED BY NAME at R0577's Gate 3, 2026-12-01 (ADR-0090 Amendment A6, ADR-0091 Amendment A2, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; spec usb_default_switch.md section 7 item 4,
+#  DS-3.3, DS-5.2, DS-5.3): the four USB options now take a computed default (ON with the shipped configuration, the chain HOST -> KBD -> PTR -> PAD) and the drives are no longer denied by the host, so each row
+#  re-spells what it typed to keep its meaning: T0 types -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF (the host alone, drive-less, as at R0568), T1 -DAMINDS_USB_PTR=OFF -DAMINDS_EXT_DRIVES=OFF, T2
+#  -DAMINDS_USB_PAD=OFF -DAMINDS_EXT_DRIVES=OFF, T3 -DAMINDS_EXT_DRIVES=OFF, so each banner reads as before; R7 and I7 type -DAMINDS_USB_HOST=OFF with -DAMINDS_USB_KBD=ON, I8 -DAMINDS_USB_KBD=OFF with
+#  -DAMINDS_USB_PTR=ON, I9 -DAMINDS_USB_PTR=OFF with -DAMINDS_USB_PAD=ON (the parent typed OFF, the dependent typed ON: each fires with its own message, unchanged). I4 (the hash image with the host and NO
+#  keyboard) fires as before under R0568-4's new condition (ADR-0090 A6.2). I4K's assertion changes with the ratified rule: R0568-4 is now SILENT for the cores hash image H with the wire (H + HOST + KBD, no flip core,
+#  configures on the real file) and FIRES for W with the wire (the forced wait), with its own message. I72 (R0572-1) is RETIRED: the refusal is deleted (ADR-0091 A2.2); R0577's own rows
+#  (releases/R0577_USB_Default_Switch/tests/host/check_hu_refusals.sh, T-HU-REFUSALS) replace it. "17 of 17" in all. Every other row is unchanged. The text above is kept.]
 # Usage: bash check_usbh_refusals.sh [<repo root>]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="${1:-$(cd "${HERE}/../../../.." && pwd)}"
@@ -53,7 +61,7 @@ first_err() { grep -A2 'CMake Error' "$1" | grep -m1 -oE 'R0[0-9]{3}: [^.]*' | c
 REAL="${ROOT}/src/hal/rpi4"; COPY="${X}/copy/src/hal/rpi4"
 P=(-DAMINDS_IMAGE_NAME=r0568-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=ON)
 # T0
-cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=${ROM}"
+cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: the host alone, drive-less, as at R0568]
 if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0568-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf\]" "${X}/t0.log" && grep -qF "R0568 usb host: ON" "${X}/t0.log"; then
     echo "  [PASS] T0 the USB-host configuration configures (R0568 usb host: ON); its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T0 the USB-host configuration does not configure as required ($(first_err "${X}/t0.log"))"; FAIL=1; fi
@@ -83,13 +91,13 @@ done
 # ---- R0573's rows (KB-12.7)
 PK=(-DAMINDS_IMAGE_NAME=r0573-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf)
 KA=(-DAMINDS_KICKSTART_ROM=${ROM})
-cfg t1 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
+cfg t1 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
 if [ "$(cat "${X}/t1.rc")" = 0 ] && grep -qF "R0573 usb kbd: ON" "${X}/t1.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf\]" "${X}/t1.log"; then
     echo "  [PASS] T1 the keyboard configuration (USB_HOST + USB_KBD) configures (R0573 usb kbd: ON); its banner reads '... disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T1 the keyboard configuration does not configure as required ($(first_err "${X}/t1.log"))"; FAIL=1; fi
-cfg r7 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_KBD=ON
+cfg r7 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=OFF -DAMINDS_USB_KBD=ON   # [R0577, 2026-12-01: the host defaults ON now, so it is typed OFF]
 [ "$(cat "${X}/r7.rc")" != 0 ] && grep -q 'CMake Error' "${X}/r7.log" && echo "  [INFO] R7 real file: USB_KBD without USB_HOST is refused, by '$(first_err "${X}/r7.log")'" || { echo "  [FAIL] R7 real file: USB_KBD without USB_HOST configures"; FAIL=1; }
-cfg i7 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_KBD=ON
+cfg i7 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=OFF -DAMINDS_USB_KBD=ON   # [R0577, 2026-12-01: the parent typed OFF]
 got="$(grep -A3 'CMake Error' "${X}/i7.log" | tr '\n' ' ' | sed 's/  */ /g')"
 if [ "$(cat "${X}/i7.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON" && [ "$(grep -c 'CMake Error' "${X}/i7.log")" = 1 ]; then
     echo "  [PASS] I7 R0573-1 fires with its own message: 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON ...'"
@@ -99,23 +107,23 @@ cfg l6c "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
 if [ "$(cat "${X}/l6r.rc")" = 0 ] && ! grep -q 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE' "${X}/l6r.log" "${X}/l6c.log"; then
     echo "  [PASS] L6 R0568-6 is silent with the option: USB_HOST + USB_KBD + CORE0_PROBE configures (the same without USB_KBD is I6, refused)"
 else echo "  [FAIL] L6 R0568-6 is not silent with the option (real rc $(cat "${X}/l6r.rc"): $(first_err "${X}/l6r.log"); copy: $(first_err "${X}/l6c.log"))"; FAIL=1; fi
-cfg i4k "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON
+# [R0577, 2026-12-01 (ADR-0090 A6.2, DS-5.3): I4K's assertion changes with the ratified rule - R0568-4 is SILENT for the cores hash image H with the wire (H + HOST + KBD, no flip core: configures on the REAL
+#  file) and FIRES for W with the wire (-DAMINDS_CORES_FORCE_WAIT=ON), with its own message, on the scratch copy. Was: "R0568-4 still fires with USB_KBD (the board-hash image carries no wire at R0573)".]
+cfg i4kh "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
+cfg i4k "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
 got="$(grep -A3 'CMake Error' "${X}/i4k.log" | tr '\n' ' ' | sed 's/  */ /g')"
-if [ "$(cat "${X}/i4k.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused" && [ "$(grep -c 'CMake Error' "${X}/i4k.log")" = 1 ]; then
-    echo "  [PASS] I4K R0568-4 still fires with USB_KBD (the board-hash image carries no wire at R0573)"
-else echo "  [FAIL] I4K R0568-4 does not fire with USB_KBD (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
-cfg i72 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_EXT_DRIVES=ON
-got="$(grep -A3 'CMake Error' "${X}/i72.log" | tr '\n' ' ' | sed 's/  */ /g')"
-if [ "$(cat "${X}/i72.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=ON is refused" && [ "$(grep -c 'CMake Error' "${X}/i72.log")" = 1 ]; then
-    echo "  [PASS] I72 R0572-1 fires with its own message (unchanged)"
-else echo "  [FAIL] I72 R0572-1 does not fire with its message (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
+if [ "$(cat "${X}/i4kh.rc")" = 0 ] && ! grep -q 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH' "${X}/i4kh.log" && grep -qF "R0573 usb kbd: ON" "${X}/i4kh.log" \
+   && [ "$(cat "${X}/i4k.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H with the wire" && [ "$(grep -c 'CMake Error' "${X}/i4k.log")" = 1 ]; then
+    echo "  [PASS] I4K R0568-4 is silent for H with the wire (H + HOST + KBD configures) and fires for W with the wire, with its own message (ADR-0090 A6.2)"
+else echo "  [FAIL] I4K R0568-4 under A6.2: H with the wire rc $(cat "${X}/i4kh.rc") ($(first_err "${X}/i4kh.log")); W with the wire rc $(cat "${X}/i4k.rc") (got: $(printf '%s' "${got}" | cut -c1-160))"; FAIL=1; fi
+# [R0577, 2026-12-01 (ADR-0091 A2.2): row I72 (R0572-1, EXT_DRIVES explicit with USB_HOST, fires) RETIRED - the refusal is deleted; R0577's T-HU-REFUSALS (check_hu_refusals.sh) replaces it.]
 # ---- R0574's rows (MJ-3.2, MJ-3.3, MJ-11.7; a dated note of Gate 3, 2026-11-29: "15 of 15" in all): T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures, its log carries "R0574 usb ptr: ON" and
 #   its banner reads ' usb-host=on usb-kbd=on usb-ptr=on disk='; I8 R0574-1 (USB_PTR without USB_KBD) fires with its own message, named fix included; L6P R0568-6 is SILENT with USB_PTR too (the candidate with the core-0 probe).
-cfg t2 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON
+cfg t2 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
 if [ "$(cat "${X}/t2.rc")" = 0 ] && grep -qF "R0574 usb ptr: ON" "${X}/t2.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf\]" "${X}/t2.log"; then
     echo "  [PASS] T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures (R0574 usb ptr: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T2 the pointing configuration does not configure as required ($(first_err "${X}/t2.log"))"; FAIL=1; fi
-cfg i8 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_PTR=ON
+cfg i8 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=OFF -DAMINDS_USB_PTR=ON   # [R0577, 2026-12-01: the parent typed OFF]
 got="$(grep -A3 'CMake Error' "${X}/i8.log" | tr '\n' ' ' | sed 's/  */ /g')"
 if [ "$(cat "${X}/i8.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON" && printf '%s' "${got}" | grep -qF -e "-DAMINDS_USB_KBD=ON" && [ "$(grep -c 'CMake Error' "${X}/i8.log")" = 1 ]; then
     echo "  [PASS] I8 R0574-1 fires with its own message and names the fix: 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON ...'"
@@ -127,11 +135,11 @@ else echo "  [FAIL] L6P R0568-6 is not silent with the pointing option (rc $(cat
 # ---- R0576's rows (ADR-0090 A5, ADR-0093 A2, RATIFIED by Francesco 2026-11-30; spec usb_other_pads.md OP-3.2, OP-3.4, OP-3.5; AMENDED BY NAME at R0576's Gate 3, 2026-12-01: "18 of 18" in all): T3 the pad
 #   configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures, its log carries "R0576 usb pad: ON" and its banner reads ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk='; I9 R0576-1 (USB_PAD without
 #   USB_PTR) fires with its own message, named fix included; L6D R0568-6 is SILENT with USB_PAD too (OP-3.5's second changed image: the pad candidate with the core-0 probe).
-cfg t3 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON
+cfg t3 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
 if [ "$(cat "${X}/t3.rc")" = 0 ] && grep -qF "R0576 usb pad: ON" "${X}/t3.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf\]" "${X}/t3.log"; then
     echo "  [PASS] T3 the pad configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures (R0576 usb pad: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T3 the pad configuration does not configure as required ($(first_err "${X}/t3.log"))"; FAIL=1; fi
-cfg i9 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PAD=ON
+cfg i9 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=OFF -DAMINDS_USB_PAD=ON   # [R0577, 2026-12-01: the parent typed OFF]
 got="$(grep -A3 'CMake Error' "${X}/i9.log" | tr '\n' ' ' | sed 's/  */ /g')"
 if [ "$(cat "${X}/i9.rc")" != 0 ] && printf '%s' "${got}" | grep -qF "R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON" && printf '%s' "${got}" | grep -qF -e "-DAMINDS_USB_PTR=ON" && [ "$(grep -c 'CMake Error' "${X}/i9.log")" = 1 ]; then
     echo "  [PASS] I9 R0576-1 fires with its own message and names the fix: 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON ...'"
@@ -140,5 +148,5 @@ cfg l6d "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON
 if [ "$(cat "${X}/l6d.rc")" = 0 ] && ! grep -q 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE' "${X}/l6d.log"; then
     echo "  [PASS] L6D R0568-6 is silent with the pad option: USB_HOST + USB_KBD + USB_PTR + USB_PAD + CORE0_PROBE configures"
 else echo "  [FAIL] L6D R0568-6 is not silent with the pad option (rc $(cat "${X}/l6d.rc"): $(first_err "${X}/l6d.log"))"; FAIL=1; fi
-[ "${FAIL}" = 0 ] && echo "check_usbh_refusals: PASS (18 of 18)" || echo "check_usbh_refusals: FAIL"
+[ "${FAIL}" = 0 ] && echo "check_usbh_refusals: PASS (17 of 17)" || echo "check_usbh_refusals: FAIL"   # [R0577, 2026-12-01: 17 (I72 retired); was 18]
 exit "${FAIL}"

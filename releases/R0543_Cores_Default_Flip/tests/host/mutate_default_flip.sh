@@ -117,7 +117,9 @@ def fresh():
               # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1), RATIFIED by Francesco 2026-11-26; a dated note of R0574 Gate 3, 2026-11-29: the eighteenth layer's declared directory is copied too (the frozen view and CD1 take R0574's board CMakeLists patch off first). Nothing else changes.]
               "releases/R0574_USB_Mouse_Joystick/tests/host/declared",
               # [Amended by R0576 (ADR-0090 A5, ADR-0093 A2), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); a dated note of R0576 Gate 3, 2026-12-01: the nineteenth layer's declared directory is copied too (the frozen view and CD1 take R0576's board CMakeLists patch off first). Found by R0576 Gate 3's verify (attempt 1: the unmutated copy failed CD1). Nothing else changes.]
-              "releases/R0576_USB_Other_Pads/tests/host/declared"):
+              "releases/R0576_USB_Other_Pads/tests/host/declared",
+              # [Amended by R0577 (ADR-0090 A6, ADR-0091 A2, ADR-0086 A6), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); a dated note of R0577 Gate 3, 2026-12-02: the twentieth layer's declared directory is copied too (the frozen view and CD1 take R0577's board CMakeLists and main.c patches off first; R0576's verify attempt 1 found the same for its own). Nothing else changes.]
+              "releases/R0577_USB_Default_Switch/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))

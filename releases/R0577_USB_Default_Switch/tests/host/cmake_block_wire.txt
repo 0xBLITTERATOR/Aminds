@@ -1,0 +1,30 @@
+# R0577 (ADR-0090 A6, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, DS-8.5, DS-8.6): T-WIRE-H and T-HU-CAP. To be integrated into the
+# root CMakeLists.txt after R0576's blocks (R0573_TESTS, R0573_UNITS, R0573_HID, R0573_INPUT, R0574_TESTS, R0574_UNITS are set by the earlier blocks). Built and run in scratch at Gate 3
+# by gcc with these exact sources, definitions and include directories (the root's -std=c17 -Wall -Wextra -Werror; the -Wframe-larger-than guard).
+#   T-WIRE-H: ONE source compiled twice - the H+U input path (the wire body, the core-3 glue) and the H input path (the UART body, the Pico's units) - each with the hash image's record
+#   sink (kbd_input.c under AMINDS_BOARD_HASH; AMINDS_KICKSTART for guest.h's declarations) and the board's own board_hash.c; compare_wire_h.py runs both and compares the UART
+#   captures byte for byte. R0573's T-WIRE (test_usbk_wire, test_usbk_wire_off) is re-run unchanged by the verify as before.
+#   T-HU-CAP: the real tools/board_compare.sh through board_compare_exit.sh on synthetic H+U captures whose record lines are the wire build's; `oracle fnv` the real oracle.
+#   The mutants (11; they build with gcc in a scratch copy, about 20 s): registered, run by name.
+set(R0577_TESTS ${CMAKE_SOURCE_DIR}/releases/R0577_USB_Default_Switch/tests/host)
+add_executable(r0577_test_wire_h ${R0577_TESTS}/test_wire_h.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS} src/hal/rpi4/board_hash.c)
+target_compile_definitions(r0577_test_wire_h PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1 AMINDS_DISK_MENU=1 AMINDS_BOARD_HASH=1 AMINDS_KICKSTART=1)
+target_compile_options(r0577_test_wire_h PRIVATE -Wno-unused-function)
+target_include_directories(r0577_test_wire_h PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_executable(r0577_test_wire_h_uart ${R0577_TESTS}/test_wire_h.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS} src/hal/rpi4/board_hash.c)   # the UART body: no USB unit, no AM_CORES_USB*
+target_compile_definitions(r0577_test_wire_h_uart PRIVATE AMINDS_DISK_MENU=1 AMINDS_BOARD_HASH=1 AMINDS_KICKSTART=1)
+target_compile_options(r0577_test_wire_h_uart PRIVATE -Wno-unused-function)
+target_include_directories(r0577_test_wire_h_uart PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_test(NAME r0577_wire_h COMMAND python3 -I -B ${R0577_TESTS}/compare_wire_h.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:r0577_test_wire_h_uart>)
+add_test(NAME r0577_hu_cap COMMAND python3 -I -B ${R0577_TESTS}/check_hu_cap.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:oracle>)
+add_test(NAME r0577_wire_h_mutants COMMAND bash ${R0577_TESTS}/mutate_wire_h.sh ${CMAKE_SOURCE_DIR} $<TARGET_FILE:oracle>)
+set_tests_properties(r0577_wire_h_mutants PROPERTIES DISABLED TRUE)
+
+# ---- the verify chain (COMMAND lines, after R0576's T-K-NAMES/T-DRAIN step) ----
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-WIRE-H - the hash image record through the UART body and through the wire body, keyboard mouse Competition Pro and a standard pad, the [BI] and [BH] lines compared byte for byte..."
+    COMMAND python3 -I -B ${R0577_TESTS}/compare_wire_h.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:r0577_test_wire_h_uart>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-HU-CAP - board_compare.sh unedited on H+U captures with USBH and status lines between the record lines, a cut BI line DAMAGED not FAIL..."
+    COMMAND python3 -I -B ${R0577_TESTS}/check_hu_cap.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:oracle>
+
+# ---- verify's DEPENDS line: add ----
+#   r0577_test_wire_h r0577_test_wire_h_uart oracle        (oracle: if not already on the line)

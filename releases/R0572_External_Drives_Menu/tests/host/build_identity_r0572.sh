@@ -7,6 +7,10 @@
 # machine objects, refexport and refexport_new identical after objcopy --strip-debug -R .note.gnu.build-id; P-3 check_rpi4_boot_image.sh's output on F identical;
 # I1 F's kernel8.img at R has the shipped image's sha256 (kernel8-r0569-shipped.img). The CMP against the delivered FILE is tests/target/build_shipped_r0572_off.sh's.
 # Output: <out-dir>/identity_record.txt.  Usage: bash build_identity_r0572.sh <B> <R> <out-dir>        (R0572_J = make jobs, default 2)
+# [A DATED NOTE of R0577's Gate 3, 2026-12-02 (ADR-0090 Amendment A6.1, RATIFIED by Francesco 2026-12-01; spec usb_default_switch.md section 7 item 6): SUPERSEDED FOR THE DEFAULT BY R0577's T-ID
+#  (releases/R0577_USB_Default_Switch/tests/host/build_identity_r0577.sh). From P6 the default configure builds the pair (the four USB options and the drives ON), not the UART image F this script builds "as the
+#  default" and compares with its shipped sha; run as written on a post-P6 tree it reads a different image. It is frozen history, registered DISABLED and run by name, and archives its own pinned commits; it is
+#  NOT edited and NOT run again on a post-P6 tree. The RP2040 image's bytes are R0577's T-RP's.]
 set -u
 export LC_ALL=C
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

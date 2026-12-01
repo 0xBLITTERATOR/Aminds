@@ -1,0 +1,54 @@
+=== R0577 check_default_switch.sh: the computed defaults of the four USB options (ADR-0090 A6.1, ADR-0091 A2; spec DS-3, DS-8.1) ===
+  [FAIL] S-TERMS: the block `set(_aminds_usb_default OFF)` / if(...) / set ON / endif() is not found; AMINDS_USB_HOST does not take ${_aminds_usb_default}; AMINDS_USB_KBD does not take ${_aminds_usb_kbd_default}; the chain block of AMINDS_USB_KBD (OFF, if(_aminds_usb_default AND AMINDS_USB_HOST), ON) is not found; AMINDS_USB_PTR does not take ${_aminds_usb_ptr_default}; the chain block of AMINDS_USB_PTR (OFF, if(_aminds_usb_default AND AMINDS_USB_KBD), ON) is not found; AMINDS_USB_PAD does not take ${_aminds_usb_pad_default}; the chain block of AMINDS_USB_PAD (OFF, if(_aminds_usb_default AND AMINDS_USB_PTR), ON) is not found; S is not below AMINDS_FLIP_CUT's declaration (S reads its effective value, DS-3.4); S is not below AMINDS_USB_PROBE's declaration (S reads its effective value, DS-3.4); S is not below AMINDS_FLIP_CORE's declaration (S reads its effective value, DS-3.4); R0572-1 is still in the file (DS-3.6: deleted); the drives' default still names AMINDS_USB_HOST (DS-3.6)
+  [FAIL] S-CW: the condition of `_aminds_usb_default` is not in the file; configuration input(s) that are neither a term of S nor exempt: ['AMINDS_BOARD_HASH', 'AMINDS_BRINGUP_STAGES', 'AMINDS_CORE0_PROBE', 'AMINDS_CORES_FORCE_WAIT', 'AMINDS_CORES_K', 'AMINDS_ENGINE_PROFILE', 'AMINDS_FLIP_CAL', 'AMINDS_FLIP_CORE', 'AMINDS_FLIP_CUT', 'AMINDS_KICKSTART_ROM', 'AMINDS_LAYOUT', 'AMINDS_NO_MUSIC', 'AMINDS_SMP_BARRIER', 'AMINDS_SMP_FAULT_TEST', 'AMINDS_SUBSTRATE_PROBE', 'AMINDS_USB_PROBE', 'AMINDS_VSYNC_ALIGN', 'AMINDS_VSYNC_PROBE'] (add the term, or the name with its reason to the exemption list)
+--- the pair: the default configure of the shipped configuration and its spellings (DS-3.5, AT-1)
+  [FAIL] default: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] default-xd-typed: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] four-typed-on: got rc=0 usb=1111 xd=OFF tok=11110, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] spelled-smp-cores: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] spelled-flip-core: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] spelled-flip-cut: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] spelled-smp: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] spelled-all: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] spelled-vsync-off: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+--- the chain (DS-3.3) and the RP2040 image (DS-4.1)
+  [PASS] rp2040: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [FAIL] kbd-off: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1000 xd=ON tok=10001
+  [FAIL] ptr-off: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1100 xd=ON tok=11001
+  [FAIL] pad-off: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1110 xd=ON tok=11101
+  [PASS] chain-kbd-no-host: refused with 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON' (one CMake Error)
+  [PASS] chain-ptr-no-kbd: refused with 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON' (one CMake Error)
+  [PASS] chain-pad-no-ptr: refused with 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON' (one CMake Error)
+--- the spellings that now carry USB, and their UART forms (DS-3.5, DS-8.1 (b))
+  [FAIL] menu-off: got rc=0 usb=0000 xd=ON tok=00001, want rc=0 usb=1111 xd=ON tok=11111
+  [PASS] menu-off-uart: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [FAIL] xd-off: got rc=0 usb=0000 xd=OFF tok=00000, want rc=0 usb=1111 xd=OFF tok=11110
+  [PASS] xd-off-uart: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+--- every image S excludes: no USB, what it was (DS-3.2, DS-3.5, DS-8.1 (c))
+  [PASS] H: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] W: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] K: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] core0-probe: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] usb-probe: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] C-preflip: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] M-nocut: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] G-nocut-sota: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] cores-off: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] bootstrap-no-rom: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] smp-off-no-rom: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] calibration: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] layout-pin: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] layout-align64: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] smp-barrier: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] smp-fault-test: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] vsync-align: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] vsync-probe: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] no-music: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] bringup: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+--- the typed USB images that keep their meaning (DS-3.5; the hash image with the host, DS-5.1, is T-HU-REFUSALS')
+  [FAIL] usb-host-typed: got rc=0 usb=1000 xd=OFF tok=10000, want rc=0 usb=1111 xd=ON tok=11111
+  [FAIL] usb-kbd-alone: got rc=0 usb=0000 xd=OFF tok=00000, want rc=0 usb=1100 xd=OFF tok=11000
+  [INFO] 42 configuration rows, 16 failed
+  [PASS] STALE: a directory first configured with -DAMINDS_USB_HOST=OFF and reconfigured with no option keeps the host absent (rc=0 usb=0000 xd=ON tok=00001); one first configured without the ROM and reconfigured with it keeps it absent (rc=0 usb=0000 xd=OFF tok=00000): the value first computed stays (use a fresh, named directory)
+check_default_switch: FAIL
+rc=1

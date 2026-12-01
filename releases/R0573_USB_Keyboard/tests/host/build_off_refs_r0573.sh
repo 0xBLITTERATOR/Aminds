@@ -5,6 +5,10 @@
 #   off-base         the BASE tree's (c9242d33's) default configuration: the shipped image F's configuration (ROM + Spooky Town, every other option at its default);
 #   off-cand         the CANDIDATE tree's default configuration (AMINDS_USB_KBD at its default OFF): kbd_input_poll must be the base's, byte for byte (T-ID's text, KB-3.8);
 #   off-cand-usbhost the candidate tree's USB-host-only image (-DAMINDS_USB_HOST=ON, no keyboard): the wire's cells exist and kbd_input_poll must not touch them.
+# [AMENDED BY NAME at R0577's Gate 3, 2026-12-02 (ADR-0090 Amendment A6.1, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; spec usb_default_switch.md section 7 item 5): from P6 the
+#  candidate tree's DEFAULT configuration is the pair (the four USB options ON), not an OFF image. The OFF reference off-cand is therefore the RP2040 build of the candidate tree (-DAMINDS_USB_HOST=OFF: the chain
+#  turns the keyboard, the mouse and the pads OFF), and off-cand-usbhost types -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF (the USB-host-only image, drive-less, as at R0573). On a pre-P6
+#  candidate tree both spellings build what they built before. off-base (the base tree's default) is unchanged. The candidate is the default build of a post-P6 tree (it carries usb-kbd=on).]
 # Usage: bash build_off_refs_r0573.sh <out-dir> [<base-commit, default c9242d33>]        (R0573_J = make jobs, default 3)
 # Then: bash check_kbd_drain.sh --off <out>/off-base/aminds_rpi4_boot.elf --off <out>/off-cand/... --off <out>/off-cand-usbhost/... <candidate ELF>
 set -u
@@ -30,7 +34,7 @@ b() {   # b <name> <tree> [extra cmake args]
 }
 echo "=== build_off_refs_r0573.sh from ${BASEC:0:12} and ${REPO} (SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}) ==="
 b off-base "${OUT}/base-src"
-b off-cand "${REPO}"
-b off-cand-usbhost "${REPO}" -DAMINDS_USB_HOST=ON
+b off-cand "${REPO}" -DAMINDS_USB_HOST=OFF                                              # [R0577, 2026-12-02: the RP2040 build]
+b off-cand-usbhost "${REPO}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-02: re-spelled, the host alone]
 [ "${FAIL}" -eq 0 ] && echo "OFF references built in ${OUT}" || echo "FAIL"
 exit ${FAIL}
