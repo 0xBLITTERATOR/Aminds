@@ -88,6 +88,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  pinned declared patch (the AMINDS_USB_KBD option, the refusal R0573-1, the lifted R0568-6 condition, the banner token, the definition and the keyboard sources) comes off first of all, before
 #  R0572's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0573_DECLARED (cut by releases/R0573_USB_Keyboard/tests/host/recut_declared_r0573.sh). TERMS unchanged: the keyboard
 #  image is the USB-host image plus the keyboard; AMINDS_USB_KBD is not a term of the cores default (CD7 exempts it).]
+# [Amended by ADR-0090 A4 and ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); spec usb_mouse_joystick.md MJ-3, MJ-11.1; a DATED NOTE of R0574's Gate 3, 2026-11-29 (MJ-11.1 had
+#  said no patch): an eighteenth layer, the first to come off - R0574's pinned declared patch (the AMINDS_USB_PTR option, the refusal R0574-1, the banner token, the definition, the pointing sources and flags)
+#  comes off first of all, before R0573's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0574_DECLARED (cut by releases/R0574_USB_Mouse_Joystick/tests/host/recut_declared_r0574.sh). TERMS unchanged:
+#  the pointing image is the keyboard image plus the mouse and the joystick; AMINDS_USB_PTR is not a term of the cores default (CD7 exempts it).]
+pf74 = os.path.join(root, "releases/R0574_USB_Mouse_Joystick/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod74 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m74 = re.search(r'R0574_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod74)
+if not os.path.exists(pf74) or not m74 or m74.group(1) != hashlib.sha256(open(pf74, "rb").read()).hexdigest():
+    bad.append("R0574's declared patch is missing or differs from R0574_DECLARED's pin")
+else:
+    t74 = tempfile.mkdtemp(prefix="cd1r0574.")
+    p74 = os.path.join(t74, "pre_r0574")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p74, p, pf74], capture_output=True).returncode != 0:
+        bad.append("R0574's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p74
 pf73 = os.path.join(root, "releases/R0573_USB_Keyboard/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod73 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m73 = re.search(r'R0573_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod73)
@@ -522,6 +538,8 @@ EXEMPT = {
     "AMINDS_USB_HOST": "an instrument ADDED to the shipped configuration, not a deny term: the USB-host image is the shipped flip-core image plus the host on core 3 (OFF by default; refused with the probe, without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0568-1..6); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23; spec revision 5, 10.2]
     # [Amended by R0573 (ADR-0093; spec usb_keyboard.md KB-3, KB-12.7; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"): the new input AMINDS_USB_KBD, by name]
     "AMINDS_USB_KBD": "a feature ADDED to the USB-host image, not a deny term: the keyboard on core 3 and the virtual wire to core 0's drain (OFF by default; refused without AMINDS_USB_HOST, which is itself not a term; research image until P6, R0573 KB-3.1, KB-3.2); it changes which input source the drain reads, not whether the cores default is on",
+    # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1; spec usb_mouse_joystick.md MJ-3, MJ-11.1; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; a dated note of Gate 3, 2026-11-29): the new input AMINDS_USB_PTR, by name]
+    "AMINDS_USB_PTR": "a feature ADDED to the keyboard image, not a deny term: the mouse and the Competition Pro joystick on core 3 and the virtual wire (OFF by default; refused without AMINDS_USB_KBD, hence without AMINDS_USB_HOST, which are themselves not terms; research image until P6; R0574-1)",
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

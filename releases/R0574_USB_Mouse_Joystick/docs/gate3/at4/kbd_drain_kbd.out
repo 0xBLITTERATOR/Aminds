@@ -1,0 +1,6 @@
+=== R0573 check_kbd_drain.sh (T-DRAIN, KB-12.5) on /home/francesco/aminds-build/r0574-scratch-c2a/kbd/aminds_rpi4_boot.elf and 2 OFF image(s) ===
+  [PASS] D1 the candidate's kbd_input_poll references g_usb_cells (the wire) and not uart0_getc_nb
+  [PASS] D2 no function of the candidate references uart0_getc_nb (kbd_ingest_loop is not linked)
+  [PASS] D3 every OFF image: kbd_input_poll references uart0_getc_nb, no wire symbol or form; elsewhere only kbd_ingest_loop references it
+  [PASS] D4 usbh_kbd_publish: exactly one stlr, the literal ldar count, no exclusive or LSE
+  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no exclusive or LSE

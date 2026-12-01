@@ -1,0 +1,45 @@
+# R0574 (ADR-0090 Amendment A4, ADR-0093 Amendment A1, spec revision 3, N-3; RATIFIED 2026-11-26 and 2026-11-29): the host tests of set A (tests first; the code fork integrates this block into the root
+# CMakeLists.txt after R0573's block, as R0573's cmake_block_*.txt were). Each target gives AM_CORES_USB_PTR (with AM_CORES_USB_KBD) to itself only (the root build never defines it).
+# T-PADREP and T-MOUSE test UNEDITED units (they pass on the base); T-PTT, the usbh_named clause, T-WIRE-P and T-CELLS-P need the code (tests/host/INTERFACE_NOTES_A.txt).
+set(R0574_TESTS ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/host)
+set(R0574_UNITS src/hal/usbhid/am_mouse_report.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c)
+add_executable(test_ptr_padrep ${R0574_TESTS}/test_ptr_padrep.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c)
+target_include_directories(test_ptr_padrep PRIVATE src/hal/usbhid include)
+add_executable(test_ptr_mouse ${R0574_TESTS}/test_ptr_mouse.c src/hal/usbhid/am_mouse_report.c)
+target_include_directories(test_ptr_mouse PRIVATE src/hal/usbhid include)
+add_executable(test_ptr_ptt ${R0574_TESTS}/test_ptr_ptt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_ptt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_ptt PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_ptt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_ptr_ptt PRIVATE Threads::Threads)
+add_executable(test_ptr_named ${R0574_TESTS}/test_ptr_named.c src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_named PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_named PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_named PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS})
+add_executable(test_ptr_wire ${R0574_TESTS}/test_ptr_wire.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS})
+target_compile_definitions(test_ptr_wire PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AMINDS_DISK_MENU=1)
+target_compile_options(test_ptr_wire PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_wire PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_executable(test_ptr_cells ${R0574_TESTS}/test_ptr_cells.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS})
+target_compile_definitions(test_ptr_cells PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AMINDS_DISK_MENU=1)
+target_compile_options(test_ptr_cells PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_cells PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_test(NAME r0574_padrep COMMAND test_ptr_padrep)
+add_test(NAME r0574_mouse COMMAND test_ptr_mouse)
+add_test(NAME r0574_ptt COMMAND test_ptr_ptt)
+add_test(NAME r0574_named COMMAND test_ptr_named)
+add_test(NAME r0574_wire COMMAND test_ptr_wire)
+add_test(NAME r0574_cells COMMAND test_ptr_cells)
+set_tests_properties(r0574_wire r0574_cells PROPERTIES TIMEOUT 600)
+# the verify chain's COMMAND lines (echo texts: no apostrophes, no parentheses, no shell metacharacters):
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PADREP - the pad report decoder against every typed vector of MJ-7.8..."
+#    COMMAND $<TARGET_FILE:test_ptr_padrep>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-MOUSE - the mouse converter on recorded boot reports..."
+#    COMMAND $<TARGET_FILE:test_ptr_mouse>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTT - the pad table cell, core 0s order, core 3s reading, stat.pt seqlock, the named identity..."
+#    COMMAND $<TARGET_FILE:test_ptr_ptt>
+#    COMMAND $<TARGET_FILE:test_ptr_named>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-WIRE-P - the wire against the UART path for the mouse and the pad..."
+#    COMMAND $<TARGET_FILE:test_ptr_wire>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-CELLS-P - the ring with three producers, the shared publisher, the N-3 reserve..."
+#    COMMAND $<TARGET_FILE:test_ptr_cells>

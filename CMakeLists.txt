@@ -4515,6 +4515,114 @@ add_test(NAME r0573_mutants COMMAND bash ${R0573_TESTS}/mutate_usbkbd.sh ${CMAKE
 set_tests_properties(r0573_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME r0573_capture_order COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR})
 add_test(NAME r0573_capture_order_selftest COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR})
+# R0574 (ADR-0090 Amendment A4, ADR-0093 Amendment A1, spec revision 3, N-3; RATIFIED 2026-11-26 and 2026-11-29): the host tests of set A (tests first; the code fork integrates this block into the root
+# CMakeLists.txt after R0573's block, as R0573's cmake_block_*.txt were). Each target gives AM_CORES_USB_PTR (with AM_CORES_USB_KBD) to itself only (the root build never defines it).
+# T-PADREP and T-MOUSE test UNEDITED units (they pass on the base); T-PTT, the usbh_named clause, T-WIRE-P and T-CELLS-P need the code (tests/host/INTERFACE_NOTES_A.txt).
+set(R0574_TESTS ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/host)
+set(R0574_UNITS src/hal/usbhid/am_mouse_report.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c)
+add_executable(test_ptr_padrep ${R0574_TESTS}/test_ptr_padrep.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c)
+target_include_directories(test_ptr_padrep PRIVATE src/hal/usbhid include)
+add_executable(test_ptr_mouse ${R0574_TESTS}/test_ptr_mouse.c src/hal/usbhid/am_mouse_report.c)
+target_include_directories(test_ptr_mouse PRIVATE src/hal/usbhid include)
+add_executable(test_ptr_ptt ${R0574_TESTS}/test_ptr_ptt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_ptt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_ptt PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_ptt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_ptr_ptt PRIVATE Threads::Threads)
+add_executable(test_ptr_named ${R0574_TESTS}/test_ptr_named.c src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_named PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_named PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_named PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS})
+add_executable(test_ptr_wire ${R0574_TESTS}/test_ptr_wire.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS})
+target_compile_definitions(test_ptr_wire PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AMINDS_DISK_MENU=1)
+target_compile_options(test_ptr_wire PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_wire PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_executable(test_ptr_cells ${R0574_TESTS}/test_ptr_cells.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS})
+target_compile_definitions(test_ptr_cells PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AMINDS_DISK_MENU=1)
+target_compile_options(test_ptr_cells PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_cells PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_test(NAME r0574_padrep COMMAND test_ptr_padrep)
+add_test(NAME r0574_mouse COMMAND test_ptr_mouse)
+add_test(NAME r0574_ptt COMMAND test_ptr_ptt)
+add_test(NAME r0574_named COMMAND test_ptr_named)
+add_test(NAME r0574_wire COMMAND test_ptr_wire)
+add_test(NAME r0574_cells COMMAND test_ptr_cells)
+set_tests_properties(r0574_wire r0574_cells PROPERTIES TIMEOUT 600)
+# the verify chain's COMMAND lines (echo texts: no apostrophes, no parentheses, no shell metacharacters):
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PADREP - the pad report decoder against every typed vector of MJ-7.8..."
+#    COMMAND $<TARGET_FILE:test_ptr_padrep>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-MOUSE - the mouse converter on recorded boot reports..."
+#    COMMAND $<TARGET_FILE:test_ptr_mouse>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTT - the pad table cell, core 0s order, core 3s reading, stat.pt seqlock, the named identity..."
+#    COMMAND $<TARGET_FILE:test_ptr_ptt>
+#    COMMAND $<TARGET_FILE:test_ptr_named>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-WIRE-P - the wire against the UART path for the mouse and the pad..."
+#    COMMAND $<TARGET_FILE:test_ptr_wire>
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-CELLS-P - the ring with three producers, the shared publisher, the N-3 reserve..."
+#    COMMAND $<TARGET_FILE:test_ptr_cells>
+
+# R0574 (ADR-0090 Amendment A4, ADR-0093 Amendment A1, RATIFIED 2026-11-26; N-3 RATIFIED 2026-11-29): T-PTR, set B (releases/R0574_USB_Mouse_Joystick/tests/host). FRAGMENT: the code fork integrates it after the
+# R0573 block of the root CMakeLists.txt and adds r0574_ptr, r0574_ptr_tags to verify's COMMAND chain (echo texts without apostrophes, parentheses or other shell metacharacters) and DEPENDS line.
+set(R0574_TESTS ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/host)
+set(R0574_GLUE_COMMON ${R0574_TESTS}/usbp_chipset_stubs.c ${R0574_TESTS}/fake_xhc_p.c ${R0574_TESTS}/fake_hub_p.c ${R0574_TESTS}/fake_dev_p.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c
+    src/hal/am_input_bridge.c src/machine/am_pointing_model.c)
+add_executable(r0574_test_usbp_glue ${R0574_TESTS}/test_usbp_glue.c ${R0574_GLUE_COMMON} src/hal/usbhid/am_mouse_report.c)
+target_compile_definitions(r0574_test_usbp_glue PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(r0574_test_usbp_glue PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_usbp_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0574_ptr COMMAND r0574_test_usbp_glue)
+set_tests_properties(r0574_ptr PROPERTIES TIMEOUT 600)
+# K8's table: the same glue linked against the TAGGING fakes of the mouse unit (am_mouse_report.c is NOT linked; test_usbp_glue.c defines init, feed and floor under USBP_TAGS)
+add_executable(r0574_test_usbp_tags ${R0574_TESTS}/test_usbp_glue.c ${R0574_GLUE_COMMON})
+target_compile_definitions(r0574_test_usbp_tags PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 USBP_TAGS=1)
+target_compile_options(r0574_test_usbp_tags PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_usbp_tags PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0574_ptr_tags COMMAND r0574_test_usbp_tags)
+# R0574 N-4 (R-USB-EPRESET-IDX; RATIFIED by his answer "a: dentro R0574, ora (Recommended)", 2026-11-30): T-EPRESET, the pipe index of the endpoint reset on pipes 2 and 3 (fake_dev_p.c ep_err_*, DK_MIXKP, DK_MIXPK)
+add_executable(r0574_test_epreset ${R0574_TESTS}/test_ptr_epreset.c ${R0574_GLUE_COMMON} src/hal/usbhid/am_mouse_report.c)
+target_compile_definitions(r0574_test_epreset PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(r0574_test_epreset PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_epreset PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
+add_test(NAME r0574_epreset COMMAND r0574_test_epreset)
+set_tests_properties(r0574_epreset PROPERTIES TIMEOUT 600)
+# verify's chain, two lines to add (no apostrophes, no parentheses):
+#   COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR - the mouse and joystick glue against the fake xHCI: mouse, pad, named device, room tests, slot, DEAD, pre-init reserve..."
+#   COMMAND $<TARGET_FILE:r0574_test_usbp_glue>
+#   COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR tags - the mouse units callback is one..."
+#   COMMAND $<TARGET_FILE:r0574_test_usbp_tags>
+
+# R0574 MJ-13.1 T-KBD-R and T-CELLS-R: R0573's own T-KBD and T-CELLS RE-RUN UNCHANGED (their files are not edited) on the candidate - the macro AM_CORES_USB_PTR defined, usb_ptr.c and the
+# four pointing units linked (the glue calls them) - with their keyboard-only expectations: the proof that the publisher change of MJ-8.3 preserves the keyboard.
+add_executable(r0574_test_usbk_glue_r ${R0573_TESTS}/test_usbk_glue.c
+    ${R0573_TESTS}/fake_xhc_k.c ${R0573_TESTS}/fake_hub_k.c ${R0573_TESTS}/fake_dev_k.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c
+    src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c src/hal/am_input_bridge.c ${R0574_UNITS})
+target_compile_definitions(r0574_test_usbk_glue_r PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(r0574_test_usbk_glue_r PRIVATE -Wno-unused-function)
+target_include_directories(r0574_test_usbk_glue_r PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0573_TESTS})
+add_test(NAME r0574_kbd_r COMMAND r0574_test_usbk_glue_r)
+set_tests_properties(r0574_kbd_r PROPERTIES TIMEOUT 600)
+set(R0574_CELLS_R_SRC ${CMAKE_BINARY_DIR}/r0574_test_usbk_cells_r.c)
+add_custom_command(OUTPUT ${R0574_CELLS_R_SRC}
+    COMMAND bash ${R0574_TESTS}/gen_usbk_cells_r.sh ${R0573_TESTS}/test_usbk_cells.c ${R0574_CELLS_R_SRC}
+    DEPENDS ${R0573_TESTS}/test_usbk_cells.c ${R0574_TESTS}/gen_usbk_cells_r.sh)
+add_executable(r0574_test_usbk_cells_r ${R0574_CELLS_R_SRC} ${R0573_UNITS} ${R0573_HID} src/hal/rpi4/usb_ptr.c ${R0574_UNITS} src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/rpi4/am_disk_select.c)
+target_compile_definitions(r0574_test_usbk_cells_r PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_include_directories(r0574_test_usbk_cells_r PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0573_TESTS})
+target_link_libraries(r0574_test_usbk_cells_r PRIVATE Threads::Threads)
+add_test(NAME r0574_cells_r COMMAND r0574_test_usbk_cells_r)
+set_tests_properties(r0574_cells_r PROPERTIES TIMEOUT 600)
+# R0574 Gate 3 (I1): the reader against the real printer
+add_executable(test_ptr_fmt ${R0574_TESTS}/test_ptr_fmt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_fmt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_fmt PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_ptr_fmt PRIVATE Threads::Threads)
+add_test(NAME r0574_reader_fmt COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target)
 # R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
 # pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
 set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
@@ -5469,6 +5577,33 @@ add_custom_target(verify
     COMMAND bash ${R0573_TESTS}/check_kbd_drain.sh --selftest
     COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh ${CMAKE_SOURCE_DIR}
     COMMAND bash ${R0573_TESTS}/check_kbd_capture_order.sh --selftest ${CMAKE_SOURCE_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PADREP - the pad report decoder against every typed vector of MJ-7.8..."
+    COMMAND $<TARGET_FILE:test_ptr_padrep>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-MOUSE - the mouse converter on recorded boot reports..."
+    COMMAND $<TARGET_FILE:test_ptr_mouse>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTT - the pad table cell, core 0s order, core 3s reading, stat.pt seqlock, the named identity..."
+    COMMAND $<TARGET_FILE:test_ptr_ptt>
+    COMMAND $<TARGET_FILE:test_ptr_named>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-WIRE-P - the wire against the UART path for the mouse and the pad..."
+    COMMAND $<TARGET_FILE:test_ptr_wire>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-CELLS-P - the ring with three producers, the shared publisher, the N-3 reserve..."
+    COMMAND $<TARGET_FILE:test_ptr_cells>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR - the mouse and joystick glue against the fake xHCI: mouse, pad, named device, room tests, slot, DEAD, pre-init reserve..."
+    COMMAND $<TARGET_FILE:r0574_test_usbp_glue>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-PTR tags - the mouse units callback is one..."
+    COMMAND $<TARGET_FILE:r0574_test_usbp_tags>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 N-4 T-EPRESET - a halted interrupt IN on pipe 2 or 3 is reset, disarmed, unmounted and re-armed on that pipe..."
+    COMMAND $<TARGET_FILE:r0574_test_epreset>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 T-KBD-R and T-CELLS-R - R0573s own tests re-run unchanged on the candidate build with the pointing option defined..."
+    COMMAND $<TARGET_FILE:r0574_test_usbk_glue_r>
+    COMMAND $<TARGET_FILE:r0574_test_usbk_cells_r>
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0574 T-K-NAMES and T-DRAIN on the usb-ptr candidates cut listings - usb_ptr.o names nothing of the port, the models, the menu, the bridge, core 0s two units - usbh_kbd_free and the global publisher rows - each with its self-test..."
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh names
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh names --selftest
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain
+    COMMAND bash ${R0574_TESTS}/check_ptr_elf.sh drain --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 reader against printer - the real status and record printers fed to the readers parsers..."
+    COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target
     COMMAND bash ${R0575_TESTS}/run_fr_tests.sh
     COMMAND bash ${R0575_TESTS}/mutate_r0575.sh ${CMAKE_SOURCE_DIR}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
@@ -5579,7 +5714,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

@@ -247,6 +247,15 @@ static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resi
                 (void)usbh_kbd_arm_ok(ws, pi);
             }
 #endif
+#ifdef AM_CORES_USB_PTR
+            if (p->pk) {
+                usbh_ptr_report(ws, pi, p->len);         /* MJ-6.7, MJ-7.7: after the count, length and civac, BEFORE the re-arm (copy, then re-arm) */
+                if (S.phase == USB_ST_DEAD) {
+                    return;                              /* the stage guard declared DEAD: no TRB, no doorbell */
+                }
+                (void)usbh_ptr_arm_ok(ws, pi);
+            }
+#endif
             usbh_pipe_arm(ws, pi);
         }
         return;
@@ -258,6 +267,9 @@ static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resi
     if (cc == CC_MISSED) {
 #ifdef AM_CORES_USB_KBD
         (void)usbh_kbd_arm_ok(ws, pi);
+#endif
+#ifdef AM_CORES_USB_PTR
+        (void)usbh_ptr_arm_ok(ws, pi);
 #endif
         usbh_pipe_arm(ws, pi);                           /* counted only, no halt */
         return;
@@ -432,6 +444,11 @@ void usbh_pipe_arm(uint32_t ws, uint32_t pi)
 #ifdef AM_CORES_USB_KBD
     if (p->held) {
         return;                                          /* KB-6.9: a held keyboard pipe is armed by usbh_kbd_hold_poll once the ring has room */
+    }
+#endif
+#ifdef AM_CORES_USB_PTR
+    if (p->pk == 2u && S.ptr.pt[PD_MAP] == 2u) {
+        return;                                          /* MJ-7.11: the refused pad is never armed (usbh_ptr_arm_ok returns 0 and sets no held flag) */
     }
 #endif
     usbh_trb_normal(t, usbh_pg_pa(usbh_spg(ws, USBH_SPG_BUF)) + off, p->mps, 0u);
@@ -612,6 +629,18 @@ static void usbh_ws_free(uint32_t ws, uint32_t reason)
                 usbh_kbd_unmount(ws, kp);
                 d->p[kp].kbd = 0u;
                 d->p[kp].held = 0u;
+            }
+        }
+    }
+#endif
+#ifdef AM_CORES_USB_PTR
+    {
+        uint32_t pp;                                     /* MJ-6.9, MJ-7.10: each mouse and pad pipe unmounted at the same point, children first */
+        for (pp = 0u; pp < USBH_PIPES; pp++) {
+            if (d->p[pp].pk) {
+                usbh_ptr_unmount(ws, pp);
+                d->p[pp].pk = 0u;
+                d->p[pp].held = 0u;
             }
         }
     }
@@ -965,6 +994,41 @@ static void usbh_drop_add(uint32_t vidpid)
     }
 }
 
+#ifdef AM_CORES_USB_PTR
+/* MJ-7.2 (ADR-0090 A4.1): the named device (the Competition Pro, whose identity core 0 published in ptt from am_pad_quirk.h): true iff ptt carries its magic, the pad was not disabled at
+ * init (a wrong maplen, MJ-4.5) and vidpid == vid << 16 | pid of the cell. No VID:PID literal is spelled in the worker's range (the identity has ONE source). The cell is read through S.cells. */
+static int usbh_named(uint32_t vidpid)
+{
+    const usb_ptt_t *t = &S.cells->ptt;
+
+    if (__atomic_load_n(&t->magic, __ATOMIC_ACQUIRE) != USB_PTT_MAGIC || S.ptr.pad_off) {
+        return 0;
+    }
+    return vidpid == ((uint32_t)t->vid << 16 | (uint32_t)t->pid);
+}
+
+/* MJ-9.1: the report descriptor's bytes of a class 3/0/0 interface into the log, 16 bytes a record, at most 16 records (the first 256 bytes); `len` is the total */
+static void usbh_rdesc_dump(uint32_t ws, uint32_t ifn, uint32_t len)
+{
+    uint32_t k, j, w[4], nrec = (len + 15u) / 16u;
+
+    if (nrec > 16u) {
+        nrec = 16u;
+    }
+    for (k = 0u; k < nrec; k++) {
+        for (j = 0u; j < 4u; j++) {
+            uint32_t b, v = 0u;
+            for (b = 0u; b < 4u; b++) {
+                uint32_t off = 16u * k + 4u * j + b;
+                v |= (off < len ? usbh_buf8(ws, off) : 0u) << (8u * b);       /* little-endian: byte b of the word is (word >> 8b) & 0xFF */
+            }
+            w[j] = v;
+        }
+        usbh_log(USBH_REC_RDESC, ws, (ifn << 8) | k, len, w[0], w[1], w[2], w[3]);
+    }
+}
+#endif
+
 /* E15: the next armed HID interface's report descriptor, or E16 */
 static void usbh_enum_e15_next(uint32_t ws)
 {
@@ -978,6 +1042,14 @@ static void usbh_enum_e15_next(uint32_t ws)
             C.ifi++;
             continue;
         }
+#ifdef AM_CORES_USB_PTR
+        if (usbh_named((uint32_t)d->vid << 16 | d->pid)) {      /* MJ-7.2: never asked, at any enumeration; not added to the learned list (it needs no entry) */
+            usbh_log(USBH_REC_HID, ws, p->ifn, USBH_HID_NAMED, 0u, 0u, 0u, 0u);
+            S.ptr.pt[PD_NAMED]++;
+            C.ifi++;
+            continue;
+        }
+#endif
         if (usbh_dropped((uint32_t)d->vid << 16 | d->pid)) {
             usbh_log(USBH_REC_HID, ws, p->ifn, USBH_HID_SKIP, 0u, 0u, 0u, 0u);
             C.ifi++;
@@ -1005,9 +1077,38 @@ static int usbh_enum_kbd_next(uint32_t ws)
             usbh_ctl_req(ws, 17u, RT_H2D_CLS_IF, RQ_SET_IDLE, 0u, p->ifn, 0u);
             return 1;
         }
+#ifdef AM_CORES_USB_PTR
+        if (p->dci != 0u && p->hid && p->cls[0] == 3u && p->cls[1] == 1u && p->cls[2] == 2u && S.ptr.enabled && !usbh_dropped((uint32_t)d->vid << 16 | d->pid)) {
+            C.phase = EN_E18;                                /* MJ-6.1: a boot mouse gets SET_PROTOCOL(boot) and no SET_IDLE (MJ-6.2) */
+            usbh_ctl_req(ws, 18u, RT_H2D_CLS_IF, RQ_SET_PROTOCOL, 0u, p->ifn, 0u);
+            return 1;
+        }
+#endif
         C.bit++;
     }
     return 0;
+}
+#endif
+
+#ifdef AM_CORES_USB_PTR
+/* MJ-7.4: at E16, before the pipes are armed: a HID pipe of class 3/0/0 of the named device is the pad pipe (pk = 2: driven when ptt.state is 1, refused when it is 2: the refusal is
+ * usbh_ptr_mount's); every other class 3/0/0 interface is NOT driven: pk stays 0, pd_other++, the pipe is armed, counted and dropped as P3 ships it, and no frame is sent for it */
+static void usbh_ptr_classify(uint32_t ws)
+{
+    usbh_slot_t *d = slot(ws);
+    uint32_t k, named = (uint32_t)usbh_named((uint32_t)d->vid << 16 | d->pid);
+
+    for (k = 0u; k < USBH_PIPES; k++) {
+        usbh_pipe_t *p = &d->p[k];
+        if (p->dci == 0u || !p->hid || p->cls[0] != 3u || p->cls[1] != 0u || p->cls[2] != 0u) {
+            continue;
+        }
+        if (named && S.ptr.enabled) {
+            p->pk = 2u;
+        } else {
+            S.ptr.pt[PD_OTHER]++;
+        }
+    }
 }
 #endif
 
@@ -1026,9 +1127,20 @@ static void usbh_enum_e16(uint32_t ws)
         }
     }
 #endif
+#ifdef AM_CORES_USB_PTR
+    usbh_ptr_classify(ws);                               /* MJ-7.4: the pad pipe of the named device; every other 3/0/0 interface counted (pd_other) */
+    for (k = 0u; k < USBH_PIPES; k++) {
+        if (d->p[k].pk) {
+            usbh_ptr_mount(ws, k);                       /* MJ-6.4, MJ-7.6: before the first arm, so the attach is the first frame of the stream */
+        }
+    }
+#endif
     for (k = 0u; k < USBH_PIPES; k++) {
 #ifdef AM_CORES_USB_KBD
         (void)usbh_kbd_arm_ok(ws, k);
+#endif
+#ifdef AM_CORES_USB_PTR
+        (void)usbh_ptr_arm_ok(ws, k);
 #endif
         usbh_pipe_arm(ws, k);
     }
@@ -1358,6 +1470,11 @@ static void usbh_in_enum_run(void)
             sum += usbh_buf8(ws, k);
         }
         usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_LEN, len, sum, 0u, 0u);
+#ifdef AM_CORES_USB_PTR
+        if (d->p[C.ifi].cls[0] == 3u && d->p[C.ifi].cls[1] == 0u && d->p[C.ifi].cls[2] == 0u) {
+            usbh_rdesc_dump(ws, d->p[C.ifi].ifn, len);       /* MJ-9.1: after the HID LEN record, for every other class 3/0/0 interface whose request completed */
+        }
+#endif
         C.ifi++;
         usbh_enum_e15_next(ws);
         if (C.phase == EN_E16) {
@@ -1381,6 +1498,32 @@ static void usbh_in_enum_run(void)
         usbh_ctl_req(ws, 18u, RT_H2D_CLS_IF, RQ_SET_PROTOCOL, 0u, d->p[C.bit].ifn, 0u);
         return;
     case EN_E18:
+#ifdef AM_CORES_USB_PTR
+        if (d->p[C.bit].cls[2] == 2u) {                  /* MJ-6.3: a mouse; KB-7.5's rule word for word with the mouse's names */
+            if (o->code == CC_STALL) {                   /* before usbh_ctl_result_retry, which abandons a STALL: NOT retried */
+                S.ptr.pt[PT_PROT_STALL]++;
+                S.ptr.pt[PT_SKIP]++;
+                usbh_log(USBH_REC_HID, ws, d->p[C.bit].ifn, USBH_HID_SKIP, 0u, 0u, 0u, 0u);
+                usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_PTRPROTO, d->p[C.bit].ifn, 0u, 0u, 0u, 0u);
+            } else {
+                r = usbh_ctl_result_retry(18u);
+                if (r == 0) {
+                    return;
+                }
+                if (r < 0) {
+                    S.ptr.pt[PT_PROT_FAIL]++;
+                    usbh_abandon(18u, o->code, 2u);
+                    return;
+                }
+                S.ptr.pt[PT_PROT_OK]++;
+                d->p[C.bit].pk = 1u;
+            }
+            C.bit++;
+            C.phase = EN_E16;
+            usbh_enum_e16(ws);
+            return;
+        }
+#endif
         if (o->code == CC_STALL) {                       /* before usbh_ctl_result_retry, which abandons a STALL (KB-7.5) */
             S.kb.kb[KB_PROT_STALL]++;
             S.kb.kb[KB_SKIP]++;
@@ -1485,9 +1628,14 @@ static void usbh_epreset_run(void)
 {
     uint32_t ws = C.ws, i, n;
     usbh_slot_t *d = slot(ws);
-    usbh_pipe_t *p = &d->p[C.pref & 1u];
+    usbh_pipe_t *p;
     uint64_t now = usbh_hw_now();
 
+    if (C.pref >= USBH_PIPES) {                          /* R-USB-EPRESET-IDX (N-4): a job names a pipe 0..USBH_PIPES-1; no other index is ever pushed */
+        usbh_job_end();
+        return;
+    }
+    p = &d->p[C.pref];
     if (!d->used || d->removing || p->dci == 0u) {
         usbh_job_end();
         return;
@@ -1501,8 +1649,15 @@ static void usbh_epreset_run(void)
             p->disarmed = 1u;
 #ifdef AM_CORES_USB_KBD
             if (p->kbd) {
-                usbh_kbd_unmount(ws, C.pref & 1u);       /* KB-9.3: the keyboard is, from then on, functionally gone */
+                usbh_kbd_unmount(ws, C.pref);       /* KB-9.3: the keyboard is, from then on, functionally gone */
                 p->kbd = 0u;
+                p->held = 0u;
+            }
+#endif
+#ifdef AM_CORES_USB_PTR
+            if (p->pk) {
+                usbh_ptr_unmount(ws, C.pref);       /* MJ-6.9: a mouse or pad pipe disarmed while the device stays enumerated is unmounted the same way */
+                p->pk = 0u;
                 p->held = 0u;
             }
 #endif
@@ -1527,9 +1682,12 @@ static void usbh_epreset_run(void)
     default:
         usbh_job_end();
 #ifdef AM_CORES_USB_KBD
-        (void)usbh_kbd_arm_ok(ws, C.pref & 1u);
+        (void)usbh_kbd_arm_ok(ws, C.pref);
 #endif
-        usbh_pipe_arm(ws, C.pref & 1u);
+#ifdef AM_CORES_USB_PTR
+        (void)usbh_ptr_arm_ok(ws, C.pref);
+#endif
+        usbh_pipe_arm(ws, C.pref);
         return;
     }
 }

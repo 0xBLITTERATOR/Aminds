@@ -1,0 +1,10 @@
+# R0574 Gate 3 (I1): the reader against the real printer (test_ptr_fmt.c prints, check_reader_fmt.py parses with read_s3b.py's own regexes). Integrated by the coordinator after R0574's block.
+add_executable(test_ptr_fmt ${R0574_TESTS}/test_ptr_fmt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(test_ptr_fmt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1)
+target_compile_options(test_ptr_fmt PRIVATE -Wno-unused-function)
+target_include_directories(test_ptr_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(test_ptr_fmt PRIVATE Threads::Threads)
+add_test(NAME r0574_reader_fmt COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target)
+# verify chain (echo text without apostrophes or shell metacharacters):
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0574 reader against printer - the real status and record printers fed to the readers parsers..."
+#    COMMAND python3 -I ${R0574_TESTS}/check_reader_fmt.py $<TARGET_FILE:test_ptr_fmt> ${CMAKE_SOURCE_DIR}/releases/R0574_USB_Mouse_Joystick/tests/target

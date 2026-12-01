@@ -118,6 +118,30 @@ K_UNIT_OBJS = ["am_hid_report.c", "am_kbd_state.c", "am_packetizer.c", "am_hid_m
 K_SRC = {"usb_kbd.c": "src/hal/rpi4/usb_kbd.c", "am_hid_report.c": "src/hal/usbhid/am_hid_report.c", "am_kbd_state.c": "src/hal/usbhid/am_kbd_state.c",
          "am_packetizer.c": "src/hal/usbhid/am_packetizer.c", "am_hid_mount.c": "src/hal/usbhid/am_hid_mount.c", "am_keymap.c": "src/hal/usbhid/am_keymap.c"}
 K_STACK = 4096
+# R0574 (ADR-0090 AMENDMENT A4, RATIFIED 2026-11-26; spec MJ-5.2-5.9): THE K RANGE'S SECOND TENANT, by LIST CHANGES ONLY (2026-11-29, Gate 3). Every rule above keeps its meaning;
+# the lists below are ADDED when the build directory carries usb_ptr.c.obj (a usb-ptr=on image): enable_ptr() extends the lists in place, so that the retained R0573 fixture
+# (no usb_ptr.o) is read exactly as at R0573's freeze. The K2 literals of the two mouse-converter functions are READ from the candidate's linked ELF at Gate 3 (MJ-5.4).
+K_PTR_ENTRIES = ["usbh_ptr_init", "usbh_ptr_mount", "usbh_ptr_unmount", "usbh_ptr_report", "usbh_ptr_dead", "usbh_ptr_arm_ok", "usbh_ptr_hold_poll", "usbh_ptr_tick"]
+K_PTR_CBS = ["usbh_ptr_cb_mout"]
+K_KBD_HELPERS = ["usbh_kbd_publish", "usbh_kbd_free", "usbh_kbd_stage_guard"]      # MJ-5.2: extern, named usbh_kbd_*, in the K range, NOT entry points
+K_PTR_UNIT_OBJS = ["am_mouse_report.c", "am_pad_report.c"]
+K_PTR_SRC = {"usb_ptr.c": "src/hal/rpi4/usb_ptr.c", "am_mouse_report.c": "src/hal/usbhid/am_mouse_report.c", "am_pad_report.c": "src/hal/usbhid/am_pad_report.c"}
+K_PTR_DEAD_CALLERS = ["usbh_ptr_mount", "usbh_ptr_unmount", "usbh_ptr_report", "usbh_ptr_tick", "usbh_ptr_hold_poll"]    # MJ-5.3: usbh_dead only from these and the three of the keyboard
+K_PTR_K2 = {"am_mouse_report_feed": 3, "am_mouse_report_floor": 1}
+K_PTR_K8 = {"am_mouse_report_feed": ["usbh_ptr_cb_mout"], "am_mouse_report_floor": ["usbh_ptr_cb_mout"]}
+K_KBD_ENTRIES0 = list(K_ENTRIES)
+PTR = [False]
+
+
+def enable_ptr():
+    if PTR[0]: return
+    PTR[0] = True
+    K_ENTRIES.extend(K_PTR_ENTRIES); K_CBS.extend(K_PTR_CBS); K_DEAD_CALLERS.extend(K_PTR_DEAD_CALLERS)
+    K_UNIT_OBJS.extend(K_PTR_UNIT_OBJS); K_SRC.update(K_PTR_SRC); K2_COUNT.update(K_PTR_K2); K8_TARGETS.update(K_PTR_K8)
+
+
+def glue_objs():
+    return ["usb_kbd.c"] + (["usb_ptr.c"] if PTR[0] else [])
 
 
 def base_name(n):
@@ -155,8 +179,22 @@ def resolve(ins, i, reg, page, rec=None):
     def child(parent, val):
         nodes[parent]["kids"] += 1
         nodes.append({"val": val, "mem": [], "kids": 0}); return len(nodes) - 1
-    for ia, op, ops in ins[i + 1:]:
+    # R0574 (2026-11-29, Gate 3; a dated note): an UNCONDITIONAL branch BACK to an instruction before this adrp that this scan has not read (the compiler's out-of-line "cold" block:
+    # `adrp x5, <page>; b <the hot code>`, the consumers of x5 being in the hot code) is followed, once: without it the register had no consumer in the linear tail and the page's own
+    # value (+0x0) was read as the address (U10 on usbh_worker_step in the usb-ptr image). A branch back into code already read, or forward, is read linearly as before.
+    addr_ix = {a: n for n, (a, _, _) in enumerate(ins)}
+    seen_ix = set()
+    k = i + 1
+    while k < len(ins):
+        ia, op, ops = ins[k]
+        seen_ix.add(k)
+        k += 1
         if not tr: break
+        if op == "b":
+            tg = re.match(r"^([0-9a-f]+) <", ops.strip())
+            tix = addr_ix.get(int(tg.group(1), 16)) if tg else None
+            if tix is not None and tix <= i and tix not in seen_ix:
+                k = tix; continue
         if op in ("bl", "blr"):
             for r in range(0, 19): tr.pop(r, None)
             tr.pop(30, None); continue
@@ -257,8 +295,10 @@ def k_rules(I, rng):
     # the entry points
     for e in K_ENTRIES:
         if e not in F: R["K1"].append("entry point %s is not in the listing" % e)
-    ext = set(K["kext"])
-    if ext != set(K_ENTRIES): R["K1"].append("the extern functions of usb_kbd.o are %s, not the eight entry points" % sorted(ext ^ set(K_ENTRIES)))
+    ext = set(K["kext_kbd"])
+    want_kext = set(K_KBD_ENTRIES0) | (set(K_KBD_HELPERS) if PTR[0] else set())     # MJ-5.2: with usb_ptr.o, three more extern usbh_kbd_* functions (the shared publisher and its two helpers)
+    if ext != want_kext: R["K1"].append("the extern functions of usb_kbd.o are %s, not the eight entry points%s" % (sorted(ext ^ want_kext), " and the three helpers" if PTR[0] else ""))
+    if PTR[0] and set(K["kext_ptr"]) != set(K_PTR_ENTRIES): R["K1"].append("the extern functions of usb_ptr.o are %s, not the eight entry points" % sorted(set(K["kext_ptr"]) ^ set(K_PTR_ENTRIES)))
     kr, outside, six = k_closure(F, K, [e for e in K_ENTRIES if e in F])
     I["nk"] = len(kr)
     KI = [(f, a, op, ops) for f in sorted(kr) for a, op, ops in F[f]["ins"]]
@@ -271,6 +311,9 @@ def k_rules(I, rng):
         if base_name(f) not in K_DEAD_CALLERS: R["K1"].append("usbh_dead is called from %s (only %s may call it)" % (f, "/".join(K_DEAD_CALLERS)))
     dcl, _, dsix = k_closure(F, K, ["usbh_kbd_dead"] if "usbh_kbd_dead" in F else [])
     if "usbh_dead" in dsix: R["K1"].append("usbh_dead is reached from usbh_kbd_dead's closure")
+    if PTR[0]:
+        _, _, psix = k_closure(F, K, ["usbh_ptr_dead"] if "usbh_ptr_dead" in F else [])
+        if "usbh_dead" in psix: R["K1"].append("usbh_dead is reached from usbh_ptr_dead's closure")
     for c in K_CBS:
         if c in F and "usbh_dead" in k_closure(F, K, [c])[2]: R["K1"].append("usbh_dead is reached from the callback %s" % c)
     # K2
@@ -309,32 +352,36 @@ def k_rules(I, rng):
     if len(exc_adrps) != 1: R["K7"].append("%s holds %d adrp(s); the exception is exactly one" % (K_EXC_FN, len(exc_adrps)))
     elif not any(kmod and kmod[0] <= ad <= kmod[0] + K_EXC_SIZE for ad in exc_adrps[0][2]): R["K7"].append("%s's adrp resolves to %s, not into k_modifiers" % (K_EXC_FN, ["0x%x" % x for x in exc_adrps[0][2]]))
     if nkmod != 1: R["K7"].append("the symbol %s is defined %d times in the ELF" % (K_EXC_OBJ, nkmod))
-    # K3
-    want_cb = set(cbaddr)
+    # K3 (R0574: the same rule, the sentence EXACTLY FIVE: the four usbh_kbd_cb_* statics formed in usbh_kbd_init and usbh_ptr_cb_mout formed in usbh_ptr_init, nowhere else)
+    FORM = {"usbh_kbd_init": [c for c in K_CBS if c.startswith("usbh_kbd_cb_")]}
+    if PTR[0]: FORM["usbh_ptr_init"] = list(K_PTR_CBS)
+    FORMAD = {f: {sym[c][0] for c in cs if c in sym} for f, cs in FORM.items()}
     for f, adset in sorted(formed.items()):
         for ad in sorted(adset):
-            if f != "usbh_kbd_init": R["K3"].append("%s forms the .text address 0x%x (%s)" % (f, ad, text_sym(ad)[0]))
-            elif ad not in cbaddr: R["K3"].append("usbh_kbd_init forms the .text address 0x%x (%s), not one of the four callbacks" % (ad, text_sym(ad)[0]))
-    got = formed.get("usbh_kbd_init", set())
-    for ad, c in sorted(cbaddr.items()):
-        if ad not in got: R["K3"].append("usbh_kbd_init does not form %s" % c)
-    if len(cbaddr) != 4: R["K3"].append("the four callbacks are not all in the symbol table")
+            if f not in FORM: R["K3"].append("%s forms the .text address 0x%x (%s)" % (f, ad, text_sym(ad)[0]))
+            elif ad not in FORMAD[f]: R["K3"].append("%s forms the .text address 0x%x (%s), not one of its callbacks" % (f, ad, text_sym(ad)[0]))
+    for f, cs in FORM.items():
+        got = formed.get(f, set())
+        for c in cs:
+            if c in sym and sym[c][0] not in got: R["K3"].append("%s does not form %s" % (f, c))
+    if len(cbaddr) != len(K_CBS): R["K3"].append("the %d callbacks are not all in the symbol table" % len(K_CBS))
     # K4
-    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+    for u in glue_objs() + K_UNIT_OBJS:
         for sec, size in K["objs"][u]["sec"]:
             if sec.startswith((".rodata", ".data", ".bss")) and size != 0: R["K4"].append("%s.obj: %s of size 0x%x" % (u, sec, size))
     OK_INC = {"<stdint.h>", "<stddef.h>", "<stdbool.h>", "<stdatomic.h>", '"usb_host.h"', '"usb_host_hw.h"', '"usb_cells.h"', '"aminds/am_packet.h"', '"am_packet.h"',
               '"../usbhid/am_hid_report.h"', '"../usbhid/am_hid_mount.h"', '"../usbhid/am_kbd_state.h"', '"../usbhid/am_packetizer.h"',
-              '"am_hid_report.h"', '"am_hid_mount.h"', '"am_kbd_state.h"', '"am_packetizer.h"', '"am_keymap.h"'}
+              '"am_hid_report.h"', '"am_hid_mount.h"', '"am_kbd_state.h"', '"am_packetizer.h"', '"am_keymap.h"',
+              '"am_mouse_report.h"', '"am_pad_report.h"', '"../usbhid/am_mouse_report.h"', '"../usbhid/am_pad_report.h"'}      # R0574: the two units' own headers
     FORBID = re.compile(r"\b(uart0_|am_fb_|am_audio_|am_storage_|am_sd_|mmu_|am_pmu_|am_machine|pcie_rpi4|usb0_|smp_rpi4|aminds/|mbox|g_mbox)")
-    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+    for u in glue_objs() + K_UNIT_OBJS:
         t = strip_c(src[u])
         for m in re.finditer(r"^\s*#\s*include\s+(\S+)", t, re.M):
             if m.group(1) not in OK_INC: R["K4"].append("%s includes %s" % (u, m.group(1)))
         body = re.sub(r'"(\\.|[^"\\\n])*"', '""', re.sub(r"^\s*#\s*include[^\n]*", "", t, flags=re.M))
         if FORBID.search(body): R["K4"].append("%s names %s" % (u, FORBID.search(body).group(1)))
     # K5
-    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+    for u in glue_objs() + K_UNIT_OBJS:
         toks = K["cmds"].get(u, "").split()
         if not toks: R["K5"].append("%s: no compile command found in the build" % u); continue
         for fl in K_FLAGS:
@@ -365,7 +412,7 @@ def k_rules(I, rng):
             lits[(f, m.group(1)[1:])] |= int(m.group(2), 0) << int(m.group(4) or 0)
         else: continue
         if WIN[0] <= lits[(f, m.group(1)[1:])] < WIN[1]: R["K6"].append("%s: a literal 0x%x (a peripheral)" % (f, lits[(f, m.group(1)[1:])]))
-    for u in ["usb_kbd.c"] + K_UNIT_OBJS:
+    for u in glue_objs() + K_UNIT_OBJS:
         if re.search(r"\buart0_", strip_c(src[u])): R["K6"].append("%s names uart0_" % u)
     # K8: the call graph of the union
     wk = set(rng) | kr | {x for x in six} | set(K_SIX)
@@ -567,7 +614,14 @@ def rules(I):
             reg, page = m.group(1), int(m.group(2), 16)
             if WIN[0] <= page < WIN[1]: continue
             lo = None
-            for _, op2, ops2 in ins[i + 1:i + 8]:
+            win = list(ins[i + 1:i + 8])
+            for n_, (_, opb, opsb) in enumerate(win):      # R0574 (2026-11-29, Gate 3; dated note, see resolve()): an unconditional branch BACK to code before this adrp (an out-of-line cold block) continues the window there
+                if opb == "b":
+                    tg = re.match(r"^([0-9a-f]+) <", opsb.strip())
+                    tix = next((q for q, x in enumerate(ins) if tg and x[0] == int(tg.group(1), 16)), None)
+                    if tix is not None and tix <= i: win = win[:n_ + 1] + list(ins[tix:tix + 7])
+                    break
+            for _, op2, ops2 in win:
                 m2 = re.match(r"(x\d+), %s, #(0x[0-9a-f]+|\d+)" % reg, ops2)
                 if op2 == "add" and m2: lo = int(m2.group(2), 0); break
                 m3 = re.search(r"\[%s(, #(-?0x[0-9a-f]+|-?\d+))?\]" % reg, ops2)
@@ -630,9 +684,9 @@ TITLE = {"U1": "smp_idle's core-3 branch after core 2's; the file without it is 
          "U10": "every adrp of the range inside usbh_dma or usbh_state; usbh_dma 64 KiB-, usbh_state 128-aligned",
          "U11": "never prints, never configures (summary: no uart0_, daif, __bss_*, mmu_enable, build_tables)",
          "U12": "the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion",
-         "K1": "the K range's call graph closed: usb_kbd.o, the four units, am_keymap_modifier, the six worker functions; usbh_dead only from mount/unmount/report; eight entry points",
+         "K1": "the K range's call graph closed: usb_kbd.o (and usb_ptr.o), the units, am_keymap_modifier, the six worker functions; usbh_dead only from the named mount/unmount/report/tick/hold_poll entry points; eight entry points a tenant",
          "K2": "calls through pointers only in the unit objects, at the literal count per function; none in usb_kbd.o or am_keymap_modifier",
-         "K3": "the .text addresses formed in the K range are the four usbh_kbd_cb_* statics, in usbh_kbd_init only",
+         "K3": "the .text addresses formed in the K range are the four usbh_kbd_cb_* statics, in usbh_kbd_init only (and, with usb_ptr.o, usbh_ptr_cb_mout in usbh_ptr_init only: exactly five)",
          "K4": ".rodata*, .data*, .bss* of size 0 in usb_kbd.o and the four unit objects; their includes and names",
          "K5": "the five objects' compile commands carry the six flags; am_keymap.c -fno-lto",
          "K6": "U5, U7, U8, U9, U11 over the K range (no msr, no cache maintenance, no exclusive/LSE, no peripheral address, no uart0_)",
@@ -653,7 +707,8 @@ def load_k(bdir, src_root, nm, nmtype):
     for root, _, files in os.walk(bdir):
         for fn in files:
             b = fn[:-3] if fn.endswith(".nm") else (fn[:-2] if fn.endswith(".h") else fn)    # an object, or the fixture's text beside its name (<name>.obj.nm, <name>.obj.h)
-            if b.endswith(".c.obj") and b[:-4] in K_SRC: objp[b[:-4]] = os.path.join(root, b)
+            if b.endswith(".c.obj") and (b[:-4] in K_SRC or b[:-4] in K_PTR_SRC): objp[b[:-4]] = os.path.join(root, b)
+    if "usb_ptr.c" in objp: enable_ptr()        # R0574: a usb-ptr=on build directory
     miss = [u for u in K_SRC if u not in objp]
     if miss: raise SystemExit("[FAIL] the K range's objects are missing from %s: %s" % (bdir, miss))
     objs, defs, glob = {}, {}, {}
@@ -663,7 +718,7 @@ def load_k(bdir, src_root, nm, nmtype):
         defs[u] = {m.group(2) for m in re.finditer(r"^[0-9a-f]+\s+([Tt])\s+(\S+)$", nmt, re.M)}
         glob[u] = {m.group(1) for m in re.finditer(r"^[0-9a-f]+\s+T\s+(\S+)$", nmt, re.M)}
         objs[u] = {"sec": [(m.group(1), int(m.group(2), 16)) for m in re.finditer(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s", sht, re.M)]}
-    allowed = {base_name(n) for u in ["usb_kbd.c"] + K_UNIT_OBJS for n in defs[u]} | {K_EXC_FN}
+    allowed = {base_name(n) for u in glue_objs() + K_UNIT_OBJS for n in defs[u]} | {K_EXC_FN}
     bm = open(os.path.join(bdir, "build.make"), errors="replace").read()
     fl = open(os.path.join(bdir, "flags.make"), errors="replace").read()
     cf = re.search(r"^C_FLAGS = (.*)$", fl, re.M)
@@ -672,7 +727,9 @@ def load_k(bdir, src_root, nm, nmtype):
         rel = "CMakeFiles/aminds_rpi4_boot.dir/" + os.path.relpath(pth, bdir)
         m = re.search(r"^\t(\S*gcc) (.*) -o %s -c " % re.escape(rel), bm, re.M)
         if m: cmds[u] = m.group(2).replace("$(C_FLAGS)", cf.group(1) if cf else "")
-    K = {"allowed": allowed, "kext": {n for n in glob["usb_kbd.c"] if n.startswith("usbh_kbd_")}, "objs": objs, "cmds": cmds,
+    kk = {n for n in glob["usb_kbd.c"] if n.startswith("usbh_kbd_")}
+    kp = {n for n in glob["usb_ptr.c"] if n.startswith("usbh_ptr_")} if PTR[0] else set()
+    K = {"allowed": allowed, "kext": kk | kp, "kext_kbd": kk, "kext_ptr": kp, "objs": objs, "cmds": cmds,
          "udefs_keymap": glob["am_keymap.c"], "tsyms": [(n, a, sz) for n, a, sz in nm if nmtype.get(n) in ("T", "t")]}
     srcs = {u: open(os.path.join(src_root, pth), encoding="utf-8").read() for u, pth in K_SRC.items()}
     return K, srcs
@@ -844,6 +901,35 @@ def selftest(I):
             ("MKX1 a bl usbh_log planted in am_keymap_modifier (a leaf no more)", {"X1"}, lambda J: plant(J, K_EXC_FN, "bl", "%x <usbh_log>" % A("usbh_log"))),
             ("MKX2 k_modifiers of size 16", {"X2"}, mkx2),
             ("MKX3 an atomic ldadd planted in am_keymap_modifier (an LSE instruction is K6's too: U8 over the union)", {"K6", "X3"}, lambda J: plant(J, K_EXC_FN, "ldadd", "w0, w1, [x2]", 3)),
+        ]
+    if I.get("K") and PTR[0]:
+        # R0574 (spec MJ-5.9): the FOURTEEN deltas' mutants, one planted per delta, each failing its named rule and no other unless the set is named; the retained MU/MK mutants above run unchanged
+        pv = "usbh_ptr_unmount"                  # a K-range function of usb_ptr.o that nothing else depends on
+        def mk4b(J): J["K"]["objs"]["am_pad_report.c"]["sec"].append((".rodata.cst8", 8)); return J
+        MU += [
+            ("MK1e a bl am_hid_descriptor_walk (core 0's unit) in usb_ptr.o", {"K1"}, lambda J: plant(J, pv, "bl", "%x <am_hid_descriptor_walk>" % A("am_hid_descriptor_walk"))),
+            ("MK1f a bl am_pad_quirk_cpro (core 0's unit) in usb_ptr.o", {"K1"}, lambda J: plant(J, pv, "bl", "0 <am_pad_quirk_cpro>")),
+            ("MK1g usbh_dead called from usbh_ptr_dead's closure", {"K1", "K8"}, lambda J: plant(J, "usbh_ptr_dead", "bl", "%x <usbh_dead>" % A("usbh_dead"))),
+            ("MK2d a blr in usb_ptr.o (usbh_ptr_arm_ok)", {"K2"}, lambda J: plant(J, "usbh_ptr_arm_ok", "blr", "x3")),
+            ("MK2e am_mouse_report_feed's indirect count changed (+1 blr)", {"K2"}, lambda J: plant(J, "am_mouse_report_feed", "blr", "x2")),
+            ("MK3c a sixth function address formed (usbh_ptr_init forms am_mouse_report_floor)", {"K3"}, lambda J: adrp_add(J, "usbh_ptr_init", "am_mouse_report_floor")),
+            ("MK3d usbh_ptr_cb_mout's address formed in usbh_ptr_report instead of loaded", {"K3"}, lambda J: adrp_add(J, "usbh_ptr_report", "usbh_ptr_cb_mout")),
+            ("MK4b a .rodata section in am_pad_report.o", {"K4"}, mk4b),
+        ]
+        for fl in K_FLAGS:
+            MU.append(("MK5b %s missing from usb_ptr.c's command" % fl, {"K5"}, flag_mut("usb_ptr.c", fl)))
+        MU += [
+            ("MK5b -fno-optimize-sibling-calls missing from am_mouse_report.c's command", {"K5"}, flag_mut("am_mouse_report.c", "-fno-optimize-sibling-calls")),
+            ("MK5b -fno-jump-tables missing from am_pad_report.c's command", {"K5"}, flag_mut("am_pad_report.c", "-fno-jump-tables")),
+            ("MK6b an msr tpidr_el1 in usb_ptr.o", {"K6"}, lambda J: plant(J, pv, "msr", "tpidr_el1, x0")),
+            ("MK7e an adrp of g_mbox in usb_ptr.o", {"K7"}, lambda J: plant(J, pv, "adrp", "x0, %x <g_mbox>" % next((a for n, a, s in st if n == "g_mbox"), 0x1000))),
+            ("MK8c an inflated frame (usbh_ptr_report sub sp, sp, #5000)", {"K8"}, lambda J: plant(J, "usbh_ptr_report", "sub", "sp, sp, #0x1388")),
+            ("MK8d a cycle: usbh_ptr_cb_mout calls usbh_ptr_report", {"K1", "K8"}, lambda J: plant(J, "usbh_ptr_cb_mout", "bl", "%x <usbh_ptr_report>" % A("usbh_ptr_report"))),
+            # DATED NOTE (2026-11-29, Gate 3; spec MJ-5.9 declares MK8d and MK8e as {K8}): usbh_ptr_report and usbh_ptr_hold_poll both reach usbh_dead (the stage guard, MJ-8.4), so a callback that
+            # calls either also breaks K1's retained rule "no callback reaches usbh_dead": the declared set is {K1, K8}, the correct reading of the unchanged rules, not a weakening of either. A cycle that
+            # reaches no usbh_dead is MK8d2 below ({K8} alone).
+            ("MK8d2 a cycle with no usbh_dead: usbh_ptr_cb_mout calls am_mouse_report_feed", {"K8"}, lambda J: plant(J, "usbh_ptr_cb_mout", "bl", "%x <am_mouse_report_feed>" % A("am_mouse_report_feed"))),
+            ("MK8e a cycle through the new node: usbh_ptr_cb_mout calls usbh_ptr_hold_poll", {"K1", "K8"}, lambda J: plant(J, "usbh_ptr_cb_mout", "bl", "%x <usbh_ptr_hold_poll>" % A("usbh_ptr_hold_poll"))),
         ]
     nk = 0
     for name, want, mut in MU:

@@ -1,0 +1,345 @@
+# base tree: /home/francesco/aminds-build/r0574-scratch-a/base
+# command: nice -n 19 gcc -std=c17 -Wall -Wextra -Werror -DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 -DAMINDS_DISK_MENU=1 -Wno-unused-function -I/home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4 -I/home/francesco/aminds-build/r0574-scratch-a/base/include -I/home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid -I/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host -I/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host -I/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0568_USB_Enumeration/tests/host -I/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0567_USB_Board_Probe/tests/host /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_worker.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_xhci.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_enum.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/usb_hub.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hid_report.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hid_mount.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_kbd_state.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_packetizer.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_keymap.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hostmap.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_mouse_report.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_pad_report.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_hid_descriptor.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/usbhid/am_pad_quirk.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/am_input_bridge.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/am_input_port.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/am_input_record.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/am_disk_select.c /home/francesco/aminds-build/r0574-scratch-a/base/src/hal/rpi4/am_disk_menu.c -o /tmp/tmp.rXETBRblwf/test_ptr_cells
+In file included from /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:19:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc: In function ‘wp_open’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:22:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   22 |     g_usb_cells.ptt.state = 1u;                          /* core 0's table, as usb_boot.c stores it (MJ-10.1) */
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:23:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   23 |     g_usb_cells.ptt.vid = AM_PAD_QUIRK_CPRO_VID; g_usb_cells.ptt.pid = AM_PAD_QUIRK_CPRO_PID;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:23:61: error: ‘usb_cells_t’ has no member named ‘ptt’
+   23 |     g_usb_cells.ptt.vid = AM_PAD_QUIRK_CPRO_VID; g_usb_cells.ptt.pid = AM_PAD_QUIRK_CPRO_PID;
+      |                                                             ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:24:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   24 |     g_usb_cells.ptt.maplen = (uint32_t)sizeof m;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:25:48: error: ‘usb_cells_t’ has no member named ‘ptt’
+   25 |     for (i = 0u; i < sizeof m; i++) g_usb_cells.ptt.map[i] = ((const uint8_t *)&m)[i];
+      |                                                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:26:16: error: ‘usb_cells_t’ has no member named ‘ptt’
+   26 |     g_usb_cells.ptt.magic = USB_PTT_MAGIC;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:26:29: error: ‘USB_PTT_MAGIC’ undeclared (first use in this function); did you mean ‘USB_KBT_MAGIC’?
+   26 |     g_usb_cells.ptt.magic = USB_PTT_MAGIC;
+      |                             ^~~~~~~~~~~~~
+      |                             USB_KBT_MAGIC
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:26:29: note: each undeclared identifier is reported only once for each function it appears in
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:27:5: error: implicit declaration of function ‘usbh_ptr_init’; did you mean ‘usbh_kbd_init’? [-Wimplicit-function-declaration]
+   27 |     usbh_ptr_init(FLOOR_TICKS, STAT_TICKS);
+      |     ^~~~~~~~~~~~~
+      |     usbh_kbd_init
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:28:134: error: ‘usbh_pipe_t’ has no member named ‘pk’
+   28 |     usbh_state.s[SLOT_M].used = 1u; usbh_state.s[SLOT_M].p[0].dci = 3u; usbh_state.s[SLOT_M].p[0].hid = 1u; usbh_state.s[SLOT_M].p[0].pk = 1u;
+      |                                                                                                                                      ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/ptr_common.inc:29:134: error: ‘usbh_pipe_t’ has no member named ‘pk’
+   29 |     usbh_state.s[SLOT_P].used = 1u; usbh_state.s[SLOT_P].p[0].dci = 3u; usbh_state.s[SLOT_P].p[0].hid = 1u; usbh_state.s[SLOT_P].p[0].pk = 2u;
+      |                                                                                                                                      ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘PT’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:29:51: error: ‘usbh_state_t’ has no member named ‘ptr’
+   29 | static uint32_t PT(unsigned i) { return usbh_state.ptr.pt[i]; }
+      |                                                   ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:29:29: error: parameter ‘i’ set but not used [-Werror=unused-but-set-parameter]
+   29 | static uint32_t PT(unsigned i) { return usbh_state.ptr.pt[i]; }
+      |                    ~~~~~~~~~^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘publisher’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:39:5: error: unknown type name ‘usbh_pub_t’; did you mean ‘usbh_job_t’?
+   39 |     usbh_pub_t p;
+      |     ^~~~~~~~~~
+      |     usbh_job_t
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:45:7: error: void value not ignored as it ought to be
+   45 |     p = usbh_kbd_publish();
+      |       ^
+In file included from /home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:15:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:46:12: error: request for member ‘published’ in something not a structure or union
+   46 |     CHECK(p.published == 0u && p.dropped == 0u, "an empty stage: {0, 0}");
+      |            ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:46:33: error: request for member ‘dropped’ in something not a structure or union
+   46 |     CHECK(p.published == 0u && p.dropped == 0u, "an empty stage: {0, 0}");
+      |                                 ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:50:7: error: void value not ignored as it ought to be
+   50 |     p = usbh_kbd_publish();
+      |       ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:51:12: error: request for member ‘published’ in something not a structure or union
+   51 |     CHECK(p.published == 3u && p.dropped == 0u, "with room: {3, 0}");
+      |            ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:51:33: error: request for member ‘dropped’ in something not a structure or union
+   51 |     CHECK(p.published == 3u && p.dropped == 0u, "with room: {3, 0}");
+      |                                 ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:62:7: error: void value not ignored as it ought to be
+   62 |     p = usbh_kbd_publish();
+      |       ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:63:12: error: request for member ‘published’ in something not a structure or union
+   63 |     CHECK(p.published == 0u && p.dropped == 3u, "without room (free 10, 15 bytes): {0, 3}");
+      |            ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:63:33: error: request for member ‘dropped’ in something not a structure or union
+   63 |     CHECK(p.published == 0u && p.dropped == 3u, "without room (free 10, 15 bytes): {0, 3}");
+      |                                 ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:68:40: error: void value not ignored as it ought to be
+   68 |     set_free(15u); stage_frames(3u); p = usbh_kbd_publish();
+      |                                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:69:12: error: request for member ‘published’ in something not a structure or union
+   69 |     CHECK(p.published == 3u && p.dropped == 0u && ring_free() == 0u, "free 15 and 15 bytes: stored, the ring is exactly full");
+      |            ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:69:33: error: request for member ‘dropped’ in something not a structure or union
+   69 |     CHECK(p.published == 3u && p.dropped == 0u && ring_free() == 0u, "free 15 and 15 bytes: stored, the ring is exactly full");
+      |                                 ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:70:40: error: void value not ignored as it ought to be
+   70 |     set_free(14u); stage_frames(3u); p = usbh_kbd_publish();
+      |                                        ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:71:12: error: request for member ‘published’ in something not a structure or union
+   71 |     CHECK(p.published == 0u && p.dropped == 3u, "free 14 and 15 bytes: dropped whole");
+      |            ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:71:33: error: request for member ‘dropped’ in something not a structure or union
+   71 |     CHECK(p.published == 0u && p.dropped == 3u, "free 14 and 15 bytes: dropped whole");
+      |                                 ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:74:11: error: implicit declaration of function ‘usbh_kbd_free’; did you mean ‘usbh_kbd_room’? [-Wimplicit-function-declaration]
+   74 |     CHECK(usbh_kbd_free() == 123u, "usbh_kbd_free reads 512 - (wr - rd)");
+      |           ^~~~~~~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:80:11: error: implicit declaration of function ‘usbh_kbd_stage_guard’ [-Wimplicit-function-declaration]
+   80 |     CHECK(usbh_kbd_stage_guard() == 0u, "no overrun: the guard returns 0");
+      |           ^~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:39:16: error: variable ‘p’ set but not used [-Werror=unused-but-set-variable]
+   39 |     usbh_pub_t p;
+      |                ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘foreign_drop_leaves_keyboard’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:120:5: error: implicit declaration of function ‘usbh_ptr_mount’; did you mean ‘usbh_kbd_mount’? [-Wimplicit-function-declaration]
+  120 |     usbh_ptr_mount(SLOT_M, 0u);
+      |     ^~~~~~~~~~~~~~
+      |     usbh_kbd_mount
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:125:5: error: implicit declaration of function ‘usbh_ptr_unmount’; did you mean ‘usbh_kbd_unmount’? [-Wimplicit-function-declaration]
+  125 |     usbh_ptr_unmount(SLOT_M, 0u);                              /* a mouse edge group dropped (no room for 5 bytes) */
+      |     ^~~~~~~~~~~~~~~~
+      |     usbh_kbd_unmount
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:126:14: error: ‘PT_DROP’ undeclared (first use in this function); did you mean ‘KB_DROP’?
+  126 |     CHECK(PT(PT_DROP) == 1u && PT(PT_UNMOUNT) == 0u && K.kb[KB_DROP] == 0u, "a mouse edge group dropped: pt_drop 1, and kb_drop untouched (the counters name their tenant)");
+      |              ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:126:35: error: ‘PT_UNMOUNT’ undeclared (first use in this function); did you mean ‘O_UNMOUNT’?
+  126 |     CHECK(PT(PT_DROP) == 1u && PT(PT_UNMOUNT) == 0u && K.kb[KB_DROP] == 0u, "a mouse edge group dropped: pt_drop 1, and kb_drop untouched (the counters name their tenant)");
+      |                                   ^~~~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:129:14: error: ‘PD_DROP’ undeclared (first use in this function); did you mean ‘KB_DROP’?
+  129 |     CHECK(PT(PD_DROP) == 1u && PT(PD_UNMOUNT) == 0u && K.kb[KB_DROP] == 0u && K.rep.have_previous == true, "a pad edge group dropped: pd_drop 1, the keyboard's unit untouched");
+      |              ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:129:35: error: ‘PD_UNMOUNT’ undeclared (first use in this function); did you mean ‘O_UNMOUNT’?
+  129 |     CHECK(PT(PD_DROP) == 1u && PT(PD_UNMOUNT) == 0u && K.kb[KB_DROP] == 0u && K.rep.have_previous == true, "a pad edge group dropped: pd_drop 1, the keyboard's unit untouched");
+      |                                   ^~~~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘ip1_ok’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:37: error: ‘PT_FR’ undeclared (first use in this function)
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                     ^~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:49: error: ‘PT_FLOOR’ undeclared (first use in this function)
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                 ^~~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:64: error: ‘PT_STAT’ undeclared (first use in this function)
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                ^~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:78: error: ‘PT_MOUNT’ undeclared (first use in this function); did you mean ‘O_MOUNT’?
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                              ^~~~~~~~
+      |                                                                              O_MOUNT
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:93: error: ‘PT_UNMOUNT’ undeclared (first use in this function); did you mean ‘O_UNMOUNT’?
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                                             ^~~~~~~~~~
+      |                                                                                             O_UNMOUNT
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:110: error: ‘PD_CHG’ undeclared (first use in this function)
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                                                              ^~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:123: error: ‘PD_MOUNT’ undeclared (first use in this function); did you mean ‘O_MOUNT’?
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                                                                           ^~~~~~~~
+      |                                                                                                                           O_MOUNT
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:138: error: ‘PD_UNMOUNT’ undeclared (first use in this function); did you mean ‘O_UNMOUNT’?
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                                                                                          ^~~~~~~~~~
+      |                                                                                                                                          O_UNMOUNT
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:139:155: error: ‘PD_UNSUP’ undeclared (first use in this function)
+  139 |     uint32_t sum = K.kb[KB_FR] + PT(PT_FR) + PT(PT_FLOOR) + PT(PT_STAT) + PT(PT_MOUNT) + PT(PT_UNMOUNT) + PT(PD_CHG) + PT(PD_MOUNT) + PT(PD_UNMOUNT) + PT(PD_UNSUP);
+      |                                                                                                                                                           ^~~~~~~~
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘interleavings’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:161:152: error: implicit declaration of function ‘usbh_ptr_report’; did you mean ‘usbh_kbd_report’? [-Wimplicit-function-declaration]
+  161 |                 if (mm && ring_free() >= 15u) { r[0] = (uint8_t)(rnd() % 8u); r[1] = (uint8_t)rnd(); r[2] = (uint8_t)rnd(); put_report(SLOT_M, r, 3u); usbh_ptr_report(SLOT_M, 0u, 3u); }
+      |                                                                                                                                                        ^~~~~~~~~~~~~~~
+      |                                                                                                                                                        usbh_kbd_report
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:164:80: error: implicit declaration of function ‘usbh_ptr_tick’; did you mean ‘usbh_portsc’? [-Wimplicit-function-declaration]
+  164 |             } else if (op < 90u) { g_pnow += FLOOR_TICKS * (1u + rnd() % 30u); usbh_ptr_tick(g_pnow); }
+      |                                                                                ^~~~~~~~~~~~~
+      |                                                                                usbh_portsc
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:174:36: error: ‘PT_DROP’ undeclared (first use in this function); did you mean ‘KB_DROP’?
+  174 |         ndrop = K.kb[KB_DROP] + PT(PT_DROP) + PT(PD_DROP);
+      |                                    ^~~~~~~
+      |                                    KB_DROP
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:174:50: error: ‘PD_DROP’ undeclared (first use in this function); did you mean ‘KB_DROP’?
+  174 |         ndrop = K.kb[KB_DROP] + PT(PT_DROP) + PT(PD_DROP);
+      |                                                  ^~~~~~~
+      |                                                  KB_DROP
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:182:16: error: ‘PT_HOLD’ undeclared (first use in this function); did you mean ‘KB_HOLD’?
+  182 |         if (PT(PT_HOLD) + PT(PD_HOLD) > 0u) held_runs++;
+      |                ^~~~~~~
+      |                KB_HOLD
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:182:30: error: ‘PD_HOLD’ undeclared (first use in this function); did you mean ‘KB_HOLD’?
+  182 |         if (PT(PT_HOLD) + PT(PD_HOLD) > 0u) held_runs++;
+      |                              ^~~~~~~
+      |                              KB_HOLD
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘duties_at’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:207:14: error: ‘PT_FLOOR’ undeclared (first use in this function)
+  207 |     CHECK(PT(PT_FLOOR) == want_floor && PT(PT_STAT) == want_stat && PT(PT_DEFER) == want_defer, "free %u (%s): floor %u repeat %u defer %u expected (got %u %u %u)",
+      |              ^~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:207:44: error: ‘PT_STAT’ undeclared (first use in this function)
+  207 |     CHECK(PT(PT_FLOOR) == want_floor && PT(PT_STAT) == want_stat && PT(PT_DEFER) == want_defer, "free %u (%s): floor %u repeat %u defer %u expected (got %u %u %u)",
+      |                                            ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:207:72: error: ‘PT_DEFER’ undeclared (first use in this function)
+  207 |     CHECK(PT(PT_FLOOR) == want_floor && PT(PT_STAT) == want_stat && PT(PT_DEFER) == want_defer, "free %u (%s): floor %u repeat %u defer %u expected (got %u %u %u)",
+      |                                                                        ^~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:210:14: error: ‘PT_DROP’ undeclared (first use in this function); did you mean ‘KB_DROP’?
+  210 |     CHECK(PT(PT_DROP) == 0u && K.kb[KB_DROP] == 0u, "free %u: nothing dropped (a deferral spends no SEQ value)", free_bytes);
+      |              ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘n3_boundary’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:223:14: error: ‘PT_FLOOR’ undeclared (first use in this function)
+  223 |     CHECK(PT(PT_FLOOR) == 1u && PT(PT_DEFER) == 0u, "free 15: the floor emits (the threshold is >= 15)");
+      |              ^~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:223:36: error: ‘PT_DEFER’ undeclared (first use in this function)
+  223 |     CHECK(PT(PT_FLOOR) == 1u && PT(PT_DEFER) == 0u, "free 15: the floor emits (the threshold is >= 15)");
+      |                                    ^~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:230:36: error: ‘PT_STAT’ undeclared (first use in this function)
+  230 |     CHECK(PT(PT_FLOOR) == 0u && PT(PT_STAT) == 0u && PT(PT_DEFER) >= 4u, "a deferral per call while the ring has no room (pt_defer %u)", PT(PT_DEFER));
+      |                                    ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘report_room’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:252:49: error: ‘PT_REP’ undeclared (first use in this function); did you mean ‘KB_REP’?
+  252 |     CHECK(g_usb_cells.kbw.wr - wr0 == 15u && PT(PT_REP) == 1u && PT(PT_PARK) == 0u, "a mouse report at free 15 is fed: three frames");
+      |                                                 ^~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:252:69: error: ‘PT_PARK’ undeclared (first use in this function)
+  252 |     CHECK(g_usb_cells.kbw.wr - wr0 == 15u && PT(PT_REP) == 1u && PT(PT_PARK) == 0u, "a mouse report at free 15 is fed: three frames");
+      |                                                                     ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:255:91: error: ‘usbh_state_t’ has no member named ‘ptr’
+  255 |     CHECK(g_usb_cells.kbw.wr == wr0 && PT(PT_REP) == 0u && PT(PT_PARK) == 1u && usbh_state.ptr.pend_len == 3u && PT(PT_LOST) == 0u, "a mouse report at free 14 is PARKED whole (no frame, no SEQ), not discarded");
+      |                                                                                           ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:255:117: error: ‘PT_LOST’ undeclared (first use in this function)
+  255 |     CHECK(g_usb_cells.kbw.wr == wr0 && PT(PT_REP) == 0u && PT(PT_PARK) == 1u && usbh_state.ptr.pend_len == 3u && PT(PT_LOST) == 0u, "a mouse report at free 14 is PARKED whole (no frame, no SEQ), not discarded");
+      |                                                                                                                     ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:258:5: error: implicit declaration of function ‘usbh_ptr_hold_poll’; did you mean ‘usbh_kbd_hold_poll’? [-Wimplicit-function-declaration]
+  258 |     usbh_ptr_hold_poll();
+      |     ^~~~~~~~~~~~~~~~~~
+      |     usbh_kbd_hold_poll
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:259:21: error: ‘usbh_state_t’ has no member named ‘ptr’
+  259 |     CHECK(usbh_state.ptr.pend_len == 3u && PT(PT_UNPARK) == 0u && g_usb_cells.kbw.wr == USB_KBW_N - 12u, "at the reserve (free 12) the parked report waits: the mouse cannot take the reserve");
+      |                     ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:259:47: error: ‘PT_UNPARK’ undeclared (first use in this function)
+  259 |     CHECK(usbh_state.ptr.pend_len == 3u && PT(PT_UNPARK) == 0u && g_usb_cells.kbw.wr == USB_KBW_N - 12u, "at the reserve (free 12) the parked report waits: the mouse cannot take the reserve");
+      |                                               ^~~~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:262:21: error: ‘usbh_state_t’ has no member named ‘ptr’
+  262 |     CHECK(usbh_state.ptr.pend_len == 0u && PT(PT_UNPARK) == 1u && PT(PT_REP) == 1u, "room back: the parked report is fed once");
+      |                     ^
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:266:48: error: ‘PD_CHG’ undeclared (first use in this function)
+  266 |     CHECK(g_usb_cells.kbw.wr - wr0 == 5u && PT(PD_CHG) == 1u && PT(PD_LOST) == 0u, "a pad report at free 5 is fed: one SW_STATE frame");
+      |                                                ^~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:266:68: error: ‘PD_LOST’ undeclared (first use in this function)
+  266 |     CHECK(g_usb_cells.kbw.wr - wr0 == 5u && PT(PD_CHG) == 1u && PT(PD_LOST) == 0u, "a pad report at free 5 is fed: one SW_STATE frame");
+      |                                                                    ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:269:84: error: ‘PD_DROP’ undeclared (first use in this function); did you mean ‘KB_DROP’?
+  269 |     CHECK(g_usb_cells.kbw.wr == wr0 && PT(PD_LOST) == 1u && PT(PD_CHG) == 0u && PT(PD_DROP) == 0u, "a pad report at free 4 is discarded un-fed (pd_lost 1), no SEQ spent, nothing dropped");
+      |                                                                                    ^~~~~~~
+/home/francesco/aminds-build/r0574-scratch-a/base/releases/R0573_USB_Keyboard/tests/host/test_usbk_wire.c:35:34: note: in definition of macro ‘CHECK’
+   35 | #define CHECK(c, ...) do { if (!(c)) { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); fails++; } else passes++; } while (0)
+      |                                  ^
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c: In function ‘PT’:
+/home/francesco/aminds-build/r0574-gate0-wt/releases/R0574_USB_Mouse_Joystick/tests/host/test_ptr_cells.c:29:63: error: control reaches end of non-void function [-Werror=return-type]
+   29 | static uint32_t PT(unsigned i) { return usbh_state.ptr.pt[i]; }
+      |                                                               ^
+cc1: all warnings being treated as errors
+# RESULT: DOES NOT BUILD on the base (the interface under test is absent): the failing run

@@ -1,0 +1,67 @@
+== check_ptr_elf.sh names
+=== R0573 check_kbd_names.sh (T-K-NAMES, KB-5.5) on the fixture (fixture_ptr_elf/) ===
+  [PASS] N1 usb_kbd.o's (and, in a usb-ptr image, usb_ptr.o's: also am_pointing_, am_hid_descriptor_, am_pad_quirk_) undefined symbols name nothing of am_input_
+  [PASS] N2 core 3's text names no uart0_ (the nine objects' undefined symbols; the worker's and the K range's functions)
+== check_ptr_elf.sh names --selftest
+  [PASS] selftest: mutant 'usb_ptr.c.obj undefined uart0_puts' fails ['N2']
+  [PASS] selftest: mutant 'am_pad_report.c.obj undefined uart0_putc' fails ['N2']
+selftest: 13 of 13 mutants fail exactly their rows
+== check_ptr_elf.sh drain
+  [PASS] D3 every OFF image: kbd_input_poll references uart0_getc_nb, no wire symbol or form; elsewhere only kbd_ingest_loop references it
+  [PASS] D4 usbh_kbd_publish: exactly one stlr, the literal ldar count, no exclusive or LSE
+  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no exclusive or LSE
+== check_ptr_elf.sh drain --selftest
+  [PASS] selftest: mutant 'an OFF kbd_input_poll without its UART body (the literal's movk dropped)' fails ['D3']
+  [PASS] selftest: mutant 'an OFF image whose other function calls uart0_getc_nb' fails ['D3']
+selftest: 17 of 17 mutants fail exactly their rows
+== check_usb_worker.sh --objs on f
+6:# [PASS]/[FAIL]; exit 1 on any failure, 2 on a usage error. The den and flip scans' form (tests/check_den_worker.sh).
+19:# Usage:  bash tests/check_usb_worker.sh [--selftest] [--objs <dir>] [<aminds_rpi4_boot.elf>]
+28:while [ $# -gt 0 ]; do case "$1" in --selftest) SELF=1; shift;; --objs) OBJS="$2"; shift 2;; -*) echo "usage: $0 [--selftest] [--objs <dir>] [<elf>]"; exit 2;; *) break;; esac; done
+32:    [ -f "${ELF}" ] || { echo "usage: $0 [--selftest] [--objs <dir>] [<elf>]: ${ELF} is not a file"; exit 2; }
+== check_usb_worker.sh --objs (f)
+23
+=== R0568/R0573 check_usb_worker.sh: U1-U12 (and K1-K9 on a usb-kbd image) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-f-1/aminds_rpi4_boot.elf (usb-kbd=on: K1-K8, X1-X3) ===
+  [PASS] U12 the stack: the deepest chain of frames from usbh_worker_step <= 4,096 bytes, no recursion (the deepest chain: 752 bytes)
+  [PASS] K8 the call graph of the union (with K8's literal indirect-target table) is acyclic; its heaviest frame path from usbh_worker_step <= 4,096 bytes (the deepest chain: 848 bytes)
+== selftest on the candidate
+  [PASS] selftest: mutant 'MK8d2 a cycle with no usbh_dead: usbh_ptr_cb_mout calls am_mouse_report_feed' fails ['K8']
+  [PASS] selftest: mutant 'MK8e a cycle through the new node: usbh_ptr_cb_mout calls usbh_ptr_hold_poll' fails ['K1', 'K8']
+selftest: 72 of 72 mutants fail exactly their rule
+== check_usbh_structure --elf
+bash: tests/check_usbh_structure.sh: File o directory non esistente
+== check_rpi4_boot_image (f)
+0
+== check_usbh_structure.sh --elf
+  [PASS] (d): no exclusive or LSE instruction in the six objects (usb_boot, smp_usb_ctx, the four worker units)
+  [PASS] (e): no memset, memcpy or memmove in the six objects
+  [PASS] (g): OK 45 functions reachable from the 11 per-line roots; usb0_status_field from ['ks_on_status.lto_priv.0']; usb0_after_status from ['guest_run_kickstart.const
+check_usbh_structure: PASS
+== check_usbh_structure.sh (a)
+  [SKIP] (g) the ELF row (no --elf given; run on U's ELF at Gate 3 and Gate 4, and by build_identity_r0568.sh)
+check_usbh_structure: PASS
+== check_usbh_refusals
+  [PASS] L6P R0568-6 is silent with the pointing option: USB_HOST + USB_KBD + USB_PTR + CORE0_PROBE configures
+check_usbh_refusals: PASS (15 of 15)
+== f drain
+=== R0573 check_kbd_drain.sh (T-DRAIN, KB-12.5) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-f-1/aminds_rpi4_boot.elf and 2 OFF image(s) ===
+  [PASS] D1 the candidate's kbd_input_poll references g_usb_cells (the wire) and not uart0_getc_nb
+  [PASS] D2 no function of the candidate references uart0_getc_nb (kbd_ingest_loop is not linked)
+  [PASS] D3 every OFF image: kbd_input_poll references uart0_getc_nb, no wire symbol or form; elsewhere only kbd_ingest_loop references it
+  [PASS] D4 usbh_kbd_publish: exactly one stlr, the literal ldar count, no exclusive or LSE
+  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no exclusive or LSE
+== f names
+=== R0573 check_kbd_names.sh (T-K-NAMES, KB-5.5) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-f-1/aminds_rpi4_boot.elf ===
+  [PASS] N1 usb_kbd.o's (and, in a usb-ptr image, usb_ptr.o's: also am_pointing_, am_hid_descriptor_, am_pad_quirk_) undefined symbols name nothing of am_input_, am_disk_, am_machine, kbd_input_ (core
+  [PASS] N2 core 3's text names no uart0_ (the nine objects' undefined symbols; the worker's and the K range's functions)
+== p drain
+=== R0573 check_kbd_drain.sh (T-DRAIN, KB-12.5) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-p-1/aminds_rpi4_boot.elf and 2 OFF image(s) ===
+  [PASS] D1 the candidate's kbd_input_poll references g_usb_cells (the wire) and not uart0_getc_nb
+  [PASS] D2 no function of the candidate references uart0_getc_nb (kbd_ingest_loop is not linked)
+  [PASS] D3 every OFF image: kbd_input_poll references uart0_getc_nb, no wire symbol or form; elsewhere only kbd_ingest_loop references it
+  [PASS] D4 usbh_kbd_publish: exactly one stlr, the literal ldar count, no exclusive or LSE
+  [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no exclusive or LSE
+== p names
+=== R0573 check_kbd_names.sh (T-K-NAMES, KB-5.5) on /home/francesco/aminds-build/r0574-images/out/r0574-s3b-p-1/aminds_rpi4_boot.elf ===
+  [PASS] N1 usb_kbd.o's (and, in a usb-ptr image, usb_ptr.o's: also am_pointing_, am_hid_descriptor_, am_pad_quirk_) undefined symbols name nothing of am_input_, am_disk_, am_machine, kbd_input_ (core
+  [PASS] N2 core 3's text names no uart0_ (the nine objects' undefined symbols; the worker's and the K range's functions)

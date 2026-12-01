@@ -1,0 +1,33 @@
+=== R0535 secondary release: structural check (/home/francesco/aminds-build/r0574-gate0-wt) ===
+  object source: objects compiled here with the project's flags (no SMP_BUILD_DIR; no linked ELF)
+  [PASS] R1: no machine header; smp_rpi4.c includes exactly <stdint.h> <stddef.h> "uart0.h" "smp_layout.h" "smp_rpi4.h"; smp_layout.h includes nothing
+  [PASS] R2: smp_release_core is noinline and called once, from the release loop; object (smp_rpi4.c.obj): one sev, dsb sy before it, dc cvac and str before that
+  [PASS] R3: target smp_fetch is one asm block dc civac/dsb sy/ldr, nothing else loads; host form civac, dsb, rd64; smp_rd64( once; object: all 66 dc civac are followed at once by dsb sy and an ldr from the same base
+  [PASS] R4: the only call is bl smp_core0_fatal inside smp_core0_fault; every branch target is a label of the file (both variants)
+  [PASS] R5: dc isw/csw/cisw occur in src/hal/rpi4 only in mmu.c (['mmu.c'])
+  [PASS] R6: SMP_SLOT begins .balign 0x80; each table is one SMP_TABLE of 16 slots after .balign 2048; object: .text.smp_vec aligned 2048, slot k's mov w15,#k at +0x80*k in both tables
+  [PASS] R6b: the EL2 and EL1 handlers are stackless, read their own EL's esr/elr/far/spsr and end in b smp_halt; core 0's path sets sp once, before the bl
+  [PASS] R7: kernel_main: marker 3, core0_vectors, mmu_enable, marker 4, release_all, marker 5, each call once under #ifdef AMINDS_SMP; the status field and the include likewise
+  [PASS] R8: mmu.c mmu.h boot.S link.ld uart0.c uart0.h equal the base 3977983b; the new files name no MMU internals
+  [PASS] R9: before smp_joined every store is x20-based and the loads x0-based; after it every record access is x26 or sp; the join's msr (orr with SMP_SCTLR_MCI) is followed only by isb
+  [PASS] R10: one msr cpacr_el1 after orr #(3<<20), one msr cptr_el2 after bic #(1<<10), both at EL2 and nowhere else in src/hal/rpi4; one mrs fpcr between smp_at_el1 and STEP_E 16
+  [PASS] R11: one msr CPUECTLR_EL1, preceded by tbnz #6 (skipping it) and orr #0x40; no mov #0x40
+  [PASS] R12: msr hcr_el2 written whole from mov #0x80000000; bic #4 before cnthctl_el2 and cntkctl_el1; bic #(3<<5) before mdcr_el2
+  [PASS] R13: smp_entry.S names no uart0, am_pmu, kernel_main, mmu_enable, build_tables, __bss_start/__bss_end, _stack_top
+  [PASS] R14: smp_idle is wfe, ldr, add #1, str, b smp_idle; no wfi, no sev in the file
+  [PASS] R15: sev once, in smp_rpi4.c; hvc and the fault address only under AMINDS_SMP_FAULT_TEST; the assembled object without the macro has no hvc
+  [PASS] R16: every smp_wr64 call stores to a spin word, a g_smp_param field or a stack-base canary; g_smp_rec only in its definition and SMP_REC_EARLY
+  [PASS] R17: the poll loop breaks on now - t0 >= tmo; tmo = freq / SMP_TIMEOUT_DIV (100) with freq from smp_rd_freq()
+  [PASS] R18: options default (AMINDS_SMP ON, the fault test OFF); the three refusals exist; -fno-lto on smp_rpi4.c; ' smp=on' above the freeze; scratch configures: fault test without SMP, SMP with the probe, SMP with the board hash, the probe with the default, the board hash with the default, the probe with -DAMINDS_SMP=OFF accepted, the board hash with -DAMINDS_SMP=OFF accepted
+  [PASS] R19: sp_el1 = g_smp_stack + (n-1) << SMP_STACK_SHIFT + SMP_STACK_SIZE; SMP_STACK_SIZE == 1 << SMP_STACK_SHIFT; object: sizes 49152/1536/64 and alignments 64/256/64 (section alignment and offset)
+  [PASS] R20: smp_rpi4.h compiles (host cc -std=c17 -Wall -Wextra -Werror) with every offset _Static_assert
+  [PASS] R21: in each fault slot valid is stored last (late: then state <- FAULT), after every fault word, each behind a dsb sy
+  [PASS] R22: the JOINED store follows dsb sy (then its mov) and no store follows it before smp_idle
+  [PASS] R23: ctest registers smp_release_check and smp_release_unit; the verify target runs both
+  [PASS] R24: ALLOWED is the six files (A-Q1 and "guardia: a"); the header and the PASS message name smp_entry.S; the guard passes on the tree
+  [PASS] R25: the three passes (main.c with AMINDS_SMP; with AMINDS_KICKSTART and AMINDS_SMP; smp_rpi4.c); the script passes
+  [PASS] R26: the four copies equal boot.S (0x30D00800, 0x3C5), mmu.c (0x1005) and link.ld (16384); smp_entry.S uses the macros, no literal
+  [PASS] R27: smp_fault_el1 selects early/late by one mrs x7, sctlr_el1 + tbnz x7, #2; early stores SMP_E_F_*, late SMP_L_* after +SMP_LATE_OFF; EL2 stores SMP_E_F_*
+  [PASS] R28: smp_core0_fault begins with the one-shot guard (adrp/add, ldr, cbnz smp_halt, mov #1, str) before reading esr_el1; the flag is defined once
+  [PASS] R29: no mrs/msr of a PMU register in smp_layout.h, smp_rpi4.h or smp_rpi4.c (the guard's PAT)
+30 rule(s) checked, 0 failed

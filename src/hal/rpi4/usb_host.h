@@ -24,6 +24,12 @@
 #include "../usbhid/am_hid_mount.h"
 #include "../usbhid/am_kbd_state.h"
 #include "../usbhid/am_packetizer.h"
+#ifdef AM_CORES_USB_PTR
+/* R0574 (MJ-4.8, MJ-5.2): the pointing glue's state needs the two new K-range units' types (the converter and the pad decoder) and the map's type. */
+#include "../usbhid/am_mouse_report.h"
+#include "../usbhid/am_hid_descriptor.h"
+#include "../usbhid/am_pad_report.h"
+#endif
 #endif
 
 /* ---- the DMA block (spec 4.1; ADR-0090 D6.1) ------------------------------------------------------------------------------- */
@@ -358,6 +364,9 @@ typedef struct {                        /* an interrupt-IN pipe (ring A, B, C or
     uint8_t  bint, ival;
 #ifdef AM_CORES_USB_KBD
     uint8_t  kbd, held;                 /* R0573 (KB-6.3, KB-6.9): a keyboard pipe; armed later, the ring having no room for a worst report */
+#ifdef AM_CORES_USB_PTR
+    uint8_t  pk;                        /* R0574 (MJ-2): 0 none, 1 a mouse pipe, 2 the pad pipe; shares R0573's held flag */
+#endif
 #endif
     uint16_t mps;
     uint32_t len;                       /* the last report's length */
@@ -452,6 +461,22 @@ typedef struct {                        /* R0573 (KB-6.1): the glue's state, ins
     uint32_t        kb[USB_KB_N];       /* the counters; copied into stat.kb at each publication */
     uint64_t        rsv8;
 } usbh_kbd_t;
+#ifdef AM_CORES_USB_PTR
+typedef struct {                        /* R0574 (MJ-4.8): the pointing glue's state (K4: usb_ptr.o and the two units have no static storage) */
+    am_mouse_report_t mouse;
+    am_hid_mount_t  mmnt, pmnt;         /* the mouse tracker and the pad tracker: second and third instances of R0573's type */
+    am_pad_map_t    map;                /* the pad's map, copied from ptt at init (MJ-4.6) */
+    am_mouse_out_fn cb;                 /* usbh_ptr_cb_mout, formed in usbh_ptr_init and nowhere else (K3) */
+    uint64_t        next_floor, next_stat, floor_period, stat_period;
+    uint32_t        pad_sw_last;
+    uint32_t        pt[USB_PT_N];       /* the counters; copied into stat.pt at each publication */
+    uint8_t         pend[8];            /* the mouse's pending slot (MJ-8.10) */
+    uint8_t         pend_len;
+    uint8_t         enabled, first, pad_off;   /* pad_off: ptt rejected at init (magic or maplen): the pad is disabled and the named skip not consulted */
+    uint8_t         rsv[4];
+} usbh_ptr_t;
+typedef struct { uint32_t published; uint32_t dropped; } usbh_pub_t;   /* MJ-8.3 (1): returned in x0 and x1 under AAPCS64 */
+#endif
 #endif
 
 typedef struct {
@@ -483,6 +508,9 @@ typedef struct {
     uint32_t epst_k;                    /* the epst snapshots taken (A2.4 (2)) */
 #ifdef AM_CORES_USB_KBD
     usbh_kbd_t kb;                      /* R0573 (KB-4.7) */
+#ifdef AM_CORES_USB_PTR
+    usbh_ptr_t ptr;                     /* R0574 (MJ-4.8) */
+#endif
 #endif
     uint8_t  pad[128];
 } usbh_state_t;
@@ -607,6 +635,21 @@ void     usbh_kbd_dead(void);
 int      usbh_kbd_arm_ok(uint32_t ws, uint32_t pi);          /* 1: the room test passed (arm); 0: held (KB-6.9) */
 void     usbh_kbd_hold_poll(void);
 uint32_t usbh_kbd_led_byte(void);                            /* the LED report's byte, read when the job starts (KB-8.2) */
+#ifdef AM_CORES_USB_PTR
+/* usb_kbd.c, R0574 (MJ-8.3, MJ-5.2): three extern helpers in the K range, NOT entry points: the worker never calls them */
+usbh_pub_t usbh_kbd_publish(void);                           /* publishes the stage as one group; returns {published, dropped} frame counts */
+uint32_t usbh_kbd_free(void);                                /* the ring's free bytes (one ldar of rd) */
+uint32_t usbh_kbd_stage_guard(void);                         /* an overrun stage reset WITHOUT the keyboard's unit; returns the stage_n reached, else 0 */
+/* usb_ptr.c, R0574 (MJ-5.2): the pointing glue's eight entry points (K range) */
+void     usbh_ptr_init(uint64_t floor_period, uint64_t stat_period);
+void     usbh_ptr_mount(uint32_t ws, uint32_t pi);
+void     usbh_ptr_unmount(uint32_t ws, uint32_t pi);
+void     usbh_ptr_report(uint32_t ws, uint32_t pi, uint32_t len);
+void     usbh_ptr_dead(void);
+int      usbh_ptr_arm_ok(uint32_t ws, uint32_t pi);          /* 1: the arm test passed; 0: held (every refusal sets the held flag) or, for a refused pad, never armed */
+void     usbh_ptr_hold_poll(void);
+void     usbh_ptr_tick(uint64_t now);
+#endif
 #endif
 /* shared between usb_enum.c and usb_hub.c */
 void     usbh_op_cmd(uint32_t i, const uint32_t t[4]);

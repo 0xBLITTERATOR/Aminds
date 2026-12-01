@@ -1,0 +1,78 @@
+# R0574 N-4, T-EPRESET on the BASE head 44bbf7c9 (src/hal/rpi4/usb_enum.c with C.pref & 1u at six sites): the failing run, 2026-11-30.
+# command: the scratch build of the same sources as ctest r0574_epreset (test_ptr_epreset.c + R0574_GLUE_COMMON + am_mouse_report.c, -DUSBH_HOST_FAKE=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1) with the base usb_enum.c, then the binary.
+# the control (pipe 1, where 1 & 1 = 1) passes; every pipe 2 and 3 case fails, as does every forged pipe index 4..7 (4 & 1 = 0 resets pipe 0). The fixed file passes 248 of 248 checks.
+[PASS] recv 3/1/1,3/0/0,3/0/0: pipe 1 (ep 2) control
+  [FAIL] recv 3/1/1,3/0/0,3/0/0: pipe 2 (ep 3): other pipe: nreset (1, want 0)
+  [FAIL] recv 3/1/1,3/0/0,3/0/0: pipe 2 (ep 3): halted pipe: nreset (0, want 3)
+  [FAIL] recv 3/1/1,3/0/0,3/0/0: pipe 2 (ep 3): halted pipe: disarmed (0, want 1)
+[FAIL] recv 3/1/1,3/0/0,3/0/0: pipe 2 (ep 3)
+  [FAIL] hid5 (four pipes): pipe 2 (ep 3): other pipe: nreset (1, want 0)
+  [FAIL] hid5 (four pipes): pipe 2 (ep 3): halted pipe: nreset (0, want 3)
+  [FAIL] hid5 (four pipes): pipe 2 (ep 3): halted pipe: disarmed (0, want 1)
+[FAIL] hid5 (four pipes): pipe 2 (ep 3)
+  [FAIL] hid5 (four pipes): pipe 3 (ep 4): other pipe: nreset (1, want 0)
+  [FAIL] hid5 (four pipes): pipe 3 (ep 4): halted pipe: nreset (0, want 3)
+  [FAIL] hid5 (four pipes): pipe 3 (ep 4): halted pipe: disarmed (0, want 1)
+[FAIL] hid5 (four pipes): pipe 3 (ep 4)
+  [FAIL] kbd at 2, mouse at 3: the keyboard pipe (ep 3): other pipe: nreset (1, want 0)
+  [FAIL] kbd at 2, mouse at 3: the keyboard pipe (ep 3): halted pipe: nreset (0, want 3)
+  [FAIL] kbd at 2, mouse at 3: the keyboard pipe (ep 3): halted pipe: disarmed (0, want 1)
+  [FAIL] kbd at 2, mouse at 3: the keyboard pipe (ep 3): disarmed keyboard pipe: kbd cleared (1, want 0)
+  [FAIL] kbd at 2, mouse at 3: the keyboard pipe (ep 3): kb_unmount (0, want 1)
+[FAIL] kbd at 2, mouse at 3: the keyboard pipe (ep 3)
+  [FAIL] kbd at 2, mouse at 3: the mouse pipe (ep 4): other pipe: nreset (1, want 0)
+  [FAIL] kbd at 2, mouse at 3: the mouse pipe (ep 4): halted pipe: nreset (0, want 3)
+  [FAIL] kbd at 2, mouse at 3: the mouse pipe (ep 4): halted pipe: disarmed (0, want 1)
+  [FAIL] kbd at 2, mouse at 3: the mouse pipe (ep 4): disarmed mouse pipe: pk cleared (1, want 0)
+  [FAIL] kbd at 2, mouse at 3: the mouse pipe (ep 4): pt_unmount (0, want 1)
+[FAIL] kbd at 2, mouse at 3: the mouse pipe (ep 4)
+  [FAIL] mouse at 2, kbd at 3: the mouse pipe (ep 3): other pipe: nreset (1, want 0)
+  [FAIL] mouse at 2, kbd at 3: the mouse pipe (ep 3): halted pipe: nreset (0, want 3)
+  [FAIL] mouse at 2, kbd at 3: the mouse pipe (ep 3): halted pipe: disarmed (0, want 1)
+  [FAIL] mouse at 2, kbd at 3: the mouse pipe (ep 3): disarmed mouse pipe: pk cleared (1, want 0)
+  [FAIL] mouse at 2, kbd at 3: the mouse pipe (ep 3): pt_unmount (0, want 1)
+[FAIL] mouse at 2, kbd at 3: the mouse pipe (ep 3)
+  [FAIL] mouse at 2, kbd at 3: the keyboard pipe (ep 4): other pipe: nreset (1, want 0)
+  [FAIL] mouse at 2, kbd at 3: the keyboard pipe (ep 4): halted pipe: nreset (0, want 3)
+  [FAIL] mouse at 2, kbd at 3: the keyboard pipe (ep 4): halted pipe: disarmed (0, want 1)
+  [FAIL] mouse at 2, kbd at 3: the keyboard pipe (ep 4): disarmed keyboard pipe: kbd cleared (1, want 0)
+  [FAIL] mouse at 2, kbd at 3: the keyboard pipe (ep 4): kb_unmount (0, want 1)
+[FAIL] mouse at 2, kbd at 3: the keyboard pipe (ep 4)
+  [FAIL] re-arm, keyboard pipe 2, ring short: held: other pipe: nreset (1, want 0)
+  [FAIL] re-arm, keyboard pipe 2, ring short: held: halted pipe: nreset (0, want 1)
+  [FAIL] re-arm, keyboard pipe 2, ring short: held: halted pipe: held (0, want 1)
+  [FAIL] re-arm, keyboard pipe 2, ring short: held: kb_hold: the re-arm of the keyboard pipe asked the ring (0, want 1)
+[FAIL] re-arm, keyboard pipe 2, ring short: held
+  [FAIL] re-arm, keyboard pipe 3, ring short: held: other pipe: nreset (1, want 0)
+  [FAIL] re-arm, keyboard pipe 3, ring short: held: halted pipe: nreset (0, want 1)
+  [FAIL] re-arm, keyboard pipe 3, ring short: held: halted pipe: held (0, want 1)
+  [FAIL] re-arm, keyboard pipe 3, ring short: held: kb_hold: the re-arm of the keyboard pipe asked the ring (0, want 1)
+[FAIL] re-arm, keyboard pipe 3, ring short: held
+  [FAIL] re-arm, mouse pipe 3, ring short: held: other pipe: nreset (1, want 0)
+  [FAIL] re-arm, mouse pipe 3, ring short: held: halted pipe: nreset (0, want 1)
+  [FAIL] re-arm, mouse pipe 3, ring short: held: halted pipe: held (0, want 1)
+  [FAIL] re-arm, mouse pipe 3, ring short: held: pt_hold: the re-arm of the mouse pipe asked the ring (0, want 1)
+[FAIL] re-arm, mouse pipe 3, ring short: held
+  [FAIL] re-arm, mouse pipe 2, ring short: held: other pipe: nreset (1, want 0)
+  [FAIL] re-arm, mouse pipe 2, ring short: held: halted pipe: nreset (0, want 1)
+  [FAIL] re-arm, mouse pipe 2, ring short: held: halted pipe: held (0, want 1)
+  [FAIL] re-arm, mouse pipe 2, ring short: held: pt_hold: the re-arm of the mouse pipe asked the ring (0, want 1)
+[FAIL] re-arm, mouse pipe 2, ring short: held
+  [FAIL] re-arm, 3/0/0 pipe 3, ring short: re-armed: other pipe: nreset (1, want 0)
+  [FAIL] re-arm, 3/0/0 pipe 3, ring short: re-armed: halted pipe: nreset (0, want 1)
+  [FAIL] re-arm, 3/0/0 pipe 3, ring short: re-armed: halted pipe: re-armed (0, want 1)
+[FAIL] re-arm, 3/0/0 pipe 3, ring short: re-armed
+  [FAIL] bound guard: J_EPRESET pipe 4: other pipe: nreset (1, want 0)
+  [FAIL] bound guard: J_EPRESET pipe 4: bound guard: no reset, disarm or err record for a pipe that does not exist (1, want 0)
+[FAIL] bound guard: J_EPRESET pipe 4
+  [FAIL] bound guard: J_EPRESET pipe 5: other pipe: nreset (1, want 0)
+  [FAIL] bound guard: J_EPRESET pipe 5: bound guard: no reset, disarm or err record for a pipe that does not exist (1, want 0)
+[FAIL] bound guard: J_EPRESET pipe 5
+  [FAIL] bound guard: J_EPRESET pipe 6: other pipe: nreset (1, want 0)
+  [FAIL] bound guard: J_EPRESET pipe 6: bound guard: no reset, disarm or err record for a pipe that does not exist (1, want 0)
+[FAIL] bound guard: J_EPRESET pipe 6
+  [FAIL] bound guard: J_EPRESET pipe 7: other pipe: nreset (1, want 0)
+  [FAIL] bound guard: J_EPRESET pipe 7: bound guard: no reset, disarm or err record for a pipe that does not exist (1, want 0)
+[FAIL] bound guard: J_EPRESET pipe 7
+T-EPRESET: 192 of 248 checks held
+# EXIT=1

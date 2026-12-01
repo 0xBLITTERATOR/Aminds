@@ -1,0 +1,248 @@
+# R0574 Gate 3: places ADR-0090 Amendment A4 and ADR-0093 Amendment A1 (appended sections) and the dated notes of their Amends tables in the amended texts,
+# RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)", releases/R0574_USB_Mouse_Joystick/docs/gate2/ratifica.md; spec revision 3, A4 draft 3, A1 draft 3);
+# the N-3 annotation RATIFIED 2026-11-29 ("a: ratifico (Recommended)", docs/gate3/risposte.md); placed 2026-11-29.
+# Anchored: every insertion names the START of exactly one line of the target file; a prefix that matches zero or several lines stops the script before it writes anything.
+# It refuses to run twice (any R0574 amendment or note already in a target stops it). Run from the repository root:
+#   python3 -I releases/R0574_USB_Mouse_Joystick/docs/gate3/place_adrs.py.txt
+import sys, os, re, glob
+
+REL = 'releases/R0574_USB_Mouse_Joystick/docs/'
+ADR = 'docs/adr/'
+HIS = 'RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"'
+TAIL = '("a: ratifico (Recommended)"); placed 2026-11-29.]**'
+RAT = 'RATIFIED by Francesco 2026-11-26 ' + TAIL
+A90 = '> **[Amended by ADR-0090 A4 (R0574), ' + RAT
+N90 = '> **[Annotated by ADR-0090 A4 (R0574), ' + RAT
+A93 = '> **[Amended by ADR-0093 A1 (R0574), ' + RAT
+N93 = '> **[Annotated by ADR-0093 A1 (R0574), ' + RAT
+SRC = '(releases/R0574_USB_Mouse_Joystick/docs/gate2/ratifica.md)'
+MARK = 'ADR-0090 A4 (R0574)'
+MARK93 = 'ADR-0093 A1 (R0574)'
+
+def read(p):
+    with open(p, 'r', newline='') as f:
+        return f.read()
+
+def find(pattern):
+    g = glob.glob(ADR + pattern)
+    if len(g) != 1:
+        sys.exit('target %r matched %d files' % (pattern, len(g)))
+    return g[0]
+
+ERRORS = []
+
+def apply(text, ops, name):
+    """ops: (mode, prefix, lines[, arg]); mode 'after' | 'before' | 'run' (after the last '>'-line of the run of '>' and blank lines that follows the anchor line)
+    | 'block' (after the run of lines that start with arg) | 'para' (after the paragraph that contains the anchor line: up to the next blank line)."""
+    lines = text.split('\n')
+    before, after = {}, {}
+    for op in ops:
+        mode, prefix, new = op[0], op[1], op[2]
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            ERRORS.append('%s: anchor %r matched %d lines' % (name, prefix, len(hits)))
+            continue
+        i = hits[0]
+        if mode == 'before':
+            before.setdefault(i, []).extend(new)
+        elif mode == 'after':
+            after.setdefault(i, []).extend(new)
+        elif mode == 'block':
+            j = i + 1
+            while j < len(lines) and lines[j].startswith(op[3]):
+                j += 1
+            after.setdefault(j - 1, []).extend(new)
+        elif mode == 'run':
+            j, last = i + 1, i
+            while j < len(lines) and (lines[j].strip() == '' or lines[j].lstrip().startswith('>')):
+                if lines[j].lstrip().startswith('>'):
+                    last = j
+                j += 1
+            after.setdefault(last, []).extend(new)
+        elif mode == 'para':
+            j = i + 1
+            while j < len(lines) and lines[j].strip() != '':
+                j += 1
+            after.setdefault(j - 1, []).extend(new)
+    out = []
+    for i, l in enumerate(lines):
+        out.extend(before.get(i, []))
+        out.append(l)
+        out.extend(after.get(i, []))
+    return '\n'.join(out)
+
+def status_end(lines, start):
+    j = start + 1
+    while j < len(lines) and lines[j].startswith('  '):
+        j += 1
+    return j
+
+def old_status(lines, start, end):
+    t = ' '.join(l.strip() for l in lines[start:end])
+    assert t.startswith('Status: PROPOSED'), t[:40]
+    return t[len('Status: '):]
+
+def words(lines, key):
+    for i, l in enumerate(lines):
+        if re.match(r'^%s \(' % key, l):
+            body, j = [], i + 1
+            while j < len(lines) and lines[j].strip() != '':
+                body.append(lines[j].strip()); j += 1
+            t = ' '.join(body)
+            if not (t.startswith('"') and t.endswith('"')):
+                sys.exit('%s is not a quoted text' % key)
+            return t[1:-1]
+    sys.exit('%s not found' % key)
+
+def n3_annotation():
+    t = read(REL + 'gate3/n3_reserve_note.txt')
+    k = t.index('"A1.2 NOTE N-3')
+    e = t.index('unchanged."', k) + len('unchanged."')
+    body = ' '.join(l.strip() for l in t[k + 1:e - 1].split('\n'))
+    assert body.startswith('A1.2 NOTE N-3') and body.endswith('are unchanged.'), body[-40:]
+    return body
+
+t90 = read(REL + 'adr_0090_a4_draft.txt').split('\n')
+t93 = read(REL + 'adr_0093_a1_draft.txt').split('\n')
+W8 = words(t93, 'W8')
+W9 = words(t93, 'W9')
+N3 = n3_annotation()
+
+f90 = find('0090-*.md'); a90 = read(f90)
+f93 = find('0093-*.md'); a93 = read(f93)
+f34 = find('0034-*.md'); a34 = read(f34)
+fpc = ADR + 'packet_contract_rp2040_pi.md'; pc = read(fpc)
+f75 = find('0075-*.md'); a75 = read(f75)
+f79 = find('0079-*.md'); a79 = read(f79)
+
+# ---- idempotency: refuse to run twice
+for p, t in ((f90, a90), (f93, a93), (f34, a34), (fpc, pc), (f75, a75), (f79, a79)):
+    if 'ADR-0090 A4 (R0574)' in t or 'ADR-0093 A1 (R0574)' in t or 'AMENDMENT A4 (R0574' in t or 'AMENDMENT A1 (R0574' in t:
+        sys.exit('refused: %s already carries an R0574 amendment or note (already placed)' % p)
+
+assert t90[0].startswith('AMENDMENT A4 (R0574) - ') and t90[3].startswith('Status: PROPOSED, draft 3')
+assert t93[0].startswith('AMENDMENT A1 (R0574) to ADR-0093 - ') and t93[3].startswith('Status: PROPOSED, draft 3')
+
+# ================= ADR-0090: the dated notes of A4's Amends table, then Amendment A4 appended
+n90 = [
+ ('after', '  notes that table names are carried by A2 itself', []),  # placeholder removed below (kept out of the op list)
+]
+n90 = [
+ # A2.1 RULE 2 (his D1 a), after the paragraph of "THE SESSION'S CHOICE (A2-iv)"
+ ('block', "   THE SESSION'S CHOICE (A2-iv): the TT condition", [
+   '   ' + A90 + ' (A4.1; his D1 a, "a: mai la richiesta (Recommended)", 2026-11-26) Rule 2 gains the NAMED DEVICE paragraph of A4.1: the Speedlink Competition Pro Extra USB, VID:PID 0x0079:0x181C (the identity of am_pad_quirk.h, published to the worker by core 0 in the cell ptt), is NEVER asked for the report descriptor of any interface, at any enumeration of any boot, the first included; the HID record reads "rd=named"; the device is not added to the learned list; the named identity is consulted only when ptt carries its magic. The learned list, the late drop and the 1 s wait are UNCHANGED for every other device. The text above is not removed.'],
+  '   changes, K80'),
+ # D11 item 4 and U7 ("the Competition Pro's case")
+ ('block', '   behaviour HYP].', [
+   '   ' + N90 + ' (A4.1 item 1; Amends row D11.4 and U7) "the Competition Pro" of this item is realised by the NAMED DEVICE of A2.1 rule 2 as A4.1 amends it: for 0x0079:0x181C the request is never made (rd=named), so the device never reaches the 1 s wait; every other device does, as written. The text above is not removed.'],
+  '   >'),
+ # D4 U3
+ ('block', '      memset/memcpy in src/ and stays as it is)', [
+   '      ' + A90 + ' (A4.2; Amends row D4 U3) The worker\'s range also ends at a direct call to any function named usbh_ptr_ and defined in usb_ptr.c, as it ends at the usbh_kbd_ entry points of A3.1: the K range is the closure of SIXTEEN entry points (A3\'s eight and P5\'s eight). The text above is not removed.'],
+  '      >'),
+ # D6.3 usbh_state
+ ('block', "   holds another core's data (Gate 2 C-6; ADR-0075 D5's reason)", [
+   '   ' + N90 + ' (A4; SPEC MJ-4.8; Amends row D6.3) In an image built with AMINDS_USB_PTR usbh_state gains the pointing glue\'s state (one mouse converter, two mount trackers, the pad\'s map and last switch word, the tick\'s deadlines, the stored callback, the mouse\'s pending slot), about 210 bytes; the size stays a multiple of 128 bytes.'],
+  '   >'),
+ # D6.4 g_usb_cells
+ ('block', '   S2 needs].', [
+   '   ' + A90 + ' (A4.1 item 3; SPEC MJ-4.2, MJ-4.7; Amends row D6.4) In an image built with AMINDS_USB_PTR g_usb_cells gains ONE more multi-line cell after kbt: ptt (128 bytes at 10,368, writer core 0 before ctl.start, reader core 3: the pad table and the named identity), the block becoming 10,496 bytes, and stat gains pt[29] (116 of the 208 reserved bytes); ADR-0075 D5, as this section amends it, applies to ptt (Amends row 11\'s rule); the text above is not removed.'],
+  '   > '),
+ # D14.1 record types (before item 2) and D14.3 the status line (before item 4)
+ ('before', '2. Core 0 prints, at initialisation, its own "[USBH] boot ..." lines', [
+   '   ' + N90 + ' (A4.3; SPEC MJ-12.1; Amends row D14.1) In an image built with AMINDS_USB_PTR the record type RDESC (the descriptor dump of every other class 3/0/0 interface), the HID kind NAMED, the notes PTT, PTRPROTO, PTSTAGE and the DEAD why PTR are APPENDED to their enums, existing values unchanged; the err records gain no new step grammar (step 18 for a mouse).']),
+ ('before', '4. Core 0 reads nothing of USB per line (D16.3).', [
+   '   ' + N90 + ' (A4.3; SPEC MJ-12.3; Amends row D14.3) In an image built with AMINDS_USB_PTR the status line gains the tokens " pt:" and " pd:" after " kb:", from the same stat snapshot, with no new live word.']),
+ # D2 the options
+ ('before', '2. It NEEDS AMINDS_FLIP_CORE=ON', [
+   '   ' + N90 + ' (SPEC MJ-3; ADR-0093 A1.9; Amends row D2, D2.4, D5) AMINDS_USB_PTR (macro AM_CORES_USB_PTR, default OFF) needs AMINDS_USB_KBD and therefore AMINDS_USB_HOST (refusal R0574-1); the banner token " usb-ptr=on" follows " usb-kbd=on" and precedes " disk=". Cited here, decided there.']),
+]
+n90 += [
+ ('before', '  K1  CLOSED CALL GRAPH.', [
+   ' ' + A90 + ' (A4.2; Amends row "A3.1 K1, K2, K3, K4, K5, K8, K9 and The K range paragraph") The K range\'s rule set keeps every K rule\'s meaning; its LISTS grow by the second tenant (a LIST change, not a contract change: A4.2\'s own test of itself): the entry points are sixteen (R0573\'s usbh_kbd_ eight and the usbh_ptr_ eight of usb_ptr.c); the K range\'s objects gain usb_ptr.o, am_mouse_report.o and am_pad_report.o; usb_kbd.o\'s three extern non-entry helpers (usbh_kbd_publish, usbh_kbd_free, usbh_kbd_stage_guard) are in the range and are not entry points; K1 gains "a function of am_hid_descriptor.o or of am_pad_quirk.o" among the calls that fail; K2\'s literal counts gain am_mouse_report_feed (3) and am_mouse_report_floor (1); K4, K5 and K8 extend to the three new objects; K9 gains fourteen planted mutants. The text of the rules below is not removed.']),
+ ('before', '  K3  CALLBACK CLOSURE.', [
+   ' ' + A90 + ' (A4.2; K3\'s sentence, the one K rule whose WORDS change) "EXACTLY FOUR ... formed in usbh_kbd_init and nowhere else" reads "EXACTLY FIVE: the four usbh_kbd_cb_* statics formed in usbh_kbd_init and usbh_ptr_cb_mout formed in usbh_ptr_init, and nowhere else"; the property it proves is unchanged. The text below is not removed.']),
+]
+a90 = apply(a90, n90, f90)
+head90 = ('AMENDMENT A4 (R0574; ' + HIS + ', draft 3; the draft is releases/R0574_USB_Mouse_Joystick/docs/adr_0090_a4_draft.txt, placed at Gate 3) - ' + t90[0].split(' - ', 1)[1])
+e = status_end(t90, 3)
+hist = old_status(t90, 3, e)
+st90 = ('Status: ' + HIS + ' ' + SRC + ', draft 3, after the blind Gate 2 (two attempts, each PASS WITH CHANGES); placed 2026-11-29 at Gate 3 of R0574 from releases/R0574_USB_Mouse_Joystick/docs/adr_0090_a4_draft.txt, '
+        'unchanged below this status; the dated notes of its table are applied inline above, in the project\'s form. R0573 is FROZEN and merged (merge b7e27f4c): A3 and ADR-0093 stand in main as drafted against, so the letter A4 holds '
+        'and "A3.n", "K1".."K9", "D1".."D18" keep their numbers. The text "UNMERGED" in the next paragraph is the draft\'s own history. The draft\'s status line before the ratification read: "' + hist + '"')
+blk90 = [head90, '=' * len(head90), '', st90] + t90[e:]
+if not a90.endswith('\n'):
+    a90 += '\n'
+a90 += '\n\n' + '\n'.join(blk90)
+if not a90.endswith('\n'):
+    a90 += '\n'
+
+# ================= ADR-0093: the dated notes of A1's Amends table, then Amendment A1 appended
+n93 = [
+ ('block', '- The mouse, the joystick, DEV_STATUS and the 8 ms pointing sample', [
+   '  ' + N93 + ' (Amends row "WHAT THIS ADR DOES NOT DECIDE, first bullet") DISCHARGED by Amendment A1 (the mouse and joystick tenants of the wire) and ADR-0090 Amendment A4 (the named device, the K lists). The bullet above is not removed.'],
+  '  '),
+ ('before', 'D3 - The virtual wire', [
+   A93 + ' (A1.1; Amends row D1, D3 item 1, D6) The virtual MCU of D1 and the wire of D3 have THREE TENANTS (the keyboard, the mouse, the pad), one producer (core 3), one consumer (core 0), one packetizer, one SEQ stream, one stage and one publisher; no new wire cell. D1 item 3\'s "pointing duties are P5\'s" is realised by A1.4 (the mouse carries the 8 ms floor and the 1 s DEV_STATUS repeat; the pad carries neither). The text of D1, D3 and D6 is not removed.', '']),
+ ('before', 'D8 - The class requests', [
+   A93 + ' (A1.2, A1.3; Amends row D7 items 1-5 and KB-6.6, KB-12.5) The arm decision is PER KIND (a mouse pipe 15 bytes, a pad pipe 5, a keyboard pipe 100) and every refusal of the arm test is a HOLD; the room tests that spend no SEQ value (a mouse report 15, a pad report 5, the floor and the repeat 15 after N-3) and the mouse\'s one-slot pending report are A1.2; the shared publisher returns {published, dropped}, is extern, and no longer counts kb_fr and kb_drop or resets the keyboard\'s unit (the keyboard\'s four entry points do, from its return): A1.3, behaviour-preserving, proved by R0573\'s T-KBD and T-CELLS re-run on the candidate. D7\'s text is not removed.', '']),
+ ('before', 'D9 - The control OUT data stage', [
+   A90 + ' (ADR-0090 A4.5, A4-N6; SPEC MJ-6.1, MJ-6.3; Amends row KB-7.1, KB-7.5) D8 item 1\'s E18 condition (class 3/1/1) gains the class 3/1/2: a boot MOUSE is sent SET_PROTOCOL(boot) and driven only if it completes; a STALL is not retried; E17 (SET_IDLE) stays for 3/1/1 only. The text of D8 is not removed.', '']),
+ ('before', 'D12 - Core 0\'s drain', [
+   A93 + ' (A1.5; Amends row D11 and KB-9.5) The removal path, the disarm and rule 1 unmount a mouse or pad pipe as a keyboard pipe (usbh_ptr_unmount, DEV_STATUS 0x00 for the last mouse interface, 0x02 for the last pad interface, no SW_STATE(0)); DEAD calls usbh_kbd_dead, THEN usbh_ptr_dead (which first discards a parked mouse report), both before usbh_dead\'s own publication. D11\'s text is not removed.', '']),
+ ('before', 'D13 - F12, the filter', [
+   A93 + ' (A1.6; Amends row D4, D12) Core 0 builds one more table before ctl.start (ptt: the Competition Pro\'s 123-byte descriptor walked once, with the named identity); the drain of D12 is unchanged and knows nothing of tenants. The text of D4 and D12 is not removed.', '']),
+ ('before', 'D16 - How it is verified', [
+   A93 + ' (A1.7; Amends row D15) The counters gain stat.pt[29]; the identities I1, I4 and I6 are replaced by IP1, IP4 and IP6 and IP7-IP10b are new; the status line gains " pt:" and " pd:". D15\'s text is not removed.', '']),
+]
+a93 = apply(a93, n93, f93)
+head93 = ('AMENDMENT A1 (R0574; ' + HIS + ', draft 3; the draft is releases/R0574_USB_Mouse_Joystick/docs/adr_0093_a1_draft.txt, placed at Gate 3) - ' + t93[0].split(' - ', 1)[1])
+e = status_end(t93, 3)
+hist = old_status(t93, 3, e)
+st93 = ('Status: ' + HIS + ' ' + SRC + ', draft 3, after the blind Gate 2 (two attempts, each PASS WITH CHANGES); placed 2026-11-29 at Gate 3 of R0574 from releases/R0574_USB_Mouse_Joystick/docs/adr_0093_a1_draft.txt, '
+        'unchanged below this status except the annotation N-3 placed after A1.2 (RATIFIED 2026-11-29, his "a: ratifico (Recommended)", docs/gate3/risposte.md); the dated notes of its table are applied inline above, in the project\'s form. '
+        'R0573 is FROZEN and merged (merge b7e27f4c): ADR-0093 stands in main as drafted against. The draft\'s status line before the ratification read: "' + hist + '"')
+body93 = t93[e:]
+k = [i for i, l in enumerate(body93) if l.startswith("A1.3 THE SHARED PUBLISHER'S CHANGE")]
+if len(k) != 1:
+    sys.exit('A1.3 heading matched %d lines' % len(k))
+note_n3 = [A93 + ' (N-3; his N-2 answer "a: riserva 10 byte (Recommended)", 2026-11-29, and his ratification of N-3, "a: ratifico (Recommended)", 2026-11-29: docs/gate3/risposte.md, specs/usb_mouse_joystick.md section 21, docs/gate3/n3_reserve_note.txt) ' + N3,
+           'A1.2\'s sentence "the floor (5), the repeat (5)" above reads "the floor (15), the repeat (15)". The text above is not removed.', '']
+body93 = body93[:k[0]] + note_n3 + body93[k[0]:]
+blk93 = [head93, '=' * len(head93), '', st93] + body93
+if not a93.endswith('\n'):
+    a93 += '\n'
+a93 += '\n\n' + '\n'.join(blk93)
+if not a93.endswith('\n'):
+    a93 += '\n'
+
+# ================= ADR-0034: A2.4's rows, A2.2 (3), A1.2 (13) and (16)
+n34 = [
+ ('run', "| the default input source (D1's annotation above)", [
+   '', N93 + ' (ADR-0093 A1.4; Amends row "A2.4 row A1.2 (13) and (16) and the other glue duties"; words W8) ' + W8 + ' The row of the table above is CLOSED; the table is not changed.',
+   '', N93 + ' (ADR-0093 A1.5; ADR-0090 A4.1; Amends row "A2.2 (3)") The duties list of A2.2 (3) is realised on the Pi: DEV_STATUS 0x03, 0x02 and 0x06 by usbh_ptr_mount and usbh_ptr_unmount; "the Competition Pro\'s application driver, which claims its VID:PID and walks the stored descriptor" by the NAMED DEVICE of ADR-0090 A4.1 (never asked for its report descriptor; the stored 123-byte descriptor walked once by core 0, the map published in the cell ptt). The text of A2.2 (3) is not removed.']),
+ ('para', 'which the next `DEV_STATUS` restores. **The firmware repeats `DEV_STATUS` once', [
+   '', N93 + ' (ADR-0093 A1.4 item 3; Amends row "A1.2 (13), (16)"; words W8; an ARGUABLE POINT put to him and ratified) "while a device is attached" of (13) and (16) is read as the POINTING device\'s duties (A2.2 (3) and the RP2040\'s code read them so): the mouse carries the DEV_STATUS repeat and the 8 ms sample; the switch device (the joystick) carries neither. The text above is not removed.']),
+]
+a34 = apply(a34, n34, f34)
+
+# ================= the packet contract (W9)
+npc = [
+ ('run', 'lock; ADR-0034 D3.5).', [
+   '', A93 + ' (ADR-0093 A1.5; words W9) ' + W9]),
+]
+pc = apply(pc, npc, fpc)
+
+# ================= ADR-0075 D5 and ADR-0079 D2.3 (the cell rule applied to ptt)
+n75 = [('after', '> **[Annotated by ADR-0093 (R0573)', ['', N93 + ' (ADR-0093 A1.6; ADR-0090 A4.1 item 3; Amends row "ADR-0075 D5 / ADR-0079 D2.3") The note above is extended once more: in `AM_CORES_USB_PTR` images ONE more cell applies the cell rule, `ptt` (128 bytes, one (writer, reader) pair: written by core 0 before ctl.start, read by core 3; no other object on its lines; its size `_Static_assert`ed).'])]
+a75 = apply(a75, n75, f75)
+n79 = [('after', '   > **[Annotated by ADR-0093 (R0573)', ['   ' + N93 + ' (ADR-0093 A1.6; Amends row "ADR-0079 D2.3") The note above is extended as ADR-0075 D5\'s is (the note there): in `AM_CORES_USB_PTR` images ONE more cell applies the cell rule and "one writer per cell", `ptt` (128 bytes: core 0 writes it before ctl.start, core 3 reads it).'])]
+a79 = apply(a79, n79, f79)
+
+# ---- write all (nothing was written before this point; any anchor that matched 0 or several lines stops the script here)
+if ERRORS:
+    sys.exit('\n'.join(ERRORS))
+for p, t in ((f90, a90), (f93, a93), (f34, a34), (fpc, pc), (f75, a75), (f79, a79)):
+    with open(p, 'w', newline='') as f:
+        f.write(t)
+print('placed: ADR-0090 A4 (+%d notes), ADR-0093 A1 (+%d notes + the N-3 annotation), ADR-0034 (+%d), packet contract (+%d), ADR-0075 (+1), ADR-0079 (+1)' % (len(n90), len(n93), len(n34) + 1, len(npc)))

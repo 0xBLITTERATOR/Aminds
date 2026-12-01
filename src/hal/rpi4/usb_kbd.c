@@ -81,6 +81,70 @@ void usbh_kbd_init(void)
     K.enabled = 1u;
 }
 
+#ifdef AM_CORES_USB_PTR
+/* R0574 (MJ-8.3 (1)): the shared publisher, EXTERN, still noinline and still that name (KB-12.5 finds it by name): it publishes the staged group as ONE unit or drops it whole and
+ * returns the two counts; it no longer counts kb_fr or kb_drop and no longer resets the keyboard's unit (the keyboard's entry points do that, usbh_kbd_publish_k). kb_wr, the ring's
+ * copy of wr shared by every tenant, STAYS here. Two words returned in x0 and x1: no memory, no helper. */
+__attribute__((noinline)) usbh_pub_t usbh_kbd_publish(void)
+{
+    usb_cells_t *c = S.cells;
+    uint32_t wr = K.kb[KB_WR];
+    uint32_t rd = __atomic_load_n(&c->kbr.rd, __ATOMIC_ACQUIRE);
+    uint32_t n = K.stage_n, i, room = USB_KBW_N - (wr - rd);
+    usbh_pub_t r;
+
+    r.published = 0u;
+    r.dropped = 0u;
+    if (n == 0u) {
+        return r;
+    }
+    if (n <= room) {
+        for (i = 0u; i < n; i++) {
+            c->kbw.data[(wr + i) & (USB_KBW_N - 1u)] = K.stage[i];
+        }
+        __atomic_store_n(&c->kbw.wr, wr + n, __ATOMIC_RELEASE);
+        K.kb[KB_WR] = wr + n;
+        r.published = K.stage_fr;
+    } else {
+        r.dropped = K.stage_fr;
+    }
+    K.stage_n = 0u;
+    K.stage_fr = 0u;
+    return r;
+}
+
+/* MJ-8.3 (2): what KB-6.6 did inside the publisher, done by the keyboard's entry points from the return and AFTER it: the same operations, the same order relative to the stlr, the same counters */
+static void usbh_kbd_publish_k(void)
+{
+    usbh_pub_t p = usbh_kbd_publish();
+
+    K.kb[KB_FR] += p.published;
+    if (p.dropped != 0u) {
+        K.kb[KB_DROP] += p.dropped;
+        am_hid_report_init(&K.rep);
+    }
+}
+
+/* MJ-8.3 (3): the free bytes of the ring (one ldar of rd, no stlr), for usb_ptr.o's room tests */
+uint32_t usbh_kbd_free(void)
+{
+    return USB_KBW_N - (K.kb[KB_WR] - __atomic_load_n(&S.cells->kbr.rd, __ATOMIC_ACQUIRE));
+}
+
+/* MJ-8.3 (3): an overrun stage reset WITHOUT the keyboard's unit (R0573's own guard keeps its inline reset including am_hid_report_init); returns the stage_n the overrun reached, else 0 */
+uint32_t usbh_kbd_stage_guard(void)
+{
+    uint32_t n = 0u;
+
+    if (K.stage_over) {
+        n = K.stage_n;
+        K.stage_n = 0u;
+        K.stage_fr = 0u;
+        K.stage_over = 0u;
+    }
+    return n;
+}
+#else
 /* KB-6.6: the staged group is published as ONE unit, or dropped whole (and the unit's previous report forgotten) */
 static __attribute__((noinline)) void usbh_kbd_publish(void)
 {
@@ -106,6 +170,7 @@ static __attribute__((noinline)) void usbh_kbd_publish(void)
     K.stage_n = 0u;
     K.stage_fr = 0u;
 }
+#endif
 
 /* the stage guard (KB-6.5): the stage is reset FIRST; the extern entry points then note and die (usbh_kbd_dead never does) */
 static uint32_t usbh_kbd_overrun(void)
@@ -129,7 +194,11 @@ static void usbh_kbd_finish(void)
         usbh_dead(USBH_WHY_KBD);
         return;
     }
+#ifdef AM_CORES_USB_PTR
+    usbh_kbd_publish_k();                                         /* R0574 (MJ-8.3 (2)): kb_fr, kb_drop and the unit's resync after the shared publisher's return */
+#else
     usbh_kbd_publish();
+#endif
 }
 
 /* KB-8.2: the LED job for every mounted keyboard interface that has none queued; the job reads led_want when it starts */
@@ -238,7 +307,11 @@ void usbh_kbd_dead(void)
             }
         }
     }
+#ifdef AM_CORES_USB_PTR
+    usbh_kbd_publish_k();                                         /* R0574 (MJ-8.3 (2)): kb_fr, kb_drop and the unit's resync after the shared publisher's return */
+#else
     usbh_kbd_publish();
+#endif
 }
 
 static uint32_t usbh_kbd_room(void)
@@ -275,6 +348,11 @@ void usbh_kbd_hold_poll(void)
             continue;
         }
         for (k = 0u; k < USBH_PIPES; k++) {
+#ifdef AM_CORES_USB_PTR
+            if (S.s[w].p[k].pk != 0u) {
+                continue;                                             /* R0574 (MJ-8.2): a mouse or pad pipe is armed by usbh_ptr_hold_poll, by its own kind's need */
+            }
+#endif
             if (S.s[w].p[k].held && usbh_kbd_room() >= KB_WORST_BYTES) {
                 S.s[w].p[k].held = 0u;
                 usbh_pipe_arm(w, k);

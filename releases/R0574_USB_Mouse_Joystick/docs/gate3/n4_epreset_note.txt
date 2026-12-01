@@ -1,0 +1,56 @@
+R0574 N-4: R-USB-EPRESET-IDX, THE PIPE INDEX OF THE ENDPOINT RESET (2026-11-30; his answer "a: dentro R0574, ora (Recommended)", docs/gate3/risposte.md). "Fixed, not worked around".
+==============================================================================================================================================================================
+Sonnet 5.5 (Gate 3 implementer). Paths relative to releases/R0574_USB_Mouse_Joystick/ unless src/. Line numbers are those of r0574-gate0 at 44bbf7c9 (the base of this note) unless said.
+The normative wording is in spec section 21 N-4; this file holds the analysis, the change, the test, the mutants and the self-check.
+
+1. THE DEFECT
+  usbh_epreset_run (src/hal/rpi4/usb_enum.c, J_EPRESET: an interrupt IN's pipe reset, spec 6.11) indexes the pipe with `C.pref & 1u`. The job carries the REAL pipe index: the completion path
+  pushes usbh_job_push(J_EPRESET, ws, pi, cc) with pi in 0..USBH_PIPES-1, and USBH_PIPES is 4 (usb_host.h:60). Six sites, base lines 1631 (d->p[...]), 1647 (usbh_kbd_unmount), 1654
+  (usbh_ptr_unmount: R0574's own line), 1680 (usbh_kbd_arm_ok), 1683 (usbh_ptr_arm_ok: R0574's own line), 1685 (usbh_pipe_arm).
+  Effect: a halted interrupt IN on pipe 2 or 3 makes the endpoint reset, the disarm, the unmount and the re-arm act on pipe 0 or 1 (often the keyboard's), and the halted pipe is never recovered: the
+  Reset Endpoint / ClearFeature / Set TR Dequeue go to the wrong endpoint, the third error in 10 s disarms and unmounts the wrong device, and the real pipe stays halted for ever. His receiver 3151:4011
+  puts its keyboard on pipe A (0) and its two 3/0/0 interfaces on pipes B and C (1 and 2): an error on the third interface resets pipe 0, the keyboard.
+  NOT defects (read and left): `C.pref & 3u` in usbh_kbdled_run (the mask is right for four pipes), the bit-field `& 1u` in usb_boot.c. The default images do not compile usb_enum.c (AMINDS_USB_HOST off).
+
+2. ORIGIN
+  The mask was written when a device had TWO pipes (R0568 b32cfabc, USBH_PIPES 2). R0568's Gate 3 on ADR-0090 Amendment A2 (ef6613bc, "THE SESSION'S CHOICE (A2-i)") raised USBH_PIPES to 4 and left the
+  mask. R0573 copied the idiom into its keyboard unmount and arm sites (found there and recorded as R-USB-EPRESET-IDX, R0573 docs/gate3_record.txt: "the fix is R0568's code, not R0573's scope"), and
+  R0574's own code (5c039ca0) added two more lines in the same shape (usbh_ptr_unmount, usbh_ptr_arm_ok): the defect is no longer only inherited. The Gate 3 record's dated note 7 recorded this as
+  "as R0573's code does": that sentence is superseded by this note.
+
+3. WHY IT IS FIXED IN R0574, NOW (his decision)
+  His question named three places; he chose R0574, now: R0574's lines 1654 and 1683 carry the same error, the shipped image does not contain the code, and the S3b images must carry the fix before
+  the sitting (the receiver's third interface and the Competition Pro's pipe are the pipes it concerns). The fix touches R0568's and R0573's lines because they are the SAME statements (one function);
+  no frozen test file is edited (section 5).
+
+4. THE SMALLEST CORRECT CHANGE (src/hal/rpi4/usb_enum.c, usbh_epreset_run, nothing else)
+  (a) `C.pref & 1u` becomes `C.pref` at all six sites (the pipe pointer, usbh_kbd_unmount, usbh_ptr_unmount, usbh_kbd_arm_ok, usbh_ptr_arm_ok, usbh_pipe_arm);
+  (b) a bound guard at the top of the function: `if (C.pref >= USBH_PIPES) { usbh_job_end(); return; }`, before the pipe pointer is formed. The index is a uint16 job field; no code pushes a value above
+      3, so the guard is unreachable in a correct run and exists so that a corrupt job can never index past p[USBH_PIPES-1] (the old mask hid that, the fix must not expose it). The pointer is formed after
+      the guard (a pointer past the array end is not formed).
+  No other change: not the job, not the completion path, not usbh_kbdled_run, not the units, not a cell, not a worker call, not a test of R0573 or R0568. usb_enum.c is compiled only with AMINDS_USB_HOST:
+  the default images are byte-identical (T-ID, docs/gate3/identity_record_n4.txt).
+
+5. THE TEST (written FIRST; tests/host/test_ptr_epreset.c, ctest r0574_epreset, in verify beside T-PTR)
+  The real worker, usb_enum.c, usb_kbd.c and usb_ptr.c against R0574's fake xHCI (fake_xhc_p.c), extended in R0574's own tests directory: fake_dev_p.c gains Transaction Errors on ONE endpoint
+  (scenario fields ep_err_kind, ep_err_ep, ep_err_n, ep_err_ms in fake_p.h) and two devices, DK_MIXKP (3/0/0, 3/0/0, 3/1/1 keyboard on pipe 2, 3/1/2 mouse on pipe 3) and DK_MIXPK (mouse on 2, keyboard on 3).
+  R0573's and R0568's test files are not edited. Cases (13 + 4): the receiver shape 3/1/1,3/0/0,3/0/0 with the halted endpoint on pipe 1 (control: 1 & 1 = 1, passes on the base) and on pipe 2; the four-pipe
+  shape (DK_HID5) on pipes 2 and 3; the keyboard and the mouse each on pipe 2 and on pipe 3 (the unmount paths: kb_unmount / pt_unmount 1 on the halted pipe's mount only, kbd / pk cleared on it, the other
+  mount kept); the re-arm paths (one error, the ring filled to free 12 so that the re-arm of a keyboard or mouse pipe must be HELD: held 1, armed 0, kb_hold / pt_hold); and the bound guard (a J_EPRESET job
+  pushed by hand with pipe index 4, 5, 6, 7: no reset, no disarm, no err record, the job ended, the worker not stuck). Every case asserts per pipe: the halted pipe nreset 3 then disarmed 1 (or 1 and
+  re-armed or held), every other pipe nreset 0 and disarmed 0.
+  FAILING RUN ON THE BASE 44bbf7c9: docs/gate3/n4_base_fail.txt: 192 of 248 checks held; the control passes, every pipe 2 and 3 case and every forged index fails. On the fixed file: 248 of 248.
+
+6. THE MUTANTS (tests/host/mutate_epreset.sh; docs/gate3/n4_mutants.txt): 11, each killed
+  M1..M6 `& 1u` restored at each of the six sites separately; M7 the guard removed; M8 the guard off by one (> for >=); M9 one too tight (>= USBH_PIPES - 1); M10 the guard returning without ending the job;
+  M11 the guard against 2. M7 and M8 are killed by the forged pipe index 4 only (one check each): p[4] is the memory after the pipe array (the interface records), which the fake leaves with a non-zero
+  dci in that slot layout: the kill depends on sizeof(usbh_slot_t)'s layout, which the build fixes; stated, not hidden.
+
+7. WHAT CHANGES FOR HIM
+  The two S3b images (f and p) are REBUILT from the fixed source: new sha256 (docs/gate3/images_build.txt, run_sheet_s3b.txt). The sitting is the same: same boots, same table, same reader, same expected
+  outcomes. Only the image sha256s on the sheet change. The shipped image (kernel8-r0572-shipped.img) is untouched.
+
+8. SELF-CHECK
+  - USBH_PIPES 4: src/hal/rpi4/usb_host.h:60. The job's index is the real pipe: usb_enum.c completion path `usbh_job_push(J_EPRESET, ws, pi, cc)` and `usbh_job_queued(J_EPRESET, ws, pi)`. CONFIRMED.
+  - The six sites: grep `C.pref & 1u` at 44bbf7c9: 1631, 1647, 1654, 1680, 1683, 1685, and nowhere else. CONFIRMED. `C.pref & 3u` only in usbh_kbdled_run. CONFIRMED.
+  - Nothing run on the board; nothing claimed about the board. The effect on the receiver is the host test's, with the fake.

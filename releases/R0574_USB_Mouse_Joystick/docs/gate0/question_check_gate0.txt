@@ -1,0 +1,211 @@
+R0574 GATE 0 - QUESTION CHECK of docs/gate0/domande.md (D1, D2)
+Fresh agent, did not write the questions. Date 2026-11-26. Worktree r0574-gate0 at a2169717. Nothing built or run.
+Paths below are relative to the repository root. Grades: CORRECT / WRONG / UNSUPPORTED (and PARTLY where a claim is true only in part).
+
+VERDICT: D1 and D2 may reach him ONLY AFTER the corrections of section 2. No figure of D1 is wrong; five statements overclaim or are wrong
+as worded (items 3, 5, 6, 11, 14). The recommendation (a) stands for both questions; its stated reasons need the corrections.
+
+1. THE CLAIMS, ONE BY ONE
+-------------------------------------------------------------------------------------------------------------------------------
+#  claim                                         source (path:line)                                         verdict
+-------------------------------------------------------------------------------------------------------------------------------
+1  ADR-0090 A2.1 rule 2: behind a TT a STALL on  docs/adr/0090-native-usb-host-stack.md:1883-1930           CORRECT. Rule 2 (D11.4, E15), exactly: behind
+   the report-descriptor request waits up to 1 s (rule 2 text: "RULE 2 (D11.4, spec E15)"; summary at :726-733) a TT a STALL waits up to 1 s for a disconnect; if it
+   for a disconnect; if it comes "rd=dropped                                                                  comes, "rd=dropped cc=6", "the VID:PID added to the
+   cc=6", the VID:PID goes on the dropped list                                                                dropped list (never asked again in that boot)", the
+   ("never asked again in that boot"), the                                                                    slot removed, the port re-enumerated at its next
+   device returns at its next attach with                                                                     attach with "rd=skip". The list holds only what
+   "rd=skip".                                                                                                 a drop taught it. RATIFIED 2026-11-25 ("a: ratifico
+                                                                                                              (Recommended)", :726). The domande text "caduta tardiva
+                                                                                                              (A2.1 regola 2)" is right ("the late drop", A2-vii).
+2  "rule 2's list is learned at runtime and      src/hal/rpi4/usb_enum.c:573, 1226, 1266 (the only          CORRECT. usbh_drop_add is called only at those three
+   empty at every boot"                          usbh_drop_add calls), :877-893 (usbh_dropped, drop_add),   sites, each with the dropped device's own vid:pid;
+                                                 :909 (the E15 test); src/hal/rpi4/usb_host.h:327, :441     the array is S.dropped[8] in RAM (USBH_DROPPED 8: a
+                                                                                                            ninth drop is not added; unmentioned, harmless here).
+3  "e' la stessa strada gia' RATIFICATA per      releases/R0472_Joystick_Delivery_Path/specs/               PARTLY / WORDING. C-PAD3 is a convention DECLARED by the
+   l'RP2040 (C-PAD3, 2026-10-03)"                joystick_firmware.md:307-358 (section 10);                 session in an amendment of that spec, evening of
+                                                 docs/gate4_diag1.md:50-52; docs/gate4_diag2.md:26;         2026-10-03, "On Francesco's word" = his request to
+                                                 R0472_Joystick_Delivery_Path.md:95                         evaluate a device quirk (no self-powered hub on hand).
+                                                                                                            Nothing records a ratification in words; his acceptance
+                                                                                                            is the board result (sitting 3, "working very well") and
+                                                                                                            the freeze. It is NOT an ADR. The date is right. It lives
+                                                                                                            on TinyUSB (RP2040) only: "claims 0079:181c alone, no
+                                                                                                            report-descriptor request". Write "dichiarata il
+                                                                                                            2026-10-03 su tua richiesta e confermata dal gioco sulla
+                                                                                                            scheda", not "ratificata".
+4  "355 s stable at S2b"                         releases/R0568_USB_Enumeration/docs/gate4/                 CORRECT. Replug on hub port 2: port connect t=140,032,
+                                                 s2b_usbh_records.txt:84-87 (#56-#59, dev at t=140,306),    dev record 0079:181c at t=140,306 ms; its last count
+                                                 :93-123 (epst #65..#95); s2b_record.md:49                  is 43,447 at t=495 s (status line x=3:43447,
+                                                                                                            s2b_record.md:49). 495 - 140.3 = 354.7 s; 43,447 / 354.7
+                                                                                                            = 122.5 a second. The last epst record is t=480 s
+                                                                                                            (n=41,492), i.e. 339.7 s in the log itself. NOTE what it
+                                                                                                            is: ONE replug, skipped through the list the same boot's
+                                                                                                            first drop had taught. It is not a cold-plug skip.
+5  "e' PROVATA (355 s stabili all'S2b, giochi    s2b records as in 4; releases/R0472_Joystick_Delivery_     WRONG AS WORDED (overclaim). Proved on the Pico: R0472
+   interi su RP2040)"                            Path/docs/gate4_sitting3.md:18-19 (518 packets, t=215 s);  sitting 3 (Bubble Bobble, 215 s) and R0565 boot 1
+                                                 SIMD_PATHS_MILESTONE_STATE.md:309 (Shinobi, "tutto ok")    (Shinobi) - a different host controller. On the Pi
+                                                                                                            (VL805, behind the TT) only the replug skip (#57) is
+                                                                                                            proved. The FIRST enumeration after a cold power-up
+                                                                                                            without the request has never run on the Pi: the
+                                                                                                            research itself says so (docs/gate0_research.md:207 (4.5)
+                                                                                                            and :353 (R7)). The sitting S3b is what proves it (HP2).
+6  Q6 a, "gli stessi dispositivi di oggi"        docs/research/usb_native/domande.md:80-87 (the question);  PARTLY. Not verbatim: the phrase is the session's own
+                                                 docs/research/usb_native/decisione.md:5, :16;              heading of N4 (roadmap_v2_3_domande.md:81) and the
+                                                 docs/research/usb_native/roadmap_v2_3_domande.md:81-92;    English gloss in decisione.md:16. What he approved
+                                                 NATIVE_USB_INPUT_MILESTONE_STATE.md:47                     ("tutte raccomandate", decisione.md:5) is Q6 a: "Gli
+                                                                                                            stessi di oggi: i dispositivi HID letti dal loro
+                                                                                                            descrittore (croce/hat + 2 pulsanti, levette con la
+                                                                                                            soglia di C-PAD2) piu' lo Speedlink Competition Pro con
+                                                                                                            il suo descrittore salvato." This supports option (a)
+                                                                                                            MORE than the domande say: Q6 a itself names the
+                                                                                                            Competition Pro WITH ITS SAVED DESCRIPTOR. Quote that.
+7  Competition Pro identities 0079:181C and      s2b_usbh_records.txt:58-64 (#30-#36), :84-87 (#56-#59)     CORRECT. #34 "rdlen=49 rdsum=0x000009a8"; #35 vid=0x0738
+   0738:2217; rdlen 49 (and only the length      s2b_record.md:44-45, :48; docs/gate0_research.md:187      pid=0x2217; replug #58 vid=0x0079 pid=0x181c. Nothing in
+   is recorded)                                                                                             the repository holds the 49 bytes (only length 49 and
+                                                                                                            the byte sum 0x9a8).
+8  reports 14,354 (0738:2217) and 43,447         s2b_usbh_records.txt:76 (gone ... xfer=14354 #48);         CORRECT. 14,354 + 43,447 = 57,801 = the reader's
+   (0079:181C)                                   s2b_record.md:23, :49, :79; s2b_reader_output_rev7.txt:11  joystick total (T3). 7,139 at t=60 s (#42) CORRECT.
+9  rd=skip on the replug                         s2b_usbh_records.txt:85 (#57)                              CORRECT.
+10 the 802-report mouse = wired Logitech         s2b_record.md:17, :21-22; s2b_usbh_records.txt (epst      CORRECT as to the device: 046d:c05a, low speed, on hub
+   046d:c05a; receiver 3151:4011 = 138           slot=1 n=802, slot=2 n=138); s2_usbh_records.txt:16, :23   port 1 by itself (parent 0.1), if0 class 3/1/2. The
+   keyboard reports                                                                                         receiver 3151:4011 (FS, port 3, slot 2) gave 138 on if0
+                                                                                                            (3/1/1, the boot keyboard), 0 on if1 and if2. "Wired"
+                                                                                                            is an inference (a separate LS device on its own port;
+                                                                                                            sitting_plan_s2b.txt:18 calls only the keyboard
+                                                                                                            wireless). The domande do not use these figures.
+11 "quattro enumerazioni con la richiesta        S2 records :25-48 (rd=stall #28, #41; port change 256 ms  PARTLY. With the request, four: S2 boot (#35), S2 replug
+   contro quattro senza"                         after the reset, #35 and #48); S2b :58-59 (#29-#31);        (#48), S2b boot (#29-#31), R0472 diag 1 (Pico). Without:
+                                                 R0472 diag1/diag2/sitting3; R0565 boot 1                    S2b replug (Pi), R0472 diag 2, sitting 3 (Pico), R0565
+                                                                                                            boot 1 (Pico). Count CORRECT, but only ONE "without"
+                                                                                                            is on the Pi, and in S2 the device was not seen to
+                                                                                                            "leave" in the sense of S2b (the S2 code did not act on
+                                                                                                            the port change; the device stayed with cc=36 errors and
+                                                                                                            no reports). So: "associazione osservata, causa non
+                                                                                                            provata" (research 4.3 (a) says so). The domande's
+                                                                                                            "se gli si chiede ... esce dal bus" is stated as a law.
+12 "R0472 saw the pad as 0079:181c on a PC"      releases/R0472_Joystick_Delivery_Path/docs/gate4_sitting1  CORRECT. lsusb in the development VM: 0079:181c,
+                                                 .md:77-90                                                  123-byte report descriptor, 64 bytes at 8 ms.
+13 the 123-byte table in the RP2040 firmware     src/hal/usbhid/am_pad_quirk.c:8-20 (7 rows of 16 + 11     CORRECT: 123 bytes, VID 0x0079 PID 0x181C
+                                                 = 123), am_pad_quirk.h:27-29; firmware/rp2040/            (am_pad_quirk.h:27-29). The firmware compiles this same
+                                                 CMakeLists.txt:39; src/main.c:128-274, :513-514           file (CMakeLists.txt:39). The "R0472" attribution is
+                                                                                                            right (read from Linux 2026-10-03).
+14 (b): "joystick morto al primo avvio fino      s2b_usbh_records.txt:62-64 (#32-#36), :70, :76             WRONG. After the drop the device comes back BY ITSELF
+   allo scollegamento"                                                                                       256 ms later (#32 reset t=1,515, #34 t=1,534), as
+                                                                                                            0738:2217, and sends ~122 reports a second for 118 s
+                                                                                                            (14,354). It is not dead on the bus; the AMIGA cannot
+                                                                                                            read it until the 49-byte descriptor is known and
+                                                                                                            mapped. And a replug gives 0079:181C (list), which the
+                                                                                                            stored descriptor already serves. Corrected below.
+15 (b): "una seduta diagnostica poi un'altra     docs/gate0_research.md:199 (D-B), :207                     CORRECT in substance: the bytes of the 49-byte
+   con la mappatura: una seduta in piu'"                                                                    descriptor cannot be had without a board reading (not
+                                                                                                            decodable from the records; a PC reads the device as
+                                                                                                            0079:181c, #12). Whether the second sitting is R0574's
+                                                                                                            own or a later release's is open (research :199 "a later
+                                                                                                            release (or this one's second sitting)"); say "almeno
+                                                                                                            una seduta in piu'".
+16 (a): "il Pi salva anche i descrittori degli    R0574_USB_Mouse_Joystick.md:24-25 (scope 2, 3);            PARTLY. The promise is in scope item 3 (the hex dump of
+   altri joystick e ne scrive i byte nel log,    docs/gate0_research.md:197-202 (D-A, D-B, D-C);            every other HID interface) and item 2 (any other pad
+   cosi' un'eventuale 0738:2217 si legge"        ADR-0090 D11.4/D14.1 (the hid record carries length and    walked from the retained descriptor). But (i) today the
+                                                 byte sum only: usb_enum.c:960-966)                         Pi "keeps nothing of it" (gate0_research.md:127), so the
+                                                                                                            dump is a SECOND change to ratified text (the hid
+                                                                                                            record), not named as one; (ii) under (a) the Pi never
+                                                                                                            provokes 0738:2217 from this unit, so the dump would
+                                                                                                            show "a possible 0738:2217" only if a unit already
+                                                                                                            starts in that mode (nothing shows that exists:
+                                                                                                            research 4.3 (d)). Reword.
+17 (a): such a unit "risulta 'non supportato'    gate0_research.md:187-188 (4.3 (c)), :202; R0574 doc      UNSUPPORTED. It is "non supportato" only if the walk
+   (visibile)"                                   register R-PAD1 ("a status-line field is Gate 1's option") rejects the 49-byte descriptor; whether it does is
+                                                                                                            unknown (4.3 (c)). If it accepts it, the pad would be
+                                                                                                            mapped from unknown buttons and could act wrongly. And
+                                                                                                            "visible" holds for the LOG only: DEV_STATUS bit 2 is
+                                                                                                            ignored by the Pi today (R-PAD1), no on-screen field is
+                                                                                                            promised.
+18 option (a)'s consequence complete?            gate0_research.md:192-203, :207; R0574 doc scope 2-3       NOT COMPLETE. Missing: (1) another joystick, not this
+                                                                                                            one: unchanged, its descriptor is asked, retained, walked
+                                                                                                            on core 3 (new code, same for both options); if such a
+                                                                                                            pad also drops at the request, rule 2 learns it and it
+                                                                                                            works only from the next replug (the same as today for
+                                                                                                            every unknown device; the RP2040 would panic). (2) A
+                                                                                                            different unit or clone under 0079:181C with a DIFFERENT
+                                                                                                            descriptor would be read with the stored one, silently
+                                                                                                            wrong (the RP2040 has the same risk). (3) The cold-plug
+                                                                                                            skip is unproved on the Pi (item 5). (4) Q6 a already
+                                                                                                            covers the Competition Pro (item 6). (5) The cost: the
+                                                                                                            static entry also forces a core-0 walk and a cell (core 3
+                                                                                                            may not hold the 123-byte table, K4): research :197.
+19 option (b) sitting count / "one sitting, two   gate0_research.md:285-298 (8.2), :352 (R6);                CORRECT: S3b is one visit with TWO boots (candidate +
+   boots" (D2)                                   R0574 doc "SITTING"; R0573 D1 text (below)                 core-0 probe image, the probe for the drain figure). His
+                                                                                                            own D1 at R0573's Gate 0 counted "una [seduta] per
+                                                                                                            mouse e joystick" (origin/r0573-gate0 docs/gate0/
+                                                                                                            domande.md D1 price of (a)). The "una sola seduta
+                                                                                                            (S3b)" is therefore HIS plan, not only the session's.
+20 D2: "La tua D1 di P4 ha lasciato 'mouse e    NATIVE_USB_INPUT_MILESTONE_STATE.md:77; R0573 D1 text      CORRECT. His "a: solo tastiera (Recommended)"; the
+   joystick' a P5"; "il motivo della tua D1 a   (the joystick was the one open question and 'would    reason in that text was the Competition Pro's identity.
+   di P4"                                        stop the keyboard')                                         NOTE: the same D1 offered (c) keyboard+mouse in P4, joystick
+                                                                                                            P5; he did not take it.
+21 D2: "i due condividono TUTTO il codice nuovo  R0574 doc scope 1-4; gate0_research.md:245-252, :259-290   WRONG AS WORDED. Shared: the wire's packetizer and SEQ,
+   (il filo, le regole del core 3, il controllo, (6.1-6.3), :214-228 (5.4)                                  the per-kind arm test, the K range's second tenant, the
+   i testi)"                                                                                                option, the status line, the ELF checks, T-WIRE. Not
+                                                                                                            shared: mouse = SET_PROTOCOL, the 8 ms floor and the 1 s
+                                                                                                            DEV_STATUS (6.2, 6.3); joystick = the descriptor walk
+                                                                                                            and the stored map in a core-0 cell, the rule-2
+                                                                                                            amendment, the dump. Say "la maggior parte".
+22 D2's recommendation depends on D1             D2 text itself ("Con D1 (a) la questione aperta ...         UNSTATED CONDITION. If D1 is (b) the joystick is NOT
+                                                 e' risolta")                                               solved by this release and D2 (b) (mouse first) gains
+                                                                                                            weight; the question must say so. N4 a (his) already
+                                                                                                            requires the joystick for the default switch.
+23 one (Recommended) per question               domande.md                                                  CORRECT: D1 one on (a); D2 one on (a). (D1's text
+                                                                                                            also has the "Raccomandazione" line; keep it.)
+24 Jargon for a non-developer                   domande.md D1, D2                                           NEEDS WORK: "descrittore dei rapporti", "caduta
+                                                                                                            tardiva", "ADR-0090 A2.1 regola 2", "le regole del
+                                                                                                            core 3", "il filo" are unexplained. Corrected texts
+                                                                                                            below explain them in one clause each.
+
+2. REQUIRED CORRECTIONS
+-------------------------------------------------------------------------------------------------------------------------------
+C1 (item 3)  "ratificata" -> "dichiarata il 2026-10-03 su tua richiesta e confermata dal gioco sulla scheda"; say it is on the RP2040 only.
+C2 (item 5)  Do not say "provata" without the limit: proved on the Pico; on the Pi only the replug; the cold-plug skip is S3b's HP2.
+C3 (item 6)  Quote Q6 a as received (it names the Competition Pro with its saved descriptor); do not put the heading phrase in quotation marks as his.
+C4 (item 11) "associato", not a law: observed 4 with / 4 without; cause not established.
+C5 (item 14) (b) "joystick morto fino allo scollegamento" is wrong: it returns by itself as 0738:2217 and sends reports; only the Amiga cannot read it.
+C6 (items 16-17) the log dump is a second small change to ratified text; under (a) it does not "make 0738:2217 readable"; "non supportato" is
+              only certain if the walk rejects the 49 bytes; "visible" = the log only.
+C7 (item 18) add the consequence for a clone/other unit with the same VID:PID, and for other pads.
+C8 (item 21-22) "la maggior parte" not "tutto"; D2's recommendation holds with D1 (a); if D1 (b), D2 (b) is the closer fit.
+C9 (item 24) plain wording.
+
+3. CORRECTED TEXT (Italian, for domande.md; the session decides whether to replace the two blocks)
+-------------------------------------------------------------------------------------------------------------------------------
+D1. Il joystick Competition Pro ha due identita' (0079:181C e 0738:2217): come lo trattiamo?
+    Che cosa e' successo (seduta S2b). Quando il Pi lo accende gli chiede il "descrittore" (la scheda tecnica che dice come
+    leggere i suoi tasti). Il joystick esce dal bus per un quarto di secondo e torna da solo con un altro nome (0738:2217), mandando
+    circa 122 rapporti al secondo: funziona, ma l'Amiga non sa leggerli, perche' del suo descrittore (49 byte) abbiamo solo la
+    lunghezza. Se non gli si chiede (il riattacco di S2b) resta 0079:181C per 355 secondi di fila: e' il nome che l'RP2040 usa oggi,
+    con il descrittore di 123 byte gia' nel progetto (R0472). Che sia la richiesta a farlo cambiare e' una coincidenza osservata
+    (4 volte con la richiesta, 4 senza), non una causa provata.
+    (a) Il Pi non fa mai quella richiesta a quel dispositivo, nemmeno al primo avvio: resta 0079:181C e si usa il descrittore
+        salvato, come l'RP2040. Cambia una regola ratificata di R0568 (ADR-0090 A2.1 regola 2: oggi l'elenco dei dispositivi da non
+        interrogare si impara durante l'avvio ed e' vuoto all'accensione) aggiungendo un dispositivo nominato. Gli altri joystick
+        restano come oggi: il Pi legge il loro descrittore e lo usa; in piu' ne scrive i byte nel log (seconda piccola modifica ai
+        testi) (Recommended);
+    (b) La regola resta com'e': al primo avvio il joystick esce e torna 0738:2217, che l'Amiga non sa ancora leggere. Serve almeno
+        una seduta in piu' per stampare il suo descrittore, e poi la mappatura; un riattacco lo riporta a 0079:181C, che funziona.
+    Raccomandazione: (a). E' la strada gia' seguita per l'RP2040 (C-PAD3, dichiarata il 2026-10-03 su tua richiesta e confermata
+    dal gioco sulla scheda) e rientra nella tua Q6 a ("gli stessi di oggi ... piu' lo Speedlink Competition Pro con il suo
+    descrittore salvato"). Cosa e' provato: sul Pico, giochi interi (Bubble Bobble 215 s, Shinobi); sul Pi, solo un riattacco senza
+    richiesta (355 s). Il primo avvio a freddo senza richiesta lo prova la seduta S3b: se fallisce, serve una release correttiva.
+    Il prezzo di (a): un dispositivo nominato in una regola; un joystick diverso con lo stesso VID:PID ma altro descrittore sarebbe
+    letto male (come sull'RP2040); e se un esemplare partisse gia' come 0738:2217 (nulla lo mostra) il suo descrittore finirebbe nel
+    log e il joystick resterebbe muto o letto in modo incerto, visibile solo nel log, fino a una release successiva.
+
+D2. Mouse e joystick insieme in R0574, o due release?
+    La tua D1 di P4 ha lasciato mouse e joystick a P5, una release a parte, e contava una sola seduta per loro (S3b: una visita, due
+    avvii).
+    (a) una release, R0574, mouse e joystick insieme, una seduta (Recommended);
+    (b) due release: R0574 il mouse (un dispositivo "boot", semplice), R0575 il joystick; ognuna con la sua seduta.
+    Raccomandazione: (a), se D1 e' (a). Con D1 (a) la questione aperta del joystick e' risolta dal progetto, quindi non puo' fermare
+    il mouse (il motivo della tua D1 a di P4), e i due condividono la maggior parte del codice nuovo (il canale verso l'Amiga, le
+    regole del core 3, i controlli, i testi); il joystick aggiunge la lettura del descrittore e la regola per il Competition Pro, il
+    mouse i segnali di vita. Il prezzo di (a): se il joystick fallisce alla seduta, anche il mouse aspetta la release correttiva; (b)
+    costa un'altra release e un'altra seduta. Se D1 e' (b), il joystick non e' risolto da questa release e (b) diventa la scelta piu'
+    vicina.

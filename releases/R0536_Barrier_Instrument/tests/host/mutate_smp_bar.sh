@@ -102,7 +102,9 @@ def fresh():
                # [Amended by R0572 (ADR-0086 A3, ADR-0091 A1), RATIFIED by Francesco 2026-11-25: R0572's declared directory is copied too (the sixteenth layer of the pre-R0542 view). Nothing else changes.]
                "releases/R0572_External_Drives_Menu/tests/host/declared",
                # [Amended by R0573 (ADR-0093), RATIFIED by Francesco 2026-11-29 at R0573 Gate 3 ("a: ratifico tutte (Recommended)", the dated notes, spec section 21): the seventeenth layer's declared directory is copied too, as the runner of R0543's. Nothing else changes.]
-               "releases/R0573_USB_Keyboard/tests/host/declared"):
+               "releases/R0573_USB_Keyboard/tests/host/declared",
+               # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1), RATIFIED by Francesco 2026-11-26; a dated note of R0574 Gate 3, 2026-11-29: the eighteenth layer's declared directory is copied too (the frozen view and CD1 take R0574's board CMakeLists patch off first). Nothing else changes.]
+               "releases/R0574_USB_Mouse_Joystick/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

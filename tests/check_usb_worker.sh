@@ -23,6 +23,7 @@ TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch6
 BASE=734a621826d64aa29470599ef24e6a57c74fc157   # R0568's Gate 3 base: smp_entry.S's pre-R0568 text
 FX="${ROOT}/releases/R0568_USB_Enumeration/tests/host/fixture_usb_worker"
 FX3="${ROOT}/releases/R0573_USB_Keyboard/tests/host/fixture_usb_kbd"   # R0573: the cut of the usb-kbd candidate (mk_fixture_usb_kbd.py)
+FX4="${ROOT}/releases/R0574_USB_Mouse_Joystick/tests/host/fixture_usb_ptr"   # R0574: the cut of the usb-ptr candidate (mk_fixture_usb_ptr.py; the K lists of ADR-0090 A4.2)
 SELF=0; OBJS=""
 while [ $# -gt 0 ]; do case "$1" in --selftest) SELF=1; shift;; --objs) OBJS="$2"; shift 2;; -*) echo "usage: $0 [--selftest] [--objs <dir>] [<elf>]"; exit 2;; *) break;; esac; done
 ELF="${1:-${USBH_ELF:-}}"
@@ -55,6 +56,10 @@ if [ "${SELF}" -eq 1 ]; then
     if [ -z "${ELF}" ] && [ -f "${FX3}/dis.txt" ]; then   # R0573: verify's case also reads the K rows and mutants on the cut of the usb-kbd candidate's ELF
         echo "=== R0573 check_usb_worker.sh: U1-U12 and K1-K8, X1-X3 on the fixture (fixture_usb_kbd/), selftest ==="
         python3 -I -B "${ROOT}/tests/usb_worker_scan.py" "${FX3}/dis.txt" "${FX3}/nm.txt" "${FX3}/objs" "${ROOT}" "${FX}/base_smp_entry.S" --bdir "${FX3}/kb" --selftest || rc=1
+    fi
+    if [ -z "${ELF}" ] && [ -f "${FX4}/dis.txt" ]; then   # R0574 (ADR-0090 A4.2; 2026-11-29): the same on the cut of the usb-ptr candidate: the K lists with the second tenant and the fourteen deltas' mutants (MK1e-MK8e)
+        echo "=== R0574 check_usb_worker.sh: U1-U12 and K1-K8, X1-X3 with the pointing tenant on the fixture (fixture_usb_ptr/), selftest ==="
+        python3 -I -B "${ROOT}/tests/usb_worker_scan.py" "${FX4}/dis.txt" "${FX4}/nm.txt" "${FX4}/objs" "${ROOT}" "${FX}/base_smp_entry.S" --bdir "${FX4}/kb" --selftest || rc=1
     fi
     exit ${rc}
 fi

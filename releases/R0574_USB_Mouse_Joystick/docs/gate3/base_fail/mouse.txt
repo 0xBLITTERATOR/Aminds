@@ -1,0 +1,25 @@
+# base tree: /home/francesco/aminds-build/r0574-scratch-a/base (the unit under test is UNEDITED by R0574: this test builds and passes on the base; its power is the typed vectors)
+=== R0574 T-MOUSE: the mouse converter on recorded boot reports (typed frames) ===
+  [PASS] init, the packet codes, the button mask
+  [PASS] the first report states the buttons; edges only; the mask
+  [PASS] motion: sign mapping, order BTN DX DY, the extremes
+  [PASS] the CPI residual: five counts make one
+  [PASS] the clamp at 127 and the residual cap
+  [PASS] 3, 4 and 5 bytes alike; below 3 ignored
+  [PASS] the floor
+T-MOUSE: 90 checks, 90 PASS, 0 FAIL
+[PASS] T-MOUSE
+# RESULT 1: builds and PASSES on the base (as declared)
+# --- the vector mutant: -DT_MUTANT_VECTOR flips ONE typed expectation ---
+=== R0574 T-MOUSE: the mouse converter on recorded boot reports (typed frames) ===
+  [PASS] init, the packet codes, the button mask
+  [PASS] the first report states the buttons; edges only; the mask
+  [FAIL] dx +10, dy +15 (button unchanged): DX +2, DY +3 (the identity mapping, no inversion): frame 0 want type 5 arg 0x03 got type 5 arg 0x02
+  [FAIL] motion: sign mapping, order BTN DX DY, the extremes
+  [PASS] the CPI residual: five counts make one
+  [PASS] the clamp at 127 and the residual cap
+  [PASS] 3, 4 and 5 bytes alike; below 3 ignored
+  [PASS] the floor
+T-MOUSE: 90 checks, 89 PASS, 1 FAIL
+[FAIL] T-MOUSE
+# RESULT 2: the mutant is KILLED (the run FAILED, as it must)

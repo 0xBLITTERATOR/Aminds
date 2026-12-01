@@ -20,10 +20,14 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 import usb_worker_scan as S
 
 NAMES_FORBID = re.compile(r"^(am_input_|am_disk_|am_machine|kbd_input_)")
+# R0574 (spec usb_mouse_joystick.md MJ-11.1, MJ-13.1 T-K-NAMES; a dated note of Gate 3, 2026-11-29): usb_ptr.o's undefined symbols name, besides the above, nothing of the pointing model (am_pointing_) and nothing of
+# core 0's two units (am_hid_descriptor_, am_pad_quirk_): the walk and the stored descriptor are core 0's (MJ-5.6). Applied only when the build directory carries usb_ptr.c.obj.
+NAMES_FORBID_PTR = re.compile(r"^(am_input_|am_disk_|am_machine|kbd_input_|am_pointing_|am_hid_descriptor_|am_pad_quirk_)")
 CELLS_KBW_WR, CELLS_KBR_RD = 8960, 9600                  # offsetof(usb_cells_t, kbw), offsetof(usb_cells_t, kbr): usb_cells.h's _Static_asserts (wr and rd are the first members)
 UART0_DR = 0xFE201000                                    # uart0.c: UART0_BASE + 0
 # the literal counts read from the candidate's disassembly at Gate 3 (KB-12.5: "written into the check as U5's literals are")
 PUB_STLR, PUB_LDAR = 1, 1                                # usbh_kbd_publish: one stlr (kbw.wr), one ldar (kbr.rd)
+FREE_STLR, FREE_LDAR = 0, 1                              # R0574: usbh_kbd_free: no stlr, one ldar (kbr.rd), read at Gate 3 on the usb-ptr candidate
 POLL_STLR, POLL_LDAR = 1, 1                              # kbd_input_poll's wire body: one stlr (kbr.rd), one ldar (kbw.wr)
 X8 = re.compile(r"^(ld[a]?xr[bh]?|st[l]?xr[bh]?|ld[a]?xp|st[l]?xp|cas[a-z]*|ldadd[a-z]*|swp[a-z]*|ldclr[a-z]*|ldset[a-z]*|ldeor[a-z]*|ldsmax[a-z]*|ldsmin[a-z]*|ldumax[a-z]*|ldumin[a-z]*)$")
 LDAR = re.compile(r"^ldar[bh]?$")
@@ -36,11 +40,11 @@ def tool(name, args):
 
 def load_listing(dis_path, nm_path):
     F = S.parse_dis(open(dis_path, errors="replace").read())
-    nm = []
+    nm, types = [], {}
     for l in open(nm_path, errors="replace"):
         p = l.split()
-        if len(p) == 4: nm.append((p[3], int(p[0], 16), int(p[1], 16)))
-    return {"F": F, "nm": nm}
+        if len(p) == 4: nm.append((p[3], int(p[0], 16), int(p[1], 16))); types[p[3]] = p[2]
+    return {"F": F, "nm": nm, "types": types}
 
 
 def cow(J, f):
@@ -147,7 +151,7 @@ def drain_rows(cand, offs):
         for f in sorted(FO):
             if f != "kbd_input_poll" and uart_reads(FO, f) and not S.base_name(f).startswith("kbd_ingest_loop"): R["D3"].append("%s: %s references uart0_getc_nb (only kbd_ingest_loop may)" % (name, f))
         for n, a, s in O["nm"]:
-            if n.startswith("usbh_kbd_") or n in ("usb_kbd_cells",): R["D3"].append("%s: the symbol %s is in an OFF image" % (name, n))
+            if n.startswith(("usbh_kbd_", "usbh_ptr_")) or n in ("usb_kbd_cells",): R["D3"].append("%s: the symbol %s is in an OFF image" % (name, n))
     # D4: the publication
     if "usbh_kbd_publish" not in F: R["D4"].append("usbh_kbd_publish is not in the candidate's listing (a noinline function by that name, KB-12.5)")
     else:
@@ -157,6 +161,18 @@ def drain_rows(cand, offs):
         if ld < 1 or ld != PUB_LDAR: R["D4"].append("usbh_kbd_publish holds %d ldar (the literal is %d, at least one)" % (ld, PUB_LDAR))
         for _, op, ops in ins:
             if X8.match(op): R["D4"].append("usbh_kbd_publish: %s" % op)
+    # D4 (R0574, spec MJ-8.3 (5), MJ-11.5; a dated note of Gate 3, 2026-11-29): with the pointing option the publisher is a GLOBAL symbol (nm type T) and one row is added, usbh_kbd_free: no stlr, at least one ldar,
+    # no exclusive or LSE instruction (it reads rd and nothing else). Present only in a usb-ptr image (the R0573 candidate has no such function; the row is then not read).
+    if "usbh_kbd_free" in F:
+        gl = cand.get("types", {})
+        for fn in ("usbh_kbd_publish", "usbh_kbd_free", "usbh_kbd_stage_guard"):
+            if gl and gl.get(fn) != "T": R["D4"].append("%s is not a global symbol (nm type %s)" % (fn, gl.get(fn)))
+        ins = F["usbh_kbd_free"]["ins"]
+        st = sum(1 for _, op, _o in ins if STLR.match(op)); ld = sum(1 for _, op, _o in ins if LDAR.match(op))
+        if st != FREE_STLR: R["D4"].append("usbh_kbd_free holds %d stlr (exactly %d)" % (st, FREE_STLR))
+        if ld < 1 or ld != FREE_LDAR: R["D4"].append("usbh_kbd_free holds %d ldar (the literal is %d, at least one)" % (ld, FREE_LDAR))
+        for _, op, ops in ins:
+            if X8.match(op): R["D4"].append("usbh_kbd_free: %s" % op)
     # D5: the drain
     if "kbd_input_poll" in F:
         ins = F["kbd_input_poll"]["ins"]
@@ -201,6 +217,13 @@ def drain_selftest(cand, offs):
         ("a plain str replacing the stlr of rd in kbd_input_poll (KB-12.5)", {"D5"}, on_c(lambda C: replace_op(C, "kbd_input_poll", lambda x: STLR.match(x[1]), "str"))),
         ("a plain ldr replacing the ldar of rd in usbh_kbd_publish", {"D4"}, on_c(lambda C: replace_op(C, "usbh_kbd_publish", lambda x: LDAR.match(x[1]), "ldr"))),
         ("a second stlr in usbh_kbd_publish", {"D4"}, on_c(lambda C: plant(C, "usbh_kbd_publish", "stlr", "w1, [x5]", 5))),
+    ] + ([
+        # R0574 (MJ-8.3 (5), MJ-11.5): the row of usbh_kbd_free, present in a usb-ptr candidate only
+        ("an stlr planted in usbh_kbd_free (it must not store)", {"D4"}, on_c(lambda C: plant(C, "usbh_kbd_free", "stlr", "w1, [x5]", 0))),
+        ("a plain ldr replacing the ldar of rd in usbh_kbd_free", {"D4"}, on_c(lambda C: replace_op(C, "usbh_kbd_free", lambda x: LDAR.match(x[1]), "ldr"))),
+        ("an ldaxr in usbh_kbd_free", {"D4"}, on_c(lambda C: plant(C, "usbh_kbd_free", "ldaxr", "w0, [x1]", 0))),
+        ("usbh_kbd_publish a local symbol (nm type t)", {"D4"}, on_c(lambda C: C["types"].update({"usbh_kbd_publish": "t"}) or C)),
+    ] if "usbh_kbd_free" in cand["F"] else []) + [
         ("an ldaxr in usbh_kbd_publish", {"D4"}, on_c(lambda C: plant(C, "usbh_kbd_publish", "ldaxr", "w0, [x1]", 5))),
         ("an stxr in kbd_input_poll", {"D5"}, on_c(lambda C: plant(C, "kbd_input_poll", "stxr", "w0, w1, [x2]", 5))),
         ("a bl uart0_getc_nb in the candidate's kbd_input_poll", {"D1", "D2"}, on_c(lambda C: plant(C, "kbd_input_poll", "bl", "0 <uart0_getc_nb>", 0))),
@@ -232,6 +255,8 @@ def names_rows(N):
     R = {"N1": [], "N2": []}
     for n in N["kbd_undef"]:
         if NAMES_FORBID.match(n): R["N1"].append("usb_kbd.o has the undefined symbol %s" % n)
+    for n in N.get("ptr_undef", []):                                  # R0574: usb_ptr.o, when the image has it
+        if NAMES_FORBID_PTR.match(n): R["N1"].append("usb_ptr.o has the undefined symbol %s" % n)
     for o, l in sorted(N["undef"].items()):
         for n in l:
             if n.startswith("uart0_"): R["N2"].append("%s has the undefined symbol %s" % (o, n))
@@ -242,7 +267,7 @@ def names_rows(N):
     return R
 
 
-NTITLE = {"N1": "usb_kbd.o's undefined symbols name nothing of am_input_, am_disk_, am_machine, kbd_input_ (core 3 calls nothing of the port, the models, the menu, the bridge)",
+NTITLE = {"N1": "usb_kbd.o's (and, in a usb-ptr image, usb_ptr.o's: also am_pointing_, am_hid_descriptor_, am_pad_quirk_) undefined symbols name nothing of am_input_, am_disk_, am_machine, kbd_input_ (core 3 calls nothing of the port, the models, the menu, the bridge)",
           "N2": "core 3's text names no uart0_ (the nine objects' undefined symbols; the worker's and the K range's functions)"}
 
 
@@ -261,12 +286,23 @@ def names_selftest(N):
     def planted(J):
         f = next(f for f in J["core3"] if f.startswith("usbh_kbd_"))
         J["F"] = dict(J["F"]); J["F"][f] = dict(J["F"][f]); J["F"][f]["ins"] = [(J["F"][f]["ins"][0][0], "bl", "0 <uart0_putc>")] + list(J["F"][f]["ins"]); return J
+    def ptr_add(sym):
+        def m(J): J["ptr_undef"].append(sym); return J
+        return m
     M = [("usb_kbd.o undefined am_input_bridge_byte", {"N1"}, kbd_add("am_input_bridge_byte")),
          ("usb_kbd.o undefined am_disk_select_event", {"N1"}, kbd_add("am_disk_select_event")),
          ("usb_kbd.o undefined am_machine_step", {"N1"}, kbd_add("am_machine_step")),
          ("usb_kbd.o undefined kbd_input_poll", {"N1"}, kbd_add("kbd_input_poll")),
          ("usb_enum.c.obj undefined uart0_puts", {"N2"}, obj_add("usb_enum.c", "uart0_puts")),
          ("a bl uart0_putc in a K-range function", {"N2"}, planted)]
+    if "ptr_undef" in N:                                              # R0574's mutants (MJ-13.1): usb_ptr.o names nothing of the port, a model, the menu, the bridge, core 0's two units
+        M += [("usb_ptr.o undefined am_input_bridge_byte", {"N1"}, ptr_add("am_input_bridge_byte")),
+              ("usb_ptr.o undefined am_pointing_post", {"N1"}, ptr_add("am_pointing_post")),
+              ("usb_ptr.o undefined am_disk_menu_host", {"N1"}, ptr_add("am_disk_menu_host")),
+              ("usb_ptr.o undefined am_hid_descriptor_walk", {"N1"}, ptr_add("am_hid_descriptor_walk")),
+              ("usb_ptr.o undefined am_pad_quirk_cpro", {"N1"}, ptr_add("am_pad_quirk_cpro")),
+              ("usb_ptr.c.obj undefined uart0_puts", {"N2"}, obj_add("usb_ptr.c", "uart0_puts")),
+              ("am_pad_report.c.obj undefined uart0_putc", {"N2"}, obj_add("am_pad_report.c", "uart0_putc"))]
     for name, want, mut in M:
         R = names_rows(mut(copy.deepcopy(N))); got = {k for k, v in R.items() if v}
         ok = got == want
@@ -295,10 +331,18 @@ def names_from_elf(elf, bdir):
     for root, _, files in os.walk(bdir):
         for fn in files:
             if fn.endswith(".c.obj") and fn[:-4] in NINE: objp[fn[:-4]] = os.path.join(root, fn)
+    allobj = {}
+    for root, _, files in os.walk(bdir):
+        for fn in files:
+            if fn.endswith(".c.obj"): allobj[fn[:-4]] = os.path.join(root, fn)
+    if "usb_ptr.c" in allobj:                                                     # R0574: the three objects of the pointing tenant, when the build has them
+        for fn in ("usb_ptr.c", "am_mouse_report.c", "am_pad_report.c"): objp[fn] = allobj[fn]
     undef = {u: [l.split()[-1] for l in tool("nm", ["-u", p]).splitlines() if l.strip()] for u, p in objp.items()}
     missing = [u for u in NINE if u not in undef]
     if missing: raise SystemExit("[FAIL] objects missing from %s: %s" % (bdir, missing))
-    return {"kbd_undef": undef["usb_kbd.c"], "undef": undef, "F": {f: {"ins": F[f]["ins"]} for f in core3}, "core3": core3}
+    N = {"kbd_undef": undef["usb_kbd.c"], "undef": undef, "F": {f: {"ins": F[f]["ins"]} for f in core3}, "core3": core3}
+    if "usb_ptr.c" in undef: N["ptr_undef"] = undef["usb_ptr.c"]
+    return N
 
 
 def main():
@@ -312,12 +356,14 @@ def main():
             k = a.index(name); vals.append(a[k + 1]); del a[k:k + 2]
         return vals if multi else (vals[0] if vals else None)
     fx = os.path.join(HERE, "fixture_kbd_elf")
+    fxo = opt("--fx")                       # R0574: another fixture directory (releases/R0574_USB_Mouse_Joystick/tests/host/fixture_ptr_elf, made by make-fixture from the usb-ptr candidate)
+    if fxo: fx = fxo
     if cmd == "names":
         bdir = opt("--bdir"); elf = a[0] if a else None
         if elf:
             N = names_from_elf(elf, bdir); what = elf
         else:
-            N = eval_fixture(os.path.join(fx, "names.py")); what = "the fixture (fixture_kbd_elf/)"
+            N = eval_fixture(os.path.join(fx, "names.py")); what = "the fixture (%s/)" % os.path.basename(fx)
             N["F"] = {f: {"ins": [(0, op, ops) for op, ops in ins]} for f, ins in N["F"].items()}
         print("=== R0573 check_kbd_names.sh (T-K-NAMES, KB-5.5) on %s%s ===" % (what, ", selftest" if st else ""))
         if st: return 1 if names_selftest(N) else 0
@@ -341,7 +387,7 @@ def main():
             cand, offs = eval_fixture(os.path.join(fx, "drain_cand.py")), {"fixture-off": eval_fixture(os.path.join(fx, "drain_off.py"))}
             for L in [cand] + list(offs.values()):
                 L["F"] = {f: {"ins": [(0 if not x else x[0], x[1], x[2]) for x in d["ins"]], "raw": {}} for f, d in L["F"].items()}
-            what = "the fixture (fixture_kbd_elf/)"
+            what = "the fixture (%s/)" % os.path.basename(fx)
         print("=== R0573 check_kbd_drain.sh (T-DRAIN, KB-12.5) on %s%s ===" % (what, ", selftest" if st else ""))
         if st: return 1 if drain_selftest(cand, offs) else 0
         R = drain_rows(cand, offs); bad = 0
@@ -371,8 +417,9 @@ def make_fixture(a):
         N = names_from_elf(elf, bdir)
     def cut(L, keep):
         keep = set(keep)
-        return {"F": {f: {"ins": [(a, op, ops) for a, op, ops in L["F"][f]["ins"]]} for f in L["F"] if f in keep}, "nm": [x for x in L["nm"] if x[0] in ("g_usb_cells", "usbh_state", "usbh_dma") or x[0] in keep]}
-    cc = cut(C, ["kbd_input_poll", "usbh_kbd_publish"])
+        return {"F": {f: {"ins": [(a, op, ops) for a, op, ops in L["F"][f]["ins"]]} for f in L["F"] if f in keep}, "nm": [x for x in L["nm"] if x[0] in ("g_usb_cells", "usbh_state", "usbh_dma") or x[0] in keep],
+                "types": {n: t for n, t in L["types"].items() if n in keep}}
+    cc = cut(C, ["kbd_input_poll", "usbh_kbd_publish"] + [f for f in ("usbh_kbd_free", "usbh_kbd_stage_guard") if f in C["F"]])
     oo = cut(O, ["kbd_input_poll"] + [f for f in O["F"] if f.startswith(("uart0_putc", "uart0_tx_flush"))])
     open(out + "/drain_cand.py", "w").write(repr(cc) + "\n"); open(out + "/drain_off.py", "w").write(repr(oo) + "\n")
     N["F"] = {f: [(op, ops) for _, op, ops in d["ins"] if "<" in ops] for f, d in N["F"].items()}      # N2 reads the symbolic operands only
