@@ -4,6 +4,7 @@ AMENDMENT A6 (R0577) to ADR-0090 - the four USB options take a computed default 
 Status: PROPOSED, draft 2 (2026-12-01), the answer to the blind Gate 2 attempt 1 (docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md), for a narrow re-check and his ratification. Nothing here binds until ratified. "SPEC" =
 releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 2, "DS-n.m" its statements; "[PROBE]" = docs/gate1/host_probe/ (and docs/gate2/response_1_probes/ where marked "response_1"). Draft 1 is in the git history (b588e276).
 Draft 2 changes A6.1 (items 1, 3, 5), A6.2 (item 1, item 4), A6.3, A6.4, A6.6 (F) and its decision, A6.7, the register rows and the revision log; the rest is draft 1's.
+Draft 2a (2026-12-01, TEXT FIXES ONLY, after the narrow re-review 2, docs/gate2/blind_review_2.md; dispositions docs/gate2/response_2.md): A6.4's reasons (N2-3), A6.6 (F) (C2-1, C2-2), the revision log.
 Letter: A6 follows A5 (R0576, RATIFIED 2026-11-30, FROZEN and merged 2026-12-01), the last amendment in docs/adr/0090-native-usb-host-stack.md (the heading at line 2809); checked free on main 68bfb0a5 and on every branch (git grep "ADR-0090 A6" finds only this release's own files).
 Date: 2026-12-01. Release: R0577 (P6 of Native USB Input).
 Form: an amendment of ADR-0090 in A1-A5's shape: ratified text (D2.1's "default OFF", D2.2's refusals, D4's U1 wording, D16.1's list of what does not change) corrected by two facts of P6: the shipped configuration now carries the host, and the Oracle's board row needs a hash image that carries it.
@@ -52,8 +53,8 @@ A6.3 U1's WORDING (Amends row D4 U1; SPEC DS-5.4; THE SESSION'S CHOICE (A6-iii))
  refusal (2) of ADR-0081 D6 (AMINDS_SMP_CORES with AMINDS_SMP_BARRIER is refused).
 
 A6.4 D16.1 (annotation; SPEC 18 row 4): "every default image (D2.3); the shipped image (kernel8-r0565-shipped.img)" is a statement of R0568's time. From P6 the shipped image is the pair (kernel8-r0577-shipped) and the RP2040 image the rollback: the
- existing file kernel8-r0575-shipped.img, delivered unchanged in its own folder (draft 2, C-9: no new folder or file name carries those bytes; its banner name r0575-f matches the file's name, R0460's rule; the P6 tree rebuilds it byte for
- byte, T-RP); D16.2 and D16.3's reasoning (core 3 reads no machine state; rule L's structure check; the disclosure of the shared L2) stand and are the premises of A6.6.
+ existing file kernel8-r0575-shipped.img, delivered unchanged in its own folder (draft 2, C-9: no new folder or file name carries those bytes; draft 2a, N2-3: the reason is his D2 a and "no NEW name for these bytes", the overstated
+ reasons of draft 2, "one sha256, one name" and "the banner name matches the file's name", withdrawn; the P6 tree rebuilds it byte for byte, T-RP); D16.2 and D16.3's reasoning (core 3 reads no machine state; rule L's structure check; the disclosure of the shared L2) stand and are the premises of A6.6.
 
 A6.5 ADR-0084 D15.3 (annotation; SPEC 18 row 7): "so the board hash covers the same machine as before and R0544's board Oracle boots are the same machine" is NOT amended: the hash image has no flip core, which is what it prescribes. It is RE-ARGUED for a hash image with a live core 3 by A6.6.
 
@@ -65,10 +66,13 @@ A6.6 THE HASH IS NOT PERTURBED BY A LIVE CORE 3 (HK10; SPEC DS-5.5..5.15; THE SE
   (D) no instruction of core 0's tick moved (strict structure check H vs H+U: PASS) and the one edit of main.c is a status-line call - HOST;
   (E) the capture parser ignores every line but the banner, `[BM]`, `[BI]`, `[BK]`, `[BH]`, `[BF]`, `[XD]` - HOST (T-HU-CAP);
   (F) THE RESIDUE: that the physical controller's DMA stays in its block and that core 3's traffic changes only timing - NOT decidable on the PC; decided by the sitting's boot 2 (Oracle), one sample of about ten minutes, with the verdict table of
-      SPEC 5.13 fixed before the boot. Draft 2 (B-1, C-5): the boot SEPARATES ONLY A PERTURBATION PRESENT WITHOUT REPORT TRAFFIC. Its quiet phase Q runs from the first field to the first USER-KIND `[BI]` line (a key, a motion, a pressed button or
-      switch); Q is not free of `[BI]` lines: the three mount status lines and the mouse's two timed duties (the floor every 8 ms, the repeat every second, carried from the RP2040, MJ-6.5) are in the record, expected and checked (SPEC DS-5.12),
-      and the same idle lines went through the Oracle by the UART in Spooky Town's S2 (PASS over 17,612 fields). A divergence in Q points first at core 3 (its presence, its enumeration DMA, its traffic, the idle events it publishes); a divergence
-      after the first user event is the input path OR a perturbation coupled to report traffic (report DMA and event writes happen only when reports arrive): NOT SEPARATED. NEITHER FAIL ROW CLEARS CORE 3. H+U hashes core 3 without core 2 (D15.3's
+      SPEC 5.13 fixed before the boot. Draft 2 (B-1, C-5), corrected at draft 2a (C2-1, C2-2): its quiet phase Q runs from the first field to the first USER-KIND `[BI]` line (a key, a motion, a pressed button or switch); Q is not free of `[BI]` lines: the three mount status
+      lines (each the FIRST occurrence of its text; the mouse's `pad status 1` before its first `mouse btn` line) and the mouse's two timed duties (the floor every 8 ms, the repeat every second, carried from the RP2040, MJ-6.5) are in the
+      record, expected and checked (SPEC DS-5.12), and the same idle lines went through the Oracle by the UART in Spooky Town's S2 (PASS over 17,612 fields). Q is NOT free of report traffic either: draft 2 said that report DMA happens "only
+      when reports arrive", i.e. in T, M and J, which is FALSE for the Competition Pro: on the board it reports about 122 times a second while untouched (R0576's S4 log: `pd: rep=609 chg=0` at t=5 s ... 2442 at t=20 s, the xHCI's slot-3 event
+      counter the same; R0574's S3b log likewise), its unchanged reports making no `[BI]` line (the switch word is published only on a change). So Q contains core 3's presence, enumeration's DMA, the idle events AND the pad's continuous
+      report DMA and transfer events; it does not contain the keyboard's and the mouse's report DMA (NAKed while idle) or the input's effect. A divergence in Q points first at core 3 (its presence, its enumeration DMA, the pad's report DMA,
+      its traffic, the idle events it publishes); a divergence after the first user event is the input path OR a perturbation coupled to the keyboard's or the mouse's report traffic: NOT SEPARATED. NEITHER FAIL ROW CLEARS CORE 3. H+U hashes core 3 without core 2 (D15.3's
       design): the shipped mix of two workers is never hashed (N-10).
  THE DECISION: the acceptance's Oracle row is read on H+U (not on the shipped image, which has the flip core); a FAIL of either kind stops the switch (SPEC 5.13); the alternative on a FAIL (the Oracle on the RP2040 hash image and the USB path's
  equivalence recorded as host-only) is HIS decision at that moment, not made here, and would record HK10 as NOT READ, never as cleared (R-HU-DMA stays open with the failing log).
@@ -142,4 +146,5 @@ REVISION LOG
 | item | disposition | where |
 |---|---|---|
 | draft 1, 2026-12-01 | Gate 1 draft from Gate 0, his answers D1-D5 and the host probe | this file |
+| draft 2a, 2026-12-01 | narrow re-review 2 (C2-1, C2-2, N2-3): A6.4's reasons; A6.6 (F)'s mount lines and the pad's report traffic in Q | docs/gate2/response_2.md |
 | draft 2, 2026-12-01 | Gate 2 attempt 1 (B-1, C-2, C-3, C-5, C-9, C-10, N-5, N-6, N-10): A6.1 items 1, 3, 5; A6.2 items 1, 4; A6.3's recorded comment; A6.4's delivery; A6.6 (F) and its decision; A6.7's declared hunk and (g); the register rows | docs/gate2/response_1.md |
