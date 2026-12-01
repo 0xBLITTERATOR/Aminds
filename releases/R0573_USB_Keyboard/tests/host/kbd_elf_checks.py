@@ -23,6 +23,10 @@ NAMES_FORBID = re.compile(r"^(am_input_|am_disk_|am_machine|kbd_input_)")
 # R0574 (spec usb_mouse_joystick.md MJ-11.1, MJ-13.1 T-K-NAMES; a dated note of Gate 3, 2026-11-29): usb_ptr.o's undefined symbols name, besides the above, nothing of the pointing model (am_pointing_) and nothing of
 # core 0's two units (am_hid_descriptor_, am_pad_quirk_): the walk and the stored descriptor are core 0's (MJ-5.6). Applied only when the build directory carries usb_ptr.c.obj.
 NAMES_FORBID_PTR = re.compile(r"^(am_input_|am_disk_|am_machine|kbd_input_|am_pointing_|am_hid_descriptor_|am_pad_quirk_)")
+# R0576 (ADR-0090 A5.3, spec usb_other_pads.md OP-15.1 T-K-NAMES; RATIFIED by Francesco 2026-11-30; AMENDED BY NAME at R0576's Gate 3, 2026-12-01): on a usb-pad=on image (the build directory carries
+# am_hid_select.c.obj) the walk is a K object, so usb_ptr.o may call am_hid_descriptor_ (A4.2's refusal lifted for this image only, as check_usb_worker.sh's K1); usb_ptr.o's, am_hid_select.o's and
+# am_hid_descriptor.o's undefined symbols name nothing of the port, a model, the menu, the bridge, am_pad_quirk_. A usb-ptr image without the option reads NAMES_FORBID_PTR word for word.
+NAMES_FORBID_PAD = re.compile(r"^(am_input_|am_disk_|am_machine|kbd_input_|am_pointing_|am_pad_quirk_)")
 CELLS_KBW_WR, CELLS_KBR_RD = 8960, 9600                  # offsetof(usb_cells_t, kbw), offsetof(usb_cells_t, kbr): usb_cells.h's _Static_asserts (wr and rd are the first members)
 UART0_DR = 0xFE201000                                    # uart0.c: UART0_BASE + 0
 # the literal counts read from the candidate's disassembly at Gate 3 (KB-12.5: "written into the check as U5's literals are")
@@ -256,7 +260,10 @@ def names_rows(N):
     for n in N["kbd_undef"]:
         if NAMES_FORBID.match(n): R["N1"].append("usb_kbd.o has the undefined symbol %s" % n)
     for n in N.get("ptr_undef", []):                                  # R0574: usb_ptr.o, when the image has it
-        if NAMES_FORBID_PTR.match(n): R["N1"].append("usb_ptr.o has the undefined symbol %s" % n)
+        if (NAMES_FORBID_PAD if N.get("pad") else NAMES_FORBID_PTR).match(n): R["N1"].append("usb_ptr.o has the undefined symbol %s" % n)   # R0576: the pad image's list
+    for o in ("am_hid_select.c", "am_hid_descriptor.c") if N.get("pad") else ():      # R0576: the two new K objects
+        for n in N["undef"].get(o, []):
+            if NAMES_FORBID_PAD.match(n): R["N1"].append("%s.obj has the undefined symbol %s" % (o, n))
     for o, l in sorted(N["undef"].items()):
         for n in l:
             if n.startswith("uart0_"): R["N2"].append("%s has the undefined symbol %s" % (o, n))
@@ -267,7 +274,7 @@ def names_rows(N):
     return R
 
 
-NTITLE = {"N1": "usb_kbd.o's (and, in a usb-ptr image, usb_ptr.o's: also am_pointing_, am_hid_descriptor_, am_pad_quirk_) undefined symbols name nothing of am_input_, am_disk_, am_machine, kbd_input_ (core 3 calls nothing of the port, the models, the menu, the bridge)",
+NTITLE = {"N1": "usb_kbd.o's (and, in a usb-ptr image, usb_ptr.o's: also am_pointing_, am_hid_descriptor_, am_pad_quirk_; in a usb-pad image usb_ptr.o's, am_hid_select.o's and am_hid_descriptor.o's: also am_pointing_, am_pad_quirk_) undefined symbols name nothing of am_input_, am_disk_, am_machine, kbd_input_ (core 3 calls nothing of the port, the models, the menu, the bridge)",
           "N2": "core 3's text names no uart0_ (the nine objects' undefined symbols; the worker's and the K range's functions)"}
 
 
@@ -299,10 +306,17 @@ def names_selftest(N):
         M += [("usb_ptr.o undefined am_input_bridge_byte", {"N1"}, ptr_add("am_input_bridge_byte")),
               ("usb_ptr.o undefined am_pointing_post", {"N1"}, ptr_add("am_pointing_post")),
               ("usb_ptr.o undefined am_disk_menu_host", {"N1"}, ptr_add("am_disk_menu_host")),
-              ("usb_ptr.o undefined am_hid_descriptor_walk", {"N1"}, ptr_add("am_hid_descriptor_walk")),
+              # R0576 (amended by name 2026-12-01): on a usb-pad=on image the walk is a K object: this mutant is INVERTED there (an expected empty set), as check_usb_worker.sh's MK1e
+              ("usb_ptr.o undefined am_hid_descriptor_walk" + (" - INVERTED on the pad image: no finding" if N.get("pad") else ""), set() if N.get("pad") else {"N1"}, ptr_add("am_hid_descriptor_walk")),
               ("usb_ptr.o undefined am_pad_quirk_cpro", {"N1"}, ptr_add("am_pad_quirk_cpro")),
               ("usb_ptr.c.obj undefined uart0_puts", {"N2"}, obj_add("usb_ptr.c", "uart0_puts")),
               ("am_pad_report.c.obj undefined uart0_putc", {"N2"}, obj_add("am_pad_report.c", "uart0_putc"))]
+    if N.get("pad"):                                                  # R0576's mutants (OP-15.1 T-K-NAMES): the two new K objects name nothing of the port, a model, the menu, the bridge, am_pad_quirk_
+        M += [("am_hid_select.c.obj undefined am_pad_quirk_cpro", {"N1"}, obj_add("am_hid_select.c", "am_pad_quirk_cpro")),
+              ("am_hid_select.c.obj undefined am_input_bridge_byte", {"N1"}, obj_add("am_hid_select.c", "am_input_bridge_byte")),
+              ("am_hid_descriptor.c.obj undefined am_pointing_post", {"N1"}, obj_add("am_hid_descriptor.c", "am_pointing_post")),
+              ("usb_ptr.o undefined am_pad_quirk_cpro on the pad image", {"N1"}, ptr_add("am_pad_quirk_cpro")),
+              ("am_hid_select.c.obj undefined uart0_puts", {"N2"}, obj_add("am_hid_select.c", "uart0_puts"))]
     for name, want, mut in M:
         R = names_rows(mut(copy.deepcopy(N))); got = {k for k, v in R.items() if v}
         ok = got == want
@@ -337,11 +351,15 @@ def names_from_elf(elf, bdir):
             if fn.endswith(".c.obj"): allobj[fn[:-4]] = os.path.join(root, fn)
     if "usb_ptr.c" in allobj:                                                     # R0574: the three objects of the pointing tenant, when the build has them
         for fn in ("usb_ptr.c", "am_mouse_report.c", "am_pad_report.c"): objp[fn] = allobj[fn]
+    pad = "usb_ptr.c" in allobj and "am_hid_select.c" in allobj                  # R0576: the two new K objects of a usb-pad=on image
+    if pad:
+        for fn in ("am_hid_select.c", "am_hid_descriptor.c"): objp[fn] = allobj[fn]
     undef = {u: [l.split()[-1] for l in tool("nm", ["-u", p]).splitlines() if l.strip()] for u, p in objp.items()}
     missing = [u for u in NINE if u not in undef]
     if missing: raise SystemExit("[FAIL] objects missing from %s: %s" % (bdir, missing))
     N = {"kbd_undef": undef["usb_kbd.c"], "undef": undef, "F": {f: {"ins": F[f]["ins"]} for f in core3}, "core3": core3}
     if "usb_ptr.c" in undef: N["ptr_undef"] = undef["usb_ptr.c"]
+    if pad: N["pad"] = True                                                       # R0576
     return N
 
 

@@ -1,0 +1,255 @@
+# R0576 Gate 3: places ADR-0090 Amendment A5 and ADR-0093 Amendment A2 (appended sections) and the dated notes of their Amends tables in the amended texts,
+# and the dated notes of the specification's OP-13.1 and OP-13.2 in R0574's merged specification (releases/R0574_USB_Mouse_Joystick/specs/usb_mouse_joystick.md);
+# RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)", releases/R0576_USB_Other_Pads/docs/gate2/ratifica.txt and docs/gate2/risposte.md; spec revision 5 (5a), A5 draft 5 (5a), A2 draft 5);
+# placed 2026-12-01. The form is R0574's (releases/R0574_USB_Mouse_Joystick/docs/gate3/place_adrs.py.txt): insertions only, no existing line is edited or removed.
+# Anchored: every insertion names the START of exactly one line of the target file; a prefix that matches zero or several lines stops the script before it writes anything.
+# It refuses to run twice (any R0576 amendment or note already in a target stops it). Run from the repository root:
+#   python3 -I releases/R0576_USB_Other_Pads/docs/gate3/place_adrs.py.txt
+import sys, glob
+
+REL = 'releases/R0576_USB_Other_Pads/docs/'
+ADR = 'docs/adr/'
+SPEC74 = 'releases/R0574_USB_Mouse_Joystick/specs/usb_mouse_joystick.md'
+HIS = 'RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"'
+TAIL = '("a: ratifico (Recommended)"); placed 2026-12-01.]**'
+RAT = 'RATIFIED by Francesco 2026-11-30 ' + TAIL
+A90 = '> **[Amended by ADR-0090 A5 (R0576), ' + RAT
+N90 = '> **[Annotated by ADR-0090 A5 (R0576), ' + RAT
+A93 = '> **[Amended by ADR-0093 A2 (R0576), ' + RAT
+N93 = '> **[Annotated by ADR-0093 A2 (R0576), ' + RAT
+SRC = '(releases/R0576_USB_Other_Pads/docs/gate2/ratifica.txt; releases/R0576_USB_Other_Pads/docs/gate2/risposte.md)'
+SPN = '[Amended by R0576 (ADR-0090 A5, ADR-0093 A2), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01: '
+SPT = ' The text above is left as it was written.]'
+MARKS = ('ADR-0090 A5 (R0576)', 'ADR-0093 A2 (R0576)', 'AMENDMENT A5 (R0576', 'AMENDMENT A2 (R0576', 'Amended by R0576 (')
+
+def read(p):
+    with open(p, 'r', newline='') as f:
+        return f.read()
+
+def find(pattern):
+    g = glob.glob(ADR + pattern)
+    if len(g) != 1:
+        sys.exit('target %r matched %d files' % (pattern, len(g)))
+    return g[0]
+
+ERRORS = []
+
+def apply(text, ops, name):
+    """ops: (mode, prefix, lines[, arg]); mode 'after' | 'before' | 'run' (after the last '>'-line of the run of '>' and blank lines that follows the anchor line)
+    | 'block' (after the run of lines that start with arg) | 'para' (after the paragraph that contains the anchor line: up to the next blank line)."""
+    lines = text.split('\n')
+    before, after = {}, {}
+    for op in ops:
+        mode, prefix, new = op[0], op[1], op[2]
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            ERRORS.append('%s: anchor %r matched %d lines' % (name, prefix, len(hits)))
+            continue
+        i = hits[0]
+        if mode == 'before':
+            before.setdefault(i, []).extend(new)
+        elif mode == 'after':
+            after.setdefault(i, []).extend(new)
+        elif mode == 'block':
+            j = i + 1
+            while j < len(lines) and lines[j].startswith(op[3]):
+                j += 1
+            after.setdefault(j - 1, []).extend(new)
+        elif mode == 'run':
+            j, last = i + 1, i
+            while j < len(lines) and (lines[j].strip() == '' or lines[j].lstrip().startswith('>')):
+                if lines[j].lstrip().startswith('>'):
+                    last = j
+                j += 1
+            after.setdefault(last, []).extend(new)
+        elif mode == 'para':
+            j = i + 1
+            while j < len(lines) and lines[j].strip() != '':
+                j += 1
+            after.setdefault(j - 1, []).extend(new)
+    out = []
+    for i, l in enumerate(lines):
+        out.extend(before.get(i, []))
+        out.append(l)
+        out.extend(after.get(i, []))
+    return '\n'.join(out)
+
+def status_end(lines, start):
+    j = start + 1
+    while j < len(lines) and lines[j].startswith('  '):
+        j += 1
+    return j
+
+def old_status(lines, start, end):
+    t = ' '.join(l.strip() for l in lines[start:end])
+    assert t.startswith('Status: PROPOSED'), t[:40]
+    return t[len('Status: '):]
+
+def added(ops):
+    return sum(1 for op in ops for l in op[2] if l != '')
+
+t90 = read(REL + 'adr_0090_a5_draft.txt').split('\n')
+t93 = read(REL + 'adr_0093_a2_draft.txt').split('\n')
+
+f90 = find('0090-*.md'); a90 = read(f90)
+f93 = find('0093-*.md'); a93 = read(f93)
+f34 = find('0034-*.md'); a34 = read(f34)
+fpc = ADR + 'packet_contract_rp2040_pi.md'; pc = read(fpc)
+s74 = read(SPEC74)
+
+# ---- idempotency: refuse to run twice
+for p, t in ((f90, a90), (f93, a93), (f34, a34), (fpc, pc), (SPEC74, s74)):
+    for m in MARKS:
+        if m in t:
+            sys.exit('refused: %s already carries an R0576 amendment or note (%r: already placed)' % (p, m))
+
+assert t90[0].startswith('AMENDMENT A5 (R0576) to ADR-0090 - ') and t90[3].startswith('Status: PROPOSED, draft 5')
+assert t93[0].startswith('AMENDMENT A2 (R0576) to ADR-0093 - ') and t93[3].startswith('Status: PROPOSED, draft 5')
+assert 'AMENDMENT A4 (R0574' in a90 and 'AMENDMENT A1 (R0574' in a93, 'A4 / A1 not in main: the letters A5 / A2 would not hold'
+
+# ================= ADR-0090: the dated notes of A5's Amends table, then Amendment A5 appended below A4
+n90 = [
+ # D2 the options (cited)
+ ('before', '2. It NEEDS AMINDS_FLIP_CORE=ON', [
+   '   ' + N90 + ' (SPEC OP-3; ADR-0093 A2.7; Amends row D2, D2.4) AMINDS_USB_PAD (macro AM_CORES_USB_PAD, default OFF) needs AMINDS_USB_PTR (refusal R0576-1); the banner token " usb-pad=on" follows " usb-ptr=on" and precedes " disk=". Cited here, decided there.']),
+ # D4 U3 the entry-point count
+ ('block', '      memset/memcpy in src/ and stays as it is)', [
+   '      ' + N90 + ' (A5.3; Amends row D4 U3) In an image built with AMINDS_USB_PAD the worker\'s range also ends at a direct call to usbh_ptr_pad_walk (the ninth usbh_ptr_ entry point of usb_ptr.c, called at E15\'s completion): the K range is the closure of SEVENTEEN entry points (A3\'s eight, A4\'s eight and usbh_ptr_pad_walk). The text above is not removed.'],
+  '      >'),
+ # D6.3 usbh_state
+ ('block', "   holds another core's data (Gate 2 C-6; ADR-0075 D5's reason)", [
+   '   ' + N90 + ' (SPEC OP-6.5; Amends row D6.3) In an image built with AMINDS_USB_PAD usbh_state gains the source buffer and the projection buffer (1,024 bytes each), the pad pool (8 slots of 52 bytes, 416 bytes) and the glue\'s words (combined word, last sent, dirty flag, pad count), about 2.5 KB; the size stays a multiple of 128 bytes.'],
+  '   >'),
+ # D6.4 g_usb_cells
+ ('block', '   S2 needs].', [
+   '   ' + N90 + ' (A5.5; SPEC OP-11.2; Amends row D6.4) In an image built with AMINDS_USB_PAD stat gains px[16] after pt[29] (64 of the 92 bytes left of the 208 reserved, inside the 384 bytes); g_usb_cells gains no cell and the block\'s size is unchanged.'],
+  '   > '),
+ # D11 item 4 (the HID report descriptor for U7)
+ ('block', '   behaviour HYP].', [
+   '   ' + N90 + ' (A5.4; Amends row D11 and A2.1 rule 2) Unchanged: the report descriptor is requested at E15 as written (rule 2, the learned list, the late drop and the 1 s wait unchanged); in an image built with AMINDS_USB_PAD it is now also walked on core 3 (usbh_ptr_pad_walk, once per interface) for every class 3/0/0 interface of a non-named device whose request completed. The text above is not removed.'],
+  '   >'),
+ # D14.1 record types (before item 2) and D14.3 the status line (before item 4)
+ ('before', '2. Core 0 prints, at initialisation, its own "[USBH] boot ..." lines', [
+   '   ' + N90 + ' (A5.5; SPEC OP-11.1; Amends row D14.1) In an image built with AMINDS_USB_PAD the record type PADCLS (after RDESC: one record per walked class 3/0/0 interface, written by usb_enum.c, with the verdict, the selected collection, the Report ID, the lengths and dt) is APPENDED to its enum, existing values unchanged.']),
+ ('before', '4. Core 0 reads nothing of USB per line (D16.3).', [
+   '   ' + N90 + ' (A5.5; SPEC OP-11.3; Amends row D14.3) In an image built with AMINDS_USB_PAD the status line gains the token " px:" after " pd:", from the same stat snapshot, with no new live word.']),
+ # A2.1 RULE 2, after R0574's note on it
+ ('before', '   THE COST OF A GENUINE STALL BEHIND THE TT (review C-2)', [
+   '   ' + N90 + ' (A5.4; Amends row D11 and A2.1 rule 2) Rule 2 is unchanged (the request, the learned list, the late drop, the 1 s wait and the NAMED DEVICE paragraph of A4.1); in an image built with AMINDS_USB_PAD the descriptor of a class 3/0/0 interface of a non-named device whose request completed is now also walked on core 3, once per interface; a device that leaves at the request is not helped (R-USB-PAD-IDENT). The text above is not removed.']),
+ # A4.2: the "CORE 0's" sentence and K1's refusal; the K lists
+ ('before', '  K1  the targets gain: the functions of usb_ptr.o, am_mouse_report.o, am_pad_report.o.', [
+   ' ' + A90 + ' (A5.3, A5.2; Amends row "A4.2 K1\'s explicit refusal and the sentence ... are CORE 0\'s") In an image built with AMINDS_USB_PAD am_hid_descriptor.o and am_hid_select.o (the Pi-only piece in src/hal/rpi4/) join the K range: the sentence above and K1\'s explicit refusal below no longer name am_hid_descriptor.o and name am_pad_quirk.o alone (the one reversed sentence of A5; the property K1 proves, a closed call graph, is unchanged); for every other image, the PTR-only one included, both stand word for word. The text below is not removed.',
+   ' ' + A90 + ' (A5.3; Amends row "A4.2 K1, K2, K4, K5, K8, K9") The lists below grow, for an image built with AMINDS_USB_PAD only (the checker selects them by the option; every other image keeps A4.2\'s lists word for word): K1\'s targets gain the functions of am_hid_descriptor.o and am_hid_select.o (the closed list of six worker functions unchanged); K2: the two new objects hold no indirect call and usb_ptr.o\'s literal total is unchanged; K4 and K5 extend to am_hid_select.o and am_hid_descriptor.o; K8\'s graph gains usbh_ptr_pad_walk -> {am_hid_select, am_hid_select_project, am_hid_descriptor_walk}; K9 gains MK1h, MK2f, MK4c, MK4d, MK5c, MK8f, MK8g and MK1e INVERTED (an expected empty set) for the PAD image; the entry points are seventeen. Every K rule keeps its meaning. The text below is not removed.']),
+]
+a90 = apply(a90, n90, f90)
+head90 = ('AMENDMENT A5 (R0576; ' + HIS + ', draft 5 (5a); the draft is releases/R0576_USB_Other_Pads/docs/adr_0090_a5_draft.txt, placed at Gate 3) - ' + t90[0].split(' - ', 1)[1])
+e = status_end(t90, 3)
+hist = old_status(t90, 3, e)
+st90 = ('Status: ' + HIS + ' ' + SRC + ', draft 5 with the 5a text fixes, after the blind Gate 2 (four attempts, each PASS WITH CONDITIONS, no block); IMPLEMENTED on the host at Gate 3 of R0576, NOT frozen (the sitting is pending); '
+        'placed 2026-12-01 at Gate 3 of R0576 from releases/R0576_USB_Other_Pads/docs/adr_0090_a5_draft.txt, unchanged below this status; the dated notes of its table are applied inline above, in the project\'s form. '
+        'R0574 is FROZEN (2026-12-01) and merged (merge 365e22b7): A4 and ADR-0093 A1 stand in main as drafted against, so the letter A5 holds and A4\'s numbering ("A4.n", "A4-N", "K1".."K9" as A4.2 extended them) stands. '
+        'The text "UNMERGED" in the next paragraph is the draft\'s own history. The draft\'s status line before the ratification read: "' + hist + '"')
+blk90 = [head90, '=' * len(head90), '', st90] + t90[e:]
+if not a90.endswith('\n'):
+    a90 += '\n'
+a90 += '\n\n' + '\n'.join(blk90)
+if not a90.endswith('\n'):
+    a90 += '\n'
+
+# ================= ADR-0093: the dated notes of A2's Amends table, then Amendment A2 appended below A1
+n93 = [
+ # D7 (the arm decision): annotation
+ ('before', 'D8 - The class requests', [
+   N93 + ' (A2.3; SPEC OP-7.5, OP-11; Amends row D7, D15) In an image built with AMINDS_USB_PAD a pad pipe\'s arm need (5 bytes) is unchanged; a pad report that finds no room is stored and its frame deferred (the dirty flag; px_defer, px_flush in px[16]) instead of discarded. D7\'s text is not removed.', '']),
+ # D15 (reporting): annotation
+ ('before', 'D16 - How it is verified', [
+   N93 + ' (A2.6; SPEC OP-11; Amends row D7, D15) In an image built with AMINDS_USB_PAD stat gains px[16] after pt[29] and the status line gains " px:" after " pd:" (the record PADCLS is ADR-0090 A5.5\'s); the identities IPX1-IPX5 are new and IPX3 replaces IP7\'s first inequality under the option. D15\'s text is not removed.', '']),
+ # A1.1 item 4
+ ('after', " 4. The tenants share one unit's worth of state each", [
+   ' ' + A93 + ' (A2.1; Amends row "A1.1 item 4") In an image built with AMINDS_USB_PAD the pad is no longer one map: the glue holds a POOL of 8 pad slots (an am_pad_map_t, the pad\'s last word and a used flag, 52 bytes each), one slot per driven pipe, the named device\'s taken from the ptt template; the pad tracker stays one; a second pad is decoded separately and the guest sees the OR of the words. The mouse is unchanged (one converter: R-USB-PTR-MULTI stands for mice). The text above is not removed.']),
+ # A1.2 item 2 (the pad's room test)
+ ('before', ' 3. Stated, so that nobody reads more into the arm test:', [
+   ' ' + A93 + ' (A2.3; Amends row "A1.2 item 2") In an image built with AMINDS_USB_PAD a pad report that finds no room is NOT discarded un-fed: its decoded word is always stored; if the combined word differs and fewer than 5 bytes are free, nothing is staged, no SEQ value is spent and a dirty flag is set (px_defer), and usbh_ptr_hold_poll sends the combined word when 5 bytes are free (px_flush). pd_lost stays and is expected 0. The text above is not removed.']),
+ # the named device's refusal frame (A1.4 item 2's "once as a refusal (0x06)"; MJ-7.11)
+ ('after', ' 2. THE PAD carries none: DEV_STATUS at mount (0x03)', [
+   ' ' + A93 + ' (A2.4; Amends row "the named device\'s refusal frame (MJ-7.11, 0x06)") In an image built with AMINDS_USB_PAD the named device\'s refusal frame DEV_STATUS 0x06 is sent only while the pad tracker is empty: with a generic pad mounted it is not sent (it would clear that pad\'s state through the model) and is counted in px_mfull. The text above is not removed.']),
+ # A1.4 and A1-N4: annotation (after A1.4's last item)
+ ('para', ' 3. THE DISCREPANCY, NAMED:', [
+   ' ' + N93 + ' (A2.5; Amends row "A1.4 and A1-N4") Unchanged: the pad carries no floor and no repeat; in an image built with AMINDS_USB_PAD its frames are DEV_STATUS at the first pad\'s mount and the last pad\'s unmount, SW_STATE on a change of the combined word, and the flush of A2.3 item 2 (a deferred word sent when room returns); no re-send after a drop exists (C-5). The text above is not removed.']),
+ # A1.5 (unmount, DEAD)
+ ('after', ' 3. A core 3 that hangs without DEAD writes nothing', [
+   ' ' + A93 + ' (A2.4; Amends row "A1.5") In an image built with AMINDS_USB_PAD a pad pipe\'s unmount clears its word and frees its slot; if another pad remains, the combined word is recomputed and published under A2.3 (a held fire of the pad that left is released); the last pad\'s unmount is as written (DEV_STATUS 0x02, no SW_STATE(0)); DEAD stages only the one final DEV_STATUS 0x02, no recomputed SW_STATE per pad. The text above is not removed.']),
+]
+a93 = apply(a93, n93, f93)
+head93 = ('AMENDMENT A2 (R0576; ' + HIS + ', draft 5; the draft is releases/R0576_USB_Other_Pads/docs/adr_0093_a2_draft.txt, placed at Gate 3) - ' + t93[0].split(' - ', 1)[1])
+e = status_end(t93, 3)
+hist = old_status(t93, 3, e)
+st93 = ('Status: ' + HIS + ' ' + SRC + ', draft 5 (the 5a text fixes changed nothing in A2), after the blind Gate 2 (four attempts, each PASS WITH CONDITIONS, no block); IMPLEMENTED on the host at Gate 3 of R0576, NOT frozen (the sitting is pending); '
+        'placed 2026-12-01 at Gate 3 of R0576 from releases/R0576_USB_Other_Pads/docs/adr_0093_a2_draft.txt, unchanged below this status; the dated notes of its table are applied inline above, in the project\'s form. '
+        'R0574 is FROZEN (2026-12-01) and merged (merge 365e22b7): ADR-0093 A1 and ADR-0090 A4 stand in main as drafted against, so the letter A2 holds and A1\'s numbering ("A1.n", "A1-N") stands. '
+        'The text "UNMERGED" in the next paragraph is the draft\'s own history. The draft\'s status line before the ratification read: "' + hist + '"')
+blk93 = [head93, '=' * len(head93), '', st93] + t93[e:]
+if not a93.endswith('\n'):
+    a93 += '\n'
+a93 += '\n\n' + '\n'.join(blk93)
+if not a93.endswith('\n'):
+    a93 += '\n'
+
+# ================= ADR-0034: A1.2 (13) and (16); A2.4's P5 row (A5's "the other joysticks", A2's switch frames). A2.3 (1) and A2.2 (4) are NOT amended (A5.2): no note.
+SWF = ('Under a variant-D image built with AMINDS_USB_PAD the switch device may be several pads behind ONE switch word: DEV_STATUS 0x03 at the first pad\'s mount, 0x02 at the last pad\'s unmount, '
+       'SW_STATE on a change of the bitwise OR of the mounted pads\' words (with the deferred word sent when room returns and the recomputed word at a non-last pad\'s unmount); still no floor and no repeat.')
+n34 = [
+ ('after', '> **[Annotated by ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (ADR-0093 A1.4 item 3;', [
+   '', N93 + ' (ADR-0093 A2.5; Amends row "ADR-0034 A1.2 (13) and (16); A2.4 rows P5") ' + SWF + ' The text above is not removed.']),
+ ('run', "| the default input source (D1's annotation above)", [
+   '', N90 + ' (ADR-0090 A5.1; his E1 a price; Amends row "ADR-0034 A2.4 rows P5 / the other joysticks") The P5 row\'s switch duties now include the other joysticks: in an image built with AMINDS_USB_PAD every standard USB HID joystick or gamepad (a Generic Desktop Joystick or Game Pad application collection that passes the Pico\'s structural rule) is driven by R0576, not only the Competition Pro. The table is not changed.',
+   '', N93 + ' (ADR-0093 A2.5; Amends row "ADR-0034 A1.2 (13) and (16); A2.4 rows P5") ' + SWF + ' The table is not changed.']),
+]
+a34 = apply(a34, n34, f34)
+
+# ================= the packet contract section 3 (annotation: NOT changed)
+npc = [
+ ('run', 'lock; ADR-0034 D3.5).', [
+   '', N93 + ' (ADR-0093 A2.1, A2.2; Amends row "packet contract section 3") NOT changed: DEV_STATUS and SW_STATE keep their semantics. Under a variant-D image built with AMINDS_USB_PAD several pads share the one switch device and its one SW_STATE word, which carries the bitwise OR of the mounted pads\' words (DEV_STATUS 0x03 at the first pad\'s mount, 0x02 at the last pad\'s unmount); two players are not served (R-USB-TWOPLAYER).']),
+]
+pc = apply(pc, npc, fpc)
+
+# ================= R0574's merged specification: the dated notes of R0576 SPEC OP-13.1 and OP-13.2, at the clauses named there
+def sp(ind, text):
+    return [ind + SPN + text + SPT]
+I8 = '        '
+nsp = [
+ ('block', 'MJ-1.2  Out of scope', sp(I8, 'under AMINDS_USB_PAD "a joystick other than the Competition Pro" leaves this list (every standard USB HID joystick or gamepad is driven by R0576) and the pads\' part of R-USB-PTR-MULTI is closed; a second mouse and non-boot mice stay out of scope. (R0576 SPEC OP-13.2; OP-13.1)'), I8),
+ ('block', 'MJ-3.8  Sources and flags under if(AMINDS_USB_PTR)', sp(I8, 'under AMINDS_USB_PAD am_hid_descriptor.c (unedited) and src/hal/rpi4/am_hid_select.c take the worker\'s compile options and run on core 3 in the K range; am_pad_quirk.c alone stays core 0\'s, with the default flags. (R0576 SPEC OP-13.2; OP-3.6, section 14)'), I8),
+ ('block', 'MJ-4.2  Under AM_CORES_USB_PTR usb_cells_t gains ONE cell', sp(I8, 'under AMINDS_USB_PAD ptt is no longer the only source of a pad map: it remains the named device\'s (the template of its slot); every other driven pad\'s map comes from the walk on core 3. The cell is unchanged. (R0576 SPEC OP-13.2; OP-6.5)'), I8),
+ ('block', 'MJ-4.5  ptt.maplen is sizeof(am_pad_map_t)', sp(I8, 'under AMINDS_USB_PAD the check stands for ptt, which remains the named device\'s map source only (MJ-4.2\'s note); the other pads\' maps come from the walk. (R0576 SPEC OP-13.2; OP-6.5)'), I8),
+ ('block', 'MJ-4.8  usbh_state gains the glue\'s state', sp(I8, 'under AMINDS_USB_PAD usbh_state also gains the source and projection buffers (1,024 bytes each), the pad pool (8 slots of 52 bytes, 416 bytes; the one pad map becomes the named device\'s template) and the glue\'s words (combined word, last sent, dirty flag, pad count), about 2.5 KB; sizeof(usbh_state_t) % 128 == 0 stays. (R0576 SPEC OP-13.2; OP-6.5)'), I8),
+ ('block', 'MJ-5.2  THE ENTRY POINTS.', sp(I8, 'under AMINDS_USB_PAD am_hid_descriptor.o JOINS the K range and am_hid_select.o is in it (am_pad_quirk.o stays core 0\'s); the entry points are SEVENTEEN (usbh_ptr_pad_walk, the ninth of usb_ptr.c). (R0576 SPEC OP-13.2; section 14)'), I8),
+ ('block', 'MJ-5.6  K4\'s reason for keeping am_pad_quirk.o and am_hid_descriptor.o OFF core 3', sp(I8, 'under AMINDS_USB_PAD the reason no longer holds for am_hid_descriptor.o: the walk is needed on core 3 and joins the K range (a list change, the case A4.2\'s closing paragraph names); am_pad_quirk.o stays core 0\'s. (R0576 SPEC OP-13.2; section 14)'), I8),
+ ('block', 'MJ-7.4  CLASSIFICATION.', sp(I8, 'under AMINDS_USB_PAD a pad pipe is (a) the named device\'s interface, unchanged, or (b) a class 3/0/0 interface whose descriptor the selection DROVE (pm != 0); every other 3/0/0 interface stays as written (pk 0, pd_other++, armed, counted, dropped, no frame). (R0576 SPEC OP-13.1; OP-7.1)'), I8),
+ ('block', 'MJ-7.6  MOUNT (a supported pad).', sp(I8, 'under AMINDS_USB_PAD the map copied from ptt is a TEMPLATE for the named device\'s slot; every pad has its own slot and is decoded separately; a later pad\'s add still sends no frame (one switch device for the guest, the OR of the words). (R0576 SPEC OP-13.2; OP-6.4, OP-7.2)'), I8),
+ ('block', 'MJ-7.7  THE REPORT.', sp(I8, 'under AMINDS_USB_PAD (b) the 64-byte argument holds for the named pad only: a generic pad\'s selected report is at most B = min(MPS, 64) bytes and every report of its descriptor at most the MPS, else MULTIPKT; (d) a report that finds no room is not discarded: its word is stored and the publication deferred by the dirty flag (pd_lost stays, expected 0); (e) the glue checks the Report ID byte first (px_rid on a mismatch), and for the named device, report_id 0, nothing changes. (R0576 SPEC OP-13.2; OP-5.2, OP-7.3, OP-7.5)'), I8),
+ ('block', 'MJ-7.9  DEVIATIONS FROM THE RP2040 (named)', sp(I8, '(4) under AMINDS_USB_PAD the deviation CHANGES SIDE: the Pi drives every classified pad, and the pad is not armed for an interface the selection refused; the named differences from the RP2040 are the COMPLETE list of R0576 OP-1.5. (R0576 SPEC OP-13.1; OP-1.5)'), I8),
+ ('block', 'MJ-7.10 UNMOUNT.', sp(I8, 'under AMINDS_USB_PAD unchanged for the LAST pad; for a pad that leaves while another remains its word is cleared, its slot freed and the combined word recomputed and published (a held fire of the pad that went is released). (R0576 SPEC OP-13.2; OP-7.6)'), I8),
+ ('block', 'MJ-7.11 THE REFUSED PAD', sp(I8, 'under AMINDS_USB_PAD the refusal frame 0x06 is sent only while the pad tracker is empty; with a generic pad mounted it is not sent ("harmless at mount" assumed a single pad) and is counted in px_mfull. (R0576 SPEC OP-13.2; OP-7.10)'), I8),
+ ('block', 'MJ-7.12 OTHER JOYSTICKS', sp(I8, 'under AMINDS_USB_PAD SUPERSEDED for the interfaces that pass the selection\'s two layers (they are driven); it STILL HOLDS, word for word, for every interface that does not (not driven, no frame, not even 0x06, armed, counted, dropped, descriptor bytes in the log). His E1 a price is paid by R0576. (R0576 SPEC OP-13.1; OP-4, OP-6)'), I8),
+ ('block', 'MJ-8.5  THE ROOM TESTS THAT SPEND NO SEQ NUMBER', sp(I8, '(b) under AMINDS_USB_PAD a pad report that finds no room is not discarded: its word is stored, nothing is staged, no SEQ value is spent, the dirty flag is set (px_defer) and usbh_ptr_hold_poll sends the combined word when 5 bytes are free (px_flush); "restated 8 ms later" is true of the named device only; pd_lost stays and is expected 0. (R0576 SPEC OP-13.2; OP-7.5)'), I8),
+ ('block', 'MJ-8.8  DEAD.', sp(I8, 'under AMINDS_USB_PAD DEAD unmounts every pad best effort and stages ONLY the final DEV_STATUS 0x02: no recomputed SW_STATE for each non-last pad. (R0576 SPEC OP-13.2; OP-7.6)'), I8),
+ ('block', 'MJ-11.6 R0566\'s check row M6', sp(I8, 'under AMINDS_USB_PAD row M6 is amended by name again: the image also links am_hid_select.c from src/hal/rpi4/ (and am_hid_descriptor.c runs on core 3); M2, M3 and M7 are not amended. (R0576 SPEC OP-13.2; OP-3.7)'), I8),
+ ('block', 'MJ-12.2 stat.pt[29]:', sp(I8, 'under AMINDS_USB_PAD stat.px[16] is appended after pt[29] (64 of the 92 bytes left of the 208 reserved); pt[29] is unchanged. (R0576 SPEC OP-13.2; OP-11.2)'), I8),
+ ('block', 'MJ-12.3 usb0_status_field prints', sp(I8, 'under AMINDS_USB_PAD the line gains " px: ..." after the " pd:" block, from the same snapshot, with no new live word. (R0576 SPEC OP-13.2; OP-11.3)'), I8),
+ ('block', 'MJ-12.4 THE REGISTRY OF IDENTITIES', sp(I8, 'under AMINDS_USB_PAD the identities IPX1-IPX5 are added and IPX3 (pd_chg <= pd_rep + px_flush + px_unmount) replaces IP7\'s first inequality; IP1 counts the flush and recompute frames in pd_chg. (R0576 SPEC OP-13.2; OP-11.4)'), I8),
+ ('block', 'MJ-16.3 THE READER', sp(I8, 'under AMINDS_USB_PAD the rows "pd_other" and "pd_map != 1" stay; R0576\'s reader rows are added (a PADCLS verdict that differs from the PC\'s prediction for a descriptor of at most 256 bytes, and the rest of OP-11.5). (R0576 SPEC OP-13.2; OP-11.5)'), '  '),
+ ('block', '  FP31 two mice, or a mouse with two boot interfaces, or two pads', sp('       ', 'under AMINDS_USB_PAD two pads no longer share state (one slot each, the OR of their words): the pads\' part is closed; two mice stay as written (R-USB-PTR-MULTI, mice). (R0576 SPEC OP-13.1; OP-6.4, OP-7)'), '       '),
+ ('after', 'R-USB-PTR-MULTI        (new)', sp('                       ', 'SPLIT: for PADS it is CLOSED by the per-pad slot and the OR (under AMINDS_USB_PAD); for MICE it STANDS (one mouse converter). (R0576 SPEC OP-13.1; OP-6.4, OP-7, section 19)')),
+ ('block', 'MJ-20.2 O2 HIS QUESTION E1 IS ANSWERED', sp(I8, 'his E1 a stands for R0574; R0576 pays its price (R-USB-OTHERPAD) by a design that differs from the b recorded above: the walk runs on core 3 on a projection made by the Pi-only piece am_hid_select, into a scratch map, one slot per driven pad, several pads OR-summed. (R0576 SPEC OP-13.2; OP-4, OP-5, OP-6)'), I8),
+]
+s74 = apply(s74, nsp, SPEC74)
+
+# ---- write all (nothing was written before this point; any anchor that matched 0 or several lines stops the script here)
+if ERRORS:
+    sys.exit('\n'.join(ERRORS))
+for p, t in ((f90, a90), (f93, a93), (f34, a34), (fpc, pc), (SPEC74, s74)):
+    with open(p, 'w', newline='') as f:
+        f.write(t)
+print('placed: ADR-0090 A5 (+%d notes), ADR-0093 A2 (+%d notes), ADR-0034 (+%d), packet contract (+%d), R0574 spec (+%d notes)' % (added(n90), added(n93), added(n34), added(npc), added(nsp)))

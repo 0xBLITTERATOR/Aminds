@@ -163,6 +163,8 @@ D7 - Publication, backpressure, the drop (THE SESSION'S CHOICE [CONV, INF]; KB-6
 
 > **[Amended by ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29; IMPLEMENTED and FROZEN 2026-12-01 (R0574).]** (A1.2, A1.3; Amends row D7 items 1-5 and KB-6.6, KB-12.5) The arm decision is PER KIND (a mouse pipe 15 bytes, a pad pipe 5, a keyboard pipe 100) and every refusal of the arm test is a HOLD; the room tests that spend no SEQ value (a mouse report 15, a pad report 5, the floor and the repeat 15 after N-3) and the mouse's one-slot pending report are A1.2; the shared publisher returns {published, dropped}, is extern, and no longer counts kb_fr and kb_drop or resets the keyboard's unit (the keyboard's four entry points do, from its return): A1.3, behaviour-preserving, proved by R0573's T-KBD and T-CELLS re-run on the candidate. D7's text is not removed.
 
+> **[Annotated by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.3; SPEC OP-7.5, OP-11; Amends row D7, D15) In an image built with AMINDS_USB_PAD a pad pipe's arm need (5 bytes) is unchanged; a pad report that finds no room is stored and its frame deferred (the dirty flag; px_defer, px_flush in px[16]) instead of discarded. D7's text is not removed.
+
 D8 - The class requests: SET_IDLE, then SET_PROTOCOL(boot), before any pipe is armed (THE SESSION'S CHOICE [CONV]; KB-7.1-7.5, 7.9; HID 7.2.4, 7.2.6, F.4, F.5)
   1. After SET_CONFIGURATION (E14) and the report descriptors (E15), and BEFORE E16 arms any pipe, for each armed pipe with class 3/1/1 the enumeration job sends step E17 SET_IDLE then step E18
      SET_PROTOCOL(boot) on that interface; the first report is therefore a boot report. The Competition Pro's descriptor path (E15, U7) is untouched (per-keyboard-interface only).
@@ -290,6 +292,8 @@ D15 - Reporting: the records, the counters, the identities (THE SESSION'S CHOICE
      difference; I6's second half kb_mount - kb_unmount == (kbd_present ? 1 : 0) only on a line at least 2 s after the last change of the counts (KB-13.5). The reader's injections include a good log whose snapshot is one second old, which must read PASS.
 
 > **[Amended by ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29; IMPLEMENTED and FROZEN 2026-12-01 (R0574).]** (A1.7; Amends row D15) The counters gain stat.pt[29]; the identities I1, I4 and I6 are replaced by IP1, IP4 and IP6 and IP7-IP10b are new; the status line gains " pt:" and " pd:". D15's text is not removed.
+
+> **[Annotated by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.6; SPEC OP-11; Amends row D7, D15) In an image built with AMINDS_USB_PAD stat gains px[16] after pt[29] and the status line gains " px:" after " pd:" (the record PADCLS is ADR-0090 A5.5's); the identities IPX1-IPX5 are new and IPX3 replaces IP7's first inequality under the option. D15's text is not removed.
 
 D16 - How it is verified: decided by the specification, not restated (KB-14, KB-15, KB-17)
   The host tests (T-ENC-K, T-CELLS, T-WIRE, T-KBD, T-ID, T-K-ELF, T-K-NAMES, T-DRAIN, T-READER) and the mutants (KB-14.2) go in R0573's own tests/; every one of the 39 foreseen failure modes (F1-F40, F25 reserved: KB-17.4's count) is
@@ -567,6 +571,7 @@ A1.1 THE TENANTS (amends D1, D3 item 1, D6; SPEC MJ-4.1, MJ-8.1, MJ-8.3-8.4) [CO
  3. Each tenant has its own mount tracker (a second and third instance of am_hid_mount_t: a mouse's unplug must never emit the keyboard's STATUS detached, which makes the Pi release every held key: firmware
     main.c:57-62 [REPO]).
  4. The tenants share one unit's worth of state each (one mouse converter, one pad map): a second mouse or pad is R-USB-PTR-MULTI, as the RP2040's single g_mouse and g_pad_map. [REPO]
+ > **[Amended by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.1; Amends row "A1.1 item 4") In an image built with AMINDS_USB_PAD the pad is no longer one map: the glue holds a POOL of 8 pad slots (an am_pad_map_t, the pad's last word and a used flag, 52 bytes each), one slot per driven pipe, the named device's taken from the ptt template; the pad tracker stays one; a second pad is decoded separately and the guest sees the OR of the words. The mouse is unchanged (one converter: R-USB-PTR-MULTI stands for mice). The text above is not removed.
  Reason: the packet contract is one frame and one SEQ; the wire's cells exist; the Smallest Correct Change is to add producers, not rings (Manifest 6.5).
 
 A1.2 THE ARM DECISION PER KIND AND THE ROOM TESTS THAT SPEND NO SEQ VALUE (amends D7 items 3-5; SPEC MJ-8.2, MJ-8.5, MJ-8.6, MJ-8.10) [CONV, INF]
@@ -585,6 +590,7 @@ A1.2 THE ARM DECISION PER KIND AND THE ROOM TESTS THAT SPEND NO SEQ VALUE (amend
     unmount, DEAD: one 5-byte frame each; published when free >= 5, which the arm test keeps true for an ARMED pipe only: a held pipe, a parked mouse above all, can have free < 15 and < 5, and its unmount can drop DEV_STATUS(0x00) as R0573 KB-6.6 says of a held keyboard pipe, with the ring pre-filled to 5..14 in FP33: Gate 2 attempt 2, N-3); a dropped edge is a FAIL (pt_drop, pd_drop: the reader). FAILURE MODES AND INJECTION: the ring full with a button RELEASE in the parked report (FP10), the parked report fed after an
     unmount (FP33, a ghost press), the parked report never fed, fed twice or overtaken, or the pipe left neither armed nor held after the feed (FP34; "fed late" and "overtaken" are proved on the PC by the model's button word and the frame order, not by a log line: N-7); identities IP10 (the slot holds 0 or 1 reports; a DEAD snapshot taken inside the feed reads 1 with an empty slot, which is inside the bound and harmless: N-8) and IP10b (nothing parked at rest), pt_lost (a report found the slot occupied:
     impossible with one mouse interface) a FAIL; each injected on the PC (SPEC MJ-16.4).
+ > **[Amended by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.3; Amends row "A1.2 item 2") In an image built with AMINDS_USB_PAD a pad report that finds no room is NOT discarded un-fed: its decoded word is always stored; if the combined word differs and fewer than 5 bytes are free, nothing is staged, no SEQ value is spent and a dirty flag is set (px_defer), and usbh_ptr_hold_poll sends the combined word when 5 bytes are free (px_flush). pd_lost stays and is expected 0. The text above is not removed.
  3. Stated, so that nobody reads more into the arm test: with three tenants armed the guarantee is not joint (D7 item 5 says the same for two keyboards); what makes the whole safe is item 2 for the new tenants. The
     keyboard's drop rule (D7) is unchanged: its group can drop with kb_drop > 0 if the others have eaten the room between its arm test and its report; a FAIL (I4/IP4). The ring is 512 bytes, four worst keyboard
     reports, against at most 2,130 bytes a second of P5 traffic while the mouse moves; with no drain at all it fills in about 0.8 s at rest or 0.24 s while the mouse moves (SPEC MJ-8.6; draft 1 said "tens of milliseconds"),
@@ -620,16 +626,19 @@ A1.4 THE DUTIES ON THE WIRE (amends D1 item 3's "pointing duties are P5's"; clos
     (13)); the wire is loss-free only while core 0 drains; and Smallest Correct Change carries the ratified behaviour. THE QUESTION GATE 0 NAMED ("should an in-memory wire carry a keep-alive at all?") is answered:
     yes, for now; a later release may drop the duties with its own text. Cost: 126 frames and 630 bytes a second.
  2. THE PAD carries none: DEV_STATUS at mount (0x03), at unmount (0x02), once as a refusal (0x06) and SW_STATE on change only. NO floor, NO repeat, NO SW_STATE per report (122 reports a second would flood the wire).
+ > **[Amended by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.4; Amends row "the named device's refusal frame (MJ-7.11, 0x06)") In an image built with AMINDS_USB_PAD the named device's refusal frame DEV_STATUS 0x06 is sent only while the pad tracker is empty: with a generic pad mounted it is not sent (it would clear that pad's state through the model) and is counted in px_mfull. The text above is not removed.
  3. THE DISCREPANCY, NAMED: A1.2 (13) and (16) read "while a device is attached" (docs/adr/0034-*.md:839-840, :860-861), A2.2 (3) and the RP2040's code read "pointing" (ptr_service counts the mouse tracker alone,
     main.c:463-466) and the pad's "today" (R0472 sitting 3, R0565 boot 1) was read with that code. P5 follows the code and A2.2 (3). Reasons: "the same events in the same order"; the repeat's purpose (a lost attach) costs
     nothing for a flag that "gates nothing"; the floor's purpose is repaired on this wire by the pad's next report (8 ms), a gap opening only through a dropped edge (a FAIL). The alternative (both duties for the pad, the
     ratified words read literally) costs 625 more bytes a second and changes the pad's "today". An ARGUABLE POINT for Gate 2 and for his ratification of this amendment.
+ > **[Annotated by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.5; Amends row "A1.4 and A1-N4") Unchanged: the pad carries no floor and no repeat; in an image built with AMINDS_USB_PAD its frames are DEV_STATUS at the first pad's mount and the last pad's unmount, SW_STATE on a change of the combined word, and the flush of A2.3 item 2 (a deferred word sent when room returns); no re-send after a drop exists (C-5). The text above is not removed.
 
 A1.5 HOT-PLUG, REMOVAL, DEAD (amends D11; SPEC MJ-6.9, MJ-7.10, MJ-8.8) [CONV; REPO]
  1. Unmount of the last mouse interface: am_mouse_report_init then DEV_STATUS(0x00); of the last pad interface: DEV_STATUS(0x02) with NO SW_STATE(0) frame (the RP2040's, main.c:371-374; the model clears the switch
     word on a detach: src/machine/am_pointing_model.c:323-326). A disarm and rule 1 take the same path.
  2. DEAD: usbh_dead calls usbh_kbd_dead, THEN usbh_ptr_dead (which first discards a parked mouse report), BOTH before its own usbh_publish() (R0573 review_3 M2: the one DEAD snapshot must contain every unmount frame, else IP1c fails every DEAD log).
  3. A core 3 that hangs without DEAD writes nothing: a button or a direction held stays down (R-USB-KBD-STALL widened).
+ > **[Amended by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (A2.4; Amends row "A1.5") In an image built with AMINDS_USB_PAD a pad pipe's unmount clears its word and frees its slot; if another pad remains, the combined word is recomputed and published under A2.3 (a held fire of the pad that left is released); the last pad's unmount is as written (DEV_STATUS 0x02, no SW_STATE(0)); DEAD stages only the one final DEV_STATUS 0x02, no recomputed SW_STATE per pad. The text above is not removed.
 
 A1.6 CORE 0 (amends D4, D12; SPEC MJ-4.2-4.5, MJ-10) [CONV]
  1. Core 0 walks the stored 123-byte descriptor ONCE (the same call on the same bytes as the RP2040's init) and publishes the 48-byte map in the cell ptt, with the named VID:PID, a state word and the magic
@@ -763,3 +772,132 @@ D-7, D-5, D-8); the alternatives and consequences; the questions. Unchanged: the
 Draft 3 (2026-11-26): narrow redraft after the blind Gate 2 attempt 2 (PASS WITH CHANGES, docs/gate2/review_2.txt). Changes: A1.2 items 1-2 (C-A: every refusal of the arm test is a hold, the occupied slot included, with the race that makes it necessary; the
 false sentence of the slot's first text withdrawn in SPEC MJ-8.10), the sentence "the slot loses nothing" corrected (N-2: the device folds a press and a release inside one hold window), the edge-group claim for armed pipes only and FP33's ring level 5..14 (N-3), FP34's host-only sub-cases and IP10's DEAD case
 (N-7, N-8), A1.3 item 5 (what "re-run unchanged" means, N-6), A1.4 item 1 (the tick's place, N-1), A1.7 (the capture's dependency, N-9), the Amends row for KB-9.5 (N-5), A1-N3's price. Unchanged: A1.1, A1.4 items 2-3, A1.5, A1.6, A1.8, A1.9, the words W8 and W9.
+
+
+AMENDMENT A2 (R0576; RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)", draft 5; the draft is releases/R0576_USB_Other_Pads/docs/adr_0093_a2_draft.txt, placed at Gate 3) - the switch half of the virtual wire grows from one named pad to every standard joystick: per-pad state, the OR onto one SW_STATE word, the pad as STATE with a deferral
+===============================================================================================================================================================================================================================================================================================================================================================
+
+Status: RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)" (releases/R0576_USB_Other_Pads/docs/gate2/ratifica.txt; releases/R0576_USB_Other_Pads/docs/gate2/risposte.md), draft 5 (the 5a text fixes changed nothing in A2), after the blind Gate 2 (four attempts, each PASS WITH CONDITIONS, no block); IMPLEMENTED on the host at Gate 3 of R0576, NOT frozen (the sitting is pending); placed 2026-12-01 at Gate 3 of R0576 from releases/R0576_USB_Other_Pads/docs/adr_0093_a2_draft.txt, unchanged below this status; the dated notes of its table are applied inline above, in the project's form. R0574 is FROZEN (2026-12-01) and merged (merge 365e22b7): ADR-0093 A1 and ADR-0090 A4 stand in main as drafted against, so the letter A2 holds and A1's numbering ("A1.n", "A1-N") stands. The text "UNMERGED" in the next paragraph is the draft's own history. The draft's status line before the ratification read: "PROPOSED, draft 5 (2026-11-30): draft 4 with his answer to Domanda 7 (b) applied as ONE REMOVAL and nothing added (SPEC revision 5, docs/gate2/removal_7b.md), on top of draft 4 (2026-11-30), the answer to the blind Gate 2 attempt 3 (docs/gate2/blind_review_3.md; dispositions in docs/gate2/response_3.md) on top of draft 3, the answer to the blind Gate 2 attempt 2 (docs/gate2/blind_review_2.md; dispositions in docs/gate2/response_2.md) on top of draft 2 (attempt 1: docs/gate2/response_1.md), for a coordinator check of the changed clauses (REVISION LOG). Texts only: nothing was built, run or verified. Input of the re-check and then of his ratification, BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3). Placed, once ratified, at the end of docs/adr/0093-*.md as "AMENDMENT A2", below Amendment A1 (ADR-0089 A1's, ADR-0090 A1-A5's form)."
+DRAFTED AGAINST R0574's UNMERGED RATIFIED TEXTS (branch r0574-gate0 head 12d771b4): ADR-0093 Amendment A1 (docs/adr_0093_a1_draft.txt there; "A1.n", "A1-N"), ADR-0090 A4, specs/usb_mouse_joystick.md revision 3 plus notes N-1..N-4 ("MJ-n.m"); and ADR-0093 D1-D18 (R0573, merged). A1 is R0574's: this amendment takes the next letter, A2, correct only if A1 lands first; the letter was checked free on
+  2026-11-30 on main and the r057* branches. If it is not, every "A1.n" is re-read (header note). "SPEC" = specs/usb_other_pads.md revision 5, "OP-n.m"; "A5" = docs/adr_0090_a5_draft.txt.
+Date: 2026-11-30.
+Release: R0576 (P5b of Native USB Input).
+Form: an amendment of ADR-0093: its subject, the virtual MCU and the wire, keeps its third tenant (the switch half) and changes that tenant's shape. Not a new ADR (A1's reason: one wire, one SEQ stream, one stage, one publisher). The classifier and the K range are ADR-0090 A5's.
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision. NO DEVIATION. No subagent ran.
+Grades: [PRIMARY], [REPO], [OBS], [INF], [CONV], [INHERITED] as the specification's.
+His decisions that bind it (premises, not reopened): ADR-0093 D1-D18, A1 (R0574; unmerged); ADR-0090 A5 (drafted with this); his D1 b, D2 a, D3 a ("a: un giocatore ora, due giocatori in una release dopo (Recommended)": every joystick drives the second port, several OR-summed; two players are R-USB-TWOPLAYER), D4 a (the first two buttons) (docs/gate0/risposte.md).
+His D5 a (the threshold as today) and D6 a (a Pi-only piece) are recorded (docs/gate1/risposte.md). What is NOT yet his and is put to him with this text: the NAMED DECISIONS below (A2-N1, A2-N2, A2-N4, A2-N5; A2-N3 is deleted) and his answers to Domande 7-10 (docs/gate2/risposte.md: 7 b, 8 a, 9 a, 10 a; A2 was touched by Domanda 7 only, and draft 5 applies it).
+
+
+SCOPE
+-----
+
+All of it compiled only with AM_CORES_USB_PAD (the option AMINDS_USB_PAD, OFF by default; it needs AMINDS_USB_PTR): every image built without it, R0574's candidates included, is byte-identical to the same image built from the base (SPEC OP-3.5).
+- src/hal/rpi4/usb_ptr.c: the pad pool, the per-pad word, the combined word, the deferral flag, the ninth entry point usbh_ptr_pad_walk (SPEC 6-7).
+- the stat words px[16] and the PADCLS record (ADR-0090 A5.5). No wire cell, no new frame, no change of the packet contract, of the stage, of the publisher or of core 0's drain.
+
+
+DECISIONS
+---------
+
+A2.1 THE SWITCH HALF HAS ONE SLOT PER PAD (amends A1.1 item 4 and MJ-7.6; SPEC OP-6.4, OP-7.1-7.3) [CONV]
+ 1. A1.1 item 4 said "the tenants share one unit's worth of state each (one mouse converter, one pad map): a second mouse or pad is R-USB-PTR-MULTI". For PADS that is replaced: the glue holds a POOL of 8 slots (the pad tracker's own bound, am_hid_mount.h:32), each an am_pad_map_t (48 bytes), the pad's last decoded switch word, and a used flag (52 bytes). The pipe record's field pm names the pipe's ONE slot (his Domanda 7 b: the first joystick collection only; SPEC OP-4.5). The NAMED device takes a slot at mount from the
+    template copied once at init from ptt (A4.1 item 3: unchanged), so the report path has one shape. The mouse is unchanged (one converter).
+ 2. THE TRACKER stays ONE instance for pads (the third of A1.1 item 3): am_hid_mount_add returns true for the FIRST pad interface only, so DEV_STATUS(AM_PKT_DEV_SWITCH | AM_PKT_DEV_ATTACHED = 0x03) is sent once, when the first pad mounts, and DEV_STATUS(AM_PKT_DEV_SWITCH = 0x02) once, when the LAST pad goes. The guest sees one switch device (the contract has one: packet_contract_rp2040_pi.md:40; am_packet.h:49-50 [REPO]).
+ 3. THE ID CHECK, which the unedited decoder does not do (am_pad_report.c:140-149 skips the first byte of a report with a Report ID without comparing it): the glue compares the report's first byte with the report_id of the pipe's slot, decodes the report if it matches, and counts a report that does not (px_rid) without decoding it. [REPO; SPEC W2]
+
+A2.2 THE WORD THE GUEST SEES IS THE OR OF THE MOUNTED PADS' WORDS (his D3 a; SPEC OP-7.3-7.4) [CONV]
+ Each report updates its pad's word; the combined word is the bitwise OR over the mounted pads; a frame is published when the combined word differs from the last one sent. Opposite directions of two pads close both switches: the same state a single pad's hat and axes already produce by OR (am_pad_report.c:151-192), the model holding four independent pins (am_pointing_model.c:151-170); no cancellation is invented.
+ The first button of every pad is fire (SW bit 4), the second the Amiga's second button (bit 5); the others do nothing (his D4 a; am_hid_descriptor.c:141-147; am_pad_report.c:194-203). Two players are NOT served: they need a second switch word and a second port, a change of the packet contract (R-USB-TWOPLAYER).
+
+A2.3 THE PAD IS STATE, NOT EVENT: DEFERRAL INSTEAD OF DISCARD (amends A1.2 item 2's pad clause and MJ-7.7 (d), MJ-8.5 (b); SPEC OP-7.5) [CONV, INF]
+ 1. THE ARGUMENT R0574 USED, and where it stops: a pad report that finds no room is discarded un-fed (pd_lost) "because the named device restates its state 8 ms later" (A1.2 item 2; MJ-8.5 (b)); MJ-8.5 itself limits that to "the NAMED DEVICE ONLY (122 reports a second whether or not it moves)" [OBS S2b #42, #65-#95]. A generic pad may report on a change only (HID 7.2.4: the default idle rate is infinity for joysticks and mice, PDF p.63 [PRIMARY]),
+    so a discarded report loses a direction or a fire for as long as the stick does not change: the class of defect the mouse's pending slot was written for (MJ-8.5, C1).
+ 2. THE RULE: the decoded word is ALWAYS stored; if the combined word differs from the last sent and there are 5 free bytes (usbh_kbd_free), ONE SW_STATE frame is staged and published; otherwise NOTHING is staged and no SEQ value is spent, and a DIRTY flag is set (px_defer, once per episode). usbh_ptr_hold_poll, on every step before it arms any pipe, sends the combined word when it differs and 5 bytes are free, and clears the flag (px_flush). A state needs no slot per report: only
+    the NEWEST word matters, so the deferral costs one flag, not a parked report. The pad pipe stays armed (the arm test's need 5 is unchanged: a held pipe is still possible under it and still re-armed by hold_poll). R0574's pd_lost stays a word and is expected 0.
+ 3. THE ORDER AND THE INVARIANT: the room test precedes the unit's output as MJ-8.5's does (no SEQ value is spent without room; "a group tested to fit always fits", R0574 spec MJ-8.5, and the publisher drops only when n > room, usb_kbd.c:101-110: a pad's SW_STATE group never returns dropped); the deferral cannot reorder frames (there is one frame kind in play and the newest word is the only one sent); a dirty word is never discarded by an unmount (the unmount recomputes: A2.4).
+ 4. (Revision 1's item 4, THE RE-SEND AFTER A DROP, is DELETED: C-5. It set dirty and an "unknown" last-sent word when a pad publication returned dropped != 0, a path item 3 rules out; the gaps that clear the guest's switch state come from the keyboard's groups and the untested edge groups, which the pad's flag never sees, the bridge clearing BOTH families on any gap (am_input_bridge.c:90-99); and it set dirty without px_defer, so px_flush > px_defer became possible. R-USB-PTR-DROP stays as R0574 wrote it; a pad's dropped edge group is a FAIL (A1.8's IP4). If he wants the recovery for every tenant, the trigger must be "any tenant's publication returned dropped != 0", a change of R0573's and R0574's result handling: a named change of its own.)
+
+A2.4 HOT-PLUG, REMOVAL, DEAD (amends A1.5; SPEC OP-7.6) [CONV; REPO]
+ A pad pipe's unmount (the removal path's point, a disarm, rule 1, DEAD): its word is cleared and its slot freed (a classified pipe that never mounted frees its slot at removal too); if it was the LAST pad: DEV_STATUS 0x02, last-sent and combined 0, dirty cleared, and NO SW_STATE(0) (the detach clears the model's switch state: am_pointing_model.c:323-326); otherwise the combined word is recomputed and published under A2.3 (a held fire of the pad that left is released). A refused or unclassified interface sends NOTHING (not even 0x06, which would clear the real pad's state: MJ-7.11, MJ-7.12). A non-last unmount whose group is dropped is a FAIL as any edge group. DEAD stages only the final DEV_STATUS 0x02 (no recomputed SW_STATE for each non-last pad: nothing is published between the unmounts of one DEAD; N-2). The named device's refusal frame 0x06 (MJ-7.11) is NOT sent while a generic pad is mounted (it would clear that pad's state through the model, am_pointing_model.c:323-326; N-3).
+
+A2.5 THE DUTIES ON THE WIRE (restates A1.4; SPEC OP-9.1) [CONV; his A1-N4]
+ The pad carries NO floor and NO repeat (A1-N4, unchanged): its frames are DEV_STATUS at the first mount and the last unmount, SW_STATE on a change of the combined word, and now the flush of A2.3 item 2. The ratified words of A1.2 (13) and (16) ("while a device is attached") and A2.2 (3)'s restatement ("pointing") are read as A1 read them.
+
+A2.6 SCANLINE DETERMINISM (extends A1.8, D18; Manifest 4.4; SPEC OP-10.4) [INF]
+ R0576 adds NO per-line code on core 0 and no work to the drain loop (D18): the frames core 0 drains are SW_STATE frames that change, at most one per changed report, a few a second, and two DEV_STATUS frames per plug. The state published to the guest depends on the order of frames in the ring, which one producer fixes; the selection (A5.4) runs on core 3 and is not on the guest's path until a frame is published. The time of a drain call is a coherence miss on one cache line (D18 (d)), unchanged; rule L is read on R0576's own image (a criterion at the sitting). [Manifest 4.4]
+
+A2.7 THE OPTION (amends D2; SPEC OP-3) [CONV]
+ AMINDS_USB_PAD (default OFF), AM_CORES_USB_PAD; needs AMINDS_USB_PTR (refusal R0576-1); the banner token " usb-pad=on" between " usb-ptr=on" and " disk=". With it OFF everything is as R0574 left it.
+
+
+WHAT THIS AMENDMENT DOES NOT DECIDE
+-----------------------------------
+
+Two players or a second port (R-USB-TWOPLAYER); the analogue threshold's value beyond "as today" (his Domanda 5); the classifier and the K range (ADR-0090 A5); the receiver's verdicts ([PENDING S3b], SPEC 12); the default switch (P6); a floor or repeat for pads; a second mouse (R-USB-PTR-MULTI, mice).
+
+
+DECISIONS PUT TO HIM BY NAME
+----------------------------
+
+A2-N1  THE PAD AS STATE WITH A DEFERRAL (A2.3): R0574's "discard, the device restates" argument is true of the Competition Pro only; for a generic pad the word is stored and the frame deferred. Amends a ratified clause's reasoning (MJ-8.5 (b)) and one text (A1.2 item 2's pad clause). Reason: a change-only pad would otherwise be stuck or lost.
+A2-N2  ONE SWITCH DEVICE FOR THE GUEST, MANY PADS BEHIND IT (A2.1, A2.2): one tracker, 0x03 at the first pad and 0x02 at the last, the OR of the words, no cancellation of opposite directions. His D3 a.
+A2-N3  (DELETED at Gate 2 attempt 1, C-5: the re-send of state after a dropped group; the number is kept so that the other decisions keep theirs.)
+A2-N4  THE THRESHOLD AS HIS CONVENTION (SPEC OP-8): the quarter, "as today" (his Domanda 5, answered a); changing it edits a shared unit (the Pico's decode too) or adds a Pi-only copy of the axis rule: neither without a pad that needs it.
+A2-N5  TWO PLAYERS EXCLUDED (A2.2): R-USB-TWOPLAYER, new architecture of its own release (the packet contract's one SW_STATE word, ADR-0034).
+
+
+AMENDS / ANNOTATES (dated notes placed in the amended texts at R0576's Gate 3, after ratification: "Amended by ADR-0093 A2 (R0576), RATIFIED <date> (<his words>); placed <date>.")
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+| ADR / text | clause | what changes | why | form |
+| ADR-0093 A1 | A1.1 item 4 ("one pad map ... R-USB-PTR-MULTI") | a pool of 8 pad slots for pads; the mouse unchanged | A2.1 | amendment (A1 is unmerged at drafting: the note is placed in A1 as it stands after R0574's merge) |
+| ADR-0093 A1 | A1.2 item 2 (the pad's room test: "discarded un-fed (pd_lost)") | the word is stored and the frame deferred (dirty flag) | A2.3 | amendment |
+| ADR-0093 A1 | A1.5 (unmount) | a non-last pad's unmount recomputes and publishes the combined word; DEAD stages one DEV_STATUS 0x02 | A2.4 | amendment |
+| ADR-0093 A1 | the named device's refusal frame (MJ-7.11, 0x06) | not sent while a generic pad is mounted | A2.4 | amendment |
+| ADR-0093 A1 | A1.4 and A1-N4 (no floor, no repeat for the pad) | unchanged; annotated: the flush of A2.3 item 2 (a deferred word is sent when room returns; no re-send after a drop exists: C-5) | A2.5 | annotation |
+| ADR-0034 | A1.2 (13) and (16); A2.4 rows P5 | annotation: the switch device's frames as above | A2.5 | annotation |
+| docs/adr/packet_contract_rp2040_pi.md | section 3 (DEV_STATUS, SW_STATE) | NOT changed; a note that several pads share the one switch word | A2.1 | annotation |
+| ADR-0093 | D7 (the arm decision), D15 (reporting) | the pad's word list px[16] and the deferral counters | SPEC OP-11 | annotation |
+Not amended: ADR-0093's D1-D6, D8-D14, D16-D18 except by A1; the frame, the codes, SEQ, the stage and the publisher.
+
+
+CONVENTIONS (each constant with its reason; No Magic)
+-----------------------------------------------------
+
+| name | value | reason | where |
+| the pad slots | 8 (52 bytes each) | the tracker's bound | A2.1 |
+| the pad's need | 5 bytes | one SW_STATE frame (A1.2 item 1, unchanged) | A2.3 |
+| the OR | bitwise | his D3 a | A2.2 |
+
+
+REGISTER (rows)
+---------------
+
+R-USB-PTR-MULTI: pads closed here, a second mouse stands. R-USB-TWOPLAYER carried. R-USB-PTR-DROP (R0574's) carried as R0574 wrote it (the narrowing of revision 1 is deleted: C-5). R-USB-PAD-SILENT, R-USB-PAD-STICKS (SPEC 19).
+
+
+CONSEQUENCES
+------------
+
+- The Competition Pro's frames are unchanged for one pad alone (T-WIRE-PAD shows the Pi's call order equals the RP2040's); what changes for it is that a report that finds no room is deferred, not discarded, a case expected absent.
+- Two pads give one player: the same guest state as one pad whose buttons and directions are the union.
+- A second switch port stays impossible without a change of the packet contract.
+- The pool is 416 bytes of usbh_state (8 x (48 + 4), SPEC OP-6.5); the deferral is one byte.
+
+
+QUESTIONS FOR FRANCESCO
+-----------------------
+
+1. A2-N1, A2-N2 and A2-N5 as the session's choices he ratifies; Domande 7-10 are answered (docs/gate2/risposte.md: 7 b, 8 a, 9 a, 10 a; A2 was touched by Domanda 7 only, and draft 5 applies it). 2. The threshold (his D5 a; A2-N4) is answered. The wrapper-or-edit question (his D6 a) is ADR-0090 A5's.
+
+
+REVISION LOG
+------------
+
+Draft 1 (2026-11-30): first Gate 1 draft, against R0574's texts at branch r0574-gate0 head 12d771b4.
+Draft 2 (2026-11-30): the blind Gate 2 attempt 1 applied (docs/gate2/response_1.md). Changed: A2.1 items 1 and 3 (the slot chain and the dispatch by ID), A2.3 item 3 (the argument for why a pad group never drops) and item 4 DELETED with A2-N3 and the 0xFF convention (C-5), A2.4 (DEAD, the 0x06 skip: N-2, N-3), A2.5, the Amends table, the Conventions table. Not changed: A2.2, A2.3 items 1-2, A2.6, A2.7. Needs a narrow re-check of the clauses named.
+Draft 3 (2026-11-30): the blind Gate 2 attempt 2 applied (docs/gate2/response_2.md). Changed: the Amends table row for A1.4 and A1-N4 (C2-10), A2-N4 (Domanda 5 is answered), the Consequences (416 bytes, N2-6), the questions. A2.3's item 2: SPEC OP-7.5's px_flush counts the clearings of the dirty flag, whether or not a frame was sent (N2-7); a report longer than the MPS never reaches the glue as a pad report (SPEC OP-5.2, C2-2), so A2.1's dispatch by Report ID never sees a continuation packet. Not changed: A2.1-A2.4 and A2.6 otherwise.
+Draft 4 (2026-11-30): the blind Gate 2 attempt 3 applied (docs/gate2/response_3.md). Nothing in this amendment's own clauses changes: the wire, the per-pad state, the OR and the deferral are as in draft 3. If Domanda 7 is answered b (Recommended since draft 4), the per-pipe chain of slots of A2.1 (items 1 and 3) becomes one slot per pipe (SPEC OP-21.3 lists the removal); the OR over pads of different pipes is unchanged.
+Draft 5a (2026-11-30, text fixes only, docs/gate2/response_4.md): no change to A2 (blind review 4 asked for none).
+Draft 5 (2026-11-30): his Domanda 7 b applied as ONE REMOVAL (SPEC revision 5; docs/gate2/removal_7b.md). Changed: A2.1 items 1 and 3 (the per-pipe chain of slots and the dispatch over it become one slot per pipe and the Report ID check of the first byte; no `nx`). The OR over pads of different pipes, the tracker, the deferral and the wire are as in draft 4. Needs a narrow check of the two items named.

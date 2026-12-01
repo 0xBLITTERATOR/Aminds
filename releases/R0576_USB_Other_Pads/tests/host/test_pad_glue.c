@@ -385,7 +385,10 @@ static void scn_recv(void)
         PX(TX_WALK), PX(TX_NOTJOY), PX(TX_MOUNT), PT(PD_OTHER), slots_used());
 }
 
-/* OP-6.3: a driven pad mounted, then a receiver-like device walked and refused: the pad's slot and decode unchanged (the walk's target is the scratch map) */
+/* OP-6.3: a driven pad mounted, then a receiver-like device walked and refused: the pad's slot and decode unchanged (the walk's target is the scratch map). The receiver-like interfaces are NOTJOY
+ * (refused before any walk); the third interface, a joystick collection whose cross is four D-pad usages (STRUCT: the walk RUNS and fails), is the case that reaches the walk - added after the
+ * first mutant run (G01, the walk into slot 0, survived on the NOTJOY interfaces alone) */
+static const uint8_t DPADS[] = { 0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, 0x05, 0x01, 0x09, 0x90, 0x09, 0x91, 0x09, 0x92, 0x09, 0x93, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x04, 0x81, 0x02, BT2, 0xC0 };
 static uint8_t map_before[sizeof(am_pad_map_t)];
 static void keep_map(void) { memcpy(map_before, &SLOT_MAP(0), sizeof map_before); }
 static void scn_scratch(void)
@@ -393,12 +396,13 @@ static void scn_scratch(void)
     fu_scenario_t sc; int d, r;
     step_t st[] = { REPB(20, 0, 1, G_L), FN(30, keep_map), REPB(2500, 0, 1, G_LB1) };
     base(&sc); d = xadd(&sc, 1, 300, VID_X, 0x0001u); xif(d, 0, 0, GPD, (int)sizeof GPD, 8);
-    r = xadd(&sc, 3, 1200, 0x3151u, 0x4011u); xif(r, 0, 0, RECV1, (int)sizeof RECV1, 16); xif(r, 0, 0, RECV2, (int)sizeof RECV2, 8);
+    r = xadd(&sc, 3, 1200, 0x3151u, 0x4011u); xif(r, 0, 0, RECV1, (int)sizeof RECV1, 16); xif(r, 0, 0, RECV2, (int)sizeof RECV2, 8); xif(r, 0, 0, DPADS, (int)sizeof DPADS, 8);
     want_pads = 1; want_ndev = 1; sc.run_ms = 6000;
     run(&sc, st, NSTEP(st)); healthy();
     check_frames("D03 W04 W14");
     CHK(memcmp(map_before, &SLOT_MAP(0), sizeof map_before) == 0, "the pad's slot map changed while another interface was walked");
-    CHK(PX(TX_WALK) == 3u && PX(TX_DRV) == 1u && PX(TX_NOTJOY) == 2u && pm.sw == 0x14u, "walk %u drv %u notjoy %u model sw %u", PX(TX_WALK), PX(TX_DRV), PX(TX_NOTJOY), pm.sw);
+    CHK(PX(TX_WALK) == 4u && PX(TX_DRV) == 1u && PX(TX_NOTJOY) == 2u && PX(TX_STRUCT) == 1u && pm.sw == 0x14u, "walk %u drv %u notjoy %u struct %u model sw %u", PX(TX_WALK), PX(TX_DRV),
+        PX(TX_NOTJOY), PX(TX_STRUCT), pm.sw);
 }
 
 /* the OR of two pads (his D3 a), both mount orders; one 0x03 for both */
@@ -708,6 +712,40 @@ static void scn_never_mounted(void)
     check_frames("");
 }
 
+/* OP-5.4 IN THE GLUE: candidates are tried in order of first appearance - two drivable candidates (IDs 1 and 2, each a complete gamepad): the FIRST is driven (rid 1); two refused candidates (ID 1
+ * FIELDBIG, ID 2 MULTIPKT for the 64-byte copy at MPS 512): the verdict names the FIRST candidate's refusal (fieldbig rid 1) - the order of the glue's loop, not only of T-SEL's (test-side) loop */
+static const uint8_t TWOGOOD[] = { 0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, 0x85, 0x01, GPT, BT2, 0x85, 0x02, GPT, BT2, 0xC0 };
+static const uint8_t TWOBAD[] = { 0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, 0x85, 0x01, 0x06, 0x00, 0xFF, 0x09, 0x01, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x96, 0x00, 0x01, 0x81, 0x02, 0x85, 0x02,
+    0x09, 0x01, 0x75, 0x08, 0x95, 0x50, 0x81, 0x02, 0xC0 };                                               /* T-SEL all_refused_first_named */
+static void scn_cand_order(void)
+{
+    fu_scenario_t sc; int d;
+    step_t st[] = { REPB(20, 0, 1, G1_F) };
+    base(&sc); d = xadd(&sc, 1, 300, VID_X, 0x0051u); xif(d, 0, 0, TWOGOOD, (int)sizeof TWOGOOD, 8); xif(d, 0, 0, TWOBAD, (int)sizeof TWOBAD, 512);
+    want_pads = 1; want_ndev = 1;
+    run(&sc, st, NSTEP(st)); healthy();
+    check_frames("D03 W01");
+    want_padcls(0, "coll=0/1 verdict=driven app=1:5 rid=1 cand=2 extra=0 len=95/114 mps=8", "f=0x19");     /* 95 bytes; 25 + 2 + 87 */
+    want_padcls(1, "coll=0/1 verdict=fieldbig app=1:5 rid=1 cand=2 extra=0 len=35/0 mps=512", "f=0x00");
+}
+
+/* OP-6.2 (1): a descriptor over 1,024 bytes (1,100: a gamepad followed by Feature items at depth 0) is LONG - one record coll=0/0 app=none, len=1100/0, nothing mounted; the dump carries its first 256
+ * bytes (16 records). Added after the first mutant run (no glue scenario had a descriptor over the bound). */
+static uint8_t LONGD[1100];
+static void scn_long(void)
+{
+    fu_scenario_t sc; int d, k;
+    memcpy(LONGD, GPD, sizeof GPD);
+    for (k = (int)sizeof GPD; k + 1 < (int)sizeof LONGD; k += 2) { LONGD[k] = 0xB1; LONGD[k + 1] = 0x02; }     /* Feature items at depth 0 */
+    LONGD[sizeof LONGD - 1] = 0xB0;
+    base(&sc); d = xadd(&sc, 1, 300, VID_X, 0x0061u); xif(d, 0, 0, LONGD, (int)sizeof LONGD, 8);
+    want_pads = 0; want_ndev = 1; ready_ms = 2500u;
+    run(&sc, NULL, 0); healthy();
+    check_frames("");
+    want_padcls(0, "coll=0/0 verdict=long app=none rid=0 cand=0 extra=0 len=1100/0 mps=8", "f=0x00");
+    CHK(PX(TX_OTHER) == 1u && slots_used() == 0 && count("[USBH] rdesc ") == 16, "other %u slots %d rdesc records %d (want 1 0 16)", PX(TX_OTHER), slots_used(), count("[USBH] rdesc "));
+}
+
 /* a driven interface that delivers nothing (OP-7.9): information, pd_rep 0; the pad is mounted (0x03) */
 static void scn_silent(void)
 {
@@ -830,7 +868,7 @@ static const scn_t SCN[] = {
     { "refused", "glue", scn_refused }, { "defer", "glue", scn_defer }, { "defer_return", "glue", scn_defer_return }, { "named", "glue", scn_named }, { "named_slot", "glue", scn_named_slot },
     { "named_refused_generic", "glue", scn_named_refused_g }, { "named_refused_alone", "glue", scn_named_refused_0 }, { "poolfull", "glue", scn_poolfull },
     { "named_poolfull", "glue", scn_named_poolfull }, { "dead", "glue", scn_dead }, { "pad_off", "glue", scn_padoff }, { "stall_skip", "glue", scn_stall_skip },
-    { "never_mounted", "glue", scn_never_mounted }, { "silent", "glue", scn_silent }, { "snapshot", "glue", scn_snapshot },
+    { "never_mounted", "glue", scn_never_mounted }, { "silent", "glue", scn_silent }, { "cand_order", "glue", scn_cand_order }, { "long", "glue", scn_long }, { "snapshot", "glue", scn_snapshot },
     { "wire", "wire", scn_wire }, { "wire_or", "wire", scn_wire_or },
     { "cells", "cells", scn_cells },
     { NULL, NULL, NULL } };

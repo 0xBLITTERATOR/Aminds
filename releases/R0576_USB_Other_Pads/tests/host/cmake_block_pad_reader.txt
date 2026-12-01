@@ -1,0 +1,20 @@
+# R0576 (ADR-0090 A5, ADR-0093 A2, RATIFIED by Francesco 2026-11-30; specs/usb_other_pads.md OP-15.1 T-READER, AT-5): the sitting's reader and its injections, and the reader against the REAL printer
+# (usb_boot.c built with AM_CORES_USB_PAD, by inclusion through R0568's test_usb0_boot.c, as R0574's test_ptr_fmt). FRAGMENT: the coordinator integrates it after R0576's block of the root CMakeLists.txt
+# (R0576_TESTS is set there; R0573_UNITS, R0573_HID, R0574_UNITS, R0568_TESTS, R0567_TESTS, R0574_TESTS are set by the earlier blocks), the add_test lines with it, and the three COMMAND lines below
+# in verify's chain with r0576_test_pad_fmt on its DEPENDS line (and in check_usbhid_move.sh's M5 target list: it names src/hal/usbhid).
+set(R0576_TARGET ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/tests/target)
+add_executable(r0576_test_pad_fmt ${R0576_TESTS}/test_pad_fmt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(r0576_test_pad_fmt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_pad_fmt PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_pad_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(r0576_test_pad_fmt PRIVATE Threads::Threads)
+add_test(NAME r0576_reader_fmt COMMAND python3 -I ${R0576_TESTS}/check_reader_fmt_pad.py $<TARGET_FILE:r0576_test_pad_fmt> ${R0576_TARGET})
+add_test(NAME r0576_reader_selftest COMMAND python3 -I -B ${R0576_TARGET}/read_s4.py --selftest)
+add_test(NAME r0576_reader_injections COMMAND python3 -I -B ${R0576_TARGET}/inject_s4.py)
+set_tests_properties(r0576_reader_selftest r0576_reader_injections PROPERTIES TIMEOUT 900)
+# verify's chain (after R0576's re-runs):
+#    COMMAND ${CMAKE_COMMAND} -E echo "Running R0576 T-READER - the sitting reader read_s4.py: its self-test, every foreseen failure injected, R0574 boot-1 injections re-run, the reader against the real printer..."
+#    COMMAND python3 -I -B ${R0576_TARGET}/read_s4.py --selftest
+#    COMMAND python3 -I -B ${R0576_TARGET}/inject_s4.py
+#    COMMAND python3 -I ${R0576_TESTS}/check_reader_fmt_pad.py $<TARGET_FILE:r0576_test_pad_fmt> ${R0576_TARGET}
+# DEPENDS: r0576_test_pad_fmt

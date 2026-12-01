@@ -1,0 +1,148 @@
+=== build_identity_r0576.sh: B 365e22b785af, R ba0ae5696d05; SOURCE_DATE_EPOCH=1795003200; -j3; T=/home/francesco/aminds-build/tmp/r0576-identity/t ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin); host cc: cc (Debian 14.2.0-19) 14.2.0
+  cmake:     cmake version 3.31.6; objcopy: GNU objcopy (GNU Binutils for Debian) 2.44
+  F name r0575-f, H r0576-h, probe r0567-s1b-usbprobe, core0 r0576-c0, usb r0576-u, kbd r0576-k, ptr r0576-p, ptrc0 r0576-pc0, candidate r0576-f; ROM and diskettes by name only
+=== B = 365e22b785afbe53a3120f5003b8155dd8e86a37 extracted into /home/francesco/aminds-build/tmp/r0576-identity/t ===
+  [INFO] B F: built
+  [INFO] B H: built
+  [INFO] B boot: built
+  [INFO] B probe: built
+  [INFO] B core0: built
+  [INFO] B usb: built
+  [INFO] B kbd: built
+  [INFO] B ptr: built
+  [INFO] B ptrc0: built
+  [INFO] B host: built
+  [INFO] B F: check_rpi4_boot_image.sh exit 0
+=== R = ba0ae5696d058165c19d680251f2a283cd1683d3 extracted into /home/francesco/aminds-build/tmp/r0576-identity/t ===
+  [INFO] R F: built
+  [INFO] R H: built
+  [INFO] R boot: built
+  [INFO] R probe: built
+  [INFO] R core0: built
+  [INFO] R usb: built
+  [INFO] R kbd: built
+  [INFO] R ptr: built
+  [INFO] R ptrc0: built
+  [INFO] R pad: built
+  [INFO] R host: built
+  [INFO] R F: check_rpi4_boot_image.sh exit 0
+=== P-1: the nine images (AMINDS_USB_PAD OFF) ===
+  [PASS] P-1 (a) F kernel8.img cmp-identical at B and R, 993420 B, sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] P-1 (a) F aminds_rpi4_boot.elf cmp-identical at B and R, 1139792 B, sha256 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008
+  [PASS] P-1 (a) H kernel8.img cmp-identical at B and R, 997968 B, sha256 fd19ed3d40b9ba647543d467ca51c162a3c63830dab65636fc162f085aa5cb9e
+  [PASS] P-1 (a) H aminds_rpi4_boot.elf cmp-identical at B and R, 1144736 B, sha256 8e59555afb13b76636011a045e567396eecc9f82ef0dcf4dce2191d7a3e1afdd
+  [PASS] P-1 (a) boot kernel8.img cmp-identical at B and R, 641620 B, sha256 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+  [PASS] P-1 (a) boot aminds_rpi4_boot.elf cmp-identical at B and R, 781360 B, sha256 f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+  [PASS] P-1 (a) probe kernel8.img cmp-identical at B and R, 1024608 B, sha256 37180291936d1675cc60f973304073e21c4fa05fafbbb57a80285397f554e199
+  [PASS] P-1 (a) probe aminds_rpi4_boot.elf cmp-identical at B and R, 1172472 B, sha256 49f9209005547fe9c5422fa17cc9f288c014a99851cbc707f360eb91fc157411
+  [PASS] P-1 (a) core0 kernel8.img cmp-identical at B and R, 995716 B, sha256 50b95924b7dbdc4653ad1135ffd128c2c7dd9d3e44868014b97a84bc77a0ee54
+  [PASS] P-1 (a) core0 aminds_rpi4_boot.elf cmp-identical at B and R, 1142392 B, sha256 90a0268de759516d34b865c2655258c9013c8a76ba7ffcba0719fde2e5ca2c22
+  [PASS] P-1 (a) usb kernel8.img cmp-identical at B and R, 1042356 B, sha256 5f43669306869f95ed967e46e9962586d7932afeedbaa300fd377e6da156baf8
+  [PASS] P-1 (a) usb aminds_rpi4_boot.elf cmp-identical at B and R, 1193000 B, sha256 4d323fd7bde4ea213c434c895a9f9d86e86fab9389443cfdd765b6df3c3024b0
+  [PASS] P-1 (a) kbd kernel8.img cmp-identical at B and R, 1061268 B, sha256 97143b86c02dcf0ffac000ee0b3c65ed9c1953b064b08489a955d8508fc82f86
+  [PASS] P-1 (a) kbd aminds_rpi4_boot.elf cmp-identical at B and R, 1214328 B, sha256 d9e141c27abc654ada45e817267202bd1ff39272830d7f60f9eb229cb4fa3ebb
+  [PASS] P-1 (a) ptr kernel8.img cmp-identical at B and R, 1079996 B, sha256 71cd814a6003b9dce162f56748c34ac7f688cafc4fd5fc4cf81daa3a535518de
+  [PASS] P-1 (a) ptr aminds_rpi4_boot.elf cmp-identical at B and R, 1233936 B, sha256 1e464a151bcf993a4b76f73014e7eb6cd9ab8a3f3e945e9a3d4e60931fb13889
+  [PASS] P-1 (a) ptrc0 kernel8.img cmp-identical at B and R, 1082300 B, sha256 bfbc4c105b53b53a3403983b687e5ed271f1d279d475391a0e3da46fa18355a2
+  [PASS] P-1 (a) ptrc0 aminds_rpi4_boot.elf cmp-identical at B and R, 1236496 B, sha256 29bd76425c25593274f4618e3a8a90f17ddaddc841b4b9aded6b2b1a4b58a232
+  [PASS] P-1 (b) B F's configure log carries the flip, cores, disk menu and 'R0572 ext drives: ON' witnesses
+  [PASS] P-1 (b) B: no configure log of the nine carries an 'R0576 usb pad' line
+  [PASS] P-1 (b) B: no image of the nine carries ' usb-pad=on'
+  [PASS] P-1 (b) B R0574's candidate ptr carries usb-kbd=on and usb-ptr=on
+  [PASS] P-1 (b) B R0574's candidate ptrc0 carries usb-kbd=on and usb-ptr=on
+  [PASS] P-1 (b) B the R0573 keyboard image carries usb-kbd=on
+  [PASS] P-1 (b) B F carries ext-drives=on
+  [PASS] P-1 (b) B the USB-host image carries no ext-drives=on (drive-less: ADR-0091 A1.2)
+  [PASS] P-1 (b) B core0 and ptrc0 carry core0-probe=on
+  [PASS] P-1 B H carries board-hash=on
+  [INFO] B F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B H banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B boot banner: layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf
+  [INFO] B probe banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B core0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B usb banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf
+  [INFO] B kbd banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf
+  [INFO] B ptr banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf
+  [INFO] B ptrc0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf
+  [PASS] P-1 (b) R F's configure log carries the flip, cores, disk menu and 'R0572 ext drives: ON' witnesses
+  [PASS] P-1 (b) R: no configure log of the nine carries an 'R0576 usb pad' line
+  [PASS] P-1 (b) R: no image of the nine carries ' usb-pad=on'
+  [PASS] P-1 (b) R R0574's candidate ptr carries usb-kbd=on and usb-ptr=on
+  [PASS] P-1 (b) R R0574's candidate ptrc0 carries usb-kbd=on and usb-ptr=on
+  [PASS] P-1 (b) R the R0573 keyboard image carries usb-kbd=on
+  [PASS] P-1 (b) R F carries ext-drives=on
+  [PASS] P-1 (b) R the USB-host image carries no ext-drives=on (drive-less: ADR-0091 A1.2)
+  [PASS] P-1 (b) R core0 and ptrc0 carry core0-probe=on
+  [PASS] P-1 R H carries board-hash=on
+  [INFO] R F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R H banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R boot banner: layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf
+  [INFO] R probe banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R core0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R usb banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf
+  [INFO] R kbd banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf
+  [INFO] R ptr banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf
+  [INFO] R ptrc0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf
+=== P-2: the host, default build ===
+  [PASS] P-2 am_cpu.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 07421391e569839d...; raw identical)
+  [PASS] P-2 am_memory.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 da0c2905ebca1e6a...; raw identical)
+  [PASS] P-2 am_timing.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 287b87cf63b5a85f...; raw identical)
+  [PASS] P-2 am_chipset.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 2430c22770243a46...; raw identical)
+  [PASS] P-2 am_denise.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 d6dc2eb3189e3ba7...; raw identical)
+  [PASS] P-2 am_paula.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 5bc6f6936968ca06...; raw identical)
+  [PASS] P-2 am_cia.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 252a03f694a46f47...; raw identical)
+  [PASS] P-2 am_kbd_model.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 27c3dfd57ad73f1d...; raw identical)
+  [PASS] P-2 am_pointing_model.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 9606e532949a8ea2...; raw identical)
+  [PASS] P-2 am_drive.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 928a63871efa31f6...; raw identical)
+  [PASS] P-2 am_bus.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 4a0cac9afbe18454...; raw identical)
+  [PASS] P-2 am_machine.c.o: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 09500c15b134f17d...; raw identical)
+  [PASS] P-2 refexport: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 2cfe0c69ac3b964e...; raw identical)
+  [PASS] P-2 refexport_new: identical at B and R after objcopy --strip-debug -R .note.gnu.build-id (sha256 4405bca7d28d14cf...; raw identical)
+=== P-3: check_rpi4_boot_image.sh's output on F ===
+  [PASS] P-3 check_rpi4_boot_image.sh's output on F is identical at B and R (59 lines, 43 PASS, 0 FAIL)
+=== I1-I3 ===
+  [PASS] I1 F's kernel8.img at R has the shipped image's sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 (kernel8-r0575-shipped.img)
+  [PASS] I1 F's kernel8.img is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only; its sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817)
+  [PASS] I2 R F: none of the ELF's 1581 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R F: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R H: none of the ELF's 1593 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R H: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R boot: none of the ELF's 1447 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R boot: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R probe: none of the ELF's 1616 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R probe: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R core0: none of the ELF's 1589 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R core0: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R usb: none of the ELF's 1692 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R usb: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R kbd: none of the ELF's 1740 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R kbd: R0574's pointing-symbol set (0 symbols) equals B's
+  [PASS] I2 R ptr: none of the ELF's 1757 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R ptr: R0574's pointing-symbol set (17 symbols) equals B's
+  [PASS] I2 R ptrc0: none of the ELF's 1764 symbols is a pad-selection symbol (usbh_ptr_pad_walk|am_hid_select|usbh_pad_|usbh_padcls|padcls|(^|_)px(_|$)); the matched set equals B's (empty)
+  [PASS] I2 R ptrc0: R0574's pointing-symbol set (17 symbols) equals B's
+  [PASS] C the PAD candidate's configure log carries 'R0576 usb pad: ON'
+  [PASS] C the PAD candidate's banner ends ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=spooky_town_fixed.adf'
+  [INFO] C the PAD candidate (r0576-f, spooky_town_fixed.adf): kernel8.img 1098764 B sha256 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237, ELF ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4
+  [PASS] I2 check_kbd_drain.sh, five Kickstart non-wire R ELFs as OFF references against the PAD candidate ec1eeaa27e7126f8...: 5 PASS
+      === R0573 check_kbd_drain.sh (T-DRAIN, KB-12.5) on /home/francesco/aminds-build/r0576-id/R/pad/aminds_rpi4_boot.elf and 5 OFF image(s) ===
+        [PASS] D1 the candidate's kbd_input_poll references g_usb_cells (the wire) and not uart0_getc_nb
+        [PASS] D2 no function of the candidate references uart0_getc_nb (kbd_ingest_loop is not linked)
+        [PASS] D3 every OFF image: kbd_input_poll references uart0_getc_nb, no wire symbol or form; elsewhere only kbd_ingest_loop references it
+        [PASS] D4 usbh_kbd_publish: exactly one stlr, the literal ldar count, no exclusive or LSE
+        [PASS] D5 kbd_input_poll: an ldar of kbw.wr and an stlr of kbr.rd (at the cells' offsets), the literal counts, no exclusive or LSE
+  [PASS] I3 the frozen view: files read through the frozen view: 9, failures: 0
+      OK    src/hal/rpi4/CMakeLists.txt: R view == B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no [required byte-exact: pinned by a frozen check]
+      OK    src/hal/rpi4/am_hid_select.c: a new file at R (not in B; compiled only under if(AMINDS_USB_PAD)); AM_CORES_USB_PAD in its code (comments removed): no
+      OK    src/hal/rpi4/am_hid_select.h: a new file at R (not in B; compiled only under if(AMINDS_USB_PAD)); AM_CORES_USB_PAD in its code (comments removed): no
+      OK    src/hal/rpi4/usb_boot.c: R view != B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no
+      OK    src/hal/rpi4/usb_cells.h: R view == B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no
+      OK    src/hal/rpi4/usb_enum.c: R view != B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no
+      OK    src/hal/rpi4/usb_host.h: R view == B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no
+      OK    src/hal/rpi4/usb_ptr.c: R view != B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no
+      OK    src/hal/rpi4/usb_worker.c: R view == B view byte-exact, == after comments and whitespace are removed; AM_CORES_USB_PAD in R's code: no
+      SKIP  tools/check_rpi4_driver_syntax.sh: not a src/hal/rpi4 source the frozen view reads
+      files read through the frozen view: 9, failures: 0
+  [PASS] I3 git diff B R -- src/hal/usbhid firmware is empty: the ten units and the RP2040 firmware unchanged (his D6 a; the firmware's compiled units are those of B)
+R0576 IDENTITY (OFF = today): PASS

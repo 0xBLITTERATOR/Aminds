@@ -168,6 +168,11 @@ static const tsel_t TSEL[] = {
     { "truncated", 64,
       "05010905a10105",
       "coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=7/0 mps=64 f=0x00" },
+    /* added after the first mutant run (S09 survived: every truncated item in the corpus also left the descriptor unbalanced): a TRUNCATED item AFTER a balanced descriptor is MALFORMED (W5's
+     * sibling: the walk stops silently and keeps what it has, am_hid_descriptor.c:200-202; OP-5.2 refuses) - not a gamepad driven from the bytes before it */
+    { "truncated_after_balanced", 64,
+      "05010905a101050109391500250775049501814275049501810105091901290215002501750195028102750695018101c005",
+      "coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=50/0 mps=64 f=0x00" },
     { "endcoll_depth0", 64,
       "c005010905a101050109391500250775049501814275049501810105091901290215002501750195028102750695018101c0",
       "coll=0/0 verdict=malformed app=none rid=0 cand=0 extra=0 len=50/0 mps=64 f=0x00" },

@@ -4686,6 +4686,25 @@ target_compile_options(r0576_test_usbp_glue_r PRIVATE -Wno-unused-function)
 target_include_directories(r0576_test_usbp_glue_r PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0574_TESTS})
 add_test(NAME r0576_ptr_r COMMAND r0576_test_usbp_glue_r)
 set_tests_properties(r0576_ptt_r r0576_wire_p_r r0576_kbd_r r0576_cells_r r0576_ptr_r PROPERTIES TIMEOUT 900)
+# R0576 (ADR-0090 A5, ADR-0093 A2, RATIFIED by Francesco 2026-11-30; specs/usb_other_pads.md OP-15.1 T-READER, AT-5): the sitting's reader and its injections, and the reader against the REAL printer
+# (usb_boot.c built with AM_CORES_USB_PAD, by inclusion through R0568's test_usb0_boot.c, as R0574's test_ptr_fmt). Integrated from tests/host/cmake_block_pad_reader.txt after R0576's block
+# (R0576_TESTS is set there; R0573_UNITS, R0573_HID, R0574_UNITS, R0568_TESTS, R0567_TESTS, R0574_TESTS are set by the earlier blocks), the add_test lines with it, and the three COMMAND lines below
+# in verify's chain with r0576_test_pad_fmt on its DEPENDS line (and in check_usbhid_move.sh's M5 target list: it names src/hal/usbhid).
+set(R0576_TARGET ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/tests/target)
+add_executable(r0576_test_pad_fmt ${R0576_TESTS}/test_pad_fmt.c src/hal/rpi4/pcie_rpi4.c ${R0573_UNITS} src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0573_HID} ${R0574_UNITS})
+target_compile_definitions(r0576_test_pad_fmt PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_pad_fmt PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_pad_fmt PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0568_TESTS} ${R0567_TESTS})
+target_link_libraries(r0576_test_pad_fmt PRIVATE Threads::Threads)
+add_test(NAME r0576_reader_fmt COMMAND python3 -I ${R0576_TESTS}/check_reader_fmt_pad.py $<TARGET_FILE:r0576_test_pad_fmt> ${R0576_TARGET})
+add_test(NAME r0576_reader_selftest COMMAND python3 -I -B ${R0576_TARGET}/read_s4.py --selftest)
+add_test(NAME r0576_reader_injections COMMAND python3 -I -B ${R0576_TARGET}/inject_s4.py)
+set_tests_properties(r0576_reader_selftest r0576_reader_injections PROPERTIES TIMEOUT 900)
+# R0576's mutants (they exit 1 while the three argued survivors of docs/gate3/mutants_run2.txt live) and T-ID (it builds eighteen images and reads the Kickstart ROM in place): registered DISABLED, as
+# R0574's and R0572's are, and run by name.
+add_test(NAME r0576_mutants COMMAND bash ${R0576_TESTS}/mutate_usbpad.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0576_identity COMMAND bash ${R0576_TESTS}/build_identity_r0576.sh 365e22b7 HEAD ${CMAKE_BINARY_DIR}/r0576-identity)
+set_tests_properties(r0576_mutants r0576_identity PROPERTIES DISABLED TRUE)
 # R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
 # pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
 set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
@@ -5687,6 +5706,15 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:r0576_test_usbk_glue_r>
     COMMAND $<TARGET_FILE:r0576_test_usbk_cells_r>
     COMMAND $<TARGET_FILE:r0576_test_usbp_glue_r>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0576 T-READER - the sitting reader read_s4.py: its self-test, every foreseen failure injected, R0574 boot-1 injections re-run, the reader against the real printer..."
+    COMMAND python3 -I -B ${R0576_TARGET}/read_s4.py --selftest
+    COMMAND python3 -I -B ${R0576_TARGET}/inject_s4.py
+    COMMAND python3 -I ${R0576_TESTS}/check_reader_fmt_pad.py $<TARGET_FILE:r0576_test_pad_fmt> ${R0576_TARGET}
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0576 T-K-NAMES and T-DRAIN on the usb-pad candidates cut listings - usb_ptr.o am_hid_select.o am_hid_descriptor.o name nothing of the port, the models, the menu, the bridge, am_pad_quirk - each with its self-test..."
+    COMMAND bash ${R0576_TESTS}/check_pad_elf.sh names
+    COMMAND bash ${R0576_TESTS}/check_pad_elf.sh names --selftest
+    COMMAND bash ${R0576_TESTS}/check_pad_elf.sh drain
+    COMMAND bash ${R0576_TESTS}/check_pad_elf.sh drain --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5795,7 +5823,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

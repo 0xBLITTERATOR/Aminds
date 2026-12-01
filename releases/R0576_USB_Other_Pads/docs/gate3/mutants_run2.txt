@@ -1,0 +1,156 @@
+
+THE ARGUED SURVIVORS OF RUN 2 (each a mutant whose behaviour no host test can tell from the code's, with the reason; the runner exits 1 while they live, as R0574's does):
+  G23  "DEAD does not free the slots": at DEAD every MOUNTED pad's slot is freed by the unmount loop itself (usbh_pad_unmount_one, unchanged by the mutant); what the removed block adds is the freeing
+       of a pipe CLASSIFIED at E15 and not yet mounted at E16 (pm != 0, pk 0) and the clearing of the combined/last/dirty words. DEAD is terminal (ADR-0090 D12: the worker publishes the dead
+       snapshot and never steps the enumeration, a report or a flush again until a reboot), so no later code reads the pool: the difference is not observable. The block is kept because OP-6.4 says
+       "freed ... at DEAD".
+  G25  "the glue's own LONG guard removed": am_hid_select refuses a descriptor over 1,024 bytes LONG by itself (OP-10.3), so the verdict, the record (T-PADGLUE scn_long: coll=0/0 verdict=long app=none
+       len=1100/0) and every counter are the same; what the guard prevents is the copy of up to USBH_BUF_CTL_LEN = 2,048 bytes into the 1,024-byte source buffer, an overrun that stays inside usbh_state
+       (into the adjacent projection union, dead at that point) and so changes no observable value on the host. The guard is OP-6.2 (1) and is kept (memory discipline, K4's state).
+  E10  "the dt measured around the wrong call": R0574's fake counter advances one tick per READ (fake_xhc_p.c:80, usbh_hw_now returns fu_t++) and the selection reads no counter (A5.3 K1), so two reads
+       with the call between them and two reads after it both give dt = 1; the host cannot tell them apart. The real interval is the board's (HP4, the reader's dt row, FPI).
+Run 1 (mutants_run1.txt): 74 killed, 6 survivors, 8 vacuous. The vacuous eight did not compile under -Werror (variables left set but unused); their edits were re-cut to keep the variables used and the
+same semantics. Survivors S09 and G01 were TEST GAPS, closed by strengthening the tests (T-SEL truncated_after_balanced; T-PADGLUE scratch_map with a STRUCT interface that reaches the walk); G22 was an
+equivalent mutant as cut (the arm sites ignore usbh_ptr_arm_ok's return; the refusal that matters is usbh_pipe_arm's), re-cut to mutate both refusals, and killed; T-PADGLUE gained scn_long for G25's
+LONG record. Run 2: 88 mutants, 85 killed, 0 vacuous, 3 argued (above).
+LLED by r0576_sel   [the 64-byte copy bound off by one (> b + 1)]
+        all killers: r0576_sel, r0576_model_xcheck
+  S19   KILLED by r0576_sel   [the ID byte left out of the report length]
+        all killers: r0576_sel, r0576_model_xcheck
+  S20   KILLED by r0576_sel   [the MPS ignored (64 used) for every report]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck, r0576_padglue
+  S21   KILLED by r0576_model_xcheck   [the copy bound read from bits 512 (revision 1's)]
+        all killers: r0576_model_xcheck
+  S22   KILLED by r0576_sel   [FIELDBIG removed]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck, r0576_padglue
+  S23   KILLED by r0576_sel   [the length table summed in uint16 (the cursor kept in 16 bits)]
+        all killers: r0576_sel
+  S24   KILLED by r0576_sel   [the table's saturation removed]
+        all killers: r0576_sel
+  S25   KILLED by r0576_sel   [the table not zeroed at the entry of a call (C3-2)]
+        all killers: r0576_sel, r0576_proj, r0576_cpro_eq, r0576_padrep_x, r0576_model_xcheck, r0576_padglue, r0576_wire_pad
+  S26   KILLED by r0576_sel   [foreign reports' lengths ignored (only the selected collection's counted)]
+        all killers: r0576_sel, r0576_model_xcheck, r0576_padglue
+  S27   KILLED by r0576_sel   [an unselected candidate's length ignored (the last candidate skipped by the MPS rule)]
+        all killers: r0576_sel, r0576_model_xcheck
+  S28   KILLED by r0576_sel   [an ID-less Input counted only inside the selected collection (probe B)]
+        all killers: r0576_sel, r0576_model_xcheck
+  S29   KILLED by r0576_sel   [Report Size 0 accepted]
+        all killers: r0576_sel, r0576_model_xcheck
+  S30   KILLED by r0576_sel   [two collections sharing a report accepted]
+        all killers: r0576_sel, r0576_model_xcheck
+  S31   KILLED by r0576_sel   [TOORID removed (a fifth candidate silently ignored)]
+        all killers: r0576_sel, r0576_model_xcheck
+  S32   KILLED by r0576_sel   [the Delimiter rule widened to every collection (probe E)]
+        all killers: r0576_sel, r0576_model_xcheck
+  S33   KILLED by r0576_sel   [Report ID 0 accepted]
+        all killers: r0576_sel
+  S34   KILLED by r0576_sel   [an unbalanced End Collection accepted]
+        all killers: r0576_sel, r0576_model_xcheck
+  S35   KILLED by r0576_sel   [the end-of-pass C2-4 rule removed]
+        all killers: r0576_sel, r0576_model_xcheck
+  S36   KILLED by r0576_sel   [MULTIPKT for a long foreign report removed]
+        all killers: r0576_sel, r0576_model_xcheck, r0576_padglue
+  P01   KILLED by r0576_sel   [the Feature rewrite changed to a drop (the cursor moves)]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck, r0576_padglue
+  P02   KILLED by r0576_sel   [the Feature rewrite removed (the foreign Input kept)]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck, r0576_padglue
+  P03   KILLED by r0576_sel   [the Report ID item kept in the projection]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck, r0576_padglue
+  P04   KILLED by r0576_sel   [Pop not expanded (no snapshot of the restored shadow)]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck
+  P05   KILLED by r0576_sel   [a snapshot Logical Maximum in the smallest size code (C-4)]
+        all killers: r0576_sel, r0576_proj, r0576_cpro_eq, r0576_model_xcheck, r0576_padglue
+  P06   KILLED by r0576_proj   [the W8 repair removed]
+        all killers: r0576_proj, r0576_model_xcheck
+  P07   KILLED by r0576_model_xcheck   [the W8 repair applied when the minimum is negative]
+        all killers: r0576_model_xcheck
+  P08   KILLED by r0576_proj   [the W8 repair by the FIELD's size (probe D)]
+        all killers: r0576_proj, r0576_model_xcheck
+  P09   KILLED by r0576_proj   [the W8 repair emitted once only (not after a Pop)]
+        all killers: r0576_proj, r0576_model_xcheck
+  P10   KILLED by r0576_proj   [the W8 repair without the fit test (C3-1)]
+        all killers: r0576_proj, r0576_model_xcheck
+  P11   KILLED by r0576_sel   [a Delimiter alternative kept]
+        all killers: r0576_sel, r0576_proj, r0576_model_xcheck
+  P12   KILLED by r0576_sel   [a Delimiter item passed to the walk]
+        all killers: r0576_sel, r0576_model_xcheck
+  P13   KILLED by r0576_sel   [a projection over 1,024 bytes walked (truncated)]
+        all killers: r0576_sel, r0576_model_xcheck
+  P14   KILLED by r0576_sel   [the snapshot not emitted (the globals in force at the collection lost)]
+        all killers: r0576_sel, r0576_proj, r0576_cpro_eq, r0576_padrep_x, r0576_model_xcheck, r0576_padglue, r0576_wire_pad
+  G01   KILLED by r0576_padglue   [the walk targeting slot 0 instead of the scratch map (the Pico's live-map defect)]
+        all killers: r0576_padglue
+  G02   KILLED by r0576_padglue   [the candidates tried in reverse order]
+        all killers: r0576_padglue
+  G03   KILLED by r0576_padglue   [the Report ID check removed]
+        all killers: r0576_padglue
+  G04   KILLED by r0576_padglue   [the Report ID check comparing the wrong byte]
+        all killers: r0576_padglue, r0576_wire_pad
+  G05   KILLED by r0576_padglue   [px_rid not counted]
+        all killers: r0576_padglue
+  G06   KILLED by r0576_padglue   [the OR replaced by the last pad's word]
+        all killers: r0576_padglue, r0576_wire_pad
+  G07   KILLED by r0576_padglue   [the OR replaced by the first slot's word]
+        all killers: r0576_padglue, r0576_wire_pad
+  G08   KILLED by r0576_padglue   [the OR replaced by AND]
+        all killers: r0576_padglue, r0576_wire_pad
+  G09   KILLED by r0576_padglue   [the dirty flag not set on no room]
+        all killers: r0576_padglue
+  G10   KILLED by r0576_padglue   [the dirty flag not cleared on flush]
+        all killers: r0576_padglue, r0576_cells_pa
+  G11   KILLED by r0576_padglue   [flushed before the room test]
+        all killers: r0576_padglue, r0576_cells_pa, r0576_ptr_r
+  G12   KILLED by r0576_padglue   [a word sent without room (a SEQ gap)]
+        all killers: r0576_padglue, r0576_cells_pa, r0576_ptr_r
+  G13   KILLED by r0576_padglue   [0x06 sent for the named device while a generic pad is mounted]
+        all killers: r0576_padglue
+  G14   KILLED by r0576_padglue   [SW_STATE(0) sent at the last unmount]
+        all killers: r0576_padglue, r0576_ptr_r, r0576_wire_p_r
+  G15   KILLED by r0576_padglue   [the combined word not recomputed at a non-last unmount]
+        all killers: r0576_padglue
+  G16   KILLED by r0576_padglue   [DEV_STATUS sent for the second pad's mount]
+        all killers: r0576_padglue, r0576_wire_pad, r0576_ptr_r
+  G17   KILLED by r0576_padglue   [DEV_STATUS 0x06 sent for a refused interface]
+        all killers: r0576_padglue, r0576_ptr_r, r0576_kbd_r
+  G18   KILLED by r0576_padglue   [a ninth pad given a slot (slot 1 shared at POOLFULL)]
+        all killers: r0576_padglue
+  G19   KILLED by r0576_padglue   [the slot not freed at unmount]
+        all killers: r0576_padglue, r0576_wire_p_r
+  G20   KILLED by r0576_padglue   [the named device not given a slot (decoded from slot 0 whatever it holds)]
+        all killers: r0576_padglue, r0576_ptr_r, r0576_wire_p_r
+  G21   KILLED by r0576_ptr_r   [a refused named device armed (the arm refusal dropped)]
+        all killers: r0576_ptr_r
+  G22   KILLED by r0576_padglue   [a generic pad refused the arm while the named template is refused (R0574's condition kept at both arm refusals)]
+        all killers: r0576_padglue
+  G23   SURVIVED  [DEAD does not free the slots]
+  G24   KILLED by r0576_padglue   [a pad report discarded for room (R0574's MJ-8.5 (b) back)]
+        all killers: r0576_padglue, r0576_cells_pa, r0576_ptr_r
+  G25   SURVIVED  [the descriptor over 1,024 bytes copied anyway (the glue's LONG removed)]
+  E01   KILLED by r0576_padglue   [a never-mounted pipe's slot leaked at removal]
+        all killers: r0576_padglue
+  E02   KILLED by r0576_padglue   [a DRIVEN interface not classified pk 2]
+        all killers: r0576_padglue, r0576_wire_pad, r0576_cells_pa
+  E03   KILLED by r0576_padglue   [the selection called before the dump (E15's order)]
+        all killers: r0576_padglue
+  E04   KILLED by r0576_padglue   [px_walk counting a skipped interface]
+        all killers: r0576_padglue
+  E05   KILLED by r0576_padglue   [the PADCLS record written twice (two owners)]
+        all killers: r0576_padglue, r0576_wire_pad, r0576_cells_pa
+  E06   KILLED by r0576_padglue   [the PADCLS verdict code swapped (notjoy recorded as struct)]
+        all killers: r0576_padglue
+  E07   KILLED by r0576_padglue   [a counter on the wrong verdict (notjoy counted as struct)]
+        all killers: r0576_padglue
+  E08   KILLED by r0576_padglue   [px_coll counting the collections instead of the extra ones]
+        all killers: r0576_padglue
+  E09   KILLED by r0576_padglue   [the record's extra field taken as ncoll]
+        all killers: r0576_padglue
+  E10   SURVIVED  [the dt measured around the wrong call (both reads after the call)]
+  F01   KILLED by r0576_padglue   [the PADCLS app printed with a 0x prefix]
+        all killers: r0576_padglue, r0576_reader_fmt
+  F02   KILLED by r0576_reader_fmt   [the status token's walk and drv swapped]
+        all killers: r0576_reader_fmt
+  F03   KILLED by r0576_padglue   [the PADCLS projection length printed as the source length]
+        all killers: r0576_padglue, r0576_reader_fmt
+mutants run: 88; killed: 85/88; survivors: ['G23', 'G25', 'E10']; vacuous: none
+exit=1
