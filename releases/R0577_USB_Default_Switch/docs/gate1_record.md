@@ -107,3 +107,22 @@ What was run (read-only; nothing built, no probe re-run):
 response_1.md is not edited. Its C-5 premise (no report DMA while idle) and C-9's "one sha256, one name" are withdrawn in response_2.md.
 
 Next: his ratification (no question for him), then Gate 3 (Opus 5.5).
+
+GATE 2 NARROW RE-REVIEW 3 ANSWERED - 2026-12-01 (addendum)
+------------------------------------------------------------
+The narrow re-review (docs/gate2/blind_review_3.md, Opus 5.5, kept at caf0ce54) read PASS WITH CONDITIONS: C3-1..C3-6 and N3-1..N3-8, with no blocker and, in the reviewer's words, no further blind round needed. The dispositions are in docs/gate2/response_3.md:
+  - Accepted: all six conditions, and N3-3..N3-7.
+  - Partly accepted: N3-1. The port's recovery path is not a FAIL today (no reader reads in_refused), so MOUNT-RECORD's FAIL text now prints kbd_seq_gaps and in_refused.
+  - Noted: N3-2, N3-8.
+Model: Opus 5.5 (the Gate 2 author). No subagent ran. No deviation.
+
+Commit:
+  89fba684  response_3.md; specification revision 2b (text fixes only, its change list at the head); ADR-0090 A6 and ADR-0091 A2 drafts 2b; the sitting plan revision 2b (h7 split into h7 and h8, both positive; h2 "almeno un minuto"; the bumped desk); the Release Document's status
+
+What was run (read-only; nothing built, nothing re-run):
+  - code reads: am_input_bridge.c:80-100; am_input_port.c:47-51;
+  - read_s3b.py :201, :426, :484-497, :676-700, :730, :780-797; read_s4.py:408;
+  - greps for "last mount line" in the texts, and for in_refused in the readers and in r0572_c2b_h_wb13.log;
+  - git diff of the A2 draft.
+
+Next: his ratification (no question for him), then Gate 3 (Opus 5.5).
