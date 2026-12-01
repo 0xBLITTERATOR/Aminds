@@ -4,16 +4,16 @@ Una sola seduta in attesa: R0574 S3b (due avvii). **R0575 è congelata (2026-11-
 
 ## R0574 S3b — il mouse e il joystick USB, due avvii
 
-**ATTENZIONE (2026-11-30): le due immagini S3b vengono ricostruite** con la nota N-4 di R0574 (R-USB-EPRESET-IDX, la tua risposta "a: dentro R0574, ora (Recommended)"). Non usare le cartelle `kernel8-r0574-s3b-f/` e `-p/` consegnate prima: gli sha256 qui sotto vengono sostituiti a consegna fatta. La procedura non cambia.
+**Immagini aggiornate 2026-11-30** (la nota N-4 di R0574, R-USB-EPRESET-IDX, e R0575 portata dentro R0574: il menu F12 ha la cornice anche qui). Le cartelle consegnate prima sono sostituite; la procedura non cambia.
 
-**Il foglio completo** è `releases/R0574_USB_Mouse_Joystick/docs/gate3/run_sheet_s3b.txt`, sul ramo `r0574-gate0` (worktree `/home/francesco/aminds-build/r0574-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`sha256sum -c SHA256SUMS` dà 18 OK).
+**Il foglio completo** è `releases/R0574_USB_Mouse_Joystick/docs/gate3/run_sheet_s3b.txt`, sul ramo `r0574-gate0` (worktree `/home/francesco/aminds-build/r0574-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/` (`sha256sum -c SHA256SUMS` dà 20 OK).
 
 **Sulla scheda:** in `/aminds/disks` una COPIA di `spooky_town_fixed.adf` (in DF0), il tuo Workbench 1.3 e Shinobi (o Bubble Bobble); mi servono i nomi esatti dei due file. Prese del Pi: in alto BLU il mouse; in alto NERA il ricevitore della tastiera; in basso NERA il Competition Pro, **collegato PRIMA di dare corrente**; in basso BLU libera (serve al passo e). Il Pico collegato e alimentato, senza niente attaccato.
 
 | # | kernel (cartella) | nome log | esito da verificare |
 |---|---|---|---|
-| 1 | `kernel8-r0574-s3b-f/` (sha256 `67687812…`) | `r0574_s3b_f.log` | demo 30 s; F12 Workbench + Ctrl-Amiga-Amiga; il mouse nelle quattro direzioni, tasto sinistro e destro; F12 il gioco + Ctrl-Amiga-Amiga, il joystick muove e spara; il joystick staccato e ricollegato nella presa in basso BLU, poi staccato con una direzione premuta; il mouse staccato con un tasto premuto e ricollegato. Dodici risposte sì/no e la velocità del puntatore |
-| 2 | `kernel8-r0574-s3b-p/` (sha256 `83380356…`) | `r0574_s3b_p.log` | prese come l'avvio 1; solo la demo fino in fondo (circa 3 minuti), senza toccare niente |
+| 1 | `kernel8-r0574-s3b-f/` (sha256 `f51bade9…`) | `r0574_s3b_f.log` | demo 30 s; F12 Workbench + Ctrl-Amiga-Amiga; il mouse nelle quattro direzioni, tasto sinistro e destro; F12 il gioco + Ctrl-Amiga-Amiga, il joystick muove e spara; il joystick staccato e ricollegato nella presa in basso BLU, poi staccato con una direzione premuta; il mouse staccato con un tasto premuto e ricollegato. Dodici risposte sì/no e la velocità del puntatore |
+| 2 | `kernel8-r0574-s3b-p/` (sha256 `0069c55c…`) | `r0574_s3b_p.log` | prese come l'avvio 1; solo la demo fino in fondo (circa 3 minuti), senza toccare niente |
 
 *Le sezioni qui sotto sono la storia delle sedute passate.*
 
