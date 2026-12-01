@@ -1,0 +1,42 @@
+python3 -I -B releases/R0576_USB_Other_Pads/tests/target/read_s4.py --f /home/francesco/projects/Aminds/logs/r0576_s4_f.log --df0 spooky_town_fixed.adf --wb-disk "Wb13_1.adf" --game-disk "Bubble Bobble.adf" --img /home/francesco/aminds-target-images/kernel8-r0576-f/kernel8-r0576-f.img --cfg /home/francesco/aminds-target-images/kernel8-r0576-f/config.txt --q1 si --q2 si --q3 si --q4 si --q5 si --q6 si --q7 no --q8 si --q9 si   (exit 1; his answers as first written)
+  STATUS lines 332 (t = 5..90, 5..95, 5..1295, 5..180 s), with the kb/pt/pd snapshot 332, without (torn or none) 0
+  RESETS 3 reset(s) followed (REWOUND lines), 4 segment(s), boot length 1660 s
+  KB  rep=190 short=0 edge=198 fr=199 drop=0 hold=0 prot=2/0/0 mnt=2/1 skip=0 kbwr=1056105 wr=1056710 rd=1056710
+  PT  rep=828 short=0 lost=0 fr=1327 floor=207646 stat=1669 defer=0 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=203707 chg=376 lost=0 drop=0 hold=0 mount=2 unmount=1 unsup=0 named=2 other=4 map=1
+  RULE-L 14 windows up to the menu's opening: 0 violated
+  SWAPS Wb13_1.adf then Bubble Bobble.adf: requested, loaded, inserted and a guest reset after each, in order (2 request(s) in all)
+  TORN 0 of 332 status lines without the full kb/pt/pd/px snapshot (R-S3B-READER-TORN's rule: <= 10 percent, no run of 3, the last line untorn)
+  PADCLS 4 record(s) (slot 2 if 1 notjoy, slot 2 if 2 notjoy, slot 2 if 1 notjoy, slot 2 if 2 notjoy); expected px_walk 4
+  PX  walk=4 drv=0 notjoy=4 struct=0 other=0 full=0 mount=2 unmount=1 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=411 prj=0 mfull=0
+  DRAIN idle: the drain after the status line at log line 670 printed nothing (the next status line, line 671, follows it): the ring was empty after the last record (line 669); 32 status line(s) after it
+  INFORMATION: THE CAPTURE WAS CUT MID-LINE: the log's last line has no line end (the power went off, or the capture stopped, while it was printed); it is dropped before every rule (992 characters: '[R0449 KS] t=185s frame=9235 pc=$00C09DF6 dmacon=$03C6 bplcon0=$4000 color00=$00')
+  INFORMATION: IP7b/IP8/IP10b read 34037 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 4 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 2
+  INFORMATION: 3 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: rule L after 'menu opened' (never judged): 318 windows, worst lead_min_us -3
+  INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 411 px_mfull 0 px_coll 0
+HYPOTHESES
+  HP1 CONFIRMED   rd=named at the first enumeration, no dev with vid 0x0738, no rdesc for it
+  HP2 CONFIRMED   4 receiver PADCLS record(s), each equal to the line fixed before the sitting
+  HP3 CONFIRMED   pd_rep 203707 pd_chg 376 px_rid 0 pd_lost 0, his q6 si
+  HP4 CONFIRMED   the largest dt of a PADCLS record 7 us <= 2000
+  HP5 CONFIRMED   14 windows up to menu opened, lead_min_us >= -5000, throttled 0
+  HP6 CONFIRMED   the Competition Pro enumerated 2 times (step e), pd_mount 2 pd_unmount 1, his q8 si, dm_orphan 0
+  HP7 CONFIRMED   2 receiver enumerations each with both PADCLS records, px_walk = the LEN records (4), his q9 si
+  HP8 INFORMATION px_defer 0, driven interfaces 0 (expected absent on the board; read, never a FAIL)
+  HP9 NOT-REACHED real third-party pads: none on the board (his D1 b), R-USB-PAD-REAL
+S4 VERDICT FAIL (ANSWER-PRESA: his q7 'scrivendo sulla tastiera con una direzione tenuta, la direzione non cambia (a take-over, OP-12.4)' = no)
+THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet.txt, SPEC OP-18.3):
+  PASS (the log's rows, R0574's that still apply and R0576's, and his nine answers si) ........... PASSES: the release goes to its freeze (Gate 5)
+  FAIL in a rule (named: FAIL-ROW lines) .................................................... DOES NOT PASS: the rule named, a corrective release
+  the receiver's PADCLS line differs from the line fixed before the sitting (HP2) ............. DOES NOT PASS (FAIL RECV-LINE): the PC and the board disagree on the same bytes, a code defect
+  HP1 REFUTED (a dev record with vid 0x0738) ................................................. DOES NOT PASS (FAIL HP2 in R0574's row names)
+  INVALID (two banners, wrong or late capture, wrong image or sha, no USB boot line, the joystick not plugged before power (q1 or the log), the title did not start (q5), a swap
+           missing or no reset after it, step e or f not in the log, a status line missing or ratio 0 on a non-first line, the log ended before core 0 printed every record (LOG-NOT-DRAINED),
+           the receiver dropped during its descriptor request (RECV-DROPPED)) ... NOT a reading: repeated ONCE; a FAIL in the log is reported first, except the FAILs printed
+           NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS, each only in the shape undrained records make; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
+  rule L before the menu: lead_min_us >= -5,000 us, ratio = 100, throttled 0 in every window (R0574's rule as written) ......... else FAIL RULE-L
+  a no of his (q2-q4, q6-q9) with a healthy log ................................................ FAIL (q5 no is INVALID, q1 no is INVALID)
+  INFORMATION, never a FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes, a last line cut by the power-off (dropped)
