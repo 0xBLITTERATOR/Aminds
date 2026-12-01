@@ -15,7 +15,8 @@ Il suo primo messaggio, testuale:
   q9	Dopo aver ricollegato il ricevitore, la tastiera funziona? SI
 
 Lettura con queste risposte (docs/gate4/reading_s4_first.txt): S4 VERDICT FAIL (ANSWER-PRESA: q7 no); ogni regola del log sana.
-Il coordinatore gli ha chiesto che cosa aveva visto (fermo, altra direzione, pausa, tasti premuti) prima di proporre qualunque cosa.
+Il coordinatore gli ha detto il verdetto (S4 VERDICT FAIL per la sola q7, ogni regola del log sana) e gli ha chiesto che cosa aveva visto (fermo, altra direzione, pausa, tasti premuti)
+prima di proporre qualunque cosa. Quindi la correzione e' arrivata DOPO che aveva letto il FAIL (correzione 2026-12-01: lo dico qui in chiaro, il controllo della domanda di Gate 5 lo aveva letto al contrario).
 
 La sua risposta, testuale:
   "ho sbagliato a scrivere, la direzione non è cambiata"
