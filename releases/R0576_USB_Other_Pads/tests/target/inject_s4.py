@@ -86,6 +86,44 @@ class PXModel:
 
 RECV_REPLUG = (205.0, 208.0)
 
+# ---------------------------------------------------------------- blind_review_s4 (2026-12-01): core 0's REAL drain, core 3's epst batches, a capture cut mid-line
+# core 0 prints core 3's ring records in ONE place, usb0_drain() just after each status line (guest.c:1409 -> usb0_after_status -> usb_boot.c:1515-1538): FIFO, whole records,
+# at most USB0_DRAIN_RECS = 16 records and USB0_DRAIN_BYTES = 512 bytes a call (usb_boot.c:673-674; a record's cost is its text plus the '\n', usb0_format_rec's n, usb_boot.c:608-610)
+DRAIN_RECS, DRAIN_BYTES = 16, 512
+RING = re.compile(r"^\[USBH\] (?:up|up2|psi|addr|port|dev|if|hub|hid|gone|err|note|dead|ifx|epst|rdesc|padcls|unknown) t=\d+ ")    # usb0_format_rec's names (usb_boot.c:292-352)
+STATUS = re.compile(r"^\[R0449 KS\] t=\d+s ")
+
+
+def drain_flow(L):
+    """every ring record re-flowed through core 0's drain: a record printed before status line n (produced in its window) is printed after it, at most 16 records and 512 bytes
+    after each status line, in order; what is still queued when the log ends is NOT printed (the board was switched off with the drain behind)"""
+    out, q = [], []
+    for l in L:
+        if RING.match(l):
+            q.append(l)
+            continue
+        out.append(l)
+        if STATUS.match(l):
+            spent = n = 0
+            while q and n < DRAIN_RECS and spent + len(q[0]) + 1 <= DRAIN_BYTES:
+                spent += len(q[0]) + 1
+                n += 1
+                out.append(q.pop(0))
+    return out
+
+
+def epst_batch(t_s):
+    """one of core 3's epst snapshots (usb_worker.c:254-256: at core 3's 60 s, 120 s, ... 600 s; one record per armed pipe, usb_enum.c:473-490), the form of logs/r0574_s3b_f.log"""
+    ms = int(t_s * 1000)
+    return [(t_s, "[USBH] epst t=%d slot=%d dci=%d st=1 enq=%d n=%d cc=%d deq=0x%08x #%d" % (ms, s, dci, 20 + k, 19 + k, 1, 0xb68000 + 0x8000 * k, 300 + k))
+            for k, (s, dci) in enumerate(((0, 3), (1, 3), (2, 3), (2, 5), (2, 7), (3, 3)))]
+
+
+def last_rec_status(L, n):
+    """the index of the n-th status line (1-based) after the last ring record that is not an epst record"""
+    r = max(i for i, l in enumerate(L) if RING.match(l) and not l.startswith("[USBH] epst "))
+    return [i for i, l in enumerate(L) if i > r and STATUS.match(l)][n - 1]
+
 
 def timeline4(opt):
     o = dict(opt)
@@ -125,12 +163,25 @@ def timeline4(opt):
         lines += [(u, "[USBH] port t=%d hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #120" % int(u * 1000)),
                   (u, "[USBH] gone t=%d slot=2 reason=detach xfer=4000 #121" % int(u * 1000)),
                   (r - 0.1, "[USBH] port t=%d hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #122" % int((r - 0.1) * 1000))]
-        lines += [(r, x) for x in recv_lines(int(r * 1000), 2, pad=opt.get("recv_pad2"))]
         m.add(u, "c", kb_unmount=1, kb_fr=1)
         m.add(u, "set", present=False)
-        m.add(r + 0.3, "c", kb_mount=1, kb_idle_ok=1, kb_prot_ok=1, kb_led_sent=1, kb_led_ok=1, kb_fr=1, pd_other=2)
-        m.add(r + 0.5, "set", present=True)
-        px.add(r, walk=2, notjoy=2, dtmax=162)
+        if opt.get("recv_drop"):
+            # blind_review_s4 MINOR-1: the receiver leaves the bus DURING its if1 descriptor request (rd=dropped, usb_enum.c:1488-1493: the enumeration abandoned, the vid:pid on the
+            # learned list), comes back and is enumerated WITHOUT any request: every HID interface rd=skip (usb_enum.c:1098-1101), the keyboard not mounted (:1120); no walk, no PADCLS
+            rs = int(r * 1000)
+            lines += [(r, "[USBH] hid t=%d slot=2 if=0 rdlen=59 rdsum=0x00000db3 #123" % rs), (r, "[USBH] hid t=%d slot=2 if=1 rd=dropped cc=4 #124" % (rs + 1)),
+                      (r, "[USBH] port t=%d hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #125" % (rs + 1)), (r, "[USBH] gone t=%d slot=2 reason=detach xfer=0 #126" % (rs + 2)),
+                      (r + 1, "[USBH] port t=%d hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #127" % (rs + 1000))]
+            lines += [(r + 1.3, "[USBH] hid t=%d slot=2 if=%d rd=skip #%d" % (rs + 1300, k, 128 + k)) for k in range(3)]
+            lines += [(r + 1.3, x.replace("t=%d " % (rs + 2), "t=%d " % (rs + 1302), 1)) for x in recv_lines(rs, 2)[-4:]]
+            m.add(r + 1.6, "c", pd_other=2)
+        else:
+            lines += [(r, x) for x in recv_lines(int(r * 1000), opt.get("recv_slot", 2), pad=opt.get("recv_pad2"))]
+            m.add(r + 0.3, "c", kb_mount=1, kb_idle_ok=1, kb_prot_ok=1, kb_led_sent=1, kb_led_ok=1, kb_fr=1, pd_other=2)
+            m.add(r + 0.5, "set", present=True)
+            px.add(r, walk=2, notjoy=2, dtmax=162)
+    for t in opt.get("epst", ()):
+        lines += epst_batch(t)
     for t, kw in opt.get("px_adj", []):
         px.add(t, **kw)
     for t, x in opt.get("extra_lines", []):
@@ -143,7 +194,9 @@ def px_token(s):
 
 
 def good4(**opt):
-    """a good log of the sitting S4 (one boot); the options of R0574's good() apply, plus R0576's (no_recv, no_recv_replug, recv_pad, recv_pad2, px_adj, extra_lines, px_torn, px_absent)"""
+    """a good log of the sitting S4 (one boot); the options of R0574's good() apply, plus R0576's (no_recv, no_recv_replug, recv_pad, recv_pad2, px_adj, extra_lines, px_torn, px_absent)
+    and blind_review_s4's (drain: core 0's real drain; epst: core 3's epst batches at these times; recv_slot: the slot of the step-f enumeration; recv_drop: the receiver leaves during its
+    descriptor request at step f; post: an edit of the printed log)"""
     if opt.get("warp"):
         end_ = opt.get("end") or 230
         ratio, real, acc = {}, {}, 0.0
@@ -181,13 +234,22 @@ def good4(**opt):
     L += out
     if opt.get("edit"):
         L = opt["edit"](L)
-    return I.with_resets(L, opt.get("resets", I.DEFAULT_RESETS))
+    L = I.with_resets(L, opt.get("resets", I.DEFAULT_RESETS))
+    if opt.get("drain"):
+        L = drain_flow(L)           # blind_review_s4: the records as core 0's drain prints them
+    if opt.get("post"):
+        L = opt["post"](L)          # an edit of the printed log (after the drain)
+    return L
 
 
 def classify4(L, ans=None, **kw):
+    """kw: img, cfg (the files he booted); eol (the line end, the board's capture writes '\\r\\n'); noeol (the LAST line written without its line end: a capture cut mid-line,
+    blind_review_s4 BLOCKER-2); tail (bytes written after everything, e.g. a lone '\\r')"""
     d = tempfile.mkdtemp(prefix="s4_inj.", dir=os.environ.get("TMPDIR"))
     p = os.path.join(d, R4.LOGNAME)
-    open(p, "w").write("\n".join(L) + "\n")
+    eol = kw.get("eol", "\n")
+    body = eol.join(L) + ("" if kw.get("noeol") else eol)
+    open(p, "wb").write(body.encode("latin-1") + kw.get("tail", b""))
     a = {"name": R4.NAME, "df0": DF0, "wb_disk": WB, "game_disk": GAME, "ans": {k: R4.norm(v) for k, v in dict(YES9 if ans is None else ans).items()}, "img": kw.get("img"), "cfg": kw.get("cfg")}
     try:
         v, rows, hk, info = R4.read_boot4(p, a)
@@ -281,6 +343,10 @@ def cases():
     case("FPK", "the named device asked and walked (rd=named missing, a LEN record and a dump of the Competition Pro at its first enumeration): FAIL NAMED-NOT-TAKEN, PADCLS-COUNT and PX-WALK (the LEN record counts as a walk)",
          lambda: (good4(edit=lambda L: [l.replace("[USBH] hid t=1260 slot=3 if=0 rd=named #30", "[USBH] hid t=1260 slot=3 if=0 rdlen=123 rdsum=0x00001cb7 #30") for l in L]), Q()),
          st="FAIL", causes={"NAMED-NOT-TAKEN", "PADCLS-COUNT", "PX-WALK"})
+    case("FPK", "the named device asked and walked AS THE BOARD WOULD COUNT IT (its LEN record, and px_walk and px_drv one more; blind_review_s4 MAJOR-1: the LEN record is the named "
+         "device's, whose dev record follows it, so the expected count stays 4): FAIL NAMED-NOT-TAKEN, PX-WALK and PX-VERDICTS",
+         lambda: (good4(px_adj=[(1.3, {"walk": 1, "drv": 1})], edit=lambda L: [l.replace("[USBH] hid t=1260 slot=3 if=0 rd=named #30", "[USBH] hid t=1260 slot=3 if=0 rdlen=123 rdsum=0x00001cb7 #30") for l in L]), Q()),
+         st="FAIL", causes={"NAMED-NOT-TAKEN", "PX-WALK", "PX-VERDICTS"})
     case("FPL", "a PADCLS record counted on the wrong verdict (px_drv 1 and px_notjoy 1 for two notjoy records; IPX1 still holds): FAIL PX-VERDICTS",
          lambda: (good4(px_adj=[(0.8, {"drv": 1, "notjoy": -1})]), Q()), st="FAIL", causes={"PX-VERDICTS"})
     case("FPL", "a walk counted without a verdict (px_walk 1 more, no verdict counter): FAIL IPX1, PX-WALK", lambda: (good4(px_adj=[(0.8, {"walk": 1})]), Q()), st="FAIL", causes={"IPX1", "PX-WALK"})
@@ -357,6 +423,60 @@ def cases():
     case("N-5", "a status line missing (t=50) AND px_or above pd_chg: FAIL IPX4, not INVALID", lambda: (good4(edit=seq(pxw("or", 10 ** 6, 100), lambda L: [l for l in L if not l.startswith("[R0449 KS] t=50s ")])), Q()),
          st="FAIL", causes={"IPX4"})
     case("N-5", "ratio=0 at model t=50 (after the first reset, not the first line of its segment): INVALID STATUS-RATIO", lambda: (good4(ratio={50: 0}), Q()), st="INVALID", cause="STATUS-RATIO")
+    # ---- blind_review_s4 (2026-12-01). BLOCKER-1: the log behind core 3's counters. Every log below is re-flowed through core 0's REAL drain (drain_flow: 16 records and 512 bytes after
+    # each status line); "ends at N" is the last status line's model time (the receiver's step f at 205-208)
+    EP = (60, 120, 180, 240, 300, 328)
+    case("DRAIN", "the real drain, two minutes after step f, core 3's epst batches at 60..300 s and one at 328 s printed AFTER the last status line (epst is core 3's timer, not the drain's "
+         "backlog: never 'the last record'): PASS", lambda: (good4(drain=1, end=330, epst=EP), Q()), st="PASS", rows=["DRAIN idle"])
+    case("DRAIN", "the real drain, the log ends at 215 (the receiver's if1 dump half printed): INVALID LOG-NOT-DRAINED, not FAIL DUMP / PADCLS-COUNT / PX-WALK / PX-VERDICTS (each printed NOT-JUDGED)",
+         lambda: (good4(drain=1, end=215), Q()), st="INVALID", cause="LOG-NOT-DRAINED", rows=["NOT-JUDGED DUMP", "NOT-JUDGED PADCLS-COUNT", "NOT-JUDGED PX-WALK", "NOT-JUDGED PX-VERDICTS"])
+    case("DRAIN", "the real drain, the log ends at 220 (if2's LEN record and dump not printed; px_walk 4 on the snapshot): INVALID LOG-NOT-DRAINED, not FAIL PX-WALK / PX-VERDICTS",
+         lambda: (good4(drain=1, end=220), Q()), st="INVALID", cause="LOG-NOT-DRAINED", rows=["NOT-JUDGED PX-WALK"])
+    case("DRAIN", "the real drain behind an epst batch at 204 s, the log ends at 220 (if1's PADCLS record not printed): INVALID LOG-NOT-DRAINED, not FAIL PADCLS-COUNT",
+         lambda: (good4(drain=1, end=220, epst=(204,)), Q()), st="INVALID", cause="LOG-NOT-DRAINED", rows=["NOT-JUDGED PADCLS-COUNT"])
+    case("DRAIN", "the real drain behind an epst batch at 204 s, the log ends at 225 (both PADCLS records printed, the receiver's dev record not): INVALID LOG-NOT-DRAINED, not RECV-NOT-REPLUGGED",
+         lambda: (good4(drain=1, end=225, epst=(204,)), Q()), st="INVALID", cause="LOG-NOT-DRAINED")
+    case("DRAIN", "the real drain, the log ends at 230 and its last drain printed the step-f records' tail (every record printed, but no EMPTY drain seen: idle not shown): INVALID LOG-NOT-DRAINED",
+         lambda: (good4(drain=1, end=230), Q()), st="INVALID", cause="LOG-NOT-DRAINED")
+    case("DRAIN", "idle at its edge: the log cut right after the SECOND status line that follows the last record (the drain between them printed nothing): PASS",
+         lambda: (good4(drain=1, end=330, post=lambda L: L[:last_rec_status(L, 2) + 1]), Q()), st="PASS", rows=["DRAIN idle"])
+    case("DRAIN", "idle at its edge: the log cut right after the FIRST status line that follows the last record (its drain may have been cut by the power-off): INVALID LOG-NOT-DRAINED",
+         lambda: (good4(drain=1, end=330, post=lambda L: L[:last_rec_status(L, 1) + 1]), Q()), st="INVALID", cause="LOG-NOT-DRAINED")
+    case("DRAIN", "an epst batch printed BETWEEN the only two status lines after the last record (that drain was not empty: idle not shown): INVALID LOG-NOT-DRAINED",
+         lambda: (good4(post=lambda L: L[:last_rec_status(L, 1) + 1] + [x for _, x in epst_batch(212)] + [L[last_rec_status(L, 2)]]), Q()), st="INVALID", cause="LOG-NOT-DRAINED")
+    case("DRAIN", "the same, one more status line after the epst batch (the drain after it printed nothing: idle): PASS",
+         lambda: (good4(post=lambda L: L[:last_rec_status(L, 1) + 1] + [x for _, x in epst_batch(212)] + [L[last_rec_status(L, 2)], L[last_rec_status(L, 3)]]), Q()), st="PASS")
+    case("DRAIN", "N-5's order kept: the log not drained (ends at 215) AND px_or above pd_chg: FAIL IPX4 (a FAIL that is not a consequence of the undrained records comes first)",
+         lambda: (good4(drain=1, end=215, edit=pxw("or", 10 ** 6, 100)), Q()), st="FAIL", causes={"IPX4"})
+    case("DRAIN", "N-5's order kept: the log not drained (ends at 215) AND a FATAL line: FAIL FATAL (R0574's row), the drain's DUMP not judged",
+         lambda: (good4(drain=1, end=215, edit=lambda L: L[:30] + ["[FATAL] x"] + L[30:]), Q()), st="FAIL", causes={"FATAL"})
+    case("DRAIN", "the log not drained wins over a no of his (ends at 215, q9 no): INVALID LOG-NOT-DRAINED", lambda: (good4(drain=1, end=215), Q(q9="no")), st="INVALID", cause="LOG-NOT-DRAINED")
+    # ---- BLOCKER-2: a capture cut mid-line (the last line has no line end): dropped before every rule, printed as INFORMATION
+    case("CUT", "the last status line cut after 496 characters (no line end: the power went off mid-line): dropped, INFORMATION, PASS (not FAIL TORN-DENSE)",
+         lambda: (good4(post=lambda L: L[:-1] + [L[-1][:496]]), Q()), st="PASS", noeol=True, info=["CUT MID-LINE"])
+    case("CUT", "the last status line cut inside its first 60 characters, before ' ratio=': dropped, PASS (not TORN-DENSE nor R0574's STATUS-RATIO)",
+         lambda: (good4(post=lambda L: L[:-1] + [L[-1][:60]]), Q()), st="PASS", noeol=True, info=["CUT MID-LINE"])
+    case("CUT", "the last status line cut inside its px token: dropped, PASS", lambda: (good4(post=lambda L: L[:-1] + [L[-1][:L[-1].index(" px: ") + 30]]), Q()), st="PASS", noeol=True,
+         info=["CUT MID-LINE"])
+    case("CUT", "a board capture with CRLF line ends, the last '\\n' lost (the file ends with '\\r'): the last line is unterminated, dropped, PASS", lambda: (good4(), Q()), st="PASS",
+         eol="\r\n", noeol=True, tail=b"\r", info=["CUT MID-LINE"])
+    case("CUT", "a board capture with CRLF line ends, whole: nothing dropped, PASS", lambda: (good4(), Q()), st="PASS", eol="\r\n", rows=["TORN 0 of 46"])
+    case("CUT", "a padcls record cut mid-line at the very end (the capture stopped inside a drain): the fragment is dropped but shows a record printed after the last status line: "
+         "INVALID LOG-NOT-DRAINED (not FAIL PADCLS-FORMAT)",
+         lambda: (good4(post=lambda L: L + ["[USBH] padcls t=231000 slot=2 if=2 coll=0/0 verdict=notj"]), Q()), st="INVALID", cause="LOG-NOT-DRAINED", noeol=True)
+    # ---- MAJOR-1: a LEN record belongs to the device whose dev/if records FOLLOW it in its slot (E15 prints hid, rdesc, padcls; dev and if come after them)
+    case("SLOT", "the receiver re-enumerates at step f into slot 3, the Competition Pro's OLD slot (the Competition Pro replugged at step e into slot 4): its two LEN records are the "
+         "receiver's, expected px_walk 4: PASS", lambda: (good4(recv_slot=3, edit=lambda L: [l.replace(" t=156000 slot=3 ", " t=156000 slot=4 ") for l in L]), Q()), st="PASS",
+         rows=["expected px_walk 4"])
+    case("SLOT", "the same with the real drain, two minutes after step f: PASS", lambda: (good4(drain=1, end=330, recv_slot=3, edit=lambda L: [l.replace(" t=156000 slot=3 ", " t=156000 slot=4 ") for l in L]), Q()),
+         st="PASS", rows=["expected px_walk 4"])
+    # ---- MINOR-1: the receiver leaves the bus during its descriptor request at step f (a plug event: rd=dropped, then rd=skip for the rest of the boot)
+    case("RECV-DROPPED", "the receiver dropped during GET_DESCRIPTOR at step f and came back unasked (rd=skip; the keyboard not mounted, his q9 no): INVALID RECV-DROPPED, repeated once "
+         "(not FAIL RECV-RECORDS)", lambda: (good4(recv_drop=1), Q(q9="no")), st="INVALID", cause="RECV-DROPPED")
+    case("RECV-DROPPED", "the same AND px_or above pd_chg: FAIL IPX4 first (N-5's order)", lambda: (good4(recv_drop=1, edit=pxw("or", 10 ** 6, 100)), Q(q9="no")), st="FAIL", causes={"IPX4"})
+    # ---- MINOR-5: UART noise holding a byte str.splitlines() splits on (\x0b \x0c \x1c-\x1e \x85) must not shift the reader's line numbers
+    case("NOISE", "a line of UART noise with 40 of \\x0c, \\x1c and \\x85 before the receiver's first dump: PASS (one numbering of the lines)",
+         lambda: (good4(edit=lambda L: L[:12] + ["[R0479] x " + "\x0c\x1c\x85" * 40] + L[12:]), Q()), st="PASS", rows=["expected px_walk 4"])
     return C
 
 
@@ -392,7 +512,7 @@ TEST_BORNE = [
 def run_case(c):
     fid, label, build, exp = c
     L, ans = build()
-    kw = {}
+    kw = {k: exp[k] for k in ("eol", "noeol", "tail") if k in exp}
     if exp.get("img"):
         d = tempfile.mkdtemp(prefix="s4_img.", dir=os.environ.get("TMPDIR"))
         p = os.path.join(d, "kernel8-r0576-f.img"); open(p, "wb").write(b"not the delivered image")
@@ -511,6 +631,19 @@ def main(argv):
     ok3 = len(ca[0]) == 1 and ca[1] == [] and len(ca[2]) == 1
     table.append(("NA", "check_answers: no question accepts na; a missing answer is a usage error", "na rejected", "ok" if ok3 else "WRONG %r" % ca, ok3, ""))
     bad += not ok3
+    # blind_review_s4 MINOR-4: an application collection with no usage (rdesc_check.pad_line allows app (page, None)) must not crash the reader's predicted line
+    orig = R4.RC.predict
+    try:
+        R4.RC.predict = lambda d_, mps_: [dict(orig(d_, mps_)[0], app=(1, None))]
+        got = R4.pred_line(bytes.fromhex(R4.RECV_HEX[2]), 8)[0]
+        ok4 = " app=1:- " in got
+    except Exception as e:                                  # the defect: a TypeError from '%x' % None
+        got, ok4 = "%s: %s" % (type(e).__name__, e), False
+    finally:
+        R4.RC.predict = orig
+    table.append(("PRED-NONE", "pred_line on a prediction whose application collection has no usage (app=(1, None)): the line prints app=1:- as rdesc_check.pad_line does", "app=1:-",
+                  "ok" if ok4 else "WRONG %s" % got, ok4, got))
+    bad += not ok4
     d = tempfile.mkdtemp(prefix="s4_inj.", dir=os.environ.get("TMPDIR"))
     p = os.path.join(d, "empty.log"); open(p, "w").close()
     code = None
