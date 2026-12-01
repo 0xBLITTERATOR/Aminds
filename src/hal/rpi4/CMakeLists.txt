@@ -338,6 +338,10 @@ option(AMINDS_USB_KBD "R0573 (ADR-0093): the USB keyboard on core 3 and the virt
 # R0574 (ADR-0090 Amendment A4, ADR-0093 Amendment A1, RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; N-3 2026-11-29; spec MJ-3): the USB mouse and joystick - the pointing and switch halves of the virtual
 # MCU on core 3 (the converter and the pad decoder) on R0573's virtual wire; needs AMINDS_USB_KBD (and so AMINDS_USB_HOST); OFF = byte-identical images (T-ID).
 option(AMINDS_USB_PTR "R0574 (ADR-0090 A4, ADR-0093 A1): the USB mouse and the Competition Pro joystick on core 3 and the virtual wire (research image until P6; needs AMINDS_USB_KBD; OFF = byte-identical images)" OFF)
+# R0576 (ADR-0090 Amendment A5, ADR-0093 Amendment A2, RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; spec OP-3): every standard USB HID joystick and gamepad - the report descriptor
+# selected on core 3 (am_hid_select, Pi-only) and walked by the shared walk into a pad slot, several pads OR-summed onto the one switch word; a SEPARATE option so that R0574's candidate stays
+# reproducible byte for byte (OP-3.3); needs AMINDS_USB_PTR; OFF = byte-identical images (T-ID).
+option(AMINDS_USB_PAD "R0576 (ADR-0090 A5, ADR-0093 A2): every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (research image until P6; needs AMINDS_USB_PTR; OFF = byte-identical images)" OFF)
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 # R0572 (ADR-0091 Amendment A1.2, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; spec 9.1; his R0570 M1 b and the Roadmap's P3 row "the shipped image
 # switched"): THE COMPUTED DEFAULT OF AMINDS_EXT_DRIVES, ON where SMP_CORES's own research and bench deny terms (above) leave it on, plus AMINDS_USB_HOST (the
@@ -474,6 +478,9 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_USB_PTR)
         string(APPEND _img_cfg " usb-ptr=on")       # R0574 (MJ-3.5): after usb-kbd=on, before disk=
+    endif()
+    if(AMINDS_USB_PAD)
+        string(APPEND _img_cfg " usb-pad=on")       # R0576 (OP-3.4): after usb-ptr=on, before disk=
     endif()
 endif()
 if(AMINDS_EXT_DRIVES)
@@ -909,6 +916,9 @@ endif()
 if(AMINDS_USB_PTR AND NOT AMINDS_USB_KBD)                                            # R0574-1
     message(FATAL_ERROR "R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON (and so AMINDS_USB_HOST=ON) - the mouse and the pad use the keyboard's virtual wire, packetizer and stage. Type -DAMINDS_USB_KBD=ON -DAMINDS_USB_HOST=ON.")
 endif()
+if(AMINDS_USB_PAD AND NOT AMINDS_USB_PTR)                                            # R0576-1
+    message(FATAL_ERROR "R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON (and so AMINDS_USB_KBD=ON and AMINDS_USB_HOST=ON) - the pad glue is usb_ptr.c's. Type -DAMINDS_USB_PTR=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_HOST=ON.")
+endif()
 if(AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD)                    # R0568-6 (lifted for AMINDS_USB_KBD only: R0573 KB-3.3, ADR-0090 A3.2)
     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORE0_PROBE=OFF.")
 endif()
@@ -923,6 +933,10 @@ endif()
 if(AMINDS_USB_PTR)
     add_compile_definitions(AM_CORES_USB_PTR=1)   # R0574 (MJ-3.1): begins AM_CORES so tests/r0542_frozen_view.py resolves it OFF
     message(STATUS "R0574 usb ptr: ON")           # the build scripts' witness
+endif()
+if(AMINDS_USB_PAD)
+    add_compile_definitions(AM_CORES_USB_PAD=1)   # R0576 (OP-3.1): begins AM_CORES so tests/r0542_frozen_view.py resolves it OFF
+    message(STATUS "R0576 usb pad: ON")           # the build scripts' witness (OP-3.4)
 endif()
 if(AMINDS_DISK_MENU)
     add_compile_definitions(AMINDS_DISK_MENU=1)
@@ -1109,6 +1123,13 @@ if(AMINDS_USB_PTR)
         ${AMINDS_ROOT}/src/hal/usbhid/am_hid_descriptor.c ${AMINDS_ROOT}/src/hal/usbhid/am_pad_quirk.c)
     set_source_files_properties(usb_ptr.c
         ${AMINDS_ROOT}/src/hal/usbhid/am_mouse_report.c ${AMINDS_ROOT}/src/hal/usbhid/am_pad_report.c PROPERTIES
+        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion;-fno-tree-loop-distribute-patterns;-fno-optimize-sibling-calls")
+endif()
+# R0576 (OP-3.6; ADR-0090 A5.3): the Pi-only selection and THE WALK JOIN THE K RANGE: both carry R0573's list (KB-3.10); core 0's one boot-time walk of the stored descriptor (MJ-10.1) then runs the
+# same object, compiled with these flags (a flag, not an edit: the walk is a pure function; T-PTT re-run on the candidate shows the map unchanged). am_pad_quirk.c stays core 0's.
+if(AMINDS_USB_PAD)
+    target_sources(aminds_rpi4_boot PRIVATE am_hid_select.c)
+    set_source_files_properties(am_hid_select.c ${AMINDS_ROOT}/src/hal/usbhid/am_hid_descriptor.c PROPERTIES
         COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion;-fno-tree-loop-distribute-patterns;-fno-optimize-sibling-calls")
 endif()
 

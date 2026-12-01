@@ -1,0 +1,71 @@
+R0576 - PIANO DELLA SEDUTA (un avvio, una sola immagine) - BOZZA, revisione 5 (5a) dopo il Gate 2, quattro tentativi e le risposte D1-D10 (2026-11-30)
+
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo: la tua ratifica delle specifiche e degli emendamenti (ADR-0090 A5, ADR-0093 A2) e delle risposte alle Domande 5, 6, 7, 8, 9 e 10 (tutte gia' date: D1-D10);
+dopo che R0574 e' congelata e unita a main; e dopo che il log della seduta S3b di R0574 e' stato letto (le carte d'identita' del ricevitore, vedi sotto). Il Gate 3 scrive il foglio di
+esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).
+
+Scritta con le tue risposte D1 b (altri pad: nessuno; sulla scheda solo il Competition Pro), D2 a, D3 a, D4 a. Seduta breve, come vuole la tua regola ("dobbiamo ridurre al minimo e
+all'essenziale i run sulla board"): UNA sola immagine (quella di serie con USB tastiera, mouse e joystick, piu' la lettura dei joystick), UN avvio, nessuna immagine di probe (il
+drenaggio del core 0 non cambia: lo ha gia' letto R0574).
+
+IL PC DECIDE PRIMA, senza la scheda: quali interfacce sono joystick e quali no su ogni carta d'identita' (quelle dello standard HID, quelle costruite dalle regole dello standard, quella del
+Competition Pro, e le due del ricevitore se il log di S3b le da'); le otto correzioni del codice di lettura (W1-W8); la somma di piu' pad e l'anello pieno; lo stacco; le regole del core 3 sul
+file dell'immagine; le immagini spente identiche byte per byte; il lettore su ogni guasto previsto. Alla scheda restano solo: il Competition Pro vero (che funzioni ancora come con R0574),
+le due interfacce vere del ricevitore (che la scheda le giudichi come il PC), il tempo vero della lettura sul core 3, la regola L.
+
+COSA SI PROVA SULLA SCHEDA E COSA SOLO SUL PC (Gate 2, C-12): la scheda mostra due cose sole: (i) il Competition Pro che passa dalla sua strada con nome (non gli si chiede mai la carta d'identita') dentro la casella
+di lettura nuova; (ii) il ramo "rifiuto" della regola sui byte veri del ricevitore (se il ricevitore non e' un joystick). Il ramo "pilotato" della regola (casella assegnata al momento della lettura, controllo del numero
+del rapporto, somma di piu' pad, rinvio) sulla scheda NON gira, a meno che il ricevitore risulti un joystick: e' provato solo sul PC (fake xHCI). Se il log di S3b dice che il ricevitore e' un joystick, la release
+torna da te prima di costruire l'immagine (una domanda sola).
+COSA NON SI PROVA SULLA SCHEDA, e perche' (la tua D1 b): nessun pad diverso dal Competition Pro; un pad che sparisce o cambia identita' quando gli si chiede la carta d'identita'; un pad che
+aspetta un comando del costruttore; la somma con un secondo pad vero. "Tutti i joystick standard" resta dimostrato sul PC e non su pad veri (riga di registro R-USB-PAD-REAL); chiudere la
+milestone cosi' e' una tua decisione, alla chiusura.
+
+PRIMA DI ACCENDERE: la presa del Pi come all'S2b (in alto blu = porta 1: il mouse Logitech con il filo; in alto nera = porta 3: il ricevitore della tastiera; in basso nera = porta 4: il
+Competition Pro). IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE (il Pi spento, poi collega, poi accendi). Il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+  avvio | immagine                       | nome log           | esito da verificare
+  ------+--------------------------------+--------------------+------------------------------------------------------------------------------
+   1    | kernel8-r0576-f/               | r0576_s4_f.log     | Nel drive una COPIA di Spooky Town; sulla scheda, in /aminds/disks, il Workbench 1.3 e il gioco
+        | (l'immagine di serie senza     |                    | del joystick (Shinobi, come R0565; se non ce l'hai dimmi quale). Accendi con i tre dispositivi.
+        | DF1-DF3, con host USB,         |                    | a. Lascia girare la demo (Spooky Town) per una trentina di secondi senza toccare niente:
+        | tastiera, mouse e joystick     |                    |    la demo deve andare come sempre. Il lettore legge la regola L.
+        | USB e la lettura dei           |                    | b. F12, il Workbench 1.3, Ctrl-Amiga-Amiga: il puntatore segue la mano nelle quattro direzioni,
+        | joystick; la cartella ha il    |                    |    il tasto sinistro seleziona un'icona, il destro apre la barra dei menu (come a S3b).
+        | suo config.txt e il suo        |                    | c. F12, il titolo del joystick, Ctrl-Amiga-Amiga: il Competition Pro muove e spara come a S3b.
+        | SHA256SUMS; sha256 al Gate 3)  |                    | d. TIENI PREMUTA una direzione sul Competition Pro e, con l'altra mano, scrivi qualche lettera
+        |                                |                    |    sulla tastiera del ricevitore: la direzione nel gioco NON deve cambiare. E' solo un controllo
+        |                                |                    |    di regressione: si scrive sull'interfaccia 0 (la tastiera, mai letta come joystick), mentre le
+        |                                |                    |    interfacce 1 e 2 non mandavano nulla a S2b; che non prendano il posto del joystick lo dicono i
+        |                                |                    |    loro verdetti, non questo passo.
+        |                                |                    | e. Scollega il Competition Pro e ricollegalo in un'altra presa (in basso blu): torna a funzionare;
+        |                                |                    |    mentre e' scollegato nessuna direzione resta premuta.
+        |                                |                    | f. Scollega il RICEVITORE della tastiera e ricollegalo: la tastiera torna a funzionare come prima.
+        |                                |                    | Spegni. Il lettore (read_s3b.py, esteso) legge dal log: per ogni interfaccia di classe 3/0/0
+        |                                |                    | diversa dal Competition Pro il verdetto della scheda (riga "padcls") e lo confronta con quello
+        |                                |                    | previsto dal PC sugli stessi byte; il tempo della lettura; i contatori; la regola L.
+
+DOMANDE CHE TI FARO' ALLA FINE (si/no): "il joystick era collegato prima di accendere"; "il puntatore segue la mano in tutte e quattro le direzioni"; "il tasto sinistro seleziona un'icona";
+"il tasto destro apre la barra dei menu"; "il titolo del joystick e' partito"; "il Competition Pro muove e spara"; "scrivendo sulla tastiera con una direzione tenuta, la direzione non cambia";
+"dopo aver scollegato il Competition Pro non resta nessuna direzione premuta"; "dopo aver ricollegato il ricevitore la tastiera funziona".
+
+ESITI ATTESI, decisi prima (la tabella completa e' specs/usb_other_pads.md OP-18.3; il lettore la applica):
+  - Competition Pro: al primo avvio a freddo "rd=named", nessuna riga con vid 0x0738, pd_map 1; dopo che muovi lo stick pd_rep e pd_chg maggiori di 0; niente pd_lost, pd_drop. Altrimenti FAIL.
+  - Ricevitore, le due interfacce: il verdetto della scheda e' UGUALE a quello che il PC ha previsto dai byte del log di S3b. [IN ATTESA DEL LOG DI S3b] Se differisce: FAIL (PC e scheda
+    leggono diversamente gli stessi byte: un difetto del codice). Se il PC prevede che una delle due interfacce sia un joystick (DRIVEN), la tastiera del ricevitore diventerebbe un secondo joystick:
+    la release torna da te PRIMA di costruire l'immagine e questo passo cambia.
+  - px_walk (le letture eseguite) = le righe "hid ... rdlen=" delle interfacce 3/0/0 diverse dal Competition Pro (due per il ricevitore se rispondono entrambe, quattro dopo che lo ricolleghi; un'interfaccia che
+    risponde con STALL o che viene saltata non ha riga e non conta).
+  - Nessun fotogramma all'Amiga da un'interfaccia che non e' un joystick (pd_unsup 0).
+  - Il tempo della lettura di ogni interfaccia sul core 3 (il campo dt della riga "padcls" di quell'interfaccia, in microsecondi) al massimo 2.000 us (un quarto del periodo piu' stretto del core 3, 8 ms). Altrimenti FAIL. Per le carte d'identita' piu' lunghe di 256 byte il verdetto
+    non si puo' confrontare con il PC dal log: e' solo informazione.
+  - Regola L: lead_min_us >= -5.000 us in ogni finestra fino a "menu opened", throttled 0. Altrimenti FAIL (la release torna al Gate 1).
+  - stk al massimo 4.096; nessun FATAL, dead, "WARNING flip-mbox"; kb_drop, pt_drop, pd_drop, kbd_seq_gaps a 0; il mouse e la tastiera come a S3b. Altrimenti FAIL.
+  - Informazione, mai FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, un'interfaccia pilotata che non manda niente.
+  - NON VALE (si ripete una volta lo stesso avvio): nessuna riga "boot start=", due righe d'immagine, il banner senza " usb-pad=on", sha sbagliato, log troppo corto senza FATAL, il Competition
+    Pro non collegato prima di accendere (la tua risposta e il confronto con il log).
+
+ORDINE DEI FOTOGRAMMI (Gate 2, N-6): scollegando e ricollegando il Competition Pro l'Amiga riceve prima "dispositivo staccato" (0x02) e poi "dispositivo attaccato" (0x03), in questo ordine.
+SE L'ATTESA CAMBIA: se S3b di R0574 mostra che il Competition Pro cambia identita' anche senza richiesta (una riga con vid 0x0738), R0576 si ferma e torna al coordinatore (l'unico pad della
+scheda non terrebbe l'identita'). Se il log di S3b manca o e' incompleto, la parte del ricevitore resta aperta e il Gate 3 non scrive il test del ricevitore.
+ORDINE: un solo avvio. Se non vale si ripete solo quello. Se il disegno dei verdetti o la tabella non ti vanno, e' una revisione dell'emendamento, non un FAIL del codice.

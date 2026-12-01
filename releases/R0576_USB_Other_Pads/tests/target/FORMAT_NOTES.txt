@@ -1,0 +1,22 @@
+R0576 tests/target/FORMAT_NOTES.txt - the line formats read_s4.py and inject_s4.py read (no R0576 image has run on a board; the first capture is the test of the code, the reader and this file)
+===================================================================================================================================================================================
+Unlike R0574's notes, the two NEW formats below were written AFTER the printer (code commit ba0ae569) and are CHECKED AGAINST IT on the host: tests/host/test_pad_fmt.c runs the real usb_boot.c
+(AM_CORES_USB_PAD) and tests/host/check_reader_fmt_pad.py feeds its lines to read_s4.py's own parsers (every value, every verdict name, both torn forms). Everything else is R0574's
+(releases/R0574_USB_Mouse_Joystick/tests/target/FORMAT_NOTES.txt), read by R0574's own reader, which read_s4.py loads by path.
+
+1. The PADCLS record (SPEC OP-11.1; usb_boot.c usb0_format_rec, written by usb_enum.c's usbh_padcls, one per walked interface):
+     "[USBH] padcls t=<ms> slot=<n> if=<i> coll=<k>/<ncoll> verdict=<name> app=<page:usage> rid=<c> cand=<n> extra=<n> len=<src>/<proj> mps=<m> dt=<ticks>/<us> f=0x<2 hex> #<seq>"
+   app is lower-case hex WITHOUT "0x" and without leading zeros (c:1, ffff:2, 1:5), "none" for no top-level collection or a refusal of the descriptor as a whole; coll's k is always 0 (his Domanda
+   7 b); the verdict names are OP-11.1's: driven notjoy struct long malformed pushdeep extusage fieldbig multipkt poolfull toorid. " #<seq>" is the drain's sequence suffix, as on every record
+   line. dt's microseconds are converted at print time with CNTFRQ_EL0 (usbp_hw_freq) from CNTPCT_EL0 ticks (usbh_hw_now on core 3); the log states no counter frequency, so the reader reads
+   the record's own microseconds (it cross-checks ticks against them only if a "cntfrq=" token is in the log). The fields from "coll=" to "mps=" plus "f=" are the line docs/gate1/rdesc_check.py
+   predicts for the same bytes (its pad_line without slot and if): the reader compares that string.
+   ORDER (E15, OP-6.2; logs/r0574_s3b_f.log shows the R0574 part): "hid ... rdlen= rdsum=" (the LEN record), the "rdesc" records of the same interface, THEN its "padcls"; the device's "dev" and "if"
+   records follow the last interface's records. The reader attributes a PADCLS record to the latest dump of the same (slot, if) BEFORE it and to the first "dev" record of the same slot AFTER it.
+2. The status token (SPEC OP-11.3; usb_boot.c usb0_pt_field), right after R0574's " pd: ... map=<n>", from the SAME seqlock snapshot:
+     " px: walk=<> drv=<> notjoy=<> struct=<> other=<> full=<> mnt=<mount>/<unmount> rid=<> or=<> defer=<> flush=<> coll=<> dtmax=<ticks> prj=<> mfull=<>"
+   A torn snapshot prints " kb: - pt: - pd: - px: -" (core 0's capture torn, the status read untorn) or " usb: torn" and no token at all (both torn); either is a TORN line for
+   R-S3B-READER-TORN's rule (read_s4.py's docstring).
+3. Unchanged from R0574 and read by R0574's reader: the banner (now with " usb-pad=on" after " usb-ptr=on"), the status line's other tokens, hub, port, dev, hid (rd=named for the Competition Pro),
+   if, rdesc, note, gone, dead, the swap lines, "[R0564] menu opened", "MACHINE TIME REWOUND". Two R0574 rows are read differently and say so in read_s4.py: IP7's first inequality (replaced by IPX3,
+   OP-11.4) and the dump identity (read per dump: the sheet's step f dumps the receiver twice).

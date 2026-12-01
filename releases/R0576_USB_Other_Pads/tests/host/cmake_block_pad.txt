@@ -1,0 +1,31 @@
+# R0576 (ADR-0090 Amendment A5, ADR-0093 Amendment A2, RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; specs/usb_other_pads.md revision 5, OP-15): the host tests, R0576's own
+# (releases/R0576_USB_Other_Pads/tests/host). T-SEL, T-PROJ, T-CPRO-EQ, T-PADREP-X, T-RECV on the Pi-only selection over the UNEDITED walk; the model cross-check (FPJ: the C piece against
+# docs/gate1/rdesc_check.py, the corpus, the receiver's two descriptors and a seeded fuzz); T-PADGLUE, T-WIRE-PAD, T-CELLS-PA against the fake xHCI as R0574 extended it (R0574's files, not
+# edited) with R0576's copy of the device model (fake_dev_x.c); the sitting's reader with its self-test and injections. FRAGMENT: integrated after R0574's block by the code commit, with the
+# verify COMMAND lines and the DEPENDS entries (echo texts without apostrophes, parentheses or other shell metacharacters).
+set(R0576_TESTS ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/tests/host)
+set(R0576_SEL_UNITS src/hal/rpi4/am_hid_select.c src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_pad_quirk.c)
+add_executable(r0576_test_pad_sel ${R0576_TESTS}/test_pad_sel.c ${R0576_SEL_UNITS})
+target_compile_options(r0576_test_pad_sel PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_pad_sel PRIVATE src/hal/rpi4 src/hal/usbhid ${R0576_TESTS})
+add_test(NAME r0576_sel COMMAND r0576_test_pad_sel sel)
+add_test(NAME r0576_proj COMMAND r0576_test_pad_sel proj)
+add_test(NAME r0576_cpro_eq COMMAND r0576_test_pad_sel cpro)
+add_test(NAME r0576_padrep_x COMMAND r0576_test_pad_sel padrep)
+add_test(NAME r0576_recv COMMAND r0576_test_pad_sel recv)
+add_executable(r0576_pad_xcheck ${R0576_TESTS}/pad_xcheck.c ${R0576_SEL_UNITS})
+target_compile_options(r0576_pad_xcheck PRIVATE -Wno-unused-function)
+target_include_directories(r0576_pad_xcheck PRIVATE src/hal/rpi4 src/hal/usbhid ${R0576_TESTS})
+add_test(NAME r0576_model_xcheck COMMAND python3 -I ${R0576_TESTS}/check_pad_model.py $<TARGET_FILE:r0576_pad_xcheck> ${CMAKE_SOURCE_DIR}/releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --fuzz 4000)
+set(R0576_GLUE ${R0574_TESTS}/usbp_chipset_stubs.c ${R0574_TESTS}/fake_xhc_p.c ${R0574_TESTS}/fake_hub_p.c ${R0576_TESTS}/fake_dev_x.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c
+    src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_mouse_report.c src/hal/am_input_bridge.c src/machine/am_pointing_model.c)
+add_executable(r0576_test_pad_glue ${R0576_TESTS}/test_pad_glue.c ${R0576_GLUE})
+target_compile_definitions(r0576_test_pad_glue PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1)
+target_compile_options(r0576_test_pad_glue PRIVATE -Wno-unused-function)
+target_include_directories(r0576_test_pad_glue PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0576_TESTS} ${R0574_TESTS})
+add_test(NAME r0576_padglue COMMAND r0576_test_pad_glue glue)
+add_test(NAME r0576_wire_pad COMMAND r0576_test_pad_glue wire)
+add_test(NAME r0576_cells_pa COMMAND r0576_test_pad_glue cells)
+set_tests_properties(r0576_padglue r0576_wire_pad r0576_cells_pa PROPERTIES TIMEOUT 900)

@@ -1,0 +1,39 @@
+R0576 Gate 3 - THE S3b LOG, READ FOR R0576 (SPEC section 12, OP-12.2; HP1, OP-20.1) - 2026-12-01
+=================================================================================================
+Read first by the coordinator on 2026-11-30 (recorded in the Gate 3 brief); RE-RUN here by Gate 3 (Opus 5.5) on 2026-12-01 at the branch head after the merge of main (9dc4195e). The log is
+root-owned and was read in place, read-only; it is NOT copied into the repository. The descriptors' bytes below are the ones the script reassembled from the log's rdesc records; they are typed
+into T-RECV (tests/host/test_pad_sel.c, t_recv) and into T-PADGLUE's receiver-like device (tests/host/test_pad_glue.c, RECV1 and RECV2).
+
+Command:  python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py /home/francesco/projects/Aminds/logs/r0574_s3b_f.log      (exit 0)
+Log:      /home/francesco/projects/Aminds/logs/r0574_s3b_f.log, 226,728 bytes, root:root, 2026-11-30 21:57 (R0574's sitting S3b, boot 1)
+
+Output, verbatim:
+  slot=2 if=1: 177 bytes reassembled (len= says 177)
+    hid record: rdlen=177 rdsum=0x0000271d
+    if record: cls=3/0/0 mps=16
+    byte sum 0x0000271d -> equal
+    PREDICTED [USBH] padcls slot=2 if=1 coll=0/0 verdict=notjoy app=c:1 rid=0 cand=0 extra=0 len=177/0 mps=16 f=0x00
+    bytes: 050c0901a101850319002a3c031500263c03950175108100c005010980a101850205011981298315002501950375018102950175058101c005010906a101850105071500250119002977957875018102c005010902a10185060901a1000509150025011901290575019505810295038101050116018026ff7f093009317510950281061581257f0938750895018106050c0a380295018106c0c006ffff0901a10185050901150026ff00750895038102c0
+  slot=2 if=2: 20 bytes reassembled (len= says 20)
+    hid record: rdlen=20 rdsum=0x000006ba
+    if record: cls=3/0/0 mps=8
+    byte sum 0x000006ba -> equal
+    PREDICTED [USBH] padcls slot=2 if=2 coll=0/0 verdict=notjoy app=ffff:2 rid=0 cand=0 extra=0 len=20/0 mps=8 f=0x00
+    bytes: 06ffff0902a10109021580257f95407508b102c0
+  receiver identity: if1 (20 B / 0x6ba) at slot=2 if=2; if2 (177 B / 0x271d) at slot=2 if=1
+  expected px_walk = 2 (the hid LEN records of class 3/0/0 interfaces of non-named devices); 0 rd=stall/skip records have no LEN record and are NOT counted
+  (exit 0, re-checked separately)
+
+THE READING
+  if1 (slot 2, interface 1; 177 bytes, byte sum 0x271d, class 3/0/0, mps 16): PREDICTED verdict=notjoy app=c:1. Its top-level application collections, in order: Consumer Control (0x0C:0x01, ID 3),
+      System Control (0x01:0x80, ID 2), Keyboard (0x01:0x06, ID 1), Mouse (0x01:0x02, ID 6), a vendor collection (0xFFFF:0x01, ID 5). No Joystick (0x04) or Game Pad (0x05) collection: layer 1
+      finds no selected collection (OP-4.1); the record's app is the FIRST top-level collection's (OP-11.1's NOTJOY row).
+  if2 (slot 2, interface 2; 20 bytes, byte sum 0x06ba, class 3/0/0, mps 8): PREDICTED verdict=notjoy app=ffff:2: one vendor-page (0xFFFF) application collection carrying a 64-byte FEATURE report.
+  Expected px_walk per enumeration of the receiver: 2 (its two hid LEN records); no rd=stall and no rd=skip record in this log.
+  NO interface is predicted DRIVEN: OP-12.5 does not fire; nothing returns to Francesco. The table of OP-12.2 selects its NOTJOY row for both; the reader's receiver rows (OP-18.3) are fixed
+  from these two lines before any image is built.
+  HP1 (R0574's HP2, read by R0574's own reader as CONFIRMED): no `dev` record carries vid=0x0738 (grep -a -c 'vid=0x0738' -> 0); the Competition Pro appears as vid=0x0079 at every enumeration
+  (seven dev records at slot 3, vid=0x0079, the two sockets of the replug steps; ten dev records in all). CONFIRMED: R0576 is not blocked behind R-USB-CPRO-CAUSE.
+  A cosmetic defect of the script's identity line (Gate 3 finding G3-M2, no effect on any verdict): "receiver identity: if1 (20 B / 0x6ba) at slot=2 if=2; if2 (177 B / 0x271d) at slot=2 if=1"
+      labels the two identities by the SORTED order of (length, sum), so the label "if1" is printed beside the 20-byte identity; the slots and interface numbers it prints are right (177 bytes is
+      interface 1, 20 bytes interface 2, as SPEC section 12 says). The script is a ratified Gate 1/2 artifact and is not edited by Gate 3; the run sheet and the reader use the interface numbers.

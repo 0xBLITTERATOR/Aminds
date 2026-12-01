@@ -1,0 +1,142 @@
+R0576 - FOGLIO DI ESECUZIONE DELLA SEDUTA S4 (ogni joystick USB standard; sulla scheda il Competition Pro e il ricevitore) - Gate 3 (basato su docs/gate1/sitting_plan.txt, revisione 5a, con i nomi definitivi)
+================================================================================================================================================================================================
+IMMAGINE COSTRUITA 2026-12-01 (Gate 3, dal commit ba0ae569; costruita DUE volte, kernel8.img ed ELF identici byte per byte; docs/gate3/images_build.txt). Sta in
+/home/francesco/aminds-build/r0576-images/deliver/kernel8-r0576-f/ (il kernel, il suo config.txt con kernel=, SHA256SUMS): la consegna nella cartella delle immagini e sulla scheda NON la faccio io
+(il coordinatore la mette in /home/francesco/aminds-target-images/kernel8-r0576-f/, tu la copi sulla scheda). Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente.
+UNA VISITA, UN SOLO AVVIO (la tua regola: il minimo e l'essenziale sulla board).
+NOTA 2026-12-01 (blind_review_s4, docs/gate3/blind_review_s4.md; l'immagine NON cambia, cambiano il foglio e il lettore): alla fine del passo f aspetti ALMENO DUE MINUTI senza toccare niente
+prima di spegnere (il Pi stampa i record USB poco alla volta, dopo ogni riga di stato: senza l'attesa il log resta indietro e l'avvio NON VALE); l'ultima riga tagliata dallo spegnimento non
+conta; il passo a si giudica dal log; un passo saltato lo dici tu e l'avvio si ripete; la durata, la lista del NON VALE e le tabelle sotto sono aggiornate.
+NOTA 2026-12-01 (blind_review_s4b): una riga di record USB tagliata vale NON VALE; un FAIL del log resta primo anche con un passo saltato; i conteggi si sospendono solo nella forma dei
+record non ancora scritti; un "rd=skip" da solo non e' uno stacco del ricevitore.
+
+  file                  | sha256
+  ----------------------+------------------------------------------------------------------
+  kernel8-r0576-f.img   | 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237   (1.098.764 byte)
+  config.txt            | 4fd2d424c2231e285f132ae9739ffe3c6637343de5dec4ccefac7bcb1457e340   (il config.txt del repository con solo kernel=kernel8-r0576-f.img cambiato)
+  (l'ELF, per il registro: ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4)
+
+Il PC ha gia' deciso tutto il resto (specs/usb_other_pads.md 18.1): quali interfacce sono joystick su ogni carta d'identita', le otto correzioni W1-W8, la somma di piu' pad, il rinvio quando
+l'anello e' pieno, lo stacco, le regole del core 3 sul file dell'immagine, le immagini spente identiche byte per byte, il lettore su ogni guasto previsto. Alla scheda restano SOLO: il Competition Pro
+vero (che funzioni ancora come con R0574, ora attraverso la nuova casella), le due interfacce vere del ricevitore (che la scheda le giudichi come il PC), il tempo vero della lettura sul core 3, la
+regola L, lo stacco e il riattacco veri.
+Che cosa la scheda NON prova (la tua D1 b): nessun pad diverso dal Competition Pro; la somma con un secondo pad vero; il ramo "pilotato" della regola (provato solo sul PC). "Tutti i joystick
+standard" resta dimostrato sul PC e non su pad veri (R-USB-PAD-REAL).
+
+PRIMA DI ACCENDERE (tutto OBBLIGATORIO):
+  1. Sulla scheda (FAT, /aminds/disks): il Workbench 1.3 (il tuo) e il gioco del joystick: gli STESSI due file di S3b, Wb13_1.adf e Bubble Bobble.adf (i nomi che hai dato a S3b; correzione del coordinatore 2026-12-01: qui c'era scritto Shinobi). Il lettore vuole i NOMI ESATTI dei
+     due file (--wb-disk e --game-disk, sotto).
+  2. In DF0 una COPIA di Spooky Town: spooky_town_fixed.adf (il nome che l'immagine stampa nella prima riga, "disk=").
+  3. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS nella cartella): se uno non torna, NON accendere e dimmelo.
+  4. Le prese del Pi come a S2b e S3b: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il ricevitore della tastiera; in basso NERA = porta 4: il Competition Pro;
+     in basso BLU = porta 2: LIBERA (serve al passo e).
+  5. IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE: il Pi spento, colleghi il joystick (e il mouse e il ricevitore), POI accendi. Se lo colleghi dopo, l'avvio non vale (il lettore lo
+     controlla anche dal log: il primo collegamento del joystick deve cadere entro 2 secondi dal record dell'hub).
+  6. Il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+  avvio | kernel                       | nome log          | esito da verificare (OGNI passo a-f e' OBBLIGATORIO: un passo saltato rende l'avvio NON VALIDO e si ripete; vedi sotto)
+  ------+------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------
+   1    | kernel8-r0576-f/             | r0576_s4_f.log    | Accendi con i tre dispositivi gia' collegati (il joystick PRIMA della corrente).
+        | (l'immagine di serie senza   |                   | a. Lascia girare la demo (Spooky Town) per una trentina di secondi SENZA toccare niente: la demo deve andare come
+        |  DF1-DF3 + host USB +        |                   |    sempre. Il passo a NON ha una domanda: lo giudica il log (la regola L, fino all'apertura del menu).
+        |  tastiera, mouse e joystick  |                   | b. Premi F12, scegli il Workbench 1.3 con Su/Giu' e Invio, POI Ctrl + Amiga sinistro + Amiga destro: la macchina
+        |  USB + la lettura dei        |                   |    riparte dal Workbench. Muovi il mouse nelle quattro direzioni: il puntatore segue la mano. Col tasto sinistro
+        |  joystick)                   |                   |    seleziona un'icona; col destro, tenuto premuto, compare la barra dei menu.
+        |                              |                   | c. Premi F12, scegli il gioco del joystick, POI Ctrl-Amiga-Amiga: il gioco parte. Gioca un minuto: il Competition
+        |                              |                   |    Pro muove e spara come a S3b.
+        |                              |                   | d. Nel gioco, TIENI PREMUTA una direzione sul Competition Pro e, con l'altra mano, SCRIVI qualche lettera sulla
+        |                              |                   |    tastiera del ricevitore (cinque o sei tasti): la direzione nel gioco NON deve cambiare. (E' un controllo di
+        |                              |                   |    regressione: si scrive sull'interfaccia 0, la tastiera, che non e' mai letta come joystick.)
+        |                              |                   | e. Con una direzione TENUTA PREMUTA, STACCA il Competition Pro: nel gioco nessuna direzione deve restare premuta.
+        |                              |                   |    Poi ricollegalo nella presa in basso BLU (la porta 2, libera): il gioco torna a rispondere al joystick; muovi e
+        |                              |                   |    spara qualche secondo. Da qui in poi il Competition Pro RESTA COLLEGATO fino allo spegnimento.
+        |                              |                   | f. STACCA il RICEVITORE della tastiera (presa in alto nera), aspetta circa tre secondi, RICOLLEGALO nella stessa
+        |                              |                   |    presa, aspetta altri tre secondi, POI premi Ctrl-Amiga-Amiga: la macchina deve ripartire (la tastiera funziona
+        |                              |                   |    di nuovo). Il gioco ricomincia: e' giusto cosi'.
+        |                              |                   |    POI ASPETTA ALMENO DUE MINUTI (guarda l'orologio) SENZA TOCCARE NIENTE: ne' la tastiera, ne' il mouse, ne' il
+        |                              |                   |    joystick, ne' i cavi. SOLO DOPO i due minuti spegni. Perche': il Pi scrive nel log i record USB dopo ogni riga
+        |                              |                   |    di stato, circa cinque ogni 5 secondi; quelli del passo f sono una quarantina; senza l'attesa il log finisce
+        |                              |                   |    prima che il Pi li abbia scritti tutti, e l'avvio NON VALE (il lettore lo vede: LOG-NOT-DRAINED).
+        |                              |                   | DURATA: in tutto l'avvio dura circa dieci minuti (a mezzo minuto; b un paio di minuti; c e d un minuto e mezzo;
+        |                              |                   | e un minuto; f mezzo minuto, piu' i DUE MINUTI di attesa). Un log di meno di due minuti senza un errore non vale.
+
+NON C'E' UN SECONDO AVVIO. Rientro (rollback): kernel8-r0575-shipped (l'immagine di serie oggi, file kernel8-r0575-shipped.img, sha256 854bb47b...; con l'opzione spenta le immagini di serie sono
+identiche byte per byte a quelle di prima di R0576: docs/gate3/identity_record.txt).
+
+L'ORDINE conta e il lettore lo controlla: il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto solo con Ctrl-Amiga-Amiga. Per ciascuna delle due scelte (Workbench,
+poi il gioco) il lettore cerca nel log la riga "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome>", poi "[R0479] inserted: <nome>", e DOPO ciascuna un riavvio del guest
+("[R0449 KS] MACHINE TIME REWOUND (reset)"). Il riavvio del passo f e' un riavvio in piu': e' previsto e va bene.
+
+SE HAI SALTATO UN PASSO (a-f, o i due minuti di attesa) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta, con la stessa
+immagine e lo stesso foglio; il lettore non lo puo' sapere da solo (nessuna domanda accetta "na"), quindi il NON VALE lo scrivo io dalla tua parola. MA un FAIL del log resta
+riportato per primo e vale (la regola N-5, come sotto): se il lettore dice FAIL per una regola che il passo saltato non tocca, l'esito e' quel FAIL; altrimenti il passo saltato rende
+l'avvio NON VALE (correzione 2026-12-01, blind_review_s4b F4).
+DOMANDE CHE TI FARO' ALLA FINE: OGNI risposta e' "si" oppure "no" (nessuna domanda accetta "na": ogni passo e' obbligatorio):
+  q1 "il joystick era collegato prima di accendere"                          (no: l'avvio NON VALE, non e' un difetto)
+  q2 "il puntatore segue la mano in tutte e quattro le direzioni"
+  q3 "il tasto sinistro seleziona un'icona"
+  q4 "il tasto destro apre la barra dei menu"
+  q5 "il titolo del joystick e' partito"                                     (no: l'avvio NON VALE: e' il dischetto o l'ordine, non il joystick)
+  q6 "il Competition Pro muove e spara"
+  q7 "scrivendo sulla tastiera con una direzione tenuta, la direzione non cambia"
+  q8 "dopo aver scollegato il Competition Pro non resta nessuna direzione premuta"
+  q9 "dopo aver ricollegato il ricevitore la tastiera funziona" (cioe': Ctrl-Amiga-Amiga del passo f ha fatto ripartire la macchina)
+
+COME LEGGO IL LOG (read_s4.py riceve le tue risposte; dalla radice del repository, col log nella cartella corrente o col suo percorso; i nomi dei due dischetti sono quelli di S3b (se sulla scheda sono
+diversi, metti quelli esatti); --img e --cfg sono i due file che hai avviato, la cartella consegnata):
+  python3 -I -B releases/R0576_USB_Other_Pads/tests/target/read_s4.py --f r0576_s4_f.log --df0 spooky_town_fixed.adf --wb-disk "Wb13_1.adf" --game-disk "Bubble Bobble.adf" \
+      --img /home/francesco/aminds-target-images/kernel8-r0576-f/kernel8-r0576-f.img --cfg /home/francesco/aminds-target-images/kernel8-r0576-f/config.txt \
+      --q1 <si|no> --q2 <si|no> --q3 <si|no> --q4 <si|no> --q5 <si|no> --q6 <si|no> --q7 <si|no> --q8 <si|no> --q9 <si|no>
+  Provato sul PC su un log sintetico sano (Gate 3, 2026-12-01; docs/gate3/s4_injections.txt; dopo blind_review_s4 il log sintetico passa per lo scarico vero del core 0 e finisce
+  due minuti dopo il passo f): "S4 VERDICT PASS", uscita 0. Nessun log di scheda di R0576 esiste.
+  (--selftest rilancia le iniezioni: 93 iniezioni classificate come dichiarato, e le 106 iniezioni di R0574 che si applicano al foglio di R0576.)
+
+ESITI ATTESI, DECISI PRIMA (specs/usb_other_pads.md OP-18.3; il lettore applica questa tabella):
+  lettura                                                                   | atteso                                                         | se no
+  --------------------------------------------------------------------------+----------------------------------------------------------------+---------------------------------------
+  il Competition Pro al primo avvio a freddo                                | "hid ... rd=named"; nessun dispositivo con vid 0x0738; pd_map 1 | FAIL (HP1)
+  il Competition Pro dopo che lo muovi e spari                              | pd_rep e pd_chg maggiori di 0; px_rid 0; pd_lost 0; pd_drop 0   | FAIL
+  il ricevitore, interfaccia 1 (riga "padcls", la presa del ricevitore)      | coll=0/0 verdict=notjoy app=c:1 rid=0 cand=0 extra=0 len=177/0 mps=16 f=0x00 | FAIL (HP2: PC e scheda leggono diversamente gli stessi byte)
+  il ricevitore, interfaccia 2                                              | coll=0/0 verdict=notjoy app=ffff:2 rid=0 cand=0 extra=0 len=20/0 mps=8 f=0x00 | FAIL (HP2)
+  (le due righe sono quelle previste dal PC sui byte del log di S3b, docs/gate3/s3b_log_reading.txt; a ogni enumerazione del ricevitore, anche dopo il passo f; se i byte del ricevitore NON sono
+   quelli di S3b, e' un FAIL d'identita', non una nuova previsione)
+  ogni altra riga "padcls" di un descrittore fino a 256 byte                | uguale alla previsione del PC sugli stessi byte del log (tutti i campi tranne dt, slot, if) | FAIL
+  px_walk (le letture eseguite) e il numero di righe "padcls"               | = le righe "hid ... rdlen=" delle interfacce 3/0/0 diverse dal Competition Pro (4: due per il ricevitore, due dopo il passo f); un'interfaccia che risponde con STALL o viene saltata non conta | FAIL
+  px_mount - px_unmount alla fine                                           | 1 (il Competition Pro collegato)                                | FAIL
+  pd_unsup                                                                  | 0                                                              | FAIL (un fotogramma per un'interfaccia rifiutata)
+  la direzione tenuta mentre scrivi (passo d)                               | non cambia (la tua q7)                                         | FAIL (presa di controllo)
+  il tempo di ogni riga "padcls" (dt, in microsecondi)                      | al massimo 2.000 us                                            | FAIL
+  le identita' IPX1-IPX5 su ogni riga di stato completa                     | valgono                                                        | FAIL
+  righe di stato senza i contatori (" kb: - pt: - pd: - px: -" o " usb: torn") | al massimo il 10 per cento, mai tre di fila, mai l'ultima     | FAIL (TORN-DENSE: la pubblicazione dei contatori e' difettosa; R-S3B-READER-TORN)
+  regola L, Spooky Town fino a "menu opened" (il passo a: nessuna domanda)  | lead_min_us >= -5.000 us, ratio=100, throttled 0 in ogni finestra | FAIL
+  stk, dead, FATAL, avviso flip-mbox, kb_drop, pt_drop, pd_drop, kbd_seq_gaps | come il lettore di R0574 (stk <= 4.096; nessun dead, FATAL o avviso; i drop e i salti a 0) | FAIL
+  il puntatore e i tasti del mouse, la tastiera                             | come il lettore di R0574 (le tue q2, q3, q4)                   | FAIL
+  il Competition Pro staccato e riattaccato (passo e), il ricevitore staccato e riattaccato (passo f) | nel log: due enumerazioni del joystick e due del ricevitore | NON VALE (il passo non e' nel log)
+  la fine del log (i due minuti di attesa dopo il passo f)                  | dopo l'ultimo record USB (epst a parte) due righe di stato senza nessun record tra loro | NON VALE (LOG-NOT-DRAINED: il Pi non aveva finito di scrivere; DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS non giudicati SOLO dove la loro forma e' quella dei record non ancora scritti)
+  il ricevitore durante la lettura del suo descrittore                      | resta collegato (nessun "rd=dropped" del ricevitore)            | NON VALE (RECV-DROPPED: si e' staccato, un evento della presa; RECV-RECORDS e NOT-PRESENT non giudicati); un "rd=skip" da solo (la tastiera rifiuta SET_PROTOCOL) non e' uno stacco: si legge come FAIL
+  l'ultima riga del log senza fine riga (tagliata dallo spegnimento)        | qualsiasi                                                      | SOLO INFORMAZIONE (la riga si scarta prima di ogni regola), SALVO una riga di record USB tagliata ("[USBH] ..."): NON VALE (LOG-NOT-DRAINED: il Pi stava ancora scrivendo; correzione 2026-12-01, blind_review_s4b F3)
+  "SW_STATE invariato mentre scrivi" (passo d)                              | lo giudica solo la tua q7: il log non separa la digitazione dal joystick tenuto | -
+  un descrittore di piu' di 256 byte; px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull; un'interfaccia "pilotata" che non manda niente; un POOLFULL | qualsiasi | SOLO INFORMAZIONE
+
+ESITO DELLA SEDUTA, DECISO PRIMA (read_s4.py stampa questa tabella)
+  quello che stampa read_s4.py + quello che dici tu                                          | che cosa e'                                   | dopo
+  -------------------------------------------------------------------------------------------+-----------------------------------------------+-------------------------------------------
+  S4 VERDICT PASS (le righe del log e le tue nove risposte "si")                             | PASSA                                         | la release va al congelamento (Gate 5)
+  FAIL in una regola del log (le righe FAIL-ROW la nominano)                                 | NON PASSA: FAIL con il nome della regola      | release correttiva
+  la riga "padcls" di un'interfaccia del ricevitore diversa da quella prevista               | NON PASSA (FAIL RECV-LINE, HP2 smentita)       | un difetto del codice: release correttiva
+  il Competition Pro cambia identita' (un dispositivo con vid 0x0738 nel log)                | NON PASSA (FAIL, HP1 smentita)                 | R-USB-CPRO-CAUSE: la release successiva decide
+  una tua risposta "no" a q2, q3, q4, q6, q7, q8 o q9, con il log sano                       | NON PASSA (FAIL con la risposta)               | release correttiva
+  NON VALE (INVALID): nessuna riga "[USBH] boot start=", due banner, il banner senza " usb-pad=on" o con un altro nome, uno sha sbagliato, cattura in ritardo, il log finisce prima di due minuti
+   senza FATAL, il joystick non collegato prima di accendere (q1 o il log), il titolo non partito (q5), dischetto o gioco sbagliato, nessuno scambio o nessun riavvio dopo uno scambio, il passo e o il
+   passo f non nel log, una riga di stato mancante o un ratio 0 su una riga che non e' la prima del suo tratto, il log finito prima che il Pi scrivesse tutti i record USB (LOG-NOT-DRAINED: i due
+   minuti di attesa dopo il passo f), il ricevitore staccatosi durante la lettura del suo descrittore (RECV-DROPPED), un passo saltato o non finito (me lo dici tu) | NON E' UNA LETTURA | si ripete UNA volta; la seconda volta mi fermo e te lo dico
+  Un FAIL del log viene sempre riportato per primo, anche se l'avvio non vale per un altro motivo (la lezione N-5 di R0574). UNICA ECCEZIONE, decisa prima (blind_review_s4): i FAIL che sono la
+  conseguenza di un NON VALE del log non sono FAIL: con LOG-NOT-DRAINED i conteggi dei record (DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS) SOLO quando hanno la forma dei record non ancora
+  scritti (meno righe "padcls" che letture, contatori AVANTI rispetto al log, un'ultima lettura del descrittore troncata; correzione 2026-12-01, blind_review_s4b F1); con RECV-DROPPED i record
+  del ricevitore e la tastiera assente alla fine (RECV-RECORDS, NOT-PRESENT); il lettore li stampa "NOT-JUDGED" e dice NON VALE. Ogni altro FAIL viene prima.
+  Dichiarati in anticipo NON SEPARABILI dal log (solo le tue risposte e i test del PC li decidono; docs/gate3/s4_injections.txt): l'interfaccia del ricevitore letta nella casella viva (FPA: il
+  joystick diventerebbe muto, come se lo stick fosse rotto: T-PADGLUE scratch_map lo prova sul PC), la somma sostituita dall'"ultimo pad" (FPF: con un solo pad e' lo stesso valore), una casella persa
+  allo stacco (FPG: con un solo pad la riserva di 8 non si riempie). Gli altri guasti senza firma nel log sono provati dai test del PC (FPB, FPC, FPD, FPN-FPR).
+- Le ipotesi HP1-HP9 escono CONFERMATE, SMENTITE o NON RAGGIUNTE; HP8 e' informazione; HP9 (pad veri di terzi) e' NON RAGGIUNTA per costruzione (la tua D1 b).
+- La regola sulle righe di stato senza contatori (R-S3B-READER-TORN) e' decisa ora, prima della seduta: nei due log veri di S3b erano zero; piu' del 10 per cento, tre di fila o l'ultima riga cosi'
+  sono un FAIL (la pubblicazione dei contatori sarebbe guasta), mai un avvio che passa senza aver letto le identita'.

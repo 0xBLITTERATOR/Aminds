@@ -1,0 +1,70 @@
+R0576 Gate 2 attempt 3 - the reviewer's C3-1 probes and fuzzes re-run on revision 4 of rdesc_check.py (2026-11-30)
+=============================================================================================================
+What this is: blind_review_3.md's evidence for C3-1 (a silent misread: the W8 repair gave an 8-bit or 4-bit axis a maximum it cannot reach, and the decoder held a diagonal where the Pico has a dead axis), re-run AFTER the fix (SPEC OP-5.3 (4): repair only if the item-width unsigned value <= 2^ReportSize - 1 at that Input; Report Size >= 32 always fits).
+BEFORE = revision 3 (the reviewer's rc3.py, sha256 6d3eeab0...); AFTER = revision 4 (docs/gate1/rdesc_check.py in this commit). The consequences are decoded by the UNEDITED C walk and decoder (src/hal/usbhid/am_hid_descriptor.c sha256 7cf62b45..., am_pad_report.c 666d92b1..., unchanged: git status of src/ and include/ is empty), through the reviewer's harness.c (built in the scratch from those two files).
+Scripts: docs/gate2/probes_3/p_targeted.py (the reviewer's, import path changed only) and p_c31.py (this session's sweep); the fuzzes p_truthfuzz.py, fuzz_on_r3.py, p_time.py are the reviewer's, run from /home/francesco/aminds-build/r0576-resp3-scratch/ with TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19.
+
+COMMAND  python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --selftest
+selftest OK (fixtures only: nothing here is a reading of the receiver)
+exit=0
+
+== p_targeted.py, section (b), AFTER (revision 4)
+######## (b) W8 repair: width, signedness, Push/Pop, Logical vs Physical
+== b1 8-bit X/Y, `15 00 26 FF FF` (44 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=44/65 mps=64 f=0x1e x=[0..-1] y=[0..-1] h=[0..0]
+    bare walk (Pico): sw=0x00 at centre
+    Pi centre: report 80 80 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,-1] y=1@8/8[0,-1] b0=1@16/1 b1=1@17/1]
+    Pi full right/back: report FF FF 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,-1] y=1@8/8[0,-1] b0=1@16/1 b1=1@17/1]
+    Pi full left/fwd: report 00 00 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/8[0,-1] y=1@8/8[0,-1] b0=1@16/1 b1=1@17/1]
+== b2 4-bit X/Y, `15 00 25 FF` (43 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=43/64 mps=64 f=0x1e x=[0..-1] y=[0..-1] h=[0..0]
+    bare walk (Pico): sw=0x00 at centre 8,8
+    Pi centre 8,8: report 88 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/4[0,-1] y=1@4/4[0,-1] b0=1@8/1 b1=1@9/1]
+    Pi full 15,15: report FF 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@0/4[0,-1] y=1@4/4[0,-1] b0=1@8/1 b1=1@9/1]
+== b3 Push(25 FF) ... 26 FF 03 ... Pop, X/Y after the Pop (60 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=60/109 mps=64 f=0x1e x=[0..255] y=[0..255] h=[0..0]
+    projection: 07010000001700000000270000000077000000009700000000a101150025ff750826ff03751005010932950181020701000000170000000027ffffffff77080000009700000000050109300931950227ff000000810205091901290215002501750195028102750695018101c0
+    Pi centre: report 0000 80 80 00 -> sw=0x00   [ok=1 rid=0 hat=0@0/0[0,0] x=1@16/8[0,255] y=1@24/8[0,255] b0=1@32/1 b1=1@33/1]
+    Pi extreme: report 0000 FF FF 00 -> sw=0x0a   [ok=1 rid=0 hat=0@0/0[0,0] x=1@16/8[0,255] y=1@24/8[0,255] b0=1@32/1 b1=1@33/1]
+== b4 `25 FF 15 00` X, then `15 81` Y (max still the `25 FF`) (47 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=47/78 mps=64 f=0x1e x=[0..255] y=[-127..-1] h=[0..0]
+    projection: 07010000001700000000270000000077000000009700000000a10125ff150009307508950127ff00000081021581093127ffffffff810205091901290215002501750195028102750695018101c0
+== b5 Physical `35 00 45 FF`, Logical `15 00 26 FF 00` (48 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=48/69 mps=64 f=0x1e x=[0..255] y=[0..255] h=[0..0]
+    projection == identity-shaped? True
+== b6 `27 FF FF FF FF` (width 4) (46 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=46/67 mps=64 f=0x1e x=[0..-1] y=[0..-1] h=[0..0]
+== b7 Push(25 7F) 25 FF Z Pop X/Y (55 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=55/104 mps=64 f=0x1e x=[0..127] y=[0..127] h=[0..0]
+== b8 X/Y `25 FF` then a hat `25 07` (59 bytes, mps 64)
+    [USBH] padcls slot=1 if=1 coll=0/1 verdict=driven app=1:5 rid=0 cand=1 extra=0 len=59/85 mps=64 f=0x1f x=[0..255] y=[0..255] h=[0..7]
+    projection: 07010000001700000000270000000077000000009700000000a10109300931150025ff7508950227ff00000081020939250775049501814275049501810105091901290215002501750195028102750695018101c0
+
+== p_c31.py: every X/Y size 1..16, a one- or two-byte maximum reading negative (0x80..0xFFFF), min 0; 25 random values + 0, max, mid per case, decoded by the C decoder
+BEFORE (revision 3):
+sweep: 2912 decodes; maximum does not fit: 2240 decodes, 2062 held directions; fits: 672 decodes, 0 wrong against the quarter rule
+AFTER (revision 4):
+sweep: 2912 decodes; maximum does not fit: 2240 decodes, 0 held directions; fits: 672 decodes, 0 wrong against the quarter rule
+
+== truth fuzz (generated pads with a known layout; every driven record compared with the truth)
+seed 3576, 20,000 interfaces:
+{'n': 20000, 'drv': 19125, 'mis': 0, 'big': 0, 'nondet': 0, 'dup': 0, 'refused_valid': {'multipkt': 4113, 'malformed': 4954}}
+seed 77, 20,000 interfaces:
+{'n': 20000, 'drv': 19271, 'mis': 0, 'big': 0, 'nondet': 0, 'dup': 0, 'refused_valid': {'multipkt': 4170, 'malformed': 4944}}
+(blind_review_3, revision 3: 38,396 driven collections, 0 misreads in both seeds; the fix adds none.)
+
+== differential fuzz against the C walk (fuzz_on_r3.py)
+raw mismatches: 0  projection mismatches: 0 of 1583  identity failures: 2 of 726
+(revision 3: identity failures 5 of 726; two had a 3-bit field with maximum 255, the case of C3-1. Revision 4: 2 of 726, both W8 shapes whose maximum FITS the field and is repaired on purpose: outside OP-5.5's precondition, which now says so.)
+
+== p_time.py (the worst fully walked interface: 8 collections, Pop expansions, N3-1)
+[('driven', 882), ('driven', 882), ('driven', 882), ('driven', 882), ('driven', 882), ('driven', 882), ('driven', 882), ('driven', 882)]
+8 walks over the projections: 9.39 us total on this host
+one walk over the raw 1,024-class descriptor (a stand-in for one pass-1 or one projection pass): len=1000 ok=1 4.464 us/walk
+
+== C3-2: the length table zeroed at every call (model: select(d, coll, mps, scratch, clear))
+two joystick collections, IDs 1 and 2; the shared table pre-filled with 0xFFFF (a projection left in the buffer); calls for collection 1 then 0
+  cleared at entry [(1, 'ok'), (0, 'ok')]
+  MUTANT, not cleared [(1, 'multipkt'), (0, 'multipkt')]
+
+FINAL: after the N3-3 edit (a top-level collection with no Usage item prints usage 0xFFFF) the self-test was run again: `python3 -I releases/R0576_USB_Other_Pads/docs/gate1/rdesc_check.py --selftest` -> selftest OK, exit 0 (the self-test now holds the C3-1 cases, the C3-2 cleared/not-cleared pair and the N3-3 case).

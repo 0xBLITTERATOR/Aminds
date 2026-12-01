@@ -1,0 +1,40 @@
+R0576 Gate 3 - THE SITTING IMAGE (OP-18.2; docs/gate1/sitting_plan.txt: one boot, one image) - 2026-12-01
+=========================================================================================================
+Built by releases/R0576_USB_Other_Pads/tests/target/build_s4_r0576.sh from the code commit ba0ae569 (a git archive outside every work tree), SOURCE_DATE_EPOCH=1795003200, Arm GNU Toolchain 15.2.Rel1,
+TWICE (r0576-f-1, r0576-f-2), kernel8.img and ELF cmp-identical. Out: /home/francesco/aminds-build/r0576-images/build/; deliver: /home/francesco/aminds-build/r0576-images/deliver/kernel8-r0576-f/
+(NOT copied to /home/francesco/aminds-target-images: the coordinator delivers).
+
+  kernel8-r0576-f   name r0576-f, F + -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON, disk spooky_town_fixed.adf, capture r0576_s4_f.log
+    kernel8-r0576-f.img  1,098,764 B  sha256 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237
+    aminds_rpi4_boot.elf             sha256 ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4
+    config.txt                       sha256 4fd2d424c2231e285f132ae9739ffe3c6637343de5dec4ccefac7bcb1457e340  (the tree's src/hal/rpi4/config.txt, kernel=kernel8-r0576-f.img, one Italian comment line)
+    SHA256SUMS                       the image and config.txt
+  banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=spooky_town_fixed.adf
+  The same kernel8.img and ELF as T-ID's candidate C (identity_record.txt) and as cck_hot_r0576.sh's 'pad' build: three independent builds, one result.
+
+The script's run (verbatim):
+  === build_s4_r0576.sh (R0576) from ba0ae5696d05 (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+    [PASS] r0576-f built twice: kernel8.img cmp-identical (1098764 B, sha256 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237)
+    [PASS] r0576-f: the two ELFs cmp-identical (ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4)
+    [PASS] r0576-f: configure witness 'R0546 flip: ON, cut: ON, cal: OFF'
+    [PASS] r0576-f: configure witness 'R0542 cores: ON'
+    [PASS] r0576-f: configure witness 'R0564 disk menu: ON'
+    [PASS] r0576-f: configure witness 'R0568 usb host: ON'
+    [PASS] r0576-f: configure witness 'R0573 usb kbd: ON'
+    [PASS] r0576-f: configure witness 'R0574 usb ptr: ON'
+    [PASS] r0576-f: configure witness 'R0576 usb pad: ON'
+    [PASS] r0576-f: configure witness 'R0572 ext drives: OFF'
+    [INFO] r0576-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=spooky_town_fixed.adf
+    [PASS] r0576-f: the banner carries ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on' and disk=spooky_town_fixed.adf
+    [PASS] r0576-f: no 'ext-drives=on' token (the drives are off with the USB host)
+    [PASS] r0576-f: no core0-probe=on (one image, no probe boot: OP-18.2)
+    [PASS] r0576-f: the image carries its name
+    [PASS] r0576-f: tools/check_rpi4_boot_image.sh (41 PASS)
+    [PASS] r0576-f: tests/check_usb_worker.sh (23 PASS: U1-U12, K1-K8 with ADR-0090 A5's lists, X1-X3)
+    [PASS] r0576-f: config.txt is the tree's file with only kernel= changed (and the first comment line)
+    SHA256SUMS: 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237  kernel8-r0576-f.img
+    SHA256SUMS: 4fd2d424c2231e285f132ae9739ffe3c6637343de5dec4ccefac7bcb1457e340  config.txt
+  S4 r0576-f spooky_town_fixed.adf 1098764 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237 ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4
+  R0576 S4: ALL CHECKS PASS
+
+Cross-check (cck_hot_r0576.sh): R0574's S3b boot-1 recipe rebuilt at ba0ae569 with the pad option OFF (name r0574-s3b-f, Spooky Town) gives kernel8.img f51bade977d56848cdeba7500b80b08d6463449dcbc0b59c357a3cfb64c4ac80, ELF c780e310e1a32f60..., EQUAL to the image of R0574's sitting S3b (boot 1) and to R0574's own cck record: R0574's evidence stays reproducible byte for byte after R0576 (OP-3.3).

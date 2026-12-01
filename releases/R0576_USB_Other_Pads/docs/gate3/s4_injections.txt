@@ -1,0 +1,366 @@
+R0576 Gate 3 - T-READER: the sitting reader read_s4.py, its injections and the reader against the real printer (2026-12-01; specs/usb_other_pads.md OP-15.1, OP-18.4, AT-5)
+================================================================================================================================================
+REGENERATED 2026-12-01 after blind_review_s4 (docs/gate3/blind_review_s4.md) AND blind_review_s4b (docs/gate3/blind_review_s4b.md): the reader's fixes (LOG-NOT-DRAINED, held per
+instance by its undrained shape; the cut last line; the forward attribution of a LEN record, bounded by the slot's gone record; RECV-DROPPED on the receiver's rd=dropped only; one
+numbering of the lines; pred_line's app without usage) and 34 new injections; the same injections on the reader BEFORE each fix: docs/gate3/base_fail/s4_review_injections_before.txt,
+docs/gate3/base_fail/s4b_review_injections_before.txt.
+Run on this host from the worktree (src/ unchanged since the image's build commit ba0ae569; only the reader, its injections, the run sheet and the specification's dated notes changed).
+TMPDIR=/home/francesco/aminds-build/tmp. No board, no capture of R0576 exists. Every log below is synthetic (inject_s4.good4).
+
+1. python3 -I -B releases/R0576_USB_Other_Pads/tests/target/inject_s4.py --table   (exit printed at the end)
+ROW            INJECTION (one edit of a good S4 log)                                                                                                                  DECLARED                                             THE READER SAYS                                      OK
+G              a good log of the sitting (his nine answers si): PASS, every hypothesis as the sheet expects                                                           PASS                                                 PASS                                                 ok
+FPB            px_rid 1 with no interface driven (a report of a foreign ID reached a pad pipe): FAIL PX-RID                                                           FAIL PX-RID                                          FAIL PX-RID                                          ok
+FPD            px_flush above px_defer (a dirty word set without its episode, C-5's broken IPX5): FAIL IPX5                                                           FAIL IPX5                                            FAIL IPX5                                            ok
+FPE            a SEQ gap (a word sent without room): kbd_seq_gaps 1: FAIL IP4                                                                                         FAIL IP4                                             FAIL IP4                                             ok
+FPH            a refused interface sending DEV_STATUS 0x06: pd_unsup 1: FAIL PAD-UNSUP (R0574's row)                                                                  FAIL IP1,PAD-UNSUP                                   FAIL IP1,PAD-UNSUP                                   ok
+FPI            dt off the scale: a PADCLS record of 2,500 us: FAIL PADCLS-DT                                                                                          FAIL PADCLS-DT                                       FAIL PADCLS-DT                                       ok
+FPI            dt at exactly 2,000 us: PASS (the edge)                                                                                                                PASS                                                 PASS                                                 ok
+FPJ            the prediction row wrong: the receiver's if2 line reads verdict=struct on the board: FAIL RECV-LINE and PADCLS-PRED                                    FAIL PADCLS-PRED,PX-VERDICTS,RECV-LINE               FAIL PADCLS-PRED,PX-VERDICTS,RECV-LINE               ok
+FPJ            the receiver's if1 line with the wrong app (1:5): FAIL RECV-LINE and PADCLS-PRED                                                                       FAIL PADCLS-PRED,RECV-LINE                           FAIL PADCLS-PRED,RECV-LINE                           ok
+FPJ            the receiver's bytes differ from those typed in T-RECV (one byte of if2's dump changed and its rdsum with it): FAIL RECV-IDENTITY (not a new predictio FAIL RECV-IDENTITY                                   FAIL RECV-IDENTITY                                   ok
+DUMP           the receiver's dump: a chunk off by one (record 2 shifted: the sum identity of MJ-9.2, per dump): FAIL DUMP and RECV-IDENTITY                          FAIL DUMP,RECV-IDENTITY                              FAIL DUMP,RECV-IDENTITY                              ok
+DUMP           the receiver's dump: a record missing (11 of 12): FAIL DUMP and RECV-IDENTITY                                                                          FAIL DUMP,RECV-IDENTITY                              FAIL DUMP,RECV-IDENTITY                              ok
+DUMP           the receiver's dump: a 13th record (the bound): FAIL DUMP and RECV-IDENTITY                                                                            FAIL DUMP,RECV-IDENTITY                              FAIL DUMP,RECV-IDENTITY                              ok
+DUMP           the receiver dumped TWICE (step f) with both dumps whole: R0574's identity read per dump: PASS (the good log)                                          PASS                                                 PASS                                                 ok
+FPK            the named device asked (rd=named missing, a LEN record of the Competition Pro at its first enumeration; the edit adds no PADCLS record and no px count FAIL NAMED-NOT-TAKEN                                 FAIL NAMED-NOT-TAKEN                                 ok
+FPK            the named device asked and walked AS THE BOARD WOULD COUNT IT (its LEN record, and px_walk and px_drv one more; blind_review_s4 MAJOR-1: the LEN recor FAIL NAMED-NOT-TAKEN,PX-VERDICTS,PX-WALK             FAIL NAMED-NOT-TAKEN,PX-VERDICTS,PX-WALK             ok
+FPL            a PADCLS record counted on the wrong verdict (px_drv 1 and px_notjoy 1 for two notjoy records; IPX1 still holds): FAIL PX-VERDICTS                     FAIL PX-VERDICTS                                     FAIL PX-VERDICTS                                     ok
+FPL            a walk counted without a verdict (px_walk 1 more, no verdict counter): FAIL IPX1, PX-WALK                                                              FAIL IPX1,PX-WALK                                    FAIL IPX1,PX-WALK                                    ok
+FPM            px_walk counting the named device (or a STALLed interface): px_walk and px_notjoy one more than the LEN records: FAIL PX-WALK, PX-VERDICTS             FAIL PX-VERDICTS,PX-WALK                             FAIL PX-VERDICTS,PX-WALK                             ok
+FPM            a PADCLS record missing (the receiver's if2 at the replug): FAIL PADCLS-COUNT and RECV-RECORDS                                                         FAIL PADCLS-COUNT,PX-VERDICTS,RECV-RECORDS           FAIL PADCLS-COUNT,PX-VERDICTS,RECV-RECORDS           ok
+IPX2           px_mount - px_unmount = 9 (a snapshot edit): FAIL IPX2 (and PX-MOUNT at the end)                                                                       FAIL IPX2,PX-MOUNT                                   FAIL IPX2,PX-MOUNT                                   ok
+IPX3           pd_chg above pd_rep + px_flush + px_unmount on one line (an edit of pd_chg alone also breaks the wire's byte identity IP1, as it must): FAIL IPX3 and  FAIL IP1,IPX3                                        FAIL IP1,IPX3                                        ok
+IPX3           pd_chg = pd_rep + 1 with px_flush 1 and px_defer 1 (a flush frame with no fed report): IPX3 holds and R0574's IP7 does NOT fire; only IP1 of the edit  FAIL IP1                                             FAIL IP1                                             ok
+IPX4           px_or above pd_chg: FAIL IPX4                                                                                                                          FAIL IPX4                                            FAIL IPX4                                            ok
+PX-MOUNT       the Competition Pro not attached at the end (px_unmount one more: an extra unmount counted): FAIL PX-MOUNT                                             FAIL PX-MOUNT                                        FAIL PX-MOUNT                                        ok
+PD-LOST        pd_lost 1 under the option (a pad report discarded for room): FAIL PD-LOST                                                                             FAIL PD-LOST                                         FAIL PD-LOST                                         ok
+NO-PX          the printer omits ' px:' on every line: FAIL NO-PX (the identities cannot be read)                                                                     FAIL NO-PX,TORN-DENSE                                FAIL NO-PX,TORN-DENSE                                ok
+PADCLS-FORMAT  a padcls line not in the printer's form (dt without its microseconds): FAIL PADCLS-FORMAT and PADCLS-COUNT                                             FAIL PADCLS-COUNT,PADCLS-FORMAT,PX-VERDICTS,RECV-REC FAIL PADCLS-COUNT,PADCLS-FORMAT,PX-VERDICTS,RECV-REC ok
+PADCLS-NO-DUMP a PADCLS record with no dump before it: FAIL PADCLS-NO-DUMP (and the count)                                                                            FAIL PADCLS-COUNT,PADCLS-NO-DUMP,PX-VERDICTS         FAIL PADCLS-COUNT,PADCLS-NO-DUMP,PX-VERDICTS         ok
+C-11a          a healthy log with a STALLed and a skipped class 3/0/0 interface (no LEN record, no walk): PASS                                                        PASS                                                 PASS                                                 ok
+C-11d          a descriptor over 256 bytes (300): its verdict is INFORMATION 'not checkable from the log', the boot PASS                                              PASS                                                 PASS                                                 ok
+N-11           seven generic pads driven beside the Competition Pro (eight pads: the pool full), an eighth POOLFULL, a further pad refused at mount (px_mfull 1), all PASS                                                 PASS                                                 ok
+TORN           one torn status line (kb: - pt: - pd: - px: -): read as skipped, PASS; the count printed                                                               PASS                                                 PASS                                                 ok
+TORN           two consecutive torn lines: PASS (the run rule is three)                                                                                               PASS                                                 PASS                                                 ok
+TORN           three consecutive torn lines: FAIL TORN-DENSE (R-S3B-READER-TORN)                                                                                      FAIL TORN-DENSE                                      FAIL TORN-DENSE                                      ok
+TORN           the last status line torn: FAIL TORN-DENSE (the end state would be stale)                                                                              FAIL TORN-DENSE                                      FAIL TORN-DENSE                                      ok
+TORN           every other line torn (more than 10 percent): FAIL TORN-DENSE                                                                                          FAIL TORN-DENSE                                      FAIL TORN-DENSE                                      ok
+TORN           4 lines torn of 46, spread (8.7 percent, no run): PASS                                                                                                 PASS                                                 PASS                                                 ok
+POOLFULL       a POOLFULL record of a checkable descriptor whose prediction is DRIVEN: INFORMATION, not a FAIL                                                        PASS                                                 PASS                                                 ok
+DRIVEN         a generic pad DRIVEN on the board (not expected by the sheet): its line equals the prediction: INFORMATION; px_mount - px_unmount 2 at the end: FAIL P FAIL PX-MOUNT                                        FAIL PX-MOUNT                                        ok
+HP7            step f not done (the receiver never replugged): INVALID RECV-NOT-REPLUGGED                                                                             INVALID RECV-NOT-REPLUGGED                           INVALID RECV-NOT-REPLUGGED                           ok
+HP6            step e not done (the Competition Pro never unplugged or replugged; pd_mount 1): FAIL PAD-NOT-ATTACHED (R0574's row: the replug is a step) and PX-MOUNT FAIL PAD-NOT-ATTACHED,PX-MOUNT                       FAIL PAD-NOT-ATTACHED,PX-MOUNT                       ok
+WRONG-IMAGE    the banner lacks ' usb-pad=on' (R0574's candidate booted): INVALID WRONG-IMAGE                                                                         INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+WRONG-IMAGE    the banner names R0574's image: INVALID WRONG-IMAGE                                                                                                    INVALID WRONG-IMAGE                                  INVALID WRONG-IMAGE                                  ok
+WRONG-SHA      the kernel file he booted is not the delivered one (--img): INVALID WRONG-SHA                                                                          INVALID WRONG-SHA                                    INVALID WRONG-SHA                                    ok
+Q1             his q1 no (the joystick not plugged before power): INVALID NOT-COLD; the Competition Pro's rows denied                                                 INVALID NOT-COLD                                     INVALID NOT-COLD                                     ok
+Q5             his q5 no (the title did not start): INVALID NO-GAME                                                                                                   INVALID NO-GAME                                      INVALID NO-GAME                                      ok
+Q6             his q6 no with a healthy log: FAIL ANSWER-JOYSTICK, HP3 REFUTED                                                                                        FAIL ANSWER-JOYSTICK                                 FAIL ANSWER-JOYSTICK                                 ok
+Q7             his q7 no (the direction changed while typing: a take-over, OP-12.4): FAIL ANSWER-PRESA                                                                FAIL ANSWER-PRESA                                    FAIL ANSWER-PRESA                                    ok
+Q8             his q8 no (a direction stayed pressed after the unplug): FAIL ANSWER-JOY-STACCO, HP6 REFUTED                                                           FAIL ANSWER-JOY-STACCO                               FAIL ANSWER-JOY-STACCO                               ok
+Q9             his q9 no (the keyboard dead after the receiver's replug): FAIL ANSWER-RICEVITORE, HP7 REFUTED                                                         FAIL ANSWER-RICEVITORE                               FAIL ANSWER-RICEVITORE                               ok
+ORDER          a FAIL in the log wins over the INVALID of a step not done (FATAL and no receiver replug): FAIL FATAL                                                  FAIL FATAL                                           FAIL FATAL                                           ok
+ORDER          an INVALID wins over a no of his (no receiver replug and q7 no): INVALID RECV-NOT-REPLUGGED                                                            INVALID RECV-NOT-REPLUGGED                           INVALID RECV-NOT-REPLUGGED                           ok
+N-5            ratio 80..129 over the boot: the pair rules read the TRUE interval (no IP7b/IP8 FAIL); rule L FAILs on a ratio other than 100 before the menu, R0574's FAIL RULE-L                                          FAIL RULE-L                                          ok
+N-5            a status line missing (t=50): INVALID STATUS-GAP                                                                                                       INVALID STATUS-GAP                                   INVALID STATUS-GAP                                   ok
+N-5            a status line missing (t=50) AND px_or above pd_chg: FAIL IPX4, not INVALID                                                                            FAIL IPX4                                            FAIL IPX4                                            ok
+N-5            ratio=0 at model t=50 (after the first reset, not the first line of its segment): INVALID STATUS-RATIO                                                 INVALID STATUS-RATIO                                 INVALID STATUS-RATIO                                 ok
+DRAIN          the real drain, two minutes after step f, core 3's epst batches at 60..300 s and one at 328 s printed AFTER the last status line (epst is core 3's tim PASS                                                 PASS                                                 ok
+DRAIN          the real drain, the log ends at 215 (the receiver's if1 dump half printed): INVALID LOG-NOT-DRAINED, not FAIL DUMP / PADCLS-COUNT / PX-WALK / PX-VERDI INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          the real drain, the log ends at 220 (if2's LEN record and dump not printed; px_walk 4 on the snapshot): INVALID LOG-NOT-DRAINED, not FAIL PX-WALK / PX INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          the real drain behind an epst batch at 204 s, the log ends at 220 (if1's PADCLS record not printed): INVALID LOG-NOT-DRAINED, not FAIL PADCLS-COUNT    INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          the real drain behind an epst batch at 204 s, the log ends at 225 (both PADCLS records printed, the receiver's dev record not): INVALID LOG-NOT-DRAINE INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          the real drain, the log ends at 230 and its last drain printed the step-f records' tail (every record printed, but no EMPTY drain seen: idle not shown INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          idle at its edge: the log cut right after the SECOND status line that follows the last record (the drain between them printed nothing): PASS           PASS                                                 PASS                                                 ok
+DRAIN          idle at its edge: the log cut right after the FIRST status line that follows the last record (its drain may have been cut by the power-off): INVALID L INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          an epst batch printed BETWEEN the only two status lines after the last record (that drain was not empty: idle not shown): INVALID LOG-NOT-DRAINED      INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+DRAIN          the same, one more status line after the epst batch (the drain after it printed nothing: idle): PASS                                                   PASS                                                 PASS                                                 ok
+DRAIN          N-5's order kept: the log not drained (ends at 215) AND px_or above pd_chg: FAIL IPX4 (a FAIL that is not a consequence of the undrained records comes FAIL IPX4                                            FAIL IPX4                                            ok
+DRAIN          N-5's order kept: the log not drained (ends at 215) AND a FATAL line: FAIL FATAL (R0574's row), the drain's DUMP not judged                            FAIL FATAL                                           FAIL FATAL                                           ok
+DRAIN          the log not drained wins over a no of his (ends at 215, q9 no): INVALID LOG-NOT-DRAINED                                                                INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+CUT            the last status line cut after 496 characters (no line end: the power went off mid-line): dropped, INFORMATION, PASS (not FAIL TORN-DENSE)             PASS                                                 PASS                                                 ok
+CUT            the last status line cut inside its first 60 characters, before ' ratio=': dropped, PASS (not TORN-DENSE nor R0574's STATUS-RATIO)                     PASS                                                 PASS                                                 ok
+CUT            the last status line cut inside its px token: dropped, PASS                                                                                            PASS                                                 PASS                                                 ok
+CUT            a board capture with CRLF line ends, the last '\n' lost (the file ends with '\r'): the last line is unterminated, dropped, PASS                        PASS                                                 PASS                                                 ok
+CUT            a board capture with CRLF line ends, whole: nothing dropped, PASS                                                                                      PASS                                                 PASS                                                 ok
+CUT            a padcls record cut mid-line at the very end (the capture stopped inside a drain): the fragment is dropped but shows a record printed after the last s INVALID LOG-NOT-DRAINED                              INVALID LOG-NOT-DRAINED                              ok
+SLOT           the receiver re-enumerates at step f into slot 3, the Competition Pro's OLD slot (the Competition Pro replugged at step e into slot 4): its two LEN re PASS                                                 PASS                                                 ok
+SLOT           the same with the real drain, two minutes after step f: PASS                                                                                           PASS                                                 PASS                                                 ok
+RECV-DROPPED   the receiver dropped during GET_DESCRIPTOR at step f and came back unasked (rd=skip; the keyboard not mounted, his q9 no): INVALID RECV-DROPPED, repea INVALID RECV-DROPPED                                 INVALID RECV-DROPPED                                 ok
+RECV-DROPPED   the same AND px_or above pd_chg: FAIL IPX4 first (N-5's order)                                                                                         FAIL IPX4                                            FAIL IPX4                                            ok
+NOISE          a line of UART noise with 40 of \x0c, \x1c and \x85 before the receiver's first dump: PASS (one numbering of the lines)                                PASS                                                 PASS                                                 ok
+F1             NOT drained (ends at 230) AND a duplicated cold PADCLS record (more PADCLS records than LEN records: no drain can do that): FAIL PADCLS-COUNT, not hel FAIL PADCLS-COUNT,PX-VERDICTS                        FAIL PADCLS-COUNT,PX-VERDICTS                        ok
+F1             NOT drained AND the COLD dump's rdsum off by one (a whole dump that later records follow: no drain can do that): FAIL DUMP, not held                   FAIL DUMP                                            FAIL DUMP                                            ok
+F1             NOT drained AND the COLD dump short by one record (later records follow it): FAIL DUMP and RECV-IDENTITY, not held                                     FAIL DUMP,RECV-IDENTITY                              FAIL DUMP,RECV-IDENTITY                              ok
+F1             NOT drained AND px_walk (and px_notjoy) one BELOW the printed LEN records (the snapshot behind beyond the late window: no drain can do that): FAIL PX- FAIL PX-VERDICTS,PX-WALK                             FAIL PX-VERDICTS,PX-WALK                             ok
+F1             NOT drained AND a walk counted on the wrong verdict (px_drv 1, px_notjoy 1 less: one bucket BELOW its records): FAIL PX-VERDICTS, not held             FAIL PX-VERDICTS                                     FAIL PX-VERDICTS                                     ok
+F2             step f: the receiver's keyboard SET_PROTOCOL STALLs at E18 (hid if=0 rd=skip, note kbdproto; the keyboard not mounted), his q9 no: FAIL, not INVALID R FAIL NOT-PRESENT                                     FAIL NOT-PRESENT                                     ok
+F2             the same as an edit of the good log (the counters as if the keyboard mounted), his q9 no: FAIL ANSWER-RICEVITORE                                       FAIL ANSWER-RICEVITORE                               FAIL ANSWER-RICEVITORE                               ok
+F5             the receiver drops at if2 after if1's LEN, dump and PADCLS; another (vendor-class) device takes slot 2 before the receiver returns in slot 4: if1's LE INVALID RECV-DROPPED                                 INVALID RECV-DROPPED                                 ok
+T-READER       200 random good logs (random lags, pre-init stall, floor rate, resets): none may be other than PASS                                                    all PASS                                             all PASS                                             ok
+NA             check_answers: no question accepts na; a missing answer is a usage error                                                                               na rejected                                          ok                                                   ok
+PRED-NONE      pred_line on a prediction whose application collection has no usage (app=(1, None)): the line prints app=1:- as rdesc_check.pad_line does              app=1:-                                              ok                                                   ok
+FP27           the log unreadable (an empty file): exit 2                                                                                                             UNREADABLE                                           UNREADABLE                                           ok
+
+R0574's boot-1 injections re-run through read_s4.py (R0574's generator, R0576's sheet; skipped where they rest on a step or question R0576 has not):
+  G        ok    a good log of boot 1 (his answers all si; the pre-init first line carries pt_defer > 0 and held pipes)                   declared PASS, read PASS
+  G        skip  a good log of boot 2 (the probe image)                                                                                   boot 2 (the probe image) is not in R0576's sheet
+  T-READER ok    the snapshot lags the live words by 1.9 s on every line                                                                  declared PASS, read PASS
+  T-READER ok    the snapshot lags by 0.0 s on every line                                                                                 declared PASS, read PASS
+  T-READER ok    a stuck snapshot (kb_wr and every pt counter frozen over four lines while wr advances): FAIL by IP1c (IP1 also: the froz declared FAIL IP1c,IP7b,IP8, read FAIL IP1c,IP7b,IP8
+  T-READER ok    a torn snapshot on one line (kb: - pt: - pd: -): the line is skipped, the others read                                    declared PASS, read PASS
+  T-READER ok    a short pre-init window: the first line has pt_defer 0, no held pipe, pt_floor 12: nothing to report, PASS               declared PASS, read PASS
+  T-READER ok    lost/defer information rows: pt_defer grows after the first line, pd_hold, pt_hold, pt_park 3/3/0, pd_lost 5: INFORMATIO declared FAIL PD-LOST, read FAIL PD-LOST; R0576 declares instead: OP-7.5 amends MJ-8.5 (b): under the option a pad report is never discarded for room, pd_lost is expected 0 (R0574 read it as information)
+  T-READER ok    the replug sequence with a second mount: the joystick and the mouse each mount twice (pd_mount 2, pt_mount 2): the good  declared PASS, read PASS
+  FP4      ok    a 4- or 5-byte report fed whole: pt_short 0 (the log reads like a good one: the frames equal the 3-byte report's, T-MOUS declared PASS, read PASS
+  T-READER ok    floor-rate margin: the floor at 125 a second reads PASS (the good log); at 113 a second (a floor deferred a little) PASS declared PASS, read PASS
+  T-READER ok    floor-rate margin: a floor at 90 a second (heavily deferred): FAIL by IP8                                                declared FAIL IP8, read FAIL IP8
+  IP1      ok    IP1: kb_wr is not 5 * the sum of every tenant's frames (one digit prefixed to kbwr on one line)                          declared FAIL IP1,IP1b, read FAIL IP1,IP1b
+  IP1      ok    IP1: the mouse's floor frames missing from the sum (pt_floor read one frame short on one line)                           declared FAIL IP1, read FAIL IP1
+  IP1b     ok    IP1b: the live wr lags the snapshot's kb_wr by one frame                                                                 declared FAIL I2,IP1b, read FAIL I2,IP1b
+  I2       ok    I2: wr - rd beyond 512 (a digit prefixed to rd on one line)                                                              declared FAIL I2,I3, read FAIL I2,I3
+  I3       ok    I3: wire_rd - 5 * kbd_packets = 5 (a packet short of the bytes consumed)                                                 declared FAIL I3, read FAIL I3
+  I3       ok    I3: wire_rd != rd (wire_rd advanced by one frame after rd was captured)                                                  declared FAIL I3, read FAIL I3
+  IP4      ok    IP4: kb_drop 1                                                                                                           declared FAIL IP4, read FAIL IP4
+  IP4      ok    IP4: pt_drop 1 (a mouse edge group dropped) and pd_drop 1 on one line                                                    declared FAIL IP4, read FAIL IP4
+  IP4      ok    IP4: kbd_seq_gaps 1                                                                                                      declared FAIL IP4, read FAIL IP4
+  IP4      ok    IP4: pt_lost 1 (a mouse report found the slot occupied: a defect path)                                                   declared FAIL IP4, read FAIL IP4
+  FP12     ok    I5 (FP12): kbd_bad_frame 1 with drops 0 (a torn frame: two tenants interleaved or a torn frame)                          declared FAIL I5, read FAIL I5
+  I5       ok    I5: kbd_bad_sync 2                                                                                                       declared FAIL I5, read FAIL I5
+  IP6      ok    IP6: pt_mount - pt_unmount = 2 (a snapshot edit)                                                                         declared FAIL IP1,IP6, read FAIL IP1,IP6
+  IP6      ok    IP6: pd_mount - pd_unmount = 2                                                                                           declared FAIL IP1,IP6, read FAIL IP1,IP6
+  IP7      ok    IP7: pd_chg 90000 > pd_rep (a SW_STATE frame without a fed report)                                                       declared FAIL IP1,IPX3, read FAIL IP1,IPX3; R0576 declares instead: OP-11.4: IPX3 replaces IP7's first inequality under the option
+  IP7      ok    IP7: pt_fr > 3 * pt_rep                                                                                                  declared FAIL IP1,IP7, read FAIL IP1,IP7
+  IP7      ok    IP7: pd_unsup 3 with one mount                                                                                           declared FAIL IP1,IP7, read FAIL IP1,IP7
+  FP7      ok    the floor not running (frozen from t=60): IP8 and IP7b FAIL, the repeat still moving                                     declared FAIL IP8, read FAIL IP8
+  FP8      ok    the repeat not running (pt_stat frozen from t=60): IP8's second half FAILs, the floor moving                             declared FAIL IP8, read FAIL IP8
+  FP7      ok    FP7 and FP8 together: both duties frozen (IP7b FAILs: the mouse's duties are not running)                                declared FAIL IP7b,IP8, read FAIL IP7b,IP8
+  FP1      ok    mouse SET_PROTOCOL STALL behind the TT: prot=0/1/0, skip=1, note ptrproto, no attach, no report                          declared FAIL MOUSE-NOT-ATTACHED,PTR-NO-REPORT,PTR-PROT, read FAIL MOUSE-NOT-ATTACHED,PTR-NO-REPORT,PTR-PROT
+  FP2      ok    SET_PROTOCOL error or timeout: err step E18, one retry, gone abandon, prot=0/0/1 (distinct from FP1: prot_fail, the aban declared FAIL MOUSE-NOT-ATTACHED,PTR-NO-REPORT,PTR-PROT, read FAIL MOUSE-NOT-ATTACHED,PTR-NO-REPORT,PTR-PROT
+  FP3      ok    a mouse report shorter than 3 bytes: pt_short 3, no frame from it                                                        declared FAIL PTR-SHORT, read FAIL PTR-SHORT
+  FP10     ok    the ring full with three tenants: park 3/3/0, pd_lost 5, defer, holds, no gap: INFORMATION (IP10 holds)                  declared FAIL PD-LOST, read FAIL PD-LOST; R0576 declares instead: the same: pd_lost 5 is a FAIL under the option
+  FP33     ok    a parked report discarded at an unmount: park 1/0/1, pt_pdrop 1, no drop: information, IP10 holds                        declared PASS, read PASS
+  FP34     ok    the parked report never fed (left standing at rest): pt_park 1, unpark 0 on every later line: FAIL by IP10b (and IP10's  declared FAIL IP10b, read FAIL IP10b
+  FP34     ok    the parked report fed twice: pt_unpark = pt_park + 1: FAIL by IP10                                                       declared FAIL IP10, read FAIL IP10
+  FP34     ok    two reports parked and none fed: pt_park - pt_unpark - pt_pdrop = 2: FAIL by IP10 (and IP10b)                            declared FAIL IP10,IP10b, read FAIL IP10,IP10b
+  FP11     ok    an EDGE group dropped with a live core 0 (the joystick's second unmount): pd_drop 1 and a SEQ gap, pt_defer on the first declared FAIL IP4, read FAIL IP4
+  FP35     ok    the pre-init window with the reserve exceeded: the joystick's ATTACH frame dropped (pd_drop 1 on the first line, pd_moun declared FAIL IP4,IP6,PAD-NOT-ATTACHED, read FAIL IP4,IP6,PAD-NOT-ATTACHED
+  FP35     skip  FP35 on the probe image (boot 2): the same signature: FAIL by IP4 (pd_mount 0: a dead pad)                               boot 2 (the probe image) is not in R0576's sheet
+  FP35     ok    the dead pad (never attached, never reported, never changed): FAIL, every row of the pad                                 declared FAIL NO-PAD-ENUM,PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED, read FAIL NO-PAD-ENUM,PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED,PX-MOUNT; R0576 adds PX-MOUNT: the Competition Pro is not attached at the end: OP-18.3's px_mount - px_unmount = 1
+  FP14     ok    the Competition Pro asked for its descriptor at its FIRST enumeration (the named skip not consulted): hid rd=dropped cc= declared FAIL HP2,NAMED-NOT-TAKEN,PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED, read FAIL HP2,NAMED-NOT-TAKEN,PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED,PADCLS-COUNT,PX-MOUNT,PX-WALK; R0576 adds PADCLS-COUNT,PX-MOUNT,PX-WALK: the same: asked, its LEN record is a walk the synthetic log neither prints nor counts; not attached at the end
+  FP15     ok    ptt invalid (the cell not written): note ptt, pd_map 0, the Competition Pro asked and leaves: FAIL by the note and pd_ma declared FAIL HP2,NAMED-NOT-TAKEN,NOTE-PTT,PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED,PD-MAP, read FAIL HP2,NAMED-NOT-TAKEN,NOTE-PTT,PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED,PADCLS-COUNT,PD-MAP,PX-MOUNT,PX-WALK; R0576 adds PADCLS-COUNT,PX-MOUNT,PX-WALK: pad_off: the Competition Pro is asked and its LEN record counts as a walk, but R0574's synthetic log carries neither its PADCLS record nor its px count (an R0576 image would print and count both), and it is not attached at the end
+  FP16     ok    ptt state 2 (the walk failed on core 0): pd_map 2, one DEV_STATUS 0x06 (pd_unsup 1), the pipe not armed, rd=named taken: declared FAIL PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED,PAD-UNSUP,PD-MAP, read FAIL PAD-NO-CHANGE,PAD-NO-REPORT,PAD-NOT-ATTACHED,PAD-UNSUP,PD-MAP,PX-MOUNT; R0576 adds PX-MOUNT: the refused named device is never mounted: px_mount - px_unmount 0 at the end
+  FP20     ok    replug on another socket (hub port 0.4 then 0.2): rd=named twice, pd_named 2, pd_mount 2, pd_unmount 2 at the end: the g declared PASS, read PASS
+  FP20     ok    the replug never happened (the joystick not replugged: pd_mount 1): FAIL (the replug is a step of the sheet)             declared FAIL PAD-NOT-ATTACHED, read FAIL PAD-NOT-ATTACHED,PX-MOUNT; R0576 adds PX-MOUNT: R0574's timeline unplugs once and never replugs: not attached at the end
+  FP21     ok    the pad's identity switches mid-session although it was never asked: a gone detach, then a NEW dev record vid=0x0738 who declared FAIL HP2, read FAIL HP2,PADCLS-COUNT,PX-WALK; R0576 adds PADCLS-COUNT,PX-WALK: the 0738:2217 device is not the named one: its LEN record, attributed to the dev record that FOLLOWS it (blind_review_s4 MAJOR-1), is a walk an R0576 image would print a PADCLS record for and count; R0574's synthetic log does neither (at 7b35eb06 the record was attributed to the Competition Pro that held the slot before, MAJOR-1's defect)
+  FP22     ok    the receiver's if1 and if2 (class 3/0/0) are counted and sent nothing: pd_other 2, no frame, the pad's state unharmed (t declared PASS, read PASS
+  FP30     skip  the descriptor dump malformed: a chunk off by one (the sum identity of MJ-9.2 reads it)                                  R0574's dump options act on R0574's SYNTHETIC receiver dump, which R0576's log replaces with the real bytes; R0576's own dump defects are its rows DUMP
+  FP30     skip  the descriptor dump malformed: a record missing (the record count reads it)                                              R0574's dump options act on R0574's SYNTHETIC receiver dump, which R0576's log replaces with the real bytes; R0576's own dump defects are its rows DUMP
+  FP30     skip  the descriptor dump malformed: the bound removed (a 17th record of a 177-byte descriptor: the count reads it)            R0574's dump options act on R0574's SYNTHETIC receiver dump, which R0576's log replaces with the real bytes; R0576's own dump defects are its rows DUMP
+  FP30     skip  the dump in the spec's literal form (no t= in the rdesc line): read as well: PASS                                        R0574's dump options act on R0574's SYNTHETIC receiver dump, which R0576's log replaces with the real bytes; R0576's own dump defects are its rows DUMP
+  FP26     ok    rule L: a window before 'menu opened' with lead_min_us -5001                                                             declared FAIL RULE-L, read FAIL RULE-L
+  FP26     ok    rule L: lead_min_us exactly -5000 passes                                                                                 declared PASS, read PASS
+  FP26     ok    rule L: a window throttled                                                                                               declared FAIL RULE-L, read FAIL RULE-L
+  FP26     ok    rule L: a window with ratio 99                                                                                           declared FAIL RULE-L, read FAIL RULE-L
+  FP26     ok    rule L after 'menu opened' is information, never a FAIL (lead -9000 at t=80)                                             declared PASS, read PASS
+  FP26     skip  boot 2: rule L is never read (a lead of -9000 at t=20 on the probe image)                                                boot 2 (the probe image) is not in R0576's sheet
+  FP24     ok    stack: stk 4,200 > 4,096 (the painted mark)                                                                              declared FAIL STACK, read FAIL STACK
+  17.3     ok    DEAD: usb st=dead from t=120 and a dead record why=ptr                                                                   declared FAIL DEAD,DEAD-PTR, read FAIL DEAD,DEAD-PTR
+  17.3     ok    a note ptstage (the stage guard fired)                                                                                   declared FAIL NOTE-PTSTAGE, read FAIL NOTE-PTSTAGE
+  17.3     ok    FATAL in the log                                                                                                         declared FAIL FATAL, read FAIL FATAL
+  17.3     ok    WARNING flip-mbox                                                                                                        declared FAIL FLIP-MBOX, read FAIL FLIP-MBOX
+  17.3     ok    a short log with FATAL is a FAIL, not INVALID                                                                            declared FAIL FATAL, read FAIL FATAL
+  17.3     ok    F12 does not open the menu: no 'menu opened', no swap                                                                    declared FAIL MENU-NOT-OPENED, read FAIL MENU-NOT-OPENED
+  17.3     ok    the keyboard absent at the end (kbd_present false)                                                                       declared FAIL IP6,NOT-PRESENT, read FAIL IP6,NOT-PRESENT
+  17.3     ok    dm_orphan 1 (the menu's orphan release)                                                                                  declared FAIL ORPHAN, read FAIL ORPHAN
+  FP19     ok    an unplug with a direction closed: dm_orphan 1 or his a7/a8 no (the model clears the switch word: T-PTR); here his a7 no declared FAIL ANSWER-JOY-STACCO, read FAIL ANSWER-JOY-STACCO
+  FP27     ok    power or cable lost: the log ends at the model's t=95 s (before two minutes, no FATAL; one reset in it: 40 + 55 s)       declared INVALID BOOT-NOT-COMPLETED, read INVALID BOOT-NOT-COMPLETED
+  FP27     ok    capture late: the banner is missing                                                                                      declared INVALID CAPTURE-LATE, read INVALID CAPTURE-LATE
+  FP27     ok    capture late: an initial SD line is missing                                                                              declared INVALID CAPTURE-LATE, read INVALID CAPTURE-LATE
+  FP27     ok    capture late: junk before the banner                                                                                     declared INVALID CAPTURE-LATE, read INVALID CAPTURE-LATE
+  FP27     ok    the board rebooted: two '=== Aminds IMAGE' lines                                                                         declared INVALID REBOOTED, read INVALID REBOOTED
+  FP27     ok    no '[USBH] boot start=' line                                                                                             declared INVALID NO-USB-BOOT, read INVALID NO-USB-BOOT
+  FP27     skip  wrong image: the banner names another image                                                                              the edit names R0574's image or a line R0576's log does not carry
+  FP27     ok    wrong image: the banner lacks ' usb-ptr=on' (R0573's keyboard image)                                                     declared INVALID WRONG-IMAGE, read INVALID WRONG-IMAGE
+  FP27     ok    wrong image: the P image booted for boot 1 (core0-probe=on in the banner)                                                declared INVALID WRONG-IMAGE, read INVALID WRONG-IMAGE
+  FP27     skip  wrong image: the F image booted for boot 2 (no core0-probe=on)                                                           boot 2 (the probe image) is not in R0576's sheet
+  FP27     ok    a wrong sha in the banner (a banner that carries one)                                                                    declared INVALID WRONG-IMAGE, read INVALID WRONG-IMAGE
+  FP27     ok    wrong folder: DF0's diskette is not the sheet's (banner disk=)                                                           declared INVALID WRONG-DISKETTE, read INVALID WRONG-DISKETTE
+  FP27     ok    the joystick NOT plugged before power-up: his a1 no: INVALID NOT-COLD (HP2 not read)                                     declared INVALID NOT-COLD, read INVALID NOT-COLD
+  FP27     ok    his a1 no and the joystick dead in the log (it was not there): INVALID, not FAIL (the pad rows are denied by the premise declared INVALID NOT-COLD, read INVALID NOT-COLD
+  FP27     ok    the log CONTRADICTS his 'si' (the cross-check, anchored on the hub's own record): the Competition Pro's first connect at declared INVALID NOT-COLD, read INVALID NOT-COLD
+  FP27     ok    a hot-plugged joystick that ALSO switched identity (a dev 0738 line added) and his 'si': INVALID, not FAIL: HP2 is not r declared INVALID NOT-COLD, read INVALID NOT-COLD
+  FP27     skip  his a11 'ho mosso il mouse' = no with pt_rep 0: INVALID MOUSE-NOT-MOVED, not FAIL                                        rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  FP27     skip  his a12 'ho mosso il joystick' = no with pd_chg 0: INVALID PAD-NOT-MOVED, not FAIL                                       rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  FP27     ok    the mouse not moved and he says si: pt_rep 0 is a FAIL (the mouse delivered nothing)                                     declared FAIL PTR-NO-REPORT, read FAIL PTR-NO-REPORT
+  FP27     ok    the joystick not moved and he says si: pd_chg 0 is a FAIL                                                                declared FAIL PAD-NO-CHANGE, read FAIL PAD-NO-CHANGE
+  FP27     ok    his a10 'il gioco e' partito' = no with the devices healthy: INVALID NO-GAME (not a joystick defect)                     declared INVALID NO-GAME, read INVALID NO-GAME
+  FP27     ok    wrong diskette: the Workbench request names another title                                                                declared INVALID NO-SWAP-WB, read INVALID NO-SWAP-WB
+  FP27     ok    wrong diskette: the request names the sheet's Workbench but the load line names another                                  declared INVALID WRONG-DISKETTE, read INVALID WRONG-DISKETTE
+  FP27     ok    wrong diskette: the joystick title's request names another title                                                         declared INVALID NO-SWAP-GAME, read INVALID NO-SWAP-GAME
+  FP27     ok    the order is wrong: no swap at all (menu opened, nothing selected)                                                       declared INVALID NO-SWAP, read INVALID NO-SWAP
+  FP27     ok    the Workbench swap was refused (load failed): INVALID SWAP-REFUSED                                                       declared INVALID SWAP-REFUSED, read INVALID SWAP-REFUSED
+  FP27     ok    no 'inserted' line after the game's load                                                                                 declared INVALID SWAP-NOT-INSERTED, read INVALID SWAP-NOT-INSERTED
+  FP27     ok    a diskette error and a FAIL together: the FAIL stands (an identity violated with the wrong diskette)                     declared FAIL I5, read FAIL I5
+  N-5      skip  ratio 80..129 over the boot, pt_floor 125/real s and pt_stat 1/real s: PASS (the guest-D reader FAILed this, IP8)        boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  the rounding edge: the printed ratio is the true one + 0.49 (real windows longer than the printed ratio says) and the sn boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129 and the floor frozen from real 20 s: FAIL IP8                                                              boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129 and the floor at 90 a real second (a heavily deferred floor): FAIL IP8                                     boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129 and the repeat frozen from real 20 s: FAIL IP8 (pt_stat)                                                   boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, the floor and the repeat both frozen from real 20 s: FAIL IP7b and IP8                                    boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a ratio=0 line inside a span (t=50, boot 2): a capture defect (repeat review condition 1): INVALID STATUS-RATIO; the pai boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a ratio= token missing on one line (t=50, boot 2): a capture defect: INVALID STATUS-RATIO                                boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a ratio=0 line AND the floor frozen over the whole boot: FAIL IP8 on the pairs the guard still judges (the capture INVAL boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129 and the floor at 128 a REAL second (too fast: over the 125): FAIL IP8 (kills the maximum 125 -> 130)       boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129 and the floor at 126.1 a real second (0.9 percent over: the rounding margin of 0.5 allows 125.8, a margin  boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129 and the floor at 97.5 a real second (2.5 percent under the 100 minimum): FAIL IP8 (kills the minimum 100 - boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_stat 1 count over the bound (2 extra counts at real 60 s): FAIL IP8 (kills pt_stat's +3 -> +4)         boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_stat 1 extra count at real 60 s: PASS (the edge, one count inside)                                     boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_stat stopped for 1.6 s at real 60 s (1 count under the bound): FAIL IP8 (kills pt_stat's -4 -> -5 and  boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_stat stopped for 1.55 s at real 60 s: PASS (the edge, one count inside)                                boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_floor stopped for 1.7 s at real 60 s (1 count under the bound): FAIL IP8 (kills the snapshot age 2 s - boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_floor stopped for 1.696 s at real 60 s: PASS (the edge, one count inside)                              boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio 80..129, pt_floor 69 extra counts at real 60 s (1 count over the upper bound): FAIL IP8 (kills the snapshot age 2  boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line MISSING (t=50, the ratios 95/80/115 around it): the pairs across the step t(k) - t(k-1) = 10 are NOT judge boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line missing (t=50) AND the floor frozen from real 20 s: FAIL IP8 on the pairs the guard still judges (the capt boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  every 2nd status line missing (t=10, 20, ...) AND the floor frozen from real 20 s and pt_stat frozen: INVALID STATUS-GAP boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio=0 on every line AND the floor frozen from real 20 s: INVALID STATUS-RATIO (formerly PASS)                          boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio=0 on the FIRST line of a segment only (t=5, boot 2, no reset): legitimate, PASS (kills the INVALID applied to the  boot 2 (the probe image) is not in R0576's sheet
+  N-5      ok    ratio=0 on the FIRST line after each of the 2 resets (boot 1, model t=45 and 115, each t=5 of its segment): legitimate,  declared PASS, read PASS
+  N-5      skip  ratio=0 on the first line after the reset in boot 2 (reset at model t=60, line 65): PASS                                 boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line missing (t=50) AND a FATAL line: FAIL FATAL, not INVALID STATUS-GAP (review n5c finding 3)                 boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line missing (t=50) AND the USB host dead from t=120: FAIL DEAD, not INVALID STATUS-GAP                         boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line missing (t=50) AND stk 5000: FAIL STACK, not INVALID STATUS-GAP                                            boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line missing (t=50) AND kbd_seq_gaps 1: FAIL IP4, not INVALID STATUS-GAP                                        boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  a status line missing (t=50) AND dm_orphan 1: FAIL ORPHAN, not INVALID STATUS-GAP                                        boot 2 (the probe image) is not in R0576's sheet
+  N-5      skip  ratio=0 at t=50 AND dm_orphan 1: FAIL ORPHAN, not INVALID STATUS-RATIO (review n5c finding 3)                            boot 2 (the probe image) is not in R0576's sheet
+  N-5      ok    a8 si, the mouse unplugged in the log (pt_unmount 1) and dm_orphan 1: FAIL ORPHAN, HP8 mouse REFUTED (consistent, not 'n declared FAIL ORPHAN, read FAIL ORPHAN
+  N-5      skip  a8 na but the log shows a mouse unplug (pt_unmount 1): PASS, an INFORMATION line says so, HP8 mouse NOT-REACHED          rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  N-5      skip  a8 na and the mouse never unplugged in the log: no such INFORMATION line                                                 rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  N-5      skip  a8 na (his 'b: accetto senza'), the log healthy: PASS, HP8 mouse NOT-REACHED with the named risk, the joystick half CONF rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  N-5      skip  a8 na and a mouse never unplugged in the log (his real sitting): PASS, HP8 mouse NOT-REACHED                             rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  N-5      ok    a8 si but pt_unmount 0 in boot 1 (the mouse was never unplugged in the log): PASS, HP8 mouse NOT-REACHED, never CONFIRME declared PASS, read PASS
+  N-5      ok    a8 si with a mouse unplug in the log (pt_unmount 1): HP8 mouse CONFIRMED                                                 declared PASS, read PASS
+  N-5      skip  a8 no with the log healthy: still FAIL ANSWER-MOUSE-STACCO, HP8 mouse REFUTED                                            rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  N-5      skip  a8 na does not hide a log FAIL: dm_orphan 1 with a8 na is still FAIL ORPHAN                                              rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  N-5      skip  a8 na does not hide his other no: a7 no with a8 na is FAIL ANSWER-JOY-STACCO, HP8 joystick REFUTED                       rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  R-REWIND ok    no reset at all: no reset follows the Workbench swap: INVALID NO-RESET-AFTER-SWAP                                        declared INVALID NO-RESET-AFTER-SWAP, read INVALID NO-RESET-AFTER-SWAP
+  R-REWIND ok    one reset only (after the Workbench swap): none after the game's: INVALID NO-RESET-AFTER-SWAP                            declared INVALID NO-RESET-AFTER-SWAP, read INVALID NO-RESET-AFTER-SWAP
+  R-REWIND ok    the reset BEFORE the Workbench selection and one after the game swap (none between): INVALID NO-RESET-AFTER-SWAP         declared INVALID NO-RESET-AFTER-SWAP, read INVALID NO-RESET-AFTER-SWAP
+  R-REWIND ok    two resets (the sitting's steps b and d): PASS, boot length 230 s from the sum of the segments                           declared PASS, read PASS
+  R-REWIND ok    three resets (one more after the game): PASS                                                                             declared PASS, read PASS
+  R-REWIND ok    a log of 115 s with a reset at 100 (the last t= is 15): INVALID BOOT-NOT-COMPLETED, the sum of the segments is read, not declared INVALID BOOT-NOT-COMPLETED, read INVALID BOOT-NOT-COMPLETED
+  R-REWIND ok    the last segment is short (t=30 at the end after two resets): the boot is COMPLETE, PASS                                 declared INVALID NO-RESET-AFTER-SWAP, read INVALID NO-RESET-AFTER-SWAP
+  R-REWIND skip  a reset in boot 2 (the probe image): read as any boot, the length the sum of the segments                                boot 2 (the probe image) is not in R0576's sheet
+  R-REWIND ok    I8's margins across a reset: the floor at 125 a second on lines of two segments: PASS (pairs are read inside one segment declared PASS, read PASS
+  ANS      ok    his a2 = no with the log healthy: FAIL ANSWER-DIREZIONI                                                                  declared FAIL ANSWER-DIREZIONI, read FAIL ANSWER-DIREZIONI
+  ANS      ok    his a3 = no with the log healthy: FAIL ANSWER-SINISTRO                                                                   declared FAIL ANSWER-SINISTRO, read FAIL ANSWER-SINISTRO
+  ANS      ok    his a4 = no with the log healthy: FAIL ANSWER-DESTRO                                                                     declared FAIL ANSWER-DESTRO, read FAIL ANSWER-DESTRO
+  ANS      skip  his a5 = no with the log healthy: FAIL ANSWER-FERMA                                                                      rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  ANS      ok    his a6 = no with the log healthy: FAIL ANSWER-JOYSTICK                                                                   declared FAIL ANSWER-JOYSTICK, read FAIL ANSWER-JOYSTICK
+  ANS      ok    his a7 = no with the log healthy: FAIL ANSWER-JOY-STACCO                                                                 declared FAIL ANSWER-JOY-STACCO, read FAIL ANSWER-JOY-STACCO
+  ANS      skip  his a8 = no with the log healthy: FAIL ANSWER-MOUSE-STACCO                                                               rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  ANS      skip  his a9 = no with the log healthy: FAIL ANSWER-DEMO                                                                       rests on an answer R0576's sheet does not ask (a5, a8, a9, a11, a12)
+  ANS      ok    his answers are information only for the speed: troppo-veloce does not change a PASS (the reader's option --velocita)    declared PASS, read PASS
+  B2       skip  boot 2: an identity violated on the probe image (I5)                                                                     boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: pd_drop 1 on the first line (FP35 on the probe image): FAIL by IP4                                               boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: a dev record with vid 0x0738 on a cold boot (HP2 REFUTED, AT-8)                                                  boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: the mouse not mounted (SET_PROTOCOL STALL): FAIL                                                                 boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: no key pressed and no device moved: PASS (nothing is asked of boot 2 but sane counters)                          boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: stk 5000                                                                                                         boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: the drain slot figure (2.0 cycles a line) is information against the supplied figures; never a FAIL              boot 2 (the probe image) is not in R0576's sheet
+  B2       skip  boot 2: no [C0P] lines: HP6 NOT-REACHED                                                                                  boot 2 (the probe image) is not in R0576's sheet
+  FP27     skip  boot 2: the log ends before two minutes (end 100 s)                                                                      boot 2 (the probe image) is not in R0576's sheet
+
+DECLARED NOT SEPARABLE in advance (not injected):
+  - FPA: the receiver walked into the LIVE slot (the Pico's defect): on the board the pad goes silent (pd_chg stops, his q6 no) exactly as a dead stick or a title that does not read it: the log cannot name the cause; the host's T-PADGLUE scratch_map shows the map unchanged and kills the mutant that walks into the slot
+  - FPF: the OR replaced by 'last pad': with ONE pad on the board (the Competition Pro) the OR and 'last' give the same word; the host's T-PADGLUE or2_ab/or2_ba/or3 and T-WIRE-PAD wire_or
+  - FPG: a slot leaked at removal: with one pad and replugs below 8 the pool never fills on the board; the host's T-PADGLUE never_mounted, poolfull (eight, a ninth refused, replug reuses the slots)
+
+TEST-BORNE (no signature of their own in a board log; the host test named shows each):
+  - FPB: the Report ID unchecked: the Competition Pro has no Report ID, so a board log cannot show it (the log's own row, px_rid with nothing driven, is injected above); T-PADGLUE report_id, multicoll
+  - FPC: the projection not expanding a Pop: T-PROJ W3 (the restored globals) and the model cross-check; no pad of the board has a Pop
+  - FPD: a direction stuck after a deferred release (the dirty flag lost): the deferral is expected absent on the board (HP8); T-PADGLUE defer, defer_return and T-CELLS-PA (the log's own row, IPX5, is injected above)
+  - FPN: a multi-packet report decoded whole (MULTIPKT missing): no such pad on the board; T-SEL len*_mps*, probe_c, T-PADGLUE refused
+  - FPO: a truncated Report Size read (FIELDBIG missing): T-SEL count256/size256, T-PROJ W6
+  - FPP: a continuation of a foreign report dispatched as a pad report: T-SEL probe_c, foreign64/65, unselected_cand_long
+  - FPQ: a stuck fire from a misbound extended usage: T-SEL probe_a and its mirror, ext_*
+  - FPR: a held diagonal from a widened axis range (the W8 repair by the field's size): T-PROJ probe D and C3-1 b1, b2
+ACCOUNTING of FPA-FPR (OP-18.4): injected in a log (9): FPB FPD FPE FPH FPI FPJ FPK FPL FPM
+  declared NOT SEPARABLE (3): FPA FPF FPG
+  test-borne (8; FPB and FPD also have their log row injected): FPB FPC FPD FPN FPO FPP FPQ FPR
+  every FP accounted for: yes
+R0574's boot-1 injections through read_s4.py: 106 classified as R0574 declared, 62 skipped (a step or question R0576's sheet does not have), 0 wrong
+inject_s4: 93 injections, 93 classified as declared, 0 wrong
+(exit 0)
+
+2. R0574's OWN injections re-run unchanged through R0574's reader (read_s3b.py, which read_s4.py reuses as a private module instance):
+   python3 -I -B releases/R0574_USB_Mouse_Joystick/tests/target/inject_s3b.py
+   ACCOUNTING of FP1-FP35 (MJ-16.4 lists 34; N-3 adds FP35): injected in a log (23): FP1 FP2 FP3 FP4 FP7 FP8 FP10 FP11 FP12 FP14 FP15 FP16 FP19 FP20 FP21 FP22 FP24 FP26 FP27 FP30 FP33 FP34 FP35
+     declared NOT SEPARABLE, not injected (6): FP5 FP6 FP9 FP18 FP28 FP29
+     test-borne, no log signature (6): FP13 FP17 FP23 FP25 FP31 FP32
+     every FP number accounted for exactly once: yes
+   inject_s3b: 171 injections, 171 classified as declared, 0 wrong
+   (exit 0)
+
+3. read_s4.py --selftest (inject_s4.py --quick: 30 random good logs instead of 200):
+   R0574's boot-1 injections through read_s4.py: 106 classified as R0574 declared, 62 skipped (a step or question R0576's sheet does not have), 0 wrong
+   inject_s4: 93 injections, 93 classified as declared, 0 wrong
+   (exit 0)
+
+4. The reader against the REAL printer (python3 -I -B releases/R0576_USB_Other_Pads/tests/host/check_reader_fmt_pad.py <r0576_test_pad_fmt> releases/R0576_USB_Other_Pads/tests/target; the
+   binary built by the root CMakeLists' target r0576_test_pad_fmt in the host build /home/francesco/aminds-build/r0576-hb; usb_boot.c with AM_CORES_USB_PAD):
+     [PASS] 13 PADCLS records (every verdict of OP-4.6) and the px token (sixteen words) printed by usb_boot.c are read back equal by read_s4.py; both torn forms (' usb: torn' and ' kb: - pt: - pd: - px: -') read as torn
+   [PASS] R0576 reader against printer
+   (exit 0)
+
+5. The run sheet's exact command (docs/gate3/run_sheet.txt), from the repository root, on a synthetic good log of the sheet AS THE BOARD WOULD PRINT IT (inject_s4.good4 with drain=1: every
+   record through core 0's real drain; the log ends two minutes after step f, at model t=330; epst batches at 60, 120, 180, 240, 300 s; the step-f reset: resets at model t=40, 110, 215;
+   written with CRLF line ends; the diskette names of the sheet), --img and --cfg on the delivered folder /home/francesco/aminds-target-images/kernel8-r0576-f/:
+   python3 -I -B releases/R0576_USB_Other_Pads/tests/target/read_s4.py --f r0576_s4_f.log --df0 spooky_town_fixed.adf --wb-disk "Wb13_1.adf" --game-disk "Bubble Bobble.adf" \
+       --img /home/francesco/aminds-target-images/kernel8-r0576-f/kernel8-r0576-f.img --cfg /home/francesco/aminds-target-images/kernel8-r0576-f/config.txt \
+       --q1 si --q2 si --q3 si --q4 si --q5 si --q6 si --q7 si --q8 si --q9 si
+     STATUS lines 66 (t = 5..40, 5..70, 5..105, 5..115 s), with the kb/pt/pd snapshot 66, without (torn or none) 0
+     RESETS 3 reset(s) followed (REWOUND lines), 4 segment(s), boot length 330 s
+     KB  rep=18 short=0 edge=18 fr=23 drop=0 hold=1 prot=2/0/0 mnt=2/1 skip=0 kbwr=221775 wr=222340 rd=222340
+     PT  rep=1504 short=0 lost=0 fr=3008 floor=40924 stat=326 defer=41231 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+     PD  rep=39051 chg=70 lost=0 drop=0 hold=1 mount=2 unmount=1 unsup=0 named=2 other=4 map=1
+     RULE-L 6 windows up to the menu's opening: 0 violated
+     SWAPS Wb13_1.adf then Bubble Bobble.adf: requested, loaded, inserted and a guest reset after each, in order (2 request(s) in all)
+     TORN 0 of 66 status lines without the full kb/pt/pd/px snapshot (R-S3B-READER-TORN's rule: <= 10 percent, no run of 3, the last line untorn)
+     PADCLS 4 record(s) (slot 2 if 1 notjoy, slot 2 if 2 notjoy, slot 2 if 1 notjoy, slot 2 if 2 notjoy); expected px_walk 4
+     PX  walk=4 drv=0 notjoy=4 struct=0 other=0 full=0 mount=2 unmount=1 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=162 prj=0 mfull=0
+     DRAIN idle: the drain after the status line at log line 159 printed nothing (the next status line, line 160, follows it): the ring was empty after the last record (line 158); 20 status line(s) after it
+     INFORMATION: IP7b/IP8/IP10b read 520 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+     INFORMATION: the first status line carries the pre-init stall (N-3, R0573 N-8): pt_defer 41231, pt_hold 0, pd_hold 1, kb_hold 1, pt_floor 374: the floor was deferred and the keyboard and pad pipes held until core 0 began to drain; nothing is judged on it
+     INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+     INFORMATION: pd_other 4 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 2
+     INFORMATION: 3 guest reset(s) read from the REWOUND lines (guest.c:1202)
+     INFORMATION: rule L after 'menu opened' (never judged): 60 windows, worst lead_min_us -1234
+     INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 162 px_mfull 0 px_coll 0
+   HYPOTHESES
+     HP1 CONFIRMED   rd=named at the first enumeration, no dev with vid 0x0738, no rdesc for it
+     HP2 CONFIRMED   4 receiver PADCLS record(s), each equal to the line fixed before the sitting
+     HP3 CONFIRMED   pd_rep 39051 pd_chg 70 px_rid 0 pd_lost 0, his q6 si
+     HP4 CONFIRMED   the largest dt of a PADCLS record 3 us <= 2000
+     HP5 CONFIRMED   6 windows up to menu opened, lead_min_us >= -5000, throttled 0
+     HP6 CONFIRMED   the Competition Pro enumerated 2 times (step e), pd_mount 2 pd_unmount 1, his q8 si, dm_orphan 0
+     HP7 CONFIRMED   2 receiver enumerations each with both PADCLS records, px_walk = the LEN records (4), his q9 si
+     HP8 INFORMATION px_defer 0, driven interfaces 0 (expected absent on the board; read, never a FAIL)
+     HP9 NOT-REACHED real third-party pads: none on the board (his D1 b), R-USB-PAD-REAL
+   S4 VERDICT PASS
+   THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet.txt, SPEC OP-18.3):
+     PASS (the log's rows, R0574's that still apply and R0576's, and his nine answers si) ........... PASSES: the release goes to its freeze (Gate 5)
+     FAIL in a rule (named: FAIL-ROW lines) .................................................... DOES NOT PASS: the rule named, a corrective release
+     the receiver's PADCLS line differs from the line fixed before the sitting (HP2) ............. DOES NOT PASS (FAIL RECV-LINE): the PC and the board disagree on the same bytes, a code defect
+     HP1 REFUTED (a dev record with vid 0x0738) ................................................. DOES NOT PASS (FAIL HP2 in R0574's row names)
+     INVALID (two banners, wrong or late capture, wrong image or sha, no USB boot line, the joystick not plugged before power (q1 or the log), the title did not start (q5), a swap
+              missing or no reset after it, step e or f not in the log, a status line missing or ratio 0 on a non-first line, the log ended before core 0 printed every record (LOG-NOT-DRAINED),
+              the receiver dropped during its descriptor request (RECV-DROPPED)) ... NOT a reading: repeated ONCE; a FAIL in the log is reported first, except the FAILs printed
+              NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS, each only in the shape undrained records make; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
+     rule L before the menu: lead_min_us >= -5,000 us, ratio = 100, throttled 0 in every window (R0574's rule as written) ......... else FAIL RULE-L
+     a no of his (q2-q4, q6-q9) with a healthy log ................................................ FAIL (q5 no is INVALID, q1 no is INVALID)
+     INFORMATION, never a FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes, a last line cut by the power-off (dropped)
+   (exit 0)
+   The same with --q5 na: usage error: --q5 must be si or no (exit 4)

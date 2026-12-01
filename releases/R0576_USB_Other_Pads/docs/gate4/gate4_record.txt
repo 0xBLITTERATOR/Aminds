@@ -1,0 +1,9 @@
+R0576 Gate 4 record (2026-12-01)
+- Sitting S4, one boot, his: logs/r0576_s4_f.log sha256 a9ec5250bbdc87cca3083eeba0ae11927f8b87d49518f8f8db5df7a5c3afd377 (595,487 bytes, root-owned, not committed); image kernel8-r0576-f 08a70c44..., config 4fd2d424...
+- Reader read_s4.py at the branch head after blind_review_s4 and blind_review_s4b (commits up to b44bcbcb); the reader was not changed after the log was seen.
+- First reading with his answers as written (q7 no): S4 VERDICT FAIL (ANSWER-PRESA), every log rule sound: docs/gate4/reading_s4_first.txt.
+- His correction, verbatim: "ho sbagliato a scrivere, la direzione non è cambiata" (docs/gate4/risposte.md).
+- Reading with q7 si: S4 VERDICT PASS, exit 0: docs/gate4/reading_s4.txt.
+  HP1-HP7 CONFIRMED; HP8 INFORMATION (px_defer 0, no driven interface); HP9 NOT-REACHED (R-USB-PAD-REAL, his D1 b).
+  Rule L: 14 windows to the menu, 0 violated; TORN 0 of 332; drain idle (32 status lines after the last record); the cut last line (power-off) dropped as INFORMATION; px_dt_max 411 us, PADCLS dt max 7 us.
+- Next: Gate 5 (the freeze question to him, checked first by a fresh session).

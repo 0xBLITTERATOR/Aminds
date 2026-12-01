@@ -144,6 +144,10 @@ $CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 "$ROOT/src
 echo "  freestanding syntax check: usb_kbd.c, usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c, usb_boot.c (AM_CORES_USB_PTR: the pointing hooks and the pad table)"
 for u in usb_kbd usb_worker usb_xhci usb_enum usb_hub; do $CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 "$ROOT/src/hal/rpi4/$u.c"; done
 $CC $FLAGS -DAMINDS_SMP=1 -DAM_CORES=1 -DAM_CORES_FLIP=1 -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 "$ROOT/src/hal/rpi4/usb_boot.c"
+# R0576 (ADR-0090 A5; spec usb_other_pads.md section 2, OP-3.6; Gate 3, 2026-12-01): the Pi-only selection behind AMINDS_USB_PAD (AM_CORES_USB_PAD), OFF in every shipped image: ONE compile line (M7 of
+# check_usbhid_move.sh asserts the ten units' lines, not the absence of others: unchanged).
+echo "  freestanding syntax check: src/hal/rpi4/am_hid_select.c (AM_CORES_USB + AM_CORES_USB_KBD + AM_CORES_USB_PTR + AM_CORES_USB_PAD: the selection on core 3)"
+$CC $FLAGS -DAM_CORES_USB=1 -DAM_CORES_USB_KBD=1 -DAM_CORES_USB_PTR=1 -DAM_CORES_USB_PAD=1 "$ROOT/src/hal/rpi4/am_hid_select.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/src/hal/usbhid"
 echo "  freestanding syntax check: src/hal/usbhid/am_kbd_state.c"
 $CC $FW "$ROOT/src/hal/usbhid/am_kbd_state.c"

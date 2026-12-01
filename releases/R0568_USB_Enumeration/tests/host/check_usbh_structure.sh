@@ -66,6 +66,12 @@ import r0542_frozen_view as V
 #  the base's text) before R0568's blocks are taken out. Nothing else about the row changes.]
 # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1), RATIFIED by Francesco 2026-11-26; a DATED NOTE of R0574's Gate 3, 2026-11-29 (MJ-11.1 had said no declared patch): the EIGHTEENTH LAYER, the very first - R0574's pinned declared
 #  patch of the board CMakeLists comes off before R0573's (tests/r0542_frozen_view.py's R0574_DECLARED); its C edits are under AM_CORES_USB_PTR (OFF in every frozen view: it begins AM_CORES).]
+# [Amended by R0576 (ADR-0090 A5, ADR-0093 A2), RATIFIED by Francesco 2026-11-30; AMENDED BY NAME at R0576's Gate 3, 2026-12-01: the NINETEENTH LAYER, the very first - R0576's pinned declared patch of the board
+#  CMakeLists comes off before R0574's (tests/r0542_frozen_view.py's R0576_DECLARED); its C edits are under AM_CORES_USB_PAD (OFF in every frozen view: it begins AM_CORES).]
+if f in V.R0576_DECLARED:
+    _u = V.undo_r0576(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0576's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
 if f in V.R0574_DECLARED:
     _u = V.undo_r0574(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0574's declared patch is missing, differs from its pin or does not reverse-apply" % f)

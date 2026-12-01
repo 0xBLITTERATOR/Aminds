@@ -86,6 +86,11 @@ void usbh_publish(void)
     for (i = 0u; i < USB_PT_N; i++) {
         st->pt[i] = S.ptr.pt[i];                          /* MJ-4.7: the pointing glue's counters in the same seqlock */
     }
+#ifdef AM_CORES_USB_PAD
+    for (i = 0u; i < USB_PX_N; i++) {
+        st->px[i] = S.ptr.px[i];                          /* R0576 (OP-11.2): the pad words in the same seqlock */
+    }
+#endif
 #endif
     __atomic_store_n(&st->seq, s + 2u, __ATOMIC_RELEASE);
 }

@@ -65,7 +65,12 @@ typedef struct {                       /* writer core 3, reader core 0: a seqloc
     uint32_t kb[21];                   /* R0573 (ADR-0093 D15, KB-4.6, KB-13.2): the keyboard glue's counters, same seqlock; [20] = kb_wr */
 #ifdef AM_CORES_USB_PTR
     uint32_t pt[29];                   /* R0574 (MJ-4.7, MJ-12.2): the mouse and pad glue's counters, same seqlock */
+#ifdef AM_CORES_USB_PAD
+    uint32_t px[16];                   /* R0576 (SPEC OP-11.2, ADR-0090 A5.5): the pad selection's and the pad pool's counters, APPENDED after pt, same seqlock */
+    uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u - 29u * 4u - 16u * 4u];
+#else
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u - 29u * 4u];
+#endif
 #else
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u];
 #endif
@@ -171,6 +176,9 @@ _Static_assert(offsetof(usb_cells_t, ptt) == 10368u && sizeof(usb_ptt_t) == 128u
 _Static_assert(offsetof(usb_ptt_t, state) == 4u && offsetof(usb_ptt_t, vid) == 8u && offsetof(usb_ptt_t, pid) == 10u
                && offsetof(usb_ptt_t, maplen) == 12u && offsetof(usb_ptt_t, map) == 16u, "R0574: ptt's fields (MJ-4.2)");
 _Static_assert(sizeof(usb_cells_t) == 10496u, "R0574: the block is 10,496 bytes with the pad table (MJ-4.2)");
+#ifdef AM_CORES_USB_PAD
+_Static_assert(offsetof(usb_stat_t, px) == 92u + 21u * 4u + 29u * 4u && sizeof(usb_stat_t) == 384u, "R0576: px[16] follows pt at 292, stat stays 384 bytes (OP-11.2)");
+#endif
 #else
 _Static_assert(sizeof(usb_cells_t) == 10368u, "R0573: the block is 10,368 bytes with the wire (KB-4.1)");
 #endif
@@ -185,6 +193,9 @@ enum {
     USBH_REC_IFX, USBH_REC_EPST        /* revision 6 (ADR-0090 A2.4): an interface not armed; an armed pipe's Output Endpoint Context */
 #ifdef AM_CORES_USB_PTR
     , USBH_REC_RDESC                   /* R0574 (MJ-9.1, MJ-12.1): 16 bytes of a class 3/0/0 interface's report descriptor, APPENDED */
+#ifdef AM_CORES_USB_PAD
+    , USBH_REC_PADCLS                  /* R0576 (SPEC OP-11.1): one interface's selection verdict, APPENDED after RDESC; written by usb_enum.c alone */
+#endif
 #endif
 };
 /* DEAD's why (spec 6.12), in that list's order */
@@ -231,6 +242,11 @@ enum { KB_REP = 0, KB_SHORT, KB_EDGE, KB_FR, KB_DROP, KB_HOLD, KB_IDLE_OK, KB_ID
 enum { PT_REP = 0, PT_SHORT, PT_LOST, PT_FR, PT_FLOOR, PT_STAT, PT_DEFER, PT_DROP, PT_HOLD, PT_PROT_OK, PT_PROT_STALL, PT_PROT_FAIL,
        PT_MOUNT, PT_UNMOUNT, PT_SKIP, PD_REP, PD_CHG, PD_LOST, PD_DROP, PD_HOLD, PD_MOUNT, PD_UNMOUNT, PD_UNSUP, PD_NAMED, PD_OTHER, PD_MAP,
        PT_PARK, PT_UNPARK, PT_PDROP };
+#ifdef AM_CORES_USB_PAD
+/* stat.px[] indices (R0576, SPEC OP-11.2, in its order). Owners: PX_WALK .. PX_FULL, PX_COLL, PX_DTMAX, PX_PRJ usb_enum.c; PX_MOUNT .. PX_FLUSH, PX_MFULL usb_ptr.c */
+#define USB_PX_N 16u
+enum { PX_WALK = 0, PX_DRV, PX_NOTJOY, PX_STRUCT, PX_OTHER, PX_FULL, PX_MOUNT, PX_UNMOUNT, PX_RID, PX_OR, PX_DEFER, PX_FLUSH, PX_COLL, PX_DTMAX, PX_PRJ, PX_MFULL };
+#endif
 #endif
 #endif
 #define USBH_STEP_H   0x100u           /* err step: E<n> = n, H<n> = 0x100 | n, X = 0x200 */

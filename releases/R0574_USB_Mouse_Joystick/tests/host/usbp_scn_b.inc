@@ -160,12 +160,23 @@ static void scn_pad_room_2(void)
     fu_scenario_t sc;
     step_t st[] = { DRAIN(0, 0), FN(0, to2), REPB(40, 0, 1, PL), FN(200, snap_pad), DRAIN(300, 1), REPB(700, 0, 1, PL) };
     base(&sc); add(&sc, DK_PRO, 4, 300); sc.run_ms = 5000; run(&sc, st, NSTEP(st)); wire_checks_x(0);
+#ifdef AM_CORES_USB_PAD
+    /* AMENDED BY NAME by R0576 (SPEC OP-7.5, OP-13.2; ADR-0093 A2.3 amends MJ-8.5 (b) and MJ-7.7 (d); RATIFIED 2026-11-30; Gate 3, 2026-12-01): under AMINDS_USB_PAD the pad is STATE - the
+     * report at free 2 is FED and its word stored, nothing is staged and no SEQ value spent (the next row, unchanged), the dirty flag set; hold_poll flushes W04 before it re-arms the pipe.
+     * Without the option this row reads as R0574 wrote it (#else). */
+    CHK(padsnap_lost == 0u && padsnap_rep == 1u, "lost %u rep %u at free 2 (want 0, 1 under R0576: fed, the word deferred)", padsnap_lost, padsnap_rep);
+#else
     CHK(padsnap_lost == 1u && padsnap_rep == 0u, "lost %u rep %u at free 2 (want 1, 0: discarded un-fed)", padsnap_lost, padsnap_rep);
+#endif
     CHK(padsnap_wr == snap_wr && padsnap_seq == snap_seq, "wr or seq moved: no SEQ value may be spent without room");
     CHK(padsnap_held == 1 && padsnap_armed == 0 && padsnap_hold == 1u, "pipe held %d armed %d pd_hold %u (want 1 0 1)", padsnap_held, padsnap_armed, padsnap_hold);
     CHK(ppipe() != NULL && ppipe()->armed == 1 && ppipe()->held == 0, "the pad pipe was not armed again after the drain");
     { static char f[32768]; frames(f, sizeof f); CHK(ntok(f, "W04") == 1, "the restated report must give W04 once: %s", f); }
+#ifdef AM_CORES_USB_PAD
+    CHK(PT(TD_CHG) == 1u && PT(TD_LOST) == 0u && br.seq_gaps == 0u, "chg %u lost %u gaps %u (R0576: the one W04 is the flush; pd_lost stays 0)", PT(TD_CHG), PT(TD_LOST), br.seq_gaps);   /* AMENDED BY NAME by R0576, as above */
+#else
     CHK(PT(TD_CHG) == 1u && PT(TD_LOST) == 1u && br.seq_gaps == 0u, "chg %u lost %u gaps %u", PT(TD_CHG), PT(TD_LOST), br.seq_gaps);
+#endif
 }
 static void scn_pad_room_7(void)
 {

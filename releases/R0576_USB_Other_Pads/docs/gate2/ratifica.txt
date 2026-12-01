@@ -1,0 +1,72 @@
+R0576 - Foglio di ratifica, REVISIONE 5 (2026-11-30). Dopo quattro revisioni cieche del Gate 2 (la quarta solo sulla 7 b) e le tue risposte alle Domande 7-10:
+- tentativo 1: PASS WITH CONDITIONS, nessun blocco; C-1..C-12 e N-1..N-14 applicate (docs/gate2/blind_review_1.md, response_1.md);
+- tentativo 2 (stretto): PASS WITH CONDITIONS, nessun blocco; C2-1..C2-10 e N2-1..N2-7 applicate (blind_review_2.md, response_2.md);
+- tentativo 3 (stretto): PASS WITH CONDITIONS, nessun blocco, "ratificabile una volta applicate C3-1..C3-3, senza un'altra revisione completa"; C3-1..C3-3 e N3-1..N3-5 applicate (blind_review_3.md, response_3.md);
+- tentativo 4 (stretto, sulla 7 b): PASS WITH CONDITIONS, nessun blocco; C4-1..C4-4 e N4-1..N4-4 applicate come correzioni di solo testo, revisione 5a (blind_review_4.md, response_4.md);
+- le tue risposte (docs/gate2/risposte.md, verbatim): 7 b, 8 a, 9 a, 10 a; la 7 b e' stata applicata come UNA sola rimozione (docs/gate2/removal_7b.md), con le prove rifatte (response_7b_probes.txt).
+
+Testi a revisione 5: specs/usb_other_pads.md (la specifica), docs/adr_0090_a5_draft.txt (emendamento A5 dell'ADR-0090), docs/adr_0093_a2_draft.txt (emendamento A2 dell'ADR-0093),
+docs/gate1/sitting_plan.txt (la seduta; intestazione ora a revisione 5), docs/gate1/rdesc_check.py (il controllo delle carte d'identita' del ricevitore). Una domanda, in fondo. Modello: Sonnet 5.5 per tutti i Gate.
+
+COSA RATIFICHI (il disegno, in parole semplici)
+1. Quali pad funzionano: ogni joystick o gamepad USB HID "standard" (la tua D2 a: niente Xbox/XInput) la cui carta d'identita' (il descrittore HID) dichiara un joystick (usage 0x04) o un gamepad (0x05)
+   con una croce a cappello (hat) oppure due assi X/Y, e almeno due pulsanti. Il Pi legge la carta d'identita' sul core 3 quando il pad viene collegato (una volta sola), e la usa per tutto il resto.
+2. Su quale porta: la SECONDA porta dell'Amiga, come un giocatore solo (la tua D3 a). Il mouse resta sulla prima. Piu' pad collegati insieme (su cavi diversi) sono sommati come un unico joystick;
+   due giocatori sono un'altra release (R-USB-TWOPLAYER, architettura nuova).
+3. I pulsanti (la tua D4 a): il primo pulsante dichiarato dal pad e' il fuoco, il secondo e' il secondo pulsante dell'Amiga; gli altri non fanno niente.
+4. La soglia degli assi (la tua D5 a): come oggi, a meta' strada fra il centro e il bordo (il quarto esterno della corsa); non cambia niente per il Pico.
+5. Il pezzo solo per il Pi (la tua D6 a): UN pezzo nuovo (am_hid_select, in src/hal/rpi4/) corregge sul Pi gli otto difetti che il lettore condiviso ha con i pad strani (W1-W8: ignora la parte del dispositivo,
+   piu' numeri di rapporto, Push/Pop, ...). Il codice condiviso (src/hal/usbhid/, dieci unita') e il Pico NON cambiano: il Pico non viene riscritto e conserva quei difetti finche' non sara' riscritto (R-USB-PAD-PICO).
+   Il Competition Pro resta sul suo percorso (mai interrogato, descrittore memorizzato): non cambia.
+6. I limiti e i rifiuti che hai accettato (sono visibili nel log, tranne il caso 9 a di un pad con stick E croce: li' la croce non fa niente e il log non dice nulla):
+   - 7 b: se un adattatore ha piu' joystick dentro UNA sola interfaccia USB, il Pi guida solo il PRIMO; gli altri sono contati e annotati (R-USB-PAD-MULTICOLL). Restringe la tua D3 a ("anche piu' di uno") solo per questo caso;
+     pad su cavi separati, o un adattatore che presenta ogni joystick come interfaccia separata, funzionano tutti e sono sommati. Un adattatore cosi' a una sola interfaccia non l'ha visto nessuno: e' dedotto dallo standard.
+   - 8 a: un pad con un messaggio piu' lungo di un pacchetto USB, o il cui messaggio del joystick supera 64 byte, e' rifiutato in modo visibile (R-USB-PAD-MULTIPKT); vale per QUALSIASI messaggio di quell'interfaccia, anche di una parte che il joystick non usa.
+   - 9 a: "croce" vuol dire hat o due assi; un pad con la sola croce a quattro tasti direzione e' rifiutato (R-USB-PAD-DPAD); un pad con stick E croce funziona solo con lo stick.
+   - 10 a: un joystick con piu' di 4 numeri di rapporto (verdetto nel log: "toorid"), una descrizione, o una sua proiezione, sopra 1.024 byte ("long"), piu' di 8 joystick in tutto ("poolfull")
+     sono rifiutati (R-USB-PAD-LONG, -TOORID, -POOLFULL). Nessun pad che conosco li raggiunge (le descrizioni in log sono di 49, 59, 123 e 177 byte).
+   Restano rifiuti visibili anche: nessun joystick nella carta d'identita' (notjoy), struttura senza cappello/assi o senza due pulsanti (struct), descrittore malformato (malformed), 4-byte usage di un'altra pagina (extusage),
+   campi con dimensione o conteggio oltre 255 (fieldbig), piu' di 4 Push nidificati (pushdeep). Ogni rifiuto sostituisce un errore silenzioso del lettore condiviso (un tasto fantasma, una direzione tenuta).
+7. L'opzione e' SPENTA di default (AMINDS_USB_PAD, serve AMINDS_USB_PTR): con l'opzione spenta ogni immagine (F, H, quella di R0573 e le candidate di R0574 incluse) e' identica byte per byte a quella senza R0576
+   (lo prova il Gate 3, T-ID); l'immagine spedita non cambia fino al P6. Il pad non e' attivo nella macchina di tutti i giorni.
+8. La seduta (tua, una sola): UN avvio, una immagine (F + HOST + KBD + PTR + PAD), con il Competition Pro collegato a freddo prima dell'accensione, il mouse e il ricevitore della tastiera. Che cosa prova la scheda:
+   (i) il Competition Pro funziona ancora attraverso il nuovo percorso (HP3); (ii) le due interfacce del ricevitore sono classificate sulla scheda come il PC ha previsto (HP2, vedi sotto); (iii) il tempo di lettura
+   misurato dal lavoro stesso (dt) e' sotto 2.000 us; (iv) la regola L regge con i tre dispositivi; (v) lo scollega/ricollega. Che cosa prova SOLO il PC: il percorso "guidato" per un pad vero (lo slot, il controllo del
+   numero di rapporto, la somma, il rinvio) con la finta scheda xHCI, tutti i verdetti sui descrittori d'esempio dello standard e sui sintetici, il controllo di tutte le immagini spente (T-ID), il lettore del log su ogni guasto iniettato.
+
+I GIRI DEL GATE 2, ONESTAMENTE (tre giri, piu' il quarto solo sulla 7 b)
+- Venticinque condizioni (12 + 10 + 3) e 26 note, nessuna di blocco. Le condizioni erano quasi tutte errori silenziosi o limiti non detti: il lettore condiviso leggeva male senza dirlo (un tasto fantasma da un messaggio
+  lungo, un asse a 255 letto come -1, un asse che teneva una diagonale, un'estensione d'uso che faceva diventare un asse un pulsante), e le bozze avevano restrizioni che non ti erano state chieste (piu' joystick per interfaccia,
+  messaggi lunghi, la croce, i tre limiti): ora sono le tue Domande 7-10. Ogni errore e' stato riprodotto sul PC contro il codice vero (non modificato) prima e dopo la correzione (response_2_probes.txt, response_3_probes.txt).
+- Il secondo giro ha trovato che le correzioni del primo avevano fatto crescere il meccanismo (catena di slot, due classi di rifiuto, un limite di lavoro per interfaccia); il terzo ha trovato che l'unica ragione
+  di quella crescita era guidare tutti i joystick di un'interfaccia: da qui la 7 b, che la TOGLIE (non aggiunge niente).
+- Dopo la 7 b: autotest del controllo OK; sonde del revisore 3 e serie A-G rifatte con lo stesso risultato per il primo joystick; due prove casuali di 20.000 interfacce con verita' nota (0 letture errate), confronto con il
+  codice C (0 differenze su 9.000 descrittori e 4.776 proiezioni). La stima del tempo di una lettura nel caso peggiore e' passata da circa 0,5-1,4 ms (8 joystick) a circa 0,2-0,6 ms (UNA lettura, 4 numeri di rapporto):
+  la cifra della domanda era giusta. Resta una STIMA, non una misura: la misura la fa la scheda.
+- La rimozione non e' puramente di soppressione in alcuni punti, e il revisore li vedra' (removal_7b.md, sezione C): il testo di OP-4.5 e' quello della revisione 1 con la tua risposta; i nomi delle due classi di rifiuto sono
+  spariti ma l'ordine dei rifiuti ne richiede le due liste; i contatori "extra" e px_coll cambiano significato; ho tolto anche il parametro "numero di joystick" dal punto d'ingresso. Nessun meccanismo nuovo.
+
+COSA NON E' PROVATO (dichiarato)
+- "Tutti i joystick standard" NON e' provato su pad veri (la tua D1 b: non hai altri pad): la scheda ha il Competition Pro e il ricevitore; il resto e' provato sul PC con descrittori d'esempio dello standard e sintetici
+  (R-USB-PAD-REAL). Chiudere la milestone con questo vuoto e' una tua decisione, alla chiusura.
+- Un adattatore con piu' joystick in una sola interfaccia, un pad con messaggi piu' lunghi di un pacchetto, un pad con croce a tasti: dedotti dallo standard, mai visti su un pad.
+- Che chiedere la carta d'identita' a un pad sconosciuto non gli cambi identita' (il caso del Competition Pro a S2b): NON provato per i pad (R-USB-PAD-IDENT); il ricevitore e' sempre stato interrogato e non ha mai cambiato.
+- Il tempo (0,2-0,6 ms) e lo stack (circa 450 byte) sono stime fino al Gate 3 e alla seduta; la regola L con i tre dispositivi e' un criterio della seduta.
+- La somma con un secondo pad vero: sulla scheda NIENTE (solo sul PC).
+
+PARTE [PENDING S3b] (aperta, deliberatamente)
+- Il ricevitore della tastiera ha due interfacce non di avvio (177 e 20 byte). I loro byte li scrive il log del tuo avvio S3b di R0574 (docs/gate1/rdesc_check.py lo legge: una sola riga di comando).
+  La regola e' gia' decisa (D2 a): se la carta d'identita' dice "joystick", e' un joystick; altrimenti non viene guidata e non manda niente.
+  SE UNA DELLE DUE PREVEDE "guidata" (un joystick), la release TORNA DA TE con una domanda sola, PRIMA del Gate 3 e prima di costruire qualsiasi immagine (la tastiera del ricevitore diventerebbe un secondo joystick).
+- HP1: il Competition Pro resta 0079:181C attraverso un avvio a freddo se non lo si interroga (lo legge lo stesso log S3b). Se un record "dev" mostra vid 0x0738, R0576 e' BLOCCATA dietro R-USB-CPRO-CAUSE.
+  Tutto il resto della specifica non aspetta S3b: puoi ratificare ora; solo la riga "guidata" del ricevitore e HP1 aspettano il log.
+
+L'ORDINE
+Il codice si fa DOPO: R0574 deve essere congelata e unita a main (regola 3 e 4 del protocollo delle release concorrenti; R0576 si appoggia ai suoi pezzi non ancora congelati). Gate 3: prima i test (sull'unita' e sul
+percorso), poi l'unita' e il percorso, poi le liste del controllo K, il controllo delle immagini spente, il lettore, la verifica completa su un clone pulito; poi la tua seduta (Gate 4), poi il congelamento (Gate 5).
+Nessun file di src/ o include/ e' stato toccato fin qui; niente e' stato costruito; niente e' girato sulla scheda.
+
+DOMANDA (come va posta)
+"R0576: ratifichi la specifica (revisione 5) e gli emendamenti ADR-0090 A5 e ADR-0093 A2?"
+- "a: ratifico (Recommended)": "Il disegno e' quello che hai scelto e accettato nelle Domande 7-10: il primo joystick di un'interfaccia, rifiuti visibili per messaggi lunghi, croci a tasti e i tre limiti. Il codice si fa solo dopo che R0574 e' congelata e unita; la parte del ricevitore (S3b) puo' farti tornare la release con una domanda sola."
+- "b: non ratifico, cambia qualcosa": "Dimmi cosa: per esempio guidare tutti i joystick di un'interfaccia (torna il meccanismo tolto dalla 7 b, nuova revisione), un limite diverso, o un'altra parte del disegno."

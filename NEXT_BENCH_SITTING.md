@@ -1,4 +1,14 @@
-# Cosa serve da Francesco — 2026-12-01: la seduta S4 di R0576 (gli altri joystick USB), UN SOLO AVVIO con il Competition Pro
+# Cosa serve da Francesco — 2026-12-01: nessuna seduta in attesa; R0576 (gli altri joystick USB) è CONGELATA
+
+R0576 (gli altri joystick USB standard) è congelata e unita a `main` (la tua risposta: "a: congela e unisci (Recommended)"): la seduta S4 è PASS. **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`** (tastiera, mouse e joystick USB stanno dietro le loro opzioni, spente, fino a P6); il **rientro** resta `kernel8-r0572-shipped/`. Restano aperti, per una tua decisione alla chiusura della milestone, R-USB-PAD-REAL (nessun pad diverso dal Competition Pro provato sulla scheda) e R-USB-PAD-IDENT.
+
+**Il prossimo passo è P6: l'immagine di serie passa all'USB.** Non serve niente dalla scheda adesso; la sessione ti farà le domande di P6 quando arriva il momento.
+
+*Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) R0576 S4 — gli altri joystick USB, UN SOLO AVVIO con il Competition Pro — FATTA il 2026-12-01, PASS, congelata
+
+**FATTA il 2026-12-01:** PASS (le tue nove risposte sì; la q7, scritta "NO" in una domanda in forma negativa, l'hai corretta tu: "ho sbagliato a scrivere, la direzione non è cambiata"; la regola L regge: 14 finestre fino al menu, nessuna oltre -5.000 us); la tua risposta al congelamento: "a: congela e unisci (Recommended)". La lettura: `releases/R0576_USB_Other_Pads/docs/gate4/gate4_record.txt`; il record: `releases/R0576_USB_Other_Pads/docs/gate5_freeze.txt`. Quello che segue è il foglio com'era.
 
 **Il foglio completo** è `releases/R0576_USB_Other_Pads/docs/gate3/run_sheet.txt`, sul ramo `r0576-gate0` (worktree `/home/francesco/aminds-build/r0576-gate0-wt`). La cartella è `/home/francesco/aminds-target-images/kernel8-r0576-f/` (`kernel8-r0576-f.img` sha256 `08a70c44…`, con il suo `config.txt`; `sha256sum -c SHA256SUMS` nella cartella dà 2 OK). **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`; il rientro è `kernel8-r0572-shipped/`.**
 

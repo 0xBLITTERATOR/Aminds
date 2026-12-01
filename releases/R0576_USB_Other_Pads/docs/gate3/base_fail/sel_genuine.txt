@@ -1,0 +1,3 @@
+== (a) genuine base 9dc4195e: T-SEL/T-PROJ/T-CPRO-EQ/T-PADREP-X/T-RECV
+t6/host/sel_loop.h:12:10: fatal error: am_hid_select.h: File o directory non esistente
+exit: build failed as expected: yes

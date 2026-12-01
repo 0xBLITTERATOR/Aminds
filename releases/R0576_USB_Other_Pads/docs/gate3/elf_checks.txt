@@ -1,0 +1,26 @@
+R0576 Gate 3 - THE ELF CHECKS ON THE PAD CANDIDATE (AT-4; OP-20.3's readings) - 2026-12-01
+=============================================================================================
+The ELF read is THE SITTING IMAGE's (tests/target/build_s4_r0576.sh from ba0ae569, /home/francesco/aminds-build/r0576-images/build/r0576-f-1: F + USB_HOST + USB_KBD + USB_PTR + USB_PAD, Spooky Town;
+kernel8.img 08a70c4457162b5c18e75d46110aeb099cb3fb7c028845e69fd080a7fb7ea237, ELF ec1eeaa27e7126f88e490e7033c95fada91a47a573ddd43acb987fd67b969ed4; the same bytes as T-ID's candidate C). Toolchain Arm GNU 15.2.Rel1.
+
+1. tools/check_rpi4_boot_image.sh: 41 PASS, 0 FAIL (build_s4_r0576.sh's row).
+2. tests/check_usb_worker.sh (U1-U12, K1-K8 with ADR-0090 A5's lists selected by am_hid_select.c.obj, X1-X3): 23 PASS, 0 FAIL. --selftest on the same ELF: "selftest: 90 of 90 mutants fail exactly
+   their rule" (R0573's 50 and R0574's 22 retained mutants, MK1e INVERTED on the pad image (an expected empty set), MK1h, MK2f, MK4c, MK4d, MK5c x 12 (six flags x the two new objects), MK8f, MK8g).
+3. releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh --elf: PASS, (a)-(g) all PASS ((g): 45 functions reachable from the 11 per-line roots; usb0_status_field from ks_on_status only).
+4. THE STACK (U12, K8; bound 4,096): U12's deepest chain 768 bytes; K8's deepest chain 912 bytes. Against R0574's candidate rebuilt at the same head (F + HOST + KBD + PTR, the pad option OFF; the cck
+   scratch build of cck_hot_r0576.sh): U12 752, K8 848 (R0574's own record: 848). The pad option adds 16 bytes to U12 and 64 to K8. The new chain from the ninth entry point, by frames read from the
+   ELF (stp x29, x30, [sp, #-N]!): usbh_ptr_pad_walk 224 -> am_hid_select 320 = 544 bytes (am_hid_select_project 240, am_hid_descriptor_walk 112 are shallower siblings); SPEC OP-10.1's
+   estimate was "about 450 bytes [INF]": the measured chain is 544 (am_hid_select's frame holds the shadow stack, the candidate cursors and the 256-bit set). All far below 4,096.
+5. K4 (sections of the three K objects, objdump -h): usb_ptr.c.obj .text 0x2098, .data 0, .bss 0, no .rodata; am_hid_select.c.obj .text 0x1c98, .data 0, .bss 0, no .rodata, NO undefined symbol
+   (no call outside the file: A5.2); am_hid_descriptor.c.obj .text 0xa44, .data 0, .bss 0, no .rodata, no undefined symbol. usb_ptr.o's undefined symbols: the units (am_hid_descriptor_walk,
+   am_hid_select, am_hid_select_project, am_hid_mount_*, am_mouse_report_*, am_packetizer_send, am_pad_report_to_sw), usb_kbd.o's three helpers, and K1's closed list (usbh_buf8, usbh_dead,
+   usbh_log, usbh_pipe_arm) and usbh_state. No memset, memcpy or memmove in any function of usb_ptr.o, am_hid_select.o or am_hid_descriptor_walk in the linked ELF (0 references: MJ-5.8's one
+   thing a compiler could do did not happen).
+6. SIZES on aarch64 (a cross-compiled sizeof probe, aarch64-none-elf-gcc -O2 with the four USB macros; and nm -S of the ELF):
+     sizeof(am_pad_map_t)          48     (OP-6.6: 48 on the host; the same on aarch64)
+     sizeof(usbh_state_t)      12,672     (nm -S usbh_state: 12,672 at 0xb58d00; 12,672 % 128 = 0 and the address % 128 = 0: ADR-0090 D6.3 holds); without the pad option 10,112 (R0574's record)
+     sizeof(usbh_ptr_t)         2,832     (296 without the pad option: R0576 adds 2,536 bytes; OP-6.5's estimate "about 2.5 KB")
+     the pool ps[8]               416     (8 x 52: OP-6.5, ADR-0093 A2's 416); one slot 52
+     sizeof(usbh_pipe_t)           64     (64 without the option: pm fits the existing padding)
+     sizeof(am_hid_sel_t)          32;   sizeof(usbh_padres_t) 40;   sizeof(usb_stat_t) 384 (px[16] at 292, inside the reserve);   sizeof(usb_cells_t) 10,496 (unchanged)
+     usbh_dma: 0xb60000, 806,912 bytes, 64 KiB-aligned (U10).

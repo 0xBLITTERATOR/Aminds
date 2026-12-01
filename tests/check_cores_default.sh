@@ -92,6 +92,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  said no patch): an eighteenth layer, the first to come off - R0574's pinned declared patch (the AMINDS_USB_PTR option, the refusal R0574-1, the banner token, the definition, the pointing sources and flags)
 #  comes off first of all, before R0573's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0574_DECLARED (cut by releases/R0574_USB_Mouse_Joystick/tests/host/recut_declared_r0574.sh). TERMS unchanged:
 #  the pointing image is the keyboard image plus the mouse and the joystick; AMINDS_USB_PTR is not a term of the cores default (CD7 exempts it).]
+# [Amended by ADR-0090 A5 and ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); spec usb_other_pads.md OP-3; AMENDED BY NAME at R0576's Gate 3, 2026-12-01: a nineteenth layer, the
+#  first to come off - R0576's pinned declared patch (the AMINDS_USB_PAD option, the refusal R0576-1, the banner token, the definition, the selection's source and the walk's flags) comes off first of all, before
+#  R0574's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0576_DECLARED (cut by releases/R0576_USB_Other_Pads/tests/host/recut_declared_r0576.sh). TERMS unchanged: the pad image is the pointing image
+#  plus every standard joystick; AMINDS_USB_PAD is not a term of the cores default (CD7 exempts it).]
+pf76 = os.path.join(root, "releases/R0576_USB_Other_Pads/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod76 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m76 = re.search(r'R0576_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod76)
+if not os.path.exists(pf76) or not m76 or m76.group(1) != hashlib.sha256(open(pf76, "rb").read()).hexdigest():
+    bad.append("R0576's declared patch is missing or differs from R0576_DECLARED's pin")
+else:
+    t76 = tempfile.mkdtemp(prefix="cd1r0576.")
+    p76 = os.path.join(t76, "pre_r0576")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p76, p, pf76], capture_output=True).returncode != 0:
+        bad.append("R0576's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p76
 pf74 = os.path.join(root, "releases/R0574_USB_Mouse_Joystick/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod74 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m74 = re.search(r'R0574_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod74)
@@ -539,6 +555,8 @@ EXEMPT = {
     # [Amended by R0573 (ADR-0093; spec usb_keyboard.md KB-3, KB-12.7; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"): the new input AMINDS_USB_KBD, by name]
     "AMINDS_USB_KBD": "a feature ADDED to the USB-host image, not a deny term: the keyboard on core 3 and the virtual wire to core 0's drain (OFF by default; refused without AMINDS_USB_HOST, which is itself not a term; research image until P6, R0573 KB-3.1, KB-3.2); it changes which input source the drain reads, not whether the cores default is on",
     # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1; spec usb_mouse_joystick.md MJ-3, MJ-11.1; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; a dated note of Gate 3, 2026-11-29): the new input AMINDS_USB_PTR, by name]
+    # [Amended by R0576 (ADR-0090 A5, ADR-0093 A2; spec usb_other_pads.md OP-3; RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; Gate 3, 2026-12-01): the new input AMINDS_USB_PAD, by name]
+    "AMINDS_USB_PAD": "a feature ADDED to the pointing image, not a deny term: every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (OFF by default; refused without AMINDS_USB_PTR, hence without AMINDS_USB_KBD and AMINDS_USB_HOST, which are themselves not terms; research image until P6; R0576-1)",
     "AMINDS_USB_PTR": "a feature ADDED to the keyboard image, not a deny term: the mouse and the Competition Pro joystick on core 3 and the virtual wire (OFF by default; refused without AMINDS_USB_KBD, hence without AMINDS_USB_HOST, which are themselves not terms; research image until P6; R0574-1)",
 }
 inputs = set()

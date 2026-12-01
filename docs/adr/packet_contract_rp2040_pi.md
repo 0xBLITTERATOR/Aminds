@@ -82,6 +82,8 @@ lock; ADR-0034 D3.5).
 
 > **[Amended by ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (ADR-0093 A1.5; words W9) DEV_STATUS, for a variant-D image: the virtual MCU sends DEV_STATUS attached (ARG 0x01) at the FIRST MOUSE MOUNT, again once a second while a mouse is mounted, and detached (ARG 0x00) at the last mouse unmount, at a mouse pipe's disarm and, best effort, when the USB worker dies; it sends DEV_STATUS 0x03 at the first mount of the switch device and 0x02 at its last unmount, a disarm or, best effort, the worker's death, and 0x06 (switch, refused: reserved bit 2, ignored on receipt) once for a refused switch device. The semantics of DEV_STATUS, of the SEQ-gap rule and of the reserved bits are unchanged.
 
+> **[Annotated by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (ADR-0093 A2.1, A2.2; Amends row "packet contract section 3") NOT changed: DEV_STATUS and SW_STATE keep their semantics. Under a variant-D image built with AMINDS_USB_PAD several pads share the one switch device and its one SW_STATE word, which carries the bitwise OR of the mounted pads' words (DEV_STATUS 0x03 at the first pad's mount, 0x02 at the last pad's unmount); two players are not served (R-USB-TWOPLAYER).
+
 ---
 
 ## 4. Integrity and recovery (reliable link ⇒ rare, but specified)
