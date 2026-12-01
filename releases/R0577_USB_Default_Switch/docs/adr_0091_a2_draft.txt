@@ -3,7 +3,9 @@ AMENDMENT A2 (R0577) to ADR-0091 - the drives' computed default loses its last d
 
 Status: PROPOSED, draft 2 (2026-12-01), the answer to the blind Gate 2 attempt 1 (docs/gate2/response_1.md, C-2 (c)), for a narrow re-check and his ratification. "SPEC" = releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 2.
 Draft 2 changes A2.2 (the comment at :353), A2.3 (rewritten: draft 1 said A1.3 was untouched, which is false), AMENDS and CONSEQUENCES; draft 1 is in the git history (b588e276).
-Draft 2a (2026-12-01, after the narrow re-review 2, C2-3; docs/gate2/response_2.md): A2.3's new label, A2.2's comment and the option's description, CONSEQUENCES.
+Draft 2a (2026-12-01, after the narrow re-review 2, C2-3; docs/gate2/response_2.md): A2.3's new label (with the :353 comment and the option's description at :361, both inside A2.3), CONSEQUENCES. (Draft 2b, N3-6: draft 2a's header
+said "A2.2's comment"; A2.2 was not changed in 2a.)
+Draft 2b (2026-12-01, after the narrow re-review 3, N3-5, N3-6; docs/gate2/response_3.md): A2.3 says what the SOURCE says (no "base", no "B"), CONSEQUENCES' last sentence.
 Letter: A2 follows A1 (R0572), the last amendment of docs/adr/0091-external-drives-profile.md (the heading at line 200). Date: 2026-12-01. Release: R0577.
 Model: draft 1 Sonnet 5.5, draft 2 Opus 5.5 (the Gate 2 author). No deviation. His decisions: his "a" of 2026-11-28 (the shipped image switches to USB), R0573's D2 a ("rinvio a P6": the pair is planned and read by P6).
 
@@ -18,8 +20,9 @@ A2.3 A1.3's IDENTITY STATEMENT IS AMENDED (draft 2, C-2 (c)). A1.3 says, and the
      flag, -DAMINDS_EXT_DRIVES=OFF). On a post-P6 tree that spelling builds a drive-less USB image: AMINDS_EXT_DRIVES is not a term of ADR-0090 A6's predicate S (a feature option of the shipped configuration, SPEC DS-3.2, DS-3.9), so the
      shipped image's other delta, the USB host, stays [PROBE response_1: `-DAMINDS_EXT_DRIVES=OFF` configures `R0568 usb host: ON`, `R0572 ext drives: OFF` on the draft-1 tree]. A1.3 then reads: "-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF
      is the base's drive-less UART image, byte for byte (T-ID: == B's -DAMINDS_EXT_DRIVES=OFF); the literal identity with kernel8-r0569-shipped.img ended at R0575 (ADR-0086 A5.8)" (draft 2a, C2-3: draft 2 called it "R0569's image",
-     which has been false since R0575: ADR-0086 A5.8, docs/adr/0086-disk-menu.md:256 and :1012, "from R0575 an EXT=OFF build carries the frame and 78 columns"; R0575 gate5_freeze.txt:42-43), and the comment at :353 and the option's
-     description at :361 ("OFF = today's image byte for byte") say the same. The frozen proof script (build_shipped_r0572_off.sh) archives its own pinned commit and is not
+     which has been false since R0575: ADR-0086 A5.8, docs/adr/0086-disk-menu.md:256 and :1012, "from R0575 an EXT=OFF build carries the frame and 78 columns"; R0575 gate5_freeze.txt:42-43), The SOURCE says less, in words that survive the
+     freeze (draft 2b, N3-5): the comment at :353, "-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF is the UART image without the drives (ADR-0091 A2.3)"; the option's description at :361 ("OFF = today's image byte for byte"), "OFF = the
+     image without the drives (with -DAMINDS_USB_HOST=OFF, the UART one: ADR-0091 A2.3)". "The base" here is R0577's: main 68bfb0a5, or the Gate 3 rebase named in R0577's gate3_record. The frozen proof script (build_shipped_r0572_off.sh) archives its own pinned commit and is not
      edited. Draft 1's "A1.3 is untouched" was wrong. The shipped configuration's identity moves with ADR-0090 A6.1.
 A2.4 R-XD-USBXD: planned by this release and read by the sitting's boot 1 (the pair: Spooky Town with DF1 present, the F12 menu's DF1 tab, a swap into DF1 by the USB keyboard); closes with ADR-0086 A6's reading.
 
@@ -27,5 +30,6 @@ AMENDS: A1.2 (the term; "until an image carrying both is planned"); A1.3's ident
 terms and DF2's two rows `usb-host` and `xd-with-usb-host`; DF3, the banner-order rule, passes unchanged: SPEC 7 item 3).
 ALTERNATIVES: keep the term and make the shipped image drive-less (rejected: it removes a shipped feature on his word of R0572's freeze); keep R0572-1 with a new exemption (rejected: no image remains that it protects).
 CONSEQUENCES: every typed -DAMINDS_USB_HOST=ON now also carries the drives; the research recipes of R0573-R0576 that meant "no drives" type -DAMINDS_EXT_DRIVES=OFF (SPEC DS-3.5); a recipe that means the drive-less UART image types
--DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF (A2.3); R0569's file itself is not rebuilt by any current tree (ADR-0086 A5.8): the rollback is the file. QUESTIONS FOR FRANCESCO: none.
-REVISION LOG: draft 1, 2026-12-01 (Gate 1). Draft 2, 2026-12-01 (Gate 2 attempt 1, C-2 (c), C-4): A2.2's comment, A2.3 rewritten, AMENDS, CONSEQUENCES. Draft 2a, 2026-12-01 (narrow re-review 2, C2-3): A2.3's label.
+-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF (A2.3); R0569's file itself is not rebuilt by any current tree (ADR-0086 A5.8): a reader who needs R0569's image uses the delivered file (draft 2b, N3-6: draft 2a said "the rollback is the file"; R0577's rollback is kernel8-r0575-shipped,
+then kernel8-r0572-shipped). QUESTIONS FOR FRANCESCO: none.
+REVISION LOG: draft 1, 2026-12-01 (Gate 1). Draft 2, 2026-12-01 (Gate 2 attempt 1, C-2 (c), C-4): A2.2's comment, A2.3 rewritten, AMENDS, CONSEQUENCES. Draft 2a, 2026-12-01 (narrow re-review 2, C2-3): A2.3's label. Draft 2b, 2026-12-01 (narrow re-review 3, N3-5, N3-6): A2.3's source wording, the header, CONSEQUENCES.
