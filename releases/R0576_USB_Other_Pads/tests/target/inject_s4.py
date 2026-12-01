@@ -165,7 +165,34 @@ def timeline4(opt):
                   (r - 0.1, "[USBH] port t=%d hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #122" % int((r - 0.1) * 1000))]
         m.add(u, "c", kb_unmount=1, kb_fr=1)
         m.add(u, "set", present=False)
-        if opt.get("recv_drop"):
+        if opt.get("recv_e18"):
+            # blind_review_s4b F2: the receiver STAYS on the bus; its keyboard's SET_PROTOCOL(boot) STALLs at E18 (usb_enum.c:1578-1583: hid if=0 rd=skip and note what=kbdproto,
+            # kb prot_stall and skip counted, the keyboard not mounted); if1 and if2 are asked and walked as always
+            rs = int(r * 1000)
+            rl = recv_lines(rs, 2)
+            k = [i for i, x in enumerate(rl) if x.startswith("[USBH] dev ")][0]
+            rl = rl[:k] + ["[USBH] hid t=%d slot=2 if=0 rd=skip #130" % (rs + 2), "[USBH] note t=%d what=kbdproto n=0 #131" % (rs + 2)] + rl[k:]
+            lines += [(r, x) for x in rl]
+            m.add(r + 0.3, "c", kb_prot_stall=1, kb_skip=1, pd_other=2)
+            px.add(r, walk=2, notjoy=2, dtmax=162)
+        elif opt.get("recv_drop2"):
+            # blind_review_s4b F5: the receiver answers if1 (LEN, dump, PADCLS: one walk) and leaves during if2's request (rd=dropped; the enumeration abandoned, "gone"); before it comes
+            # back, ANOTHER device (a two-interface vendor-class device, no HID interface) is enumerated into the freed slot 2; the receiver returns into slot 4, unasked (rd=skip)
+            rs = int(r * 1000)
+            rl = recv_lines(rs, 2)
+            lines += [(r, x) for x in rl if x.startswith("[USBH] hid t=%d slot=2 if=0 " % rs) or " if=1 " in x and x.startswith(("[USBH] hid", "[USBH] rdesc", "[USBH] padcls"))]
+            lines += [(r, "[USBH] hid t=%d slot=2 if=2 rd=dropped cc=4 #124" % (rs + 2)), (r, "[USBH] port t=%d hub=0.3 ev=disconnect speed=- st=0x0100 ch=0x0001 #125" % (rs + 2)),
+                      (r, "[USBH] gone t=%d slot=2 reason=detach xfer=0 #126" % (rs + 3)),
+                      (r + 0.5, "[USBH] port t=%d hub=0.4 ev=connect speed=- st=0x0101 ch=0x0001 #140" % (rs + 500)),
+                      (r + 0.6, "[USBH] dev t=%d slot=2 id=6 addr=6 speed=hs root=1 route=0x00004 parent=0.4 vid=0x1209 pid=0x0002 bcd=0x0100 cls=0/0/0 mps0=64 cfg=1 len=46 #141" % (rs + 600)),
+                      (r + 0.6, "[USBH] if t=%d slot=2 if=0 cls=255/0/0 ep=0x81 mps=512 bint=0 ival=0 ring=A ce=1 #142" % (rs + 600)),
+                      (r + 0.6, "[USBH] if t=%d slot=2 if=1 cls=255/0/0 ep=0x82 mps=512 bint=0 ival=0 ring=B ce=1 #143" % (rs + 600)),
+                      (r + 1.0, "[USBH] port t=%d hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #127" % (rs + 1000))]
+            lines += [(r + 1.3, "[USBH] hid t=%d slot=4 if=%d rd=skip #%d" % (rs + 1300, k, 128 + k)) for k in range(3)]
+            lines += [(r + 1.3, x.replace("t=%d slot=2 " % (rs + 2), "t=%d slot=4 " % (rs + 1302), 1)) for x in recv_lines(rs, 2)[-4:]]
+            m.add(r + 1.6, "c", pd_other=2)
+            px.add(r, walk=1, notjoy=1, dtmax=162)
+        elif opt.get("recv_drop"):
             # blind_review_s4 MINOR-1: the receiver leaves the bus DURING its if1 descriptor request (rd=dropped, usb_enum.c:1488-1493: the enumeration abandoned, the vid:pid on the
             # learned list), comes back and is enumerated WITHOUT any request: every HID interface rd=skip (usb_enum.c:1098-1101), the keyboard not mounted (:1120); no walk, no PADCLS
             rs = int(r * 1000)
@@ -478,6 +505,36 @@ def cases():
     # ---- MINOR-5: UART noise holding a byte str.splitlines() splits on (\x0b \x0c \x1c-\x1e \x85) must not shift the reader's line numbers
     case("NOISE", "a line of UART noise with 40 of \\x0c, \\x1c and \\x85 before the receiver's first dump: PASS (one numbering of the lines)",
          lambda: (good4(edit=lambda L: L[:12] + ["[R0479] x " + "\x0c\x1c\x85" * 40] + L[12:]), Q()), st="PASS", rows=["expected px_walk 4"])
+    # ---- blind_review_s4b (2026-12-01). F1: LOG-NOT-DRAINED holds an instance of DUMP, PADCLS-COUNT, PX-WALK or PX-VERDICTS only when its SHAPE fits undrained records; a defect on an
+    # undrained log (it ends at 230, step f's tail still queued) is still a FAIL, reported first (N-5)
+    def dup_cold_padcls(L):
+        k = [i for i, l in enumerate(L) if l.startswith("[USBH] padcls t=766 slot=2 if=2 ")][0]
+        return L[:k + 1] + [L[k]] + L[k + 1:]
+    cold_sum = sum(bytes.fromhex(R4.RECV_HEX[1]))
+    bad_cold_sum = lambda L: [l.replace("[USBH] hid t=766 slot=2 if=1 rdlen=177 rdsum=0x%08x" % cold_sum, "[USBH] hid t=766 slot=2 if=1 rdlen=177 rdsum=0x%08x" % (cold_sum + 1)) for l in L]
+    def cold_chunk_missing(L):
+        k = [i for i, l in enumerate(L) if l.startswith("[USBH] rdesc t=766 slot=2 if=1 off=80 ")][0]
+        return L[:k] + L[k + 1:]
+    case("F1", "NOT drained (ends at 230) AND a duplicated cold PADCLS record (more PADCLS records than LEN records: no drain can do that): FAIL PADCLS-COUNT, not held",
+         lambda: (good4(drain=1, end=230, epst=EP, edit=dup_cold_padcls), Q()), st="FAIL", causes={"PADCLS-COUNT", "PX-VERDICTS"})
+    case("F1", "NOT drained AND the COLD dump's rdsum off by one (a whole dump that later records follow: no drain can do that): FAIL DUMP, not held",
+         lambda: (good4(drain=1, end=230, epst=EP, edit=bad_cold_sum), Q()), st="FAIL", causes={"DUMP"})
+    case("F1", "NOT drained AND the COLD dump short by one record (later records follow it): FAIL DUMP and RECV-IDENTITY, not held",
+         lambda: (good4(drain=1, end=230, epst=EP, edit=cold_chunk_missing), Q()), st="FAIL", causes={"DUMP", "RECV-IDENTITY"})
+    case("F1", "NOT drained AND px_walk (and px_notjoy) one BELOW the printed LEN records (the snapshot behind beyond the late window: no drain can do that): FAIL PX-WALK and PX-VERDICTS, not held",
+         lambda: (good4(drain=1, end=230, epst=EP, px_adj=[(0.8, {"walk": -1, "notjoy": -1})]), Q()), st="FAIL", causes={"PX-WALK", "PX-VERDICTS"})
+    case("F1", "NOT drained AND a walk counted on the wrong verdict (px_drv 1, px_notjoy 1 less: one bucket BELOW its records): FAIL PX-VERDICTS, not held",
+         lambda: (good4(drain=1, end=230, epst=EP, px_adj=[(0.8, {"drv": 1, "notjoy": -1})]), Q()), st="FAIL", causes={"PX-VERDICTS"})
+    # ---- F2: an rd=skip at E18 (the keyboard's SET_PROTOCOL STALLed, note what=kbdproto) is not a drop: the receiver never left the bus
+    case("F2", "step f: the receiver's keyboard SET_PROTOCOL STALLs at E18 (hid if=0 rd=skip, note kbdproto; the keyboard not mounted), his q9 no: FAIL, not INVALID RECV-DROPPED "
+         "(R0574's NOT-PRESENT comes first, reported with his answer's row)", lambda: (good4(recv_e18=1), Q(q9="no")), st="FAIL", causes={"NOT-PRESENT"})
+    case("F2", "the same as an edit of the good log (the counters as if the keyboard mounted), his q9 no: FAIL ANSWER-RICEVITORE",
+         lambda: (good4(edit=lambda L: [x for l in L for x in ((["[USBH] hid t=208002 slot=2 if=0 rd=skip #130", "[USBH] note t=208002 what=kbdproto n=0 #131"] if l.startswith("[USBH] dev t=208002 slot=2 ") else []) + [l])]), Q(q9="no")),
+         st="FAIL", cause="ANSWER-RICEVITORE")
+    # ---- F5: the forward search for a LEN record's device stops at its slot's next gone record
+    case("F5", "the receiver drops at if2 after if1's LEN, dump and PADCLS; another (vendor-class) device takes slot 2 before the receiver returns in slot 4: if1's LEN record stays the "
+         "receiver's (expected px_walk 3: two cold, one at step f), INVALID RECV-DROPPED, no PADCLS-COUNT or PX-WALK", lambda: (good4(recv_drop2=1), Q(q9="no")), st="INVALID", cause="RECV-DROPPED",
+         rows=["expected px_walk 3"])
     return C
 
 
