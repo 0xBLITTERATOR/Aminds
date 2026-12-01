@@ -198,3 +198,11 @@ coordinating session's. Written as .txt. Paths relative to releases/R0576_USB_Ot
     MINOR-1 (INVALID RECV-DROPPED), MINOR-2 (by BLOCKER-2), MINOR-3 (rule L's ratio in the sheet and the note), MINOR-4, MINOR-5, MINOR-7 fixed; MINOR-6 by the sheet and the OP-18.3 note
     (step a by the log; SW_STATE judged by q7 only; a skipped step told by him, INVALID, repeated once). The full verify was NOT re-run: no code under src/, include/, tools/ or firmware/,
     no CMakeLists and no image byte changed; the reader's own verify commands were run. The reviewer's logs derived from the real R0574 log were read in the session's scratchpad only, never copied.
+  BLIND_REVIEW_S4B (2026-12-01; docs/gate3/blind_review_s4b.md, a second narrow blind review of the fix; no BLOCKER; host only, src/ and the image UNCHANGED):
+    4660652d the review recorded as written; e40732d6 the injections FIRST (F1 one per held row on an undrained log, F2, F5) and their failing run (8 of 8 wrong:
+    docs/gate3/base_fail/s4b_review_injections_before.txt); f7088a91 the reader fixed, s4_injections.txt regenerated (inject_s4 93 of 93; R0574's boot-1 injections 106 ok, 62 skipped, 0 wrong;
+    inject_s3b 171 of 171; read_s3b.py --selftest exit 0; rdesc_check.py --selftest OK; ctest -R r0576_reader 3 of 3 in r0576-hb); daf96122 the dated notes (OP-11.5, OP-18.3) and the run
+    sheet; this line: the next commit. Dispositions: F1 MAJOR fixed (the drain's FAILs held per instance by their undrained shape); F2 fixed (RECV-DROPPED on the receiver's rd=dropped only);
+    F3, F4 fixed in the sheet; F5 fixed (the gone bound, also for a PADCLS record's enumeration and mps); F6.2 and F6.3 fixed; F6.1 LEFT: a cut fragment that may still become epst or another
+    record counts as a record, the conservative side (a repeat, about 1e-4 per sitting) rather than missing a cut record. The first reviewer's scratch logs read as before (r0576_s4_f and the
+    three base logs PASS; de_4, de_5 INVALID LOG-NOT-DRAINED; v_stepf_slot4, v3 PASS). The full verify was NOT re-run (no code, CMakeLists or image byte changed).
