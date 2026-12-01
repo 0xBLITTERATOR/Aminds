@@ -1,7 +1,9 @@
 R0576 Gate 3 - T-READER: the sitting reader read_s4.py, its injections and the reader against the real printer (2026-12-01; specs/usb_other_pads.md OP-15.1, OP-18.4, AT-5)
 ================================================================================================================================================
-REGENERATED 2026-12-01 after blind_review_s4 (docs/gate3/blind_review_s4.md): the reader's fix (LOG-NOT-DRAINED, the cut last line, the forward attribution of a LEN record, RECV-DROPPED, one
-numbering of the lines, pred_line's app without usage) and 26 new injections; the same injections on the reader BEFORE its fix: docs/gate3/base_fail/s4_review_injections_before.txt.
+REGENERATED 2026-12-01 after blind_review_s4 (docs/gate3/blind_review_s4.md) AND blind_review_s4b (docs/gate3/blind_review_s4b.md): the reader's fixes (LOG-NOT-DRAINED, held per
+instance by its undrained shape; the cut last line; the forward attribution of a LEN record, bounded by the slot's gone record; RECV-DROPPED on the receiver's rd=dropped only; one
+numbering of the lines; pred_line's app without usage) and 34 new injections; the same injections on the reader BEFORE each fix: docs/gate3/base_fail/s4_review_injections_before.txt,
+docs/gate3/base_fail/s4b_review_injections_before.txt.
 Run on this host from the worktree (src/ unchanged since the image's build commit ba0ae569; only the reader, its injections, the run sheet and the specification's dated notes changed).
 TMPDIR=/home/francesco/aminds-build/tmp. No board, no capture of R0576 exists. Every log below is synthetic (inject_s4.good4).
 
@@ -88,6 +90,14 @@ SLOT           the same with the real drain, two minutes after step f: PASS     
 RECV-DROPPED   the receiver dropped during GET_DESCRIPTOR at step f and came back unasked (rd=skip; the keyboard not mounted, his q9 no): INVALID RECV-DROPPED, repea INVALID RECV-DROPPED                                 INVALID RECV-DROPPED                                 ok
 RECV-DROPPED   the same AND px_or above pd_chg: FAIL IPX4 first (N-5's order)                                                                                         FAIL IPX4                                            FAIL IPX4                                            ok
 NOISE          a line of UART noise with 40 of \x0c, \x1c and \x85 before the receiver's first dump: PASS (one numbering of the lines)                                PASS                                                 PASS                                                 ok
+F1             NOT drained (ends at 230) AND a duplicated cold PADCLS record (more PADCLS records than LEN records: no drain can do that): FAIL PADCLS-COUNT, not hel FAIL PADCLS-COUNT,PX-VERDICTS                        FAIL PADCLS-COUNT,PX-VERDICTS                        ok
+F1             NOT drained AND the COLD dump's rdsum off by one (a whole dump that later records follow: no drain can do that): FAIL DUMP, not held                   FAIL DUMP                                            FAIL DUMP                                            ok
+F1             NOT drained AND the COLD dump short by one record (later records follow it): FAIL DUMP and RECV-IDENTITY, not held                                     FAIL DUMP,RECV-IDENTITY                              FAIL DUMP,RECV-IDENTITY                              ok
+F1             NOT drained AND px_walk (and px_notjoy) one BELOW the printed LEN records (the snapshot behind beyond the late window: no drain can do that): FAIL PX- FAIL PX-VERDICTS,PX-WALK                             FAIL PX-VERDICTS,PX-WALK                             ok
+F1             NOT drained AND a walk counted on the wrong verdict (px_drv 1, px_notjoy 1 less: one bucket BELOW its records): FAIL PX-VERDICTS, not held             FAIL PX-VERDICTS                                     FAIL PX-VERDICTS                                     ok
+F2             step f: the receiver's keyboard SET_PROTOCOL STALLs at E18 (hid if=0 rd=skip, note kbdproto; the keyboard not mounted), his q9 no: FAIL, not INVALID R FAIL NOT-PRESENT                                     FAIL NOT-PRESENT                                     ok
+F2             the same as an edit of the good log (the counters as if the keyboard mounted), his q9 no: FAIL ANSWER-RICEVITORE                                       FAIL ANSWER-RICEVITORE                               FAIL ANSWER-RICEVITORE                               ok
+F5             the receiver drops at if2 after if1's LEN, dump and PADCLS; another (vendor-class) device takes slot 2 before the receiver returns in slot 4: if1's LE INVALID RECV-DROPPED                                 INVALID RECV-DROPPED                                 ok
 T-READER       200 random good logs (random lags, pre-init stall, floor rate, resets): none may be other than PASS                                                    all PASS                                             all PASS                                             ok
 NA             check_answers: no question accepts na; a missing answer is a usage error                                                                               na rejected                                          ok                                                   ok
 PRED-NONE      pred_line on a prediction whose application collection has no usage (app=(1, None)): the line prints app=1:- as rdesc_check.pad_line does              app=1:-                                              ok                                                   ok
@@ -282,7 +292,7 @@ ACCOUNTING of FPA-FPR (OP-18.4): injected in a log (9): FPB FPD FPE FPH FPI FPJ 
   test-borne (8; FPB and FPD also have their log row injected): FPB FPC FPD FPN FPO FPP FPQ FPR
   every FP accounted for: yes
 R0574's boot-1 injections through read_s4.py: 106 classified as R0574 declared, 62 skipped (a step or question R0576's sheet does not have), 0 wrong
-inject_s4: 85 injections, 85 classified as declared, 0 wrong
+inject_s4: 93 injections, 93 classified as declared, 0 wrong
 (exit 0)
 
 2. R0574's OWN injections re-run unchanged through R0574's reader (read_s3b.py, which read_s4.py reuses as a private module instance):
@@ -296,7 +306,7 @@ inject_s4: 85 injections, 85 classified as declared, 0 wrong
 
 3. read_s4.py --selftest (inject_s4.py --quick: 30 random good logs instead of 200):
    R0574's boot-1 injections through read_s4.py: 106 classified as R0574 declared, 62 skipped (a step or question R0576's sheet does not have), 0 wrong
-   inject_s4: 85 injections, 85 classified as declared, 0 wrong
+   inject_s4: 93 injections, 93 classified as declared, 0 wrong
    (exit 0)
 
 4. The reader against the REAL printer (python3 -I -B releases/R0576_USB_Other_Pads/tests/host/check_reader_fmt_pad.py <r0576_test_pad_fmt> releases/R0576_USB_Other_Pads/tests/target; the
@@ -348,7 +358,7 @@ inject_s4: 85 injections, 85 classified as declared, 0 wrong
      INVALID (two banners, wrong or late capture, wrong image or sha, no USB boot line, the joystick not plugged before power (q1 or the log), the title did not start (q5), a swap
               missing or no reset after it, step e or f not in the log, a status line missing or ratio 0 on a non-first line, the log ended before core 0 printed every record (LOG-NOT-DRAINED),
               the receiver dropped during its descriptor request (RECV-DROPPED)) ... NOT a reading: repeated ONCE; a FAIL in the log is reported first, except the FAILs printed
-              NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
+              NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS, each only in the shape undrained records make; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
      rule L before the menu: lead_min_us >= -5,000 us, ratio = 100, throttled 0 in every window (R0574's rule as written) ......... else FAIL RULE-L
      a no of his (q2-q4, q6-q9) with a healthy log ................................................ FAIL (q5 no is INVALID, q1 no is INVALID)
      INFORMATION, never a FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes, a last line cut by the power-off (dropped)

@@ -48,13 +48,20 @@ BLIND_REVIEW_S4 (2026-12-01; docs/gate3/blind_review_s4.md; decided before the s
   after the first printed nothing: core 3's ring was empty; the second line shows that drain finished before the log ended). epst records are never "the last record": core 3 takes the epst
   snapshots on its own clock, at 60 s, 120 s, ... 600 s (usb_worker.c:254-256, USBH_EPST_S and USBH_EPST_N, usb_host.h:337-338), whatever the sitting does; but an epst record between the two
   lines spoils that pair (a drain that printed something was not shown empty). A dropped cut last line that begins as a ring record other than epst is a record printed after the last
-  status line: not idle. Not idle -> INVALID LOG-NOT-DRAINED (repeated once; the run sheet's two untouched minutes after step f make it idle). It takes precedence over EXACTLY the FAILs that
-  undrained records cause, DUMP, PADCLS-COUNT, PX-WALK and PX-VERDICTS (printed "NOT-JUDGED <row> (LOG-NOT-DRAINED)"), and over INVALID RECV-NOT-REPLUGGED; every other FAIL is reported
-  before it (N-5). The one residual: an empty drain can also be a drain that found less than 1,024 bytes free in the UART's 4,096-byte ring (usb_boot.c:1527, uart0.c:113); its records then
+  status line: not idle. Not idle -> INVALID LOG-NOT-DRAINED (repeated once; the run sheet's two untouched minutes after step f make it idle). It takes precedence over INVALID
+  RECV-NOT-REPLUGGED and over EXACTLY the FAIL INSTANCES whose shape undrained records can make (blind_review_s4b F1; the ring is FIFO and a drain prints a prefix of it), printed
+  "NOT-JUDGED <row> (LOG-NOT-DRAINED)": PADCLS-COUNT only with FEWER PADCLS records than LEN records, every unmatched LEN record after the last PADCLS record; PX-WALK only with px_walk
+  ABOVE the printed LEN records; PX-VERDICTS only when every verdict count in error is ABOVE its printed PADCLS records; DUMP only for a SHORT dump that is a whole prefix and that no record
+  but an epst follows. Every other instance of these rows, and every other FAIL, is reported before it (N-5). The one residual: an empty drain can also be a drain that found less than 1,024 bytes free in the UART's 4,096-byte ring (usb_boot.c:1527, uart0.c:113); its records then
   print after the next status line, so only a log that ends exactly there could hide them.
   RECV-DROPPED (MINOR-1): the receiver left the bus during a descriptor request (rd=dropped; its vid:pid joins the learned list, so its later enumerations are rd=skip and its keyboard is not
-  mounted: usb_enum.c:1488-1493, :1098-1101, :1120): a plug event, not a reading of step f. INVALID RECV-DROPPED (repeated once; a second time the coordinator stops and asks him), which takes
+  mounted: usb_enum.c:1488-1493, :1098-1101, :1120): a plug event, not a reading of step f. THE TRIGGER (blind_review_s4b F2) is an rd=dropped record of the receiver (the last port connect
+  before it on a port the receiver is attached to, or the slot's previous device the receiver); an rd=skip alone never fires it (E18's SET_PROTOCOL STALL prints rd=skip and note kbdproto
+  with the receiver on the bus, usb_enum.c:1578-1583). INVALID RECV-DROPPED (repeated once; a second time the coordinator stops and asks him), which takes
   precedence over its two consequences, RECV-RECORDS and R0574's NOT-PRESENT (printed NOT-JUDGED); every other FAIL first.
+  A LEN or PADCLS record's enumeration (blind_review_s4b F5): its dev and if records are searched forward only up to the slot's next gone record (an abandoned enumeration ends there).
+  The cut line (F6): a fragment that may still become epst or another record ('[U' .. '[USBH] e') counts as a record (conservative: a repeat, about 1e-4 per sitting); a lone '[' does not;
+  nothing left after the last '\n' once '\r' is deleted is no cut line.
   One numbering of the lines (MINOR-5): the text given to rdesc_check.parse_log has the characters str.splitlines() splits on and split("\n") does not replaced by '?'.
 
 Exit: 0 PASS, 1 FAIL, 2 the log unreadable, 3 INVALID, 4 a usage error. ORDER of the verdict (R0574's, kept): (1) INVALID of the capture itself (two banners, late capture, wrong image, no USB boot
@@ -119,7 +126,7 @@ R.identities = _identities_r0576
 # interface was enumerated twice, and a false FAIL for R0576's, where the receiver is replugged (24 records for one 177-byte descriptor). The rule's meaning is kept PER DUMP: each run of records
 # that starts at off=0 is one dump and is checked by R0574's own function against the HID LEN record of the same (slot, if) printed before it.
 _orig_check_dump = R.check_dump
-_CUR = {"L": []}
+_CUR = {"L": [], "dump_drain": set()}
 
 
 def _check_dump_per_dump(rec):
@@ -140,7 +147,14 @@ def _check_dump_per_dump(rec):
         for run in runs:
             before = [x for x in lens.get(key, []) if x[0] < run[0][3]]
             hl = {key: (before[-1][1], before[-1][2], before[-1][0])} if before else {}
-            bad += _orig_check_dump({"rdesc": {key: run}, "hidlen": hl})
+            b = _orig_check_dump({"rdesc": {key: run}, "hidlen": hl})
+            # blind_review_s4b F1: the only dump defect undrained records can make is a SHORT dump that is a whole prefix (offsets 0, 16, ...) and that no record but an epst follows
+            # (the ring is FIFO: a later record printed means this dump's records were all printed); only such an instance may be held by LOG-NOT-DRAINED
+            ln, want = run[0][1], (min(run[0][1], 256) + 15) // 16
+            if b and len(run) < want and all(c[0] == 16 * k and c[1] == ln for k, c in enumerate(run)) and \
+                    not any(RING.match(l) and not l.startswith("[USBH] epst ") for l in L[run[-1][3] + 1:]):
+                _CUR["dump_drain"].update(b)
+            bad += b
     return bad
 
 
@@ -157,7 +171,7 @@ def _lines_of_r0576(path):
     L = _orig_lines_of(path)                    # raises Unreadable for an unreadable or empty file, exactly as R0574's
     raw = open(path, "rb").read().replace(b"\0", b"")
     _CUR["cut"] = None
-    if not raw.endswith(b"\n"):
+    if not raw.endswith(b"\n") and L[-1] != "":         # blind_review_s4b F6.3: nothing left after the last '\n' once '\r' is deleted (a '\n\r' capture) is no cut line
         frag = L[-1]
         _CUR["cut"] = frag
         L = L[:-1] + [""]                       # the shape of a whole capture: a final empty element after the last '\n'
@@ -235,15 +249,12 @@ REC_DEV_ANY = re.compile(r"\[USBH\] dev t=(\d+) slot=(\d+) .*vid=0x([0-9a-f]+) p
 REC_IF_ANY = re.compile(r"\[USBH\] if t=(\d+) slot=(\d+) if=(\d+) cls=(\d+)/(\d+)/(\d+) ep=0x([0-9a-f]+) mps=(\d+)")
 
 
-def expected_walk(L, text):
-    """the expected px_walk (OP-11.5), per LEN record: -> list of the counted LEN records' (log line, slot, if).
-    ATTRIBUTION (blind_review_s4 MAJOR-1, the dated note on OP-11.5): the board prints an enumeration's hid LEN record, its rdesc dump and its PADCLS record at E15 and the dev and if
-    records of the SAME enumeration only after them (usb_enum.c:1521, :1038, :1072 before :572, :581; logs/r0574_s3b_f.log:193-216). Each LEN record is therefore attributed to the FIRST
-    dev record of its slot and the FIRST if record of its (slot, if) AFTER its own log line, as padcls_rows attributes a PADCLS record to its enumeration; the last ones before it are
-    used only when none follows (an enumeration abandoned after its LEN record, or a log cut there). rdesc_check.parse_log attributes backward (the device in force at the LEN line, the
-    previous occupant of the slot): its LEN list and line numbers are reused here, its attribution is not (its own callers are unchanged)."""
-    hid = RC.parse_log(text)[1]
-    devs, ifs = {}, {}
+REC_GONE_ANY = re.compile(r"^\[USBH\] gone t=\d+ slot=(\d+) ")
+
+
+def slot_index(L):
+    """-> (devs {slot: [(line, (vid, pid))]}, ifs {(slot, if): [(line, ((c, s, p), mps))]}, gones {slot: [line]})"""
+    devs, ifs, gones = {}, {}, {}
     for i, l in enumerate(L):
         m = REC_DEV_ANY.search(l)
         if m:
@@ -251,16 +262,37 @@ def expected_walk(L, text):
             continue
         m = REC_IF_ANY.search(l)
         if m:
-            ifs.setdefault((int(m.group(2)), int(m.group(3))), []).append((i, (int(m.group(4)), int(m.group(5)), int(m.group(6)))))
+            ifs.setdefault((int(m.group(2)), int(m.group(3))), []).append((i, ((int(m.group(4)), int(m.group(5)), int(m.group(6))), int(m.group(8)))))
+            continue
+        m = REC_GONE_ANY.match(l)
+        if m:
+            gones.setdefault(int(m.group(1)), []).append(i)
+    return devs, ifs, gones
 
-    def near(lst, ln):
-        after = [x for x in lst if x[0] > ln]
-        before = [x for x in lst if x[0] < ln]
-        return after[0][1] if after else (before[-1][1] if before else None)
+
+def near(lst, ln, gone):
+    """the record of `lst` that belongs to the enumeration printed at line ln: the first one AFTER ln and BEFORE the slot's next gone record (blind_review_s4b F5: an enumeration
+    abandoned after ln ends at its gone record, and the slot's next occupant is another device), else the last one before ln, else None"""
+    stop = min([g for g in gone if g > ln], default=10 ** 9)
+    after = [x for x in lst if ln < x[0] < stop]
+    before = [x for x in lst if x[0] < ln]
+    return after[0][1] if after else (before[-1][1] if before else None)
+
+
+def expected_walk(L, text):
+    """the expected px_walk (OP-11.5), per LEN record: -> list of the counted LEN records' (log line, slot, if).
+    ATTRIBUTION (blind_review_s4 MAJOR-1, the dated note on OP-11.5): the board prints an enumeration's hid LEN record, its rdesc dump and its PADCLS record at E15 and the dev and if
+    records of the SAME enumeration only after them (usb_enum.c:1521, :1038, :1072 before :572, :581; logs/r0574_s3b_f.log:193-216). Each LEN record is therefore attributed to the FIRST
+    dev record of its slot and the FIRST if record of its (slot, if) AFTER its own log line and BEFORE the slot's next gone record (blind_review_s4b F5), as padcls_rows attributes a
+    PADCLS record to its enumeration; the last ones before it are used only when none follows (an enumeration abandoned after its LEN record, or a log cut there). rdesc_check.parse_log attributes backward (the device in force at the LEN line, the
+    previous occupant of the slot): its LEN list and line numbers are reused here, its attribution is not (its own callers are unchanged)."""
+    hid = RC.parse_log(text)[1]
+    devs, ifs, gones = slot_index(L)
     out = []
     for k, recs in hid.items():
         for (ln, _, _, _) in recs:
-            if near(ifs.get(k, []), ln) == (3, 0, 0) and near(devs.get(k[0], []), ln) != RC.NAMED:
+            ifr = near(ifs.get(k, []), ln, gones.get(k[0], []))
+            if ifr is not None and ifr[0] == (3, 0, 0) and near(devs.get(k[0], []), ln, gones.get(k[0], [])) != RC.NAMED:
                 out.append((ln, k[0], k[1]))
     return sorted(out)
 
@@ -268,7 +300,7 @@ def expected_walk(L, text):
 # ---------------------------------------------------------------- blind_review_s4 BLOCKER-1: the drain idle (decided 2026-12-01, before the sitting; the docstring's LOG-NOT-DRAINED)
 RING_NAMES = ("up", "up2", "psi", "addr", "port", "dev", "if", "hub", "hid", "gone", "err", "note", "dead", "ifx", "epst", "rdesc", "padcls", "unknown")
 RING = re.compile(r"^\[USBH\] (?:%s) t=\d+" % "|".join(RING_NAMES))    # a ring record: usb0_format_rec's names, then " t=" always (usb_boot.c:292-353)
-DRAIN_DEP = ("DUMP", "PADCLS-COUNT", "PX-WALK", "PX-VERDICTS")       # the FAILs undrained records cause; RECV-NOT-REPLUGGED, an INVALID, yields too
+DRAIN_DEP = ("DUMP", "PADCLS-COUNT", "PX-WALK", "PX-VERDICTS")       # the rows undrained records can make FAIL, each held only for an instance of their shape (blind_review_s4b F1)
 
 
 def cut_is_record(cut):
@@ -284,7 +316,8 @@ def cut_is_record(cut):
 
 def drain_idle(L, cut):
     """-> (idle, text). idle iff, after the last ring record that is not an epst record, two status lines follow with NO ring record of any kind between them. `cut` is the dropped
-    unterminated last line: if it begins as a ring record other than epst (or is too short to tell), a record was being printed after the last status line."""
+    unterminated last line: if it begins as a ring record other than epst (from '[U' on; a prefix that may still become epst or another record counts as a record; a lone '[' cannot tell
+    a record from a status line and does not), a record was being printed after the last status line."""
     recs = [i for i, l in enumerate(L) if RING.match(l) and not l.startswith("[USBH] epst ")]
     if cut is not None and cut_is_record(cut):
         return False, "the capture ends inside a record line (%r): core 0 was still printing core 3's records when the log stopped" % cut[:40]
@@ -302,6 +335,7 @@ def padcls_rows(L, text, fails, info):
     """-> (records, receiver enumerations with both lines, driven count)"""
     groups = RC.parse_log(text)[0]
     rec = R.usb_records(L)
+    devs, ifs, gones = slot_index(L)
     recs = []
     for i, l in enumerate(L):
         m = PADCLS.match(l.strip())
@@ -321,7 +355,8 @@ def padcls_rows(L, text, fails, info):
         if r["verdict"] == "driven":
             driven += 1
         g = [x for x in groups if x["key"] == (r["slot"], r["if"]) and x["line"] < r["i"]]
-        enum = next((e for e in rec["enums"] if e["slot"] == r["slot"] and e["i"] > r["i"]), None)
+        stop = min([x for x in gones.get(r["slot"], []) if x > r["i"]], default=10 ** 9)          # blind_review_s4b F5: not past the slot's next gone record
+        enum = next((e for e in rec["enums"] if e["slot"] == r["slot"] and r["i"] < e["i"] < stop), None)
         is_recv = enum is not None and (enum["vid"], enum["pid"]) == RECEIVER
         if not g:
             fails.append(("PADCLS-NO-DUMP", "slot %d if %d: a PADCLS record with no rdesc dump before it (E15's order: the dump, then the call, OP-6.2)" % (r["slot"], r["if"]), None))
@@ -331,7 +366,8 @@ def padcls_rows(L, text, fails, info):
             info.append("INFORMATION: slot %d if %d: the descriptor has %d bytes, more than the dump's %d: its verdict %s is NOT CHECKABLE FROM THE LOG (OP-11.5)" % (r["slot"], r["if"], g["len"], RC.DUMP_MAX, r["verdict"]))
             continue
         d, notes = RC.reassemble(g)
-        mps = g["if"][2] if g["if"] else RC.COPY_MAX
+        ifr = near(ifs.get((r["slot"], r["if"]), []), r["i"], gones.get(r["slot"], []))            # the if record of this enumeration (F5), as expected_walk reads it
+        mps = ifr[1] if ifr else RC.COPY_MAX
         if is_recv:
             recv_enums.setdefault(enum["i"], set()).add(r["if"])
             if r["if"] in RECV_HEX and d.hex() != RECV_HEX[r["if"]]:
@@ -363,6 +399,7 @@ def read_boot4(path, a):
     amap = {"a1": ans.get("q1"), "a2": ans.get("q2"), "a3": ans.get("q3"), "a4": ans.get("q4"), "a10": ans.get("q5"), "a6": ans.get("q6"), "a7": ans.get("q8")}
     a74 = {"name": {1: a.get("name", NAME)}, "df0": a.get("df0"), "wb_disk": a.get("wb_disk"), "game_disk": a.get("game_disk"), "ans": amap, "image_sha": {1: PIN_IMG}}       # a banner that carries a sha must carry the delivered image's
     _CUR["L"] = L
+    _CUR["dump_drain"] = set()                  # filled by the per-dump wrapper: the DUMP texts whose shape undrained records can make (blind_review_s4b F1)
     v, rows, hk74, info = R.read_boot(path, 1, a74)
     r74rows = [(i, r[len("FAIL-ROW "):].split(":", 1)[0], r.split(":", 1)[1].strip() if ":" in r else "") for i, r in enumerate(rows) if r.startswith("FAIL-ROW ")]
     if cut is not None:
@@ -374,6 +411,7 @@ def read_boot4(path, a):
         return v, rows, hk, info
     S = parse_px(R.parse_status(L))
     fails = []                      # (cause, why, premise)
+    drainable = set()               # blind_review_s4b F1: the (cause, why) of the FAIL instances whose SHAPE undrained records can make; only these may be held by LOG-NOT-DRAINED
     # ---- R0576's rows
     nt, tw = torn_rule(S)
     rows.append("TORN %d of %d status lines without the full kb/pt/pd/px snapshot (R-S3B-READER-TORN's rule: <= %d percent, no run of %d, the last line untorn)" % (nt, len(S), int(TORN_FRAC * 100), TORN_RUN))
@@ -392,7 +430,11 @@ def read_boot4(path, a):
     recs, recv_enums, driven = padcls_rows(L, text, fails, info)
     cnt = expected_walk(L, text)
     if len(recs) != len(cnt):
-        fails.append(("PADCLS-COUNT", "%d PADCLS records, %d expected (the hid LEN records of class 3/0/0 interfaces of non-named devices, OP-11.5; FPM)" % (len(recs), len(cnt)), None))
+        f = ("PADCLS-COUNT", "%d PADCLS records, %d expected (the hid LEN records of class 3/0/0 interfaces of non-named devices, OP-11.5; FPM)" % (len(recs), len(cnt)), None)
+        fails.append(f)
+        lastp = max([r["i"] for r in recs], default=-1)
+        if len(recs) < len(cnt) and len(cnt) - len(recs) == sum(1 for (ln, _, _) in cnt if ln > lastp):
+            drainable.add(f[:2])        # FEWER PADCLS records, every unmatched LEN record after the last PADCLS record: the FIFO tail not yet printed
     rows.append("PADCLS %d record(s) (%s); expected px_walk %d" % (len(recs), ", ".join("slot %d if %d %s" % (r["slot"], r["if"], r["verdict"]) for r in recs) or "none", len(cnt)))
     last = full[-1] if full else None
     if last is not None:
@@ -400,16 +442,25 @@ def read_boot4(path, a):
         rows.append("PX  " + " ".join("%s=%d" % (k, x[k]) for k in PXNAMES))
         late = sum(1 for (ln, _, _) in cnt if ln > last["i"])
         if not (len(cnt) - late <= x["walk"] <= len(cnt)):
-            fails.append(("PX-WALK", "px_walk %d on the last snapshot (%s), expected %d (%d LEN record(s) printed after it): FPM" % (x["walk"], last["lbl"], len(cnt), late), None))
+            f = ("PX-WALK", "px_walk %d on the last snapshot (%s), expected %d (%d LEN record(s) printed after it): FPM" % (x["walk"], last["lbl"], len(cnt), late), None)
+            fails.append(f)
+            if x["walk"] > len(cnt):
+                drainable.add(f[:2])    # the snapshot AHEAD of the printed LEN records (a snapshot behind is the late window's, already allowed)
         if x["mount"] - x["unmount"] != 1:
             fails.append(("PX-MOUNT", "px_mount - px_unmount = %d on the last snapshot (the Competition Pro attached at the end: 1)" % (x["mount"] - x["unmount"]), "cold"))
         bucket = lambda v_: {"driven": "drv", "notjoy": "notjoy", "struct": "struct", "poolfull": "full"}.get(v_, "other")
+        pxv = []
         for k_ in ("drv", "notjoy", "struct", "full", "other"):
             n_all = sum(1 for r in recs if bucket(r["verdict"]) == k_)
             n_late = sum(1 for r in recs if bucket(r["verdict"]) == k_ and r["i"] > last["i"])
             if not (n_all - n_late <= x[k_] <= n_all):
-                fails.append(("PX-VERDICTS", "px_%s %d on the last snapshot, but the log's PADCLS records carry %d such verdicts (%d after that line): a record counted on the wrong verdict (FPL)" % (k_, x[k_], n_all, n_late), None))
-                break
+                pxv.append((k_, n_all, n_late))
+        if pxv:
+            k_, n_all, n_late = pxv[0]
+            f = ("PX-VERDICTS", "px_%s %d on the last snapshot, but the log's PADCLS records carry %d such verdicts (%d after that line): a record counted on the wrong verdict (FPL)" % (k_, x[k_], n_all, n_late), None)
+            fails.append(f)
+            if all(x[k] > n for k, n, _ in pxv):
+                drainable.add(f[:2])    # EVERY bucket in error is AHEAD of its printed PADCLS records
         if x["rid"] > 0 and driven == 0:
             fails.append(("PX-RID", "px_rid %d > 0 with no interface driven (a report of a foreign ID reached a pad pipe: FPB)" % x["rid"], None))
         if d["lost"] > 0:
@@ -430,9 +481,22 @@ def read_boot4(path, a):
             fails.append(("RECV-RECORDS", "the receiver enumerated %d times but only %d enumeration(s) carry both PADCLS records of if1 and if2 (HP7)" % (len(recv), len(both)), None))
     # blind_review_s4 MINOR-1: the receiver left the bus during its descriptor request (rd=dropped; its vid:pid joins the learned list, so every later enumeration of it is
     # rd=skip and its keyboard is not mounted: usb_enum.c:1488-1493, :1098-1101, :1120): a plug event, not a reading of step f
-    rdrop = [h for e in recv for h in e["hids"] if h["rd"] in ("dropped", "skip")]
+    # blind_review_s4b F2: the trigger is an rd=dropped record OF THE RECEIVER (the device left the bus during E15's request); an rd=skip alone is not one (E18's SET_PROTOCOL STALL
+    # prints rd=skip and note kbdproto with the receiver on the bus, usb_enum.c:1578-1583). An rd=dropped record's enumeration is abandoned before its dev record: it is the receiver's
+    # when the last port connect before it is on a port the receiver is attached to (a dev record's parent=), or when the slot's previous dev record is the receiver's
+    rports = {e["parent"] for e in recv}
+    devs_, _, _ = slot_index(L)
+    rdrop = []
+    for i, l in enumerate(L):
+        m = R.REC_HID.match(l)
+        if m and m.group(6) == "dropped":
+            slot = int(m.group(2))
+            pc = [p for p in rec["ports"] if p[0] < i and p[4] == "connect"]
+            prev = [d_ for d_ in devs_.get(slot, []) if d_[0] < i]
+            if (pc and "%d.%d" % (pc[-1][2], pc[-1][3]) in rports) or (prev and prev[-1][1] == (int(RECEIVER[0], 16), int(RECEIVER[1], 16))):
+                rdrop.append("slot %d if %s rd=dropped (log line %d)" % (slot, m.group(3), i + 1))
     inv_drop = ("RECV-DROPPED", "the receiver 3151:4011 left the bus during a descriptor request (%s): its later enumerations are not asked (rd=skip) and its keyboard is not "
-                "mounted; step f (HP7) and q9 cannot be read; repeated once (a second time: the release stops and asks him)" % ", ".join("if%d rd=%s" % (h["if"], h["rd"]) for h in rdrop[:4])) if rdrop else None
+                "mounted; step f (HP7) and q9 cannot be read; repeated once (a second time: the release stops and asks him)" % ", ".join(rdrop[:3])) if rdrop else None
     # blind_review_s4 BLOCKER-1: had core 0's drain printed every record of core 3 when the log ended?
     idle, dtxt = drain_idle(L, cut)
     rows.append(("DRAIN idle: " if idle else "DRAIN NOT IDLE: ") + dtxt)
@@ -450,23 +514,25 @@ def read_boot4(path, a):
     # ---- combine with R0574's verdict
     deny = {"cold"} if (v["st"] == "INVALID" and v["cause"] == "NOT-COLD") else set()
     # the FAILs that are CONSEQUENCES of an INVALID of the log (blind_review_s4): printed NOT-JUDGED, never a FAIL; every other FAIL keeps N-5's order (before any INVALID)
-    held = {}
-    if inv_drain:
-        held.update(dict.fromkeys(DRAIN_DEP, "LOG-NOT-DRAINED"))
-    if inv_drop:
-        held.update({"RECV-RECORDS": "RECV-DROPPED", "NOT-PRESENT": "RECV-DROPPED"})
-    mine = [f for f in fails if f[2] not in deny and f[0] not in held]
-    for c, w, _ in [f for f in fails if f[2] not in deny and f[0] in held]:
-        rows.append("NOT-JUDGED %s (%s): %s" % (c, held[c], w))
+    # blind_review_s4b F1: held PER INSTANCE, by its shape (drainable, and the per-dump wrapper's DUMP texts), never by the row's name alone
+    def held(c, w):
+        if inv_drain and ((c, w) in drainable or (c == "DUMP" and w in _CUR["dump_drain"])):
+            return "LOG-NOT-DRAINED"
+        if inv_drop and c in ("RECV-RECORDS", "NOT-PRESENT"):
+            return "RECV-DROPPED"
+        return None
+    mine = [f for f in fails if f[2] not in deny and not held(f[0], f[1])]
+    for c, w, _ in [f for f in fails if f[2] not in deny and held(f[0], f[1])]:
+        rows.append("NOT-JUDGED %s (%s): %s" % (c, held(c, w), w))
     for c, w, _ in mine:
         rows.append("FAIL-ROW %s: %s" % (c, w))
     r74fail = v["st"] == "FAIL" and not v["cause"].startswith("ANSWER-")
-    if r74fail and held:
+    if r74fail and (inv_drain or inv_drop):
         for i, c, w in r74rows:
-            if c in held:
-                rows[i] = "NOT-JUDGED %s (%s): %s" % (c, held[c], w)
-        if v["cause"] in held:                  # R0574's verdict names a held FAIL: its first FAIL that is not held stands (a verdict R0574 returns without a FAIL-ROW, e.g. its short-log FATAL, is never held)
-            r74live = [(c, w) for _, c, w in r74rows if c not in held]
+            if held(c, w):
+                rows[i] = "NOT-JUDGED %s (%s): %s" % (c, held(c, w), w)
+        if held(v["cause"], v["why"]):          # R0574's verdict names a held FAIL: its first FAIL that is not held stands (a verdict R0574 returns without a FAIL-ROW, e.g. its short-log FATAL, is never held)
+            r74live = [(c, w) for _, c, w in r74rows if not held(c, w)]
             if r74live:
                 v = R.verdict("FAIL", r74live[0][0], r74live[0][1])
             else:
@@ -537,7 +603,7 @@ TABLE = """THE VERDICT TABLE (decided before the sitting; docs/gate3/run_sheet.t
   INVALID (two banners, wrong or late capture, wrong image or sha, no USB boot line, the joystick not plugged before power (q1 or the log), the title did not start (q5), a swap
            missing or no reset after it, step e or f not in the log, a status line missing or ratio 0 on a non-first line, the log ended before core 0 printed every record (LOG-NOT-DRAINED),
            the receiver dropped during its descriptor request (RECV-DROPPED)) ... NOT a reading: repeated ONCE; a FAIL in the log is reported first, except the FAILs printed
-           NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
+           NOT-JUDGED (the consequences of LOG-NOT-DRAINED: DUMP, PADCLS-COUNT, PX-WALK, PX-VERDICTS, each only in the shape undrained records make; of RECV-DROPPED: RECV-RECORDS, NOT-PRESENT)
   rule L before the menu: lead_min_us >= -5,000 us, ratio = 100, throttled 0 in every window (R0574's rule as written) ......... else FAIL RULE-L
   a no of his (q2-q4, q6-q9) with a healthy log ................................................ FAIL (q5 no is INVALID, q1 no is INVALID)
   INFORMATION, never a FAIL: px_prj, px_or, px_defer, px_flush, px_dt_max, px_mfull, a driven interface, a descriptor over 256 bytes, a last line cut by the power-off (dropped)"""
