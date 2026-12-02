@@ -33,3 +33,9 @@ Dopo l'ultima scelta del gioco il log mostra: due aperture del menu senza scelta
 "Su internet è chiaro che si tratta di un bug presente anche su A500 reale. Ho verificato e anche amyberry ha lo stesso comportamento Il problema è di Bubble Bobble."
 Conseguenza registrata: Bubble Bobble che non parte con un drive esterno collegato e' comportamento dell'A500 reale (sua verifica: le fonti in rete e Amiberry, che lui scrive "amyberry"),
 come R-MACH-SHELLFLOOD a R0573. Nessuna riga di rischio nuova (R-XD-GAMEHANG non si apre); la domanda 2 di domande.md e' tolta prima di essere posta.
+
+2026-12-02, la sua risposta alla domanda 1 (data da lui prima che il controllo della sessione nuova finisse; il controllo e' stato fermato, non serviva piu'), come ricevuta:
+"ok usa XENON"
+Applicata: run_sheet.txt, il gioco del passo f e il --game-disk del blocco COME LEGGO diventano XENON.ADF (tre righe); nient'altro cambia (la stessa immagine kernel8-r0577-f,
+gli stessi passi e le stesse domande q1-q16 parola per parola; read_s3.py prende il nome dal suo argomento --game-disk, nessuna modifica del codice). L'avvio 1 si ripete intero
+(DS-10.7, la prima ripetizione), poi l'avvio 2 nella stessa visita. Nel foglio "il personaggio" delle domande q14-q16 e' la navicella di XENON.

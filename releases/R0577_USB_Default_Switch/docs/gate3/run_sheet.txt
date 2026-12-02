@@ -31,7 +31,7 @@ PRIMA DI ACCENDERE (tutto OBBLIGATORIO; la scheda e' la stessa per i due avvii, 
                                   Scrivi qui il nome che ha sulla scheda: ______________________ (deve essere Wb13_mio.adf; il lettore lo riceve con --wb-disk).
        Wb13_Shell_R0573.adf     = il dischetto con la Shell di R0573 (sha256 ff2ad815c3a5f2a0aa67ec0accf59d0dcf81f05dcc3c40279714c2598d6d1114). Serve al passo b dell'avvio 1 e all'accensione
                                   dell'avvio 2 (l'immagine dell'avvio 2 e' costruita con questo nome: tra i due avvii NON cambi nessun dischetto).
-       Bubble Bobble.adf        = il gioco del joystick (lo stesso di S3b e S4). Serve al passo f dell'avvio 1.
+       XENON.ADF                = il gioco del joystick (al posto di Bubble Bobble, che con DF1 collegato non parte, come su un A500 vero: tua risposta del 2026-12-02). Serve al passo f.
        ARKANOID.ADF             = il dischetto di DF1 all'accensione, in tutti e due gli avvii (con le MAIUSCOLE: R0572 e' stato rifatto per un ".adf" in minuscolo).
        prova_r0572.adf          = il dischetto da mettere in DF1 al passo d dell'avvio 1 (quello di R0572).
      Dopo la seduta rimetti a posto i nomi come vuoi.
@@ -65,7 +65,7 @@ PRIMA DI ACCENDERE (tutto OBBLIGATORIO; la scheda e' la stessa per i due avvii, 
         |                              |                   |    "dir df1:" e Invio.
         |                              |                   | e. Premi F12, poi F1; scegli il tuo Workbench 1.3 (Wb13_mio.adf) con Su/Giu' e Invio; POI Ctrl-Amiga-Amiga: parte il Workbench. Muovi il
         |                              |                   |    mouse nelle quattro direzioni; col tasto sinistro seleziona un'icona; col destro, tenuto premuto, compare la barra dei menu.
-        |                              |                   | f. Premi F12, poi F1; scegli il gioco del joystick (Bubble Bobble.adf); POI Ctrl-Amiga-Amiga: il gioco parte. Gioca un minuto col Competition Pro.
+        |                              |                   | f. Premi F12, poi F1; scegli il gioco del joystick (XENON.ADF); POI Ctrl-Amiga-Amiga: il gioco parte. Gioca un minuto col Competition Pro.
         |                              |                   | g. Nel gioco TIENI PREMUTA una direzione sul Competition Pro e STACCALO: il personaggio si ferma. Ricollegalo nella presa in basso BLU
         |                              |                   |    (porta 2, la libera): il personaggio si muove di nuovo col joystick; muovi e spara qualche secondo. Il Competition Pro RESTA collegato fino alla fine.
         |                              |                   | h. POI ASPETTA ALMENO DUE MINUTI (guarda l'orologio) SENZA TOCCARE NIENTE: ne' la tastiera, ne' il mouse, ne' il joystick, ne' i cavi. SOLO
@@ -155,7 +155,7 @@ REFEXPORT_XD="$HOST/refexport_xd" REFEXPORT_NEW="$HOST/refexport_new" ORACLE="$H
 # 2) il lettore dei due avvii; --df1-fnv e' l'fnv del dischetto di DF1 calcolato dall'oracle (il valore della riga "[BM] df1 medium_id" del log)
 python3 -I -B /home/francesco/aminds-build/r0577-gate0-wt/releases/R0577_USB_Default_Switch/tests/target/read_s3.py \
     --f /home/francesco/projects/Aminds/logs/r0577_s3_f.log --h /home/francesco/projects/Aminds/logs/r0577_s3_h.log --hcmp /home/francesco/projects/Aminds/logs/r0577_s3_h.cmp.out \
-    --df0-f Wb13_1.adf --shell-disk Wb13_Shell_R0573.adf --wb-disk Wb13_mio.adf --game-disk "Bubble Bobble.adf" --df1-disk ARKANOID.ADF --swap-disk prova_r0572.adf \
+    --df0-f Wb13_1.adf --shell-disk Wb13_Shell_R0573.adf --wb-disk Wb13_mio.adf --game-disk XENON.ADF --df1-disk ARKANOID.ADF --swap-disk prova_r0572.adf \
     --df1-fnv "$("$HOST/oracle" fnv "$DF1ADF")" \
     --img-f /home/francesco/aminds-target-images/kernel8-r0577-f/kernel8-r0577-f.img --cfg-f /home/francesco/aminds-target-images/kernel8-r0577-f/config.txt \
     --img-h /home/francesco/aminds-target-images/kernel8-r0577-h/kernel8-r0577-h.img --cfg-h /home/francesco/aminds-target-images/kernel8-r0577-h/config.txt \
