@@ -35,6 +35,7 @@ DF0F, SHELL, WB, GAME, DF1, SWAP = "Wb13_1.adf", "Wb13_Shell_R0573.adf", "Wb13_F
 FNV1 = "5d9dca402ad328ee"           # R0572 gate4_record.txt: the oracle fnv of ARKANOID.ADF (its [BM] df1 medium_id)
 YESQ = dict({"q%d" % n: "si" for n in R3.QUESTIONS_F}, **{"h%d" % n: "si" for n in R3.QUESTIONS_H})
 RESETS1 = (25, 40, 110)
+MENU_B_AT = 20.5    # step b's F12 (s): after the t=20 status line, so rule L reads four windows before the first `menu opened` (read_s3.RULEL_MIN; was 18.0: three windows)
 BANNER1 = "=== Aminds IMAGE: r0577-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=%s] ===" % DF0F
 BANNER2 = "=== Aminds IMAGE: r0577-h [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=%s board-hash=on id=%s] ===" % (SHELL, "7" * 40)
 XD_HEAD = ["[XD] drives.txt: external=1 profile=a500_pal_df1", "[XD] boot stop=23315us",
@@ -65,9 +66,10 @@ def _timeline(boot, opt):
             m.rates = [(a_, (10 ** 6 if b_ == 150.0 else b_), k_, p_) for a_, b_, k_, p_ in m.rates]
     if opt.get("r0577") == 1:
         if not opt.get("no_shell"):
-            m.add(18.0, "c", kb_rep=1, kb_edge=1, kb_fr=1); m.add(18.0, "live", host=1, dm_opens=1)
-            m.add(19.0, "c", kb_rep=4, kb_edge=4, kb_fr=4)
-            m.add(23.0, "c", kb_rep=3, kb_edge=3, kb_fr=4)
+            tb = opt.get("menu_b_at", MENU_B_AT) - 18.0          # step b's F12 at 20.5 s: four rule-L windows (t = 5..20) before it (MAJOR-1's minimum, RULEL_MIN)
+            m.add(18.0 + tb, "c", kb_rep=1, kb_edge=1, kb_fr=1); m.add(18.0 + tb, "live", host=1, dm_opens=1)
+            m.add(19.0 + tb, "c", kb_rep=4, kb_edge=4, kb_fr=4)
+            m.add(min(23.0 + tb, 24.6), "c", kb_rep=3, kb_edge=3, kb_fr=4)
         led = opt.get("led", 2)
         m.add(26.0, "c", kb_rep=20, kb_edge=20, kb_fr=20)
         for k in range(led):
@@ -84,15 +86,16 @@ def b1_lines(o):
     out = []
     if not o.get("no_shell"):
         sn = o.get("shell_name", SHELL)
+        tb = o.get("menu_b_at", MENU_B_AT) - 18.0
         if not o.get("nomenu"):
-            out.append((18.0, "[R0564] menu opened at field 900"))
+            out.append((18.0 + tb, "[R0564] menu opened at field 900"))
         if not o.get("no_shell_req"):
-            out.append((20.0, "[R0479] disk change requested: %s" % sn))
-        out += [(20.0, "[R0529] eject at field 1000"),
-                (20.1, "[R0463] storage: loaded %s bytes=901120 clusters=1760 sectors=1760 stop=783914us sha256=%s" % (sn, "ff2ad815" + "c3" * 28)),
-                (20.1, "[R0529] the drive stays empty for 100 fields: %s is inserted at field 1100" % sn), (20.3, "[R0564] menu closed at field 1005"),
-                (22.4, "[R0529] insert at field 1100: %s (100 fields empty) insert_us=4800" % sn),
-                (22.4, "[R0479] inserted: %s - DSKCHANGE stays low until the guest steps the heads (Table 8-5)" % sn)]
+            out.append((20.0 + tb, "[R0479] disk change requested: %s" % sn))
+        out += [(20.0 + tb, "[R0529] eject at field 1000"),
+                (20.1 + tb, "[R0463] storage: loaded %s bytes=901120 clusters=1760 sectors=1760 stop=783914us sha256=%s" % (sn, "ff2ad815" + "c3" * 28)),
+                (20.1 + tb, "[R0529] the drive stays empty for 100 fields: %s is inserted at field 1100" % sn), (20.3 + tb, "[R0564] menu closed at field 1005"),
+                (22.4 + tb, "[R0529] insert at field 1100: %s (100 fields empty) insert_us=4800" % sn),
+                (22.4 + tb, "[R0479] inserted: %s - DSKCHANGE stays low until the guest steps the heads (Table 8-5)" % sn)]
     if not o.get("no_df1swap"):
         if not o.get("nomenu"):
             out.append((28.0, "[R0564] menu opened at field 1400"))
@@ -484,8 +487,8 @@ def cases():
     case("SWAP", "boot 1: R0572's KEPT warning on the DF1 swap: FAIL KEPT-WARNING", 1,
          lambda: (good1(extra_lines=[(29.15, "[R0479] df1 WARNING: the outgoing diskette has sectors that did NOT reach the card - the swap is REFUSED so they are not lost; the diskette goes back in")]), Q(), None),
          st="FAIL", causes={"KEPT-WARNING"})
-    case("SWAP", "boot 1: the Shell's swap not loaded (its load line missing): INVALID SWAP-NOT-LOADED", 1, lambda: (drop(good1(), lambda l: l.startswith("[R0463] storage: loaded %s bytes" % SHELL)), Q(), None),
-         st="INVALID", cause="SWAP-NOT-LOADED")
+    case("SWAP", "boot 1: the Shell's swap not loaded (its load line missing): FAIL MENU-REFUSED (MINOR-4: was INVALID SWAP-NOT-LOADED; DS-10.8 does not list it)", 1,
+         lambda: (drop(good1(), lambda l: l.startswith("[R0463] storage: loaded %s bytes" % SHELL)), Q(), None), st="FAIL", causes={"MENU-REFUSED"})
     # ---- the keyboard, the LED, the ring (decisions D1, D2)
     case("LED", "boot 1: the Caps Lock LED requests NOT acknowledged (led_fail): FAIL LED-NOT-ACK", 1, lambda: (good1(led_fail=1), Q(), None), st="FAIL", causes={"LED-NOT-ACK"})
     case("LED", "boot 1: his q8 no with the requests acknowledged: INFORMATION, PASS (R-USB-KBD-LEDDEV)", 1, lambda: (good1(), Q(q8="no"), None), st="PASS", info=["R-USB-KBD-LEDDEV"])
@@ -518,6 +521,90 @@ def cases():
          st="INVALID", cause="SKIPPED-STEP", held={"PAD-NOT-ATTACHED", "PX-MOUNT"}, rows=["NOT-JUDGED PAD-NOT-ATTACHED (SKIPPED-STEP g)"])
     case("G3-3", "boot 1: step g declared skipped with NO trace in the log: held by his word (D3, not G3-3), INVALID SKIPPED-STEP (unchanged)", 1, lambda: (notrace(), Q(), None, "g"),
          st="INVALID", cause="SKIPPED-STEP", held={"PAD-NOT-ATTACHED"}, rows=["NOT-JUDGED PAD-NOT-ATTACHED (SKIPPED-STEP g)"], absent_rows=["(G3-3)"])
+    # ---- blind_review_s3.md (2026-12-02), each finding with its reviewer's input (scratch s3r/adv2.py..adv6.py) as a failing row first
+    def menu_first(L):          # F12 pressed before the first status line: rule L reads 0 windows (adv2 A1)
+        k = next(i for i, l in enumerate(L) if l.startswith("[R0449 KS] t="))
+        return L[:k] + ["[R0564] menu opened at field 50", "[R0564] menu closed at field 60"] + L[k:]
+
+    def cut_before(L, prefix, back=0):
+        return L[:next(i for i, l in enumerate(L) if l.startswith(prefix)) - back]
+
+    # MAJOR-1: rule L's minimum (RULE-L-SHORT, INVALID: step a was not long enough)
+    case("MAJOR-1", "boot 1: F12 before the first status line (rule L reads 0 windows): INVALID RULE-L-SHORT, never PASS (adv2 A1)", 1, lambda: (menu_first(good1()), Q(), None),
+         st="INVALID", cause="RULE-L-SHORT", hk={"HP1": "NOT-REACHED"})
+    case("MAJOR-1", "boot 1: 0 windows and lead_min_us -60000 at t=10, after that menu (not rule L's): INVALID RULE-L-SHORT (adv2 A1b)", 1,
+         lambda: (menu_first(good1(lead={10: -60000})), Q(), None), st="INVALID", cause="RULE-L-SHORT")
+    case("MAJOR-1", "boot 1: step b's F12 at 18 s (three windows, t = 5..15, one under the minimum of four): INVALID RULE-L-SHORT, HP1 NOT-REACHED", 1,
+         lambda: (good1(menu_b_at=18.0), Q(), None), st="INVALID", cause="RULE-L-SHORT", rows=["RULE-L 3 windows"], hk={"HP1": "NOT-REACHED"})
+    case("MAJOR-1", "boot 1: three windows and a violated one (lead_min_us -6000 at t=10): FAIL RULE-L (a FAIL first)", 1, lambda: (good1(menu_b_at=18.0, lead={10: -6000}), Q(), None),
+         st="FAIL", causes={"RULE-L"})
+    case("MAJOR-1", "boot 1: four windows (the good log, step b at 20.5 s): PASS, HP1 CONFIRMED", 1, lambda: (good1(), Q(), None), st="PASS", rows=["RULE-L 4 windows"],
+         hk={"HP1": "CONFIRMED"})
+    # MAJOR-2: DF1's swap lines judged (DS-10.9's row "DF1's tab and the swap into DF1": FAIL MENU-REFUSED, the swap NOT taken)
+    case("MAJOR-2", "boot 1: DF1's request with no eject, load or insert (no refusal line), q9 si: FAIL MENU-REFUSED, the swap NOT taken (adv2 A2)", 1,
+         lambda: (drop(good1(), lambda l: bool(re.match(r"^\[R0529\] df1 |^\[R0479\] df1 inserted|^\[R0463\] storage: loaded %s" % SWAP, l))), Q(), None), st="FAIL", causes={"MENU-REFUSED"})
+    case("MAJOR-2", "boot 1: DF1's request, eject and load, but no '[R0479] df1 inserted: prova_r0572.adf': FAIL MENU-REFUSED", 1,
+         lambda: (drop(good1(), lambda l: l.startswith(("[R0479] df1 inserted", "[R0529] df1 insert at"))), Q(), None), st="FAIL", causes={"MENU-REFUSED"})
+    case("MAJOR-2", "boot 1: DF1's request with no eject line: FAIL MENU-REFUSED", 1, lambda: (drop(good1(), lambda l: l.startswith("[R0529] df1 eject")), Q(), None), st="FAIL",
+         causes={"MENU-REFUSED"})
+    case("MAJOR-2", "boot 1: step d declared skipped and no DF1 request: no swap judged, INVALID SKIPPED-STEP", 1, lambda: (good1(no_df1_req=1), Q(), None, "d"), st="INVALID",
+         cause="SKIPPED-STEP", absent_rows=["FAIL-ROW MENU-REFUSED"])
+    # MAJOR-3: a capture under two minutes (DS-10.8) on a healthy board: INVALID BOOT-NOT-COMPLETED, the truncation-shaped FAILs held; RULE-L never left uncomputed
+    case("MAJOR-3", "boot 1: the capture ends before step f's request (under two minutes, the board healthy): INVALID BOOT-NOT-COMPLETED, MENU-NO-CHOICE held (adv2 A3)", 1,
+         lambda: (cut_before(good1(), "[R0479] disk change requested: %s" % GAME, 2), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED", held={"MENU-NO-CHOICE"})
+    case("MAJOR-3", "boot 1: the capture ends before step e's request (the drain-faithful log: its cold records still queued): INVALID LOG-NOT-DRAINED, MENU-NO-CHOICE held (adv2 A3c)", 1,
+         lambda: (cut_before(good1(), "[R0479] disk change requested: %s" % WB), Q(), None), st="INVALID", cause="LOG-NOT-DRAINED", held={"MENU-NO-CHOICE"})
+    case("MAJOR-3", "boot 1: the capture ends before step e's request, the log drained (drain=0): INVALID BOOT-NOT-COMPLETED, MENU-NO-CHOICE held", 1,
+         lambda: (cut_before(good1(drain=0), "[R0479] disk change requested: %s" % WB), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED", held={"MENU-NO-CHOICE"})
+    case("MAJOR-3", "boot 1: the same with lead_min_us -60000 at t=10 (R0574's short path computes no rule L): INVALID, rule L printed NOT computed, never PASS (adv2 A3b)", 1,
+         lambda: (cut_before(good1(lead={10: -60000}, drain=0), "[R0479] disk change requested: %s" % WB), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED",
+         rows=["RULE-L NOT COMPUTED"])
+    case("MAJOR-3", "boot 1: the capture ends before step d's request and step c's Caps Lock requests are not in it (led 1/1/0/0): INVALID BOOT-NOT-COMPLETED, MENU-NO-CHOICE and "
+         "LED-NOT-ACK held", 1, lambda: (cut_before(good1(led=0, drain=0), "[R0479] df1 disk change requested"), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED",
+         held={"MENU-NO-CHOICE", "LED-NOT-ACK"})
+    case("MAJOR-3", "boot 1: the full log (330 s) with step c's Caps Lock requests absent: FAIL LED-NOT-ACK stands (the log runs past step c)", 1, lambda: (good1(led=0), Q(), None), st="FAIL",
+         causes={"LED-NOT-ACK"})
+    case("MAJOR-3", "boot 1: under two minutes but step e's request MISSING while step f's is there (not the shape a cut makes): FAIL MENU-NO-CHOICE stands", 1,
+         lambda: (cut_before(drop(good1(), lambda l: l.startswith("[R0479] disk change requested: %s" % WB)), "[R0479] inserted: %s" % GAME), Q(), None), st="FAIL",
+         causes={"MENU-NO-CHOICE"})
+    # MINOR-1: a declared skip holds per instance, not by row name
+    case("MINOR-1", "boot 1: step d declared skipped (true) and step f's choice never made, f not declared: FAIL MENU-NO-CHOICE, not held (adv6 C1)", 1,
+         lambda: (drop(good1(no_df1_req=1), lambda l: "Bubble Bobble" in l or l.startswith("[R0529] eject at field 4250")), Q(), None, "d"), st="FAIL", causes={"MENU-NO-CHOICE"},
+         absent_rows=["NOT-JUDGED MENU-NO-CHOICE"])
+    case("MINOR-1", "boot 1: step g declared skipped and px_mount - px_unmount = -1 (not the shape a missing re-plug makes): PX-MOUNT stands (adv5 C2)", 1,
+         lambda: (good1(pad_noreplug=1, px_adj=[(200.0, {"unmount": 1})]), Q(), None, "g"), st="FAIL", has={"PX-MOUNT"}, absent_rows=["NOT-JUDGED PX-MOUNT"])
+    case("MINOR-1", "boot 1: step c declared skipped but a Caps Lock request FAILED (led_fail: not the shape a skipped step c makes): FAIL LED-NOT-ACK stands", 1,
+         lambda: (good1(led=1, led_fail=1), Q(), None, "c"), st="FAIL", causes={"LED-NOT-ACK"}, absent_rows=["NOT-JUDGED LED-NOT-ACK"])
+    # MINOR-4: a DF0 menu swap refused or not taken is FAIL like DF1's (DS-10.8 does not list it as INVALID)
+    case("MINOR-4", "boot 1: step e's DF0 swap refused ('[R0529] disk change NOT taken', no insert): FAIL MENU-REFUSED (adv2 A4)", 1,
+         lambda: (sub(drop(good1(), lambda l: l.startswith("[R0529] insert at field 1750")), "[R0479] inserted: %s - DSKCHANGE stays low until the guest steps the heads (Table 8-5)" % WB,
+                      "[R0529] disk change NOT taken: x"), Q(), None), st="FAIL", causes={"MENU-REFUSED"})
+    case("MINOR-4", "boot 1: step b's insert missing with q6 no: FAIL MENU-REFUSED (adv2 A5)", 1,
+         lambda: (drop(good1(), lambda l: l.startswith(("[R0479] inserted: %s" % SHELL, "[R0529] insert at field 1100"))), Q(q6="no"), None), st="FAIL", causes={"MENU-REFUSED"})
+    # MINOR-2: HP5 NOT-REACHED for a boot 2 not read
+    case("MINOR-2", "boot 2: two banners (INVALID REBOOTED, boot 2 not read): HP5 NOT-REACHED (adv5 C3)", 2, lambda: ((lambda g: g[:300] + [BANNER2] + g[300:])(good2()), Q(), None), st="INVALID",
+         cause="REBOOTED", hk={"HP5": "NOT-REACHED"})
+    case("MINOR-2", "boot 2: the banner names another image (WRONG-IMAGE): HP5 NOT-REACHED", 2, lambda: (sub(good2(), "IMAGE: r0577-h", "IMAGE: r0572-h"), Q(), None), st="INVALID",
+         cause="WRONG-IMAGE", hk={"HP5": "NOT-REACHED"})
+    # MINOR-3: a [BF] transport damage after the last user-kind line (DS-5.13 DAMAGED: the part compared PASSES when it meets the coverage)
+    case("MINOR-3", "boot 2: 'DAMAGED at [BF] 16000 ... 15999 compared equal', PASS over 16400, EXIT 3, every user line below 6400: PASS (adv4 B1)", 2,
+         lambda: (good2(), Q(), ["DAMAGED at [BF] 16000: its check 0000000000000000 is not the text's 1111111111111111 - [BF] 0..15999 valid, 15999 compared equal",
+                                  "PASS over 16400 fields (script 41000 events, host 16402 fields)", "EXIT 3"]), st="PASS", rows=["DAMAGED at [BF] 16000"])
+    case("MINOR-3", "boot 2: 'DAMAGED at [BF] 5000' (below the last user-kind line, field 6325): INVALID ORACLE-DAMAGED", 2,
+         lambda: (good2(), Q(), ["DAMAGED at [BF] 5000: its check 0000000000000000 is not the text's 1111111111111111 - [BF] 0..4999 valid, 4999 compared equal",
+                                  "PASS over 16400 fields (script 41000 events, host 16402 fields)", "EXIT 3"]), st="INVALID", cause="ORACLE-DAMAGED")
+    # MINOR-6: the host-side shortfalls of board_compare.sh: their own cause, never placed by field, never blamed on core 3
+    case("MINOR-6", "boot 2: 'FAIL at [BF] 16380: the host run has only 16380 F lines': FAIL ORACLE-HOST-SHORT, no phase, HP3 NOT-REACHED (adv4 B3)", 2,
+         lambda: (good2(), Q(), ["FAIL at [BF] 16380: the host run has only 16380 F lines", "EXIT 1"]), st="FAIL", causes={"ORACLE-HOST-SHORT"}, hk={"HP3": "NOT-REACHED"})
+    case("MINOR-6", "boot 2: 'FAIL at field 900: the host run closed only 900 complete field partitions ...': FAIL ORACLE-HOST-SHORT, never PERTURBED", 2,
+         lambda: (good2(), Q(), ["FAIL at field 900: the host run closed only 900 complete field partitions in 16402 fields, the board 16400", "EXIT 1"]), st="FAIL",
+         causes={"ORACLE-HOST-SHORT"}, hk={"HP3": "NOT-REACHED"})
+    # N1, N2: the dirty build; the .cmp.out's capture
+    case("N1", "boot 2: 'PASS over n fields ... - NOT ADMISSIBLE (dirty build)': INVALID ORACLE-NOT-ADMISSIBLE, never PASS (adv4 B2)", 2,
+         lambda: (good2(), Q(), ["note: dirty build 7777777777777777777777777777777777777777-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)", "BF: 16399 lines equal, 1 not compared",
+                                  "PASS over 16400 fields (script 41000 events, host 16402 fields) - NOT ADMISSIBLE (dirty build)", "EXIT 0"]), st="INVALID", cause="ORACLE-NOT-ADMISSIBLE")
+    case("N2", "boot 2: the .cmp.out names no capture (path or hash): INFORMATION saying so, with the capture's [BH] count against n", 2, lambda: (good2(), Q(), None), st="PASS",
+         info=["names no capture"])
     case("HP2", "boot 2: a dev record with vid 0x0738 (the Competition Pro switched identity): FAIL HP2 (kept)", 2,
          lambda: (good2(extra_lines=[(200.0, "[USBH] dev t=200000 slot=5 id=6 addr=6 speed=fs root=1 route=0x00002 parent=0.2 vid=0x0738 pid=0x2217 bcd=0x0100 cls=0/0/0 mps0=64 cfg=1 len=41 #301")]), Q(), None),
          st="FAIL", causes={"HP2"})
@@ -852,9 +939,9 @@ def rerun74():
 
 
 RERUN_OVERRIDE = {   # label prefix -> (state, causes or cause, reason): R0577 declares otherwise, by its own rows (R0576's own overrides of R0574's cases, J.R74_OVERRIDE, are added below)
-    "rule L: a window before 'menu opened' with lead_min_us -5001": ("PASS", None, "R0577's first 'menu opened' is step b's (18 s): R0574's window at t=20 lies after it (information, DS-9.2)"),
-    "rule L: a window throttled": ("PASS", None, "the same: the window (t=25) lies after R0577's first 'menu opened' (18 s)"),
-    "rule L: a window with ratio 99": ("PASS", None, "the same: the window lies after R0577's first 'menu opened' (18 s)"),
+    # (MAJOR-1, 2026-12-02: step b's F12 moved from 18 s to 20.5 s, so R0574's window at t=20 now lies BEFORE the first 'menu opened': its own declaration, FAIL RULE-L, applies again)
+    "rule L: a window throttled": ("PASS", None, "the window (t=25) lies after R0577's first 'menu opened' (step b's, 20.5 s): information, DS-9.2"),
+    "rule L: a window with ratio 99": ("PASS", None, "the same: the window lies after R0577's first 'menu opened' (20.5 s)"),
     "F12 does not open the menu: no 'menu opened', no swap": ("FAIL", {"MENU-NOT-OPENED", "MENU-NO-CHOICE"}, "R0577's count-based MENU-NO-CHOICE fires with it (C-8): two of the three DF0 choices are absent"),
     "wrong diskette: the Workbench request names another title": ("INVALID", "WRONG-DISKETTE", "read per step (2a N2-7): the count is met, step e's name absent: INVALID WRONG-DISKETTE (2b C3-5)"),
     "wrong diskette: the joystick title's request names another title": ("INVALID", "WRONG-DISKETTE", "the same for step f"),
@@ -904,6 +991,8 @@ def extra_rows():
                     code = R3.main(args)
             except SystemExit as e:
                 code = e.code
+            except Exception as e:                                  # a crash after read_boot (blind_review_s3 / the crash in hypotheses()) is a row, never the end of the run
+                code = "CRASH %s: %s" % (type(e).__name__, str(e)[:80])
             return code, buf.getvalue()
         c, o = cli(base + yes)
         rows.append(("CLI", "the run sheet's command on the two good synthetic logs: S3 VERDICT PASS, exit 0", "exit 0, S3 VERDICT PASS", "exit %s" % c, c == 0 and "S3 VERDICT PASS" in o, ""))
@@ -928,6 +1017,55 @@ def extra_rows():
         rows.append(("FP27", "a log unreadable (empty): exit 2", "exit 2", "exit %s" % c, c == 2, ""))
         c, o = cli(base[:4] + ["--hcmp", os.path.join(d, "absent.cmp.out")] + base[6:] + yes)
         rows.append(("FP27", "the .cmp.out absent: exit 2", "exit 2", "exit %s" % c, c == 2, ""))
+        # the FULL reading path (R3.main: read_boot, hypotheses, the table, the verdict) per verdict class and per boot-1 FAIL that HP2 reads (the crash in hypotheses(), 2026-12-02)
+        def e2e(fid, label, L1, ans, want_code, want):
+            open(pf, "w").write("\n".join(L1) + "\n")
+            args = base + sum((["--%s" % k, v] for k, v in ans.items()), [])
+            c, o = cli(args)
+            ok = c == want_code and all(w in o for w in want) and "HYPOTHESES (SPEC 13)" in o and "S3 VERDICT" in o
+            rows.append((fid, label, "exit %s, %s" % (want_code, "; ".join(want))[:40], "exit %s" % c, ok, "" if ok else ("exit %s; %s" % (c, o[-160:].replace("\n", " | ")))))
+        e2e("E2E", "the full reading: boot 1 q3 no: BOOT 1 FAIL MENU-KEYS, HP2 REFUTED, S3 VERDICT FAIL, exit 1", good1(), Q(q3="no"), 1, ["BOOT 1 FAIL (MENU-KEYS", "HP2 REFUTED", "S3 VERDICT FAIL"])
+        e2e("E2E", "the full reading: boot 1 q5 no: BOOT 1 FAIL RESET-KEYS, HP2 REFUTED, exit 1", good1(), Q(q5="no"), 1, ["BOOT 1 FAIL (RESET-KEYS", "HP2 REFUTED", "S3 VERDICT FAIL"])
+        e2e("E2E", "the full reading: boot 1 with no 'menu opened' line: FAIL MENU-NOT-OPENED, HP2 REFUTED, exit 1", good1(nomenu=1), Q(), 1,
+            ["FAIL-ROW MENU-NOT-OPENED", "HP2 REFUTED", "S3 VERDICT FAIL"])
+        e2e("E2E", "the full reading: boot 1 step b's request missing: FAIL MENU-NO-CHOICE, HP2 REFUTED, exit 1", good1(no_shell_req=1), Q(), 1,
+            ["BOOT 1 FAIL (MENU-NO-CHOICE", "HP2 REFUTED", "S3 VERDICT FAIL"])
+        e2e("E2E", "the full reading: boot 1 no reset after step b and q5 no: FAIL RESET-KEYS from the log, HP2 REFUTED, exit 1", good1(resets=(40, 110)), Q(q5="no"), 1,
+            ["FAIL-ROW RESET-KEYS", "HP2 REFUTED", "S3 VERDICT FAIL"])
+        e2e("E2E", "the full reading, PASS: two good boots, every HP line printed, exit 0", good1(), Q(), 0, ["BOOT 1 PASS", "BOOT 2 PASS", "HP2 CONFIRMED", "S3 VERDICT PASS"])
+        e2e("E2E", "the full reading, INVALID from boot 1: q1 no (NOT-COLD), exit 3", good1(), Q(q1="no"), 3, ["BOOT 1 INVALID (NOT-COLD", "S3 VERDICT INVALID"])
+        e2e("E2E", "the full reading, FAIL from boot 1's log: LED not acknowledged, exit 1", good1(led_fail=1), Q(), 1, ["BOOT 1 FAIL (LED-NOT-ACK", "S3 VERDICT FAIL"])
+        e2e("E2E", "the full reading, INVALID from boot 1's log: no trace of step g (G3-3), HP6 NOT-REACHED, exit 3",
+            good1(pad_noreplug=1, pad_g="notrace", px_adj=[(150.0, {"unmount": -1})]), Q(), 3, ["BOOT 1 INVALID (CPRO-NOT-REPLUGGED", "HP6 NOT-REACHED", "S3 VERDICT INVALID"])
+        open(pf, "w").write("\n".join(good1()) + "\n")
+        # the run sheet (blind_review_s3: MAJOR-1's step a, MINOR-5's block, N3, N4; the D4 / G3-3 texts)
+        rel = os.path.join(ROOT, "releases/R0577_USB_Default_Switch/docs")
+        sheet_txt = open(os.path.join(rel, "gate3/run_sheet.txt"), encoding="utf-8").read()
+        rows.append(("SHEET", "step a of boot 1 says 'ASPETTA ALMENO TRENTA SECONDI (guarda l'orologio)' (MAJOR-1)", "present", "present" if "ASPETTA ALMENO TRENTA SECONDI (guarda l'orologio)" in sheet_txt else "absent",
+                     "ASPETTA ALMENO TRENTA SECONDI (guarda l'orologio)" in sheet_txt, ""))
+        blk = re.search(r"^-+ INIZIO DEL BLOCCO DA INCOLLARE IN BASH -+\n(.*?)^-+ FINE DEL BLOCCO -+$", sheet_txt, re.M | re.S)
+        bt = blk.group(1) if blk else ""
+        import subprocess
+        syn = subprocess.run(["bash", "-n"], input=bt, capture_output=True, text=True) if blk else None
+        bad = [] if blk else ["no block between the markers"]
+        if syn is not None and syn.returncode != 0:
+            bad.append("bash -n: " + syn.stderr.strip()[:80])
+        if re.search(r"^\s*SHELL=", bt, re.M):
+            bad.append("SHELL= overwrites the login shell's variable")
+        if blk and "python3 -I -B /home/francesco/aminds-build/r0577-gate0-wt/releases/R0577_USB_Default_Switch/tests/target/read_s3.py" not in bt:
+            bad.append("the reader is not called by its absolute path")
+        if blk and (re.search(r"(?<![/\w])logs/", bt) or "/home/francesco/projects/Aminds/logs/r0577_s3_f.log" not in bt):
+            bad.append("the logs are not named by their absolute paths")
+        if blk and re.search(r"(?<![/\w])tools/", bt):
+            bad.append("tools/ by a relative path")
+        rows.append(("SHEET", "the 'COME LEGGO I LOG' block: bash -n clean, no SHELL=, the reader and the logs by absolute path (MINOR-5)", "no defect", "; ".join(bad)[:40] or "no defect", not bad, "; ".join(bad)))
+        rows.append(("SHEET", "N3: the note on the receiver's drop says the trigger is rd=dropped only (the reset only names the port)", "rd=dropped",
+                     "ok" if "solo una riga \"rd=dropped\"" in sheet_txt else "absent", "solo una riga \"rd=dropped\"" in sheet_txt, ""))
+        rows.append(("SHEET", "N4: no 'ESATTAMENTE questi sei dischetti' (it read as 'remove every other diskette')", "absent", "present" if "ESATTAMENTE questi sei dischetti" in sheet_txt else "absent",
+                     "ESATTAMENTE questi sei dischetti" not in sheet_txt, ""))
+        g_row = next((l for l in sheet_txt.split("\n") if l.startswith("  stacco e ricollegamento del Competition Pro (passo g)")), "")
+        rows.append(("SHEET", "D4 (G3-3): the verdict table's step-g row says what the reader does (no trace: NON VALE; a partial trace or q15/q16 no: FAIL)", "G3-3 in the row",
+                     "ok" if "G3-3" in g_row and "FAIL" in g_row else "the old row", "G3-3" in g_row and "FAIL" in g_row, g_row[-80:]))
         # T-QTEXT: the reader, the plan and the run sheet; a negative-form sentence fails it
         rel = os.path.join(ROOT, "releases/R0577_USB_Default_Switch/docs")
         plan, sheet = os.path.join(rel, "gate1/sitting_plan.txt"), os.path.join(rel, "gate3/run_sheet.txt")
