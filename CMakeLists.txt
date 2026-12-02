@@ -5759,7 +5759,7 @@ add_custom_target(verify
     COMMAND bash ${R0576_TESTS}/check_pad_elf.sh names --selftest
     COMMAND bash ${R0576_TESTS}/check_pad_elf.sh drain
     COMMAND bash ${R0576_TESTS}/check_pad_elf.sh drain --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-DEFAULT - the computed defaults of the four USB options: S's eighteen terms and its closed world S-CW, the chain, the configure matrix, the stale directory, ADR-0090 A6.1..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-DEFAULT - the computed defaults of the four USB options: the eighteen terms of S and its closed world S-CW, the chain, the configure matrix, the stale directory, ADR-0090 A6.1..."
     COMMAND bash ${R0577_TESTS}/check_default_switch.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-HU-REFUSALS - the hash image with the USB host configures, W with the host and the other refusals fire with their own messages, ADR-0090 A6.2..."
     COMMAND bash ${R0577_TESTS}/check_hu_refusals.sh ${CMAKE_SOURCE_DIR}
