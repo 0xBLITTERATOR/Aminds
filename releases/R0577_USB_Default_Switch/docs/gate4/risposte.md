@@ -49,3 +49,10 @@ The repeated boot 1 is captured as `logs/r0577_s3_f2.log`, not over `r0577_s3_f.
 "ok ho fatto l'avvio 1, ho saltato la sezione d. tutte e 15 SI tranne 9 che non ho testato a questo avvio (ma è andato bene allo scorso avvio)"
 Log `logs/r0577_s3_f2.log`, sha256 5fd98e8034bd307448fa7b231d055df52d01c58ca6da1ae5d154b996ed6aa75d. Read with --skipped-f d, q9 given "si" as a placeholder held by the declared skip (he did not answer it on this boot), the other fifteen his "si", an empty log in place of boot 2 (`reading_s3_f2.txt`): no FAIL line; RULE-L 14 windows, 0 violated; the swaps Wb13_mio.adf then XENON.ADF in order; the pad unplugged and replugged (pd_mount 2, unmount 1); drained; TORN 0 of 116. BOOT 1 INVALID (SKIPPED-STEP d).
 This is the second boot 1 made INVALID by steps not done (the first: f, g, h). The sheet's rule (run_sheet.txt:105, :215): repeated once; the second time I stop and tell him.
+
+2026-12-02, the question after the repeated boot 1, as put (after the check, question_check_f2.txt, C1-C8 applied; K6 recorded above):
+"R0577, avvio 1: come lo chiudiamo? (Il secondo avvio 1 non vale perché manca il passo d, ma non ha nessun FAIL; il primo ha il passo d ma non f, g e h.)"
+- "a: rifaccio l'avvio 1 intero (Recommended)": "Una terza volta, con tutti i passi a-h, in un log nuovo r0577_s3_f3.log. È la regola 'un avvio, un log'. Il foglio però prevede una sola ripetizione, quindi la terza è una tua decisione. Circa 20 minuti, poi l'avvio 2."
+- "b: valgono i due log insieme": "L'avvio 1 si legge dal primo log per il passo d e dal secondo per f, g e h; in nessuno dei due c'è un FAIL. Il verdetto lo scrivo io a mano e lo registro: è una regola nuova, solo per questa seduta. Resta non provata la sequenza: il cambio di DF1 seguito da XENON, dallo stacco del joystick e dall'attesa finale. La q9 vale solo dal primo avvio. Poi l'avvio 2."
+- "c: aspetta": "Non faccio niente."
+His answer: **"b: valgono i due log insieme"**.
