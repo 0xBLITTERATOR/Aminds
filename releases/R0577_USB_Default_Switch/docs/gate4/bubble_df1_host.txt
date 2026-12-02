@@ -18,3 +18,7 @@ Otto giochi, 4.000 campi, i fotogrammi ogni 250 campi confrontati byte per byte 
 Che cosa NON so: se un A500 vero con un drive esterno collegato si comporta come la macchina (Bubble Bobble e Bomb Jack che non partono) o se e' un difetto del modello del drive
 esterno (R0570-R0572). Non e' l'USB: il PC non ha USB e lo riproduce. Non e' una novita' di R0577: la macchina e' quella dell'immagine di serie di oggi (T-ID), che con drives.txt
 "external 1" si comporterebbe allo stesso modo.
+
+Non e' una novita' di R0577, misurato: l'esportatore di R0575 (/home/francesco/aminds-build/r0575-gate0-wt/build_verify/refexport_xd, id c42e8de1...-dirty, il build del suo
+worktree), Bubble Bobble con DF1, 4.000 campi: i 16 fotogrammi sono identici byte per byte a quelli dell'esportatore di R0577 (ece978b0). La macchina dell'immagine di serie di oggi
+(kernel8-r0575-shipped) con drives.txt "external 1" si comporta allo stesso modo.
