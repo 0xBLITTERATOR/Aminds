@@ -55,6 +55,14 @@ ORIG_GOOD = I.good
 def _timeline(boot, opt):
     """R0574's timeline (unchanged) and, when R0577's keys are in opt, R0577's model events for steps b, c and d (the keyboard's frames; two LED requests acknowledged)"""
     m, lines, end = _orig_timeline(boot, opt)
+    g = opt.get("pad_g")
+    if boot == 1 and g in ("notrace", "nounplug"):
+        # G3-3 (the coordinator's decision, 2026-12-02): step g's UNPLUG removed from the log (R0574's unplug at 150 s: its two records, its pd_unmount, and the end of the report
+        # stream). "notrace" (with pad_noreplug): the Competition Pro enumerated once, pd mnt 1/0, reporting to the end; "nounplug": the re-plug's enumeration and mount with no unmount
+        lines = [x for x in lines if not (abs(x[0] - 150.0) < 1e-9 and (" hub=0.4 ev=disconnect" in x[1] or "gone t=150000 slot=3" in x[1]))]
+        m.ev = [e for e in m.ev if not (e[0] == 150.0 and e[2] == {"pd_unmount": 1})]
+        if g == "notrace":
+            m.rates = [(a_, (10 ** 6 if b_ == 150.0 else b_), k_, p_) for a_, b_, k_, p_ in m.rates]
     if opt.get("r0577") == 1:
         if not opt.get("no_shell"):
             m.add(18.0, "c", kb_rep=1, kb_edge=1, kb_fr=1); m.add(18.0, "live", host=1, dm_opens=1)
@@ -302,7 +310,8 @@ def classify(boot, L, ans=None, cmp=None, skip="", **kw):
         os.rmdir(d)
     causes = {r.split()[1].rstrip(":") for r in rows if r.startswith("FAIL-ROW ")}
     held = {r.split()[1] for r in rows if r.startswith("NOT-JUDGED ")}
-    return {"st": v["st"], "cause": v["cause"], "why": v["why"], "causes": causes, "held": held, "rows": rows, "info": info, "facts": facts}
+    hyp = R3.hypotheses({boot: (v, rows, hk, info, facts)}, a["ans"]) if kw.get("hyp") else {}         # HP1-HP8 over this boot alone, only for a case that declares them
+    return {"st": v["st"], "cause": v["cause"], "why": v["why"], "causes": causes, "held": held, "rows": rows, "info": info, "facts": facts, "hyp": hyp}
 
 
 def Q(**kw):
@@ -487,11 +496,28 @@ def cases():
          lambda: (good1(post=last_status_edit(lambda x: re.sub(r" wr=(\d+)", lambda m: " wr=%d" % (int(m.group(1)) + 10), x, count=1))), Q(), None), st="PASS")
     case("RING", "boot 2: wr - rd = 15 on the last status line (wr ahead of rd and wire_rd by three frames): FAIL KB-RING-END", 2,
          lambda: (good2(post=last_status_edit(lambda x: re.sub(r" wr=(\d+)", lambda m: " wr=%d" % (int(m.group(1)) + 15), x, count=1))), Q(), None), st="FAIL", causes={"KB-RING-END"})
-    # ---- the Competition Pro and step g (decision D4)
-    case("G", "boot 1: step g not done and not declared (pd_mount 1): FAIL PAD-NOT-ATTACHED and PX-MOUNT (R0574's need-2 row first: D4)", 1, lambda: (good1(pad_noreplug=1), Q(), None), st="FAIL",
-         causes={"PAD-NOT-ATTACHED", "PX-MOUNT"})
-    case("G", "boot 1: step g declared skipped (the same log): held, INVALID SKIPPED-STEP", 1, lambda: (good1(pad_noreplug=1), Q(), None, "g"), st="INVALID", cause="SKIPPED-STEP",
-         held={"PAD-NOT-ATTACHED", "PX-MOUNT"})
+    # ---- the Competition Pro and step g (G3-3, the coordinator's decision 2026-12-02, replacing D4: DS-10.9's row "the joystick unplug | INVALID (step g not in the log)")
+    notrace = lambda **k: good1(pad_noreplug=1, pad_g="notrace", px_adj=[(150.0, {"unmount": -1})], **k)
+    case("G3-3", "boot 1: step g not done, not declared, NO trace in the log (enumerated once, pd mnt 1/0, px mnt 1/0, dm_orphan 0): PAD-NOT-ATTACHED held, INVALID CPRO-NOT-REPLUGGED, HP6 NOT-REACHED",
+         1, lambda: (notrace(), Q(), None), st="INVALID", cause="CPRO-NOT-REPLUGGED", held={"PAD-NOT-ATTACHED"}, hk={"HP6": "NOT-REACHED"},
+         rows=["NOT-JUDGED PAD-NOT-ATTACHED (step g not in the log (G3-3))"], absent_rows=["FAIL-ROW "])
+    case("G3-3", "boot 1: no trace of step g and his q15 no (the Pi may not have seen an unplug): FAIL ANSWER-JOY-STACCO (his answer is not held), PAD-NOT-ATTACHED held", 1,
+         lambda: (notrace(), Q(q15="no"), None), st="FAIL", causes={"ANSWER-JOY-STACCO"}, held={"PAD-NOT-ATTACHED"}, hk={"HP6": "NOT-REACHED"})
+    case("G3-3", "boot 1: no trace of step g and his q16 no: FAIL ANSWER-JOY-RICOLLEGO (his answer is not held), PAD-NOT-ATTACHED held", 1,
+         lambda: (notrace(), Q(q16="no"), None), st="FAIL", causes={"ANSWER-JOY-RICOLLEGO"}, held={"PAD-NOT-ATTACHED"})
+    case("G3-3", "boot 1: no trace of step g and his q14 no (not a question of step g): INVALID CPRO-NOT-REPLUGGED first ((3) before (4), as for every INVALID)", 1,
+         lambda: (notrace(), Q(q14="no"), None), st="INVALID", cause="CPRO-NOT-REPLUGGED", held={"PAD-NOT-ATTACHED"})
+    case("G3-3", "boot 1: step g's unplug in the log without the re-plug's mount (pd mnt 1/1, px 1/1; undeclared): an incomplete trace, FAIL PAD-NOT-ATTACHED and PX-MOUNT, nothing held", 1,
+         lambda: (good1(pad_noreplug=1), Q(), None), st="FAIL", causes={"PAD-NOT-ATTACHED", "PX-MOUNT"}, absent_rows=["NOT-JUDGED PAD-NOT-ATTACHED"])
+    case("G3-3", "boot 1: the re-plug's enumeration and mount with no unmount (pd mnt 2/0, px 2/0): an incomplete trace, FAIL (IP6, PX-MOUNT), nothing held", 1,
+         lambda: (good1(pad_g="nounplug", px_adj=[(150.0, {"unmount": -1})]), Q(), None), st="FAIL", has={"PX-MOUNT"}, absent_rows=["NOT-JUDGED "])
+    case("G3-3", "boot 1: no trace of step g but dm_orphan 1 on the last line (a direction left down): an incomplete trace, FAIL ORPHAN and PAD-NOT-ATTACHED, nothing held", 1,
+         lambda: (notrace(post=last_status_edit(lambda x: x.replace(" dm_orphan=0", " dm_orphan=1", 1))), Q(), None), st="FAIL", causes={"ORPHAN", "PAD-NOT-ATTACHED"},
+         absent_rows=["NOT-JUDGED PAD-NOT-ATTACHED"])
+    case("G3-3", "boot 1: step g declared skipped (the unplug-without-re-plug log): held by his word (D3), INVALID SKIPPED-STEP (unchanged)", 1, lambda: (good1(pad_noreplug=1), Q(), None, "g"),
+         st="INVALID", cause="SKIPPED-STEP", held={"PAD-NOT-ATTACHED", "PX-MOUNT"}, rows=["NOT-JUDGED PAD-NOT-ATTACHED (SKIPPED-STEP g)"])
+    case("G3-3", "boot 1: step g declared skipped with NO trace in the log: held by his word (D3, not G3-3), INVALID SKIPPED-STEP (unchanged)", 1, lambda: (notrace(), Q(), None, "g"),
+         st="INVALID", cause="SKIPPED-STEP", held={"PAD-NOT-ATTACHED"}, rows=["NOT-JUDGED PAD-NOT-ATTACHED (SKIPPED-STEP g)"], absent_rows=["(G3-3)"])
     case("HP2", "boot 2: a dev record with vid 0x0738 (the Competition Pro switched identity): FAIL HP2 (kept)", 2,
          lambda: (good2(extra_lines=[(200.0, "[USBH] dev t=200000 slot=5 id=6 addr=6 speed=fs root=1 route=0x00002 parent=0.2 vid=0x0738 pid=0x2217 bcd=0x0100 cls=0/0/0 mps0=64 cfg=1 len=41 #301")]), Q(), None),
          st="FAIL", causes={"HP2"})
@@ -696,6 +722,7 @@ def run_case(c):
     L, ans, cmp = b[0], b[1], b[2]
     skip = b[3] if len(b) > 3 else ""
     kw = {k: exp[k] for k in ("eol", "noeol", "tail", "img", "pin_ok") if k in exp}
+    kw["hyp"] = "hk" in exp
     r = classify(boot, L, ans, cmp, skip, **kw)
     ok = r["st"] == exp["st"]
     if ok and "cause" in exp:
@@ -706,6 +733,8 @@ def run_case(c):
         ok = exp["has"] <= r["causes"]
     if ok and "held" in exp:
         ok = exp["held"] <= r["held"]
+    for k, st in exp.get("hk", {}).items():
+        ok = ok and r["hyp"].get(k, ("-",))[0] == st
     for s in exp.get("rows", []):
         ok = ok and any(s in x for x in r["rows"])
     for s in exp.get("absent_rows", []):
