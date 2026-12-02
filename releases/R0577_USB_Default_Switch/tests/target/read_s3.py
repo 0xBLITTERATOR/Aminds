@@ -30,7 +30,7 @@ Exit: 0 PASS, 1 FAIL, 2 a log unreadable, 3 INVALID, 4 a usage error. The order 
       boot 1's q15 or q16 "no" when step g is not in the log (D4) is here too;
   (2b) INVALID LOG-NOT-DRAINED, then INVALID RECV-DROPPED;
   (3) the INVALIDs of the precondition or the order (STATUS-GAP and STATUS-RATIO and a log shorter than two minutes first: they yield to any FAIL; then boot 1: NOT-COLD, COPY-CARD-ERROR,
-      ORDER, WRONG-DISKETTE (the menu's), the DF0 swap rows, CPRO-NOT-REPLUGGED, NO-SHELL and NO-GAME at DS-10.4's condition, a declared skip; boot 2: NOT-COLD, U-IDLE, ORACLE-REFUSED,
+      RULE-L-SHORT (D9), ORDER, WRONG-DISKETTE (the menu's), CPRO-NOT-REPLUGGED, NO-SHELL and NO-GAME at DS-10.4's condition, a declared skip; boot 2: NOT-COLD, U-IDLE, ORACLE-REFUSED,
       ORACLE-DAMAGED, ORACLE-COVERAGE, his h2, h3, h7, h8, a declared skip);
   (4) his FAIL answers (boot 1: q2-q5, q7-q12, q14-q16 as DS-10.4 says; boot 2: h4-h6).
 S3 VERDICT: PASS iff both boots PASS; FAIL iff either boot FAILs; INVALID otherwise (that boot is repeated once, DS-10.7).
@@ -59,6 +59,27 @@ DECISIONS OF THIS SCRIPT BEYOND THE LETTER (Gate 3, 2026-12-01; each with its re
      connect records of every port come first and the port being enumerated is the one last RESET (logs/r0576_s4_f.log: "port t=747 hub=0.3 ev=reset" before the receiver's hid records).
      Without it a cold drop would read FAIL RECV-RECORDS / NOT-PRESENT instead of DS-10.9's INVALID RECV-DROPPED. Still only rd=dropped, never rd=skip.
   D7 T-QTEXT's negative-form test: a sentence holding "non", "nessun*", "mai", "ne'" or "né" is negative; "senza toccare niente" (h2, h8: what he did) is not.
+THE BLIND REVIEW (docs/gate3/blind_review_s3.md, PASS WITH CONDITIONS; the coordinator's dispositions, 2026-12-02; docs/gate3/response_s3.md lists each with its spec clause):
+  D9  (MAJOR-1) rule L (DS-10.9's first row, "in EVERY window" to `menu opened`) needs RULEL_MIN = 4 windows of 5 s before the first `menu opened`; fewer, or none computed (R0574's short-log
+      path returns before rule L), reads INVALID RULE-L-SHORT (step a was not long enough), never PASS and never FAIL; HP1 NOT-REACHED. Calibrated on the real logs: the two sittings whose
+      step a said "una trentina di secondi" read 9 (r0574_s3b_f) and 14 (r0576_s4_f) windows; the sheet now says "ASPETTA ALMENO TRENTA SECONDI (guarda l'orologio)" (at least six); four
+      (20 s) is the coordinator's floor and leaves ten seconds for a clock started late. DS-10.8's closed INVALID list does not name it: the coordinator's decision, to be noted in the spec.
+  D10 (MINOR-4) a DF0 menu swap refused, not loaded or not inserted is FAIL MENU-REFUSED ("the swap NOT taken", DS-10.9's DF1 row), no longer INVALID SWAP-*: DS-10.8, the closed INVALID list,
+      does not name it (it names WRONG-DISKETTE, a load of another diskette, which stays INVALID).
+  D11 (MAJOR-2) DF1's swap is judged from the log as DS-10.9's expected column names it (DS-10.3: "for DF1's swap the R0529 eject/insert lines of R0572"): after step d's request and before
+      the next request, `[R0529] df1 eject`, the swap diskette's load and `[R0479] df1 inserted: <it>`; one absent with no refusal line is FAIL MENU-REFUSED (the swap NOT taken).
+  D12 (MAJOR-3) a log shorter than DS-10.8's two minutes (no FATAL) reads INVALID BOOT-NOT-COMPLETED; the FAILs a capture that stops early makes are held NOT-JUDGED in that shape only, as
+      LOG-NOT-DRAINED holds its own: MENU-NO-CHOICE when the requests present are the sheet's first k choices in order, LED-NOT-ACK when no request after step b's is in the log, MENU-REFUSED
+      "NOT taken" of the last request's swap. Any other FAIL stands. Above two minutes DS-10.8 gives no INVALID: a capture that stops later reads its FAILs (the spec's bound).
+  D13 (MINOR-6) board_compare.sh's host-side shortfalls ("FAIL at [BF] k: the host run has only m F lines", "FAIL at field k: the host run closed only k complete field partitions") are FAIL
+      ORACLE-HOST-SHORT: no phase, HK10 NOT READ, never PERTURBED or AFTER-INPUT. DS-5.13 gives EXIT 1 only FAIL rows and DS-10.8 lists no INVALID for it (the coordinator's reading was INVALID;
+      the spec is followed: response_s3.md).
+  D14 (N1) a PASS line marked "NOT ADMISSIBLE (dirty build)" is INVALID ORACLE-NOT-ADMISSIBLE (DS-5.13's build-id REFUSED, DS-10.8's ORACLE-REFUSED class).
+  D15 (MINOR-3) a [BF] run DAMAGED at ordinal v ("[BF] 0..v-1 valid, k compared equal", no 'BF:' line) meets DS-5.13 (vi) when v is above the last user-kind field: DS-5.13 DAMAGED, the part
+      compared PASSES when it meets the coverage.
+  D16 (N2) the .cmp.out names no capture (no path, no hash): an INFORMATION line says so, with the capture's [BH] count beside n; no new requirement on the tool.
+  Also: MINOR-1 holds per instance (D3: a skip holds only the shape that step makes); MINOR-2 HP5 NOT-REACHED for a boot 2 not read; the crash of hypotheses() on HP2 REFUTED (a misplaced
+  parenthesis: every boot 1 with q3 or q5 no, MENU-NOT-OPENED, MENU-NO-CHOICE or RESET-KEYS ended in a TypeError, no verdict) fixed, the full reading tested per verdict class.
 """
 import hashlib, importlib.util, os, re, sys
 
@@ -90,6 +111,7 @@ USB4 = " usb-host=on usb-kbd=on usb-ptr=on usb-pad=on"
 QUIET_MIN = 2500            # DS-5.13 (ii) [CONV]: 50 s at 50 fields a second
 KEYS_MIN, PTR_MIN, JOY_MIN = 20, 10, 2      # DS-5.13 (iii) [CONV]
 RING_TOL = 10               # decision D1: two 5-byte frames in flight between the reads of rd and wr
+RULEL_MIN = 4               # decision D9 (blind_review_s3 MAJOR-1): rule L needs at least four 5-s windows before the first `menu opened` (20 s); fewer: INVALID RULE-L-SHORT
 REQ0 = R.REQ                                                                           # DF0's request: no `df` tag (main.c ks_xd_tag, unit 0)
 REQ1 = re.compile(r"^\[R0479\] df1 disk change requested: (.+)$")                         # DF1's (ks_xd_tag "df1 ")
 DF1_INS = re.compile(r"^\[R0479\] df1 inserted: (.+?) - DSKCHANGE stays low")
@@ -154,7 +176,8 @@ REMOVED_B1 = [
     ("ANSWER-PRESA (R0576 q7), ANSWER-RICEVITORE (R0576 q9)", "read_s4.py", "R0576's steps d and f are not in R0577's sheet (DS-11.2 (7))"),
     ("HP8 mouse (the mouse unplug)", "read_s3b.py", "stays NOT-REACHED: his D3 b (R-USB-PTR-UNPLUG-BOARD)"),
     ("NO-SWAP (with a menu line), NO-RESET-AFTER-SWAP", "read_s3b.py", "RECLASSIFIED (revision 2, C-8): MENU-NO-CHOICE (FAIL), RESET-KEYS (FAIL) or ORDER (INVALID) by q5, per step"),
-    ("NO-SWAP-WB, NO-SWAP-GAME, SWAP-*, the menu-load WRONG-DISKETTE", "read_s3b.py", "read PER STEP by this reader (b, e, f on DF0; d on DF1), each anchored on its own request line (2a, N2-7)"),
+    ("NO-SWAP-WB, NO-SWAP-GAME, SWAP-*, the menu-load WRONG-DISKETTE", "read_s3b.py", "read PER STEP by this reader (b, e, f on DF0; d on DF1), each anchored on its own request line (2a, N2-7); "
+     "a swap refused or not taken is FAIL MENU-REFUSED (D10, D11)"),
 ]
 KEPT_B2 = ["REBOOTED", "CAPTURE-LATE", "WRONG-IMAGE", "WRONG-SHA", "NO-USB-BOOT", "BOOT-NOT-COMPLETED", "STATUS-GAP", "STATUS-RATIO", "NO-SNAPSHOT", "NOT-PRESENT", "KB-PROT", "KB-SHORT",
            "MOUSE-NOT-ATTACHED", "MOUSE-NOT-MOVED", "PTR-NO-REPORT", "PTR-PROT", "PTR-SHORT", "DEAD-PTR", "NAMED-NOT-TAKEN", "NAMED-RDESC", "PAD-NOT-ATTACHED(need 1)", "PAD-NOT-MOVED",
@@ -165,6 +188,7 @@ KEPT_B2 = ["REBOOTED", "CAPTURE-LATE", "WRONG-IMAGE", "WRONG-SHA", "NO-USB-BOOT"
 ADDED_B2 = ["U-IDLE", "MOUNT-RECORD", "ORACLE (PASS / PERTURBED / AFTER-INPUT / DAMAGED / REFUSED / [BK] / ORACLE-NO-EXIT / ORACLE-FAIL-NOFIELD)", "ORACLE-COVERAGE",
             "the answers h1-h8 (NOT-COLD, QUIET-NOT-WAITED, NO-SHELL, ANSWER-RIGHE, ANSWER-MAIUSCOLO, ANSWER-DIREZIONI, PAD-NOT-MOVED, WAIT-NOT-DONE)", "SKIPPED-STEP"]
 ADDED_B1 = ["MENU-NO-CHOICE", "MENU-KEYS", "RESET-KEYS", "ORDER", "WRONG-DISKETTE (the menu's, per step)", "LED-NOT-ACK", "KB-RING-END", "CPRO-NOT-REPLUGGED (step g)",
+            "RULE-L-SHORT (D9)", "MENU-REFUSED (DF1's swap lines: D11; DF0's swap NOT taken: D10)",
             "the answers q1-q16", "SKIPPED-STEP"]
 
 
@@ -239,6 +263,8 @@ CMP_PASS = re.compile(r"^PASS over (\d+) fields(?:, comparison stopped at \[BK\]
 CMP_FAIL = re.compile(r"^FAIL at (?:field (\d+)|\[BF\] (\d+))")
 CMP_DMG = re.compile(r"^DAMAGED at (?:field (\d+)|\[BF\] (\d+))")
 CMP_BF = re.compile(r"^BF: (\d+) lines equal, (\d+) not compared")
+CMP_DMG_BF = re.compile(r"^DAMAGED at \[BF\] (\d+): .* - \[BF\] 0\.\.(-?\d+) valid, (\d+) compared equal")       # board_compare.sh bf_step's D line (:240-245): no 'BF:' line follows it
+CMP_HOST_SHORT = re.compile(r"^FAIL at (?:\[BF\] \d+: the host run has only \d+ F lines|field \d+: the host run closed only \d+ complete field partitions)")   # board_compare.sh: the host's own shortfall
 
 
 def read_cmp(path):
@@ -248,7 +274,8 @@ def read_cmp(path):
     except OSError as e:
         raise Unreadable("%s: %s" % (path, e))
     c = raw.replace(b"\r", b"").decode("latin-1").split("\n")
-    out = {"exit": None, "pass_n": None, "bk_f": None, "fail_k": None, "dmg_k": None, "bf": None, "refused": None, "lines": [l for l in c if l.strip()]}
+    out = {"exit": None, "pass_n": None, "bk_f": None, "fail_k": None, "dmg_k": None, "bf": None, "refused": None, "lines": [l for l in c if l.strip()],
+           "notadm": False, "bf_dmg": None, "host_short": None}
     ex = [l for l in c if re.match(r"^EXIT -?\d+\s*$", l)]
     if ex:
         out["exit"] = int(ex[-1].split()[1])
@@ -256,6 +283,12 @@ def read_cmp(path):
         m = CMP_PASS.match(l)
         if m:
             out["pass_n"] = int(m.group(1)); out["bk_f"] = int(m.group(2)) if m.group(2) else None
+            out["notadm"] = out["notadm"] or "NOT ADMISSIBLE" in l
+        m = CMP_DMG_BF.match(l)
+        if m and out["bf_dmg"] is None:
+            out["bf_dmg"] = (int(m.group(1)), int(m.group(3)))
+        if CMP_HOST_SHORT.match(l) and out["host_short"] is None:
+            out["host_short"] = l.strip()
         m = CMP_FAIL.match(l)
         if m and out["fail_k"] is None:
             out["fail_k"] = int(m.group(1) or m.group(2))
@@ -270,7 +303,7 @@ def read_cmp(path):
     return out
 
 
-def coverage(br, n, bf_ok):
+def coverage(br, n, bf_ok, bf_why="(vi) no 'BF: <k> lines equal' line"):
     """DS-5.13 (i)-(iv), (vi) over the first n fields compared -> list of what is not met (empty: covered)"""
     miss = []
     if br["fu"] is None:
@@ -296,7 +329,7 @@ def coverage(br, n, bf_ok):
     if bk:
         miss.append("(iv) a [BK] at field %d before the last user-kind line (field %d): the boot has no reset" % (bk[0]["field"], br["lu"]["field"]))
     if not bf_ok:
-        miss.append("(vi) no 'BF: <k> lines equal' line")
+        miss.append(bf_why)
     return miss
 
 
@@ -306,7 +339,12 @@ def oracle_row(cm, br):
         return "FAIL", "ORACLE-NO-EXIT", "the comparison output has no EXIT line (R0542's rule: a FAIL, never a guess; run tools/board_compare_exit.sh, never append the line by hand)"
     e = cm["exit"]
     bf_ok = cm["bf"] is not None
+    bf_why = "(vi) no 'BF: <k> lines equal' line"
     fu = br["fu"]["field"] if br["fu"] else None
+    if cm.get("notadm") and e in (0, 3):
+        # decision D14 (blind_review_s3 N1): a PASS line marked "NOT ADMISSIBLE (dirty build)" is board_compare.sh's own word that the build id is not admissible: DS-5.13's REFUSED cause
+        # (build id), DS-10.8's ORACLE-REFUSED class: INVALID, never PASS
+        return "INVALID", "ORACLE-NOT-ADMISSIBLE", "the comparison ran on a dirty build ('NOT ADMISSIBLE (dirty build)'): DS-5.13's build-id refusal, INVALID (DS-10.8 ORACLE-REFUSED); rebuilt clean, repeated once"
     if e == 0:
         n = cm["pass_n"]
         if n is None:
@@ -319,6 +357,11 @@ def oracle_row(cm, br):
             n, stop, cm["bf"][0], cm["bf"][1], br["quiet"])
     if e == 1:
         k = cm["fail_k"]
+        if cm.get("host_short"):
+            # decision D13 (blind_review_s3 MINOR-6): the host run's own shortfall is not a differing field; it is never placed by field and never blamed on core 3 (HK10 not read). DS-5.13
+            # gives EXIT 1 only FAIL rows and DS-10.8's closed INVALID list does not name it, so it is a FAIL of its own name, as D6's ORACLE-FAIL-NOFIELD
+            return "FAIL", "ORACLE-HOST-SHORT", ("%s: the HOST run fell short (board_compare.sh's own shortfall), not a field where board and host differ: no phase, HK10 NOT READ (core 3 neither "
+                                                 "refuted nor cleared); the host tools are the suspect (decision D13)" % cm["host_short"][:120])
         if k is None:
             return "FAIL", "ORACLE-FAIL-NOFIELD", "EXIT 1 with no 'FAIL at field k' line: the phase cannot be placed (decision D6)"
         if fu is None or k < fu:
@@ -333,10 +376,18 @@ def oracle_row(cm, br):
                                        % (k, fu, phase_of(k, br), last[-1]["body"] if last else "-", last[-1]["field"] if last else -1))
     if e == 3:
         n = cm["pass_n"] if cm["pass_n"] is not None else cm["dmg_k"]
-        if n is not None and not coverage(br, n, bf_ok):
-            return "PASS", "", "DAMAGED at field %s (a transport event, not a divergence: ADR-0070 D6); the part compared, %d fields, meets the coverage and PASSES" % (cm["dmg_k"], n)
-        return "INVALID", "ORACLE-DAMAGED", "DAMAGED at field %s (a transport event, ADR-0070 D6) and the part compared does not meet the coverage: %s; repeated once" % (
-            cm["dmg_k"], "; ".join(coverage(br, n, bf_ok)) if n is not None else "nothing compared")
+        where = "field %s" % cm["dmg_k"]
+        if cm.get("bf_dmg") and cm["bf"] is None:
+            # decision D15 (blind_review_s3 MINOR-3): a [BF] run damaged at ordinal v prints no 'BF:' line but "[BF] 0..v-1 valid, k compared equal"; DS-5.13 DAMAGED: the part compared
+            # PASSES if it meets the coverage, so (vi) holds when the damage lies above the last user-kind field ([BF] v is field v: one [BF] line per field, D6)
+            v, keq = cm["bf_dmg"]
+            where = "[BF] %d" % v
+            bf_ok = br["lu"] is not None and v > br["lu"]["field"]
+            bf_why = "(vi) the [BF] run is damaged at [BF] %d, at or below the last user-kind field (%s): the [BF] lines of the input are not all compared" % (v, br["lu"]["field"] if br["lu"] else "-")
+        if n is not None and not coverage(br, n, bf_ok, bf_why):
+            return "PASS", "", "DAMAGED at %s (a transport event, not a divergence: ADR-0070 D6); the part compared, %d fields, meets the coverage and PASSES" % (where, n)
+        return "INVALID", "ORACLE-DAMAGED", "DAMAGED at %s (a transport event, ADR-0070 D6) and the part compared does not meet the coverage: %s; repeated once" % (
+            where, "; ".join(coverage(br, n, bf_ok, bf_why)) if n is not None else "nothing compared")
     if e == 2:
         return "INVALID", "ORACLE-REFUSED", "%s (EXIT 2: build id, ROM, ADF or usage); the cause removed, repeated once" % (cm["refused"] or "REFUSED")
     return "FAIL", "ORACLE-EXIT-UNKNOWN", "EXIT %d is not one of board_compare.sh's exits (0-3): not the tool's output (decision D6)" % e
@@ -608,6 +659,10 @@ def read_boot(path, boot, a):
             return "SKIPPED-STEP %s" % held_skip[c]
         if facts.get("g_notrace") and c in ("PAD-NOT-ATTACHED", "PX-MOUNT"):
             return "step g not in the log (G3-3)"
+        tr = facts.get("trunc")
+        if short_inv and tr and ((c == "MENU-NO-CHOICE" and tr["menu_prefix"]) or (c == "LED-NOT-ACK" and not tr["past_c"])
+                                 or (c == "MENU-REFUSED" and tr["open_step"] and w.startswith("step %s: " % tr["open_step"]) and "NOT taken:" in w and "refused:" not in w)):
+            return "BOOT-NOT-COMPLETED: the log ends before the step (decision D12)"
         return None
     allf = [(c, w, None) for c, w in keep74] + [f for f in fails if f[2] not in deny]
     if facts.get("g_notrace"):                                   # decision D4 (G3-3): his q15, q16 no are not held; read in (2), ahead of the INVALID CPRO-NOT-REPLUGGED
@@ -681,14 +736,16 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
         ld = [m_ for i, m_ in loads if ri < i < nxt]
         ii = [(i, x) for i, x in ins if ri < i < nxt]
         ref = [l for l in L[ri + 1:nxt] if R.SWAP_REFUSED.match(l)]
+        # decision D10 (blind_review_s3 MINOR-4): a DF0 swap refused, not loaded or not inserted is the swap NOT taken: FAIL MENU-REFUSED, as DS-10.9 reads DF1's ("FAIL MENU-REFUSED
+        # (the swap NOT taken)"); DS-10.8, the closed INVALID list, does not name it (it names WRONG-DISKETTE, which stays INVALID)
         if ref and not ii:
-            inv3.append(("SWAP-REFUSED", "step %s: the swap of %s was refused: %s" % (s, n, ref[0][:100])))
+            fails.append(("MENU-REFUSED", "step %s: DF0's swap of %s NOT taken, refused: %s (DS-10.9, DS-10.8: decision D10)" % (s, n, ref[0][:100]), None))
         elif not ld:
-            inv3.append(("SWAP-NOT-LOADED", "step %s: the request names %s but no '[R0463] storage: loaded' line follows it" % (s, n)))
+            fails.append(("MENU-REFUSED", "step %s: DF0's swap of %s NOT taken: the request is followed by no '[R0463] storage: loaded' line (DS-10.9, DS-10.8: decision D10)" % (s, n), None))
         elif ld[0].group(1) != n:
             inv3.append(("WRONG-DISKETTE", "step %s: the load line names %r, the sheet's diskette is %r" % (s, ld[0].group(1), n)))
         elif not ii or ii[-1][1] != n:
-            inv3.append(("SWAP-NOT-INSERTED", "step %s: no '[R0479] inserted: %s' follows the load" % (s, n)))
+            fails.append(("MENU-REFUSED", "step %s: DF0's swap of %s NOT taken: no '[R0479] inserted: %s' follows the load (DS-10.9, DS-10.8: decision D10)" % (s, n, n), None))
         if not any(ri < r < nxt0 for r in rew):
             reset_missing.append((s, n, ri))
     if reset_missing:
@@ -699,16 +756,35 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
             inv3.append(("ORDER", "no reset after the request of %s, but his q5 si: a reset before the request, the operator's order (was R0574's NO-RESET-AFTER-SWAP)" % t))
     rows.append("RESETS %d REWOUND line(s); the choices anchored: %s" % (len(rew), ", ".join("%s=%s" % (s, anchors[s][1]) for s in sorted(anchors)) or "none"))
     if "d" in anchors:
-        di = [l for l in L[anchors["d"][0]:] if DF1_INS.match(l)]
-        rows.append("DF1 swap of %s: %s" % (a["swap"], "inserted" if any(DF1_INS.match(l).group(1) == a["swap"] for l in di) else "no 'df1 inserted' line (q9 decides)"))
+        # decision D11 (blind_review_s3 MAJOR-2): DF1's swap lines judged as DS-10.9's expected column names them ("DF1's swap lines (R0529 eject/insert)"; DS-10.3: "for DF1's swap the R0529
+        # eject/insert lines of R0572"): after step d's request and before the next request of either drive, `[R0529] df1 eject`, the load of the swap diskette and `[R0479] df1 inserted: <it>`
+        # (R0572's real c3b capture's grammar, logs/r0572_c3b_f_wb13_df1.log:181-187). Absent with no refusal line: FAIL MENU-REFUSED, "the swap NOT taken" (DS-10.9's otherwise column)
+        di0 = anchors["d"][0]
+        dnx = min([j for j in allreq if j > di0], default=len(L))
+        span = L[di0 + 1:dnx]
+        have = {"eject": any(l.startswith("[R0529] df1 eject at field") for l in span),
+                "load": any(l.startswith("[R0463] storage: loaded %s " % a["swap"]) for l in span),
+                "insert": any(DF1_INS.match(l) and DF1_INS.match(l).group(1) == a["swap"] for l in span)}
+        refused = any(X_REFUSED.search(l) or X_KEPT.search(l) for l in span)
+        rows.append("DF1 swap of %s: %s" % (a["swap"], ", ".join("%s %s" % (k, "yes" if v else "NO") for k, v in have.items())))
+        if not all(have.values()) and not refused:
+            fails.append(("MENU-REFUSED", "step d: DF1's swap of %s NOT taken: the request '[R0479] df1 disk change requested: %s' is followed by no %s before the next request (DS-10.9's "
+                          "row 'DF1's tab and the swap into DF1': FAIL MENU-REFUSED, the swap NOT taken; decision D11)" % (a["swap"], a["swap"], " / ".join(
+                              {"eject": "'[R0529] df1 eject'", "load": "'[R0463] storage: loaded %s'" % a["swap"], "insert": "'[R0479] df1 inserted: %s'" % a["swap"]}[k]
+                              for k, v in have.items() if not v)), None))
     # the skips that hold rows (decision D3)
-    if {"b", "d", "e", "f"} & skip:
-        held_skip["MENU-NO-CHOICE"] = ",".join(sorted({"b", "d", "e", "f"} & skip))
+    # (blind_review_s3 MINOR-1: per instance, not by row name. MENU-NO-CHOICE is never held: want0/want1 already count only the steps not declared skipped, so a skip of d does not
+    # hide a DF0 failure at f. PAD-NOT-ATTACHED and PX-MOUNT are held for g only in the shape a missing re-plug makes (pd_mount 1: the cold mount alone; px_mount - px_unmount 0 or 1), and
+    # LED-NOT-ACK for c only in the shape a skipped step c makes (led_ok 1, the mount's, no stall, no failure). DS-10.4's last line: a FAIL the skipped step does not make stands)
     if {"b", "d", "e", "f"} <= skip:
         held_skip["MENU-NOT-OPENED"] = "b,d,e,f"
+    fl0 = [s_ for s_ in S if s_["full"]]
     if "g" in skip:
-        held_skip["PAD-NOT-ATTACHED"] = "g"; held_skip["PX-MOUNT"] = "g"
-    if "c" in skip:
+        if last is not None and last["pd"]["mount"] == 1:
+            held_skip["PAD-NOT-ATTACHED"] = "g"
+        if fl0 and fl0[-1]["px"]["mount"] - fl0[-1]["px"]["unmount"] in (0, 1):
+            held_skip["PX-MOUNT"] = "g"
+    if "c" in skip and last is not None and last["kb"]["led_ok"] == 1 and last["kb"]["led_stall"] == 0 and last["kb"]["led_fail"] == 0:
         held_skip["LED-NOT-ACK"] = "c"
     # the LED (decision D2)
     ack = False
@@ -730,6 +806,25 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
                     "PX-MOUNT held, INVALID CPRO-NOT-REPLUGGED; his q15 and q16 are not held")
     if len(cp) < 2 and "g" not in skip:
         inv3.append(("CPRO-NOT-REPLUGGED", "the Competition Pro enumerated %d time(s): step g (unplug, replug in the lower BLUE socket) is not in the log" % len(cp)))
+    # decision D12 (blind_review_s3 MAJOR-3): the shape a capture that ends early makes - the requests in the log are the sheet's first k choices in its order (b, d, e, f, the declared
+    # skips left out) and nothing else; step c is passed once any request after step b's is in the log. read_boot holds MENU-NO-CHOICE and LED-NOT-ACK in that shape when the log is
+    # shorter than DS-10.8's two minutes (INVALID BOOT-NOT-COMPLETED), as LOG-NOT-DRAINED holds the shapes it makes
+    order = [x for x in ("b", "d", "e", "f") if x not in skip]
+    got = [x for x in order if x in anchors]
+    lastreq = max(allreq) if allreq else None
+    lastk = next((x for x, (i_, _) in anchors.items() if i_ == lastreq), None)
+    facts["trunc"] = {"menu_prefix": got == order[:len(got)] and len(r0) + len(r1) == len(got), "past_c": len(r1) > 0 or len(r0) > 1,
+                      "open_step": lastk}            # the last request's step: a swap the log's end cuts short reads "NOT taken" (held when the log is short, never a refusal line)
+    # decision D9 (blind_review_s3 MAJOR-1): rule L needs RULEL_MIN windows before the first `menu opened`; R0574's short-log path computes no rule L at all
+    rlrow = next((x for x in rows if x.startswith("RULE-L ")), None)
+    m_rl = re.match(r"^RULE-L (\d+) windows", rlrow) if rlrow else None
+    facts["rulel_n"] = int(m_rl.group(1)) if m_rl else None
+    if m_rl is None:
+        rows.append("RULE-L NOT COMPUTED: R0574's boot-1 path returned before rule L (its short-log path: the log ends before two minutes); rule L is not read, so the boot cannot PASS")
+        inv3.insert(0, ("RULE-L-SHORT", "rule L was not computed (the log ends before R0574's rule-L reading): step a is not read; repeated once (decision D9)"))
+    elif int(m_rl.group(1)) < RULEL_MIN:
+        inv3.insert(0, ("RULE-L-SHORT", "rule L read on %s window(s) before the first 'menu opened', fewer than %d (20 s of the sheet's thirty untouched seconds): step a was not long enough; "
+                        "repeated once (decision D9)" % (m_rl.group(1), RULEL_MIN)))
     # the [XD] information
     tw = next((l for l in L if " xd: twosel=" in l), None)
     info.append("INFORMATION: the drives' status field %s" % (re.search(r"xd: twosel=\d+ pbon_sel3=\d+", tw).group(0) if tw else "none"))
@@ -757,7 +852,7 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
     # the hypotheses
     rl_bad = any(x.startswith("FAIL-ROW RULE-L") for x in rows)
     rlw = next((x for x in rows if x.startswith("RULE-L ")), "RULE-L -")
-    hk["HP1"] = ("REFUTED", rlw) if rl_bad else ("CONFIRMED", rlw) if " 0 violated" in rlw and not rlw.startswith("RULE-L 0 windows") else ("NOT-REACHED", rlw)
+    hk["HP1"] = ("REFUTED", rlw) if rl_bad else ("CONFIRMED", rlw) if " 0 violated" in rlw and (facts.get("rulel_n") or 0) >= RULEL_MIN else ("NOT-REACHED", rlw)
     facts["menu"] = {"opened": len(opened), "anchors": dict(anchors), "reset_missing": reset_missing, "choice_fail": choice_fail}
     facts["cp_enums"] = len(cp)
     facts["led_ack"] = ack
@@ -828,6 +923,11 @@ def _boot2(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
     # THE ORACLE (DS-5.13)
     cm = read_cmp(a["hcmp"])
     kind, cause, why = oracle_row(cm, br)
+    # decision D16 (blind_review_s3 N2): board_compare.sh's output names neither the capture's path nor its hash (only the banner's id, checked by the tool itself), so the reader
+    # cannot check that the .cmp.out belongs to this capture; it says so, with the capture's [BH] count beside the n compared (information, no new requirement on the tool)
+    nbh = sum(1 for l in L if l.startswith("[BH] "))
+    info.append("INFORMATION: the .cmp.out names no capture (no path, no hash): nothing in it can be checked against the capture given; its n %s, the capture's [BH] lines %d (decision D16)"
+                % (cm["pass_n"] if cm["pass_n"] is not None else "-", nbh))
     facts["oracle"] = (kind, cause, why)
     rows.append("ORACLE %s%s: %s" % (kind, (" " + cause) if cause else "", why))
     for l in cm["lines"]:
@@ -869,8 +969,8 @@ def hypotheses(res, ans):
     fc1 = f1.get("fail_causes", set())
     m = f1.get("menu")
     if b1 and (fc1 & {"MENU-NOT-OPENED", "MENU-NO-CHOICE", "RESET-KEYS"} or ans.get("q3") == NO or ans.get("q5") == NO):
-        hk["HP2"] = ("REFUTED", "MENU-NOT-OPENED, MENU-KEYS, MENU-NO-CHOICE or RESET-KEYS (%s)" % ", ".join(sorted(fc1 & {"MENU-NOT-OPENED", "MENU-NO-CHOICE", "RESET-KEYS"})
-                                                                                                    | ({"MENU-KEYS"} if ans.get("q3") == NO else set()) | ({"RESET-KEYS"} if ans.get("q5") == NO else set())))
+        hk["HP2"] = ("REFUTED", "MENU-NOT-OPENED, MENU-KEYS, MENU-NO-CHOICE or RESET-KEYS (%s)" % ", ".join(sorted((fc1 & {"MENU-NOT-OPENED", "MENU-NO-CHOICE", "RESET-KEYS"})
+                                                                                                    | ({"MENU-KEYS"} if ans.get("q3") == NO else set()) | ({"RESET-KEYS"} if ans.get("q5") == NO else set()))))
     elif m and m["opened"] >= 1 and {"b", "d", "e", "f"} <= set(m["anchors"]) and not m["reset_missing"] and ans.get("q3") == YES and ans.get("q5") == YES:
         hk["HP2"] = ("CONFIRMED", "the menu opened %d times; the four choices by their request lines; a reset after each DF0 choice; q3, q5 si" % m["opened"])
     else:
@@ -886,11 +986,11 @@ def hypotheses(res, ans):
         hk["HP3"] = ("NOT-CONFIRMED", "FAIL AFTER-INPUT: three causes not separated (DS-5.11)"); hk["HP4"] = ("NOT-CONFIRMED", "FAIL AFTER-INPUT")
     else:
         hk["HP3"] = hk["HP4"] = ("NOT-REACHED", "%s %s" % (o[0], o[1]))
-    if b2:
+    if b2 and "uidle" in f2:                     # blind_review_s3 MINOR-2: a boot 2 returned before U-IDLE (REBOOTED, CAPTURE-LATE, WRONG-IMAGE, no status line) was not read
         hk["HP5"] = ("CONFIRMED", "boot start=1, the hub and three devices enumerated, the three mount lines, the counters moving") if not f2.get("uidle") and "MOUNT-RECORD" not in f2.get("fail_causes", set()) \
             else ("REFUTED", "; ".join(f2.get("uidle") or ["MOUNT-RECORD"]))
     else:
-        hk["HP5"] = ("NOT-REACHED", "boot 2 not read")
+        hk["HP5"] = ("NOT-REACHED", "boot 2 not read%s" % (" (%s %s)" % (b2[0]["st"], b2[0]["cause"]) if b2 else ""))
     if b1 and f1.get("g_notrace"):
         hk["HP6"] = ("NOT-REACHED", "step g not in the log (G3-3): the Competition Pro enumerated once, never unplugged in the log")
     elif b1:
@@ -914,11 +1014,13 @@ def hypotheses(res, ans):
 
 
 TABLE = """THE VERDICT TABLES (decided before the sitting: specs/usb_default_switch.md DS-10.9 and DS-5.13; docs/gate3/run_sheet.txt):
+  boot 1: rule L on at least 4 windows (20 s) before the first 'menu opened' ............................ else INVALID RULE-L-SHORT (D9; none computed: the same)
   boot 1: rule L to the first 'menu opened' (lead_min_us >= -5,000 us, ratio 100, throttled 0) ......... else FAIL RULE-L
   boot 1: a 'menu opened' line for the sheet's F12 and q3 si ......................................... else FAIL MENU-NOT-OPENED (no line at all) / FAIL MENU-KEYS (q3 no)
   boot 1: the choices COUNT-BASED PER DRIVE (DF0 3: b, e, f; DF1 1: d) ................................ fewer: FAIL MENU-NO-CHOICE; all there but a step's name absent: INVALID WRONG-DISKETTE
   boot 1: a reset after each DF0 choice and q5 si ..................................................... else FAIL RESET-KEYS (q5 no) / INVALID ORDER (q5 si)
-  boot 1: DF1's tab and swap (q4, q9; the swap taken) ................................................. else FAIL MENU-REFUSED / FAIL (q4 or q9 no)
+  boot 1: DF1's tab and swap (q4, q9; after step d's request: df1 eject, load, df1 inserted) ........... else FAIL MENU-REFUSED (refused or NOT taken: D11) / FAIL (q4 or q9 no)
+  boot 1: each DF0 choice's swap (load and inserted of its diskette) .................................... else FAIL MENU-REFUSED (D10) / INVALID WRONG-DISKETTE (another diskette loaded)
   both: IP*, IPX* on every complete status line; TORN at most 10 %, never 3 in a row, never the last ..... else FAIL (TORN-DENSE)
   both: the receiver's two interfaces notjoy (RECV_LINE); px_walk = the LEN records (2) ................. else FAIL RECV-LINE / PX-WALK
   both: the Competition Pro rd=named, no vid 0x0738, pd_map 1, pd_rep, pd_chg > 0, pd_lost 0, px_mount - px_unmount 1 ... else FAIL
@@ -930,7 +1032,9 @@ TABLE = """THE VERDICT TABLES (decided before the sitting: specs/usb_default_swi
   boot 2: MOUNT-RECORD (the FIRST key status 1, pad status 3, pad status 1 before the first user-kind line; pad status 1 before the first mouse btn) ... else FAIL MOUNT-RECORD
   boot 2: THE ORACLE: PASS with the coverage (every user-kind line compared; quiet >= 2,500 fields; >= 20 keys, 10 pointing, 2 joystick; no [BK] before the last user line; BF line)
           ... HK10 CONFIRMED; FAIL below the first user line: FAIL PERTURBED; at or above it: FAIL AFTER-INPUT; no EXIT line: FAIL; DAMAGED: PASS if the part compared is covered, else
-          INVALID ORACLE-DAMAGED; REFUSED: INVALID ORACLE-REFUSED; PASS without the coverage: INVALID ORACLE-COVERAGE
+          INVALID ORACLE-DAMAGED ([BF] damage above the last user line covers: D15); REFUSED: INVALID ORACLE-REFUSED; PASS without the coverage: INVALID ORACLE-COVERAGE;
+          'NOT ADMISSIBLE (dirty build)': INVALID ORACLE-NOT-ADMISSIBLE (D14); the host run's own shortfall: FAIL ORACLE-HOST-SHORT, no phase, HK10 not read (D13)
+  both: a log shorter than two minutes without FATAL ....................................................... INVALID BOOT-NOT-COMPLETED; the FAILs the early end makes NOT-JUDGED (D12)
   his answers: all si (q8 no with the LED acknowledged is information) ................................ q1, h1, h2, h3, h7, h8 no: INVALID; q6, q13 no INVALID only at DS-10.4's condition; any other no: FAIL
   S3 VERDICT PASS = both boots PASS; FAIL = either boot FAIL (the shipped image is NOT switched; a corrective release); INVALID = repeat that boot ONCE (a second INVALID goes to him)"""
 

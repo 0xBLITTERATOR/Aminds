@@ -23,7 +23,8 @@ CHE COSA LA SEDUTA NON PROVA, e perche': l'immagine RP2040 (identica ai byte che
 del mouse (D3 b: la riga R-USB-PTR-UNPLUG-BOARD resta aperta); altri pad oltre al Competition Pro (D5 a); lo stacco della tastiera sulla coppia (letto due volte a R0573 sull'immagine senza drive).
 
 PRIMA DI ACCENDERE (tutto OBBLIGATORIO; la scheda e' la stessa per i due avvii, tranne il kernel e il config.txt, che cambi tra un avvio e l'altro):
-  1. Sulla scheda (FAT, /aminds/disks), ESATTAMENTE questi sei dischetti con QUESTI nomi (il lettore vuole i nomi esatti):
+  1. Sulla scheda (FAT, /aminds/disks) DEVONO esserci questi sei dischetti, ognuno con QUESTO nome esatto (il lettore vuole i nomi esatti; gli altri dischetti che hai
+     nella cartella possono restare, non danno fastidio):
        Wb13_1.adf               = una COPIA di Spooky Town (il file spooky_town_fixed.adf copiato e rinominato Wb13_1.adf). L'immagine di serie mette in DF0 all'accensione il file che si chiama
                                   Wb13_1.adf, quindi nell'avvio 1 in DF0 c'e' Spooky Town (come a R0572 e R0575).
        Wb13_mio.adf             = il TUO Workbench 1.3 (quello che oggi sulla scheda si chiama Wb13_1.adf), RINOMINATO Wb13_mio.adf. Serve al passo e dell'avvio 1.
@@ -52,8 +53,9 @@ PRIMA DI ACCENDERE (tutto OBBLIGATORIO; la scheda e' la stessa per i due avvii, 
   avvio | immagine                     | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete)
   ------+------------------------------+-------------------+------------------------------------------------------------------------------------------------------------
    1    | kernel8-r0577-f/             | r0577_s3_f.log    | Accendi con i tre dispositivi gia' collegati. In DF0 c'e' Spooky Town (il file Wb13_1.adf della scheda); in DF1, ARKANOID.ADF.
-        | (l'immagine di serie nuova:  |                   | a. Lascia girare la demo per una trentina di secondi SENZA toccare niente: deve andare come sempre. La regola L la giudica il log (fino
-        |  USB host, tastiera, mouse e |                   |    all'apertura del menu): nessuna domanda su questo, tranne "come sempre" (q2).
+        | (l'immagine di serie nuova:  |                   | a. Mentre gira la demo ASPETTA ALMENO TRENTA SECONDI (guarda l'orologio) SENZA TOCCARE NIENTE: deve andare come sempre. La regola L la
+        |  USB host, tastiera, mouse e |                   |    giudica il log fino all'apertura del menu: le servono almeno 20 secondi (quattro righe di stato); con meno l'avvio NON VALE (RULE-L-SHORT).
+        |                              |                   |    Nessuna domanda su questo, tranne "come sempre" (q2).
         |  joystick + i drive esterni; |                   | b. Premi F12: il menu si apre. Premi F2: la scheda DF1 mostra il nome del dischetto di DF1 (ARKANOID.ADF). Premi F1. Scegli il dischetto con la
         |  gli STESSI byte che          |                   |    Shell (Wb13_Shell_R0573.adf) con Su/Giu' e Invio ("Inserting ..." e il menu si chiude). POI Ctrl + Amiga sinistro + Amiga destro: la macchina
         |  diventano l'immagine di      |                   |    riparte dalla Shell.
@@ -88,7 +90,8 @@ PRIMA DI ACCENDERE (tutto OBBLIGATORIO; la scheda e' la stessa per i due avvii, 
         |                              |                   | e. POI ASPETTA ALMENO DUE MINUTI (guarda l'orologio) SENZA TOCCARE NIENTE, e solo dopo spegni. Chiudi la cattura.
         |                              |                   | DURATA: circa dieci minuti (la quiete un minuto; b un minuto; c e d un minuto e mezzo; e due minuti di attesa).
 
-DOPO L'AVVIO 2 (prima di riordinare la scheda): copia dalla scheda, nella cartella /home/francesco/Amiga_Floppy/r0577/, i due dischetti Wb13_Shell_R0573.adf e ARKANOID.ADF COSI' COME SONO
+DOPO L'AVVIO 2 (prima di riordinare la scheda): copia dalla scheda, nella cartella /home/francesco/Amiga_Floppy/r0577/ (la prepara vuota il coordinatore alla consegna), i due dischetti
+Wb13_Shell_R0573.adf e ARKANOID.ADF COSI' COME SONO
 (sono quelli che l'avvio 2 aveva all'accensione: l'Oracolo li confronta con le righe [BM] del log). Poi rimetti a posto i nomi come vuoi.
 
 NON C'E' UN TERZO AVVIO (D1 a, D2 a). Rientro (rollback): kernel8-r0575-shipped, la cartella che hai gia' e che usi da ieri (l'immagine RP2040: sha256 854bb47b...; il PC dimostra che il codice
@@ -132,23 +135,36 @@ DOMANDE, AVVIO 2:
   h8  "dopo il joystick hai aspettato almeno due minuti senza toccare niente prima di spegnere"   (no: NON VALE)
 E, se e' successo: "ho urtato il tavolo durante la quiete dell'avvio 2" (lo leggo nel log; non cambia niente se la quiete resta di almeno 2.500 campi).
 
-COME LEGGO I LOG (sul PC, dalla radice del repository, con i log in logs/; i criteri sono quelli del piano, scritti prima):
-  HOST=/home/francesco/aminds-build/r0577-images/host-ece978b0      (refexport_xd, refexport_new e oracle costruiti dallo STESSO commit ece978b051e874bec71924ccac9068b0ba876a29 dell'immagine H: stesso id)
-  ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
-  SHELL=/home/francesco/Amiga_Floppy/r0577/Wb13_Shell_R0573.adf       DF1=/home/francesco/Amiga_Floppy/r0577/ARKANOID.ADF       (le copie prese dalla scheda dopo l'avvio 2)
-  1) l'Oracolo dell'avvio 2 (il comando produce anche la riga EXIT; mai aggiunta a mano):
-     REFEXPORT_XD=$HOST/refexport_xd REFEXPORT_NEW=$HOST/refexport_new ORACLE=$HOST/oracle bash tools/board_compare_exit.sh logs/r0577_s3_h.log $ROM $SHELL $DF1 > logs/r0577_s3_h.cmp.out
-  2) il lettore dei due avvii (le tue risposte; --df1-fnv e' l'fnv del dischetto di DF1 calcolato dall'oracle, il valore della riga "[BM] df1 medium_id" del log):
-     python3 -I -B releases/R0577_USB_Default_Switch/tests/target/read_s3.py --f logs/r0577_s3_f.log --h logs/r0577_s3_h.log --hcmp logs/r0577_s3_h.cmp.out \
-         --df0-f Wb13_1.adf --shell-disk Wb13_Shell_R0573.adf --wb-disk Wb13_mio.adf --game-disk "Bubble Bobble.adf" --df1-disk ARKANOID.ADF --swap-disk prova_r0572.adf \
-         --df1-fnv "$($HOST/oracle fnv $DF1)" \
-         --img-f /home/francesco/aminds-target-images/kernel8-r0577-f/kernel8-r0577-f.img --cfg-f /home/francesco/aminds-target-images/kernel8-r0577-f/config.txt \
-         --img-h /home/francesco/aminds-target-images/kernel8-r0577-h/kernel8-r0577-h.img --cfg-h /home/francesco/aminds-target-images/kernel8-r0577-h/config.txt \
-         --q1 <si|no> --q2 <si|no> --q3 <si|no> --q4 <si|no> --q5 <si|no> --q6 <si|no> --q7 <si|no> --q8 <si|no> --q9 <si|no> --q10 <si|no> --q11 <si|no> --q12 <si|no> \
-         --q13 <si|no> --q14 <si|no> --q15 <si|no> --q16 <si|no> --h1 <si|no> --h2 <si|no> --h3 <si|no> --h4 <si|no> --h5 <si|no> --h6 <si|no> --h7 <si|no> --h8 <si|no>
-     (se mi dici che hai saltato un passo, aggiungo --skipped-f <lettere dell'avvio 1> o --skipped-h <lettere dell'avvio 2>: quell'avvio NON VALE per la tua parola)
+COME LEGGO I LOG (sul PC; i criteri sono quelli del piano, scritti prima). Le righe tra INIZIO e FINE si incollano in bash COSI' COME SONO, in un terminale qualsiasi (i percorsi sono
+assoluti: nessun "cd"). Prima di incollarle si cambia solo la riga RISPOSTE (ogni "si" che hai detto "no" diventa "no") e, se mi dici che hai saltato un passo, SALTATI_F (lettere
+dell'avvio 1) o SALTATI_H (lettere dell'avvio 2): quell'avvio NON VALE per la tua parola.
+----- INIZIO DEL BLOCCO DA INCOLLARE IN BASH -----
+# refexport_xd, refexport_new e oracle costruiti dallo STESSO commit ece978b051e874bec71924ccac9068b0ba876a29 dell'immagine H (stesso id)
+HOST=/home/francesco/aminds-build/r0577-images/host-ece978b0
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+# le copie dei due dischetti prese dalla scheda dopo l'avvio 2
+SHELLADF=/home/francesco/Amiga_Floppy/r0577/Wb13_Shell_R0573.adf
+DF1ADF=/home/francesco/Amiga_Floppy/r0577/ARKANOID.ADF
+# le sue risposte, una per domanda: si oppure no
+RISPOSTE="--q1 si --q2 si --q3 si --q4 si --q5 si --q6 si --q7 si --q8 si --q9 si --q10 si --q11 si --q12 si --q13 si --q14 si --q15 si --q16 si --h1 si --h2 si --h3 si --h4 si --h5 si --h6 si --h7 si --h8 si"
+# i passi che dice di aver saltato (vuoto: nessuno; per esempio SALTATI_F=d)
+SALTATI_F=""
+SALTATI_H=""
+# 1) l'Oracolo dell'avvio 2: il comando scrive anche la riga EXIT (mai aggiunta a mano)
+REFEXPORT_XD="$HOST/refexport_xd" REFEXPORT_NEW="$HOST/refexport_new" ORACLE="$HOST/oracle" bash /home/francesco/aminds-build/r0577-gate0-wt/tools/board_compare_exit.sh /home/francesco/projects/Aminds/logs/r0577_s3_h.log "$ROM" "$SHELLADF" "$DF1ADF" > /home/francesco/projects/Aminds/logs/r0577_s3_h.cmp.out
+# 2) il lettore dei due avvii; --df1-fnv e' l'fnv del dischetto di DF1 calcolato dall'oracle (il valore della riga "[BM] df1 medium_id" del log)
+python3 -I -B /home/francesco/aminds-build/r0577-gate0-wt/releases/R0577_USB_Default_Switch/tests/target/read_s3.py \
+    --f /home/francesco/projects/Aminds/logs/r0577_s3_f.log --h /home/francesco/projects/Aminds/logs/r0577_s3_h.log --hcmp /home/francesco/projects/Aminds/logs/r0577_s3_h.cmp.out \
+    --df0-f Wb13_1.adf --shell-disk Wb13_Shell_R0573.adf --wb-disk Wb13_mio.adf --game-disk "Bubble Bobble.adf" --df1-disk ARKANOID.ADF --swap-disk prova_r0572.adf \
+    --df1-fnv "$("$HOST/oracle" fnv "$DF1ADF")" \
+    --img-f /home/francesco/aminds-target-images/kernel8-r0577-f/kernel8-r0577-f.img --cfg-f /home/francesco/aminds-target-images/kernel8-r0577-f/config.txt \
+    --img-h /home/francesco/aminds-target-images/kernel8-r0577-h/kernel8-r0577-h.img --cfg-h /home/francesco/aminds-target-images/kernel8-r0577-h/config.txt \
+    --skipped-f "$SALTATI_F" --skipped-h "$SALTATI_H" $RISPOSTE
+echo "uscita del lettore: $?"
+----- FINE DEL BLOCCO -----
   Il lettore stampa le righe che decidono, "BOOT 1 ...", "BOOT 2 ...", le ipotesi HP1-HP8, "S3 VERDICT PASS|FAIL|INVALID" (uscita 0 / 1 / 3; 2 = un log illeggibile; 4 = un errore del comando).
-  Provato sul PC su due log sintetici sani (docs/gate3/s3_injections.txt): "S3 VERDICT PASS", uscita 0. Nessun log di scheda di R0577 esiste.
+  Provato sul PC su due log sintetici sani (docs/gate3/s3_injections.txt): "S3 VERDICT PASS", uscita 0. Il blocco qui sopra e' stato incollato COSI' COM'E' in un bash nuovo, con i log
+  sintetici al posto dei veri in una copia di prova (docs/gate3/come_leggo_proof.txt): arriva a un verdetto. Nessun log di scheda di R0577 esiste.
 
 COME LEGGO L'AVVIO 2 (read_s3.py): l'uscita del confronto (r0577_s3_h.cmp.out, con la sua riga "EXIT n") divisa per FASE: Q (quieta: dall'inizio al primo tasto, al primo movimento o al primo
 pulsante premuto; dentro ci sono solo le righe che il Pi manda da solo: l'arrivo dei tre dispositivi e i segnali periodici del mouse fermo; e, senza nessuna riga, i dati che il joystick fermo
@@ -157,14 +173,16 @@ manda di continuo), T (testo), M (mouse), J (joystick).
 ESITI ATTESI, DECISI PRIMA (specs/usb_default_switch.md 10.9 e 5.13; il lettore applica queste tabelle):
   lettura                                                                  | avvio | atteso                                                         | se no
   -------------------------------------------------------------------------+-------+----------------------------------------------------------------+---------------------------------------
+  regola L, quante finestre prima di "menu opened"                        |  1    | almeno 4 finestre di 5 s (20 s: il passo a, almeno trenta secondi) | NON VALE (RULE-L-SHORT: il passo a troppo corto), salvo un FAIL prima
   regola L, Spooky Town fino a "menu opened"                               |  1    | lead_min_us >= -5.000 us, ratio=100, throttled 0 in OGNI finestra (a R0573/R0574/R0576 il peggiore e' stato -1.888/-2.066/-1.965 us; sulla F di oggi -1.805; sulla F coi drive di R0572 -2.375) | FAIL (la coppia non e' ancora leggibile: la release torna al Gate 3, l'immagine di serie non cambia)
   F12 con la tastiera USB                                                  |  1    | una riga "[R0564] menu opened" per ogni F12 del foglio (passi b, d, e, f) e q3 "si" | FAIL (nessuna riga "menu opened", o q3 "no")
   la scelta nel menu con Su/Giu' e Invio                                   |  1    | ogni passo cercato dalla SUA riga, non dall'ordine dei "menu opened" (un F12 in piu' non sposta niente): passi b, e, f, DF0 "[R0479] disk change requested: <il dischetto del passo>"; passo d, DF1 "[R0479] df1 disk change requested: prova_r0572.adf" e le righe dello scambio in DF1 | FAIL solo se su un drive ci sono MENO richieste delle scelte del foglio su quel drive (DF0: 3, passi b, e, f; DF1: 1, passo d) e non mi hai detto di aver saltato il passo / NON VALE se le richieste ci sono tutte ma una nomina un dischetto diverso da quello del passo (hai scelto la riga sbagliata: non e' un difetto)
   il riavvio con Ctrl-Amiga-Amiga                                          |  1    | dopo ogni scelta dei passi b, e, f una riga "MACHINE TIME REWOUND (reset)" e q5 "si" | FAIL (nessun riavvio e q5 "no") / NON VALE (nessun riavvio dopo la scelta ma q5 "si": un riavvio prima della scelta, l'ordine)
-  la scheda DF1 e lo scambio in DF1 con la tastiera USB                    |  1    | il nome di DF1 nel log ("[XD] drives.txt: external=1 profile=a500_pal_df1", "[XD] df1 power-on: ARKANOID.ADF"); le righe dello scambio in DF1; q4 e q9 "si" | FAIL (scambio rifiutato, o q4 o q9 "no" con il log sano)
+  la scheda DF1 e lo scambio in DF1 con la tastiera USB                    |  1    | il nome di DF1 nel log ("[XD] drives.txt: external=1 profile=a500_pal_df1", "[XD] df1 power-on: ARKANOID.ADF"); dopo la richiesta del passo d le righe "[R0529] df1 eject", "[R0463] storage: loaded prova_r0572.adf" e "[R0479] df1 inserted: prova_r0572.adf"; q4 e q9 "si" | FAIL MENU-REFUSED (scambio rifiutato, o non fatto: una di quelle righe manca), o FAIL con q4 o q9 "no" e il log sano
+  lo scambio in DF0 dei passi b, e, f                                      |  1    | dopo ogni richiesta "[R0463] storage: loaded <nome>" e "[R0479] inserted: <nome>" | FAIL MENU-REFUSED (rifiutato o non fatto, come DF1) / NON VALE se il caricato e' un altro dischetto (WRONG-DISKETTE)
   la tastiera, il mouse, il Competition Pro                                |  1, 2 | come i lettori di R0574 e R0576 (contatori e identita' IP*, IPX*; "rd=named", nessun dispositivo con vid 0x0738; pd_rep e pd_chg > 0; pd_lost, pd_drop, kb_drop, pt_drop, kbd_seq_gaps = 0; wr = rd alla fine) | FAIL
   il ricevitore della tastiera: le due interfacce                          |  1, 2 | verdetto "notjoy" per tutte e due, come a R0576 (if1 app=c:1 len=177/0; if2 app=ffff:2 len=20/0); px_walk 2 | FAIL (RECV-LINE)
-  stacco e ricollegamento del Competition Pro (passo g)                    |  1    | nel log due enumerazioni del joystick; px_mount - px_unmount = 1 alla fine | NON VALE (il passo non e' nel log)
+  stacco e ricollegamento del Competition Pro (passo g)                    |  1    | nel log due enumerazioni del joystick; px_mount - px_unmount = 1 alla fine | NON VALE se nel log non c'e' NESSUNA traccia del passo g (CPRO-NOT-REPLUGGED: il passo non e' nel log; G3-3) / FAIL se la traccia e' incompleta (uno stacco senza il ricollegamento, un ricollegamento senza lo stacco) o se rispondi "no" a q15 o q16
   stk, dead, FATAL, avviso flip-mbox (solo avvio 1), le righe del drive (nessun avviso "KEPT") |  1, 2 | stk <= 4.096; nessuno degli altri | FAIL
   righe di stato senza i contatori (TORN)                                  |  1, 2 | al massimo il 10 per cento, mai tre di fila, mai l'ultima (R-S3B-READER-TORN: la regola e' decisa ORA) | FAIL (TORN-DENSE)
   il core 3 acceso nell'immagine hash (precondizione)                      |  2    | "boot start=1", l'hub e i tre dispositivi enumerati, le tre righe d'arrivo nel record, i contatori kb/pt/pd che si muovono, wr = rd | NON VALE (U-IDLE: un Oracolo con il core 3 spento non prova niente), salvo un FAIL prima
@@ -175,6 +193,9 @@ ESITI ATTESI, DECISI PRIMA (specs/usb_default_switch.md 10.9 e 5.13; il lettore 
   L'ORACOLO, DAMAGED (EXIT 3: byte persi sulla linea seriale)              |  2    | non e' una divergenza: se la parte confrontata copre quanto sopra e' PASS, altrimenti NON VALE | si ripete UNA volta; la seconda volta mi fermo e te lo dico
   L'ORACOLO, REFUSED (EXIT 2: id, ROM, ADF, uso)                           |  2    | NON VALE, con la causa                                                   | si ripete UNA volta dopo aver tolto la causa
   L'ORACOLO, un'uscita senza la riga "EXIT n"                              |  2    | mai: il comando la scrive sempre                                         | FAIL (la regola di R0542: mai indovinare)
+  L'ORACOLO, "FAIL at ...: the host run has only / closed only ..."        |  2    | mai: e' il PC che non ha finito il confronto, non un campo diverso       | FAIL ORACLE-HOST-SHORT: senza fase, il core 3 NON e' accusato (HK10 non letta); da rifare sul PC
+  L'ORACOLO, "PASS ... - NOT ADMISSIBLE (dirty build)"                     |  2    | mai: gli strumenti sono del commit pulito ece978b0                       | NON VALE (ORACLE-NOT-ADMISSIBLE), come un REFUSED dell'id
+  L'ORACOLO, DAMAGED nelle righe [BF] dopo l'ultimo tasto o movimento      |  2    | le righe [BF] confrontate coprono tutto l'input                           | PASS (come ogni DAMAGED che copre); sotto l'ultimo input NON VALE
   la fine del log (i due minuti di attesa)                                 |  1, 2 | dopo l'ultimo record USB "[USBH] ..." (epst a parte) due righe di stato senza nessun record "[USBH]" tra loro (le righe [BH], [BI], [BF] dell'avvio 2 non contano) | NON VALE (LOG-NOT-DRAINED: il Pi non aveva finito di scrivere)
   il ricevitore durante la lettura del suo descrittore                     |  1, 2 | resta collegato (nessun "rd=dropped" del ricevitore)                    | NON VALE (RECV-DROPPED)
   l'ultima riga del log senza fine riga (tagliata dallo spegnimento)       |  1, 2 | qualsiasi                                                               | solo informazione (la riga si scarta prima di ogni regola), SALVO una riga di record USB tagliata: NON VALE
@@ -188,22 +209,27 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s3.py stampa questa tabella)
   FAIL in una regola del log (le righe FAIL-ROW la nominano)                                 | NON PASSA: FAIL con il nome della regola | release correttiva; l'immagine di serie NON cambia
   una tua risposta "no" a q2-q5, q7, q9-q12, q14-q16, h4-h6, con il log sano                 | NON PASSA (FAIL con la risposta)    | release correttiva
   NON VALE (INVALID): nessuna riga "[USBH] boot start=", due banner, il banner senza " usb-host=on usb-kbd=on usb-ptr=on usb-pad=on" o senza " ext-drives=on" o con un altro nome, nell'avvio 2 senza "board-hash=on"
-   o CON " flip-core=on", uno sha sbagliato, cattura in ritardo, il log finisce prima di due minuti senza FATAL, un dispositivo non collegato prima di accendere (q1, h1 o il log), la Shell non comparsa (q6 alla sua condizione, h3),
+   o CON " flip-core=on", uno sha sbagliato, cattura in ritardo, il log finisce prima di due minuti senza FATAL (i FAIL che quel taglio crea, una scelta o la spia mai arrivate, escono "NOT-JUDGED"), la regola L letta su meno di 4 finestre (RULE-L-SHORT), un dispositivo non collegato prima di accendere (q1, h1 o il log), la Shell non comparsa (q6 alla sua condizione, h3),
    il gioco non partito (q13 alla sua condizione), dischetto sbagliato o ordine sbagliato (un riavvio prima della scelta), il passo g non nel log, una riga di stato mancante o un ratio 0 su una riga che non e' la prima del suo tratto,
    il log finito prima che il Pi scrivesse tutti i record USB (LOG-NOT-DRAINED), il ricevitore staccatosi durante la lettura del suo descrittore (RECV-DROPPED), nell'avvio 2 il core 3 spento (U-IDLE) o un Oracolo che non copre
-   quanto richiesto (per esempio hai cominciato a scrivere troppo presto), un passo saltato o non finito (me lo dici tu) | NON E' UNA LETTURA | si ripete UNA volta; la seconda volta mi fermo e te lo dico
+   quanto richiesto (per esempio hai cominciato a scrivere troppo presto) o costruito da un albero sporco (NOT ADMISSIBLE), un passo saltato o non finito (me lo dici tu) | NON E' UNA LETTURA | si ripete UNA volta; la seconda volta mi fermo e te lo dico
   Un FAIL del log viene sempre riportato per primo, anche se l'avvio non vale per un altro motivo (la lezione N-5 di R0574). UNICA ECCEZIONE, decisa prima: i FAIL che sono la conseguenza di un NON VALE del log (LOG-NOT-DRAINED, RECV-DROPPED)
   non sono FAIL: il lettore li stampa "NOT-JUDGED" e dice NON VALE; ogni altro FAIL viene prima.
   I tassi (per esempio il tempo tra due righe, il ritmo del drenaggio) si calcolano da "ratio=" e non da "t=" (t= e' tempo della macchina, non tempo reale: la lezione N-5).
 
-PRECISAZIONI DEL GATE 3 SUL LETTORE (decise prima della seduta; nessuna cambia un passo; read_s3.py, intestazione, D1-D8):
+PRECISAZIONI DEL GATE 3 SUL LETTORE (decise prima della seduta; nessuna cambia un passo tranne l'attesa del passo a, ora con l'orologio; read_s3.py, intestazione, D1-D16):
   - "wr = rd alla fine" si legge sull'ultima riga di stato completa con al massimo due messaggi in volo (10 byte): nei tre log veri di S3b e S4 succede su 15 righe di 533, sempre 5 o 10 byte.
   - "la spia confermata dal log" vuol dire: almeno due richieste della spia confermate (quella dell'arrivo della tastiera e almeno una del Caps Lock), nessuna fallita.
   - Se il passo g non e' stato fatto e non me lo dici (decisione del coordinatore, 2026-12-02, G3-3): se nel log non c'e' NESSUNA traccia del passo g (il Competition Pro enumerato una volta
     sola, mai staccato, nessun joystick in piu'), le righe che dipendono dal passo g escono "NOT-JUDGED (step g not in the log (G3-3))" e l'avvio NON VALE (il passo non e' nel log: la riga
     della tabella); se nel log c'e' una traccia incompleta (uno stacco senza il ricollegamento, un ricollegamento senza lo stacco) e' FAIL; se alla q15 o alla q16 rispondi "no", e' FAIL anche
     senza traccia (se hai staccato e il Pi non se n'e' accorto, il personaggio non si ferma). Se me lo dici, l'avvio NON VALE.
-  - Se il ricevitore si stacca durante la lettura del suo descrittore all'accensione, il lettore lo riconosce dalla presa appena azzerata ("reset") e dice NON VALE (RECV-DROPPED).
+  - Se il ricevitore si stacca durante la lettura del suo descrittore all'accensione, lo dice solo una riga "rd=dropped" del ricevitore: la presa appena azzerata ("reset") serve
+    soltanto a dire di quale dispositivo e' quella riga (un reset da solo non e' uno stacco). Il lettore dice NON VALE (RECV-DROPPED).
+  - (la revisione cieca, 2026-12-02; D9-D16) La regola L vuole almeno 4 finestre prima del menu (20 s; dai log veri: le attese di "una trentina di secondi" di S3b e S4 ne hanno date 9
+    e 14). Lo scambio in DF1 si legge dalle righe eject/load/insert; uno scambio in DF0 rifiutato o non fatto e' FAIL come in DF1 (prima era NON VALE). Un log sotto i due minuti NON
+    VALE e i FAIL che il taglio crea non contano. Un passo saltato tiene fermo solo cio' che quel passo crea (saltare d non nasconde un difetto del menu al passo f). Gli esiti
+    dell'Oracolo dovuti al PC (host-short) non accusano il core 3; un PASS "NOT ADMISSIBLE" NON VALE; un DAMAGED nelle [BF] dopo l'ultimo input e' PASS.
 
 SE L'ORACOLO SBAGLIA (FAIL PERTURBATO o DOPO-INPUT): l'immagine di serie non passa all'USB, e nessuno dei due esiti scagiona il core 3. Le strade allora sono due: una release correttiva, oppure una TUA
 decisione di leggere l'Oracolo sull'immagine hash RP2040 di oggi e di registrare l'equivalenza del percorso USB come provata solo sul PC; in quel caso la domanda se il core 3 disturba l'hash resta

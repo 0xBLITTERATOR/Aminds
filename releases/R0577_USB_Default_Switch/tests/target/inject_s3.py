@@ -371,7 +371,7 @@ def cases():
         C.append((fid, label, boot, build, exp))
     # ---- the healthy logs (MD-R1; DS-11.4 (a), (d), (f1))
     case("G1", "a good boot 1 (the pair; drain-faithful; his q1-q16 si)", 1, lambda: (good1(), Q(), None), st="PASS",
-         rows=["MENU opened 4 time(s)", "REQUESTS DF0 3", "DF1 swap of prova_r0572.adf: inserted", "LED led=3/3/0/0", "DRAIN idle", "TORN 0 of", "expected px_walk 2"])
+         rows=["MENU opened 4 time(s)", "REQUESTS DF0 3", "DF1 swap of prova_r0572.adf: eject yes, load yes, insert yes", "LED led=3/3/0/0", "DRAIN idle", "TORN 0 of", "expected px_walk 2"])
     case("MD-R1", "a good boot 2 (H+U): the mount, floor and repeat lines in Q, the drain-faithful [USBH] records with [BH]/[BI]/[BF] between every pair of status lines (DS-11.4 (a), (b)): PASS",
          2, lambda: (good2(), Q(), None), st="PASS", rows=["ORACLE PASS", "DRAIN idle", "expected px_walk 2", "REMOVED RULE-L"])
     case("F1", "(f1, 2a C2-1) the good boot 2, whose repeat `pad status 1` lines run up to the first user-kind line: the quiet length is %d fields (hand-derived: 3085 - max(80, 82, 85)), "
@@ -946,6 +946,8 @@ RERUN_OVERRIDE = {   # label prefix -> (state, causes or cause, reason): R0577 d
     "wrong diskette: the Workbench request names another title": ("INVALID", "WRONG-DISKETTE", "read per step (2a N2-7): the count is met, step e's name absent: INVALID WRONG-DISKETTE (2b C3-5)"),
     "wrong diskette: the joystick title's request names another title": ("INVALID", "WRONG-DISKETTE", "the same for step f"),
     "the order is wrong: no swap at all (menu opened, nothing selected)": ("FAIL", {"MENU-NO-CHOICE"}, "R0574's INVALID NO-SWAP RECLASSIFIED (revision 2, C-8): FAIL MENU-NO-CHOICE"),
+    "the Workbench swap was refused (load failed)": ("FAIL", {"MENU-REFUSED"}, "R0577's decision D10 (blind_review_s3 MINOR-4): a DF0 swap refused is FAIL MENU-REFUSED, DS-10.8 does not list it as INVALID"),
+    "no 'inserted' line after the game's load": ("FAIL", {"MENU-REFUSED"}, "R0577's decision D10: a DF0 swap not inserted is the swap NOT taken, FAIL MENU-REFUSED"),
 }
 RERUN_SKIP += [
     ("the last status line torn: FAIL TORN-DENSE", "R0576's last line is at 230 s; R0577's log ends at 330 s (its last-line TORN case is its own)"),
