@@ -798,3 +798,12 @@ The state files and CLAUDE.md item 1 are updated by the coordinator at Gate 5.
      refusal of W+U, B-1's phases) are the session's, each stated with its reason, and are ratified with the texts. (docs/gate2/domande.md is not written.)
 19.4 Revision log: revision 1 (2026-12-01), the Gate 1 text (commit b588e276). Revision 2 (2026-12-01), the answer to the blind Gate 2 attempt 1 (B-1, C-1..C-10, N-1..N-12): "REVISION 2: CHANGE LIST" at the head; dispositions in
      docs/gate2/response_1.md.
+19.5 DATED NOTE OF THE COORDINATOR (2026-12-02, Gate 3, after the blind review of the reader, docs/gate3/blind_review_s3.md; no step at the board changes; recorded in docs/gate3/response_s3.md and gate3_record.txt):
+      (1) G3-3: an UNDECLARED missing step g with NO trace in the log (the Competition Pro enumerated once, pd_mount 1, pd_unmount 0, no orphan) reads DS-10.9's specific row "the joystick unplug: INVALID (step g not in the
+          log)"; the rows resting on step g are held as for a declared skip. Any incomplete trace of g, and q15 or q16 "no", stay FAIL. Reason: under the general FAIL-first order that specific row could never fire.
+      (2) RULE-L-SHORT (MAJOR-1) is added to DS-10.8's INVALID list: boot 1 with fewer than 4 complete 5-second windows before the first `menu opened`, or with rule L not computed, does not count (it never reads PASS
+          on too few windows, and never FAIL). Step a of the sheet says "ASPETTA ALMENO TRENTA SECONDI (guarda l'orologio)" (at least 6 windows; the real sittings gave 9 and 14).
+      (3) DS-10.8's "a boot shorter than two minutes" (BOOT-NOT-COMPLETED) holds only the FAIL rows that the early end itself creates (a later choice missing, the Caps Lock LED not reached, the last swap cut off), as
+          LOG-NOT-DRAINED holds rows by shape (R0576); every other FAIL is reported first and counts (DS-10.7).
+      (4) A board_compare host-side shortfall ("the host run has only m F lines") reads FAIL ORACLE-HOST-SHORT, which names no phase and neither blames nor clears core 3 (DS-5.13 gives EXIT 1 only FAIL rows; DS-10.8's list
+          is closed). At Gate 4 such a FAIL is read first as a host or run defect, and its disposition goes to him with the numbers.
