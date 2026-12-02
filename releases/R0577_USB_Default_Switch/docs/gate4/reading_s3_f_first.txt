@@ -1,0 +1,30 @@
+BOOT 1 (r0577-f, r0577_s3_f.log)
+  STATUS lines 117 (t = 5..70, 5..200, 5..105, 5..135, 5..75 s), with the kb/pt/pd snapshot 117, without (torn or none) 0
+  RESETS 4 reset(s) followed (REWOUND lines), 5 segment(s), boot length 585 s
+  KB  rep=814 short=0 edge=822 fr=815 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=385655 wr=385785 rd=385785
+  PT  rep=793 short=0 lost=0 fr=1087 floor=74611 stat=600 defer=13148 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=73299 chg=16 lost=0 drop=0 hold=0 mount=1 unmount=0 unsup=0 named=1 other=2 map=1
+  RULE-L 11 windows up to the menu's opening: 0 violated
+  SWAPS Wb13_mio.adf then Bubble Bobble.adf: requested, loaded, inserted and a guest reset after each, in order (3 request(s) in all)
+  TORN 0 of 117 status lines without the full kb/pt/pd/px snapshot (<= 10 percent, no run of 3, the last line untorn)
+  PADCLS 2 record(s) (slot 2 if 1 notjoy, slot 2 if 2 notjoy); expected px_walk 2 (the sheet's: 2, the receiver's two interfaces, enumerated once)
+  PX  walk=2 drv=0 notjoy=2 struct=0 other=0 full=0 mount=1 unmount=0 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=472 prj=0 mfull=0
+  DRAIN idle: the drain after the status line at log line 235 printed nothing (the next status line, line 236, follows it): the ring was empty after the last record (line 234); 108 status line(s) after it
+  KB-RING at the end (t=75 (after reset 4)): wr 385785 rd 385785, 0 byte(s) in flight (<= 10: decision D1)
+  MENU opened 7 time(s) (the sheet's F12: b, d, e, f)
+  REQUESTS DF0 3 (Wb13_Shell_R0573.adf; Wb13_mio.adf; Bubble Bobble.adf); DF1 2 (prova_r0572.adf; Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf); the sheet's DF0 2, DF1 1
+  RESETS 4 REWOUND line(s); the choices anchored: b=Wb13_Shell_R0573.adf, d=prova_r0572.adf, e=Wb13_mio.adf
+  DF1 swap of prova_r0572.adf: eject yes, load yes, insert yes
+  LED led=5/5/0/0 (sent/ok/stall/fail): acknowledged
+  NOT-JUDGED PAD-NOT-ATTACHED (SKIPPED-STEP g): pd_mount 1 < 2 (the cold mount and the replug on another socket): a dead pad (the attach frame was dropped or never sent)
+  INFORMATION: IP7b/IP8/IP10b read 1425 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+  INFORMATION: the first status line carries the pre-init stall (N-3, R0573 N-8): pt_defer 13148, pt_hold 0, pd_hold 0, kb_hold 0, pt_floor 607: the floor was deferred and the keyboard and pad pipes held until core 0 began to drain; nothing is judged on it
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 1
+  INFORMATION: 4 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: rule L after 'menu opened' (never judged): 106 windows, worst lead_min_us -389
+  INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 472 px_mfull 0 px_coll 0
+  INFORMATION: tx_stalls 3592 tx_max_fill 4096 on the last status line (DS-9.6)
+  INFORMATION: the drives' status field xd: twosel=0 pbon_sel3=0
+BOOT 1 INVALID (SKIPPED-STEP: he declares step(s) f,g,h not done: the boot is not a reading (his word); repeated once)
+UNREADABLE: /tmp/claude-1000/-home-francesco/8d703c65-af07-4c63-9210-3497afbd4964/scratchpad/r0577read/empty_h.log: empty

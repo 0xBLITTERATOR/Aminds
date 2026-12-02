@@ -1,0 +1,30 @@
+R0577 - Gate 4, seduta S3, avvio 1 (2026-12-02): le sue risposte, testuali
+==========================================================================
+Log: /home/francesco/projects/Aminds/logs/r0577_s3_f.log (root, letto sul posto, mai copiato), sha256 d79cc85db562f6dc4602b47e8e629202d7ae14436a67521ab80a871ad63e35a3, 476 righe.
+Nessun log dell'avvio 2 (r0577_s3_h.log non esiste).
+
+Il suo messaggio, come ricevuto (una tabella "Domanda"):
+q1	I tre dispositivi erano collegati prima di accendere SI
+q2	La demo di Spooky Town è andata come sempre SI
+q3	Ogni volta che hai premuto F12 il menu si è aperto SI
+q4	Premendo F2 la scheda DF1 mostrava ARKANOID.ADF SI
+q5	Ogni volta che hai premuto Ctrl-Amiga-Amiga la macchina è ripartita SI
+q6	Dopo Ctrl-Amiga-Amiga è comparsa la Shell con il prompt 1> SI
+q7	Con il Caps Lock acceso il testo era in maiuscolo, e con il Caps Lock spento in minuscolo SI
+q8	La spia Caps Lock della tastiera si accendeva e si spegneva con il tasto SI
+q9	dir df1: ha elencato i file di prova_r0572.adf SI
+q10	Il puntatore ha seguito la mano nelle quattro direzioni SI
+q11	Il tasto sinistro del mouse ha selezionato un'icona SI
+q12	Il tasto destro del mouse ha aperto la barra dei menu SI
+q13	Il gioco del joystick è partito NO
+q14	Il Competition Pro ha mosso il personaggio e ha sparato
+q15	Dopo lo stacco del Competition Pro il personaggio si è fermato
+q16	Dopo il ricollegamento il Competition Pro ha mosso di nuovo il personaggio
+(q14, q15, q16: lasciate senza risposta.)
+
+La lettura del coordinatore (reading_s3_f_first.txt): il lettore e' stato lanciato SOLO PER PROVA con --skipped-f fgh (il gioco non e' partito, quindi il minuto di gioco del passo f
+e i passi g e h non sono stati fatti: e' la mia inferenza dal log e dalle sue risposte vuote, non la sua parola) e q14-q16 "si" segnaposto (tenuti dal salto dichiarato); un log vuoto
+al posto dell'avvio 2 (UNREADABLE). Avvio 1: nessuna riga FAIL del log; regola L 11 finestre fino al menu, 0 violate; menu, scelte, riavvii e lo scambio in DF1 in ordine; la spia
+confermata (led 5/5/0/0); tastiera, mouse e Competition Pro sani; le due interfacce del ricevitore "notjoy"; TORN 0 di 117. Esito: INVALID (q13 "no" con q3 e q5 "si" e il menu, la
+scelta e il riavvio in ordine: DS-10.4, "il dischetto o l'ordine"; e i passi non fatti).
+Dopo l'ultima scelta del gioco il log mostra: due aperture del menu senza scelta, un altro Ctrl-Amiga-Amiga, poi in DF1 "Altered Beast ... (Disk 1 of 2).adf"; il log finisce 75 s dopo l'ultimo riavvio.
