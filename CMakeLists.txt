@@ -5769,7 +5769,7 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0577_TESTS}/compare_wire_h.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:r0577_test_wire_h_uart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-HU-CAP - board_compare.sh unedited on H+U captures with USBH and status lines between the record lines, a cut BI line DAMAGED not FAIL..."
     COMMAND python3 -I -B ${R0577_TESTS}/check_hu_cap.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:oracle>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-READ3 - the sitting reader read_s3.py: its self-test, every foreseen failure of S3 injected (both boots, the Oracle rows, DS-11.5 by name), R0576 and R0574 injections re-run..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-READ3 - the sitting reader read_s3.py: its self-test, every foreseen failure of S3 injected - both boots, the Oracle rows, DS-11.5 by name - R0576 and R0574 injections re-run..."
     COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --selftest
     COMMAND python3 -I -B ${R0577_TARGET}/inject_s3.py
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-QTEXT - the q1-q16 and h1-h8 sentences equal in the reader, the plan and the run sheet, all in the positive form..."
