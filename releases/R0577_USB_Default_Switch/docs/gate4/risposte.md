@@ -43,6 +43,8 @@ gli stessi passi e le stesse domande q1-q16 parola per parola; read_s3.py prende
 2026-12-02, his message, as received: "continua".
 The repeated boot 1 is captured as `logs/r0577_s3_f2.log`, not over `r0577_s3_f.log`: the first boot's log (sha256 d79cc85d…a3, read in reading_s3_f_first.txt) is kept as it is (R0572's lesson: a repeat never overwrites a capture). The reader takes the path from --f, so nothing else changes. Boot 2 keeps `r0577_s3_h.log`.
 
+2026-12-02, earlier tonight, before the repeated boot 1 (recorded now; the check of domanda_f2.md found it missing, K6): his question, as received, "ok per l'avvio 1: potrei saltarfe direttamente all'avvio del gioco?". My answer advised against it: the reader reads a boot as a whole; step a is needed for rule L anyway; taking b-e from the first log "è una regola nuova", needing "un cambio al lettore, con i suoi casi di prova e una rilettura cieca" and his ratification. His answer, as received: "ok, rifaccio l'avvio 1 intero mettimi qui tutti i passi".
+
 2026-12-02, his message after the repeated boot 1, as received:
 "ok ho fatto l'avvio 1, ho saltato la sezione d. tutte e 15 SI tranne 9 che non ho testato a questo avvio (ma è andato bene allo scorso avvio)"
 Log `logs/r0577_s3_f2.log`, sha256 5fd98e8034bd307448fa7b231d055df52d01c58ca6da1ae5d154b996ed6aa75d. Read with --skipped-f d, q9 given "si" as a placeholder held by the declared skip (he did not answer it on this boot), the other fifteen his "si", an empty log in place of boot 2 (`reading_s3_f2.txt`): no FAIL line; RULE-L 14 windows, 0 violated; the swaps Wb13_mio.adf then XENON.ADF in order; the pad unplugged and replugged (pd_mount 2, unmount 1); drained; TORN 0 of 116. BOOT 1 INVALID (SKIPPED-STEP d).

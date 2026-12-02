@@ -1,0 +1,55 @@
+QUESTION CHECK of domanda_f2.md (K1-K6, the Italian text, options a/b/c). Read-only; recomputed from source 2026-12-02.
+Logs: /home/francesco/projects/Aminds/logs/r0577_s3_f.log and r0577_s3_f2.log (grep -a).
+
+K1 TRUE, with one qualification.
+  sha256sum r0577_s3_f.log = d79cc85d...63e35a3 (matches). reading_s3_f_first.txt: no FAIL line; DF1 swap of prova_r0572.adf "eject yes, load yes, insert yes";
+  log lines 311-317 show it. risposte.md:6-23: q1-q12 SI, q13 NO, q14-q16 blank. Reading ends "BOOT 1 INVALID (SKIPPED-STEP ... f,g,h)".
+  QUALIFICATION: risposte.md:25-26 says f,g,h "not done" is the coordinator's inference from the log and his empty answers, "non la sua parola";
+  the reader was run "SOLO PER PROVA" with --skipped-f fgh. The cause is the game not starting (Bubble Bobble, real A500 behaviour by his check, risposte.md:36-39).
+  Also: the first log has a DF1 request not in the sheet (log 463: Altered Beast ... Disk 1 of 2, after the game choice); reading says DF1 2 requests, the sheet's 1.
+K2 TRUE. sha256sum r0577_s3_f2.log = 5fd98e80...5d (matches). reading_s3_f2.txt: no FAIL; RULE-L 14 windows 0 violated; swaps Wb13_mio then XENON in order;
+  PD mount=2 unmount=1; DRAIN idle; TORN 0 of 116; INVALID (SKIPPED-STEP d). risposte.md:47: his 15 SI, q9 not tested (placeholder).
+K3 TRUE on the rule, qualified on "both ... for steps not done". run_sheet.txt:105-108 (skipped step: INVALID, repeated once) and :215 ("si ripete UNA volta; la seconda volta mi fermo e te lo dico") confirm the rule.
+  The second boot 1 was INVALID by his declared word (risposte.md:47). The first was INVALID by the coordinator's inference (see K1), not by his word.
+K4 TRUE with two precisions.
+  - Step d only in log 1 (f: lines 311-317; f2: no "[R0479] df1 disk change requested" line: CONFIRMED absent, grep -a returns nothing). Steps f,g,h: first log has no game start and pd_mount 1 (reading: PAD-NOT-ATTACHED, g); second has g and drain.
+    (h in the first log: the log runs 75 s after the last reset, so the 2-minute wait is not shown either.)
+  - Same image: both banners (line 3) are identical "r0577-f [... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on ...]"; one "[USBH] boot start=" each.
+    The logs carry no image sha; the sha 9fb6c8220b4b...589e8bf is the folder's (SHA256SUMS: kernel8-r0577-f.img; also PIN in read_s3.py:144). So "same image" = same banner name, sha only from the folder. UNVERIFIABLE from the logs alone that the card held the same kernel file at both boots.
+  - Same card: TRUE. The [R0463] entries, [XD] drives.txt and [R0564] catalogue lines are identical in both logs (diff shows only boot stop times and menu fields). XENON.ADF is on the card in both (lines 122,165): the game differs by choice, not by card.
+  - DF1: f2 holds ARKANOID.ADF from power-on (line 168) to the end, no DF1 request. Log 1: ARKANOID until line 311, prova_r0572.adf from 317 (so during e and f), Altered Beast from 469 (after f).
+K5 TRUE only if the decision is recorded and not executed by the reader. read_s3.py:1183 takes one --f and one --h (required); run() builds {1: ns.f, 2: ns.h}. Run on f2 it gives BOOT 1 INVALID; on f the same; it can never print "S3 VERDICT PASS" for a combined boot 1.
+  So no code change is needed only because the combined verdict would be written by hand by the coordinator from two printed readings (and boot 2 read separately, with its own run). Say so; do not imply the reader gives the combined verdict.
+K6 UNVERIFIABLE from the repo. grep of risposte.md, domande.md, domanda_f2.md finds no record that he asked "can I skip to the game" nor of the answer about a reader change, test cases, blind review and ratification. It is a conversation statement only.
+
+ITALIAN TEXT, claim by claim
+- "il secondo avvio non vale per un passo saltato ... mi fermo": TRUE (run_sheet.txt:215).
+- "Il log nuovo e' sano. Nessuna riga FAIL. Regola L 14 finestre. Workbench e XENON in ordine. Stacco e ricollegamento ci sono; log svuotato": TRUE (reading_s3_f2.txt). "Manca solo il passo d": TRUE for the log; his q9 is also unanswered on this boot (placeholder), same step.
+- "Il passo d c'e' nel primo log ... hai risposto si alla 9. Li' mancavano invece f, g e h": TRUE as to content (log 311-317, q9 SI). Misleading in cause: they are missing because Bubble Bobble did not start, not because he skipped them; and the first log also had an extra DF1 swap (Altered Beast).
+- "Messi insieme, i due log coprono tutti i passi, con la stessa immagine e la stessa scheda": TRUE as a list of step names (a,b,c,e in both; d in 1; f,g,h in 2), with the sha caveat in K4. It overstates coverage: see below.
+- "nel secondo avvio, durante il Workbench e XENON, DF1 aveva ARKANOID.ADF": TRUE (no DF1 request in f2).
+- "Una correzione a quello che ti ho detto prima ...": cannot be checked from the repo (K6), and the reader detail is incomplete (K5).
+- Option a: "Circa 20 minuti": TRUE (run_sheet DURATA "circa venti minuti"). "log nuovo r0577_s3_f3.log": a name choice, fine. "un avvio, un log": TRUE (reader takes one --f). "Poi l'avvio 2": TRUE.
+  But the rule says the second repeat stops and asks; a third boot 1 is a third attempt, not the "UNA volta" of the sheet. The text says "E' la regola scritta" while the written rule allows ONE repeat, already used. Option a is outside the written rule; he is the authority, but "e' la regola scritta" is inaccurate. Say "e' la regola scritta per un avvio (un log); la ripetizione extra e' una tua decisione".
+- Option b: "nessuna riga di FAIL in nessuno dei due": TRUE. "regola nuova, registrata, solo per questa seduta": consistent. 
+
+IS "Il cambio di DF1 seguito da XENON resta non provato in sequenza" accurate and complete? Accurate, not complete. Not covered by either log in the sheet's order:
+ 1. The Workbench (e) booted with prova_r0572.adf in DF1: only log 1 (it ran with prova; log 2 ran with ARKANOID). Fine, but q10-q12 and the Workbench with the swapped DF1 are covered only in log 1.
+ 2. XENON (f) with DF1 = prova_r0572.adf: never run. Log 1 ran Bubble Bobble with prova; log 2 XENON with ARKANOID. (On the PC XENON is identical with and without DF1 up to the menu: bubble_df1_host.txt, 16/0, field 3,750; not during play.)
+ 3. Steps g and h (pad unplug/replug, drain wait) with DF1 holding the swapped diskette: only with ARKANOID.
+ 4. q9 "dir df1:" answered only for boot 1 (log 1), and not at all on the repeat; the repeat's q9 is a placeholder.
+ 5. The first log contains a DF1 request the sheet does not have (Altered Beast, line 463): the combined boot 1 is not "one sheet run" even in log 1.
+ 6. The Oracle-free boot 1 timing: log 1 is 585 s, log 2 580 s; fine.
+ 7. Boot 2 (h) is untouched either way.
+ 8. The sequence a-h in one run proves no hidden interaction of the DF1 swap with a later DF0 swap + game; that is item 2.
+ Misleading points in the text: (i) "coprono tutti i passi" without the sequence caveat in the Facts paragraph (it is only in option b); (ii) the first log's "mancavano f, g e h" suggests skipped steps; (iii) "tutti e due INVALID per passi non fatti" for the first rests on the coordinator's inference.
+
+CORRECTIONS (exact wording)
+ C1 line 12-13/K3: replace "Both boot 1s were INVALID for steps not done" with "The repeated boot 1 is INVALID by his word (step d skipped); the first was INVALID because the game did not start (my inference, not his word, risposte.md:25-26)".
+ C2 Italian, bullet 2: replace "Lì mancavano invece f, g e h." with "Lì il gioco non è partito (Bubble Bobble), quindi il minuto di gioco, lo stacco del joystick (g) e l'attesa finale (h) non ci sono; c'è anche un cambio di DF1 in più (Altered Beast) che il foglio non ha."
+ C3 Italian, bullet 3: replace "Messi insieme, i due log coprono tutti i passi, con la stessa immagine e la stessa scheda." with "Messi insieme, i due log coprono i nomi di tutti i passi (a, b, c, e in tutti e due; d nel primo; f, g, h nel secondo), con la stessa immagine (il banner è identico) e la stessa scheda (l'elenco dei file è identico). Non coprono la sequenza: XENON, lo stacco del joystick e l'attesa finale non sono mai stati provati con prova_r0572.adf in DF1."
+ C4 K5 / Italian bullet 4: replace "Leggere insieme due log già letti non richiede di cambiare il lettore." with "Il lettore legge un log per avvio (--f) e non può stampare un verdetto S3 PASS per due log insieme: non cambia il codice, ma il verdetto dell'avvio 1 lo scrivo io a mano dalle due letture, e lo registro."
+ C5 K6: mark "non verificabile dal repo" or drop the sentence about "what I said earlier"; if kept in the Italian, say "se ricordo bene" nowhere; better delete bullet 4's first sentence "Una correzione a quello che ti ho detto prima" unless he saw it in this conversation.
+ C6 option a: replace "È la regola scritta: un avvio, un log." with "È la regola 'un avvio, un log'. La ripetizione è però la terza: il foglio ne prevede una sola, quindi la terza è una tua decisione."
+ C7 option b: replace "Il cambio di DF1 seguito da XENON resta non provato in sequenza." with "Resta non provato in sequenza: il cambio di DF1 (prova_r0572.adf) seguito da XENON, dallo stacco del joystick e dall'attesa finale; e q9 ('dir df1:') non è stata risposta nell'avvio ripetuto (vale solo la sua risposta del primo avvio)."
+ C8 K4: add "the logs carry no image sha; 'same image' is the same banner; the sha is the folder's (SHA256SUMS)".
