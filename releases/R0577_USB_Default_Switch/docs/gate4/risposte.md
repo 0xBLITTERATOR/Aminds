@@ -28,3 +28,8 @@ al posto dell'avvio 2 (UNREADABLE). Avvio 1: nessuna riga FAIL del log; regola L
 confermata (led 5/5/0/0); tastiera, mouse e Competition Pro sani; le due interfacce del ricevitore "notjoy"; TORN 0 di 117. Esito: INVALID (q13 "no" con q3 e q5 "si" e il menu, la
 scelta e il riavvio in ordine: DS-10.4, "il dischetto o l'ordine"; e i passi non fatti).
 Dopo l'ultima scelta del gioco il log mostra: due aperture del menu senza scelta, un altro Ctrl-Amiga-Amiga, poi in DF1 "Altered Beast ... (Disk 1 of 2).adf"; il log finisce 75 s dopo l'ultimo riavvio.
+
+2026-12-02, il suo messaggio, come ricevuto (dopo la mia lettura dell'avvio 1 e la prova del PC con e senza DF1):
+"Su internet è chiaro che si tratta di un bug presente anche su A500 reale. Ho verificato e anche amyberry ha lo stesso comportamento Il problema è di Bubble Bobble."
+Conseguenza registrata: Bubble Bobble che non parte con un drive esterno collegato e' comportamento dell'A500 reale (sua verifica: le fonti in rete e Amiberry, che lui scrive "amyberry"),
+come R-MACH-SHELLFLOOD a R0573. Nessuna riga di rischio nuova (R-XD-GAMEHANG non si apre); la domanda 2 di domande.md e' tolta prima di essere posta.
