@@ -107,8 +107,19 @@ tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone. Written
   (27; notes at A3.11, A4.5, a header bullet), annotations in ADR-0084 D15.3, ADR-0070 D2 and D3, ADR-0034 (A2's "one input source per image" and A2.4's P6 row), ADR-0089 D3.3 and R-MMU-LOWPERI.
   Status of each: RATIFIED 2026-12-01, placed 2026-12-02, IMPLEMENTED on the host at Gate 3, NOT frozen.
 
-9. VERIFY
-  (written after the run: see the addendum at the end of this record)
+9. VERIFY (cmake -B build-verify; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify; TMPDIR=/home/francesco/aminds-build/tmp; the toolchain
+   15.2.rel1 on PATH; each on a CLEAN CLONE, git status empty but the build directory)
+  ATTEMPT 1 (clone of bfd392dc, /home/francesco/aminds-build/r0577-verify-1; log /home/francesco/aminds-build/r0577-verify-1.log, sha256 91f3a8e9...): VERIFY_EXIT=2 after 35,447 [PASS] and 0 [FAIL]:
+    /bin/sh "Unterminated quoted string" at R0577's first verify step - its echo line carried an apostrophe ("S's"). The test's fault (the registration), fixed in c083912d.
+  ATTEMPT 2 (clone of c083912d, r0577-verify-2; log r0577-verify-2.log, sha256 4fcbf5c3...): VERIFY_EXIT=2 after 35,537 [PASS], 0 [FAIL]: /bin/sh 'Syntax error: "(" unexpected' at the T-READ3 echo line
+    (parentheses). T-DEFAULT, T-HU-REFUSALS, T-RP (a), T-WIRE-H and T-HU-CAP had run and passed before it. Fixed in 7d3ead24, and every R0577 line of the generated verify rule checked with /bin/sh -n.
+  ATTEMPT 3 (clone of 7d3ead24, /home/francesco/aminds-build/r0577-verify-3; log /home/francesco/aminds-build/r0577-verify-3.log, sha256
+    ae8b579a69c78200ece495838e256904df3e6fe200d4914e458d64e0c5b5a17c): VERIFY_EXIT=0; 36,201 lines with [PASS]; 0 lines starting [FAIL] (the [FAIL] text inside [KILLED] mutant lines is by design);
+    4 [SKIP] by design; 53,772 lines. No flake, no re-run. src/, include/, tools/ and firmware/ at 7d3ead24 equal the images' build commit ece978b0 (git diff over them is empty): the images stand.
+    READINGS FROM IT (owed by 16.3): R0563's check_cck_structure.sh --verify on the pair: "check_cck_structure: PASS (report-only mode ...)", SC1 enter_one_cck.part.0 SAME STRUCTURE, 3128 instructions,
+    against the pinned base (R0572's F Spooky image, 4aae81fe; NOT moved: DS-9.5, Gate 5); R0559's check_audio_loop_split.sh on the pair (its F is now the pair, item 21): LS1, LS2, LS3, LS4 PASS on F
+    and S1; R0577's steps: T-DEFAULT PASS, T-HU-REFUSALS 12 of 12, T-RP (a) PASS, T-WIRE-H byte-identical, T-HU-CAP 5 of 5, T-READ3 (selftest; inject_s3 229 of 229), T-QTEXT 24 sentences.
+  The three clones were removed after the figures were recorded; the logs stay in /home/francesco/aminds-build/.
 
 10. FINDINGS, DEVIATIONS, OPEN POINTS (for the coordinator's review)
   G3-1 (the spec's DS-8.9 MD2 wording): MD2a and MD2d are equivalent in configure behaviour (section 6); killed by S-TERMS/S-CW. No code consequence.
@@ -136,4 +147,7 @@ tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone. Written
 11. THE COMMITS (branch r0577-gate0; nothing pushed)
   ad653381  the tests first, the amended checks, the declared layer, the root CMakeLists registration, the base-fail records
   ece978b0  the code (src/hal/rpi4/CMakeLists.txt, src/hal/rpi4/main.c) - THE IMAGES' BUILD COMMIT
-  (next)    the Gate 3 test correction (the banner read as its longest occurrence), the reader's sha256 pins, the run sheet, the ADR texts, the records, the Release Document's status and the P6 row
+  bfd392dc  the Gate 3 test correction (the banner read as its longest occurrence), the reader's sha256 pins, the run sheet, the ADR texts, the records, the Release Document's status and the P6 row
+  c083912d  verify attempt 1's finding (an apostrophe in an echo line of the verify chain)
+  7d3ead24  verify attempt 2's finding (parentheses in an echo line) - THE VERIFIED COMMIT (VERIFY_EXIT=0)
+  (next)    this record's verify section
