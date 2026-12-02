@@ -56,3 +56,6 @@ This is the second boot 1 made INVALID by steps not done (the first: f, g, h). T
 - "b: valgono i due log insieme": "L'avvio 1 si legge dal primo log per il passo d e dal secondo per f, g e h; in nessuno dei due c'è un FAIL. Il verdetto lo scrivo io a mano e lo registro: è una regola nuova, solo per questa seduta. Resta non provata la sequenza: il cambio di DF1 seguito da XENON, dallo stacco del joystick e dall'attesa finale. La q9 vale solo dal primo avvio. Poi l'avvio 2."
 - "c: aspetta": "Non faccio niente."
 His answer: **"b: valgono i due log insieme"**.
+
+2026-12-02, boot 2, his message as received: "ok ho fatto l'avvio 2, tutte e 8 SI".
+Log `logs/r0577_s3_h.log` (sha256 f1fd4a5083f2402896727a30025bb4efa9c6e9ef044ea481537f5a9eb7138345). The diskettes copied from the card to /home/francesco/Amiga_Floppy/r0577/ at 23:21 (the log's last write 23:29): Wb13_Shell_R0573.adf sha256 ff2ad815…1114 (the sheet's), ARKANOID.ADF f590bd6f…bd65; the Oracle accepted both (EXIT 0).
