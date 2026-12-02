@@ -1,0 +1,51 @@
+R0577 Gate 5 - check of docs/gate5/domanda.md (checker did not write it; every claim recomputed from source, 2026-12-02)
+
+PER-CLAIM
+F1a  Boot 2: cmp.out "PASS over 15962 fields (script 43081 events, host 15964 fields)", EXIT 0 (r0577_s3_h.cmp.out.txt); reading_s3_final BOOT 2 PASS. TRUE.
+F1b  Boot 1 PASS under his "b: valgono i due log insieme", written by hand: gate4_record.md, boot1_combined.md, risposte.md (his answer verbatim). TRUE.
+F1c  HP2 confirmed by hand (reader prints NOT-REACHED): gate4_record.md. TRUE.
+F1d  Reader line "S3 VERDICT INVALID" on either pairing, each boot 1 with a declared skip (f2: skipped d; first: f,g,h): gate4_record.md, risposte.md. TRUE.
+F2a  Verify clean clone of 7d3ead24, VERIFY_EXIT=0, 36,201 [PASS]: gate3_record.txt lines 117-119 (ATTEMPT 3). TRUE (cited lines exact).
+F2b  git diff --stat 7d3ead24..HEAD -- src include tools firmware CMakeLists.txt: run now, EMPTY. TRUE. Files changed since: the reader, inject_s3.py, spec, gate3/gate4/gate5 docs, the Release Document and NATIVE_USB_INPUT_MILESTONE_STATE.md (a state file: add it to the "only ..." list, harmless).
+F2c  Reader self-test 293 of 293: run now, "inject_s3: 293 injections, 293 classified as declared, 0 wrong". TRUE. NOTE: the verify ran the reader at 229 of 229; the 293-injection reader has NOT been through the verify, only through its own selftest (just run). The text says "sono cambiati solo il lettore e i documenti", which is accurate.
+F2d  R0576 did not re-run the verify in the same situation: gate5_freeze.txt section 4 ("The full verify was NOT re-run after eaab75af (no code ... changed; R0569, R0571, R0573, R0574 precedent)"). TRUE. (Wording "did not re-run" is fine; it is the same situation.)
+F3   main moved since merge-base 68bfb0a5 only by CLAUDE.md and NEXT_BENCH_SITTING.md (git diff --name-only merge-base origin/main). TRUE. (Branch also edits those two files at freeze: expect a trivial merge, resolved in favour of the frozen state as R0576 did.)
+F4a  Spec DS-6.2: the freeze adds ONE folder kernel8-r0577-shipped/ = the bytes of kernel8-r0577-f.img, config.txt with only kernel= changed, SHA256SUMS. TRUE. The spec plans exactly the F image's bytes, under the name kernel8-r0577-shipped (.img). Note the banner inside still says r0577-f (same as R0575's pattern: DS-4.2/DS-6.2).
+F4b  sha256 of kernel8-r0577-f.img = 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf (SHA256SUMS). TRUE ("9fb6c822...e8bf" matches).
+F4c  Input: DF1-DF3 drives + Pi USB keyboard/mouse/joystick (DS-1.1, banner usb-host/kbd/ptr/pad=on ext-drives=on). TRUE.
+F4d  kernel8-r0575-shipped uses the RP2040: sha 854bb47b... == the -DAMINDS_USB_HOST=OFF build "r0575-f" (spec DS-4.2, T-RP; DS-1.1 "UART path"); its config.txt names kernel8-r0575-shipped.img. TRUE. CAVEAT: this sitting did not boot it (DS-10.10: R0575's sitting stands); the text says only that it "still uses" the Pico, which is true.
+F4e  Rollback order r0575-shipped then r0572-shipped: DS-4.5 and spec rollback paragraph. TRUE. Folders exist in /home/francesco/aminds-target-images.
+F4f  R-USB-RP2040-OUT held by his words "no lascerei sempre l'imput RP2040 sino a quando possibile": state file row, verbatim. TRUE.
+F5a  P6 last phase: state file phase table ends at P6 ("Release numbers for P2-P6"). TRUE. (State file row 79 still says "P6 | not opened" - stale, to be updated at the freeze.)
+F5b  R-USB-PAD-REAL and R-USB-PAD-IDENT open: state file rows 88-89. TRUE. BUT WHEN he decides: spec AT-9 and D5 a say "put to him AT THE FREEZE with every result in front of him"; R0576's freeze said "at the milestone's closure". The draft places them at the milestone's closure ("Dopo: la chiusura ... con le tue decisioni"). CONFLICT with the ratified spec text (see C2).
+F5c  R-USB-TWOPLAYER is its own release, after R0576, on his request. TRUE (state row 96).
+F5d  R-USB-RP2040-OUT: "the removal is NOT proposed at any milestone's closure" (state row 105). TRUE.
+
+OTHER CLAIMS IN THE ITALIAN TEXT
+T1  "Avvio 2 ... 15.962 quadri uguali, compreso ogni tasto, movimento del mouse e del joystick": reader coverage (>=20 keys, 10 pointing, 2 joystick, quiet >=2,500 fields) held. TRUE. Not stated: boot 2 ran the research image r0577-h (H+U, "never shipped", DS-6.2), not the shipped bytes; and the compare dropped a 21-byte cut tail (power-off). The reader's "what he tried = what ships" holds for boot 1 only. See C3.
+T2  "Avvio 1 ... con quello che resta non provato": the record names it (gate4_record.md "Not proven"): DF1 swap followed by XENON, the pad unplug and final wait IN SEQUENCE; q9 from the first boot only. The text does not say what, so he cannot weigh it. See C1.
+T3  "Per questo non la ripeto, come al congelamento di R0576": TRUE (precedent, F2d).
+T4  Option a: "controllo che l'immagine ricostruita dall'albero unito sia identica a quella che hai provato": plausible and in the R0575/T-DELIVER spirit (DS-6.1, AT-8 builds twice), but no spec step names a post-merge rebuild; UNVERIFIABLE as a spec duty. It is a promise of the coordinator, acceptable if it will be done.
+T5  Option a: "Tolgo le cartelle della seduta": FALSE against the spec. DS-6.2: "The sitting's kernel8-r0577-f and -h folders are the sitting's, kept on disk beside them." The delivery memory rule ("current sitting only") may justify removal, but it is not what the spec says, and r0577-f is byte-identical to the new shipped image. See C4.
+T6  Option a: "i rientri sono kernel8-r0575-shipped (con il Pico) e poi kernel8-r0572-shipped": TRUE (DS-4.5).
+T7  Option b "Unisco il codice, ma l'immagine di serie resta kernel8-r0575-shipped": NOT consistent with the spec. The merged code changes what the default configure builds (DS-1.1: the default build IS the pair; the RP2040 image now needs -DAMINDS_USB_HOST=OFF; T-DEFAULT, the identity scripts compare default F with the shipped sha, DS item 6). The spec has no "merged but not switched" branch: S3 PASS => the shipped image switches (AT-8, AT-1); S3 FAIL => the image is NOT switched and a corrective release follows; "frozen without a boot only by his decision" is the other named exception. Technically a delivery can simply omit the new folder, but then CLAUDE.md item 1 and the state files say "shipped = r0575" while the tree's default builds something else (the exact mismatch the spec removed). So b is feasible as a delivery act but only with a recorded spec deviation and a CLAUDE.md/rule decision; the text does not say so. See C5.
+
+SPEC SELF-CONTRADICTIONS NOTICED (information)
+- Spec DS-6.2/AT-8 vs the "remove sitting folders" in option a (T5).
+- Spec AT-9 (PAD-REAL/IDENT at the freeze) vs R0576's record and the draft (at closure) (F5b).
+
+CORRECTIONS (exact wording)
+C1  Avvio 1 bullet: replace "con quello che resta non provato." with:
+    "con quello che resta non provato: il cambio di DF1 seguito da XENON, lo stacco del joystick e l'attesa finale non sono stati fatti di seguito in un solo avvio, e la domanda 9 vale solo dal primo avvio."
+C2  Option a, last sentence: replace "Dopo: la chiusura della milestone USB, con le tue decisioni su R-USB-PAD-REAL e R-USB-PAD-IDENT." with ONE of (choose by what the coordinator holds true):
+    (i) per the spec (AT-9, D5 a): add to the question itself the two decisions: "Con il congelamento ti chiedo anche: la prova sul PC basta per i joystick di altri marchi (R-USB-PAD-REAL) e per il rischio che un joystick sconosciuto cambi identità quando gli si chiede il descrittore (R-USB-PAD-IDENT)? Oppure restano aperti."
+    (ii) or keep "alla chiusura della milestone" and record a dated note that this departs from AT-9/D5 a as R0576 already did. Either way plain words for the two codes, not bare ids.
+C3  Avvio 2 bullet: append "(L'avvio 2 usa un'immagine di ricerca, non quella di serie: prova l'Oracolo con la tastiera USB; l'immagine di serie è quella dell'avvio 1.)"
+C4  Option a: replace "Tolgo le cartelle della seduta." with "Le cartelle della seduta (kernel8-r0577-f e kernel8-r0577-h) restano sul disco accanto alla nuova." if the spec (DS-6.2) governs; or keep the removal only if he/the coordinator records that the "current sitting only" rule overrides DS-6.2 (then say that kernel8-r0577-f is identical to the new shipped folder, so nothing is lost).
+C5  Option b: replace the description with:
+    "Unisco il codice, ma non consegno kernel8-r0577-shipped: l'immagine di serie resta kernel8-r0575-shipped (con il Pico). Attenzione: dopo l'unione il progetto, costruito normalmente, produce l'immagine USB; l'immagine con il Pico si ottiene solo con l'opzione AMINDS_USB_HOST=OFF. Lo scarto dalla specifica (che prevede il cambio dopo S3 PASS) lo registro io, finché non dici di cambiare."
+    Also drop "(Recommended)" ambiguity: keep it on a only.
+C6  F-list: add NATIVE_USB_INPUT_MILESTONE_STATE.md to the files changed since 7d3ead24 (F2b); state in the freeze record that the reader at 293 injections was not part of the verify (verify ran T-READ3 at 229 of 229).
+C7  Jargon for a non-developer: "Oracle/Oracolo", "Pico", "R-USB-PAD-REAL/IDENT", "rientro" are used bare; "rientro" = rollback ("l'immagine a cui tornare") should be written once so. Not a factual error.
+
+Nothing misleading beyond T2/T1/T5/T7 above. Verdicts: F1 TRUE, F2 TRUE (note 229 vs 293), F3 TRUE, F4 TRUE, F5 TRUE except timing of PAD decisions (conflicts with spec AT-9).
