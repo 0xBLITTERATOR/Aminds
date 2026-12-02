@@ -1,0 +1,28 @@
+BOOT 1 (r0577-f, r0577_s3_f2.log)
+  STATUS lines 116 (t = 5..85, 5..95, 5..120, 5..280 s), with the kb/pt/pd snapshot 116, without (torn or none) 0
+  RESETS 3 reset(s) followed (REWOUND lines), 4 segment(s), boot length 580 s
+  KB  rep=419 short=0 edge=468 fr=467 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=382330 wr=382480 rd=382480
+  PT  rep=1120 short=0 lost=0 fr=1623 floor=73492 stat=591 defer=13182 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=71737 chg=289 lost=0 drop=0 hold=0 mount=2 unmount=1 unsup=0 named=2 other=2 map=1
+  RULE-L 14 windows up to the menu's opening: 0 violated
+  SWAPS Wb13_mio.adf then XENON.ADF: requested, loaded, inserted and a guest reset after each, in order (3 request(s) in all)
+  TORN 0 of 116 status lines without the full kb/pt/pd/px snapshot (<= 10 percent, no run of 3, the last line untorn)
+  PADCLS 2 record(s) (slot 2 if 1 notjoy, slot 2 if 2 notjoy); expected px_walk 2 (the sheet's: 2, the receiver's two interfaces, enumerated once)
+  PX  walk=2 drv=0 notjoy=2 struct=0 other=0 full=0 mount=2 unmount=1 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=442 prj=0 mfull=0
+  DRAIN idle: the drain after the status line at log line 411 printed nothing (the next status line, line 412, follows it): the ring was empty after the last record (line 410); 32 status line(s) after it
+  KB-RING at the end (t=280 (after reset 3)): wr 382480 rd 382480, 0 byte(s) in flight (<= 10: decision D1)
+  MENU opened 3 time(s) (the sheet's F12: b, d, e, f)
+  REQUESTS DF0 3 (Wb13_Shell_R0573.adf; Wb13_mio.adf; XENON.ADF); DF1 0 (none); the sheet's DF0 3, DF1 0
+  RESETS 3 REWOUND line(s); the choices anchored: b=Wb13_Shell_R0573.adf, e=Wb13_mio.adf, f=XENON.ADF
+  LED led=3/3/0/0 (sent/ok/stall/fail): acknowledged
+  INFORMATION: IP7b/IP8/IP10b read 2011 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+  INFORMATION: the first status line carries the pre-init stall (N-3, R0573 N-8): pt_defer 13182, pt_hold 0, pd_hold 0, kb_hold 0, pt_floor 607: the floor was deferred and the keyboard and pad pipes held until core 0 began to drain; nothing is judged on it
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 2
+  INFORMATION: 3 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: rule L after 'menu opened' (never judged): 102 windows, worst lead_min_us -686
+  INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 442 px_mfull 0 px_coll 0
+  INFORMATION: tx_stalls 3592 tx_max_fill 4096 on the last status line (DS-9.6)
+  INFORMATION: the drives' status field xd: twosel=0 pbon_sel3=0
+BOOT 1 INVALID (SKIPPED-STEP: he declares step(s) d not done: the boot is not a reading (his word); repeated once)
+UNREADABLE: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0577read/empty_h.log: empty
