@@ -26,7 +26,8 @@ THE ROWS, BY NAME (DS-11.5): the table REMOVED/KEPT/ADDED below is printed with 
 Exit: 0 PASS, 1 FAIL, 2 a log unreadable, 3 INVALID, 4 a usage error. The order of each boot's verdict (DS-11.2 (5)):
   (1) the INVALIDs of the capture itself (two banners, a late capture, the wrong image, a wrong sha, no USB boot line, the card's drives.txt or a power-on diskette not the sheet's);
   (2) EVERY FAIL the log shows, except those held NOT-JUDGED by LOG-NOT-DRAINED or RECV-DROPPED (each only in the shape those can make: read_s4.py's rule) and those whose premise his answers,
-      his declared skip of a step or the cold-plug cross-check deny; boot 2's Oracle FAILs (PERTURBED, AFTER-INPUT, no EXIT line) and MOUNT-RECORD are here;
+      his declared skip of a step, step g's absence from the log (D4) or the cold-plug cross-check deny; boot 2's Oracle FAILs (PERTURBED, AFTER-INPUT, no EXIT line) and MOUNT-RECORD are here;
+      boot 1's q15 or q16 "no" when step g is not in the log (D4) is here too;
   (2b) INVALID LOG-NOT-DRAINED, then INVALID RECV-DROPPED;
   (3) the INVALIDs of the precondition or the order (STATUS-GAP and STATUS-RATIO and a log shorter than two minutes first: they yield to any FAIL; then boot 1: NOT-COLD, COPY-CARD-ERROR,
       ORDER, WRONG-DISKETTE (the menu's), the DF0 swap rows, CPRO-NOT-REPLUGGED, NO-SHELL and NO-GAME at DS-10.4's condition, a declared skip; boot 2: NOT-COLD, U-IDLE, ORACLE-REFUSED,
@@ -42,8 +43,14 @@ DECISIONS OF THIS SCRIPT BEYOND THE LETTER (Gate 3, 2026-12-01; each with its re
      by the mount's own request); otherwise FAIL LED-NOT-ACK, held if he declares step c skipped.
   D3 a declared skip of a step holds the FAIL rows whose premise that step is (boot 1: b, e, f the DF0 menu count and reset, d the DF1 count, e the mouse's PTR-NO-REPORT through R0574's
      a11, f the pad's PAD-NO-CHANGE through a12, g PAD-NOT-ATTACHED and CPRO-NOT-REPLUGGED, c LED-NOT-ACK; boot 2: c a11, d a12, b NO-REPORT); every other FAIL stands (DS-10.4's last line).
-  D4 step g NOT DONE and NOT DECLARED reads FAIL PAD-NOT-ATTACHED (R0574's inherited row, need 2: the boot-1 path) before the INVALID CPRO-NOT-REPLUGGED of DS-10.9: FAILs before INVALIDs
-     (N-5), as R0576's reader read its own step e (inject_s4.py "HP6"); a declared skip of g holds it (D3).
+  D4 (REPLACED 2026-12-02 by the coordinator's decision G3-3, docs/gate3_record.txt section 10; its first text read an undeclared missing step g as FAIL PAD-NOT-ATTACHED before the
+     INVALID, so that DS-10.9's SPECIFIC row "the joystick unplug | 1 | ... | INVALID (step g not in the log)" could never fire: the reader contradicted the ratified table.) NOW: when boot 1's
+     log shows NO TRACE of step g at all - the Competition Pro enumerated exactly once (one dev record), pd_mount 1 and pd_unmount 0 on the last snapshot (the cold mount only, no unmount),
+     dm_orphan 0, and px_mount 1, px_unmount 0 on the last complete line (no orphan or extra pad mount) - and he did not declare g skipped, the rows whose premise is step g are held as his
+     declared skip holds them (D3: PAD-NOT-ATTACHED need 2, PX-MOUNT), printed "NOT-JUDGED ... (step g not in the log (G3-3))", and the boot reads INVALID CPRO-NOT-REPLUGGED (DS-10.9's row).
+     ANY trace of g that is incomplete stays FAIL (an unmount without the re-plug's mount, a re-plug enumeration or mount without an unmount, an orphan). His answers are NOT held: q15 or
+     q16 "no" with no trace of g is a FAIL (if he unplugged and the Pi did not notice, the character would not stop and q15 would be "no"), read in (2) ahead of the INVALID, as the FAIL
+     PAD-NOT-ATTACHED was before; his other answers keep their place in (4). HP6 is NOT-REACHED in the held case. A declared skip of g is D3, unchanged. Boot 2 is untouched.
   D5 RESET-KEYS is a FAIL of (2) when the log lacks a reset after a request AND q5 is "no"; q5 "no" with every reset in the log is the answer's FAIL of (4) (named RESET-KEYS too).
   D6 a .cmp.out whose EXIT line is 1 but that names no field ("FAIL at field k" / "FAIL at [BF] k") is FAIL ORACLE-FAIL-NOFIELD (never guessed PERTURBED or AFTER-INPUT); an EXIT other than
      0-3 is FAIL ORACLE-NO-EXIT's kin ORACLE-EXIT-UNKNOWN; "FAIL at [BF] n" is placed at field n (one [BF] line per field, board_compare.sh step 6).
@@ -599,8 +606,14 @@ def read_boot(path, boot, a):
             return "RECV-DROPPED"
         if c in held_skip:
             return "SKIPPED-STEP %s" % held_skip[c]
+        if facts.get("g_notrace") and c in ("PAD-NOT-ATTACHED", "PX-MOUNT"):
+            return "step g not in the log (G3-3)"
         return None
     allf = [(c, w, None) for c, w in keep74] + [f for f in fails if f[2] not in deny]
+    if facts.get("g_notrace"):                                   # decision D4 (G3-3): his q15, q16 no are not held; read in (2), ahead of the INVALID CPRO-NOT-REPLUGGED
+        gaf = [x for x in facts.get("answer_fails", []) if x[0] in ("ANSWER-JOY-STACCO", "ANSWER-JOY-RICOLLEGO")]
+        facts["answer_fails"] = [x for x in facts["answer_fails"] if x not in gaf]
+        allf += [(c, w + " with step g not in the log (D4, G3-3): an unplug the Pi did not see", None) for c, w in gaf]
     live = []
     for c, w, _ in allf:
         h = held(c, w)
@@ -706,7 +719,15 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
         if not ack:
             fails.append(("LED-NOT-ACK", "the Caps Lock LED requests are not acknowledged: led=%d/%d/%d/%d (decision D2: led_ok >= 2, no stall or failure)" % (
                 kb["led_sent"], kb["led_ok"], kb["led_stall"], kb["led_fail"]), None))
-    # the joystick's unplug (step g)
+    # the joystick's unplug (step g); decision D4 (G3-3): no trace of g at all holds the rows whose premise is g, as his declared skip would (D3)
+    fl = [s for s in S if s["full"]]
+    pdl = last["pd"] if last is not None else None
+    pxl = fl[-1]["px"] if fl else None
+    facts["g_notrace"] = bool("g" not in skip and len(cp) == 1 and pdl is not None and pdl["mount"] == 1 and pdl["unmount"] == 0 and not (last.get("dm_orphan") or 0)
+                              and pxl is not None and pxl["mount"] == 1 and pxl["unmount"] == 0)
+    if facts["g_notrace"]:
+        rows.append("STEP-G not in the log (decision D4, G3-3): the Competition Pro enumerated once, pd_mount 1, pd_unmount 0, px_mount 1, px_unmount 0, dm_orphan 0: PAD-NOT-ATTACHED and "
+                    "PX-MOUNT held, INVALID CPRO-NOT-REPLUGGED; his q15 and q16 are not held")
     if len(cp) < 2 and "g" not in skip:
         inv3.append(("CPRO-NOT-REPLUGGED", "the Competition Pro enumerated %d time(s): step g (unplug, replug in the lower BLUE socket) is not in the log" % len(cp)))
     # the [XD] information
@@ -870,7 +891,9 @@ def hypotheses(res, ans):
             else ("REFUTED", "; ".join(f2.get("uidle") or ["MOUNT-RECORD"]))
     else:
         hk["HP5"] = ("NOT-REACHED", "boot 2 not read")
-    if b1:
+    if b1 and f1.get("g_notrace"):
+        hk["HP6"] = ("NOT-REACHED", "step g not in the log (G3-3): the Competition Pro enumerated once, never unplugged in the log")
+    elif b1:
         ok = f1.get("cp_enums", 0) >= 2 and ans.get("q15") == YES and ans.get("q16") == YES and not (fc1 & {"ORPHAN", "PAD-NOT-ATTACHED", "PX-MOUNT"})
         hk["HP6"] = ("CONFIRMED", "the Competition Pro enumerated %d times (step g), q15 and q16 si, dm_orphan 0" % f1["cp_enums"]) if ok else \
             ("REFUTED", "q15 or q16 no, or an orphan / attach row") if (ans.get("q15") == NO or ans.get("q16") == NO or fc1 & {"ORPHAN", "PAD-NOT-ATTACHED", "PX-MOUNT"}) else ("NOT-REACHED", "step g not read")
@@ -901,7 +924,7 @@ TABLE = """THE VERDICT TABLES (decided before the sitting: specs/usb_default_swi
   both: the Competition Pro rd=named, no vid 0x0738, pd_map 1, pd_rep, pd_chg > 0, pd_lost 0, px_mount - px_unmount 1 ... else FAIL
   both: the keyboard kb_present, wr = rd at the end (two frames in flight: D1), kb_drop 0, kbd_seq_gaps 0; boot 1 the LED acknowledged ... else FAIL
   both: stk <= 4,096, no DEAD, no FATAL; boot 1 no WARNING flip-mbox, no KEPT warning ..................... else FAIL
-  boot 1: the joystick's unplug and replug (two enumerations) ........................................ else INVALID CPRO-NOT-REPLUGGED (an undeclared missing step g reads FAIL PAD-NOT-ATTACHED first: D4)
+  boot 1: the joystick's unplug and replug (two enumerations) ........................................ else INVALID CPRO-NOT-REPLUGGED (no trace of g: its rows held; q15/q16 no a FAIL; a partial trace FAIL: D4, G3-3)
   both: after the last [USBH] ring record (epst aside) two status lines with no ring record between ........ else INVALID LOG-NOT-DRAINED
   boot 2: U-IDLE (boot start=1, the hub and three devices, the three mount lines, the counters moving) .... else INVALID U-IDLE (unless a FAIL first)
   boot 2: MOUNT-RECORD (the FIRST key status 1, pad status 3, pad status 1 before the first user-kind line; pad status 1 before the first mouse btn) ... else FAIL MOUNT-RECORD

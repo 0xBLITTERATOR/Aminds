@@ -1,4 +1,4 @@
-R0577 Gate 3 - T-READ3 (specs/usb_default_switch.md DS-8.8, DS-11.4, DS-11.5, DS-8.9 MD-R1..MD-R3; AT-5): tests/target/inject_s3.py --table on the finished reader (2026-12-01).
+R0577 Gate 3 - T-READ3 (specs/usb_default_switch.md DS-8.8, DS-11.4, DS-11.5, DS-8.9 MD-R1..MD-R3; AT-5): tests/target/inject_s3.py --table on the finished reader (2026-12-01); RE-RUN 2026-12-02 after decision G3-3 (the reader's D4 replaced): the two "G" rows of D4 replaced by nine G3-3 rows, every other row and both re-runs byte-identical to the 2026-12-01 run.
 Command: TMPDIR=<scratch> python3 -I -B releases/R0577_USB_Default_Switch/tests/target/inject_s3.py --table   Exit 0.
 Columns: the row's name, the boot (b0: the command line, the answers, T-QTEXT, the random logs), the injection, the verdict declared before, the verdict read, ok.
 
@@ -85,8 +85,15 @@ LED      b1 boot 1: no Caps Lock request after the mount (led_ok 1): FAIL LED-NO
 LED      b1 boot 1: step c declared skipped with no LED request: LED-NOT-ACK held, INVALID SKIPPED-STEP                              INVALID SKIPPED-STEP                     INVALID SKIPPED-STEP                     ok
 RING     b1 boot 1: wr - rd = 10 on the last status line (two frames in flight): PASS (decision D1)                                  PASS                                     PASS                                     ok
 RING     b2 boot 2: wr - rd = 15 on the last status line (wr ahead of rd and wire_rd by three frames): FAIL KB-RING-END              FAIL KB-RING-END                         FAIL KB-RING-END                         ok
-G        b1 boot 1: step g not done and not declared (pd_mount 1): FAIL PAD-NOT-ATTACHED and PX-MOUNT (R0574's need-2 row first: D4) FAIL PAD-NOT-ATTACHED,PX-MOUNT           FAIL PAD-NOT-ATTACHED,PX-MOUNT           ok
-G        b1 boot 1: step g declared skipped (the same log): held, INVALID SKIPPED-STEP                                               INVALID SKIPPED-STEP                     INVALID SKIPPED-STEP                     ok
+G3-3     b1 boot 1: step g not done, not declared, NO trace in the log (enumerated once, pd mnt 1/0, px mnt 1/0, dm_orphan 0): PAD-N INVALID CPRO-NOT-REPLUGGED               INVALID CPRO-NOT-REPLUGGED               ok
+G3-3     b1 boot 1: no trace of step g and his q15 no (the Pi may not have seen an unplug): FAIL ANSWER-JOY-STACCO (his answer is no FAIL ANSWER-JOY-STACCO                   FAIL ANSWER-JOY-STACCO                   ok
+G3-3     b1 boot 1: no trace of step g and his q16 no: FAIL ANSWER-JOY-RICOLLEGO (his answer is not held), PAD-NOT-ATTACHED held     FAIL ANSWER-JOY-RICOLLEGO                FAIL ANSWER-JOY-RICOLLEGO                ok
+G3-3     b1 boot 1: no trace of step g and his q14 no (not a question of step g): INVALID CPRO-NOT-REPLUGGED first ((3) before (4),  INVALID CPRO-NOT-REPLUGGED               INVALID CPRO-NOT-REPLUGGED               ok
+G3-3     b1 boot 1: step g's unplug in the log without the re-plug's mount (pd mnt 1/1, px 1/1; undeclared): an incomplete trace, FA FAIL PAD-NOT-ATTACHED,PX-MOUNT           FAIL PAD-NOT-ATTACHED,PX-MOUNT           ok
+G3-3     b1 boot 1: the re-plug's enumeration and mount with no unmount (pd mnt 2/0, px 2/0): an incomplete trace, FAIL (IP6, PX-MOU FAIL with PX-MOUNT                       FAIL IP6,PX-MOUNT                        ok
+G3-3     b1 boot 1: no trace of step g but dm_orphan 1 on the last line (a direction left down): an incomplete trace, FAIL ORPHAN an FAIL ORPHAN,PAD-NOT-ATTACHED             FAIL ORPHAN,PAD-NOT-ATTACHED             ok
+G3-3     b1 boot 1: step g declared skipped (the unplug-without-re-plug log): held by his word (D3), INVALID SKIPPED-STEP (unchanged INVALID SKIPPED-STEP                     INVALID SKIPPED-STEP                     ok
+G3-3     b1 boot 1: step g declared skipped with NO trace in the log: held by his word (D3, not G3-3), INVALID SKIPPED-STEP (unchang INVALID SKIPPED-STEP                     INVALID SKIPPED-STEP                     ok
 HP2      b2 boot 2: a dev record with vid 0x0738 (the Competition Pro switched identity): FAIL HP2 (kept)                            FAIL HP2                                 FAIL HP2                                 ok
 PAD      b2 boot 2: the Competition Pro's pad attached once (pd_mount 1): need 1 in boot 2, PASS (R0574's need-2 row removed by name PASS                                     PASS                                     ok
 PAD      b2 boot 2: h7 si and pd_chg 0 (the joystick moved no switch word): FAIL PAD-NO-CHANGE                                       FAIL PAD-NO-CHANGE                       FAIL PAD-NO-CHANGE                       ok
@@ -495,4 +502,4 @@ R0574's boot-1 injections re-run through read_s3.py (R0577's sheet; skipped wher
   FP27     skip  boot 2: the log ends before two minutes (end 100 s)                                                            boot 2 of S3b (the core-0-probe image) is not in R0577's sheet
 R0574's injections through read_s3.py: 106 classified as declared, 62 skipped (a step or question R0577's sheet does not have, or an edit of their own image's text), 0 wrong
 DS-11.5 by name: 23 REMOVED and 64 KEPT names, each with its row: yes
-inject_s3: 229 injections, 229 classified as declared, 0 wrong
+inject_s3: 236 injections, 236 classified as declared, 0 wrong

@@ -199,7 +199,10 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s3.py stampa questa tabella)
 PRECISAZIONI DEL GATE 3 SUL LETTORE (decise prima della seduta; nessuna cambia un passo; read_s3.py, intestazione, D1-D8):
   - "wr = rd alla fine" si legge sull'ultima riga di stato completa con al massimo due messaggi in volo (10 byte): nei tre log veri di S3b e S4 succede su 15 righe di 533, sempre 5 o 10 byte.
   - "la spia confermata dal log" vuol dire: almeno due richieste della spia confermate (quella dell'arrivo della tastiera e almeno una del Caps Lock), nessuna fallita.
-  - Se il passo g non e' stato fatto e non me lo dici, il lettore legge FAIL (il joystick attaccato una volta sola), come a R0576; se me lo dici, l'avvio NON VALE.
+  - Se il passo g non e' stato fatto e non me lo dici (decisione del coordinatore, 2026-12-02, G3-3): se nel log non c'e' NESSUNA traccia del passo g (il Competition Pro enumerato una volta
+    sola, mai staccato, nessun joystick in piu'), le righe che dipendono dal passo g escono "NOT-JUDGED (step g not in the log (G3-3))" e l'avvio NON VALE (il passo non e' nel log: la riga
+    della tabella); se nel log c'e' una traccia incompleta (uno stacco senza il ricollegamento, un ricollegamento senza lo stacco) e' FAIL; se alla q15 o alla q16 rispondi "no", e' FAIL anche
+    senza traccia (se hai staccato e il Pi non se n'e' accorto, il personaggio non si ferma). Se me lo dici, l'avvio NON VALE.
   - Se il ricevitore si stacca durante la lettura del suo descrittore all'accensione, il lettore lo riconosce dalla presa appena azzerata ("reset") e dice NON VALE (RECV-DROPPED).
 
 SE L'ORACOLO SBAGLIA (FAIL PERTURBATO o DOPO-INPUT): l'immagine di serie non passa all'USB, e nessuno dei due esiti scagiona il core 3. Le strade allora sono due: una release correttiva, oppure una TUA

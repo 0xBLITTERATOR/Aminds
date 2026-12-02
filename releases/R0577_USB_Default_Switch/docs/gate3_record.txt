@@ -72,7 +72,8 @@ tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone. Written
   T-HU-CAP check_hu_cap.py (verify): the UNEDITED tools/board_compare.sh through board_compare_exit.sh on H+U-style captures whose record lines are the wire build's: plain PASS; [USBH] and status lines
     between the record lines: identical verdict; a [BI] line cut by a [USBH] print: DAMAGED (EXIT 3), never FAIL; a [BH] cut by a status line: DAMAGED; a cut [USBH] tail: PASS. 5 of 5.
     mutate_wire_h.sh (DISABLED, by name): 11 of 11 killed, M0 passes.
-  T-READ3 tests/target/read_s3.py (--selftest: 229 of 229 rows as declared) and inject_s3.py (verify): 229 injections, 229 classified as declared, 0 wrong (25 random good logs per boot PASS; the
+  T-READ3 tests/target/read_s3.py (--selftest: 229 of 229 rows as declared; 236 of 236 after G3-3, section 10) and inject_s3.py (verify): 229 injections, 229 classified as declared, 0 wrong (236 of 236
+    after G3-3: D4's two "G" rows replaced by nine; 25 random good logs per boot PASS; the
     exit codes 0/1/2/3/4; "na" rejected; DS-11.5 by name: 23 REMOVED and 64 KEPT names each with its row; MD-R1, MD-R2, MD-R3; (f1)'s quiet length a hand-derived number); R0576's injections through
     read_s3.py 48 as declared, 41 skipped with reasons, 0 wrong; R0574's boot-1 injections 106 as declared, 62 skipped, 0 wrong (docs/gate3/s3_injections.txt). T-QTEXT (read_s3.py --qtext, verify): the 24
     sentences q1-q16, h1-h8 equal in the reader, docs/gate1/sitting_plan.txt and docs/gate3/run_sheet.txt, all positive. The inherited rules on the REAL board logs (r0576_s4_f, r0574_s3b_f/_p, the R0572,
@@ -126,10 +127,22 @@ tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone. Written
   G3-2 (spec section 18, rows 8 and 9, a label): the annotations of ADR-0070 and ADR-0034 are A6.8 in the ratified A6 (draft 2b), not "A6.6" and "A6.7" as section 18 says (A6.6 is the hash argument,
        A6.7 the main.c edit); the notes cite A6.8 and the spec row. ADR-0034 has no Amendment A5 and does not contain "the shipped image's input is the RP2040": only A2's "one input source per image" and
        A2.4's P6 row were annotated. The spec is not edited (a dated note is the coordinator's to place).
-  G3-3 (THE READER, a conflict inside the ratified DS-10.9, NOT DECIDED HERE): if step g (the Competition Pro's unplug and re-plug) is NOT done and he does NOT say so, DS-10.9's "joystick unplug" row
+  G3-3 (THE READER, a conflict inside the ratified DS-10.9; DECIDED 2026-12-02 by the coordinator, below): if step g (the Competition Pro's unplug and re-plug) is NOT done and he does NOT say so, DS-10.9's "joystick unplug" row
        says INVALID, while its Competition Pro row expects "mount 2, unmount 1" (a FAIL row) and DS-11.2 (5) puts every FAIL before the INVALIDs. The reader (its decision D4) reads FAIL PAD-NOT-ATTACHED
        there, as R0576's reader read its own step e. A DECLARED skip of g reads INVALID (D3), as the plan says. Whether an undeclared skip of g is a FAIL or an INVALID is a reading of his ratified
        table; it is put to the coordinator (and, if wanted, to him) before the sitting.
+       DECIDED 2026-12-02 BY THE COORDINATOR (the reader's D4 replaced; read_s3.py's header D4): D4's first reading contradicted the ratified table - under it DS-10.9's SPECIFIC row "the
+       joystick unplug | 1 | ... | INVALID (step g not in the log)" could never fire. NOW: when boot 1's log shows NO trace of step g at all (the Competition Pro enumerated once, pd_mount 1 and
+       pd_unmount 0, px_mount 1 and px_unmount 0, dm_orphan 0) and he did not declare g, the rows whose premise is g are held as a declared skip holds them (D3: PAD-NOT-ATTACHED need 2, PX-MOUNT),
+       printed "NOT-JUDGED ... (step g not in the log (G3-3))", distinct from his declared skip, and the boot reads INVALID CPRO-NOT-REPLUGGED. Any incomplete trace of g stays FAIL (an unmount
+       without the re-plug's mount; a re-plug enumeration or mount without an unmount; an orphan). His answers are not held: q15 or q16 "no" with no trace of g is a FAIL (if he unplugged and the
+       Pi did not notice, the character would not stop and q15 would be "no"), read in (2) ahead of the INVALID; HP6 NOT-REACHED in the held case; boot 2 untouched. Tests first: inject_s3.py's
+       G3-3 rows (9), 4 of them WRONG on the reader before the change (docs/gate3/base_fail/g33_reader_before.txt); after it 0 wrong. RE-RUN after the change (not the full verify): read_s3.py
+       --selftest 236 of 236, inject_s3.py 236 of 236 (every row but the G3-3 ones byte-identical to the 2026-12-01 table, docs/gate3/s3_injections.txt), R0576's injections through it 48 as declared /
+       41 skipped / 0 wrong and R0574's 106 / 62 / 0 (unchanged), T-QTEXT PASS (24 sentences), and verify's T-READ3 step alone as ctest r0577_reader_selftest, r0577_reader_injections,
+       r0577_reader_qtext: 3 of 3 passed. The real logs read again as docs/gate3/real_log_reading.txt did (in place): every line identical, except R0572's boot 4, not re-run (that harness cuts
+       a copy of a root-owned log); on r0576_s4_f and r0574_s3b_f the new no-trace test reads false (2 and 7 enumerations of the joystick). read_s3.py sha256 26e0ab7e55102725865b60ad04a63774e9c6d730d4c5a2ad36c3a6e1e49e8900
+       (was 4a8f0f1a...); no file of the repository pins the reader's own sha256 (its "sha256 pins" are the images' PIN, unchanged). The verify of section 9 was run on the reader before G3-3.
   G3-4 (the reader's own decisions beyond the letter, each in read_s3.py's header D1-D8): D1 "wr = rd at the end" read with two 5-byte frames in flight (the real logs show 5/10-byte gaps on healthy
        lines); D2 "led requests acknowledged" = led_ok >= 2 and no stall or failure; D3 a declared skip holds the FAIL rows resting on that step (NOT-JUDGED) and reads INVALID SKIPPED-STEP (--skipped-f /
        --skipped-h); D5 RESET-KEYS from the log with q5 "no", or q5 "no" alone (an answer FAIL of the same name); D6 an EXIT 1 that names no field is FAIL ORACLE-FAIL-NOFIELD, an EXIT outside 0-3 a FAIL;
@@ -150,4 +163,5 @@ tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting is his alone. Written
   bfd392dc  the Gate 3 test correction (the banner read as its longest occurrence), the reader's sha256 pins, the run sheet, the ADR texts, the records, the Release Document's status and the P6 row
   c083912d  verify attempt 1's finding (an apostrophe in an echo line of the verify chain)
   7d3ead24  verify attempt 2's finding (parentheses in an echo line) - THE VERIFIED COMMIT (VERIFY_EXIT=0)
-  (next)    this record's verify section
+  13ada1ef  this record's verify section
+  (next, two commits) G3-3 decided by the coordinator (2026-12-02): first the tests (inject_s3.py's G3-3 rows, base_fail/g33_reader_before.txt), then the reader's D4 replaced and these records
