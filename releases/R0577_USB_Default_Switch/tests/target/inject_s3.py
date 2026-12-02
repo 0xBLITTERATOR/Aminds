@@ -556,9 +556,9 @@ def cases():
          lambda: (cut_before(good1(), "[R0479] disk change requested: %s" % WB), Q(), None), st="INVALID", cause="LOG-NOT-DRAINED", held={"MENU-NO-CHOICE"})
     case("MAJOR-3", "boot 1: the capture ends before step e's request, the log drained (drain=0): INVALID BOOT-NOT-COMPLETED, MENU-NO-CHOICE held", 1,
          lambda: (cut_before(good1(drain=0), "[R0479] disk change requested: %s" % WB), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED", held={"MENU-NO-CHOICE"})
-    case("MAJOR-3", "boot 1: the same with lead_min_us -60000 at t=10 (R0574's short path computes no rule L): INVALID, rule L printed NOT computed, never PASS (adv2 A3b)", 1,
-         lambda: (cut_before(good1(lead={10: -60000}, drain=0), "[R0479] disk change requested: %s" % WB), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED",
-         rows=["RULE-L NOT COMPUTED"])
+    case("MAJOR-3", "boot 1: the same with lead_min_us -60000 at t=10 (four windows before the menu): rule L computed on the short log, FAIL RULE-L first (s3b MAJOR-1, note 19.5 (3); "
+         "was INVALID, rule L not computed) (adv2 A3b)", 1,
+         lambda: (cut_before(good1(lead={10: -60000}, drain=0), "[R0479] disk change requested: %s" % WB), Q(), None), st="FAIL", has={"RULE-L"}, absent_rows=["RULE-L NOT COMPUTED"])
     case("MAJOR-3", "boot 1: the capture ends before step d's request and step c's Caps Lock requests are not in it (led 1/1/0/0): INVALID BOOT-NOT-COMPLETED, MENU-NO-CHOICE and "
          "LED-NOT-ACK held", 1, lambda: (cut_before(good1(led=0, drain=0), "[R0479] df1 disk change requested"), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED",
          held={"MENU-NO-CHOICE", "LED-NOT-ACK"})
@@ -567,6 +567,42 @@ def cases():
     case("MAJOR-3", "boot 1: under two minutes but step e's request MISSING while step f's is there (not the shape a cut makes): FAIL MENU-NO-CHOICE stands", 1,
          lambda: (cut_before(drop(good1(), lambda l: l.startswith("[R0479] disk change requested: %s" % WB)), "[R0479] inserted: %s" % GAME), Q(), None), st="FAIL",
          causes={"MENU-NO-CHOICE"})
+    # blind_review_s3b (2026-12-02; note 19.5 (3)): under two minutes R0574's own FAIL rows are computed and reported first; only the FAILs the early end creates are held, by shape
+    def st_all(L, fn):
+        return [fn(l) if l.startswith("[R0449 KS] t=") else l for l in L]
+    short_e = lambda **k: cut_before(good1(drain=0, **k), "[R0479] disk change requested: %s" % WB)          # T = 30 s, drained, before step e's request (s3r2/p1.py's base)
+    short_d = lambda **k: cut_before(good1(drain=0, **k), "[R0564] menu opened at field 1400")                 # T = 25 s, before step d's F12 (s3r2/p2.py's base)
+    case("S3B-MAJOR-1", "boot 1 under two minutes, stk=5000 on its status lines: FAIL STACK first (R0574's row computed on the short log; was INVALID BOOT-NOT-COMPLETED) (p1 S1stk)", 1,
+         lambda: (st_all(short_e(), lambda l: l.replace(" stk=1856", " stk=5000")), Q(), None), st="FAIL", has={"STACK"})
+    case("S3B-MAJOR-1", "boot 1 under two minutes, kb drop=3: FAIL IP4 first (p1 S2drop)", 1,
+         lambda: (st_all(short_e(), lambda l: l.replace(" kb: rep=0 short=0 edge=0 fr=1 drop=0", " kb: rep=0 short=0 edge=0 fr=1 drop=3")), Q(), None), st="FAIL", has={"IP4"})
+    case("S3B-MAJOR-1", "boot 1 under two minutes, kbd_seq_gaps=4: FAIL IP4 first (p1 S3gaps)", 1,
+         lambda: (st_all(short_e(), lambda l: l.replace("kbd_seq_gaps=0", "kbd_seq_gaps=4")), Q(), None), st="FAIL", has={"IP4"})
+    case("S3B-MAJOR-1", "boot 1 under two minutes, dm_orphan=2: FAIL ORPHAN first (p1 S4orph)", 1,
+         lambda: (st_all(short_e(), lambda l: l.replace("dm_orphan=0", "dm_orphan=2")), Q(), None), st="FAIL", has={"ORPHAN"})
+    case("S3B-MAJOR-1", "boot 1 under two minutes, healthy, before step e: INVALID BOOT-NOT-COMPLETED; R0574's rows of the steps not reached (the mouse at e, the pad at f) held with "
+         "MENU-NO-CHOICE (p1 S0)", 1, lambda: (short_e(), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED", held={"MENU-NO-CHOICE", "PTR-NO-REPORT", "PAD-NO-CHANGE"},
+         absent_rows=["RULE-L NOT COMPUTED"])
+    case("S3B-MAJOR-1", "boot 1 under two minutes, healthy, ending before step b's F12 (four windows): INVALID BOOT-NOT-COMPLETED; MENU-NOT-OPENED and NO-REPORT (the keyboard not yet used) held", 1,
+         lambda: (cut_before(good1(drain=0), "[R0564] menu opened at field 900"), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED", held={"MENU-NOT-OPENED", "NO-REPORT"})
+    # s3b MINOR-1: the short-log LED hold by shape (the step-c skip predicate: led_ok 1, no stall, no failure)
+    case("S3B-MINOR-1", "boot 1 under two minutes before step d, a FAILED LED request (led=2/1/0/1): FAIL LED-NOT-ACK, not held (p2 ledfail)", 1,
+         lambda: (st_all(short_d(), lambda l: re.sub(r" led=\d+/\d+/\d+/\d+/\d+", " led=2/1/0/1/0", l)), Q(), None), st="FAIL", has={"LED-NOT-ACK"}, absent_rows=["NOT-JUDGED LED-NOT-ACK"])
+    case("S3B-MINOR-1", "boot 1 under two minutes before step d, the mount's own request never acknowledged (led=1/0/0/0): FAIL LED-NOT-ACK (p2 led0)", 1,
+         lambda: (st_all(short_d(), lambda l: re.sub(r" led=\d+/\d+/\d+/\d+/\d+", " led=1/0/0/0/0", l)), Q(), None), st="FAIL", has={"LED-NOT-ACK"}, absent_rows=["NOT-JUDGED LED-NOT-ACK"])
+    case("S3B-MINOR-1", "boot 1 under two minutes before step d, a stalled LED request (led=2/1/1/0): FAIL LED-NOT-ACK (p2 ledstall)", 1,
+         lambda: (st_all(short_d(), lambda l: re.sub(r" led=\d+/\d+/\d+/\d+/\d+", " led=2/1/1/0/0", l)), Q(), None), st="FAIL", has={"LED-NOT-ACK"}, absent_rows=["NOT-JUDGED LED-NOT-ACK"])
+    case("S3B-MINOR-1", "boot 1 under two minutes before step d, the Caps Lock requests never reached (led=1/1/0/0): LED-NOT-ACK held, INVALID BOOT-NOT-COMPLETED (p2 led1ok)", 1,
+         lambda: (st_all(short_d(), lambda l: re.sub(r" led=\d+/\d+/\d+/\d+/\d+", " led=1/1/0/0/0", l)), Q(), None), st="INVALID", cause="BOOT-NOT-COMPLETED", held={"LED-NOT-ACK"})
+    # s3b NIT-2: the menu holds only when the log ends before or within the step
+    case("S3B-NIT-2", "boot 1 under two minutes: step d's F12 with no DF1 choice, then step e's F12, the log ends (it ran past step d): FAIL MENU-NO-CHOICE, not held (p4 M1)", 1,
+         lambda: (cut_before(good1(drain=0, no_df1_req=1), "[R0479] disk change requested: %s" % WB), Q(), None), st="FAIL", has={"MENU-NO-CHOICE"}, absent_rows=["NOT-JUDGED MENU-NO-CHOICE"])
+    case("S3B-NIT-2", "boot 1 under two minutes: DF1's request with no swap lines, then step e's F12 (the log ran past step d): FAIL MENU-REFUSED, not held (p4 M2)", 1,
+         lambda: (cut_before(drop(good1(drain=0), lambda l: bool(re.match(r"^\[R0529\] df1 |^\[R0479\] df1 inserted|^\[R0463\] storage: loaded %s" % SWAP, l))),
+                             "[R0479] disk change requested: %s" % WB), Q(), None), st="FAIL", has={"MENU-REFUSED"}, absent_rows=["NOT-JUDGED MENU-REFUSED"])
+    # s3b NIT-3 (a): "the host run skipped a script event as late" is not a shortfall of the host run (refexport.c:576: the host machine passed the event's frame): placed by field, as before
+    case("S3B-NIT-3", "boot 2: 'FAIL at field 900: the host run skipped a script event as late' (the event's frame passed on the host: a placement, not a shortfall): FAIL PERTURBED (unchanged)", 2,
+         lambda: (good2(), Q(), ["FAIL at field 900: the host run skipped a script event as late", "EXIT 1"]), st="FAIL", causes={"PERTURBED"})
     # MINOR-1: a declared skip holds per instance, not by row name
     case("MINOR-1", "boot 1: step d declared skipped (true) and step f's choice never made, f not declared: FAIL MENU-NO-CHOICE, not held (adv6 C1)", 1,
          lambda: (drop(good1(no_df1_req=1), lambda l: "Bubble Bobble" in l or l.startswith("[R0529] eject at field 4250")), Q(), None, "d"), st="FAIL", causes={"MENU-NO-CHOICE"},
@@ -1066,6 +1102,12 @@ def extra_rows():
         rows.append(("SHEET", "N4: no 'ESATTAMENTE questi sei dischetti' (it read as 'remove every other diskette')", "absent", "present" if "ESATTAMENTE questi sei dischetti" in sheet_txt else "absent",
                      "ESATTAMENTE questi sei dischetti" not in sheet_txt, ""))
         g_row = next((l for l in sheet_txt.split("\n") if l.startswith("  stacco e ricollegamento del Competition Pro (passo g)")), "")
+        exc = next((l for l in sheet_txt.split("\n") if "ECCEZION" in l and "NOT-JUDGED" in sheet_txt), "")
+        need = ["LOG-NOT-DRAINED", "RECV-DROPPED", "due minuti", "passo g", "saltato"]
+        blkx = sheet_txt[sheet_txt.find(exc):sheet_txt.find(exc) + 900] if exc else ""
+        okx = "UNICA ECCEZIONE" not in sheet_txt and exc != "" and all(n_ in blkx for n_ in need)
+        rows.append(("SHEET", "s3b NIT-1: the sheet's exceptions to 'every FAIL first' list every hold (LOG-NOT-DRAINED, RECV-DROPPED, under two minutes, step g with no trace, a declared skip)",
+                     "all five", "ok" if okx else "UNICA / missing", okx, exc[:80]))
         rows.append(("SHEET", "D4 (G3-3): the verdict table's step-g row says what the reader does (no trace: NON VALE; a partial trace or q15/q16 no: FAIL)", "G3-3 in the row",
                      "ok" if "G3-3" in g_row and "FAIL" in g_row else "the old row", "G3-3" in g_row and "FAIL" in g_row, g_row[-80:]))
         # T-QTEXT: the reader, the plan and the run sheet; a negative-form sentence fails it
