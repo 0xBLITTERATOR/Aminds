@@ -213,8 +213,14 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s3.py stampa questa tabella)
    il gioco non partito (q13 alla sua condizione), dischetto sbagliato o ordine sbagliato (un riavvio prima della scelta), il passo g non nel log, una riga di stato mancante o un ratio 0 su una riga che non e' la prima del suo tratto,
    il log finito prima che il Pi scrivesse tutti i record USB (LOG-NOT-DRAINED), il ricevitore staccatosi durante la lettura del suo descrittore (RECV-DROPPED), nell'avvio 2 il core 3 spento (U-IDLE) o un Oracolo che non copre
    quanto richiesto (per esempio hai cominciato a scrivere troppo presto) o costruito da un albero sporco (NOT ADMISSIBLE), un passo saltato o non finito (me lo dici tu) | NON E' UNA LETTURA | si ripete UNA volta; la seconda volta mi fermo e te lo dico
-  Un FAIL del log viene sempre riportato per primo, anche se l'avvio non vale per un altro motivo (la lezione N-5 di R0574). UNICA ECCEZIONE, decisa prima: i FAIL che sono la conseguenza di un NON VALE del log (LOG-NOT-DRAINED, RECV-DROPPED)
-  non sono FAIL: il lettore li stampa "NOT-JUDGED" e dice NON VALE; ogni altro FAIL viene prima.
+  Un FAIL del log viene sempre riportato per primo, anche se l'avvio non vale per un altro motivo (la lezione N-5 di R0574). LE ECCEZIONI, decise prima: un FAIL che e' soltanto la
+  conseguenza di un motivo per cui l'avvio non vale non e' un FAIL; il lettore lo stampa "NOT-JUDGED" e dice NON VALE. Succede solo in questi casi, e solo per i FAIL che quel motivo crea:
+    - il Pi non aveva finito di scrivere il log (LOG-NOT-DRAINED);
+    - il ricevitore della tastiera si e' staccato durante la lettura del suo descrittore (RECV-DROPPED);
+    - il log dura meno di due minuti: i passi dopo la fine del log non ci sono (per esempio una scelta nel menu o la spia mai arrivate); ogni altro FAIL di quel log resta;
+    - il passo g senza nessuna traccia nel log (il Competition Pro mai staccato), se non me lo dici;
+    - un passo che mi dici saltato: solo cio' che quel passo avrebbe fatto.
+  Ogni altro FAIL viene prima.
   I tassi (per esempio il tempo tra due righe, il ritmo del drenaggio) si calcolano da "ratio=" e non da "t=" (t= e' tempo della macchina, non tempo reale: la lezione N-5).
 
 PRECISAZIONI DEL GATE 3 SUL LETTORE (decise prima della seduta; nessuna cambia un passo tranne l'attesa del passo a, ora con l'orologio; read_s3.py, intestazione, D1-D16):

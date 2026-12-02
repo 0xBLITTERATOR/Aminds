@@ -71,6 +71,17 @@ THE BLIND REVIEW (docs/gate3/blind_review_s3.md, PASS WITH CONDITIONS; the coord
   D12 (MAJOR-3) a log shorter than DS-10.8's two minutes (no FATAL) reads INVALID BOOT-NOT-COMPLETED; the FAILs a capture that stops early makes are held NOT-JUDGED in that shape only, as
       LOG-NOT-DRAINED holds its own: MENU-NO-CHOICE when the requests present are the sheet's first k choices in order, LED-NOT-ACK when no request after step b's is in the log, MENU-REFUSED
       "NOT taken" of the last request's swap. Any other FAIL stands. Above two minutes DS-10.8 gives no INVALID: a capture that stops later reads its FAILs (the spec's bound).
+      (blind_review_s3b, note 19.5 (3), 2026-12-02) Every R0574 row is now COMPUTED on a short boot 1 (D17), so its own FAILs (STACK, the identities, ORPHAN, rule L) are reported first;
+      the shapes held are: MENU-NO-CHOICE only when the log ends before or within the next step (after the last request no `menu opened`, or one followed by fewer than two status
+      lines: NIT-2); MENU-REFUSED of the last request's swap only when no `menu opened` and fewer than two status lines follow it; LED-NOT-ACK only in the step-c-not-done shape (led_ok 1,
+      no stall, no failure: MINOR-1) and before any request after step b's; MENU-NOT-OPENED and NO-REPORT only when the log holds no F12 at all; R0574's PTR-NO-REPORT until step f begins
+      and PAD-NO-CHANGE until step g (the steps that move the mouse and the pad).
+  D17 (blind_review_s3b MAJOR-1) R0574's read_boot is run past its short-log return, on read_s3's private instance only and for boot 1 only (the wrapper on parse_status below the imports):
+      read_s3b.py is not edited (DS-11.3). Boot 2 keeps R0574's short return: its R0574 rows are not computed under two minutes (the Oracle, MOUNT-RECORD, TORN, KB-RING and the IPX
+      identities of read_s3 and read_s4 are, and stand).
+  D13b (blind_review_s3b NIT-3 a) board_compare.sh's "FAIL at field k: the host run skipped a script event as late" is NOT a host shortfall: the replay's machine passed the event's frame
+      before applying it (tools/refexport/refexport.c:576, "E <frame> - - SKIPPED-late"), so the host and the board disagree about where the event lands; it stays placed by field
+      (PERTURBED / AFTER-INPUT), as DS-5.13 reads a differing field.
   D13 (MINOR-6) board_compare.sh's host-side shortfalls ("FAIL at [BF] k: the host run has only m F lines", "FAIL at field k: the host run closed only k complete field partitions") are FAIL
       ORACLE-HOST-SHORT: no phase, HK10 NOT READ, never PERTURBED or AFTER-INPUT. DS-5.13 gives EXIT 1 only FAIL rows and DS-10.8 lists no INVALID for it (the coordinator's reading was INVALID;
       the spec is followed: response_s3.md).
@@ -99,6 +110,30 @@ S4 = _load("read_s4_for_r0577", "releases/R0576_USB_Other_Pads/tests/target/read
 R = S4.R                                                                                                  # ITS private R0574 read_s3b.py, with its wrappers
 RC = S4.RC                                                                                                # ITS private rdesc_check.py (R0576's selection model)
 X = _load("read_sitting_r0572_for_r0577", "releases/R0572_External_Drives_Menu/tests/target/read_sitting_r0572.py")   # R0572's reader, a PRIVATE instance (not edited)
+
+
+# decision D17 (blind_review_s3b MAJOR-1, note 19.5 (3)): R0574's read_boot returns INVALID BOOT-NOT-COMPLETED under two minutes BEFORE it computes any FAIL row (read_s3b.py:450,
+# `if not fatal and last["T"] < 120 and not fails`), so a broken board on a short log read INVALID. read_s3b.py is not edited (DS-11.3: a private module); on THIS private instance, and only
+# while read_s3 calls its read_boot for boot 1, parse_status hands back the last status line's T as an int whose `< 120` is False. Its value, its arithmetic and every other comparison
+# are the int's (the only `< 120` in read_s3b.py is that return; last["T"] is otherwise printed, at :452 and in the RESETS row). So every R0574 row is computed on a short log, and
+# BOOT-NOT-COMPLETED stays read_s3's own (short_inv), with its holds by shape (D12).
+class _NotShortT(int):
+    def __lt__(self, other):
+        return False if other == 120 else int.__lt__(self, other)
+
+
+_R_PARSE = R.parse_status
+_FULL_R0574 = {"on": False}
+
+
+def _parse_status_d17(L):
+    S_ = _R_PARSE(L)
+    if _FULL_R0574["on"] and S_:
+        S_[-1]["T"] = _NotShortT(S_[-1]["T"])
+    return S_
+
+
+R.parse_status = _parse_status_d17
 
 Unreadable = R.Unreadable
 YES, NO = R.YES, R.NO
@@ -446,8 +481,12 @@ def read_boot(path, boot, a):
         a74 = {"a1": ans.get("q1"), "a11": NO if "e" in skip else None, "a12": NO if "f" in skip else None}
     else:
         a74 = {"a1": ans.get("h1"), "a11": NO if "c" in skip else None, "a12": NO if (ans.get("h7") == NO or "d" in skip) else None}
-    v, r74, hk74, info74 = R.read_boot(path, 1, {"name": {1: NAME[boot]}, "df0": df0, "wb_disk": a.get("wb") if boot == 1 else None,
-                                               "game_disk": a.get("game") if boot == 1 else None, "ans": a74, "image_sha": {}})
+    _FULL_R0574["on"] = boot == 1                         # decision D17 (boot 1 only: the coordinator's scope; boot 2 keeps R0574's short return)
+    try:
+        v, r74, hk74, info74 = R.read_boot(path, 1, {"name": {1: NAME[boot]}, "df0": df0, "wb_disk": a.get("wb") if boot == 1 else None,
+                                                   "game_disk": a.get("game") if boot == 1 else None, "ans": a74, "image_sha": {}})
+    finally:
+        _FULL_R0574["on"] = False
     if cut is not None:
         info.append("INFORMATION: THE CAPTURE WAS CUT MID-LINE: the log's last line has no line end; it is dropped before every rule (%d characters: %r)" % (len(cut), cut[:80]))
     # ---- (1) the capture itself
@@ -660,9 +699,13 @@ def read_boot(path, boot, a):
         if facts.get("g_notrace") and c in ("PAD-NOT-ATTACHED", "PX-MOUNT"):
             return "step g not in the log (G3-3)"
         tr = facts.get("trunc")
-        if short_inv and tr and ((c == "MENU-NO-CHOICE" and tr["menu_prefix"]) or (c == "LED-NOT-ACK" and not tr["past_c"])
-                                 or (c == "MENU-REFUSED" and tr["open_step"] and w.startswith("step %s: " % tr["open_step"]) and "NOT taken:" in w and "refused:" not in w)):
-            return "BOOT-NOT-COMPLETED: the log ends before the step (decision D12)"
+        if short_inv and tr and ((c == "MENU-NO-CHOICE" and tr["menu_prefix"])
+                                 or (c == "LED-NOT-ACK" and not tr["past_c"] and facts.get("led_not_reached"))
+                                 or (c == "MENU-REFUSED" and tr["open_step"] and w.startswith("step %s: " % tr["open_step"]) and "NOT taken:" in w and "refused:" not in w)
+                                 or (c in ("MENU-NOT-OPENED", "NO-REPORT") and tr["before_b"])
+                                 or (c == "PTR-NO-REPORT" and tr["before_f"])
+                                 or (c == "PAD-NO-CHANGE" and tr["before_g"])):
+            return "BOOT-NOT-COMPLETED: the log ends before or within the step (decision D12, note 19.5 (3))"
         return None
     allf = [(c, w, None) for c, w in keep74] + [f for f in fails if f[2] not in deny]
     if facts.get("g_notrace"):                                   # decision D4 (G3-3): his q15, q16 no are not held; read in (2), ahead of the INVALID CPRO-NOT-REPLUGGED
@@ -784,7 +827,9 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
             held_skip["PAD-NOT-ATTACHED"] = "g"
         if fl0 and fl0[-1]["px"]["mount"] - fl0[-1]["px"]["unmount"] in (0, 1):
             held_skip["PX-MOUNT"] = "g"
-    if "c" in skip and last is not None and last["kb"]["led_ok"] == 1 and last["kb"]["led_stall"] == 0 and last["kb"]["led_fail"] == 0:
+    led_nr = last is not None and last["kb"]["led_ok"] == 1 and last["kb"]["led_stall"] == 0 and last["kb"]["led_fail"] == 0
+    facts["led_not_reached"] = led_nr          # the shape a step c not done makes (the mount's request alone, acknowledged): the skip of c and the short log hold only this (s3b MINOR-1)
+    if "c" in skip and led_nr:
         held_skip["LED-NOT-ACK"] = "c"
     # the LED (decision D2)
     ack = False
@@ -813,8 +858,21 @@ def _boot1(L, S, last, ans, skip, rows, info, fails, inv3, held_skip, hk, facts,
     got = [x for x in order if x in anchors]
     lastreq = max(allreq) if allreq else None
     lastk = next((x for x, (i_, _) in anchors.items() if i_ == lastreq), None)
-    facts["trunc"] = {"menu_prefix": got == order[:len(got)] and len(r0) + len(r1) == len(got), "past_c": len(r1) > 0 or len(r0) > 1,
-                      "open_step": lastk}            # the last request's step: a swap the log's end cuts short reads "NOT taken" (held when the log is short, never a refusal line)
+    # (blind_review_s3b NIT-2: a hold only when the log ends BEFORE or WITHIN the step, never when it runs past it.) After the last request: the `menu opened` lines and the status lines.
+    # No later F12: the log ended before the next step; one later F12 followed by fewer than two status lines: it ended within that step (the choice takes seconds); more: past it.
+    after = (lastreq if lastreq is not None else -1)
+    tail_menus = [i_ for i_ in opened if i_ > after]
+    st_idx = [s_["i"] for s_ in S]
+    within_next = len(tail_menus) == 0 or (len(tail_menus) == 1 and sum(1 for i_ in st_idx if i_ > tail_menus[0]) < 2)
+    swap_open = lastreq is not None and not tail_menus and sum(1 for i_ in st_idx if i_ > lastreq) < 2
+    reached = {x: (x in anchors) for x in ("b", "d", "e", "f")}
+    later = lambda x: any(reached[y] for y in ("b", "d", "e", "f")[("b", "d", "e", "f").index(x):])
+    facts["trunc"] = {"menu_prefix": got == order[:len(got)] and len(r0) + len(r1) == len(got) and within_next,
+                      "past_c": len(r1) > 0 or len(r0) > 1,
+                      "open_step": lastk if swap_open else None,   # the last request's swap, cut short by the log's end: "NOT taken" held (never a refusal line)
+                      "before_b": not opened and not allreq,       # no F12 at all: MENU-NOT-OPENED and NO-REPORT (the keyboard not yet used) are the early end's
+                      "before_f": not later("f"),                  # the mouse is moved at step e: PTR-NO-REPORT is the early end's until step f begins
+                      "before_g": len(cp) < 2 and (last is None or last["pd"]["unmount"] == 0)}   # the pad plays at f and g: PAD-NO-CHANGE until step g
     # decision D9 (blind_review_s3 MAJOR-1): rule L needs RULEL_MIN windows before the first `menu opened`; R0574's short-log path computes no rule L at all
     rlrow = next((x for x in rows if x.startswith("RULE-L ")), None)
     m_rl = re.match(r"^RULE-L (\d+) windows", rlrow) if rlrow else None
@@ -1034,7 +1092,8 @@ TABLE = """THE VERDICT TABLES (decided before the sitting: specs/usb_default_swi
           ... HK10 CONFIRMED; FAIL below the first user line: FAIL PERTURBED; at or above it: FAIL AFTER-INPUT; no EXIT line: FAIL; DAMAGED: PASS if the part compared is covered, else
           INVALID ORACLE-DAMAGED ([BF] damage above the last user line covers: D15); REFUSED: INVALID ORACLE-REFUSED; PASS without the coverage: INVALID ORACLE-COVERAGE;
           'NOT ADMISSIBLE (dirty build)': INVALID ORACLE-NOT-ADMISSIBLE (D14); the host run's own shortfall: FAIL ORACLE-HOST-SHORT, no phase, HK10 not read (D13)
-  both: a log shorter than two minutes without FATAL ....................................................... INVALID BOOT-NOT-COMPLETED; the FAILs the early end makes NOT-JUDGED (D12)
+  both: a log shorter than two minutes without FATAL ....................................................... INVALID BOOT-NOT-COMPLETED; the FAILs the early end makes NOT-JUDGED, by shape (D12);
+          on boot 1 every R0574 row is computed and its other FAILs come first (D17, note 19.5 (3))
   his answers: all si (q8 no with the LED acknowledged is information) ................................ q1, h1, h2, h3, h7, h8 no: INVALID; q6, q13 no INVALID only at DS-10.4's condition; any other no: FAIL
   S3 VERDICT PASS = both boots PASS; FAIL = either boot FAIL (the shipped image is NOT switched; a corrective release); INVALID = repeat that boot ONCE (a second INVALID goes to him)"""
 
