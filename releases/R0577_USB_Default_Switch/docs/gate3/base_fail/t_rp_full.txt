@@ -1,0 +1,8 @@
+=== R0577 check_rp_identity.sh: the RP2040 image (-DAMINDS_USB_HOST=OFF, name r0575-f) against kernel8-r0575-shipped.img (DS-4.1..4.3) ===
+  [PASS] (a): the configure with -DAMINDS_USB_HOST=OFF carries no USB witness and 'R0572 ext drives: ON', 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON'; banner [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf]
+  [PASS] (b): built twice, kernel8.img and the ELF cmp-identical (993420 B)
+  [PASS] (c): kernel8.img sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 = kernel8-r0575-shipped.img's, cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+  [PASS] (d): no usb- banner token in kernel8.img (banner: layout=default )
+  [PASS] (e): none of the ELF's 1581 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+check_rp_identity: PASS (the RP2040 image is kernel8-r0575-shipped.img, byte for byte)
+rc=0

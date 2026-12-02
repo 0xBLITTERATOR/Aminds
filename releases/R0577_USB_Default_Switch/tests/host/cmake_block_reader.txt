@@ -1,0 +1,16 @@
+# R0577 (ADR-0090 A6, ADR-0091 A2, ADR-0086 A6, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, DS-8.8 T-READ3, DS-11.2 (6) T-QTEXT, AT-5):
+# the sitting's reader read_s3.py (both boots), its self-test and its injections (every foreseen failure of the sitting S3, the three Gate 2 rounds' cases, DS-11.5's rows by name, R0576's and
+# R0574's boot-1 injections that still apply), and T-QTEXT (the q1-q16 and h1-h8 sentences equal in the reader, the plan and the run sheet, all positive). Python only: no build target.
+# To integrate after R0576's block (anywhere among the add_test lines), and the three COMMAND lines into verify's chain (e.g. after R0576's T-READER lines).
+set(R0577_TARGET ${CMAKE_SOURCE_DIR}/releases/R0577_USB_Default_Switch/tests/target)
+add_test(NAME r0577_reader_selftest COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --selftest)
+add_test(NAME r0577_reader_injections COMMAND python3 -I -B ${R0577_TARGET}/inject_s3.py)
+add_test(NAME r0577_reader_qtext COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --qtext)
+set_tests_properties(r0577_reader_selftest r0577_reader_injections PROPERTIES TIMEOUT 900)
+
+# --- verify (each about two minutes on the Pi-builder; T-QTEXT under a second):
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-READ3 - the sitting reader read_s3.py: its self-test, every foreseen failure of S3 injected (both boots, the Oracle rows, DS-11.5 by name), R0576 and R0574 injections re-run..."
+    COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --selftest
+    COMMAND python3 -I -B ${R0577_TARGET}/inject_s3.py
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-QTEXT - the q1-q16 and h1-h8 sentences equal in the reader, the plan and the run sheet, all in the positive form..."
+    COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --qtext

@@ -1,0 +1,39 @@
+=== R0577 mutate_r0577.sh: the scratch copy <scratch>/t of /home/francesco/aminds-build/r0577-gate0-wt (4483727e + the working tree) ===
+plant-only pass: 17 mutants, 16 anchors matching exactly once
+M0 (no mutant): PASS - T-DEFAULT rc 0, T-HU-REFUSALS rc 0, B11 rc 0, RP2040 reference build rc 0, T-HU-ELF rc 0, T-RP rc 0
+KILLED   MD1   by T-DEFAULT: [FAIL] S-TERMS: the chain block of AMINDS_USB_KBD (OFF, if(_aminds_usb_default AND AMINDS_USB_HOST), ON) is no
+KILLED   MD2a  by T-DEFAULT (S-TERMS, S-CW): [FAIL] S-TERMS: the terms are ['AMINDS_KICKSTART_ROM', 'AMINDS_LAYOUT STREQUAL "default"', 'AMINDS_FLIP_CORE',; [FAIL] S-CW: configuration input(s) that are neither a term of S nor exempt: ['AMINDS_BOARD_HASH'] (add the te
+KILLED   MD2b  by T-DEFAULT (core0-probe row): [FAIL] core0-probe: got rc=0 usb=1111 xd=ON tok=11111, want rc=0 usb=0000 xd=ON tok=00001
+KILLED   MD2c  by T-DEFAULT (usb-probe row): [FAIL] usb-probe: got rc=1 usb=0000 xd=ON tok=11111, want rc=0 usb=0000 xd=ON tok=00001;   instrument per imag
+SURVIVED MD2d  T-DEFAULT (C-preflip row) did not catch it: --- the typed USB images that keep their meaning (DS-3.5; the hash image with the host, DS-5.1, is T-HU-REFUSALS')
+  [INFO] 1 configuration rows, 0 failed
+check_default_switch: PASS (every row holds)
+
+KILLED   MD2e  by T-DEFAULT (M-nocut row, S-CW): [FAIL] S-CW: configuration input(s) that are neither a term of S nor exempt: ['AMINDS_FLIP_CUT'] (add the term; [FAIL] M-nocut: got rc=0 usb=1111 xd=ON tok=11111, want rc=0 usb=0000 xd=ON tok=00001
+KILLED   MD3   by T-HU-REFUSALS (A1): [FAIL] A1 H+U does not configure as DS-5.1 says (rc 1; R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or AMINDS_BOARD_HASH=ON with AMI
+KILLED   MD4   by T-HU-REFUSALS (F3): [FAIL] F3 the hash image with the host and no keyboard (DS-5.3 (i)): real rc 0; copy rc 1, 2 CMake Error(s): CMake Error at CMakeLists.txt:1
+KILLED   MD5   by T-DEFAULT (default row): [FAIL] default: got rc=1 usb=0000 xd=ON tok=11111, want rc=0 usb=1111 xd=ON tok=11111;   image carrying both i
+KILLED   MD6   by T-RP (c): [FAIL] (c): NOT IDENTICAL: sha256 22f68bfa052806a2c8e1f47b0d95bbe23627f1ee0dc26a87c90f6e8e2350e614 (want 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817); 1 byte(s) differ of 993420 (
+SURVIVED MD7   T-HU-ELF (E7) did not catch it: rc 1, E7 did not fail
+KILLED   MD8a  by T-ID (an OFF image): T-ID's H (an OFF image) does not build from the mutated copy: <scratch>/t/src/hal/rpi4/main.c:2870:5: error: implicit declaration of function 'usb0_status_field' [-Wimplicit-function
+KILLED   MD8b  by check_smp_barrier.sh B11: [FAIL] B11: src/hal/rpi4/main.c: R0539's declared hunks do not reverse-apply
+KILLED   MD9   by R0568 T-ENUM (T-DMA-BOX): T-ENUM exits 1; pa() of an address outside usbh_dma
+KILLED   MD10  by T-HU-REFUSALS (F1): [FAIL] F1 W+U (C-10): real rc 0; copy rc 1, 2 CMake Error(s): CMake Error at CMakeLists.txt:1012 (add_executable): Cannot find source file: 
+KILLED   MD11  by check_usbh_structure.sh (g) on the H+U ELF (T-HU-ELF E5): [FAIL] E5: check_usbh_structure.sh --elf, row (g):   [FAIL] (g): usb0_status_field is called from ['hal_wait_cb.lto_priv.0', 'ks_on_status.lto_priv.0'], want ks_on_status only   [FAIL] (a): NOBASE src
+KILLED   MD12  by T-DEFAULT (S-CW): [FAIL] S-CW: configuration input(s) that are neither a term of S nor exempt: ['AMINDS_R0577_MUTANT'] (add the 
+mutate_r0577: 17 mutants, 15 KILLED, 2 SURVIVED, 0 VACUOUS/ERROR; M0 PASS
+exit 1
+
+---- RUN 1's TWO SURVIVORS, and the re-run of those two after the fixes (2026-12-02, `mutate_r0577.sh --only "MD2d MD7"`):
+MD2d SURVIVED run 1: the C row cannot catch it - S's term AMINDS_FLIP_CUT already excludes the pre-flip image C (its cut defaults OFF with the core, and a typed cut without the core is refused, (17)), so
+     dropping the AMINDS_FLIP_CORE term changes no configuration's outcome (EQUIVALENT in behaviour); its named killer was re-pointed to T-DEFAULT's text rows S-TERMS and S-CW, which see the term gone
+     (as MD2a, AMINDS_BOARD_HASH: the H row cannot catch it either, S's AMINDS_FLIP_CORE term already excludes every hash image, (16)). A Gate 3 finding about the spec's DS-8.9 MD2 wording
+     ("T-DEFAULT fails on the row of that image"): for BOARD_HASH and FLIP_CORE the killing rows are S-TERMS/S-CW, not the image's row.
+MD7  SURVIVED run 1 at its named row E7: E7 read only the SYMBOL usb0_status_field, which the unit keeps without the call (the test's fault, not the code's); E5 (row (g): "usb0_status_field is called
+     from [], want ks_on_status only") did fail. E7 was corrected to require a bl to usb0_status_field from ks_on_status in the disassembly.
+Re-run:
+plant-only pass: 2 mutants, 2 anchors matching exactly once
+M0 (no mutant): PASS - T-DEFAULT rc 0, T-HU-REFUSALS rc 0, B11 rc 0, RP2040 reference build rc 0, T-HU-ELF rc 0, T-RP rc 0
+KILLED   MD2d  by T-DEFAULT (S-TERMS, S-CW; C-preflip): [FAIL] S-TERMS: the terms are [... 'AMINDS_FLIP_CUT', ...]; [FAIL] S-CW: configuration input(s) that are neither a term of S nor exempt: ['AMINDS_FLIP_CORE']
+KILLED   MD7   by T-HU-ELF (E7): [FAIL] E7:  [no bl to usb0_status_field from ks_on_status in the ELF]
+mutate_r0577: 2 mutants, 2 KILLED, 0 SURVIVED, 0 VACUOUS/ERROR; M0 PASS

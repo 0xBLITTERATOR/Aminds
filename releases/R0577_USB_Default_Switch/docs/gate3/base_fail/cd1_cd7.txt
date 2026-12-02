@@ -1,0 +1,5 @@
+=== R0543 check_cores_default.sh: the computed default of AMINDS_SMP_CORES (ADR-0082 D1, D2, D10, D11) ===
+  [FAIL] CD1: R0577's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt
+  [PASS] CD7: 32 AMINDS_* configuration inputs: the 15 terms of the condition read from it, the 17 exempt (AMINDS_CORE0_PROBE, AMINDS_CORES_K_ALLP, AMINDS_CORES_K_PROBE, AMINDS_DISK_IMAGE, AMINDS_DISK_MENU, AMINDS_EXT_DRIVES, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, AMINDS_IMAGE_NAME, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_SKIP, AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PAD, AMINDS_USB_PROBE, AMINDS_USB_PTR, AMINDS_VSYNC_LEAD_US) with their reasons; none unclassified, none stale
+check_cores_default: FAILURES above
+rc=1

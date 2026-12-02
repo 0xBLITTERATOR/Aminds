@@ -1,0 +1,6 @@
+R0577 Gate 3, T-READ3 base fail (2026-12-01): tests/target/inject_s3.py run WITHOUT the reader (read_s3.py absent from its directory; a scratch copy of inject_s3.py alone).
+Command: python3 -I -B inject_s3.py --quick (in a scratch directory holding inject_s3.py only). Exit 1. The output's last lines:
+Traceback (most recent call last):
+  File "<scratch>/absent/inject_s3.py", line 27, in <module>
+    import read_s3 as R3
+ModuleNotFoundError: No module named 'read_s3'

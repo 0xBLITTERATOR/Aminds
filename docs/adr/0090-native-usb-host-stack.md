@@ -244,6 +244,7 @@ D2 - The build option (THE SESSION'S CHOICE (x); PROPOSED)
    main.c, the board CMakeLists, am_fb_rpi4.c if a check views it) gain R0568's layer (SPEC 10.1).
    > **[Annotated by ADR-0090 A4 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29; IMPLEMENTED and FROZEN 2026-12-01 (R0574).]** (SPEC MJ-3; ADR-0093 A1.9; Amends row D2, D2.4, D5) AMINDS_USB_PTR (macro AM_CORES_USB_PTR, default OFF) needs AMINDS_USB_KBD and therefore AMINDS_USB_HOST (refusal R0574-1); the banner token " usb-ptr=on" follows " usb-kbd=on" and precedes " disk=". Cited here, decided there.
    > **[Annotated by ADR-0090 A5 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01; IMPLEMENTED and FROZEN 2026-12-01 (R0576).]** (SPEC OP-3; ADR-0093 A2.7; Amends row D2, D2.4) AMINDS_USB_PAD (macro AM_CORES_USB_PAD, default OFF) needs AMINDS_USB_PTR (refusal R0576-1); the banner token " usb-pad=on" follows " usb-ptr=on" and precedes " disk=". Cited here, decided there.
+   > **[Amended by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (A6.1; SPEC DS-3.1..3.4; SPEC 18 row 1) "Default OFF" no longer holds: the defaults of AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PTR and AMINDS_USB_PAD are COMPUTED once, at the first configure. AMINDS_USB_HOST is ON iff the eighteen terms of the predicate S hold (the drives' thirteen, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, NOT AMINDS_BOARD_HASH, NOT AMINDS_CORE0_PROBE, NOT AMINDS_USB_PROBE); each dependent is ON iff S holds and its parent is effectively ON, so `-DAMINDS_USB_HOST=OFF` alone builds the RP2040 image. A build directory configured before P6 keeps the value it first computed. The text above is not removed.
 2. It NEEDS AMINDS_FLIP_CORE=ON (which brings AMINDS_SMP and AMINDS_SMP_CORES: the image is the shipped configuration plus
    the option, the flip core, the cut, the cores and the disk menu as shipped, so the same boot reads the machine
    undisturbed) and AMINDS_KICKSTART_ROM. It is REFUSED with AMINDS_USB_PROBE (one instrument per image; and both claim the
@@ -251,10 +252,12 @@ D2 - The build option (THE SESSION'S CHOICE (x); PROPOSED)
    AMINDS_CORE0_PROBE (one research instrument per image). Every other research option is refused already by
    AMINDS_FLIP_CORE. Each refusal a FATAL_ERROR in the file's form, naming the fix, R0568-1..R0568-6 (SPEC 2).
    > **[Amended by ADR-0090 A3 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (A3.2 (2)) R0568-6 is lifted for AMINDS_USB_KBD only: the refusal reads "AMINDS_USB_HOST with AMINDS_CORE0_PROBE and not AMINDS_USB_KBD"; R0568-4 stays (A3.3). The text above is not removed.
+   > **[Amended by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (A6.2; SPEC DS-5.1..5.3; SPEC 18 row 2) R0568-2 refuses `AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMINDS_SMP_CORES)`; R0568-4 refuses `AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND (NOT AMINDS_USB_KBD OR AMINDS_CORES_FORCE_WAIT)`. The hash image with the host is therefore a cores hash image with the four options and NO flip core; the hash image without the cores, the host with the hash but no keyboard, and the forced-wait image W with the host stay refused. Every other refusal of D2.2 stands. The text above is not removed.
 3. With the option OFF every image is byte-identical to the same image built from R0568's base: F (shipped), H
    (board-hash), the bootstrap default, AND R0567's probe image (-DAMINDS_USB_PROBE=ON), kernel8.img and the ELF, cmp,
    R0566's differential method (SPEC 9). The milestone's rule "Default images byte-identical until P6" (U8; the ADR-0086 D8
    precedent).
+   > **[Amended by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (A6.1 item 3; SPEC DS-4; SPEC 18 row 1) D2.3 reads from P6: "every image the predicate excludes, and the RP2040 image (the four options OFF), is byte-identical to the base's"; the default image is no longer F: it is the pair (the native USB host and the external drives). The milestone's rule "default images byte-identical until P6" ends here. The text above is not removed.
 4. The banner token " usb-host=on", at the place R0567 gives " usb-probe=on" (after " disk-menu=on", before " disk="; the
    two options are mutually refused, so the slot is never shared).
 5. IF HE REFUSES the option's shape: nothing of D3-D14 changes; only the names and refusals of SPEC 2.
@@ -311,6 +314,7 @@ plus smp_usb_worker.S. One fixed list, one line per rule, [PASS]/[FAIL]; exit 1 
 
   U1  ONE WORKER ON CORE 3. smp_idle gains, under #ifdef AM_CORES_USB, "cmp x21, #3; b.eq smp_usb_worker" AFTER the core-2
       branch and before the idle loop, which is unchanged; no other branch out of smp_entry.S is added.
+      > **[Amended by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (A6.3; SPEC DS-5.4; SPEC 18 row 3) U1 reads: "smp_idle gains, under #ifdef AM_CORES_USB, `cmp x21, #3; b.eq smp_usb_worker` after the core-1 branch and, in an image that has one, after the core-2 branch, and before the idle loop, which is unchanged". The two instructions, the order of the source file and the check (check_usb_worker.sh U1) are unchanged; in an image without the flip core (the hash image with the host, A6.2) there is no core-2 branch to follow. The text above is not removed.
   U2  THE ENTRY IS ASSEMBLY, ITS FORM FIXED. smp_usb_worker.S: the stack painted above the canary as smp_den_worker.S does;
       the descriptor wait "ldr x19, [x9]; cbz x19, pause; ldar w0, [x19]; cbnz w0, go; pause: yield; b wait" - ctl.start
       is the first word of the shared block, offset 0, because LDAR takes a base register only, [Xn] (Gate 2 C-8);
@@ -1005,6 +1009,7 @@ D16 - What does not change; rule L on core 0 (PROPOSED)
    > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.7
    > I-8) The shipped image is kernel8-r0569-shipped.img since R0569's freeze. The text above is not removed.
     > **[Amended by ADR-0090 A3 (R0573), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-28.]** (A3.2 (4)) "The guest's input (UART0 from the RP2040); the virtual wire (P4); ... no Pi image links a unit before P4" is true of every image built without AMINDS_USB_KBD; with it the guest's input is the wire (one source per image) and exactly the units and files of the specification's 3.10 are linked. The text above is not removed.
+   > **[Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (A6.4; SPEC 18 row 4) "Every default image (D2.3); the shipped image (kernel8-r0565-shipped.img)" is a statement of R0568's time: from P6 the shipped image is the pair (kernel8-r0577-shipped) and the RP2040 image the rollback, the existing file kernel8-r0575-shipped.img, delivered unchanged in its own folder; D16.2 and D16.3's reasoning stand. The text above is not removed.
 2. Shared state: core 3 reads no machine state and publishes nothing at the barrier (Roadmap A7); it touches no cell of
    Denise's or the flip's.
 3. RULE L ON CORE 0 MUST NOT MOVE, and how it is shown [CONV for the method; the check is ADR-0023 A3's D-A3.8]: core 0's
@@ -2960,3 +2965,159 @@ Not changed: A5.2, A5.6, the lists of A5.3 other than K8 and K9's text. Needs a 
 Draft 4 (2026-11-30): the blind Gate 2 attempt 3 applied (docs/gate2/response_3.md; probes: docs/gate2/response_3_probes.txt). Changed: A5.1's W8 clause (the repair only when the Logical Maximum fits the Report Size: C3-1), the report-length table zeroed at every call and typed as a union member (C3-2; SPEC OP-5.2, OP-6.5), Domanda 7's Recommended answer (b; SPEC OP-21.3 lists the removal), Domanda 10 (A5-N7), TIME-E's shape, px_prj's definition, the PADCLS usage of a collection with no Usage item (0xFFFF). Not changed: A5.2, A5.3's lists, A5.6. Needs a coordinator check of the clauses named, not a new Gate 2.
 Draft 5a (2026-11-30, text fixes only, docs/gate2/response_4.md): Conventions row the dt criterion (worst call 0.6 ms: C4-2), A5-N6 (E) (C4-3), A5-N7 and the register sentence (answers 7 b, 8 a, 9 a, 10 a: N4-2), `toorid` (C4-4).
 Draft 5 (2026-11-30): his answers to Domande 7-10 applied (docs/gate2/risposte.md: 7 b, 8 a, 9 a, 10 a): ONE REMOVAL for Domanda 7 b and nothing added (SPEC revision 5; docs/gate2/removal_7b.md; probes docs/gate2/response_7b_probes.txt). Changed: A5.1 items 1 and 4 (the first joystick collection; the two classes of refusal gone), A5.4 items 1 and 2 (ONE call per interface; no budget; the time bound 0.2-0.6 ms), A5.5 (one record per interface), A5-N3, A5-N4, A5-N7, the Conventions table (OP_WALK_MAX removed, the dt criterion), the register sentence and the questions. Not changed: A5.2, A5.3's lists, A5.6. Needs a narrow check of the clauses named (docs/gate2/removal_7b.md), not a new Gate 2.
+
+
+AMENDMENT A6 (R0577; RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)", draft 2b; the draft is releases/R0577_USB_Default_Switch/docs/adr_0090_a6_draft.txt, placed at Gate 3) - the four USB options take a computed default (the shipped image switches to USB); the board-hash image with the USB host and no flip core (D2.2's need of the flip core and its refusal with the hash image; U1's wording); annotations
+====================================================================================================================================================================================================================================================================================================================================================================================================================================
+
+Status: RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)", releases/R0577_USB_Default_Switch/docs/gate2/risposte.md); placed 2026-12-02 at R0577's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5). The text ratified is draft 2b (draft 2 of 2026-12-01, the answer to the blind Gate 2 attempt 1 (docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md), with the text fixes of drafts 2a and 2b named below); placed from releases/R0577_USB_Default_Switch/docs/adr_0090_a6_draft.txt, unchanged below this status but for the draft's PROPOSED sentence; its paths docs/..., specs/... and tests/... are the release folder's (releases/R0577_USB_Default_Switch/); the dated notes of its table (SPEC section 18 rows 1-4 here; rows 7-10 in ADR-0084, ADR-0070, ADR-0034 and ADR-0089) are applied inline, in the project's form. R0576 is FROZEN (2026-12-01) and merged: A5 stands in main as the last amendment, so the letter A6 holds. "SPEC" =
+releases/R0577_USB_Default_Switch/specs/usb_default_switch.md revision 2, "DS-n.m" its statements; "[PROBE]" = docs/gate1/host_probe/ (and docs/gate2/response_1_probes/ where marked "response_1"). Draft 1 is in the git history (b588e276).
+Draft 2 changes A6.1 (items 1, 3, 5), A6.2 (item 1, item 4), A6.3, A6.4, A6.6 (F) and its decision, A6.7, the register rows and the revision log; the rest is draft 1's.
+Draft 2a (2026-12-01, TEXT FIXES ONLY, after the narrow re-review 2, docs/gate2/blind_review_2.md; dispositions docs/gate2/response_2.md): A6.4's reasons (N2-3), A6.6 (F) (C2-1, C2-2), the revision log. Draft 2a MISSED A6.1 item 3 (C3-3).
+Draft 2b (2026-12-01, TEXT FIXES ONLY, after the narrow re-review 3, docs/gate2/blind_review_3.md; dispositions docs/gate2/response_3.md): A6.1 item 3's label (C3-3), A6.6 (F) (C3-2), the revision log.
+Letter: A6 follows A5 (R0576, RATIFIED 2026-11-30, FROZEN and merged 2026-12-01), the last amendment in docs/adr/0090-native-usb-host-stack.md (the heading at line 2809); checked free on main 68bfb0a5 and on every branch (git grep "ADR-0090 A6" finds only this release's own files).
+Date: 2026-12-01. Release: R0577 (P6 of Native USB Input).
+Form: an amendment of ADR-0090 in A1-A5's shape: ratified text (D2.1's "default OFF", D2.2's refusals, D4's U1 wording, D16.1's list of what does not change) corrected by two facts of P6: the shipped configuration now carries the host, and the Oracle's board row needs a hash image that carries it.
+Model in force: draft 1 Sonnet 5.5, draft 2 Opus 5.5 (the Gate 2 author), the Gate 0 decision. NO DEVIATION. No subagent ran. NEW ARCHITECTURE is marked in SPEC 19.1 (one configuration that exists nowhere, with one argument that the host cannot complete).
+His decisions that bind it (premises, not reopened; docs/gate0/risposte.md): D1 a (two boots), D2 a (the RP2040 image not booted if byte-identical), D3 b (no mouse-unplug step), D4 a (R-MMU-LOWPERI stays), D5 a (the pad rows at the freeze); and his "a" of 2026-11-28 (the shipped image switches to USB; an RP2040 image beside it), R0573's D2 a and D3 a.
+What is NOT yet his and is put to him with this text: the NAMED DECISIONS below (A6-N1..N5), by his ratification.
+
+
+CONTEXT
+-------
+
+1. WHAT D2 SAYS TODAY: AMINDS_USB_HOST and its three dependents are options, default OFF, "never set ON by any computed default"; "with the option OFF every image is byte-identical to the same image built from R0568's base" (D2.3); D2.2 refuses the host with the board hash (R0568-4) and needs the flip core (R0568-2); D16.1 lists "every default image (D2.3)" among what does not change. [REPO CMakeLists.txt:334-344, :900, :906; ADR-0090 D2.1-D2.3, D16.1]
+2. WHAT P6 IS: the milestone's row P6, "USB becomes the default input; the RP2040 path stays buildable" (Roadmap v2.4:405-409), and his "a" of 2026-11-28: two images from one tree, the shipped image on USB and an RP2040 image beside it.
+3. WHAT THE PROBE SHOWED [PROBE; docs/gate1/host_probe/]: a scratch edit of the board CMakeLists (DS-3 and DS-5.2/5.3) and one call in a scratch main.c make (a) the default configure build the pair (the four options and the drives), 1,132,396 bytes; (b) `-DAMINDS_USB_HOST=OFF` named r0575-f build a kernel8.img cmp-identical to kernel8-r0575-shipped.img (854bb47b...; the same build named r0577-f differs in ONE byte); (c) the hash image with the host (R0575's H recipe plus the four options) configure and build, 1,138,992 bytes,
+   with check_usb_worker.sh 23 [PASS], 0 [FAIL] and check_rpi4_boot_image.sh 43 [PASS], 0 [FAIL] on its ELF, the strict structure check of H against it PASS, and H without USB built from the scratch tree cmp-identical (kernel8.img and ELF) to H from the unmodified tree.
+4. THE CODE'S POSITION [REPO; SPEC 5]: nothing of the host's code or the K range names the flip core; smp_entry.S:255-258 branches core 3 to smp_usb_worker under #ifdef AM_CORES_USB alone; only the status line's " usb:" field is compiled inside the flip branch (main.c:2864-2870).
+
+
+DECISIONS
+---------
+
+A6.1 THE DEFAULTS OF THE FOUR OPTIONS ARE COMPUTED (Amends row D2.1, D2.3; SPEC DS-3.1..3.5; THE SESSION'S CHOICE (A6-i))
+ 1. AMINDS_USB_HOST takes ${_aminds_usb_default}: ON iff the EIGHTEEN terms of DS-3.1 hold (the drives' thirteen, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT (draft 2, C-2: the M image, a measurement image without the cut, stays what it was), and NOT
+    AMINDS_BOARD_HASH, NOT AMINDS_CORE0_PROBE, NOT AMINDS_USB_PROBE), computed once at the first configure (a build directory configured before P6 keeps AMINDS_USB_HOST=OFF: the fresh-directory rule, said in the block's comment, N-6). AMINDS_USB_KBD takes ON iff that variable and the effective AMINDS_USB_HOST; AMINDS_USB_PTR iff it and the effective AMINDS_USB_KBD; AMINDS_USB_PAD iff it and the effective AMINDS_USB_PTR.
+ 2. Reasons: the shipped configuration is the one predicate the project already defines (ADR-0082 D1, ADR-0091 A1.2); the three added terms keep the hash image, the core-0-probe images and the USB probe what they were (SPEC DS-3.2); the chain makes `-DAMINDS_USB_HOST=OFF` alone the RP2040 image with no refusal and keeps every R0573-1/R0574-1/R0576-1 refusal for a typed dependent without its parent.
+ 3. D2.3 READS FROM P6: "every image the predicate excludes, and the RP2040 image (the four options OFF), is byte-identical to the base's"; the default image is no longer F: it is the pair. The milestone's rule "default images byte-identical until P6" ENDS here (T-ID re-pins it, SPEC 7, 8.2).
+    Draft 2 (C-2): the predicate INCLUDES the shipped configuration's feature deltas, so `-DAMINDS_DISK_MENU=OFF` and `-DAMINDS_EXT_DRIVES=OFF` now build USB images (the shipped image without the menu, without the drives), and the default spelled
+    out (`-DAMINDS_SMP_CORES=ON`, `-DAMINDS_FLIP_CORE=ON`, `-DAMINDS_FLIP_CUT=ON`) is the pair. Their UART forms add `-DAMINDS_USB_HOST=OFF`; the base's drive-less UART image is `-DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_HOST=OFF` (ADR-0091 A2.3; not R0569's file since R0575, ADR-0086 A5.8; draft 2b, C3-3: drafts 2 and 2a said "R0569's image"). SPEC DS-3.5 lists them.
+ 4. No new option, macro, banner token or configure message: the options, AM_CORES_USB..AM_CORES_USB_PAD, their tokens (usb-host=on ... after disk-menu=on, ext-drives=on, before disk=) and their witnesses are R0568-R0576's, unchanged.
+ 5. THE CLOSED WORLD OF S (draft 2, C-2): every AMINDS_* configuration input of the board CMakeLists is a term of S or a named exemption with its reason (SPEC DS-3.9: the four options and their chain; AMINDS_SMP and AMINDS_SMP_CORES through
+    the term AMINDS_FLIP_CORE; AMINDS_DISK_MENU and AMINDS_EXT_DRIVES as feature options of the shipped configuration; the K image's dependents; the name strings; the parameters of a term that forces OFF), checked by T-DEFAULT's row S-CW in
+    check_cores_default.sh CD7's form; a new input fails it until it is classified.
+
+A6.2 D2.2's NEED OF THE FLIP CORE (R0568-2) AND ITS REFUSAL WITH THE HASH IMAGE (R0568-4) (Amends row D2.2; SPEC DS-5.1..5.3; THE SESSION'S CHOICE (A6-ii))
+ 1. R0568-2 refuses `AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMINDS_SMP_CORES)`; the message names both ways out. R0568-4 refuses `AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND (NOT AMINDS_USB_KBD OR
+    AMINDS_CORES_FORCE_WAIT)` (draft 2, C-10): lifted for the keyboard (and so the wire) only, as R0568-6 was (A3.2), and NOT for the forced-wait image W. Every other refusal of D2.2 stands.
+ 2. The hash image with the host is therefore a cores hash image (H: AMINDS_BOARD_HASH + AMINDS_SMP_CORES), the four options typed, NO flip core (refusal (16) of ADR-0084 D15.3 still refuses the flip core with the hash image), the drives as H's computed default. Its banner has no `flip-core=on` and carries `board-hash=on id=...`.
+ 3. The hash image WITHOUT the cores (R0522's) and the host with the hash but no keyboard stay refused. [PROBE m_hash_usb_nocores, m_hash_host_only]
+ 4. W WITH THE HOST IS REFUSED (draft 2, C-10; draft 1 admitted it without a word: W+U configured on the draft-1 tree [PROBE response_1]). W is the instrument that read the cores machine's insensitivity to core 1's delays (R0542's sitting (b),
+    boots 3-4; ADR-0081 D13, D18-D19); with core 3 live it would carry two causes of timing at once, and no sitting reads it (his D1 a): R0536's rule, "a combination nobody sits is not offered". A question that wants core 3 under the forced wait
+    is a later amendment with its own sitting. THE SESSION'S CHOICE, part of (A6-ii).
+
+A6.3 U1's WORDING (Amends row D4 U1; SPEC DS-5.4; THE SESSION'S CHOICE (A6-iii))
+ U1 reads: "smp_idle gains, under #ifdef AM_CORES_USB, `cmp x21, #3; b.eq smp_usb_worker` after the core-1 branch and, in an image that has one, after the core-2 branch, and before the idle loop, which is unchanged". The two instructions, the order of the source file and the check (check_usb_worker.sh U1) are unchanged; in an image without the flip core there is no core-2 hunk to follow. [PROBE: U1 PASS on the hash+USB ELF]
+ Recorded (draft 2, N-5), the file not edited: the comment at smp_entry.S:256-257 (the review cited :252-253), "AMINDS_SMP_BARRIER is refused with AMINDS_FLIP_CORE, so never with this", rests on a false premise in H+U (no flip core); its conclusion holds there through
+ refusal (2) of ADR-0081 D6 (AMINDS_SMP_CORES with AMINDS_SMP_BARRIER is refused).
+
+A6.4 D16.1 (annotation; SPEC 18 row 4): "every default image (D2.3); the shipped image (kernel8-r0565-shipped.img)" is a statement of R0568's time. From P6 the shipped image is the pair (kernel8-r0577-shipped) and the RP2040 image the rollback: the
+ existing file kernel8-r0575-shipped.img, delivered unchanged in its own folder (draft 2, C-9: no new folder or file name carries those bytes; draft 2a, N2-3: the reason is his D2 a and "no NEW name for these bytes", the overstated
+ reasons of draft 2, "one sha256, one name" and "the banner name matches the file's name", withdrawn; the P6 tree rebuilds it byte for byte, T-RP); D16.2 and D16.3's reasoning (core 3 reads no machine state; rule L's structure check; the disclosure of the shared L2) stand and are the premises of A6.6.
+
+A6.5 ADR-0084 D15.3 (annotation; SPEC 18 row 7): "so the board hash covers the same machine as before and R0544's board Oracle boots are the same machine" is NOT amended: the hash image has no flip core, which is what it prescribes. It is RE-ARGUED for a hash image with a live core 3 by A6.6.
+
+A6.6 THE HASH IS NOT PERTURBED BY A LIVE CORE 3 (HK10; SPEC DS-5.5..5.15; THE SESSION'S CHOICE (A6-iv))
+ The argument has six parts and says where each is decided:
+  (A) core 3 touches no machine state (D16.2; U3, U9, U10, K1, K7 on the linked ELF of the image under test) - HOST, shown on the H+U ELF: 23 [PASS];
+  (B) the only data that crosses is the wire, entering above the record: kbd_input_poll's wire body calls am_input_bridge_byte where the UART body does, the record sink fires after the bridge (ADR-0070 D3) - HOST (T-WIRE, T-WIRE-H);
+  (C) the hash is a function of (ROM, ADF, the recorded script), not of timing: the W boots of R0542's sitting (b) read equal to the host under delays of core 1 (138,175 full-queue waits) - an argument from a board result about the machine's design, not about core 3's load;
+  (D) no instruction of core 0's tick moved (strict structure check H vs H+U: PASS) and the one edit of main.c is a status-line call - HOST;
+  (E) the capture parser ignores every line but the banner, `[BM]`, `[BI]`, `[BK]`, `[BH]`, `[BF]`, `[XD]` - HOST (T-HU-CAP);
+  (F) THE RESIDUE: that the physical controller's DMA stays in its block and that core 3's traffic changes only timing - NOT decidable on the PC; decided by the sitting's boot 2 (Oracle), one sample of about ten minutes, with the verdict table of
+      SPEC 5.13 fixed before the boot. Draft 2 (B-1, C-5), corrected at draft 2a (C2-1, C2-2): its quiet phase Q runs from the first field to the first USER-KIND `[BI]` line (a key, a motion, a pressed button or switch); Q is not free of `[BI]` lines: the three mount status
+      lines (each the FIRST occurrence of its text; the mouse's `pad status 1` before its first `mouse btn` line) and the mouse's two timed duties (the floor every 8 ms, the repeat every second, carried from the RP2040, MJ-6.5) are in the
+      record, expected and checked (SPEC DS-5.12), and the same idle lines went through the Oracle by the UART in Spooky Town's S2 (PASS over 17,612 fields). Q is NOT free of report traffic either: draft 2 said that report DMA happens "only
+      when reports arrive", i.e. in T, M and J, which is FALSE for the Competition Pro: on the board it reports about 122 times a second while untouched (R0576's S4 log: `pd: rep=609 chg=0` at t=5 s ... 2442 at t=20 s, the xHCI's slot-3 event
+      counter the same; R0574's S3b log likewise), its unchanged reports making no `[BI]` line (the switch word is published only on a change). So Q contains core 3's presence, enumeration's DMA, the idle events AND the pad's continuous
+      report DMA and transfer events; it does not contain the keyboard's and the mouse's report DMA (NAKed while idle) or the input's effect. A divergence in Q points first at core 3 (its presence, its enumeration DMA, the pad's report DMA,
+      its traffic, the idle events it publishes). A clean Q rules out ONLY a perturbation that diverges within Q's length (about 60-90 s; the boot is one sample; draft 2b, C3-2: draft 2a said the pad's traffic was "already" separated).
+      A divergence after the first user event is one of three causes NOT SEPARATED by this boot: the input path; a perturbation coupled to the keyboard's or the mouse's report traffic; or a rare or late-showing perturbation of what Q
+      already contains (core 3's presence and traffic, the pad's report DMA) whose first divergence falls after the first user event. NEITHER FAIL ROW CLEARS CORE 3. H+U hashes core 3 without core 2 (D15.3's
+      design): the shipped mix of two workers is never hashed (N-10).
+ THE DECISION: the acceptance's Oracle row is read on H+U (not on the shipped image, which has the flip core); a FAIL of either kind stops the switch (SPEC 5.13); the alternative on a FAIL (the Oracle on the RP2040 hash image and the USB path's
+ equivalence recorded as host-only) is HIS decision at that moment, not made here, and would record HK10 as NOT READ, never as cleared (R-HU-DMA stays open with the failing log).
+
+A6.7 THE ONE EDIT OF main.c (Amends row 9 of A3.2's list is unchanged; SPEC DS-5.9; THE SESSION'S CHOICE (A6-v))
+ The status line's " usb:" field (usb0_status_field) is printed also in the no-flip branch of the status line, under #ifdef AM_CORES_USB; usb0_after_status and usb0_kb_capture are already outside the flip block. With AMINDS_USB_HOST off the line is not compiled. [PROBE: the H+U image builds with it]
+ Draft 2 (C-3): the hunk is DECLARED (R0577_DECLARED carries main.c beside the CMakeLists; tests/r0542_frozen_view.py's twentieth layer covers both): the declared-patch chain is pinned with zero fuzz and the call sits next to R0568's own hunk,
+ so check_smp_barrier.sh B11 fails on main.c without the layer [PROBE response_1]. On core 0's side, check_usbh_structure.sh (g) on the H+U ELF shows usb0_status_field reached only from ks_on_status and no USB function reachable from the
+ per-line roots [PROBE response_1, on the Gate 1 probe's ELF: "OK 46 functions reachable from the 11 per-line roots"].
+
+A6.8 ANNOTATIONS (no change of the annotated text): ADR-0070 D2/D3 (the hash image may carry the wire as its input source; the record is after the bridge; the capture may hold `[USBH]` lines); ADR-0034 A2/A5 (one input source per image: the shipped image's source is the wire since P6, the RP2040 image's UART0); ADR-0089 D3.3 and R-MMU-LOWPERI (stays registered, his D4 a: no MMU change; the USB images' one extra Device block is the only difference, as D3 says).
+
+
+AMENDS (the table)
+------------------
+
+| # | text amended | kind | what it says after |
+|---|---|---|---|
+| 1 | D2.1 "default OFF", D2.3 identity | AMENDMENT | A6.1 |
+| 2 | D2.2 R0568-2, R0568-4 | AMENDMENT | A6.2 |
+| 3 | D4 U1 "AFTER the core-2 branch" | AMENDMENT of wording | A6.3 |
+| 4 | D16.1 "every default image; the shipped image" | annotation | A6.4 |
+| 5 | ADR-0084 D15.3's last sentence | annotation | A6.5 (re-argued, A6.6) |
+| 6 | ADR-0070 D2/D3; ADR-0034 A2/A5; ADR-0089 D3.3 | annotations | A6.8 |
+| 7 | ADR-0091 A1.2 (the drives' deny term) | by ITS OWN amendment (docs/adr_0091_a2_draft.txt) | - |
+| 8 | ADR-0086 A3.11, A4.5 | by ITS OWN amendment (docs/adr_0086_a6_draft.txt) | - |
+Unchanged: D3-D15 (the split, the handover, the worker's rules U2-U12, the K range, the pace, the log, the enumeration); A1-A5 but for the clauses above; the packet contract and ADR-0093; the Frozen Reference, the Oracle, the machine.
+
+
+ALTERNATIVES CONSIDERED
+-----------------------
+
+(a) A new CMake option AMINDS_INPUT={USB,RP2040} selecting the whole set. Rejected: a fifth option and a new banner or witness for what the existing four spell; the chain makes `-DAMINDS_USB_HOST=OFF` the one switch (Smallest Correct Change).
+(b) The four defaults ON with only the drives' deny terms (no BOARD_HASH, CORE0_PROBE, USB_PROBE, FLIP_CORE). Rejected by the probe's own reading of G0 1.5: every existing H recipe would stop configuring or gain core 3's worker.
+(c) A hash image with the keyboard alone. Rejected as the sat image: the worker the shipped image runs is the four-option worker, and the Oracle then records three kinds of event; the keyboard-alone combination is allowed by the refusals (A6.2) and may be built.
+(d) Reading the Oracle on the shipped image. Impossible by construction: the shipped image has the flip core and refusal (16) refuses it with the hash.
+(e) Amending ADR-0084 D15.3 instead of annotating it. Rejected (R0573 KB-3.4's correction): the configuration has no flip core, which is what D15.3 prescribes.
+(f) Not editing main.c and reading the hash boot without the usb field. Rejected: the reader's U-IDLE precondition and the TORN rule need the counters (SPEC DS-5.12).
+
+
+CONSEQUENCES
+------------
+
+The default image changes (the pair); the RP2040 image and every excluded image are what they were; one new image kind (H+U) exists for research and the sitting; four frozen checks are amended by name (SPEC 7); the records of earlier releases are not edited. The cost is the sitting's two boots and the Oracle's residue. The rollback is the delivered RP2040 image.
+
+
+ACCEPTANCE OBLIGATIONS (host; the sitting's rows are the sitting plan's)
+-------------------------------------------------------------------------
+
+AT-1..AT-5 of the SPEC (T-DEFAULT, T-RP, T-ID, T-HU-REFUSALS, T-HU-ELF, T-WIRE-H, T-HU-CAP, T-DELIVER); the strict structure checks; the verify on a clean clone at Gate 3 (not run at Gate 1).
+
+
+REGISTER ROWS IT TOUCHES
+------------------------
+
+Closes: R-USB-HASHUSB (when boot 2 reads), R-XD-USBXD (by ADR-0086 A6). Opens: R-HU-DMA (the residue A6.6 (F); trigger: an Oracle FAIL of either kind; a watch after a PASS), R-HU-UART (the capture's transport), R-RP-IMAGE (draft 2,
+replacing draft 1's R-RP-NAME: the RP2040 image is the file kernel8-r0575-shipped.img; trigger: the first release whose tree no longer rebuilds those bytes, which then delivers a new RP2040 image under its own name and asks him D2 a's boot
+question). Stays: R-MMU-LOWPERI, R-USB-PTR-UNPLUG-BOARD, R-USB-PAD-REAL/-IDENT (decided at the freeze).
+
+
+QUESTIONS FOR FRANCESCO
+-----------------------
+
+None at Gate 1 (his five answers cover D1-D5), none at Gate 2 (draft 2: every finding answered within his answers and the texts he ratifies). The named decisions A6-i..A6-v are for his ratification with the text; draft 2 adds to them the
+eighteenth term (A6.1, part of A6-i) and the refusal of W with the host (A6.2 item 4, part of A6-ii).
+
+
+REVISION LOG
+------------
+
+| item | disposition | where |
+|---|---|---|
+| draft 1, 2026-12-01 | Gate 1 draft from Gate 0, his answers D1-D5 and the host probe | this file |
+| draft 2b, 2026-12-01 | narrow re-review 3 (C3-2, C3-3): A6.1 item 3's label; A6.6 (F)'s three unseparated causes | docs/gate2/response_3.md |
+| draft 2a, 2026-12-01 | narrow re-review 2 (C2-1, C2-2, N2-3): A6.4's reasons; A6.6 (F)'s mount lines and the pad's report traffic in Q | docs/gate2/response_2.md |
+| draft 2, 2026-12-01 | Gate 2 attempt 1 (B-1, C-2, C-3, C-5, C-9, C-10, N-5, N-6, N-10): A6.1 items 1, 3, 5; A6.2 items 1, 4; A6.3's recorded comment; A6.4's delivery; A6.6 (F) and its decision; A6.7's declared hunk and (g); the register rows | docs/gate2/response_1.md |

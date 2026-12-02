@@ -1,0 +1,27 @@
+== configure matrix (scratch CMakeLists)
+cfg m_default rc=0 -- R0568 usb host: ON | -- R0572 ext drives: ON | 0 errors 
+cfg m_rp2040 rc=0  | -- R0572 ext drives: ON | 0 errors 
+cfg m_flipoff rc=0  | -- R0572 ext drives: ON | 0 errors 
+cfg m_hash rc=0  | -- R0572 ext drives: ON | 0 errors 
+cfg m_hash_usb rc=0 -- R0568 usb host: ON | -- R0572 ext drives: ON | 0 errors 
+cfg m_hash_host_only rc=1  | -- R0572 ext drives: ON | 1 errors   R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused - the hash
+cfg m_hash_usb_nocores rc=1  | -- R0572 ext drives: ON | 1 errors   R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the
+cfg m_c0p rc=0  | -- R0572 ext drives: ON | 0 errors 
+cfg m_usbprobe rc=0  | -- R0572 ext drives: ON | 0 errors 
+cfg m_kbd_only rc=0 -- R0568 usb host: ON | -- R0572 ext drives: ON | 0 errors 
+cfg m_noRom rc=0  | -- R0572 ext drives: OFF | 0 errors 
+cfg m_pair_explicit rc=0 -- R0568 usb host: ON | -- R0572 ext drives: ON | 0 errors 
+== builds
+cfg b_default rc=0 -- R0568 usb host: ON | -- R0572 ext drives: ON | 0 errors 
+build b_default rc=0 9fb6c8220b4bba52 1132396
+cfg b_rp rc=0  | -- R0572 ext drives: ON | 0 errors 
+build b_rp rc=0 854bb47bc0908f8e 993420
+cfg b_rp7 rc=0  | -- R0572 ext drives: ON | 0 errors 
+build b_rp7 rc=0 22f68bfa052806a2 993420
+cfg b_hu rc=0 -- R0568 usb host: ON | -- R0572 ext drives: ON | 0 errors 
+build b_hu rc=0 ea8c0c1ec3f4e953 1138992
+== identity
+RP2040 image (name r0575-f) == kernel8-r0575-shipped.img
+RP2040 image with name r0577-f vs shipped: 1 bytes differ; sizes 993420 993420
+990117  67  65
+PROBE_DONE

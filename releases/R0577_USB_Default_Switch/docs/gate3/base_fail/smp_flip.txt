@@ -1,0 +1,13 @@
+=== R0539 SMP flip: structural check (/home/francesco/aminds-build/r0577-basefail/t) ===
+  [PASS] F1: AMINDS_SMP ON, the fault test / barrier OFF; the probe and hash refusals keep their R0535 prefixes and say what to type; the hash reason is the corrected one; scratch configures: the default plain image OK, the probe with the default refused, the board hash with the default refused, the probe with -DAMINDS_SMP=OFF OK, the board hash with -DAMINDS_SMP=OFF OK, the barrier alone OK, the barrier with -DAMINDS_SMP=OFF refused
+  [PASS] F2: boot.S: the OFF preprocessing is the base's and R0534's baseline; the ON preprocessing is the base plus exactly the seven lines of 2.2, after 'msr mdcr_el2, x0' and before 'ldr x0, =0x30D00800', x0 only, before eret, under one #ifdef AMINDS_SMP
+  [FAIL] F3: src/hal/rpi4/CMakeLists.txt: the pre-R0542 view cannot be made (R0542's declared patch missing, its pin wrong, or it does not reverse-apply)
+  [PASS] F4: smp_rpi4_core0_vectors writes VBAR_EL1 and then reads fpcr once (the only fpcr read in smp_rpi4.c); main.c calls it once, under #ifdef AMINDS_SMP, before mmu_enable and before release_all; object (smp_rpi4.c.obj): msr vbar_el1, isb, one mrs fpcr, and no other fpcr read in the unit
+  [PASS] F5: no printing in the release loop; the compact path and smp_print_compact are under #ifndef SMP_LONG_LINES; SMP_LONG_LINES is defined for exactly the three research options; G6's text is 3.2's; smp_nominal holds the nine terms
+  [PASS] F6: the operand filter passes 4.1's 48-instruction sample (31 FP lines, 17 clean, registers 0-31), the check script pipes the image through it, refuses when it is absent and runs the three embedded controls first; its prose is qualified
+  [PASS] F7: the three new comments and the ratification words/date are in the source, the old phrases are gone, the frozen spec is annotated (and its text kept)
+  [PASS] F8: the ON image and the same tree without the boot.S hunk differ, per symbol and with addresses masked, in exactly {hang, primary_core}; 1311 symbols, differing set ['hang', 'primary_core'], flags.make equal and holding -mgeneral-regs-only
+  [PASS] F9: flip_sitting_rule.py --selftest: 53 case(s), 0 failed; a malformed capture is rejected (rc 20)
+  [PASS] F10: tests/check_smp_flip.sh, the unit test and the identity script are add_test'ed beside R0535's; verify runs the check, the unit test, the filter test and the sitting rule's self-test
+10 rule(s) checked, 1 failed
+rc=1

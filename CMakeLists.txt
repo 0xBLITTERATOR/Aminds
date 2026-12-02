@@ -4705,6 +4705,50 @@ set_tests_properties(r0576_reader_selftest r0576_reader_injections PROPERTIES TI
 add_test(NAME r0576_mutants COMMAND bash ${R0576_TESTS}/mutate_usbpad.sh ${CMAKE_SOURCE_DIR})
 add_test(NAME r0576_identity COMMAND bash ${R0576_TESTS}/build_identity_r0576.sh 365e22b7 HEAD ${CMAKE_BINARY_DIR}/r0576-identity)
 set_tests_properties(r0576_mutants r0576_identity PROPERTIES DISABLED TRUE)
+# R0577 (ADR-0090 A6, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, DS-8.5, DS-8.6): T-WIRE-H and T-HU-CAP. To be integrated into the
+# root CMakeLists.txt after R0576's blocks (R0573_TESTS, R0573_UNITS, R0573_HID, R0573_INPUT, R0574_TESTS, R0574_UNITS are set by the earlier blocks). Built and run in scratch at Gate 3
+# by gcc with these exact sources, definitions and include directories (the root's -std=c17 -Wall -Wextra -Werror; the -Wframe-larger-than guard).
+#   T-WIRE-H: ONE source compiled twice - the H+U input path (the wire body, the core-3 glue) and the H input path (the UART body, the Pico's units) - each with the hash image's record
+#   sink (kbd_input.c under AMINDS_BOARD_HASH; AMINDS_KICKSTART for guest.h's declarations) and the board's own board_hash.c; compare_wire_h.py runs both and compares the UART
+#   captures byte for byte. R0573's T-WIRE (test_usbk_wire, test_usbk_wire_off) is re-run unchanged by the verify as before.
+#   T-HU-CAP: the real tools/board_compare.sh through board_compare_exit.sh on synthetic H+U captures whose record lines are the wire build's; `oracle fnv` the real oracle.
+#   The mutants (11; they build with gcc in a scratch copy, about 20 s): registered, run by name.
+set(R0577_TESTS ${CMAKE_SOURCE_DIR}/releases/R0577_USB_Default_Switch/tests/host)
+add_executable(r0577_test_wire_h ${R0577_TESTS}/test_wire_h.c ${R0573_UNITS} src/hal/rpi4/usb_ptr.c src/hal/rpi4/am_hid_select.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS} src/hal/rpi4/board_hash.c)
+target_compile_definitions(r0577_test_wire_h PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1 AMINDS_DISK_MENU=1 AMINDS_BOARD_HASH=1 AMINDS_KICKSTART=1)
+target_compile_options(r0577_test_wire_h PRIVATE -Wno-unused-function)
+target_include_directories(r0577_test_wire_h PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_executable(r0577_test_wire_h_uart ${R0577_TESTS}/test_wire_h.c ${R0573_HID} ${R0573_INPUT} ${R0574_UNITS} src/hal/rpi4/board_hash.c)   # the UART body: no USB unit, no AM_CORES_USB*
+target_compile_definitions(r0577_test_wire_h_uart PRIVATE AMINDS_DISK_MENU=1 AMINDS_BOARD_HASH=1 AMINDS_KICKSTART=1)
+target_compile_options(r0577_test_wire_h_uart PRIVATE -Wno-unused-function)
+target_include_directories(r0577_test_wire_h_uart PRIVATE src/hal/rpi4 src/hal/usbhid include ${R0574_TESTS} ${R0573_TESTS})
+add_test(NAME r0577_wire_h COMMAND python3 -I -B ${R0577_TESTS}/compare_wire_h.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:r0577_test_wire_h_uart>)
+add_test(NAME r0577_hu_cap COMMAND python3 -I -B ${R0577_TESTS}/check_hu_cap.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:oracle>)
+add_test(NAME r0577_wire_h_mutants COMMAND bash ${R0577_TESTS}/mutate_wire_h.sh ${CMAKE_SOURCE_DIR} $<TARGET_FILE:oracle>)
+set_tests_properties(r0577_wire_h_mutants PROPERTIES DISABLED TRUE)
+# R0577 (ADR-0090 A6, ADR-0091 A2, ADR-0086 A6, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, DS-8.8 T-READ3, DS-11.2 (6) T-QTEXT, AT-5):
+# the sitting's reader read_s3.py (both boots), its self-test and its injections (every foreseen failure of the sitting S3, the three Gate 2 rounds' cases, DS-11.5's rows by name, R0576's and
+# R0574's boot-1 injections that still apply), and T-QTEXT (the q1-q16 and h1-h8 sentences equal in the reader, the plan and the run sheet, all positive). Python only: no build target.
+# To integrate after R0576's block (anywhere among the add_test lines), and the three COMMAND lines into verify's chain (e.g. after R0576's T-READER lines).
+set(R0577_TARGET ${CMAKE_SOURCE_DIR}/releases/R0577_USB_Default_Switch/tests/target)
+add_test(NAME r0577_reader_selftest COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --selftest)
+add_test(NAME r0577_reader_injections COMMAND python3 -I -B ${R0577_TARGET}/inject_s3.py)
+add_test(NAME r0577_reader_qtext COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --qtext)
+set_tests_properties(r0577_reader_selftest r0577_reader_injections PROPERTIES TIMEOUT 900)
+# R0577 (ADR-0090 Amendment A6, ADR-0091 Amendment A2, ADR-0086 Amendment A6, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, section 8, AT-1..AT-5):
+# THE DEFAULT SWITCH. T-DEFAULT (the computed defaults of the four USB options, S's eighteen terms and its closed world S-CW, the configure matrix, the stale directory), T-HU-REFUSALS (the hash image with the
+# host and the refusals that matter to the new defaults) and T-RP's configure part (a) - configure only, enabled and in verify. T-RP's full part (the RP2040 image built twice and cmp-identical to
+# kernel8-r0575-shipped.img), T-ID (it builds about thirty images and reads the Kickstart ROM in place), T-HU-ELF (it reads a finished H+U build) and the mutants: registered DISABLED, run by name, as
+# R0576's identity and mutants are.
+add_test(NAME r0577_default COMMAND bash ${R0577_TESTS}/check_default_switch.sh)
+add_test(NAME r0577_hu_refusals COMMAND bash ${R0577_TESTS}/check_hu_refusals.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0577_rp_cfg COMMAND bash ${R0577_TESTS}/check_rp_identity.sh --cfg)
+add_test(NAME r0577_rp_identity COMMAND bash ${R0577_TESTS}/check_rp_identity.sh)
+add_test(NAME r0577_identity COMMAND bash ${R0577_TESTS}/build_identity_r0577.sh 68bfb0a5 HEAD ${CMAKE_BINARY_DIR}/r0577-identity)
+add_test(NAME r0577_hu_elf COMMAND bash ${R0577_TESTS}/check_hu_elf.sh ${CMAKE_BINARY_DIR}/r0577-images/build/h-1 ${CMAKE_BINARY_DIR}/r0577-images/build/rp-1/aminds_rpi4_boot.elf --pair ${CMAKE_BINARY_DIR}/r0577-images/build/f-1)
+add_test(NAME r0577_mutants COMMAND bash ${R0577_TESTS}/mutate_r0577.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0577_rp_identity r0577_identity r0577_hu_elf r0577_mutants PROPERTIES DISABLED TRUE)
+set_tests_properties(r0577_default r0577_hu_refusals PROPERTIES TIMEOUT 900)
 # R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
 # pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
 set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
@@ -5715,6 +5759,21 @@ add_custom_target(verify
     COMMAND bash ${R0576_TESTS}/check_pad_elf.sh names --selftest
     COMMAND bash ${R0576_TESTS}/check_pad_elf.sh drain
     COMMAND bash ${R0576_TESTS}/check_pad_elf.sh drain --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-DEFAULT - the computed defaults of the four USB options: the eighteen terms of S and its closed world S-CW, the chain, the configure matrix, the stale directory, ADR-0090 A6.1..."
+    COMMAND bash ${R0577_TESTS}/check_default_switch.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-HU-REFUSALS - the hash image with the USB host configures, W with the host and the other refusals fire with their own messages, ADR-0090 A6.2..."
+    COMMAND bash ${R0577_TESTS}/check_hu_refusals.sh ${CMAKE_SOURCE_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-RP part a - the RP2040 configure carries no USB witness and keeps the drives, the flip core and the cores..."
+    COMMAND bash ${R0577_TESTS}/check_rp_identity.sh --cfg
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-WIRE-H - the hash image record through the UART body and through the wire body, keyboard mouse Competition Pro and a standard pad, the [BI] and [BH] lines compared byte for byte..."
+    COMMAND python3 -I -B ${R0577_TESTS}/compare_wire_h.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:r0577_test_wire_h_uart>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-HU-CAP - board_compare.sh unedited on H+U captures with USBH and status lines between the record lines, a cut BI line DAMAGED not FAIL..."
+    COMMAND python3 -I -B ${R0577_TESTS}/check_hu_cap.py $<TARGET_FILE:r0577_test_wire_h> $<TARGET_FILE:oracle>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-READ3 - the sitting reader read_s3.py: its self-test, every foreseen failure of S3 injected - both boots, the Oracle rows, DS-11.5 by name - R0576 and R0574 injections re-run..."
+    COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --selftest
+    COMMAND python3 -I -B ${R0577_TARGET}/inject_s3.py
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-QTEXT - the q1-q16 and h1-h8 sentences equal in the reader, the plan and the run sheet, all in the positive form..."
+    COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --qtext
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5823,7 +5882,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

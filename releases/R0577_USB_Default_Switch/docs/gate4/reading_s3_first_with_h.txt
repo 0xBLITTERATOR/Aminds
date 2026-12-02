@@ -1,0 +1,192 @@
+BOOT 1 (r0577-f, r0577_s3_f.log)
+  STATUS lines 117 (t = 5..70, 5..200, 5..105, 5..135, 5..75 s), with the kb/pt/pd snapshot 117, without (torn or none) 0
+  RESETS 4 reset(s) followed (REWOUND lines), 5 segment(s), boot length 585 s
+  KB  rep=814 short=0 edge=822 fr=815 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=385655 wr=385785 rd=385785
+  PT  rep=793 short=0 lost=0 fr=1087 floor=74611 stat=600 defer=13148 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=73299 chg=16 lost=0 drop=0 hold=0 mount=1 unmount=0 unsup=0 named=1 other=2 map=1
+  RULE-L 11 windows up to the menu's opening: 0 violated
+  SWAPS Wb13_mio.adf then Bubble Bobble.adf: requested, loaded, inserted and a guest reset after each, in order (3 request(s) in all)
+  TORN 0 of 117 status lines without the full kb/pt/pd/px snapshot (<= 10 percent, no run of 3, the last line untorn)
+  PADCLS 2 record(s) (slot 2 if 1 notjoy, slot 2 if 2 notjoy); expected px_walk 2 (the sheet's: 2, the receiver's two interfaces, enumerated once)
+  PX  walk=2 drv=0 notjoy=2 struct=0 other=0 full=0 mount=1 unmount=0 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=472 prj=0 mfull=0
+  DRAIN idle: the drain after the status line at log line 235 printed nothing (the next status line, line 236, follows it): the ring was empty after the last record (line 234); 108 status line(s) after it
+  KB-RING at the end (t=75 (after reset 4)): wr 385785 rd 385785, 0 byte(s) in flight (<= 10: decision D1)
+  MENU opened 7 time(s) (the sheet's F12: b, d, e, f)
+  REQUESTS DF0 3 (Wb13_Shell_R0573.adf; Wb13_mio.adf; Bubble Bobble.adf); DF1 2 (prova_r0572.adf; Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf); the sheet's DF0 2, DF1 1
+  RESETS 4 REWOUND line(s); the choices anchored: b=Wb13_Shell_R0573.adf, d=prova_r0572.adf, e=Wb13_mio.adf
+  DF1 swap of prova_r0572.adf: eject yes, load yes, insert yes
+  LED led=5/5/0/0 (sent/ok/stall/fail): acknowledged
+  NOT-JUDGED PAD-NOT-ATTACHED (SKIPPED-STEP g): pd_mount 1 < 2 (the cold mount and the replug on another socket): a dead pad (the attach frame was dropped or never sent)
+  INFORMATION: IP7b/IP8/IP10b read 1425 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+  INFORMATION: the first status line carries the pre-init stall (N-3, R0573 N-8): pt_defer 13148, pt_hold 0, pd_hold 0, kb_hold 0, pt_floor 607: the floor was deferred and the keyboard and pad pipes held until core 0 began to drain; nothing is judged on it
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 1
+  INFORMATION: 4 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: rule L after 'menu opened' (never judged): 106 windows, worst lead_min_us -389
+  INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 472 px_mfull 0 px_coll 0
+  INFORMATION: tx_stalls 3592 tx_max_fill 4096 on the last status line (DS-9.6)
+  INFORMATION: the drives' status field xd: twosel=0 pbon_sel3=0
+BOOT 1 INVALID (SKIPPED-STEP: he declares step(s) f,g,h not done: the boot is not a reading (his word); repeated once)
+BOOT 2 (r0577-h, r0577_s3_h.log)
+  REMOVED PAD-NOT-ATTACHED need 2 (read_s3b.py, boot 2): no unplug in boot 2; read with need 1
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED RULE-L (read_s3b.py, boot 2): R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+  REMOVED MENU-NOT-OPENED (read_s3b.py, boot 2): no F12 in boot 2: the menu is closed under the Oracle (DS-10.5)
+  STATUS lines 63 (t = 5..315 s), with the kb/pt/pd snapshot 63, without (torn or none) 0
+  KB  rep=269 short=0 edge=270 fr=269 drop=0 hold=0 prot=1/0/0 mnt=1/0 skip=0 kbwr=211735 wr=212295 rd=212295
+  PT  rep=485 short=0 lost=0 fr=836 floor=40897 stat=329 defer=14742 drop=0 hold=0 prot_ok=1 prot_stall=0 prot_fail=0 mount=1 unmount=0 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=40185 chg=14 lost=0 drop=0 hold=0 mount=1 unmount=0 unsup=0 named=1 other=2 map=1
+  REMOVED RULE-L (read_s3b.py, boot 2): never read on an instrument image (R-DM-PROBE-L, DS-9.2); R0574's count, not judged: 63 windows up to the menu's opening (the menu never opened: all windows): 61 violated
+  REMOVED (by name, DS-11.5; boot 2 runs no menu, swap, reset, flip core or unplug): RULE-L, MENU-NOT-OPENED, NO-SWAP, NO-SWAP-WB, NO-SWAP-GAME, SWAP-NOT-LOADED, SWAP-NOT-INSERTED, SWAP-REFUSED, NO-RESET-AFTER-SWAP, WRONG-DISKETTE (menu-load form, read_s3b.py:730), NO-GAME, USAGE (the swap block's), FLIP-MBOX, KEPT-WARNING, COPY-CARD-ERROR, MENU-REFUSED, COMPARE-FAIL, COMPARE-REFUSED, CAPTURE-DAMAGED, CPRO-NOT-REPLUGGED, the two enumerations of the joystick (PAD-NOT-ATTACHED need 2), RECV-NOT-REPLUGGED, ANSWER-* of R0574 and R0576
+  TORN 0 of 63 status lines without the full kb/pt/pd/px snapshot (<= 10 percent, no run of 3, the last line untorn)
+  PADCLS 2 record(s) (slot 3 if 1 notjoy, slot 3 if 2 notjoy); expected px_walk 2 (the sheet's: 2, the receiver's two interfaces, enumerated once)
+  PX  walk=2 drv=0 notjoy=2 struct=0 other=0 full=0 mount=1 unmount=0 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=465 prj=0 mfull=0
+  DRAIN idle: the drain after the status line at log line 11803 printed nothing (the next status line, line 12957, follows it): the ring was empty after the last record (line 10647); 54 status line(s) after it
+  KB-RING at the end (t=315): wr 212295 rd 212295, 0 byte(s) in flight (<= 10: decision D1)
+  RECORD 43082 [BI] line(s) (1174 user-kind, 41908 idle), 0 [BK]
+  MOUNT LINES (first occurrences): key status 1 field 0; pad status 3 field 0; pad status 1 field 0; the first `mouse btn` field 0
+  PHASES Q from field 0 to 4683; T 4683; M 7349; J 7921; the quiet length 4683 fields (from the latest mount line's first occurrence, field 0; >= 2500)
+  ORACLE PASS: PASS over 15962 fields; BF: 15962 lines equal, 0 not compared; every user-kind line compared, quiet length 4683 fields
+    cmp: cut tail (power-off), not compared: 21 bytes, first characters '[BI] 15962:222 mouse '
+    cmp: BF: 15962 lines equal, 0 not compared
+    cmp: PASS over 15962 fields (script 43081 events, host 15964 fields)
+    cmp: EXIT 0
+  INFORMATION: THE CAPTURE WAS CUT MID-LINE: the log's last line has no line end; it is dropped before every rule (21 characters: '[BI] 15962:222 mouse ')
+  INFORMATION: IP7b/IP8/IP10b read 1891 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+  INFORMATION: the first status line carries the pre-init stall (N-3, R0573 N-8): pt_defer 14742, pt_hold 0, pd_hold 0, kb_hold 0, pt_floor 599: the floor was deferred and the keyboard and pad pipes held until core 0 began to drain; nothing is judged on it
+  INFORMATION: rdesc records (HP9, HP10) for slot 3 if 1 len 177, slot 3 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 2 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 1
+  INFORMATION: 0 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 465 px_mfull 0 px_coll 0
+  INFORMATION: tx_stalls 6809 tx_max_fill 4096 on the last status line (DS-9.6)
+  INFORMATION: in Q (94 s at 50 fields a second) the floor `mouse btn 0` 12218 lines (130.5 a second), the repeat `pad status 1` 98 lines (1.05 a second)
+  INFORMATION: the .cmp.out names no capture (no path, no hash): nothing in it can be checked against the capture given; its n 15962, the capture's [BH] lines 15962 (decision D16)
+BOOT 2 PASS
+HYPOTHESES (SPEC 13)
+  HP1 CONFIRMED     RULE-L 11 windows up to the menu's opening: 0 violated
+  HP2 NOT-REACHED   boot 1 not read through its menu steps
+  HP3 CONFIRMED     HK10: PASS over 15962 fields; BF: 15962 lines equal, 0 not compared; every user-kind line compared, quiet length 4683 fields
+  HP4 CONFIRMED     every user-kind [BI] line through the wire replayed to the same fields
+  HP5 CONFIRMED     boot start=1, the hub and three devices enumerated, the three mount lines, the counters moving
+  HP6 NOT-REACHED   step g not read
+  HP7 CONFIRMED     the receiver's two interfaces `notjoy` as fixed before the sitting, on 2 boot(s)
+  HP8 INFORMATION   px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 472 px_mfull 0 px_coll 0 | tx_stalls 3592 tx_max_fill 4096 on the last status line (DS-9.6) | the drives' status field xd: twosel=0 pbon_sel3=0 | px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 465 px_mfull 0 px_coll 0 | tx_stalls 6809 tx_max_fill 4096 on the last status line (DS-9.6)
+S3 VERDICT INVALID
+THE ROWS BY NAME (DS-11.5; decided before the sitting)
+  BOOT 2 (H+U) REMOVED, each printed when it is removed:
+    - RULE-L [read_s3b.py]: R-DM-PROBE-L: rule L is never read on an instrument image; the H status line carries lead_min_us and ratio= (DS-9.2)
+    - MENU-NOT-OPENED [read_s3b.py / read_sitting_r0572.py]: no F12 in boot 2: the menu is closed under the Oracle (DS-10.5)
+    - NO-SWAP [read_s3b.py]: no swap in boot 2
+    - NO-SWAP-WB [read_s3b.py]: no swap in boot 2
+    - NO-SWAP-GAME [read_s3b.py]: no swap in boot 2
+    - SWAP-NOT-LOADED [read_s3b.py]: no swap in boot 2
+    - SWAP-NOT-INSERTED [read_s3b.py]: no swap in boot 2
+    - SWAP-REFUSED [read_s3b.py]: no swap in boot 2
+    - NO-RESET-AFTER-SWAP [read_s3b.py]: no reset in boot 2 (a reset makes a [BK] and stops the comparison, ADR-0070 D4)
+    - WRONG-DISKETTE (menu-load form, read_s3b.py:730) [read_s3b.py]: the swap block is not run on boot 2 (2b, C3-4); the POWER-ON form (read_s3b.py:426) is KEPT
+    - NO-GAME [read_s3b.py]: no game in boot 2
+    - USAGE (the swap block's) [read_s3b.py]: the swap block is not run on boot 2
+    - FLIP-MBOX [read_s3b.py]: no flip core in H+U
+    - KEPT-WARNING [read_sitting_r0572.py]: no swap in boot 2
+    - COPY-CARD-ERROR [read_sitting_r0572.py]: no swap into DF1 in boot 2
+    - MENU-REFUSED [read_sitting_r0572.py]: no menu in boot 2
+    - COMPARE-FAIL [read_sitting_r0572.py]: boot 2's Oracle row is DS-5.13's (two readers of one EXIT line must not both decide)
+    - COMPARE-REFUSED [read_sitting_r0572.py]: the same (DS-5.13's ORACLE-REFUSED reads it)
+    - CAPTURE-DAMAGED [read_sitting_r0572.py]: the same (DS-5.13's DAMAGED reads it)
+    - CPRO-NOT-REPLUGGED [read_s4.py]: no unplug in boot 2
+    - the two enumerations of the joystick (PAD-NOT-ATTACHED need 2) [read_s3b.py]: no unplug in boot 2: need 1 (KEPT with need 1)
+    - RECV-NOT-REPLUGGED [read_s4.py]: no receiver replug in R0577's sheet (DS-11.2 (7)), both boots
+    - ANSWER-* of R0574 and R0576 [read_s3b.py / read_s4.py]: boot 2's answers are h1-h8 (this reader's own rows)
+  BOOT 2 KEPT (each as for boot 1): REBOOTED; CAPTURE-LATE; WRONG-IMAGE; WRONG-SHA; NO-USB-BOOT; BOOT-NOT-COMPLETED; STATUS-GAP; STATUS-RATIO; NO-SNAPSHOT; NOT-PRESENT; KB-PROT; KB-SHORT; MOUSE-NOT-ATTACHED; MOUSE-NOT-MOVED; PTR-NO-REPORT; PTR-PROT; PTR-SHORT; DEAD-PTR; NAMED-NOT-TAKEN; NAMED-RDESC; PAD-NOT-ATTACHED(need 1); PAD-NOT-MOVED; PAD-NO-REPORT; PAD-NO-CHANGE; PAD-UNSUP; PD-MAP; NO-PAD-ENUM; PD-LOST; STACK; DEAD; FATAL; ORPHAN; DUMP; I2; I3; I5; IP1-IP10b(IPX3 for IP7's first inequality); IPX1-IPX5; RECV-LINE; RECV-IDENTITY; RECV-RECORDS; RECV-DROPPED; PADCLS-COUNT; PADCLS-DT; PADCLS-FORMAT; PADCLS-NO-DUMP; PADCLS-PRED; PX-WALK; PX-VERDICTS; PX-MOUNT; PX-RID; NO-PX; TORN-DENSE; LOG-NOT-DRAINED; NOT-COLD; USB-START; NO-REPORT; NOTE-PTT; NOTE-PTSTAGE; HP2; SD-ERROR; WRONG-CARD; WRONG-DISKETTE(power-on: read_s3b.py:426, read_sitting_r0572.py:67, :85, :92, :96); KB-RING-END
+  BOOT 2 ADDED: U-IDLE; MOUNT-RECORD; ORACLE (PASS / PERTURBED / AFTER-INPUT / DAMAGED / REFUSED / [BK] / ORACLE-NO-EXIT / ORACLE-FAIL-NOFIELD); ORACLE-COVERAGE; the answers h1-h8 (NOT-COLD, QUIET-NOT-WAITED, NO-SHELL, ANSWER-RIGHE, ANSWER-MAIUSCOLO, ANSWER-DIREZIONI, PAD-NOT-MOVED, WAIT-NOT-DONE); SKIPPED-STEP
+  BOOT 1 (the pair) REMOVED OR RECLASSIFIED:
+    - RECV-NOT-REPLUGGED [read_s4.py]: R0576's step f is not a step of R0577's sheet (DS-11.2 (7)); px_walk is 2, not 4
+    - ANSWER-PRESA (R0576 q7), ANSWER-RICEVITORE (R0576 q9) [read_s4.py]: R0576's steps d and f are not in R0577's sheet (DS-11.2 (7))
+    - HP8 mouse (the mouse unplug) [read_s3b.py]: stays NOT-REACHED: his D3 b (R-USB-PTR-UNPLUG-BOARD)
+    - NO-SWAP (with a menu line), NO-RESET-AFTER-SWAP [read_s3b.py]: RECLASSIFIED (revision 2, C-8): MENU-NO-CHOICE (FAIL), RESET-KEYS (FAIL) or ORDER (INVALID) by q5, per step
+    - NO-SWAP-WB, NO-SWAP-GAME, SWAP-*, the menu-load WRONG-DISKETTE [read_s3b.py]: read PER STEP by this reader (b, e, f on DF0; d on DF1), each anchored on its own request line (2a, N2-7); a swap refused or not taken is FAIL MENU-REFUSED (D10, D11)
+  BOOT 1 ADDED: MENU-NO-CHOICE; MENU-KEYS; RESET-KEYS; ORDER; WRONG-DISKETTE (the menu's, per step); LED-NOT-ACK; KB-RING-END; CPRO-NOT-REPLUGGED (step g); RULE-L-SHORT (D9); MENU-REFUSED (DF1's swap lines: D11; DF0's swap NOT taken: D10); the answers q1-q16; SKIPPED-STEP
+THE VERDICT TABLES (decided before the sitting: specs/usb_default_switch.md DS-10.9 and DS-5.13; docs/gate3/run_sheet.txt):
+  boot 1: rule L on at least 4 windows (20 s) before the first 'menu opened' ............................ else INVALID RULE-L-SHORT (D9; none computed: the same)
+  boot 1: rule L to the first 'menu opened' (lead_min_us >= -5,000 us, ratio 100, throttled 0) ......... else FAIL RULE-L
+  boot 1: a 'menu opened' line for the sheet's F12 and q3 si ......................................... else FAIL MENU-NOT-OPENED (no line at all) / FAIL MENU-KEYS (q3 no)
+  boot 1: the choices COUNT-BASED PER DRIVE (DF0 3: b, e, f; DF1 1: d) ................................ fewer: FAIL MENU-NO-CHOICE; all there but a step's name absent: INVALID WRONG-DISKETTE
+  boot 1: a reset after each DF0 choice and q5 si ..................................................... else FAIL RESET-KEYS (q5 no) / INVALID ORDER (q5 si)
+  boot 1: DF1's tab and swap (q4, q9; after step d's request: df1 eject, load, df1 inserted) ........... else FAIL MENU-REFUSED (refused or NOT taken: D11) / FAIL (q4 or q9 no)
+  boot 1: each DF0 choice's swap (load and inserted of its diskette) .................................... else FAIL MENU-REFUSED (D10) / INVALID WRONG-DISKETTE (another diskette loaded)
+  both: IP*, IPX* on every complete status line; TORN at most 10 %, never 3 in a row, never the last ..... else FAIL (TORN-DENSE)
+  both: the receiver's two interfaces notjoy (RECV_LINE); px_walk = the LEN records (2) ................. else FAIL RECV-LINE / PX-WALK
+  both: the Competition Pro rd=named, no vid 0x0738, pd_map 1, pd_rep, pd_chg > 0, pd_lost 0, px_mount - px_unmount 1 ... else FAIL
+  both: the keyboard kb_present, wr = rd at the end (two frames in flight: D1), kb_drop 0, kbd_seq_gaps 0; boot 1 the LED acknowledged ... else FAIL
+  both: stk <= 4,096, no DEAD, no FATAL; boot 1 no WARNING flip-mbox, no KEPT warning ..................... else FAIL
+  boot 1: the joystick's unplug and replug (two enumerations) ........................................ else INVALID CPRO-NOT-REPLUGGED (no trace of g: its rows held; q15/q16 no a FAIL; a partial trace FAIL: D4, G3-3)
+  both: after the last [USBH] ring record (epst aside) two status lines with no ring record between ........ else INVALID LOG-NOT-DRAINED
+  boot 2: U-IDLE (boot start=1, the hub and three devices, the three mount lines, the counters moving) .... else INVALID U-IDLE (unless a FAIL first)
+  boot 2: MOUNT-RECORD (the FIRST key status 1, pad status 3, pad status 1 before the first user-kind line; pad status 1 before the first mouse btn) ... else FAIL MOUNT-RECORD
+  boot 2: THE ORACLE: PASS with the coverage (every user-kind line compared; quiet >= 2,500 fields; >= 20 keys, 10 pointing, 2 joystick; no [BK] before the last user line; BF line)
+          ... HK10 CONFIRMED; FAIL below the first user line: FAIL PERTURBED; at or above it: FAIL AFTER-INPUT; no EXIT line: FAIL; DAMAGED: PASS if the part compared is covered, else
+          INVALID ORACLE-DAMAGED ([BF] damage above the last user line covers: D15); REFUSED: INVALID ORACLE-REFUSED; PASS without the coverage: INVALID ORACLE-COVERAGE;
+          'NOT ADMISSIBLE (dirty build)': INVALID ORACLE-NOT-ADMISSIBLE (D14); the host run's own shortfall: FAIL ORACLE-HOST-SHORT, no phase, HK10 not read (D13)
+  both: a log shorter than two minutes without FATAL ....................................................... INVALID BOOT-NOT-COMPLETED; the FAILs the early end makes NOT-JUDGED, by shape (D12);
+          on boot 1 every R0574 row is computed and its other FAILs come first (D17, note 19.5 (3))
+  his answers: all si (q8 no with the LED acknowledged is information) ................................ q1, h1, h2, h3, h7, h8 no: INVALID; q6, q13 no INVALID only at DS-10.4's condition; any other no: FAIL
+  S3 VERDICT PASS = both boots PASS; FAIL = either boot FAIL (the shipped image is NOT switched; a corrective release); INVALID = repeat that boot ONCE (a second INVALID goes to him)

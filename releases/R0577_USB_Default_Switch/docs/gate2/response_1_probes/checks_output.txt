@@ -1,0 +1,261 @@
+R0577 Gate 2 response 1 - the repository's checks on a scratch copy (2026-12-01). Tree: git clone --shared of the worktree at 50925d2a, the Gate 1 probe's two patches
+(docs/gate1/host_probe/cmake_scratch.diff, main_scratch.diff) copied in, uncommitted. 'p6' = both patches; 'conly' = the CMake patch alone (main.c from 50925d2a). Lines: every [PASS]/[FAIL] row and each script's summary.
+
+=== summary.p6.txt
+check_smp_barrier rc=1
+check_smp_flip rc=1
+check_smp_release rc=0
+check_usbh_structure rc=1
+check_usbp_structure rc=1
+check_cores_default rc=1
+check_usbh_refusals rc=1
+check_ext_drives_default rc=1
+check_usbp_refusals rc=0
+mutate_default_flip rc=2
+
+=== summary2.p6.txt
+off_preprocessed_identity rc=0
+check_r0558_structure rc=0
+mutate_flip_rules rc=0
+
+=== check_cores_default.p6.out
+  [FAIL] CD1: R0576's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt; R0574's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt; R0573's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt; R0572's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt; R0568's de
+  [PASS] CD2: 58 configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF; R0546: every configuring row reads 'R0546 flip: OFF' but the M, F and calibration recipes (ON) and,
+  [PASS] CD3: a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img (1132404 bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on' (R0546 Gate 5: and ' flip-core=on' ' flip-cut=on', the cache AMINDS_FLIP_CORE:BOOL=ON, 'R0546 flip: ON, cut: ON'); the same tree with -DAMI
+  [PASS] CD6: tools/check_rpi4_boot_image.sh passes on the shipped image C (.bss is 19459464 bytes (g_machine 5099392; bound [5099392, 20196932) ) - the machine instance and the dispatch index are linked) and on the OFF image (.bss is 6725128 bytes (g_machine 1486096; bound [1486096, 8388608) ) - the machine instance and the dispatch index are linked) and FAILS on the three doctored nm cases (g_ma
+  [PASS] CD4: main.c holds the _Static_asserts of 5060736u (cores) and 1486096u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,080)
+  [PASS] CD5: check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable ones)
+  [PASS] CD7: 32 AMINDS_* configuration inputs: the 15 terms of the condition read from it, the 17 exempt (AMINDS_CORE0_PROBE, AMINDS_CORES_K_ALLP, AMINDS_CORES_K_PROBE, AMINDS_DISK_IMAGE, AMINDS_DISK_MENU, AMINDS_EXT_DRIVES, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, AMINDS_IMAGE_NAME, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_SKIP, AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PAD, AMINDS_USB_PROBE, AMINDS
+check_cores_default: FAILURES above
+
+=== check_ext_drives_default.p6.out
+  [FAIL] DF1: the terms are ['AMINDS_KICKSTART_ROM', 'AMINDS_LAYOUT STREQUAL "default"', 'NOT AMINDS_FLIP_CAL', 'NOT AMINDS_SMP_BARRIER', 'NOT AMINDS_SMP_FAULT_TEST', 'NOT AMINDS_SUBSTRATE_PROBE', 'NOT AMINDS_ENGINE_PROFILE', 'NOT AMINDS_VSYNC_ALIGN', 'NOT AMINDS_CORES_K', 'NOT AMINDS_CORES_FORCE_WAIT', 'NOT AMINDS_NO_MUSIC', 'NOT AMINDS_BRINGUP_STAGES', 'NOT AMINDS_VSYNC_PROBE'], want ['AMINDS_KI
+  [FAIL] DF2: 2 of 23 differ: usb-host(rc 0; 'ON', token 'on'; want OFF) xd-with-usb-host(rc 0; want refusal 'R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=O')
+  [PASS] DF3: the banner token sits after disk-menu=on and before disk= (layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf)
+check_ext_drives_default: FAIL
+
+=== check_r0558_structure.p6.out
+  [PASS] S1: counter 1 only under PROBE, counters 0/2/3/4/5 shipped, the probe's required set (cycles, 0, 2, 4) unchanged and counter 1 not named
+  [PASS] S2: BCK_NB_EDGE (96450) equals the reader's B (96450)
+  [PASS] S3: every use of the pace pair in main.c is under #ifdef AM_CORES_K_PROBE
+  [PASS] S4: guest.c: the line watch's step (offset 25215) precedes the field-end read (offset 27442)
+  [PASS] S5: A3's literals are absent from the OFF view of the six HAL files (leaks: none) and main.c's OFF view prints l1i_refill
+  [PASS] S6: core 1's worker table: counter 1 is L1D_CACHE_WB
+  [PASS] S7: R0558's declared patch comes off before R0555's in pre_r0542 and in CD1
+check_r0558_structure: every rule holds
+
+=== check_smp_barrier.p6.out
+  [PASS] B1: smp_bar.c includes exactly <stdint.h> <stddef.h> "uart0.h" "smp_layout.h" "smp_rpi4.h" "am_pmu_rpi4.h" "smp_bar.h"; smp_bar.h smp_layout.h, then <stdint.h> <stddef.h> under #ifndef __ASSEMBLER__; the worker smp_layout.h and smp_bar.h; no aminds/ header
+  [PASS] B2: smp_bar_worker.S.obj: 190 instructions; no call, return, svc/hvc/smc, sev/sevl, cache or TLB maintenance, exclusive store or atomic; mrs only of cntpct_el0; no msr
+  [PASS] B3: every store has base x10 (its acknowledgement cell) or x26 (its late record line), every stlr x10; x10 written only by the prologue's three instructions, x26 never (5 stores)
+  [PASS] B4: one ldaxr (cmp, b.ne, wfe); two wfe each followed by the wake count and a branch back; two ldar; two dmb ish; the four branches to bw_got follow 'cmp x1, x27' after ldaxr/ldar, or ldr with dmb ish on the taken path
+  [PASS] B5: in bw_ack the packed word is 'stlr x0, [x10]' or 'dmb ish; str x0, [x10]', each followed by 'b bw_loop'; every other store precedes the branch between them
+  [PASS] B6: bar_publish stores CMD, A0, TPUB into buffer seq mod 2 before the sequence (STLR; DMB ISH + STR; bar_sev_publish); bar_sev_publish is noinline, noclone: STLR, DSB ISH, SEV; object: one sev, in bar_sev_publish, after stlr and dsb ish; one bar_sev_publish symbol
+  [PASS] B7: smp_bar.c.obj: no exclusive or atomic instruction; undefined symbols exactly am_pmu_rpi4_cycles_sync, smp_rpi4_usable_mask, uart0_puts, uart0_tx_flush (no __aarch64_* outline atomic)
+  [PASS] B8: the three new files name no register of the guard's PAT; am_pmu_rpi4_cycles_sync is defined and declared only under #ifdef AMINDS_SMP_BARRIER, its asm isb; mrs pmccntr_el0; isb; the guard passes, its allow-list unchanged
+  [PASS] B9: guest.c: smp_bar_boundary(watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u) once, in guest_run_kickstart's AM_LINE_WATCH_LINE block after am_pmu_rpi4_poll() and before the board-hash block; smp_bar_part_a(pmu_ok) once, after am_pmu_rpi4_begin() and before am_machine_init(m); the include once; all under #ifdef AMINDS_SMP_BARRIER
+  [PASS] B10: main.c: the include, the ring registration (after smp_rpi4_release_all() in kernel_main) and smp_bar_status_field() (after smp_rpi4_status_field() in ks_on_status) once each, each alone in its own #ifdef AMINDS_SMP_BARRIER block, nested only as its R0535 sibling is; the ring names serial, n, n_words, e, words and no Paula word
+  [FAIL] B11: src/hal/rpi4/main.c: R0539's declared hunks do not reverse-apply; src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+  [PASS] B12: boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation checks equal the base; src/machine, include/aminds, reference equal the base (27 files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's, R0556's, R0557's, R0559's and R0563's (pinned by sha25
+  [PASS] B13: AMINDS_SMP_BARRIER defaults OFF; the three refusals exist (the Kickstart one after the ROM handling); -fno-lto on smp_bar.c; the sources and the definition only inside if(AMINDS_SMP_BARRIER); ' smp-bar=on' above the freeze; scratch configures refused: without AMINDS_SMP, without the ROM, with the fault test, with the board hash (R0535's refusal)
+  [SKIP] B14 (K-SMP ELF): BAR_KSMP_BUILD_DIR not set: 'none of the four in a K-SMP ELF' not checked
+  [PASS] B14: g_bar_ctl, g_bar_dat, g_bar_ack 384 bytes, g_bar_ring 128, all 128-aligned in .bss; object (-fdata-sections): sizes 384/384/384/128, each section NOBITS and 128-aligned
+  [PASS] B15: k_sched = k_sched_txt = AAABABA1BBB11A1A3113B33B133A31B3, period 32, each class once per residue mod 8, each ordered pair twice; BAR_TAINT == BAR_PERIOD; the _Static_asserts present (smp_bar.h, smp_bar.c, main.c's four facts); no numeric cell offset in the worker; each timeout divisor once; two ldrh w0, [x14, x0] and two ldr x3, [x14, x16]
+  [PASS] B16: every one of the 71 string literals smp_bar.c passes to uart0_puts, bar_put_kv, bar_put_cls, bar_put_tri or bar_a_variant is in check_log_grammar.sh's token table
+  [PASS] B17: the three new files and main.c's ring block name none of pa pa_n pa_digest den_serial den_recs den_open bus fields_closed
+  [PASS] B18: smp_entry.S with -DAMINDS_SMP_BARRIER=1: (a) smp_idle is exactly 'b smp_bar_worker'; (b) one call, bl smp_core0_fatal, and every branch target a label of the file but that one; (c) after smp_joined every access x26 or sp; (d) no wfi/sev/sevl; (e) object: external relocations exactly CALL26 smp_core0_fatal and JUMP26 smp_bar_worker, no blr/br, smp_idle one relocated b
+  [PASS] B19: bw_got: mov x27, x1; isb; mrs cntpct; and #1; add x8, x9, #0x40; add lsl #5; then the three payload loads [x8], [x8, #8], [x8, #16] before its first branch and no other load through x8; the only loads through x9 the four [x9] sequence loads; x9 named by exactly 8 instructions (prologue the only writers); x8 named by exactly 11 (R-BAR-X8COPY: the adds, the payload loads, the stream's 
+
+=== check_smp_flip.p6.out
+  [PASS] F1: AMINDS_SMP ON, the fault test / barrier OFF; the probe and hash refusals keep their R0535 prefixes and say what to type; the hash reason is the corrected one; scratch configures: the default plain image OK, the probe with the default refused, the board hash with the default refused, the probe with -DAMINDS_SMP=OFF OK, the board hash with -DAMINDS_SMP=OFF OK, the barrier alone OK, the 
+  [PASS] F2: boot.S: the OFF preprocessing is the base's and R0534's baseline; the ON preprocessing is the base plus exactly the seven lines of 2.2, after 'msr mdcr_el2, x0' and before 'ldr x0, =0x30D00800', x0 only, before eret, under one #ifdef AMINDS_SMP
+  [FAIL] F3: src/hal/rpi4/CMakeLists.txt: the pre-R0542 view cannot be made (R0542's declared patch missing, its pin wrong, or it does not reverse-apply)
+  [PASS] F4: smp_rpi4_core0_vectors writes VBAR_EL1 and then reads fpcr once (the only fpcr read in smp_rpi4.c); main.c calls it once, under #ifdef AMINDS_SMP, before mmu_enable and before release_all; object (smp_rpi4.c.obj): msr vbar_el1, isb, one mrs fpcr, and no other fpcr read in the unit
+  [PASS] F5: no printing in the release loop; the compact path and smp_print_compact are under #ifndef SMP_LONG_LINES; SMP_LONG_LINES is defined for exactly the three research options; G6's text is 3.2's; smp_nominal holds the nine terms
+  [PASS] F6: the operand filter passes 4.1's 48-instruction sample (31 FP lines, 17 clean, registers 0-31), the check script pipes the image through it, refuses when it is absent and runs the three embedded controls first; its prose is qualified
+  [PASS] F7: the three new comments and the ratification words/date are in the source, the old phrases are gone, the frozen spec is annotated (and its text kept)
+  [PASS] F8: the ON image and the same tree without the boot.S hunk differ, per symbol and with addresses masked, in exactly {hang, primary_core}; 1311 symbols, differing set ['hang', 'primary_core'], flags.make equal and holding -mgeneral-regs-only
+  [PASS] F9: flip_sitting_rule.py --selftest: 53 case(s), 0 failed; a malformed capture is rejected (rc 20)
+  [PASS] F10: tests/check_smp_flip.sh, the unit test and the identity script are add_test'ed beside R0535's; verify runs the check, the unit test, the filter test and the sitting rule's self-test
+
+=== check_smp_release.p6.out
+  [PASS] R1: no machine header; smp_rpi4.c includes exactly <stdint.h> <stddef.h> "uart0.h" "smp_layout.h" "smp_rpi4.h"; smp_layout.h includes nothing
+  [PASS] R2: smp_release_core is noinline and called once, from the release loop; object (smp_rpi4.c.obj): one sev, dsb sy before it, dc cvac and str before that
+  [PASS] R3: target smp_fetch is one asm block dc civac/dsb sy/ldr, nothing else loads; host form civac, dsb, rd64; smp_rd64( once; object: all 66 dc civac are followed at once by dsb sy and an ldr from the same base
+  [PASS] R4: the only call is bl smp_core0_fatal inside smp_core0_fault; every branch target is a label of the file (both variants)
+  [PASS] R5: dc isw/csw/cisw occur in src/hal/rpi4 only in mmu.c (['mmu.c'])
+  [PASS] R6: SMP_SLOT begins .balign 0x80; each table is one SMP_TABLE of 16 slots after .balign 2048; object: .text.smp_vec aligned 2048, slot k's mov w15,#k at +0x80*k in both tables
+  [PASS] R6b: the EL2 and EL1 handlers are stackless, read their own EL's esr/elr/far/spsr and end in b smp_halt; core 0's path sets sp once, before the bl
+  [PASS] R7: kernel_main: marker 3, core0_vectors, mmu_enable, marker 4, release_all, marker 5, each call once under #ifdef AMINDS_SMP; the status field and the include likewise
+  [PASS] R8: mmu.c mmu.h boot.S link.ld uart0.c uart0.h equal the base 3977983b; the new files name no MMU internals
+  [PASS] R9: before smp_joined every store is x20-based and the loads x0-based; after it every record access is x26 or sp; the join's msr (orr with SMP_SCTLR_MCI) is followed only by isb
+  [PASS] R10: one msr cpacr_el1 after orr #(3<<20), one msr cptr_el2 after bic #(1<<10), both at EL2 and nowhere else in src/hal/rpi4; one mrs fpcr between smp_at_el1 and STEP_E 16
+  [PASS] R11: one msr CPUECTLR_EL1, preceded by tbnz #6 (skipping it) and orr #0x40; no mov #0x40
+  [PASS] R12: msr hcr_el2 written whole from mov #0x80000000; bic #4 before cnthctl_el2 and cntkctl_el1; bic #(3<<5) before mdcr_el2
+  [PASS] R13: smp_entry.S names no uart0, am_pmu, kernel_main, mmu_enable, build_tables, __bss_start/__bss_end, _stack_top
+  [PASS] R14: smp_idle is wfe, ldr, add #1, str, b smp_idle; no wfi, no sev in the file
+  [PASS] R15: sev once, in smp_rpi4.c; hvc and the fault address only under AMINDS_SMP_FAULT_TEST; the assembled object without the macro has no hvc
+  [PASS] R16: every smp_wr64 call stores to a spin word, a g_smp_param field or a stack-base canary; g_smp_rec only in its definition and SMP_REC_EARLY
+  [PASS] R17: the poll loop breaks on now - t0 >= tmo; tmo = freq / SMP_TIMEOUT_DIV (100) with freq from smp_rd_freq()
+  [PASS] R18: options default (AMINDS_SMP ON, the fault test OFF); the three refusals exist; -fno-lto on smp_rpi4.c; ' smp=on' above the freeze; scratch configures: fault test without SMP, SMP with the probe, SMP with the board hash, the probe with the default, the board hash with the default, the probe with -DAMINDS_SMP=OFF accepted, the board hash with -DAMINDS_SMP=OFF accepted
+  [PASS] R19: sp_el1 = g_smp_stack + (n-1) << SMP_STACK_SHIFT + SMP_STACK_SIZE; SMP_STACK_SIZE == 1 << SMP_STACK_SHIFT; object: sizes 49152/1536/64 and alignments 64/256/64 (section alignment and offset)
+  [PASS] R20: smp_rpi4.h compiles (host cc -std=c17 -Wall -Wextra -Werror) with every offset _Static_assert
+  [PASS] R21: in each fault slot valid is stored last (late: then state <- FAULT), after every fault word, each behind a dsb sy
+  [PASS] R22: the JOINED store follows dsb sy (then its mov) and no store follows it before smp_idle
+  [PASS] R23: ctest registers smp_release_check and smp_release_unit; the verify target runs both
+  [PASS] R24: ALLOWED is the six files (A-Q1 and "guardia: a"); the header and the PASS message name smp_entry.S; the guard passes on the tree
+  [PASS] R25: the three passes (main.c with AMINDS_SMP; with AMINDS_KICKSTART and AMINDS_SMP; smp_rpi4.c); the script passes
+  [PASS] R26: the four copies equal boot.S (0x30D00800, 0x3C5), mmu.c (0x1005) and link.ld (16384); smp_entry.S uses the macros, no literal
+  [PASS] R27: smp_fault_el1 selects early/late by one mrs x7, sctlr_el1 + tbnz x7, #2; early stores SMP_E_F_*, late SMP_L_* after +SMP_LATE_OFF; EL2 stores SMP_E_F_*
+  [PASS] R28: smp_core0_fault begins with the one-shot guard (adrp/add, ldr, cbnz smp_halt, mov #1, str) before reading esr_el1; the flag is defined once
+  [PASS] R29: no mrs/msr of a PMU register in smp_layout.h, smp_rpi4.h or smp_rpi4.c (the guard's PAT)
+
+=== check_usbh_refusals.p6.out
+  [INFO] the scratch copy: 53 numbered refusals of other releases demoted to STATUS; R0568's six, R0572's, R0573's, R0574's and R0576's kept
+  [FAIL] T0 the USB-host configuration does not configure as required ()
+  [INFO] R1 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB'
+  [PASS] I1 R0568-1 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused ...'
+  [INFO] R2 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the'
+  [PASS] I2 R0568-2 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON ...'
+  [INFO] R3 real file: the combination is refused, by 'R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is'
+  [PASS] I3 R0568-3 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM ...'
+  [INFO] R4 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash'
+  [PASS] I4 R0568-4 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused ...'
+  [INFO] R5 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire'
+  [PASS] I5 R0568-5 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused ...'
+  [INFO] R6 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one'
+  [PASS] I6 R0568-6 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused ...'
+  [FAIL] T1 the keyboard configuration does not configure as required ()
+  [FAIL] R7 real file: USB_KBD without USB_HOST configures
+  [FAIL] I7 R0573-1 does not fire with its message (got: CMake Error at CMakeLists.txt:1003 (add_executable): Cannot find source file: boot.S -- CMake Error at CMakeLists.txt:1003 (add_executable): No SOURCES given to)
+  [PASS] L6 R0568-6 is silent with the option: USB_HOST + USB_KBD + CORE0_PROBE configures (the same without USB_KBD is I6, refused)
+  [FAIL] I4K R0568-4 does not fire with USB_KBD (got: CMake Error at CMakeLists.txt:1003 (add_executable): Cannot find source file: boot.S -- CMake Error at CMakeLists.txt:1003 (add_executable): No SOURCES given to)
+  [FAIL] I72 R0572-1 does not fire with its message (got: CMake Error at CMakeLists.txt:1003 (add_executable): Cannot find source file: boot.S -- CMake Error at CMakeLists.txt:1003 (add_executable): No SOURCES given to)
+  [FAIL] T2 the pointing configuration does not configure as required ()
+  [FAIL] I8 R0574-1 does not fire with its message (got: CMake Error at CMakeLists.txt:1003 (add_executable): Cannot find source file: boot.S -- CMake Error at CMakeLists.txt:1003 (add_executable): No SOURCES given to)
+  [PASS] L6P R0568-6 is silent with the pointing option: USB_HOST + USB_KBD + USB_PTR + CORE0_PROBE configures
+  [FAIL] T3 the pad configuration does not configure as required ()
+  [FAIL] I9 R0576-1 does not fire with its message (got: CMake Error at CMakeLists.txt:1003 (add_executable): Cannot find source file: boot.S -- CMake Error at CMakeLists.txt:1003 (add_executable): No SOURCES given to)
+  [PASS] L6D R0568-6 is silent with the pad option: USB_HOST + USB_KBD + USB_PTR + USB_PAD + CORE0_PROBE configures
+check_usbh_refusals: FAIL
+
+=== check_usbh_structure.p6.out
+  [FAIL] (a): BAD src/hal/rpi4/CMakeLists.txt: R0576's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0574's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0573's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0572's 
+  [PASS] (b): the worker units touch hardware only in usb_xhci.c's four noinline seam functions and usb_host_hw.h; usb_boot.c only through pcie_rpi4_*, usb0_prop and usb0_fetch
+  [PASS] (c): no daif, ISR_EL1 or msr in the new files but smp_usb_worker.S's one msr cntkctl_el1; USBCMD written only CMD_RS, CMD_HCRST or a read with R/S cleared (INTE bit 2, HSEE bit 3 never set); IMAN written only IMAN_IP (IE bit 1 clear)
+  [PASS] (f): no literal of the PCIe path in any new file
+  [PASS] (d): no exclusive or LSE instruction in the six objects (usb_boot, smp_usb_ctx, the four worker units)
+  [PASS] (e): no memset, memcpy or memmove in the six objects
+  [SKIP] (g) the ELF row (no --elf given; run on U's ELF at Gate 3 and Gate 4, and by build_identity_r0568.sh)
+check_usbh_structure: FAIL
+
+=== check_usbp_refusals.p6.out
+  [INFO] the scratch copy: 57 numbered refusals of other releases demoted to STATUS; R0567's five kept
+  [PASS] T0 the probe configuration configures; its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-probe=on [ext-drives=on] disk=Wb13_1.adf'
+  [INFO] R1 real file: the combination is refused, by 'R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON - the probe image is'
+  [PASS] I1 R0567-1 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON ...'
+  [INFO] R2 real file: the combination is refused, by 'R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is'
+  [PASS] I2 R0567-2 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON needs AMINDS_KICKSTART_ROM ...'
+  [INFO] R3 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash'
+  [PASS] I3 R0567-3 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON with AMINDS_BOARD_HASH=ON is refused ...'
+  [INFO] R4 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire'
+  [PASS] I4 R0567-4 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON with AMINDS_CORES_K=ON is refused ...'
+  [INFO] R5 real file: the combination is refused, by 'R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused - one'
+  [PASS] I5 R0567-5 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused ...'
+check_usbp_refusals: PASS (6 of 6)
+
+=== check_usbp_structure.p6.out
+  [FAIL] (a): BAD src/hal/rpi4/CMakeLists.txt: R0576's declared patch does not reverse-apply 
+  [PASS] (b): pcie_rpi4.{c,h} and usb_probe.{c,h} name no MMIO32, uart0_, asm, mrs or msr
+  [PASS] (c): no DAIF or ISR_EL1 write, no msr; USBCMD written only 0, R/S or HCRST (INTE and HSEE 0), DISABLE only clears R/S, IMAN written 0
+  [PASS] (d): no exclusive or LSE instruction in the 2 objects
+  [PASS] (e): no memset, memcpy or memmove in the 2 objects
+  [PASS] (f): the seven PCIE_RPI4_* addresses are #defined once, in pcie_rpi4.h; their values appear in no other probe file and in no AM_USB_PROBE block of mmu.c or am_fb_rpi4.c
+  [PASS] (g): usb_probe.c calls no am_fb_rpi4_query_firmware_revision
+check_usbp_structure: FAIL
+
+=== mutate_default_flip.p6.out
+=== R0543 mutation runner: 76 mutants (scratch /home/francesco/aminds-build/tmp/r0543_mut.snqi_oez) ===
+ERROR: the unmutated copy fails check_cores_default.sh: ['CD1']
+  [PASS] CD3: a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img (1132404 bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on' (R0546 Gate 5: and ' flip-core=on' ' flip-cut=on', the cache AMINDS_FLIP_CORE:BOOL=ON, 'R0546 flip: ON, cut: ON'); the same tree with -DAMI
+  [PASS] CD6: tools/check_rpi4_boot_image.sh passes on the shipped image C (.bss is 19459464 bytes (g_machine 5099392; bound [5099392, 20196932) ) - the machine instance and the dispatch index are linked) and on the OFF image (.bss is 6725128 bytes (g_machine 1486096; bound [1486096, 8388608) ) - the machine instance and the dispatch index are linked) and FAILS on the three doctored nm cases (g_ma
+  [PASS] CD4: main.c holds the _Static_asserts of 5060736u (cores) and 1486096u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,080)
+  [PASS] CD5: check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable ones)
+  [PASS] CD7: 32 AMINDS_* configuration inputs: the 15 terms of the condition read from it, the 17 exempt (AMINDS_CORE0_PROBE, AMINDS_CORES_K_ALLP, AMINDS_CORES_K_PROBE, AMINDS_DISK_IMAGE, AMINDS_DISK_MENU, AMINDS_EXT_DRIVES, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, AMINDS_IMAGE_NAME, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_SKIP, AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PAD, AMINDS_USB_PROBE, AMINDS
+check_cores_default: FAILURES above
+
+=== mutate_flip_rules.p6.out
+  [PASS] identity: the unmutated copy passes its --selftest (flip_sitting_rule --selftest: 49 case(s), 0 failed)
+  [PASS] mutant 'rows 2 and 3 reordered' KILLED: [FAIL] the ten ordered rows of D12.4 are a list, numbered 1..10 in order
+  [PASS] mutant 'rows 4 and 5 reordered' KILLED: [FAIL] row 4: tearing worse with picture not as usual -> STOP (row 4 before row 5): row 5 exit 3 (want 4 / 3); canonical: row=5 outcome=STOP exit=3 ti
+  [PASS] mutant 'rows 5 and 6 reordered' KILLED: [FAIL] row 5: picture not as usual with an instrument failure and tearing less -> STOP, row 5 (row 5 before row 6: both STOP, the row differs): row 6 
+  [PASS] mutant 'rows 6 and 7 reordered' KILLED: [FAIL] row 6: an instrument failure (F2: Delta late 1) with tearing less -> STOP (row 6 before row 7): row 7 exit 4 (want 6 / 3); canonical: row=7 out
+  [PASS] mutant 'rows 7 and 8 reordered' KILLED: [FAIL] row 7: tearing less, stutter also seen, tier 2 also -> PARTIAL (row 7 before rows 8, 9): row 8 exit 4 (want 7 / 4); canonical: row=8 outcome=PA
+  [PASS] mutant 'rows 8 and 9 reordered' KILLED: [FAIL] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9): row 9 exit 4 (want 8 /
+  [PASS] mutant 'rows 1 and 2 reordered' KILLED: [FAIL] row 1 before row 2: a hard failure (fmis) with firmware_same: no -> STOP, row 1: row 2 exit 6 (want 1 / 3); canonical: row=2 outcome=NOT_READ e
+  [PASS] mutant 'rows 9 and 10 reordered' KILLED: [FAIL] row 9: stutter or flashing seen (the finale's flash), everything else clean -> PARTIAL: row 10 exit 0 (want 9 / 4); canonical: row=10 outcome=P
+  [PASS] mutant 'tier 3 not hard (C-B1)' KILLED: [FAIL] C-B1 row 1: R0543's tier 3 with a perfect statement -> STOP, exit 3 (a tier 3 never reaches PASS): row 10 exit 0 (want 1 / 3); canonical: row=1
+  [PASS] mutant 'tier 2 not row 8 (C-B1)' KILLED: [FAIL] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9): row 9 exit 4 (want 8 /
+  [PASS] mutant 'hage_ms bound strict at 2,000 (C-B1)' KILLED: [FAIL] row 8: hage_ms exactly 2,000 is inside the bound -> PASS: row 8 exit 4 (want 10 / 0); canonical: row=8 outcome=PARTIAL exit=4 tier=1 undetermin
+  [PASS] mutant 'hage_ms not judged (C-B1)' KILLED: [FAIL] C-B1 row 8: hage_ms above 2 s after t = 30 (the throttle reading undetermined) -> PARTIAL: row 10 exit 0 (want 8 / 4); canonical: row=10 outcom
+  [PASS] mutant 'the Oracle's FAIL made hard (C-B6)' KILLED: [FAIL] row 6 (C-B6): the board Oracle FAIL on time (2,999 fields) with tearing less -> STOP: row 1 exit 3 (want 6 / 3); canonical: row=1 outcome=STOP 
+  [PASS] mutant 'the Oracle's STOP made an instrument failure (C-B6)' KILLED: [FAIL] C-B6 row 1: the board Oracle's hash difference (EXIT 1) -> STOP: row 8 exit 4 (want 1 / 3); canonical: row=8 outcome=PARTIAL exit=4 tier=1 unde
+  [PASS] mutant 'the Oracle's DAMAGED ignored (C-B6)' KILLED: [FAIL] C-B6 INVALID: an H boot DAMAGED (a lost byte, EXIT 3) -> exit 1: row 10 exit 0 (want - / 1); canonical: row=10 outcome=PASS exit=0 tier=1 undet
+  [PASS] mutant 'a repeat invalid again not a STOP (C-B3)' KILLED: [FAIL] C-B3: the same S boot's REPEAT invalid again (--repeated S:capricorn) -> STOP, row 1: row - exit 1 (want 1 / 3); canonical: row=- outcome=INVAL
+  [PASS] mutant 'the repeat bound counted over all boots (C-B3: per arm and title)' KILLED: [FAIL] C-B3: a DIFFERENT boot's first invalid capture is repeated once (--repeated S:capricorn, the damage on S:wb13) -> INVALID, exit 1: row 1 exit 3
+  [PASS] mutant 'throttled on an F boot an invalid boot, not hard' KILLED: [FAIL] row 1: throttled above 0 on an F boot -> STOP (hard, R-FLIP-POWER), not a repeat: row - exit 1 (want 1 / 3); canonical: row=- outcome=INVALID e
+  [PASS] mutant 'lag_noticed ignored at row 10 (C-B2)' KILLED: [FAIL] row 10 with lag_noticed: yes -> 'PASS, Q5 REOPENED', exit 5 (C-B2: its own exit code): row 10 exit 0 (want 10 / 5); canonical: row=10 outcome=P
+  [PASS] mutant 'no statement read as a pass (row 3)' KILLED: [FAIL] row 3: no statement.txt -> NOT A PASS, exit 7 (C-B2): row 10 exit 0 (want 3 / 7); canonical: row=10 outcome=PASS exit=0 tier=1 undetermined=0 i
+  [PASS] mutant 'F3's re-anchor deadline t = 60 moved to t = 65' KILLED: [FAIL] row 8: an instrument failure (F3: fsync 0 until t = 65) with tearing gone -> PARTIAL: row 10 exit 0 (want 8 / 4); canonical: row=10 outcome=PAS
+  [PASS] mutant 'F4 judged (fdrop climbing an instrument failure; A-Q4 is (b))' KILLED: [FAIL] C-B1 F4 recorded, not judged (A-Q4 (b)): fdrop and frep climbing by 100 a window change no outcome -> PASS: row 8 exit 4 (want 10 / 0); canonic
+  [PASS] mutant 'G changes the outcome (its mix an instrument failure; C-B1)' KILLED: [FAIL] C-B1: the optional G capture (mix 54) and g_sota_tearing: worse change no outcome -> PASS: row 8 exit 4 (want 10 / 0); canonical: row=8 outcome
+  [PASS] mutant 'the H boots not required' KILLED: [FAIL] without the H boots (no --oracle) there is no outcome: INVALID, the two boots to make (D12.5: the Oracle boots are not negotiable): row 10 exit
+  [PASS] mutant 'the machine check ignores src/hal files outside the list' KILLED: [FAIL] machine check: a src/hal file outside the list is refused
+  [PASS] mutant 'the worst tearing read as the best' KILLED: [FAIL] row 4: tearing as before on one title (the worst decides), stutter also seen -> STOP: row 9 exit 4 (want 4 / 3); canonical: row=9 outcome=PARTI
+  [PASS] mutant 'fmis an instrument failure, not hard' KILLED: [FAIL] row 1: fmis above 0 on an F boot -> STOP (hard): row 8 exit 4 (want 1 / 3); canonical: row=8 outcome=PARTIAL exit=4 tier=1 undetermined=0 instr
+  [PASS] mutant 'a statement without firmware_same accepted (C-B3)' KILLED: [FAIL] C-B3 statement: firmware_same missing is refused (the session asks him; never maps): crashed: KeyError('firmware_same')
+mutate_flip_rules: 28 mutants, every one killed
+
+=== off_preprocessed_identity.p6.out
+  [PASS] CS7: the 14 units of src/machine and the 26 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+
+=== check_smp_barrier.conly.out
+  [PASS] B1: smp_bar.c includes exactly <stdint.h> <stddef.h> "uart0.h" "smp_layout.h" "smp_rpi4.h" "am_pmu_rpi4.h" "smp_bar.h"; smp_bar.h smp_layout.h, then <stdint.h> <stddef.h> under #ifndef __ASSEMBLER__; the worker smp_layout.h and smp_bar.h; no aminds/ header
+  [PASS] B2: smp_bar_worker.S.obj: 190 instructions; no call, return, svc/hvc/smc, sev/sevl, cache or TLB maintenance, exclusive store or atomic; mrs only of cntpct_el0; no msr
+  [PASS] B3: every store has base x10 (its acknowledgement cell) or x26 (its late record line), every stlr x10; x10 written only by the prologue's three instructions, x26 never (5 stores)
+  [PASS] B4: one ldaxr (cmp, b.ne, wfe); two wfe each followed by the wake count and a branch back; two ldar; two dmb ish; the four branches to bw_got follow 'cmp x1, x27' after ldaxr/ldar, or ldr with dmb ish on the taken path
+  [PASS] B5: in bw_ack the packed word is 'stlr x0, [x10]' or 'dmb ish; str x0, [x10]', each followed by 'b bw_loop'; every other store precedes the branch between them
+  [PASS] B6: bar_publish stores CMD, A0, TPUB into buffer seq mod 2 before the sequence (STLR; DMB ISH + STR; bar_sev_publish); bar_sev_publish is noinline, noclone: STLR, DSB ISH, SEV; object: one sev, in bar_sev_publish, after stlr and dsb ish; one bar_sev_publish symbol
+  [PASS] B7: smp_bar.c.obj: no exclusive or atomic instruction; undefined symbols exactly am_pmu_rpi4_cycles_sync, smp_rpi4_usable_mask, uart0_puts, uart0_tx_flush (no __aarch64_* outline atomic)
+  [PASS] B8: the three new files name no register of the guard's PAT; am_pmu_rpi4_cycles_sync is defined and declared only under #ifdef AMINDS_SMP_BARRIER, its asm isb; mrs pmccntr_el0; isb; the guard passes, its allow-list unchanged
+  [PASS] B9: guest.c: smp_bar_boundary(watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u) once, in guest_run_kickstart's AM_LINE_WATCH_LINE block after am_pmu_rpi4_poll() and before the board-hash block; smp_bar_part_a(pmu_ok) once, after am_pmu_rpi4_begin() and before am_machine_init(m); the include once; all under #ifdef AMINDS_SMP_BARRIER
+  [PASS] B10: main.c: the include, the ring registration (after smp_rpi4_release_all() in kernel_main) and smp_bar_status_field() (after smp_rpi4_status_field() in ks_on_status) once each, each alone in its own #ifdef AMINDS_SMP_BARRIER block, nested only as its R0535 sibling is; the ring names serial, n, n_words, e, words and no Paula word
+  [FAIL] B11: src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+  [PASS] B12: boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation checks equal the base; src/machine, include/aminds, reference equal the base (27 files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's, R0556's, R0557's, R0559's and R0563's (pinned by sha25
+  [PASS] B13: AMINDS_SMP_BARRIER defaults OFF; the three refusals exist (the Kickstart one after the ROM handling); -fno-lto on smp_bar.c; the sources and the definition only inside if(AMINDS_SMP_BARRIER); ' smp-bar=on' above the freeze; scratch configures refused: without AMINDS_SMP, without the ROM, with the fault test, with the board hash (R0535's refusal)
+  [SKIP] B14 (K-SMP ELF): BAR_KSMP_BUILD_DIR not set: 'none of the four in a K-SMP ELF' not checked
+  [PASS] B14: g_bar_ctl, g_bar_dat, g_bar_ack 384 bytes, g_bar_ring 128, all 128-aligned in .bss; object (-fdata-sections): sizes 384/384/384/128, each section NOBITS and 128-aligned
+  [PASS] B15: k_sched = k_sched_txt = AAABABA1BBB11A1A3113B33B133A31B3, period 32, each class once per residue mod 8, each ordered pair twice; BAR_TAINT == BAR_PERIOD; the _Static_asserts present (smp_bar.h, smp_bar.c, main.c's four facts); no numeric cell offset in the worker; each timeout divisor once; two ldrh w0, [x14, x0] and two ldr x3, [x14, x16]
+  [PASS] B16: every one of the 71 string literals smp_bar.c passes to uart0_puts, bar_put_kv, bar_put_cls, bar_put_tri or bar_a_variant is in check_log_grammar.sh's token table
+  [PASS] B17: the three new files and main.c's ring block name none of pa pa_n pa_digest den_serial den_recs den_open bus fields_closed
+  [PASS] B18: smp_entry.S with -DAMINDS_SMP_BARRIER=1: (a) smp_idle is exactly 'b smp_bar_worker'; (b) one call, bl smp_core0_fatal, and every branch target a label of the file but that one; (c) after smp_joined every access x26 or sp; (d) no wfi/sev/sevl; (e) object: external relocations exactly CALL26 smp_core0_fatal and JUMP26 smp_bar_worker, no blr/br, smp_idle one relocated b
+  [PASS] B19: bw_got: mov x27, x1; isb; mrs cntpct; and #1; add x8, x9, #0x40; add lsl #5; then the three payload loads [x8], [x8, #8], [x8, #16] before its first branch and no other load through x8; the only loads through x9 the four [x9] sequence loads; x9 named by exactly 8 instructions (prologue the only writers); x8 named by exactly 11 (R-BAR-X8COPY: the adds, the payload loads, the stream's 
+
+=== usbh_structure_g_hu.out
+  [FAIL] (a): BAD src/hal/rpi4/CMakeLists.txt: R0576's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0574's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0573's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0572's 
+  [PASS] (b): the worker units touch hardware only in usb_xhci.c's four noinline seam functions and usb_host_hw.h; usb_boot.c only through pcie_rpi4_*, usb0_prop and usb0_fetch
+  [PASS] (c): no daif, ISR_EL1 or msr in the new files but smp_usb_worker.S's one msr cntkctl_el1; USBCMD written only CMD_RS, CMD_HCRST or a read with R/S cleared (INTE bit 2, HSEE bit 3 never set); IMAN written only IMAN_IP (IE bit 1 clear)
+  [PASS] (f): no literal of the PCIe path in any new file
+  [PASS] (d): no exclusive or LSE instruction in the six objects (usb_boot, smp_usb_ctx, the four worker units)
+  [PASS] (e): no memset, memcpy or memmove in the six objects
+  [PASS] (g): OK 46 functions reachable from the 11 per-line roots; usb0_status_field from ['ks_on_status.lto_priv.0']; usb0_after_status from ['guest_run_kickstart.constprop.0']
+check_usbh_structure: FAIL
+
+=== check_cores_options.sh on the patched tree (C-1; run from /home/francesco/aminds-build/r0577-probe/g2resp/tree, not a git tree: it needs none)
+  [FAIL] M (the flip core in the cores Kickstart image, the measurement image's recipe): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf]'; definitions 'AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_USB=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PTR=1 ' (want 'AM_CORES=1 AM_CORES_FLIP=1 ', tokens smp=on smp-cores=on flip-core=on -fl
+  [FAIL] F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf]'; definitions 'AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 AM_CORES_USB=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PTR=1 ' (want 'AM_CORES=1 AM_CORES_FLIP=1 AM_CO
+  [FAIL] the default Kickstart image (R0546 Gate 5: the ROM alone computes the flip core and the cut ON, D8.5): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf]'; definitions 'AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 AM_CORES_USB=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PTR=1 ' (want 'AM_CORES=1 AM_CORE
+check_cores_options: 48 configurations, FAILURES above
+
+=== check_usbh_structure.sh --elf on the Gate 1 probe's pair ELF (/home/francesco/aminds-build/r0577-probe/p6/b_default), row (g)
+  [PASS] (g): OK 46 functions reachable from the 11 per-line roots; usb0_status_field from ['ks_on_status.lto_priv.0']; usb0_after_status from ['guest_run_kickstart.constprop.0']

@@ -29,6 +29,10 @@
 #   -DAMINDS_FLIP_CORE=OFF") the C row types it; the M row types -DAMINDS_FLIP_CUT=OFF (the measurement recipe, as build_flip_images.sh types it); the
 #   (17) row types -DAMINDS_FLIP_CORE=OFF (with the ROM the core is now ON); one accepted row is added, the default Kickstart image (the ROM alone),
 #   which is now the flip image with the cut (F's definitions and tokens). Every refusal's message and every other row is unchanged.]
+#   [AMENDED BY NAME at R0577's Gate 3, 2026-12-01 (ADR-0090 Amendment A6.1, ADR-0091 Amendment A2, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; spec usb_default_switch.md
+#   section 7 item 15, C-1): the four USB options default ON for the shipped configuration and the drives are no longer denied by the host, so the F row and the default Kickstart image's row now
+#   carry AM_CORES_USB, AM_CORES_USB_KBD, AM_CORES_USB_PAD, AM_CORES_USB_PTR and the banner tokens usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on (the pair); their rows expect them. The M
+#   row (-DAMINDS_FLIP_CUT=OFF) is UNCHANGED: AMINDS_FLIP_CUT is the predicate S's eighteenth term, so M computes no USB (C-2). Every other row is unchanged.]
 # Needs cmake and the Arm toolchain's file; exit 0 iff every case holds. Usage: bash check_cores_options.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -154,9 +158,9 @@ refused "(20) FLIP_CAL with CORES (shadowed: without the ROM (8) fires first, wi
 refused "(20) FLIP_CAL with CORES and the ROM (shadowed by (20)'s ROM refusal, which comes first)" "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CAL=ON "${R}"
 refused "(20) FLIP_CAL with AMINDS_BOARD_HASH (shadowed: R0522's 'needs the ROM' fires first; with the ROM, (16) - defence in depth)" "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP=OFF
 # [R0546 Gate 3 part B (B2): part A's placeholder refusal of AMINDS_FLIP_CUT is gone; its row becomes the accepted F recipe below]
-accepted "M (the flip core in the cores Kickstart image, the measurement image's recipe)" "smp=on smp-cores=on flip-core=on -flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 " -- ${F} -DAMINDS_FLIP_CUT=OFF "${R}"
-accepted "F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- ${F} -DAMINDS_FLIP_CUT=ON "${R}"
-accepted "the default Kickstart image (R0546 Gate 5: the ROM alone computes the flip core and the cut ON, D8.5)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- "${R}"
+accepted "M (the flip core in the cores Kickstart image, the measurement image's recipe; R0577: unchanged, no USB - S's term AMINDS_FLIP_CUT)" "smp=on smp-cores=on flip-core=on -flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32 -usb-host=on" "AM_CORES=1 AM_CORES_FLIP=1 " -- ${F} -DAMINDS_FLIP_CUT=OFF "${R}"
+accepted "F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B; R0577: the pair, ADR-0090 A6.1)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32 usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 AM_CORES_USB=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PTR=1 " -- ${F} -DAMINDS_FLIP_CUT=ON "${R}"
+accepted "the default Kickstart image (R0546 Gate 5: the ROM alone computes the flip core and the cut ON, D8.5; R0577: and the four USB options and the drives, the pair, ADR-0090 A6.1)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32 usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 AM_CORES_USB=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PTR=1 " -- "${R}"
 accepted "cal (the calibration image's recipe)" "smp=on flip-core=on flip-cal=on -smp-cores=on -flip-cut=on" "AM_CORES_FLIP=1 AM_CORES_FLIP_CAL=1 " -- ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON
 echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
 exit "${FAIL}"

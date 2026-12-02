@@ -1,0 +1,6 @@
+=== R0572 check_ext_drives_default.sh: the computed default of AMINDS_EXT_DRIVES (ADR-0091 A1.2, spec 9.1) ===
+  [FAIL] DF1: the terms are ['AMINDS_KICKSTART_ROM', 'AMINDS_LAYOUT STREQUAL "default"', 'NOT AMINDS_FLIP_CAL', 'NOT AMINDS_SMP_BARRIER', 'NOT AMINDS_SMP_FAULT_TEST', 'NOT AMINDS_SUBSTRATE_PROBE', 'NOT AMINDS_ENGINE_PROFILE', 'NOT AMINDS_VSYNC_ALIGN', 'NOT AMINDS_CORES_K', 'NOT AMINDS_CORES_FORCE_WAIT', 'NOT AMINDS_NO_MUSIC', 'NOT AMINDS_BRINGUP_STAGES', 'NOT AMINDS_VSYNC_PROBE', 'NOT AMINDS_USB_HOST'], want ['AMINDS_KICKSTART_ROM', 'AMINDS_LAYOUT STREQUAL "default"', 'NOT AMINDS_FLIP_CAL', 'NOT AMINDS_SMP_BARRIER', 'NOT AMINDS_SMP_FAULT_TEST', 'NOT AMINDS_SUBSTRATE_PROBE', 'NOT AMINDS_ENGINE_PROFILE', 'NOT AMINDS_VSYNC_ALIGN', 'NOT AMINDS_CORES_K', 'NOT AMINDS_CORES_FORCE_WAIT', 'NOT AMINDS_NO_MUSIC', 'NOT AMINDS_BRINGUP_STAGES', 'NOT AMINDS_VSYNC_PROBE']
+  [FAIL] DF2: 2 of 23 differ: usb-host(rc 0; 'OFF', token ''; want ON) xd-with-usb-host(rc 1; 'ON', token 'on'; want ON)
+  [PASS] DF3: the banner token sits after disk-menu=on and before disk= (layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf)
+check_ext_drives_default: FAIL
+rc=1

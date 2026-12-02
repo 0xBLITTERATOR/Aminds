@@ -1,0 +1,53 @@
+R0577 Gate 3 - T-WIRE-H (DS-8.5) and T-HU-CAP (DS-8.6): the base reading and the red runs (2026-12-01; Opus 5.5, a fork of the Gate 3 session)
+==================================================================================================================================
+
+WHY THESE TWO TESTS PASS ON THE BASE. Both read FROZEN code that R0577 does not edit (DS-1.3): the bridge (src/hal/am_input_bridge.c), the record (src/hal/am_input_record.c),
+kbd_input.c (its record sink and both drain bodies), usb_kbd.c, usb_ptr.c, board_hash.c and tools/board_compare.sh (DS-8.6: "the tool is not edited if its selftest already
+passes with the lines"). Their subject is a property of that code which the H+U image relies on (DS-5.6 transport-blindness; DS-5.10 the capture grammar), so the base PASS is the
+expected reading, not a test that cannot fail. Their discriminating power is shown by the hand-applied mutants below (tests/host/mutate_wire_h.sh), each killed.
+
+THE BASE: a git archive of 4483727e (the branch head, src/ and tools/ = main 68bfb0a5) plus the three new test files, built in scratch with gcc mirroring
+tests/host/cmake_block_wire.txt (-Wall -Wextra -Werror; the first reading below at -std=gnu17 -O2, the runner's M0 at the root's -std=c17 -O0, both PASS; the R0577 executables r0577_test_wire_h and r0577_test_wire_h_uart). The oracle for `oracle fnv`:
+/home/francesco/aminds-build/r0576-hb/oracle (R0576's host build; tools/oracle unchanged since).
+
+T-WIRE-H on the base (python3 -I -B compare_wire_h.py r0577_test_wire_h r0577_test_wire_h_uart): PASS
+    [PASS] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one barrier), 394 bytes
+    [INFO] capture 1241378 bytes: 44554 [BI] lines, 1384 [BH] lines; key make 4344, key break 4616, key status 1871, mouse dx 1138, mouse dy 1144, mouse btn 0 11250, mouse btn n 15917, joy sw 2021, pad status 2251
+    [PASS] the capture holds at least 5,000 [BI] and 500 [BH] lines (44554, 1384)
+    [PASS] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one barrier), 394 bytes
+    [INFO] capture 1241378 bytes: 44554 [BI] lines, 1384 [BH] lines; key make 4344, key break 4616, key status 1871, mouse dx 1138, mouse dy 1144, mouse btn 0 11250, mouse btn n 15917, joy sw 2021, pad status 2251
+    [PASS] the capture holds at least 5,000 [BI] and 500 [BH] lines (44554, 1384)
+    [PASS] T-WIRE-H: the two captures are byte-identical: 1241378 bytes, 76 scenarios, 44554 [BI] lines, 1384 [BH] lines (the UART body and the wire body give the same record)
+  [PASS] T-WIRE-H
+
+T-HU-CAP on the base (python3 -I -B check_hu_cap.py r0577_test_wire_h <oracle>): PASS
+    [PASS] T-HU-CAP plain: 'BF: 1384 lines equal, 2 not compared', 'PASS over 1384 fields (script 44546 events, host 1386 fields)', EXIT 0 (1384 [BH] lines from the board's board_hash.c)
+    [PASS] T-HU-CAP usb: 2508 [USBH] lines and 211 status lines between the record's lines: the output is the plain capture's, byte for byte
+    [PASS] T-HU-CAP usbcut: a [BI] line of field 692's span cut by a direct [USBH] print: DAMAGED at field 692, PASS over the 692 fields before it, never FAIL; EXIT 3
+    [PASS] T-HU-CAP statcut: [BH] 461 cut by a status line: DAMAGED at field 461, PASS over the 461 fields before it, never FAIL; EXIT 3
+    [PASS] T-HU-CAP tail: a [USBH] record cut by the power-off as the last line: set aside (the cut-tail rule), the same PASS
+  [PASS] T-HU-CAP (5 of 5 cases as declared)
+
+R0573's T-WIRE re-run unchanged on the worktree (test_usbk_wire.c built ON and OFF as the root CMakeLists builds test_usbk_wire and test_usbk_wire_off): ON 61 of 61 checks PASS; OFF 48 of 48 PASS.
+
+THE RED RUNS (bash tests/host/mutate_wire_h.sh <base tree> <oracle>, under flock -x .timing.lock nice -n 19; each mutant ONE anchored edit of a scratch copy; 20 s):
+  === R0577 mutate_wire_h.sh: T-WIRE-H and T-HU-CAP against planted mutants (scratch: <scratch>) ===
+    [PASS] M0 (no mutant): T-WIRE-H and T-HU-CAP pass
+    [KILLED] WH1 the wire body hands the bridge one byte fewer per call: [FAIL] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one  | [FAIL] T-WIRE-H: the captures differ (644219 vs 1241378 bytes); first at line 3, scenario golden: wire: b'[BH] 0 1 313 1 1 78b2cb2ff4207093 0 0 c80d6d9413f6762e 3a67bb78678875ce\r' uart: b'[BI] 1:17 key make 20\r' 
+    [KILLED] WH2 the record sink keys a record one line later on the wire path only: [FAIL] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one  | [FAIL] T-WIRE-H: the captures differ (1241378 vs 1241378 bytes); first at line 2, scenario golden: wire: b'[BI] 1:18 key status 1\r' uart: b'[BI] 1:17 key status 1\r' 
+    [KILLED] WH3 core 3 publishes no mouse floor: [FAIL] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one  | [FAIL] T-WIRE-H: the captures differ (596880 vs 1241378 bytes); first at line 7, scenario golden: wire: b'[BI] 2:17 mouse btn 1\r' uart: b'[BI] 2:17 mouse btn 0\r' 
+    [KILLED] WH4 a pool pad's switch word inverted in bit 0: [FAIL] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one  | [FAIL] T-WIRE-H: the captures differ (1241955 vs 1241378 bytes); first at line 12, scenario golden: wire: b'[BI] 2:17 joy sw 5\r' uart: b'[BI] 2:17 joy sw 4\r' 
+    [KILLED] WH5 the shared formatter changed on both paths alike: [FAIL] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one 
+    [KILLED] WH6 board_hash.c does not count a [BI] line in its span (both paths alike): [FAIL] the typed golden: the [BI] lines of fields 1-2 and their two [BH] lines (bi_count 2 and 8, the digests over the typed lines, the fold over one 
+    [KILLED] WH7 core 3's mouse repeat every two seconds, not one (outside the typed golden: the comparison alone): [FAIL] T-WIRE-H: the captures differ (1241172 vs 1241378 bytes); first at line 404, scenario r0574_repeat_1s: | [FAIL] T-WIRE-H: the captures differ (1241172 vs 1241378 bytes); first at line 404, scenario r0574_repeat_1s: wire: b'[BI] 43:17 mouse btn 3\r' uart: b'[BI] 43:17 pad status 1\r' 
+    [KILLED] HC1 step 2 reads [USBH] lines into a span: [FAIL] T-HU-CAP usb: 2508 [USBH] lines and 211 status lines between the record's lines: the output is the plain capture's, byte for byte
+    [KILLED] HC2 the [BF] step reads [USBH] lines as [BF] lines: [FAIL] T-HU-CAP usb: 2508 [USBH] lines and 211 status lines between the record's lines: the output is the plain capture's, byte for byte
+    [KILLED] HC3 a damaged span reported as a divergence: [FAIL] T-HU-CAP usbcut: a [BI] line of field 692's span cut by a direct [USBH] print: DAMAGED at field 692, PASS over the 692 fields before it, never 
+    [KILLED] HC4 the cut-tail rule dropped: [FAIL] T-HU-CAP tail: a [USBH] record cut by the power-off as the last line: set aside (the cut-tail rule), the same PASS
+  mutate_wire_h: 11 of 11 mutants killed, M0 passes
+  20.06 s
+  Notes: WH1-WH4 are path-specific (the wire build differs from the UART build) and are killed by the byte-for-byte comparison AND by the wire build's typed golden; WH7 lies
+  outside the golden (no repeat in it) and is killed by the comparison alone; WH5 and WH6 change BOTH paths alike, so the two captures stay equal, and only the typed golden
+  (the grammar and the [BH] accounting written by hand in test_wire_h.c) kills them: that is why the golden exists. HC1-HC4 are planted in a scratch copy of
+  tools/board_compare.sh, run through the copy's board_compare_exit.sh (HU_TOOLS).
+  The same runner on the worktree (with the parent's uncommitted edits of src/hal/rpi4/CMakeLists.txt and main.c, which none of these sources include): 11 of 11 killed, M0 passes.

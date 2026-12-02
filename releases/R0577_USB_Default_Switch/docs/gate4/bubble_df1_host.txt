@@ -1,0 +1,24 @@
+R0577 Gate 4: Bubble Bobble con DF1 collegato, provato sul PC (2026-12-02, il coordinatore)
+=========================================================================================
+Strumento: /home/francesco/aminds-build/r0577-images/host-ece978b0/refexport_xd (lo stesso commit ece978b0 delle immagini; la macchina e' quella delle immagini, senza USB: il PC
+non ha il core 3). ROM Kickstart 1.3 (Kickstart_v1.3_Rev_34.005_A500.rom). Avvio a freddo da DF0, nessun input, --every 250.
+  senza DF1: --machine-profile a500_pal
+  con DF1:   --machine-profile a500_pal_df1 --adf-df1 /home/francesco/Amiga_Floppy/prova_r0572.adf
+
+Bubble Bobble.adf (sha256 782971fe0598be3e..., lo stesso che la scheda ha caricato: la riga "[R0463] storage: loaded Bubble Bobble.adf" del log): 3.500 campi.
+  senza DF1: arriva alla tabella dei punteggi "PRESS 1 OR 2 TO PLAY" (campo 3.250).
+  con DF1:   resta sulla schermata del titolo, con una colonna di pixel rovinati accanto al logo Firebird (campi 2.250-3.250 uguali tra loro).
+Sulla scheda (r0577_s3_f.log, dopo il riavvio della scelta del gioco): il drive si ferma al cilindro 22 e il PC resta nel ciclo d'attesa della ROM ($FC0F94) da t=45 s in poi; a S4
+  (r0576_s4_f.log, senza DF1) dal t=45 s il PC era nel codice del gioco ($C09Fxx). Il comportamento della scheda e quello del PC con DF1 concordano.
+
+Otto giochi, 4.000 campi, i fotogrammi ogni 250 campi confrontati byte per byte con DF1 e senza:
+  Giana Sisters 16 uguali / 0 diversi; Bomb Jack 13 / 3 (dal campo 500); TURRICAN 16 / 0; XENON 16 / 0; PANG 16 / 0; TOKI 16 / 0; Shinobi 16 / 0; Bubble Bobble 8 / 8 (dal campo 500).
+  Al campo 3.750 XENON e' al suo menu di gioco; gli altri cinque "16 / 0" sono ancora alle intro dei cracker (la prova dice meno per loro).
+
+Che cosa NON so: se un A500 vero con un drive esterno collegato si comporta come la macchina (Bubble Bobble e Bomb Jack che non partono) o se e' un difetto del modello del drive
+esterno (R0570-R0572). Non e' l'USB: il PC non ha USB e lo riproduce. Non e' una novita' di R0577: la macchina e' quella dell'immagine di serie di oggi (T-ID), che con drives.txt
+"external 1" si comporterebbe allo stesso modo.
+
+Non e' una novita' di R0577, misurato: l'esportatore di R0575 (/home/francesco/aminds-build/r0575-gate0-wt/build_verify/refexport_xd, id c42e8de1...-dirty, il build del suo
+worktree), Bubble Bobble con DF1, 4.000 campi: i 16 fotogrammi sono identici byte per byte a quelli dell'esportatore di R0577 (ece978b0). La macchina dell'immagine di serie di oggi
+(kernel8-r0575-shipped) con drives.txt "external 1" si comporta allo stesso modo.

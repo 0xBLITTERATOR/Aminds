@@ -96,6 +96,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  first to come off - R0576's pinned declared patch (the AMINDS_USB_PAD option, the refusal R0576-1, the banner token, the definition, the selection's source and the walk's flags) comes off first of all, before
 #  R0574's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0576_DECLARED (cut by releases/R0576_USB_Other_Pads/tests/host/recut_declared_r0576.sh). TERMS unchanged: the pad image is the pointing image
 #  plus every standard joystick; AMINDS_USB_PAD is not a term of the cores default (CD7 exempts it).]
+# [Amended by ADR-0090 A6, ADR-0091 A2 and ADR-0086 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); spec usb_default_switch.md section 7 item 1; AMENDED BY NAME at R0577's Gate 3, 2026-12-01: a
+#  twentieth layer, the first to come off - R0577's pinned declared patch of the board CMakeLists (the computed defaults of the four USB options, the drives' deny term NOT AMINDS_USB_HOST and refusal R0572-1
+#  gone, R0568-2 and R0568-4 widened) comes off first of all, before R0576's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0577_DECLARED (cut by
+#  releases/R0577_USB_Default_Switch/tests/host/recut_declared_r0577.sh). TERMS unchanged: the cores default does not read the USB options; S, their own default, has its own closed world (R0577's T-DEFAULT, S-CW).]
+pf77 = os.path.join(root, "releases/R0577_USB_Default_Switch/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod77 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m77 = re.search(r'R0577_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod77)
+if not os.path.exists(pf77) or not m77 or m77.group(1) != hashlib.sha256(open(pf77, "rb").read()).hexdigest():
+    bad.append("R0577's declared patch is missing or differs from R0577_DECLARED's pin")
+else:
+    t77 = tempfile.mkdtemp(prefix="cd1r0577.")
+    p77 = os.path.join(t77, "pre_r0577")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p77, p, pf77], capture_output=True).returncode != 0:
+        bad.append("R0577's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p77
 pf76 = os.path.join(root, "releases/R0576_USB_Other_Pads/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod76 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m76 = re.search(r'R0576_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod76)
@@ -551,13 +567,17 @@ EXEMPT = {
     "AMINDS_USB_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the probe image is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0567-1..5); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23]
     # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4]
     "AMINDS_EXT_DRIVES": "a machine option, not a deny term: DF1-DF3 in the machine behind AM_EXT_DRIVES, OFF by default, no delivered image turns it on before P3 (R0570, ADR-0091 D3.4); it changes the machine's layout, not whether the cores are on",
-    "AMINDS_USB_HOST": "an instrument ADDED to the shipped configuration, not a deny term: the USB-host image is the shipped flip-core image plus the host on core 3 (OFF by default; refused with the probe, without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0568-1..6); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23; spec revision 5, 10.2]
+    # [Re-worded BY NAME at R0577's Gate 3, 2026-12-01 (ADR-0090 A6.1, RATIFIED by Francesco 2026-12-01; spec usb_default_switch.md section 7 item 1, own finding d): the four USB reasons said "OFF by default ... research
+    #  image until P6", false from P6; the exemptions are kept (the four options are still not terms of the cores default). The reasons of R0568, R0573, R0574 and R0576 were, in order: "an instrument ADDED to the shipped
+    #  configuration, not a deny term: the USB-host image is the shipped flip-core image plus the host on core 3 (OFF by default; ...)"; "a feature ADDED to the USB-host image, not a deny term: ... (OFF by default; ...
+    #  research image until P6, ...)"; and the same form for AMINDS_USB_PTR and AMINDS_USB_PAD.]
+    "AMINDS_USB_HOST": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it (R0568, ADR-0090 D2; refused with the probe, without AMINDS_FLIP_CORE or the cores hash image, without the ROM, with K, R0568-1..6)",
     # [Amended by R0573 (ADR-0093; spec usb_keyboard.md KB-3, KB-12.7; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"): the new input AMINDS_USB_KBD, by name]
-    "AMINDS_USB_KBD": "a feature ADDED to the USB-host image, not a deny term: the keyboard on core 3 and the virtual wire to core 0's drain (OFF by default; refused without AMINDS_USB_HOST, which is itself not a term; research image until P6, R0573 KB-3.1, KB-3.2); it changes which input source the drain reads, not whether the cores default is on",
+    "AMINDS_USB_KBD": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: the keyboard on core 3 and the virtual wire (R0573; refused without AMINDS_USB_HOST, R0573-1)",
     # [Amended by R0574 (ADR-0090 A4, ADR-0093 A1; spec usb_mouse_joystick.md MJ-3, MJ-11.1; RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; a dated note of Gate 3, 2026-11-29): the new input AMINDS_USB_PTR, by name]
     # [Amended by R0576 (ADR-0090 A5, ADR-0093 A2; spec usb_other_pads.md OP-3; RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; Gate 3, 2026-12-01): the new input AMINDS_USB_PAD, by name]
-    "AMINDS_USB_PAD": "a feature ADDED to the pointing image, not a deny term: every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (OFF by default; refused without AMINDS_USB_PTR, hence without AMINDS_USB_KBD and AMINDS_USB_HOST, which are themselves not terms; research image until P6; R0576-1)",
-    "AMINDS_USB_PTR": "a feature ADDED to the keyboard image, not a deny term: the mouse and the Competition Pro joystick on core 3 and the virtual wire (OFF by default; refused without AMINDS_USB_KBD, hence without AMINDS_USB_HOST, which are themselves not terms; research image until P6; R0574-1)",
+    "AMINDS_USB_PAD": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: every standard USB HID joystick and gamepad on core 3 (R0576; refused without AMINDS_USB_PTR, R0576-1)",
+    "AMINDS_USB_PTR": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: the mouse and the Competition Pro joystick on core 3 (R0574; refused without AMINDS_USB_KBD, R0574-1)",
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

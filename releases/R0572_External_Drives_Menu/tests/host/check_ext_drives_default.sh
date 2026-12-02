@@ -10,6 +10,10 @@
 #       OFF for the calibration image, no ROM, a non-default layout, and every research or bench term that a ROM configuration allows (each in turn), and for the
 #       USB host; the banner token `ext-drives=on` on exactly the ON images, after disk-menu=on and before disk=
 #   DF3 the refusals: the explicit XD with the USB host is refused with its message; the explicit XD with the menu is NOT (R0571-1 lifted)
+# [AMENDED BY NAME at R0577's Gate 3, 2026-12-01 (ADR-0091 Amendment A2, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; spec usb_default_switch.md section 7 item 3, DS-3.6): the fourteenth term,
+#  NOT AMINDS_USB_HOST, is gone with R0572-1 (the shipped image is the pair). DF1 reads THIRTEEN terms (was fourteen, the last NOT AMINDS_USB_HOST) and its rule "the declaration is below AMINDS_USB_HOST's" is RETIRED
+#  with the term (A2.1: the declaration may stay where it is); DF2's row `usb-host` now expects ON (was OFF) and `xd-with-usb-host` now expects ON (was REFUSED by R0572-1). DF3, the banner-order rule, is
+#  unchanged. The text above is kept; this file's frozen record of R0572 is not edited.]
 # Environment: XD_ROOT (the tree to check), AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN.     Usage: bash check_ext_drives_default.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,7 +41,7 @@ else:
     terms = [x for x in re.split(r'\s+AND\s+', re.sub(r'\s+', ' ', m.group(1)).strip())]
     want = ["AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"', "NOT AMINDS_FLIP_CAL", "NOT AMINDS_SMP_BARRIER", "NOT AMINDS_SMP_FAULT_TEST",
             "NOT AMINDS_SUBSTRATE_PROBE", "NOT AMINDS_ENGINE_PROFILE", "NOT AMINDS_VSYNC_ALIGN", "NOT AMINDS_CORES_K", "NOT AMINDS_CORES_FORCE_WAIT",
-            "NOT AMINDS_NO_MUSIC", "NOT AMINDS_BRINGUP_STAGES", "NOT AMINDS_VSYNC_PROBE", "NOT AMINDS_USB_HOST"]
+            "NOT AMINDS_NO_MUSIC", "NOT AMINDS_BRINGUP_STAGES", "NOT AMINDS_VSYNC_PROBE"]   # [R0577 (ADR-0091 A2.1), 2026-12-01: "NOT AMINDS_USB_HOST" removed - thirteen terms]
     if terms != want:
         bad.append("the terms are %r, want %r" % (terms, want))
     for forbidden in ("AMINDS_BOARD_HASH", "AMINDS_CORE0_PROBE", "AMINDS_USB_PROBE", "AMINDS_SMP "):
@@ -52,9 +56,7 @@ else:
     freeze = t.index("add_compile_definitions(\n    AMINDS_IMAGE_NAME=")
     if not decl[0] < freeze:
         bad.append("the declaration is below the freeze of _img_cfg (the comment's own warning)")
-    usb = t.index("option(AMINDS_USB_HOST")
-    if not usb < decl[0]:
-        bad.append("the declaration is above AMINDS_USB_HOST's, which its default names")
+    # [R0577 (ADR-0091 A2.1), 2026-12-01: RETIRED with the term - "the declaration is below AMINDS_USB_HOST's, which its default names"; the default no longer names the host]
 if 'if(AMINDS_EXT_DRIVES)\n    string(APPEND _img_cfg " ext-drives=on")' not in t:
     bad.append("the banner token's block is missing")
 if 'string(APPEND _img_cfg " ext-drives=on")' in t and t.index('string(APPEND _img_cfg " ext-drives=on")') > t.index('string(APPEND _img_cfg " disk=${AMINDS_DISK_IMAGE}")'):
@@ -64,7 +66,7 @@ if re.search(r'^if\(AMINDS_EXT_DRIVES AND AMINDS_DISK_MENU\)', t, re.M):
 print("\n".join(bad) if bad else "ok")
 sys.exit(1 if bad else 0)
 PY
-if [ $? -eq 0 ]; then rule DF1 ok "the fourteen terms in order, none of BOARD_HASH/CORE0_PROBE/USB_PROBE/SMP, ONE declaration taking the computed default, above the freeze of _img_cfg and below USB_HOST's, the token's block before disk=, R0571-1 gone"
+if [ $? -eq 0 ]; then rule DF1 ok "the thirteen terms in order (R0577: NOT AMINDS_USB_HOST gone), none of BOARD_HASH/CORE0_PROBE/USB_PROBE/SMP, ONE declaration taking the computed default, above the freeze of _img_cfg (R0577: the rule below-USB_HOST retired), the token's block before disk=, R0571-1 gone"
 else rule DF1 bad "$(cat "${X}/df1.out")"; fi
 
 # ---------------------------------------------------------------- DF2, DF3
@@ -103,13 +105,13 @@ cores-k|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
 cores-force-wait|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON
 no-music|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_NO_MUSIC=ON
 bringup|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BRINGUP_STAGES=ON
-usb-host|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_USB_HOST=ON
+usb-host|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_USB_HOST=ON
 xd-explicit-ON-no-rom|OFF|-DAMINDS_EXT_DRIVES=OFF
 xd-with-menu|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=ON
 xd-without-menu|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=OFF
-xd-with-usb-host|REFUSED:R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=ON is refused|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_USB_HOST=ON
+xd-with-usb-host|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_USB_HOST=ON
 TABLE
-if [ "${BADN}" -eq 0 ]; then rule DF2 ok "${N} configurations configured as declared: ON for F, H (the board hash is not a deny term), the core-0-probe and USB-probe images, and with the menu on or off; OFF for the calibration image, no ROM, a non-default layout, each research and bench term in turn and the USB host; the banner token on exactly the ON images; the explicit XD with the USB host refused with its message"
+if [ "${BADN}" -eq 0 ]; then rule DF2 ok "${N} configurations configured as declared: ON for F, H (the board hash is not a deny term), the core-0-probe and USB-probe images, and with the menu on or off; OFF for the calibration image, no ROM, a non-default layout, each research and bench term in turn; R0577: ON with the USB host typed, the explicit XD with the USB host ON (R0572-1 deleted); the banner token on exactly the ON images"
 else rule DF2 bad "${BADN} of ${N} differ:${BADL}"; fi
 
 # the banner token's place: after disk-menu=on, before disk=

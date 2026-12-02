@@ -7,6 +7,10 @@
 #      (R0572's docs/gate3/tid_identity_H_vs_H_off.txt did the same: the shipped-hash precondition does not apply to H).
 # Step 0 canary (spec 12.1): run on a tree whose ONLY change is the constants of spec 1.1/1.2; the real code is run the same way.
 # Usage: bash tid_r0575.sh <base-commit> <tree-dir> <out-dir>      (R0575_J = make jobs, default 3; the base F is cached in <out-dir>/base-f)
+# [A DATED NOTE of R0577's Gate 3, 2026-12-02 (ADR-0090 Amendment A6.1, RATIFIED by Francesco 2026-12-01; spec usb_default_switch.md section 7 item 6): SUPERSEDED FOR THE DEFAULT BY R0577's T-ID
+#  (releases/R0577_USB_Default_Switch/tests/host/build_identity_r0577.sh). From P6 the default configure builds the pair (the four USB options and the drives ON), not the UART image F this script builds "as the
+#  default" and compares with its shipped sha; run as written on a post-P6 tree it reads a different image. It is frozen history, registered DISABLED and run by name, and archives its own pinned commits; it is
+#  NOT edited and NOT run again on a post-P6 tree. The RP2040 image's bytes are R0577's T-RP's.]
 set -u
 export LC_ALL=C
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

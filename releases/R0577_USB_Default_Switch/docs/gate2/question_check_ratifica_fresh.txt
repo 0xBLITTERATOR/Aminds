@@ -1,0 +1,10 @@
+R0577 Gate 2 - controllo del foglio di ratifica da una sessione nuova (Sonnet 5.5, sola lettura), 2026-12-01, su ratifica.txt a 69edc385. Verdetto "fix first", nessun errore grave.
+Fatti giusti: verdetti e conteggi dei tre giri; soglie 2.500/20/10/2 (DS-5.13, 19.3); R0572-1 tolto (DS-3.6); varianti con USB e W+U rifiutata (DS-3.5, 5.3); ordine del rollback (DS-4.5); D1-D5; q1-q16 e h1-h8
+tutte positive senza "na"; nomi dei rischi; le due frasi false del giro 2.
+Da correggere: (1) "tutte applicate" al giro 1: C-4 e C-6 solo in parte; (2) "ogni risposta e' si": q8 (spia Caps Lock) e' informazione se il log conferma la richiesta; (3) ~20/~10 min: i passi sommano ~11,5 e ~5,5
+min, dirlo "piu' la preparazione"; (4) "23 controlli" e' DS-5.4/5.5, non 5.14; (5) i nomi PERTURBED/AFTER-INPUT anche come nel piano (FAIL PERTURBATO, FAIL DOPO-INPUT); (6) "cambia il codice" manca R0568-2 e R0568-4 allargate.
+Manca: il Pico non e' piu' letto dall'immagine di serie (tastiera, mouse, joystick vanno sul Pi; l'immagine RP2040 torna a leggere il Pico); il banner dell'immagine RP2040 dice r0575-f; la preparazione della scheda
+(Wb13_1.adf = la copia di Spooky Town per l'avvio 1, il Workbench con un altro nome, drives.txt a due righe; DS-6.3); se l'Oracolo sbaglia gli arriva una scelta (correttiva, oppure Oracolo sull'immagine hash RP2040 con la
+domanda sul core 3 non letta); nomi e sha256 definitivi, foglio di esecuzione e verify al Gate 3 (DS-16.4); la prova di identita' gia' fatta sulla copia (DS-4.1 [PROBE]).
+Troppo tecnico: un glossario in testa (regola L, RP2040 = il Pico, core 3, hash); i punti 2, 4, 6 piu' semplici, sigle in coda; "Non e' Fable" togliere.
+Domanda: manca il costo su a e su b.

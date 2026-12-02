@@ -1,0 +1,29 @@
+-- The C compiler identification is GNU 15.2.1
+-- The ASM compiler identification is GNU
+-- Found assembler: /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-gcc
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- R0460 layout candidate: default, music stage: OFF
+-- R0534 substrate probe: OFF
+-- R0535 secondary release: ON, fault test: OFF
+-- R0536 barrier instrument: OFF
+-- R0497 bring-up stages: OFF
+-- R0478 diskette: Wb13_Shell_R0573.adf
+-- R0460 image name: r0577-h [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_Shell_R0573.adf]
+-- R0449: build directory is outside every git work tree - allowed
+-- R0449: Kickstart ROM accepted (262144 bytes, sha256 ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53); header generated - this is the Kickstart image
+-- R0522 board hash image: ON
+-- R0546 flip: OFF, cut: OFF, cal: OFF
+-- R0562 core0 probe: OFF
+-- R0572 ext drives: OFF
+CMake Error at CMakeLists.txt:901 (message):
+  R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the
+  shipped configuration plus the host, and core 3's branch follows core 2's
+  (ADR-0090 D2.2, D4 U1).  Type -DAMINDS_FLIP_CORE=ON (or leave it out).
+
+
+-- Configuring incomplete, errors occurred!
+configure rc=1 (T-HU-ELF has no image to read on the base: [FAIL] the H+U image does not configure)

@@ -1,0 +1,4 @@
+2869a2870,2872
+> #ifdef AM_CORES_USB
+>     usb0_status_field();    /* PROBE ONLY */
+> #endif

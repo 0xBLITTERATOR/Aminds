@@ -1,0 +1,52 @@
+R0577 Gate 3 - SPEC SECTION 7, EVERY HOST CHECK TO RE-PIN: the sweep, item by item (2026-12-02; Opus 5.5)
+==========================================================================================================
+Tree: the working tree at the code commit ece978b0 plus the Gate 3 test corrections (no src/ change after ece978b0). "Base" = the base-fail runs (docs/gate3/base_fail/). Every run below on the
+P6 tree; the outputs are in /home/francesco/aminds-build/r0577-runs/item_*.txt (scratch, not committed); the full verify on a clean clone is the final word (docs/gate3_record.txt section 9).
+
+ 1  tests/check_cores_default.sh  AMENDED BY NAME (dated note): CD1 takes R0577's layer first (pf77, the pin read from R0577_DECLARED); CD7's four USB exemption REASONS re-worded ("a feature of the shipped
+    configuration since P6 ... default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it"), the exemptions kept, the old reasons quoted in the note.
+    CD2, CD3 NOT edited (pass). Base: CD1 FAILS ("R0577's declared patch does not reverse-apply"). P6 tree: every rule holds (CD1-CD7).
+ 2  tests/r0542_frozen_view.py  AMENDED: R0577_DECLARED (src/hal/rpi4/CMakeLists.txt 855d75a6..., src/hal/rpi4/main.c 7cbbe4dd...), undo_r0577, the TWENTIETH layer first in pre_r0542 (for both files).
+    Cut by tests/host/recut_declared_r0577.sh against 68bfb0a5; re-cut at the code commit: unchanged pins.
+ 3  releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh  AMENDED BY NAME: DF1 thirteen terms, the "below USB_HOST's" rule retired; DF2 rows usb-host ON, xd-with-usb-host ON;
+    DF3 unchanged. Base: DF1, DF2 FAIL. P6: PASS.
+ 4  releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh  AMENDED BY NAME: T0-T3 re-spelled (drive-less, the dependents typed OFF), R7/I7/I8/I9 the parent typed OFF, I4 unchanged (fires),
+    I4K's assertion changed with A6.2 (silent for H with the wire on the real file, fires for W with the wire), I72 RETIRED (R0572-1 deleted). 17 of 17 (was 18). Base: I4K FAILS (the re-spelled rows
+    are written to keep their meaning on both trees).
+ 5  releases/R0573_USB_Keyboard/tests/host/build_off_refs_r0573.sh  AMENDED BY NAME: off-cand = -DAMINDS_USB_HOST=OFF (the RP2040 build), off-cand-usbhost = HOST ON, KBD OFF, EXT_DRIVES OFF.
+    check_kbd_drain.sh and kbd_elf_checks.py NOT edited: verify's fixture case passes; on the sitting builds, check_kbd_drain.sh --off <the RP2040 ELF> passes on the H+U ELF (E6) and the pair's (P7).
+ 6  The identity scripts build_identity_r0568/r0570/r0571/r0572/r0573/r0574/r0576.sh, R0575's build_identity_r0575.sh and tid_r0575.sh: a DATED NOTE each ("SUPERSEDED FOR THE DEFAULT BY R0577's T-ID"),
+    inserted after `set -u`; no logic edited; registered DISABLED; NOT run on the P6 tree.
+ 7  tests/check_usb_worker.sh  no edit. Fixture case in verify; on the H+U ELF and the pair's ELF 23 [PASS] each (elf_checks.txt E1, P1).
+ 8  R0563's check_cck_structure.sh --verify  no edit; the candidate is now the pair; its line is read from the verify log (gate3_record section 9). Strict readings: the pair against the RP2040 ELF PASS
+    (SC1 SAME; SC3 guest_run_kickstart 2164 -> 2164, 2 in changed regions); H against H+U PASS (SC3 3048 -> 3052, 4 in changed regions) (cck_structure.txt). The base is NOT moved (DS-9.5: Gate 5).
+ 9  tools/check_rpi4_boot_image.sh, main.c's _Static_asserts (CD4)  no edit: 43 [PASS] on the pair, on H+U and on the RP2040 build (images_build.txt).
+10  check_component_observation.sh 23 [PASS]; check_uart_overrun.sh 12 [PASS]; check_input_integration.sh 10 [PASS]; on the P6 tree, no edit.
+11  THE SWEEP `grep -L "AMINDS_USB_HOST=OFF"` over the R0573-R0576 tests that run cmake: build_s3a_r0573.sh, mutate_usbkbd.sh, build_s3b_r0574.sh, mutate_usbptr.sh, cck_hot_r0574.sh,
+    build_identity_r0573/0574/0575/0576.sh, tid_r0575.sh, build_images_r0575.sh, build_s4_r0576.sh, cck_hot_r0576.sh, mutate_usbpad.sh. Each read: NONE is in verify; r0573_mutants and r0576_mutants are
+    registered DISABLED, the others unregistered; each archives or clones its own pinned commit (frozen history), so none changes meaning as written: NOTED here, none re-spelled. A recipe that means the UART
+    image on a post-P6 tree adds -DAMINDS_USB_HOST=OFF (DS-3.5). The one enabled consumer of "the default" among them is build_off_refs_r0573.sh's off-cand (item 5, re-spelled).
+    The verify-wide sweep (every script verify runs that configures the board): check_reference_recipe.sh (R0540), check_cores_default.sh, check_smp_barrier.sh, check_smp_flip.sh, check_smp_release.sh,
+    check_substrate_probe.sh, check_usbp_refusals.sh, check_cores_options.sh, check_ext_drives_default.sh, check_usbh_refusals.sh, check_audio_loop_split.sh, check_cck_structure.sh, R0543's and
+    R0536's runners, R0542's mutate_bf.sh and mutate_fw_hold.sh, R0541's mutate_cores.sh, R0555's pfull64.sh: run here or by the verify; the ones the switch moves are items 1, 3, 4, 15, 21.
+12  Recipes outside the verify ("F + a probe", research images): R0546's build_flip_images.sh (types its own FLIP_CUT/BOARD_HASH/CAL terms: G and M compute no USB, the S term AMINDS_FLIP_CUT; F builds
+    the pair on a post-P6 tree, frozen history), off_identity.sh and run_flip_cut_tests.sh (registered, not in verify); R0549's build_r0549_images.sh, R0563's build_r0563_images.sh / _a3_ / _v2a_,
+    R0564's build_r0564_images.sh and build_stack_r0563_r0564_images.sh (H recipes: BOARD_HASH is an S term, no USB; their core-0 probe variants: CORE0_PROBE is an S term); R0562's build_r0562_images.sh
+    (CORE0_PROBE), build_r0562a_images.sh, build_stack2/3/4_f.sh, build_shipped_r0559.sh, R0563's build_shipped_r0563.sh, R0564's build_shipped_r0564.sh (archive their own commits: history); R0562's
+    mutate_r0562a.sh (registered, not in verify). None edited.
+13  The state files and CLAUDE.md item 1: the coordinator's at Gate 5 (spec section 18's last line); the P6 row of NATIVE_USB_INPUT_MILESTONE_STATE.md is updated for Gate 3 only.
+14  The verify's length: T-DEFAULT about 20 s, T-HU-REFUSALS about 15 s, T-RP (a) 1 s, T-WIRE-H and T-HU-CAP seconds, T-READ3 about 2 + 2 minutes.
+15  releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh  AMENDED BY NAME: the F row and the default Kickstart image's row expect AM_CORES_USB, _KBD, _PAD, _PTR and the usb-* and
+    ext-drives=on tokens; the M row unchanged (and now asserts -usb-host=on). Base: those two rows FAIL. P6: 48 configurations as declared.
+16  tests/check_smp_barrier.sh B11  no edit of its own: passes through the module's twentieth layer (both files). Base: B11 FAILS. P6: 19 rules, 0 failed. MD8b (the call moved one line) is killed by B11.
+17  tests/check_smp_flip.sh F3  no edit of its own (the module). Base: F3 FAILS. P6: 10 rules, 0 failed.
+18  releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh (a)  AMENDED BY NAME: R0577's layer off first for the CMakeLists AND main.c; no further exception needed. Base: (a) FAILS. P6: PASS.
+    (g) on the H+U ELF and on the pair's ELF: OK (46 functions; usb0_status_field from ks_on_status only).
+19  releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh (a)  AMENDED BY NAME: R0577's layer first for the CMakeLists and main.c. Base: (a) FAILS. P6: PASS.
+20  releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh  AMENDED BY NAME (copies R0577's declared directory; R0576's verify attempt 1 found the same for its own); likewise R0536's
+    mutate_smp_bar.sh. Base: the unmutated copy fails CD1 (rc 2). P6: see /home/francesco/aminds-build/r0577-runs/item_20*.txt and the verify.
+21  releases/R0559_Lazy_Audio/tests/target/check_audio_loop_split.sh  NO EDIT; its F now builds the pair; LS1-LS4 are read from the verify log (gate3_record section 9).
+22  Run and found unaffected on the P6 tree: check_smp_release.sh (30 rules, 0 failed; R8 included), check_substrate_probe.sh (19, 0), check_usbp_refusals.sh (6 of 6), and the rest of the item's list
+    in /home/francesco/aminds-build/r0577-runs/items_summary.txt; the verify on a clean clone is the final word.
+ALSO AMENDED (not in section 7's list; found by running them): releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh M5 - R0577's two T-WIRE-H host targets (r0577_test_wire_h,
+r0577_test_wire_h_uart) compile the Pico's portable units and include src/hal/usbhid, as R0574's and R0576's host tests do (dated note; M5 PASS, its self-test 23 of 23).

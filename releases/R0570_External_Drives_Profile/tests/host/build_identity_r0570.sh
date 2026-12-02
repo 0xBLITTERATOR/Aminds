@@ -20,6 +20,10 @@
 #       delivery file is present, is cmp-identical to it (read only);
 #   I2  the re-grep of D3.2: src/machine, include/aminds and tools/refexport use no __LINE__, __FILE__ or assert( at R (comments stripped).
 # Output: <out-dir>/identity_record.txt.  Usage: bash build_identity_r0570.sh <B> <R> <out-dir>        (R0570_J = make jobs, default 2)
+# [A DATED NOTE of R0577's Gate 3, 2026-12-02 (ADR-0090 Amendment A6.1, RATIFIED by Francesco 2026-12-01; spec usb_default_switch.md section 7 item 6): SUPERSEDED FOR THE DEFAULT BY R0577's T-ID
+#  (releases/R0577_USB_Default_Switch/tests/host/build_identity_r0577.sh). From P6 the default configure builds the pair (the four USB options and the drives ON), not the UART image F this script builds "as the
+#  default" and compares with its shipped sha; run as written on a post-P6 tree it reads a different image. It is frozen history, registered DISABLED and run by name, and archives its own pinned commits; it is
+#  NOT edited and NOT run again on a post-P6 tree. The RP2040 image's bytes are R0577's T-RP's.]
 set -u
 export LC_ALL=C
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

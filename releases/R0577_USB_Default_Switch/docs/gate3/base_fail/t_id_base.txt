@@ -1,0 +1,43 @@
+=== build_identity_r0577.sh: B 4483727e5200, R 4483727e5200; SOURCE_DATE_EPOCH=1795003200; -j3; T=/home/francesco/aminds-build/tmp/r0577-identity/t; only F xdoff menuoff HU rp  ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin); cmake: cmake version 3.31.6
+=== B = 4483727e52002760b339b3ffed9487663a316048 extracted into /home/francesco/aminds-build/tmp/r0577-identity/t ===
+  [INFO] B rp: built
+  [INFO] B F: built
+  [INFO] B xdoff: built
+  [INFO] B menuoff: built
+  [INFO] B HU: the configure refused (R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the   shipped configuration plus the host, and core 3)
+=== R = 4483727e52002760b339b3ffed9487663a316048 extracted into /home/francesco/aminds-build/tmp/r0577-identity/t ===
+  [INFO] R rp: built
+  [INFO] R F: built
+  [INFO] R pair: built
+  [INFO] R xdoff: built
+  [INFO] R menuoff: built
+  [INFO] R HU: the configure refused (R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the   shipped configuration plus the host, and core 3)
+=== U: the images the default switch must not change (DS-8.2, AT-3) ===
+  [PASS] U rp kernel8.img cmp-identical at B and R, 993420 B, sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] U rp aminds_rpi4_boot.elf cmp-identical at B and R, 1139792 B, sha256 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008
+  [PASS] U rp: R's -DAMINDS_USB_HOST=OFF build (name r0575-f) has kernel8-r0575-shipped.img's sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] U rp: cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+=== X: the images that DO change, exactly (DS-8.2) ===
+  [FAIL] X F: R's default does not differ from B's (the default switch did not happen)
+  [FAIL] X F: R's default and R's four-typed-ON differ or are missing
+  [FAIL] X F: R's default lacks a USB witness or token
+  [PASS] X F: B's default carries no USB witness (the UART image)
+  [FAIL] X xdoff: does not change as DS-3.5 says (B 0000, R 0000)
+  [FAIL] X menuoff: does not change as DS-3.5 says (B 0000, R 0000)
+  [PASS] X H+U: refused at B by R0568-2 (it exists nowhere before R0577)
+  [FAIL] X H+U: not built at R as expected
+=== S: the USB symbols ===
+  [PASS] S R rp: none of the ELF's 1581 symbols is usbh_*, usb0_*, smp_usb* or g_usb_cells
+  [FAIL] S R F: no usb0_status_field
+  [INFO] B rp banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B xdoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] B menuoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R rp banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R xdoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] R menuoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R pair banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf
+T-ID: FAIL (7 [PASS], 7 [FAIL])
+rc=1

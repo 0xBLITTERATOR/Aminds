@@ -1,0 +1,53 @@
+334c334,341
+< option(AMINDS_USB_HOST "R0568 (ADR-0090): the USB host on core 3 - core 0 brings up PCIe and the VL805 at initialisation, core 3 runs the xHCI, the internal hub and enumeration, polled on its own event stream; no device is passed to the guest (P4); research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
+---
+> set(_aminds_usb_default OFF)
+> if(AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default" AND AMINDS_FLIP_CORE AND NOT AMINDS_FLIP_CAL
+>    AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
+>    AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT AND NOT AMINDS_NO_MUSIC
+>    AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_BOARD_HASH AND NOT AMINDS_CORE0_PROBE AND NOT AMINDS_USB_PROBE)
+>     set(_aminds_usb_default ON)
+> endif()
+> option(AMINDS_USB_HOST "R0568 (ADR-0090): the USB host on core 3 - core 0 brings up PCIe and the VL805 at initialisation, core 3 runs the xHCI, the internal hub and enumeration, polled on its own event stream; no device is passed to the guest (P4); research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" ${_aminds_usb_default})
+337c344,348
+< option(AMINDS_USB_KBD "R0573 (ADR-0093): the USB keyboard on core 3 and the virtual wire to core 0 (research image until P6; needs AMINDS_USB_HOST; OFF = byte-identical images)" OFF)
+---
+> set(_aminds_usb_kbd_default OFF)
+> if(_aminds_usb_default AND AMINDS_USB_HOST)
+>     set(_aminds_usb_kbd_default ON)
+> endif()
+> option(AMINDS_USB_KBD "R0573 (ADR-0093): the USB keyboard on core 3 and the virtual wire to core 0 (research image until P6; needs AMINDS_USB_HOST; OFF = byte-identical images)" ${_aminds_usb_kbd_default})
+340c351,355
+< option(AMINDS_USB_PTR "R0574 (ADR-0090 A4, ADR-0093 A1): the USB mouse and the Competition Pro joystick on core 3 and the virtual wire (research image until P6; needs AMINDS_USB_KBD; OFF = byte-identical images)" OFF)
+---
+> set(_aminds_usb_ptr_default OFF)
+> if(_aminds_usb_default AND AMINDS_USB_KBD)
+>     set(_aminds_usb_ptr_default ON)
+> endif()
+> option(AMINDS_USB_PTR "R0574 (ADR-0090 A4, ADR-0093 A1): the USB mouse and the Competition Pro joystick on core 3 and the virtual wire (research image until P6; needs AMINDS_USB_KBD; OFF = byte-identical images)" ${_aminds_usb_ptr_default})
+344c359,363
+< option(AMINDS_USB_PAD "R0576 (ADR-0090 A5, ADR-0093 A2): every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (research image until P6; needs AMINDS_USB_PTR; OFF = byte-identical images)" OFF)
+---
+> set(_aminds_usb_pad_default OFF)
+> if(_aminds_usb_default AND AMINDS_USB_PTR)
+>     set(_aminds_usb_pad_default ON)
+> endif()
+> option(AMINDS_USB_PAD "R0576 (ADR-0090 A5, ADR-0093 A2): every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (research image until P6; needs AMINDS_USB_PTR; OFF = byte-identical images)" ${_aminds_usb_pad_default})
+358c377
+<    AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_USB_HOST)
+---
+>    AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE)
+893,895c912
+< if(AMINDS_EXT_DRIVES AND AMINDS_USB_HOST)                                            # R0572-1
+<     message(FATAL_ERROR "R0572: AMINDS_EXT_DRIVES=ON with AMINDS_USB_HOST=ON is refused until an image carrying both is planned (ADR-0086 A3.11, R-XD-USBXD) - type -DAMINDS_EXT_DRIVES=OFF or -DAMINDS_USB_HOST=OFF.")
+< endif()
+---
+> # (R0577 probe: R0572-1 removed)
+900c917
+< if(AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE)                                         # R0568-2
+---
+> if(AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMINDS_SMP_CORES))                                         # R0568-2
+906c923
+< if(AMINDS_USB_HOST AND AMINDS_BOARD_HASH)                                            # R0568-4
+---
+> if(AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND NOT AMINDS_USB_KBD)                                            # R0568-4

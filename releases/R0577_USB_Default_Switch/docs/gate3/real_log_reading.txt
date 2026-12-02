@@ -1,0 +1,98 @@
+R0577 Gate 3 - THE INHERITED RULES OF read_s3.py READ ON THE REAL BOARD LOGS (2026-12-01; Opus 5.5, the reader's fork of the Gate 3 session)
+=======================================================================================================================================
+The logs are root-owned files in /home/francesco/projects/Aminds/logs: read IN PLACE (Python bytes), never copied into the repository; the one derived file (R0572's boot 4, the second part of
+r0572_c2_h_wb13.log cut at its banner) was written to the session's scratch directory, read, and deleted. Below: counts and verdict lines only. The harness called read_s3.py's own functions
+(S4.torn_rule, S4.drain_idle, R0574's identities and status_defects through read_s4.py's private instance, read_s3.bi_record, read_cmp, oracle_row, read_boot) and R0572's read() in its boot-4 form.
+No R0577 image has run on a board: these logs test the INHERITED rules and the parsers, not a sitting.
+
+WHAT THEY SHOW
+  - Rates from ratio= (N-5): R0574's pair rules on the TRUE interval read 34,037 / 3,777 / 2,701 pairs of the three USB logs with 0 identity violations and 0 pairs not judged.
+  - LOG-NOT-DRAINED counted on [USBH] ring records only: every log reads DRAIN idle, the four hash logs included, whose status lines are separated by hundreds of [BH]/[BI]/[BF] lines
+    (R0572 c2b: the idle pair is status lines 637 and 1138, 500 record lines between them): the C-6 rule holds on real hash captures.
+  - The cut last line: r0576_s4_f (992 characters), c2b (45), r0565 c2 (59), spooky_h (11), r0564 c3 (68), R0572 boot 4 (77) each end with an unterminated line; it is dropped, information.
+  - TORN-DENSE: r0576_s4_f 0 of 332 (R0576's own reading). R0574's two S3b logs read "126 of 126" and "75 of 75" torn under R0576's rule because R0574's images print no ' px:' token
+    (the px word is R0576's): expected, those images are not pad images; R0577's two images carry the px token. The H logs without USB carry no snapshot: the rule does not apply to them.
+  - Decision D1 (wr = rd at the end, two frames in flight): the last line of each USB log reads wr - rd = 0; inside the boots wr != rd on 4 of 332, 3 of 126 and 8 of 75 lines, always 5 or 10 bytes.
+  - Decision D2 (the LED acknowledged: led_ok >= 2, no stall or failure): the two real R0573 S3a boots, where Caps Lock was typed, read led=6/6/0/0 and 5/5/0/0: acknowledged; R0576's S4
+    led=3/3/0/0: acknowledged; R0574's S3b led=1/1/0/0 (no Caps Lock in that sheet): not acknowledged, as it must read.
+  - Decision D8 (RECV-DROPPED's port: the last connected OR reset): the real cold enumeration order of r0576_s4_f is the hub's three port connects (t=234-236 ms), then each port's reset and its
+    requests (port 0.3 reset at t=747 ms, then the receiver's hid records at t=766-768 ms): the reset names the port being enumerated. No rd=dropped record in any log.
+  - The record's kinds (DS-5.12): Spooky Town S2 (spooky_h, the Pico's mouse through the UART) holds 59,051 [BI] lines: 58,577 `mouse btn 0`, 470 `pad status 1`, 4 `joy sw 0`, and 0 user-kind
+    lines (nobody touched anything): every floor, repeat and idle joystick line is classified IDLE, as DS-5.12 says. R0564 c3 (keys typed through the UART): 190 [BI] lines, all `key make` /
+    `key break`, all USER-kind (family key).
+    INFORMATION (no rule changes): in S2 the RP2040's first `mouse btn 0` is at field 0 and its first `pad status 1` at field 4: the PICO publishes the floor before the status. MOUNT-RECORD's
+    order (the first `pad status 1` before the first `mouse btn`) is the rule for core 3's producer (usb_ptr.c:376-393 and :716-720, 2a C2-1), which H+U runs; it was never a rule for the Pico.
+  - The Oracle row on real .cmp.out files: c2b "PASS over 27280 fields", r0565 c2 "PASS over 10720", S2 "PASS over 17612" are read (EXIT 0, BF lines parsed) and each reads INVALID
+    ORACLE-COVERAGE "no user-kind [BI] line": correct for R0577's coverage rule (none of those boots carried typed, pointing and joystick input of a user kind); their PASS stays theirs.
+  - R0572's reader in its boot-4 form (H with DF1), as read_s3.py calls it for boot 2, reads the real R0572 boot 4 PASS (drives.txt external=1, DF1's power-on, [BM] df1 medium_id
+    5d9dca402ad328ee): the head rows read_s3.py keeps for boot 2 hold on a real H-with-DF1 capture.
+  - read_s3.read_boot refuses the images of other sittings: c2b as boot 2 and r0576_s4_f as boot 1 read INVALID WRONG-IMAGE (the banner's name), never a reading.
+
+THE HARNESS'S OUTPUT (verbatim; log line numbers and counts only)
+== R0576 S4, F + USB (no drives) (r0576_s4_f.log): 703 lines, 332 status lines, cut last line: yes (992 chars)
+   TORN 0 of 332
+   DRAIN idle: the drain after the status line at log line 670 printed nothing (the next status line, line 671, follows it): the ring was empty after the last record (line 669
+   pair rules on the true interval (ratio=): judged 34037, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   KB-RING (D1): last line wr-rd 0; lines with wr != rd 4 of 332, max 5
+   LED (D2): led=3/3/0/0 -> acknowledged
+   rd=dropped records: 0; receiver enumerations 2
+== R0574 S3b boot 1 (r0574_s3b_f.log): 504 lines, 126 status lines, cut last line: no
+   TORN 126 of 126 -> 126 of 126 status lines torn (> 10 percent); 126 consecutive torn status lines (>= 3); the last status line is torn (the end-of-sitting rows would read a stale snapshot)
+   DRAIN idle: the drain after the status line at log line 501 printed nothing (the next status line, line 502, follows it): the ring was empty after the last record (line 500
+   pair rules on the true interval (ratio=): judged 3777, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   KB-RING (D1): last line wr-rd 0; lines with wr != rd 3 of 126, max 5
+   LED (D2): led=1/1/0/0 -> not acknowledged
+   rd=dropped records: 0; receiver enumerations 1
+== R0574 S3b boot 2 (probe) (r0574_s3b_p.log): 483 lines, 75 status lines, cut last line: no
+   TORN 75 of 75 -> 75 of 75 status lines torn (> 10 percent); 75 consecutive torn status lines (>= 3); the last status line is torn (the end-of-sitting rows would read a stale snapshot)
+   DRAIN idle: the drain after the status line at log line 240 printed nothing (the next status line, line 243, follows it): the ring was empty after the last record (line 237
+   pair rules on the true interval (ratio=): judged 2701, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   KB-RING (D1): last line wr-rd 0; lines with wr != rd 8 of 75, max 10
+   LED (D2): led=1/1/0/0 -> not acknowledged
+   rd=dropped records: 0; receiver enumerations 1
+== R0572 c2b, H (no USB, no input) (r0572_c2b_h_wb13.log): 54815 lines, 109 status lines, cut last line: yes (45 chars)
+   TORN 109 of 109 (no kb/pt/pd snapshot: not a USB image, the rule does not apply)
+   DRAIN idle: the drain after the status line at log line 637 printed nothing (the next status line, line 1138, follows it): the ring was empty after the last record (line 0)
+   pair rules on the true interval (ratio=): judged 0, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   rd=dropped records: 0; receiver enumerations 0
+   ORACLE row on the real .cmp.out (r0572_c2b_h_wb13.cmp.out): EXIT 0, pass_n 27280, BF (27280, 1) -> ('INVALID', 'ORACLE-COVERAGE')
+      PASS over 27280 fields, but the coverage of DS-5.13 is not met: no user-kind [BI] line in the record (he typed, moved or pressed nothing that the record holds)
+== R0565 c2, H (no input) (r0565_c2_h_wb13.log): 21623 lines, 42 status lines, cut last line: yes (59 chars)
+   TORN 42 of 42 (no kb/pt/pd snapshot: not a USB image, the rule does not apply)
+   DRAIN idle: the drain after the status line at log line 632 printed nothing (the next status line, line 1133, follows it): the ring was empty after the last record (line 0)
+   pair rules on the true interval (ratio=): judged 0, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   rd=dropped records: 0; receiver enumerations 0
+   ORACLE row on the real .cmp.out (r0565_c2_h_wb13.cmp.out): EXIT 0, pass_n 10720, BF (10720, 1) -> ('INVALID', 'ORACLE-COVERAGE')
+      PASS over 10720 fields, but the coverage of DS-5.13 is not met: no user-kind [BI] line in the record (he typed, moved or pressed nothing that the record holds)
+== Spooky Town S2, cores hash image, the Pico's mouse (spooky_h.log): 103231 lines, 87 status lines, cut last line: yes (11 chars)
+   TORN 87 of 87 (no kb/pt/pd snapshot: not a USB image, the rule does not apply)
+   DRAIN idle: the drain after the status line at log line 1181 printed nothing (the next status line, line 2317, follows it): the ring was empty after the last record (line 0
+   pair rules on the true interval (ratio=): judged 0, not judged 0; identity violations: ['I5', 'IP4']
+   STATUS-GAP 0 STATUS-RATIO 0
+   rd=dropped records: 0; receiver enumerations 0
+   RECORD [BI] 59051 lines: {'mouse btn 0': 58577, 'pad status 1': 470, 'joy sw 0': 4}; user-kind 0; mount first occurrences key status 1 None, pad status 3 None, pad status 1 4; first mouse btn at field 0
+   ORACLE row on the real .cmp.out (s2_board_compare.out): EXIT 0, pass_n 17612, BF (17612, 0) -> ('INVALID', 'ORACLE-COVERAGE')
+      PASS over 17612 fields, but the coverage of DS-5.13 is not met: no user-kind [BI] line in the record (he typed, moved or pressed nothing that the record holds)
+== R0564 c3, H with typed keys through the UART (r0564_c3_h_wb13.log): 25421 lines, 50 status lines, cut last line: yes (68 chars)
+   TORN 50 of 50 (no kb/pt/pd snapshot: not a USB image, the rule does not apply)
+   DRAIN idle: the drain after the status line at log line 561 printed nothing (the next status line, line 1062, follows it): the ring was empty after the last record (line 0)
+   pair rules on the true interval (ratio=): judged 0, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   rd=dropped records: 0; receiver enumerations 0
+   RECORD [BI] 190 lines: {'USER:key': 190}; user-kind 190; mount first occurrences key status 1 None, pad status 3 None, pad status 1 None; first mouse btn at field None
+== R0572 boot 4 (H with DF1; the c2 capture's second part, cut at its banner in the scratch directory): R0572's boot-4 form as read_s3.py calls it: ('PASS', '', '')
+== R0572 boot 4, H with DF1 (no input) (r0572_c2_part2.log): 67635 lines, 134 status lines, cut last line: yes (77 chars)
+   TORN 134 of 134 (no kb/pt/pd snapshot: not a USB image, the rule does not apply)
+   DRAIN idle: the drain after the status line at log line 636 printed nothing (the next status line, line 1137, follows it): the ring was empty after the last record (line 0)
+   pair rules on the true interval (ratio=): judged 0, not judged 0; identity violations: none
+   STATUS-GAP 0 STATUS-RATIO 0
+   rd=dropped records: 0; receiver enumerations 0
+== read_s3.read_boot(r0572_c2b_h_wb13.log, boot 2): INVALID WRONG-IMAGE (the banner names 'r0572-h', the sheet 'r0577-h')
+== read_s3.read_boot(r0576_s4_f.log, boot 1): INVALID WRONG-IMAGE (the banner names 'r0576-f', the sheet 'r0577-f')
+== r0573_s3a_f.log (R0573 S3a, Caps Lock typed): the last led=6/6/0/0 -> decision D2 acknowledged
+== r0573_s3a_f2.log (R0573 S3a, Caps Lock typed): the last led=5/5/0/0 -> decision D2 acknowledged
