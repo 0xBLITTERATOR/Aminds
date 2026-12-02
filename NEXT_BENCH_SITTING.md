@@ -1,10 +1,23 @@
-# Cosa serve da Francesco — 2026-12-01: nessuna seduta in attesa; R0576 (gli altri joystick USB) è CONGELATA
+# Cosa serve da Francesco — 2026-12-02: la seduta S3 di R0577 (P6, l'immagine di serie passa all'USB), DUE AVVII
 
-R0576 (gli altri joystick USB standard) è congelata e unita a `main` (la tua risposta: "a: congela e unisci (Recommended)"): la seduta S4 è PASS. **L'immagine di serie NON cambia: resta `kernel8-r0575-shipped.img`** (tastiera, mouse e joystick USB stanno dietro le loro opzioni, spente, fino a P6); il **rientro** resta `kernel8-r0572-shipped/`. Restano aperti, per una tua decisione alla chiusura della milestone, R-USB-PAD-REAL (nessun pad diverso dal Competition Pro provato sulla scheda) e R-USB-PAD-IDENT.
+R0577 (P6, l'ultima fase della milestone USB) è ratificata e il Gate 3 sul PC è finito: verify su clone pulito VERIFY_EXIT=0 (36.201 [PASS]); l'immagine RP2040 è identica byte per byte a `kernel8-r0575-shipped.img`; il lettore `read_s3.py` è passato da due riletture cieche. **Tocca alla scheda: una visita, due avvii.** L'immagine di serie cambia SOLO al congelamento di P6; fino ad allora resta `kernel8-r0575-shipped.img`, il rientro `kernel8-r0572-shipped/`.
 
-**Il prossimo passo è P6: l'immagine di serie passa all'USB.** Non serve niente dalla scheda adesso; la sessione ti farà le domande di P6 quando arriva il momento.
+**Il foglio completo** è `releases/R0577_USB_Default_Switch/docs/gate3/run_sheet.txt`, sul ramo `r0577-gate0` (worktree `/home/francesco/aminds-build/r0577-gate0-wt`). Le cartelle sono in `/home/francesco/aminds-target-images/`: `kernel8-r0577-f/` (avvio 1, `kernel8-r0577-f.img` sha256 `9fb6c822…`) e `kernel8-r0577-h/` (avvio 2, l'Oracolo, `kernel8-r0577-h.img` sha256 `79b54324…`); `sha256sum -c SHA256SUMS` dentro ciascuna dà 2 OK.
+
+**Sulla scheda** (`/aminds/disks`): `Wb13_1.adf` = una COPIA di `spooky_town_fixed.adf`; il tuo Workbench rinominato `Wb13_mio.adf`; `Wb13_Shell_R0573.adf`; `Bubble Bobble.adf`; `ARKANOID.ADF`; `prova_r0572.adf`. `/aminds/drives.txt` con due righe: `external 1` e `df1 ARKANOID.ADF`. Prese come a S4 (in basso BLU libera); i tre dispositivi collegati PRIMA di dare corrente; la cattura parte PRIMA di dare corrente.
+
+| # | kernel (cartella) | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0577-f/` | `r0577_s3_f.log` | a demo ALMENO 30 s senza toccare (guarda l'orologio); b F12, F2, F1, la Shell + Ctrl-Amiga-Amiga; c cinque righe, Caps Lock; d F12, F2, `prova_r0572.adf`, `dir df1:`; e F12, F1, `Wb13_mio.adf` + Ctrl-Amiga-Amiga, il mouse; f F12, F1, Bubble Bobble + Ctrl-Amiga-Amiga, un minuto di gioco; g direzione tenuta, stacca il Competition Pro, ricollegalo in basso BLU; h **ALMENO DUE MINUTI senza toccare niente**, poi spegni. Sedici risposte sì/no (q1-q16) |
+| 2 | `kernel8-r0577-h/` | `r0577_s3_h.log` | NIENTE F12, NIENTE Ctrl-Amiga-Amiga. a alla Shell ALMENO UN MINUTO senza toccare niente (se urti il tavolo, non fermarti); b cinque righe, Caps Lock; c il mouse, un clic sinistro e uno destro; d il joystick quattro direzioni, fuoco tre volte; e **ALMENO DUE MINUTI senza toccare niente**, poi spegni. Otto risposte sì/no (h1-h8) |
+
+Dopo la seduta: i due log in `logs/` con questi nomi, le tue 24 risposte, e una copia di `Wb13_Shell_R0573.adf` e `ARKANOID.ADF` presi dalla scheda in `/home/francesco/Amiga_Floppy/r0577/` (la cartella c'è già, vuota). Leggo io con `read_s3.py`.
 
 *Le sezioni qui sotto sono la storia delle sedute passate.*
+
+## (storia) R0576 — congelata il 2026-12-01
+
+R0576 (gli altri joystick USB standard) è congelata e unita a `main` (la tua risposta: "a: congela e unisci (Recommended)"): la seduta S4 è PASS. Restano aperti, per una tua decisione alla chiusura della milestone, R-USB-PAD-REAL e R-USB-PAD-IDENT.
 
 ## (storia) R0576 S4 — gli altri joystick USB, UN SOLO AVVIO con il Competition Pro — FATTA il 2026-12-01, PASS, congelata
 
