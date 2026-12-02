@@ -39,3 +39,6 @@ come R-MACH-SHELLFLOOD a R0573. Nessuna riga di rischio nuova (R-XD-GAMEHANG non
 Applicata: run_sheet.txt, il gioco del passo f e il --game-disk del blocco COME LEGGO diventano XENON.ADF (tre righe); nient'altro cambia (la stessa immagine kernel8-r0577-f,
 gli stessi passi e le stesse domande q1-q16 parola per parola; read_s3.py prende il nome dal suo argomento --game-disk, nessuna modifica del codice). L'avvio 1 si ripete intero
 (DS-10.7, la prima ripetizione), poi l'avvio 2 nella stessa visita. Nel foglio "il personaggio" delle domande q14-q16 e' la navicella di XENON.
+
+2026-12-02, his message, as received: "continua".
+The repeated boot 1 is captured as `logs/r0577_s3_f2.log`, not over `r0577_s3_f.log`: the first boot's log (sha256 d79cc85d…a3, read in reading_s3_f_first.txt) is kept as it is (R0572's lesson: a repeat never overwrites a capture). The reader takes the path from --f, so nothing else changes. Boot 2 keeps `r0577_s3_h.log`.
