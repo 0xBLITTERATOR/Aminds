@@ -79,3 +79,41 @@ r0576_s4_f.log               status lines  332; before the first 'menu opened': 
 ```
 
   The two sittings whose step a said "una trentina di secondi" are r0574_s3b_f (9) and r0576_s4_f (14); the others had other sheets.
+
+---
+
+# The narrow re-review s3b (2026-12-02)
+
+Review: `docs/gate3/blind_review_s3b.md` (Opus, blind, narrow; committed as written, `a4f36183`): PASS WITH CONDITIONS, one MAJOR, one MINOR, three NITs. Each of the fourteen findings above is confirmed fixed with the first reviewer's probes. The rule for (3) is the coordinator's dated note 19.5 on the spec (`b65acb69`).
+
+| commit | what |
+|---|---|
+| `a4f36183` | the re-review, alone, as written |
+| `07e9b478` | THE TESTS FIRST (the reviewer's probes `s3r2/p1.py`, `p2.py`, `p4.py` as inputs): on the reader before its fixes 293 injections, 13 WRONG (`docs/gate3/base_fail/blind_review_s3b_reader_before.txt`) |
+| `b9cc10dd` | THE FIXES: `read_s3.py` (D17, D12 by shape, D13b), the run sheet's exceptions, `s3_injections.txt` regenerated |
+| (next) | this section and `gate3_record.txt` |
+
+| # | finding | disposition | spec clause | test (first WRONG on the old reader) |
+|---|---|---|---|---|
+| MAJOR-1 | Under two minutes, R0574's own FAIL rows were never computed (its `read_boot` returns BOOT-NOT-COMPLETED first, `read_s3b.py:450`), so a broken board read INVALID. | FIXED: decision D17. `read_s3b.py` is not edited (DS-11.3). On read_s3's private instance, and only while it calls R0574's `read_boot` for boot 1, `parse_status` returns the last status line's T as an int whose `< 120` is False. Its value, its arithmetic and every other comparison are unchanged, and that is the only `< 120` in `read_s3b.py`. So every R0574 row is computed on a short boot 1. BOOT-NOT-COMPLETED stays read_s3's own, and its holds are by shape only (D12, next rows). R0574's other FAILs come first: STACK, IP4, ORPHAN, and rule L, so a rule-L window below -5,000 us on a short log is FAIL RULE-L. Shapes held as "the early end's": MENU-NOT-OPENED and NO-REPORT when the log holds no F12 at all; R0574's PTR-NO-REPORT until step f begins; PAD-NO-CHANGE until step g. "RULE-L NOT COMPUTED" stays only as a safety net. | note 19.5 (3), DS-10.7 | S3B-MAJOR-1 rows (p1 S1stk, S2drop, S3gaps, S4orph; the healthy short logs), and the A3b row re-declared FAIL RULE-L |
+| MINOR-1 | The short-log LED-NOT-ACK hold was by name. | FIXED: it uses the step-c skip predicate (led_ok 1, no stall, no failure: "the Caps Lock requests never reached"). A failed request, a stall, or the mount's own request never acknowledged stays FAIL. | note 19.5 (3) | S3B-MINOR-1 rows (p2 ledfail, led0, ledstall; led1ok held) |
+| NIT-1 | The sheet's "UNICA ECCEZIONE" was stale. | FIXED: "LE ECCEZIONI" lists, in plain Italian, LOG-NOT-DRAINED, RECV-DROPPED, the log under two minutes, step g with no trace, and a step he says he skipped, each "solo per i FAIL che quel motivo crea". The COME LEGGO block did not change, so its proof stands (`come_leggo_proof.txt`, block sha256 5322ad7e...). | - | SHEET row |
+| NIT-2 | The menu holds did not look at whether the log runs past the step. | FIXED. MENU-NO-CHOICE is held only when, after the last request, there is no `menu opened` (the log ended before the next step), or one followed by fewer than two status lines (it ended within that step). MENU-REFUSED for the last request's swap is held only when no `menu opened` and fewer than two status lines follow that request. | note 19.5 (3) ("before (or within) that step") | S3B-NIT-2 rows (p4 M1, M2) |
+| NIT-3 (a) | "FAIL at field K: the host run skipped a script event as late" | LEFT placed by field (PERTURBED / AFTER-INPUT): decision D13b. It is not a shortfall of the host run. The replay's machine passed the event's frame before applying it (`tools/refexport/refexport.c:576`, `E <frame> - - SKIPPED-late`), so host and board disagree about where the event lands. That is a differing placement, which DS-5.13 reads by field, not "the host run has only m F lines". | DS-5.13; note 19.5 (4) names only the shortfall | S3B-NIT-3 row (passes on both readers by design) |
+| NIT-3 (b) | D10 and a UART interleave merged into a DF0 swap line | LEFT as is; recorded in `gate3_record.txt` (G3-9) as a Gate 4 reading point. A swap line merged with another line on the UART would read FAIL MENU-REFUSED. At Gate 4 such a FAIL is read first against the raw log. | - | - |
+
+## Departures from the coordinator's message (s3b)
+
+1. **D17 is for boot 1 only**, as the message scoped it ("in a boot-1 log under two minutes"). A boot 2 under two minutes keeps R0574's short return, so its R0574 rows are not computed. read_s3's and read_s4's own rows on boot 2 (the Oracle, MOUNT-RECORD, TORN, KB-RING, the IPX identities) are computed and stand. Extending D17 to boot 2 would need boot-2 shapes for PAD-NO-CHANGE and NO-REPORT (phase J not reached). That was not asked.
+2. **D12 holds two R0574 rows the message does not name**: MENU-NOT-OPENED and NO-REPORT when the log holds no F12 at all, and PTR-NO-REPORT and PAD-NO-CHANGE for the steps not reached (e, f/g). Without them, D17 would turn a healthy short log into a FAIL: those rows are created only by the early end. This is the instruction's "only the FAILs the early end itself creates are held".
+
+## The re-runs after the s3b fixes
+
+Not the full verify. On the fixes' commit (read_s3.py sha256 04cd79f5f2212ce746ec12d86ea1dd9f632940b32f3471f6030520fde08f9473, inject_s3.py 7c784726...):
+- `read_s3.py --selftest`: 293 injections, 293 as declared, exit 0.
+- `inject_s3.py --table`: 293 of 293, exit 0. Every earlier row is unchanged except the A3b row, re-declared FAIL RULE-L (note 19.5 (3)). 14 rows were added (`docs/gate3/s3_injections.txt`).
+- R0576's injections through the reader: 48 / 41 / 0. R0574's: 106 / 62 / 0. Both unchanged.
+- T-QTEXT: PASS, 24 sentences.
+- `ctest -R r0577_reader` (verify's T-READ3 step alone): 3 of 3 passed.
+- The real-log harness (in place): identical to its earlier runs. The reviewer's `real1.py` on r0576_s4_f: RULE-L 14 windows, 0 violated; FAIL MENU-NO-CHOICE (information), unchanged.
+- The COME LEGGO block did not change; its proof stands.
