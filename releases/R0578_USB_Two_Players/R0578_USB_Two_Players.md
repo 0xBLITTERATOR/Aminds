@@ -1,5 +1,7 @@
 # R0578 - Two USB joysticks as two players (R-USB-TWOPLAYER)
 
+**Status (2026-12-03): Gate 3 DONE on the host (Opus 5.5), not frozen.** Tests first with their base runs (`docs/gate3/base_fail/`), the code behind `AMINDS_USB_PAD2` (ON by default), the six ADR amendments placed as RATIFIED 2026-12-03; T-ID: the RP2040 image == `kernel8-r0575-shipped.img` (854bb47b...), the default with PAD2 off == `kernel8-r0577-shipped.img` (9fb6c822...), every other image cmp-checked, the host identical by the R0541 method and by the exporter's output; R0578's mutants 55 of 55 killed; the existing runners of R0574-R0577 re-run (no new survivor); the image `kernel8-r0578-f` delivered (3c5fccc2...); the reader `read_s5.py` pinned to it; the Italian run sheet `docs/gate3/run_sheet.txt`. Record: `docs/gate3_record.txt` (with the verify on a clean clone). **One open point for him before the sitting (G3-Q):** q7/q8 ask about the pointer while step d is in the game; the run sheet is marked not to be run until he answers. Gate 4 (the sitting S5) is his alone; Gate 5 is a separate step. The status that stood before follows.
+
 **Status (2026-12-03): RATIFIED by Francesco, "a: ratifico (Recommended)"** (`docs/gate2/risposte.md`, question `docs/gate2/domanda_ratifica.md`, its fresh check `docs/gate2/question_check_ratifica_fresh.txt`): specification revision 4, ADR-0034 A3, ADR-0093 A3, ADR-0090 A7, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2 (draft 4), decisions N1-N8. Gate 2: round 1 FAIL, round 2 PASS WITH CHANGES, narrow re-read PASS WITH CHANGES (`docs/gate2/round2_reread.txt`), applied in `docs/gate2/revision4_record.txt`. **Gate 3 next, on Opus.** The status that stood before follows.
 
 **Status (2026-12-03): Gate 1 reworked, Gate 2 round 2 answered (revision 3; his third-pad answer "a: prende subito il posto (Recommended)" recorded).** Round 2 (Opus, `docs/gate2/round2_review.txt`: PASS WITH CHANGES, 1 MAJOR, 7 MINOR, 4 NOTE) is answered in `docs/gate2/revision3_record.txt`; a fresh agent re-reads the MAJOR's clauses before his ratification. Revision 2's status follows. Gate 0 is closed with his five answers (D1 a, D2 a, D3 a, D4 b, D5 b: `docs/gate0/risposte.md`). Gate 1 wrote the specification (`specs/usb_two_players.txt`, revision 1), six ADR amendment drafts and the S5 sitting plan (`docs/gate1/`). The blind Gate 2 round 1 (Opus, `docs/gate2/round1_review.txt`) returned FAIL (1 BLOCKING, 5 MAJOR, 11 MINOR, 3 NOTE; no redesign); revision 2 of the specification and drafts answers every finding (`docs/gate2/revision2_record.txt`).
@@ -35,9 +37,9 @@ It comes from R0576 Gate 0 Domanda 3: "a: un giocatore ora, due giocatori in una
 |---|---|---|
 | 0 | facts, dependency analysis, model decision, questions | DONE 2026-12-03; his answers D1 a, D2 a, D3 a, D4 b, D5 b received |
 | 1 | specification: the wire's spelling, where the player is decided, the model's per-port owner, the exact regions, tests first, the sitting plan | DONE 2026-12-03 (`specs/usb_two_players.txt` rev 1, `docs/gate1/`, `docs/gate1/gate1_record.txt`); no question open |
-| 2 | blind architecture review (Opus) of the specification and the ADR amendments; his ratification | not started |
-| 3 | tests and implementation (Opus); the host verify; mutants; T-ID | not started |
-| 4 | the sitting S5 on the board (his alone); never attempted or simulated by Claude | not started |
+| 2 | blind architecture review (Opus) of the specification and the ADR amendments; his ratification | DONE 2026-12-03, RATIFIED ("a: ratifico (Recommended)"; `docs/gate2/`) *(Gate 3, 2026-12-03: this row said "not started" after the ratification. Fixed, not worked around.)* |
+| 3 | tests and implementation (Opus); the host verify; mutants; T-ID | DONE 2026-12-03 on the host (`docs/gate3_record.txt`); open point G3-Q for him before the sitting |
+| 4 | the sitting S5 on the board (his alone); never attempted or simulated by Claude | not started; the image `kernel8-r0578-f` delivered, the run sheet `docs/gate3/run_sheet.txt` (after G3-Q) |
 | 5 | freeze | not started |
 
 ## Standing constraints carried (CLAUDE.md, the milestone state)
