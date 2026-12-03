@@ -671,6 +671,7 @@ NEW: R-XD-ICONCODE (the light's six glyphs at 0x01-0x06; a name byte below 0x20 
 or a font change); R-XD-TABMARK (the "(in DFk)" mark compares indexes, the refusal compares identities; trigger: a mark that disagrees with a
 refusal, e.g. a FOREIGN DF0); R-XD-ICONDRAW (the drawing is a model's, certified only by what was opened; his eye is the last step; trigger: his
 report, or font_compare.py).
+(R-XD-ICONDRAW: CLOSED 2026-12-03 at the closure of External Drives (his "a: applica (Recommended)"): the row says "his eye is the last step" and that step was taken (R0572 `docs/gate4_record.txt:85`: "l'icona va bene -> si", on his screen at boot 3). The text above is left as it was written.)
 
 ======================================================================
 17. GAPS (unsourced, stated) AND WHAT IS NOT DONE

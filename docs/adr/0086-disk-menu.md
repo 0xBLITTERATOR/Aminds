@@ -1104,6 +1104,8 @@ sitting (docs/gate1/sitting_plan.txt) is boots 1, 2, 4, 3 (spec 15).
 R-XD-ICONCODE, R-XD-TABMARK, R-XD-ICONDRAW (spec 16). Closes: R-XD-MENUXD, R-XD-NOREQ, R-XD-CFGOFF, R-XD-HOTLOOP, R-XD-BSS, R-XD-BOOTORDER's board half (spec 16). Reads: R-XD-HOTPLUG, R-0070-SWAP,
 R-XD-BOOTTIME, R-DM-PROBE-L, R-DM-CUTSAME. Declared: R-XD-LIGHT, R-XD-BLINK. Open by his choice: R-XD-PERSIST. Analysed: R-XD-USBXD.
 
+> *(2026-12-03, closure of External Drives: R-XD-ICONDRAW: CLOSED 2026-12-03 at the closure of External Drives (his "a: applica (Recommended)"): the row says "his eye is the last step" and that step was taken (R0572 `docs/gate4_record.txt:85`: "l'icona va bene -> si", on his screen at boot 3). R-XD-ICONCODE and R-XD-TABMARK are re-homed to SIMD Paths' register, open. The text above is left as it was written.)*
+
 ### A3 Questions for Francesco
 
 His D1-D7 are answered (docs/gate0/risposte.md, "a ... (Recommended)" x7). The ratification question and the session's choices (A3-i...) with what changes if he refuses each are on docs/gate1/ratifica.txt.
