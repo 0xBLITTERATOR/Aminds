@@ -135,7 +135,11 @@ else echo "  [FAIL] L6P R0568-6 is not silent with the pointing option (rc $(cat
 # ---- R0576's rows (ADR-0090 A5, ADR-0093 A2, RATIFIED by Francesco 2026-11-30; spec usb_other_pads.md OP-3.2, OP-3.4, OP-3.5; AMENDED BY NAME at R0576's Gate 3, 2026-12-01: "18 of 18" in all): T3 the pad
 #   configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures, its log carries "R0576 usb pad: ON" and its banner reads ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk='; I9 R0576-1 (USB_PAD without
 #   USB_PTR) fires with its own message, named fix included; L6D R0568-6 is SILENT with USB_PAD too (OP-3.5's second changed image: the pad candidate with the core-0 probe).
-cfg t3 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
+# [AMENDED BY NAME at R0578's Gate 3, 2026-12-03 (ADR-0090 Amendment A7, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; specs/usb_two_players.txt revision 4, TP-3.1-3.4): the option
+#  AMINDS_USB_PAD2 takes a computed default (S and the effective AMINDS_USB_PAD), so T3's configuration now computes it ON and its banner gains ' usb-pad2=on'; T3 types -DAMINDS_USB_PAD2=OFF so the row
+#  keeps its meaning (R0576's pad configuration) and its banner reads as before, as R0577 re-spelled T0-T3. Found by R0578's first clean-clone verify (VERIFY_EXIT=2 at this row), not in the spec's
+#  list of amended checks. Every other row is unchanged.]
+cfg t3 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON -DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_PAD2=OFF   # [R0577, 2026-12-01: re-spelled; R0578, 2026-12-03: PAD2 typed OFF]
 if [ "$(cat "${X}/t3.rc")" = 0 ] && grep -qF "R0576 usb pad: ON" "${X}/t3.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf\]" "${X}/t3.log"; then
     echo "  [PASS] T3 the pad configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures (R0576 usb pad: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T3 the pad configuration does not configure as required ($(first_err "${X}/t3.log"))"; FAIL=1; fi

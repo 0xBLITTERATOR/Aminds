@@ -26,7 +26,7 @@ porta letti come li leggerebbe l'Amiga). Due joystick veri su due prese restano 
 
 IL PC HA GIA' DECISO, senza la scheda (docs/gate3_record.txt): che con l'opzione dei due giocatori spenta l'immagine e' IDENTICA byte per byte a kernel8-r0577-shipped.img (quella di serie oggi,
 sha256 9fb6c822...), e l'immagine RP2040 a kernel8-r0575-shipped.img (854bb47b...); che ogni altra immagine non e' cambiata; il giocatore 2, il mouse che passa al secondo joystick e torna, lo stacco
-e il riattacco di ogni dispositivo in ogni ordine (T-ASSIGN, T-E2E); il lettore su ogni guasto previsto (iniettato sul PC: docs/gate3/s5_injections.txt).
+e il riattacco dei dispositivi nei casi della tabella della specifica (sezione 9; T-ASSIGN, T-E2E); il lettore su ogni guasto previsto (iniettato sul PC: docs/gate3/s5_injections.txt).
 ALLA SCHEDA RESTANO SOLO: il codice nuovo nell'immagine vera con i dispositivi veri (un joystick), il ricevitore vero, la regola L.
 
 PRIMA DI ACCENDERE (tutto OBBLIGATORIO):
