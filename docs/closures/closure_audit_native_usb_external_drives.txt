@@ -1,0 +1,288 @@
+CLOSURE AUDIT: Native USB Input (Roadmap v2.3 section 9B) and External Drives (Roadmap v2.4 section 9B), 2026-12-03
+====================================================================================================================
+
+Prepared on branch closure-usb-xd (worktree /home/francesco/aminds-build/closure-usb-xd-wt) from main 5af848a1. Nothing is applied: no state file, CLAUDE.md or Roadmap text is
+edited by this commit. The application happens only after his answer to docs/closures/closure_question_draft.txt. Written as .txt (the session writes no .md).
+Precedent followed: the Disk Menu closure, commit d87bc84f (DISK_MENU_MILESTONE_STATE.md top, the "closure audit, applied" paragraph; SIMD_PATHS_MILESTONE_STATE.md's block
+"Re-homed from Disk Menu at its closure"). Paths are relative to the repository root unless they start with "releases/". "State file :N" is a line of the file on main 5af848a1.
+
+1. HIS WORDS, VERBATIM
+----------------------
+
+  The proposal put to him (2026-12-03, in Italian, as the coordinator quoted it):
+    "1. Chiudere formalmente le due milestone finite: USB nativo e Drive esterni ... Mi basta un "ok" per chiudere le due milestone e aprire il gioco a due."
+  His reply, verbatim:
+    "Ok"
+  That is the first of the two answers of the precedent (Disk Menu: "a: chiudi (Recommended)"). The second ("a: applica (Recommended)" to the audit) is still owed: this document
+  is the audit that second question approves.
+
+  Words of his that this audit relies on (verbatim, as recorded in the freeze records):
+    - R-USB-PAD-REAL, at R0577's freeze, 2026-12-02 (releases/R0577_USB_Default_Switch/docs/gate5_freeze.txt:17 and :85), to "Joystick di altre marche: la prova sul PC basta per chiudere
+      la milestone USB? (Sulla scheda e' stato provato solo il Competition Pro.)": "a: basta, resta annotato (Recommended)".
+    - R-USB-PAD-IDENT, same place, to "Il rischio che un joystick sconosciuto cambi identita' quando gli si chiede il descrittore ...: come lo teniamo?": "a: resta annotato (Recommended)".
+    - R-USB-RP2040-OUT, 2026-11-28: "no lascerei sempre l'imput RP2040 sino a quando possibile" (state file NATIVE_USB_INPUT_MILESTONE_STATE.md:105).
+    - R0577 Gate 0 (releases/R0577_USB_Default_Switch/docs/gate0/risposte.md): D1 "a: solo due avvii (Recommended)" (core 0's drain cost stays read on R0573's and R0574's images),
+      D3 "b: lascio la riga aperta" (R-USB-PTR-UNPLUG-BOARD), D4 "a: la lascio registrata com'e' (Recommended)" (R-MMU-LOWPERI), D5 "a: decido alla chiusura (Recommended)".
+    - R0577's freeze, same record :16: "a: congela e unisci (Recommended)".
+    - External Drives: R0572's freeze, 2026-11-28 "a: congela e unisci (Recommended)" (releases/R0572_External_Drives_Menu/docs/gate5_freeze.txt section 1); R0575's freeze 2026-11-30 the same.
+
+2. NATIVE USB INPUT
+-------------------
+
+2.1 Where it stands. All six phases are FROZEN and merged to main: P1 R0566 (2026-11-23), P2 R0567 (2026-11-24), P3 R0568 (2026-11-25), P4 R0573 (2026-11-29), P5 R0574 (2026-12-01),
+    P5b R0576 (2026-12-01), P6 R0577 (2026-12-02). (The ledger of NATIVE_USB_INPUT_MILESTONE_STATE.md:73-79 counts P1-P6 with P5b between: seven releases, six phases.)
+    The shipped image is kernel8-r0577-shipped.img, sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf; the RP2040 image is kernel8-r0575-shipped.img
+    (854bb47b...). The state file itself says (:15): "The milestone's closure (and what to do with this file) is the coordinator's decision".
+
+2.2 The acceptance, clause by clause (Aminds_Strategic_Roadmap_v2.4.md:439-446, "Read at S3 on the image P6 ships, with USB the input and the RP2040 not used"; the release's own
+    item-by-item map is releases/R0577_USB_Default_Switch/specs/usb_default_switch.md:690-691, AT-7).
+
+  C1  "in Workbench 1.3, the keyboard types, Caps Lock locks and its LED follows, the reset combo resets, F12 opens the disk menu and a swap is made from it"
+      MET. S3 boot 1 on the shipped bytes (image 9fb6c822..., releases/R0577_USB_Default_Switch/docs/gate5_freeze.txt:33-36; docs/gate4/boot1_combined.md): PASS under his rule "b: valgono
+      i due log insieme" (the reader's own line reads INVALID on each log alone, the PASS is the record's, deviation 2 at :105 of that file); his q1-q12 SI, the repeated boot "tutte e 15 SI
+      tranne 9 che non ho testato" (:12-13). Keyboard alone: R0573's S3a, PASS on both boots (releases/R0573_USB_Keyboard/docs/gate5_freeze.txt:11; LED: his "il LED segue", led=5/5, state
+      file :109).
+  C2  "the mouse moves the pointer and clicks"
+      MET. R0574's S3b, BOOT 1 PASS, BOOT 2 PASS, his answers 1-7 and 9-12 SI (releases/R0574_USB_Mouse_Joystick/docs/gate5_freeze.txt:10, :32); again on the shipped image at S3 boot 1.
+  C3  "a joystick moves and fires in a title that reads it (R-DM-JOY's trigger, Pang among R0565's games)"
+      MET. S3 boot 1 with XENON on the shipped image (gate5_freeze.txt:11-14, :37); R0574's S3b with the Competition Pro (HP1-HP5, HP7, HP9 CONFIRMED, :32); R-DM-JOY already CLOSED
+      2026-11-22 by R0565 (SIMD_PATHS_MILESTONE_STATE.md:309). One thing to know, not a defect: Bubble Bobble did not start with an external drive attached, which he verified is the real
+      A500's behaviour ("un bug presente anche su A500 reale", gate5_freeze.txt:11, and :89 "Bubble Bobble not starting ... no row opened"); the title was changed to XENON by his "ok usa XENON".
+  C4  "unplugging a device releases its keys"
+      PARTIALLY MET, and this is the one clause the board did not read in full. Keyboard: R0573's two records. Joystick: the Competition Pro unplugged at S3 boot 1 (spec AT-7, :690).
+      Mouse: NOT unplugged on the board (his step 8 "N/A" at S3b, releases/R0574_USB_Mouse_Joystick/docs/gate5_freeze.txt:10, :53, :68; again at S3, "his D3 b", gate5_freeze.txt:87 of
+      R0577); the converter part is proved on the PC (T-PTR). He accepted this twice ("b: accetto senza"; "b: lascio la riga aperta"); the row R-USB-PTR-UNPLUG-BOARD (state file :107)
+      carries it and is re-homed below, not closed.
+  C5  "the board Oracle PASSES on Workbench 1.3's board-hash form with typed input, the [BI] record replayed on the host"
+      MET. S3 boot 2 (image kernel8-r0577-h, USB host): the Oracle PASS over 15,962 fields, EXIT 0, his h1-h8 "SI" (gate5_freeze.txt:30-32). It ran on a research image, not on the shipped
+      bytes (deviation 3, :106 of that file): it proves the Oracle with the USB keyboard, mouse and joystick; what ships is boot 1's image.
+  C6  "rule L holds on Spooky Town with USB on and a keyboard and a mouse attached"
+      MET. S3 boot 1: 11 and 14 windows to the menu's opening, 0 violated (gate5_freeze.txt:35); the pair (USB with the drives) is the shipped image. Earlier: R0573 20 windows (state file :109),
+      R0574 9 windows (R0574 gate5_freeze.txt:33), R0576 14 windows (R0576 gate5_freeze.txt:38).
+  C7  "core 0's drain cost is measured by the core-0 probe"
+      MET AS INFORMATION, by his choice. Measured on R0573's and R0574's images: 4,341 cycles a line (keyboard) and 2,517.3 (mouse and joystick) against the UART's 3,091.05
+      (releases/R0577_USB_Default_Switch/docs/gate0_research.md:104; R0574 gate5_freeze.txt:33). Not re-measured on the pair: his D1 "a: solo due avvii" (Gate 0 risposte.md). The numbers are
+      information, never a criterion (the same line).
+  C8  "the RP2040 image still builds from the moved units, the rollback (Q5 a)"
+      MET. T-RP: the RP2040 image (name r0575-f) is cmp-identical to kernel8-r0575-shipped.img, 993,420 B, 854bb47b... (releases/R0577_USB_Default_Switch/docs/gate3_record.txt:53-55, :98;
+      AT-2 holds); the folder is delivered unchanged (gate5_freeze.txt:77). Rollback order kernel8-r0575-shipped, then kernel8-r0572-shipped.
+  C9  "until P6, the default images are byte-identical to the images before the milestone (U8)"
+      MET until P6, then ENDED by design and re-pinned (spec AT-7 :691, AT-3). Identity records: R0573 gate5_freeze.txt:17-18; R0574 gate5_freeze.txt:48; R0576's "default images
+      byte-identical with AMINDS_USB_PAD off" (CLAUDE.md item 1). At P6 the shipped image switched: the new identity is R0577's T-ID.
+  Roadmap N4 a ("the acceptance requires the joystick too") met by C3; the standing premise "every standard USB HID joystick" (R-USB-OTHERPAD) met on the PC and by his "a: basta, resta annotato".
+  Verdict: all clauses MET except C4, met without the mouse's board unplug (his two explicit acceptances) and C7, met as information on R0573's and R0574's images (his D1 a).
+
+2.3 The register, row by row. The unit of the count is the OPEN row: a row whose own text, read today, is not marked CLOSED. Rows already marked CLOSED need no action and are listed
+    once at the end of each group. Four groups, because the milestone's register lives in four places:
+      A  the register table of NATIVE_USB_INPUT_MILESTONE_STATE.md (:87-108, 22 rows);
+      B  the identifiers inside that file's two bundle rows (:109 R0573's rows at its freeze, :110 R0577's rows at its freeze), not already in A;
+      C  rows named in the freeze records and specs as standing, which the state file never entered as rows (R0574's spec section 17, R0576's spec section 19);
+      D  ADR-0090's own Register (docs/adr/0090-native-usb-host-stack.md:1204-1217, :2290-2293, :1709), rows the state file never carried.
+    Groups C and D are an addition to the precedent (Disk Menu's register was the state file's table alone). They are separable: without them the re-homed count is 37 (section 4).
+
+  Group A (22 rows in the table)
+  ------------------------------
+  Already marked CLOSED in their own text, no action (3): R-USB-NATIVE (:97, closed into the milestone 2026-11-22), R-USB-SRC (:98, closed at R0566's Gate 2), R-MACH-SHELLFLOOD (:106,
+  closed 2026-11-30 by his test, "il comportamento e' in linea con l'A500").
+  Open rows (19): proposed CLOSED 2, RE-HOMED 17.
+
+  | ID | proposal | evidence, or the owner and trigger (unchanged) |
+  | R-USB-OTHERPAD (:87) | CLOSED | "closed as far as his D1 b allows" (R0576 freeze :77); the row's own condition ("the milestone closes only with every standard USB HID joystick driven") is read through his "a: basta, resta annotato (Recommended)" (R0577 freeze :17, :85); spec AT-9 and section 15 say it "closes with" R-USB-PAD-REAL and -IDENT, which stand open by his words, so the residual lives there |
+  | R-S3B-READER-TORN (:108) | CLOSED | R0577 AT-9: its reader read_s3.py enforces TORN-DENSE, self-test and 293 injections in the verify, TORN 0 of 116, 117 and 63 (R0577 freeze :83). Deviation 7 (:110 of that record): the row's subject named read_s3b.py, which no sitting after P6 uses; the coordinator may reopen it on a strict reading; recorded so that he sees it |
+  | R-USB-PAD-REAL (:88) | RE-HOMED | owner Francesco; trigger a pad of his, or a pad's descriptor in any log (over 256 bytes only a sitting with the pad closes it); by his words it "closes the first time he connects another joystick and the log shows its descriptor". "His decision at the milestone's closure" is MADE (annotated, stands open) |
+  | R-USB-PAD-IDENT (:89) | RE-HOMED | owner Francesco; trigger a pad that changes identity at the descriptor request; "reopens when a joystick does it for real"; decision made |
+  | R-USB-PAD-MULTICOLL (:90) | RE-HOMED | owner a later release (chain of slots, dispatch by Report ID); trigger a logged descriptor of an adapter with several joystick collections in one interface, or an adapter of his |
+  | R-USB-PAD-MULTIPKT (:91) | RE-HOMED | owner a later release (reassembly in R0576's pad branch); trigger a logged descriptor or a pad of his that needs it |
+  | R-USB-PAD-DPAD (:92) | RE-HOMED | owner a later release (a second Pi-only decode, or the shared units, which changes the Pico); trigger a real pad that needs it, with its descriptor |
+  | R-USB-PAD-LONG (:93) | RE-HOMED | owner a later release (raise OP_DESC_MAX); trigger a logged descriptor of a pad that needs more |
+  | R-USB-PAD-TOORID (:94) | RE-HOMED | owner a later release (raise OP_RID_MAX); trigger a logged descriptor or a pad of his that needs more |
+  | R-USB-PAD-POOLFULL (:95) | RE-HOMED | owner a later release (amend R0573's and R0574's text); trigger a real setup with more than 8 joysticks on the Pi |
+  | R-USB-TWOPLAYER (:96) | RE-HOMED, owner CHANGED to R0578 | was: owner "a release of its own, after R0576", trigger "his request to open it". His request is made (R0578 opened 2026-12-03, branch r0578-gate0). Proposed text: owner R0578; trigger "R0578's freeze, or his word"; the row's "what" unchanged. See section 5 |
+  | R-USB-REINIT (:99) | RE-HOMED | owner "the milestone" (kept as written, as the precedent kept R-DM-CP437's); trigger a controller error seen on the board that only a re-initialisation clears |
+  | R-USB-INTXHCI (:100) | RE-HOMED | owner Francesco; trigger "P2's probe fails in a way no corrective release can retire"; P2's probe PASSED on the PCIe path (R0567 freeze, "trigger did not fire"), so the trigger cannot fire as written; see doubts, section 6 (U2) |
+  | R-USB-DATASHEET (:101) | RE-HOMED | owner Francesco; trigger a Manifest revision, or his word |
+  | R-MMU-LOWPERI (:102) | RE-HOMED | owner "P6 or the first release that uses another peripheral below 0xFE000000"; trigger that release's Gate 0. P6 used none and left it registered by his D4 a (R0577 spec :736); the surviving owner is the second alternative |
+  | R-USBP-FWEVID (:103) | RE-HOMED | owner "P2's corrective release, if any"; trigger S1 shows FAIL S7 "no firmware evidence", or pre=1; did not fire at S1b (R0567 freeze); see doubts (U2) |
+  | R-USBP-RCRESET (:104) | RE-HOMED | owner P3; trigger "P3's Gate 0, or a source found later that states the BCM2711's behaviour in reset"; P3 is frozen, the second half of the trigger survives; see doubts (U2) |
+  | R-USB-RP2040-OUT (:105) | RE-HOMED | owner Francesco; trigger his word alone; HELD by his words of 2026-11-28; nothing proposes the removal at this closure |
+  | R-USB-PTR-UNPLUG-BOARD (:107) | RE-HOMED | owner Francesco; trigger a release that exercises it on the board, or his report of a button stuck after an unplug |
+
+  Group B (13 identifiers inside the bundle rows)
+  -----------------------------------------------
+  Already closed, no action (5): R-USB-HID-CLASSREQ (closed by KB-7, R0573 spec :720), R-USB-RULEL-S2 (closed by S3a boot 1, 20 windows, 0 violated, state file :109), R-USB-KBD-LEDDEV
+  (closed by S3a, his "il LED segue"), R-USB-HASHUSB (closed by S3 boot 2, Oracle PASS over 15,962 fields, R0577 freeze :83), R-USB-KBD-RANGE (CLOSED by R0574's ADR-0090 A4.2, R0574 spec
+  :806 and freeze :57; the bundle at state file :109 still says "Stand as opened"; the application corrects the text). (R-XD-USBXD, also in the bundle, is closed and counted in the External
+  Drives audit, section 3.)
+  Open (8): all proposed RE-HOMED, owner and trigger as the bundle and the specs give them:
+
+  | ID | proposal | owner / trigger (unchanged) |
+  | R-USB-KBD-LOCKRESET | RE-HOMED | owner Francesco; trigger his report, or a primary source for the A500 keyboard's reset (information read at S3a: the light after the reset combo "spento") |
+  | R-USB-LSFS-SPEED | RE-HOMED | carried "owner P4 as A2 says" (R0573 spec :722); an FS keyboard behind the TT read at S3a; stands as opened |
+  | R-USB-KBD-MULTI | RE-HOMED | trigger his use of two keyboards |
+  | R-USB-KBD-STALL | RE-HOMED | owner P6 (done; read by the reader, not seen); trigger a "polls" stall with a key (or mouse button, pad direction) held |
+  | R-USB-KBD-DROP | RE-HOMED | trigger kb_drop > 0 on any capture (0 on every capture so far) |
+  | R-RP-IMAGE (new at R0577) | RE-HOMED | trigger the first release whose tree no longer rebuilds the bytes of kernel8-r0575-shipped.img (T-RP (c) fails); that release delivers a new RP2040 image and puts D2 a's boot question to him |
+  | R-HU-UART (new at R0577) | RE-HOMED | trigger a second DAMAGED capture on the H+U image (not seen at boot 2) |
+  | R-HU-DMA (new at R0577) | RE-HOMED | a WATCH after the Oracle PASS; trigger an Oracle FAIL of either kind (PERTURBED or AFTER-INPUT) |
+
+  Group C (12 identifiers, not rows of the state file)
+  ----------------------------------------------------
+  Already closed, no action (1): R-USB-EPRESET-IDX (fixed in usb_enum.c at R0574's N-4, state file :77, R0574 freeze :57).
+  Open (11), all proposed RE-HOMED (owner and trigger as the cited spec section gives them):
+
+  | ID | source | owner / trigger (unchanged) |
+  | R-USB-PTR-CPI | R0574 spec section 17 (:803-826) | owner Francesco; the mouse's 1000 CPI is a convention (information, "giusta"); trigger his "il puntatore va troppo veloce/piano" or a release that reads the report descriptor |
+  | R-USB-HATORIGIN | R0574 spec | the hat's value-to-direction origin has no primary source; trigger a pad whose hat is used |
+  | R-USB-CPRO-CAUSE | R0574 spec | why the Competition Pro changes identity at the descriptor request is not established; trigger FP21's signature or a primary source |
+  | R-USB-PTR-MULTI | R0574 spec, split by R0576 | pads CLOSED by R0576; a second MOUSE stands (one mouse converter); trigger his use of two mice. The re-homed row carries the split |
+  | R-USB-PTR-DROP | R0574 spec | trigger pt_drop or pd_drop > 0 on any capture (0 so far) |
+  | R-PAD1 | R0574 spec section 17, "CARRIED" (origin R0472) | the refusal bit the Pi ignores; owner a consumer of the bit in the model, not P5's; see doubts (U3) |
+  | R-USB-PAD-FIELDBIG | R0576 spec :19 | trigger a logged descriptor |
+  | R-USB-PAD-EXTUSAGE | R0576 spec :19 | trigger a logged descriptor |
+  | R-USB-PAD-SILENT | R0576 spec :19 | a driven interface that delivers nothing (a pad waiting for a vendor request) is not driven; trigger as the spec |
+  | R-USB-PAD-STICKS | R0576 spec :19 | only the first X/Y of a pad is read; a worn off-centre pad reads as held |
+  | R-USB-PAD-PICO | R0576 spec :19 | the Pico keeps defects W1-W8 until its next reflash; a later release may adopt am_hid_select there |
+
+  Group D (8 identifiers in ADR-0090's Register, not rows of the state file)
+  --------------------------------------------------------------------------
+  Already closed in the ADR, no action (3): R-USB-PSIC (closed by A1.3), R-USB-ROUTE (closed by his D1 "A" and ADR-0088 A1), R-USB-KBD-SILENT (closed by S2b, per R0573 gate0_research.md:68).
+  Open (5), proposed RE-HOMED (the ADR's own text is unchanged; the row's home moves from "the milestone" or "P3" to SIMD Paths' register):
+
+  | ID | ADR-0090 line | owner / trigger (unchanged) |
+  | R-USB-MTT | :1206 | owner "the first release that needs per-port TT bandwidth"; trigger that release's Gate 0 |
+  | R-USB-OVERCURRENT | :1207 | owner the milestone; trigger an over-current seen on the board |
+  | R-USB-FS-PERIODIC | :2292 | owner P3; trigger "an investigation first, no design before it" (H34 REFUTED) |
+  | R-USB-PIPE-PARENT | :2293 | owner P3, then P4; trigger an S2b capture where a pipe-reset loop disarms a present device |
+  | R-USB-XHCI-ERRATA | :1709 | owner the milestone; trigger H30 REFUTED or H31 NOT SEPARABLE at S2, or any later release that rests on either |
+  (Not a row: R-USBP-NOTIFYBME, which ADR-0089:1148 says was "NOT ENTERED".)
+
+  Native USB Input, counts. Distinct identifiers examined: 22 + 13 + 12 + 8 = 55. Already closed, no action: 3 + 5 + 1 + 3 = 12. Open: 19 + 8 + 11 + 5 = 43. Of the 43 open:
+  proposed CLOSED 2 (R-USB-OTHERPAD, R-S3B-READER-TORN), RE-HOMED 41 (17 + 8 + 11 + 5). Check: 12 + 2 + 41 = 55.
+
+3. EXTERNAL DRIVES
+------------------
+
+3.1 Where it stands. All four phases are FROZEN and merged to main: P1 R0570 (2026-11-24), P2 R0571 (2026-11-25), P3 R0572 (2026-11-28), P4 R0575 (2026-11-30, R-XD-FRAME; the fourth phase
+    he confirmed, "a: R-XD-FRAME (Recommended)"). The Roadmap names three releases (R4 b); the fourth is his plan change, recorded in the state file (:100). R0577 changed the drives' deny
+    term (ADR-0091 A2) so that the pair, USB with the drives, is the shipped image.
+
+3.2 The acceptance, clause by clause (Aminds_Strategic_Roadmap_v2.4.md:497-503, "Read at P3's sitting on the image P3 ships"). Evidence: releases/R0572_External_Drives_Menu/docs/gate4_record.txt
+    section 4 (:65-86, "ALL SIX ITEMS MET"; boots 1 and 3 on the shipped bytes, 6366562a...), with R0575's sitting for the menu's frame.
+
+  C1  "with no configuration on the card: rule L holds on Spooky Town in every window, the menu closed and opened"
+      MET. Boot 1, 75 of 75 windows, worst -2,375 us, throttled 0, the menu opened at field 1887 (gate4_record.txt:67-68). Repeated on later code: R0575 boot 2 (worst of the run -1,898 us, with the
+      menu open +58 us), R0577 boot 1 (11 and 14 windows, 0 violated).
+  C2  "the board Oracle PASSES on Workbench 1.3's board-hash form"
+      MET. Boot 2 repeated, PASS over 27,280 fields (gate4_record.txt:69); again on the pair at R0577's boot 2, PASS over 15,962 fields.
+  C3  "on the host, the Oracle passes at epsilon = 0 on the three titles with the DF0 profile"
+      MET. releases/R0572_External_Drives_Menu/docs/gate3/oracle_r0570_on_r0572.txt ("R0570 ORACLE: PASS"; State of the Art, Capricorn One, Workbench 1.3), gate4_record.txt:70-71.
+  C4  "with DF1 connected: a diskette chosen from tab F2 appears as a volume; tab F2's light lit while DF1's motor runs and blinks while DF1 is written; tabs F3 and F4 read 'not connected';
+       the written diskette is on the card after the write-back"
+      MET. Boot 3, his six rows all yes ("il volume e' comparso -> SI", "spia accesa mentre il drive gira -> SI", "lampeggio arancione e blu -> SI", F3/F4 "-> SI"); the card's D changed, the
+      System drawer identical 18 of 18 files (gate4_record.txt:72-76, :60-63). Information: wt_commits=0 in every status line while the write reached the card (R-XD-PERSIST not read, his D6 a).
+  C5  "the board-hash image with the DF1 profile equals its host run"
+      MET. Boot 4: board_compare.sh with ARKANOID.ADF, PASS over 33,678 fields (gate4_record.txt:77).
+  C6  "on the host: every AHRM fact the drives rest on is a test; two runs of a DF1-DF3 profile are identical at every barrier"
+      MET. R0570/R0572 gate3: 1,877,895 barriers equal (gate4_record.txt:78-82); the verify at R0572's freeze VERIFY_EXIT=0, 35,302 [PASS] (R0572 freeze section 6); the latest verify,
+      R0577's, VERIFY_EXIT=0, 36,201 [PASS] (R0577 freeze :44).
+  C7  "until P3 switches it on, the default images are byte-identical to the images before the milestone (M1 b)"
+      MET until P3. The OFF build is cmp-identical to kernel8-r0569-shipped.img, sha256 daf1645b... (R0572 freeze section 3, "The OFF identity"). The identity ended by design when P3 switched
+      the drives on (kernel8-r0572-shipped.img).
+  The Objective (Roadmap :462): "with no configuration, the machine, its output and its checks are those of today": MET (C1-C3). The two P3 obligations carried from R0570 (C2-4 the status-line
+  field; N3-6 the image names itself; 12.9 the hot loop): MET (gate4_record.txt:87-93).
+  Verdict: all seven clauses MET. Nothing is partial. Not read on the board: R-XD-PERSIST (write frequency with several drives), kept as a row.
+
+3.3 The register, row by row (state file EXTERNAL_DRIVES_MILESTONE_STATE.md:78-103: 26 rows, one group).
+  Already marked CLOSED in their own text, no action (8): R-DM-DRIVES (:78, closed into the milestone), R-XD-NUMBERS (:84, R0570 Gate 3), R-XD-HASHEXT (:86), R-XD-FATFS (:91, R0571's
+  freeze), R-XD-STORREC (:94), R-XD-USBXD (:96, closed by R0577), R-XD-FRAME (:100, R0575's freeze), R-FR-RULEL (:101, R0575 boot 2).
+  Open by the row's own text (18): proposed CLOSED 6, RE-HOMED 12.
+
+  | ID | proposal | evidence, or the owner and trigger (unchanged) |
+  | R-XD-HOTLOOP (:85) | CLOSED | closed at R0572's freeze (R0572 freeze section 7, :78; gate4_record.txt:90-93, item 5: the hot loop's object code compared, explained, rule L held on it); the row text still says "closes when P3 discharges 12.9" |
+  | R-XD-CFGOFF (:90) | CLOSED | the shipped image reads drives.txt: boots 3 and 4 (gate4_record.txt:96; R0572 freeze section 7) |
+  | R-XD-NOREQ (:93) | CLOSED | DF1's diskette chosen from the menu at boot 3 with no board requester (gate4_record.txt:95-96) |
+  | R-XD-MENUXD (:95) | CLOSED | the XD image carries the menu from P3 (R0572 Gate 3; gate4_record.txt:95; R0572 freeze section 7) |
+  | R-XD-BSS (:88) | CLOSED | boot 1: .bss 18.5 MB, SD lines before the banner, rule L held (gate4_record.txt:96-97); R0572 freeze section 7 lists it as closed by that freeze |
+  | R-XD-BOOTORDER (:87) | CLOSED | host half R0571 T-BOOT; board half read at boot 1 ("[XD] boot stop" before Kickstart's banner, gate4_record.txt:96-97); R0572 freeze section 7 |
+  | R-XD-PROFILE (:79) | RE-HOMED | owner Francesco; trigger a Manifest revision, or a Reference-extension ruling |
+  | R-XD-TWOSEL (:80) | RE-HOMED | owner the milestone; trigger a title that selects two drives, or a source (twosel=0 on every status line read, gate4_record.txt:89-90) |
+  | R-XD-PBON (:81) | RE-HOMED | owner Francesco; trigger "the saturating ..." counter (pbon_sel3=0 so far), as the row's own text states it |
+  | R-XD-LIGHT (:82) | RE-HOMED | owner Francesco; trigger an admitted source on the A500 case |
+  | R-XD-BLINK (:83) | RE-HOMED | owner Francesco; trigger his word |
+  | R-XD-SAMEFILE (:89) | RE-HOMED | owner Francesco; trigger a missed duplicate or a false refusal on his card |
+  | R-XD-BOOTTIME (:92) | RE-HOMED | owner P3 (frozen), trigger "P3's sitting"; read as information (boot stop 22,805 us boot 1, 23,315 us boot 3; the DF1 power-on load 784,712 us, gate4_record.txt:97-98), "row stands" by R0572's freeze; see doubts (U1) |
+  | R-XD-525 (:97) | RE-HOMED | owner Francesco; trigger his word |
+  | R-XD-HOTPLUG (:98) | RE-HOMED | owner Francesco; trigger his word |
+  | R-XD-PERSIST (:99) | RE-HOMED | owner P3 (frozen); trigger "a sitting row that writes to two drives"; not read (wt_commits=0, his D6 a); the surviving part is the trigger |
+  | R-FR-NONEXT (:102) | RE-HOMED | owner Francesco; STANDS by spec 10.3: closes when a release boots the non-EXT composer shape |
+  | R-FR-H (:103) | RE-HOMED | owner Francesco; STANDS by spec 10.3: closes at the next board-hash sitting |
+
+  External Drives, counts. Rows examined: 26. Already closed, no action: 8. Open: 18, of which proposed CLOSED 6 (R-XD-HOTLOOP, R-XD-CFGOFF, R-XD-NOREQ, R-XD-MENUXD, R-XD-BSS,
+  R-XD-BOOTORDER) and RE-HOMED 12 (R-XD-PROFILE, R-XD-TWOSEL, R-XD-PBON, R-XD-LIGHT, R-XD-BLINK, R-XD-SAMEFILE, R-XD-BOOTTIME, R-XD-525, R-XD-HOTPLUG, R-XD-PERSIST, R-FR-NONEXT, R-FR-H).
+  Check: 8 + 6 + 12 = 26.
+  Pointers at :105-109 of the state file ("Rows read from other registers, not re-homed": R-DM-WPROT, C-DK2, C-DM14, R-DM-PROBE-L) are not this milestone's rows and stay where they are.
+
+4. TOTALS
+---------
+
+                                     identifiers   already closed   open    proposed CLOSED   proposed RE-HOMED
+  Native USB Input (A+B+C+D)              55             12           43            2                 41
+     A  state file table                  22              3           19            2                 17
+     B  bundle identifiers                13              5            8            0                  8
+     C  specs only                        12              1           11            0                 11
+     D  ADR-0090 register                  8              3            5            0                  5
+  External Drives                         26              8           18            6                 12
+  BOTH                                    81             20           61            8                 53
+
+  To put to him: 61 open rows; 8 closed, 53 re-homed to SIMD Paths' register (USB 41, Drives 12) with owners and triggers unchanged, except R-USB-TWOPLAYER (owner R0578).
+  Without groups C and D (the extension of the precedent): 61 - 16 = 45 open; 8 closed; 37 re-homed (USB 25, Drives 12). (C 11 + D 5 = 16.)
+  The 20 already-closed rows are not re-homed and are not counted in the question.
+
+5. R-USB-TWOPLAYER AND R0578, AND THE R0565 PRECEDENT
+-----------------------------------------------------
+
+  Claim to verify: "the games release (R0565) ran under SIMD Paths' register after Disk Menu closed". FOUND, with one nuance:
+    - The Disk Menu closure d87bc84f (2026-11-21 13:53) re-homed R-DM-GAMES to SIMD Paths' register (row text then; owner Francesco, trigger "Eon closed").
+    - R0565 is a release row of SIMD Paths' ledger (SIMD_PATHS_MILESTONE_STATE.md:78: "the games: one release ... (R-DM-GAMES; his words ...)", FROZEN 2026-11-22), and its freeze closed
+      R-DM-GAMES and R-DM-JOY (SIMD :78, :288, :309). R0565's first commit on main-history is dated 2026-11-22, after the closure.
+    - Nuance: Roadmap v2.3's text (Aminds_Strategic_Roadmap_v2.4.md:362) says Native USB "runs beside SIMD Paths and R0565", i.e. R0565 was already in flight on 2026-11-21/22 (its Gate 3 was
+      done 2026-11-22); the "ran under SIMD Paths' register after Disk Menu closed" holds for its register row and its freeze, not for its whole life. The folder's first commit is 2026-11-22.
+  So the shape is established: a release of the project's remaining open milestone, with its own ledger row in SIMD_PATHS_MILESTONE_STATE.md, tracked by a re-homed row.
+  Same shape here: branch r0578-gate0 exists (checked out in another worktree); no releases/R0578* folder is on main yet. Proposed:
+    - the R-USB-TWOPLAYER row is re-homed with owner R0578 and trigger "R0578's freeze, or his word"; its "what" text unchanged;
+    - R0578 gets its own release row in SIMD Paths' ledger at the application (as R0565 has), written by the agent that owns R0578 when it merges, since this audit cannot know its state;
+    - when R0578 freezes it closes the row, as R0565 closed R-DM-GAMES.
+  SIMD Paths is "the one milestone that stays open" only by being the register's home; its own scope (the SIMD paths, R0561 held) is untouched.
+
+6. ROWS I AM UNSURE OF
+----------------------
+
+  U1  R-XD-BOOTTIME (and, less, R-XD-PERSIST): the boot time was MEASURED at R0572 (22,805 us, 23,315 us, 784,712 us), which is the row's subject ("unmeasured") and its trigger ("P3's
+      sitting"). R0572's freeze nevertheless wrote "read as information, row stands". I proposed RE-HOMED (the freeze's reading). CLOSED would also be defensible. If he prefers it: CLOSED 7,
+      RE-HOMED 11 for Drives; totals 9 closed, 52 re-homed.
+  U2  R-USB-INTXHCI, R-USBP-FWEVID, R-USBP-RCRESET: their owners or triggers name P2 or P3, which are frozen, and INTXHCI's and FWEVID's triggers cannot fire as written (the probe passed on
+      PCIe; R0567's freeze: "unchanged"). The precedent re-homed such rows unchanged; so do I, and propose a short note in the re-homed text ("owner names a phase of a closed milestone").
+      Only RCRESET's second trigger ("a source found later") is live.
+  U3  R-PAD1: carried by R0574's spec section 17 (:803-826) from R0472's firmware release, not mentioned in R0576's list of standing rows; it may be dead (the refusal bit "which the Pi ignores"). Put in
+      group C as re-homed; it is the least certain of the 11.
+  U4  Groups C and D (16 rows) are my extension of the precedent: rows the state file never carried. If the coordinator thinks they belong to the ADRs and the release documents, drop them
+      (section 4 gives the figures without them). Leaving them out means no row is "lost" (each still has its text in its spec or ADR) but its owner string ("the milestone", "P3") then
+      names a closed milestone with no register to read it in.
+  U5  R-S3B-READER-TORN: closed by R0577's AT-9 against R0576's reading that it stays open because the subject is read_s3b.py. R0577's own deviation 7 flags this. I follow R0577 (the old
+      reader is used by no sitting after P6).
+  U6  R-USB-KBD-RANGE: the bundle text says "Stand as opened" but R0574's freeze and spec say CLOSED by A4.2. I treated it as closed (evidence R0574 freeze :57).
+  U7  Roadmap N3 a (Aminds_Strategic_Roadmap_v2.4.md:364, :410): "the RP2040 rollback lasts until the closure of the first milestone opened after P6's freeze". The milestone he opens today
+      ("il gioco a due") is that milestone; its closure is far off. R-USB-RP2040-OUT is HELD by his own words anyway; nothing here proposes the removal. No text needs changing.
+  U8  Count of "phases": the USB ledger has P1-P6 plus P5b; the sentence "six phases" in the state file counts P5b inside P5/P6. I say "seven releases, six phases". No effect on the rows.
+
+7. WHAT THE APPLICATION WOULD DO (after his answer, not before)
+--------------------------------------------------------------
+
+  1. NATIVE_USB_INPUT_MILESTONE_STATE.md and EXTERNAL_DRIVES_MILESTONE_STATE.md: a top paragraph "CLOSED 2026-12-03 by Francesco" with his two answers verbatim, the acceptance as read
+     (sections 2.2 and 3.2 condensed), the closure audit applied with its counts; closed rows marked in place; the file named closed history.
+  2. SIMD_PATHS_MILESTONE_STATE.md: two blocks after the Disk Menu's: "Re-homed from Native USB Input at its closure (41 rows, 2026-12-03)" and "Re-homed from External Drives at its closure
+     (12 rows, 2026-12-03)", each row's text copied as it stands, annotated "(re-homed ... his 'a: applica (Recommended)')", owners and triggers unchanged except R-USB-TWOPLAYER (owner R0578).
+  3. CLAUDE.md item 1: "Currently THREE open milestones" becomes "Currently ONE: SIMD_PATHS_MILESTONE_STATE.md", the two rows of the table removed with a dated note, as d87bc84f did.
+  4. The corrections found in the audit: the R0573 bundle's R-USB-KBD-RANGE (closed); R-XD rows 85/87/88/90/93/95 marked closed; R-S3B-READER-TORN and R-USB-OTHERPAD marked closed.
+  5. NOT touched: the Roadmap (no revision: the milestones' text stands), the Manifest, any release folder, the shipped image, the delivery folder, R0561, R0578's branch.
+  Verification at application: every re-homed row's text byte-equal to its source row (a script, not a read), the counts 41 + 12 = 53 in the two new blocks, 8 closed marks.
