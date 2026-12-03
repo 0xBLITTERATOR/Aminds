@@ -1,55 +1,50 @@
-R0578 - COSA DEVI SAPERE PRIMA DI RATIFICARE (testo per Francesco, 2026-12-03, dopo il Gate 2 round 1)
+R0578 - COSA DEVI SAPERE PRIMA DI RATIFICARE (testo per Francesco, 2026-12-03, dopo il Gate 2 round 1; corretto dopo il controllo di un agente nuovo, docs/gate2/question_check_ratification.txt, e dopo la tua risposta alla Parte B)
 =======================================================================================================
 
 Come leggere questo foglio. Le tue cinque risposte (D1 a, D2 a, D3 a, D4 b, D5 b) decidono quasi tutto. Alcune conseguenze pero' non erano scritte nelle domande, e il revisore del Gate 2 ha chiesto che te le dica in parole semplici prima che tu ratifichi. Sono in due gruppi:
   PARTE A: conseguenze che seguono dalle tue parole. Non devi decidere niente; se una non ti va, la cambi con una parola e la release torna alla specifica.
-  PARTE B: UNA domanda vera, perche' le tue parole non bastano a rispondere.
+  PARTE B: la domanda vera che c'era (le tue parole non bastavano a rispondere) e la tua risposta, registrata.
 Nei testi qui sotto "prima porta" e' quella del mouse, "seconda porta" e' dove stanno oggi i joystick.
 
 ----------------------------------------------------------------------------------------------------
 PARTE A - CONSEGUENZE DELLE TUE RISPOSTE (nessuna decisione)
 ----------------------------------------------------------------------------------------------------
 
-A1. SE STACCHI E RIATTACCHI UN JOYSTICK, DIVENTA L'ULTIMO (viene dalla tua D2 a).
+A1. SE STACCHI E RIATTACCHI IL JOYSTICK DEL GIOCATORE 1, I DUE GIOCATORI SI SCAMBIANO (viene dalla tua D2 a).
     Prendi due joystick, A collegato per primo (giocatore 1, seconda porta) e B per secondo (giocatore 2, prima porta). Se stacchi A, B passa alla seconda porta e diventa giocatore 1 (e' quello che hai scelto). Se poi ricolleghi A, A e' "collegato dopo": diventa il giocatore 2 e va sulla prima porta.
-    Quindi staccare e riattaccare lo stesso joystick scambia i posti dei due giocatori. Con un solo joystick non cambia niente: sta sempre dove sta oggi.
+    Quindi staccare e riattaccare il joystick del giocatore 1 scambia i posti dei due giocatori; se riattacchi quello del giocatore 2 non cambia niente. Con un solo joystick non cambia niente: sta sempre dove sta oggi.
     Alternativa, in una parola: "ognuno tiene la sua porta" (la tua D2 b, che non hai scelto): nessuno scambio, ma un joystick rimasto solo puo' restare sulla prima porta.
 
-A2. SENZA MOUSE, IL SECONDO JOYSTICK MUOVE IL PUNTATORE DEL WORKBENCH (viene dalla tua richiesta: "il giocatore 2 va sulla prima porta", che e' la porta del mouse).
-    Il Workbench legge la prima porta come un mouse. Se non c'e' il mouse e c'e' il secondo joystick, le direzioni del joystick muovono il puntatore a scatti e il tasto di fuoco puo' fare da click. Non e' un guasto: e' quello che vuol dire mettere un joystick sulla porta del mouse. Nessun manuale descrive come un programma legga quella porta, quindi non posso prometterti altro.
+A2. SENZA MOUSE, IL SECONDO JOYSTICK STA SULLA PORTA CHE IL WORKBENCH LEGGE COME MOUSE (viene dalla tua D1 a: "il giocatore 2 va sulla prima porta", che e' la porta del mouse).
+    Il Workbench legge la prima porta come un mouse. Se non c'e' il mouse e c'e' il secondo joystick, il Workbench vede sulla porta del mouse i movimenti e il tasto di fuoco del joystick. Cosa ne fa il puntatore non lo so: nessun manuale descrive come un programma legga quella porta. Puo' muoversi, o no. Non e' un guasto: e' quello che vuol dire mettere un joystick sulla porta del mouse.
     Appena colleghi il mouse, il mouse riprende la prima porta e il giocatore 2 si spegne (D3 a); stacchi il mouse e il secondo joystick torna subito sulla prima porta.
     Alternativa, in una parola: "il giocatore 2 non va sulla prima porta" cambierebbe la tua D1 e il senso della release: non la propongo.
 
 A3. ALL'ACCENSIONE L'ORDINE LO FA L'HUB, E NON SI VEDE (lo dice gia' la tua domanda 2).
     Con due joystick collegati prima di accendere, il giocatore 1 e' quello che l'hub presenta per primo, e tra una accensione e l'altra puo' cambiare (e' cambiato tra due tue sedute: il Competition Pro stava in una presa diversa). Da fuori non lo vedi. In piu': un dispositivo che non e' un joystick ma che il programma scambia per un joystick, se si presenta per primo, diventerebbe giocatore 1 e un joystick vero andrebbe sulla prima porta. Non e' mai stato osservato (il ricevitore e' riconosciuto come "non joystick"), e' un rischio annotato.
 
-A4. LA SCHEDA PROVA SOLO UN GIOCATORE (la tua D5 b); il giocatore 2 e' provato sul PC. I due joystick veri restano un rischio aperto annotato (R-USB-TWOPAD-REAL). Chiuderlo cosi' e' una tua decisione, quando vorrai.
+A4. LA SCHEDA PROVA SOLO IL GIOCATORE 1 E IL MOUSE (la tua D5 b); il giocatore 2 e' provato sul PC. I due joystick veri restano un rischio aperto annotato (R-USB-TWOPAD-REAL). Chiuderlo cosi' e' una tua decisione, quando vorrai.
 
 A5. CON IL PICO SI GIOCA ANCORA IN UNO (la tua D1 a). Il file kernel8-r0575-shipped.img resta identico, e un'immagine per il Pico ricostruita dal codice nuovo deve risultare uguale byte per byte: lo dimostra una prova.
 
 ----------------------------------------------------------------------------------------------------
-PARTE B - UNA DOMANDA TUA
+PARTE B - LA DOMANDA CHE ERA TUA, E LA TUA RISPOSTA (registro; non e' piu' aperta)
 ----------------------------------------------------------------------------------------------------
 
 DOMANDA: SE C'E' UN TERZO JOYSTICK E UNO DEI PRIMI DUE VIENE STACCATO, COSA FA IL TERZO?   (righe 6 e 8 della tabella della specifica)
 
-La situazione: niente mouse, tre joystick collegati nell'ordine A, B, C. A e' il giocatore 1, B il giocatore 2, C non fa nulla (la tua D4 b: "dal terzo in poi non fanno nulla").
-  - Se stacchi A, B passa alla seconda porta e diventa giocatore 1 (D2 a). E C?
-  - Se stacchi B, A resta giocatore 1 e il posto di giocatore 2 si libera. E C?
-Le tue parole non dicono cosa succede a C quando un posto si libera: D4 b parla del terzo "che non fa nulla" finche' i due posti sono occupati; D2 a dice che un joystick collegato dopo diventa subito giocatore 2, ma C e' gia' collegato.
+TESTO POSTO A TE (docs/gate2/risposte.md, verbatim): "R0578: tre joystick collegati, niente mouse. Il primo e' il giocatore 1, il secondo il giocatore 2, il terzo non fa nulla (la tua D4 b, "non fanno nulla", alla domanda "e dal terzo joystick in poi?"). Ora stacchi il joystick del giocatore 1 o del giocatore 2. Il terzo, che cosa fa? Le tue risposte non coprono questo caso."
+  Opzione a: "prende subito il posto (Recommended)": "Vale una regola sola: l'ordine in cui li hai collegati. Il terzo diventa subito il giocatore 2 (o sale al posto libero). Costo: un joystick che non faceva nulla comincia a comandare un giocatore quando ne stacchi un altro."
+  Opzione b: "resta fermo finche' non lo ricolleghi": "Il terzo resta senza effetto anche se si libera un posto; per usarlo va staccato e ricollegato. Costo: piu' cose da ricordare e una regola nuova; la specifica torna indietro prima del codice."
 
-  a: C prende il posto libero subito (Recommended).
-     "C diventa giocatore 2 appena uno dei primi due viene staccato." E' una regola sola, quella dell'ordine di collegamento: niente joystick fermo se c'e' un posto libero, e il codice resta piu' semplice e piu' facile da provare.
-     Costo: un joystick che non faceva nulla comincia a comandare un giocatore nel momento in cui un altro viene staccato, e se stavi usando C come "riserva" non lo sapevi.
-  b: C resta fermo finche' non lo ricolleghi.
-     "C non fa nulla finche' non lo stacchi e lo riattacchi." Costo: il posto di giocatore 2 puo' restare vuoto con un joystick collegato che non risponde, e la macchina deve ricordare quali joystick sono "fermi": piu' stato da tenere, un comportamento in piu' da spiegare e da provare, e va riscritta la regola dell'ordine (la release torna alla specifica prima del codice).
+LA TUA RISPOSTA (2026-12-03): "a: prende subito il posto (Recommended)".
 
-La mia raccomandazione e' a, per la ragione scritta. La specifica, nella revisione 2, adotta a (righe 6 e 8). Se rispondi b, riscrivo quelle righe e la regola dell'ordine prima del Gate 3.
+EFFETTO: le righe 6 e 8 della tabella restano come sono (la specifica, dalla revisione 2, adottava gia' a). Il revisore del round 2 conferma che con a la specifica e' completa (round2_review.txt, n. 8). Nessuna revisione per questo punto. Il rischio annotato R-TP-THIRD registra la tua risposta.
 
 ----------------------------------------------------------------------------------------------------
 PER COMPLETEZZA (cambia la specifica, non quello che vedi)
 ----------------------------------------------------------------------------------------------------
-- Il rinnovo, una volta al secondo, dell'avviso "giocatore 2 collegato" che avevo proposto e' stato TOLTO: il revisore ha mostrato che non serve (un avviso gia' inviato non puo' andare perso) e che cancellava ogni secondo la direzione tenuta dal giocatore 2. Non cambia niente per te.
-- Un difetto della prima bozza (il giocatore 2 poteva restare acceso dopo aver staccato gli ultimi due joystick in un momento di traffico) e' stato corretto e viene provato.
+- Il rinnovo, una volta al secondo, del segnale "giocatore 2 collegato" che la macchina si ripeteva da sola, che avevo proposto, e' stato TOLTO: il revisore ha mostrato che non serve (un segnale gia' inviato non puo' andare perso) e che cancellava ogni secondo la direzione tenuta dal giocatore 2. Non cambia niente per te.
+- Un difetto della prima bozza (il giocatore 2 poteva restare acceso dopo aver staccato gli ultimi due joystick quando la coda dei segnali era piena) e' stato corretto e viene provato.
 
-NOTA DI METODO: questo foglio contiene numeri e premesse (le righe 6, 8 e 14 della tabella, gli esempi A, B, C). Per la tua regola del controllo delle domande va ricontrollato da un agente nuovo, che non ha scritto il testo, prima che arrivi a te; non l'ho fatto in questa sessione.
+NOTA DI METODO: questo foglio contiene numeri e premesse (le righe 6, 8 e 14 della tabella, gli esempi A, B, C). Per la tua regola del controllo delle domande e' stato ricontrollato da un agente nuovo, che non l'ha scritto: l'esito e' in docs/gate2/question_check_ratification.txt (3 correzioni di testo, nessuna decisione nuova); le correzioni sono applicate a questo foglio. La Parte B e' stata posta a te nel testo di risposte.md, che gia' le applicava.

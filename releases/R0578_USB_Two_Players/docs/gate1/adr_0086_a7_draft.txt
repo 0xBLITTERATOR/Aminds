@@ -1,7 +1,7 @@
 AMENDMENT A7 (R0578) to ADR-0086 - the F12 menu remembers and replays player 2's word like player 1's
 =====================================================================================================
 
-Status: PROPOSED, draft 2 (2026-12-03), Gate 1 of R0578 reworked after the blind Gate 2 round 1 (docs/gate2/revision2_record.txt). Drafted against ADR-0086 D1-D4 with A1-A6 (A6 = R0577) as on main 5af848a1; letter A7 follows A6. SPEC = specs/usb_two_players.txt rev 2 (TP-6.5, TP-6.6). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5.
+Status: PROPOSED, draft 3 (2026-12-03), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt) (no change of substance here); before it draft 2 (docs/gate2/revision2_record.txt). Drafted against ADR-0086 D1-D4 with A1-A6 (A6 = R0577) as on main 5af848a1; letter A7 follows A6. SPEC = specs/usb_two_players.txt rev 2 (TP-6.5, TP-6.6). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5.
 
 DECISIONS
 ---------
