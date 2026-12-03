@@ -1,0 +1,38 @@
+FINAL QUESTION CHECK: docs/closures/closure_question.md (2026-12-03)
+Checker: a fresh session (did not write the question). Scope: only what changed after question_check_closure.txt (F1-F5, C1). Sources read in the worktree
+closure-usb-xd (dab79cb4). Nothing in the question was edited.
+
+RESULT: no FAIL. One optional wording note (N1).
+
+1. Figures vs audit section 8 and the earlier recount (84 / 20 / 64; Drives 29/8/21; state-file Drives 26/8/18; USB 55/12/43; 16 USB rows outside state files). PASS.
+   - 64 open = 43 USB + 21 Drives: matches question_check_closure.txt section 0 and audit s.8 "FINAL FIGURES".
+   - 10 closed = 2 USB (R-USB-OTHERPAD, R-S3B-READER-TORN) + 8 Drives (HOTLOOP, CFGOFF, NOREQ, MENUXD, BSS, BOOTORDER, BOOTTIME, ICONDRAW): the question lists exactly these 8 names.
+   - 54 re-homed = 41 USB + 13 Drives: 43-2 = 41; 21-8 = 13. PASS.
+   - 20 already closed = 12 USB + 8 Drives. PASS.
+   - Option b: 45 = 64 - 19; 9 = 10 - 1 (ICONDRAW is not a state-file row); 36 = 54 - 18 = 25 (41 - 16) + 11 (13 - ICONCODE - TABMARK). 19 = 11 + 5 (USB, = the 16) + 3 (Drives' menu rows
+     ICONCODE, TABMARK, ICONDRAW). All consistent with audit s.8 "Arithmetic". PASS.
+   - Option a text "10 chiuse, 54 passate": consistent. The old 8/53/56 figures no longer appear in the question (grep). PASS.
+
+2. Closure evidence of the two rows added.
+   - R-XD-BOOTTIME: row at EXTERNAL_DRIVES_MILESTONE_STATE.md:92 ("...unmeasured" | owner P3 | trigger "P3's sitting"). Measured: releases/R0572_External_Drives_Menu/docs/gate4_record.txt:97
+     ("[XD] boot stop=22,805 us" boot 1, "Read as information: R-XD-BOOTTIME"). The figure 22,805 us is present. PASS (a coordinator's decision, as the audit says; not a proof by the freeze).
+   - R-XD-ICONDRAW: row text at releases/R0572_External_Drives_Menu/specs/external_drives_menu.txt:670-673 ("his eye is the last step; trigger: his report, or font_compare.py");
+     docs/gate4_record.txt:85 item 6 "The icon approved by him: MET ... on his screen at boot 3: 'l'icona va bene -> si'" (also :58, gate5_freeze.txt:11, gate4/boot3b_reading.txt:15). PASS.
+   - ICONDRAW is NOT a state-file row: grep in EXTERNAL_DRIVES_MILESTONE_STATE.md finds only BOOTTIME (:92); ICONDRAW lives in the R0572 spec and ADR-0086 A3. Option b's "9 = 10 - 1" is right. PASS.
+
+3. Verbatim quotes. PASS, all four exist as his words:
+   - "b: accetto senza": R0574 docs/gate5_freeze.txt:11 and :53; docs/gate4/risposte.md.
+   - "resta annotato": R0577 docs/gate5_freeze.txt:17 ("a: basta, resta annotato (Recommended)"), :18 ("a: resta annotato (Recommended)"), :85.
+   - "no lascerei sempre l'imput RP2040 sino a quando possibile": NATIVE_USB_INPUT_MILESTONE_STATE.md:105 (spelling "imput" as in his word; the question keeps it).
+   - "l'icona va bene": R0572 docs/gate4_record.txt:58, :85.
+   Also true: "come avevi scelto" (drain on R0573/R0574 images; R0577 docs/gate0/risposte.md D1).
+
+4. The earlier corrections applied. PASS.
+   - F2: "R-USB-TWOPLAYER passa a R0578, che la chiudera' al congelamento, come R0565 chiuse la riga dei giochi" sits inside the 54 ("Tra queste"), no claim of an owner change by R0565. Applied.
+   - F5(a): the five named rows are introduced as "Tra queste" under the 54, so they cannot be added to the 10 + 54 + 20. Applied.
+   - F5(b): R-USB-RP2040-OUT now "resta ferma per tua parola" + his quote; the word "ritorno" is gone. Applied.
+   - C1: R-USB-OTHERPAD is "il cui residuo vive nelle due righe dei joystick qui sotto" (PAD-REAL and PAD-IDENT, re-homed open). Applied.
+   - F1/F3 (figures, BOOTTIME) applied as above.
+
+N1 (optional, not a FAIL): the question says R-USB-OTHERPAD closes "con la prova" in the heading of the 10, while its closure is a judgement (residue re-homed). The same bullet states the
+   residue clause, so a reader is not misled. No change required.

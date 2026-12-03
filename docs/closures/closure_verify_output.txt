@@ -1,0 +1,10 @@
+Re-homed from Native USB Input at its closure (41 rows, 2026-12-03)
+   rows 41; row cell equal 41; what = source + annotation (+ note) 41; owner and trigger equal (or TWOPLAYER as decided) 41
+Re-homed from External Drives at its closure (13 rows, 2026-12-03)
+   rows 13; row cell equal 13; what = source + annotation (+ note) 13; owner and trigger equal (or TWOPLAYER as decided) 13
+re-homed rows in the two blocks: 54 (41 + 13 = 54)
+state-file rows re-homed and annotated in place: 28
+closed marks present: 10 of 10 (9 rows in the two state files, R-XD-ICONDRAW in R0572 spec and ADR-0086)
+R-USB-KBD-RANGE correction in the R0573 bundle row: True
+CLAUDE.md item 1: one open milestone, one table row: True
+FAILURES: 0

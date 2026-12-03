@@ -1,0 +1,27 @@
+CLOSURE OF NATIVE USB INPUT AND EXTERNAL DRIVES: HIS ANSWERS, VERBATIM (2026-12-03)
+====================================================================================
+
+1. To the coordinator's proposal "Ok cosa facciamo adesso?" (close both milestones, then the two-player release) he wrote:
+
+   "Ok"
+
+2. To the closure question (AskUserQuestion, header "Chiusura", 2026-12-03) he answered:
+
+   "a: applica (Recommended)"
+
+The exact text put to him:
+
+   "Chiudo le milestone USB nativo e Drive esterni con questo elenco? Gli obiettivi della Roadmap sono raggiunti (USB: lo stacco del mouse provato solo sul PC, come avevi
+   accettato con \"b: accetto senza\"). Le righe aperte nei due registri sono 64: 10 si chiudono con la prova (tra queste R-XD-BOOTTIME, perché il tempo di avvio è stato
+   misurato, e R-XD-ICONDRAW, perché hai detto \"l'icona va bene\"); 54 passano a SIMD Paths, l'unica milestone che resta aperta, con responsabile e condizione invariati. Tra le
+   54: R-USB-PAD-REAL e R-USB-PAD-IDENT restano annotate come hai deciso; R-USB-TWOPLAYER passa a R0578; togliere il Pico resta fermo per tua parola. Altre 20 righe erano già
+   chiuse."
+
+Options offered:
+
+   "a: applica (Recommended)" - "10 chiuse, 54 passate a SIMD Paths; i due file di stato diventano storia chiusa, CLAUDE.md indica un solo file attivo."
+   "b: solo i file di stato" - "45 righe: 9 chiuse, 36 passate; le 19 righe che stanno solo negli ADR e nei documenti di release restano dove sono."
+   "c: non chiudere ancora" - "Mi dici tu quali righe rivedere."
+
+(The line breaks above are only for width; the question was one paragraph.)
+Applied by docs/closures/closure_tool.py.txt; checked by the same script's "verify", output in docs/closures/closure_verify_output.txt.

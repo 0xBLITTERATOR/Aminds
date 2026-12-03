@@ -1,0 +1,23 @@
+Bozza della domanda per Francesco (italiano), 2026-12-03. Seconda risposta della chiusura: la prima e' gia' arrivata ("Ok", alla proposta di chiudere USB nativo e Drive esterni).
+Le cifre sono quelle di docs/closures/closure_audit_native_usb_external_drives.txt (sezione 4). Da far ricontrollare a una sessione nuova prima di mostrarla (regola delle domande con cifre).
+
+---
+
+Chiudo USB nativo e Drive esterni: confermi l'elenco delle righe aperte?
+
+L'accettazione di entrambe le milestone e' letta contro le prove (audit in docs/closures/). USB: tutto soddisfatto, tranne lo stacco del mouse, provato solo sul PC (lo avevi accettato: "b: accetto senza"); il costo del drenaggio e' misurato sulle immagini di R0573 e R0574, come avevi scelto. Drive: tutte le voci soddisfatte (le sei dell'elenco di R0572), nessuna in sospeso.
+
+Le righe ancora aperte sono 61. Propongo:
+- 8 righe chiuse con la prova (2 di USB: R-USB-OTHERPAD e R-S3B-READER-TORN; 6 dei Drive: R-XD-HOTLOOP, R-XD-CFGOFF, R-XD-NOREQ, R-XD-MENUXD, R-XD-BSS, R-XD-BOOTORDER);
+- 53 righe passate al registro di SIMD Paths, l'unica milestone che resta aperta, con proprietario e innesco invariati (41 di USB, 12 dei Drive). Restano aperte anche R-USB-PAD-REAL e R-USB-PAD-IDENT, come hai deciso ("resta annotato"), e R-USB-PTR-UNPLUG-BOARD;
+- R-USB-TWOPLAYER passa con proprietario R0578 (la release aperta oggi), come R0565 per i giochi;
+- il ritorno al Pico (R-USB-RP2040-OUT) resta com'e': non si propone di toglierlo.
+Altre 20 righe erano gia' chiuse e non vengono toccate.
+
+a: applica (Recommended) -> chiudo le due milestone come da elenco (8 chiuse, 53 passate a SIMD Paths); i due file di stato diventano storia chiusa e CLAUDE.md nomina un solo file attivo.
+b: applica, ma solo le righe dei file di stato -> 45 righe aperte: 8 chiuse, 37 passate (25 di USB, 12 dei Drive); le 16 righe che stanno solo negli ADR e nei documenti di release (11 dei pad e del mouse, 5 dell'host USB) restano dove sono.
+c: non chiudere ancora -> mi indichi tu quali righe rivedere.
+
+---
+
+Nota per chi la fa ricontrollare: 61 = 43 USB + 18 Drive; 8 = 2 + 6; 53 = 41 + 12; 45 = 61 - 16; 37 = 53 - 16; 25 = 41 - 16. Dubbi dell'audit (sezione 6): R-XD-BOOTTIME (potrebbe chiudersi: 9 chiuse, 52 passate), R-USB-INTXHCI / R-USBP-FWEVID / R-USBP-RCRESET (proprietari che nominano fasi chiuse), R-PAD1 (forse morta).

@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+# Closure of Native USB Input and External Drives, 2026-12-03 (his "a: applica (Recommended)").
+# Run from the repository root (the worktree):  python3 -I docs/closures/closure_tool.py.txt apply|verify
+# "apply" edits the files; "verify" checks every re-homed row byte-equal against its source as it stood
+# at BASE (the commit before this closure), the counts, and the closed marks. Nothing is read by eye.
+import re, subprocess, sys
+
+BASE = '5af848a1'
+USB = 'NATIVE_USB_INPUT_MILESTONE_STATE.md'
+XD = 'EXTERNAL_DRIVES_MILESTONE_STATE.md'
+SIMD = 'SIMD_PATHS_MILESTONE_STATE.md'
+R73S = 'releases/R0573_USB_Keyboard/specs/usb_keyboard.md'
+R74S = 'releases/R0574_USB_Mouse_Joystick/specs/usb_mouse_joystick.md'
+R76S = 'releases/R0576_USB_Other_Pads/specs/usb_other_pads.md'
+R77S = 'releases/R0577_USB_Default_Switch/specs/usb_default_switch.md'
+R72S = 'releases/R0572_External_Drives_Menu/specs/external_drives_menu.txt'
+ADR90 = 'docs/adr/0090-native-usb-host-stack.md'
+ADR86 = 'docs/adr/0086-disk-menu.md'
+
+ANS = '(his "a: applica (Recommended)")'
+MARK_CLOSED = "**CLOSED 2026-12-03 at the milestone's closure**"
+NOTE_PHASE = ("*(Note at re-homing: the owner or the trigger names a phase of a closed milestone; the text is kept "
+              "as it was written, and the row is read as the part of it that can still fire.)*")
+NOTE_MILESTONE = ("*(Note at re-homing: the owner \"the milestone\" is the closed milestone; kept as written, as "
+                  "R-DM-CP437's was.)*")
+
+# --- the rows -------------------------------------------------------------------------------------------
+# kind 'T': a row of a table with four cells (row | what | owner | trigger) in `file`;
+# kind 'B': a register entry of a spec (an id at the start of a line, continuation lines indented);
+# kind 'F': a fragment of the spec's prose between two markers, lines a..b (1-based) of the BASE file.
+# For 'B' and 'F' the owner and trigger cells are the ones set here (the audit's, from the entry's own words).
+NN = 'none named by the source'
+USB_ROWS = [
+ ('A', 'R-USB-PAD-REAL', 'T', USB), ('A', 'R-USB-PAD-IDENT', 'T', USB), ('A', 'R-USB-PAD-MULTICOLL', 'T', USB),
+ ('A', 'R-USB-PAD-MULTIPKT', 'T', USB), ('A', 'R-USB-PAD-DPAD', 'T', USB), ('A', 'R-USB-PAD-LONG', 'T', USB),
+ ('A', 'R-USB-PAD-TOORID', 'T', USB), ('A', 'R-USB-PAD-POOLFULL', 'T', USB), ('A', 'R-USB-TWOPLAYER', 'T', USB),
+ ('A', 'R-USB-REINIT', 'T', USB), ('A', 'R-USB-INTXHCI', 'T', USB), ('A', 'R-USB-DATASHEET', 'T', USB),
+ ('A', 'R-MMU-LOWPERI', 'T', USB), ('A', 'R-USBP-FWEVID', 'T', USB), ('A', 'R-USBP-RCRESET', 'T', USB),
+ ('A', 'R-USB-RP2040-OUT', 'T', USB), ('A', 'R-USB-PTR-UNPLUG-BOARD', 'T', USB),
+ ('B', 'R-USB-KBD-LOCKRESET', 'B', R73S, 'Francesco', "his report, or a primary source for the A500 keyboard's reset"),
+ ('B', 'R-USB-LSFS-SPEED', 'B', R73S, 'P4, as ADR-0090 A2 says', 'as the row says: an FS keyboard behind the TT (read by HK1-HK3; stands as opened)'),
+ ('B', 'R-USB-KBD-MULTI', 'B', R73S, NN, 'his use of two keyboards'),
+ ('B', 'R-USB-KBD-STALL', 'B', R73S, 'P6', 'a "polls" stall trigger seen with a key held'),
+ ('B', 'R-USB-KBD-DROP', 'B', R73S, NN, 'kb_drop > 0 on any capture'),
+ ('B', 'R-RP-IMAGE', 'F', R77S, 737, 740, 'R-RP-IMAGE (', 'with the numbers)', NN,
+      "the first release whose tree no longer rebuilds the bytes of kernel8-r0575-shipped.img (T-RP (c) fails); that release delivers a new RP2040 image under its own name and puts D2 a's boot question to him"),
+ ('B', 'R-HU-UART', 'F', R77S, 737, 740, 'R-HU-UART (', 'busier in boot 2)', NN, 'a second DAMAGED capture on the H+U image'),
+ ('B', 'R-HU-DMA', 'F', R77S, 737, 740, 'R-HU-DMA (', 'N-10)', NN, 'an Oracle FAIL of either kind (PERTURBED or AFTER-INPUT); after a PASS it stays a watch'),
+ ('C', 'R-USB-PTR-CPI', 'B', R74S, 'Francesco', 'his "il puntatore va troppo veloce/piano", or a release that reads the report descriptor'),
+ ('C', 'R-USB-HATORIGIN', 'B', R74S, NN, 'a pad whose hat is used'),
+ ('C', 'R-USB-CPRO-CAUSE', 'B', R74S, NN, "FP21's signature, or a primary source"),
+ ('C', 'R-USB-PTR-MULTI', 'B', R74S, NN, 'his use of two (a second mouse; the pads are closed by R0576)'),
+ ('C', 'R-USB-PTR-DROP', 'B', R74S, NN, 'pt_drop or pd_drop > 0 on any capture'),
+ ('C', 'R-PAD1', 'B', R74S, "a consumer of the bit in the model (not P5's)", 'as the source says (none stated)'),
+ ('C', 'R-USB-PAD-FIELDBIG', 'B', R76S, NN, 'a logged descriptor'),
+ ('C', 'R-USB-PAD-EXTUSAGE', 'B', R76S, NN, 'a logged descriptor'),
+ ('C', 'R-USB-PAD-SILENT', 'B', R76S, NN, 'as the source says (OP-7.9)'),
+ ('C', 'R-USB-PAD-STICKS', 'B', R76S, NN, 'as the source says (OP-8.3)'),
+ ('C', 'R-USB-PAD-PICO', 'B', R76S, 'a later release', 'as the source says (the Pico\'s next reflash)'),
+ ('D', 'R-USB-MTT', 'T', ADR90), ('D', 'R-USB-OVERCURRENT', 'T', ADR90), ('D', 'R-USB-FS-PERIODIC', 'T', ADR90),
+ ('D', 'R-USB-PIPE-PARENT', 'T', ADR90), ('D', 'R-USB-XHCI-ERRATA', 'T', ADR90),
+]
+XD_ROWS = [(g, i, 'T', XD) for g, i in [('X', 'R-XD-PROFILE'), ('X', 'R-XD-TWOSEL'), ('X', 'R-XD-PBON'), ('X', 'R-XD-LIGHT'),
+           ('X', 'R-XD-BLINK'), ('X', 'R-XD-SAMEFILE'), ('X', 'R-XD-525'), ('X', 'R-XD-HOTPLUG'), ('X', 'R-XD-PERSIST'),
+           ('X', 'R-FR-NONEXT'), ('X', 'R-FR-H')]] + [
+ ('S', 'R-XD-ICONCODE', 'F', R72S, 670, 673, 'R-XD-ICONCODE (', 'or a font change)', 'none named by the source (opened by R0572)', 'a catalogue name with such a byte, or a font change'),
+ ('S', 'R-XD-TABMARK', 'F', R72S, 670, 673, 'R-XD-TABMARK (', 'a FOREIGN DF0)', 'none named by the source (opened by R0572)', 'a mark that disagrees with a refusal, e.g. a FOREIGN DF0'),
+]
+# Closed rows: (id, file, evidence)
+CLOSED = [
+ ('R-USB-OTHERPAD', USB, "closed as far as his D1 b allows (R0576's freeze), and its condition (\"the milestone closes only with every standard USB HID joystick driven\") is read through his \"a: basta, resta annotato (Recommended)\" (R0577's freeze); its residue (pads never tried on the board, their identity) lives in R-USB-PAD-REAL and R-USB-PAD-IDENT, re-homed open by his words"),
+ ('R-S3B-READER-TORN', USB, "R0577's reader `read_s3.py` enforces TORN-DENSE (AT-9; its self-test and 293 injections are in the verify; TORN 0 of 116, 117 and 63); `read_s3b.py` is used by no sitting after P6 (R0577 freeze, deviation 7)"),
+ ('R-XD-HOTLOOP', XD, "closed at R0572's freeze: the hot loop's object code compared and explained, rule L held on it (`releases/R0572_External_Drives_Menu/docs/gate4_record.txt:82-84`; freeze section 7); the trigger \"closes when P3 discharges 12.9\" fired"),
+ ('R-XD-CFGOFF', XD, "the shipped image reads drives.txt: boots 3 and 4 (`gate4_record.txt:96`; R0572 freeze section 7)"),
+ ('R-XD-NOREQ', XD, "DF1's diskette chosen from the menu at boot 3 with no board requester (`gate4_record.txt:95-96`)"),
+ ('R-XD-MENUXD', XD, "the XD image carries the menu from P3 (R0572 Gate 3; `gate4_record.txt:95`; freeze section 7)"),
+ ('R-XD-BSS', XD, "boot 1: .bss 18.5 MB, SD lines before the banner, rule L held (`gate4_record.txt:96-97`; freeze section 7)"),
+ ('R-XD-BOOTORDER', XD, "host half R0571's T-BOOT (`releases/R0571_External_Drives_Board/docs/gate3_record.md:44`); board half read at boot 1, \"[XD] boot stop\" before Kickstart's banner (`gate4_record.txt:96-97`)"),
+ ('R-XD-BOOTTIME', XD, "measured at R0572's sitting (boot stop 22,805 us at boot 1, 23,315 us at boot 3; the DF1 power-on load 784,712 us; `gate4_record.txt:97-98`): P3's sitting, the trigger, took place and the subject (\"unmeasured\") is gone"),
+]
+ICONDRAW_NOTE = ("R-XD-ICONDRAW: CLOSED 2026-12-03 at the closure of External Drives (his \"a: applica (Recommended)\"): the row says \"his eye is the last step\" "
+                 "and that step was taken (R0572 `docs/gate4_record.txt:85`: \"l'icona va bene -> si\", on his screen at boot 3).")
+
+# --- helpers --------------------------------------------------------------------------------------------
+def git_base(path):
+    return subprocess.run(['git', 'show', BASE + ':' + path], capture_output=True, text=True, check=True).stdout
+
+def norm(s):
+    return re.sub(r'\s+', ' ', s).strip()
+
+def table_line(lines, rid):
+    rx = re.compile(r'^\| (?:\*\*)?' + re.escape(rid) + r'(?:\*\*)?(?: \(| \|)')
+    hits = [n for n, l in enumerate(lines) if rx.match(l)]
+    assert len(hits) == 1, (rid, hits)
+    return hits[0]
+
+def cells(line):
+    assert line.startswith('| ') and line.endswith(' |'), line[:60]
+    c = line[2:-2].split(' | ')
+    assert len(c) == 4, (len(c), line[:80])
+    return c
+
+def join(c):
+    return '| ' + ' | '.join(c) + ' |'
+
+def block_entry(text, rid):
+    lines = text.split('\n')
+    hits = [n for n, l in enumerate(lines) if re.match(re.escape(rid) + r'\s', l)]
+    assert len(hits) == 1, (rid, hits)
+    n = hits[0]
+    parts = [lines[n][len(rid):]]
+    m = n + 1
+    while m < len(lines) and re.match(r'\s{8,}\S', lines[m]):
+        parts.append(lines[m]); m += 1
+    return norm(' '.join(parts))
+
+def frag_entry(text, a, b, start, end, rid):
+    seg = norm(' '.join(text.split('\n')[a - 1:b]))
+    i = seg.index(start); j = seg.index(end, i) + len(end)
+    out = seg[i:j]
+    assert out.startswith(rid)
+    return norm(out[len(rid):])
+
+def source(row):
+    """-> (row_cell, what, owner, trigger) as the SOURCE (at BASE) gives them."""
+    g, rid, kind = row[0], row[1], row[2]
+    if kind == 'T':
+        lines = git_base(row[3]).split('\n')
+        c = cells(lines[table_line(lines, rid)])
+        return c
+    if kind == 'B':
+        return [rid, block_entry(git_base(row[3]), rid), row[4], row[5]]
+    return [rid, frag_entry(git_base(row[3]), row[4], row[5], row[6], row[7], rid), row[8], row[9]]
+
+def phase_note(owner, trigger):
+    if re.search(r'\bP[1-6]\b|\bR05\d\d\b', owner) or re.search(r'\bP[1-6]\b', trigger):
+        return ' ' + NOTE_PHASE
+    if norm(owner).lower().startswith('the milestone'):
+        return ' ' + NOTE_MILESTONE
+    return ''
+
+def simd_row(row, src, origin):
+    rid_cell, what, owner, trig = src
+    note = phase_note(owner, trig)
+    ann = ' **Re-homed 2026-12-03 from %s at its closure** %s.' % (origin, ANS)
+    if row[1] == 'R-USB-TWOPLAYER':
+        owner = ("**R0578** (opened 2026-12-03, branch `r0578-gate0`, Gate 0 answered), which closes the row at its freeze, as R0565 closed R-DM-GAMES. "
+                 "*(Was: owner \"a release of its own, after R0576\", trigger \"his request to open it\". His request is made.)*")
+        trig = "R0578's freeze, or his word"
+        note = ''
+    return '| ' + ' | '.join([rid_cell, what + ann + note, owner, trig]) + ' |'
+
+def read(p):
+    return open(p, encoding='utf-8').read()
+
+def write(p, s):
+    open(p, 'w', encoding='utf-8').write(s)
+
+# --- apply ----------------------------------------------------------------------------------------------
+TOP_USB = '''**CLOSED 2026-12-03 by Francesco.** His answers, as received: "Ok" to my proposal ("Ok cosa facciamo adesso?": close the two finished milestones, Native USB Input and External Drives, then open the two-player release), and "a: applica (Recommended)" to the closure question (AskUserQuestion, header "Chiusura", the text and both answers verbatim in `docs/closures/closure_answers.txt`). This file is closed history from that day; the active state file is `SIMD_PATHS_MILESTONE_STATE.md`.
+
+**The acceptance (Roadmap v2.3 §9B *Native USB Input*, read at S3 on the image P6 ships), as read at the closure** (`docs/closures/closure_audit_native_usb_external_drives.txt` section 2.2): the keyboard types, Caps Lock and its LED follow, the reset combo and F12 work, a swap is made from the menu (S3 boot 1 on the shipped bytes, and R0573's S3a); the mouse moves the pointer and clicks (R0574's S3b, and S3 boot 1); a joystick moves and fires in a title that reads it (S3 boot 1 with XENON; R0574's S3b with the Competition Pro); the board Oracle passes with typed input (S3 boot 2, 15,962 fields); rule L holds on Spooky Town with USB on (S3 boot 1, 11 and 14 windows, 0 violated); the RP2040 image rebuilds byte for byte (T-RP, `kernel8-r0575-shipped.img`, `854bb47b…`); core 0's drain cost is measured as information on R0573's and R0574's images (his D1 a). **Two points met by his explicit acceptance:** the mouse's unplug is proved on the PC only (his "b: accetto senza"; R-USB-PTR-UNPLUG-BOARD stays open); "every standard USB HID joystick" is proved on the PC, and only the Competition Pro was tried on the board (his "a: basta, resta annotato (Recommended)"; R-USB-PAD-REAL and R-USB-PAD-IDENT stay open). The six phases are FROZEN (R0566, R0567, R0568, R0573, R0574 with R0576, R0577); the shipped image is `kernel8-r0577-shipped.img`.
+
+**The closure audit, applied** (`docs/closures/closure_audit_native_usb_external_drives.txt`, section 8's final figures; the script and its output in `docs/closures/closure_tool.py.txt` and `closure_verify_output.txt`): of the 64 open rows of the two milestones' registers, **10 are closed** (here: R-USB-OTHERPAD, with the clause that its residue lives in R-USB-PAD-REAL and R-USB-PAD-IDENT, and R-S3B-READER-TORN; the other 8 are External Drives') and **54 are re-homed** to SIMD Paths' register with their owners and triggers unchanged (41 from this milestone, 13 from External Drives; R-USB-TWOPLAYER's owner becomes R0578). Another 20 rows were already closed and are untouched. The R0573 bundle's R-USB-KBD-RANGE, which said "Stand as opened", is corrected: CLOSED by ADR-0090 A4.2 at R0574. R-USB-RP2040-OUT stays held by his words of 2026-11-28 ("no lascerei sempre l'imput RP2040 sino a quando possibile").
+'''
+
+TOP_XD = '''**CLOSED 2026-12-03 by Francesco.** His answers, as received: "Ok" to my proposal ("Ok cosa facciamo adesso?": close the two finished milestones, Native USB Input and External Drives, then open the two-player release), and "a: applica (Recommended)" to the closure question (AskUserQuestion, header "Chiusura", the text and both answers verbatim in `docs/closures/closure_answers.txt`). This file is closed history from that day; the active state file is `SIMD_PATHS_MILESTONE_STATE.md`.
+
+**The acceptance (Roadmap v2.4 §9B *External Drives*, read at P3's sitting on the image P3 ships), as read at the closure** (`docs/closures/closure_audit_native_usb_external_drives.txt` section 3.2; evidence `releases/R0572_External_Drives_Menu/docs/gate4_record.txt`, "ALL SIX ITEMS MET"): with no configuration on the card rule L holds on Spooky Town in every window (boot 1, 75 of 75, worst -2,375 us); the board Oracle passes on Workbench 1.3's board-hash form (27,280 fields); the host Oracle passes at epsilon = 0 on the three titles with the DF0 profile; with DF1 connected a diskette chosen from tab F2 appears as a volume, the light follows the motor and blinks on a write, F3 and F4 read "not connected", and the written diskette is on the card (boot 3, his six rows yes); the board-hash image with the DF1 profile equals its host run (boot 4, 33,678 fields); every AHRM fact the drives rest on is a test and two runs of a DF1-DF3 profile are identical at every barrier; the default images were byte-identical until P3 switched the drives on. All seven clauses MET, nothing partial. The fourth phase, R0575 (R-XD-FRAME, the menu's frame), is FROZEN 2026-11-30; the pair, USB with the drives, is the shipped image `kernel8-r0577-shipped.img`.
+
+**The closure audit, applied** (`docs/closures/closure_audit_native_usb_external_drives.txt`, section 8's final figures; the script and its output in `docs/closures/closure_tool.py.txt` and `closure_verify_output.txt`): of the 64 open rows of the two milestones' registers, **10 are closed** (here 8: R-XD-HOTLOOP, R-XD-CFGOFF, R-XD-NOREQ, R-XD-MENUXD, R-XD-BSS, R-XD-BOOTORDER, R-XD-BOOTTIME, R-XD-ICONDRAW; R-XD-ICONDRAW lives in R0572's specification and ADR-0086's register and is marked there with a dated note; the other 2 are Native USB Input's) and **54 are re-homed** to SIMD Paths' register with owners and triggers unchanged (13 from this milestone, 41 from Native USB Input). Another 20 rows were already closed and are untouched. R-XD-BOOTTIME is closed because the boot time was measured at P3's sitting; R-XD-ICONDRAW because he said "l'icona va bene".
+'''
+
+def annotate_cell(line, idx, text):
+    c = cells(line)
+    assert join(c) == line
+    c[idx] = c[idx] + ' ' + text
+    return join(c)
+
+def apply():
+    # ---- the state files
+    for path, top, closed_ids, rows, origin in [(USB, TOP_USB, [x for x in CLOSED if x[1] == USB], [r for r in USB_ROWS if r[2] == 'T' and r[3] == USB], 'Native USB Input'),
+                                                (XD, TOP_XD, [x for x in CLOSED if x[1] == XD], [r for r in XD_ROWS if r[2] == 'T'], 'External Drives')]:
+        s = read(path)
+        lines = s.split('\n')
+        assert lines[0].endswith('Persistent State') and lines[1] == ''
+        for rid, _f, ev in closed_ids:
+            n = table_line(lines, rid)
+            lines[n] = annotate_cell(lines[n], 3, "%s %s: %s." % (MARK_CLOSED, ANS, ev))
+        for r in rows:
+            n = table_line(lines, r[1])
+            lines[n] = annotate_cell(lines[n], 1, "**RE-HOMED 2026-12-03 to SIMD Paths' register at the milestone's closure** %s." % ANS)
+        lines[2:2] = top.split('\n')
+        write(path, '\n'.join(lines))
+    # the USB file's two bundle rows
+    s = read(USB); lines = s.split('\n')
+    n = [i for i, l in enumerate(lines) if l.startswith("| **R0573's rows at its freeze (2026-11-29)**")]; assert len(n) == 1; n = n[0]
+    lines[n] = annotate_cell(lines[n], 1, "**CLOSURE 2026-12-03** %s: **R-USB-KBD-RANGE is CLOSED** (the text above says \"Stand as opened\"; it was CLOSED by ADR-0090 A4.2 at R0574, `releases/R0574_USB_Mouse_Joystick/specs/usb_mouse_joystick.md` section 17, and R0574's freeze; corrected here, not worked around); **RE-HOMED to SIMD Paths' register:** R-USB-KBD-LOCKRESET, R-USB-LSFS-SPEED, R-USB-KBD-MULTI, R-USB-KBD-STALL, R-USB-KBD-DROP. Already closed, untouched: R-USB-HID-CLASSREQ, R-USB-RULEL-S2, R-USB-KBD-LEDDEV, R-USB-HASHUSB, R-XD-USBXD." % ANS)
+    n = [i for i, l in enumerate(lines) if l.startswith("| **R0577's rows at its freeze (2026-12-02)**")]; assert len(n) == 1; n = n[0]
+    lines[n] = annotate_cell(lines[n], 1, "**CLOSURE 2026-12-03** %s: **RE-HOMED to SIMD Paths' register:** R-RP-IMAGE, R-HU-UART, R-HU-DMA (new at R0577), and the rows this cell says stand open that are rows of the table above (R-USB-PAD-REAL, R-USB-PAD-IDENT, R-USB-PTR-UNPLUG-BOARD, R-MMU-LOWPERI, R-USB-RP2040-OUT). R-USB-OTHERPAD and R-S3B-READER-TORN are CLOSED (their rows). Already closed, untouched: R-XD-USBXD, R-USB-HASHUSB." % ANS)
+    write(USB, '\n'.join(lines))
+
+    # ---- R0572's spec and ADR-0086: the ICONDRAW mark (the lines of ICONCODE and TABMARK are not touched)
+    s = read(R72S); lines = s.split('\n')
+    n = [i for i, l in enumerate(lines) if l == 'report, or font_compare.py).']; assert len(n) == 1
+    lines[n[0] + 1:n[0] + 1] = ['(' + ICONDRAW_NOTE + ' The text above is left as it was written.)']
+    write(R72S, '\n'.join(lines))
+    s = read(ADR86); lines = s.split('\n')
+    n = [i for i, l in enumerate(lines) if l.startswith('R-XD-ICONCODE, R-XD-TABMARK, R-XD-ICONDRAW (spec 16). Closes:')]; assert len(n) == 1
+    k = n[0] + 1
+    while lines[k].strip() != '':
+        k += 1
+    lines[k:k] = ['', '> *(2026-12-03, closure of External Drives: ' + ICONDRAW_NOTE + ' R-XD-ICONCODE and R-XD-TABMARK are re-homed to SIMD Paths\' register, open. The text above is left as it was written.)*']
+    write(ADR86, '\n'.join(lines))
+
+    # ---- SIMD Paths
+    s = read(SIMD); lines = s.split('\n')
+    hdr = '| row | what | owner | trigger |'
+    def block(title, rows, origin, n_expected):
+        out = ['### ' + title, '',
+               "Placed by the closure of %s, applied 2026-12-03 as Francesco decided (\"Ok\", then \"a: applica (Recommended)\" to the closure question; `docs/closures/closure_answers.txt`, audit `docs/closures/closure_audit_native_usb_external_drives.txt`). Each row's text is copied as it stood in its source (the state file's table, or the specification, ADR or release document that opens it), the annotation added at the end of the \"what\" cell; owners and triggers are unchanged, except R-USB-TWOPLAYER (owner R0578). A note is added to the rows whose owner or trigger names a phase of a closed milestone. The state files of both milestones are closed history; their rows that are closed are marked there." % origin,
+               '', hdr, '|---|---|---|---|']
+        for r in rows:
+            out.append(simd_row(r, source(r), origin))
+        assert len(rows) == n_expected
+        return out
+    ins = block('Re-homed from Native USB Input at its closure (41 rows, 2026-12-03)', USB_ROWS, 'Native USB Input', 41) + [''] + \
+          block('Re-homed from External Drives at its closure (13 rows, 2026-12-03)', XD_ROWS, 'External Drives', 13) + ['']
+    k = [i for i, l in enumerate(lines) if l.startswith('## Rows closed or re-homed since the opening')]; assert len(k) == 1
+    lines[k[0]:k[0]] = ins
+    # the "for the record" list: one bullet
+    k = [i for i, l in enumerate(lines) if l.startswith('- **Re-homed 2026-11-22: R-USB-NATIVE**')]; assert len(k) == 1
+    lines.insert(k[0] + 1, "- **Re-homed and closed 2026-12-03, at the closure of Native USB Input and External Drives** (his \"Ok\", then \"a: applica (Recommended)\"; `docs/closures/closure_answers.txt`): of 64 open rows, 10 closed (R-USB-OTHERPAD, R-S3B-READER-TORN, R-XD-HOTLOOP, R-XD-CFGOFF, R-XD-NOREQ, R-XD-MENUXD, R-XD-BSS, R-XD-BOOTORDER, R-XD-BOOTTIME, R-XD-ICONDRAW) and 54 re-homed here, in the two blocks \"Re-homed from Native USB Input at its closure\" (41) and \"Re-homed from External Drives at its closure\" (13); R-USB-TWOPLAYER's owner is R0578.")
+    # "What is open here"
+    k = [i for i, l in enumerate(lines) if l.startswith('- **What is open here.**')]; assert len(k) == 1
+    assert lines[k[0]].endswith('The GIC is carried trigger-only (his Q3 a at the opening).')
+    lines[k[0]] += (" **R0578** (two USB joysticks as two players, R-USB-TWOPLAYER; branch `r0578-gate0`) runs under this register: Gate 0 DONE 2026-12-03, his answers D1 a, D2 a, D3 a, D4 b, D5 b; Gate 1 next; it closes R-USB-TWOPLAYER at its freeze. "
+                    "The register also carries, since 2026-12-03, the 54 rows re-homed from the closed Native USB Input and External Drives milestones (the two blocks below the Disk Menu's).")
+    write(SIMD, '\n'.join(lines))
+
+    # ---- CLAUDE.md item 1 (a current-state table only; no dated notes)
+    s = read('CLAUDE.md'); lines = s.split('\n')
+    a = [i for i, l in enumerate(lines) if l.startswith('1. Read the active persistent state files.')]; assert len(a) == 1; a = a[0]
+    t0 = [i for i, l in enumerate(lines) if l.startswith('   | State file | Milestone')]; assert len(t0) == 1; t0 = t0[0]
+    simd_i = [i for i in range(t0, t0 + 6) if lines[i].startswith('   | `SIMD_PATHS_MILESTONE_STATE.md`')]; assert len(simd_i) == 1
+    lines[a] = '1. Read the active persistent state file. **Currently ONE open milestone: `SIMD_PATHS_MILESTONE_STATE.md`** (release numbers are one sequence; integration into `main` is serial, `CONCURRENT_RELEASE_PROTOCOL.md` rule 4):'
+    lines[simd_i[0]] = '   | `SIMD_PATHS_MILESTONE_STATE.md` | SIMD Paths (v2.1 §9B) | **R0561** (the lazy CIA, ADR-0022 A1) held by his decision, not merged, needs a rebase onto `main`. **R0578** (two USB joysticks as two players, R-USB-TWOPLAYER; branch `r0578-gate0`): Gate 0 answered 2026-12-03, Gate 1 next. |'
+    del lines[t0 + 2:simd_i[0]]
+    write('CLAUDE.md', '\n'.join(lines))
+
+# --- verify ---------------------------------------------------------------------------------------------
+def verify():
+    fails = []
+    def ck(cond, msg):
+        if not cond:
+            fails.append(msg)
+    simd = read(SIMD).split('\n')
+    def block_rows(title):
+        i = [n for n, l in enumerate(simd) if l.startswith('### ' + title)]
+        ck(len(i) == 1, 'block ' + title)
+        out = []
+        n = i[0] + 1
+        while n < len(simd) and not simd[n].startswith('#'):
+            if simd[n].startswith('| ') and simd[n] not in ('| row | what | owner | trigger |',):
+                out.append(simd[n])
+            n += 1
+        return out
+    results = {}
+    for title, rows, origin, nexp in [('Re-homed from Native USB Input at its closure (41 rows, 2026-12-03)', USB_ROWS, 'Native USB Input', 41),
+                                      ('Re-homed from External Drives at its closure (13 rows, 2026-12-03)', XD_ROWS, 'External Drives', 13)]:
+        got = block_rows(title)
+        got = [g for g in got if not g.startswith('|---')]
+        ck(len(got) == nexp, '%s: %d rows, expected %d' % (title, len(got), nexp))
+        ck(len(rows) == nexp, 'definition count')
+        eq_what = eq_row = eq_own = 0
+        for r, g in zip(rows, got):
+            src = source(r)
+            c = cells(g)
+            ck(c[0] == src[0], 'row cell differs: ' + r[1])
+            eq_row += c[0] == src[0]
+            ann = ' **Re-homed 2026-12-03 from %s at its closure** %s.' % (origin, ANS)
+            ck(c[1].startswith(src[1] + ann), 'what is not source+annotation: ' + r[1])
+            tail = c[1][len(src[1] + ann):]
+            ck(tail in ('', ' ' + NOTE_PHASE, ' ' + NOTE_MILESTONE), 'unexpected tail: %s: %r' % (r[1], tail[:60]))
+            eq_what += c[1].startswith(src[1] + ann)
+            if r[1] == 'R-USB-TWOPLAYER':
+                ck('R0578' in c[2] and c[3] == "R0578's freeze, or his word", 'TWOPLAYER owner/trigger')
+                ck(src[1] in c[1], 'TWOPLAYER what')
+                eq_own += 1
+            else:
+                ck(c[2] == src[2] and c[3] == src[3], 'owner/trigger differ: ' + r[1])
+                eq_own += (c[2] == src[2] and c[3] == src[3])
+        results[title] = (len(got), eq_row, eq_what, eq_own)
+        print('%s\n   rows %d; row cell equal %d; what = source + annotation (+ note) %d; owner and trigger equal (or TWOPLAYER as decided) %d' % ((title,) + results[title]))
+    n_all = sum(v[0] for v in results.values())
+    print('re-homed rows in the two blocks: %d (41 + 13 = 54)' % n_all)
+    ck(n_all == 54, 'total 54')
+    ids = [r[1] for r in USB_ROWS + XD_ROWS]
+    ck(len(set(ids)) == 54, 'ids distinct')
+    # the source state-file rows carry the annotation, and the base text is a prefix of the new cell
+    for path, rows in [(USB, [r for r in USB_ROWS if r[2] == 'T' and r[3] == USB]), (XD, [r for r in XD_ROWS if r[2] == 'T'])]:
+        new = read(path).split('\n'); old = git_base(path).split('\n')
+        for r in rows:
+            c_new = cells(new[table_line(new, r[1])]); c_old = cells(old[table_line(old, r[1])])
+            ck(c_new[0] == c_old[0] and c_new[2] == c_old[2] and c_new[3] == c_old[3] and c_new[1].startswith(c_old[1] + ' **RE-HOMED 2026-12-03 to SIMD Paths\' register'), 'source row not annotated in place: ' + r[1])
+    print('state-file rows re-homed and annotated in place: %d' % (len([r for r in USB_ROWS if r[2] == 'T' and r[3] == USB]) + len([r for r in XD_ROWS if r[2] == 'T'])))
+    # the closed marks: 10 distinct ids
+    closed_ok = 0
+    for rid, f, ev in CLOSED:
+        new = read(f).split('\n'); old = git_base(f).split('\n')
+        c_new = cells(new[table_line(new, rid)]); c_old = cells(old[table_line(old, rid)])
+        ok = c_new[3].startswith(c_old[3] + ' ' + MARK_CLOSED) and c_new[:3] == c_old[:3]
+        ck(ok, 'closed mark missing: ' + rid); closed_ok += ok
+    spec = read(R72S); adr = read(ADR86)
+    ok = 'R-XD-ICONDRAW: CLOSED 2026-12-03' in spec.replace('\n', ' ') or 'R-XD-ICONDRAW: CLOSED 2026-12-03' in spec
+    ck('R-XD-ICONDRAW: CLOSED 2026-12-03' in spec, 'ICONDRAW mark in the spec')
+    ck('R-XD-ICONDRAW: CLOSED 2026-12-03' in adr, 'ICONDRAW mark in ADR-0086')
+    closed_ok += ('R-XD-ICONDRAW: CLOSED 2026-12-03' in spec and 'R-XD-ICONDRAW: CLOSED 2026-12-03' in adr)
+    print('closed marks present: %d of 10 (9 rows in the two state files, R-XD-ICONDRAW in R0572 spec and ADR-0086)' % closed_ok)
+    ck(closed_ok == 10, 'ten closed marks')
+    # the spec's other register text is untouched (ICONCODE and TABMARK still read as at BASE)
+    ck(spec.startswith(git_base(R72S).split('report, or font_compare.py).')[0]), 'spec prefix unchanged')
+    # R-USB-KBD-RANGE corrected
+    ck('R-USB-KBD-RANGE is CLOSED' in read(USB), 'KBD-RANGE correction')
+    print('R-USB-KBD-RANGE correction in the R0573 bundle row: %s' % ('R-USB-KBD-RANGE is CLOSED' in read(USB)))
+    # the rows' sources not annotated for B, C, D, S (specs, ADRs untouched except the ICONDRAW note)
+    for p in [R73S, R74S, R76S, R77S, ADR90]:
+        ck(read(p) == git_base(p), 'changed: ' + p)
+    # CLAUDE.md
+    cm = read('CLAUDE.md')
+    ck('Currently ONE open milestone' in cm and 'Currently THREE' not in cm, 'CLAUDE.md item 1')
+    ck('EXTERNAL_DRIVES_MILESTONE_STATE.md` | External' not in cm and 'NATIVE_USB_INPUT_MILESTONE_STATE.md` | Native' not in cm, 'CLAUDE.md table rows')
+    print('CLAUDE.md item 1: one open milestone, one table row: %s' % ('Currently ONE open milestone' in cm))
+    print('FAILURES: %d' % len(fails))
+    for f in fails:
+        print('  FAIL', f)
+    sys.exit(1 if fails else 0)
+
+if __name__ == '__main__':
+    {'apply': apply, 'verify': verify}[sys.argv[1]]()
