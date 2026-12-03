@@ -60,9 +60,10 @@ Unreadable = S4.Unreadable
 YES, NO = S4.YES, S4.NO
 NAME = "r0578-f"
 LOGNAME = "r0578_s5_f.log"
-# the delivered image (docs/gate3/images_build.txt; the run sheet): pinned
-PIN_IMG = "PENDING"
-PIN_CFG = "PENDING"
+# the delivered image (docs/gate3/images_build.txt; the run sheet): pinned at Gate 3 after the delivery of 2026-12-03 (built twice from 010f5e97, cmp-identical;
+# /home/francesco/aminds-target-images/kernel8-r0578-f/)
+PIN_IMG = "3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898"
+PIN_CFG = "78ea01ea624219c32688a4e3c3b3b89d00a6f1d09a5d515370d0aa0c3eddb184"
 S4.NAME, S4.LOGNAME, S4.PIN_IMG, S4.PIN_CFG = NAME, LOGNAME, PIN_IMG, PIN_CFG
 
 PX2 = re.compile(r" px: walk=\d+ .*?mfull=\d+ p2on=(\d+) p2off=(\d+) p2sw=(\d+)(?= |$)")
