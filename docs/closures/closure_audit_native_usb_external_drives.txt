@@ -286,3 +286,27 @@ Precedent followed: the Disk Menu closure, commit d87bc84f (DISK_MENU_MILESTONE_
   4. The corrections found in the audit: the R0573 bundle's R-USB-KBD-RANGE (closed); R-XD rows 85/87/88/90/93/95 marked closed; R-S3B-READER-TORN and R-USB-OTHERPAD marked closed.
   5. NOT touched: the Roadmap (no revision: the milestones' text stands), the Manifest, any release folder, the shipped image, the delivery folder, R0561, R0578's branch.
   Verification at application: every re-homed row's text byte-equal to its source row (a script, not a read), the counts 41 + 12 = 53 in the two new blocks, 8 closed marks.
+
+8. THE COORDINATOR'S DECISIONS AFTER THE FRESH CHECK (2026-12-03, question_check_closure.txt)
+--------------------------------------------------------------------------------------------
+
+  F1 applied: the Drives register also counts the three rows that live only in R0572's spec (specs/external_drives_menu.txt:670-673) and ADR-0086
+     (:1102-1105): R-XD-ICONCODE, R-XD-TABMARK, R-XD-ICONDRAW. Drives: 29 identifiers, 8 already closed, 21 open. Both: 84 / 20 / 64.
+  U1 / F3 decided CLOSED: R-XD-BOOTTIME's subject is "unmeasured" and its trigger "P3's sitting"; P3's sitting measured it (22,805 us, 23,315 us,
+     784,712 us; R0572's freeze section 7 "read as information", in neither its closed nor its stand list). The trigger fired and the subject is gone.
+  ICONDRAW decided CLOSED: the row says "his eye is the last step"; that step was taken, R0572 docs/gate4_record.txt:85 ("l'icona va bene -> si").
+  R-USB-OTHERPAD CLOSED with the clause: its residue (pads never tried on the board, their identity) lives in R-USB-PAD-REAL and R-USB-PAD-IDENT,
+     which are re-homed open by his words.
+  F2 applied: R-USB-TWOPLAYER is one of the 41 re-homed USB rows; its owner becomes R0578, which closes it at its freeze, as R0565 closed R-DM-GAMES
+     (whose owner stayed Francesco).
+  F4 citations: HOTLOOP item 5 is R0572 docs/gate4_record.txt:82-84; the drain figures R0574 gate5_freeze.txt:32-33; BOOTORDER's host half R0571
+     docs/gate3_record.md:44.
+
+  FINAL FIGURES (option a, every source):
+    USB:    43 open = 2 closed (R-USB-OTHERPAD, R-S3B-READER-TORN) + 41 re-homed.
+    Drives: 21 open = 8 closed (R-XD-HOTLOOP, -CFGOFF, -NOREQ, -MENUXD, -BSS, -BOOTORDER, -BOOTTIME, -ICONDRAW) + 13 re-homed.
+    Both:   64 open = 10 closed + 54 re-homed. Already closed, untouched: 20. Identifiers: 84.
+  Option b (state-file rows only): 45 open = 9 closed (2 USB + 7 Drives: ICONDRAW is not a state-file row) + 36 re-homed (25 USB + 11 Drives);
+    the 19 rows outside the state files (11 pads and mouse, 5 USB host, 3 menu) stay in their specs and ADRs.
+  Arithmetic: 64 = 43 + 21; 10 = 2 + 8; 54 = 41 + 13; 45 = 64 - 19; 9 = 10 - 1; 36 = 54 - 18 (19 outside less ICONDRAW, closed) = 25 + 11.
+  Section 7 item 2 reads "41 rows" and "13 rows"; item 4 adds R-XD-BOOTTIME and R-XD-ICONDRAW; the verification counts 41 + 13 = 54 and 10 closed marks.
