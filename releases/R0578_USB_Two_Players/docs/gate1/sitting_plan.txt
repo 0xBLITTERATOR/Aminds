@@ -1,4 +1,4 @@
-R0578 - PIANO DELLA SEDUTA S5 (un avvio, una sola immagine) - BOZZA, revisione 2 (dopo il Gate 2 round 1, 2026-12-03)
+R0578 - PIANO DELLA SEDUTA S5 (un avvio, una sola immagine) - BOZZA, revisione 4 (dopo il Gate 2 round 1 e round 2, 2026-12-03)
 
 BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica delle specifiche e degli emendamenti (ADR-0034 A3, ADR-0090 A7, ADR-0093 A3, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2). Il Gate 3 scrive il foglio di esecuzione con i
 nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).

@@ -1,4 +1,4 @@
-R0578 - COSA DEVI SAPERE PRIMA DI RATIFICARE (testo per Francesco, 2026-12-03, dopo il Gate 2 round 1; corretto dopo il controllo di un agente nuovo, docs/gate2/question_check_ratification.txt, e dopo la tua risposta alla Parte B)
+R0578 - COSA DEVI SAPERE PRIMA DI RATIFICARE (testo per Francesco, 2026-12-03, dopo il Gate 2 round 1 e round 2; corretto dopo il controllo di un agente nuovo, docs/gate2/question_check_ratification.txt, e dopo la tua risposta alla Parte B)
 =======================================================================================================
 
 Come leggere questo foglio. Le tue cinque risposte (D1 a, D2 a, D3 a, D4 b, D5 b) decidono quasi tutto. Alcune conseguenze pero' non erano scritte nelle domande, e il revisore del Gate 2 ha chiesto che te le dica in parole semplici prima che tu ratifichi. Sono in due gruppi:
@@ -33,7 +33,7 @@ PARTE B - LA DOMANDA CHE ERA TUA, E LA TUA RISPOSTA (registro; non e' piu' apert
 
 DOMANDA: SE C'E' UN TERZO JOYSTICK E UNO DEI PRIMI DUE VIENE STACCATO, COSA FA IL TERZO?   (righe 6 e 8 della tabella della specifica)
 
-TESTO POSTO A TE (docs/gate2/risposte.md, verbatim): "R0578: tre joystick collegati, niente mouse. Il primo e' il giocatore 1, il secondo il giocatore 2, il terzo non fa nulla (la tua D4 b, "non fanno nulla", alla domanda "e dal terzo joystick in poi?"). Ora stacchi il joystick del giocatore 1 o del giocatore 2. Il terzo, che cosa fa? Le tue risposte non coprono questo caso."
+TESTO POSTO A TE (docs/gate2/risposte.md; gli accenti sono resi con l'apostrofo): "R0578: tre joystick collegati, niente mouse. Il primo e' il giocatore 1, il secondo il giocatore 2, il terzo non fa nulla (la tua D4 b, "non fanno nulla", alla domanda "e dal terzo joystick in poi?"). Ora stacchi il joystick del giocatore 1 o del giocatore 2. Il terzo, che cosa fa? Le tue risposte non coprono questo caso."
   Opzione a: "prende subito il posto (Recommended)": "Vale una regola sola: l'ordine in cui li hai collegati. Il terzo diventa subito il giocatore 2 (o sale al posto libero). Costo: un joystick che non faceva nulla comincia a comandare un giocatore quando ne stacchi un altro."
   Opzione b: "resta fermo finche' non lo ricolleghi": "Il terzo resta senza effetto anche se si libera un posto; per usarlo va staccato e ricollegato. Costo: piu' cose da ricordare e una regola nuova; la specifica torna indietro prima del codice."
 
@@ -46,5 +46,6 @@ PER COMPLETEZZA (cambia la specifica, non quello che vedi)
 ----------------------------------------------------------------------------------------------------
 - Il rinnovo, una volta al secondo, del segnale "giocatore 2 collegato" che la macchina si ripeteva da sola, che avevo proposto, e' stato TOLTO: il revisore ha mostrato che non serve (un segnale gia' inviato non puo' andare perso) e che cancellava ogni secondo la direzione tenuta dal giocatore 2. Non cambia niente per te.
 - Un difetto della prima bozza (il giocatore 2 poteva restare acceso dopo aver staccato gli ultimi due joystick quando la coda dei segnali era piena) e' stato corretto e viene provato.
+- Un difetto della seconda bozza, raro: con due joystick, se colleghi il mouse mentre la coda dei segnali e' piena e lo stacchi prima che si svuoti, il giocatore 2 poteva restare senza comandi fino al collegamento successivo. Ora il Pi ripete il segnale quando non e' sicuro che sia arrivato; e' la decisione N8 che ti chiedo di ratificare.
 
 NOTA DI METODO: questo foglio contiene numeri e premesse (le righe 6, 8 e 14 della tabella, gli esempi A, B, C). Per la tua regola del controllo delle domande e' stato ricontrollato da un agente nuovo, che non l'ha scritto: l'esito e' in docs/gate2/question_check_ratification.txt (3 correzioni di testo, nessuna decisione nuova); le correzioni sono applicate a questo foglio. La Parte B e' stata posta a te nel testo di risposte.md, che gia' le applicava.

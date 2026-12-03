@@ -1,7 +1,7 @@
 AMENDMENT A2 (R0578) to ADR-0069 - the pointing model's hash folds two new members, and only when they are not at their initial value
 ======================================================================================================================================
 
-Status: PROPOSED, draft 3 (2026-12-03), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt) (no change of substance here; the clauses renumbered A2.1-A2.5 in order, R2 NOTE 11); before it draft 2 (docs/gate2/revision2_record.txt). Drafted against ADR-0069 D1-D10 (D5: group 7, the model hash; D10: the coverage check) with A1 (R0570, ADR-0091 D6.3/D7) as on main 5af848a1; letter A2 follows A1. SPEC = specs/usb_two_players.txt rev 3 (TP-5.10, T-HASH). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5.
+Status: PROPOSED, draft 4 (2026-12-03; Gate 2's narrow re-read applied, no change here: docs/gate2/revision4_record.txt), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt) (no change of substance here; the clauses renumbered A2.1-A2.5 in order, R2 NOTE 11); before it draft 2 (docs/gate2/revision2_record.txt). Drafted against ADR-0069 D1-D10 (D5: group 7, the model hash; D10: the coverage check) with A1 (R0570, ADR-0091 D6.3/D7) as on main 5af848a1; letter A2 follows A1. SPEC = specs/usb_two_players.txt rev 4 (TP-5.10, T-HASH). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5.
 
 DECISIONS
 ---------

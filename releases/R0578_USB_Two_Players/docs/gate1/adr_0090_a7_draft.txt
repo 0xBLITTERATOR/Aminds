@@ -1,8 +1,8 @@
 AMENDMENT A7 (R0578) to ADR-0090 - the option AMINDS_USB_PAD2 and its computed default; the assignment state on core 3; three counters and one note; the K range UNCHANGED
 ===============================================================================================================================================================================
 
-Status: PROPOSED, draft 3 (2026-12-03), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt); before it draft 2 (docs/gate2/revision2_record.txt); for a narrow round 2 and his ratification before code. Drafted against ADR-0090 D1-D16 with A1-A6 (A6 = R0577, FROZEN 2026-12-02) as on main 5af848a1. Letter A7 follows A6 (checked free by a read on 2026-12-03).
-SPEC = specs/usb_two_players.txt rev 3 ("TP-n.m"). His decisions that bind it: R0578 D1 a, D2 a, D3 a, D4 b, D5 b. Companion texts: ADR-0034 A3 (the wire, the model), ADR-0093 A3 (the assignment), ADR-0068 A3, ADR-0086 A7, ADR-0069 A2.
+Status: PROPOSED, draft 4 (2026-12-03; Gate 2's narrow re-read applied: docs/gate2/revision4_record.txt), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt); before it draft 2 (docs/gate2/revision2_record.txt); for a narrow round 2 and his ratification before code. Drafted against ADR-0090 D1-D16 with A1-A6 (A6 = R0577, FROZEN 2026-12-02) as on main 5af848a1. Letter A7 follows A6 (checked free by a read on 2026-12-03).
+SPEC = specs/usb_two_players.txt rev 4 ("TP-n.m"). His decisions that bind it: R0578 D1 a, D2 a, D3 a, D4 b, D5 b. Companion texts: ADR-0034 A3 (the wire, the model), ADR-0093 A3 (the assignment), ADR-0068 A3, ADR-0086 A7, ADR-0069 A2.
 Model in force: Sonnet 5.5. Texts only.
 
 DECISIONS
