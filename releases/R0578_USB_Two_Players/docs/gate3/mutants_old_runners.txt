@@ -1,0 +1,81 @@
+R0578 Gate 3 - AT-7: THE EXISTING MUTANTS OF R0574-R0577 RE-RUN ON THE FILES R0578 CHANGES, and the two runners R0578 amended (R0543's, R0536's), 2026-12-03, by
+/home/francesco/aminds-build/r0578-oldmut/run2.sh (sequential; each runner archives the branch HEAD at its own start: R0574's mutate_usbptr.sh took 72572492, every later one 010f5e97 or
+6f5bc1d8; src/ of 72572492 differs from 010f5e97's by usb_ptr.c's four header-comment lines only, and 010f5e97 and 6f5bc1d8 have the same src/, include/, tools/, firmware/).
+The runners are not edited (frozen history). Each SURVIVED or VACUOUS result is compared with that runner's own freeze record, and where needed the runner is run on the base 5af848a1.
+
+runner                                           | result on the R0578 head                       | disposition
+-------------------------------------------------+------------------------------------------------+----------------------------------------------------------------------------------------------
+R0574 mutate_usbptr.sh (usb_ptr.c, usb_enum.c,   | 116 run: 96 KILLED, 11 SURVIVED, 9 VACUOUS     | SURVIVED P24a P24b P35b P39b Q05 Q10 Q20 Q21 Q32 Q33 Q52: every one is among R0574's ARGUED
+ usb_kbd.c, usb_worker.c, usb_boot.c)            | (rc 3)                                         | survivors (releases/R0574_USB_Mouse_Joystick/docs/gate3/mutants_run2.txt: equivalent or
+                                                 |                                                | unreachable, each argued there); no new survivor. VACUOUS P17 P20 P28 Q06 Q07 Q11 Q12 Q47
+                                                 |                                                | Q58: the SAME nine are VACUOUS on the base 5af848a1 (MUT_PLANT_ONLY=1 on a clone at 5af848a1:
+                                                 |                                                | "vacuous: ['P17', 'P20', 'P28', 'Q06', 'Q07', 'Q11', 'Q12', 'Q47', 'Q58']"): their anchors
+                                                 |                                                | match 0 or 2 times since R0576's #ifdef/#else text; not caused by R0578.
+R0574 mutate_epreset.sh (N-4)                    | 11 run, 11 KILLED                              | as frozen
+R0575 mutate_r0575.sh                            | 33 run, 33 KILLED (M26 not applicable)         | as frozen
+R0576 mutate_usbpad.sh (usb_ptr.c, usb_enum.c)   | 88 run: 85 KILLED, SURVIVED G25 E10,           | G25 and E10: R0576's argued survivors (its mutants_run2.txt). G23 VACUOUS: CAUSED BY R0578 -
+                                                 | VACUOUS G23 (rc 3)                             | R0578 inserted guarded lines (ps[k].ord, ps[k].dev) inside the DEAD slot loop that G23's anchor
+                                                 |                                                | spans. The same mutant with its anchor adapted to the guarded lines (a SCRATCH copy of the
+                                                 |                                                | runner, /home/francesco/aminds-build/r0578-g23/, not committed; the original not edited), run
+                                                 |                                                | on 6f5bc1d8: G23 SURVIVED, as at R0576's freeze, where it is argued equivalent (DEAD is terminal,
+                                                 |                                                | ADR-0090 D12: nothing reads the pool after it). The argument covers R0578's added clears too
+                                                 |                                                | (ord, dev, pd_ord, p2_on are cleared after DEAD and never read again); the 0x0A DEAD sends
+                                                 |                                                | BEFORE the loop is R0578's own M20, KILLED.
+R0577 mutate_r0577.sh                            | 17 run, 17 KILLED, M0 PASS                     | as frozen
+R0577 mutate_wire_h.sh                           | 11 run, 11 KILLED, M0 PASS                     | as frozen
+R0543 mutate_default_flip.sh (amended by R0578:  | 76 run, 76 KILLED                              | as frozen (the unmutated copy passes CD1/CD7 with R0578's declared layer)
+ copies R0578's declared folder)                 |                                                |
+R0536 mutate_smp_bar.sh (amended by R0578: the   | 85 run, 84 KILLED, SURVIVED M37 (rc 1)         | M37 (B12) is the ACCEPTED survivor since R0541 Gate 5 (Francesco, 2026-10-11, "1 accetto"):
+ same)                                           |                                                | "exit 1 with exactly one survivor, M37, and 84 of 85 killed, is the expected result" (the
+                                                 |                                                | runner's own note, mutate_smp_bar.sh:273-279). As frozen.
+NO NEW SURVIVOR CAUSED BY R0578. One VACUOUS caused by R0578 (R0576's G23), re-run adapted: the argued-equivalent survivor it was.
+
+THE RUNNERS' LAST LINES, verbatim:
+--- r0574_usbptr
+=== mutate_usbptr.sh: scratch tree /home/francesco/aminds-build/r0574-scratch-c2b/tree (72572492 + the working tree's R0574 and R0573 tests/), host build /home/francesco/aminds-build/r0574-scratch-c2b/hb ===
+  Q58   VACUOUS  the pad's last switch word reset neither at mount nor at unmount (Q10 and its twin together): VACUOUS (2 matches of '            P.pad_sw_last = 0u;\n            usbh_ptr_send(AM_PKT_DEV_S' in src/hal/rpi4/usb_ptr.c)
+mutants run: 116; killed: 96/116; survivors: ['P24a', 'P24b', 'P35b', 'P39b', 'Q05', 'Q10', 'Q20', 'Q21', 'Q32', 'Q33', 'Q52']; elf-pending: none; vacuous: ['P17', 'P20', 'P28', 'Q06', 'Q07', 'Q11', 'Q12', 'Q47', 'Q58']
+rc=3
+--- r0574_epreset
+  [PASS] control: the unmutated usb_enum.c passes (T-EPRESET: 248 of 248 checks held)
+  [KILLED] M11 the guard against the wrong constant (>= 2) (36 failed checks)
+N-4 mutants: 11 run, 11 killed, 0 argued, failure=0
+rc=0
+--- r0575
+  [KILLED] M1 AM_FB_PANEL_BORDER 1 (the assert)  <- run_fr_tests: [FAIL] the twin
+mutate_r0575: 33 mutants, 33 killed, 0 survived (M26 not applicable)
+mutate_r0575: PASS
+rc=0
+--- r0576_usbpad
+=== mutate_usbpad.sh: scratch tree /home/francesco/aminds-build/r0578-oldmut/r0576-mut/tree (010f5e97 + the working tree's R0576 tests/ and root CMakeLists.txt), host build /home/francesco/aminds-build/r0578-oldmut/r0576-mut/hb ===
+        all killers: r0576_padglue, r0576_reader_fmt
+mutants run: 88; killed: 85/88; survivors: ['G25', 'E10']; vacuous: ['G23']
+rc=3
+--- r0577_r0577
+=== R0577 mutate_r0577.sh: the scratch copy /home/francesco/aminds-build/tmp/r0577_mut.FzjFEa/t of /home/francesco/aminds-build/r0578-gate0-wt (6f5bc1d8 + the working tree) ===
+KILLED   MD12  by T-DEFAULT (S-CW): [FAIL] S-CW: configuration input(s) that are neither a term of S nor exempt: ['AMINDS_R0577_MUTANT'] (add the 
+mutate_r0577: 17 mutants, 17 KILLED, 0 SURVIVED, 0 VACUOUS/ERROR; M0 PASS
+rc=0
+--- r0577_wire_h
+=== R0577 mutate_wire_h.sh: T-WIRE-H and T-HU-CAP against planted mutants (scratch: /home/francesco/aminds-build/tmp/r0577_mutwh.dkeoqM) ===
+  [KILLED] HC4 the cut-tail rule dropped: [FAIL] T-HU-CAP tail: a [USBH] record cut by the power-off as the last line: set aside (the cut-tail rule), the same PASS
+mutate_wire_h: 11 of 11 mutants killed, M0 passes
+rc=0
+--- r0543_default_flip
+=== R0543 mutation runner: 76 mutants (scratch /home/francesco/aminds-build/tmp/r0543_mut.m6rjgxqx) ===
+  [KILLED]   R-V7-drop-gen            V7 reads seven fields (gen dropped): failed {'rule': ['selftest']}
+76 mutant(s): 76 killed, 0 survived
+rc=0
+--- r0536_smp_bar
+=== R0536 mutation runner: 85 mutants (66 structural, 19 unit/live); scratch <scratch>; live tests on (aarch64) ===
+  [KILLED]   M66  named B13    failed: B13
+85 mutant(s): 84 killed, 1 survived, 0 skipped
+rc=1
+--- R0574 mutate_usbptr.sh MUT_PLANT_ONLY=1 on a clone at 5af848a1
+mutants run: 116; killed: 0/116; survivors: none; elf-pending: none; vacuous: ['P17', 'P20', 'P28', 'Q06', 'Q07', 'Q11', 'Q12', 'Q47', 'Q58']
+rc=3
+--- the adapted G23 on 6f5bc1d8
+=== mutate_usbpad.sh: scratch tree /home/francesco/aminds-build/r0578-g23/mut/tree (6f5bc1d8 + the working tree's R0576 tests/ and root CMakeLists.txt), host build /home/francesco/aminds-build/r0578-g23/mut/hb ===
+  baseline host   PASS
+  G23   SURVIVED  [DEAD does not free the slots]
+mutants run: 1; killed: 0/1; survivors: ['G23']; vacuous: none
