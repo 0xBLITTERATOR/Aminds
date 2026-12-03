@@ -1,0 +1,22 @@
+R0578 - Gate 3: la domanda di ratifica della revisione 5 (BOZZA, prima del controllo indipendente)
+=====================================================================================================
+
+Domanda (come la porrei):
+"R0578: ratifichi la revisione 5 del piano della seduta e della sezione 13 della specifica? E' la tua risposta c messa
+per iscritto: il mouse si stacca e si riattacca due volte nello stesso avvio, prima nel Workbench (d1: il puntatore resta
+fermo, poi segue di nuovo la mano) e poi nel gioco (d2: il Competition Pro muove e spara senza mouse e dopo). Le domande
+diventano dodici: q7 e q8 riscritte per il Workbench, q11 e q12 nuove per il gioco. Il codice e l'immagine kernel8-r0578-f
+non cambiano. Rifacendo il lettore del log ho trovato e corretto un suo errore: con il piano di prima avrebbe dato FAIL
+anche su un log buono. La verifica completa sul PC e' passata (0 FAIL) e il lettore riconosce tutti i 61 casi di guasto
+previsti. Dettagli: releases/R0578_USB_Two_Players/docs/gate3/revision5_record.txt."
+
+Opzioni:
+- "a: ratifico (Recommended)": "Ti mando subito il foglio della seduta: un avvio, circa undici minuti, con il Competition
+  Pro, il mouse e il ricevitore."
+- "b: ratifico, ma cambia qualcosa": "Dimmi cosa (un passo, una domanda): la revisione torna al PC prima della seduta."
+- "c: non ora": "Nessuna seduta; R0578 resta ferma con l'immagine pronta."
+
+Note per il controllo (non fanno parte della domanda):
+- q11 chiede due cose insieme (il joystick funziona senza mouse; le direzioni si rilasciano). Un "no" e' FAIL in tutti e
+  due i casi; nella seduta gli chiedo di dire a parole quale parte non va. Decisione tecnica mia, non gliela chiedo.
+- q7 (il puntatore resta fermo) e' dedotto dal codice, non visto sulla scheda: il foglio lo dice.
