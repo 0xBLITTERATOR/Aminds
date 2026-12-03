@@ -1,0 +1,168 @@
+QUESTION CHECK: closure of Native USB Input and External Drives (2026-12-03)
+==========================================================================
+
+Checker: a fresh session that did not write the question or the audit (Claude Opus 5.5 trailer as instructed). Rule: Francesco, 2026-11-25 (figures, citations and premises recomputed
+from source before a question reaches him). Inputs checked: docs/closures/closure_question_draft.txt (Q) and docs/closures/closure_audit_native_usb_external_drives.txt (A), on branch
+closure-usb-xd (4e6a3fa9). Nothing in Q or A was edited. Paths are relative to the worktree root; "S" = state file of that milestone; "R05xx" = releases/R05xx_*.
+
+VERDICT: 5 FAILs (F1 changes the figures; F2, F3, F5 change wording; F4 is citations only), 3 conditions (C1-C3), notes N1-N4. The 55 / 12 / 43 and 26 / 8 / 18 of the state-file rows
+recompute exactly; the totals 81 / 20 / 61 and 53 / 45 / 37 / 16 do NOT survive F1.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+0. RECOUNT (independent; method: every R- identifier in the state files, ADR-0088/0089/0090/0093, ADR-0086/0091/0092 and the release folders R0566-R0577, filtered by prefix and read
+   in context; the audit's identifier list diffed against that set with sort/comm)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Native USB Input: 55 distinct identifiers = A 22 + B 13 + C 12 + D 8; already closed 12; open 43.  PASS (equals A:159-160 and A:229-233).
+  - A: the table has 22 rows (S NATIVE_USB_INPUT:87-108; confirmed by grep -n), 3 closed by own text (R-USB-NATIVE :97, R-USB-SRC :98, R-MACH-SHELLFLOOD :106).
+  - B: 14 identifiers in the two bundle rows (S :109, :110) are not table rows; one (R-XD-USBXD) is counted in Drives, so 13; closed 5 (HID-CLASSREQ, RULEL-S2, KBD-LEDDEV, HASHUSB, KBD-RANGE).
+  - C: R0574 spec section 17 (specs/usb_mouse_joystick.md:802-826): EPRESET-IDX (closed, R0574 gate5_freeze.txt:57), PTR-CPI, HATORIGIN, CPRO-CAUSE, PTR-MULTI, PTR-DROP, R-PAD1 = 7;
+    R0576 spec section 19 (specs/usb_other_pads.md:570-590): FIELDBIG, EXTUSAGE, SILENT, STICKS, PICO = 5. Total 12, 1 closed, 11 open.
+  - D: ADR-0090 register: PSIC (:1205, :1707 closed), ROUTE (:1204 closed), KBD-SILENT (:2290; closed by S2b per R0573 docs/gate0_research.md:68) closed; MTT (:1206), OVERCURRENT (:1207),
+    XHCI-ERRATA (:1709), FS-PERIODIC (:2292), PIPE-PARENT (:2293) open = 8, 3 closed, 5 open.
+  - No other USB-side identifier exists: the diff of the audit's 55 against every R-USB*/R-USBP*/R-HU*/R-RP*/R-PAD*/R-S3B*/R-MACH*/R-MMU* token in those files leaves only
+    R-RP-NAME (replaced by R-RP-IMAGE, R0577 spec :743), R-USB-PADS-OTHER (renamed R-USB-OTHERPAD, ADR-0090:2807) and R-USBP-NOTIFYBME (NOT ENTERED, ADR-0089:1148): none a row.
+
+External Drives, state file: 26 rows (S EXTERNAL_DRIVES:78-103, confirmed), closed by own text 8 (R-DM-DRIVES, NUMBERS, HASHEXT, FATFS, STORREC, USBXD, FRAME, FR-RULEL), open 18.  PASS.
+
+External Drives, ALL sources: 29 identifiers, NOT 26 (see F1): R-XD-ICONCODE, R-XD-TABMARK, R-XD-ICONDRAW are rows "opened" by R0572's specification and ADR-0086 A3 and are in no state file
+and not in the audit. Recounted: 29 identifiers; 8 closed; 21 open.
+
+Totals recounted (both milestones):
+  - identifiers 55 + 29 = 84 (audit: 81); already closed 12 + 8 = 20 (same); open 43 + 21 = 64 (audit: 61).
+  - Proposed CLOSED: 8 as the audit has it (2 USB + 6 Drives), 9 if R-XD-ICONDRAW is closed by his "l'icona va bene" (F1), 9 or 10 if R-XD-BOOTTIME is also closed (F3 / U1).
+  - Re-homed: 41 USB (unchanged) + Drives 12 + 3 (ICONCODE, TABMARK, ICONDRAW) = 15 -> 56; or 55 if ICONDRAW is proposed closed.   [audit: 53]
+  - Option b (only rows in the state files): 45 open, 8 closed, 37 re-homed (25 USB + 12 Drives): UNCHANGED (the three new rows are in no state file). The rows living only outside the
+    state files are 11 + 5 + 3 = 19 (audit: 16): 11 pads and mouse, 5 USB host, 3 of the Drives' menu.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+1. CLAIM-BY-CLAIM (PASS / FAIL / condition)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+1.1  "55 / 12 / 43" USB; "26 / 8 / 18" Drives (state rows); group splits 22/13/12/8, 3/5/1/3, 19/8/11/5.  PASS (section 0).
+1.2  "81 / 20 / 61" total, "61 = 43 + 18", "8 = 2 + 6", "53 = 41 + 12".  FAIL as figures (F1): 84 / 20 / 64; 8 (or 9); 56 (or 55) = 41 + 15 (or 14). The sums inside the audit (12 + 2 + 41 = 55;
+     8 + 6 + 12 = 26) are arithmetically right for what it examined.
+1.3  Option b "45 / 8 / 37 (25 USB + 12 Drives)".  PASS (unchanged by F1). "16 rows only in ADRs and release documents (11 pads and mouse, 5 USB host)": the 16 USB ones recompute (none of the 16 identifiers
+     occurs in any of the three state files: grep -c = 0 each), but the number is 19 with the Drives' 3 (F1). Without the Drives rows the "16" is right for USB alone; the question says "le
+     16 righe che stanno solo negli ADR e nei documenti di release" without qualification.  FAIL for the word as written, folded into F1.
+1.4  Eight rows proposed CLOSED, evidence (file:line):
+     - R-XD-HOTLOOP: PASS. R0572 gate5_freeze.txt:78 ("Closed by this freeze: ... R-XD-HOTLOOP"); gate4_record.txt:82-84 (item 5, 12.9 MET, object code compared and explained, rule L held on it),
+       :93-96 (obligation discharged; "R-XD-HOTLOOP (item 5 with boot 1)"). The audit cites ":90-93" for item 5: wrong lines (F4).
+     - R-XD-CFGOFF: PASS. gate5_freeze.txt:78; gate4_record.txt:95-96 ("the shipped image reads drives.txt: boots 3 and 4"); row's own trigger "P3's freeze (closes)" (S EXTERNAL_DRIVES:90).
+     - R-XD-NOREQ: PASS. gate5_freeze.txt:78; gate4_record.txt:95-96 ("confirmed at boot 3: DF1's diskette was chosen from the menu, no board requester needed").
+     - R-XD-MENUXD: PASS. gate5_freeze.txt:78; gate4_record.txt:95 ("R-XD-MENUXD (Gate 3)"); trigger "P3's ADR-0086 A3" (ADR-0086:1104 "Closes: R-XD-MENUXD ...").
+     - R-XD-BSS: PASS. gate5_freeze.txt:78; gate4_record.txt:96-97 (".bss 18.5 MB ... rule L held"); R0571 gate5_freeze.md:51 restated the P2 half ("bound restated here; rule L P3's").
+     - R-XD-BOOTORDER: PASS. Host half: R0571 docs/gate3_record.md:44 (T-BOOT, 16 rows PASS; the audit gives no line); board half: gate5_freeze.txt:78 and gate4_record.txt:96-97 ("[XD] boot stop"
+       before Kickstart's banner). ADR-0086:1104 "Closes ... R-XD-BOOTORDER's board half".
+     - R-USB-OTHERPAD: CONDITION C1 (a judgement, not a proof; see below).
+     - R-S3B-READER-TORN: PASS. R0577 gate5_freeze.txt:83 ("CLOSED: ... R-S3B-READER-TORN (AT-9 ...)"), the bundle row S NATIVE_USB:110, spec section 15 (specs/usb_default_switch.md:734);
+       deviation 7 at gate5_freeze.txt:110 records the strict-reading doubt exactly as the audit says (A:91, :271). R0576's contrary note (S :108; R0576 gate5_freeze.txt:79 "NOT closed") is
+       superseded by the later freeze.
+     C1 (R-USB-OTHERPAD): Q presents the 8 as "chiuse con la prova". For this one the closing text is his decision on the PC proof, and the records disagree on its state: R0577 gate5_freeze.txt:85
+     says it "stays 'closed as far as his D1 b allows'"; S NATIVE_USB:110 lists it under "Stand open"; R0577 spec section 15 (:737) says "R-USB-OTHERPAD closes with them" (PAD-REAL and PAD-IDENT),
+     which stand open by his words (:17-18). The audit says so (A:90) but Q does not. Suggested wording in Q: "R-USB-OTHERPAD (chiusa perche' il suo residuo e' gia' registrato in
+     R-USB-PAD-REAL e R-USB-PAD-IDENT, che restano aperte come hai deciso)".
+1.5  The doubtful rows:
+     - R-XD-BOOTTIME: the audit's quote "row stands by R0572's freeze" (A:213; U1 A:260-261 "read as information, row stands") does NOT match the source: R0572 gate5_freeze.txt:78 says only
+       "Read as information: R-XD-BOOTTIME" and its "Stand as opened" list (:78-79) omits it; gate4_record.txt:97-98 gives the figures (22,805 us boot 1; 23,315 us boot 3; DF1 power-on load
+       784,712 us) and also says "Read as information". The row's subject ("unmeasured", S EXTERNAL_DRIVES:92) is now measured and its trigger ("P3's sitting") has fired and read; R0571's
+       freeze (gate5_freeze.md:52) had it standing. Either reading is defensible; the audit's attribution is not (F3). Figures if closed: 9 closed (10 with ICONDRAW), see section 0.
+     - R-USB-KBD-RANGE: closed. R0574 gate5_freeze.txt:57 ("CLOSED: ... R-USB-KBD-RANGE (by A4.2 ...)"), specs/usb_mouse_joystick.md:806, ADR-0090:2782. PASS. Note N2: R0577's own spec section 15
+       (:737) and docs/gate0_research.md:149 still list it under "Stay as opened, no P6 action": a stale list written after the closure; U6 in the audit should cite it.
+     - R-PAD1: origin R0472 (releases/R0472_Joystick_Delivery_Path/specs/joystick_firmware.md:245: owner "Platform Input", a closed milestone), carried by R0574 spec :808 (not in R0576's list or
+       R0577's). It is alive as written ("a consumer of the bit in the model is not P5's"); R0574 added pd_unsup in the status line, which is the thing R0472's row said was missing. PASS
+       with the audit's uncertainty (U3) confirmed; it is the weakest of the 11.
+     - R-USB-INTXHCI, R-USBP-FWEVID, R-USBP-RCRESET: R0567 gate5_freeze.md:61-65 confirms all three as the audit says (INTXHCI "did not fire ... Unchanged"; FWEVID "did not fire ... carried
+       unchanged to P3"; RCRESET "STAYS OPEN, owner P3 ... trigger unchanged"). R0568's freeze does not mention them. PASS.
+1.6  Premises in the question text:
+     - Mouse unplug proved only on the PC; his "b: accetto senza": PASS. R0574 gate5_freeze.txt:11, :53, :68; R0574 docs/gate4/risposte.md:22 ("Domanda 2 ... b: accetto senza"); S NATIVE_USB:107.
+       Also his R0577 Gate 0 D3 "b: lascio la riga aperta" (R0577 docs/gate0/risposte.md, Domanda 3).
+     - Drain cost measured on R0573's and R0574's images "come avevi scelto": PASS. R0577 docs/gate0/risposte.md: D1 "a: solo due avvii (Recommended)" and its Conseguenze line ("resta letta sulle
+       immagini senza drive (R0573, R0574) per sua scelta"); figures 4341 / 2517.3 / 3091.05: R0577 docs/gate0_research.md:104, R0574 gate5_freeze.txt:32-33 (the audit says :33), R0573 gate5_freeze.txt:38.
+     - "le sei dell'elenco di R0572": PASS. R0572 gate4_record.txt:65-86 "ALL SIX ITEMS MET". (The Roadmap's own list is five bullets, Aminds_Strategic_Roadmap_v2.4.md:497-503; the audit's "seven
+       clauses" is its own split of bullet 1 into three. Consistent with Q's "sei" of R0572's list; no change.)
+     - Roadmap clauses and lines: PASS. USB acceptance at v2.4:439-446 and Drives at :497-503 as cited; N3 a at :364 and :410; ":362 runs beside SIMD Paths and R0565" confirmed.
+     - His "resta annotato" for R-USB-PAD-REAL and R-USB-PAD-IDENT: PASS, verbatim. R0577 gate5_freeze.txt:17 "a: basta, resta annotato (Recommended)" (to "Joystick di altre marche: la prova sul PC
+       basta per chiudere la milestone USB? ..."), :18 "a: resta annotato (Recommended)"; also :84-85. S NATIVE_USB:88-89.
+     - R-USB-PTR-UNPLUG-BOARD open: PASS. S NATIVE_USB:107 and :110 ("Stand open ... his D3 b"); R0577 gate5_freeze.txt:86.
+     - R-USB-RP2040-OUT: PASS. S NATIVE_USB:105, his words verbatim "no lascerei sempre l'imput RP2040 sino a quando possibile" (typo "imput" as in the source); R0577 gate5_freeze.txt:86 "HELD". Wording
+       issue in Q: F5.
+     - "Altre 20 righe erano gia' chiuse": PASS as a count (12 + 8). Detail: A:286 (section 7 item 4) says the application corrects the stale R-USB-KBD-RANGE text of the R0573 bundle, so "non
+       vengono toccate" is true of the rows, not of that one sentence; harmless.
+     - R0565 precedent: FAIL in the way Q uses it (F2). The facts the audit cites are true: R0565 is a release row of SIMD Paths' ledger (SIMD_PATHS_MILESTONE_STATE.md:78), its freeze closed
+       R-DM-GAMES (:288) and R-DM-JOY (:309); d87bc84f re-homed R-DM-GAMES with owner Francesco, trigger "Eon closed" (git show d87bc84f -- SIMD_PATHS_MILESTONE_STATE.md).
+     - R0578: PASS. Branch r0578-gate0 at 77778312, releases/R0578_USB_Two_Players/R0578_USB_Two_Players.md "Status (2026-12-03): Gate 0"; that document itself assumes the home is "pending his
+       closure-audit answer" and quotes his "Ok". His "Ok" and the coordinator's proposal ("Mi basta un ok ...", A:12-15) exist in the repository only as the audit's own quote; not verifiable from
+       source here (UNVERIFIABLE, taken from the coordinator's message; R0578's document quotes the same "Ok" for the other half of the proposal).
+     - Verbatim quotes in A section 1: all those with a source in the repository match (R0577 gate5_freeze.txt:16-18, risposte.md D1-D5, S :105, R0574 gate5_freeze.txt:11). Line cites in A for the
+       state files (:87-110, :78-103) and for R0577 deviations (:105, :106, :110) are exact.
+1.7  Acceptance reading in A section 2.2 / 3.2 (not in Q beyond "tutto soddisfatto"): checked; C4 joystick unplug is real: R0577 docs/gate4/boot1_combined.md:13 (g, second log, pd_mount 2 unmount 1,
+     q15 q16 SI); "the pad unplug in sequence" stays unproven (gate4_record.md:15) which does not contradict C4. C1's boot 1 is PASS only under his rule "b: valgono i due log insieme" (reader reads
+     INVALID alone, gate5_freeze.txt:34-35, deviation 2 :105) and C5 ran on a research image (:106): A says both; Q's "tutto soddisfatto" is fair, both are his accepted decisions.
+1.8  Italian wording: understandable to him, with the three points of F5 (the five named rows read as extra to the 53; "il ritorno al Pico ... toglierlo"; TWOPLAYER's "come R0565"). Jargon "innesco",
+     "drenaggio", "registro" are the project's own words he uses. Options a / b / c are mutually exclusive and exhaustive and their figures are consistent with each other (after F1).
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+2. FAILs AND CORRECTIONS
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+F1  THE DRIVES' REGISTER IS INCOMPLETE (changes every figure but option b's 45 / 8 / 37).
+    Source: R0572 specs/external_drives_menu.txt:670-673 ("NEW: R-XD-ICONCODE ...; R-XD-TABMARK ...; R-XD-ICONDRAW ..."), docs/adr/0086-disk-menu.md:1102-1105 ("A3 Register rows it opens"),
+    R0572 docs/gate1/ratifica.txt:103 (the Italian sheet he ratified lists them), R0572 R0572_External_Drives_Menu.md:125. They are in no state file (grep: 0 hits in EXTERNAL_DRIVES_MILESTONE_STATE.md),
+    in no freeze record and not in A. The audit extended the USB count to rows living only in specs and ADRs (groups C and D) but did not do the same for the Drives, so the two milestones are not
+    counted by the same rule.
+      R-XD-ICONCODE  the light's six glyphs at 0x01-0x06; a name byte below 0x20 is drawn as the substitute; trigger: a catalogue name with such a byte, or a font change. OPEN.
+      R-XD-TABMARK   the "(in DFk)" mark compares indexes, the refusal compares identities; trigger: a mark that disagrees with a refusal, e.g. a FOREIGN DF0. OPEN.
+      R-XD-ICONDRAW  the drawing is a model's, certified only by what was opened; "his eye is the last step"; trigger: his report, or font_compare.py. Not marked closed anywhere; but his eye was the
+                     last step and R0572 gate4_record.txt:85 reads "The icon approved by him: MET ... on his screen at boot 3: 'l'icona va bene -> si'". The coordinator should choose: close it
+                     with that evidence (as the audit closes the other six by the freeze's evidence) or re-home it.
+    Corrected figures (replace in A section 3.3, 4 and Q):
+      External Drives: 29 identifiers, 8 closed, 21 open (6 proposed CLOSED + 15 re-homed; or 7 + 14 with ICONDRAW closed).
+      Both: 84 identifiers, 20 already closed, 64 open; proposed CLOSED 8 (9 with ICONDRAW; 10 more with BOOTTIME, F3); re-homed 56 (55 with ICONDRAW closed).
+      Option b: 45 open / 8 closed / 37 re-homed (25 USB + 12 Drives) UNCHANGED; rows only outside the state files 19 (11 + 5 + 3), not 16.
+      Also: SIMD Paths' new block "Re-homed from External Drives at its closure" would carry 15 (or 14), not 12 (A:283-284), and the verification at application "41 + 12 = 53" becomes 41 + 15 = 56.
+    Corrected Q text (variant ICONDRAW re-homed; the coordinator adjusts the 8/9 and 56/55 if it closes it):
+      "Le righe ancora aperte sono 64. Propongo: 8 righe chiuse con la prova (2 di USB ...; 6 dei Drive ...); 56 righe passate al registro di SIMD Paths (41 di USB, 15 dei Drive) ..."
+      "b: ... 45 righe aperte: 8 chiuse, 37 passate (25 di USB, 12 dei Drive); le 19 righe che stanno solo negli ADR e nei documenti di release (11 dei pad e del mouse, 5 dell'host USB, 3 del menu dei Drive) restano dove sono."
+      The footer note of Q: "61 = 43 USB + 18 Drive" -> "64 = 43 + 21"; "53 = 41 + 12" -> "56 = 41 + 15"; "45 = 61 - 16" -> "45 = 64 - 19"; "37 = 53 - 16" -> "37 = 56 - 19"; "25 = 41 - 16" -> "25 = 41 - 16" stays (the three new rows are doc-only: 45, 37 and 25 do not change).
+      Option a's parenthesis "(8 chiuse, 53 passate a SIMD Paths)" -> "(8 chiuse, 56 passate a SIMD Paths)".
+    Optional: the audit should name, as it names R-USBP-NOTIFYBME, the pointer rows that are other registers' and are neither counted nor re-homed: R-SMP-MAPCOUPLE (ADR-0090:1211; its row is
+    already in SIMD_PATHS_MILESTONE_STATE.md:105), R-0070-SWAP, R-DM-CUTSAME, R-DM-PROBE-L (ADR-0086:1104-1105).
+
+F2  "COME R0565 PER I GIOCHI" MISSTATES THE PRECEDENT.
+    In the precedent the row kept its owner: R-DM-GAMES was re-homed with owner Francesco and trigger "Eon closed" (d87bc84f; SIMD_PATHS_MILESTONE_STATE.md:288), and R0565, a release already
+    on SIMD Paths' ledger (:78), was the release that CLOSED it. No owner was changed to "R0565". The audit's own section 5 says it correctly ("tracked by a re-homed row"; "as R0565 closed
+    R-DM-GAMES"); Q compresses it into a claim of the same owner change. Also R-USB-TWOPLAYER is one of the 41 / 56, not an extra row.
+    Correction in Q: "- Tra queste, R-USB-TWOPLAYER cambia proprietario: passa a R0578 (la release aperta oggi), che la chiudera' al suo congelamento, come R0565 chiuse la riga dei giochi."
+
+F3  R-XD-BOOTTIME: THE AUDIT ATTRIBUTES "ROW STANDS" TO R0572'S FREEZE; THE FREEZE SAYS ONLY "READ AS INFORMATION" (no figure changes).
+    Source: R0572 gate5_freeze.txt:78-79 (BOOTTIME is in neither the closed list nor the "Stand as opened" list); gate4_record.txt:97-98. Correction in A:213 and A:260-261: "read as information at
+    R0572's freeze (gate5_freeze.txt:78); neither closed nor said to stand; R0571's freeze had it standing (gate5_freeze.md:52)". The choice between 8 and 9 closed stays the coordinator's; Q's
+    footer ("potrebbe chiudersi: 9 chiuse, 52 passate") is arithmetically right on the audit's base (8 + 1, 53 - 1) and becomes "9 chiuse, 55 passate" after F1.
+
+F4  CITATIONS (no effect on figures).
+    A:201 gives gate4_record.txt:90-93 for R-XD-HOTLOOP item 5: item 5 is :82-84, the obligations paragraph :93-96. A:208-209 "gate4_record.txt:89-90" for twosel=0: :90. A:64 "R0574 gate5_freeze.txt:33"
+    for the drain: :32-33. A:206 for BOOTORDER's host half gives no line: R0571 docs/gate3_record.md:44.
+
+F5  WORDING IN Q.
+    (a) The bullets list R-USB-PAD-REAL, R-USB-PAD-IDENT, R-USB-PTR-UNPLUG-BOARD, R-USB-TWOPLAYER and R-USB-RP2040-OUT beside the 8 and the 53, and a reader can add them (8 + 53 + 5 + 20 =
+        86 > 81). All five are INSIDE the 53 (A:92-93, :100, :107-108). Say so: "Tra le 56 ci sono: ...".
+    (b) "il ritorno al Pico (R-USB-RP2040-OUT) resta com'e': non si propone di toglierlo": the row is about REMOVING the RP2040 path (S NATIVE_USB:105); "il ritorno" (the rollback) is not what the
+        row names. Suggested: "il percorso del Pico (R-USB-RP2040-OUT) resta com'e', come hai detto il 28 novembre: non si propone di togliere l'input RP2040".
+    (c) R-USB-OTHERPAD: see C1.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+3. CONDITIONS AND NOTES (no FAIL)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+C1  R-USB-OTHERPAD: a judgement presented as proof (section 1.4).
+C2  R-XD-ICONDRAW and R-XD-BOOTTIME are the two rows whose closing is a coordinator's decision; put them in the question or decide them in the audit before it goes to him, so the "8" is not
+    changed after his answer.
+C3  Before the application, the byte-equality script of A:288 must run over 56 (or 55) rows, not 53.
+N1  R-SMP-MAPCOUPLE appears in ADR-0090's register (:1211) with "stays OPEN"; it is SIMD Paths' own row (SIMD_PATHS_MILESTONE_STATE.md:105), correctly not counted; the audit is silent on it.
+N2  Stale lists after A4.2: R0577 specs/usb_default_switch.md:737 and docs/gate0_research.md:149 name R-USB-KBD-RANGE among rows that "stay as opened"; R0574's freeze (:57) and ADR-0090:2782
+    closed it earlier. Classification as closed stands.
+N3  R-S3B-READER-TORN and the six R-XD rows are all "text stale, closing recorded by the freeze" in the same way; the audit's unit ("a row whose own text, read today, is not marked CLOSED")
+    counts them consistently as open-then-closed. R-USB-KBD-RANGE is counted as already closed because ADR-0090:2782's own text says CLOSED, which is the one place the unit is applied by a
+    different reading; no figure depends on it (it moves 1 between "closed" columns only if reclassified: 13 / 42 would follow).
+N4  Not verifiable from the repository: his "Ok" and the coordinator's quoted proposal (A:12-15).
