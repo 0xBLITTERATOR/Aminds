@@ -48,10 +48,26 @@ typedef enum {
                             *      1 = pressed. Bits 3-7 reserved, ignored. */
     AM_PTR_EV_SW,          /* arg: bit0 fwd, 1 back, 2 left, 3 right,
                             *      4 button1, 5 button2; 1 = closed.
-                            *      Bits 6-7 reserved, ignored.              */
+                            *      Bits 6-7 reserved, ignored. R0578: built
+                            *      with AM_CORES_USB_PAD2, bit 6 = player 2's
+                            *      word (AM_PTR_SW_P2); bit 7 stays reserved. */
     AM_PTR_EV_DEV_STATUS   /* arg: bit0 1 = attached;
-                            *      bit1 0 = pointing, 1 = switch device.    */
+                            *      bit1 0 = pointing, 1 = switch device.
+                            *      R0578: built with AM_CORES_USB_PAD2, bit 3
+                            *      with bit 1 = player 2's switch
+                            *      (AM_PTR_DEV_P2); with bit 1 clear bit 3 is
+                            *      ignored (the pointing class).            */
 } am_pointing_ev_kind_t;
+
+#ifdef AM_CORES_USB_PAD2
+/* R0578 (ADR-0034 Amendment A3.1, A3.2, A3.5, RATIFIED 2026-12-03; specs/usb_two_players.txt TP-4.1, TP-4.2, TP-5.1): the two event-arg bits (the same
+ * values as the packet contract's AM_PKT_SW_P2 and AM_PKT_DEV_P2, am_packet.h, which this machine header does not include) and the owner of the first port. */
+#define AM_PTR_SW_P2      0x40u    /* AM_PTR_EV_SW arg bit 6: player 2's word                    */
+#define AM_PTR_DEV_P2     0x08u    /* AM_PTR_EV_DEV_STATUS arg bit 3 (with bit 1): player 2      */
+#define AM_PTR_P2_NONE    0u       /* p2: the first port is the pointing device's                */
+#define AM_PTR_P2_OWNED   1u       /* p2: player 2 owns the first port (presented as a joystick) */
+#define AM_PTR_P2_RELEASE 2u       /* p2: the release field is owed (the all-open word, once)    */
+#endif
 
 typedef struct {
     am_pointing_ev_kind_t kind;
@@ -116,6 +132,11 @@ typedef struct am_pointing_model {
     uint32_t fields;                 /* presentations performed            */
     uint32_t steps;                  /* phase steps emitted                */
     uint32_t dropped;                /* counts discarded at the carry cap  */
+#ifdef AM_CORES_USB_PAD2
+    /* R0578 (ADR-0034 A3.5, A3.6; TP-5.1): player 2's last word (6 bits) and the owner of the first port (AM_PTR_P2_*). Zeroed by init's memset. */
+    uint8_t  sw2;                    /* last player-2 AM_PTR_EV_SW arg & 0x3F */
+    uint8_t  p2;                     /* AM_PTR_P2_NONE / _OWNED / _RELEASE  */
+#endif
 } am_pointing_model_t;
 
 /* --- Lifecycle -------------------------------------------------------------

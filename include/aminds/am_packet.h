@@ -49,6 +49,14 @@ enum { AM_PKT_MAKE = 0x01, AM_PKT_BREAK = 0x02,
 #define AM_PKT_DEV_ATTACHED    0x01u   /* bit0: 1 = attached            */
 #define AM_PKT_DEV_SWITCH      0x02u   /* bit1: 0 = pointing, 1 = switch */
 
+/* R0578 (ADR-0034 Amendment A3, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; specs/usb_two_players.txt TP-4.1, TP-4.2, TP-4.7): PLAYER 2,
+ * inside the existing frames. SW_STATE ARG bit 6 set = player 2's word (bits 0-5 as player 1's; bit 7 stays reserved). DEV_STATUS ARG bit 3 WITH bit 1 =
+ * player 2's switch (0x0B attached, 0x0A detached); with bit 1 clear bit 3 is ignored (the pointing class). Constants only, no code: the firmware compiles
+ * this header and never sets either bit (A3.4); only the virtual MCU of an image built with AMINDS_USB_PAD2 emits them, and only a consumer built with
+ * AM_CORES_USB_PAD2 reads them. An older consumer does NOT ignore them harmlessly (A3.4): producer and consumer ship in one image. */
+#define AM_PKT_SW_P2           0x40u   /* SW_STATE bit6: player 2's word            */
+#define AM_PKT_DEV_P2          0x08u   /* DEV_STATUS bit3 (with bit1): player 2     */
+
 /* HOST arg values (R0564, ADR-0086 D1.2). The ARG of a HOST packet is a project-defined host function code: never a HID
  * usage, never an Amiga raw code. Every value but the one below is RESERVED: ignored on receipt and counted. 0x00..0x0F are
  * never assigned (ADR-0086 Context 6: on an image that does not know type 0x0A each of them makes the old bridge deliver a

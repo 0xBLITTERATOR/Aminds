@@ -11,6 +11,10 @@
  * 6-9): under AM_CORES_USB_PAD (the option AMINDS_USB_PAD) the switch half drives EVERY standard joystick: the ninth entry point usbh_ptr_pad_walk (the selection at E15, into a SCRATCH map,
  * then a slot of the pool), one slot per pad (the named device's from the template), the Report ID check, the OR of the mounted pads' words, the pad as STATE with a deferral (the dirty flag).
  * Every R0576 line is under #ifdef AM_CORES_USB_PAD; R0574's text is unchanged (under #else where an R0576 branch replaces it).
+ * R0578 (ADR-0093 Amendment A3, ADR-0090 Amendment A7, ADR-0034 Amendment A3, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; releases/R0578_USB_Two_Players/specs/
+ * usb_two_players.txt revision 4, TP-7): under AM_CORES_USB_PAD2 (the option AMINDS_USB_PAD2) usbh_pad_publish becomes THE RECONCILE: the pads are ranked by device and mount order, the
+ * targets (player 1's word, player 2's presence and word) follow his D2 a, D3 a, D4 b, and the difference with what core 3 has sent is staged in one of two orders, all or nothing against
+ * the ring's room. No new entry point, call, function address or static object (A7.2): the new code is inside the existing always_inline helpers. R0576's text is unchanged under #else.
  */
 #include <stdint.h>
 #include <stddef.h>
@@ -103,6 +107,10 @@ static void usbh_pad_slot_free(usbh_pipe_t *p)
     if (p->pm != 0u && p->pm <= AM_HID_MOUNT_SLOTS) {
         P.ps[p->pm - 1u].used = 0u;
         P.ps[p->pm - 1u].sw = 0u;
+#ifdef AM_CORES_USB_PAD2
+        P.ps[p->pm - 1u].ord = 0u;                        /* R0578 (TP-7.2): not ranked any more; a replug is a NEW mount */
+        P.ps[p->pm - 1u].dev = 0u;
+#endif
     }
     p->pm = 0u;
 }
@@ -122,6 +130,180 @@ static void usbh_pad_map_copy(am_pad_map_t *dst, const am_pad_map_t *src)
  * else NOTHING is staged and the dirty flag is set (px_defer once per episode). `own` is the word of the pad whose report asks (px_or: the OR changed what it alone would say), or
  * PAD_NO_OWN for the recomputation at a non-last unmount (no pad's report: px_or is not counted). */
 #define PAD_NO_OWN 0x100u                                /* above every six-bit switch word */
+#ifdef AM_CORES_USB_PAD2
+/* R0578: the reconcile's frames, as a mask returned to a caller that publishes the group itself (a mount, the mouse's mount and unmount) */
+#define PADF_SW1 1u                                      /* SW_STATE, player 1's word T1 */
+#define PADF_ON  2u                                      /* DEV_STATUS 0x0B, player 2 attached */
+#define PADF_OFF 4u                                      /* DEV_STATUS 0x0A, player 2 detached */
+#define PADF_SW2 8u                                      /* SW_STATE 0x40 | T2, player 2's word */
+#define PAD_NO_DEV 0xFFu                                 /* no device: a worker slot is below USBH_SLOTS */
+
+/* TP-7.6 (f): the reconcile's frames counted by FRAME, after the publisher's result (PD_CHG player 1's word, PX_P2ON 0x0B, PX_P2OFF 0x0A, PX_P2SW player 2's word); a dropped group
+ * holds none of them (the room test, TP-5.11 (1)), counted in PD_DROP all the same */
+static inline __attribute__((always_inline)) void usbh_pad_count(uint32_t fr, usbh_pub_t r)
+{
+    if (r.published != 0u) {
+        P.pt[PD_CHG] += (fr & PADF_SW1) != 0u ? 1u : 0u;
+        P.px[PX_P2ON] += (fr & PADF_ON) != 0u ? 1u : 0u;
+        P.px[PX_P2OFF] += (fr & PADF_OFF) != 0u ? 1u : 0u;
+        P.px[PX_P2SW] += (fr & PADF_SW2) != 0u ? 1u : 0u;
+    } else if (r.dropped != 0u) {
+        P.pt[PD_DROP] += ((fr & PADF_SW1) != 0u ? 1u : 0u) + ((fr & PADF_ON) != 0u ? 1u : 0u) + ((fr & PADF_OFF) != 0u ? 1u : 0u) + ((fr & PADF_SW2) != 0u ? 1u : 0u);
+    }
+}
+
+/*
+ * TP-7.3 - TP-7.5, TP-7.12: THE RECONCILE. `own`: the reporting pad's word (px_or) or PAD_NO_OWN; `staged`: the frames the caller has already staged in this group (its own
+ * DEV_STATUS: a first pad's 0x03, the mouse's 0x01 or 0x00), whose publication the caller makes - with staged 0 the reconcile publishes its own group.
+ * THE RANK: a device is the distinct `dev` of the slots with ord != 0, its key its least ord; D0, D1 the two least keys (8 slots: by comparison, no table).
+ * THE TARGETS: a mouse mounted (M): T1 = the OR of every mounted slot, no player 2; else T1 = W(D0), player 2 iff two devices, T2 = W(D1); D2.. contribute nothing.
+ * THE TWO ORDERS: CASE X (player 2's presence changes; P2ON_UNKNOWN differs from both 0 and 1): 0x0A, SW1, 0x0B, SW2 - after an UNKNOWN the 0x0B and player 2's word are RESENT
+ * (both idempotent in the model); CASE Y (player 2 stays attached, A2 == 1 and p2_on == 1): SW2 BEFORE SW1. ALL OR NOTHING against the ring: the frames are staged only if
+ * AM_PKT_LEN x (staged + n) bytes are free, else nothing is staged and the dirty flag owes them (px_defer once per episode). I-DIRTY: at the exit, whatever is owed implies pd_dirty.
+ * THE NOTE: USBH_NOTE_PLAYERS when the tuple (M, p2_on, D0's device, D1's device) at the call's exit differs from the last one written. Returns the frames staged and NOT yet
+ * published (0 when it published them itself, or staged nothing).
+ */
+static inline __attribute__((always_inline)) uint32_t usbh_pad_publish(uint32_t own, uint32_t staged)
+{
+    uint32_t i, j, n = 0u, d0 = PAD_NO_DEV, d1 = PAD_NO_DEV, k0 = 0u, k1 = 0u, all = 0u, w0 = 0u, w1 = 0u;
+    uint32_t m, t1, a2, t2, nf = 0u, fr = 0u, x;
+    usbh_pub_t r;
+
+    for (i = 0u; i < AM_HID_MOUNT_SLOTS; i++) {
+        if (P.ps[i].ord == 0u) {
+            continue;                                    /* free, or allocated at E15 and not yet mounted: not ranked */
+        }
+        all |= P.ps[i].sw;
+        x = 1u;
+        for (j = 0u; j < AM_HID_MOUNT_SLOTS; j++) {
+            if (P.ps[j].ord != 0u && P.ps[j].dev == P.ps[i].dev && P.ps[j].ord < P.ps[i].ord) {
+                x = 0u;                                  /* not its device's first mount: the device's key is the other slot's */
+            }
+        }
+        if (x == 0u) {
+            continue;
+        }
+        n++;
+        if (d0 == PAD_NO_DEV || P.ps[i].ord < k0) {
+            d1 = d0;
+            k1 = k0;
+            d0 = P.ps[i].dev;
+            k0 = P.ps[i].ord;
+        } else if (d1 == PAD_NO_DEV || P.ps[i].ord < k1) {
+            d1 = P.ps[i].dev;
+            k1 = P.ps[i].ord;
+        }
+    }
+    for (i = 0u; i < AM_HID_MOUNT_SLOTS; i++) {
+        if (P.ps[i].ord != 0u) {
+            if (P.ps[i].dev == d0) {
+                w0 |= P.ps[i].sw;
+            } else if (P.ps[i].dev == d1) {
+                w1 |= P.ps[i].sw;
+            }
+        }
+    }
+    m = am_hid_mount_count(&P.mmnt) != 0u ? 1u : 0u;
+    if (m != 0u) {
+        t1 = all;                                        /* his D3 a: with the mouse, every pad summed on the second port */
+        a2 = 0u;
+        t2 = 0u;
+    } else {
+        t1 = w0;                                         /* his D2 a: the first device is player 1 */
+        a2 = n >= 2u ? 1u : 0u;                          /* the second is player 2; D4 b: the third and later contribute nothing */
+        t2 = a2 != 0u ? w1 : 0u;
+    }
+    P.pd_comb = (uint8_t)t1;
+    if (a2 != (uint32_t)P.p2_on) {                       /* CASE X */
+        if (a2 == 0u && P.p2_on != 0u) {
+            fr |= PADF_OFF;
+            nf++;
+        }
+        if (t1 != (uint32_t)P.pd_sent) {
+            fr |= PADF_SW1;
+            nf++;
+        }
+        if (a2 == 1u && P.p2_on != 1u) {
+            fr |= PADF_ON;
+            nf++;
+            if (t2 != (P.p2_on == 0u ? 0u : (uint32_t)P2SENT_UNKNOWN)) {
+                fr |= PADF_SW2;                          /* after an UNKNOWN the word is sent whatever it is, even 0 */
+                nf++;
+            }
+        }
+    } else if (a2 == 1u && P.p2_on == 1u) {              /* CASE Y */
+        if (t2 != (uint32_t)P.p2_sent) {
+            fr |= PADF_SW2;
+            nf++;
+        }
+        if (t1 != (uint32_t)P.pd_sent) {
+            fr |= PADF_SW1;
+            nf++;
+        }
+    } else if (t1 != (uint32_t)P.pd_sent) {              /* no player 2, before or after */
+        fr |= PADF_SW1;
+        nf++;
+    }
+    if (nf == 0u) {
+        P.pd_dirty = 0u;                                 /* nothing owed (I-DIRTY's clearing (a)) */
+    } else if (usbh_kbd_free() < AM_PKT_LEN * (staged + nf)) {
+        fr = 0u;                                         /* nothing staged: the difference is owed, the flag says so */
+        if (!P.pd_dirty) {
+            P.pd_dirty = 1u;
+            P.px[PX_DEFER]++;
+        }
+    } else {
+        if (a2 != (uint32_t)P.p2_on) {
+            if ((fr & PADF_OFF) != 0u) {
+                usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_P2));
+                P.p2_on = 0u;
+                P.p2_sent = 0u;
+            }
+            if ((fr & PADF_SW1) != 0u) {
+                usbh_ptr_send(AM_PKT_SW_STATE, (uint8_t)t1);
+                P.pd_sent = (uint8_t)t1;
+            }
+            if ((fr & PADF_ON) != 0u) {
+                usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_P2 | AM_PKT_DEV_ATTACHED));
+                P.p2_sent = P.p2_on == 0u ? 0u : (uint8_t)P2SENT_UNKNOWN;
+                P.p2_on = 1u;
+            }
+            if ((fr & PADF_SW2) != 0u) {
+                usbh_ptr_send(AM_PKT_SW_STATE, (uint8_t)(AM_PKT_SW_P2 | t2));
+                P.p2_sent = (uint8_t)t2;
+            }
+        } else {
+            if ((fr & PADF_SW2) != 0u) {
+                usbh_ptr_send(AM_PKT_SW_STATE, (uint8_t)(AM_PKT_SW_P2 | t2));
+                P.p2_sent = (uint8_t)t2;
+            }
+            if ((fr & PADF_SW1) != 0u) {
+                usbh_ptr_send(AM_PKT_SW_STATE, (uint8_t)t1);
+                P.pd_sent = (uint8_t)t1;
+            }
+        }
+        P.pd_dirty = 0u;
+        if (staged == 0u) {
+            r = usbh_ptr_finish(1u);
+            usbh_pad_count(fr, r);
+            if (own != PAD_NO_OWN && (fr & PADF_SW1) != 0u && t1 != own && r.published != 0u) {
+                P.px[PX_OR]++;                           /* the word sent is not what the reporting pad alone would say (R0576's px_or) */
+            }
+            fr = 0u;
+        }
+    }
+    x = (d0 == PAD_NO_DEV ? 0u : d0 + 1u);
+    j = (d1 == PAD_NO_DEV ? 0u : d1 + 1u);
+    if (m != (uint32_t)P.pl_m || (uint32_t)P.p2_on != (uint32_t)P.pl_on || x != (uint32_t)P.pl_d0 || j != (uint32_t)P.pl_d1) {
+        P.pl_m = (uint8_t)m;
+        P.pl_on = P.p2_on;
+        P.pl_d0 = (uint8_t)x;
+        P.pl_d1 = (uint8_t)j;
+        usbh_log(USBH_REC_NOTE, USBH_NONE8, USBH_NOTE_PLAYERS, n, m, x, j, P.p2_on);   /* TP-7.12, 13.2: n (the printer's n = the devices), M, ws(D0)+1, ws(D1)+1, p2_on */
+    }
+    return fr;
+}
+#else
 static inline __attribute__((always_inline)) void usbh_pad_publish(uint32_t own)
 {
     uint32_t i, c = 0u;
@@ -150,12 +332,31 @@ static inline __attribute__((always_inline)) void usbh_pad_publish(uint32_t own)
         P.px[PX_DEFER]++;
     }
 }
+#endif
+
+#ifdef AM_CORES_USB_PAD2
+/* R0578 (TP-7.2): the pipe's slot ranked at its MOUNT - its device (the worker slot) and the next value of the mount counter, never 0 after a wrap */
+static inline __attribute__((always_inline)) void usbh_pad_order(const usbh_pipe_t *p, uint32_t ws)
+{
+    if (p->pm != 0u && p->pm <= AM_HID_MOUNT_SLOTS) {
+        P.pd_ord++;
+        if (P.pd_ord == 0u) {
+            P.pd_ord = 1u;
+        }
+        P.ps[p->pm - 1u].ord = P.pd_ord;
+        P.ps[p->pm - 1u].dev = (uint8_t)ws;
+    }
+}
+#endif
 
 /* OP-7.2, OP-7.10: the mount of a pk == 2 pipe (MJ-7.6 generalised). A generic pad's slot was taken at E15 (pm != 0); the NAMED device takes one here from the template P.map. */
 static inline __attribute__((always_inline)) void usbh_pad_mount(usbh_pipe_t *p, uint32_t ws, uint32_t pi)
 {
     usbh_pub_t r;
     uint32_t sl;
+#ifdef AM_CORES_USB_PAD2
+    uint32_t fr;
+#endif
 
     if (p->pm == 0u) {                                    /* the named device (MJ-7.2): never walked */
         if (P.pt[PD_MAP] == 2u) {                         /* MJ-7.11: refused; 0x06 ONLY while the pad tracker is empty (OP-7.10, N-3) */
@@ -185,12 +386,26 @@ static inline __attribute__((always_inline)) void usbh_pad_mount(usbh_pipe_t *p,
         P.pd_dirty = 0u;
         P.pad_sw_last = 0u;
         P.px[PX_MOUNT]++;
+#ifdef AM_CORES_USB_PAD2
+        usbh_pad_order(p, ws);                            /* R0578 (TP-7.2): ranked from this mount; p2_on and p2_sent NOT reset (an owed 0x0A survives: TP-7.7, row 22b) */
+        usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_ATTACHED));
+        fr = usbh_pad_publish(PAD_NO_OWN, 1u);            /* R0578 (TP-7.6 (b)): the reconcile in the 0x03's group (an owed 0x0A: [0x03, 0x0A]) */
+        r = usbh_ptr_finish(1u);
+        P.pt[PD_MOUNT] += r.published != 0u ? 1u : 0u;    /* TP-7.6 (f): the 0x03 ALONE; the group's other frames count by frame */
+        P.pt[PD_DROP] += r.dropped != 0u ? 1u : 0u;
+        usbh_pad_count(fr, r);
+#else
         usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_ATTACHED));
         r = usbh_ptr_finish(1u);
         P.pt[PD_MOUNT] += r.published;
         P.pt[PD_DROP] += r.dropped;
+#endif
     } else if (am_hid_mount_has(&P.pmnt, (uint8_t)ws, (uint8_t)pi)) {
         P.px[PX_MOUNT]++;                                 /* a later pad: NOTHING is sent (N-4: has() after the add) */
+#ifdef AM_CORES_USB_PAD2
+        usbh_pad_order(p, ws);                            /* R0578 (TP-7.2, TP-7.6 (b)): ranked, then the reconcile (the second device: DEV_STATUS 0x0B at once, his D2 a) */
+        (void)usbh_pad_publish(PAD_NO_OWN, 0u);
+#endif
     } else {
         usbh_pad_slot_free(p);                            /* the tracker FULL (8): not mounted, pk 0, armed and dropped as any non-pad 3/0/0 pipe (N-4, N-11) */
         P.pt[PD_OTHER]++;
@@ -239,7 +454,11 @@ static inline __attribute__((always_inline)) void usbh_pad_report(usbh_pipe_t *p
     P.pt[PD_REP]++;
     sw = am_pad_report_to_sw(&P.ps[k].map, rep, (uint16_t)n);       /* (e) the UNEDITED decoder (it skips the ID byte itself) */
     P.ps[k].sw = sw;
+#ifdef AM_CORES_USB_PAD2
+    (void)usbh_pad_publish(sw, 0u);                       /* R0578 (TP-7.6 (a)): the reconcile */
+#else
     usbh_pad_publish(sw);                                 /* (f), (g) */
+#endif
 }
 
 /* OP-6.2: THE NINTH ENTRY POINT. At E15's completion of a class 3/0/0 interface of a non-named device: (1) LONG over 1,024 bytes; (2) the descriptor copied from the control buffer;
@@ -332,10 +551,23 @@ void usbh_ptr_init(uint64_t floor_period, uint64_t stat_period)
     for (i = 0u; i < AM_HID_MOUNT_SLOTS; i++) {
         P.ps[i].used = 0u;                                /* OP-6.4: the pool empty; the generic path needs no ptt (OP-7.10) */
         P.ps[i].sw = 0u;
+#ifdef AM_CORES_USB_PAD2
+        P.ps[i].ord = 0u;                                 /* R0578 (TP-7.10): nothing ranked */
+        P.ps[i].dev = 0u;
+#endif
     }
     P.pd_comb = 0u;
     P.pd_sent = 0u;
     P.pd_dirty = 0u;
+#ifdef AM_CORES_USB_PAD2
+    P.pd_ord = 0u;                                        /* R0578 (TP-7.10): the assignment's state and the note's tuple zeroed */
+    P.p2_on = 0u;
+    P.p2_sent = 0u;
+    P.pl_m = 0u;
+    P.pl_on = 0u;
+    P.pl_d0 = 0u;
+    P.pl_d1 = 0u;
+#endif
 #endif
     if (!K.enabled) {
         return;                                          /* one wire, one set of tables' health: no tenant without the others */
@@ -377,6 +609,9 @@ void usbh_ptr_mount(uint32_t ws, uint32_t pi)
 {
     usbh_pipe_t *p = &S.s[ws].p[pi];
     usbh_pub_t r;
+#ifdef AM_CORES_USB_PAD2
+    uint32_t fr;
+#endif
 
     if (!P.enabled) {
         return;
@@ -386,9 +621,21 @@ void usbh_ptr_mount(uint32_t ws, uint32_t pi)
             am_mouse_report_init(&P.mouse);
             usbh_ptr_send(AM_PKT_DEV_STATUS, AM_PKT_DEV_ATTACHED);
             P.first = 1u;
+#ifdef AM_CORES_USB_PAD2
+            fr = usbh_pad_publish(PAD_NO_OWN, 1u);        /* R0578 (TP-7.6 (d)): the reassignment in the mouse's group (his D3 a: [0x01, 0x0A, SW ALL]) */
+            if (P.p2_on == 1u) {
+                P.p2_on = P2ON_UNKNOWN;                   /* TP-7.6 (d), R2-1: the 0x0A is owed and the model may release player 2 at the 0x01's EDGE: core 3 no longer knows */
+                P.p2_sent = P2SENT_UNKNOWN;
+            }
+            r = usbh_ptr_finish(1u);
+            P.pt[PT_MOUNT] += r.published != 0u ? 1u : 0u; /* TP-7.6 (f): the mouse's own frame */
+            P.pt[PT_DROP] += r.dropped != 0u ? 1u : 0u;
+            usbh_pad_count(fr, r);
+#else
             r = usbh_ptr_finish(1u);
             P.pt[PT_MOUNT] += r.published;
             P.pt[PT_DROP] += r.dropped;
+#endif
         }
     } else if (p->pk == 2u) {
 #ifdef AM_CORES_USB_PAD
@@ -453,6 +700,9 @@ void usbh_ptr_unmount(uint32_t ws, uint32_t pi)
     usbh_pipe_t *p = &S.s[ws].p[pi];
     uint32_t kind;
     usbh_pub_t r;
+#ifdef AM_CORES_USB_PAD2
+    uint32_t fr = 0u;
+#endif
 
 #ifdef AM_CORES_USB_PAD
     if (!P.enabled) {
@@ -463,19 +713,36 @@ void usbh_ptr_unmount(uint32_t ws, uint32_t pi)
         return;
     }
     if (usbh_ptr_unmount_one(p, ws, pi, &kind) != 0u) {
+#ifdef AM_CORES_USB_PAD2
+        if (kind == 1u) {
+            fr = usbh_pad_publish(PAD_NO_OWN, 1u);        /* R0578 (TP-7.6 (d)): the reassignment in the mouse's group (his D3 a: [0x00, SW W(D0), 0x0B, SW2]) */
+        }
+#endif
         r = usbh_ptr_finish(1u);
         if (kind == 1u) {
+#ifdef AM_CORES_USB_PAD2
+            P.pt[PT_UNMOUNT] += r.published != 0u ? 1u : 0u;   /* TP-7.6 (f): the mouse's own frame */
+            P.pt[PT_DROP] += r.dropped != 0u ? 1u : 0u;
+            usbh_pad_count(fr, r);
+#else
             P.pt[PT_UNMOUNT] += r.published;
             P.pt[PT_DROP] += r.dropped;
+#endif
         } else {
             P.pt[PD_UNMOUNT] += r.published;
             P.pt[PD_DROP] += r.dropped;
         }
     }
+#ifdef AM_CORES_USB_PAD2
+    if (kind == 3u || kind == 2u) {
+        (void)usbh_pad_publish(PAD_NO_OWN, 0u);           /* R0578 (TP-7.6 (c), TP-7.7): another pad remains, or the LAST left (after its 0x02's publication): player 2 settled */
+    }
+#else
 #ifdef AM_CORES_USB_PAD
     if (kind == 3u) {
         usbh_pad_publish(PAD_NO_OWN);                     /* OP-7.6: another pad remains: the combined word recomputed and published under OP-7.5 */
     }
+#endif
 #endif
 }
 
@@ -575,6 +842,9 @@ void usbh_ptr_dead(void)
 {
     uint32_t w, k, kind, nm = 0u, np = 0u;
     usbh_pub_t r;
+#ifdef AM_CORES_USB_PAD2
+    uint32_t p2off = 0u;
+#endif
 
     if (!P.enabled) {
         return;
@@ -603,21 +873,46 @@ void usbh_ptr_dead(void)
             S.s[w].p[k].pm = 0u;                          /* OP-6.4: DEAD frees every slot, also a classified pipe's that never mounted */
         }
     }
+#ifdef AM_CORES_USB_PAD2
+    if (P.p2_on != 0u) {                                  /* R0578 (TP-7.9): 1 or UNKNOWN (never "== 1"): player 2's detach with the others, best effort */
+        usbh_ptr_send(AM_PKT_DEV_STATUS, (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_P2));
+        p2off = 1u;
+    }
+#endif
     for (k = 0u; k < AM_HID_MOUNT_SLOTS; k++) {
         P.ps[k].used = 0u;
         P.ps[k].sw = 0u;
+#ifdef AM_CORES_USB_PAD2
+        P.ps[k].ord = 0u;
+        P.ps[k].dev = 0u;
+#endif
     }
     P.pd_comb = 0u;
     P.pd_sent = 0u;
     P.pd_dirty = 0u;
+#ifdef AM_CORES_USB_PAD2
+    P.pd_ord = 0u;                                        /* R0578 (TP-7.9, TP-7.10): the assignment's state and the note's tuple cleared with the pool */
+    P.p2_on = 0u;
+    P.p2_sent = 0u;
+    P.pl_m = 0u;
+    P.pl_on = 0u;
+    P.pl_d0 = 0u;
+    P.pl_d1 = 0u;
+#endif
 #endif
     r = usbh_kbd_publish();
     if (r.published != 0u) {
         P.pt[PT_UNMOUNT] += nm;
         P.pt[PD_UNMOUNT] += np;
+#ifdef AM_CORES_USB_PAD2
+        P.px[PX_P2OFF] += p2off;
+#endif
     } else {
         P.pt[PT_DROP] += nm;
         P.pt[PD_DROP] += np;
+#ifdef AM_CORES_USB_PAD2
+        P.pt[PD_DROP] += p2off;
+#endif
     }
 }
 
@@ -677,6 +972,17 @@ void usbh_ptr_hold_poll(void)
             return;
         }
     }
+#ifdef AM_CORES_USB_PAD2
+    if (P.pd_dirty && usbh_kbd_free() >= PTR_NEED_PAD) {  /* R0578 (TP-7.6 (e)): the owed difference, BEFORE any pipe is armed: the reconcile re-tests its own need */
+        (void)usbh_pad_publish(PAD_NO_OWN, 0u);
+        if (!P.pd_dirty) {
+            P.px[PX_FLUSH]++;                             /* px_flush counts the flush's CLEARING only; a flush that re-defers (free bytes in [5, need)) counts nothing (R3-3) */
+        }
+        if (S.phase == USB_ST_DEAD) {
+            return;
+        }
+    }
+#else
 #ifdef AM_CORES_USB_PAD
     if (P.pd_dirty && usbh_kbd_free() >= PTR_NEED_PAD) {  /* OP-7.5: the deferred word, BEFORE any pipe is armed; px_flush counts every clearing (N2-7) */
         if (P.pd_comb != P.pd_sent) {
@@ -692,6 +998,7 @@ void usbh_ptr_hold_poll(void)
             return;
         }
     }
+#endif
 #endif
     for (w = 0u; w < USBH_SLOTS; w++) {
         if (!S.s[w].used) {
