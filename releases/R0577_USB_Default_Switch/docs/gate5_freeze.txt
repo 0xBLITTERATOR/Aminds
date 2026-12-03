@@ -1,0 +1,110 @@
+R0577, Gate 5: the freeze record (Native USB Input P6, the default switch: the shipped image becomes the Pi's own USB with the drives), 2026-12-02
+================================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session (which ran on Opus 5.5), as spec 16.5 requires. Gate 3 ran on Opus 5.5 (the Gate 0 decision, rule 13). Written as .txt (the session writes no .md).
+Paths are relative to releases/R0577_USB_Default_Switch/ unless they start with src/, tests/, tools/, firmware/ or docs/adr/. The calendar date of the freeze is 2026-12-02 (his answers); the verify finished after midnight, 2026-12-03 01:31.
+
+1. His words, verbatim
+   - Gate 0 (docs/gate0/risposte.md, 2026-12-01): D1 "a: solo due avvii (Recommended)"; D2 "a: uso quella, senza avviarla (Recommended)"; D3 "b: lascio la riga aperta"; D4 "a: la lascio registrata com'è (Recommended)";
+     D5 "a: decido alla chiusura (Recommended)" (the spec's AT-9 and D5 a put R-USB-PAD-REAL and R-USB-PAD-IDENT to him at the freeze; they were put at the freeze question, below).
+   - Gate 2 (docs/gate2/risposte.md, 2026-12-01), to "R0577 (P6): ratifichi la specifica (revisione 2b) e gli emendamenti ADR-0090 A6, ADR-0091 A2 e ADR-0086 A6?": "a: ratifico (Recommended)".
+   - Gate 4, the sitting S3, 2026-12-02 (docs/gate4/risposte.md): boot 1, first attempt: sixteen answers, q1-q12 SI, q13 NO ("Il gioco del joystick è partito": Bubble Bobble did not start), q14-q16 left without answer; his message
+     "Su internet è chiaro che si tratta di un bug presente anche su A500 reale. Ho verificato e anche amyberry ha lo stesso comportamento Il problema è di Bubble Bobble."; "ok usa XENON"; "continua"; "ok per l'avvio 1: potrei saltarfe
+     direttamente all'avvio del gioco?" then, after the coordinator advised against it, "ok, rifaccio l'avvio 1 intero mettimi qui tutti i passi"; after the repeated boot 1: "ok ho fatto l'avvio 1, ho saltato la sezione d. tutte e 15 SI tranne 9
+     che non ho testato a questo avvio (ma è andato bene allo scorso avvio)"; to "R0577, avvio 1: come lo chiudiamo?" (a: rifaccio l'avvio 1 intero; b: valgono i due log insieme; c: aspetta): "b: valgono i due log insieme"; boot 2:
+     "ok ho fatto l'avvio 2, tutte e 8 SI".
+   - Gate 5, 2026-12-02 (docs/gate5/risposte.md; the questions as put, docs/gate5/domanda.md, checked by a fresh session: docs/gate5/question_check.txt, C1-C7 applied):
+       "R0577: congelo e unisco a main? L'immagine di serie passa all'USB del Pi (kernel8-r0577-shipped, identica a quella dell'avvio 1); per tornare indietro c'è kernel8-r0575-shipped, con il Pico." -> "a: congela e unisci (Recommended)".
+       R-USB-PAD-REAL, "Joystick di altre marche: la prova sul PC basta per chiudere la milestone USB? (Sulla scheda è stato provato solo il Competition Pro.)" -> "a: basta, resta annotato (Recommended)".
+       R-USB-PAD-IDENT, "Il rischio che un joystick sconosciuto cambi identità quando gli si chiede il descrittore (è successo con il Competition Pro, mai visto su altri joystick): come lo teniamo?" -> "a: resta annotato (Recommended)".
+
+2. WHAT IS FROZEN
+   - The specification specs/usb_default_switch.md, revision 2b, RATIFIED 2026-12-01, with its dated notes (the ratified text above them is not edited).
+   - ADR-0090 Amendment A6 (the four USB options' defaults computed; H+U; the one main.c call; the annotations in ADR-0034, ADR-0070, ADR-0084, ADR-0089 and ADR-0090), ADR-0091 Amendment A2 (the drives' deny term) and ADR-0086 Amendment A6
+     (A3.11's last clause and A4.5 discharged), RATIFIED 2026-12-01 ("a: ratifico (Recommended)"), placed 2026-12-02 at Gate 3: each status line and each inline note now reads IMPLEMENTED and FROZEN 2026-12-02 (R0577), with the
+     dated note that "NOT frozen (Gate 5)" was true only until the freeze. The drafts docs/adr_0086_a6_draft.txt, docs/adr_0090_a6_draft.txt and docs/adr_0091_a2_draft.txt stay as the record of what was ratified.
+   - The code (commit ece978b0): the computed defaults of AMINDS_USB_HOST, KBD, PTR, PAD in the board CMakeLists, the drives' term and R0572-1 removed, R0568-2 and R0568-4 widened for H+U, one call in main.c; the tests in R0577's own tests/;
+     the reader tests/target/read_s3.py with inject_s3.py (293 injections), corrected by two blind reviews before the sitting.
+   - The sitting's images and folders (kernel8-r0577-f, kernel8-r0577-h) stay on disk (spec DS-6.2), beside the new kernel8-r0577-shipped.
+
+3. The sitting S3 (his; 2026-12-02), read in docs/gate4/gate4_record.md and boot1_combined.md
+   - Boot 2 (image kernel8-r0577-h, sha256 79b543240567a8665ce2d9d72b69f78b70aa69e3adb52b2f5e4ade1a8c3a61a2, the board-hash image with the USB host; log logs/r0577_s3_h.log sha256 f1fd4a5083f2402896727a30025bb4efa9c6e9ef044ea481537f5a9eb7138345): PASS by the
+     reader; the Oracle (board_compare_exit.sh) PASS over 15,962 fields (script 43,081 events, host 15,964 fields), EXIT 0; U-IDLE and MOUNT-RECORD hold; the receiver's two interfaces read notjoy; TORN 0 of 63; his h1-h8 "SI". It ran on a
+     research image, not the shipped bytes: it proves the Oracle with the USB keyboard, mouse and joystick; what ships is boot 1's image.
+   - Boot 1 (image kernel8-r0577-f, sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf = the shipped bytes): PASS UNDER HIS RULE "b: valgono i due log insieme", written by hand from two readings, because each log alone has a declared
+     skipped step: the first (r0577_s3_f.log, sha256 d79cc85db562f6dc4602b47e8e629202d7ae14436a67521ab80a871ad63e35a3; Bubble Bobble did not start, a behaviour of the real A500 by his verification; steps f, g, h not done) and the repeated one
+     (r0577_s3_f2.log, sha256 5fd98e8034bd307448fa7b231d055df52d01c58ca6da1ae5d154b996ed6aa75d; XENON.ADF; step d skipped). No FAIL line in either; rule L: 11 and 14 windows to the menu, 0 violated; HP1 CONFIRMED on both; HP2 CONFIRMED by hand;
+     HP6 CONFIRMED on the second; TORN 0 of 117 and 0 of 116. The reader's own line reads "S3 VERDICT INVALID" on either pairing; the PASS is the record's, under his decision.
+   - WHAT STAYS UNPROVEN, as put to him: the DF1 swap (prova_r0572.adf) followed by XENON, the pad unplug and the final wait, in one boot in sequence (in the second log DF1 held ARKANOID.ADF throughout); q9 counts from the first boot only.
+     The first log also has a DF1 change the sheet does not have (Altered Beast, after the game did not start); read as information.
+   - The RP2040 image was not booted at this sitting (DS-10.10, his D2 a "uso quella, senza avviarla"): its behaviour is that of R0575's sitting (PASS on both boots, 2026-11-30), the identity being the byte-for-byte proof (section 7).
+
+4. The verify, on a clean clone of the merge commit
+   - Merge commit c0ca41f854064be94f026adc476e363ebb3679d6 (r0577-integration: origin/main 13ac668a merged --no-ff with origin/r0577-gate0 f7d48d06; no conflict). Clone /home/francesco/aminds-build/r0577-g5-verify (git status empty),
+     `cmake -B build-verify`, then `flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify`, alone, 2026-12-02 23:46 to 2026-12-03 01:31.
+   - RESULT: VERIFY_EXIT=0; 36,201 lines with [PASS]; 0 [FAIL] lines; 4 [SKIP] by design (R0568's ELF row (g), U1-U12 on an ELF, B14, the S1 wfe/wfi scope note); 53,882 lines. Log /home/francesco/aminds-build/r0577-g5-verify.log, sha256
+     c388901d1b56350aab484cad82618cfa9c614a342f2989a8a1fe2f941d222245. No load flake (R0536 T10/T11, R0541 T-WAKE-LAT) occurred; no rerun.
+   - Against Gate 3's verify (7d3ead24, 36,201 [PASS], docs/gate3_record.txt:117-119): the SAME count. The reader's injections grew from 229 to 293 and the verify prints one summary line for them (inject_s3: 293 injections, 293 classified as declared,
+     0 wrong), so the count of [PASS] lines does not move; the reader at 293 injections is now inside the verify (the check of docs/gate5/question_check.txt, C6, noted that Gate 3's verify had run the 229 reader).
+   - Files changed since 7d3ead24 (all documents or the reader): the reader and inject_s3.py, the spec's dated notes, docs/gate3, docs/gate4, docs/gate5, the Release Document, NATIVE_USB_INPUT_MILESTONE_STATE.md, and two echo strings of the verify's own
+     registration in CMakeLists.txt (text printed by `echo`, no compiled byte). The base-move and the documents of this freeze commit follow the verified merge commit (section 6); the moved check was run by itself (section 6).
+   - A deviation from what he was told: the Italian summary said the verify would not be repeated (as at R0576); the spec's 16.4 makes it Gate 5's too, so it ran (more than he was told, not less).
+
+5. Identity: the delivered bytes are the tested bytes
+   - `git diff --stat ece978b0 c0ca41f8 -- src include tools firmware` and `-- src/hal/rpi4` print NOTHING (empty). ece978b0 is the commit the images were built from (build_images_r0577.sh, built twice cmp-identical in
+     /home/francesco/aminds-build/r0577-images/deliver/); the src, include, tools and third_party trees of ece978b0 and of the merge commit have the same git tree ids. The only change to a file outside documents, tests and src is the two echo strings in
+     the top-level CMakeLists.txt named in section 4. The images were NOT rebuilt for the delivery.
+   - kernel8-r0577-shipped.img is a byte copy (cmp) of kernel8-r0577-f.img, the image boot 1 ran. The RP2040 image is the existing kernel8-r0575-shipped.img, byte-identical to the T-RP build of this tree (docs/gate3_record.txt).
+
+6. check_cck_structure.sh (ADR-0023 D-A3.8 item 4) AND ITS BASE: MOVED (DS-9.5)
+   - The reading: the check's --verify inside the verify read PASS for R0577's tree against the R0572 base (verify log lines 50809-50835: SC1 and every SC2 function SAME STRUCTURE; the selftest PASS). Item 4 (g) allows the base to move when the check read
+     PASS for the release (i) or DIFFERS with a Spooky Town rule-L row that held (ii); R0577's boot 1 carried the Spooky Town row (the card's Wb13_1.adf being the Spooky copy, DS-6.3) and rule L held (11 and 14 windows, 0 violated). Moving is not
+     required; DS-9.5 asks that the freeze move it to the F Spooky image of the sitting, so that the guard follows the shipped machine (the USB pair is now the shipped one; with the base at R0572 every later release would read DIFFERS or PASS against an
+     older image than the one that ships).
+   - What moved (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh): BASE_COMMIT 4aae81fe... -> ece978b051e874bec71924ccac9068b0ba876a29 (R0577's code commit; its src/ include/ tools/ third_party/ are the freeze commit's);
+     BASE_IMG f7ba80b9... -> 48235182a838f7e80b03ade8cccbaa9d6b0d77f3c1a43c162567854f5264f0c6; BASE_ELF 3becd273... -> f1979be3fe2232728e45babdd7eac9aecc4fe8018e33456a2bb1fd71e5897a2f; BASE_NAME r0572-f -> r0577-f; BASE_GCC unchanged.
+     The image is R0577's F recipe (name r0577-f, disk spooky_town_fixed.adf, the default configure: usb-host, kbd, ptr, pad and ext-drives on) built twice cmp-identical (/home/francesco/aminds-build/r0577-base-move/a and b). It differs from the sat
+     bytes (9fb6c822..., disk name Wb13_1.adf) only in the disk name's string (24 bytes longer). The script's header gained a dated note, and ADR-0023's D-A3.8 status a dated note.
+   - Strict reading, as for R0572: the sat F's ELF (6e561d1a...) against the base's ELF: check_cck_structure: PASS, SC1 enter_one_cck.part.0 3,128 instructions with all 610 internal branch targets equal, every SC2 function SAME STRUCTURE, SC3 the same
+     (/home/francesco/aminds-build/r0577-base-move/strict.out). With the move, in the work tree: --verify "check_cck_structure: PASS" (the base rebuilds to the pinned bytes), --selftest PASS (/home/francesco/aminds-build/r0577-base-move/verify_moved.out).
+     The full verify was NOT re-run after this pin (it changes the check's base only; the check itself was run, both modes, as R0572 did before its clean-clone verify).
+   - If he wants the base elsewhere, it is a later freeze's commit (item 4 (g)) or his word. The reading (i) is the session's.
+
+7. THE DELIVERY (spec DS-6.2, AT-8; made by this Gate 5 into /home/francesco/aminds-target-images/)
+   - NEW folder kernel8-r0577-shipped/: kernel8-r0577-shipped.img (sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf, 1,132,396 bytes, cmp-identical to kernel8-r0577-f/kernel8-r0577-f.img; the banner inside reads r0577-f, as
+     R0575's shipped image reads r0575-f); config.txt (sha256 ee3b14804d3eda2e1c2b56efa70f3efb585c2fef0d2121f2a5afa790cead6628: src/hal/rpi4/config.txt with only `kernel=kernel8-r0577-shipped.img` changed, and an Italian first comment line, as R0575's);
+     SHA256SUMS (relative names; `sha256sum -c` 2 OK).
+   - The RP2040 image: the existing folder kernel8-r0575-shipped/, unchanged: kernel8-r0575-shipped.img sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 (kernel8.img 993,420 bytes).
+   - THE ROLLBACK ORDER (DS-4.5): kernel8-r0575-shipped (the Pico's input), then kernel8-r0572-shipped (sha256 6366562ab379e8d233d4ca8259139b478c8351963e902bde1976bb0bf70e8edd). Nothing is removed (his R-USB-RP2040-OUT hold).
+   - kernel8-r0577-f/ and kernel8-r0577-h/ stay (DS-6.2). The top-level /home/francesco/aminds-target-images/SHA256SUMS was regenerated over every file with relative paths (26 lines, `sha256sum -c` all OK), EXCLUDING fw-2026-10-06/ and every SHA256SUMS
+     file, as the task instructed; the previous file carried two lines for fw-2026-10-06/ (fixup4.dat, start4.elf), which are therefore no longer listed there (a backup of the previous file is /home/francesco/aminds-build/tmp/SHA256SUMS.top.bak).
+   - The card: the SD card gets the folder's contents; that is his act. No board step was done by this Gate.
+
+8. Register (NATIVE_USB_INPUT_MILESTONE_STATE.md; the rows' text is spec section 15 and AT-9)
+   - CLOSED: R-XD-USBXD (the pair read at boot 1; also noted in EXTERNAL_DRIVES_MILESTONE_STATE.md), R-USB-HASHUSB (the Oracle read on the hash image with the USB host, boot 2), R-S3B-READER-TORN (AT-9: R0577's reader enforces TORN-DENSE, self-test and 293
+     injections inside the verify; TORN 0 of 116, 117, 63). Its old subject, tests/target/read_s3b.py, still accepts torn snapshots but no sitting after P6 uses it.
+   - STAND OPEN, by his words: R-USB-PAD-REAL ("a: basta, resta annotato (Recommended)": the milestone closes on the PC proof; it closes when another joystick's descriptor is in a log) and R-USB-PAD-IDENT ("a: resta annotato (Recommended)": it reopens
+     when a joystick does it for real). R-USB-OTHERPAD stays "closed as far as his D1 b allows" (R0576's note).
+   - STAND, no change: R-USB-PTR-UNPLUG-BOARD (his D3 b; the sitting did not unplug a mouse), R-MMU-LOWPERI (his D4 a), R-USB-RP2040-OUT (HELD by his word of 2026-11-28), R-USB-TWOPLAYER (its own release, on his request), R-USB-KBD-STALL (read by the reader, not seen).
+   - NEW, from the spec: R-RP-IMAGE (trigger: the first release whose tree no longer rebuilds the bytes of kernel8-r0575-shipped.img), R-HU-UART (trigger: a second DAMAGED capture; not seen), R-HU-DMA (a WATCH after the Oracle PASS; trigger: an Oracle FAIL).
+   - Bubble Bobble not starting with an external drive attached is the real A500's behaviour by his verification; no row opened (docs/gate4/risposte.md).
+   - Updated at this freeze: CLAUDE.md item 1 (current state), NATIVE_USB_INPUT_MILESTONE_STATE.md (P6 FROZEN, all six phases done; the file is NOT moved to closed history here: the coordinator decides), EXTERNAL_DRIVES_MILESTONE_STATE.md
+     (R-XD-USBXD), NEXT_BENCH_SITTING.md (no sitting pending), ADR-0023, ADR-0034, ADR-0070, ADR-0084, ADR-0086, ADR-0089, ADR-0090, ADR-0091 (dated status notes only), the Release Document's status.
+
+9. WHAT SHIPS
+   - The shipped image changes: from 2026-12-02 it is kernel8-r0577-shipped.img (the Pi 4's own USB host for the keyboard, the mouse and the joystick; the drives DF1-DF3 by drives.txt; the F12 menu with its tabs and border; 78 columns), replacing kernel8-r0575-shipped.img,
+     which is now the RP2040 image (the Pico is still supported: R-USB-RP2040-OUT).
+   - The Frozen Reference and the Oracle's goldens are untouched: no Reference correction, no tag. No Manifest change.
+
+10. Merge and push
+   - The merge into main: --no-ff, by this Gate 5 as the coordinator instructed, citing his words; main was fast-forwarded to the verified merge commit c0ca41f8 and pushed to origin, then the freeze commits (the pin, the ADR notes, the state files,
+     CLAUDE.md, NEXT_BENCH_SITTING.md, this record) followed on main.
+   - No tag.
+
+11. Deviations
+   1. This record is .txt (the session writes no .md).
+   2. Boot 1 is PASS under his rule "b: valgono i due log insieme", written by hand: the reader prints INVALID on each log alone (section 3).
+   3. Boot 2 ran on a research image (kernel8-r0577-h), not on the shipped bytes (spec DS-6.2).
+   4. The verify ran on the merge commit; the freeze commits that follow carry documents, the ADR notes and check_cck_structure.sh's pin, whose check was run by itself (section 6).
+   5. The top-level SHA256SUMS no longer lists fw-2026-10-06/ (the task's instruction; section 7).
+   6. The commit trailer is "Co-Authored-By: Claude Opus 5.5", as the task instructed.
+   7. R-S3B-READER-TORN is closed per AT-9, whereas R0576 left it open because its subject named read_s3b.py; recorded in section 8 so the coordinator can reopen it if he reads the row's subject strictly.
