@@ -1021,7 +1021,9 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # AM_EXT_DRIVES default view (rows (1)-(18) unchanged) and row (19) the XD view (the disk unit's `unit`, the DF1-DF3 sites, the new
 # [driver] words). The pin moves with the file (the history above is kept). Was dd899a3d6f713bd003687867f4267768847d35c9e7326a05ede2d6b4b95a784a.]
 # [Amended by ADR-0086 A3 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"), spec 13.1: row (20), the XD view of the menu unit and its driver. The pin moves with the file (the history above is kept). Was f3bd4c52a2ffb458a44cb8250dc13b1de07ec0b12402527bd44a0a31d9c246b7.]
-R0541_CCO_PIN = "0d25636ecc3cc4ebf4cabacbd3daccafbb0abcb2922e3146a38e7681c50f71f5"
+# [Amended by ADR-0086 A7 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"), spec usb_two_players.txt revision 4, TP-3.8 (c)-(d): row (21), the two-players view of the menu unit (sw2_wire, its
+# writes in the filter, its reads in dm_open and dm_close), and $TP_ON with tp_view (row (21) only; every other row reads what it read). The pin moves with the file (the history above is kept; R2-5 (a), M45). Was 0d25636ecc3cc4ebf4cabacbd3daccafbb0abcb2922e3146a38e7681c50f71f5.]
+R0541_CCO_PIN = "620feba3f3100ee5a77699b0543ba28e417ab8bd7940b9f064ddaffeb9be5bde"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1105,9 +1107,9 @@ R0549_PINS = {
     "reference/corrections/R0551_scroll_delayed_load.patch": "f827ead56927485bcefeefd70441ca4132d8ad75035d78c4420c1c4e5d08debb",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
     "reference/corrections/R0556_spooky_pictures.patch": "7f06f2bcbb67183424bf877afab53fd5aa4b6b2fc264541ff6344e9ba1cbdfa9",   # R0556 Gate 3 (ADR-0036 A4, ADR-0026/0037 A2): new in R0556
     "reference/corrections/R0557_sprite_control_line.patch": "e58ffb3a45cf45228ff6d7f863f30fb082cfdd7027ee9b3805cd545e9ab5f90d",   # R0557 Gate 3 (ADR-0028 A1): new in R0557
-    "include/aminds/am_packet.h": "b4a4a87dfa7f6d45d1574aba80a5e223101f1ede0daa54e5696c4c4e5737530f",   # R0564 Gate 3 (ADR-0086 D1): the host type, its bound, AM_PKT_HOST_MENU (was the base's blob)
+    "include/aminds/am_packet.h": "308b5e82d9ac8cd77592542ad6e5ca65c27b61894d71ce42655dfb04aa1ad19f",   # R0578 Gate 3 (ADR-0034 A3, RATIFIED 2026-12-03; spec TP-4.7, TP-3.8 (c)): AM_PKT_SW_P2 and AM_PKT_DEV_P2 with their comment, no code (T-FW); the OFF-visible text held by CS7 and T-ID (e) (was R0564's b4a4a87d...); R0564 Gate 3 (ADR-0086 D1): the host type, its bound, AM_PKT_HOST_MENU (was the base's blob)
     "include/aminds/am_input_bridge.h": "661ff4506fce0f7b482ed54c1ddf1a095738558a5f434b6bc8a64955adc2974d",   # R0564 Gate 3 (ADR-0086 D1.4): on_host, host, host_reserved (was the base's blob)
-    "include/aminds/am_input_port.h": "0c7e31856bd2745e7a4c56c3e7b28635c56481406aef773199140713f6491a14",   # R0564 Gate 3 (ADR-0086 D2): release_held, key_down (was the base's blob)
+    "include/aminds/am_input_port.h": "498b7b0fb5ad1c031765bf595df3c7a942194c3e7049622220071ae39eaff85b",   # R0578 Gate 3 (ADR-0068 A3, RATIFIED 2026-12-03; spec TP-6.2, TP-3.8 (c)): dev_pending[3] and am_input_dev_class behind AM_CORES_USB_PAD2; the OFF-visible text held by CS7 and T-ID (e) (was R0564's 0c7e3185...); R0564 Gate 3 (ADR-0086 D2): release_held, key_down (was the base's blob)
     "reference/corrections/R0563_register_write_latency.patch": "6411b260a8b6c8cb825f1acb2d286aafc1be359076085d6aad5eca7ed77bbbf8",   # R0563 Gate 3 (ADR-0023 A2): new in R0563
     "reference/src/machine/am_bus.c": "9d78e28d8bc180ae2fb7262d5bca1b7fac5afec0cde902c9fba375099f2ff1fc",   # R0565 Gate 3: the eighth correction (was 9670a268...); R0563 Gate 3 (ADR-0023 A2): first changed by R0563
     "reference/include/aminds/am_bus.h": "b36d09b64dfb71d41f0c55853687e0f0a56d25b71bfec8e59cd74a492a93d1a2",   # R0565 Gate 3: the eighth correction (was de6b0ddc...); R0563 Gate 3 (ADR-0023 A2): first changed by R0563
@@ -1116,7 +1118,7 @@ R0549_PINS = {
     "include/aminds/am_cia.h": "eff645e945fa42e6384dbb6576fd9752fad529e91d924118dd68c03214361237",   # R0565 Gate 3 (the eighth correction): first changed by R0565
     "include/aminds/am_cpu.h": "673b1010d17fd193b50b703245ac16f4a5ead2cf11ebf9830b8437605cf8faa4",   # R0565 Gate 3 (the eighth correction): first changed by R0565
     "include/aminds/am_memory.h": "b645f5587b2ce0792141dcfd16898c4fbde57ef2b255f3a3530b0450d30c23d5",   # R0565 Gate 3 (the eighth correction): first changed by R0565
-    "include/aminds/am_pointing_model.h": "663a9330f8d92a4e06a3ba38f979406b191bd868423aadaf12a1f621a1b5263d",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "include/aminds/am_pointing_model.h": "d7a6f16069c9287925f74bccd82d2b6f7236e814ee4386da3d4e293b5ea230af",   # R0578 Gate 3 (ADR-0034 A3, ADR-0069 A2, RATIFIED 2026-12-03; spec TP-5, TP-3.8 (c)): sw2, p2 and the owner states behind AM_CORES_USB_PAD2, comments; the OFF-visible text held by CS7 and T-ID (e) (was R0565's 663a9330...); R0565 Gate 3 (the eighth correction): first changed by R0565
     "include/aminds/am_timing.h": "dc6eadcf1d7846846592dc7436c727f708d00f38ef53f83227a6234988bda358",   # R0565 Gate 3 (the eighth correction): first changed by R0565
     "reference/corrections/R0565_games_corrections.patch": "c4b45fe897af9955323fcd03e03308c4bf22bc30145e213f99c441f7c2feb7cf",   # R0565 Gate 3 (the eighth correction): first changed by R0565
     "reference/include/aminds/am_cia.h": "eff645e945fa42e6384dbb6576fd9752fad529e91d924118dd68c03214361237",   # R0565 Gate 3 (the eighth correction): first changed by R0565
@@ -1137,6 +1139,7 @@ R0549_PINS = {
    # (the line above is R0570's; this is the current pin)   # R0570 Gate 3 (ADR-0091 D4, D6.3, behind AM_EXT_DRIVES; the OFF-visible text held by CS7): first changed by R0570 (was the base's blob)
     "include/aminds/am_disk_io.h": "8564dab25c680b57cb357d399c33a50cab8f8b62dd1a9e35f61fea5ccd816953",   # R0571 Gate 3 (ADR-0092 D5.1, behind AM_EXT_DRIVES: the `unit` member [machine], am_disk_io_init_unit; the OFF view is the base's, xd_off_view.py) (was the base's blob)
     "include/aminds/am_input_record.h": "b3fb83904d1f8f857ae853d18d75b9a76edc024c5fbcb71005f77c75123bff6c",   # R0571 Gate 3 (ADR-0092 D8.3, behind AM_EXT_DRIVES: am_inrec_bm_format_unit; the OFF view is the base's) (was the base's blob)
+    "src/machine/am_pointing_model.c": "ca80021e767b33b2ffc63f72a8be5d147d79c0d1d60f9244df4963d7a2ce2ee6",   # R0578 Gate 3 (ADR-0034 A3, ADR-0069 A2, RATIFIED 2026-12-03; spec TP-5, TP-3.8 (c)): player 2's post, the release field, the hash fold, behind AM_CORES_USB_PAD2; the OFF-visible text held by CS7 and T-ID (e): first changed by R0578 (was the base's blob)
     "include/aminds/am_xd_config.h": "7dc37dd91f5aab02b2396a319275b795a37673a4d9461728ee2c190463d77ffd",   # R0571 Gate 3 (ADR-0092 D2.3): the parser of /aminds/drives.txt, a new portable HAL header (no base blob)
 }
 for _p, _h in sorted(R0549_PINS.items()):
