@@ -1,0 +1,113 @@
+R0578 Gate 0 - FRESH question check of docs/gate0/domanda.txt (2026-12-03). Checker: a fresh agent (Sonnet 5.5) that did not write the questions;
+the writer's own check (question_check_gate0.txt) was NOT trusted; every claim below was recomputed from source at r0578-gate0 (main 5af848a1).
+Logs are read from /home/francesco/projects/Aminds/logs (root-owned, untracked, NUL bytes; read with grep -a / tr -d '\000'; read-only).
+
+RESULT: 3 FAILs (items 9, 11, 7b), 2 unsupported-premise notes (items 6, 12), the rest PASS. Corrections are exact, for the writer to apply.
+
+--- CLAIMS ---
+
+1. Today (R0577) every joystick drives the SECOND port, several pads are OR-ed as one player, up to eight; the mouse is on the FIRST port. PASS.
+   docs/adr/0093-native-usb-keyboard.md:807-811 (A2.1 item 2: one tracker, one switch device; A2.2: "the OR of the mounted pads' words"); src/hal/rpi4/usb_ptr.c:121-152
+   (usbh_pad_publish: loop over AM_HID_MOUNT_SLOTS, c |= P.ps[i].sw, one SW_STATE); src/hal/usbhid/am_hid_mount.h:32 (AM_HID_MOUNT_SLOTS 8u);
+   include/aminds/am_pointing_model.h:70-76 (AM_PTR_PORT 0 = mouse, AM_SW_PORT 1 = joystick), src/hal/rpi4/main.c:2806-2807 (am_pointing_bind(..., AM_PTR_PORT, AM_SW_PORT)).
+
+2. The wire carries one SW_STATE word / one switch device. PASS. docs/adr/packet_contract_rp2040_pi.md:40 (SW_STATE bits 0-5, "bits 6-7 reserved"; DEV_STATUS bit1 0 pointing / 1 switch,
+   "Reserved bits are IGNORED on receipt"); include/aminds/am_packet.h:49-50 (AM_PKT_DEV_ATTACHED / AM_PKT_DEV_SWITCH).
+   ADR-0093:885 reads "A second switch port stays impossible without a change of the packet contract" (and A2.2 line 811 "Two players are NOT served: they need a second switch word and a
+   second port, a change of the packet contract"): supports "cambia il formato dei pacchetti". PASS.
+
+3. The pointing model cannot just "send the state to the other port" (expand_motion re-asserts port 0 each field). PASS. src/machine/am_pointing_model.c:116-140 (the "IDLE RE-PRESENTATION ...
+   not optional", am_chipset_joy_pins(..., port, ...) with the phase just read); :149-169 present_switch uses m->sw_port (one value). So the model's state and field hook change. (The domanda says
+   only "cambia il modello delle porte", which is true.)
+
+4. The two Amiga ports have the same pins and the same way of reading a joystick, "nel manuale". PASS, with a wording note.
+   AHRM node017D: "Each Amiga has two nine-pin connectors ... Figure 8-1 shows one of the two connectors", Table 8-1 pin table (Joystick: 1 Forward, 2 Back, 3 Left, 4 Right, 6 Button 1, 9 Button 2);
+   node0183: JOY0DAT and JOY1DAT share Table 8-3; "The fire buttons for ports 0 and 1 are connected to bits 6 and 7 of CIAAPRA ($BFE001)"; node0182:21 "Port 1 uses bit 6 and port 2 uses bit 7".
+   The manual states one pin table "for one of the two connectors" and one decode for both registers: "stessi piedini e stesso modo di leggere" is supported. Note: the manual also says the CIA fire bit differs per
+   port (bit 6 vs bit 7), so "lo stesso modo" is true of the decode, not of the fire bit. Suggested: add "(il tasto di fuoco ha un bit per porta)" or leave; not a FAIL.
+
+5. "Nel Workbench le direzioni di un joystick alla prima porta potrebbero muovere il puntatore; il manuale non lo descrive". PASS as labelled. node0183:28-29 "the data registers for the joysticks are the same as
+   the counters that are used for the mouse"; a grep of node*.txt for joystick together with intuition|workbench|pointer finds no node describing a program reading port 0 (research 1.6; the checker's own grep
+   returned nothing on the on-topic pattern). The text says "potrebbe" and "il manuale non lo descrive": correct and honest. am_pointing_model.h:60-76 says the AHRM never states which port a mouse belongs in.
+
+6. "Il Pico non viene mai riprogrammato" as written by the Native USB milestone. FAIL (7a below is its twin; this is the quotation).
+   Exact source: NATIVE_USB_INPUT_MILESTONE_STATE.md:60: "**The RP2040 is never reflashed in this milestone** [INF: the move changes no behaviour]; its firmware is shown unchanged by the host tests and
+   the compiled objects, not by hash (R-DM-FWHASH)." It is English, not the Italian string in quotation marks; it is an INF-graded scope statement, with its reason ("the move changes no behaviour"), limited to
+   that milestone, which is now closed (R0577 FROZEN 2026-12-02: all six phases done; line 14). It is not a promise to him; R0578 is not inside that milestone unless he rehomes it (Release Document: ASSUMPTION).
+   CORRECTION (Q1 b, last sentence): replace
+     'e la milestone USB aveva scritto "il Pico non viene mai riprogrammato".'
+   with
+     'e la milestone USB, ormai chiusa, aveva stabilito di non riprogrammare mai il Pico in quella milestone (perche' li' il comportamento non cambiava).'
+   i.e. no quotation marks, and say it was a rule of that milestone, now closed, not a promise.
+
+7a. Q1 image names and roles. PASS. CLAUDE.md item 1: shipped = kernel8-r0577-shipped.img (Pi's own USB); the RP2040 image (input from the Pico) = kernel8-r0575-shipped.img, "the rollback order
+    kernel8-r0575-shipped, then kernel8-r0572-shipped". "il ritorno indietro" for r0575 is correct (first rollback). "il firmware del Pico oggi conosce un joystick solo": firmware/rp2040/src/main.c:65 (g_pad_map, one map).
+    "andrebbe cambiato e riprogrammato da te": docs/adr/0086-disk-menu.md:357 "Flashing the RP2040 is a step on his hardware, his." PASS.
+7b. Q1 a: "l'immagine con il Pico (kernel8-r0575-shipped.img, il ritorno indietro) resta com'e'". FAIL as an unqualified promise. The image file r0575 is a frozen artifact and stays; but the consumer code (bridge,
+    input port, model, menu) is SHARED by the Pico image and the native image (research.md 4.3; am_packet.h:4-9 "shared VERBATIM"), and the model hash folds every member on every image that links the model
+    unless the fold is made conditional (research 2.6; tests/check_hash_coverage.sh). So a new Pico-image BUILD from R0578's tree is not automatically identical; only the already-frozen r0575 file is.
+    CORRECTION: 'resta com'e'' -> 'il file kernel8-r0575-shipped.img resta com'e'; se in futuro lo ricostruisci dal codice nuovo, dovra' essere dimostrato identico per l'uso di un joystick (e' un obbligo del Gate 1, non una certezza di oggi)'.
+    Also Q1 c "Costo: nessuno oggi" is unfairly low: choosing the wire "in modo da non chiudere la strada al Pico" has a real cost: research 4.4 shows every candidate (new type 0x0B, bit 6 of SW_STATE, DEV_STATUS bits)
+    either fails on or corrupts an OLD consumer, so a Pico-compatible format is a strictly narrower design space, and Gate 1 must run the old-bridge probe (T-OLD). CORRECTION: Q1 c cost = 'il formato dei
+    pacchetti e' piu' vincolato (deve funzionare anche col vecchio ricevitore: prove in piu' al Gate 1), quindi la specifica costa di piu'; la release dopo e' una tua scelta futura'. Recommended-first is fine (a first).
+
+8. "Il Pico: andrebbe riprogrammato da te" ties to R0564's earlier reflash: not asserted in the domanda; no issue.
+
+9. Enumeration order "nel tuo ultimo log: mouse, ricevitore, Competition Pro, nell'ordine delle porte". FAIL for the LATEST log; true for R0576's and R0577's first two logs.
+   Recomputed (grep -a "[USBH] dev", route= and vid/pid; mouse = 046d:c05a, receiver = 3151:4011, Competition Pro = 0079:181c):
+   - logs/r0576_s4_f.log (1 Dec 20:59): line 189 mouse route 0x00001; line 216 receiver route 0x00003; line 224 Competition Pro route 0x00004. Replug, line 611: Competition Pro route 0x00002.
+   - logs/r0577_s3_f.log (2 Dec 22:05): lines 197, 224, 232: same order, mouse 0x1, receiver 0x3, CP 0x4.
+   - logs/r0577_s3_f2.log (2 Dec 23:13): lines 197, 224, 232 same; line 409 the CP re-enumerated on route 0x00002 (replug).
+   - logs/r0577_s3_h.log (2 Dec 23:29, the LATEST, boot 2, image r0577-h): line 3685 mouse 0x1; line 4844 Competition Pro route 0x00002 (slot 2); line 9490 receiver 0x00003 (slot 3). Order: MOUSE, COMPETITION PRO, RECEIVER.
+   So "il tuo ultimo log" is r0577_s3_h.log and its order is mouse, Competition Pro, receiver (the pad sat on hub socket 2). The "porte dell'hub" rule (enumeration follows the route number) still holds
+   in all four logs, and in fact the h log is the better illustration of the point of Q2: which pad is player 1 at power-up depends on WHICH hub socket it is in, which changed between his sittings
+   (CP on socket 4 in R0576 and R0577 f/f2 boot, socket 2 in h and after each replug).
+   CORRECTION (Q2, 2nd paragraph): replace 'nel tuo ultimo log: mouse, ricevitore, Competition Pro, nell'ordine delle porte' with
+     'nell'ultimo log (r0577_s3_h): mouse, Competition Pro, ricevitore, nell'ordine delle porte dell'hub; nei log precedenti il Competition Pro era sulla porta 4 e veniva dopo il ricevitore'.
+   (The receiver is not a joystick: its two interfaces read "notjoy", r0577_s3_f2.log padcls lines, r0577_s3_h.log padcls t=1023/1024. Only the Competition Pro is a pad. The domanda lists the receiver in a list of
+   "joysticks"; say 'ordine dei dispositivi' or note that the ricevitore is not a joystick, else he may think it counts as player.)
+   Also research.md 3.5 cites only r0576 lines; it should be updated the same way.
+
+10. "come hai chiesto il 26 novembre" / "funzionino tutti i joystick usb standard". PASS with a stretch note. His words, 2026-11-26: "Ok comunque vorrei che alla fine funzionino tutti i joystick usb standard"
+    (NATIVE_USB_INPUT_MILESTONE_STATE.md:87; releases/R0576_USB_Other_Pads/R0576_USB_Other_Pads.md:16). Date and words correct; the domanda abridges the sentence and uses "funzionino" with the capital-less clause
+    accurately. Stretch: his words ask that every standard joystick WORK; they do not say that a third one must be summed into player 1. Option 4b ("dal terzo in poi non fanno nulla") is the one that breaks
+    "funzionino", and 4a keeps them working, so the argument stands, but "come hai chiesto" should read 'in linea con quello che hai chiesto il 26 novembre'.
+
+11. "Sulla scheda e' stato provato solo il Competition Pro (tua risposta a R0576 'non ho altri pad adesso')". PASS. releases/R0576_USB_Other_Pads/docs/gate0/risposte.md:7-8: D1 "b: non ho altri pad adesso:
+    basta provare con le carte d'identita' registrate"; consequence line 8-9. NATIVE_USB_INPUT_MILESTONE_STATE.md:88 (R-USB-PAD-REAL, "Sulla scheda e' stato provato solo il Competition Pro", his "a: basta, resta annotato").
+    The receiver 3151:4011 is not a pad ("notjoy"). One adjustment: his D1 b answer is the quotation; "(tua risposta a R0576 ...)" should say 'D1 b' (the label he can find). Minor.
+    "due uguali sullo stesso hub non sono mai stati provati": PASS as absence of record: r0576_s4_f.log and r0577_s3_{f,f2,h}.log each show exactly one 0079:181c (slot 3 / slot 2), one device.
+12. The comparison to R-USB-PAD-REAL. PASS. NATIVE_USB_INPUT_MILESTONE_STATE.md:88: an open risk annotated at his word, closed "the first time he connects another joystick and the log shows its descriptor".
+    Note the analogy: R-USB-PAD-REAL is about a third-party pad's descriptor; the two-player risk is about two real pads on two ports; "come R-USB-PAD-REAL" is an analogy of status (annotated open risk), not a
+    same-cause claim. OK as worded. "chiudere cosi' e' una tua decisione": consistent with the project rule (closure of a milestone by his word).
+
+13. "Costo: ... Gate 2 e Gate 3 con Opus". A plan of the record (dependency_and_options.md section 5, Gate Model Policy rule 13), not a repo fact; stated as the plan: PASS. "una modifica all'ADR-0034":
+    docs/adr/0034-keyboard-serial-input-and-external-input-offload.md exists and the contract file is its annotation route (research 0.1). PASS.
+
+14. Q2 a/b, Q3 a/b/c, Q4 a/b consequences are designs, not facts: labelled 'Costo' and written as proposals. Q2's "un joystick solo e' sempre alla seconda porta, come oggi" PASS (A2.2). Q2 b "un gioco con
+    un solo joystick potrebbe non cercarlo": correctly softened, no source. Q3 a "i tasti del secondo joystick vengono rilasciati": a design consistent with am_pointing_model.c:312-326 (a detach clears held state). PASS.
+
+--- JUDGEMENT ---
+
+Fair cost: Q2, Q3, Q4, Q5 state a real cost for every option, a is first and recommended in all five. Weak: Q1 c (cost "nessuno" is false, see 7b) and Q1 a/c are nearly the same decision (c is a with a design
+constraint); consider merging them as 'a: solo USB ora, formato libero' vs 'c: solo USB ora, formato compatibile col Pico' so he sees the real difference (Gate 1 effort, not the Pico).
+Q3 b sits oddly beside Q4 a: with the mouse attached, Q3 b says the other joysticks do nothing, Q4 a says from the third on they sum into player 1; the interaction is never stated. Add one line: 'Q4 vale
+quando il mouse non c'e'; col mouse vale la tua risposta alla domanda 3'.
+
+Not followable by a non-developer: 'il modello delle porte', 'formato dei pacchetti', 'ADR-0034', 'Gate 2 e Gate 3 con Opus', 'la regola L', 'R-USB-PAD-REAL', 'la seduta'. Suggest: drop the ADR and Gate/Opus
+jargon from the context paragraph (it is not a decision for him), explain 'regola L' in six words ('il controllo che il tempo della macchina regga') or drop it, and replace 'prima/seconda porta' by 'porta del mouse'
+and 'porta del joystick' at least once, since the Pi's own USB sockets are also called porte in Q2 ('porte dell'hub'): two meanings of 'porta' in one sentence. The receiver is called a joystick in Q2 (item 9).
+
+MISSING DECISIONS Gate 1 will need (not in domanda.txt; mark which are his and which are design):
+ M1 (his): mouse UNPLUGGED while two pads are playing with the mouse present (pads summed on the joystick port): does the second pad MOVE to the mouse port at once (the pointer vanishes, the player 2 appears, mid-game), or
+     only at the next boot/next plug? Q3 a covers the mouse arriving, not leaving. Same class as Q2 (a pad moves port under him).
+ M2 (his): a pad plugged in WHILE a game runs and the mouse is absent: does it become player 2 on the mouse port immediately? (Q2 covers the first two pads; not a hot-plug third.)
+ M3 (his): what the F12 menu does with two pads: today the menu drops SW/BTN while open and replays the last wire words at close (src/hal/rpi4/am_disk_menu.c:83-84, 105-106; research 2.7); two players need a second replay word.
+     The menu does not take the joystick as navigation input (no 'joystick' in menu code beyond sw_wire), so this is design, not his decision; but the user-visible rule 'held direction of player 2 while the menu opens' should be
+     recorded as design item D-xx, not omitted. Keyboard: no joystick emulation exists (research 2.10): no decision.
+ M4 (design, record, do not ask): the two buttons of player 2 (fire on PA6 and the second button on POT pin 9 of the mouse's port, am_pointing_model.c:190-244, 232-244) when the mouse is absent; the per-DEVICE vs per-INTERFACE
+     unit of a player (research 3.2); the model hash and the byte-identical default images (research 2.6, 5.8); replay (the player number must travel in the events, research 5.8). All are in the research/dependency record: confirm they land in the Gate 1 list.
+ M5 (his, small): the receiver dongle (a keyboard/mouse-class device with two non-joystick interfaces) must not take a player slot: state it in Q2 so he does not expect the receiver to be 'player 1' on boot.
+
+Checker's note on the writer's own check: item 9 of question_check_gate0.txt ('TRUE for that log') was true only for r0576 and r0577 f/f2; it did not look at r0577_s3_h.log, the newest log. Its item 7 ('the quotation is a
+translation ... TRUE') left a quotation mark on a sentence he never read in Italian; corrected above.
