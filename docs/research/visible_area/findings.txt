@@ -142,3 +142,32 @@ WHAT I COULD NOT DETERMINE
   2. What a real PAL A500 on a 1084S showed: not in the Authorized Ground Truth (R-PA-TUBE); only the hardware limits (368 x 283) and the manual's 8-lores margin.
   3. Amiberry's settings that produce 92..~466 and ~26..313; and why its frame extends past the 454-lore line end (hypothesis: its own display coordinates; Amiberry source not opened).
   4. The 1-px accuracy of my vertical edges (macOS window title bar and scale rounding): +-1 line, +-1 lore.
+
+======================================================================
+6. HIS TV PHOTOS (2026-12-03, evening): what the panel shows
+======================================================================
+Photos (his, not copied into the repo; kept at /home/francesco/aminds-build/visible-area-photos-2026-12-03/):
+  tv_workbench.jpg  9833b83671e9e9f9eeb352db7d17f1cc02df33ea07c51c588d6ff6ce8bc4d608
+  tv_sota_state.jpg 0f905f07c3ddc7a69a898b0614eae9d7cc26d73f591e7a76ba71b4f8c8defe89
+  tv_sota_of.jpg    7911ceb912192870184a99b8db7e6f643e10c201d262dd4f4b7c6d848ead0baf
+  tv_sota_art.jpg   ffeeb27189953b96fec956d4dc174fc47682040bb98479d9cc829cdf3b3cffed
+Panel: LG Flatron M227WD (the bezel's label). Measured by eye on the photos (perspective and lens: +-1-2 lores / lines).
+(a) The panel shows the whole HDMI picture: dark pillars on both sides, the picture's top and bottom at the panel's edges. The TV crops
+    nothing visible; the cut is Aminds' own rectangle (336 x 256). The picture's aspect on the photo, ~1.31-1.32, matches 672 x 512.
+(b) The picture already fills the panel's full height (512 rows scaled to 1080). MORE LINES CANNOT BE ADDED AT THE SAME SIZE: lines 29..311
+    (283) would scale by 1080/566 = 1.908 instead of 2.109, the picture ~10 % smaller each way. Horizontally there is room: 1417 of 1920
+    columns are used today; 368 lores would take 736 x 2.109 = 1552 at today's scale.
+(c) Workbench: the title bar touches the top of the picture; ~8 lores of blue on the left (AHRM's border); no border above or below. Same as
+    section 4 predicted: no loss of screen content, only of border.
+(d) State of the Art, ART frame (scale on the photo ~4.6 px per lore/line; Amiberry ~4.0): top bar ~26 lines (Amiberry ~42), bottom bar
+    ~21 (~30), left bar ~5 lores (~13), right bar ~3 lores (~11). The letters are whole in both; the frame is thinner on every side.
+(e) State of the Art, OF: mapping photo x -> lores (picture 385 px = lores 121, 1915 px = 456.5): the O's inner edge at lores ~176 in both
+    (Amiberry ~175): the mapping agrees. The letter on the right spans lores ~389..454 in Aminds; in Amiberry its right vertical part lies at
+    lores ~453.5..464.7 and is missing in Aminds, so the shape reads as two separate blocks. STATE: the S cut on the left, the E's right part cut.
+(f) CONSEQUENCE: what he sees missing on the RIGHT lies past lore 454, the end of the PAL line as Aminds models it (section 4, "Open point").
+    It is no longer academic: the right-hand loss is visible on a letter. Before any option for the right edge reaches him, the open point must
+    be settled against the AHRM (and, hypothesis-grade only, WinUAE/vAmiga): does a real A500 show pixels with DIW coordinates 454..465, and
+    if so, which periods of Aminds' machine carry them (Denise's output delay relative to Agnus's counter may place them at the start of the
+    next line's periods, which the presented rectangle does not read)? Not investigated here.
+(g) Colours: the photos show the State of the Art letters light blue-cyan where Amiberry's shots are grey; the demo changes its palette over
+    time and the camera alters colour, so no conclusion is drawn. Not a finding.
