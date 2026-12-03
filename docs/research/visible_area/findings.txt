@@ -1,0 +1,144 @@
+EXPLORATORY RESEARCH (Roadmap 6: no Gates, may be discarded) - nothing implemented
+Question (Francesco, 2026-12-03): "Io a video vedo molto meno di quanto mostra Amiberry o un A500 reale."
+Model: Sonnet 5.5. Date 2026-12-03. Branch research-visible-area.
+
+Evidence images (not copied into the repo; copyrighted demo), directory "/home/francesco/Amiga - Scrrenshot/":
+  Wb1.3_1.png                                  sha256 60fae473c6cffec3766bc64201ad7ced4209e65e2e9d815c340ad05b87f9321a  (1508 x 1208 px, CLI on Workbench)
+  Screenshot 2026-12-03 alle 07.53.14.png      sha256 de61c89948412192978baba8a6de8609f523b3d81fc1c4217d3ffd179f4bd2d7  (1516 x 1222, Workbench screen)
+  Screenshot 2026-12-03 alle 07.55.50.png      sha256 73a114e1d080545c5fe6fcb9e63b0fa63e594809339227adb90183e8688a44eb  (1512 x 1212, State of the Art "OF")
+  Screenshot 2026-12-03 alle 07.55.53.png      sha256 d1a9baaa4e26bb852bc735578c90bb55fed8977bb4f2a030af5ea77f13819688  (1494 x 1218, State of the Art "ART")
+Measured with a small PNG decoder (zlib, no PIL on this machine); run lengths of equal pixels along one row/column.
+
+======================================================================
+1. WHAT AMINDS PRESENTS (sourced from the code and the ADRs)
+======================================================================
+Amiga terms (src/hal/rpi4/am_fb_rpi4.h:62-85; include/aminds/am_chipset.h:1434-1437; ADR-0058 A3, releases/R0550_Presented_Area/docs/adr_0058_a3.md:53-57):
+  Horizontal: periods 242..913 = lores pixels 121..456.5 = 336 lores wide (the standard window's 320 lores, 129..448, plus 8 lores each side).
+              In colour clocks: cck 60.5..228.5. The machine publishes only periods 0..907 (a PAL line is 227 cck = 908 periods =
+              454 lores), so periods 908..913 (lores 454..456, the last 6 columns) are written BLACK (A3.D3, rule C-PC1).
+              Data actually shown: lores 121..453.5 (666 columns).
+  Vertical:   lines 44..299 = 256 lines (the standard window; AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE 44, _LINES 256).
+              am_fb_rpi4.c:944-950: a line with vpos < 44 or vpos-44 >= 256 is dropped (return). Ratified "Q2 (a): no vertical extension".
+  Nothing is cropped that the model does not emit: Denise emits COLOR00 in every period, no blanking (gate0_research.md of R0550, 2.3).
+Framebuffer: 672 x 512 XRGB8888 (one period = one column; each line drawn to two rows, so a lores pixel is 2 x 2 = square). am_fb_rpi4.h:83-85.
+HDMI: src/hal/rpi4/config.txt:53-54,63: hdmi_group=1, hdmi_mode=31 (CEA 1080p at 50 Hz), scaling_kernel=8 (nearest-neighbour, UNSOURCED
+  per ADR-0058 A4). No disable_overscan / overscan_* / framebuffer_width/height lines in config.txt. The firmware scales height-limited:
+  1080/512 = 2.109375, so 672 x 512 -> about 1418 x 1080, centred on the 1920 x 1080 raster, black pillars of about 251 px each side
+  (ADR-0058 A4 D3-A4, releases/R0554_Sharp_Presentation/docs/adr_0058_a4.md:68-70). Uneven pixels: a lores pixel is 4 or 5 panel pixels wide.
+  A4 records his precondition: TV in Game/PC mode with overscan set to fit (a TV that overscans cuts more on top of all this).
+
+======================================================================
+2. WHAT AMIBERRY SHOWS IN HIS SCREENSHOTS (derived from pixels)
+======================================================================
+Scale, from the pixels (not from any Amiberry setting):
+  Workbench title bar spans x=152..1432 = 1280 px for the 640-pixel hires screen -> 2 image px per hires px = 4 px per lores px (macOS Retina 2x:
+  1 point = 1 hires pixel). Vertically the CLI window (640 x 200, y=128..927 = 800 px) gives 4 px per line (title bar stripes repeat every 16 px = 4 lines).
+Cross-check on State of the Art (its registers are measured in the repo: DIWSTRT $1C71 = VSTART 28, HSTART 113; DIWSTOP $3ED1/$34D1 = VSTOP 318/308, HSTOP 465;
+  releases/R0550_Presented_Area/docs/gate0_research.md line 14, table at lines 62-71): in the "ART" shot the grey frame begins at x=83 and y=69,
+  ends at x=1488 and y=1186 (window content y=60..1208). With 4 px per lore/line: x=83 -> HSTART 113 means window left = lores 92.25; y=69 -> VSTART 28
+  means window top = line 25.75; the frame's right end 1488/4 + 92.25 = lores 464.3 (HSTOP 465: matches); its bottom 1186 -> line 307.3 (VSTOP 308: matches).
+  Four independent edges agree with the sourced registers, so the scale and origin are validated (to about +-1).
+Visible region in these captures (window sizes differ by shot: 1494..1516 px wide, so the right edge varies by a few lores):
+  Horizontal: lores ~92 .. ~466 (range 465.7 .. 470 over the four shots) = about 374 lores = 748 hires px; the 320-lores Workbench screen (129..449)
+              sits with 37 lores of border on its left and about 18 lores (WB shot: 1432 -> 1505 px) on its right.
+  Vertical:   lines ~26 .. ~313 = about 287 lines (window content height 1148 px / 4). Workbench's title bar (line 44) is 72 px = 18 lines below the top edge.
+  So Amiberry, as configured in these shots, shows the full PAL raster minus the first ~26 lines and a few lines at the bottom, and from lores 92 to
+  at least the end of State of the Art's window (HSTOP 465), which is BEYOND the 454-lore end of the line (see 4).
+  Workbench: the screen's own colour (COLOR00 blue 34,84,164 = $25A) fills the whole border, so the border is not delimited by a colour in the Workbench shots;
+  its extent is read only from the window size. State of the Art makes the border visible (black $001 around the grey frame).
+  NOTE: R0550's Gate 0 recorded Amiberry at lores 97.0..448.3 (docs/research/r_capri_leftcol/findings.md:40-42, hypothesis-grade). These shots show a
+  wider area (92..~466): the Amiberry setting or version differs from that time; I do not know which setting (not guessed).
+
+======================================================================
+3. WHAT THE HARDWARE CAN SHOW / WHAT A REAL SET SHOWED (Authorized Technical Ground Truth: AHRM, cached in /home/francesco/ahrm_adcd21/txt and quoted in releases/R0461_Display_Fidelity_Mapping/docs/sources/ahrm_ch3_display_window.txt)
+======================================================================
+  node006F (txt/node006F.txt:52-62): "The hardware allows you to specify a starting position before ($81,$2C), but part of the display may not be visible. ...
+     To overcome the distortion that can occur at the extreme edges of the screen, the scanning beam sweeps over a larger area than the front face of
+     the screen can display. A starting position of ($81,$2C) centers a normal size display, leaving a border of eight low resolution pixels around
+     the display window." The normal PAL window is DIWSTRT $2C81 / DIWSTOP $2CC1 = lores 129..448, lines 44..299 (320 x 256).
+     Figure 3-9 is drawn with 320 x 200 (NTSC) and labels three nested areas; the figure is schematic.
+  node0085 (txt/node0085.txt:10-48,64): vertical: "No data can be displayed in the vertical blanking area"; PAL vertical blank stop $1D (29); Table 3-13
+     displayable lines PAL normal 283 (lines 29..311). Horizontal: "horizontal blanking actually limits the displayable video to 368 low resolution
+     pixels (23 words)" (DDFSTRT limit $18, DDFSTOP limit $D8). Same for NTSC and PAL. The manual does not give WHERE (which hpos) those 368 lie.
+  So: the HARDWARE maximum is 368 lores x 283 lines (29..311). The manual's statement for a normal display is a margin of 8 lores around the window.
+  What a typical PAL monitor (1084S or a TV) actually showed: THE MANUAL DOES NOT SAY; "part of the display may not be visible". Unknown from admitted
+  sources (R-PA-TUBE, open). The repo's own data points are hypothesis-grade only: a YouTube capture showed lores ~107.6..448.3 of Capricorn One
+  (not established to be a real Amiga); Amiberry 97..448.3 (older measurement) and 92..~466 (now).
+  Inference (labelled): State of the Art opens HSTART 113, VSTART 28, VSTOP 308/318 - a 352 x ~280 window, inside the hardware's 368 x 283 - which is what
+  its authors apparently expected a real set to show; that is a statement about the demo, not a measurement of any tube.
+
+======================================================================
+4. COMPARISON: DOES AMINDS CROP WHAT AMIBERRY (AND PERHAPS A REAL A500) SHOWS?
+======================================================================
+Framing (Amiga coordinates):               Aminds                      Amiberry (these shots)       Aminds shows less by
+  horizontal, lores                        121 .. 456.5 (data to 454)  92 .. ~466                   left 29 lores (= 58 columns); right ~9 lores nominal, of which 3 lores
+                                                                                                     (periods 908..913) are black columns and the rest does not exist in the machine's line
+  vertical, lines                          44 .. 299 (256)             ~26 .. ~313 (287)            top 18 lines, bottom ~14 lines
+  size                                     336 x 256                   ~374 x ~287                  about 80 % of the area (336*256 = 86,016 vs ~107,000 lores-lines)
+On the 1080p panel: one lores px ~ 4.2 panel px, one line ~ 4.2 rows: the left cut is about 122 panel px, the top cut about 76 rows, the bottom cut about 59 rows
+(computed from 1080/512; the TV's own overscan, if any, comes on top and is unknown).
+Titles (from R0550's measured registers, gate0_research.md:62-71):
+  Workbench 1.3: opens the standard window horizontally (129..449) and lines 5..319 (VSTART 5, VSTOP 320) with COLOR00 only (blue) outside lines 44..299.
+     Aminds loses only blue border here (the screen is 640 x 256 at lines 44..299 and is fully shown), but the 8-lores strip is all it shows around the screen
+     horizontally vs 37 on the left in Amiberry, and nothing above/below, so the screen touches the top and bottom of the picture. That is probably what he
+     perceives on Workbench: no border, not a loss of icons or text. (The icons in the screenshot lie inside 44..299.)
+  State of the Art: window lores 113..465 (line end truncates at 454), lines 28..308 (318 in some phases). Aminds cuts content on all four sides:
+     left lores 113..120 (8 lores), top lines 28..43 (16 lines), bottom lines 300..307 (8, up to 311 in the phase with VSTOP 318), right: the machine publishes
+     nothing after lores 454 (Aminds black columns) while Amiberry draws the frame to HSTOP 465 (see below).
+  Capricorn One orange scene: panel from lores 97, logo 105: cut by 24 and 16 lores (already recorded, ADR-0058 A3.D6, adr_0058_a3.md:85).
+Open point (hypothesis, not decided): the frame in Amiberry reaches lores 465, beyond the 454-lore PAL line (908 periods; am_chipset.h:1399-1410). On a real
+  Denise the horizontal counter wraps at the line end, so a window with HSTOP 465 is truncated by the line (R0550's own wording, "which the line end truncates
+  at lores 454"). Amiberry's extra 454..465 is probably its own mapping of the wrapped region; whether a real set showed anything there is unknown. I did not
+  open the Amiberry source (hypothesis-grade by project policy) to settle it.
+IS IT DELIBERATE? YES for the horizontal strip and the vertical cut, with the decisions documented, but the premise is not sourced:
+  - ADR-0058 D1 (R0461, ratified 2026-09-12): present the standard window only (640 x 512); border/overscan clipped (D6.2 "Residual").
+  - ADR-0058 A3 (R0550, ratified 2026-11-02, his words "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a"; his "Q0 (a)", "Q2 (a)"): widened by eight lores each side (672 x 512);
+    "that this strip is what the PAL A500's face showed is Francesco's decision (R0550 Q0 (a)); no admitted source measures a tube; residual R-PA-TUBE" (am_fb_rpi4.h:66-73);
+    "Vertically nothing changes (Q2 (a))" (am_fb_rpi4.h:73; adr_0058_a3.md:47). The rectangle is "DECIDED, NOT SOURCED" (A3.3).
+  - A3.D6 states that Workbench, State of the Art's right band and Capricorn's text fit the rectangle, but State of the Art's left band (periods 226..241) and
+    the top/bottom bands remain clipped, "the same trigger: ... Francesco seeing content cut off" and, vertical, "his word, or a title judged cut at the top or bottom"
+    (adr_0058_a3.md:85; SIMD_PATHS_MILESTONE_STATE.md:254-255: R-PA-VERT and R-PA-TUBE, both OPEN).
+  His message of today is exactly the recorded trigger. It is not an accident or a bug; it is a documented, ratified scope that he now questions.
+
+======================================================================
+5. OPTIONS (sketch only, nothing implemented; all presentation, not machine)
+======================================================================
+Common facts: the machine (Frozen Reference, bus process, Denise) is unchanged by any option; the board Oracle hashes the rows the machine delivers BEFORE the
+framebuffer and the scaler ("no hash depends on the HDMI mode", ADR-0058 A4 D4-A4; fb_on_line's hash is its first statement, am_fb_rpi4.c:901-907), so the Oracle
+(epsilon = 0) is not touched. The presented area is one spelling in am_fb_rpi4.h (A3.D10), consumed by the sink, the two replicas in main.c, the log copy range
+and tests/check_display_window_spelling.sh; those and the F12 panel's static asserts (am_fb_rpi4.h:160-174: panel 640 wide, rows 120..391 centred in 512) all change.
+The shipped image changes by design (the images are not byte-identical to R0577's); the machine-level identity checks that do not involve the presenter are unaffected.
+  (a) Vertical only, lines 29..311 (the AHRM's 283 displayable lines; R-PA-VERT): framebuffer 672 x 566 rows. Gains the top 15 and bottom 12 lines. Scaling 1080/566 = 1.908
+      (about 1282 x 1080). Rows cost +10.5 %.
+  (b) Horizontal to the State of the Art window and the line end, lores 113..454: 682 columns; lines as (a): about 682 x 566.
+  (c) Maximum the hardware can show, 368 lores wide (centred on 289: lores ~105..473; the manual does not say the centre, so this is a design choice) and 283 lines: 736 x 566 or
+      ~698 x 568 if limited to the line end. Capricorn's panel (97) would still be cut by 8.
+  (d) Everything the machine emits, periods 0..907 x lines 29..311: 908 x 566 (= 3.4 times the pixels of today's? no: +53 % columns, +10.5 % rows ~ +70 % bytes).
+      Shows blanking-like regions that no real set showed; not recommended without a source.
+  (e) A user switch (a line in the SD card configuration like External Drives': "overscan=normal|wide") and the F12 menu; default stays today's rectangle; the wider
+      one is opt-in. No decision about the tube is forced, and the default images stay as they are. Costs a second geometry path in the sink (the standard fallback already exists:
+      AM_FB_RPI4_REQ_WIDTH_STD, geom_fallback), so the code is the larger.
+Costs to measure (none measured here):
+  - Presentation core time: the line copy per line is proportional to columns; vertical options add ~10 % more lines drawn (two rows per line). Rule L (restated at R0558 as
+    lead_min_us >= -5000 in every window, SIMD_PATHS_MILESTONE_STATE.md:72) is held by Spooky Town today with a worst case of only a few ms of margin; it must be re-measured on the board for every option.
+  - The firmware's virtual framebuffer: the flip core needs >= 5 buffers (AM_FB_RPI4_FC_NMIN 5, am_fb_rpi4.h) and the board granted 2,560 virtual rows at 512 rows (ADR-0084 A-1);
+    566 rows x 5 = 2,830 rows may be refused (the grant ladder falls back to the double buffer or the standard window by Q4 (a)). A Gate 0 board measurement (his sitting) is needed first.
+  - HDMI: stays 1080p50 + scaling_kernel=8. Height-limited scaling shrinks the picture (1.908 vs 2.109), the pillars grow; uneven pixel widths change (a lores px = 3.8 panel px, i.e. 3 or 4).
+    Wider rectangles may exceed 4:3; at 736 x 566 the aspect is 1.30, about unchanged. The TV's overscan setting is unchanged and remains the user's.
+  - Pixel aspect: stays 2 x 2 per lores pixel.
+Decisions that need his approval (Manifest 6.3; architecture is not changed unilaterally):
+  - An amendment ADR-0058 A5 (D1/D3/D6.2 and A3's rectangle; this closes or revises R-PA-VERT and R-PA-TUBE); the numbers (which edges) are a fidelity decision of his, as A3's Q0 was.
+  - If the geometry request changes: ADR-0084 D3.8's ladder (buffers/virtual rows), and ADR-0058 A4 D3-A4's geometry sentence.
+  - The Roadmap's Platform Output scope is already open; no Manifest change expected (Manifest v2.2 section 17.8's Oracle is not touched), to be confirmed in a Gate 0.
+  - Whether it is the default (changes the shipped image's look) or an option (e).
+
+======================================================================
+WHAT I COULD NOT DETERMINE
+======================================================================
+  1. What his monitor actually shows: his TV (1080p, Game/PC mode, overscan "fit" per A4) may cut more or less; no capture of the board's HDMI output is in the repo for these
+     titles. A PHOTO of the board's screen (the whole TV, with the same screens: the Workbench CLI shot and State of the Art's "OF"/"ART" frames, ideally also a DIWSTRT-test pattern)
+     would settle how much he sees and where each edge falls, and whether the TV adds its own crop. A photo of the screen showing the Workbench title bar's first row and
+     the State of the Art frame edges is enough.
+  2. What a real PAL A500 on a 1084S showed: not in the Authorized Ground Truth (R-PA-TUBE); only the hardware limits (368 x 283) and the manual's 8-lores margin.
+  3. Amiberry's settings that produce 92..~466 and ~26..313; and why its frame extends past the 454-lore line end (hypothesis: its own display coordinates; Amiberry source not opened).
+  4. The 1-px accuracy of my vertical edges (macOS window title bar and scale rounding): +-1 line, +-1 lore.
