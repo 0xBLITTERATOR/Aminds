@@ -1,4 +1,13 @@
-# Cosa serve da Francesco — 2026-12-02: la seduta S3 di R0577 (P6, l'immagine di serie passa all'USB), DUE AVVII
+# Cosa serve da Francesco — 2026-12-02: nessuna seduta in attesa
+
+**R0577 (P6, l'immagine di serie passa all'USB del Pi) è congelata e unita a `main` il 2026-12-02**, con la tua risposta: "a: congela e unisci (Recommended)". Sulle due decisioni che il congelamento ti chiedeva hai risposto: R-USB-PAD-REAL (joystick di altre marche) "a: basta, resta annotato (Recommended)" e R-USB-PAD-IDENT (un joystick sconosciuto che cambia identità) "a: resta annotato (Recommended)": restano nel registro come rischi aperti.
+
+**L'immagine di serie è ora `kernel8-r0577-shipped.img`** (cartella `/home/francesco/aminds-target-images/kernel8-r0577-shipped/`, sha256 `9fb6c822…`, gli stessi byte dell'avvio 1 della seduta; tastiera, mouse e joystick sulle prese USB del Pi, più i drive esterni, più il menu con la cornice). L'immagine con il Pico resta `kernel8-r0575-shipped/` (sha256 `854bb47b…`). I rientri, in ordine: `kernel8-r0575-shipped/`, poi `kernel8-r0572-shipped/`. Le cartelle della seduta (`kernel8-r0577-f/` e `-h/`) restano sul disco. Nessuna seduta alla scheda è in attesa; la prossima ne indicherà una qui.
+
+
+## (storia) R0577 S3 — l'immagine di serie passa all'USB, DUE AVVII — FATTA il 2026-12-02, PASS, congelata
+
+**FATTA il 2026-12-02:** PASS. Avvio 2 (l'Oracolo, `kernel8-r0577-h`): il confronto con il PC dà 15.962 quadri uguali, le tue otto risposte sì. Avvio 1 (`kernel8-r0577-f`, e la ripetizione `r0577_s3_f2.log`): PASS con la tua regola "b: valgono i due log insieme"; resta non provato, in sequenza, il cambio di DF1 seguito da XENON, lo stacco del joystick e l'attesa finale. La lettura: `releases/R0577_USB_Default_Switch/docs/gate4/gate4_record.md`; il record: `releases/R0577_USB_Default_Switch/docs/gate5_freeze.txt`. Quello che segue è il foglio com'era (la prima riga dice "ratificata e il Gate 3 sul PC è finito": era vero allora).
 
 R0577 (P6, l'ultima fase della milestone USB) è ratificata e il Gate 3 sul PC è finito: verify su clone pulito VERIFY_EXIT=0 (36.201 [PASS]); l'immagine RP2040 è identica byte per byte a `kernel8-r0575-shipped.img`; il lettore `read_s3.py` è passato da due riletture cieche. **Tocca alla scheda: una visita, due avvii.** L'immagine di serie cambia SOLO al congelamento di P6; fino ad allora resta `kernel8-r0575-shipped.img`, il rientro `kernel8-r0572-shipped/`.
 
