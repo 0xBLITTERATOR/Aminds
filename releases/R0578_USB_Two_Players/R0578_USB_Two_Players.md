@@ -1,12 +1,11 @@
 # R0578 - Two USB joysticks as two players (R-USB-TWOPLAYER)
 
-**Status (2026-12-03): Gate 1 done.** Gate 0 is closed with his five answers (D1 a, D2 a, D3 a, D4 b, D5 b: `docs/gate0/risposte.md`). Gate 1 wrote the specification (`specs/usb_two_players.txt`, revision 1), six ADR amendment drafts and the S5 sitting plan (`docs/gate1/`); no question is open for him (`docs/gate1/open_questions.txt`: "nessuna").
-Next: the blind Gate 2 (Opus) and his ratification, before any code. No code under `src/` yet.
+**Status (2026-12-03): Gate 1 reworked, Gate 2 round 1 answered (revision 2).** Gate 0 is closed with his five answers (D1 a, D2 a, D3 a, D4 b, D5 b: `docs/gate0/risposte.md`). Gate 1 wrote the specification (`specs/usb_two_players.txt`, revision 1), six ADR amendment drafts and the S5 sitting plan (`docs/gate1/`). The blind Gate 2 round 1 (Opus, `docs/gate2/round1_review.txt`) returned FAIL (1 BLOCKING, 5 MAJOR, 11 MINOR, 3 NOTE; no redesign); revision 2 of the specification and drafts answers every finding (`docs/gate2/revision2_record.txt`).
+One question is his, for the ratification: the third joystick when one of the first two is unplugged (`docs/gate2/ratification_notes.txt`, Italian, with the consequences of his answers in plain words).
+Next: a narrow round 2 by a fresh reviewer on the changed clauses, his ratification, before any code. No code under `src/` yet.
 
-**Milestone (ASSUMPTION, pending his closure-audit answer):** the register row R-USB-TWOPLAYER lives in `NATIVE_USB_INPUT_MILESTONE_STATE.md` (line 96; origin R0576 Gate 0 Domanda 3), a milestone that is being closed in parallel
-(its six phases are done: R0577 FROZEN 2026-12-02). R0578 is expected to be re-homed to SIMD Paths' register, as R0565 was. Reason recorded in `docs/gate0/dependency_and_options.md` section 2: the release changes
-`src/machine/am_pointing_model.c`, and the Native USB milestone's constraint says nothing enters `src/machine/` (`NATIVE_USB_INPUT_MILESTONE_STATE.md:55`). Until he answers, the release is carried under the Native USB register and its branch is
-`r0578-gate0` from `main` 5af848a1. Nothing else in this document depends on the home.
+**Milestone (RESOLVED 2026-12-03):** the release is under SIMD Paths: the register row R-USB-TWOPLAYER is in `SIMD_PATHS_MILESTONE_STATE.md` (owner R0578; re-homed there at the closure of Native USB Input, which is closed history), and every register row of the specification's section 14 is written there at freeze. Reason (`docs/gate0/dependency_and_options.md` section 2): the release changes
+`src/machine/am_pointing_model.c`, and the Native USB milestone's constraint said nothing enters `src/machine/`. Branch `r0578-gate0` from `main` 5af848a1, main d5b5e180 merged at revision 2.
 
 **Model (Gate Model Policy, decided once at Gate 0):** ESCALATED. Gate 2 and Gate 3 on Opus (`gate-architecture-review`, `gate-new-mechanism-implementation`); Gates 0, 1 and 5 on Sonnet; no further escalation pre-decided
 (rule 13's Fable exception only for a recorded Gate 3/4 finding). Reason: genuinely new architecture and new state (the packet contract's one SW_STATE word; the pointing model's per-port ownership and hash; core 3's per-device

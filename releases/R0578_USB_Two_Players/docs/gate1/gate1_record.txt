@@ -45,3 +45,6 @@ The session read nothing outside the repository and the AHRM cache cited by Gate
 5. TO HIM: NOTHING NEW (open_questions.txt: "nessuna"). The named decisions N1-N7 are for his ratification with the texts.
 
 6. NEXT: the coordinator's review; the blind Gate 2 on Opus (spec 16.2's nine questions, the six ADR drafts); his ratification; Gate 3 (tests first; the base re-read after the Native USB and External Drives closures land on main: a rebase note).
+
+7. REVISION 2 (2026-12-03, after the blind Gate 2 round 1: FAIL, 1 BLOCKING, 5 MAJOR, 11 MINOR, 3 NOTE). The specification is revision 2 and the six drafts are draft 2; the disposition of every finding, and the repository-wide survey of the standing checks that pin the edited files (with a disposition for every hit), are in docs/gate2/revision2_record.txt (section C is the survey the reviewer asked to be kept in this record).
+   Superseded in this record: section 2's "THE REPEAT (TP-7.8) is the one convention ..." (declined); section 2's "a reconcile in a fixed order (0x0A, SW1, 0x0B, SW2)" (two orders now, TP-7.5); F1 (the publisher's all-or-nothing is a property of the RING; the guest can see a prefix: TP-7.5a); section 4's list of "NOT done" frozen-view checks (read now: TP-3.8). Section 5 "TO HIM: NOTHING NEW" is superseded by docs/gate2/ratification_notes.txt (one question, rows 6 and 8).

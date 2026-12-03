@@ -1,12 +1,12 @@
 AMENDMENT A7 (R0578) to ADR-0086 - the F12 menu remembers and replays player 2's word like player 1's
 =====================================================================================================
 
-Status: PROPOSED, draft 1 (2026-12-03), Gate 1 of R0578. Drafted against ADR-0086 D1-D4 with A1-A6 (A6 = R0577) as on main 5af848a1; letter A7 follows A6. SPEC = specs/usb_two_players.txt rev 1 (TP-6.5, TP-6.6). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5.
+Status: PROPOSED, draft 2 (2026-12-03), Gate 1 of R0578 reworked after the blind Gate 2 round 1 (docs/gate2/revision2_record.txt). Drafted against ADR-0086 D1-D4 with A1-A6 (A6 = R0577) as on main 5af848a1; letter A7 follows A6. SPEC = specs/usb_two_players.txt rev 2 (TP-6.5, TP-6.6). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5.
 
 DECISIONS
 ---------
-A7.1 THE WIRE WORDS (amends D2.4's open step and D2.6's close step; SPEC TP-6.5): under AM_TWO_PLAYERS the menu keeps a third wire word `sw2_wire` (player 2's word, 0..0x3F, 0 = none) beside btn_wire and sw_wire. The filter: a SW event with bit 6 sets it (and is withheld or passed by the menu's state exactly as SW); a DEV_STATUS DETACH of the
-     player-2 class (bit 1 and bit 3 set, bit 0 clear) clears it in EVERY state and passes (D2's C-6 rule for the other classes). dm_open pushes SW 0x40 when sw2_wire != 0, after its SW 0; dm_close replays SW 0x40|sw2_wire when sw2_wire != 0, after its SW replay.
+A7.1 THE WIRE WORDS (amends D2.4's open step and D2.6's close step; SPEC TP-6.5): under AM_CORES_USB_PAD2 the menu keeps a third wire word `sw2_wire` (player 2's word, 0..0x3F, 0 = none) beside btn_wire and sw_wire. The filter: a SW event with bit 6 sets it (and is withheld or passed by the menu's state exactly as SW) and ONLY then (a bit-6-clear SW stores into sw_wire as today); a DEV_STATUS DETACH clears, in EVERY state, ONLY its own class's word (class 0 btn_wire, class 1 sw_wire, class 2 sw2_wire; the class function of ADR-0068 A3.1) and passes (D2's C-6 rule for the other classes).
+     WHY BY CLASS (G2-6 (ii)): the menu's tests key on bit 1 alone today (am_disk_menu.c:283-288, :294-296); an implementation that only added the class-2 branch would let a 0x0A clear player 1's sw_wire and a bit-6 word overwrite it, replayed at close as SW 0x4n (T-MENU, mutants M33-M35). dm_open pushes SW 0x40 when sw2_wire != 0, after its SW 0; dm_close replays SW 0x40|sw2_wire when sw2_wire != 0, after its SW replay.
 A7.2 WHAT IT MEANS: while the menu is open the guest gets neither player's word; a mouse attach or a pad's unplug during the menu is applied (DEV_STATUS passes) and the replay at close restores only what is still held. The menu never reads a joystick as navigation (TP-6.6): this is the replay's change alone.
 A7.3 IDENTITY: without the macro the menu's struct and code are R0577's (byte-identical image: SPEC TP-3.5).
 AMENDS / ANNOTATES (dated notes at Gate 3): ADR-0086 D2.4, D2.6 and the filter's text (A3.11/C-6). Not amended: the menu's drawing, tabs, borders, the keyboard's release, D1's HOST type.

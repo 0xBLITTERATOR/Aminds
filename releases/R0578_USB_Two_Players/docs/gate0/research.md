@@ -66,6 +66,24 @@ Not found: any text assigning a device to a port ("mouse in port 1") or describi
 same for both registers (node0183, node010B). No ROM Kernel Reference Manual is in the local corpus (same header note). Nodes read in full: 017C, 017D, 017E, 0182, 0183, 0184, 0109, 010B, 018B; the rest by their
 first lines and the matching lines. No node returned is left "not read" on an on-topic claim.
 
+### 1.7 Addendum at Gate 2 revision 2 (2026-12-03): the two sweeps and the figures that 1.6 left without a disposition (Gate 2 round 1, finding 14; checklist A-i, A-ii, A-iv-quater)
+Added, not rewritten: 1.6 stands as it was. Corpus and method as 1.6: `cd /home/francesco/ahrm_adcd21/txt; LC_ALL=C /bin/grep -a -l -E 'CIAAPRA|BFE001' *` and `LC_ALL=C /bin/grep -a -l -i 'fire button' *` (the fire buttons' register is CIAAPRA / $BFE001 in the decisive passages, node0183:51, node0182:20-21,
+which the 1.6 patterns, taken from the joystick registers' names, did not return by that name). Each node's matching lines were read.
+`CIAAPRA|BFE001` returns 12 nodes:
+  00EE (the power LED, CIA A $BFE001 bit 1: irrelevant to the fire buttons), 010C (used 1.3: the fire buttons, PRA0 bit 7 = left controller port, with its noted self-contradiction), 012E (used 1.3: the register map row "/FIR1 /FIR0 /RDY /TK0 /WPRO /CHNG /LED OVL"),
+  017E (used 1.1: "Input and output for pin 6 (port 1 & 2 fire buttons)"), 0182 (used 1.3, 1.4), 0183 (used 1.3), 018B (used 1.4), 018D, 018E, 018F (the disk subsystem's use of CIAAPRA bits: sensing bits /RDY /TK0 /WPRO /CHNG, not bits 6 and 7: irrelevant),
+  0253 and 0254 (indexes C and CIAAPRA: page numbers into the disk and CIA chapters: irrelevant).
+`fire button` (-i) returns 13 nodes:
+  0109 (used 1.1), 010A (the mouse/trackball page: "LBUT* Left mouse button, see Fire Button": the mouse's pin 6 is the same pin; consulted, no port policy), 010B (used 1.2: "always valid"), 010C (used 1.3), 017E (used 1.1), 0183 (used 1.3), 018B (used 1.4),
+  0184 (proportional controllers: a diagram's label: irrelevant), 0185 (paddle fire buttons are the direction lines: irrelevant to a digital joystick), 025F (index D: "Digital Joystick - connection, 329, fire buttons, 329": a page number: irrelevant),
+  01AD (the list of figures: names Figure E-1 only: see the figures below),
+  0117 (NEW WITNESS, Appendix E: "Port Signal Assignments for 8520 CIAS": "PA7..game port 1, pin 6 (fire button*)", "PA6..game port 0, pin 6 (fire button*)", node0117:20-21),
+  014A (NEW WITNESS, Appendix F: the same two lines, node014A:34-35).
+The two new witnesses AGREE with the convention R0471 settled (PA6 = port 0, PA7 = port 1; project note am_pointing_model.c:226-231, and R0471's five witnesses): they are a sixth and a seventh witness for it, not a change. No decision of this release moves. [Gate 2 round 1, finding 14: "No decision changes".]
+The figures linked from nodes marked USED, with the disposition each had no entry for: Figure 8-1 (Controller Plug and Computer Connector, linked from node017D:22-26): an image not in the text corpus; its content, the pin numbers 1-4, 6, 9 and their functions, is stated in the text of node017D that 1.1 uses; no claim of this release rests on the picture alone.
+Figure 8-3 (Joystick to Counter Connections, node0183:58): the joystick's connection to the counters; decoded at R0418/ADR-0033 D3 (cited in releases/R0471_Mouse_Delivery_Path/docs/gate2_review_a1_attempt4.md:223), and 1.2's Table 8-3 reading rests on node0183's text, not on the picture. Figure E-1 (Reading Fire Buttons, node01AD:98 and node010C): read from the unflattened HTML at R0471
+(releases/R0471_Mouse_Delivery_Path/docs/research_gate0.md:110) and resolved there on five witnesses; this release adds nothing to it.
+
 ## 2. What the machine does today with the switch device (REPO, at 5af848a1)
 
 2.1 The wire has ONE switch device. `AM_PKT_SW_STATE = 0x08`, ARG bits 0-5 = forward, back, left, right, button 1, button 2, "bits 6-7 reserved"; `AM_PKT_DEV_STATUS = 0x09`, ARG bit0 attached, bit1 0 =
