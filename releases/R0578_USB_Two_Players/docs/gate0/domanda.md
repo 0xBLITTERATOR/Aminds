@@ -6,7 +6,8 @@ indipendente `question_check_fresh.txt`:
 - FAIL 2: il costo del formato compatibile col Pico; le opzioni a e c della domanda 1 unite;
 - FAIL 3: l'ordine dell'ultimo log, e il ricevitore che non è un joystick;
 - le note di forma: "in linea con", niente gergo, "presa" per l'hub e "porta" per l'Amiga;
-- le decisioni mancanti M1, M2 e M5, che qui diventano parte delle domande 2 e 3.
+- le decisioni mancanti M1, M2 e M5, che qui diventano parte delle domande 2 e 3;
+- poi il secondo controllo `question_check_final.txt`: N1 (il formato compatibile col Pico), N2 ("ora chiusa" tolto), la nota sulle domande 3 e 4 e quella sulla domanda 1a.
 
 Le decisioni M3 e M4 (il menu F12 con due joystick, il secondo pulsante del
 giocatore 2, l'impronta della macchina, la registrazione degli eventi) sono
@@ -21,9 +22,9 @@ Oggi, con R0577, ogni joystick collegato comanda la seconda porta dell'Amiga, e 
 Le due porte dell'Amiga hanno gli stessi piedini e si leggono allo stesso modo (lo dice il manuale dell'hardware), quindi la macchina può farlo. Il prezzo è che cambia il modo in cui la parte USB passa i joystick alla macchina. È architettura nuova, quindi la revisione e il codice si fanno con il modello più forte.
 
 **Domanda 1. Su quale immagine devono funzionare i due giocatori?**
-- **a: solo sull'immagine con l'USB del Pi (Recommended).** È quella che usi, `kernel8-r0577-shipped.img`. Il file dell'immagine con il Pico, `kernel8-r0575-shipped.img`, resta identico. Con il Pico si gioca ancora in uno solo.
-- **b: solo sull'immagine USB, ma con un formato che lascia aperta la strada al Pico.** Il Pico arriverebbe in una release successiva, se lo vorrai. Costa più lavoro di specifica e una prova in più. Nessun formato provato funziona senza cambiare la parte della macchina che riceve dal Pico.
-- **c: su tutte e due, anche con il Pico, subito.** Il programma del Pico oggi conosce un joystick solo: va cambiato e lo riprogrammi tu. La milestone USB, ora chiusa, aveva deciso di non riprogrammarlo mai, perché lì il comportamento non cambiava.
+- **a: solo sull'immagine con l'USB del Pi (Recommended).** È quella che usi, `kernel8-r0577-shipped.img`. Il file dell'immagine con il Pico, `kernel8-r0575-shipped.img`, resta identico; un'immagine Pico ricompilata dal codice nuovo dovrà dimostrarsi uguale. Con il Pico si gioca ancora in uno solo.
+- **b: solo sull'immagine USB, ma con un formato che lascia aperta la strada al Pico.** Il Pico arriverebbe in una release successiva, se lo vorrai. Costa più lavoro di specifica e una prova in più. Ho esaminato tre formati, senza provarne nessuno. Due fanno sbagliare un ricevitore vecchio: un nuovo tipo di pacchetto, o un bit nuovo nello stato del joystick. Il terzo usa un bit riservato dell'annuncio del dispositivo, e un ricevitore vecchio lo ignorerebbe; il Gate 1 deve ancora dimostrarlo.
+- **c: su tutte e due, anche con il Pico, subito.** Il programma del Pico oggi conosce un joystick solo: va cambiato e lo riprogrammi tu. La milestone USB aveva deciso di non riprogrammarlo mai, perché lì il comportamento non cambiava.
 
 **Domanda 2. Chi è il giocatore 1, e cosa succede se colleghi o stacchi un joystick durante il gioco?**
 
@@ -49,7 +50,7 @@ Mouse e giocatore 2 non possono stare insieme sulla prima porta, perché usano g
   - Costo: col mouse collegato, un secondo joystick che oggi si somma al primo diventa inutile.
 - **c: il giocatore 2 tiene la prima porta anche con il mouse collegato.** Il mouse non funziona finché c'è il giocatore 2. Costo: il puntatore si ferma, e va contro "quando il mouse non è collegato".
 
-**Domanda 4. E dal terzo joystick in poi?** Oggi funzionano fino a otto joystick insieme, sommati.
+**Domanda 4. E dal terzo joystick in poi?** Oggi funzionano fino a otto joystick insieme, sommati. Questa domanda vale quando il mouse non c'è; col mouse vale la tua risposta alla domanda 3.
 - **a: si sommano al giocatore 1 (Recommended).** Ogni joystick collegato serve a qualcosa, in linea con quello che avevi chiesto il 26 novembre. Costo: il giocatore 1 può avere più di una mano sul comando.
 - **b: non fanno nulla.** È più semplice. Costo: un joystick collegato che non risponde.
 
