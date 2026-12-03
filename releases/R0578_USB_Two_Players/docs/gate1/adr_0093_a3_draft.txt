@@ -1,0 +1,26 @@
+AMENDMENT A3 (R0578) to ADR-0093 - the pad pool's assignment: player 1, player 2, the mouse's precedence; the OR of A2.2 becomes the case "a mouse is mounted"
+==================================================================================================================================================================
+
+Status: PROPOSED, draft 1 (2026-12-03), Gate 1 of R0578; for the blind Gate 2 and his ratification before code. Drafted against ADR-0093 D1-D18 and A1 (R0574), A2 (R0576, FROZEN 2026-12-01) as on main 5af848a1. Letter A3 checked free by a read (the file's last amendment is A2).
+SPEC = specs/usb_two_players.txt rev 1. His decisions: R0578 D2 a, D3 a, D4 b (docs/gate0/risposte.md). The wire side is ADR-0034 A3; core 3's state and counters are ADR-0090 A7.
+
+DECISIONS
+---------
+A3.1 THE UNIT AND THE ORDER (amends A2.1 item 1 and 2; SPEC TP-7.1-7.3): a player is a USB DEVICE (the worker slot), not an interface; devices are ranked by the order of their first pad pipe's MOUNT (a per-slot `ord`); the receiver's interfaces never obtain a slot and are never ranked; a replugged pad ranks last.
+A3.2 THE ASSIGNMENT (replaces A2.2's first paragraph; SPEC TP-7.4): with a mouse mounted, player 1's word is the OR of every mounted pad's word and there is no player 2 (A2.2 as ratified, now the mouse case); with no mouse, player 1's word is the first device's, player 2 exists when there are two devices and its word is the second device's; the third and later devices
+     contribute nothing. When the first device leaves the second becomes player 1 and the third (if any) player 2 at once.
+A3.3 THE SWITCH DEVICE'S PRESENCE (A2.1 item 2): DEV_STATUS 0x03 at the first pad's mount and 0x02 at the last unmount, as A2.1 says; player 2's presence is DEV_STATUS 0x0B / 0x0A (ADR-0034 A3.2), sent by the reconcile of A3.4.
+A3.4 THE RECONCILE (amends A2.3's OP-7.4/7.5 text; SPEC TP-7.5, 7.6): after every pad report, pad mount and unmount, mouse mount and unmount, core 3 compares the targets (player 1's word, player 2's presence, player 2's word) with what it has sent and stages, in this order, DEV 0x0A, SW player 1, DEV 0x0B, SW player 2; the group is all-or-nothing
+     against the ring's room (5 bytes per frame), a refused group sets the existing dirty flag and is completed by the flush; the pad stays STATE, never discarded for room (A2.3). The mouse's own frame at its mount and unmount stays unconditional (the edge reserve).
+A3.5 THE OWNER'S REPEAT (SPEC TP-7.8): while player 2 is attached core 3 repeats DEV_STATUS 0x0B once per stat period, as A1.5 repeats the mouse's attach. A convention of this release, named for the blind Gate 2 (R-TP-REPEAT).
+A3.6 DEAD (A1's best-effort group): stages 0x0A when player 2 is attached; the pool, the orders and the state are cleared with the slots.
+A3.7 WHAT DOES NOT CHANGE: the classifier, the selection, the projection, the named device's path, the tracker, the one SEQ stream, the packetizer, A1.5's mouse DEV_STATUS floor, the keyboard.
+
+AMENDS / ANNOTATES (dated notes at Gate 3)
+| ADR-0093 A2.1 item 2 ("THE TRACKER stays ONE instance for pads"; "The guest sees one switch device") | annotated: still one tracker; the guest sees one switch device with a second player word on the same device class (ADR-0034 A3) |
+| ADR-0093 A2.2 (the OR) | the OR is the mouse-mounted case; the rest is A3.2 |
+| ADR-0093 A2.2's last sentence "Two players are NOT served ... (R-USB-TWOPLAYER)" | discharged (annotation, the text is not removed) |
+| ADR-0093 A2.3 | the deferral's flag now covers the three targets (A3.4) |
+| ADR-0093 D15 (the keyboard glue's counters; R0574 and R0576 appended theirs) | the four words of ADR-0090 A7.5 |
+Not amended: D1-D16, A1, A2.4-A2.6.
+REGISTER: R-USB-TWOPAD-REAL (D5 b), R-TP-ORDER, R-TP-THIRD, R-TP-REPEAT. QUESTIONS FOR FRANCESCO: none new.

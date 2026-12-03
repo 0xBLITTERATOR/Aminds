@@ -1,0 +1,40 @@
+R0578 - PIANO DELLA SEDUTA S5 (un avvio, una sola immagine) - BOZZA, revisione 1 (Gate 1, 2026-12-03)
+
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica delle specifiche e degli emendamenti (ADR-0034 A3, ADR-0090 A7, ADR-0093 A3, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2). Il Gate 3 scrive il foglio di esecuzione con i
+nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).
+
+COSA PROVA QUESTA SEDUTA, E COSA NO (la tua D5 b). Sulla scheda hai un solo joystick, il Competition Pro. Quindi la scheda prova: il giocatore 1 sulla seconda porta e il mouse sulla prima, con il codice nuovo dentro l'immagine; che il ricevitore
+non prenda mai il posto di un giocatore; che staccando e riattaccando il mouse o il joystick non resti niente di bloccato; la regola L (il controllo che il tempo della macchina regga).
+NON prova il giocatore 2: quello e' provato sul PC (collegando due joystick finti e leggendo i registri della porta come li leggerebbe l'Amiga). Due joystick veri su due prese restano un RISCHIO APERTO annotato (R-USB-TWOPAD-REAL); chiuderlo cosi' e' una tua decisione.
+
+PRIMA DI ACCENDERE: le prese del Pi come nelle sedute di R0576 e R0577 (il mouse con il filo, il ricevitore della tastiera, il Competition Pro). IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE (Pi spento, collega, accendi). Il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+  avvio | immagine                         | nome log          | esito da verificare
+  ------+----------------------------------+-------------------+-----------------------------------------------------------------------------------------
+   1    | kernel8-r0578-f/ (l'immagine di  | r0578_s5_f.log    | Nel drive una COPIA di Spooky Town; sulla scheda, in /aminds/disks, il Workbench 1.3 e il gioco del joystick.
+        | serie con il codice dei due      |                   | a. Lascia girare la demo per una trentina di secondi senza toccare niente. Il lettore legge la regola L.
+        | giocatori; la cartella ha il     |                   | b. F12, il Workbench 1.3, Ctrl-Amiga-Amiga: il puntatore segue la mano nelle quattro direzioni, il tasto sinistro
+        | suo config.txt e il suo          |                   |    seleziona un'icona, il destro apre la barra dei menu.
+        | SHA256SUMS; sha256 al Gate 3)    |                   | c. F12, il titolo del joystick, Ctrl-Amiga-Amiga: il Competition Pro muove e spara.
+        |                                  |                   | d. SCOLLEGA IL MOUSE (il Competition Pro resta): il puntatore sparisce e il joystick funziona ancora, e non compare
+        |                                  |                   |    altro. RICOLLEGA il mouse: il puntatore torna.
+        |                                  |                   | e. SCOLLEGA IL COMPETITION PRO e ricollegalo in un'altra presa: torna a funzionare; mentre e' scollegato nessuna
+        |                                  |                   |    direzione resta premuta.
+        |                                  |                   | f. SCOLLEGA IL RICEVITORE della tastiera e ricollegalo: la tastiera torna a funzionare.
+        |                                  |                   | Spegni. Il lettore (read_s5.py) legge il log: i record "players" (mai piu' di un joystick), i contatori del giocatore 2 (tutti a 0),
+        |                                  |                   | le righe del ricevitore (notjoy), la regola L, le perdite, i salti di sequenza, l'immagine.
+
+DOMANDE CHE TI FARO' ALLA FINE (tutte con la risposta "si" se va bene; niente domande in forma negativa): "il joystick era collegato prima di accendere"; "il puntatore segue la mano in tutte e quattro le direzioni"; "il tasto sinistro seleziona un'icona";
+"il tasto destro apre la barra dei menu"; "il titolo del joystick e' partito"; "il Competition Pro muove e spara"; "senza mouse il joystick funziona ancora e il puntatore e' sparito"; "ricollegando il mouse il puntatore torna";
+"scollegando il Competition Pro tutte le direzioni risultano rilasciate e, ricollegato, funziona"; "dopo aver ricollegato il ricevitore la tastiera funziona".
+
+ESITI ATTESI, decisi prima: nel log ogni record "players" ha al massimo un joystick; px_p2on, px_p2off, px_p2sw, px_p2rep a 0; pd_chg > 0 dopo aver mosso lo stick; pd_lost, pd_drop, pt_drop, kb_drop, kbd_seq_gaps a 0; il ricevitore: verdetto notjoy sulle due interfacce;
+regola L: lead_min_us >= -5.000 us in ogni finestra, throttled 0; stk al massimo 4.096; nessun FATAL, dead, "WARNING flip-mbox"; il banner con " usb-pad2=on"; sha256 e config.txt uguali a quelli della cartella consegnata.
+Altrimenti il lettore stampa FAIL con il nome del guasto. NON VALE (si ripete lo stesso avvio): nessuna riga "boot start=", due righe d'immagine, sha sbagliato, log troppo corto senza FATAL, il Competition Pro non collegato prima di accendere.
+
+I GUASTI PREVISTI E COME SI DISTINGUONO (la tua regola del 25 novembre: ognuno e' provato sul PC prima di consegnarti l'immagine; i log di prova sono in docs/gate3/s5_injections/ e ognuno deve stampare il verdetto scritto qui):
+  giocatore 2 comparso con un solo joystick (P2-SPURIOUS) | un joystick montato ma "players" dice 0 (RANK-LOST) | una direzione rimasta nel joystick dopo lo stacco del mouse (STRANDED) | pd_drop o pd_lost > 0 (DROP) | salti di sequenza (GAP) |
+  regola L violata (L) | la pulsazione del mouse ferma (FLOOR) | FATAL o dead (DEAD) | banner o sha sbagliati, log senza "boot start=" o troncato (INVALID, si ripete l'avvio) | letture "strappate" dello stato (TORN, al massimo i limiti scritti nel lettore).
+
+SE L'ATTESA CAMBIA: se il log mostra un giocatore 2 con un solo joystick sulla scheda, la release torna al Gate 1 prima di qualsiasi altra cosa.
+NOTA DI METODO: se il disegno dei verdetti non ti va, e' una revisione del piano, non un FAIL del codice. Il giocatore 2 sulla scheda con due joystick veri sara' una seduta a parte (S6), quando li avrai, a una tua parola: non e' progettata qui.

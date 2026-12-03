@@ -1,0 +1,12 @@
+R0578 Gate 1 - DOMANDE APERTE PER FRANCESCO (2026-12-03)
+
+nessuna.
+
+Le sue cinque risposte (D1 a, D2 a, D3 a, D4 b, D5 b) coprono tutto quello che la specifica deve decidere come comportamento visibile. Tutto il resto e' una scelta di progetto con la sua ragione scritta, che arriva a lui solo come
+"decisioni nominate" da ratificare con il testo (specs/usb_two_players.txt sezione 15, N1-N7):
+ N1 il formato (un bit riservato nei pacchetti che gia' esistono, nessun tipo nuovo);   N2 la macro e l'opzione, accesa di serie sull'immagine che usa (D1 a);   N3 il giocatore 1 e' il primo collegato (D2 a, gia' sua);
+ N4 il modello tiene chi comanda la prima porta, e col mouse vince il mouse (D3 a, gia' sua);   N5 la ripetizione una volta al secondo dello stato "giocatore 2 collegato" (la rifiuta il Gate 2 se non serve);   N6 l'impronta del modello cambia solo se c'e' un giocatore 2;   N7 le modifiche in gruppo, tutte o niente.
+
+DUE CONSEGUENZE DELLE SUE RISPOSTE che non erano scritte nelle domande e che il testo registra (non sono domande: seguono dalle sue parole; se non gli vanno le cambia con una parola):
+ - Senza mouse e con tre joystick: se stacca il giocatore 1, il TERZO joystick diventa subito giocatore 2 (D2 a: "se stacchi il giocatore 1, il 2 passa alla seconda porta", e il terzo e' il primo dei rimasti dopo il secondo) - specs riga 6 della tabella (sezione 9), registro R-TP-THIRD.
+ - Un joystick staccato e ricollegato diventa l'ULTIMO in ordine: con due joystick, ricollegando il giocatore 1 diventa giocatore 2 (D2 a: "uno collegato dopo diventa subito il giocatore 2") - riga 14, registro R-TP-ORDER.

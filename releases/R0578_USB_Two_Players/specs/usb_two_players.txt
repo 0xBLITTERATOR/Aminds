@@ -1,0 +1,339 @@
+SPEC - R0578 *two USB joysticks as two players on the Pi's own USB* (R-USB-TWOPLAYER): Gate 1's technical specification
+=========================================================================================================================
+
+Status: revision 1 DRAFT (2026-12-03), for the blind Gate 2 (Opus, gate-architecture-review) and then his ratification BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3). Texts only: nothing was built, no verify ran, no probe ran, nothing was run on the
+  board and none will be by this session. Every statement about the repository is a READING of a file at the cited line at the base; every number a Gate 3 test must confirm is marked [G3].
+Base: main 5af848a1 (R0577 FROZEN 2026-12-02); branch r0578-gate0, head 18f55884 at the start of Gate 1. "R n.m" = docs/gate0/research.md; "DO n" = docs/gate0/dependency_and_options.md section n; "TP-n.m" = a statement of this text.
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate 1 as the Gate 0 decision fixed it (R0578_USB_Two_Players.md "Model"); Gate 2 and Gate 3 on Opus. No subagent ran. No deviation.
+Milestone home: ASSUMPTION unchanged (R0578_USB_Two_Players.md): the register row R-USB-TWOPLAYER is in NATIVE_USB_INPUT_MILESTONE_STATE.md:96; the release is expected under SIMD Paths' register like R0565 because it edits src/machine/. Nothing in this text depends on the home.
+Authority (Manifest 11.1): the Manifest, then the Release Document, then this text. Where a ratified text and this one disagree the ratified text wins. This text proposes amendments (docs/gate1/adr_*_draft.txt); they bind only once ratified.
+
+His decisions that bind it (docs/gate0/risposte.md, verbatim there; the question texts as put to him are there too):
+  D1 "a: solo USB del Pi (Recommended)" - two players only on the native-USB image (the kernel8-r0577-shipped lineage). The FILE kernel8-r0575-shipped.img stays identical; the Pico path keeps one player; a Pico image rebuilt from the new code must be SHOWN identical (coordinator's note, Gate 1's duty).
+  D2 "a: il primo e' il giocatore 1 (Recommended)" - the first pad is player 1 on the Amiga's second port; a pad plugged later becomes player 2 at once; if player 1 is unplugged, player 2 moves to the second port. The receiver (two `notjoy` interfaces) never takes a player slot.
+  D3 "a: vince il mouse (Recommended)" - with the mouse attached all pads are OR-ed on the second port as today; plugging the mouse during a two-player game releases player 2; unplugging it gives the first port to the second pad at once.
+  D4 "b: non fanno nulla" - from the third pad on, with no mouse, a pad does nothing; with the mouse attached D3 a applies (all summed on the second port): the text put to him said "Vale quando il mouse non c'e'; col mouse vale la tua risposta precedente". RECORDED here as following from that text, as the coordinator asked.
+  D5 "b: provo col joystick che ho" - the board sitting tests only player 1 and the mouse with the one Competition Pro; player 2 is tested on the PC; two real pads on two sockets become the NEW open risk R-USB-TWOPAD-REAL; closing it so is his decision (as R-USB-PAD-REAL).
+  and, from before: his R0576 D3 a ("un giocatore ora, due giocatori in una release dopo"), the project's rule of 2026-11-25 (every foreseen failure of a sitting injected on the PC and shown distinguishable before an image is delivered), "ridurre al minimo e all'essenziale i run sulla board".
+
+Citation forms. "ADR-0034 A1" = the pointing and switch contract (R0471, revision 8); "A2" = variant D. "ADR-0090 K1".."K9", "U1".."U12", "A5.n", "A6.n" as in docs/adr/0090. "ADR-0093 A2.n" = R0576's pad rules. "ADR-0068 A1" = the input port. "ADR-0069 D5" = the model hash; "A1" there is R0570's.
+  "OP-n.m" = releases/R0576_USB_Other_Pads/specs/usb_other_pads.md. "DS-n.m" = R0577's. "MJ-n.m" = R0574's. AHRM = the Amiga Hardware Reference Manual as cached at /home/francesco/ahrm_adcd21/txt ("nodeNNNN"); Manifest 4.3.1 makes it the Authorized Technical Ground Truth.
+  Grades: [AHRM nodeNNNN] ground truth; [REPO f:l] this repository at the base; [OBS] a log on record; [HIS] his words; [CONV] a convention of the project (Manifest 7.2: each with its reason); [INF] an inference of this text, never used to decide a hardware fact; [G3] to be confirmed by a Gate 3 test.
+  No Circle, Linux, U-Boot, WinUAE or vAmiga line was consulted: the subject is which Amiga port a state word goes to and the project's own wire (R 0 header).
+
+
+1. SCOPE AND WHAT THE GUEST SEES
+--------------------------------
+
+TP-1.1  The release makes the native-USB image (AMINDS_USB_HOST/KBD/PTR/PAD on, the lineage of kernel8-r0577-shipped.img) serve TWO joystick players: player 1 on the Amiga's second port (JOY1DAT, as every pad today) and, WHEN NO MOUSE IS MOUNTED, player 2 on the first port
+        (JOY0DAT, the mouse's port). The policy is the pure function of TP-7.3/7.4 and the table of section 9. [HIS D1 a, D2 a, D3 a, D4 b]
+TP-1.2  OUT OF SCOPE: the RP2040 firmware and image (D1 a); a second mouse (R-USB-PTR-MULTI stands); XInput and non-HID pads; a joystick emulated by the keyboard (none exists: R 2.10); more than two players; a third pad's use when no mouse is attached (D4 b); any change to the Frozen Reference,
+        the Oracle, the chipset or the machine's timing. NOT EDITED: the ten units of src/hal/usbhid/, am_hid_select.{c,h}, the K lists (TP-7.11), the frame, the codes and am_pkt_valid (TP-4.3), the record's kinds and the exporter (TP-6.3), src/hal/rpi4/main.c (TP-6.7).
+TP-1.3  WHAT THE AMIGA SIDE FIXES (ground truth, the whole of it):
+        (a) Two identical connectors; pins 1-4 are Forward/Back/Left/Right of a joystick, pin 6 button 1, pin 9 button 2 [AHRM node017D]; J12 is the left connector (JOY0DAT, POT0DAT), J11 the right (JOY1DAT, POT1DAT) [AHRM node0109]. Nothing assigns a device to a port [R 1.1, 1.6].
+        (b) A digital joystick is read from the same registers as a mouse: "the data registers for the joysticks are the same as the counters that are used for the mouse"; Table 8-3: right = bit 1, left = bit 9, back = bit 1 XOR bit 0, forward = bit 9 XOR bit 8 [AHRM node0183]; JOY0DAT and JOY1DAT "always valid" [AHRM node010B].
+            So a pad on port 0 is read from JOY0DAT with the decode of port 1; the model's existing am_chipset_joy_pins takes the port as an argument [REPO am_pointing_model.c:109, 164].
+        (c) Fire buttons: "bits 6 and 7 of CIAAPRA ($BFE001) ... A 0 here indicates the switch is closed" [AHRM node0183]; node010C contradicts itself and the project settled PA6 = port 0, PA7 = port 1 at R0471 against five witnesses [REPO am_pointing_model.c:226-231]. Nothing new is decided: player 2's fire is PA6.
+        (d) Button 2 is pin 9, read through POTGOR / POT0DAT / POT1DAT; POTGO bit 10 is "data for port 1, pin 9 (right mouse button)" and bit 14 port 2's [AHRM node018B, node0182; R 1.4]; in the model's index convention (port*2 + axis, axis 1 = Y) port 0's pin 9 is index 1 [REPO am_pointing_model.c:190-208].
+        (e) The sweep of the AHRM's nodes (JOY0DAT, JOY1DAT, FIR0|FIR1, POTGO, POT0DAT|POT1DAT, POTINP, controller port) with a disposition for every node returned is R 1.6; this text adds no hardware claim to it.
+TP-1.4  [INF, recorded as a consequence he will see, not a defect] A guest that treats port 0 as the mouse (Workbench) reads a pad's directions there through the same counters as a joystick; with no mouse attached there is no pointer to lose. The manual does not describe any program's reading of port 0 [R 1.2]. It is his request's consequence.
+TP-1.5  WHAT THE RELEASE ADDS TO THE MACHINE: a second switch word, an owner of the first port, a presentation of a joystick on that port (TP-5), a spelling of the second word on the existing wire (TP-4), the pad-to-player assignment on core 3 (TP-7), and the same extension in the three consumers that keep per-device state
+        (the input port's recovery, the bridge's gap clear, the F12 menu's replay: TP-6). Nothing else.
+
+
+2. FILES AND DECLARED REGIONS (rule 3; exact lines at the base)
+----------------------------------------------------------------
+
+New: releases/R0578_USB_Two_Players/tests/ (T-ids of section 10; its own CMake block appended after R0577's; no test appended to another release's file).
+Edited. EVERY added line is under #ifdef AM_TWO_PLAYERS (C) or inside if(AMINDS_USB_PAD2) (CMake) with R0577's text unchanged under #else, except the contract constants of am_packet.h (TP-4.7: #defines, no code) and COMMENTS:
+  include/aminds/am_packet.h            :49-50 neighbourhood: two named constants AM_PKT_SW_P2, AM_PKT_DEV_P2 (TP-4.7); the shared header is compiled by the firmware: its objects are shown cmp-identical (T-FW).
+  include/aminds/am_pointing_model.h    the struct :101-119 gains sw2, p2 (TP-5.1); the enum's comment at :49-51 and the struct's comment (bits 6-7 reserved) are corrected for the macro-on reading.
+  src/machine/am_pointing_model.c       the post :285-332 (SW :301-303, DEV_STATUS :304-328), present_switch :149-169 (parameterised: TP-5.9), the field hook :336-347, present_pots :190-224, present_fire :232-244, the hash :378-391 (TP-5.10).
+  src/hal/am_input_bridge.c             clear_pointing :53-57 (TP-6.1).
+  include/aminds/am_input_port.h        dev_pending[2] :114 -> [3] (TP-6.2).   src/hal/am_input_port.c  the refusal's index :149, the recovery stages :203-210, :272-299 (TP-6.2).
+  src/hal/rpi4/am_disk_menu.h           :149-150 sw2_wire (TP-6.5).   src/hal/rpi4/am_disk_menu.c  dm_open :60-85 (SW 0 at :82-84), dm_close :88-107, am_disk_menu_filter_pointing :274-300.
+  src/hal/rpi4/usb_host.h               usbh_ptr_t :473-499 (slot struct, the assignment state: TP-7.10).   src/hal/rpi4/usb_cells.h  px[16] -> px[20] (TP-7.12), the note subject APPENDED, the size assertions :180 re-pinned (the block stays 384 bytes).
+  src/hal/rpi4/usb_ptr.c                usbh_pad_publish :125-152 (becomes the reconcile: TP-7.5), usbh_pad_mount :155-200, usbh_pad_unmount_one :204-223, usbh_pad_report :226-243, usbh_ptr_mount :376-402 (mouse branch), usbh_ptr_unmount_one :418-448 and usbh_ptr_unmount :451-480,
+                                        usbh_ptr_dead :574-622, usbh_ptr_hold_poll :655-709 (the flush :681-692), usbh_ptr_tick :712-750 (the repeat: TP-7.8), usbh_ptr_init :323-374 (the state's zeroing). NO new entry point.
+  src/hal/rpi4/usb_boot.c               the " px:" token's width and the note's printer (TP-7.12) - boot-time and status-time code only.
+  src/hal/rpi4/CMakeLists.txt           the option AMINDS_USB_PAD2 after :369, its computed default, the refusal R0578-1, the macro on every unit, the banner token after :508-510 (TP-3).
+  CMakeLists.txt (root)                 the test block and the host library variants with AM_TWO_PLAYERS (TP-3.7); the verify's DEPENDS.
+  tests/check_hash_coverage.sh          READ at Gate 3 (TP-5.10); expected to need no edit (the members are named in the fold).   tests/check_cores_default.sh  a row for AMINDS_USB_PAD2 beside the :569 AMINDS_EXT_DRIVES row (TP-3.2).
+  docs/adr/: ADR-0034 A3, ADR-0069 A2, ADR-0068 A3, ADR-0086 A7, ADR-0090 A7, ADR-0093 A3 and the packet contract's annotations (docs/gate1/adr_*_draft.txt), placed at Gate 3 after ratification.
+  NATIVE_USB_INPUT_MILESTONE_STATE.md / the milestone's register: R-USB-TWOPAD-REAL and the rows of section 14.
+NOT edited (T-ID proves it for the images that must not change): firmware/, src/hal/usbhid/, src/hal/rpi4/am_hid_select.*, src/hal/rpi4/main.c (the bind at :2804-2807), kbd_input.c, usb_enum.c, usb_worker.c, the exporter tools/refexport/ (TP-6.4), the Frozen Reference, reference/, the Oracle, include/aminds/am_chipset.h.
+OVERLAP (DO 2): R0561 (held, r0561-gate3) edits am_chipset.h, am_cia.h, CMakeLists.txt and tests/host/test_input_port.c; R0578 edits CMakeLists.txt and, through its own tests, adjacent ground; integration into main is serial (rule 4); whoever integrates second rebases and re-reads this list.
+Re-read at Gate 3: the Native USB and External Drives closures are being applied in parallel (his "a: applica"): any of their edits to CMakeLists.txt, CLAUDE.md item 1 or the state files is a rebase note in the Gate 3 record, not a conflict of regions.
+
+
+3. THE OPTION, THE MACRO, THE DEFAULT, THE IDENTITY OF EVERY OTHER IMAGE
+------------------------------------------------------------------------
+
+TP-3.1  THE OPTION AMINDS_USB_PAD2 and its macro AM_TWO_PLAYERS. The macro is defined on EVERY unit of an image built with the option, as AM_EXT_DRIVES is [REPO CMakeLists.txt:120-132, ADR-0091 D3.4], because the pointing model's struct, the input port's struct and the menu's struct change layout: a macro on some units
+        only would be an ODR violation. [CONV; reason: the layout is shared by the units of one image]
+TP-3.2  ITS DEFAULT IS COMPUTED like R0577's chain (ADR-0090 A6.1): ON iff the predicate S holds and the effective AMINDS_USB_PAD is ON; so `-DAMINDS_USB_HOST=OFF` (the RP2040 image) turns it off through the chain, and typing -DAMINDS_USB_PAD2=OFF gives R0577's shipped image. The shipped default image therefore carries
+        two players (his D1 a: "quella che usi"); the delivered file will be kernel8-r0578-shipped.img (named at Gate 3/5). [CONV, his D1 a] tests/check_cores_default.sh gets its row (the :569 precedent).
+TP-3.3  THE REFUSAL R0578-1: AMINDS_USB_PAD2=ON without AMINDS_USB_PAD is a configure error (the second player needs the pad pool, the virtual wire and core 3). A Pico image (UART input) has no wire of core 3, hence cannot carry the option: THE PICO PATH HAS ONE PLAYER STRUCTURALLY, not by a run-time test. [CONV; his D1 a]
+TP-3.4  THE BANNER TOKEN " usb-pad2=on" after " usb-pad=on" and before " disk=" (R0576's token at CMakeLists.txt:508-510 is the precedent). The image name and the config string are compiled into the bytes (R0577 F1: a different name differs in one byte) - the identity tests below name their builds accordingly.
+TP-3.5  T-ID, THE IDENTITY MATRIX (built at the base B and at the candidate R in fresh named directories, kernel8.img and ELF compared with cmp, R0566's differential method as DS-8.2 used it). WHICH IMAGES CHANGE BYTES: exactly the images with AMINDS_USB_PAD2 ON - the default shipped image F and, only if typed, the hash image H+U.
+        Every other image is byte-identical to B's:
+        (a) the RP2040 image: `-DAMINDS_USB_HOST=OFF` named r0575-f == kernel8-r0575-shipped.img (T-RP's cmp; R0577 DS-4.2) AND == B's same build. This is the proof of D1 a's "the Pico path keeps one player" for an image REBUILT from the new code.
+        (b) the shipped default with `-DAMINDS_USB_PAD2=OFF`, named r0577-f == kernel8-r0577-shipped.img (sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf) and == B's default: R0578 changes nothing in R0577's image except by its own option. [G3: the toolchain 15.2.rel1, SOURCE_DATE_EPOCH as R0577]
+        (c) H, W, K, the core-0 probe, the USB probe, the pre-flip image C, the bootstrap default, the UART image without the drives (ADR-0091 A2.3), the pair with the keyboard only, with the mouse only (PAD off): the matrix of DS-8.2, re-run.
+        (d) the firmware: `git diff 5af848a1 -- firmware/` is empty; the firmware's objects that include am_packet.h are cmp-identical to the base's (the header gains #defines and nothing that emits code) (T-FW).
+        (e) the host: every host library, test and the exporter built WITHOUT the macro are cmp-identical (objects) to the base's, so the Oracle's instrument (the exporter on the three acceptance titles) is byte-identical; with the macro on, the model's hash is identical for every run in which no second player appears (TP-5.10, T-HASH).
+        The matrix is registered DISABLED and run by name as the identity scripts are (DS-8.2).
+TP-3.6  WHY A MACRO AND NOT A RUN-TIME INERTNESS [CONV, Manifest 6.5, ADR-0086 D8, the U8 precedent]: inert-at-run-time new members would change the model's size, the hash code and the port's recovery in the RP2040 image, so "identical" would be an argument about behaviour; under the macro it is a cmp. Cost: host library variants (TP-3.7).
+TP-3.7  HOST VARIANTS: the model, the bridge, the port and the menu are compiled a second time with AM_TWO_PLAYERS into libraries of this release's own (the aminds_machine_xd precedent, CMakeLists.txt:120-132) and linked ONLY by this release's tests; no default library, test or exporter gets the macro. [G3: the exact targets]
+TP-3.8  THE FROZEN-VIEW CHECKS (check_reference_frozen.sh, tests/r0542_frozen_view.py, check_r0558_structure.sh, off_preprocessed_identity.sh) are READ at Gate 3 for the new macro's name (a macro beginning AM_CORES is resolved OFF there; AM_TWO_PLAYERS does not): the expected outcome is that no edit is needed because the Reference's trees carry no
+        AM_TWO_PLAYERS; if one is needed it is named in the Gate 3 record. [G3; not read at Gate 1: said so]
+
+
+4. THE WIRE: THE SECOND WORD IN THE EXISTING FRAMES (ADR-0034 A3)
+----------------------------------------------------------------
+
+TP-4.1  SW_STATE (type 0x08): ARG bits 0-5 as today (forward, back, left, right, button 1, button 2; 1 = closed); ARG bit 6 = 1 means "player 2's word"; bit 7 stays reserved and ignored. ARG = 0x40 | word. A frame with bit 6 clear is player 1's, exactly as today. [CONV]
+TP-4.2  DEV_STATUS (type 0x09): the class of the device is decoded from ARG bit 1 and bit 3: bit 1 = 0 -> pointing (bit 3 is then IGNORED, reserved); bit 1 = 1 and bit 3 = 0 -> player 1's switch (today's); bit 1 = 1 and bit 3 = 1 -> player 2's switch. ARG bit 0 = attached as today. So player 2 is attached = 0x0B and detached = 0x0A
+        (0x0E/0x0F with the reserved bit 2 are read as 0x0A/0x0B: bits 2 and 4-7 are ignored on receipt as the contract already says). The refused value 0x06 is unchanged and means "the switch device refused" (player 1's class). [CONV]
+TP-4.3  NO NEW TYPE. am_pkt_valid's bound (AM_PKT_HOST = 0x0A), the frame, the checksum and the SEQ machinery are untouched [REPO am_packet.h:71-76]. ADR-0086 D1.2's rule (A and (T xor A)+1 outside 0x01..V) protects against a resync that completes a frame inside an UNKNOWN type; no frame here has an unknown type, so the rule has no subject
+        and the old-bridge probe T-OLD of ADR-0086 is not required. For the record the values: SW_STATE (T = 0x08) with ARG in 0x40..0x7F and DEV_STATUS (T = 0x09) with ARG in {0x0A, 0x0B, 0x0E, 0x0F} are frames of known types with valid checksums, as every ARG of those types is. [REPO packet_contract_rp2040_pi.md section 4]
+TP-4.4  THE OLD-CONSUMER EFFECT, STATED (not hidden): a consumer that does not know the bits (R0577's) reads a bit-6 frame as `sw = arg & 0x3F` into the ONLY switch word (player 2 would overwrite player 1), reads 0x0B as a switch attach and 0x0A as a switch DETACH (it clears player 1's word) [REPO am_pointing_model.c:302, 315-327].
+        This cannot occur: (i) the producer of these bits exists only in an image with AM_TWO_PLAYERS (TP-3.3), whose consumer is the new one, in the same image (ADR-0086 A4.2: "in an image built with AMINDS_USB_KBD there is no firmware"); (ii) the RP2040's firmware emits SW_STATE only from am_pad_report_to_sw, whose bits are AM_SW_* in 0..5
+        [REPO am_pad_report.c:122-205], and DEV_STATUS only as 0x00, 0x01, 0x02, 0x03 and 0x06 [REPO firmware/rp2040/src/main.c:94-125]: a Pico stream has bit 6 and bit 3 clear in every frame, so the new consumer would read it as before (T-FW states it with the firmware source as the witness). A new producer meeting an old consumer
+        is therefore not a configuration of any image. [G3: T-FWBITS greps the firmware's emitters]
+TP-4.5  WHY THIS SPELLING AND NOT THE OTHERS (R 4.4's three candidates, decided; Gate 2 may attack it): (i) a new type 0x0B would raise am_pkt_valid's bound in the shared header, add a case to the bridge, a kind to the record and the exporter's parser (R 2.9) and change a Pico BUILD's behaviour on a corrupt frame (a frame the old bound rejects would be accepted);
+        (ii) DEV_STATUS bits alone cannot carry a word; (iii) bit 6 of SW_STATE and bit 3 of DEV_STATUS leave the valid-type set, the bridge's switch, the record's kinds, the exporter's parser and the Pico stream unchanged AND carry the player number in the `arg` that the record already stores, so replay is a pure function of the recorded events (R 5.8, TP-8.1).
+TP-4.6  THE CONTRACT TEXT: the packet contract's section 2 ARG row and section 3 semantics gain the sentences of docs/gate1/adr_0034_a3_draft.txt (A3.1-A3.3), as dated annotations; the table text is edited at Gate 3 after ratification (the HOST row's precedent).
+TP-4.7  am_packet.h gains `#define AM_PKT_SW_P2 0x40u` and `#define AM_PKT_DEV_P2 0x08u` with their comment (No Magic: named, once, in the file both codebases share). The header's text is shared VERBATIM with the firmware (am_packet.h:1-9); the addition emits no code, shown by T-FW's object comparison. [CONV]
+TP-4.8  THE FRAMES core 3 sends are exactly: DEV_STATUS 0x0B, DEV_STATUS 0x0A, SW_STATE 0x40|w (w in 0..0x3F). Player 1's frames are today's.
+
+
+5. THE POINTING MODEL (ADR-0034 A1 / ADR-0055 A1 amended by A3)
+---------------------------------------------------------------
+
+TP-5.1  STATE (under AM_TWO_PLAYERS, appended to the struct): `uint8_t sw2` (player 2's last word, 6 bits) and `uint8_t p2` (the owner of the first port: P2_NONE 0, P2_OWNED 1, P2_RELEASE 2). am_pointing_model_init zeroes both (the memset). The model stays ONE object for both ports and all four pot pins (am_pointing_model.h:14-18). [REPO]
+TP-5.2  post, AM_PTR_EV_SW: if ARG bit 6 is set, sw2 = ARG & 0x3F; else sw = ARG & 0x3F as today. Returns true either way.
+TP-5.3  post, AM_PTR_EV_DEV_STATUS, the player-2 class (TP-4.2): attached -> p2 = P2_OWNED; detached -> if p2 == P2_OWNED then p2 = P2_RELEASE; in BOTH cases sw2 = 0. The class's `present` flag is not kept (see TP-5.11).
+TP-5.4  THE MOUSE WINS INSIDE THE MODEL TOO (D3 a): a DEV_STATUS of the POINTING class with the attached bit set, when p2 == P2_OWNED, sets p2 = P2_RELEASE and sw2 = 0. It is an event-driven rule (no read of ptr_present), so it holds in any order of the mouse's attach and core 3's player-2 detach, including a detach deferred for room (TP-7.5).
+        The mouse's 1 Hz repeat of attach is a no-op once p2 != OWNED. A player-2 attach arriving while ptr_present is true is NOT filtered (core 3 never sends it; filtering would be a second copy of core 3's policy). [CONV]
+TP-5.5  THE FIELD HOOK (once per field, last in the hook as today): after present_switch (player 1, port sw_port), `if (p2 != P2_NONE) present_switch_on(m, ptr_port, p2 == P2_OWNED ? sw2 : 0); if (p2 == P2_RELEASE) p2 = P2_NONE;` then present_pots, present_fire. The write to port ptr_port comes AFTER expand_motion's idle re-presentation
+        (am_pointing_model.c:116-140), so the owner's pins are the last written on that port in the field: the idle re-assertion cannot overwrite them (R 2.5). With p2 == P2_NONE nothing changes: the idle re-presentation of the pointing device runs as today.
+TP-5.6  POTS AND FIRE: present_pots pulls pin index ptr_port*2+1 low when (p2 == P2_OWNED and sw2 bit 5); present_fire clears CIA-A PRA bit (6 + ptr_port) when (p2 == P2_OWNED and sw2 bit 4). Closures of the mouse's buttons and of player 2's on the same pin are OR-ed (a pin pulled low by either); the case is unreachable from core 3 (TP-7) and is
+        pinned by a model test so that its behaviour is stated, not accidental. [REPO am_pointing_model.c:190-244; CONV]
+TP-5.7  THE RELEASE FIELD: P2_RELEASE presents the all-open word (0) on ptr_port ONCE and goes to P2_NONE. Reason: a game reading port 0 as a joystick must see the held direction released when the mouse arrives or the pad leaves, not the last phase held by the mouse's idle re-presentation (which would read it back from the counters). The all-open pins define phase 0
+        (present_switch's inversion with word 0: x, xq, y, yq all 1; joy_phase D1 = NOT quad, D0 = direct XOR quad [REPO am_pointing_model.c:49-63]); the next field's idle re-presentation reads that phase and holds it, injecting no count (A1.2(9); R0471's B7 property). [G3: T-MODEL reads JOY0DAT across the release]
+TP-5.8  Port numbers: player 2 is on `ptr_port` whatever it was bound to (AM_PTR_PORT 0 on the board, main.c:2806-2807 unchanged). am_pointing_bind's checks are unchanged.
+TP-5.9  present_switch's body becomes present_switch_on(m, port, word) and present_switch(m) = present_switch_on(m, m->sw_port, m->sw), under AM_TWO_PLAYERS only; the #else branch is R0577's text. The wire-bit -> pin inversion stays in ONE place ("That inversion is here, once, and nowhere else", :156-163). [CONV]
+TP-5.10 THE HASH (ADR-0069 D5, TP-3.5 (e)): under the macro am_pointing_model_hash folds, AFTER the existing members and only `if (p->sw2 != 0u || p->p2 != 0u)`, the two new members by name (LH(p->sw2); LH(p->p2);). Consequences: a run in which no second player ever appears hashes exactly as R0577's (the barrier hash of the Oracle, of the H+U board image and of
+        board_compare is unchanged: T-HASH); a run with a second player folds both members, so two runs that differ only in player 2's state differ in the hash (injective on the new state: (0,0) folds nothing, every other pair folds at least two bytes of the model's own group; a collision is an FNV collision, as for every member).
+        tests/check_hash_coverage.sh requires every member to be hashed or excluded by name: the members are named in LH() arguments; whether the script's comment-blind parser accepts a fold inside an `if` is read at Gate 3 (it accepts the AM_EXT_DRIVES precedent inside am_drive.h). The exclusions table gains no row. [G3]
+TP-5.11 THE ONE STATE THAT GATES. A1.2(13) says the attached flag "GATES NOTHING" and a lost attach costs no input [REPO am_pointing_model.c:305-311]. `p2` is the exception, and for a stated reason: a port cannot be presented by two owners (TP-5.5), so the owner must be a state; the owner is the wire's RESULT (TP-8.1), not a run-time inference from other flags.
+        The loss of an owner frame is covered by the 1 Hz repeat (TP-7.8) and by the input port's remembered DEV_STATUS (TP-6.2); the existing flags' semantics are untouched. [CONV]
+TP-5.12 COST: one more am_chipset_joy_pins call (four pin writes) per field while p2 != P2_NONE, and a compare otherwise; once per field, as the model is today (ADR-0034 A1.2(9): 200 writes a second against a seam that costs no bus cycle, ADR-0033 D6). The model runs in the field hook on core 0, never in the per-line loop. [REPO am_pointing_model.h:121-139]
+
+
+6. THE CONSUMERS: BRIDGE, INPUT PORT, RECORD, MENU
+-------------------------------------------------
+
+TP-6.1  THE BRIDGE (am_input_bridge.c): process() forwards SW_STATE and DEV_STATUS ARG verbatim (:142-153) and is NOT edited. clear_pointing (:53-57) emits BTN 0, SW 0 and, under the macro, SW 0x40 (AM_PKT_SW_P2): the gap rule is family-independent and "nothing records what the lost frame carried" [REPO :90-99];
+        the clear does not touch `p2` (the owner is restored by the repeat, TP-7.8). [CONV]
+TP-6.2  THE INPUT PORT (am_input_port.c/h): dev_pending grows to [3]; the device index of a DEV_STATUS is dev_class(arg) = (arg & 2) == 0 ? 0 : ((arg & 8) != 0 ? 2 : 1) (the refusal's store at :149 and the recovery's scan at :287-298 use it; the recovery scans devices 0, 1, 2 in that order);
+        the recovery gains a stage between SW 0 and the DEV_STATUS scan: SW 0x40 (TAKE_SW2). The order is therefore BTN 0, SW 0, SW2 0, DEV_STATUS(0), (1), (2), RESET. The queue's capacity, the closing rule and the cursor are unchanged. [REPO am_input_port.c:203-210, 272-299]
+TP-6.3  THE RECORD AND THE EXPORTER ARE NOT EDITED. port_pointing records AM_INREC_JOY with a = the pointing kind (3) and b = the ARG byte: a player-2 word is a JOY record whose b has bit 6 set; the validity test `r->b <= 0xFF` holds [REPO am_input_record.c:135-136]; a DEV_STATUS record's b carries bit 3. The text form is `joy sw N` and `pad status N` with N up to 255
+        (the exporter's parser reads them by strtol and rx_num(0..255): refexport.c:245, 263). THE PLAYER NUMBER TRAVELS IN THE EVENTS. [REPO; G3: T-REC]
+TP-6.4  REPLAY: a record with player-2 events is replayed correctly only by a build with AM_TWO_PLAYERS (a macro-off model reads bit 6 as player 1's word: TP-4.4). The Oracle's runs carry none (TP-8.2). R0578 adds NO exporter variant; T-REC replays a player-2 record through the TP library (TP-3.7) and shows the same final hash as the live run.
+        The limit is registered (R-TP-REPLAY, section 14). [CONV]
+TP-6.5  THE F12 MENU (am_disk_menu.c/h): a member `sw2_wire` (the last player-2 WORD, 0..0x3F; 0 = none). The filter: SW with bit 6 sets sw2_wire = ARG & 0x3F (and is passed or withheld by the menu state exactly as SW is: `return m->state == AM_DM_CLOSED`); a DEV_STATUS DETACH of class player 2 clears sw2_wire in every state and passes
+        (the class test of :281-290 gains the bit-3 branch); dm_open pushes SW 0x40 when sw2_wire != 0 after its SW 0 (:82-84); dm_close replays SW 0x40|sw2_wire when sw2_wire != 0 after its SW replay (:105-107). While the menu is open player 2's word is withheld from the guest as player 1's is, and a mouse arrival (TP-5.4) or a pad leaving that happens while it is open is applied
+        (the DEV_STATUS passes) and the replay at close restores only what is still held. [REPO am_disk_menu.c:60-107, 274-300; CONV]
+TP-6.6  The menu does not read a joystick as navigation: `joystick` occurs in no menu source beyond sw_wire (question_check_fresh.txt M3; R 2.10), so the menu change is the replay's alone.
+TP-6.7  kbd_input.c (the sink, :121-128) and main.c (the bind) are not edited: the filter and the port are reached through the existing calls.
+TP-6.8  The host tests that pin the port's or the menu's struct (test_input_port.c: dev_pending[0] == 2; test_input_halves.c: the memcmp of dev_pending) are the DEFAULT-library tests and are not edited; this release's tests cover the macro-on layouts (T-PORT, T-MENU).
+
+
+7. CORE 3: WHO IS PLAYER 1 AND PLAYER 2
+----------------------------------------
+
+TP-7.1  THE UNIT OF A PLAYER IS A USB DEVICE (the worker slot ws), NOT AN INTERFACE (R 3.2). R0576 gives every class 3/0/0 interface that passes the classifier its own pad slot [REPO usb_ptr.c:85-108, 154-200]; a device with two accepted interfaces is one player whose word is the OR of its slots' words. The receiver's two
+        interfaces read `notjoy` (R0576 S4, R0577 S3) and never obtain a slot (pm == 0), so they are never ranked: the receiver never takes a player slot (his D2 a) BY CONSTRUCTION of the classifier, not by a rule of this release. [OBS r0577_s3_h.log padcls notjoy=2; REPO]
+TP-7.2  THE ORDER IS THE ORDER OF MOUNT. Each pad slot gains `ord` (uint32; 0 = not mounted) and `dev` (uint8, the worker slot). `ord` is set from a counter `pd_ord` (usbh_ptr_t, incremented, never 0 after a wrap) at the moment the pad's pipe is MOUNTED (usbh_pad_mount's two success branches, :186-198) and cleared when the slot is freed (usbh_pad_slot_free).
+        A slot allocated at E15 and not yet mounted has ord 0 and is not ranked. A device re-enumerated after an unplug is a NEW mount: it ranks LAST. At power-up the mounts follow the hub's enumeration order (route number: OBS r0576_s4_f.log :189, :216, :224; r0577_s3_h.log: mouse 0x1, Competition Pro 0x2, receiver 0x3); after power-up they follow the plug events. [HIS D2 a: "il primo e' il giocatore 1"]
+TP-7.3  THE RANK. The devices are the distinct `dev` values among the slots with ord != 0; a device's key is the least ord of its slots; devices are ranked by key ascending: D0, D1, D2, ... At most 8 slots, so at most 8 devices; the rank is computed by comparison (O(8 x 8) steps), no table. [CONV]
+TP-7.4  THE TARGETS (a pure function of the mouse tracker's count, the ranking and the slots' words). Let M = am_hid_mount_count(&P.mmnt) != 0 (a mouse is mounted: R 3.3), W(x) = the OR of the words of the slots of device x, ALL = the OR of all mounted slots' words, n = the number of devices:
+            M true:   T1 = ALL, A2 = 0, T2 = 0                    (his D3 a: everything on the second port, summed, as R0577)
+            M false:  T1 = W(D0) (0 if n = 0), A2 = (n >= 2), T2 = A2 ? W(D1) : 0     (his D2 a, D4 b: D2, D3, ... contribute nothing)
+        T1 is player 1's SW_STATE word, A2 whether player 2 is attached, T2 player 2's word. [HIS D2 a, D3 a, D4 b]
+TP-7.5  THE RECONCILE replaces usbh_pad_publish's body (the function keeps its place and its always_inline form: the rule that names the three helpers that reach the publication, usb_ptr.c:78-83, is unchanged). It compares (T1, A2, T2) with what core 3 has SENT (pd_sent for player 1, `p2_on` and `p2_sent` new) and stages, IN THIS ORDER:
+            (1) A2 = 0 and p2_on: DEV_STATUS 0x0A; p2_on = 0; p2_sent = 0.
+            (2) T1 != pd_sent: SW_STATE T1; pd_sent = T1.
+            (3) A2 = 1 and not p2_on: DEV_STATUS 0x0B; p2_on = 1; p2_sent = 0.
+            (4) A2 = 1 and T2 != p2_sent: SW_STATE 0x40|T2; p2_sent = T2.
+        The group is ALL OR NOTHING: with n frames to stage and `staged` frames already in the group, it stages only if usbh_kbd_free() >= 5 x (staged + n); otherwise it stages nothing and sets the dirty flag (px_defer once per episode: R0576's OP-7.5, whose flag pd_dirty it keeps). One usbh_ptr_finish publishes the group.
+        Reason for the order: player 2 is released before player 1's word grows (no word is ever on both ports in a group), and the attach precedes player 2's word. A group is published by one store of the ring's write index and so reaches the drain whole, and the port takes the whole queue at its boundary, hence is applied between two field hooks (TP-8.1): the guest sees no intermediate and the order matters for the model's own state machine only. [CONV; G3: T-E2E, mutant M22]
+TP-7.6  WHERE IT RUNS (R0576's call sites, each now reaching the reconcile): (a) a pad's report (usbh_pad_report: the slot's word is stored, reconcile(staged 0): at most ONE frame, so the report path's need stays PTR_NEED_PAD = 5: a report changes the word of one device: player 1's or player 2's or, with a mouse, the ALL);
+        (b) a pad's mount (after the tracker branches of usbh_pad_mount; the first pad's DEV_STATUS 0x03 is staged first and counts in `staged`); (c) a pad's unmount that leaves another pad (kind 3: usbh_ptr_unmount :477); (d) the MOUSE's mount (usbh_ptr_mount's pk == 1 branch, after its DEV_STATUS attach is staged) and unmount
+        (usbh_ptr_unmount, kind 1, after its detach is staged), `staged` = 1, in the SAME group so that one publication carries the mouse's frame and the reassignment; (e) the flush (hold_poll :681): `if (P.pd_dirty && usbh_kbd_free() >= PTR_NEED_PAD)` calls the reconcile, which re-tests its own need and clears the flag only when it published (px_flush as today).
+        A mouse's own frame stays UNCONDITIONAL as today (the edge reserve PTR_EDGE_RESERVE = 10 is the room kept for it, :32-38); the reassignment never is: when the ring cannot take it the group goes without it and the flag defers it. The model's own mouse-wins rule (TP-5.4) is what makes that safe. [CONV]
+TP-7.7  THE LAST PAD'S UNMOUNT keeps R0576's text: DEV_STATUS 0x02, the combined words reset; since n = 0 means A2 = 0 the player-2 state was already off (a group with n devices reaching 0 passes through n = 1 at the previous unmount; DEAD is TP-7.9).
+TP-7.8  THE REPEAT. While p2_on, the worker's tick sends DEV_STATUS 0x0B once per stat_period (the mouse's own period and deadline words, P.next_stat: usb_ptr.c:739-749) when usbh_kbd_free() >= PTR_TIMED_NEED (15); a new flag `p2_first` makes the first call after the attach set the deadline without sending, as P.first does.
+        usbh_ptr_tick's early return `am_hid_mount_count(&P.mmnt) == 0` (:716) gains the player-2 branch: with no mouse and p2_on the repeat runs; with a mouse it is the mouse's. REASON: the owner state gates presentation (TP-5.11); the in-memory wire does not lose a published frame but the edge frames are unconditional and the SEQ-gap rule can clear a word; a lost 0x0B would cost player 2 its port
+        until the next event; at one frame a second it costs 5 bytes a second against a ring of 128-byte units [REPO usb_cells.h:116]. px_p2rep counts it. [CONV; Gate 2 may decline it: HP and mutant M16 show what its absence costs]
+TP-7.9  DEAD (usbh_ptr_dead :574-622): if p2_on, DEV_STATUS 0x0A is staged with the other detaches before the publication (best effort, as theirs); every slot's ord, dev and the player-2 state are cleared with the pool (:606-620).
+TP-7.10 STATE, in usbh_state.ptr (K4: no static storage), under AM_TWO_PLAYERS inside the AM_CORES_USB_PAD block of usb_host.h :487-492: per slot `uint32_t ord; uint8_t dev;` (the slot struct grows from 52 to 56 bytes [G3: sizeof]); in the pool `uint32_t pd_ord; uint8_t p2_on, p2_sent, p2_first, p2_rsv;`. usbh_ptr_init zeroes them (:329-336). The block's sizeof assertions and the % 128 rule of ADR-0090 D6.3 are re-pinned [G3].
+TP-7.11 THE K RANGE: NO NEW ENTRY POINT (seventeen stay), NO NEW CALL (the reconcile uses usbh_kbd_free, usbh_ptr_send, usbh_ptr_finish, usbh_log, am_hid_mount_count: all on A4/A5's lists), NO function address, NO static or global object. The K lists, K1-K9 and the checker's mutants are NOT amended; ADR-0090 A7 records this as a dated note.
+        T-ELF: check_usb_worker.sh passes on the candidate's ELF unchanged, as it passed R0576's; the den and flip scans too. [G3]
+TP-7.12 EVIDENCE: px grows from 16 to 20 words under the macro (USB_PX_N 20; the block stays 384 bytes: 356 + 16 = 372 <= 384 [REPO usb_cells.h:69-74, :180]): PX_P2ON (attaches sent), PX_P2OFF (detaches sent), PX_P2SW (player-2 words sent), PX_P2REP (repeats); and ONE note record USBH_NOTE_PLAYERS (appended after PTSTAGE) written by usb_ptr.c at every reconcile
+        that changes (p2_on, the device of D0, the device of D1): fields M, n, ws(D0)+1, ws(D1)+1, p2_on. The glue already calls usbh_log (K1's list). The status line's " px:" token grows by four values. [CONV; G3: the printer's width]
+TP-7.13 BOUNDS: the reconcile is a bounded loop over 8 slots and a 8 x 8 comparison, at most ~600 instructions [INF; G3: counted on the ELF] on core 3's worker, where a pad report costs more (the decoder) and the hard floor is the mouse's 8 ms; no new stack frame beyond a few words (K8's 4,096-byte chain: the figure is re-read, TP-8.4).
+TP-7.14 EXCLUSIONS: a device whose pad pipe is REFUSED or POOLFULL has no slot (pm == 0) and is not a player; a device that is a mouse is the mouse (one converter, R0574); the named Competition Pro takes its slot at mount from the template (usbh_pad_mount :168-181) and ranks like any other. Two devices of the SAME VID:PID (two Competition Pros) take the same path with
+        distinct `dev`: whether the hub and the glue handle two identical devices has never been observed (R 3.6): NOT ASSUMED, registered as R-USB-TWOPAD-REAL and tested on the PC only (T-ASSIGN with two named devices).
+
+
+8. DETERMINISM, THE ORACLE, RULE L, TIME
+----------------------------------------
+
+TP-8.1  SCANLINE DETERMINISM IS NOT TRADED (Manifest 4.4). Which pad is player 2 is decided from host events (USB arrival), as live input always is; it enters the machine ONLY as ordered 5-byte frames, drained at a field boundary by am_input_port_boundary in the order the hook then the drain (:372-405), applied by the model at its next field hook. The decision's RESULT is on the wire
+        and in the record (the player number is in the `arg`: TP-6.3), so a replay is a pure function of the recorded events: the model never decides from a state the record does not hold (R 5.8). The model's own rules (TP-5.3, 5.4) are event-driven. [REPO; G3: T-REC]
+TP-8.2  THE ORACLE (Manifest 17.8): the acceptance set (State of the Art, Capricorn One, Workbench 1.3) carries no second pad; every Oracle build is macro-off and cmp-identical (TP-3.5 (e)); the exact comparison (epsilon = 0) is therefore of the same bytes. With the macro on and no second player the model hash is the same as R0577's (TP-5.10).
+TP-8.3  RULE L (core 0 does nothing per line; the criterion lead_min_us >= -5,000 in every window, throttled 0: as R0576 OP-10.5, R0577): the only core-0 code that changes is the model's field hook (per field), the port's recovery (rare), the bridge's gap clear and the menu's filter (per event); none is in the per-line loop.
+        `check_cck_structure.sh --verify` (strict) is run on the candidate against the base R0577 left (its F Spooky image: DS-9.5); the expected result is SAME for the per-line functions; any function the field hook is inlined into is read and its changed regions named (R0577's SC3 precedent: guest_run_kickstart 3,048 -> 3,052, 4 in changed regions, R0577 gate1_record 2). [G3]
+        The board reading is the sitting's (section 13): lead_min_us, throttled, rule L on the candidate image with the one pad and the mouse.
+TP-8.4  CORE 3: no new loop beyond TP-7.13; the 8 ms floor and the dt criterion of R0576 (OP-10.2) are for the walk, untouched; K8's stack bound is re-read from the candidate's frames [G3].
+TP-8.5  WHAT THE BARRIER CAN SEE: the model hash (TP-5.10) and nothing else of this release; the chipset's registers are written by the same seams (am_chipset_joy_pins, _pot_pins, _pot_target, _fire_pins) that the model already calls, with the same meaning.
+
+
+9. THE CASES (the whole policy as a table; each row is a T-ASSIGN scenario and an AT-3 row)
+--------------------------------------------------------------------------------------------
+
+Notation: M = mouse mounted; a pad is "Dk" by mount order; frames are what core 3 stages (TP-7.5 order); "guest" is what the model presents next field. P1 = port 1 (JOY1DAT, PA7), P2 = port 0 (JOY0DAT, PA6).
+  1  boot, no pad, no mouse                    -> nothing sent; both ports idle.
+  2  first pad D0 mounts, no mouse             -> DEV 0x03 (R0576); T1 = W(D0): SW as today. P1 = D0. No player 2.
+  3  second pad D1 mounts, no mouse            -> DEV 0x0B; (T2 = 0: no SW2); then D1's reports: SW 0x40|w. P2 = D1 AT ONCE.              [his D2 a, M2 of the fresh check]
+  4  third pad D2 mounts, no mouse             -> NOTHING (n = 3: D2 contributes no word); its reports change nothing sent.                  [his D4 b]
+  5  D0 (player 1) unplugged, no mouse, n was 2-> DEV 0x0A, then SW T1 = W(D1) (D1 becomes player 1 on the second port); player 2 gone. One group.   [his D2 a]
+  6  D0 unplugged, n was 3, no mouse            -> DEV 0x0A is NOT sent (A2 stays 1): SW T1 = W(D1) and SW2 T2 = W(D2): D1 -> player 1, D2 -> player 2 (the third pad becomes player 2 at once; recorded consequence of D2 a's rank rule).
+  7  D1 (player 2) unplugged, no mouse, n was 2-> DEV 0x0A: player 2 released; P1 unchanged.
+  8  D1 unplugged, n was 3                      -> D2 becomes D1: SW2 0x40|W(D2) (the owner stays, no 0x0A).
+  9  mouse mounts, n = 2 pads playing          -> group: [mouse DEV 0x01 (its own)], DEV 0x0A, SW ALL: player 2 released (model: P2_RELEASE: neutral once), D1's held directions now on P1 (summed). Also by TP-5.4 if the 0x0A is deferred.   [his D3 a]
+ 10  mouse unmounts, n = 2                      -> [mouse DEV 0x00], SW W(D0) (if changed), DEV 0x0B, SW2 W(D1) (if nonzero): D1 is player 2 on port 0 at once.      [his D3 a]
+ 11  mouse present, third pad mounts            -> no frame of its own beyond ALL changes: summed on P1 (D3 a); the mouse's port is the mouse's.
+ 12  mouse present, one pad                     -> as R0577: SW ALL = W(D0); no player 2.
+ 13  the receiver plugged or unplugged          -> nothing (it has no slot: TP-7.1).
+ 14  a pad re-enumerated (unplug, plug)         -> a new mount: it ranks last (TP-7.2). D0 replugged with D1 present: D1 is player 1, the replugged pad player 2.
+ 15  a device with two accepted interfaces      -> one player (TP-7.1); not observed on any real device (R 3.2).
+ 16  hub reset / DEAD                           -> every pad and the mouse unmount in some order, each group reconciled; DEAD stages DEV 0x0A when p2_on and clears the state (TP-7.9); after re-enumeration the assignment is the hub's order again.
+ 17  ring without room at a reassignment        -> the group goes without the reassignment, the dirty flag is set, the flush completes it; between the two the model's mouse-wins rule keeps the mouse's port the mouse's (TP-5.4); a deferred T1 or T2 is state, never discarded (R0576 OP-7.5).
+ 18  SEQ gap on the wire                        -> the bridge clears BTN, SW and SW2 (TP-6.1); the owner survives; the next report of a held pad restates the word (a report per change) and the repeat restates the owner within stat_period (TP-7.8).
+ 19  the port refuses events (queue closed)     -> recovery: BTN 0, SW 0, SW2 0, DEV pending per class (TP-6.2); a remembered 0x0A/0x0B is delivered, in class order 0, 1, 2.
+ 20  F12 menu open                              -> the guest gets neither word; both words are remembered; the menu's open pushes SW 0 and SW2 0; the close replays what is still held (TP-6.5).
+ 21  guest reset (/KBRST) with a pad held       -> unchanged mechanism: the model's presentation re-asserts every field; the held state of both words survives as R0577's does for player 1 (A1.2(9); R0471's registered one-count at p = 3 applies to port 0 equally [REPO am_pointing_model.c:125-129]).
+
+
+10. THE TESTS (tests first: each fails on the base and passes on the candidate; this release's own tests/)
+-------------------------------------------------------------------------------------------------------
+
+T-MODEL   (host, the TP model library on a REAL chipset, as R0471's test_pointing_model.c): both ports owned in every combination (mouse | player 2 | none on port 0; player 1 | none on port 1), each direction and each button of each player read back through am_chipset_custom_read(JOY0DAT/JOY1DAT) decoded by Table 8-3, CIA-A PRA bits 6/7,
+          POTGOR/POT0DAT/POT1DAT; the release field (TP-5.7) read across; TP-5.4 in every order (attach before and after a 0x0A); the closures OR (TP-5.6); post of every ARG bit pattern of both types (reserved bits ignored); a DEV_STATUS 0x08/0x09 (bit 3 with bit 1 clear) is the pointing class.
+T-HASH    (host): the model hash of a TP-library run with no second player == the default library's hash over the same events (equal for 1,000 random event streams); with a second player two runs differing only in player 2's state hash differently; check_hash_coverage.sh passes on the candidate.
+T-WIREBITS (host): bridge: frames in -> events out for the new ARGs; a gap emits BTN 0, SW 0, SW2 0 in that order; the macro-off bridge's output is unchanged.   T-PORT: dev_pending[3], the class function, the recovery's order BTN, SW, SW2, DEV 0, 1, 2, RESET; a refusal during the recovery re-arms it.
+T-MENU    (host): sw2_wire set by SW bit 6, cleared by a class-2 detach in every state, withheld while open, SW2 0 pushed at open, replayed at close; the existing sw_wire tests unchanged; a mouse attach while open.
+T-ASSIGN  (host, the fake xHCI of R0576 with USBH_HOST_FAKE and the TP glue): every row of section 9 as a scenario with two or three fake pads (named and generic), the mouse, the receiver (two notjoy interfaces), with the frames compared with the expected list byte for byte (including the ORDER of TP-7.5), a full ring (deferral and flush), DEAD, the repeat's period.
+T-E2E     (host): fake xHCI -> usb_ptr -> the wire's cells -> kbd_input's drain -> bridge -> port -> model -> the real chipset, the registers read as in T-MODEL, for the scenarios of rows 2-3, 5, 7, 9, 10 (the PC's proof of player 2, his D5 b).
+T-REC     (host): a run recorded through the port's record sink with player-2 events, replayed through the TP library, same final model hash and same record text; the formatter and validator accept b with bit 6 (am_input_record.c:135-136).
+T-ID, T-RP, T-FW (TP-3.5): the matrix; T-FWBITS: the firmware's emitters can produce only bit 6 and bit 3 clear (a source scan of firmware/rp2040/src/main.c and am_pad_report.c).   T-OPT: configure-only rows (default ON in the chain, typed OFF, the refusal R0578-1, the RP2040 recipe) and the banner token.
+T-ELF     (host): check_usb_worker.sh, the den and flip scans, check_cores_board_structure.sh and check_rpi4_boot_image.sh on the candidate: unchanged results; no symbol of this release in any ELF without the option.   T-HOT: check_cck_structure.sh --verify (TP-8.3) and the hot-loop reading of R0576's cck_hot script re-run.
+T-READ    (host): the sitting's reader on a good log and on every injection of section 13.4.
+
+
+10.1 THE MUTANTS (each must be killed by the test named; the list is Gate 3's minimum)
+  M1  player 2 presented on sw_port (T-MODEL).   M2  the mouse's attach does not release player 2 (T-MODEL TP-5.4).   M3  a player-2 detach does not clear sw2 (T-MODEL).   M4  the hash fold unconditional (T-HASH identity).   M5  the hash omits sw2 or p2 (T-HASH, check_hash_coverage.sh).
+  M6  dev_class maps class 2 to 1 (T-PORT: the refused 0x0B overwrites a pending 0x03).   M7  the gap clear omits SW2 (T-WIREBITS).   M8  the menu does not replay sw2_wire at close, or does not clear it at a class-2 detach (T-MENU).   M9  the order by worker slot or by hub route instead of mount order (T-ASSIGN rows 3, 14).
+  M10 the receiver's interface takes a slot (T-ASSIGN row 13).   M11 a third pad with no mouse is summed into player 1 (T-ASSIGN row 4).   M12 player-2 frames sent while the mouse is mounted (rows 9, 11).   M13 with the mouse mounted T1 = W(D0) instead of ALL (row 12, 9).
+  M14 the reconcile sends T1 before 0x0A (the order of TP-7.5: T-ASSIGN compares the byte order).   M15 the RELEASE field skipped (T-MODEL TP-5.7: a held direction stays on port 0 after the mouse arrives).   M16 no repeat (T-ASSIGN: no 0x0B after stat_period).   M17 `ord` not cleared at slot free (row 14).
+  M18 player 2's button 2 on pin index of port 1 (T-MODEL).   M19 player 2's fire on PA7 (T-MODEL).   M20 DEAD omits 0x0A (row 16).   M21 a deferred reassignment dropped instead of kept dirty (row 17).   M22 a group split: the frames of one reassignment published in two publications with a field hook between (T-E2E).
+  M23 a use of the macro outside its units (an OFF image gains a symbol: T-ID).   M24 am_packet.h gains code (T-FW).   M25 the pad's own word cleared on the other player's report (T-ASSIGN: two pads' words stay independent).
+
+
+11. ACCEPTANCE
+--------------
+
+AT-1  T-ID: every image that must not change is cmp-identical to the base's (TP-3.5 a-e), the RP2040 image included and == kernel8-r0575-shipped.img, the default with PAD2 off == kernel8-r0577-shipped.img.
+AT-2  T-MODEL, T-HASH: the model presents each player on its port exactly as a joystick on that port; the hash is R0577's whenever no second player appears.
+AT-3  T-ASSIGN rows 1-21: the frames and the guest-visible effect of every row, byte for byte.
+AT-4  T-E2E: the registers of two players, with and without the mouse, through the whole chain on the PC; the release field; the menu.
+AT-5  T-WIREBITS, T-PORT, T-MENU, T-REC: the consumers, the recovery and the replay.
+AT-6  T-ELF: the K range's checks unchanged; no new entry point, call or static object; the stack and size re-pins.
+AT-7  the verify on a clean clone of the candidate: VERIFY_EXIT=0, with the new tests registered; every mutant of 10.1 killed; the existing mutants of R0574-R0577 re-run on the changed files.
+AT-8  rule L on the candidate's image: check_cck_structure.sh strict as TP-8.3, the hot-loop reading; the sitting's lead_min_us >= -5,000 in every window, throttled 0.
+AT-9  the sitting S5 (his alone): PASS under the reader's verdict table (section 13.3); the injections of 13.4 each reported as the failure they are.
+AT-10 no claim beyond the evidence: the register (section 14) names what no test shows (two real pads: R-USB-TWOPAD-REAL).
+
+
+12. HYPOTHESES (what only the board can falsify)
+------------------------------------------------
+
+HP1  rule L holds on the candidate image with the one pad and the mouse (as R0577's boot 1: worst -1,898 us, OBS). [G3 reading; S5]
+HP2  the Competition Pro, one pad, with and without the mouse, behaves as in R0577 under the new reconcile: its word reaches the second port, the mouse the first; no frame of player 2 is ever sent (px_p2on = 0). [S5]
+HP3  the receiver never takes a player slot on the board: with the Competition Pro, the mouse and the receiver mounted, n = 1 in every NOTE record. [S5, the log]
+HP4  unplugging and replugging the mouse, and the Competition Pro, in the one-pad configuration leaves no word stranded and no owner state. [S5]
+HP5  (NOT TESTABLE ON THE BOARD under his D5 b) two real pads on two sockets enumerate in the order assumed and two identical Competition Pros are handled as two devices: UNPROVEN, R-USB-TWOPAD-REAL.
+
+
+13. THE SITTING S5 (his D5 b: the board tests player 1 and the mouse with the one Competition Pro; player 2 on the PC)
+--------------------------------------------------------------------------------------------------------------------
+
+13.1  ONE image (the candidate shipped image, named kernel8-r0578-f at Gate 3), ONE boot, the R0577 boot-1 wiring: the mouse (hub socket 1), the receiver, the Competition Pro plugged BEFORE power (as every sitting since R0574). Steps (the Italian run sheet is docs/gate1/sitting_plan.txt, revised at Gate 3 with the real names and sha256):
+        a. the demo (Spooky Town on DF0) for thirty seconds, untouched: rule L read by the reader.
+        b. F12, Workbench 1.3, Ctrl-Amiga-Amiga: the pointer follows the hand in four directions (the mouse on port 0 with the new code present), the left button selects, the right opens the menu bar.
+        c. F12, the joystick title, Ctrl-Amiga-Amiga: the Competition Pro moves and fires (player 1 on port 1 through the new reconcile).
+        d. UNPLUG THE MOUSE (the Competition Pro stays): the pointer is gone (as today); the joystick still works; nothing else appears (one pad: no player 2). REPLUG the mouse: the pointer returns.
+        e. UNPLUG THE COMPETITION PRO and replug it (another socket): it works again; no direction stays pressed while it is out.
+        f. UNPLUG THE RECEIVER and replug it: the keyboard works; nothing else changes.
+        The reader (read_s5.py, Gate 3; loads read_s4.py by path as R0577's did) reads the log. WHAT THE BOARD SHOWS: the new code in its production image doing nothing visible with one pad, the mouse's and the pad's transitions through the reconcile, rule L, the receiver never ranked (HP3).
+        WHAT THE BOARD DOES NOT SHOW (his D5 b): player 2, the owner state, the release field, two pads: R-USB-TWOPAD-REAL. The run sheet says so in its first paragraph.
+13.2  THE LOG'S EXPECTED CONTENT (decided before the boot): in every NOTE `players` record n <= 1; px_p2on = px_p2off = px_p2sw = px_p2rep = 0 at every status line; px_mount increments with the pad's mounts; pd_chg > 0 after the stick moves; pd_lost, pd_drop, pt_drop, kb_drop, kbd_seq_gaps 0; the receiver's padcls verdicts notjoy (R0576's row);
+        stk <= 4,096; no FATAL, dead, "WARNING flip-mbox"; the banner carries " usb-pad2=on"; the image's sha256 and config.txt equal the delivered folder's pins.
+13.3  THE VERDICTS: PASS needs the yes of his answers (the pointer in four directions; the buttons; the title started; the pad moves and fires; after the mouse's unplug the pad still works and the pointer is gone; after the replug the pointer returns; after the pad's unplug no direction stays pressed and the replug works; the keyboard after the receiver's replug)
+        AND the reader's rows (13.2) AND rule L. His answers are written as POSITIVE questions only (R0577's lesson: a question in the negative form was answered wrongly once and corrected after the verdict).
+13.4  THE FAILURE MODES, EACH INJECTED ON THE PC AND SHOWN DISTINGUISHABLE BEFORE ANY IMAGE IS DELIVERED (his rule of 2026-11-25; the reader's self-test, as R0576's s4_injections.txt): (i) a player-2 frame on the board (px_p2on > 0 or a NOTE with n >= 2: the receiver ranked, or a pad counted twice): FAIL P2-SPURIOUS; (ii) n = 0 at a NOTE while the pad is mounted: FAIL RANK-LOST;
+        (iii) a SW word stranded after the mouse's unplug (the last SW frame of the pad nonzero with the pad unmounted): FAIL STRANDED; (iv) pd_drop or pd_lost > 0: FAIL DROP; (v) kbd_seq_gaps > 0: FAIL GAP; (vi) rule L: lead_min_us < -5,000 or throttled > 0: FAIL L; (vii) the banner without " usb-pad2=on" or a wrong sha256: INVALID (boot repeated);
+        (viii) a log with no `boot start=` line, two image lines, or truncated without FATAL: INVALID; (ix) the Competition Pro not plugged before power (his answer vs the log's order): INVALID; (x) a FATAL or dead record: FAIL DEAD; (xi) the mouse's attach not repeated while mounted (the 1 Hz floor stopped): FAIL FLOOR; (xii) the reader's torn-read guard
+        (R-S3B-READER-TORN: a status snapshot whose seqlock words disagree) counted and bounded (TORN 0 of N) as R0576's. Each injection is a mutated copy of a good log (or of a synthetic one) kept in docs/gate3/s5_injections/ with the verdict the reader must print. [G3: written with the reader]
+13.5  THE TWO-PLAYER SITTING THAT IS NOT HELD: when he has two joysticks a later sitting (S6) is a release of its own, or a step of the milestone's closure, at his word; its table is the section 9 rows 3, 5, 7, 9, 10 on the board. NOT designed here (Gate 3 does not write it).
+
+
+14. THE REGISTER
+----------------
+
+R-USB-TWOPLAYER   carried: closed at freeze as far as D5 b allows (the PC proves two players; the board proves one).
+R-USB-TWOPAD-REAL NEW (his D5 b): two real pads on two sockets, with and without the mouse, on the board: not shown; two identical Competition Pros on one hub never observed. Closed by the first sitting that shows it; closing it without that is HIS decision (as R-USB-PAD-REAL).
+R-TP-REPLAY       NEW: an input record with player-2 events replays correctly only in a macro-on build (TP-6.4); the Oracle's acceptance set carries none; no exporter variant is built.
+R-TP-THIRD        NEW (D4 b recorded): a pad beyond the second does nothing with no mouse; when player 1 leaves it becomes player 2 at once (row 6); with the mouse every pad is summed.
+R-TP-WB0          NEW [INF]: with player 2 on port 0 and no mouse, a guest that reads port 0 as a pointer reads a joystick's counters (TP-1.4); no source describes a program's behaviour.
+R-TP-REPEAT       NEW: the 1 Hz owner repeat (TP-7.8) is a convention of this release, Gate 2 may decline; its absence costs player 2's port until the next event after a lost owner frame.
+R-TP-ORDER        NEW: "the first pad" is the first MOUNTED; a replugged pad ranks last (row 14); at power-up the hub's enumeration order decides and it differed between his sittings (CP on route 0x4 in R0576/R0577 f, on 0x2 in r0577_s3_h): the user cannot see it. His D2 a accepts it.
+Carried unchanged: R-USB-PAD-REAL, R-USB-PAD-IDENT, R-USB-PTR-MULTI (a second MOUSE), R-DM-FWHASH.
+
+
+15. WHAT THIS TEXT AMENDS (dated notes placed at Gate 3 after ratification)
+---------------------------------------------------------------------------
+
+| text | clause | what changes | draft |
+| ADR-0034 A1 (rev 8), packet contract sections 2-3 | the switch device's one SW_STATE word; DEV_STATUS classes; "bits 6-7 reserved" | bit 6 / bit 3 as TP-4; the model's owner; the attached flag's one exception | adr_0034_a3_draft.txt |
+| ADR-0093 A2.1 item 2, A2.2 | one switch device, the OR of all mounted pads; "two players are NOT served" | the assignment of TP-7.4; R-USB-TWOPLAYER discharged | adr_0093_a3_draft.txt |
+| ADR-0090 D2 (options), D6.3, D6.4, D14, K lists | the option, the state, the counters, the note; NO K change | A7 | adr_0090_a7_draft.txt |
+| ADR-0068 A1 (the input port's recovery) | dev_pending[2], the recovery's stages | [3], SW2 | adr_0068_a3_draft.txt |
+| ADR-0086 (the menu) D2.4, D2.6 | sw_wire | sw2_wire | adr_0086_a7_draft.txt |
+| ADR-0069 D5 (the model hash) | the fold | conditional fold of two members | adr_0069_a2_draft.txt |
+| R0577's identity statement (DS-8.2) | the matrix's rows | the new option's row | cited |
+Not amended: ADR-0055's D-clauses (the CIA seam), ADR-0070 (the record: no kind added), ADR-0034 D4, the Manifest, the Roadmap.
+NAMED DECISIONS FOR HIS RATIFICATION (design choices of this text, none a new question): N1 the spelling (TP-4.5); N2 the macro and the default ON on the shipped lineage (TP-3.1, 3.2); N3 the order is the order of mount (TP-7.2); N4 the owner state and the mouse-wins rule inside the model (TP-5.4, 5.11); N5 the 1 Hz repeat (TP-7.8); N6 the conditional hash fold (TP-5.10); N7 the all-or-nothing group (TP-7.5).
+
+
+16. GATE 3'S ORDER OF WORK, AND WHAT GATE 2 IS ASKED TO ATTACK
+---------------------------------------------------------------
+
+16.1  Order: tests first (T-MODEL, T-HASH, T-WIREBITS/PORT/MENU, T-ASSIGN, T-E2E, T-REC, T-OPT, T-ID skeleton) failing on the base; then the header constants, the model, the consumers, core 3, the CMake; then the identity matrix, the K checks and the strict structure check; then the mutants; then the images and the reader and run sheet; then the verify on a clean clone.
+16.2  Gate 2 is asked, in particular: (a) is bit 6 / bit 3 safe on every consumer that can ever meet it (TP-4.4)? (b) is the macro-on model's hash identical when no second player appears, and is the conditional fold injective enough (TP-5.10)? (c) can the model's owner state and core 3's assignment disagree for more than a group (TP-5.4, 7.5, 7.8), and
+        what does the guest see if they do? (d) is the field hook's order right on port 0, including the release field (TP-5.5, 5.7)? (e) is the all-or-nothing group and its room arithmetic right against the edge reserve (TP-7.5, 7.6)? (f) does the rank rule give D2 a's behaviour in every row of section 9, and is row 6 the right reading of D2 a with D4 b? (g) is the K range unchanged in fact (TP-7.11)?
+        (h) is the identity matrix complete: every image whose bytes could change? (i) is any statement of section 1.3 a hardware claim not in the AHRM?

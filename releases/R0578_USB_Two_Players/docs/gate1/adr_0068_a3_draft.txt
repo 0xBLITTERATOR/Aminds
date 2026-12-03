@@ -1,0 +1,17 @@
+AMENDMENT A3 (R0578) to ADR-0068 - the input port's recovery gains a player-2 stage and a third remembered device; the bridge's gap clear gains the same word
+====================================================================================================================================================================
+
+Status: PROPOSED, draft 1 (2026-12-03), Gate 1 of R0578. Drafted against ADR-0068 D1-D5 with A1 (R0524: the input port's two halves and their one hand-off) and A2 (R0525), as on main 5af848a1; letter A3 follows A2. SPEC = specs/usb_two_players.txt rev 1 (TP-6.1-6.4, TP-6.8). Companion: ADR-0034 A3.
+Texts only. Model in force: Sonnet 5.5.
+
+DECISIONS
+---------
+A3.1 REMEMBERED DEVICES (amends A1.D4's "each remembered DEV_STATUS (device 0, then 1)"): under AM_TWO_PLAYERS dev_pending has THREE entries, indexed by the class of the DEV_STATUS: 0 pointing, 1 player 1's switch, 2 player 2's switch (class = (arg & 2) == 0 ? 0 : ((arg & 8) != 0 ? 2 : 1)); the last refused one of each class is kept; the recovery
+     scans 0, 1, 2. Without the macro: [2] and the index (arg >> 1) & 1, R0577's text.
+A3.2 THE RECOVERY'S ORDER (amends A1.D4): BTN 0, SW 0, SW 0x40 (player 2's word, TAKE_SW2 between TAKE_SW and TAKE_DEV), each remembered DEV_STATUS (0, 1, 2), then the RESET if one was refused. The queue, its capacity, the closing rule, the cursor's single-hand-off property and the host/machine split of members ([host] members only) are unchanged;
+     dev_pending stays a [host] member.
+A3.3 THE BRIDGE'S GAP CLEAR (annotates the bridge's text in ADR-0034 A1.2(12), not ADR-0068): clear_pointing emits BTN 0, SW 0, SW 0x40 under the macro; "the gap rule is family-independent" is unchanged.
+A3.4 THE RECORD IS UNCHANGED (annotates A1/ADR-0070 D3): the port records the same kinds; a player-2 SW is an AM_INREC_JOY record whose b has bit 6, a DEV_STATUS an AM_INREC_PAD_STATUS record whose b has bit 3 (SPEC TP-6.3); the player number travels in the events. The record's validator and formatter need no edit.
+A3.5 IDENTITY: every image without AM_TWO_PLAYERS is byte-identical (SPEC TP-3.5); the default-library tests that pin dev_pending[2] (R0520's test_input_port.c:298, R0524's test_input_halves.c:172, :324) are not edited; this release's own tests cover the macro-on layout (T-PORT).
+AMENDS / ANNOTATES (dated notes at Gate 3): ADR-0068 A1.D4 (the recovery's order and the remembered devices); the comment of am_input_port.h:114. Not amended: D1-D5, A2, the observer, the record sink's order.
+QUESTIONS FOR FRANCESCO: none.
