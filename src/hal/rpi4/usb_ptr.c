@@ -11,11 +11,15 @@
  * 6-9): under AM_CORES_USB_PAD (the option AMINDS_USB_PAD) the switch half drives EVERY standard joystick: the ninth entry point usbh_ptr_pad_walk (the selection at E15, into a SCRATCH map,
  * then a slot of the pool), one slot per pad (the named device's from the template), the Report ID check, the OR of the mounted pads' words, the pad as STATE with a deferral (the dirty flag).
  * Every R0576 line is under #ifdef AM_CORES_USB_PAD; R0574's text is unchanged (under #else where an R0576 branch replaces it).
+ */
+#ifdef AM_CORES_USB_PAD2
+/*
  * R0578 (ADR-0093 Amendment A3, ADR-0090 Amendment A7, ADR-0034 Amendment A3, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; releases/R0578_USB_Two_Players/specs/
  * usb_two_players.txt revision 4, TP-7): under AM_CORES_USB_PAD2 (the option AMINDS_USB_PAD2) usbh_pad_publish becomes THE RECONCILE: the pads are ranked by device and mount order, the
  * targets (player 1's word, player 2's presence and word) follow his D2 a, D3 a, D4 b, and the difference with what core 3 has sent is staged in one of two orders, all or nothing against
  * the ring's room. No new entry point, call, function address or static object (A7.2): the new code is inside the existing always_inline helpers. R0576's text is unchanged under #else.
  */
+#endif
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>

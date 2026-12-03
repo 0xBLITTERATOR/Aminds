@@ -63,7 +63,7 @@ pi() {   # pi <side> <cfg> <cmake args...>
     if cmake -B "${b}" -S "${T}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${T}/tools/rpi4-baremetal.toolchain.cmake" "$@" > "${o}/cfg.log" 2>&1; then
         if nice -n 19 cmake --build "${b}" -j"${J}" > "${o}/build.log" 2>&1; then
             cp "${b}/kernel8.img" "${b}/aminds_rpi4_boot.elf" "${o}/"; info "${s} ${c}: built"
-            [ "${s}" = R ] && case "${c}" in F|HU|HU2) mkdir -p "${o}/dir" && cp "${b}/kernel8.img" "${b}/aminds_rpi4_boot.elf" "${o}/dir/";; esac
+            [ "${s}" = R ] && case "${c}" in F|HU|HU2) mkdir -p "${o}/dir/CMakeFiles" && cp "${b}/kernel8.img" "${b}/aminds_rpi4_boot.elf" "${o}/dir/" && cp -r "${b}/CMakeFiles/aminds_rpi4_boot.dir" "${o}/dir/CMakeFiles/";; esac   # the objects too: check_usb_worker.sh (E1) reads <elf dir>/CMakeFiles/aminds_rpi4_boot.dir (Gate 3 test-authoring defect, fixed)
         else fail "${s} ${c}: the build failed (${o}/build.log: $(grep -m1 -E 'error|undefined' "${o}/build.log" | cut -c1-160))"; fi
     else echo "refused" > "${o}/refused"; info "${s} ${c}: the configure refused ($(grep -A3 'CMake Error' "${o}/cfg.log" | tr '\n' ' ' | grep -oE 'R0[0-9]{3}: [^.]*' | head -1 | cut -c1-120))"; fi
 }
