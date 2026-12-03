@@ -1,10 +1,10 @@
-R0578 - PIANO DELLA SEDUTA S5 (un avvio, una sola immagine) - revisione 5 (Gate 3, 2026-12-03, il punto G3-Q), DA RATIFICARE
+R0578 - PIANO DELLA SEDUTA S5 (un avvio, una sola immagine) - revisione 5 (Gate 3, 2026-12-03, il punto G3-Q), RATIFICATA il 2026-12-04 ("a: ratifico (Recommended)", docs/gate3/risposte.md)
 REVISIONE 5: la tua risposta a G3-Q, "c: tutti e due (Recommended)" (docs/gate3/risposte.md): il mouse si stacca e si ricollega DUE volte nello stesso avvio, d1 nel Workbench (tra b e c) e d2 nel gioco (dopo c);
 q7 e q8 riscritte, q11 e q12 nuove. Cambiano solo le carte (questo piano, la sezione 13 della specifica, il foglio di esecuzione, il lettore); il codice e l'immagine kernel8-r0578-f no. Ogni riga cambiata,
 vecchia -> nuova: docs/gate3/revision5_record.txt. La revisione 4 (ratificata il 2026-12-03, "a: ratifico (Recommended)") resta nella storia del repository (git) e nel record. Modello: Opus 5.5 (Gate 3).
 Intestazione della revisione 4, com'era: BOZZA, revisione 4 (dopo il Gate 2 round 1 e round 2, 2026-12-03)
 
-BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica delle specifiche e degli emendamenti (ADR-0034 A3, ADR-0090 A7, ADR-0093 A3, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2). Il Gate 3 scrive il foglio di esecuzione con i
+(Testo della revisione 4, superato dal Gate 3:) BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica delle specifiche e degli emendamenti (ADR-0034 A3, ADR-0090 A7, ADR-0093 A3, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2). Il Gate 3 scrive il foglio di esecuzione con i
 nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).
 
 COSA PROVA QUESTA SEDUTA, E COSA NO (la tua D5 b). Sulla scheda hai un solo joystick, il Competition Pro. Quindi la scheda prova: il giocatore 1 sulla seconda porta e il mouse sulla prima, con il codice nuovo dentro l'immagine; che il ricevitore

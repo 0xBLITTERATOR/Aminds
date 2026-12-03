@@ -1,6 +1,6 @@
 R0578 - FOGLIO DI ESECUZIONE DELLA SEDUTA S5 (un avvio, una sola immagine: l'immagine di serie con il codice dei due giocatori; sulla scheda il Competition Pro, il mouse e il ricevitore) - Gate 3
 ======================================================================================================================================================================================
-*** NON DA ESEGUIRE finche' non ratifichi la revisione 5 del piano (docs/gate1/sitting_plan.txt) e della sezione 13 della specifica (specs/usb_two_players.txt). ***
+*** DA ESEGUIRE: la revisione 5 del piano (docs/gate1/sitting_plan.txt) e della sezione 13 della specifica (specs/usb_two_players.txt) e' RATIFICATA il 2026-12-04, la tua "a: ratifico (Recommended)" (docs/gate3/risposte.md). ***
 
   kernel                         | nome log            | esito da verificare
   -------------------------------+---------------------+------------------------------------------------------------------------------------------------------------------------------------
@@ -97,6 +97,7 @@ DOMANDE CHE TI FARO' ALLA FINE (revisione 5: i numeri da q1 a q10 restano, q7 e 
   q10 "dopo aver ricollegato il ricevitore la tastiera funziona"                                         (passo f; no: FAIL ANSWER-RICEVITORE)
   q11 "nel gioco, senza mouse il Competition Pro muove e spara ancora e, lasciato, tutte le direzioni risultano rilasciate"   (passo d2; no: FAIL STRANDED-BY-ANSWER)
   q12 "nel gioco, ricollegato il mouse, il Competition Pro muove e spara ancora"                         (passo d2; no: FAIL ANSWER-PAD-AFTER-MOUSE)
+  q11 chiede due cose insieme: se rispondi "no", dimmi a parole quale delle due parti non va (muove e spara, oppure le direzioni rilasciate).
   Il puntatore fermo dopo lo stacco (q7) lo dice il codice (Aminds smette di muovere i numeri che l'Amiga legge per il mouse e lascia andare i suoi tasti; il puntatore non lo tocca): sulla
   scheda non e' ancora stato visto, lo vedi tu.
 
