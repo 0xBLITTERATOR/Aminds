@@ -2,7 +2,7 @@ R0578 Gate 0 - FRESH question check of docs/gate0/domanda.txt (2026-12-03). Chec
 the writer's own check (question_check_gate0.txt) was NOT trusted; every claim below was recomputed from source at r0578-gate0 (main 5af848a1).
 Logs are read from /home/francesco/projects/Aminds/logs (root-owned, untracked, NUL bytes; read with grep -a / tr -d '\000'; read-only).
 
-RESULT: 3 FAILs (items 9, 11, 7b), 2 unsupported-premise notes (items 6, 12), the rest PASS. Corrections are exact, for the writer to apply.
+RESULT: 3 FAILs (items 6, 7b, 9), stretch/wording notes on items 4, 10, 11; the rest PASS. Corrections are exact, for the writer to apply.
 
 --- CLAIMS ---
 
