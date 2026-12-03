@@ -1,0 +1,186 @@
+EXPLORATORY RESEARCH (Roadmap 6: no Gates, may be discarded) - nothing implemented, no code changed
+Question (findings.txt section 4 "Open point" and section 6 (f)): does a real OCS PAL A500 show pixels with display-window
+horizontal coordinates 454..465, and where are they in Aminds' machine?
+Model: Fable 5.2 (claude-fable-5-2), the gate-deep-investigation agent. Date 2026-12-03. Branch research-visible-area, base c8090aba.
+Grades: [AHRM] quoted from the local corpus /home/francesco/ahrm_adcd21/txt (Authorized Technical Ground Truth);
+        [code] read in this worktree, file:line; [R0550] measured by R0550's Gate 0 (releases/R0550_Presented_Area/docs/gate0_research.md);
+        [emu] WinUAE / vAmiga / Amiberry source, HYPOTHESIS-GRADE by project policy, pinned commits, never a code donor;
+        [inferred] my reasoning from the above. Nothing here was run; no ROM, ADF or pixel is in this file.
+
+======================================================================
+0. THE ANSWER
+======================================================================
+(b) A MACHINE FIDELITY DEFECT, with a presentation consequence. Not (a), not (c).
+  - The line a real set shows does not end where Agnus's horizontal counter wraps. The AHRM puts horizontal blanking at
+    colour clocks $0F..$35 [AHRM node004C], so colour clocks $00..$0E of Agnus's next line are still unblanked: they are the
+    RIGHT-hand end of the picture line that began after the previous blanking. Display-window coordinates 454..465 are colour
+    clocks $E3..$E8 = colour clocks $00..$05 after the wrap: before blanking.
+  - Aminds' Denise decides the window by an interval compare on 2 x hpos within one Agnus line [code am_denise.c:1647-1649]. After
+    the wrap the position restarts at 0, which is below HSTART, so the first colour clocks of every line are always border
+    (COLOR00). The last fetched word's remaining pixels are still shifted out there (the shifter is not reset at the wrap) but
+    are hidden. So Aminds does NOT produce the pixels; they are in no period of any published row.
+  - The Frozen Reference has the same compare [code reference/src/machine/am_chipset.c:9589], so the Oracle (new machine equal to
+    the Reference) cannot see it: this would be a Frozen Reference correction, not an Oracle failure.
+  - Even once produced, the pixels would lie in periods 0..21 of the NEXT published row, which the presented rectangle does not read
+    (it reads periods 242..907 of the same row and blacks 908..913 [code am_fb_rpi4.c:963-970, am_fb_rpi4.h:71-73]).
+What is sourced and what is not:
+  SOURCED [AHRM]: blanking does not begin at the counter wrap; HSTOP up to $1FF (511) is a legal value; a 25-word fetch ending at
+     DDFSTOP $D8 is limited by BLANKING, to 368 lores, not by the line end.
+  NOT IN THE AHRM (UNSETTLED on the primary sources): how Denise's window comparator behaves past position 454 (is the window
+     still open there?). The AHRM describes no comparator, no Denise counter and no flip-flop.
+  HYPOTHESIS-GRADE [emu], WinUAE and vAmiga agreeing: the window is a flip-flop set at HSTART and cleared at HSTOP; Denise's
+     counter runs 2..$1C7 (455) and is restarted by the line strobe, so HSTOP 465 never matches and the window stays open across
+     the wrap; the last word's pixels are shown up to where the data ends (113 + 352 = 465 for State of the Art).
+Confidence: high (my estimate, about 9 in 10) that a real A500 outputs these pixels before blanking; the mechanism that keeps
+  the window open is hypothesis-grade. Whether a given tube showed them (its own overscan) stays unknown (R-PA-TUBE).
+
+======================================================================
+1. WHAT THE AHRM SAYS
+======================================================================
+1.1 The horizontal coordinate of the window
+  node006F: "The resolution of horizontal start and stop is one low resolution pixel." "Although the coordinates begin at (0,0) in
+     the upper left-hand corner of the screen, the first horizontal position normally used is $81 and the first vertical position
+     is $2C."
+  node0071: "Note that the HSTOP value you write is the actual value minus 256 ($100). The HSTOP position is restricted to the
+     right-hand side of the screen. The normal HSTOP value is ($1C1) but is written as ($C1)."
+     Table 3-9, "Possible Values": HSTART MIN $00, MAX $FF; HSTOP MIN "$00 (=$100)", MAX "$FF (=$1FF)".
+  node002E: "DIWSTRT is ... horizontally restricted to the left 3/4 of the display (H8=0)." "DIWSTOP is ... horizontally restricted
+     to the right 1/4 of the display (H8=1)."
+  node00B1 (sprites, the same origin): "Notice that because of display overscan, position (0,0) (that is, X = 0, Y = 0) is not
+     normally in a viewable region of the screen."
+  The relation to the colour clock is given only through the data fetch (node0072, as am_chipset.c:4233-4236 quotes it: display
+     start = DDFSTRT + 8.5 colour clocks in lores) and through two lores pixels per colour clock (node004C: a Copper
+     position "corresponds to 4 pixels in low resolution", the Copper resolving every second colour clock).
+  THE AHRM NAMES NO DENISE COUNTER. It does not say that Denise counts separately from Agnus, where her count restarts, or
+     what the highest count is. The strobes that carry the line start to Denise are listed without a position in the window's
+     coordinates (node0042: "One of the first three strobe addresses above is placed on the destination address bus during the
+     first refresh time slot.").
+1.2 The line and its blanking
+  node004C (Copper, "Horizontal Beam Position"): "The horizontal beam position has a value of $0 to $E2." "Horizontal blanking
+     falls in the range of $0F to $35. The standard screen (320 pixels wide) has an unused horizontal portion of $04 to $47
+     (during which only the background color is displayed)." "In PAL, they are all 227 long."
+     CORRECTION TO THE RECORD: findings.txt section 3 and R0550's gate0_research.md 3.1 say the manual does not give where
+     blanking lies ("No node gives the horizontal position of blanking in beam coordinates"). node004C does, in Copper beam
+     positions. The earlier sweep matched "horizontal blank" in node0085 and missed this sentence ("Horizontal blanking falls").
+     Reading caution [inferred]: the figures are given in the Copper's WAIT terms and are loose (the second sentence's $04..$47
+     does not equal the standard window's own colour clocks, 64.5..224.5 = $40.5..$E0.5, read literally). They establish the
+     ORDER - blanking starts well after the counter's wrap, not at it - and not an edge to the pixel.
+  node0085: "Strictly speaking, the hardware sets a rightmost limit to DDFSTOP of ($D8) and a leftmost limit to DDFSTRT of ($18).
+     This gives a maximum of 25 words fetched in low resolution mode. ... However, horizontal blanking actually limits the
+     displayable video to 368 low resolution pixels (23 words)."
+  node006F: "The hardware allows you to specify a starting position before ($81,$2C), but part of the display may not be visible."
+  No node gives the position of horizontal SYNC on the OCS chips (HSSTRT/HSSTOP, HBSTRT/HBSTOP are ECS registers: node00A6, node0035).
+1.3 What follows [inferred from 1.1 and 1.2; arithmetic shown]
+  (i)  Colour clocks $00..$0E (15 of them, 30 lores) lie after the wrap and before blanking. In window coordinates that is
+       454..483. State of the Art's 454..465 is the first 12 of those 30.
+  (ii) The unblanked span by node004C is $36..$E2 plus $00..$0E = 173 + 15 = 188 colour clocks = 376 lores. Without the part
+       after the wrap it would be 173 colour clocks = 346 lores: LESS than the 368 lores node0085 calls displayable and less than
+       the 352 (22 words) State of the Art opens. The manual's own two numbers agree with each other only if the picture line
+       continues past the counter's wrap.
+  (iii) A word fetched at DDFSTOP $D8 is displayed at lores 2 x ($D8 + 8.5) = 449..464. node0085 attributes the limit on such a
+       fetch to blanking, not to the end of the line; with a line that ended at 454 that word would lose 11 of its 16 pixels and
+       the manual would have a second, different limit to state. It states none.
+  (iv) NOT derivable from the AHRM: that the window is open at 454..465 when HSTOP is 465. Table 3-9 allows the value; nothing
+       says what the comparator does with a value the line never reaches. This is the one step that rests on [emu].
+
+======================================================================
+2. AMINDS' MODEL (read, not changed)
+======================================================================
+  Numbering. A period is a hires pixel; a colour clock is four periods; period = 4 x hpos + q, q = 0..3; the row restarts at
+     hpos 0: am_denise.c:1599-1605 (den_units = 0, the finished row handed over). A PAL row has 227 x 4 = 908 periods
+     (am_chipset.h:1399-1410; [R0550] every row of lines 29-311 has units = 908). So a published row IS one Agnus line,
+     hpos $00..$E2, and nothing else.
+  The window. den_window: hstart = DIWSTRT bits 7-0, hstop = DIWSTOP bits 7-0 + 256 (am_denise.c:1498-1505). Its header states the
+     rule in question: "A window may legally extend to lores position 511, past the 454 positions a 227-colour-clock line has ...
+     Nothing clamps it: the positions that exist are the line's, and the window simply stays open to the line's end."
+     (am_denise.c:1491-1494). The compare: p = 2 x hpos + (q >= 2), in_window = vertical_open && p >= hstart && p < hstop
+     (am_denise.c:1647-1649). An interval, recomputed every colour clock; no flip-flop, no state carried over the wrap.
+     The quiet run uses the same interval (am_denise.c:1967-1969).
+  Denise's own counter and delay. There is no separate Denise counter: the window's position is Agnus's hpos doubled. The one
+     delay modelled is the AHRM's fetch-to-display lead (8.5 colour clocks lores, am_chipset.c:4233-4236; am_denise.c:1636-1640),
+     which is what makes $81 open on the first fetched pixel. No blanking is modelled: COLOR00 fills every period
+     ([R0550] 2.1; am_denise.c:1642-1646, 1671-1674).
+  Where the pixels of 454..465 go. For hpos 0..5 of the next line p = 0..11, below any HSTART a program can use with content
+     there, so in_window is false and the period is COLOR00 (am_denise.c:1671-1674). The serializer is not stopped or cleared by
+     the wrap ("the border hides the pixels, it does not stop them", am_denise.c:1645-1646; the only clear of den_sr is the reset,
+     am_denise.c:2120), so the last word's remaining bits ARE shifted during those colour clocks and discarded.
+     [R0550] agrees: State of the Art's first content period is 226 (lores 113), its last 907; no content in periods 0..21.
+     So: not at the end of this row (the row ends at 907), not in periods 0..21 of the next row (border there), not anywhere.
+  The Frozen Reference: the same header and the same compare, reference/src/machine/am_chipset.c:9434, 9589.
+  Presentation. fb_on_line draws one row from that row's own periods: first = 242, n = units - first, capped at 672 columns
+     (am_fb_rpi4.c:963-970); the six columns past period 907 are black (am_fb_rpi4.c:961-965, 1017; am_fb_rpi4.h:71-73). It
+     never reads another row. On the hardware those six columns (lores 454..456) are the next Agnus line's periods 0..5:
+     picture or COLOR00, not black [inferred from 1.3 (i)].
+
+======================================================================
+3. CROSS-CHECK (HYPOTHESIS-GRADE; pinned; not code donors)
+======================================================================
+WinUAE, github.com/tonioni/WinUAE, commit ab7baa3aa4ef4e05c73c787dcc9a116cd62738f7 (2026-12-03):
+  custom.cpp:305-328, "Horizontal hardwired defaults": Agnus, in colour clocks, "0x12 18 SHS ([HSSTRT] horizontal sync start)",
+     "0x23 35 RHS ([HSSTOP] horizontal sync end)", "0xe2 226 HC226 (... PAL line ...)"; Denise, "in lores pixels",
+     "0x0f 15 HBLANK start (OCS) = 7.5 CCK", "0x5d 93 HBLANK end (OCS/ECS/AGA) = 46.5 CCK". drawing.cpp:3106-3107 sets them.
+  drawing.cpp:4085-4089: "OCS Denise hcounter only resets if STRHOR or STRVBL. STREQU does not reset it. 9-bit counter is
+     free-running."; the reset value is 2 (denise_hcounter_new = 1 * 2); drawing.cpp:5398-5399: + 2 per colour clock, & 511.
+     So on an ordinary PAL line the counter takes 2..455 ($1C7) and never 465.
+  drawing.cpp:2601-2613 (HSTOP = low byte with bit 8 set on OCS); 7196-7202: the window is set when the counter EQUALS hstrt and
+     cleared when it EQUALS hstop (do_hstrt_ecs / do_hstop_ecs, 5253-5295: denise_hdiw = true / false). A flip-flop.
+  Consequence [inferred from that code]: with HSTOP 465 the window is not closed on visible lines; pixels are shown until
+     HBLANK at counter 15, i.e. window coordinate 454 + 15 = 469; the left edge of the picture is counter 93.
+vAmiga, github.com/dirkwhoffmann/vAmiga, commit 6691bdd8687f3762bad7cab25feca662964dfb01 (2026-12-02):
+  Core/Components/Denise/Denise.h:108-120: "Denise contains a flipflop controlling the horizontal display window. ... Because
+     Denise counts ... -> $1C6 -> $1C7 -> $002 -> $003 -> ... The smallest recognised value for DIWSTRT is $002 ... The largest
+     recognised value for DIWSTOP is $1C7". Denise.cpp:1430-1449: set on counter == hstrt, cleared on counter == hstop, the counter
+     wrapping from $1C7 to 2.
+  Core/Components/Agnus/Beam.cpp:241-250: "Every texture line starts with the HBLANK area" / "Everything left to the HBLANK area
+     belongs to the previous line": colour clocks 0..$11 are drawn at the right-hand end of the previous line's picture.
+  Core/Infrastructure/Constants.h:108-123: "According to 'Amiga Intern', DMA cycle $0F is the first and $35 the last cycles inside
+     the HBLANK area. However, these values seem to be wrong. According to the Agnus schematics, the first HBLANK cycle is $12 and
+     the last cycle is $23." (HBLANK_MIN 0x12, HBLANK_MAX 0x23 - WinUAE's table calls that same span horizontal SYNC.)
+Amiberry: its README says "Built on the WinUAE emulation core"; its src/drawing.cpp (master, HEAD 3cddf430f0fd3949927a5c330ae717358fb503d7
+  on 2026-12-03) carries the same lines (denise_hbstrt_lores 0x0f, denise_hbstop_lores 0x5d, the hcounter comment, the hstop
+  compare). Which Amiberry version made his screenshots is not known.
+Agreement with his screenshots (findings.txt section 2): they show lores ~92 .. ~466-470 and the frame ending at 464.3.
+  WinUAE's hardwired blanking gives 93 .. 469, and the frame's end is the data's end, 113 + 22 x 16 = 465. Both edges of
+  Amiberry's picture are WinUAE's OCS Denise blanking, not a setting of its own invention [inferred; four numbers match].
+Where the three sources differ: the exact blanking edges. AHRM: colour clocks $0F..$35 (lores 30..107 after the wrap).
+  WinUAE: Denise lores 15..93. vAmiga: colour clocks $12..$23. The earliest blanking start of the three is 7.5 colour clocks
+  after the wrap (window coordinate 469). All three leave 454..465 unblanked; by WinUAE's figure the margin is 4 lores.
+  The two emulators are not independent of each other (both draw on the same community measurements), so they count as one
+  hypothesis-grade witness, not two.
+
+======================================================================
+4. CONCLUSION AND WHAT IT IMPLIES
+======================================================================
+Answer to findings.txt's "Open point": its hypothesis ("on a real Denise the horizontal counter wraps at the line end, so a
+  window with HSTOP 465 is truncated by the line"; R0550: "which the line end truncates at lores 454") is NOT supported. The
+  counter's wrap is not the picture's edge; blanking is, and the AHRM puts it later. den_window's sentence "the positions that
+  exist are the line's" (am_denise.c:1491-1494) is a convention of the model, not a statement of the manual.
+Classification: (b). Two things are missing, and both are needed before he sees the letter's right stroke:
+  1. MACHINE (and the Frozen Reference): the window gate after the wrap. On the evidence the periods 0..(2 x (HSTOP - 454) - 1)
+     of the next row must carry the playfield while the window has not been closed. Open design points, none decided here:
+     flip-flop versus interval (a flip-flop also changes what HSTOP > 455 and HSTART < 2 do everywhere, and the first line of a
+     window); which vertical state gates those colour clocks (they belong to Agnus line v+1, and on the window's last line Agnus
+     has already closed it; the emulators let the shifter run out); sprites and collisions in those periods (CLXDAT is a
+     machine observable, so this is not picture-only). This changes machine output, so it is measured against the Frozen
+     Reference and needs a Reference correction (there are eight precedents; the latest tag is frozen-reference-r0565) and new
+     goldens for State of the Art.
+  2. PRESENTATION: a rectangle whose right edge passes period 907 must take its last columns from the NEXT row's periods 0..N
+     (22 periods reach HSTOP 465; today's rectangle already reaches 6 periods past the wrap and blacks them). The sink draws
+     row by row from one row (am_fb_rpi4.c:963-970), so this is the "crosses the line wrap" reason of ADR-0058's Alternative D,
+     now with a sourced direction: those columns exist, on the following row.
+  Either alone shows nothing new: (2) alone would show COLOR00 where Amiberry shows the stroke.
+Architectural weight: this is not a narrow fix. It touches Denise's window rule (ADR-0037 D3 step 4, ADR-0054 D3), the Frozen
+  Reference, the row's meaning at the presentation boundary (ADR-0058), and possibly collisions (ADR-0039). Recommendation: a
+  release of its own with Gate 0 research and a Gate 2 architecture review; not an inline change to the visible-area option.
+What would settle the one unsourced step (1.3 (iv)), in order of strength:
+  a. A real OCS PAL A500 on a display that can show the right-hand overscan (or a capture device), running a test: DIWSTRT $xx71,
+     DIWSTOP $xxD1, DDFSTRT $30, DDFSTOP $D8, a bitplane with a distinct pattern in each of the last word's 16 pixels. If pixels
+     6..16 of that word are seen, the window is open past 454. A second line with DIWSTOP $xxC7 (455) and $xxC8 (456) separates
+     "HSTOP above 455 never closes" from "closes at the wrap".
+  b. Failing a machine: his decision to adopt the emulators' agreeing behaviour as a recorded hypothesis, as was done for
+     ADR-0026 A2/A3 (am_chipset.c:4400-4406: "Base: ... the WinUAE/vAmiga hypothesis"), with the residual named.
+  A photograph of State of the Art on a real A500 would also do for (a) if the right frame is visibly as thick as the left
+  (the demo's window is symmetric about the standard one: 113 = 129 - 16, 465 = 449 + 16).
+What I did not do: run anything; open Amiberry's version history; check NTSC long lines (228 colour clocks) or ECS; examine
+  Copper colour writes in colour clocks 0..14 (on the hardware they colour the right-hand end of the picture line that is
+  finishing; in Aminds they are already in the next row's first periods, so item 2 of section 4 covers them).
