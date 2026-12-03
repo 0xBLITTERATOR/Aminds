@@ -12,6 +12,8 @@
 
 > **Amendment A2 (R0525) RATIFIED by Francesco 2026-10-04** ("ratifico A2", revision 2; decisions "1. posticipato a Components on Cores, 2. accetto per ora, 3. prestito, 4. ok includi correzione") — see the end of this document.
 
+> **Amendment A3 (R0578) RATIFIED by Francesco 2026-12-03** ("a: ratifico (Recommended)", draft 4; `releases/R0578_USB_Two_Players/docs/gate2/risposte.md`; placed 2026-12-03 at R0578's Gate 3) - the input port's recovery gains a player-2 stage and a third remembered device; see the end of this document.
+
 ## Context
 
 Seven facts fix this ADR's shape (R0520 Gate 0,
@@ -873,6 +875,7 @@ It returns true with `*out` filled with the next event of the host half's public
 1. **The queue.** At the first call the number `n` of queued events (`count`) is fixed. Then, `n` times: the element at `head` is copied to `*out`, `head` is advanced and `count` decremented, and true is returned — each element is taken and the head advanced **before the call returns**, i.e. before the caller dispatches it (D3: "takes an element and advances the head before it calls out"). The first call is made after step 1 of D3 (the tick and the hook) and before any dispatch.
 2. **The end of the queue.** On the call after the `n`-th event: if `recovering` is clear the publication is exhausted (false). Otherwise `recovering` is cleared **here, before the first recovery event is returned** (so a push from a callback during the recovery finds the queue reopened, and one during the queue's events finds it as closed as it was, as today: `am_input_port.c:256-257`).
 3. **The recovery, in D4's order**, each remembered item cleared before its event is returned (`:253-255`, `:261`, `:272`, `:277`): a BREAK for every `down` bit in ascending code order 0..127 (the bit cleared first); a pointing BTN of 0; a pointing SW of 0; each remembered DEV_STATUS, device 0 then device 1 (`dev_pending[d]` cleared, its argument `dev_pending[d] - 1`); then RESET if `reset_pending` (cleared).
+   > **[Amended by ADR-0068 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A3.1, A3.2; SPEC TP-6.1, TP-6.2; A3 Amends row "A1.D4 (the recovery's order and the remembered devices)": the draft's "A1.D4" names this recovery, item 3 above) Under AM_CORES_USB_PAD2 `dev_pending` has THREE entries, indexed by the CLASS of the DEV_STATUS (`am_input_dev_class`: 0 pointing, 1 player 1's switch, 2 player 2's), the last refused one of each kept; the recovery is a BTN of 0, a SW of 0, a SW of 0x40 (player 2's word), each remembered DEV_STATUS in the class order 2, 1, 0 (a remembered 0x0B before a remembered mouse attach, which must come last: A3.2), then RESET. Without AM_CORES_USB_PAD2 (and on the RP2040 path), as written. The text above is not removed.
 4. **Exhausted:** false, and every later call false, changing nothing.
 
 The boundary becomes: step 1 (tick, hook), `while (port_take) dispatch`, step 4 (/KBRST), in that order, with the dispatch the **one** path the queue's events and the recovery's events both take: a KEY event through `port_key`, a RESET through `port_reset`, a POINTING event through `port_pointing` — the same three functions as today (`:240`, `:243`, `:246`; the recovery at `:264`, `:267-268`, `:273`, `:278`). So the observer (`port_key`, `:178-180`) and the record sink (`port_record`, `:155-166`) see one path, called in the same sequence.
@@ -1178,3 +1181,28 @@ Francesco ratified A2 ("ratifico A2") and decided its four questions in these wo
 4. **R-0069-M2's fix is folded into R0525** ("4. ok includi correzione"). This is the explicit approval ADR-0069 Decision 2 requires (`0069:526-530`). The fix is the exporter's disk host half (A2.D7), the same component and rule this release audits; the row R-0069-M2 closes at R0525's freeze.
 
 Ratifying the amendment also ratified the changed meaning of the hash image's `[BM] insert_us` (it now spans the insert and the mirror's seeding copy): not visible to the guest, to the card's final content or to the Oracle. **No behavioural difference from today's code remains** (A2's "What does not change").
+
+## Amendment A3 (R0578; RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)", draft 4; the draft is releases/R0578_USB_Two_Players/docs/gate1/adr_0068_a3_draft.txt, placed at Gate 3) - the input port's recovery gains a player-2 stage and a third remembered device; the bridge's gap clear gains the same word
+
+Status: RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)", releases/R0578_USB_Two_Players/docs/gate2/risposte.md; the question releases/R0578_USB_Two_Players/docs/gate2/domanda_ratifica.md); placed 2026-12-03 at R0578's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5). The text ratified is draft 4, placed from releases/R0578_USB_Two_Players/docs/gate1/adr_0068_a3_draft.txt, unchanged below this status; its paths docs/..., specs/... and tests/... are the release folder's (releases/R0578_USB_Two_Players/); the dated notes of its AMENDS / ANNOTATES rows are applied inline, in the project's form. The draft's own status line read: "PROPOSED, draft 4 (2026-12-03; Gate 2's narrow re-read applied: docs/gate2/revision4_record.txt), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt); before it draft 2 (docs/gate2/revision2_record.txt). Drafted against ADR-0068 D1-D5 with A1 (R0524: the input port's two halves and their one hand-off) and A2 (R0525), as on main 5af848a1; letter A3 follows A2. SPEC = specs/usb_two_players.txt rev 4 (TP-6.1-6.4, TP-6.8). Companion: ADR-0034 A3."
+
+Texts only. Model in force: Sonnet 5.5.
+
+### A3 Decision
+
+A3.1 REMEMBERED DEVICES (amends A1.D4's "each remembered DEV_STATUS (device 0, then 1)"): under AM_CORES_USB_PAD2 dev_pending has THREE entries, indexed by the class of the DEV_STATUS: 0 pointing, 1 player 1's switch, 2 player 2's switch (class = (arg & 2) == 0 ? 0 : ((arg & 8) != 0 ? 2 : 1)); the last refused one of each class is kept; the recovery
+     scans 2, 1, 0 (A3.2). Without the macro: [2] and the index (arg >> 1) & 1, R0577's text.
+
+A3.2 THE RECOVERY'S ORDER (amends A1.D4): BTN 0, SW 0, SW 0x40 (player 2's word, TAKE_SW2 between TAKE_SW and TAKE_DEV), each remembered DEV_STATUS in the class order 2, 1, 0 (G2-8; rev 1 scanned 0, 1, 2), then the RESET if one was refused.
+     WHY 2 BEFORE 0 (CORRECTED at draft 3, R2-1): where the model saw the mouse's 0x00 before the port closed, the recovered 0x01 is an EDGE (SPEC TP-5.4) and must come AFTER a remembered 0x0B, or the 0x0B would own the port from the mouse: class 2 first applies the mouse's attach LAST. It is safe because 0x0B is sent only with no mouse mounted, so a remembered 0x0B is never NEWER than a remembered mouse attach 0x01: a 0x0B newer than a 0x01 needs the mouse's 0x00 between them, and the class-0 entry keeps the LAST refused DEV_STATUS (then 0x00, a pointing detach that leaves p2 as it is). THE ORDER DOES NOT BY ITSELF MAKE THE MOUSE WIN IN EVERY CASE: where the model never saw the 0x00 the recovered 0x01 is not an edge and a remembered 0x0B owns the port until core 3's deferred 0x0A (bounded: the flush resends it; p2_on is then UNKNOWN with the flag set, never 1, SPEC I-MOUSE); where the recovered 0x01 is an edge arriving after core 3's decision, core 3's UNKNOWN mark at the mouse's mount makes the mouse's later unplug resend 0x0B (ADR-0093 A3.4, SPEC TP-6.2, row 25b). T-PORT: "0x0B refused, then 0x01 refused: delivered 0x0B, 0x01" (mutant M37). The queue, its capacity, the closing rule, the cursor's single-hand-off property and the host/machine split of members ([host] members only) are unchanged;
+     dev_pending stays a [host] member.
+
+A3.3 THE BRIDGE'S GAP CLEAR (annotates the bridge's text in ADR-0034 A1.2(12), not ADR-0068): clear_pointing emits BTN 0, SW 0, SW 0x40 under the macro; "the gap rule is family-independent" is unchanged.
+
+A3.4 THE RECORD IS UNCHANGED (annotates A1/ADR-0070 D3): the port records the same kinds; a player-2 SW is an AM_INREC_JOY record whose b has bit 6, a DEV_STATUS an AM_INREC_PAD_STATUS record whose b has bit 3 (SPEC TP-6.3); the player number travels in the events. The record's validator and formatter need no edit.
+
+A3.5 IDENTITY: every image without AM_CORES_USB_PAD2 is byte-identical (SPEC TP-3.5); the default-library tests that pin dev_pending[2] (R0520's test_input_port.c:298, R0524's test_input_halves.c:172, :324) are not edited; this release's own tests cover the macro-on layout (T-PORT).
+
+AMENDS / ANNOTATES (dated notes at Gate 3): ADR-0068 A1.D4 (the recovery's order and the remembered devices); the comment of am_input_port.h:114. Not amended: D1-D5, A2, the observer, the record sink's order.
+
+QUESTIONS FOR FRANCESCO: none.
