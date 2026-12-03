@@ -200,7 +200,7 @@ D3 - The memory map, probe image only (PROPOSED)
    checks take 0xFE000000 as the peripheral window (tests/den_worker_scan.py:35, tests/flip_worker_scan.py, citing
    mmu.h). Smallest Correct Change (Manifest §6.5): one block in the probe image. The pre-existing fact that
    0xFC00_0000..0xFDFF_FFFF is mapped Normal in every image is recorded as register row R-MMU-LOWPERI, not fixed here.
-   > [Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.] (ADR-0090 A6.8; SPEC 18 row 10; his R0577 D4, "a: la lascio registrata com'è (Recommended)") P6 does not move MMU_DEVICE_BASE and does not edit mmu.c: no MMU change; R-MMU-LOWPERI stays registered as recorded. The text above is not removed.
+   > [Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02; IMPLEMENTED and FROZEN 2026-12-02 (R0577).] (ADR-0090 A6.8; SPEC 18 row 10; his R0577 D4, "a: la lascio registrata com'è (Recommended)") P6 does not move MMU_DEVICE_BASE and does not edit mmu.c: no MMU change; R-MMU-LOWPERI stays registered as recorded. The text above is not removed.
 4. R-SMP-MAPCOUPLE re-checked (ADR-0074 D4.5): the spin line 0xC0 stays in g_level1[0], a Normal Write-Back Inner
    Shareable block; g_level1[64] (the fault test's 0x10_0000_0000) stays invalid (M2 writes entry 24); VA_BITS stays 39;
    TCR_VALUE's cacheable Inner Shareable walks are unchanged; the tables are built before mmu_enable and never modified;
@@ -655,7 +655,7 @@ REGISTER
 > (Recommended)", both); placed 2026-11-24.] (ADR-0090 A1.7 I-1) R-USBP-RCRESET is inherited by R0568's B1:
 > usb_boot_run accesses no root-complex offset other than 0x9210 until a SW_INIT_1 read after S1's release write shows
 > bit 1 = 0 (R0568 spec 6.1 B1-B4, revision 5). The row stays open; owner P3.
-> [Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.] (ADR-0090 A6.8; SPEC 18 row 10; his R0577 D4 a) R-MMU-LOWPERI: P6 (R0577) uses no peripheral below 0xFE000000 and does not edit mmu.c; the row stays registered (his D4 a), its owner now the first release that uses another peripheral below 0xFE000000. The table is not changed.
+> [Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02; IMPLEMENTED and FROZEN 2026-12-02 (R0577).] (ADR-0090 A6.8; SPEC 18 row 10; his R0577 D4 a) R-MMU-LOWPERI: P6 (R0577) uses no peripheral below 0xFE000000 and does not edit mmu.c; the row stays registered (his D4 a), its owner now the first release that uses another peripheral below 0xFE000000. The table is not changed.
 
 
 QUESTIONS FOR FRANCESCO (in docs/gate1/ratifica.md, in Italian)

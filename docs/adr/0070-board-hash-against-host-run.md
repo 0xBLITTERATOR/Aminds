@@ -75,7 +75,7 @@ With `AMINDS_BOARD_HASH=ON` (image name `r0522-hash`; the banner carries `board-
 - the attach goes between the two calls that `guest.c:785-788` evaluates in one `if` expression, which Gate 3 splits;
 - with the option OFF, none of this is compiled; the port's sink field and its NULL test are compiled into every image (a cost below measurement) and, NULL, change nothing; the bench images' behaviour is unchanged.
 
-> **[Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (ADR-0090 A6.8, A6.2, A6.6 (E); SPEC 18 row 8) The hash image may carry the virtual wire as its input source: the board-hash image built with the native USB host and its three dependent options (no flip core, ADR-0090 A6.2) takes the guest's input from core 3's wire, not UART0; its capture may carry `[USBH]` lines, which the capture parser ignores (it reads only the banner, `[BM]`, `[BI]`, `[BK]`, `[BH]`, `[BF]`, `[XD]`). The text above is not removed.
+> **[Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02; IMPLEMENTED and FROZEN 2026-12-02 (R0577).]** (ADR-0090 A6.8, A6.2, A6.6 (E); SPEC 18 row 8) The hash image may carry the virtual wire as its input source: the board-hash image built with the native USB host and its three dependent options (no flip core, ADR-0090 A6.2) takes the guest's input from core 3's wire, not UART0; its capture may carry `[USBH]` lines, which the capture parser ignores (it reads only the banner, `[BM]`, `[BI]`, `[BK]`, `[BH]`, `[BF]`, `[XD]`). The text above is not removed.
 
 ### D3 — The port's record sink: the events the models received
 
@@ -98,7 +98,7 @@ The sink is added to ADR-0068 D3's list of callbacks that must not call `am_mach
 the kind codes, the publication fold, the `[BI]` formatter and the `[BH]` fold.
 The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a static assertion, and the exporter's `rx_pub_fold` is replaced by the unit's fold, byte for byte the same; no frozen test pins the fold's layout (it is R0521's Gate 3 rendering R2), so this release's T7 does. The board and the tools link the same unit. **The formatter's domain** is what the bridge and the recovery produce: key MAKE/BREAK (codes 0x00–0x7F), RESET, STATUS 0 or 1; pointing DX/DY (−128..127), BTN, SW, DEV_STATUS; a record outside it (which no current producer emits) is printed as `[BI] <key> unsupported` and makes the tool report the capture damaged.
 
-> **[Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02.]** (ADR-0090 A6.8, A6.6 (B); SPEC 18 row 8) With the wire as the input source the record is still after the bridge: kbd_input_poll's wire body calls am_input_bridge_byte where the UART body does, and the record sink fires after the bridge, as this decision says. The text above is not removed.
+> **[Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02; IMPLEMENTED and FROZEN 2026-12-02 (R0577).]** (ADR-0090 A6.8, A6.6 (B); SPEC 18 row 8) With the wire as the input source the record is still after the bridge: kbd_input_poll's wire body calls am_input_bridge_byte where the UART body does, and the record sink fires after the bridge, as this decision says. The text above is not removed.
 
 ### D4 — What the board prints
 
