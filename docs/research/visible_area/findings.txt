@@ -113,7 +113,7 @@ The shipped image changes by design (the images are not byte-identical to R0577'
   (b) Horizontal to the State of the Art window and the line end, lores 113..454: 682 columns; lines as (a): about 682 x 566.
   (c) Maximum the hardware can show, 368 lores wide (centred on 289: lores ~105..473; the manual does not say the centre, so this is a design choice) and 283 lines: 736 x 566 or
       ~698 x 568 if limited to the line end. Capricorn's panel (97) would still be cut by 8.
-  (d) Everything the machine emits, periods 0..907 x lines 29..311: 908 x 566 (= 3.4 times the pixels of today's? no: +53 % columns, +10.5 % rows ~ +70 % bytes).
+  (d) Everything the machine emits, periods 0..907 x lines 29..311: 908 x 566 (+35 % columns, +10.5 % rows: about +49 % bytes over 672 x 512).
       Shows blanking-like regions that no real set showed; not recommended without a source.
   (e) A user switch (a line in the SD card configuration like External Drives': "overscan=normal|wide") and the F12 menu; default stays today's rectangle; the wider
       one is opt-in. No decision about the tube is forced, and the default images stay as they are. Costs a second geometry path in the sink (the standard fallback already exists:
