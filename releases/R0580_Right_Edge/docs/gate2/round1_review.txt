@@ -1,0 +1,270 @@
+R0580 "Right Edge" - GATE 2 ARCHITECTURE REVIEW, ROUND 1 (BLIND) of specs/right_edge.txt (revision 2), the ADR drafts (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, the ADR-0039 and
+ADR-0066 annotations), the hypothesis register row, the sitting plan and the Gate 0/1 records
+=================================================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), invoked as gate-architecture-review per Gate 0's rule-13 escalation (Release Document section 5). Settings read, not assumed: the
+worktree's .claude/settings.json carries only "permissions"; ~/.claude/settings.json carries modelSettings claude-opus-5-5 effortLevel "high". The Machine Timing design-phase
+override does not apply (closed 2026-08-24). No fallback observed. Date 2026-12-04. Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0, head 548b1c42.
+Read-only review: nothing edited but this file; nothing committed; no build; the board not touched; no sitting simulated. I wrote nothing in this release before this file.
+
+RECOMMENDED VERDICT: FAIL (round 1).
+The core of the release is sound and well made: Denise's counter derived from (hpos, q), the flip-flop as Denise-owned state carried by the replay on core 1, the vertical latch
+taken at the line's last colour clock, the quiet run in closed form with the per-period loop as its test oracle, the two trees changed by one patch, rows kept as Agnus lines,
+the coupling with R0579 reduced to one named constant. Scanline determinism, the barrier, the record queue and v2.2's one cross-core wait are untouched (section 3).
+What fails is ONE fidelity statement that the record does not make and the evidence contradicts (B1): the specification adopts the emulators' flip-flop WITHOUT the BPL1DAT gate
+both emulators pair it with, and for every line on which the flip-flop is held across the wrap (HSTOP 456..511) that combination opens the LEFT border for sprites and
+collisions - a behaviour that neither witness of the adopted hypothesis shows, that today's machine does not show, that falls inside R0579's presented area (lores 93 on), and
+that the specification neither states, grades, measures beyond State of the Art, nor puts to Francesco. His D3 adopted "la spiegazione degli emulatori"; this is not it.
+Two MAJOR findings (the rule-L attribution rule R0579 handed over is missing from the sitting; the Release Document, which outranks the specification, still states the
+frame-mixed $0F mechanism) and fourteen MINOR findings must be discharged in the documents. This is a recommendation; the approval is Francesco's (Manifest, Human and AI
+Collaboration; Roadmap section 3).
+
+Read for this review (in place): CLAUDE.md; Manifest v2.2 2.3.1, 2.3.2, 4.4, 4.5, 6.3, 6.4, 7.2, 7.3, 7.5, 11.1, 14.2-14.4, 15.6, 16.2-16.3, 17.3, 17.8; SIMD_PATHS_MILESTONE_STATE.md
+(the R0578-R0580 paragraph, R-ENGPROF-STALE, R-WINDOW-COUPLING, R-PA-TUBE, the re-homed rows); docs/guides/CONCURRENT_RELEASE_PROTOCOL.md (rules 4, 11-14); the whole release folder
+(R0580_Right_Edge.md; docs/gate0/research.txt, dependency_and_options.txt, evidence/oracle_feasibility.txt, evidence/probe_counters.txt; specs/right_edge.txt rev. 2; docs/gate1/
+adr_0037_a3.txt, adr_0038_a1.txt, adr_0039_annotation.txt, adr_0054_a2.txt, adr_0066_annotation.txt, hypothesis_register_row.txt, sitting_plan.txt, open_questions.txt,
+gate1_record.txt, revision2_record.txt, evidence/boundary_measurements.txt); R0579 (r0579-gate0-wt, head b088b482 plus its uncommitted revision-4 working copy, read only):
+docs/gate0/risposte.md and domanda.md (D3's full text), docs/gate2/risposte.md, round2_review.txt (MA-1, m-6, m-7), handoff_to_r0580.txt, specs/visible_area.txt (0.1-0.2, VA-1.2,
+VA-10.5, U-PHASE); ADR-0037 D3 (the reset paragraph :350-372), ADR-0038 D3/C-DS1 (:148, :581), ADR-0039 (:355-367, :555-566); the precedents' 2.3.1 readings (ADR-0037 A1.7
+:1181-1183; A2.7 :1343-1346); reference/README.md's procedure through the seven guard scripts (releases/R05{31,49,51,56,57,63,65}_*/tests/host/check_reference_correction_*.sh)
+and tests/check_reference_frozen.sh; the code: src/machine/am_denise.c (den_window :1480-1505, den_tick's rotation and step 4 :1587-1717, the quiescence re-derivations
+:1717-1780, den_quiet_run :1907-1990 (function at :1958), am_denise_reset :2112-2144, den_apply_entry, den_replay_range, am_denise_replay :2165-2340, process_reset_only :2361), include/aminds/
+am_denise.h (both layouts, the static asserts, am_den_vertical_open), src/machine/am_cores.c (the worker), src/machine/am_machine.c:1529 (the hash exclusion),
+src/machine/am_chipset.c:118-140 (CC-24), reference/src/machine/am_chipset.c (den_window :9425-9445, den_tick :9530-9600, den_quiet_run :9880-9905, the sprite match :8470-8490),
+reference/include/aminds/am_chipset.h (the tail :2975-3030), tools/refexport (AMROWS1, AMBAR2); the emulator sources at Gate 0's pinned commits, read in the session scratchpad
+(hypothesis grade, never a code donor): WinUAE ab7baa3a drawing.cpp (sha256 50581936...), vAmiga 6691bdd8 Denise.cpp (1dba0c73...), DeniseRegs.cpp, PixelEngine.cpp (991dfb9c...).
+
+
+======================================================================
+1. WHAT IS GENUINELY NEW
+======================================================================
+
+1.1 Denise state that crosses the row boundary and changes the MEANING of the display window: den_hdiw (a set/clear flip-flop) replaces an interval that was a pure function
+    of the registers and p; den_vlast/den_vprev carry line v's vertical state into row v+1's first periods. Before R0580 the window was stateless per period (ADR-0037 D3 step 4;
+    ADR-0054 D3 built its "cannot degenerate" argument on that). In both trees.
+1.2 A second horizontal coordinate for Denise, c, which differs from p at exactly hpos 0 (c = 454/455 against p = 0/1), shared by the window and the sprite comparator.
+1.3 The ninth Frozen Reference correction, the first that rests on emulator evidence ALONE (no hardware observation at all; R0551 had 35 photographs, R0556's main case one).
+1.4 A machine constant whose value is defined by a presentation release's ratified text (AM_DEN_PICTURE_END_P from R0579's BLANK_START_PERIOD), coupled by a check.
+Not new: the record queue, the barrier, the record contents (DIWSTRT/DIWSTOP were already Denise inputs, am_den_input_select), the serializer, rows as Agnus lines.
+
+
+======================================================================
+2. THE PRIORITY ORDER (Manifest 7.3 v2.x; scanline determinism above it, 4.4)
+======================================================================
+
+- Scanline determinism (constraint): HELD. The three bytes are written and read only by the replay, which runs records strictly in serial order on one core at a time
+  (am_cores.c worker: serial replayed_serial + 1 only; am_bus.c:1574 the single-core path); they are a pure function of the record stream from reset; RESET_INSTR and
+  RESET_MACHINE entries reach them through am_denise_reset in both paths (am_denise.c:2172-2178, :2361). No new wait, no new cross-core read, the bus process never reads them
+  (grep: am_den_vertical_open's only other caller is Agnus's fetch gate, am_chipset.c:4377; nothing on core 0 computes the window). The CLXDAT read-time wait is keyed on
+  (serial, hpos, phase) and requires every earlier record replayed, so collision bits that now depend on den_hdiw from earlier records are still complete at the read.
+- 1 Historical Fidelity: positive for the right tail (the adopted hypothesis), but NEGATIVE AND UNEXAMINED for the left border of held-open lines (B1): the rule as written does
+  something no witness does.
+- 2 Architectural Correctness: state in its owner (Denise's private image, core 1), one spelling of the vertical rule kept, rows unchanged, two trees by one patch. The coupling
+  with R0579 is explicit but takes the two-spellings-plus-check form where the project's precedent is one spelling (m-12).
+- 3 Performance: core 1 only; two equalities, a select and a byte store per period; the quiet run stays O(1) by requirement (RE-7.2, correct and important). Rule L is a real
+  risk on Spooky Town and the sitting measures it, but the attribution rule is missing (MA-1).
+- 4 Maintainability: amendments where assertions live, enumerated (RE-10.2); the guard-script list is incomplete in what must change (m-2).
+- 5 Reproducibility: as determinism; the decomposition builds (RE-11.5) and the explanation duty (RE-11.4) are good.
+
+
+======================================================================
+3. BOUNDARIES IN FORCE (which are touched, and how)
+======================================================================
+
+- Layer Responsibility (14.2): machine-only (Denise) plus the Reference; the HAL and presentation untouched in code. Held.
+- No Leakage (14.3): the machine does not include the HAL constant; the coupling is a test-side check (1.5 (c)). Held (but see m-12 on the direction of the single spelling).
+- HAL boundaries (14.4): none crossed.
+- State Ownership (15.6): the three bytes are Denise's own state, written only by the replay, reset by am_denise_reset; in the AM_CORES layout they sit in the private image
+  (core 1's; core 0 only at init, an S field, or behind a drain, am_denise.h:114-115); outside the barrier hash by the whole-process exclusion (am_machine.c:1529). Held.
+  Reference: appended last in am_chipset_t (the R0551/R0563 rule, am_chipset.h:2982-2992). Held.
+- Component Isolation (16.2): Agnus, Copper, CIAs, Paula, the bus process unchanged; CC-24 not fired (correct: no slot is modelled). Held.
+- No Hidden Coupling (16.3): two couplings are created or fired and both are named: AM_DEN_PICTURE_END_P against R0579's BLANK_START_PERIOD (RE-3.3, T-COUPLE,
+  R-DIW-PICEND-COUPLING), and the row-origin contract R0579 relies on (a row's first periods are the previous CRT line's end), which R0580 is the first to exercise. The latter
+  is cited under a stale register name (m-10).
+
+
+======================================================================
+4. DOES THIS NEED A NEW ADR? (Manifest 7.5)
+======================================================================
+
+No new ADR, and that is the right conclusion: the window, its reset state and the step-4 compare are ADR-0037 D3's decisions; the sprite axis is ADR-0038 D3's; the quiet run's
+window test is ADR-0054 D3's; amending each where it is owned is the project's precedent for a Reference-correcting change to an owned decision (R0551 = ADR-0037 A1; R0556 =
+ADR-0037 A2 / ADR-0026 A2). A new ADR would create a second owner of the window. The resolution of B1, whichever it is, also belongs in ADR-0037 A3 (and, if a gate is
+adopted for sprites, in ADR-0038 A1 and the ADR-0039 annotation).
+
+
+======================================================================
+5. FINDINGS
+======================================================================
+
+----------------------------------------------------------------------
+B1 (BLOCKING). A held-open flip-flop opens the LEFT border for sprites and collisions; both witnesses of the adopted hypothesis close it with a BPL1DAT gate; the specification
+   neither states the consequence nor grades, measures or decides it.
+----------------------------------------------------------------------
+The mechanism, from the specification's own rule (right_edge.txt:31-41). For HSTOP 456..511 the flip-flop never clears (RE-2.3 (b), :175-176), so on every following window line
+den_hdiw = 1 from the line's first period and in_window = vert && 1: the WHOLE line is in window, including p in [AM_DEN_PICTURE_END_P, HSTART) - the left border. HSTART becomes
+irrelevant on such lines. In that region the machine then: (i) draws any sprite pixel (ADR-0038's merge rule admits it: in window); (ii) registers sprite-playfield and
+sprite-sprite collisions there (C-CX1: "where the window is open"); (iii) shows bitplane data from its first load even left of HSTART. Today's interval hides all three.
+What the witnesses do [emu, hypothesis grade, the same grade as the adopted hypothesis, at Gate 0's pinned commits]:
+ - WinUAE: a pixel is window only if "denise_hdiw && bpl1dat_trigger" (drawing.cpp:7243); hstart_new() (called at horizontal blanking start) clears bpl1dat_trigger AND sets
+   sprites_hidden2 = 3 (drawing.cpp:3751-3760); only the first BPL1DAT write of the line clears the sprite-hiding bit (bpl1dat_enable_sprites, :3811-3821); sprites are drawn only
+   "if (!sprites_hidden)" (:7302).
+ - vAmiga: "The display window needs both a set flipflop and a BPL1DAT write to open; everything before the first write is border no matter what DIWSTRT says"
+   (Denise.cpp:1448-1454, bBuffer = hf && i >= bplDatBegin); sprites are lifted over the border only from spriteClipBegin, which only a BPL1DAT write sets (DeniseRegs.cpp:434,
+   reset per line Denise.cpp:1691; PixelEngine.cpp:545-567); collisions skip border pixels (Denise.cpp:1543).
+ So in BOTH, a flip-flop held across the wrap does NOT expose the left border: (iii) agrees with them (data from the first BPL1DAT shows), (i) and (ii) do not. The tail of
+ the last window line (the thing R0580 exists to show) is shown by the SAME gate in the witnesses (it persists until blanking start, which is exactly the role RE-3's latch plays).
+What the record says instead:
+ - Gate 0 rejected the gate for a reason that covers only standard windows: it "would ... change what every line shows between HSTART and its first BPL1DAT (colour COLOR00 in
+   both, so only sprites and collisions would differ)" (research.txt:260-262; dependency_and_options.txt:63; specs U-D :553; ADR-0037 A3.5 (c) adr_0037_a3.txt:73-74). On a held
+   line the region is not [HSTART, first BPL1DAT) but [picture end, first BPL1DAT) - the whole visible left border. The held-open case was not analysed.
+ - The measured "2,068 sprite periods newly visible at row periods 34..59" (research.txt:277-278; specs RE-4.3, 1.7 (2)) are THIS mechanism, not the tail: periods 34..59 are
+   hpos 8..14, c = p = 17..29, line v+1's OWN sprites positioned in its left blanking band, exposed because the flip-flop is held (a sprite started at c = 454/455 covers only
+   row periods 0..33). In State of the Art they fall inside blanking, so they are invisible (correct, as 1.7 (2) says), and nothing changed at period 64 or later
+   (probe_counters.txt: vis_other_periods = 0). A title with HSTOP >= 456 and a sprite between lores 93 (R0579's blanking end, presented) and HSTART would show it on screen.
+ - The adopted text is "a: adotto la spiegazione degli emulatori come ipotesi" with "la figura continua fino allo spegnimento del segnale" (R0579 domanda.md:78-91). The
+   specification presents the flip-flop as that explanation (ADOPTED, :50) and the Reference correction's 2.3.1 reading rests on the adoption (RE-12.7, A3.7); the composed
+   behaviour in (i)-(ii) is supported by no evidence at any grade and contradicted by the only evidence admitted. That is the inverse of the 6.4 discipline the grades exist for.
+ - None of the acceptance titles exercises it (Capricorn One, Workbench 1.3, Spooky Town never hold the flip-flop: HSTOP <= 451, research.txt:344-347), so the Oracle, the goldens
+   and T-GOLD cannot see it. The only net is RE-11.3's "a difference outside row periods 0..59 returns to Francesco" for other titles Gate 3 happens to run.
+Required change (Gate 1 revision; Gate 0-style measurement allowed under Gate 1):
+ 1. State the held-open consequences explicitly in section 0 and RE-2.3: (i), (ii), (iii) above, and "HSTART has no effect on a line whose flip-flop is held"; grade each:
+    (iii) agrees with the witnesses; (i)-(ii) DIVERGE from both.
+ 2. Measure the exposure with the probe on every title the project can run (the four, Eon, R0565's games, any title in the research corpus with DIWSTOP low byte >= $C8):
+    lines with the flip-flop held at their first period, and sprite-present / collision-setting periods in [picture end, first BPL1DAT) on them; print per title.
+ 3. Decide, with alternatives (Manifest 7.5), among at least: (a) keep the rule and record the divergence as DECIDED with its own register row and trigger; (b) gate sprites and
+    collisions (only, or with the playfield) on held lines by a BPL1DAT load since the picture-end position - the witnesses' mechanism restricted to the case where today's
+    interval and the witnesses already agree everywhere else; one byte of new Denise state, cleared at AM_DEN_PICTURE_END_P, set by den_load_words; on a line whose flip-flop is
+    set by its own HSTART match the behaviour must stay today's, byte for byte (T-WIN W1 extended); (c) adopt the full BPL1DAT gate (U-D), which re-opens ADR-0037 D8 and is
+    out of this release's scope. The quiet-run closed form, T-QUIET-EQ, T-DIFF and the mutants follow the choice.
+ 4. Because this is a visible fidelity choice outside the acceptance set that changes what his adopted hypothesis means, it goes to Francesco as a question (domanda), not
+    only as a ratification line, unless Gate 1 takes (b) and shows by measurement that (b) changes no row of any measured title other than State of the Art's already-explained
+    bands - in which case it is a DECIDED rule on the ratification list, stated in plain words.
+ 5. Add to the hypothesis test (R-DIW-WRAP-HW) a band that discriminates it: DIWSTOP low byte $D1 with a sprite at a horizontal position between the blanking end and HSTART
+    (m-6).
+
+----------------------------------------------------------------------
+MA-1 (MAJOR). The rule-L attribution rule R0579 handed to R0580 is not in R0580's sitting; a Pico or F rule-L failure at t > ~55 s would be read as R0580's cost when it may
+   be the base's.
+----------------------------------------------------------------------
+Evidence. R0579 round 2 MA-1 (round2_review.txt:136-157): kernel8-r0575-shipped's (the Pico image's) t = 120 with the menu closed has never been read (its last reading t = 10,
+menu at about t = 47); a violated window after ~55 s is therefore NOT ATTRIBUTED, and one base reading (kernel8-r0575-shipped, Spooky Town >= 150 s, menu closed) precedes any
+remedy. R0579's revision 4 hands this to R0580 (handoff_to_r0580.txt items 2-3; visible_area.txt:417-423), with the R0579-ONLY ARM (kernel8-r0579-p's bytes and its
+check_cck_structure.sh verdict kept) to split R0579's reshape from R0580's. R0580 revision 2 read R0579 at 32b3d8bb, before revision 4, and has neither: row 6P
+(right_edge.txt:472) and I-P-LEAD-120 (:508) give "FAIL RULE-L-PICO", I-LEAD-120 (:497) "FAIL RULE-L"; no base reading; no comparison with the R0579-only arm; RE-L.3 does not
+say which image is the F leg's base for attribution (it will be R0579's, rule 4, whose own sitting reads windows through t = 125).
+Required change. (1) Reader rows 6 and 6P: a violated window at or after the base's last menu-closed reading reads "FAIL RULE-L[-PICO], NOT ATTRIBUTED"; I-LEAD-120 and
+I-P-LEAD-120 expect it; t = 10 violations stay attributable; a reader mutant drops the distinction. (2) The sitting plan and 9.1: after a NOT ATTRIBUTED failure, ONE base
+reading proposed to him with the failure (never pre-approved): kernel8-r0575-shipped for P, the shipped image in force for F. (3) RE-L.3 / T-ID: run check_cck_structure.sh on
+the P image against R0579's kept arm and print SAME/DIFFERS in the run sheet. (4) Re-read R0579 at its committed revision 4 (or ratified text) before the revision is closed;
+cite the handoff by file and commit.
+
+----------------------------------------------------------------------
+MA-2 (MAJOR). The Release Document outranks the specification (Manifest 11.1) and still states the frame-mixed mechanism and stale status.
+----------------------------------------------------------------------
+Evidence. R0580_Right_Edge.md:14-17 ("continues ... into the next line's colour clocks $00..$0E, before blanking at $0F") and :29-31 ("periods before colour clock $0F take the
+previous line's latched vertical state") are V-b's boundary - node004C's $0F in the model's counter (row period 60), which R0579's B1 corrected and which revision 2 keeps only as
+the FALLBACK (right_edge.txt:43-44, 1.5 (b)). :5 says "specs/right_edge.txt rev. 1"; :34 says 8,832 was "measured on the host at Gate 0" (Gate 0 measured 8,833 for V-b; 8,832 at
+B = 15 is Gate 1's probe, boundary_measurements.txt); :36 "Spooky Town: unchanged" is a probe measurement at V-a only. :7's "Section 6 below is superseded" does not cover
+sections 1, 3 and 4. An implementer following the authority order would set the constant to 30.
+Required change. Rewrite sections 1, 3 and 4 and the status line to the specification's revision (the constant named, its value conditional on A5, fallback 30), or mark each
+superseded section explicitly by number with the specification's section that replaces it. (R0579 round 2 m-2 was the same class.)
+
+----------------------------------------------------------------------
+MINOR
+----------------------------------------------------------------------
+m-1  Identity claims are labelled PROVEN where they are measured on a probe at other boundaries and predicted at B = 15. RE-11.3 (:328-330) "PROVEN IDENTICAL: golden/capricorn_one
+     and golden/workbench_13 ... Spooky Town": Capricorn One and Workbench 1.3 were measured on Gate 0's PROBE (a Reference copy with the candidate) at V0, V-a, V-b (B = 1, 30)
+     and V-a with sprites on c; Spooky Town at V-a only (probe_counters.txt); none at B = 15, none on the real code; Gate 1's limit note (boundary_measurements.txt "Limits")
+     argues from HSTOP alone, which is incomplete (B also matters on a first window line whose HSTART < B). The B = 15 prediction is strong (per period, B = 15's in_window equals
+     V-a's or V-b's, both identical) but rests on CLXDAT reads not diverging. Required: "MEASURED on the probe (B = 1, 30); PREDICTED at B = 15; PROVEN at Gate 3 on the real code
+     (RE-ID.4, T-GOLD)", and Gate 3 prints the HSTART histogram beside HSTOP's. This is the promise made to him in D3 ("Capricorn One e Workbench ... lo verifico").
+m-2  RE-12.4 (:302-307) lists only the printed count ("plus 8" -> "plus 9") and the was-lists. Several of the seven guard scripts also assert "base + patches == reference/"
+     facts that must apply the ninth patch (e.g. check_reference_correction_r0549.sh:108, r0557.sh:106 and :110, r0565.sh:87-92 and its "base + eight" equality), as R0565 did
+     ("every 'base + patches' fact applies R0565_games_corrections.patch after R0563's", r0549.sh:12-13). Required: name those facts in RE-12.4 and in the declared set.
+m-3  The 2.3.1 reading (A3.7, adr_0037_a3.txt:91-94; RE-12.7) calls itself "R0551's A1.7 and R0556's A2.7 reading". R0551 rested on 35 photographs of real A500s (ADR-0037:1183);
+     R0556's EHB case on a photograph; only R0556's HAM/DPF/collision sub-cases rested on program intent and emulators (ADR-0037:1346). R0580 has no hardware observation at all.
+     Required: say "weaker than R0551 and R0556's main case; the closest precedent is R0556's HAM/DPF/collision sub-cases", and, after B1, state that the correction introduces
+     no behaviour the witnesses lack (or name what it does introduce).
+m-4  research.txt:74-76 puts an English sentence in quotation marks as "the hypothesis he adopted ... (R0579 risposte.md, D3)": the flip-flop, the counter and "$0F" are not in his
+     answer nor in D3's text (domanda.md:78-91: "la figura continua fino allo spegnimento del segnale"). Required: an annotation that the sentence is Gate 0's paraphrase; quote
+     his text where his words are cited (also RE-3.2 "his D3 words" and A3.5 (a)).
+m-5  CLXDAT after reset ($0000, RE-5.2, C-DN15) is a consequence of the model's reset value 0 (WinUAE's; vAmiga sets the flop at every vertical sync, which would make the
+     continuous bit reappear after the first vsync), not a hardware claim: say so in RE-5.2 and the ADR-0039 annotation N2. "No title is affected" is inferred from identical rows;
+     Gate 3 should count CLXDAT reads per title (Kickstart boot included) and the values returned, old against new, so the statement is measured.
+m-6  The hypothesis test (hypothesis_register_row.txt:22-31): band 4 (HSTOP moved from 465 to 449 by the Copper at colour clock $60) does NOT discriminate - at $60 the beam is at
+     lores ~192, HSTOP 449 is ahead of it, and both the interval and the flip-flop close at 449 on that line. To test RE-2.2 the write must land behind the beam (a Copper WAIT at
+     hpos >= $E1, lores >= 450, on a line whose HSTOP was 465): the flip-flop then stays open across the wrap until the next line's 449. Add B1's left-border sprite band. Step 1's
+     "320-pixel-wide display" with DDFSTRT $30 / DDFSTOP $D8 fetches 22 words (352 pixels): fix the number.
+m-7  T-SPELL / RE-3.4 (:192, :250, :415): "fails if the literal value appears elsewhere" is unworkable for 15 (BPLCON1 masks, PF1H, comments in both trees). Scope it as R0579 had to
+     (its round 2 m-4): the constant's definition once per tree, and no bare literal in a comparison against p or c inside den_tick / den_quiet_run.
+m-8  Mutants: add (a) the q split at hpos 0 moved (454 + (q >= 1)); (b) the vertical select written on c instead of p (c < B is false at hpos 0, so the tail's first four periods
+     take the row's own state) - a plausible slip W7 kills but no RM names; (c) in T-DIFF, a RESET instruction mid-line with the flip-flop set, both trees (the RESET_INSTR path
+     calls am_denise_reset mid-replay, am_denise.c:2172-2175).
+m-9  T-QUIET-EQ (:404-409): the HSTOP grid lacks the run-edge values HSTART has (2h, 2h+1, 2(h+cnt)-1, 2(h+cnt), where >= 256); den_vprev's values are not listed. The O(1)
+     "instruction-count proxy ... a counter in a test build" needs a hook inside den_quiet_run; a structural check (no loop in den_quiet_run outside den_emit_run, in both trees)
+     is simpler and catches the regression the requirement exists for. Gate 1's open item (4) answered: as written, testable only with production-code instrumentation.
+m-10 ADR-0066 annotation N2 (adr_0066_annotation.txt:15-18) and specs section 12 (:557) cite R-WINDOW-COUPLING's trigger as "a release that changes where a published row begins
+     ... or what periods 0..tail-1 carry"; main's register row R-WINDOW-COUPLING (SIMD_PATHS_MILESTONE_STATE.md:136) is about fb_on_line's reads (ADR-0072 A1), and R0579's
+     revision 4 names the row-origin contract R-PA-ROW-ORIGIN (handoff_to_r0580.txt item 5, A5.6). Cite the row R0579 ratifies, by name.
+m-11 U-PHASE ownership: R0579 says "U-PHASE ... R0580's" (visible_area.txt:553); R0580 says "not R0580's" (right_edge.txt:79, row G). A row both releases disown has no owner.
+     Agree it with the coordinator (it is R0579's frame question; R0580's row F carries only its effect on HSTOP 454/455) and write the owner into both texts.
+m-12 The coupling's form (1.5 (c)). The blanking start is machine semantics (node004C) consumed by the platform; ADR-0058 D6.8's ratified precedent (check_display_window_spelling.sh:
+     "authored once, in include/aminds/am_chipset.h ... every consumer names the constant") puts such a fact ONCE in the machine header and has the HAL name it, which No Leakage
+     permits. Two spellings plus a check is a weaker form. Record the single-spelling alternative and why it is not taken (it would touch R0579's HAL header - a coordinator
+     item while R0579 is unratified). Also: the lores constant cannot represent an odd BLANK_START_PERIOD (R0579 notes 938 may read 940, visible_area.txt:36); T-COUPLE should
+     assert (BLANK_START_PERIOD - 908) is even, or the constant should be in periods.
+m-13 The conditional rule-L leg on F (RE-L.2-L.3, sitting row 2a): "rises beyond its dispersion" has no number and RE-L.2 mixes a host measure with R0542's K image (a board
+     method). State the host metric, the run count and the threshold before Gate 3 measures. Note in RE-L.4 that the mandatory P leg reads the same Denise on core 1 on Spooky Town.
+m-14 Reader row 5 / I-MID / I-STD re-spell the area-line rule; R0579's reader carries the corrected form (its round 2 m-5: a WIDE grant with n != 5). Reuse R0579's rows (by
+     including its reader) rather than a second spelling. Add a named injected case for the wrong constant on the H image (board hashes equal the B = 30 variant's: first
+     mismatch at field 3529), so a mis-built constant is distinguishable from a generic FAIL ORACLE; the H leg must run past field 3529.
+
+----------------------------------------------------------------------
+NOTES (no change required)
+----------------------------------------------------------------------
+n-1  The mechanism's sourced/adopted/decided/unsettled grading is otherwise accurate: the counter range and the flip-flop ADOPTED; the alignment c = p, the latch, the reset
+     value, sprites on c and the closed form DECIDED; the blanking-not-wrap boundary's TYPE sourced (node004C) and its VALUE R0579's adjudication, held conditional on A5 and
+     still U-B. Nothing else is presented as sourced that is the emulators'.
+n-2  RE-1.2's cross-check "Aminds' first refresh slot is hpos 1" should carry CC-24's caveat (am_chipset.c:128-135): the figure's fourth refresh slot at CCK -1 is unplaced, so
+     which slot carries the strobe is itself open; U-A already covers the consequence.
+n-3  Sprites at SPRxPOS 454/455 (Spooky Town, 3,472 line ends) now start at hpos 0: the window hides them, but the presence bytes (window-independent, ADR-0038 D5) change in
+     rows. Nothing outside tests consumes them (am_display_line_t.sprites; am_bus.c:2038, :2066 pass NULL) and AMROWS1 hashes colours, so "rows identical" holds; say so in RE-4.2.
+n-4  The sitting's size is minimal for what it must decide: the H Oracle on the one changed title (the R0563/R0565 precedent), his eye on the F image, the Pico leg his P a
+     requires. The failure-mode table is otherwise complete and distinguishable.
+n-5  Gate 3 on Opus stays right (new state in both trees and a Reference correction); after B1's resolution, Gate 3 must not start before the revised ADR texts are ratified.
+n-6  The Reference correction procedure (patch cut against 8aa205e5 plus the eight in order, strict apply, MANIFEST, README row, tag on the merge commit, "plus 9") matches
+     R0563/R0565, except m-2.
+
+
+======================================================================
+6. THE QUESTIONS ASKED OF THIS REVIEW, ANSWERED
+======================================================================
+ - Mechanism (c, flip-flop, HSTOP 454/455/456..511, HSTART 0/1, reset closed, the latch, B = 15 conditional on A5): correct as a rendering of the right tail; incomplete on the
+   left border (B1). B = 15 is consistent with R0579's 938 (938 - 908 = 30 periods), its conditionality and fallback are well handled (1.5 (b), (e)).
+ - Both trees: one patch, the same three statements, T-TEXT and T-DIFF; sound.
+ - Scanline determinism and the Denise queue: held (section 2); no cross-core dependency added.
+ - Quiet run: the closed form is exact if segmented at HSTART, HSTOP and B (A2.2); T-QUIET-EQ is the right oracle (m-9 for the grid and the O(1) test).
+ - CLXDAT $0000 after reset: a model consequence, not a hardware claim (m-5).
+ - Goldens: only State of the Art's changes; the other identities are measured on a probe and predicted at B = 15 (m-1).
+ - Oracle epsilon = 0 and RM-ORACLE: right; non-vacuous (HSTOP 455 occurs on 925,541 line ends). It proves the trees agree, not fidelity - which is why B1 cannot be left to it.
+ - Reference correction vs precedents: matches, except m-2 and m-3.
+ - Tests and 39 mutants: sufficient for the rule as written, plus m-8; B1's resolution needs its own.
+ - Rule L: core 1 only; check_cck_structure.sh lists no Denise function (expected SAME); the attribution rule is missing (MA-1); the trigger needs a number (m-13).
+ - The sitting: three boots, minimal (n-4); failure modes complete except MA-1's and m-14's.
+ - The hypothesis row and its test: concrete and cheap; band 4 must be fixed and B1's band added (m-6).
+ - R0579 interaction: periods 0..29 presented, black from 938; the playfield tail (0..23) inside. Sprites at 34..59 are invisible and that is correct (they lie in the blanking
+   band) - but they are line v+1's left-blanking sprites exposed by the held flip-flop, not line v's tail (B1).
+ - Beyond ratification, to Francesco: B1's decision (unless Gate 1 discharges it under item 4 of B1's required change); MA-1's consequence (a Pico or F rule-L failure after
+   ~55 s may need one base boot); and, in the ratification line, that the correction rests on emulators alone (m-3).
+
+
+======================================================================
+7. GATE 2 VERDICT (a recommendation for Francesco's approval)
+======================================================================
+ - BLOCKING: B1 (the held-open flip-flop opens the left border for sprites and collisions, against both witnesses; unstated, unmeasured beyond State of the Art, undecided).
+ - MAJOR: MA-1 (R0579's rule-L attribution rule and R0579-only arm not carried into the sitting); MA-2 (the Release Document states the frame-mixed $0F mechanism and stale figures
+   above the specification).
+ - MINOR: m-1 .. m-14. NOTES: n-1 .. n-6.
+ RECOMMENDED VERDICT: FAIL (round 1). Gate 1 revises (B1 with its measurement and, unless B1 item 4's exception applies, a question to Francesco; MA-1 after re-reading R0579's
+ revision 4; MA-2; the minors), then a blind round 2. The rest of the design should not move.
