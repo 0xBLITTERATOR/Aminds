@@ -1,0 +1,10 @@
+# R0579 — la domanda per il congelamento
+
+Questa è la versione finale del 2026-12-04. È la bozza `domanda_congela.txt` corretta con il controllo indipendente `question_check_congela.txt`. Il controllo ha trovato 20 affermazioni: 17 vere, 0 false, 0 senza fonte e 2 imprecise; in più, 5 omissioni. Tutte le correzioni sono applicate: il testo qui sotto è quello corretto del controllo, parola per parola.
+
+**Domanda ("Congela R0579"):** "R0579 (il quadro piu' largo): congelo e unisco a main? La seduta sulla scheda e' PASSA: il firmware ha concesso 784 colonne con 5 buffer; la regola L tiene in 35 finestre su 35 fino a t=175 (la peggiore -3,2 ms a t=10, il limite e' -5 ms); nessun guasto; le tue nove risposte come servono. Hai gia' accettato: il ratio sotto 100 sulle tre righe dei cambi disco (87, 84, 86), la lista delle funzioni, e la correzione dei lettori dopo la cattura (un riavvio nei 100 campi vuoti prima di 'inserted': PASSA; un riavvio solo prima del caricamento resta INVALIDO). Un solo caso nuovo: Capricorn One ha fermato la macchina 0,95 s, piu' dei 0,71-0,82 s di ADR-0086 (lo spiega il ratio 84). Al congelamento: l'immagine di serie diventa kernel8-r0579-shipped; il ritorno indietro e' kernel8-r0578-shipped, poi r0577, poi r0575 e r0572 (queste due con il Pico collegato); l'immagine del Pico resta r0575, col quadro di prima, e la rifa' R0580. Il registro chiude la meta' orizzontale di D6.2 e apre R-PA-PICO-LAG fino a R0580; check_cck_structure.sh non cambia base. Il tratto destro delle lettere di State of the Art e' di R0580. Main ha un commit in piu' (solo stato): l'unione e' pulita."
+
+**Opzioni:**
+
+- **a: "Congela e unisci (Recommended)":** "Unisco main, verifica completa sulla copia pulita della testa unita, ricostruisco l'immagine dalla testa unita e la confronto byte per byte con kernel8-r0579-f (se differisce mi fermo), consegno kernel8-r0579-shipped, aggiorno stato e registro. Poi parte R0580."
+- **b: "Non ancora":** "R0579 resta sul suo ramo; l'immagine di serie resta kernel8-r0578-shipped; R0580 aspetta."
