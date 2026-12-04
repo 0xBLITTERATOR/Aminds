@@ -75,6 +75,11 @@ when a display window's HSTOP lies past the 454 lores positions of a PAL line, u
 end keeps it open across the wrap, so the picture continues into colour clocks $00..$0E after the wrap, before blanking
 at $0F"? And what does that change: which goldens, the Oracle, the scanline machine, the presentation R0579 builds, the
 ADRs, the cost?
+[ANNOTATION, Gate 2 round 1 answer (revision 3, finding m-4), 2026-12-04: the quoted English sentence above is GATE 0'S PARAPHRASE of
+the emulators' mechanism, not his words and not D3's text. The flip-flop, the counter and "$0F" are in neither. D3's text (R0579
+docs/gate0/domanda.md:82 at 3442fe2b) says "la figura continua fino allo spegnimento del segnale"; his answer (risposte.md:18) is
+verbatim "a: adotto come ipotesi (Recommended)". Where his words are cited, the specification quotes those two (RE-3.2, ADR-0037
+A3.5 (a)). The paraphrase's "$0F" is also the frame reading R0579's B1 corrected (specs/right_edge.txt section 1).]
 
 
 ======================================================================

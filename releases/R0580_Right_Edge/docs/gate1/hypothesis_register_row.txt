@@ -1,4 +1,4 @@
-R0580 - THE HYPOTHESIS REGISTER ROW: R-DIW-WRAP-HW, and the real-A500 test that reopens it  [Gate 1, revision 1]
+R0580 - THE HYPOTHESIS REGISTER ROW: R-DIW-WRAP-HW, and the real-A500 test that reopens it  [Gate 1, revision 1; revision 3 after Gate 2 round 1: m-6 and B1]
 ==================================================================================================================
 
 The row (for SIMD Paths' register at the freeze, and for the Reference's residual register by reference; the form of R0551's and R0556's hypothesis rows):
@@ -15,18 +15,31 @@ Which pieces of R0580 each outcome reopens (the table is part of the row):
 | HSTOP 456+ closes at some later position, not never | the counter's range (2..455) |
 | the picture ends earlier or later than AM_DEN_PICTURE_END_P | C-DN14's value (with R-PA-TUBE; R0579's blanking edge) |
 | a sprite at SPRxPOS 454/455 does not start, or starts elsewhere | ADR-0038 A1 / C-DS1 |
+| (band 5, REVISION 3) a sprite between the left blanking end and HSTART, on a line after a held-open line and before the line's first BPL1DAT, SHOWS | RE-2.6 (the gate on held lines): the emulators' gate is contradicted there; the left border of held lines opens as option (i) of Gate 2 B1 |
+| (band 6, REVISION 3) a sprite between HSTART and the first BPL1DAT on an ORDINARY line (window opened by its own HSTART) does NOT show | R-DIW-BPL1DAT (U-D): the gate holds on every line, as both emulators say; ADR-0037 D3's ordinary window would be corrected (a release of its own) |
+| (band 4d, REVISION 3) on a held line the first fetched word shows from its load, LEFT of HSTART | his option b of domanda_b1.txt (if he chose b); option a stands |
+| (band 4d, REVISION 3) on a held line the picture starts at HSTART, the data loaded before it hidden | his option a of domanda_b1.txt (if he chose a; both emulators contradicted there); option b stands |
 | the post-wrap band's colour is not the colour the Copper wrote at $02 | R0579's C-PA2 and the Copper-to-picture phase (U-PHASE), not R0580's rule |
 
 THE TEST (concrete; to be built only when Francesco reaches an A500 - a friend, a shop, a club; he said on 2026-10-01 and 2026-10-31 that he has none; this row does not ask him to find one):
 
  1. A diskette of OUR OWN: a boot block with 68000 code we write (no Kickstart bytes, no commercial bytes; the Kickstart in the machine boots the block as any diskette). The code takes over the
-    machine, sets one bitplane, a hires-off 320-pixel-wide display, DDFSTRT $30, DDFSTOP $D8 (the data runs to the wrap), DIWSTRT $xx71 (HSTART $71 = 113, the left of the picture), and draws
+    machine, sets one bitplane, a lores display of 22 fetched words = 352 pixels (DDFSTRT $30, DDFSTOP $D8: ($D8 - $30) / 8 + 1 = 22; REVISION 3, m-6: revision 1 said "320-pixel-wide"; the data runs to the wrap), DIWSTRT $xx71 (HSTART $71 = 113, the left of the picture), and draws
     five horizontal bands of 40 lines, each with a different DIWSTOP low byte: $C1 (449: today's rule, the control), $C7 (455), $C8 (456), $D1 (465), $FF (511). The bitplane data in every band is a RULER:
     the last fetched word and its neighbours alternate 16 one-pixel steps of different heights (a staircase), so that the photograph shows exactly which lores columns beyond 454 exist.
  2. One more band with a sprite at SPRxPOS horizontal 450, 452, 454, 455 (four sprites, different colours, 8 lines high), so the photograph shows which of them appear after the wrap.
  3. One more band whose Copper writes COLOR00 at colour clock $02 of the line (a distinct colour), to show where the post-wrap region sits relative to the picture (R0579's U-PHASE).
- 4. A last band with DIWSTOP changed by the Copper mid-line (HSTOP moved from 465 to 449 at colour clock $60), to show that the window closes at the next line's match rather than at the moment of
-    the write (RE-2.2).
+ 4. A band with DIWSTOP changed by the Copper BEHIND THE BEAM: on a line whose HSTOP is 465, a Copper WAIT to colour clock $E1 or later (lores >= 450, past position 449) then a MOVE of
+    DIWSTOP's low byte to $C1 (HSTOP 449). The flip-flop is still set (465 never matched) and 449 is already behind the beam, so the window stays open across the wrap and closes at the NEXT
+    line's 449 (RE-2.2). REVISION 3 (m-6): revision 1 moved it at colour clock $60 (lores ~192), AHEAD of 449: interval and flip-flop then both close at 449 on that line, so the band did not
+    discriminate.
+ 4b. (REVISION 3, B1) The left border of a held line: DIWSTOP $D1 (465, held across the wrap), DDFSTRT moved late so that the first BPL1DAT of the line falls RIGHT of HSTART, and a sprite at a
+    horizontal position between the left blanking end (lores 93, R0579) and HSTART ($71 = 113): e.g. SPRxPOS horizontal 100 (band 5 of the outcome table). Today's interval hides it; option (i)
+    shows it; the emulators' gate (R0580 revision 3) hides it.
+ 4c. (REVISION 3, B1) The same sprite on an ORDINARY window (DIWSTOP $C1, HSTART $71) placed between HSTART and the line's first BPL1DAT (band 6): R0580 shows it (ADR-0037 D3), both emulators hide it.
+ 4d. (REVISION 3, B1, his question domanda_b1.txt) The left edge of a held line's DATA: DIWSTOP $D1, DDFSTRT moved EARLY so that the line's first BPL1DAT falls 8 to 16 lores LEFT of HSTART, the
+    ruler pattern in the first fetched word. Both emulators (and his option a) show the ruler from the load; his option b (and today's interval) start it at HSTART. The photograph decides
+    which; whichever he chose is reopened by it.
  5. The diskette is written from the PC (a drive and a tool, or a Gotek with the .adf) - the same route as his earlier diskettes - and booted on the real machine. The monitor must show the right
     overscan (a CRT or a TV in full-width mode) or a capture device; one photograph of each band, straight, TV still, as for the Capricorn One and State of the Art photographs of 2026-12-03.
  6. The photographs are read BY THE PROCEDURE of those photographs: the session measures bands and records only numbers and the files' sha256; no pixel and no photograph is committed. The admitted

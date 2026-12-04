@@ -1,4 +1,4 @@
-ADR-0038 AMENDMENT A1 (R0580) - the sprite comparator reads Denise's counter c: D3's single lores beam axis, made explicit at the line's wrap  [DRAFT, Gate 1, revision 1]
+ADR-0038 AMENDMENT A1 (R0580) - the sprite comparator reads Denise's counter c: D3's single lores beam axis, made explicit at the line's wrap  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1]
 =======================================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. ADR-0038 has no earlier amendment; this is its first. Applied at Gate 3's first step,
@@ -20,6 +20,10 @@ A1.2 Why  [DECIDED, by D3's own ratified text; cross-checks]
   period is in window (merge rule). Measured on the host at Gate 0, with sprites on c against on p: NO change in any row of the four titles (Workbench 1.3 has 38,413 matches at horizontal 0/1 today,
   all of null sprites; Spooky Town arms a channel at 454/455 on 3,472 line ends; State of the Art's sprite pixels newly visible are in row periods 34..59, 2,068-2,110 periods, from the window
   change, not from this match).
+  REVISION 3 (Gate 2 round 1, B1): the State of the Art sprites at row periods 34..59 were NOT the tail of line v: they are line v+1's OWN sprites, positioned in its left blanking band (hpos
+  8..14, c = p = 17..29), exposed because the flip-flop was held across the wrap (a sprite started at c = 454/455 covers only row periods 0..33). Under ADR-0037 A3's gate (D-A3.9) they stay
+  out of window, as today: measured on the probe (docs/gate2/evidence/b1_measurements.txt), State of the Art's band M (row periods 30..185) is identical to today's in all 12,800 fields under the
+  gate, where without it 3 fields differed. The sprite axis itself (this amendment) is unaffected by the gate: the match reads c whatever the window says; the merge rule decides visibility.
 
 A1.3 The decision
   D-A1.1: in both trees, the match reads c. Machine: src/machine/am_denise.c:544-547; Frozen Reference: reference/src/machine/am_chipset.c:8479-8482 (the one patch of the ninth correction).
@@ -36,7 +40,8 @@ A1.5 Frame dependency (R0579 B1; specs section 1)
   The sprite axis shares the counter's alignment c = p (ADR-0037 A3, UNSETTLED U-A). If the hardware's counter followed the Copper's frame of node004C rather than the model's (15 lores apart,
   R0579 research section 11), a sprite at 454/455 would start up to 15 lores later in row v+1; sprites inside 2..453 are unaffected (their axis is the window's, as D3 ratified). The picture-end
   boundary (AM_DEN_PICTURE_END_P) reaches sprites only in the row after a window's last line (State of the Art: row 0, fields 3529, 9450, 9451 between B = 15 and B = 30). Reopened by the
-  real-A500 test of R-DIW-WRAP-HW (a sprite band at SPRxPOS 450..455).
+  real-A500 test of R-DIW-WRAP-HW (a sprite band at SPRxPOS 450..455). REVISION 3: those three fields were measured WITHOUT the gate; with it the B = 15 / B = 30 difference is re-measured by
+  Gate 3's decomposition builds (specs RE-11.5), not assumed.
 
 A1.6 Acceptance and tests
   T-WIN W8 (specs 7.1): armed channels at SPRxPOS horizontal 0, 1, 2, 454, 455; mutant RM20 (the match on p) killed. Existing: tests/machine/test_denise_sprites.c amended in place (its "WIDE OPEN"

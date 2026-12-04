@@ -1,0 +1,117 @@
+R0580 "Right Edge" - REVISION 3 RECORD (Gate 2 round 1 answered: specs/right_edge.txt revision 2 -> 3; ADR drafts; sitting plan; Release Document), 2026-12-04
+================================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5). Settings read, not assumed: the worktree's .claude/settings.json holds only "permissions"; ~/.claude/settings.json holds modelSettings
+claude-opus-5-5, effortLevel "high". A Gate 1 revision is Sonnet by CONCURRENT_RELEASE_PROTOCOL rule 13: running it on Opus 5.5 is a RULE 14 DEVIATION, recorded here (the
+coordinator dispatched the revision on the model in force; no fallback observed).
+Base: branch r0580-gate0 at 548b1c42 (revision 2) plus 07b742ec (the reviewer's file, committed as is). R0579 read only, at its RATIFIED text (branch r0579-gate0, commit 8cc8bc99:
+docs/gate2/risposte.md, handoff_to_r0580.txt, round2_review.txt MA-1; specs/visible_area.txt revision 4; docs/gate0/domanda.md and risposte.md at 3442fe2b). Nothing under src/,
+include/, reference/, tests/, tools/, golden/ or docs/adr/ is touched; the probes were scratch copies of reference/ under /home/francesco/aminds-build/r0580-g2r1 (never committed as code;
+their record is docs/gate2/tools/gate_probe.py.txt, run_b1.sh.txt, cmp_b1.py.txt); no verify was run; the timing lock was not taken; /home/francesco/projects/Aminds and the other
+worktrees were not touched. Edits to existing files were exact-once string replacements (the Edit tool, or a short scratchpad script asserting one occurrence); no test script and no
+.py.txt record was edited by sed.
+
+THE VERDICT ON B1: NOT DISCHARGED BY GATE 1 ALONE. B1's exception (round1_review.txt:140-142, "unless Gate 1 takes (b) and shows by measurement that (b) changes no row of any measured
+title other than State of the Art's already-explained bands") does NOT hold for any option, so B1 goes to him as a question: docs/gate2/domanda_b1.txt. What the measurement showed
+(docs/gate2/evidence/b1_measurements.txt, 24 titles, B = 15):
+  - The reviewer's reading of the emulators holds (verified in the session's copies, lines above): both pair the flip-flop with a BPL1DAT gate cleared once per line.
+  - Option (i) (revision 2, no gate): opens the left border of every held line. Turrican shows left-border sprites in 986 presented fields (11,000 periods, all left of HSTART);
+    State of the Art changes band M (never presented) in 3 more fields than with the gate. Rejected: it shows what both emulators hide.
+  - Option (iii) (the emulators' gate on every line): changes presented pixels in ten titles beyond the held lines (sprites between HSTART and the first BPL1DAT load: dd_keys
+    and dd_joy 469 fields each, samurai 2,343, altered_beast 643, bomb_jack 332, giana 272, pegasus 11, spooky 6, pang 1, state_of_the_art 1) and F lines (not presented) in
+    workbench_13 (5,478), bubble_bobble and dd2. A much larger change, with no request of his behind it: NOT adopted (U-D, R-DIW-BPL1DAT, the ten titles named).
+  - Options (ii): the gate only where the window was held across the wrap. Three readings measured: (ii-a) the gate opened by BPL1DAT only (mode 2): on held lines whose HSTART
+    comes before the first load it closes [HSTART, load) too, one presented field in state_of_the_art (3992) and one in samurai (1300) beyond (ii-b); (ii-b) opened by the first
+    load OR the line's own HSTART match (mode 4 = option a): ordinary lines byte for byte today's; (ii-c) opened by the HSTART match only (mode 5 = option b): the left edge
+    of every line is today's.
+  - (ii-b) against (ii-c): identical on 22 of 24 titles, State of the Art, Capricorn One, Workbench 1.3 and Spooky Town included; they differ only in Toki (446 presented fields:
+    a 24-lores strip of the Corsair intro's letters left of HSTART, shown by (ii-b)) and Turrican (825: one lores sprite pixel left of HSTART on a few rows).
+  - Every option shows the right tail in State of the Art (8,828 F lines under (ii-b)/(ii-c), band T only), and also in arkanoid, tek_crapbox, turrican and toki; Eon changes one
+    lores pixel in one field under every option (the flip-flop, not the gate).
+  - The rule's test: (ii-c) is the one option that leaves every left edge as today, but it does not match the emulators on Toki and Turrican; (ii-b) matches the emulators on
+    held lines but changes Toki and Turrican presented pixels outside State of the Art's bands. Neither meets "matches the emulators AND changes nothing beyond State of the Art's
+    explained bands", so the session does not decide: domanda_b1.txt asks him, option a = (ii-b) Recommended (his D3 a, taken whole on the held lines), option b = (ii-c).
+    The spec (RE-2.6), ADR-0037 A3 D-A3.9 and ADR-0054 A2 are written for a, with b's one-line difference stated in each.
+  - Also reported to him though no option decides it: the right tail in four games besides State of the Art; Eon's one pixel.
+
+FINDINGS, old -> new (file and place; "rev2" = revision 2's text, kept in place where a REVISION 3 note supersedes it)
+
+B1 (BLOCKING)
+  The reviewer's reading of the emulators VERIFIED in the session's own copies at Gate 0's pinned commits (sha256 of drawing.cpp 50581936..., Denise.cpp 1dba0c73...): WinUAE drawing.cpp
+  :3751-3760 (hstart_new: bpl1dat_trigger = false, sprites_hidden2 = 3 unless border sprites, bit 0 cleared if denise_hdiw), :3811-3821 (bpl1dat_enable_sprites clears bit 1), :7243
+  ("if (denise_hdiw && bpl1dat_trigger)"), :7302 ("if (!sprites_hidden)"); vAmiga Denise.cpp:1448-1454 (the comment "needs both a set flipflop and a BPL1DAT write to open"; bBuffer =
+  hf && i >= bplDatBegin), :1543 (collisions skip border), :1688-1697 (spriteClipBegin and bplDatBegin reset per line), DeniseRegs.cpp:430-434 (the first BPL1DAT write sets both). One
+  addition the reviewer did not cite: WinUAE's ":3811 BPL1DAT allows sprites 1 lores pixel before bitplanes" and vAmiga's SPRITE_LATENCY/BPLDAT_LATENCY (DeniseRegs.cpp:430-434): a
+  sub-pixel offset between sprites and data at the load, NOT modelled (RE-2.6 (e), U-D).
+  1. Consequences stated and graded: specs section 0 ("THE GATE, IN WORDS"), RE-2.3 (e) new. rev2 had no statement.
+  2. Measured: docs/gate2/evidence/b1_measurements.txt (new), tools gate_probe.py.txt / run_b1.sh.txt / cmp_b1.py.txt (new). Per title: held lines, sprite periods in [B, first load)
+     on held lines (all / presented / left of HSTART), data and sprites left of HSTART after the load, collision periods in the gap; F lines and presented fields of every option
+     against today and against each other.
+  3. Decided with alternatives: ADR-0037 A3 D-A3.9 (new), C-DN16 (new), A3.5 (c) rewritten into (c1)-(c5) with the measurements (rev2: "(c) The emulators' BPL1DAT gate ... Not
+     adopted (U-D)"). The specification states option a (the recommended answer); option b differs in one line (RE-2.6: the load does not set den_pgate), W13 (2) and RM43.
+     specs: section 0 (four bytes, den_pgate, the order inside a period; rev2 "three bytes"), RE-2.6 (new), RE-7.1/RE-7.3 (the gate in the quiet run), RE-8.1/RE-8.2 (four bytes),
+     T-WIN W13 (new) and W1 extended, T-QUIET-EQ's grid, T-DIFF's trace and counts, mutants RM42-RM48 (49 in all; rev2 39); 1.2 row D, 1.7 (2), RE-4.3 (the sprites at row periods
+     34..59 reinterpreted: line v+1's own left-border sprites exposed by the held flip-flop, hidden under the gate; rev2 "newly visible ... in the published ROW"); 9.4 (f) new;
+     section 11 items 1, 11 (new), 12, 13; section 12 U-D split. ADR-0038 A1.2 and A1.5 (the same reinterpretation); ADR-0039 N4 (the gate, both options); ADR-0054 A2 D-A2.2b;
+     ADR-0066 N1 (four bytes). Release Document sections 1-4, 8.
+  4. Question to Francesco: docs/gate2/domanda_b1.txt (new), because no option meets the exception (above).
+  5. Hypothesis test: hypothesis_register_row.txt bands 4b, 4c (left-border sprite; ordinary window), 4d (new: data left of HSTART on a held line, the discriminator of his answer), and
+     the outcome rows for bands 5, 6 and 4d.
+
+MA-1 (MAJOR) - R0579's rule-L attribution rule
+  (1) specs RE-L.3b (new): T_F (the base in force, R0579's, read through 125 s if its sitting passed) and T_P = 45 s (logs/r0575_c2_f_spooky.log: "[R0564] menu opened at field 2348",
+      about t = 47 s; last menu-closed window ends at t = 45 s, lead_min_us 1106; R0579's handoff said "about t = 55 s": the stricter figure from the log is used). Reader rows 6 and 6P:
+      rev2 "FAIL RULE-L" / "FAIL RULE-L-PICO" -> "... ending at t <= T: attributable; ending at t > T: NOT ATTRIBUTED". Cases I-LEAD-120 (T_F = 55 in the fixture) and I-P-LEAD-120 expect
+      NOT ATTRIBUTED; I-LEAD-120-READ, I-P-LEAD-45 and I-P-LEAD-50 (the boundary) new; reader mutants: the distinction dropped, T_F/T_P moved by one window, the R0579-arm verdict omitted.
+  (2) RE-L.3b (4) and sitting_plan.txt "SE LA REGOLA L FALLISCE": ONE base reading after a NOT ATTRIBUTED failure, proposed with it, never pre-approved (F: the shipped image in force;
+      P: kernel8-r0575-shipped).
+  (3) RE-L.3b (5) and sitting_plan.txt: check_cck_structure.sh on the P image against R0579's kept arm (kernel8-r0579-p), SAME/DIFFERS printed beside the verdict against the base; absent
+      arm at Gate 3: a stop returned to the coordinator.
+  (4) R0579 re-read at its ratified text (8cc8bc99); the handoff cited by file and commit (RE-L.3b's heading).
+
+MA-2 (MAJOR) - the Release Document
+  R0580_Right_Edge.md rewritten to revision 3: status line (rev1 "specs/right_edge.txt rev. 1" -> revision 3, the round-1 verdict, the question, n-5); Trigger quotes D3's text and his
+  answer (m-4); section 1 (rev1 "$00..$0E, before blanking at $0F" -> AM_DEN_PICTURE_END_P = 15, row period 30, from R0579's ratified 938; $0F named as the corrected frame reading);
+  section 2 (the gate in, U-D on ordinary windows out); section 3 (rev1 "periods before colour clock $0F take the previous line's latched vertical state" -> the constant, the gate,
+  four bytes); section 4 (each figure labelled MEASURED (where, on what) / PREDICTED / PROVEN at Gate 3; rev1 "8,832 ... measured on the host at Gate 0" corrected: 8,832 was Gate 1's
+  probe without the gate, Gate 0 measured 8,833 at V-b); sections 6-8 replaced by the specification's (rev1 section 6 "to be written at Gate 1").
+
+MINOR
+  m-1  specs RE-11.3: rev2 "PROVEN IDENTICAL" -> "MEASURED on a probe ... PROVEN only at Gate 3"; the HSTART histogram beside HSTOP's (Gate 3). Revision 3 adds the measurement at B = 15
+       on every runnable title (b1_measurements.txt).
+  m-2  specs RE-12.4: the "base + patches == reference/" facts named per guard script (r0549.sh:108, r0557.sh:106 and :110, r0565.sh:87-92 and its base-plus-eight equality, and the
+       others), each amended to apply the ninth patch after R0565's.
+  m-3  ADR-0037 A3.7: rev2 "The reading is R0551's A1.7 and R0556's A2.7" -> weaker than R0551 (35 photographs) and R0556's main case; closest precedent R0556's HAM/DPF/collision
+       sub-cases; no hardware observation; what the correction introduces that the witnesses lack, per option. Ratification list item 12.
+  m-4  docs/gate0/research.txt:74-76 annotated (the quoted sentence is Gate 0's paraphrase); specs RE-3.2 quotes D3's text (domanda.md:82) and his answer (risposte.md:18); ADR-0037 A3.5 (a)
+       likewise; the Release Document's Trigger likewise.
+  m-5  specs RE-5.2 and ADR-0039 annotation: $0000 is the model's reset value's consequence (WinUAE's; vAmiga's vsync set, "???"), not a hardware claim; Gate 3 counts CLXDAT reads and
+       values per title, old against new. C-DN15's text says so.
+  m-6  hypothesis_register_row.txt band 4: rev1 Copper write at colour clock $60 -> a WAIT to $E1 or later then the MOVE (behind the beam); step 1: rev1 "320-pixel-wide" -> 22 fetched
+       words = 352 pixels; bands 4b, 4c, 4d added (B1).
+  m-7  specs RE-3.4: rev2 "fails if the literal value appears elsewhere" -> one definition per tree and no bare literal compared against p, c or the run's position in den_tick step 4 or
+       den_quiet_run.
+  m-8  specs section 7: RM39 (q split at hpos 0), RM40 (vertical select on c), RM41 (RESET mid-line, T-DIFF's new RESET program).
+  m-9  specs 7.2 and ADR-0054 A2: HSTOP grid with the run-edge values, den_vprev and den_pgate in {0, 1}, runs straddling B; the O(1) check made structural (no loop in den_quiet_run
+       outside den_emit_run, both trees); Gate 1's open item (4) answered.
+  m-10 specs section 12 and ADR-0066 N2, ADR-0037 A3.9: rev2 "R-WINDOW-COUPLING's trigger" -> R-PA-ROW-ORIGIN (ADR-0058 A5.6, ratified; adr_0058_a5.txt:247-249 at 8cc8bc99), FIRED by
+       R0580; R-WINDOW-COUPLING is fb_on_line's row and is not extended.
+  m-11 specs 1.2 row G and section 12: rev2 "not R0580's" -> CARRIED by R0580 (R0579's ratified visible_area.txt names R0580 as owner), R-DIW-WRAP-HW band 3 its test; ADR-0037 A3.9.
+       The coordinator copies the owner into the state file at the freeze.
+  m-12 specs 1.5 (c): the single-spelling alternative (ADR-0058 D6.8's precedent) recorded and not taken (it would change R0579's ratified VA-1.1, not R0580's to make); T-COUPLE also
+       asserts (BLANK_START_PERIOD - 908) is even.
+  m-13 specs RE-L.2b: the host metric (callgrind Ir of the Denise replay, Spooky Town and State of the Art fields 0..3,000), the run count (two, equal) and the threshold: a zero-dispersion
+       metric of a change that adds work rises by construction, so the F leg is MANDATORY (rev2 conditional); RE-L.4 notes the P leg reads the same Denise on core 1. Sitting plan row 2a.
+  m-14 specs 9.1 row 5: the reader IMPORTS R0579's grant rows (read_s1.py 4, 4d, 4b, 4c) instead of re-spelling them; case I-ORACLE-B30 (cause WRONG PICTURE-END CONSTANT); the H leg runs
+       past field 3529 (sitting plan row 1).
+
+NOTES
+  n-1  no change (the grading is otherwise accurate; the gate's grading is added in section 0 and D-A3.9).
+  n-2  specs RE-1.2: the cross-check carries CC-24's caveat.
+  n-3  specs RE-4.2: Spooky Town's channels at 454/455 change the presence bytes, which nothing outside tests consumes; rows identical for every compared quantity.
+  n-4  no change (the sitting stays three boots; the gate adds no boot under either answer, 9.4 (f)).
+  n-5  specs Status line and Release Document status: Gate 3 does not start before the REVISED ADR texts are ratified (and, for D-A3.9, his answer to domanda_b1.txt).
+  n-6  no change (m-2 discharged above).
+
+WHAT REVISION 3 DID NOT CHANGE (the reviewer: "The rest of the design should not move"): the counter c, the flip-flop's equalities, the vertical carry and its latch, AM_DEN_PICTURE_END_P = 15
+(now unconditional: R0579's A5 ratified), sprites on c, rows as Agnus lines, the quiet run's closed form requirement, the Reference correction procedure, the sitting's three boots.

@@ -1,4 +1,4 @@
-ADR-0039 ANNOTATION (R0580) - C-CX1's window is ADR-0037 A3's; the Consequence "CLXDAT $0001 after reset" becomes $0000  [DRAFT, Gate 1, revision 1]
+ADR-0039 ANNOTATION (R0580) - C-CX1's window is ADR-0037 A3's; the Consequence "CLXDAT $0001 after reset" becomes $0000  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-5]
 =================================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. An ANNOTATION, not an amendment: no decision of ADR-0039 is re-decided, the text
@@ -20,12 +20,19 @@ N2 The reset fact (the Consequence and the header's "the unprogrammed-CLXDAT = $
    whose hypothesis is ADOPTED.] The pinned tests are amended where they live: tests/machine/test_denise_collisions.c and test_denise_quiescence.c (and, read, test_sprite_dma.c at the "$00E
    returns $0001 against $098's" case, expected unchanged, Gate 3 sorts it). No title is affected: Gate 0 measured no title whose CLXDAT read depends on the bit (rows identical; the four
    titles' pictures identical).
+   REVISION 3 (m-5): $0000 is a CONSEQUENCE OF THE MODEL'S RESET VALUE (the flip-flop resets to 0, WinUAE's drawing.cpp:3611), NOT a hardware claim. vAmiga sets its flop at every
+   vertical sync (Denise.cpp:1616, marked "???" by its author), under which the continuous bit would reappear after the first vsync (U-V). "No title is affected" is MEASURED at Gate 3
+   (spec RE-5.2: CLXDAT reads per title, Kickstart's boot included, and their values, old tree against new), not inferred from identical rows.
    F-CX2's own bracket remains: a clearing read of $DFF00E followed by an in-window period sets bit 0 whatever BPU is (the window must now be open on the period read).
 
 N3 D3's accumulate-only rule and the quiet run: the in-window collision in a quiet run is applied through den_collide once per run, as before; what changes is how "in window" is computed for the run
    (ADR-0054 A2's closed form). ADR-0039's check "clxdat has exactly two writers" (check 14) is untouched: no new den_collide call site.
 
-N4 Sprite collisions in the tail: a sprite pixel newly visible in the tail (State of the Art, row periods 34..59, 2,068-2,110 periods) collides with a playfield pixel there as it would anywhere in
+N4 REVISION 3 (B1): the window C-CX1 reads now carries ADR-0037 A3's GATE (D-A3.9): on a line whose flip-flop is held across the wrap, periods before the line's first BPL1DAT load and before
+   its HSTART (under his option b of domanda_b1.txt: before its HSTART) are OUT of window, so no collision registers there (both emulators: WinUAE's sprite collisions only where sprites are not hidden, drawing.cpp:7302-7309, and its playfield
+   collisions only under "denise_hdiw && bpl1dat_trigger", :7243-7259; vAmiga skips border pixels, Denise.cpp:1543). Revision 2's text below counted the sprites at row periods 34..59 as "newly
+   visible in the tail"; they were line v+1's own left-border sprites exposed by the held flip-flop (Gate 2 round 1, B1), and under the gate they are not in window. Revision 2's N4 follows.
+   (revision 2) Sprite collisions in the tail: a sprite pixel newly visible in the tail (State of the Art, row periods 34..59, 2,068-2,110 periods) collides with a playfield pixel there as it would anywhere in
    the window (C-CX6, C-CX3). Collision bits are the replay's, read through CLXDAT's read-time wait (Manifest v2.2): the same collision keys, produced over the new window.
 
 N5 Acceptance: T-WIN W9 (a sprite-playfield overlap in the tail with the window set is registered; with it closed, not; the continuous bit after reset); mutants RM21, RM22 (specs 7.1).

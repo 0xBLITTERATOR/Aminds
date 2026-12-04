@@ -1,4 +1,4 @@
-ADR-0066 ANNOTATION (R0580) - Denise's process carries three more bytes across rows; the row contract is unchanged  [DRAFT, Gate 1, revision 1]
+ADR-0066 ANNOTATION (R0580) - Denise's process carries three (REVISION 3: four) more bytes across rows; the row contract is unchanged  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-10]
 =============================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. An ANNOTATION: ADR-0066's decisions (D2 the private image and the replay after the record
@@ -8,13 +8,15 @@ Marks: [SOURCED] | [ADOPTED] | [DECIDED].
 
 N1 D2 (Denise's process: a private image, the replay after the record closes). The private image is Denise's inputs; Denise's OWN state (the serializer, den_dl, den_hold, the sprite shifters, the
    quiescence flags) is carried across records and rows by the replay on core 1. Annotation: three bytes join that own state - den_hdiw (the horizontal window flip-flop, ADR-0037 A3), den_vlast
-   and den_vprev (the vertical carry). They are written only by the replay (core 1 in the machine, by name, never through cells D, R or A), are reset by am_denise_reset to 0, and are carried
+   and den_vprev (the vertical carry); REVISION 3 (B1): and a FOURTH, den_pgate (the picture line's gate, ADR-0037 A3 D-A3.9: cleared at the picture-end position, set by a BPL1DAT load
+   or the line's HSTART match). They are written only by the replay (core 1 in the machine, by name, never through cells D, R or A), are reset by am_denise_reset to 0, and are carried
    from record to record exactly like den_sr and den_hold. They are a pure function of the record stream from reset, so Manifest 4.4 (scanline determinism) and 17.3 (Denise one line behind,
    up to the queue's depth under v2.2) are untouched: no new wait, no new cross-core read. CLXDAT's read-time wait reads the same collision keys.
 N2 D3 (publication) and the row contract. A published row stays an AGNUS line: 908 units on PAL, stamped from the record's vpos, ADR-0069's hash over (vpos, units, colour) unchanged in definition. What
    a row CONTAINS in its first periods changes: the first periods of row v+1 now carry the end of line v's picture (Denise's counter restarts there; ADR-0037 A3 RE-1). The CONTRACT that the HAL
-   may rely on - "a published row begins at Agnus hpos 0 and its period u is the beam at hpos u/4" (R0579 Gate 2 m-6; am_denise.c:1599-1605, :1647) - is the one R0580 FIRES: R-WINDOW-COUPLING's
-   trigger ("a release that changes where a published row begins, the periods a PAL row publishes, or what periods 0..tail-1 carry") is R0580, and the meaning of a row's first periods as the
+   may rely on - "a published row begins at Agnus hpos 0 and its period u is the beam at hpos u/4" (R0579 Gate 2 m-6; am_denise.c:1599-1605, :1647) - is the one R0580 FIRES: R-PA-ROW-ORIGIN's
+   (ADR-0058 A5.6, ratified 2026-12-04 with R0579's revision 4; branch r0579-gate0 8cc8bc99, docs/gate1/adr_0058_a5.txt:247-249; REVISION 3, R0580 Gate 2 m-10: revision 2 named it R-WINDOW-COUPLING,
+   which is fb_on_line's row, ADR-0072 A1) trigger ("a release that changes where a published row begins, the periods a PAL row publishes, or what periods 0..tail-1 carry") is R0580, and the meaning of a row's first periods as the
    previous CRT line's end is inherited from R0579's A5.5 and now exercised. Nothing in ADR-0066 D3 changes.
 N3 Layout (D3.1 of ADR-0080, the cores layout): the three bytes live in Denise's private cells (the AM_CORES layout's own state before the 128-byte-aligned cells); where slack exists the cells' offsets and
    sizeof(am_denise_t) are unchanged (specs RE-8.4); T-LAYOUT prints both layouts' figures and R-ROW-ALIGN's asserts hold. The barrier hash (ADR-0069, am_machine.c:1529) excludes am_machine_t.denise:

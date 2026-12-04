@@ -1,4 +1,4 @@
-ADR-0054 AMENDMENT A2 (R0580) - the quiet run's window test: the interval overlap and its "cannot degenerate" argument are replaced by an event pair in a position range  [DRAFT, Gate 1, revision 1]
+ADR-0054 AMENDMENT A2 (R0580) - the quiet run's window test: the interval overlap and its "cannot degenerate" argument are replaced by an event pair in a position range  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-9]
 =================================================================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. A1 (the run emit as a second named emit site) stands. Applied at Gate 3's first step as an
@@ -18,6 +18,11 @@ A2.2 The decisions  [DECIDED; the semantics are ADR-0037 A3's, not a new hypothe
          position of a run): c == HSTART sets den_hdiw, c == HSTOP clears it, applied in position order (HSTART and HSTOP cannot coincide).
   D-A2.2 any_in is true iff some position of the run has vert && den_hdiw, with vert = (p < AM_DEN_PICTURE_END_P) ? den_vprev : vertical_open, the same rule as step 4. The run is split at the
          at most three points where this can change (the HSTART equality, the HSTOP equality, the picture-end position) and each of the at most four segments is constant: O(1) in cnt.
+  D-A2.2b REVISION 3 (B1, ADR-0037 A3 D-A3.9): the window also carries the gate den_pgate. Inside a run it can change only at two positions: it is CLEARED where p reaches
+         AM_DEN_PICTURE_END_P and SET at the HSTART equality; it is never set by a load inside a run (a landing bounds the run, ADR-0054 D2). any_in uses vert && den_hdiw && den_pgate.
+         The split points are therefore at most three (HSTART, HSTOP, B; the gate's clear coincides with B), so at most four constant segments: still O(1) in cnt. (Under his option b of
+         domanda_b1.txt the gate is set by the HSTART equality only; inside a run nothing changes, since no load lands inside a run.) T-QUIET-EQ's grid
+         carries den_pgate in {0, 1} and runs that straddle B (spec 7.2).
   D-A2.3 den_vlast := vertical_open at the run's end (the run lies within one line, so one value holds for its whole length).
   D-A2.4 The rest is unchanged: den_emit_run for the 4 x cnt periods (COLOR00, 0, 0), one den_collide(0, 0, 1) if any_in, no serializer, history, latch or converter state touched, the flags
          constant across the run, the flush re-testing before every clock.
@@ -27,7 +32,9 @@ A2.2 The decisions  [DECIDED; the semantics are ADR-0037 A3's, not a new hypothe
          runs that start with the flip-flop set or clear, odd HSTART, a run ending on an edge, and HSTOP 454..511 (which never fall inside a run)."
 
 A2.3 D3's single-site and single-producer invariants (checks 8, 11, 12, 17 of tests/check_denise_structure.sh)
-  den_window keeps its one spelling and its two callers (bpl_tick, den_window's own callers named by check 12 as of R0446); no new den_collide call site (check 14 untouched). Gate 3 runs the
+  den_window keeps its one spelling and its two callers (bpl_tick, den_window's own callers named by check 12 as of R0446); no new den_collide call site (check 14 untouched).
+  REVISION 3 (m-9): the O(1) requirement is checked STRUCTURALLY (tests/host/check_right_edge_text.sh: no loop in den_quiet_run outside the den_emit_run call, in either tree), not by an
+  instruction counter that would need a hook in production code. Gate 3 runs the
   structure checks and amends by name any list that names the old overlap expression. The Reference carries the same change (the patch of the ninth correction).
 
 A2.4 Alternatives (7.5)

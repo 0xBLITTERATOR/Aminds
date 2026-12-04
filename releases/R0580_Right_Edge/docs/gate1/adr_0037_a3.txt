@@ -1,4 +1,4 @@
-ADR-0037 AMENDMENT A3 (R0580) - Denise's display window is a flip-flop on Denise's own line counter: a window past the line's end stays open across the wrap  [DRAFT, Gate 1, revision 1]
+ADR-0037 AMENDMENT A3 (R0580) - Denise's display window is a flip-flop on Denise's own line counter: a window past the line's end stays open across the wrap  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-3, m-4]
 =============================================================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 (blind, Opus) and for Francesco's ratification (Manifest 6.3). Written by Sonnet 5.5 at Gate 1, 2026-12-04. Not applied to docs/adr/0037-denise-playfield.md: at
@@ -32,7 +32,7 @@ A3.2 The decisions
          hpos 0 of the next Agnus row. The alignment c = p is an inference cross-checked by vAmiga's own beam mapping and Amiberry's frame edges (Gate 0 4.1), not sourced [UNSETTLED U-A].
          A line strobe reaching Denise in the first refresh slot is SOURCED (node0042, node0060); no strobe is modelled as a bus cycle or slot (CC-24 not fired).
   D-A3.2 (flip-flop) [ADOPTED]: new Denise state den_hdiw, carried across lines. Per period, before the in-window decision: c == HSTART sets it, c == HSTOP clears it (HSTART <= 255 < 256 <= HSTOP:
-         never both). in_window = vertical && den_hdiw. Registers are read as they stand at the period (C-DN1 unchanged). A window inside 2..453 behaves exactly as the interval did.
+         never both). in_window = vertical && den_hdiw (REVISION 3: && den_pgate, D-A3.9). Registers are read as they stand at the period (C-DN1 unchanged). A window inside 2..453 behaves exactly as the interval did.
   D-A3.3 (vertical carry) [DECIDED, source for the type of boundary: node004C]: ADR-0037 D8's vertical rule stays (am_den_vertical_open, one spelling). A period of row v+1 whose lores position p is
          below AM_DEN_PICTURE_END_P takes line v's vertical state, latched at line v's last colour clock (den_vlast, copied to den_vprev at the row rotation); every other period its own
          line's. The value of AM_DEN_PICTURE_END_P is R0579's (B1, the frame of node004C's blanking sentence, adjudicated; his D1' a): REVISION 2: 15 (period 30; R0579's BLANK_START_PERIOD 938), conditional on A5's ratification; fallback 30 (period 60;
@@ -44,34 +44,63 @@ A3.2 The decisions
   D-A3.5 (not changed) : the serializer, den_hold, HAM, COLOR00 in and out of the window, the colour selection, rows as Agnus lines (908 units on PAL; ADR-0066 D3's row and ADR-0069's hash
          unchanged), the barrier hash (Denise's fields are outside it, am_machine.c:1529).
   D-A3.6 (the quiet run) : ADR-0054 A2 (a separate amendment).  D-A3.7 (sprites): ADR-0038 A1.  D-A3.8 (collisions): ADR-0039 annotation.
+  D-A3.9 (the picture line's gate) [REVISION 3, Gate 2 round 1 B1; DECIDED as the witnesses' mechanism restricted to held lines; THE OPTION IS HIS, docs/gate2/domanda_b1.txt]: new Denise
+         state den_pgate (one byte, reset 0), CLEARED at the first period of each row whose p equals AM_DEN_PICTURE_END_P (the picture line's start), SET by every BPL1DAT load
+         (den_load_words, its existing callers) and by the HSTART equality of D-A3.2; in_window = vertical && den_hdiw && den_pgate. WHY: with the flip-flop alone, a line whose
+         flip-flop is held across the wrap (HSTOP 456..511) is in window from the picture line's start, HSTART has no effect on it, and the left border opens for sprites, collisions and
+         data. Both witnesses pair the flip-flop with a BPL1DAT gate [emu, hypothesis grade, Gate 0's pinned commits: WinUAE ab7baa3a drawing.cpp:7243 ("denise_hdiw && bpl1dat_trigger"),
+         :3751-3760 (hstart_new clears the trigger and hides sprites at blanking start), :3811-3821 (the first BPL1DAT unhides them), :7302; vAmiga 6691bdd8 Denise.cpp:1448-1454 ("needs both a
+         set flipflop and a BPL1DAT write to open"), :1543 (collisions skip border pixels), DeniseRegs.cpp:430-434 (spriteClipBegin and bplDatBegin set by the first write), Denise.cpp:1688-1697
+         (both reset per line)]. The gate adopted is theirs on held lines (the left border closed until the first load) and leaves the ordinary window to D3 (HSTART also opens it, so a
+         line opened by its own HSTART match is today's interval byte for byte). Consequences, graded: on a held line data and sprites show from the first BPL1DAT load, as in both
+         witnesses, even left of HSTART [ADOPTED with the hypothesis, option a: measured to change presented pixels of Toki (plane data, 446 fields) and Turrican (sprite pixels, 825 fields), b1_measurements.txt]; left-border sprites and collisions
+         before the load stay hidden [ADOPTED, both witnesses; today's behaviour too]; [HSTART, first load) on any line stays in window [DECIDED: D3's, the witnesses' full gate is U-D].
+         HIS ANSWER DECIDES (domanda_b1.txt): option a = this text; option b = den_pgate set by the HSTART equality ONLY (the left edge of every line stays HSTART, as today; only the right
+         end changes); the rest of A3 is the same text under either.
 
 A3.3 D10, the conventions register (rows added; each with the trigger that reopens it)
   C-DN13 (new) The window is a flip-flop on Denise's counter c (2..455, restarting each line, c = p, 454/455 at hpos 0 of the next row): set at c == HSTART, cleared at c == HSTOP; HSTOP 456..511
          never closes it, HSTART 0 and 1 never open it. ADOPTED (his D3; reopened by a real-A500 capture of a window with HSTOP > $C7, R-DIW-WRAP-HW). The alignment c = p: UNSETTLED U-A, same trigger.
   C-DN14 (new) A row's periods below AM_DEN_PICTURE_END_P take the previous line's latched vertical state. DECIDED; boundary type SOURCED (node004C), value coupled to ADR-0058 A5's blanking
          start (R0579); trigger: a hardware capture of where the picture ends at the right (R-PA-TUBE's trigger) or a change of A5's blanking constant.
-  C-DN15 (new) After reset the window is closed and CLXDAT reads $0000 until a program opens one. DECIDED consequence of C-DN13; trigger: C-DN13's.
+  C-DN15 (new) After reset the window is closed and CLXDAT reads $0000 until a program opens one. DECIDED consequence of C-DN13 and of the MODEL'S reset value (WinUAE's; vAmiga sets the flop at
+         every vertical sync, Denise.cpp:1616, "???": under it the continuous bit would reappear after the first vsync), not a hardware claim (REVISION 3, m-5); trigger: C-DN13's.
+  C-DN16 (new, REVISION 3, B1) The picture line's gate (D-A3.9): cleared at AM_DEN_PICTURE_END_P, opened by the line's first BPL1DAT load or its own HSTART match (his option a; option b: HSTART
+         only). On a line held across the wrap the left border is closed until the gate opens. DECIDED (the witnesses' mechanism restricted to held lines); trigger: R-DIW-WRAP-HW's band 4b
+         (a sprite left of HSTART on a held line before the first load) and R-DIW-BPL1DAT (the witnesses' full gate on every line, U-D).
   C-DN1 annotated: registers are read as they stand at the period, so a write that moves a comparison value behind the beam does not act on the current line (it did not before, either; the
          interval now carries state, so it is stated).
 
 A3.4 What changes, and the texts amended
   1. The Reference: one patch (specs section 4), two files, tag frozen-reference-r0580; the Reference's own Denise lives in am_chipset.c (it has no am_denise.c).
   2. The machine: am_denise.c (den_window's header, den_tick's rotation and step 4, den_sprites' match, den_quiet_run, am_denise_reset); am_denise.h (three bytes in both layouts).
-  3. ADR-0037 amended in place: D1's state list (three scalars: den_hdiw, den_vlast, den_vprev), D3 step 4 (the compare), D3's "Line boundary" reset sentence, and the parenthesis "(A window may
+  3. ADR-0037 amended in place: D1's state list (REVISION 3: FOUR scalars: den_hdiw, den_vlast, den_vprev, den_pgate), D3 step 4 (the compare), D3's "Line boundary" reset sentence, and the parenthesis "(A window may
      legally extend to lores position 511 ... simply stays open to its end)" which becomes "a window past the line's end stays open across the wrap (A3)"; D10 (C-DN13..15, C-DN1 note).
   4. ADR-0038 A1, ADR-0039 annotation, ADR-0054 A2, ADR-0066 annotation (separate drafts).
   5. Tests amended in place by name (specs RE-10.2): tests/machine/test_denise_playfield.c, test_denise_sprites.c, test_denise_collisions.c, test_denise_quiescence.c (the "WIDE OPEN" fixture
      DIWSTRT $0000 -> HSTART >= 2; the reset window; CLXDAT $0001 after reset; byte goldens of Denise state; a window closed and reopened mid-line; Copper writes on the first colour clocks);
      R0551's test_scroll_delayed_load.c (and _ref); R0556's test_spooky_pictures.c (and _ref); R0557's test_sprite_ctrl_line.c (and _ref); the seven check_reference_correction_r05xx scripts.
-  6. Mutants (specs 7): 39; each killed by the test named there.
+  6. Mutants (specs 7): 49 at revision 3 (39 at revision 2); each killed by the test named there.
 
 A3.5 Alternatives considered (Manifest 7.5)
-  (a) V0, every period its own row's vertical state: simplest, but the last window line's tail is never shown; contradicts the adopted "the picture continues into $00..$0E after the wrap" for that
-      line. Measured: 8,816 F lines (against 8,832 at B = 15, 8,833 at B = 30). Rejected: Gate 0 3.1.
+  (a) V0, every period its own row's vertical state: simplest, but the last window line's tail is never shown; contradicts the adopted explanation for that line (REVISION 3, m-4: D3's text, R0579
+      docs/gate0/domanda.md:82 at 3442fe2b, "la figura continua fino allo spegnimento del segnale"; his answer, risposte.md:18, "a: adotto come ipotesi (Recommended)"; revision 2 quoted Gate 0's
+      paraphrase "the picture continues into $00..$0E after the wrap", which is neither). Measured: 8,816 F lines (against 8,832 at B = 15, 8,833 at B = 30). Rejected: Gate 0 3.1.
   (b) V-a, only colour clock 0 takes line v's state: shows 2 lores of the last line's tail and then the border; no source for the boundary. Measured: cuts the playfield tail (1,107 F lines from
       rows 0 and 308 against the picture-end rules). Rejected.
-  (c) The emulators' BPL1DAT gate (a pixel shows only after a BPL1DAT write since the last blanking): would REPLACE D8's vertical rule and change what every line shows between HSTART and its first
-      BPL1DAT (colour COLOR00 in both, so sprites and collisions only). Not adopted (U-D); register row.
+  (c) REVISION 3 (B1): the emulators' BPL1DAT gate, measured on every title the project runs (24: the three acceptance titles, Spooky Town, Eon, R0565's nineteen games; B = 15; the probe,
+      docs/gate2/evidence/b1_measurements.txt; F lines and presented fields against today):
+      (c1) NO gate (revision 2's text, option (i)): the left border of held lines opens; Turrican shows 11,000 sprite periods in the presented left border
+           (band M changes in all 993 of its changed fields, band H in 992); no witness shows it. REJECTED (Gate 2 B1). (Eon's one changed field, 3055, is the flip-flop itself under
+           every option: the Copper moves HSTOP from 414 to 449 at hpos 222 of row 213, behind a window already closed at 414; today's interval reopens it and shows one lores pixel at
+           445, the flip-flop - and both witnesses - keep it closed: D-A3.2, C-DN1's note, T-WIN W5.)
+      (c2) the gate on held lines opened by BPL1DAT only (option (ii-a)): hides a sprite today shows at p >= HSTART before the first load (State of the Art field 3992, Samurai field 1300). Not taken:
+           it changes D3's ordinary [HSTART, first load) on held lines only, a split no witness makes.
+      (c3) D-A3.9 as written (option (ii-b)): RECOMMENDED to him as a. (c4) the gate opened by HSTART only (option (ii-c)): his option b.
+      (c5) the full gate on every line (option (iii), U-D): changes presented pixels of ten of the 24 titles measured (by R0565's list names: state_of_the_art, spooky, pang, dd_keys, dd_joy, bomb_jack, altered_beast, giana, samurai, pegasus)
+           where today a sprite shows between HSTART and the line's first load; it is a change of D3's
+           ordinary window and of D8's vertical rule's meaning, out of this release's scope. Not adopted (U-D), register row R-DIW-BPL1DAT with these figures.
+      Revision 2's text of (c) ("would REPLACE D8's vertical rule ... sprites and collisions only") covered ordinary windows only; the held-open case had not been analysed (Gate 2 B1).
   (d) vAmiga's flip-flop set at every vertical sync: the emulator marks it "???" itself; Aminds' reset is all-zero. Not adopted (U-V).
   (e) Store c as a counter in Denise state: more state (a u16 carried and a hpos-0 reset) for a value that is a pure function of (hpos, q); rejected for No Hidden State (Manifest 16.3).
   (f) Re-publish rows as Denise lines, or lengthen row v past 908 periods (the slot bound is 912; the tail needs up to 48): changes every row's units, every golden of every title, ADR-0066's
@@ -90,8 +119,12 @@ A3.6 Evidence classes
 
 A3.7 The section 2.3.1 reading (the ratification line)
   The Reference changes "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth". The AHRM does not state the window's behaviour past the line's end, so today's
-  rendering is not shown wrong by it. The reading is R0551's A1.7 and R0556's A2.7: hypothesis-grade evidence admitted by his decision (here: the emulators, one witness, adopted 2026-12-04 with a
-  hardware trigger), plus the SOURCED half (the picture line ends at blanking). It is weaker than a sourced correction and is put to him as the ratification line.
+  rendering is not shown wrong by it. REVISION 3 (m-3): the reading is WEAKER than R0551's A1.7 (35 photographs of real A500s, ADR-0037:1183) and than R0556's main case (a photograph); the closest
+  precedent is R0556's HAM/DPF/collision sub-cases (program intent and emulators, ADR-0037:1346). Here: hypothesis-grade evidence alone, admitted by his decision (the emulators, one witness, adopted
+  2026-12-04 with a hardware trigger), plus the SOURCED half (the picture line ends at blanking); NO hardware observation at all. It is put to him as the ratification line in those words. After
+  B1, what the correction introduces that the witnesses lack: nothing under option a (D-A3.9): on held lines both witnesses' gate, on ordinary lines D3's existing window, whose one divergence
+  from them ([HSTART, first load), U-D) predates R0580. Under option b it introduces one: the left edge of a held line at HSTART where both witnesses start at the first load.
+  (Revision 2 said: "The reading is R0551's A1.7 and R0556's A2.7".)
 
 A3.8 Acceptance (Gate 4) and cost
   Host: README step 6 on State of the Art (8,832 of 12,800 F lines at B = 15, the value conditional on R0579's A5; 8,833 at the fallback B = 30; each changed field explained, none from period 64 on); Capricorn One, Workbench 1.3 and Spooky Town
@@ -100,5 +133,7 @@ A3.8 Acceptance (Gate 4) and cost
   requires (core 1's cost; specs section 6, 9). Cost: core 1 only, measured at Gate 3 (busy_real) and read at the sitting.
 
 A3.9 Register
-  Opened: R-DIW-WRAP-HW (U-H, U-A; the real-A500 test, docs/gate1/hypothesis_register_row.txt), R-DIW-NTSC, R-DIW-STREQU, R-DIW-BPL1DAT (U-D, U-V), R-DIW-PICEND-COUPLING. Extended: R-WINDOW-COUPLING's
-  trigger (R0579 m-6), C-CX1's trigger (U-C), R-ENGPROF-STALE (am_ep_den_class_hv reads the interval). Unchanged: R-DNHIST-REF.
+  Opened: R-DIW-WRAP-HW (U-H, U-A; the real-A500 test, docs/gate1/hypothesis_register_row.txt, with bands 4b and 4c for D-A3.9), R-DIW-NTSC, R-DIW-STREQU, R-DIW-BPL1DAT (U-D, U-V; REVISION 3:
+  the full gate's measured cost, ten titles, A3.5 (c5)), R-DIW-PICEND-COUPLING. FIRED and carried: R-PA-ROW-ORIGIN (R0579's ADR-0058 A5.6, ratified 2026-12-04: R0580 changes what periods
+  0..29 carry; REVISION 3, m-10: revision 2 named R-WINDOW-COUPLING, which is fb_on_line's row, ADR-0072 A1, not extended). Extended: C-CX1's trigger (U-C), R-ENGPROF-STALE (am_ep_den_class_hv
+  reads the interval). Carried, owner R0580: U-PHASE (R0579's research 11.3; REVISION 3, m-11). Unchanged: R-DNHIST-REF.
