@@ -1,0 +1,41 @@
+R0580 Gate 0 - probe counters as printed to stderr at exit (research.txt 6.2-6.4). Reference copy + cand_ff.py.txt.
+"ffA" = flip-flop on, V-a (PROBE_VMODE=1, PROBE_VB=1), sprites on p; "ffAS" = the same with sprites on the counter;
+"spA" = Spooky Town 18,500 fields, as ffA. Counters are over every published row / period of the run.
+  lines                       rows published
+  lines_hstop_gt_453          lines whose HSTOP at hpos 226 is > 453 (a tail past the wrap)
+  diff_in_periods             periods whose window state differs from today's interval
+  vis_tail_periods            periods at hpos < 15 newly in-window with a non-COLOR00 result
+  vis_other_periods           the same at hpos >= 15
+  spr_vis_periods             periods where a sprite pixel newly shows
+  tail_nonzero_bits_periods   periods at hpos 0..5 whose plane code is non-zero (today hidden by the border)
+  spr_hstart01_matches        sprite matches at SPRxPOS horizontal 0/1 (today; none under the counter)
+  spr_hstart454_455_armed_lineend  line ends with an armed channel at horizontal 454/455
+  quiet_runs_any_in_changed   quiet runs whose any_in differs from today's
+
+ffAS state_of_the_art: lines=4006295 lines_hstop_gt_453=3763511 diff_in_periods=77959834 vis_tail_periods=24352584 vis_other_periods=0 spr_vis_periods=2068 tail_nonzero_bits_periods=36994176 rows_vis_tail=2128957 rows_vis_other=0 spr_hstart01_matches=0 spr_hstart454_455_armed_lineend=0 quiet_runs_any_in_changed=3045934
+ffA  state_of_the_art: lines=4006295 lines_hstop_gt_453=3763511 diff_in_periods=77959834 vis_tail_periods=24352584 vis_other_periods=0 spr_vis_periods=2068 tail_nonzero_bits_periods=36994176 rows_vis_tail=2128957 rows_vis_other=0 spr_hstart01_matches=39 spr_hstart454_455_armed_lineend=0 quiet_runs_any_in_changed=3045934
+ffA  capricorn_one:    lines=3755160 lines_hstop_gt_453=0 diff_in_periods=109796 vis_tail_periods=0 vis_other_periods=0 spr_vis_periods=0 tail_nonzero_bits_periods=52 rows_vis_tail=0 rows_vis_other=0 spr_hstart01_matches=39 spr_hstart454_455_armed_lineend=0 quiet_runs_any_in_changed=27139
+ffA  workbench_13:     lines=1877895 lines_hstop_gt_453=0 diff_in_periods=109796 vis_tail_periods=0 vis_other_periods=0 spr_vis_periods=0 tail_nonzero_bits_periods=0 rows_vis_tail=0 rows_vis_other=0 spr_hstart01_matches=38413 spr_hstart454_455_armed_lineend=0 quiet_runs_any_in_changed=27139
+spA  spooky_town:      lines=5790395 lines_hstop_gt_453=0 diff_in_periods=109796 vis_tail_periods=0 vis_other_periods=0 spr_vis_periods=0 tail_nonzero_bits_periods=2866930 rows_vis_tail=0 rows_vis_other=0 spr_hstart01_matches=6304684 spr_hstart454_455_armed_lineend=3472 quiet_runs_any_in_changed=27139
+
+HSTOP at hpos 226 (lines):
+  state_of_the_art  256:33033 449:209751 455:925541 465:2837970
+  capricorn_one     256:33033 393:64316 449:3657811
+  workbench_13      256:33033 449:1844862
+  spooky_town       256:33033 417:484933 444:240357 449:4314609 451:717463
+
+Goldens under the probe (run3.sh.txt; F lines differing from golden/<title>/manifest.txt):
+  PROBE_FF=0 (sanity)   all three titles: F lines EQUAL
+  V0                    state_of_the_art 8,816 (frame hash 8,815, same_as_previous 4); capricorn_one, workbench_13 EQUAL
+  V-a                   state_of_the_art 8,832 (frame 8,825, flags 74); capricorn_one, workbench_13 EQUAL; spooky_town EQUAL (and every row)
+  V-b                   state_of_the_art 8,833 (frame 8,827, flags 95); capricorn_one, workbench_13 EQUAL
+  V-a + sprites on c    every row identical to V-a on all four titles
+  Every variant: first differing field 243; audio hash, sample count, line count identical in all 12,800 fields;
+  S lines differing 4 of 9; END differs. V-a vs V0 3,067 F lines, V-a vs V-b 1,107, all from rows 0 and 308 only.
+
+Rows (State of the Art, V-a, by vpos, hashcmp3.py.txt), rows whose band differs from today's:
+  periods 0..21    1,908,474 in rows 45..300, 188,471 in other rows
+  periods 22..31      30,436 in rows 45..300,   1,516 in other rows
+  periods 32..end        132 in rows 45..300,      36 in other rows   (sprites, periods 34..59)
+  periods 64..end          0 of 4,006,295 rows; the vpos sequence identical.
+  Rows affected: 0 and 29..312. Playfield periods 22..23: 33,402, all with PF1H = 1.

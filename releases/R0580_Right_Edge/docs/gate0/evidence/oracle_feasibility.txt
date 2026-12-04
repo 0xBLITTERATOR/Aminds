@@ -1,0 +1,12 @@
+R0580 Gate 0 - Oracle feasibility (research.txt 6.5). Host, scratch tree = git archive of f477c1a2 + cand_clean.py.txt
+(V-b in BOTH trees, without the sprite-counter piece M4). State of the Art, 12,800 fields. Verdicts as printed:
+
+# oracle frames v1: ref=out/tr_ref.sota.rows new=out/tr_new.sota.rows events=- drift=0
+SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14209827 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz)
+VERDICT PASS
+
+Corrected Reference (tree) F lines == the probe's V-b (PROBE_VB=15) F lines: yes, all 12,800.
+Corrected Reference F lines differing from golden/state_of_the_art/manifest.txt: 8833 of 12800.
+Corrected Reference END line: "END fields 12800 total dc41f5f7abc2e9ed" (a hash of the corrected run, not of the golden).
