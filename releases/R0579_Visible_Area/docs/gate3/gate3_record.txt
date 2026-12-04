@@ -1,0 +1,202 @@
+R0579 "Visible Area" - GATE 3 RECORD (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/visible_area.txt revision 4;
+docs/gate1/adr_0058_a5.txt; docs/gate1/open_questions.txt; docs/gate2/risposte.md). Model in force: Opus 5.5 (gate-new-mechanism-implementation: the escalated
+Gate 3 that Gate 0 and Gate 2 called for). Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, base d8301e3e. 2026-12-04.
+The method, the deviations (D-1 .. D-16) and the test-authoring findings (F-1 .. F-11) are in gate3_implementation_notes.txt; this file is the results.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+======================================================================
+1. COMMITS
+======================================================================
+0c43efaf  the tests first (host tests, target files, the readers) and the RED runs on the base (base_fail/INDEX.txt)
+81618997  the implementation (am_fb_rpi4.h/.c, main.c, one comment in flip_cal.c), ADR-0058 A5 placed RATIFIED with the A5.7 annotations, the amended
+          existing tests, the twenty-first declared-patch layer, CMake (ctest and verify)
+2aab7644  D-16 in both readers (+ injected cases, + mutants R14-R16b), the identity method fix (F-6, F-8) and the declared list's added entry (F-9),
+          check_interlace_gating.sh and R0564's test_dm_panel.c amended by name (F-10, F-11), the run sheet, the images record, the run outputs (docs/gate3/runs/)
+(next)    this record (gate3_record.txt); then the verify's outcome filled into section 10 in a last commit
+
+======================================================================
+2. COUNTS (each output in docs/gate3/runs/)
+======================================================================
+R0579's host tests (each runner run directly on the implementation, the host build of 81618997):
+  run_visible_area_tests.sh  T-GEOM .. T-BOOT, three builds          PASS  (test_visible_area: 92 checks per build; 148 [PASS] lines)
+  run_init_va.sh             T-INIT I1-I13                           PASS  (16 checks per build; 19 [PASS] lines)
+  run_va_panel.sh            T-PANEL                                 PASS  (27 checks per build; 54 [PASS] lines)
+  run_replica_va.sh          T-REPLICA                               PASS  (20 [PASS] lines)
+  run_hash_va.sh             T-HASH                                  PASS  (4 [PASS] lines)
+  run_det.sh                 T-DET                                   PASS  (70 checks per build; 140 [PASS] lines)
+  run_copy_va.sh             T-COPY, three titles                    PASS  (10 [PASS] lines)
+  run_grammar_va.sh          T-GRAM                                  PASS  (11 [PASS] lines)
+  check_visible_area.sh      P1-P15                                  PASS  (15 [PASS]); --selftest PASS (15)
+The readers: read_s1.py --selftest PASS; read_s1b.py --selftest PASS; inject_s1.py 87 cases and 10 grammar lines, every case as declared in BOTH readers, the
+  two agreeing to the digit (runs/inject_s1_table.txt); mutate_read_s1.sh 30 mutants, every one killed, M0 passes (runs/mutate_read_s1.txt).
+The frozen checks as rows (spec 8.6), run on the implementation:
+  check_board_hash.sh                    PASS unchanged
+  check_component_observation.sh         PASS (R17 amended at 81618997, spec 4)
+  check_flip_mbox.sh and --selftest      PASS unchanged
+  check_display_window_spelling.sh       PASS (amended at 81618997, spec 4)
+  check_interlace_gating.sh              FAILED, then AMENDED BY NAME (F-10: fb->field_parity at 4 sites, the tail's row rule), then PASS
+  mutate_window_check.sh (R0532), F's ELF   10 of 10 killed (P36-P41, P43a, P43b, P44, P45), every control as required
+  check_reference_frozen.sh              "reference/ equals commit 8aa205e5 plus 8 correction(s)" - unchanged
+The existing ctest suite: a FULL run was started on the implementation and STOPPED by me at 254 of 496 tests to free the machine (load 14-15 on 4 cores, other
+  sessions' jobs; runs/ctest_partial_stopped.txt). Of the 254: every test passed except r0567_structure, r0568_structure and smp_barrier_check (the run had started
+  before the declared-patch layer and B12's pin were in the tree; rerun alone after: PASS, PASS, PASS), smp_barrier_unit (T10/T11, the known flake under load;
+  rerun alone: PASS) and cores_wake_lat (T-WAKE-LAT, the known flake; rerun alone: PASS (both run together, alone, load about 10: 2 of 2 passed)). The rest of the suite runs in the clean-clone verify
+  (section 10).
+The spec-4 group (R0542 bf_e2e, R0546, R0550, R0564, R0572, R0575, window_copy, display_sink ...), run with ctest -R (42 tests: 38 run, 4 disabled
+  by configuration - R0546's flip_cut, flip_cells, flip_cells_mutants, off_identity): 36 passed at the first run, 2 failed:
+  - r0564_panel: a REAL failure caused by R0579 - the closed scenarios' hash at margin 16 covered the tail columns 666..671, which R0579 now writes (the MID
+    rung's six-column tail). test_dm_panel.c amended BY NAME (F-11: the hash skips columns 666..671 at margin 16, ref/ untouched); after: std 32, flip 64,
+    flip2560 64 scenarios equal, PASS (runs/r0564_panel_after_amendment.txt).
+  - r0542_bf_e2e: State of the Art's CORES schedule, "BF: 3098 lines equal, 1 not compared" (the check wants 3099 of 3100). Rerun directly: the SAME line,
+    the same title and schedule, 14 checks 1 failure (serial schedules, Capricorn One's cores schedule and run_r_reset all PASS). BOTH RUNS WERE UNDER LOAD:
+    the other session's R0578 Gate 5 verify held the timing lock throughout (load 7.6 at the 15-minute average; the rerun's rx_cores printed rcm up to
+    2,068,166 ns, twenty times the reading rule's 100,000). Read as the KNOWN HOST-TIMING FLAKE, not as R0579's: (i) the test compiles none of R0579's changed
+    sources - it builds board_hash.c, am_input_port.c, am_input_record.c and the machine library (CMakeLists.txt:3998-4001); R0579 changes am_fb_rpi4.c/.h,
+    main.c and flip_cal.c only (git diff d8301e3e 81618997 -- src); (ii) the same signature, "BF: 3098 lines equal, 1 not compared" on a cores schedule, is
+    recorded on UNCHANGED trees: R0559 (verify_record.txt: an A/B failed once in three on the unchanged tree; its Gate 3 notes: "r0542_bf_e2e (the cores run's
+    BF compared 3,098 of 3,099) ... PASS when re-run alone"), R0563 and R0564 (/home/francesco/aminds-build/r0563-g3-ctest1.log, r0564-g3-verify-resume.log).
+    Under the owner's rule (stop only if the same NON-timing cause fails twice) it does not stop the release; its decisive run is the verify's, under the
+    timing lock (section 10).
+mutate_visible_area.sh (MV1-MV36, the full set, M0 first): M0 passes every runner (VA INIT PANEL REP HASH DET PCHK); 43 killed, 2 declared equivalent, 0 survived, 0 script errors, of 46 runs (runs/mutate_visible_area.txt)
+
+======================================================================
+3. IDENTITY (VA-10.1 .. VA-10.4)
+======================================================================
+- git diff d8301e3e 81618997 -- src/machine include reference third_party golden tools/refexport tools/oracle: EMPTY (0 lines).
+- The board objects (identity_objects.sh, fresh clones built outside every work tree, -ffat-lto-objects): every object of src/machine byte-identical (13 of 13)
+  in F, P and H; every other object identical except am_fb_rpi4.o and main.o (F: 66 identical, 2 differ; P: 45 and 2; H: 65 and 2). The functions that differ,
+  printed beside the declared list (runs/identity_final.txt):
+    F and P  am_fb_rpi4.o: am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_req_width,
+             am_fb_rpi4_request_next, fb_on_line, fb_on_line_panel, gp_again, gp_cause (new)          main.o: kernel_main; 11 layout shifts (immediates only)
+    H        am_fb_rpi4.o: the same less am_fb_rpi4_request_next                                       main.o: kernel_main; 9 layout shifts
+    declared (declared_functions_r0579.txt): fb_on_line, fb_on_line_c0p, am_fb_rpi4_init, put_config_tags, am_fb_rpi4_request_next, am_fb_rpi4_margin_for_width,
+             am_fb_rpi4_req_width, am_fb_rpi4_geom_print, gp_*, fb_on_line_panel*, am_fb_rpi4_panel_attach (ADDED, F-9), efficient_on_line, lut_on_line,
+             kernel_main, fc_start
+  Verdict of the final run: "only the declared functions differ" in F, P and H. HOW IT GOT THERE (recorded, not smoothed): run 1 did not parse (F-6); run 2 read
+  16 unchanged functions as changed (objdump's placeholder targets, F-8, fixed in the method); run 3 left ONE undeclared function, am_fb_rpi4_panel_attach,
+  required by VA-7.2 (its :1158) and missing from VA-10.3's list: ADDED with a dated note and PUT TO FRANCESCO (F-9; section 9).
+  THE LIMIT (VA-10.3): object identity is not image identity (-O3 -flto); the image-level property is check_cck_structure.sh (section 4).
+- The host machine and its Oracle: the 3,200-field exports of the three titles, built from d8301e3e and from 81618997 in separate trees: CMP-EQUAL for all three - Capricorn One (sha256 of the manifest 336403c4...), State of the Art (886ec47f...), Workbench 1.3 (df655565...)
+  (runs/exports_cmp.txt).
+  oracle_cores.sh at its committed count: <ORACLE_CORES> (in the verify, section 10).
+- Every frame of seam_counts_va (the commit's machine library) compared with the golden manifests: 0 mismatches over State of the Art 9,500 fields, Capricorn One
+  12,000, Workbench 1.3 6,000 (section 7).
+
+======================================================================
+4. THE IMAGES (tests/target/r0579_images.txt; docs/gate3/images_build.txt) - PRE-REBASE
+======================================================================
+base-f reproduced kernel8-r0577-shipped.img (9fb6c822...) and base-p kernel8-r0575-shipped.img (854bb47b...) byte for byte from d8301e3e.
+r0579-f  1,136,620 B, sha256 c0ab3b65da83e9725a2739babcefa63d06cae79ada3d82986130893443a8b5d0, built twice cmp-identical, check_rpi4_boot_image.sh 43/0,
+         the literal "[R0579] presented area: " present and "[R0550] ..." absent, the shipped configure; check_cck_structure.sh strict vs base-f: PASS (SC1
+         enter_one_cck.part.0 SAME STRUCTURE, 3128 instructions, 610 branch targets; SC2 SAME STRUCTURE). NOT delivered (R0578 first).
+r0579-p  THE RP2040 IMAGE, KEPT, NOT DELIVERED, NOT BOOTED (VA-10.5): /home/francesco/aminds-build/r0579-images/build/p-1, 995,596 B, sha256
+         673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547 (ELF 15ca4e88...), built twice cmp-identical, check_rpi4_boot_image.sh 43/0;
+         check_cck_structure.sh strict vs base-p: PASS (SC1, SC2 SAME STRUCTURE).
+r0579-h  1,141,256 B, sha256 6577e8ee..., for the identity row only (VA-10.4).
+No image was written to /home/francesco/aminds-target-images.
+
+======================================================================
+5. THE MUTANTS
+======================================================================
+mutate_visible_area.sh (spec 3.1): the full set after F-2 and F-3: M0 passes; 43 KILLED; 2 DECLARED EQUIVALENT and run (MV9: the win_row != 0 test removed - the target-row guard
+  refuses row -2 by the unsigned wrap; MV9b removes both and dies; MV31: pres_cols as 640 + 2 x margin - W-a is centred, so behaviour is unchanged, and
+  check_visible_area.py P1 kills it structurally); 0 survived; 0 script errors.
+mutate_read_s1.sh: 30 of 30 killed (R1-R13 and b variants: the spec 7.5 list; R14-R16 and b variants: D-16's three ways to be wrong).
+mutate_window_check.sh (R0532): 10 of 10 (P45 the tail's form, R0579's).
+R0546's mutate_interlace_gating_r0546.sh against the amended check: PASS (ctest r0546_interlace_gating_mutants in the spec-4 group, 0.50 s)
+
+======================================================================
+6. THE INJECTIONS (the owner's rule 3) AND THE READERS ON A REAL CAPTURE
+======================================================================
+inject_s1.py: 87 cases (spec 7.5's list, D-10's row H, D-11's si, D-16's three, the floating RX), 10 grammar lines from the REAL am_fb_rpi4_geom_print; every
+case reads as declared in both readers, to the digit. Among them MA-1's "FAIL RULE-L, NOT ATTRIBUTED" (I-LEAD-120, I-LEAD-60, I-LEAD-SHORT-AND-BAD-120) and its
+boundary (I-LEAD-55 FAIL RULE-L; I-LEAD-BOTH the first window decides).
+THE DRY RUN ON R0578's REAL CAPTURE (runs/r0578_capture_dry_run.txt; the log read in place, not committed): it found D-16 (both readers read STOP RATIO on the
+swap windows, ratio 87 and 86); with D-16 both read the R0578-era grammar correctly (9 windows to the menu, none violated, as R0578's reader read them).
+
+======================================================================
+7. THE COUNTS FOR THE RUN SHEET (VA-9.2, spec 7.4 (b)) AND THE SCENES
+======================================================================
+seam_counts_va (tests/host/seam_counts_va.c; the commit's host machine in-clock; every frame hash checked against the golden manifest):
+  (A) a row 45..300 whose periods 0..29 are not all the border colour (code or sprite there): 0 in every title.
+  (B) a visible seam (row w-1's colour at period 907 != row w's at period 0):
+      State of the Art, 9,500 fields (190 s): 1,187,547 row-fields, in 6,818 fields (72 %), every row 45..300
+      State of the Art, 3,200 fields: 263,334 row-fields in 1,439 fields (first field 243), every row
+      Capricorn One, 12,000 fields (240 s, the orange scene inside): 0
+      Workbench 1.3, 6,000 fields (120 s): 0 (3,200 fields: 0)
+  So: on Capricorn One and the Workbench the right strip is the row's own border colour; on State of the Art the border colour changes from row to row and the
+  strip shows the NEXT row's colour, on every row, most of the time (spec 7.4 (b); the run sheet says it; r1 is his judgement).
+Capricorn One's orange scene: fields 11,198-11,795 of the export (R0550's register decoding, research.txt 1) = 223.6-235.5 s after the reset.
+State of the Art's title scene ("OF", the December 3 photo): FOUND by dumping the export's frames (refexport --frames, every 250, then 50, then 10 fields; frames
+  viewed on the PC, not kept): the four title words are four flashes of about 40 fields each, fading - STATE fields 1,260-1,290 (25.2 s), OF 1,330-1,360
+  (26.6-27.2 s; the frame matches his photo tv_sota_of.jpg and his Amiberry screenshot of 2026-12-03 07.55.50: grey frame, dark letters O and F, the F's right
+  part cut), THE 1,400-1,430 (28.0 s), ART 1,460-1,500 (29.2 s); then the Spaceballs dragon (1,530-1,760). The export counts from power-on with the diskette
+  in; the board counts from the reset ("MACHINE TIME REWOUND"), so the run sheet says "about 25 s, between the status lines t=25s and t=30s". The scene lasts
+  under a second: the sheet asks for a burst or a video, and no second reset if it is missed (s1 is judged on the frame's left edge, the same in every scene).
+  The readers' SOTA_STOP_S / LAST_SCENE_T = 180 s (step d's three minutes) is well past it; unchanged.
+
+======================================================================
+8. THE FLOATING UART0 RX (the coordinator's note of 2026-12-04: the Pico unplugged for good)
+======================================================================
+(1) Does any status line, counter or reader rule read UART RX such that a floating RX could give a FAIL or INVALID?  NO, for the image of this sitting:
+  - r0579-f is built with AM_CORES_USB_KBD=1 (flags.make of the F build): kbd_input_poll reads the USB wire cells only (kbd_input.c, the #ifdef
+    AM_CORES_USB_KBD branch; "no reference to uart0_getc_nb in this function"); the UART branch (#else) is not compiled.
+  - uart0.c configures the PL011 polled, every interrupt masked (IMSC = 0, uart0.c:157); an RX byte is touched only by uart0_getc_nb (uart0.c:241), and the
+    overrun counter moves only inside it (uart0.c:252). The other caller, kbd_ingest_loop (main.c:4297), is the R0422 bring-up stage, called only outside the
+    Kickstart stage (main.c:5804).
+  - In F's linked ELF there is NO symbol uart0_getc_nb, NO call to it, NO kbd_ingest_loop or smoke_on_* symbol, and NO g_uart0_rx_overruns (LTO removed the
+    never-written counter: the status line's uart_rx_overruns= prints a constant 0). In P's ELF g_uart0_rx_overruns exists (the RP2040 image reads RX).
+  - The bridge counters kbd_bad_sync / kbd_bad_frame / kbd_seq_gaps are fed, in F, from the USB wire, not from RX.
+  - Neither R0579 reader reads uart_rx_overruns, in_refused or any kbd_* counter. The inherited readers that do (R0574's read_s3b.py I5/IP4, R0577's read_s3.py
+    MOUNT-RECORD) are not this sitting's readers; their rows are not imported (the R0579 readers re-implement only rule L, the drain and the order).
+(2) The run sheet states the bench: the Pico UNPLUGGED, the log adapter on the Pi's TX and GND only, GPIO15 free; and the injected case I-RX-NOISE
+  (uart_rx_overruns=37, kbd_bad_sync=12, kbd_bad_frame=5, kbd_seq_gaps=3 on every status line) reads PASS in both readers: even counters that cannot move
+  would not move the verdict.
+(3) THE ROLLBACK IS AFFECTED: kernel8-r0575-shipped and kernel8-r0572-shipped (RP2040 images) DO read RX; with GPIO15 floating (no pull, uart0.c:134-136) noise
+  can arrive as false keys or bad frames. The run sheet's RIENTRO says: re-plug the Pico before rolling back to either. kernel8-r0577-shipped (USB) is
+  unaffected. No image behaviour was changed for this (the note's instruction).
+
+======================================================================
+9. FINDINGS THAT NEED FRANCESCO (before the sitting)
+======================================================================
+F9-1 D-16, the swap window's ratio: spec 7.1 row 3 read literally STOPs every real capture (three swaps; R0578's capture reads 87 and 86 there). The readers list,
+     and do not judge, the ratio of the window holding a card load. His acceptance, or another rule, before the sitting.
+F9-2 F-9, the identity's declared list: am_fb_rpi4_panel_attach differs (by VA-7.2's own line :1158) and was not in VA-10.3's list; VA-10.3 says one function outside
+     the list stops Gate 3. Added with a dated note; his acceptance, or a hold.
+F9-3 F-10, check_interlace_gating.sh amended (spec 4 expected it unchanged): the tail's row rule is a second read of fb->field_parity. A declared finding.
+F9-4 F-11, R0564's test_dm_panel.c amended (spec 4 did not list it): the MID rung's six-column tail (666..671) is inside the closed scenarios' hash at margin 16.
+     A declared finding, of the same kind as F9-3.
+F9-5 The SotA title scene ("OF") lasts under a second (fields 1,330-1,360): the run sheet asks for a burst or a video and no second reset; s1 is judged on the
+     frame's left edge, the same in every scene. Not a hold; his to know before step (c).
+F9-6 The rollback with the Pico unplugged (section 8 (3)): kernel8-r0575-shipped and kernel8-r0572-shipped read UART0 RX; re-plug the Pico before either.
+F9-7 r0542_bf_e2e under load (section 2): the recorded host-timing flake, twice, both runs beside R0578's verify; the verify under the lock decides it.
+
+======================================================================
+10. THE CLEAN-CLONE VERIFY (the coordinator's brief; spec 8.1 assigned it to the coordinator: D-14)
+======================================================================
+<VERIFY>
+
+======================================================================
+11. WHAT REMAINS AFTER R0578's INTEGRATION (R0578 enters main BEFORE R0579; nothing is delivered before then)
+======================================================================
+1. Rebase r0579-gate0 onto main with R0578. Read today (git diff <merge-base> r0578-gate0, head eba04871): R0578 does NOT touch am_fb_rpi4.c, am_fb_rpi4.h or
+   main.c; it DOES change six files R0579 also changes - CMakeLists.txt (+83), tests/r0542_frozen_view.py (+29: its own layer), tests/check_component_observation.sh
+   (+75), tests/check_smp_barrier.sh (B12's pin), R0567's check_usbp_structure.sh (+7) and R0568's check_usbh_structure.sh (+7). Each is merged by hand, both
+   amendments kept, every dated note kept.
+2. RE-CUT the declared patches (tests/host/recut_declared_r0579.sh against the NEW base, then --pin) and re-pin R0579_DECLARED in tests/r0542_frozen_view.py;
+   re-run r0567_structure and r0568_structure. If R0578 adds its own layer it becomes the twenty-first and R0579's the twenty-second; R0579's, the newest,
+   is still undone FIRST (the header annotation of r0542_frozen_view.py and the "AMENDED BY NAME" notes renumbered with a dated note).
+3. RE-PIN check_smp_barrier.sh B12 (tests/check_component_observation.sh's sha256): R0578 may have amended that file too; the pin is the merged file's.
+   Re-verify check_component_observation.sh as a SHARED file (both releases amend rows; R17 is R0579's).
+4. REBUILD the images on the new base (build_r0579_images.sh <new commit> <new base> <out>): base-f must equal R0578's shipped image (the base sha256 constants
+   F_SHIPPED_SHA / P_SHIPPED_SHA in the script move to R0578's if R0578 ships a new image); F, P, H twice each; check_rpi4_boot_image.sh; check_cck_structure.sh
+   strict F vs the new base-f and P vs the new base-p (a DIFFERS is cited in the run sheet before the sitting).
+5. T-ID on the new base: identity_objects.sh <new base> <new commit> --f, --p, --h; the declared list re-read (R0578's functions are in the base, not in the
+   difference).
+6. Re-run the readers' injections on the rebased tree; check the banner tokens (R0578 adds usb-pad2=on to the F banner: BANNER in inject_s1.py follows it) and
+   R0578's status-line grammar (the dry run on r0578_s5_f.log already reads it, runs/r0578_capture_dry_run.txt).
+7. The clean-clone verify again, under the timing lock, alone.
+8. The delivery (the coordinator): kernel8-r0579-f/ with its config.txt and SHA256SUMS into /home/francesco/aminds-target-images/; P stays kept, not delivered.
+9. The run sheet: the sha256 of kernel8-r0579-f.img and of config.txt, the commit, the cck verdict, the rollback line (R0578's shipped image if it changed);
+   the readers' pins (IMAGE stays r0579-f; TITLES/CHOICES unchanged unless the card changes).
+10. tests/target/r0579_images.txt updated in place (dated note) with the rebuilt bytes; the kept P build is the rebuilt one.
