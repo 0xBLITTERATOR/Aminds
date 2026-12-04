@@ -1,0 +1,261 @@
+R0579 "Visible Area" - GATE 0: DEPENDENCY AND OPTIONS ANALYSIS
+==============================================================
+Date 2026-12-04. Branch r0579-gate0 (from main 4c841948). Model in force Opus 5.5; the Gate 0 default is Sonnet: a rule 14
+deviation, recorded in research.txt's header. Companion of research.txt (cited "R n.n"). Nothing here is decided until
+Francesco answers domanda.txt and, later, ratifies the ADR texts (Manifest 6.3). [computed] marks arithmetic shown;
+[inferred] my reasoning; nothing below was measured at this Gate.
+
+Definitions used below.
+  M  = the MACHINE correction: Denise's display window continues past Agnus's line wrap until the window is closed (or
+       blanking), so the last fetched word's pixels after lores 454 are produced (R 0.1 (M), U1, U4). Changes src/machine and
+       the Frozen Reference.
+  P  = the PRESENTATION amendment (ADR-0058 A5): the presented rectangle (its width, and whether it grows in height), and the
+       rule that the columns past period 907 are taken from the NEXT published row's first periods instead of being black
+       (C-PA1 replaced). Changes src/hal/rpi4 only.
+  Neither alone shows him the missing right stroke: M alone produces the pixels in periods 0..N of the next row, which no
+  presented column reads today; P alone presents those periods, which today hold only the border colour (R 6, am_denise.c
+  :1647-1649; right_edge.txt 4).
+
+
+======================================================================
+1. ONE RELEASE OR TWO - RECOMMENDATION: TWO, P FIRST
+======================================================================
+Recommendation: TWO releases, integrated serially (CONCURRENT_RELEASE_PROTOCOL rule 4):
+  R0579 "Visible Area" = P (presentation, ADR-0058 A5; HAL only; the machine, the Frozen Reference, the goldens and the
+         Oracle byte-identical).
+  the next release (R0580 if no other release opens first) "Right Edge" = M (Denise's window past the wrap; the Frozen
+         Reference's ninth correction; State of the Art's goldens regenerated). Opened at its own Gate 0 on this research.
+Why two:
+  (a) They are different kinds of change under different authorities. M is a machine-fidelity correction measured against
+      the Frozen Reference (ADR-0023 A1's base-plus-patch procedure, a tag, regenerated goldens, the Oracle at epsilon = 0
+      on host and board). P is a Platform Output decision of taste and evidence (what to present), with a firmware-grant risk
+      and possibly a flip-core decision (vertical). Smallest Correct Change (6.5): one release, one kind of change.
+  (b) M waits on a decision P does not need: whether he adopts the emulators' comparator as a recorded hypothesis, or a real
+      A500 test first (domanda D3). P can proceed on D1/D2 alone.
+  (c) Each is visible and useful alone, in this order: P first shows the left border, Capricorn One's panel and logo (more
+      of them), State of the Art's left band, and replaces C-PA1's six black columns by what the hardware shows there when
+      the window is closed (the border colour of the next line's first periods; for Workbench, blue instead of black). Then
+      M needs NO presentation change: its pixels land in periods P already presents.
+  (d) Their failure modes are independent: a refused grant at a new width (P) returns the picture to the fallback geometry;
+      an Oracle or golden problem (M) blocks the Reference correction. Two releases keep one from holding the other.
+Why not one (recorded as the alternative): one release would let him see the right stroke at a single sitting and let one
+  Gate 2 review the whole chain (machine row -> presented column) at once. Its cost: a release that changes src/machine,
+  reference/, golden/ AND the framebuffer geometry, under two escalations' worth of review, waiting on both his evidence
+  decision (D3) and his framing decision (D1/D2), with the largest blast radius of any option. If he prefers one release,
+  the scope below is the union and the escalation is the same.
+Why not M first: M alone changes nothing he can see (its pixels are in no presented column), and it waits on D3. P first
+  gives him a visible result and makes M's later effect automatic.
+
+
+======================================================================
+2. P (R0579) - WHAT IT TOUCHES
+======================================================================
+2.1 Texts (Manifest 6.3: architecture changes are his):
+  - ADR-0058 Amendment A5: D1 (the rectangle), D3 (the column rule: a column past period 907 comes from row v+1's period
+    u - 908), D4 (the cost table), D6.2 (the residual, R-PA-VERT decided either way by his D2), D6.5 / A3.D7 (the blanking
+    position is now node004C's, R 2.6), C-PA1 (replaced), Alternative (D) (its third reason, "its right edge crosses the
+    line wrap", is answered: the columns exist, on the following row), A3.D5's ladder (which fallback order at the new
+    width; see 2.4).
+  - Annotations: ADR-0072 A1.D3 (the copy range), ADR-0084 D3.8 / A-3 (the grant at the new width), ADR-0044 D5,
+    ADR-0052 D2/A1.1/A1.2 (widths and clean sizes), as A3.7 did. If D2 = more lines: ADR-0084 (five buffers, U3) and
+    ADR-0086 A5 (the menu's literal pins, his numbers) are AMENDED, not annotated (2.5).
+2.2 Code and checks (declared regions, rule 3; read at 4c841948):
+  - src/hal/rpi4/am_fb_rpi4.h:61-85 (the rectangle constants: AM_FB_RPI4_PRES_*; REQ_WIDTH; REQ_HEIGHT if D2 = b),
+    :86-102 (WIDE_ROWS), :104-174 (the panel's asserts: only if the height or the panel's centring changes).
+  - src/hal/rpi4/am_fb_rpi4.c: fb_on_line :893-1055 (the tail: when row v+1 is delivered, its periods 0..T-1 are written
+    into the framebuffer rows of line v, columns 692..; under LACE the same parity row), fb_on_line_panel :1056 and the
+    probe twins :1116/:1126, the grant ladder's state :148-152 and width choice :443, the boot line :490-565 (gp_area,
+    gp_range at :520/:529), am_fb_rpi4_init.
+  - src/hal/rpi4/main.c: the replicas efficient_on_line (:479, helpers at :512) and lut_on_line (:566, :599), which must present
+    the same rectangle by the same helpers (A3.D4's T-REPLICA byte-equality); the copy-range declaration and its static
+    asserts :5141-5161.
+  - tests/check_display_window_spelling.sh (one spelling of each new constant, the citation, no bare literal);
+    tests/check_component_observation.sh R17 (e) (the window coupling: R-WINDOW-COUPLING FIRES, fb_on_line's reads
+    change); tests/mutate_window_check.sh P39; releases/R0579_Visible_Area/tests/ for every new case (CLAUDE.md rule).
+  - NOT touched: src/machine, include/aminds, reference/, golden/, tools/refexport, tools/oracle, src/hal/rpi4/config.txt
+    (HDMI stays 1080p50 + scaling_kernel=8), the four R0539 declared-hunk files (boot.S, CMakeLists.txt, smp_entry.S,
+    smp_rpi4.c; R-FLIP-DECL does not fire).
+2.3 The copy range (the bus-process side, core 0). am_bus_present_window accepts ONE contiguous range per row, first + count
+  <= 912 (am_bus.c:1964-1978). The tail needs periods 0..T-1 of rows 45..300 (line 299's tail is in row 300). Two ways:
+    (i)  declare first 0, count 912 and lines 44..300: inside today's contract, no machine-side change; the copy grows from
+         670 x 256 rows = 343,040 B a field to 912 x 2 x 257 = 468,768 B (+36.7 %) [computed];
+    (ii) a second range per row: an ADR-0072 A1 contract amendment (bus side), copy 728 x 2 x 257 = 374,192 B (+9.1 %).
+  Recommendation: (i) unless the board's rule-L reading says otherwise; Gate 1 writes both costs and Gate 3 measures (i).
+2.4 The firmware grant (R 7). Facts: a ROW cap, 2,560 rows granted at 640 and at 672 wide. At 724 columns (D1 a) the
+  expected grant under a row cap is 2,560 rows, five buffers, 7,413,760 B; at 752 columns 7,700,480 B [computed]. Expected,
+  not measured: R-PA-FW's trigger fires and the first boot reads it. A3.D5's ladder today falls back from the wide request to
+  640 x 512 (the standard window only): a refusal at 724 would present LESS than today. Gate 1 should insert 672 x 512 (today's
+  rectangle) as the first fallback, an amendment of the ladder (his ratification).
+2.5 If D2 = more lines (lines 29..311, 566 rows, or any height above 512 rows):
+  - U3: under a fixed 2,560-row cap the grant is four buffers (floor(2,560 / 566) = 4); the flip core's maths is for five
+    (ADR-0084 A-1/A-2, D4.1); A3.D5's ladder would re-request 640 x 512. A probe boot (his sitting) must read the grant at a
+    taller request BEFORE the design; if four, ADR-0084 needs a four-buffer decision (tearing returns in a share his eye
+    judges; the model gave 13.5-15.1 % repeats/drops for five) or the vertical option is dropped.
+  - The picture shrinks: 1080 / 566 = 1.908 instead of 2.109 (-9.5 % each way) [computed]. His photos show the picture
+    already fills the panel's height (findings.txt 6 (b)).
+  - The F12 panel: P_TOP = (566 - 272) / 2 = 147, odd: the assert "P_TOP is even" (am_fb_rpi4.h, R0575 A5) and the literal
+    pin P_TOP 120 fail; ADR-0086 A5's numbers (his) are revised. (544 rows, lines 36..307, node006F's eight lines, give 136,
+    even, and still four buffers under a fixed cap.)
+  - The draw grows +10.5 % in rows on top of the width (409,784 stores a field at 724 x 566 against 344,064) [computed].
+  - The copy range's lines 29..311 (283 rows).
+2.6 Cost and rule L (per-line, per-field; core 0 carries both the copy and the draw, A3.6):
+      option            columns  rows  draw stores/field     copy B/field (i)    5-buffer bytes      panel px of 1,920
+      today (A3)          672    512   344,064               343,040             6,881,280           1,418
+      D1 a (108..470)     724    512   370,688 (+7.7 %)      468,768 (+36.7 %)   7,413,760           1,527
+      D1 b (108..484)     752    512   385,024 (+11.9 %)     468,768             7,700,480           1,586
+      D1 a + D2 b         724    566   409,784 (+19.1 %)     516,192 (283 rows)  8,195,680 (or 4)    1,381 (shrunk)
+      368 x 283 (105..473) 736   566   416,576 (+21.1 %)     516,192             8,331,520 (or 4)    1,404 (shrunk)
+  [computed: stores = columns x rows; copy = 912 x 2 x lines copied; bytes = columns x rows x 4 x 5; panel = columns x
+  1080 / rows.] Rule L's margin on Spooky Town is about 2.5-3.1 ms a window's worst field (R 8). The added work is tens of
+  microseconds a field [inferred, not measured]; the sitting reads rule L on Spooky Town (L1 c0) as a hard row, as R0550's did.
+2.7 Image identity: every image linking am_fb_rpi4.c / main.c changes, the shipped USB image (R0577's lineage) AND the RP2040
+  image (R0575's), since they share the sink; the machine's objects are byte-identical (a check: the machine's object files
+  and the host Oracle unchanged); the board Oracle's compared quantity is unchanged by construction (the hash is fb_on_line's
+  first statement, am_fb_rpi4.c:907-913). The H and W images declare no window: unaffected.
+2.8 Effects per title under D1 a, D2 a (lores 108..470, lines 44..299) [computed from R0550's registers, R 1]:
+  - Workbench 1.3: 21 lores of blue border each side (today 8 on the left; 5 blue + 3 black on the right); the right-hand
+    columns now carry the next line's blue instead of black. Top and bottom unchanged (the screen still touches them).
+  - Capricorn One: the orange panel (from lores 97) cut by 11 (today 24); the logo (105) by 3 (today 16); the text whole;
+    the scene with VSTART 34 still loses lines 34-43 (D2 a).
+  - State of the Art: the left band 113..120 appears (its frame whole on the left); on the right, lores 457..465 appear as
+    the border colour until M lands, then as the frame and the letters' right strokes; top 28-43 and bottom 300-311 still
+    cut (D2 a).
+2.9 What could fail silently, and the check that catches it: a replica sink presenting another rectangle (T-REPLICA byte
+  equality); a tail written into the wrong buffer at a flip (the cut is at the field marker, ADR-0084 D6; line 299's tail
+  arrives with row 300, before the marker - Gate 1 states it and a host test draws the field across a forced cut); the tail
+  under LACE written to the other parity's row (a woven-field host test); a boot that fell back (the boot line, read at the
+  sitting).
+
+
+======================================================================
+3. M (the next release) - WHAT IT TOUCHES (recorded now so R0579 does not foreclose it)
+======================================================================
+3.1 Texts: ADR-0037 D3 step 4 (the window compare) and ADR-0054 D3 (the quiet run's one-interval reduction, which rests on
+  "hstart <= 255 < 256 <= hstop" and an interval per line), amended; ADR-0039 C-CX1 (collisions only inside the window:
+  whether the post-wrap periods count, U5); am_denise.c:1491-1494's header sentence; a register row for the hypothesis with a
+  hardware trigger (the ADR-0026 A2/A3 precedent, R 5.5).
+3.2 Code: src/machine/am_denise.c den_window :1498-1505, den_tick's step 4 :1647-1649, den_quiet_run :1960-1972, Denise's
+  state (a horizontal window flip-flop, or an equivalent carried across the wrap: NEW STATE) and its reset :2115-2120; the
+  Reference: reference/src/machine/am_chipset.c :9431-9443, :9551, :9589, :9892-9900 (and :10420's profile class if it reads
+  the window). The record/replay (ADR-0066/ADR-0080) carries Denise's own state, so a flip-flop lives on core 1 with Denise
+  and needs nothing at the barrier [inferred; Gate 1 checks the barrier hash's Denise fields, R-IC-ORACLE].
+3.3 The Frozen Reference correction (the ninth), by the precedent procedure (ADR-0023 A1; reference/README "The procedure",
+  steps 1-6; R0565's specs/reference_correction_plan.md): one patch reference/corrections/R0580_<name>.patch cut against
+  8aa205e5 plus the eight earlier corrections in file-name order, strict apply (git apply --check, no fuzz), MANIFEST.sha256
+  regenerated, the README row, tests/check_reference_frozen.sh "8aa205e5 plus 9 correction(s)", the annotated tag
+  frozen-reference-r0580 on the Gate 3 commit where the Reference reaches its final form (R0563/R0565 precedent), pushed at
+  the freeze.
+3.4 Goldens and the Oracle: golden/state_of_the_art regenerated (fields where HSTOP 465/455 and the last word holds
+  content); golden/capricorn_one and golden/workbench_13 EXPECTED byte-identical (their HSTOP never exceeds 449, R 1) -
+  proven by regeneration, every difference explained by decomposition (R0565's Gate 3 practice). The Oracle at epsilon = 0
+  holds by construction (both trees corrected), on host and board (the board hash folds whole rows, so State of the Art's
+  board frames change too). check_cck_structure.sh: Denise is not in the bus process's colour-clock loop, so it is expected
+  unaffected; M's Gate 0 confirms.
+3.5 Design points left to M's Gate 1 (U1, U4, U5): flip-flop by equality against a Denise counter, versus an interval
+  extended across the wrap; the counter's mapping onto p = 2 x hpos (HSTOP $C7 = 455, written by State of the Art); which
+  vertical state gates the post-wrap periods on the window's last line; HSTART below 2; collisions there. Escalation for M
+  is expected (new Denise state carried across the line; a Reference correction): Opus at Gates 2 and 3, Fable only for a
+  specific finding (U4 is the likely one). Decided at its own Gate 0.
+3.6 Cost: one compare per colour clock on core 1 (Denise), the quiet run's test rewritten; negligible against Denise's
+  replay [inferred]; read by the sitting's K/rule-L lines as usual.
+
+
+======================================================================
+4. FRAMING OPTIONS (for D1/D2), COSTS AND RISKS, HONESTLY
+======================================================================
+F0  Today (A3): lores 121..456.5, lines 44..299, 672 x 512. No cost. Keeps everything he complained about.
+F1  Wider, centred, same height (RECOMMENDED for D1): lores 108..470, lines 44..299, 724 x 512.
+    Source: the left edge is node004C's blanking end ($36 -> 108, R 3.1, loose by a few cck); the rectangle is centred on
+    the standard window as A3's was ((108 + 470) / 2 = 289); its width, 362, equals the RKRM's widest lores overscan display
+    (R 3.6, a coincidence recorded as such). The right edge 470 lies inside the AHRM's unblanked band (to ~483) and at
+    WinUAE's 469.
+    Gains: State of the Art's frame whole left and (after M) right; Capricorn One's panel cut 11 instead of 24, logo 3
+    instead of 16; Workbench 21 lores of border each side. Same picture height; the pillars narrow from ~251 to ~196 px.
+    Costs: draw +7.7 %, copy +36.7 % (2.3 (i)), five buffers 7.41 MB (grant expected, not measured: first boot).
+    Risk: a refused or short grant -> the fallback (2.4); the 32 tail columns show the border until M lands.
+F2  The AHRM's whole unblanked band, same height: lores 108..484, 752 x 512. As F1 plus 14 lores on the right only, so
+    the standard window sits 7 lores left of centre (21 left, 35 right). Shows the post-wrap area the AHRM says is unblanked,
+    which on State of the Art past 465 is border. Costs draw +11.9 %. Not recommended: asymmetric for every standard screen,
+    for 14 lores no acceptance title uses.
+F3  Minimal: today's rectangle, only C-PA1 replaced (the six columns from the next row). No geometry change, no grant risk.
+    Shows almost nothing new (3 lores on the right); State of the Art's right stroke would still be cut at 456.5 after M.
+F4  F1 plus lines 29..311 (the AHRM's 283), 724 x 566. Shows State of the Art's top and bottom bars and Capricorn's lines
+    34-43. Picture -9.5 % each way. Needs the probe boot first (U3); under a fixed cap four buffers (ADR-0084 decision) or
+    the option fails; the menu's numbers revised. Against it: the AHRM's own "256 are normally visible" (node0063).
+F5  The hardware maximum 368 x 283, centred (lores 105..473, 736 x 566): as F4, plus Capricorn's logo whole; its horizontal
+    position is a design choice (368 is node0085's count; no node centres it), and its right end 473 is past WinUAE's 469.
+F6  A switch in the SD card configuration (normal / wide), External Drives' mechanism. Rejected by ADR-0058 Alternative (H)
+    ("a switch is not a decision") and by analogy in A3.5; offering it reopens (H), which is his right. Costs: two
+    geometries in the sink and both replicas, two grant ladders, every presentation test doubled, the menu centred in both;
+    each sitting reads both. Not recommended.
+Recommendation: D1 = F1, D2 = no vertical change (F1 alone). Vertical stays registered (R-PA-VERT re-decided by his
+  answer, with its trigger kept) because it costs picture size he already uses and a flip-core risk, against a primary
+  statement that 256 lines is the normal visible PAL picture.
+
+
+======================================================================
+5. THE REAL A500 QUESTION
+======================================================================
+The record says he does not own one: R0507, 2026-10-01, "Non ho un A500 reale"; R0547, 2026-10-31, "non ho un A500 vero"
+(cited by releases/R0549_Blitter_Idle_Correction/docs/adr_0036_a3.md:154). So the question is not "do you own one" but "can
+you reach one" (a friend, a shop, a club), asked once, inside D3, without assuming.
+What would settle U1 (and much of U4) on a real OCS PAL A500 (right_edge.txt 4, refined):
+  A test diskette of our own (68000 code we write, no Kickstart or commercial bytes, booting from the bootblock), drawing
+  several horizontal bands, each with DIWSTRT $xx71, DDFSTRT $30, DDFSTOP $D8, one bitplane, the last fetched word a ruler
+  (16 one-pixel steps of different heights), and DIWSTOP's low byte per band: $D1 (465), $C7 (455), $C8 (456), $C1 (449);
+  plus one band whose Copper changes COLOR00 at colour clock $02 (the post-wrap region's colour). On a monitor that shows
+  the right overscan (or a capture device), a photograph says: (a) whether pixels past lore 454 are shown at all (U1);
+  (b) where HSTOP 455 and 456 close the window (U4); (c) how far right the picture reaches before blanking (U2).
+Costs: writing and testing the diskette program on the host (a small tool; days, not weeks); a way to write a real floppy
+  (a PC with a drive, or a Gotek); his time at the machine; the photo read by the same procedure as his TV photos. The
+  admitted class is "original hardware observation" (GATE0 protocol Family B), used for what the photo visibly shows.
+Without a real A500: his decision to adopt the emulators' agreeing comparator as a recorded hypothesis with a hardware
+  trigger (the ADR-0026 A2/A3 precedent), or not to correct.
+
+
+======================================================================
+6. ESCALATION DECISION (Gate Model Policy rules 10, 13, 14) - stated once
+======================================================================
+R0579 (P) introduces genuinely new architecture: a presented picture row composed from TWO machine rows (row v's periods
+and row v+1's first periods), which ADR-0058 Alternative (D) rejected for that very reason ("its right edge crosses the line
+wrap"); with it the sink keeps state across rows, the copy range's meaning changes, and the flip core's buffer accounting
+must be shown to hold for a tail that arrives with the next row. Decision: R0579 is a SINGLETON release (never a batch
+member, rule 3/12); Gate 2 (the gate-architecture-review subagent) and Gate 3 (gate-new-mechanism-implementation) on Opus;
+Gates 1 and 5 on Sonnet; a Fable escalation only for a specific Gate 3/4 finding, recorded where it arises. If his D2
+answer adds lines, the escalation also covers ADR-0084's buffer count; it is not re-decided.
+For M (the next release): escalation expected (new Denise state across the wrap; a Frozen Reference correction), decided at
+its own Gate 0.
+This Gate 0 ran on Opus 5.5 (the session's model), not Sonnet: a rule 14 deviation, recorded in research.txt.
+
+
+======================================================================
+7. CONCURRENCY AND INTEGRATION (rules 3 and 4)
+======================================================================
+Open releases: R0578 (two USB players; ratified, Gate 3 done, the sitting S5 next) and R0561 (the lazy CIA; held by his
+decision, not merged, owes a rebase). Release numbers are one sequence; integration into main is serial.
+Declared regions [read: git diff --stat main...r0578-gate0 at this Gate]:
+  R0578 touches include/aminds/am_input_port.h, am_packet.h, am_pointing_model.h; src/hal/am_input_bridge.c, am_input_port.c;
+  src/hal/rpi4/CMakeLists.txt, am_disk_menu.c/.h, usb_boot.c, usb_cells.h, usb_host.h, usb_ptr.c; src/machine/
+  am_pointing_model.c; tests/check_component_observation.sh (hunks at :527, :632-668, :3490-3572: the cores view, load, r19),
+  check_cores_default.sh, check_input_boundary.sh, check_smp_barrier.sh, tests/r0542_frozen_view.py.
+  R0579 (2.2) touches am_fb_rpi4.h/.c, main.c, check_display_window_spelling.sh, mutate_window_check.sh, and
+  check_component_observation.sh's R17 (e) (the presentation-log row, around :2655-2900): a shared FILE, non-adjacent
+  regions; re-verified at integration. No other overlap. R0561 (the CIA, check_cck_structure.sh): disjoint from P.
+Order: R0578 integrates and freezes first. R0579's Gates 1-2 (documents) may proceed now; its Gate 3 code starts from main
+after R0578's merge (or rebases onto it before integration). M (the next release) integrates after R0579.
+
+
+======================================================================
+8. REGISTER ROWS (SIMD_PATHS_MILESTONE_STATE.md) THIS WORK TOUCHES
+======================================================================
+  R-PA-VERT    trigger FIRED (his message, 2026-12-03); decided by D2 (closed if lines are added; re-decided and kept with
+               its trigger if not).
+  R-PA-TUBE    stays OPEN, restated: the rectangle is now "what the AHRM says the chips output, framed by his decision";
+               still no tube measurement.
+  C-PA1        replaced by the next-row rule (its trigger "a PAL line that publishes more than 908 periods" is answered by
+               a different route: the columns exist in the next row).
+  R-PA-FW      fires at the new width (first boot reads it); R-PA-REGRANT may fire if the fallback does.
+  R-WINDOW-COUPLING  fires (fb_on_line's reads change; R17 (e) is the check).
+  R-ROW-ALIGN  not expected to fire (am_pres_row_t, am_den_row_t unchanged); Gate 1 confirms.
+  New, proposed: the hypothesis row for M (owner M; trigger: a real-A500 observation or an admitted source on Denise's
+  window comparator); a row for U3 if D2 = b.
