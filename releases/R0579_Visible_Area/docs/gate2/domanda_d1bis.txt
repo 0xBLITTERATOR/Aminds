@@ -33,7 +33,7 @@ Opzioni:
 "c: 362 punti, come avevi scelto"
    "Centrato come oggi; il bordo sinistro dove l'avevo messo prima. Capricorn One resta tagliato di 11 punti (riquadro) e
     di 3 (logo), ma ora so che lì il manuale non spegne il segnale: il taglio è nostro. Cornice di State of the Art intera;
-    Workbench con 21 punti di blu per lato. Televisore circa 1527 pixel. Costo: memoria 7,4 MB e circa lo 0,5% di lavoro in
+    Workbench con 21 punti di blu a sinistra e 20 a destra. Televisore circa 1527 pixel. Costo: memoria 7,4 MB e circa lo 0,5% di lavoro in
     più, il più basso dei tre."
 "d: come oggi"
    "336 punti, nessun costo e nessun rischio. Restano i tagli che hai visto (Capricorn One 24 e 16 punti, State of the Art
