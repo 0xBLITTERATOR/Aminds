@@ -2611,6 +2611,47 @@ foreach(r0565_t a_wordsync b_cia_output c_chip_repeat d_hires_d8 e_ae_pc f_trace
     target_link_libraries(test_games_${r0565_t}_ref PRIVATE aminds_reference)
 endforeach()
 
+# R0580 (the right edge, the ninth Reference correction; ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, RATIFIED by Francesco 2026-12-04, "a: ratifico
+# (Recommended)"; releases/R0580_Right_Edge/specs/right_edge.txt section 7). T-WIN (test_right_edge) is ONE SOURCE BUILT TWICE (R0563's pattern),
+# against aminds_machine and, as *_ref with R0580_TREE_REFERENCE, against aminds_reference; once more against aminds_machine_cores (the AM_CORES
+# layout of the four bytes); and at the picture end B = 30 and B = 36 (RE-3.5): the tree's own Denise source compiled into the executable with
+# AM_DEN_PICTURE_END_P overridden (its #ifndef in the header admits it), so the library's copy is not linked (every symbol of it is already
+# defined). T-QUIET-EQ (test_right_edge_quiet) is a SINGLE TU (R0553's / R0443's shape) at B = 15, 30, 36 in both trees. T-LAYOUT
+# (test_right_edge_layout) is header-only, plain, AM_CORES and Reference. T-DIFF, T-TEXT and T-REFGUARD are scripts. The goldens, the Oracle and
+# the mutants are Gate 3 runs outside ctest, in this release's own tests/host/.
+set(R0580_TESTS ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/host)
+add_executable(test_right_edge ${R0580_TESTS}/test_right_edge.c)
+target_link_libraries(test_right_edge PRIVATE aminds_machine)
+add_executable(test_right_edge_ref ${R0580_TESTS}/test_right_edge.c)
+target_compile_definitions(test_right_edge_ref PRIVATE R0580_TREE_REFERENCE)
+target_link_libraries(test_right_edge_ref PRIVATE aminds_reference)
+add_executable(test_right_edge_cores ${R0580_TESTS}/test_right_edge.c)
+target_link_libraries(test_right_edge_cores PRIVATE aminds_machine_cores)
+foreach(r0580_b 30 36)
+    add_executable(test_right_edge_b${r0580_b} ${R0580_TESTS}/test_right_edge.c src/machine/am_denise.c)
+    target_compile_definitions(test_right_edge_b${r0580_b} PRIVATE AM_DEN_PICTURE_END_P=${r0580_b}u)
+    target_link_libraries(test_right_edge_b${r0580_b} PRIVATE aminds_machine)
+    add_executable(test_right_edge_ref_b${r0580_b} ${R0580_TESTS}/test_right_edge.c reference/src/machine/am_chipset.c)
+    target_compile_definitions(test_right_edge_ref_b${r0580_b} PRIVATE R0580_TREE_REFERENCE AM_DEN_PICTURE_END_P=${r0580_b}u)
+    target_link_libraries(test_right_edge_ref_b${r0580_b} PRIVATE aminds_reference)
+endforeach()
+foreach(r0580_b 15 30 36)
+    add_executable(test_right_edge_quiet_b${r0580_b} ${R0580_TESTS}/test_right_edge_quiet.c)
+    target_include_directories(test_right_edge_quiet_b${r0580_b} PRIVATE src/machine include)
+    target_compile_definitions(test_right_edge_quiet_b${r0580_b} PRIVATE AM_DEN_PICTURE_END_P=${r0580_b}u)
+    add_executable(test_right_edge_quiet_ref_b${r0580_b} ${R0580_TESTS}/test_right_edge_quiet.c tests/machine/single_tu_link_stubs.c)
+    target_include_directories(test_right_edge_quiet_ref_b${r0580_b} PRIVATE reference/src/machine reference/include)
+    target_compile_definitions(test_right_edge_quiet_ref_b${r0580_b} PRIVATE R0580_TREE_REFERENCE AM_DEN_PICTURE_END_P=${r0580_b}u)
+endforeach()
+add_executable(test_right_edge_layout ${R0580_TESTS}/test_right_edge_layout.c)
+target_include_directories(test_right_edge_layout PRIVATE include)
+add_executable(test_right_edge_layout_cores ${R0580_TESTS}/test_right_edge_layout.c)
+target_include_directories(test_right_edge_layout_cores PRIVATE include)
+target_compile_definitions(test_right_edge_layout_cores PRIVATE AM_CORES)
+add_executable(test_right_edge_layout_ref ${R0580_TESTS}/test_right_edge_layout.c)
+target_include_directories(test_right_edge_layout_ref PRIVATE reference/include)
+target_compile_definitions(test_right_edge_layout_ref PRIVATE R0580_TREE_REFERENCE)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3741,6 +3782,25 @@ add_test(NAME games_e_ae_pc_ref COMMAND test_games_e_ae_pc_ref ${R0565_TESTS}/e_
 add_test(NAME games_twins COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh)
 add_test(NAME games_d_addendum_equiv COMMAND bash ${R0565_TESTS}/check_d_addendum_equiv.sh)   # R0565 Gate 4, ADR-0026 A3 addendum D-A3.1 (A3.2)
 add_test(NAME games_refguard COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh)
+# R0580 (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2; specs/right_edge.txt section 7)
+add_test(NAME right_edge_win COMMAND test_right_edge)
+add_test(NAME right_edge_win_ref COMMAND test_right_edge_ref)
+add_test(NAME right_edge_win_cores COMMAND test_right_edge_cores)
+add_test(NAME right_edge_win_b30 COMMAND test_right_edge_b30)
+add_test(NAME right_edge_win_ref_b30 COMMAND test_right_edge_ref_b30)
+add_test(NAME right_edge_win_b36 COMMAND test_right_edge_b36)
+add_test(NAME right_edge_win_ref_b36 COMMAND test_right_edge_ref_b36)
+add_test(NAME right_edge_quiet_b15 COMMAND test_right_edge_quiet_b15)
+add_test(NAME right_edge_quiet_ref_b15 COMMAND test_right_edge_quiet_ref_b15)
+add_test(NAME right_edge_quiet_b30 COMMAND test_right_edge_quiet_b30)
+add_test(NAME right_edge_quiet_ref_b30 COMMAND test_right_edge_quiet_ref_b30)
+add_test(NAME right_edge_quiet_b36 COMMAND test_right_edge_quiet_b36)
+add_test(NAME right_edge_quiet_ref_b36 COMMAND test_right_edge_quiet_ref_b36)
+add_test(NAME right_edge_layout COMMAND test_right_edge_layout)
+add_test(NAME right_edge_layout_cores COMMAND test_right_edge_layout_cores)
+add_test(NAME right_edge_layout_ref COMMAND test_right_edge_layout_ref)
+add_test(NAME right_edge_diff COMMAND bash ${R0580_TESTS}/run_right_edge_diff.sh $<TARGET_FILE:test_right_edge> $<TARGET_FILE:test_right_edge_ref>)
+add_test(NAME right_edge_text COMMAND bash ${R0580_TESTS}/check_right_edge_text.sh)
 # R0567 (ADR-0089, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; releases/R0567_USB_Board_Probe/specs/usb_probe.md 11, 12):
 # the USB board probe's host tests - T-ENC (the units' own encoders), T-SEQ (the sequence against the scripted, non-coherent fake controller, its
 # golden transcripts pinned), T-MBOX (the real am_fb_rpi4_probe_property through R0550's harness), T-MMU (the probe image's tables), T-READ (the
@@ -5251,6 +5311,32 @@ add_custom_target(verify
     COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 D-A3.1 A3.2 - the machine text of the D clause against the Reference text, all 2097152 DDFSTRT and DDFSTOP cases, ADR-0026 A3 addendum..."
     COMMAND bash ${R0565_TESTS}/check_d_addendum_equiv.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN - the window as a flip-flop on Denise's counter 2..455, the vertical tail below the picture end, the picture line's gate, sprites on the counter, CLXDAT 0 after reset, ADR-0037 A3 ADR-0038 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_right_edge>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_right_edge_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN - the machine tree in the AM_CORES layout..."
+    COMMAND $<TARGET_FILE:test_right_edge_cores>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN at the picture end B = 30 and B = 36, both trees, RE-3.5..."
+    COMMAND $<TARGET_FILE:test_right_edge_b30>
+    COMMAND $<TARGET_FILE:test_right_edge_ref_b30>
+    COMMAND $<TARGET_FILE:test_right_edge_b36>
+    COMMAND $<TARGET_FILE:test_right_edge_ref_b36>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-QUIET-EQ - the closed-form quiet run against the per-period loop, about 2.36 million cases, B = 15 30 36, both trees, ADR-0054 A2..."
+    COMMAND $<TARGET_FILE:test_right_edge_quiet_b15>
+    COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b15>
+    COMMAND $<TARGET_FILE:test_right_edge_quiet_b30>
+    COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b30>
+    COMMAND $<TARGET_FILE:test_right_edge_quiet_b36>
+    COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b36>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-LAYOUT - the four bytes in the slack, every offset and size the base's, plain and AM_CORES; last in the Reference's am_chipset_t..."
+    COMMAND $<TARGET_FILE:test_right_edge_layout>
+    COMMAND $<TARGET_FILE:test_right_edge_layout_cores>
+    COMMAND $<TARGET_FILE:test_right_edge_layout_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-DIFF - the two trees step by step, the four bytes at every clock and every row, ten programs, two declared exceptions..."
+    COMMAND bash ${R0580_TESTS}/run_right_edge_diff.sh $<TARGET_FILE:test_right_edge> $<TARGET_FILE:test_right_edge_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-TEXT and T-SPELL - the rule's text in both trees, the constant spelled once per tree, no loop in the quiet run, RE-9.1 RE-3.4..."
+    COMMAND bash ${R0580_TESTS}/check_right_edge_text.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
@@ -5927,7 +6013,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_games_a_wordsync test_games_a_wordsync_ref test_games_b_cia_output test_games_b_cia_output_ref test_games_c_chip_repeat test_games_c_chip_repeat_ref test_games_d_hires_d8 test_games_d_hires_d8_ref test_games_e_ae_pc test_games_e_ae_pc_ref test_games_f_trace test_games_f_trace_ref test_games_g_vposw test_games_g_vposw_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_games_a_wordsync test_games_a_wordsync_ref test_games_b_cia_output test_games_b_cia_output_ref test_games_c_chip_repeat test_games_c_chip_repeat_ref test_games_d_hires_d8 test_games_d_hires_d8_ref test_games_e_ae_pc test_games_e_ae_pc_ref test_games_f_trace test_games_f_trace_ref test_games_g_vposw test_games_g_vposw_ref test_right_edge test_right_edge_ref test_right_edge_cores test_right_edge_b30 test_right_edge_ref_b30 test_right_edge_b36 test_right_edge_ref_b36 test_right_edge_quiet_b15 test_right_edge_quiet_ref_b15 test_right_edge_quiet_b30 test_right_edge_quiet_ref_b30 test_right_edge_quiet_b36 test_right_edge_quiet_ref_b36 test_right_edge_layout test_right_edge_layout_cores test_right_edge_layout_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

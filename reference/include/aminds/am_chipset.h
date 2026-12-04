@@ -1404,6 +1404,20 @@ enum {
  */
 #define AM_CHIPSET_DEN_LINE_PERIODS 912u
 
+/* R0580 (ADR-0037 Amendment A3, C-DN14, D-A3.3 and D-A3.9, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt
+ * 1.5, RE-3.3): THE PICTURE LINE'S END AND START, in lores positions p of row v+1 - the one frame-dependent constant of the release. A period of
+ * row v+1 whose p is below it takes line v's latched vertical state (the picture line ends at blanking, node004C, not at the counter's wrap),
+ * and at the first period whose p equals it the picture line's gate den_pgate is cleared. VALUE 15: R0579's ratified blanking start
+ * (ADR-0058 A5, BLANK_START_PERIOD 938, VA-1.1/VA-1.2) minus the row's 908 periods, halved: (938 - 908) / 2 (R0579's B1, the blanking band in the
+ * picture's own frame). The candidates measured (specs 1.3): 15; 30 (node004C's colour clock $0F read in the model's hpos - the frame mix-up
+ * R0579's B1 corrected; a decomposition build only, RE-11.5); 36 (vAmiga's $12, dissent). The machine cannot include the HAL's constant
+ * (Manifest 14.3): R0580's check_picture_end_coupling.sh holds (BLANK_START_PERIOD - 908) / 2 equal to this (R-DIW-PICEND-COUPLING). Defined ONCE
+ * in this tree (T-SPELL); the #ifndef admits the variant builds the specification names and nothing else: the tests run for B = 15, 30 and 36
+ * (RE-3.5) and the decomposition build R-B30 (RE-11.5) - every shipped and verified library takes 15. */
+#ifndef AM_DEN_PICTURE_END_P
+#define AM_DEN_PICTURE_END_P 15u
+#endif
+
 /*
  * THE STANDARD PAL DISPLAY WINDOW, in the Display Representation's own
  * units, and the ONE place the numbers are spelled (ADR-0058 D6.8;
@@ -3025,6 +3039,21 @@ typedef struct am_chipset {
     uint16_t ipl_wr_req_old;
     uint16_t ipl_wr_ena_mask;
     uint16_t ipl_wr_ena_old;
+    /*
+     * R0580 (ADR-0037 Amendment A3, D-A3.2, D-A3.3, D-A3.9, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; the ninth
+     * correction, reference/corrections/R0580_right_edge.patch) - Denise's window state, four bytes, appended LAST (every earlier offset is
+     * asserted somewhere):
+     *   den_hdiw    the horizontal window flip-flop, set at Denise's counter c == HSTART, cleared at c == HSTOP (C-DN13);
+     *   den_vlast   the vertical state at the last colour clock (the latch after den_window);
+     *   den_vprev   line v's vertical state, copied from den_vlast at the row rotation; read by row v+1's periods below
+     *               AM_DEN_PICTURE_END_P (C-DN14);
+     *   den_pgate   the picture line's gate: cleared at AM_DEN_PICTURE_END_P, set by a BPL1DAT load or the HSTART equality (C-DN16).
+     * All four 0 at init (the memset) and at reset (the reset window is CLOSED, C-DN15).
+     */
+    uint8_t den_hdiw;
+    uint8_t den_vlast;
+    uint8_t den_vprev;
+    uint8_t den_pgate;
 } am_chipset_t;
 
 /*
