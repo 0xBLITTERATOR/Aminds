@@ -1,0 +1,91 @@
+R0580 - GATE 2 ROUND 1 ANSWER, FINDING B1: THE MEASUREMENTS (scratch probes of the Frozen Reference, B = AM_DEN_PICTURE_END_P = 15), 2026-12-04, Opus 5.5
+==================================================================================================================================================
+
+WHAT WAS RUN. A copy of reference/ at the worktree head (unchanged since f477c1a2) with docs/gate2/tools/gate_probe.py.txt applied, built with Gate 0's gcc line
+(docs/gate0/tools/refbuild.txt) under /home/francesco/aminds-build/r0580-g2r1 (scratch, never committed as code; outputs not committed). Every title the project runs on the host:
+the three goldens (with their stages), Spooky Town (18,500 fields) and Eon A (5,700) - R0563's oracle titles - and the nineteen games of R0565 (releases/R0565_Games_Corrections/tests/
+host/games_r0565.txt: name, ADF, fields, input script), each in six modes; nice -n 19, at most two exports at once (docs/gate2/tools/run_b1.sh.txt and its note). ROM and ADFs read in
+place. No title that the project runs on the host with a golden, an oracle record or an input script was found outside these 24 (searched: golden/, R0563's and R0565's title lists);
+the research corpus of Gate 0 (DIWSTOP low byte >= $C8) is State of the Art.
+
+THE MODES (the options of Gate 2 B1 and the coordinator's brief):
+  0  today's interval (sanity: equal to golden/ on the three goldens, every F line);
+  1  option (i): revision 2's rule as written - the flip-flop on c, the vertical carry below B, sprites on c, NO gate;
+  2  option (ii-a): (i) plus the BPL1DAT gate ONLY on a line whose flip-flop is already set when the line reaches B ("held across the wrap"), opened by a BPL1DAT load only;
+  3  option (iii): (i) plus the BPL1DAT gate on EVERY line (both emulators' mechanism);
+  4  option (ii-b) = his option a of domanda_b1.txt: (i) plus a gate cleared at B and opened by the line's first BPL1DAT load OR its own HSTART match (specs RE-2.6 as written);
+  5  option (ii-c) = his option b: (i) plus a gate cleared at B and opened ONLY by the line's own HSTART match (the left edge of every line stays HSTART).
+  The gated in_window feeds the playfield colour, the sprite merge and the collision phase alike. Sanity of the later builds: refexport_probe2's mode 1 equals refexport_probe's mode 1
+  on State of the Art (F lines and band hashes, cmp-equal); refexport_probe4's mode 4 equals refexport_probe2's mode 4 (run state_of_the_art_p4chk: F lines, band hashes and counters byte-identical, cmp-equal).
+
+WHAT IS COMPARED (docs/gate2/tools/cmp_b1.py.txt). The F lines of the export (frame hash, audio hash, samples, lines), and per field five band hashes of the published rows (FNV-1a 64):
+  T = row periods 0..29 of rows 45..300 - PRESENTED (R0579 W-a: the tail of lines 44..299, columns 722..751 of 784);
+  H = row periods 186..end of rows 44..299 - PRESENTED (the head of the line, columns 0..721);
+  t, h = the same periods in rows not presented; M = periods 30..185 of every row - never presented (the 32 black columns and the left blanking);
+  "presented fields" = fields whose T or H band differs. Black from period 938 (row period 30): M is never on screen.
+
+COUNTERS (stderr of each run; their meaning: gate_probe.py.txt header). held lines = rows whose flip-flop is set at B with the vertical window open. gap sprites = sprite-present
+periods in [B, first BPL1DAT load) of a held line (what (i) shows and the emulators hide); "presented" = at row v 44..299 and period >= 186. left data / left sprites = periods of a held
+line left of HSTART after the first load with plane code != 0 / a sprite present (what the emulators show and today hides). PROBE_LW (refexport_probe4, mode 5 runs): on presented held
+rows, the width in lores positions from the first load to HSTART, as a histogram width:rows.
+
+THE TABLE (cmp_b1.py.txt on the 24 titles; the cells: F lines differing against mode 0; pres = presented fields (T, H); M where non-zero; "held lines" from mode 1's counters).
+Modes: (i) = 1, (ii-a) = 2, (iii) = 3, (ii-b) = 4 = option a, (ii-c) = 5 = option b.
+
+| title | fields | held lines | (i) vs today | (ii-a) vs today | (iii) vs today | (ii-b) vs today | (ii-c) vs today |
+|---|---|---|---|---|---|---|---|
+| state_of_the_art | 12800 | 2578610 | 8832 F; pres 8785 (T 8785, H 0), M 3 | 8830 F; pres 8786 (T 8785, H 1) | 8830 F; pres 8786 (T 8785, H 1) | 8828 F; pres 8785 (T 8785, H 0) | 8828 F; pres 8785 (T 8785, H 0) |
+| capricorn_one | 12000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| workbench_13 | 6000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 5478 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| spooky | 18500 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 6 F; pres 6 (T 0, H 6) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| eon | 5700 | 0 | 1 F; pres 1 (T 0, H 1) | 1 F; pres 1 (T 0, H 1) | 1 F; pres 1 (T 0, H 1) | 1 F; pres 1 (T 0, H 1) | 1 F; pres 1 (T 0, H 1) |
+| pang | 9000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 1 F; pres 1 (T 0, H 1) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| dd_keys | 6000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 489 F; pres 469 (T 0, H 469) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| dd_joy | 6250 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 489 F; pres 469 (T 0, H 469) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| shinobi_keys | 7000 | 293911 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| toki | 9000 | 902359 | 703 F; pres 703 (T 422, H 446) | 703 F; pres 703 (T 422, H 446) | 703 F; pres 703 (T 422, H 446) | 703 F; pres 703 (T 422, H 446) | 422 F; pres 422 (T 422, H 0) |
+| lionheart | 9500 | 213248 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| ln3 | 16000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| arkanoid | 7750 | 995544 | 4494 F; pres 4494 (T 4494, H 0) | 4494 F; pres 4494 (T 4494, H 0) | 4497 F; pres 4494 (T 4494, H 0) | 4494 F; pres 4494 (T 4494, H 0) | 4494 F; pres 4494 (T 4494, H 0) |
+| xenon | 4500 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| turrican | 7500 | 498155 | 993 F; pres 993 (T 982, H 992), M 993 | 993 F; pres 993 (T 982, H 825) | 993 F; pres 993 (T 982, H 825) | 993 F; pres 993 (T 982, H 825) | 982 F; pres 982 (T 982, H 0) |
+| bomb_jack | 6000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 997 F; pres 332 (T 0, H 332) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| bubble_bobble | 6500 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 443 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| altered_beast | 5100 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 643 F; pres 643 (T 0, H 643) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| giana | 7200 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 273 F; pres 272 (T 0, H 272) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| samurai | 6500 | 124213 | 0 F; pres 0 (T 0, H 0) | 1 F; pres 1 (T 0, H 1) | 2344 F; pres 2343 (T 0, H 2343) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| fire_ice | 16000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| dd2 | 3000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 2619 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| pegasus | 3000 | 0 | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) | 14 F; pres 11 (T 0, H 11) | 0 F; pres 0 (T 0, H 0) | 0 F; pres 0 (T 0, H 0) |
+| tek_crapbox | 3000 | 723248 | 2659 F; pres 2659 (T 2659, H 0) | 2659 F; pres 2659 (T 2659, H 0) | 2659 F; pres 2659 (T 2659, H 0) | 2659 F; pres 2659 (T 2659, H 0) | 2659 F; pres 2659 (T 2659, H 0) |
+
+READING THE TABLE. Every cell is against mode 0 (today): F lines differing of the title's total; "pres" = fields whose PRESENTED band (T or H) differs, with the T and H
+counts; M = fields whose never-presented band differs (listed only when non-zero). The three goldens: mode 0 equals golden/ in every F line (the probe's sanity), on the three.
+
+THE PAIRS THAT DECIDE B1 (cmp_b1.py.txt output, the lines quoted):
+  (1,4), what the gate removes from revision 2's rule: State of the Art 4 F lines (frame 3), band M only in 3 fields, NO presented field (the sprites revision 2 opened at
+        row periods 34..59, never on screen); Turrican 993 F lines, 986 presented fields (H 986: the left-border sprites of fonte 2 of domanda_b1.txt, 11,000 periods in rows 44..299
+        left of HSTART, gap_held_spr_pres = gap_held_spr_pres_lt_hstart = 11,000); every other title 0 or not presented.
+  (3,4), what the emulators' gate on ORDINARY lines would add (U-D, not adopted): presented fields differ in ten titles: state_of_the_art 1 (field 3992), spooky 6, pang 1,
+        dd_keys 469, dd_joy 469, bomb_jack 332, altered_beast 643, giana 272, samurai 2,343, pegasus 11; workbench_13, bubble_bobble and dd2 differ in F lines but in no presented
+        band; eon's one field is the same in every mode. Counter gap_ord_spr_pres (sprite periods between HSTART and the first BPL1DAT load of an ordinary line, at presented positions;
+        mode 4's run): altered_beast 57,870, giana 46,716, spooky 39,790, bomb_jack 29,880, samurai 18,736, dd_keys and dd_joy 8,122 each, pegasus 1,350, eon 630, pang 8;
+        state_of_the_art 0 (its one field is a held line's: gap_held_spr_pres 82, sprites between HSTART and the first load, which mode 4 shows and modes 2 and 3 hide). A count of
+        periods is not a count of fields: most of them land where the band hash does not change (behind the playfield, or in fields equal for other reasons).
+  (4,5), option a against option b: presented fields differ in TWO titles only: toki 446 (H band; a 24-lores strip of the Corsair intro's letters, frame columns 210..257 of 912,
+        rows 40..252 of field 600: mode 4 shows picture colours, mode 5 black) and turrican 825 (H band; one lores sprite pixel left of HSTART on a few rows, fields 230 and 240:
+        1 and 3 rows; the frames: refexport_probe5 --frames, modes 4 and 5, toki to field 600 every 100, turrican to 240 every 10, scratch
+        images compared pixel by pixel, not committed). Every other title: 0 F lines differ between modes 4 and 5 (measured; and by construction where held lines = 0: modes 4 and 5 differ only on a line
+        whose flip-flop was set without the line's own HSTART match).
+  (0,4) = (0,5) beyond the left edge: the right tail (band T) appears in state_of_the_art (8,785 presented fields, T only), arkanoid (4,494), tek_crapbox (2,659), turrican (982)
+        and toki (422); eon changes one field (below); every other title is identical to today in every F line under both options.
+
+EON, FIELD 3055 (the flip-flop itself, the same in modes 1..5). PROBE_DUMPF=3055 PROBE_DUMPV=213 on refexport_probe5 (out/eondump.m0.err, m1.err): the Copper writes DIWSTRT $52A4 ->
+$5281 (HSTART 164 -> 129) and then DIWSTOP $069E -> $06C1 (HSTOP 414 -> 449) at hpos 222 (p 444), after the window closed at 414. Today's interval [129, 449) is true again for
+p 444..448 (10 periods, 5 lores) and shows colour $099B at row periods 890..891 (one lores, 445); the flip-flop, cleared at 414 and not set again (HSTART moved to 129 after the beam had passed it, so no
+match follows on this row), keeps it closed: periods 890..891 are $0000 in mode 1. Both emulators keep a flip-flop (D3 a): this is his answer's consequence, not a new choice; reported to him in
+domanda_b1.txt ("Altro che ho trovato") as the round 1 brief asked for every difference outside State of the Art.
+
+PROBE_LW (refexport_probe4, mode 5 runs; on presented held rows, lores from the first load to HSTART: width:rows): state_of_the_art 3:91; arkanoid 3:526,692;
+turrican 3:208,423; lionheart 15:190,529; toki 35:15,715; samurai 14:1; every other title: no row. Only toki (plane data: left_data_held 2,375,046 in mode 4) and turrican (sprites:
+left_spr_held 3,840) show anything there; in the others the strip carries plane code 0 and no sprite, so options a and b give the same pixels.

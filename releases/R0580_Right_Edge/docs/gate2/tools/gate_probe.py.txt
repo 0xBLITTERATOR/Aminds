@@ -1,0 +1,210 @@
+# gate_probe.py DIR : R0580 Gate 2 round 1 answer (B1), scratch probe on a COPY of the Frozen Reference (never committed as code).
+# DIR holds src/ and include/ copied from reference/ at the worktree head (unchanged since f477c1a2). Run with python3 -I.
+# Env at run time:
+#   PROBE_MODE  0 = today's interval (sanity: must reproduce golden/); 1 = option (i), revision 2's rule: the flip-flop on c, the vertical
+#               carry below B, sprites on c, NO gate; 2 = option (ii): (i) plus the BPL1DAT gate ONLY on a line whose flip-flop is already set
+#               when the line reaches B ("held across the wrap"); 3 = option (iii): (i) plus the BPL1DAT gate on every line (the emulators');
+#               4 = option (ii-b), added after the first SotA reading of mode 2: (i) plus a gate g opened by the line's first BPL1DAT load OR by the line's
+#               own HSTART match, cleared at B: in_window = vert && hdiw && g. On a line whose flip-flop is set by its own HSTART match g is open from
+#               that period, so the line is today's byte for byte; on a held line g closes [B, min(first BPL1DAT, HSTART)) - the left border.
+#               5 = option (ii-c), added after the reading of Toki and Turrican under modes 2-4: (i) plus a gate opened ONLY by the line's own HSTART match,
+#               cleared at B (den_hsm): every line's left edge is today's HSTART; only the right end (the flip-flop past the wrap and the tail) changes.
+#               Built as refexport_probe3 (modes 0-5; modes 0-4 identical to refexport_probe2's text).
+#   PROBE_B     the picture-end boundary in lores p of row v+1 (default 15 = R0579's BLANK_START_PERIOD 938 - 908 = 30 periods).
+#   PROBE_FH    per-field band hashes (text, one line per field), see below.
+# THE GATE (modes 2 and 3): one byte den_bpl1, set by den_load_words (every BPL1DAT load: the DMA landing and the register write, the two
+# callers), cleared at the period where p first equals B (the picture-line boundary: WinUAE clears bpl1dat_trigger in hstart_new() at
+# horizontal blanking start, drawing.cpp:3751-3760; vAmiga resets bplDatBegin in its hsync handler, Denise.cpp:1695). den_held = den_hdiw
+# sampled at that same period, before the period's own HSTART/HSTOP match. in_window = vert && hdiw [&& (!held || bpl1)] [&& bpl1].
+# The gated in_window feeds the playfield colour, the sprite merge and the collision phase alike (both emulators gate all three).
+# COUNTERS (stderr at exit, every mode measures its own trajectory):
+#   held_lines        rows whose den_held is 1 at B, with the vertical window open at B
+#   gap_held          periods p >= B of a held row with vert && hdiw && !bpl1 (what (i) opens and the emulators keep closed: [B, first BPL1DAT))
+#   gap_held_spr      the same with a sprite pixel present;  gap_held_spr_pres  ... at a presented position (rows 44..299, period >= 186)
+#   gap_held_lt_hstart_spr  ... and p < HSTART (the left border proper)
+#   gap_ord, gap_ord_spr, gap_ord_spr_pres   the same on rows whose flip-flop was set by their own HSTART (what (iii) changes beyond (ii))
+#   nodat_ord_rows    non-held rows with the vertical and horizontal window open somewhere and no BPL1DAT load before the row's end
+#   left_data_held    periods of a held row with bpl1 set, p < HSTART, p >= B and a non-zero plane code (data shown left of HSTART by (i)/(ii)/(iii))
+#   left_spr_held     the same with a sprite present
+#   clx_gap           periods in a gap (held or ordinary) where den_collide would see in_window true under (i): split held/ord
+# PER-FIELD HASHES (PROBE_FH): for each field (a field ends when a completed row's vpos is lower than the previous row's), FNV-1a 64 over the
+# row colours of five bands: T = periods 0..29 of rows 45..300 (presented, R0579 W-a: the tail of lines 44..299); t = periods 0..29 of other rows;
+# M = periods 30..185 of every row (never presented: black pad 30..61 and the left blanking/margin); H = periods 186..end of rows 44..299
+# (presented head); h = periods 186..end of other rows; plus S = the sequence of (vpos, units). Line: "field n T t M H h S".
+import sys
+d = sys.argv[1]
+c = d + '/src/machine/am_chipset.c'; h = d + '/include/aminds/am_chipset.h'
+s = open(c).read()
+def rep(old, new, n=1):
+    global s
+    assert s.count(old) == n, (old[:80], s.count(old))
+    s = s.replace(old, new)
+hdr = r'''#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+static int g_mode = -1, g_B = 15, g_sprp = 0;
+static long g_dump_f = -1, g_dump_v = -1;   /* DIAGNOSTIC (refexport_probe5): PROBE_DUMPF/PROBE_DUMPV also print step 4's per-period state ("STEP ...") of that row */
+static unsigned g_ctr = 0;
+static FILE *g_fh = 0;
+static unsigned long long g_n_held_lines = 0, g_gap_held = 0, g_gap_held_spr = 0, g_gap_held_spr_pres = 0, g_gap_held_lt_hstart_spr = 0;
+static unsigned long long g_gap_ord = 0, g_gap_ord_spr = 0, g_gap_ord_spr_pres = 0, g_nodat_ord_rows = 0, g_left_data_held = 0, g_left_spr_held = 0;
+static unsigned long long g_clx_gap_held = 0, g_clx_gap_ord = 0, g_rows = 0, g_fields = 0, g_gap_held_spr_pres_lt_hstart = 0, g_hstart_lt_B = 0;
+static int g_row_ff_seen = 0, g_row_load_seen = 0;
+/* LEFT-EDGE WIDTH (refexport_probe4): on a held row presented (vpos 44..299) with the vertical open, the first period p >= B at which the gate's load bit is
+ * seen set (the line's first BPL1DAT load, as step 4 sees it) and HSTART then; at the next B, if that period is left of HSTART, histogram[(HSTART - p)] in lores
+ * positions (p is lores); printed as "lw=" pairs width:rows. Mode-independent (it reads den_bpl1, which every mode keeps). */
+static int g_lw_p = -1, g_lw_h = 0; static unsigned long long g_lw_hist[512], g_lw_rows = 0;
+static void probe_lw_flush(void) {
+    if (g_lw_p >= 0 && g_lw_p < g_lw_h) { g_lw_hist[g_lw_h - g_lw_p]++; g_lw_rows++; }
+}
+static void probe_lw_dump(void) {
+    unsigned i; fprintf(stderr, "PROBE_LW rows=%llu lw=", g_lw_rows);
+    for (i = 0; i < 512u; i++) if (g_lw_hist[i]) fprintf(stderr, "%u:%llu,", i, g_lw_hist[i]);
+    fprintf(stderr, "\n");
+}
+static unsigned long long g_hT, g_ht, g_hM, g_hH, g_hh, g_hS; static unsigned g_prev_v = 0; static int g_have_rows = 0;
+#define FNV0 1469598103934665603ull
+#define FNVP 1099511628211ull
+static void probe_field_flush(void) {
+    if (g_fh && g_have_rows) fprintf(g_fh, "%llu %016llx %016llx %016llx %016llx %016llx %016llx\n", g_fields, g_hT, g_ht, g_hM, g_hH, g_hh, g_hS);
+    g_fields++; g_hT = g_ht = g_hM = g_hH = g_hh = g_hS = FNV0; g_have_rows = 0;
+}
+static void probe_dump(void) {
+    probe_field_flush();
+    probe_lw_dump();
+    fprintf(stderr, "PROBE mode=%d B=%d rows=%llu fields=%llu held_lines=%llu gap_held=%llu gap_held_spr=%llu gap_held_spr_pres=%llu gap_held_lt_hstart_spr=%llu "
+        "gap_ord=%llu gap_ord_spr=%llu gap_ord_spr_pres=%llu nodat_ord_rows=%llu left_data_held=%llu left_spr_held=%llu clx_gap_held=%llu clx_gap_ord=%llu gap_held_spr_pres_lt_hstart=%llu hstart_lt_B=%llu\n",
+        g_mode, g_B, g_rows, g_fields, g_n_held_lines, g_gap_held, g_gap_held_spr, g_gap_held_spr_pres, g_gap_held_lt_hstart_spr,
+        g_gap_ord, g_gap_ord_spr, g_gap_ord_spr_pres, g_nodat_ord_rows, g_left_data_held, g_left_spr_held, g_clx_gap_held, g_clx_gap_ord, g_gap_held_spr_pres_lt_hstart, g_hstart_lt_B);
+    if (g_fh) fclose(g_fh);
+}
+static void probe_init(void) {
+    const char *e;
+    if (g_mode >= 0) return;
+    e = getenv("PROBE_MODE"); g_mode = e ? atoi(e) : 0;
+    e = getenv("PROBE_B"); g_B = e ? atoi(e) : 15;
+    e = getenv("PROBE_FH"); if (e) g_fh = fopen(e, "w");
+    g_sprp = getenv("PROBE_SPRP") ? 1 : 0;
+    e = getenv("PROBE_DUMPF"); if (e && getenv("PROBE_DUMPV")) { g_dump_f = atol(e); g_dump_v = atol(getenv("PROBE_DUMPV")); }
+    g_hT = g_ht = g_hM = g_hH = g_hh = g_hS = FNV0;
+    atexit(probe_dump);
+}
+static void probe_row(const uint16_t *line, unsigned units, unsigned v) {
+    unsigned i;
+    if (g_have_rows && v < g_prev_v) probe_field_flush();
+    g_have_rows = 1; g_prev_v = v; g_rows++;
+    /* DIAGNOSTIC (refexport_probe5): PROBE_DUMPF / PROBE_DUMPV dump one row's colours (field, vpos) to stderr as "DUMP i colour" */
+    { static int dinit = 0; static long df = -1, dv = -1; if (!dinit) { const char *e1 = getenv("PROBE_DUMPF"), *e2 = getenv("PROBE_DUMPV"); dinit = 1; if (e1 && e2) { df = atol(e1); dv = atol(e2); } }
+      if (df >= 0 && (long)g_fields == df && (long)v == dv) for (i = 0; i < units && i < 912u; i++) fprintf(stderr, "DUMP %u %04x\n", i, (unsigned)line[i]); }
+    g_hS = (g_hS ^ v) * FNVP; g_hS = (g_hS ^ units) * FNVP;
+    for (i = 0; i < units && i < 912u; i++) {
+        uint64_t cv = line[i];
+        if (i < 30u) { if (v >= 45u && v <= 300u) g_hT = (g_hT ^ cv) * FNVP; else g_ht = (g_ht ^ cv) * FNVP; }
+        else if (i < 186u) g_hM = (g_hM ^ cv) * FNVP;
+        else { if (v >= 44u && v <= 299u) g_hH = (g_hH ^ cv) * FNVP; else g_hh = (g_hh ^ cv) * FNVP; }
+    }
+}
+'''
+s = hdr + s
+# --- state: five bytes appended last in am_chipset_t, reset with the chipset
+hs = open(h).read()
+old = '    uint16_t ipl_wr_ena_old;\n} am_chipset_t;'
+assert hs.count(old) == 1
+hs = hs.replace(old, '    uint16_t ipl_wr_ena_old;\n    uint8_t den_hdiw; uint8_t den_vlast; uint8_t den_vprev; uint8_t den_bpl1; uint8_t den_held; uint8_t den_hsm;\n} am_chipset_t;')
+open(h, 'w').write(hs)
+rep('    chipset->ipl_wr_ena_old = 0u;\n    /*\n     * R0407',
+    '    chipset->ipl_wr_ena_old = 0u;\n    chipset->den_hdiw = 0u; chipset->den_vlast = 0u; chipset->den_vprev = 0u; chipset->den_bpl1 = 0u; chipset->den_held = 0u; chipset->den_hsm = 0u;\n    /*\n     * R0407')
+# --- the gate's set: every BPL1DAT load (den_load_words has exactly the two callers' landings)
+rep('    unsigned j;\n\n    chipset->den_pf_quiet = 0u;\n', '    unsigned j;\n\n    chipset->den_pf_quiet = 0u;\n    chipset->den_bpl1 = 1u; g_row_load_seen = 1;\n')
+# --- den_tick: the row rotation (hash the completed row; carry the vertical state)
+rep('''    if (hpos == 0u) {
+        chipset->den_done_units = chipset->den_units;''', '''    probe_init();
+    if (hpos == 0u) {
+        probe_row(chipset->den_line[chipset->den_cur], chipset->den_units, chipset->den_line_vpos);
+        if (g_mode >= 1) chipset->den_vprev = chipset->den_vlast;
+        chipset->den_done_units = chipset->den_units;''')
+rep('    den_window(chipset, vpos, &hstart, &hstop, &vertical_open);\n\n    /*\n     * STEPS 1, 2 AND 3',
+    '    den_window(chipset, vpos, &hstart, &hstop, &vertical_open);\n    chipset->den_vlast = (uint8_t)vertical_open;\n\n    /*\n     * STEPS 1, 2 AND 3')
+# --- step 4
+rep('''        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+        in_window = (vertical_open && p >= hstart && p < hstop);
+        if (in_window) {''', '''        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+        in_window = (vertical_open && p >= hstart && p < hstop);
+        g_ctr = p;
+        if (g_mode >= 1) {
+            unsigned cc = (hpos == 0u) ? (454u + ((q >= 2u) ? 1u : 0u)) : (unsigned)p;
+            int vert, ff;
+            g_ctr = cc;
+            if (p == (unsigned)g_B && (q & 1u) == 0u) {
+                if (g_row_ff_seen && !g_row_load_seen && !chipset->den_held) g_nodat_ord_rows++;
+                chipset->den_held = chipset->den_hdiw; chipset->den_bpl1 = 0u; chipset->den_hsm = 0u; g_row_ff_seen = 0; g_row_load_seen = 0;
+                if (chipset->den_held && vertical_open) g_n_held_lines++;
+                probe_lw_flush(); g_lw_p = -1;
+            }
+            if (cc == hstart) { chipset->den_hdiw = 1u; chipset->den_hsm = 1u; if (p < (unsigned)g_B && vertical_open) g_hstart_lt_B++; }
+            if (cc == hstop) chipset->den_hdiw = 0u;
+            vert = (p < (unsigned)g_B) ? (int)chipset->den_vprev : vertical_open;
+            ff = vert && chipset->den_hdiw;
+            if (ff && p >= (unsigned)g_B) g_row_ff_seen = 1;
+            if (chipset->den_held && vertical_open && vpos >= 44u && vpos <= 299u && p >= (unsigned)g_B && g_lw_p < 0 && chipset->den_bpl1) { g_lw_p = (int)p; g_lw_h = (int)hstart; }
+            in_window = ff;
+            if (g_mode == 2 && chipset->den_held && !chipset->den_bpl1) in_window = 0;
+            if (g_mode == 3 && !chipset->den_bpl1) in_window = 0;
+            if (g_mode == 4 && !chipset->den_bpl1 && !chipset->den_hsm) in_window = 0;
+            if (g_mode == 5 && !chipset->den_hsm) in_window = 0;
+        }
+        if (g_dump_f >= 0 && (long)g_fields == g_dump_f && (long)vpos == g_dump_v) fprintf(stderr, "STEP p=%u q=%u hpos=%u hstart=%u hstop=%u diwstrt=%04x diwstop=%04x vert=%d hdiw=%u in=%d\\n", (unsigned)p, q, hpos, (unsigned)hstart, (unsigned)hstop, (unsigned)chipset->diwstrt, (unsigned)chipset->diwstop, vertical_open, (unsigned)chipset->den_hdiw, in_window);
+        if (in_window) {''')
+rep("        merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);",
+    '''        merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);
+        if (g_mode >= 1 && p >= (unsigned)g_B) {
+            int ff2 = vertical_open && chipset->den_hdiw;
+            if (ff2 && !chipset->den_bpl1) {
+                if (chipset->den_held) { g_gap_held++; g_clx_gap_held++; if (present) { g_gap_held_spr++; if (p < hstart) g_gap_held_lt_hstart_spr++; if (vpos >= 44u && vpos <= 299u && 2u * p >= 186u) { g_gap_held_spr_pres++; if (p < hstart) g_gap_held_spr_pres_lt_hstart++; } } }
+                else { g_gap_ord++; g_clx_gap_ord++; if (present) { g_gap_ord_spr++; if (vpos >= 44u && vpos <= 299u && 2u * p >= 186u) g_gap_ord_spr_pres++; } }
+            }
+            if (ff2 && chipset->den_bpl1 && chipset->den_held && p < hstart) { if (code) g_left_data_held++; if (present) g_left_spr_held++; }
+        }''')
+# sprites: the match on the counter (modes >= 1)
+rep('            if (chipset->spr_armed[n] != 0u && p == hstart) {',
+    '            if (chipset->spr_armed[n] != 0u && ((g_mode >= 1 && !g_sprp) ? (g_ctr == hstart) : (p == hstart))) {')
+# DIAGNOSTIC (refexport_probe5): PROBE_SPRP set keeps the sprite match on p in every mode (to separate RE-4 from RE-2/RE-3 in a difference)
+# --- the quiet run: the per-period loop (Gate 0's oracle form), with the gate; no hpos 0 and no load inside a run
+rep("""    den_window(chipset, v, &hstart, &hstop, &vertical_open);
+    any_in = (vertical_open && (2u * h) < hstop
+              && (2u * (h + cnt)) > hstart) ? 1u : 0u;
+""", """    den_window(chipset, v, &hstart, &hstop, &vertical_open);
+    any_in = (vertical_open && (2u * h) < hstop
+              && (2u * (h + cnt)) > hstart) ? 1u : 0u;
+    probe_init();
+    if (g_mode >= 1) {
+        unsigned hh, qq;
+        any_in = 0u;
+        for (hh = h; hh < h + cnt; hh++) for (qq = 0u; qq < 2u; qq++) {
+            unsigned cc = 2u * hh + qq;
+            int vert, ff, inw;
+            if (cc == (unsigned)g_B) {
+                if (g_row_ff_seen && !g_row_load_seen && !chipset->den_held) g_nodat_ord_rows++;
+                chipset->den_held = chipset->den_hdiw; chipset->den_bpl1 = 0u; chipset->den_hsm = 0u; g_row_ff_seen = 0; g_row_load_seen = 0;
+                if (chipset->den_held && vertical_open) g_n_held_lines++;
+            }
+            if (cc == hstart) { chipset->den_hdiw = 1u; chipset->den_hsm = 1u; }
+            if (cc == hstop) chipset->den_hdiw = 0u;
+            vert = (cc < (unsigned)g_B) ? (int)chipset->den_vprev : vertical_open;
+            ff = vert && chipset->den_hdiw;
+            if (ff && cc >= (unsigned)g_B) g_row_ff_seen = 1;
+            inw = ff;
+            if (g_mode == 2 && chipset->den_held && !chipset->den_bpl1) inw = 0;
+            if (g_mode == 3 && !chipset->den_bpl1) inw = 0;
+            if (g_mode == 4 && !chipset->den_bpl1 && !chipset->den_hsm) inw = 0;
+            if (g_mode == 5 && !chipset->den_hsm) inw = 0;
+            if (inw) any_in = 1u;
+            if (cc >= (unsigned)g_B && vertical_open && chipset->den_hdiw && !chipset->den_bpl1) {
+                if (chipset->den_held) { g_gap_held += 2u; g_clx_gap_held += 2u; } else { g_gap_ord += 2u; g_clx_gap_ord += 2u; }
+            }
+        }
+        chipset->den_vlast = (uint8_t)vertical_open;
+    }
+""")
+open(c, 'w').write(s)
+print('applied')

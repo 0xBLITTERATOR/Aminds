@@ -1,0 +1,59 @@
+# cmp_b1.py OUTDIR GOLDENDIR TITLE... : R0580 Gate 2 round 1 answer (B1). For each title, reads run_b1.sh.txt's outputs <title>.m<mode>.{txt,fh,err}
+# (mode 0 = today, 1 = (i), 2 = (ii-a), 3 = (iii), 4 = (ii-b) from refexport_probe2, 5 = (ii-c) from refexport_probe4) and prints: mode 0 against golden/<title>/manifest.txt where a golden exists (the probe's sanity);
+# for every pair (0,1) (0,2) (0,3) (0,4) (0,5) (1,2) (1,3) (1,4) (1,5) (2,3) (2,4) (3,4) (4,5): F lines differing (whole line), of which frame hash / audio hash / samples / lines differ, the first
+# differing field; and, from the per-field band hashes of gate_probe.py.txt, the number of fields whose band differs: T (periods 0..29 of rows 45..300,
+# PRESENTED), H (periods 186..end of rows 44..299, PRESENTED), t and h (the same periods in rows not presented), M (periods 30..185, never presented),
+# S (the row sequence: vpos and units); "PRESENTED fields" = fields with T or H differing. Then each mode's probe counters. Run with python3 -I.
+import sys, os
+out, gold = sys.argv[1], sys.argv[2]
+def flines(p):
+    r = {}
+    for l in open(p):
+        if l.startswith('F '):
+            x = l.split(); r[int(x[1])] = x[2:]
+    return r
+def fh(p):
+    r = []
+    for l in open(p):
+        x = l.split()
+        if len(x) == 7: r.append(x[1:])
+    return r
+BANDS = ['T', 't', 'M', 'H', 'h', 'S']
+for t in sys.argv[3:]:
+    print('=' * 100); print('TITLE', t)
+    F = {}; H = {}; C = {}
+    for m in range(6):
+        b = os.path.join(out, '%s.m%d' % (t, m))
+        if not os.path.exists(b + '.txt'): print('  mode %d missing' % m); continue
+        F[m] = flines(b + '.txt'); H[m] = fh(b + '.fh')
+        C[m] = [l.strip() for l in open(b + '.err') if l.startswith('PROBE')]
+        if not C[m]:   # the run has not finished (the counters are printed at exit): not compared
+            print('  mode %d incomplete' % m); del F[m], H[m], C[m]; continue
+    g = os.path.join(gold, t, 'manifest.txt')
+    if os.path.exists(g) and 0 in F:
+        G = flines(g)
+        nd = sum(1 for k in G if F[0].get(k) != G[k])
+        print('  mode 0 against golden/%s: %d F lines differ of %d (%s)' % (t, nd, len(G), 'EQUAL' if nd == 0 and len(G) == len(F[0]) else 'NOT EQUAL'))
+    for a, b in [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (1, 2), (1, 3), (1, 4), (1, 5), (2, 3), (2, 4), (3, 4), (4, 5)]:
+        if a not in F or b not in F: continue
+        A, B = F[a], F[b]
+        ks = sorted(set(A) | set(B))
+        d = [k for k in ks if A.get(k) != B.get(k)]
+        fr = sum(1 for k in d if A.get(k, [None])[0] != B.get(k, [None])[0])
+        au = sum(1 for k in d if (A.get(k) or [None] * 5)[1] != (B.get(k) or [None] * 5)[1])
+        sm = sum(1 for k in d if (A.get(k) or [None] * 5)[2] != (B.get(k) or [None] * 5)[2])
+        ln = sum(1 for k in d if (A.get(k) or [None] * 5)[3] != (B.get(k) or [None] * 5)[3])
+        hA, hB = H[a], H[b]
+        n = min(len(hA), len(hB))
+        bd = {x: 0 for x in BANDS}; pres = 0; first_pres = None
+        for i in range(n):
+            dd = [BANDS[j] for j in range(6) if hA[i][j] != hB[i][j]]
+            for x in dd: bd[x] += 1
+            if 'T' in dd or 'H' in dd:
+                pres += 1
+                if first_pres is None: first_pres = i
+        print('  (%d,%d): F lines differing %d of %d (frame %d, audio %d, samples %d, lines %d); first %s | band fields: %s | PRESENTED fields %d (first %s)%s' % (
+            a, b, len(d), len(ks), fr, au, sm, ln, d[0] if d else '-', ' '.join('%s=%d' % (x, bd[x]) for x in BANDS), pres, first_pres,
+            '' if len(hA) == len(hB) else ' [fh lengths %d/%d]' % (len(hA), len(hB))))
+    for m in sorted(C):
+        for l in C[m]: print('  m%d %s' % (m, l))

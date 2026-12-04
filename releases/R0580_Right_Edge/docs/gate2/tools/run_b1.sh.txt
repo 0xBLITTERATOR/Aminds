@@ -1,0 +1,44 @@
+#!/bin/bash
+# run_b1.sh : R0580 Gate 2 round 1 answer (B1). Every title the project runs on the host, through the scratch probe (gate_probe.py.txt applied to a copy
+# of reference/ at the worktree head, built as refexport_probe with Gate 0's build line, docs/gate0/tools/refbuild.txt), in the four modes
+# (0 = today, 1 = (i), 2 = (ii), 3 = (iii)), B = 15. At most TWO exports at once, nice -n 19, TMPDIR under /home/francesco/aminds-build; no timing lock
+# (a host measurement, not a timing run). ROM and ADFs read in place; the games run from the games survey's directory (their scripts name links/).
+# Outputs (scratch, never committed): $O/<title>.m<mode>.{txt,fh,err}. The list: the three goldens (with their stages), Spooky Town and Eon (R0563's
+# oracle titles and fields) and the nineteen games of R0565 (tests/host/games_r0565.txt: name, ADF, fields, script).
+S=/home/francesco/aminds-build/r0580-g2r1; O=$S/out; X=$S/refexport_probe; G=/home/francesco/aminds-build/r0580-gate0-wt/golden
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; F=/home/francesco/Amiga_Floppy
+L=/home/francesco/aminds-build/r0580-gate0-wt/releases/R0565_Games_Corrections/tests/host/games_r0565.txt
+export TMPDIR=$S/tmp
+job() {  # name adf fields script stages mode
+  local n=$1 a=$2 f=$3 sc=$4 st=$5 m=$6; local args=(--rom "$ROM" --adf "$a" --fields "$f" --out "$O/$n.m$m.txt")
+  [ "$sc" != - ] && args+=(--script "$sc"); [ "$st" != - ] && args+=(--stages "$st")
+  cd /home/francesco/aminds-build/games-survey && PROBE_MODE=$m PROBE_B=15 PROBE_FH="$O/$n.m$m.fh" nice -n 19 "$X" "${args[@]}" > /dev/null 2> "$O/$n.m$m.err"
+  echo "$n m$m rc=$? $(grep -c '^F ' "$O/$n.m$m.txt")"
+}
+export -f job; export O X ROM
+{
+  for m in 0 1 2 3; do
+    echo "state_of_the_art|$F/State of the Art (Spaceballs).adf|12800|-|$G/state_of_the_art/stages.txt|$m"
+    echo "capricorn_one|$F/Capricorn One (Cydonia).adf|12000|-|$G/capricorn_one/stages.txt|$m"
+    echo "workbench_13|$F/Wb13_1.adf|6000|-|$G/workbench_13/stages.txt|$m"
+    echo "spooky|$F/spooky_town_fixed.adf|18500|-|-|$m"
+    echo "eon|$F/Eon (The Black Lotus) A.adf|5700|-|-|$m"
+    grep -v '^#' "$L" | while read -r n a f sc ev; do [ -n "$n" ] && echo "$n|$a|$f|$sc|-|$m"; done
+  done
+} > $S/jobs.txt
+# NOTE (as run): games_r0565.txt names two scripts as G0/input_*.txt, meaning R0565's docs/gate0/tools/ (its header says so); from the survey's directory they do not
+# resolve (rc=2, "script: cannot open"). Those two titles (ln3, arkanoid) were re-run afterwards, four modes each, by the same job() with the script given as
+# /home/francesco/aminds-build/r0580-gate0-wt/releases/R0565_Games_Corrections/docs/gate0/tools/input_{ln3_long,ark_nospace}.txt (jobs2.txt).
+# The same holds for a third title, fire_ice (G0/input_fi_long.txt): re-run in four modes with the absolute path (jobs3.txt).
+# THE LATER RUNS, same job() and arguments, all B = 15, at most two exports at once, chained one after the other:
+#   jobs4: mode 4 (option (ii-b)) on all 24 titles with refexport_probe2 (gate_probe.py.txt with mode 4), plus state_of_the_art mode 1 on refexport_probe2 named
+#          state_of_the_art_p2chk (sanity: equal to refexport_probe's mode 1, byte for byte);
+#   jobs5: mode 5 (option (ii-c)) on all 24 titles with refexport_probe4 (gate_probe.py.txt with mode 5 and the left-edge width counter PROBE_LW), plus
+#          state_of_the_art mode 4 on refexport_probe4 named state_of_the_art_p4chk (sanity: equal to refexport_probe2's mode 4); then Eon to 3,060 fields in
+#          modes 0 and 1 with --rows (AMROWS1 per-row hashes) to locate Eon's one differing field (3055).
+# Order as run: run_b1 (modes 0-3), jobs4, jobs3, jobs2 (ln3, arkanoid moved after jobs3 so mode 4 was read first), jobs5.
+# DIAGNOSTIC RUNS on refexport_probe5 (the same gate_probe.py.txt, its PROBE_DUMPF/PROBE_DUMPV and PROBE_SPRP lines), not part of the table:
+#   Eon field 3055 row 213, modes 0 and 1 (and 1 with PROBE_SPRP=1), --fields 3056, PROBE_DUMPF=3055 PROBE_DUMPV=213 (eondump.m0/m1/m1s);
+#   Toki --fields 601 --frames DIR --every 100 and Turrican --fields 241 --frames DIR --every 10, modes 4 and 5, with the titles' own input scripts:
+#   the frames compared pixel by pixel (scratch PPM images, never committed).
+tr '\n' '\0' < $S/jobs.txt | xargs -0 -P 2 -I{} bash -c 'IFS="|" read -r n a f sc st m <<< "{}"; job "$n" "$a" "$f" "$sc" "$st" "$m"'
