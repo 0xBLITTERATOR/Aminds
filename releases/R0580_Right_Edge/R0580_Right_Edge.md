@@ -44,7 +44,7 @@ Trigger        R0579's Gate 0, D3. The text he answered (R0579 docs/gate0/domand
    below AM_DEN_PICTURE_END_P (15) takes line v's vertical state, latched at line v's last colour clock. The picture line's gate is cleared at AM_DEN_PICTURE_END_P and opened by
    the line's first BPL1DAT load or its own HSTART match (his answer a to B1, REVISION 4). in_window = vertical && flip-flop && gate. Sprites start at
    c == their horizontal position. The four bytes reset to 0. A window opened and closed on one line with HSTART from 15 to 255 and HSTOP up to 453 is today's interval, byte for byte;
-   one whose HSTART lies inside the left blanking (below 15) waits for its first picture data, as both emulators (specs RE-2.6 (d); none of the 24 measured titles has one). (REVISION 5,
+   one whose HSTART lies inside the left blanking (HSTART 2..14; REVISION 5.1, O-3: was "below 15") waits for its first picture data, as both emulators (specs RE-2.6 (d); none of the 24 measured titles has one). (REVISION 5,
    MA-2: was "A window opened and closed inside 2..453 is today's interval, byte for byte".)
 
 4. Effects  (specs 1.3, 5, RE-11; docs/gate2/evidence/b1_measurements.txt) - each figure labelled

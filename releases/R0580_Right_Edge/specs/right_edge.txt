@@ -1,5 +1,9 @@
-R0580 "Right Edge" - SPECIFICATION, revision 5 (Gate 2 round 2's conditions; revision 4: B1 answered, his a; revision 3: Gate 1, answering Gate 2 round 1; after R0579's ratified revision 4): Denise's display window as a flip-flop on Denise's own line counter, with the picture line's gate, in BOTH trees
+R0580 "Right Edge" - SPECIFICATION, revision 5.1 (the check's residues O-1..O-6; revision 5: Gate 2 round 2's conditions; revision 4: B1 answered, his a; revision 3: Gate 1, answering Gate 2 round 1; after R0579's ratified revision 4): Denise's display window as a flip-flop on Denise's own line counter, with the picture line's gate, in BOTH trees
 ===========================================================================================================================================
+
+REVISION 5.1 (2026-12-04): the six residues O-1..O-6 of the coordinator's line-by-line check of revision 5 (docs/gate2/revision5_check.txt, GATE 2 PASS). Model in force: Opus 5.5
+(claude-opus-5-5; the worktree's .claude/settings.json holds only "permissions", ~/.claude/settings.json holds modelSettings claude-opus-5-5 effortLevel "high"): no deviation. A TEXT
+revision only, no figure added: O-1 (1.5 (e), 1.7 (3)), O-3 and O-6 (1.2 row A, item 11). Old -> new: docs/gate2/revision5_record.txt, section REVISION 5.1.
 
 REVISION 5 (2026-12-04): answers Gate 2 round 2 (docs/gate2/round2_review.txt: PASS on three conditions, MA-1, MA-2, MA-3; minors m-1..m-11; nit n-1). Model in force: Opus 5.5
 (claude-opus-5-5; the worktree's .claude/settings.json holds only "permissions", ~/.claude/settings.json holds modelSettings claude-opus-5-5 effortLevel "high"), as this release's escalated
@@ -36,7 +40,7 @@ lores 93..469; BLANK_START_PERIOD 938); his D1' "a: zona del manuale, centrata (
 (Recommended)" (no new RP2040 image in R0579; R0580's sitting rebuilds and boots it, R0579 VA-10.5). Changes: AM_DEN_PICTURE_END_P = 15, CONDITIONAL on R0579's A5 ratification, fallback 30 (1.5);
 the golden figures at 15 (RE-11.2); section 1.7 (the tail and the sprites against W-a); the Pico leg of the sitting (9.1, 9.3, docs/gate1/sitting_plan.txt row 3). Every changed line, old to new:
 docs/gate1/revision2_record.txt. R0579's A5 is NOT yet ratified by him: nothing here treats it as ratified.
-Status: REVISION 5, FOR THE COORDINATOR'S LINE-BY-LINE CHECK AGAINST docs/gate2/round2_review.txt (Gate 2 round 2: PASS on three conditions, MA-1..MA-3, applied here; no round 3 required), THEN FRANCESCO'S RATIFICATION (section 11). (Revision 4: "REVISION 4 (B1 answered, his a), DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind ...)".) Gate 3 does not start before Gate 2's verdict and Francesco's ratification of the ADR amendments
+Status: REVISION 5.1, GATE 2 PASSED (the coordinator's line-by-line check of revision 5, docs/gate2/revision5_check.txt; its residues O-1..O-6 applied here), FOR FRANCESCO'S RATIFICATION (section 11). (Revision 5: "REVISION 5, FOR THE COORDINATOR'S LINE-BY-LINE CHECK AGAINST docs/gate2/round2_review.txt (...; no round 3 required), THEN FRANCESCO'S RATIFICATION (section 11)".) (Revision 4: "REVISION 4 (B1 answered, his a), DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind ...)".) Gate 3 does not start before Gate 2's verdict and Francesco's ratification of the ADR amendments
 (docs/gate1/*) and of this specification (Manifest 6.3); REVISION 3 (n-5): in particular not before the REVISED ADR texts (ADR-0037 A3 with D-A3.9, the gate; ADR-0038 A1; ADR-0039 N4;
 ADR-0054 A2 D-A2.2b; ADR-0066 N1) are ratified - a ratification of revision 2's texts does not cover the gate. (Revision 2's "R0579's A5 is NOT yet ratified" above is superseded: A5 is
 ratified, 1.5 (b).) Nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is changed at Gate 1.
@@ -138,7 +142,7 @@ BLANK_START_PERIOD 938 minus 908 = 30 periods = 15 lores).
 
 | quantity | frame-dependent? | how, and how it is handled |
 |---|---|---|
-| A. HSTART / HSTOP <= 453 (window inside 2..453) | NO for HSTART >= B; FRAME-DEPENDENT for HSTART < B (RE-2.6 (d); REVISION 5, MA-2: was "NO") | stated in Aminds' axis p, the axis HSTART and HSTOP already live on (ADR-0037 D3 step 4; standard $81 opens at p = 129). Behaviour = today's interval, byte for byte, for HSTART in [B, 255] (RE-2.4); a window with HSTART in 2..B - 1 matches before the clear and waits for its first BPL1DAT load from B on (RE-2.6 (d)), so B decides which HSTART values keep today's interval. No candidate B (15, 30, 36) changes a window with HSTART >= 36; none of the 24 measured titles has HSTART < 15 with its vertical window open (docs/gate2/evidence/hstart_lt_b.txt, within the counter's limit) |
+| A. a window opened and closed on one line, HSTART 2..255, HSTOP <= 453 (REVISION 5.1, O-6: was "HSTART / HSTOP <= 453 (window inside 2..453)") | NO for HSTART >= B; FRAME-DEPENDENT for HSTART < B (RE-2.6 (d); REVISION 5, MA-2: was "NO") | stated in Aminds' axis p, the axis HSTART and HSTOP already live on (ADR-0037 D3 step 4; standard $81 opens at p = 129). Behaviour = today's interval, byte for byte, for HSTART in [B, 255] (RE-2.4); a window with HSTART in 2..B - 1 matches before the clear and waits for its first BPL1DAT load from B on (RE-2.6 (d)), so B decides which HSTART values keep today's interval. No candidate B (15, 30, 36) changes a window with HSTART >= 36; none of the 24 measured titles has HSTART 2..14 with its vertical window open (docs/gate2/evidence/hstart_lt_b.txt, within the counter's limit; REVISION 5.1, O-3: was "HSTART < 15"; HSTART 0 and 1 never match, RE-2.3 (c)) |
 | B. the picture's end boundary, AM_DEN_PICTURE_END_P (RE-3) | YES - the one constant | VALUE 15 (R0579's BLANK_START_PERIOD 938 = row period 30; A5 RATIFIED 2026-12-04, 1.5 (b); REVISION 5, m-5: was "conditional on A5's ratification"), 30 (Gate 0's V-b: node004C's $0F read in Aminds' hpos) a decomposition build only and the answer if A5 were re-opened (was "FALLBACK 30 ... if A5 is not ratified"); 36 (vAmiga's $12, dissent) stays a measured candidate, not a choice. The rule is the same text for every value; only the constant differs |
 | C. the playfield tail's content and its extent, row v+1 periods 0..23 (PF1H 0: 0..21, PF1H 1: 22..23) | NO, for every candidate B >= 12 lores (period 24) | the tail is what the serializer already carries into those periods (Gate 0 4.6: 36,994,176 non-zero periods at hpos 0..5 TODAY, hidden by the border); it is a property of the pipeline, not of a frame. No candidate in B is below 15. Measured at Gate 1 (1.3) |
 | D. sprites at row periods 34..59 newly visible (Gate 0 6.4: 2,068-2,110 periods) | ONLY in the rows after a window's last line | they lie between the two candidate edges (period 30 and 60). In every row inside a window the previous line is also open, so the boundary changes nothing there; in the row after the last window line (row 0 and row 308 of State of the Art) it decides whether they show. Measured: 3 F lines (1.3). REVISION 3 (B1): they are NOT line v's tail but line v+1's OWN sprites in its left blanking band (hpos 8..14, c = p = 17..29), exposed by the held flip-flop; under the gate (RE-2.6) they stay out of window as today (band M identical to today in all 12,800 fields, b1_measurements.txt) |
@@ -192,7 +196,8 @@ SCRATCH measurements of Gate 0's probe (a copy of the Reference with the candida
  (d) REVISION 5 (m-3): Gate 2 reviewed R0580 with Gate 1's two golden variants, both WITHOUT the gate (8,832 F lines at B = 15, 8,833 at B = 30: a 3-line difference). With the gate the
      B = 15 figure is 8,828 (RE-11.2, measured on the probe); the B = 30 figure, and so the 15/30 difference, is UNMEASURED and is Gate 3's (R-B30 with the gate, RE-11.5). The committed
      golden is B = 15's (A5 ratified). (Revision 2-4: "the 3-line difference is the whole cost of the condition; the committed golden is the ratified value's (8,832 F lines at 15, 8,833 at 30)".)
- (e) If R0579's answer changes AFTER R0580 freezes, the constant changes and one golden changes by the 3 F lines: that is a NEW Reference correction (the tenth), not an edit.
+ (e) If R0579's answer changes AFTER R0580 freezes, the constant changes and one golden changes by the F lines Gate 3 measures between R-B15 and R-B30 with the gate (RE-11.5; REVISION 5.1,
+     O-1: was "by the 3 F lines", Gate 1's figure WITHOUT the gate, 1.5 (d)): that is a NEW Reference correction (the tenth), not an edit.
      To avoid it, R0580's Gate 5 does not freeze before R0579's A5 is ratified (serial integration already guarantees R0579 is merged first).
  (f) The playfield tail (C) and the unchanged interval for HSTART in [B, 255] (A; REVISION 5, MA-2: was "inside 2..453") are asserted by R0580's tests for EVERY candidate value (tests are parametrized by the constant,
      RE-3.5), so that no frame answer can break them.
@@ -214,10 +219,15 @@ SCRATCH measurements of Gate 0's probe (a copy of the Reference with the candida
      compares): with B = 15 a sprite in periods 34..59 of the row after a window's last line is cut (periods >= 30 take the row's own, closed, vertical state); with B = 30 it is drawn.
      A sprite started at c = 454 or 455 (RE-4.2) is the other case: 16 lores wide = 32 periods, it covers row v+1 periods 0..31 or 2..33; its first 30 periods are in the presented tail and the
      last 2 or 4 in the black columns, so the pad cuts it at the line's blanking by construction (nothing of R0580's to write).
- (3) What depends on this, the whole list: (a) the golden: 3 F lines of State of the Art (fields 3529, 9450, 9451), all in row 0, outside the presented lines 44..299 (1.3); (b) the
+ (3) What depends on this, the whole list: (a) the golden: the F lines Gate 3 measures between R-B15 and R-B30 with the gate (RE-11.5); WITHOUT the gate Gate 1 measured 3 F lines of
+     State of the Art (fields 3529, 9450, 9451), all in row 0, outside the presented lines 44..299 (1.3) (REVISION 5.1, O-1: was "(a) the golden: 3 F lines of State of the Art (fields 3529,
+     9450, 9451), all in row 0, outside the presented lines 44..299 (1.3)"); (b) the
      decomposition R-B15 against R-B30 (RE-11.5); (c) RE-3.5's tests (parametrised by the constant); (d) RE-4.3's count "2,068-2,110 periods newly visible", measured at B = 30: at B = 15 it
-     is smaller by the periods of the three fields, and Gate 3 re-counts it (it is a count of ROW pixels, not of anything a picture shows). Nothing in the sitting, the reader, R0579's tests
-     (which pin the pad as black and the tail as machine data, VA-1.2, T-GEOM) or the image identity depends on it. No test of R0580 reads a presented column: R0580's tests read rows.
+     is smaller by the periods of the three fields, and Gate 3 re-counts it (it is a count of ROW pixels, not of anything a picture shows); (e) the sitting's H leg and its reader: F_B30,
+     the first field where R-B15 and R-B30 differ (RE-11.5), is I-ORACLE-B30's field and the H leg's minimum length (9.3; docs/gate1/sitting_plan.txt row 1); if no field differs,
+     I-ORACLE-B30 is not applicable and the H leg runs to the run sheet's last stage (RE-11.5). Nothing else in the sitting, the reader, R0579's tests (which pin the pad as black and the
+     tail as machine data, VA-1.2, T-GEOM) or the image identity depends on it. (REVISION 5.1, O-1: was "Nothing in the sitting, the reader, R0579's tests (...) or the image identity
+     depends on it", untrue since revision 3's I-ORACLE-B30 and revision 5's F_B30.) No test of R0580 reads a presented column: R0580's tests read rows.
  (4) R0579's text for the expected look says the right strip of State of the Art "shows the border colour only, never the right stroke" until R0580 (visible_area.txt 7.4 (a)); that sentence is
      R0579's and true for ITS image; after R0580 the tail's first 24 periods carry the strokes, and the 32 black columns remain by design (9.4).
 
@@ -794,8 +804,9 @@ Gate 1; touch Agnus, the bus, the barrier or the presentation; decide R0579's qu
 10. REVISION 2: AM_DEN_PICTURE_END_P = 15 conditional on R0579's A5 (fallback 30), and the golden at 8,832 (section 1.5 (b), RE-11.2). REVISION 3: 15, A5 ratified; the golden at the figure
     of RE-11.2 as revised (with the gate).
 11. REVISION 3 (B1): THE PICTURE LINE'S GATE (section 0, RE-2.6, ADR-0037 A3 D-A3.9, C-DN16), in plain words: "on a line whose window stays open across the wrap, the left border stays border
-    until the line's first picture data or its window start; everything else as today, except a window starting inside the left blanking band (HSTART below 15 lores), which waits
-    for its first picture data too and which none of the 24 measured titles uses" (REVISION 5, MA-2: the exception added; RE-2.6 (d); hstart_lt_B, docs/gate2/evidence/hstart_lt_b.txt,
+    until the line's first picture data or its window start; everything else as today, except a window starting inside the left blanking band (HSTART 2..14 lores), which waits
+    for its first picture data too and which none of the 24 measured titles uses" (REVISION 5.1, O-3: was "HSTART below 15 lores"; HSTART 0 and 1 never match, RE-2.3 (c));
+    (REVISION 5, MA-2: the exception added; RE-2.6 (d); hstart_lt_B, docs/gate2/evidence/hstart_lt_b.txt,
     within its limit; Gate 3 re-measures). REVISION 4: its one detail is ANSWERED, his "a: come gli emulatori
     (Recommended)" (docs/gate2/risposte_b1.md): the first picture data opens it, as both emulators, to at most one point against WinUAE and none against vAmiga (section 0; REVISION 5, MA-1: was "to one point"). Ratified here: the gate as written, the left border closed
     after the right strip, and the differences measured in the other titles (RE-11.3: the right tail in arkanoid, tek_crapbox, turrican and toki; the left edge of held lines in toki and

@@ -59,7 +59,7 @@ A3.2 The decisions
          flip-flop is held across the wrap (HSTOP 456..511) is in window from the picture line's start, HSTART has no effect on it, and the left border opens for sprites, collisions and
          data. Both witnesses pair the flip-flop with a BPL1DAT gate [emu, hypothesis grade, Gate 0's pinned commits: WinUAE ab7baa3a drawing.cpp:7243 ("denise_hdiw && bpl1dat_trigger"),
          :3751-3760 (hstart_new clears the trigger and hides sprites at blanking start), :3811-3833 (the first BPL1DAT unhides them, :3811-3821, and sets bpl1dat_trigger, :3822-3833), :7302; vAmiga 6691bdd8 Denise.cpp:1448-1454 ("needs both a
-         set flipflop and a BPL1DAT write to open"), :1543 (collisions skip border pixels), DeniseRegs.cpp:430-434 (spriteClipBegin and bplDatBegin set by the first write), Denise.cpp:1688-1697
+         set flipflop and a BPL1DAT write to open"), :1543 (collisions skip border pixels), DeniseRegs.cpp:430-435 (spriteClipBegin and bplDatBegin set by the first write; REVISION 5.1, O-5: was ":430-434", bplDatBegin is set at :435), Denise.cpp:1688-1697
          (both reset per line)]. The gate adopted is theirs on held lines (the left border closed until the first load) and leaves the ordinary window to D3 (HSTART also opens it, so a
          line opened by its own HSTART match at p >= AM_DEN_PICTURE_END_P is today's interval byte for byte; REVISION 5, MA-2: a window starting inside the left blanking, HSTART
          2..AM_DEN_PICTURE_END_P - 1, matches before the clear and so waits for its first data, as both witnesses, specs RE-2.6 (d)). Consequences, graded: on a held line data and sprites show from the first BPL1DAT load, as in both

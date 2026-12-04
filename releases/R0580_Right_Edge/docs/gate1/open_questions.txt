@@ -17,7 +17,8 @@ Why none (each candidate considered and why it is not his now):
    (RE-L.2b). Not a question: the leg is read.
 
 WHAT RIDES ON ANSWERS HE GIVES ELSEWHERE (not questions here; named so that the two releases agree):
- 1. R0579's D1' (the width and the frame; ANSWERED, a): R0580 reads the ratified A5 for the blanking start and sets the constant (specs 1.5 (b)): 15 from 938; if A5 ratifies none, R0580 keeps 30 and records U-B.
+ 1. R0579's D1' (the width and the frame; ANSWERED, a): R0580 reads the ratified A5 for the blanking start and sets the constant (specs 1.5 (b)): 15 from 938, A5 RATIFIED 2026-12-04 (specs 1.5 (b)); 30 only a decomposition build, and the answer only if A5
+    were re-opened, a tenth correction (specs 1.5 (b), (e)). (REVISION 5.1, O-2: was "if A5 ratifies none, R0580 keeps 30 and records U-B".)
  2. R0579's question P (the RP2040 image; ANSWERED "a: non adesso (Recommended)"): R0579 does not deliver the RP2040 image; it is rebuilt and read once at R0580's sitting. Row 3 of the sitting plan is
     FILLED (REVISION 2): a Spooky Town leg of at least 150 s on the RP2040 image, rule L, read by the reader's rows 1-3 and 6P, with the I-P-* injected cases (specs 9.1, 9.3).
  3. The ratification at Gate 2's end (specs section 11): ADR-0037 A3, ADR-0038 A1, the ADR-0039, ADR-0054 A2 and ADR-0066 annotations, the ninth correction and its section 2.3.1 reading, the register
