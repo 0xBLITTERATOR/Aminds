@@ -1,0 +1,16 @@
+R0579 - DOMANDE APERTE AL GATE 1 (2026-12-04)
+Solo cio' che e' davvero tua decisione oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: coda "nera poi riscritta", un solo intervallo di copia, la scala a tre gradini,
+il tag "[R0579]"). La ratifica stessa e' l'elenco di docs/gate1/adr_0058_a5.txt A5.8 (sei punti). Le domande vanno controllate da una sessione nuova prima di arrivare a te (la tua regola del 2026-11-25).
+
+Q1 (seduta, minimale) L'immagine RP2040 (input dal Pico, kernel8-r0575-shipped) va ricostruita con lo stesso codice del quadro. Il PC dimostra che l'oggetto del quadro (am_fb_rpi4.o) e' identico byte per
+   byte a quello dell'immagine di serie e che la riga di avvio e' la stessa (specifiche VA-10.5); non e' un'immagine "identica" (e' nuova), quindi la tua regola "salta quello che il PC decide" non la copre da sola.
+   a: non si avvia (Raccomandata): la concessione 724 e la regola L si leggono sull'immagine di serie, e il codice del quadro e' lo stesso.
+   b: un solo minuto sulla scheda per leggere la riga "[R0579] presented area:" e " flip: on n=5" anche li'.
+
+Nient'altro e' tua decisione prima del Gate 2. Cio' che ti verra' chiesto alla RATIFICA (non qui; sono i punti A5.8, in ordine):
+   1 il rettangolo 108..470 (724 x 512), con il bordo sinistro dell'AHRM impreciso di qualche colpo di clock;
+   2 la regola nuova: le ultime 32 colonne di una riga mostrata sono le prime 32 della riga dopo (C-PA1 sostituita; la riga fuori passo di un cambio Copper, C-PA2);
+   3 la scala dei tentativi 724 -> 672 -> 640 (quello che ti era stato promesso alla domanda 1) e l'emendamento di ADR-0084 D3.8;
+   4 il registro: R-PA-VERT registrato come deciso (D2 a) e lasciato APERTO con un nuovo scatto (raccomandato) oppure chiuso; R-PA-TUBE ripetuto;
+   5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C);
+   6 la seduta (un solo avvio).
