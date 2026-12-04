@@ -163,6 +163,12 @@ Why not M first: M alone changes nothing he can see (its pixels are in no presen
 ======================================================================
 4. FRAMING OPTIONS (for D1/D2), COSTS AND RISKS, HONESTLY
 ======================================================================
+[2026-12-04, after Gate 2 round 1, finding B1: F1's and F2's left edge 108, F1's "loose by a few cck", F2's "108..484"
+ and "7 lores left of centre", and 2.6's and 2.8's figures built on them, are the frame-mixed reading of node004C. Read in
+ its own frame the manual's unblanked band is lores 93..469 relative to the picture (the standard window 8 lores RIGHT of
+ its centre), Capricorn One's panel and logo inside it. Kept as written; the corrected options, per-title effects and costs
+ are research.txt section 11.5, and the question is put again as D1' (docs/gate2/domanda_d1bis.txt). Fixed, not worked
+ around.]
 F0  Today (A3): lores 121..456.5, lines 44..299, 672 x 512. No cost. Keeps everything he complained about.
 F1  Wider, centred, same height (RECOMMENDED for D1): lores 108..470, lines 44..299, 724 x 512.
     Source: the left edge is node004C's blanking end ($36 -> 108, R 3.1, loose by a few cck); the rectangle is centred on

@@ -246,6 +246,13 @@ So only State of the Art opens a window past lore 454 (HSTOP 465 and 455). Capri
       (first unblanked cck $36 -> 108; last unblanked $0E after the wrap -> 454 + 29 = 483) [computed].
     Observation, not evidence: R0550 A3.3 item 6 recorded a YouTube capture of Capricorn One whose left edge is lores ~107.6
       (not established to be a real Amiga; hypothesis grade). It matches 108 to the measuring error. Recorded; weighs nothing.
+    [2026-12-04, after Gate 2 round 1, finding B1. The "Reading caution" above and its "lores 108..483" are WRONG and are
+      kept as written: they put ONE number of node004C ($36) through the model's convention (lores = 2 x Agnus clock) and
+      called the SAME sentence's other number ($04 to $47, i.e. the standard screen from $48) "loose". Read in the sentence's
+      own frame the unblanked band is lores 93..469 relative to the picture, and "$04 to $47" is consistent with the rest of
+      the sentence to one colour clock. The adjudication, the arithmetic and the corrected width options are section 11.
+      B-ii's "the AHRM wins on the position; the emulators are recorded as dissent" is corrected there for WinUAE.
+      Fixed, not worked around.]
 
 3.2 A window may legally extend past the line's 454 positions [AHRM node0071 Table 3-9; node0084 Figure 3-21; node002E;
     node00A8]: HSTOP "$00 (=$100)" to "$FF (=$1FF)"; "HSTOP of DISPLAY WINDOW occurs in this region", 256..511; DIWSTOP
@@ -282,6 +289,8 @@ So only State of the Art opens a window past lore 454 (HSTOP 465 and 455). Capri
     -18 to +362". [inferred, a coincidence recorded as such, B-iii]: the standard window (129..449) widened symmetrically to
     the AHRM's blanking end on the left (108) is 108..470, exactly 362 lores wide and centred on the standard window
     ((108 + 470) / 2 = 289 = (129 + 449) / 2). Three independent numbers agree; none of them states that agreement.
+    [2026-12-04, B1: the "108" of this coincidence is the frame-mixed reading of 3.1; with node004C read in its own frame the
+    blanking end is 93, and the 362 coincidence no longer involves the AHRM. The RKRM's 362 stays a quote; section 11.]
 
 
 ======================================================================
@@ -324,7 +333,8 @@ So only State of the Art opens a window past lore 454 (HSTOP 465 and 455). Capri
     match shows that Amiberry draws WinUAE's model; it is NOT a second witness about the hardware.
 5.4 Reliability, in writing: WinUAE and vAmiga share community measurements and agree on the comparator: ONE witness. They
     DISAGREE on where blanking is (93 vs vAmiga's cck $24 = lores 72 for the left edge), and both disagree with the AHRM's
-    108 (3.1). Hypothesis grade decides nothing the primary sources state; it may support only a convention with a hardware
+    108 (3.1). [2026-12-04, B1: WinUAE's 93..469 is node004C's own band read in its own frame, to the half clock; it
+    disagrees only with the frame-mixed 108. vAmiga's 72 remains a dissent. Section 11.2 (e).] Hypothesis grade decides nothing the primary sources state; it may support only a convention with a hardware
     trigger where they are silent - here: the window comparator past the wrap (UNSETTLED on the AHRM, 6.1 U1).
 5.5 Precedents for adopting such a hypothesis by his decision: ADR-0026 A2 (R0556; am_chipset.c:4402-4405: "Base: Francesco's
     '1.si' on one original-hardware photograph (ECS Agnus, the EHB case), the WinUAE/vAmiga hypothesis and Spooky Town's
@@ -440,6 +450,8 @@ UNSETTLED:
       (one witness, hypothesis grade). Settled only by a real A500 or adopted by his decision (dependency record 6).
   U2  The exact blanking edges in Aminds' period coordinates (node004C is loose; Denise's output delay unstated): lores
       ~108 and ~483 in the AHRM's figures; 93/469 in WinUAE's; 72/... in vAmiga's.
+      [2026-12-04, B1: "~108 and ~483 in the AHRM's figures" is a frame-mixed reading; the AHRM's figures, read in their own
+      frame, give 93..469 relative to the picture, to about one colour clock (section 11.2). U2 is restated in 11.4.]
   U3  Fixed 2,560-row cap or five times the height (7).
   U4  Which of the post-wrap periods carry the window on the window's LAST line (Agnus's next line is vertically closed),
       and the mapping of Denise's counter (2..455 in the emulators) onto Aminds' p = 2 x hpos (HSTOP $C7 = 455, which State
@@ -452,3 +464,118 @@ FAMILY B CHECKLIST: B-i: 3.1 (four cross-checks), 3.2 (the code), 3.4 (RKRM), 3.
 over the emulators on the position, with why). B-iii: 3.3, 3.6, 5.3 (agreements counted as abstentions or coincidences, not
 votes). B-iv: the emulators' blanking edges and VBSTOP 25/26 stay recorded as dissent; R0461's "not sourced" is reopened
 explicitly with node004C as the new evidence (2.6).
+
+
+======================================================================
+11. ADDENDUM 2026-12-04, AFTER GATE 2 ROUND 1 (FINDING B1): THE LEFT EDGE, ADJUDICATED
+======================================================================
+Written by the Gate 2 revision session (Opus 5.5), not by the reviewer; adjudicated independently from the AHRM read in
+place (/home/francesco/ahrm_adcd21/txt: node004C.txt:17-29, node0072.txt:26-46, node006F, node0085) and from the code
+(src/machine/am_denise.c:1599-1605, :1634-1649; src/machine/am_chipset.c:4220-4237; include/aminds/am_chipset.h's
+AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD 258). Sections 3.1, 3.6, 5.4 and 10 are kept as written, with dated pointers here.
+
+11.1 THE TWO FRAMES
+  (F-C) The Copper's frame: node004C's "horizontal beam position", Agnus's colour-clock counter $0..$E2. Both numbers of the
+        sentence are in it: "Horizontal blanking falls in the range of $0F to $35. The standard screen (320 pixels wide) has
+        an unused horizontal portion of $04 to $47 (during which only the background color is displayed)."
+  (F-M) The model's frame: Denise compares the window at lores p = 2 x hpos (am_denise.c:1647), and the first fetched word
+        of DDFSTRT $38 is displayed 8.5 colour clocks later (am_chipset.c:4230-4237, F-DN7, "a LABELLED INFERENCE"). So in
+        F-M the standard screen's first pixel, DIW lores 129, is at Agnus clock 64.5 (period 258).
+  A published row's period u is Agnus clock u/4 AND picture lores u/2: in the row, the picture's own coordinates (DIW lores)
+  and the periods coincide (period = 2 x lores). The presented rectangle is cut in that coordinate, i.e. relative to the
+  PICTURE.
+
+11.2 THE ARITHMETIC [computed from node004C alone, then from the code]
+  (a) node004C's standard screen begins at $48 = 72 (the first position outside "$04 to $47"). Internal check: 72 + 160
+      colour clocks (320 lores) = 232; on the 227.5-clock display line the sentence's next paragraph gives, 232 - 227.5 =
+      4.5, i.e. the screen ends at $04 and "unused from $04" follows; on PAL's 227 (node004C:27, "In PAL, they are all 227
+      long"), 232 - 227 = 5, one clock from the sentence's $04. The sentence is consistent with itself to ONE colour clock.
+      It is not "loose" by 7.5 (research 3.1's "Reading caution" said it was; it was not checked).
+  (b) Relative positions, frame-free (two numbers in one frame; their difference does not depend on how the frame maps):
+        first unblanked clock $36 = 54:      72 - 54  = 18 clocks = 36 lores BEFORE the standard screen's first pixel;
+        first blanked clock after the wrap:  227 + $0F = 242;  242 - 72 = 170 clocks = 340 lores AFTER it.
+  (c) In the picture's coordinates (DIW 129 = node006F's $81 = period 258 in the model's row):
+        unblanked band = lores 129 - 36 = 93 .. 129 + 340 = 469 (exclusive) = periods 186 .. 937 (938 exclusive)
+        = 752 periods = 376 lores. The right edge lies 938 - 908 = 30 periods (15 lores) into the next row.
+      Precision: one colour clock (the 227 / 227.5 reading moves the right edge to 470); the left edge is fixed by $36
+      and $48, both stated.
+  (d) Where 108 came from: $36 x 2 = 108, i.e. "DIW lores = 2 x Copper position", which is F-M. F-M puts DIW 129 at clock
+      64.5; node004C puts it at 72. 72 - 64.5 = 7.5 clocks = 15 lores = 108 - 93 exactly. The Gate 0 figure took the
+      blanking number from F-C and the picture's position from F-M.
+  (e) F-DN7 does not decide between the frames: node0072's "$81/2 - 8.5 = $38" relates two REGISTER VALUES (DIWSTRT in
+      Denise's lores frame, DDFSTRT in Agnus's clock frame). It holds equally for "Denise's lores = 2 x Agnus clock, the
+      fetched word shown 8.5 clocks after its fetch" (F-M) and for "Denise's lores = 2 x Agnus clock - 15, shown 16 clocks
+      after" (F-C; it is also WinUAE's Denise counter, 5.2: HBLANK 15..93 lores = Agnus $0F..$36 x 2 - 15 [emu]). The
+      presentation does not need to decide it: the rectangle is cut relative to the picture, and node004C states blanking
+      relative to the picture (to the standard screen).
+  VERDICT. The review is right. Blanking's end, read in node004C's own frame, is lores 93 (period 186) relative to the
+  picture; blanking's start is lores 469 (period 938). SOURCED on one primary sentence, to about one colour clock; the
+  cross-checks of 3.1 (i)-(iv) are about the ORDER and the WIDTH and hold unchanged (376 lores; the line continues past the
+  wrap). I put it one step more firmly than the review's "UNSETTLED between ~93 and ~108": 108 has no source once the
+  frame is checked; it rests on an assumption (DIW = 2 x Copper position) that the same sentence's second number
+  contradicts by 7.5 clocks. A reading in which the sentence's two numbers are in DIFFERENT frames is not supported by its
+  text (both are "horizontal beam position"). What stays UNSETTLED: whether real hardware matches the manual's sentence
+  (R-PA-TUBE; the YouTube ~107.6 is not established as a real Amiga and weighs nothing); the one clock of (c).
+  Hypothesis grade (B-iii, not a vote): WinUAE's 93..469 is node004C's own band to the half clock; 3.1 B-ii and 5.4
+  recorded it as dissent from the AHRM: it dissents only from the frame-mixed reading. vAmiga ($12..$23, its own Agnus
+  schematic reading) remains dissent. Amiberry's edges in his screenshots, ~92..~466-470 (findings.txt 2), are WinUAE's.
+
+11.3 A SIDE OBSERVATION, NOT THIS RELEASE'S (recorded for R0580's Gate 0, not decided, not investigated):
+  In the model a Copper colour write at Agnus clock h is read by Denise per period (am_denise.c:1660-1666), so it shows from
+  about period 4h, picture lores ~2h. In node004C's frame the Copper position h corresponds to picture lores 2h - 15. If the
+  manual's frame is the hardware's, Aminds shows a Copper colour change about 15 lores further right, relative to the
+  bitplane picture, than the hardware (less a Copper write latency the manual does not give). The Oracle cannot see it (the
+  Reference shares the convention). UNSETTLED. It does not change the presentation rule (the rectangle follows the picture);
+  it bears on C-PA2's "one row out of step" (which Copper clocks land in the tail) and on R0580's window past the wrap, whose
+  Gate 0 reads Denise's counter in exactly this area.
+
+11.4 WHAT CHANGES IN THE RECORDS
+  - U2 restated: the blanking edges relative to the picture are lores 93 and 469 on node004C read in its own frame
+    (SOURCED, one clock); 108/483 withdrawn (frame-mixed); WinUAE agrees (hypothesis); vAmiga 72 dissents.
+  - 3.6: the "362 coincidence" rested on 108; the RKRM's 362 remains a quote and no longer coincides with an AHRM edge.
+  - The premise put to Francesco in D1 (domanda.md, risposte.md: kept verbatim as history) was wrong in four places:
+      "A sinistra nessuna scelta arriva fin dove arriva Amiberry" - false: the manual's band starts at 93, Amiberry's ~92;
+      "il manuale mette lo spegnimento del segnale un po' piu' a destra (Capricorn One resta tagliato di 11 punti)" -
+        false: the orange panel (97) and the logo (105) lie inside the manual's band;
+      option b, "376 punti ... tutta la zona che secondo i numeri del manuale non e' spenta" as 108..484 - the width 376 is
+        right, the place is not: the zone is 93..469;
+      option b's "spostato di 7 punti a sinistra" - in the manual's band the standard window is 8 lores RIGHT of centre
+        (left border 36, right border 20; centre of 93..469 = 281, of 129..449 = 289).
+    His D2 a and D3 a are not affected (vertical; the machine's window past the wrap).
+  - dependency_and_options.txt 2.6, 2.8 and 4 (F1, F2) carry the frame-mixed figures; a dated pointer is added there.
+
+11.5 THE WIDTH OPTIONS, CORRECTED (lines 44..299 in all, his D2 a; periods in the model's row; scale 1080/512 = 2.109375)
+  Written columns stop at the manual's first blanked period (938): a column past it is BLACK because the hardware blanks
+  there (node004C), not because the machine published nothing.
+
+  | option | lores | periods | cols | head (row v) | tail (row v+1) | black past 937 | std window on the TV | TV px of 1,920 |
+  |---|---|---|---|---|---|---|---|---|
+  | W-a band + centred | 93..485 | 186..969 | 784 | 722 (186..907) | 30 (0..29) | 32 | centred | 1,654 (1,586 of picture) |
+  | W-b band exactly   | 93..469 | 186..937 | 752 | 722 | 30 | 0 | 8 lores (~34 px) right of centre | 1,586 |
+  | W-c 362 (his D1 a) | 108..470 | 216..939 | 724 | 692 | 30 | 2 | centred | 1,527 |
+  | W-d today          | 121..457 | 242..913 | 672 | 666 | 6 (A3: black) | 0 | centred | 1,418 |
+
+  Per title [computed from R0550's registers, section 1]:
+  | option | State of the Art, left | Capricorn One, orange panel (97) / logo (105) | Workbench 1.3 blue border left / right |
+  |---|---|---|---|
+  | W-a | frame (113) whole, 20 lores of border | both whole, 4 lores of border | 36 / 20 (then 16 black, merged into the TV's pillar) |
+  | W-b | as W-a | both whole | 36 / 20 |
+  | W-c | frame whole, 5 lores of border | panel cut by 11, logo by 3 (inside the manual's band: cut by choice) | 21 / 20 (+1 black) |
+  | W-d | frame cut by 8 (113..120) | panel cut by 24, logo by 16 | 8 / 5 (+3 black) |
+  State of the Art's right stroke (lores 454..465) is R0580's on every option; W-d shows 3 of its 11 lores.
+
+  Memory (five buffers; six asked) and core-0 cost a field [computed from rates measured on the board: the draw 3.11-3.43
+  cycles a stored pixel (R0564 adr_0086_draft_rev2.txt:131), the clean 2,083 cycles a line over 312 lines for 1,376,256 B
+  (R0562), i.e. 0.472 cycles a byte; the copy 0.10-0.26 cycles a byte (inferred, no rate on record); 30,092,400 cycles a
+  field (B = 96,450 a line, R0562); the tail written once (T4, spec rev. 2), black-past-937 columns never written]:
+  | option | buffer B | five buffers | added stores | added cycles (draw + clean + copy) | % of a field | us at 1.5 GHz |
+  |---|---|---|---|---|---|---|
+  | W-a | 1,605,632 | 8,028,160 | +40,960 | 127,386-140,493 + 108,316 + 12,000-31,500 | 0.82-0.93 | 165-187 |
+  | W-b | 1,540,096 | 7,700,480 | +40,960 | 127,386-140,493 + 77,368 + 12,000-31,500  | 0.72-0.83 | 145-166 |
+  | W-c | 1,482,752 | 7,413,760 | +25,600 | 79,616-87,808 + 50,290 + 12,000-31,500    | 0.47-0.56 | 95-113 |
+  | W-d | 1,376,256 | 6,881,280 (granted today) | 0 | 0 | 0 | 0 |
+  The grant has been read only at 640 and 672 (2,560 rows, five buffers, up to 6.88 MB): W-a, W-b and W-c are all above
+  what has been read (U7). Rows of W-a and W-b are whole cache lines (3,136 and 3,008 B = 49 and 47 x 64); W-c's 2,896 B
+  are not.
+  Which option is presented as recommended, and why, is the question D1' (docs/gate2/domanda_d1bis.txt); nothing here
+  decides it.

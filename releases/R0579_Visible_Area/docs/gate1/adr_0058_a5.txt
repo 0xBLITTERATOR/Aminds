@@ -1,266 +1,299 @@
-ADR-0058 AMENDMENT A5 (R0579) - DRAFT, revision 1 (Gate 1, 2026-12-04)
-The presented rectangle is widened to 362 lores, its left edge at the AHRM's end of horizontal blanking; the columns past the line come from the next row; the grant ladder gains a rung
-=======================================================================================================================================================================================
+ADR-0058 AMENDMENT A5 (R0579) - DRAFT, revision 2 (answering Gate 2 round 1, 2026-12-04)
+The presented rectangle is widened toward the AHRM's unblanked band (its width set by his D1' answer); the columns past the line come from the next row; the grant ladder gains a rung
+==========================================================================================================================================================================
 
 STATUS: PROPOSED. It becomes RATIFIED only by Francesco's words (Manifest 6.3); Gate 3 does not start before them. This file is the text to be appended to
-docs/adr/0058-display-fidelity-mapping.md at Gate 3 (and its in-place notes applied, A5.7); it is not applied to the ADR now. Plain text: this Gate cannot create .md files; the
-conversion is mechanical at Gate 3.
-Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate 1 default. No fallback observed. .claude/settings.json carries no model pin.
-Date 2026-12-04. Release R0579 (releases/R0579_Visible_Area/). Specification: specs/visible_area.txt (cited "SPEC VA-n.m").
+docs/adr/0058-display-fidelity-mapping.md at Gate 3 (and its in-place notes applied, A5.7); it is not applied to the ADR now. Plain text: the conversion is mechanical at Gate 3.
+Model in force: Opus 5.5 (claude-opus-5-5), the Gate 2 revision session (revision 1 was Gate 1's, Sonnet 5.5). No fallback observed. .claude/settings.json carries no model pin.
+Date 2026-12-04. Release R0579 (releases/R0579_Visible_Area/). Specification: specs/visible_area.txt revision 2 (cited "SPEC VA-n.m"). What changed from revision 1, by
+finding: docs/gate2/revision2_record.txt.
 
-MARKS used below (Manifest 7.2: no magic). Every statement is one of:
-  [SOURCED]  read in place in the Authorized Technical Ground Truth (the AHRM at /home/francesco/ahrm_adcd21/txt, Manifest 4.3.1) and quoted, or computed from the model's own constants.
+MARKS (Manifest 7.2: no magic). Every statement is one of:
+  [SOURCED]  read in place in the Authorized Technical Ground Truth (the AHRM at /home/francesco/ahrm_adcd21/txt, Manifest 4.3.1) and quoted, or computed from it or the model's constants.
   [DECIDED]  Francesco's decision (verbatim words quoted) or a technical choice of this release, said so; not a statement about the original machine.
-  [HYPOTHESIS] hypothesis-grade (emulator source, Francesco's ruling of 2026-09-11): never decides what a primary source states; used only where marked.
+  [HYPOTHESIS] hypothesis-grade (emulator source, Francesco's ruling of 2026-09-11): never decides what a primary source states.
   [UNSETTLED] no admitted source settles it; stated, not decided.
+  <D1'> marks the one place his renewed answer fills (W-a, W-b, W-c; W-d = no WIDE rung). The text is written so that any answer plugs in without a redesign.
 
-Francesco's words this amendment applies, verbatim (2026-12-04, docs/gate0/risposte.md):
-  D1 "a: 362 punti (Recommended)": the rectangle is 362 lores wide, centred as today, height unchanged; if the board does not grant the memory the picture returns by itself to
-     today's rectangle (and the change from "today it would return to the standard window only" is put to him to ratify: A5.D5 below, ratification point 3).
-  D2 "a: restano 256 (Recommended)": 256 lines, unchanged.
-  (D3 "a: adotto come ipotesi (Recommended)" concerns the separate release R0580, the machine's window past the line wrap; it is not decided or touched here.)
-His opening words, 2026-12-03: "Io a video vedo molto meno di quanto mostra Amiberry o un A500 reale. Potresti verificare?" (the trigger of R-PA-VERT and of D6.2's
-"Francesco seeing content cut off").
+Francesco's words this amendment applies, verbatim (docs/gate0/risposte.md, 2026-12-04):
+  D2 "a: restano 256 (Recommended)": 256 lines, unchanged. STANDS.
+  D1 "a: 362 punti (Recommended)": given on a premise found wrong at Gate 2 (the left edge read as lores 108; research.txt 11.4). Put to him again as D1'
+     (docs/gate2/domanda_d1bis.txt); its answer is quoted here at ratification: D1' "<his words>".
+  (D3 "a: adotto come ipotesi (Recommended)" concerns R0580, the machine's window past the line wrap; it is not decided or touched here.)
+  P "<his words>" (the RP2040 image: not delivered in R0579, recommended; or delivered and booted, docs/gate2/domanda_d1bis.txt).
+His opening words, 2026-12-03: "Io a video vedo molto meno di quanto mostra Amiberry o un A500 reale. Potresti verificare?" (the trigger of R-PA-VERT and of D6.2).
 
 
 ======================================================================
 A5.0 WHAT THIS CHANGES, IN ONE PARAGRAPH
 ======================================================================
 
-A3 presented lores 121..457 (672 x 512) and filled the six columns the machine's line does not reach with black. A5 presents lores 108..470 (724 x 512): the left edge is the end of
-horizontal blanking, where the AHRM places it [SOURCED, loose]; the right edge is the mirror about the standard window's centre [DECIDED, his D1 a: "centrato come oggi"]; and the
-32 columns past the line's last period (908) are the FIRST 32 PERIODS OF THE NEXT MACHINE ROW, because the AHRM's picture line continues past the horizontal counter's wrap
-[SOURCED]. The six black columns of A3 (C-PA1) end: on the old rectangle too they are the next row's periods 0..5. The grant ladder gains the old rectangle as its first fall-back
-(724 -> 672 -> 640), instead of dropping at once to the standard window. Vertically nothing changes (lines 44..299, his D2 a). Nothing in src/machine, include/, reference/, golden/,
-tools/refexport, tools/oracle changes. The window Denise keeps open past the wrap is R0580's.
+A3 presented lores 121..457 (672 x 512) and filled the six columns the machine's line does not reach with black. A5 presents the rectangle of his D1' answer (W-a 93..485, W-b
+93..469, W-c 108..470), whose columns past the line's last period (908) are the FIRST PERIODS OF THE NEXT MACHINE ROW up to the manual's first blanked period (938, i.e. 30
+periods), because the AHRM's picture line continues past the horizontal counter's wrap [SOURCED]; any column at or past period 938 is black, because the AHRM's blanking has begun
+there [SOURCED] (W-a: 32 columns; W-c: 2). The six black columns of A3 (C-PA1) end: on the old rectangle too they are the next row's periods 0..5. The grant ladder gains the old
+rectangle as its first fall-back (WIDE -> 672 -> 640). Vertically nothing changes (lines 44..299, his D2 a). Nothing in src/machine, include/, reference/, golden/, tools/refexport,
+tools/oracle changes. The window Denise keeps open past the wrap is R0580's.
 
 
 ======================================================================
-A5.1 THE SOURCES (Manifest 6.4), read in place at this Gate by the Gate 0 record (research.txt 2-3) and re-read for the quotes below
+A5.1 THE SOURCES (Manifest 6.4), read in place
 ======================================================================
 
-[SOURCED] node004C (2 / WAIT / Horizontal Beam Position): "The horizontal beam position has a value of $0 to $E2. ... Horizontal blanking falls in the range of $0F to $35. The standard screen
-  (320 pixels wide) has an unused horizontal portion of $04 to $47 (during which only the background color is displayed)." In colour clocks $0F..$35 is AFTER the counter's wrap ($E2 -> $00).
-  Cross-checked (B-i) against node00C8 (sprite data fetched "during a horizontal blanking interval, far to the left of the start of the screen display"), Figure 6-9 (sprite DMA at about $15..$34),
-  node003F/node00A5 and the PAL standard (a line blanking of about 12 us against node004C's 39 blanked clocks = 11.0 us); and by node0085's own arithmetic [computed]: unblanked by
-  node004C = $36..$E2 (173 clocks) + $00..$0E (15 clocks) = 188 clocks = 376 lores, against node0085's "horizontal blanking actually limits the displayable video to 368 low resolution pixels";
-  without the 15 clocks after the wrap it would be 346 lores, less than node0085's 368 and less than the 352 lores State of the Art opens. The manual's two numbers agree only if the picture
-  line continues past the wrap.
-[SOURCED] node006F: "A starting position of ($81,$2C) centers a normal size display, leaving a border of eight low resolution pixels around the display window." (A3's source, unchanged; the MID rung.)
-[SOURCED] node0085: 283 displayable PAL lines (VBSTOP $1D); 368 lores the horizontal limit "These numbers are the same both for NTSC and for PAL." node0063: "With a PAL system, the beam produces 312 lines,
-  of which 256 are normally visible."
-[SOURCED, a coincidence recorded as such (B-iii)] the RKRM's 362: "by taking full advantage of the overscan region, it is possible to create displays up to 362 pixels wide in Lores mode" (R0461's verbatim quote, not re-read at this Gate).
-  The standard window (129..449) widened symmetrically to node004C's blanking end on the left (108) is 108..470, exactly 362 wide and centred ((108 + 470) / 2 = 289 = (129 + 449) / 2). Three independent
-  numbers agree; none of them states the agreement.
-[HYPOTHESIS, dissent recorded (B-iv)] WinUAE (Denise's OCS blanking, lores 15..93 in its own units) and vAmiga (HBLANK $12..$23, which vAmiga itself says contradicts "Amiga Intern"'s $0F/$35) place
-  the edges elsewhere and disagree with each other: WinUAE's left edge is 93, vAmiga's 72. A primary source over hypothesis-grade code on what the primary source states (B-ii): the AHRM wins on the position;
-  the emulators agree with it on the ORDER (blanking begins after the wrap) and on nothing else.
-[UNSETTLED] where horizontal blanking falls relative to DENISE'S PIXEL OUTPUT (her pipeline delay is unstated; node004C's positions are Copper WAIT positions and "loose": the same sentence's "$04 to $47"
-  does not equal the standard window's own clocks read literally). The order is certain, the edges are certain only to a few colour clocks.
+[SOURCED] node004C (2 / WAIT / Horizontal Beam Position): "The horizontal beam position has a value of $0 to $E2. ... Horizontal blanking falls in the range of $0F to $35. The standard
+  screen (320 pixels wide) has an unused horizontal portion of $04 to $47 (during which only the background color is displayed)." ... "In PAL, they are all 227 long."
+  READ IN ITS OWN FRAME (research.txt 11.2): the two ranges are in one frame (the "horizontal beam position", Agnus's colour clocks). The standard screen's first position is $48
+  (the first outside "$04 to $47"); 72 + 160 clocks ends at $04/$05 of the next line, so the sentence is consistent with itself to one clock. Blanking's end ($36 = 54) lies 18
+  clocks = 36 lores BEFORE the standard screen's first pixel; blanking's start after the wrap (227 + $0F = 242) lies 170 clocks = 340 lores AFTER it. Relative to the picture
+  (DIW 129, node006F's $81, period 258 of the model's row): the unblanked band is lores 93..469, periods 186..937, 376 lores, ending 30 periods into the next row. A difference of
+  two numbers from one sentence: no assumption about how Denise's counter relates to Agnus's is needed (node0072's "$81/2 - 8.5 = $38" relates register values and holds in
+  either; it does not decide it, and the rectangle does not need it decided).
+  Cross-checked (B-i), for the ORDER and the WIDTH: node00C8 (sprite data fetched "during a horizontal blanking interval, far to the left of the start of the screen display"), Figure
+  6-9 (sprite DMA at about $15..$34), node003F/node00A5, the PAL standard (a line blanking of about 12 us against node004C's 39 blanked clocks = 11.0 us), and node0085's
+  arithmetic: unblanked = $36..$E2 (173 clocks) + $00..$0E (15) = 188 clocks = 376 lores, against "horizontal blanking actually limits the displayable video to 368 low resolution
+  pixels"; without the 15 clocks after the wrap 346 lores, less than 368 and less than the 352 State of the Art opens. The manual's numbers agree only if the line continues past the wrap.
+[SOURCED] node006F: "A starting position of ($81,$2C) centers a normal size display, leaving a border of eight low resolution pixels around the display window." (A3's source; the MID rung.)
+[SOURCED] node0085: 283 displayable PAL lines (VBSTOP $1D); node0063: "With a PAL system, the beam produces 312 lines, of which 256 are normally visible."
+[SOURCED, quoted, no longer a coincidence with an AHRM edge] the RKRM's 362 (R0461's verbatim quote): revision 1 recorded that 108..470 is 362 wide; with the band read in its own
+  frame the AHRM's edge is 93, and the 362 meets nothing in the AHRM. It remains the width of W-c, his D1 a.
+[HYPOTHESIS, not a vote (B-iii)] WinUAE's OCS Denise blanking, lores 15..93 in its own counter, is node004C's $0F..$36 doubled less 15: its band 93..469 is node004C's own to the
+  half clock. Revision 1 recorded it as dissent from the AHRM: it dissented only from the frame-mixed reading (Gate 2 round 1, B1). vAmiga (HBLANK $12..$23, which vAmiga says
+  contradicts "Amiga Intern"'s $0F/$35) remains dissent (B-iv).
+[UNSETTLED] whether a real PAL A500 matches the sentence (R-PA-TUBE; the one capture near 108, a YouTube video, is not established as a real Amiga and weighs nothing); the band's
+  edges to one colour clock (the 227 / 227.5 reading moves the right edge from 469 to 470). [UNSETTLED, recorded for R0580] the model's Copper-to-picture phase against
+  node004C's frame (research.txt 11.3).
 
-Corrects an earlier record, by name (Family A, research.txt 2.6): ADR-0058 D6.5 and A3.D7 say "the horizontal position of blanking in beam coordinates is in no primary source". That is wrong on a fact:
-node004C, in chapter 2 (the Copper) and never read for this question, states it; the index entry "Horizontal blanking interval, 23" is node004C's page. R0461 read chapter 3 only. Fixed, not worked around (A5.D7).
+Corrects two earlier records, by name. (1) Family A (research.txt 2.6): ADR-0058 D6.5 and A3.D7 say "the horizontal position of blanking in beam coordinates is in no primary source".
+Wrong on a fact: node004C states it; the index entry "Horizontal blanking interval, 23" is node004C's page; R0461 read chapter 3 only. (2) This release's own Gate 0/1 (revision 1 of
+this draft): "the first unblanked clock is $36, which is the presented rectangle's left edge, lores 108" mixed node004C's frame with the model's; the premise put to him in D1 rested on
+it. Fixed, not worked around (A5.D7; research.txt 11).
 
 
 ======================================================================
 A5.2 THE DECISIONS (each replaces the quoted text in place, the old text kept as history under "A5:")
 ======================================================================
 
-A5.D1  D1 is amended: the presented rectangle is periods 216..939 and lines 44..299 (724 x 256 line-columns). [SOURCED + DECIDED]
-  Replace A3.D1's first paragraph with: "The presented rectangle is the picture line between the end of horizontal blanking and its mirror about the standard window's centre: periods 216..939 (lores 108..470,
-  362 lores wide, centred on the standard window) and lines 44..299. Its left edge is colour clock $36, the first unblanked clock after the AHRM's horizontal blanking (node004C); its right edge is decided
-  (A5.3). The machine publishes periods 0..907 of each row; the rectangle's columns 0..691 are periods 216..907 of the row, and columns 692..723 are periods 0..31 of the NEXT row (A5.D2)."
-  - SOURCED: the left edge's colour clock ($36 = 54; 54 x 4 = period 216 = lores 108); loose by a few colour clocks (U-EDGE).
-  - DECIDED (his D1 a): the width 362, the centring on the standard window (the right edge 470 = 2 x 289 - 108), the height unchanged (his D2 a). Why the right edge is not "where the AHRM puts it": the
-    AHRM's unblanked band reaches lores ~483 (research.txt 3.1); 470 lies inside it and equals WinUAE's 469; a wider right edge (his option b, 376) would put the standard window 7 lores left of centre and
-    nothing in the acceptance set draws there. He chose a.
-  - The border presented is therefore 21 lores each side of the standard window (A3: 8). node006F's eight remains the MID rung's number and the AHRM's own statement about a normal display.
+A5.D1  D1 is amended: the presented rectangle is the WIDE row of his D1' answer, lines 44..299. [SOURCED band + DECIDED width]
+  Replace A3.D1's first paragraph with: "The presented rectangle is periods <F_W>..<F_W + C_W - 1> (lores <..>, <C_W> columns) and lines 44..299. The AHRM places horizontal
+  blanking, relative to the standard screen, so that the unblanked picture line is periods 186..937 (lores 93..469; node004C, read in its own frame). The machine publishes periods
+  0..907 of each row; the rectangle's columns are, in order, periods <F_W>..907 of the row, periods 0..29 of the NEXT row (A5.D2), and, past period 937, black (A5.D3)."
+  <D1'> the row:
+    W-a  periods 186..969, 784 columns, lores 93..485: the band's left edge; centred on the standard window (its right 16 lores lie past the band and are black). DECIDED: the centring.
+    W-b  periods 186..937, 752 columns, lores 93..469: the band exactly. The standard window lies 8 lores right of the rectangle's centre.
+    W-c  periods 216..939, 724 columns, lores 108..470: his D1 a's numbers, centred; 15 lores of the band on the left are cut by choice; the last 2 periods are black.
+    W-d  none: A3.D1 stands; A5 keeps only its width-independent decisions (A5.D2/D3 on the MID rung if he ratifies point 2; A5.D7).
+  - The border presented each side follows the row (W-a 36 / 20 + 16 black; W-b 36 / 20; W-c 21 / 20 + 1 black lores of the standard window's border). node006F's eight remains
+    the MID rung's number and the AHRM's statement about a normal display.
 
 A5.D2  D3 is amended: a presented row is composed from two machine rows. [DECIDED, an architecture change of the sink; the data are SOURCED]
-  Replace A3.D3's rule with: "Column c of line v's presented row is the machine's period u = 216 + c. If u < 908 it is period u of row v; if u >= 908 it is period u - 908 of row v+1. A row w in 45..300
-  therefore writes into the rows of line w-1 the columns 692..723 (its own periods 0..31) and, if w is in 44..299, writes line w's columns 0..691 from its own periods 216..907. In the same arrival line w's
-  columns 692..723 are written black, so that a tail whose row never arrives is black, never stale (C-PC1). The sink keeps no state between rows."
-  - What this answers (Alternative (D)'s third reason, "its right edge crosses the line wrap"; A3.5 kept it: "D's second and third reasons still hold"). D rejected presenting the unblanked raster because
-    a row could not be formed from one machine row. That reason is TRUE for a one-row mapping and A3.3 item 3 confirmed it for 672 (six columns could not be filled and were black). It is now answered, not
-    removed: (i) the columns exist - the AHRM's picture line continues past the counter's wrap by 15 colour clocks (A5.1: node004C, node0085's arithmetic), so the machine's next row's first periods ARE the
-    end of this picture line; the two-row composition is the AHRM's beam, not an invention; (ii) no pixel is invented, discarded or resampled: every presented column carries a colour the machine published;
-    D3's "adds nothing and discards nothing it presents" holds, and A3's six-column exception (the only thing the platform added) disappears; (iii) the cost D feared (a sink that keeps state across rows) is
-    avoided: the rule is keyed on the arriving row's own number and the black write makes the absent-row case deterministic. Alternative (D) itself (368 x 283, the whole raster) stays rejected: its
-    vertical half is his D2 a, its horizontal edges are node0085's maxima, and "the beam sweeps a larger area than the face of the screen can display" (node006F) still holds.
-  - D3's "There is no column map at all" (ADR-0058 D3): kept in the sense that matters (one period one column, nothing resampled); the map is now "u = first + c, row v or v+1", stated.
-  - Scanline determinism (Manifest 4.4), above all: the framebuffer's content after rows v and v+1 of a field is a function of those two rows and the geometry only (SPEC VA-3.1; T-DET delivers the same
-    field in-clock and through the presentation log in four batch sizes and requires byte equality). The sink never waits for a row and never reads ahead.
-  - The flip core: unchanged. The tail is written at row w's arrival into the buffer row w goes to (D); D changes only after the field's last row (>= 311), so line 299's tail (row 300) is in D before the cut
-    (SPEC VA-3.2; T-FLIP). The buffer arithmetic is height-based and does not see the width (SPEC VA-3.4).
+  Replace A3.D3's rule with: "Column c of line v's presented row is the machine's period u = first + c. If u < 908 it is period u of row v; if 908 <= u < 938 it is period u - 908 of
+  row v+1; if u >= 938 it is never written (black, A5.D3). A row w in 45..300 writes into the rows of line w-1 the tail columns (its own periods 0..tail-1) and, if w is in 44..299,
+  writes line w's head from its own periods first..907. The tail is written once, by the next row: until row v+1 arrives line v's tail holds the buffer's previous content, and if
+  row v+1 never arrives it keeps it, as line v+1 itself does. The sink keeps no state between rows."
+  - What this answers (Alternative (D)'s third reason, "its right edge crosses the line wrap"; A3.5 kept it): (i) the columns exist - the AHRM's picture line continues past the
+    counter's wrap by 15 colour clocks (A5.1), so the next row's first periods ARE the end of this picture line; (ii) no pixel is invented, discarded or resampled: every presented
+    column carries a colour the machine published, or black where the AHRM blanks (A5.D3) or the machine published nothing (C-PC1); (iii) the cost D feared (a sink that keeps
+    state across rows) is avoided: the rule is keyed on the arriving row's own number. Alternative (D) itself (368 x 283, the whole raster) stays rejected: its vertical half is
+    his D2 a; "the beam sweeps a larger area than the face of the screen can display" (node006F) still holds.
+  - D3's "There is no column map at all": kept in the sense that matters (one period one column, nothing resampled); the map is now "u = first + c, row v or v+1, or blanked".
+  - Scanline determinism (Manifest 4.4), above all: once rows v and v+1 of a field have arrived, line v's columns are a function of those two rows and the geometry only (SPEC VA-3.1;
+    T-DET: in-clock and through the presentation log in four batch sizes, byte equality).
+  - The flip core: unchanged. In the cut mode (the shipped image) the tail is written at row w's arrival into D, and D changes only at the cut after the marker row (>= 311), so line
+    299's tail (row 300) is in D before the cut (SPEC VA-3.2). Outside the cut mode a parity toggle between two window rows leaves one line's previous tail in the shown buffer, in a
+    frame already torn there by design (SPEC VA-3.2b). The buffer arithmetic is height-based (SPEC VA-3.4).
+  - THE ROW ORIGIN BECOMES A CONTRACT (m-6). The tail relies on the machine's convention that a published row begins at Agnus hpos 0 (am_denise.c:1599-1605) and that its period u is
+    the beam at hpos u/4 (p = 2 x hpos, am_denise.c:1647), so that row v+1's periods 0..tail-1 are the end of CRT line v. R0580 inherits that contract: it writes exactly into those
+    periods. Register row R-PA-ROW-ORIGIN (A5.6).
 
-A5.D3  C-PA1 is replaced. [DECIDED]
-  The six black columns beyond the line (A3.D3, his D1 a at R0550; "nessuna" at the visit) are replaced, on every rung that exceeds the line, by the next row's first periods (6 columns on the MID rung, 32 on the WIDE
-  rung). Black remains the rule only for columns the machine published nothing for: a short row, a row that never arrived (C-PC1, ADR-0052; unchanged). C-PA1's trigger "a PAL line that publishes more than 908
-  periods" is answered by a different route (the columns exist in the next row).
-  - Visible effects, computed from R0550's registers (research.txt 2.8): Workbench 1.3: 21 lores of blue each side, the right columns blue instead of black; State of the Art: the left band 113..120 appears
-    (its frame whole on the left), the right columns show the border colour; Capricorn One: the orange panel (from lores 97) cut by 11 (was 24), the logo (105) by 3 (was 16), the text whole.
-  - A visible consequence to be told in advance (SPEC 7.4 (b)): a Copper colour change in the first clocks of a line shows at the right end of the PREVIOUS picture row (one row out of step). That is the AHRM's
-    beam; it is a convention of this rectangle that the presentation follows the beam rather than Agnus's line counter. He judges it ("right_strip_wrong").
+A5.D3  C-PA1 is replaced. [DECIDED + SOURCED]
+  The six black columns beyond the line (A3.D3, his D1 a at R0550; "nessuna" at the visit) are replaced, on every rung that exceeds the line, by the next row's first periods (6 columns
+  on the MID rung, 30 on the WIDE rung). Black remains the rule for (a) columns the machine published nothing for: a short row (C-PC1, ADR-0052; unchanged); and, NEW, (b) columns at
+  or past period 938, where node004C's blanking has begun: they are never written and keep the boot clear's black (SPEC VA-2.3b, VA-5.5). (b) is the hardware's black, not an
+  invented one. C-PA1's trigger "a PAL line that publishes more than 908 periods" is answered by a different route (the columns exist in the next row).
+  - Visible effects, computed from R0550's registers (research.txt 11.5): <D1'> W-a, W-b: Capricorn One's orange panel (97) and logo (105) whole; State of the Art's frame (113)
+    whole with 20 lores of border; Workbench 36 lores of blue on the left, 20 on the right. W-c: the panel cut by 11, the logo by 3 (inside the manual's band: cut by choice); the frame
+    whole; Workbench 21 / 20. State of the Art's right stroke past lore 454 is R0580's on every row.
+  - A visible consequence told in advance (SPEC 7.4 (b)): a Copper colour change in the first clocks of a line shows at the right end of the PREVIOUS picture row (one row out of
+    step). That is the AHRM's beam. He judges it ("right_strip_wrong"); Gate 3 counts the rows where it can appear (SPEC VA-9.2).
 
-A5.D4  D4 is amended: the cost, recomputed and still read where it is read. [SOURCED arithmetic, computed not measured]
-  Per field (LACE clear), today (A3, the MID rung) against the WIDE rung: framebuffer stores 344,064 -> 387,072 (1.125; of which the tail's second write is 16,384); LUT loads 170,496 -> 185,344 (1.087);
-  the log's copy 343,040 B -> 466,712 B (1.361; one range (0, 908) over lines 44..300); per-buffer clean 1,376,256 -> 1,482,752 B (1.077); five flip-core buffers 6,881,280 -> 7,413,760 B (six asked:
-  8,896,512 B); panel pixels of 1,920 about 1,418 -> 1,527. The replicas rule stands, tightened: the two R-PO replicas present the same rectangle by the same helpers, proved by a byte-equality test of the three
-  sinks over a full field (SPEC T-REPLICA); a replica presenting any other rectangle yields a VOID reading. Rule L on Spooky Town is read at the sitting as a hard row (the margin on record is 2.5-3.1 ms against
-  tens of microseconds added [inferred]); a loss returns to Francesco and is not repaired by the session (SPEC VA-9.4).
-  - The copy range alternatives: (R1, taken) one range (0, 908) over 257 lines, inside ADR-0072 A1's one-range contract, no machine change; (R2, not taken, the named remedy) a second range per row:
-    374,192 B (+9.1 %), an ADR-0072 A1 contract amendment on the machine side.
+A5.D4  D4 is amended: the cost, from the board's measured rates, and what a rule-L failure does. [measured rates, computed cost]
+  Rates measured on this board: the draw 3.11-3.43 cycles a stored pixel (R0564), the clean 2,083 cycles a line over the field (R0562: 0.472 cycles a byte); the copy's rate is not on
+  record (0.10-0.26 cycles a byte, inferred). Added to core 0 every field (SPEC section 2): W-a 247,702-280,309 cycles (0.82-0.93 % of the field's budget, 165-187 us at 1.5 GHz);
+  W-b 216,754-249,361 (0.72-0.83 %, 145-166 us); W-c 141,906-169,598 (0.47-0.56 %, 95-113 us); the MID rung with the tail 12,000-31,500 (the copy only). Memory: five buffers
+  8,028,160 / 7,700,480 / 7,413,760 B (six asked: 9,633,792 / 9,240,576 / 8,896,512); read only up to 6,881,280 B so far.
+  - Rule L's accumulating windows are t = 10 and t = 120 on Spooky Town (a run of late fields adds up: lead = deadline - now). The one precedent, R0563, lost t = 10 by 37 ms and
+    t = 120 by 7.7 ms for core 0 about 1.5 % slower per field. The shipped image is late in no field at t = 10 (+528, +584 us), and its t = 120 has never been read with the menu closed.
+    A rule-L failure on Spooky Town is a REAL POSSIBILITY on every widened row, larger the wider. Revision 1's "tens of microseconds against a 2.5-3.1 ms margin" was in the wrong
+    units and is withdrawn.
+  - A failure RETURNS TO HIM; the session does not tune the code. The remedies, by what they recover: (1) the MID rung with the tail (all but 8-21 us a field); (2) a narrower WIDE row
+    (W-a/W-b -> W-c, 50-70 us); (3) R2, a second copy range (5-16 us); (4) W-a -> W-b (21 us). R-CLEAN-CORE2 (parked, its own release) would recover more than this release adds.
+  - The replicas rule stands: the two R-PO replicas present the same rectangle by the same helpers, proved by a byte-equality test of the three sinks over a full field (SPEC
+    T-REPLICA); a replica presenting another rectangle yields a VOID reading.
+  - The copy range: (R1, taken) one range (0, 908) over 257 lines, inside ADR-0072 A1's one-range contract; (R2, not taken, remedy 3) two ranges per row, [first, 908) and [0, tail)
+    over 257 rows: 386,528 B (W-a, W-b) or 371,108 B (W-c) against 466,712, an ADR-0072 A1 contract amendment on the machine side.
 
 A5.D5  A3.D5's grant rule is amended: the ladder has three rungs. [DECIDED; promised to him at Q1: "oggi tornerebbe al solo schermo normale: lo cambiamo, e il cambio te lo porto da ratificare"]
-  The framebuffer is requested at 724 x 512 with 3,072 virtual rows (six buffers asked: 8,896,512 B). In the flip-core images only (this AMENDS ADR-0084 D3.8's table by inserting a row ahead of A3.D5's two,
-  an amendment of a ratified table, ratified by his "A5: ...", not an annotation):
-    the 724 request refused in both mailbox shapes, or granted with fewer than five buffers (a readback of 0 included)  -> 672 x 512, 3,072 rows (today's rectangle)   [NEW]
-    the 672 request refused, or granted below five                                                                          -> 640 x 512, 3,072 rows                 [A3.D5's first two rows, one rung down]
-    the 640 x 512, 3,072-row request refused in both shapes                                                                 -> 640 x 512, 1,024 rows                 [ADR-0084 D3.8 row 1, unchanged]
-    the 640 x 512, 3,072-row request granted below five                                                                     -> none: the flip core is not started    [ADR-0084 D3.8 row 2, unchanged]
-  At most FOUR requests per boot (was three). A grant NARROWER than requested is read from the granted width: width >= 724 gives the WIDE rectangle, >= 672 the MID rectangle (in the wider buffer, no second
-  request), below 672 the standard window; a zero readback takes the width of the request just made, never another. The first cause (why the request left the 724 rung) is never overwritten; the second cause
-  is recorded beside it. The boot line says which rectangle is presented, in forms listed in SPEC VA-6.2, tagged "[R0579] presented area:".
-  - Why a ladder with the old rectangle in the middle: his D1 asked it ("l'immagine torna da sola al quadro di oggi"). The alternative (A3.D5 unchanged: 724 -> 640) would, on a short grant, present LESS than the
-    release ships today.
-  - Nothing in the flip core, the cut, the worker or the calibration image changes (N = min(5, granted rows / 512)).
-  - R-PA-REGRANT widens: a second and third reallocation of a changed size after a granted one; dormant unless the ladder fires; read from the boot line.
+  The framebuffer is requested at <C_W> x 512 with 3,072 virtual rows. In the flip-core images only (this AMENDS ADR-0084 D3.8's table by inserting a row ahead of A3.D5's two, an
+  amendment of a ratified table, ratified by his "A5: ..."):
+    the WIDE request refused in both mailbox shapes, or granted with fewer than five buffers (a readback of 0 included)  -> 672 x 512, 3,072 rows (today's rectangle)   [NEW]
+    the 672 request refused, or granted below five                                                                     -> 640 x 512, 3,072 rows                 [A3.D5's rows, one rung down]
+    the 640 x 512, 3,072-row request refused in both shapes                                                            -> 640 x 512, 1,024 rows                 [ADR-0084 D3.8 row 1, unchanged]
+    the 640 x 512, 3,072-row request granted below five                                                                -> none: the flip core is not started    [ADR-0084 D3.8 row 2, unchanged]
+  At most FOUR requests per boot. A grant's width decides the rectangle: >= C_W the WIDE one (a wider grant leaves its extra columns unwritten, black, and the boot line says so),
+  >= 672 the MID one (no second request), below 672 the standard window; a zero readback takes the width of the request just made. The first cause is never overwritten; the second is
+  recorded beside it. The boot line, "[R0579] presented area:", says which rectangle is presented AND the granted width and pitch, from the grant, in every form (SPEC VA-6.2).
+  - Non-flip images (the R-PO stage and bench images; not sat here) request the WIDE rectangle once, as A3 did for 672: a refusal there is an init failure where 672 might have been
+    granted (m-9). Stated; R-PA-FW carries it.
+  - Why the old rectangle in the middle: his D1 asked it ("l'immagine torna da sola al quadro di oggi"). The alternative (WIDE -> 640) would present LESS than the release ships today.
+  - Nothing in the flip core, the cut, the worker or the calibration image changes (N = min(5, granted rows / 512)). R-PA-REGRANT widens to up to three reallocations.
 
 A5.D6  D6.2 is amended: the horizontal residual, restated. [DECIDED]
-  Horizontal: closed at R0579's freeze for every window the acceptance set opens that lies within lores 108..470 (Capricorn One's orange scene's text; State of the Art's frame, whose HSTART is 113 and
-  HSTOP 465; Workbench 1.3), PROVIDED THE SITTING READS IT. Still clipped: windows to the left of lores 108 (Capricorn One's orange panel from 97, cut by 11 lores, and its logo from 105, cut by 3: the AHRM
-  blanks the beam there, node004C, loose by a few clocks) and to the right of lores 470 (none in the acceptance set; State of the Art's last word's pixels past lores 454 are R0580's, not a clip of this rectangle). The trigger stays: "a program in scope that opens a window wider or shifted relative to the
-  rectangle, or Francesco seeing content cut off". Vertical: see A5.6 (R-PA-VERT): decided by his D2 a, kept with a new trigger.
+  Horizontal: closed at R0579's freeze for every window the acceptance set opens that lies within the WIDE rectangle, PROVIDED THE SITTING READS IT. <D1'> W-a, W-b: Capricorn One's
+  orange scene whole on the left, State of the Art's frame whole, Workbench 1.3. W-c: as W-a except Capricorn One's panel (cut by 11) and logo (by 3), cut by choice inside the
+  manual's band. State of the Art's last word's pixels past lore 454 are R0580's, not a clip of this rectangle. The trigger stays: "a program in scope that opens a window wider or
+  shifted relative to the rectangle, or Francesco seeing content cut off". Vertical: A5.6 (R-PA-VERT).
 
 A5.D7  D6.5 and A3.D7 are corrected. [SOURCED]
-  Replace the sentence "What also stays unsourced is where horizontal blanking falls in beam coordinates, and so which part of the 336 lores presented was visible on a real tube (R-PA-TUBE)." with:
-  "Horizontal blanking falls in colour clocks $0F..$35 of the line (AHRM node004C, cross-checked by node00C8, Figure 6-9, node0085 and the PAL standard): after the counter's wrap; the first unblanked clock
-  is $36, which is the presented rectangle's left edge, lores 108. What stays unsourced: where that edge falls relative to Denise's pixel output (U-EDGE; the emulators place it at 93 and 72, hypothesis grade);
-  and whether the strip lores 108..470 is what a PAL A500 face or any given monitor showed (R-PA-TUBE: his decision, R0550 Q0 (a), applied again by his D1 a of R0579). The sentences on 368 and 362 stay,
-  and the 368's reconciliation is now arithmetic (A5.1)." The sentence "the horizontal position of blanking in beam coordinates is in no primary source" (D6.5) is struck and replaced by this one, the old
-  text kept as history.
+  Replace the sentence "What also stays unsourced is where horizontal blanking falls in beam coordinates, and so which part of the 336 lores presented was visible on a real tube
+  (R-PA-TUBE)." with: "Horizontal blanking falls in colour clocks $0F..$35 of the line (AHRM node004C, cross-checked for its order and width by node00C8, Figure 6-9, node0085 and the
+  PAL standard): after the counter's wrap. The same sentence places the standard screen at $48, so the unblanked picture line runs from 36 lores before the standard window to 20
+  lores after it: lores 93..469 relative to the picture (periods 186..937), to about one colour clock. What stays unsourced: whether a PAL A500 face or any given monitor showed that
+  strip (R-PA-TUBE)." The D6.5 sentence "the horizontal position of blanking in beam coordinates is in no primary source" is struck and replaced by this one, the old text kept as
+  history. (Revision 1 of this decision said "the first unblanked clock is $36, which is the presented rectangle's left edge, lores 108": that mixed two frames and is NOT
+  carried into ratified text, B1.)
 
 A5.D8  ADR-0072 A1.D3 (the copy range) is amended by annotation. [DECIDED]
-  "The declared range is (lines 44..300, periods 0..907) on the WIDE and MID rungs (257 lines, first 0, 908 periods: the sink reads periods [first, 908) of rows 44..299 and [0, tail) of rows 45..300) and
+  "The declared range is (lines 44..300, periods 0..907) on the WIDE and MID rungs (257 lines: the sink reads periods [first, 908) of rows 44..299 and [0, tail) of rows 45..300) and
   (44..299, 258..897) on the standard rung." One contiguous range per row, inside the contract (first + periods <= 912).
 
-A5.D9  ADR-0086 A5 (the menu frame) is annotated, not amended. [SOURCED: his numbers unchanged]
-  The panel keeps its numbers (640 x 272, TOP 120, 78 columns): it is centred in the presented width, so it covers exactly the standard window's columns on every rung (px0 = 42, 16, 0), and never meets
-  the tail columns (asserted: px0 + 640 <= head columns on each rung). The picture around it grows.
+A5.D9  ADR-0086 A5 (the menu frame) is annotated, not amended. [his numbers unchanged]
+  The panel keeps its numbers (640 x 272, TOP 120, 78 columns) and its rule, centred in the presented width: px0 = (cols - 640) / 2 = 72 (W-a), 56 (W-b), 42 (W-c), 16, 0. On W-a,
+  W-c, MID and STD it covers exactly the standard window's columns; on W-b it is centred on the TV and lies 16 columns left of the standard window (told in D1' option b). It never
+  meets the tail or the black columns (asserted: px0 + 640 <= head columns on each rung).
 
 A5.D10 R-WINDOW-COUPLING fires; its check is re-pointed. [DECIDED, mechanical]
-  fb_on_line's reads change (the colour[] index forms, the guards, the declared lines); tests/check_component_observation.sh R17 (e) is the check and is amended in the same commit; the check's
-  amendment is stated in SPEC section 4.
+  fb_on_line's reads change (the colour[] index forms, the guards, the declared lines); tests/check_component_observation.sh R17 (e) is amended in the same commit (SPEC section 4).
 
 
 ======================================================================
 A5.3 WHAT IS SOURCED AND WHAT IS DECIDED
 ======================================================================
 
-SOURCED: the left edge's colour clock ($36, node004C; loose); that the picture line continues past the wrap (node004C, node0085's arithmetic, node00C8, Figure 6-9, the PAL standard); node006F's eight (MID);
-256 lines normally visible and 283 displayable (node0063, node0085); the RKRM's 362 (a coincidence recorded as such).
-DECIDED (his words): the width 362 and its centring (D1 a); 256 lines (D2 a). DECIDED (this release's technical choices, said so): the right edge is the mirror of the left (his "centrato come oggi"); the
-composition by two rows and its eager black write; the copy range R1; the ladder's middle rung; the tag "[R0579]".
-HYPOTHESIS: the emulators' edges (93, 72), recorded as dissent.
-UNSETTLED: U-EDGE; R-PA-TUBE; the firmware's grant at 724 (U-FW; the first boot reads it); rule L at the new cost (the sitting reads it); how the one-row notch of A5.D3 reads on a title with a Copper bar.
+SOURCED: the unblanked band relative to the picture, lores 93..469 (node004C in its own frame; one clock); that the picture line continues past the wrap (node004C, node0085's arithmetic,
+node00C8, Figure 6-9, the PAL standard); the black of the columns past period 937 (node004C's blanking); node006F's eight (MID); 256 lines normally visible and 283 displayable
+(node0063, node0085).
+DECIDED (his words): the WIDE row (D1', <his words>); 256 lines (D2 a). DECIDED (this release's technical choices, said so): the composition by two rows with the tail written once by
+the next row (T4); the copy range R1; the ladder's middle rung; the panel's existing centring formula; the tag "[R0579]"; the granted width and pitch on the boot line.
+HYPOTHESIS: WinUAE's band (agrees, not a vote); vAmiga's 72 (dissent).
+UNSETTLED: R-PA-TUBE; the band's edges to one clock; the firmware's grant above 6.88 MB (U-FW; the first boot reads it); rule L at the new cost (the sitting reads it; a real
+possibility of failure, A5.D4); the one-row notch of A5.D3 on a title with a Copper bar; the model's Copper-to-picture phase (R0580's Gate 0).
 
 
 ======================================================================
-A5.4 ALTERNATIVES CONSIDERED (Gate 0's lettering, dependency_and_options.txt 4; his answers in brackets)
+A5.4 ALTERNATIVES CONSIDERED (research.txt 11.5's lettering; his answers in brackets)
 ======================================================================
 
-- F0 today (672): rejected by his D1 a. It keeps what he saw.
-- F1 THE WIDER RECTANGLE, centred, same height (724): ADOPTED (his D1 a).
-- F2 the AHRM's whole unblanked band, 752 (lores 108..484): rejected (his D1 a over b): the standard window 7 lores off centre for 14 lores no acceptance title draws.
-- F3 minimal: today's rectangle, only C-PA1 replaced: not chosen (it shows almost nothing new; it is also the MID rung of the ladder, so it is delivered as the fallback).
-- F4 F1 plus lines 29..311 (283, 566 rows) and F5 368 x 283: rejected (his D2 a): the picture 9.5 % smaller; under a fixed 2,560-row cap four buffers (U3); the F12 panel's pins (his) would change.
-  They stay recorded, with R-PA-VERT's trigger, A5.6.
-- F6 a switch on the SD card: rejected by ADR-0058 Alternative (H) and A3.5 ("a switch is not a decision"; two geometries, two ladders, every sitting twice). He did not choose it (his option d).
-- The tail, ALTERNATIVES (technical, ours): (T1, taken) eager black then overwrite: stateless, +16,384 stores a field (4.4 points of the 12.5 %); (T2) lazy: write the tail only at the next row's arrival,
-  keep a "pending row" word and black the tail of a row whose successor never arrives at the next arrival or at the marker: 370,688 stores, but a state word crossing rows, a reset path and a cut path to
-  prove; rejected under "a sink that keeps no state is the cheaper thing to be sure of" (Manifest 7.3: determinism above all, then fidelity, then performance; the 4.4 points are tens of microseconds); (T3)
-  delay each line's whole write by one row (write line v at row v+1's arrival, head and tail together, from a copy of row v's colours kept by the sink): rejected (a 692-period copy of every row and
-  a state word, to save 16,384 stores).
-- Compose the tail from Agnus's line v+1 vs from a published field in the Display Representation (ADR-0058 Alternative (I), publish the window's open range on am_display_line_t): rejected again; it changes
-  src/machine and the sink contract, which this release excludes (Smallest Correct Change, 6.5).
-- The ladder: (L-a, taken) 724 -> 672 -> 640 -> 640 x 1,024; (L-b) 724 -> 640 (A3.D5 unchanged): rejected by his D1 text; (L-c) keep 724 with four buffers on a short grant: ADR-0084's maths is for five
-  (four gives a 36-38 % cdrop): not taken.
-- The panel's centring: kept relative to the presented width (VA-7.2), not to the machine's centre: identical here (the rectangle is centred on the standard window), so no choice is made.
+- W-d today (672): <D1'>. Keeps what he saw; no cost.
+- W-a the band, centred (784, black past the band): <D1'>. Shows the manual's whole band with the standard window where it is today; costs the most (A5.D4).
+- W-b the band exactly (752): <D1'>. The same content as W-a for about 21 us a field less and 0.33 MB less; the standard window 8 lores right of centre.
+- W-c his D1 a (724, 108..470): <D1'>. Centred; cheapest of the three; cuts 15 lores of the manual's band on the left by choice.
+- Revision 1's F2 (752 as 108..484): withdrawn (frame-mixed; B1).
+- F3 minimal (today's rectangle, only C-PA1 replaced): it is the MID rung, delivered as the fall-back and remedy (1) of A5.D4.
+- F4/F5 (lines 29..311; 368 x 283): rejected by his D2 a; recorded with R-PA-VERT.
+- F6 a switch on the SD card: rejected by ADR-0058 Alternative (H) and A3.5 ("a switch is not a decision"). Not offered again in D1'.
+- THE TAIL (technical, ours): (T4, TAKEN in revision 2) the tail written only by the next row; no eager black; stateless; the absent-row case leaves one line's tail in the same
+  pre-existing class as the absent row itself; saves 16,384 stores a field (34-37 us at the measured rate) against T1. (T1, revision 1's rule, now rejected) eager black then
+  overwrite: stateless too; its only gain, a black rather than stale tail when the next row never arrives, is in a case where the next line is stale anyway. Under Manifest 7.3 v2.x
+  Performance ranks above Maintainability and both are deterministic, so the ground for choosing between them is Architectural Correctness (both have no cross-row state) and then
+  Performance: T4. (Revision 1 cited "determinism above all, then fidelity, then performance" to reject T2 below; T2 and T4 are both deterministic; the real ground against T2 is
+  Architectural Correctness, m-4.) (T2) lazy with a pending-row word: rejected - a state word crossing rows, a reset path and a cut path to prove, for nothing T4 does not give.
+  (T3) delay each line's whole write by one row from a sink-held copy: rejected (a 692-period copy a row and a state word).
+- THE PAD (technical, ours): (P1, taken) columns past period 937 never written, black from the boot clear; (P2) written black every field: +16,384 stores a field on W-a for the same
+  pixels; rejected on Performance. (P3) present them as the machine publishes them (border colour): rejected on fidelity - the manual says they are blanked.
+- Compose the tail from a field published in the Display Representation (ADR-0058 Alternative (I)): rejected again; it changes src/machine and the sink contract (6.5).
+- The ladder: (L-a, taken) WIDE -> 672 -> 640 -> 640 x 1,024; (L-b) WIDE -> 640 (A3.D5 unchanged): rejected by his D1 text; (L-c) keep WIDE with four buffers: not taken (ADR-0084's
+  maths is for five).
+- The panel on W-b: (taken) the existing formula, centred on the TV; (alternative) px0 = the left margin, over the standard window: an edit of fb_on_line_panel's logic and of
+  ADR-0086's "centred" for one row of D1'; not taken.
 
 
 ======================================================================
 A5.5 CONSEQUENCES
 ======================================================================
 
-- Memory: +7.7 % in every buffer figure (SPEC section 2). Whether the firmware grants 724 x 512 with five buffers is read by the first boot line; the ladder answers every outcome. The cap is on rows at 640 and
-  672 (Gate 0 7: 2,560 rows granted at both, a byte cap excluded between 6.55 and 6.88 MB); above 6.88 MB nothing is known (U-FW).
-- Core 0's cost: draw +12.5 % in stores, the log's copy +36 %: computed, tens of microseconds a field [inferred]; rule L on Spooky Town is a hard row at the sitting.
-- Identity: src/machine, include/, reference/, golden/, tools/refexport, tools/oracle byte-identical; the host Oracle at epsilon = 0 unchanged; the board Oracle's compared quantity is unaffected by
-  construction (the hash is fb_on_line's first statement). Every image that links am_fb_rpi4.c changes: the shipped USB image and the RP2040 image. Their previous builds stay the rollback
-  (kernel8-r0577-shipped.img, then kernel8-r0575-shipped.img).
-- The menu: unchanged in size and place relative to the standard window; the picture around it widens.
-- The visible changes by title, computed: A5.D3.
-- A5 makes the next release's pixels visible but changes nothing it needs: R0580 (the machine's window past the wrap) writes into periods 0..31 of the next row, which the tail now presents (R0580 needs
-  no presentation change).
+- Memory: five buffers of the WIDE row (A5.D4); the firmware has been read only up to 6.88 MB. The ladder answers every outcome; the first boot line reads it, with the granted width
+  and pitch (a wider grant, a padded pitch, a narrower grant are all printed and read, SPEC 7.1 row 4b).
+- Core 0's cost: A5.D4. Rule L on Spooky Town is a hard row at the sitting; a failure returns to him with its remedies.
+- Identity: the machine, the Reference, the goldens and the host Oracle byte-identical; the board Oracle's compared quantity unaffected by construction (the hash is fb_on_line's first
+  statement). Object-level identity is not image-level under -flto: check_cck_structure.sh is the image-level property and its verdict is reported with every delivered image (SPEC
+  VA-10.3). Every image that links am_fb_rpi4.c changes; the RP2040 image is delivered or not by his answer to P (rollback order unchanged: kernel8-r0577-shipped, then
+  kernel8-r0575-shipped).
+- The menu: unchanged in size; centred in the presented width (A5.D9).
+- A5 makes the next release's pixels visible and fixes what it inherits: R0580 (the machine's window past the wrap) writes into periods 0..29 of the next row, which the tail presents;
+  the meaning of a row's first periods as the previous CRT line's end is now a contract R0580 inherits (A5.D2; R-PA-ROW-ORIGIN).
 
 
 ======================================================================
 A5.6 REGISTER (owner Platform Output; "the next release that edits the presented area (this ADR)")
 ======================================================================
 
-What closes and what stays; he decides each at ratification (ratification point 4):
-
-- R-PA-VERT (vertical bands still cut; A3.D6; trigger "his word, or a title cut at top or bottom"): the trigger FIRED on 2026-12-03 and he DECIDED on 2026-12-04: D2 a, "restano 256". Recommendation: the
-  decision is recorded and the row STAYS OPEN with a restated trigger, not closed: the AHRM's 283 displayable lines (node0085) are still true and he chose 256 for picture size, not because the lines are
-  not part of the picture. New trigger: "his word again, or a title judged cut at the top or bottom once he has seen the wider picture, or a source that gives the lines a PAL A500 tube showed". Closing it
-  is also open to him: it would say the question is decided for good. What it would need if reopened: U3 (is the row cap fixed at 2,560 or five times the height), the probe boot, ADR-0084's four-buffer
-  decision and ADR-0086 A5's literal pins (Gate 0, dependency_and_options.txt 2.5). He decides.
-- R-PA-TUBE (whether the presented strip is what a tube showed): STAYS OPEN, restated: "the rectangle is lores 108..470 = what the AHRM says the chips output between blanking's end and the standard
-  window's mirror, framed by his decision"; plus U-EDGE (the exact blanking edge in Aminds' coordinates; dissent 93 / 72). Trigger: a hardware capture or a source that gives the visible area of a PAL
-  A500 with a 1084S, or a source that gives Denise's output delay.
-- C-PA1 (the six black columns): REPLACED by the next-row rule (A5.D3); closes at the freeze if the sitting's right_strip_wrong reads no. New row C-PA2 (below) carries the convention.
-- R-PA-FW (the firmware's cap on the virtual framebuffer): fires at 724 x 512; the first boot reads it. The row's text restates "at 724 x 512 with 3,072 rows asked".
-- R-PA-REGRANT: may fire (A5.D5); read from the boot line.
-- R-WINDOW-COUPLING: fires (A5.D10); its check is amended in the same commit.
-- R-ROW-ALIGN: does not fire (am_pres_row_t and am_den_row_t unchanged); noted because the copy now starts at period 0 (16-byte aligned).
-- NEW C-PA2: "the presented line's last columns are the NEXT row's first periods, so a Copper colour change in the first clocks of a line shows one row out of step at the right of the previous row
-  (A5.D3); the convention follows the AHRM's beam (node004C), not Agnus's line counter". Trigger: Francesco judging it wrong, or a title whose first-clock changes are judged to look broken.
-- NEW U-EDGE: folded into R-PA-TUBE above (no separate row).
-- NEW R-PA-RULEL: none (rule L is read by the sitting; a failure returns to him).
-- R0580's rows (the hypothesis row for the machine's window past the wrap) are proposed by R0580's own Gate 0/1, not by this release.
+He decides each at ratification (point 4):
+- R-PA-VERT: the trigger FIRED on 2026-12-03 and he DECIDED on 2026-12-04: D2 a, "restano 256". Recommendation: recorded as decided and KEPT OPEN with a restated trigger ("his word
+  again, or a title judged cut at the top or bottom once he has seen the wider picture, or a source that gives the lines a PAL A500 tube showed"); closing it is open to him. Reopening
+  would need U3, the probe boot, ADR-0084's four-buffer decision and ADR-0086 A5's pins.
+- R-PA-TUBE: STAYS OPEN, restated: "the presented rectangle is <the D1' row> against the AHRM's unblanked band lores 93..469 relative to the picture (node004C in its own frame, one
+  clock); whether a PAL A500 face or a given monitor showed that band is unsourced". Trigger: a hardware capture or a source that gives the visible area of a PAL A500 with a 1084S.
+- C-PA1: REPLACED (A5.D3); closes at the freeze if the sitting's right_strip_wrong reads no. New C-PA2 carries the convention.
+- NEW C-PA2: "the presented line's last columns are the NEXT row's first periods (to period 937), so a Copper colour change in the first clocks of a line shows one row out of step at the
+  right of the previous row; the convention follows the AHRM's beam". Trigger: Francesco judging it wrong, or a title whose first-clock changes look broken.
+- NEW R-PA-ROW-ORIGIN (m-6, No Hidden Coupling, Manifest 16.3): "the HAL's tail rule depends on the machine's row origin (a published row begins at Agnus hpos 0, am_denise.c:1599-1605)
+  and period frame (period u = beam at hpos u/4); R0580 writes into exactly those periods". Trigger: a release that changes where a published row begins, the periods a PAL row
+  publishes, or what periods 0..tail-1 carry. Its check: R17 (e) (R-WINDOW-COUPLING) plus a host test that a row's period 0 is published at hpos 0 (Gate 3 names it).
+- R-PA-FW: fires at the WIDE width; the row's text restates "at <C_W> x 512 with 3,072 rows asked" and gains "or a non-flip image's init failing at the wide request" (A5.D5).
+- R-PA-REGRANT: may fire; read from the boot line.
+- R-WINDOW-COUPLING: fires (A5.D10).
+- R-ROW-ALIGN: does not fire.
+- NEW, only if P a: R-PA-PICO-LAG "for one release the RP2040 image (kernel8-r0575-shipped) presents A3's rectangle while the USB image presents A5's"; closes at R0580's sitting.
+- R0580's own rows are proposed by R0580's Gate 0/1; research.txt 11.3 (the Copper-to-picture phase) is handed to it as a reading item.
 
 
 ======================================================================
-A5.7 ANNOTATIONS TO APPLY AT GATE 3 (each a dated in-place note, not a re-decision; the table follows A3.7's)
+A5.7 ANNOTATIONS TO APPLY AT GATE 3 (each a dated in-place note, not a re-decision)
 ======================================================================
 
 | where | the annotation |
 |---|---|
-| ADR-0058 Status line and the Amends header | A5 (R0579), RATIFIED <date> with his words: D1, D3 (rule), D4, D6.1 (by reference), D6.2, D6.5, D6.6 (the pixel figures), D6.8, D7, Alternative (D), Consequences ("clipped until D6.2 fires"), Future implications; A3.D3, A3.D4, A3.D5, A3.D6, A3.D7 |
-| ADR-0058 D1 (first paragraph, bullets "A border is presented horizontally", "Inside the rectangle"), D3 (heading, rule, the figures), D4 (table), D6.2, D6.5, A3.D7 | in-place notes "R0579 (A5): replaced by A5.D1/D2/D4/D6/D7"; the old text kept |
-| ADR-0058 D6.6 (the figures 1418 x 1080 etc.) | "R0579 (A5): 724 x 512 becomes about 1,527 x 1,080; the scaler, the kernel and the unevenness are A4.D3's, unchanged" |
-| ADR-0058 D7 and A3.D11 (placement) | "R0579 (A5): columns 0..691 are periods 216..907 of the row, columns 692..723 are periods 0..31 of the NEXT row, nothing at period 215 or beyond the next row's 31" |
-| ADR-0058 Alternative (D) | "R0579 (A5): the third reason is answered, A5.D2: the line continues past the wrap on the AHRM's own figures; the first reason (unsourced position) was replaced at R0550 and its position is now sourced (node004C)" |
-| ADR-0044 D5 (the sink's geometry) | "R0579 (ADR-0058 A5): the sink's rectangle is periods 216..939 x lines 44..299; column = period - 216; the tail is the next row's periods 0..31; 724 x 512" |
-| ADR-0052 D2, A1.1, A1.2, A1.6 | "R0579 (A5): the width is 724; per-field clean 1,482,752 B; the init clear covers all granted buffers at 724 x 512; the tear residual's extent in rows is unchanged" |
+| ADR-0058 Status line and the Amends header | A5 (R0579), RATIFIED <date> with his words: D1 (D1'), D3 (rule), D4, D6.1 (by reference), D6.2, D6.5, D6.6, D6.8, D7, Alternative (D), Consequences, Future implications; A3.D3, A3.D4, A3.D5, A3.D6, A3.D7 |
+| ADR-0058 D1, D3, D4, D6.2, D6.5, A3.D7 | in-place notes "R0579 (A5): replaced by A5.D1/D2/D4/D6/D7"; the old text kept |
+| ADR-0058 D6.6 (the figures 1418 x 1080 etc.) | "R0579 (A5): <C_W> x 512 becomes about <C_W x 2.109375> x 1,080; the scaler, the kernel and the unevenness are A4.D3's" |
+| ADR-0058 D7 and A3.D11 (placement) | "R0579 (A5): columns are periods <F_W>..907 of the row, then periods 0..29 of the NEXT row, then black past period 937" |
+| ADR-0058 Alternative (D) | "R0579 (A5): the third reason is answered, A5.D2; the first reason's position is now sourced (node004C, in its own frame)" |
+| ADR-0044 D5 (the sink's geometry; "the field's lines to rows", 0044:189-231) | "R0579 (ADR-0058 A5): the sink's rectangle is periods <F_W>..<F_W+C_W-1> x lines 44..299; the arrival of row w now also writes into the rows of line w-1 (the tail): a sink write keyed on one line lands in another's rows" (m-5) |
+| ADR-0052 D2, A1.1, A1.2, A1.6 | "R0579 (A5): the width is <C_W>; the per-field clean <bytes>; the init clear covers all granted buffers and is what keeps the columns past period 937 black" |
 | ADR-0072 A1.D3 | A5.D8's text |
-| ADR-0081 D8.3 | unchanged (H and W declare no window): noted so the sweep records the disposition |
-| ADR-0084 (annotation A-3, D3.8's table, D4.1) | "R0579 (A5): the request is 724 x 512 with 3,072 rows (8,896,512 B asked); D3.8's table gains A5.D5's first row ahead of A3.D5's two; at most four requests; N = min(5, granted rows / 512) unchanged" |
-| ADR-0086 A5 | "R0579 (A5): the panel's numbers are unchanged; px0 = (cols - 640) / 2 = 42 on the WIDE rung; px0 + 640 <= head columns is asserted on every rung" |
+| ADR-0081 D8.3 | unchanged (H and W declare no window): noted |
+| ADR-0084 (annotation A-3, D3.8's table, D4.1) | "R0579 (A5): the request is <C_W> x 512 with 3,072 rows; D3.8's table gains A5.D5's first row; at most four requests; N = min(5, granted rows / 512) unchanged" |
+| ADR-0084 D6.4 (the mix counter) | "R0579 (A5): the arrival with vpos 300 now writes into D (line 299's tail) and is counted when the rung has a tail" (m-5) |
+| ADR-0086 A5 | A5.D9's text |
+| ADR-0086 D4.1 (the five ranges of a panel row) | "R0579 (A5): a panel row of the picture now has a sixth range, the tail from the next row (and, on W-a and W-c, the unwritten black past period 937); the panel never meets either" (m-5) |
 | ADR-0085 / the Oracle texts | none (the machine is untouched) |
 | SIMD_PATHS_MILESTONE_STATE.md register | A5.6 |
 | CLAUDE.md item 1 | at the freeze: the shipped image's name and sha256; the rollback order |
-| the Release Document's gates table and the state file | as the ordinary Gate 5 |
 
 
 ======================================================================
 A5.8 WHAT HE RATIFIES (Manifest 6.3; silence is not consent; the line is "R0579 A5: ratifico" with his answers to the points below)
 ======================================================================
 
-1. The rectangle: lores 108..470 (periods 216..939), 724 x 512 (A5.D1), the left edge being the AHRM's end of blanking, loose by a few clocks (U-EDGE), the right edge the mirror: his D1 a, applied.
-2. The composition rule: a presented row's last 32 columns are the next machine row's first 32 periods; C-PA1 replaced; the answer to Alternative (D)'s third reason (A5.D2, A5.D3); the visible
-   one-row notch of a Copper colour change in the first clocks of a line (C-PA2).
-3. The ladder: 724 -> 672 -> 640 -> 640 x 1,024, at most four requests, a narrow grant read from its width (A5.D5): the change he was promised at Q1 and an amendment of ADR-0084 D3.8's table.
-4. The register: R-PA-VERT recorded as decided (D2 a) and kept open with its new trigger, or closed; R-PA-TUBE restated; C-PA2 new (A5.6).
-5. The correction of D6.5 / A3.D7 (A5.D7).
-6. The sitting (SPEC 7; docs/gate1/sitting_plan.txt): one boot, the reading rule, the failure modes.
+0. (before the list, already answered by then) D1' and P (docs/gate2/domanda_d1bis.txt), after a fresh question check.
+1. The rectangle: the D1' row, lines 44..299 (A5.D1), against the AHRM's band lores 93..469 read in its own frame (one clock); the correction that the earlier 108 was a frame-mixed
+   reading.
+2. The composition rule: a presented row's columns past period 907 are the next machine row's first 30 periods, written once by that row (T4), and black past period 937 where the
+   manual blanks; C-PA1 replaced; the answer to Alternative (D)'s third reason; the visible one-row notch of a Copper colour change (C-PA2).
+3. The ladder: WIDE -> 672 -> 640 -> 640 x 1,024, at most four requests, a grant read from its width and printed with its pitch (A5.D5): the change he was promised at Q1 and an
+   amendment of ADR-0084 D3.8's table.
+4. The register: R-PA-VERT kept open with its new trigger, or closed; R-PA-TUBE restated; C-PA2 and R-PA-ROW-ORIGIN new; R-PA-PICO-LAG if P a.
+5. The correction of D6.5 / A3.D7 in its corrected form (A5.D7).
+6. The sitting (SPEC 7; docs/gate1/sitting_plan.txt): one boot (two if P b), the reading rule, the failure modes.
+7. The cost on core 0 and what follows a rule-L failure (A5.D4): a real possibility on every widened row; it returns to him; the remedies in the order of what they recover.
+8. The RP2040 image: his answer to P, applied (VA-10.5; the register row if P a).

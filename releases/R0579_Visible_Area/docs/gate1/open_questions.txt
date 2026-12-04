@@ -1,16 +1,23 @@
-R0579 - DOMANDE APERTE AL GATE 1 (2026-12-04)
-Solo cio' che e' davvero tua decisione oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: coda "nera poi riscritta", un solo intervallo di copia, la scala a tre gradini,
-il tag "[R0579]"). La ratifica stessa e' l'elenco di docs/gate1/adr_0058_a5.txt A5.8 (sei punti). Le domande vanno controllate da una sessione nuova prima di arrivare a te (la tua regola del 2026-11-25).
+R0579 - DOMANDE APERTE (2026-12-04; revisione 2 dopo il Gate 2 round 1)
+Solo cio' che e' davvero tua decisione oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: la coda scritta una volta dalla riga dopo, le
+colonne nere dove il manuale spegne il segnale, un solo intervallo di copia, la scala a tre gradini, il tag "[R0579]", la larghezza e il passo concessi nella riga di
+avvio). Le domande vanno controllate da una sessione nuova prima di arrivare a te (la tua regola del 2026-11-25).
 
-Q1 (seduta, minimale) L'immagine RP2040 (input dal Pico, kernel8-r0575-shipped) va ricostruita con lo stesso codice del quadro. Il PC dimostra che l'oggetto del quadro (am_fb_rpi4.o) e' identico byte per
-   byte a quello dell'immagine di serie e che la riga di avvio e' la stessa (specifiche VA-10.5); non e' un'immagine "identica" (e' nuova), quindi la tua regola "salta quello che il PC decide" non la copre da sola.
-   a: non si avvia (Raccomandata): la concessione 724 e la regola L si leggono sull'immagine di serie, e il codice del quadro e' lo stesso.
-   b: un solo minuto sulla scheda per leggere la riga "[R0579] presented area:" e " flip: on n=5" anche li'.
+[2026-12-04, revisione 2: la Q1 della revisione 1 ("l'immagine RP2040: a, non si avvia (Raccomandata); b, un minuto per leggere la riga") e' RITIRATA. La raccomandazione
+ "a" non era coperta dalla tua regola (lo diceva la stessa Q1) e il minuto della "b" non avrebbe detto niente sul tempo. Il suo testo resta nella storia del file.]
 
-Nient'altro e' tua decisione prima del Gate 2. Cio' che ti verra' chiesto alla RATIFICA (non qui; sono i punti A5.8, in ordine):
-   1 il rettangolo 108..470 (724 x 512), con il bordo sinistro dell'AHRM impreciso di qualche colpo di clock;
-   2 la regola nuova: le ultime 32 colonne di una riga mostrata sono le prime 32 della riga dopo (C-PA1 sostituita; la riga fuori passo di un cambio Copper, C-PA2);
-   3 la scala dei tentativi 724 -> 672 -> 640 (quello che ti era stato promesso alla domanda 1) e l'emendamento di ADR-0084 D3.8;
-   4 il registro: R-PA-VERT registrato come deciso (D2 a) e lasciato APERTO con un nuovo scatto (raccomandato) oppure chiuso; R-PA-TUBE ripetuto;
-   5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C);
-   6 la seduta (un solo avvio).
+Le domande, nel testo da controllare: docs/gate2/domanda_d1bis.txt
+  D1' la larghezza, di nuovo (la premessa della domanda 1 era sbagliata: B1). a: tutta la zona del manuale, centrata (Raccomandata); b: tutta la zona, senza nero;
+      c: 362 punti come avevi scelto; d: come oggi.
+  P   l'immagine per il Pico. a: non la rifacciamo in R0579, si prova a R0580 (Raccomandata); b: la rifacciamo e la provi adesso (Spooky Town almeno due minuti e mezzo).
+
+Cio' che ti verra' chiesto alla RATIFICA (i punti A5.8, in ordine):
+   1 il rettangolo della tua risposta a D1', contro la zona del manuale 93..469 letta correttamente (e la correzione del 108 di prima);
+   2 la regola nuova: le colonne oltre la fine della riga sono le prime 30 della riga dopo, scritte una volta da quella riga, e nere dove il manuale spegne il segnale
+     (C-PA1 sostituita; la riga fuori passo di un cambio Copper, C-PA2);
+   3 la scala dei tentativi largo -> 672 -> 640 (quello che ti era stato promesso alla domanda 1), con la larghezza e il passo concessi sempre nella riga di avvio;
+   4 il registro: R-PA-VERT lasciato APERTO con un nuovo scatto (raccomandato) oppure chiuso; R-PA-TUBE ripetuto; C-PA2 e R-PA-ROW-ORIGIN nuovi; R-PA-PICO-LAG se P a;
+   5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C, letto nel suo sistema);
+   6 la seduta (un avvio; due con P b);
+   7 il costo sul processore e cosa succede se la regola L fallisce (un rischio reale; torna a te; i rimedi con quanto recuperano);
+   8 l'immagine RP2040, secondo la tua risposta a P.

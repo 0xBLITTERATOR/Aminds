@@ -1,37 +1,56 @@
-R0579 "Visible Area" - SPECIFICATION, revision 1 (Gate 1): the presented area widened to 362 lores and the line's tail taken from the next row (ADR-0058 A5)
-=====================================================================================================================================================
+R0579 "Visible Area" - SPECIFICATION, revision 2 (answering Gate 2 round 1): the presented area widened, the line's tail taken from the next row (ADR-0058 A5)
+=========================================================================================================================================================
 
-Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate 1's default (the Release Document's Gate table). Date 2026-12-04. Branch r0579-gate0, head 3442fe2b
-at the start of this Gate. No fallback observed.
-Status: DRAFT FOR GATE 2. Gate 3 does not start before Francesco's ratification of ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt), Manifest 6.3.
-Normative above this file: Manifest v2.2 (4.4: scanline determinism; 6.4: no fabricated knowledge; 7.2: no magic); ADR-0058 with A2, A3, A4 and the
-draft A5; his answers of 2026-12-04, verbatim (docs/gate0/risposte.md): D1 "a: 362 punti (Recommended)", D2 "a: restano 256 (Recommended)"
-(D3 "a: adotto come ipotesi" governs R0580, not this release).
+Model in force: Opus 5.5 (claude-opus-5-5), the Gate 2 revision session (revision 1 was Gate 1's, on Sonnet 5.5). Date 2026-12-04. Branch r0579-gate0, head
+1992a402 at the start of this revision. No fallback observed.
+Status: DRAFT FOR GATE 2 ROUND 2. Gate 3 does not start before Francesco's renewed answer to D1' (docs/gate2/domanda_d1bis.txt), his answer to the question P
+(same file) and his ratification of ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt, revision 2), Manifest 6.3.
+What changed from revision 1, finding by finding: docs/gate2/revision2_record.txt. In one line: the left edge is no longer 108 (B1: node004C read in its own
+frame gives the unblanked band lores 93..469 relative to the picture), so the WIDE rectangle is a PARAMETER set by his D1' answer (table 0.2); the tail is
+written once, by the next row (T4, m-4); columns at or past the manual's first blanked period are never written (black); the boot line prints the granted width
+and pitch (M3); the cost is restated from the board's measured rates (M1); the RP2040 image's arm follows his answer to P (M2).
+Normative above this file: Manifest v2.2 (4.4 scanline determinism; 6.4 no fabricated knowledge; 7.2 no magic; 7.3 the priority order); ADR-0058 with A2, A3, A4
+and the draft A5; his answers of 2026-12-04, verbatim (docs/gate0/risposte.md): D2 "a: restano 256 (Recommended)" (stands); D1 "a: 362 punti (Recommended)"
+(given on a wrong premise, research.txt 11.4; put again as D1'); D3 "a: adotto come ipotesi" (R0580's, not this release's).
 Shape: R0550's specs/presented_area.md (rungs, helpers, tests, mutants, reading rule) and R0577's specs/usb_default_switch.md (T-ID, reader, injection).
-Every file:line below was read in this worktree at 3442fe2b; Gate 3 re-greps before it edits.
-Requirements are numbered VA-n.m; each is testable and each names its test (section 3). "Gate 3 chooses" means the choice is the implementer's and
-is recorded in gate3_implementation_notes; nothing else is left open.
+Every file:line was read at 3442fe2b (revision 1) and re-read where it moved the argument at 1992a402; Gate 3 re-greps before it edits.
+Requirements are numbered VA-n.m (revision 1's numbers kept where the requirement survives); each names its test (section 3). "Gate 3 chooses" means the choice is
+the implementer's and is recorded in gate3_implementation_notes; nothing else is left open, except the D1' row, which only his answer fills.
 
 
 ======================================================================
-0. THE RULE IN ONE TABLE
+0. THE RULE IN TWO TABLES
 ======================================================================
 
-Three rungs of one ladder (the request goes from the first to the next only on a refusal or a short grant, VA-5):
+0.1 The manual's band, SOURCED (node004C read in its own frame; research.txt 11.2). In the published row a period u is picture lores u/2 (DIW 129 = period 258):
 
-| rung | name | request | margin (periods each side) | first period | columns | lores | head | tail | where spelled |
-|---|---|---|---|---|---|---|---|---|---|
-| 2 | WIDE (new, the target) | 724 x 512, 3,072 rows | 42 | 216 | 724 | 108..470 | 692 (periods 216..907) | 32 (next row's periods 0..31) | AM_FB_RPI4_PRES_* |
-| 1 | MID (today's rectangle) | 672 x 512, 3,072 rows | 16 | 242 | 672 | 121..457 | 666 (periods 242..907) | 6 (next row's periods 0..5) | AM_FB_RPI4_MID_* |
-| 0 | STD (the standard window) | 640 x 512, 3,072 rows, then 1,024 | 0 | 258 | 640 | 129..449 | 640 | 0 | AM_CHIPSET_PAL_STD_WINDOW_* (the model's) |
+| name | value | derivation |
+|---|---|---|
+| the standard screen's first position, Copper frame | $48 = 72 | node004C: "has an unused horizontal portion of $04 to $47" (the first position outside it) |
+| the first unblanked colour clock | $36 = 54 | node004C: "Horizontal blanking falls in the range of $0F to $35" |
+| the first blanked colour clock after the wrap | 227 + $0F = 242 | node004C: "$0F to $35"; "In PAL, they are all 227 long" |
+| BLANK_END_PERIOD | 258 - 4 x (72 - 54) = 186 (lores 93) | 18 clocks before the standard screen's first pixel |
+| BLANK_START_PERIOD | 258 + 4 x (242 - 72) = 938 (lores 469) | 170 clocks after it; 30 periods into the next row |
+Precision: one colour clock (the 227 / 227.5 reading of node004C:25-29 moves 938 to 940). The frame question (which counter Denise's output follows) does not enter:
+both numbers are taken from one sentence, as a difference.
 
+0.2 The rungs. The WIDE row is HIS D1' ANSWER (one of W-a, W-b, W-c; W-d means no WIDE rung); MID and STD are fixed. write_end = min(first + cols, 938).
+
+| rung | name | first | cols | lores | margin (left, periods) | head (row v) | tail (row v+1) | pad (never written) | request | where spelled |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 | WIDE if D1' = a | 186 | 784 | 93..485 | 72 | 722 (186..907) | 30 (0..29) | 32 (periods 938..969) | 784 x 512, 3,072 rows | AM_FB_RPI4_PRES_* |
+| 2 | WIDE if D1' = b | 186 | 752 | 93..469 | 72 | 722 | 30 | 0 | 752 x 512, 3,072 rows | AM_FB_RPI4_PRES_* |
+| 2 | WIDE if D1' = c | 216 | 724 | 108..470 | 42 | 692 (216..907) | 30 | 2 (periods 938..939) | 724 x 512, 3,072 rows | AM_FB_RPI4_PRES_* |
+| 1 | MID (today's rectangle) | 242 | 672 | 121..457 | 16 | 666 | 6 (0..5) | 0 | 672 x 512, 3,072 rows | AM_FB_RPI4_MID_* |
+| 0 | STD (the standard window) | 258 | 640 | 129..449 | 0 | 640 | 0 | 0 | 640 x 512, 3,072 then 1,024 | AM_CHIPSET_PAL_STD_WINDOW_* |
+
+- If D1' = d ("come oggi"), there is no WIDE rung: the ladder stays A3.D5's (672 -> 640 -> 640 x 1,024), the boot line keeps today's forms retagged, and A5 reduces to
+  its points that do not depend on the width (the tail on the MID rung, if he ratifies A5 point 2; the D6.5 / A3.D7 correction). Round 2 re-scopes the release then.
 - Lines 44..299 on every rung (his D2 a); rows 2*(vpos-44), +1 with LACE clear; the one row 2*(vpos-44)+parity under LACE (A2.D1 unchanged).
-- Column c of a presented row of line v is the machine's period u = first + c: u < 908 is row v's period u (the head); u >= 908 is row v+1's period u - 908 (the tail).
-- The left edge, period 216 = lores 108 = colour clock $36 = 54: the first unblanked colour clock after horizontal blanking, which the AHRM puts at $0F..$35
-  (node004C). SOURCED, loose by a few colour clocks (A5.D1). The right edge, period 940 (lores 470), is the mirror about the standard window's centre
-  (period 578): DECIDED (his D1 a, "centrato come oggi"), and equal to the RKRM's 362 lores (a coincidence, recorded as such).
+- Column c of a presented row of line v is the machine's period u = first + c: u < 908 is row v's period u (the head); 908 <= u < 938 is row v+1's period u - 908
+  (the tail); u >= 938 is never written (the pad: black from the boot clear, because the manual's blanking has begun there).
 - Machine, Frozen Reference, goldens, host Oracle byte-identical; the board Oracle's compared quantity untouched (the hash is fb_on_line's first statement).
-- Every image that links am_fb_rpi4.c changes: the shipped USB image and the RP2040 image.
+- Every image that links am_fb_rpi4.c changes; which images are DELIVERED follows his answer to P (section 6).
 
 
 ======================================================================
@@ -40,346 +59,367 @@ Three rungs of one ladder (the request goes from the first to the next only on a
 
 1.1 Constants and helpers (src/hal/rpi4/am_fb_rpi4.h; one spelling each, ADR-0058 D6.8 / A3.D10)
 
-VA-1.1  The block carries the node004C citation (the left edge) and the node006F citation (the MID rung), and defines once each:
-        AM_FB_RPI4_PRES_BLANK_END_CCK 0x36u   (node004C: "Horizontal blanking falls in the range of $0F to $35": the first unblanked clock is $36)
-        AM_FB_RPI4_PRES_FIRST_PERIOD  (4u * AM_FB_RPI4_PRES_BLANK_END_CCK)                              = 216  (a colour clock is four periods, am_chipset.h)
-        AM_FB_RPI4_PRES_MARGIN_PERIODS (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - AM_FB_RPI4_PRES_FIRST_PERIOD) = 42
-        AM_FB_RPI4_PRES_BORDER_LORES  (AM_FB_RPI4_PRES_MARGIN_PERIODS / 2u)                             = 21   (with _Static_assert(MARGIN % 2 == 0))
-        AM_FB_RPI4_PRES_PERIODS       (AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_PRES_MARGIN_PERIODS) = 724
-        AM_FB_RPI4_MID_BORDER_LORES 8u  (node006F; the old AM_FB_RPI4_PRES_BORDER_LORES), AM_FB_RPI4_MID_MARGIN_PERIODS (x2) = 16,
-        AM_FB_RPI4_MID_FIRST_PERIOD = 242, AM_FB_RPI4_MID_PERIODS = 672 (derived from the standard window as the old PRES_* were)
-        AM_FB_RPI4_LINE_PERIODS (4u * AM_TIMING_LINE_CCK_SHORT) = 908: the periods a PAL line publishes, the head/tail seam. One definition; no bare 908.
-        AM_FB_RPI4_REQ_WIDTH = AM_FB_RPI4_PRES_PERIODS (724), AM_FB_RPI4_REQ_WIDTH_MID = AM_FB_RPI4_MID_PERIODS (672), AM_FB_RPI4_REQ_WIDTH_STD (640, unchanged).
-        AM_FB_RPI4_REQ_HEIGHT, AM_FB_RPI4_WIDE_ROWS, AM_FB_RPI4_FC_N*: unchanged (D2 a: no vertical change; 3,072 rows asked on every rung).
-        The PRES_* names now name the WIDEST rectangle (was 672): every consumer of the old values is listed in section 4.
-VA-1.2  Derived asserts in the header (a wrong constant does not build): PRES_FIRST + PRES_PERIODS/2 == STD_FIRST + STD_PERIODS/2 (centred: 216 + 362 =
-        578 = 258 + 320); MID likewise; PRES_PERIODS == 724 && PRES_FIRST_PERIOD == 216 && MID_PERIODS == 672 (literal pins of his answers: they are
-        decisions, a change of one is a revision of A5); PRES_FIRST + PRES_PERIODS - LINE_PERIODS == 32 (the tail) and MID likewise == 6;
-        PRES_PERIODS * REQ_HEIGHT * 4 % 64 == 0 (a whole number of cache lines; 1,482,752 B a buffer); the tail is shorter than the blanking's start:
-        tail periods (32) <= 4 * 0x0F (60) (the right edge lies before the first blanked clock, node004C) - this is a statement of the sourced band, not a limit
-        of the code.
-VA-1.3  margin_periods takes exactly the values 0, 16, 42 (set only by am_fb_rpi4_init from the GRANTED width, VA-5.4). am_fb_rpi4_margin(fb) snaps any
-        other value DOWN to the largest legal value not above it (99 -> 42; 41 -> 16; 20 -> 16; 15 -> 0): a stray field can never widen the crop beyond what it
-        names (the old helper capped; the legal set now has three members). Zero remains today's STD rectangle, so every hand-built struct of an earlier
-        release's test with margin 0 keeps meaning what it meant.
+VA-1.1  The block carries the node004C citation (the band) and the node006F citation (the MID rung), and defines once each:
+        AM_FB_RPI4_HB_SCREEN_CCK 0x48u, AM_FB_RPI4_HB_END_CCK 0x36u, AM_FB_RPI4_HB_START_CCK 0x0Fu  (node004C's three numbers, quoted beside them)
+        AM_FB_RPI4_BLANK_END_PERIOD   (STD_FIRST - 4u * (HB_SCREEN_CCK - HB_END_CCK))                          = 186
+        AM_FB_RPI4_BLANK_START_PERIOD (STD_FIRST + 4u * (AM_TIMING_LINE_CCK_SHORT + HB_START_CCK - HB_SCREEN_CCK)) = 938
+        AM_FB_RPI4_LINE_PERIODS       (4u * AM_TIMING_LINE_CCK_SHORT)                                          = 908: the periods a PAL line publishes. No bare 908.
+        THE D1' ROW (decisions; a change of either is a revision of A5):
+          W-a: AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_BLANK_END_PERIOD; AM_FB_RPI4_PRES_PERIODS (2u * (STD_FIRST + STD_PERIODS/2 - PRES_FIRST)) = 784
+          W-b: AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_BLANK_END_PERIOD; AM_FB_RPI4_PRES_PERIODS (BLANK_START - BLANK_END)                       = 752
+          W-c: AM_FB_RPI4_PRES_FIRST_PERIOD 216u; AM_FB_RPI4_PRES_PERIODS 724u (literals: his D1 a of 2026-12-04, lores 108..470, centred)
+        AM_FB_RPI4_PRES_MARGIN_PERIODS (STD_FIRST - PRES_FIRST) = 72 (W-a, W-b) or 42 (W-c): the LEFT margin. AM_FB_RPI4_PRES_BORDER_LORES is retired (it named a
+        symmetric border; the WIDE rectangle need not be symmetric).
+        AM_FB_RPI4_MID_BORDER_LORES 8u (node006F; the old PRES_BORDER_LORES), AM_FB_RPI4_MID_MARGIN_PERIODS 16, AM_FB_RPI4_MID_FIRST_PERIOD 242, AM_FB_RPI4_MID_PERIODS 672.
+        AM_FB_RPI4_REQ_WIDTH = PRES_PERIODS, AM_FB_RPI4_REQ_WIDTH_MID = MID_PERIODS, AM_FB_RPI4_REQ_WIDTH_STD = 640 (unchanged).
+        AM_FB_RPI4_REQ_HEIGHT, AM_FB_RPI4_WIDE_ROWS, AM_FB_RPI4_FC_N*: unchanged (D2 a; 3,072 rows asked on every rung).
+        The PRES_* names name the WIDE rectangle (was 672): every consumer of the old values is listed in section 4.
+VA-1.2  Derived asserts in the header (a wrong constant does not build): BLANK_END == 186 && BLANK_START == 938 (literal pins of the source's arithmetic);
+        BLANK_START > LINE_PERIODS (the manual's line continues past the wrap); PRES_FIRST >= BLANK_END (nothing left of the band is presented: the left edge never shows
+        a blanked period); the D1' row's literal pins (W-a: 186/784; W-b: 186/752; W-c: 216/724); for W-a and W-c the centring PRES_FIRST + PRES_PERIODS/2 == STD_FIRST
+        + STD_PERIODS/2 (578); for W-b the band PRES_FIRST + PRES_PERIODS == BLANK_START; MID centred likewise; PRES_PERIODS * 4 * REQ_HEIGHT % 64 == 0;
+        PRES_MARGIN_PERIODS > MID_MARGIN_PERIODS (the rungs are ordered).
+VA-1.3  margin_periods (the field keeps its name and offset; it now means the LEFT margin) takes exactly the values 0, 16, PRES_MARGIN (set only by am_fb_rpi4_init from
+        the GRANTED width, VA-5.4). am_fb_rpi4_margin(fb) snaps any other value DOWN to the largest legal value not above it (W-a/W-b: 99 -> 72; 71 -> 16; 15 -> 0;
+        W-c: 99 -> 42; 41 -> 16): a stray field can never widen the crop beyond what it names. Zero remains the STD rectangle and 16 the MID one, so every hand-built
+        struct of an earlier release's test keeps meaning what it meant.
 VA-1.4  Helpers (static inline, the ONLY places the margin is read; fb_on_line and both replicas present through them):
-        am_fb_rpi4_pres_first(fb) = STD_FIRST - margin; am_fb_rpi4_pres_cols(fb) = STD_PERIODS + 2*margin;
-        am_fb_rpi4_tail_cols(fb)  = (first + cols > LINE_PERIODS) ? first + cols - LINE_PERIODS : 0      (32, 6, 0)
-        am_fb_rpi4_head_cols(fb)  = cols - tail_cols                                                      (692, 666, 640)
-        am_fb_rpi4_copy_first(fb)   = tail_cols ? 0 : pres_first                                            (0, 0, 258)
-        am_fb_rpi4_copy_periods(fb) = tail_cols ? LINE_PERIODS : cols                                       (908, 908, 640)
-        am_fb_rpi4_copy_lines(fb)   = STD_LINES + (tail_cols ? 1 : 0)                                       (257, 257, 256)
-        am_fb_rpi4_margin_for_width(w) = (w >= PRES_PERIODS) ? PRES_MARGIN : (w >= MID_PERIODS) ? MID_MARGIN : 0.
-        am_fb_rpi4_req_width(rung) = 724 / 672 / 640 for rung 2 / 1 / 0 (the argument was a 0/1 "wide" flag; it is now the rung, VA-5.1).
+        am_fb_rpi4_pres_first(fb) = STD_FIRST - margin                       (186 / 216; 242; 258)
+        am_fb_rpi4_pres_cols(fb)  = margin == PRES_MARGIN ? PRES_PERIODS : margin == MID_MARGIN ? MID_PERIODS : STD_PERIODS   (by table, not 640 + 2 x margin: B1 item 3)
+        am_fb_rpi4_write_end(fb)  = min(pres_first + pres_cols, BLANK_START)  (938 / 938 / 938; 914; 898)
+        am_fb_rpi4_head_cols(fb)  = min(write_end, LINE_PERIODS) - pres_first  (722 / 722 / 692; 666; 640)
+        am_fb_rpi4_tail_cols(fb)  = write_end > LINE_PERIODS ? write_end - LINE_PERIODS : 0   (30 / 30 / 30; 6; 0)
+        am_fb_rpi4_pad_cols(fb)   = pres_first + pres_cols - write_end          (32 / 0 / 2; 0; 0)  - never written by any sink
+        am_fb_rpi4_copy_first(fb)   = tail_cols ? 0 : pres_first;  copy_periods = tail_cols ? LINE_PERIODS : pres_cols;  copy_lines = STD_LINES + (tail_cols ? 1 : 0)
+        am_fb_rpi4_margin_for_width(w) = w >= PRES_PERIODS ? PRES_MARGIN : w >= MID_PERIODS ? MID_MARGIN : 0.
+        am_fb_rpi4_req_width(rung) = PRES_PERIODS / MID_PERIODS / 640 for rung 2 / 1 / 0.
 VA-1.5  New struct fields are appended LAST (R0550's rule: no existing offset moves; a hand-built zero struct keeps meaning "STD, no second cause"):
-        geom_second (0 none, 1 the MID request refused, 2 the MID grant short), geom_mid_virt_h, geom_mid_nbuf. R-ROW-ALIGN is not touched (am_pres_row_t and
-        am_den_row_t are unchanged).
+        geom_second (0 none, 1 the MID request refused, 2 the MID grant short), geom_mid_virt_h, geom_mid_nbuf. R-ROW-ALIGN is not touched.
 
 
 1.2 The composition rule (fb_on_line; the two replicas present the same rectangle by the same helpers)
 
-Notation: a row arrives with vpos w, units U, colour[]. first, cols, head, tail from VA-1.4. P = LINE_PERIODS (908). A "line's rows" are the framebuffer rows
-of line v: with LACE clear 2*(v-44) and 2*(v-44)+1; woven, the one row 2*(v-44)+parity (parity = fb->field_parity, A2.D1).
+Notation: a row arrives with vpos w, units U, colour[]. first, cols, head, tail, pad from VA-1.4. P = LINE_PERIODS. A line's rows are the framebuffer rows of line v:
+with LACE clear 2*(v-44) and 2*(v-44)+1; woven, the one row 2*(v-44)+parity (parity = fb->field_parity, A2.D1).
 
-VA-2.1  THE HEAD (line v from its own row, w = v, 44 <= w <= 299): for x in [0, n): column x = LUT(colour[first + x]), where
-        n = min(U, P) - first when U > first, else 0; n is also capped by head and by fb->width. Columns [n, head) (a short row) are black (C-PC1). This is
-        A3.D3's rule with the line end at P, not at the rectangle's end.
-VA-2.2  THE TAIL, WRITTEN BLACK WITH THE HEAD: in the same arrival, columns [head, cols) of the row or rows being written (bounded by fb->width) are written
-        black (0), exactly as A3 filled its six columns. Consequence: a presented row is never left holding the field-before-last's pixels in its tail,
-        whatever row arrives next or whether one arrives at all (VA-2.5). [Eager rule; the lazy alternative is recorded in the ADR draft, rejected.]
-VA-2.3  THE TAIL, FROM THE NEXT ROW: a row with vpos w in 45..300 (tail_cols > 0) writes, into the rows of line w-1 (not of line w), columns head + x for x in
-        [0, tail) with x < fb->width - head: LUT(colour[x]) if x < U, else black. Rows of line w-1: top' = 2*(w-1-44) (+ parity when woven); with LACE clear
-        the same value goes to top' and top'+1. The guard of A2.D1 applies to the TARGET rows (top' + (woven ? 0 : 1) < fb->height; a short grant refuses them
-        and writes nothing). The tail reads only colour[0..tail-1] of the arriving row and nothing else.
-VA-2.4  The two steps of one arrival (tail into line w-1, head into line w) touch different rows and may run in either order; the arrival with w = 44 does
-        the head only (line 43 is not presented: no tail, no write at a row below 0); the arrival with w = 300 does the tail only (line 300 is not presented);
-        any other w does neither (the existing drop). The hash tap stays the FIRST statement of fb_on_line, before every return (T-HASH; check_board_hash.sh 12).
-VA-2.5  A ROW THAT NEVER ARRIVES (Denise delivers no row of units 0; a reset): the tail of the line before it stays black (VA-2.2). A line whose own row
-        did not arrive keeps what the buffer held, as today (the pre-existing staleness, not widened). The tail rule is keyed on the arriving row's own vpos
-        only: the sink keeps NO state between rows (no pending-row word, no previous-vpos word). This is the property Gate 2 is asked to attack.
+VA-2.1  THE HEAD (line v from its own row, w = v, 44 <= w <= 299): for x in [0, n): column x = LUT(colour[first + x]), n = min(U, P) - first when U > first, else 0;
+        n is also capped by head and by fb->width. Columns [n, head) (a short row) are black (C-PC1). A3.D3's rule with the line end at P.
+VA-2.2  THE TAIL IS WRITTEN ONCE, BY THE NEXT ROW (T4; revision 1's eager black is withdrawn, m-4): the arrival of row v writes nothing into columns
+        [head, cols) of line v. Those columns hold the buffer's previous content until row v+1 arrives (VA-2.3).
+VA-2.3  THE TAIL, FROM THE NEXT ROW: a row with vpos w in 45..300 (tail > 0) writes, into the rows of line w-1, columns head + x for x in [0, tail) with
+        head + x < fb->width: LUT(colour[x]) if x < U, else black (C-PC1). Rows of line w-1: top' = 2*(w-1-44) (+ parity when woven); with LACE clear the same value
+        goes to top' and top'+1. The guard of A2.D1 applies to the TARGET rows (top' + (woven ? 0 : 1) < fb->height; a short grant refuses them and writes nothing).
+        The tail reads only colour[0..tail-1] of the arriving row.
+VA-2.3b THE PAD: columns [head + tail, cols) (periods >= BLANK_START) are written by NO sink, ever. They are black because the boot clear (VA-5.5) zeroes every granted
+        buffer and nothing writes them afterwards; the panel never reaches them (VA-7.3). That is the manual's blanking, not an invented colour (A5.D3).
+VA-2.4  The two steps of one arrival (tail into line w-1, head into line w) touch different rows and may run in either order; w = 44 does the head only; w = 300 the tail
+        only; any other w does neither (the existing drop). The hash tap stays the FIRST statement of fb_on_line, before every return (T-HASH; check_board_hash.sh 12).
+VA-2.5  A ROW THAT NEVER ARRIVES (Denise delivers no row of units 0; a reset): line v+1 keeps what the buffer held (the pre-existing staleness), and so does line v's tail
+        (columns [head, head + tail) of line v): one class, the same as today's for a row that never arrives, widened by tail columns of one line. The rule is keyed on
+        the arriving row's own vpos only: the sink keeps NO state between rows. This is the property Gate 2 attacked (round 1: sound).
 VA-2.6  Rows with U > P (the log caps U at 912): periods P.. are the slot's stale entries and are never read (am_chipset.h:2656); the head stops at P.
-        Rows with U < tail: x >= U is black. T-SHORT pins all three.
-VA-2.7  The mix instrument: fc_rows_after_marker[fc.d] is incremented once per arrival that writes into D: vpos in 44..299, and vpos 300 when tail_cols > 0 (the arrival
-        with w = 300 now writes line 299's tail; with tail_cols = 0 it writes nothing and does not count). Rows outside it do not count and write nothing.
-VA-2.8  Nothing is invented: every presented column carries a colour the machine published, or black where C-PC1 says the machine published nothing
-        (a short row, a row that did not arrive). The six black columns of A3 (C-PA1) end: on the MID rung they are the next row's periods 0..5.
+        Rows with U < tail: x >= U is black. T-TAIL-SHORT pins all three.
+VA-2.7  The mix instrument (ADR-0084 D6.4, annotated, A5.7): fc_rows_after_marker[fc.d] is incremented once per arrival that writes into D: vpos in 44..299, and vpos 300 when
+        tail_cols > 0. Rows outside it do not count and write nothing.
+VA-2.8  Nothing is invented: every presented column carries a colour the machine published, black where C-PC1 says the machine published nothing (a short row), or
+        black where the manual's blanking has begun (the pad). The six black columns of A3 (C-PA1) end: on the MID rung they are the next row's periods 0..5.
         Row 44's periods 0..tail-1 and line 300's head are published and not presented; the model's rows are not changed.
 
 
 1.3 Scanline determinism and the flip core (Manifest 4.4; ADR-0084 D4, D6)
 
-VA-3.1  DETERMINISM. The framebuffer's content after the arrivals of rows v and v+1 of one field is a function of those two rows, the field's parity and the
-        geometry, and of nothing else: not of the time between the two arrivals, the drain's chunking (in-clock delivery, or the presentation log drained in
-        any batch sizes), the core that runs the sink, or whether rows of other lines arrive between them in the log's order (they do not: rows arrive in
-        vpos order). The sink never waits for a row, never reads ahead and never reads a row after its on_line returned (the log's slot is lent for the call).
-VA-3.2  THE TAIL'S BUFFER. The tail of line w-1 is written at the arrival of row w into the buffer row w's head would go to: the draw buffer D (fc.d) in the
-        started mode, back_parity's half in the not-started mode, the one buffer when single-buffered. D and back_parity change only at a field boundary: the cut
-        at the marker row (on_frame, which the drain calls after the marker row's on_line) and the governor's flip; the marker is the field's last row
-        (vpos >= 311), and rows 44..300 precede it in the same field. Hence line 299's tail (arriving as row 300) is in D before the cut, and no tail is ever
-        written into the buffer that was closed by the cut (T-FLIP).
-VA-3.3  If a marker is raised inside rows 44..300 (not a case of any title; ADR-0084 D6.5 records the converse), the rows after it, including a tail that
-        belongs to a line drawn before it, go to the new D: the frame shows rows of two fields once, as today, and a tail row in the new D whose head was not drawn
-        there is black (VA-2.2 never ran for it) or the buffer's earlier content: recorded, not handled; T-FLIP shows that nothing is written outside the
-        arriving row's own buffer and outside the bounds of the grant.
-VA-3.4  Buffer accounting: unchanged. The flip core takes N, height and pitch from the grant (offsets index * height); the width appears nowhere in its
-        arithmetic. Five buffers of 724 x 512 x 4 B = 7,413,760 B (asked: six, 8,896,512 B); a per-buffer clean of 1,482,752 B = 23,168 cache lines
-        (not a whole number of 64 KiB blocks: 22.6; the clean is by line, fb_clean_lines). The pitch is the firmware's (2,896 B if it is 4*width; rows are then
-        not 64-byte aligned, the clean covers whole lines, coherency is by buffer, not by row). T-FLIP5W runs the arithmetic at pitch 2,896 AND at a padded pitch
-        (2,944, a multiple of 64) so the sink and the cut are shown independent of the pitch.
+VA-3.1  DETERMINISM. Once rows v and v+1 of one field have arrived, line v's presented columns are a function of those two rows, the field's parity and the geometry,
+        and of nothing else: not of the time between the arrivals, the drain's chunking, the core that runs the sink, or the order of other sink calls between them.
+        Rows arrive in vpos order on every path (am_bus.c:1913-1944 in-clock, :2034-2050 behind Denise, :2063-2075 the host drain). The sink never waits for a row,
+        never reads ahead and never reads a row after its on_line returned (the log's slot is lent for the call).
+VA-3.2  THE TAIL'S BUFFER, IN THE CUT MODE (the shipped image: the cut runs in on_frame right after the marker row, am_fb_rpi4.c:1494-1509). The tail of line w-1 is
+        written at the arrival of row w into the buffer row w's head would go to (D). D changes only at the cut, which follows the marker row (vpos >= 311); rows
+        44..300 precede it in the same field, so line 299's tail (row 300) is in D before the cut, and no tail is written into the buffer the cut closed (T-FLIP).
+VA-3.2b NOT IN THE CUT MODE (the 1,024-row rung, the flip core not started, non-cut images; m-3): the governor toggles back_parity in ks_field after the drain, and a step
+        group may carry rows of the next field past the marker (ADR-0084 Context 1, T2). A toggle between rows w-1 and w of a field puts line w-1's head in one buffer and
+        its tail in the other: the shown buffer keeps that one line's previous tail (stale, from the buffer's earlier field). One line per T2 seam, in a frame that is
+        already torn there by design (ADR-0044 D3). Stated, not handled; T-FLIP's not-started case shows no store lands outside the two buffers' rows of lines w-1, w.
+VA-3.3  If a marker is raised inside rows 44..300 (no title does), the rows after it go to the new D; a tail whose head was drawn in the old D is written into the new D
+        over that buffer's earlier content: recorded, not handled; T-FLIP shows nothing is written outside the arriving row's buffer or the grant.
+VA-3.4  Buffer accounting: unchanged. The flip core takes N, height and pitch from the grant (offsets index * height); the width appears nowhere in its arithmetic.
+        Per buffer: W-a 1,605,632 B (25,088 cache lines), W-b 1,540,096 B (24,064), W-c 1,482,752 B (23,168); five: 8,028,160 / 7,700,480 / 7,413,760 B; six asked:
+        9,633,792 / 9,240,576 / 8,896,512 B. The pitch is the firmware's (4 x width = 3,136 / 3,008 / 2,896 B if unpadded; the first two are whole cache lines, W-c's is
+        not). T-FLIP5W runs the arithmetic at the unpadded pitch AND at a padded one (the next multiple of 64 above it).
 
 
 1.4 The copy range (ADR-0072 A1.D3 as annotated by R0550 A3.7)
 
-VA-4.1  main.c declares, after am_fb_rpi4_init and before the stage runs (the existing order): guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE,
-        am_fb_rpi4_copy_lines(&g_fb), am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb)): (44, 257, 0, 908) on the WIDE and MID rungs, (44, 256, 258, 640)
-        on STD (today's). ONE contiguous range per row, as am_bus_present_window requires; first + periods <= 912 holds (908).
-VA-4.2  The range contains everything the sink reads: periods [first, 908) of rows 44..299 and periods [0, tail) of rows 45..300. Row 300 is inside the
-        declared lines (it was the first line outside). The copy covers periods 32..215 that no column reads (184 periods a row, 20 %); the alternative
-        of a second range per row is an ADR-0072 A1 contract amendment on the machine side and is NOT taken here (A5, alternative R2); it is the named
-        remedy if rule L fails on Spooky Town (VA-9.4).
-VA-4.3  The H and W images declare no window (R0542, ADR-0081 D8.3, #ifndef AM_CORES_FRAME_HASH): unchanged; they copy whole rows.
-VA-4.4  The static asserts of main.c (the old four) are re-derived: the WIDE rectangle starts inside the slot; the rectangle's end exceeds the line (not the
-        slot) by the tail (32; and 6 on MID); the window fits the field (44 + 257 <= 313); the rectangle is the standard window widened by the margin each side.
-        The old assert "end exceeds the slot by 2 periods" is deleted (the range is no longer clipped: it is the whole line).
+VA-4.1  main.c declares, after am_fb_rpi4_init and before the stage runs: guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb),
+        am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb)): (44, 257, 0, 908) on the WIDE and MID rungs, (44, 256, 258, 640) on STD (today's). ONE contiguous
+        range per row; first + periods <= 912 holds (908).
+VA-4.2  The range contains everything the sink reads: periods [first, 908) of rows 44..299 and [0, tail) of rows 45..300; row 300 is inside the declared lines. The copy
+        covers periods the sink never reads (W-a/W-b: 30..185, 156 a row; W-c: 30..215, 186 a row). The alternative of a second range per row (R2, an ADR-0072 A1
+        contract amendment on the machine side) is NOT taken; its yield is 5-16 us a field (section 2) and it is listed among the remedies (VA-9.4).
+VA-4.3  The H and W images declare no window (R0542, ADR-0081 D8.3): unchanged.
+VA-4.4  main.c's static asserts are re-derived: the WIDE rectangle starts inside the slot; its write_end exceeds the line by the tail (30; 6 on MID); the window fits the
+        field (44 + 257 <= 313); the old "end exceeds the slot by 2 periods" is deleted (the range is the whole line).
 
 
 1.5 The grant ladder (ADR-0058 A3.D5 extended by one rung; ADR-0084 D3.8)
 
-VA-5.1  State: g_req_rung (2 at the top of every am_fb_rpi4_init, MA21's lesson: a second init in one boot starts at the top), g_fc_virt_req = WIDE_ROWS.
-        am_fb_rpi4_request_next(rung, virt_rows, ev, &rung_out, &rows_out), flip images, a pure function (events: REFUSED = both mailbox shapes failed,
-        UNDERGRANT = granted with fewer than five buffers, a readback of 0 included):
+VA-5.1  State: g_req_rung (2 at the top of every am_fb_rpi4_init, MA21's lesson), g_fc_virt_req = WIDE_ROWS. am_fb_rpi4_request_next(rung, virt_rows, ev, &rung_out, &rows_out),
+        flip images, a pure function (REFUSED = both mailbox shapes failed; UNDERGRANT = granted with fewer than five buffers, a readback of 0 included):
           (2, WIDE_ROWS) + REFUSED or UNDERGRANT -> (1, WIDE_ROWS)        NEW: today's rectangle, with its 3,072 rows
-          (1, WIDE_ROWS) + REFUSED or UNDERGRANT -> (0, NREQ*H)           A3.D5's rows, now one rung down (same value, 3,072)
+          (1, WIDE_ROWS) + REFUSED or UNDERGRANT -> (0, NREQ*H)           A3.D5's rows, one rung down (same value, 3,072)
           (0, NREQ*H)    + REFUSED                -> (0, 2*H)             ADR-0084 D3.8 row 1, unchanged
           (0, NREQ*H)    + UNDERGRANT             -> none                 ADR-0084 D3.8 row 2, unchanged (the flip core is not started)
           (0, 2*H) + anything; any other cell     -> none
-        At most FOUR requests in one boot (was three): 724, 672, 640 x 3,072, 640 x 1,024. Termination is a property of the table (T-LADDER).
-VA-5.2  Non-flip images (no AM_CORES_FLIP) request the widest rectangle once with 2*H rows, no ladder, as A3 did for 672; the margin follows the granted width.
-VA-5.3  THE FIRST CAUSE IS KEPT (A3.D5's rule, extended): geom_fallback records why the request left rung 2 (1 refused, 2 short) and is never overwritten;
-        geom_wide_w / geom_wide_virt_h / geom_wide_nbuf are that grant's own digits, saved before the jump (the wide grant's, never the next pass's).
-        geom_second records why it left rung 1 (1 refused, 2 short), with geom_mid_virt_h / geom_mid_nbuf saved before the second jump. fc_rerequest keeps its
+        At most FOUR requests in one boot: C_W, 672, 640 x 3,072, 640 x 1,024. Termination is a property of the table (T-LADDER).
+VA-5.2  Non-flip images (no AM_CORES_FLIP) request the WIDE rectangle once with 2*H rows, no ladder, as A3 did for 672; the margin follows the granted width. A refusal there
+        is an init failure (return 2: no picture) where 672 might have been granted (m-9). These images (the R-PO stage and bench images) are not sat in this release;
+        stated in A5.D5, and R-PA-FW's text gains "a non-flip image's init failing at the wide request" as a trigger.
+VA-5.3  THE FIRST CAUSE IS KEPT: geom_fallback records why the request left rung 2 (1 refused, 2 short) and is never overwritten; geom_wide_w / _virt_h / _nbuf are that
+        grant's own digits, saved before the jump. geom_second records why it left rung 1, with geom_mid_virt_h / _nbuf saved before the second jump. fc_rerequest keeps its
         meaning (1 iff the 1,024-row request was made).
-VA-5.4  The margin comes from the GRANTED width: margin_periods = am_fb_rpi4_margin_for_width(fb->width) (VA-1.4), once, never from the request. A zero
-        width readback takes the width of the request JUST MADE: am_fb_rpi4_req_width(g_req_rung) (Gate 2 C3 of R0550, kept; it is never REQ_WIDTH, which is 724
-        whatever the ladder did). Consequences: a 724 request granted 700 wide (>= 672, five buffers) presents the MID rectangle in the wider buffer with no
-        second request; a grant below 672 presents STD with no second request; the boot line says so (VA-6).
-VA-5.5  Nothing in the flip core, the cut, the worker or the calibration image changes: N = min(5, granted rows / 512), the readback of 0 never takes
-        another shape's request. The boot clear covers the grant that stays (placed after fc_nbuf and before the clear, as A3.D5's jump was).
-VA-5.6  R-PA-REGRANT widens: the firmware's behaviour on a second (and now a third) allocation of a changed size after a granted one. Dormant unless the
-        ladder fires; read from the first boot line (VA-6). If the SECOND request is refused (no precedent, a changed-size reallocation), am_fb_rpi4_init fails
-        as it does today when no framebuffer can be had, and the boot line says so (A3's question D3).
+VA-5.4  The margin comes from the GRANTED width: margin_periods = am_fb_rpi4_margin_for_width(fb->width), once, never from the request. A zero width readback takes the width
+        of the request JUST MADE, am_fb_rpi4_req_width(g_req_rung) (R0550 Gate 2 C3). Consequences: a WIDE request granted between 672 and C_W - 1 wide (five buffers)
+        presents the MID rectangle in the wider buffer with no second request; below 672, STD; a grant WIDER than C_W presents the WIDE rectangle in the wider buffer:
+        the extra columns on the right are never written (black from the clear) and the picture's centre moves left by half of them (M3; the boot line says so, VA-6.2).
+VA-5.5  Nothing in the flip core, the cut, the worker or the calibration image changes: N = min(5, granted rows / 512). The boot clear covers the grant that stays, every
+        buffer, every column (placed after fc_nbuf and before the stage, as A3.D5's jump was): the pad's black (VA-2.3b) rests on it; T-INIT asserts it.
+VA-5.6  R-PA-REGRANT widens: a second and a third allocation of a changed size after a granted one; dormant unless the ladder fires; read from the boot line. If a fall-back
+        request is refused (no precedent), init fails as it does today when no framebuffer can be had, and no line is printed (VA-6.4).
 
 
 1.6 The boot line (the observable; the reader's input)
 
-VA-6.1  One line in every Kickstart image (flip core on or off), printed by am_fb_rpi4_geom_print() and by nothing else; main.c holds no literal of it:
-        prefix "[R0579] presented area: " (the tag changes with the release; the A3 line "[R0550] presented area:" is retired with the code that printed it).
-        The reader and the grammar checkers read the PREFIX as the contract (T-GRAM).
-VA-6.2  Forms, chosen from the fields init recorded and from the margin, NOT from geom_fallback alone. Numbers are printed from the constants that define them:
-        WIDE (margin 42):
-          [R0579] presented area: 724 x 512 (periods 216..939, lines 44..299; left edge at the end of horizontal blanking, AHRM node004C, centred on the standard
-          window; machine data to period 907, columns 692..723 from the next row's periods 0..31)
-        MID after a short grant:
-          [R0579] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): the firmware granted virt_h=<geom_wide_virt_h>
-          for 724 x 512, <geom_wide_nbuf> buffers; 672 x 512 requested again<tail>
-        MID after a refusal:   ... the 724 x 512 request was refused; 672 x 512 requested again<tail>
-        MID, narrow wide grant (no second request; margin 16 because 672 <= width < 724):
-          ... the firmware granted width=<width> for the 724 x 512 request
-        STD (margin 0), after the ladder fell twice: head "[R0579] presented area: 640 x 512 (periods 258..897, the standard window only): " then the FIRST cause
-          (as above: "the firmware granted virt_h=.. for 724 x 512, .. buffers" or "the 724 x 512 request was refused"), then "; " and the SECOND cause ("the
-          firmware granted virt_h=<geom_mid_virt_h> for 672 x 512, <geom_mid_nbuf> buffers" or "the 672 x 512 request was refused"), then "; 640 x 512 requested again"
-          then <tail>. STD after the WIDE grant alone was narrower than 672: "... the firmware granted width=<w> for the 724 x 512 request" (no second request).
-          STD after the MID grant was narrower than 672: first cause, then "; the firmware granted width=<w> for the 672 x 512 request".
-        <tail> (flip images; each part present only if true, as A3): "; the 640 x 512, 3,072-row request was also refused, 1,024 rows requested" (fc_rerequest)
-          and "; in force: virt_h=<fc_virt_h>, <fc_nbuf> buffers" (the grant actually in force; fc_nbuf is 0 when the flip core is not started and the line says so).
-VA-6.3  T-BOOT enumerates the product (rung reached x first cause x second cause x tail parts) from a table in the test, byte for byte, and the reader imports the
-        strings from the same table (R0550's discipline: the program and the reading cannot drift).
+VA-6.1  One line in every Kickstart image (flip core on or off), printed by am_fb_rpi4_geom_print() and by nothing else; prefix "[R0579] presented area: " (the A3 line
+        "[R0550] presented area:" is retired with the code that printed it). The reader and the grammar checkers read the PREFIX as the contract (T-GRAM).
+VA-6.2  Forms, chosen from the fields init recorded and from the margin, NOT from geom_fallback alone. The rectangle's numbers are printed from the constants that define
+        them; THE GRANT'S NUMBERS ARE PRINTED FROM THE STRUCT, in every form (M3): "; granted width=<fb->width>, pitch=<fb->pitch>" follows the rectangle's part.
+        WIDE (margin PRES_MARGIN):
+          [R0579] presented area: <C_W> x 512 (periods <F_W>..<F_W+C_W-1>, lines 44..299; <EDGE>; machine data to period 907, then the next row's periods 0..<tail-1>
+          [, periods 938..<F_W+C_W-1> black: horizontal blanking, AHRM node004C]); granted width=<w>, pitch=<p><tail>
+          <EDGE> by the D1' row: W-a "the AHRM's unblanked band (node004C), the standard window centred"; W-b "the AHRM's unblanked band (node004C)"; W-c "lores 108..470,
+          centred on the standard window"; the bracketed pad clause only when pad > 0.
+        MID after a short grant:  [R0579] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): the firmware granted
+          virt_h=<geom_wide_virt_h> for <C_W> x 512, <geom_wide_nbuf> buffers; 672 x 512 requested again; granted width=<w>, pitch=<p><tail>
+        MID after a refusal: ... the <C_W> x 512 request was refused; 672 x 512 requested again; granted width=<w>, pitch=<p><tail>
+        MID, narrow WIDE grant (no second request; 672 <= width < C_W): ... the firmware granted width=<width> for the <C_W> x 512 request; pitch=<p><tail>
+        STD (margin 0), after the ladder fell twice: "[R0579] presented area: 640 x 512 (periods 258..897, the standard window only): " then the FIRST cause, "; ",
+          the SECOND cause, "; 640 x 512 requested again; granted width=<w>, pitch=<p>" and <tail>. STD after a narrow WIDE grant (< 672) or a narrow MID grant: the
+          cause(s) as above with "the firmware granted width=<w> for the ... request; pitch=<p>".
+        <tail> (flip images; each part only if true): "; the 640 x 512, 3,072-row request was also refused, 1,024 rows requested" (fc_rerequest) and "; in force:
+          virt_h=<fc_virt_h>, <fc_nbuf> buffers" (fc_nbuf 0 when the flip core is not started, and the line says so).
+        Every number of the grant (width, pitch, virt_h, nbuf) comes from a struct field the init wrote; none from a constant (MV35).
+VA-6.3  T-BOOT enumerates the product (rung x first cause x second cause x tail parts x granted width equal / wider / narrower) from a table in the test, byte for byte;
+        the reader imports the strings from the same table (R0550's discipline).
 VA-6.4  If init fails (return 2, 3 or 4) no line is printed and the existing failure text stands.
 
 
 1.7 The F12 panel (ADR-0086 A5; his numbers)
 
-VA-7.1  UNCHANGED: AM_FB_PANEL_W 640, H 272, TOP 120, IDX_H 136, BYTES 87,040, 78 columns, the 2-pixel border and 6-pixel margin; every literal pin and assert
-        of A5 holds without an edit (they name REQ_WIDTH_STD, 640, which is unchanged).
-VA-7.2  The panel is centred in the presented width: px0 = (cols - 640) / 2 = 42 (WIDE), 16 (MID), 0 (STD): on every rung it covers exactly the standard
-        window's columns (periods 258..897). That is an invariant, asserted: px0 == margin for margin in {0, 16, 42}.
-VA-7.3  NEW ASSERT, the panel never meets the tail: px0 + W <= head_cols on each rung: 682 <= 692 (WIDE), 656 <= 666 (MID), 640 <= 640 (STD). fits
-        (width >= px0 + W) is unchanged. fb_on_line_panel is NOT edited in logic (it draws through the base, then overwrites its columns); its text changes only
-        where the inlined pres_cols helper changes (T-ID lists it as declared).
-VA-7.4  The menu's look relative to the picture is unchanged (a standard-window-wide box centred on the machine's picture); only the picture grows around it.
-        The menu is menu-only (no machine state); the Oracle is not involved.
+VA-7.1  UNCHANGED: AM_FB_PANEL_W 640, H 272, TOP 120, IDX_H 136, BYTES 87,040, 78 columns, the 2-pixel border and 6-pixel margin; every literal pin and assert of A5 holds
+        without an edit.
+VA-7.2  The panel stays centred in the presented width by its existing formula, px0 = (cols - 640) / 2 (am_fb_rpi4.c:1095, :1158; not edited): W-a 72, W-b 56, W-c 42,
+        MID 16, STD 0. On W-a, W-c, MID and STD that is the standard window's columns (px0 == margin, asserted for those rows). On W-b it is not: the panel is centred on the
+        TV and sits 16 columns left of the standard window (stated in A5.D9 and in D1' option b; asserted px0 == 56 for W-b).
+VA-7.3  NEW ASSERT, the panel never meets the tail or the pad: px0 + 640 <= head on each rung: W-a 712 <= 722, W-b 696 <= 722, W-c 682 <= 692, MID 656 <= 666,
+        STD 640 <= 640. fb_on_line_panel is not edited in logic; its text changes only where the inlined helpers change (T-ID lists it as declared).
+VA-7.4  The menu is menu-only (no machine state); the Oracle is not involved.
 
 
 1.8 The replicas (ADR-0058 D4: a replica presenting another rectangle is a VOID reading)
 
-VA-8.1  efficient_on_line and lut_on_line (main.c :479, :566) present the same rectangle by the same helpers, including the tail (VA-2.1..2.4), progressive
-        (LACE clear, as A2 decided: no R-PO guest sets LACE). T-REPLICA proves byte equality of the three sinks over a full synthetic field at margins 42, 16, 0.
+VA-8.1  efficient_on_line and lut_on_line (main.c :479, :566) present the same rectangle by the same helpers, including the tail and the untouched pad, progressive (LACE
+        clear). T-REPLICA proves byte equality of the three sinks over a full synthetic field at the WIDE margin, 16 and 0.
 VA-8.2  nullfill_on_line reads nothing and is unchanged; its comment is re-derived.
 
 
-1.9 What is deliberately NOT changed
+1.9 What is deliberately NOT changed, and what a rule-L failure does
 
-VA-9.1  src/machine, include/, reference/, golden/, tools/refexport, tools/oracle, third_party; src/hal/rpi4/config.txt (1080p50 and scaling_kernel=8 stay);
-        board_hash.[ch]; the four R0539 declared-hunk files (boot.S, CMakeLists.txt, smp_entry.S, smp_rpi4.c; R-FLIP-DECL does not fire); flip_cal.c (its comments are
-        annotated, it is built only to prove it compiles); the fb_clean_lines family; the model's AM_CHIPSET_PAL_STD_WINDOW_*.
-VA-9.2  The model publishes periods 0..907 as it does today; WHAT Denise draws in periods 0..tail-1 of a row (the window's continuation past the wrap) is
-        R0580's, not this release's. This release presents what the machine publishes there: border colour (COLOR00 at that clock) and whatever the
-        machine draws; for the three acceptance titles today that is the border colour only.
-VA-9.3  The scaler: nearest-neighbour, 1080 / 512 = 2.109375; 724 columns become about 1,527 of 1,920 panel pixels (1,418 today). Columns uneven by one
-        (135 px per 64 columns: 57 of 2, 7 of 3), as A4.D3 declares. Nothing is modelled.
-VA-9.4  RULE L IS A RETURN, NOT A REPAIR: if the sitting reads rule L failing on Spooky Town the session does not tune the code; the release returns to Francesco
-        with the number (the sitting rule of R0546/R0550) and the named remedies are, in this order, (a) the second copy range (alternative R2), (b) nothing
-        else is pre-approved.
+VA-9.1  src/machine, include/, reference/, golden/, tools/refexport, tools/oracle, third_party; src/hal/rpi4/config.txt; board_hash.[ch]; the four R0539 declared-hunk
+        files; flip_cal.c (comments annotated, built only to prove it compiles); the fb_clean_lines family; the model's AM_CHIPSET_PAL_STD_WINDOW_*.
+VA-9.2  The model publishes periods 0..907 as it does today; WHAT Denise draws in periods 0..tail-1 of a row is R0580's. This release presents what the machine publishes
+        there. MEASURED AT GATE 3 (m-7), on the host exports of the three acceptance titles (3,200 fields each) and reported in the run sheet as numbers he is told: per
+        title, the rows 45..300 whose periods 0..tail-1 are not all the border colour of that clock, and the rows whose tail's first period differs in colour from the
+        head's last (the visible seams of C-PA2). Revision 1's "for the three titles that is the border colour only" was asserted, not measured: withdrawn.
+VA-9.3  The scaler: nearest-neighbour, 1080 / 512 = 2.109375; W-a 784 columns become about 1,654 of 1,920 panel pixels (the last 68 black), W-b 1,586, W-c 1,527 (today 1,418).
+VA-9.4  RULE L IS A RETURN, NOT A REPAIR (M1). If the sitting reads rule L failing on Spooky Town the session does not tune the code; the release returns to Francesco with
+        the window, its lead_min_us and late count, and check_cck_structure.sh's verdict on the delivered image (m-2), so that a reshape of the per-colour-clock function
+        can be told from the added cost. The remedies, in the order of what they recover (section 2's rates), none pre-approved:
+          (1) the MID rung with the tail (today's width): removes everything but the copy (8-21 us a field remains);
+          (2) a narrower WIDE row (W-a or W-b -> W-c): about 50-70 us a field;
+          (3) R2, the second copy range: 5-16 us a field;
+          (4) W-a -> W-b: about 21 us a field (the pad's clean).
+        T4 (the tail written once) is already taken (it saved 16,384 stores, 34-37 us a field, against revision 1). R-CLEAN-CORE2 (the per-field clean on core 2, parked by
+        his "Q2 b" of R0562; its Gate 2 attempt 1 BLOCKED) would remove more than this release adds (the whole clean is about 433 us a field) but is its own release.
 
 
 ======================================================================
-2. COST (computed, not measured; ADR-0058 D4: no host projection is offered)
+2. COST (computed from rates MEASURED on this board; the added work is on core 0, every field)
 ======================================================================
 
-Per field, LACE clear, lines 44..299:
+Rates [measured, cited]: the draw 3.11-3.43 cycles a stored pixel (releases/R0564_Disk_Menu/docs/adr_0086_draft_rev2.txt:131); the clean 2,083 cycles a line
+(releases/R0562_Core0_HAL/R0562_Core0_HAL.md:3), i.e. 649,896 cycles a field for 1,376,256 B, 0.472 cycles a byte; the budget B = 96,450 cycles a line
+(R0562_Core0_HAL.md:13), 30,092,400 cycles a field. [inferred, no rate on record] the log's copy 0.10-0.26 cycles a byte (the review's 8-21 us for 123,672 B).
+Microseconds at 1.5 GHz (the rate script's assumption).
 
-| | today (A3, MID) | WIDE | ratio | note |
+Per field, LACE clear, lines 44..299, against today (A3, the MID rung, 344,064 stores, 343,040 B copied, 1,376,256 B cleaned):
+
+| | W-a (784) | W-b (752) | W-c (724) | MID with the tail (remedy 1) |
 |---|---|---|---|---|
-| framebuffer stores | 256 x 672 x 2 = 344,064 | 256 x 724 x 2 + 256 x 32 x 2 (the tail's second write) = 370,688 + 16,384 = 387,072 | 1.125 | the eager rule's cost is the 16,384 (4.4 points of the 12.5); a lazy rule would give 370,688 (1.077) with a state word the eager rule does not need |
-| colour-LUT loads | 256 x 666 = 170,496 | 256 x 724 = 185,344 | 1.087 | the black columns load nothing |
-| the log's copy (bus-process side) | 670 x 2 x 256 = 343,040 B | 908 x 2 x 257 = 466,712 B | 1.361 | +123,672 B a field; the start at period 0 is 16-byte aligned (today's 242 x 2 = 484 B is 4 mod 16), so the memcpy path may be cheaper per byte [inferred] |
-| per-buffer clean | 1,376,256 B | 1,482,752 B | 1.077 | by line; ADR-0052 A1.1 |
-| five flip-core buffers | 6,881,280 B | 7,413,760 B | 1.077 | six asked: 8,896,512 B (was 8,257,536) |
-| panel pixels of 1,920 | about 1,418 | about 1,527 | | height-limited scale 2.109375 |
+| stores (the pad not written; the tail once) | 385,024 (+40,960) | 385,024 (+40,960) | 369,664 (+25,600) | 344,064 (0) |
+| draw cycles added | 127,386-140,493 | 127,386-140,493 | 79,616-87,808 | 0 |
+| bytes cleaned a field (whole buffer) | 1,605,632 (+229,376) | 1,540,096 (+163,840) | 1,482,752 (+106,496) | 1,376,256 (0) |
+| clean cycles added | 108,316 | 77,368 | 50,290 | 0 |
+| bytes copied (0, 908) x 257 | 466,712 (+123,672) | 466,712 | 466,712 | 466,712 |
+| copy cycles added [inferred] | 12,000-31,500 | 12,000-31,500 | 12,000-31,500 | 12,000-31,500 |
+| TOTAL added | 247,702-280,309 | 216,754-249,361 | 141,906-169,598 | 12,000-31,500 |
+| % of the field's budget | 0.82-0.93 | 0.72-0.83 | 0.47-0.56 | 0.04-0.10 |
+| us a field at 1.5 GHz | 165-187 | 145-166 | 95-113 | 8-21 |
+R2 (two ranges, [first, 908) and [0, tail) over 257 rows): (722 + 30) x 2 x 257 = 386,528 B (W-a, W-b) and (692 + 30) x 2 x 257 = 371,108 B (W-c), against 466,712:
+-80,184 B and -95,604 B, i.e. 5-14 and 6-16 us a field. (Revision 1's "374,192 B (+9.1 %)" had no derivation and matches no period count of the rectangle: withdrawn, m-1.)
 
-Rule L's margin on Spooky Town is about 2.5-3.1 ms in a window's worst field (R0572 -2,375 us, R0575 -1,898 us, R0559 -2,546 us). The added work is tens of
-microseconds a field on core 0 [inferred, not measured]; the sitting reads rule L on Spooky Town as a HARD row (V-2). The bars (capacity >= 115, busy+output >=
-1.15x) are RE-READ, not re-bound, if the R-PO stage runs at all in this release (it does not, section 6).
+WHAT THE MARGIN IS, IN THE RIGHT UNITS (M1). Rule L reads lead_min_us = deadline(cck) - now (main.c:1550-1569), with the deadline from the machine's clock: a run of fields
+over budget ACCUMULATES. The windows where it accumulates on Spooky Town are t = 10 and t = 120, not the single-field spikes (t = 110, 160, 325, 350; one late field each).
+Read from the captures (menu closed; rule L is read only before the first menu opening, R-DM-PROBE-L):
+  - the shipped USB image (R0577): t = 10 +584 us and +528 us, 0 late (r0577_s3_f.log, r0577_s3_f2.log); its t = 120 has NEVER been read with the menu closed (the sitting
+    opened the menu at fields 2,796 and 3,502, about t = 56 and 70 s). The worst menu-closed windows there are t = 35: -1,925 and -1,977 us, one late field each.
+  - the RP2040 image (R0575): t = 10 +2 us, 0 late (r0575_c2_f_spooky.log; menu first opened at field 2,348, about t = 47).
+  - older images, menu closed at t = 120: -1,585 us, 53 late (r0565_c3_f_spooky.log); -2,860 us, 69 late (R0564 shipped, R0563 sitting_notes.md:17).
+  - (The review's r0575 t = 120 -491 / late 8 and r0577 t = 120 +3,878 were read after the menu had opened: information, not rule L. The conclusion is unchanged.)
+THE ONE PRECEDENT (R0563, sitting_notes.md:7, :14-18; check_cck_structure.sh:6-8): core 0 about 1.5 % slower per field moved t = 10 from -2,258 to -39,498 us (late 46 -> 79)
+and t = 120 from -2,860 to -10,525 us (late 69 -> 78). [inferred, linear, an upper bound where the base is not already late] Scaled to this release: t = 10 by 12-23 ms,
+t = 120 by 2.4-4.8 ms (W-c at the low end, W-a at the high end). At t = 10 the shipped image is no longer late in any field, so the precedent's amplification may not
+apply there; at t = 120 the shipped image's menu-closed reading does not exist, and if it is where R0564's and R0565's were (-1.6 to -2.9 ms), W-a and W-b would pass
+-5,000 and W-c would be at it. CONCLUSION, stated to him (A5.8 point 7; D1'): a rule-L failure on Spooky Town is a REAL POSSIBILITY on every widened option, larger the wider;
+the PC cannot decide it; the sitting does; a failure returns to him with the remedies of VA-9.4 and their yields.
 
 
 ======================================================================
 3. THE TESTS (new, in releases/R0579_Visible_Area/tests/host/; written first, run RED against the unchanged tree, then green)
 ======================================================================
 
-Runners build with gcc -std=c17 -O2 -Wall -Wextra -Werror -I include -I src/hal/rpi4 against the REAL src/hal/rpi4/am_fb_rpi4.c in a scratch copy with R0546's
-one substitution (cntpct_el0 -> cntvct_el0, asserted to apply exactly once), twice: with -DAM_CORES_FLIP and without; T-INIT adds R0550's mailbox seam
-(its three substitutions, each asserted once). A host that refuses T-INIT's mmap address FAILS the test, it does not skip. Registered in ctest and verify.
+Runners build with gcc -std=c17 -O2 -Wall -Wextra -Werror -I include -I src/hal/rpi4 against the REAL src/hal/rpi4/am_fb_rpi4.c in a scratch copy with R0546's one
+substitution (cntpct_el0 -> cntvct_el0, asserted to apply exactly once), twice: with -DAM_CORES_FLIP and without; T-INIT adds R0550's mailbox seam (three substitutions,
+each asserted once). A host that refuses T-INIT's mmap address FAILS the test. Registered in ctest and verify. The tests are written for the D1' row his answer fixes;
+T-GEOM pins the band constants (186, 938) whatever the row.
 
-Fixture: a line has colour[u] = ((u * 7u + w * 13u + 1u) & 0x0FFF) for u < 908 (distinct across periods AND across rows: a tail taken from the wrong row, or
-the wrong period, is a wrong value), the stale sentinel 0x0FED in colour[908..911]; framebuffers are pre-filled 0xAA so an unwritten byte shows.
+Fixture: colour[u] = ((u * 7u + w * 13u + 1u) & 0x0FFF) for u < 908 (distinct across periods AND rows), the stale sentinel 0x0FED in colour[908..911]; framebuffers
+pre-filled 0xAA so an unwritten byte shows.
 
 | id | what it asserts | proves |
 |---|---|---|
-| T-GEOM | every constant of 1.1 and its derived value (216, 42, 21, 724, 242, 16, 672, 908, 692/32, 666/6, 640/0); centring (216 + 362 = 578); the literal pins; margin_for_width over {0, 639, 640, 671, 672, 700, 723, 724, 4096}; margin snapping {99, 42, 41, 20, 16, 15, 0}; copy_first/periods/lines on the three rungs; 724*512*4 = 1,482,752, a multiple of 64; req_width(2,1,0) | VA-1.1..1.4 |
-| T-WIDE | margin 42, 724 x 512, pitch 2,896, LACE clear. Rows w = 44..300 delivered in order. For every presented line v in 44..299: columns 0..691 of both rows = LUT(row v colour[216 + x]); columns 692..723 of both rows = LUT(row v+1 colour[x]); nothing at column 724.. (canary region 0xAA); the sentinel never appears. After row 44 alone: line 44's columns 692..723 are 0. After row 300: line 299's tail is its own row 300's colour[0..31], rows 510 and 511; no row index beyond 511 written | VA-2.1..2.4 |
-| T-MID | margin 16, 672 wide: head 666 (periods 242..907), tail 6 from the next row's periods 0..5; the old six black columns are the tail (the assertion A3 pinned is amended in place, section 4) | VA-2.x on the MID rung |
-| T-STD | margin 0, 640 wide: exactly today's output; the arrival with w = 300 writes NOTHING; poison in colour[0..257] and colour[898..] is never read | VA-1.4 (tail 0), the frozen cases |
-| T-TAIL-ORDER | after row v and before row v+1: columns [head, cols) of line v are black in both rows; after v+1: tail = row v+1's colour; delivering v+2 changes nothing of line v | VA-2.2, 2.3, 3.1 |
-| T-TAIL-ABSENT | row v+1 never delivered (rows ..v, v+2..): line v's tail stays black; line v+1's rows keep their old content (0xAA) for the head and tail; line v+1's tail is written by row v+2 over a head that was not drawn: stated, asserted | VA-2.5 |
-| T-TAIL-SHORT | U(v) = 700: head black from column 700-216 = 484 to 691, the tail still comes from row v+1; U(v+1) = 10: tail columns 0..9 coloured, 10..31 black; U(v+1) = 0 is not delivered (VA-2.5); U = 912 (long): periods 908..911 never read; U(v) < first: whole head black | VA-2.1, 2.6 |
-| T-LACE | margin 42, LACE set, parity 0 and 1: the head goes to the ONE row 2*(v-44)+parity and the tail of line w-1 to ITS parity row (2*(w-1-44)+parity) only; the other parity's rows are untouched (0xAA); short grant height 511 refuses the parity-1 target row of line 299's tail and writes nothing; the guard is on the TARGET row | VA-2.3, A2.D1 |
-| T-FLIP | -DAM_CORES_FLIP, five buffers of 512 rows at pitch 2,896 and at 2,944: fc_start, draw into D, the cut at the marker row (vpos 311) between fields: field 1's tails (all in its D) are published with it; field 2's first rows go to the new D and write nothing into the closed buffer (byte compare of the closed buffer before and after field 2's first 5 rows); forced cuts placed after rows 44, 100, 299, 300 (VA-3.3): no store outside the arriving row's buffer, none beyond the grant; fc_rows_after_marker counts one per arrival that writes into D (VA-2.7: 44..300 with a tail, 44..299 without); offsets k*512 for k < 5; am_fb_rpi4_fc_shown(5*512) = 0 | VA-3.2, 3.3, 3.4, 2.7 |
-| T-DET | the same 312 rows of a field delivered (a) in-clock one by one, (b) through the real presentation log (am_bus_present with the declared range) drained in 1, 7, 64 and 1,024-row batches, (c) with the rows' arrival interleaved with arbitrary other sink calls on a second buffer: the framebuffers are byte-equal in all cases, at margins 42, 16, 0, LACE clear and set (two fields) | VA-3.1, Manifest 4.4 |
-| T-PANEL | -DAMINDS_DISK_MENU: panel open at each rung: panel columns px0..px0+639 on rows TOP..TOP+271 carry the panel (px0 = 42, 16, 0), columns [head, cols) of those rows carry the tail (WIDE, MID), nothing of the panel beyond; the asserts of VA-7.2/7.3 are compile-time and a mutant breaking one does not build | VA-7.x |
-| T-LADDER | request_next: every cell of VA-5.1; for every event sequence from (2, WIDE_ROWS): at most four requests, then none; the pure functions req_width and margin_for_width | VA-5.1 |
-| T-INIT | am_fb_rpi4_init run for real against the fake firmware (R0550's test_init_ladder.c shape; requests recorded as (physical W, virtual W, virtual H)): I1 724 granted whole (3,072 rows -> n 5): requests [(724,724,3072)], margin 42, width 724, geom_fallback 0, the WIDE line; I2 724 refused, 672 granted whole: [(724..),(672,672,3072)], margin 16, geom_fallback 1, geom_second 0; I3 724 granted short (virt_h 2,438, n 4), 672 granted whole: margin 16, geom_fallback 2, geom_wide_virt_h 2,438 / nbuf 4, the line carries 2,438 and 4 and the in-force digits never swapped; I4 724 short, 672 short, 640 granted: three requests, margin 0, geom_fallback 2, geom_second 2 with its own digits; I5 724 refused, 672 refused, 640 granted: geom_fallback 1, geom_second 1; I6 724 granted 700 wide with five buffers: ONE request, margin 16, the narrow line; I7 724 granted 660 wide: ONE request, margin 0, the narrow line; I8 zero width readback after a fallback request takes the request's width (672 after rung 1, never 724); I9 everything refused down to the 1,024-row request: FOUR requests exactly, return 2, no line; I10 two inits in one boot: the second starts at rung 2 (g_req_rung and g_fc_virt_req reset); I11 724 refused, 672 granted, 640 never asked; I12 the non-flip build: one request, margin from the granted width | VA-5.x, VA-6.x |
-| T-BOOT | geom_print with capturing callbacks on hand-built structs: every form of VA-6.2 and the product of its causes and tails, byte for byte; the case geom_fallback 2 with fc_rerequest 1 prints the short form with the second refusal in the tail and never the refusal form; margin 0, geom_fallback 0, width 660 prints the narrow form, never the wide one | VA-6.x |
-| T-COPY | R0532's mechanism with -D overrides (W_P0=0, W_NP=908, lines 44..300): the sink's reads come only from inside the range - the colours outside it are POISONED in the slot (R0532's T-PICT) and the framebuffer equals the unpoisoned run; am_bus_present_window(44, 257, 0, 908) accepted, (44, 257, 0, 913) refused; a declared (44, 256, ...) leaves row 300's colour unwritten and the tail of line 299 wrong (the test must show the failure, it is the mutant's killer) | VA-4.x |
-| T-REPLICA | run_replica_test.sh extracts efficient_on_line, lut_on_line, g_rpo_lut, fill_rpo_lut from main.c with awk, asserted (exactly one column-0 closing brace each, balanced, longer than 30 lines, the helper names present - including the new tail helpers); draws the SAME full field (vpos 0..311, units 908, 700, 242, 100, 10) through fb_on_line (via am_fb_rpi4_sink), efficient_on_line and lut_on_line into three buffers at margins 42, 16 and 0: byte-equal | VA-8.1 |
-| T-HASH | the real am_fb_rpi4.c with -DAM_CORES_FRAME_HASH and board_hash.c (or R0542's test_bf_e2e.c harness, and it says which ran): the bh_frame_row fold of the same rows at margins 42, 16, 0 is identical; the arrival with w = 300 and w = 0..43 still fold | VA-2.4, the Oracle's quantity |
-| T-GRAM | the boot lines of VA-6.2 (every form, with and without tails, produced by the real geom_print) inserted into a committed real capture (R0543's r0543_2_f_sota.log, as R0550 did) and into R0546's flip synthetic: check_flip_log_grammar.sh, check_cores_log_grammar.sh and R0543's old grammars give the same verdict as without the line | VA-6.1 |
-| T-SPELL | check_display_window_spelling.sh extended (section 4): each new constant defined once in am_fb_rpi4.h; the node004C and node006F citations attached to the block; no bare literal of 216, 724, 692, 940, 939, 908, 0x36 outside the definitions in src/include (comment-blind); every sink names pres_first, pres_cols, tail_cols, head_cols; main.c names copy_first, copy_periods, copy_lines | VA-1.1, 1.4, 8.1 |
+| T-GEOM | every constant of 1.1 and its derived value: 0x48/0x36/0x0F, 186, 938, 908; the D1' row's first/cols/margin and its centring or band assert; 242/16/672; head/tail/pad on the three rungs (table 0.2); the literal pins; margin_for_width over {0, 639, 640, 671, 672, 700, C_W - 1, C_W, C_W + 12, 4096}; margin snapping (VA-1.3's examples); copy_first/periods/lines; C_W*512*4 and its cache-line count; req_width(2,1,0) | VA-1.1..1.4 |
+| T-WIDE | WIDE margin, C_W x 512, pitch 4*C_W, LACE clear. Rows w = 44..300 in order. For every line v in 44..299: columns 0..head-1 of both rows = LUT(row v colour[F_W + x]); columns head..head+tail-1 = LUT(row v+1 colour[x]); columns head+tail..C_W-1 (the pad) still 0xAA (never written); nothing at column C_W.. (canary). After row 44 alone: line 44's tail columns still 0xAA. After row 300: line 299's tail is row 300's colour[0..tail-1]; no row index beyond 511 written. VARIANTS: width 700 with the WIDE margin hand-built (canary column 700: MV13); HEIGHT 520 with rows 512..519 inside the grant as canaries (m-8: MV32's killer) | VA-2.1..2.4, 2.3b |
+| T-MID | margin 16, 672 wide: head 666, tail 6 from the next row's periods 0..5, pad 0 (A3's black-column assertion amended in place, section 4) | VA-2.x on MID |
+| T-STD | margin 0, 640 wide: exactly today's output; the arrival w = 300 writes NOTHING; poison in colour[0..257] and colour[898..] never read | VA-1.4, frozen cases |
+| T-TAIL-ORDER | after row v and before row v+1: line v's columns [head, head+tail) hold their previous content (0xAA) in both rows; after v+1: the tail = row v+1's colour; v+2 changes nothing of line v | VA-2.2, 2.3, 3.1 |
+| T-TAIL-ABSENT | row v+1 never delivered (rows ..v, v+2..): line v's tail stays 0xAA, as line v+1's head does; line v+1's tail is written by row v+2: stated, asserted | VA-2.5 |
+| T-TAIL-SHORT | U(v) = 700: head black from column 700 - F_W to head-1, the tail still from row v+1; U(v+1) = 10: tail columns 0..9 coloured, 10..tail-1 black; U = 912: periods 908..911 never read; U(v) < first: whole head black | VA-2.1, 2.6 |
+| T-LACE | WIDE margin, LACE set, parity 0 and 1: the head to the ONE row 2*(v-44)+parity, the tail of line w-1 to ITS parity row only; the other parity's rows untouched (0xAA); height 511 refuses the parity-1 target row of line 299's tail | VA-2.3, A2.D1 |
+| T-FLIP | -DAM_CORES_FLIP, five buffers of 512 rows at the unpadded and a padded pitch: fc_start, draw into D, the cut at the marker row (vpos 311): field 1's tails (all in its D) published with it; field 2's first rows write nothing into the closed buffer; forced cuts after rows 44, 100, 299, 300 (VA-3.3): no store outside the arriving row's buffer or the grant; fc_rows_after_marker counts per VA-2.7; offsets k*512; am_fb_rpi4_fc_shown(5*512) = 0. NOT-STARTED CASE (m-3): back_parity toggled between rows w-1 and w of a window field: line w-1's head in one buffer, its tail in the other, the shown buffer's line w-1 keeps its previous tail; no store outside rows of lines w-1 and w | VA-3.2, 3.2b, 3.3, 3.4, 2.7 |
+| T-DET | the same 312 rows delivered (a) in-clock, (b) through the real presentation log (am_bus_present with the declared range) drained in 1, 7, 64 and 1,024-row batches, (c) interleaved with other sink calls on a second buffer: byte-equal at the WIDE margin, 16, 0, LACE clear and set | VA-3.1 |
+| T-PANEL | -DAMINDS_DISK_MENU: panel open at each rung: columns px0..px0+639 on rows TOP..TOP+271 carry the panel (px0 by VA-7.2), columns [head, head+tail) the tail, the pad untouched; the asserts of VA-7.2/7.3 are compile-time | VA-7.x |
+| T-LADDER | request_next: every cell of VA-5.1; every event sequence from (2, WIDE_ROWS): at most four requests | VA-5.1 |
+| T-INIT | am_fb_rpi4_init against the fake firmware (R0550's test_init_ladder.c shape; requests recorded as (physical W, virtual W, virtual H)): I1 C_W granted whole (3,072 rows -> n 5): one request, WIDE margin, the WIDE line with "granted width=<C_W>, pitch=<4*C_W>"; and the boot clear zeroed every granted buffer's every column (the pad's black); I2 C_W refused, 672 granted: margin 16, geom_fallback 1; I3 C_W short (virt_h 2,438, n 4), 672 whole: geom_wide_virt_h 2,438 / nbuf 4 in the line, the in-force digits never swapped; I4 C_W short, 672 short, 640 granted: three requests, both causes with their own digits; I5 C_W refused, 672 refused, 640 granted; I6 C_W granted 700 wide, five buffers: ONE request, margin 16, the narrow line with "granted width=700"; I7 C_W granted 660 wide: ONE request, margin 0; I8 zero width readback after a fallback request takes 672 (never C_W); I9 everything refused down to the 1,024-row request: FOUR requests, return 2, no line; I10 two inits in one boot: the second starts at rung 2; I11 C_W refused, 672 granted, 640 never asked; I12 the non-flip build: one request, margin from the granted width, a refusal returns 2; I13 (M3) C_W requested, C_W + 12 granted with five buffers and pitch 4*(C_W+12): WIDE margin, the line carries "granted width=<C_W+12>, pitch=<..>", columns C_W..C_W+11 never written | VA-5.x, VA-6.x |
+| T-BOOT | geom_print on hand-built structs: every form of VA-6.2 and the product of causes, tails and granted widths (equal, wider, narrower), byte for byte; the granted width and pitch printed from the struct (a struct whose width differs from the constant prints the struct's) | VA-6.x |
+| T-COPY | R0532's mechanism with -D overrides (W_P0=0, W_NP=908, lines 44..300): the sink reads only inside the range (poison outside, framebuffer equal to the unpoisoned run); am_bus_present_window(44, 257, 0, 908) accepted, (44, 257, 0, 913) refused; (44, 256, ...) leaves line 299's tail wrong (the mutant's killer) | VA-4.x |
+| T-REPLICA | run_replica_test.sh extracts efficient_on_line, lut_on_line, g_rpo_lut, fill_rpo_lut from main.c with awk (asserted: one column-0 closing brace each, balanced, > 30 lines, the helper names present incl. head/tail/pad); the SAME full field (vpos 0..311, units 908, 700, 242, 100, 10) through the three sinks at the WIDE margin, 16, 0: byte-equal | VA-8.1 |
+| T-HASH | the real am_fb_rpi4.c with -DAM_CORES_FRAME_HASH and board_hash.c (or R0542's test_bf_e2e.c, and it says which ran): the bh_frame_row fold of the same rows at the three margins is identical; w = 300 and w = 0..43 still fold | VA-2.4 |
+| T-GRAM | every boot-line form of VA-6.2 (produced by the real geom_print) inserted into a committed real capture (R0543's r0543_2_f_sota.log) and into R0546's flip synthetic: the grammar checkers give the same verdict as without the line | VA-6.1 |
+| T-SPELL | check_display_window_spelling.sh extended (section 4): each new constant defined once in am_fb_rpi4.h; the node004C and node006F citations attached; no bare literal of 186, 938, 908, 0x48, 0x36, 0x0F, C_W, F_W, head, F_W + C_W - 1 outside the definitions (comment-blind); every sink names pres_first, pres_cols, head_cols, tail_cols; main.c names copy_first, copy_periods, copy_lines | VA-1.1, 1.4, 8.1 |
 | T-ID | object-level identity, section 5 | VA-9.1 |
 | T-READER | the sitting's reader on the injected cases of section 7, and its mutants | section 7 |
 
-3.1 Mutants (mutate_visible_area.sh builds each from a scratch copy of src/ and include/; M0 (no edit) must pass; every other mutant must die; each killer is a test
-that actually runs the mutant's site):
+3.1 Mutants (mutate_visible_area.sh; M0 must pass; every other must die; each killer runs the mutant's site):
 
 | mutant | edit | killed by |
 |---|---|---|
-| MV1 | the tail columns left black (the next row never read: A3's rule kept at 724) | T-WIDE, T-MID |
-| MV2 | the tail read from the SAME row w (colour[x] of row v, not v+1) | T-WIDE (the fixture differs across rows) |
-| MV3 | the tail read from row v+1's periods at the wrong offset (colour[x + 1], or from period 216) | T-WIDE |
-| MV4 | the tail written into line w (the arriving row's own rows, columns 692..) instead of line w-1 | T-WIDE, T-TAIL-ORDER |
-| MV5 | the tail written into line w-1's FIRST row only (top', not top'+1) with LACE clear | T-WIDE |
-| MV6 | the tail written without the woven parity (always parity 0) | T-LACE |
-| MV7 | the eager black removed (VA-2.2): tail columns not written at row v's arrival | T-TAIL-ORDER, T-TAIL-ABSENT (stale 0xAA) |
-| MV8 | the arrival with w = 300 dropped by the old win_row guard (no tail for line 299) | T-WIDE (line 299's tail), T-FLIP |
-| MV9 | the arrival with w = 44 writes a tail at row -2 (underflow) | T-WIDE (canary below the buffer), T-FLIP |
-| MV10 | the tail's target guard missing (a short grant writes past height) | T-LACE (height 511) |
-| MV11 | the head loop runs to cols (reads colour[908..] = the sentinel) | T-WIDE, T-TAIL-SHORT |
-| MV12 | n not capped by U (reads stale periods of a short row) | T-TAIL-SHORT |
-| MV13 | the tail not bounded by fb->width (a 700-wide grant on the WIDE margin) | T-INIT I6/I7 + a hand-built T-WIDE variant with width 700 and margin 42 (canary column 700) |
-| MV14 | fc_rows_after_marker not incremented at w = 300, or incremented twice at an arrival | T-FLIP |
-| MV15 | the copy range left at (242, 670, 256 lines) | T-COPY (poison), T-GEOM |
-| MV16 | the copy range (0, 908) with 256 lines (row 300 not copied) | T-COPY |
-| MV17 | the copy range (0, 913) | T-COPY (refused), T-GEOM |
-| MV18 | margin_for_width returns 42 for 672 <= w < 724 | T-GEOM, T-INIT I6 |
-| MV19 | the margin taken from the request (rung 2 -> 42) at the call site | T-INIT I7 (a 660 grant), P7 |
-| MV20 | request_next: (2) + REFUSED goes to (0, ...) (skips the MID rung) | T-LADDER, T-INIT I2 |
-| MV21 | request_next: (1) + UNDERGRANT retries rung 1 (a fifth request is possible) | T-LADDER (termination), T-INIT I9 |
+| MV1 | the tail columns never written (A3's rule kept: nothing from the next row) | T-WIDE, T-MID |
+| MV2 | the tail read from the SAME row w | T-WIDE |
+| MV3 | the tail read at the wrong offset (colour[x + 1], or from period F_W) | T-WIDE |
+| MV4 | the tail written into line w instead of line w-1 | T-WIDE, T-TAIL-ORDER |
+| MV5 | the tail written into line w-1's FIRST row only with LACE clear | T-WIDE |
+| MV6 | the tail written without the woven parity | T-LACE |
+| MV7 | an eager black added (revision 1's rule): the tail columns written black at row v's arrival | T-TAIL-ORDER, T-TAIL-ABSENT (0xAA expected) |
+| MV8 | the arrival w = 300 dropped by the old win_row guard | T-WIDE, T-FLIP |
+| MV9 | the arrival w = 44 writes a tail at row -2 | T-WIDE (canary), T-FLIP |
+| MV10 | the tail's target guard missing | T-LACE (height 511) |
+| MV11 | the head loop runs to cols (reads the sentinel) | T-WIDE, T-TAIL-SHORT |
+| MV12 | n not capped by U | T-TAIL-SHORT |
+| MV13 | the tail not bounded by fb->width | T-WIDE width-700 variant, T-INIT I6/I7 |
+| MV14 | fc_rows_after_marker not incremented at w = 300, or twice | T-FLIP |
+| MV15 | the copy range left at (242, 670, 256 lines) | T-COPY, T-GEOM |
+| MV16 | the copy range (0, 908) with 256 lines | T-COPY |
+| MV17 | the copy range (0, 913) | T-COPY, T-GEOM |
+| MV18 | margin_for_width returns the WIDE margin for 672 <= w < C_W | T-GEOM, T-INIT I6 |
+| MV19 | the margin taken from the request at the call site | T-INIT I7 |
+| MV20 | request_next: (2) + REFUSED goes to (0, ...) | T-LADDER, T-INIT I2 |
+| MV21 | request_next: (1) + UNDERGRANT retries rung 1 | T-LADDER, T-INIT I9 |
 | MV22 | geom_fallback overwritten by the second cause | T-INIT I4, I5, T-BOOT |
-| MV23 | geom_wide_* not saved before the jump (the line prints the next pass's digits) | T-INIT I3, T-BOOT |
-| MV24 | the zero-width readback defaults to REQ_WIDTH (724) after a fallback | T-INIT I8 |
+| MV23 | geom_wide_* not saved before the jump | T-INIT I3, T-BOOT |
+| MV24 | the zero-width readback defaults to REQ_WIDTH | T-INIT I8 |
 | MV25 | g_req_rung not reset at the top of init | T-INIT I10 |
 | MV26 | a boot-line literal edited, or the line selected from geom_fallback alone | T-BOOT, T-INIT I6 |
-| MV27 | lut_on_line keeps A3's tail (black); efficient_on_line keeps the old crop | T-REPLICA |
-| MV28 | the panel's px0 computed from REQ_WIDTH_STD or from the head, so the panel drifts one rung | T-PANEL, VA-7.2 assert |
+| MV27 | lut_on_line keeps A3's tail; efficient_on_line keeps the old crop | T-REPLICA |
+| MV28 | the panel's px0 computed from REQ_WIDTH_STD or from the head | T-PANEL, VA-7.2 assert |
 | MV29 | the hash tap moved after the ready test or after the tail step | T-HASH, check_board_hash.sh 12 |
-| MV30 | the tail written at the arrival of row w into the buffer back_parity names while D is the draw buffer (started mode) | T-FLIP |
-| MV31 | pres_first uses 258 - margin with the old cap (margin 42 snapped to 16) | T-GEOM |
-| MV32 | a vertical change (LINES + 1 in the rectangle, or the tail target at v+1) | T-WIDE (rows 512 and beyond canary) |
-| MV33 | the delivery order assumption: the sink keeps a "previous vpos" word and skips a tail when vpos did not increment by one | T-TAIL-ABSENT (it must write the tail of line v+1 at row v+2: VA-2.5) |
+| MV30 | the tail written into the buffer back_parity names while D is the draw buffer (started mode) | T-FLIP |
+| MV31 | pres_cols computed as 640 + 2 x margin (the symmetric shape of revision 1) | W-b: T-GEOM, T-WIDE (784 != 752). W-a and W-c are centred, so the symmetric shape gives the same value: declared EQUIVALENT there, said so; the table form is pinned structurally (check_visible_area.sh: pres_cols names PRES_PERIODS) |
+| MV32 | a vertical change (LINES + 1, or the tail target at v+1) | T-WIDE height-520 variant (canary rows 512..519) |
+| MV33 | the sink keeps a "previous vpos" word and skips a tail when vpos did not increment by one | T-TAIL-ABSENT |
+| MV34 | the pad written (the tail runs to cols - head, reading colour[30..]) | T-WIDE (pad 0xAA) on W-a and W-c; on W-b pad = 0 and the mutant is equivalent: declared, and T-GEOM's band assert is the pin |
+| MV35 | the boot line prints the granted width or pitch from a constant | T-INIT I13, T-BOOT |
+| MV36 | write_end not clipped at BLANK_START (min removed) | T-GEOM, T-WIDE (W-a, W-c) |
 
-The structural checks P1-P11 of R0550's check_presented_area.sh are carried over by a new tests/host/check_visible_area.sh with the same discipline
-(constants defined once with the citations; the sinks name the helpers; margin_periods read only in the helpers and written only in init; the margin assigned
-from the granted width exactly once; the jump placement; the g_req_rung reset before fc_request:; every geom_fallback / geom_second assignment guarded by == 0u;
-the zero-readback default naming req_width( not REQ_WIDTH), plus (P12) fb_on_line's first statement is the hash tap, (P13) fb_on_line holds exactly the
-colour[ index forms "x + first" (the head, twice) and "x" (the tail, twice), (P14) fb_on_line_panel's text names no tail helper and writes no column
-at or above head_cols. Its own mutants are in mutate_visible_area.sh.
+The structural checks P1-P11 of R0550's check_presented_area.sh are carried over by a new tests/host/check_visible_area.sh (constants defined once with the citations;
+the sinks name the helpers; margin_periods read only in the helpers and written only in init; the margin assigned from the granted width exactly once; the jump
+placement; the g_req_rung reset; every geom_fallback / geom_second assignment guarded by == 0u; the zero-readback default naming req_width(), plus (P12) fb_on_line's
+first statement is the hash tap, (P13) fb_on_line holds exactly the colour[ index forms "x + first" (the head, twice) and "x" (the tail, twice), (P14) no sink writes a
+column at or above head + tail, (P15) geom_print's grant numbers are read from fb-> fields. Its own mutants are in mutate_visible_area.sh.
 
 
 ======================================================================
 4. RE-DERIVED WHERE THEY LIVE (Manifest 6.5; each annotated "R0579 / ADR-0058 A5", in the commit that changes the shape)
 ======================================================================
 
-Found by grepping the terms of A3.6 (640, 2,560, 1,310,720, REQ_WIDTH, STD_WINDOW, 258, 897, 242, 672, 666, 670, margin_periods, am_fb_rpi4_copy_) over
-src, tests, tools, releases/*/tests and docs/adr at 3442fe2b; Gate 3 re-greps and records every disposition.
+Found by grepping the terms of A3.6 (640, 2,560, 1,310,720, REQ_WIDTH, STD_WINDOW, 258, 897, 242, 672, 666, 670, margin_periods, am_fb_rpi4_copy_, PRES_BORDER_LORES) over src,
+tests, tools, releases/*/tests and docs/adr at 3442fe2b; Gate 3 re-greps and records every disposition.
 
 | file | what pins the old rectangle | change |
 |---|---|---|
-| tests/check_display_window_spelling.sh | (1) one definition of each STD name; (2) AHRM citation; (3) BANNED='258|897|299|640' over src, include; R0550's (1b)-(4b) for the PRES_* names (they now name the WIDE rectangle) | (1b) re-pointed: PRES_BLANK_END_CCK, PRES_FIRST_PERIOD, _MARGIN_PERIODS, _BORDER_LORES, _PERIODS, MID_* and LINE_PERIODS each once in am_fb_rpi4.h; (2b) the node004C and node006F citations on the block; (3b) BANNED2 = '216|724|692|940|939|908|242|672|666|670|914|913' outside the definitions (comment-blind); (4b) the sinks name pres_first, pres_cols, tail_cols, head_cols; its selftest mutants extended |
-| tests/check_component_observation.sh R17 (e) (2)-(3) (:2655-2900, :2997) | guest_set_present_window( with the four STD identifiers in order; colour[x + first] twice; the guards | (2) the first identifier stays STD_FIRST_LINE; the second becomes am_fb_rpi4_copy_lines(&g_fb) (it was STD_LINES); the last two stay copy_first(&g_fb), copy_periods(&g_fb); (3) the colour[ forms in fb_on_line are exactly "x + first" and "x" (two each, the tail's reading); the guards: the old "vpos < FIRST_LINE" and "win_row >= LINES" returns are replaced by the tail/head dispatch of VA-2.4 and the pin follows. R-WINDOW-COUPLING FIRES; this IS its check. Shared FILE with R0578 (non-adjacent hunks): re-verified at integration. |
-| releases/R0532_Window_Copy/tests/host/mutate_window_check.sh P38, P39 | P39 rewrites line->colour[x + first] | P38 unchanged; P39's regex re-pointed to the head's form and a P40 added for the tail's (an older release's assertion amended in place because a ratified rule changed, stated in the assertion) |
-| releases/R0550_Presented_Area/tests/host/{test_presented_area.c, test_replicas.c, test_init_ladder.c, test_copy_range_refusal.c, geom_lines.c, check_presented_area.py, mutate_presented_area.sh, run_*.sh, test_hash_unchanged.c} | the 672 rectangle: PRES_PERIODS = 672 (now 724), the six black columns, copy (242, 670), the two-rung ladder, three requests, the [R0550] line | amended IN PLACE where the ratified rule changed, each edit annotated "R0579: A5 replaced this rule" (the repository rule: an old release's assertion changes where it lives only because a ratified rule changed): T-GEOM-class constants re-read as MID_*, the black-column assertions become tail assertions, copy (0, 908, 257), ladder cells and request counts, the line prefix. R0550's own tests keep running against the MID rung via hand-built margin 16. NO new case is added to R0550's files; every new case is in this release's tests/. |
-| releases/R0488_Interlace_Presentation, R0546_Flip_Core (test_fb_flip_core.c, test_publish_nohook.c, flip_cut_pict.c), R0542 (test_bf_e2e.c, mutate_bf.sh E3), R0564/R0572/R0575 (test_dm_panel.c, test_dm_hash.c, test_fr_panel.c and their ref/ copies) | hand-built 640-wide or margin-16 structs; the panel at 672 | margin 0 cases unchanged. Margin-16 cases: re-read; any assertion on the six black columns or on the copy (242, 670) is amended in place and annotated. The ref/ copies of am_fb_rpi4.[ch] are frozen bases of those releases' T-ID and are NOT edited. |
-| tests/check_board_hash.sh (12), tests/check_interlace_gating.sh, tests/check_flip_mbox.sh, tools/check_rpi4_boot_image.sh | fb_on_line's first statement is the hash tap; one lace test a line; the mailbox | Gate 4 acceptance rows with the expected result "unchanged" (an amended anchor is a declared finding, not a surprise of the freeze). The tail adds no lace test (the woven choice is the one existing `woven` local). |
-| releases/R0546_Flip_Core/tests/host/mutate_interlace_gating_r0546.sh, check_publish_clean.sh; releases/R0564_Disk_Menu/tests/host/check_fb_on_line_identity.sh | text anchors in fb_on_line / the clean; R0564's T-ID, which hard-requires a base sha and the source of fb_on_line | run; anchors that move are re-pointed. check_fb_on_line_identity.sh is frozen history bound to R0559's base: it is NOT run on this tree; R0579's own T-ID (section 5) replaces it for this lineage, and a dated note says so |
+| tests/check_display_window_spelling.sh | one definition of each STD name; AHRM citation; BANNED='258\|897\|299\|640'; R0550's (1b)-(4b) for PRES_* | (1b) re-pointed to the new names (HB_*, BLANK_*, PRES_*, MID_*, LINE_PERIODS) once each; (2b) node004C and node006F citations; (3b) BANNED2 = the literals of T-SPELL plus 242/672/666/670/914/913; (4b) the sinks name pres_first, pres_cols, head_cols, tail_cols; selftest mutants extended |
+| tests/check_component_observation.sh R17 (e) (2)-(3) | guest_set_present_window( with the four STD identifiers; colour[x + first] twice; the guards | (2) the second identifier becomes am_fb_rpi4_copy_lines(&g_fb); (3) the colour[ forms exactly "x + first" and "x"; the guards replaced by the tail/head dispatch of VA-2.4. R-WINDOW-COUPLING FIRES; this IS its check. Shared FILE with R0578 (non-adjacent hunks): re-verified at integration |
+| releases/R0532_Window_Copy/tests/host/mutate_window_check.sh P38, P39 | P39 rewrites line->colour[x + first] | P39 re-pointed to the head's form, P40 added for the tail's (an older release's assertion amended in place because a ratified rule changed, stated in it) |
+| releases/R0550_Presented_Area/tests/host/{test_presented_area.c, test_replicas.c, test_init_ladder.c, test_copy_range_refusal.c, geom_lines.c, check_presented_area.py, mutate_presented_area.sh, run_*.sh, test_hash_unchanged.c} | the 672 rectangle, the six black columns, copy (242, 670), the two-rung ladder, three requests, the [R0550] line | amended IN PLACE where the ratified rule changed, each edit annotated "R0579: A5 replaced this rule": constants re-read as MID_*, the black-column assertions become tail assertions (written by the next row), copy (0, 908, 257), ladder cells and counts, the prefix. NO new case in R0550's files |
+| releases/R0488, R0546 (test_fb_flip_core.c, test_publish_nohook.c, flip_cut_pict.c), R0542 (test_bf_e2e.c, mutate_bf.sh E3), R0564/R0572/R0575 (test_dm_panel.c, test_dm_hash.c, test_fr_panel.c and their ref/ copies) | hand-built 640-wide or margin-16 structs; the panel at 672 | margin 0 unchanged; margin-16 assertions on the six black columns or the copy amended in place and annotated; the ref/ copies are frozen bases of those releases' T-ID and are NOT edited |
+| tests/check_board_hash.sh (12), tests/check_interlace_gating.sh, tests/check_flip_mbox.sh, tools/check_rpi4_boot_image.sh | fb_on_line's first statement; one lace test a line; the mailbox | Gate 4 rows "unchanged" (an amended anchor is a declared finding) |
+| releases/R0546_Flip_Core/tests/host/mutate_interlace_gating_r0546.sh, check_publish_clean.sh; releases/R0564_Disk_Menu/tests/host/check_fb_on_line_identity.sh | text anchors; R0564's T-ID bound to R0559's base | run; moved anchors re-pointed; check_fb_on_line_identity.sh is NOT run on this tree (frozen history), R0579's T-ID replaces it for this lineage, dated note |
 | tests/check_flip_log_grammar.sh, check_cores_log_grammar.sh | the boot lines | T-GRAM |
-| the DISABLED identity scripts (flip_identity, cores_*_identity, r0546_off_identity) | image bytes against historical baselines | not re-run (every image linking am_fb_rpi4.c changes by design); their registrations stay DISABLED |
-| releases/R0550_Presented_Area/tests/target/{presented_area_reading.py, presented_area_reading_2.sh, mutate_presented_reading.sh} | the [R0550] line and the P1-P5 sheet | frozen history, not run, not edited |
-| src/hal/rpi4/am_fb_rpi4.h comments :35-62, am_fb_rpi4.c comments :557-602 and fb_on_line's header, main.c :405-425 (the R-PO replicas' comment "672 periods wide"), :3441-3452 (bands comments), flip_cal.c :7, :210 | prose of the 672 rectangle | re-derived (comments only; flip_cal.c annotation only) |
+| the DISABLED identity scripts (flip_identity, cores_*_identity, r0546_off_identity) | image bytes against historical baselines | not re-run; registrations stay DISABLED |
+| releases/R0550_Presented_Area/tests/target/* | the [R0550] line and the P1-P5 sheet | frozen history, not run, not edited |
+| comments: am_fb_rpi4.h :35-62, am_fb_rpi4.c :557-602 and fb_on_line's header, main.c :405-425, :3441-3452, flip_cal.c :7, :210 | prose of the 672 rectangle | re-derived (comments only) |
 
 
 ======================================================================
 5. IDENTITY (T-ID: which images change, and the method)
 ======================================================================
 
-VA-10.1 BYTE-IDENTICAL, PROVED: every member of libaminds_machine.a (cmp of the members built from the base and from the commit in fresh directories); git diff
-        <base> <commit> -- src/machine include reference third_party golden tools/refexport tools/oracle is EMPTY; the host Oracle's tools and outputs
-        (oracle_cores.sh at its committed count, and the 3,200-field export of each of the three acceptance titles cmp-equal to the base's); board_hash.o, kbd_input.o,
-        am_audio_rpi4.o, am_sd_rpi4.o, smp_*.o, uart0.o, guest.o and every USB object (no edit: cmp-equal as objects).
-VA-10.2 CHANGES BY DESIGN: am_fb_rpi4.o and main.o, and therefore every linked image (the shipped USB image, the RP2040 image, the H, W, K, S, M, G and bench
-        variants). The comparison is BY OBJECT with relocations kept (objdump -dr per function), never by image (.bss shifts by the new fields).
-VA-10.3 THE METHOD (R0549's "only the intended hunks differ", at object level; R0550 6): identity_objects.sh <base> <commit> builds both in fresh directories outside
-        every work tree under the same image name, lists the functions whose objdump -dr text differs and requires a SUBSET of tests/target/declared_functions_r0579.txt:
-        in am_fb_rpi4.o: fb_on_line, am_fb_rpi4_init, put_config_tags, am_fb_rpi4_request_next, am_fb_rpi4_margin_for_width, am_fb_rpi4_req_width,
-        am_fb_rpi4_geom_print (and gp_*), fb_on_line_panel and its c0p twins (only through the inlined pres_cols), the helpers' inlined users; in main.o: efficient_on_line,
-        lut_on_line, the function holding the Kickstart block's declaration and boot line, fc_start's caller only if the compiler inlined a helper. Gate 3 prints the
-        actual list; one function outside it stops Gate 3 and says so. Not in the list, so proved cmp-equal as OBJECT TEXT (modulo relocations to the changed
-        symbols): fb_panel_draw_row and the am_fb_panel_* family, fb_clean_lines*, am_fb_rpi4_flip, am_fb_rpi4_fc_*, fc0_cut, fb_on_frame.
-VA-10.4 THE H IMAGE RECIPE (R0544's), built at the base and at the commit with the build id normalised: the set of differing functions equals the list; board_hash.o and
-        smp_den_* cmp-equal: the board Oracle's half cannot move (T-HASH proves it by test).
-VA-10.5 THE RP2040 IMAGE: built at the commit; its am_fb_rpi4.o is cmp-equal (relocations kept) to the shipped USB image's, and its boot line is the same string table.
-        This is the evidence for the sitting plan's proposal that the RP2040 image need not be booted (docs/gate1/open_questions.txt Q1); it is not a claim that the image
-        is unchanged (it is not: it is a new image).
-VA-10.6 declared_hal_files_r0579.txt: src/hal/rpi4/am_fb_rpi4.h, am_fb_rpi4.c, main.c and, annotation only, flip_cal.c; the rule script's machine check refuses a
-        src/machine hunk and a src/hal file outside the list.
+VA-10.1 BYTE-IDENTICAL, PROVED: every member of libaminds_machine.a (cmp of the members built from the base and from the commit in fresh directories); git diff <base> <commit>
+        -- src/machine include reference third_party golden tools/refexport tools/oracle is EMPTY; the host Oracle (oracle_cores.sh at its committed count; the 3,200-field
+        exports of the three titles cmp-equal to the base's); board_hash.o, kbd_input.o, am_audio_rpi4.o, am_sd_rpi4.o, smp_*.o, uart0.o, guest.o and every USB object.
+VA-10.2 CHANGES BY DESIGN: am_fb_rpi4.o and main.o, and therefore every linked image. The comparison is BY OBJECT with relocations kept (objdump -dr per function).
+VA-10.3 THE METHOD AND ITS LIMIT (m-2). identity_objects.sh <base> <commit> (R0550 6) builds both in fresh directories outside every work tree, lists the functions whose
+        objdump -dr text differs and requires a SUBSET of tests/target/declared_functions_r0579.txt (am_fb_rpi4.o: fb_on_line, am_fb_rpi4_init, put_config_tags,
+        am_fb_rpi4_request_next, am_fb_rpi4_margin_for_width, am_fb_rpi4_req_width, am_fb_rpi4_geom_print and gp_*, fb_on_line_panel and its twins through the inlined
+        helpers; main.o: efficient_on_line, lut_on_line, the Kickstart block's function, fc_start's caller only if a helper is inlined). Gate 3 prints the actual list;
+        one function outside it stops Gate 3. THE LIMIT: the board build is -O3 -flto (src/hal/rpi4/CMakeLists.txt:76-77); these objects are -ffat-lto-objects, and the
+        image's code is generated by the LTO link with main.c and am_fb_rpi4.c in one unit. Object identity is therefore NOT image identity. The image-level property
+        is check_cck_structure.sh's (SC1/SC2, R0563, base moved at R0577's freeze): it is run on F (and on P if P is delivered, section 6) before delivery; if it reads
+        DIFFERS, the run sheet cites it (ADR-0023 D-A3.8 item 4 (f)), so that a rule-L failure can be attributed (cost or reshape) when it returns to him (VA-9.4).
+VA-10.4 THE H IMAGE RECIPE (R0544's): the set of differing functions equals the list; board_hash.o and smp_den_* cmp-equal (T-HASH proves the board Oracle's half by test).
+VA-10.5 THE RP2040 IMAGE follows his answer to P (docs/gate2/domanda_d1bis.txt). P a (recommended): it is BUILT at the commit (it must compile: -Wall -Wextra -Werror) and NOT
+        delivered; kernel8-r0575-shipped stays the Pico image until R0580's sitting, and the register records that for one release the two images present different
+        rectangles. P b: it is delivered and booted (section 6, arm P), check_cck_structure.sh run on it. Revision 1's "the object is the same, so it need not be booted"
+        is withdrawn (M2): the object says nothing about rule L, which depends on core 0's whole load.
+VA-10.6 declared_hal_files_r0579.txt: src/hal/rpi4/am_fb_rpi4.h, am_fb_rpi4.c, main.c and, annotation only, flip_cal.c.
 
 
 ======================================================================
@@ -387,133 +427,128 @@ VA-10.6 declared_hal_files_r0579.txt: src/hal/rpi4/am_fb_rpi4.h, am_fb_rpi4.c, m
 ======================================================================
 
 R0577's build_images_r0577.sh is the pattern: a clean git clone at the commit outside every work tree, fresh named build directories, ROM and diskettes read in place
-(/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; diskette names, never copied or committed), tools/check_rpi4_boot_image.sh on every image, sizes and
-sha256 recorded to tests/target/r0579_images.txt. Names are provisional (Gate 3 fixes them with their sha256):
+(/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; diskette names only), tools/check_rpi4_boot_image.sh on every image, sizes and sha256 to
+tests/target/r0579_images.txt. Names provisional (Gate 3 fixes them with their sha256):
 
 | arm | name | what | boots |
 |---|---|---|---|
-| F | kernel8-r0579-f | the shipped USB image (USB host keyboard, mouse, joystick; external drives; the F12 menu; flip core and cut ON; cores ON), the card's Wb13_1.adf being Spooky Town for the sitting as at R0572/R0575/R0577 | the sitting's one boot |
-| P | kernel8-r0579-p | the RP2040 image rebuilt from the same tree | per Q1 of open_questions.txt |
+| F | kernel8-r0579-f | the shipped USB image (USB host input, external drives, the F12 menu, flip core and cut ON, cores ON); the card's Wb13_1.adf is Spooky Town for the sitting | the sitting's first boot |
+| P | kernel8-r0579-p | the RP2040 image rebuilt from the same tree | P a: built, not delivered; P b: the sitting's second boot (Spooky Town >= 150 s, rule L a hard row) |
 | H | built for the identity row only (VA-10.4), not delivered | | none |
 
-The configure witness, the banner (name, disk=), the boot-line literals present in the image (grep -a), check_rpi4_boot_image.sh, the machine diff against the base
-(EMPTY), the object-level identity row, and -Wall -Wextra -Werror on every variant (including the calibration image, built only to prove it compiles). The R-PO
-measurement stages are not run: they are not in the shipped image and ADR-0058 D4's bars are read on the board by the sitting's rule-L row instead.
+The configure witness, the banner, the boot-line literals in the image (grep -a), check_rpi4_boot_image.sh, the machine diff (EMPTY), the object-level identity row,
+check_cck_structure.sh on every delivered image (VA-10.3), -Wall -Wextra -Werror on every variant (including the calibration image). The R-PO stages are not run.
 
 
 ======================================================================
 7. THE SITTING: THE READING RULE, DECLARED BEFORE ANY CAPTURE
 ======================================================================
 
-The sitting is Francesco's alone; the session writes the run sheet and stops (CLAUDE.md, the one named exception). Nothing here simulates it. ONE boot of F
-(docs/gate1/sitting_plan.txt): Spooky Town from the card, then, through the F12 menu and Ctrl-Amiga-Amiga, Workbench 1.3, Capricorn One, State of the Art. The reader
-(tests/target/read_s1.py with a second reader read_s1b.py, both with --selftest, agreeing to the digit on every injected case; R0577's read_s3.py/inject_s3.py shape)
-reads the capture and his statement.txt; the keys are fixed and in positive form (a yes/no where "no" means "not seen" is avoided: R0576's lesson).
+The sitting is Francesco's alone; the session writes the run sheet and stops (CLAUDE.md). ONE boot of F (P b adds a second, read by the same rows 1-5 with its own
+banner); docs/gate1/sitting_plan.txt. The reader (tests/target/read_s1.py and read_s1b.py, both with --selftest, agreeing to the digit on every injected case; R0577's
+read_s3.py/inject_s3.py shape) reads the capture and his statement.txt; keys fixed and in positive form.
 
-7.1 What the capture must show, read in this order; the FIRST row that applies decides (INVALID rows first, then STOP, then the grant, then rule L, then the statement):
+7.1 Rows, read in this order; the FIRST that applies decides (INVALID first, then STOP, then the grant, then rule L, then the statement):
 
 | # | row | verdict | what the reader tests |
 |---|---|---|---|
-| 1 | the capture is complete: banner r0579-f, starts before the first line of the boot, a status line at t >= the last scene's stop, no truncation (LOG-NOT-DRAINED: the USB records are written after each status line: the two-minute wait of R0577's h), the title sequence by the card's disk-change lines in order ([R0479] disk change requested: <name>, [R0463] storage: loaded, [R0479] inserted, then "MACHINE TIME REWOUND (reset)") | INVALID (repeat once) | a second invalid capture is a STOP |
-| 2 | the boot line is present exactly once, in the form grammar of VA-6.2 | INVALID (an image without it is not this image) | |
-| 3 | any FATAL or WARNING line; throttled other than 0x00000000 on any status line; " flip: refused" or " flip: torn"; on the last status line fstall, fmis, mix not all 0; ratio below 100 on any status line after t=30; an init failure (the fb/audio init failed text; no picture) | STOP (send the capture, do not repeat) | the first violating line is printed; fstall and mix read as R0550's |
-| 4 | THE GRANT, from the first lines before any picture judgement: the boot line is the WIDE form and the first status line has " flip: on n=5" | continue | |
-|   | the boot line is a MID form (a short grant or a refusal at 724) | NOT WIDENED (reported to Francesco, never accepted by the session; no picture judgement is made on width; the rest is read as a regression boot of today's rectangle) | the cause and its digits are printed |
-|   | the boot line is a STD form, or the narrow form | NOT WIDENED (as above, worse: two rungs, or a narrow grant) | |
-|   | the WIDE form and n is not 5 | STOP (a 724 grant whose buffer count is not five contradicts the ladder) | |
-| 5 | RULE L (R0558's L1 c0, as DS-9.2 of R0577 wrote it): from the start of the boot to the FIRST "[R0564] menu opened" line, in every 5-second window: lead_min_us >= -5,000, ratio = 100, throttled 0; the Spooky Town leg must contain the windows through t = 125 s (it covers t=10 and t=120, R-SPOOKY-T10 and R-IPL-STAMPS) or the row is INVALID-RULE-L-SHORT | a violated window: FAIL RULE-L (the release returns to Francesco with the number, VA-9.4); too few windows: INVALID (repeat once) | windows after the menu opens are information, never decisive (R-DM-PROBE-L's rule: rule L is read on an F image only) |
-| 6 | NO STATEMENT (statement.txt absent or a key missing or outside its words) | not a pass (silence is not consent); the session never maps his prose to a key: it asks which key he means | |
-| 7 | THE PICTURE, by his statement (fixed keys): wb_bands_equal: no, or wb_right_blue: no, or capricorn_more_left: no, or sota_left_frame_whole: no | PARTIAL (the area is not what A5 says; returned) | |
-|   | right_strip_wrong: yes | PARTIAL (the tail rule or the seam judged wrong: ratification point 2 of the ADR draft returns to him) | his words are copied verbatim into note |
-| 8 | picture_sound_usual: no, stutter_or_flashing_seen: yes, tearing_seen: yes, firmware_same: no | STOP / not read (as R0546 11.4 rows 2, 5, 9) | |
-| 9 | PASS | rows 1-8 do not apply, the WIDE form, n=5, rule L held in every window of the leg, and the keys read wb_bands_equal yes, wb_right_blue yes, capricorn_more_left yes, sota_left_frame_whole yes, right_strip_wrong no, picture_sound_usual yes, stutter_or_flashing_seen no, tearing_seen no, firmware_same yes | PASS closes D6.2's horizontal half for windows within lores 108..470 and records R-PA-FW's reading at 724 |
+| 1 | the capture is complete: banner r0579-f, starts before the boot, a status line at t >= the last scene's stop, no truncation (LOG-NOT-DRAINED: the two-minute wait of R0577's h), the title sequence by the card's disk-change lines in order, each followed by "MACHINE TIME REWOUND (reset)" | INVALID (repeat once) | a second invalid capture is a STOP |
+| 2 | the boot line present exactly once, in VA-6.2's grammar (granted width and pitch present) | INVALID | |
+| 3 | any FATAL or WARNING; throttled != 0x00000000; " flip: refused" or " flip: torn"; fstall, fmis, mix not all 0 on the last status line; ratio < 100 after t=30; an init failure | STOP (send the capture, do not repeat) | the first violating line printed |
+| 4 | THE GRANT: the WIDE form, granted width == C_W, and " flip: on n=5" | continue | width and pitch printed |
+| 4b | the WIDE form, granted width > C_W (M3) | REPORTED WIDE-PADDED: (width - C_W) unwritten columns at the right, the picture's centre (width - C_W)/2 columns left of the TV's; the keys wb_bands_as_told and wb_right_blue are read but not decisive; the reading continues; the final verdict carries the report (never a silent PASS) | the offset computed and printed |
+| 4c | a MID form, a STD form, or a narrow form | NOT WIDENED (reported, never accepted by the session; no width judgement; the rest read as a regression boot) | cause, digits, width, pitch printed |
+| 4d | the WIDE form and n != 5 | STOP (a WIDE grant with a buffer count other than five contradicts the ladder) | |
+| 5 | RULE L (R0558's L1 c0, as R0577's DS-9.2): from the boot to the FIRST "[R0564] menu opened", every 5-second window: lead_min_us >= -5,000, ratio = 100, throttled 0; the leg must contain the windows through t = 125 s (t = 10 and t = 120, the accumulating windows) or INVALID-RULE-L-SHORT | a violated window: FAIL RULE-L (returns to him with the window, lead, late, and check_cck_structure.sh's verdict, VA-9.4); too few windows: INVALID (repeat once) | windows after the menu opens are information only (R-DM-PROBE-L) |
+| 6 | NO STATEMENT (absent, a key missing or outside its words) | not a pass; the session never maps his prose to a key | |
+| 7 | THE PICTURE by his keys: wb_bands_as_told: no, or wb_right_blue: no, or capricorn_as_told: no, or sota_left_frame_whole: no | PARTIAL (returned) | |
+|   | right_strip_wrong: yes | PARTIAL (the tail or the seam judged wrong: A5 point 2 returns to him) | his words copied into note |
+| 8 | picture_sound_usual: no, stutter_or_flashing_seen: yes, tearing_seen: yes, firmware_same: no | STOP / not read | |
+| 9 | PASS | rows 1-8 do not apply (or 4b's report is carried), n=5, rule L held in every window of the leg, keys: wb_bands_as_told yes, wb_right_blue yes, capricorn_as_told yes, sota_left_frame_whole yes, right_strip_wrong no, picture_sound_usual yes, stutter_or_flashing_seen no, tearing_seen no, firmware_same yes | closes D6.2's horizontal half for windows within the WIDE rectangle and records R-PA-FW's reading at C_W |
 
-7.2 The photographs: three (Workbench 1.3 whole screen; Capricorn One's orange scene; State of the Art's frame at its left edge), his, kept OUTSIDE the repository
-(Gate 0's rule: no demo screenshots or his photos in the repo). The session may read them as Gate 0 did to measure the bands (expected on Workbench: 21 lores of blue
-each side, equal, and the title bar short of both edges; today 8 on the left and 5 blue plus 3 black on the right) and records only NUMBERS and the files' sha256;
-the verdict never depends on a photograph's pixels, only on his keys and the log.
+The rule-L leg ends at the first menu opening, about 150 s: it covers t = 10, 110 and 120; it does not cover t = 160, 325, 350 (single-field spikes, -1.8 to -2.4 ms on
+record). The added cost moves a single-field spike by about 0.1-0.2 ms (one field's share), so leaving them out is a choice, made here (m-10).
 
-7.3 statement.txt (fixed keys; the session copies his words into note verbatim, in Italian): wb_bands_equal: yes|no; wb_right_blue: yes|no (the Workbench's right edge is
-blue to the edge of the picture: no black strip); capricorn_more_left: yes|no (more of the orange panel on the left than in his earlier photographs); sota_left_frame_whole:
-yes|no; right_strip_wrong: yes|no (the last strip at the right of any title looks wrong: black, a jump of colour, a line out of step); tearing_seen: yes|no;
-picture_sound_usual: yes|no; stutter_or_flashing_seen: yes|no; firmware_same: yes|no; note: <free text>.
+7.2 The photographs: three (Workbench 1.3 whole screen; Capricorn One's orange scene; State of the Art's frame at its left edge), his, kept OUTSIDE the repository. The
+session may read them to measure the bands and records only NUMBERS and the files' sha256; the verdict never depends on a pixel.
 
-7.4 Expected, not a defect, and told to him in the run sheet BEFORE he looks: (a) State of the Art's right strip (lores 457..470) shows the border colour only, never the
-right stroke of the letters: that is R0580's (the machine's window past the wrap); (b) a raster bar or colour change made by the Copper in the first clocks of a line
-shows at the right end of the PREVIOUS row of the picture (one row out of step): this is the AHRM's beam (node004C: the line continues past the counter's wrap) and
-is exactly what the tail rule presents; (c) Capricorn One's orange panel is still cut at the left by 11 lores (97 against 108) and its logo by 3: the AHRM blanks
-the beam there.
+7.3 statement.txt (fixed keys; his words into note verbatim, in Italian). The expected look is written into the run sheet from the D1' row BEFORE he looks:
+  wb_bands_as_told: yes|no   (W-a, W-b: "blue on the left about twice as wide as on the right"; W-c: "the two blue bands about equal")
+  wb_right_blue: yes|no      (the Workbench's right edge blue to the edge of the picture, no black strip separate from the TV's pillar)
+  capricorn_as_told: yes|no  (W-a, W-b: "the orange panel and the logo whole on the left, a thin strip of border beyond them"; W-c: "more of the orange panel on the left
+                              than in the photographs of 3 December, still cut")
+  sota_left_frame_whole: yes|no; right_strip_wrong: yes|no; tearing_seen: yes|no; picture_sound_usual: yes|no; stutter_or_flashing_seen: yes|no; firmware_same: yes|no;
+  note: <free text>.
 
-7.5 FAILURE MODES THE SITTING CAN PRODUCE, injected on the PC BEFORE any image is delivered (R0577's inject_s3.py shape; each distinguishable from every other by verdict
-and by cause; a fixture is a real committed capture with the boot line produced by the real geom_print and the status lines edited):
+7.4 Expected, not a defect, told in the run sheet BEFORE he looks: (a) State of the Art's right strip (lores 457..469) shows the border colour only, never the right stroke of
+the letters: R0580's; (b) a colour change made by the Copper in the first clocks of a line shows at the right end of the PREVIOUS row (one row out of step): the beam continues
+past the counter's wrap (node004C), and the tail presents it; Gate 3's counts (VA-9.2) say how many rows of each title show it; (c) by the D1' row: W-a, W-b: nothing of Capricorn
+One is cut on the left; the Workbench's left band is wider than its right because the manual's band is not centred on the standard screen; W-a: the last 16 lores at the right
+are black (the manual's blanking); W-c: Capricorn One's panel cut by 11 and its logo by 3 BY CHOICE (the manual shows them).
 
-| code | what is injected | the reader's verdict and cause |
+7.5 FAILURE MODES, injected on the PC BEFORE any image is delivered (R0577's inject_s3.py shape; each distinguishable by verdict and cause; fixtures are real committed
+captures with the boot line produced by the real geom_print and the status lines edited):
+
+| code | what is injected | verdict and cause |
 |---|---|---|
-| I-GOOD | a good capture, WIDE form, n=5, rule L held, statement all yes | PASS |
-| I-NOLINE | no boot line | INVALID NO-BOOT-LINE |
-| I-TWOLINES | the boot line twice | INVALID |
-| I-OLDTAG | "[R0550] presented area: 672 x 512 ..." (the previous image) | INVALID WRONG-IMAGE (names the tag) |
-| I-MID-SHORT, I-MID-REFUSED | the MID forms with their digits | NOT WIDENED MID (cause printed) |
-| I-STD-2, I-STD-NARROW, I-MID-NARROW | the STD forms (two causes; narrow) and the narrow MID form | NOT WIDENED, each its own cause row |
+| I-GOOD | WIDE form, width == C_W, n=5, rule L held, statement all as expected | PASS |
+| I-WIDE-PADDED | WIDE form with "granted width=<C_W+12>" | REPORTED WIDE-PADDED (offset printed), then read on; final verdict carries it |
+| I-NOLINE, I-TWOLINES | no boot line; twice | INVALID |
+| I-NOGRANT | the boot line without "granted width=" | INVALID (grammar) |
+| I-OLDTAG | "[R0550] presented area: 672 x 512 ..." | INVALID WRONG-IMAGE |
+| I-MID-SHORT, I-MID-REFUSED, I-STD-2, I-STD-NARROW, I-MID-NARROW | the fall-back forms with their digits | NOT WIDENED, each its cause row |
 | I-WIDE-N4 | WIDE form with " flip: on n=4" | STOP WIDE-BUT-N4 |
 | I-INITFAIL | the init failure text, no line | STOP INIT-FAILED |
-| I-FATAL, I-WARN | one FATAL; one WARNING flip-stall | STOP (first violating line) |
-| I-THROTTLE, I-RATIO, I-FSTALL, I-MIX, I-TORN, I-REFUSED | each one counter or text | STOP, each its own cause |
+| I-FATAL, I-WARN, I-THROTTLE, I-RATIO, I-FSTALL, I-MIX, I-TORN, I-REFUSED | each | STOP, each its cause |
 | I-LEAD-6000 | lead_min_us -6000 at t=10 | FAIL RULE-L |
-| I-LEAD-AFTER-MENU | lead_min_us -60000 at t=200, after "menu opened" | PASS (information) |
-| I-SHORT-LEG | the menu opened at t=90 (before t=125) | INVALID RULE-L-SHORT |
-| I-LEAD-SHORT-AND-BAD | a violated window AND the leg short | FAIL RULE-L first (a FAIL reported first, as R0577's MAJOR-1) |
-| I-TRUNC | the log ends before the last scene | INVALID TRUNCATED |
-| I-NOTDRAINED | USB records missing after the last status line | INVALID LOG-NOT-DRAINED |
-| I-ORDER | a disk change out of order, or a missing "inserted" line | INVALID WRONG-TITLE |
-| I-NOSTMT, I-BADKEY | no statement; a key outside its words | NO-STATEMENT (not a pass) |
-| I-WB-BANDS-NO, I-WB-BLUE-NO, I-CAPRI-NO, I-SOTA-NO | each key "no" | PARTIAL, each its own cause |
-| I-STRIP-YES | right_strip_wrong yes | PARTIAL RIGHT-STRIP |
+| I-LEAD-120 | lead_min_us -5,100 at t=120, late 70 | FAIL RULE-L (the accumulating window) |
+| I-LEAD-AFTER-MENU | -60000 at t=200, after "menu opened" | PASS (information) |
+| I-SHORT-LEG | the menu opened at t=90 | INVALID RULE-L-SHORT |
+| I-LEAD-SHORT-AND-BAD | a violated window AND the leg short | FAIL RULE-L first |
+| I-TRUNC, I-NOTDRAINED, I-ORDER | truncation; USB records missing; a disk change out of order | INVALID, each its cause |
+| I-NOSTMT, I-BADKEY | no statement; a key outside its words | NO-STATEMENT |
+| I-WB-BANDS-NO, I-WB-BLUE-NO, I-CAPRI-NO, I-SOTA-NO, I-STRIP-YES | each | PARTIAL, each its cause |
 | I-STUTTER, I-TEAR, I-FW-NO, I-SOUND-NO | each | STOP / not read |
-| I-WORDS | his prose in place of a key | the session asks (NEEDS-KEY), never maps |
-The reader's own mutants (mutate_read_s1.sh): a threshold moved (lead -5,000 to -5,001, n 5 to 4), row order swapped (the grant after rule L), a key ignored, the leg's 125 s
-changed, the first-menu line taken as the last, the boot-line grammar loosened to the prefix alone, the two readers made to agree by sharing a function: every one must be killed.
+| I-WORDS | his prose in place of a key | NEEDS-KEY (the session asks) |
+| I-P-* (only if P b) | the P capture's banner r0579-p with I-GOOD's and I-LEAD-120's content | as F's rows 1-5 |
+The reader's mutants (mutate_read_s1.sh): a threshold moved (-5,000 to -5,001; n 5 to 4), row order swapped (the grant after rule L), a key ignored, the leg's 125 s changed,
+the first menu line taken as the last, the grammar loosened to the prefix, the granted width ignored (4b read as 4), the two readers sharing a function: each killed.
 
-7.6 The failure modes of the BUILD the PC decides before the image goes (R0577's "IL PC DECIDE PRIMA"): the image is the one built from the commit; the boot-line literals are in
-it (grep -a); the WIDE line is what the real function prints for a margin-42 struct; the MID and STD lines for their structs; every injected case above reads as its table row.
+7.6 The failure modes of the BUILD the PC decides first: the image is the one built from the commit; the boot-line literals are in it (grep -a); the WIDE line is what the
+real function prints for a WIDE struct; the fall-back lines for their structs; check_cck_structure.sh's verdict recorded; every injected case reads as its row.
 
 
 ======================================================================
 8. ACCEPTANCE ON THE HOST (what Gate 4 reads before Francesco sits)
 ======================================================================
 
-1. verify green on a clean clone (the coordinator runs it; Gate 3 does not take the timing lock itself); the new tests registered; every amended frozen check green; the
-   mutants of section 3 each die (M0 passes).
-2. The machine diff is empty (VA-10.1); check_reference_frozen.sh unchanged ("8aa205e5 plus 8 correction(s)"); check_cck_structure.sh: the machine objects are unchanged
-   so it is expected to read as at R0577's freeze (reported, not decisive).
-3. The host Oracle at epsilon = 0 unchanged (oracle_cores.sh; the three titles' exports cmp-equal to the base's): this proves the build, not a behaviour (the machine objects did not change).
+1. verify green on a clean clone (the coordinator runs it; Gate 3 does not take the timing lock); the new tests registered; every amended frozen check green; the mutants
+   of section 3 each die (M0 passes; the declared equivalents listed with their pins).
+2. The machine diff is empty (VA-10.1); check_reference_frozen.sh unchanged ("8aa205e5 plus 8 correction(s)"). check_cck_structure.sh on every DELIVERED image: its verdict
+   is reported and, if DIFFERS, cited in the run sheet (VA-10.3); it is a property of the image, not an expectation.
+3. The host Oracle at epsilon = 0 unchanged (oracle_cores.sh; the three titles' exports cmp-equal to the base's).
 4. T-HASH; T-DET; T-FLIP; T-REPLICA; T-COPY; T-ID's declared list printed with the actual one.
 5. The images build (section 6) and the reader passes its injected set and its mutants.
 6. The frozen checks as rows: check_flip_mbox.sh, check_board_hash.sh 12, check_interlace_gating.sh, check_display_window_spelling.sh, check_component_observation.sh R17,
    mutate_window_check.sh: each unchanged or amended with the amendment named.
-7. The ADR annotations of the ADR draft's A5.7 are applied in the same commit that changes the shape they annotate (ADR-0044 D5, ADR-0052 D2/A1.1/A1.2/A1.6, ADR-0072 A1.D3,
-   ADR-0084 A-3 and D3.8, ADR-0086 A5, ADR-0058's own header and Consequences).
+7. VA-9.2's counts per title, in the run sheet.
+8. The ADR annotations of A5.7 applied in the same commit that changes the shape they annotate.
 
 
 ======================================================================
-9. WHAT IS UNSETTLED, AND WHAT GATE 2 SHOULD ATTACK
+9. WHAT IS UNSETTLED, AND WHAT ROUND 2 SHOULD ATTACK
 ======================================================================
 
 Unsettled, named, not decided here:
-- U-FW: whether the firmware grants 724 x 512 with 3,072 rows asked and five buffers granted (7,413,760 B). The cap is on ROWS at 640 and 672 (Gate 0 7: 2,560 granted at
-  both; a byte cap is excluded between 6.55 and 6.88 MB); above 6.88 MB nothing is known. The ladder answers every outcome; only the board says which. R-PA-FW re-fires.
-- U-ROLL: rule L on Spooky Town at the new cost (computed margin, not a measurement). A return, not a repair (VA-9.4).
-- U-EDGE: the exact blanking edge in Aminds' period coordinates: node004C is loose and Denise's output delay is unstated; lores 108 is the AHRM's figure, WinUAE's Denise is 93,
-  vAmiga's 72 (hypothesis grade, dissent recorded, A5.D1). Not decided; R-PA-TUBE carries it.
-- U-PITCH: the firmware's pitch at 724 wide (2,896 if 4*width). The sink uses fb->pitch; T-FLIP runs two pitches.
-- U-SEAM: how the one-row notch of VA-7.4 (b) reads on a title with a Copper bar in the first clocks; he judges it (right_strip_wrong).
-- The tail in the periods 0..31: what Denise draws there beyond the border colour is R0580's (VA-9.2).
-
-What Gate 2 should attack: (1) the composition rule against ADR-0058 Alternative (D)'s reasoning and D3's "nothing resampled, no column map": the A5 draft's answer (the AHRM's line
-continues past the wrap, node004C and node0085's arithmetic; no pixel is invented; the model's rows are unchanged); (2) VA-2.5's claim that the sink needs no state, against rows
-that do not arrive and against the log's ordering at a reset (RESET_LINE rows); (3) VA-3.2's argument that D changes only after row 311 (read am_bus_deliver_rows, bus_pres_push_row,
-the marker's source, and fb_on_frame), and the mix counter's new range; (4) the copy range (0, 908) x 257 against R0532's mechanism and the 16-byte alignment claim; (5) the ladder's
-table against ADR-0084 D3.8 and its termination (four requests), and R-PA-REGRANT with three allocations; (6) the margin snapping and the hand-built structs of every earlier test;
-(7) the panel's non-contact with the tail (VA-7.3) and the unedited fb_on_line_panel; (8) the reading rule's row order (rule L before the statement; the grant before both) and the
-injection table's coverage; (9) the identity method's declared list against what the compiler inlines; (10) A5.D1's sourcing of 108 (a loose AHRM figure presented as the left edge) and
-the honesty of "centred as today".
+- U-D1': the WIDE row (W-a, W-b, W-c or none): his renewed answer.
+- U-FW: whether the firmware grants C_W x 512 with 3,072 rows asked and five buffers (7.41-8.03 MB). Read only up to 6.88 MB. The ladder answers every outcome; the first boot says.
+- U-ROLL: rule L on Spooky Town at the new cost (section 2: a real possibility; the sitting decides; a return, not a repair).
+- U-EDGE (restated, B1): the band is SOURCED on node004C read in its own frame, lores 93..469 relative to the picture, to one colour clock; 108..483 is withdrawn as a
+  frame-mixed reading. Whether real hardware matches the sentence is R-PA-TUBE's. WinUAE agrees (hypothesis, not a vote); vAmiga (72) dissents.
+- U-PITCH: the firmware's pitch at C_W; printed by the boot line (VA-6.2) and read by the reader (4b), the sink uses fb->pitch.
+- U-SEAM: how the one-row notch of 7.4 (b) reads; he judges it (right_strip_wrong); Gate 3's counts say where it can appear.
+- U-PHASE (research.txt 11.3, R0580's): the model's Copper-to-picture phase against node004C's frame; not this release's; recorded.
+What round 2 should attack: (1) the band's derivation (0.1) as the only source of the edges, and the D1' question's premise and figures; (2) the pad's black resting on the
+boot clear (VA-2.3b, VA-5.5): any path that writes a pad column or skips the clear; (3) T4 (VA-2.2, 2.5) against C-PC1 and the absent-row case; (4) VA-3.2b's statement
+of the non-cut modes; (5) the cost table's units and the rule-L statement (section 2) against the captures; (6) the grant's observability (VA-6.2, 7.1 row 4b, T-INIT
+I13); (7) the helpers' table shape for a non-centred rectangle (W-b) and the panel's placement there (VA-7.2); (8) VA-10.3's limit and check_cck_structure.sh's place.

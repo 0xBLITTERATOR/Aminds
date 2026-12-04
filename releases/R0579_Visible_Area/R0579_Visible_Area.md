@@ -2,9 +2,13 @@ R0579 - Visible Area: the presented area widened, and the columns past the line 
 ========================================================================================================================
 (Converted by the coordinator from `release_document_draft.txt`, 2026-12-04.)
 
-**Status (2026-12-04, Gate 0): Gate 0 DONE on the host (research, dependency analysis, the questions drafted); the questions
-are not yet put to him** (`docs/gate0/domanda.txt`, a draft to be checked by a fresh session first). Branch `r0579-gate0`
-from `main` `4c841948`.
+**Status (2026-12-04, after Gate 2 round 1): Gate 0 DONE (his answers D1 a, D2 a, D3 a, `docs/gate0/risposte.md`); Gate 1
+DONE (`docs/gate1/`); Gate 2 round 1 FAIL (`docs/gate2/round1_review.txt`: B1, M1-M3, m-1..m-10); revision 2 written
+(`docs/gate2/revision2_record.txt`); D1 to be put again as D1' with the question P on the RP2040 image
+(`docs/gate2/domanda_d1bis.txt`, after a fresh question check); then Gate 2 round 2.** Branch `r0579-gate0` from `main`
+`4c841948`.
+*(2026-12-04, m-1: this status said the questions were not yet put and Gate 1 not started, true only until Gate 0's answers.
+Fixed, not worked around.)*
 
 **Milestone:** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), which holds Platform Output's rows (R-PA-VERT, R-PA-TUBE,
 C-PA1, R-PA-FW, R-PA-REGRANT; owner "the next release that edits the presented area (ADR-0058)"). Roadmap v2.4: Platform
@@ -22,6 +26,9 @@ The presentation half of his report (research.txt 0.1 (P)): ADR-0058 Amendment A
 - The presented rectangle widened by his choice (domanda D1; recommended: lores 108..470, 724 x 512, centred on the
   standard window, the left edge at the AHRM's horizontal blanking end, node004C), and in height if he chooses (D2;
   recommended: unchanged, 256 lines, node0063's "normally visible").
+  *(2026-12-04, Gate 2 round 1 B1: "108, the AHRM's blanking end" was a frame-mixed reading; node004C in its own frame
+  gives the unblanked band lores 93..469 relative to the picture. The width is put to him again as D1'
+  (`docs/gate2/domanda_d1bis.txt`; `docs/gate0/research.txt` 11). Fixed, not worked around.)*
 - C-PA1 replaced: the columns past period 907 are taken from the NEXT published row's first periods (where the hardware
   puts the end of the picture line, node004C), instead of being black.
 - The grant ladder's first fallback becomes today's rectangle (672 x 512), not the standard window.
@@ -42,8 +49,8 @@ correction, which is the next release ("Right Edge"), opened at its own Gate 0 o
 | Gate | what | model | state |
 |---|---|---|---|
 | 0 | research (Families A and B), dependency and options, the questions | Opus 5.5 (rule 14 deviation: the default is Sonnet) | DONE 2026-12-04 on the host; questions drafted, not yet put |
-| 1 | ADR-0058 A5 draft (D1, D3, D4, D6.2, D6.5, C-PA1, Alternative (D), A3.D5's ladder); the annotations (ADR-0072 A1.D3, ADR-0084 D3.8/A-3, ADR-0044 D5, ADR-0052); if D2 = b, ADR-0084 and ADR-0086 A5 amendments and the probe boot first; the specification; the sitting plan | Sonnet | not started |
-| 2 | blind architecture review (gate-architecture-review), his ratification | Opus | not started |
+| 1 | ADR-0058 A5 draft (D1, D3, D4, D6.2, D6.5, C-PA1, Alternative (D), A3.D5's ladder); the annotations (ADR-0072 A1.D3, ADR-0084 D3.8/A-3, ADR-0044 D5, ADR-0052); if D2 = b, ADR-0084 and ADR-0086 A5 amendments and the probe boot first; the specification; the sitting plan | Sonnet | DONE 2026-12-04 (revision 1); revision 2 after Gate 2 round 1 (Opus) |
+| 2 | blind architecture review (gate-architecture-review), his ratification | Opus | round 1 FAIL 2026-12-04 (B1 the left edge; M1 rule-L cost; M2 the RP2040 image; M3 the grant's width unseen); revision 2 written; D1' and P to him; round 2 next |
 | 3 | tests first (in this release's own tests/), then code: the rectangle's constants, the next-row tail in fb_on_line and both replicas (T-REPLICA), the copy range, the ladder, the boot line; the full host verify; the two images built | Opus (gate-new-mechanism-implementation) | not started |
 | 4 | the sitting, his alone: the shipped USB image on State of the Art, Capricorn One, Workbench 1.3 (photos; the boot's grant line; rule L on Spooky Town, L1 c0); the RP2040 image per his rule on identical PC output | - | not started |
 | 5 | freeze, merge, delivery | Sonnet | not started |
@@ -75,8 +82,12 @@ changes: the shipped USB image and the RP2040 image both.
 ## Risks
 - V-1 the grant at the new width (R-PA-FW fires): a short or refused grant falls back (to 672 x 512 after A5's ladder);
   read in the first boot.
-- V-2 rule L on Spooky Town: the copy grows by up to +36.7 % and the draw by +7.7 % on core 0 (computed); the margin is
-  about 2.5-3.1 ms (R0572, R0575 captures). Read at the sitting as a hard row.
+- V-2 rule L on Spooky Town: the added core-0 work is 0.47-0.93 % of a field's budget by the D1' row (95-187 us a field,
+  from the board's measured draw and clean rates; spec revision 2 section 2); the accumulating windows t = 10 and t = 120
+  are where it adds up, and R0563's 1.5 % failed both. A REAL POSSIBILITY of failure; read at the sitting as a hard row; a
+  failure returns to him with the remedies by yield. *(2026-12-04, M1 and m-1: this said "+36.7 % copy, +7.7 % draw" against
+  "a 2.5-3.1 ms margin": wrong figures (the copy is +36.1 %) in the wrong units (a per-field cost against a single-field
+  spike). Fixed, not worked around.)*
 - V-3 (only if D2 = b) four buffers under a fixed 2,560-row cap (U3): a probe boot before the design; then an ADR-0084
   decision or the option dropped.
 - V-4 the tail at a flip or under LACE written to the wrong buffer or row: host tests with a forced cut and a woven field.
