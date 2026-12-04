@@ -1,4 +1,4 @@
-R0579 - PIANO DELLA SEDUTA S1 (l'immagine di serie nuova con il quadro piu' largo) - BOZZA, revisione 3 (2026-12-04, con le tue risposte D1' a e P a)
+R0579 - PIANO DELLA SEDUTA S1 (l'immagine di serie nuova con il quadro piu' largo) - BOZZA, revisione 4 (2026-12-04, dopo il secondo giro del Gate 2; le tue risposte D1' a e P a restano)
 
 LA SEDUTA, UN AVVIO:
 
@@ -21,7 +21,7 @@ LA SEDUTA, UN AVVIO:
                                |                   |    il log finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
                                |                   | DURATA: circa quindici minuti (a due minuti e mezzo; b due; c cinque; d tre; e due di attesa piu' le risposte).
   Nessun avvio dell'immagine Pico (RP2040) in questa seduta: tua risposta P "a: non adesso (Recommended)". Resta kernel8-r0575-shipped; la si rifa' e la si prova
-  (regola L su Spooky Town, almeno due minuti e mezzo) alla seduta di R0580. Registro: R-PA-PICO-LAG.
+  (regola L su Spooky Town, almeno due minuti e mezzo) alla seduta di R0580. Registro: R-PA-PICO-LAG. La costruzione per il Pico di R0579 resta conservata e provata sul PC (check_cck_structure.sh) per attribuire li' un eventuale fallimento; la consegna a R0580 e' scritta in docs/gate2/handoff_to_r0580.txt.
 
 BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento (ADR-0058
 A5) (le tue risposte D1' "a: zona del manuale, centrata (Recommended)" e P "a: non adesso (Recommended)" sono gia' qui dentro); il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi, gli sha256 definitivi, i secondi esatti delle scene e, scritte PRIMA che tu guardi, le cose che devi
@@ -60,8 +60,10 @@ COSA DEVI SAPERE PRIMA DI GUARDARE (le cose che vedrai e che NON sono difetti):
   3. Secondo la tua risposta a D1' (a): il Workbench ha piu' blu a sinistra che a destra: e' cosi' anche sull'Amiga, secondo il manuale; gli ultimi 16 punti a destra
      sono neri perche' li' il manuale dice che il segnale e' spento (si confondono con la banda nera).
   4. La regola L: questa release fa lavorare di piu' il processore che fa girare anche la macchina (0,8-0,9%). A novembre l'1,5% ha fatto fallire la
-     regola L su Spooky Town; il punto difficile a 120 secondi, a menu chiuso, su questa immagine non e' mai stato misurato: questa seduta e' la prima volta. Se fallisce,
-     non aggiusto niente da solo: la release torna a te con il numero e i rimedi, ognuno con quanto recupera.
+     regola L su Spooky Town; il punto difficile a 120 secondi, a menu chiuso, su questa immagine non e' mai stato misurato: questa seduta e' la prima volta. Se il punto a 120 secondi e' come le misure di novembre (da -1,6 a -2,9 ms), la regola L fallisce: il costo nuovo lo puo' spostare di 4,2-4,8 ms e il limite e' 5 ms. Se fallisce,
+     non aggiusto niente da solo: la release torna a te con il numero e i rimedi, ognuno con quanto recupera (672 con la coda 157-166 us, e' la tua opzione d; 724 colonne 71-74 us; seconda copia 5-14 us;
+     752 colonne 21 us). Un fallimento a 120 secondi NON si puo' attribuire a questa release da una cattura sola (a menu chiuso quel punto sull'immagine di base non e' mai stato letto): prima di qualsiasi
+     rimedio ti propongo UNA lettura dell'immagine di base (un secondo avvio, solo in quel caso, stesse condizioni: Spooky Town almeno 150 secondi, menu chiuso); non la faccio senza il tuo si'.
 
 Che cosa la seduta NON prova, e perche': l'altezza (D2 a: resta com'e'); l'immagine Pico (P a: a R0580); la parte destra mancante di State of the Art (R0580); se un televisore o un monitor dell'epoca
 mostrava proprio quella zona (R-PA-TUBE); i picchi isolati di Spooky Town a t = 160, 325 e 350 secondi (dopo l'apertura del menu: il costo nuovo li sposta di circa
@@ -70,15 +72,15 @@ mostrava proprio quella zona (R-PA-TUBE); i picchi isolati di Spooky Town a t = 
 COME LEGGE IL LETTORE (specifiche, sezione 7; scritto PRIMA di qualsiasi cattura): prima la cattura (completa, un'immagine sola, la sequenza dei dischi, il log scaricato)
 - NON VALIDO, si ripete una volta; poi i guasti duri (FATAL/WARNING, throttled, strappi del flip, fstall/fmis/mix, ratio < 100 dopo t=30) - STOP, mandi la cattura e non si
 ripete; poi LA CONCESSIONE (la riga di avvio, la larghezza e il passo concessi, " flip: on n=5"): il quadro largo con la larghezza chiesta prosegue; il quadro largo in una
-larghezza PIU' GRANDE di quella chiesta = RIPORTATO (le colonne in piu' restano nere a destra e il quadro e' spostato a sinistra di meta' di esse: il lettore lo calcola,
+larghezza PIU' GRANDE di quella chiesta (sempre con cinque buffer: con un numero di buffer diverso da cinque, in ogni larghezza, e' STOP prima) = RIPORTATO (le colonne in piu' restano nere a destra e il quadro e' spostato a sinistra di meta' di esse: il lettore lo calcola,
 te lo dico, e il verdetto finale lo porta con se'); "672", "640" o una concessione stretta = NON ALLARGATO (te lo riporto, non lo accetto io); poi la regola L
 (lead_min_us >= -5.000 us in ogni finestra da 5 s dall'avvio alla prima apertura del menu, ratio 100, throttled 0, con le finestre almeno fino a t=125 s) - se una sola e'
-fuori, la release torna a te col numero, il numero di campi in ritardo e il verdetto di check_cck_structure.sh; poi le tue risposte (una chiave fuori dalle sue parole = NON
+fuori, la release torna a te col numero, il numero di campi in ritardo e il verdetto di check_cck_structure.sh (una finestra fuori oltre circa 55 secondi, cioe' a 120, esce come FAIL RULE-L, NOT ATTRIBUTED: prima di ogni rimedio ti propongo UNA lettura dell'immagine di base, un secondo avvio solo in quel caso); poi le tue risposte (una chiave fuori dalle sue parole = NON
 E' UN PASSA; "silenzio non e' consenso"; le tue frasi non le traduco io in una chiave: ti chiedo quale intendi). PASSA solo se tutto cio' e' soddisfatto. NON ALLARGATO,
 RIPORTATO, FAIL RULE-L e PARZIALE ti tornano sempre.
 GUASTI PREVISTI e come si distinguono (tutti provati sul PC prima di darti l'immagine vera; i nomi sono quelli delle specifiche 7.5): niente riga di avvio; riga senza la
 larghezza concessa; riga vecchia [R0550]; forme 672 e 640 (causa e cifre stampate); concessione stretta; concessione piu' larga (RIPORTATO); quadro largo con n diverso da 5;
-errore di inizializzazione; FATAL / WARNING; throttled; ratio; fstall; mix; strappi; regola L fuori a t=10 e a t=120; regola L fuori dopo l'apertura del menu (solo
+errore di inizializzazione; FATAL / WARNING; throttled; ratio; fstall; mix; strappi; regola L fuori a t=10 (FAIL RULE-L) e a t=120 (FAIL RULE-L, NOT ATTRIBUTED); concessione piu' larga con n diverso da 5 (STOP); regola L fuori dopo l'apertura del menu (solo
 informazione); troppo poche finestre (menu aperto prima di t=125); cattura troncata; log non scaricato; dischi fuori ordine; risposte mancanti o fuori parola; ogni risposta
 "no".
 

@@ -1,4 +1,4 @@
-R0579 - DOMANDE APERTE (2026-12-04; revisione 3: le tue risposte D1' e P sostituite)
+R0579 - DOMANDE APERTE (2026-12-04; revisione 4: il secondo giro del Gate 2 applicato; le tue risposte D1' e P restano)
 Non resta aperta nessuna domanda oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: la coda scritta una volta dalla riga dopo, le
 colonne nere dove il manuale spegne il segnale, un solo intervallo di copia, la scala a tre gradini, il tag "[R0579]", la larghezza e il passo concessi nella riga di
 avvio).
@@ -23,7 +23,9 @@ Cio' che ti verra' chiesto alla RATIFICA (i punti A5.8, in ordine, nel testo fin
      (la tua P a);
    5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C, letto nel suo sistema);
    6 la seduta: un avvio dell'immagine di serie USB, nessun avvio Pico;
-   7 il costo sul processore (0,82-0,93% di un campo, 165-187 us) e cosa succede se la regola L fallisce (un rischio reale; torna a te; i rimedi con quanto recuperano:
-     672 con la coda 8-21 us di costo residuo; 724 colonne 50-70 us; seconda copia 5-16 us; 752 colonne 21 us);
+   7 il costo sul processore (0,82-0,93% di un campo, 165-187 us) e cosa succede se la regola L fallisce (un rischio reale). Se il punto a 120 secondi e' come le misure di novembre (da -1,6 a -2,9 ms),
+     la regola L fallisce: il costo nuovo lo puo' spostare di 4,2-4,8 ms contro un limite di 5 ms. Un fallimento a 120 secondi non si puo' attribuire a questa release da una cattura sola (quel punto, a menu chiuso,
+     sull'immagine di base non e' mai stato letto): prima di scegliere un rimedio si propone UNA lettura dell'immagine di base (un secondo avvio, solo in quel caso, e lo decidi tu). Torna a te; i rimedi con quanto
+     recuperano: 672 con la coda (e' la tua opzione d: cambia la tua D1') 157-166 us, restano 8-21 us; 724 colonne 71-74 us; seconda copia 5-14 us; 752 colonne 21 us);
    8 l'immagine RP2040: la tua P a applicata: costruita ma non consegnata ne' avviata in R0579; ricostruita e avviata con la regola L a R0580 (consegna scritta in
-     specifiche VA-10.5).
+     specifiche VA-10.5 e in docs/gate2/handoff_to_r0580.txt); la costruzione per il Pico di R0579 resta conservata e provata sul PC; se R0580 e' ferma, la chiude la prossima release che consegna immagini.

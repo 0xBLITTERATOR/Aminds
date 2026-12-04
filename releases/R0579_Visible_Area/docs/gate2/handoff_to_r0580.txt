@@ -1,0 +1,42 @@
+R0579 "Visible Area" -> R0580: THE HANDOFF (Gate 2 round 2, m-6 and m-7; revision 4, 2026-12-04)
+=========================================================================================================
+
+Who reads this: R0580's Gate 1 (and its Gate 3 and sitting). Why it is a text of its own: R0580's Gate 0 was closed (aaaebb81) before his P answer, so the handoff lived only in R0579's
+specification (VA-10.5) and in ADR-0058 A5.6, which are applied to the register at R0579's Gate 3. At his ratification of A5 the coordinator copies this text into
+SIMD_PATHS_MILESTONE_STATE.md (R-PA-PICO-LAG and this handoff) and adds a dated note to R0580's Release Document pointing here. Until then R0579's revision 4 is the authority.
+Authority: his answer P "a: non adesso (Recommended)" (docs/gate2/risposte.md, 2026-12-04): no RP2040 image from R0579; kernel8-r0575-shipped stays the Pico image.
+
+1. WHAT R0580 MUST DO FOR THE RP2040 IMAGE (R-PA-PICO-LAG's closing)
+   a. REBUILD the RP2040 image from R0580's tree (it carries R0579's presentation change AND R0580's machine-side change together).
+   b. BOOT it at R0580's sitting with rule L: R0558's L1 c0 as a reader row, Spooky Town, at least 150 s, the 5-second windows through t = 125 s, menu closed, read by the same kind of reader as
+      R0579's (specs/visible_area.txt 7; tests/target/read_s1.py): banner r0580-p, and the I-P-* injected cases added there (R0579 has none: no Pico boot).
+   c. RUN check_cck_structure.sh on it and cite the verdict in the run sheet.
+   d. The Pico image's last rule-L reading is r0575's t = 10 +2 us (r0575_c2_f_spooky.log); it says nothing about the widened row. "The object is the same" is withdrawn (M2).
+
+2. THE MA-1 RULE APPLIES (attribution)
+   kernel8-r0575-shipped's t = 120 with the menu closed has NEVER been read (its menu first opened at field 2,348, about t = 47 s). A violated window ending after about t = 55 s is therefore
+   "FAIL RULE-L, NOT ATTRIBUTED"; before any remedy is chosen there is ONE base reading (kernel8-r0575-shipped, Spooky Town >= 150 s, menu closed, the same reader), proposed to him with the
+   failure, a second boot only in that case, never pre-approved.
+
+3. THE R0579-ONLY ARM (so a Pico failure can be split)
+   R0579 builds the RP2040 image P at its commit (tests/target/build_r0579_images.sh's arm P, name provisional kernel8-r0579-p), KEEPS the bytes, records size and sha256 in
+   tests/target/r0579_images.txt, and runs check_cck_structure.sh on it on the PC and records the verdict there (m-6a). A rule-L failure on R0580's Pico image is read against it: same
+   check_cck_structure.sh verdict as P => the code shape is R0579's; different => R0580's machine-side change reshaped it. The P build is NOT delivered and NOT booted in R0579.
+
+4. A CLOSING PATH THAT DOES NOT DEPEND ON R0580 ALONE (m-6c)
+   R-PA-PICO-LAG closes at R0580's sitting. If R0580 is held or abandoned (R0561 shows a release can be held), its trigger passes to the NEXT RELEASE THAT DELIVERS IMAGES: that release rebuilds
+   the RP2040 image, boots it with rule L as in 1b and runs check_cck_structure.sh. The register row says so (A5.6).
+
+5. READING ITEMS FOR R0580'S GATE 1 (m-7; R0579 did not edit R0580's records)
+   - The presented picture of R0579 (W-a, 784 columns): the TAIL is row v+1's periods 0..29 (columns 722..751); the PAD, periods 30..61 of row v+1's counter frame (columns 752..783 =
+     periods 938..969 of line v) is BLACK, by the manual's blanking (node004C, read in its own frame: blanking starts at colour clock $0F after the wrap). R0580's records that say
+     "R0579 presents periods 0..31" (research.txt:278, :303) and "columns up to 362 lores = periods 0..31" (dependency_and_options.txt:135) cite R0579's revision 1; they are stale.
+   - R0580's V-b boundary "colour clocks $00..$0E of row v+1 ... the boundary $0F from node004C" (research.txt:251-253) places node004C's $0F in the MODEL's counter (period 60); that is
+     the frame mixing B1 corrected. Relative to the picture the band ends at row v+1's period 30. It is invisible today (R0580 measured V-a and V-b differing only outside the presented
+     lines) but should not be inherited unexamined.
+   - R0580's playfield tail in row v+1's periods 0..21 (+22..23 with PF1H 1) lies inside the presented 0..29; its sprites at periods 34..59 fall in R0579's black pad (30..61): correct
+     (the manual blanks there), not a loss.
+   - docs/gate0/research.txt 11.2-11.3 (B1's frame lesson; U-PHASE, the model's Copper-to-picture phase against node004C's frame) and the contract R-PA-ROW-ORIGIN (a published row begins at
+     Agnus hpos 0, period u = beam at hpos u/4; am_denise.c:1599-1605) are the contract R0580 inherits (ADR-0058 A5.D2, A5.6).
+
+6. WHERE THIS IS WRITTEN ELSEWHERE: specs/visible_area.txt VA-10.5; docs/gate1/adr_0058_a5.txt A5.6 and A5.7; docs/gate1/sitting_plan.txt; docs/gate2/revision4_record.txt (m-6, m-7).

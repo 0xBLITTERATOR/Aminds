@@ -1,12 +1,12 @@
-ADR-0058 AMENDMENT A5 (R0579) - DRAFT, revision 3 (his D1' a and P a substituted, 2026-12-04)
+ADR-0058 AMENDMENT A5 (R0579) - DRAFT, revision 4 (Gate 2 round 2 applied, 2026-12-04; revision 3: his D1' a and P a substituted)
 The presented rectangle is widened to W-a, the AHRM's unblanked band centred on the standard window (his D1' a); the columns past the line come from the next row; the grant ladder gains a rung
 ==========================================================================================================================================================================
 
 STATUS: PROPOSED. It becomes RATIFIED only by Francesco's words (Manifest 6.3); Gate 3 does not start before them. This file is the text to be appended to
 docs/adr/0058-display-fidelity-mapping.md at Gate 3 (and its in-place notes applied, A5.7); it is not applied to the ADR now. Plain text: the conversion is mechanical at Gate 3.
-Model in force: Sonnet 5.5 (claude-sonnet-5-5), the revision-3 substitution session (revision 2 was Gate 2's, Opus 5.5; revision 1 Gate 1's, Sonnet 5.5). No fallback observed. .claude/settings.json carries no model pin.
-Date 2026-12-04. Release R0579 (releases/R0579_Visible_Area/). Specification: specs/visible_area.txt revision 3 (cited "SPEC VA-n.m"). What changed from revision 1, by
-finding: docs/gate2/revision2_record.txt; from revision 2 to 3 (his answers substituted): docs/gate2/revision3_record.txt.
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the revision-4 session (Gate 2 round 2 applied; revision 3 was the substitution session; revision 2 was Gate 2's, Opus 5.5; revision 1 Gate 1's, Sonnet 5.5). No fallback observed. .claude/settings.json carries no model pin.
+Date 2026-12-04. Release R0579 (releases/R0579_Visible_Area/). Specification: specs/visible_area.txt revision 4 (cited "SPEC VA-n.m"). What changed from revision 1, by
+finding: docs/gate2/revision2_record.txt; from revision 2 to 3 (his answers substituted): docs/gate2/revision3_record.txt; from revision 3 to 4 (Gate 2 round 2): docs/gate2/revision4_record.txt.
 
 MARKS (Manifest 7.2: no magic). Every statement is one of:
   [SOURCED]  read in place in the Authorized Technical Ground Truth (the AHRM at /home/francesco/ahrm_adcd21/txt, Manifest 4.3.1) and quoted, or computed from it or the model's constants.
@@ -122,10 +122,10 @@ A5.D4  D4 is amended: the cost, from the board's measured rates, and what a rule
   (the copy only). Memory: five buffers 8,028,160 B (six asked: 9,633,792); read only up to 6,881,280 B so far.
   - Rule L's accumulating windows are t = 10 and t = 120 on Spooky Town (a run of late fields adds up: lead = deadline - now). The one precedent, R0563, lost t = 10 by 37 ms and
     t = 120 by 7.7 ms for core 0 about 1.5 % slower per field. The shipped image is late in no field at t = 10 (+528, +584 us), and its t = 120 has never been read with the menu closed.
-    A rule-L failure on Spooky Town is a REAL POSSIBILITY on the widened row. Revision 1's "tens of microseconds against a 2.5-3.1 ms margin" was in the wrong
+    A rule-L failure on Spooky Town is a REAL POSSIBILITY on the widened row: if the t = 120 point is like the earlier readings (-1.6 to -2.9 ms, menu closed), rule L FAILS (this release can move it by 4.2-4.8 ms against the 5 ms limit). Revision 1's "tens of microseconds against a 2.5-3.1 ms margin" was in the wrong
     units and is withdrawn.
-  - A failure RETURNS TO HIM; the session does not tune the code. The remedies, by what they recover: (1) the MID rung with the tail (all but 8-21 us a field); (2) a narrower WIDE row
-    (W-a -> W-c, 50-70 us; a change of his D1', so also a return to him); (3) R2, a second copy range (5-16 us); (4) W-a -> W-b (21 us; likewise his D1'). R-CLEAN-CORE2 (parked, its own release) would recover more than this release adds.
+  - A failure RETURNS TO HIM; the session does not tune the code. A failure at t = 120 is NOT ATTRIBUTED (the base's t = 120, menu closed, was never read): ONE base reading, BEFORE any remedy is chosen after an unattributed failure (round 2 MA-1): the image WITHOUT R0579's change, in force when Gate 3 builds (kernel8-r0577-shipped, or R0578's shipped image if it integrated first, rule 4; no build is needed), on the same sitting conditions (Spooky Town >= 150 s, menu closed, the same reader's row 5). It is PROPOSED to him with the failure, never pre-approved, and costs ONE second boot, only in this failure case. Base passes at t = 120: the failure is R0579's cost and the remedies apply. Base fails: it is the base's own condition, no width remedy would be a repair, and the finding returns to him as that. NOT TAKEN (the coordinator's decision): extending R0578's sitting S5 to read the base in its Spooky Town leg; R0578's plan is ratified and its rule L verdict would then block R0578 on a pre-existing condition. The remedies, each with what it recovers: (1) the MID rung with the tail (recovers 157-166 us, 8-21 us remain; this IS his option d of D1', so also a change of his D1'); (2) a narrower WIDE row
+    (W-a -> W-c, 71-74 us: 105,796-110,711 cycles; a change of his D1', so also a return to him); (3) R2, a second copy range (5-14 us); (4) W-a -> W-b (21 us; likewise his D1'). R-CLEAN-CORE2 (parked, its own release) would recover more than this release adds.
   - The replicas rule stands: the two R-PO replicas present the same rectangle by the same helpers, proved by a byte-equality test of the three sinks over a full field (SPEC
     T-REPLICA); a replica presenting another rectangle yields a VOID reading.
   - The copy range: (R1, taken) one range (0, 908) over 257 lines, inside ADR-0072 A1's one-range contract; (R2, not taken, remedy 3) two ranges per row, [first, 908) and [0, tail)
@@ -252,7 +252,7 @@ He decides each at ratification (point 4):
 - R-WINDOW-COUPLING: fires (A5.D10).
 - R-ROW-ALIGN: does not fire.
 - NEW (his P a, decided): R-PA-PICO-LAG "for one release the RP2040 image (kernel8-r0575-shipped) presents A3's rectangle while the USB image presents A5's"; closes at R0580's
-  sitting, where the RP2040 image is rebuilt and booted with rule L on Spooky Town (HANDOFF, SPEC VA-10.5).
+  sitting, where the RP2040 image is rebuilt and booted with rule L on Spooky Town (HANDOFF, SPEC VA-10.5). Closing path that does not depend on R0580 alone (round 2 m-6c): if R0580 is held or abandoned, the trigger passes to the next release that delivers images. The R0579-only Pico build is KEPT (bytes, sha256 in r0579_images.txt; check_cck_structure.sh run on it on the PC) to split a Pico rule-L failure at R0580; the MA-1 rule applies to it (kernel8-r0575-shipped's t = 120, menu closed, is unread). The handoff is docs/gate2/handoff_to_r0580.txt and, at his ratification, SIMD_PATHS_MILESTONE_STATE.md and a dated note in R0580's Release Document (m-6b).
 - R0580's own rows are proposed by R0580's Gate 0/1; research.txt 11.3 (the Copper-to-picture phase) is handed to it as a reading item.
 
 
@@ -276,7 +276,7 @@ A5.7 ANNOTATIONS TO APPLY AT GATE 3 (each a dated in-place note, not a re-decisi
 | ADR-0086 A5 | A5.D9's text |
 | ADR-0086 D4.1 (the five ranges of a panel row) | "R0579 (A5): a panel row of the picture now has a sixth range, the tail from the next row (and the unwritten black past period 937); the panel never meets either" (m-5) |
 | ADR-0085 / the Oracle texts | none (the machine is untouched) |
-| SIMD_PATHS_MILESTONE_STATE.md register | A5.6 |
+| SIMD_PATHS_MILESTONE_STATE.md register | A5.6; and at his ratification (m-6b) R-PA-PICO-LAG with its closing path, the handoff (docs/gate2/handoff_to_r0580.txt) and the base-reading rule (MA-1), so that R0580's Gate 1 reads them; a dated note in R0580's Release Document (the coordinator) |
 | CLAUDE.md item 1 | at the freeze: the shipped image's name and sha256; the rollback order |
 
 
@@ -294,5 +294,5 @@ A5.8 WHAT HE RATIFIES (Manifest 6.3; silence is not consent; the line is "R0579 
 4. The register: R-PA-VERT kept open with its new trigger, or closed; R-PA-TUBE restated; C-PA2 and R-PA-ROW-ORIGIN new; R-PA-PICO-LAG new (his P a).
 5. The correction of D6.5 / A3.D7 in its corrected form (A5.D7).
 6. The sitting (SPEC 7; docs/gate1/sitting_plan.txt): one boot, the reading rule, the failure modes.
-7. The cost on core 0 and what follows a rule-L failure (A5.D4): a real possibility on every widened row; it returns to him; the remedies in the order of what they recover.
-8. The RP2040 image: his P a, applied: built, not delivered in R0579; rebuilt and booted with rule L at R0580 (the handoff, VA-10.5; R-PA-PICO-LAG).
+7. The cost on core 0 and what follows a rule-L failure (A5.D4): a real possibility on every widened row; if the t = 120 point is like the earlier readings, rule L fails; a failure at t = 120 cannot be attributed from one capture, so ONE base reading (a second boot, only then, his decision) precedes any remedy; it returns to him; the remedies with what each recovers: 672 with the tail (his option d) 157-166 us, 8-21 us remain; 724 columns 71-74 us; a second copy range 5-14 us; 752 columns 21 us.
+8. The RP2040 image: his P a, applied: built, not delivered in R0579; rebuilt and booted with rule L at R0580 (the handoff, VA-10.5; R-PA-PICO-LAG), with the R0579-only build kept and a closing path if R0580 is held.
