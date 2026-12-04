@@ -1,0 +1,30 @@
+--- build std 
+[FAIL] build std
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c: In function ‘expect_line’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:66:18: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_second’
+   66 |             if (f->geom_second != 0u) {
+      |                  ^~
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:67:41: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_second’
+   67 |                 cause_txt(b, sizeof b, f->geom_second, 672u, f->geom_mid_virt_h, f->geom_mid_nbuf);
+      |                                         ^~
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:67:65: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_mid_virt_h’; did you mean ‘geom_wide_virt_h’?
+   67 |                 cause_txt(b, sizeof b, f->geom_second, 672u, f->geom_mid_virt_h, f->geom_mid_nbuf);
+      |                                                                 ^~~~~~~~~~~~~~~
+      |                                                                 geom_wide_virt_h
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:67:85: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_mid_nbuf’; did you mean ‘geom_wide_nbuf’?
+--- build flip -DAM_CORES_FLIP -DAM_CORES_FLIP_CUT
+[FAIL] build flip
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c: In function ‘expect_line’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:66:18: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_second’
+   66 |             if (f->geom_second != 0u) {
+      |                  ^~
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:67:41: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_second’
+   67 |                 cause_txt(b, sizeof b, f->geom_second, 672u, f->geom_mid_virt_h, f->geom_mid_nbuf);
+      |                                         ^~
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:67:65: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_mid_virt_h’; did you mean ‘geom_wide_virt_h’?
+   67 |                 cause_txt(b, sizeof b, f->geom_second, 672u, f->geom_mid_virt_h, f->geom_mid_nbuf);
+      |                                                                 ^~~~~~~~~~~~~~~
+      |                                                                 geom_wide_virt_h
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_visible_area.c:67:85: error: ‘am_fb_rpi4_t’ {aka ‘const struct am_fb_rpi4’} has no member named ‘geom_mid_nbuf’; did you mean ‘geom_wide_nbuf’?
+run_visible_area_tests: FAIL
+run_visible_area_tests rc=1

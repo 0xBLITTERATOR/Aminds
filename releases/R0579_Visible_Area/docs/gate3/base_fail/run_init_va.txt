@@ -1,0 +1,24 @@
+--- build std 
+=== R0579 test_init_va: the real init against a fake firmware, three rungs (ADR-0058 A5.D5) ===
+  [FAIL] I12: non-flip, 784 granted: ONE request (784, 784, 1024), WIDE margin, the WIDE line with the grant
+         requests made: (672,672,1024)
+         line: [R0550] presented area: 672 x 512 (periods 242..913, lines 44..299; AHRM node006F: the standard window and 8 lores pixels each side; machine data to period 907, columns 666..671 black)
+  [PASS] I12: non-flip, 700 granted: one request, margin 16 from the GRANTED width
+  [PASS] I12: non-flip, the WIDE request refused: init returns 2 after ONE request (no ladder; m-9)
+test_init_va: FAILURES (3 checks)
+--- build flip -DAM_CORES_FLIP -DAM_CORES_FLIP_CUT
+[FAIL] build flip
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_init_va.c: In function ‘main’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_init_va.c:88:164: error: ‘am_fb_rpi4_t’ {aka ‘struct am_fb_rpi4’} has no member named ‘geom_second’
+   88 |         CHECK(rc == 0 && reqs_are(1, want) && fb.margin_periods == 72u && fb.width == 784u && fb.pitch == 3136u && fb.fc_nbuf == 5u && fb.geom_fallback == 0u && fb.geom_second == 0u
+      |                                                                                                                                                                    ^
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_init_va.c:17:42: note: in definition of macro ‘CHECK’
+   17 | #define CHECK(c, ...) do { checks++; if (c) { printf("  [PASS] "); } else { printf("  [FAIL] "); fails++; } printf(__VA_ARGS__); printf("\n"); } while (0)
+      |                                          ^
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_init_va.c:106:103: error: ‘am_fb_rpi4_t’ {aka ‘struct am_fb_rpi4’} has no member named ‘geom_second’
+  106 |         CHECK(rc == 0 && reqs_are(2, want) && fb.margin_periods == 16u && fb.geom_fallback == 1u && fb.geom_second == 0u && fb.fc_nbuf == 5u
+      |                                                                                                       ^
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_init_va.c:17:42: note: in definition of macro ‘CHECK’
+   17 | #define CHECK(c, ...) do { checks++; if (c) { printf("  [PASS] "); } else { printf("  [FAIL] "); fails++; } printf(__VA_ARGS__); printf("\n"); } while (0)
+run_init_va: FAIL
+run_init_va rc=1

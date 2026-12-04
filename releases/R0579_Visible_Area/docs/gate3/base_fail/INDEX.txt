@@ -1,0 +1,27 @@
+R0579 Gate 3 - THE RED RUNS (tests first, Manifest 5.1 and 5.5): R0579's host tests run against the BASE d8301e3e's driver, before any line of the
+implementation existed. Model in force: Opus 5.5. 2026-12-04.
+
+Method: an export of d8301e3e's src/ and include/ (git archive, outside every work tree); each runner was pointed at it with R0579_SRC / R0579_INC
+(tests/host/common.sh) or, for the spelling check, DWS_ROOT; the runner and the test files are R0579's. Each file below is the runner's whole output
+and its exit code.
+
+| file | test | on the base | why |
+|---|---|---|---|
+| run_visible_area_tests.txt | T-GEOM .. T-BOOT | FAIL (build) | the A5 helpers and constants do not exist (am_fb_rpi4_head_cols, AM_FB_RPI4_TAIL_PERIODS, ...) |
+| run_init_va.txt | T-INIT I1-I13 | FAIL (I12 in the non-flip build; the flip build does not compile) | the base requests 672 and has no WIDE rung (I12); the flip build names fields the base lacks |
+| run_va_panel.txt | T-PANEL | FAIL (15 lines) | at the WIDE rung's struct (margin 72) the base's panel sits at px0 = 16 and the buffer is not the A5 oracle |
+| run_replica_va.txt | T-REPLICA | FAIL (extraction) | efficient_on_line names no am_fb_rpi4_head_cols( (the base's single-range form) |
+| run_hash_va.txt | T-HASH | PASS | EXPECTED: T-HASH is the regression property "the hash is taken before the composition"; the base has it too. It is a guard, not a RED test. |
+| run_det.txt | T-DET | FAIL (build) | am_fb_rpi4_copy_lines does not exist on the base |
+| run_copy_va.txt | T-COPY | FAIL (3 titles) | the range cases pass (the log's own rule is unchanged), but on the base sink line 300 is never read: (44, 256, ...) gives the same chain as (44, 257, ...), i.e. the base has no tail |
+| run_grammar_va.txt | T-GRAM | FAIL (build) | the struct has no geom_mid_virt_h / geom_mid_nbuf (geom_lines_va.c) |
+| check_visible_area.txt | P1-P15 | FAIL (12 lines) | the structure A5 names is absent |
+| check_display_window_spelling.txt | the amended spelling check (1b)-(4b) | FAIL (20 lines) | the A5 names are not defined; PRES_BORDER_LORES still defined; the sinks name no head/tail helpers |
+
+Not run on the base, and why:
+- mutate_visible_area.sh: mutants of the implementation; M0 is the implementation itself.
+- the sitting's readers (tests/target/read_s1.py, read_s1b.py, inject_s1.py, mutate_read_s1.sh): they read captures, not the driver; they did not
+  exist before Gate 3, so "before" is their absence. The injected set was written with the readers and run on them; every case's expected verdict was
+  written from spec 7.5 before the readers' first run (one test-authoring bug found at that first run: the grammar table's expected forms for WIDE-PADDED
+  and WIDE-N4 said their tags, not "WIDE"; fixed in inject_s1.py, recorded in gate3_implementation_notes.txt).
+- R0550's amended tests: amendments of a frozen release's assertions (spec 4), run on the implementation.

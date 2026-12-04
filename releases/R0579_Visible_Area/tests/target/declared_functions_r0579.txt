@@ -1,0 +1,21 @@
+# R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/visible_area.txt VA-10.3): the functions whose object code
+# (objdump -dr, addresses normalised, R0550's method) may differ between the base and the commit. Model in force: Opus 5.5. object<TAB>function; a trailing '*'
+# is a prefix (gp_*: the boot line's pieces; fb_on_line_panel*: the panel twins that inline the helpers). Written from the specification's list BEFORE the run;
+# one function outside it stops Gate 3 (VA-10.3). "The Kickstart block's function" is kernel_main (the copy call guest_set_present_window and the boot line
+# are in it); fc_start (the caller of am_fb_rpi4_fc_start) is listed because the specification allows it "only if a helper is inlined" - the run says whether it moved.
+# fb_on_line_c0p is fb_on_line's probe twin (the C0P_DRAW bracket around the same body, inlined): read as "fb_on_line ... and its twins" (recorded in
+# gate3_implementation_notes.txt). R0550's put_dec32 is NOT listed: the specification does not name it.
+am_fb_rpi4.o	fb_on_line
+am_fb_rpi4.o	fb_on_line_c0p
+am_fb_rpi4.o	am_fb_rpi4_init
+am_fb_rpi4.o	put_config_tags
+am_fb_rpi4.o	am_fb_rpi4_request_next
+am_fb_rpi4.o	am_fb_rpi4_margin_for_width
+am_fb_rpi4.o	am_fb_rpi4_req_width
+am_fb_rpi4.o	am_fb_rpi4_geom_print
+am_fb_rpi4.o	gp_*
+am_fb_rpi4.o	fb_on_line_panel*
+main.o	efficient_on_line
+main.o	lut_on_line
+main.o	kernel_main
+main.o	fc_start

@@ -1,0 +1,24 @@
+# tests/check_display_window_spelling.sh as amended by R0579 (rows (1b)-(4b)), run with DWS_ROOT = an export of the base d8301e3e's src/ and include/
+# (R0579 Gate 3, 2026-12-04; the RED run: the amended check fails on the unchanged tree). Exit code at the end.
+=== Checking the PAL display window has ONE spelling (R0461, ADR-0058 D6.8) ===
+  [FAIL] (1b) AM_FB_RPI4_HB_SCREEN_CCK is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_HB_END_CCK is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_HB_START_CCK is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_LINE_PERIODS is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_BLANK_END_PERIOD is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_BLANK_START_PERIOD is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_MID_BORDER_LORES is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_MID_MARGIN_PERIODS is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_MID_FIRST_PERIOD is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_MID_PERIODS is defined 0 time(s) [] - it belongs once, in src/hal/rpi4/am_fb_rpi4.h
+  [FAIL] (1b) AM_FB_RPI4_PRES_BORDER_LORES is retired by A5 but defined in [src/hal/rpi4/am_fb_rpi4.h]
+  [FAIL] (2b) the band's block in src/hal/rpi4/am_fb_rpi4.h carries no node004C citation (Manifest 6.4)
+  [FAIL] (2b) the MID rung's block in src/hal/rpi4/am_fb_rpi4.h carries no node006F citation (Manifest 6.4)
+  [FAIL] (4b) fb_on_line (src/hal/rpi4/am_fb_rpi4.c) does not name am_fb_rpi4_head_cols
+  [FAIL] (4b) fb_on_line (src/hal/rpi4/am_fb_rpi4.c) does not name am_fb_rpi4_tail_cols
+  [FAIL] (4b) efficient_on_line (src/hal/rpi4/main.c) does not name am_fb_rpi4_head_cols
+  [FAIL] (4b) efficient_on_line (src/hal/rpi4/main.c) does not name am_fb_rpi4_tail_cols
+  [FAIL] (4b) lut_on_line (src/hal/rpi4/main.c) does not name am_fb_rpi4_head_cols
+  [FAIL] (4b) lut_on_line (src/hal/rpi4/main.c) does not name am_fb_rpi4_tail_cols
+  [FAIL] (4b) main.c's guest_set_present_window call does not name am_fb_rpi4_copy_lines
+check_display_window_spelling rc=1

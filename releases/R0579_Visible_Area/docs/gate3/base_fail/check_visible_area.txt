@@ -1,0 +1,17 @@
+  [FAIL] P1: the 16 constants are #defined once each in src/hal/rpi4/am_fb_rpi4.h, the block cites node004C and node006F, PRES_BORDER_LORES is used nowhere, pres_cols is the table form ({'AM_FB_RPI4_HB_SCREEN_CCK': None, 'AM_FB_RPI4_HB_END_CCK': None, 'AM_FB_RPI4_HB_START_CCK': None, 'AM_FB_RPI4_LINE_PERIODS': None, 'AM_FB_RPI4_BLANK_END_PERIOD': None, 'AM_FB_RPI4_BLANK_START_PERIOD': None, 'AM_FB_RPI4_MID_BORDER_LORES': None, 'AM_FB_RPI4_MID_MARGIN_PERIODS': None, 'AM_FB_RPI4_MID_FIRST_PERIOD': None, 'AM_FB_RPI4_MID_PERIODS': None, 'AM_FB_RPI4_REQ_WIDTH_MID': None}; border 3; table False)
+  [PASS] P2: no bare literal 186 938 908 784 722 969 242 672 666 670 914 913 in src/hal/rpi4 outside the definitions and the R0579-PIN asserts (none)
+  [FAIL] P3: fb_on_line, efficient_on_line, lut_on_line name pres_first, head_cols, tail_cols and not pad_cols (['fb_on_line lacks am_fb_rpi4_head_cols(', 'fb_on_line lacks am_fb_rpi4_tail_cols(', 'efficient_on_line lacks am_fb_rpi4_head_cols(', 'efficient_on_line lacks am_fb_rpi4_tail_cols(', 'lut_on_line lacks am_fb_rpi4_head_cols(', 'lut_on_line lacks am_fb_rpi4_tail_cols('])
+  [FAIL] P4: the copy call names am_fb_rpi4_copy_lines, _first and _periods
+  [FAIL] P5: the boot line literals exist once each in am_fb_rpi4.c; main.c holds none and calls am_fb_rpi4_geom_print once; no [R0550] line in src (['[R0579] presented area: ', "; the AHRM's unblanked band (node004C), the standard window centred; machine data to period ", ", then the next row's periods ", ' black: horizontal blanking, AHRM node004C); ', '; the previous rectangle, ADR-0058 A3): ', 'granted width=', ', pitch=', ' request; pitch=', ' request was refused', ' requested again; ']; R0550 1)
+  [PASS] P6: margin_periods is read only in am_fb_rpi4_margin and written only in am_fb_rpi4_init: other files 0, header 3, driver 2
+  [PASS] P7: the margin is assigned from am_fb_rpi4_margin_for_width(fb->width) exactly once (['uint32_t granted_w', 'fb->width'])
+  [FAIL] P8: the UNDERGRANT jump follows fc_nbuf, precedes the boot clear; geom_wide_virt_h and geom_mid_virt_h are assigned before it (gotos 2)
+  [FAIL] P9: g_req_rung = 2 and g_fc_virt_req = WIDE_ROWS are assigned at the top of init, before fc_request:
+  [FAIL] P10: every assignment of geom_fallback and geom_second outside the top clear is guarded by == 0u ({'geom_fallback': 2, 'geom_second': 0})
+  [FAIL] P11: the zero-readback default for fb->width is am_fb_rpi4_req_width(g_req_rung), not a constant
+  [PASS] P12: fb_on_line's first statement after its declarations is the hash tap (#ifdef AM_CORES_FRAME_HASH ... bh_frame_row), before every return
+  [FAIL] P13: fb_on_line indexes colour[x + first] twice and colour[x] twice, nothing else (['x + first', 'x + first'])
+  [FAIL] P14: every store loop of the three sinks is bounded by n, head, nu or nt (nt from tail), the tail written from column head: nothing at or past head + tail (["fb_on_line bounds ['n', 'cols', 'n', 'cols']", 'fb_on_line nt not from tail', 'fb_on_line tail row not at column head', "efficient_on_line bounds ['n', 'cols']", 'efficient_on_line nt not from tail', 'efficient_on_line tail row not at column head', "lut_on_line bounds ['n', 'cols']", 'lut_on_line nt not from tail', 'lut_on_line tail row not at column head'])
+  [FAIL] P15: geom_print's grant numbers come from fb-> fields: gp_grant / gp_narrow print []; in force fc_virt_h / fc_nbuf; the causes' digits geom_*_virt_h / _nbuf (0 calls)
+check_visible_area: FAIL
+check_visible_area rc=1

@@ -1,0 +1,14 @@
+=== R0579 test_hash_va: the frame hash is taken before the rectangle's steps (ADR-0058 A5, VA-2.4) ===
+         margin 72: [e71d40069bf2dd53 312]
+         margin 16: [e71d40069bf2dd53 312]
+         margin  0: [e71d40069bf2dd53 312]
+  [PASS] T-HASH: the same 312 rows give the same bh_frame_row fold (hash and row count) at margins 72, 16 and 0
+         without w=300: [936f9f7b1d11e016 311]
+         without w=0..43: [b8357089686b1d67 268]
+  [PASS] T-HASH: w = 300 still folds (leaving it out changes the fold)
+  [PASS] T-HASH: w = 0..43 still fold (leaving them out changes the fold)
+         not ready: [e71d40069bf2dd53 312]
+  [PASS] T-HASH: a driver not ready folds the same rows (the tap precedes the ready test)
+test_hash_va: every case as declared
+run_hash_va: PASS
+run_hash_va rc=0
