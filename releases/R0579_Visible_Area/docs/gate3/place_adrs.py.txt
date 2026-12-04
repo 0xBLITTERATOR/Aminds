@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+# place_adrs.py - R0579 Gate 3 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; A5.7). Model in force: Opus 5.5.
+# Recorded as .py.txt (R0577's place_adrs.py.txt precedent); run ONCE from the repository root: python3 -I place_adrs.py.txt
+# INSERTIONS ONLY: every edit inserts text at a point fixed by an anchor that must occur exactly once; no character of the existing text is removed or changed.
+#   (1) ADR-0058: the Status line and the Amends header (A5's entries); in-place notes at D1, D3, D4, D6.2, D6.5, D6.6, D7 (placement), Alternative (D),
+#       A3.D7 and A3.D11; the amendment's text appended at the end, converted mechanically from releases/R0579_Visible_Area/docs/gate1/adr_0058_a5.txt
+#       revision 4 (its "=====" separator lines dropped, its section titles made "###" headings, its STATUS paragraph replaced by the ratified status).
+#   (2) ADR-0044 D5; ADR-0052 D2, A1.1, A1.2, A1.6; ADR-0072 A1.D3 (A5.D8's text); ADR-0081 D8.3 (noted, unchanged); ADR-0084 A-3, D3.8's table (a row
+#       inserted ahead of R0550's two), D4.1, D6.4; ADR-0086 A5 (A5.D9's text) and A1's "D4.1's five ranges" (the sixth range).
+import os, sys
+R = 'RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)")'
+RS = 'RATIFIED 2026-12-04'
+def ins_after(path, anchor, text, after_line=False, after_close=False):
+    """insert `text` right after `anchor` (default), after the end of the anchor's line (after_line), or after the first ']*' following it (after_close)"""
+    t = open(path, encoding='utf-8').read()
+    n = t.count(anchor)
+    if n != 1:
+        sys.exit('%s: anchor found %d times: %r' % (path, n, anchor[:80]))
+    i = t.index(anchor) + len(anchor)
+    if after_close:
+        j = t.find(']*', t.index(anchor))
+        if j < 0: sys.exit('%s: no ]* after %r' % (path, anchor[:60]))
+        i = j + 2
+    if after_line:
+        j = t.find('\n', i)
+        i = len(t) if j < 0 else j
+    open(path, 'w', encoding='utf-8').write(t[:i] + text + t[i:])
+
+A58 = 'docs/adr/0058-display-fidelity-mapping.md'
+ins_after(A58, 'R-SCALEK-UNSRC); D6.6 and A3.D8 carry inline notes; the amendment is at the end of this document.',
+  '\n  **Amendment A5 (R0579) ' + R + '**, with his answers D1\' "a: zona del manuale, centrata (Recommended)", D2 "a: restano 256 (Recommended)" and P "a: non adesso (Recommended)"'
+  ' - the presented rectangle is W-a, periods 186..969 (784 x 512, lores 93..485): the AHRM\'s unblanked band (node004C, read in its own frame) centred on the standard window;'
+  ' the columns past period 907 are the NEXT machine row\'s periods 0..29, those at or past period 938 black (the manual\'s blanking); the grant ladder is 784 -> 672 -> 640 -> 640 x 1,024;'
+  ' 256 lines unchanged. Placed 2026-12-04 at R0579\'s Gate 3, IMPLEMENTED on the host, NOT frozen; the amendment is at the end of this document.')
+ins_after(A58, '    sentence at `0084-flip-core.md:344`, D16).',
+  '\n  - **A5 (R0579), ' + RS + ' ("a: ratifico (Recommended)"):** D1 (his D1\'), D3 (the rule), D4, D6.1 (by reference), D6.2, D6.5, D6.6, D6.8, D7,'
+  ' Alternative (D), Consequences and Future implications; A3.D3, A3.D4, A3.D5, A3.D6, A3.D7; and, by A5.7, annotations in ADR-0044 D5, ADR-0052'
+  ' D2/A1.1/A1.2/A1.6, ADR-0072 A1.D3, ADR-0081 D8.3 (noted, unchanged), ADR-0084 (A-3, D3.8\'s table, D4.1, D6.4) and ADR-0086 (A5, A1\'s five ranges).')
+N5 = ' *[Amendment A5 (R0579), ' + RS + ': '
+ins_after(A58, '(A3.D3, C-PC1). The text below is kept as history.]*',
+  N5 + 'replaced by A5.D1: the presented rectangle is periods 186..969 (lores 93..485, 784 columns) and lines 44..299; A3\'s text and the text below are kept as history.]*')
+ins_after(A58, 'heading and rule amended (A3.D3): the framebuffer is **672 × 512**', N5 + 'replaced by A5.D2: a presented row is composed from two machine rows - column c is the'
+  ' period u = first + c, of row v if u < 908, of row v+1 (its period u - 908) if 908 <= u < 938, never written (black) if u >= 938; the framebuffer is 784 x 512 on the WIDE rung;'
+  ' the old text kept as history.]*', after_close=True)
+ins_after(A58, 'table recomputed at 672 × 512 in A3.D4', N5 + 'replaced by A5.D4: the cost from the board\'s measured rates (W-a adds 247,702-280,309 cycles a field on core 0),'
+  ' what a rule-L failure does (it returns to him; one base reading before any remedy after an unattributed failure), the copy range (0, 908) over 257 lines.]*', after_close=True)
+ins_after(A58, '2. **Residual — no border, and overscan is clipped.** *[Amendment A3 (R0550), RATIFIED 2026-11-02: horizontal: closed at R0550\'s freeze', N5 + 'replaced by A5.D6: horizontal: closed at R0579\'s freeze for every window the'
+  ' acceptance set opens that lies within the WIDE rectangle, provided the sitting reads it; the trigger stays; vertical: R-PA-VERT (A5.6).]*', after_close=True)
+ins_after(A58, 'the sentence "Nothing in D1–D3 depends on any of it ... what it lacks." is replaced by A3.D7', N5 + 'corrected by A5.D7: the sentence "the horizontal position of'
+  ' blanking in beam coordinates is in no primary source" is struck - AHRM node004C places horizontal blanking in colour clocks $0F..$35 of the line, after the counter\'s wrap,'
+  ' and the standard screen at $48, so the unblanked picture line is lores 93..469 relative to the picture (periods 186..937), to about one colour clock; what stays unsourced is'
+  ' whether a PAL A500 face or a given monitor showed that strip (R-PA-TUBE). The old text kept as history.]*', after_close=True)
+ins_after(A58, '[Amendment A4 (R0554), RATIFIED 2026-11-08: history twice over', ' *[R0579 (A5), ' + RS + ': 784 x 512 becomes about 1,654 x 1,080; the scaler, the kernel and the'
+  ' unevenness are A4.D3\'s.]*', after_close=True)
+ins_after(A58, 'the rectangle\'s placement: columns 0..665 are periods 242..907', ' *[R0579 (A5), ' + RS + ': columns are periods 186..907 of the row, then periods 0..29 of the NEXT'
+  ' row, then black past period 937.]*', after_close=True)
+ins_after(A58, '- **(D) Present the AHRM\'s unblanked raster, 368 × 283 lores.** Rejected:', ' *[R0579 (A5), ' + RS + ': the third reason is answered, A5.D2; the first reason\'s'
+  ' position is now sourced (node004C, in its own frame).]*')
+ins_after(A58, '**A3.D7 — D6.5 is rewritten: the area\'s number and centring are sourced; that it is what a PAL tube showed is not; blanking\'s position stays unsourced.**',
+  ' *[R0579 (A5), ' + RS + ': replaced by A5.D7 (blanking\'s position is sourced: node004C read in its own frame); the old text kept as history.]*', after_line=True)
+ins_after(A58, '**A3.D11 — D7 is amended: what Gate 3 and the board verify.**', ' *[R0579 (A5), ' + RS + ': columns are periods 186..907 of the row, then periods 0..29 of the'
+  ' NEXT row, then black past period 937; the boot line is "[R0579] presented area: ..." with the granted width and pitch (A5.D5).]*', after_line=True)
+
+# the amendment's text, appended
+src = open('releases/R0579_Visible_Area/docs/gate1/adr_0058_a5.txt', encoding='utf-8').read().split('\n')
+start = next(i for i, l in enumerate(src) if l.startswith('Model in force:'))
+body = []
+for l in src[start:]:
+    if l.startswith('=====') and set(l.strip()) == {'='}: continue
+    if l[:3] == 'A5.' and l[3:4].isdigit() and l[4:5] == ' ' and l[5:].upper() == l[5:]:
+        body.append('### ' + l[:4] + ' —' + l[4:]); continue
+    body.append(l)
+while body and body[-1] == '': body.pop()
+head = ['', '', '## Amendment A5 (R0579) — The presented rectangle is widened to W-a, the AHRM\'s unblanked band centred on the standard window; the columns past the line come from the next row; the grant ladder gains a rung',
+        '',
+        '**Status: ' + R + ', revision 4.** His words, verbatim: *"a: ratifico (Recommended)"* (on `releases/R0579_Visible_Area/docs/gate2/domanda_ratifica.md`; recorded in'
+        ' `releases/R0579_Visible_Area/docs/gate2/risposte.md`), which ratified this text, `specs/visible_area.txt` revision 4 and the eight points of `docs/gate1/open_questions.txt`;'
+        ' point 4: R-PA-VERT stays open. Placed 2026-12-04 at R0579\'s Gate 3 from `releases/R0579_Visible_Area/docs/gate1/adr_0058_a5.txt` (revision 4), converted mechanically'
+        ' (its separator lines dropped, its section titles made headings, its PROPOSED status replaced by this one); IMPLEMENTED on the host at Gate 3; NOT frozen.', '']
+t = open(A58, encoding='utf-8').read()
+if '## Amendment A5 (R0579)' in t: sys.exit('A5 already placed')
+open(A58, 'w', encoding='utf-8').write(t.rstrip('\n') + '\n' + '\n'.join(head + body) + '\n')
+
+N = ' *[R0579 (ADR-0058 A5), ' + RS + ' ("a: ratifico (Recommended)"): '
+ins_after('docs/adr/0044-hal-display-sink.md', '- **Geometry:** *[R0550 (ADR-0058 A3), RATIFIED 2026-11-02', N + 'the sink\'s rectangle is periods 186..969 x lines 44..299; the'
+  ' arrival of row w now also writes into the rows of line w-1 (the tail): a sink write keyed on one line lands in another\'s rows.]*', after_close=True)
+A52 = 'docs/adr/0052-real-time-governor.md'
+ins_after(A52, '*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B; the init clear', N + 'the width is 784;'
+  ' the per-field clean 1,605,632 B (784 x 512 x 4); the init clear covers all granted buffers and is what keeps the columns past period 937 black.]*', after_close=True)
+ins_after(A52, '*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B (ADR-0058 A3.D4).]*',
+  N + 'the width is 784; per-field clean 1,605,632 B (ADR-0058 A5.D4).]*')
+ins_after(A52, '*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the init clear covers all granted buffers at 672 × 512.]*',
+  N + 'the init clear covers all granted buffers at 784 x 512 and is what keeps the columns past period 937 black (ADR-0058 A5.D3).]*')
+ins_after(A52, '*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the tear residual\'s extent in rows is unchanged (ADR-0058 A3.D9).]*',
+  N + 'the tear residual\'s extent in rows is unchanged (lines 44..299; the tail of line 299 is written by row 300 into the same buffer, ADR-0058 A5.D2).]*')
+ins_after('docs/adr/0072-presentation-detached.md', 'The four standard constants are now reached through `am_fb_rpi4_copy_first` and `am_fb_rpi4_copy_periods`. No machine change.]*',
+  N + 'A5.D8: "The declared range is (lines 44..300, periods 0..907) on the WIDE and MID rungs (257 lines: the sink reads periods [first, 908) of rows 44..299 and [0, tail) of'
+  ' rows 45..300) and (44..299, 258..897) on the standard rung." One contiguous range per row, inside the contract (first + periods <= 912); the lines through'
+  ' `am_fb_rpi4_copy_lines`. No machine change.]*')
+ins_after('docs/adr/0081-denise-replay-on-core-1-board-instruments.md', '3. **The hash image declares no presentation window**', N + 'noted, unchanged: the H and W'
+  ' images declare no window, and the hash is still `fb_on_line`\'s first statement, before any crop.]*')
+A84 = 'docs/adr/0084-flip-core.md'
+ins_after(A84, '## Annotation A-3 (2026-11-02): the geometry of R0550, and two rows inserted into D3.8\'s table\n\n**[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»").]**',
+  '\n\n**[R0579 (ADR-0058 A5), ' + RS + ' ("a: ratifico (Recommended)").]** The request is 784 x 512 with 3,072 rows (9,633,792 bytes asked; five buffers 8,028,160 B);'
+  ' D3.8\'s table gains A5.D5\'s first row (inserted below, ahead of R0550\'s two, whose "672 x 512 request" is now the second request); at most four requests a boot;'
+  ' N = min(5, granted rows / 512) unchanged.', after_line=True)
+ins_after(A84, '| case | when | behaviour (the same in the shipped image) |\n|---|---|---|',
+  '\n| *[R0579 (ADR-0058 A5), ' + RS + ' ("a: ratifico (Recommended)"): inserted row 0, ADR-0058 A5.D5]* the 784 x 512 request is refused in both mailbox shapes, or granted'
+  ' below five buffers (`virt_h / 512 < 5`, a readback of 0 included) | `am_fb_rpi4_init` | **672 x 512 with 3,072 rows** (A3\'s rectangle, the MID rung); the first cause is kept'
+  ' in `geom_fallback` and never overwritten; the second, if the 672 request falls too, in `geom_second` |')
+ins_after(A84, '1. **The buffer count is the largest count the firmware grants in {5, 6}** (no model, no budget, no discretion). Both images request **6 x 512 = 3,072 rows** (7,864,320 bytes [computed]; *[R0550',
+  N + 'the request is 784 x 512 with 3,072 rows, 9,633,792 bytes asked; N = min(5, granted rows / 512) unchanged.]*', after_close=True)
+ins_after(A84, '4. **`mix`.** Every drawn window row increments `rows_after_marker[D]`;', N + 'the arrival with vpos 300 now writes into D (line 299\'s tail) and is counted when'
+  ' the rung has a tail.]*', after_line=True)
+A86 = 'docs/adr/0086-disk-menu.md'
+ins_after(A86, 'first and last. Both fit; no ladder, no second geometry.', '\n\n> **[Annotated by ADR-0058 A5 (R0579), ' + R + '; placed 2026-12-04 at R0579\'s Gate 3;'
+  ' IMPLEMENTED on the host, NOT frozen.]** (A5.D9) The panel keeps its numbers (640 x 272, TOP 120, 78 columns) and its rule, centred in the presented width:'
+  ' px0 = (cols - 640) / 2 = 72 (WIDE, 784), 16 (MID, 672), 0 (STD, 640). On every rung it covers exactly the standard window\'s columns. It never meets the tail or the'
+  ' black columns (asserted in `am_fb_rpi4.h`: px0 + 640 <= the head\'s columns on each rung).', after_line=True)
+ins_after(A86, '- **The result is pixel-identical to D4.1\'s five ranges.**', N + 'a panel row of the picture now has a sixth range, the tail from the next row (and the'
+  ' unwritten black past period 937); the panel never meets either.]*')
+print('place_adrs: every insertion applied')

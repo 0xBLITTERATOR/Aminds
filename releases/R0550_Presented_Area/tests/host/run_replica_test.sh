@@ -5,6 +5,10 @@
 # is exactly `}` at column 0 and has exactly one column-0 `}` line, (ii) has balanced braces with comments stripped, (iii) is longer than 30 lines,
 # (iv) names am_fb_rpi4_pres_first( and am_fb_rpi4_pres_cols(; fill_rpo_lut has one column-0 `}` and g_rpo_lut is one line. Then builds
 # test_replicas.c against the real driver (scratch copy) and runs it. R0550_MAIN names another main.c (the mutants).
+# R0579: A5 replaced this rule (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; R0579 specs/visible_area.txt 4,
+# VA-2.8): a replica composes the row from its head and its tail, so (iv) now requires am_fb_rpi4_pres_first(, am_fb_rpi4_head_cols( and
+# am_fb_rpi4_tail_cols( (the helpers the shipped sink reads; pres_cols is the rectangle's width, which no sink needs: the head and the tail bound
+# every store). An older release's assertion amended in place because a ratified rule changed.
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 MAIN="${R0550_MAIN:-${SRC}/main.c}"
@@ -24,7 +28,8 @@ for fn in fill_rpo_lut efficient_on_line lut_on_line; do
     [ "${nopen}" = "${nclose}" ] && [ "${nopen}" -gt 0 ] || fail "${fn}: braces unbalanced (${nopen} open, ${nclose} close)"
     if [ "${fn}" != fill_rpo_lut ]; then
         [ "$(printf '%s\n' "${t}" | wc -l)" -gt 30 ] || fail "${fn}: shorter than 31 lines"
-        printf '%s\n' "${t}" | grep -q 'am_fb_rpi4_pres_first(' && printf '%s\n' "${t}" | grep -q 'am_fb_rpi4_pres_cols(' || fail "${fn}: does not name am_fb_rpi4_pres_first( and am_fb_rpi4_pres_cols("
+        printf '%s\n' "${t}" | grep -q 'am_fb_rpi4_pres_first(' && printf '%s\n' "${t}" | grep -q 'am_fb_rpi4_head_cols(' && printf '%s\n' "${t}" | grep -q 'am_fb_rpi4_tail_cols(' \
+            || fail "${fn}: does not name am_fb_rpi4_pres_first(, am_fb_rpi4_head_cols( and am_fb_rpi4_tail_cols( (R0579: A5 replaced this rule)"
     fi
     printf '%s\n' "${t}" >> "${INC}"
 done

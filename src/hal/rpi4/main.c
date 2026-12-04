@@ -448,7 +448,10 @@ static void audio_run_end_cb(void *ctx)
  * split the framebuffer cost into the per-line hook+accessor vs the actual
  * per-window copy (R0461: 640 periods x 2 rows, not 912 x 1 - R0550: the
  * presented rectangle is 672 periods wide since ADR-0058 A3, 640 on the
- * fallback; both replicas below present it by the shipped sink's helpers; the R-PO
+ * fallback - R0579, ADR-0058 A5: 784 columns, periods 186..907 of the row,
+ * then the NEXT row's periods 0..29 (the tail), then 32 columns no sink
+ * writes; 672 (tail 6) and 640 are the ladder's fall-backs -; both replicas
+ * below present it by the shipped sink's helpers; the R-PO
  * stage runs its guests with LACE clear, so the shipped sink's woven path
  * of R0488 is never taken here and the progressive figure stands). */
 static void nullfill_on_line(void *ctx, const am_display_line_t *line)
@@ -486,7 +489,8 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
     uint32_t win_row;
     uint32_t top;
     uint32_t first;
-    uint32_t cols;
+    uint32_t head;
+    uint32_t tail;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
@@ -502,6 +506,38 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
         return;
     }
     win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    first = am_fb_rpi4_pres_first(fb);   /* R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; spec VA-8.1): the same rectangle as fb_on_line, by the same helpers - the head, the tail from the next row, the pad untouched */
+    head = am_fb_rpi4_head_cols(fb);
+    tail = am_fb_rpi4_tail_cols(fb);
+    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {
+        return;
+    }
+    if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {
+        /* the tail: row w writes line w-1's columns [head, head + tail), its own periods 0..tail-1 (black past units), below the granted width */
+        uint32_t nt = tail;
+        uint32_t nu;
+
+        row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row - 1u) * 2u) * fb->pitch) + head;
+        row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
+        if (head + nt > fb->width) {
+            nt = (fb->width > head) ? fb->width - head : 0u;
+        }
+        nu = (line->units < nt) ? line->units : nt;
+        for (x = 0u; x < nu; x++) {
+            uint32_t c = (uint32_t)line->colour[x];
+            uint32_t r = (c >> 8) & 0xFu;
+            uint32_t g = (c >> 4) & 0xFu;
+            uint32_t b = c & 0xFu;
+            uint32_t v = (r | (r << 4)) | ((g | (g << 4)) << 8)
+                       | ((b | (b << 4)) << 16);
+            row[x] = v;
+            row2[x] = v;
+        }
+        for (; x < nt; x++) {
+            row[x] = 0u;
+            row2[x] = 0u;
+        }
+    }
     if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
         return;
     }
@@ -509,14 +545,12 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
     if (top + 1u >= fb->height) {
         return;
     }
-    first = am_fb_rpi4_pres_first(fb);   /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the same rectangle as fb_on_line, by the same helpers */
-    cols = am_fb_rpi4_pres_cols(fb);
     n = 0u;
     if (line->units > first) {
         n = line->units - first;
     }
-    if (n > cols) {
-        n = cols;
+    if (n > head) {
+        n = head;
     }
     if (n > fb->width) {
         n = fb->width;
@@ -535,7 +569,7 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
         row[x] = v;
         row2[x] = v;
     }
-    for (; x < cols && x < fb->width; x++) {
+    for (; x < head && x < fb->width; x++) {
         row[x] = 0u;
         row2[x] = 0u;
     }
@@ -573,7 +607,8 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
     uint32_t win_row;
     uint32_t top;
     uint32_t first;
-    uint32_t cols;
+    uint32_t head;
+    uint32_t tail;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
@@ -589,6 +624,33 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
         return;
     }
     win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    first = am_fb_rpi4_pres_first(fb);   /* R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; spec VA-8.1): the same rectangle as fb_on_line, by the same helpers - the head, the tail from the next row, the pad untouched */
+    head = am_fb_rpi4_head_cols(fb);
+    tail = am_fb_rpi4_tail_cols(fb);
+    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {
+        return;
+    }
+    if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {
+        /* the tail: row w writes line w-1's columns [head, head + tail), its own periods 0..tail-1 (black past units), below the granted width */
+        uint32_t nt = tail;
+        uint32_t nu;
+
+        row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row - 1u) * 2u) * fb->pitch) + head;
+        row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
+        if (head + nt > fb->width) {
+            nt = (fb->width > head) ? fb->width - head : 0u;
+        }
+        nu = (line->units < nt) ? line->units : nt;
+        for (x = 0u; x < nu; x++) {
+            uint32_t v = g_rpo_lut[line->colour[x] & 0x0FFFu];
+            row[x] = v;
+            row2[x] = v;
+        }
+        for (; x < nt; x++) {
+            row[x] = 0u;
+            row2[x] = 0u;
+        }
+    }
     if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
         return;
     }
@@ -596,14 +658,12 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
     if (top + 1u >= fb->height) {
         return;
     }
-    first = am_fb_rpi4_pres_first(fb);   /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the same rectangle as fb_on_line, by the same helpers */
-    cols = am_fb_rpi4_pres_cols(fb);
     n = 0u;
     if (line->units > first) {
         n = line->units - first;
     }
-    if (n > cols) {
-        n = cols;
+    if (n > head) {
+        n = head;
     }
     if (n > fb->width) {
         n = fb->width;
@@ -617,7 +677,7 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
         row[x] = v;
         row2[x] = v;
     }
-    for (; x < cols && x < fb->width; x++) {
+    for (; x < head && x < fb->width; x++) {
         row[x] = 0u;
         row2[x] = 0u;
     }
@@ -4615,7 +4675,7 @@ void kernel_main(uint64_t entry_exception_level)
              *
              * Reading top to bottom, the bands prove three things at
              * once: pixels reach the display, the presented rectangle is
-             * filled edge to edge (672x512 since R0550, 640x512 on the fallback or unless the firmware granted
+             * filled edge to edge (672x512 since R0550, 784x512 since R0579 with its last 32 columns black by design (ADR-0058 A5.D3), 640x512 on the fallback or unless the firmware granted
              * less - the rectangle's size IS the D4 datum), and vpos maps
              * to framebuffer rows IN ORDER. It does NOT prove per-column
              * playfield mapping - that needs real bitplane content and is
@@ -5139,25 +5199,27 @@ void kernel_main(uint64_t entry_exception_level)
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         guest_set_present_log(&g_pres_log);   /* R0528 (ADR-0072 D1): the machine gets it after the sinks attach */
         /* R0532 (ADR-0072 A1.D3): the copy range fb_on_line reads, from the constants it reads */
-        /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the rectangle is the standard window plus 8 lores pixels each side (A3.D1); its end exceeds the log slot's colour[912] by two periods, so the declared copy range is CLIPPED to the slot (ADR-0072 A1.D3 as annotated by A3.7; spec 1.4) */
+        /* R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; A5.D8, ADR-0072 A1.D3 annotated; spec VA-4.1, VA-4.4):
+         * the sink reads periods [first, 908) of rows 44..299 (the head) and [0, tail) of rows 45..300 (the tail), so the declared copy range is ONE
+         * contiguous range a row, (0, 908) over the 257 lines 44..300 on the WIDE and MID rungs, (258, 640) over 256 lines on STD. (R0550's
+         * "the rectangle's end exceeds the log slot by 2 periods: the copy range is clipped" is deleted: the range is the whole line.) */
         _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD < AM_CHIPSET_DEN_LINE_PERIODS,
-                       "the rectangle must start inside the log slot's colour[912]");
-        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - AM_CHIPSET_DEN_LINE_PERIODS == 2u,
-                       "the rectangle's end exceeds the log slot by 2 periods: the copy range is clipped");
-        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES <= 313u,
-                       "the window must fit the field");
-        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_MARGIN_PERIODS == AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD
-                       && AM_FB_RPI4_PRES_PERIODS == AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_PRES_MARGIN_PERIODS,
-                       "the rectangle is the standard window widened by the margin each side (A3.D1)");
-        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - 4u * AM_TIMING_LINE_CCK_SHORT == 6u,
-                       "6 columns have no machine data on a PAL line: they are black (A3.D3, C-PC1)");
-        /* R0550 (spec 1.4): which rectangle this image presents, one line, from the fields init recorded - after am_fb_rpi4_init, so a fallback is already decided */
+                       "the WIDE rectangle must start inside the log slot's colour[912]");
+        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS > AM_FB_RPI4_LINE_PERIODS
+                       && AM_FB_RPI4_BLANK_START_PERIOD - AM_FB_RPI4_LINE_PERIODS < AM_FB_RPI4_PRES_FIRST_PERIOD
+                       && AM_FB_RPI4_MID_FIRST_PERIOD + AM_FB_RPI4_MID_PERIODS > AM_FB_RPI4_LINE_PERIODS,
+                       "the WIDE and MID write ends exceed the line by their tails, which lie before the rectangle's first period in the next row");
+        _Static_assert(AM_FB_RPI4_LINE_PERIODS <= AM_CHIPSET_DEN_LINE_PERIODS,
+                       "the copy range (0, LINE_PERIODS) fits the log slot (ADR-0072 A1: first + periods <= the slot)");
+        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u <= 313u,
+                       "the window and the tail's line 300 must fit the field");
+        /* R0550 (spec 1.4), R0579 (spec VA-6.1): which rectangle this image presents and the grant's width and pitch, one line, from the fields init recorded - after am_fb_rpi4_init, so a fallback is already decided */
         am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);
 #ifdef AMINDS_DISK_MENU
         am_fb_rpi4_panel_attach(&g_fb, &g_panel, &g_fb_sink);   /* R0564 (spec revision 3, 6.4): after the grant (`fits`) and the sink */
 #endif
 #ifndef AM_CORES_FRAME_HASH   /* R0542 (ADR-0081 D8.3, R-BF-WINDOW): the hash-cores images (H, W) declare no window - the exporter hashes whole rows */
-        guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
+        guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb),
                                  am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb));
 #endif
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,

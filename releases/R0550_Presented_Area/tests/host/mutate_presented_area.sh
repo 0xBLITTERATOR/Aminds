@@ -4,6 +4,11 @@
 # every mutant must be KILLED by at least one of the runners its row names, each actually running its target (a runner that cannot build, hangs past
 # 60 s or returns non-zero counts as a kill; an edit whose anchor is not found is an ERROR of this script, never a kill or a pass).
 # Usage: bash mutate_presented_area.sh [MA-id ...]      (no argument: M0 and MA1-MA23)
+# R0579: A5 replaced this rule (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; R0579 specs/visible_area.txt 4).
+# An older release's mutants amended IN PLACE because a ratified rule changed; no new mutant. Each mutant keeps its fault and its row; its anchor is
+# re-pointed to the text A5 put there (the rectangle by table, the head/tail composition, the ladder's g_req_rung, the [R0579] forms), every
+# re-pointed edit marked "R0579:" on its line. Three replacements that named A3's g_req_wide (MA14, MA18 and the old MA21 anchor) would now fail to
+# COMPILE - a kill by a build error says nothing about the fault - so they are rewritten on g_req_rung, the variable that carries the same meaning.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
 export TMPDIR="${TMPDIR:-/tmp}"
@@ -52,11 +57,11 @@ sel() { ID="$1"; [ ${#ARGS[@]} -eq 0 ] && return 0; local x; for x in "${ARGS[@]
 H=src/hal/rpi4/am_fb_rpi4.h; C=src/hal/rpi4/am_fb_rpi4.c; M=src/hal/rpi4/main.c
 echo "=== R0550: the presented area's mutants (specs/presented_area.md 2) ==="
 sel M0 && { fresh; verdict M0 "" PA INIT REP HASH PCHK; }
-sel MA1 && { fresh; edit $H 1 'return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - am_fb_rpi4_margin(fb);' 'return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;'; edit $H 1 'return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * am_fb_rpi4_margin(fb);' 'return AM_CHIPSET_PAL_STD_WINDOW_PERIODS;'; verdict MA1 "the margin ignored (258, 640) while the request is 672" PA; }
-sel MA2 && { fresh; edit $H 1 'return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * am_fb_rpi4_margin(fb);' 'return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + am_fb_rpi4_margin(fb);'; verdict MA2 "margin on the left only (first 242, cols 656)" PA; }
+sel MA1 && { fresh; edit $H 1 'return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - am_fb_rpi4_margin(fb);' 'return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;'; edit $H 1 'return (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) ? AM_FB_RPI4_PRES_PERIODS' 'return (m == 9999u) ? AM_FB_RPI4_PRES_PERIODS'; edit $H 1 '(m == AM_FB_RPI4_MID_MARGIN_PERIODS) ? AM_FB_RPI4_MID_PERIODS :' '(m == 9999u) ? AM_FB_RPI4_MID_PERIODS :'; verdict MA1 "the margin ignored (258, 640) while the request is 672" PA; }
+sel MA2 && { fresh; edit $H 1 '(m == AM_FB_RPI4_MID_MARGIN_PERIODS) ? AM_FB_RPI4_MID_PERIODS :' '(m == AM_FB_RPI4_MID_MARGIN_PERIODS) ? AM_CHIPSET_PAL_STD_WINDOW_PERIODS + m :'; verdict MA2 "margin on the left only (first 242, cols 656)" PA; }
 sel MA3 && { fresh; edit $H 1 'return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - am_fb_rpi4_margin(fb);' 'return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - am_fb_rpi4_margin(fb) + 1u;'; verdict MA3 "first = 243" PA; }
-sel MA4 && { fresh; edit $H 1 '(AM_FB_RPI4_PRES_BORDER_LORES * 2u)   /* a lores' '(AM_FB_RPI4_PRES_BORDER_LORES)   /* a lores'; verdict MA4 "the border in lores, not periods (margin 8)" PA; }
-sel MA5 && { fresh; edit $C 2 'for (; x < cols && x < fb->width; x++) {' 'for (; x < n && x < fb->width; x++) {'; verdict MA5 "the black fill removed (columns 666..671 keep 0xAA)" PA; }
+sel MA4 && { fresh; edit $H 1 '#define AM_FB_RPI4_MID_MARGIN_PERIODS (AM_FB_RPI4_MID_BORDER_LORES * 2u)' '#define AM_FB_RPI4_MID_MARGIN_PERIODS (AM_FB_RPI4_MID_BORDER_LORES)'; verdict MA4 "the border in lores, not periods (margin 8)" PA; }
+sel MA5 && { fresh; edit $C 2 'for (; x < head && x < fb->width; x++) {' 'for (; x < n && x < fb->width; x++) {'; verdict MA5 "the black fill of a short head removed (R0579: the head's columns n..665 keep 0xAA)" PA; }
 sel MA6 && { fresh; edit $C 2 '*(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;' '*(volatile uint32_t *)(row + (uintptr_t)x * 4u) = g_xrgb_lut[line->colour[first + (n ? n - 1u : 0u)] & 0x0FFFu];'; verdict MA6 "the fill replicates the last published colour (ratification D1 (b), the ratified ALTERNATIVE)" PA; }
 sel MA7 && { fresh; edit $C 1 'n = line->units - first;' 'n = cols;'; verdict MA7 "n not capped by units (reads colour[908..911])" PA; }
 sel MA8 && { fresh; python3 - <<'PY'
@@ -76,35 +81,40 @@ verdict MA9 "lut_on_line keeps the standard crop (helper still named)" REP; }
 sel MA10 && { fresh; python3 - <<'PY'
 import os
 p = os.path.join(os.environ['W'], 't/src/hal/rpi4/main.c'); t = open(p, encoding='utf-8').read()
-a = 'for (; x < cols && x < fb->width; x++) {'; i = t.index(a)     # efficient_on_line is the first replica
+a = 'for (; x < head && x < fb->width; x++) {'; i = t.index(a)     # efficient_on_line is the first replica (R0579: the head's fill)
 open(p, 'w', encoding='utf-8').write(t[:i] + 'for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {' + t[i + len(a):])
 PY
 verdict MA10 "efficient_on_line fills x < STD_PERIODS" REP; }
-sel MA11 && { fresh; edit $H 1 'return (cols < room) ? cols : room;' 'return cols;'; verdict MA11 "the copy range (242, 672)" PA; }
+sel MA11 && { fresh; edit $H 1 'return am_fb_rpi4_tail_cols(fb) ? 0u : am_fb_rpi4_pres_first(fb);' 'return am_fb_rpi4_pres_first(fb);'; verdict MA11 "the copy range (242, 908): the tail's periods 0..5 outside it (R0579: A5.D8's range)" PA; }
 sel MA12 && { fresh; edit $C 1 'r = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
     } else if' 'w = 1u; r = 2u * AM_FB_RPI4_REQ_HEIGHT;
     } else if'; verdict MA12 "request_next: (wide, WIDE_ROWS) + REFUSED goes to (wide, 2*H)" PA; }
 sel MA13 && { fresh; edit $C 1 ' && ev == AM_FB_EV_REFUSED) {' ') {'; verdict MA13 "request_next: UNDERGRANT at (std, NREQ*H) retries" PA; }
-sel MA14 && { fresh; edit $C 1 'fb->margin_periods = am_fb_rpi4_margin_for_width(fb->width);' 'fb->margin_periods = g_req_wide ? AM_FB_RPI4_PRES_MARGIN_PERIODS : 0u;'; verdict MA14 "margin taken from the request, not the granted width" INIT PCHK; }
-sel MA15 && { fresh; edit $C 1 '" lores pixels each side; machine data to period "' '" lores pixel each side; machine data to period "'; verdict MA15 "a boot line literal edited" PA INIT PCHK; }
+sel MA14 && { fresh; edit $C 1 'fb->margin_periods = am_fb_rpi4_margin_for_width(fb->width);' 'fb->margin_periods = (g_req_rung == 2u) ? AM_FB_RPI4_PRES_MARGIN_PERIODS : (g_req_rung == 1u) ? AM_FB_RPI4_MID_MARGIN_PERIODS : 0u;'; verdict MA14 "margin taken from the request, not the granted width" INIT PCHK; }
+sel MA15 && { fresh; edit $C 1 '"; the previous rectangle, ADR-0058 A3): "' '"; the previous rectangle, ADR-0058 A3: "'; verdict MA15 "a boot line literal edited" PA INIT PCHK; }
 # [Amended by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18: fb_on_line_panel repeats the window's vertical test after the base, so the bare test now
 #  occurs twice in am_fb_rpi4.c; MA16's anchor carries fb_on_line's own next line (its "below the window" return) and still mutates the base's test, as before.
 #  Was: 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {' alone.]
+# R0579: A5 replaced this rule - the head's "below the window" return is now "row 300: the tail only" (row 300 writes line 299's tail and no head).
 sel MA16 && { fresh; edit $C 1 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
-        return;   /* below the window */' 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u) {
-        return;   /* below the window */'; verdict MA16 "a vertical change (LINES + 1)" PA; }
-sel MA17 && { fresh; edit $C 1 ': am_fb_rpi4_req_width(g_req_wide);   /* R0550 (Gate 2 C3)' ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'; verdict MA17 "the zero width readback defaults to REQ_WIDTH (672) after a fallback request" INIT PCHK; }
-sel MA18 && { fresh; edit $C 1 'if (fb->geom_fallback == 0u) {
-                fb->geom_fallback = 1u;
-            }' 'fb->geom_fallback = (g_req_wide ? 0u : 1u);'; verdict MA18 "geom_fallback assigned on every refused leg, overwriting the first cause" INIT PCHK; }
-sel MA19 && { fresh; edit $C 1 'putu(fb->geom_wide_virt_h);' 'putu(fb->virt_height);'; verdict MA19 "the wide grant's digits not used: the line prints the second pass's" PA INIT; }
-sel MA20 && { fresh; edit $C 1 'if (am_fb_rpi4_margin(fb) == AM_FB_RPI4_PRES_MARGIN_PERIODS) {' 'if (fb->geom_fallback == 0u) {'; verdict MA20 "the line selected from geom_fallback alone (a narrow grant prints the wide form)" INIT PA; }
+        return;   /* row 300: the tail only */' 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u) {
+        return;   /* row 300: the tail only */'; verdict MA16 "a vertical change (LINES + 1)" PA; }
+sel MA17 && { fresh; edit $C 1 ': am_fb_rpi4_req_width(g_req_rung);   /* R0550 (Gate 2 C3)' ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'; verdict MA17 "the zero width readback defaults to REQ_WIDTH (R0579: 784) after a fallback request" INIT PCHK; }
+# R0579: A5 replaced this rule - the refused leg's first-cause assignment sits under `from == 2u`; the mutant assigns it on EVERY refused leg.
+sel MA18 && { fresh; edit $C 1 'if (from == 2u) {
+                    if (fb->geom_fallback == 0u) {
+                        fb->geom_fallback = 1u;
+                    }
+                } else if (from == 1u) {' 'fb->geom_fallback = 1u;
+                if (from == 1u) {'; verdict MA18 "geom_fallback assigned on every refused leg, overwriting the first cause" INIT PCHK; }
+sel MA19 && { fresh; edit $C 2 'fb->geom_wide_virt_h, fb->geom_wide_nbuf);' 'fb->virt_height, fb->geom_wide_nbuf);'; verdict MA19 "the wide grant's digits not used: the line prints the second pass's" PA INIT; }
+sel MA20 && { fresh; edit $C 1 'if (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) {' 'if (fb->geom_fallback == 0u) {'; verdict MA20 "the line selected from geom_fallback alone (a narrow grant prints the wide form)" INIT PA; }
 sel MA21 && { fresh; edit $C 1 '    g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;
-fc_request:' 'fc_request:'; edit $C 1 '    g_req_wide = 1u;          /*' '    /*'; verdict MA21 "g_req_wide / g_fc_virt_req not reset at the top of init" INIT PCHK; }
+fc_request:' 'fc_request:'; edit $C 1 '    g_req_rung = 2u;          /*' '    /*'; verdict MA21 "g_req_rung (R0579; A3's g_req_wide) / g_fc_virt_req not reset at the top of init" INIT PCHK; }
 sel MA22 && { fresh; python3 - <<'PY'
 import os, re
 p = os.path.join(os.environ['W'], 't/src/hal/rpi4/am_fb_rpi4.c'); t = open(p, encoding='utf-8').read()
-m = re.search(r'    if \(fb->fc_nbuf < AM_FB_RPI4_FC_NMIN\n        && am_fb_rpi4_request_next\(g_req_wide.*?goto fc_request;\n    \}\n', t, re.S)
+m = re.search(r'    if \(fb->fc_nbuf < AM_FB_RPI4_FC_NMIN\) \{\n        unsigned from = g_req_rung;.*?goto fc_request;\n        \}\n    \}\n', t, re.S)   # R0579: the block's new shape
 blk = m.group(0); t = t.replace(blk, '')
 a = '    fb->fc_virt_h = granted_virt_h;\n    {'
 assert t.count(a) == 1
@@ -115,8 +125,9 @@ verdict MA22 "the UNDERGRANT jump placed before fc_nbuf is set" PCHK INIT; }
 sel MA23 && { fresh; edit $C 1 'r = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
     } else if' 'r = 2u * AM_FB_RPI4_REQ_HEIGHT;
     } else if'; verdict MA23 "the 1,024-row re-request issued from the wide state (ladder bypass)" PA INIT; }
-sel MA23b && { fresh; edit $C 1 '        /* (std, NREQ * H) granted short: ADR-0084 D3.8 row 2' '        if (!wide && virt_rows == 2u * AM_FB_RPI4_REQ_HEIGHT && ev == AM_FB_EV_REFUSED) { if (wide_out) *wide_out = 0u; if (rows_out) *rows_out = 2u * AM_FB_RPI4_REQ_HEIGHT; return 1; }
-        /* (std, NREQ * H) granted short: ADR-0084 D3.8 row 2'; verdict MA23b "a fourth request allowed (the 1,024-row request retried)" PA INIT; }
+# R0579: A5 replaced this rule - the bound is four requests, so the mutant allows a FIFTH (the 1,024-row request retried); anchor re-pointed.
+sel MA23b && { fresh; edit $C 1 '        /* (0, NREQ * H) granted short: ADR-0084 D3.8 row 2' '        if (rung == 0u && virt_rows == 2u * AM_FB_RPI4_REQ_HEIGHT && ev == AM_FB_EV_REFUSED) { if (rung_out) *rung_out = 0u; if (rows_out) *rows_out = 2u * AM_FB_RPI4_REQ_HEIGHT; return 1; }
+        /* (0, NREQ * H) granted short: ADR-0084 D3.8 row 2'; verdict MA23b "a fifth request allowed (the 1,024-row request retried; R0579: A5's bound is four)" PA INIT; }
 echo "mutants: ${KILLED} killed, ${SURV} survived (or M0 failed), ${ERR} script errors, of ${TOTAL} runs (M0 + MA1-MA23, MA23 in two forms)"
 [ "${SURV}" -eq 0 ] && [ "${ERR}" -eq 0 ] && echo "R0550 mutants: ALL KILLED, M0 PASSES" && exit 0
 echo "R0550 mutants: FAILED"; exit 1

@@ -1021,7 +1021,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # AM_EXT_DRIVES default view (rows (1)-(18) unchanged) and row (19) the XD view (the disk unit's `unit`, the DF1-DF3 sites, the new
 # [driver] words). The pin moves with the file (the history above is kept). Was dd899a3d6f713bd003687867f4267768847d35c9e7326a05ede2d6b4b95a784a.]
 # [Amended by ADR-0086 A3 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"), spec 13.1: row (20), the XD view of the menu unit and its driver. The pin moves with the file (the history above is kept). Was f3bd4c52a2ffb458a44cb8250dc13b1de07ec0b12402527bd44a0a31d9c246b7.]
-R0541_CCO_PIN = "0d25636ecc3cc4ebf4cabacbd3daccafbb0abcb2922e3146a38e7681c50f71f5"
+# [Amended by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"), spec visible_area.txt 4 (R-WINDOW-COUPLING): row (17) R17 (e) (2)-(3) read the
+# copy range's lines through am_fb_rpi4_copy_lines(&g_fb) and the sinks' colour[ forms "x + first" (the head) and "x" (the tail), the guards replaced by the tail/head dispatch. The pin moves
+# with the file (the history above is kept); found by R0579 Gate 3's ctest. The file is shared with R0578 (non-adjacent hunks): re-pinned at R0579's rebase onto R0578. Was 0d25636ecc3cc4ebf4cabacbd3daccafbb0abcb2922e3146a38e7681c50f71f5.]
+R0541_CCO_PIN = "b5704887af20713bff67333f1a84f8b3846be80d6f3b6ea0329b453846bed6f6"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

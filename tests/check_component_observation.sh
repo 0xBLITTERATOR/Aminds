@@ -3104,25 +3104,39 @@ sub r17e {
     # (2) main.c calls guest_set_present_window( exactly once, with the four arguments in order (a literal fails).
     #     R0550 (ADR-0058 Amendment A3, RATIFIED 2026-11-02; specs/presented_area.md 3): the first two are the model's identifiers, the last two the
     #     presented rectangle's copy range through the HAL header's helpers (the rectangle is the standard window plus 8 lores pixels each side, clipped to the log slot)
+    #     [Amended in place by R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; A5.D8; specs/visible_area.txt
+    #      VA-4.1, section 4), dated 2026-12-04: R-WINDOW-COUPLING FIRES and this is its check. The declared range is now the rung's: (0, 908) over the 257
+    #      lines 44..300 on the WIDE and MID rungs (a row's tail is the next row's periods 0..tail-1), (258, 640) over 256 on STD, so the LINES argument is
+    #      am_fb_rpi4_copy_lines(&g_fb). Was: AM_CHIPSET_PAL_STD_WINDOW_LINES. This file is shared with R0578 (non-adjacent hunks): re-verified at integration.]
     my %c2 = body_counts(qr/\bguest_set_present_window\s*\(/, $MAIN);
     push @x, "R17 (e) (2): $MAIN calls guest_set_present_window( at [" . flat(%c2) . "], want exactly one call" unless scalar(keys %c2) == 1 && (values %c2)[0] == 1;
     my $mf = load($MAIN);
-    push @x, "R17 (e) (2): $MAIN's guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
-        unless !$mf->{empty} && $mf->{code} =~ /\bguest_set_present_window\s*\(\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\s*,\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*,\s*am_fb_rpi4_copy_first\s*\(\s*&g_fb\s*\)\s*,\s*am_fb_rpi4_copy_periods\s*\(\s*&g_fb\s*\)\s*\)/;
+    push @x, "R17 (e) (2): $MAIN's guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb), am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
+        unless !$mf->{empty} && $mf->{code} =~ /\bguest_set_present_window\s*\(\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\s*,\s*am_fb_rpi4_copy_lines\s*\(\s*&g_fb\s*\)\s*,\s*am_fb_rpi4_copy_first\s*\(\s*&g_fb\s*\)\s*,\s*am_fb_rpi4_copy_periods\s*\(\s*&g_fb\s*\)\s*\)/;
     # (3) am_fb_rpi4.c indexes colour[ only as line->colour[x + first], twice, in fb_on_line, where `first` is am_fb_rpi4_pres_first( (R0550, A3: the standard
     #     window's first period less the margin); its line guards use the window's constants (unchanged)
+    #     [Amended in place by R0579 (ADR-0058 A5.D2; specs/visible_area.txt VA-2.1 .. VA-2.4, section 4), dated 2026-12-04: A5 replaced this rule. fb_on_line
+    #      indexes colour[ exactly as [x + first] twice (the head, woven and doubled) and [x] twice (the tail: the arriving row's periods 0..tail-1, woven and
+    #      doubled), nothing else; the guards are the tail/head dispatch of VA-2.4 - row 300 passes the window guard only on a rung with a tail
+    #      (win_row > LINES || (win_row == LINES && tail == 0u)), the head is refused at win_row >= LINES, and tail is am_fb_rpi4_tail_cols(. Was: exactly two
+    #      colour[ sites, both [x + first]; the line-count guard win_row >= LINES alone.]
     my $ff = load("src/hal/rpi4/am_fb_rpi4.c");
     if ($ff->{empty}) { push @x, "R17 (e) (3): cannot read src/hal/rpi4/am_fb_rpi4.c"; }
     else {
         my @idx = $ff->{code} =~ /\bcolour\s*\[\s*([^\]]*?)\s*\]/g;
-        my @bad = grep { !/^x\s*\+\s*first$/ } @idx;
-        push @x, "R17 (e) (3): am_fb_rpi4.c indexes colour[ " . scalar(@idx) . " time(s), " . scalar(@bad) . " not as [x + first] (" . join(" | ", @bad) . "); want exactly two, both so" if @idx != 2 || @bad;
+        my @head = grep { /^x\s*\+\s*first$/ } @idx;
+        my @tail = grep { /^x$/ } @idx;
+        my @bad = grep { !/^x\s*\+\s*first$/ && !/^x$/ } @idx;
+        push @x, "R17 (e) (3): am_fb_rpi4.c indexes colour[ " . scalar(@idx) . " time(s): " . scalar(@head) . " as [x + first], " . scalar(@tail) . " as [x], " . scalar(@bad) . " otherwise (" . join(" | ", @bad) . "); want exactly two and two"
+            if @head != 2 || @tail != 2 || @bad;
         my $fo = func_of("src/hal/rpi4/am_fb_rpi4.c", 'fb_on_line');
         push @x, "R17 (e) (3): fb_on_line does not define first from am_fb_rpi4_pres_first(" unless $fo && $fo->{body} =~ /\bfirst\s*=\s*am_fb_rpi4_pres_first\s*\(/;
+        push @x, "R17 (e) (3): fb_on_line does not define tail from am_fb_rpi4_tail_cols(" unless $fo && $fo->{body} =~ /\btail\s*=\s*am_fb_rpi4_tail_cols\s*\(/;
         my @inb = $fo ? ($fo->{body} =~ /\bcolour\s*\[/g) : ();
-        push @x, "R17 (e) (3): the colour[ sites are not both in fb_on_line" unless @inb == 2;
-        push @x, "R17 (e) (3): fb_on_line's first-line guard does not read AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, or its line-count guard AM_CHIPSET_PAL_STD_WINDOW_LINES"
-            unless $fo && $fo->{body} =~ /\bvpos\s*<\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\b/ && $fo->{body} =~ /\bwin_row\s*>=\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\b/;
+        push @x, "R17 (e) (3): the four colour[ sites are not all in fb_on_line" unless @inb == 4;
+        push @x, "R17 (e) (3): fb_on_line's first-line guard does not read AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, or its dispatch is not the tail/head one of VA-2.4 on AM_CHIPSET_PAL_STD_WINDOW_LINES"
+            unless $fo && $fo->{body} =~ /\bvpos\s*<\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\b/ && $fo->{body} =~ /\bwin_row\s*>=\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\b/
+                && $fo->{body} =~ /\bwin_row\s*>\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*\|\|\s*\(\s*win_row\s*==\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*&&\s*tail\s*==\s*0u\s*\)/;
     }
     # (4) the window words are named by no function of src/hal or tools
     my %c4 = body_counts(qr/\bwin_(?:line0|lines|per0|pers)\b/, grep { m{^(?:src/hal|tools)/} } @R_C);
@@ -3265,7 +3279,9 @@ sub r19 {
             => "ADR-0080 D15.6 and D15.4: the cores start after the window (C H W K) and the class switch at the field boundary (K)",
         "R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call"
             => "ADR-0081 D8.3 (R-BF-WINDOW): the H and W images declare no window (#ifndef AM_CORES_FRAME_HASH around main.c's call); K and C call it",
-        "R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
+        # [Amended in place by R0579 (ADR-0058 A5.D8; specs/visible_area.txt section 4), dated 2026-12-04: the message of R17 (e) (2) names the call's new
+        #  second argument, am_fb_rpi4_copy_lines(&g_fb); the declared difference is the same skip. Was: "... FIRST_LINE, _LINES, am_fb_rpi4_copy_first ..."]
+        "R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb), am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
             => "ADR-0081 D8.3: the same skip, seen by the rule's second clause (H and W)",
     );
     my $r18a_pre = "R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): ";

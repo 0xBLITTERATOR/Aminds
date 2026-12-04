@@ -4807,6 +4807,28 @@ add_test(NAME r0550_grammar COMMAND bash ${R0550_TESTS}/run_grammar_check.sh)
 add_test(NAME r0550_structure COMMAND bash ${R0550_TESTS}/check_presented_area.sh)
 add_test(NAME r0550_structure_selftest COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest)
 add_test(NAME r0550_mutants COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh)
+# R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/visible_area.txt revision 4, sections 3, 7; registered at Gate 3): the visible area -
+# the composed row on the host against the real driver (T-GEOM .. T-BOOT, T-INIT through R0550's fake firmware, T-PANEL, T-REPLICA, T-HASH, T-DET on the real
+# machine, T-COPY on the three titles, T-GRAM), the structural checks P1-P15 with their selftest, the mutants MV1-MV36, and the sitting's readers (read_s1.py,
+# read_s1b.py: their selftests, every foreseen failure injected, the readers' mutants). T-DET, T-COPY and the mutants take the machine library as their argument;
+# T-COPY reads the Kickstart ROM and the diskettes in place.
+set(R0579_TESTS ${CMAKE_SOURCE_DIR}/releases/R0579_Visible_Area/tests/host)
+set(R0579_TARGET ${CMAKE_SOURCE_DIR}/releases/R0579_Visible_Area/tests/target)
+add_test(NAME r0579_visible_area COMMAND bash ${R0579_TESTS}/run_visible_area_tests.sh)
+add_test(NAME r0579_init COMMAND bash ${R0579_TESTS}/run_init_va.sh)
+add_test(NAME r0579_panel COMMAND bash ${R0579_TESTS}/run_va_panel.sh)
+add_test(NAME r0579_replicas COMMAND bash ${R0579_TESTS}/run_replica_va.sh)
+add_test(NAME r0579_hash COMMAND bash ${R0579_TESTS}/run_hash_va.sh)
+add_test(NAME r0579_det COMMAND bash ${R0579_TESTS}/run_det.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0579_copy COMMAND bash ${R0579_TESTS}/run_copy_va.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0579_grammar COMMAND bash ${R0579_TESTS}/run_grammar_va.sh)
+add_test(NAME r0579_structure COMMAND bash ${R0579_TESTS}/check_visible_area.sh)
+add_test(NAME r0579_structure_selftest COMMAND bash ${R0579_TESTS}/check_visible_area.sh --selftest)
+add_test(NAME r0579_mutants COMMAND bash ${R0579_TESTS}/mutate_visible_area.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0579_reader_selftest COMMAND python3 -I -B ${R0579_TARGET}/read_s1.py --selftest)
+add_test(NAME r0579_reader_b_selftest COMMAND python3 -I -B ${R0579_TARGET}/read_s1b.py --selftest)
+add_test(NAME r0579_reader_injections COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet)
+add_test(NAME r0579_reader_mutants COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -5822,7 +5844,7 @@ add_custom_target(verify
     COMMAND bash ${R0550_TESTS}/run_replica_test.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the frame hash is taken before the crop - the compared quantity of the board Oracle does not depend on the rectangle..."
     COMMAND bash ${R0550_TESTS}/run_hash_test.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the window of the sink are equal on the three titles..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - R0579 A5 replaced this rule - the log accepts 44 257 0 908 and the chains over the window of the sink are equal on the three titles..."
     COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
     COMMAND bash ${R0550_TESTS}/run_grammar_check.sh
@@ -5831,6 +5853,33 @@ add_custom_target(verify
     COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 mutants MA1-MA23 - each must die, M0 must pass..."
     COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the visible area - T-GEOM, T-WIDE, T-MID, T-STD, T-TAIL-ORDER, T-TAIL-ABSENT, T-TAIL-SHORT, T-LACE, T-FLIP, T-LADDER, T-BOOT against the real driver, ADR-0058 A5..."
+    COMMAND bash ${R0579_TESTS}/run_visible_area_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the init ladder - the real am_fb_rpi4_init against a fake firmware, I1-I13, the three rungs, ADR-0058 A5..."
+    COMMAND bash ${R0579_TESTS}/run_init_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the panel at each rung - centred, never meeting the tail or the pad, ADR-0086 A5 and ADR-0058 A5..."
+    COMMAND bash ${R0579_TESTS}/run_va_panel.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the replicas - the shipped sink and the two measurement replicas compose the same row, byte for byte..."
+    COMMAND bash ${R0579_TESTS}/run_replica_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the frame hash is taken before the composition - the board Oracle compares the same quantity..."
+    COMMAND bash ${R0579_TESTS}/run_hash_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 T-DET - the composed row is the same in the clock and through the log in any batch, Manifest 4.4..."
+    COMMAND bash ${R0579_TESTS}/run_det.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the copy range - the log accepts 44 257 0 908, and the composed rows through the log equal the rows in the clock on the three titles..."
+    COMMAND bash ${R0579_TESTS}/run_copy_va.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
+    COMMAND bash ${R0579_TESTS}/run_grammar_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 structure checks P1-P15 and their selftest..."
+    COMMAND bash ${R0579_TESTS}/check_visible_area.sh
+    COMMAND bash ${R0579_TESTS}/check_visible_area.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 mutants MV1-MV36 - each must die or be the declared equivalent, M0 must pass..."
+    COMMAND bash ${R0579_TESTS}/mutate_visible_area.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the sitting readers - read_s1.py and read_s1b.py selftests, every foreseen failure of S1 injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${R0579_TARGET}/read_s1.py --selftest
+    COMMAND python3 -I -B ${R0579_TARGET}/read_s1b.py --selftest
+    COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the readers mutants - each must be killed by the injected set..."
+    COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
