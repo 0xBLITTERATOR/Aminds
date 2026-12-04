@@ -1,0 +1,133 @@
+R0580 "Right Edge" - FRESH CHECK OF THE DRAFT RATIFICATION QUESTION (docs/gate2/domanda_ratifica.txt at 4f5a160b), 2026-12-04
+==========================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), run as an outside checker (I wrote none of the texts checked). Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0,
+head 4f5a160b. R0579 read at 8cc8bc99 and at the r0579-gate0 head b74962b5 (its Gate 3 run sheet and record).
+Read-only: nothing edited but this file; not committed; no build, no verify, no probe run; the timing lock not taken; /home/francesco/projects/Aminds and other worktrees not touched
+(R0579's files read with git show from this worktree's object store). One recomputation: docs/gate2/tools/cmp_b1.py.txt copied to /home/francesco/aminds-build/tmp/qcheck_ratifica/cmp_b1.py
+and run with python3 -I on the existing outputs in /home/francesco/aminds-build/r0580-g2r1/out (all 24 titles).
+
+COUNTS: 63 claims graded. TRUE 52, FALSE 0, UNSUPPORTED 2, LOOSE 9.
+  short form 16 (TRUE 13, LOOSE 2, UNSUPPORTED 1); options 6 (TRUE 5, LOOSE 1); long form 41 (TRUE 34, LOOSE 6, UNSUPPORTED 1).
+Every figure reproduces from its data. The two findings that matter for him are the Pico (S13/L24: he removed it from the bench for good on 2026-12-04, and the
+H image as the recipe stands reads the same serial input) and the B1 corrections, which the short form announces without saying what they are (S15).
+
+
+======================================================================
+1. FIGURES RECOMPUTED
+======================================================================
+
+cmp_b1.py on the mode-0/mode-4/mode-5 outputs (pair (0,4) = his answer a against today):
+  state_of_the_art  8828 F of 12800; bands T=8785 t=8261 M=0 H=0 h=0; PRESENTED 8785 (first 243); (4,5) all 0          -> 8.785 on screen, only periods 0..29 (T, t): REPRODUCED
+  capricorn_one 0, workbench_13 0 (mode 0 = golden, EQUAL, both), spooky 0                                               -> identical: REPRODUCED
+  arkanoid 4494 of 7750 (T only); tek_crapbox 2659 of 3000 (T only); turrican T=982 H=825; toki T=422 H=446                -> REPRODUCED
+  eon 1 F, H=1, field 3055                                                                                                 -> REPRODUCED
+  the other 15 (pang, dd_keys, dd_joy, shinobi_keys, lionheart, ln3, xenon, bomb_jack, bubble_bobble, altered_beast, giana, samurai, fire_ice, dd2, pegasus): 0 F each
+  -> 15 + Capricorn One + Workbench 1.3 + Spooky Town = 18 identical titles; 18 + 6 changing = 24.
+hstart_lt_b.txt: consistent with revision5_check.txt section 3 (a), which reproduced it; not re-run.
+"Solo nella striscia destra" (point 5 of the brief): EXACT. Every changed field of State of the Art differs in the tail bands only (T and t, row periods 0..29); H, h and M are 0
+  in every field. On screen that is the strip of 15 lores points before the 16 black ones (spec 1.7: 30 periods, columns 722..751; black from 938). The 43 fields counted in F
+  but not on screen (8,828 - 8,785) differ only in rows not shown (t) or in same_as_previous (spec RE-11.2).
+
+
+======================================================================
+2. THE FIVE POINTS OF THE BRIEF
+======================================================================
+
+(1) "Correggo due frasi della domanda B1; nessuna cambia la tua scelta" (S15)  LOOSE (insufficient).
+    The two statements are confirmed inaccurate (revision5_check.txt :168-182): domanda_b1.md:92 ("fa quello che fanno i due emulatori, a parte uno scarto di un punto": the point is
+    WinUAE's only, vAmiga none, the two disagree) and domanda_b1.md:51 ("Sulle righe normali non cambio niente": a window starting at HSTART 2..14 waits for its first data).
+    "Nessuna cambia la tua scelta" is SUPPORTED: in both cases option b would have been further from both emulators (revision5_check.txt :171-174, :180-182). But the short form
+    is the only text he reads before answering, and it does not say what was wrong. A correction to something he decided on must be stated, not announced.
+    FIX: one sentence each in the short form (section 4 below), and "nessuna delle due cambia la tua scelta" given with its reason (with b we would have been further away).
+
+(2) "il Pico ricollegato solo per quella" (S13; long form L24 "solo per questo avvio")  UNSUPPORTED.
+    What holds: the Pico is OFF THE BENCH. R0579's run sheet (r0579-gate0 b74962b5, docs/gate3/run_sheet.txt:36): "IL PICO E' STACCATO (tua decisione del 2026-12-04: tolto dal
+    banco per sempre) ... Il piedino RX del Pi (GPIO15) resta LIBERO"; its gate3_record.txt section 8 ("the Pico unplugged for good"). The USB image does not read RX
+    (gate3_record.txt section 8 (1)); the RP2040 image does, and kernel8-r0575/r0572-shipped need the Pico re-plugged first (run_sheet.txt:163-165, F9-6). So boot P does need
+    the Pico re-plugged, and the draft's inference is right for P.
+    What does not hold:
+      (a) the draft never says the Pico is the one he removed for good, so "ricollegato" reads as routine, and the plan (sitting_plan.txt:48, "Accendi con il Pico collegato come
+          a R0575") was written as if it were still on the bench. Re-plugging it goes against a decision of his from today: he must be told, and offered not to (option b).
+      (b) "SOLO per quella" is not established. The board Oracle image H is built with AMINDS_BOARD_HASH=ON (R0565's recipe, build_r0565_images.sh:87; the spec gives no other).
+          In this tree the USB default is ON only when AMINDS_BOARD_HASH is OFF (src/hal/rpi4/CMakeLists.txt:339-344), so an H image built by that recipe reads the keyboard from
+          UART RX, as the RP2040 image does, and its input feeds the machine (kbd_input.c:184-200, the record sink). With GPIO15 floating, noise "can arrive as false keys or bad
+          frames" (R0579 gate3_record.txt section 8 (3)); a false key on the H boot would move the board away from the host's hashes. Neither the spec nor the sitting plan
+          addresses RX for boot H (grep for RX, GPIO15, unplug, BOARD_HASH, USB_HOST in specs/, docs/gate1/, the Release Document: no hit).
+      (c) "come a R0575" is not something he can act on without the wiring; R0579's sheet gives it: the Pico on the Pi's RX, GPIO15 (run_sheet.txt:164).
+    FIX (short form): "Per l'avvio RP2040 va ricollegato il Pico che hai tolto dal banco, come prima (sull'RX del Pi, GPIO15); se serve anche per l'Oracolo lo dice il foglio del
+    Gate 3." Plus "se non vuoi ricollegarlo, rispondi b". FOR THE COORDINATOR (not for him): Gate 3 must decide boot H's input (an H image that does not read RX, or the Pico
+    on for H too) and the run sheet must say it; the sitting plan's rows 1 and 3 should name the Pico's state explicitly. This is a gap in sitting_plan.txt, not only in the question.
+
+(3) The 14 points (L40)  LOOSE.
+    Items 2, 4-14 are fair one-liners of spec section 11 (:795-821). Missing for him:
+      - item 1 also ratifies C-DN15: the reset window becomes CLOSED (today open, ADR-0037 D3's reset paragraph; spec RE-2.3 (d));
+      - item 3's substance is a value a program can read: CLXDAT after reset reads $0000 instead of $0001 (adr_0039_annotation.txt N2; spec :797). It is a consequence of the
+        model's reset value, not a hardware claim, and "no title is affected" is MEASURED at Gate 3 (N2 REVISION 3, spec RE-5.2). The draft's "le collisioni con la stessa finestra"
+        hides it.
+      - item 8 "il bordo destro dell'immagine al punto 15" is ambiguous (point 15 of what): it is 15 lores points after the line's end, i.e. into the next row (spec 1.5 (b)).
+    "The RP2040 image rebuilt and read once here" IS in the long form (avvio P; item 9) and in the short form as one of the three boots; the corrected short form says "rifatta qui".
+    It is not delivered as a shipped image (sitting_plan.txt:57); option c is corrected to match.
+    FIX: item 1 add "e, dopo un reset, la finestra chiusa (oggi aperta)"; item 3 "le collisioni con la stessa finestra; dopo un reset CLXDAT vale $0000 invece di $0001 (scelta
+    del modello, non misurata su un A500; il Gate 3 verifica che nessun titolo ne dipenda)"; item 8 "15 punti dopo la fine della riga". The CLXDAT line is also in the corrected
+    short form, as one short sentence: it is the one change a program can read that is not on the screen.
+
+(4) Option c "Il Pico resta su r0575 finche' una release successiva non rifa' la sua immagine" (Oc2)  LOOSE.
+    The Pico's own firmware is not touched by any option; what stays is the Pi's RP2040 kernel image, kernel8-r0575-shipped. And it stays under a too: a P pass closes
+    R-PA-PICO-LAG and "non decide se il Pico abbia un'immagine di serie nuova" (sitting_plan.txt:57). So the sentence describes no difference between a and c. What c actually
+    changes: the right side of State of the Art stays cut, and the RP2040 reading moves to the first later release that delivers images (R0579 domanda_ratifica.md:37 at 8cc8bc99).
+    FIX: see option c in section 4.
+
+(5) "State of the Art cambia in 8.785 schermate, solo nella striscia destra" (S7)  TRUE (section 1). "sullo schermo" added for exactness (8,828 records change).
+
+(6) Durations and boots  TRUE, with two LOOSE details.
+    Three boots: sitting_plan.txt:1 ("TRE AVVII AL MASSIMO"), :23-57; one more only if a rule-L failure is NOT ATTRIBUTED, proposed, his to decide (:70-71): the draft says so (L26).
+    H: no duration, the run sheet gives it (:26-29): TRUE. F: "circa dieci minuti" (:46): TRUE. P: at least 150 s, "circa cinque minuti" (:51, :55): TRUE.
+    L22 LOOSE: "circa due minuti e mezzo di Spooky Town" - the plan says ALMENO two and a half minutes (:40); and the two-minute wait before power-off (:44-45) is not named
+    (it is inside the ten minutes). FIX: "almeno due minuti e mezzo ...; alla fine aspetti due minuti prima di spegnere".
+
+
+======================================================================
+3. EVERY OTHER FALSE, UNSUPPORTED OR LOOSE FINDING
+======================================================================
+
+S9   LOOSE. "in Toki si leggono le scritte a sinistra": the measured and told wording is "quasi intere (a qualche riga manca ancora la prima lettera)" (domanda_b1.md:61,
+     spec :510-512, his chosen option text risposte_b1.md:11). FIX: "in Toki le scritte a sinistra si leggono quasi intere".
+L15  LOOSE. "Gli altri 18 titoli: identici" after naming Capricorn One, Workbench 1.3 and Spooky Town as identical: the 18 of RE-11.3 (:519-520) INCLUDE those three. Read in
+     sequence, the list adds up to 27 titles. FIX: "Gli altri 15 titoli: identici (in tutto 18 su 24, con i tre qui sopra)".
+L27  LOOSE. Rollback "poi kernel8-r0575-shipped (per il Pico ...)": with the Pico off the bench, going back to r0575 (or r0572) needs the Pico re-plugged FIRST (R0579
+     run_sheet.txt:163-165, gate3_record.txt F9-6); r0572 as the third step is also omitted (sitting_plan.txt:113). FIX: "... poi kernel8-r0575-shipped e kernel8-r0572-shipped,
+     che leggono la tastiera dal Pico: per tornare a una di queste ricolleghi prima il Pico".
+L28  LOOSE. "niente sul core 0": the spec says EXPECTED (RE-L.1 :559), checked by check_cck_structure.sh (RE-L.3), and a late Denise can still stall core 0 through the record
+     queue (RE-L.2 :560). FIX: "sul core 0 non cambia niente, come previsto (lo controlla check_cck_structure.sh)"; F29's sentence already gives the stall.
+L31  LOOSE (and inconsistent with option a). "Se la regola L fallisce, i rimedi sono, in ordine: due modi piu' rapidi di fare lo stesso calcolo, poi tornare a te con il numero."
+     The first (the quiet run's closed form) is already REQUIRED (RE-7.2; RE-L.4 "already required"), not a remedy applied after a failure; and a rule-L failure at the sitting
+     "torna a te con il numero" (sitting_plan.txt:56-57, :70-71; spec 9.1 row 6), as option a says ("ogni fallimento della seduta torna a te"). Read as written it says the session
+     would try two remedies before telling him. FIX: "Il primo rimedio (il calcolo chiuso dei tratti senza eventi) e' gia' nel progetto. Se la regola L fallisce alla seduta, la
+     release torna a te con il numero prima di qualsiasi rimedio; il secondo modo piu' rapido e' uno di quelli che ti proporrei."
+L24  UNSUPPORTED "solo per questo avvio": see section 2 (2). Durations TRUE.
+S13, S15, Oc2, L40, L22: section 2.
+
+TRUE and checked against the cited lines (not repeated): F1 (round1_review.txt:10 FAIL; round2_review.txt:17 PASS with three conditions), F2 (revision5_check.txt:10-14,
+:151-162; revision5_record.txt:259), F3 (R0579 risposte.md at 8cc8bc99: gate0 :18, gate2 :9, :15; risposte_b1.md:7, verbatim), F4-F7, F16-F21, F23 durations, F24-F26 attribution,
+F28-F29, F31-F38 (the quotations of domanda_b1.md:51 and :92 are exact, :92 truncated after "un punto"), F40 (R0580_Right_Edge.md:66 Gate 3 Opus; spec 1.5 (b)); option a's three
+claims; option b; option c's first sentence.
+
+
+======================================================================
+4. CORRECTED SHORT FORM AND OPTIONS (Italian, verbatim, ready for AskUserQuestion)
+======================================================================
+
+Domanda:
+"R0580 (il lato destro): ratifichi la specifica, i 14 punti? Con la spiegazione degli emulatori che hai adottato a R0579, torna sulla TV la parte destra di State of the Art; e' la nona correzione della Frozen Reference, senza nessuna prova su un A500 vero (resta nel registro). Capricorn One, Workbench 1.3 e Spooky Town restano identici. State of the Art cambia sullo schermo in 8.785 schermate, solo nella striscia destra. Il lato destro torna anche in Arkanoid, Tek, Turrican e Toki; in Toki le scritte a sinistra si leggono quasi intere, in Turrican qualche stella in piu' a sinistra, Eon perde un punto in una schermata. Dopo un reset il registro delle collisioni (CLXDAT) vale $0000 invece di $0001: nessun titolo misurato ne dipende, il Gate 3 lo verifica. La seduta: tre avvii (l'Oracolo, l'immagine di serie, l'immagine RP2040 rifatta qui). Per l'avvio RP2040 va ricollegato il Pico che hai tolto dal banco, come prima (sull'RX del Pi, GPIO15); se serve anche per l'Oracolo lo dice il foglio del Gate 3. Se non vuoi ricollegarlo, rispondi b. Il rischio e' la regola L su Spooky Town: il costo che conta lo misura solo la seduta. Correggo due frasi della domanda B1: lo scarto di un punto c'e' solo rispetto a WinUAE, non rispetto a vAmiga; e anche su una riga normale che comincia molto a sinistra (punti 2-14) l'immagine aspetta i primi dati, cosa che nessuno dei 24 titoli fa. Nessuna delle due cambia la tua scelta: con b, in tutti e due i casi, saremmo stati piu' lontani dagli emulatori. Testo completo: docs/gate2/domanda_ratifica.txt."
+
+Opzioni:
+- "a: ratifico (Recommended)": "Il Gate 3 (Opus) parte dopo che R0579 e' integrato: prove, codice, poi i 24 titoli devono cambiare esattamente come misurato. Ogni altra differenza e ogni fallimento della seduta tornano a te prima di qualsiasi rimedio."
+- "b: ratifico, ma cambia qualcosa": "Dimmi cosa: uno dei 14 punti, una conseguenza o la seduta (per esempio niente avvio RP2040, se il Pico non torna sul banco). Il testo torna sul PC per una revisione e un nuovo controllo, prima del codice."
+- "c: non ora": "R0580 resta ferma al Gate 2 con la specifica com'e' (revisione 5.1): niente prove e niente codice. La parte destra di State of the Art resta tagliata; la prova dell'immagine RP2040 passa alla prima release dopo che consegna immagini, e il ritorno indietro con il Pico resta kernel8-r0575-shipped."
+
+Notes on the corrected form:
+- "rifatta qui": spec 9 (4), sitting_plan.txt:48 ("ricostruita dall'albero di R0580"); not shipped by this sitting (:57).
+- "se serve anche per l'Oracolo lo dice il foglio del Gate 3": section 2 (2) (b); the coordinator must make Gate 3 decide it, or settle it in the plan before asking, in which case
+  this clause becomes either nothing (H does not read RX) or "anche per l'Oracolo" (H reads RX).
+- The long form must carry the same changes: L15, L22, L24, L27, L28, L31 and the 14-point lines of section 2 (3); and its DUE CORREZIONI section is already right.

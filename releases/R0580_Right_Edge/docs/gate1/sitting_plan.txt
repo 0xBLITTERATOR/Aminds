@@ -22,7 +22,7 @@ che check_rpi4_boot_image.sh passa e che check_cck_structure.sh e' stato eseguit
 
   avvio | immagine                       | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
   ------+--------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------------------
-   1    | kernel8-r0580-h/               | r0580_s1_h.log    | L'ORACOLO SULLA SCHEDA, solo State of the Art (l'unico titolo il cui risultato cambia). LA CATTURA (picocom) PARTE PRIMA di dare corrente. Accendi,
+   1    | kernel8-r0580-h/               | r0580_s1_h.log    | L'ORACOLO SULLA SCHEDA, solo State of the Art (l'unico titolo il cui risultato cambia). LA CATTURA (picocom) PARTE PRIMA di dare corrente. COL PICO COLLEGATO come a R0575 (revisione 5.2: l'immagine dell'Oracolo ha AMINDS_BOARD_HASH, che spegne l'USB e legge l'ingresso dal Pico sulla seriale, src/hal/rpi4/CMakeLists.txt:339-344; senza il Pico il filo RX resta libero). Accendi,
         | (l'immagine dell'Oracolo:      |                   |    lascia girare fino alla riga finale di stato (il foglio del Gate 3 dice quanti campi: a R0563 furono 6.121; servono almeno fino al campo 243, il
         |  stessa macchina, hash per     |                   |    primo che cambia, e OLTRE il primo campo in cui un'immagine fatta con la
         |                                |                   |    costante sbagliata, 30 invece di 15, si distingue da quella giusta: lo misura il Gate 3 con il cancello e il foglio scrive il numero e i minuti (revisione 5;
