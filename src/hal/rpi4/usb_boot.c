@@ -233,6 +233,9 @@ static const char *note_name(uint32_t w)
     case USBH_NOTE_PTRPROTO: return "ptrproto";
     case USBH_NOTE_PTSTAGE: return "ptstage";
 #endif
+#ifdef AM_CORES_USB_PAD2
+    case USBH_NOTE_PLAYERS: return "players";         /* R0578 (TP-7.12) */
+#endif
     default: return "?";
     }
 }
@@ -592,6 +595,14 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
         if (r->a == USBH_NOTE_LED) {
             fb_kd(&b, "byte", r->c);
             fb_kd(&b, "if", r->d);
+        }
+#endif
+#ifdef AM_CORES_USB_PAD2
+        if (r->a == USBH_NOTE_PLAYERS) {                 /* R0578 (TP-7.12): n the devices, then M, D0's and D1's worker slot + 1 (0 none), p2_on (2 = UNKNOWN) */
+            fb_kd(&b, "m", r->c);
+            fb_kd(&b, "d0", r->d);
+            fb_kd(&b, "d1", r->e);
+            fb_kd(&b, "p2", r->f);
         }
 #endif
         break;
@@ -1427,6 +1438,11 @@ static void usb0_pt_field(void)
         ln_d("dtmax", x[PX_DTMAX]);
         ln_d("prj", x[PX_PRJ]);
         ln_d("mfull", x[PX_MFULL]);
+#ifdef AM_CORES_USB_PAD2
+        ln_d("p2on", x[PX_P2ON]);                        /* R0578 (TP-7.12): the " px:" token grows by three values */
+        ln_d("p2off", x[PX_P2OFF]);
+        ln_d("p2sw", x[PX_P2SW]);
+#endif
     }
 #endif
 }

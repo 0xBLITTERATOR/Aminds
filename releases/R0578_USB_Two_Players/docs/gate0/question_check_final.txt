@@ -1,0 +1,45 @@
+R0578 Gate 0 - FINAL question check of docs/gate0/domanda.md (2026-12-03)
+Checker: a fresh session that did not write the questions. Scope: only what changed after question_check_fresh.txt. Sources read at r0578-gate0 (8a2c4761);
+logs read from /home/francesco/projects/Aminds/logs with grep -a (read-only). domanda.md was NOT edited.
+
+RESULT: 2 FAILs (N1 = Q1 b, an unsupported universal claim; N2 = Q1 c, "ora chiusa"), 2 notes. FAIL 1-3 of the earlier check are applied.
+
+--- The earlier FAILs ---
+FAIL 1 (the "il Pico non viene mai riprogrammato" quotation): APPLIED. Q1 c now reads "La milestone USB ... aveva deciso di non riprogrammarlo mai, perche' li' il comportamento non cambiava": no
+  quotation marks; the source is NATIVE_USB_INPUT_MILESTONE_STATE.md:60 ("never reflashed in this milestone [INF: the move changes no behaviour]"). PASS (but see N2 on "ora chiusa").
+FAIL 2 (Q1 a "resta com'e'"; Q1 c "Costo: nessuno"): APPLIED in substance. Q1 a says "Il file dell'immagine con il Pico, kernel8-r0575-shipped.img, resta identico": true of the frozen file
+  (CLAUDE.md item 1). The 'se lo ricostruisci dal codice nuovo' caveat of the earlier correction was dropped, which is acceptable because the sentence now speaks of the FILE only (note M1). The old
+  option c "Costo: nessuno" is gone; a and c were reorganised as a (USB only), b (USB only, format compatible with the Pico), c (both). PASS except N1.
+FAIL 3 (order of the latest log; the receiver is not a joystick): APPLIED and correct. Recomputed with grep -a "[USBH] dev":
+  - r0577_s3_h.log (2 Dec 23:29, the latest log): mouse route 0x00001 (046d:c05a), Competition Pro 0x00002 (0079:181c), receiver 0x00003 (3151:4011). Q2 "mouse, Competition Pro, ricevitore": PASS.
+  - r0576_s4_f.log, r0577_s3_f.log, r0577_s3_f2.log: mouse 0x1, receiver 0x3, Competition Pro 0x4 at the first enumeration: "sulla presa 4, dopo il ricevitore": PASS.
+    (After a replug the Competition Pro came back on route 0x2 in r0576_s4_f and r0577_s3_f2; "nei log precedenti" is true of each boot's first enumeration. Note M2.)
+  - The receiver's two interfaces read notjoy=2 (r0577_s3_h.log, px: notjoy=2): "Il ricevitore non e' un joystick: non prende mai il posto di un giocatore" PASS as a statement of fact; "mai" is the proposed design (M5), stated as such by the surrounding option text.
+
+--- Wording notes of the earlier check ---
+"in linea con" (Q4 a): applied. Jargon: no ADR, Gate, Opus rule, "regola L", "modello delle porte"; "il modello piu' forte" remains in the Context and is plain. "presa" (hub) vs "porta" (Amiga): applied
+  (Q2 "prese dell'hub"). M1 (mouse unplugged while two play) = Q3 a/b "Se stacchi il mouse, il secondo joystick prende subito la prima porta": covered. M2 (a pad plugged in mid-game) = Q2 a: covered.
+  M5 (receiver): covered. PASS.
+Other claims re-verified: "ogni joystick collegato comanda la seconda porta ... piu' joystick fanno un giocatore solo ... fino a otto": usb_ptr.c:121-152 OR loop over AM_HID_MOUNT_SLOTS = 8 (am_hid_mount.h:32): PASS.
+  His "Ok" to "due joystick USB come due giocatori, con il secondo sulla porta del mouse quando il mouse non e' collegato": R0578_USB_Two_Players.md:16: PASS. "26 novembre" words: PASS (earlier check item 10).
+  "il programma del Pico oggi conosce un joystick solo": firmware/rp2040/src/main.c:65 (one g_pad_map): PASS. "lo riprogrammi tu": ADR-0086:357: PASS. "Sulla scheda e' stato provato solo il Competition Pro": PASS.
+
+--- FAILs ---
+N1  FAIL. Q1 b: "Nessun formato provato funziona senza cambiare la parte della macchina che riceve dal Pico."
+    Not supported by research.md 4.4. (a) "provato": nothing was tested; 4.4 is an analysis of three candidates "not decided here". (b) "nessun formato": 4.4 shows two of the three candidates fail on an old
+    consumer (a new type 0x0B fails am_pkt_valid; player bit in SW_STATE bit 6 overwrites player 1 through "arg & 0x3F"). The third (a reserved DEV_STATUS bit, bits 2-7) is NOT shown to fail: the contract says
+    "Reserved bits are IGNORED on receipt" (docs/adr/packet_contract_rp2040_pi.md:41), so an old consumer would ignore it (it just would not see player 2); 4.4 (iii) only says that bit 2 is taken.
+    A universal "no format works" is therefore unsupported, and "provato" overstates.
+    CORRECTION: replace the sentence with
+      "Dei formati che ho esaminato (non provato nessuno), due fanno sbagliare un ricevitore vecchio: un nuovo tipo di pacchetto, o un bit nuovo nello stato del joystick. Un terzo, un bit riservato
+       dell'annuncio del dispositivo, un ricevitore vecchio lo ignorerebbe; il Gate 1 deve ancora dimostrarlo."
+    (If he prefers it short: "Dei tre formati esaminati, due non vanno col ricevitore vecchio; il terzo e' da dimostrare.")
+N2  FAIL (premise). Q1 c: "La milestone USB, ora chiusa". The milestone is not formally closed: CLAUDE.md item 1 still lists Native USB Input among the open milestones; R0577 froze its sixth and last
+    phase on 2026-12-02, and its closure is the other question awaiting his answer (docs/closures/ on branch closure-usb-xd). Also the 'never reflashed' text is in that milestone's file at :60.
+    CORRECTION: "La milestone USB, ormai arrivata alla sua ultima fase congelata," or simply "La milestone USB aveva deciso ...".
+
+--- Notes (no FAIL) ---
+M1  Q1 a promises only the FILE kernel8-r0575-shipped.img unchanged; a rebuild of the Pico image from R0578's code needs a T-ID proof (dependency_and_options.md S1, line 40). The question does not claim
+    otherwise. Optional: add "se lo ricostruiremo dal codice nuovo, dovremo dimostrare che si comporta come prima".
+M2  Q3 b/Q4 a interaction (with the mouse attached, Q3 b says other joysticks do nothing; Q4 a says from the third on they sum into player 1) is still not stated in one line. Suggested for Q4: "Questa domanda
+    vale quando il mouse non c'e'; col mouse vale la tua risposta alla domanda 3." Not a FAIL: Q3 a says all joysticks sit together on the second port with the mouse.

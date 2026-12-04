@@ -1,0 +1,57 @@
+R0578 - PIANO DELLA SEDUTA S5 (un avvio, una sola immagine) - revisione 5 (Gate 3, 2026-12-03, il punto G3-Q), RATIFICATA il 2026-12-04 ("a: ratifico (Recommended)", docs/gate3/risposte.md)
+REVISIONE 5: la tua risposta a G3-Q, "c: tutti e due (Recommended)" (docs/gate3/risposte.md): il mouse si stacca e si ricollega DUE volte nello stesso avvio, d1 nel Workbench (tra b e c) e d2 nel gioco (dopo c);
+q7 e q8 riscritte, q11 e q12 nuove. Cambiano solo le carte (questo piano, la sezione 13 della specifica, il foglio di esecuzione, il lettore); il codice e l'immagine kernel8-r0578-f no. Ogni riga cambiata,
+vecchia -> nuova: docs/gate3/revision5_record.txt. La revisione 4 (ratificata il 2026-12-03, "a: ratifico (Recommended)") resta nella storia del repository (git) e nel record. Modello: Opus 5.5 (Gate 3).
+Intestazione della revisione 4, com'era: BOZZA, revisione 4 (dopo il Gate 2 round 1 e round 2, 2026-12-03)
+
+(Testo della revisione 4, superato dal Gate 3:) BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica delle specifiche e degli emendamenti (ADR-0034 A3, ADR-0090 A7, ADR-0093 A3, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2). Il Gate 3 scrive il foglio di esecuzione con i
+nomi e gli sha256 definitivi. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (Gate 1).
+
+COSA PROVA QUESTA SEDUTA, E COSA NO (la tua D5 b). Sulla scheda hai un solo joystick, il Competition Pro. Quindi la scheda prova: il giocatore 1 sulla seconda porta e il mouse sulla prima, con il codice nuovo dentro l'immagine; che il ricevitore
+non prenda mai il posto di un giocatore; che staccando e riattaccando il mouse o il joystick non resti niente di bloccato; la regola L (il controllo che il tempo della macchina regga).
+NON prova il giocatore 2: quello e' provato sul PC (collegando due joystick finti e leggendo i registri della porta come li leggerebbe l'Amiga). Due joystick veri su due prese restano un RISCHIO APERTO annotato (R-USB-TWOPAD-REAL); chiuderlo cosi' e' una tua decisione.
+
+PRIMA DI ACCENDERE: le prese del Pi come nelle sedute di R0576 e R0577 (il mouse con il filo, il ricevitore della tastiera, il Competition Pro). IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE (Pi spento, collega, accendi). Il Pico collegato e alimentato come oggi, senza niente attaccato.
+
+  avvio | immagine                         | nome log          | esito da verificare
+  ------+----------------------------------+-------------------+-----------------------------------------------------------------------------------------
+   1    | kernel8-r0578-f/ (l'immagine di  | r0578_s5_f.log    | Nel drive una COPIA di Spooky Town; sulla scheda, in /aminds/disks, il Workbench 1.3 e il gioco del joystick. L'ordine: a, b, d1, c, d2, e, f.
+        | serie con il codice dei due      |                   | a. Lascia girare la demo per una trentina di secondi senza toccare niente. Il lettore legge la regola L.
+        | giocatori; la cartella ha il     |                   | b. F12, il Workbench 1.3, Ctrl-Amiga-Amiga: il puntatore segue la mano nelle quattro direzioni, il tasto sinistro
+        | suo config.txt e il suo          |                   |    seleziona un'icona, il destro apre la barra dei menu.
+        | SHA256SUMS; sha256 al Gate 3)    |                   | d1. Nel Workbench: SCOLLEGA IL MOUSE (il Competition Pro resta): il puntatore resta fermo dov'era. RICOLLEGA il mouse
+        |                                  |                   |    nella stessa presa, aspetta circa tre secondi e muovilo: il puntatore segue di nuovo la mano.
+        |                                  |                   | c. F12, il titolo del joystick, Ctrl-Amiga-Amiga: il Competition Pro muove e spara.
+        |                                  |                   | d2. Nel gioco: SCOLLEGA IL MOUSE (il Competition Pro resta): il Competition Pro muove e spara ancora (gioca una ventina
+        |                                  |                   |    di secondi) e, lasciato, nessuna direzione resta premuta; non compare altro. RICOLLEGA il mouse nella stessa presa:
+        |                                  |                   |    il Competition Pro muove e spara ancora.
+        |                                  |                   | e. SCOLLEGA IL COMPETITION PRO e ricollegalo in un'altra presa: torna a funzionare; mentre e' scollegato nessuna
+        |                                  |                   |    direzione resta premuta.
+        |                                  |                   | f. SCOLLEGA IL RICEVITORE della tastiera e ricollegalo: la tastiera torna a funzionare.
+        |                                  |                   | Spegni. Il lettore (read_s5.py) legge il log: i record "players" (mai piu' di un joystick), i contatori del giocatore 2 (tutti a 0),
+        |                                  |                   | le righe del ricevitore (notjoy), la regola L, le perdite, i salti di sequenza, i due stacchi del mouse, l'immagine.
+
+DOMANDE CHE TI FARO' ALLA FINE (tutte con la risposta "si" se va bene; niente domande in forma negativa; i numeri da q1 a q10 restano quelli della revisione 4, q7 e q8 riscritte, q11 e q12 nuove):
+q1 "il joystick era collegato prima di accendere"; q2 "il puntatore segue la mano in tutte e quattro le direzioni"; q3 "il tasto sinistro seleziona un'icona";
+q4 "il tasto destro apre la barra dei menu"; q5 "il titolo del joystick e' partito"; q6 "il Competition Pro muove e spara"; q7 (d1) "nel Workbench, senza mouse il puntatore resta fermo";
+q8 (d1) "nel Workbench, ricollegato il mouse, il puntatore segue di nuovo la mano"; q9 "scollegando il Competition Pro tutte le direzioni risultano rilasciate e, ricollegato, funziona";
+q10 "dopo aver ricollegato il ricevitore la tastiera funziona"; q11 (d2) "nel gioco, senza mouse il Competition Pro muove e spara ancora e, lasciato, tutte le direzioni risultano rilasciate";
+q12 (d2) "nel gioco, ricollegato il mouse, il Competition Pro muove e spara ancora".
+UN "NO", deciso prima (specifica 13.3): q1 NON VALE (NOT-COLD); q5 NON VALE (NO-GAME); q2, q3, q4, q6 FAIL (le righe di R0574: ANSWER-DIREZIONI, ANSWER-SINISTRO, ANSWER-DESTRO, ANSWER-JOYSTICK);
+q7 FAIL ANSWER-POINTER-STILL; q8 FAIL ANSWER-MOUSE-RETURN; q9 e q11 FAIL STRANDED-BY-ANSWER; q10 FAIL ANSWER-RICEVITORE; q12 FAIL ANSWER-PAD-AFTER-MOUSE.
+
+ESITI ATTESI, decisi prima: nel log ogni record "players" ha al massimo un joystick (e un record "players" compare a ogni cambio di mouse presente / joystick montato: a ciascuno dei due stacchi del mouse, d1 e d2, due record con il mouse a 0 e poi a 1, e nessun contatore del giocatore 2 si muove); px_p2on, px_p2off, px_p2sw a 0; px_defer e px_flush attesi a 0 (nessun rinvio con un solo joystick; un valore diverso da 0 e' solo un'informazione, non un guasto: vale la regola px_flush <= px_defer); pd_chg > 0 dopo aver mosso lo stick; pd_lost, pd_drop, pt_drop, kb_drop, kbd_seq_gaps a 0; il ricevitore: verdetto notjoy sulle due interfacce;
+regola L: lead_min_us >= -5.000 us in ogni finestra, throttled 0; stk al massimo 4.096; nessun FATAL, dead, "WARNING flip-mbox"; il banner con " usb-pad2=on"; sha256 e config.txt uguali a quelli della cartella consegnata.
+Altrimenti il lettore stampa FAIL con il nome del guasto. NON VALE (si ripete lo stesso avvio): nessuna riga "boot start=", due righe d'immagine, sha sbagliato, log troppo corto senza FATAL, il Competition Pro non collegato prima di accendere,
+uno dei due stacchi del mouse mancante o fuori dal suo momento (meno di due stacchi e riattacchi nel log: MOUSE-NOT-REPLUGGED; nessuno nel Workbench: MOUSE-D1-MISSING; nessuno nel gioco: MOUSE-D2-MISSING; il momento lo leggono i contatori delle righe di stato, non il posto dei record nel log).
+
+I GUASTI PREVISTI E COME SI DISTINGUONO (la tua regola del 25 novembre: ognuno e' provato sul PC prima di consegnarti l'immagine; i log di prova sono in docs/gate3/s5_injections/ e ognuno deve stampare il verdetto scritto qui):
+  giocatore 2 comparso con un solo joystick (P2-SPURIOUS) | un joystick montato ma "players" dice 0 (RANK-LOST) | un flush senza rinvio, px_flush > px_defer in una riga di stato (FLUSH-UNPAIRED; non un rinvio ancora aperto: un rinvio puo' chiudersi senza flush, per esempio staccando il joystick, e quel log deve dare PASS) | pd_drop o pd_lost > 0 (DROP) | salti di sequenza (GAP) |
+  regola L violata (L) | la pulsazione del mouse ferma (FLOOR) | FATAL o dead (DEAD) | banner o sha sbagliati, log senza "boot start=" o troncato (INVALID, si ripete l'avvio) | letture "strappate" dello stato (TORN, al massimo i limiti scritti nel lettore) |
+  uno stacco del mouse senza i suoi due record "players" al loro posto (NOTE-M) | uno dei due stacchi del mouse mancante o nel momento sbagliato (MOUSE-NOT-REPLUGGED, MOUSE-D1-MISSING, MOUSE-D2-MISSING: NON VALE).
+
+UNA DIREZIONE RIMASTA PREMUTA dopo lo stacco del mouse o del joystick NON si vede nel log (il log ha contatori e record, non i pacchetti): la decidono le tue risposte ("scollegando il Competition Pro tutte le direzioni risultano rilasciate"; "nel gioco, senza mouse il Competition Pro muove e spara ancora e, lasciato, tutte le direzioni risultano rilasciate"); un "no" e' un FAIL deciso da te.
+IL PUNTATORE DOPO LO STACCO (d1): che resti fermo lo dice il codice (Aminds smette di muovere i numeri che l'Amiga legge per sapere quanto si e' mosso il mouse e lascia andare i suoi tasti; il puntatore non lo tocca); sulla scheda non e' ancora stato visto: lo vedi tu.
+
+SE L'ATTESA CAMBIA: se il log mostra un giocatore 2 con un solo joystick sulla scheda, la release torna al Gate 1 prima di qualsiasi altra cosa.
+NOTA DI METODO: se il disegno dei verdetti non ti va, e' una revisione del piano, non un FAIL del codice. Il giocatore 2 sulla scheda con due joystick veri sara' una seduta a parte (S6), quando li avrai, a una tua parola: non e' progettata qui.

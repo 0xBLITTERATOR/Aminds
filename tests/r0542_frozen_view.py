@@ -506,6 +506,31 @@ def undo_r0571(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0578_DECLARED = {   # [ADR-0090 Amendment A7, ADR-0093 Amendment A3 and ADR-0034 Amendment A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); releases/R0578_USB_Two_Players/specs/usb_two_players.txt revision 4, TP-3.8 (a)] rel path -> sha256 of releases/R0578_USB_Two_Players/tests/host/declared/<rel with / as __>.patch
+    # [R0578 Gate 3, 2026-12-03 (AMENDED BY NAME; the consumers named in TP-3.8 (b): tests/check_cores_default.sh CD1, check_usbh_structure.sh (a), check_usbp_structure.sh (a); tests/check_smp_barrier.sh B11 and
+    #  tests/check_smp_flip.sh F3 call pre_r0542 and need no edit): the C and header files need no patch (every R0578 line is under AM_CORES_USB_PAD2, which begins AM_CORES and is resolved OFF), but the board
+    #  CMakeLists carries R0578's edit (the option AMINDS_USB_PAD2, its computed default, the refusal R0578-1, the macro on every unit, the banner token: TP-3.1-3.4). Cut by
+    #  releases/R0578_USB_Two_Players/tests/host/recut_declared_r0578.sh (git diff --abbrev=7 against B = 16762947, main at Gate 3's start). A TWENTY-FIRST LAYER, the very first - R0578's patch comes off
+    #  before R0577's, zero fuzz, so the file it hands on is B's. It must be RE-CUT in any commit that edits the file (recut_declared_r0578.sh --pin), and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "689561edb5c663f982e3e78d402915552fe289b00ef5e018fa527b13c7729e5e",
+}
+
+
+def undo_r0578(root, rel, data):
+    """R0578's declared patch (the board CMakeLists' option AMINDS_USB_PAD2, its default, its refusal, its macro and its banner token) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0578_USB_Two_Players/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0578_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0578_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0577_DECLARED = {   # [ADR-0090 Amendment A6, ADR-0091 Amendment A2 and ADR-0086 Amendment A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); releases/R0577_USB_Default_Switch/specs/usb_default_switch.md section 7 items 1-2, DS-3.8, 16.2] rel path -> sha256 of releases/R0577_USB_Default_Switch/tests/host/declared/<rel with / as __>.patch
     # [R0577 Gate 3, 2026-12-01 (AMENDED BY NAME; the consumers named in SPEC 7 items 1, 16-20: tests/check_cores_default.sh CD1, tests/check_smp_barrier.sh B11, tests/check_smp_flip.sh F3, check_usbh_structure.sh (a),
     #  check_usbp_structure.sh (a)): R0577 edits TWO files and neither under an option - the board CMakeLists (the computed defaults of the four USB options, the drives' deny term and R0572-1 gone, R0568-2 and R0568-4
@@ -697,6 +722,10 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0578_DECLARED:   # [Annotated by ADR-0090 A7, ADR-0093 A3 and ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03] a TWENTY-FIRST LAYER, the very first: R0578's board CMakeLists edit comes off before R0577's
+        data = undo_r0578(root, rel, data)
+        if data is None:
+            return None
     if rel in R0577_DECLARED:   # [Annotated by ADR-0090 A6, ADR-0091 A2 and ADR-0086 A6 (R0577), RATIFIED by Francesco 2026-12-01] a TWENTIETH LAYER, the very first: R0577's board CMakeLists and main.c edits come off before R0576's
         data = undo_r0577(root, rel, data)
         if data is None:

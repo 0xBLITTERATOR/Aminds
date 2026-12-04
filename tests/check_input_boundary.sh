@@ -172,7 +172,14 @@ fi
 offs() { OFFRE="$2" perl -0777 -ne 'if (/$ENV{OFFRE}/) { print $-[0] }' <<<"$1"; }
 # strictly increasing and all present; prints the list, returns 1 on a miss or a disorder
 incr() { local v prev=-1 ok=0; for v in "$@"; do case "$v" in x) ok=1; break;; esac; if [ "$v" -le "$prev" ]; then ok=1; break; fi; prev=$v; done; return $ok; }
-PT=$(fbody "${PC}" '^static bool port_take\(')
+# [Amended by ADR-0068 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); specs/usb_two_players.txt revision 4, TP-3.8 (e): amended where it lives, by name, in
+#  the R0578 Gate 3 record. port_take now holds an AM_CORES_USB_PAD2 branch (the classes 2, 1, 0 and player 2's SW) beside the base's text under #else; this check reads both branches of
+#  every #if, so (4b)'s first-match offsets crossed the two branches. (4b) reads port_take in the macro-OFF view (tests/r0542_frozen_view.py off_view: the AM_CORES* conditionals
+#  resolved OFF, which T-ID (e) (i) shows is the base's text); the ON branch's order (SW, player 2's SW, the classes 2, 1, 0, then RESET) is T-PORT's (r0578_tp_port, mutant M37).
+#  Nothing else changes: (4a) and every other check read the file as before.]
+PCOFF=$(python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import r0542_frozen_view as V; sys.stdout.write(V.off_view(sys.stdin.read()))' "${ROOT}/tests" < "${PORT}" \
+        | sed -e 's://.*$::' | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+PT=$(fbody "${PCOFF}" '^static bool port_take\(')
 # (4a) the boundary's order
 A4=('am_kbd_model_tick\(port->kbd, field_us\)' 'am_pointing_model_field\(port->ptr\)' 'memset\(&cur, 0, sizeof cur\);' 'while \(port_take\(port, &cur, &e\)\) \{'
     'port_key\(port, e\.u\.key\);' 'am_kbd_reset_asserted\(' 'am_machine_reset\(machine\)' 'if \(st == AM_OK && port->on_machine_reset != NULL\)'

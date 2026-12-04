@@ -69,6 +69,13 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     # [Amended by R0577 (ADR-0090 A6, ADR-0091 A2, ADR-0086 A6), RATIFIED by Francesco 2026-12-01; AMENDED BY NAME at R0577's Gate 3, 2026-12-01 (spec usb_default_switch.md section 7 item 19): R0577 is the latest
     #  layer (the twentieth), so its pinned declared patches of the board CMakeLists and main.c (r0542_frozen_view.py's undo_r0577) come off FIRST, before R0576's. Neither edit is under an option it could resolve
     #  away whole: the CMakeLists' computed defaults are not conditional, and main.c's one call sits next to R0568's own AM_CORES_USB hunk.]
+    # [Amended by R0578 (ADR-0090 A7, ADR-0093 A3, ADR-0034 A3), RATIFIED by Francesco 2026-12-03; AMENDED BY NAME at R0578's Gate 3, 2026-12-03 (spec usb_two_players.txt revision 4, TP-3.8 (b)): R0578 is the latest
+    #  layer (the twenty-first), so its pinned declared patch of the board CMakeLists (r0542_frozen_view.py's undo_r0578) comes off FIRST, before R0577's. R0578's C edits are under AM_CORES_USB_PAD2, which begins
+    #  AM_CORES and is OFF in every view the frozen checks make.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0578(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: R0578's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
+    fi
     if [ "${f}" = src/hal/rpi4/CMakeLists.txt ] || [ "${f}" = src/hal/rpi4/main.c ]; then
         python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0577(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
             || { echo "BAD ${f}: R0577's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }

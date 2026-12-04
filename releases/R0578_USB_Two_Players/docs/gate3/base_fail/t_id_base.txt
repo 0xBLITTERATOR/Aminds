@@ -1,0 +1,24 @@
+=== build_identity_r0578.sh: B def277c31ca1, R def277c31ca1; SOURCE_DATE_EPOCH=1795003200; -j3; T=/home/francesco/aminds-build/tmp/r0578-identity/t; only F HU2  ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin); cmake: cmake version 3.31.6
+=== B = def277c31ca18554ff81c1afbbe4649eb12754b3 extracted into /home/francesco/aminds-build/tmp/r0578-identity/t ===
+  [INFO] B F: built
+  [INFO] B HU2: built
+=== R = def277c31ca18554ff81c1afbbe4649eb12754b3 extracted into /home/francesco/aminds-build/tmp/r0578-identity/t ===
+  [INFO] R F: built
+  [INFO] R pair: built
+  [INFO] R HU2: built
+=== U: the images two players must not change (TP-3.5 (a)-(c), AT-1) ===
+=== X: the images that DO change, exactly (TP-3.5) ===
+  [FAIL] X F: R's default does not differ from B's (AMINDS_USB_PAD2 is not on by default)
+  [PASS] X F: R's default == R's default with the four USB options and AMINDS_USB_PAD2 typed ON (kernel8.img and ELF): the pair
+  [FAIL] X F: R's default lacks the pad2 witness or the token order
+  [PASS] X F: B's default carries no pad2 witness
+  [FAIL] X HU2: does not change as TP-3.5 says
+=== S: the release's symbols (M23) ===
+  [INFO] B F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B HU2 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [INFO] R F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R HU2 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [INFO] R pair banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+T-ID (board) and T-ELF: FAIL (2 [PASS], 3 [FAIL])
+rc=1

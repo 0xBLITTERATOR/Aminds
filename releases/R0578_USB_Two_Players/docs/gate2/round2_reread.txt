@@ -1,0 +1,253 @@
+R0578 - GATE 2, NARROW RE-READ OF REVISION 3 (round 2's condition 1; gate-architecture-review, a fresh agent)
+=============================================================================================================
+
+Date: 2026-12-03.
+Model in force: Opus 5.5 (claude-opus-5-5), as the Gate 0 decision fixed Gate 2 (R0578_USB_Two_Players.md:10, "Gate 2 and Gate 3 on Opus").
+Effort as the session was configured. No fallback was observed; no deviation. The Machine Timing design-phase override does not apply (that
+phase closed 2026-08-24).
+Blind: I wrote neither the specification nor round 1, round 2 or revision 3. I read them as inputs and checked every claim I rely on against
+the code myself.
+Authority: a recommendation for Francesco's decision. It does not approve the release past Gate 2 (Manifest, Human and AI Collaboration;
+Roadmap section 3).
+
+WHAT I READ (worktree /home/francesco/aminds-build/r0578-gate0-wt, branch r0578-gate0 at c93814d0; src/ equals main d5b5e180)
+  CLAUDE.md. releases/R0578_USB_Two_Players/: specs/usb_two_players.txt revision 3 (whole; "spec:n" = its `cat -n` line);
+  docs/gate2/round2_review.txt, revision3_record.txt, ratification_notes.txt, question_check_ratification.txt, risposte.md;
+  docs/gate1/adr_0034_a3_draft.txt, adr_0068_a3_draft.txt, adr_0093_a3_draft.txt, adr_0090_a7_draft.txt, adr_0086_a7_draft.txt (header),
+  sitting_plan.txt; the rev-3 commit's diff of the Release Document, adr_0069_a2_draft.txt and gate1_record.txt.
+  Code: src/hal/rpi4/usb_ptr.c:20-260 and :320-750; src/hal/am_input_port.c:30-410; src/machine/am_pointing_model.c:280-350;
+  src/hal/rpi4/usb_kbd.c:84-140; src/hal/rpi4/am_disk_menu.c:50-110, :270-300; src/hal/usbhid/am_mouse_report.c:60-150 (what the converter
+  emits); src/hal/rpi4/usb_worker.c:99-114, :195-210 (DEAD is terminal); every emitter of AM_PKT_DEV_STATUS in src/hal (grep).
+WHAT I RAN: reads and greps only. Nothing was built or run; nothing on the board. The only file written is this one.
+
+---------------------------------------------------------------------------------------------------------------------------------------
+VERDICT: PASS WITH CHANGES (0 BLOCKING, 0 MAJOR, 4 MINOR, 7 NOTE).
+
+Round 2's MAJOR 1 is CLOSED on both routes. I tried to build a sequence (mouse plug and unplug, pad plug and unplug, a short ring, refused
+events, the flush) in which core 3 and the model disagree on port 0's owner for longer than "until the ring has the reconcile's need". I
+found none. The argument is in section A. It rests on one invariant that the text uses but never states or asserts (MINOR 1).
+MINORs 2-8 of round 2 are applied correctly (section B).
+Revision 3 broke nothing of substance. It left one counting rule untested (MINOR 3), one case condition ambiguous (MINOR 2), the Italian
+notes silent on round 2's correction (MINOR 4), and some stale cross-references (NOTE 11).
+None of the changes needs another re-read by a reviewer. MINOR 4 changes the Italian text, so it needs the question-check pass on that text
+(revision3_record.txt D already says so).
+---------------------------------------------------------------------------------------------------------------------------------------
+
+A. MAJOR 1: CLOSED. THE ARGUMENT, CHECKED AT THE CODE
+=====================================================
+A.1 Facts it uses, each read at its line:
+  (F1) The model leaves P2_OWNED by two events only. One is a player-2 detach (0x0A, TP-5.3). The other is a pointing attach that arrives
+       while ptr_present is 0 (the edge, TP-5.4). ptr_present is written only at am_pointing_model.c:316. am_pointing_model_init is called
+       once, at boot (main.c:2804), so a guest reset does not touch p2.
+  (F2) A pointing 0x01 is sent by core 3 from two places only: the mouse's first mount (usb_ptr.c:387, inside `am_hid_mount_add` true) and
+       the stat repeat (usb_ptr.c:744). The repeat runs only while a mouse is mounted (usb_ptr.c:716, kept by TP-7.8). The mouse converter
+       emits BTN, DX and DY only (am_mouse_report.c:139 and above). The F12 menu emits SW and BTN only (am_disk_menu.c:79-84, :100-105).
+       No other unit emits DEV_STATUS (grep of src/hal).
+  (F3) 0x0B is sent only when A2 = 1, which requires M false (TP-7.4, spec:213).
+  (F4) The port keeps the time order within one class:
+       - the queue is delivered before the recovery (am_input_port.c:243-258);
+       - once anything is refused, the port stays closed until the next boundary's recovery (:44, :52, :255), so every later event of
+         that window is refused too;
+       - the last refused DEV_STATUS of each class is the one delivered (:149, TP-6.2).
+       Order across classes is lost only inside one closed window (2, 1, 0).
+  (F5) DEAD is terminal (usb_worker.c:99-114; S.phase leaves USB_ST_DEAD nowhere, and :204 is the worker's init).
+
+A.2 THE INVARIANT THE CLOSURE RESTS ON (I call it I-MOUSE): at the exit of every core-3 entry point, M implies p2_on != 1.
+  - At the mouse's first mount the reconcile either stages 0x0A (p2_on = 0) or leaves p2_on at 1, and the mark then turns that 1 into
+    UNKNOWN (TP-7.6 (d), spec:230).
+  - While M holds, every reconcile has A2 = 0. It never sets p2_on = 1 (CASE X (3) needs A2 = 1).
+  - A second mouse interface's mount (`am_hid_mount_add` false, usb_ptr.c:385) finds M already true.
+  - init and DEAD set 0.
+  So I-MOUSE holds by induction.
+
+A.3 No unbounded disagreement, in either direction:
+  (a) The model releases p2 (edge or 0x0A) while core 3 holds p2_on = 1 with nothing owed.
+      - A 0x0A is core 3's own frame. When it stages one, it records p2_on = 0.
+      - Take an edge 0x01 (F2) sent AFTER core 3's last 0x0B. A mouse mount lies between them (F3), so by I-MOUSE p2_on is 0 or UNKNOWN
+        afterwards. p2_on returns to 1 only through a reconcile that SENDS 0x0B, and that 0x0B reaches the model after the edge (F4),
+        re-owning the port.
+      - Take an edge 0x01 sent BEFORE the last 0x0B but applied after it. Only the recovery's class order (2 before 0) can do that. It
+        needs that 0x01 to be the LAST refused pointing DEV_STATUS of the window. But the 0x0B needed the mouse's 0x00 after the 0x01 (F3),
+        and that 0x00 was in the same closed window (F4), so it is the last. Contradiction.
+      - Had the 0x01 been accepted into the queue and the 0x0B refused, the queue is delivered first (F4).
+      - So (a) lasts at most until the 0x0A or 0x0B already in flight is applied.
+  (b) The model is OWNED while a mouse is mounted and core 3 holds p2_on = 0.
+      - OWNED comes only from 0x0B. A 0x0B applied after the 0x0A that set p2_on = 0 would break the time order within class 2 (F4).
+      - What remains is p2_on = UNKNOWN, which implies pd_dirty (I-DIRTY, spec:222). The flush resends 0x0A once the ring has the need
+        (TP-6.2 (i), bounded).
+  (c) The routes that 16.4 names, traced:
+      - row 25a (deferral; spec:300) and row 25b (recovery; spec:301): each ends with [0x0B, SW2] resent and port 0 owned by D1.
+      - The whole group dropped (free < 5 at the mount): the mark is set (p2_on is still 1). The model never saw the edge and the gap
+        clears sw2 (am_input_bridge.c:53-57). The flush's 0x0A, or the unmount's resend, settles it. Harmless.
+      - The port closed over [0x01, 0x0A, SW ALL] and the mouse unplugged in the same window: class 2 keeps the 0x0B and class 0 keeps the
+        0x00. The recovery gives OWNED and ptr_present 0, consistent with core 3's p2_on 1. Only player 2's WORD is lost: the
+        words-class loss that TP-5.11 accepts (R0471, "no state is synthesised").
+      - The stat repeat arriving as an edge (mount's group dropped): core 3 is UNKNOWN. Whether the flush's 0x0A or the repeat comes first,
+        both end NONE/0. The flush (gate 5, need at most 10 with a mouse) precedes the repeat (PTR_TIMED_NEED 15).
+      - A mouse remount while UNKNOWN: the mark does not re-fire (p2_on is not 1), and the reconcile resends 0x0A.
+      - The last pad's unmount while UNKNOWN: TP-7.7 treats p2_on != 0 (spec:236).
+      - The first pad's mount while UNKNOWN: :185 leaves p2_on alone, and the reconcile with A2 = 0 resends 0x0A (TP-7.6 (b)).
+      - The flush: I-DIRTY makes UNKNOWN reach it.
+  (d) The bound is the same as every deferral since R0576 OP-7.5: "until the ring has the reconcile's need". The flush gate (5) is below
+      the need (up to 20; TP-7.6 (e), spec:230), but core 0 drains every step, so there is no starvation.
+A.4 Is the resend harmless in the model (TP-5.3)? Yes. Each frame in each state:
+  - 0x0B: NONE -> OWNED with sw2 = 0. RELEASE -> OWNED with sw2 = 0 (the neutral-once field is skipped, but OWNED presents sw2 = 0, which is
+    the same neutral word, with pend held). OWNED -> nothing.
+  - 0x0A: OWNED -> RELEASE. RELEASE stays. NONE stays (sw2 = 0, presented nowhere).
+  - The forced SW2 sets the current target word in any state and is presented only when OWNED.
+  - In the menu (TP-6.5) a resent SW2 is withheld and replayed at close. A resent 0x0A clears only sw2_wire.
+  No resend is read wrongly in any state.
+A.5 The K range: still free of static storage IN THE TEXT.
+  - p2_on and p2_sent keep their bytes in usbh_state.ptr (TP-7.10), and the note's pl_m/pl_on/pl_d0/pl_d1 are pool bytes.
+  - No new entry point, call or address (TP-7.11).
+  - The form of the two named values is not stated (NOTE 8).
+A.6 Do rows 25/25a/25b and M47/M48 kill the plausible wrong implementations?
+  - No mark at all (M47): killed by 25a (no frame at the unmount, JOY0DAT does not follow D1) and by 25b.
+  - UNKNOWN read as 1 for A2 = 1 (M48 a): killed by 25a.
+  - SW2 not forced (M48 b, p2_sent reset to 0 at the 0x0B): killed by T-ASSIGN's byte-for-byte frame list with a zero word
+    (spec:327, "even a zero word").
+  - The mark set without the flag (keyed on p2_on before the reconcile, the 0x0A sent): killed by T-ASSIGN's I-DIRTY at row 9's exit.
+    Not named; acceptable.
+  - UNKNOWN read as 0 for A2 = 0 (the 0x0A not resent): NOT named. See MINOR 2.
+  - CASE Y selected by truthiness `A2 && p2_on`: this is M48 a in another spelling, and the text invites it. See MINOR 2.
+
+B. ROUND 2'S MINORs 2-8 (and its NOTEs 9-12): APPLIED
+=====================================================
+  R2-2 (TP-7.7's "else"): applied, spec:236. Correct.
+  R2-3 (OWED): OWED is withdrawn and IPX5 kept (13.2 spec:394, 13.4 (iii-b) spec:401, T-READ spec:334, sitting_plan.txt:31, :36).
+    - The counting rule (TP-7.6 (e), spec:230): px_defer counts each 0 -> 1 of the flag, once per episode (as usb_ptr.c:148-150).
+      px_flush counts only the flush's own clearing, and not a flush that re-defers.
+    - Under that rule IPX5 CANNOT fail a good run. Every flush-clearing needs the flag at 1, which needs a counted 0 -> 1 since the last
+      clearing. The other clearings (:185, :212, :612, a report's reconcile) add to neither side's excess.
+    - The must-PASS log (a deferral closed by the unplug or by the first pad's mount: px_defer 1, px_flush 0) is in T-READ and in the
+      sitting plan.
+    - The injections still separate every failure: P2-SPURIOUS, RANK-LOST, FLUSH-UNPAIRED, DROP, GAP, L, INVALID, DEAD, FLOOR and TORN
+      each have their own named field and print their own verdict.
+    - In a one-pad sitting px_p2* cannot move. p2_on never reaches 1 with n <= 1, so neither the mark nor DEAD's 0x0A can fire.
+      P2-SPURIOUS stays sound.
+    - The rule is right but nothing tests the counting: MINOR 3. The torn-read exposure: NOTE 10.
+  R2-4: applied. TP-7.6 (b), (f) (spec:229, :231), row 22b (spec:296), 9.1 (spec:309), M46 (spec:352), TP-7.7 (spec:240). Correct.
+  R2-5: applied.
+    - TP-3.8 (c) has R0541_CCO_PIN (spec:114), with T-FROZEN and M45 (spec:333, :353).
+    - TP-3.8 (f) (spec:119) dispositions CS1-CS9 and (7c).
+    - TP-3.1's other side of the name (spec:84) and the library names (TP-3.7, spec:106) are stated.
+    - The cross-references still say "(e)": NOTE 11.
+  R2-6: applied. TP-7.10 (spec:246), TP-7.9 (spec:244), TP-7.12 (spec:250), ADR-0090 A7.3 (adr_0090_a7_draft.txt:15).
+  R2-7: applied (adr_0034_a3_draft.txt:39).
+  R2-8: applied.
+    - The answer is recorded in rows 6 and 8 (spec:278, :280), R-TP-THIRD (spec:414) and section 15 (spec:435).
+    - Part B of ratification_notes.txt quotes risposte.md. The quote is faithful except that the accents are transliterated
+      ("e'" for "è"); it should say so rather than "verbatim" (folded into MINOR 4).
+  NOTEs 9-12: applied (spec:226, :310; :222; adr_0069_a2 renumbered; spec:230).
+
+C. FINDINGS
+===========
+
+1. MINOR - The closure rests on I-MOUSE (A.2), but the text never states it, no test asserts it, and TP-6.2 contradicts it in one phrase.
+   Evidence:
+   - spec:189, TP-6.2 (i): "the flush resends the 0x0A: p2_on is UNKNOWN or 1 with the flag set, TP-7.6 (d)". With a mouse mounted, p2_on
+     is never 1 at an entry point's exit (A.2), so "or 1" names a state that cannot occur.
+   - spec:222-223, T-ASSIGN asserts I-DIRTY after every step, but I-DIRTY constrains core 3 against its TARGETS, which is exactly why round 2's
+     defect hid from it (round2_review.txt:127-128). I-MOUSE constrains it against the MODEL's possible release.
+   Change:
+   - TP-7.5: add "I-MOUSE: at the exit of every entry point, M implies p2_on != 1 (0 or UNKNOWN). Reason: the model may have taken any
+     pointing attach since the mouse's mount as a release (TP-5.4)."
+   - T-ASSIGN (spec:326-327): assert I-MOUSE after every step beside I-DIRTY. That kills M47 at row 9's own deferral step, not only at a
+     later unmount.
+   - TP-6.2 (i) (spec:189) and ADR-0068 A3.2's matching sentence (adr_0068_a3_draft.txt:12): "(the flush resends the 0x0A: p2_on is
+     UNKNOWN, with the flag set, TP-7.6 (d), I-MOUSE)".
+
+2. MINOR - TP-7.5's case conditions read UNKNOWN as true where they should not, and one wrong reading of UNKNOWN has no mutant.
+   Evidence:
+   - spec:217, CASE Y: "(player 2 STAYS attached: A2 = 1 and p2_on)". With P2ON_UNKNOWN = 2, `A2 && p2_on` is true. An implementation
+     that tests CASE Y first goes to CASE Y and sends no 0x0B. That is M48's first form, written as the text reads.
+   - The prose at spec:219 says the opposite ("UNKNOWN differs ... from A2 = 1, so the next reconcile is CASE X"). The two statements of
+     the same rule disagree.
+   - The 10.1 list (spec:352) has no mutant for "UNKNOWN read as 0 when A2 = 0" (no 0x0A resent). That reading does harm when the mouse's
+     group was dropped whole (row 17's sub-case, spec:289-290): the model stays OWNED with the mouse mounted. Only the next stat repeat
+     can release it, and only if ptr_present was 0.
+   Change:
+   - spec:217: "CASE Y (player 2 STAYS attached: A2 = 1 and p2_on == 1)".
+   - spec:216 CASE X: "(A2 != p2_on, UNKNOWN included)".
+   - spec:218: "(A2 = 0 and p2_on == 0: only (2).)".
+   - 10.1: add M49 "UNKNOWN read as 0 for A2 = 0 (no 0x0A resent)", killed by T-ASSIGN row 17's dropped-0x01 sub-case (the flush's 0x0A
+     expected) and row 25a's variant "the mouse stays" (spec:300: [0x0A, SW1 = ALL] expected).
+   - ADR-0093 A3.4 (adr_0093_a3_draft.txt:15) already says "differs from 'no player 2' and from 'player 2'". No change there.
+
+3. MINOR - The px_flush counting rule that makes IPX5 sound has no test and no mutant, and the code comment it replaces says the opposite.
+   Evidence:
+   - TP-7.6 (e) (spec:230): "a flush call that re-defers does NOT count; px_defer counts every 0 -> 1 of the flag, once per episode".
+   - usb_ptr.c:681-690 today increments PX_FLUSH on every flush and carries the comment "px_flush counts every clearing (N2-7)". Under R0576
+     a flush could not re-defer (need 5 = gate 5). Under the reconcile it can (need up to 20).
+   - T-ASSIGN's counter rows (spec:327) name PT_MOUNT, PT_UNMOUNT, PD_MOUNT, PD_DROP, PD_CHG and PX_P2ON/OFF/SW, but not PX_DEFER or
+     PX_FLUSH.
+   - An implementation that keeps :690's unconditional increment would print FAIL FLUSH-UNPAIRED on a GOOD two-player board run. S5 is not
+     exposed: with one pad the need is 5 and the flush never re-defers.
+   Change:
+   - T-ASSIGN: a scenario with free bytes in [5, need) for several steps, then room. Assert px_defer +1 once, px_flush +0 while the flush
+     re-defers and +1 when it clears.
+   - 10.1: add M50 "a re-deferring flush counts px_flush (or a deferral counts px_defer again while the flag is already set)", killed by that
+     scenario.
+   - TP-7.6 (e): name the comment at usb_ptr.c:681 among the macro-on lines that change.
+
+4. MINOR - ratification_notes.txt does not tell him about round 2's defect and its correction, although it lists round 1's two of the same
+   kind, and its title still says "after round 1".
+   Evidence:
+   - ratification_notes.txt:1, "dopo il Gate 2 round 1".
+   - :45-48, "PER COMPLETEZZA" lists the declined repeat and round 1's "player 2 left on" defect, but not round 2's MAJOR (player 2 left DEAD
+     after a mouse plug and unplug with the queue full). The fix for that MAJOR is the named decision N8 (spec:434), which is put to him
+     for ratification.
+   - :36 says "verbatim" for a quote whose accents are transliterated.
+   Change:
+   - Title: "dopo il Gate 2 round 1 e round 2".
+   - Add one bullet in the same register as :48, for example: "Un difetto della seconda bozza (il giocatore 2 poteva restare senza porta se
+     collegavi e staccavi il mouse quando la coda dei segnali era piena) e' stato corretto e viene provato."
+   - :36: "(docs/gate2/risposte.md; accenti resi con l'apostrofo)".
+   - Then the fresh-agent question check on the changed Italian text, as revision3_record.txt D already foresees.
+
+5. NOTE - Row 25a's ring range is right only for some words.
+   - spec:299 says "5-14 free bytes (the group [0x01, 0x0A, SW ALL] needs 15)". SW ALL is staged only if W(D1) has a bit not in W(D0).
+   - With both sticks at rest the group is [0x01, 0x0A] (10 bytes): with 10-14 free nothing is deferred and no mark is set.
+   - State the precondition ("W(D1) & ~W(D0) != 0"), or use "5-9 free bytes", which defers for any words.
+
+6. NOTE - spec:308 (9.1, row 25a) says D1 is "absent from port 0 for the mouse's stay plus at most one field".
+   - That holds when the unmount's reconcile finds 15 bytes.
+   - When it defers too, the third publication is the flush, and the bound is "until the flush".
+   - Say so, as row 22 does (spec:311).
+
+7. NOTE - The mark itself writes no NOTE record. The tuple is compared inside the reconcile (TP-7.12, spec:249-250) and the mark comes
+   after it (TP-7.6 (d)), so UNKNOWN shows in the log only if a later reconcile still finds it. Evidence only, with no effect on S5. State
+   whether the mark's step writes the note.
+
+8. NOTE - The text does not give the form of P2ON_UNKNOWN (2) and P2SENT_UNKNOWN (0xFF) (spec:219, :246).
+   - Say "#define (or enumerators) under AM_CORES_USB_PAD2", never `static const` objects.
+   - That keeps TP-7.11's "no static or global object" a fact of the text rather than of the optimiser (K4).
+
+9. NOTE - ADR-0093 A3.6 (adr_0093_a3_draft.txt:18) says "stages 0x0A when player 2 is attached". TP-7.9 (spec:244) says "if p2_on",
+   UNKNOWN included.
+   - Align A3.6 with "when p2_on != 0 (1 or UNKNOWN)".
+   - A literal `== 1` would skip the 0x0A for an UNKNOWN whose model is still OWNED. DEAD is terminal (F5), so the effect is best-effort
+     only, but the two texts should say the same.
+
+10. NOTE - IPX5 compares two counters on one status line. A reader that sees px_flush incremented and px_defer not (a torn snapshot) would
+    print FLUSH-UNPAIRED. This is R0576's exposure under the same TORN guard (spec:402-403). S5 expects 0 and 0. No change; recorded for S6.
+
+11. NOTE - Stale cross-references left by revision 3:
+    - spec:69, :70 and :84 send the AM_CORES ON-view disposition to "TP-3.8 (e)"; it is TP-3.8 (f) (spec:119).
+    - adr_0034_a3_draft.txt:4 says "with specs/usb_two_players.txt revision 2".
+    - adr_0086_a7_draft.txt:4 says "rev 2".
+    - sitting_plan.txt:1 says "revisione 2", although it changed at revision 3 (:31, :36).
+
+D. CHANGES, IN ONE LIST
+  F1 (MINOR 1) I-MOUSE stated in TP-7.5 and asserted by T-ASSIGN; TP-6.2 (i) and ADR-0068 A3.2 "UNKNOWN or 1" corrected.
+  F2 (MINOR 2) CASE X/Y conditions written with == 1 / == 0; M49 (UNKNOWN read as 0 for A2 = 0) with its killing rows.
+  F3 (MINOR 3) T-ASSIGN PX_DEFER/PX_FLUSH counting scenario; M50; usb_ptr.c:681's comment named.
+  F4 (MINOR 4) ratification_notes.txt: title, one bullet for round 2's correction (N8), "verbatim" qualified; then the question check.
+  NOTEs 5-11 as written: text edits, no re-read.
+  None of F1-F4 changes the design. The UNKNOWN mark, the resend, and the edge-keyed model rule stand as revision 3 wrote them.
+
+E. RECOMMENDATION FOR FRANCESCO
+  - The design of revision 3 is sound for carrying to his ratification once F1-F4 are applied.
+  - F1-F3 are edits to the text and tests that the author can make without another review round.
+  - F4 needs only the question-check pass on the changed Italian notes.
+  - This is a recommendation; approval past Gate 2 is his.

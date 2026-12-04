@@ -148,6 +148,9 @@ typedef struct am_disk_menu {
     uint8_t           caps_pending;      /* [host] AM_DM_CAPS_NONE / _MAKE / _BREAK: the RP2040's lock moved while open */
     uint8_t           btn_wire;          /* [host] the last BTN word seen on the wire */
     uint8_t           sw_wire;           /* [host] the last SW word seen on the wire */
+#ifdef AM_CORES_USB_PAD2
+    uint8_t           sw2_wire;          /* [host] R0578 (ADR-0086 A7.1): the last player-2 SW word (arg & 0x3F) seen on the wire; 0 = none */
+#endif
     uint32_t          opens;             /* [host] D2.10: opens */
     uint32_t          withheld;          /* [host] D2.10: key events withheld while not closed */
     uint32_t          released;          /* [host] D2.10: BREAKs attempted at open */

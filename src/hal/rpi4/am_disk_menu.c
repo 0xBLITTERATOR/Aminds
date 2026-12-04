@@ -83,6 +83,11 @@ static void dm_open(am_disk_menu_t *m, am_input_port_t *port)
     if (m->sw_wire != 0u) {
         dm_push_ptr(port, AM_PTR_EV_SW, 0u);
     }
+#ifdef AM_CORES_USB_PAD2
+    if (m->sw2_wire != 0u) {
+        dm_push_ptr(port, AM_PTR_EV_SW, AM_PKT_SW_P2);                  /* R0578 (ADR-0086 A7.1): player 2's word released too, after player 1's */
+    }
+#endif
 }
 
 /* Close (ADR-0086 D2.6; spec 5.2). Keys still held stay owned. */
@@ -105,6 +110,11 @@ static void dm_close(am_disk_menu_t *m, am_input_port_t *port)
     if (m->sw_wire != 0u) {
         dm_push_ptr(port, AM_PTR_EV_SW, m->sw_wire);
     }
+#ifdef AM_CORES_USB_PAD2
+    if (m->sw2_wire != 0u) {
+        dm_push_ptr(port, AM_PTR_EV_SW, (uint8_t)(AM_PKT_SW_P2 | m->sw2_wire));   /* R0578 (ADR-0086 A7.1): player 2's word replayed, after player 1's */
+    }
+#endif
 }
 
 /* The first view after the open places the cursor (spec 5.3). */
@@ -281,17 +291,34 @@ int am_disk_menu_filter_pointing(am_disk_menu_t *m, am_input_port_t *port, am_po
     case AM_PTR_EV_DEV_STATUS:
         /* a detach clears its class's wire word in every state (C-6), and passes */
         if ((ev.arg & AM_PKT_DEV_ATTACHED) == 0u) {
+#ifdef AM_CORES_USB_PAD2
+            uint8_t cls = am_input_dev_class(ev.arg);    /* R0578 (ADR-0086 A7.1, G2-6 (ii)): ONLY its own class's word: 0 btn_wire, 1 sw_wire, 2 sw2_wire */
+            if (cls == 2u) {
+                m->sw2_wire = 0u;
+            } else if (cls == 1u) {
+                m->sw_wire = 0u;
+            } else {
+                m->btn_wire = 0u;
+            }
+#else
             if ((ev.arg & AM_PKT_DEV_SWITCH) != 0u) {
                 m->sw_wire = 0u;
             } else {
                 m->btn_wire = 0u;
             }
+#endif
         }
         return 1;
     case AM_PTR_EV_BTN:
         m->btn_wire = ev.arg;
         return m->state == AM_DM_CLOSED;
     case AM_PTR_EV_SW:
+#ifdef AM_CORES_USB_PAD2
+        if ((ev.arg & AM_PKT_SW_P2) != 0u) {
+            m->sw2_wire = (uint8_t)(ev.arg & 0x3Fu);    /* R0578 (ADR-0086 A7.1): player 2's word; player 1's sw_wire untouched; withheld or passed as SW */
+            return m->state == AM_DM_CLOSED;
+        }
+#endif
         m->sw_wire = ev.arg;
         return m->state == AM_DM_CLOSED;
     default:

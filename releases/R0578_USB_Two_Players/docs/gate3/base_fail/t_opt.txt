@@ -1,0 +1,33 @@
+=== R0578 check_tp_options.sh: AMINDS_USB_PAD2 (ADR-0090 A7; spec TP-3.1 - TP-3.4) ===
+  [FAIL] P-TEXT: 0 declarations of AMINDS_USB_PAD2, want 1; the refusal R0578-1 is not found exactly once; add_compile_definitions(AM_CORES_USB_PAD2=1) with its witness under if(AMINDS_USB_PAD2) is not found exactly once; AM_CORES_USB_PAD2 occurs 0 times in the file (want once: the global definition; no per-target one); the banner token ' usb-pad2=on' is not appended once under if(AMINDS_USB_PAD2) after ' usb-pad=on'
+--- the shipped default and its spellings (TP-3.2: default ON in the chain)
+  [FAIL] default: got rc=0 usb=11110 tok=11110 ord=x, want rc=0 usb=11111 tok=11111 ord=ok
+  [FAIL] pad2-typed-on: got rc=0 usb=11110 tok=11110 ord=x, want rc=0 usb=11111 tok=11111 ord=ok
+  [FAIL] five-typed-on: got rc=0 usb=11110 tok=11110 ord=x, want rc=0 usb=11111 tok=11111 ord=ok
+  [PASS] pad2-typed-off: rc=0 usb=11110 tok=11110 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+--- the chain: PAD2 follows the effective AMINDS_USB_PAD (the RP2040 recipe, TP-3.2, TP-3.5 (a))
+  [PASS] rp2040: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] kbd-off: rc=0 usb=10000 tok=10000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] ptr-off: rc=0 usb=11000 tok=11000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] pad-off: rc=0 usb=11100 tok=11100 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+--- the refusal R0578-1 (TP-3.3: the Pico path has one player structurally)
+  [FAIL] refuse-pad-off: want the refusal 'R0578: AMINDS_USB_PAD2=ON needs AMINDS_USB_PAD=ON' and one CMake Error; got rc=0 usb=11100 tok=11100 ord=x, 0 CMake Error(s)
+  [FAIL] refuse-rp2040: want the refusal 'R0578: AMINDS_USB_PAD2=ON needs AMINDS_USB_PAD=ON' and one CMake Error; got rc=0 usb=00000 tok=00000 ord=x, 0 CMake Error(s)
+--- the feature spellings that keep the USB host (G2-9: they compute PAD2 ON) and their UART forms
+  [FAIL] menu-off: got rc=0 usb=11110 tok=11110 ord=x, want rc=0 usb=11111 tok=11111 ord=ok
+  [FAIL] xd-off: got rc=0 usb=11110 tok=11110 ord=x, want rc=0 usb=11111 tok=11111 ord=ok
+  [PASS] menu-off-uart: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] xd-off-uart: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+--- images S excludes: no PAD2 by default (TP-3.5 (c)); the hash image only if typed
+  [PASS] H: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] HU: rc=0 usb=11110 tok=11110 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [FAIL] HU-pad2-typed: got rc=0 usb=11110 tok=11110 ord=x, want rc=0 usb=11111 tok=11111 ord=ok
+  [PASS] K: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] C-preflip: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] usb-probe: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] core0-probe: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [PASS] bootstrap-no-rom: rc=0 usb=00000 tok=00000 ord=x (host kbd ptr pad pad2; the banner's tokens; usb-pad2 after usb-pad, before disk=)
+  [INFO] 22 configuration rows
+  [PASS] STALE: a directory first configured with -DAMINDS_USB_PAD2=OFF and reconfigured with no option keeps it OFF (rc=0 usb=11110 tok=11110 ord=x): the value first computed stays (use a fresh, named directory)
+check_tp_options: FAIL
+rc=1

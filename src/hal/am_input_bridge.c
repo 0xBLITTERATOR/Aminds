@@ -54,6 +54,9 @@ static void clear_pointing(am_input_bridge_t *b)
 {
     emit_pointing(b, AM_PTR_EV_BTN, 0u);
     emit_pointing(b, AM_PTR_EV_SW,  0u);
+#ifdef AM_CORES_USB_PAD2
+    emit_pointing(b, AM_PTR_EV_SW,  AM_PKT_SW_P2);   /* R0578 (ADR-0068 A3.3; TP-6.1): player 2's word too; the owner `p2` is NOT touched (TP-5.11) */
+#endif
 }
 
 /*

@@ -146,7 +146,11 @@ bool am_input_port_push_pointing(am_input_port_t *port, am_pointing_event_t ev)
         if (ev.kind == AM_PTR_EV_DEV_STATUS) {
             /* remembered per device, the last one kept; refused motion, BTN
              * and SW are lost (R0471: no displacement is ever synthesised) */
+#ifdef AM_CORES_USB_PAD2
+            port->dev_pending[am_input_dev_class(ev.arg)] = (uint8_t)(ev.arg + 1u);   /* R0578 (ADR-0068 A3.1): per class */
+#else
             port->dev_pending[(ev.arg >> 1) & 1u] = (uint8_t)(ev.arg + 1u);
+#endif
         }
         return false;
     }
@@ -205,7 +209,12 @@ typedef enum {
     TAKE_DOWN,       /* the BREAK scan over `down`, codes ascending */
     TAKE_BTN,        /* pointing BTN 0 */
     TAKE_SW,         /* pointing SW 0 */
+#ifdef AM_CORES_USB_PAD2
+    TAKE_SW2,        /* R0578 (ADR-0068 A3.2): player 2's SW 0x40 */
+    TAKE_DEV,        /* R0578: the remembered DEV_STATUS, class 2, then 1, then 0 */
+#else
     TAKE_DEV,        /* the remembered DEV_STATUS, device 0 then 1 */
+#endif
     TAKE_RESET,      /* RESET, if one was refused */
     TAKE_DONE        /* exhausted: every later call is false */
 } port_take_stage_t;
@@ -276,6 +285,37 @@ static bool port_take(am_input_port_t *port, port_cursor_t *cur, am_input_ev_t *
         out->u.ptr.arg = 0u;
         return true;
     }
+#ifdef AM_CORES_USB_PAD2
+    if (cur->stage == TAKE_SW) {
+        cur->stage = TAKE_SW2;
+        out->kind = (uint8_t)AM_INPUT_EV_POINTING;
+        out->u.ptr.kind = AM_PTR_EV_SW;
+        out->u.ptr.arg = 0u;
+        return true;
+    }
+    if (cur->stage == TAKE_SW2) {
+        cur->stage = TAKE_DEV;
+        cur->dev = 0u;
+        out->kind = (uint8_t)AM_INPUT_EV_POINTING;     /* R0578 (ADR-0068 A3.2): player 2's word cleared, the owner untouched */
+        out->u.ptr.kind = AM_PTR_EV_SW;
+        out->u.ptr.arg = AM_PKT_SW_P2;
+        return true;
+    }
+    if (cur->stage == TAKE_DEV) {
+        while (cur->dev < 3u) {
+            uint8_t d = (uint8_t)(2u - cur->dev++);       /* R0578 (ADR-0068 A3.2, G2-8): the classes 2, 1, 0 - a remembered mouse attach applied LAST */
+            if (port->dev_pending[d] != 0u) {
+                uint8_t arg = (uint8_t)(port->dev_pending[d] - 1u);
+                port->dev_pending[d] = 0u;
+                out->kind = (uint8_t)AM_INPUT_EV_POINTING;
+                out->u.ptr.kind = AM_PTR_EV_DEV_STATUS;
+                out->u.ptr.arg = arg;
+                return true;
+            }
+        }
+        cur->stage = TAKE_RESET;
+    }
+#else
     if (cur->stage == TAKE_SW) {
         cur->stage = TAKE_DEV;
         cur->dev = 0u;
@@ -298,6 +338,7 @@ static bool port_take(am_input_port_t *port, port_cursor_t *cur, am_input_ev_t *
         }
         cur->stage = TAKE_RESET;
     }
+#endif
     if (cur->stage == TAKE_RESET) {
         cur->stage = TAKE_DONE;
         if (port->reset_pending) {

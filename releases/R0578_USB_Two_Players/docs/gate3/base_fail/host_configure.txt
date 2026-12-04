@@ -1,0 +1,17 @@
+-- The C compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test R0541_HAVE_NO_OUTLINE_ATOMICS
+-- Performing Test R0541_HAVE_NO_OUTLINE_ATOMICS - Success
+-- R0541 cores libraries: -mno-outline-atomics; aminds_machine with AM_CORES: OFF
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/cc
+-- Configuring done (0.2s)
+-- Generating done (0.4s)
+-- Build files have been written to: /home/francesco/aminds-build/r0578-basefail/hb

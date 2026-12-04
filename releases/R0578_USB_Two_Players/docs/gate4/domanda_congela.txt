@@ -1,0 +1,8 @@
+R0578 - la domanda per il congelamento (BOZZA, prima del controllo indipendente)
+=================================================================================
+Domanda:
+"R0578 (due joystick, due giocatori): congelo e unisco? La seduta è PASS: il lettore dà S5 VERDICT PASS sul tuo log, la regola L tiene (9 finestre fino al menu, nessuna violata), un solo giocatore con un solo joystick, il mouse staccato e ricollegato due volte senza niente di bloccato, e le tue dodici risposte sono sì. Al congelamento l'immagine di serie diventa kernel8-r0578-shipped (gli stessi byte di kernel8-r0578-f); il ritorno indietro diventa kernel8-r0577-shipped, poi kernel8-r0575-shipped; l'immagine del Pico resta kernel8-r0575-shipped, identica byte per byte. Resta aperto: due joystick veri insieme non sono mai stati provati sulla scheda (lo prova solo il PC)."
+Opzioni:
+- "a: congela e unisci (Recommended)": "Verifica completa sulla copia unita, poi consegno l'immagine di serie nuova e aggiorno lo stato; poi R0579 si costruisce sopra."
+- "b: non ancora": "R0578 resta sul suo ramo; R0579 e R0580 aspettano."
+Fonti per il controllo: docs/gate4/gate4_record.txt, docs/gate4/reading_s5_f.txt, specs/usb_two_players.txt (le sezioni sul rientro e sull'identità), docs/gate3_record.txt (T-ID), docs/gate3/run_sheet.txt, il precedente releases/R0577_USB_Default_Switch/docs/gate5_freeze.txt e la sua domanda.

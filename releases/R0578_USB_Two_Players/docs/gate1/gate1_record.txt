@@ -1,0 +1,51 @@
+R0578 - GATE 1 RECORD (specification, ADR amendments, sitting plan; no question for him) - 2026-12-03
+=======================================================================================================
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate 0 decision (R0578_USB_Two_Players.md "Model"; Gate 1 on Sonnet, Gate 2 and Gate 3 on Opus). No deviation. No subagent ran. Worktree /home/francesco/aminds-build/r0578-gate0-wt, branch r0578-gate0, from head 18f55884 (Gate 0 with his five answers).
+The session read nothing outside the repository and the AHRM cache cited by Gate 0 (no new hardware claim was added: every AHRM node cited in the spec is one of R 1.1-1.6). Nothing was built, nothing was run on the host beyond reads and one text self-check of the spec's numbering; nothing on the board; no board result is claimed.
+
+1. WHAT WAS WRITTEN (all under releases/R0578_USB_Two_Players/)
+   specs/usb_two_players.txt            the specification, revision 1: 16 sections, 60 numbered statements TP-n.m (one-line count: grep -o "TP-[0-9]*\.[0-9]*" | sort -u), 25 mutants M1-M25 (10.1), acceptance AT-1..AT-10, hypotheses HP1-HP5, the sitting S5 with its failure modes (13), the register (14), the Amends table and the named decisions N1-N7 (15), Gate 3's order and Gate 2's questions (16).
+   docs/gate1/adr_0034_a3_draft.txt     ADR-0034 A3: the wire (SW_STATE bit 6, DEV_STATUS bit 3, no new type), the model's owner, the old-consumer effect, the contract's annotations.
+   docs/gate1/adr_0093_a3_draft.txt     ADR-0093 A3: the assignment, the reconcile, the repeat, DEAD; A2.2's OR becomes the mouse case.
+   docs/gate1/adr_0090_a7_draft.txt     ADR-0090 A7: the option, its computed default, the K range UNCHANGED (argued), the state, the counters, the note.
+   docs/gate1/adr_0068_a3_draft.txt     ADR-0068 A3: the input port's recovery (dev_pending[3], the SW2 stage), the bridge's gap clear, the record unchanged.
+   docs/gate1/adr_0086_a7_draft.txt     ADR-0086 A7: the menu's sw2_wire.        docs/gate1/adr_0069_a2_draft.txt  ADR-0069 A2: the conditional hash fold.
+   docs/gate1/sitting_plan.txt          the Italian run sheet of S5 (one boot), its expected outcomes and the failure modes.
+   docs/gate1/open_questions.txt        "nessuna", with two consequences of his answers recorded.
+   R0578_USB_Two_Players.md             status "Gate 1 done" (no question is open for him), the gates table.
+
+2. THE DESIGN CHOICES AND THEIR REASONS (the one-liners for the coordinator; the full argument is the cited clause)
+   - THE SPELLING (TP-4): bit 6 of SW_STATE = player 2's word; bit 3 of DEV_STATUS (with bit 1) = player 2's class, 0x0B attach / 0x0A detach. Chosen over a new type 0x0B because it leaves unchanged the valid-type bound (shared with the firmware), the bridge's switch, the record's kinds, the exporter's parser and every byte of the Pico stream, and because the player
+     number then travels in the `arg` that the record already stores (replay is a pure function of the record). Cost: the old-consumer effect (a new producer with an old consumer would be wrong) - not a configuration of any image (TP-4.4).
+   - THE PLAYER IS DECIDED ON CORE 3, the model is a consumer of the RESULT (TP-5, TP-7): D-a (i) of Gate 0. The model additionally keeps the owner of the first port (`p2`), with the mouse-wins rule inside it (an event-driven rule, order-independent) because a port cannot have two presenters and the idle re-presentation (am_pointing_model.c:116-140) would overwrite a switch presented earlier in the field.
+   - A MACRO, NOT RUN-TIME INERTNESS (TP-3): AM_TWO_PLAYERS on every unit of an image built with AMINDS_USB_PAD2; default computed ON on the shipped lineage (his D1 a), refused without AMINDS_USB_PAD, so the Pico image cannot carry it and is byte-identical to kernel8-r0575-shipped.img when named r0575-f. T-ID is a cmp, not an argument.
+     WHICH IMAGES CHANGE BYTES: the shipped default and, if typed, H+U. Every other image is cmp-identical (TP-3.5 a-e). Cost: host library variants for the tests.
+   - THE HASH (TP-5.10, ADR-0069 A2): the two new members are folded only when non-zero, at the END of the model's fold: every run without a second player hashes as R0577's, which keeps the H+U board image comparable with the host exporter and leaves the Oracle's runs untouched.
+   - THE ASSIGNMENT (TP-7): the unit is the DEVICE; the order is the order of MOUNT; four targets (player 1's word, player 2's presence and word) as a pure function of (mouse mounted, the ranking, the words); a reconcile in a fixed order (0x0A, SW1, 0x0B, SW2), all-or-nothing against the ring's room (the publisher publishes a group whole or drops it whole: usb_kbd.c:88-114), the existing dirty flag for the deferral.
+   - THE K RANGE IS UNCHANGED (TP-7.11): no new entry point, call or object; the new code is inside the existing always_inline helpers.
+   - THE F12 MENU (TP-6.5): a second wire word replayed at close; the menu does not read the joystick.   THE RECORD AND THE EXPORTER ARE NOT EDITED (TP-6.3): a consequence of the spelling.   main.c, kbd_input.c, usb_enum.c, the firmware are not edited.
+   - THE REPEAT (TP-7.8) is the one convention not forced by his answers: the owner state gates presentation, so a lost owner frame must heal; offered to Gate 2 as declinable (R-TP-REPEAT, mutant M16).
+
+3. FINDINGS OF THIS GATE 1 (new facts beyond Gate 0)
+   F1 THE PUBLISHER IS ALL-OR-NOTHING (usb_kbd.c:88-114: "publishes the staged group as ONE unit or drops it whole"): a reassignment group that does not fit is not partly delivered, so the room test is 5 x (staged + n) and the order inside a group cannot be observed by the guest across two publications unless the group is split by the caller (mutant M22).
+   F2 THE PORT'S RECOVERY KEYS ITS REMEMBERED DEV_STATUS BY BIT 1 ALONE (am_input_port.c:149, :287-298): a player-2 DEV_STATUS (bit 1 set) would have overwritten player 1's pending entry; dev_pending[3] and a class function are needed (mutant M6). The same holds for the F12 menu's detach test (am_disk_menu.c:281-286).
+   F3 THE STAT BLOCK HAS ROOM: px[16] is full but the block is 384 bytes with 356 used; four more words fit (372) with the size unchanged. No new cell.
+   F4 THE IDLE RE-PRESENTATION IS WHAT MAKES "SEND THE STATE TO THE OTHER PORT" IMPOSSIBLE: the field hook's order (expand_motion, present_switch, present_pots, present_fire) puts the pointing port's re-assertion BEFORE present_switch, so a switch presented on ptr_port AFTER expand_motion is not overwritten; the owner state is still needed so that the mouse's phase is not forced to 0 every field (TP-5.5, 5.11).
+   F5 THE MODEL'S RELEASE NEEDS ONE NEUTRAL FIELD (TP-5.7): without it the mouse's idle re-presentation would hold the last direction's phase and a game reading port 0 as a joystick would see a direction stuck after the mouse arrives.
+   F6 A THIRD PAD BECOMES PLAYER 2 WHEN PLAYER 1 LEAVES, and a replugged pad ranks last: both follow from D2 a with the rank rule; recorded in open_questions.txt as consequences, not questions.
+   F7 THE RECEIVER NEEDS NO RULE: its interfaces never get a pad slot (pm == 0 for notjoy), so they are never ranked (TP-7.1).
+   F8 THE REPLAY LIMIT: a record with player-2 events replays correctly only in a macro-on build (a macro-off model reads bit 6 as player 1's word): registered R-TP-REPLAY; the acceptance set carries none.
+
+4. NOT DONE, AND WHY
+   - The frozen-view checks (check_reference_frozen.sh, r0542_frozen_view.py, check_r0558_structure.sh, off_preprocessed_identity.sh), the exact host library targets (TP-3.7), the sizeof of the new slot (TP-7.10), the width of the status printer (TP-7.12) and whether check_hash_coverage.sh accepts the conditional fold (TP-5.10) are NOT read at this Gate: each is marked [G3] in the spec; none changes a decision.
+   - No exporter variant, no S6 (two real pads) design, no Pico change: his D1 a and D5 b.
+   - The question check: nothing is put to him, so no check of questions was owed; the coordinator may run one on open_questions.txt's two recorded consequences if it wishes them asked.
+
+5. TO HIM: NOTHING NEW (open_questions.txt: "nessuna"). The named decisions N1-N7 are for his ratification with the texts.
+
+6. NEXT: the coordinator's review; the blind Gate 2 on Opus (spec 16.2's nine questions, the six ADR drafts); his ratification; Gate 3 (tests first; the base re-read after the Native USB and External Drives closures land on main: a rebase note).
+
+7. REVISION 2 (2026-12-03, after the blind Gate 2 round 1: FAIL, 1 BLOCKING, 5 MAJOR, 11 MINOR, 3 NOTE). The specification is revision 2 and the six drafts are draft 2; the disposition of every finding, and the repository-wide survey of the standing checks that pin the edited files (with a disposition for every hit), are in docs/gate2/revision2_record.txt (section C is the survey the reviewer asked to be kept in this record).
+   Superseded in this record: section 2's "THE REPEAT (TP-7.8) is the one convention ..." (declined); section 2's "a reconcile in a fixed order (0x0A, SW1, 0x0B, SW2)" (two orders now, TP-7.5); F1 (the publisher's all-or-nothing is a property of the RING; the guest can see a prefix: TP-7.5a); section 4's list of "NOT done" frozen-view checks (read now: TP-3.8). Section 5 "TO HIM: NOTHING NEW" is superseded by docs/gate2/ratification_notes.txt (one question, rows 6 and 8).
+8. REVISION 3 (2026-12-03, after the blind Gate 2 round 2: PASS WITH CHANGES, 1 MAJOR, 7 MINOR, 4 NOTE). The specification is revision 3 and the drafts are draft 3; what each finding changed: docs/gate2/revision3_record.txt. This record is not rewritten.

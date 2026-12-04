@@ -1,0 +1,334 @@
+# R0578 Gate 3: places ADR-0034 Amendment A3, ADR-0068 Amendment A3, ADR-0069 Amendment A2, ADR-0086 Amendment A7, ADR-0090 Amendment A7 and
+# ADR-0093 Amendment A3 (appended sections) and the dated notes of their AMENDS / ANNOTATES rows in the amended and annotated texts (ADR-0034,
+# the packet contract docs/adr/packet_contract_rp2040_pi.md, ADR-0068, ADR-0069, ADR-0070, ADR-0086, ADR-0090, ADR-0093);
+# RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)", releases/R0578_USB_Two_Players/docs/gate2/risposte.md; the question
+# docs/gate2/domanda_ratifica.md; spec revision 4, the six drafts at draft 4); placed 2026-12-03. The form is R0577's
+# (releases/R0577_USB_Default_Switch/docs/gate3/place_adrs.py.txt): insertions only, no existing line is edited or removed.
+# Anchored: every insertion names the START of exactly one line of the target file (and, where the start is shared, a second string the line
+# must contain); an anchor that matches zero or several lines stops the script before it writes anything.
+# It refuses to run twice (any R0578 amendment or note already in a target stops it). Run from the repository root:
+#   python3 -I -B releases/R0578_USB_Two_Players/docs/gate3/place_adrs.py.txt
+# What it places beyond the drafts' AMENDS rows, stated once: ADR-0068 A3.3 and A3.4 describe themselves as annotations ("annotates the bridge's text
+# in ADR-0034 A1.2(12)"; "annotates A1/ADR-0070 D3") although the draft's AMENDS line lists only A1's recovery and the header comment; their two
+# notes are placed (ADR-0034 A1.2 (12), ADR-0070 D3), each citing the clause, because an annotation is made in this project by a dated note.
+# Two citations of the drafts are read, not repeated: ADR-0068 A3's "A1.D4" names the recovery of A1's take function ("3. The recovery, in D4's
+# order", the sentence it quotes), not the file's A1.D4 (the new check); ADR-0086 A7's "the filter's text (A3.11/C-6)" names D2.5's detach rule
+# (the sentence A7.1 changes). Both are recorded in docs/gate3_record.txt.
+import sys, glob
+
+REL = 'releases/R0578_USB_Two_Players/docs/'
+ADR = 'docs/adr/'
+SRC = 'releases/R0578_USB_Two_Players/docs/gate2/risposte.md'
+HIS = 'RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"'
+RAT = 'RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]'
+def AM(adr, a): return '**[Amended by ADR-%s %s (R0578), %s**' % (adr, a, RAT)
+def AN(adr, a): return '**[Annotated by ADR-%s %s (R0578), %s**' % (adr, a, RAT)
+A34, N34 = AM('0034', 'A3'), AN('0034', 'A3')
+A68, N68 = AM('0068', 'A3'), AN('0068', 'A3')
+A69 = AM('0069', 'A2')
+A86 = AM('0086', 'A7')
+A90, N90 = AM('0090', 'A7'), AN('0090', 'A7')
+A93, N93 = AM('0093', 'A3'), AN('0093', 'A3')
+STATUS = ('Status: RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)", ' + SRC + '; the question ' + REL + 'gate2/domanda_ratifica.md); '
+          'placed 2026-12-03 at R0578\'s Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).')
+NOTREM = ' The text above is not removed.'
+MARKS = ('(R0578)', 'AMENDMENT A3 (R0578', 'Amendment A3 (R0578', 'Amendment A2 (R0578', 'Amendment A7 (R0578', 'AMENDMENT A7 (R0578')
+P2 = ' Without AM_CORES_USB_PAD2 (and on the RP2040 path), as written.'
+
+def read(p):
+    with open(p, 'r', encoding='utf-8', newline='') as f:
+        return f.read()
+
+def find(pattern):
+    g = glob.glob(ADR + pattern)
+    if len(g) != 1:
+        sys.exit('target %r matched %d files' % (pattern, len(g)))
+    return g[0]
+
+ERRORS = []
+
+def apply(text, ops, name):
+    """ops: (mode, anchor, lines); anchor = a line prefix, or (prefix, a string the line must also contain); mode 'after' | 'before' | 'run' (after
+    the last '>'-line of the run of '>' and blank lines that follows the anchor line)."""
+    lines = text.split('\n')
+    before, after = {}, {}
+    for mode, anc, new in ops:
+        pre, has = (anc, '') if isinstance(anc, str) else anc
+        hits = [i for i, l in enumerate(lines) if l.startswith(pre) and has in l]
+        if len(hits) != 1:
+            ERRORS.append('%s: anchor %r matched %d lines' % (name, anc, len(hits)))
+            continue
+        i = hits[0]
+        if mode == 'before':
+            before.setdefault(i, []).extend(new)
+        elif mode == 'after':
+            after.setdefault(i, []).extend(new)
+        elif mode == 'run':
+            j, last = i + 1, i
+            while j < len(lines) and (lines[j].strip() == '' or lines[j].lstrip().startswith('>')):
+                if lines[j].lstrip().startswith('>'):
+                    last = j
+                j += 1
+            after.setdefault(last, []).extend(new)
+        else:
+            ERRORS.append('%s: unknown mode %r' % (name, mode))
+    out = []
+    for i, l in enumerate(lines):
+        out.extend(before.get(i, []))
+        out.append(l)
+        out.extend(after.get(i, []))
+    return '\n'.join(out)
+
+def added(ops):
+    return sum(1 for op in ops for l in op[2] if l != '')
+
+def draft(name, first):
+    t = read(REL + 'gate1/' + name).split('\n')
+    assert t[0].startswith(first) and t[1].startswith('====') and t[2] == '' and t[3].startswith('Status: PROPOSED, draft 4 (2026-12-03'), (name, t[:4])
+    return t
+
+def status(t, name):
+    """the ratified status, then the draft's own status line kept whole as written (no word of the draft is dropped)"""
+    return (STATUS + ' The text ratified is draft 4, placed from ' + REL + 'gate1/' + name + ', unchanged below this status; its paths docs/..., '
+            'specs/... and tests/... are the release folder\'s (releases/R0578_USB_Two_Players/); the dated notes of its AMENDS / ANNOTATES rows are '
+            'applied inline, in the project\'s form. The draft\'s own status line read: "' + t[3][len('Status: '):] + '"')
+
+SECTIONS = {'CONTEXT': 'Context', 'DECISIONS': 'Decision', 'ALTERNATIVES CONSIDERED': 'Alternatives considered'}
+
+def md_body(lines, letter, blank_before):
+    """the draft's body in the file's markdown form (whitespace and the section words only): a section word and its line of dashes become
+    '### <letter> <Word>' (the form of the files' previous amendments); a blank line is put before each line that opens one of the draft's
+    paragraphs (blank_before: line prefixes), so that markdown does not run them together. No word changes."""
+    out, k = [], 0
+    while k < len(lines):
+        l = lines[k]
+        if l in SECTIONS and k + 1 < len(lines) and set(lines[k + 1]) == {'-'}:
+            if out and out[-1] != '':
+                out.append('')
+            out.append('### %s %s' % (letter, SECTIONS[l]))
+            out.append('')
+            k += 2
+            continue
+        if any(l.startswith(p) for p in blank_before) and out and out[-1] != '':
+            out.append('')
+        out.append(l)
+        k += 1
+    return out
+
+def append(text, blk):
+    if not text.endswith('\n'):
+        text += '\n'
+    text += '\n' + '\n'.join(blk)
+    if not text.endswith('\n'):
+        text += '\n'
+    return text
+
+t34 = draft('adr_0034_a3_draft.txt', 'AMENDMENT A3 (R0578) to ADR-0034 - ')
+t68 = draft('adr_0068_a3_draft.txt', 'AMENDMENT A3 (R0578) to ADR-0068 - ')
+t69 = draft('adr_0069_a2_draft.txt', 'AMENDMENT A2 (R0578) to ADR-0069 - ')
+t86 = draft('adr_0086_a7_draft.txt', 'AMENDMENT A7 (R0578) to ADR-0086 - ')
+t90 = draft('adr_0090_a7_draft.txt', 'AMENDMENT A7 (R0578) to ADR-0090 - ')
+t93 = draft('adr_0093_a3_draft.txt', 'AMENDMENT A3 (R0578) to ADR-0093 - ')
+
+f34 = find('0034-*.md'); fpc = find('packet_contract_rp2040_pi.md'); f68 = find('0068-*.md'); f69 = find('0069-*.md')
+f70 = find('0070-*.md'); f86 = find('0086-*.md'); f90 = find('0090-*.md'); f93 = find('0093-*.md')
+TARGETS = [f34, fpc, f68, f69, f70, f86, f90, f93]
+TEXTS = {p: read(p) for p in TARGETS}
+a34, apc, a68, a69, a70, a86, a90, a93 = (TEXTS[p] for p in TARGETS)
+
+# ---- idempotency: refuse to run twice
+for p in TARGETS:
+    for m in MARKS:
+        if m in TEXTS[p]:
+            sys.exit('refused: %s already carries an R0578 amendment or note (%r: already placed)' % (p, m))
+
+# ---- the letters hold (each draft checked its letter free against main 5af848a1; re-read here)
+assert '\n## Amendment A2 (R0566, ' in a34 and '## Amendment A3' not in a34, 'ADR-0034: A2 is not the last amendment, the letter A3 would not hold'
+assert '\n## Amendment A2 (R0525)' in a68 and '## Amendment A3' not in a68, 'ADR-0068: A2 is not the last amendment'
+assert 'Amendment A1 (ADR-0091 D6.3, D7, R0570)' in a69 and 'Amendment A2 to ADR-0069' not in a69 and '## Amendment A2' not in a69, 'ADR-0069: A1 is not the last amendment'   # its 'Amendment A2 to ADR-0068' notes are another ADR's
+assert '\n## Amendment A6 (R0577;' in a86 and '## Amendment A7' not in a86, 'ADR-0086: A6 is not the last amendment'
+assert '\nAMENDMENT A6 (R0577;' in a90 and 'AMENDMENT A7' not in a90, 'ADR-0090: A6 is not the last amendment'
+assert '\nAMENDMENT A2 (R0576;' in a93 and 'AMENDMENT A3' not in a93, 'ADR-0093: A2 is not the last amendment'
+
+# ================= the packet contract (ADR-0034 A3's rows 1-3)
+npc = [
+ ('run', '> **[Annotated by ADR-0034 A2 (R0566)', [
+   '', '> ' + A34 + ' (A3.1, A3.2, A3.4, A3.8; SPEC TP-4.1, TP-4.2, TP-4.7; A3 Amends row "packet contract section 2, the ARG row") SW_STATE: ARG bit 6 is ASSIGNED, '
+   '1 = player 2\'s word (bits 0-5 as before, `AM_PKT_SW_P2` 0x40); bit 7 stays reserved. DEV_STATUS: bit 3 is ASSIGNED: with bit 1 set, bit 3 set is player 2\'s '
+   'switch (`AM_PKT_DEV_P2` 0x08: 0x0B attached, 0x0A detached), bit 3 clear player 1\'s (0x02, 0x03 and the refused 0x06, as before); with bit 1 clear bit 3 is '
+   'ignored; bits 2 and 4-7 stay reserved and ignored (0x0E and 0x0F read as 0x0A and 0x0B). Only the virtual MCU of an image built with AM_CORES_USB_PAD2 produces '
+   'the two bits; the RP2040\'s firmware emits neither (T-FWBITS). The two bits are no longer "IGNORED on receipt": an older consumer (R0577\'s) would read a bit-6 '
+   'word as player 1\'s and 0x0A as player 1\'s detach; no image pairs that consumer with this producer (A3.4). No new type (A3.3).' + NOTREM]),
+ ('run', '> **[Annotated by ADR-0093 A2 (R0576)', [
+   '', '> ' + A34 + ' (A3.1, A3.2, A3.5, A3.6; SPEC TP-5.1-5.11; A3 Amends row "packet contract section 3") In an image built with AM_CORES_USB_PAD2: '
+   'SW_STATE(b) with bit 6 set stores player 2\'s word (b & 0x3F), presented on the FIRST port while player 2 owns it; DEV_STATUS 0x0B makes player 2 the owner of '
+   'the first port, a joystick presented there instead of the pointing device (idempotent); 0x0A clears player 2\'s word, presents one release field (all open) and '
+   'returns the port to the pointing device. The pointing device\'s attach EDGE (0x01 after 0x00, not its repeat) also releases the port to it. Player 2\'s presence is '
+   'the ONE attached flag that gates (A1.2 (13)\'s note): a port cannot have two presenters. A producer treats its view of player 2 as unknown until it has sent the '
+   'frame that settles it, and resends (A3.6).' + P2 + NOTREM]),
+ ('run', ('> **[Amended by ADR-0086 (R0564)', '**A row for an unknown type**'), [
+   '', '> ' + N34 + ' (A3.3, A3.9; SPEC TP-4.3, TP-4.5; A3 Amends row "packet contract section 4, the unknown-type row") No new type: player 2 travels in two bits '
+   'of existing types; the frame, the checksum, the SEQ rule and am_pkt_valid\'s bound (0x0A) are unchanged, so this row has no new subject.' + NOTREM]),
+]
+apc = apply(apc, npc, fpc)
+
+# ================= ADR-0034 A1.2 (6), (12), (13); then Amendment A3 appended below A2
+n34 = [
+ ('before', '**7. The bridge→model path', [
+   '> ' + A34 + ' (A3.5; SPEC TP-5.1-5.9; A3 Amends row "ADR-0034 A1 (the model\'s ports)") Under AM_CORES_USB_PAD2 the one model gains player 2\'s word `sw2` '
+   'and `p2`, the owner of the FIRST port (none, owned, release): player 2 attached presents a joystick on ptr_port instead of the pointing device (no motion is '
+   'stepped there while it owns the port); the pointing device\'s attach edge, or player 2\'s detach, makes one release field and returns the port to the pointing '
+   'device. Still one object owning both ports and all four pot pins (A3\'s alternative (d)). Player 2\'s pin 9 is the first port\'s POT Y; its fire CIA-A PRA bit 6.' + P2 + NOTREM, '']),
+ ('before', '**13. A LOST `DEV_STATUS` ATTACH', [
+   '> ' + N68 + ' (ADR-0068 A3.3; SPEC TP-6.1, TP-6.4) Under AM_CORES_USB_PAD2 the bridge\'s gap clear (clear_pointing) emits BTN 0, SW 0 and SW 0x40 (player 2\'s '
+   'word cleared too); `p2`, the owner of the first port, is left as it is. "The gap rule is family-independent" is unchanged.' + NOTREM, '']),
+ ('before', '**14. Mixed versions are undetectable', [
+   '> ' + N34 + ' (A3.6; SPEC TP-5.11, TP-7.8; A3 Amends row "ADR-0034 A1.2(13)") "The attached flag gates nothing" stays for the pointing device and player 1\'s '
+   'switch; under AM_CORES_USB_PAD2 `p2` is the ONE exception: player 2\'s DEV_STATUS 0x0B / 0x0A decides which device presents the first port, because a port cannot '
+   'have two presenters. A published owner frame has no loss path on the native wire, so no repeat exists (declined at Gate 2 round 1); the producer treats its view '
+   'of player 2 as UNKNOWN until it has sent the frame that settles it (A3.6).' + NOTREM, '']),
+]
+a34 = apply(a34, n34, f34)
+head34 = '## Amendment A3 (R0578; ' + HIS + ', draft 4; the draft is ' + REL + 'gate1/adr_0034_a3_draft.txt, placed at Gate 3) - ' + t34[0].split(' - ', 1)[1]
+body34 = md_body(t34[4:], 'A3', ('Model in force:', 'Letter:', 'His decisions', 'Form:', '1. ', '2. ', '3. ', 'A3.', '(a) ', '(d) ', 'AMENDS', '| text |', 'Not amended',
+                                 'FUTURE IMPLICATIONS', 'REGISTER', 'QUESTIONS'))
+a34 = append(a34, [head34, '', status(t34, 'adr_0034_a3_draft.txt'), ''] + body34)
+
+# ================= ADR-0068: the header line, the recovery's note; then Amendment A3 appended below A2
+n68 = [
+ ('after', '> **Amendment A2 (R0525) RATIFIED', [
+   '', '> **Amendment A3 (R0578) RATIFIED by Francesco 2026-12-03** ("a: ratifico (Recommended)", draft 4; `' + SRC + '`; placed 2026-12-03 at R0578\'s Gate 3) '
+   '- the input port\'s recovery gains a player-2 stage and a third remembered device; see the end of this document.']),
+ ('before', '4. **Exhausted:** false', [
+   '   > ' + A68 + ' (A3.1, A3.2; SPEC TP-6.1, TP-6.2; A3 Amends row "A1.D4 (the recovery\'s order and the remembered devices)": the draft\'s "A1.D4" names this '
+   'recovery, item 3 above) Under AM_CORES_USB_PAD2 `dev_pending` has THREE entries, indexed by the CLASS of the DEV_STATUS (`am_input_dev_class`: 0 pointing, 1 '
+   'player 1\'s switch, 2 player 2\'s), the last refused one of each kept; the recovery is a BTN of 0, a SW of 0, a SW of 0x40 (player 2\'s word), each remembered '
+   'DEV_STATUS in the class order 2, 1, 0 (a remembered 0x0B before a remembered mouse attach, which must come last: A3.2), then RESET.' + P2 + NOTREM]),
+]
+a68 = apply(a68, n68, f68)
+head68 = '## Amendment A3 (R0578; ' + HIS + ', draft 4; the draft is ' + REL + 'gate1/adr_0068_a3_draft.txt, placed at Gate 3) - ' + t68[0].split(' - ', 1)[1]
+body68 = md_body(t68[4:], 'A3', ('Texts only.', 'A3.', 'AMENDS', 'QUESTIONS'))
+a68 = append(a68, [head68, '', status(t68, 'adr_0068_a3_draft.txt'), ''] + body68)
+
+# ================= ADR-0069 D5 (the models' members); then Amendment A2 appended (A1 lives in ADR-0091)
+n69 = [
+ ('before', '- **The publication record** (ADR-0063 D5', [
+   '  > ' + A69 + ' (A2.1-A2.4; SPEC TP-5.10; A2 Amends row "ADR-0069 D5\'s list of the model\'s members") Under AM_CORES_USB_PAD2 am_pointing_model_hash folds two '
+   'members more, AFTER the existing ones and BY NAME, `sw2` (player 2\'s word) and `p2` (the owner of the first port), and only when one of them is not zero: a run '
+   'with no second player hashes exactly as before (the board\'s and the Oracle\'s values unchanged); the coverage check (D10) needs no exclusion.' + NOTREM]),
+]
+a69 = apply(a69, n69, f69)
+head69 = '## Amendment A2 (R0578; ' + HIS + ', draft 4; the draft is ' + REL + 'gate1/adr_0069_a2_draft.txt, placed at Gate 3) - ' + t69[0].split(' - ', 1)[1]
+body69 = md_body(t69[4:], 'A2', ('A2.', 'AMENDS', 'QUESTIONS'))
+a69 = append(a69, [head69, '', status(t69, 'adr_0069_a2_draft.txt'), ''] + body69)
+
+# ================= ADR-0070 D3 (ADR-0068 A3.4's annotation)
+n70 = [
+ ('before', '### D4 — What the board prints', [
+   '> ' + N68 + ' (ADR-0068 A3.4; SPEC TP-6.3) The record is unchanged under AM_CORES_USB_PAD2: a player-2 SW is an AM_INREC_JOY record whose b has bit 6, a '
+   'player-2 DEV_STATUS an AM_INREC_PAD_STATUS record whose b has bit 3; the player number travels in the events; the validator and the formatter need no edit.' + NOTREM, '']),
+]
+a70 = apply(a70, n70, f70)
+
+# ================= ADR-0086: the header line, D2.4, D2.5, D2.6; then Amendment A7 appended below A6
+n86 = [
+ ('after', '  - > **[Amended by ADR-0086 A6 (R0577)', [
+   '  - > ' + A86 + ' Amendment A7 (R0578, the F12 menu remembers and replays player 2\'s word like player 1\'s) is RATIFIED by Francesco 2026-12-03 ("a: ratifico '
+   '(Recommended)"; `' + SRC + '`), draft 4; placed 2026-12-03 at R0578\'s Gate 3 as the section "Amendment A7" at the end of this file, with dated notes at D2.4, D2.5 and D2.6.']),
+ ('before', '5. **While open.**', [
+   '   > ' + A86 + ' (A7.1; SPEC TP-6.5; A7 Amends row "D2.4") Under AM_CORES_USB_PAD2 the open step pushes, after its SW 0, a SW 0x40 when player 2\'s last-seen word '
+   '(`sw2_wire`) is not zero: the guest\'s player 2 is released at open as player 1 is.' + NOTREM]),
+ ('before', '6. **Close (F12, Esc', [
+   '   > ' + A86 + ' (A7.1, A7.2; SPEC TP-6.5, TP-6.6; A7 Amends row "the filter\'s text": the draft\'s "A3.11/C-6" names this detach rule) Under AM_CORES_USB_PAD2 the '
+   'filter keeps a third last-seen word, `sw2_wire` (player 2\'s, 0..0x3F): a SW event with bit 6 set stores into it, and only then (a bit-6-clear SW stores into the SW '
+   'word, as written); a DEV_STATUS detach clears, in every state, ONLY its own CLASS\'s word (class 0 BTN, class 1 SW, class 2 `sw2_wire`: the class function of '
+   'ADR-0068 A3.1) and passes. While the menu is open the guest gets neither player\'s word; the menu never reads a joystick as navigation.' + NOTREM]),
+ ('before', '7. **RESET while open**', [
+   '   > ' + A86 + ' (A7.1; SPEC TP-6.5; A7 Amends row "D2.6") Under AM_CORES_USB_PAD2 the close step replays, after its SW replay, a SW 0x40 | `sw2_wire` when `sw2_wire` '
+   'is not zero: only what is still held is restored (a pad unplugged during the menu cleared its word).' + NOTREM]),
+]
+a86 = apply(a86, n86, f86)
+head86 = '## Amendment A7 (R0578; ' + HIS + ', draft 4; the draft is ' + REL + 'gate1/adr_0086_a7_draft.txt, placed at Gate 3) - ' + t86[0].split(' - ', 1)[1]
+body86 = md_body(t86[4:], 'A7', ('A7.', 'AMENDS', 'QUESTIONS'))
+a86 = append(a86, [head86, '', status(t86, 'adr_0086_a7_draft.txt'), ''] + body86)
+
+# ================= ADR-0090: D2.1, D2.4, D6.3, D6.4, D14.1, D14.3, A4.2, A5.3; then Amendment A7 appended below A6 (plain text, the file's form)
+KNOTE = (' (A7.2; SPEC TP-7.11; A7 Amends row "A5.3 (K lists), A4.2") NOT amended: R0578 adds no entry point, no call, no function address and no static or global '
+         'object to the K range (the new code is inside usb_ptr.o\'s existing static always_inline helpers); the candidate\'s ELF checks are run unchanged and their '
+         'result is in releases/R0578_USB_Two_Players/docs/gate3_record.txt.' + NOTREM)
+n90 = [
+ ('before', '2. It NEEDS AMINDS_FLIP_CORE=ON', [
+   '   > ' + A90 + ' (A7.1; SPEC TP-3.1-3.3, TP-3.5; A7 Amends row "D2.1/A6.1") A fifth option, AMINDS_USB_PAD2 (macro AM_CORES_USB_PAD2, defined on every unit of an '
+   'image built with it): its default is COMPUTED once, at the first configure, ON iff A6.1\'s predicate S and the effective AMINDS_USB_PAD; it needs AMINDS_USB_PAD '
+   '(refusal R0578-1). `-DAMINDS_USB_HOST=OFF` still gives the RP2040 image (== kernel8-r0575-shipped.img when named r0575-f); `-DAMINDS_USB_PAD2=OFF` gives R0577\'s '
+   'image (== kernel8-r0577-shipped.img when named r0577-f). A6.1\'s identity statement holds for every image the new option\'s predicate excludes.' + NOTREM]),
+ ('before', '5. IF HE REFUSES the option', [
+   '   > ' + A90 + ' (A7.1; SPEC TP-3.4; A7 Amends row "D2.4 (the banner)") With AMINDS_USB_PAD2 the banner gains the token " usb-pad2=on", directly after " usb-pad=on".' + NOTREM]),
+ ('before', '4. g_usb_cells: the shared block', [
+   '   > ' + N90 + ' (A7.3; SPEC TP-7.10; A7 Amends row "D6.3") Under AM_CORES_USB_PAD2 usbh_state.ptr gains, all in usbh_state and none static (K4): in each pad slot '
+   '`dev` (the device\'s worker slot, one of the slot\'s two rsv bytes) and `ord` (the order of its mount); in the pool pd_ord, p2_on (0, 1 or UNKNOWN = 2), p2_sent '
+   '(a six-bit word or 0xFF = unknown) and the last NOTE players tuple (pl_m, pl_on, pl_d0, pl_d1); all zeroed by usbh_ptr_init and by DEAD; the sizeof assertions '
+   'and the % 128 rule re-pinned.' + NOTREM]),
+ ('before', 'D7 - The controller in steady state', [
+   '   > ' + N90 + ' (A7.5; SPEC TP-7.12; A7 Amends row "D6.4") Under AM_CORES_USB_PAD2 stat.px grows from 16 to 19 words (PX_P2ON, PX_P2OFF, PX_P2SW: the 0x0B, '
+   'the 0x0A and the player-2 SW_STATE frames staged); px ends at byte 368, the stat cell stays 384 bytes.' + NOTREM, '']),
+ ('before', '2. Core 0 prints, at initialisation', [
+   '   > ' + N90 + ' (A7.5; SPEC TP-7.12; A7 Amends row "D14.1") Under AM_CORES_USB_PAD2 one NOTE subject is APPENDED after USBH_NOTE_PTSTAGE (existing values '
+   'unchanged): PLAYERS, written at every change of the tuple (M, p2_on, D0\'s device, D1\'s device) and printed "[USBH] note t= what=players n=<devices> m=<M> '
+   'd0=<ws+1> d1=<ws+1> p2=<p2_on>".' + NOTREM]),
+ ('before', '4. Core 0 reads nothing of USB per line', [
+   '   > ' + N90 + ' (A7.5; SPEC TP-7.12; A7 Amends row "D14.3") Under AM_CORES_USB_PAD2 the status line\'s " px:" token grows by three words, " p2on= p2off= p2sw=", '
+   'after mfull=.' + NOTREM]),
+ ('before', 'A4.3 THE LOG: RECORDS APPENDED', [' > ' + N90 + KNOTE, '']),
+ ('before', 'A5.4 WHERE THE SELECTION RUNS', [' > ' + N90 + KNOTE, '']),
+]
+a90 = apply(a90, n90, f90)
+head90 = 'AMENDMENT A7 (R0578; ' + HIS + ', draft 4; the draft is ' + REL + 'gate1/adr_0090_a7_draft.txt, placed at Gate 3) - ' + t90[0].split(' - ', 1)[1]
+a90 = append(a90, ['', head90, '=' * len(head90), '', status(t90, 'adr_0090_a7_draft.txt')] + t90[4:])
+
+# ================= ADR-0093: A2.1 item 2, A2.2 (the OR and its last sentence), A2.3, D15, the Consequences' line (ADR-0034 A3's row 6);
+# then Amendment A3 appended below A2 (plain text, the file's form)
+n93 = [
+ ('before', ' 3. THE ID CHECK, which the unedited decoder', [
+   '    > ' + N93 + ' (A3.1, A3.3; SPEC TP-7.1-7.3; A3 Amends row "ADR-0093 A2.1 item 2") Still ONE tracker for pads and one switch device class: DEV_STATUS 0x03 '
+   'at the first pad\'s mount and 0x02 at the last unmount, as written. Under AM_CORES_USB_PAD2 a player is a USB DEVICE (the worker slot), ranked by its first pad '
+   'pipe\'s mount; the guest sees player 2 as a second WORD on the same device class (SW_STATE bit 6, DEV_STATUS 0x0B / 0x0A, ADR-0034 A3.2), sent by A3.4\'s reconcile.' + NOTREM]),
+ ('before', 'A2.3 THE PAD IS STATE', [
+   ' > ' + A93 + ' (A3.2; SPEC TP-7.4; A3 Amends row "ADR-0093 A2.2 (the OR)") Under AM_CORES_USB_PAD2 the OR is the case "a mouse is mounted": with a mouse, player '
+   '1\'s word is the OR of every mounted pad\'s word and there is no player 2, as written; with no mouse, player 1\'s word is the first device\'s, player 2 exists when '
+   'there are two devices and its word is the second device\'s, and the third and later devices contribute nothing until one of the first two leaves.' + NOTREM,
+   ' > ' + N93 + ' (A3.2; A3 Amends row "A2.2\'s last sentence") DISCHARGED under AM_CORES_USB_PAD2: "Two players are NOT served: they need a second switch word and a '
+   'second port, a change of the packet contract": the second word is SW_STATE bit 6 and the second port the first port, owned by player 2 when no mouse is mounted '
+   '(ADR-0034 A3). R-USB-TWOPLAYER is R0578\'s.' + P2 + NOTREM, '']),
+ ('before', 'A2.4 HOT-PLUG, REMOVAL, DEAD', [
+   ' > ' + A93 + ' (A3.4, A3.6; SPEC TP-7.5, TP-7.6, TP-7.9; A3 Amends row "ADR-0093 A2.3") Under AM_CORES_USB_PAD2 the dirty flag covers three targets (player 1\'s '
+   'word, player 2\'s presence, player 2\'s word): after every pad report, pad mount and unmount, mouse mount and unmount, core 3 compares the targets with what it has '
+   'sent and stages one group, all or nothing against the ring\'s room (when player 2\'s presence changes: DEV 0x0A, SW player 1, DEV 0x0B, SW player 2; when it '
+   'stays attached: SW player 2 before SW player 1); a refused group sets the flag and the flush completes it; the pad stays state, never discarded for room. Core 3\'s '
+   'view of player 2 has a third value, UNKNOWN, which forces a resend; DEAD stages 0x0A when player 2 is on or unknown.' + NOTREM, '']),
+ ('before', 'D16 - How it is verified', [
+   '> ' + N93 + ' (ADR-0090 A7.5; SPEC TP-7.6 (f), TP-7.12; A3 Amends row "ADR-0093 D15") Under AM_CORES_USB_PAD2 the counters gain stat.px\'s words 17-19 (PX_P2ON, '
+   'PX_P2OFF, PX_P2SW) and the log the NOTE subject PLAYERS; the reassignment\'s player-1 frames count in PD_CHG; PT_MOUNT and PT_UNMOUNT stay the mouse\'s own '
+   'frame\'s.' + NOTREM, '']),
+ ('after', '- A second switch port stays impossible', [
+   ' > ' + N34 + ' (A3.1-A3.4; A3 Amends row "ADR-0093 A2.2\'s last sentence, :885") Discharged by ADR-0034 A3 (R0578): the packet contract\'s SW_STATE bit 6 and '
+   'DEV_STATUS bit 3 carry the second player, inside the frozen v1 frame.' + NOTREM]),
+]
+a93 = apply(a93, n93, f93)
+head93 = 'AMENDMENT A3 (R0578; ' + HIS + ', draft 4; the draft is ' + REL + 'gate1/adr_0093_a3_draft.txt, placed at Gate 3) - ' + t93[0].split(' - ', 1)[1]
+a93 = append(a93, ['', head93, '=' * len(head93), '', status(t93, 'adr_0093_a3_draft.txt')] + t93[4:])
+
+# ---- write all (nothing was written before this point; any anchor that matched 0 or several lines stops the script here)
+if ERRORS:
+    sys.exit('\n'.join(ERRORS))
+OUT = {f34: a34, fpc: apc, f68: a68, f69: a69, f70: a70, f86: a86, f90: a90, f93: a93}
+for p in TARGETS:
+    old, new = TEXTS[p].split('\n'), OUT[p].split('\n')
+    it = iter(new)
+    if not all(any(o == n for n in it) for o in old):     # insertions only: the old lines are a subsequence of the new, in order
+        sys.exit('%s: an existing line would change; nothing written' % p)
+for p in TARGETS:
+    with open(p, 'w', encoding='utf-8', newline='') as f:
+        f.write(OUT[p])
+print('placed: ADR-0034 A3 (+%d notes), the packet contract (+%d), ADR-0068 A3 (+%d), ADR-0069 A2 (+%d), ADR-0070 (+%d), ADR-0086 A7 (+%d), ADR-0090 A7 (+%d), ADR-0093 A3 (+%d)'
+      % (added(n34), added(npc), added(n68), added(n69), added(n70), added(n86), added(n90), added(n93)))

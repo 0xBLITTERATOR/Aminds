@@ -1,0 +1,12 @@
+R0578 - GATE 4: THE SITTING S5 (2026-12-04)
+===========================================
+His sitting, one boot of kernel8-r0578-f (3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898; config.txt 78ea01ea...), run sheet docs/gate3/run_sheet.txt (revision 5, ratified 2026-12-04).
+Log: logs/r0578_s5_f.log (root-owned, not committed), sha256 572d6f6adaf9ff47ff642aca44d84c592cb08475584d628cb4ea9b4b8584c2b2, 625 s, 3 guest resets.
+His answers, verbatim (2026-12-04): "per tutte e dodici le domande la risposta è si" -> q1..q12 si.
+The reader, run by the coordinator exactly as the COME LEGGO block (RISPOSTE all si): exit 0, "S5 VERDICT PASS". Full output: docs/gate4/reading_s5_f.txt.
+Decisive lines: RULE-L 9 windows up to the menu's opening, 0 violated; one pad ranked in all 8 NOTE players records (n <= 1), no player-2 counter moved;
+the mouse unplugged and replugged twice (d1 in the Workbench, d2 in the game) by the records and the status snapshots; the receiver notjoy in all 4 PADCLS records;
+pd_lost 0, drops 0, kbd gaps 0, TORN 0 of 125; the drain idle at the end.
+INFORMATION (never judged): rule L after the menu opened, 116 windows, worst lead_min_us -498.
+NOT REACHED (by design, his D5 b): two real pads (R-USB-TWOPAD-REAL stays open), real third-party pads (R-USB-PAD-REAL).
+Verdict: Gate 4 PASS. Next: Gate 5 (freeze, merge, the shipped image switches to kernel8-r0578-f's bytes), on his word.
