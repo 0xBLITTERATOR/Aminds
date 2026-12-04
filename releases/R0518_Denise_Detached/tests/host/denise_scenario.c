@@ -53,6 +53,12 @@ static int setup(void)
     memset(&g_m, 0, sizeof g_m);
     if (am_machine_init(&g_m) != AM_OK || am_machine_reset(&g_m) != AM_OK) return 0;
     (void)am_memory_set_overlay(&g_m.memory, 0);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2's sort; ADR-0037 A3 C-DN13/C-DN15 and the ADR-0039 annotation N2, RATIFIED 2026-12-04; Gate 3 finding G3-F2:
+     * this file is not in RE-10.2's named list): was no DIWSTRT write, the reset window (DIWSTRT = DIWSTOP = 0: HSTART 0, HSTOP 256), OPEN under the
+     * old interval and CLOSED under the flip-flop (HSTART 0 never matches Denise's counter 2..455), so the sprite-sprite collisions of T3, T5's RESET case
+     * and T6 (C-CX1: only inside the window) never registered. HSTART = AM_DEN_PICTURE_END_P with DIWSTOP still 0 gives the old horizontal span
+     * from the picture end to 256 (the gate's clear and the HSTART match on the same position, the clear first) and the old vertical 0..255. */
+    reg(0x08E, (uint16_t)AM_DEN_PICTURE_END_P);
     w16(0x0F00u, 0x60FEu);                     /* BRA.S * - the idle 68000 */
     g_m.cpu.pc = 0x0F00u;
     return 1;
