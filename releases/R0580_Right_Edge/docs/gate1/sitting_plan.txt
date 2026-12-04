@@ -1,0 +1,83 @@
+R0580 - PIANO DELLA SEDUTA S1 (DUE AVVII AL MASSIMO: l'Oracolo sulla scheda per State of the Art; il lato destro visto sull'immagine di serie) - BOZZA, revisione 1 (2026-12-04)
+
+BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, solo dopo la tua ratifica degli emendamenti (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, le annotazioni di ADR-0039 e ADR-0066) e delle specifiche;
+il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi, gli sha256 definitivi e i secondi esatti delle scene. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente.
+Modello: Sonnet 5.5 (Gate 1). Scritta con la tua risposta del 2026-12-04 alla domanda 3 di R0579 ("a: adotto come ipotesi (Recommended)"): la macchina e la Frozen Reference correggono il lato destro
+sull'ipotesi degli emulatori, riaprile da una prova su un A500 vero (docs/gate1/hypothesis_register_row.txt). Seduta ridotta al minimo, come vuole la tua regola ("ridurre al minimo e all'essenziale i run
+sulla board"): solo cio' che il PC non puo' decidere. OGNI passo e' OBBLIGATORIO (salvo la riga marcata CONDIZIONALE); ogni domanda e' in forma POSITIVA (si' = e' successo).
+
+IL PC DECIDE PRIMA, senza la scheda: che la regola della finestra e' la stessa nei due alberi (macchina e Frozen Reference, byte per byte sui programmi di prova); che l'Oracolo a epsilon 0 passa
+su State of the Art, Capricorn One, Workbench 1.3 e Spooky Town (fotogrammi e audio); che i golden di Capricorn One e Workbench 1.3 non cambiano e che State of the Art cambia SOLO nei periodi 0..59 delle righe
+(ogni campo spiegato); che le funzioni della macchina che cambiano sono quelle dichiarate (confronto per oggetto); che il lettore dice la cosa giusta su ogni guasto previsto (iniettati sul PC prima di darti
+le immagini); l'esito di check_cck_structure.sh (la forma del giro per colpo di clock; se dice DIFFERS la riga Spooky e' OBBLIGATORIA). Capricorn One e Workbench 1.3 sono IDENTICI sul PC: per la tua regola
+("quando sul PC le immagini sono identiche saltiamo il test sulla board") non hanno riga. Alla scheda restano solo tre cose che il PC non puo' decidere: (1) che il codice di Denise sul core 1 della scheda
+(A72, LTO) dia gli stessi fotogrammi del PC su State of the Art; (2) il costo di Denise sul core 1 con Spooky Town (regola L), quando serve; (3) come appare a te il lato destro.
+
+  avvio | immagine                       | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
+  ------+--------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------------------
+   1    | kernel8-r0580-h/               | r0580_s1_h.log    | L'ORACOLO SULLA SCHEDA, solo State of the Art (l'unico titolo il cui risultato cambia). LA CATTURA (picocom) PARTE PRIMA di dare corrente. Accendi,
+        | (l'immagine dell'Oracolo:      |                   |    lascia girare fino alla riga finale di stato (il foglio del Gate 3 dice quanti campi: a R0563 furono 6.121; servono almeno fino al campo 243, il
+        |  stessa macchina, hash per     |                   |    primo che cambia, e oltre le scene con la parte destra; circa quattro minuti e mezzo), NON toccare niente. L'esito si legge dal log: l'hash di OGNI campo
+        |  campo sulla seriale; la       |                   |    uguale a quello nuovo del PC. Nessuna domanda per te. Spegni SOLO dopo la riga finale e chiudi la cattura.
+        |  cartella ha il suo config.txt |                   |
+        |  e SHA256SUMS; sha256 al       |                   |
+        |  Gate 3)                       |                   |
+   2    | kernel8-r0580-f/               | r0580_s1_f.log    | L'IMMAGINE DI SERIE NUOVA (costruita su main DOPO R0579: serve il quadro largo di R0579 perche' il lato destro si veda). LA CATTURA PARTE PRIMA di dare
+        | (l'immagine di serie nuova:    |                   |    corrente; accendi con i dispositivi gia' collegati come a R0577.
+        |  USB host, tastiera, mouse e   |                   | 0. SUBITO guarda nel terminale la riga "[R0579] presented area: ...". Se dice 724 (o la larghezza che R0579 ha ratificato): prosegui. Se dice 672 o 640
+        |  joystick + drive esterni +    |                   |    (la scheda non ha concesso il quadro largo): FINISCI LO STESSO il giro (e' un avvio valido; il lettore lo legge "NON ALLARGATO": le colonne del lato destro
+        |  menu F12; i byte che          |                   |    non si vedono per costruzione) e dimmelo.
+        |  diventano l'immagine di       |                   | a. CONDIZIONALE (il foglio del Gate 3 dice SI' o NO prima di darti l'immagine; e' SI' se check_cck_structure.sh dice DIFFERS o se il costo di Denise misurato
+        |  serie)                        |                   |    sul PC su Spooky Town sale oltre la sua dispersione; altrimenti e' NO e questo passo non c'e'): lascia girare Spooky Town per ALMENO DUE MINUTI E MEZZO senza
+        |                                |                   |    toccare niente (la regola L si giudica dal log fino all'apertura del menu: nessuna domanda).
+        |                                |                   | b. Premi F12, poi F1; scegli State of the Art con Su/Giu' e Invio; POI Ctrl + Amiga sinistro + Amiga destro: parte. FOTO alla scena della cornice col titolo
+        |                                |                   |    e a due scene con le lettere grandi a destra (il foglio dice i secondi). Domande sota e r1 qui sotto.
+        |                                |                   | c. Rispondi a tutte le domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log poco alla volta; senza l'attesa il log
+        |                                |                   |    finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+        |                                |                   | DURATA: circa sette minuti (b tre; c due piu' le risposte); a piu' due minuti e mezzo se SI'.
+   3    | kernel8-r0580-p/               | r0580_s1_p.log    | PLACEHOLDER, NON DECISO QUI: la tua risposta alla domanda P di R0579 (l'immagine RP2040 / Pico; Gate 2 round 1 di R0579, M2: raccomandata "a", l'immagine RP2040 si ricostruisce e si
+        | (l'immagine RP2040)            |                   |    legge UNA volta alla seduta di R0580, dove la macchina cambia comunque per entrambe) decide se questa riga esiste. Se R0579 ha scelto "a": questa riga e' qui, un avvio di Spooky Town di
+        |                                |                   |    almeno 150 secondi per la regola L (e la riga di avvio), letto dalle stesse righe 1-3 e 6 del lettore; se R0579 ha scelto "b" (la legge alla sua seduta): la riga non c'e'. Il Gate 3 la
+        |                                |                   |    riempie o la toglie in base alla tua risposta, non prima.
+
+DOMANDE (le fisse, nelle tue parole; rispondi si/no; la tua frase va nella nota, parola per parola; solo dell'avvio 2):
+  sota  In State of the Art le lettere grandi a destra, che nelle foto del 3 dicembre erano tagliate, ora si vedono (la parte destra c'e')?                      -> sota_right_strokes_shown
+  r1    L'ultima striscia a destra di un titolo qualsiasi ti sembra SBAGLIATA (nera, un salto di colore, una riga fuori posto)?                                  -> right_strip_wrong
+  t1    Hai visto strappi (tearing) in qualche punto?                                                                                                            -> tearing_seen
+  u1    Immagine e suono come sempre (nessuno scatto, nessun lampeggio)?                                                                                         -> picture_sound_usual   (e: scatti o lampeggi visti? -> stutter_or_flashing_seen)
+  f1    Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                                                                                  -> firmware_same
+
+COSA DEVI SAPERE PRIMA DI GUARDARE (le cose che vedrai e che NON sono difetti):
+  1. Il lato destro si vede SOLO dove arriva il quadro di R0579. Se la scheda ha concesso un quadro stretto (672 o 640), non si vede niente di nuovo e non e' un difetto di R0580.
+  2. Capricorn One e Workbench 1.3 devono sembrare ESATTAMENTE come dopo R0579 (le righe sono identiche sul PC).
+  3. Se il Copper cambia il colore dello sfondo nei primi istanti di una riga, quel cambio appare all'estremita' destra della riga PRECEDENTE (una riga fuori passo): e' il raggio (R0579, C-PA2); ora ci appaiono
+     anche i pixel delle figure e degli sprite. Se ti sembra rotto, dillo (r1) e decidi tu.
+  4. La parte destra e' l'ipotesi degli emulatori, che hai adottato: non e' provata su un A500 vero. Se non somiglia a quello che ricordi, dillo: e' proprio la prova che la riapre (R-DIW-WRAP-HW).
+
+Che cosa la seduta NON prova, e perche': la fedelta' dell'ipotesi (serve un A500 vero: la prova e' in hypothesis_register_row.txt); la posizione esatta del bordo destro (R0579; il confine e' una costante
+che segue la risposta di R0579, specifiche sezione 1); la riga NTSC (fuori ambito).
+
+COME LEGGE IL LETTORE (specifiche, sezione 9; scritto PRIMA di qualsiasi cattura): prima la cattura (completa, un'immagine sola, la sequenza dei dischi, il log scaricato) - INVALIDO, si ripete una volta;
+poi i guasti duri (FATAL/WARNING, throttled, strappi del flip, fstall/fmis/mix, ratio < 100 dopo t=30, anello di Denise in overflow) - STOP, mandi la cattura e non si ripete; poi L'ORACOLO (avvio 1): l'hash
+di ogni campo contro quello NUOVO del PC - un campo diverso e' FAIL ORACOLO (il primo campo stampato, torna a te); se gli hash sono uguali a quelli VECCHI nei campi che dovrebbero cambiare, e' INVALIDO
+"comportamento vecchio" (l'immagine non e' la correzione); poi il quadro dell'avvio 2 ("NON ALLARGATO" e' riportato, mai accettato dalla sessione); poi la regola L SE il foglio la richiede (lead_min_us >= -5.000 us in
+ogni finestra da 5 s dall'avvio alla prima apertura del menu, ratio 100, throttled 0, con le finestre almeno fino a t=125 s) - se una sola e' fuori, il rilascio torna a te col numero; poi le tue risposte (una chiave
+fuori dalle sue parole = NON E' UN PASSA; "silenzio non e' consenso"; le tue frasi non le traduco io in una chiave: ti chiedo quale intendi). PASSA solo se tutto cio' e' soddisfatto. NON ALLARGATO, FAIL ORACOLO,
+FAIL RULE-L e PARZIALE ti tornano sempre.
+GUASTI PREVISTI e come si distinguono (tutti provati sul PC con una cattura fittizia prima di darti le vere immagini; i nomi sono quelli delle specifiche 9.3): niente riga di identita'; riga di un'immagine vecchia;
+cattura troncata; log non scaricato; dischi fuori ordine; FATAL / WARNING; throttled; ratio; fstall; mix; strappi; anello di Denise in overflow; un campo dell'Oracolo diverso dal nuovo; hash uguali ai vecchi;
+cattura dell'Oracolo troppo corta; quadro MID o STD; regola L fuori (-6.000 a t=10; -5.100 a t=120); regola L fuori dopo l'apertura del menu (solo informazione); troppo poche finestre (menu aperto prima di t=125);
+DIFFERS senza tratto Spooky; risposte mancanti, fuori parola o in prosa; "le lettere non si vedono"; "la striscia a destra e' sbagliata".
+
+ORDINE DEI DISCHI e controllo (come a R0577, avvio 2): il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto di DF0 solo con Ctrl-Amiga-Amiga. Per ogni scelta il lettore cerca nel
+log "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome>", poi "[R0479] inserted: <nome>", e DOPO ciascuna "[R0449 KS] MACHINE TIME REWOUND (reset)". La scelta sbagliata nel menu NON E'
+un FAIL: la cattura e' NON VALIDA e si ripete una volta.
+
+LE FOTO sono tue e restano FUORI dal repository; le guardo qui sul PC come al Gate 0 per misurare fin dove arriva la figura a destra e registro SOLO i numeri e lo sha256 dei file. Il verdetto non dipende mai
+da un pixel di foto: dipende dal log e dalle tue risposte.
+
+LA SEDUTA DI R0579 (placeholder, non deciso qui): R0579 ha la sua seduta S1 (il quadro piu' largo) PRIMA di questa; R0580 si integra dopo. Se la domanda P di R0579 sposta la lettura dell'immagine RP2040 a questa seduta,
+la riga 3 la raccoglie (Gate 2 round 1 di R0579, M2, raccomandazione "a"); la regola L del Pico e' allora UNA lettura di questa seduta, non due. Il Gate 3 la riempie o la toglie.
+
+RIENTRO (rollback): l'immagine di serie di prima di R0580 (kernel8-r0577-shipped, sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf, o quella che lo stato nomina al momento: R0579 o R0578 se
+si congelano prima), poi kernel8-r0575-shipped (RP2040), poi kernel8-r0572-shipped. Se il quadro largo non e' concesso, la macchina di R0580 gira lo stesso; non serve rientrare per questo.

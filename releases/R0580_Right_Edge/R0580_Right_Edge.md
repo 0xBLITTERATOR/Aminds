@@ -2,7 +2,9 @@ R0580 "Right Edge" - RELEASE DOCUMENT (DRAFT, Gate 0)
 =====================================================
 
 Milestone      SIMD Paths (Roadmap v2.4 9B), its register; opened 2026-12-04 (state file, f477c1a2).
-Status         Gate 0 DONE 2026-12-04 (branch r0580-gate0). Next: Gate 1 (Sonnet). No question for Francesco at Gate 0.
+Status         Gate 0 DONE 2026-12-04 (branch r0580-gate0). Gate 1 DONE 2026-12-04 (Sonnet): specs/right_edge.txt rev. 1, docs/gate1/. Next: Gate 2 (Opus, blind).
+               No question for Francesco at Gates 0 or 1. Dependency on R0579's B1 (the frame): specs/right_edge.txt section 1.
+               Section 6 below is superseded by specs/right_edge.txt sections 2, 5, 7, 9.
 Integrates     after R0579 (the visible area), serially (CONCURRENT_RELEASE_PROTOCOL rule 4).
 Governing      Manifest v2.2; Roadmap v2.4; ADR-0037, ADR-0038, ADR-0039, ADR-0054, ADR-0066; reference/README.md.
 Trigger        R0579's Gate 0, D3, his answer of 2026-12-04: "a: adotto come ipotesi (Recommended)" - the emulators'

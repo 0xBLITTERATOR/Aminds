@@ -1,0 +1,15 @@
+# rowcmp.py A.hash B.hash : compares two PROBE_HASH files of Gate 0's probe row by row (record = vpos u16, FNV-1a 64 of periods 0..21, 32..end, 22..31; 26 bytes).
+# Prints the number of differing rows, by vpos, and by band (periods 0..21 | 32..end | 22..31). Run with python3 -I.
+import struct, sys
+from collections import Counter
+def rd(p):
+    d = open(p, 'rb').read(); n = len(d) // 26
+    return [struct.unpack_from('<HQQQ', d, i * 26) for i in range(n)]
+a = rd(sys.argv[1]); b = rd(sys.argv[2])
+assert len(a) == len(b)
+by_vpos = Counter(); by_band = Counter()
+for x, y in zip(a, b):
+    assert x[0] == y[0]
+    if x != y:
+        by_vpos[x[0]] += 1; by_band[(x[1] != y[1], x[2] != y[2], x[3] != y[3])] += 1
+print(len(a), 'rows;', sum(by_vpos.values()), 'differ; by vpos', dict(by_vpos), '; by band (0..21, 32..end, 22..31)', dict(by_band))

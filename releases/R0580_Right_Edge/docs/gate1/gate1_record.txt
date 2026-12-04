@@ -1,0 +1,54 @@
+R0580 "Right Edge" - GATE 1 RECORD (specification, ADR drafts, the Reference correction plan, the sitting plan)
+==============================================================================================================
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), as the session's environment states it. Rule 13 keeps Gate 1 on Sonnet even in an escalated release, so there is NO model deviation at this Gate.
+(Gate 0 ran on Opus 5.5: a rule 14 deviation recorded in docs/gate0/research.txt; Gate 2 and Gate 3 are escalated to Opus by Gate 0's decision and are not re-decided here.) Settings read, not assumed:
+this repository's .claude/settings.json carries only "permissions"; no fallback was observed. Date 2026-12-04. Branch r0580-gate0, worktree /home/francesco/aminds-build/r0580-gate0-wt, head aaaebb81
+at the start. Nothing outside releases/R0580_Right_Edge/ is changed; nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ (docs/adr/ is for Gate 3's first step).
+
+What was produced
+  specs/right_edge.txt (revision 1): numbered requirements RE-1..RE-12 for M1-M6 and the quiet run in both trees; the frame dependency with R0579 (section 1); the Reference correction plan (4);
+    goldens and the Oracle (5); cost and rule L (6); tests and 39 mutants (7); image identity (8); the sitting's reader and its injected failure modes (9.3); what Gate 3 chooses (10); the ratification
+    list (11); the unsettled and residual rows (12).
+  docs/gate1/adr_0037_a3.txt, adr_0038_a1.txt, adr_0039_annotation.txt, adr_0054_a2.txt, adr_0066_annotation.txt: each statement marked SOURCED / ADOPTED / DECIDED / UNSETTLED.
+  docs/gate1/hypothesis_register_row.txt: R-DIW-WRAP-HW and the real-A500 test, with the table of what each outcome reopens.
+  docs/gate1/sitting_plan.txt (Italian): leading table kernel / nome log / esito da verificare; a conditional rule-L leg; a placeholder for R0579's RP2040 decision.
+  docs/gate1/open_questions.txt: none, with the reasons and what rides on answers given elsewhere.
+  docs/gate1/evidence/boundary_measurements.txt and docs/gate1/tools/ (runvb.sh.txt, runvbp.sh.txt, ffp_edit.py.txt, rowcmp.py.txt): the one measurement this Gate made.
+
+What this Gate measured (host, scratch, never committed as code; ROM and ADF read in place; no bytes of either in any file)
+  The picture-end boundary (the one frame-dependent constant, specs section 1) on State of the Art, 12,800 fields, with Gate 0's probe extended to take the boundary in lores positions: B = 15 and
+  B = 30 differ in 3 F lines (fields 3529, 9450, 9451; all row 0, sprite periods 34..59); B = 30 and B = 36 are identical on every row; the playfield tail (periods 0..23) is the same for all three.
+  Cross-check: the colour-clock-granular builds reproduce the lores ones row for row (two independent builds of the probe agree). Details: evidence/boundary_measurements.txt.
+  A process note, not a finding about the machine: two of the first five runs of the extended probe ended with a truncated manifest (files cut at a stdio buffer boundary, no atexit output) when run in the
+  foreground in parallel; run alone and in the background they completed and agreed with the independent build. The numbers above are those of the completed runs only (three F-line equalities
+  P30=B15, P15=B8, P36=B18 and a row-hash equality over 4,006,295 rows confirm it). The cause of the truncation was not investigated (the probe is scratch).
+
+What this Gate decided (DECIDED, for Gate 2 to review; each traced in the spec)
+  1. The boundary is a NAMED CONSTANT in lores positions, with R0579's question B1 recorded as its only dependency; R0580 neither answers B1 nor waits on it except for that constant and the golden's
+     three F lines; the value follows R0579's ratified A5 by a checked coupling (specs 1.5). Gate 0's V-b used colour clock $0F (lores 30), which R0579's adjudication (research 11.2 (d)) calls the
+     frame-mixed reading; Gate 1 does not take sides: both are measured.
+  2. The quiet run must be O(1) in the run's length (RE-7.2); Gate 0's per-period loop was a feasibility device, kept as the test's oracle (T-QUIET-EQ). Reason: Performance ranks above
+     Maintainability (Manifest 7.3) and ADR-0054 exists to make idle stretches cheap.
+  3. am_ep_den_class_hv (the AM_ENGINE_PROFILE classifier) is NOT changed (Gate 0 4.1 left it to Gate 1): it produces no output and the engine-profile image does not build at the base
+     (R-ENGPROF-STALE); the note joins that row.
+  4. Seven guard scripts (R0531, R0549, R0551, R0556, R0557, R0563, R0565's check_reference_correction_*.sh) assert the printed count "plus 8 correction"; each is amended in place at Gate 3 by the
+     Edit tool (CLAUDE.md: never sed a test script); listed in specs RE-12.4. Gate 0's dependency 4.3 did not list them.
+  5. Where the machine's constant lives is left to Gate 3 (check_display_window_spelling.sh read first): it is a one-definition-per-tree constant either way.
+  6. The sitting: two boots at most (the board Oracle on State of the Art; the shipped F image for his eye), a CONDITIONAL rule-L leg, and a placeholder row for R0579's RP2040 decision.
+
+Corrections to the earlier records (stated, not worked around)
+  - Gate 0's tools/refbuild.txt says Spooky Town was run "with golden/spooky_town/stages.txt": golden/ holds three directories (capricorn_one, state_of_the_art, workbench_13); there is no
+    golden/spooky_town. The stages file Gate 0 used for Spooky Town is not in the repository; Gate 3 uses the stage anchors of R0556/R0557's tests. The measured result (Spooky Town identical in every
+    row) is unaffected: F lines and rows do not depend on the stages file. (specs RE-11.3 says "not under golden/".)
+  - Gate 0's Release Document (section 4) says "golden/state_of_the_art ... 8,833 of 12,800 F lines": that is the B = 30 figure; at B = 15 it is 8,832 (specs 1.3).
+  - Gate 0 research 4.3 and dependency 3.1 called V-b's boundary "$0F from node004C"; R0579's research section 11 says the sentence's own frame puts blanking's start at row period 30. Recorded in specs
+    section 1; not adjudicated here.
+
+What this Gate did not do
+  No code, no test, no ADR file, no golden, no Reference file touched; the full verify not run; the timing lock not taken; no board, no image, no sitting simulated; no worktree other than this one
+  written (r0579-gate0-wt read only: R0579's risposte.md, round1_review.txt, research.txt section 11, specs/visible_area.txt, sitting_plan.txt, domanda_d1bis.txt, which is an uncommitted working copy
+  there and may change before R0579 commits it: section 1 cites its content as of this Gate and says so). No pkill, no rm -rf of globs.
+
+Open for Gate 2 (the blind reader): (1) whether the 39 mutants and the T-QUIET-EQ grid are enough; (2) whether the conditional rule-L leg is the right reading of his rule; (3) whether the coupling check
+(section 1.5 (c)) is the right form of "the two releases agree"; (4) whether the closed-form quiet run's O(1) requirement is testable as written (the instruction-count proxy); (5) the section 2.3.1 reading.

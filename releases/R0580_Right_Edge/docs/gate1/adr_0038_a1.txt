@@ -1,0 +1,50 @@
+ADR-0038 AMENDMENT A1 (R0580) - the sprite comparator reads Denise's counter c: D3's single lores beam axis, made explicit at the line's wrap  [DRAFT, Gate 1, revision 1]
+=======================================================================================================================================================================
+
+Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. ADR-0038 has no earlier amendment; this is its first. Applied at Gate 3's first step,
+with the in-place annotation "Amendment A1 (R0580)" at D3's Match paragraph and at the C-DS1 row. Companion of ADR-0037 A3 (the counter c and the window); read with it.
+Marks: [SOURCED] | [ADOPTED] (his 2026-12-04 "a: adotto come ipotesi (Recommended)") | [DECIDED] | [UNSETTLED].
+
+A1.1 What it decides
+  D3's Match paragraph: "HSTART_n := ((spr_pos[n] & $FF) << 1) | (spr_ctl[n] & 1) ... If spr_armed[n] and p == HSTART_n - the sprite comparator and the display-window comparator share ONE lores
+  beam axis, offset 0". After ADR-0037 A3 the window comparator reads Denise's counter c (c = p for hpos >= 1; c = 454 + (q >= 2) at hpos 0, the previous Denise line's last two positions).
+  Leaving the sprite match on p would give Denise two horizontal axes that disagree at exactly four positions (p = 0, 1 at hpos 0 against c = 454, 455), against D3's ratified single axis. A1
+  makes the single axis explicit: the sprite match is armed && c == HSTART_n. Nothing else in D3 changes (the shift, the reload, the merge rule, the quiet phase).
+
+A1.2 Why  [DECIDED, by D3's own ratified text; cross-checks]
+  [SOURCED] sprites start on an equality with the beam counter "when the horizontal position of the video beam equals the horizontal value in the position register" (node00C8, node0040, Figure 4-13);
+  sprite and window share one (0,0) axis (node00B1, node006F); a sprite outside the display window is clipped (node01CD, which is ADR-0038's merge rule).
+  [ADOPTED hypothesis-grade] WinUAE matches sprites against the same Denise counter as the window (drawing.cpp:2770, 2831: "s->xpos_lores == denise_hcounter"); the counter's range and restart are
+  ADR-0037 A3's.
+  Consequences: SPRxPOS horizontal 0 and 1 never start a sprite (c never takes them); 454 and 455 start it in the NEXT row's colour clock 0 (periods 0..1 for 454, 2..3 for 455) and only if that
+  period is in window (merge rule). Measured on the host at Gate 0, with sprites on c against on p: NO change in any row of the four titles (Workbench 1.3 has 38,413 matches at horizontal 0/1 today,
+  all of null sprites; Spooky Town arms a channel at 454/455 on 3,472 line ends; State of the Art's sprite pixels newly visible are in row periods 34..59, 2,068-2,110 periods, from the window
+  change, not from this match).
+
+A1.3 The decision
+  D-A1.1: in both trees, the match reads c. Machine: src/machine/am_denise.c:544-547; Frozen Reference: reference/src/machine/am_chipset.c:8479-8482 (the one patch of the ninth correction).
+  D-A1.2: C-DS1 (the shared axis, offset 0; the +-1 pipeline residual stays UNSETTLED) is annotated: the axis is Denise's counter c.
+  D-A1.3: C-DS4 (collisions and the window; "answered by C-CX1", ADR-0039) is annotated: the window it reads is ADR-0037 A3's.
+  D-A1.4: NOT changed: SPRxPOS's nine-bit assembly, the armed latch, a match while shifting reloads (C-DS2), the sprite DMA lines (CC-21, ADR-0028 A1: first control fetch on line 25 PAL), the quiet phase.
+
+A1.4 Alternatives (7.5)
+  (a) Leave the match on p: two axes, four positions disagree; rejected (D3's own text).
+  (b) Compare on c only for 454/455 (a special case): a second spelling of the match; rejected.
+  (c) Clamp SPRxPOS horizontal to 2..453 (refuse 454/455): invents a refusal the sources do not state; rejected.
+
+A1.5 Frame dependency (R0579 B1; specs section 1)
+  The sprite axis shares the counter's alignment c = p (ADR-0037 A3, UNSETTLED U-A). If the hardware's counter followed the Copper's frame of node004C rather than the model's (15 lores apart,
+  R0579 research section 11), a sprite at 454/455 would start up to 15 lores later in row v+1; sprites inside 2..453 are unaffected (their axis is the window's, as D3 ratified). The picture-end
+  boundary (AM_DEN_PICTURE_END_P) reaches sprites only in the row after a window's last line (State of the Art: row 0, fields 3529, 9450, 9451 between B = 15 and B = 30). Reopened by the
+  real-A500 test of R-DIW-WRAP-HW (a sprite band at SPRxPOS 450..455).
+
+A1.6 Acceptance and tests
+  T-WIN W8 (specs 7.1): armed channels at SPRxPOS horizontal 0, 1, 2, 454, 455; mutant RM20 (the match on p) killed. Existing: tests/machine/test_denise_sprites.c amended in place (its "WIDE OPEN"
+  fixture, RE-10.2); tests/machine/test_sprite_dma.c read, expected unchanged; releases/R0557_Spooky_Artefacts/tests/host/test_sprite_ctrl_line.c (and _ref) amended in place (1 assertion each, to be sorted
+  FIXTURE or RULE CHANGED at Gate 3). The Oracle at epsilon = 0 on four titles proves the two trees agree.
+
+A1.7 The section 2.3.1 reading
+  As ADR-0037 A3.7: the correction rests on his adopted hypothesis; the sprite axis itself is ADR-0038 D3's, ratified, so this amendment adds no new hypothesis.
+
+A1.8 Register
+  C-DS1's trigger unchanged (a hardware capture aligning a sprite's left edge with the window's); R-DIW-WRAP-HW's sprite band (A1.5) added to it.

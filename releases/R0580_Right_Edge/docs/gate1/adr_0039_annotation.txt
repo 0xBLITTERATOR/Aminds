@@ -1,0 +1,31 @@
+ADR-0039 ANNOTATION (R0580) - C-CX1's window is ADR-0037 A3's; the Consequence "CLXDAT $0001 after reset" becomes $0000  [DRAFT, Gate 1, revision 1]
+=================================================================================================================================================================
+
+Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. An ANNOTATION, not an amendment: no decision of ADR-0039 is re-decided, the text
+of C-CX1 stays as written; two statements that were true of the interval window are corrected where they stand, marked "Annotation (R0580)". Frozen text is only annotated (the milestone's rule).
+Marks: [SOURCED] | [ADOPTED] | [DECIDED] | [UNSETTLED].
+
+N1 C-CX1 ("collisions register only where the display window is open; sprite-sprite overlap in the border does not", D3 step 1, the convention row at :256, the table row C-CX1)
+   Annotation: "the display window" there is now the window of ADR-0037 A3 (the horizontal flip-flop on Denise's counter and the vertical carry), not the interval of D3 step 4. Consequences:
+   the playfield tail periods in row v+1 and the periods a held-open window covers (HSTOP 456..511) count as in-window; the periods of a closed window do not. The wording of C-CX1 and its
+   trigger (a hardware capture of two sprites overlapping in the border) are unchanged; the trigger now also covers WinUAE's different convention [UNSETTLED U-C]: WinUAE registers
+   sprite-to-zero-bitplane collisions "under the border" (drawing.cpp:5262-5265), recorded as dissent and not adopted.
+   [SOURCED] node015B: "Collisions are detected when two or more objects attempt to overlap in the same pixel position" carries no window qualifier; C-CX1 remains "a convention over a silence".
+
+N2 The reset fact (the Consequence and the header's "the unprogrammed-CLXDAT = $0001 fact are unchanged"; Obligation 9 (ii); R-6: "am_machine_init does not run reset's twenty colour clocks (clxdat 0),
+   am_machine_reset does ($0001)")
+   Annotation: the $0001 came from the twenty reset ticks with the window OPEN (DIWSTRT = DIWSTOP = 0, ADR-0037 D3: p 0..255 open), which set the "continuous" PF1-PF2 bit (F-CX2: CLXCON = 0,
+   all planes disabled, collisions continuous) in any in-window period. Under ADR-0037 A3 the reset window is CLOSED (the flip-flop resets to 0 and HSTART 0 never matches), so after
+   am_machine_reset CLXDAT reads $0000, equal to what am_machine_init leaves; the bit sets on the first in-window period after a program opens a window. [DECIDED, a consequence of ADR-0037 C-DN15,
+   whose hypothesis is ADOPTED.] The pinned tests are amended where they live: tests/machine/test_denise_collisions.c and test_denise_quiescence.c (and, read, test_sprite_dma.c at the "$00E
+   returns $0001 against $098's" case, expected unchanged, Gate 3 sorts it). No title is affected: Gate 0 measured no title whose CLXDAT read depends on the bit (rows identical; the four
+   titles' pictures identical).
+   F-CX2's own bracket remains: a clearing read of $DFF00E followed by an in-window period sets bit 0 whatever BPU is (the window must now be open on the period read).
+
+N3 D3's accumulate-only rule and the quiet run: the in-window collision in a quiet run is applied through den_collide once per run, as before; what changes is how "in window" is computed for the run
+   (ADR-0054 A2's closed form). ADR-0039's check "clxdat has exactly two writers" (check 14) is untouched: no new den_collide call site.
+
+N4 Sprite collisions in the tail: a sprite pixel newly visible in the tail (State of the Art, row periods 34..59, 2,068-2,110 periods) collides with a playfield pixel there as it would anywhere in
+   the window (C-CX6, C-CX3). Collision bits are the replay's, read through CLXDAT's read-time wait (Manifest v2.2): the same collision keys, produced over the new window.
+
+N5 Acceptance: T-WIN W9 (a sprite-playfield overlap in the tail with the window set is registered; with it closed, not; the continuous bit after reset); mutants RM21, RM22 (specs 7.1).
