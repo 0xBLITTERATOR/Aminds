@@ -1,6 +1,6 @@
 # ADR-0066 — Denise's process: the per-clock line record, the replay one line behind, and the collision delta
 
-- **Status:** **RATIFIED by Francesco 2026-10-03** ("OK ratifico ADR‑0066"; revision 8) — Scanline Skeleton milestone, R0518, decision 4 of R0516's seven. Seven blind Gate 2 reviews preceded ratification; their history is in `releases/R0518_Denise_Detached/docs/adr_history.md`, not here. **This ADR amends ratified ADR-0063, ADR-0044 and ADR-0037 in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the three ADRs in the ratification commit.** Implements Manifest v2.1 §17.3 (Denise one line behind; her collision bits into barrier N+1 under Erratum E1), §17.6 (the `CLXDAT` residual), ADR-0063 D1 (3), D2 (a)–(b), D4 (b)–(c) as amended.  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
+- **Status:** **RATIFIED by Francesco 2026-10-03** **Annotation (R0580), ratified with R0580 by Francesco 2026-12-04 ("a: ratifico (Recommended)"): Denise's own state carries four more bytes across rows (den_hdiw, den_vlast, den_vprev, den_pgate), written only by the replay; the row contract unchanged, R-PA-ROW-ORIGIN fired; see the end of this document.** ("OK ratifico ADR‑0066"; revision 8) — Scanline Skeleton milestone, R0518, decision 4 of R0516's seven. Seven blind Gate 2 reviews preceded ratification; their history is in `releases/R0518_Denise_Detached/docs/adr_history.md`, not here. **This ADR amends ratified ADR-0063, ADR-0044 and ADR-0037 in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the three ADRs in the ratification commit.** Implements Manifest v2.1 §17.3 (Denise one line behind; her collision bits into barrier N+1 under Erratum E1), §17.6 (the `CLXDAT` residual), ADR-0063 D1 (3), D2 (a)–(b), D4 (b)–(c) as amended.  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
 - **Scope:** the new machine's Denise (`src/machine`), the display sink's delivery, the exporter's field assembly. The Frozen Reference and Denise's cycle-level ADRs — ADR-0037 (playfield), ADR-0038 (sprites), ADR-0039 (collisions), ADR-0042 (quiescence flags), ADR-0051 (collision LUT), ADR-0053 (hoists), ADR-0054 (the deferred quiet run) — keep their arithmetic **as code**, moved into the process *[ADR-0042 Amendment A1 (R0553), RATIFIED 2026-11-08: ADR-0042's sprite predicate is amended for the machine (D1-A1); the Reference keeps D1]* (ADR-0054 D1/D4's mechanism — the pending run, the flush, `am_chipset_denise_sync` — is retired for the new machine and stands for the Reference); the clauses this ADR amends (ADR-0037 D5/C3's accessor and lifetime, ADR-0044 D2's sink boundary, ADR-0063's listed clauses, R0517's spec) are named in §Amends.
 
 > **Amendment A1 (R0526) RATIFIED by Francesco 2026-10-05** ("ratifico A1 ad ADR-0066, Q3 sì, Q4 sì, a b c d sì", revision 3) — see the end of this document.
@@ -74,6 +74,8 @@ record is a copy taken at the write.
 
 ### D2 — Denise's process: a private image, the replay after the record closes, phase order kept
 
+*[Annotation (R0580): four bytes join Denise's own state carried by the replay — N1 and N3 at the end of this document.]*
+
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "Records in flight": the queue bounds how far the bus process may run ahead of Denise **and of Paula's output** (ADR-0067 C-0067-CORES).
 
 Denise's process owns **`am_denise_t`**: the own-state fields above **and a
@@ -104,6 +106,8 @@ far the bus process may run ahead of Denise (an implementation decision of Roadm
 > **[Annotated by ADR-0080 (R0541), RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi.").]** **R-DN4's five items are decided** (ADR-0080 D3.1, D3.6, D4.5-D4.7, Amends row 5): the bounded queue is 256 records (`AM_DEN_POOL`) in `am_machine_t` and 512 rows (`AM_DEN_RING`) in `am_denise_t`, both embedded and compile-time under `AM_CORES`; the amendment of this D2 is ADR-0079's.
 
 ### D3 — Publication: each row right after its replay, stamped from the record
+
+*[Annotation (R0580): a row stays an Agnus line; its first periods now carry the end of the previous picture line (R-PA-ROW-ORIGIN fired) — N2 at the end of this document.]*
 
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** Its last two sentences (the audio partition staying on and closing on the wrap): a consumer partitioning samples by field keys the partition on the step boundary that follows the wrap (ADR-0067 R-PA1).
 
@@ -474,3 +478,33 @@ Full text, review history and proofs: `releases/R0562_Core0_HAL/docs/adr_0066_a2
 - **A2.4, the structure rule:** R15 (f) of `tests/check_component_observation.sh` pins the reader set of Denise's `digest` and the copy's `paula_digest` by function and count; R12's writer list gains the sealing helper; `R0541_CCO_PIN` moves once, with a dated amendment line.
 - **Does not change:** the Frozen Reference, the record's layout (`sizeof(am_den_record_t)` = 6,680), Denise's replay, the hash images' behaviour.
 - **Unmeasured:** the board saving (1.4-3.9 k cycles a line) rests on an assumed 4-6 cycles a byte; the instrument of A4 does not bracket the digests, so it is read by the stacked images (`the stacked visit of 2026-11-15 ran A with and without R0562 A in its images, but S1 was not run on the image with A and the acceptance reading is the F1 boot: the saving is **not separately measured**; ledger row R-STEP-GLUE`).
+
+## Annotation (R0580) — Denise's process carries four more bytes across rows; the row contract is unchanged
+
+*Text as ratified (revision 5); the release's copy is `releases/R0580_Right_Edge/docs/gate1/adr_0066_annotation.txt`. Applied here at R0580's Gate 3 (2026-12-05, Opus 5.5), headings one level down, with the in-place notes marked "Annotation (R0580)" at the Status, D2 and D3. The draft's title bracket was: [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-10; revision 5 after Gate 2 round 2: MA-3, the count swept (the title said "three (REVISION 3: four)")].*
+
+**Status: RATIFIED by Francesco 2026-12-04, verbatim: "a: ratifico (Recommended)"** (the fourteen points of `releases/R0580_Right_Edge/specs/right_edge.txt` section 11, revision 5.1, and the texts of the amendments and annotations in `docs/gate1/`; record: `releases/R0580_Right_Edge/docs/gate2/risposte_ratifica.md`).
+
+*(Before, the draft's status:)* Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. An ANNOTATION: ADR-0066's decisions (D2 the private image and the replay after the record
+closes, D3 publication: each row right after its replay, stamped from the record; A1 the record lifecycle and the row ring; A2 the record digests) are not re-decided. Marked "Annotation (R0580)"
+at D2 and D3.
+Marks: [SOURCED] | [ADOPTED] | [DECIDED].
+
+N1 D2 (Denise's process: a private image, the replay after the record closes). The private image is Denise's inputs; Denise's OWN state (the serializer, den_dl, den_hold, the sprite shifters, the
+   quiescence flags) is carried across records and rows by the replay on core 1. Annotation: four bytes join that own state - den_hdiw (the horizontal window flip-flop, ADR-0037 A3), den_vlast
+   and den_vprev (the vertical carry) and, REVISION 3 (B1), den_pgate (the picture line's gate, ADR-0037 A3 D-A3.9: cleared at the picture-end position, set by a BPL1DAT load
+   or the line's HSTART match). They are written only by the replay (core 1 in the machine, by name, never through cells D, R or A), are reset by am_denise_reset to 0, and are carried
+   from record to record exactly like den_sr and den_hold. They are a pure function of the record stream from reset, so Manifest 4.4 (scanline determinism) and 17.3 (Denise one line behind,
+   up to the queue's depth under v2.2) are untouched: no new wait, no new cross-core read. CLXDAT's read-time wait reads the same collision keys.
+N2 D3 (publication) and the row contract. A published row stays an AGNUS line: 908 units on PAL, stamped from the record's vpos, ADR-0069's hash over (vpos, units, colour) unchanged in definition. What
+   a row CONTAINS in its first periods changes: the first periods of row v+1 now carry the end of line v's picture (Denise's counter restarts there; ADR-0037 A3 RE-1). The CONTRACT that the HAL
+   may rely on - "a published row begins at Agnus hpos 0 and its period u is the beam at hpos u/4" (R0579 Gate 2 m-6; am_denise.c:1599-1605, :1647) - is the one R0580 FIRES: R-PA-ROW-ORIGIN's
+   (ADR-0058 A5.6, ratified 2026-12-04 with R0579's revision 4; branch r0579-gate0 8cc8bc99, docs/gate1/adr_0058_a5.txt:247-249; REVISION 3, R0580 Gate 2 m-10: revision 2 named it R-WINDOW-COUPLING,
+   which is fb_on_line's row, ADR-0072 A1) trigger ("a release that changes where a published row begins, the periods a PAL row publishes, or what periods 0..tail-1 carry") is R0580, and the meaning of a row's first periods as the
+   previous CRT line's end is inherited from R0579's A5.5 and now exercised. Nothing in ADR-0066 D3 changes.
+N3 Layout (D3.1 of ADR-0080, the cores layout): the four bytes live in Denise's private cells (the AM_CORES layout's own state before the 128-byte-aligned cells); where slack exists the cells' offsets and
+   sizeof(am_denise_t) are unchanged (specs RE-8.4); T-LAYOUT prints both layouts' figures and R-ROW-ALIGN's asserts hold. The barrier hash (ADR-0069, am_machine.c:1529) excludes am_machine_t.denise:
+   its output is hashed as record digests and rows; no hash definition changes.
+N4 The Oracle: Denise's rows are the compared quantity (Manifest 17.8); the Reference's chipset holds the same four bytes (appended last in am_chipset_t, ADR-0023 A1's procedure) so the two trees
+   compare equal at epsilon = 0 on the acceptance set; the barrier stream (AMBAR2) of each title is cmp-equal to the base's.
+N5 What does not move: the record queue and its depth (Manifest v2.2), the sinks, the presentation (R0579 reads rows), Agnus, the bus process, the Copper, the CIAs, Paula.

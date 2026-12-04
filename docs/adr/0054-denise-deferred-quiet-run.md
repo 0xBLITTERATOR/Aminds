@@ -1,6 +1,6 @@
 # ADR-0054 — The deferred Denise and the quiet run: Denise's work runs at the first observation, never observably late; idle runs emit as one
 
-- **Status:** **SHIPPED and A72-CONFIRMED 2026-09-10 — the second D5 reading: spike median `wall_ms` 28,141.0 vs base 29,681.5 = 94.81 % (5.19 % faster) against the ≤ 96.5 % bar; merged to main `5f059e84`; `releases/R0446_Denise_Deferred_Quiet_Run/docs/gate5_reading.md`.** RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 RATIFIED by Francesco 2026-09-10 ("Ratifico" — the run emit as a second, named emit site, checks 8/11/17 re-decided, AND the one-time disposition of D5's host floor as proposed)** — the
+- **Status:** **SHIPPED and A72-CONFIRMED 2026-09-10 — the second D5 reading: spike median `wall_ms` 28,141.0 vs base 29,681.5 = 94.81 % (5.19 % faster) against the ≤ 96.5 % bar; merged to main `5f059e84`; `releases/R0446_Denise_Deferred_Quiet_Run/docs/gate5_reading.md`.** RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 RATIFIED by Francesco 2026-09-10 ("Ratifico" — the run emit as a second, named emit site, checks 8/11/17 re-decided, AND the one-time disposition of D5's host floor as proposed)** — the **Amendment A2 (R0580) RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)") — the quiet run's window test: the interval overlap and its "cannot degenerate" argument are replaced by an event pair (HSTART, HSTOP) and the picture-end boundary in the run's position range, O(1) in its length; see the end of this document.**
   D5 threshold (3.5 %: spike median `wall_ms` ≤ 96.5 % of base) confirmed
   as proposed and unmovable after the reading; check 18's two argued
   exclusions and the log arrays' loop reset ratified as §6.3 decisions.
@@ -210,7 +210,7 @@ is exactly what the per-clock engine produces. No serialiser, history,
 latch or converter state is touched — under the predicate `den_tick` would
 not touch it either. *[Amendment A1 to ADR-0042 (R0553), RATIFIED 2026-11-08, the machine's Denise only: under ADR-0042 D1-A1 `den_tick` would touch `spr_sr_left` of a zero-shifter channel (a count down or a reload to 16, emitting only zeros); the run leaves it frozen, and nothing reads it (D2-A1).]* This is R0439's idle path at run granularity (F-DD5):
 **one predicate per run, none per period; the in-window periods execute
-exactly what they executed before.**
+exactly what they executed before.** *[Amendment A2 (R0580), RATIFIED 2026-12-04: the interval overlap and "it cannot degenerate" are replaced (D-A2.6): the per-period test is an event pair (HSTART, HSTOP) in a position range and a boundary (AM_DEN_PICTURE_END_P), with the gate; the result is exact for every run, including runs that start with the flip-flop set or clear, odd HSTART, a run ending on an edge, and HSTOP 454..511 (which never fall inside a run). See A2.2 at the end of this document.]*
 
 ### D3 — Single-site and single-producer invariants: two helpers, one check re-decided, one producer licensed, three checks added
 
@@ -839,3 +839,63 @@ its two argued exclusions, and the instrument decision above.
 - Historical Boot's real software (Kickstart 1.3's blank border, Workbench's
   vertical blank) is exactly the idle-run population; the A72 reading on
   busy_real is a lower bound of what such software would see.
+
+## Amendment A2 (R0580) — the quiet run's window test: the interval overlap and its "cannot degenerate" argument are replaced by an event pair in a position range
+
+*Text as ratified (revision 5); the release's copy is `releases/R0580_Right_Edge/docs/gate1/adr_0054_a2.txt`. Applied here at R0580's Gate 3 (2026-12-05, Opus 5.5), headings one level down, with the in-place annotations marked "Amendment A2 (R0580)" at the Status and D2's window paragraph. The draft's title bracket was: [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-9; revision 4: B1 answered, his a; revision 5 after Gate 2 round 2: MA-3].*
+
+**Status: RATIFIED by Francesco 2026-12-04, verbatim: "a: ratifico (Recommended)"** (the fourteen points of `releases/R0580_Right_Edge/specs/right_edge.txt` section 11, revision 5.1, and the texts of the amendments and annotations in `docs/gate1/`; record: `releases/R0580_Right_Edge/docs/gate2/risposte_ratifica.md`).
+
+*(Before, the draft's status:)* Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. A1 (the run emit as a second named emit site) stands. Applied at Gate 3's first step as an
+amendment to D2/D3 with the in-place annotation "Amendment A2 (R0580)" at the paragraph quoted below (:184-214 of docs/adr/0054-denise-deferred-quiet-run.md). Companion of ADR-0037 A3.
+Marks: [SOURCED] | [ADOPTED] | [DECIDED] | [UNSETTLED].
+
+### A2.1 What the text says today, and why it stops being true
+  D2: den_quiet_run "computes the window once (D3's den_window), determines whether any of its 4 x cnt periods falls inside (vertical_open && 2h < hstop && 2(h+cnt) > hstart - exact for the
+  contiguous set {2h ... 2(h+cnt)-1} that p = 2*hpos + (q >= 2) produces, including odd hstart and a run ending on the edge; it cannot degenerate, since hstart <= 255 < 256 <= hstop by
+  construction)". That argument is a statement about an INTERVAL. Under ADR-0037 A3 the window is a flip-flop with state carried across lines and a vertical state carried across the wrap, so
+  whether a period of the run is in window depends on state at the run's start, not only on the registers; an interval overlap on the registers is no longer exact. The shipped quiet run
+  would, left alone, give a different any_in (and so a different collision effect and, via den_hdiw not being advanced, a stale flip-flop) than the per-period engine it must equal
+  (ADR-0042's equivalence; ADR-0054 D2's "exactly what the per-clock engine produces").
+
+### A2.2 The decisions  [DECIDED; the semantics are ADR-0037 A3's, not a new hypothesis]
+  D-A2.1 The run advances the flip-flop by the at most two equalities that can fall inside its positions {2h .. 2(h+cnt) - 1} (a run never contains hpos 0, am_denise.c:2232, so c = p on every
+         position of a run): c == HSTART sets den_hdiw, c == HSTOP clears it, applied in position order (HSTART and HSTOP cannot coincide).
+  D-A2.2 any_in is true iff some position of the run has vert && den_hdiw, with vert = (p < AM_DEN_PICTURE_END_P) ? den_vprev : vertical_open, the same rule as step 4. The run is split at the
+         at most three points where this can change (the HSTART equality, the HSTOP equality, the picture-end position) and each of the at most four segments is constant: O(1) in cnt.
+  D-A2.2b REVISION 3 (B1, ADR-0037 A3 D-A3.9): the window also carries the gate den_pgate. Inside a run it can change only at two positions: it is CLEARED where p reaches
+         AM_DEN_PICTURE_END_P and SET at the HSTART equality; it is never set by a load inside a run (a landing bounds the run, ADR-0054 D2). any_in uses vert && den_hdiw && den_pgate.
+         The split points are therefore at most three (HSTART, HSTOP, B; the gate's clear coincides with B), so at most four constant segments: still O(1) in cnt. (REVISION 4: his answer a to B1,
+         docs/gate2/risposte_b1.md, settles this text; option b's wording is in docs/gate2/domanda_b1.md.) T-QUIET-EQ's grid
+         carries den_pgate in {0, 1} and runs that straddle B (spec 7.2).
+  D-A2.3 den_vlast := vertical_open at the run's end (the run lies within one line, so one value holds for its whole length).
+  D-A2.4 The rest is unchanged: den_emit_run for the 4 x cnt periods (COLOR00, 0, 0), one den_collide(0, 0, 1) if any_in, no serializer, history, latch or converter state touched, the flags
+         constant across the run, the flush re-testing before every clock.
+  D-A2.5 O(1) IS A REQUIREMENT, not an optimisation: the quiet run exists to make idle stretches cost one predicate instead of one tick per clock (D2, F-DD5); a per-position loop inside the run
+         (Gate 0's scratch candidate, exact by construction and used there only to prove the Oracle's feasibility) would give that gain back. It is kept as the TEST'S ORACLE (T-QUIET-EQ).
+  D-A2.6 The "cannot degenerate" sentence is replaced by: "the per-period test is an event pair (HSTART, HSTOP) in a position range and a boundary; the result is exact for every run, including
+         runs that start with the flip-flop set or clear, odd HSTART, a run ending on an edge, and HSTOP 454..511 (which never fall inside a run)."
+
+### A2.3 D3's single-site and single-producer invariants (checks 8, 11, 12, 17 of tests/check_denise_structure.sh)
+  den_window keeps its one spelling and its two callers (bpl_tick, den_window's own callers named by check 12 as of R0446); no new den_collide call site (check 14 untouched).
+  REVISION 3 (m-9): the O(1) requirement is checked STRUCTURALLY (tests/host/check_right_edge_text.sh: no loop in den_quiet_run outside the den_emit_run call, in either tree), not by an
+  instruction counter that would need a hook in production code. Gate 3 runs the
+  structure checks and amends by name any list that names the old overlap expression. The Reference carries the same change (the patch of the ninth correction).
+
+### A2.4 Alternatives (7.5)
+  (a) Per-position loop inside the run: exact, simple, O(cnt); gives back ADR-0054's gain; rejected as the implementation, kept as the oracle.
+  (b) Do not use the quiet run when a window event can fall inside it (fall back to per-clock replay): exact, but the events are exactly the clocks the run exists to skip on a window-heavy line
+      (State of the Art writes DIWSTOP at line ends on 3.76 M lines); rejected for cost.
+  (c) Keep the interval overlap and correct it after the run: two spellings of the window; rejected (ADR-0037 D8's one-spelling rule).
+
+### A2.5 Acceptance and tests
+  T-QUIET-EQ (specs 7.2): the closed form against the per-period loop over the exhaustive grid of RE-7.3 for B in {15, 30, 36}; mutants RM25-RM30 killed. T-WIN W1..W7 cover the same rule through
+  whole lines. The O(1) requirement (D-A2.5) is checked structurally (A2.3: no loop in den_quiet_run outside the den_emit_run call, either tree); Gate 3 prints the
+  Denise replay's callgrind instruction count (Ir), base and R0580, for information, never as a gate (specs RE-L.2b); the cost that decides is the board's, read at the sitting (REVISION 5, MA-3:
+  was "Gate 3 measures the run's cost on the host (instruction-count proxy, then busy_real) against the base and prints it (RE-L.2)"). Quiet-run flags (ADR-0042 D3, ADR-0053 predicates) are
+  unchanged: they do not mention the window (read at Gate 0 4.4; Gate 2 re-checks).
+
+### A2.6 Frame dependency (R0579 B1; specs section 1)
+  The run uses AM_DEN_PICTURE_END_P exactly as step 4 does (one constant, two consumers, RE-3.4). The playfield-tail periods are in window for every candidate value; the value is not decided here.
+
+### A2.7 The section 2.3.1 reading: as ADR-0037 A3.7 (no new hypothesis; the run's result equals the per-period engine's, which is the Reference's own).
