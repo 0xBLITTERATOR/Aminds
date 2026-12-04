@@ -135,9 +135,20 @@ done
 for R0565_DECL in "${ROOT}"/releases/R0565_Games_Corrections/tests/host/declared/src__machine__*.patch "${ROOT}"/releases/R0565_Games_Corrections/tests/host/declared/include__aminds__*.patch; do
     ( cd "${X}/base" && git apply "${R0565_DECL}" ) || { echo "  [FAIL] R0565's declared hunk ${R0565_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0580 (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"): the right edge changed
+# src/machine/am_denise.c (den_tick's window, den_sprites' match on the counter c, den_quiet_run's closed form, the BPL1DAT load setting the
+# gate, the reset) and include/aminds/am_denise.h (AM_DEN_PICTURE_END_P; the four bytes in the plain layout's tail padding). Amended where it
+# lives: R0580's declared hunks (releases/R0580_Right_Edge/tests/host/declared/), cut against 09558f1d's text plus every earlier declared hunk
+# (the OFF-visible parts: the AM_CORES layout's four bytes are not in the base) by applying the release's own edit to that sequence and taking
+# the diff (R0563's method), are applied strictly last - every other byte is still held, and a later change still fails here until it is
+# declared. Was: 09558f1d plus R0549's ... R0562's, R0564's, R0563's and R0565's declared hunks.]
+for R0580_DECL in "${ROOT}"/releases/R0580_Right_Edge/tests/host/declared/src__machine__am_denise.c.patch \
+                  "${ROOT}"/releases/R0580_Right_Edge/tests/host/declared/include__aminds__am_denise.h.patch; do
+    ( cd "${X}/base" && git apply "${R0580_DECL}" ) || { echo "  [FAIL] R0580's declared hunk ${R0580_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's and R0565's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's and R0580's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then
