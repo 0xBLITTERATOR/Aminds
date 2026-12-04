@@ -1,0 +1,31 @@
+R0578 - independent check of docs/gate4/domanda_congela.txt (fresh checker, read only, 2026-12-04)
+
+CLAIMS
+1 TRUE   "il lettore da' S5 VERDICT PASS sul tuo log": re-run from /tmp exactly as run_sheet.txt:104-114 (all q si), rc 0, "S5 VERDICT PASS"; output byte-identical to docs/gate4/reading_s5_f.txt. Log sha256 572d6f6a... equals gate4_record.txt.
+2 TRUE   "regola L: 9 finestre fino al menu, nessuna violata": reader RULE-L 9 windows, 0 violated.
+3 TRUE   "un solo giocatore con un solo joystick": 8 NOTE players records all n<=1; HP2/HP3 CONFIRMED; no player-2 counter moved.
+4 TRUE   "mouse staccato e ricollegato due volte, niente di bloccato": MOUSE 2 cycle(s), d1 Workbench, d2 game; TORN 0 of 125, drops 0, pd_lost 0.
+5 TRUE   "dodici risposte si": gate4_record.txt ("per tutte e dodici le domande la risposta e' si").
+6 TRUE   kernel8-r0578-f.img sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898 (checked on disk); the image is the sitting's; spec TP-3.2 names the delivered file kernel8-r0578-shipped.img; run sheet/gate4_record: "the shipped image switches to kernel8-r0578-f's bytes". Not yet created: it is a Gate 5 act (R0577 did the same: byte copy, banner inside keeps the -f name).
+7 TRUE   Pico image stays kernel8-r0575-shipped, 854bb47b... (on disk), byte-identical: T-ID (a) / spec TP-3.5 (a) / AT-1, gate3_record.txt s.7 (a), identity_record.txt "U rp ... 854bb47b". Also spec D1 a (line 18). Code unchanged since the verified head (git diff 010f5e97 HEAD under src include tools firmware CMakeLists: empty).
+8 UNSUPPORTED (as written) "il ritorno indietro diventa r0577-shipped, poi r0575-shipped": the spec has NO rollback-order clause (grep: none; the order for R0577 was DS-4.5 of R0577's spec, "r0575-shipped, then r0572-shipped"; CLAUDE.md item 1 today: r0575 then r0572). The natural order is r0577 -> r0575 -> r0572, and kernel8-r0577-shipped is confirmed to equal the PAD2-off build (T-ID (b)), so the content is right, but it is the freeze's choice, and the text omits r0572 (nothing is removed, R-USB-RP2040-OUT). Say the full chain.
+9 TRUE   "Resta aperto: due joystick veri insieme mai provati sulla scheda": spec 14 R-USB-TWOPAD-REAL, D5 b, HP5 NOT-REACHED, gate4_record "stays open". "lo prova solo il PC" is right (T-ASSIGN, T-E2E).
+10 TRUE  "R0579 e R0580 aspettano" if b: CLAUDE.md item 1 / state file: R0579's image after R0578's freeze, R0580 integrates after R0579 (serial integration).
+11 TRUE  Option a "Verifica completa sulla copia unita": spec AT-7 / TP 16.x and R0577 precedent (verify on the merge). Gate 3's verify on the clean clone passed (VERIFY_EXIT=0, 36,294 [PASS], 0 FAIL: gate3_record.txt:134), so this is a repeat on the merged tree, consistent with R0577.
+
+MISSING / JARGON (for a person deciding to freeze)
+M1 R-USB-TWOPLAYER closes at the freeze "as far as D5 b allows" (spec 14, line 447): the question never says that the request (two joysticks as two players) is closed on the PC's proof alone; he must know this is what he is signing.
+M2 What stays open is more than R-USB-TWOPAD-REAL: spec 14 also registers R-TP-REPLAY, R-TP-THIRD, R-TP-WB0, R-TP-ORDER (written at the freeze). R-TP-WB0 is the one in plain words told to him (player 2 on port 0 with no mouse reads as a joystick to a guest that expects a pointer). Name at least TWOPAD-REAL as his decision (closing it without a sitting is HIS decision: spec 14) and say the others are written down.
+M3 "regola L" is unexplained; "unisco" (merge into main) and "shipped" are project words. Replace with plain words.
+M4 Does not say what the player gets: two joysticks work as two players only on the native-USB image; the Pico image has one player (spec D1 a).
+M5 Option b lacks what happens to the shipped image (stays kernel8-r0577-shipped) - R0577's option b stated it.
+M6 The precedent (R0577) also asked about the base of check_cck_structure; spec TP 267 only requires the strict check against R0577's base, no move is specified for this freeze: nothing to add, noted only.
+
+VERDICT: 10 TRUE, 1 UNSUPPORTED (rollback chain, claim 8), 0 FALSE; 4 omissions to fix (M1-M5 minus M6).
+
+CORRECTED TEXT (Italian)
+Domanda:
+"R0578 (due joystick, due giocatori): congelo e unisco a main? La seduta sulla scheda e' PASS: il lettore da' PASS sul tuo log, il controllo di temporizzazione (regola L) tiene in tutte e 9 le finestre fino al menu, c'e' un solo giocatore con il tuo unico joystick, il mouse staccato e ricollegato due volte non lascia niente di bloccato, e le tue dodici risposte sono si'. Al congelamento l'immagine di serie diventa kernel8-r0578-shipped (gli stessi byte di kernel8-r0578-f, quella che hai provato) e porta due giocatori sull'USB del Pi; il ritorno indietro diventa kernel8-r0577-shipped (un giocatore), poi kernel8-r0575-shipped (con il Pico), poi kernel8-r0572-shipped; l'immagine del Pico resta kernel8-r0575-shipped, identica byte per byte, e ha sempre un solo giocatore. Con il congelamento la richiesta dei due giocatori si chiude sulla prova del PC: la scheda ha provato solo un giocatore. Resta aperto, e decidi tu quando chiuderlo: due joystick veri insieme non sono mai stati provati sulla scheda (R-USB-TWOPAD-REAL); restano anche annotati tre rischi minori (il terzo joystick, l'ordine dei joystick all'accensione, un gioco che legge la prima porta come mouse)."
+Opzioni:
+- "a: congela e unisci (Recommended)": "Verifica completa sulla copia unita, poi consegno la cartella kernel8-r0578-shipped e aggiorno lo stato e il registro dei rischi; poi R0579 si costruisce sopra."
+- "b: non ancora": "R0578 resta sul suo ramo; l'immagine di serie resta kernel8-r0577-shipped; R0579 e R0580 aspettano."
