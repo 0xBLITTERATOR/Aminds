@@ -1,11 +1,35 @@
-R0579 - PIANO DELLA SEDUTA S1 (l'immagine di serie nuova con il quadro piu' largo) - BOZZA, revisione 2 (2026-12-04, dopo il Gate 2 round 1)
+R0579 - PIANO DELLA SEDUTA S1 (l'immagine di serie nuova con il quadro piu' largo) - BOZZA, revisione 3 (2026-12-04, con le tue risposte D1' a e P a)
 
-BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo le tue risposte a D1' e P (docs/gate2/domanda_d1bis.txt) e la tua ratifica dell'emendamento (ADR-0058
-A5); il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi, gli sha256 definitivi, i secondi esatti delle scene e, scritte PRIMA che tu guardi, le cose che devi
-vedere secondo la larghezza che sceglierai. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Opus 5.5 (revisione del Gate 2).
-Cosa e' cambiato dalla revisione 1: il bordo sinistro (era sbagliato: B1), la larghezza dipende dalla tua risposta a D1'; la riga di avvio stampa la larghezza e il passo
-concessi dalla scheda; l'immagine Pico si avvia solo se rispondi "b" alla domanda P; la regola L e' un rischio reale, detto qui sotto.
-Seduta breve, come vuole la tua regola ("ridurre al minimo e all'essenziale i run sulla board"): UN avvio (DUE solo con P b), circa quindici minuti (venti con P b).
+LA SEDUTA, UN AVVIO:
+
+  kernel                        | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
+  ------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0579-f/             | r0579_s1_f.log    | LA CATTURA (picocom) PARTE PRIMA di dare corrente. Accendi con i tre dispositivi gia' collegati (come a R0577); la scheda e' quella di R0577 (DF0 = la copia di
+  (l'immagine di serie nuova:  |                   |    Spooky Town col nome Wb13_1.adf; DF1 come allora). Workbench 1.3, Capricorn One e State of the Art sono sulla scheda con altri nomi (li fissa il foglio).
+  USB host, tastiera, mouse e  |                   | 0. SUBITO dopo l'accensione guarda nel terminale la riga "[R0579] presented area: ...". Dice la larghezza del quadro e, in fondo, "granted width=... pitch=...".
+  joystick + drive esterni +   |                   |    Se il quadro e' quello largo (784 x 512, "granted width=784"): prosegui. Se dice 672 o 640 (la scheda non ha concesso il quadro largo) o una larghezza concessa diversa da quella chiesta:
+  menu F12; i byte che         |                   |    FINISCI LO STESSO il giro (e' un avvio valido e il lettore lo legge) e dimmelo. Se non compare nessuna riga: l'immagine non e' questa, NON VALE.
+  diventano l'immagine di      |                   | a. Lascia girare Spooky Town per ALMENO DUE MINUTI E MEZZO (servono le finestre fino a t = 125 s e un po' oltre) SENZA toccare niente e SENZA aprire il menu. La
+  serie; la cartella ha il     |                   |    regola L la giudica il log fino alla prima apertura del menu: nessuna domanda su questo.
+  suo config.txt e il suo      |                   | b. Premi F12, poi F1; scegli il Workbench 1.3 con Su/Giu' e Invio; POI Ctrl + Amiga sinistro + Amiga destro. Aspetta il Workbench (circa mezzo minuto). FOTO 1:
+  SHA256SUMS; sha256 al        |                   |    tutto lo schermo del Workbench, dritto, TV ferma. Domande w1 e w2.
+  Gate 3)                      |                   | c. Premi F12, poi F1; scegli Capricorn One; POI Ctrl-Amiga-Amiga. La scena arancione arriva circa 225-235 secondi DOPO il riavvio; il foglio dice l'ora esatta.
+                               |                   |    FOTO 2 in quella scena. Domanda c1.
+                               |                   | d. Premi F12, poi F1; scegli State of the Art; POI Ctrl-Amiga-Amiga. FOTO 3 alla scena del 3 dicembre (la cornice col titolo; il foglio dice il secondo).
+                               |                   |    Domande s1 e r1.
+                               |                   | e. Rispondi a tutte le domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa
+                               |                   |    il log finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+                               |                   | DURATA: circa quindici minuti (a due minuti e mezzo; b due; c cinque; d tre; e due di attesa piu' le risposte).
+  Nessun avvio dell'immagine Pico (RP2040) in questa seduta: tua risposta P "a: non adesso (Recommended)". Resta kernel8-r0575-shipped; la si rifa' e la si prova
+  (regola L su Spooky Town, almeno due minuti e mezzo) alla seduta di R0580. Registro: R-PA-PICO-LAG.
+
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento (ADR-0058
+A5) (le tue risposte D1' "a: zona del manuale, centrata (Recommended)" e P "a: non adesso (Recommended)" sono gia' qui dentro); il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi, gli sha256 definitivi, i secondi esatti delle scene e, scritte PRIMA che tu guardi, le cose che devi
+vedere secondo la larghezza che hai scelto (784 colonne). Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (revisione 3; la revisione 2 era dell'Opus 5.5).
+Cosa e' cambiato dalla revisione 1: il bordo sinistro (era sbagliato: B1), la larghezza e' la tua D1' a (784 colonne, punti 93..485, centrata sullo schermo normale); la riga di avvio stampa la larghezza e il passo
+concessi dalla scheda; l'immagine Pico NON si avvia (la tua P a: resta kernel8-r0575-shipped, la si prova a R0580); la regola L e' un rischio reale, detto qui sotto.
+Cosa e' cambiato dalla revisione 2: solo la sostituzione delle tue due risposte (docs/gate2/revision3_record.txt).
+Seduta breve, come vuole la tua regola ("ridurre al minimo e all'essenziale i run sulla board"): UN avvio, circa quindici minuti.
 OGNI passo e' OBBLIGATORIO; ogni domanda e' in forma POSITIVA (si' = e' successo).
 
 IL PC DECIDE PRIMA, senza la scheda: che la macchina non e' cambiata (stessi oggetti, Oracolo a epsilon 0 identico); che il quadro e' composto come dice la specifica (le
@@ -13,35 +37,14 @@ colonne della riga, poi le prime 30 della riga dopo, poi nero dove il manuale sp
 buffer, con il menu aperto); che la scala dei tentativi (largo, poi 672, poi 640) e' giusta in ogni caso e che ogni riga di avvio e' quella che il programma scrive; che il
 lettore dice la cosa giusta su ogni guasto previsto (una quarantina, iniettati sul PC prima di darti l'immagine); e un controllo della forma del codice dell'immagine
 (check_cck_structure.sh): se dice DIVERSA, il foglio te lo scrive prima, perche' un'eventuale lentezza si possa attribuire. Alla scheda restano solo le tre cose che il PC non
-puo' decidere: (1) che il firmware conceda la larghezza scelta con cinque buffer; (2) la regola L su Spooky Town col costo nuovo; (3) come appare sulla tua TV.
+puo' decidere: (1) che il firmware conceda la larghezza scelta (784) con cinque buffer; (2) la regola L su Spooky Town col costo nuovo; (3) come appare sulla tua TV.
 
-  avvio | immagine                      | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
-  ------+-------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------
-   1    | kernel8-r0579-f/              | r0579_s1_f.log    | LA CATTURA (picocom) PARTE PRIMA di dare corrente. Accendi con i tre dispositivi gia' collegati (come a R0577); la scheda e' quella di R0577 (DF0 = la copia di
-        | (l'immagine di serie nuova:   |                   |    Spooky Town col nome Wb13_1.adf; DF1 come allora). Workbench 1.3, Capricorn One e State of the Art sono sulla scheda con altri nomi (li fissa il foglio).
-        |  USB host, tastiera, mouse e  |                   | 0. SUBITO dopo l'accensione guarda nel terminale la riga "[R0579] presented area: ...". Dice la larghezza del quadro e, in fondo, "granted width=... pitch=...".
-        |  joystick + drive esterni +   |                   |    Se il quadro e' quello largo: prosegui. Se dice 672 o 640 (la scheda non ha concesso il quadro largo) o una larghezza concessa diversa da quella chiesta:
-        |  menu F12; i byte che         |                   |    FINISCI LO STESSO il giro (e' un avvio valido e il lettore lo legge) e dimmelo. Se non compare nessuna riga: l'immagine non e' questa, NON VALE.
-        |  diventano l'immagine di      |                   | a. Lascia girare Spooky Town per ALMENO DUE MINUTI E MEZZO (servono le finestre fino a t = 125 s e un po' oltre) SENZA toccare niente e SENZA aprire il menu. La
-        |  serie; la cartella ha il     |                   |    regola L la giudica il log fino alla prima apertura del menu: nessuna domanda su questo.
-        |  suo config.txt e il suo      |                   | b. Premi F12, poi F1; scegli il Workbench 1.3 con Su/Giu' e Invio; POI Ctrl + Amiga sinistro + Amiga destro. Aspetta il Workbench (circa mezzo minuto). FOTO 1:
-        |  SHA256SUMS; sha256 al        |                   |    tutto lo schermo del Workbench, dritto, TV ferma. Domande w1 e w2.
-        |  Gate 3)                      |                   | c. Premi F12, poi F1; scegli Capricorn One; POI Ctrl-Amiga-Amiga. La scena arancione arriva circa 225-235 secondi DOPO il riavvio; il foglio dice l'ora esatta.
-        |                               |                   |    FOTO 2 in quella scena. Domanda c1.
-        |                               |                   | d. Premi F12, poi F1; scegli State of the Art; POI Ctrl-Amiga-Amiga. FOTO 3 alla scena del 3 dicembre (la cornice col titolo; il foglio dice il secondo).
-        |                               |                   |    Domande s1 e r1.
-        |                               |                   | e. Rispondi a tutte le domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa
-        |                               |                   |    il log finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
-        |                               |                   | DURATA: circa quindici minuti (a due minuti e mezzo; b due; c cinque; d tre; e due di attesa piu' le risposte).
-   2    | kernel8-r0579-p/              | r0579_s1_p.log    | SOLO SE hai risposto "b" alla domanda P (con la "a", raccomandata, NON si costruisce per la consegna e NON si avvia: l'immagine Pico resta
-        | (l'immagine RP2040)           |                   |    kernel8-r0575-shipped fino a R0580). Con la "b": cattura prima della corrente; Pico collegato come a R0575; riga di avvio come al passo 0; Spooky Town
-        |                               |                   |    ALMENO DUE MINUTI E MEZZO senza toccare niente e senza menu (regola L come sull'avvio 1); poi due minuti di attesa e spegni. Circa cinque minuti.
 
-DOMANDE (le fisse, nelle tue parole; rispondi si/no; la tua frase va nella nota, parola per parola). Le parti tra [ ] le scrive il foglio del Gate 3 dalla tua risposta a D1':
-  w1  Sul Workbench le fasce blu ai lati sono come te le ho descritte [a, b: quella a sinistra circa il doppio di quella a destra; c: due fasce circa uguali]?  -> wb_bands_as_told
+DOMANDE (le fisse, nelle tue parole; rispondi si/no; la tua frase va nella nota, parola per parola). Le parti tra [ ] sono quelle della tua risposta a D1' (a, 784 colonne); il foglio del Gate 3 ne scrive i numeri esatti:
+  w1  Sul Workbench le fasce blu ai lati sono come te le ho descritte [quella a sinistra circa il doppio di quella a destra]?  -> wb_bands_as_told
   w2  Il bordo destro del Workbench e' blu fino al bordo dell'immagine (nessuna striscia nera staccata dalla banda nera del televisore)?                          -> wb_right_blue
-  c1  Nella scena arancione di Capricorn One il pannello e' come te l'ho descritto [a, b: pannello e logo interi a sinistra, con una sottile striscia di bordo
-      prima; c: piu' pannello che nelle foto del 3 dicembre, ma ancora tagliato]?                                                                               -> capricorn_as_told
+  c1  Nella scena arancione di Capricorn One il pannello e' come te l'ho descritto [pannello e logo interi a sinistra, con una sottile striscia di bordo
+      prima]?                                                                               -> capricorn_as_told
   s1  In State of the Art la cornice a sinistra e' intera (nessun pezzo tagliato)?                                                                              -> sota_left_frame_whole
   r1  L'ultima striscia a destra di un titolo qualsiasi ti sembra SBAGLIATA (un salto di colore, una riga fuori posto)?                                        -> right_strip_wrong
   t1  Hai visto strappi (tearing) in qualche punto?                                                                                                             -> tearing_seen
@@ -54,14 +57,13 @@ COSA DEVI SAPERE PRIMA DI GUARDARE (le cose che vedrai e che NON sono difetti):
   2. Se il Copper cambia il colore dello sfondo nei primi istanti di una riga, quel cambio appare all'estremita' destra della riga PRECEDENTE (una riga fuori passo): la
      riga dell'Amiga continua oltre il giro del contatore. Il foglio ti dice in quanti punti di ogni titolo puo' succedere (lo conta il PC prima). Se ti sembra rotto, dillo
      (r1) e decidi tu.
-  3. Secondo la tua risposta a D1': [a, b] il Workbench ha piu' blu a sinistra che a destra: e' cosi' anche sull'Amiga, secondo il manuale; [a] gli ultimi punti a destra
-     sono neri perche' li' il manuale dice che il segnale e' spento (si confondono con la banda nera); [c] Capricorn One resta tagliato di 11 punti (pannello) e 3 (logo)
-     per nostra scelta: il manuale li' non spegne il segnale.
-  4. La regola L: questa release fa lavorare di piu' il processore che fa girare anche la macchina (0,5-0,9% secondo la larghezza). A novembre l'1,5% ha fatto fallire la
+  3. Secondo la tua risposta a D1' (a): il Workbench ha piu' blu a sinistra che a destra: e' cosi' anche sull'Amiga, secondo il manuale; gli ultimi 16 punti a destra
+     sono neri perche' li' il manuale dice che il segnale e' spento (si confondono con la banda nera).
+  4. La regola L: questa release fa lavorare di piu' il processore che fa girare anche la macchina (0,8-0,9%). A novembre l'1,5% ha fatto fallire la
      regola L su Spooky Town; il punto difficile a 120 secondi, a menu chiuso, su questa immagine non e' mai stato misurato: questa seduta e' la prima volta. Se fallisce,
      non aggiusto niente da solo: la release torna a te con il numero e i rimedi, ognuno con quanto recupera.
 
-Che cosa la seduta NON prova, e perche': l'altezza (D2 a: resta com'e'); la parte destra mancante di State of the Art (R0580); se un televisore o un monitor dell'epoca
+Che cosa la seduta NON prova, e perche': l'altezza (D2 a: resta com'e'); l'immagine Pico (P a: a R0580); la parte destra mancante di State of the Art (R0580); se un televisore o un monitor dell'epoca
 mostrava proprio quella zona (R-PA-TUBE); i picchi isolati di Spooky Town a t = 160, 325 e 350 secondi (dopo l'apertura del menu: il costo nuovo li sposta di circa
 0,1-0,2 ms, molto meno del margine; lasciarli fuori e' una scelta, scritta qui); il costo sulle altre cose (Spooky Town e' il caso peggiore noto).
 
