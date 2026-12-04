@@ -1,0 +1,11 @@
+R0578 - Gate 5: the freeze question and his answer (2026-12-04)
+===============================================================
+Recorded verbatim by Gate 5 (written as .txt: the session writes no .md). The question as put: docs/gate4/domanda_congela.md (final form of 2026-12-04), checked by a fresh session in docs/gate4/question_check_congela.txt (10 TRUE, 1 UNSUPPORTED, 5 omissions, all applied).
+
+Domanda (come posta): "R0578 (due joystick, due giocatori): congelo e unisco a main? La seduta sulla scheda è PASS: il lettore dà PASS sul tuo log, il controllo di temporizzazione (regola L) tiene in tutte e 9 le finestre fino al menu, c'è un solo giocatore con il tuo unico joystick, il mouse staccato e ricollegato due volte non lascia niente di bloccato, e le tue dodici risposte sono sì. Al congelamento l'immagine di serie diventa kernel8-r0578-shipped (gli stessi byte di kernel8-r0578-f, quella che hai provato) e porta due giocatori sull'USB del Pi; il ritorno indietro diventa kernel8-r0577-shipped (un giocatore), poi kernel8-r0575-shipped (con il Pico), poi kernel8-r0572-shipped; l'immagine del Pico resta kernel8-r0575-shipped, identica byte per byte, e ha sempre un solo giocatore. Con il congelamento la richiesta dei due giocatori si chiude sulla prova del PC: la scheda ha provato solo un giocatore. Resta aperto, e decidi tu quando chiuderlo: due joystick veri insieme non sono mai stati provati sulla scheda; restano annotati anche alcuni rischi minori (il terzo joystick, l'ordine dei joystick all'accensione, un gioco che legge la prima porta come mouse)."
+
+Opzioni:
+- "a: congela e unisci (Recommended)": "Verifica completa sulla copia unita, poi consegno la cartella kernel8-r0578-shipped e aggiorno lo stato e il registro dei rischi; poi R0579 si costruisce sopra."
+- "b: non ancora": "R0578 resta sul suo ramo; l'immagine di serie resta kernel8-r0577-shipped; R0579 e R0580 aspettano."
+
+Risposta (2026-12-04): "a: congela e unisci (Recommended)"

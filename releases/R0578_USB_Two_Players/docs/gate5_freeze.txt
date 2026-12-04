@@ -1,0 +1,65 @@
+R0578, Gate 5: the freeze record (two USB joysticks as two players, R-USB-TWOPLAYER; the shipped image becomes kernel8-r0578-shipped), 2026-12-04
+=========================================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session, as the Gate Model Policy requires (Gate 3 ran on Opus 5.5, the Gate 0 decision). Written as .txt (the session writes no .md).
+Paths are relative to releases/R0578_USB_Two_Players/ unless they start with src/, tests/, tools/, firmware/ or docs/adr/. The calendar date of the freeze is 2026-12-04 (his answer).
+
+1. His words, verbatim
+   - Gate 0 (docs/gate0/risposte.md, 2026-12-03): D1 a, D2 a, D3 a, D4 b, D5 b (the board tests player 1 and the mouse with the one Competition Pro; player 2 on the PC).
+   - Gate 2 (docs/gate2/risposte.md, 2026-12-03): the third pad, "a: prende subito il posto (Recommended)"; the ratification of specification revision 4 and the six ADR amendments, "a: ratifico (Recommended)".
+   - Gate 3 (docs/gate3/risposte.md): G3-Q (2026-12-03) "c: tutti e due (Recommended)"; the ratification of revision 5 of the sitting plan (2026-12-04) "a: ratifico (Recommended)".
+   - Gate 4, the sitting S5, 2026-12-04 (docs/gate4/gate4_record.txt): "per tutte e dodici le domande la risposta è si".
+   - Gate 5, 2026-12-04 (docs/gate4/risposte_congela.txt; the question as put docs/gate4/domanda_congela.md, checked by a fresh session in docs/gate4/question_check_congela.txt, all omissions applied):
+       "R0578 (due joystick, due giocatori): congelo e unisco a main? ..." -> "a: congela e unisci (Recommended)". (The whole question, the two options and the answer are in risposte_congela.txt.)
+
+2. WHAT IS FROZEN
+   - The specification specs/usb_two_players.txt, revision 4 (RATIFIED 2026-12-03) with revision 5 of its section 13 (RATIFIED 2026-12-04), and the six ADR amendments ADR-0034 A3, ADR-0093 A3, ADR-0090 A7, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2, placed at Gate 3.
+   - The code behind AMINDS_USB_PAD2 (ON by default through the computed chain, ADR-0090 A6.1): the packet contract's one SW_STATE word with bit 6 / bit 3, the pointing model's per-port ownership and hash fold, core 3's per-device assignment, the port's recovery, the menu's second word; the tests in R0578's own tests/; the reader tests/target/read_s5.py with its injections (61 of 61).
+   - The images' folder kernel8-r0578-f (the sitting's image) stays on disk as evidence, beside the new kernel8-r0578-shipped.
+
+3. The sitting S5 (his; 2026-12-04), read in docs/gate4/gate4_record.txt and reading_s5_f.txt
+   - Image kernel8-r0578-f, sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898 (= the shipped bytes); log logs/r0578_s5_f.log (root-owned, not committed) sha256 572d6f6adaf9ff47ff642aca44d84c592cb08475584d628cb4ea9b4b8584c2b2, 625 s, 3 guest resets.
+   - The reader: "S5 VERDICT PASS", exit 0. Rule L: 9 windows up to the menu's opening, 0 violated; one pad ranked in all 8 NOTE players records (n <= 1), no player-2 counter moved; the mouse unplugged and replugged twice (d1 in the Workbench, d2 in the game); the receiver notjoy in all 4 PADCLS records; pd_lost 0, drops 0, kbd gaps 0, TORN 0 of 125.
+     Information, never judged: rule L after the menu opened, 116 windows, worst lead_min_us -498.
+   - WHAT STAYS UNPROVEN ON THE BOARD, by his D5 b: two real pads (R-USB-TWOPAD-REAL), real third-party pads (R-USB-PAD-REAL). The two-player behaviour is proved on the PC (T-ASSIGN, T-E2E, T-PORT, T-HASH).
+
+4. The verify, on a clean clone of the merge commit
+   - Merge commit eba04871988c84d3a94cd03196e21ea153724581 (main d70f97d5 merged into r0578-gate0 7eb67dda, --no-ff, no textual conflict; main had moved by the state-file commits of R0579 and R0580 only: CLAUDE.md and SIMD_PATHS_MILESTONE_STATE.md).
+     Clone /home/francesco/aminds-build/r0578-g5-verify (git status empty), `cmake -B build-verify`, then `flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify`, alone
+     (the R0579 Gate 3 agent ran its own work in parallel; the flock waited for nothing), 2026-12-04 15:24 to 17:52.
+   - RESULT: VERIFY_EXIT=0; 36,294 lines with [PASS]; no line STARTING with [FAIL] (the lines that contain the word [FAIL] are the killed mutants' reports and one PASS line quoting R0535's checker); 4 [SKIP] by design; 54,082 lines. Log /home/francesco/aminds-build/r0578-g5-verify.log, sha256
+     6722bb5d09d6f49f3b6dd1377cc9bdccce4c08da14da78db41de8e1a621a322b. The same [PASS] count as Gate 3's verify (36,294). No load flake (R0536 T10/T11, R0541 T-WAKE-LAT) occurred; no rerun. inject_s5: 61 rows, 61 classified as declared, 0 wrong. check_cck_structure --verify: PASS.
+   - The verify tree was deleted by its literal path after the log was recorded.
+
+5. Identity: the delivered bytes are the tested bytes
+   - `git diff --stat 010f5e97 HEAD -- src include tools firmware third_party CMakeLists.txt` prints NOTHING (010f5e97 is the commit kernel8-r0578-f was built from, docs/gate3/images_build.txt); the merge brought only the two state-file changes.
+   - The image was REBUILT from the merge commit with tests/target/build_images_r0578.sh eba04871 (log /home/francesco/aminds-build/r0578-g5-images.log): r0578-f built twice cmp-identical, kernel8.img sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898 (1,150,908 bytes), ELF 3e5f9b9a...; `cmp` against /home/francesco/aminds-target-images/kernel8-r0578-f/kernel8-r0578-f.img: identical. The same run rebuilt the two identity images: r0577-f (PAD2 off) = kernel8-r0577-shipped.img (9fb6c822...), r0575-f (the RP2040 image) = kernel8-r0575-shipped.img (854bb47b...), both cmp-identical to the delivered files; check_rpi4_boot_image.sh 43 PASS on each.
+
+6. check_cck_structure.sh and its base: NOT MOVED
+   - The spec (TP-8.3) runs the strict check against the base R0577 left (its F Spooky image) and asks for no move; unlike R0577's DS-9.5 there is no clause that moves the base at this freeze. The check inside the verify read PASS for R0578's tree against that base. Following the spec, the base stays R0577's. A later freeze may move it (ADR-0023 D-A3.8 item 4 (g)) or his word.
+
+7. THE DELIVERY (spec TP-3.2; made by this Gate 5 into /home/francesco/aminds-target-images/)
+   - NEW folder kernel8-r0578-shipped/: kernel8-r0578-shipped.img (sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898, 1,150,908 bytes, cmp-identical to kernel8-r0578-f.img; the banner inside reads r0578-f, as R0577's and R0575's shipped images read their F names);
+     config.txt (src/hal/rpi4/config.txt with only kernel=kernel8-r0578-shipped.img changed and an Italian first comment line); SHA256SUMS (relative names). The sha256 of each file is in the coordinator's report.
+   - The RP2040 image: the existing folder kernel8-r0575-shipped/, unchanged (854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817); it has always one player.
+   - THE ROLLBACK ORDER: kernel8-r0577-shipped (one player on the USB), then kernel8-r0575-shipped (the Pico), then kernel8-r0572-shipped. Nothing is removed (R-USB-RP2040-OUT stays held).
+   - kernel8-r0578-f/ stays as evidence. The top-level /home/francesco/aminds-target-images/SHA256SUMS was regenerated over every file with relative paths, EXCLUDING fw-2026-10-06/ and every SHA256SUMS file.
+   - The card: the SD card gets the folder's contents; that is his act. No board step was done by this Gate.
+
+8. Register (SIMD_PATHS_MILESTONE_STATE.md; the rows' text is spec section 14)
+   - CLOSED "as far as D5 b allows": R-USB-TWOPLAYER (the PC proves two players; the board proves one). CLOSED AT BIRTH: R-TP-REPEAT.
+   - NEW, open: R-USB-TWOPAD-REAL (his D5 b), R-TP-REPLAY, R-TP-THIRD, R-TP-WB0, R-TP-ORDER.
+   - Carried unchanged: R-USB-PAD-REAL, R-USB-PAD-IDENT, R-USB-PTR-MULTI, R-DM-FWHASH.
+   - Updated at this freeze: CLAUDE.md item 1 (current state), SIMD_PATHS_MILESTONE_STATE.md, the Release Document's status.
+
+9. WHAT SHIPS
+   - The shipped image changes: from 2026-12-04 it is kernel8-r0578-shipped.img (two USB joysticks as two players on the Pi's own USB: the first on the second port, the second on the first port when no mouse is attached), replacing kernel8-r0577-shipped.img as the shipped image.
+   - The Frozen Reference and the Oracle's goldens are untouched: no Reference correction, no tag. No Manifest change.
+
+10. Merge and push
+   - The merge into main: --no-ff, by this Gate 5 as the coordinator instructed, citing his words; main and r0578-gate0 pushed to origin. The freeze documents (this record, the state file, CLAUDE.md, the Release Document's status, risposte_congela.txt) are committed on the branch before the merge into main.
+   - No tag.
+
+11. Deviations
+   1. This record and risposte_congela.txt are .txt (the session writes no .md).
+   2. The verify ran on the merge commit eba04871; the freeze documents that follow are documents only, no src, include, tools or firmware byte.
+   3. The commit trailer is "Co-Authored-By: Claude Sonnet 5.5".
