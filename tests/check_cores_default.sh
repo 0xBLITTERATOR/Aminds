@@ -100,6 +100,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  twentieth layer, the first to come off - R0577's pinned declared patch of the board CMakeLists (the computed defaults of the four USB options, the drives' deny term NOT AMINDS_USB_HOST and refusal R0572-1
 #  gone, R0568-2 and R0568-4 widened) comes off first of all, before R0576's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0577_DECLARED (cut by
 #  releases/R0577_USB_Default_Switch/tests/host/recut_declared_r0577.sh). TERMS unchanged: the cores default does not read the USB options; S, their own default, has its own closed world (R0577's T-DEFAULT, S-CW).]
+# [Amended by ADR-0090 A7, ADR-0093 A3 and ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); spec usb_two_players.txt revision 4, TP-3.8 (b); AMENDED BY NAME at R0578's Gate 3,
+#  2026-12-03: a twenty-first layer, the first to come off - R0578's pinned declared patch of the board CMakeLists (the option AMINDS_USB_PAD2, its computed default, the refusal R0578-1, the macro on every unit, the
+#  banner token) comes off first of all, before R0577's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0578_DECLARED (cut by releases/R0578_USB_Two_Players/tests/host/recut_declared_r0578.sh). TERMS
+#  unchanged: the cores default does not read AMINDS_USB_PAD2 (CD7 exempts it).]
+pf78 = os.path.join(root, "releases/R0578_USB_Two_Players/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod78 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m78 = re.search(r'R0578_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod78)
+if not os.path.exists(pf78) or not m78 or m78.group(1) != hashlib.sha256(open(pf78, "rb").read()).hexdigest():
+    bad.append("R0578's declared patch is missing or differs from R0578_DECLARED's pin")
+else:
+    t78 = tempfile.mkdtemp(prefix="cd1r0578.")
+    p78 = os.path.join(t78, "pre_r0578")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p78, p, pf78], capture_output=True).returncode != 0:
+        bad.append("R0578's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p78
 pf77 = os.path.join(root, "releases/R0577_USB_Default_Switch/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod77 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m77 = re.search(r'R0577_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod77)
@@ -578,6 +594,8 @@ EXEMPT = {
     # [Amended by R0576 (ADR-0090 A5, ADR-0093 A2; spec usb_other_pads.md OP-3; RATIFIED by Francesco 2026-11-30, "a: ratifico (Recommended)"; Gate 3, 2026-12-01): the new input AMINDS_USB_PAD, by name]
     "AMINDS_USB_PAD": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: every standard USB HID joystick and gamepad on core 3 (R0576; refused without AMINDS_USB_PTR, R0576-1)",
     "AMINDS_USB_PTR": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: the mouse and the Competition Pro joystick on core 3 (R0574; refused without AMINDS_USB_KBD, R0574-1)",
+    # [Amended by R0578 (ADR-0090 A7, ADR-0093 A3; spec usb_two_players.txt revision 4, TP-3.2; RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; Gate 3, 2026-12-03): the new input AMINDS_USB_PAD2, by name]
+    "AMINDS_USB_PAD2": "a feature of the shipped configuration from R0578 (ADR-0090 A7), default computed by S AND the effective AMINDS_USB_PAD, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: two USB joysticks as two players (R0578; refused without AMINDS_USB_PAD, R0578-1)",
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

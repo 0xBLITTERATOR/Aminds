@@ -1,0 +1,39 @@
+R0578 (due joystick USB come due giocatori) - la domanda di ratifica, REVISIONE 4 della specifica (2026-12-03)
+==========================================================================================================
+
+Dove siamo, in breve. Il Gate 2 (la revisione cieca) ha fatto tre letture, tutte di un agente nuovo che non aveva scritto il testo:
+- giro 1: FAIL (1 bloccante, 5 maggiori, 11 minori, 3 note; docs/gate2/round1_review.txt), risposto in docs/gate2/revision2_record.txt;
+- giro 2: PASS WITH CHANGES (1 maggiore, 7 minori, 4 note; docs/gate2/round2_review.txt), risposto in docs/gate2/revision3_record.txt;
+- rilettura stretta della revisione 3: PASS WITH CHANGES (0 bloccanti, 0 maggiori, 4 minori, 7 note; docs/gate2/round2_reread.txt), nessun altro giro richiesto; applicata in docs/gate2/revision4_record.txt.
+Il disegno non e' cambiato dopo le tue cinque risposte (D1 a, D2 a, D3 a, D4 b, D5 b: docs/gate0/risposte.md) e la tua risposta sul terzo joystick ("a: prende subito il posto (Recommended)": docs/gate2/risposte.md).
+
+COSA RATIFICHI
+1. La specifica specs/usb_two_players.txt, revisione 4.
+2. I sei emendamenti agli ADR, scritti in docs/gate1/ (draft 4) e messi nei documenti solo al Gate 3, dopo la tua ratifica (spec, sezione 15):
+   ADR-0034 A3 (il pacchetto: la seconda parola del giocatore 2 dentro i messaggi che esistono gia'), ADR-0093 A3 (chi e' giocatore 1 e chi giocatore 2),
+   ADR-0090 A7 (lo stato del core 3 e i contatori), ADR-0068 A3 (la porta d'ingresso e il suo recupero), ADR-0086 A7 (il menu F12 ricorda la parola del giocatore 2), ADR-0069 A2 (l'impronta del modello).
+3. Le otto decisioni di disegno N1-N8 (spec, fine della sezione 15), che non sono domande nuove ma scelte del testo:
+   N1 Il giocatore 2 viaggia dentro i messaggi che esistono gia' (un bit finora riservato), senza un tipo di messaggio nuovo: il Pico e il codice vecchio non cambiano.
+   N2 Una opzione di compilazione nuova (AMINDS_USB_PAD2), accesa di default nell'immagine spedita: ogni altra immagine resta identica byte per byte (la prova e' T-ID).
+   N3 L'ordine dei giocatori e' l'ordine in cui i joystick sono stati collegati.
+   N4 Il mouse vince anche dentro la macchina: quando il mouse si collega, il giocatore 2 si spegne, e succede solo al collegamento del mouse, non a una sua ripetizione.
+   N5 (ritirata) La ripetizione ogni secondo del segnale "giocatore 2 collegato" e' stata tolta al giro 1: resta in elenco solo per tenere i numeri.
+   N6 L'impronta del modello include i dati del giocatore 2 solo se esiste un giocatore 2: senza, l'impronta e' quella di R0577.
+   N7 Un cambio di giocatori e' mandato in un ordine che non mostra mai lo stesso joystick su due porte, e solo se nella coda c'e' posto per tutto il gruppo; se manca, il resto viene completato dopo.
+   N8 (nuova) Il core 3 segna "non so" cosa tiene la macchina per il giocatore 2 quando il mouse si collega a coda piena, e ripete il segnale giusto: e' la correzione del difetto raro del giro 2 (docs/gate2/ratification_notes.txt, "PER COMPLETEZZA").
+
+LE CONSEGUENZE, IN PAROLE SEMPLICI: docs/gate2/ratification_notes.txt (Parte A: cosa cambia per te se stacchi e riattacchi i joystick, il secondo joystick sulla porta del mouse, l'ordine all'accensione,
+la scheda che prova solo il giocatore 1 e il mouse, il Pico che resta a un giocatore; Parte B: la tua risposta sul terzo joystick, registrata). Il foglio e' stato ricontrollato da un agente nuovo
+(docs/gate2/question_check_ratification.txt); il testo cambiato dopo la rilettura (il giro 2 in "PER COMPLETEZZA") ha lo stesso controllo prima che ti arrivi.
+
+COSA SUCCEDE DOPO LA RATIFICA
+- Gate 3 (Opus, come deciso al Gate 0): prima i test, che falliscono sul codice di base; poi il codice; poi le prove di identita' delle altre immagini, la verifica su un clone pulito; nessun file di src/ e' stato toccato fin qui e niente e' stato costruito o girato sulla scheda.
+- Poi la seduta S5 (tua, una sola): UN avvio con una immagine (kernel8-r0578-f, log r0578_s5_f.log), con il Competition Pro collegato prima di dare corrente, il mouse e il ricevitore della tastiera (docs/gate1/sitting_plan.txt). La scheda prova il giocatore 1 e il mouse con il codice nuovo dentro;
+  il giocatore 2 e' provato sul PC; due joystick veri restano un rischio aperto annotato (R-USB-TWOPAD-REAL), che chiudere cosi' e' una tua decisione (D5 b).
+- Poi il congelamento. L'immagine spedita diventerebbe kernel8-r0578-shipped.img (il nome si fissa al Gate 3/5); kernel8-r0577-shipped.img resta il ritorno indietro.
+
+DOMANDA (come va posta)
+"R0578: ratifichi la specifica (revisione 4), i sei emendamenti (ADR-0034 A3, ADR-0093 A3, ADR-0090 A7, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2) e le decisioni N1-N8? Il disegno e' quello delle tue risposte D1-D5 e della risposta sul terzo joystick, dopo tre letture cieche senza blocchi nell'ultima. Le conseguenze sono in docs/gate2/ratification_notes.txt; il testo completo di questa domanda in docs/gate2/domanda_ratifica.txt."
+- "a: ratifico (Recommended)": "La scheda prova un giocatore e il mouse; il giocatore 2 e' provato sul PC; il codice si fa dopo la ratifica, e la seduta e' un solo avvio. Le conseguenze della Parte A sono quelle delle tue risposte e nessuna e' nuova."
+- "b: ratifico, ma cambia una conseguenza della Parte A": "Dimmi quale (per esempio: ognuno tiene la sua porta, la D2 b; o il giocatore 2 non va sulla prima porta): la specifica torna a una revisione e a una rilettura prima del codice."
+- "c: non ora": "Niente codice e niente scheda; la release resta ferma al Gate 2 con la specifica a revisione 4."

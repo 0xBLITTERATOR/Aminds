@@ -72,11 +72,18 @@ import r0542_frozen_view as V
 #  first - R0577's pinned declared patches of the board CMakeLists AND main.c come off before R0576's (tests/r0542_frozen_view.py's R0577_DECLARED), so that (a) reads the two files as they were at R0576's freeze. R0577's
 #  main.c hunk (usb0_status_field() in the no-flip branch, DS-5.9) is under AM_CORES_USB but sits next to R0568's own hunk, so it is taken off by its patch, not left to the block removal below.]
 # [Amended by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0579's Gate 3, 2026-12-04 (found by R0579's host ctest; spec visible_area.txt 4 had not
-#  listed it, R0575's precedent): the TWENTY-FIRST LAYER, the very first - R0579's pinned declared patches of am_fb_rpi4.c, am_fb_rpi4.h and main.c (none under an option) come off before R0577's and R0575's
+#  listed it, R0575's precedent): the TWENTY-SECOND LAYER since R0578's merge (2026-12-04, R0579's merge of main: R0578's layer is the twenty-first; the two patch disjoint files - R0578's the board CMakeLists, R0579's am_fb_rpi4.c, .h and main.c - so their order changes no byte), the very first - R0579's pinned declared patches of am_fb_rpi4.c, am_fb_rpi4.h and main.c (none under an option) come off before R0577's and R0575's
 #  (tests/r0542_frozen_view.py's R0579_DECLARED). Nothing else about the row changes.]
 if f in V.R0579_DECLARED:
     _u = V.undo_r0579(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0579's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
+# [Amended by R0578 (ADR-0090 A7, ADR-0093 A3, ADR-0034 A3), RATIFIED by Francesco 2026-12-03; AMENDED BY NAME at R0578's Gate 3, 2026-12-03 (spec usb_two_players.txt revision 4, TP-3.8 (b)): the TWENTY-FIRST LAYER,
+#  the very first - R0578's pinned declared patch of the board CMakeLists comes off before R0577's (tests/r0542_frozen_view.py's R0578_DECLARED); its C edits are under AM_CORES_USB_PAD2 (OFF in every frozen view:
+#  it begins AM_CORES).]
+if f in V.R0578_DECLARED:
+    _u = V.undo_r0578(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0578's declared patch is missing, differs from its pin or does not reverse-apply" % f)
     else: c = _u.decode("utf-8").split("\n")
 if f in V.R0577_DECLARED:
     _u = V.undo_r0577(".", f, "\n".join(c).encode("utf-8"))

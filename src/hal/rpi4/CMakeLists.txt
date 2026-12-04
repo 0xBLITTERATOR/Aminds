@@ -367,6 +367,14 @@ if(_aminds_usb_default AND AMINDS_USB_PTR)
     set(_aminds_usb_pad_default ON)
 endif()
 option(AMINDS_USB_PAD "R0576 (ADR-0090 A5, ADR-0093 A2): every standard USB HID joystick and gamepad on core 3, OR-summed on the second port (needs AMINDS_USB_PTR; default ON with the pointing option's computed default since R0577, ADR-0090 A6.1)" ${_aminds_usb_pad_default})
+# R0578 (ADR-0090 Amendment A7, ADR-0093 Amendment A3, ADR-0034 Amendment A3, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; spec TP-3.1 - TP-3.4): TWO USB JOYSTICKS AS
+# TWO PLAYERS - the first device mounted is player 1 on the second port, the second is player 2 on the first port while no mouse is mounted. Its default is computed like R0577's chain: ON iff
+# S and the effective AMINDS_USB_PAD (so -DAMINDS_USB_HOST=OFF, the RP2040 image, turns it off through the chain; -DAMINDS_USB_PAD2=OFF gives R0577's shipped image).
+set(_aminds_usb_pad2_default OFF)
+if(_aminds_usb_default AND AMINDS_USB_PAD)
+    set(_aminds_usb_pad2_default ON)
+endif()
+option(AMINDS_USB_PAD2 "R0578 (ADR-0090 A7, ADR-0093 A3, ADR-0034 A3): two USB joysticks as two players, the second on the first port while no mouse is mounted (needs AMINDS_USB_PAD; default ON with the pad option's computed default)" ${_aminds_usb_pad2_default})
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 # R0572 (ADR-0091 Amendment A1.2, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; spec 9.1; his R0570 M1 b and the Roadmap's P3 row "the shipped image
 # switched"): THE COMPUTED DEFAULT OF AMINDS_EXT_DRIVES, ON where SMP_CORES's own research and bench deny terms (above) leave it on, and nothing else: the shipped
@@ -507,6 +515,9 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_USB_PAD)
         string(APPEND _img_cfg " usb-pad=on")       # R0576 (OP-3.4): after usb-ptr=on, before disk=
+    endif()
+    if(AMINDS_USB_PAD2)
+        string(APPEND _img_cfg " usb-pad2=on")      # R0578 (TP-3.4): after usb-pad=on, before disk=
     endif()
 endif()
 if(AMINDS_EXT_DRIVES)
@@ -945,6 +956,9 @@ endif()
 if(AMINDS_USB_PAD AND NOT AMINDS_USB_PTR)                                            # R0576-1
     message(FATAL_ERROR "R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON (and so AMINDS_USB_KBD=ON and AMINDS_USB_HOST=ON) - the pad glue is usb_ptr.c's. Type -DAMINDS_USB_PTR=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_HOST=ON.")
 endif()
+if(AMINDS_USB_PAD2 AND NOT AMINDS_USB_PAD)                                           # R0578-1
+    message(FATAL_ERROR "R0578: AMINDS_USB_PAD2=ON needs AMINDS_USB_PAD=ON (and so AMINDS_USB_PTR=ON, AMINDS_USB_KBD=ON and AMINDS_USB_HOST=ON) - the second player needs the pad pool, the virtual wire and core 3. Type -DAMINDS_USB_PAD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_HOST=ON.")
+endif()
 if(AMINDS_USB_HOST AND AMINDS_CORE0_PROBE AND NOT AMINDS_USB_KBD)                    # R0568-6 (lifted for AMINDS_USB_KBD only: R0573 KB-3.3, ADR-0090 A3.2)
     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORE0_PROBE=OFF.")
 endif()
@@ -963,6 +977,10 @@ endif()
 if(AMINDS_USB_PAD)
     add_compile_definitions(AM_CORES_USB_PAD=1)   # R0576 (OP-3.1): begins AM_CORES so tests/r0542_frozen_view.py resolves it OFF
     message(STATUS "R0576 usb pad: ON")           # the build scripts' witness (OP-3.4)
+endif()
+if(AMINDS_USB_PAD2)
+    add_compile_definitions(AM_CORES_USB_PAD2=1)  # R0578 (TP-3.1): on EVERY unit (the model's, the port's and the menu's structs change layout); begins AM_CORES so tests/r0542_frozen_view.py resolves it OFF
+    message(STATUS "R0578 usb pad2: ON")          # the build scripts' witness
 endif()
 if(AMINDS_DISK_MENU)
     add_compile_definitions(AMINDS_DISK_MENU=1)

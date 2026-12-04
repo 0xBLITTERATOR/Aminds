@@ -45,6 +45,8 @@ ADR-0034 D2).
 
 > **[Annotated by ADR-0034 A2 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (ADR-0034 A2.2 (5); A2.8 row 9) In the ARG row, "keymap already applied on the RP2040" and "the CPI conversion runs on the RP2040, beside the keymap" read **in the virtual keyboard MCU** (the portable units of `src/hal/usbhid/`; the RP2040 is its only producer until P4). §1, §3 and §6 are not annotated here (A2.4, P4).
 
+> **[Amended by ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A3.1, A3.2, A3.4, A3.8; SPEC TP-4.1, TP-4.2, TP-4.7; A3 Amends row "packet contract section 2, the ARG row") SW_STATE: ARG bit 6 is ASSIGNED, 1 = player 2's word (bits 0-5 as before, `AM_PKT_SW_P2` 0x40); bit 7 stays reserved. DEV_STATUS: bit 3 is ASSIGNED: with bit 1 set, bit 3 set is player 2's switch (`AM_PKT_DEV_P2` 0x08: 0x0B attached, 0x0A detached), bit 3 clear player 1's (0x02, 0x03 and the refused 0x06, as before); with bit 1 clear bit 3 is ignored; bits 2 and 4-7 stay reserved and ignored (0x0E and 0x0F read as 0x0A and 0x0B). Only the virtual MCU of an image built with AM_CORES_USB_PAD2 produces the two bits; the RP2040's firmware emits neither (T-FWBITS). The two bits are no longer "IGNORED on receipt": an older consumer (R0577's) would read a bit-6 word as player 1's and 0x0A as player 1's detach; no image pairs that consumer with this producer (A3.4). No new type (A3.3). The text above is not removed.
+
 ---
 
 ## 3. Semantics (how the Pi maps each packet to an Ordered Input Event)
@@ -84,6 +86,8 @@ lock; ADR-0034 D3.5).
 
 > **[Annotated by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (ADR-0093 A2.1, A2.2; Amends row "packet contract section 3") NOT changed: DEV_STATUS and SW_STATE keep their semantics. Under a variant-D image built with AMINDS_USB_PAD several pads share the one switch device and its one SW_STATE word, which carries the bitwise OR of the mounted pads' words (DEV_STATUS 0x03 at the first pad's mount, 0x02 at the last pad's unmount); two players are not served (R-USB-TWOPLAYER).
 
+> **[Amended by ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A3.1, A3.2, A3.5, A3.6; SPEC TP-5.1-5.11; A3 Amends row "packet contract section 3") In an image built with AM_CORES_USB_PAD2: SW_STATE(b) with bit 6 set stores player 2's word (b & 0x3F), presented on the FIRST port while player 2 owns it; DEV_STATUS 0x0B makes player 2 the owner of the first port, a joystick presented there instead of the pointing device (idempotent); 0x0A clears player 2's word, presents one release field (all open) and returns the port to the pointing device. The pointing device's attach EDGE (0x01 after 0x00, not its repeat) also releases the port to it. Player 2's presence is the ONE attached flag that gates (A1.2 (13)'s note): a port cannot have two presenters. A producer treats its view of player 2 as unknown until it has sent the frame that settles it, and resends (A3.6). Without AM_CORES_USB_PAD2 (and on the RP2040 path), as written. The text above is not removed.
+
 ---
 
 ## 4. Integrity and recovery (reliable link ⇒ rare, but specified)
@@ -99,6 +103,8 @@ lock; ADR-0034 D3.5).
 - **A type above the receiving image's bound** → fails validation: a bad frame, the resync of the first row, and the SEQ it consumed shows as a gap at the next good packet, i.e. a release-all. So a new type's ARG, and any later HOST code, must satisfy (ADR-0086 D1.2): on an image whose valid types are `0x01..V`, a frame of type T and ARG A needs A not in `0x01..V`, ((T xor A) + 1) mod 256 not in `0x01..V`, and T ≠ `0xA1`, and the old-bridge probe is re-run for it. A reserved HOST code is ignored and counted.
 
 > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A row for an unknown type** (ADR-0086 D1.2, D1.7; Amends row 6a): a type above the receiving image's bound fails validation - a bad frame, the resync of the first row, then a SEQ gap at the next packet, so a release-all. **A new type's or a new HOST code's ARG must not make that resync complete a valid frame:** in an aligned stream an old bridge with valid types `0x01..V` can phantom only if ARG is in `0x01..V`, or ((TYPE ^ ARG) + 1) mod 256 is in `0x01..V`, or TYPE = `0xA1` (ADR-0086 Context 6). The text is edited at R0564's Gate 3.
+
+> **[Annotated by ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A3.3, A3.9; SPEC TP-4.3, TP-4.5; A3 Amends row "packet contract section 4, the unknown-type row") No new type: player 2 travels in two bits of existing types; the frame, the checksum, the SEQ rule and am_pkt_valid's bound (0x0A) are unchanged, so this row has no new subject. The text above is not removed.
 
 ---
 

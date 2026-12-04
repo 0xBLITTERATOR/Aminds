@@ -1,0 +1,76 @@
+R0578 Gate 3 - THE COME LEGGO BLOCK OF docs/gate3/run_sheet.txt, PROVED ON THE PC. Re-run 2026-12-03 for REVISION 5 (G3-Q: the twelve answers, the mouse's two cycles); the run of
+revision 4 is in git history (this file at 1ec3e574). No board log of R0578 exists.
+The block was cut from the run sheet by text (between its INIZIO and FINE lines), and fed to a NEW bash (env -i HOME=$HOME PATH=/usr/bin:/bin bash --noprofile --norc, cwd /tmp) three times:
+  (1) the block with ONLY the log path replaced by a synthetic good S5 log: inject_s5.py --write's 01_good.log (the GOOD row of s5_injections.txt, revision 5: d1 in the Workbench,
+      d2 in the game, the NOTE records in the code's place) with the generator's three disk names renamed to the sitting's (Wb13_1.adf -> Wb13_mio.adf, then spooky_town_fixed.adf ->
+      Wb13_1.adf, Shinobi.adf -> XENON.ADF; the reader is given the sitting's names by the block); --img and --cfg are the DELIVERED files in
+      /home/francesco/aminds-target-images/kernel8-r0578-f/ (read only), checked against read_s5.py's pins (PIN_IMG 3c5fccc2..., PIN_CFG 78ea01ea..., = the folder's SHA256SUMS);
+      the synthetic log's sha256 6ac2122e28201dfdbc61fc04dbb7565a2bc6b798d418ef9c93dd080061bf0ae5 (from 01_good.log 22305096b9349e7eae6aeb52b0e7300508a46d409df01ebde7b7e134ed03c19c);
+  (2) as (1) with --cfg pointing to kernel8-r0577-f/config.txt: must be INVALID WRONG-SHA;
+  (3) the block VERBATIM (the real log does not exist yet): must be UNREADABLE, exit 2.
+
+---- the block, verbatim (sha256 5371a099f424b827bb8243373100edd72b9464326aa5c51f3827f610a5d7e02d):
+# le sue risposte, una per domanda: si oppure no
+RISPOSTE="--q1 si --q2 si --q3 si --q4 si --q5 si --q6 si --q7 si --q8 si --q9 si --q10 si --q11 si --q12 si"
+python3 -I -B /home/francesco/aminds-build/r0578-gate0-wt/releases/R0578_USB_Two_Players/tests/target/read_s5.py \
+    --f /home/francesco/projects/Aminds/logs/r0578_s5_f.log --df0 Wb13_1.adf --wb-disk Wb13_mio.adf --game-disk XENON.ADF \
+    --img /home/francesco/aminds-target-images/kernel8-r0578-f/kernel8-r0578-f.img --cfg /home/francesco/aminds-target-images/kernel8-r0578-f/config.txt \
+    $RISPOSTE
+echo "uscita del lettore: $?"
+---- (1) output:
+  STATUS lines 46 (t = 5..40, 5..70, 5..120 s), with the kb/pt/pd snapshot 46, without (torn or none) 0
+  RESETS 2 reset(s) followed (REWOUND lines), 3 segment(s), boot length 230 s
+  KB  rep=18 short=0 edge=18 fr=23 drop=0 hold=1 prot=2/0/0 mnt=2/1 skip=0 kbwr=153685 wr=154060 rd=154060
+  PT  rep=1504 short=0 lost=0 fr=3008 floor=27411 stat=217 defer=41231 drop=0 hold=0 prot_ok=3 prot_stall=0 prot_fail=0 mount=3 unmount=2 skip=0 park=0 unpark=0 pdrop=0
+  PD  rep=26888 chg=70 lost=0 drop=0 hold=1 mount=2 unmount=1 unsup=0 named=2 other=4 map=1
+  RULE-L 6 windows up to the menu's opening: 0 violated
+  SWAPS Wb13_mio.adf then XENON.ADF: requested, loaded, inserted and a guest reset after each, in order (2 request(s) in all)
+  TORN 0 of 46 status lines without the full kb/pt/pd/px snapshot (R-S3B-READER-TORN's rule: <= 10 percent, no run of 3, the last line untorn)
+  PADCLS 4 record(s) (slot 2 if 1 notjoy, slot 2 if 2 notjoy, slot 2 if 1 notjoy, slot 2 if 2 notjoy); expected px_walk 4
+  PX  walk=4 drv=0 notjoy=4 struct=0 other=0 full=0 mount=2 unmount=1 rid=0 or=0 defer=0 flush=0 coll=0 dtmax=162 prj=0 mfull=0
+  DRAIN idle: the drain after the status line at log line 155 printed nothing (the next status line, line 156, follows it): the ring was empty after the last record (line 154); 5 status line(s) after it
+  MOUSE 2 cycle(s) in the records (a gone record, then the mouse's dev record again: lines 71-76, lines 99-104); by the status snapshot: d1 (the Workbench, t=40 .. t=70 (after reset 1)) 1, d2 (the game, t=70 (after reset 1) .. t=120 (after reset 2)) 1
+  INFORMATION: IP7b/IP8/IP10b read 352 pair(s) of lines on the TRUE interval (N-5: ratio-weighted, not the lines' guest t=); 0 pair(s) NOT judged (a ratio of 0 or none on a line of the span, or a step of t= that is not 5 s: a missing status line), 0 of them across such a step
+  INFORMATION: the first status line carries the pre-init stall (N-3, R0573 N-8): pt_defer 41231, pt_hold 0, pd_hold 1, kb_hold 1, pt_floor 374: the floor was deferred and the keyboard and pad pipes held until core 0 began to drain; nothing is judged on it
+  INFORMATION: rdesc records (HP9, HP10) for slot 2 if 1 len 177, slot 2 if 2 len 20: the descriptors of the class 3/0/0 interfaces other than the named device's are in the log (at most 256 bytes each)
+  INFORMATION: pd_other 4 (class 3/0/0 interfaces not driven: the receiver's if1 and if2), pd_named 2
+  INFORMATION: 2 guest reset(s) read from the REWOUND lines (guest.c:1202)
+  INFORMATION: rule L after 'menu opened' (never judged): 40 windows, worst lead_min_us -1234
+  INFORMATION: px_prj 0 px_or 0 px_defer 0 px_flush 0 px_dt_max 162 px_mfull 0 px_coll 0
+  INFORMATION: px_defer 0 px_flush 0 on the last snapshot (13.2: expected 0 with one pad; a non-zero value is information, never a FAIL by itself)
+  INFORMATION: 8 NOTE players record(s): n=0 m=1 d0=0; n=1 m=1 d0=4; n=1 m=0 d0=4; n=1 m=1 d0=4; n=1 m=0 d0=4; n=1 m=1 d0=4; n=0 m=1 d0=0; n=1 m=1 d0=4
+  INFORMATION: R0576's HP1 CONFIRMED rd=named at the first enumeration, no dev with vid 0x0738, no rdesc for it
+  INFORMATION: R0576's HP2 CONFIRMED 4 receiver PADCLS record(s), each equal to the line fixed before the sitting
+  INFORMATION: R0576's HP3 CONFIRMED pd_rep 26888 pd_chg 70 px_rid 0 pd_lost 0, his q6 si
+  INFORMATION: R0576's HP4 CONFIRMED the largest dt of a PADCLS record 3 us <= 2000
+  INFORMATION: R0576's HP5 CONFIRMED 6 windows up to menu opened, lead_min_us >= -5000, throttled 0
+  INFORMATION: R0576's HP6 NOT-REACHED step e not read
+  INFORMATION: R0576's HP7 CONFIRMED 2 receiver enumerations each with both PADCLS records, px_walk = the LEN records (4), his q9 si
+  INFORMATION: R0576's HP8 INFORMATION px_defer 0, driven interfaces 0 (expected absent on the board; read, never a FAIL)
+  INFORMATION: R0576's HP9 NOT-REACHED real third-party pads: none on the board (his D1 b), R-USB-PAD-REAL
+HYPOTHESES
+  HP1 CONFIRMED   R0574's rule L row holds on the log
+  HP2 CONFIRMED   one pad ranked (n <= 1 in every NOTE), no player-2 counter moved, his q2 and q6 si
+  HP3 CONFIRMED   8 NOTE players record(s), n <= 1 in each, with the receiver on the bus (and replugged: step f)
+  HP4 CONFIRMED   the mouse unplugged and replugged in the Workbench and in the game (2 cycles in the records), the pad replugged, his q7, q8, q9, q11, q12 si
+  HP5 NOT-REACHED two real pads: not on the board (his D5 b), R-USB-TWOPAD-REAL
+S5 VERDICT PASS
+THE VERDICT TABLE (decided before the sitting: specs/usb_two_players.txt 13.3, 13.4, revision 5; docs/gate1/sitting_plan.txt revision 5):
+  PASS (the log's rows - R0578's, R0576's and R0574's that still apply - rule L, the mouse's two cycles d1 and d2, and his twelve answers si) ... PASSES: the release goes to its freeze (Gate 5)
+  FAIL P2-SPURIOUS (a player-2 frame or a second rank with one pad) ... DOES NOT PASS, and the release returns to Gate 1 before anything else (the plan's "SE L'ATTESA CAMBIA")
+  FAIL in another rule (RANK-LOST, NOTE-M, FLUSH-UNPAIRED, DROP, GAP, L, FLOOR, DEAD, TORN-DENSE, R0576's and R0574's named rows) ... DOES NOT PASS: the rule named, a corrective release
+  INVALID (the banner without usb-pad2, a wrong sha, no boot start, two image lines, a truncated log, the joystick not plugged before power, the title did not start, step e or f not in the log,
+           fewer than two cycles of the mouse (MOUSE-NOT-REPLUGGED), none in the Workbench (MOUSE-D1-MISSING) or none in the game (MOUSE-D2-MISSING),
+           the log ended before core 0 printed every record, the receiver dropped during its request) ... NOT a reading: the same boot repeated ONCE
+  a no of his (q2-q4, q6-q12) with a healthy log ... FAIL (q7: ANSWER-POINTER-STILL; q8: ANSWER-MOUSE-RETURN; q9 or q11: STRANDED-BY-ANSWER; q12: ANSWER-PAD-AFTER-MOUSE;
+           q2, q3, q4, q6, q10: R0574's and R0576's ANSWER rows); q1 or q5 no is INVALID
+  INFORMATION, never a FAIL: px_defer, px_flush (a deferral may close without a flush), px_prj, px_or, px_dt_max, px_mfull, a last line cut by the power-off (dropped)
+uscita del lettore: 0
+---- (2) the decisive lines:
+S5 VERDICT INVALID (WRONG-SHA: the config.txt /home/francesco/aminds-target-images/kernel8-r0577-f/config.txt has sha256 e1aac7f25020c32ed22908e71952a8313ed78216d2a55d32347cee60b68fa155, the run sheet's 78ea01ea624219c32688a4e3c3b3b89d00a6f1d09a5d515370d0aa0c3eddb184)
+THE VERDICT TABLE (decided before the sitting: specs/usb_two_players.txt 13.3, 13.4, revision 5; docs/gate1/sitting_plan.txt revision 5):
+uscita del lettore: 3
+---- (3) the decisive lines:
+UNREADABLE: /home/francesco/projects/Aminds/logs/r0578_s5_f.log: [Errno 2] No such file or directory: '/home/francesco/projects/Aminds/logs/r0578_s5_f.log'
+uscita del lettore: 2
+RESULT: (1) S5 VERDICT PASS, exit 0; (2) INVALID WRONG-SHA, exit 3; (3) UNREADABLE, exit 2. The pins (read_s5.py PIN_IMG, PIN_CFG) equal the delivered folder's SHA256SUMS.

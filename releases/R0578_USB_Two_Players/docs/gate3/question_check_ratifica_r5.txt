@@ -1,0 +1,187 @@
+R0578 - QUESTION CHECK of docs/gate3/domanda_ratifica_r5.txt (the ratification question for revision 5)
+=====================================================================================================
+Independent fresh checker, 2026-12-03 (Opus 5.5, claude-opus-5-5). I did not write the question. Read only; nothing
+edited except this file; nothing committed; no hardware. Worktree /home/francesco/aminds-build/r0578-gate0-wt,
+branch r0578-gate0, head 7c0280aa. Paths below are relative to releases/R0578_USB_Two_Players/ unless absolute or src/.
+
+RESULT: 16 TRUE, 1 FALSE, 1 UNSUPPORTED. Plus 4 things a ratifier should know that the question leaves out.
+
+-------------------------------------------------------------------------------------------------------------
+A. THE QUESTION'S CLAIMS
+-------------------------------------------------------------------------------------------------------------
+C1  "ratifichi la revisione 5 del piano della seduta e della sezione 13 della specifica"            TRUE
+    docs/gate1/sitting_plan.txt:1 ("revisione 5 ... DA RATIFICARE"); specs/usb_two_players.txt:4 ("revision 5 ...
+    SECTION 13 ONLY ... AWAITING HIS RATIFICATION"). git diff d9192712..7c0280aa touches only those two ratified
+    texts plus records, run sheet, reader, injections (10 files, all under releases/R0578_USB_Two_Players/).
+
+C2  "E' la tua risposta c messa per iscritto"                                                          TRUE
+    Option c as put (docs/gate3/risposte.md:10; domanda_g3q.md:40-45): two unplugs, Workbench (pointer still, then
+    follows) and game (Competition Pro moves and fires before and after), one boot, reader re-proved with two
+    unplugs. Rev 5 implements exactly that: plan :18 order a, b, d1, c, d2, e, f; :22-27 steps d1/d2; spec 13.1 :389,
+    :392-399. q7/q8 = option b's words (domanda_g3q.md:36-37), q11/q12 = option a's words (:31-32), each prefixed with
+    the place. ONE ADDITION beyond the option's literal words: q11 also asks "e, lasciato, tutte le direzioni
+    risultano rilasciate" (plan :38; spec :427). It is grounded in c's own stated reason ("il joystick che non resta
+    premuto", domanda_g3q.md:45), so faithful - but the question does not tell him (see M2).
+
+C3  "il mouse si stacca e si riattacca due volte nello stesso avvio, prima nel Workbench ... e poi nel gioco"   TRUE
+    run_sheet.txt:48 (order a, b, d1, c, d2, e, f, g), :55-62; plan :18.
+
+C4  "(d1: il puntatore resta fermo, poi segue di nuovo la mano)"                                      TRUE
+    run_sheet.txt:55-57; plan :22-23; spec :392-395. Note: "resta fermo" is a code inference (usb_ptr.c:682-687
+    forgets buttons/residuals and sends DETACHED; src/machine/am_pointing_model.c:381-387 clears ptr_present, btn,
+    pend[]), never seen on a board - the question omits this (see M3).
+
+C5  "(d2: il Competition Pro muove e spara senza mouse e dopo)"                                       TRUE, incomplete
+    run_sheet.txt:60-62; spec :397-398. Omits that d2 also checks "lasciato, tutte le direzioni risultano
+    rilasciate" (q11), which is the very property option c was recommended to keep (see M2).
+
+C6  "Le domande diventano dodici: q7 e q8 riscritte per il Workbench, q11 e q12 nuove per il gioco"   TRUE
+    Rev 4 had ten (git show d9192712:.../sitting_plan.txt, old lines 27-29). Rev 5: plan :34-39, spec :416-428,
+    run_sheet :87-99; reader QUESTIONS = 12 (s5_injections.txt:59 QCOUNT 12; :60-61 QTEXT/QTEXT-SHEET equal).
+    Usability note: the numbers do not follow the step order (q11/q12 are step d2, asked after q9/q10 which are
+    steps e/f); the sheet labels each with its step, so acceptable.
+
+C7  "Il codice e l'immagine kernel8-r0578-f non cambiano"                                             TRUE
+    `git diff --stat d9192712 7c0280aa -- src include tools firmware CMakeLists.txt`: empty. Also empty from
+    010f5e97 (the commit the image was built from, run_sheet.txt:14) to 7c0280aa. In
+    /home/francesco/aminds-target-images/kernel8-r0578-f/: `sha256sum -c SHA256SUMS` -> kernel8-r0578-f.img: OK,
+    config.txt: OK (3c5fccc2...e898, 78ea01ea...b184 = read_s5.py:81-82 pins). "Il codice" here must mean Aminds'
+    code: the reader read_s5.py (test code) did change (215 lines in the diffstat) - harmless, but "il codice di Aminds" is exact.
+
+C8  "Rifacendo il lettore del log ho trovato e corretto un suo errore"                                 TRUE
+    g3q_record.txt:42-70; read_s5.py rev 4 = git d9192712.
+
+C9  "con il piano di prima avrebbe dato FAIL anche su un log buono"                                    TRUE in substance,
+    wording misleading
+    - It WAS revision 4's reader (git show d9192712:.../tests/target/read_s5.py, lines 147-166): RANK-LOST looked
+      for a pad's "gone" record BETWEEN the last NOTE n>=1 and the NOTE n=0.
+    - The code writes the NOTE BEFORE the gone record: src/hal/rpi4/usb_enum.c:652 usbh_ptr_unmount (-> the
+      reconcile, usb_ptr.c:462/629 -> usbh_log NOTE at usb_ptr.c:306) precedes :663 usbh_log(USBH_REC_GONE); mount
+      side: :1183 usbh_ptr_mount precedes :1199 usbh_dev_records. Verified by reading the lines.
+    - So at step e (the Competition Pro unplugged), a GOOD log has no gone between the n=1 and n=0 NOTEs -> FAIL
+      RANK-LOST. Step e existed in revision 4 too, so a good rev-4 log would have failed.
+    - REPRODUCED by me in a scratch copy (rev-4 read_s5.py + current inject_s5.py, which writes the code's order):
+      "61 rows, 19 classified as declared, 42 wrong", and the GOOD row: "FAIL RANK-LOST ... log line 110: NOTE
+      players n=0 after the NOTE n=1 at line 103 with no gone record" (the remaining wrong rows are the same
+      RANK-LOST, plus NOTE-ORDER, NA, QCOUNT, QTEXT, QTEXT-SHEET for the 10-vs-12 questions). Matches
+      g3q_record.txt:73-75.
+    - Wording: the defect was in the READER, not in the plan; "con il piano di prima" suggests the plan caused it.
+      Say "il lettore di prima". Also missing: rev 4's own test table (38 rows, all "as declared") had NOT caught it
+      because the test logs were written with the same wrong order (g3q_record.txt:64) - relevant to how much the
+      new "61 of 61" proves (see M4).
+
+C10 "La verifica completa sul PC e' passata (0 FAIL)"                                                 TRUE
+    /home/francesco/aminds-build/r0578-verify-3.log (sha256 76133c95...7177912, 54,086 lines): line 1 "clone
+    6f4129b65120f2b995de9c69bb46da313ce15693; status: 0 paths"; "VERIFY_EXIT=0"; 0 lines starting "[FAIL]" (also 0
+    with leading spaces); the 101 "[FAIL]" substrings are inside [KILLED]/[info] mutation lines (expected kills,
+    e.g. :50256, :50362). T-READ5 twice "inject_s5: 61 rows, 61 classified as declared, 0 wrong". Head 7c0280aa
+    differs from the verified 6f4129b6 only by docs/gate3/g3q_record.txt (a text record), so the verify covers it.
+    Aside (record, not question): 36,294 lines contain "[PASS]", 36,293 start with it (one is an explanatory line,
+    :44367); g3q_record.txt:107 "36,294 [PASS] lines" is right only in the first sense.
+
+C11 "il lettore riconosce tutti i 61 casi di guasto previsti"                                         FALSE (overclaim/mislabel)
+    docs/gate3/s5_injections.txt has 61 ROWS, not 61 failure cases:
+      - 6 rows are GOOD logs that must PASS: GOOD, GOOD-DRAIN, DEFER-CLOSED, L-EDGE, MOUSE-OK x2 (:2-4, :21, :42-43);
+      - 6 rows are not injected logs: REAL-FMT (R0577's real log format, :57), NA, QCOUNT, QTEXT, QTEXT-SHEET,
+        RISPOSTE (:58-62: answer syntax, question count/text, the sheet's line);
+      - 49 rows are failure injections (of which 3 ORDER rows check which verdict wins when two faults coexist).
+    `python3 -I -B tests/target/read_s5.py --selftest`: rc 0, "inject_s5: 61 rows, 61 classified as declared, 0 wrong"
+    (re-run by me). So: "61 prove, tutte con il verdetto giusto: 49 guasti, 6 log buoni che devono passare, 6
+    controlli".
+
+C12 "Dettagli: releases/R0578_USB_Two_Players/docs/gate3/revision5_record.txt"                         TRUE
+    Exists; lists every changed line of the plan and section 13 (generated by difflib; matches `git diff` for the
+    plan, checked).
+
+C13 Option a: "un avvio, circa undici minuti, con il Competition Pro, il mouse e il ricevitore"        TRUE (as the sheet's figure)
+    run_sheet.txt:73-74 "DURATA: circa undici minuti" (rev 4: "circa dieci", git d9192712 run_sheet :73); one boot
+    (:76 "NON C'E' UN SECONDO AVVIO"); devices :42-44. Two caveats: (i) the listed parts sum to 9.5 minutes, not 11
+    (rev 4's parts summed to 8.5 for "dieci": the same ~1.5 min margin, so consistent); (ii) G3-Q promised option
+    c would cost "mezzo minuto" more (domanda_g3q.md:44; risposte.md:10); the sheet now adds ONE minute (d1 0.5 +
+    d2 1 replacing d 0.5). Small, but he was quoted half a minute - say "uno in piu' di prima" (see M1).
+    Also: "Ti mando subito il foglio" requires first removing the sheet's "NON DA ESEGUIRE" line (run_sheet.txt:3)
+    and the plan's stale "BOZZA, NON DA AVVIARE ... L'immagine si costruisce al Gate 3" (sitting_plan.txt:7, carried
+    from rev 4) - housekeeping for the coordinator, not for the question.
+
+C14 Option b: "la revisione torna al PC prima della seduta"                                           TRUE (procedural; consistent with
+    g3q_record.txt:113-115: the sheet stays NOT TO BE RUN until ratified).
+
+C15 Option c: "Nessuna seduta; R0578 resta ferma con l'immagine pronta"                               TRUE (image exists and checks, C7).
+
+-------------------------------------------------------------------------------------------------------------
+B. THE "NOTE PER IL CONTROLLO"
+-------------------------------------------------------------------------------------------------------------
+N1  "q11 chiede due cose insieme ... Un 'no' e' FAIL in tutti e due i casi"                           TRUE
+    spec :427 "no: FAIL STRANDED-BY-ANSWER"; plan :41; injection row s5_injections.txt:47 ("the pad stopped, or a
+    direction stayed pressed: FAIL STRANDED-BY-ANSWER"). Note: the FAIL's name says "stranded" even when the
+    failing half is "the pad stopped moving" - only a name, the verdict (FAIL) is right.
+
+N1b "nella seduta gli chiedo di dire a parole quale parte non va"                                     UNSUPPORTED
+    Not written anywhere: grep of run_sheet.txt and sitting_plan.txt for it finds nothing; the sheet's q11 line
+    (:98) only gives the question and its verdict. If it is the plan, put it in the run sheet beside q11.
+
+N1c "Decisione tecnica mia, non gliela chiedo"                                                        judgment, but see M2
+    The compound q11 is IN the text he ratifies (plan :38, spec :427), and g3q_record.txt:118-120 itself lists it
+    among the "POINTS FOR HIS ATTENTION WITH THE RATIFICATION". No separate question is needed, but one clause in
+    the question is.
+
+N2  "q7 ... e' dedotto dal codice, non visto sulla scheda: il foglio lo dice"                         TRUE
+    run_sheet.txt:100-101; plan :54; spec :392 "[REPO, read at G3-Q, NOT observed on a board ...]". Code basis
+    checked (C4). But the QUESTION does not say it (see M3), and g3q_record.txt:119 lists it as a point for his
+    attention (a "no" is FAIL ANSWER-POINTER-STILL, which stops the release for a corrective look).
+
+-------------------------------------------------------------------------------------------------------------
+C. WHAT A RATIFIER SHOULD KNOW AND THE QUESTION LEAVES OUT
+-------------------------------------------------------------------------------------------------------------
+M1  The time: one minute more than before (dieci -> undici), not the half minute G3-Q quoted.
+M2  d2/q11 also checks that, released, no direction stays held - the reason he chose c. Say it in d2's parenthesis.
+M3  q7's "il puntatore resta fermo" is the code's prediction, seen on the board for the first time by him; if it
+    does not stay still (e.g. it vanishes), that is a FAIL, not a repeat.
+M4  The reader defect: rev 4's 38 test logs had passed because they were written with the same wrong order, so the
+    defect was invisible to them; it was found by reading the code and shown with the real code on the PC
+    (T-ASSIGN transcript, g3q_record.txt:46-62). The new test logs follow the code's order (and one row, NOTE-ORDER,
+    keeps the old order to show the difference). One clause is enough.
+(Optional) New this revision: d1 or d2 missing, or done at the wrong moment (e.g. unplugged in the Workbench and
+    replugged in the game), makes the boot NOT VALID and it is repeated once (run_sheet.txt:79-81). The sheet says
+    it; the question may leave it to the sheet.
+
+Jargon: "revisione 5", "sezione 13 della specifica", "lettore del log", "FAIL", "log buono", "d1/d2" are all words
+he has already seen in G3-Q and earlier questions; acceptable. "casi di guasto" is fine once the count is right.
+
+-------------------------------------------------------------------------------------------------------------
+D. EXACT CORRECTIONS TO THE ITALIAN TEXT
+-------------------------------------------------------------------------------------------------------------
+1. (C5, M2, M3) Replace
+     "prima nel Workbench (d1: il puntatore resta
+     fermo, poi segue di nuovo la mano) e poi nel gioco (d2: il Competition Pro muove e spara senza mouse e dopo)."
+   with
+     "prima nel Workbench (d1: il puntatore resta fermo, poi segue di nuovo la mano; che resti fermo lo dice il
+     codice, sulla scheda lo vedi tu per la prima volta) e poi nel gioco (d2: il Competition Pro muove e spara
+     senza mouse e dopo, e quando lo lasci nessuna direzione resta premuta)."
+
+2. (N1c) Replace
+     "q11 e q12 nuove per il gioco."
+   with
+     "q11 e q12 nuove per il gioco (q11 chiede insieme due cose: muove e spara, e le direzioni rilasciate)."
+
+3. (C7) Replace "Il codice e l'immagine kernel8-r0578-f non cambiano."
+   with "Il codice di Aminds e l'immagine kernel8-r0578-f non cambiano."
+
+4. (C9, M4) Replace
+     "Rifacendo il lettore del log ho trovato e corretto un suo errore: con il piano di prima avrebbe dato FAIL
+     anche su un log buono."
+   with
+     "Rifacendo il lettore del log ho trovato e corretto un mio errore nel lettore di prima: avrebbe dato FAIL
+     anche su un log buono, quando stacchi il joystick (passo e). Le sue prove sul PC non lo vedevano perche'
+     i log di prova avevano lo stesso errore; l'ho visto leggendo il codice e l'ho mostrato sul PC con il codice vero."
+
+5. (C11) Replace
+     "e il lettore riconosce tutti i 61 casi di guasto previsti."
+   with
+     "e il lettore da' il verdetto giusto in tutte le 61 prove sul PC: 49 guasti previsti, 6 log buoni che devono
+     passare, 6 controlli delle domande e del formato."
+
+6. (C13, M1) In option a, replace "circa undici minuti," with "circa undici minuti (uno in piu' di prima),".
+
+7. (N1b, not in the question) Either add to run_sheet.txt beside q11 "se rispondi no, dimmi quale delle due
+   parti non va", or drop "nella seduta gli chiedo di dire a parole quale parte non va" from the notes.

@@ -1,0 +1,173 @@
+R0578 Gate 3 - T-ID (board), T-ELF: tests/host/build_identity_r0578.sh 5af848a1 HEAD (HEAD = 010f5e97), run 2026-12-03 by /home/francesco/aminds-build/r0578-g3run2/run.sh, rc 0, 359 s.
+An earlier run on b71a8b08 (the code commit) FAILED 3 rows: V (usb_ptr.c's four R0578 header-comment lines outside the AM_CORES guard: a finding of the code, fixed in 010f5e97 by guarding the comment) and E HU, E HU2 (the script copied the ELF and the image but not the objects check_usb_worker.sh reads: a test-authoring defect, fixed in 010f5e97). This is the run on the fixed head, verbatim (scratch paths kept: the outputs are under /home/francesco/aminds-build/r0578-g3run2/identity).
+The '[FAIL]' strings below are counts inside PASS rows ('0 [FAIL]'); the script's verdict is its last line.
+
+=== build_identity_r0578.sh: B 5af848a1c36c, R 010f5e97df01; SOURCE_DATE_EPOCH=1795003200; -j3; T=/home/francesco/aminds-build/tmp/r0578-identity/t ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin); cmake: cmake version 3.31.6
+=== B = 5af848a1c36cc4d51e10bb909717610639abea8d extracted into /home/francesco/aminds-build/tmp/r0578-identity/t ===
+  [INFO] B rp: built
+  [INFO] B f77: built
+  [INFO] B H: built
+  [INFO] B W: built
+  [INFO] B K: built
+  [INFO] B core0: built
+  [INFO] B usbprobe: built
+  [INFO] B C: built
+  [INFO] B M: built
+  [INFO] B boot: built
+  [INFO] B xduart: built
+  [INFO] B menuuart: built
+  [INFO] B kbdonly: built
+  [INFO] B ptronly: built
+  [INFO] B HU: built
+  [INFO] B F: built
+  [INFO] B xdoff: built
+  [INFO] B menuoff: built
+  [INFO] B HU2: built
+=== R = 010f5e97df0105cd5b103c2b00acf8f3f2edac8b extracted into /home/francesco/aminds-build/tmp/r0578-identity/t ===
+  [INFO] R rp: built
+  [INFO] R f77: built
+  [INFO] R H: built
+  [INFO] R W: built
+  [INFO] R K: built
+  [INFO] R core0: built
+  [INFO] R usbprobe: built
+  [INFO] R C: built
+  [INFO] R M: built
+  [INFO] R boot: built
+  [INFO] R xduart: built
+  [INFO] R menuuart: built
+  [INFO] R kbdonly: built
+  [INFO] R ptronly: built
+  [INFO] R HU: built
+  [INFO] R F: built
+  [INFO] R pair: built
+  [INFO] R xdoff: built
+  [INFO] R menuoff: built
+  [INFO] R HU2: built
+=== U: the images two players must not change (TP-3.5 (a)-(c), AT-1) ===
+  [PASS] U rp kernel8.img cmp-identical at B and R, 993420 B, sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] U rp aminds_rpi4_boot.elf cmp-identical at B and R, 1139792 B, sha256 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008
+  [PASS] U f77 kernel8.img cmp-identical at B and R, 1132396 B, sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf
+  [PASS] U f77 aminds_rpi4_boot.elf cmp-identical at B and R, 1288216 B, sha256 6e561d1a4d67b36cdf9582d707ed76b3bd31197708e71b5dce1525955a81da5c
+  [PASS] U H kernel8.img cmp-identical at B and R, 997976 B, sha256 8fcb049513db70093f92dde234032ae330d72e30475affce7e3676a323748a80
+  [PASS] U H aminds_rpi4_boot.elf cmp-identical at B and R, 1144744 B, sha256 3ef00305ef825ed51fcc19e557247c93c043cfc9a0c9f2778639ba317350cbf4
+  [PASS] U W kernel8.img cmp-identical at B and R, 964416 B, sha256 e431d131edc9870e068b09f099f289a8462f1fdb64741cf1d920071e0eb41191
+  [PASS] U W aminds_rpi4_boot.elf cmp-identical at B and R, 1109296 B, sha256 e8081eff9d1f398368ae482b5db32d4f4cc83d4005a1f381bc4eca884ea5893f
+  [PASS] U K kernel8.img cmp-identical at B and R, 961036 B, sha256 353789d4182eb22c2d1181d5a67940509dee0a7240288ee09ce7e50b8ce98ddb
+  [PASS] U K aminds_rpi4_boot.elf cmp-identical at B and R, 1105208 B, sha256 35d4edfa115777fb90569727bef1e2bbe1691ee6e132a6505cf43f0aef526408
+  [PASS] U core0 kernel8.img cmp-identical at B and R, 995716 B, sha256 7f43f48517585a4bdc6b81cdc79eaa58b6aa246dc51abd72324653f61adf76b7
+  [PASS] U core0 aminds_rpi4_boot.elf cmp-identical at B and R, 1142392 B, sha256 39aca1a2bf4e83cc3b8cdb2b5478ae31321fd9c6b58279f0bac596305f806c34
+  [PASS] U usbprobe kernel8.img cmp-identical at B and R, 1024608 B, sha256 37180291936d1675cc60f973304073e21c4fa05fafbbb57a80285397f554e199
+  [PASS] U usbprobe aminds_rpi4_boot.elf cmp-identical at B and R, 1172472 B, sha256 49f9209005547fe9c5422fa17cc9f288c014a99851cbc707f360eb91fc157411
+  [PASS] U C kernel8.img cmp-identical at B and R, 978032 B, sha256 9b643a79241f1c5783ace074c417c644c461fbf6f0f3d1e71ac007dc5c1652d2
+  [PASS] U C aminds_rpi4_boot.elf cmp-identical at B and R, 1123024 B, sha256 9e218edbb4474508b9c582f06170b9bccd0474643bc1d4e505227b6b9bf3441a
+  [PASS] U M kernel8.img cmp-identical at B and R, 991364 B, sha256 b5ac7df407f54a5c0dfe050968606d27d19ecf21081f04f95c9f5e897de3a22c
+  [PASS] U M aminds_rpi4_boot.elf cmp-identical at B and R, 1137536 B, sha256 31c21bffd002afda9411d90a6a0a7e90a5a180755d59d8f9caf42890e99c9113
+  [PASS] U boot kernel8.img cmp-identical at B and R, 641620 B, sha256 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+  [PASS] U boot aminds_rpi4_boot.elf cmp-identical at B and R, 781360 B, sha256 f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+  [PASS] U xduart kernel8.img cmp-identical at B and R, 957692 B, sha256 8d19a0c03dc1f431d4b631e0fe488074866efc86c45b25f2463b511a38ea7351
+  [PASS] U xduart aminds_rpi4_boot.elf cmp-identical at B and R, 1102648 B, sha256 1939d7e625af1bce88db1408322fe9b3d5e3641fa75d8919c2398e5921b871c6
+  [PASS] U menuuart kernel8.img cmp-identical at B and R, 971380 B, sha256 983d640ea2237af74c081299c3e195946559a944d4e6be6bfa3f4a2e169021be
+  [PASS] U menuuart aminds_rpi4_boot.elf cmp-identical at B and R, 1116504 B, sha256 c5498f1500ab2ad50eae3a2abbb5a7d47c2d8aadd20d46ecc7a2fbe6ef3e7061
+  [PASS] U kbdonly kernel8.img cmp-identical at B and R, 1096972 B, sha256 fc6587b54197bde5d9d0e0815eafb9c67c561d31069755658cf5bd8a470bceef
+  [PASS] U kbdonly aminds_rpi4_boot.elf cmp-identical at B and R, 1251464 B, sha256 fcb6374047508177ad9a720d201ec65210b499dbf1fe4dba4738ffdac9c80bba
+  [PASS] U ptronly kernel8.img cmp-identical at B and R, 1115692 B, sha256 5b57df8d1e3060a50834f3aa5e814a5ea928c6623cb215802c8f97ef61c25f99
+  [PASS] U ptronly aminds_rpi4_boot.elf cmp-identical at B and R, 1271064 B, sha256 a910d24299f6c2785fca53764c1b703a8e8645f34a22d18c9f696f2f382f2432
+  [PASS] U HU kernel8.img cmp-identical at B and R, 1139016 B, sha256 fb4c7afd7b2a142631fe1c6abfe9324a5a72769cc78ec92100538902e4bccb6d
+  [PASS] U HU aminds_rpi4_boot.elf cmp-identical at B and R, 1295224 B, sha256 b9fbb99ae8f954eab127c797717e9f2e3616fddd2625283633ba6300e5f299c2
+  [PASS] U rp: R's build has kernel8-r0575-shipped.img's sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817
+  [PASS] U rp: cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+  [PASS] U f77: R's build has kernel8-r0577-shipped.img's sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf
+  [PASS] U f77: cmp-identical to /home/francesco/aminds-target-images/kernel8-r0577-shipped/kernel8-r0577-shipped.img (read only)
+=== X: the images that DO change, exactly (TP-3.5) ===
+  [PASS] X F: R's default differs from B's default: sizes 1132396 -> 1150908
+  [PASS] X F: R's default == R's default with the four USB options and AMINDS_USB_PAD2 typed ON (kernel8.img and ELF): the pair
+  [PASS] X F: R's default carries 'R0578 usb pad2: ON' and ' usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on '
+  [PASS] X F: B's default carries no pad2 witness
+  [PASS] X xdoff: R's image carries the second player (witness and token; B's: none) and differs from B's - TP-3.5
+  [PASS] X menuoff: R's image carries the second player (witness and token; B's: none) and differs from B's - TP-3.5
+  [PASS] X HU2: R's image carries the second player (witness and token; B's: none) and differs from B's - TP-3.5
+=== S: the release's symbols (M23) ===
+  [PASS] S R rp: none of the ELF's 1581 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R f77: none of the ELF's 1791 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R H: none of the ELF's 1593 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R W: none of the ELF's 1562 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R K: none of the ELF's 1544 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R core0: none of the ELF's 1589 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R usbprobe: none of the ELF's 1616 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R C: none of the ELF's 1551 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R M: none of the ELF's 1577 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R boot: none of the ELF's 1447 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R xduart: none of the ELF's 1554 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R menuuart: none of the ELF's 1561 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R kbdonly: none of the ELF's 1767 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R ptronly: none of the ELF's 1784 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+  [PASS] S R HU: none of the ELF's 1803 symbols is usbh_pad_publish/usbh_pad_order, no 'usb-pad2' string
+=== V: the frozen view ===
+  files that differ between B and R under src/ include/ tools/ firmware/: ['include/aminds/am_input_port.h', 'include/aminds/am_packet.h', 'include/aminds/am_pointing_model.h', 'src/hal/am_input_bridge.c', 'src/hal/am_input_port.c', 'src/hal/rpi4/CMakeLists.txt', 'src/hal/rpi4/am_disk_menu.c', 'src/hal/rpi4/am_disk_menu.h', 'src/hal/rpi4/usb_boot.c', 'src/hal/rpi4/usb_cells.h', 'src/hal/rpi4/usb_host.h', 'src/hal/rpi4/usb_ptr.c', 'src/machine/am_pointing_model.c']
+  SKIP  include/aminds/am_input_port.h: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  include/aminds/am_packet.h: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  include/aminds/am_pointing_model.h: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/am_input_bridge.c: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/am_input_port.c: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/rpi4/am_disk_menu.c: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/rpi4/am_disk_menu.h: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/rpi4/usb_boot.c: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/rpi4/usb_cells.h: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/rpi4/usb_host.h: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/hal/rpi4/usb_ptr.c: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  SKIP  src/machine/am_pointing_model.c: no R0578 layer (every R0578 line is under AM_CORES_USB_PAD2, resolved OFF: TP-3.8 (a))
+  OK    src/hal/rpi4/CMakeLists.txt: R's frozen view == B's, byte for byte
+  OK    src/hal/rpi4/am_disk_menu.c: the frozen view (AM_CORES_USB_PAD2 resolved OFF, no layer) of R == B's
+  OK    src/hal/rpi4/am_disk_menu.h: the frozen view (AM_CORES_USB_PAD2 resolved OFF, no layer) of R == B's
+  OK    src/hal/rpi4/usb_boot.c: the frozen view (AM_CORES_USB_PAD2 resolved OFF, no layer) of R == B's
+  OK    src/hal/rpi4/usb_cells.h: the frozen view (AM_CORES_USB_PAD2 resolved OFF, no layer) of R == B's
+  OK    src/hal/rpi4/usb_host.h: the frozen view (AM_CORES_USB_PAD2 resolved OFF, no layer) of R == B's
+  OK    src/hal/rpi4/usb_ptr.c: the frozen view (AM_CORES_USB_PAD2 resolved OFF, no layer) of R == B's
+  files read through the frozen view: 7, failures: 0
+  [PASS] V the frozen view of the board CMakeLists is B's at R (R0578_DECLARED, the twenty-first layer); the board C files' frozen views are B's; no file outside section 2 differs
+=== E: T-ELF (check_hu_elf.sh, not edited, on R's HU and HU2 with --pair R's F) ===
+  [PASS] E HU: check_hu_elf.sh E1-E8 and P1-P7 on R's HU and R's F: 15 [PASS], 0 [FAIL]
+  [PASS] E HU2: check_hu_elf.sh E1-E8 and P1-P7 on R's HU2 and R's F: 15 [PASS], 0 [FAIL]
+  [INFO] B rp banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B f77 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B H banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B W banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk-menu=on disk=Wb13_1.adf
+  [INFO] B K banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-k=on disk-menu=on disk=Wb13_1.adf
+  [INFO] B core0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B usbprobe banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B C banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B M banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B boot banner: layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf
+  [INFO] B xduart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] B menuuart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B kbdonly banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B ptronly banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B HU banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [INFO] B F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B xdoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf
+  [INFO] B menuoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] B HU2 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [INFO] R rp banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R f77 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R H banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R W banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk-menu=on disk=Wb13_1.adf
+  [INFO] R K banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-k=on disk-menu=on disk=Wb13_1.adf
+  [INFO] R core0 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on core0-probe=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R usbprobe banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R C banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R M banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R boot banner: layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf
+  [INFO] R xduart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on disk=Wb13_1.adf
+  [INFO] R menuuart banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R kbdonly banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R ptronly banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R HU banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [INFO] R F banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R xdoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on disk=Wb13_1.adf
+  [INFO] R menuoff banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [INFO] R HU2 banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_Shell_R0573.adf
+  [INFO] R pair banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+T-ID (board) and T-ELF: PASS (59 [PASS], 0 [FAIL])
+rc=0

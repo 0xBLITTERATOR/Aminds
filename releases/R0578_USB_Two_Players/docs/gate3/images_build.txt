@@ -1,0 +1,30 @@
+R0578 Gate 3 - T-DELIVER and T-ID (a)/(b): tests/target/build_images_r0578.sh 010f5e97 /home/francesco/aminds-build/r0578-images, run 2026-12-03 (TMPDIR=/home/francesco/aminds-build/tmp nice -n 19), rc 0.
+The script's whole output, verbatim:
+
+=== build_images_r0578.sh from 010f5e97df0105cd5b103c2b00acf8f3f2edac8b; SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] r0578-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898, 1150908 B; ELF 3e5f9b9ac0f1f03be78400bc92aeb168f63f63360b547a9de67bbd0b026f892d)
+  [INFO] r0578-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0578-f: the shipped configuration with player 2 - the five USB witnesses, the drives, the flip core with the cut, the cores, the menu; banner '... usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf'; no board-hash
+  [PASS] r0578-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  r0578-f: 1150908 bytes; SHA256SUMS: 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898  kernel8-r0578-f.img;78ea01ea624219c32688a4e3c3b3b89d00a6f1d09a5d515370d0aa0c3eddb184  config.txt;
+  [PASS] r0577-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf, 1132396 B; ELF 6e561d1a4d67b36cdf9582d707ed76b3bd31197708e71b5dce1525955a81da5c)
+  [INFO] r0577-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0577-f: no pad2 configure witness, no usb-pad2 banner token
+  [PASS] r0577-f: sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf = kernel8-r0577-shipped.img's
+  [PASS] r0577-f is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0577-shipped/kernel8-r0577-shipped.img (read only)
+  [PASS] r0577-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0575-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817, 993420 B; ELF 918ca28040d410366681f4d031005dbb80603f6cd3b58a13c5d358cb2cad6008)
+  [INFO] r0575-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0575-f: no USB configure witness, no usb- banner token
+  [PASS] r0575-f: sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 = kernel8-r0575-shipped.img's
+  [PASS] r0575-f is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (read only)
+  [PASS] r0575-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0578-images; nothing written to the delivery directory)
+rc=0
+
+DELIVERY (2026-12-03, by the Gate 3 session at the coordinator's instruction): /home/francesco/aminds-build/r0578-images/deliver/kernel8-r0578-f/ copied (cp -p) to /home/francesco/aminds-target-images/kernel8-r0578-f/;
+sha256sum -c SHA256SUMS inside it: both OK. config.txt = src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0578-f.img) and a first Italian comment line (diff: exactly those two hunks).
+The top-level /home/francesco/aminds-target-images/SHA256SUMS regenerated: relative paths, every file but fw-2026-10-06/ and every SHA256SUMS, LC_ALL=C sorted; checked before (all OK) and after (all OK);
+28 lines (26 before + the two of kernel8-r0578-f/); its own sha256 a25021bcfb8d630582d1247aa045f7d347552d96837c20b9771ce40d940f817a. One slip recorded: the first regeneration wrote its temporary file inside the directory, so the list
+named it and the check failed (SHA256SUMS.new: FAILED open); regenerated at once with the temporary file in the scratch directory, then checked: all OK. No other file of the directory was touched.
+No later commit of the branch touches src/, include/, tools/ or firmware/ (the image's inputs): checked at the branch head by git diff --stat 010f5e97 HEAD -- src include tools firmware (empty).

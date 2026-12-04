@@ -1,0 +1,74 @@
+R0578 Gate 3 - mutate_r0578.sh RE-RUN on the head 010f5e97 (after the usb_ptr.c comment guard and the build_identity fix; the clone's tracked files = the clean working tree), 2026-12-03, by /home/francesco/aminds-build/r0578-g3run2/run.sh
+Run 1 (mutants_run1.txt) was on b71a8b08; 010f5e97 differs in src/ by usb_ptr.c's comment lines only. Every mutant again KILLED by its named test; M0 passes every named test.
+
+=== R0578 mutate_r0578.sh: the scratch clone <scratch> of /home/francesco/aminds-build/r0578-gate0-wt (010f5e97 + the working tree) ===
+M0    T-MODEL                                PASS
+M0    T-HASH (a)                             PASS
+M0    T-HASH (b)                             PASS
+M0    T-PORT                                 PASS
+M0    T-WIREBITS                             PASS
+M0    T-MENU                                 PASS
+M0    T-ASSIGN                               PASS
+M0    T-E2E                                  PASS
+M0    T-ID (b)                               PASS
+M0    T-FW                                   PASS
+M0    T-ID (e)                               PASS
+M0    T-FROZEN (check_usbh_structure (a))    PASS
+M0    T-FROZEN (check_smp_barrier B12)       PASS
+M1    KILLED   player 2 presented on sw_port - by T-MODEL: [FAIL] model: port 0 owned by player 2, port 1 by player 1, bit 0: port 0 reads 0x00, want 0x08
+M2    KILLED   the mouse's attach edge does not release player 2 - by T-MODEL: [FAIL] model: the mouse's attach edge while OWNED: p2 1 sw2 0 present 1
+M3    KILLED   a player-2 detach does not clear sw2 - by T-MODEL: [FAIL] model: 0x0A: p2 2 (want RELEASE) sw2 1
+M4    KILLED   the hash fold unconditional - by T-HASH (a): [FAIL] default: stream 0: hash 0ba628fd4c679648 fields 24 gaps 6 refused 0
+M5a   KILLED   the hash omits sw2 - by T-HASH (b): [FAIL] hashdiff: hash of state 1 == state 2 (4536ccf09ebed245)
+M5b   KILLED   the hash omits p2 - by T-HASH (b): [FAIL] hashdiff: hash of state 1 == state 4 (4536cbf09ebed092)
+M6    KILLED   dev_class maps class 2 to 1 - by T-PORT: [FAIL] port: dev_class(0x0a) = 1, want 2
+M7    KILLED   the gap clear omits SW2 - by T-WIREBITS: [FAIL] wirebits: a SEQ gap emits BTN 0, SW 0, SW 0x40 in that order, then the frame (M7): BTN00 SW00 SW02
+M8a   KILLED   the menu does not replay sw2_wire at close - by T-MENU: [FAIL] menu: the close replays SW then SW 0x40|sw2_wire: SW09  (M8)
+M8b   KILLED   the menu does not clear sw2_wire at a class-2 detach - by T-MENU: [FAIL] menu: closed, 0x0A: sw2_wire 18 sw_wire 0x05 btn_wire 1 (want 0, 05, 1: M34)
+M9    KILLED   the order by worker slot instead of mount order - by T-ASSIGN: [FAIL] row14: I-DIRTY at the exit of mount(1, 0): sent 00/T1 08, p2_on 1/A2 1, p2_sent 08/T2 00, pd_dirty 0
+M10   KILLED   the receiver's interface takes a slot - by T-ASSIGN: [FAIL] row13: row 13: notjoy 0 (2) px_mount 4 (2)
+M11   KILLED   a third pad with no mouse summed into player 1 - by T-ASSIGN: [FAIL] row4: I-DIRTY at the exit of report(3, 0): sent 04/T1 00, p2_on 1/A2 1, p2_sent 00/T2 00, pd_dirty 0
+M12   KILLED   player-2 frames sent while the mouse is mounted - by T-ASSIGN: [FAIL] row9: I-DIRTY at the exit of mount(3, 0): sent 09/T1 09, p2_on 2/A2 0, p2_sent ff/T2 00, pd_dirty 0
+M13   KILLED   with the mouse mounted T1 = W(D0) instead of ALL - by T-ASSIGN: [FAIL] row9: I-DIRTY at the exit of mount(3, 0): sent 01/T1 09, p2_on 0/A2 0, p2_sent 00/T2 00, pd_dirty 0
+M14a  KILLED   CASE X: SW1 before the 0x0A - by T-ASSIGN: [FAIL] row5: frames
+M14b  KILLED   CASE Y: SW1 before SW2 - by T-ASSIGN: [FAIL] row6: frames
+M15   KILLED   the RELEASE field skipped - by T-MODEL: [FAIL] model: held 0x01: after the release field port 0 reads 0x01 (want neutral), p2 0 (want NONE)
+M17   KILLED   ord not cleared at slot free - by T-ASSIGN: [FAIL] row5: frames
+M18   KILLED   player 2's button 2 on the pin index of port 1 - by T-MODEL: [FAIL] model: port 1 owned by player 1, port 0 by player 2, bit 2: port 1 reads 0x24, want 0x04
+M19   KILLED   player 2's fire on PA7 - by T-MODEL: [FAIL] model: port 1 owned by player 1, port 0 by player 2, bit 1: port 1 reads 0x12, want 0x02
+M20   KILLED   DEAD omits the 0x0A - by T-ASSIGN: [FAIL] row16: row 16: frames at DEAD D03 D0B W01 W48 D02
+M21   KILLED   a deferred reassignment dropped instead of kept dirty - by T-ASSIGN: [FAIL] row17: I-DIRTY at the exit of unmount(1, 0): sent 01/T1 08, p2_on 1/A2 0, p2_sent 08/T2 00, pd_dirty 0
+M22   KILLED   CASE Y inverted: a device's word on both ports in a prefix (the real 16-byte drain) - by T-E2E: [FAIL] row6: row 6, CASE Y: device D1's word 0x24 on BOTH ports (port 0 0x24, port 1 0x24): 9.1's claim (M22, M14)
+M23   KILLED   the macro used outside its option (the PAD2-OFF image gains it) - by T-ID (b): r0577-f with PAD2 OFF: 47d3c0c019138059 (want 9fb6c8220b4bba52)
+M24   KILLED   am_packet.h gains code - by T-FW: [FAIL] FW-2 aminds_kbd.bin differs or is missing (M24: am_packet.h emits code)
+M25   KILLED   the other pads' words cleared on a pad's report - by T-ASSIGN: [FAIL] row3: frames
+M26   KILLED   usbh_ptr_tick's early return loosened (the mouse's stat block runs with no mouse) - by T-ASSIGN: [FAIL] row1: frames
+M27   KILLED   the mouse-attach release unkeyed (a repeat releases) - by T-MODEL: [FAIL] model: a 0x01 REPEAT while OWNED: p2 2 (want OWNED: the rule is keyed on the edge, M27)
+M28   KILLED   the last pad's unmount leaves p2_on set and unflagged - by T-ASSIGN: [FAIL] row22: I-DIRTY at the exit of unmount(2, 0): sent 00/T1 00, p2_on 1/A2 0, p2_sent 08/T2 00, pd_dirty 0
+M29   KILLED   the last pad's unmount clears pd_dirty and p2_on without the 0x0A - by T-ASSIGN: [FAIL] row22: frames
+M30   KILLED   the model: 0x0A clears sw and sw_present - by T-MODEL: [FAIL] model: state 1, DEV 0x0a: sw 00/2d sw2 00/00 p2 0/0 btn 0/0 ptr 0/0 swp 0/1 (got/want)
+M31   KILLED   the model: 0x0B sets sw_present - by T-MODEL: [FAIL] model: state 0, DEV 0x0b: sw 00/00 sw2 00/00 p2 1/1 btn 0/0 ptr 0/0 swp 1/0 (got/want)
+M32   KILLED   the model: 0x02 changes sw2 and p2 - by T-MODEL: [FAIL] model: state 2, DEV 0x02: sw 00/00 sw2 00/13 p2 2/1 btn 0/0 ptr 0/0 swp 0/0 (got/want)
+M33   KILLED   the menu: a bit-6 SW writes sw_wire - by T-MENU: [FAIL] menu: sw_wire 0x52 sw2_wire 0x12 (want 05, 12: M33)
+M34   KILLED   the menu: 0x0A clears sw_wire - by T-MENU: [FAIL] menu: closed, 0x0A: sw2_wire 0 sw_wire 0x00 btn_wire 1 (want 0, 05, 1: M34)
+M35   KILLED   the menu: 0x02 clears sw2_wire - by T-MENU: [FAIL] menu: 0x02 leaves sw2_wire (0x00) and clears sw_wire (M35)
+M36   KILLED   a pointing DEV_STATUS with bit 3 indexed as class 2 - by T-PORT: [FAIL] port: dev_class(0x08) = 2, want 0
+M37   KILLED   the recovery scans the classes 0, 1, 2 - by T-PORT: [FAIL] port: the recovery (records): BTN00 SW00 SW40 D01 D03 D0B  (want BTN00 SW00 SW40 D0B D03 D01: the RESET is not recorded without a keyboard)
+M38   KILLED   the reconcile's room test ignores staged - by T-ASSIGN: [FAIL] row22b_7: frames
+M39   KILLED   the neutral word presented AFTER expand_motion - by T-MODEL: [FAIL] model: held 0x08, attach + DX 5 in one drain: JOY0 X count 4, want 5 (the neutral phase + 5: no spurious count; M39)
+M40   KILLED   expand_motion runs on ptr_port while OWNED - by T-MODEL: [FAIL] model: held 0x08: DX while OWNED: count 7 (was 255), pend 0/0 (want held 7/3; M40)
+M41   KILLED   an attach that clears sw2 while OWNED - by T-MODEL: [FAIL] model: a 0x0B while OWNED: p2 1 sw2 0x00 (want OWNED, 0x39 kept: M41)
+M43   KILLED   PT_MOUNT advanced by the group's frame count - by T-ASSIGN: [FAIL] row9: IP1: kb_wr 1825 != 5 * 367 (the frame counters, R0578's three included, and 0 filler frames)
+M44   KILLED   an unguarded edit that changes the macro-off preprocessed text - by T-ID (e): [FAIL] (i) host src/hal/am_input_bridge.c: the preprocessing with AM_CORES_USB_PAD2 undefined differs from 5af848a1's (M44)
+M45a  KILLED   R0578_DECLARED's pin stale (the CMakeLists edited, not re-cut) - by T-FROZEN (check_usbh_structure (a)): [FAIL] (a): BAD src/hal/rpi4/CMakeLists.txt: R0578's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0577's declared patch is missing, differs from its pin or d
+M45b  KILLED   R0541_CCO_PIN stale after an edit of check_component_observation.sh - by T-FROZEN (check_smp_barrier B12): [FAIL] B12: tests/check_component_observation.sh is not R0541's pinned text (sha256 620feba3f3100ee5...)
+M46   KILLED   the first pad's mount resets p2_on and p2_sent - by T-ASSIGN: [FAIL] row22b_10: frames
+M47   KILLED   the mouse's mount leaves p2_on = 1 (no UNKNOWN mark) - by T-ASSIGN: [FAIL] row17b_row18: I-MOUSE at the exit of mount(3, 0): a mouse is mounted and p2_on is 1
+M48a  KILLED   UNKNOWN treated as 1 for A2 = 1 (no 0x0B) - by T-ASSIGN: [FAIL] row25a: I-DIRTY at the exit of unmount(3, 0): sent 01/T1 01, p2_on 2/A2 1, p2_sent ff/T2 08, pd_dirty 0
+M48b  KILLED   after UNKNOWN, SW2 not forced (a zero word not resent) - by T-ASSIGN: [FAIL] row25a_zero: I-DIRTY at the exit of unmount(3, 0): sent 01/T1 01, p2_on 1/A2 1, p2_sent ff/T2 00, pd_dirty 0
+M49a  KILLED   UNKNOWN read as 0 for A2 = 0 (the 0x0A not resent) - by T-ASSIGN: [FAIL] row17b_row18: I-DIRTY at the exit of hold_poll/flush(0, 0): sent 09/T1 09, p2_on 2/A2 0, p2_sent ff/T2 00, pd_dirty 0
+M49b  KILLED   CASE Y selected by truthiness (UNKNOWN taken as 1) - by T-ASSIGN: [FAIL] row25a: I-DIRTY at the exit of unmount(3, 0): sent 01/T1 01, p2_on 2/A2 1, p2_sent 08/T2 08, pd_dirty 0
+M50a  KILLED   a re-deferring flush counts px_flush - by T-ASSIGN: [FAIL] row17: IPX5 at the exit of hold_poll/flush: px_flush 2 > px_defer 1
+M50b  KILLED   a deferral counts px_defer again while the flag is set - by T-ASSIGN: [FAIL] row17: row 17: defer 5262 flush 1 (1 1)
+mutate_r0578: PASS (55 of 55 killed; M16 withdrawn at rev 2, M42 never assigned)
+rc=0

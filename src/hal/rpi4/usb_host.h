@@ -486,9 +486,23 @@ typedef struct {                        /* R0574 (MJ-4.8): the pointing glue's s
         am_pad_map_t map;               /* the pad's map: from the walk of its projection (a generic pad) or the template P.map (the named device) */
         uint8_t      sw;                /* the pad's last decoded switch word */
         uint8_t      used;
+#ifdef AM_CORES_USB_PAD2
+        uint8_t      dev;               /* R0578 (TP-7.2, TP-7.10): the worker slot ws of the pad's DEVICE (a player is a device), set at the mount */
+        uint8_t      rsv[1];
+        uint32_t     ord;               /* R0578: the order of the pipe's MOUNT (pd_ord's value then), 0 = not mounted (not ranked); cleared at the slot's free */
+#else
         uint8_t      rsv[2];
+#endif
     } ps[AM_HID_MOUNT_SLOTS];           /* 8 slots: the pad tracker's own bound (am_hid_mount.h:32) */
     uint8_t         pd_comb, pd_sent, pd_dirty, pd_rsv;   /* the OR of the slots' words; the last word published; a word waits for room (OP-7.5) */
+#ifdef AM_CORES_USB_PAD2
+    /* R0578 (ADR-0090 A7.3, ADR-0093 A3; specs/usb_two_players.txt TP-7.2, TP-7.5, TP-7.10, TP-7.12): the assignment's state. pd_comb is player 1's target T1.
+     * p2_on: what core 3 has sent of player 2's presence: 0, 1 or P2ON_UNKNOWN; p2_sent: player 2's last word sent, or P2SENT_UNKNOWN.
+     * pl_m, pl_on, pl_d0, pl_d1: the tuple of the last USBH_NOTE_PLAYERS written (M, p2_on, D0's device + 1, D1's device + 1; 0 = none). Zeroed by init and DEAD. */
+    uint32_t        pd_ord;             /* the mount counter (never 0 after a wrap) */
+    uint8_t         p2_on, p2_sent;
+    uint8_t         pl_m, pl_on, pl_d0, pl_d1;
+#endif
     uint32_t        px[USB_PX_N];       /* the counters; copied into stat.px at each publication (OP-11.2) */
     uint8_t         src[AM_HID_SEL_DESC_MAX];             /* the descriptor copied from the control buffer (OP-6.2 (2), N-1: kept) */
     union {
@@ -497,6 +511,10 @@ typedef struct {                        /* R0574 (MJ-4.8): the pointing glue's s
     } pj;
 #endif
 } usbh_ptr_t;
+#ifdef AM_CORES_USB_PAD2
+#define P2ON_UNKNOWN   2u               /* R0578 (TP-7.5, TP-7.10, R3-8): p2_on's third value - core 3 does not know what the model holds; a #define, never a static object (K4) */
+#define P2SENT_UNKNOWN 0xFFu            /* R0578: p2_sent beside P2ON_UNKNOWN - a word no six-bit target equals, so the next reconcile resends player 2's word */
+#endif
 typedef struct { uint32_t published; uint32_t dropped; } usbh_pub_t;   /* MJ-8.3 (1): returned in x0 and x1 under AAPCS64 */
 #ifdef AM_CORES_USB_PAD
 typedef struct {                        /* R0576 (SPEC OP-6.2 (6), C-6): what usbh_ptr_pad_walk found, for usb_enum.c's PADCLS record (OP-11.1's table) */

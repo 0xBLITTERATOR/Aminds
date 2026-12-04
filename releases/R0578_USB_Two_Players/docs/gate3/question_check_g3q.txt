@@ -1,0 +1,162 @@
+R0578 - Gate 3: independent check of the question G3-Q (docs/gate3/domanda_g3q.txt, the draft before the check)
+==========================================================================================================
+Checker: a fresh agent that did not write the question (his rule of 2026-11-25). Read only; nothing run on hardware; no ROM/ADF bytes read.
+Worktree /home/francesco/aminds-build/r0578-gate0-wt, branch r0578-gate0, HEAD 1ec3e574. `git diff --stat 010f5e97 HEAD -- src include tools firmware`: empty.
+Paths below are relative to releases/R0578_USB_Two_Players/ unless absolute.
+
+RESULT: 17 claims checked. TRUE 14, FALSE 2, UNSUPPORTED 1. Plus: two wording precisions, one understated cost, one missing option, jargon.
+
+---------------------------------------------------------------------------------------------------------------------------------------
+THE CLAIMS
+---------------------------------------------------------------------------------------------------------------------------------------
+C1  "Il PC ha finito il Gate 3"                                                    TRUE
+    docs/gate3_record.txt:145-146 (section 12: Gate 4 is next, after G3-Q); commit 1ec3e574 "R0578 Gate 3 DONE on the host (not frozen)".
+
+C2  "la verifica completa e' passata (36.294 PASS, 0 FAIL)"                          FALSE (minor: off by one on PASS; 0 FAIL and the exit are TRUE)
+    /home/francesco/aminds-build/r0578-verify-2.log (sha256 7b6db8dd...d4ac, = gate3_record.txt:132), counted with grep -a:
+      lines containing "[PASS]"                      36,294   <- the record's figure (gate3_record.txt:134 "36,294 lines with [PASS]")
+      lines that ARE a PASS result (^\s*[PASS])      36,293
+      lines starting at column 0 with "[PASS]"           699   (the other 35,594 are indented by two spaces: same results, a print style)
+      occurrences of "[PASS]"                        36,301   (7 lines quote a sub-check's "[PASS]" inside a [PASS] line, e.g. 'R0539's checker: the same verdict on both ... '[PASS] grammar...'')
+      The one line counted but not a result: log line 44367, an explanation: '(R0462's harness prints a "[PASS] seed_rotation" line on every call: thousands here, swallowed in each shard ...)'.
+      So the PASS results are 36,293.
+      lines starting with "[FAIL]" (with or without indentation)   0      <- TRUE
+      lines containing "[FAIL]"                       101   (occurrences 102): 99 are [KILLED] mutant lines (by design, as the record says), 1 an "[info] broken scan" line
+                                                            (log line 49409), 1 a [PASS] line quoting a checker's expected FAIL verdict (log line 53435). The record (:134) explains
+                                                            only the 99 KILLED lines; the other two are also by design (descriptions, not failures).
+      VERIFY_EXIT=0 present.                                                                                                                   TRUE
+    Fix: "36.293 PASS" (or "piu' di 36.000 controlli passati"), "0 FAIL".
+
+C3  "l'immagine con l'opzione dei due giocatori spenta e' identica byte per byte a kernel8-r0577-shipped"   TRUE
+    docs/gate3/identity_record.txt:51, 81-82 (row f77: R's build with -DAMINDS_USB_PAD2=OFF, tests/host/build_identity_r0578.sh:10, 81; sha256 9fb6c822...
+    and cmp-identical to /home/francesco/aminds-target-images/kernel8-r0577-shipped/kernel8-r0577-shipped.img); verdict line "59 [PASS], 0 [FAIL]", rc=0.
+    (Nuance, not an error: that build also carries the image name r0577-f, so the banner is the old one; the option off alone is what differs from the default.)
+
+C4  "l'immagine della seduta kernel8-r0578-f e' pronta"                             TRUE
+    /home/francesco/aminds-target-images/kernel8-r0578-f/: kernel8-r0578-f.img sha256 3c5fccc2...e898, config.txt 78ea01ea...b184, both = SHA256SUMS and = run_sheet.txt:24-25.
+
+C5  "c'e' un errore nel piano che hai ratificato"                                    TRUE, and it is wider than the plan
+    docs/gate1/sitting_plan.txt:19-20 (step d: "il puntatore sparisce ... RICOLLEGA il mouse: il puntatore torna"), :28 (q7, q8). The same expectation is in the ratified
+    spec: specs/usb_two_players.txt:391 (13.1 d, "the pointer is gone (as today)") and :399 (13.3, PASS needs "the pointer is gone" and "the pointer returns").
+    Note: "(as today)" in 13.1 is itself unsupported: no earlier sitting record found asks whether the pointer disappears (R0574's step f asked only about a held
+    button: releases/R0574_USB_Mouse_Joystick/docs/gate1/sitting_plan.md:33, 38; R0577 docs/gate0/domande.md:25).
+
+C6  "Il passo d stacca il mouse DURANTE IL GIOCO (dopo il passo c, XENON.ADF)"      TRUE
+    sitting_plan.txt:18-19 (d follows c, the joystick title); run_sheet.txt:57-61 (c: XENON.ADF, then d), :62 ("nel gioco" at step e, still the same title).
+
+C7  q7 and q8 quoted                                                                TRUE (verbatim)
+    sitting_plan.txt:28; run_sheet.txt:93-94; tests/target/read_s5.py:12, 77.
+
+C8  "Nel gioco il puntatore del Workbench non c'e': il gioco disegna il suo schermo"   UNSUPPORTED (an inference stated as a fact)
+    Nothing in the repository observes XENON's screen. The record and the run sheet say only "may not be on screen at all": gate3_record.txt:111 ("may not be on
+    screen at all"), run_sheet.txt:98 ("puo' non vedersi affatto"). What is grounded: the title is booted with Ctrl-Amiga-Amiga from XENON.ADF (run_sheet.txt:57),
+    so the Workbench is not running; whether the title shows any pointer sprite is not known from a source here. The sentence overclaims; soften it (correction 2).
+
+C9  "anche nel Workbench un mouse staccato non fa sparire il puntatore"            TRUE (by reading the code; NOT observed on the board)
+    The detach path, in order:
+      src/hal/rpi4/usb_ptr.c:682-687  usbh_ptr_unmount_one: am_mouse_report_init (buttons and residuals forgotten), slot dropped, DEV_STATUS 0x00 (DETACHED) sent.
+      src/hal/rpi4/usb_ptr.c:720-723  with PAD2: usbh_pad_publish(PAD_NO_OWN, 1): with ONE pad, T1 = W(D0) with or without the mouse (:204-212), no player 2 (n = 1),
+                                      so nothing more is sent; only the NOTE players record (m = 0) is logged (:289-296). PC test of exactly this: tests/host/test_tp_assign.c:834-843
+                                      (note_m: frames "D03 W01 D01 D00 D01", notes m=1,0,1..., no px_p2*).
+      src/hal/am_input_bridge.c:148-157  DEV_STATUS goes to the pointing model as AM_PTR_EV_DEV_STATUS; it touches nothing else.
+      src/machine/am_pointing_model.c:381-387  the detach: ptr_present = 0, btn = 0, pend[0] = pend[1] = 0. NOTHING ELSE.
+      src/machine/am_pointing_model.c:405-430 + :77-147  each field: port 0 not owned (no player 2), expand_motion with no pending motion re-presents the phase JOY0DAT
+                                      already holds ("the decoded delta is 0, so no count is injected", :117-128): the counters stay where they are.
+      src/hal/rpi4/am_disk_menu.c:291-308  the F12 menu, on a detach, only zeroes its own copy of the button word (the menu is closed at step d anyway).
+      Sprites: no file under src/hal touches a sprite register (grep: only comments in src/hal/rpi4/main.c and mmu.h); sprites are drawn only by the emulated
+      chipset (src/machine/am_denise.c etc.) from the guest's own data. So nothing Aminds does on a detach hides or moves the pointer.
+    Grounding in the Hardware Reference Manual, as far as it goes: JOY0DAT holds the mouse's counters (Y high byte, X low; am_pointing_model.c:28-29, 21-25 quoting
+    node0038); the pointer is a sprite drawn by DMA from the OS's data. That the Workbench then shows a still pointer is an inference from those two facts (the OS
+    moves the sprite only from counter changes), sound but not observed.
+
+C10 "Aminds smette solo di muovere i contatori del mouse, e il puntatore resta fermo dov'era"   TRUE in substance; "solo" is inexact
+    It also releases the mouse's buttons (btn = 0) and drops motion received but not yet applied (pend = 0): am_pointing_model.c:384-388, usb_ptr.c:684.
+    Neither is visible unless a button was held. The gate3 record (:112) deliberately did NOT assert what Aminds draws after the detach ("not observed on the board
+    and is not asserted here"); the question now asserts it. The code supports it, so it may be asserted, but say it comes from the code, not from the board (correction 3).
+
+C11 "a q7 e q8 risponderesti 'no' anche con il codice giusto, e il lettore lo conterebbe come FAIL"   TRUE
+    read_s5.py:240-242: q7 no -> FAIL STRANDED-BY-ANSWER, q8 no -> FAIL ANSWER-MOUSE-RETURN (also :19, run_sheet.txt:93-94). These are reached only if the log
+    has no FAIL and the boot is valid (:229-239), i.e. exactly "with the right code".
+    Nuance: q8 ("il puntatore torna") would be "no" in the game; q7 would be "no" in the game AND in the Workbench (its second half, "il puntatore e' sparito").
+
+C12 Option a: "Che il mouse sia tornato lo decide il log: il mouse riconosciuto di nuovo e il record che lo segna presente"   TRUE
+    read_s5.py:173-186: the mouse = the device with a 3/1/2 interface; two or more enumerations of it, a gone record, then a NOTE players with m = 0 followed by one
+    with m = 1, else FAIL NOTE-M; :236-237: fewer than two enumerations -> INVALID MOUSE-NOT-REPLUGGED. (run_sheet.txt:126.)
+
+C13 Option a's cost: "il puntatore dopo il ricollegamento non lo guardi a occhio"   TRUE but UNDERSTATED
+    The log rule (C12) proves the mouse is enumerated and marked present again; nothing in the reader checks that the replugged mouse's movement reaches the Amiga
+    (the FLOOR rule checks the mouse's periodic duties while mounted, R0574 read_s3b.py:262-275, not motion). With option a, after step d nobody (neither he nor
+    the reader) checks that the replugged mouse moves the pointer: step f reboots into XENON (run_sheet.txt:66-67), there is no later Workbench. Say so (correction 5).
+
+C14 Option b's cost: "sulla scheda non vedi il joystick senza mouse (lo prova solo il PC)"   TRUE
+    In the Workbench a joystick on the second port moves nothing visible. The PC side: test_tp_assign.c:834-843 (one pad, the mouse unplugged and replugged: nothing
+    sent for the pad, no player 2; the pad's word unchanged). Also lost with b: the plan's own reason for q7's first half - a direction left pressed after the mouse's
+    unplug is not in the log and "la decidono le tue risposte ('senza mouse il joystick funziona ancora')" (sitting_plan.txt:39; run_sheet.txt:139). Option b
+    removes that board answer; worth one more clause (correction 6).
+
+C15 Option b: "il lettore deve dimostrare con una prova nuova sul PC che accetta il nuovo ordine dei passi"   TRUE
+    gate3_record.txt:114-115 ("that it accepts this order would be shown by a new injection before such a sheet is delivered"). By reading, the mouse rule
+    (read_s5.py:173-186) does not depend on the disk order, but that is not yet shown on a log.
+
+C16 "il codice e l'immagine restano quelli"                                        TRUE
+    Neither option touches src/, include/, tools/ or firmware/: the questions live in the run sheet, the plan, the spec's section 13 and read_s5.py's QUESTIONS
+    text (read_s5.py:75-78); step order is the run sheet's. The image (/home/francesco/aminds-target-images/kernel8-r0578-f/) is built from src/ only;
+    git diff 010f5e97..HEAD on src include tools firmware is empty.
+
+C17 "In tutti e due i casi cambia SOLO il foglio della seduta e il lettore"          FALSE (incomplete)
+    The pointer expectation is also written in the ratified plan (sitting_plan.txt:19-20, 28) and in the ratified spec (usb_two_players.txt:391 13.1 d, :399 13.3).
+    The record calls each option "a plan revision, his decision; the reader's QTEXT row would follow" (gate3_record.txt:115). So what changes is: the plan (a
+    revision he ratifies), the spec's 13.1 d and 13.3 wording, the run sheet, and the reader's question text (plus, for b, a new PC injection). "il foglio della
+    seduta" is also ambiguous for him: he knows "il piano" (ratified) and "il foglio di esecuzione" as two different papers.
+
+---------------------------------------------------------------------------------------------------------------------------------------
+JARGON he may not follow
+---------------------------------------------------------------------------------------------------------------------------------------
+  - "i contatori del mouse": acceptable with a gloss: "i numeri che l'Amiga legge per sapere quanto si e' mosso il mouse".
+  - "il record che lo segna presente": "una riga del log che dice che il mouse c'e' di nuovo".
+  - "il lettore" and "Competition Pro" are his vocabulary (used in every run sheet): fine.
+
+---------------------------------------------------------------------------------------------------------------------------------------
+A MISSING OPTION a reasonable owner would expect
+---------------------------------------------------------------------------------------------------------------------------------------
+  c: both: unplug and replug the mouse TWICE, once in the Workbench (between b and c: the pointer stays still, then follows the hand again) and once in the game
+     (after c: the Competition Pro still moves and fires, before and after the replug). It keeps what a loses (the pointer after the replug, seen) and what b loses
+     (the joystick without the mouse, seen). Cost: one more step (about half a minute), the reader shown on the PC to accept two unplugs of the mouse (by reading,
+     read_s5.py:180-186 takes the first gone and looks for m = 0 then m = 1 after it, so four NOTEs should pass, as test_tp_assign.c:842 produces m=1,0,1 on the
+     PC side) - a new injection, as for b. Whether to offer it is the coordinator's choice; its absence should at least be deliberate.
+
+---------------------------------------------------------------------------------------------------------------------------------------
+EXACT CORRECTIONS TO THE ITALIAN TEXT
+---------------------------------------------------------------------------------------------------------------------------------------
+1. Line 4: "la verifica completa e' passata (36.294 PASS, 0 FAIL)"
+   -> "la verifica completa e' passata (36.293 PASS, 0 FAIL)"
+   (36.294 counts one line of explanation that contains the word [PASS]; the results are 36.293.)
+
+2. Line 11: "Nel gioco il puntatore del Workbench non c'e': il gioco disegna il suo schermo."
+   -> "Nel gioco il Workbench non gira (lo hai fatto ripartire dal dischetto del gioco) e il puntatore di norma non si vede: il gioco disegna il suo schermo. Non l'ho visto, lo deduco."
+
+3. Lines 11-12: "E anche nel Workbench un mouse staccato non fa sparire il puntatore: Aminds smette solo di muovere i contatori del mouse, e il puntatore resta fermo dov'era."
+   -> "E anche nel Workbench un mouse staccato non fa sparire il puntatore: Aminds smette di muovere i numeri che l'Amiga legge per sapere quanto si e' mosso il mouse, e
+      lascia andare i suoi tasti; non tocca il puntatore, che resta fermo dov'era. Questo lo dice il codice; sulla scheda non e' ancora stato visto."
+
+4. Line 6 (optional, for accuracy): "Prima della seduta c'e' un errore nel piano che hai ratificato, e l'errore e' mio."
+   -> "Prima della seduta c'e' un errore nel piano e nella specifica che hai ratificato (la sezione 13), e l'errore e' mio."
+
+5. Line 19-20 (option a): "Che il mouse sia tornato lo decide il log: il mouse riconosciuto di nuovo e il record che lo segna presente.
+     Costo: il puntatore dopo il ricollegamento non lo guardi a occhio."
+   -> "Che il mouse sia tornato lo decide il log: il mouse riconosciuto di nuovo e una riga che dice che il mouse c'e'.
+     Costo: dopo il ricollegamento nessuno controlla sulla scheda che il mouse muova davvero il puntatore: ne' tu (sei nel gioco), ne' il lettore (vede che il mouse
+     c'e', non che si muove)."
+
+6. Lines 24-25 (option b's cost): "Costo: sulla scheda non vedi il joystick senza mouse (lo prova solo il PC); e il lettore deve ..."
+   -> "Costo: sulla scheda non vedi il joystick senza mouse (lo prova solo il PC), e cosi' nessuna tua risposta controlla che, staccando il mouse, una direzione del
+      joystick non resti premuta (il log non lo vede); e il lettore deve ..."
+
+7. Line 27: "In tutti e due i casi cambia solo il foglio della seduta e il lettore; il codice e l'immagine restano quelli."
+   -> "In tutti e due i casi cambiano solo le carte: il piano e la sezione 13 della specifica (una revisione che ratifichi tu), il foglio di esecuzione e le parole delle
+      domande nel lettore; il codice e l'immagine restano quelli."
+
+8. (If the coordinator decides to offer it) add after option b:
+   "- c: tutti e due. Stacchi e ricolleghi il mouse due volte: nel Workbench (tra b e c: il puntatore resta fermo, poi segue di nuovo la mano) e nel gioco (dopo c:
+        il Competition Pro muove e spara ancora, prima e dopo il ricollegamento).
+        Costo: un passo in piu' (mezzo minuto); il lettore deve dimostrare con una prova nuova sul PC che accetta due stacchi del mouse."

@@ -1,0 +1,41 @@
+R0578 - GATE 2: REVISION 4 RECORD (2026-12-03)
+==============================================
+
+Model in force: Opus 5.5 (the session that wrote revision 4, at the coordinator's direction); no subagent ran. No deviation.
+What this is: for each finding of docs/gate2/round2_reread.txt (the narrow re-read of revision 3: PASS WITH CHANGES, 0 BLOCKING, 0 MAJOR, 4 MINOR, 7 NOTE;
+"R3-n" = its finding n in section C) what changed: the clause of specs/usb_two_players.txt revision 4 ("TP-n.m"), or the file. The re-read asked for no
+further review round: every change below is a text edit. Texts only: nothing was built, run or tested; no code under src/.
+The Italian notes (docs/gate2/ratification_notes.txt) and the ratification question (docs/gate2/domanda_ratifica.txt) are Italian text for him: each
+goes through the fresh-agent question check (his rule of 2026-11-25) before it reaches him; that check is NOT done by this record.
+
+FINDING -> CLAUSE
+R3-1 MINOR (I-MOUSE unstated, untested; TP-6.2's "or 1"):
+   TP-7.5: new paragraph "THE MOUSE INVARIANT I-MOUSE" (M implies p2_on != 1 at the exit of every entry point; its reason; the induction in four lines).
+   T-ASSIGN: asserts I-MOUSE after every step beside I-DIRTY (M47 now dies at row 9's own deferral step).
+   TP-6.2 (i): "p2_on is UNKNOWN with the flag set, TP-7.6 (d), I-MOUSE" (the impossible "or 1" removed).
+   ADR-0068 A3.2 (adr_0068_a3_draft.txt): the same correction, in its sentence about the remembered 0x0B (that draft did not carry the words "UNKNOWN or 1"; the
+   matching sentence now says UNKNOWN with the flag set, never 1).
+R3-2 MINOR (CASE X/Y read UNKNOWN as true; no mutant for UNKNOWN read as 0):
+   TP-7.5: CASE X "A2 != p2_on, UNKNOWN included"; CASE Y "A2 == 1 and p2_on == 1, tested with == and never by truthiness"; "(A2 == 0 and p2_on == 0: only (2).)".
+   10.1: M49 (UNKNOWN read as 0 for A2 = 0, or CASE Y by truthiness), killed by T-ASSIGN row 17's dropped-0x01 sub-case and row 25a's variant "the mouse stays".
+   ADR-0093 A3.4: no change (it already says UNKNOWN differs from both), as the re-read says.
+R3-3 MINOR (the px_defer / px_flush counting rule untested; the old comment says the opposite):
+   T-ASSIGN: the counting scenario (free bytes in [5, need) for several steps, then room; px_defer +1 once, px_flush +0 while re-deferring, +1 on clearing; IPX5 at every step).
+   10.1: M50.   TP-7.6 (e): the code and comment at usb_ptr.c:681-690 named among Gate 3's changed lines (macro-on).
+R3-4 MINOR (the Italian notes silent on round 2's defect; "verbatim"):
+   docs/gate2/ratification_notes.txt: title "dopo il Gate 2 round 1 e round 2"; one plain sentence in "PER COMPLETEZZA" (the rare two-pad, mouse, full-queue case; N8);
+   "verbatim" replaced by "gli accenti sono resi con l'apostrofo". The question check on the changed text is still owed (above).
+R3-5 NOTE (row 25a's ring range right only for some words):
+   Row 25: "5-9 free bytes" with the reason written (the group is [0x01, 0x0A], 10 bytes, or 15 with SW ALL; with 10-14 free and both sticks at rest nothing defers).
+R3-6 NOTE (9.1 row 25a's bound):
+   9.1 row 25a: "at most one field when the unmount's reconcile finds 15 free bytes; when it defers too, the third publication is the flush and the bound is until the flush (as row 22)".
+R3-7 NOTE (the mark writes no note): DECIDED: it writes none. TP-7.6 (d): the tuple is compared inside the reconcile and the mark comes after it; UNKNOWN reaches the log
+   at the next reconcile that still finds it; evidence only, no observable of S5 (one pad: the mark cannot fire).
+R3-8 NOTE (the form of P2ON_UNKNOWN and P2SENT_UNKNOWN): TP-7.10: "#define (or enumerators) under AM_CORES_USB_PAD2, never static const objects" (TP-7.11 and K4 stand as facts of the text).
+R3-9 NOTE (ADR-0093 A3.6 against TP-7.9): TP-7.9 now reads "if p2_on != 0 (1 or UNKNOWN)"; ADR-0093 A3.6 aligned ("when p2_on != 0 (1 or UNKNOWN; SPEC TP-7.9)").
+R3-10 NOTE (IPX5 on a torn snapshot): no change, as the re-read says (R0576's exposure under the same TORN guard; S5 expects 0 and 0); recorded for S6.
+R3-11 NOTE (stale cross-references): spec lines 69, 70, 84 "TP-3.8 (e)" -> "(f)"; adr_0034_a3_draft.txt and adr_0086_a7_draft.txt now cite revision 4;
+   docs/gate1/sitting_plan.txt's header reads "revisione 4"; every draft's SPEC pointer reads rev 4 and its status line "draft 4".
+
+WHAT ELSE CHANGED (not a finding): the specification's status line and revision history (Rev 4); the Release Document's status line. No design change: the UNKNOWN mark, the
+resend and the edge-keyed model rule stand as revision 3 wrote them (re-read, section D).

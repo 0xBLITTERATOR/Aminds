@@ -752,6 +752,8 @@ and the order is load-bearing**: it is the argument the LEFT row rests on.
 **6. One model, owning all four pot pins and both ports**, selected by TYPE.
 **It sits OUTSIDE `am_machine_t`**, as `g_kbd_model` does.
 
+> **[Amended by ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A3.5; SPEC TP-5.1-5.9; A3 Amends row "ADR-0034 A1 (the model's ports)") Under AM_CORES_USB_PAD2 the one model gains player 2's word `sw2` and `p2`, the owner of the FIRST port (none, owned, release): player 2 attached presents a joystick on ptr_port instead of the pointing device (no motion is stepped there while it owns the port); the pointing device's attach edge, or player 2's detach, makes one release field and returns the port to the pointing device. Still one object owning both ports and all four pot pins (A3's alternative (d)). Player 2's pin 9 is the first port's POT Y; its fire CIA-A PRA bit 6. Without AM_CORES_USB_PAD2 (and on the RP2040 path), as written. The text above is not removed.
+
 **7. The bridge→model path: a THIRD SINK on the existing bridge**, carrying a
 typed pointing event. One bridge, one SEQ stream, one framing path, the
 keyboard's two sinks untouched. The event type's spelling is Gate 1's; that it
@@ -836,6 +838,8 @@ any SEQ gap: release-all for the keyboard's held set, clear both devices'
 button and switch state, resynchronise; no motion is ever synthesised.** A
 button can be wrong for at most **one field plus one report interval ≈ 28 ms**.
 
+> **[Annotated by ADR-0068 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (ADR-0068 A3.3; SPEC TP-6.1, TP-6.4) Under AM_CORES_USB_PAD2 the bridge's gap clear (clear_pointing) emits BTN 0, SW 0 and SW 0x40 (player 2's word cleared too); `p2`, the owner of the first port, is left as it is. "The gap rule is family-independent" is unchanged. The text above is not removed.
+
 **13. A LOST `DEV_STATUS` ATTACH (C-7).** The attached flag **gates nothing** —
 the model presents whatever `SW_STATE` and `PTR_BTN` report, exactly as the
 keyboard bridge's `present` gates nothing (`am_input_bridge.c:89-102`). A lost
@@ -847,6 +851,8 @@ second and no recovery rule is needed.
 > **[Annotated by ADR-0093 A1 (R0574), RATIFIED by Francesco 2026-11-26 ("a: ratifico (Recommended)"); placed 2026-11-29.]** (ADR-0093 A1.4 item 3; Amends row "A1.2 (13), (16)"; words W8; an ARGUABLE POINT put to him and ratified) "while a device is attached" of (13) and (16) is read as the POINTING device's duties (A2.2 (3) and the RP2040's code read them so): the mouse carries the DEV_STATUS repeat and the 8 ms sample; the switch device (the joystick) carries neither. The text above is not removed.
 
 > **[Annotated by ADR-0093 A2 (R0576), RATIFIED by Francesco 2026-11-30 ("a: ratifico (Recommended)"); placed 2026-12-01.]** (ADR-0093 A2.5; Amends row "ADR-0034 A1.2 (13) and (16); A2.4 rows P5") Under a variant-D image built with AMINDS_USB_PAD the switch device may be several pads behind ONE switch word: DEV_STATUS 0x03 at the first pad's mount, 0x02 at the last pad's unmount, SW_STATE on a change of the bitwise OR of the mounted pads' words (with the deferred word sent when room returns and the recomputed word at a non-last pad's unmount); still no floor and no repeat. The text above is not removed.
+
+> **[Annotated by ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A3.6; SPEC TP-5.11, TP-7.8; A3 Amends row "ADR-0034 A1.2(13)") "The attached flag gates nothing" stays for the pointing device and player 1's switch; under AM_CORES_USB_PAD2 `p2` is the ONE exception: player 2's DEV_STATUS 0x0B / 0x0A decides which device presents the first port, because a port cannot have two presenters. A published owner frame has no loss path on the native wire, so no repeat exists (declined at Gate 2 round 1); the producer treats its view of player 2 as UNKNOWN until it has sent the frame that settles it (A3.6). The text above is not removed.
 
 **14. Mixed versions are undetectable by construction.** Marker and version
 nibble are the same byte, so `bad_version` is *"never incremented in v1"*. **The
@@ -1236,3 +1242,71 @@ No new row. R-DM-FWHASH (SIMD Paths' register) gains the annotation R0566's Gate
 
 - **Revision 2 (2026-11-22, after Gate 2 attempt 1, BLOCKED):** C-1 (the glue's duties named as the virtual keyboard MCU's, A1.2 (13) and (16) in A2.4); C-2 (`0034:279`, `:281-282`, `:509-511` and D4's heading dispositioned; the sweep re-run with "firmware" and "UART"); C-3 (A2.4's column labelled the Roadmap's plan, binding nothing, and reduced to names; Alternative D and D2's path no longer state P2-P4 shapes); N-9 (`0034:120-121` annotated). Dispositions: `docs/gate2/response_1.md`.
 - **Revision 1 (2026-11-22, R0566 Gate 1):** drafted from R0566's Gate 0 outline (`docs/gate0/adr0034_a2_outline.md`), with his D1 a applied (A2.3) and every line naming the RP2040 in ADR-0034, the packet contract and ADR-0086's Decision section dispositioned (A2.8). Changes from the outline: the outline's A2.7 (where the units live) is A2.3 here and states three standing properties; ADR-0086 D1.6, D2.6, D2.7 and D2.9 join D2.5 in P4's row (the sweep found them); the packet contract's title, preamble and §6 comment are named for P4 (the sweep found them); the Caps Lock LED is named, not decided (P4).
+
+## Amendment A3 (R0578; RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)", draft 4; the draft is releases/R0578_USB_Two_Players/docs/gate1/adr_0034_a3_draft.txt, placed at Gate 3) - the switch device gains a second word (player 2) INSIDE the existing frames; the pointing model gains an owner of the first port; the contract's reserved bits 6 (SW_STATE) and 3 (DEV_STATUS) are ASSIGNED a meaning: read by the shared consumer when it is built with the macro, produced only by the native-USB image's virtual MCU
+
+Status: RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)", releases/R0578_USB_Two_Players/docs/gate2/risposte.md; the question releases/R0578_USB_Two_Players/docs/gate2/domanda_ratifica.md); placed 2026-12-03 at R0578's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5). The text ratified is draft 4, placed from releases/R0578_USB_Two_Players/docs/gate1/adr_0034_a3_draft.txt, unchanged below this status; its paths docs/..., specs/... and tests/... are the release folder's (releases/R0578_USB_Two_Players/); the dated notes of its AMENDS / ANNOTATES rows are applied inline, in the project's form. The draft's own status line read: "PROPOSED, draft 4 (2026-12-03; Gate 2's narrow re-read applied, no change here: docs/gate2/revision4_record.txt), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt); before it draft 2 after the blind Gate 2 round 1 (FAIL; docs/gate2/round1_review.txt, answered in docs/gate2/revision2_record.txt). To be put to a narrow round 2 with specs/usb_two_players.txt revision 4 ("SPEC", clauses "TP-n.m"), and then to be ratified by Francesco BEFORE ANY CODE (ADR-0034 A2.4; Manifest 6.3). Texts only."
+
+Model in force: Sonnet 5.5. Drafted against main 5af848a1: ADR-0034 A1 (revision 8, the pointing and switch contract), A2 (variant D), the packet contract file (docs/adr/packet_contract_rp2040_pi.md) with its dated notes to R0576, ADR-0086 D1.2 (the unknown-type rule), ADR-0093 A2.
+
+Letter: A3 follows A2 (the last on the file at the base, line 1022); checked free by a read of the file on 2026-12-03; if another amendment lands first the letter and every "A3.n" are re-read (header note).
+
+His decisions that bind it (premises): R0578's D1 a, D2 a, D3 a, D4 b, D5 b (docs/gate0/risposte.md, verbatim); R0576's D3 a ("un giocatore ora, due giocatori in una release dopo"); the Roadmap's R-USB-TWOPLAYER row.
+
+Form: an amendment of ADR-0034 in A1's shape (the contract's extension "inside the frozen v1 frame", no packet v2).
+
+### A3 Context
+
+1. WHAT THE CONTRACT SAYS TODAY: one switch device, one SW_STATE word (ARG bits 0-5; "bits 6-7 reserved"), DEV_STATUS bit 1 = pointing / switch, "bits 2-7 reserved", "Reserved bits are IGNORED on receipt" [packet_contract_rp2040_pi.md:40-41]. ADR-0093 A2.2: "Two players are NOT served: they need a second switch word and a second port, a change of the packet contract" [docs/adr/0093:811, :885].
+
+2. THE MODEL TODAY: one `sw`, one `btn`, ptr_port 0 and sw_port 1, the first port's pins always presented by the pointing device's idle re-presentation [am_pointing_model.c:116-140, 301-328].
+
+3. WHAT THE RP2040 EMITS: SW_STATE only from am_pad_report_to_sw (bits 0-5), DEV_STATUS only as 0x00, 0x01, 0x02, 0x03, 0x06 [firmware/rp2040/src/main.c:94-125, am_pad_report.c:122-205]. The firmware is not changed and never sets the bits below.
+
+### A3 Decision
+
+A3.1 SW_STATE ARG bit 6 = 1 is PLAYER 2's word (bits 0-5 as before); bit 7 stays reserved and ignored. A frame with bit 6 clear is player 1's, exactly as today (SPEC TP-4.1).
+
+A3.2 DEV_STATUS: the class is decoded from bit 1 and bit 3: bit 1 clear = pointing (bit 3 ignored); bit 1 set, bit 3 clear = player 1's switch (0x02, 0x03, and the refused 0x06 of A1/A1.5); bit 1 set, bit 3 set = player 2's switch: 0x0B attached, 0x0A detached (0x0E and 0x0F read as 0x0A and 0x0B: bits 2 and 4-7 stay reserved and ignored) (SPEC TP-4.2).
+
+A3.3 NO NEW TYPE: the frame, the checksum, the SEQ rule and am_pkt_valid's bound (0x0A) are unchanged; ADR-0086 D1.2's rule protects against an unknown type and has no subject here; T-OLD is not required (SPEC TP-4.3).
+
+A3.4 THE BITS ARE ASSIGNED AND THE OLD-CONSUMER EFFECT IS STATED (G2-10): the contract says "Reserved bits are IGNORED on receipt" (packet_contract_rp2040_pi.md:41); these two bits are no longer reserved, and an older consumer does NOT ignore them harmlessly: an R0577 consumer reads a bit-6 frame as player 1's word (player 2 would overwrite player 1) and 0x0A as the player 1 switch's detach (it clears player 1's word).
+     What is native-USB-only is the PRODUCER: the bits are interpreted by the SHARED consumer whenever it is built with the macro, whatever the link; only the virtual MCU of an AM_CORES_USB_PAD2 image emits them. The old-consumer case is not a configuration of any image today: the producer exists only in an image built with AM_CORES_USB_PAD2, whose consumer is the new one, in the same image (ADR-0086 A4.2), and the RP2040's firmware emits neither bit (A3 Context 3, SPEC TP-4.4, T-FWBITS).
+     A Pico image rebuilt from the new tree has the macro OFF and is byte-identical to kernel8-r0575-shipped.img (named r0575-f): the Pico path keeps one player (his D1 a; SPEC TP-3.3, TP-3.5 (a)).
+
+A3.5 THE MODEL: one object still owns both ports and all four pot pins. It gains `sw2` (player 2's word) and `p2` (the owner of the FIRST port: none, owned, release). Player 2 attached makes the model present a joystick on ptr_port INSTEAD of the pointing device (no motion is stepped on that port while the owner holds it; the owner's attach is idempotent); the pointing device's attach EDGE (the mouse wins: its first attach, not its 1 Hz repeat) or player 2's detach
+     makes a release field (the all-open word once, presented BEFORE the pointing device's motion is stepped) and returns the port to the pointing device (SPEC TP-5.3-5.5, 5.7). Player 2's pin 9 is the first port's POT Y; its fire is CIA-A PRA bit 6 [AHRM node017D, node0183, node018B; project convention PA6 = port 0 settled at R0471]. (SPEC TP-5.1-5.9)
+
+A3.6 THE ONE STATE THAT GATES: A1.2(13)'s "the attached flag gates nothing" stays for the pointing device and player 1's switch; `p2` is the one exception because a port cannot have two presenters (SPEC TP-5.11). A published owner frame has NO loss path on the native wire (publisher, drain, the port's per-class remembered DEV_STATUS, the menu's pass, the gap clear that leaves p2 alone: SPEC TP-5.11, each reason verified at its line), so NO repeat exists (declined at Gate 2 round 1: SPEC TP-7.8).
+     THE MODEL'S OWN EDGE RELEASE IS NOT A LOSS AND IS NOT MIRRORED BY CORE 3 (round 2, R2-1): the mouse's attach edge releases p2 with no 0x0A, so a producer that deferred the 0x0A for room (or whose 0x01 reaches the model out of step through the port's recovery) can hold "player 2 attached" while the model holds none; a producer must therefore treat its view of player 2 as UNKNOWN until it has sent the frame that settles it, and RESEND (0x0A, or 0x0B with player 2's word: both idempotent, A3.5) rather than compare with what it sent (SPEC TP-5.4, TP-7.5, TP-7.6 (d), row 25). A consumer's rule is unchanged; the contract of the PRODUCER gains this obligation.
+
+A3.7 THE HASH: the two new members are folded after the existing ones only when non-zero (ADR-0069 A2), so every run without a second player hashes as before.
+
+A3.8 NAMES: am_packet.h gains AM_PKT_SW_P2 (0x40u) and AM_PKT_DEV_P2 (0x08u), constants only; the shared header is compiled by the firmware and its objects are shown identical (SPEC TP-4.7).
+
+A3.9 WHY THIS SPELLING (SPEC TP-4.5): a new type 0x0B would raise the shared validity bound, add a record kind and an exporter case and change a Pico build's behaviour on a corrupt frame; the bits leave all of those untouched and carry the player number in the `arg` the record already stores (replay is a pure function of the record).
+
+### A3 Alternatives considered
+
+(a) a new type SW_STATE2 = 0x0B: rejected (A3.9). (b) player 2 as a second DEV_STATUS "word": cannot carry six bits. (c) the model deciding the player from the attached flags: rejected, it would change "gates nothing" for every flag and the record would not hold the result (SPEC TP-5.11, TP-8.1).
+
+(d) a second model object for player 2: rejected by am_pointing_model.h:14-18 (am_chipset_pot_pins writes the whole register in one store). (e) a 1 Hz repeat of the owner's attach: DECLINED at Gate 2 round 1 (it bought nothing and zeroed player 2's word once a second: SPEC TP-7.8).
+
+AMENDS / ANNOTATES (dated notes placed at R0578's Gate 3, after ratification: "Amended by ADR-0034 A3 (R0578), RATIFIED <date> (<his words>); placed <date>.")
+
+| text | clause | what changes |
+| packet contract section 2, the ARG row | SW_STATE "bits 6-7 reserved"; DEV_STATUS "bits 2-7 reserved" | bit 6 = player 2's word (assigned; produced only by an AM_CORES_USB_PAD2 image's virtual MCU, A3.4); bit 3 = player 2's class; the rest stay reserved |
+| packet contract section 3, the PTR_BTN / SW_STATE and DEV_STATUS paragraphs | semantics | player 2's word and presence; the one gating state |
+| packet contract section 4, the unknown-type row | | annotation: no new type |
+| ADR-0034 A1.2(13) | "the attached flag gates nothing" | annotation: `p2` is the one exception |
+| ADR-0034 A1 (the model's ports) | one switch word | two words, one owner of the first port |
+| ADR-0093 A2.2's last sentence, :885 | "stays impossible without a change of the packet contract" | discharged by A3 (annotation) |
+
+Not amended: A1.2's other clauses, A2, D2, D4, the frame, the checksum, the SEQ rule, ADR-0086 D1.2, the Manifest.
+
+FUTURE IMPLICATIONS (G2-10): a producer on ANOTHER link (a two-player Pico) must ship in lockstep with its consumer, or use a new spelling (a new type with the validity bound, the record kind and the exporter case of SPEC TP-4.5 (i)): an older consumer misreads both bits. This CLOSES the zero-cost route that Domanda 1 b described (a format an old receiver could ignore); his D1 a declined that route, so the choice is within his answer.
+
+REGISTER (written in SIMD_PATHS_MILESTONE_STATE.md's register at freeze): R-USB-TWOPLAYER carried (closed at freeze as far as D5 b allows); R-USB-TWOPAD-REAL, R-TP-REPLAY, R-TP-THIRD, R-TP-WB0, R-TP-ORDER new; R-TP-REPEAT closed at birth, declined (SPEC 14).
+
+QUESTIONS FOR FRANCESCO: none new in this draft; N1 (the spelling) and N4 (the owner state) are named decisions of the specification (SPEC 15) for the ratification; the one question that was his (rows 6 and 8) is answered ("a: prende subito il posto (Recommended)", docs/gate2/risposte.md); the notes are a record, docs/gate2/ratification_notes.txt.

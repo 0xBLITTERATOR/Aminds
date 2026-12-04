@@ -66,8 +66,13 @@ typedef struct {                       /* writer core 3, reader core 0: a seqloc
 #ifdef AM_CORES_USB_PTR
     uint32_t pt[29];                   /* R0574 (MJ-4.7, MJ-12.2): the mouse and pad glue's counters, same seqlock */
 #ifdef AM_CORES_USB_PAD
+#ifdef AM_CORES_USB_PAD2
+    uint32_t px[19];                   /* R0578 (ADR-0090 A7.5; TP-7.12): R0576's sixteen words and PX_P2ON, PX_P2OFF, PX_P2SW, APPENDED; same seqlock */
+    uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u - 29u * 4u - 19u * 4u];
+#else
     uint32_t px[16];                   /* R0576 (SPEC OP-11.2, ADR-0090 A5.5): the pad selection's and the pad pool's counters, APPENDED after pt, same seqlock */
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u - 29u * 4u - 16u * 4u];
+#endif
 #else
     uint8_t  rsv[384u - 13u * 4u - USB_SLOTS * 4u - USB_SLOTS - 21u * 4u - 29u * 4u];
 #endif
@@ -179,6 +184,10 @@ _Static_assert(sizeof(usb_cells_t) == 10496u, "R0574: the block is 10,496 bytes 
 #ifdef AM_CORES_USB_PAD
 _Static_assert(offsetof(usb_stat_t, px) == 92u + 21u * 4u + 29u * 4u && sizeof(usb_stat_t) == 384u, "R0576: px[16] follows pt at 292, stat stays 384 bytes (OP-11.2)");
 #endif
+#ifdef AM_CORES_USB_PAD2
+_Static_assert(sizeof(((usb_stat_t *)0)->px) == 19u * 4u && offsetof(usb_stat_t, px) + 19u * 4u == 368u && sizeof(usb_stat_t) == 384u,
+               "R0578: px[19] at 292 ends at 368, stat stays 384 bytes (TP-7.12)");
+#endif
 #else
 _Static_assert(sizeof(usb_cells_t) == 10368u, "R0573: the block is 10,368 bytes with the wire (KB-4.1)");
 #endif
@@ -230,6 +239,9 @@ enum {
     , USBH_NOTE_KBT, USBH_NOTE_KBDPROTO, USBH_NOTE_LED, USBH_NOTE_KBSTAGE   /* R0573 (KB-13.1), APPENDED: existing values unchanged */
 #ifdef AM_CORES_USB_PTR
     , USBH_NOTE_PTT, USBH_NOTE_PTRPROTO, USBH_NOTE_PTSTAGE                  /* R0574 (MJ-12.1), APPENDED */
+#ifdef AM_CORES_USB_PAD2
+    , USBH_NOTE_PLAYERS                /* R0578 (TP-7.12, ADR-0090 A7.5), APPENDED: the assignment's tuple changed; n = devices, c = M, d = D0's ws + 1, e = D1's ws + 1, f = p2_on */
+#endif
 #endif
 #endif
 };
@@ -244,8 +256,17 @@ enum { PT_REP = 0, PT_SHORT, PT_LOST, PT_FR, PT_FLOOR, PT_STAT, PT_DEFER, PT_DRO
        PT_PARK, PT_UNPARK, PT_PDROP };
 #ifdef AM_CORES_USB_PAD
 /* stat.px[] indices (R0576, SPEC OP-11.2, in its order). Owners: PX_WALK .. PX_FULL, PX_COLL, PX_DTMAX, PX_PRJ usb_enum.c; PX_MOUNT .. PX_FLUSH, PX_MFULL usb_ptr.c */
+#ifdef AM_CORES_USB_PAD2
+#define USB_PX_N 19u                   /* R0578 (TP-7.12): three words appended, owner usb_ptr.c: 0x0B sent, 0x0A sent, player-2 words sent */
+#else
 #define USB_PX_N 16u
+#endif
+#ifdef AM_CORES_USB_PAD2
+enum { PX_WALK = 0, PX_DRV, PX_NOTJOY, PX_STRUCT, PX_OTHER, PX_FULL, PX_MOUNT, PX_UNMOUNT, PX_RID, PX_OR, PX_DEFER, PX_FLUSH, PX_COLL, PX_DTMAX, PX_PRJ, PX_MFULL,
+       PX_P2ON, PX_P2OFF, PX_P2SW };   /* R0578 (TP-7.12): appended */
+#else
 enum { PX_WALK = 0, PX_DRV, PX_NOTJOY, PX_STRUCT, PX_OTHER, PX_FULL, PX_MOUNT, PX_UNMOUNT, PX_RID, PX_OR, PX_DEFER, PX_FLUSH, PX_COLL, PX_DTMAX, PX_PRJ, PX_MFULL };
+#endif
 #endif
 #endif
 #endif

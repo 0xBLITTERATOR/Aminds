@@ -1,0 +1,87 @@
+R0578 - SECONDO CONTROLLO INDIPENDENTE (agente nuovo) DI docs/gate2/domanda_ratifica.txt E DELLE PARTI CAMBIATE DI docs/gate2/ratification_notes.txt (2026-12-03)
+=====================================================================================================================================
+Chi: agente nuovo (Sonnet 5.5), che non ha scritto i testi (regola di Francesco, 2026-11-25). I file controllati non sono stati modificati.
+Fonti rilette: round1_review.txt, round2_review.txt, round2_reread.txt, specs/usb_two_players.txt rev 4 (sezioni 3, 4, 5.4, 5.10, 7.2, 7.5, 7.6, 9.1, 15), docs/gate1/*_draft.txt (intestazioni),
+docs/gate1/sitting_plan.txt, docs/gate0/risposte.md, docs/gate0/dependency_and_options.md, docs/gate2/risposte.md, git diff di ratification_notes.txt (62298fc6..d1d74bfd), /home/francesco/projects/Aminds/CLAUDE.md.
+Esito: 5 FAIL di contenuto (F1-F5), 2 FAIL di forma (F6-F7: italiano per un non sviluppatore, lunghezza), 1 nota sulle opzioni; il resto PASS. Nessun FAIL cambia una decisione.
+
+(1) NUMERI E ESITI DELLE TRE LETTURE (domanda_ratifica.txt:5-7)
+  giro 1 "FAIL (1 bloccante, 5 maggiori, 11 minori, 3 note)": PASS. round1_review.txt:30 "VERDICT: FAIL"; BLOCKING 1 (:44); MAJOR 2-6 (:76,:99,:120,:137,:167) = 5; MINOR 7-17 (:189-:305) = 11; NOTE 18-20 (:312,:319,:324) = 3.
+  giro 2 "PASS WITH CHANGES (1 maggiore, 7 minori, 4 note)": PASS. round2_review.txt:37 "(1 MAJOR, 7 MINOR, 4 NOTE). No BLOCKING"; MAJOR 1 (:102); MINOR 2-8; NOTE 9-12.
+  rilettura "PASS WITH CHANGES (0 bloccanti, 0 maggiori, 4 minori, 7 note)": PASS. round2_reread.txt:24; MINOR 1-4 (:146-:193), NOTE 5-11 (:208-:235).
+  "nessun altro giro richiesto": PASS. round2_reread.txt:30 "None of the changes needs another re-read by a reviewer" (solo il controllo dell'italiano, MINOR 4).
+  "senza blocchi nell'ultima": PASS (0 BLOCKING, 0 MAJOR).
+  "tutte di un agente nuovo": PASS (round 1 e 2 "blind", la rilettura "a fresh agent").
+  Risposte D1 a, D2 a, D3 a, D4 b, D5 b (domanda_ratifica.txt:8): PASS, docs/gate0/risposte.md (righe delle cinque "Risposta:"); terzo joystick "a: prende subito il posto (Recommended)": PASS, docs/gate2/risposte.md.
+  "nessun file di src/ e' stato toccato fin qui": PASS (git diff --stat 5af848a1..HEAD -- src firmware e' vuoto).
+
+(2) I SEI EMENDAMENTI E LE LETTERE (domanda_ratifica.txt:12-14)
+  PASS: ADR-0034 A3, ADR-0093 A3, ADR-0090 A7, ADR-0068 A3, ADR-0086 A7, ADR-0069 A2 = spec sezione 15 (righe della tabella) e le intestazioni docs/gate1/adr_0034_a3_draft.txt, adr_0093_a3_draft.txt, adr_0090_a7_draft.txt,
+  adr_0068_a3_draft.txt, adr_0086_a7_draft.txt, adr_0069_a2_draft.txt (tutte "draft 4"). "messi nei documenti solo al Gate 3, dopo la tua ratifica": PASS (spec sezione 15, titolo). Le descrizioni brevi: PASS nella sostanza.
+  Forma (vedi F6): "la porta d'ingresso" per ADR-0068 e' ambigua con le porte dei joystick.
+
+(3) N1-N8 CONTRO LA SEZIONE 15 E LE CLAUSOLE
+  N1 FAIL (precisione), F1. "un bit finora riservato" e' sbagliato: sono DUE bit (bit 6 di SW_STATE e bit 3 di DEV_STATUS: spec TP-4.1, TP-4.2, TP-4.7). "il Pico e il codice vecchio non cambiano": per il Pico PASS (firmware vuoto, TP-4.4 (ii), T-FW);
+     per "il codice vecchio" e' fuorviante: un consumatore vecchio leggerebbe MALE quei due bit (TP-4.4: "an older consumer does NOT ignore them harmlessly"); non succede perche' nessuna immagine lo incontra (TP-4.4 (i)).
+     Testo corretto: "N1 Il giocatore 2 viaggia dentro i messaggi che esistono gia', usando due bit che finora erano riservati (uno nel messaggio del joystick, uno in quello sullo stato del dispositivo), senza un tipo di messaggio nuovo. Il programma del Pico non cambia. Un ricevitore vecchio leggerebbe male quei due bit, ma nessuna immagine ne incontra uno (spec 4.4)."
+  N2 FAIL, F2. "ogni altra immagine resta identica byte per byte" e' FALSA come scritta: la spec TP-3.5 (:100-101) dice che cambiano byte TUTTE le immagini con l'opzione accesa: l'immagine spedita F, ma anche le immagini USB ottenute spegnendo il menu (-DAMINDS_DISK_MENU=OFF)
+     o i drive (-DAMINDS_EXT_DRIVES=OFF), perche' il predicato dell'opzione non le legge, e l'immagine hash H+U se la scrivi tu. Restano identiche il Pico (RP2040), l'immagine spedita con l'opzione spenta (== kernel8-r0577-shipped.img), H, W, K, le sonde, ecc. (TP-3.5 (a)-(d)). "accesa di default nell'immagine spedita": PASS (TP-3.2). "la prova e' T-ID": PASS.
+     Testo corretto: "N2 Una opzione di compilazione nuova (AMINDS_USB_PAD2), accesa di default nell'immagine spedita e anche nelle altre immagini USB (quelle senza menu o senza drive). Tutte le altre immagini, compresa quella del Pico, restano identiche byte per byte, e con l'opzione spenta si riottiene l'immagine di R0577 byte per byte (la prova di identita' e' T-ID)."
+  N3 PASS (TP-7.2: "THE ORDER IS THE ORDER OF MOUNT"; il collegamento = il "mount" del joystick). All'accensione l'ordine lo fa l'hub (TP-7.2): gia' detto nella Parte A, A3.
+  N4 PASS (TP-5.4: il rilascio e' "keyed on the attach edge"; "A REPEAT of the mouse's attach (ptr_present already 1) changes NOTHING about p2"). Facoltativo, piu' chiaro: "non a una sua ripetizione (il mouse si annuncia ogni secondo)".
+  N5 PASS (spec sezione 15: "DECLINED at Gate 2, TP-7.8"; round1_review.txt:44 MAJOR/BLOCKING 1: il rinnovo cancellava ogni secondo la direzione tenuta dal giocatore 2).
+  N6 PASS con precisione: TP-5.10: la piega avviene "only if (p->sw2 != 0 || p->p2 != 0)", cioe' se il giocatore 2 ha uno stato diverso da zero; "senza, l'impronta e' quella di R0577": PASS (T-HASH). "esiste un giocatore 2" va bene in parole semplici.
+  N7 FAIL (precisione), F3. "in un ordine che non mostra mai lo stesso joystick su due porte" e' vero per il gruppo di UN SOLO evento (TP-7.5a, 9.1), ma la spec dice che NON vale con rinvii accumulati (9.1 "ACCUMULATED DEFERRALS", R2 NOTE 9: joystick staccato, rinvio, joystick riattaccato prima del flush: per un quadro lo stesso joystick compare su due porte; "accepted").
+     "solo se nella coda c'e' posto per tutto il gruppo; se manca, il resto viene completato dopo": PASS (TP-7.5 "ALL OR NOTHING WITH REGARD TO THE RING", flag sporco e flush TP-7.6 (e)); precisazione: il frame del mouse e quello del primo joystick partono comunque (TP-7.6 (b),(d)); il "resto" e' la riassegnazione.
+     Testo corretto: "N7 Quando i giocatori cambiano, i messaggi partono nell'ordine che per un singolo cambio non mostra mai lo stesso joystick su due porte (solo se, nel frattempo, un cambio e' rimasto in sospeso e il joystick viene riattaccato, puo' succedere per un quadro: accettato, spec 9.1). I messaggi della riassegnazione partono tutti insieme solo se nella coda c'e' posto per tutti; se manca, partono piu' tardi."
+  N8 PASS nella sostanza (spec sezione 15 N8; TP-5.4 "THE CLOSURE IS ON CORE 3: it marks its view UNKNOWN ... so the reconcile resends"; TP-7.6 (d)). Precisione, F4: la condizione e' "senza posto per tutto il gruppo" (round2_review.txt:102: bastano da 5 a 15 byte liberi), non "coda piena"; vedi anche la frase nelle note, sotto.
+     Testo corretto: "N8 (nuova) Il core 3 segna 'non so' cosa tiene la macchina per il giocatore 2 quando il mouse si collega e nella coda non c'e' posto per tutto il gruppo, e poi ripete il segnale giusto: e' la correzione del difetto raro del giro 2 (docs/gate2/ratification_notes.txt, 'PER COMPLETEZZA')."
+
+(4) LE PARTI CAMBIATE DI ratification_notes.txt
+  Titolo (:1) "dopo il Gate 2 round 1 e round 2; corretto dopo il controllo ... e dopo la tua risposta alla Parte B": PASS (round2_reread.txt MINOR 4; git diff).
+  "verbatim": tolto; ora ":36 TESTO POSTO A TE (docs/gate2/risposte.md; gli accenti sono resi con l'apostrofo)": PASS. Confronto con risposte.md dopo aver reso gli accenti con l'apostrofo: il testo posto e le due opzioni sono IDENTICI (verificato a macchina).
+  :49 (difetto del giro 2) FAIL, F4. Controllo contro round2_review.txt:102-125 (MAJOR 1) e spec TP-5.4: la sequenza (due joystick, il mouse si collega, nella coda non c'e' posto per tutto il gruppo, il mouse si stacca prima del flush) e' corretta, e "con due joystick" PASS.
+     Due imprecisioni: (i) "la coda piena" e' troppo forte: basta che non ci sia posto per il gruppo (5-15 byte liberi); (ii) "fino al collegamento successivo": il testo del revisore dice "until A2 changes: a pad plugged or unplugged, or a mouse plug and unplug that does find room" (round2_review.txt:123-125): non e' "il collegamento successivo" in generale. "senza comandi" PASS (il giocatore 2 non e' presentato su nessuna porta).
+     Testo corretto: "- Un difetto della seconda bozza, raro: con due joystick, se colleghi il mouse quando nella coda dei segnali non c'e' posto per tutto il gruppo e lo stacchi prima che il posto torni, il giocatore 2 poteva restare senza comandi finche' non colleghi o stacchi un joystick (o finche' un mouse collegato e staccato non trova posto). Ora il Pi ripete il segnale quando non e' sicuro che sia arrivato; e' la decisione N8 che ti chiedo di ratificare."
+  :48 (difetto della prima bozza, "coda dei segnali era piena"): PASS nella sostanza (round1_review.txt:76-99, "ring short"); stessa lieve eccessiva forza di "piena": opzionale "senza posto".
+  Resto delle parti A/B: invariato rispetto a docs/gate2/question_check_ratification.txt, che ne aveva corretto i FAIL; le correzioni sono tutte applicate (A1 titolo e frase, A2 "Cosa ne fa il puntatore non lo so", A4 "E IL MOUSE", citazione D4 b, nota di metodo). PASS.
+
+(5) IL FOGLIO DELLA DOMANDA: RESTO DELLE AFFERMAZIONI
+  "Il disegno non e' cambiato dopo le tue cinque risposte ... e la tua risposta sul terzo joystick" (:8, e ripetuto nella DOMANDA :36) FAIL, F5. Dopo le sue risposte il disegno e' cambiato: e' stato tolto il rinnovo ogni secondo (N5), sono nate N7 e N8 (round 1 e 2: UNKNOWN, due ordini del gruppo, il bordo di collegamento del mouse). Non e' cambiato cio' che le sue risposte decidono (quello che vede). Frase vera:
+     "Le tue risposte (D1 a, D2 a, D3 a, D4 b, D5 b) e quella sul terzo joystick sono rispettate; il Gate 2 ha cambiato il meccanismo interno (la ripetizione ogni secondo tolta, N5; la correzione N8), non quello che vedi."
+     Nella DOMANDA (:36): "Il disegno e' quello delle tue risposte D1-D5 ..." -> "La specifica rispetta le tue risposte D1-D5 e quella sul terzo joystick; dopo tre letture cieche l'ultima non ha trovato blocchi."
+  Seduta (:31): PASS. "UN avvio", "kernel8-r0578-f", "r0578_s5_f.log", "Competition Pro collegato prima di dare corrente", il mouse e il ricevitore della tastiera: docs/gate1/sitting_plan.txt (tabella: "avvio 1 | kernel8-r0578-f/ ... | r0578_s5_f.log"; "IL COMPETITION PRO VA COLLEGATO PRIMA DI DARE CORRENTE"; "le prese ... il mouse con il filo, il ricevitore della tastiera, il Competition Pro"). "La scheda prova il giocatore 1 e il mouse; il giocatore 2 sul PC; R-USB-TWOPAD-REAL, D5 b": PASS (sitting_plan, risposte.md nota del coordinatore).
+  "kernel8-r0578-shipped.img (il nome si fissa al Gate 3/5)": PASS, spec TP-3.2 ("named at Gate 3/5").
+  "kernel8-r0577-shipped.img resta il ritorno indietro" (:33) FAIL, F6 (e' un'inferenza, scritta come fatto). Non e' scritto in nessun documento di R0578. Dove la spec/Gate 0 parlano di "rollback" il file e' kernel8-r0575-shipped.img, il ritorno indietro del PICO
+     (docs/gate0/domanda.txt:14, research.md:146, dependency_and_options.md:57); CLAUDE.md (oggi) dice "the rollback order is kernel8-r0575-shipped, then kernel8-r0572-shipped" e non dice nulla dopo R0578. Il fatto vero e documentato e' un altro: con l'opzione spenta si riottiene l'immagine di R0577 byte per byte (TP-3.5 (b): "r0577-f == kernel8-r0577-shipped.img").
+     Testo corretto: "- Poi il congelamento. L'immagine spedita diventerebbe kernel8-r0578-shipped.img (il nome si fissa al Gate 3/5). L'immagine di R0577 (kernel8-r0577-shipped.img) si riottiene byte per byte con l'opzione spenta (una prova lo dimostra); l'ordine dei ritorni indietro lo fissi tu al congelamento."
+  "Gate 3 (Opus, come deciso al Gate 0)": PASS, dependency_and_options.md:62 ("Gate 2 ... and Gate 3 ... run on Opus"). "prima i test, che falliscono sul codice di base": PASS (spec 16.1). "niente e' stato costruito o girato sulla scheda": PASS.
+  Opzione a: "Le conseguenze della Parte A sono quelle delle tue risposte e nessuna e' nuova": PASS. Confronto con ratification_notes.txt Parte A (A1-A5) e con question_check_ratification.txt (:4 "Nessun elemento della Parte A e' in realta' una decisione nuova"; tutte le correzioni sono applicate). Ogni voce segue da D1 a, D2 a, D3 a, D5 b.
+  (Attenzione: N1-N8 NON sono conseguenze della Parte A e sono decisioni di disegno di questo testo: la frase non le copre e non lo dice. Vedi nota sulle opzioni.)
+  "la specifica (revisione 4)", "sei emendamenti", "otto decisioni N1-N8": PASS (spec sezione 15; N5 ritirata resta numerata: PASS).
+
+(6) GIUDIZIO: ITALIANO CHIARO E LUNGHEZZA (F7)
+  Per un non sviluppatore restano non spiegati o da togliere, nel foglio della domanda:
+   - "bit riservato" (N1): detto sopra ("due bit che finora erano riservati") e' ancora gergo; meglio: "due segni nel messaggio che finora non servivano a niente".
+   - "l'impronta del modello" (N6 e ADR-0069): meglio "il codice di controllo che la macchina calcola sullo stato del modello (serve a confrontare due esecuzioni)".
+   - "core 3" (N8): meglio "il processore che gestisce la porta USB (il core 3)".
+   - "la coda" / "la coda dei segnali" (N7, N8, notes): meglio "la coda dei messaggi verso l'Amiga".
+   - "la porta d'ingresso e il suo recupero" (ADR-0068 A3): ambigua con le porte dei joystick; meglio "il punto dove entrano i comandi, e come si rimette in sesto".
+   - "il pacchetto" (ADR-0034 A3): meglio "il messaggio".
+   - "il modello" (N4, N6, N8) non e' mai spiegato: "il modello e' la parte della macchina che simula le porte del joystick e del mouse".
+   - "il Pi", "il Pico", "Gate 3", "S5": gia' noti a lui.
+  Lunghezza: la DOMANDA (:36) e' una frase unica con sei codici ADR e un elenco N1-N8; il blocco "COSA RATIFICHI" ha 25 righe. Per la finestra di AskUserQuestion e' troppo; proposta per la domanda (il resto resta nel file):
+     "R0578: ratifichi la specifica per i due giocatori (revisione 4), con i sei emendamenti agli ADR e le otto decisioni di disegno N1-N8? Dopo tre letture cieche l'ultima non ha trovato blocchi. Le conseguenze per te sono in docs/gate2/ratification_notes.txt e sono quelle delle tue risposte; il testo completo in docs/gate2/domanda_ratifica.txt."
+
+(7) OPZIONI: EQUITA' E ORDINE
+  Raccomandata per prima, con "(Recommended)": PASS. Descrizioni e conseguenze di a e c: PASS e oneste. c "la release resta ferma al Gate 2 con la specifica a revisione 4": PASS.
+  Nota (non FAIL, ma equita'): l'opzione b offre di cambiare solo "una conseguenza della Parte A", mentre egli ratifica anche N1-N8; chi vuole cambiare una di queste non ha un'opzione che la nomini (puo' usare "Altro", ma il testo non lo dice).
+     Testo suggerito: "b: ratifico, ma cambia qualcosa": "Dimmi cosa (una conseguenza della Parte A, per esempio 'ognuno tiene la sua porta' (D2 b) o 'il giocatore 2 non va sulla prima porta'; oppure una delle decisioni N1-N8): la specifica torna a una revisione e a una rilettura prima del codice."
+  Opzione a: il testo "La scheda prova un giocatore e il mouse; il giocatore 2 e' provato sul PC; il codice si fa dopo la ratifica, e la seduta e' un solo avvio." PASS.
+
+RIEPILOGO FAIL
+  F1 N1 ("un bit", "il codice vecchio")      F2 N2 ("ogni altra immagine resta identica")   F3 N7 ("non mostra mai")
+  F4 N8 e :49 delle note ("coda piena", "fino al collegamento successivo")                  F5 "Il disegno non e' cambiato" (:8 e :36)
+  F6 "kernel8-r0577-shipped.img resta il ritorno indietro" (inferenza; il documento dice il contrario per il Pico)
+  F7 italiano e lunghezza (sezione 6)
+Tutti gli altri conteggi, verdetti, lettere, citazioni di risposte, dati della seduta, nome kernel8-r0578-shipped.img, "Gate 3 (Opus...)" e l'opzione a: PASS.
