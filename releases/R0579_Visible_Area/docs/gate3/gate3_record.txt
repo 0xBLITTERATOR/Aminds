@@ -1,7 +1,7 @@
 R0579 "Visible Area" - GATE 3 RECORD (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/visible_area.txt revision 4;
 docs/gate1/adr_0058_a5.txt; docs/gate1/open_questions.txt; docs/gate2/risposte.md). Model in force: Opus 5.5 (gate-new-mechanism-implementation: the escalated
 Gate 3 that Gate 0 and Gate 2 called for). Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, base d8301e3e. 2026-12-04.
-The method, the deviations (D-1 .. D-16) and the test-authoring findings (F-1 .. F-11) are in gate3_implementation_notes.txt; this file is the results.
+The method, the deviations (D-1 .. D-16) and the test-authoring findings (F-1 .. F-14) are in gate3_implementation_notes.txt; this file is the results.
 Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
 
 ======================================================================
@@ -12,7 +12,13 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
           existing tests, the twenty-first declared-patch layer, CMake (ctest and verify)
 2aab7644  D-16 in both readers (+ injected cases, + mutants R14-R16b), the identity method fix (F-6, F-8) and the declared list's added entry (F-9),
           check_interlace_gating.sh and R0564's test_dm_panel.c amended by name (F-10, F-11), the run sheet, the images record, the run outputs (docs/gate3/runs/)
-(next)    this record (gate3_record.txt); then the verify's outcome filled into section 10 in a last commit
+b74962b5  this record (verify attempt 1 ran on it: section 10)
+018681f7  THE MERGE of main (R0578 frozen and merged, 992bc2e0; main 98c83637) into r0579-gate0 - merge, not rebase (the coordinator's instruction of 2026-12-04);
+          three conflicts resolved by hand, both amendments kept (F-13)
+395df2e0  after the merge: R0543's and R0536's mutation runners copy R0579's declared directory (F-12), the image script's base is R0578's shipped image, the
+          banner's usb-pad2, the run sheet's Pico and rollback, the spec-4 and bf_e2e outputs
+e32609de  the images rebuilt from 395df2e0 on 98c83637, T-ID on the new base, the run sheet's sha256s, verify attempt 1's summary (verify attempt 2 ran on it)
+(last)    this record's sections 1, 3, 4, 9, 10, 11 and F-12/F-13 in the notes (text only, outside every build and verify input)
 
 ======================================================================
 2. COUNTS (each output in docs/gate3/runs/)
@@ -78,13 +84,30 @@ mutate_visible_area.sh (MV1-MV36, the full set, M0 first): M0 passes every runne
   THE LIMIT (VA-10.3): object identity is not image identity (-O3 -flto); the image-level property is check_cck_structure.sh (section 4).
 - The host machine and its Oracle: the 3,200-field exports of the three titles, built from d8301e3e and from 81618997 in separate trees: CMP-EQUAL for all three - Capricorn One (sha256 of the manifest 336403c4...), State of the Art (886ec47f...), Workbench 1.3 (df655565...)
   (runs/exports_cmp.txt).
-  oracle_cores.sh at its committed count: <ORACLE_CORES> (in the verify, section 10).
+  The host Oracle on the merged head: section 10 (oracle_r0555.sh, the Oracle in force since R0555: epsilon = 0 on four titles; F-14 for oracle_cores.sh).
+- AFTER THE MERGE (runs/identity_merged.txt): identity_objects.sh 98c83637 395df2e0 --f, --p, --h: "only the declared functions differ" in all three; every object
+  of src/machine byte-identical (13 of 13) in each; the same functions as before the merge (F and P: am_fb_rpi4.o 10, main.o kernel_main + 11 layout shifts;
+  H: 9, kernel_main + 9). git diff 98c83637 395df2e0 -- src/machine include reference third_party golden tools/refexport tools/oracle: EMPTY. The declared
+  patches re-cut against 98c83637 (recut_declared_r0579.sh 98c83637): byte-identical to the pinned ones (6b5bc137..., 40611189..., 5c9b1e6c...), no re-pin.
 - Every frame of seam_counts_va (the commit's machine library) compared with the golden manifests: 0 mismatches over State of the Art 9,500 fields, Capricorn One
   12,000, Workbench 1.3 6,000 (section 7).
 
 ======================================================================
-4. THE IMAGES (tests/target/r0579_images.txt; docs/gate3/images_build.txt) - PRE-REBASE
+4. THE IMAGES (tests/target/r0579_images.txt; docs/gate3/images_build_merged.txt, and images_build.txt for the pre-merge build)
 ======================================================================
+AFTER THE MERGE - THE SITTING'S IMAGES (build_r0579_images.sh 395df2e0 98c83637 /home/francesco/aminds-build/r0579-images-m; under the timing lock):
+base-f = kernel8-r0578-shipped.img (3c5fccc2...) and base-p = kernel8-r0575-shipped.img (854bb47b...), byte for byte, from 98c83637.
+r0579-f  1,155,132 B, sha256 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1 (ELF 6f5dab96...), config.txt 81547e4d11f5364f80f084a773a398bfdd3abd8e53087ddcf0d3654ae8afd1ec;
+         built twice cmp-identical; check_rpi4_boot_image.sh 43/0; banner '... usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf'; [R0579] literal present,
+         [R0550] absent; check_cck_structure.sh strict vs base-f: PASS (SC1 SAME STRUCTURE, 3128 instructions, 610 branch targets; SC2 SAME STRUCTURE).
+         The folder for the coordinator: /home/francesco/aminds-build/r0579-images-m/deliver/kernel8-r0579-f/ (kernel8-r0579-f.img, config.txt, SHA256SUMS).
+         NOT delivered by Gate 3.
+r0579-p  KEPT, NOT DELIVERED, NOT BOOTED: /home/francesco/aminds-build/r0579-images-m/build/p-1, 995,596 B, sha256 673abf22... - THE SAME BYTES as the
+         pre-merge build; cck strict vs base-p PASS. (The pre-merge folder r0579-images was removed after a cmp.)
+r0579-h  1,141,256 B, sha256 1150b05c... (identity row only).
+Git diff 395df2e0..(last) touches no build input (text under releases/R0579_Visible_Area/docs and tests/target/r0579_images.txt only).
+
+PRE-MERGE (history, superseded):
 base-f reproduced kernel8-r0577-shipped.img (9fb6c822...) and base-p kernel8-r0575-shipped.img (854bb47b...) byte for byte from d8301e3e.
 r0579-f  1,136,620 B, sha256 c0ab3b65da83e9725a2739babcefa63d06cae79ada3d82986130893443a8b5d0, built twice cmp-identical, check_rpi4_boot_image.sh 43/0,
          the literal "[R0579] presented area: " present and "[R0550] ..." absent, the shipped configure; check_cck_structure.sh strict vs base-f: PASS (SC1
@@ -169,34 +192,59 @@ F9-4 F-11, R0564's test_dm_panel.c amended (spec 4 did not list it): the MID run
 F9-5 The SotA title scene ("OF") lasts under a second (fields 1,330-1,360): the run sheet asks for a burst or a video and no second reset; s1 is judged on the
      frame's left edge, the same in every scene. Not a hold; his to know before step (c).
 F9-6 The rollback with the Pico unplugged (section 8 (3)): kernel8-r0575-shipped and kernel8-r0572-shipped read UART0 RX; re-plug the Pico before either.
-F9-7 r0542_bf_e2e under load (section 2): the recorded host-timing flake, twice, both runs beside R0578's verify; the verify under the lock decides it.
+F9-7 r0542_bf_e2e under load (section 2): the recorded host-timing flake, twice, both runs beside R0578's verify. Under the lock (verify attempt 1) all three
+     cores schedules PASS, 3099 of 3099 and 29 of 29.
+F9-8 F-12: R0543's and R0536's mutation runners amended by name (their declared-directory lists, as every layer since R0573 amended them). A declared finding.
+F9-9 The Pico (the coordinator's second note): the run sheet now says it may be plugged or not for this sitting (the USB image reads no RX) and asks him to
+     note which; the rollback order is kernel8-r0578-shipped, r0577, r0575 (Pico required), r0572 (Pico required).
+F9-10 F-14: the spec names R0541's oracle_cores.sh, stale since R0555; the Oracle in force (oracle_r0555.sh) was run and passes. A spec-text slip.
 
 ======================================================================
 10. THE CLEAN-CLONE VERIFY (the coordinator's brief; spec 8.1 assigned it to the coordinator: D-14)
 ======================================================================
-<VERIFY>
+Both attempts by the same script (a fresh clone of the commit outside every work tree, clean status checked; cmake -B build-verify; then
+flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify; TMPDIR=/home/francesco/aminds-build/tmp). Alone:
+the lock was held, and nothing of mine ran beside it but text edits and git.
+ATTEMPT 1, b74962b5 (before the merge; it waited for R0578's Gate 5 verify, which held the lock until about 17:50; 17:50-19:20): VERIFY_EXIT=2. It STOPPED at
+  R0543's mutate_default_flip.sh, "ERROR: the unmutated copy fails check_smp_barrier.sh: ['B11']" - R0579's declared directory missing from the runner's
+  copy list (F-12; NOT a timing cause; fixed by name in 395df2e0, with R0536's runner, which has the same list). Up to the stop: 0 lines beginning [FAIL];
+  r0542_bf_e2e's three cores schedules PASS under the lock (3099 of 3099; 29 of 29) - the two earlier failures were the load flake (section 2).
+  (runs/verify_attempt1.txt)
+ATTEMPT 2, e32609de (THE MERGED HEAD: R0578 in; 19:26-21:16): VERIFY_EXIT=0 AT ITS FIRST RUN. 54,730 lines; 36,738 lines beginning [PASS]; 0 lines beginning
+  [FAIL] (the script's raw count, 129 lines containing "[FAIL]", is the mutation runners' KILLED lines and the injected cases quoting it). R0543's runner:
+  76 mutants, 76 killed; R0579's steps: every runner PASS, "R0579 mutants: ALL KILLED (equivalents as declared), M0 PASSES", the readers' 87 cases agree to
+  the digit, mutate_read_s1 30 of 30 killed; r0542_bf_e2e PASS on every schedule. No flake rerun was needed. (runs/verify_attempt2.txt)
+Commits after e32609de change only text in releases/R0579_Visible_Area/docs (this record, the notes, run outputs): no build or verify input.
+THE HOST ORACLE (not in verify; registered DISABLED in ctest; run on the verify's own build tree of e32609de, under the lock):
+  releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh - the Oracle in force since R0555: "ORACLE R0555: epsilon = 0 (state_of_the_art capricorn_one
+  workbench_13 spooky), every check holds, and an rcm FINDING - reported", EXIT=5; 82 [PASS], 0 [FAIL]; the rcm findings are host measures (c1 2,207,834 ns,
+  c2 473,875 ns), the same exit R0565's record shows. (runs/oracle_r0555_merged.txt)
+  R0541's oracle_cores.sh, which spec VA-10.1 and section 8 name: run first and STOPPED by me after the three titles' first checks, because it is stale since
+  R0555 (R0557's notes: "superseded for R0555's runs by oracle_r0555.sh"): (2) F lines = golden and (4) oracle frames VERDICT PASS on all three titles, but
+  (3) "BARRIERS FAIL streams differ in length" on all three, as R0557 recorded on its tree (runs/oracle_cores_r0541_stale.txt). F-14.
+R0536's mutate_smp_bar.sh (amended by F-12; a manual runner, in neither ctest nor verify), run on the verify's clone of e32609de under the lock with one mutant:
+  "unmutated copy: structural rc 0, host tests rc 0 (live included)"; M1 KILLED (B1, B6, B7, B14). (runs/mutate_smp_bar_unmutated_m1.txt)
 
 ======================================================================
-11. WHAT REMAINS AFTER R0578's INTEGRATION (R0578 enters main BEFORE R0579; nothing is delivered before then)
+11. AFTER R0578's INTEGRATION - DONE, AND WHAT REMAINS
 ======================================================================
-1. Rebase r0579-gate0 onto main with R0578. Read today (git diff <merge-base> r0578-gate0, head eba04871): R0578 does NOT touch am_fb_rpi4.c, am_fb_rpi4.h or
-   main.c; it DOES change six files R0579 also changes - CMakeLists.txt (+83), tests/r0542_frozen_view.py (+29: its own layer), tests/check_component_observation.sh
-   (+75), tests/check_smp_barrier.sh (B12's pin), R0567's check_usbp_structure.sh (+7) and R0568's check_usbh_structure.sh (+7). Each is merged by hand, both
-   amendments kept, every dated note kept.
-2. RE-CUT the declared patches (tests/host/recut_declared_r0579.sh against the NEW base, then --pin) and re-pin R0579_DECLARED in tests/r0542_frozen_view.py;
-   re-run r0567_structure and r0568_structure. If R0578 adds its own layer it becomes the twenty-first and R0579's the twenty-second; R0579's, the newest,
-   is still undone FIRST (the header annotation of r0542_frozen_view.py and the "AMENDED BY NAME" notes renumbered with a dated note).
-3. RE-PIN check_smp_barrier.sh B12 (tests/check_component_observation.sh's sha256): R0578 may have amended that file too; the pin is the merged file's.
-   Re-verify check_component_observation.sh as a SHARED file (both releases amend rows; R17 is R0579's).
-4. REBUILD the images on the new base (build_r0579_images.sh <new commit> <new base> <out>): base-f must equal R0578's shipped image (the base sha256 constants
-   F_SHIPPED_SHA / P_SHIPPED_SHA in the script move to R0578's if R0578 ships a new image); F, P, H twice each; check_rpi4_boot_image.sh; check_cck_structure.sh
-   strict F vs the new base-f and P vs the new base-p (a DIFFERS is cited in the run sheet before the sitting).
-5. T-ID on the new base: identity_objects.sh <new base> <new commit> --f, --p, --h; the declared list re-read (R0578's functions are in the base, not in the
-   difference).
-6. Re-run the readers' injections on the rebased tree; check the banner tokens (R0578 adds usb-pad2=on to the F banner: BANNER in inject_s1.py follows it) and
-   R0578's status-line grammar (the dry run on r0578_s5_f.log already reads it, runs/r0578_capture_dry_run.txt).
-7. The clean-clone verify again, under the timing lock, alone.
-8. The delivery (the coordinator): kernel8-r0579-f/ with its config.txt and SHA256SUMS into /home/francesco/aminds-target-images/; P stays kept, not delivered.
-9. The run sheet: the sha256 of kernel8-r0579-f.img and of config.txt, the commit, the cck verdict, the rollback line (R0578's shipped image if it changed);
-   the readers' pins (IMAGE stays r0579-f; TITLES/CHOICES unchanged unless the card changes).
-10. tests/target/r0579_images.txt updated in place (dated note) with the rebuilt bytes; the kept P build is the rebuilt one.
+R0578 was frozen and merged into main (992bc2e0; main 98c83637). The coordinator's instruction: merge main into r0579-gate0 (not rebase), rebuild, T-ID against
+the new base, re-run what the merge touches; src/ changed in the merge (R0578's USB player 2 and src/machine/am_pointing_model.c), so the full verify.
+DONE (the earlier plan's items, by number):
+ 1. Merged, not rebased (018681f7); the six shared files: CMakeLists.txt, check_component_observation.sh, R0567's check_usbp_structure.sh auto-merged; three
+    conflicts by hand (F-13). Each structure check run on the merged tree: check_smp_barrier 19/0, check_usbp_structure PASS, check_usbh_structure PASS,
+    check_cores_default every rule, check_smp_flip 10/0, check_smp_release 30/0, check_component_observation PASS.
+ 2. Re-cut against 98c83637: byte-identical, no re-pin (section 3). R0579's layer renumbered the twenty-second with dated notes.
+ 3. B12 re-pinned to the merged check_component_observation.sh (0848d3e4...).
+ 4. Images rebuilt (section 4): base-f = R0578's shipped image; F, P, H twice each; cck strict PASS for F and P.
+ 5. T-ID on the new base: only the declared functions differ (section 3).
+ 6. inject_s1.py's banner follows the merged F banner (usb-pad2=on): 87 cases, both readers agree to the digit. R0578's status-line grammar was already
+    read by the dry run (runs/r0578_capture_dry_run.txt).
+ 7. The verify on the merged head: section 10.
+ 9. The run sheet: sha256s, commit, cck verdict and rollback filled; the Pico paragraph per the coordinator's second note.
+10. r0579_images.txt updated in place (dated note); the kept P build is /home/francesco/aminds-build/r0579-images-m/build/p-1.
+REMAINS (not Gate 3's):
+ 8. The delivery (the coordinator): copy /home/francesco/aminds-build/r0579-images-m/deliver/kernel8-r0579-f/ into /home/francesco/aminds-target-images/;
+    P stays kept, not delivered.
+ - Francesco's answers on F9-1 .. F9-3 (and his reading of F9-4 .. F9-9) before the sitting; then the sitting S1 (his alone); then Gates 4 and 5.
+ - R0580 (ratified 2026-12-04) integrates after R0579.

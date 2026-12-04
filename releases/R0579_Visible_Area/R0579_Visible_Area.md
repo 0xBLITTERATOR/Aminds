@@ -2,6 +2,13 @@ R0579 - Visible Area: the presented area widened, and the columns past the line 
 ========================================================================================================================
 (Converted by the coordinator from `release_document_draft.txt`, 2026-12-04.)
 
+**Status (2026-12-04, Gate 3): RATIFIED 2026-12-04 ("a: ratifico (Recommended)"); Gate 3 DONE on the host (Opus 5.5), not frozen.** Tests first with
+their base runs (`docs/gate3/base_fail/`), the implementation, ADR-0058 A5 placed RATIFIED; main (R0578 frozen and merged, 992bc2e0) MERGED into the
+branch (018681f7); the clean-clone verify of the merged head e32609de `VERIFY_EXIT=0` at its first run; the host Oracle (oracle_r0555.sh) epsilon = 0 on
+four titles; T-ID against the new base: only the declared functions differ; `kernel8-r0579-f` built (3ecee0f0..., not delivered by Gate 3), the P image
+kept. Record: `docs/gate3/gate3_record.txt`; his questions F9-1 .. F9-3 before the sitting S1 (`docs/gate3/run_sheet.txt`).
+*(The status below is the Gate 2 status, kept.)*
+
 **Status (2026-12-04, revision 4): Gate 0 DONE (his answers D1 a, D2 a, D3 a, `docs/gate0/risposte.md`); Gate 1
 DONE (`docs/gate1/`); Gate 2 round 1 FAIL (`docs/gate2/round1_review.txt`: B1, M1-M3, m-1..m-10); revision 2 written
 (`docs/gate2/revision2_record.txt`); his D1' "a: zona del manuale, centrata (Recommended)" (= W-a, 784 x 512, lores 93..485) and P "a: non adesso (Recommended)" received

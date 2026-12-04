@@ -1,0 +1,5 @@
+=== R0536 mutation runner: 85 mutants (66 structural, 19 unit/live); scratch /home/francesco/aminds-build/tmp/r0536_mut._agtatft; live tests on (aarch64) ===
+  unmutated copy: structural rc 0, host tests rc 0 (live included)
+  [KILLED]   M1   named B1     failed: B1,B6,B7,B14
+1 mutant(s): 1 killed, 0 survived, 0 skipped
+rc=0

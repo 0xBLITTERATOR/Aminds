@@ -115,6 +115,19 @@ F-11 R0564's run_panel_tests.sh (ctest r0564_panel) FAILED at Gate 3: "the close
      into columns 666..671, which the base writes black. Amended in place by name (spec 4's row: "margin-16 assertions on the six black columns ... amended in
      place and annotated"): at margin 16 the hash skips columns 666..671 of every row (fnv_skip_cols), in both builds; margin 0 is hashed whole as before. After:
      std 32, flip 64, flip2560 64 closed scenarios equal the base driver's (runs/r0564_panel_after_amendment.txt).
+F-12 (after the merge of main, 2026-12-04) The clean-clone verify, attempt 1 on b74962b5, STOPPED at R0543's mutate_default_flip.sh: "the unmutated copy fails
+     check_smp_barrier.sh: ['B11']". The runner (and R0536's mutate_smp_bar.sh, the same list) builds its scratch copy from a list of declared directories; R0579's
+     was not in it, so the frozen view's undo_r0579 found no patch for main.c and returned None. Every earlier layer amended the same two lists (R0573, R0576,
+     R0577, R0578). Amended in place by name: R0579's declared directory added after R0578's, with a dated note. Not found by the host ctest because neither
+     runner is a ctest; the r0567/r0568 structure checks (F-1's precedent) were the only frozen-view consumers in ctest.
+F-13 (the merge) Three conflicts, both amendments kept: tests/r0542_frozen_view.py (R0578's layer, the board CMakeLists, is the twenty-first; R0579's becomes the
+     twenty-second and still comes off first; the two patch disjoint files), R0568's check_usbh_structure.sh (a) (the same order), tests/check_smp_barrier.sh B12
+     (the pin of the merged check_component_observation.sh, 0848d3e4..., both previous pins recorded). R0567's check_usbp_structure.sh auto-merged; its R0579 note
+     renumbered with a dated note. R0579's three declared patches are unchanged (R0578 does not edit am_fb_rpi4.c, .h or main.c).
+F-14 The spec (VA-10.1, section 8 item 3) names R0541's oracle_cores.sh as the host Oracle. That script is stale since R0555 (R0557's Gate 3 notes: superseded by
+     oracle_r0555.sh; it is registered DISABLED in ctest and is not in verify): on the merged head its barrier comparison (3) fails on all three titles, as on
+     R0557's tree, while (2) and (4) pass. The Oracle in force, oracle_r0555.sh, was run instead: epsilon = 0 on four titles, EXIT=5 (rcm host findings only).
+     A spec-text slip, recorded; no code or test changed for it.
 
 ======================================================================
 4. COUNTS (filled from the runs; the outputs are in docs/gate3/)
