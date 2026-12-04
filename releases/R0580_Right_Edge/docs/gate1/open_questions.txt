@@ -1,4 +1,4 @@
-R0580 - GATE 1: QUESTIONS FOR FRANCESCO (only the genuinely his), revision 1, 2026-12-04, Sonnet 5.5
+R0580 - GATE 1: QUESTIONS FOR FRANCESCO (only the genuinely his), revision 1, 2026-12-04, Sonnet 5.5; revision 4 (Opus 5.5, Gate 2): B1 answered
 ===================================================================================================
 
 NONE AT THIS GATE. No domanda.txt is written and nothing is put to him by R0580's Gate 1.
@@ -19,6 +19,10 @@ WHAT RIDES ON ANSWERS HE GIVES ELSEWHERE (not questions here; named so that the 
     FILLED (REVISION 2): a Spooky Town leg of at least 150 s on the RP2040 image, rule L, read by the reader's rows 1-3 and 6P, with the I-P-* injected cases (specs 9.1, 9.3).
  3. The ratification at Gate 2's end (specs section 11): ADR-0037 A3, ADR-0038 A1, the ADR-0039, ADR-0054 A2 and ADR-0066 annotations, the ninth correction and its section 2.3.1 reading, the register
     row R-DIW-WRAP-HW and its test, the coupling with R0579, the sitting.
+ 4. REVISION 4: B1 (Gate 2 round 1: where the picture starts on the left of a line held open across the wrap) was put to him after this Gate, docs/gate2/domanda_b1.md, and is ANSWERED:
+    "a: come gli emulatori (Recommended)" (2026-12-04, docs/gate2/risposte_b1.md). The ratification list (specs section 11) carries it as item 11: the picture line's gate as written
+    (ADR-0037 A3 D-A3.9, C-DN16), the left border closed after the right strip, and the differences measured in the other titles (Arkanoid, Tek, Toki, Turrican, Eon). Nothing of B1 is
+    open; option b's wording is in the question file.
 
 WOULD BECOME A QUESTION ONLY IF: (a) R0579's final A5 leaves the right blanking edge out of its ratified text AND Gate 3's golden under 30 and under 15 differ by more than the three F lines (it would then
 no longer be invisible); (b) Gate 3's host cost of Denise on Spooky Town rises beyond its dispersion and check_cck_structure.sh reads DIFFERS (the leg becomes mandatory; a rule-L failure returns to him

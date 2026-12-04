@@ -1,5 +1,16 @@
-R0580 "Right Edge" - SPECIFICATION, revision 3 (Gate 1, answering Gate 2 round 1; after R0579's ratified revision 4): Denise's display window as a flip-flop on Denise's own line counter, with the picture line's gate, in BOTH trees
+R0580 "Right Edge" - SPECIFICATION, revision 4 (B1 answered, his a; revision 3: Gate 1, answering Gate 2 round 1; after R0579's ratified revision 4): Denise's display window as a flip-flop on Denise's own line counter, with the picture line's gate, in BOTH trees
 ===========================================================================================================================================
+
+REVISION 4 (2026-12-04): settles question B1 on his answer, verbatim "a: come gli emulatori (Recommended)" (docs/gate2/risposte_b1.md; the question as asked: docs/gate2/domanda_b1.md,
+fresh-checked by docs/gate2/question_check_b1.txt). Model in force: Opus 5.5 (claude-opus-5-5; the worktree's .claude/settings.json holds only "permissions", ~/.claude/settings.json holds
+modelSettings claude-opus-5-5 effortLevel "high"), as this release's escalated Gate 2 (Gate Model Policy; escalation decided once at Gate 0): no deviation. A TEXT revision only. Revision 3's
+option a (= (ii-b): the line's first BPL1DAT load or its own HSTART match opens the gate) is now the one text, in section 0, RE-2.6, RE-11.2, RE-11.3, 9.4 (f), section 11 item 11 and
+section 12; option b's wording (= (ii-c): the HSTART match only) is deleted from the normative text and lives only in the question, docs/gate2/domanda_b1.md (draft: domanda_b1.txt).
+From the check's long-form findings, in this text too: F4 (under a the residue against the witnesses is the one point at the load of ADR-0037 D3's single window, not "no divergence":
+section 0, RE-2.6, RE-12.7, section 12); W3 (WinUAE drawing.cpp:3811-3833, section 0); W2 (8,785 fields change on screen, 8,828 is the count of differing F record lines: RE-11.2);
+F3 and F5 (Toki's strip up to 32 lores wide, frame columns 194..257, rows 40..252: section 0, RE-11.3). "Option (b)" in RE-2.6's heading and in W1's extension is the REVIEWER's option
+(b) of round1_review.txt B1 item 3, not his: unchanged. Nothing else moves: design, figures, tests and mutants are revision 3's (W13 (2) and RM43, which option b would have changed, stand
+as written). Every changed line, old -> new, with its reason: docs/gate2/revision4_record.txt.
 
 REVISION 3 (2026-12-04): answers Gate 2 round 1 (docs/gate2/round1_review.txt, FAIL: B1, MA-1, MA-2, m-1..m-14, n-1..n-6). Model in force: Opus 5.5 (claude-opus-5-5; the worktree's
 .claude/settings.json holds only "permissions", ~/.claude/settings.json holds modelSettings claude-opus-5-5 effortLevel "high"): a Gate 1 revision is Sonnet by CONCURRENT_RELEASE_PROTOCOL
@@ -15,7 +26,7 @@ lores 93..469; BLANK_START_PERIOD 938); his D1' "a: zona del manuale, centrata (
 (Recommended)" (no new RP2040 image in R0579; R0580's sitting rebuilds and boots it, R0579 VA-10.5). Changes: AM_DEN_PICTURE_END_P = 15, CONDITIONAL on R0579's A5 ratification, fallback 30 (1.5);
 the golden figures at 15 (RE-11.2); section 1.7 (the tail and the sprites against W-a); the Pico leg of the sitting (9.1, 9.3, docs/gate1/sitting_plan.txt row 3). Every changed line, old to new:
 docs/gate1/revision2_record.txt. R0579's A5 is NOT yet ratified by him: nothing here treats it as ratified.
-Status: REVISION 3, DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind). Gate 3 does not start before Gate 2's verdict and Francesco's ratification of the ADR amendments
+Status: REVISION 4 (B1 answered, his a), DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind: a reviewer who has not seen round 1). Gate 3 does not start before Gate 2's verdict and Francesco's ratification of the ADR amendments
 (docs/gate1/*) and of this specification (Manifest 6.3); REVISION 3 (n-5): in particular not before the REVISED ADR texts (ADR-0037 A3 with D-A3.9, the gate; ADR-0038 A1; ADR-0039 N4;
 ADR-0054 A2 D-A2.2b; ADR-0066 N1) are ratified - a ratification of revision 2's texts does not cover the gate. (Revision 2's "R0579's A5 is NOT yet ratified" above is superseded: A5 is
 ratified, 1.5 (b).) Nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is changed at Gate 1.
@@ -62,7 +73,7 @@ THE GATE, IN WORDS (REVISION 3, Gate 2 round 1 B1; docs/gate2/evidence/b1_measur
 is set from the line's first period, so HSTART has no effect on such a line and the whole left border [AM_DEN_PICTURE_END_P, HSTART) is in window: (i) a sprite there is drawn, (ii) sprite and
 playfield collisions register there, (iii) bitplane data from the line's first load shows even left of HSTART. Both witnesses of the adopted hypothesis pair the flip-flop with a BPL1DAT gate
 that keeps the border closed until the line's first BPL1DAT load ([emu, hypothesis grade, Gate 0's pinned commits] WinUAE ab7baa3a drawing.cpp:7243 "denise_hdiw && bpl1dat_trigger",
-hstart_new() clearing bpl1dat_trigger and hiding sprites at blanking start :3751-3760, the first BPL1DAT unhiding them :3811-3821, sprites drawn only "if (!sprites_hidden)" :7302; vAmiga
+hstart_new() clearing bpl1dat_trigger and hiding sprites at blanking start :3751-3760, the first BPL1DAT unhiding them and opening the picture :3811-3833 (REVISION 4, W3: sprites :3811-3821, bpl1dat_trigger set :3822-3833), sprites drawn only "if (!sprites_hidden)" :7302; vAmiga
 6691bdd8 Denise.cpp:1448-1454 "needs both a set flipflop and a BPL1DAT write", DeniseRegs.cpp:434 spriteClipBegin set by the BPL1DAT write, Denise.cpp:1543 collisions skip border pixels;
 verified in the session's own reading at Gate 2 round 1's answer). Graded: (iii) AGREES with both witnesses; (i) and (ii) DIVERGE from both. The gate adopted here closes exactly that
 divergence and nothing else: den_pgate opens at the line's first BPL1DAT load OR at its own HSTART match, whichever comes first, and is closed from the picture line's start. Hence:
@@ -70,18 +81,21 @@ divergence and nothing else: den_pgate opens at the line's first BPL1DAT load OR
    set from earlier lines, so it is a held line) is TODAY'S BYTE FOR BYTE: den_pgate opens at the same period as
    den_hdiw (RE-2.4, T-WIN W1 extended);
  - a line whose flip-flop is held across the wrap is closed on [AM_DEN_PICTURE_END_P, min(first BPL1DAT load, HSTART)): the left border stays border for playfield, sprites and collisions,
-   as in both witnesses and as today; from HSTART on it is today's interval again; data loaded before HSTART shows from its load, and sprites with it (the witnesses' (iii); measured: it moves presented pixels at the left edge of Toki (plane data, 446 fields) and Turrican (sprite pixels, 825 fields), b1_measurements.txt; HIS QUESTION, domanda_b1.txt: under his option b the load does not open the gate and the left edge stays HSTART);
+   as in both witnesses and as today; from HSTART on it is today's interval again; data loaded before HSTART shows from its load, and sprites with it (the witnesses' (iii); REVISION 4: his answer a to B1, docs/gate2/risposte_b1.md; measured: it moves presented pixels at the left edge of Toki (plane data, 446 fields: a strip up to 32 lores wide, frame columns 194..257, rows 40..252, where today the first 3-4 letters of each text line are cut; question_check_b1.txt F3, F5) and Turrican (sprite pixels, 825 fields), b1_measurements.txt);
  - the tail of line v (row v+1's periods p < AM_DEN_PICTURE_END_P) is gated by line v's den_pgate, which is cleared only at the picture line's end: the tail shows exactly as in revision 2.
 What is NOT adopted, and stays U-D (R-DIW-BPL1DAT): the witnesses also keep [HSTART, first BPL1DAT) closed on EVERY line (option (iii)); here HSTART opens the gate, as ADR-0037 D3 has always
 done. Measured (b1_measurements.txt): the full gate changes a PRESENTED pixel of State of the Art (field 3992, band H) and is a change of ADR-0037 D3/D8's ordinary window, out of this
-release's scope. Under his option a the gate's residue against the witnesses is exactly ADR-0037 D3's existing one, no new divergence (A3.7); under option b one more: the
-left edge of a held line at HSTART where both witnesses start at the first load.
+release's scope. REVISION 4 (his answer a; question_check_b1.txt F4): the gate's residue against the witnesses is NOT nil (revision 3: "exactly ADR-0037 D3's existing one, no new
+divergence"). It is ADR-0037 D3's single window (one in_window for playfield, sprites and collisions, D3 step 4), in two places: (1) on any line, [HSTART, first BPL1DAT) as above (U-D);
+(2) on a held line whose first load comes before HSTART, ONE POINT at the load: both witnesses let sprites in one lores pixel before the bitplanes (WinUAE drawing.cpp:3811 "BPL1DAT allows
+sprites 1 lores pixel before bitplanes"; vAmiga SPRITE_LATENCY / BPLDAT_LATENCY, DeniseRegs.cpp:430-434), where the gate here opens all three in the same period (RE-2.6 (e), not modelled;
+recorded under U-D, R-DIW-BPL1DAT, section 12). R0580 adds no other divergence (A3.7).
 
 What changes for a title, in words. A window whose HSTOP is 454 or 455 closes in the first colour clock of the next row (periods 0..1 or 2..3 stay open); a window whose
 HSTOP is 456..511 never closes by itself, so the window stays open across the wrap, through the next row's first colour clocks, and on until a DIWSTOP write makes it
 closable; HSTART 0 and 1 never open a closed window. The picture already shifted into the next row's first periods (hidden today by the border) becomes visible there, up to
 the picture's end. A window HSTART..HSTOP inside 2..453 behaves exactly as today's interval. REVISION 3: on a line whose window is held open across the wrap, the left border stays
-border until the line's first picture data or its HSTART (his option a; option b: its HSTART), as in both emulators.
+border until the line's first picture data or its HSTART (his answer a to B1, REVISION 4), as in both emulators to one point (above).
 [ADOPTED: the counter's range 2..455 and its restart each line (RE-1), the flip-flop (RE-2). DECIDED: the alignment c = p (RE-1.2), the vertical rule (RE-3), sprites on c
 (RE-4), the reset value 0 (RE-8), rows stay Agnus lines (RE-6), the closed form of the quiet run (RE-7). SOURCED: blanking, not the wrap, ends the picture line (node004C);
 HSTOP up to 511 is legal (node0071); a strobe reaches Denise every line (node0042, node0060); the serializer is not reset by the line (node0023); sprites and window share one
@@ -243,6 +257,9 @@ RE-2 THE FLIP-FLOP (M2; ADOPTED)
         (e) a load in the same colour clock as the clear but applied before it is cleared (section 0's order); the witnesses' own sprite/bitplane latency offsets at the load (WinUAE
             "BPL1DAT allows sprites 1 lores pixel before bitplanes", drawing.cpp:3811; vAmiga SPRITE_LATENCY / BPLDAT_LATENCY, DeniseRegs.cpp:430-434) are NOT modelled: one gate for playfield,
             sprites and collisions (U-D).
+        REVISION 4 (B1 answered): the load sets den_pgate by his answer, "a: come gli emulatori (Recommended)" (docs/gate2/risposte_b1.md): this is the text, no longer one of two.
+        (e)'s unmodelled latency is the one point of residue against the witnesses on a held line whose first load comes before HSTART (section 0; question_check_b1.txt F4). Option b's
+        wording (the gate set by the HSTART equality only) is in docs/gate2/domanda_b1.md.
 
 RE-3 THE VERTICAL HALF (M3; SOURCED boundary type, DECIDED rule, the VALUE is section 1's)
  RE-3.1 The vertical rule is ADR-0037 D8's, one spelling (am_den_vertical_open, called, not copied; check_denise_process_structure.sh (6)).
@@ -408,6 +425,8 @@ RE-12.7 The section 2.3.1 reading (Manifest: the Reference changes "only to corr
         observation at all. The closest precedent is R0556's HAM/DPF/collision sub-cases (program intent and emulators, ADR-0037:1346). After B1 (section 0, RE-2.6): the correction
         introduces no behaviour the witnesses lack, with ONE named residue that is not R0580's but today's: on a line whose window is opened by its own HSTART, sprites and collisions in
         [HSTART, first BPL1DAT) keep ADR-0037 D3's ratified behaviour (shown), where both emulators hide them (U-D, R-DIW-BPL1DAT; measured in docs/gate2/evidence/b1_measurements.txt).
+        REVISION 4 (his answer a; question_check_b1.txt F4): read "no behaviour" above as "no mechanism". D3's single window leaves a SECOND residue, on held lines only: the one point at the
+        load (the witnesses' sprite/bitplane latency, RE-2.6 (e), not modelled; section 0).
 
 
 ======================================================================
@@ -417,8 +436,9 @@ RE-12.7 The section 2.3.1 reading (Manifest: the Reference changes "only to corr
 RE-11.1 WHAT golden/ HOLDS: golden/{workbench_13, capricorn_one, state_of_the_art}/{manifest.txt, stages.txt, profile_host.txt}; no other directory (checked at Gate 1: three). If a
         further directory exists at Gate 3 it is run too and any change is explained or returned.
 RE-11.2 REVISION 3 (B1): with the gate, MEASURED on the probe at Gate 2 round 1's answer (b1_measurements.txt, B = 15): 8,828 of 12,800 F lines change (frame hash in 8,822, same_as_previous
-        alone in 6; audio, samples and lines identical in every field; first 243; 4 of the 9 S lines and the END line), the SAME under his option a and option b (modes 4 and 5 identical
-        on every F line and band of State of the Art); every changed field differs in the tail bands only (T, t: row periods 0..29), none in periods 30 and after. The B = 30 figure with
+        alone in 6; audio, samples and lines identical in every field; first 243; 4 of the 9 S lines and the END line). REVISION 4 (W2): 8,828 is the count of
+        differing F record lines; the fields that change ON SCREEN are 8,785 (band T), the other 43 differ only in rows not shown (band t) or in same_as_previous. Measured under his answer a
+        (the probe's mode 4; mode 5, the answer not taken, identical on every F line and band of State of the Art: why the sitting does not depend on it, 9.4 (f)); every changed field differs in the tail bands only (T, t: row periods 0..29), none in periods 30 and after. The B = 30 figure with
         the gate is Gate 3's decomposition build (RE-11.5). Revision 2's figure follows (without the gate).
         (revision 2) REGENERATED: golden/state_of_the_art/manifest.txt only. Predicted [measured at Gate 0 and Gate 1, section 1.3]: 8,832 of 12,800 F lines (B = 15, the value; 8,833 at the fallback B = 30) change, in the
         frame hash alone (and same_as_previous on 95 of them); every audio hash, sample count and line count identical; the first differing field 243; 4 of the 9 S lines; the END total.
@@ -428,10 +448,13 @@ RE-11.3 REVISION 3 (m-1): the labels are now the evidence's own. MEASURED on a p
         (probe_counters.txt); at Gate 2 round 1's answer AT B = 15 with the rule of section 0 as revised, on every title the project runs (docs/gate2/evidence/b1_measurements.txt: Capricorn One,
         Workbench 1.3, Spooky Town, Eon and R0565's nineteen games). PROVEN only at Gate 3, on the real code (RE-ID.4, T-GOLD). Gate 3 prints the HSTART histogram (at every line's
         first in-window period) beside HSTOP's, per title, because B also matters on a first window line whose HSTART < B (Gate 1's limit note argued from HSTOP alone). This is the promise
-        made to him in D3 ("Capricorn One e Workbench ... lo verifico"). The measured outcome at B = 15, the same under option a and option b except where named:
+        made to him in D3 ("Capricorn One e Workbench ... lo verifico"). The measured outcome at B = 15 under his answer a (REVISION 4; revision 3: "the same under option a and option b except where named"):
         Capricorn One, Workbench 1.3, Spooky Town and 15 of R0565's 19 games identical to today in every F line; the right tail (band T only) in arkanoid (4,494 of 7,750 fields),
-        tek_crapbox (2,659 of 3,000), turrican (982 of 7,500) and toki (422 of 9,000); the left edge of held lines (band H) in toki (446) and turrican (825) under option a only;
-        Eon one field (3055, one lores pixel: the flip-flop, not the gate, both options). Each is reported to him in domanda_b1.txt. Gate 3 re-measures on the real code.
+        tek_crapbox (2,659 of 3,000), turrican (982 of 7,500) and toki (422 of 9,000); the left edge of held lines (band H) in toki (446 fields; plane data: a strip up to 32 lores wide,
+        frame columns 194..257 of 912, rows 40..252, the whole height of the intro's picture, where today's interval cuts the first 3-4 letters of each text line; REVISION 4, question_check_b1.txt
+        F3, F5: b1_measurements.txt's 24 lores, columns 210..257, are field 600's alone) and turrican (825);
+        Eon one field (3055, one lores pixel: the flip-flop, not the gate, whatever the answer). Each was reported to him in domanda_b1.md; REVISION 4: they go to his ratification with
+        item 11 (section 11; risposte_b1.md). Gate 3 re-measures on the real code.
         Revision 2's heading follows, kept for the record.
         (revision 2) PROVEN IDENTICAL: golden/capricorn_one and golden/workbench_13 (every F line, every S line, END; and every row of every field in the scratch comparison); Spooky Town (not under
         golden/; its pinned hashes live in R0556's and R0557's tests: 18,500 fields, every row identical, run by the exporter and the host Oracle). Any other title Gate 3 runs
@@ -677,8 +700,8 @@ line taken as the last, the Oracle compared against the OLD hashes, the old/new 
 (b) Capricorn One and Workbench 1.3 look exactly as after R0579 (identical rows); (c) a colour change made by the Copper in the first clocks of a line appears at the right end of the PREVIOUS
 row's tail (R0579's C-PA2), and now also bitplane and sprite pixels do; (d) REVISION 2: the last 32 columns of the F image's 784 (periods 938..969) are black by R0579's design (blanking, node004C),
 and sprite pixels at row periods 34..59 are never shown (section 1.7); (e) the P image (RP2040) is read for rule L only; its picture is not asked about.
-(f) REVISION 3 (B1): the gate changes nothing he can see in State of the Art: its presented head (band H, every field) is identical to today's under the gate, whichever answer he
-gives to domanda_b1.txt (measured on the probe, b1_measurements.txt); the sitting therefore does not change with his answer.
+(f) REVISION 3 (B1): the gate changes nothing he can see in State of the Art: its presented head (band H, every field) is identical to today's under the gate, under his answer a
+(REVISION 4; measured on the probe, b1_measurements.txt, and identical under the answer not taken); the sitting is as revision 3 wrote it.
 
 
 ======================================================================
@@ -691,7 +714,7 @@ Gate 1; touch Agnus, the bus, the barrier or the presentation; decide R0579's qu
 
 
 ======================================================================
-11. THE RATIFICATION LIST (for Gate 2's end, Manifest 6.3; nothing was a question at Gate 1; REVISION 3: ONE question, B1's detail, docs/gate2/domanda_b1.txt, item 11)
+11. THE RATIFICATION LIST (for Gate 2's end, Manifest 6.3; nothing was a question at Gate 1; REVISION 3: ONE question, B1's detail, docs/gate2/domanda_b1.txt, item 11; REVISION 4: ANSWERED, his a, docs/gate2/risposte_b1.md)
 ======================================================================
 
  1. ADR-0037 A3: the counter and flip-flop (C-DN13), the vertical carry (C-DN14), the reset window closed (C-DN15), REVISION 3: the picture line's gate (C-DN16, D-A3.9), D1's state list, D3 step 4 and the reset paragraph. [docs/gate1/adr_0037_a3.txt]
@@ -706,9 +729,10 @@ Gate 1; touch Agnus, the bus, the barrier or the presentation; decide R0579's qu
 10. REVISION 2: AM_DEN_PICTURE_END_P = 15 conditional on R0579's A5 (fallback 30), and the golden at 8,832 (section 1.5 (b), RE-11.2). REVISION 3: 15, A5 ratified; the golden at the figure
     of RE-11.2 as revised (with the gate).
 11. REVISION 3 (B1): THE PICTURE LINE'S GATE (section 0, RE-2.6, ADR-0037 A3 D-A3.9, C-DN16), in plain words: "on a line whose window stays open across the wrap, the left border stays border
-    until the line's first picture data or its window start; everything else as today". Its one open detail is HIS QUESTION, docs/gate2/domanda_b1.txt (option a: the first picture data
-    opens it, as both emulators; option b: only the window start, as today). The text of this specification is option a's; option b changes RE-2.6 (the load no longer sets den_pgate),
-    W13 (2) and RM43, and nothing else.
+    until the line's first picture data or its window start; everything else as today". REVISION 4: its one detail is ANSWERED, his "a: come gli emulatori
+    (Recommended)" (docs/gate2/risposte_b1.md): the first picture data opens it, as both emulators, to one point (section 0). Ratified here: the gate as written, the left border closed
+    after the right strip, and the differences measured in the other titles (RE-11.3: the right tail in arkanoid, tek_crapbox, turrican and toki; the left edge of held lines in toki and
+    turrican; Eon's one point). (Revision 3: "Its one open detail is HIS QUESTION"; option b's wording is in docs/gate2/domanda_b1.md.)
 12. REVISION 3 (m-3): the section 2.3.1 reading in its own words: emulator evidence alone, no hardware observation, weaker than R0551's and R0556's main case (A3.7).
 13. REVISION 3 (MA-1): the sitting's NOT ATTRIBUTED rule, T_F and T_P, the one base reading proposed after such a failure, the R0579-only arm (RE-L.3b, 9.1 rows 6/6P, 9.3).
 
@@ -732,5 +756,7 @@ keeps the origin and frame: no row begins elsewhere, no PAL row publishes other 
 revision 2 cited it under the wrong name; it is NOT extended by R0580.
 REVISION 3 (m-11): U-PHASE is CARRIED by R0580 (section 1.2 row G), with R-DIW-WRAP-HW band 3 as its test.
 REVISION 3 (B1): U-D is SPLIT. The emulators' BPL1DAT gate is ADOPTED where the flip-flop is held across the wrap (section 0, RE-2.6: it is the half of their explanation without which the
-held flip-flop would open the left border; under his option b only its closing half is, the load does not open it); on any line [HSTART, first BPL1DAT) stays in window (ADR-0037 D3's ratified
-behaviour: sprites and collisions there show), recorded as the residue R-DIW-BPL1DAT with its measured cost (docs/gate2/evidence/b1_measurements.txt, option (iii)).
+held flip-flop would open the left border; REVISION 4: both halves, the clear at the picture line's start and the opening by the first load, by his answer a); on any line [HSTART, first BPL1DAT) stays in window (ADR-0037 D3's ratified
+behaviour: sprites and collisions there show), recorded as the residue R-DIW-BPL1DAT with its measured cost (docs/gate2/evidence/b1_measurements.txt, option (iii)). REVISION 4 (F4): R-DIW-BPL1DAT's
+text also names the one point at the load on a held line (the witnesses' sprite/bitplane latency, RE-2.6 (e), not modelled): the residue his answer a was told of ("resta solo uno scarto
+di un punto, scritto nel registro").

@@ -1,4 +1,4 @@
-ADR-0039 ANNOTATION (R0580) - C-CX1's window is ADR-0037 A3's; the Consequence "CLXDAT $0001 after reset" becomes $0000  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-5]
+ADR-0039 ANNOTATION (R0580) - C-CX1's window is ADR-0037 A3's; the Consequence "CLXDAT $0001 after reset" becomes $0000  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-5; revision 4: B1 answered, his a]
 =================================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. An ANNOTATION, not an amendment: no decision of ADR-0039 is re-decided, the text
@@ -29,7 +29,7 @@ N3 D3's accumulate-only rule and the quiet run: the in-window collision in a qui
    (ADR-0054 A2's closed form). ADR-0039's check "clxdat has exactly two writers" (check 14) is untouched: no new den_collide call site.
 
 N4 REVISION 3 (B1): the window C-CX1 reads now carries ADR-0037 A3's GATE (D-A3.9): on a line whose flip-flop is held across the wrap, periods before the line's first BPL1DAT load and before
-   its HSTART (under his option b of domanda_b1.txt: before its HSTART) are OUT of window, so no collision registers there (both emulators: WinUAE's sprite collisions only where sprites are not hidden, drawing.cpp:7302-7309, and its playfield
+   its HSTART (REVISION 4: his answer a to B1, docs/gate2/risposte_b1.md) are OUT of window, so no collision registers there (both emulators: WinUAE's sprite collisions only where sprites are not hidden, drawing.cpp:7302-7309, and its playfield
    collisions only under "denise_hdiw && bpl1dat_trigger", :7243-7259; vAmiga skips border pixels, Denise.cpp:1543). Revision 2's text below counted the sprites at row periods 34..59 as "newly
    visible in the tail"; they were line v+1's own left-border sprites exposed by the held flip-flop (Gate 2 round 1, B1), and under the gate they are not in window. Revision 2's N4 follows.
    (revision 2) Sprite collisions in the tail: a sprite pixel newly visible in the tail (State of the Art, row periods 34..59, 2,068-2,110 periods) collides with a playfield pixel there as it would anywhere in
