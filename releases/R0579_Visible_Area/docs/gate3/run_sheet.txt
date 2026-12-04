@@ -3,14 +3,15 @@ R0579 - FOGLIO DI ESECUZIONE DELLA SEDUTA S1 (UN avvio: l'immagine di serie nuov
 Basato sul piano RATIFICATO docs/gate1/sitting_plan.txt (revisione 4; la tua "a: ratifico (Recommended)" del 2026-12-04, con D1' a e P a). I PASSI SONO QUELLI DEL PIANO.
 Modello: Opus 5.5 (Gate 3). Scritto PRIMA di qualsiasi cattura.
 
-*** QUESTO FOGLIO NON E' ANCORA DA USARE. *** R0578 (i due joystick) e' entrato in main il 2026-12-04 (992bc2e0) e main e' stato UNITO in R0579 (merge); l'immagine si
-ricostruisce da li' e gli sha256 qui sotto (ora segnaposto <...>) si scrivono allora, con il commit. Fino a quel momento nessuna immagine di R0579 e' consegnata.
+R0578 (i due joystick) e' entrato in main il 2026-12-04 (992bc2e0) e main e' stato UNITO in R0579 (merge); l'immagine qui sotto e' quella ricostruita da li'.
+Il foglio vale dal momento in cui il coordinatore consegna la cartella (la verifica completa del PC: gate3_record.txt sezione 10).
+[Prima stesura dello stesso giorno: "QUESTO FOGLIO NON E' ANCORA DA USARE", con gli sha256 come segnaposto fino all'unione di R0578.]
 
   cartella              | file                  | sha256
   ----------------------+-----------------------+------------------------------------------------------------------
-  kernel8-r0579-f/      | kernel8-r0579-f.img   | <SHA256 DI kernel8-r0579-f.img: SI SCRIVE DOPO IL RIALLINEAMENTO SU R0578>
-                        | config.txt            | <SHA256 DI config.txt: idem> (il config.txt del repository con solo kernel=kernel8-r0579-f.img cambiato)
-  (costruita dal commit <COMMIT DOPO IL RIALLINEAMENTO>, DUE volte, kernel8.img ed ELF identici byte per byte; la consegna NON la faccio io: il coordinatore la mette in
+  kernel8-r0579-f/      | kernel8-r0579-f.img   | 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1  (1.155.132 byte)
+                        | config.txt            | 81547e4d11f5364f80f084a773a398bfdd3abd8e53087ddcf0d3654ae8afd1ec (il config.txt del repository con solo kernel=kernel8-r0579-f.img cambiato)
+  (costruita dal commit 395df2e0, dopo l'unione di main con R0578; i commit successivi del ramo cambiano solo testi fuori dalla costruzione; DUE volte, kernel8.img ed ELF identici byte per byte; la consegna NON la faccio io: il coordinatore la mette in
    /home/francesco/aminds-target-images/kernel8-r0579-f/, tu la copi sulla scheda)
 
   kernel             | nome log         | esito da verificare
@@ -28,7 +29,8 @@ IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_record.txt):
     e' quella che il programma scrive;
   - il lettore su ogni guasto previsto (87 casi iniettati sul PC; i due lettori d'accordo su ogni cifra) e i suoi 30 mutanti, tutti uccisi;
   - check_cck_structure.sh sull'immagine: STESSA STRUTTURA (SC1 e SC2) rispetto all'immagine di serie di oggi; lo stesso sulla costruzione Pico conservata (non avviata).
-    (Da rifare sull'immagine ricostruita dopo il riallineamento; se dicesse DIVERSA, te lo scrivo qui prima della seduta.)
+    (Rifatto sull'immagine ricostruita dopo l'unione di R0578, 2026-12-04: STESSA STRUTTURA, SC1 e SC2, rispetto a kernel8-r0578-shipped; il Pico idem rispetto a
+    kernel8-r0575-shipped.)
 ALLA SCHEDA RESTANO SOLO le tre cose che il PC non puo' decidere: (1) che il firmware conceda 784 colonne con cinque buffer; (2) la regola L su Spooky Town con il
 costo nuovo; (3) come appare sulla tua TV.
 

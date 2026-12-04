@@ -1,0 +1,24 @@
+=== build_r0579_images.sh from 395df2e0759bfb6357b79eaaa140ee7ebe78ca80 (base 98c8363707319724792ffd73183221e97ae1b3a9); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] base-f (the base commit's shipped USB recipe): sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898 = the shipped image's
+  [PASS] base-p (the base commit's RP2040 recipe): sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 = the shipped image's
+  [PASS] r0579-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1, 1155132 B; ELF 6f5dab969a7280f4c0f81243ff89eb8cad4cd865fb6e2a77a0e0ba48cb5106e3)
+  [INFO] r0579-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0579-f: the boot line's literal [R0579] is in the image, [R0550] is not
+  [PASS] r0579-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash
+  [PASS] r0579-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0579-p: built twice, kernel8.img and ELF cmp-identical (kernel8.img 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547, 995596 B; ELF 15ca4e886c712ba677e1034c729d7c5ffde2707103edfc430499f7a1c9adf3a2)
+  [INFO] r0579-p banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0579-p: the boot line's literal [R0579] is in the image, [R0550] is not
+  [PASS] r0579-p: no USB witness or banner token; flip core with the cut, cores, menu (the RP2040 image's configure)
+  [PASS] r0579-p: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0579-h: built twice, kernel8.img and ELF cmp-identical (kernel8.img 1150b05ca2ed220fa9b2755e380b341d63d48901f87fd818d15517fb3e638c4c, 1141256 B; ELF b9a7fc2408fc3a523a5c0f5e95155316f49cc12cc59b0e51067de2e52819df5a)
+  [INFO] r0579-h banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Capricorn One (Cydonia).adf
+  [PASS] r0579-h: the boot line's literal [R0579] is in the image, [R0550] is not
+  [PASS] r0579-h: H+U - USB, cores, the board hash, NO flip core
+  [PASS] r0579-h: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [INFO] check_cck_structure.sh strict, r0579-f against base-f: check_cck_structure: PASS (SC1 [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3128 instructions, the same masked sequence, all 610 internal branch ta)
+  [INFO] check_cck_structure.sh strict, r0579-p against base-p: check_cck_structure: PASS (SC1 [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3128 instructions, the same masked sequence, all 610 internal branch ta)
+  r0579-f: 1155132 bytes; SHA256SUMS: 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1  kernel8-r0579-f.img;81547e4d11f5364f80f084a773a398bfdd3abd8e53087ddcf0d3654ae8afd1ec  config.txt;
+  r0579-p KEPT (not delivered): /home/francesco/aminds-build/r0579-images-m/build/p-1/kernel8.img 995596 bytes, sha256 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547; ELF 15ca4e886c712ba677e1034c729d7c5ffde2707103edfc430499f7a1c9adf3a2
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0579-images-m; nothing written to the delivery directory)
+rc=0
