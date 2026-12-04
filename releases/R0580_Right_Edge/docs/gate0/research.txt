@@ -420,3 +420,11 @@ UNSETTLED: U1 the hypothesis itself (a real A500: R0579 dependency_and_options.t
     counted (4.6).
   - R0579 research.txt 5.2 cites WinUAE drawing.cpp:5398-5399 for "+2 per colour clock"; at the pinned commit the lines are
     5397-5398 (one-line offset, content identical).
+
+REVISION 2 ANNOTATION (2026-12-04, Gate 1, Sonnet 5.5; the text above is Gate 0's and is left as written; R0579 round 2 finding m-7):
+  (1) Lines 251-253 and the DECIDED line (V-b "the boundary $0F from node004C"): $0F is node004C's colour-clock number in the Copper's frame; put into the MODEL's counter it is lores 30 = row
+      period 60, which is the frame mix-up R0579's B1 corrected. Relative to the picture the band ends at row v+1 period 30 (lores 15; R0579's BLANK_START_PERIOD 938 - 908). R0580's specification
+      (revision 2) takes 15 as the value (conditional on R0579's A5) and 30 only as the fallback; "V-b" remains the NAME of Gate 0's measured variant (boundary at row period 60), and its figures
+      stand as measurements of that variant.
+  (2) Lines 278 and 303 ("R0579 presents periods 0..31"): R0579 revision 1. Revision 3 (his D1' a, W-a, 784 columns, periods 186..969) presents row v+1's periods 0..29 and leaves periods 938..969
+      (row v+1 periods 30..61) black. The playfield tail 0..23 is inside; the sprites at 34..59 fall in the black columns: correct (blanked), not a loss (specs 1.7).

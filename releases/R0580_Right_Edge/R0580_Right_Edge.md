@@ -31,7 +31,7 @@ Trigger        R0579's Gate 0, D3, his answer of 2026-12-04: "a: adotto come ipo
    flip-flop. Sprites start at c == their horizontal position. The flip-flop and the latches reset to 0.
 
 4. Predicted effects (measured on the host at Gate 0)
-   - golden/state_of_the_art: 8,833 of 12,800 F lines change (frame hashes only; first field 243), 4 of 9 S lines, END.
+   - golden/state_of_the_art: 8,832 of 12,800 F lines change (8,833 if the picture-end constant falls back to 30; specs 1.5) (frame hashes only; first field 243), 4 of 9 S lines, END.
      Every change lies in periods 0..59 of a row; nothing from period 64 on.
    - golden/capricorn_one, golden/workbench_13: unchanged. Spooky Town: unchanged.
    - The Oracle at epsilon = 0 between the corrected Reference and the corrected machine: PASS on State of the Art

@@ -199,3 +199,8 @@ It is NOT the presentation (R0579, ADR-0058 A5), not blanking, not NTSC, not a n
   he can see on any title and a source on one side (node004C); the sprite axis is already ratified (ADR-0038 D3); the
   rest follows from the hypothesis he adopted. All of it reaches him for ratification at Gate 2's end, with the
   amendments. No domanda.txt is written.
+
+REVISION 2 ANNOTATION (2026-12-04, Gate 1, Sonnet 5.5; Gate 0's text above is left as written; R0579 round 2 finding m-7):
+  Line 135 ("columns up to 362 lores = periods 0..31 of row v+1") cites R0579 revision 1. Revision 3 (his D1' a, W-a, 784 columns) presents row v+1's periods 0..29 from machine data and writes black
+  from period 938 (row v+1 period 30). V-b's boundary ("colour clocks $00..$0E", the AHRM's $0F) puts node004C's number into the model's counter (row period 60), the frame reading R0579's B1
+  corrected; in the picture's own frame the band ends at row v+1 period 30 (lores 15), the value R0580 revision 2 takes (conditional on A5; fallback 30). See specs/right_edge.txt sections 1.1, 1.5, 1.7.

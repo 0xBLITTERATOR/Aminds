@@ -1,0 +1,101 @@
+R0580 "Right Edge" - REVISION 2 RECORD (specs/right_edge.txt revision 1 -> 2; the sitting plan revision 1 -> 2), 2026-12-04, Sonnet 5.5 (Gate 1)
+=================================================================================================================================================
+
+Base: head 0c2b2b95 (revision 1). Inputs, read only: R0579 branch r0579-gate0 at 32b3d8bb: docs/gate0/research.txt section 11 (B1 adjudicated), docs/gate2/risposte.md (his D1' "a: zona del manuale,
+centrata (Recommended)" = W-a; his P "a: non adesso (Recommended)"), specs/visible_area.txt revision 3 (tables 0.1-0.2, VA-1.2, VA-10.5, 7.1, 7.5), docs/gate1/open_questions.txt (the eight
+ratification points; NOT yet ratified by him), docs/gate1/sitting_plan.txt. Nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is touched; no build; nothing outside this
+folder written; /home/francesco/projects/Aminds and the other worktrees untouched. Every edit below was an exact-once string replacement (a script in the session scratchpad, not a test script).
+
+THE ANSWERS (what the work needed)
+  Point 1 - the constant: AM_DEN_PICTURE_END_P = (BLANK_START_PERIOD - 908) / 2 = (938 - 908) / 2 = 15 lores (row v+1 period 30). Conditional on R0579's A5 being ratified; fallback 30 if not
+  (revision 1's own fallback, 1.5 (b)). No new measurement was needed or taken: revision 1's Gate 1 probe measured B = 15 already (row period 30): 8,832 F lines differ from
+  golden/state_of_the_art (12,800 fields); B = 30: 8,833; the two differ in 3 F lines (fields 3529, 9450, 9451; all row 0, band periods 32..end, sprites 34..59; the END total differs).
+  So the State of the Art F-line count at B = 15 is 8,832 (MEASURED at Gate 1 on the probe, not on the real code; Gate 3 repeats it, RE-11.5). A scratch rebuild was therefore not made.
+  Point 3 - the tail and the sprites against W-a (specs 1.7): see the last section.
+
+CHANGED LINES, old -> new (right_edge.txt; "rev1" = revision 1)
+  specs line 1   "revision 1 (Gate 1)" -> "revision 2 (Gate 1, after R0579's revision 3)".
+  specs status   "head aaaebb81 at the start of this Gate (Gate 0: 01dc72f7; main f477c1a2)." -> same + "; revision 2 written at head 0c2b2b95." and a new REVISION 2 paragraph (four lines): what was taken in
+                 from R0579, what changed, and "R0579's A5 is NOT yet ratified by him: nothing here treats it as ratified".
+  specs Inputs   "specs/visible_area.txt (revision 2, working copy), docs/gate0/research.txt section 11 and docs/gate2/round1_review.txt finding B1" ->
+                 "(revision 1-2 at revision 1 of this text; REVISION 3 at head 32b3d8bb for revision 2 of this text), ..., finding B1 and docs/gate2/risposte.md".
+  specs header   "Its value belongs to R0579's question B1 and is NOT decided here: section 1." -> "Its value is R0579's: 15 (BLANK_START_PERIOD 938, B1 adjudicated), CONDITIONAL on A5's ratification;
+  note           the fallback is 30 (section 1.5). It is not decided here."
+  specs 1.1      "(docs/gate0/research.txt section 11, uncommitted in its working copy ...) adjudicates for 93/469 and re-puts D1 to Francesco (domanda_d1bis.txt, not yet put). That is R0579's question ... R0580
+                 neither answers it nor waits on it for anything except ONE constant" -> "committed at 32b3d8bb ... put D1' to Francesco; he answered \"a: zona del manuale, centrata (Recommended)\":
+                 W-a, 784 columns, periods 186..969, black from period 938 (REVISION 2) ... the A5 amendment that carries it is NOT yet ratified (points 1, 2, 5) ... R0580 neither answers B1 nor waits ...".
+  specs 1.1      "B1's reading puts the same edge at lores p = 15 (row period 30; R0579's BLANK_START_PERIOD 938 minus 908)." -> "B1's reading, now R0579's adjudicated and (by his D1' a) specified text, ...
+                 938 minus 908 = 30 periods = 15 lores)."
+  specs 1.2 B    "candidates in lores p of row v+1: 15 (B1's reading ...), 30 (Gate 0's V-b ...), 36 (vAmiga's $12, dissent). The rule is the same text for every value" -> "VALUE 15 (R0579's 938 = row
+                 period 30; conditional on A5's ratification), FALLBACK 30 (...), 36 stays a measured candidate, not a choice. The rule is the same text for every value".
+  specs 1.2 E    "R0579 presents row v+1's periods 0..29 (rev 2) or 0..31 (rev 1); the playfield tail 0..23 lies inside both; sprites at 34..59 lie outside both." -> "(revision 3, W-a) presents ... periods 0..29
+                 (periods 908..937) from machine data and writes black from period 938 (row v+1 period 30); the playfield tail 0..23 lies inside; sprites at 34..59 lie outside, in the black columns (section 1.7)."
+  specs 1.3      NEW paragraph after "THEREFORE ... (3)": "REVISION 2: the value of the text is B = 15: 8,832 F lines against the golden, MEASURED at Gate 1 ...; no new measurement was needed at revision 2 ...
+                 The fallback B = 30 is row 2 (8,833). Gate 3 repeats both on the real code (RE-11.5)." The table itself is unchanged (it already had both rows).
+  specs 1.5 (b)  "(938 gives 15)" -> "REVISION 2: R0579's revision 3 gives 938 (258 + 4 x (242 - 72); VA-1.2 pins it by a derived assert), so the value is 15, CONDITIONAL on A5's ratification (points 1, 2 and 5 ...); if A5 is not
+                 ratified, or ratified with another BLANK_START_PERIOD, the value is whatever the rule gives for the ratified text, and if it ratifies none, 30".
+  specs 1.5 (b)  "R0580 keeps 30 (Gate 0's) and records it UNSETTLED (U-B); it never invents a number (Manifest 7.2)." -> same + "(Gate 0's, revision 1's fallback)" and "The golden and every expected figure of this
+                 text are stated for 15 (the value of the text as it stands) and, where they differ, for 30."
+  specs 1.5 (d)  "BOTH golden variants (B = 15 and B = 30) ...: the 3-line difference is the whole cost of the choice; the committed golden is the ratified value's." -> "(B = 15, the value; B = 30, the fallback) ...
+                 the whole cost of the condition; ... the ratified value's (8,832 F lines at 15, 8,833 at 30)."
+  specs 1.7      NEW section (before section 2): what W-a presents of row v+1 (columns 722..745 the playfield tail, 746..751 border, 752..783 black) and where the two bands fall; the sprite answer; the list of what
+                 depends on it; the change to R0579's expected-look sentence.
+  specs RE-3.3   "Revision 1 states the three candidates (15, 30, 36) and carries no preference; the tests run for each of them (RE-3.5)" -> "Revision 2: the value is 15, conditional on A5's ratification (fallback 30;
+                 36 remains a measured candidate); the tests run for each of 15, 30 and 36 (RE-3.5)". RE-3.5 itself unchanged (it already runs B in {15, 30, 36}).
+  specs RE-4.3   "become visible there (...2,068-2,110 periods)" -> "become visible there in the published ROW (... measured at B = 30; the count at B = 15 is re-taken at Gate 3, section 1.7 (3) (d)) ... Periods 34..59
+                 lie in R0579's black columns, so nothing of this is presented (section 1.7 (2))."
+  specs RE-11.2  "8,833 of 12,800 F lines (B = 30; 8,832 at B = 15)" -> "8,832 of 12,800 F lines (B = 15, the value; 8,833 at the fallback B = 30)".
+  specs RE-11.5  "R-B15 and R-B30 (the two picture-end candidates; ...)" -> "R-B15 (the value) and R-B30 (the fallback; ..., and the committed golden is R-B15's if A5 is ratified)".
+  specs sect. 9  "(3) his eye on the right strokes ... (the strokes show only if R0579's wider area is granted)." -> same with "wider area, W-a, 784 columns" + "(4) REVISION 2: the RP2040 image rebuilt from
+  intro          R0580's tree and booted once with rule L on Spooky Town (R0579 VA-10.5 ...; closes R-PA-PICO-LAG). Row 3 of the sitting plan."
+  specs 9.1      NEW row 6P (the P capture: banner r0580-p; area line as row 5; rule L from the boot to the first menu or, with no menu, to the end, >= 150 s, windows through t = 125; FAIL RULE-L-PICO,
+                 INVALID RULE-L-SHORT, INVALID WRONG-IMAGE), inserted before row 8; rows 1-3 and 6 apply to it as before.
+  specs 9.3      the one placeholder row "I-P-* (only if R0579's P decision puts ...)" -> nine rows: I-P-GOOD; I-P-NOID/TWOID/OLDTAG; I-P-TRUNC/NOTDRAINED; I-P-FATAL/WARN/THROTTLE/RATIO/FSTALL/MIX/RINGOVF;
+                 I-P-LEAD-6000/-120; I-P-SHORT; I-P-MID/STD; I-P-NOTSPOOKY; I-P-DIFFERS.
+  specs 9.4      (c) kept; added (d) the 32 black columns (periods 938..969) by R0579's design and sprites at 34..59 never shown; (e) the P image is read for rule L only.
+  specs sect. 11 item 9 "the RP2040 placeholder" -> "the P leg (the RP2040 image, VA-10.5, required), I-P-*"; NEW item 10: AM_DEN_PICTURE_END_P = 15 conditional on A5 (fallback 30) and the golden at 8,832.
+  specs sect. 12 U-B "the exact blanking edge (section 1: the one constant);" -> + "REVISION 2: 15 from R0579's adjudicated 938, still conditional on A5's ratification, and still a hypothesis-grade position on the
+                 real screen"; NEW line: "REGISTER ROW CLOSED BY THIS RELEASE'S SITTING: R-PA-PICO-LAG".
+  R0580_Right_Edge.md line 34   "8,833 of 12,800 F lines change" -> "8,832 of 12,800 F lines change (8,833 if the picture-end constant falls back to 30; specs 1.5)".
+  docs/gate1/adr_0037_a3.txt line 97  "(8,833 of 12,800 F lines at B = 30; 8,832 at B = 15;" -> "(8,832 ... at B = 15, the value conditional on R0579's A5; 8,833 at the fallback B = 30;"
+  docs/gate1/adr_0037_a3.txt line 70  "(against 8,833)" -> "(against 8,832 at B = 15, 8,833 at B = 30)".
+  docs/gate1/open_questions.txt   the boundary bullet: "(15, 30 or 36 lores)" -> "(REVISION 2: 15 lores, ..., conditional ...; fallback 30)" and "which is HIS in R0579 (D1', not yet put)" -> "he answered D1' ...; the A5 text
+                 that carries it is not yet ratified"; point 1 "R0579's D1'" -> "(ANSWERED, a) ... 15 from 938"; point 2 "PLACEHOLDER. If he answers P a ... If b, the row is removed" -> "ANSWERED a ... Row 3 ... is FILLED".
+                 The file still says NONE: no new question for him is created.
+  docs/gate1/sitting_plan.txt   (Italian) title "DUE AVVII" -> "TRE AVVII", revision 1 -> 2; Modello paragraph: + the REVISION 2 sentence (row 3 filled by his P a; row 2 reads W-a, 784 columns, last 32 black; the edge is 15 and conditional);
+                 "Alla scheda restano solo tre cose" -> "quattro" (+ (4) the Pico's rule L, and the PC's own checks on the RP2040 image: -Wall -Wextra -Werror, grep -a, check_rpi4_boot_image.sh, check_cck_structure.sh);
+                 row 2 step 0 "dice 724 (o la larghezza che R0579 ha ratificato)" -> "dice 784 (la larghezza che hai scelto a R0579; il foglio del Gate 3 scrive il numero ratificato)";
+                 row 3 PLACEHOLDER -> the full row: kernel8-r0580-p/ | r0580_s1_p.log | steps 0, a (Spooky Town >= 150 s untouched, windows through t = 125), b (two minutes of wait, then power off), no questions, about five
+                 minutes, ESITO PASSA (P) / FAIL RULE-L-PICO; "COSA DEVI SAPERE" + 1b (the 32 black columns, sprites never shown); GUASTI PREVISTI + the I-P-* list; "LA SEDUTA DI R0579 (placeholder...)" -> "(decisa)";
+                 RIENTRO: + the RP2040 image's sha256 and "resta l'immagine per il Pico finche' la riga 3 non passa".
+  docs/gate1/gate1_record.txt   NOT changed (it is revision 1's record; this file supersedes its statements 1 and 6 where they say "15, 30 or 36 carry no preference" and "a placeholder row for R0579's RP2040 decision").
+
+NON-MECHANICAL (decisions or inferences of this revision, for Gate 2 to read)
+  N1. The P leg's rule-L window: the specification says "from the boot to the first [R0564] menu opened or, if the image never opens a menu, to the end of the capture, >= 150 s". R0579's VA-10.5 says "menu closed"
+      and "at least 150 s, the windows through t = 125 s". Whether the RP2040 image has the F12 menu at all (it has no USB host) is not read here; the sentence covers both. Gate 3 reads it and says which.
+  N2. The P leg asks no question of him (the F leg's f1 covers the sitting). R0579 VA-10.5 says "read by the same reader"; it names no statement for P. A P pass is "reported, never part of the F verdict"
+      (a choice of this revision: the F verdict must not depend on a Pico boot that R0579's own text does not fold into it).
+  N3. I-P-DIFFERS and I-P-NOTSPOOKY are added beyond the two R0579 names (I-P-GOOD / I-P-LEAD-120): from his rule of 2026-11-25 (every foreseen failure injected and shown distinguishable).
+  N4. The sitting plan's "TRE AVVII": the rule "reduce the board runs to the essential" is applied by his own P a (he asked for the Pico leg here); no row was added beyond that.
+  N5. The F-line figure at B = 15 is taken from revision 1's probe, not re-measured (the value and the probe's row 1 are the same period, 30). If Gate 3's real-code measurement differs, RE-11.4 applies.
+  N6. The 124 text where I say "a sprite started at c = 454 or 455 covers row v+1 periods 0..31 or 2..33" (1.7 (2)) is arithmetic from RE-4.2 (16 lores = 32 periods, c = 454 at period 0, 455 at period 2); it is NOT a measured
+      count, and no test pins it. Gate 3 may add a T-WIN case or strike it.
+  N7. Section 1.7 (4) says R0579's expected-look sentence (visible_area.txt 7.4 (a), "right strip ... border colour only") stops being true after R0580: this is a statement about R0579's text, which this release
+      does not edit; the run sheet of R0580 says it (9.4 (d)). R0579's own tests that pin tail columns remain RE-10.3's.
+  N8. The ratification point numbers cited ("points 1, 2 and 5") are those of R0579's docs/gate1/open_questions.txt at 32b3d8bb (1 the rectangle, 2 the new rule with the black columns, 5 the blanking position).
+
+POINT 3 - THE TAIL (periods 0..23) AND THE SPRITES (34..59) AGAINST W-a
+  W-a writes machine data to period 937 (row v+1 periods 0..29, columns 722..751 of 784) and leaves columns 752..783 (periods 938..969, row v+1 periods 30..61) black, never written.
+  - The playfield tail, periods 0..23 (PF1H 1: 22..23): inside the presented tail (columns 722..745). Presented. The value 15 puts the picture's end at period 30, six periods past it.
+  - The sprites at 34..59: OUTSIDE the tail (34 >= 30), INSIDE the black columns (columns 756..781). They are never shown, with B = 15 or B = 30. That is correct per the manual as R0579 reads it (the beam is
+    blanked from period 30), not a loss. They exist only in the published row, where B = 15 cuts them in the row after a window's last line and B = 30 draws them.
+  - What depends on it: only the golden (3 F lines, row 0, outside the presented lines 44..299), RE-11.5's R-B15 / R-B30 decomposition, RE-3.5's parametrised tests, and RE-4.3's count (measured at B = 30,
+    re-taken at Gate 3). No sitting row, reader row, R0579 test or image-identity expectation depends on it.
+
+ADDENDUM - R0579 ROUND 2, FINDING m-7 (the coordinator's message), ANSWERED
+  (1) The citations of R0579 revision 1 ("periods 0..31", "362 lores"): docs/gate0/research.txt (lines 278, 303) and docs/gate0/dependency_and_options.txt (line 135) are Gate 0's and are not rewritten; an
+      annotation is APPENDED to each file (REVISION 2 ANNOTATION) naming revision 3's W-a (periods 0..29 presented, black from 938, 784 columns). specs/right_edge.txt 1.2 E already says it (above).
+  (2) V-b's boundary ($0F as node004C's number in the model's counter = row period 60) is the frame mix-up B1 corrected: the same two annotations say so; specs 1.1 (new sentence) and table row 30 of 1.3 now
+      state it; the value is 15 (picture frame), V-b is the fallback 30 and a measured variant only. Other places that state V-b's boundary: docs/gate1/adr_0037_a3.txt:38-39 (now rewritten: 15 the value, 30 the frame-mixed fallback) and
+      gate1_record.txt:29,45 (already say it is the frame-mixed reading); gate0/research.txt D3 line 393 ("boundary at $0F") is covered by the annotation. No other place states it.
+  Non-mechanical: Gate 0's files get appended annotations rather than corrected text (history kept; "fixed, not worked around" is satisfied by the annotation naming the error).

@@ -35,8 +35,8 @@ A3.2 The decisions
          never both). in_window = vertical && den_hdiw. Registers are read as they stand at the period (C-DN1 unchanged). A window inside 2..453 behaves exactly as the interval did.
   D-A3.3 (vertical carry) [DECIDED, source for the type of boundary: node004C]: ADR-0037 D8's vertical rule stays (am_den_vertical_open, one spelling). A period of row v+1 whose lores position p is
          below AM_DEN_PICTURE_END_P takes line v's vertical state, latched at line v's last colour clock (den_vlast, copied to den_vprev at the row rotation); every other period its own
-         line's. The value of AM_DEN_PICTURE_END_P is R0579's question B1 (the frame of node004C's blanking sentence) and is NOT decided here: candidates 15 (period 30; B1's reading, WinUAE),
-         30 (period 60; Gate 0's V-b), 36 (period 72; vAmiga); measured effect on State of the Art: 3 F lines of 12,800 between 15 and 30 (all in row 0, sprites), none between 30 and 36
+         line's. The value of AM_DEN_PICTURE_END_P is R0579's (B1, the frame of node004C's blanking sentence, adjudicated; his D1' a): REVISION 2: 15 (period 30; R0579's BLANK_START_PERIOD 938), conditional on A5's ratification; fallback 30 (period 60;
+         Gate 0's V-b, node004C's $0F put into the model's counter: the frame mix-up B1 corrected); measured candidate 36 (period 72; vAmiga, dissent); measured effect on State of the Art: 3 F lines of 12,800 between 15 and 30 (all in row 0, sprites), none between 30 and 36
          (specs/right_edge.txt section 1). The rule's value follows R0579's ratified A5 text by a checked coupling (RE-3.3, section 1.5).
   D-A3.4 (reset) [DECIDED, from Gate 0's reading of WinUAE drawing.cpp:3611]: den_hdiw, den_vlast, den_vprev reset to 0. THE RESET WINDOW (DIWSTRT = DIWSTOP = 0) IS CLOSED, where D3's reset
          paragraph said "During those twenty reset ticks the window is open". vAmiga sets its flop at every vertical sync with its own "// ???" (Denise.cpp:1616): dissent recorded, not
@@ -67,7 +67,7 @@ A3.4 What changes, and the texts amended
 
 A3.5 Alternatives considered (Manifest 7.5)
   (a) V0, every period its own row's vertical state: simplest, but the last window line's tail is never shown; contradicts the adopted "the picture continues into $00..$0E after the wrap" for that
-      line. Measured: 8,816 F lines (against 8,833). Rejected: Gate 0 3.1.
+      line. Measured: 8,816 F lines (against 8,832 at B = 15, 8,833 at B = 30). Rejected: Gate 0 3.1.
   (b) V-a, only colour clock 0 takes line v's state: shows 2 lores of the last line's tail and then the border; no source for the boundary. Measured: cuts the playfield tail (1,107 F lines from
       rows 0 and 308 against the picture-end rules). Rejected.
   (c) The emulators' BPL1DAT gate (a pixel shows only after a BPL1DAT write since the last blanking): would REPLACE D8's vertical rule and change what every line shows between HSTART and its first
@@ -94,7 +94,7 @@ A3.7 The section 2.3.1 reading (the ratification line)
   hardware trigger), plus the SOURCED half (the picture line ends at blanking). It is weaker than a sourced correction and is put to him as the ratification line.
 
 A3.8 Acceptance (Gate 4) and cost
-  Host: README step 6 on State of the Art (8,833 of 12,800 F lines at B = 30; 8,832 at B = 15; each changed field explained, none from period 64 on); Capricorn One, Workbench 1.3 and Spooky Town
+  Host: README step 6 on State of the Art (8,832 of 12,800 F lines at B = 15, the value conditional on R0579's A5; 8,833 at the fallback B = 30; each changed field explained, none from period 64 on); Capricorn One, Workbench 1.3 and Spooky Town
   identical; the Oracle at epsilon = 0 on four titles (frames and audio), the cores Oracle; check_reference_frozen.sh "plus 9 correction(s)"; check_cck_structure.sh PASS expected (Denise is not in
   the bus process's colour-clock loop). Board (his): the board Oracle on State of the Art; a look at the right strokes on the F image after R0579; a Spooky Town rule-L leg as the run sheet
   requires (core 1's cost; specs section 6, 9). Cost: core 1 only, measured at Gate 3 (busy_real) and read at the sitting.
