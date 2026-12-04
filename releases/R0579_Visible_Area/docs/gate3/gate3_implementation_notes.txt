@@ -80,6 +80,32 @@ D-16 THE SWAP WINDOW'S RATIO (row 3; found at Gate 3, NEEDS HIS ACKNOWLEDGEMENT 
      slower than real time outside the designed stop). Injected: the good log now carries the real dip on its three swap windows (87, 86, 87), I-SWAP-RATIO-100,
      I-RATIO-NEXT-TO-SWAP, I-SWAP-NO-RATIO; mutants R14-R16 and their b variants. Written into the run sheet for him; if he wants another reading (for example a
      floor tied to the printed stop=), the readers change before the sitting.
+D-17 THE ORDER OF "inserted" AND THE RESET (row 1, ORDER). [Added at GATE 4, 2026-12-04. CHANGED AFTER THE CAPTURE r0579_s1_f.log WAS SEEN, at his answer G4-1
+     "a: Correggi il lettore (Recommended)", docs/gate4/risposte_ordine.md; the question and its check: docs/gate4/domanda_ordine.md, question_check_ordine.txt.]
+     Gate 3's readers searched, in each choice's window, "storage: loaded", THEN "inserted", THEN the REWOUND, so they wanted "inserted" before the reset. ADR-0071
+     Q2 keeps the drive empty 100 fields (2.0 s) after the menu closes and only then prints "inserted"; he pressed Ctrl-Amiga-Amiga inside those 2 s at the Workbench
+     and at State of the Art (log lines 295/296/300 and 422/430/435), so both readers read INVALID ORDER chosen=3 on a capture whose titles all started (the photos).
+     The spec (7.1 row 1) asks only that each choice be "followed by MACHINE TIME REWOUND (reset)"; the run sheet had declared the stricter order.
+     THE RULE NOW, the same in both readers, inside each choice's window (its request to the next request, or the end): the loaded line for its name after the
+     request (none: ORDER); after the loaded line BOTH a REWOUND and the inserted line for its name, in EITHER order (either missing: ORDER). THE TITLE'S RESET (read
+     by LAST-SCENE, the only later reader of it) = the FIRST REWOUND after the loaded line. Gate 3 also took the first match (after "inserted"); on a window with one
+     reset the two definitions differ only in where they start looking; "max(inserted, reset)", the probes' choice, gives the same LAST-SCENE (t restarts at the
+     reset, so the status lines between the reset and "inserted" carry the smallest t) and was not taken because it is not a reset.
+     A RESET BEFORE THE LOADED LINE is not read: alone, it leaves no reset after the load: ORDER (I-ORDER-RESET-BEFORE-LOADED, -BEFORE-ONLY-SOTA); followed by a
+     reset after the load, that one is the title's and the window passes (I-ORDER-RESET-BEFORE-AND-AFTER, -BEFORE-AND-IN-EMPTY: PASS). Why PASS and not ORDER:
+     Gate 3's two readers, declared before any capture, read that case as valid (they looked for the reset only after "inserted"; the 99-case run on them,
+     docs/gate4/runs/inject_other_readers.txt, fails only the cases with the reset inside the empty fields); his answer a relaxes ONE thing, the order of "inserted"
+     and the reset ("resta obbligatorio 'loaded' prima": the reset that counts comes after the load), and making a second rule stricter after seeing the log is not
+     covered by it; and a reset before the load is harmless to the reading: the old diskette is out at the request (eject before "menu closed"), ADR-0071 D7 never
+     puts it back at a reset, and the title boots only from the reset after the load. The real capture holds no such reset, so neither choice changes its verdict.
+     The scratch probes (/home/francesco/aminds-build/tmp/r0579_order_probe/, finding C) disagreed here: probe read_s1 said ORDER, probe read_s1b PASS; the
+     readers follow neither blindly (both take the first reset after the load, both read the mixed case PASS).
+     Injected (inject_s1.py, 87 -> 99 cases): I-ORDER-RESET-IN-EMPTY (the real capture's order at the Workbench and State of the Art: PASS), -IN-EMPTY-ALL (PASS),
+     -RESET-BEFORE-LOADED and -RESET-BEFORE-ONLY-SOTA (ORDER), -RESET-BEFORE-AND-AFTER and -BEFORE-AND-IN-EMPTY (PASS), -NO-INSERTED (reset in the empty fields,
+     "inserted" missing: ORDER), -NO-INSERTED-AFTER (ORDER), -NO-LOADED (ORDER), -SWAPPED-IN-EMPTY (the titles out of order, resets in the empty fields: ORDER),
+     I-LAST-SCENE-IN-EMPTY (LAST-SCENE last_t=100), I-ORDER-SOTA-SECOND-RESET (a second reset at State of the Art's t=200: the title's reset is the first: PASS).
+     Mutants (mutate_read_s1.sh, 30 -> 38): R17 Gate 3's rule back, R18 the first reset after the REQUEST decides (finding C's other reading), R19 "inserted" not
+     required, R20 the title's reset = the last of its window; each with its b variant in read_s1b.py. All killed.
 
 ======================================================================
 3. TEST-AUTHORING FINDINGS (recorded, not silently corrected)

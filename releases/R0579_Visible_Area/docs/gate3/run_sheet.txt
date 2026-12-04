@@ -135,6 +135,7 @@ COSE CHE VEDRAI E CHE NON SONO DIFETTI (specifica 7.4):
      base (un secondo avvio, solo in quel caso, stesse condizioni); non la faccio senza il tuo si'.
 
 COME LEGGE IL LETTORE (specifica sezione 7; scritto PRIMA di qualsiasi cattura; DUE scostamenti dalla lettera, detti qui):
+[2026-12-04, Gate 4: un TERZO scostamento, D-17, scritto DOPO la cattura alla tua risposta G4-1 a: vedi "ORDINE DEI DISCHI" qui sotto.]
   - L'ordine: prima la cattura (completa, un'immagine sola, la sequenza dei tre dischi ognuno seguito da "MACHINE TIME REWOUND", il log scaricato) - NON VALIDO, si
     ripete una volta; poi la riga di avvio (una sola, nella sua grammatica) - NON VALIDO; poi i guasti duri (FATAL/WARNING, throttled, strappi del flip, fstall/fmis/
     mix sull'ultima riga, ratio < 100 dopo t=30) - STOP, mandi la cattura e non si ripete; poi LA CONCESSIONE (784 con n=5 prosegue; piu' larga con n=5 RIPORTATO;
@@ -154,8 +155,15 @@ RULE-L, NOT ATTRIBUTED); fuori dopo l'apertura del menu (solo informazione); tro
 dischi fuori ordine; cattura cominciata tardi; immagine sbagliata; risposte mancanti o fuori parola; ogni risposta "no"; rumore sull'RX (il Pico staccato).
 
 ORDINE DEI DISCHI e controllo: il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto di DF0 solo con Ctrl-Amiga-Amiga. Per ogni scelta il
-lettore cerca nel log "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome>", poi "[R0479] inserted: <nome>", e DOPO ciascuna "[R0449 KS] MACHINE
-TIME REWOUND (reset)". La scelta sbagliata nel menu NON E' un FAIL: la cattura e' NON VALIDA e si ripete una volta.
+lettore cerca nel log "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome>"; DOPO "loaded" vuole sia "[R0449 KS] MACHINE TIME REWOUND (reset)"
+sia "[R0479] inserted: <nome>", IN UN ORDINE QUALSIASI (dopo la chiusura del menu il drive resta vuoto 2 secondi, 100 campi, ADR-0071, e solo dopo il log scrive
+"inserted": un Ctrl-Amiga-Amiga dentro quei 2 secondi viene prima di "inserted", e va bene). Un riavvio PRIMA di "loaded" non conta: se dopo "loaded" non ne viene un
+altro, la cattura e' NON VALIDA. La scelta sbagliata nel menu NON E' un FAIL: la cattura e' NON VALIDA e si ripete una volta.
+[2026-12-04, Gate 4, SCOSTAMENTO 3 (D-17, gate3_implementation_notes.txt), CAMBIATO DOPO AVER VISTO IL LOG r0579_s1_f.log, alla tua risposta G4-1 "a: Correggi il
+lettore (Recommended)" (docs/gate4/risposte_ordine.md). Prima diceva: il lettore cerca "requested", poi "loaded", poi "inserted", "e DOPO ciascuna" il riavvio; cioe'
+voleva "inserted" PRIMA del riavvio, e al Workbench e a State of the Art hai premuto Ctrl-Amiga-Amiga dentro i 2 secondi: i due lettori dicevano NON VALIDO (ORDER).
+I lettori di questo foglio, scritti prima di qualsiasi cattura, erano quelli del commit 01bf0490 (read_s1.py sha256 d74e79c2..., read_s1b.py 5f25673a...); quelli
+corretti sono read_s1.py d4e317cd..., read_s1b.py 6a269bee... (docs/gate4/reading_s1_f.txt); i casi iniettati sono 99 e i mutanti 38, tutti uccisi.]
 
 LE FOTO sono tue e restano FUORI dal repository: io le guardo qui sul PC per misurare le fasce e registro SOLO i numeri e lo sha256 dei file. Il verdetto non dipende mai
 da un pixel di foto: dipende dal log e dalle tue risposte.

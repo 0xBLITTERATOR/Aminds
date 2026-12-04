@@ -1,0 +1,30 @@
+R0579 Gate 4, 2026-12-04: both corrected readers (D-17) on the real capture, read in place (not committed)
+capture: /home/francesco/projects/Aminds/logs/r0579_s1_f.log
+  sha256 43c066288af27105eb5dc98bd82ef19af13ae9761432edbab252262f597a631e
+statement: /home/francesco/aminds-build/r0579-s1-photos-2026-12-04/statement.txt
+  sha256 19a2611764b6ec6f243a06a4f11b905c48c123fc543f096d380247088aa0eda5
+readers:
+  d4e317cdedee4c2c19e1ef7231ea58651c1aa73bb1a682ff2e5f8da876e035c2  tests/target/read_s1.py
+  6a269beeeff4f2ef5172fabc3ffd1f6ee98ae2688af057bb1728162e1f75c296  tests/target/read_s1b.py
+
+== python3 -I -B read_s1.py <capture> <statement>
+boot line: form WIDE, granted width 784, pitch 3136
+row 3: ratio below 100 in a window holding a card load (the swap's stop; D-16), not judged: t=185 ratio=87, t=95 ratio=84, t=255 ratio=86
+rule L: 35 windows in the leg, through t=175, none violated
+VERDICT: PASS | CAUSE: - | DIGITS: leg_last=175 pitch=3136 width=784
+
+== python3 -I -B read_s1b.py <capture> <statement>
+the boot line reads WIDE at width 784, pitch 3136
+ratio under 100 where the window holds a card load (D-16), listed only: t=185 ratio=87, t=95 ratio=84, t=255 ratio=86
+VERDICT: PASS | CAUSE: - | DIGITS: leg_last=175 pitch=3136 width=784
+
+== the same two readers without the statement (the log rows alone)
+VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: pitch=3136 width=784
+VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: pitch=3136 width=784
+
+== for comparison, the Gate 3 readers (git show 01bf0490:...) on the same capture
+VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+  Gate 3 readers sha256:
+  d74e79c26d9b47fa48d8c06278b2b4ae6a28f3cf8ceecb3ae5e8797be83757e6  read_s1.py
+  5f25673ac85c9b18b3f0195182f2798b445dd5e13d11495717435e0dfdd5c6bc  read_s1b.py

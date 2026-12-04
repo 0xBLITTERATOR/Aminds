@@ -48,6 +48,23 @@ M = [
     ("R15b", "read_s1b: D-16 widened to every window", B, [("        if holds_load and rv is not None and digits(rv) and int(rv) < 100:\n", "        if rv is not None and digits(rv) and int(rv) < 100:\n")]),
     ("R16", "D-16 excusing a missing ratio", A, [("        if swap and r is not None and r < 100:\n", "        if swap and (r is None or r < 100):\n")]),
     ("R16b", "read_s1b: D-16 excusing a missing ratio", B, [("        if holds_load and rv is not None and digits(rv) and int(rv) < 100:\n", "        if holds_load and (rv is None or not digits(rv) or int(rv) < 100):\n")]),
+    # D-17 (Gate 4, 2026-12-04, his answer G4-1 a): the load first, then the reset and "inserted" in either order; a reset before the load not read; the title's
+    # reset the first after the load
+    ("R17", "D-17 undone: Gate 3's rule back (the reset searched after 'inserted')", A,
+     [("        jr = next((i for i in range(jl + 1, hi) if L[i].startswith(REWOUND)), None)\n",
+       "        jr = next((i for i in range((hi if ji is None else ji) + 1, hi) if L[i].startswith(REWOUND)), None)\n")]),
+    ("R17b", "read_s1b: D-17 undone (the reset searched after 'inserted')", B,
+     [('        rs = [i for i in F["resets"] if ld[0] < i < hi]\n', '        rs = [i for i in F["resets"] if (ins or [hi])[0] < i < hi]\n')]),
+    ("R18", "the first reset after the REQUEST decides (a reset before the load is ORDER: finding C's other reading)", A,
+     [("        jr = next((i for i in range(jl + 1, hi) if L[i].startswith(REWOUND)), None)\n",
+       "        jr = next((i for i in range(lo + 1, hi) if L[i].startswith(REWOUND)), None)\n        jr = None if jr is not None and jr < jl else jr\n")]),
+    ("R18b", "read_s1b: the first reset after the request decides", B,
+     [('        rs = [i for i in F["resets"] if ld[0] < i < hi]\n', '        rs = [i for i in F["resets"] if lo < i < hi][:1]\n        rs = [i for i in rs if i > ld[0]]\n')]),
+    ("R19", "'inserted' no longer required", A, [("        if ji is None or jr is None:\n", "        if jr is None:\n")]),
+    ("R19b", "read_s1b: 'inserted' no longer required", B, [("        if not ins or not rs:\n", "        if not rs:\n")]),
+    ("R20", "the title's reset taken as the LAST reset of its window", A,
+     [("        rew_at.append(jr)\n", "        rew_at.append(max(i for i in range(jl + 1, hi) if L[i].startswith(REWOUND)))\n")]),
+    ("R20b", "read_s1b: the title's reset taken as the last of its window", B, [("        last_reset = rs[0]\n", "        last_reset = rs[-1]\n")]),
 ]
 def run(d):
     r = subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, "inject_s1.py"), "--readers", d, "--quiet"], capture_output=True, text=True)

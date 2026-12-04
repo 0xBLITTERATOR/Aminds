@@ -1,0 +1,13 @@
+R0579 Gate 4, 2026-12-04: the 99-case injection run on two OTHER reader pairs, to show what the new cases distinguish (scratch copies, not committed)
+
+== the Gate 3 readers (git show 01bf0490:releases/R0579_Visible_Area/tests/target/read_s1.py, read_s1b.py): D-17's intended change, nothing else
+  [FAIL] I-ORDER-RESET-IN-EMPTY: Ctrl-Amiga-Amiga inside the 100 empty fields at the Workbench and State of the Art (the real capture's order): reset before 'inserted' -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3   (declared: PASS | - {'width': '784', 'pitch': '3136', 'leg_last': '150'})
+  [FAIL] I-ORDER-RESET-IN-EMPTY-ALL: the reset inside the empty fields at all three titles -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3   (declared: PASS | - {'leg_last': '150'})
+  [FAIL] I-ORDER-RESET-BEFORE-AND-IN-EMPTY: State of the Art: a reset before 'loaded' AND another inside the empty fields: the later reset is the title's -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3   (declared: PASS | - {'leg_last': '150'})
+  [FAIL] I-LAST-SCENE-IN-EMPTY: State of the Art's reset inside the empty fields and the log ending at its t=100 -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3   (declared: INVALID | LAST-SCENE {'last_t': '100'})
+inject_s1: 99 cases, 10 grammar lines, 4 FAILED
+
+== the scratch probes /home/francesco/aminds-build/tmp/r0579_order_probe/ (finding C: they disagree on a reset before the load followed by one after it)
+  [FAIL] I-ORDER-RESET-BEFORE-AND-AFTER: Capricorn One: a reset before 'loaded' AND another after 'inserted': the later reset is the title's (as at Gate 3) -> read_s1 'VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3' / read_s1b 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784'   (declared: PASS | - {'leg_last': '150'})
+  [FAIL] I-ORDER-RESET-BEFORE-AND-IN-EMPTY: State of the Art: a reset before 'loaded' AND another inside the empty fields: the later reset is the title's -> read_s1 'VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3' / read_s1b 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784'   (declared: PASS | - {'leg_last': '150'})
+inject_s1: 99 cases, 10 grammar lines, 2 FAILED

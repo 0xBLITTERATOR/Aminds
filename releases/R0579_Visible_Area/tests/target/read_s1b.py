@@ -5,6 +5,12 @@ both, and that neither names the other). Its method differs on purpose: ONE pass
 by its literal fragments with str methods (no regular expression for it), the statement is read by a table, and the rows are then decided in spec 7.1's order (with the
 row H read where read_s1.py's docstring declares it). The two must agree to the digit on every injected case (inject_s1.py).
 
+Row 1's ORDER (D-17, Gate 4, 2026-12-04; CHANGED AFTER THE CAPTURE r0579_s1_f.log WAS SEEN, at his answer G4-1 "a: Correggi il lettore (Recommended)",
+docs/gate4/risposte_ordine.md): the three requests in the sheet's order; inside each choice's window (its request to the next request) the loaded line for its
+name, no reset between the request and that line, then a reset and the inserted line for its name, in EITHER order (the drive stays empty 100 fields after the
+menu closes, ADR-0071 Q2, and a Ctrl-Amiga-Amiga inside them resets before "inserted"). A reset before the load is not read (as at Gate 3): alone it is ORDER
+(no reset after the load); followed by one after the load, that one counts. The title's reset is the FIRST reset after its loaded line; LAST-SCENE reads the status lines after State of the Art's. (Gate 3's rule wanted "inserted" first.)
+
 Output: detail lines, then exactly one line "VERDICT: <verdict> | CAUSE: <cause> | DIGITS: <k=v ...>".
 Usage: python3 -I -B read_s1b.py <capture.log> [<statement.txt>] [--second]      python3 -I -B read_s1b.py --selftest
 """
@@ -295,14 +301,14 @@ def read(capture, statement=None, second=False):
     last_reset = None
     for k, name in enumerate(CHOICES):
         lo, hi = bounds[k], bounds[k + 1]
+        # D-17 (Gate 4, 2026-12-04, changed after the capture was seen, at his answer G4-1 a): the load first, then a reset and the inserted line in either
+        # order (ADR-0071's 100 empty fields after the menu closes); a reset before the load is not read (as at Gate 3); the title's reset is the first after the load
         ld = [i for i, x in F["loaded"] if lo < i < hi and x.startswith(name + " ")]
         if not ld:
             return out, inv("ORDER", chosen=len(F["reqs"]))
         ins = [i for i, x in F["inserted"] if ld[0] < i < hi and x.startswith(name + " - ")]
-        if not ins:
-            return out, inv("ORDER", chosen=len(F["reqs"]))
-        rs = [i for i in F["resets"] if ins[0] < i < hi]
-        if not rs:
+        rs = [i for i in F["resets"] if ld[0] < i < hi]
+        if not ins or not rs:
             return out, inv("ORDER", chosen=len(F["reqs"]))
         last_reset = rs[0]
     ts = [s["t"] for s in F["status"] if s["i"] > last_reset]

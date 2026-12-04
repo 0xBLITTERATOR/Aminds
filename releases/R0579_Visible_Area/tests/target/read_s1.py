@@ -13,9 +13,16 @@ THE ROWS, in the order they decide (spec 7.1; the FIRST that applies decides):
      would otherwise read a broken board as a capture to repeat (the sitting plan's N-5: "un FAIL del log resta riportato per primo e vale").
   1  the capture is complete (INVALID, repeat once; a second invalid capture is a STOP: --second):
        TRUNCATED     the last line is an unterminated status line
-       ORDER         the three choices, in the sheet's order, each "[R0479] disk change requested: <name>", "[R0463] storage: loaded <name> ", "[R0479] inserted: <name> - "
-                     and after it "[R0449 KS] MACHINE TIME REWOUND (reset)"; a wrong name, a missing line or another order
-       LAST-SCENE    after State of the Art's reset, a status line with t >= SOTA_STOP_S (the last scene's stop)
+       ORDER         the three choices, in the sheet's order, each "[R0479] disk change requested: <name>"; inside each choice's window (its request to the next
+                     request) "[R0463] storage: loaded <name> " after the request, then BOTH "[R0449 KS] MACHINE TIME REWOUND (reset)" and "[R0479] inserted:
+                     <name> - " after the loaded line, in EITHER order; a wrong name, a missing line or another order is ORDER. A reset between the request and
+                     the loaded line is not read (as at Gate 3): alone it leaves no reset after the load (ORDER); followed by a reset after the load, that later
+                     reset is the title's.
+                     [D-17, Gate 4, 2026-12-04: CHANGED AFTER THE CAPTURE r0579_s1_f.log WAS SEEN, at his answer G4-1 "a: Correggi il lettore (Recommended)"
+                     (docs/gate4/risposte_ordine.md). Gate 3's rule wanted "inserted" BEFORE the reset; the drive stays empty 100 fields after the menu closes
+                     (ADR-0071 Q2), and a Ctrl-Amiga-Amiga pressed inside them resets before "inserted" (the Workbench and State of the Art in that capture).]
+                     THE TITLE'S RESET = the FIRST REWOUND after its loaded line (Gate 3 took the first match too); LAST-SCENE reads from it.
+       LAST-SCENE    after State of the Art's reset (the title's reset above), a status line with t >= SOTA_STOP_S (the last scene's stop)
        LOG-NOT-DRAINED  R0576's drain-idle rule (read_s4.py drain_idle, reimplemented): after the last [USBH] ring record (epst aside) two status lines with no ring
                      record between them; an unterminated last line that begins a ring record is not drained
   2  the boot line "[R0579] presented area: " exactly once, in VA-6.2's grammar (granted width and pitch present) ..... INVALID BOOT-LINE-MISSING / BOOT-LINE-TWICE /
@@ -235,16 +242,21 @@ def read(capture, statement=None, second=False):
     names = [L[i][len("[R0479] disk change requested: "):] for i in reqs]
     if names != list(TITLES):
         return o, invalid("ORDER", chosen=len(names))
+    # D-17 (Gate 4, 2026-12-04, changed AFTER the capture r0579_s1_f.log was seen, at his answer G4-1 "a: Correggi il lettore (Recommended)"; docs/gate4/): inside
+    # each choice's window (its request to the next request) the loaded line comes first; a reset and the inserted line both follow it, in EITHER order (the drive
+    # stays empty 100 fields after the menu closes, ADR-0071 Q2; a Ctrl-Amiga-Amiga inside them resets before "inserted"). A reset before the load is not read
+    # (as at Gate 3): without a reset after the load the window is ORDER. The title's reset is the FIRST reset after its loaded line.
     rew_at = []
     for k, name in enumerate(TITLES):
         lo, hi = reqs[k], (reqs[k + 1] if k + 1 < len(reqs) else len(L))
-        pos = lo
-        for w in ("[R0463] storage: loaded " + name + " ", "[R0479] inserted: " + name + " - ", REWOUND):
-            j = next((i for i in range(pos + 1, hi) if L[i].startswith(w)), None)
-            if j is None:
-                return o, invalid("ORDER", chosen=len(names))
-            pos = j
-        rew_at.append(pos)
+        jl = next((i for i in range(lo + 1, hi) if L[i].startswith("[R0463] storage: loaded " + name + " ")), None)
+        if jl is None:
+            return o, invalid("ORDER", chosen=len(names))
+        ji = next((i for i in range(jl + 1, hi) if L[i].startswith("[R0479] inserted: " + name + " - ")), None)
+        jr = next((i for i in range(jl + 1, hi) if L[i].startswith(REWOUND)), None)
+        if ji is None or jr is None:
+            return o, invalid("ORDER", chosen=len(names))
+        rew_at.append(jr)
     st_after = [int(STATUS.match(L[i]).group(1)) for i in range(rew_at[-1] + 1, len(L)) if STATUS.match(L[i])]
     if not st_after or max(st_after) < SOTA_STOP_S:
         return o, invalid("LAST-SCENE", last_t=(max(st_after) if st_after else 0))

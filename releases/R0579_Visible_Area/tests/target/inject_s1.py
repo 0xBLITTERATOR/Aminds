@@ -19,6 +19,8 @@ THE GOOD LOG (spec 7.5: "fixtures are real committed captures with the boot line
   TIMELINE  Spooky Town t = 5..150 (the leg: 30 windows), F12 -> the Workbench, its reset, t = 5..60; F12 -> Capricorn One, its reset, t = 5..300; F12 -> State of the Art,
          its reset, t = 5..(SOTA_STOP_S + 130) (the last scene, then step e's two untouched minutes).
   THE STATEMENT  every key as expected (spec 7.3) and a note.
+  [Gate 4, 2026-12-04, D-17, his answer G4-1 a: twelve cases on the order of "loaded", "inserted" and the reset (I-ORDER-RESET-IN-EMPTY ... I-ORDER-SOTA-SECOND-RESET),
+   built by re-laying one swap block in the order the real capture r0579_s1_f.log showed (the reset inside the 100 empty fields) or in a foreseen wrong order.]
 
 Usage: python3 -I -B inject_s1.py [--readers DIR] [--quiet] [--table]      exit 0 iff every case reads as declared in both readers and they agree to the digit;
        --readers DIR reads read_s1.py / read_s1b.py from DIR (mutate_read_s1.sh)
@@ -265,6 +267,65 @@ def cases(G, B):
          edit(lambda L: (lambda k: L[:k] + L[k + 1:])(next(i for i, l in enumerate(L) if l == REWOUND_LINE and any(x.startswith("[R0479] inserted: Capricorn") for x in L[i - 3:i])))),
          "INVALID", "ORDER")
     case("I-ORDER-MISSING", "State of the Art never chosen", edit(lambda L: [l for l in L if "State of the Art" not in l]), "INVALID", "ORDER", {"chosen": "2"})
+
+    # D-17 (Gate 4, 2026-12-04, his answer G4-1 "a: Correggi il lettore (Recommended)"): the reset may come before or after "inserted", never before "loaded".
+    # A swap block of the good log is, in order: req eject loaded empty closed insert inserted status reset (Good.build). reblock() lays one title's block out
+    # again in the order given by these tags (a tag left out is dropped; "reset2" is a second reset line).
+    TAGS = ("req", "eject", "loaded", "empty", "closed", "insert", "inserted", "status", "reset")
+
+    def reblock(title, order):
+        def f(L):
+            k = next(i for i, l in enumerate(L) if l == "[R0479] disk change requested: " + title)
+            blk = dict(zip(TAGS, L[k:k + len(TAGS)]))
+            assert blk["loaded"].startswith("[R0463] storage: loaded " + title + " ") and blk["inserted"].startswith("[R0479] inserted: " + title + " - ")
+            assert blk["status"].startswith("[R0449 KS] t=") and blk["reset"] == REWOUND_LINE and blk["closed"].startswith("[R0564] menu closed")
+            blk["reset2"] = REWOUND_LINE
+            return L[:k] + [blk[t] for t in order] + L[k + len(TAGS):]
+        return f
+
+    def chain(*fs):
+        def f(L):
+            for g_ in fs:
+                L = g_(L)
+            return L
+        return f
+    WB, CAP, SOTA = G.titles
+    # the real capture's order (r0579_s1_f.log, the Workbench and State of the Art): the swap window's status line before the menu closes, then the reset, then
+    # the 100 empty fields' end ("insert", "inserted")
+    EMPTY = ("req", "eject", "loaded", "empty", "status", "closed", "reset", "insert", "inserted")
+    case("I-ORDER-RESET-IN-EMPTY", "Ctrl-Amiga-Amiga inside the 100 empty fields at the Workbench and State of the Art (the real capture's order): reset before 'inserted'",
+         edit(chain(reblock(WB, EMPTY), reblock(SOTA, EMPTY))), "PASS", "-", {"width": "784", "pitch": "3136", "leg_last": "150"})
+    case("I-ORDER-RESET-IN-EMPTY-ALL", "the reset inside the empty fields at all three titles", edit(chain(reblock(WB, EMPTY), reblock(CAP, EMPTY), reblock(SOTA, EMPTY))),
+         "PASS", "-", {"leg_last": "150"})
+    case("I-ORDER-RESET-BEFORE-LOADED", "Capricorn One: the only reset between the request and 'loaded'",
+         edit(reblock(CAP, ("req", "eject", "reset", "loaded", "empty", "closed", "insert", "inserted", "status"))), "INVALID", "ORDER", {"chosen": "3"})
+    # a reset before the load followed by one after it: PASS in both, as Gate 3's two readers read it (they never looked before the load); D-17 changes only the
+    # order of "inserted" and the reset, which is all his answer a covers (gate3_implementation_notes.txt D-17)
+    case("I-ORDER-RESET-BEFORE-AND-AFTER", "Capricorn One: a reset before 'loaded' AND another after 'inserted': the later reset is the title's (as at Gate 3)",
+         edit(reblock(CAP, ("req", "eject", "reset2", "loaded", "empty", "closed", "insert", "inserted", "status", "reset"))), "PASS", "-", {"leg_last": "150"})
+    case("I-ORDER-RESET-BEFORE-AND-IN-EMPTY", "State of the Art: a reset before 'loaded' AND another inside the empty fields: the later reset is the title's",
+         edit(reblock(SOTA, ("req", "eject", "reset2", "loaded", "empty", "status", "closed", "reset", "insert", "inserted"))), "PASS", "-", {"leg_last": "150"})
+    case("I-ORDER-RESET-BEFORE-ONLY-SOTA", "State of the Art: its only reset between the request and 'loaded'",
+         edit(reblock(SOTA, ("req", "eject", "reset", "loaded", "empty", "status", "closed", "insert", "inserted"))), "INVALID", "ORDER", {"chosen": "3"})
+    case("I-ORDER-NO-INSERTED", "the Workbench reset inside the empty fields and its 'inserted' line missing",
+         edit(reblock(WB, ("req", "eject", "loaded", "empty", "status", "closed", "reset", "insert"))), "INVALID", "ORDER", {"chosen": "3"})
+    case("I-ORDER-NO-INSERTED-AFTER", "Capricorn One's 'inserted' line missing (the reset after the menu closed)",
+         edit(reblock(CAP, ("req", "eject", "loaded", "empty", "closed", "insert", "status", "reset"))), "INVALID", "ORDER", {"chosen": "3"})
+    case("I-ORDER-NO-LOADED", "State of the Art's 'loaded' line missing (the reset inside the empty fields)",
+         edit(reblock(SOTA, ("req", "eject", "empty", "status", "closed", "reset", "insert", "inserted"))), "INVALID", "ORDER", {"chosen": "3"})
+    case("I-ORDER-SWAPPED-IN-EMPTY", "State of the Art chosen before Capricorn One, the resets inside the empty fields",
+         edit(chain(reblock(WB, EMPTY), reblock(SOTA, EMPTY), swap_order)), "INVALID", "ORDER", {"chosen": "3"})
+    case("I-LAST-SCENE-IN-EMPTY", "State of the Art's reset inside the empty fields and the log ending at its t=100",
+         lambda: (reblock(SOTA, EMPTY)(G.build(W, sota_end=100)), True), "INVALID", "LAST-SCENE", {"last_t": "100"})
+
+    def sota_second_reset(L):       # the title's reset is the FIRST after its load: a second reset at State of the Art's t=200, then t restarts
+        k = max(i for i, l in enumerate(L) if l.startswith("[R0479] inserted: " + SOTA))
+        j = next(i for i in range(k, len(L)) if L[i].startswith("[R0449 KS] t=200s "))
+        tail = [re.sub(r"^\[R0449 KS\] t=(\d+)s ", lambda m: "[R0449 KS] t=%ds " % (int(m.group(1)) - 200), l) for l in L[j + 1:]]
+        assert max(int(re.match(r"^\[R0449 KS\] t=(\d+)s ", l).group(1)) for l in tail if l.startswith("[R0449 KS] t=")) < G.sota_stop
+        return L[:j + 1] + [REWOUND_LINE] + tail
+    case("I-ORDER-SOTA-SECOND-RESET", "a second reset at State of the Art's t=200 (t then runs to 110): the title's reset is the first after its load, LAST-SCENE met",
+         edit(sota_second_reset), "PASS", "-")
     case("I-LAST-SCENE", "the log ends at State of the Art's t=100 (before the last scene's stop)", g(sota_end=100), "INVALID", "LAST-SCENE", {"last_t": "100"})
     case("I-CAPTURE-LATE", "the banner missing (the capture started after power-on)", edit(lambda L: L[1:]), "INVALID", "CAPTURE-LATE")
     case("I-WRONG-IMAGE", "the banner of r0577-f", edit(lambda L: [L[0].replace("r0579-f", "r0577-f")] + L[1:]), "INVALID", "WRONG-IMAGE", {"image": "r0577-f"})
