@@ -41,6 +41,13 @@ M = [
     ("R12b", "read_s1b: the first-violated-window rule reversed", B, [("    for s, T in zip(leg, clock):\n", "    for s, T in reversed(list(zip(leg, clock))):\n")]),
     ("R13", "4b tested before 4d (a padded grant with n = 4 REPORTED)", A, [("        if n != N_BUF:\n", "        if n != N_BUF and width <= C_W:\n")]),
     ("R13b", "read_s1b: 4b without n", B, [("        if n != BUFFERS:\n", "        if n != BUFFERS and g[\"width\"] <= WIDTH_WANTED:\n")]),
+    # D-16 (Gate 3, 2026-12-04): the swap window's ratio, listed and not judged
+    ("R14", "D-16 dropped (the swap window's ratio judged: the real dip reads STOP RATIO)", A, [("        if swap and r is not None and r < 100:\n", "        if False:\n")]),
+    ("R14b", "read_s1b: D-16 dropped", B, [("        if holds_load and rv is not None and digits(rv) and int(rv) < 100:\n", "        if False:\n")]),
+    ("R15", "D-16 widened to every window (no load needed)", A, [("        if swap and r is not None and r < 100:\n", "        if r is not None and r < 100:\n")]),
+    ("R15b", "read_s1b: D-16 widened to every window", B, [("        if holds_load and rv is not None and digits(rv) and int(rv) < 100:\n", "        if rv is not None and digits(rv) and int(rv) < 100:\n")]),
+    ("R16", "D-16 excusing a missing ratio", A, [("        if swap and r is not None and r < 100:\n", "        if swap and (r is None or r < 100):\n")]),
+    ("R16b", "read_s1b: D-16 excusing a missing ratio", B, [("        if holds_load and rv is not None and digits(rv) and int(rv) < 100:\n", "        if holds_load and (rv is None or not digits(rv) or int(rv) < 100):\n")]),
 ]
 def run(d):
     r = subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, "inject_s1.py"), "--readers", d, "--quiet"], capture_output=True, text=True)

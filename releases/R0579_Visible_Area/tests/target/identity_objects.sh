@@ -10,6 +10,8 @@
 # `objdump -dr` text differs (addresses normalised: branch targets keep their <symbol+offset>, data-section relocation addends are ignored) and requires
 # them to be a subset of tests/target/declared_functions_r0579.txt; (3) requires the changed src/hal files to be a subset of declared_hal_files_r0579.txt.
 #   usage: identity_objects.sh <base-commit> <commit> <work-dir> [--f|--p|--h]
+# (Gate 3, 2026-12-04: the first run stopped at bash's parse - an apostrophe inside the ${VAR:?message} words of the case below opened a quote - and --f
+#  required options the F image does not have. Both fixed before any result; a test-authoring finding, gate3_implementation_notes.txt F-6.)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; REPO="$(git -C "${HERE}" rev-parse --show-toplevel)"
 B="${1:?base}"; C="${2:?commit}"; W="${3:?work-dir}"; H="${4:---f}"
@@ -17,9 +19,9 @@ ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"; export PATH="${TCBIN}:${PATH}"
 DISK="Wb13_1.adf"
 case "${H}" in
-    --f) NAME=r0579-f; OPTS="${R0579_F_OPTS:?R0579_F_OPTS (the F image's -D options, build_r0579_images.sh exports them)}" ;;
-    --p) NAME=r0579-p; OPTS="${R0579_P_OPTS:?R0579_P_OPTS (the P image's -D options)}" ;;
-    --h) DISK="Capricorn One (Cydonia).adf"; NAME=r0579-h; OPTS="${R0579_H_OPTS:?R0579_H_OPTS (the H image's -D options)}" ;;
+    --f) NAME=r0579-f; OPTS="${R0579_F_OPTS-}" ;;   # the F image is the DEFAULT configure (build_r0579_images.sh builds base-f and r0579-f with no -D option)
+    --p) NAME=r0579-p; OPTS="${R0579_P_OPTS:?R0579_P_OPTS, the -D options of the P image}" ;;
+    --h) DISK="Capricorn One (Cydonia).adf"; NAME=r0579-h; OPTS="${R0579_H_OPTS:?R0579_H_OPTS, the -D options of the H image}" ;;
     *) echo "[FAIL] unknown image ${H}"; exit 2 ;;
 esac
 mkdir -p "${W}"; W="$(cd "${W}" && pwd)"
@@ -57,6 +59,13 @@ def funcs(path):
         l = re.sub(r'[ \t][0-9a-f]+ <', ' <', l)                       # a branch or literal target keeps its <sym+off>, not the absolute offset
         l = re.sub(r'(R_AARCH64_\w+\s+)(\.(?:rodata|bss|data|text)[\w.]*)(\+0x[0-9a-f]+)?', r'\1\2+ADDEND', l)   # section-relative addends ignored
         out[cur].append(l)
+    # Gate 3, 2026-12-04 (F-8): an instruction followed by its relocation line shows a PLACEHOLDER target (objdump prints the unrelocated field, `adrp x0, 0 <the
+    # section's first symbol>`); the first symbol of .text changed (gp_again now precedes fb_on_line_panel), so every unchanged adrp read as a change. The
+    # relocation line, which names the real target, is kept; the placeholder is dropped.
+    for v in out.values():
+        for k in range(len(v) - 1):
+            if v[k + 1].startswith('R_AARCH64_'):
+                v[k] = re.sub(r' <[^>]+>', ' <RELOC>', v[k])
     return {k: '\n'.join(v) for k, v in out.items()}
 def secs(path):   # initialised data: .rodata* and .data* contents (the LTO bytecode sections and debug are not the code)
     t = subprocess.run([OD, '-s'] + sum([['-j', n] for n in ('.rodata', '.data')], []) + [path], capture_output=True, text=True).stdout
@@ -74,7 +83,7 @@ for rel in sorted(set(ob) & set(oc)):
     def relax(t): return re.sub(r'#-?(?:0x[0-9a-f]+|\d+)', '#IMM', t)
     # a function that differs ONLY in immediates (an offset into a structure or into .bss, which moved because am_fb_rpi4_t grew by 24 bytes and a static
     # was added) is a LAYOUT SHIFT, reported and allowed; anything else not declared fails. (The relaxed comparison is blind to an immediate that changed
-    # for another reason in an undeclared function: a limit of this method, stated in gate3_implementation_notes.md.)
+    # for another reason in an undeclared function: a limit of this method, stated in gate3_implementation_notes.txt.)
     layout = sorted(f for f in chg if not is_declared(name, f) and relax(fa[f]) == relax(fb[f]))
     undeclared = sorted(f for f in allf if not is_declared(name, f) and f not in layout)
     if layout: print('  object %s: %d function(s) differ only in immediates (layout shift): %s' % (rel, len(layout), ', '.join(layout)))

@@ -1,0 +1,15 @@
+=== Checking the board's hash image is wired as the host harness models it (R0522, ADR-0070 D9) ===
+  [PASS] (1) record_sink calls only the fold, the format, guest_line_terms, guest_boundary_key and bh_append; bh_append reaches no wait, wait hook or uart0 call; bh_wait is called once in src/hal, by ks_drain, and only it runs the wait hook
+  [PASS] (2) guest.c captures watch.fields and timing.vpos at boundary entry and calls bh_boundary_key before on_field/on_boundary; bh_boundary_key emits [BK] on a key <= the previous one or a field count advanced by more than 1, then takes the key as the previous
+  [PASS] (3) guest.c attaches its line between the ROM load and the reset, and calls the barriers after the callbacks and before the rebase (a failure requests the halt), then appends the closed fields' [BH] lines
+  [PASS] (4) model_hash is written twice in src/hal - in ks_boundary and in ks_field, each the statement right after am_input_port_boundary
+  [PASS] (5) the port calls the sink in one place (port_record), from exactly three sites - right after am_kbd_post_event, am_kbd_post_reset and am_pointing_post - which the boundary's one dispatch reaches for the queue's events and the recovery's alike (port_take yields all three kinds in its recovery stages); am_input_port_boundary and port_take record nothing themselves
+  [PASS] (6) record_sink prints nothing - no uart0 call in it or in what it calls
+  [PASS] (7) the hash image refuses the swap gesture: ks_field's AMINDS_BOARD_HASH branch prints and does not swap; ks_disk_swap is compiled only without the option
+  [PASS] (8) with AMINDS_BOARD_HASH OFF none of it is compiled: every attach, barriers call, bh_*/am_inrec_* call, accessor and record install in guest.c, main.c and kbd_input.c is inside the option's conditional, and CMake adds board_hash.c and the record unit only under if(AMINDS_BOARD_HASH)
+  [PASS] (9) AM_KS_FIELD_US == RX_FIELD_US (19967 us)
+  [PASS] (10) the models are initialised after the power-on insert and before the first step on both sides (ks_on_start after ks_storage_load, called before the loop; rx_run after its insert, before its loop)
+  [PASS] (10) [R0571] the DF1-DF3 power-on inserts lie after DF0's load in ks_storage_load and so before the model inits, the [BM] df<K> line only inside the insert's success test, and refexport_xd's DF1-DF3 inserts after DF0's and before its model inits
+  [PASS] (11) no float or double outside comments in src/machine or in the shared record unit (Manifest v2.1 Sec 17.8)
+  [PASS] (12) R0542 (ADR-0081 D8.4): bh_frame_row calls only the hash and bh_frame_end only sets the flag, neither prints; fb_on_line's first statement is the AM_CORES_FRAME_HASH tap and fb_on_frame calls bh_frame_end under it; the stage emits [BF] right after am_machine_step, under it
+  [PASS] the hash image's loop, sink, buffer and build are wired as test_board_method models them

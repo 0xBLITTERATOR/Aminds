@@ -1,0 +1,2 @@
+=== Checking the PAL display window has ONE spelling (R0461, ADR-0058 D6.8) ===
+  [PASS] the window is spelled once, in include/aminds/am_chipset.h, and every sink names it

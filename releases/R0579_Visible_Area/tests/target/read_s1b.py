@@ -18,7 +18,7 @@ ATTRIBUTABLE_UNTIL = 55
 RATIO_AFTER = 30
 NAME = "r0579-f"
 CHOICES = ["Wb13_mio.adf", "Capricorn One (Cydonia).adf", "State of the Art (Spaceballs).adf"]
-LAST_SCENE_T = 180
+LAST_SCENE_T = 180          # step d lasts three minutes after the reset (the sitting plan's DURATA)
 ANSWER_KEYS = ["wb_bands_as_told", "wb_right_blue", "capricorn_as_told", "sota_left_frame_whole", "right_strip_wrong", "tearing_seen", "picture_sound_usual",
                "stutter_or_flashing_seen", "firmware_same"]
 YES_WORDS = {"yes", "si", "s\u00ec"}       # his sitting answers are si/no (docs/gate1/sitting_plan.txt); yes is the key file's word
@@ -351,10 +351,20 @@ def read(capture, statement=None, second=False):
             v = z["vals"].get(key)
             if v is None or not digits(v) or int(v) != 0:
                 return out, say_verdict(out, "STOP", c, {"line": z["i"] + 1})
-    for s in S:
+    # D-16 (Gate 3, 2026-12-04): the status line that closes a window holding a card load (a request or a "loaded" line since the status line before it) carries the
+    # swap's stop (ADR-0071 "a 0.71 s freeze", ADR-0086 "the load's stop (0.71-0.82 s)"); a ratio below 100 there is listed, not judged (R0578's real capture: 87 and 86 on its two swap windows). A missing ratio is not excused.
+    load_marks = sorted([k for k, _ in F["reqs"]] + [k for k, _ in F["loaded"]])
+    not_judged = []
+    for n_s, s in enumerate(S):
         rv = s["vals"].get("ratio")
-        if s["t"] > RATIO_AFTER and (rv is None or not digits(rv) or int(rv) < 100):
+        since = S[n_s - 1]["i"] if n_s else -1
+        holds_load = any(since < k < s["i"] for k in load_marks)
+        if holds_load and rv is not None and digits(rv) and int(rv) < 100:
+            not_judged.append("t=%d ratio=%s" % (s["t"], rv))
+        elif s["t"] > RATIO_AFTER and (rv is None or not digits(rv) or int(rv) < 100):
             return out, say_verdict(out, "STOP", "RATIO", {"line": s["i"] + 1, "t": s["t"]})
+    if not_judged:
+        out.append("ratio under 100 where the window holds a card load (D-16), listed only: " + ", ".join(not_judged))
     # 4. the grant
     nb = [int(s["n"]) for s in S if s["n"] is not None and digits(s["n"])]
     odd = [x for x in nb if x != BUFFERS]

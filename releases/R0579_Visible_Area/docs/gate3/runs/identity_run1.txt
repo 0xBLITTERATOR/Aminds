@@ -1,0 +1,31 @@
+=== identity --f ===
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 25 function(s): am_fb_panel_render, am_fb_panel_show, am_fb_rpi4_fc_publish_closing, am_fb_rpi4_flip, am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_probe_property, am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_dma_mask, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_health, am_fb_rpi4_query_power_state, am_fb_rpi4_req_width, am_fb_rpi4_request_next, am_fb_rpi4_set_vsync_once, am_fb_rpi4_set_wait_hook, am_fb_rpi4_sink, fb_on_line, fb_on_line_panel, gp_again, gp_cause, mbox_call.part.0
+  [FAIL] undeclared functions in CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj: am_fb_panel_render, am_fb_panel_show, am_fb_rpi4_fc_publish_closing, am_fb_rpi4_flip, am_fb_rpi4_panel_attach, am_fb_rpi4_probe_property, am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_dma_mask, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_health, am_fb_rpi4_query_power_state, am_fb_rpi4_set_vsync_once, am_fb_rpi4_set_wait_hook, am_fb_rpi4_sink, mbox_call.part.0
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: 11 function(s) differ only in immediates (layout shift): fc_field, fc_status, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj differs: 12 function(s): fc_field, fc_status, kernel_main, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  objects: 66 code-and-data-identical, 2 differ; only in base []; only in commit []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+  [PASS] every object of src/machine is byte-identical (13 objects, 0 differ)
+R0579 IDENTITY (objects): FAIL
+rc=1
+=== identity --p ===
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 24 function(s): am_fb_panel_render, am_fb_panel_show, am_fb_rpi4_fc_publish_closing, am_fb_rpi4_flip, am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_dma_mask, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_health, am_fb_rpi4_query_power_state, am_fb_rpi4_req_width, am_fb_rpi4_request_next, am_fb_rpi4_set_vsync_once, am_fb_rpi4_set_wait_hook, am_fb_rpi4_sink, fb_on_line, fb_on_line_panel, gp_again, gp_cause, mbox_call.part.0
+  [FAIL] undeclared functions in CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj: am_fb_panel_render, am_fb_panel_show, am_fb_rpi4_fc_publish_closing, am_fb_rpi4_flip, am_fb_rpi4_panel_attach, am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_dma_mask, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_health, am_fb_rpi4_query_power_state, am_fb_rpi4_set_vsync_once, am_fb_rpi4_set_wait_hook, am_fb_rpi4_sink, mbox_call.part.0
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: 11 function(s) differ only in immediates (layout shift): fc_field, fc_status, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj differs: 12 function(s): fc_field, fc_status, kernel_main, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  objects: 45 code-and-data-identical, 2 differ; only in base []; only in commit []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+  [PASS] every object of src/machine is byte-identical (13 objects, 0 differ)
+R0579 IDENTITY (objects): FAIL
+rc=1
+=== identity --h ===
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 9 function(s): am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_req_width, fb_on_line, fb_on_line_panel, gp_again, gp_cause
+  [FAIL] undeclared functions in CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj: am_fb_rpi4_panel_attach
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: 9 function(s) differ only in immediates (layout shift): ks_boundary, ks_drain, ks_field, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron, vs_poll.part.0
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj differs: 10 function(s): kernel_main, ks_boundary, ks_drain, ks_field, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron, vs_poll.part.0
+  objects: 65 code-and-data-identical, 2 differ; only in base []; only in commit []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+  [PASS] every object of src/machine is byte-identical (13 objects, 0 differ)
+R0579 IDENTITY (objects): FAIL
+rc=1
+ALLDONE

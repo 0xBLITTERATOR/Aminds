@@ -13,7 +13,9 @@ THE GOOD LOG (spec 7.5: "fixtures are real committed captures with the boot line
   EDITS  the banner is r0579-f's (R0577's tokens); the "[R0550] presented area:" line is replaced by the line the REAL am_fb_rpi4_geom_print prints for the form
          (tests/host/print_boot_lines_va.sh: geom_lines_va.c built flip, the F image's build); the flip core's "grant ok (virt_h=2560)" reads 3072; every status line is
          a base status line (cyclically) with t= and frame= renumbered and its values edited to a good sitting: ratio=100, lead_min_us >= -4,000 (the base's value when it
-         is, else -1234) and the aw block's late=0, throttled=0x00000000, flip: on n=5, fstall=fmis=mix=0.
+         is, else -1234) and the aw block's late=0, throttled=0x00000000, flip: on n=5, fstall=fmis=mix=0; EXCEPT the status line closing each swap window, which
+         carries the real dip (ratio 87, 86, 87: R0578's capture read 87 and 86 there; D-16, added at Gate 3 when a dry run of both readers on that capture read
+         STOP RATIO - the first good log had ratio=100 there, a fixture that hid the reader's defect).
   TIMELINE  Spooky Town t = 5..150 (the leg: 30 windows), F12 -> the Workbench, its reset, t = 5..60; F12 -> Capricorn One, its reset, t = 5..300; F12 -> State of the Art,
          its reset, t = 5..(SOTA_STOP_S + 130) (the last scene, then step e's two untouched minutes).
   THE STATEMENT  every key as expected (spec 7.3) and a note.
@@ -114,7 +116,11 @@ class Good:
                         "[R0529] the drive stays empty for 100 fields: %s is inserted at field %d" % (nm, frame + 200), "[R0564] menu closed at field %d" % (frame + 101),
                         "[R0529] insert at field %d: %s (100 fields empty) insert_us=4817" % (frame + 200, nm),
                         "[R0479] inserted: %s - DSKCHANGE stays low until the guest steps the heads (Table 8-5)" % nm]
-                out.append(self.status(end + 5, frame + 250))
+                # the swap window's REAL ratio (D-16): R0578's capture r0578_s5_f.log read ratio=87 and ratio=86 on the status lines closing its two swap windows
+                # (the load's 0.71-0.82 s stop, ADR-0071 / ADR-0086); the good log carries the same dip on each of its three (an st edit overrides it)
+                sw = {"ratio": (87, 86, 87)[si]}
+                sw.update(st.get((si, end + 5), {}))
+                out.append(self.status(end + 5, frame + 250, **sw))
                 out.append(REWOUND_LINE)
         if rec_end:
             out.append("[USBH] note t=%d what=players n=1 m=1 d0=4 d1=0 p2=0 #99" % (fieldno * 20))
@@ -191,6 +197,16 @@ def cases(G, B):
     case("I-THROTTLE", "throttled=0x00050005 at the WB's t=20", g(st={(1, 20): {"thr": 0x50005}}), "STOP", "THROTTLED")
     case("I-THROTTLE-LEG", "throttled in the leg (t=40): row 3 before rule L", g(st={(0, 40): {"thr": 0x4}}), "STOP", "THROTTLED")
     case("I-RATIO", "ratio=97 at Capricorn's t=100", g(st={(2, 100): {"ratio": 97}}), "STOP", "RATIO", {"t": "100"})
+    case("I-SWAP-RATIO-100", "the three swap windows at ratio=100 (no dip): nothing to list", g(st={(0, 155): {"ratio": 100}, (1, 65): {"ratio": 100}, (2, 305): {"ratio": 100}}),
+         "PASS", "-")
+    case("I-RATIO-NEXT-TO-SWAP", "ratio=87 on the status line BEFORE Capricorn's swap window (t=300, no load in it): D-16 does not reach it",
+         g(st={(2, 300): {"ratio": 87}}), "STOP", "RATIO", {"t": "300"})
+    def swap_no_ratio(L):
+        k = next(i for i, l in enumerate(L) if l.startswith("[R0479] inserted: State of the Art"))
+        j = next(i for i in range(k + 1, len(L)) if L[i].startswith("[R0449 KS] t="))
+        assert " ratio=87 " in L[j]
+        return L[:j] + [L[j].replace(" ratio=87 ", " ", 1)] + L[j + 1:]
+    case("I-SWAP-NO-RATIO", "the ratio field missing on the window of the swap to State of the Art (Capricorn's t=305): a missing ratio is never excused", edit(swap_no_ratio), "STOP", "RATIO", {"t": "305"})
     case("I-RATIO-EARLY", "ratio=98 at the leg's t=25 (before t=30): not row 3, rule L's", g(st={(0, 25): {"ratio": 98}}), "FAIL RULE-L", "window t=25", {"t": "25", "ratio": "98"})
     last = (3, G.sota_stop + 130 - ((G.sota_stop + 130) % 5))
     case("I-FSTALL", "fstall=2 on the last status line", g(st={last: {"fstall": 2}}), "STOP", "FSTALL")

@@ -1,0 +1,98 @@
+  [PASS] grammar MID-NARROW: read_s1 MID-NARROW (700, 2800), read_s1b MID-NARROW (700, 2800)
+  [PASS] grammar MID-REFUSED: read_s1 MID-REFUSED (672, 2688), read_s1b MID-REFUSED (672, 2688)
+  [PASS] grammar MID-SHORT: read_s1 MID-SHORT (672, 2688), read_s1b MID-SHORT (672, 2688)
+  [PASS] grammar STD-2: read_s1 STD-2 (640, 2560), read_s1b STD-2 (640, 2560)
+  [PASS] grammar STD-2-REREQ: read_s1 STD-2 (640, 2560), read_s1b STD-2 (640, 2560)
+  [PASS] grammar STD-NARROW: read_s1 STD-NARROW (660, 2640), read_s1b STD-NARROW (660, 2640)
+  [PASS] grammar STD-NARROW-MID: read_s1 STD-NARROW-MID (660, 2640), read_s1b STD-NARROW-MID (660, 2640)
+  [PASS] grammar WIDE: read_s1 WIDE (784, 3136), read_s1b WIDE (784, 3136)
+  [PASS] grammar WIDE-N4: read_s1 WIDE (784, 3136), read_s1b WIDE (784, 3136)
+  [PASS] grammar WIDE-PADDED: read_s1 WIDE (796, 3184), read_s1b WIDE (796, 3184)
+  [PASS] I-GOOD: WIDE, width 784, n=5, rule L held, the statement as expected -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-WIDE-PADDED: WIDE with granted width=796 (C_W + 12) -> VERDICT: REPORTED WIDE-PADDED; PASS | CAUSE: - | DIGITS: leg_last=150 offset=6 pitch=3184 width=796
+  [PASS] I-WIDE-PADDED-WB: WIDE-PADDED and wb_bands_as_told no: read, not decisive under 4b -> VERDICT: REPORTED WIDE-PADDED; PASS | CAUSE: - | DIGITS: leg_last=150 offset=6 pitch=3184 width=796
+  [PASS] I-WIDE-PADDED-CAPRI: WIDE-PADDED and capricorn_as_told no: decisive under 4b -> VERDICT: REPORTED WIDE-PADDED; PARTIAL | CAUSE: CAPRICORN | DIGITS: offset=6 pitch=3184 width=796
+  [PASS] I-NOLINE: no boot line -> VERDICT: INVALID | CAUSE: BOOT-LINE-MISSING | DIGITS: -
+  [PASS] I-TWOLINES: the boot line twice -> VERDICT: INVALID | CAUSE: BOOT-LINE-TWICE | DIGITS: count=2
+  [PASS] I-NOGRANT: the boot line without 'granted width=' -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: -
+  [PASS] I-NOPITCH: the boot line without the pitch -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: -
+  [PASS] I-PREFIX-ONLY: the prefix and other text -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: -
+  [PASS] I-WIDE-NARROWER: the WIDE form printing a width below C_W (contradicts the ladder) -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: width=700
+  [PASS] I-OLDTAG: '[R0550] presented area: 672 x 512 ...' in place of the line -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: image=R0550-line
+  [PASS] I-MID-SHORT: the fall-back form MID-SHORT with its digits -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then PASS | DIGITS: leg_last=150 pitch=2688 width=672
+  [PASS] I-MID-REFUSED: the fall-back form MID-REFUSED with its digits -> VERDICT: NOT WIDENED | CAUSE: MID-REFUSED; then PASS | DIGITS: leg_last=150 pitch=2688 width=672
+  [PASS] I-MID-NARROW: the fall-back form MID-NARROW with its digits -> VERDICT: NOT WIDENED | CAUSE: MID-NARROW; then PASS | DIGITS: leg_last=150 pitch=2800 width=700
+  [PASS] I-STD-2: the fall-back form STD-2 with its digits -> VERDICT: NOT WIDENED | CAUSE: STD-2; then PASS | DIGITS: leg_last=150 pitch=2560 width=640
+  [PASS] I-STD-NARROW: the fall-back form STD-NARROW with its digits -> VERDICT: NOT WIDENED | CAUSE: STD-NARROW; then PASS | DIGITS: leg_last=150 pitch=2640 width=660
+  [PASS] I-STD-NARROW-MID: the fall-back form STD-NARROW-MID with its digits -> VERDICT: NOT WIDENED | CAUSE: STD-NARROW-MID; then PASS | DIGITS: leg_last=150 pitch=2640 width=660
+  [PASS] I-MID-SHORT-LEAD: MID-SHORT and rule L violated at t=10: the regression reading carried -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then FAIL RULE-L window t=10 | DIGITS: late=0 lead=-6000 pitch=2688 ratio=100 t=10 width=672
+  [PASS] I-STD-2-REREQ: STD after the re-request (1024 rows, no flip core): the status line says flip: refused -> VERDICT: STOP | CAUSE: FLIP-REFUSED | DIGITS: line=56
+  [PASS] I-WIDE-N4: WIDE with ' flip: on n=4' -> VERDICT: STOP | CAUSE: WIDE-BUT-N4 | DIGITS: n=4 width=784
+  [PASS] I-WIDE-N4-LEAD: WIDE with n=4 AND rule L violated at t=10: the grant (row 4) decides before rule L (row 5) -> VERDICT: STOP | CAUSE: WIDE-BUT-N4 | DIGITS: n=4 width=784
+  [PASS] I-WIDE-PADDED-N4: WIDE-PADDED AND ' flip: on n=4' -> VERDICT: STOP | CAUSE: WIDE-BUT-N4 | DIGITS: n=4 width=796
+  [PASS] I-MID-N4: MID-SHORT with n=4: not 4d (WIDE only), read as NOT WIDENED -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then PASS | DIGITS: leg_last=150 pitch=2688 width=672
+  [PASS] I-INITFAIL: the init failure text, no boot line, nothing after -> VERDICT: STOP | CAUSE: INIT-FAILED | DIGITS: -
+  [PASS] I-STAGE-STOPPED: the stage stopped at t=60 -> VERDICT: STOP | CAUSE: STAGE-STOPPED | DIGITS: -
+  [PASS] I-FATAL: a FATAL line in Capricorn's segment -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=118
+  [PASS] I-WARN: a WARNING line -> VERDICT: STOP | CAUSE: WARNING | DIGITS: line=96
+  [PASS] I-THROTTLE: throttled=0x00050005 at the WB's t=20 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=101
+  [PASS] I-THROTTLE-LEG: throttled in the leg (t=40): row 3 before rule L -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=65
+  [PASS] I-RATIO: ratio=97 at Capricorn's t=100 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=139 t=100
+  [PASS] I-SWAP-RATIO-100: the three swap windows at ratio=100 (no dip): nothing to list -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-RATIO-NEXT-TO-SWAP: ratio=87 on the status line BEFORE Capricorn's swap window (t=300, no load in it): D-16 does not reach it -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=179 t=300
+  [PASS] I-SWAP-NO-RATIO: the ratio field missing on the window of the swap to State of the Art (Capricorn's t=305): a missing ratio is never excused -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=188 t=305
+  [PASS] I-RATIO-EARLY: ratio=98 at the leg's t=25 (before t=30): not row 3, rule L's -> VERDICT: FAIL RULE-L | CAUSE: window t=25 | DIGITS: late=0 lead=765 pitch=3136 ratio=98 t=25 width=784
+  [PASS] I-FSTALL: fstall=2 on the last status line -> VERDICT: STOP | CAUSE: FSTALL | DIGITS: line=251
+  [PASS] I-FMIS: fmis=1 on the last status line -> VERDICT: STOP | CAUSE: FMIS | DIGITS: line=251
+  [PASS] I-MIX: mix=3 on the last status line -> VERDICT: STOP | CAUSE: MIX | DIGITS: line=251
+  [PASS] I-MIX-EARLY: mix=3 on a status line that is not the last: the last line decides -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-TORN: ' flip: torn' at the SotA's t=50 -> VERDICT: STOP | CAUSE: FLIP-TORN | DIGITS: line=199
+  [PASS] I-REFUSED: ' flip: refused' at the leg's t=5 -> VERDICT: STOP | CAUSE: FLIP-REFUSED | DIGITS: line=56
+  [PASS] I-LEAD-6000: lead_min_us -6000 at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10 | DIGITS: late=2 lead=-6000 pitch=3136 ratio=100 t=10 width=784
+  [PASS] I-LEAD-5001: lead_min_us -5001 at t=10 (one below the floor) -> VERDICT: FAIL RULE-L | CAUSE: window t=10 | DIGITS: late=0 lead=-5001 pitch=3136 ratio=100 t=10 width=784
+  [PASS] I-LEAD-5000: lead_min_us -5000 at t=10 (the floor itself holds) -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-LEAD-120: lead_min_us -5100 at t=120, late 70 -> VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=120 | DIGITS: late=70 lead=-5100 pitch=3136 ratio=100 t=120 width=784
+  [PASS] I-LEAD-55: -5100 in the window ending at t=55 -> VERDICT: FAIL RULE-L | CAUSE: window t=55 | DIGITS: late=0 lead=-5100 pitch=3136 ratio=100 t=55 width=784
+  [PASS] I-LEAD-60: -5100 in the window ending at t=60 -> VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=60 | DIGITS: late=0 lead=-5100 pitch=3136 ratio=100 t=60 width=784
+  [PASS] I-LEAD-BOTH: violated at t=10 and at t=120 -> VERDICT: FAIL RULE-L | CAUSE: window t=10 | DIGITS: late=0 lead=-6000 pitch=3136 ratio=100 t=10 width=784
+  [PASS] I-LEAD-AFTER-MENU: -60000 at the Capricorn segment's t=200, after the menu opened -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-SHORT-LEG: the menu opened at t=90 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=90
+  [PASS] I-SHORT-LEG-120: the menu opened at t=120 (the leg must reach 125) -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=120
+  [PASS] I-LEG-125: the menu opened at t=125: the leg reaches 125 -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=125 pitch=3136 width=784
+  [PASS] I-LEAD-SHORT-AND-BAD: a violated window (t=20) AND the leg short (menu at t=90) -> VERDICT: FAIL RULE-L | CAUSE: window t=20 | DIGITS: late=0 lead=-7000 pitch=3136 ratio=100 t=20 width=784
+  [PASS] I-LEAD-SHORT-AND-BAD-120: a violated window at t=80 AND the leg short -> VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=80 | DIGITS: late=0 lead=-7000 pitch=3136 ratio=100 t=80 width=784
+  [PASS] I-SHORT-PADDED: WIDE-PADDED and the leg short: carried -> VERDICT: REPORTED WIDE-PADDED; INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=90 offset=6 pitch=3184 width=796
+  [PASS] I-TRUNC: the capture ends inside the last status line -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: -
+  [PASS] I-NOTDRAINED: a [USBH] ring record after the last status line (the USB records still queued) -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-NOTDRAINED-CUT: the capture ends inside a ring record -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=165
+  [PASS] I-NOTDRAINED-ONE: a ring record after every status line but the last: no two quiet status lines -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=1
+  [PASS] I-ORDER: State of the Art chosen before Capricorn One -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+  [PASS] I-ORDER-WRONG: a wrong diskette chosen (TOKI.ADF in place of Capricorn One) -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+  [PASS] I-ORDER-NORESET: Capricorn inserted but no Ctrl-Amiga-Amiga before the next choice -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+  [PASS] I-ORDER-MISSING: State of the Art never chosen -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=2
+  [PASS] I-LAST-SCENE: the log ends at State of the Art's t=100 (before the last scene's stop) -> VERDICT: INVALID | CAUSE: LAST-SCENE | DIGITS: last_t=100
+  [PASS] I-CAPTURE-LATE: the banner missing (the capture started after power-on) -> VERDICT: INVALID | CAUSE: CAPTURE-LATE | DIGITS: -
+  [PASS] I-WRONG-IMAGE: the banner of r0577-f -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: image=r0577-f
+  [PASS] I-SECOND-INVALID: a second invalid capture (I-NOLINE again, --second) -> VERDICT: STOP | CAUSE: SECOND-INVALID BOOT-LINE-MISSING | DIGITS: -
+  [PASS] I-RX-NOISE: floating RX (the Pico unplugged): uart_rx_overruns, kbd_bad_sync, kbd_bad_frame, kbd_seq_gaps non-zero on every status line -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-NOSTMT: no statement -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: pitch=3136 width=784
+  [PASS] I-STMT-MISSINGKEY: the statement without firmware_same -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: pitch=3136 width=784
+  [PASS] I-BADKEY: a key outside its words (tearing_seen: forse) -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: pitch=3136 width=784
+  [PASS] I-BADKEY-NAME: an unknown key -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: pitch=3136 width=784
+  [PASS] I-WB-BANDS: wb_bands_as_told: no -> VERDICT: PARTIAL | CAUSE: WB-BANDS | DIGITS: pitch=3136 width=784
+  [PASS] I-WB-BLUE: wb_right_blue: no -> VERDICT: PARTIAL | CAUSE: WB-BLUE | DIGITS: pitch=3136 width=784
+  [PASS] I-CAPRICORN: capricorn_as_told: no -> VERDICT: PARTIAL | CAUSE: CAPRICORN | DIGITS: pitch=3136 width=784
+  [PASS] I-SOTA-LEFT: sota_left_frame_whole: no -> VERDICT: PARTIAL | CAUSE: SOTA-LEFT | DIGITS: pitch=3136 width=784
+  [PASS] I-RIGHT-STRIP: right_strip_wrong: yes -> VERDICT: PARTIAL | CAUSE: RIGHT-STRIP | DIGITS: pitch=3136 width=784
+  [PASS] I-MID-WB-NO: NOT WIDENED and wb_bands_as_told no: no width judgement -> VERDICT: NOT WIDENED | CAUSE: MID-REFUSED; then PASS | DIGITS: leg_last=150 pitch=2688 width=672
+  [PASS] I-MID-STRIP: NOT WIDENED and right_strip_wrong yes: still decisive -> VERDICT: NOT WIDENED | CAUSE: MID-REFUSED; then PARTIAL RIGHT-STRIP | DIGITS: pitch=2688 width=672
+  [PASS] I-STUTTER: stutter_or_flashing_seen: yes -> VERDICT: STOP | CAUSE: STUTTER | DIGITS: pitch=3136 width=784
+  [PASS] I-TEAR: tearing_seen: yes -> VERDICT: STOP | CAUSE: TEAR | DIGITS: pitch=3136 width=784
+  [PASS] I-FW-CHANGED: firmware_same: no -> VERDICT: STOP | CAUSE: FW-CHANGED | DIGITS: pitch=3136 width=784
+  [PASS] I-SOUND-NOT-USUAL: picture_sound_usual: no -> VERDICT: STOP | CAUSE: SOUND-NOT-USUAL | DIGITS: pitch=3136 width=784
+  [PASS] I-PARTIAL-AND-STUTTER: wb_right_blue no AND stutter yes: row 7 before row 8 -> VERDICT: PARTIAL | CAUSE: WB-BLUE | DIGITS: pitch=3136 width=784
+  [PASS] I-WORDS: his prose in place of a key -> VERDICT: NEEDS-KEY | CAUSE: capricorn_as_told | DIGITS: pitch=3136 width=784
+  [PASS] I-SI: his Italian 'si' in place of yes (the plan asks si/no): reads yes -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+  [PASS] I-SI-NO: his 'si' to stutter_or_flashing_seen reads yes: STOP -> VERDICT: STOP | CAUSE: STUTTER | DIGITS: pitch=3136 width=784
+  [PASS] I-YES-CASE: 'Yes' capitalised reads yes -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 pitch=3136 width=784
+inject_s1: 87 cases, 10 grammar lines, every case as declared, the readers agree to the digit

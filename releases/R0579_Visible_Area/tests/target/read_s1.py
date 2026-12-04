@@ -21,7 +21,9 @@ THE ROWS, in the order they decide (spec 7.1; the FIRST that applies decides):
   2  the boot line "[R0579] presented area: " exactly once, in VA-6.2's grammar (granted width and pitch present) ..... INVALID BOOT-LINE-MISSING / BOOT-LINE-TWICE /
                      BOOT-LINE-GRAMMAR; an "[R0550] presented area:" line: INVALID WRONG-IMAGE
   3  STOP (send the capture, do not repeat): FATAL; WARNING; throttled != 0x00000000; " flip: refused"; " flip: torn"; fstall, fmis, mix not all 0 on the last status line;
-     ratio < 100 on a status line with t > 30
+     ratio < 100 on a status line with t > 30, EXCEPT the status line closing a window that holds a card load (a disk change request or a "storage: loaded"
+     line since the status line before it): the swap's designed stop (ADR-0071, ADR-0086: 0.71-0.82 s, no field runs), listed and not judged (D-16, gate3_implementation_notes.txt; found at Gate 3 on
+     R0578's real capture, where both swap windows read ratio 87 and 86)
   4  THE GRANT (n = the status lines' " flip: on n="):
        4d  WIDE form and n != 5, at ANY granted width .................................................. STOP WIDE-BUT-N4 (read before 4b, m-5)
        4b  WIDE form, granted width > C_W, n = 5 ......................................................... REPORTED WIDE-PADDED (offset (width - C_W) / 2 printed); read on
@@ -51,7 +53,7 @@ ATTR_LAST_S = 55                # the last window end the base has been read men
 RATIO_FROM = 30                 # ratio < 100 after t = 30 is a STOP (row 3)
 IMAGE = "r0579-f"
 TITLES = ("Wb13_mio.adf", "Capricorn One (Cydonia).adf", "State of the Art (Spaceballs).adf")   # the run sheet's names (the card of R0577 and R0578)
-SOTA_STOP_S = 180               # the last scene's stop, s after State of the Art's reset (the run sheet: step d)
+SOTA_STOP_S = 180               # the last scene's stop: step d's three minutes after State of the Art's reset (sitting plan, DURATA: d tre); the scene is inside them
 KEYS = ("wb_bands_as_told", "wb_right_blue", "capricorn_as_told", "sota_left_frame_whole", "right_strip_wrong", "tearing_seen", "picture_sound_usual",
         "stutter_or_flashing_seen", "firmware_same")
 WIDTH_KEYS = ("wb_bands_as_told", "wb_right_blue", "capricorn_as_told", "sota_left_frame_whole")
@@ -290,11 +292,22 @@ def read(capture, statement=None, second=False):
             v = field(l, nm)
             if v is None or v != 0:
                 return o, result(o, "STOP", cause, line=i + 1)
+    # D-16 (Gate 3, 2026-12-04): a window that holds a card load (a "[R0479] disk change requested:" or "[R0463] storage: loaded " line between the previous status
+    # line and this one) carries the swap's designed stop (ADR-0071's consequences: "a 0.71 s freeze"; ADR-0086: "the load's stop (0.71-0.82 s). No field runs"; R0578's real capture r0578_s5_f.log
+    # read ratio=87 and 86 on exactly its two swap windows). Its ratio is printed, not judged; a missing ratio is never excused.
+    prev, excused = -1, []
     for i, l in S:
         t = int(STATUS.match(l).group(1))
         r = field(l, "ratio")
+        swap = any(L[j].startswith("[R0479] disk change requested: ") or L[j].startswith("[R0463] storage: loaded ") for j in range(prev + 1, i))
+        prev = i
+        if swap and r is not None and r < 100:
+            excused.append("t=%d ratio=%d" % (t, r))
+            continue
         if t > RATIO_FROM and (r is None or r < 100):
             return o, result(o, "STOP", "RATIO", line=i + 1, t=t)
+    if excused:
+        o.say("row 3: ratio below 100 in a window holding a card load (the swap's stop; D-16), not judged: " + ", ".join(excused))
     # row 4
     n_vals = [int(m.group(1)) for _, l in S for m in [re.search(r" flip: on n=(\d+)", l)] if m]
     n = next((x for x in n_vals if x != N_BUF), N_BUF if n_vals else 0)

@@ -15,6 +15,12 @@ am_fb_rpi4.o	am_fb_rpi4_req_width
 am_fb_rpi4.o	am_fb_rpi4_geom_print
 am_fb_rpi4.o	gp_*
 am_fb_rpi4.o	fb_on_line_panel*
+# ADDED AFTER THE FIRST RUN (Gate 3, 2026-12-04; gate3_implementation_notes.txt F-9; reported to Francesco, not decided silently): the run listed
+# am_fb_rpi4_panel_attach in F, P and H. Its source is unchanged; its object differs only where it inlines am_fb_rpi4_margin / am_fb_rpi4_pres_cols (the three-rung
+# table) to compute px0 = (cols - 640) / 2. VA-7.2 names that formula at "am_fb_rpi4.c:1095, :1158" and the base's :1158 IS this function's line (git show
+# d8301e3e:src/hal/rpi4/am_fb_rpi4.c), so the specification requires this change (px0 72 on WIDE); VA-10.3's list, copied here before the run, named only
+# :1095's function (fb_on_line_panel). The entry is added with this note; VA-10.3's "one function outside it stops Gate 3" is put to him as F-9.
+am_fb_rpi4.o	am_fb_rpi4_panel_attach
 main.o	efficient_on_line
 main.o	lut_on_line
 main.o	kernel_main

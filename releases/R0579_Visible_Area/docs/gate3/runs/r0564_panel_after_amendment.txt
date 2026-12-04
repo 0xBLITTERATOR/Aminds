@@ -1,0 +1,14 @@
+[PASS] the base driver copies are pinned (sha256 of a2b1e900's am_fb_rpi4.c and .h)
+--- build std 
+test_dm_panel (base): the closed scenarios' hashes written
+test_dm_panel (menu): 4793 checks, 0 FAIL
+[PASS] std: the 32 closed scenarios' row hashes equal the base driver's
+--- build flip -DAM_CORES_FLIP
+test_dm_panel (base): the closed scenarios' hashes written
+test_dm_panel (menu): 5509 checks, 0 FAIL
+[PASS] flip: the 64 closed scenarios' row hashes equal the base driver's
+--- build flip2560 -DAM_CORES_FLIP
+test_dm_panel (base): the closed scenarios' hashes written
+test_dm_panel (menu): 5509 checks, 0 FAIL
+[PASS] flip2560: the 64 closed scenarios' row hashes equal the base driver's
+run_panel_tests: PASS

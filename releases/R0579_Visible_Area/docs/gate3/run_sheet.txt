@@ -1,0 +1,167 @@
+R0579 - FOGLIO DI ESECUZIONE DELLA SEDUTA S1 (UN avvio: l'immagine di serie nuova con il quadro largo, 784 x 512) - Gate 3
+==================================================================================================================================================
+Basato sul piano RATIFICATO docs/gate1/sitting_plan.txt (revisione 4; la tua "a: ratifico (Recommended)" del 2026-12-04, con D1' a e P a). I PASSI SONO QUELLI DEL PIANO.
+Modello: Opus 5.5 (Gate 3). Scritto PRIMA di qualsiasi cattura.
+
+*** QUESTO FOGLIO NON E' ANCORA DA USARE. *** R0578 (i due joystick) entra in main PRIMA di R0579. Dopo, R0579 si riallinea su R0578, l'immagine si ricostruisce
+e gli sha256 qui sotto (ora segnaposto <...>) si scrivono allora, con il commit. Fino a quel momento nessuna immagine di R0579 e' consegnata.
+
+  cartella              | file                  | sha256
+  ----------------------+-----------------------+------------------------------------------------------------------
+  kernel8-r0579-f/      | kernel8-r0579-f.img   | <SHA256 DI kernel8-r0579-f.img: SI SCRIVE DOPO IL RIALLINEAMENTO SU R0578>
+                        | config.txt            | <SHA256 DI config.txt: idem> (il config.txt del repository con solo kernel=kernel8-r0579-f.img cambiato)
+  (costruita dal commit <COMMIT DOPO IL RIALLINEAMENTO>, DUE volte, kernel8.img ed ELF identici byte per byte; la consegna NON la faccio io: il coordinatore la mette in
+   /home/francesco/aminds-target-images/kernel8-r0579-f/, tu la copi sulla scheda)
+
+  kernel             | nome log         | esito da verificare
+  -------------------+------------------+-------------------------------------------------------------------------------------------------------------------
+  kernel8-r0579-f/   | r0579_s1_f.log   | 0. la riga "[R0579] presented area: 784 x 512 ... granted width=784, pitch=..." e " flip: on n=5";
+                     |                  | a. la regola L su Spooky Town fino all'apertura del menu (almeno fino a t = 125 s);
+                     |                  | b-d. Workbench 1.3, Capricorn One, State of the Art dal menu F12, nell'ordine; tre foto; le risposte (statement.txt);
+                     |                  | e. due minuti di attesa (log scaricato). Il lettore: read_s1.py e read_s1b.py, che devono dire la stessa cosa.
+
+IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_record.txt):
+  - la macchina non e' cambiata: tutti gli oggetti di src/machine identici byte per byte; git diff della macchina, della Reference, dei golden, di refexport e
+    dell'Oracolo VUOTO; la Reference congelata invariata ("8aa205e5 plus 8 correction(s)"); le esportazioni dei tre titoli identiche a quelle della base;
+  - il quadro e' composto come dice la specifica (la riga, poi le prime 30 colonne della riga dopo, poi nero dove il manuale spegne il segnale), anche con la riga che
+    non arriva, con l'interlacciato, al cambio di buffer e con il menu aperto; la scala dei tentativi (784, poi 672, poi 640) giusta in ogni caso; ogni riga di avvio
+    e' quella che il programma scrive;
+  - il lettore su ogni guasto previsto (87 casi iniettati sul PC; i due lettori d'accordo su ogni cifra) e i suoi 30 mutanti, tutti uccisi;
+  - check_cck_structure.sh sull'immagine: STESSA STRUTTURA (SC1 e SC2) rispetto all'immagine di serie di oggi; lo stesso sulla costruzione Pico conservata (non avviata).
+    (Da rifare sull'immagine ricostruita dopo il riallineamento; se dicesse DIVERSA, te lo scrivo qui prima della seduta.)
+ALLA SCHEDA RESTANO SOLO le tre cose che il PC non puo' decidere: (1) che il firmware conceda 784 colonne con cinque buffer; (2) la regola L su Spooky Town con il
+costo nuovo; (3) come appare sulla tua TV.
+
+IL BANCO (tutto OBBLIGATORIO):
+  1. IL PICO E' STACCATO (tua decisione del 2026-12-04: tolto dal banco per sempre). Resta collegato SOLO l'adattatore seriale del log: il suo filo che legge il TX del
+     Pi (GPIO14) e la massa (GND). Il piedino RX del Pi (GPIO15) resta LIBERO. L'immagine nuova non legge l'RX: la tastiera, il mouse e il joystick arrivano dall'USB del
+     Pi (controllato sul PC: nell'immagine non c'e' nessuna lettura della UART in ricezione; il contatore uart_rx_overruns della riga di stato resta 0 e il lettore non lo
+     legge; caso iniettato I-RX-NOISE). VEDI ANCHE "RIENTRO" in fondo: l'immagine Pico (kernel8-r0575-shipped) l'RX lo legge, e senza il Pico va ricollegato.
+  2. I tre dispositivi USB come a R0577 e R0578, collegati PRIMA di dare corrente: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il
+     ricevitore della tastiera; in basso NERA = porta 4: il Competition Pro; in basso BLU = porta 2: libera.
+  3. Sulla scheda (FAT, /aminds/disks) DEVONO esserci, con QUESTI nomi esatti (il lettore vuole i nomi esatti; gli altri dischetti possono restare):
+       Wb13_1.adf                          = la COPIA di Spooky Town (come a R0577 e R0578): l'immagine mette in DF0 all'accensione il file che si chiama Wb13_1.adf;
+       Wb13_mio.adf                        = il TUO Workbench 1.3 (il passo b);
+       Capricorn One (Cydonia).adf         = Capricorn One (il passo c);
+       State of the Art (Spaceballs).adf   = State of the Art (il passo d);
+       ARKANOID.ADF                        = il dischetto di DF1 all'accensione (come a R0577 e R0578).
+     (Sulla scheda della seduta di R0578 c'erano gia' tutti con questi nomi: il PC li ha letti nel log r0578_s5_f.log.)
+  4. /aminds/drives.txt come a R0577 e R0578 (solo ASCII, righe terminate da LF), ESATTAMENTE due righe:
+       external 1
+       df1 ARKANOID.ADF
+     (Nessuna seduta ha mai fatto girare Capricorn One o State of the Art con DF1 collegato, e Bubble Bobble con DF1 non parte, come su un A500 vero. Il PC l'ha
+     provato sul modello: con ARKANOID.ADF in DF1 le due demo disegnano ogni campo identico a quello senza DF1, tranne uno all'avvio del Kickstart (il campo 105);
+     docs/gate3/runs/df1_demos.txt. Se sulla scheda una delle due non parte, scrivilo nella nota e rispondi "no" alla sua domanda (c1 o s1): torna a te.)
+  5. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
+  6. La cattura del log (picocom) PARTE PRIMA di dare corrente. Il log si chiama r0579_s1_f.log.
+  7. Le tue risposte vanno in un file statement.txt (sotto, "DOMANDE"): una riga per chiave, "chiave: si" o "chiave: no", piu' una riga "note: ..." con le tue parole.
+
+LA SEDUTA, UN AVVIO (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta):
+  0. SUBITO dopo l'accensione guarda nel terminale la riga "[R0579] presented area: ...". In fondo dice "granted width=... pitch=...".
+     - "784 x 512 ... granted width=784, pitch=3136": il quadro largo, come previsto. Prosegui.
+     - "784 x 512 ... granted width=" con un numero PIU' GRANDE di 784: il firmware ha dato piu' colonne del chiesto; prosegui (il lettore lo riporta: RIPORTATO).
+     - "672 x 512" o "640 x 512" (il firmware non ha concesso il quadro largo): FINISCI LO STESSO il giro (e' un avvio valido e il lettore lo legge) e dimmelo.
+     - nessuna riga "[R0579]": l'immagine non e' questa, NON VALE.
+  a. Lascia girare Spooky Town per ALMENO DUE MINUTI E MEZZO (150 secondi: guarda l'orologio, o nel terminale la riga di stato "t=150s") SENZA toccare niente e SENZA
+     aprire il menu. La regola L la giudica il log fino alla prima apertura del menu: servono le finestre fino a t = 125 s. Nessuna domanda su questo.
+  b. Premi F12, poi F1; scegli Wb13_mio.adf con Su/Giu' e Invio ("Inserting ..." e il menu si chiude); POI Ctrl + Amiga sinistro + Amiga destro. Aspetta il Workbench
+     (circa mezzo minuto). FOTO 1: tutto lo schermo del Workbench, dritto, TV ferma. Domande w1 e w2.
+  c. Premi F12, poi F1; scegli "Capricorn One (Cydonia).adf"; POI Ctrl-Amiga-Amiga. NON toccare niente: la scena arancione arriva tra 224 e 235 secondi
+     DOPO il riavvio (nel terminale la riga di stato riparte da t=5s dopo "MACHINE TIME REWOUND"; la scena e' tra le righe t=225s e t=235s) e dura
+     circa 12 secondi. FOTO 2 in quella scena. Domanda c1. (Il passo dura circa quattro minuti: la scena e' tardi.)
+  d. Premi F12, poi F1; scegli "State of the Art (Spaceballs).adf"; POI Ctrl-Amiga-Amiga. NON toccare niente. FOTO 3 alla scena del 3 dicembre (la cornice con il
+     titolo): il titolo arriva circa 25 secondi DOPO il riavvio (nel terminale tra le righe di stato t=25s e t=30s, contate da "MACHINE TIME REWOUND"):
+     le quattro parole STATE, OF, THE, ART, una dopo l'altra in circa 5 secondi, ognuna visibile MENO DI UN SECONDO mentre sfuma (sul PC: STATE ai 25,2 s,
+     OF ai 26,6-27,2 s, THE ai 28,0 s, ART ai 29,2 s). Fotografa la parola OF, come il 3 dicembre: conviene una raffica o un video. Se la perdi NON riavviare
+     (un riavvio in piu' rende la cattura difficile da leggere): dimmelo nella nota; la domanda s1 (la cornice a sinistra) la giudichi anche sulle altre scene,
+     dove il bordo sinistro del quadro della demo resta allo stesso punto (il punto 113). Domande s1 e r1. Lascia girare la demo ALMENO TRE MINUTI dopo il riavvio (nel terminale fino a "t=180s"): il lettore lo vuole (LAST-SCENE).
+  e. Rispondi a tutte le domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa il log
+     finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+  DURATA: circa venti minuti (a due minuti e mezzo; b due; c cinque; d tre; e due di attesa piu' le risposte).
+  Nessun avvio dell'immagine Pico (RP2040) in questa seduta (tua risposta P "a: non adesso (Recommended)"); la costruzione per il Pico di R0579 resta conservata sul PC e
+  provata (check_cck_structure.sh: STESSA STRUTTURA); la si rifa' e la si prova alla seduta di R0580 (registro R-PA-PICO-LAG; docs/gate2/handoff_to_r0580.txt).
+
+DOMANDE (le fisse, nelle tue parole; rispondi si/no; la tua frase va nella nota, parola per parola):
+  w1  Sul Workbench le fasce blu ai lati sono come te le ho descritte (quella a sinistra circa il doppio di quella a destra)?                 -> wb_bands_as_told
+  w2  Il bordo destro del Workbench e' blu fino al bordo dell'immagine (nessuna striscia nera staccata dalla banda nera del televisore)?        -> wb_right_blue
+  c1  Nella scena arancione di Capricorn One il pannello e' come te l'ho descritto (pannello e logo interi a sinistra, con una sottile striscia
+      di bordo prima)?                                                                                                                       -> capricorn_as_told
+  s1  In State of the Art la cornice a sinistra e' intera (nessun pezzo tagliato)?                                                            -> sota_left_frame_whole
+  r1  L'ultima striscia a destra di un titolo qualsiasi ti sembra SBAGLIATA (un salto di colore, una riga fuori posto)?                      -> right_strip_wrong
+  t1  Hai visto strappi (tearing) in qualche punto?                                                                                           -> tearing_seen
+  u1  Immagine e suono come sempre (nessuno scatto, nessun lampeggio)?                                                                       -> picture_sound_usual
+  u2  Hai visto scatti o lampeggi?                                                                                                           -> stutter_or_flashing_seen
+  f1  Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                                                                -> firmware_same
+  statement.txt, esempio (le chiavi esatte, una per riga; "si" e "no" valgono, anche "si'" con l'accento; ogni altra parola NON vale e la risposta torna a te):
+    wb_bands_as_told: si
+    wb_right_blue: si
+    capricorn_as_told: si
+    sota_left_frame_whole: si
+    right_strip_wrong: no
+    tearing_seen: no
+    picture_sound_usual: si
+    stutter_or_flashing_seen: no
+    firmware_same: si
+    note: <le tue parole>
+
+COSA DEVI VEDERE (scritto PRIMA che tu guardi, dalla larghezza che hai scelto, D1' a: 784 colonne = 392 punti lores, i punti 93..484 della riga; ogni punto lores
+sono due colonne):
+  - IL WORKBENCH: a sinistra una fascia blu di 36 punti (93..128) prima della finestra; a destra 20 punti blu (449..468) e poi 16 punti NERI (469..484, il manuale dice
+    che li' il segnale e' spento: si confondono con la banda nera del televisore). Quindi a sinistra circa il doppio del blu di destra (36 contro 20). Il blu a destra
+    arriva fino al nero del bordo, senza una striscia nera STACCATA in mezzo (w2).
+  - CAPRICORN ONE, la scena arancione: il pannello arancione comincia al punto 97 e il logo al 105; il quadro comincia al 93: davanti al pannello resta una sottile
+    striscia di bordo di 4 punti. Niente di Capricorn One e' tagliato a sinistra.
+  - STATE OF THE ART: la cornice comincia al punto 113; il quadro al 93: a sinistra della cornice 20 punti di bordo, la cornice intera (s1).
+COSE CHE VEDRAI E CHE NON SONO DIFETTI (specifica 7.4):
+  1. A destra, in State of the Art, le colonne in piu' (i punti 454..469) mostrano SOLO il colore del bordo: il tratto destro delle lettere resta mancante finche' non
+     arriva R0580 (la macchina, non il quadro).
+  2. Se il Copper cambia il colore nei primi istanti di una riga, quel cambio appare all'estremita' destra della riga PRECEDENTE (una riga fuori passo): la riga
+     dell'Amiga continua oltre il giro del contatore (il manuale, node004C) e il quadro la mostra. Il PC ha contato dove puo' succedere (le righe 45..300, i primi 30
+     periodi della riga dopo contro l'ultimo della riga):
+       Capricorn One (240 secondi provati, la scena arancione compresa): in NESSUNA riga, mai. Workbench 1.3 (120 secondi): in NESSUNA riga, mai.
+       State of the Art (190 secondi): la striscia a destra e' sempre il solo colore del bordo, e ha un colore diverso dalla fine della riga in 6.818 campi su
+       9.500 (72%), su tutte le righe 45..300: sono soprattutto le righe in cui la cornice o le lettere arrivano oltre la fine della riga (la cosa 1 qui sopra,
+       che resta a R0580); il conteggio non separa quante di queste sono invece il "fuori passo" del Copper (questa cosa 2).
+     Se ti sembra rotto, dillo (r1) e decidi tu.
+  3. Gli ultimi 16 punti a destra sono neri su ogni titolo (il manuale: segnale spento).
+  4. LA REGOLA L: questa release fa lavorare di piu' il processore che fa girare anche la macchina (0,8-0,9%). A novembre l'1,5% ha fatto fallire la regola L su Spooky
+     Town; il punto a 120 secondi, a menu chiuso, su questa immagine non e' mai stato misurato: questa seduta e' la prima volta. Se fallisce, non aggiusto niente da
+     solo: la release torna a te con il numero e i rimedi (672 con la coda 157-166 us, la tua opzione d; 724 colonne 71-74 us; seconda copia 5-14 us; 752 colonne
+     21 us). Un fallimento oltre circa 55 secondi (a 120) esce come FAIL RULE-L, NOT ATTRIBUTED: prima di qualsiasi rimedio ti propongo UNA lettura dell'immagine di
+     base (un secondo avvio, solo in quel caso, stesse condizioni); non la faccio senza il tuo si'.
+
+COME LEGGE IL LETTORE (specifica sezione 7; scritto PRIMA di qualsiasi cattura; DUE scostamenti dalla lettera, detti qui):
+  - L'ordine: prima la cattura (completa, un'immagine sola, la sequenza dei tre dischi ognuno seguito da "MACHINE TIME REWOUND", il log scaricato) - NON VALIDO, si
+    ripete una volta; poi la riga di avvio (una sola, nella sua grammatica) - NON VALIDO; poi i guasti duri (FATAL/WARNING, throttled, strappi del flip, fstall/fmis/
+    mix sull'ultima riga, ratio < 100 dopo t=30) - STOP, mandi la cattura e non si ripete; poi LA CONCESSIONE (784 con n=5 prosegue; piu' larga con n=5 RIPORTATO;
+    n diverso da 5 con il quadro largo STOP; 672/640 NON ALLARGATO); poi la regola L; poi le tue risposte; PASSA solo se tutto e' soddisfatto.
+  - SCOSTAMENTO 1 (D-10): se la scheda si ferma prima di cominciare ("[R0449] fb/audio init failed" o "the Kickstart stage STOPPED"), il lettore dice STOP (INIT-FAILED /
+    STAGE-STOPPED) e NON "NON VALIDO": una scheda ferma non puo' stampare ne' i dischi ne' la riga di avvio, e chiederti di ripetere una scheda rotta sarebbe sbagliato.
+  - SCOSTAMENTO 2 (D-16, trovato al Gate 3 sul log vero della seduta di R0578): ogni cambio di dischetto ferma la macchina circa 0,7-0,8 secondi mentre la scheda legge
+    il file (e' cosi' per progetto, ADR-0071 e ADR-0086); la riga di stato che chiude quella finestra di 5 secondi dice ratio 86-87 (a R0578: 87 e 86). La regola
+    "ratio < 100 dopo t=30 = STOP", letta alla lettera, fermerebbe OGNI cattura di questa seduta (tre cambi di dischetto). Il lettore quindi ELENCA, senza giudicarlo,
+    il ratio della riga che chiude una finestra in cui c'e' un cambio di dischetto; ogni altra riga resta giudicata. SE VUOI UN'ALTRA REGOLA, dimmelo prima della seduta.
+  - Le tue risposte: "si", "si'" (con l'accento) e "yes" valgono si'; "no" vale no. Ogni altra parola NON e' un passa; una frase al posto di una chiave: ti chiedo quale intendi.
+
+GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC prima di darti l'immagine; docs/gate3/gate3_record.txt): niente riga di avvio; due righe; riga senza la
+larghezza concessa; riga vecchia [R0550]; le forme 672 e 640 (con causa e cifre); concessione stretta; concessione piu' larga (RIPORTATO); quadro largo con n diverso da 5;
+inizializzazione fallita; FATAL / WARNING; throttled; ratio (fuori dai cambi di dischetto); fstall/fmis/mix; strappi; regola L fuori a t=10 (FAIL RULE-L) e a t=120 (FAIL
+RULE-L, NOT ATTRIBUTED); fuori dopo l'apertura del menu (solo informazione); troppo poche finestre (menu aperto prima di t=125); cattura troncata; log non scaricato;
+dischi fuori ordine; cattura cominciata tardi; immagine sbagliata; risposte mancanti o fuori parola; ogni risposta "no"; rumore sull'RX (il Pico staccato).
+
+ORDINE DEI DISCHI e controllo: il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto di DF0 solo con Ctrl-Amiga-Amiga. Per ogni scelta il
+lettore cerca nel log "[R0479] disk change requested: <nome>", poi "[R0463] storage: loaded <nome>", poi "[R0479] inserted: <nome>", e DOPO ciascuna "[R0449 KS] MACHINE
+TIME REWOUND (reset)". La scelta sbagliata nel menu NON E' un FAIL: la cattura e' NON VALIDA e si ripete una volta.
+
+LE FOTO sono tue e restano FUORI dal repository: io le guardo qui sul PC per misurare le fasce e registro SOLO i numeri e lo sha256 dei file. Il verdetto non dipende mai
+da un pixel di foto: dipende dal log e dalle tue risposte.
+
+SE HAI SALTATO UN PASSO (0-e) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo
+stesso foglio. MA un FAIL del log resta riportato per primo e vale.
+
+RIENTRO (rollback): kernel8-r0577-shipped (l'immagine di serie di oggi, USB; sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf; <O L'IMMAGINE DI
+SERIE DOPO R0578, SE NEL FRATTEMPO E' CAMBIATA>), poi kernel8-r0575-shipped (RP2040, 854bb47b...), poi kernel8-r0572-shipped. ATTENZIONE, IL PICO: kernel8-r0575-shipped e
+kernel8-r0572-shipped leggono la tastiera dal Pico sull'RX del Pi (GPIO15). Con il Pico staccato quel piedino e' libero (nessuna resistenza: uart0.c lo configura senza
+pull) e il rumore puo' arrivare come tasti falsi o come "bad frame". Per rientrare su una di quelle due, RICOLLEGA PRIMA IL PICO come prima. L'immagine USB di serie non
+legge l'RX e non ne ha bisogno. Se il quadro largo non e' concesso l'immagine nuova torna da sola al quadro di oggi (672) e, se anche quello non e' concesso, allo schermo
+normale (640): non serve rientrare.

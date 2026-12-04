@@ -1,0 +1,61 @@
+--- build menu -DAMINDS_DISK_MENU=1 -DAM_EXT_DRIVES=1
+=== R0579 test_va_panel: the F12 panel at each rung (ADR-0086 A5 annotated by A5.7) ===
+  [PASS] setup: init through the fake firmware fills the colour table
+  [PASS] VA-7.1: the panel's numbers unchanged (640, 272, TOP 120, 136 index rows, 87,040 B, 78 columns)
+  [PASS] VA-7.2 / 7.3 (host twin of the header's asserts): px0 = 72 / 16 / 0 = the margin; px0 + 640 = 712 <= 722, 656 <= 666, 640 <= 640
+  [PASS] margin 72 lace 0: the panel fits
+  [PASS] margin 72 lace 0: the latch switched on_line to the panel's function
+  [PASS] margin 72: px0 = 72 = the left margin (the standard window's columns)
+  [PASS] margin 72 lace 0: the whole buffer = the oracle with the panel over columns 72..711 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 72 lace 1: the panel fits
+  [PASS] margin 72 lace 1: the latch switched on_line to the panel's function
+  [PASS] margin 72: px0 = 72 = the left margin (the standard window's columns)
+  [PASS] margin 72 lace 1: the whole buffer = the oracle with the panel over columns 72..711 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 16 lace 0: the panel fits
+  [PASS] margin 16 lace 0: the latch switched on_line to the panel's function
+  [PASS] margin 16: px0 = 16 = the left margin (the standard window's columns)
+  [PASS] margin 16 lace 0: the whole buffer = the oracle with the panel over columns 16..655 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 16 lace 1: the panel fits
+  [PASS] margin 16 lace 1: the latch switched on_line to the panel's function
+  [PASS] margin 16: px0 = 16 = the left margin (the standard window's columns)
+  [PASS] margin 16 lace 1: the whole buffer = the oracle with the panel over columns 16..655 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 0 lace 0: the panel fits
+  [PASS] margin 0 lace 0: the latch switched on_line to the panel's function
+  [PASS] margin 0: px0 = 0 = the left margin (the standard window's columns)
+  [PASS] margin 0 lace 0: the whole buffer = the oracle with the panel over columns 0..639 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 0 lace 1: the panel fits
+  [PASS] margin 0 lace 1: the latch switched on_line to the panel's function
+  [PASS] margin 0: px0 = 0 = the left margin (the standard window's columns)
+  [PASS] margin 0 lace 1: the whole buffer = the oracle with the panel over columns 0..639 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+test_va_panel: every case as declared (27 checks)
+--- build menuflip -DAMINDS_DISK_MENU=1 -DAM_EXT_DRIVES=1 -DAM_CORES_FLIP -DAM_CORES_FLIP_CUT
+=== R0579 test_va_panel: the F12 panel at each rung (ADR-0086 A5 annotated by A5.7) ===
+  [PASS] setup: init through the fake firmware fills the colour table
+  [PASS] VA-7.1: the panel's numbers unchanged (640, 272, TOP 120, 136 index rows, 87,040 B, 78 columns)
+  [PASS] VA-7.2 / 7.3 (host twin of the header's asserts): px0 = 72 / 16 / 0 = the margin; px0 + 640 = 712 <= 722, 656 <= 666, 640 <= 640
+  [PASS] margin 72 lace 0: the panel fits
+  [PASS] margin 72 lace 0: the latch switched on_line to the panel's function
+  [PASS] margin 72: px0 = 72 = the left margin (the standard window's columns)
+  [PASS] margin 72 lace 0: the whole buffer = the oracle with the panel over columns 72..711 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 72 lace 1: the panel fits
+  [PASS] margin 72 lace 1: the latch switched on_line to the panel's function
+  [PASS] margin 72: px0 = 72 = the left margin (the standard window's columns)
+  [PASS] margin 72 lace 1: the whole buffer = the oracle with the panel over columns 72..711 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 16 lace 0: the panel fits
+  [PASS] margin 16 lace 0: the latch switched on_line to the panel's function
+  [PASS] margin 16: px0 = 16 = the left margin (the standard window's columns)
+  [PASS] margin 16 lace 0: the whole buffer = the oracle with the panel over columns 16..655 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 16 lace 1: the panel fits
+  [PASS] margin 16 lace 1: the latch switched on_line to the panel's function
+  [PASS] margin 16: px0 = 16 = the left margin (the standard window's columns)
+  [PASS] margin 16 lace 1: the whole buffer = the oracle with the panel over columns 16..655 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 0 lace 0: the panel fits
+  [PASS] margin 0 lace 0: the latch switched on_line to the panel's function
+  [PASS] margin 0: px0 = 0 = the left margin (the standard window's columns)
+  [PASS] margin 0 lace 0: the whole buffer = the oracle with the panel over columns 0..639 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+  [PASS] margin 0 lace 1: the panel fits
+  [PASS] margin 0 lace 1: the latch switched on_line to the panel's function
+  [PASS] margin 0: px0 = 0 = the left margin (the standard window's columns)
+  [PASS] margin 0 lace 1: the whole buffer = the oracle with the panel over columns 0..639 of rows 120..391; the tail columns [head, head+tail) and the pad as without the panel
+test_va_panel: every case as declared (27 checks)
+run_va_panel: PASS
