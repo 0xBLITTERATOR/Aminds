@@ -1,0 +1,33 @@
+R0580 - GATE 2, REVISION 5 (round 2 m-10): THE SOURCE OF T_P, CITED BY PATH AND SHA256 (the capture is not in the repository), 2026-12-04, Opus 5.5
+===================================================================================================================================================
+
+THE FILE. /home/francesco/projects/Aminds/logs/r0575_c2_f_spooky.log
+  sha256 ebeefb48ec996d86eb97ead90cf522148b4094ad126c589c0edca1cebc0b8d6f, 100753 bytes, owner root, 246 lines; it holds 2 NUL bytes (none in the lines below), so it is read with grep -a.
+  NOT in the repository: on main, git ls-files logs lists only logs/README.md; the capture is an untracked file of the project directory, read here read-only (nothing there modified).
+  The project cites board logs this way (path and sha256); Gate 3 re-derives T_P from this file and checks its sha256 first.
+
+WHAT IT IS. R0575's sitting capture of the F image with Spooky Town (specs RE-L.3b (2): the only Spooky Town capture of kernel8-r0575-shipped's base; banner r0575-f). DF0 at boot is the
+card's Wb13_1.adf, whose sha256 is that of the Spooky Town disk: the card's copy of spooky_town_fixed.adf (R0575's own reading says so: releases/R0575_Menu_Frame/docs/gate4/
+sitting_reading.txt:17, "DF0 loaded Wb13_1.adf sha256 df13516d... (the Spooky Town copy of R0572's sitting, unchanged)"; and sha256sum of /home/francesco/Amiga_Floppy/spooky_town_fixed.adf
+gives the same df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a). No disk change before the menu (chng=0 gen=0 in every status line to t = 50 s).
+
+THE LINES (line numbers of the file; the status lines are cut to the fields rule L reads, the menu line verbatim):
+3:=== Aminds IMAGE: r0575-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf] ===
+139:[R0463] storage: loaded Wb13_1.adf bytes=901120 clusters=1760 sectors=1760 stop=1045850us sha256=df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a
+140:[R0463] sd: inserted df0 generation=0
+148:[R0449 KS] t=5s frame=249 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=5394 late=0 ... throttled=0x00000000
+150:[R0449 KS] t=10s frame=499 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=2 late=0 ... throttled=0x00000000
+151:[R0449 KS] t=15s frame=749 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=4070 late=0 ... throttled=0x00000000
+152:[R0449 KS] t=20s frame=998 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=4939 late=0 ... throttled=0x00000000
+153:[R0449 KS] t=25s frame=1248 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=3803 late=0 ... throttled=0x00000000
+154:[R0449 KS] t=30s frame=1497 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=1361 late=0 ... throttled=0x00000000
+155:[R0449 KS] t=35s frame=1747 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=-1795 late=1 ... throttled=0x00000000
+156:[R0449 KS] t=40s frame=1997 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=-1080 late=1 ... throttled=0x00000000
+157:[R0449 KS] t=45s frame=2246 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=1106 late=0 ... throttled=0x00000000
+158:[R0564] menu opened at field 2348
+159:[R0449 KS] t=50s frame=2496 ... ratio=100 ... chng=0 gen=0 ... lead_min_us=4514 late=0 ... throttled=0x00000000
+
+THE DERIVATION (specs RE-L.3b (1)-(3): T = the end of the last 5-second window the base has been read in with the menu closed and within the limit):
+  every window from t = 5 s to t = 45 s has lead_min_us >= -5,000 (the lowest -1,795 at t = 35 s), ratio 100, throttled 0x00000000; the t = 45 s window (line 157) is the last that closes
+  before "[R0564] menu opened at field 2348" (line 158; field 2,348 is about t = 47 s at 50 fields per second); the t = 50 s window (line 159) contains the opening. Hence T_P = 45 s, as
+  revision 3 stated and Gate 2 round 2 checked (round2_review.txt m-10). R0579's handoff said "about t = 55 s"; the log gives 45, the stricter figure, which is used.

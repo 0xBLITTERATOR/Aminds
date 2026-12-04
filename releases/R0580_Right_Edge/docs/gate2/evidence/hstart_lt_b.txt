@@ -1,0 +1,52 @@
+R0580 - GATE 2, REVISION 5 (round 2 MA-2 item 4): THE COUNTER hstart_lt_B, PRINTED FROM THE ROUND-1 PROBE RUNS' OWN STDERR, 2026-12-04, Opus 5.5
+================================================================================================================================================
+
+WHAT THIS IS. A reading of data that already existed, nothing run: the "PROBE mode=..." line each probe run printed to stderr at exit (docs/gate2/tools/run_b1.sh.txt, outputs
+$O/<title>.m<mode>.err under /home/francesco/aminds-build/r0580-g2r1/out, scratch, not committed). Read with grep -a; each file's sha256 is given so the reading can be repeated while the
+files exist. No probe was rebuilt or re-run, no build, no verify, the timing lock not taken.
+
+THE COUNTER (docs/gate2/tools/gate_probe.py.txt:144, in den_tick's per-period step 4):
+    if (cc == hstart) { chipset->den_hdiw = 1u; chipset->den_hsm = 1u; if (p < (unsigned)g_B && vertical_open) g_hstart_lt_B++; }
+  i.e. the number of PERIODS in which Denise's counter equals HSTART at a lores position below B (= AM_DEN_PICTURE_END_P = 15 in every run here) on a line whose vertical window is open:
+  a window starting inside the left blanking, the case of specs RE-2.6 (d). Each lores position occupies two periods, so one such match counts 2; 0 means no such match.
+  The same statement is in the builds that ran modes 4 and 5 (refexport_probe2: probe2/src/machine/am_chipset.c:9652; refexport_probe4: probe4/.../am_chipset.c:9666). Modes 0-3 ran on
+  refexport_probe, built before the counter existed: their stderr carries no hstart_lt_B (not used here).
+ITS LIMITS, stated so that 0 is not read as more than it is:
+  (1) only den_tick's per-period path counts it. The probe's quiet-run loop (gate_probe.py.txt, the "quiet run" replacement: "if (cc == hstart) { chipset->den_hdiw = 1u; chipset->den_hsm = 1u; }")
+      does not: a match that falls inside a quiet run is not seen.
+  (2) only lines whose own vertical window is open at the match are counted.
+  (3) the 24 titles and their field counts are run_b1.sh.txt's, nothing more.
+  Gate 3's HSTART histogram (specs RE-11.3) measures every match on the real code, in both paths.
+
+THE VALUES ("fields" as the probe printed it; mode 4 = his answer a, (ii-b), refexport_probe2; mode 5 = (ii-c), refexport_probe4; B = 15; "held" = held_lines of the same mode-4 line, equal to b1_measurements.txt's column):
+
+title           fields  held     m4  m5  sha256 of <title>.m4.err                                          sha256 of <title>.m5.err
+state_of_the_art  12800  2578610   0   0  ba6734d13446bb3d38c7cc893479d4971bc73accb74303fe314f4ef38d3d39e5  8637f733ee09ac1a92116dd42dbd76b25f2c81da6eaa04098ae42e4f1d8133af
+capricorn_one    12000        0   0   0  15bb724096570e7a9014564c069a95b0ca493f9d5e26853bcb57fa6125b8da69  e04f030df330b7c69ea75769c5c6a8105a675ce38a8e8e92cc4ead416a134d3e
+workbench_13      6000        0   0   0  b57256617b60b47f6b8b2992f22c56dc200731cd259785024f796168a7b11a5c  04caceed22e1df153168e4a5154a0ac9bf7ab5ffc72353b8b978230d6e09487d
+spooky           18500        0   0   0  489278c5877b592673564d552a61b22f6af95f7703969121274319cb866b6020  bf015b313b837f53fde9ed29170b107009c8b2ffd0d8ffc47f334676e2c2b6cc
+eon               5700        0   0   0  20a025e60110550424eeac69aa10143775d27c75d8b1e5901ad311b1b4cb510e  c5f038f216bb620bbd1b13923d9d8506a624ff3944183e9a82c599a9ff6f79d1
+pang              9000        0   0   0  ce3f72bf3356c843bf187f87025f9101d75ad476e07de40adec7ff7a7a291ccd  cb036df78b0dfa60dcee47398949b2a31dd28940d6035a2a49f8779ea3c11fee
+dd_keys           6000        0   0   0  f8e4b48fff64cd8b77af5d05f98c0c728c36e29b58e0ca2d0752fb9b52e68988  07440f3db8be89e79a6271f6e3c49a88471cf5f8feb67bc6cf57c2f7d17735ba
+dd_joy            6250        0   0   0  212c9b2a33c9a5a760a227d5e62717ce6a6e722ca594c1ad99d230b9fbde9064  ae7dae7a97342c159ffffc9e465e28c9b2a2db4b8e72a1fe4aa953c55b81a64b
+shinobi_keys      7000   293911   0   0  5a91296b9d87c611021c6adfe0146d35f83186aabacebb8eea7f38708d0375c2  0a291ce42ee0fbc4233089dd84a92a8201f8e05f3c63881073194a528f655eaa
+toki              9001   902359   0   0  6a39cd7da84d6e7b5bf99dc07c9fb81e9662d4d965302fb8741066018f9cb30d  51aa1975ff62c53f476709b48b74bb1a9792a6252c8bbaafce7cf0badab7eaa4
+lionheart         9501   213248   0   0  29ec89f88223d33aea1a08892829b8a65d681910670559b40c00a864c9e23a30  9113365e628601b6359152fd112268758c003f4d730ff2ff9311a59db249a45a
+ln3              16000        0   0   0  c3a18ff1d714cc5775bf1b446aea5d9478b2c46f062c3030e747bf0116ab3f27  425fa6fa0f6a223010f90fc6594e16e61a99dadc91a18f7fa6e8986cb9973a65
+arkanoid          7750   995544   0   0  0150dadce93adef6dede3f61b674491adc53fb7b1c4c975bcaa76f2136b131e0  f265f899f9621b15b09f8720cf5446c92acf91e4c1126f03b8c837305a94d788
+xenon             4500        0   0   0  49999fbd4e77c4bd7bb443fba29725b4ed8d84558e59368b4173e3292e392c11  52e8614b4fd6b3c6787310da21febfb9b89dc79fc2180a5796c3ba185ce9cd79
+turrican          7500   498155   0   0  446098696bd3ab6c6f9ad5cec58ac97c11e9262c8bba667a0063bcfda0e955fd  b2f4856d4af2e401b4ccf3e23c7fc3eb068780139846889d05093aba61b8bb7d
+bomb_jack         6000        0   0   0  4da81bac6540ad01720ee81303b302ae4797b548a4e0dc3b599c98d4e5664c22  11f97603d6f8f619de539bad9fa65867247d57962e9807f824dfbdc1ab15bb7e
+bubble_bobble     6500        0   0   0  87a133d97d11d3b73721de0528b7359af0213e2c556323e795fe5cf5592871ec  7a15c20901a733162b71d0a92a7da41add38c3299b327165d62e045ee238c925
+altered_beast     5100        0   0   0  26c4e10c2db27cc032780385361624688a59d1ebc937fdd6b55d87e1b274687d  aa484ecc49ba74a47b7181bea5e6f1d444077008625d7d14aeb513c41ef96937
+giana             7200        0   0   0  1d684eab03d0289de17bc5ba5cf512b38c07c93a8f4448e702174244e3a5dcd6  aa1f250ba779f6e248f7d74d548879eea79ccb5efcef1fda749ab27c1555c525
+samurai           6500   124213   0   0  6a3daf564dd36b84d3f6a93565bdfa2d6760252f6e9a4bec1101c0346218f5e4  30058e1aabdb2b4ca8be753b77fc1b78faa5c0f850b2f152e912ebca706b5558
+fire_ice         16000        0   0   0  4570268e5e58b427c87933b67c49819dacb0a76d093ad2fc680257d1405fd23f  778f288f5470ebdbb391d0929d81eb644669021150f58ca2349bf3d341865452
+dd2               3000        0   0   0  13f5f47e02567236a598b362e2dd95123380509cf3b6ffcf25d67f165c09bf64  fb0e40d8e33b7066b76b7c6931fe66f30d60fd156f3860b82988b349d9fc0594
+pegasus           3000        0   0   0  73213896a3f7db7c3d65193756abaf11f498377e7fbf21309f7f736790c96d78  af2808f11e0af1485f2ae40b41b8f947651dccd86dfe95b8133d9636475a9f1d
+tek_crapbox       3000   723248   0   0  0f0cda36c2905d854de9f93a9af5922875d45d55229cae7deb4734915468c1ce  719526e947111c37084c065d38058de3399e7eddf8496ae6bdc8ec5814a7c125
+
+RESULT: hstart_lt_B = 0 on all 24 titles, in mode 4 and in mode 5. In the per-period path no measured title opens a window at a lores position below 15 with its vertical window open.
+Within limit (1), RE-2.6 (d) changes nothing on these titles; the outcome of mode 4 against today agrees (b1_measurements.txt: every difference of the 24 titles is attributed there to the
+right tail, the left edge of held lines or Eon's flip-flop).
+Commands (read-only), from /home/francesco/aminds-build/r0580-g2r1/out:  grep -a '^PROBE mode' <title>.m4.err  and  sha256sum <title>.m4.err <title>.m5.err

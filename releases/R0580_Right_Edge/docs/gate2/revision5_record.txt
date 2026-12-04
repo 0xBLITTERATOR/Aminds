@@ -1,0 +1,256 @@
+R0580 "Right Edge" - REVISION 5 RECORD (Gate 2 round 2's conditions and findings: specs/right_edge.txt revision 4 -> 5; ADR drafts; register row; open questions; sitting plan; Release Document), 2026-12-04
+=========================================================================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), ESCALATED Gate 2 per the Gate Model Policy (CONCURRENT_RELEASE_PROTOCOL; R0580's escalation decided once at Gate 0, Release Document section 5:
+Gate 2 Opus): no deviation. Settings read, not assumed: the worktree's .claude/settings.json holds only "permissions"; ~/.claude/settings.json holds modelSettings claude-opus-5-5, effortLevel
+"high". No fallback observed.
+Base: branch r0580-gate0 at f6ca1c7b (the round 2 review, docs/gate2/round2_review.txt: PASS on three conditions MA-1, MA-2, MA-3; m-1..m-11; n-1).
+A TEXT revision only: nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is touched; no build, no verify, no probe run, the timing lock not taken;
+/home/francesco/projects/Aminds read only (one log, m-10) and not modified; no other worktree touched; no .py.txt / .sh.txt record or test script edited. Every edit is an exact-once string
+replacement (scratch scripts under /home/francesco/aminds-build/tmp/r0580-rev5, asserting one occurrence per edit, dry-run on copies before the files were written).
+New figures: only the counter hstart_lt_B (read from the round-1 runs' existing stderr, MA-2 item 4) and the log's sha256 and lines (m-10); every other figure is revision 4's or
+b1_measurements.txt's. The emulator lines cited for MA-1 were re-read in the session's own copies (vAmiga Denise.h sha256 38cf81e1..., WinUAE drawing.cpp sha256 50581936..., the pinned files of
+Gate 0): Denise.h:443 BPLDAT_LATENCY = 6, :445-471 "there is no lead and no lag", :471 SPRITE_LATENCY = BPLDAT_LATENCY; DeniseRegs.cpp:430-433 the "two entries earlier" comment, :434-435 both
+latencies applied; drawing.cpp:3979-3996 the BPL1DAT case, :3811 the "1 lores pixel" comment, :3751-3760 hstart_new(); vAmiga Denise.cpp:1694-1695 bplDatBegin reset per line. The reviewer's
+reading holds.
+
+HIS DECISIONS ARE NOT REOPENED: Gate 0's answers and B1 "a: come gli emulatori (Recommended)" (docs/gate2/risposte_b1.md) stand; the rule, the design, the tests' purposes and every measured
+figure are revision 4's. What MA-1 changes is the residue he accepted ("uno scarto di un punto"): smaller, against WinUAE only. Statements in docs/gate2/domanda_b1.md that this revision makes
+inaccurate are listed in section 9 for the coordinator, not edited (the question file is his record).
+
+Notation: "old -> new" quotes the text replaced (cut with ... where long) and its replacement in substance; file:line refers to revision 4 (f6ca1c7b).
+
+----------------------------------------------------------------------------------------------------------------------------------
+1. MA-1 (MAJOR, condition): the one-point residue is WinUAE's alone
+----------------------------------------------------------------------------------------------------------------------------------
+ MA1-1 specs :90-92 (section 0, the residue (2)). "ONE POINT at the load: both witnesses let sprites in one lores pixel before the bitplanes (WinUAE drawing.cpp:3811 ...; vAmiga SPRITE_LATENCY /
+       BPLDAT_LATENCY, DeniseRegs.cpp:430-434), where the gate here opens all three in the same period" -> "AT MOST ONE POINT at the load, against WinUAE only": WinUAE's lead
+       (drawing.cpp:3979-3996, :3811); vAmiga "no lead and no lag" (Denise.h:443-471, SPRITE_LATENCY = BPLDAT_LATENCY; DeniseRegs.cpp:430-433 stale, :434-435 the same latency); R0580 opens all
+       three together: about one lores pixel against WinUAE, none against vAmiga at lores granularity (offsets in the witnesses' own frames); "the two witnesses DISAGREE and R0580 sides
+       with vAmiga". Reason: MA-1's required change, verbatim in substance.
+ MA1-2 specs :98 (section 0, "What changes for a title"). "as in both emulators to one point (above)" -> "as both emulators, to at most one point against WinUAE and none against vAmiga
+       (above ...)". Reason: MA-1 (":98 -> 'as both emulators, to at most one point against WinUAE'").
+ MA1-3 specs :257-259 (RE-2.6 (e)). The citation of both witnesses' "sprite/bitplane latency offsets" -> "the witnesses' own latencies at the load are NOT modelled", followed by a REVISION 5
+       sentence: WinUAE's lead (drawing.cpp:3979-3996; :3811), vAmiga's single latency (Denise.h:443-471; the stale comment), "Revision 3-4 cited vAmiga's two constants ... as a lead it does
+       not have". Reason: MA-1.
+ MA1-4 specs :261 (RE-2.6's REVISION 4 paragraph). "(e)'s unmodelled latency is the one point of residue against the witnesses" -> "the residue of at most one point, against WinUAE only (none
+       against vAmiga at lores granularity ...)". Reason: MA-1.
+ MA1-5 specs :426-429 (RE-12.7). "introduces no behaviour the witnesses lack" -> "introduces no mechanism the witnesses lack (REVISION 5: revision 3 said 'no behaviour')"; the REVISION 4
+       sentence "read 'no behaviour' above as 'no mechanism'. ... the one point at the load (the witnesses' sprite/bitplane latency ...)" -> "REVISION 4 ... and REVISION 5 (MA-1): ... at
+       most one point at the load against WinUAE ..., none against vAmiga at lores granularity (one latency for both, Denise.h:443-471)", with the old wording quoted. Reason: MA-1; and the
+       brief's "edit in place, no reading instructions" (revision 4's "read X as Y" was one).
+ MA1-6 specs :733 (item 11). "as both emulators, to one point (section 0)" -> "as both emulators, to at most one point against WinUAE and none against vAmiga (section 0; REVISION 5, MA-1 ...)".
+       Reason: MA-1.
+ MA1-7 specs :760-762 (section 12, R-DIW-BPL1DAT). "the one point at the load on a held line (the witnesses' sprite/bitplane latency ...)" -> "the point at the load on a held line (RE-2.6
+       (e), not modelled)", then REVISION 5 (MA-1): the point is WinUAE's alone; vAmiga has none; "the row records that the two witnesses DISAGREE there and that R0580 sides with vAmiga,
+       within about one lores pixel of WinUAE". Reason: MA-1 ("R-DIW-BPL1DAT's text records the disagreement between the witnesses").
+ MA1-8 adr_0037_a3.txt :60-61 (D-A3.9). "Its residue against the witnesses: one point at the load on a held line (their sprite/bitplane latency, not modelled ...)" -> "Its residue against the
+       witnesses (REVISION 5, MA-1): at most one point at the load on a held line, against WinUAE only (...:3979-3996, :3811); vAmiga applies one latency to both (...); so against vAmiga none at
+       lores granularity. Not modelled: ...". Reason: MA-1.
+ MA1-9 adr_0037_a3.txt :129-132 (A3.7, the ratification line). "one point at the load, where both witnesses let sprites in one lores pixel before the bitplanes (WinUAE drawing.cpp:3811;
+       vAmiga DeniseRegs.cpp:430-434) and the gate opens playfield, sprites and collisions together" -> "at most one point at the load, against WinUAE alone", WinUAE's lead, vAmiga's single
+       latency and the stale comment, R0580 opening the three together, "about one lores pixel" against WinUAE, "none at lores granularity" against vAmiga; the old wording quoted. Reason: MA-1
+       (the ratification line must not misread a witness: Manifest 6.4).
+ MA1-10 specs item 14 (new, m-8) and adr_0037_a3.txt A3.9 name the point "against WinUAE only"; R0580_Right_Edge.md section 8: "R-DIW-BPL1DAT" -> "R-DIW-BPL1DAT (with the point at the load,
+       against WinUAE only)". Reason: MA-1 carried to every place the register row is named.
+ Not changed: D-A3.9's witness citation "DeniseRegs.cpp:430-434 (spriteClipBegin and bplDatBegin set by the first write)" (true of the code: both are set by the write); hypothesis_register_row.txt
+ (it names no lead). His decision: not affected (the review says so; MA-1 makes the residue smaller against one witness).
+
+----------------------------------------------------------------------------------------------------------------------------------
+2. MA-2 (MAJOR, condition): "today's interval, byte for byte" scoped to HSTART in [AM_DEN_PICTURE_END_P, 255]
+----------------------------------------------------------------------------------------------------------------------------------
+ (1) the claims scoped
+ MA2-1 specs :80-82 (section 0, first bullet). "(every window inside 2..453; NOT the first vertical line ...) is TODAY'S BYTE FOR BYTE" -> "at p >= AM_DEN_PICTURE_END_P (HSTART in
+       [AM_DEN_PICTURE_END_P, 255] and HSTOP <= 453, the line before closed too and the vertical state equal on v and v+1; REVISION 5, MA-2: ... a window whose HSTART lies in
+       2..AM_DEN_PICTURE_END_P - 1 ... matches BEFORE the clear and waits for its first BPL1DAT load ..., as both witnesses: RE-2.6 (d), not today's interval; NOT the first vertical line ...)".
+       Reason: MA-2 (1) (the scope, and the reviewer's "lines whose vertical state is equal on v and v+1").
+ MA2-2 specs :97 (section 0, "What changes for a title"). "A window HSTART..HSTOP inside 2..453 behaves exactly as today's interval." -> "... with HSTART in [AM_DEN_PICTURE_END_P, 255]
+       (15..255 lores) and HSTOP up to 453 ...; a window whose HSTART lies inside the left blanking band (2..14 lores) waits for the line's first picture data (RE-2.6 (d); none of the 24
+       measured titles has one ...)". Reason: MA-2 (the same over-scoped sentence, not in the review's list but the same claim; left as it was it would contradict (d)).
+ MA2-3 specs :122 (1.2 row A). "| NO | ... Behaviour = today's interval, byte for byte (RE-2.4). Neither frame changes it |" -> "| NO for HSTART >= B; FRAME-DEPENDENT for HSTART < B (RE-2.6
+       (d) ...) | ... byte for byte, for HSTART in [B, 255] (RE-2.4); a window with HSTART in 2..B - 1 ... waits for its first BPL1DAT load from B on ..., so B decides which HSTART values keep
+       today's interval. No candidate B (15, 30, 36) changes a window with HSTART >= 36; none of the 24 measured titles has HSTART < 15 ... |". Reason: MA-2 (1) ("1.2 row A gains
+       'frame-dependent for HSTART < B'"); the "HSTART >= 36" clause is arithmetic on the three candidates.
+ MA2-4 specs :177 (1.5 (f)). "the unchanged interval inside 2..453 (A)" -> "the unchanged interval for HSTART in [B, 255] (A; REVISION 5, MA-2 ...)". Reason: MA-2 (same claim, asserted by tests).
+ MA2-5 specs :242-243 (RE-2.4). "A window HSTART..HSTOP inside 2..453, opened and closed on one line, is in window on exactly the periods today's interval selects" -> "with HSTART in
+       [AM_DEN_PICTURE_END_P, 255] and HSTOP <= 453, opened and closed on one line (the line before closed too, the vertical state equal on v and v+1)"; and see MA2-8 for the grid. Reason: MA-2 (1).
+ MA2-6 adr_0037_a3.txt :37 (D-A3.2). "A window inside 2..453 behaves exactly as the interval did." -> "A window with HSTART in [AM_DEN_PICTURE_END_P, 255] and HSTOP <= 453 behaves exactly as
+       the interval did; one whose HSTART lies inside the left blanking ... waits for its first BPL1DAT load (D-A3.9; specs RE-2.6 (d))". Reason: MA-2 (1).
+ MA2-7 R0580_Right_Edge.md :42 (section 3). "A window opened and closed inside 2..453 is today's interval, byte for byte." -> "... on one line with HSTART from 15 to 255 and HSTOP up to 453 is
+       today's interval, byte for byte; one whose HSTART lies inside the left blanking (below 15) waits for its first picture data, as both emulators (...)". Reason: MA-2 (1).
+ (2) the test grid
+ MA2-8 specs :242-243 (RE-2.4's W1 sweep) and :536 (W1). "HSTART in {2, 3, 128, 129, 130, 255}" -> "HSTART in {B, B + 1, 128, 129, 130, 255} ... for each B in {15, 30, 36}", with "those
+       values [2 and 3] are tested in (d)'s form by W13 (5) (HSTART 2 and B - 1)"; W1 "the window inside 2..453" -> "HSTART in [B, 255] and HSTOP <= 453 ..., each B in {15, 30, 36}". Reason:
+       MA-2 (2): W1 at HSTART 2/3 and W13 (5) could not both pass; Gate 3 may not change the grid (section 10). W13 (5) is unchanged (it already asserts (d)'s form).
+ MA2-9 specs :566-568 (W1 EXTENDED). "W1's sweep is run twice more" -> "W1's sweep (HSTART in [B, 255], REVISION 5, MA-2) is run twice more". Reason: MA-2 (2): extension (a) (no load at all)
+       at HSTART 2 or 3 would expect today's interval where (d) gives out of window from B on.
+ MA2-10 specs W4. "2 opens at hpos 1, q 0 (periods 4...)" -> "2 sets the flip-flop at hpos 1, q 0 (periods 4...), in window there up to B (the gate set by the match, the vertical open on v and
+       v+1) and from B on only after the line's first load (RE-2.6 (d) ...)". Reason: MA-2 (not in the review's list, but W4 asserted HSTART 2 opening the window, which (d) contradicts from B
+       on; the same class as W1, fixed so that the grid cannot fail its own rule).
+ (3) (d) stated where the gate is decided, and in his plain words
+ MA2-11 adr_0037_a3.txt :56-57 (D-A3.9). "a line opened by its own HSTART match is today's interval byte for byte)" -> "... match at p >= AM_DEN_PICTURE_END_P is today's interval byte for
+       byte; REVISION 5, MA-2: a window starting inside the left blanking, HSTART 2..AM_DEN_PICTURE_END_P - 1, matches before the clear and so waits for its first data, as both witnesses,
+       specs RE-2.6 (d))". Reason: MA-2 (3).
+ MA2-12 adr_0037_a3.txt :71-73 (C-DN16). Added: "a window whose HSTART lies inside the left blanking (2..AM_DEN_PICTURE_END_P - 1) matches before the clear and waits for its first BPL1DAT
+       load, as both witnesses (specs RE-2.6 (d); REVISION 5, MA-2)". Reason: MA-2 (3).
+ MA2-13 specs :731-732 (item 11's plain words). "...; everything else as today" -> "...; everything else as today, except a window starting inside the left blanking band (HSTART below 15
+       lores), which waits for its first picture data too and which none of the 24 measured titles uses" (REVISION 5, MA-2 ...; hstart_lt_B, within its limit; Gate 3 re-measures). Reason:
+       MA-2 (3), the reviewer's words. See section 9 (domanda_b1.md:51).
+ MA2-14 specs RE-2.6 (d) :255-256. "until its first load. Defined, not a refusal; measured on no title (b1_measurements.txt, hstart_lt_B);" -> "until its first load, as in both witnesses
+       (WinUAE's hstart_new() at blanking start, drawing.cpp:3751-3760; vAmiga Denise.cpp:1694-1695). Defined, not a refusal, and NOT today's interval: (a) and RE-2.4 are scoped to HSTART >=
+       AM_DEN_PICTURE_END_P, and W13 (5) tests HSTART 2 and B - 1 in this form", then MA2-15's figure. Reason: MA-2 (3) and (4).
+ (4) the counter printed
+ MA2-15 NEW docs/gate2/evidence/hstart_lt_b.txt: hstart_lt_B per title from the round-1 runs' own stderr (grep -a "^PROBE mode" in /home/francesco/aminds-build/r0580-g2r1/out/<title>.m4.err
+       and .m5.err; each file's sha256): 0 on all 24 titles in mode 4 (refexport_probe2) and in mode 5 (refexport_probe4); the counter's statement (gate_probe.py.txt:144; the same line in
+       probe2's and probe4's generated am_chipset.c) and its limits stated: it counts periods (two per match) in den_tick's per-period path only, on lines whose vertical window is open; the
+       probe's quiet-run loop does not count it; modes 0-3 ran on a build without it. RE-2.6 (d) cites this file in place of "measured on no title (b1_measurements.txt, hstart_lt_B)", with
+       the limit; RE-11.3: Gate 3's HSTART histogram "also counts every HSTART match below B, in den_tick and inside the quiet run". Reason: MA-2 (4): printed from data that already existed;
+       nothing run. Read-only, no script needed (the value is one field of one line).
+
+----------------------------------------------------------------------------------------------------------------------------------
+3. MA-3 (MAJOR, condition): the ADR drafts swept to the specification's text
+----------------------------------------------------------------------------------------------------------------------------------
+ MA3-1 adr_0037_a3.txt :135-139 (A3.8). "8,832 of 12,800 F lines at B = 15, the value conditional on R0579's A5; 8,833 at the fallback B = 30; each changed field explained, none from period 64
+       on" -> "8,828 of 12,800 F lines at B = 15, MEASURED on the probe with the gate ...; 8,785 fields change on screen, band T; each changed field explained in row periods 0..29 only, a change
+       in periods 30 and after unexplained: specs RE-11.2, RE-11.4; B = 15 is the value, A5 ratified; B = 30 is a decomposition build whose figure Gate 3 measures with the gate"; added "every
+       title run on the host equal to its mode-4 cell of b1_measurements.txt, and no other change (specs RE-11.3)" (m-4); "a Spooky Town rule-L leg as the run sheet requires" -> "the Spooky
+       Town rule-L leg, MANDATORY on the F image and on the RP2040 image, with the attribution rule (specs RE-L.2b, RE-L.3b ...)"; "Cost: core 1 only, measured at Gate 3 (busy_real) and read
+       at the sitting" -> "on the host Gate 3 prints the callgrind instruction count (Ir) ..., for information, never as a gate (specs RE-L.2b ...); the cost that decides is the board's, read
+       at the sitting". The old wording quoted. Reason: MA-3.
+ MA3-2 adr_0037_a3.txt :40-42 (D-A3.3). "REVISION 2: 15 (...), conditional on A5's ratification; fallback 30 (...); ... measured effect on State of the Art: 3 F lines ..." -> "15 (...), A5
+       RATIFIED 2026-12-04 (specs 1.5 (b) ...); 30 (...) survives only as a decomposition build and as the answer if A5 were re-opened; ... measured effect on State of the Art WITHOUT the gate
+       (Gate 1): 3 F lines ...; with the gate the 15/30 difference is Gate 3's measurement (... 1.5 (d), RE-11.5)". Reason: MA-3 (A5 ratified) and m-3 (gate-less figure).
+ MA3-3 adr_0037_a3.txt :43 (D-A3.4). "den_hdiw, den_vlast, den_vprev reset to 0." -> "den_hdiw, den_vlast, den_vprev and den_pgate (D-A3.9) reset to 0, by am_denise_reset on both RESET
+       entry kinds and by the Reference's chipset reset (REVISION 5, MA-3: den_pgate added)". Reason: MA-3 (D-A3.9 :50 and RE-8.2 :334 reset it).
+ MA3-4 adr_0037_a3.txt :79 (A3.4 item 2). "am_denise.h (three bytes in both layouts)" -> "(four bytes in both layouts; REVISION 5, MA-3: was three)". Reason: MA-3.
+ MA3-5 adr_0037_a3.txt :116-122 (A3.6, Evidence classes). ADOPTED gains the gate on held lines (cleared at the picture line's start, opened by the first BPL1DAT load, both witnesses, his
+       answer a); DECIDED gains the gate also opened by HSTART ([HSTART, first load) kept, U-D), (d) the left-blanking HSTART, the unmodelled latency (at most one point against WinUAE, none
+       against vAmiga), and D-A3.10's NTSC behaviour. Reason: MA-3 ("the gate is in no class").
+ MA3-6 adr_0054_a2.txt :48 (A2.5). "Gate 3 measures the run's cost on the host (instruction-count proxy, then busy_real) against the base and prints it (RE-L.2)" -> "The O(1) requirement
+       (D-A2.5) is checked structurally (A2.3: no loop in den_quiet_run outside the den_emit_run call, either tree); Gate 3 prints the Denise replay's callgrind instruction count (Ir), base and
+       R0580, for information, never as a gate (specs RE-L.2b); the cost that decides is the board's ...". Title marker "; revision 5 after Gate 2 round 2: MA-3". Reason: MA-3.
+ MA3-7 adr_0066_annotation.txt. Title "carries three (REVISION 3: four) more bytes" -> "carries four more bytes" (marker records the old title); N1 "Annotation: three bytes join that own state"
+       -> "four bytes join", "(the vertical carry); REVISION 3 (B1): and a FOURTH, den_pgate" -> "(the vertical carry) and, REVISION 3 (B1), den_pgate"; N3 :21 "the three bytes live" -> "the
+       four bytes live"; N4 :24 "the same three bytes" -> "the same four bytes". Reason: MA-3.
+ MA3-8 specs RE-L.2 :490-492 (consequential, not in the review's list). "Gate 3 measures Denise's replay cost on the host (busy_real, R0542's K image method) ... (section 8)" -> "Gate 3 prints
+       Denise's replay cost on the host, the callgrind instruction count, for information (RE-L.2b) ...; the sitting reads the board (section 9)", the old wording quoted. Reason: the ADR is now
+       RE-L.2b's; leaving RE-L.2 on busy_real would make the specification disagree with its ADR again (and RE-L.2b already calls busy_real a board method); "section 8" was a wrong cross-reference
+       (the sitting is section 9).
+ MA3-9 adr_0037_a3.txt title and a REVISION 5 line after the REVISION 4 line (what changed where, his answers not reopened, this record). Reason: the marker style.
+
+----------------------------------------------------------------------------------------------------------------------------------
+4. MINOR findings
+----------------------------------------------------------------------------------------------------------------------------------
+ m-1  specs :248 (RE-2.6 heading) "Gate 2 round 1 B1 option (b))" -> "round1_review.txt B1 required change 3 (b), the reviewer's family (his answer a = (ii-b)); REVISION 5, m-1: revision
+      3-4 wrote 'Gate 2 round 1 B1 option (b)')"; :566 (W1 EXTENDED) "B1 option (b)'s condition" -> "B1: round1_review.txt B1 required change 3 (b)'s condition, the reviewer's family (his
+      answer a = (ii-b)) ...; REVISION 5, m-1: was 'B1 option (b)'s condition'". Reason: m-1's fix, verbatim. (Revision 4's header, which says these were left unchanged, is history and stays.)
+ m-2  adr_0037_a3.txt :142 (A3.9) "with bands 4b and 4c for D-A3.9" -> "with bands 4b, 4c and 4d for D-A3.9; REVISION 5, m-2: 4d added, the band that can reopen his answer a"; :72-73
+      (C-DN16's trigger) band 4d added ("on a held line the first data shown from the load, left of HSTART: a capture that starts it at HSTART reopens his answer a"); R0580_Right_Edge.md :78
+      "(with the left-edge bands 4b, 4c)" -> "(... 4b, 4c, 4d; REVISION 5, m-2: 4d added)"; hypothesis_register_row.txt :18-19 the outcome rows "(band 5, REVISION 3)" -> "(band 4b, ...; was
+      labelled 'band 5')", "(band 6, REVISION 3)" -> "(band 4c, ...; was labelled 'band 6')", and the test items' pointers 4b "(band 5 of the outcome table)" -> "(band 4b of the outcome table
+      ...)", 4c "(band 6)" -> "(band 4c of the outcome table ...)"; title marker. Reason: m-2 (4d is the trigger of his answer a; "band 5" collided with test step 5).
+ m-3  specs 1.5 (d) :173-174 rewritten: Gate 1's two variants were WITHOUT the gate; with it B = 15 is 8,828 (measured), B = 30 and the 15/30 difference are UNMEASURED, Gate 3's (R-B30 with the
+      gate); the old text quoted. RE-11.5 :470-471: "(the fallback; they differ by the three F lines of section 1.3, ...)" -> "(B = 30 with the gate ...)"; "R-B15 against R-B30 only in row 0
+      band 32..end" -> MEASURED, not predicted: Gate 3 prints the differing F lines, rows, bands and the first differing field F_B30, explains or returns every difference; F_B30 becomes
+      I-ORACLE-B30's field and the H leg's minimum length; if no field differs, I-ORACLE-B30 is not applicable and the H leg runs to the last stage. I-ORACLE-B30 :677 "at field 3529" -> "at
+      F_B30, the field Gate 3 measures with the gate, RE-11.5 ...", "the H leg must run past field 3529" -> "past F_B30". sitting_plan.txt :24-25 "OLTRE IL CAMPO 3.529 ... circa quattro
+      minuti e mezzo" -> "OLTRE il primo campo in cui un'immagine fatta con la costante sbagliata ... si distingue ...: lo misura il Gate 3 con il cancello e il foglio scrive il numero e i minuti
+      (...)". adr_0037_a3.txt D-A3.3 (MA3-2) and open_questions.txt :8 mark the 3-F-line figure as gate-less. Reason: m-3, the first of its two fixes (the other, a new probe run at B = 30, is
+      not allowed by this revision's brief). What a measurement would need, for the coordinator: a build of the round-1 probe (gate_probe.py.txt mode 4) and one State of the Art export with
+      PROBE_B=30 (12,800 fields, about the length of one run_b1 job), compared with state_of_the_art.m4 by cmp_b1.py.txt - Gate 3 does the equivalent on the real code (R-B30).
+      Not changed: I-ORACLE-MISMATCH's fixture field 3529 (an injected field number, not an expected figure); 1.3, 1.4 and 1.7's tables (Gate 1's measurements, labelled as such; 1.7 (2)
+      already says Gate 3 re-measures B = 30 with the gate); adr_0038_a1.txt :42-43 (already says the three fields were measured without the gate).
+ m-4  specs RE-11.3: a new paragraph "GATE 3'S ACCEPTANCE FOR EVERY TITLE (REVISION 5, m-4; what he ratifies under item 11, and nothing more)": on the real code at B = 15, each of the 24 titles
+      of b1_measurements.txt, over the same fields against today's export, reproduces its (ii-b) = mode-4 cell EXACTLY (F lines differing; presented fields with T and H; the bands as cmp_b1.py.txt
+      measures them), the cells listed (state_of_the_art 8,828 F, 8,785 presented (T 8,785, H 0); arkanoid 4,494 F (T 4,494); tek_crapbox 2,659 F (T 2,659); turrican 993 F, 993 presented
+      (T 982, H 825); toki 703 F, 703 presented (T 422, H 446); eon 1 F (H 1); the other 18 titles 0 F lines); any other difference, band or title returns to him before any golden is regenerated
+      or image delivered. Revision 2's "a difference outside row periods 0..59 returns to Francesco" (:461) marked superseded in place, quoted. Item 11 :733-735: "Eon's one point)." -> "Eon's
+      one point): exactly the (ii-b) = mode-4 cells of docs/gate2/evidence/b1_measurements.txt and no other change, Gate 3's acceptance for every title (RE-11.3 ...)". adr_0037_a3.txt A3.8,
+      R0580_Right_Edge.md sections 4 and 6, open_questions.txt (c), sitting_plan.txt (IL PC DECIDE PRIMA) carry the same rule. Reason: m-4's fix; the cells are b1_measurements.txt's mode-4
+      column verbatim, the changes he ratifies under item 11 and no others (the brief). The cells give counts, not field lists: the rule asks for those counts and for 0 F lines elsewhere.
+ m-5  specs :113 (1.1) "the A5 amendment that carries it is NOT yet ratified" -> "is RATIFIED (2026-12-04, 1.5 (b) ...)"; :123 (1.2 row B) "conditional on A5's ratification), FALLBACK 30 (...;
+      if A5 is not ratified)" -> "A5 RATIFIED ...), 30 (...) a decomposition build only and the answer if A5 were re-opened"; :271 (RE-3.3) "Revision 2: the value is 15, conditional on A5's
+      ratification (fallback 30; ...); ... Gate 2 sees both golden variants" -> "15, A5 ratified (...); 30 is a decomposition build and 36 a measured candidate; ... Gate 2 saw Gate 1's golden
+      variants (1.5 (d))"; :744 (U-B) "REVISION 2: 15 from R0579's adjudicated 938, still conditional on A5's ratification" -> "15 from R0579's 938, A5 RATIFIED 2026-12-04 (...)".
+      sitting_plan.txt :6 "che dipende dalla ratifica di R0579" -> "fissato dall'A5 di R0579, ratificato il 2026-12-04 (...)"; :12 "SOLO nei periodi 0..59" -> "0..29 (... revisione 5: con il
+      cancello, prima diceva 0..59)"; :104-105 "Se R0579 non si ratifica come e' scritta, la riga 2 e la riga 3 si riscrivono ..." -> "R0579 e' ratificata come e' scritta (2026-12-04, revisione
+      4: 784 colonne, nero dal periodo 938): le righe 2 e 3 sono scritte su quel testo (...)"; title "revisione 3" -> "revisione 5" and a REVISIONE 5 line (what changed; boots, images,
+      questions and steps are revision 3's). open_questions.txt :8 and :10 (A5 ratified; the 3-F-line figure gate-less), :13 (the rule-L leg MANDATORY on F and RP2040, Gate 0's trigger always
+      met by RE-L.2b's argument; was "conditional ... SI or NO"), :27-29 (a)/(b)/(c) rewritten to the ratified state ((a) A5 re-opened; (b) a rule-L failure on the mandatory legs; (c) outside
+      0..29, or a title differing from its mode-4 cell), the old wording quoted; title marker. Reason: m-5 ("rewrite to the ratified state").
+ m-6  specs :331 (RE-8.1) the reading instruction "every 'three bytes' below and in RE-8.4, 7.5 and section 3 reads 'four'" -> "FOUR bytes (REVISION 3 ...; REVISION 5, m-6: the later
+      mentions, RE-8.4, 7.5 and section 10, edited to four in place)"; :337 (RE-8.4) "the three bytes use it" -> "the four bytes use it"; :588-589 (7.5) "three bytes", "three fields" -> four;
+      :711 (section 10) "the placement of the three bytes" -> "four (REVISION 5, m-6: was three)"; :546 (W6) "den_hdiw = den_vlast = den_vprev = 0" -> "... = den_pgate = 0 (...)"; :572-574
+      (7.2) the compared outputs gain den_pgate (RE-7.3), and "plus the O(1) assertion by instruction-count proxy (...)" -> "the O(1) requirement is checked structurally (below)" with the
+      removed text quoted; :575-576 "den_held and den_bpl1 in {0, 1}" -> "den_pgate in {0, 1} (...; was 'den_held and den_bpl1', the probe's names, not this specification's state)".
+      Reason: m-6 ("edit in place").
+ m-7  specs RE-10.2 (after :357) and section 3 (:375-378): tests/check_smp_barrier.sh (R0549_PINS :1097-1141: reference/src/machine/am_chipset.c, reference/include/aminds/am_chipset.h,
+      reference/MANIFEST.sha256, reference/README.md, each correction patch; R0565's note :1086-1088) - the four pins moved, R0580_right_edge.patch added, include/aminds/am_chipset.h's pin moved
+      if the constant lives there; releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh (CS7, verify's cores_off_preprocessed_identity; am_denise.c/.h held to 09558f1d plus
+      the declared hunks in order, R0551's and R0553's :29-43) - R0580 appends its declared hunks for am_denise.c, am_denise.h (and am_chipset.h if the constant lives there) under
+      releases/R0580_Right_Edge/tests/host/declared/; both in the declared set (tests/host/declared_files_r0580.txt). R0580_Right_Edge.md section 6 names them. Reason: m-7's fix; the line
+      numbers re-read at f6ca1c7b (the table closes at :1141; Gate 3 re-greps them).
+ m-8  specs section 11: new item 14 listing R-DIW-BPL1DAT (U-D, U-V, the ten titles of A3.5 (c5), the point at the load against WinUAE only - the row his answer a was told would hold it,
+      "scritto nel registro" -, vAmiga's claimed photographs), R-DIW-NTSC with RE-1.4's defined behaviour, R-DIW-STREQU, R-ENGPROF-STALE's extension, C-CX1's trigger with U-C, U-PHASE
+      carried, R-PA-ROW-ORIGIN fired, R-PA-PICO-LAG's closing (R-DIW-WRAP-HW and R-DIW-PICEND-COUPLING are items 7 and 8). adr_0037_a3.txt: new D-A3.10 (NTSC long lines, DECIDED, U-N:
+      RE-1.4's one defined behaviour, no refusal, a determinism and tree-equality smoke only; register row R-DIW-NTSC), the note RE-1.4 promised; A3.9's R-DIW-NTSC points to it. Reason: m-8.
+ m-9  specs RE-1.1 (after :214): a REVISION 5 paragraph quoting node004C's next sentence, "The display sees all these lines as 227 1/2 color clocks long" (checked in
+      ahrm_adcd21/txt/node004C.txt), read as the display's average of NTSC's 227/228 lines; whether PAL is meant is not stated; 227 1/2 colour clocks = 455 lores positions, one more than
+      2..455's 454 values; it does not settle the range, ADOPTED from the emulators (U-A, U-N); R0579 weighed it (visible_area.txt:36); the HSTOP 456 band discriminates. adr_0037_a3.txt A3.6
+      UNSETTLED: the same reading. Reason: m-9's fix. (Gate 0's research.txt:211 "454 is exact on PAL" is Gate 0's record and is not edited; RE-1.1 now carries the caveat.)
+ m-10 NEW docs/gate2/evidence/t_p_source.txt: the capture's path (/home/francesco/projects/Aminds/logs/r0575_c2_f_spooky.log), sha256 ebeefb48ec996d86eb97ead90cf522148b4094ad126c589c0edca1cebc0b8d6f,
+      size, owner root, 2 NUL bytes (lines 1-2), untracked (git ls-files logs on main lists only logs/README.md); the banner (:3), DF0's load (:139-140: the card's Wb13_1.adf, sha256 df13516d...,
+      = /home/francesco/Amiga_Floppy/spooky_town_fixed.adf's, and R0575's sitting_reading.txt:17 says so), the status lines t = 5..50 s cut to ratio, chng/gen, lead_min_us, late, throttled
+      (:148-157, :159), the menu line verbatim (:158); the derivation T_P = 45 s. specs RE-L.3b (2) cites it by path, sha256 and the evidence file ("T_P = 45 s, re-derived by Gate 3 from that
+      log, its sha256 checked first"); sitting_plan.txt :63-64 the same. Reason: m-10's fix (the brief: cite the log as the project cites board logs). Read with grep -a and sha256sum only.
+      A check beyond the reviewer's: the boot disk is named Wb13_1.adf in the banner and the storage line; its sha256 is the Spooky Town disk's, so the windows to t = 45 s are Spooky Town's.
+ m-11 specs :745 (U-D) "(not adopted: it would replace ADR-0037 D8's vertical rule)" -> "(SUPERSEDED by REVISION 3's split below, REVISION 5 m-11: adopted on held lines, not on ordinary lines;
+      revision 1-2 said ...)"; R-DIW-BPL1DAT (section 12) gains: vAmiga claims PHOTOGRAPHS for the BPL1DAT edge (Denise.h:426-471: Denise/Registers/BPLCON4/bplam6, Denise/Sprites/clip/sprgate;
+      A1200 and A500+, ECS/AGA Denise, not OCS), not in this repository, NOT admitted as evidence, the weight of the row's trigger (an OCS capture of band 4c would settle it). adr_0037_a3.txt
+      A3.9 names it. Reason: m-11's fix.
+
+----------------------------------------------------------------------------------------------------------------------------------
+5. NIT
+----------------------------------------------------------------------------------------------------------------------------------
+ n-1  specs :56 (section 0) "[vertical_open = am_den_vertical_open(DIWSTRT, DIWSTOP, vpos)]" -> "...; the Reference spells the same call bpl_vertical_open(chipset, vpos), reference
+      am_chipset.c:9444: one rule, ADR-0037 D8, the name difference declared in T-TEXT, RE-9.1 (REVISION 5, n-1)"; RE-9.1 :345 the declared differences gain "the vertical call's name:
+      am_den_vertical_open(den->diwstrt, den->diwstop, vpos) in the machine, bpl_vertical_open(chipset, vpos) in the Reference, am_chipset.c:9444". Reason: n-1 (checked: am_denise.c:1504;
+      reference am_chipset.c:9444).
+
+----------------------------------------------------------------------------------------------------------------------------------
+6. MARKERS (the revision-marker style)
+----------------------------------------------------------------------------------------------------------------------------------
+ specs: title "revision 4 (B1 answered, his a; ..." -> "revision 5 (Gate 2 round 2's conditions; revision 4: B1 answered, his a; ..."; a REVISION 5 header paragraph above REVISION 4's
+ (date, model in force, the findings and where each lands, his answers not reopened, this record); Status "REVISION 4 ..., DRAFT FOR GATE 2 ROUND 2 ..." -> "REVISION 5, FOR THE COORDINATOR'S
+ LINE-BY-LINE CHECK AGAINST docs/gate2/round2_review.txt (...; no round 3 required), THEN FRANCESCO'S RATIFICATION (section 11)", the old status quoted.
+ adr_0037_a3.txt, adr_0054_a2.txt, adr_0066_annotation.txt, hypothesis_register_row.txt, open_questions.txt, sitting_plan.txt: title markers. R0580_Right_Edge.md: "(DRAFT, revision 4)" ->
+ "(DRAFT, revision 5)"; a REVISION 5 status paragraph (round 2's verdict and conditions, next: the coordinator's check, then his ratification, items 1-14); section 5: "revision 5 too
+ (revision5_record.txt)".
+
+----------------------------------------------------------------------------------------------------------------------------------
+7. NOT CHANGED
+----------------------------------------------------------------------------------------------------------------------------------
+ docs/gate2/domanda_b1.md, domanda_b1.txt, risposte_b1.md, question_check_b1.txt (the question and his answer: records); round1_review.txt, round2_review.txt; revision3_record.txt,
+ revision4_record.txt; docs/gate2/evidence/b1_measurements.txt (round 1's evidence; MA-2's figure is in the new hstart_lt_b.txt instead of an edit to it); every .py.txt and .sh.txt tool record;
+ docs/gate1/adr_0038_a1.txt and adr_0039_annotation.txt (nothing in the review touches them; checked for "three bytes", "conditional", "busy_real", 3529: adr_0038_a1.txt :42-43 already
+ labels 3529 as gate-less); docs/gate1/gate1_record.txt, revision2_record.txt; release_document_draft.txt (Gate 0's draft, history); docs/gate0/*. The design, the rule, the mutants (49),
+ W13 and every measured figure are revision 4's.
+
+----------------------------------------------------------------------------------------------------------------------------------
+8. ROUND 2's FINDINGS, CLOSED HERE
+----------------------------------------------------------------------------------------------------------------------------------
+ MA-1 section 1; MA-2 section 2 (items (1)-(4)); MA-3 section 3; m-1..m-11 section 4; n-1 section 5. m-3 is closed by its first fix (expectations Gate 3 re-derives), not by a new probe run.
+
+----------------------------------------------------------------------------------------------------------------------------------
+9. FOR THE COORDINATOR: WHAT HE WAS TOLD IN docs/gate2/domanda_b1.md THAT THIS REVISION MAKES INACCURATE (not edited; his decision is not reopened)
+----------------------------------------------------------------------------------------------------------------------------------
+ (1) domanda_b1.md:92 ("Perché raccomando a"): "Con a, su quelle righe la macchina fa quello che fanno i due emulatori, a parte uno scarto di un punto". After MA-1 the point is against
+     WinUAE only; against vAmiga there is none (at lores granularity). The option text he chose (:26, "su quelle righe resta solo uno scarto di un punto, scritto nel registro") stays TRUE
+     (at most one point, recorded in R-DIW-BPL1DAT). The inaccuracy is in his favour (a smaller residue). The same sentence is in risposte_b1.md:115 ("Su queste righe il residuo rispetto agli
+     emulatori è solo quello di ADR-0037 D3, lo scarto di un punto"), the session's gloss, not his words.
+ (2) domanda_b1.md:51 ("Cosa faccio con tutte e due le scelte"): "Sulle righe normali non cambio niente." After MA-2 this is not true of a window whose HSTART lies inside the left blanking
+     (below 15 lores) on an ordinary line: under the gate it waits for its first picture data (RE-2.6 (d)), where today it opens at HSTART. That rule was already in revision 3's text
+     (RE-2.6 (d)); the question simplified it away. No measured title has such a window (hstart_lt_B = 0 on the 24, within the counter's limit). It belongs to the gate's closing half, which
+     the question itself sent to ratification (item 11, "te lo porto da ratificare con il resto (punto 11)"), not to the a/b choice he made; item 11's plain words now state the exception.
+ Nothing else in domanda_b1.md is affected: the a/b difference, the four titles and Eon, 8,785 screens of State of the Art, the sitting unchanged, the one byte of cost, band 4d - all stand.
+ Whether (1) and (2) are put to him as information with the ratification is the coordinator's and his to decide.

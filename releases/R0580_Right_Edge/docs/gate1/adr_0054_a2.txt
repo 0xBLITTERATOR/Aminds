@@ -1,4 +1,4 @@
-ADR-0054 AMENDMENT A2 (R0580) - the quiet run's window test: the interval overlap and its "cannot degenerate" argument are replaced by an event pair in a position range  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-9; revision 4: B1 answered, his a]
+ADR-0054 AMENDMENT A2 (R0580) - the quiet run's window test: the interval overlap and its "cannot degenerate" argument are replaced by an event pair in a position range  [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-9; revision 4: B1 answered, his a; revision 5 after Gate 2 round 2: MA-3]
 =================================================================================================================================================================================================
 
 Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. A1 (the run emit as a second named emit site) stands. Applied at Gate 3's first step as an
@@ -45,7 +45,9 @@ A2.4 Alternatives (7.5)
 
 A2.5 Acceptance and tests
   T-QUIET-EQ (specs 7.2): the closed form against the per-period loop over the exhaustive grid of RE-7.3 for B in {15, 30, 36}; mutants RM25-RM30 killed. T-WIN W1..W7 cover the same rule through
-  whole lines. Gate 3 measures the run's cost on the host (instruction-count proxy, then busy_real) against the base and prints it (RE-L.2). Quiet-run flags (ADR-0042 D3, ADR-0053 predicates) are
+  whole lines. The O(1) requirement (D-A2.5) is checked structurally (A2.3: no loop in den_quiet_run outside the den_emit_run call, either tree); Gate 3 prints the
+  Denise replay's callgrind instruction count (Ir), base and R0580, for information, never as a gate (specs RE-L.2b); the cost that decides is the board's, read at the sitting (REVISION 5, MA-3:
+  was "Gate 3 measures the run's cost on the host (instruction-count proxy, then busy_real) against the base and prints it (RE-L.2)"). Quiet-run flags (ADR-0042 D3, ADR-0053 predicates) are
   unchanged: they do not mention the window (read at Gate 0 4.4; Gate 2 re-checks).
 
 A2.6 Frame dependency (R0579 B1; specs section 1)

@@ -1,4 +1,4 @@
-R0580 "Right Edge" - RELEASE DOCUMENT (DRAFT, revision 4)
+R0580 "Right Edge" - RELEASE DOCUMENT (DRAFT, revision 5)
 ==========================================================
 
 Milestone      SIMD Paths (Roadmap v2.4 9B), its register; opened 2026-12-04 (state file, f477c1a2).
@@ -10,6 +10,10 @@ Status         Gate 0 DONE 2026-12-04 (branch r0580-gate0). Gate 1 DONE 2026-12-
                REVISION 4 (2026-12-04, Opus 5.5, the escalated Gate 2; docs/gate2/revision4_record.txt): B1 ANSWERED, his "a: come gli emulatori (Recommended)"
                (docs/gate2/risposte_b1.md); specs/right_edge.txt REVISION 4 and the ADR drafts settled on it. No question for him is open. Next: Gate 2 round 2 (Opus, blind, a
                reviewer who has not seen round 1), then his ratification (specs section 11). Gate 3 does not start before it.
+               REVISION 5 (2026-12-04, Opus 5.5, the escalated Gate 2; docs/gate2/revision5_record.txt): Gate 2 round 2 (Opus, blind) recommends PASS on three conditions
+               (docs/gate2/round2_review.txt: MA-1, the one-point residue is WinUAE's alone; MA-2, "byte for byte" scoped to HSTART >= 15; MA-3, the ADR drafts swept). The conditions and
+               m-1..m-11, n-1 are applied in the specification, the ADR drafts, the register row, the open questions, the sitting plan and this document. Next: the coordinator's
+               line-by-line check against round2_review.txt (no round 3), then his ratification (specs section 11, items 1-14). Gate 3 does not start before it.
                REVISION 3 (MA-2): this document now states the specification's mechanism and figures. Where they differ, specs/right_edge.txt revision 3 governs the detail; this
                document outranks it (Manifest 11.1) and is kept equal to it. Revision 1's sections 1, 3, 4, 6 and 8 stated the $0F boundary (the frame reading R0579's B1 corrected) and
                Gate 0's figures; they are replaced below, and the old text is in git (commit 07b742ec).
@@ -39,7 +43,9 @@ Trigger        R0579's Gate 0, D3. The text he answered (R0579 docs/gate0/domand
    c = 2 x hpos + (q >= 2) for hpos >= 1, 454 + (q >= 2) at hpos 0. The window flip-flop sets at c == HSTART and clears at c == HSTOP. A period of row v+1 whose lores position is
    below AM_DEN_PICTURE_END_P (15) takes line v's vertical state, latched at line v's last colour clock. The picture line's gate is cleared at AM_DEN_PICTURE_END_P and opened by
    the line's first BPL1DAT load or its own HSTART match (his answer a to B1, REVISION 4). in_window = vertical && flip-flop && gate. Sprites start at
-   c == their horizontal position. The four bytes reset to 0. A window opened and closed inside 2..453 is today's interval, byte for byte.
+   c == their horizontal position. The four bytes reset to 0. A window opened and closed on one line with HSTART from 15 to 255 and HSTOP up to 453 is today's interval, byte for byte;
+   one whose HSTART lies inside the left blanking (below 15) waits for its first picture data, as both emulators (specs RE-2.6 (d); none of the 24 measured titles has one). (REVISION 5,
+   MA-2: was "A window opened and closed inside 2..453 is today's interval, byte for byte".)
 
 4. Effects  (specs 1.3, 5, RE-11; docs/gate2/evidence/b1_measurements.txt) - each figure labelled
    - golden/state_of_the_art: MEASURED on the probe at Gate 2 round 1's answer (B = 15, with the gate): 8,828 of 12,800 F lines change, frame hashes only (REVISION 4: 8,785 fields change on screen, band T); first field 243; every
@@ -49,7 +55,8 @@ Trigger        R0579's Gate 0, D3. The text he answered (R0579 docs/gate0/domand
    - Other titles (Eon and R0565's nineteen games): MEASURED on the probe. The right tail appears, as in State of the Art, in arkanoid, tek_crapbox, turrican and toki (R0565's
      list names); the left edge of held lines (his answer a to B1) moves presented pixels in toki and turrican only (toki: a strip up to 32 lores wide, rows 40..252, where today
      the first 3-4 letters of the intro's text are cut); Eon changes one lores pixel in one field (the flip-flop itself, a
-     Copper write moving HSTOP behind a closed window); every other title is identical to today. Per title: b1_measurements.txt.
+     Copper write moving HSTOP behind a closed window); every other title is identical to today. Per title: b1_measurements.txt. Gate 3 accepts each title only if its real-code counts
+     equal that file's mode-4 cell, and no other title changes (specs RE-11.3; REVISION 5, m-4).
    - The Oracle at epsilon = 0 between the corrected Reference and the corrected machine: PASS on State of the Art in Gate 0's scratch rendering of both trees (without the gate);
      PROVEN at Gate 3 on four titles (RE-11.7).
    - Tests pinning the old window: four main Denise suites and three release suites, amended in place (RE-10.2); the seven guard scripts' "base + patches" facts (RE-12.4).
@@ -57,14 +64,17 @@ Trigger        R0579's Gate 0, D3. The text he answered (R0579 docs/gate0/domand
 
 5. Gates and models (decided once at Gate 0: ESCALATED)
    Gate 1 Sonnet; Gate 2 Opus (gate-architecture-review); Gate 3 Opus (gate-new-mechanism-implementation); Gate 4 Sonnet unless escalated by Gate 3's findings; Gate 5 Sonnet.
-   Gate 0 ran on Opus 5.5 (rule 14 deviation, recorded); revision 3 ran on Opus 5.5 (rule 14 deviation, recorded in revision3_record.txt); revision 4 ran on Opus 5.5 as the escalated Gate 2 (revision4_record.txt).
+   Gate 0 ran on Opus 5.5 (rule 14 deviation, recorded); revision 3 ran on Opus 5.5 (rule 14 deviation, recorded in revision3_record.txt); revision 4 ran on Opus 5.5 as the escalated Gate 2 (revision4_record.txt); revision 5 too (revision5_record.txt).
 
 6. Acceptance  (specs sections 5, 7, 8, 9; replaces revision 1's "to be written at Gate 1")
    - Both trees: the rule pinned by T-WIN W1..W13 (W13 the gate), T-QUIET-EQ, T-DIFF, T-TEXT, T-SPELL, T-LAYOUT, T-COUPLE; 49 mutants, each killed.
    - golden/state_of_the_art regenerated only if every changed field is explained by band (the tail, periods 0..29); the other goldens bit-identical; any unexplained difference
      returns to Francesco.
+   - Every other title run on the host: equal to its mode-4 cell of b1_measurements.txt (F lines; presented fields, T and H), and nothing else changes; otherwise it returns to
+     Francesco (specs RE-11.3; REVISION 5, m-4).
    - The Oracle frames and audio PASS, epsilon = 0, on State of the Art, Capricorn One, Workbench 1.3 and Spooky Town.
-   - check_reference_frozen.sh "plus 9 correction(s)"; the seven guard scripts' "base + patches" facts apply the ninth patch.
+   - check_reference_frozen.sh "plus 9 correction(s)"; the seven guard scripts' "base + patches" facts apply the ninth patch;
+     tests/check_smp_barrier.sh's Reference pins and CS7's declared hunks move with it (specs RE-10.2; REVISION 5, m-7).
    - check_cck_structure.sh run on every delivered image, and on the P image also against R0579's kept arm.
    - The full verify on a clean clone: 0 FAIL.
 
@@ -75,5 +85,5 @@ Trigger        R0579's Gate 0, D3. The text he answered (R0579 docs/gate0/domand
 
 8. Unsettled and residual rows  (specs section 12)
    U-H the hypothesis itself (real A500), U-A the counter's alignment, U-B the blanking edge's position on a real screen, U-N NTSC, U-S lines 0-8, U-D the emulators' BPL1DAT gate on
-   ordinary windows, U-V vAmiga's vsync set, U-C collisions outside the window, U-L the board cost, U-PHASE (carried by R0580). Rows: R-DIW-WRAP-HW (with the left-edge bands 4b, 4c),
-   R-DIW-NTSC, R-DIW-STREQU, R-DIW-BPL1DAT, R-DIW-PICEND-COUPLING; R-PA-ROW-ORIGIN fired; R-PA-PICO-LAG closed by the P leg when it holds.
+   ordinary windows, U-V vAmiga's vsync set, U-C collisions outside the window, U-L the board cost, U-PHASE (carried by R0580). Rows: R-DIW-WRAP-HW (with the left-edge bands 4b, 4c, 4d; REVISION 5, m-2: 4d added),
+   R-DIW-NTSC, R-DIW-STREQU, R-DIW-BPL1DAT (with the point at the load, against WinUAE only), R-DIW-PICEND-COUPLING; R-PA-ROW-ORIGIN fired; R-PA-PICO-LAG closed by the P leg when it holds.
