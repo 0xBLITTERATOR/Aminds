@@ -1,0 +1,20 @@
+R0579 - Gate 4: la domanda G4-1 (l'ordine dei dischi) - BOZZA del coordinatore, prima del controllo indipendente
+=================================================================================================================
+Fonti: il log /home/francesco/projects/Aminds/logs/r0579_s1_f.log (sha256 43c06628...; righe 288-300, 328-336, 418-435), i due lettori
+tests/target/read_s1.py (righe 238-246) e read_s1b.py (righe 296-306), le loro copie di prova con l'ordine allargato in
+/home/francesco/aminds-build/tmp/r0579_order_probe/ (probe_read_s1.py, probe_read_s1b.py), il codice src/hal/rpi4/main.c:3600-3650
+(eject/insert, "the drive stays empty for 100 fields"), la specifica specs/visible_area.txt 7.1 riga 1 (:459), il foglio docs/gate3/run_sheet.txt
+(passi b-d: "POI Ctrl-Amiga-Amiga"; "ORDINE DEI DISCHI"), il log di R0578 (r0578_s5_f.log righe 239-247, 303-311: li' il riavvio venne dopo "inserted").
+
+Domanda (header "Ordine dischi"):
+"R0579: i due lettori dicono NON VALIDO, causa ORDINE, ma non e' un guasto. Quando il menu si chiude, il drive resta vuoto 2 secondi (100 campi,
+per progetto: cosi' l'Amiga vede il cambio) e solo dopo il log scrive 'inserted'. Al Workbench e a State of the Art hai premuto Ctrl-Amiga-Amiga
+dentro quei 2 secondi: il riavvio e' venuto prima di 'inserted', e il dischetto e' entrato mentre il Kickstart ripartiva (le tue foto lo mostrano:
+i titoli sono partiti). Il foglio non ti diceva di aspettare; il lettore voleva 'inserted' prima del riavvio, la specifica dice solo 'ogni cambio
+seguito dal riavvio'. Con l'ordine allargato (caricato prima del riavvio, 'inserted' nella stessa finestra, prima o dopo) tutti e due i lettori
+dicono PASSA: 784 colonne concesse con 5 buffer, regola L tenuta in 35 finestre fino a t=175, nessun guasto, le tue risposte tutte come servono."
+ a: "accetto questo avvio (Recommended)" - "Correggo i due lettori (l'ordine allargato, scritto come scostamento accanto a D-16), provo sul PC i
+    guasti di ordine che restano (titolo sbagliato, riavvio prima del caricamento, 'inserted' mancante) e rileggo il log: se dice PASSA, ti propongo
+    il congelamento."
+ b: "rifaccio la seduta" - "Un avvio uguale, circa venti minuti, con una riga in piu' nel foglio: dopo la chiusura del menu aspetta 3 secondi
+    prima di Ctrl-Amiga-Amiga. I lettori restano come sono."
