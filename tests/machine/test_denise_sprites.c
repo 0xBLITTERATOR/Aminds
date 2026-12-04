@@ -460,7 +460,10 @@ static int stage(am_machine_t *m, uint16_t bplcon0, uint16_t bplcon2)
         return 0;
     }
     park_the_copper(m);
-    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+     * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+     * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     chip_write(m, AM_CHIPSET_CUSTOM_BPLCON0, bplcon0);
     chip_write(m, AM_CHIPSET_CUSTOM_BPLCON2, bplcon2);

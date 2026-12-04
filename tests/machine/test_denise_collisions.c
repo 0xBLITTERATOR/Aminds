@@ -408,7 +408,10 @@ static int stage(am_machine_t *m, uint16_t bplcon0, uint16_t clxcon)
         return 0;
     }
     park_the_copper(m);
-    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+     * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+     * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     chip_write(m, AM_CHIPSET_CUSTOM_BPLCON0, bplcon0);
     chip_write(m, AM_CHIPSET_CUSTOM_CLXCON, clxcon);
@@ -1306,29 +1309,34 @@ static void test_group9_invariance(void)
           "200 colour clocks, on top of the 80 am_machine_reset itself emits. R0429 "
           "adds no period and moves no boundary");
 
-    /* ---- (ii) THE RESET STATE IS $0001 ---- */
+    /* ---- (ii) THE RESET STATE IS $0000 ----
+     * [AMENDED IN PLACE BY R0580 (RULE CHANGED; specs/right_edge.txt RE-5.2, RE-2.3 (d), RE-10.2; ADR-0037 A3 and the ADR-0039 annotation,
+     * RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"). The three assertions below said $0001: the reset window DIWSTRT =
+     * DIWSTOP = 0 was open on p 0..255 under the interval rule. Under A3 the window is a flip-flop on Denise's counter 2..455, which never
+     * equals HSTART 0, so the reset window is CLOSED, no period of reset's twenty colour clocks is in window and the continuous bit never
+     * sets: CLXDAT reads $0000 after reset, as after am_machine_init. A consequence of the model's reset value den_hdiw = 0 (WinUAE's), not
+     * a hardware claim (RE-5.2, revision 3 m-5).] */
     CHECK(compose(&g_m) == AM_OK, "an unprogrammed machine composes");
     CHECK(am_machine_reset(&g_m) == AM_OK, "and is RESET - am_machine_init composes "
                                            "the machine but does not run reset's own "
                                            "twenty colour clocks; am_machine_reset "
                                            "does, and D5 obligation 9(ii) says so");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
-    CHECK(g_m.chipset.clxdat == CLX_PF1_PF2 && g_m.chipset.clxcon == 0x0000u,
-          "*** (ii) CLXDAT READS $0001 IMMEDIATELY AFTER RESET on an unprogrammed "
-          "machine, and CLXCON is 0. Reset leaves DIWSTRT = DIWSTOP = 0, which is an "
-          "OPEN window (HSTART 0, HSTOP 256; VSTART 0, VSTOP 256 by the V8 = /V7 "
-          "rule), and CLXCON = 0 disables every plane - so PF1-PF2 is \"continuous\" "
-          "during reset's own twenty colour clocks. A standing fact of this model, "
-          "like R0427's \"the tick is no longer a no-op\", and any whole-chipset "
-          "memcmp across time must respect it");
+    CHECK(g_m.chipset.clxdat == 0x0000u && g_m.chipset.clxcon == 0x0000u,
+          "*** (ii) CLXDAT READS $0000 IMMEDIATELY AFTER RESET on an unprogrammed "
+          "machine, and CLXCON is 0. Reset leaves DIWSTRT = DIWSTOP = 0, and HSTART 0 "
+          "never matches Denise's counter (2..455; R0580, ADR-0037 A3): the reset "
+          "window is CLOSED, so no period of reset's own twenty colour clocks is in "
+          "window and PF1-PF2's continuous bit never sets (was $0001 under the "
+          "interval rule, R0580 RE-5.2)");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_CLXCON, 0xFFFFu);
     CHECK(am_machine_reset(&g_m) == AM_OK, "the machine is reset again");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
-    CHECK(g_m.chipset.clxcon == 0x0000u && g_m.chipset.clxdat == CLX_PF1_PF2,
+    CHECK(g_m.chipset.clxcon == 0x0000u && g_m.chipset.clxdat == 0x0000u,
           "...and an explicit am_machine_reset puts CLXCON back to 0 from $FFFF - the "
           "reset line is SPELLED, not inherited from a memset that am_chipset_reset is "
-          "forbidden to perform (C-CX4) - while CLXDAT comes back to $0001 by the same "
-          "twenty colour clocks");
+          "forbidden to perform (C-CX4) - while CLXDAT stays $0000 over the same "
+          "twenty colour clocks (the reset window closed; was $0001, R0580 RE-5.2)");
     seed_nop_machine(&g_m, 100u);
     for (i = 0u; i < 100u; i++) {
         if (am_machine_step(&g_m) != AM_OK) {
@@ -1336,10 +1344,10 @@ static void test_group9_invariance(void)
         }
     }
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
-    CHECK(steps_ok && g_m.chipset.clxdat == CLX_PF1_PF2,
-          "...and it is still EXACTLY $0001 after 100 NOP steps: with no sprite armed "
-          "and no plane enabled no other bit can set, and bit 0 is sticky until a read "
-          "clears it");
+    CHECK(steps_ok && g_m.chipset.clxdat == 0x0000u,
+          "...and it is still EXACTLY $0000 after 100 NOP steps: with no sprite armed "
+          "and the reset window closed no bit can set (was $0001, bit 0 sticky from the "
+          "reset ticks; R0580 RE-5.2)");
 
     /* ---- (iii) two machines, one script, byte-identical ---- */
     CHECK(stage(&g_a, BPU(1), (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1) | CLX_ENSP(0))),

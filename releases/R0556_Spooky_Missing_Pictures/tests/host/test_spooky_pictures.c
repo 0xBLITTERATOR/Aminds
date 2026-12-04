@@ -845,7 +845,11 @@ static int stage(am_machine_t *m, uint16_t bplcon0)
     if (!compose(m)) {
         return 0;
     }
-    wr(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"): was DIWSTRT
+     * $0000. HSTART 0 never matches Denise's counter (2..455), so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it
+     * WIDE OPEN: on every line the gate's clear and the HSTART match fall on the same position, the clear first, so every period
+     * from the first match on is in window (HSTOP 511 never matches). */
+    wr(m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     wr(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     wr(m, AM_CHIPSET_CUSTOM_BPLCON0, bplcon0);
     return finish_line(m);
