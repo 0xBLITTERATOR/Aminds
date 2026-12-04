@@ -1,0 +1,191 @@
+R0579 - CONTROLLO INDIPENDENTE (agente nuovo) DI docs/gate2/domanda_ratifica.txt (2026-12-04)
+=======================================================================================
+Chi: agente nuovo (Opus 5.5, claude-opus-5-5), che non ha scritto i testi (regola di Francesco, 2026-11-25). Sola lettura: nessun file modificato tranne questo; niente commit;
+niente scheda; verify completa non eseguita; .timing.lock non preso.
+Fonti rilette: domanda_ratifica.txt; specs/visible_area.txt (rev. 4, intero); docs/gate1/adr_0058_a5.txt (rev. 4, intero), open_questions.txt, sitting_plan.txt;
+docs/gate2/round1_review.txt (verdetto), round2_review.txt (intero), revision4_record.txt (MA-1, m-8), risposte.md, handoff_to_r0580.txt; docs/gate0/risposte.md, research.txt 11.5;
+R0579_Visible_Area.md; docs/adr/0058-display-fidelity-mapping.md (date di D6.5 e A3.D7); R0563 docs/gate3_a3/sitting_notes.md; le catture in /home/francesco/projects/Aminds/logs
+(r0577_s3_f.log, r0565_c3_f_spooky.log, r0564_c1_f_spooky.log); SIMD_PATHS_MILESTONE_STATE.md (stato di R0578); git diff del ramo r0579-gate0 (a726a9b9) su src include tests tools
+reference golden: VUOTO. Forma: R0578 domanda_ratifica.md e question_check_ratifica_fresh.txt.
+
+ESITO: 43 affermazioni controllate: 37 TRUE, 1 FALSE, 5 UNSUPPORTED. Piu' 7 omissioni che chi ratifica deve conoscere, e 4 difetti di forma.
+Nessun FAIL cambia una decisione; il FALSE e due UNSUPPORTED toccano proprio il rischio della regola L e vanno corretti prima che la domanda gli arrivi.
+
+
+(1) DOVE SIAMO (domanda_ratifica.txt:7-10)
+  C1  "round 1: bocciata": TRUE. round1_review.txt:9 "RECOMMENDED VERDICT: FAIL (round 1)".
+  C2  "round 2: promossa con correzioni, nessun blocco, un difetto grave e otto piccoli": TRUE. round2_review.txt:10-13 e :244-253 (BLOCKING none; MAJOR MA-1; MINOR m-1..m-8).
+  C3  "letta da un revisore nuovo due volte": TRUE (round2_review.txt:7-8: "did not write round 1"), ma ambiguo: sono due revisori diversi. Forma: "da due revisori nuovi".
+  C4  Il difetto grave (a 120 s da una cattura sola non si attribuisce): TRUE. round2_review.txt:136-160 (MA-1).
+  C5  "ora il testo prevede UNA lettura dell'immagine di base prima di qualsiasi rimedio": TRUE. spec:241, :291; adr:127.
+  C6  "le tue risposte sono rispettate; il Gate 2 non le ha cambiate": TRUE. round2_review.txt:235 ("his D1' a and P a are applied faithfully"); docs/gate2/risposte.md; docs/gate0/risposte.md.
+
+(2) COSA RATIFICHI, PUNTI 1-2 DELL'ELENCO (domanda_ratifica.txt:13-14)
+  C7  specifica revisione 4: TRUE. spec:1, :6.
+  C8  A5 revisione 4, entra nell'ADR solo al Gate 3: TRUE. adr:1, :5-6.
+      Difetto della BASE (non della domanda): spec:6-7 dice ancora "ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt, revision 3)"; sitting_plan.txt:28 "Modello: ... (revisione 3"; R0579_Visible_Area.md:87
+      "spec revision 3 section 2". Restano dalla revisione 3; da correggere con una nota datata.
+
+(3) LE OTTO SCELTE
+  Punto 1, il quadro (domanda :16-19)
+  C9  392 punti, dal 93 al 485, 784 colonne, centrato: TRUE. spec:44; adr:21, :79-83. Calcolo: 969-186+1 = 784 periodi = 392 lores; centro (186+969+1)/2 = 578 = 258+320 (round2_review.txt:91-92).
+  C10 i 16 punti oltre il 469 neri perche' il manuale spegne il segnale: TRUE. spec:33-35, :51; adr:35-36, :111-112 (485-469 = 16).
+  C11 Capricorn One e la cornice di State of the Art interi a sinistra: TRUE. research.txt:561 ("frame (113) whole, 20 lores of border"; pannello 97 e logo 105 "both whole"); adr:114.
+      Capricorn One e' intero anche a destra (R0579_Visible_Area.md:47: solo State of the Art apre una finestra oltre il punto 454), quindi "Capricorn One intero" si puo' dire senza "a sinistra".
+  C12 Workbench 36 punti di blu a sinistra, 20 a destra: TRUE. adr:86, :115; research.txt:561 (129-93 = 36; 469-449 = 20).
+  C13 1.654 pixel su 1.920 (oggi 1.418): TRUE. spec:237 (784 x 2,109375 = 1.653,75; 672 x 2,109375 = 1.417,5). Omesso: "gli ultimi 68 sono neri" (spec:237), cioe' 1.586 di immagine (research.txt:553).
+  C14 "il bordo sinistro 108 era letto male: e' il 93": TRUE. adr:68-71, :160-161; round2_review.txt:48-63 (rifatto da node004C).
+  Punto 2, la fine della riga (domanda :20-22)
+  C15 ultime 30 colonne = primi istanti della riga dopo; poi 32 colonne nere: TRUE. spec:44, :50-51; adr:90-93.
+  C16 "come fa il fascio sull'Amiga vero": UNSUPPORTED. La fonte e' il manuale letto nel suo sistema (adr:35, "[SOURCED]" node004C). Cosa mostrava un A500 vero e' proprio quello che NON
+      sappiamo: adr:64-65 e :242-243 (R-PA-TUBE "unsourced"); docs/gate0/risposte.md, Domanda 3 ("non dice se il chip li' disegna la figura o solo il fondo"; "non hai un A500 vero").
+      Dire "come dice il manuale" (No Fabricated Knowledge, Manifest 6.4).
+  C17 il cambio di colore del Copper all'inizio della riga si vede in fondo alla riga precedente; lo giudichi tu: TRUE. spec:484-485 (7.4 b), :466 (right_strip_wrong); adr:116-117, :245-246.
+      Citazione della domanda ":483-484": la (b) e' a :484-485 (banale).
+  Punto 3, il ripiego (domanda :23-26)
+  C18 672, poi 640, poi "640 x 1.024 righe", al massimo quattro richieste, la riga di avvio dice larghezza e passo: TRUE. spec:162-169, :190-191; adr:137-143.
+      Forma: "640 x 1.024 righe" fa pensare a un'immagine di 1.024 righe; e' lo stesso 640 x 512 con meno memoria (due buffer invece di cinque; spec:166).
+  C19 "Per te: nessun intervento; leggi la riga di avvio": TRUE ma incompleto. Alla seduta un ripiego e' "NOT WIDENED (reported, never accepted by the session)" (spec:462) e il piano gli
+      chiede di finire il giro e dirlo (sitting_plan.txt:10-11): cioe' la release NON passa e torna a lui. Va detto (vedi O3).
+  Punto 4, il registro (domanda :27-30)
+  C20 R-PA-VERT aperto (raccomandato) o chiuso; R-PA-TUBE ripetuto; C-PA2, R-PA-ROW-ORIGIN, R-PA-PICO-LAG nuovi: TRUE. adr:238-256. Forma: cinque sigle senza spiegazione; per lui
+      contano due cose: "piu' righe in altezza" resta aperto (puo' chiuderlo) e "il Pico e' indietro di una release".
+  Punto 5, la correzione (domanda :31-33)
+  C21 "la correzione del testo del 2 novembre ... prima c'era scritto 'non e' nel manuale'": TRUE nella sostanza, data imprecisa. La frase "in no primary source" e' di D6.5, ratificato il
+      2026-09-12 (docs/adr/0058-display-fidelity-mapping.md:3, :312); A3.D7 (2026-11-02, :8, :1226) la ripeteva ("blanking's position stays unsourced"). "Di settembre e del 2 novembre".
+  Punto 6, la seduta (domanda :34-36)
+  C22 un solo avvio dell'immagine USB, circa quindici minuti, nessun avvio del Pico: TRUE. sitting_plan.txt:3, :22 (2,5+2+5+3+2 minuti piu' le risposte), :23; spec:449.
+  C23 "solo se la regola L fallisce a 120 secondi si propone un secondo avvio, e lo decidi tu": TRUE nella sostanza (spec:241 "PROPOSED to him ... never pre-approved"). Precisione: la regola
+      vera e' "la PRIMA finestra violata finisce dopo 55 s" (spec:463); una violazione a 10 s viene prima e non chiede il secondo avvio (spec:507, I-LEAD-BOTH).
+  C24 "l'immagine di oggi, per la lettura di base": UNSUPPORTED come scritto. La base e' "the image WITHOUT R0579's change, in force when Gate 3 builds (kernel8-r0577-shipped, or R0578's
+      shipped image if it integrated first)" (spec:241; adr:127). R0578 "integrates first" (R0579_Visible_Area.md:69) ed e' alla seduta S5 (SIMD_PATHS_MILESTONE_STATE.md:15): la base sara'
+      probabilmente l'immagine di serie di R0578. Dire "l'immagine di serie in vigore, senza questa modifica".
+  Punto 7, il costo e il rischio (domanda :37-42)
+  C25 0,82-0,93% di un campo, 165-187 us: TRUE, ricalcolato. Stores 752 x 512 = 385.024 (+40.960) x 3,11-3,43 = 127.386-140.493; pulizia +229.376 B x 0,47222 = 108.316; copia 12.000-31.500
+      (dedotta, spec:258); totale 247.702-280.309 su 30.092.400 = 0,823-0,931%; /1.500 = 165,1-186,9 us. spec:265-273; round2_review.txt:88-94.
+  C26 "le misure di novembre (da -1,6 a -2,9 ms)": TRUE. r0565_c3_f_spooky.log (2026-11-22) t=120 lead_min_us=-1585 late=53; r0564_c1_f_spooky.log (2026-11-21, l'immagine di serie
+      R0564) t=120 lead_min_us=-2860 late=69; nessuna delle due catture apre il menu. spec:284.
+  C27 "lo puo' spostare di 4,2-4,8 ms": TRUE come aritmetica. Precedente R0563 (sitting_notes.md, tabella: t=120 da -2.860 a -10.525 = 7.665 us per l'1,5%); 7.665 x 0,82/1,5 = 4,19 ms,
+      x 0,93/1,5 = 4,75 ms. Ma la spec la marca "[inferred, linear, an upper bound where the base is not already late]" (spec:287): e' una stima, al massimo.
+  C28 "la regola L FALLISCE": UNSUPPORTED come certezza. Da -1,585 ms bastano 3,4 ms per passare -5 ms; da -2,86 ms ne bastano 2,14; con un limite superiore di 4,2-4,8 il fallimento e'
+      probabile, non certo (e la stessa immagine avviata due volte ha dato 246 us di differenza a t=120: R0563 gate2_d_a3_8_blind_review_1.md:14). La frase si contraddice da sola
+      ("FALLISCE: ... lo PUO' spostare"). Il revisore (round2_review.txt:200-202, m-8) chiedeva "if it is like November's readings, it fails": la sostanza va tenuta, la certezza no.
+      Proposta: "molto probabilmente fallisce".
+  C29 il limite 5 ms: TRUE. spec:463 ("lead_min_us >= -5,000").
+  C30 "quel punto, a menu chiuso, sull'immagine di oggi non e' mai stato letto": TRUE. r0577_s3_f.log: finestre lette a menu chiuso fino a t=55 s (t=10 +584 late 0; t=35 -1925 late 1;
+      t=55 +3463), poi "[R0564] menu opened at field 2796" (~56 s); r0577_s3_f2.log: menu a field 3502 (~70 s). spec:281-282.
+  C31 "se fallisce, non correggo niente da solo": TRUE. spec:238 ("RULE L IS A RETURN, NOT A REPAIR").
+  C32 "torna a te con il numero, dopo la lettura di base, e con i rimedi" (anche l'opzione a, :55: "la release torna a te con il numero e i rimedi, dopo la lettura di base"): FALSE come
+      ordine. La release torna a lui PRIMA, con il fallimento e la PROPOSTA della lettura di base, che si fa solo col suo si' (spec:241; sitting_plan.txt:66 "non la faccio senza il tuo si'");
+      i rimedi vengono dopo, e SOLO se la base passa; se la base fallisce "no width remedy would be a repair" (spec:241). Come scritto, sembra che la lettura di base avvenga senza di lui
+      e che i rimedi arrivino comunque. Il punto 6 della stessa domanda (:34-35) lo dice giusto: la domanda si contraddice.
+  C33 i rimedi: 672 con la coda 157-166 us (ne restano 8-21), 724 colonne 71-74, seconda copia 5-14, 752 colonne 21: TRUE, ricalcolati. 247.702-12.000 = 235.702 -> 157,1;
+      280.309-31.500 = 248.809 -> 165,9; W-a meno W-c 105.796-110.711 cicli -> 70,5-73,8; 80.184 B x 0,10-0,26 -> 5,3-13,9; 65.536 B x 0,4722 = 30.948 -> 20,6. spec:244-247.
+      "672 e' la tua opzione d: cambia la tua D1'": TRUE (spec:244). Vale anche per 724 e 752 (spec:245, :247): tre rimedi su quattro cambiano la sua scelta di larghezza; la domanda lo dice solo per il primo.
+  C34 la citazione "la memoria 8.028.160 byte, 8,0 MB: spec:143": TRUE (784 x 512 x 4 x 5), ma il testo della domanda non nomina mai la memoria: cita un fatto che non dice. Vedi O2.
+  Punto 8, il Pico (domanda :43-45)
+  C35 costruita, NON consegnata ne' avviata; resta kernel8-r0575-shipped: TRUE. spec:417-418; handoff_to_r0580.txt:76.
+  C36 "costruita e PROVATA sul PC": UNSUPPORTED. Sul PC la si compila e si esegue check_cck_structure.sh, un controllo della forma del codice (spec:417); non la si fa girare. Per lui
+      "provata" vuol dire "funziona". Dire "costruita e controllata sul PC".
+  C37 rifatta e provata con la regola L alla seduta di R0580; se R0580 e' ferma, la prossima release che consegna immagini: TRUE. handoff_to_r0580.txt:78-97; spec:419-423; adr:254-255.
+  C38 "il Pico mostra il quadro di prima e l'immagine USB quello nuovo": TRUE. adr:254 (R-PA-PICO-LAG).
+
+(4) DOPO LA RATIFICA (domanda :47-50)
+  C39 "nessun file di src/ e' stato toccato fin qui": TRUE. git diff dal merge-base a a726a9b9 su src include tests tools reference golden: vuoto.
+  C40 la seduta: un avvio, ~15 minuti; il foglio scritto prima che tu guardi: TRUE. sitting_plan.txt:22, :26-28.
+  C41 "kernel8-r0577-shipped.img resta il ritorno indietro": UNSUPPORTED come previsione. Vero oggi e scritto cosi' (adr:227-228; sitting_plan.txt:97), ma R0578 ha consegnato kernel8-r0578-f
+      e la sua seduta S5 e' il prossimo passo (SIMD_PATHS_MILESTONE_STATE.md:15); se R0578 si congela prima, al congelamento di R0579 il primo ritorno indietro sara' l'immagine di serie
+      di R0578. Dire "l'immagine di serie in vigore (oggi r0577)".
+
+(5) GLI OTTO PUNTI CONTRO open_questions.txt:15-31 E adr A5.8 (:284-298)
+  C42 Copertura: TRUE, gli otto punti corrispondono uno a uno (rettangolo, regola della coda, ripiego, registro, correzione D6.5/A3.D7, seduta, costo/rischio, Pico). Cose che i documenti
+      gli chiedono di ratificare e la domanda tace: punto 1, "lines 44..299" (256 righe, l'altezza invariata); punto 3, "the change he was promised at Q1" (e' la sua richiesta); punto 6,
+      "the reading rule, the failure modes" (come si legge la seduta: QUADRO NON ALLARGATO, PARZIALE, FAIL); punto 4, il trigger nuovo di R-PA-FW e l'allargamento di R-PA-REGRANT (n-8:
+      accettabile, sono in A5.6 che ratifica intero).
+  C43 "le prove che macchina e Oracolo non sono cambiati" (:48): TRUE (spec:52, VA-9.1, VA-10.1; adr:225), ma incompleto: non nomina la Frozen Reference, che resta byte per byte identica
+      (adr:37-38; spec:231; R0579_Visible_Area.md:79). Va detto in una riga a parte, non dentro il Gate 3.
+
+
+(6) OMISSIONI CHE CHI RATIFICA DEVE CONOSCERE
+  O1  State of the Art a destra: il tratto destro delle lettere resta mancante fino a R0580 (spec:483-484, 7.4 a; sitting_plan.txt:55-56; adr:115). Era meta' della sua segnalazione del
+      3 dicembre; la domanda non lo dice. (Difetto della base, non della domanda: spec 7.4 (a) dice la striscia "lores 457..469"; la coda nuova copre 454..469 e il tratto e' 454..465,
+      research.txt:565, adr:115. 457 era il bordo di A3.)
+  O2  La memoria: il quadro largo chiede 8,0 MB; la scheda finora ne ha dati al massimo 6,9 (adr:122, :186, :222; spec:547 U-FW). Il ripiego del punto 3 e' quindi una possibilita' reale alla
+      prima accensione, non un caso teorico.
+  O3  Se alla seduta scatta il ripiego, la release non passa: "NOT WIDENED (reported, never accepted by the session)" (spec:462); torna a lui.
+  O4  Il tempo a 10 secondi: la domanda parla solo di 120 s. Il precedente, scalato, sposterebbe t=10 di 20-23 ms (spec:287-288), ma oggi a 10 s l'immagine ha margine (+528/+584 us, 0
+      campi in ritardo) e "the precedent's amplification may not apply there" (spec:288-289). Una violazione entro 55 s e' attribuibile e torna a lui con i rimedi, senza secondo avvio (spec:463).
+  O5  Che cosa decide la lettura di base: se passa, la colpa e' di R0579 e si sceglie un rimedio; se fallisce anche lei, la colpa non e' di R0579 e nessun rimedio di larghezza serve
+      (spec:241). La domanda non dice il secondo esito.
+  O6  L'alternativa a costo zero: il revisore proponeva di misurare la base allungando di circa due minuti la gamba Spooky Town della seduta S5 di R0578, "his choice" (round2_review.txt:155-157,
+      :249-250). Il coordinatore l'ha scartata da se' (spec:241, adr:127: "NOT TAKEN (the coordinator's decision)": la regola L di R0578 bloccherebbe R0578 per una condizione non sua).
+      La ragione e' sensata, ma il revisore la lasciava a lui e lui vuole "ridurre al minimo" gli avvii: una riga basta, e l'opzione b gli permette di chiederla.
+  O7  Il confine dei 55 secondi: e' onesto e documentato (r0577_s3_f.log: ultima finestra a menu chiuso t=55, menu a field 2796; spec:463 "Gate 3 re-derives from the base in force"), ma la
+      domanda non lo spiega. Se la base sara' l'immagine di R0578, la cui seduta legge Spooky Town per "una trentina di secondi" (round2_review.txt:141-142), il confine si spostera' (lo
+      rifa' il Gate 3). In una riga: "dell'immagine di oggi conosciamo solo i primi 55 secondi a menu chiuso; un fallimento dopo non si puo' attribuire senza misurarla".
+  Quali immagini cambiano: la domanda non lo dice. spec:53, :407; R0579_Visible_Area.md:80-81: cambia ogni immagine che contiene il codice del quadro; si consegna solo l'immagine USB F;
+  quella del Pico e' costruita e tenuta, non consegnata. Una riga.
+
+
+(7) FORMA (italiano per un non sviluppatore)
+  F1 Sigle senza spiegazione: "regola L", "D1'", "P a", "A5", "ADR-0058", "R-PA-VERT", "R-PA-TUBE", "C-PA2", "R-PA-ROW-ORIGIN", "R-PA-PICO-LAG", "D6.5 / A3.D7", "node004C", "Copper", "Gate 3",
+     "us". Le parentesi quadre con file:riga sono per il controllore: vanno tolte dal testo che gli arriva.
+  F2 Lunghezza: la domanda breve (:53-54) elenca otto cose in una frase; le decisioni vere sono una (ratificare) piu' il rischio della regola L.
+  F3 "del 0,82" -> "dello 0,82"; "un difetto grave e otto piccoli" -> "uno grave e otto minori".
+  F4 L'ordine del rischio (C32) va detto nello stesso modo nel punto 6, nel punto 7, nella domanda breve e nell'opzione a.
+
+
+(8) RIEPILOGO
+  TRUE 37: C1-C15, C17-C23, C25-C27, C29-C31, C33-C35, C37-C40, C42, C43.
+  FALSE 1: C32 (l'ordine: la lettura di base gli e' proposta prima, i rimedi solo se la base passa).
+  UNSUPPORTED 5: C16 ("come fa il fascio sull'Amiga vero"), C24 ("l'immagine di oggi" come base), C28 ("FALLISCE" come certezza su una stima al massimo), C36 ("provata sul PC"),
+                 C41 (r0577 come ritorno indietro al congelamento).
+  Omissioni O1-O7 e le immagini che cambiano; forma F1-F4.
+
+
+======================================================================
+(9) LA DOMANDA CORRETTA, IN ITALIANO SEMPLICE (verbatim; ogni fatto e' quello verificato sopra)
+======================================================================
+
+R0579 (il quadro piu' largo): la domanda di ratifica
+
+DOVE SIAMO
+La specifica e' stata letta da due revisori nuovi: il primo l'ha bocciata, il secondo l'ha promossa con correzioni (nessun blocco, un difetto grave e otto minori, tutti corretti).
+Il difetto grave: se alla seduta Spooky Town va fuori tempo dopo il primo minuto, da una cattura sola non si capisce se la colpa e' di R0579 o dell'immagine di serie di oggi.
+Le tue risposte sono rispettate: larghezza "zona del manuale, centrata", 256 righe, Pico "non adesso", correzione della macchina in R0580.
+
+COSA RATIFICHI: la specifica e la modifica alla regola del quadro, con queste otto scelte.
+
+1. Il quadro: 392 punti (dal 93 al 485), centrato come oggi; l'altezza resta 256 righe. Gli ultimi 16 punti a destra sono neri: li' il manuale dice che il segnale e' spento.
+   Per te: Capricorn One intero; la cornice di State of the Art intera a sinistra; il Workbench con 36 punti di blu a sinistra e 20 a destra.
+   Per te: sulla TV l'immagine occupa 1.654 pixel su 1.920 (oggi 1.418); gli ultimi 68 sono neri.
+   Per te: in State of the Art il tratto destro delle lettere manca ancora; arriva con R0580.
+   Corregge un mio errore: il bordo sinistro del manuale e' il punto 93, non il 108.
+2. La fine della riga: le ultime 30 colonne mostrano l'inizio della riga successiva, perche' secondo il manuale la riga continua li'; dopo, 32 colonne nere.
+   Per te: se un gioco cambia colore proprio a inizio riga, il cambio compare in fondo alla riga sopra; se ti sembra sbagliato, lo dici alla seduta.
+3. Il ripiego (quello che ti avevo promesso): se la scheda non da' la memoria per il quadro largo (8,0 MB; finora mai piu' di 6,9), l'immagine torna da sola al quadro di oggi, poi allo schermo normale.
+   Per te: la prima riga dopo l'accensione dice quale quadro hai; se alla seduta non e' quello largo, la release non passa e torna a te.
+4. I promemoria scritti: "piu' righe in altezza" resta aperto (lo raccomando; puoi chiuderlo); restano "che cosa mostrava una TV dell'epoca" e "il Pico indietro di una release", piu' due tecnici.
+   Per te: nessuna azione, salvo dire se chiudere "piu' righe in altezza".
+5. Una correzione dei documenti: a settembre e il 2 novembre avevamo scritto che il manuale non dice dove si spegne il segnale; invece lo dice.
+   Per te: nessuna azione.
+6. La seduta: un solo avvio dell'immagine USB, circa 15 minuti, nessun avvio del Pico; come leggo il risultato e' scritto prima nel piano.
+   Per te: un secondo avvio solo nel caso del punto 7, e solo se dici si'.
+7. Il rischio vero, la regola L (la macchina non puo' restare indietro piu' di 5 ms): il quadro largo da' poco meno dell'1% di lavoro in piu' al processore che fa girare la macchina.
+   A novembre, su Spooky Town verso i 120 secondi, le immagini di allora erano a -1,6 e -2,9 ms; questa release puo' aggiungere, secondo una stima per eccesso, fino a 4,2-4,8 ms: se oggi siamo li', molto probabilmente fallisce.
+   Dell'immagine di serie di oggi conosciamo solo i primi 55 secondi a menu chiuso (li' ha margine); il punto dei 120 secondi non e' mai stato misurato.
+   Per te: se fallisce nei primi 55 secondi, la release torna a te con i rimedi; niente lo aggiusto da solo.
+   Per te: se fallisce dopo, torna a te con la proposta di un secondo avvio dell'immagine di serie senza questa modifica, nelle stesse condizioni; se fallisce anche quella, la colpa non e' di R0579.
+   Per te: se quella passa, scegli tu un rimedio: la larghezza di oggi (recupera quasi tutto), 724 colonne (circa due quinti), 752 colonne o una copia piu' corta (poco); tre su quattro cambiano la tua scelta di larghezza.
+   Si poteva misurare l'immagine di oggi senza avvii in piu', allungando di due minuti la seduta di R0578; non l'ho proposto perche' un fallimento li' fermerebbe R0578 per un problema non suo. Se lo vuoi, rispondi b.
+8. Il Pico: la sua immagine non cambia ora (resta r0575); la costruisco e la controllo sul PC, ma non te la do. Si rifa' e si prova alla seduta di R0580 (o della prima release dopo che consegna immagini, se R0580 si ferma).
+   Per te: per una release il Pico mostra il quadro di oggi e l'immagine USB quello nuovo.
+
+COSA NON CAMBIA: la macchina, la Frozen Reference e l'Oracolo restano identici byte per byte. Cambia solo l'immagine USB che ti consegno.
+DOPO LA RATIFICA: prima le prove, poi il codice, poi la verifica completa; poi la seduta (tua). Il ritorno indietro resta l'immagine di serie in vigore (oggi r0577; quella di R0578, se R0578 si congela prima).
+
+DOMANDA (come va posta)
+"R0579: ratifichi il quadro piu' largo (392 punti, 256 righe) con le otto scelte? Il rischio vero e' il tempo di Spooky Town verso i 120 secondi (regola L: al massimo 5 ms di ritardo): se fallisce, prima ti propongo un avvio dell'immagine di oggi per capire di chi e' la colpa, poi scegli tu il rimedio. Testo completo: docs/gate2/domanda_ratifica.txt."
+- "a: ratifico (Recommended)": "Scrivo le prove e il codice; la seduta e' un solo avvio di circa 15 minuti; ogni fallimento torna a te, non aggiusto niente da solo."
+- "b: ratifico, ma cambia qualcosa": "Dimmi cosa: una delle otto scelte, una conseguenza, o la misura dell'immagine di oggi nella seduta di R0578. La specifica torna a revisione e rilettura prima del codice."
+- "c: non ora": "Niente prove e niente codice; la release resta ferma prima del codice, con la specifica com'e' oggi."
