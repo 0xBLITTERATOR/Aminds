@@ -1,0 +1,102 @@
+Test project /home/francesco/aminds-build/r0579-host
+      Start 186: window_copy
+      Start 209: display_sink
+ 1/42 Test #209: display_sink ...........................   Passed    0.11 sec
+      Start 257: r0542_bf_e2e
+ 2/42 Test #186: window_copy ............................   Passed  115.70 sec
+      Start 265: r0542_board_compare_selftest
+ 3/42 Test #265: r0542_board_compare_selftest ...........   Passed    1.75 sec
+      Start 266: r0542_observation_7c_mutants
+ 4/42 Test #266: r0542_observation_7c_mutants ...........   Passed  127.21 sec
+      Start 270: r0542_k_instrument
+ 5/42 Test #270: r0542_k_instrument .....................   Passed    0.00 sec
+      Start 305: r0564_menu
+ 6/42 Test #305: r0564_menu .............................   Passed    0.01 sec
+      Start 308: r0564_swap_hash
+ 7/42 Test #308: r0564_swap_hash ........................   Passed    0.05 sec
+      Start 309: r0564_panel
+ 8/42 Test #309: r0564_panel ............................***Failed   55.08 sec
+      Start 310: r0564_hash
+ 9/42 Test #310: r0564_hash .............................   Passed    1.12 sec
+      Start 335: r0572_menu
+10/42 Test #335: r0572_menu .............................   Passed    0.49 sec
+      Start 336: r0572_light
+11/42 Test #336: r0572_light ............................   Passed    0.02 sec
+      Start 338: r0572_panel
+12/42 Test #338: r0572_panel ............................   Passed    1.15 sec
+      Start 404: r0575_frame
+13/42 Test #404: r0575_frame ............................   Passed    4.23 sec
+      Start 405: r0575_mutants
+14/42 Test #405: r0575_mutants ..........................   Passed  207.92 sec
+      Start 408: r0542_cores_board_structure
+15/42 Test #408: r0542_cores_board_structure ............   Passed    1.23 sec
+      Start 409: r0542_cores_board_structure_selftest
+16/42 Test #409: r0542_cores_board_structure_selftest ...   Passed   26.18 sec
+      Start 416: r0546_publish_clean
+17/42 Test #416: r0546_publish_clean ....................   Passed    1.04 sec
+      Start 417: r0546_publish_nohook
+18/42 Test #417: r0546_publish_nohook ...................   Passed    1.71 sec
+      Start 418: r0546_fb_flip_core
+19/42 Test #418: r0546_fb_flip_core .....................   Passed    0.31 sec
+      Start 419: r0546_flip_mbox
+20/42 Test #419: r0546_flip_mbox ........................   Passed   55.33 sec
+      Start 420: r0546_flip_log_grammar
+21/42 Test #420: r0546_flip_log_grammar .................   Passed    0.03 sec
+      Start 421: r0546_old_grammars_on_flip
+22/42 Test #421: r0546_old_grammars_on_flip .............   Passed    0.92 sec
+      Start 422: r0546_flip_sitting_rule_selftest
+23/42 Test #422: r0546_flip_sitting_rule_selftest .......   Passed   30.56 sec
+      Start 423: r0546_flip_rules_mutants
+24/42 Test #423: r0546_flip_rules_mutants ...............   Passed  405.22 sec
+      Start 424: r0546_flip_cal_reading_selftest
+25/42 Test #424: r0546_flip_cal_reading_selftest ........   Passed   10.98 sec
+      Start 425: r0546_flip_cal_reading_mutants
+26/42 Test #257: r0542_bf_e2e ...........................***Failed  1117.83 sec
+      Start 426: r0546_interlace_gating_mutants
+27/42 Test #426: r0546_interlace_gating_mutants .........   Passed    0.50 sec
+      Start 427: r0546_flip_cut_tests
+28/42 Test #427: r0546_flip_cut_tests ...................***Not Run (Disabled)   0.00 sec
+      Start 428: r0546_flip_cells_tests
+29/42 Test #428: r0546_flip_cells_tests .................***Not Run (Disabled)   0.00 sec
+      Start 429: r0546_flip_cells_mutants
+30/42 Test #429: r0546_flip_cells_mutants ...............***Not Run (Disabled)   0.00 sec
+      Start 430: r0546_off_identity
+31/42 Test #430: r0546_off_identity .....................***Not Run (Disabled)   0.00 sec
+      Start 431: r0550_presented_area
+32/42 Test #431: r0550_presented_area ...................   Passed    1.15 sec
+      Start 432: r0550_init_ladder
+33/42 Test #432: r0550_init_ladder ......................   Passed    0.72 sec
+      Start 433: r0550_replicas
+34/42 Test #433: r0550_replicas .........................   Passed    0.94 sec
+      Start 434: r0550_hash_unchanged
+35/42 Test #434: r0550_hash_unchanged ...................   Passed    0.39 sec
+      Start 435: r0550_copy_range
+36/42 Test #425: r0546_flip_cal_reading_mutants .........   Passed  164.10 sec
+      Start 436: r0550_grammar
+37/42 Test #436: r0550_grammar ..........................   Passed    3.53 sec
+      Start 437: r0550_structure
+38/42 Test #437: r0550_structure ........................   Passed    1.82 sec
+      Start 438: r0550_structure_selftest
+39/42 Test #438: r0550_structure_selftest ...............   Passed   28.64 sec
+      Start 439: r0550_mutants
+40/42 Test #435: r0550_copy_range .......................   Passed  141.05 sec
+      Start 440: display_window
+41/42 Test #440: display_window .........................   Passed    0.00 sec
+42/42 Test #439: r0550_mutants ..........................   Passed   36.01 sec
+
+95% tests passed, 2 tests failed out of 38
+
+Total Test time (real) = 1282.37 sec
+
+The following tests did not run:
+	427 - r0546_flip_cut_tests (Disabled)
+	428 - r0546_flip_cells_tests (Disabled)
+	429 - r0546_flip_cells_mutants (Disabled)
+	430 - r0546_off_identity (Disabled)
+
+The following tests FAILED:
+	257 - r0542_bf_e2e (Failed)
+	309 - r0564_panel (Failed)
+Errors while running CTest
+Output from these tests are in: /home/francesco/aminds-build/r0579-host/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

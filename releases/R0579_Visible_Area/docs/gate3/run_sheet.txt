@@ -3,8 +3,8 @@ R0579 - FOGLIO DI ESECUZIONE DELLA SEDUTA S1 (UN avvio: l'immagine di serie nuov
 Basato sul piano RATIFICATO docs/gate1/sitting_plan.txt (revisione 4; la tua "a: ratifico (Recommended)" del 2026-12-04, con D1' a e P a). I PASSI SONO QUELLI DEL PIANO.
 Modello: Opus 5.5 (Gate 3). Scritto PRIMA di qualsiasi cattura.
 
-*** QUESTO FOGLIO NON E' ANCORA DA USARE. *** R0578 (i due joystick) entra in main PRIMA di R0579. Dopo, R0579 si riallinea su R0578, l'immagine si ricostruisce
-e gli sha256 qui sotto (ora segnaposto <...>) si scrivono allora, con il commit. Fino a quel momento nessuna immagine di R0579 e' consegnata.
+*** QUESTO FOGLIO NON E' ANCORA DA USARE. *** R0578 (i due joystick) e' entrato in main il 2026-12-04 (992bc2e0) e main e' stato UNITO in R0579 (merge); l'immagine si
+ricostruisce da li' e gli sha256 qui sotto (ora segnaposto <...>) si scrivono allora, con il commit. Fino a quel momento nessuna immagine di R0579 e' consegnata.
 
   cartella              | file                  | sha256
   ----------------------+-----------------------+------------------------------------------------------------------
@@ -33,10 +33,12 @@ ALLA SCHEDA RESTANO SOLO le tre cose che il PC non puo' decidere: (1) che il fir
 costo nuovo; (3) come appare sulla tua TV.
 
 IL BANCO (tutto OBBLIGATORIO):
-  1. IL PICO E' STACCATO (tua decisione del 2026-12-04: tolto dal banco per sempre). Resta collegato SOLO l'adattatore seriale del log: il suo filo che legge il TX del
-     Pi (GPIO14) e la massa (GND). Il piedino RX del Pi (GPIO15) resta LIBERO. L'immagine nuova non legge l'RX: la tastiera, il mouse e il joystick arrivano dall'USB del
-     Pi (controllato sul PC: nell'immagine non c'e' nessuna lettura della UART in ricezione; il contatore uart_rx_overruns della riga di stato resta 0 e il lettore non lo
-     legge; caso iniettato I-RX-NOISE). VEDI ANCHE "RIENTRO" in fondo: l'immagine Pico (kernel8-r0575-shipped) l'RX lo legge, e senza il Pico va ricollegato.
+  1. IL PICO: COLLEGATO O STACCATO, E' INDIFFERENTE per questa seduta (nota del coordinatore del 2026-12-04: il Pico torna sul banco per la seduta di R0580; questa
+     seduta e' UN avvio dell'immagine USB, che l'RX non lo legge). L'adattatore seriale del log resta collegato come sempre: il suo filo che legge il TX del Pi (GPIO14)
+     e la massa (GND). Scrivi in statement.txt (note:) se il Pico era collegato o no. Perche' e' indifferente (controllato sul PC): nell'immagine non c'e' nessuna
+     lettura della UART in ricezione; la tastiera, il mouse e i joystick arrivano dall'USB del Pi; il contatore uart_rx_overruns della riga di stato resta 0 e il
+     lettore non lo legge; caso iniettato I-RX-NOISE (rumore su un RX libero: il verdetto non cambia). VEDI ANCHE "RIENTRO" in fondo.
+     [Prima stesura del Gate 3, stesso giorno: "IL PICO E' STACCATO ... il piedino RX resta LIBERO"; cambiata alla nota del coordinatore dopo l'unione di R0578.]
   2. I tre dispositivi USB come a R0577 e R0578, collegati PRIMA di dare corrente: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il
      ricevitore della tastiera; in basso NERA = porta 4: il Competition Pro; in basso BLU = porta 2: libera.
   3. Sulla scheda (FAT, /aminds/disks) DEVONO esserci, con QUESTI nomi esatti (il lettore vuole i nomi esatti; gli altri dischetti possono restare):
@@ -159,9 +161,10 @@ da un pixel di foto: dipende dal log e dalle tue risposte.
 SE HAI SALTATO UN PASSO (0-e) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo
 stesso foglio. MA un FAIL del log resta riportato per primo e vale.
 
-RIENTRO (rollback): kernel8-r0577-shipped (l'immagine di serie di oggi, USB; sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf; <O L'IMMAGINE DI
-SERIE DOPO R0578, SE NEL FRATTEMPO E' CAMBIATA>), poi kernel8-r0575-shipped (RP2040, 854bb47b...), poi kernel8-r0572-shipped. ATTENZIONE, IL PICO: kernel8-r0575-shipped e
-kernel8-r0572-shipped leggono la tastiera dal Pico sull'RX del Pi (GPIO15). Con il Pico staccato quel piedino e' libero (nessuna resistenza: uart0.c lo configura senza
-pull) e il rumore puo' arrivare come tasti falsi o come "bad frame". Per rientrare su una di quelle due, RICOLLEGA PRIMA IL PICO come prima. L'immagine USB di serie non
+RIENTRO (rollback): kernel8-r0578-shipped (l'immagine di serie di oggi, USB, i due giocatori; sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898),
+poi kernel8-r0577-shipped (USB, 9fb6c822...), poi kernel8-r0575-shipped (RP2040, 854bb47b...), poi kernel8-r0572-shipped (l'ordine del congelamento di R0578, con
+R0578 davanti). ATTENZIONE, IL PICO: kernel8-r0575-shipped e kernel8-r0572-shipped leggono la tastiera dal Pico sull'RX del Pi (GPIO15). Con il Pico staccato quel
+piedino e' libero (nessuna resistenza: uart0.c lo configura senza pull) e il rumore puo' arrivare come tasti falsi o come "bad frame". Per rientrare su una di quelle
+due, il Pico DEVE essere collegato. L'immagine USB di serie non
 legge l'RX e non ne ha bisogno. Se il quadro largo non e' concesso l'immagine nuova torna da sola al quadro di oggi (672) e, se anche quello non e' concesso, allo schermo
 normale (640): non serve rientrare.

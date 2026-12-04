@@ -27,7 +27,9 @@ TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarc
 export PATH="${TCBIN}:${PATH}"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1795003200}"
 P_SHIPPED_SHA="854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817"   # kernel8-r0575-shipped.img (the RP2040 image in force)
-F_SHIPPED_SHA="9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf"   # kernel8-r0577-shipped.img (the USB image in force at R0579's base)
+# [R0579's merge of main, 2026-12-04 (R0578 frozen and merged, 992bc2e0; gate3_record.txt section 11 item 4): base-f is now R0578's shipped image, built under its name r0578-f; the F witnesses
+#  and banner add R0578's usb pad2 (ON by default), the P witnesses its absence. Was 9fb6c822... (kernel8-r0577-shipped.img, base-f named r0577-f, at Gate 3's base d8301e3e).]
+F_SHIPPED_SHA="3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898"   # kernel8-r0578-shipped.img (the USB image in force at R0579's merged base)
 CCK="${REPO}/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh"
 FAIL=0
 [ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required: ${ROM}"; exit 2; }
@@ -52,7 +54,7 @@ build() {   # build <tree> <dir> <name> <disk> <extra cmake args...>
     nice -n 19 cmake --build "${dd}" -j"${R0579_J:-3}" > "${dd}.build.log" 2>&1 || { echo "  [FAIL] build $2: $(grep -m1 -E 'error' "${dd}.build.log")"; FAIL=1; return 1; }
 }
 # the two bases, from the base commit, under the names their shipped images carry
-build "${X}/b" base-f r0577-f Wb13_1.adf || exit 1
+build "${X}/b" base-f r0578-f Wb13_1.adf || exit 1
 build "${X}/b" base-p r0575-f Wb13_1.adf -DAMINDS_USB_HOST=OFF || exit 1
 for k in f p; do
     want="${F_SHIPPED_SHA}"; [ "${k}" = p ] && want="${P_SHIPPED_SHA}"
@@ -78,12 +80,12 @@ for k in f p h; do
     if grep -qaF "[R0579] presented area: " "${img}" && ! grep -qaF "[R0550] presented area: " "${img}"; then echo "  [PASS] ${nm}: the boot line's literal [R0579] is in the image, [R0550] is not"
     else echo "  [FAIL] ${nm}: the boot line's literal"; FAIL=1; fi
     case "${k}" in
-        f)  ok=1; for w in "R0568 usb host: ON" "R0573 usb kbd: ON" "R0574 usb ptr: ON" "R0576 usb pad: ON" "R0572 ext drives: ON" "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do grep -qF -- "${w}" "${a}.cfg.log" || ok=0; done
-            printf '%s' "${ban}" | grep -qF " flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf" || ok=0
+        f)  ok=1; for w in "R0568 usb host: ON" "R0573 usb kbd: ON" "R0574 usb ptr: ON" "R0576 usb pad: ON" "R0578 usb pad2: ON" "R0572 ext drives: ON" "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do grep -qF -- "${w}" "${a}.cfg.log" || ok=0; done
+            printf '%s' "${ban}" | grep -qF " flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf" || ok=0
             grep -qaF "board-hash=on" "${img}" && ok=0
             grep -qaF "r0579-f" "${img}" || ok=0
             [ "${ok}" = 1 ] && echo "  [PASS] r0579-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash" || { echo "  [FAIL] r0579-f: a witness is missing or wrong"; FAIL=1; };;
-        p)  ok=1; for w in "R0568 usb host" "R0573 usb kbd" "R0574 usb ptr" "R0576 usb pad"; do grep -qF -- "${w}" "${a}.cfg.log" && ok=0; done
+        p)  ok=1; for w in "R0568 usb host" "R0573 usb kbd" "R0574 usb ptr" "R0576 usb pad" "R0578 usb pad2"; do grep -qF -- "${w}" "${a}.cfg.log" && ok=0; done
             grep -qaF " usb-" "${img}" && ok=0
             for w in "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do grep -qF -- "${w}" "${a}.cfg.log" || ok=0; done
             [ "${ok}" = 1 ] && echo "  [PASS] r0579-p: no USB witness or banner token; flip core with the cut, cores, menu (the RP2040 image's configure)" || { echo "  [FAIL] r0579-p: a witness"; FAIL=1; };;

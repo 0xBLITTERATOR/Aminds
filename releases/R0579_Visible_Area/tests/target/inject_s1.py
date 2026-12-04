@@ -34,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 BASE = os.path.join(ROOT, "releases/R0555_Spooky_Real_Time/tests/target/sitting_2026-11-14/r0555_f_spooky.log")
 BANNER = ("=== Aminds IMAGE: r0579-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on "
-          "usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_1.adf] ===")
+          "usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf] ===")   # [R0579's merge of main, 2026-12-04: R0578's usb-pad2=on added (the merged F banner); the readers check only the image name]
 REWOUND_LINE = "[R0449 KS] MACHINE TIME REWOUND (reset): t= and the status window restart from here; the governor re-anchors on its next field"
 GOOD_STMT = {"wb_bands_as_told": "yes", "wb_right_blue": "yes", "capricorn_as_told": "yes", "sota_left_frame_whole": "yes", "right_strip_wrong": "no",
              "tearing_seen": "no", "picture_sound_usual": "yes", "stutter_or_flashing_seen": "no", "firmware_same": "yes"}
