@@ -144,7 +144,7 @@ COME LEGGE IL LETTORE (specifica sezione 7; scritto PRIMA di qualsiasi cattura; 
   - SCOSTAMENTO 2 (D-16, trovato al Gate 3 sul log vero della seduta di R0578): ogni cambio di dischetto ferma la macchina circa 0,7-0,8 secondi mentre la scheda legge
     il file (e' cosi' per progetto, ADR-0071 e ADR-0086); la riga di stato che chiude quella finestra di 5 secondi dice ratio 86-87 (a R0578: 87 e 86). La regola
     "ratio < 100 dopo t=30 = STOP", letta alla lettera, fermerebbe OGNI cattura di questa seduta (tre cambi di dischetto). Il lettore quindi ELENCA, senza giudicarlo,
-    il ratio della riga che chiude una finestra in cui c'e' un cambio di dischetto; ogni altra riga resta giudicata. SE VUOI UN'ALTRA REGOLA, dimmelo prima della seduta.
+    il ratio della riga che chiude una finestra in cui c'e' un cambio di dischetto; ogni altra riga resta giudicata. SE VUOI UN'ALTRA REGOLA, dimmelo prima della seduta. [RISPOSTO il 2026-12-04, G3-1: "a: solo la riga del cambio (Recommended)", docs/gate3/risposte_g3.md. La cartella e' consegnata in /home/francesco/aminds-target-images/kernel8-r0579-f/.]
   - Le tue risposte: "si", "si'" (con l'accento) e "yes" valgono si'; "no" vale no. Ogni altra parola NON e' un passa; una frase al posto di una chiave: ti chiedo quale intendi.
 
 GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC prima di darti l'immagine; docs/gate3/gate3_record.txt): niente riga di avvio; due righe; riga senza la
