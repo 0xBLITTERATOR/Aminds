@@ -25,7 +25,8 @@ LA SEDUTA, UN AVVIO:
 
 BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento (ADR-0058
 A5) (le tue risposte D1' "a: zona del manuale, centrata (Recommended)" e P "a: non adesso (Recommended)" sono gia' qui dentro); il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi, gli sha256 definitivi, i secondi esatti delle scene e, scritte PRIMA che tu guardi, le cose che devi
-vedere secondo la larghezza che hai scelto (784 colonne). Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (revisione 3; la revisione 2 era dell'Opus 5.5).
+vedere secondo la larghezza che hai scelto (784 colonne). Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente. Modello: Sonnet 5.5 (revisione 4; la revisione 2 era dell'Opus 5.5).
+*(2026-12-04, Gate 3: questa riga diceva "revisione 3" dove si intende la revisione 4 (il controllo della domanda di ratifica, docs/gate2/question_check_ratifica.txt C8). Fixed, not worked around.)*
 Cosa e' cambiato dalla revisione 1: il bordo sinistro (era sbagliato: B1), la larghezza e' la tua D1' a (784 colonne, punti 93..485, centrata sullo schermo normale); la riga di avvio stampa la larghezza e il passo
 concessi dalla scheda; l'immagine Pico NON si avvia (la tua P a: resta kernel8-r0575-shipped, la si prova a R0580); la regola L e' un rischio reale, detto qui sotto.
 Cosa e' cambiato dalla revisione 2: solo la sostituzione delle tue due risposte (docs/gate2/revision3_record.txt).

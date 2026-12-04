@@ -84,11 +84,12 @@ changes: the shipped USB image and the RP2040 image both (the RP2040 image is bu
 - V-1 the grant at the new width (R-PA-FW fires): a short or refused grant falls back (to 672 x 512 after A5's ladder);
   read in the first boot.
 - V-2 rule L on Spooky Town: the added core-0 work is 0.82-0.93 % of a field's budget (W-a, his D1' a: 165-187 us a field,
-  from the board's measured draw and clean rates; spec revision 3 section 2); the accumulating windows t = 10 and t = 120
+  from the board's measured draw and clean rates; spec revision 4 section 2); the accumulating windows t = 10 and t = 120
   are where it adds up, and R0563's 1.5 % failed both. A REAL POSSIBILITY of failure; read at the sitting as a hard row; a
   failure returns to him with the remedies by yield. *(2026-12-04, round 2 MA-1, m-1, m-8: a failure at t = 120 cannot be attributed from one capture; one base reading precedes any remedy (spec VA-9.4); the remedies' yields are 157-166 / 71-74 / 5-14 / 21 us; if the t = 120 point is like the earlier readings, rule L fails. Fixed, not worked around.)* *(2026-12-04, M1 and m-1: this said "+36.7 % copy, +7.7 % draw" against
   "a 2.5-3.1 ms margin": wrong figures (the copy is +36.1 %) in the wrong units (a per-field cost against a single-field
   spike). Fixed, not worked around.)*
+  *(2026-12-04, Gate 3: this item cited "spec revision 3 section 2" where revision 4 is meant (docs/gate2/question_check_ratifica.txt C8). Fixed, not worked around.)*
 - V-3 (only if D2 = b) four buffers under a fixed 2,560-row cap (U3): a probe boot before the design; then an ADR-0084
   decision or the option dropped.
 - V-4 the tail at a flip or under LACE written to the wrong buffer or row: host tests with a forced cut and a woven field.

@@ -29,6 +29,7 @@ COSA RATIFICHI
       Per te: nessuna azione; sono promemoria scritti perche' non si perdano.
       [docs/gate1/adr_0058_a5.txt:235-256 (A5.6)]
    5. La correzione del testo del 2 novembre sul punto in cui il manuale spegne il segnale (D6.5 / A3.D7): la posizione e' nel manuale (node004C), letto nel suo sistema di riferimento; prima c'era scritto "non e' nel manuale".
+      *(2026-12-04, Gate 3: "il testo del 2 novembre" e' impreciso: la frase "in no primary source" e' di D6.5, ratificato il 2026-09-12; A3.D7 (2026-11-02) la ripeteva; la forma posta, domanda_ratifica.md punto 5, dice gia' "a settembre e il 2 novembre" (question_check_ratifica.txt C21). Fixed, not worked around.)*
       Per te: nessuna; e' un errore di documentazione che si corregge.
       [docs/gate1/adr_0058_a5.txt:154-161 (A5.D7)]
    6. La seduta: UN solo avvio dell'immagine di serie USB (circa quindici minuti), nessun avvio del Pico. Solo se la regola L fallisce a 120 secondi si propone UN secondo avvio (l'immagine di oggi, per la lettura di base),

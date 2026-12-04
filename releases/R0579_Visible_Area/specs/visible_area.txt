@@ -4,7 +4,10 @@ R0579 "Visible Area" - SPECIFICATION, revision 4 (Gate 2 round 2 applied; his D1
 Model in force: Sonnet 5.5 (claude-sonnet-5-5), the revision-4 session (Gate 2 round 2 applied; revision 3 was the substitution session; revision 2 was Gate 2's, on Opus 5.5; revision 1 Gate 1's, on Sonnet 5.5). Date 2026-12-04.
 Branch r0579-gate0, head b088b482 at the start of revision 4 (ee5597db at revision 3). No fallback observed.
 Status: REVISION 4, GATE 2 ROUND 2 APPLIED (PASS WITH CHANGES: MA-1, m-1..m-8; docs/gate2/round2_review.txt, revision4_record.txt). For his ratification. Gate 3 does not start before his ratification of
-ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt, revision 3), Manifest 6.3.
+ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt, revision 4), Manifest 6.3.
+RATIFIED 2026-12-04 by Francesco, "a: ratifico (Recommended)" (docs/gate2/risposte.md): this revision 4, A5 revision 4 and the eight points of docs/gate1/open_questions.txt.
+*(2026-12-04, Gate 3: lines 6-7 cited A5's "revision 3" where revision 4 is meant (the ratification question check, docs/gate2/question_check_ratifica.txt C8); and 7.4 (a) gave the right
+strip as "lores 457..469" where 454..469 is meant (the tail is periods 908..937, lores 454..469 in this text's counting; 457 was A3's edge; O1 there). Fixed, not worked around.)*
 What changed from revision 1, finding by finding: docs/gate2/revision2_record.txt; from revision 2 to 3 (the substitution of his D1' and P answers, nothing else):
 docs/gate2/revision3_record.txt; from revision 3 to 4 (Gate 2 round 2): docs/gate2/revision4_record.txt. In one line (revision 2's): the left edge is no longer 108 (B1: node004C read in its own
 frame gives the unblanked band lores 93..469 relative to the picture), so the WIDE rectangle was a PARAMETER set by his D1' answer, now W-a (table 0.2); the tail is
@@ -480,7 +483,7 @@ session may read them to measure the bands and records only NUMBERS and the file
   sota_left_frame_whole: yes|no; right_strip_wrong: yes|no; tearing_seen: yes|no; picture_sound_usual: yes|no; stutter_or_flashing_seen: yes|no; firmware_same: yes|no;
   note: <free text>.
 
-7.4 Expected, not a defect, told in the run sheet BEFORE he looks: (a) State of the Art's right strip (lores 457..469) shows the border colour only, never the right stroke of
+7.4 Expected, not a defect, told in the run sheet BEFORE he looks: (a) State of the Art's right strip (lores 454..469) shows the border colour only, never the right stroke of
 the letters: R0580's; (b) a colour change made by the Copper in the first clocks of a line shows at the right end of the PREVIOUS row (one row out of step): the beam continues
 past the counter's wrap (node004C), and the tail presents it; Gate 3's counts (VA-9.2) say how many rows of each title show it; (c) for W-a: nothing of Capricorn
 One is cut on the left; the Workbench's left band is wider than its right because the manual's band is not centred on the standard screen; the last 16 lores at the right
