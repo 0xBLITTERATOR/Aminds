@@ -16,9 +16,10 @@ import sys, os, subprocess, shutil, re
 ROOT, B, S, HERE, GR = sys.argv[1:6]
 M = 'src/machine/am_denise.c'; R = 'reference/src/machine/am_chipset.c'; H = 'include/aminds/am_denise.h'
 CC = ['gcc', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror']
-def sub1(s, a, b):
+def sub1(s, a, b, want=1):
+    # want: how many times the text must occur (1 everywhere but RM35, whose header holds the member in BOTH layouts, TA-20)
     n = s.count(a)
-    if n != 1: raise SystemExit('  [FAIL] a mutant text does not apply exactly once (%d): %r' % (n, a[:90]))
+    if n != want: raise SystemExit('  [FAIL] a mutant text does not apply exactly %d time(s) (%d): %r' % (want, n, a[:90]))
     return s.replace(a, b)
 ROT = '        den->den_vprev = den->den_vlast;\n    }\n'
 VSEL = '        vert = (p < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;\n'
@@ -59,7 +60,9 @@ T = [
  ('RM21', M, [('        den_collide(den, code, present, in_window);\n', '        den_collide(den, code, present, 1);\n')], 'win', 'W9'),
  ('RM22', M, [(RST, '    den->den_hdiw = 1u; den->den_vlast = 1u; den->den_vprev = 1u; den->den_pgate = 1u;\n')], 'win', 'W9'),
  ('RM23', M, [(ROT, '        den->den_vprev = den->den_vlast; memset(den->den_sr, 0, sizeof den->den_sr);\n    }\n')], 'win', 'W10'),
- ('RM24', M, [('        den->den_done_units = den->den_units;\n', '        den->den_done_units = (uint16_t)(den->den_units + 4u);\n')], 'win', 'W11'),
+ # [TA-19, 2026-12-05: the first text lengthened den_done_units, which no reader of T-WIN's path reads (rows come from the replay ring's
+ #  row->units); it SURVIVED. The row the test reads is lengthened instead, in the layout T-WIN builds (no AM_CORES)]
+ ('RM24', M, [('        am_den_row_t *row = &den->ring[den->ring_w % AM_DEN_RING];\n        row->units = den->den_units;', '        am_den_row_t *row = &den->ring[den->ring_w % AM_DEN_RING];\n        row->units = (uint16_t)(den->den_units + 4u);')], 'win', 'W11'),
  ('RM25', M, [(E1, E1.replace('{ hdiw = 1u; pgate = 1u; }', '{ }')), (E2, E2.replace('{ hdiw = 1u; pgate = 1u; }', '{ }'))], 'quiet', None),
  ('RM26', M, [('        hdiw = 0u;\n        cur = hstop;\n', '        cur = hstop;\n')], 'quiet', None),
  ('RM27', M, [(QEND, QEND + '    any_in = (vertical_open && lo < hstop && hi > hstart) ? 1u : 0u;\n')], 'quiet', None),
@@ -70,7 +73,10 @@ T = [
  ('RM32', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(p < 15u)'))], 'text', None),
  ('RM33', M, [(LATCH, '\n    /*')], 'text', None),
  ('RM34', M, [(ROT, '    }\n'), (LOOPEND, LOOPEND + '    if (hpos == 0u) { den->den_vprev = den->den_vlast; }\n')], 'text', None),
- ('RM35', H, [('    am_den_dl_t den_dl;          /* R0551', '    uint8_t  r0580_rm35;\n    am_den_dl_t den_dl;          /* R0551')], 'layout', None),
+ # [TA-20, 2026-12-05: am_denise.h holds den_dl in BOTH layouts (plain and AM_CORES) with the same text; the first run stopped on "applies 2 times".
+ #  T-LAYOUT builds both, so the field is inserted in both. TA-21: ONE byte was absorbed by the alignment padding before den_dl (the second run:
+ #  every checked offset unchanged, SURVIVED); the spec's mutant "shifts offsets", so the inserted field is 64 bytes, more than any padding]
+ ('RM35', H, [('    am_den_dl_t den_dl;          /* R0551', '    uint8_t  r0580_rm35[64];\n    am_den_dl_t den_dl;          /* R0551', 2)], 'layout', None),
  ('RM39', M, [(CNT, CNT.replace('(q >= 2u)', '(q >= 1u)'))], 'win', 'W2'),
  ('RM40', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(c < AM_DEN_PICTURE_END_P)'))], 'win', 'W7'),
  ('RM41', R, [('    chipset->den_hdiw = 0u;\n    chipset->den_vlast = 0u;\n', '    chipset->den_vlast = 0u;\n')], 'diff', None),
@@ -88,13 +94,18 @@ def prep(d, f, subs):
     for top in ('src', 'include', 'reference', 'tests'):
         os.makedirs(os.path.join(d, top), exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'src', 'machine'), os.path.join(d, 'src', 'machine'))
+    # [TA-18, 2026-12-05, Gate 3: the first run's M0 text FAILED because T-TEXT (10) runs check_display_window_spelling.sh on the copy, and that check
+    #  reads src/hal/rpi4 and R0564's pinned header, which the copy did not hold; both are now copied, unmutated]
+    shutil.copytree(os.path.join(ROOT, 'src', 'hal'), os.path.join(d, 'src', 'hal'))
+    os.makedirs(os.path.join(d, 'releases', 'R0564_Disk_Menu', 'tests', 'host', 'ref'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'releases', 'R0564_Disk_Menu', 'tests', 'host', 'ref', 'am_fb_rpi4_base.h'), os.path.join(d, 'releases', 'R0564_Disk_Menu', 'tests', 'host', 'ref'))
     shutil.copytree(os.path.join(ROOT, 'include'), os.path.join(d, 'include'), dirs_exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'reference', 'src'), os.path.join(d, 'reference', 'src'))
     shutil.copytree(os.path.join(ROOT, 'reference', 'include'), os.path.join(d, 'reference', 'include'))
     shutil.copy(os.path.join(ROOT, 'tests', 'check_display_window_spelling.sh'), os.path.join(d, 'tests'))
     if f:
         p = os.path.join(d, f); s = open(p).read()
-        for a, b in subs: s = sub1(s, a, b)
+        for sb in subs: s = sub1(s, *sb)
         open(p, 'w').write(s)
 def sh(cmd, log):
     with open(log, 'w') as fo:
@@ -119,12 +130,21 @@ def run_test(d, kind, log):
             rc |= sh([d + '/lay'], log + ('.cores' if extra else ''))
         if rc: open(log, 'a').write(open(log + '.cores').read() if os.path.exists(log + '.cores') else '')
         return rc
-def killed(rc, kind, tag, log):
+# G3-F8 (2026-12-05, returned to him): four mutants are killed by T-WIN through a case OTHER than the one spec section 7 names, and the named case
+# cannot see them by construction: RM16 and RM19 (W7) because the gate (revision 3, C-DN16) clears at p = B, so the periods they move are out of
+# window in W7's program whatever the vertical half says; RM21 (W9) because outside the window the playfield code is 0, so W9's sprite-PLAYFIELD
+# overlap cannot collide either way (the sprite-sprite cases of W1 and W13 (1) see it); RM22 (W9) because the test asserts "CLXDAT after reset"
+# in W6, where spec W6 also writes it. Each is printed with the case that killed it, as "KILLED BY <case>, NOT THE NAMED <tag> (G3-F8)".
+OTHER = {'RM16': ('W1',), 'RM19': ('W1', 'W13'), 'RM21': ('W1', 'W6', 'W13'), 'RM22': ('W6', 'W13')}
+def killed(rc, kind, tag, log, mid=None):
     if rc is None: return False, 'did not compile (an uncompilable mutant is not a kill)'
     out = open(log).read()
     if rc == 0: return False, 'the test passed'
     if kind == 'win':
         hit = re.search(r'\[FAIL\] \*\*\* %s[ :(]' % re.escape(tag), out)
+        if hit is None and mid in OTHER:
+            by = [t for t in OTHER[mid] if re.search(r'\[FAIL\] \*\*\* %s[ :(]' % re.escape(t), out)]
+            if by: return True, 'exit %d, KILLED BY %s, NOT THE NAMED %s (G3-F8)' % (rc, '+'.join(by), tag)
         return hit is not None, 'exit %d, %s' % (rc, 'the named assertion failed' if hit else 'but not the named assertion (%s)' % tag)
     return '[FAIL]' in out, 'exit %d' % rc
 fails = 0
@@ -143,7 +163,7 @@ for mid, f, subs, kind, tag in T:
         print('  [FAIL] %s: %s' % (mid, e)); fails += 1; continue
     log = os.path.join(S, mid + '.log')
     rc = run_test(d, kind, log)
-    k, why = killed(rc, kind, tag, log)
+    k, why = killed(rc, kind, tag, log, mid)
     print('  [%s] %s (%s%s): %s (%s)' % ('PASS' if k else 'FAIL', mid, kind, (' ' + tag) if tag else '', 'KILLED' if k else 'SURVIVED', why))
     if not k: fails += 1
     else: shutil.rmtree(d)
