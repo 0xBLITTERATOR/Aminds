@@ -3,13 +3,13 @@ anche le istruzioni evolute di arm64 e/o  l'acceleratore grafico."; specs/right_
 sitting S2). MODEL IN FORCE: Opus 5.5 (claude-opus-5-5; gate-new-mechanism-implementation, the escalated Gate 3 that Gate 0 and Gate 2 called for). No fallback
 observed. Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0; main c844a862 merged in at 0191a471 (merge, not rebase); main did not move
 during the round. 2026-12-05.
-The method, the design choice, the mutant mapping, the deviations and the test-authoring findings (TA-R2-1..TA-R2-21) are in gate3_round2_notes.txt; this file
+The method, the design choice, the mutant mapping, the deviations and the test-authoring findings (TA-R2-1..TA-R2-22) are in gate3_round2_notes.txt; this file
 is the results. Round 1's record (gate3_record.txt) stands for everything round 2 did not change.
 Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
 
 GATE 3 ROUND 2'S STATE: THE HOST WORK IS DONE. Behaviour unchanged (every exact comparison equal to round 1), the host cost below the R0579 base, the S2 images
 built and checked, the run sheet written before any capture. The clean-clone verify's first attempt stopped on R0524's observation check (F-R2-9): the span was
-reshaped into two scalar words, the images rebuilt from f24e736a and re-checked, the verify re-run (section 7). Nine findings returned for his eye (section 8),
+reshaped into two scalar words, the images rebuilt from f24e736a and re-checked; the second attempt EXIT 0 (section 7). Nine findings returned for his eye (section 8),
 none decided here; F-R2-8 (core 0's loop reshaped by the LTO link) is the one the sitting's row 6S must be read against.
 
 ======================================================================
@@ -141,9 +141,17 @@ equal by construction and by the re-runs of 4c.
   nothing else of mine ran while it held the lock.
   attempt 1  6717260f  15:03-15:29  EXIT 2  stopped at "Running R0524 component-observation check": "[FAIL] (7) R2: receivers outside [den rec row e out]:
                                           ws" - the ONLY [FAIL] line in the log (47,377 lines, 32,070 [PASS]); F-R2-9. My background wait on its end did not
-                                          fire (the coordinator reported the exit). Log: /home/francesco/aminds-build/r0580-g3r2-verify.attempt1-ws.log (sha256
+                                          fire (TA-R2-22; the coordinator reported the exit). Log: /home/francesco/aminds-build/r0580-g3r2-verify.attempt1-ws.log (sha256
                                           31f22d2c75fec74f26265fc230aa01c1fefa74a0dbe5b9d956988c4522242ff8), .times, .cfg.log.
-  attempt 2  (the commit carrying this text)  NOT YET RUN when this text was committed; its result follows in the next commit.
+  attempt 2  92f13d77  17:02-18:59  EXIT 0  "[100%] Built target verify": 55,544 lines, 37,241 [PASS]. EVERY line holding the string "[FAIL]" (202) was read:
+                                          98 [KILLED] mutant lines, 41 [PASS] lines naming a planted failure, 62 reader-mutant lines (Q1..Q35b), each
+                                          "KILLED - [FAIL] ...", and 1 [info] line describing a planted scan break; NO line begins with [FAIL]. One
+                                          [FINDING G3-F1] (T-DIFF ntsc), as designed and as round 1. R0524's check: (7) PASS. R0580's lines: T-STEP-EQ
+                                          and T-REPLAY-EQ (quick) PASS at B 15/30/36; T-DIFF, T-TEXT, T-COUPLE PASS; the readers: 165 cases, 63 mutants,
+                                          every one killed. The known load-sensitive steps passed in the run, so none was re-run alone: R0536 T10/T11
+                                          (68 checks, 0 failed; T10 PASS, T11 PASS), R0541 T-WAKE-LAT (0 failures), R0542 test_bf_e2e (14 checks, 0 failures).
+  The log (outside the repository): /home/francesco/aminds-build/r0580-g3r2-verify.log (sha256 bfec49f24b83cedd73cbfffa82e8d5485ec6fbf31c937090620323e6b7e5bf29),
+  .times, .cfg.log. The commit after 92f13d77 changes text under docs/ only (this paragraph and TA-R2-22).
 
 ======================================================================
 8. FINDINGS FOR FRANCESCO (the notes' section 6 in full; none decided here)

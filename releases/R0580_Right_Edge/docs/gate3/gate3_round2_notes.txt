@@ -175,6 +175,9 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
          was missed in the dev run. Reshaped (F-R2-9). Before the second attempt the seven checks under tests/ that read am_denise.c were run on the
          reshape (check_audio_lazy_structure, check_cores_board_structure, check_bus_discipline, check_denise_process_structure,
          check_cores_structure, check_component_observation, check_smp_barrier): exit 0 each, no [FAIL]; the release-level ones are the verify's.
+ TA-R2-22 MY WAIT ON THE VERIFY'S FIRST ATTEMPT DID NOT FIRE (the coordinator reported its exit): "timeout N tail -f <times> | grep -m1 'verify exit'"
+         - grep matched at 15:29 and exited, but tail -f exits only on its NEXT write (SIGPIPE), so the pipeline lived to its timeout. The second
+         attempt is waited on by a loop that re-reads the file (until grep -q ...; do sleep 30; done). TA-R2-19's remedy had the same flaw.
  TA-R2-21 THE SPEC'S CHANGED LINES: revision 5.3's header says "Every changed line, old -> new: docs/gate3/gate3_round2_record.txt", and the
          record's first commit (6717260f) had no such list. Added after F-R2-9 as runs/r2_spec_changed_lines.txt (git diff -U0 0191a471 f24e736a),
          pointed to by the record's section 9.
