@@ -3802,6 +3802,9 @@ add_test(NAME right_edge_layout_ref COMMAND test_right_edge_layout_ref)
 add_test(NAME right_edge_diff COMMAND bash ${R0580_TESTS}/run_right_edge_diff.sh $<TARGET_FILE:test_right_edge> $<TARGET_FILE:test_right_edge_ref>)
 add_test(NAME right_edge_text COMMAND bash ${R0580_TESTS}/check_right_edge_text.sh)
 add_test(NAME right_edge_refguard COMMAND bash ${R0580_TESTS}/check_reference_correction_r0580.sh)
+# T-COUPLE (spec 7.7, 1.5 (c); written at Gate 3 after the merge of main holding R0579): R0579's blanking start against the picture's end, and RM38
+add_test(NAME right_edge_couple COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh)
+add_test(NAME right_edge_couple_selftest COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh --selftest)
 # R0567 (ADR-0089, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; releases/R0567_USB_Board_Probe/specs/usb_probe.md 11, 12):
 # the USB board probe's host tests - T-ENC (the units' own encoders), T-SEQ (the sequence against the scripted, non-coherent fake controller, its
 # golden transcripts pinned), T-MBOX (the real am_fb_rpi4_probe_property through R0550's harness), T-MMU (the probe image's tables), T-READ (the
@@ -5423,6 +5426,9 @@ add_custom_target(verify
     COMMAND bash ${R0580_TESTS}/run_right_edge_diff.sh $<TARGET_FILE:test_right_edge> $<TARGET_FILE:test_right_edge_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-TEXT and T-SPELL - the rule's text in both trees, the constant spelled once per tree, no loop in the quiet run, RE-9.1 RE-3.4..."
     COMMAND bash ${R0580_TESTS}/check_right_edge_text.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-COUPLE - R0579's blanking start against the picture's end, (938 - 908) / 2 = 15 in both trees, and RM38 one apart, spec 7.7..."
+    COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh
+    COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
