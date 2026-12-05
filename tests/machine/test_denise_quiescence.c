@@ -330,7 +330,10 @@ static void stage(am_machine_t *m, uint16_t bplcon0)
 
     (void)compose(m);
     park_the_copper(m);
-    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+     * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+     * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     chip_write(m, AM_CHIPSET_CUSTOM_BPLCON0, bplcon0);
     for (i = 0u; i < 32u; i++) {
@@ -457,6 +460,14 @@ static int spr_quiet(const am_chipset_t *c)
  * denise_state_* goldens are NOT regenerated: they came from the
  * PER-CLOCK engine, and a value that reproduces after a sync is the
  * value the per-clock engine held at that instant.
+ *
+ * [R0580 (RULE CHANGED; specs/right_edge.txt RE-5.2, RE-10.2; ADR-0037 A3, RATIFIED by Francesco 2026-12-04, "a: ratifico
+ * (Recommended)"): THREE of the twenty-four ARE regenerated - denise_state_idle100, _clxidle and _window - with --generate from the
+ * R0580 build. Every differing record is a per-clock record whose ONLY differing field is clxdat, $1 -> $0 (31,200, 323 and 353
+ * records): the reset window DIWSTRT = DIWSTOP = 0 was open under the interval rule and its continuous PF1-PF2 bit stood from reset's
+ * own twenty colour clocks until a read; under A3 HSTART 0 never matches Denise's counter, the reset window is closed and the bit never
+ * sets. No per-line record (colour, code, sprites) changed in any golden; the other twenty-one are byte-identical (measured,
+ * gate3_implementation_notes.txt). The window scenario's script is kept as frozen.]
  */
 static const am_chipset_t *synced(am_machine_t *m)
 {
@@ -1130,6 +1141,8 @@ static int script_window(am_machine_t *m, uint32_t k)
         return 1;
     }
     if (m->timing.vpos == 101u && m->timing.hpos == 140u) {
+        /* R0580 (RE-10.2): the golden script's input is KEPT ($0000, as frozen); under ADR-0037 A3 HSTART 0 never matches, so this
+         * write no longer reopens the window, and the regenerated denise_state_window golden records that (RULE CHANGED). */
         chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
         chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
         return 1;
@@ -1997,14 +2010,22 @@ static void test_group5_clxdat(void)
 
     CHECK(compose(&g_m) && am_machine_reset(&g_m) == AM_OK,
           "an unprogrammed machine composes and is reset");
-    CHECK(synced(&g_m)->clxdat == CLX_PF1_PF2 && g_m.chipset.clxcon == 0x0000u,
-          "*** CLXDAT READS $0001 IMMEDIATELY AFTER RESET, on a machine whose Denise "
-          "is fully quiescent. Reset leaves DIWSTRT = DIWSTOP = 0, which is an OPEN "
-          "window, and CLXCON = 0 disables every plane - so PF1-PF2 is \"continuous\" "
-          "(node0025) during reset's own twenty colour clocks. The gate does not "
-          "change it, because the closed form inside den_collide computes the SAME "
-          "bit the six-plane loop computed");
+    /* [AMENDED IN PLACE BY R0580 (specs/right_edge.txt RE-5.2, RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04). RULE CHANGED: the first
+     * assertion said $0001 (the reset window open under the interval rule); under A3 the reset window is closed (HSTART 0 never matches
+     * Denise's counter) and CLXDAT reads $0000. FIXTURE: the read-and-clear and re-set checks below need an OPEN window, which the reset
+     * window no longer is, so the window is opened wide (HSTART = AM_DEN_PICTURE_END_P, HSTOP 511) and the beam driven past the next
+     * line's HSTART match (line 1, clock 10) first; the assertions themselves are unchanged.] */
+    CHECK(synced(&g_m)->clxdat == 0x0000u && g_m.chipset.clxcon == 0x0000u,
+          "*** CLXDAT READS $0000 IMMEDIATELY AFTER RESET, on a machine whose Denise "
+          "is fully quiescent: reset leaves DIWSTRT = DIWSTOP = 0, and HSTART 0 never "
+          "matches Denise's counter (2..455; R0580, ADR-0037 A3), so the reset window "
+          "is CLOSED and PF1-PF2's continuous bit never sets (was $0001 under the "
+          "interval rule, RE-5.2)");
     park_the_copper(&g_m);
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
+    CHECK(drive_to(&g_m, 1u, 10u) && synced(&g_m)->clxdat == CLX_PF1_PF2,
+          "with the window opened wide (R0580 fixture) and the beam past its match, PF1-PF2 is continuous (node0025)");
     CHECK(chip_clx(&g_m) == CLX_PF1_PF2 && synced(&g_m)->clxdat == 0x0000u,
           "a CPU read reports the bit and CLEARS the register (C-CX2's read-and-clear)");
     CHECK(elapse1(&g_m) && synced(&g_m)->clxdat == CLX_PF1_PF2,
@@ -2028,8 +2049,9 @@ static void test_group5_clxdat(void)
      * clock is inside; the vertical half stays open to line 256 by the
      * V8 = /V7 rule, and 4,096 clocks are eighteen lines.
      */
-    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
-    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000 / DIWSTOP $00FF here; the
+     * window is now opened wide above (HSTART = AM_DEN_PICTURE_END_P, HSTOP 511, matched on line 1) and stays open: on every line the
+     * gate's clear and the HSTART match fall on the same position, the clear first, and HSTOP 511 never matches. */
 
     /* the closed form's own operands, walked over the whole CLXCON
      * space that can matter to it - the test computes the expected bit

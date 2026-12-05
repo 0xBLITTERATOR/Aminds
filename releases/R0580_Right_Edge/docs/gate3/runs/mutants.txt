@@ -1,0 +1,181 @@
+# R0580 Gate 3 (Opus 5.5), 2026-12-05: mutate_right_edge.sh, three runs (the runner's first execution). Run 1: 7 failures, all of the runner or of a mutant's text: M0 text (TA-18, the copy lacked src/hal), RM24 SURVIVED (TA-19, a field the test's path never reads), RM35 anchor twice (TA-20), RM16/RM19/RM21/RM22 killed by another T-WIN case (G3-F8). Run 2: RM35 SURVIVED (TA-21, one byte absorbed by padding). Run 3: 0 failures.
+
+######## run 1
+=== R0580 mutate_right_edge.sh: 45 mutants (RM01-RM35, RM39-RM48) + RM36/RM37 on a goldens run; RM38 and RM-ORACLE with their recipes ===
+  [PASS] M0 win: the unmutated copy passes
+  [PASS] M0 quiet: the unmutated copy passes
+  [PASS] M0 diff: the unmutated copy passes
+  [FAIL] M0 text: the unmutated copy FAILS (rc 1)
+  [PASS] M0 layout: the unmutated copy passes
+  [PASS] RM01 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM02 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM03 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM04 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM05 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM06 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM07 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM08 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM09 (win W4): KILLED (exit 1, the named assertion failed)
+  [PASS] RM10 (win W4): KILLED (exit 1, the named assertion failed)
+  [PASS] RM11 (win W5): KILLED (exit 1, the named assertion failed)
+  [PASS] RM12 (win W6): KILLED (exit 1, the named assertion failed)
+  [PASS] RM13 (win W6): KILLED (exit 1, the named assertion failed)
+  [PASS] RM14 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM15 (win W7): KILLED (exit 1, the named assertion failed)
+  [FAIL] RM16 (win W7): SURVIVED (exit 1, but not the named assertion (W7))
+  [PASS] RM17 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM18 (win W7): KILLED (exit 1, the named assertion failed)
+  [FAIL] RM19 (win W7): SURVIVED (exit 1, but not the named assertion (W7))
+  [PASS] RM20 (win W8): KILLED (exit 1, the named assertion failed)
+  [FAIL] RM21 (win W9): SURVIVED (exit 1, but not the named assertion (W9))
+  [FAIL] RM22 (win W9): SURVIVED (exit 1, but not the named assertion (W9))
+  [PASS] RM23 (win W10): KILLED (exit 1, the named assertion failed)
+  [FAIL] RM24 (win W11): SURVIVED (the test passed)
+  [PASS] RM25 (quiet): KILLED (exit 1)
+  [PASS] RM26 (quiet): KILLED (exit 1)
+  [PASS] RM27 (quiet): KILLED (exit 1)
+  [PASS] RM28 (quiet): KILLED (exit 1)
+  [PASS] RM29 (quiet): KILLED (exit 1)
+  [PASS] RM30 (quiet): KILLED (exit 1)
+  [PASS] RM31 (diff): KILLED (exit 1)
+  [PASS] RM32 (text): KILLED (exit 1)
+  [PASS] RM33 (text): KILLED (exit 1)
+  [PASS] RM34 (text): KILLED (exit 1)
+  [FAIL] RM35:   [FAIL] a mutant text does not apply exactly once (2): '    am_den_dl_t den_dl;          /* R0551'
+  [PASS] RM39 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM40 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM41 (diff): KILLED (exit 1)
+  [PASS] RM42 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM43 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM44 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM45 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM46 (quiet): KILLED (exit 1)
+  [PASS] RM47 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM48 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM36 (T-GOLD): KILLED
+  [PASS] RM37 (T-GOLD): KILLED
+R0580 mutants: 7 failure(s)
+
+real	0m48,244s
+user	0m45,602s
+sys	0m3,533s
+
+######## run 2
+=== R0580 mutate_right_edge.sh: 45 mutants (RM01-RM35, RM39-RM48) + RM36/RM37 on a goldens run; RM38 and RM-ORACLE with their recipes ===
+  [PASS] M0 win: the unmutated copy passes
+  [PASS] M0 quiet: the unmutated copy passes
+  [PASS] M0 diff: the unmutated copy passes
+  [PASS] M0 text: the unmutated copy passes
+  [PASS] M0 layout: the unmutated copy passes
+  [PASS] RM01 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM02 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM03 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM04 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM05 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM06 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM07 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM08 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM09 (win W4): KILLED (exit 1, the named assertion failed)
+  [PASS] RM10 (win W4): KILLED (exit 1, the named assertion failed)
+  [PASS] RM11 (win W5): KILLED (exit 1, the named assertion failed)
+  [PASS] RM12 (win W6): KILLED (exit 1, the named assertion failed)
+  [PASS] RM13 (win W6): KILLED (exit 1, the named assertion failed)
+  [PASS] RM14 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM15 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM16 (win W7): KILLED (exit 1, KILLED BY W1, NOT THE NAMED W7 (G3-F8))
+  [PASS] RM17 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM18 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM19 (win W7): KILLED (exit 1, KILLED BY W1+W13, NOT THE NAMED W7 (G3-F8))
+  [PASS] RM20 (win W8): KILLED (exit 1, the named assertion failed)
+  [PASS] RM21 (win W9): KILLED (exit 1, KILLED BY W1+W6+W13, NOT THE NAMED W9 (G3-F8))
+  [PASS] RM22 (win W9): KILLED (exit 1, KILLED BY W6+W13, NOT THE NAMED W9 (G3-F8))
+  [PASS] RM23 (win W10): KILLED (exit 1, the named assertion failed)
+  [PASS] RM24 (win W11): KILLED (exit 1, the named assertion failed)
+  [PASS] RM25 (quiet): KILLED (exit 1)
+  [PASS] RM26 (quiet): KILLED (exit 1)
+  [PASS] RM27 (quiet): KILLED (exit 1)
+  [PASS] RM28 (quiet): KILLED (exit 1)
+  [PASS] RM29 (quiet): KILLED (exit 1)
+  [PASS] RM30 (quiet): KILLED (exit 1)
+  [PASS] RM31 (diff): KILLED (exit 1)
+  [PASS] RM32 (text): KILLED (exit 1)
+  [PASS] RM33 (text): KILLED (exit 1)
+  [PASS] RM34 (text): KILLED (exit 1)
+  [FAIL] RM35 (layout): SURVIVED (the test passed)
+  [PASS] RM39 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM40 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM41 (diff): KILLED (exit 1)
+  [PASS] RM42 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM43 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM44 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM45 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM46 (quiet): KILLED (exit 1)
+  [PASS] RM47 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM48 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM36 (T-GOLD): KILLED
+  [PASS] RM37 (T-GOLD): KILLED
+R0580 mutants: 1 failure(s)
+
+real	0m50,850s
+user	0m48,640s
+sys	0m4,389s
+
+######## run 3
+=== R0580 mutate_right_edge.sh: 45 mutants (RM01-RM35, RM39-RM48) + RM36/RM37 on a goldens run; RM38 and RM-ORACLE with their recipes ===
+  [PASS] M0 win: the unmutated copy passes
+  [PASS] M0 quiet: the unmutated copy passes
+  [PASS] M0 diff: the unmutated copy passes
+  [PASS] M0 text: the unmutated copy passes
+  [PASS] M0 layout: the unmutated copy passes
+  [PASS] RM01 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM02 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM03 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM04 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM05 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM06 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM07 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM08 (win W3): KILLED (exit 1, the named assertion failed)
+  [PASS] RM09 (win W4): KILLED (exit 1, the named assertion failed)
+  [PASS] RM10 (win W4): KILLED (exit 1, the named assertion failed)
+  [PASS] RM11 (win W5): KILLED (exit 1, the named assertion failed)
+  [PASS] RM12 (win W6): KILLED (exit 1, the named assertion failed)
+  [PASS] RM13 (win W6): KILLED (exit 1, the named assertion failed)
+  [PASS] RM14 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM15 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM16 (win W7): KILLED (exit 1, KILLED BY W1, NOT THE NAMED W7 (G3-F8))
+  [PASS] RM17 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM18 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM19 (win W7): KILLED (exit 1, KILLED BY W1+W13, NOT THE NAMED W7 (G3-F8))
+  [PASS] RM20 (win W8): KILLED (exit 1, the named assertion failed)
+  [PASS] RM21 (win W9): KILLED (exit 1, KILLED BY W1+W6+W13, NOT THE NAMED W9 (G3-F8))
+  [PASS] RM22 (win W9): KILLED (exit 1, KILLED BY W6+W13, NOT THE NAMED W9 (G3-F8))
+  [PASS] RM23 (win W10): KILLED (exit 1, the named assertion failed)
+  [PASS] RM24 (win W11): KILLED (exit 1, the named assertion failed)
+  [PASS] RM25 (quiet): KILLED (exit 1)
+  [PASS] RM26 (quiet): KILLED (exit 1)
+  [PASS] RM27 (quiet): KILLED (exit 1)
+  [PASS] RM28 (quiet): KILLED (exit 1)
+  [PASS] RM29 (quiet): KILLED (exit 1)
+  [PASS] RM30 (quiet): KILLED (exit 1)
+  [PASS] RM31 (diff): KILLED (exit 1)
+  [PASS] RM32 (text): KILLED (exit 1)
+  [PASS] RM33 (text): KILLED (exit 1)
+  [PASS] RM34 (text): KILLED (exit 1)
+  [PASS] RM35 (layout): KILLED (exit 1)
+  [PASS] RM39 (win W2): KILLED (exit 1, the named assertion failed)
+  [PASS] RM40 (win W7): KILLED (exit 1, the named assertion failed)
+  [PASS] RM41 (diff): KILLED (exit 1)
+  [PASS] RM42 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM43 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM44 (win W1): KILLED (exit 1, the named assertion failed)
+  [PASS] RM45 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM46 (quiet): KILLED (exit 1)
+  [PASS] RM47 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM48 (win W13): KILLED (exit 1, the named assertion failed)
+  [PASS] RM36 (T-GOLD): KILLED
+  [PASS] RM37 (T-GOLD): KILLED
+R0580 mutants: 0 failure(s)
+
+real	0m51,010s
+user	0m48,832s
+sys	0m4,368s

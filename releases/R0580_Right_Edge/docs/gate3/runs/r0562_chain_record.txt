@@ -1,0 +1,97 @@
+=== R0562 A T-CHAIN: run B, 12 fields, a line attached: the whole-machine hash at every line against the unchanged machine's golden ===
+  [PASS] boot run B, sinks, presentation log and a line
+  [PASS] 12 fields run, line and sinks detached
+  [PASS] 3744 barriers, chain ca79f08a3aee3e0a, F-line digest 630a3222769c73d6
+  [PASS] recorded to /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden
+T-CHAIN: 4 checks, 0 failures
+=== R0562 A T-DIFF: run_b_diff, 12 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 151357 steps, 11 F lines, digest 630a3222769c73d6
+  [PASS] arm 1 (line attached): 151357 steps, 11 F lines, digest 630a3222769c73d6, 3744 barriers, chain ca79f08a3aee3e0a
+  [PASS] the same number of steps (151357) and of F lines (11)
+  [PASS] R0542's F-line digest equal (630a3222769c73d6)
+  [PASS] the row chain (e010e31a398619ac), the line count (3744) and the sample count (13279) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (6157f370729df4e7, 42603cb9e1a8c8e1)
+  [PASS] the line arm hashed the whole machine at 3744 barriers (chain ca79f08a3aee3e0a)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures
+=== R0562 A T-DIFF: state_of_the_art, 400 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 6641067 steps, 400 F lines, digest 79ea0394a6fb9c58
+  [PASS] arm 1 (line attached): 6641067 steps, 400 F lines, digest 79ea0394a6fb9c58, 125095 barriers, chain aa72cb1765029472
+  [PASS] the same number of steps (6641067) and of F lines (400)
+  [PASS] R0542's F-line digest equal (79ea0394a6fb9c58)
+  [PASS] the row chain (9f8f74ddfc8c8cd2), the line count (125095) and the sample count (443696) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (edd410991654eeaa, d8d051465b023283)
+  [PASS] the line arm hashed the whole machine at 125095 barriers (chain aa72cb1765029472)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures
+=== R0562 A T-DIFF: state_of_the_art, 1500 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 16880988 steps, 1500 F lines, digest 0b5789f9494a3824
+  [PASS] arm 1 (line attached): 16880988 steps, 1500 F lines, digest 0b5789f9494a3824, 469395 barriers, chain 8c385a1866f3964c
+  [PASS] the same number of steps (16880988) and of F lines (1500)
+  [PASS] R0542's F-line digest equal (0b5789f9494a3824)
+  [PASS] the row chain (0d4bfcc37040095e), the line count (469395) and the sample count (1664885) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (5824ea8d8317bc6f, b27b64990495edac)
+  [PASS] the line arm hashed the whole machine at 469395 barriers (chain 8c385a1866f3964c)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures
+=== R0562 A T-DIFF: capricorn_one, 400 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 7842509 steps, 400 F lines, digest ba7773795b438055
+  [PASS] arm 1 (line attached): 7842509 steps, 400 F lines, digest ba7773795b438055, 125095 barriers, chain a794965a7a6ca2e7
+  [PASS] the same number of steps (7842509) and of F lines (400)
+  [PASS] R0542's F-line digest equal (ba7773795b438055)
+  [PASS] the row chain (1de18cec54d4c48c), the line count (125095) and the sample count (443696) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (613950de547e252a, f183d91af9aa74ae)
+  [PASS] the line arm hashed the whole machine at 125095 barriers (chain a794965a7a6ca2e7)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures
+=== R0562 A T-DIFF: capricorn_one, 1500 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 18547195 steps, 1500 F lines, digest e54511b711a3e263
+  [PASS] arm 1 (line attached): 18547195 steps, 1500 F lines, digest e54511b711a3e263, 469395 barriers, chain 239d354458b74d51
+  [PASS] the same number of steps (18547195) and of F lines (1500)
+  [PASS] R0542's F-line digest equal (e54511b711a3e263)
+  [PASS] the row chain (eede8f755231e0d0), the line count (469395) and the sample count (1664885) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (bb542a66e2cb1fb8, f27b5b66f146b651)
+  [PASS] the line arm hashed the whole machine at 469395 barriers (chain 239d354458b74d51)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures
+=== R0562 A T-DIFF: workbench_13, 400 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 17254251 steps, 400 F lines, digest c2bf62367ff67806
+  [PASS] arm 1 (line attached): 17254251 steps, 400 F lines, digest c2bf62367ff67806, 125095 barriers, chain 31469edf34a55ccf
+  [PASS] the same number of steps (17254251) and of F lines (400)
+  [PASS] R0542's F-line digest equal (c2bf62367ff67806)
+  [PASS] the row chain (33c01a0b618733a4), the line count (125095) and the sample count (443696) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (da12e7480093be36, d0ff308eb44647c9)
+  [PASS] the line arm hashed the whole machine at 125095 barriers (chain 31469edf34a55ccf)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures
+=== R0562 A T-DIFF: workbench_13, 1500 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 78232779 steps, 1500 F lines, digest f6a2e8c0eae281f8
+  [PASS] arm 1 (line attached): 78232779 steps, 1500 F lines, digest f6a2e8c0eae281f8, 469395 barriers, chain 170573437887c8a1
+  [PASS] the same number of steps (78232779) and of F lines (1500)
+  [PASS] R0542's F-line digest equal (f6a2e8c0eae281f8)
+  [PASS] the row chain (0942c8b0c52a3b0c), the line count (469395) and the sample count (1664885) equal
+  [PASS] memcmp of the 68000 state (100 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (592 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (b4232bfe7f84f81d, 1b33d3ebca4dc5e3)
+  [PASS] the line arm hashed the whole machine at 469395 barriers (chain 170573437887c8a1)
+  [PASS] the golden file /home/francesco/aminds-build/r0580-g3/r0562rec/chain.golden opened for appending
+T-DIFF: 11 checks, 0 failures

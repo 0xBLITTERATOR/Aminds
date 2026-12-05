@@ -1,0 +1,135 @@
+# gate3_probe.py DIR [--base] : R0580 Gate 3 (Opus 5.5), the MEASUREMENT probe on a COPY of the Frozen Reference (never committed as code; this
+# record is the tool's text, .py.txt by the project's rule). Run with python3 -I. DIR holds src/ and include/ copied from reference/:
+#   without --base: the CORRECTED Reference (R0580's patch applied: the real code of RE-11.3, not Gate 2's mode-4 candidate);
+#   with --base:    the base Reference (d186f39e = f477c1a2's reference/, Gate 2's mode 0), CLXDAT and band hashes only.
+# IT MEASURES AND CHANGES NOTHING: every insertion reads state and writes only the probe's own statics and files; no chipset field is written.
+# Its F lines are checked equal, byte for byte, to the plain exporter's on State of the Art (the sanity line of the run record).
+# Env at run time: PROBE_CLXLOG (every NON-ZERO CLXDAT read: "read-index field value pc", the pc of the instruction that read it; a zero read is
+# counted, not logged - so a read whose value differs between the trees appears in at least one tree's log at the same index); PROBE_FH (per-field band hashes, the same text and the same code as Gate 2's gate_probe.py.txt, so the bands compare with
+# Gate 2's mode-0 .fh files); PROBE_B is not read: the constant is the tree's own AM_DEN_PICTURE_END_P.
+# PRINTED AT EXIT (stderr):
+#   PROBE g3 tree=<new|base> rows fields clx_reads clx_nonzero clx_hash (FNV-1a 64 over every CLXDAT value read through the read-and-clear
+#         path, in order: RE-5.2's "CLXDAT reads per title, and their values, old tree against new")
+#         [new only] hs_lt_B (HSTART matches below the picture end in den_tick, once per lores position), hs_lt_B_v (the same with the vertical
+#         window open), qr_hs_lt_B (the same inside the quiet run, as an event inside the run's positions), rows_inw (rows with an in-window period)
+#   PROBE_CLXV value:count, the ten most frequent CLXDAT values read
+#   [new only] PROBE_HS  hstart:rows - HSTART at each row's FIRST in-window period (den_tick's step 4 or a quiet run's any_in), RE-11.3
+#   [new only] PROBE_HSTOP hstop:rows - HSTOP as it stands at each row's first period (hpos 0, q 0: the value that decides whether the
+#         previous Denise line closes at 454/455), beside HSTART's
+import sys
+d = sys.argv[1]; base = len(sys.argv) > 2 and sys.argv[2] == '--base'
+c = d + '/src/machine/am_chipset.c'
+s = open(c).read()
+def rep(old, new, n=1):
+    global s
+    assert s.count(old) == n, (old[:80], s.count(old))
+    s = s.replace(old, new)
+hdr = r'''#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+static int g3_init = 0;
+static FILE *g_fh = 0, *g_clxlog = 0;
+uint32_t g_probe_pc = 0;   /* the 68000's pc at the start of the instruction being executed (set in am_cpu_execute_instruction) */
+static unsigned long long g_rows = 0, g_fields = 0, g_clx_n = 0, g_clx_nz = 0, g_clx_h = 1469598103934665603ull;
+static unsigned long long g_hs_lt_b = 0, g_hs_lt_b_v = 0, g_qr_hs_lt_b = 0, g_rows_inw = 0;
+static unsigned long long g_clxv[65536], g_hs[512], g_hstop[512];
+static int g_row_inw = 0;
+static unsigned long long g_hT, g_ht, g_hM, g_hH, g_hh, g_hS; static unsigned g_prev_v = 0; static int g_have_rows = 0;
+#define FNV0 1469598103934665603ull
+#define FNVP 1099511628211ull
+static void probe_field_flush(void) {
+    if (g_fh && g_have_rows) fprintf(g_fh, "%llu %016llx %016llx %016llx %016llx %016llx %016llx\n", g_fields, g_hT, g_ht, g_hM, g_hH, g_hh, g_hS);
+    g_fields++; g_hT = g_ht = g_hM = g_hH = g_hh = g_hS = FNV0; g_have_rows = 0;
+}
+static void probe_hist(const char *tag, const unsigned long long *h, unsigned n) {
+    unsigned i; fprintf(stderr, "%s ", tag);
+    for (i = 0; i < n; i++) if (h[i]) fprintf(stderr, "%u:%llu,", i, h[i]);
+    fprintf(stderr, "\n");
+}
+static void probe_dump(void) {
+    unsigned k, i, best;
+    probe_field_flush();
+    fprintf(stderr, "PROBE g3 tree=%s rows=%llu fields=%llu clx_reads=%llu clx_nonzero=%llu clx_hash=%016llx hs_lt_B=%llu hs_lt_B_v=%llu qr_hs_lt_B=%llu rows_inw=%llu\n",
+        G3_TREE, g_rows, g_fields, g_clx_n, g_clx_nz, g_clx_h, g_hs_lt_b, g_hs_lt_b_v, g_qr_hs_lt_b, g_rows_inw);
+    fprintf(stderr, "PROBE_CLXV ");
+    for (k = 0; k < 10u; k++) {
+        best = 65536u;
+        for (i = 0; i < 65536u; i++) if (g_clxv[i] && (best == 65536u || g_clxv[i] > g_clxv[best])) best = i;
+        if (best == 65536u) break;
+        fprintf(stderr, "%04x:%llu,", best, g_clxv[best]); g_clxv[best] = 0;
+    }
+    fprintf(stderr, "\n");
+    if (G3_NEW) { probe_hist("PROBE_HS", g_hs, 512u); probe_hist("PROBE_HSTOP", g_hstop, 512u); }
+    if (g_fh) fclose(g_fh);
+    if (g_clxlog) fclose(g_clxlog);
+}
+static void probe_init(void) {
+    const char *e;
+    if (g3_init) return;
+    g3_init = 1;
+    e = getenv("PROBE_FH"); if (e) g_fh = fopen(e, "w");
+    e = getenv("PROBE_CLXLOG"); if (e) g_clxlog = fopen(e, "w");
+    g_hT = g_ht = g_hM = g_hH = g_hh = g_hS = FNV0;
+    atexit(probe_dump);
+}
+static void probe_row(const uint16_t *line, unsigned units, unsigned v) {
+    unsigned i;
+    if (g_have_rows && v < g_prev_v) probe_field_flush();
+    g_have_rows = 1; g_prev_v = v; g_rows++;
+    if (g_row_inw) g_rows_inw++;
+    g_row_inw = 0;
+    g_hS = (g_hS ^ v) * FNVP; g_hS = (g_hS ^ units) * FNVP;
+    for (i = 0; i < units && i < 912u; i++) {
+        uint64_t cv = line[i];
+        if (i < 30u) { if (v >= 45u && v <= 300u) g_hT = (g_hT ^ cv) * FNVP; else g_ht = (g_ht ^ cv) * FNVP; }
+        else if (i < 186u) g_hM = (g_hM ^ cv) * FNVP;
+        else { if (v >= 44u && v <= 299u) g_hH = (g_hH ^ cv) * FNVP; else g_hh = (g_hh ^ cv) * FNVP; }
+    }
+}
+static void probe_clx(uint16_t v) {
+    probe_init();
+    g_clx_n++; if (v) g_clx_nz++; g_clxv[v]++;
+    if (v && g_clxlog) fprintf(g_clxlog, "%llu %llu %04x %06x\n", g_clx_n, g_fields, (unsigned)v, (unsigned)g_probe_pc);
+    g_clx_h = (g_clx_h ^ (uint64_t)v) * FNVP;
+}
+'''
+s = ('#define G3_TREE "%s"\n#define G3_NEW %d\n' % ('base' if base else 'new', 0 if base else 1)) + hdr + s
+# the row rotation: hash the completed row (both trees; the same anchor in both)
+rep('''    if (hpos == 0u) {
+        chipset->den_done_units = chipset->den_units;''', '''    probe_init();
+    if (hpos == 0u) {
+        probe_row(chipset->den_line[chipset->den_cur], chipset->den_units, chipset->den_line_vpos);
+        chipset->den_done_units = chipset->den_units;''')
+# CLXDAT through the read-and-clear path (both trees)
+rep('''        *out_value = chipset->clxdat;
+        chipset->clxdat = 0u;
+        return AM_OK;''', '''        *out_value = chipset->clxdat;
+        probe_clx(chipset->clxdat);
+        chipset->clxdat = 0u;
+        return AM_OK;''')
+if not base:
+    rep('''        vert = (p < AM_DEN_PICTURE_END_P) ? (int)chipset->den_vprev : vertical_open;
+        in_window = (vert && chipset->den_hdiw != 0u && chipset->den_pgate != 0u);
+''', '''        vert = (p < AM_DEN_PICTURE_END_P) ? (int)chipset->den_vprev : vertical_open;
+        in_window = (vert && chipset->den_hdiw != 0u && chipset->den_pgate != 0u);
+        if (hpos == 0u && q == 0u) g_hstop[hstop & 511u]++;
+        if (c == hstart && (unsigned)hstart < AM_DEN_PICTURE_END_P && (q & 1u) == 0u) { g_hs_lt_b++; if (vertical_open) g_hs_lt_b_v++; }
+        if (in_window && !g_row_inw) { g_row_inw = 1; g_hs[hstart & 511u]++; }
+''')
+    rep('''    chipset->den_hdiw = hdiw;
+    chipset->den_pgate = pgate;
+    chipset->den_vlast = (uint8_t)vertical_open;
+''', '''    chipset->den_hdiw = hdiw;
+    chipset->den_pgate = pgate;
+    chipset->den_vlast = (uint8_t)vertical_open;
+    if (hfirst && e1 >= lo && e1 < hi) g_qr_hs_lt_b++;
+    if (any_in && !g_row_inw) { g_row_inw = 1; g_hs[hstart & 511u]++; }
+''')
+open(c, 'w').write(s)
+# the guest pc for the CLXDAT log (both trees): set at the start of every instruction
+cp = d + '/src/machine/am_cpu.c'; t = open(cp).read()
+a = 'am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)\n{\n    const am_cpu_opcode_entry_t *entry;\n    am_status_t status;\n    uint16_t opcode;\n    uint16_t row;\n'
+assert t.count(a) == 1
+t = t.replace(a, a + '    { extern uint32_t g_probe_pc; g_probe_pc = cpu->pc; }\n')
+open(cp, 'w').write(t)
+print('applied', 'base' if base else 'new')

@@ -429,7 +429,10 @@ static int stage(am_machine_t *m, uint16_t bplcon0)
         return 0;
     }
     park_the_copper(m);
-    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+     * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+     * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     chip_write(m, AM_CHIPSET_CUSTOM_BPLCON0, bplcon0);
     /* Past line 0: hpos 0 of line 0 is the one colour clock no engine
@@ -1506,7 +1509,10 @@ static void test_group6_scroll(void)
     for (i = 0u; i < 64u; i++) {
         put(&g_m, PLANE_BASE + 2u * i, 0xAAAAu);
     }
-    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+     * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+     * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR00, 0x0000u);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR01, 0x0FFFu);
@@ -1674,7 +1680,11 @@ static void test_group7_window(void)
         put(&g_m, PLANE_BASE + 2u * i, 0xFFFFu);
     }
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0051u);   /* HSTART = $51 = 81, odd */
-    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2, RE-2.3 (b), RE-2.6; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTOP $00FF (HSTOP 511).
+     * Under A3 HSTOP 511 never matches, the window is held across the wrap and the line's first DMA load (fetch from DDF $18) opens the
+     * gate LEFT of HSTART - the left edge is then the load, not HSTART. HSTOP $C1 = 449 closes the window on its line, so the line's
+     * flip-flop is set by its own HSTART match and the edge is HSTART's, as this check means it. */
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00C1u);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR00, 0x0111u);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR01, 0x0FFFu);
     bpl_dma(&g_m, 0x0018u, 0x00D0u, BPU(1), 24u);
@@ -1800,7 +1810,10 @@ static void test_group8_timing(void)
 
         /* --- the Copper path: a MOVE to BPL1DAT, executed inside cop_tick --- */
         CHECK(compose(&g_m) == AM_OK, "a machine composes for the Copper path");
-        chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+        /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+         * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+         * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+        chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, BPU(1));
         chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR01, 0x0FFFu);
@@ -1863,7 +1876,10 @@ static void test_group9_midline_colour(void)
     for (i = 0u; i < 64u; i++) {
         put(&g_m, PLANE_BASE + 2u * i, 0xFFFFu);
     }
-    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2; ADR-0037 A3, RATIFIED 2026-12-04): was DIWSTRT $0000. HSTART 0 never matches Denise's counter (2..455),
+     * so the window never opened. HSTART = AM_DEN_PICTURE_END_P keeps it WIDE OPEN: on every line the gate's clear and the HSTART match
+     * fall on the same position, the clear first, so every period from the first match on is in window (HSTOP 511 never matches). */
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, (uint16_t)AM_DEN_PICTURE_END_P);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR00, 0x0000u);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR01, 0x0F00u);

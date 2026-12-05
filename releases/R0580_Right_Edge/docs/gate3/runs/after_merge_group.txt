@@ -1,0 +1,109 @@
+Test project /home/francesco/aminds-build/r0580-g3/dev
+      Start 490: r0579_mutants
+      Start 489: r0579_structure_selftest
+ 1/52 Test #489: r0579_structure_selftest ..........   Passed   41.05 sec
+      Start 486: r0579_copy
+ 2/52 Test #490: r0579_mutants .....................   Passed   50.57 sec
+      Start 494: r0579_reader_mutants
+ 3/52 Test #486: r0579_copy ........................   Passed   34.41 sec
+      Start 160: right_edge_refguard
+ 4/52 Test #494: r0579_reader_mutants ..............   Passed   29.04 sec
+      Start 487: r0579_grammar
+ 5/52 Test #160: right_edge_refguard ...............   Passed    4.56 sec
+      Start 245: smp_barrier_check
+ 6/52 Test #245: smp_barrier_check .................   Passed    2.79 sec
+      Start 488: r0579_structure
+ 7/52 Test #487: r0579_grammar .....................   Passed    4.50 sec
+      Start 159: right_edge_text
+ 8/52 Test #488: r0579_structure ...................   Passed    2.62 sec
+      Start 141: games_refguard
+ 9/52 Test #159: right_edge_text ...................   Passed    2.52 sec
+      Start 508: denise_trace
+10/52 Test #141: games_refguard ....................   Passed    2.07 sec
+      Start 485: r0579_det
+11/52 Test #508: denise_trace ......................   Passed    1.69 sec
+      Start 480: r0579_visible_area
+12/52 Test #485: r0579_det .........................   Passed    1.18 sec
+      Start 254: cores_off_preprocessed_identity
+13/52 Test #480: r0579_visible_area ................   Passed    0.97 sec
+      Start 493: r0579_reader_injections
+14/52 Test #254: cores_off_preprocessed_identity ...   Passed    0.79 sec
+      Start 482: r0579_panel
+15/52 Test #493: r0579_reader_injections ...........   Passed    0.75 sec
+      Start 483: r0579_replicas
+16/52 Test #482: r0579_panel .......................   Passed    0.61 sec
+      Start 481: r0579_init
+17/52 Test #481: r0579_init ........................   Passed    0.47 sec
+      Start 484: r0579_hash
+18/52 Test #483: r0579_replicas ....................   Passed    0.54 sec
+      Start 233: denise_hoists
+19/52 Test #233: denise_hoists .....................   Passed    0.23 sec
+      Start 507: denise_quiescence
+20/52 Test #484: r0579_hash ........................   Passed    0.35 sec
+      Start 143: right_edge_win_ref
+21/52 Test #507: denise_quiescence .................   Passed    0.22 sec
+      Start 144: right_edge_win_cores
+22/52 Test #143: right_edge_win_ref ................   Passed    0.20 sec
+      Start 146: right_edge_win_ref_b30
+23/52 Test #144: right_edge_win_cores ..............   Passed    0.20 sec
+      Start 148: right_edge_win_ref_b36
+24/52 Test #146: right_edge_win_ref_b30 ............   Passed    0.20 sec
+      Start 150: right_edge_quiet_ref_b15
+25/52 Test #148: right_edge_win_ref_b36 ............   Passed    0.20 sec
+      Start 162: right_edge_couple_selftest
+26/52 Test #150: right_edge_quiet_ref_b15 ..........   Passed    0.20 sec
+      Start 145: right_edge_win_b30
+27/52 Test #162: right_edge_couple_selftest ........   Passed    0.20 sec
+      Start 147: right_edge_win_b36
+28/52 Test #145: right_edge_win_b30 ................   Passed    0.19 sec
+      Start 151: right_edge_quiet_b30
+29/52 Test #147: right_edge_win_b36 ................   Passed    0.19 sec
+      Start 153: right_edge_quiet_b36
+30/52 Test #151: right_edge_quiet_b30 ..............   Passed    0.17 sec
+      Start 152: right_edge_quiet_ref_b30
+31/52 Test #153: right_edge_quiet_b36 ..............   Passed    0.17 sec
+      Start 154: right_edge_quiet_ref_b36
+32/52 Test #152: right_edge_quiet_ref_b30 ..........   Passed    0.17 sec
+      Start 149: right_edge_quiet_b15
+33/52 Test #154: right_edge_quiet_ref_b36 ..........   Passed    0.17 sec
+      Start 142: right_edge_win
+34/52 Test #149: right_edge_quiet_b15 ..............   Passed    0.20 sec
+      Start 158: right_edge_diff
+35/52 Test #142: right_edge_win ....................   Passed    0.20 sec
+      Start 190: denise_process
+36/52 Test #158: right_edge_diff ...................   Passed    0.16 sec
+      Start 202: denise_record_machine
+37/52 Test #190: denise_process ....................   Passed    0.09 sec
+      Start 203: denise_reentry
+38/52 Test #202: denise_record_machine .............   Passed    0.09 sec
+      Start 161: right_edge_couple
+39/52 Test #161: right_edge_couple .................   Passed    0.05 sec
+      Start 504: denise_playfield
+40/52 Test #203: denise_reentry ....................   Passed    0.08 sec
+      Start 505: denise_sprites
+41/52 Test #504: denise_playfield ..................   Passed    0.05 sec
+      Start 234: denise_serializer_step
+42/52 Test #505: denise_sprites ....................   Passed    0.04 sec
+      Start 491: r0579_reader_selftest
+43/52 Test #234: denise_serializer_step ............   Passed    0.02 sec
+      Start 201: denise_unit
+44/52 Test #491: r0579_reader_selftest .............   Passed    0.01 sec
+      Start 185: denise_sprq
+45/52 Test #201: denise_unit .......................   Passed    0.01 sec
+      Start 506: denise_collisions
+46/52 Test #185: denise_sprq .......................   Passed    0.01 sec
+      Start 492: r0579_reader_b_selftest
+47/52 Test #506: denise_collisions .................   Passed    0.01 sec
+      Start 155: right_edge_layout
+48/52 Test #155: right_edge_layout .................   Passed    0.00 sec
+      Start 495: display_window
+49/52 Test #495: display_window ....................   Passed    0.00 sec
+      Start 156: right_edge_layout_cores
+50/52 Test #156: right_edge_layout_cores ...........   Passed    0.00 sec
+      Start 157: right_edge_layout_ref
+51/52 Test #157: right_edge_layout_ref .............   Passed    0.00 sec
+52/52 Test #492: r0579_reader_b_selftest ...........   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 52
+
+Total Test time (real) =  92.63 sec

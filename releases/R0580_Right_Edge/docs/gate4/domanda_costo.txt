@@ -1,0 +1,41 @@
+R0580 - Gate 4: la domanda sul costo nel tratto pesante di Spooky Town (BOZZA, prima del controllo indipendente)
+==========================================================================================================
+
+Contesto (come lo direi):
+La seduta: avvio 1 (H, l'Oracolo) PASSA (12.800 campi uguali al PC); avvio 2 ripetuto (F) PASSA (quadro 784, regola L 42
+finestre fino a t=210, le tue sei risposte come attese); avvio 3 (P) STOP a t=305, oltre il tratto chiesto dal foglio.
+I due avvii in piu' che hai scelto (tua risposta "a: Pico R0579 + F lungo (Recommended)"), Spooky Town a menu chiuso:
+  avvio 4  kernel8-r0579-p (Pico, PRIMA di R0580)       fino a t=380: ratio 100 sempre; nel tratto 300-355 il ritardo peggiore -2,2 ms. REGGE.
+  avvio 5  kernel8-r0580-f (quella che andrebbe di serie) fino a t=500: ratio 99 da t=305 a t=345, ritardo fino a -0,40 s
+           (t=350), poi recupera (ratio 101 e 107) e da t=360 e' a posto.
+  (avvio 3 kernel8-r0580-p: stesso tratto, ritardo fino a -0,27 s.)
+Quindi il rallentamento e' di R0580: stessa demo, stesso punto, l'immagine di R0579 regge, le due di R0580 no. E' il
+rischio che la specifica aveva previsto (RE-L.4): R0580 aggiunge lavoro a Denise sul core 1, e in quel tratto il core 1
+era gia' quasi al limite. La specifica da' i rimedi in ordine: (1) il quiet run in forma chiusa - gia' fatto; (2) la
+forma "per periodo senza salti" (Gate 3 sceglie) - non ancora provata; (3) tornare a te con il numero. Siamo al (3).
+Cosa vedresti: per circa 45 secondi la demo va l'1% piu' lenta (anche la musica), fino a 0,4 s indietro, poi per qualche
+secondo un po' piu' veloce per recuperare. Non l'hai guardato a occhio. Il resto (quadro, Oracolo, lato destro) e' a posto.
+R-SPEED-SPOOKY e' stata chiusa il 2026-11-16 con le tue parole "ok chiusa spooky a ratio=100".
+
+Domanda. "R0580 fa rallentare Spooky Town nel suo tratto piu' pesante (t=305-345): ratio 99, fino a 0,4 s di ritardo,
+poi recupera. L'immagine di oggi (R0579) li' regge a ratio 100. La specifica prevede prima di provare a rendere piu'
+leggero il lavoro nuovo di Denise. Come procedo?"
+Opzioni:
+- "a: alleggerisco, poi rifaccio (Recommended)": "Torno al Gate 3: rendo piu' leggero il passo nuovo di Denise (la forma
+  che la specifica indica come secondo rimedio), misuro sul PC quanto costa, nuove immagini e verifica completa, poi una
+  seduta nuova con anche Spooky Town fino a t=365 su F e P (come avvii 4 e 5) come riga obbligatoria. Non so ancora se
+  basta: se non basta torno da te con i numeri. Costo: circa un giorno, piu' la seduta."
+- "b: congelo cosi', segnato nel registro": "R0580 si congela come e': il lato destro e l'Oracolo sono a posto; il
+  rallentamento del tratto 305-345 resta scritto come riga aperta del registro e si cura in una release dopo. L'immagine
+  di serie avrebbe quel rallentamento finche' non e' curato; R0579 resta il rientro."
+- "c: fermo R0580": "Niente congelamento e niente codice nuovo: prima una ricerca su dove il core 1 spende il tempo in
+  quel tratto, poi decidi."
+
+Note per il controllo:
+- Fonti: logs/r0579_diag_p.log (sha256 1fd37a5f...), logs/r0580_diag_f.log (f49bc130...), logs/r0580_s1_p.log (d352abc4...),
+  logs/r0580_s1_f3.log (9404a446...), letti con tests/target/diag_spooky_r0580.py e i lettori read_s1*_r0580.py;
+  specs/right_edge.txt RE-L.1, RE-L.2, RE-L.4 (righe 557-595); gate3_implementation_notes.txt righe 20-40 (la forma
+  attuale); SIMD_PATHS_MILESTONE_STATE.md per R-SPEED-SPOOKY e le sue parole.
+- "circa un giorno" e "Non so ancora se basta" sono stime/ammissioni mie.
+- Da verificare: se la forma "per periodo senza salti" sia davvero non ancora usata; se ratio 99 renda la musica piu' lenta
+  (Paula e' guidata dalla macchina: verificare come l'uscita audio si comporta quando la macchina va indietro).

@@ -1,0 +1,262 @@
+R0580 - INDEPENDENT CHECK OF THE GATE 3 QUESTIONS (docs/gate3/domanda_g3.txt, the draft "BOZZA, prima del controllo indipendente")
+================================================================================================================================
+Checker: a fresh agent (Opus 5.5), 2026-12-05, no stake in the answers. READ ONLY: nothing built, run or edited in any repository or work tree except this
+file. Read: the draft; gate3_record.txt; gate3_implementation_notes.txt (all sections); runs/ (tid_*, cck_explanation, titles_g3, oracle, oracle_r0555,
+cores_oracle_r0541_form{,_base}, mutants, mutate_read_s1); run_sheet.txt; specs/right_edge.txt (RE-L.3, RE-L.2b, RE-L.3b, RE-ID.1-5, section 9, W6-W9);
+docs/gate2/risposte_ratifica.md; docs/gate1/sitting_plan.txt rows 1-2; tests/target/declared_functions_r0580.txt, identity_objects_r0580.sh,
+build_r0580_images.sh, read_s1_r0580.py; R0579 docs/gate4/reading_s1_f.txt, docs/gate3/runs/df1_demos.txt, tests/target/r0579_images.txt; the
+verify logs (grep only); src/machine/am_machine.c, am_denise.c, src/hal/rpi4/main.c.
+Independent checks made (read-only): objdump -d of the kept ELFs /home/francesco/aminds-build/r0580-images/build/{base-f,f-1}/aminds_rpi4_boot.elf
+(den_load_words, am_denise_reset, am_denise_process_reset_only); grep of R0579's capture /home/francesco/projects/Aminds/logs/r0579_s1_f.log (sha256
+43c06628... as recorded); grep -c of the verify log; diff of the two R0541-form cores Oracle outputs' verdict lines.
+
+Verdicts: TRUE, FALSE, LOOSE (true but imprecise or misleading for a non-developer), UNSUPPORTED (no source found).
+
+======================================================================
+1. THE CLAIMS, NUMBERED
+======================================================================
+
+CONTEXT (draft lines 4-14)
+ C1  The full verify on a clean copy passed. TRUE. gate3_record.txt:110; r0580-g3-verify1.log line 55479 "[100%] Built target verify";
+     r0580-g3-verify1.times "VERIFY_EXIT=0"; 37,228 [PASS] lines counted (record:110 says 37,228); log 55,479 lines, sha256 d8296608... as recorded.
+ C2  At the fourth attempt. TRUE. gate3_record.txt:107-110; attempt{1,2,3} logs end in "Error 2".
+ C3  The first three stopped on two writing errors of his in the verify messages and on one R0555 test the ratified rule changes. TRUE.
+     gate3_record.txt:107-109; notes:117-127 (TA-26, TA-27), notes:161-165 (clx_v21.sh).
+ C4  The serial Oracle at epsilon 0 passed on the four titles, frames and audio. TRUE. runs/oracle.txt (12800/12000/6000/18500 fields exact, audio
+     0 differing, "R0580 ORACLE: PASS").
+ C5  "i 24 titoli cambiano esattamente come misurato prima della ratifica". LOOSE. runs/titles_g3.txt "ALL 24 ACCEPTED"; but cmp_g3.py.txt:2-5,61-63
+     compares COUNTS (F lines differing, presented fields, T and H band counts, audio/samples/lines unchanged) against the ratified cells of RE-11.3
+     (spec:517-519), not the changed frames themselves against the measured ones. Exact for the 18 titles that do not change (0 = 0); for the six that
+     change, the number and kind of changes match exactly. (State of the Art alone is checked further by the goldens and the Oracle.)
+ C6  Capricorn One and Workbench 1.3 byte-identical. TRUE. gate3_record.txt:70; notes:270-271; titles_g3.txt (0 of 12000, 0 of 6000).
+ C7  "tutti i mutanti sono uccisi". LOOSE. mutants.txt run 3 (lines 145-151): every mutant killed, but RM16, RM19, RM21, RM22 only by a case other
+     than the one spec section 7 names (spec:624-629, 678: "every one must be killed by the tes[t named]"); in run 1 (mutants.txt:28-31) the runner
+     printed them as SURVIVED and was then changed to print "KILLED BY <other>, NOT THE NAMED" as PASS. The draft's Q3 point 7 says this; the context
+     line should not say it without qualification. (Reader mutants: 47 of 47 killed, mutate_read_s1.txt last line: TRUE.)
+ C8  The three sitting images (H, F, P) are ready. TRUE. gate3_record.txt:85-89; run_sheet.txt:14-21.
+ C9  Built twice and identical. TRUE. gate3_record.txt:88; r0580_images.txt:16-17.
+ C10 NOT delivered. TRUE. gate3_record.txt:89 ("Nothing written to /home/francesco/aminds-target-images").
+ C11 Gate 3 is stopped on a row the spec says stops it. TRUE. spec RE-ID.3 (right_edge.txt:693-694, "one outside the declared set stops Gate 3");
+     tid_explanation.txt:2-3.
+ C12 "ci sono altri punti dove la lettera della specifica non si puo' seguire o dove ho aggiunto qualcosa": TRUE but incomplete (see section 4).
+
+QUESTION 1 (G3-F10)
+ Q1.1 Three functions outside the declared list change in Denise's object: am_denise_init, am_denise_continue, am_denise_process_reset_only.
+      TRUE. runs/tid_f.txt:2, tid_p.txt:2, tid_h.txt:2; declared list tests/target/declared_functions_r0580.txt:8-16 does not name them.
+ Q1.2 They change only because the compiler copied (inlined) am_denise_reset, which is declared. TRUE. tid_explanation.txt:13-18; source:
+      am_denise.c:2261, 2284, 2288, 2474 are the calls. Confirmed independently on the image for am_denise_process_reset_only: base-f vs f-1 differ
+      only by "str wzr, [x19, #8076]" plus one nop, and neither image calls am_denise_reset from it (the base already inlined it).
+ Q1.3 "un'unica istruzione che azzera i quattro byte nuovi". TRUE (one str wzr at offset 8076 = den_hdiw..den_pgate, tid_explanation.txt:15-19;
+      cck_explanation.txt:9-10). Note: in am_denise_init and am_denise_continue alignment nops also move (tid_explanation.txt:15,17); padding, not code.
+ Q1.4 den_load_words "aggiunta dalla revisione 3 dopo che la lista era scritta". LOOSE. The function itself is old (it exists in the base image); what
+      revision 3 added is the gate's set INSIDE it (notes:28; declared_functions_r0580.txt:5-7). RE-ID.2's list is already in revision 2 (git show
+      548b1c42: RE-ID.2 at line 436), revision 3 is e53917f4: the "after" is TRUE.
+ Q1.5 den_load_words changes "esattamente come scritto (un'istruzione che apre la riga al primo dato)". LOOSE. The change is ONE store but TWO
+      instructions: "mov w3, #0x1" and "strb w3, [x2, #3983]" (tid_explanation.txt:21; my objdump of base-f vs f-1 den_load_words: exactly these two
+      lines added, 71 -> 73). And the gate is set by EVERY bitplane-1 load (notes:28, "Every BPL1DAT load ... sets den_pgate"), not only the first.
+ Q1.6 "Tutto il resto del programma e' identico." LOOSE. TRUE object by object (tid_f.txt:3-7: 67 objects identical, HAL identical), but RE-ID.3
+      (spec:693) itself says object identity is not image identity: in the linked image the same reset store also appears inside bus_den_hand_over
+      (cck_explanation.txt:3-13; check_cck_structure.sh reads DIFFERS). Same change, but "identico" overstates it for the image.
+ Q1a.1 "la specifica lo scrive gia' per den_window". TRUE. RE-ID.2 (spec:687-688) lists "den_window's inlined callers". (It does not write the same
+      for am_denise_reset: that extension is exactly what he is asked.)
+ Q1a.2 "la lista ne guadagna tre". TRUE (notes:214-215).
+ Q1a.3 "Le immagini restano quelle." TRUE. The declared list is read only by identity_objects_r0580.sh:32; it is not an image input and not a verify
+      input (CMakeLists.txt has no reference to it).
+ Q1b.1 "Dico al compilatore di non copiare am_denise_reset nelle altre funzioni" as the way to "keep the list as it is". FALSE. The base ALREADY inlines
+      am_denise_reset into those three callers (tid_explanation.txt:16: am_denise_process_reset_only 144 -> 144 instructions, a nop replaced by the store;
+      my objdump: no call to am_denise_reset from it in either image). Forbidding the inlining would replace the copied body by a call, so the three
+      functions would differ from the base MORE, not less, T-ID would still fail on the same three names, and bus_den_hand_over would change too. There is
+      no code change that both zeroes the four bytes in am_denise_reset and leaves its inlined callers identical to the base. Option b as written does
+      not achieve what it promises.
+ Q1b.2 Code changes -> new images, T-ID and full verify. TRUE as a consequence IF a code change were made (the images are built from src; verify is the
+      project's rule after a code change).
+ Q1b.3 "circa mezza giornata in piu'". UNSUPPORTED (his own estimate, labelled so in the draft's notes line 72). Its part "verifica completa di circa due
+      ore" is TRUE: attempt 4 ran 06:22-08:15 (gate3_record.txt:110; .times).
+
+QUESTION 2 (G3-F9)
+ Q2.1 The H image reads /aminds/drives.txt. TRUE. notes:107-108 (TA-24); build_r0580_images.sh:6,34 (R0563's H recipe, no EXT_DRIVES=OFF; drives
+      default on); src/hal/rpi4/main.c:2229-2250 (the [XD] line).
+ Q2.2 ARKANOID.ADF in DF1 "come oggi". TRUE. run_sheet.txt:64; R0579's capture prints "[XD] drives.txt: external=1 profile=a500_pal_df1".
+ Q2.3 State of the Art already differs at field ("schermata") 105. TRUE. R0579 docs/gate3/runs/df1_demos.txt:6 ("sota ... differ 1 first [105] last
+      [105]"). Worth knowing: it is the ONLY field that differs (df1_demos.txt:7-8).
+ Q2.4 The Oracle would fail for a reason that is not R0580. TRUE. spec row 4 (right_edge.txt:722): the first mismatch decides.
+ Q2a.1 Rename drives.txt before boot 1, restore before boot 2. TRUE (run_sheet.txt:65-66, 76, 84).
+ Q2a.2 The reader checks the drives' line; if DF1 is connected boot 1 is invalid and repeated. TRUE. read_s1_r0580.py:299-306 (external=N, N != 0 ->
+      INVALID DF1-CONNECTED); spec row 1: INVALID repeats once, a second invalid capture is a STOP. With the file renamed the image prints
+      "[XD] drives.txt: <reason> - profile a500_pal" (main.c:2246-2249), which passes.
+ Q2a.3 The Oracle stays against the DF0-only reference the spec writes. TRUE. spec row 4 names "the corrected golden's field hashes", a DF0-only export
+      (notes:108-109).
+ Q2b.1 A second reference with DF1, which the spec does not name. TRUE (notes:207-208). Its cost is not stated (section 4).
+ Q2c.1 An H image without the external drives is a different image from the spec's. TRUE (build_r0580_images.sh:6 "R0563's H recipe"; notes:208
+      -DAMINDS_EXT_DRIVES=OFF). Its cost is not stated (section 4).
+
+QUESTION 3 (seven spec-letter points)
+ Q3.0 "per ognuno ho fatto la cosa scritta nel registro e non ho deciso io". LOOSE. He did act on every point (amended ten files, ran a different Oracle
+      script, chose print-not-count for NTSC, chose how the reader reads rows_dropped and the two keys, relabelled the four mutants); what he did not do
+      is settle them. Point (1) in particular is already applied and the passing verify depends on it (gate3_record.txt:109, notes:161-165).
+ Q3.1 "(1) cinque prove di release vecchie, non nominate dalla specifica". FALSE. notes:143-165 list TEN files of SEVEN earlier releases' suites: R0518
+      test_denise_process.c and denise_scenario.c; R0520 test_hal_boundary.c; R0446 denise_trace_{busyreal,busy,rulez}.golden; R0541 test_cores_merge.c;
+      R0540 reference_identity.out; R0562 r0562_barrier_chain.golden; R0555 clx_v21.sh. "Five" is the count before R0562's pin and R0555's
+      clx_v21.sh were added (gate3_record.txt:124 and notes:176 still say "five": the record is stale too).
+ Q3.2 "corrette perche' la regola ratificata cambia quello che controllano (la finestra azzerata ora e' chiusa; CLXDAT dopo il reset legge $0000)".
+      LOOSE. True for eight of the ten; the other two are PINS that move because the code changed: R0540's reference_identity.out (the ninth patch,
+      notes:154-155) and R0562's F-line digest (notes:156-160).
+ Q3.3 The spec names R0541's script, superseded by R0555's (ADR-0085). TRUE. notes:188-196; spec RE-11.7. Same slip at R0557 and R0579 (R0579
+      gate3_record.txt:200, F-14).
+ Q3.4 "che ho usato e che passa". TRUE. runs/oracle_r0555.txt:48,99,158,209 "epsilon = 0 ..., every check holds". Note: each title also exits 5 for the
+      host "rcm" CPU-time finding (gate3_record.txt:75-76), present on the base too; not a correctness failure.
+ Q3.5 R0541's script fails the same way on the base, before R0580. TRUE. Checked: the 37 verdict lines of cores_oracle_r0541_form.txt and _base.txt are
+      identical in kind and order (only measured numbers differ).
+ Q3.6 "su NTSC la macchina non ha Denise". LOOSE. src/machine/am_machine.c:202-205: for a non-PAL profile the machine's initialisation RETURNS AN ERROR
+      before Denise is started ("PAL only", R0518/ADR-0066). The machine does not run on NTSC with Denise at all; "non ha Denise" reads as if it ran
+      without it.
+ Q3.7 "lo stampo, non lo conto". TRUE. r0580-g3-verify1.log:44380 "[FINDING G3-F1] T-DIFF ntsc ...".
+ Q3.8 rows_dropped is printed by no board line. TRUE. grep: rows_dropped appears only in src/machine/am_denise.c and include/aminds/am_denise.h,
+      nowhere in src/hal.
+ Q3.9 If it never appears, that part does nothing. TRUE (notes:181-182).
+ Q3.10 Two different keys in two places for the narrow picture; the reader decides on neither and reports them. TRUE. spec row 5 ("his key r1 is not
+      read") vs 9.3 I-MID ("the strokes key not read"); notes:183-184.
+ Q3.11 A test without the vertical rule should change only rows 0 and 308; it changes 3,508. TRUE. notes:185-187; gate3_record.txt:70-71.
+ Q3.12 All on rows where the rule acts. TRUE (notes:186-187, the carry lines; TA-17 explains the offset found and corrected on the second run).
+ Q3.13 Four mutants killed by a different case than the named one. TRUE. mutants.txt:145-151; notes:197-204.
+ Q3a.1 "la lettera della specifica si corregge alla prossima revisione, insieme alla consegna". UNSUPPORTED. No source names a next spec revision or ties
+      it to the delivery; "insieme alla consegna" is unclear (delivery of the images?).
+ Q3a.2 "Nessuna immagine cambia." TRUE. None of the seven touches src, include or reference (gate3_record.txt:52-53).
+ Q3b.1 Seven points brought separately before the sitting. TRUE as an option (fair).
+
+QUESTION 4 (G3-F3, T_F)
+ Q4.1 "il lettore dice se la colpa e' sicuramente di R0580 solo fino al punto ...". LOOSE. The reader says ATTRIBUTABLE (spec RE-L.3b (3), right_edge.txt:585)
+      up to T_F, NOT ATTRIBUTED after; "sicuramente" is stronger than the spec (the base was read once).
+ Q4.2 "La specifica dice 125 secondi ('se la seduta di R0579 e' passata')". LOOSE. The spec says "if R0579's sitting passed ITS ROW 5: 125 s"
+      (right_edge.txt:577). R0579's row 5 is rule L on Spooky Town, and it passed (R0579 reading_s1_f.txt:56-62, 75). The draft drops "its row 5".
+ Q4.3 The spec also says to derive it from R0579's capture. TRUE (right_edge.txt:576-578: "the end of the last 5-second window that base has been read in
+      with the menu closed and within the limit ... Gate 3 re-derives T_F from the base's committed capture").
+ Q4.4 R0579's capture was read menu-closed to 175 s. TRUE. R0579 reading_s1_f.txt:56; my grep of the capture: 35 status lines before the first
+      "[R0564] menu opened" (capture line 281), the last at t=175s.
+ Q4.5 "tutta nel limite". TRUE for EVERY window: my grep of the same 35 lines: ratio=100 and throttled=0x00000000 on all, lowest lead_min_us -3231 (t=10),
+      none below -5,000 (also reading_s1_f.txt:58-63).
+ Q4.6 (implicit) that capture is of "l'immagine di oggi". TRUE. R0579 tests/target/r0579_images.txt:14: the sat F image's sha256 is 3ecee0f0..., the
+      bytes of kernel8-r0579-shipped (CLAUDE.md item 1; build_r0580_images.sh:30).
+ Q4a.1 "E' la regola della specifica applicata alla cattura vera". TRUE (RE-L.3b (1) general rule).
+ Q4a.2 "un ritardo fra 125 e 175 secondi conta come di R0580". LOOSE. On boot 2 he runs Spooky Town to t=150 s and then opens the menu (run_sheet.txt:90-91);
+      the rule-L leg ends at the menu. With T_F = 175, in practice EVERY late window of the leg is attributable and "NOT ATTRIBUTED" cannot occur
+      unless he waits past 175 s.
+ Q4a.3 No extra boot to re-read the base. TRUE (RE-L.3b (4), right_edge.txt:586-588: only after a NOT ATTRIBUTED failure).
+ Q4b.1 After 125 s a delay is "non attribuito". TRUE (RE-L.3b (3)).
+ Q4b.2 One more boot with today's image proposed before deciding. TRUE (RE-L.3b (4): proposed with the failure, never pre-approved; Spooky Town >= 150 s,
+      menu closed). Note: R0579's capture already covers that reading to 175 s, so under 4b the proposed boot would re-measure what is already measured.
+
+THE DRAFT'S OWN NOTES (lines 68-74, not part of the question)
+ N1 check_cck_structure.sh DIFFERS on F and P in one instruction (the four bytes' reset in bus_den_hand_over). TRUE. cck_explanation.txt:3-13;
+    r0580_images.txt:17.
+ N2 enter_one_cck is the same. TRUE. cck_f_vs_base-f.txt SC1/SC2 SAME STRUCTURE.
+ N3 The spec already makes rule L mandatory on F and reads it on P: not a question. TRUE. RE-L.3 (spec:563-565), RE-L.2b; sitting row 6P.
+
+======================================================================
+2. ARE THE OPTIONS FAIR, EXCLUSIVE, COMPLETE, CORRECTLY COSTED?
+======================================================================
+Q1: NOT fair as written. 1a is correct and its cost ("images stay") is right. 1b is not a real alternative: the remedy it names cannot keep the three
+    functions equal to the base (Q1b.1), so it promises a result it would not deliver, and it is a code change outside the ratified spec (Smallest Correct
+    Change, Manifest 6.5). The honest alternative is "no: the stop stands; RE-ID.2 is corrected by a spec revision (text only) before the sitting", with
+    the same images. Exclusive: yes. Complete with that rewording: yes.
+Q2: Fair and exclusive. Costs not given for b and c: (b) needs a new host export with ARKANOID.ADF in DF1, a new hashes file and reader changes; the
+    readers are verify inputs (CMakeLists.txt:3811-3814, 6066-6071), so their self-tests and injections must run again; (c) needs H rebuilt twice
+    with -DAMINDS_EXT_DRIVES=OFF, T-ID on H again, and a reader change (the H reader requires exactly one [XD] line, read_s1_r0580.py:299-301, which an
+    image without drives may not print). (a) costs nothing more on the PC but adds two manual steps for him; the restore before boot 2 is NOT checked by
+    any reader (the [XD] check is H-only, read_s1_r0580.py:298), and R0579's base reading of rule L ran with DF1 connected (external=1), so a forgotten
+    restore would change boot 2's conditions silently.
+Q3: Exclusive. Not complete: there is no "accept some, reject some" except through (b), which is fine; but the consequence of rejecting point (1) is not
+    said (revert -> the verify no longer passes -> Gate 3 stays stopped), and accepting point (7) silently means W7/W9 are NOT strengthened (notes:202-204
+    offers that). The bundle also leaves out spec-letter points (section 4, O3, O4).
+Q4: Fair and exclusive; the RE-L.3b (3)/(4) mechanics are described correctly (attributable vs NOT ATTRIBUTED plus the one proposed base boot). Is 175
+    within the limit for every R0579 window? YES: all 35 windows before the menu, ratio 100, throttled 0, lowest -3231 us. Missing: under (a) no NOT
+    ATTRIBUTED case is practically possible on a 150 s leg (Q4a.2), and how (a) is applied: by passing --tf 175 to both readers at reading time (no code
+    change; read_s1_r0580.py:61,488-496), or by changing the default (a verify input). Say which.
+
+======================================================================
+3. ARE THE RECOMMENDATIONS SUPPORTED?
+======================================================================
+Q1 (a): SUPPORTED, and I would recommend it too. The three functions differ only by the declared reset's single store, which RE-ID.2 declares and C-DN15
+    requires; den_load_words differs exactly by the revision-3 gate store. But 1b must be rewritten, otherwise "Recommended" wins against an impossible
+    option.
+Q2 (a): SUPPORTED (keeps the spec's golden and the spec's image). I agree, with one addition: tell him that the restore before boot 2 is not checked by the
+    reader (or add an F-side check of the [XD] line expecting external=1, which would be one more reader row the spec does not write - his choice).
+Q3 (a): SUPPORTED for the seven as listed (G3-F7 is a known slip already seen at R0557 and R0579). I would split out point (1) (already applied before
+    asking; ten files, not five) or at least state it plainly, and add the missing letter points (O3, O4) before asking "accept all".
+Q4 (a): SUPPORTED. The base image is byte-for-byte the image R0579's sitting read (Q4.6) and it held in every window to 175 s, so 175 is the spec's own
+    general rule; option b would propose a base boot that re-measures what the capture already shows. I agree, with the corrected description.
+
+======================================================================
+4. OMISSIONS (what he needs and the draft does not say)
+======================================================================
+ O1 D-0 (notes:9-16): his ratified option read "Il Gate 3 (Opus) parte dopo che R0579 e' integrato"; the host work (machine, Reference, tests, goldens,
+    Oracle, mutants) started BEFORE R0579 was on main, on the coordinator's instruction. The notes say "Francesco may reject the early host work". This
+    directly departs from the ratification text and is not in the draft.
+ O2 "Ogni altra differenza ... torna a te prima di qualsiasi rimedio": the ten G3-F2 files are differences outside the 24 titles' measured changes, and
+    they were remedied (amended, regenerated) BEFORE asking him; clx_v21.sh was amended to let verify attempt 4 pass (record:109-110). The draft must say
+    so and say what a rejection costs.
+ O3 D-w (notes:231): the callgrind instruction counts that RE-L.2b requires Gate 3 to print for information (run twice, counts equal; spec:568-574 and
+    RE-L.2) were NOT produced (valgrind not installed). An eighth spec-letter point, missing from Q3.
+ O4 The readers depart from the letter of section 9.1's row order in TA-12, TA-13 and TA-14 (and TA-15 reads two failure modes as H_NEED). The run sheet
+    itself lists them as "scostamenti dalla lettera" (run_sheet.txt:144-148), but only TA-24 (G3-F9) is asked. Either add them to Q3 or say why they
+    need no answer (TA-12 follows R0579's D-10).
+ O5 D-z (notes:238-240): his ctest and builds ran while R0579's freeze verify held the lock and may have contributed to its r0542_bf_e2e failure. D-v
+    (notes:225-230): his scratch filled the root file system around 04:52-04:55; another process writing in those minutes may have failed. Information he
+    should have; not in the draft.
+ O6 check_cck_structure.sh read DIFFERS where the spec expected PASS (RE-L.3, spec:564). The spec handles it (rule L required on F and P), so no question,
+    but the context should say it in one line, since rule-L failures will carry that verdict.
+ O7 Q2's costs for b and c, and Q4a's mechanism (--tf 175 at reading time); see section 2.
+ O8 RE-L.3b (1) says "Gate 3 re-derives T_F from the base's committed capture and the reader prints it"; derive_t_r0580.py exists, but no run of it on
+    R0579's capture is recorded in docs/gate3/runs/. The 175 rests on R0579's committed reading (and on my grep here). Record the derivation.
+ O9 Accepting G3-F8 as is means W7 and W9 stay unable to see their own named mutants (notes:202-204); say it in Q3a.
+ O10 Record hygiene (not the draft's text, but the draft cites the record): gate3_record.txt:2 says "specs/right_edge.txt revision 5.2"; the ratified spec is
+    revision 5.1 (risposte_ratifica.md; spec header line 1); only the sitting plan is 5.2. gate3_record.txt:124 and notes:176 still say "five" for G3-F2.
+ O11 The ratified order "prove, codice": the tests and the code were committed together (933b5b80); the fail-first record (runs/base_fail/) shows the
+    tests fail on the base, but that tests were written before code cannot be shown from the history. Minor; mention only if asked.
+ All ten findings G3-F1..G3-F10 are covered by the four questions; D-1..D-3 (freedoms the text left), D-x (one sed -i on a test comment) and D-y (a Release-
+ only compile failure in R0574's own test; verify is Debug and passed) need no answer.
+
+======================================================================
+5. CORRECTED ITALIAN WORDING (FALSE, LOOSE and UNSUPPORTED items)
+======================================================================
+ C5  "- i 24 titoli cambiano esattamente quanto misurato prima della ratifica: per ognuno lo stesso numero di schermate cambiate, l'audio mai;
+      18 titoli non cambiano per niente;"
+ C7  "- tutti i mutanti sono uccisi; quattro pero' da una prova diversa da quella che la specifica nomina (domanda 3, punto 7);"
+ Q1.4/Q1.5 "In piu' den_load_words cambia esattamente come scritto: la revisione 3 ci ha aggiunto il cancello dopo che la lista era scritta, e infatti la
+      lista non la nomina. E' una sola scrittura in piu' (due istruzioni): ogni dato dello schermo caricato apre la riga."
+ Q1.6 "Tutti gli altri pezzi del programma sono identici. Nell'immagine finale la stessa scrittura del reset compare anche in un'altra funzione
+      (bus_den_hand_over): e' la stessa, non una nuova."
+ Q1b (replace the whole option) "- "b: no, la lista resta com'e'": "Allora il Gate 3 resta fermo e la lista si corregge con una revisione della specifica,
+      che ti riporto prima della seduta. Non esiste un cambio di codice che lasci quelle tre funzioni uguali a oggi: il compilatore copiava gia' il reset
+      dentro di loro prima di R0580. Le immagini restano quelle.""
+ Q1b.3 (if any cost stays) "La verifica completa da sola dura circa due ore."
+ Q3.0 "R0580: sette punti in cui la lettera della specifica non si puo' seguire o non basta. Per ognuno ho fatto una scelta provvisoria, scritta nel
+      registro; il punto 1 e' gia' applicato. La decisione e' tua."
+ Q3.1/Q3.2 "(1) dieci file di prova di sette release vecchie, che la specifica non nomina, li ho gia' corretti prima di chiedertelo: otto perche' la regola
+      ratificata cambia quello che controllano (la finestra azzerata ora e' chiusa; CLXDAT dopo il reset legge $0000), due perche' sono impronte
+      registrate che cambiano con la correzione (R0540 e R0562). Se dici no li riporto com'erano, e la verifica completa non passa piu'."
+ Q3.6 "(3) il confronto fra i due alberi su NTSC non puo' valere: la macchina e' solo PAL e su NTSC non si avvia. Lo stampo, non lo conto."
+ Q3a.1 "- "a: accetto (Recommended)": "Restano come nel registro. La lettera della specifica si corregge con una revisione di solo testo [dire quando].
+      Le prove W7 e W9 non si rafforzano. Nessuna immagine cambia.""
+ Q4.1 "R0580: nell'avvio F, se Spooky Town va in ritardo, il lettore attribuisce il ritardo a R0580 solo fino al punto in cui l'immagine di serie di oggi
+      (R0579) e' stata letta a menu chiuso. Dopo, scrive 'non attribuito'."
+ Q4.2 "La specifica dice 125 secondi, se la seduta di R0579 ha passato la regola L (l'ha passata). Ma dice anche di ricavare la cifra dalla cattura di R0579:
+      quella e' stata letta a menu chiuso fino a 175 secondi, e ogni finestra era nel limite."
+ Q4a.2 "- "a: 175 secondi (Recommended)": "E' la regola della specifica applicata alla cattura vera. Siccome apri il menu verso t = 150 s, in pratica ogni
+      ritardo nella prova conta come di R0580, senza un avvio in piu'. Do il numero ai lettori; il codice non cambia.""
+ Suggested additions to the context (O1, O2, O5, O6), short:
+      "Una cosa fatta non alla lettera della tua ratifica: il lavoro sul PC che non dipende da R0579 e' partito prima che R0579 fosse integrato, su
+      istruzione del coordinatore. Il merge e le immagini sono venuti dopo. Niente di questo e' su main: puoi rifiutarlo."
+      "check_cck_structure.sh dice DIVERSO (la specifica si aspettava UGUALE): una sola istruzione, il reset. La specifica prevede questo caso: la regola L
+      si legge su F e su P."
+      "Due incidenti miei: mentre girava la verifica di congelamento di R0579 il mio carico sul PC puo' aver contribuito al suo fallimento (poi ripetuta e
+      passata). Verso le 04:52-04:55 ho riempito il disco per pochi minuti: un altro lavoro in quei minuti puo' essere fallito."
+ Suggested addition to Q3 (O3, O4): "(8) la specifica chiede di stampare il costo di Denise misurato con callgrind, solo per informazione: non l'ho
+      fatto, perche' valgrind non e' installato su questo PC. (9) il lettore legge tre righe in un ordine diverso dalla tabella della specifica (TA-12,
+      TA-13, TA-14), scritto nel foglio della seduta."
+ Suggested addition to Q2a: "Il lettore non controlla che il file sia rimesso prima dell'avvio 2: ricordalo (la base di R0579 aveva DF1 collegato)."
+
+======================================================================
+SUMMARY
+======================================================================
+64 claims: 49 TRUE, 2 FALSE, 11 LOOSE, 2 UNSUPPORTED; 11 omissions

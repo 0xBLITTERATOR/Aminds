@@ -629,6 +629,13 @@ static void group_armed(void)
     wr(&g_m, AM_CHIPSET_CUSTOM_SPR0DATA, 0xFFFFu);
     wr(&g_m, AM_CHIPSET_CUSTOM_SPR2DATA, 0xFFFFu);
     wr(&g_m, AM_CHIPSET_CUSTOM_CLXCON, 0x0000u);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2, RE-2.3 (d), RE-5.1; ADR-0037 A3, RATIFIED by Francesco 2026-12-04, "a: ratifico
+     * (Recommended)"): this group relied on the RESET window (DIWSTRT = DIWSTOP = 0), open on p 0..255 under the interval rule, for the
+     * pair's collision at lores 192 to be in window (C-CX1). Under A3 the reset window is closed (HSTART 0 never matches Denise's counter),
+     * so the window is opened explicitly: HSTART $40 = 64, HSTOP $C1 = 449, VSTART 0, VSTOP 256 - lores 192..207 in window on every line
+     * 0..255, each line's flip-flop set by its own HSTART match. The assertions are unchanged. */
+    wr(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0040u);
+    wr(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00C1u);
     CHECK(drive_to(&g_m, 4u, 0x00C0u), "the machine reaches line 4");
     (void)clx_read(&g_m);                                    /* clears what lines 0-3 set (Denise lags the read by two lines at most) */
     CHECK(drive_to(&g_m, 24u, 0x00C0u), "the machine reaches line 24");

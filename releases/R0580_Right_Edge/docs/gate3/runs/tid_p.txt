@@ -1,0 +1,12 @@
+  object CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0580-tidp/src/src/machine/am_denise.c.obj differs: 7 function(s): am_denise_continue, am_denise_init, am_denise_process_reset_only, am_denise_replay, am_denise_reset, den_load_words, den_replay_range
+  [FAIL] undeclared functions in CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0580-tidp/src/src/machine/am_denise.c.obj: am_denise_continue, am_denise_init, am_denise_process_reset_only
+  objects: 46 code-and-data-identical, 1 differ; only in base []; only in commit []
+  [PASS] am_denise.o differs (RE-ID.2): ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0580-tidp/src/src/machine/am_denise.c.obj']
+  [PASS] every other object of src/machine is code-and-data-identical or a reported layout shift: differing []
+  [PASS] every HAL object is code-and-data-identical: differing []
+  src/hal files changed: []
+R0580 IDENTITY (objects): FAIL
+
+real	0m44,093s
+user	1m8,002s
+sys	0m1,674s

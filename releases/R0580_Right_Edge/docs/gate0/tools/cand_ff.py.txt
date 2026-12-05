@@ -1,0 +1,123 @@
+# cand_ff.py DIR : R0580 Gate 0 scratch candidate + probe on a copy of the Frozen Reference (never committed as code).
+# Horizontal display window as a flip-flop on a Denise counter c: c = p (= 2*hpos + (q>=2)) for hpos >= 1,
+# c = 454 + (q>=2) at hpos 0 (the previous Denise line's last two lores positions; PAL 227-cck lines).
+# Set when c == HSTART, cleared when c == HSTOP. Env: PROBE_FF=0 -> today's interval (sanity: must equal golden);
+# PROBE_VMODE=0 every period gated by its own row's vertical state; 1 hpos 0 gated by the previous line's;
+# 2 hpos 0..PROBE_VB-1 gated by the previous line's. PROBE_SPRC=1 -> sprites compare against c too.
+import sys
+d = sys.argv[1]
+c = d + '/src/machine/am_chipset.c'
+s = open(c).read()
+def rep(old, new, n=1):
+    global s
+    assert s.count(old) == n, (old[:80], s.count(old))
+    s = s.replace(old, new)
+hdr = r'''#include <stdio.h>
+#include <stdlib.h>
+static int g_ff_on = -1, g_vmode = 1, g_vb = 1, g_sprc = 0;
+static int g_old_in = 0;
+static int g_hdiw = 0, g_cur_vopen = 0, g_prev_vopen = 0;
+static unsigned long long g_n_diff_in = 0, g_n_vis_tail = 0, g_n_vis_other = 0, g_n_spr_vis = 0, g_n_tail_bits = 0;
+static unsigned long long g_n_lines_hstop_hi = 0, g_n_lines = 0, g_n_spr01 = 0, g_n_spr454 = 0, g_n_clx_extra = 0;
+static unsigned g_vis_rows_tail = 0, g_vis_rows_other = 0;
+static int g_row_tail = 0, g_row_other = 0;
+static unsigned g_hist_hstop[512];
+static unsigned long long g_hv[64], g_hs[64], g_pf1h[16];
+static FILE *g_pf = 0, *g_hf = 0;
+static void probe_dump(void) {
+    unsigned i;
+    fprintf(stderr, "PROBE ff=%d vmode=%d vb=%d sprc=%d lines=%llu lines_hstop_gt_453=%llu diff_in_periods=%llu vis_tail_periods=%llu vis_other_periods=%llu spr_vis_periods=%llu tail_nonzero_bits_periods=%llu rows_vis_tail=%u rows_vis_other=%u spr_hstart01_matches=%llu spr_hstart454_455_armed_lineend=%llu quiet_runs_any_in_changed=%llu\n",
+        g_ff_on, g_vmode, g_vb, g_sprc, g_n_lines, g_n_lines_hstop_hi, g_n_diff_in, g_n_vis_tail, g_n_vis_other, g_n_spr_vis, g_n_tail_bits, g_vis_rows_tail, g_vis_rows_other, g_n_spr01, g_n_spr454, g_n_clx_extra);
+    fprintf(stderr, "PROBE vis_pf_by_period:"); for (i = 0; i < 64; i++) if (g_hv[i]) fprintf(stderr, " %u:%llu", i, g_hv[i]); fprintf(stderr, "\n");
+    fprintf(stderr, "PROBE vis_spr_by_period:"); for (i = 0; i < 64; i++) if (g_hs[i]) fprintf(stderr, " %u:%llu", i, g_hs[i]); fprintf(stderr, "\n");
+    fprintf(stderr, "PROBE vis_pf_by_pf1h:"); for (i = 0; i < 16; i++) if (g_pf1h[i]) fprintf(stderr, " %u:%llu", i, g_pf1h[i]); fprintf(stderr, "\n");
+    fprintf(stderr, "PROBE hstop_hist(lines at hpos 226):");
+    for (i = 0; i < 512; i++) if (g_hist_hstop[i]) fprintf(stderr, " %u:%u", i, g_hist_hstop[i]);
+    fprintf(stderr, "\n");
+    if (g_pf) fclose(g_pf);
+    if (g_hf) fclose(g_hf);
+}
+static void probe_init(void) {
+    const char *e;
+    if (g_ff_on >= 0) return;
+    e = getenv("PROBE_FF"); g_ff_on = e ? atoi(e) : 1;
+    e = getenv("PROBE_VMODE"); g_vmode = e ? atoi(e) : 1;
+    e = getenv("PROBE_VB"); g_vb = e ? atoi(e) : 1;
+    e = getenv("PROBE_SPRC"); g_sprc = e ? atoi(e) : 0;
+    e = getenv("PROBE_LOG"); if (e) g_pf = fopen(e, "w");
+    e = getenv("PROBE_HASH"); if (e) g_hf = fopen(e, "wb");
+    atexit(probe_dump);
+}
+'''
+s = hdr + s
+# sprites: optionally compare against the counter (passed through a global)
+rep('            if (chipset->spr_armed[n] != 0u && p == hstart) {',
+    '            if (g_sprc == 0 && chipset->spr_armed[n] != 0u && (hstart == 0u || hstart == 1u) && p == hstart) g_n_spr01++;\n'
+    '            if (chipset->spr_armed[n] != 0u && (g_sprc ? (g_ctr == hstart) : (p == hstart))) {')
+s = s.replace('static int g_ff_on = -1,', 'static unsigned g_ctr = 0;\nstatic int g_ff_on = -1,', 1)
+# den_tick: the hpos 0 bookkeeping
+rep('''    if (hpos == 0u) {
+        chipset->den_done_units = chipset->den_units;''', '''    probe_init();
+    if (hpos == 0u) {
+        if (g_hf) { unsigned i2; uint64_t h1 = 1469598103934665603ull, h2 = 1469598103934665603ull, h3 = 1469598103934665603ull; unsigned u = chipset->den_units; uint16_t vv = chipset->den_line_vpos;
+            for (i2 = 0; i2 < u && i2 < 912u; i2++) { uint16_t cv = chipset->den_line[chipset->den_cur][i2]; if (i2 < 22u) { h1 = (h1 ^ cv) * 1099511628211ull; } else if (i2 < 32u) { h3 = (h3 ^ cv) * 1099511628211ull; } else { h2 = (h2 ^ cv) * 1099511628211ull; } }
+            fwrite(&vv, 2, 1, g_hf); fwrite(&h1, 8, 1, g_hf); fwrite(&h2, 8, 1, g_hf); fwrite(&h3, 8, 1, g_hf); }
+        g_prev_vopen = g_cur_vopen;
+        if (g_pf && (g_row_tail || g_row_other)) { fprintf(g_pf, "R f=%u v=%u tail=%d other=%d\\n", (unsigned)chipset->den_done_vpos, (unsigned)chipset->den_line_vpos, g_row_tail, g_row_other); }
+        if (g_row_tail) g_vis_rows_tail++;
+        if (g_row_other) g_vis_rows_other++;
+        g_row_tail = 0; g_row_other = 0;
+        chipset->den_done_units = chipset->den_units;''')
+# the compare
+rep('''        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+        in_window = (vertical_open && p >= hstart && p < hstop);
+        if (in_window) {''', '''        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+        in_window = (vertical_open && p >= hstart && p < hstop);
+        {
+            int old_in = in_window;
+            g_old_in = old_in;
+            unsigned cc = (hpos == 0u) ? (454u + ((q >= 2u) ? 1u : 0u)) : (unsigned)p;
+            int vo = vertical_open;
+            g_ctr = cc;
+            if (cc == hstart) g_hdiw = 1;
+            if (cc == hstop) g_hdiw = 0;
+            if ((g_vmode == 1 && hpos == 0u) || (g_vmode == 2 && hpos < (unsigned)g_vb)) vo = g_prev_vopen;
+            if (g_ff_on) in_window = (vo && g_hdiw);
+            if (hpos <= 5u && b != 0u) g_n_tail_bits++;
+            if (old_in != in_window) {
+                g_n_diff_in++;
+                if (b != 0u && hpos < 16u) { g_hv[4u*hpos+q]++; g_pf1h[pf1h & 15u]++; }
+                if (b != 0u) { if (hpos <= 15u) { g_n_vis_tail++; g_row_tail = 1; } else { g_n_vis_other++; g_row_other = 1; } }
+            }
+            if (hpos == 226u && q == 3u) { g_n_lines++; if (hstop > 453u) g_n_lines_hstop_hi++; g_hist_hstop[hstop & 511u]++; g_cur_vopen = vertical_open; }
+            if (hpos == 226u && q == 3u) { unsigned n2; for (n2 = 0; n2 < 8u; n2++) { uint16_t hs = (uint16_t)(((chipset->spr_pos[n2] & 0x00FFu) << 1) | (chipset->spr_ctl[n2] & 1u)); if (chipset->spr_armed[n2] && (hs == 454u || hs == 455u)) g_n_spr454++; } }
+            g_cur_vopen = vertical_open;
+        }
+        if (in_window) {''')
+rep("        merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);",
+    "        merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);\n        if (g_old_in != in_window && present != 0u && hpos < 16u) g_hs[4u*hpos+q]++;\n        if (g_old_in != in_window && present != 0u) { g_n_spr_vis++; if (hpos <= 15u) g_row_tail = 1; else g_row_other = 1; }")
+# quiet run: simulate the flip-flop period by period (no hpos 0 inside a run)
+rep("""    den_window(chipset, v, &hstart, &hstop, &vertical_open);
+    any_in = (vertical_open && (2u * h) < hstop
+              && (2u * (h + cnt)) > hstart) ? 1u : 0u;
+""", """    den_window(chipset, v, &hstart, &hstop, &vertical_open);
+    any_in = (vertical_open && (2u * h) < hstop
+              && (2u * (h + cnt)) > hstart) ? 1u : 0u;
+    probe_init();
+    {
+        unsigned hh, qq, old_any = any_in, new_any = 0u;
+        for (hh = h; hh < h + cnt; hh++) for (qq = 0u; qq < 2u; qq++) {
+            unsigned cc = 2u * hh + qq;
+            int vo = vertical_open;
+            if (cc == hstart) g_hdiw = 1;
+            if (cc == hstop) g_hdiw = 0;
+            if (g_vmode == 2 && hh < (unsigned)g_vb) vo = g_prev_vopen;
+            if (vo && g_hdiw) new_any = 1u;
+            if (hh == 226u && qq == 1u) { g_n_lines++; if (hstop > 453u) g_n_lines_hstop_hi++; g_hist_hstop[hstop & 511u]++; }
+        }
+        g_cur_vopen = vertical_open;
+        if (g_ff_on) any_in = new_any;
+        if (old_any != any_in) g_n_clx_extra++;
+    }
+""")
+open(c, 'w').write(s)

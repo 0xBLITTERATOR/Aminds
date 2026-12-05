@@ -1,0 +1,26 @@
+R0580 - THE IMAGES OF GATE 3 (specs/right_edge.txt RE-ID, RE-L.3, section 9; docs/gate1/sitting_plan.txt revision 5; tests/target/build_r0580_images.sh). Model in force:
+Opus 5.5. 2026-12-05.
+Built by build_r0580_images.sh 07be0ab42799567a35e2aa1b539ae4b2642e8f11 3e52f2e1bde3240c0476331cb5057a4fb26f6003 98c8363707319724792ffd73183221e97ae1b3a9
+/home/francesco/aminds-build/r0580-images (SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86) 15.2.1 20251203), on the
+branch after its merge of main holding R0579 (c1f15978, merge, not rebase); the whole output is docs/gate3/runs/images.txt. Every later commit of the branch changes only
+text outside every build input (git diff --stat 07be0ab4..HEAD -- src include reference CMakeLists.txt tools: empty; gate3_record.txt shows it). The H image's banner
+carries id=07be0ab42799, so a rebuild from a later commit changes H's bytes and nothing else. Nothing was written to /home/francesco/aminds-target-images.
+
+GATE 3 IS STOPPED ON THE IDENTITY ROW (RE-ID.3; docs/gate3/runs/tid_explanation.txt; finding G3-F10): none of these images goes to the sitting before Francesco's answer.
+
+| arm | what | kernel8.img bytes | kernel8.img sha256 | ELF sha256 | built twice, cmp | check_rpi4_boot_image.sh | check_cck_structure.sh (strict) |
+|---|---|---|---|---|---|---|---|
+| base-f | 3e52f2e1, the default configure (r0579-f) | - | 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1 (= kernel8-r0579-shipped.img) | - | - | - | the base of F's reading |
+| base-p | 98c83637, -DAMINDS_USB_HOST=OFF (r0575-f) | - | 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 (= kernel8-r0575-shipped.img) | - | - | - | the base of P's reading |
+| arm-79 | R0579's kept P build, /home/francesco/aminds-build/r0579-images-m/build/p-1 | 995596 | 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547 | - | - | - | P's second reading (RE-L.3b (5)) |
+| r0580-h | BOOT 1: the board Oracle on State of the Art (board-hash=on id=07be0ab42799, the cores, no flip core, no USB host, ext-drives=on; config.txt 0257183baaee93648caf98f48931b2fe06ab8dc2fe6e4965afb9857ef4c7632c) | 1002296 | 00a124d41e1bf9b2fdc366dcbe174c924eca3c8bd3be840dd1a832ae76d449be | 1a2dbdef4746e4acccc0119b4efc9be7740d98a8ae5aa3e6db7ab989a85a208f | identical | 43 PASS, 0 FAIL | not read (not a shipped configuration) |
+| r0580-f | BOOT 2: the shipped configure (USB, drives, flip core with the cut, cores, menu; config.txt afa610660ac72e2c3e3a9c004fa13ba0437db224e1571396602dcf3de3c204f7) | 1155132 | 522ace95cdce963b9b8fbefe630bd63eee778c85b53b4d581a45233b76d923e0 | 53dd4836be019bf04f2b77863018cea050708d94e43dc011cef502996c9dcf08 | identical | 43 PASS, 0 FAIL | DIFFERS against base-f: SC0, SC1 (enter_one_cck.part.0, 3,128 instructions) SAME; SC2 one function, bus_den_hand_over.lto_priv.0, 228 -> 228, one instruction (docs/gate3/runs/cck_f_vs_base-f.txt, cck_explanation.txt) |
+| r0580-p | BOOT 3: the RP2040 image (no USB host; config.txt 984561e60805aa0823d444e71530c0c0c05756450e801eeec5e30f618b204196) | 997644 | c3f5bca1d998cff3c210e12b0be607f201fc00c453d21b126b98c48c8996b897 | 1a96d802e23bd86fe838734dd998fad143b66aa663f50a352cef448611809cd8 | identical | 43 PASS, 0 FAIL | DIFFERS against base-p and against arm-79, the same one instruction (cck_p_vs_base-p.txt, cck_p_vs_arm-79.txt) |
+
+The one instruction: position 118 of bus_den_hand_over.lto_priv.0, nop -> str wzr, [x9, #8076]; 8076 = den_hdiw in the AM_CORES layout: am_denise_reset's four new
+bytes (C-DN15) zeroed by one store, inlined by LTO into the hand-over's reset path. Rule L is therefore read on F and on P with the structure verdicts in its cause (RE-L.3).
+
+The delivery folders, for the coordinator to copy (each kernel8-r0580-<x>.img, config.txt with kernel= set, SHA256SUMS):
+  /home/francesco/aminds-build/r0580-images/deliver/kernel8-r0580-h/
+  /home/francesco/aminds-build/r0580-images/deliver/kernel8-r0580-f/
+  /home/francesco/aminds-build/r0580-images/deliver/kernel8-r0580-p/

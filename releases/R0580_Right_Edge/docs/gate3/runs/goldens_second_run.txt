@@ -1,0 +1,46 @@
+# R0580 Gate 3, goldens_r0580.sh second run (2026-12-05, Opus 5.5): check (2) corrected (TA-16), the nVT variant added; check (6) FAILED by TA-17 (a test-authoring offset), see the third run
+  [PASS] B15.capricorn_one: the export exited 0
+  [PASS] B15.spooky: the export exited 0
+  [PASS] B15.state_of_the_art: the export exited 0
+  [PASS] B15.workbench_13: the export exited 0
+  [PASS] B30.state_of_the_art: the export exited 0
+  [PASS] clean.capricorn_one: the export exited 0
+  [PASS] clean.state_of_the_art: the export exited 0
+  [PASS] clean.workbench_13: the export exited 0
+  [PASS] nVT.state_of_the_art: the export exited 0
+  [PASS] noS.capricorn_one: the export exited 0
+  [PASS] noS.spooky: the export exited 0
+  [PASS] noS.state_of_the_art: the export exited 0
+  [PASS] noS.workbench_13: the export exited 0
+  [PASS] noV.state_of_the_art: the export exited 0
+(1) golden/capricorn_one and golden/workbench_13 reproduced
+  [PASS] capricorn_one: the clean export equals golden/capricorn_one/manifest.txt in every line but "machine" (12016 lines)
+  [PASS] workbench_13: the clean export equals golden/workbench_13/manifest.txt in every line but "machine" (6011 lines)
+(2) golden/state_of_the_art: the ratified change
+  [PASS] F lines differing: 8828 (the ratified cell: 8,828); first 243
+  [PASS] the frame hash differs in 8822 (RE-11.2: 8,822), same_as_previous alone in 6 (RE-11.2: 6; fields 5245,7714,7816,7944,8280,8382); audio, samples and lines identical in every differing line; same_as_previous a function of the frame hashes: True
+  [PASS] both have 12,800 F lines
+  [PASS] the S lines name the same 9 stages at the same fields (4 of their hashes moved)
+  [PASS] the END line: the same field count (END fields 12800 total 09a5e6c63064033b / END fields 12800 total 45ab3a3c6d728505)
+(3) the explanation duty: B15 against the base, band by band
+  [PASS] state_of_the_art: fields 12800/12800; fields whose band differs: T=8785 t=8261 M=0 H=0 h=0 S=0
+  [PASS] capricorn_one: fields 12000/12000; fields whose band differs: T=0 t=0 M=0 H=0 h=0 S=0
+  [PASS] workbench_13: fields 6000/6000; fields whose band differs: T=0 t=0 M=0 H=0 h=0 S=0
+  [PASS] spooky: fields 18500/18500; fields whose band differs: T=0 t=0 M=0 H=0 h=0 S=0
+(4) the probe changes nothing
+  [PASS] state_of_the_art: the clean F lines equal the probed B15 F lines
+  [PASS] capricorn_one: the clean F lines equal the probed B15 F lines
+  [PASS] workbench_13: the clean F lines equal the probed B15 F lines
+(5) R-noS equals the corrected Reference (RE-4 adds no change on these titles)
+  [PASS] state_of_the_art: R-noS F lines and every row hash equal B15's
+  [PASS] capricorn_one: R-noS F lines and every row hash equal B15's
+  [PASS] workbench_13: R-noS F lines and every row hash equal B15's
+  [PASS] spooky: R-noS F lines and every row hash equal B15's
+(6) R-noV differs from B15 only where RE-3's carry acts (G3-F6: the literal "rows 0 and 308" printed beside it)
+  [PASS] the nVT line log changes nothing: its F lines equal B15's
+  [FAIL] R-noV against B15: 3508 differing rows in 3064 fields, 0 of them on a line where the carry acts (nVT logged 25599 such lines); R-noV against the old golden: 8812 F lines (Gate 0's V0: 8,816, without the gate)
+  [INFO] G3-F6, for his answer: RE-11.5 wrote "only in rows 0 and 308"; the rows measured (row:fields): 0:1547 236:1 238:1 240:2 247:1 248:1 249:2 250:2 253:1 254:3 255:1 256:3 258:1 261:2 262:1 263:1 266:2 268:1 269:1 270:1 272:2 275:1 276:1 278:2 279:1 283:4 284:10 285:19 286:12 287:5 288:2 289:2 291:2 292:2 297:2 298:2 302:1 305:1 306:4 308:1354 313:504
+(7) R-B30 against B15 (measured; printed)
+  [INFO] R-B30: F lines differing 5 (first, F_B30: 3528); fields with a differing row 5; rows (row:fields) 0:3 257:3 258:3 259:3 260:3 261:3 262:3 263:3 264:3 265:3 266:3 267:3 268:3 269:3 270:3 271:3 272:3 273:3 274:3 275:3 276:3 277:3 278:3 279:3 280:3 281:3 282:3 283:3 284:3 285:3 286:3 287:3 288:3 289:3 290:3 291:3 292:3 293:3 294:3 295:3 ...; bands T=0 t=0 M=5 H=0 h=0 S=0
+R0580 T-GOLD checks: 1 failed
+R0580 GOLDENS: FAIL

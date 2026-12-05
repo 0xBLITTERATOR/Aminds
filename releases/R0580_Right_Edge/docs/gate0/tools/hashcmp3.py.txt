@@ -1,0 +1,14 @@
+# hashcmp3.py A B : rows as (vpos, h[0..21], h[32..], h[22..31]); count differing rows per part, and by vpos band
+import sys, struct, collections
+def load(p):
+    d = open(p, 'rb').read(); n = len(d) // 26
+    return [struct.unpack_from('<HQQQ', d, 26 * i) for i in range(n)]
+a = load(sys.argv[1]); b = load(sys.argv[2]); assert len(a) == len(b)
+c = collections.Counter()
+for x, y in zip(a, b):
+    assert x[0] == y[0]
+    v = x[0]; band = 'rows45-300' if 45 <= v <= 300 else 'other rows'
+    if x[1] != y[1]: c[('p0-21', band)] += 1
+    if x[3] != y[3]: c[('p22-31', band)] += 1
+    if x[2] != y[2]: c[('p32-end', band)] += 1
+for k in sorted(c): print(k, c[k])

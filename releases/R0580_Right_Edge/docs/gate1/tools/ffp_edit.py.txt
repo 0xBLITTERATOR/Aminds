@@ -1,0 +1,12 @@
+# ffp_edit.py : R0580 Gate 1 scratch edit of Gate 0's probe (tools/cand_ff.py.txt applied to a copy of the Reference): adds PROBE_VMODE=3, where the picture-end boundary is a LORES position
+# (PROBE_VB = B in lores p, compared against p = 2*hpos + (q>=2)) instead of whole colour clocks. Applied to /home/francesco/aminds-build/r0580-g0/ref_ffp (a copy of ref_ff); built as refexport_ffp
+# with the command of tools/refbuild.txt. Never committed as code.
+p = '/home/francesco/aminds-build/r0580-g0/ref_ffp/src/machine/am_chipset.c'
+s = open(p).read()
+a = '(g_vmode == 2 && hpos < (unsigned)g_vb)) vo = g_prev_vopen;'
+assert s.count(a) == 1
+s = s.replace(a, '(g_vmode == 2 && hpos < (unsigned)g_vb) || (g_vmode == 3 && (unsigned)p < (unsigned)g_vb)) vo = g_prev_vopen;')
+b = 'if (g_vmode == 2 && hh < (unsigned)g_vb) vo = g_prev_vopen;'
+assert s.count(b) == 1
+s = s.replace(b, 'if ((g_vmode == 2 && hh < (unsigned)g_vb) || (g_vmode == 3 && cc < (unsigned)g_vb)) vo = g_prev_vopen;')
+open(p, 'w').write(s)

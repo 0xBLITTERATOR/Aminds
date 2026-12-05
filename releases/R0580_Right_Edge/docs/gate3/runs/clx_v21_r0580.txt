@@ -1,0 +1,25 @@
+# R0580 Gate 3 (Opus 5.5), 2026-12-05: R0555's "T-CLX against v2.1" (releases/R0555_Spooky_Real_Time/tests/host/clx_v21.sh), a VERIFY step with no ctest entry,
+# so no ctest run of this Gate 3 ran it. The clean-clone verify's attempt 3 (0c28f72a) stopped on it:
+#   reads 10999; crossed 499; differing 620: 250 crossed, 370 the cascade's; unexplained 44
+#   [FAIL] differing reads outside D2.4's prediction: [196, 391, 584, 776, 970, 1159, 1544, 1740, 1932, 2122, 2317, 2510, 2895, 3280, 3664, 4054, 4243, 4434, 4821, 5014]
+# ATTRIBUTION (test_clx_read.c --dump, the script's own compile line, against 3e52f2e1 = main at R0579's freeze, whose machine differs from R0580's only in am_denise):
+#   crossed flags: pre-R0580 == R0580 True; v2.1 == pre-R0580 True (the timing is unchanged)
+#   v2.1 against pre-R0580: differing 576, unexplained 0      (the R0555 assertion holds on the tree it was written for)
+#   pre-R0580 against R0580: 48 reads differ, 4 of them crossed; every one $0001 -> $0000 (the six listed: reads 196, 391, 584, 776, 970, 1159, v2.1 0001,
+#     pre-R0580 0001, R0580 0000); at 46 of the 48 v2.1 equals pre-R0580
+#   v2.1 against R0580: 44 unexplained, every one of them in R0580's 48
+# The cause is the ratified rule (C-DN13 / C-DN15: the reset window DIWSTRT = DIWSTOP = 0, open under the old interval, closed under the flip-flop), G3-F2's own
+# cause; the machine's values equal the Reference's under the same rule (T-DIFF, the Oracle).
+# AMENDED BY NAME (RULE CHANGED, G3-F2): a third build, the pre-R0580 v2.2 tree (BASE_V22=3e52f2e1, git archive like the script's v2.1); W = the reads where it and
+# the current tree differ; required: (1) the R0555 assertion unchanged between v2.1 and BASE_V22, (2) between v2.1 and the current tree D subset of C union
+# next(C union D) union W. The amended script on the verify tree's test_clx_dump:
+=== R0555 T-CLX against v2.1 (f8cd771b): END 10999 reads 196803 steps / END 10999 reads 196803 steps ===
+  R0580: v2.1 against the pre-R0580 tree (3e52f2e1): differing 576, unexplained 0; the reads R0580's rule changes: 48
+  reads 10999; crossed (the step crossed a line end before the read) 499; differing 620: 250 crossed, 370 the cascade's; unexplained 0
+  [PASS] every read equal but D2.4's predicted set (listed in differing_reads.txt)
+#   differing_reads.txt causes: 250 crossed, 326 cascade, 44 R0580
+# The amended comparison with faults injected into its dumps (the script's own Python, extracted):
+OK     unchanged (rc 0, want PASS)
+OK     current tree differs at a read outside D2.4 and W (read 10) (rc 1, want FAIL)
+OK     pre-R0580 tree breaks the R0555 assertion (read 10) (rc 1, want FAIL)
+OK     W empty: the pre-R0580 dump replaced by the current one (rc 1, want FAIL)

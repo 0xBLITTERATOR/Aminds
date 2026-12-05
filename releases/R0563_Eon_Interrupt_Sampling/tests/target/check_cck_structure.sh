@@ -84,6 +84,15 @@
 #    are the Wb13_1.adf-named F (9fb6c822..., kernel8-r0577-shipped.img, the card's Wb13_1.adf being the Spooky copy); this base differs from
 #    them only in the disk name's string, and this script run in strict mode, sat ELF 6e561d1a... against this base's ELF, reads PASS: SC1 and
 #    every SC2 function SAME STRUCTURE. releases/R0577_USB_Default_Switch/docs/gate5_freeze.txt section 6.]
+#   [2026-12-05, R0580's freeze: moved again, to R0580's own F Spooky Town image, name r0580-f, disk spooky_town_fixed.adf, built from the
+#    code commit f24e736a (the freeze commit's src/ include/ tools/ third_party/ are f24e736a's): kernel8.img 6a0562b9..., ELF d474156a...
+#    (item 4 (g) (ii): this check read DIFFERS on R0580's F image (SC1 enter_one_cck.part.0 3,128 -> 3,156 instructions, 949 in changed
+#    regions: the LTO link reshaped core 0's loop with am_denise.c's size, F-R2-8), R0580's sitting S2 carried the Spooky Town rule-L row on
+#    this code and rule L held (78 windows to t = 390 on F, 99 to t = 495 on P, 0 violated). The sat bytes are the Wb13_1.adf-named F
+#    (db3098f4..., kernel8-r0580-shipped.img, the card's Wb13_1.adf being the Spooky copy); this base differs from them only in the disk
+#    name's string (24 bytes longer), and this script run in strict mode, sat ELF 163815f9... against this base's ELF, reads PASS: SC1 and
+#    every SC2 function SAME STRUCTURE. There is no P base: the script pins one F base. releases/R0580_Right_Edge/docs/gate5_freeze.txt
+#    section 6.]
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
 #        bash check_cck_structure.sh --verify                                                                 (report-only, above)
 #        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
@@ -102,10 +111,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # [2026-11-28, R0572's freeze: these were 836a7801fa168f8320eaae2f4beeeb54d5712941 (R0565's freeze commit),
 #  8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a (R0565's sat c3 F Spooky image), cf3d89b70b4c24510d204f13e3acee60e4efe0398d7400b51e1297dddf90dfcc
 #  (its ELF) and the name r0565-f. Moved by D-A3.8 item 4 (g) (header).]
-BASE_COMMIT=ece978b051e874bec71924ccac9068b0ba876a29   # R0577's code commit; its src/ include/ tools/ third_party/ are the freeze commit's
-BASE_IMG=48235182a838f7e80b03ade8cccbaa9d6b0d77f3c1a43c162567854f5264f0c6      # R0577's F recipe on spooky_town_fixed.adf, built from ece978b0 (structure = the sat F's, boot 1)
-BASE_ELF=f1979be3fe2232728e45babdd7eac9aecc4fe8018e33456a2bb1fd71e5897a2f      # its ELF
-BASE_NAME=r0577-f                                                               # the base's F recipe's name (R0577's shipped recipe)
+BASE_COMMIT=f24e736ad8d9a1753c1a29f92563da9aa8b9aef3   # R0580's code commit; its src/ include/ tools/ third_party/ are the freeze commit's
+BASE_IMG=6a0562b94bca59c9751bbbbfa74c3cbf5bd5767ffecac87766df976920b7ce2c      # R0580's F recipe on spooky_town_fixed.adf, built from f24e736a (structure = the sat F's, boot 2)
+BASE_ELF=d474156ace019422bd9edcca9c7da50dc59628737eeb712da3d37c5c474eab2c      # its ELF
+BASE_NAME=r0580-f                                                               # the base's F recipe's name (R0580's shipped recipe)
 BASE_GCC="aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0563_cck.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 

@@ -1,0 +1,122 @@
+R0580 - DOMANDA DOPO IL GATE 2 (ROUND 1): B1, dove comincia l'immagine a sinistra sulle righe che restano aperte
+==================================================================================================================
+BOZZA del 2026-12-04, scritta dalla sessione della revisione 3 (Opus 5.5). NON ancora posta a Francesco: va controllata
+prima da una sessione nuova (la sua regola del 2026-11-25), cifre e premesse comprese. Fonti di ogni cifra: la tabella FONTI
+in fondo (docs/gate2/evidence/b1_measurements.txt per le misure; il codice degli emulatori ai commit fissati al Gate 0).
+Forma per AskUserQuestion: prima la versione breve (domanda, etichette, descrizioni), poi la versione estesa.
+
+
+==========================================================================
+DOMANDA B1 (versione breve)
+==========================================================================
+
+Domanda:
+"R0580: sulle righe in cui la finestra resta aperta oltre il bordo destro, dove comincia l'immagine a sinistra? Per far
+vedere il lato destro di State of the Art (a R0579 hai adottato come ipotesi la spiegazione degli emulatori) quelle righe
+restano aperte anche dopo la fine. Il revisore ha visto che così si aprirebbe anche il bordo sinistro: in Turrican
+comparirebbero degli sprite nel bordo sinistro, che oggi non si vedono e che i due emulatori non mostrano. Questo lo
+chiudo comunque, come fanno loro. Resta un dettaglio: gli emulatori fanno cominciare l'immagine dal primo dato che arriva
+sulla riga, che a volte viene PRIMA del bordo sinistro scritto dal programma; oggi la macchina comincia sempre dal bordo
+scritto. Ho provato 24 titoli sul PC: cambia qualcosa solo in Toki e Turrican, e poco: in Toki una striscia di lettere
+larga 24 punti a sinistra, nell'introduzione che precede il gioco; in Turrican qualche punto di sprite isolato appena a
+sinistra del bordo. State of the Art, Capricorn One, Workbench e Spooky Town sono identici con le due scelte; la seduta
+non cambia."
+
+Opzioni:
+"a: come gli emulatori (Recommended)"
+   "L'immagine comincia dal primo dato della riga, come in WinUAE e vAmiga. In Toki e Turrican si vedono quei punti a
+    sinistra (in Toki la striscia di lettere, in Turrican i punti di sprite). È la spiegazione che hai adottato, presa
+    intera: su quelle righe non aggiunge differenze dagli emulatori. Nessun costo in più."
+"b: il bordo sinistro come oggi"
+   "Il bordo sinistro resta dove lo scrive il programma, su tutti i titoli: cambia solo il lato destro. Toki e Turrican a
+    sinistra restano come oggi. Ci allontaniamo dagli emulatori di quei punti, e lo scrivo nel registro (la prova su un A500
+    vero lo deciderebbe). Nessun costo in più."
+
+
+==========================================================================
+DOMANDA B1 (versione estesa, se la vuoi leggere prima di scegliere)
+==========================================================================
+
+Cosa ha trovato il revisore. Per far continuare l'immagine dopo la fine della riga, la finestra dell'immagine ora
+funziona come un interruttore: si accende al bordo sinistro scritto dal programma e si spegne al bordo destro scritto
+dal programma. Se il bordo destro è scritto oltre la fine della riga (State of the Art lo fa), l'interruttore non si
+spegne: è questo che fa continuare l'immagine, come nei due emulatori (fonte 1). Ma allora la riga dopo comincia già
+accesa, e il bordo sinistro scritto dal programma non conta più: tutto il bordo sinistro diventerebbe immagine. I due
+emulatori hanno una seconda regola che nella revisione 2 non avevo messo: la riga si apre solo quando arriva il primo
+dato della sua immagine (fonte 1). Senza questa regola, in Turrican comparirebbero pezzi di sprite nel bordo sinistro
+che oggi non si vedono: circa 5.500 punti in tutto, sparsi su quasi mille schermate (fonte 2).
+
+Cosa faccio comunque, senza chiederti niente. Sulle righe che restano accese oltre la fine, il bordo sinistro torna
+chiuso dopo la striscia destra, come oggi e come negli emulatori: quei pezzi di sprite di Turrican non compaiono, con
+a e con b. Sulle righe normali non cambio niente. Gli emulatori la seconda regola la usano anche sulle righe normali,
+ma lì farebbe sparire degli sprite che oggi si vedono vicino al bordo sinistro in 10 dei 24 titoli provati (fonte 3):
+non lo propongo in questa release; resta scritto nel registro.
+
+La scelta: su quelle righe, l'immagine comincia dal primo dato o dal bordo scritto? Spesso il primo dato arriva poco
+prima del bordo scritto, ma in quel tratto c'è solo il colore di fondo, e allora le due scelte danno la stessa
+immagine. In due giochi in quel tratto c'è qualcosa da vedere:
+  - Toki: nell'introduzione del gruppo che ha copiato il dischetto (la scritta "Corsair"), prima del gioco: 446
+    schermate su 9.000 (a tratti fra la 531 e la 1.232, poi fra la 3.272 e la 3.292). Con a, a sinistra compare una
+    striscia di lettere larga 24 punti, alta quanto la scritta; con b quella striscia resta nera, come oggi (fonte 4).
+  - Turrican: 825 schermate su 7.500. Con a, qua e là un punto di sprite (uno per riga, su poche righe) appena a
+    sinistra del bordo; con b non c'è, come oggi (fonte 4).
+Con a quei punti si vedono (secondo la mia lettura del codice dei due emulatori: non li ho fatti girare); con b
+restano bordo, come oggi. In tutti gli altri 22 titoli le due scelte danno esattamente la stessa immagine (fonte 5).
+
+Cosa resta uguale con a e con b:
+  - State of the Art: cambiano 8.828 schermate su 12.800, solo nella striscia destra (fonte 5); la sinistra resta com'è.
+  - Capricorn One, Workbench 1.3, Spooky Town: identici a oggi (fonte 5).
+  - La seduta: è la stessa; in State of the Art non vedresti differenze fra a e b.
+  - Il costo: un byte in più nello stato di Denise, uguale nelle due scelte.
+
+Altro che ho trovato provando i 24 titoli, e che non chiede una risposta (te lo dico perché avevo promesso che ogni
+differenza fuori da State of the Art sarebbe tornata a te):
+  - Il lato destro ricompare anche in quattro giochi: Arkanoid (4.494 schermate su 7.750), Tek (2.659 su 3.000),
+    Turrican (982 su 7.500) e Toki (422 su 9.000) (fonte 5). È lo stesso effetto di State of the Art, con a e con b.
+  - Eon: in una sola schermata (la 3.055) sparisce un punto isolato a destra. Il programma sposta il bordo destro più a
+    destra quando la finestra di quella riga si è già chiusa; oggi la macchina la riapre e mostra un punto colorato;
+    l'interruttore (come i due emulatori) la lascia chiusa (fonte 6). Succede con a e con b: è la spiegazione che hai
+    adottato, non una scelta nuova.
+
+Perché raccomando a. È la spiegazione degli emulatori presa intera sulle righe che restano accese, quella che hai
+scelto a R0579: con a, su quelle righe la macchina non fa niente che i due emulatori non facciano. Con b terrei un
+bordo che nessuna delle due fonti sostiene, solo perché è quello di oggi. (Sulle righe normali resta la differenza che
+c'è già oggi: gli emulatori aspettano anche lì il primo dato, noi no; è nel registro.) Toki e Turrican non hanno
+immagini di riferimento e non sono nella seduta: nessun costo in più. Se un giorno arriva la prova su un A500 vero, una
+banda del dischetto di prova decide anche questo punto (fonte 7).
+
+
+==========================================================================
+FONTI (per il controllo della sessione nuova)
+==========================================================================
+
+Ogni cifra della domanda, con la sua fonte. "b1" = releases/R0580_Right_Edge/docs/gate2/evidence/b1_measurements.txt; le misure sono
+dell'esportatore del Frozen Reference con la sonda docs/gate2/tools/gate_probe.py.txt (copie di lavoro, B = 15), confrontate da
+docs/gate2/tools/cmp_b1.py.txt. Modo 0 = oggi; modo 1 = l'interruttore senza seconda regola (revisione 2); modo 3 = la seconda regola su
+ogni riga (come gli emulatori); modo 4 = scelta a; modo 5 = scelta b.
+
+fonte 1  Il codice degli emulatori, ai commit fissati al Gate 0 (WinUAE ab7baa3aa4ef4e05c73c787dcc9a116cd62738f7, vAmiga
+         6691bdd8687f3762bad7cab25feca662964dfb01; copie della sessione, sha256 di drawing.cpp 50581936..., di Denise.cpp 1dba0c73...):
+         WinUAE drawing.cpp:3751-3760 (dove comincia la cancellazione orizzontale il "primo dato" si azzera), :3811-3821 (il primo dato BPL1DAT apre la riga),
+         :7243 (l'immagine si vede con l'interruttore acceso E il primo dato arrivato), :7302 (gli sprite pure); vAmiga Denise.cpp:1448-1454
+         ("needs both a set flipflop and a BPL1DAT write"), :1543 (le collisioni pure), :1688-1697 (azzerato a ogni riga),
+         DeniseRegs.cpp:430-434 (il primo dato della riga apre). L'interruttore che non si spegne oltre la fine: right_edge.txt sezione 0
+         e il Gate 0 (docs/gate0/research.txt). Lettura del codice, non esecuzione: gli emulatori non sono stati fatti girare.
+fonte 2  b1, Turrican, contatori: gap_held_spr_pres = 11.000 periodi nel modo 1 (sprite fra l'inizio della riga e il primo dato, nelle
+         righe mostrate; due periodi per punto: circa 5.500 punti), e gap_held_spr_pres_lt_hstart = 11.000 nel modo 4 (tutti a sinistra
+         del bordo scritto: nel bordo sinistro); schermate mostrate diverse fra modo 1 e modo 4: 986 su 7.500.
+fonte 3  b1, coppia (modo 3, oggi) contro (modo 4, oggi): i titoli con schermate mostrate diverse sotto il modo 3 e non sotto il modo 4 sono
+         10 dei 24: state_of_the_art, spooky, pang, dd_keys, dd_joy, bomb_jack, altered_beast, giana, samurai, pegasus (i nomi della lista
+         di R0565 e di R0563). I contatori gap_ord_spr_pres (sprite fra il bordo scritto e il primo dato su righe normali) di b1.
+fonte 4  b1, coppia (modo 4, modo 5): Toki 446 schermate mostrate diverse, a tratti fra la 531 e la 1.232 e fra la 3.272 e la 3.292;
+         Turrican 825. Contatori del modo 4: Toki left_data_held = 2.375.046, Turrican left_spr_held = 3.840; istogramma PROBE_LW (modo 5):
+         Toki 35 punti fra primo dato e bordo scritto su 15.715 righe, Turrican 3 su 208.423. Le immagini: Toki schermata 600, modo 4
+         contro modo 5, differenze nelle colonne 210..257 della riga di 912 periodi (24 punti), righe 40..252; Turrican schermate 230 e 240,
+         un punto (2 periodi) per riga su 1 e 3 righe. "Corsair": la scritta in basso a destra della schermata 600 di Toki.
+fonte 5  b1, la tabella per titolo: State of the Art (0,4) e (0,5) 8.828 righe F su 12.800 (hash dell'immagine in 8.822, la
+         banda T in 8.785, nessuna banda H); Capricorn One, Workbench 1.3, Spooky Town 0; i quattro giochi (0,4): Arkanoid 4.494 su 7.750,
+         tek_crapbox 2.659 su 3.000, Turrican banda T 982 su 7.500, Toki banda T 422 su 9.000; coppia (4,5) uguale a 0 in 22 titoli.
+fonte 6  b1, Eon: coppia (0,4) 1 schermata (la 3.055), banda H; la riga 213 stampata (PROBE_DUMPF/PROBE_DUMPV): il Copper scrive
+         DIWSTOP $069E -> $06C1 (bordo destro 414 -> 449) quando la riga è a hpos 222 (punto 444), dopo che la finestra si è chiusa a 414;
+         oggi la finestra si riapre per 444..448 (5 punti) e mostra il colore $099B in un punto; il modo 1 e i modi 4 e 5 la lasciano chiusa.
+fonte 7  docs/gate1/hypothesis_register_row.txt, banda 4d (il dato a sinistra del bordo scritto su una riga rimasta accesa).

@@ -1,0 +1,206 @@
+R0580 "Right Edge" - GATE 0 DEPENDENCY ANALYSIS AND DESIGN OPTIONS
+=====================================================================
+
+Date 2026-12-04. Companion of research.txt (the sources and measurements; section numbers "R n.n" below point there).
+Model in force Opus 5.5; Gate 0's default is Sonnet: a rule 14 deviation, recorded in research.txt's header.
+Nothing in the repository is changed by this Gate except the files of releases/R0580_Right_Edge/.
+
+
+======================================================================
+1. WHAT R0580 IS
+======================================================================
+One machine fidelity correction made in BOTH trees, under the hypothesis he adopted on 2026-12-04 (R0579 D3, "a: adotto come
+ipotesi (Recommended)"): Denise's horizontal display window becomes a flip-flop on Denise's own line counter, so a window
+whose HSTOP lies past the line's 454 lores positions stays open across the wrap. The bitplane and sprite pixels already
+shifted into colour clocks $00..$0E of the next row - today hidden by the border - become visible there.
+  - The machine: src/machine/am_denise.c, include/aminds/am_denise.h.
+  - The Frozen Reference: reference/src/machine/am_chipset.c, reference/include/aminds/am_chipset.h, by the correction
+    procedure (reference/README.md; ADR-0023 A1's discipline as R0557/R0563/R0565 applied it): the NINTH correction, a
+    patch reference/corrections/R0580_<name>.patch against 8aa205e5 plus the eight before it, MANIFEST.sha256 regenerated,
+    the README's row, tests/check_reference_frozen.sh "plus 9 correction(s)", the tag frozen-reference-r0580.
+  - The State of the Art golden regenerated and every changed field explained (R0557 Q2 a's discipline).
+It is NOT the presentation (R0579, ADR-0058 A5), not blanking, not NTSC, not a new Agnus slot.
+
+
+======================================================================
+2. THE MECHANISM (proposal for Gate 1; R 4 grades every piece)
+======================================================================
+  Per period of Denise's step 4 (both trees, the same text):
+    c          = (hpos == 0) ? 454 + (q >= 2) : 2 x hpos + (q >= 2)            derived, never stored          (M1)
+    if c == HSTART: den_hdiw = 1;  if c == HSTOP: den_hdiw = 0                    HSTART <= 255 < 256 <= HSTOP  (M2)
+    vert       = (hpos < $0F) ? den_vprev : vertical_open(vpos)                                              (M3)
+    in_window  = vert && den_hdiw
+  At hpos 0 (the row rotation): den_vprev = den_vlast. After den_window at every colour clock: den_vlast = vertical_open.
+  Sprite match: armed && c == SPRxPOS's nine-bit horizontal (was p).                                         (M4)
+  den_collide, den_sprites, the serializer, the colour selection: unchanged; they receive in_window.          (M5, M6)
+  The quiet run (never containing hpos 0): the at most two equalities inside {2h .. 2(h+cnt)-1} applied in order,
+    any_in = some period of the run is in window, den_vlast kept current.                                    (D7)
+  Reset: den_hdiw = den_vlast = den_vprev = 0.                                                                (D2)
+  New state, in both trees: three bytes (den_hdiw, den_vlast, den_vprev). Machine: am_denise_t, in Denise's private cells
+    (the AM_CORES layout's 128-byte cells and its T-LAYOUT / R-ROW-ALIGN asserts to be respected). Reference: appended
+    LAST in am_chipset_t (after R0563's ipl_* fields; the rule of reference/include/aminds/am_chipset.h's tail).
+  The scratch rendering of exactly this (both trees, without M4) is tools/cand_clean.py.txt: the Oracle passes at
+    epsilon = 0 on State of the Art and the Reference's goldens are the probe's (R 6.5).
+
+
+======================================================================
+3. DESIGN OPTIONS AND THE RECOMMENDATION
+======================================================================
+3.1 The vertical rendering (R 4.3, measured R 6.3).
+    V-b (RECOMMENDED): colour clocks $00..$0E of row v+1 take line v's latched vertical state. The picture line ends at
+        blanking (AHRM node004C); his adopted words; both emulators show the last line's tail.
+    V-a: only colour clock 0 (the counter's line) takes line v's state: the last window line shows 2 lores of its tail and
+        then the border. One latch less (den_vprev is still needed), no source for the boundary.
+    V0: no vertical change; the last window line's tail is cut. Simplest; contradicts the adopted "the picture continues
+        into $00..$0E" for that one line.
+    All three are invisible to him on every title (they differ only in rows 0 and 308 of State of the Art, outside the
+    presented lines 44..299) and visible to the goldens (V-a vs V-b 1,107 F lines). This is a design freedom with no
+    visible consequence and a source on one side: DECIDED at this Gate (V-b), not a question for him. Gate 2 may overturn it.
+3.2 The sprite match (R 4.4). On c (RECOMMENDED; ADR-0038 D3's ratified single axis) or left on p (two axes that disagree
+    at four positions). Measured: no title changes either way. DECIDED by ADR-0038 D3, not a question.
+3.3 Rows (R 4.8). Rows stay Agnus lines (RECOMMENDED; R0579's composition reads the tail where it lands) vs Denise lines or
+    longer rows (every golden of every title, ADR-0066's row contract, R0579's ratified rule): rejected.
+3.4 Not adopted, recorded as residual rows (section 7): the emulators' BPL1DAT gate; the free-running counter in lines 0-8;
+    vAmiga's flip-flop set at vsync; WinUAE's collisions under the border.
+
+
+======================================================================
+4. DEPENDENCIES: WHAT R0580 TOUCHES
+======================================================================
+4.1 Code (declared regions for CONCURRENT_RELEASE_PROTOCOL rule 4):
+      src/machine/am_denise.c         den_window's header; den_tick step 4; the hpos 0 rotation; den_sprites' match;
+                                      den_quiet_run; am_denise_reset.
+      include/aminds/am_denise.h      am_denise_t (two layouts) + its layout asserts.
+      reference/src/machine/am_chipset.c       the same functions (9431-9445, 9539-9545, 9575-9589, 8479-8482, 9889-9900,
+                                      reset 400-428); am_ep_den_class_hv (AM_ENGINE_PROFILE, 10417-10432) reviewed: it
+                                      classifies cost by the interval; Gate 1 decides whether it follows (no output).
+      reference/include/aminds/am_chipset.h    three fields appended last.
+      reference/corrections/R0580_*.patch, reference/MANIFEST.sha256, reference/README.md, tests/check_reference_frozen.sh.
+    Not touched: Agnus, the bus process, the Copper, the CIAs, Paula, the barrier hash (am_machine.c:1529 excludes
+    am_machine_t.denise; its output is hashed as records and rows), the record queue (Manifest v2.2: Denise reads only the
+    records it already reads), the sinks, presentation.
+4.2 Goldens [measured, R 6.3]:
+      golden/state_of_the_art/manifest.txt  CHANGES: 8,833 of 12,800 F lines (frame hash, and same_as_previous on 95), 4 of 9
+                                            S lines, END; audio, sample counts, line counts unchanged; first field 243.
+      golden/capricorn_one, golden/workbench_13: UNCHANGED (every F line, every row).
+      Spooky Town (not an acceptance golden; its pinned hashes in R0556/R0557 tests): UNCHANGED in every row (18,500 fields).
+      Every other title under golden/ was not run at this Gate: Gate 3 runs them all; any change is explained or returned.
+    The explanation duty (R0557 Q2 a): every changed field of State of the Art must be shown to differ only in periods
+    0..59 of its rows, as R 6.4 measured (playfield 0..23, sprites 34..59), with no change from period 64 on and the same
+    vpos sequence. If any field differs elsewhere, the golden is NOT regenerated and the finding returns to him.
+4.3 Tests (amend where the assertion lives; new tests in R0580's own tests/):
+      tests/machine/test_denise_playfield.c, test_denise_sprites.c, test_denise_collisions.c, test_denise_quiescence.c:
+        the "WIDE OPEN" fixture DIWSTRT $0000 (HSTART 0 never opens under M2). Measured failing in the scratch copy: 26, 37,
+        22, 15 assertions; with the fixture at $0002: 4, 0, 3, 8. The remainder pins on purpose what M2 changes: the
+        reset window open, CLXDAT $0001 after reset, byte goldens of Denise state, a Copper write on the first colour
+        clocks / a window closed and reopened mid-line.
+      releases/R0551_Scroll_Delayed_Load/tests/host/test_scroll_delayed_load.c (and its _ref build): 33 each.
+      releases/R0556_Spooky_Missing_Pictures/tests/host/test_spooky_pictures.c (and _ref): 4 each.
+      releases/R0557_Spooky_Artefacts/tests/host/test_sprite_ctrl_line.c (and _ref): 1 each.
+        These three were measured with the $0000 fixture only; Gate 3 sorts each failure into "fixture" or "the rule
+        changed" and amends it in place (CLAUDE.md: amending an older release's assertion because a ratified rule changed
+        belongs where the assertion lives).
+      Passing unchanged in the scratch copy: test_denise_hoists, test_copper, test_sprite_dma, test_audio_dma, test_blitter,
+        test_denise_sprq, test_bitplane_dma, test_display_window, test_denise_unit, test_interlace_timing.
+      Not run: the full verify (forbidden at this Gate); tests/check_denise_structure.sh, check_denise_process_structure.sh
+        (structure checks: Gate 3 runs them; new per-period code in step 4 may need their lists read).
+      R0579's own tests: if any pins State of the Art's tail columns (presented columns >= 908) as border colour, R0580
+        amends it, since R0579 integrates first.
+4.4 ADRs (each amendment for his ratification at Gate 2's end):
+      ADR-0037 (0037-denise-playfield.md) A3: step 4 (the window by the flip-flop and the counter; the vertical boundary at
+        $0F with the latch); the reset paragraph ("During those twenty reset ticks the window is open" becomes closed);
+        D1's state list; den_window's header text. Its A1, A2 stand.
+      ADR-0038 (0038-denise-sprites.md) A1: the sprite match reads c (D3's single axis made explicit at the wrap); C-DS4.
+      ADR-0039 (0039-denise-collisions.md): C-CX1 annotated (the window it reads is ADR-0037 A3's); the Consequence "CLXDAT
+        $0001 after reset" amended to $0000.
+      ADR-0054 (0054-denise-deferred-quiet-run.md) A2: D3's one-interval overlap and its "cannot degenerate" argument replaced
+        by the closed form of 2/D7.
+      ADR-0066 (0066-denise-process.md): annotation only (Denise state carried across rows; the row contract unchanged).
+      ADR-0042 (quiescence flags): read; its predicates do not mention the window; no amendment expected (Gate 2 checks).
+      ADR-0058 A5 (R0579): unchanged; R0580 fills what A5 presents.
+      CC-24 (src/machine/am_chipset.c:120-138): read, NOT fired (R0580 models the strobe's effect at Denise, not a bus slot).
+    No Manifest change: the hypothesis is a modelling decision inside Denise's process; scanline determinism, the barrier,
+    epsilon = 0 and v2.2's queue are untouched (4.5).
+4.5 The scanline machine, the barrier, Manifest v2.2's Denise queue.
+      Denise's process already carries state across rows (the serializer, den_dl, den_hold, the sprite state); the flip-flop
+      and the latch join them, inside am_denise_t, on core 1. The records Denise consumes are unchanged (DIWSTRT/DIWSTOP
+      writes are already in them, C-DN1). The barrier hash is untouched (4.1). The queue's depth (v2.2) is unaffected: no new
+      wait, no new cross-core read; CLXDAT's read-time wait reads the same collision keys, now produced over the new window.
+      Determinism: the flip-flop is a pure function of the record stream from reset, as every other Denise field.
+4.6 Rule L (cost) [not measured on the board; R 6.7]: core 1 only. step 4 trades two compares for two equalities, a select
+      and a load per period; the quiet run gains at most two events. Gate 3 measures busy_real on the host; the sitting reads
+      the board. releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh (base R0577's ece978b0) lists no
+      Denise function: PASS expected; if it reads DIFFERS, a Spooky Town rule-L row is required at the sitting.
+4.7 R0579. R0579 integrates first (rule 4); R0580's Gate 3 rebases on the main that holds it. R0579's composition (column
+      u >= 908 from row v+1's period u - 908, columns up to 362 lores = periods 0..31 of row v+1) reads exactly where the
+      tail lands: playfield periods 0..23, R 6.4. Nothing in R0580 depends on R0579's code; the two are independent in code
+      (am_denise vs presentation) and dependent only in what is SEEN: until both are in, the right strokes do not show.
+      R0578 (USB, branch r0578-gate0, its sitting pending) shares no file with R0580.
+4.8 Other open work: R0561 (the lazy CIA, held, not merged) shares no file with R0580.
+
+
+======================================================================
+5. THE SITTING (for his later decision; minimized per his rule)
+======================================================================
+  - The board Oracle (H image) on State of the Art only: the only title whose output changes.
+  - One look at State of the Art's right strokes on the F image built on main after R0579 (a photo, his).
+  - A Spooky Town rule-L row only if check_cck_structure.sh reads DIFFERS or Denise's busy_real rises measurably.
+  - Each foreseen failure injected on the PC and shown distinguishable before any image is delivered (his rule).
+
+
+======================================================================
+6. UNSETTLED (carried to Gate 1, each as a register row or a note)
+======================================================================
+  U-H   the hypothesis itself: what Denise's window does past the wrap on a real A500 (trigger: R0579's test diskette on a
+        real machine; reopens R0580's ADOPTED pieces).
+  U-B   the exact horizontal blanking edge ($0F AHRM vs WinUAE lores 15 vs vAmiga $12): here only V-b's boundary, invisible.
+  U-N   NTSC long lines (228 colour clocks, the counter's 454/455 vs 456/457): out of the Roadmap's scope; one defined
+        behaviour with a note, no refusal (R0557's S3 precedent).
+  U-S   the counter in lines 0-8 (STREQU does not reset it, per both emulators): not modelled.
+  U-D   the emulators' BPL1DAT gate: not adopted.
+  U-V   vAmiga's flip-flop set at vsync ("???"): not adopted.
+  U-C   collisions outside the window (WinUAE: under the border): C-CX1 kept.
+  U-A   the alignment c = p: inferred, cross-checked (R 4.1), not sourced.
+  U-L   the board cost (rule L): Gate 3 host, the sitting board.
+
+
+======================================================================
+7. RESIDUAL REGISTER ROWS PROPOSED (SIMD Paths' register, at the freeze)
+======================================================================
+  R-DIW-WRAP-HW      U-H, U-A: a real-A500 capture of a window with HSTOP > $C7 and of SPRxPOS 454/455.
+  R-DIW-NTSC         U-N.
+  R-DIW-STREQU       U-S.
+  R-DIW-BPL1DAT      U-D, U-V.
+  C-CX1's existing trigger extended with U-C (no new row).
+  R-DNHIST-REF (re-homed, PLATFORM_INPUT_MILESTONE_STATE.md) is carried: R0580 touches the Reference's Denise but not its
+  history ring.
+
+
+======================================================================
+8. ESCALATION (Gate Model Policy, rules 10, 13, 14; decided once, here)
+======================================================================
+  Genuinely new architecture or state: YES.
+    - new Denise state carried across lines (the flip-flop, the vertical latch) in BOTH the machine and the Frozen
+      Reference, changing the meaning of the display window that four ADRs define;
+    - a Frozen Reference correction (the ninth), with a golden regenerated and explained.
+  Hence: Gate 1 Sonnet (rule 13); Gate 2 on Opus, the gate-architecture-review subagent (blind reading of the spec and
+  the ADR amendments); Gate 3 on Opus, gate-new-mechanism-implementation; Gate 4 Sonnet unless Gate 3's findings call for
+  Opus (rule 13); Gate 5 Sonnet. Fable (gate-deep-investigation) only for a specific Gate 3/4 finding that needs primary
+  sources (e.g. a golden field that differs outside periods 0..59). Singleton release (no batching: it changes a golden
+  and the Reference).
+  This Gate 0 itself ran on Opus 5.5 where rule 11 says Sonnet: a rule 14 deviation, recorded (the model the session was
+  given; no channel to change it, CLAUDE.md "Model changes are never a reason to stop").
+
+
+======================================================================
+9. QUESTIONS FOR FRANCESCO
+======================================================================
+  None at this Gate. The one choice with no source and an effect on the goldens (the vertical rendering, 3.1) has no effect
+  he can see on any title and a source on one side (node004C); the sprite axis is already ratified (ADR-0038 D3); the
+  rest follows from the hypothesis he adopted. All of it reaches him for ratification at Gate 2's end, with the
+  amendments. No domanda.txt is written.
+
+REVISION 2 ANNOTATION (2026-12-04, Gate 1, Sonnet 5.5; Gate 0's text above is left as written; R0579 round 2 finding m-7):
+  Line 135 ("columns up to 362 lores = periods 0..31 of row v+1") cites R0579 revision 1. Revision 3 (his D1' a, W-a, 784 columns) presents row v+1's periods 0..29 from machine data and writes black
+  from period 938 (row v+1 period 30). V-b's boundary ("colour clocks $00..$0E", the AHRM's $0F) puts node004C's number into the model's counter (row period 60), the frame reading R0579's B1
+  corrected; in the picture's own frame the band ends at row v+1 period 30 (lores 15), the value R0580 revision 2 takes (conditional on A5; fallback 30). See specs/right_edge.txt sections 1.1, 1.5, 1.7.

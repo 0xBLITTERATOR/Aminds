@@ -1,0 +1,35 @@
+R0580 - GATE 1: QUESTIONS FOR FRANCESCO (only the genuinely his), revision 1, 2026-12-04, Sonnet 5.5; revision 4 (Opus 5.5, Gate 2): B1 answered; revision 5 (Opus 5.5, Gate 2 round 2, m-5): the stale conditionals rewritten to the ratified state
+===================================================================================================
+
+NONE AT THIS GATE. No domanda.txt is written and nothing is put to him by R0580's Gate 1.
+
+Why none (each candidate considered and why it is not his now):
+ - The hypothesis itself: ALREADY his, decided 2026-12-04 on R0579's D3 ("a: adotto come ipotesi (Recommended)"). Nothing is re-asked.
+ - The picture-end boundary AM_DEN_PICTURE_END_P (15 lores, R0579's BLANK_START_PERIOD 938, A5 RATIFIED 2026-12-04; 30 a decomposition build only; REVISION 5, m-5: revision 2 said "conditional on A5's ratification; fallback 30"):
+   the choice changed 3 F lines of 12,800 in State of the Art without the gate (Gate 1; with it, Gate 3's measurement, specs 1.5 (d), RE-11.5), all in row 0 (outside the presented lines 44..299), and nothing a
+   picture can show (specs section 1.3); its VALUE follows R0579's ratified A5 text by a checked coupling (section 1.5). It was R0579's question B1 (the frame of node004C's sentence); he answered D1' "a: zona del manuale, centrata (Recommended)" (docs/gate2/risposte.md of R0579); the A5 text that carries it is RATIFIED
+   (2026-12-04; REVISION 5: was "not yet ratified"). R0580 does not ask it a second time and does not decide it.
+ - The vertical rendering, the sprite axis, the reset value, the closed-form quiet run, rows as Agnus lines: DECIDED choices with a source on one side or with no consequence he can see (Gate 0 dependency 3,
+   9); they reach him as a ratification list at Gate 2's end (specs section 11), not as questions.
+ - The rule-L leg of the sitting (MANDATORY on the F image since revision 3, and on the RP2040 image: specs RE-L.2b, RE-L.3b, sitting plan rows 2a and 3; REVISION 5, m-5: revision 1 said
+   "conditional" and "Gate 3's run sheet states SI or NO from numbers"): his rule of 2026-11-21 and 2026-11-25 already says when rule L is read ("only when the image's per-colour-clock shape or
+   core-0 work can have changed"); Gate 0's trigger (DIFFERS or a measurable rise of Denise's cost) is always met, since an exact host metric of a change that adds work rises by construction
+   (RE-L.2b). Not a question: the leg is read.
+
+WHAT RIDES ON ANSWERS HE GIVES ELSEWHERE (not questions here; named so that the two releases agree):
+ 1. R0579's D1' (the width and the frame; ANSWERED, a): R0580 reads the ratified A5 for the blanking start and sets the constant (specs 1.5 (b)): 15 from 938, A5 RATIFIED 2026-12-04 (specs 1.5 (b)); 30 only a decomposition build, and the answer only if A5
+    were re-opened, a tenth correction (specs 1.5 (b), (e)). (REVISION 5.1, O-2: was "if A5 ratifies none, R0580 keeps 30 and records U-B".)
+ 2. R0579's question P (the RP2040 image; ANSWERED "a: non adesso (Recommended)"): R0579 does not deliver the RP2040 image; it is rebuilt and read once at R0580's sitting. Row 3 of the sitting plan is
+    FILLED (REVISION 2): a Spooky Town leg of at least 150 s on the RP2040 image, rule L, read by the reader's rows 1-3 and 6P, with the I-P-* injected cases (specs 9.1, 9.3).
+ 3. The ratification at Gate 2's end (specs section 11): ADR-0037 A3, ADR-0038 A1, the ADR-0039, ADR-0054 A2 and ADR-0066 annotations, the ninth correction and its section 2.3.1 reading, the register
+    row R-DIW-WRAP-HW and its test, the coupling with R0579, the sitting.
+ 4. REVISION 4: B1 (Gate 2 round 1: where the picture starts on the left of a line held open across the wrap) was put to him after this Gate, docs/gate2/domanda_b1.md, and is ANSWERED:
+    "a: come gli emulatori (Recommended)" (2026-12-04, docs/gate2/risposte_b1.md). The ratification list (specs section 11) carries it as item 11: the picture line's gate as written
+    (ADR-0037 A3 D-A3.9, C-DN16), the left border closed after the right strip, and the differences measured in the other titles (Arkanoid, Tek, Toki, Turrican, Eon). Nothing of B1 is
+    open; option b's wording is in the question file.
+
+WOULD BECOME A QUESTION ONLY IF (REVISION 5, m-5, rewritten to the ratified state; revision 1's (a) "R0579's final A5 leaves the right blanking edge out of its ratified text ...", (b)
+"... rises beyond its dispersion and check_cck_structure.sh reads DIFFERS (the leg becomes mandatory ...)" and (c) "... outside row periods 0..59" are superseded): (a) R0579's A5 is re-opened
+(it is ratified with BLANK_START_PERIOD 938: specs 1.5 (b), (e)); (b) a rule-L failure on the sitting's mandatory legs (F and RP2040, RE-L.2b): it returns to him with the number and the
+attribution rule (RE-L.3b); (c) a golden field of State of the Art differs outside row periods 0..29 (specs RE-11.4), or a title run on the host differs from its mode-4 cell of
+docs/gate2/evidence/b1_measurements.txt (specs RE-11.3): nothing is regenerated and the finding returns to him.

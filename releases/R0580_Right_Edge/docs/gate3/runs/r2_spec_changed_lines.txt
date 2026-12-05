@@ -1,0 +1,164 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: EVERY CHANGED LINE of specs/right_edge.txt and docs/gate1/sitting_plan.txt in round 2, old -> new (the spec's revision 5.3
+# header points here through gate3_round2_record.txt section 9): git diff -U0 0191a471 f24e736a; a '-' line is the old text, a '+' line the new; a hunk with
+# only '+' lines is new text. The reasons are the revision 5.3 header's (RE-L.5, row 6S, the sitting S2) and F-R2-9's dated note.
+
+diff --git a/releases/R0580_Right_Edge/docs/gate1/sitting_plan.txt b/releases/R0580_Right_Edge/docs/gate1/sitting_plan.txt
+index 0339b554..8d7aedfc 100644
+--- a/releases/R0580_Right_Edge/docs/gate1/sitting_plan.txt
++++ b/releases/R0580_Right_Edge/docs/gate1/sitting_plan.txt
+@@ -0,0 +1,31 @@
++R0580 - PIANO DELLA SEDUTA S2 (revisione 5.3, 2026-12-05: TRE AVVII, H, F e P, con Spooky Town fino a t = 365 s a menu chiuso su F e su P come riga OBBLIGATORIA) e, sotto, il piano della seduta S1 (revisione 5.2, gia' eseguita)
++
++REVISIONE 5.3 (2026-12-05, Gate 3 round 2; modello: Opus 5.5). LA TUA RISPOSTA sul costo, parola per parola (docs/gate4/risposte_costo.md): "ok a alleggerisci, se necesasrio utilizza
++anche le istruzioni evolute di arm64 e/o  l'acceleratore grafico." Il passo nuovo di Denise e' stato alleggerito in C (specifiche, revisione 5.3, RE-L.5: la finestra si calcola solo
++quando puo' cambiare, cioe' ai suoi tre punti della riga e dopo una scrittura che la sposta; negli altri colpi di clock si rilegge la decisione gia' presa). Il COMPORTAMENTO NON CAMBIA:
++golden, Oracolo a epsilon 0 e tutte le prove sono identici al primo giro, byte per byte. Le istruzioni NEON non sono servite; l'acceleratore grafico (VideoCore) non e' usato.
++Sul PC il costo di Denise nel tratto pesante di Spooky Town e' sceso sotto quello di R0579 (gate3_round2_record.txt); la scheda non e' il PC, per questo la seduta S2.
++
++LA SEDUTA S2 - tre avvii, OGNI passo OBBLIGATORIO (un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta). Il lettore e' lo stesso di S1, con --s2 (specifiche 9.1, riga 6S):
++
++  avvio | immagine            | nome log         | esito da verificare
++  ------+---------------------+------------------+-----------------------------------------------------------------------------------------------------------------------------------
++   1    | kernel8-r0580-h2/   | r0580_s2_h.log   | L'ORACOLO SULLA SCHEDA su State of the Art, come l'avvio 1 di S1 (il codice di Denise e' cambiato: la scheda deve dare di nuovo gli
++        |                     |                  | hash nuovi del PC, campo per campo). Pico collegato, /aminds/drives.txt rinominato. Nessuna domanda.
++   2    | kernel8-r0580-f2/   | r0580_s2_f.log   | a. Spooky Town dall'accensione fino ALMENO a t = 365 s (la riga di stato "t=365s"), menu CHIUSO, senza toccare niente. RIGA OBBLIGATORIA
++        |                     |                  |    (6S): ogni finestra da 5 s da t = 35 in poi con ratio 100, lead_min_us >= -5.000 us, throttled 0; una sola fuori e' FAIL SPOOKY-365
++        |                     |                  |    (niente "NON ATTRIBUITO": la riga e' dura); menu aperto o cattura finita prima di t = 365: NON VALIDO.
++        |                     |                  | b. Poi F12, F1, State of the Art, Ctrl + Amiga + Amiga, fino ALMENO a t = 180 s dal riavvio; le tre foto come a S1.
++        |                     |                  | c. Le sei risposte (statement.txt). Poi due minuti di attesa senza toccare niente. Poi spegni.
++   3    | kernel8-r0580-p2/   | r0580_s2_p.log   | Spooky Town dall'accensione fino ALMENO a t = 365 s, menu chiuso (riga 6S, come l'avvio 2); poi ancora due minuti senza toccare
++        |                     |                  | niente (l'ultima riga di stato almeno a t = 485 s). Pico collegato. Nessuna domanda.
++
++Perche' t = 365 e da t = 35: il tratto pesante di Spooky Town e' a t = 305..345 (S1: ratio 99 su F e su P); 365 lo supera di quattro finestre. Da t = 35 perche' i primi 30 s sono
++l'avvio del Kickstart e del disco (la riga 3 del lettore li giudica gia': ratio < 100 dopo t = 30 e' STOP). Il resto (riga 6 fino al menu, T_F = 175, T_P = 45) resta com'e'.
++La riga del costo in S1 era "NON ATTRIBUITO" oltre T_F; in S2 e' dura per tua scelta ("Spooky a ratio=100 su ogni frame"): se fallisce, il rilascio torna a te col numero.
++I GUASTI PREVISTI della riga 6S (specifiche 9.3, I-S2-*, 35 casi) sono provati sul PC prima delle immagini, con i due lettori d'accordo su ogni cifra.
++Il foglio di esecuzione di S2 (docs/gate3/run_sheet.txt) ha i nomi, gli sha256 e i secondi; quello di S1 resta nella storia di git.
++
++----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
++IL PIANO DELLA SEDUTA S1 (revisione 5.2, eseguita il 2026-12-05; docs/gate4/reading_s1.txt), com'era:
++
+diff --git a/releases/R0580_Right_Edge/specs/right_edge.txt b/releases/R0580_Right_Edge/specs/right_edge.txt
+index f668a462..3fc93e95 100644
+--- a/releases/R0580_Right_Edge/specs/right_edge.txt
++++ b/releases/R0580_Right_Edge/specs/right_edge.txt
+@@ -1 +1 @@
+-R0580 "Right Edge" - SPECIFICATION, revision 5.1 (the check's residues O-1..O-6; revision 5: Gate 2 round 2's conditions; revision 4: B1 answered, his a; revision 3: Gate 1, answering Gate 2 round 1; after R0579's ratified revision 4): Denise's display window as a flip-flop on Denise's own line counter, with the picture line's gate, in BOTH trees
++R0580 "Right Edge" - SPECIFICATION, revision 5.3 (Gate 3 round 2: the cost, the window's span, RE-L.5; revision 5.1: the check's residues O-1..O-6; revision 5: Gate 2 round 2's conditions; revision 4: B1 answered, his a; revision 3: Gate 1, answering Gate 2 round 1; after R0579's ratified revision 4): Denise's display window as a flip-flop on Denise's own line counter, with the picture line's gate, in BOTH trees
+@@ -3,0 +4,15 @@ R0580 "Right Edge" - SPECIFICATION, revision 5.1 (the check's residues O-1..O-6;
++REVISION 5.3 (2026-12-05, Gate 3 round 2): THE COST, NOT THE RULE. His answer of 2026-12-05 to the cost question (docs/gate4/risposte_costo.md, verbatim): "ok a alleggerisci, se
++necesasrio utilizza anche le istruzioni evolute di arm64 e/o  l'acceleratore grafico." (the question: docs/gate4/domanda_costo.md; S1's reading: docs/gate4/reading_s1.txt). Model in force:
++Opus 5.5 (claude-opus-5-5; gate-new-mechanism-implementation, the escalated Gate 3 Gate 0 and Gate 2 called for): no deviation. RE-L.4's second remedy, "the per-period select form (Gate 3
++chooses)", is defined and taken: RE-L.5 (the window's span and the period pairs: den_tick runs the window and step 4 only at the line's window events and after a write that can move a
++window input, once per period pair, and reads a held two-bit decision everywhere else). C alone suffices; NEON is not used (RE-L.5 (5)); the VideoCore is not used (RE-L.5 (6)). Behaviour
++is UNCHANGED: every golden, Oracle row and test result equals round 1's, byte for byte (RE-L.5 (7)). Changed: RE-L.4 (a pointer), RE-L.5 (new), section 3 (round 2's functions), RE-9.1
++and 7.4 (T-TEXT reads the machine's step 4 inside the pair loop; (2b) new), RE-10.1 and 7.8 (T-STEP-EQ and T-REPLAY-EQ, new), the mutant table (RM49..RM64; RM03, RM04, RM11, RM14,
++RM15, RM18, RM19, RM33, RM39 and RM47 re-anchored, the mapping in docs/gate3/gate3_round2_notes.txt), RE-ID.2 (the declared list), 9.1 (row 6S, the sitting S2's hard Spooky Town row)
++and 9.3 (the I-S2-* cases). No number of the rule, no band, no golden figure moves. The sitting plan is revision 5.3 too (docs/gate1/sitting_plan.txt; its 5.2 was the Pico change of
++2026-12-04, so this specification has no 5.2). Every changed line, old -> new: docs/gate3/gate3_round2_record.txt.
++[F-R2-9, 2026-12-05, after the clean-clone verify's first attempt: the span is two scalar words, ws_until and ws_pair, not a struct
++den_wspan_t - R0524's component-observation check (row 7, R2; ADR-0068 A1.D4; R0524's specs/input_halves.md row (7)) admits only the receivers den, rec, row, e
++and out in am_denise.c and refused "ws". Behaviour unchanged (T-STEP-EQ, T-REPLAY-EQ). Was, in section 3: "den_wspan_t (new, a local type before den_tick); den_tick
++(the span and the period pairs; its new parameter)"; in RE-L.5 (2)(b): "(den_wspan_t, a local of den_replay_range"; in 7.8: "vnext / ws->pair".]
++
+@@ -43 +58 @@ docs/gate1/revision2_record.txt. R0579's A5 is NOT yet ratified by him: nothing
+-Status: REVISION 5.1, GATE 2 PASSED (the coordinator's line-by-line check of revision 5, docs/gate2/revision5_check.txt; its residues O-1..O-6 applied here), FOR FRANCESCO'S RATIFICATION (section 11). (Revision 5: "REVISION 5, FOR THE COORDINATOR'S LINE-BY-LINE CHECK AGAINST docs/gate2/round2_review.txt (...; no round 3 required), THEN FRANCESCO'S RATIFICATION (section 11)".) (Revision 4: "REVISION 4 (B1 answered, his a), DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind ...)".) Gate 3 does not start before Gate 2's verdict and Francesco's ratification of the ADR amendments
++Status: REVISION 5.3, GATE 3 ROUND 2 (the cost; behaviour unchanged), ON REVISION 5.1 RATIFIED BY FRANCESCO 2026-12-04 ("a: ratifico (Recommended)"); for Gate 4 (the sitting S2). (Revision 5.1: "REVISION 5.1, GATE 2 PASSED (the coordinator's line-by-line check of revision 5, docs/gate2/revision5_check.txt; its residues O-1..O-6 applied here), FOR FRANCESCO'S RATIFICATION (section 11)".) (Revision 5: "REVISION 5, FOR THE COORDINATOR'S LINE-BY-LINE CHECK AGAINST docs/gate2/round2_review.txt (...; no round 3 required), THEN FRANCESCO'S RATIFICATION (section 11)".) (Revision 4: "REVISION 4 (B1 answered, his a), DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind ...)".) Gate 3 does not start before Gate 2's verdict and Francesco's ratification of the ADR amendments
+@@ -391,0 +407,2 @@ RE-9 THE TWO TEXTS ARE ONE (T-TEXT)
++        REVISION 5.3 (RE-L.5): in the machine step 4's text stands, word for word, inside the loop over the period pairs, and den_window with the latch right after it stands once, as
++        the first statements of the branch that runs step 4; T-TEXT (1) and (2) read them there, and (2b) holds the select form and the span, each statement once, in order (7.4).
+@@ -395 +412 @@ RE-10 TESTS (section 7 lists them with their mutants)
+-         T-GOLD, T-ORACLE, T-REFGUARD, T-COUPLE (after the rebase), T-ID (target), the reader and its injections (target).
++         T-GOLD, T-ORACLE, T-REFGUARD, T-COUPLE (after the rebase), T-ID (target), the reader and its injections (target). REVISION 5.3: T-STEP-EQ and T-REPLAY-EQ (7.8).
+@@ -431,0 +449,3 @@ RE-12 THE REFERENCE CORRECTION - section 4
++ REVISION 5.3 (Gate 3 round 2, RE-L.5): src/machine/am_denise.c also: den_tick (the span and the period pairs; its two new parameters, the span's end and its two
++   bits, ws_until and ws_pair); den_apply_entry (a fourth parameter, the span's end); den_replay_range (the span, born at every range); am_denise_replay's continuation branch and am_denise_continue
++   (a scratch word for the new parameter). The Frozen Reference is not touched by round 2 (it keeps the per-period form). The declared hunk (CS7) is recut by the same method.
+@@ -595,0 +616,42 @@ RE-L.4 The risk is therefore NOT zero and NOT core 0's: a rule-L failure on Spoo
++        REVISION 5.3: the sitting S1 read the cost (docs/gate4/reading_s1.txt: on P and F, Spooky Town's heavy stretch t = 305..345 at ratio 99, lead down to -271,242 us on P and -401,574 us
++        on F; R0579's P image held ratio 100 there); his answer a (docs/gate4/risposte_costo.md) takes the second remedy: RE-L.5.
++RE-L.5 REVISION 5.3 (Gate 3 round 2) - THE SECOND REMEDY, DEFINED AND TAKEN: THE WINDOW'S SPAN AND THE PERIOD PAIRS. DECIDED (Gate 3 chooses, RE-L.4). The rule of section 0 is
++        unchanged; what changes is how often den_tick evaluates it.
++        (1) WHERE THE COST WAS (host, measured, (4)): round 1's per-period step 4 (two equalities, the clear's test, the counter's select, the vertical select and three loads per
++            period) on every colour clock, and den_window on every colour clock, which feeds only step 4 and the latch.
++        (2) THE FORM. A colour clock's four periods are two PAIRS with one p and one c each (q = 0, 1 at p = 2 hpos; q = 2, 3 at p = 2 hpos + 1). (a) THE PAIR: when step 4 runs, it
++            runs once per pair, for the pair's first period (q = 0 and q = 2, both even, so the clear is read where the per-period form reads it); the pair's second period has the same
++            p and c and an odd q, so it can neither clear, nor set what the first did not set, nor clear what the first did not clear (HSTART <= 255 < 256 <= HSTOP): its in_window is
++            the first period's. The two decisions are kept as two bits (win_pair) that the period loop selects. (b) THE SPAN (ws_until and ws_pair, locals of den_replay_range, never in
++            Denise's state, born invalid at every range): after a clock that ran step 4, the clocks from hpos + 1 up to the next EVENT clock - the first of HSTART >> 1, HSTOP >> 1 and
++            AM_DEN_PICTURE_END_P >> 1 after hpos, else past the record's end (a record is one line) - can hold no equality and no clear (each needs its own event clock; there p != c
++            only at hpos 0, which always runs step 4: the span is born invalid at every range and a record's clocks never wrap), and their periods all lie on one side of
++            AM_DEN_PICTURE_END_P (2h < B <= 2h + 1 would make h == B >> 1, an event clock): their in_window is ONE value, vert && den_hdiw && den_pgate as the clock that opened the
++            span left them, vert on hpos + 1's side of B. A clock inside the span reads that value for both pairs and runs neither den_window nor step 4; the latch (den_vlast =
++            vertical_open) is written where den_window runs, and inside the span it already holds the value (the registers and vpos are those of the clock that opened it).
++            (c) WHAT ENDS A SPAN EARLY (den_apply_entry, its fourth parameter): every write that can move a window input - DIWSTRT, DIWSTOP, both resets, and a BPL1DAT load or a
++            landing while the gate is closed (the load opens it; with the gate open it moves nothing of the window). A COLOR, sprite or other register write leaves the span. A quiet
++            run (den_quiet_run, ADR-0054 A2) needs no end of its own: its closed form moves den_hdiw, den_pgate and den_vlast only at the same events, and `until` never passes one
++            (T-REPLAY-EQ; the mutant that ended the span at every quiet run was equivalent and the statement was removed, (7)).
++        (3) WHAT IS NOT CHANGED: the Frozen Reference keeps the per-period form (it is the oracle side of T-STEP-EQ and T-REPLAY-EQ); den_quiet_run, den_sprites, den_collide, the
++            serializer, the record format, Denise's state and layout (the span is a stack local), the queue, the barrier, core 0's code. Round 2 adds no field, no wait and no
++            cross-core read (RE-8.5 unchanged).
++        (4) THE HOST MEASUREMENT (scratch tools under /home/francesco/aminds-build/r0580-g3r2/, not committed; the figures recorded in docs/gate3/gate3_round2_record.txt):
++            (a) THE FULL EXPORTER, per field: Spooky Town from the boot to field 17,600, Denise's replay timed per field (CNTVCT around am_denise_replay),
++                -O3 -mcpu=cortex-a72, 5 repetitions interleaved, one run at a time, pinned to one CPU; the heavy stretch is fields 15,000..17,499 (t = 300..350 s,
++                the board's t = 305..345). Median of the heavy stretch, per field: base (R0579, 3e52f2e1) 2,633.7 us, spread 2.33 %; round 1 2,874.3 us,
++                +9.14 % (spread 1.15 %); round 2 2,589.2 us, -1.69 % (spread 1.86 %), below the base in each of the five interleaved pairs. Fields 1,000..14,999:
++                base 1,741.8 us; round 1 +12.37 %; round 2 -1.36 %. (Set 1, before any candidate: round 1 +8.46 % on the heavy stretch, base spread 0.34 %.)
++                Candidates measured the same way (the notes, section 2): the event split alone +4.4 %; the pairs alone +4.6 % (a concurrent screening).
++            (b) THE REPLAY BENCH (the heavy stretch's 313,000 records captured once and replayed through am_denise_replay from a snapshot; 15 passes per arm,
++                interleaved; the rows' digest equal in every arm): base 2,643.2 ms, round 1 2,872.5 ms (+8.68 %), round 2 2,597.9 ms (-1.71 %); spreads 0.59..0.74 %.
++            (c) The rows of every arm are identical (the exporter's manifests cmp-equal; the bench's digest equal): the cost moved, the pictures did not.
++            (d) THE LIMIT: these are host figures. The base's margin on the board is not known from them; the board result is the sitting's (row 6S).
++        (5) NEON IS NOT USED. The work removed is scalar control (compares, selects, byte loads and stores on four flip-flop bytes), not data-parallel arithmetic; the C form alone
++            brings the host cost below the base (4). His words allowed it "se necessario"; it was not necessary. (Roadmap section 9B, SIMD Paths, keeps it for where it is.)
++        (6) THE VIDEOCORE IS NOT USED (it would move the HAL boundary, Manifest 6.3, ADR-0008; the coordinator's note to his answer requires a written proposal first). Not needed.
++        (7) EQUIVALENCE (7.8): T-STEP-EQ (den_tick and den_apply_entry against the per-period rule, one clock exhaustive and whole lines with writes) and T-REPLAY-EQ (am_denise_replay
++            on generated records against the rule), at B = 15, 30, 36; the full grids run once and recorded (docs/gate3/runs/step_eq_full.txt, replay_eq_full.txt); every R0580 test,
++            T-DIFF's two trees, the goldens (byte-identical to round 1's), the Oracle at epsilon = 0 on four titles and the 24-title measurement equal round 1's.
++        (8) THE BOARD: the host is not the board (an Apple-silicon virtual machine, 4 vCPU, a 24 MHz counter, no PMU, no LTO in the host build; not a Cortex-A72). The board reads
++            it: the sitting S2, 9.1 row 6S, HARD.
+@@ -661 +723,2 @@ guards are marked. Every assertion a mutant must fail prints "*** <id>" so mutat
+-    of the literal; RM33 a tree missing the latch statement; RM34 the rotation copy placed after the period loop.
++    of the literal; RM33 a tree missing the latch statement; RM34 the rotation copy placed after the period loop. REVISION 5.3 (RE-L.5): T-TEXT reads the machine's step 4 inside the
++    pair loop and its den_window and latch in the span's else-branch, and (2b) holds the select form and the span's plumbing (the header of check_right_edge_text.sh); mutant RM64.
+@@ -670,0 +734,24 @@ guards are marked. Every assertion a mutant must fail prints "*** <id>" so mutat
++7.8 REVISION 5.3 (Gate 3 round 2, RE-L.5) - THE EQUIVALENCE OF THE SPAN FORM. Both tests are a single translation unit of the machine's Denise source (src/machine/am_denise.c
++    #included; nothing replaced but the engine profile's hooks, empty in every shipped and verified build), built at B = 15, 30, 36, machine tree only; their ORACLE is section 0's
++    per-period rule written out in the test, sharing no code with either tree. In ctest and verify: --quick; the full grids once at Gate 3, recorded.
++    T-STEP-EQ (tests/host/test_right_edge_step.c): each period's in_window read at den_tick's per-period hook (DENCOL; four per clock, asserted), and after each clock den_hdiw,
++    den_pgate, den_vprev, den_vlast. PART A, one clock, the span invalid, EXHAUSTIVE: hpos 0..227 x HSTART 0..255 x HSTOP 256..511 x the entry bytes x vertical open/closed
++    (--quick: every hpos, HSTART and entry state; HSTOP from the values that matter to one clock). PART B, whole lines hpos 0..226 with the span carried as den_replay_range
++    carries it: every HSTART, HSTOP (--quick: the eight fixed values and every eighth), entry state and vertical state, each line untouched and with one to three writes through
++    den_apply_entry (DIWSTRT, DIWSTOP with the vertical state moved or not, a BPL1DAT load, a landing, a machine reset, a COLOR write). Non-vacuity printed and asserted (clocks read
++    from the span, in and out; spans ended by a write; clocks after a write that moved the window).
++    T-REPLAY-EQ (tests/host/test_right_edge_replay.c): generated records (seed 580; --quick 200,000 lines, --full 2,000,000) through am_denise_replay - loads in bursts and gaps (the
++    playfield quiet and loud), DIWSTRT/DIWSTOP, COLOR and sprite writes, resets of both kinds - against the rule run over every clock in the replay's order; each ticked clock's four
++    values and the four bytes after every line compared. Non-vacuity: quiet runs, ticked clocks after a quiet run that crossed a window event, DIW writes, loads with the gate
++    closed, resets of each kind.
++    Mutants (mutate_right_edge.sh, kinds 'step' and 'replay' at B = 15, --quick; 'text' for a form with the same behaviour): RM49 a DIWSTRT write does not end the span; RM50 nor
++    DIWSTOP; RM51 nor a BPL1DAT write with the gate closed; RM52 nor a landing; RM53 nor the machine's reset; RM54 nor the RESET instruction's (T-REPLAY-EQ); RM55 the span runs
++    past HSTART's clock; RM56 past HSTOP's; RM57 past AM_DEN_PICTURE_END_P's; RM58 the span's vertical half on hpos's side; RM59 the span's window without the gate; RM60 without the
++    flip-flop; RM61 the span covers the clock it ends at (<= for <); RM62 a period reads the other pair's bit; RM63 the span outlives its range (T-REPLAY-EQ); RM64 the span bypassed
++    (step 4 at every clock: the same behaviour, killed by T-TEXT (2b)). Re-anchored for the pair loop and the span (the mapping, gate3_round2_notes.txt): RM03 and RM04 (the counter
++    in step 4 and the period loop's koff), RM10 (its extra match's clock added to the span's bound), RM11, RM14, RM15, RM19 and RM47 (step 4 and the span's vnext / *ws_pair),
++    RM18 and RM33 (the latch where it now stands), RM20 ("(void)c;" kept: c's one reader in the period loop is the sprite match); RM39 (c = 454 + (q >= 1)) is EQUIVALENT IN
++    BEHAVIOUR under the pairs, argued in gate3_round2_notes.txt section 4 (c at an odd q is read by nobody: step 4 runs at q = 0 and 2, the sprite comparator on even q only)
++    and is killed by T-TEXT (2) (kind 'text'). RM-ORACLE (RE-11.8) re-expressed in the pair form: the clear held at hpos 0's q = 2, q = 3 forced out, the flip-flop cleared
++    after the pair loop - one period late, as written.
++
+@@ -679 +766 @@ The mutants are applied by tests/host/mutate_right_edge.sh to a scratch copy (ea
+-named; an equivalent mutant is argued in writing. RM01..RM38 and RM-ORACLE at revision 2 (39 mutants); REVISION 3: RM39..RM48 added (49 mutants); Gate 3 may add, never remove.
++named; an equivalent mutant is argued in writing. RM01..RM38 and RM-ORACLE at revision 2 (39 mutants); REVISION 3: RM39..RM48 added (49 mutants); REVISION 5.3: RM49..RM64 added (65 mutants); Gate 3 may add, never remove.
+@@ -690 +777,3 @@ RE-ID.2 By object (tests/target/identity_objects.sh <base> <commit>, fresh direc
+-        RE-8.4's layout shift reaches it, in which case T-ID lists each such object and the offset that moved. The Reference library changes in am_chipset.o (the patch). board_hash.o,
++        RE-8.4's layout shift reaches it, in which case T-ID lists each such object and the offset that moved. REVISION 5.3 (RE-L.5; and G3-F10, his "a: accetto (Recommended)"):
++        the declared functions also include den_apply_entry, den_replay_range, am_denise_replay and am_denise_continue (round 2's span), and am_denise_reset's inlined copies in
++        am_denise_init, am_denise_continue and am_denise_process_reset_only (tests/target/declared_functions_r0580.txt, written before round 2's run). The Reference library changes in am_chipset.o (the patch). board_hash.o,
+@@ -722,0 +812 @@ rule L on Spooky Town (R0579 VA-10.5, his P a: "a: non adesso (Recommended)"; cl
++| 6S | REVISION 5.3 (Gate 3 round 2; the sitting S2, read with --s2): SPOOKY TOWN TO t >= 365 s, HARD, on F and on P: the leg (the status lines before the first "[R0564] menu opened"; on P, the whole capture) reaches t >= 365 s; every 5-second window ending at t >= 35 s has lead_min_us >= -5,000, ratio = 100, throttled 0 (a window before t = 35 is row 6's / 6P's, as without --s2). The P capture's end is t >= 485 s (the leg and the two untouched minutes) | a violated window at t >= 35: FAIL SPOOKY-365 (the window, lead, late and check_cck_structure.sh's verdict(s) printed; no attribution split: the row is hard); the leg ending before t = 365 or the menu opened before it: INVALID SPOOKY-365-SHORT; P ending before 365: INVALID TRUNCATED, before 485: INVALID LOG-NOT-DRAINED. A ratio above 100 (a recovery's 101) in the leg fails here; below 100 after t = 30 row 3 STOPs first |
+@@ -769,0 +860 @@ lines edited); each distinguishable by verdict and cause:
++| I-S2-* (REVISION 5.3, row 6S, read with --s2; 35 cases, inject_s1_r0580.py) | F: the leg to 380 and to exactly 365 (PASS); to 360, the menu at 300 (INVALID SPOOKY-365-SHORT; a second such capture STOP); -5,100 at t = 310, -5,001 (FAIL SPOOKY-365), -5,000 (PASS); ratio 101 at 350 (FAIL SPOOKY-365), ratio 99 at 310 and throttled at 340 (row 3 STOP first); -6,000 at t = 30 (row 6's FAIL RULE-L) and at t = 35 (FAIL SPOOKY-365); t = 100 (inside T_F, still hard) and t = 375; t = 30 and 310 both violated (the first decides); DIFFERS named in the cause; -60,000 after the menu (PASS); MID carried and MID with a short leg; a good leg with sota_right_strokes_shown no (PARTIAL); the t = 310 capture read WITHOUT --s2 (S1's NOT ATTRIBUTED, the difference shown). P: to 490 and to exactly 485 (PASS (P)); cut at 360 (TRUNCATED); ending at 365 and 480 (LOG-NOT-DRAINED); S1's good 280 s capture read with --s2 (TRUNCATED); -5,100 at 310 and at 450 (FAIL SPOOKY-365); -6,000 at t = 30 (row 6P's FAIL RULE-L-PICO) and at t = 35 (FAIL SPOOKY-365); ratio 101 at 400; the menu at 300 (INVALID SPOOKY-365-SHORT); the R0579-arm verdict DIFFERS named in the cause | each as listed, both readers agreeing to the digit, through the module call and the CLI's --s2 |
+@@ -772,0 +864,3 @@ line taken as the last, the Oracle compared against the OLD hashes, the old/new
++REVISION 5.3 (row 6S): Q28..Q35, each in both readers (the b form in read_s1b_r0580.py) - row 6S's t = 35 moved by one window (40; 30), the leg's 365 s moved (360; 370), row 6S read
++only past T_F / T_P (the attribution split kept), the P wait not read (485), the leg's length not read or read at S1's 125 s, the P truncation read at S1's 150 s, the ratio above 100
++not judged (a recovery's 101 passing), the command line's --s2 ignored: each killed (mutate_read_s1_r0580.sh, 63 mutants with Q01..Q27).

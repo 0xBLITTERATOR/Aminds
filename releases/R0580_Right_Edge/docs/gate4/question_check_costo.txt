@@ -1,0 +1,195 @@
+R0580 - Gate 4: INDEPENDENT CHECK OF THE COST QUESTION (domanda_costo.txt, draft), 2026-12-05
+==============================================================================================
+Checker: a fresh agent (Opus 5.5), read only. Nothing built, run on the board or committed. The diagnostic reader and the
+sitting reader were re-run on the logs (python3 -I -B); one existing ELF was disassembled (objdump, no build).
+
+Sources read:
+- logs (root-owned, NUL bytes, read with grep -a / tr -d '\000'): /home/francesco/projects/Aminds/logs/r0579_diag_p.log,
+  r0580_diag_f.log, r0580_s1_p.log, r0580_s1_f3.log, r0580_s1_h.log; sha256 re-computed.
+- tests/target/diag_spooky_r0580.py (re-run on the three Spooky captures); tests/target/read_s1_r0580.py (re-run on H, P, F3).
+- specs/right_edge.txt RE-7.1-7.3 (:360-372), RE-L.1-RE-L.4 (:557-596), section 9 and 9.1 rows 3, 6, 6P, 10 (:701-728).
+- docs/gate3/gate3_implementation_notes.txt (:20-40 the mechanism; :231 D-w; :298-300 cck), docs/gate3/runs/cck_explanation.txt,
+  docs/gate3/run_sheet.txt (:125-175), docs/gate4/risposte_p.md, domanda_p.md, question_check_p.txt, reading_s1.txt (commit 05a49434),
+  docs/gate2/domanda_ratifica.md / risposte_ratifica.md / question_check_ratifica.txt L31.
+- src/machine/am_denise.c :1672-1701 (step 4) and :2014-2076 (quiet run); disassembly of am_denise_replay in
+  /home/francesco/aminds-build/r0580-images/build/f-1/aminds_rpi4_boot.elf.
+- src/hal/rpi4/am_audio_rpi4.c :178-201 (rs_take), :784-817 (am_audio_rpi4_elastic_field); am_audio_rpi4.h :55, :78-80.
+- /home/francesco/projects/Aminds/SIMD_PATHS_MILESTONE_STATE.md :15, :54, :66-73 (ledger R0552-R0559), :378 (R-SPEED-SPOOKY).
+- releases/*/docs gate5 freeze records and risposte files (grep for rule L / R-SPEED-SPOOKY).
+
+
+A. THE CLAIMS
+=============
+
+Context
+C1  Boot 1 (H) PASSES, 12,800 fields equal to the PC.  TRUE.
+    read_s1_r0580.py --kind h r0580_s1_h.log -> "VERDICT: PASS (H) | DIGITS: fields=12800" (re-run).
+C2  Repeated boot 2 (F) PASSES: picture 784, rule L 42 windows to t=210, his six answers as expected.  TRUE.
+    read_s1_r0580.py --kind f r0580_s1_f3.log statement_f3.txt --second --cck DIFFERS --tf 175 -> "42 windows in the leg, through
+    t=210, none violated ... VERDICT: PASS | leg_last=210 width=784" (re-run); six keys in reading_s1.txt.
+C3  Boot 3 (P) STOP at t=305, "oltre il tratto chiesto dal foglio".  LOOSE.
+    STOP is right (read_s1_r0580.py --kind p -> "VERDICT: STOP | CAUSE: RATIO | line=217 t=305", row 3: ratio < 100 after t=30).
+    But the sheet asked only that the capture reach t=270 (run_sheet.txt TA-14); rows 3 and 6P read the WHOLE capture (6P: "to the
+    end of the capture"), so t=305 is inside what the reader judges. question_check_p.txt already corrected this same wording.
+C4  The two extra boots are his answer "a: Pico R0579 + F lungo (Recommended)", Spooky Town menu closed.  TRUE.
+    risposte_p.md; no "[R0564] menu opened" line in either diag log (grep -a -c = 0).
+C5  Boot 4 kernel8-r0579-p to t=380: ratio 100 always; in 300-355 worst -2.2 ms; HOLDS.  TRUE.
+    diag: "HOLDS | windows=76 last_t=380"; no window with ratio != 100 at all; 350:100:-2209 is the worst in 300-355.
+C6  Boot 5 kernel8-r0580-f to t=500: ratio 99 t=305-345, lag up to -0.40 s at t=350, then 101 and 107, fine from t=360.  TRUE.
+    diag: "SLOWS t=305 ratio=99 ... worst_lead=-401574 at t=350"; 350:101, 355:107, 360..500 all 100 with lead +3.5..+7.2 ms.
+C7  Boot 3 kernel8-r0580-p: same stretch, lag up to -0.27 s.  TRUE.  diag: worst_lead=-271242 at t=350.
+C8  "Il rallentamento e' di R0580: stessa demo, stesso punto, R0579 regge, le due di R0580 no."  TRUE.
+    The like-for-like pair is P vs P (r0579-p holds, r0580-p slows; same Pico recipe, same board). check_cck_structure.sh DIFFERS on
+    every R0580 image, but only by one store in bus_den_hand_over's reset path (cck_explanation.txt), not per colour clock, so a
+    core-0 reshape is not a plausible cause. (Caveat: one boot each; see omission O10.)
+C9  The risk was foreseen by the spec (RE-L.4).  TRUE.  right_edge.txt:592 "a rule-L failure on Spooky Town is a real possibility".
+C10 R0580 adds Denise work on core 1.  TRUE.  RE-L.1 (:557-559); am_denise.c:1689-1701; am_denise_replay grows 0x2898 -> 0x2bb8 bytes.
+C11 "in quel tratto il core 1 era gia' quasi al limite".  UNSUPPORTED.
+    No per-core measurement of t=305-345 exists in this sitting or in R0580's records. The only per-core figure is R0552 K1
+    (core 1 up to 114.1 % of a line, 2026-11-07), taken BEFORE R0553/R0555/R0559 changed the load. It is an inference from the
+    result (a small added cost tipped it), plausible but not measured.
+C12 Remedy (1), the quiet run in closed form: already done.  TRUE.
+    RE-7.2 requires it; am_denise.c:2042-2076 is the closed form (at most four segments, no loop); gate3 notes :35-38.
+C13 Remedy (2), the per-period "select" form ("Gate 3 chooses"): not yet tried.  TRUE.
+    The spec never defines the form beyond the four words at :593. RE-L.1 already counts "a select" in today's step (the vertical
+    ternary at am_denise.c:1700). The three equalities are written as if-statements (am_denise.c:1690-1699) and the board image
+    compiles them as compare-and-branch with a byte load/store of den_hdiw/den_pgate in memory each period (f-1 ELF,
+    am_denise_replay: "cmp w0,#0xf; b.ne ...; strb w0,[x21,#3980]; strb w0,[x21,#3983]", x21+3980 = offset 8076 = den_hdiw).
+    So no branch-free/select form is in place: option a is NOT misdescribed. Gate 3 recorded no choice on it (omission O6).
+C14 "(3) tornare a te con il numero. Siamo al (3)."  LOOSE.
+    We are returning to him NOT because (2) was tried and failed, but because his ratified answer says every sitting failure
+    returns to him before any remedy (risposte_ratifica.md :11; question_check_ratifica.txt L31 already flagged that the spec's
+    order and his option differ). "Siamo al (3)" suggests (2) is behind us.
+C15 For about 45 seconds the demo runs 1 % slower.  TRUE.  Nine 5-second windows (ending 305..345) at ratio 99.
+C16 "anche la musica".  TRUE.
+    Paula's samples are produced by the machine; the output runs at a fixed rate. The elastic controller
+    (am_audio_rpi4.c:799-811) steers the queue fill by the resample step: normal rs_step ~65,450-65,590 (t=290-300), in the slow
+    stretch 64,789-65,084 (t=330-345), i.e. about 1 % fewer machine samples per output sample: the waveform is stretched, so the
+    music is about 1 % slower AND about 1 % lower in pitch (about a sixth of a semitone). No gap: fill_min stays >= 1,137 of a
+    4,096 ring (target 2,304), so no underrun and no crackle is expected from the audio path.
+C17 "poi per qualche secondo un po' piu' veloce per recuperare".  LOOSE.
+    The windows ending t=350 and t=355 read ratio 101 and 107: the machine runs up to 7 % faster for a few seconds; the audio step
+    reaches its clamp 66,847 (+2.0 %, AM_AUDIO_RPI4_RS_STEP_MAX_DEV 1311), so the music runs up to 2 % faster and slightly higher.
+C18 Up to 0.4 s behind.  TRUE (C6).
+C19 "Non l'hai guardato a occhio."  UNSUPPORTED.
+    No record says whether he watched or listened during boot 5; the diag boots asked for no statement (risposte_p.md).
+    What is true: nobody asked him to judge it, and R-SPEED-SPOOKY's closing included his ear (state file :378).
+C20 The rest (picture, Oracle, right edge) is fine.  TRUE (C1, C2).
+C21 R-SPEED-SPOOKY closed 2026-11-16 with "ok chiusa spooky a ratio=100".  TRUE.  SIMD_PATHS_MILESTONE_STATE.md :15, :378.
+
+The question
+C22 "R0580 fa rallentare Spooky Town nel suo tratto piu' pesante (t=305-345): ratio 99, fino a 0,4 s, poi recupera."  TRUE.
+    (C6, C8; "the heaviest stretch": domanda_p.md, and R0559's acceptance reading had its worst window at t=315, state file :378.)
+C23 "L'immagine di oggi (R0579) li' regge a ratio 100."  FALSE.
+    "L'immagine di oggi" is kernel8-r0579-shipped, the USB image (CLAUDE.md item 1). The image read in boot 4 is kernel8-r0579-p,
+    the Pico image of R0579, never shipped. The shipped USB image was not read through t=305-345 in this sitting (R0579's own
+    sitting read Spooky menu-closed to t=175, T_F). question_check_p.txt made the same correction for the earlier question.
+C24 "La specifica prevede prima di provare a rendere piu' leggero il lavoro nuovo di Denise."  LOOSE.
+    RE-L.4 lists the lighter form before returning to him, and leaves it to Gate 3; his ratification answer puts every sitting
+    failure in front of him BEFORE any remedy. Both are true; the sentence gives only half.
+
+Option a
+C25 "la forma che la specifica indica come secondo rimedio".  TRUE (RE-L.4 :593; C13).
+C26 "misuro sul PC quanto costa".  LOOSE.
+    The spec's PC measure is the callgrind instruction count (RE-L.2b), "for information, never as a gate"; Gate 3 did not run it
+    because valgrind is not installed on this host (gate3 notes :231, D-w). So no PC number exists today and the tool must first
+    be installed (or another method chosen); only the board decides rule L.
+C27 "Costo: circa un giorno, piu' la seduta."  UNSUPPORTED (declared as his own estimate in the notes).
+    For scale: Gate 3's clean-clone verify needed four attempts, the passing one alone about two hours (06:22-08:15, gate3 notes
+    :304-307);
+    a Spooky t=365 mandatory row means a new reader row with injected failures before capture (his 2026-11-25 rule), and a new
+    H image means a new Oracle boot. More than a day is plausible.
+C28 "Non so ancora se basta."  TRUE (honest; the deficit is about 0.6-0.9 % of real time: -0.27 s and -0.40 s over 45 s).
+
+Option b
+C29 "il lato destro e l'Oracolo sono a posto".  TRUE (C1, C2).
+C30 "R0579 resta il rientro".  TRUE: kernel8-r0579-shipped would head the rollback order.
+C31 "L'immagine di serie avrebbe quel rallentamento finche' non e' curato".  TRUE (boot 5 is the F image that would ship).
+C32 "R0580 si congela come e'" (presented as available without further qualification).  LOOSE.
+    The F verdict is PASS (row 6 reads to the first menu opening, t=210) and boots 4-5 are diagnostic, outside the verdict rows
+    (risposte_p.md: "non sono avvii del verdetto"). But boot 3 (P) is a row-3 STOP, a hard row, and row 10's PASS needs rows 1-9
+    not to apply; row 6P says only that a P PASS is never part of the F verdict. So b needs his explicit word that the P STOP does
+    not block the freeze, R-PA-PICO-LAG (to close at this sitting) stays open, and R-SPEED-SPOOKY (or a new row) reopens.
+
+Option c
+C33 "prima una ricerca su dove il core 1 spende il tempo in quel tratto, poi decidi".  TRUE as a description (no cost given: O9).
+
+Notes for the check
+C34 The four sha256 prefixes (1fd37a5f, f49bc130, d352abc4, 9404a446).  TRUE (re-computed).
+C35 specs/right_edge.txt RE-L.1/2/4 at lines 557-595.  TRUE (557-596).
+C36 gate3_implementation_notes.txt lines 20-40 hold the current form.  TRUE (section 1, :24-40).
+
+
+B. FAIRNESS AND COST OF EACH OPTION
+===================================
+a (lighten, then redo): fair in substance; it is the spec's own next remedy (RE-L.4) and is not already in place (C13).
+  Cost understated: code + T-TEXT/mutant updates if step 4's text changes, a new PC cost method (valgrind absent), the full
+  verify, three new images, a sitting-plan/reader change for a mandatory Spooky t=365 row with injected failures, and a new
+  sitting (H, F, P). Probably two or more days including the sitting, and success is not assured (deficit ~1 %).
+b (freeze as is): unfairly light. It omits that the shipped image would break his standing goal "ratio=100 su ogni frame"
+  (state file :378), that the P STOP and R-PA-PICO-LAG remain, that R-SPEED-SPOOKY reopens, and that the music is also ~1 % slower
+  and lower for 45 s and up to 2 % faster for a few seconds. Cost now: nil; cost later: a regression shipped on the acceptance-set
+  demo that has held rule L since R0559, and every later release's rule-L base (RE-L.3b) would be an image that fails at t=305.
+c (stop and research): fair, but no cost or method is given. Measuring core 1 on the board needs a probe image, and R-DM-PROBE-L
+  (state file :300) says rule L cannot be read on a probe image: at least one more board sitting.
+
+
+C. IS THE RECOMMENDATION SUPPORTED?
+===================================
+Yes, with caveats. a follows RE-L.4's order, respects his ratified "every failure returns to you before any remedy" (this
+question is that return), and protects his closed goal R-SPEED-SPOOKY ("ratio=100 su ogni frame"). Precedent: R0555 and R0558
+froze with rule L unmet on Spooky (state file :69, :72), but while R-SPEED-SPOOKY was still open and as steps toward it; since
+R0559 no release has frozen with Spooky's rule L violated (every freeze record R0562-R0579 reports rule L held). b would be the
+first regression of a closed goal. The question should say plainly that a may not be enough and then b or c come back to him.
+
+
+D. OMISSIONS
+============
+O1  His goal words, stronger than the closing words: "ok l'obiettivo e' spooky a ratio=100 su ogni frame", and that the closing
+    also rested on his ear ("Non ho notato nessun rallentamento e nessun crepitio") (state file :378).
+O2  Precedent (section C): R0555/R0558 froze with rule L unmet while the goal was open; none since R0559.
+O3  b's formal status: the P capture is a row-3 STOP; freezing needs his explicit word on it; R-PA-PICO-LAG stays open (C32).
+O4  b reopens R-SPEED-SPOOKY (or opens a new row) and makes false the state file's "Spooky Town holds rule L since R0559" (:54).
+O5  The audio detail: slower AND about 1 % lower in pitch, no gap or crackle expected (fill_min >= 1,137); during the catch-up up to
+    2 % faster and higher (C16, C17).
+O6  RE-L.2's PC cost figure was never produced (valgrind absent, gate3 notes :231), and RE-L.4 says "Gate 3 chooses" the select
+    form but Gate 3 recorded no choice on it.
+O7  What the "per-period select form" is: undefined in the spec; today's step 4 compiles to compare-and-branch with a byte
+    load/store in memory each period (C13). Other remedies exist outside RE-L.4's list: keeping the flip-flop and gate in registers
+    across the line, splitting the busy path at the at most three per-line events as the quiet run does, or saving time elsewhere on
+    core 1 (the milestone's own NEON Denise path, not yet opened). The latter two likely need Gate 2 review or a spec change.
+O8  a also implies a change to the sitting plan and readers (Spooky t=365 mandatory on F and P, failures injected first) and a new
+    H Oracle boot; he should know it is a new sitting of three boots, not one.
+O9  c gives no cost; board profiling needs a probe image that cannot read rule L (R-DM-PROBE-L), so at least one more sitting.
+O10 The shipped USB image (kernel8-r0579-shipped) was not read through t=305-345 here; the attribution rests on the P-vs-P pair,
+    one boot each (the last USB reading of that stretch is R0568's, question_check_p.txt).
+
+
+E. CORRECTED ITALIAN WORDING
+============================
+C3 (LOOSE): "avvio 3 (P) STOP a t=305: il minimo chiesto dal foglio (la cattura fino a t=270) c'era, ma il lettore legge tutta la
+    cattura, e da t=305 Spooky Town va piu' lento del tempo vero."
+C11 (UNSUPPORTED): "R0580 aggiunge lavoro a Denise sul core 1; evidentemente in quel tratto bastava poco a farlo andare in
+    ritardo (non l'ho misurato: l'ultima misura per core e' di R0552, prima di altre modifiche)."
+C14 (LOOSE): "La specifica da' i rimedi in ordine: (1) il quiet run in forma chiusa - gia' fatto; (2) una forma piu' leggera del
+    passo per periodo (la sceglie il Gate 3) - non ancora provata; (3) tornare a te con il numero. Con la tua ratifica pero' ogni
+    fallimento della seduta torna a te prima di qualsiasi rimedio: per questo te lo chiedo ora, prima di provare il (2)."
+C17 (LOOSE): "Cosa vedresti e sentiresti: per circa 45 secondi la demo va l'1% piu' lenta, e la musica anche (l'1% piu' lenta e
+    appena piu' grave, senza buchi ne' crepitii), fino a 0,4 s indietro; poi per qualche secondo va piu' veloce per recuperare
+    (fino al 7% la demo, fino al 2% la musica, appena piu' acuta)."
+C19 (UNSUPPORTED): "Non ti ho chiesto di guardarlo o ascoltarlo: e' una lettura del log."
+C23 (FALSE): "L'immagine del Pico di R0579 (kernel8-r0579-p), con la stessa macchina di quella di serie di oggi, li' regge a
+    ratio 100. L'immagine di serie di oggi (USB) in quel tratto non e' stata letta in questa seduta."
+C24 (LOOSE): "La specifica prevede di provare prima a rendere piu' leggero il lavoro nuovo di Denise; la tua ratifica vuole che
+    ogni fallimento torni a te prima di qualsiasi rimedio."
+C26 (LOOSE): "... misuro sul PC quanto costa (la misura prevista dalla specifica non e' stata fatta al Gate 3: manca lo
+    strumento, va installato; decide comunque solo la scheda) ..."
+C27 (UNSUPPORTED): "Costo: probabilmente due giorni o piu', compresa una seduta nuova di tre avvii (H, F, P); e' una mia stima."
+C32 (LOOSE), add to b: "Ma l'avvio 3 (P) resta un STOP: congelare vuol dire che sei tu a dire che non blocca il congelamento.
+    Il controllo sull'immagine del Pico (R-PA-PICO-LAG) resta aperto, e R-SPEED-SPOOKY, chiusa con 'ok chiusa spooky a
+    ratio=100' (obiettivo: 'ratio=100 su ogni frame'), si riapre. Nessuna release dopo R0559 e' stata congelata con Spooky Town
+    fuori dalla regola L."
+Add to c (O9): "Costo: almeno una seduta in piu' con un'immagine di misura, che non puo' leggere la regola L."
+
+
+36 claims: 26 TRUE, 1 FALSE, 6 LOOSE, 3 UNSUPPORTED; 10 omissions

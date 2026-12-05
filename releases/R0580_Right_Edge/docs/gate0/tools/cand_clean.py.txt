@@ -1,0 +1,47 @@
+# cand_clean.py TREE : R0580 Gate 0 scratch candidate (V-b, B = $0F; sprites unchanged) applied to BOTH trees of a scratch copy.
+# Never committed as code; used only to list the existing host tests whose assertions pin the interval window.
+import sys
+T = sys.argv[1]
+def edit(path, old, new, n=1):
+    s = open(path).read(); assert s.count(old) == n, (path, old[:70], s.count(old)); open(path, 'w').write(s.replace(old, new))
+STEP4_OLD = '''        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+        in_window = (vertical_open && p >= hstart && p < hstop);'''
+def step4(X):
+    return '''        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+        {
+            unsigned cc = (hpos == 0u) ? (454u + ((q >= 2u) ? 1u : 0u)) : (unsigned)p;
+            if (cc == hstart) X->den_hdiw = 1u;
+            if (cc == hstop) X->den_hdiw = 0u;
+            in_window = (((hpos < 0x0Fu) ? (int)X->den_vprev : vertical_open) && X->den_hdiw != 0u);
+        }'''.replace('X', X)
+QUIET_OLD = '''    any_in = (vertical_open && (2u * h) < hstop
+              && (2u * (h + cnt)) > hstart) ? 1u : 0u;'''
+def quiet(X):
+    return '''    {
+        unsigned hh, qq;
+        any_in = 0u;
+        for (hh = h; hh < h + cnt; hh++) for (qq = 0u; qq < 2u; qq++) {
+            unsigned cc = 2u * hh + qq;
+            if (cc == hstart) X->den_hdiw = 1u;
+            if (cc == hstop) X->den_hdiw = 0u;
+            if (((hh < 0x0Fu) ? (int)X->den_vprev : vertical_open) && X->den_hdiw != 0u) any_in = 1u;
+        }
+        X->den_vlast = (uint8_t)vertical_open;
+    }'''.replace('X', X)
+# --- the Reference
+c = T + '/reference/src/machine/am_chipset.c'; h = T + '/reference/include/aminds/am_chipset.h'
+edit(h, '    uint16_t ipl_wr_ena_old;\n} am_chipset_t;', '    uint16_t ipl_wr_ena_old;\n    uint8_t den_hdiw; uint8_t den_vlast; uint8_t den_vprev;\n} am_chipset_t;')
+edit(c, '    chipset->ipl_wr_ena_old = 0u;\n    /*\n     * R0407', '    chipset->ipl_wr_ena_old = 0u;\n    chipset->den_hdiw = 0u; chipset->den_vlast = 0u; chipset->den_vprev = 0u;\n    /*\n     * R0407')
+edit(c, '    if (hpos == 0u) {\n        chipset->den_done_units = chipset->den_units;', '    if (hpos == 0u) {\n        chipset->den_vprev = chipset->den_vlast;\n        chipset->den_done_units = chipset->den_units;')
+edit(c, '    den_window(chipset, vpos, &hstart, &hstop, &vertical_open);\n', '    den_window(chipset, vpos, &hstart, &hstop, &vertical_open);\n    chipset->den_vlast = (uint8_t)vertical_open;\n')
+edit(c, STEP4_OLD, step4('chipset'))
+edit(c, QUIET_OLD, quiet('chipset'))
+# --- the machine
+c = T + '/src/machine/am_denise.c'; h = T + '/include/aminds/am_denise.h'
+edit(h, '    uint8_t  den_spr_quiet;\n', '    uint8_t  den_spr_quiet;\n    uint8_t  den_hdiw, den_vlast, den_vprev;\n', 2)
+edit(c, 'den->den_pf_quiet = 1u; den->den_spr_quiet = 1u;', 'den->den_pf_quiet = 1u; den->den_spr_quiet = 1u; den->den_hdiw = 0u; den->den_vlast = 0u; den->den_vprev = 0u;')
+edit(c, '    if (hpos == 0u) {\n        den->den_done_units = den->den_units;', '    if (hpos == 0u) {\n        den->den_vprev = den->den_vlast;\n        den->den_done_units = den->den_units;')
+edit(c, '    den_window(den, vpos, &hstart, &hstop, &vertical_open);\n', '    den_window(den, vpos, &hstart, &hstop, &vertical_open);\n    den->den_vlast = (uint8_t)vertical_open;\n')
+edit(c, STEP4_OLD, step4('den'))
+edit(c, QUIET_OLD, quiet('den'))
+print('applied')

@@ -1,0 +1,5 @@
+# R0580 Gate 3 (Opus 5.5), 2026-12-05: the tests that failed only under load, each run ALONE on a quiet host (load 0.79 1.50 1.73); dev build
+1/1 Test #244: smp_barrier_unit .................   Passed    7.83 sec
+1/1 Test #271: cores_wake_lat ...................   Passed    8.60 sec
+1/1 Test #464: storage_rpi4 .....................   Passed    2.15 sec
+1/1 Test #465: writeback_span ...................   Passed    0.81 sec

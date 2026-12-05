@@ -1,0 +1,22 @@
+R0580 Gate 0 - how the scratch Reference exporters were built (after R0563's Gate 0 refbuild.sh). Scratch only, never committed as code.
+
+  mkdir -p /home/francesco/aminds-build/r0580-g0/{ref_base,ref_ff,gen}
+  copy reference/src, reference/include and tools/refexport of f477c1a2 into ref_base/ and ref_ff/
+  gen/am_build_identity.h: a stub that defines AM_BUILD_ID "r0580-gate0-scratch-dirty"
+  python3 tools/cand_ff.py ref_ff            (cand_ff.py.txt: the probe and the candidate, inert with PROBE_FF=0)
+  in each of ref_base/ and ref_ff/:
+    gcc -O2 -DNDEBUG -I include -I tools/refexport -I ../gen -o ../refexport_{base,ff} \
+        tools/refexport/refexport_main.c tools/refexport/refexport.c \
+        src/machine/am_bus.c src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_cpu.c src/machine/am_drive.c \
+        src/machine/am_kbd_model.c src/machine/am_machine.c src/machine/am_memory.c src/machine/am_pointing_model.c \
+        src/machine/am_timing.c
+  runs: TMPDIR=/home/francesco/aminds-build/r0580-g0/tmp, nice -n 19; run3.sh.txt (three titles), Spooky Town 18,500 fields
+        by hand with the same arguments and golden/spooky_town/stages.txt.
+  environment of the probe: PROBE_FF (0 = today's interval, 1 = the flip-flop), PROBE_VMODE (0 = V0, 1 = V-a/V-b with
+        PROBE_VB the boundary colour clock: 1 = V-a, 15 = V-b), PROBE_SPRC (1 = the sprite match on the counter),
+        PROBE_HASH (per-row file: vpos u16, FNV-1a 64 of periods 0..21, 32..end, 22..31), PROBE_LOG (rows of interest).
+
+The Oracle feasibility tree (6.5): git archive f477c1a2 into /home/francesco/aminds-build/r0580-g0/tree, python3
+cand_clean.py tree (both trees, V-b, no M4), the repository's CMake (Release) into build/, then:
+  build/refexport and build/refexport_new on State of the Art, 12,800 fields, --stages golden/state_of_the_art/stages.txt,
+  --rows and --audio; build/oracle frames --ref --new; build/oracle audio --ref --new --manifest.

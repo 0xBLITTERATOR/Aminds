@@ -1,0 +1,6 @@
+#!/bin/bash
+# runvb.sh VB : State of the Art, probe with the flip-flop, V mode 2, boundary VB colour clocks (scratch, Gate 1 measurement)
+VB=$1; B=/home/francesco/aminds-build/r0580-g0/refexport_ff; G=/home/francesco/aminds-build/r0580-gate0-wt/golden
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; O=/home/francesco/aminds-build/r0580-g0/out; T=ffB$VB
+PROBE_FF=1 PROBE_VMODE=2 PROBE_VB=$VB PROBE_HASH=$O/$T.sota.hash PROBE_LOG=$O/$T.sota.rows TMPDIR=/home/francesco/aminds-build/r0580-g0/tmp nice -n 19 $B --rom $ROM --adf "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" --fields 12800 --stages $G/state_of_the_art/stages.txt --out $O/$T.sota.txt --rows $O/$T.sota.amrows > /dev/null 2> $O/$T.sota.err
+echo "VB=$VB done: $(diff <(grep '^F ' $O/$T.sota.txt) <(grep '^F ' $G/state_of_the_art/manifest.txt) | grep -c '^<') F lines differ from golden"

@@ -1,0 +1,155 @@
+R0580 "Right Edge" - REVISION 4 RECORD (B1 answered, his a: specs/right_edge.txt revision 3 -> 4; ADR drafts; hypothesis row; open questions; Release Document), 2026-12-04
+==============================================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the escalated Gate 2 per the Gate Model Policy (CONCURRENT_RELEASE_PROTOCOL; R0580's escalation was decided once at Gate 0, Release Document
+section 5: Gate 2 Opus). Settings read, not assumed: the worktree's .claude/settings.json holds only "permissions"; ~/.claude/settings.json holds modelSettings claude-opus-5-5, effortLevel
+"high". No fallback observed.
+Base: branch r0580-gate0 at 5fbc77e3 (his answer recorded, docs/gate2/risposte_b1.md). A TEXT revision only: nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is
+touched; no build, no verify, no probe run, the timing lock not taken; /home/francesco/projects/Aminds and the other worktrees not touched; no .py.txt record or test script edited. Every edit
+was an exact-once string replacement (a scratchpad script asserting one occurrence per edit, all files checked before any was written). Every figure added comes from
+docs/gate2/question_check_b1.txt or docs/gate2/evidence/b1_measurements.txt; none is new.
+
+WHAT HE ANSWERED: "a: come gli emulatori (Recommended)" (risposte_b1.md, to domanda_b1.md as fresh-checked by question_check_b1.txt). Option a = revision 3's (ii-b): on a held line the
+gate opens at the line's first BPL1DAT load or its own HSTART match. Option b = (ii-c), the HSTART match only.
+WHERE OPTION b's WORDING WENT: deleted from every normative text below; it lives only in the question file, docs/gate2/domanda_b1.md (and its draft domanda_b1.txt).
+NOT HIS OPTION (b): "Gate 2 round 1 B1 option (b)" in RE-2.6's heading and "B1 option (b)'s condition" in W1's extension are the REVIEWER's option (b) (round1_review.txt B1, required
+change 3), which revision 3 took; they do not depend on his answer and are unchanged (the REVISION 4 header says so).
+
+----------------------------------------------------------------------------------------------------------------------------------
+1. specs/right_edge.txt (revision 3 -> 4)
+----------------------------------------------------------------------------------------------------------------------------------
+ S1  Title line. "SPECIFICATION, revision 3 (Gate 1, answering Gate 2 round 1; ..." -> "SPECIFICATION, revision 4 (B1 answered, his a; revision 3: Gate 1, answering Gate 2 round 1; ...".
+     Reason: the revision marker.
+ S2  New REVISION 4 header paragraph above REVISION 3's (date, his words, model in force, what is settled and where, where option b went, the check's findings applied, the reviewer's
+     "option (b)" disambiguated, what does not move). Reason: the file's revision-marker style.
+ S3  Status. "REVISION 3, DRAFT FOR GATE 2 ROUND 2 (Opus, gate-architecture-review, blind)." -> "REVISION 4 (B1 answered, his a), DRAFT FOR GATE 2 ROUND 2 (Opus,
+     gate-architecture-review, blind: a reviewer who has not seen round 1)." Reason: the status after his answer; risposte_b1.md "Prossimi passi".
+ S4  Section 0, the witnesses' citation (W3). "the first BPL1DAT unhiding them :3811-3821" -> "the first BPL1DAT unhiding them and opening the picture :3811-3833 (REVISION 4, W3: sprites
+     :3811-3821, bpl1dat_trigger set :3822-3833)". Reason: question_check_b1.txt F-1/W3: :3811-3821 is bpl1dat_enable_sprites only; the picture's opening (bpl1dat_trigger = true) is
+     :3822-3833.
+ S5  Section 0, "a line whose flip-flop is held" bullet. "(the witnesses' (iii); measured: ... Toki (plane data, 446 fields) and Turrican (sprite pixels, 825 fields), b1_measurements.txt;
+     HIS QUESTION, domanda_b1.txt: under his option b the load does not open the gate and the left edge stays HSTART);" -> "(the witnesses' (iii); REVISION 4: his answer a to B1,
+     docs/gate2/risposte_b1.md; measured: ... Toki (plane data, 446 fields: a strip up to 32 lores wide, frame columns 194..257, rows 40..252, where today the first 3-4 letters of each
+     text line are cut; question_check_b1.txt F3, F5) and Turrican (sprite pixels, 825 fields), b1_measurements.txt);". Reason: B1 settled (option b's clause deleted); F3/F5 (width and
+     height of Toki's strip, from the check's S9/L7: columns 194..257 = 64 periods = 32 lores, rows 40..252) and F2 (the cut letters).
+ S6  Section 0, the residue (F4). "Under his option a the gate's residue against the witnesses is exactly ADR-0037 D3's existing one, no new divergence (A3.7); under option b one more: the
+     left edge of a held line at HSTART where both witnesses start at the first load." -> the residue is NOT nil; it is ADR-0037 D3's single window (one in_window for playfield, sprites,
+     collisions), in two places: (1) on any line [HSTART, first BPL1DAT) (U-D); (2) on a held line whose first load precedes HSTART, ONE POINT at the load (WinUAE drawing.cpp:3811
+     "BPL1DAT allows sprites 1 lores pixel before bitplanes"; vAmiga SPRITE_LATENCY / BPLDAT_LATENCY, DeniseRegs.cpp:430-434), not modelled (RE-2.6 (e)), recorded under U-D,
+     R-DIW-BPL1DAT; "R0580 adds no other divergence (A3.7)". Reason: question_check_b1.txt A3/F4 and L18 (the latency offset is not modelled: a one-point residue remains); his option as
+     told to him: "su quelle righe resta solo uno scarto di un punto, scritto nel registro"; option b's clause deleted.
+ S7  Section 0, "What changes for a title, in words". "(his option a; option b: its HSTART), as in both emulators." -> "(his answer a to B1, REVISION 4), as in both emulators to one
+     point (above)." Reason: B1 settled; F4.
+ S8  RE-2.6: a REVISION 4 paragraph after (e): the load sets den_pgate by his answer (the text, no longer one of two); (e)'s unmodelled latency is the one point of residue on a held line
+     whose first load precedes HSTART; option b's wording is in domanda_b1.md. The rule text (a)-(e) is unchanged (it was already option a's). Reason: B1 settled; F4.
+ S9  RE-12.7: a REVISION 4 sentence after "... measured in docs/gate2/evidence/b1_measurements.txt).": read "no behaviour" as "no mechanism"; D3's single window leaves a SECOND residue on
+     held lines, the one point at the load (RE-2.6 (e)). The revision 3 sentence is kept in place. Reason: F4 (the same overclaim as A3, in the 2.3.1 reading).
+ S10 RE-11.2 (W2, B1). "...4 of the 9 S lines and the END line), the SAME under his option a and option b (modes 4 and 5 identical on every F line and band of State of the Art); every changed
+     field" -> "...4 of the 9 S lines and the END line). REVISION 4 (W2): 8,828 is the count of differing F record lines; the fields that change ON SCREEN are 8,785 (band T), the other 43
+     differ only in rows not shown (band t) or in same_as_previous. Measured under his answer a (the probe's mode 4; mode 5, the answer not taken, identical on every F line and band of
+     State of the Art: why the sitting does not depend on it, 9.4 (f)); every changed field". Reason: question_check_b1.txt L12/W2 (8,785 = band T presented fields,
+     b1_measurements.txt:80; 8,828 = F lines); B1 settled. The mode-5 identity is kept as a measured fact (it is why 9.4 (f) holds), not as an option.
+ S11 RE-11.3. (a) "The measured outcome at B = 15, the same under option a and option b except where named:" -> "The measured outcome at B = 15 under his answer a (REVISION 4; revision
+     3: "the same under option a and option b except where named"):". (b) "the left edge of held lines (band H) in toki (446) and turrican (825) under option a only;" -> "... in toki (446
+     fields; plane data: a strip up to 32 lores wide, frame columns 194..257 of 912, rows 40..252, the whole height of the intro's picture, where today's interval cuts the first 3-4 letters
+     of each text line; REVISION 4, question_check_b1.txt F3, F5: b1_measurements.txt's 24 lores, columns 210..257, are field 600's alone) and turrican (825);". (c) "Eon one field (3055,
+     ... both options). Each is reported to him in domanda_b1.txt." -> "Eon one field (3055, ... whatever the answer). Each was reported to him in domanda_b1.md; REVISION 4: they go to
+     his ratification with item 11 (section 11; risposte_b1.md)." Reason: B1 settled; F3/F5 (b1_measurements.txt:75 gave field 600 only); risposte_b1.md "Il resto è da ratificare".
+ S12 9.4 (f). "identical to today's under the gate, whichever answer he gives to domanda_b1.txt (measured on the probe, b1_measurements.txt); the sitting therefore does not change with his
+     answer." -> "identical to today's under the gate, under his answer a (REVISION 4; measured on the probe, b1_measurements.txt, and identical under the answer not taken); the sitting
+     is as revision 3 wrote it." Reason: B1 settled; the sitting (docs/gate1/sitting_plan.txt) depends on nothing in B1 and is NOT changed.
+ S13 Section 11 heading. "...; REVISION 3: ONE question, B1's detail, docs/gate2/domanda_b1.txt, item 11)" -> "...; REVISION 3: ONE question, ..., item 11; REVISION 4: ANSWERED, his a,
+     docs/gate2/risposte_b1.md)". Reason: the ratification list states that B1 is answered.
+ S14 Section 11 item 11. "Its one open detail is HIS QUESTION, docs/gate2/domanda_b1.txt (option a: the first picture data opens it, as both emulators; option b: only the window start, as
+     today). The text of this specification is option a's; option b changes RE-2.6 (the load no longer sets den_pgate), W13 (2) and RM43, and nothing else." -> "REVISION 4: its one detail
+     is ANSWERED, his "a: come gli emulatori (Recommended)" (docs/gate2/risposte_b1.md): the first picture data opens it, as both emulators, to one point (section 0). Ratified here: the
+     gate as written, the left border closed after the right strip, and the differences measured in the other titles (RE-11.3: the right tail in arkanoid, tek_crapbox, turrican and toki;
+     the left edge of held lines in toki and turrican; Eon's one point). (Revision 3: "Its one open detail is HIS QUESTION"; option b's wording is in docs/gate2/domanda_b1.md.)" Reason: B1
+     settled; risposte_b1.md: the closing after the right strip (RE-2.6) and the other titles' differences go to him with the ratification (item 11).
+ S15 Section 12, the U-D split. "(... held flip-flop would open the left border; under his option b only its closing half is, the load does not open it)" -> "(...; REVISION 4: both halves,
+     the clear at the picture line's start and the opening by the first load, by his answer a)"; and after "... option (iii))." a REVISION 4 sentence: R-DIW-BPL1DAT's text also names the
+     one point at the load on a held line (RE-2.6 (e), not modelled), "the residue his answer a was told of ("resta solo uno scarto di un punto, scritto nel registro")". Reason: B1
+     settled; F4; the option as told to him promised the point in the register.
+ UNCHANGED, checked: RE-2.6 (a)-(e) and section 0's rule lines (already option a's); T-WIN W13 (2) and RM43 (stand as written: they are option a's tests); RE-8.1 (four bytes under either);
+     the sitting; every figure other than the W2 split and Toki's strip.
+
+----------------------------------------------------------------------------------------------------------------------------------
+2. The ADR amendment drafts (docs/gate1/)
+----------------------------------------------------------------------------------------------------------------------------------
+ adr_0037_a3.txt
+ A1  Title bracket: "...; revision 3 after Gate 2 round 1: B1, m-3, m-4]" -> "...; revision 4: B1 answered, his a]". Reason: the marker.
+ A2  New REVISION 4 line after the "Specification:" line: what is settled (D-A3.9, C-DN16, A3.5 (c3)/(c4), A3.7), his words, where option b went, this record. Reason: the marker.
+ A3  D-A3.9 heading: "THE OPTION IS HIS, docs/gate2/domanda_b1.txt]" -> "REVISION 4: HIS ANSWER a, docs/gate2/risposte_b1.md]". Reason: B1 settled.
+ A4  D-A3.9 citation: ":3811-3821 (the first BPL1DAT unhides them)" -> ":3811-3833 (the first BPL1DAT unhides them, :3811-3821, and sets bpl1dat_trigger, :3822-3833)". Reason: W3, kept
+     equal to the spec's citation (S4) so that the spec and its ADR do not disagree before Gate 2 round 2.
+ A5  D-A3.9: "[ADOPTED with the hypothesis, option a: measured ..." -> "[ADOPTED with the hypothesis, his answer a to B1: measured ...". Reason: B1 settled.
+ A6  D-A3.9's last sentences: "HIS ANSWER DECIDES (domanda_b1.txt): option a = this text; option b = den_pgate set by the HSTART equality ONLY (...); the rest of A3 is the same text under
+     either." -> "REVISION 4: HIS ANSWER, "a: come gli emulatori (Recommended)" (docs/gate2/risposte_b1.md), is this text. Its residue against the witnesses: one point at the load on a held
+     line (their sprite/bitplane latency, not modelled: one window for playfield, sprites and collisions, D3 step 4; specs RE-2.6 (e), U-D). Option b's wording is in
+     docs/gate2/domanda_b1.md." Reason: B1 settled; F4.
+ A7  C-DN16: "(his option a; option b: HSTART only)" -> "(his answer a to B1, 2026-12-04, risposte_b1.md)". Reason: B1 settled.
+ A8  A3.5 (c3)/(c4): "(c3) ... RECOMMENDED to him as a. (c4) the gate opened by HSTART only (option (ii-c)): his option b." -> "(c3) ... RECOMMENDED to him as a; HE CHOSE IT (REVISION 4,
+     risposte_b1.md). (c4) the gate opened by HSTART only (option (ii-c)): put to him as b, not chosen (the left edge of held lines would stay at HSTART where both witnesses start at the
+     first load)." Reason: B1 settled. (c4) stays as a considered alternative (Manifest 7.5), in the same form as A3.5 (h) and (i) ("He chose (a)"); it is not normative text.
+ A9  A3.7: "B1, what the correction introduces that the witnesses lack: nothing under option a (D-A3.9): ...; Under option b it introduces one: ..." -> "(REVISION 4: his answer a;
+     question_check_b1.txt F4): no mechanism (D-A3.9 ...; [HSTART, first load), U-D, predates R0580); one residue of D3's single window, on held lines: one point at the load, where both
+     witnesses let sprites in one lores pixel before the bitplanes (WinUAE drawing.cpp:3811; vAmiga DeniseRegs.cpp:430-434) and the gate opens playfield, sprites and collisions together
+     (specs RE-2.6 (e)). (Revision 3 said "nothing under option a"; option b's wording is in docs/gate2/domanda_b1.md.)" Reason: B1 settled; F4 (the ratification line must not say
+     "nothing" where a point remains).
+ adr_0054_a2.txt
+ A10 Title bracket: "...; revision 3 after Gate 2 round 1: B1, m-9]" -> "...; revision 4: B1 answered, his a]". Reason: the marker.
+ A11 D-A2.2b: "(Under his option b of domanda_b1.txt the gate is set by the HSTART equality only; inside a run nothing changes, since no load lands inside a run.)" -> "(REVISION 4: his
+     answer a to B1, docs/gate2/risposte_b1.md, settles this text; option b's wording is in docs/gate2/domanda_b1.md.)" Reason: B1 settled. The closed form is unchanged.
+ adr_0039_annotation.txt
+ A12 Title bracket: "...; revision 3 after Gate 2 round 1: B1, m-5]" -> "...; revision 4: B1 answered, his a]". Reason: the marker.
+ A13 N4: "its HSTART (under his option b of domanda_b1.txt: before its HSTART) are OUT of window" -> "its HSTART (REVISION 4: his answer a to B1, docs/gate2/risposte_b1.md) are OUT of
+     window". Reason: B1 settled.
+ adr_0038_a1.txt, adr_0066_annotation.txt: NOT changed (no text depends on the answer).
+
+----------------------------------------------------------------------------------------------------------------------------------
+3. docs/gate1/hypothesis_register_row.txt (band 4d kept: the real-A500 test still decides it)
+----------------------------------------------------------------------------------------------------------------------------------
+ H1  Title bracket: "...; revision 3 after Gate 2 round 1: m-6 and B1]" -> "...; revision 4: B1 answered, his a]". Reason: the marker.
+ H2  Outcome row, band 4d, "shows from its load, LEFT of HSTART": "his option b of domanda_b1.txt (if he chose b); option a stands" -> "nothing (REVISION 4: his answer a to B1 stands, as
+     both emulators)". Reason: B1 settled.
+ H3  Outcome row, band 4d, "starts at HSTART, the data loaded before it hidden": "his option a of domanda_b1.txt (if he chose a; both emulators contradicted there); option b stands" ->
+     "REVISION 4: his answer a to B1, the load's opening of the gate (ADR-0037 A3 D-A3.9, C-DN16; RE-2.6): both emulators contradicted there". Reason: B1 settled; what the capture would
+     reopen is now named by its text, not by an option letter.
+ H4  Test 4d: "(REVISION 3, B1, his question domanda_b1.txt)" -> "(...; REVISION 4: answered a)"; "Both emulators (and his option a) show the ruler from the load; his option b (and today's
+     interval) start it at HSTART. The photograph decides which; whichever he chose is reopened by it." -> "Both emulators and R0580 (his answer a to B1, REVISION 4) show the ruler from
+     the load; today's interval starts it at HSTART. The photograph decides; if it starts at HSTART, his answer a is reopened (band 4d of the outcome table)." Reason: B1 settled; the band
+     stays, as the trigger that can reopen his answer.
+
+----------------------------------------------------------------------------------------------------------------------------------
+4. docs/gate1/open_questions.txt (the ratification points)
+----------------------------------------------------------------------------------------------------------------------------------
+ Q1  Title: "..., revision 1, 2026-12-04, Sonnet 5.5" -> "..., revision 1, 2026-12-04, Sonnet 5.5; revision 4 (Opus 5.5, Gate 2): B1 answered". Reason: the marker.
+ Q2  New point 4 under "WHAT RIDES ON ANSWERS HE GIVES ELSEWHERE": B1 was put to him after Gate 1 (domanda_b1.md) and is ANSWERED, his words (risposte_b1.md); the ratification list
+     (specs section 11) carries it as item 11 (the gate as written, the left border closed after the right strip, the differences in Arkanoid, Tek, Toki, Turrican, Eon); nothing of B1 is
+     open; option b's wording is in the question file. Reason: the ratification points state that B1 is answered. Gate 1's "NONE AT THIS GATE" stays true of Gate 1 and is not changed.
+
+----------------------------------------------------------------------------------------------------------------------------------
+5. R0580_Right_Edge.md (the Release Document)
+----------------------------------------------------------------------------------------------------------------------------------
+ D1  Title: "(DRAFT, revision 3)" -> "(DRAFT, revision 4)". Reason: the marker.
+ D2  Status: "Next: his answer, then Gate 2 round 2 (Opus, blind)." -> "Next (revision 3): his answer, ..." and a new REVISION 4 status paragraph: B1 ANSWERED (his words,
+     risposte_b1.md); the spec and the ADR drafts settled on it; no question open; next Gate 2 round 2 (Opus, blind, a reviewer who has not seen round 1), then his ratification; Gate 3
+     not before it. Reason: the status after his answer.
+ D3  Section 2: "(B1, his answer to domanda_b1.txt decides its one open detail)" -> "(B1; REVISION 4: his answer a settles its one detail)". Reason: B1 settled.
+ D4  Section 3: "(recommended, his option a; option b: HSTART only)" -> "(his answer a to B1, REVISION 4)". Reason: B1 settled.
+ D5  Section 4, State of the Art: "8,828 of 12,800 F lines change, frame hashes only;" -> "... frame hashes only (REVISION 4: 8,785 fields change on screen, band T);". Reason: W2, kept
+     equal to the spec (RE-11.2, S10), as this document says it is.
+ D6  Section 4, other titles: "the left edge of held lines (his question) moves presented pixels in toki and turrican only;" -> "the left edge of held lines (his answer a to B1) moves
+     presented pixels in toki and turrican only (toki: a strip up to 32 lores wide, rows 40..252, where today the first 3-4 letters of the intro's text are cut);". Reason: B1 settled;
+     F3/F5, equal to the spec (S11).
+ D7  Section 5: "...; revision 3 ran on Opus 5.5 (rule 14 deviation, recorded in revision3_record.txt)." -> "...; revision 4 ran on Opus 5.5 as the escalated Gate 2
+     (revision4_record.txt)." Reason: the model in force, recorded.
+ release_document_draft.txt (Gate 0's draft, history) is NOT changed.
+
+----------------------------------------------------------------------------------------------------------------------------------
+6. NOT CHANGED
+----------------------------------------------------------------------------------------------------------------------------------
+ docs/gate1/sitting_plan.txt (nothing in it depends on B1: 9.4 (f)); docs/gate1/revision2_record.txt, gate1_record.txt, docs/gate2/revision3_record.txt (records, history); domanda_b1.txt,
+ domanda_b1.md, question_check_b1.txt, risposte_b1.md, b1_measurements.txt and every .py.txt / .sh.txt tool record. The check's other wording findings (W1, W4, W5, W6) were about the
+ question's Italian text, applied in domanda_b1.md; they have no counterpart in the specification and are not carried into it. The design, the rule, every figure except the W2 split and
+ Toki's strip, the tests and the 49 mutants are revision 3's.

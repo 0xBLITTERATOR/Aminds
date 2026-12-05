@@ -1,0 +1,168 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: inject_s1_r0580.py at revision 5.3: the S1 cases unchanged and the 35 I-S2-* cases of row 6S (22 F, 13 P), each also read through each reader's command line with --s2; every case as declared in both readers, agreeing to the digit. The S1 table (130 cases) is inject_s1_table.txt.
+  [PASS] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
+  [PASS] I-NOID (f): no image identity line -> VERDICT: INVALID | CAUSE: NO-ID | DIGITS: -
+  [PASS] I-TWOID (f): the identity line twice -> VERDICT: INVALID | CAUSE: TWO-ID | DIGITS: count=2
+  [PASS] I-OLDTAG-R0577 (f): the R0577 tag -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0577-f
+  [PASS] I-OLDTAG-R0579 (f): the R0579 tag (the base's) -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0579-f
+  [PASS] I-OLDTAG-P (f): the P image's tag on the F capture -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-p
+  [PASS] I-TRUNC (f): the capture ends inside the last status line -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: -
+  [PASS] I-NOTDRAINED (f): a [USBH] ring record after the last status line -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-NOTDRAINED-CUT (f): the capture ends inside a ring record -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=91
+  [PASS] I-ORDER (f): a disk change out of order: another title chosen before State of the Art -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=2
+  [PASS] I-ORDER-WRONG (f): the wrong diskette chosen -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-NORESET (f): no Ctrl-Amiga-Amiga after the load -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-NOLOADED (f): no loaded line -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-NOINSERTED (f): no inserted line -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-BEFORE (f): the only reset before the load -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-RESET-IN-EMPTY (f): the reset inside the 100 empty fields, before 'inserted' (R0579 D-17) -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
+  [PASS] I-ORDER-BEFORE-AND-AFTER (f): a reset before the load and one after 'inserted' -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
+  [PASS] I-LAST-SCENE (f): the log ends at State of the Art's t=100 -> VERDICT: INVALID | CAUSE: LAST-SCENE | DIGITS: last_t=100
+  [PASS] I-NOTSPOOKY-F (f): the boot diskette is not Spooky Town (another sha256) -> VERDICT: INVALID | CAUSE: NOT-SPOOKY | DIGITS: -
+  [PASS] I-SECOND (f): a second invalid capture (I-NOID again, --second) -> VERDICT: STOP | CAUSE: SECOND-INVALID NO-ID | DIGITS: -
+  [PASS] I-INITFAIL (f): the init failure, nothing after -> VERDICT: STOP | CAUSE: INIT-FAILED | DIGITS: -
+  [PASS] I-STAGE-STOPPED (f): the stage stopped (code 3) at t=60 -> VERDICT: STOP | CAUSE: STAGE-STOPPED | DIGITS: code=3
+  [PASS] I-RINGOVF (f): Denise's ring overflow: the step's capacity status stops the stage (code 5, the only form a board prints) -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: code=5
+  [PASS] I-RINGOVF-ROWS (f): rows_dropped=3 on a status line (spec 9.3's form; no board line prints it today, G3-F4) -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: rows_dropped=3
+  [PASS] I-FATAL (f): a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=96
+  [PASS] I-WARN (f): a WARNING line -> VERDICT: STOP | CAUSE: WARNING | DIGITS: line=96
+  [PASS] I-THROTTLE (f): throttled=0x00050005 at SotA's t=20 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=101
+  [PASS] I-RATIO (f): ratio=97 at SotA's t=100 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=117 t=100
+  [PASS] I-FSTALL (f): fstall=2 on the last status line -> VERDICT: STOP | CAUSE: FSTALL | DIGITS: line=159
+  [PASS] I-MIX (f): mix=3 on the last status line -> VERDICT: STOP | CAUSE: MIX | DIGITS: line=159
+  [PASS] I-FMIS (f): fmis=1 on the last status line -> VERDICT: STOP | CAUSE: FMIS | DIGITS: line=159
+  [PASS] I-TORN (f): ' flip: torn' at SotA's t=50 -> VERDICT: STOP | CAUSE: FLIP-TORN | DIGITS: line=107
+  [PASS] I-REFUSED (f): ' flip: refused' at the leg's t=5 -> VERDICT: STOP | CAUSE: FLIP-REFUSED | DIGITS: line=56
+  [PASS] I-MID (f): the area line in MID form (R0579's MID-REFUSED) -> VERDICT: NOT WIDENED | CAUSE: MID-REFUSED; then PASS | DIGITS: leg_last=150 width=672
+  [PASS] I-STD (f): the area line in STD form (R0579's STD-2) -> VERDICT: NOT WIDENED | CAUSE: STD-2; then PASS | DIGITS: leg_last=150 width=640
+  [PASS] I-MID-STROKES-NO (f): NOT WIDENED and sota_right_strokes_shown no: not read (the strokes cannot show) -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then PASS | DIGITS: leg_last=150 width=672
+  [PASS] I-MID-STRIP-YES (f): NOT WIDENED and right_strip_wrong yes: not read (G3-F5) -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then PASS | DIGITS: leg_last=150 width=672
+  [PASS] I-MID-LEAD (f): MID and rule L violated at t=10: the reading carried -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then FAIL RULE-L window t=10; structure SAME | DIGITS: late=0 lead=-6000 ratio=100 t=10 width=672
+  [PASS] I-PADDED (f): WIDE with granted width 796 -> VERDICT: REPORTED WIDE-PADDED; PASS | CAUSE: - | DIGITS: leg_last=150 offset=6 width=796
+  [PASS] I-WIDE-N4 (f): WIDE with n=4 -> VERDICT: STOP | CAUSE: WIDE-BUT-N4 | DIGITS: n=4 width=784
+  [PASS] I-NOLINE (f): no area line -> VERDICT: INVALID | CAUSE: BOOT-LINE-MISSING | DIGITS: -
+  [PASS] I-R0550-LINE (f): the R0550 area line in its place -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=R0550-line
+  [PASS] I-LEAD-6000 (f): lead_min_us -6,000 at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; structure SAME | DIGITS: late=2 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-LEAD-5001 (f): -5,001 at t=10 (the threshold) -> VERDICT: FAIL RULE-L | CAUSE: window t=10; structure SAME | DIGITS: late=0 lead=-5001 ratio=100 t=10 width=784
+  [PASS] I-LEAD-5000 (f): -5,000 at t=10 (the floor holds) -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
+  [PASS] I-LEAD-120 (f): -5,100 at t=120, late 70, T_F = 55 in the fixture -> VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=120; structure SAME | DIGITS: late=70 lead=-5100 ratio=100 t=120 width=784
+  [PASS] I-LEAD-120-READ (f): the same window with T_F = 125 -> VERDICT: FAIL RULE-L | CAUSE: window t=120; structure SAME | DIGITS: late=70 lead=-5100 ratio=100 t=120 width=784
+  [PASS] I-LEAD-125 (f): -5,100 at t=125 with the default T_F (125): attributable -> VERDICT: FAIL RULE-L | CAUSE: window t=125; structure SAME | DIGITS: late=0 lead=-5100 ratio=100 t=125 width=784
+  [PASS] I-LEAD-130 (f): -5,100 at t=130 with the default T_F (125): NOT ATTRIBUTED -> VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=130; structure SAME | DIGITS: late=0 lead=-5100 ratio=100 t=130 width=784
+  [PASS] I-DIFFERS (f): check_cck_structure.sh DIFFERS and a violated window at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; structure DIFFERS | DIGITS: late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-RATIO-LEG (f): ratio 98 at the leg's t=25 (before t=30: rule L's) -> VERDICT: FAIL RULE-L | CAUSE: window t=25; structure SAME | DIGITS: late=0 lead=2166 ratio=98 t=25 width=784
+  [PASS] I-LEAD-AFTER-MENU (f): -60,000 at SotA's t=200, after the menu opened -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
+  [PASS] I-SHORT-LEG (f): the menu opened at t=90 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=90
+  [PASS] I-LEG-125 (f): the menu opened at t=125: the leg reaches 125 -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=125 width=784
+  [PASS] I-SHORT-LEG-120 (f): the menu opened at t=120 (the leg must reach 125) -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=120
+  [PASS] I-FATAL-AND-LEAD (f): a FATAL line AND rule L violated at t=10: row 3 before row 6 -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=96
+  [PASS] I-THROTTLE-LEG (f): throttled in the leg (t=40): row 3 before rule L -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=65
+  [PASS] I-NOTDRAINED-AND-LEAD (f): the log not drained AND rule L violated: row 1 first -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-NOLEG (f): no Spooky Town leg: the menu opened before the first window -> VERDICT: INVALID | CAUSE: NO-LEG | DIGITS: width=784
+  [PASS] I-NOSTMT (f): no statement -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: width=784
+  [PASS] I-STMT-MISSINGKEY (f): firmware_same missing -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: width=784
+  [PASS] I-BADKEY (f): a key outside its words (tearing_seen: forse) -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: width=784
+  [PASS] I-BADKEY-NAME (f): an unknown key -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: width=784
+  [PASS] I-WORDS (f): prose in place of a key -> VERDICT: NEEDS-KEY | CAUSE: sota_right_strokes_shown | DIGITS: width=784
+  [PASS] I-STROKES-NO (f): sota_right_strokes_shown no -> VERDICT: PARTIAL | CAUSE: STROKES | DIGITS: width=784
+  [PASS] I-STRIP-YES (f): right_strip_wrong yes -> VERDICT: PARTIAL | CAUSE: RIGHT-STRIP | DIGITS: width=784
+  [PASS] I-STRIP-AND-STUTTER (f): right_strip_wrong yes AND stutter yes: row 8 before row 9 -> VERDICT: PARTIAL | CAUSE: RIGHT-STRIP | DIGITS: width=784
+  [PASS] I-STUTTER (f): stutter_or_flashing_seen: yes -> VERDICT: STOP | CAUSE: STUTTER | DIGITS: width=784
+  [PASS] I-TEAR (f): tearing_seen: yes -> VERDICT: STOP | CAUSE: TEAR | DIGITS: width=784
+  [PASS] I-FW-NO (f): firmware_same: no -> VERDICT: STOP | CAUSE: FW-CHANGED | DIGITS: width=784
+  [PASS] I-SOUND-NO (f): picture_sound_usual: no -> VERDICT: STOP | CAUSE: SOUND-NOT-USUAL | DIGITS: width=784
+  [PASS] I-SI (f): his 'si' reads yes -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
+  [PASS] I-P-GOOD (p): banner r0580-p, area line, Spooky Town, no menu, 280 s, every window good -> VERDICT: PASS (P) | CAUSE: - | DIGITS: leg_last=280 width=784
+  [PASS] I-P-NOID (p): no banner -> VERDICT: INVALID | CAUSE: NO-ID | DIGITS: -
+  [PASS] I-P-TWOID (p): the banner twice -> VERDICT: INVALID | CAUSE: TWO-ID | DIGITS: count=2
+  [PASS] I-P-OLDTAG-R0575 (p): the r0575 tag -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0575-f
+  [PASS] I-P-OLDTAG-R0577 (p): the r0577 tag -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0577-f
+  [PASS] I-P-OLDTAG-F (p): r0580-f on the P capture -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-f
+  [PASS] I-P-TRUNC (p): the capture cut before t=150 (last status t=140) -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: last_t=140
+  [PASS] I-P-TRUNC-LINE (p): the capture ends inside a status line -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: -
+  [PASS] I-P-NOTDRAINED (p): the two-minute wait not done: the log ends at t=200 -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: last_t=200
+  [PASS] I-P-NOTDRAINED-CUT (p): the capture ends inside a non-status line -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: last_t=280
+  [PASS] I-P-FATAL (p): a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=76
+  [PASS] I-P-WARN (p): a WARNING line -> VERDICT: STOP | CAUSE: WARNING | DIGITS: line=76
+  [PASS] I-P-THROTTLE (p): throttled at t=200 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=95
+  [PASS] I-P-RATIO (p): ratio 95 at t=200 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=95 t=200
+  [PASS] I-P-FSTALL (p): fstall=1 on the last status line -> VERDICT: STOP | CAUSE: FSTALL | DIGITS: line=111
+  [PASS] I-P-MIX (p): mix=2 on the last status line -> VERDICT: STOP | CAUSE: MIX | DIGITS: line=111
+  [PASS] I-P-RINGOVF (p): the stage stopped with code 5 -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: code=5
+  [PASS] I-P-LEAD-6000 (p): -6,000 at t=10 -> VERDICT: FAIL RULE-L-PICO | CAUSE: window t=10; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-P-LEAD-120 (p): -5,100 at t=120, late 70 -> VERDICT: FAIL RULE-L-PICO, NOT ATTRIBUTED | CAUSE: window t=120; structure base SAME, r0579-arm SAME | DIGITS: late=70 lead=-5100 ratio=100 t=120 width=784
+  [PASS] I-P-LEAD-45 (p): -5,100 in the window ending at t=45 -> VERDICT: FAIL RULE-L-PICO | CAUSE: window t=45; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-5100 ratio=100 t=45 width=784
+  [PASS] I-P-LEAD-50 (p): -5,100 in the window ending at t=50 -> VERDICT: FAIL RULE-L-PICO, NOT ATTRIBUTED | CAUSE: window t=50; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-5100 ratio=100 t=50 width=784
+  [PASS] I-P-SHORT (p): the menu opened at t=90: the last leg window before t=125 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=90
+  [PASS] I-P-MID (p): the area line in MID form: reported, rule L read -> VERDICT: NOT WIDENED | CAUSE: MID-REFUSED; then PASS (P) | DIGITS: leg_last=280 width=672
+  [PASS] I-P-STD (p): the area line in STD form, rule L violated at t=10: reported and read -> VERDICT: NOT WIDENED | CAUSE: STD-2; then FAIL RULE-L-PICO window t=10; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-6000 ratio=100 t=10 width=640
+  [PASS] I-P-NOTSPOOKY (p): the boot diskette is not Spooky Town -> VERDICT: INVALID | CAUSE: NOT-SPOOKY | DIGITS: -
+  [PASS] I-P-DIFFERS (p): check_cck_structure.sh DIFFERS on the P image and a violated window -> VERDICT: FAIL RULE-L-PICO | CAUSE: window t=10; structure base DIFFERS, r0579-arm SAME | DIGITS: late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-P-R0579-DIFFERS (p): the R0579-arm verdict DIFFERS and a violated window -> VERDICT: FAIL RULE-L-PICO | CAUSE: window t=10; structure base SAME, r0579-arm DIFFERS | DIGITS: late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-P-AFTER-MENU (p): a menu at t=200 and -60,000 after it: information -> VERDICT: PASS (P) | CAUSE: - | DIGITS: leg_last=200 width=784
+  [PASS] I-H-GOOD (h): every [BF] equal to the new golden through H_NEED + 250 -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-NOID (h): no banner -> VERDICT: INVALID | CAUSE: NO-ID | DIGITS: -
+  [PASS] I-H-TWOID (h): the banner twice -> VERDICT: INVALID | CAUSE: TWO-ID | DIGITS: count=2
+  [PASS] I-H-OLDTAG (h): the R0563 H tag -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0563-bench-h
+  [PASS] I-H-NOHASH (h): r0580-h without board-hash -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-h-without-board-hash
+  [PASS] I-H-TRUNC (h): the capture ends inside a status line -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: -
+  [PASS] I-ORACLE-SHORT (h): the H capture ends before H_NEED (the stage the sheet names) -> VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS: fields=7577 need=7587
+  [PASS] I-H-BADCHECK (h): a [BF] line with a wrong check word before H_NEED: the run ends there -> VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS: fields=3793 need=7587
+  [PASS] I-ORACLE-MISMATCH (h): one board field hash differing from the new golden's at field 3529 -> VERDICT: FAIL ORACLE | CAUSE: field 3529 | DIGITS: field=3529
+  [PASS] I-ORACLE-MISMATCH-0 (h): field 0 differing -> VERDICT: FAIL ORACLE | CAUSE: field 0 | DIGITS: field=0
+  [PASS] I-ORACLE-OLD (h): the board hashes equal the OLD golden's (the pre-R0580 window) -> VERDICT: INVALID | CAUSE: WRONG-BEHAVIOUR | DIGITS: field=243
+  [PASS] I-ORACLE-B30 (h): the board hashes equal the B = 30 decomposition build's -> VERDICT: FAIL ORACLE | CAUSE: WRONG PICTURE-END CONSTANT | DIGITS: field=3528
+  [PASS] I-ORACLE-SHORT-AND-MISMATCH (h): a mismatch at field 100 AND the capture short: row 1 before row 4 -> VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS: fields=7577 need=7587
+  [PASS] I-ORACLE-MISMATCH-LAST (h): the last field before H_NEED differing -> VERDICT: FAIL ORACLE | CAUSE: field 7587 | DIGITS: field=7587
+  [PASS] I-H-FATAL (h): a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=1038
+  [PASS] I-H-THROTTLE (h): throttled at t=20 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=1037
+  [PASS] I-H-RATIO (h): ratio 90 at t=40 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=2041 t=40
+  [PASS] I-H-RINGOVF (h): the stage stopped with code 5 -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: code=5
+  [PASS] I-H-NOFLIP-OK (h): the H status lines carry no flip block: fstall/fmis/mix not read on H -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-DF1 (h): drives.txt left on the card: DF1 connected (the card's ARKANOID.ADF) -> VERDICT: INVALID | CAUSE: DF1-CONNECTED | DIGITS: external=1
+  [PASS] I-H-DF1-ORACLE (h): DF1 connected AND field 105 differing (what the board would print): row 1 before row 4 -> VERDICT: INVALID | CAUSE: DF1-CONNECTED | DIGITS: external=1
+  [PASS] I-H-DF1-SECOND (h): DF1 connected on the repeated capture (--second) -> VERDICT: STOP | CAUSE: SECOND-INVALID DF1-CONNECTED | DIGITS: external=1
+  [PASS] I-H-DF3 (h): three external drives -> VERDICT: INVALID | CAUSE: DF1-CONNECTED | DIGITS: external=3
+  [PASS] I-H-XD-EXT0 (h): drives.txt saying external 0 -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-XD-REFUSED (h): drives.txt refused (the DF0-only profile) -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-NOXD (h): no drives' line -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=0
+  [PASS] I-H-TWOXD (h): the drives' line twice -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=2
+  [PASS] I-H-XD-GARBLED (h): the drives' line cut after its first word -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=1
+  [PASS] I-H-XD-GARBLED-LONG (h): the drives' line in neither form, longer than the refused form's suffix -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=1
+  [PASS] I-H-F-READ (f): the H capture read as F -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-h
+  [PASS] I-S2-GOOD (f): S2: the Spooky Town leg to t=380, every window good -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=380 width=784
+  [PASS] I-S2-LEG-365 (f): S2: the leg ends at t=365 exactly -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=365 width=784
+  [PASS] I-S2-LEG-360 (f): S2: the leg ends at t=360 -> VERDICT: INVALID | CAUSE: SPOOKY-365-SHORT | DIGITS: leg_last=360
+  [PASS] I-S2-MENU-300 (f): S2: the menu opened at t=300 -> VERDICT: INVALID | CAUSE: SPOOKY-365-SHORT | DIGITS: leg_last=300
+  [PASS] I-S2-SHORT-SECOND (f): S2: the menu at t=300 on the repeated capture -> VERDICT: STOP | CAUSE: SECOND-INVALID SPOOKY-365-SHORT | DIGITS: leg_last=300
+  [PASS] I-S2-LEAD-310 (f): S2: -5,100 at t=310, late 40 -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=310; structure SAME | DIGITS: late=40 lead=-5100 ratio=100 t=310 width=784
+  [PASS] I-S2-LEAD-310-S1 (f): the same capture read WITHOUT --s2 (S1's rule L: beyond T_F) -> VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=310; structure SAME | DIGITS: late=40 lead=-5100 ratio=100 t=310 width=784
+  [PASS] I-S2-LEAD-5000 (f): S2: -5,000 at t=310 (the floor holds) -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=380 width=784
+  [PASS] I-S2-LEAD-5001 (f): S2: -5,001 at t=310 -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=310; structure SAME | DIGITS: late=0 lead=-5001 ratio=100 t=310 width=784
+  [PASS] I-S2-RATIO101 (f): S2: ratio 101 at t=350 (a recovery: row 3 reads only below 100) -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=350; structure SAME | DIGITS: late=0 lead=-1234 ratio=101 t=350 width=784
+  [PASS] I-S2-RATIO99 (f): S2: ratio 99 at t=310: row 3 first -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=119 t=310
+  [PASS] I-S2-THROTTLE (f): S2: throttled at t=340: row 3 first -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=125
+  [PASS] I-S2-T30 (f): S2: -6,000 at t=30 (before row 6S's 35: row 6's) -> VERDICT: FAIL RULE-L | CAUSE: window t=30; structure SAME | DIGITS: late=0 lead=-6000 ratio=100 t=30 width=784
+  [PASS] I-S2-T35 (f): S2: -6,000 at t=35 (row 6S's first window) -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=35; structure SAME | DIGITS: late=0 lead=-6000 ratio=100 t=35 width=784
+  [PASS] I-S2-T100 (f): S2: -5,100 at t=100 (inside T_F: row 6S still, hard) -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=100; structure SAME | DIGITS: late=0 lead=-5100 ratio=100 t=100 width=784
+  [PASS] I-S2-T375 (f): S2: -5,100 at t=375 (past 365, still in the leg) -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=375; structure SAME | DIGITS: late=0 lead=-5100 ratio=100 t=375 width=784
+  [PASS] I-S2-T30-AND-310 (f): S2: violated at t=30 and at t=310: the FIRST decides -> VERDICT: FAIL RULE-L | CAUSE: window t=30; structure SAME | DIGITS: late=0 lead=-6000 ratio=100 t=30 width=784
+  [PASS] I-S2-DIFFERS (f): S2: check_cck_structure.sh DIFFERS and t=310 violated -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=310; structure DIFFERS | DIGITS: late=0 lead=-5100 ratio=100 t=310 width=784
+  [PASS] I-S2-AFTER-MENU (f): S2: -60,000 at SotA's t=200, after the menu -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=380 width=784
+  [PASS] I-S2-MID (f): S2: MID and t=310 violated: carried -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then FAIL SPOOKY-365 window t=310; structure SAME | DIGITS: late=0 lead=-5100 ratio=100 t=310 width=672
+  [PASS] I-S2-MID-SHORT (f): S2: MID and the menu at t=300 -> VERDICT: NOT WIDENED | CAUSE: MID-SHORT; then INVALID SPOOKY-365-SHORT | DIGITS: leg_last=300 width=672
+  [PASS] I-S2-STROKES-NO (f): S2: a good leg and sota_right_strokes_shown no -> VERDICT: PARTIAL | CAUSE: STROKES | DIGITS: width=784
+  [PASS] I-S2-P-GOOD (p): S2: P to t=490, every window good -> VERDICT: PASS (P) | CAUSE: - | DIGITS: leg_last=490 width=784
+  [PASS] I-S2-P-485 (p): S2: P ends at t=485 exactly -> VERDICT: PASS (P) | CAUSE: - | DIGITS: leg_last=485 width=784
+  [PASS] I-S2-P-TRUNC (p): S2: P cut at t=360 (before 365) -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: last_t=360
+  [PASS] I-S2-P-365 (p): S2: P ends at t=365 (the wait not done) -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: last_t=365
+  [PASS] I-S2-P-480 (p): S2: P ends at t=480 -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: last_t=480
+  [PASS] I-S2-P-280-S1 (p): S1's good P capture (t=280) read with --s2 -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: last_t=280
+  [PASS] I-S2-P-LEAD-310 (p): S2: P -5,100 at t=310 -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=310; structure base SAME, r0579-arm SAME | DIGITS: late=12 lead=-5100 ratio=100 t=310 width=784
+  [PASS] I-S2-P-LEAD-450 (p): S2: P -5,100 at t=450 (inside the wait: still the leg) -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=450; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-5100 ratio=100 t=450 width=784
+  [PASS] I-S2-P-T30 (p): S2: P -6,000 at t=30 (row 6's, inside T_P) -> VERDICT: FAIL RULE-L-PICO | CAUSE: window t=30; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-6000 ratio=100 t=30 width=784
+  [PASS] I-S2-P-T35 (p): S2: P -6,000 at t=35 -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=35; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=-6000 ratio=100 t=35 width=784
+  [PASS] I-S2-P-RATIO101 (p): S2: P ratio 101 at t=400 -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=400; structure base SAME, r0579-arm SAME | DIGITS: late=0 lead=877 ratio=101 t=400 width=784
+  [PASS] I-S2-P-MENU-300 (p): S2: P with the menu opened at t=300 -> VERDICT: INVALID | CAUSE: SPOOKY-365-SHORT | DIGITS: leg_last=300
+  [PASS] I-S2-P-R0579-DIFFERS (p): S2: P, the R0579-arm verdict DIFFERS, t=310 violated -> VERDICT: FAIL SPOOKY-365 | CAUSE: window t=310; structure base SAME, r0579-arm DIFFERS | DIGITS: late=0 lead=-5100 ratio=100 t=310 width=784
+inject_s1_r0580: 165 cases (F 95, P 41, H 29), FIRST_OLD 243 F_B30 3528 H_NEED 7587; every case as declared, the readers agree to the digit
+exit 0

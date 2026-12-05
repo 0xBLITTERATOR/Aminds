@@ -1,0 +1,51 @@
+# R0580 Gate 3 round 2 (Opus 5.5): SET 1 (the first sequential timing, before any candidate: base against round 1), same method, 5 repetitions.
+
+== heavy 15000-17499 (2500 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=5 median    6590.7 ms (2636.3 us/field)  min    6578.9  max    6601.2  spread  0.34 %  vs base  +0.00 %   runs: 6590.7 6578.9 6593.8 6601.2 6590.3
+  r1     n=5 median    7147.9 ms (2859.2 us/field)  min    7128.7  max    7163.1  spread  0.48 %  vs base  +8.46 %   runs: 7159.7 7147.9 7136.8 7163.1 7128.7
+== rest 1000-14999 (14000 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=5 median   24319.8 ms (1737.1 us/field)  min   24207.0  max   24538.6  spread  1.36 %  vs base  +0.00 %   runs: 24319.8 24207.0 24338.0 24538.6 24308.8
+  r1     n=5 median   27458.7 ms (1961.3 us/field)  min   27289.5  max   27752.1  spread  1.68 %  vs base +12.91 %   runs: 27629.0 27752.1 27289.5 27458.7 27446.2
+== peak 15250-17250 (2000 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=5 median    5331.8 ms (2665.9 us/field)  min    5316.4  max    5343.0  spread  0.50 %  vs base  +0.00 %   runs: 5331.6 5316.4 5341.4 5343.0 5331.8
+  r1     n=5 median    5783.4 ms (2891.7 us/field)  min    5761.1  max    5791.7  spread  0.53 %  vs base  +8.47 %   runs: 5791.7 5783.4 5769.3 5788.8 5761.1
+== the heaviest single field in 15000-17499, us (per run)
+  base   8639 3057 2899 9566 11977
+  r1     3346 3199 3256 4707 3372
+
+# SET 2 (base, c1 = the event split, r1): PARTLY CONTAMINATED - repetition 2 of every arm overlapped my own profiling runs on CPUs 2-3 (12:37-12:40, a wrong PID stopped first: notes TA-R2-1); r1 rep 1 and base rep 2 are the outliers. c1's figures that are clean: reps 1 and 3.
+== heavy 15000-17499 (2500 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=3 median    6573.8 ms (2629.5 us/field)  min    6566.4  max   11617.5  spread 76.84 %  vs base  +0.00 %   runs: 6566.4 11617.5 6573.8
+  c1     n=3 median    6864.0 ms (2745.6 us/field)  min    6858.7  max    7012.3  spread  2.24 %  vs base  +4.41 %   runs: 7012.3 6858.7 6864.0
+  r1     n=2 median    8592.1 ms (3436.8 us/field)  min    7127.4  max   10056.8  spread 34.09 %  vs base +30.70 %   runs: 10056.8 7127.4
+== rest 1000-14999 (14000 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=3 median   24259.2 ms (1732.8 us/field)  min   24176.4  max   50838.9  spread 109.91 %  vs base  +0.00 %   runs: 24259.2 50838.9 24176.4
+  c1     n=3 median   26158.8 ms (1868.5 us/field)  min   26033.0  max   26196.2  spread  0.62 %  vs base  +7.83 %   runs: 26158.8 26033.0 26196.2
+  r1     n=2 median   27952.0 ms (1996.6 us/field)  min   27417.7  max   28486.4  spread  3.82 %  vs base +15.22 %   runs: 28486.4 27417.7
+== peak 15250-17250 (2000 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=3 median    5319.8 ms (2659.9 us/field)  min    5310.8  max    9668.8  spread 81.92 %  vs base  +0.00 %   runs: 5310.8 9668.8 5319.8
+  c1     n=3 median    5548.3 ms (2774.2 us/field)  min    5544.4  max    5663.2  spread  2.14 %  vs base  +4.30 %   runs: 5663.2 5544.4 5548.3
+  r1     n=2 median    6822.6 ms (3411.3 us/field)  min    5760.3  max    7884.9  spread 31.14 %  vs base +28.25 %   runs: 7884.9 5760.3
+
+12:32:02 base rep 1 load 0.71
+12:33:45 base rep 1 exit 0
+12:33:45 c1 rep 1 load 1.08
+12:35:31 c1 rep 1 exit 0
+12:35:31 r1 rep 1 load 1.22
+12:37:30 r1 rep 1 exit 0
+12:37:30 base rep 2 load 2.65
+12:41:03 base rep 2 exit 0
+12:41:03 c1 rep 2 load 2.93
+12:42:49 c1 rep 2 exit 0
+12:42:49 r1 rep 2 load 1.33
+12:44:36 r1 rep 2 exit 0
+12:44:36 base rep 3 load 1.05
+12:46:20 base rep 3 exit 0
+12:46:20 c1 rep 3 load 1.01
+12:47:06 runner 2795808 stopped by hand after c1 rep 3 started; reps 2 contaminated by profiling runs on CPUs 2-3 (12:37-12:40)
+
+# C2 SCREENING (pairs only), base and c2 run concurrently (screen.sh), so absolute values are higher than sequential runs; only the ratio is read.
+== heavy 15000-17499 (2500 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=2 median    6821.5 ms (2728.6 us/field)  min    6798.0  max    6845.1  spread  0.69 %  vs base  +0.00 %   runs: 6798.0 6845.1
+  c2     n=2 median    7134.3 ms (2853.7 us/field)  min    7123.0  max    7145.5  spread  0.32 %  vs base  +4.58 %   runs: 7123.0 7145.5
+== rest 1000-14999 (14000 fields): Denise replay ms per run, per field us = ms / fields * 1000

@@ -1,0 +1,56 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: THE FINAL HOST TIMING. Spooky Town (spooky_town_fixed.adf, read in place) from the boot to field 17,600 through the
+# serial exporter of each arm (tools/refexport, RX_NEW_MACHINE) with Denise's replay timed per field (a --wrap of am_denise_replay reading CNTVCT, ISB-fenced),
+# -O3 -mcpu=cortex-a72, no LTO; arms base = 3e52f2e1 (R0579, the base), r1 = round 1 (07be0ab4's machine), c3 = round 2 (this commit's src/machine/am_denise.c,
+# sha256 a7eeec261c4793ecb7bfcff4ea203b187de02d649afefbfc59848cea7c3540be); 5 repetitions interleaved base c3 r1, one run at a time, pinned to CPU 3, nice 0,
+# nothing else of mine running (light edits on CPU 0 only). The three manifests (rows) are cmp-equal. Host: Apple-silicon VM, 4 vCPU, 24 MHz counter, no PMU.
+# Scratch tools: /home/francesco/aminds-build/r0580-g3r2/tools/{build_arm.sh,den_timer.c,run_arms_final.sh,summarize.py}.
+
+== heavy 15000-17499 (2500 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=5 median    6584.3 ms (2633.7 us/field)  min    6565.2  max    6718.3  spread  2.33 %  vs base  +0.00 %   runs: 6718.3 6643.7 6579.4 6584.3 6565.2
+  c3     n=5 median    6473.1 ms (2589.2 us/field)  min    6453.5  max    6573.9  spread  1.86 %  vs base  -1.69 %   runs: 6573.9 6481.9 6473.1 6460.7 6453.5
+  r1     n=5 median    7185.8 ms (2874.3 us/field)  min    7158.1  max    7240.4  spread  1.15 %  vs base  +9.14 %   runs: 7219.9 7158.1 7185.8 7240.4 7164.2
+== rest 1000-14999 (14000 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=5 median   24384.9 ms (1741.8 us/field)  min   24201.0  max   24567.1  spread  1.50 %  vs base  +0.00 %   runs: 24567.1 24458.8 24250.4 24384.9 24201.0
+  c3     n=5 median   24052.8 ms (1718.1 us/field)  min   23972.5  max   24407.7  spread  1.81 %  vs base  -1.36 %   runs: 24407.7 24257.2 24040.5 24052.8 23972.5
+  r1     n=5 median   27401.6 ms (1957.3 us/field)  min   27380.1  max   27859.7  spread  1.75 %  vs base +12.37 %   runs: 27859.7 27380.1 27524.8 27401.6 27394.3
+== peak 15250-17250 (2000 fields): Denise replay ms per run, per field us = ms / fields * 1000
+  base   n=5 median    5323.1 ms (2661.5 us/field)  min    5310.4  max    5432.7  spread  2.30 %  vs base  +0.00 %   runs: 5432.7 5383.7 5320.1 5323.1 5310.4
+  c3     n=5 median    5236.5 ms (2618.3 us/field)  min    5218.9  max    5312.8  spread  1.79 %  vs base  -1.63 %   runs: 5312.8 5247.2 5236.5 5221.9 5218.9
+  r1     n=5 median    5798.3 ms (2899.1 us/field)  min    5785.2  max    5856.1  spread  1.22 %  vs base  +8.93 %   runs: 5840.9 5787.6 5798.3 5856.1 5785.2
+== the heaviest single field in 15000-17499, us (per run)
+  base   6321 12486 3249 3052 3088
+  c3     7641 8291 3090 3043 2979
+  r1     3765 9491 3628 22632 3433
+
+# progress log
+13:35:01 base rep 1 load 0.68
+13:36:46 base rep 1 exit 0
+13:36:46 c3 rep 1 load 0.99
+13:38:31 c3 rep 1 exit 0
+13:38:31 r1 rep 1 load 1.02
+13:40:20 r1 rep 1 exit 0
+13:40:20 base rep 2 load 1.07
+13:42:04 base rep 2 exit 0
+13:42:04 c3 rep 2 load 1.19
+13:43:49 c3 rep 2 exit 0
+13:43:49 r1 rep 2 load 1.03
+13:45:36 r1 rep 2 exit 0
+13:45:36 base rep 3 load 1.00
+13:47:20 base rep 3 exit 0
+13:47:20 c3 rep 3 load 1.00
+13:49:04 c3 rep 3 exit 0
+13:49:04 r1 rep 3 load 1.05
+13:50:51 r1 rep 3 exit 0
+13:50:51 base rep 4 load 1.08
+13:52:35 base rep 4 exit 0
+13:52:35 c3 rep 4 load 1.05
+13:54:18 c3 rep 4 exit 0
+13:54:18 r1 rep 4 load 1.06
+13:56:06 r1 rep 4 exit 0
+13:56:06 base rep 5 load 1.01
+13:57:49 base rep 5 exit 0
+13:57:49 c3 rep 5 load 1.00
+13:59:32 c3 rep 5 exit 0
+13:59:32 r1 rep 5 load 1.00
+14:01:19 r1 rep 5 exit 0
+DONE

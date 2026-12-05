@@ -1,0 +1,183 @@
+R0580 - QUESTION CHECK of docs/gate2/domanda_b1.txt (B1), by a fresh session (his rule of 2026-11-25), 2026-12-04
+==================================================================================================================
+
+Checker: a new session (Opus 5.5) that did not write the question. Read only: nothing in the worktree was edited except this file (not committed); r0580-g2r1 was
+read, not changed. What I re-ran myself, all output in my scratchpad (/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/):
+  - cmp_b1.py.txt (copied as is) over r0580-g2r1/out on all 24 titles  -> cmp_out.txt, cmp_out2.txt. Every figure of b1_measurements.txt's table and pairs reproduces.
+  - r0580-g2r1/refexport_probe5 (run in place, output only to my scratchpad), modes 4 and 5, B = 15:
+      Toki   --fields 3290 --script inputs/toki_nokeys.txt --frames --every 20  (frames compared pixel by pixel; PNGs kept: chk/toki_m{4,5}_000600.png, _003280.png, z4.png, z5.png)
+      Turrican --fields 1210 --script inputs/turrican.txt --frames --every 10    (pixel diff of every frame; chk/tu4_610.png, tu4_1200.png)
+  - The emulator copies the session used: scratchpad/emu/WinUAE (git HEAD ab7baa3aa4ef4e05c73c787dcc9a116cd62738f7) and scratchpad/emu/vAmiga (git HEAD
+    6691bdd8687f3762bad7cab25feca662964dfb01); sha256 drawing.cpp 50581936c325..., Denise.cpp 1dba0c735b13...: both match fonte 1.
+Short names below: Q = domanda_b1.txt; B1M = docs/gate2/evidence/b1_measurements.txt; SPEC = specs/right_edge.txt (revision 3); R3 = docs/gate2/revision3_record.txt.
+
+
+=====================================================================================================================
+1. CLAIM BY CLAIM
+=====================================================================================================================
+
+SHORT FORM (what AskUserQuestion shows him)
+ S1  "a R0579 hai adottato come ipotesi la spiegazione degli emulatori"                         TRUE   R0579 docs/gate0/risposte.md:16-18 ("a: adotto come ipotesi (Recommended)").
+ S2  "Il revisore ha visto che così si aprirebbe anche il bordo sinistro"                         TRUE   round1_review.txt:101-108.
+ S3  "in Turrican comparirebbero degli sprite nel bordo sinistro, che oggi non si vedono"         TRUE   cmp (1,4) Turrican: 986 presented fields, band H; counters gap_held_spr_pres = 11,000 (mode 1),
+                                                                                                         gap_held_spr_pres_lt_hstart = 11,000 (mode 4) (out/turrican.m1.err, .m4.err).
+     "... e che i due emulatori non mostrano"                                                     TRUE as a CODE READING (WinUAE drawing.cpp:3752-3760 hstart_new hides sprites, :7302 "if (!sprites_hidden)";
+                                                                                                         vAmiga DeniseRegs.cpp:430-434 spriteClipBegin). The short form states it as a fact; the "letto, non
+                                                                                                         fatto girare" caveat is only in the long form (Q:63). WORDING (W1).
+ S4  "Questo lo chiudo comunque, come fanno loro"                                                 TRUE   SPEC RE-2.6 (:234-245) holds under both options; measured: (0,5) Turrican H = 0; (1,4) removes the
+                                                                                                         986 fields; the 11,000 periods are all in [B, first load). Not a choice between a and b. But see W5.
+ S5  "gli emulatori fanno cominciare l'immagine dal primo dato ..., a volte PRIMA del bordo"       TRUE   (on held lines) WinUAE drawing.cpp:7243 "if (denise_hdiw && bpl1dat_trigger)"; vAmiga Denise.cpp:1448-1454.
+ S6  "oggi la macchina comincia sempre dal bordo scritto"                                          TRUE   today's interval p >= HSTART (SPEC RE-2.4; (0,5) H = 0 on all 24 titles).
+ S7  "Ho provato 24 titoli sul PC: cambia qualcosa solo in Toki e Turrican"                        TRUE as the a-vs-b difference ((4,5): presented fields 446 Toki, 825 Turrican, 0 in the other 22).
+                                                                                                  FAIL as worded (F1): read alone it says R0580 changes only Toki and Turrican. Measured (B1M:80-81,
+                                                                                                         reproduced): under BOTH options R0580 changes the right tail of State of the Art (8,785 presented fields),
+                                                                                                         Arkanoid (4,494 of 7,750), Tek crapbox (2,659 of 3,000), Turrican (982 of 7,500), Toki (422 of 9,000),
+                                                                                                         and one point of Eon (field 3055). D3's option a promised him only "Capricorn One e Workbench restano
+                                                                                                         identici"; SPEC RE-11.3 (:431-435) says every other change is reported to him. The short form - the
+                                                                                                         only text AskUserQuestion shows - never says it; only the long form's "Altro" does (Q:72-79).
+ S8  "e poco"                                                                                     FAIL (F2), understated. What the pixels are (my frames): in Toki the strip is the left letters of the
+                                                                                                         cracking group's screens. Field 600: the scroller column "WITH" reads "TH" under b (= today, (0,5) H = 0)
+                                                                                                         and "WITH" under a (chk/z4.png vs z5.png). Field 3280 (the trainer menu, inside the 3,272..3,292 range):
+                                                                                                         under b (= today) "F J A M", "ORKING VERSION", "VES ---> F1", "BUTTON 7O CON7INUE"; under a "D E F J A M",
+                                                                                                         "WORKING VERSION", "D LIVES", "OUSE BUTTON ..." (still the first letter cut on some lines). That is
+                                                                                                         visibly truncated text today that option a mostly restores: a fact a decider needs (and it is a
+                                                                                                         program-intent argument FOR the recommendation, which the question does not use).
+ S9  "in Toki una striscia di lettere larga 24 punti a sinistra"                                  FAIL (F3), imprecise. 24 lores is field 600 only (B1M:75; my diff of f000600: columns 210..257 = 48 periods).
+                                                                                                         Over the sampled intro frames the differing columns run 194..257 (64 periods = 32 lores) in most frames
+                                                                                                         (540, 560, 640, 660, 760, 800, 840, 940, 960, 1080, 1100, 1220, 3280); PROBE_LW gives 35 lores from first
+                                                                                                         load to HSTART on all 15,715 rows (out/toki.m5.err). Say "fino a 32 punti, 3-4 lettere".
+ S10 "nell'introduzione che precede il gioco"                                                      TRUE   both ranges are the crack screens (scroller "WITH A NEW RELEASE", trainer menu "MOUSE BUTTON TO CONTINUE",
+                                                                                                         "CORSAIR" bottom right); the input script toki_nokeys.txt presses nothing.
+ S11 "in Turrican qualche punto di sprite isolato appena a sinistra del bordo"                     TRUE   my diff of every 10th field 230..1200: 1 to 6 rows per field, 2 periods (one lores) per row, columns
+                                                                                                         220..225; left_data_held = 0, left_spr_held = 3,840 (out/turrican.m4.err). Missing detail: they are stars
+                                                                                                         of the cracktro's starfield ("For The TRAINER Press Joystickbutton", "Another QUALITY Production"), fields
+                                                                                                         211..1,201, before the game (chk/tu4_610.png, tu4_1200.png).
+ S12 "State of the Art, Capricorn One, Workbench e Spooky Town sono identici con le due scelte"   TRUE   (4,5) = 0 F lines on all four (cmp_out*.txt).
+ S13 "la seduta non cambia"                                                                       TRUE   SPEC 9.4 (f) (:680-681), R3 n-4 (:112); sitting_plan.txt rows 1-3 run State of the Art and Spooky Town only,
+                                                                                                         both identical between a and b.
+ A1  option a "come in WinUAE e vAmiga"                                                           TRUE as a code reading (same caveat as S3).
+ A2  option a "In Toki e Turrican si vedono quei punti a sinistra"                                 TRUE (mode 4 frames).
+ A3  option a "su quelle righe non aggiunge differenze dagli emulatori"                            FAIL (F4), mild overclaim. SPEC RE-2.6 (e) (:243-245) and R3:43-45: the emulators' latency offset at the load
+                                                                                                         (WinUAE drawing.cpp:3811 "BPL1DAT allows sprites 1 lores pixel before bitplanes"; vAmiga SPRITE_LATENCY /
+                                                                                                         BPLDAT_LATENCY, DeniseRegs.cpp:430-434) is NOT modelled. Option a leaves a one-point residue there.
+ A4  "Nessun costo in più" (a and b)                                                              TRUE   SPEC RE-8.1 (:314) four bytes under both; item 11 (:708-711): b changes RE-2.6, W13 (2) and RM43 only;
+                                                                                                         no boot added (9.4 (f)).
+ B1  option b "cambia solo il lato destro"                                                         TRUE   (0,5): only band T changes, plus Eon's one point, which is on the right (lores 445).
+ B2  option b "Ci allontaniamo dagli emulatori ... lo scrivo nel registro (la prova su un A500 vero lo deciderebbe)"
+                                                                                                  TRUE   SPEC :77-78; docs/gate1/hypothesis_register_row.txt:20-21 and :40 (band 4d).
+
+LONG FORM
+ L1  "tutto il bordo sinistro diventerebbe immagine" / the second rule absent in revision 2         TRUE   round1_review.txt:101-108; R3:46.
+ L2  "circa 5.500 punti in tutto, sparsi su quasi mille schermate"                                  TRUE   11,000 periods / 2; 986 presented fields (1,4).
+ L3  "Cosa faccio comunque, senza chiederti niente"                                                 MINOR (W5): it is item 11 of the ratification list (SPEC :708-711), so he does ratify it; "senza chiederti
+                                                                                                         niente" undersells that. Suggest "non è una domanda: te lo porto da ratificare con il resto".
+ L4  "Sulle righe normali non cambio niente"                                                        TRUE   for the gate (SPEC RE-2.6 (a)); measured: every title without held lines identical except Eon's point,
+                                                                                                         which is the flip-flop, told later (Q:76-79).
+ L5  "sprite che oggi si vedono vicino al bordo sinistro in 10 dei 24 titoli"                       TRUE   (3,4) presented: altered_beast 643, bomb_jack 332, dd_joy 469, dd_keys 469, giana 272, pang 1, pegasus 11,
+                                                                                                         samurai 2,343, spooky 6, state_of_the_art 1 = ten (reproduced).
+ L6  Toki "446 schermate su 9.000 (a tratti fra la 531 e la 1.232, poi fra la 3.272 e la 3.292)"    TRUE   (4,5) H = 446; ranges 531-678, 749-771, 785-851, 929-980, 1015-1125, 1199-1201, 1212-1232, 3272-3292.
+ L7  "una striscia di lettere larga 24 punti, alta quanto la scritta"                               FAIL (F5): height. The strip spans rows 40..252 (213 rows) in almost every differing frame, the whole height
+                                                                                                         of the intro's picture; "la scritta" (just named: "Corsair") is a small label in the bottom right corner.
+                                                                                                         Width: see S9.
+ L8  "con b quella striscia resta nera, come oggi"                                                  TRUE   (mode 5 frames; (0,5) H = 0).
+ L9  Turrican "825 schermate su 7.500 ... un punto di sprite (uno per riga, su poche righe)"         TRUE   (4,5) H = 825; my frames 1-6 rows, one lores each.
+ L10 "secondo la mia lettura del codice dei due emulatori: non li ho fatti girare"                  TRUE   R3:17, :40; SPEC :66-67 ("verified in the session's own reading"); no run recorded anywhere.
+ L11 "In tutti gli altri 22 titoli le due scelte danno esattamente la stessa immagine"              TRUE   (4,5) = 0 F lines on 22 titles.
+ L12 State of the Art "cambiano 8.828 schermate su 12.800, solo nella striscia destra"              IMPRECISE (W2): 8,828 is the count of differing record lines; the fields that change ON SCREEN are 8,785
+                                                                                                         (band T); the other 43 differ only in rows not shown (t) or in same_as_previous (SPEC RE-11.2 :419-421).
+ L13 Capricorn One, Workbench 1.3, Spooky Town identical to today                                    TRUE   (0,4) = (0,5) = 0; mode 0 = golden/ on the three goldens.
+ L14 "La seduta: è la stessa; in State of the Art non vedresti differenze fra a e b"                  TRUE   (S13).
+ L15 "Il costo: un byte in più nello stato di Denise, uguale nelle due scelte"                        TRUE   (A4).
+ L16 Arkanoid 4,494/7,750, Tek 2,659/3,000, Turrican 982/7,500, Toki 422/9,000, "con a e con b"       TRUE   (0,4) and (0,5), band T only (reproduced).
+ L17 Eon field 3055, DIWSTOP $069E -> $06C1 at hpos 222 after the window closed at 414; today reopens 444..448; the flip-flop keeps it closed
+                                                                                                  TRUE   out/eondump.m0.err:857-884 (hstop 414 -> 449 at p 444, in=1 for p 444..448), eondump.m1.err:873-876 (in=0).
+ L18 "con a, su quelle righe la macchina non fa niente che i due emulatori non facciano"             MILD OVERCLAIM, same as A3 (the latency residue).
+ L19 "Con b terrei un bordo che nessuna delle due fonti sostiene, solo perché è quello di oggi"       SUPPORTED as an argument; incomplete (F2): the strongest fact for a - today's truncated letters in Toki -
+                                                                                                         is not used; and b's own merit (every left edge stays today's, Smallest Correct Change, no new pixels in
+                                                                                                         titles without references) is not stated in its favour. Fair to add both.
+ L20 "Toki e Turrican non hanno immagini di riferimento e non sono nella seduta"                     TRUE   golden/ holds capricorn_one, state_of_the_art, workbench_13 only; sitting_plan.txt rows 1-3.
+ L21 "una banda del dischetto di prova decide anche questo punto (fonte 7)"                          TRUE   hypothesis_register_row.txt:20-21, :40 (band 4d).
+
+SOURCES TABLE (fonti 1-7)
+ F-1 WinUAE drawing.cpp:3751-3760   TRUE   hstart_new() at :3752; bpl1dat_trigger = false :3755; sprites_hidden2 = bordersprite ? 0 : 3 :3756; called at HBLANK (do_hb(); hstart_new(); :5115-5116;
+                                           after denise_phblank = true :5329-5331). "dove comincia la cancellazione orizzontale il primo dato si azzera": right.
+     :3811-3821                     TRUE but IMPRECISE (W3): these lines are bpl1dat_enable_sprites() (comment :3811, it un-hides SPRITES: sprites_hidden2 &= ~2). The line that "opens the
+                                           line" for the picture is bpl1dat_enable_bpls(), :3822-3833 (bpl1dat_trigger = true at :3829 and :3833). Cite :3811-3833.
+     :7243                          TRUE   "if (denise_hdiw && bpl1dat_trigger) {".
+     :7302                          TRUE   "if (!sprites_hidden) {".
+     vAmiga Denise.cpp:1448-1454    TRUE   the comment "The display window needs both a set flipflop and a BPL1DAT write to open ..." and bBuffer[i] = hf && i >= bplDatBegin.
+     :1543                          TRUE   "if (bBuffer[pos] != PixelEngine::BORDER_NONE) continue;" (collisions skip border).
+     :1688-1697                     TRUE   spriteClipBegin reset :1692; bplDatBegin = PIXEL_CNT :1696 ("Close the display window again (BPL1DAT reopens it)").
+     DeniseRegs.cpp:430-434         TRUE   "The first write of a line is what opens the display window ..."; spriteClipBegin :433, bplDatBegin :434.
+     sha256s, pinned commits        TRUE   (above). "Lettura del codice, non esecuzione": TRUE.
+ F-2 Turrican counters, 986 fields  TRUE   (S3, L2).
+ F-3 ten titles                     TRUE   (L5).
+ F-4 Toki 446, Turrican 825, left_data_held 2,375,046, left_spr_held 3,840, PROBE_LW 35:15,715 and 3:208,423, field 600 columns 210..257 rows 40..252, Turrican fields 230 (1 row) and 240 (3 rows)
+                                    TRUE   all reproduced (my f000230: 1 row; f000240: 3 rows). "Corsair: la scritta in basso a destra della schermata 600": TRUE.
+ F-5 State of the Art 8,828 F / 8,822 frame hash / T 8,785 / H 0; the four games; (4,5) = 0 in 22 titles
+                                    TRUE   (reproduced).
+ F-6 Eon                            TRUE   (L17).
+ F-7 band 4d                        TRUE   (L21).
+
+NOTE (no change asked; for the session, not for him). vAmiga's own comments say the BPL1DAT opening latency is "pinned" by photographs of its test discs
+(Denise.h:426-443, an A1200 fit; Denise.h:445-449 "Denise/Sprites/clip/sprgate"). That is AGA, ordinary lines, a third party's photographs not in this repository: it is not
+evidence for held OCS lines and does not change any grade here, but Gate 0's U-D grading ("no evidence") might want to say it was seen.
+
+
+=====================================================================================================================
+2. FINDINGS
+=====================================================================================================================
+
+FAIL (must change before it goes to him)
+ F1  Short form: "cambia qualcosa solo in Toki e Turrican" reads as R0580's whole effect. Under both options R0580 also changes the right side of Arkanoid, Tek crapbox,
+     Turrican and Toki, and one point of Eon (B1M:80-81); D3 promised him only Capricorn One and Workbench identical. Say "fra le due scelte" and add one sentence with the
+     four games and Eon to the short form.
+ F2  Short form "e poco" (and the recommendation's reasoning): today, in Toki's crack screens, the first 3-4 letters of every text line are missing ("WITH" -> "TH",
+     "WORKING VERSION" -> "ORKING VERSION"); option a shows them almost whole, option b keeps them cut. This is what he would see and the best argument for a; the
+     question hides it under "una striscia ... e poco".
+ F3  "larga 24 punti": true of field 600 only; across the intro up to 32 lores (columns 194..257), 3-4 letters.
+ F4  Option a "su quelle righe non aggiunge differenze dagli emulatori" (and L18): the latency offset at the load is not modelled (SPEC RE-2.6 (e)); a one-point residue
+     remains. Say so in a few words.
+ F5  Long form "alta quanto la scritta": the strip is the full height of the intro's picture (rows 40..252), not the height of the "Corsair" label.
+
+WORDING / MINOR (should change)
+ W1  Short form states what the emulators show as a fact; add "secondo il loro codice (letto, non fatto girare)" once.
+ W2  State of the Art "8.828 schermate": the on-screen count is 8,785 (8,828 record lines).
+ W3  Fonte 1: WinUAE :3811-3821 is the sprites' un-hiding; the picture's opening is :3822-3833. Cite :3811-3833.
+ W4  Turrican's points: say they are stars of the cracktro's starfield, before the game (fields 211..1,201).
+ W5  "Cosa faccio comunque, senza chiederti niente" / "Questo lo chiudo comunque": it is ratification item 11; say "te lo porto da ratificare con il resto".
+ W6  Jargon: "il primo dato" -> "i primi dati dell'immagine"; otherwise the vocabulary is his (sprite, bordo, seduta, punti).
+
+COUNTS (rows of section 1). Checked: 56 (short form and options 20, long form 21, sources 15). TRUE 45; FAIL 5 (S7, S8, S9, A3, L7 = F1-F5; L7's height is FALSE
+outright, the others misleading or imprecise); TRUE-but-loose 6 (S3's emulator clause, L3, L12, F-1 :3811-3821, L18, L19 -> W1, W5, W2, W3, F4, F2); UNSUPPORTED 0
+(every figure reproduces from r0580-g2r1/out; the emulators' behaviour is a code reading, and the long form says so). The recommendation (a) is SUPPORTED by the evidence, more strongly than the
+question argues (F2); b's merit should be stated fairly.
+
+
+=====================================================================================================================
+3. THE QUESTION, CORRECTED (Italian, verbatim, for AskUserQuestion)
+=====================================================================================================================
+
+Domanda:
+"R0580: sulle righe in cui la finestra resta aperta oltre il bordo destro, dove comincia l'immagine a sinistra? Per far vedere il lato destro di State of the Art (a R0579 hai
+adottato come ipotesi la spiegazione degli emulatori) quelle righe restano aperte anche dopo la fine. Il revisore ha visto che così si aprirebbe anche il bordo sinistro: in
+Turrican comparirebbero degli sprite nel bordo sinistro, che oggi non si vedono e che i due emulatori, secondo il loro codice (letto, non fatto girare), non mostrano. Questo
+lo chiudo con tutte e due le scelte, come fanno loro (te lo porto da ratificare con il resto). Resta un dettaglio: gli emulatori fanno cominciare l'immagine dai primi dati
+che arrivano sulla riga, che a volte arrivano PRIMA del bordo sinistro scritto dal programma; oggi la macchina comincia sempre dal bordo scritto. Ho provato 24 titoli sul
+PC: fra le due scelte cambia qualcosa solo in Toki e Turrican, e solo nelle schermate dei gruppi che hanno copiato il dischetto, prima del gioco. In Toki oggi mancano a
+sinistra le prime 3-4 lettere delle scritte ('WITH' si legge 'TH', 'WORKING VERSION' si legge 'ORKING VERSION'); in Turrican è qualche stella del cielo stellato, un punto
+appena a sinistra del bordo. State of the Art, Capricorn One, Workbench e Spooky Town sono identici con le due scelte; la seduta non cambia. Con tutte e due le scelte, come
+in State of the Art, ricompare il lato destro anche in Arkanoid, Tek, Turrican e Toki, ed Eon perde un punto in una schermata."
+
+Opzioni:
+"a: come gli emulatori (Recommended)"
+   "L'immagine comincia dai primi dati della riga, come in WinUAE e vAmiga secondo il loro codice. In Toki le scritte si vedono quasi intere (a qualche riga manca ancora la
+    prima lettera); in Turrican qualche stella in più a sinistra. È la spiegazione che hai adottato, presa intera: su quelle righe resta solo uno scarto di un punto, scritto
+    nel registro. Nessun costo in più."
+"b: il bordo sinistro come oggi"
+   "Il bordo sinistro resta dove lo scrive il programma, su tutti i titoli: nessun titolo cambia a sinistra. In Toki le scritte restano tagliate a sinistra come oggi;
+    Turrican come oggi. Ci allontaniamo dagli emulatori su quei punti, e lo scrivo nel registro (la prova su un A500 vero lo deciderebbe). Nessun costo in più."
+
+(Long form: apply F2-F5 and W2-W5 in place - Toki's strip "fino a 32 punti, alta quanto tutta l'immagine dell'introduzione: le prime 3-4 lettere di ogni riga di testo";
+State of the Art "8.785 schermate cambiano sullo schermo"; Turrican "stelle del cielo stellato dell'introduzione, schermate 211-1.201"; "con a ... a parte uno scarto di un
+punto, scritto nel registro"; "Cosa faccio comunque (non è una domanda: te lo porto da ratificare)"; fonte 1 WinUAE :3811-3833.)

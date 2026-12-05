@@ -1,0 +1,1 @@
+# R0580 (specs/right_edge.txt RE-ID.2): the src/hal files the release edits - NONE (the machine changes, the HAL does not; every HAL object must be cmp-equal).

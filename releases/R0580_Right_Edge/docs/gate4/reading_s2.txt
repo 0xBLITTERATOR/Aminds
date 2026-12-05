@@ -1,0 +1,25 @@
+R0580 - Gate 4: THE READINGS OF THE SITTING S2 (2026-12-05), by the coordinator (Opus 5.5). Images from f24e736a (gate3_round2_record.txt section 5); run sheet
+docs/gate3/run_sheet.txt (S2). The logs stay outside the repository (logs/, root-owned).
+
+boot  log                 sha256 (first 16)   reader(s)                                                          outcome
+1 H   r0580_s2_h.log      5aef3508d3c7f750    read_s1_r0580 / read_s1b_r0580 --kind h                            PASS (H), fields=12800 (H_NEED 7587); drives.txt absent;
+                                                                                                                 banner id=f24e736ad8d9 (the H2 image)
+2 F   r0580_s2_f.log      acce9be021ef5f13    both --kind f <statement_f.txt> --s2 --cck DIFFERS --tf 175        PASS, leg 78 windows to t=390, none violated; width 784
+                                              diag_spooky_r0580.py r0580-f --until 365                           HOLDS, worst -2,507 us at t=350 (S1: ratio 99, -401,574 us)
+3 P   r0580_s2_p.log      4ed28a95ec52bed1    both --kind p --s2 --cck DIFFERS --cck-r0579 DIFFERS               PASS (P), leg 99 windows to t=495, none violated; width 784
+                                              diag_spooky_r0580.py r0580-p --until 365                           HOLDS, worst -2,172 us at t=325 (S1: STOP t=305, -271 ms)
+
+Row 6S (hard: Spooky Town to t >= 365, ratio 100, lead >= -5,000 us, throttled 0 from t = 35): held on F and on P. Boot 2's window at t=400 (ratio 87) holds the
+card load of State of the Art from the F12 menu (R0579 D-16), listed and not judged by both readers. State of the Art after the reset reached t=205 (>= 180).
+F-R2-8 (core 0's loop reshaped by the LTO link): row 6S passed on F and on P, so the reshape costs nothing the sitting can see.
+
+Image identity: the H banner carries the build id (f24e736a). The F and P banners carry no build id (as at S1); their identity rests on the folders he used
+(kernel8-r0580-f2/, -p2/) and is consistent with the behaviour (S1's F and P images slowed at t=305; these hold).
+
+His statement for boot 2 (answered on the prompt with AskUserQuestion, written by the coordinator verbatim): /home/francesco/aminds-build/r0580-s2-2026-12-05/statement_f.txt
+(sha256 0a98a382f245133db73a27fca4a1a4f4e2caed63005ad5de28604374093e345b): sota si, right_strip_wrong no, tearing no, usual si, stutter no, firmware si.
+Deviation from the run sheet, his decision: NO PHOTOS at boot 2. His words, verbatim: "servono peforza le foto all'avvio 2? non posso fonfermare io?"; the coordinator's
+answer: the verdict never depends on the photos (run sheet, "LE FOTO"), the picture is byte-identical to S1's (round 2 changes no output; boot 1 PASS), so his
+answers suffice; recorded here. No reader reads photos.
+
+VERDICT OF THE SITTING S2: H PASS, F PASS, P PASS. R-PA-PICO-LAG's closing condition (a P pass at R0580's sitting) is met.
