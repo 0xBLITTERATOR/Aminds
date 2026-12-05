@@ -72,6 +72,48 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
       closed the run); the hfirst flag (HSTART < B strictly) fixed it; T-QUIET-EQ's grid includes HSTART == B for every B.
  TA-10 (process): the CS7 layer's first Python replacement indented eight-space lines; repaired by hand before the first run.
  TA-11 (process): the first R0549_PINS anchor in check_smp_barrier.sh did not match (it spanned a comment); retried with the table's own lines.
+ TA-12 (the readers, row H): R0579's row H (declared at its Gate 3) carried: "[R0449] fb/audio init failed" STOP INIT-FAILED; "*** R0449: the Kickstart stage
+      STOPPED (code N)" STOP, read before row 1 because a halted board can print neither the leg nor the title. Code 5 is AM_ERROR_CAPACITY
+      (include/aminds/am_status.h), the status Denise's ring latch fails the step with (am_bus.c am_bus_cores_step_end, D4.7): read as STOP DENISE-RING
+      (Paula's ring shares the code; the cause names Denise because spec 9.1 row 3 does, the digits print the code).
+ TA-13 (the readers, rows 4/4b): 4b (the board hashes equal the OLD golden's) and I-ORACLE-B30's cause are read AT row 4's first mismatch: read after row 4
+      as the table's order writes, neither could ever apply (row 4 decides first on any mismatch), and spec 9.3 declares both verdicts. Both return to him.
+ TA-14 (the readers, the P capture's drain): the P image has no USB host, so R0576's drain-idle rule (ring records) has nothing to read. LOG-NOT-DRAINED on P
+      is read by the wait itself: the last status line must reach t = 270 (150 s of the leg, sitting plan row 3 a, then the two untouched minutes, row 3 b),
+      and the capture must not end inside a line. TRUNCATED on P: the last status line before t = 150, or a cut status line.
+ TA-15 (the readers, the H capture's length): I-ORACLE-SHORT "the H capture ends before the last stage" and I-ORACLE-B30 "the H leg must run past F_B30" are
+      read together as H_NEED = the first stage anchor of the NEW golden after F_B30 (golden/state_of_the_art/manifest.txt's S lines); the H capture must
+      hold valid [BF] lines through H_NEED. The run sheet names H_NEED and its minutes.
+ TA-16 (goldens_r0580_check.py check (2)): the first run's check wanted the frame hash to differ in EVERY differing F line of State of the Art; RE-11.2's own
+      measured figures are "frame hash in 8,822, same_as_previous alone in 6". The check now asserts 8,822 and 6 (fields 5245, 7714, 7816, 7944, 8280, 8382),
+      audio, samples and lines identical in all 8,828, and same_as_previous a function of the frame hashes in the whole clean export. Both runs are recorded.
+ TA-17 (goldens_r0580_check.py check (6)): the second run's check mapped a differing row i of field f to the global line base_of[f] + i + 1, the offset
+      the exploratory vt3 probe needed (its counter started one lower than the nVT variant's); against nVT's log the right line is base_of[f] + i. The
+      second run read "0 of 3508 on a carry line" (FAIL); with the offset corrected all 3508 are on carry lines. The offset was measured (only offset 0
+      of -3..+3 covers any row, and it covers all 3508), not chosen. The second run's output is recorded beside the third.
+ TA-18 (mutate_right_edge.sh, its first execution): M0 text FAILED: T-TEXT (10) runs check_display_window_spelling.sh on the scratch copy, which reads
+      src/hal/rpi4 and R0564's pinned header; the copy held neither. Both are copied now, unmutated.
+ TA-19 (mutate_right_edge.sh, RM24): the text lengthened den_done_units, which nothing on T-WIN's path reads (rows come from the replay ring's row->units):
+      it SURVIVED. It now lengthens the row T-WIN reads (the plain layout's ring write); W11 kills it.
+ TA-20 (mutate_right_edge.sh, RM35): am_denise.h holds den_dl with the same text in BOTH layouts; the runner stopped on "applies 2 times". T-LAYOUT builds
+      both, so the field is inserted in both.
+ TA-21 (mutate_right_edge.sh, RM35): ONE inserted byte was absorbed by the alignment padding before den_dl: every offset T-LAYOUT checks stayed the
+      base's, and it SURVIVED. Spec 7.5's mutant "shifts offsets"; the field is now 64 bytes and T-LAYOUT kills it.
+ TA-22 (the readers, the hashes file): make_sota_hashes_r0580.py writes "#= KEY VALUE"; read_s1_r0580.py and inject_s1_r0580.py read l[2:].split(" ", 1),
+      i.e. the key "" (the injector crashed on H_NEED); read_s1b_r0580.py strips first and was right. Fixed in the two; found by the first run on the real file.
+ TA-23 (mutate_read_s1_r0580.sh): M0 FAILED (63 cases crashed): these readers load R0579's readers, the golden and the hashes file relative to their own
+      place, which a flat scratch copy cannot reach (R0579's readers had no such dependency). The copy now mirrors the repository's depth, with the
+      hashes file copied and R0579's directory and golden/ linked unmutated.
+ TA-24 (the readers, G3-F9): the H capture had no row for the drives. The H image carries them (ext-drives=on) and reads /aminds/drives.txt; with the
+      card's DF1 (ARKANOID.ADF, the card of R0577-R0579) State of the Art differs from the DF0-only golden at field 105 (R0579 docs/gate3/runs/df1_demos.txt),
+      so the capture would have read FAIL ORACLE (field 105) for a reason that is not the picture's end. Both readers now read ADR-0092 D2.7's line on H in
+      row 1: not exactly one, or in neither form, INVALID XD-LINE; external=N, N != 0, INVALID DF1-CONNECTED; the refused form and external=0 pass. Nine
+      injected cases (I-H-DF1, -DF1-ORACLE, -DF1-SECOND, -DF3, -XD-EXT0, -XD-REFUSED, -NOXD, -TWOXD, -XD-GARBLED), six reader mutants (Q25..Q27b). The
+      fixture's H head (R0542's capture, which predates the drives) now carries the absent form. A row the spec does not write: G3-F9.
+ TA-25 (inject_s1_r0580.py): reader mutant Q27b (read_s1b: the refused form taken as any text) SURVIVED run 3 of mutate_read_s1_r0580.sh: the only garbled
+      line injected, "external=1", is shorter than " - profile a500_pal", so the refused-form test was never reached. I-H-XD-GARBLED-LONG added (a line in
+      neither form, longer than the suffix); run 4: every mutant killed. (A repeat of run 3 on unchanged files, my edit having failed to apply, gave the
+      same survival; not kept.)
 
 ======================================================================
 4. THE SORT OF RE-10.2 (FIXTURE or RULE CHANGED), AND G3-F2
@@ -100,7 +142,8 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
    FIXTURE  releases/R0541_Denise_Core1/tests/host/test_cores_merge.c ("the programme collides" read 0 merges): the same setup() write.
    PIN      releases/R0540_Cores_Allocation/tests/target/reference_identity.out (reference_recipe_check RB5): regenerated by its own recipe's
             --identity-only, as R0563 and R0565 did; the one change is the ninth patch (1cbafd88) and "plus 9".
-   PIN, PENDING  releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden (r0562a_diff_state_of_the_art): the barrier count (125,095) and the
+   PIN (regenerated 2026-12-05 after the Oracle passed, commit 5da07a56; section 8 (6))  releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden
+            (r0562a_diff_state_of_the_art): the barrier count (125,095) and the
             barrier-hash chain (aa72cb1765029472) are UNCHANGED (Denise is outside the hash); the F-line digest of State of the Art's 400 fields moves
             (912ce165a97d6b7f -> 79ea0394a6fb9c58), because fields 243.. change by the ratified rule. NOT regenerated yet: R0563's and R0565's rule is
             "only after the serial Oracle at epsilon = 0 passed", and the Oracle has not run (section 7).
@@ -117,6 +160,43 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
  G3-F2 The five extra files of section 4 (three test sources and three goldens of two earlier releases' suites, plus R0446's goldens): amended because
    the ratified rule (C-DN13, C-DN15) changes what they assert, sorted with RE-10.2's own method, each marked "R0580 FIXTURE" / "RULE CHANGED" with
    "G3-F2"; RE-10.2's list did not name them. His confirmation is asked; a rejection reverts them (they are separate hunks).
+ G3-F3 T_F (RE-L.3b (1)): the spec writes "if R0579's sitting passed its row 5: 125 s"; R0579's capture was read menu-closed through t = 175 s, which
+   would give 175 by the same rule. The readers use 125 until he answers (--tf moves it; I-LEAD-120 with T_F = 55 shows it moves).
+ G3-F4 Spec row 3's "rows_dropped != 0" is printed by no board line today. The readers read a "rows_dropped=N" token, N != 0, on any line, as STOP
+   DENISE-RING (with the stage's code 5); if no line ever prints it, that part of the row is inert. His reading is asked.
+ G3-F5 Spec row 5 says that under NOT WIDENED "his key r1 is not read"; 9.3's I-MID says "the strokes key not read". The readers read neither picture key
+   as decisive under NOT WIDENED (both are returned to him). Which the spec meant is his.
+ G3-F6 RE-11.5 requires R-noV to differ from the corrected export "only in rows 0 and 308" (Gate 0's V0 figure, measured without the gate). Measured:
+   3,508 rows in 3,064 fields, rows 0, 308, 313 and 40 others, and every one on a line where RE-3's carry acts (nVT's log; check (6)). The check asserts
+   the carry-line property and prints the literal row set beside it; the letter (rows 0 and 308) does not hold.
+ G3-F7 RE-11.7 names "the cores Oracle (oracle_cores.sh at its committed count)" - R0541's script. Run on the R0580 build it FAILS: (3) the serial and
+   cores barrier streams differ in length (the cores run one barrier longer) on State of the Art and Workbench 1.3, the manifests and raw audio differ
+   there and in the /KBRST case, and (6) fqw != 0 and ww = 0 against the F-line count on every title. Run the same way on the BASE build (d186f39e,
+   its own tree's cmp-identical script) it gives the SAME 53 verdict lines (runs/cores_oracle_r0541_form{,_base}.txt), the serial audio and barrier
+   hashes even identical: the failure predates R0580. Those are exactly the checks ADR-0085 D10 (R0555, ratified 2026-11-09) replaced - D10.1 the
+   serial barrier stream a byte-equal PREFIX of the cores one, D10.2 the serial rows and audio a prefix, D10.3 fqw informational on the host and ww = 0 -
+   in releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh, the script R0563's and R0565's Gate 3 ran as "the cores Oracle". Gate 3 ran that one
+   too (runs/oracle_r0555.txt) and reads it as the cores Oracle; the spec's letter names the other. Not decided here: his answer is asked (a: the
+   ADR-0085 script is the cores Oracle, the spec's name corrected in a later revision; b: something else).
+ G3-F8 Four T-WIN mutants are KILLED, but by a case other than the one spec section 7 names, and the named case cannot see them by construction:
+   RM16 (p <= B) and RM19 (hpos < B), named W7: the gate (revision 3, C-DN16) is cleared at p = B, so the periods they move are out of window in W7's
+   program whatever the vertical half says; W1 kills both (and W13 (6) RM19). RM21 (collisions regardless of the window), named W9: outside the window
+   the playfield code is 0, so W9's sprite-PLAYFIELD overlap cannot collide either way; W1's and W13 (1)'s sprite-sprite cases kill it (and W6). RM22
+   (the reset sets the continuous bit), named W9: the test asserts "CLXDAT after reset" in W6, where spec W6 also writes it; W6 and W13 (7) kill it.
+   mutate_right_edge.sh prints each as "KILLED BY <case>, NOT THE NAMED <tag> (G3-F8)", never as the named kill. Strengthening W7 and W9 so that the
+   named case kills them is possible (a held line with HSTART = B for RM16; a load in [B, 2B) for RM19; a sprite-sprite overlap in a closed tail for
+   RM21); not done without his word, since the spec's case texts would change. Returned to him.
+ G3-F9 The H boot and the card's drives.txt (TA-24): the readers turn a DF1-connected H capture into INVALID DF1-CONNECTED, and the run sheet tells him
+   to rename /aminds/drives.txt before boot 1 and restore it before boot 2. Neither the spec nor the sitting plan writes this. Alternatives: (a) this
+   (Recommended: the Oracle stays against the DF0-only golden the spec names); (b) keep drives.txt and compare against hashes of a DF1-connected export
+   (a new golden the spec does not name); (c) an H image built without the drives (-DAMINDS_EXT_DRIVES=OFF; a different image than the spec's recipe).
+ G3-F10 T-ID (RE-ID.2, RE-ID.3; runs/tid_explanation.txt): on F, P and H am_denise.o is the only object that differs, but three functions outside the
+   declared list differ - am_denise_init, am_denise_continue, am_denise_process_reset_only - each ONLY by am_denise_reset's inlined four-byte store (one
+   str wzr at offset 8076, den_hdiw..den_pgate). RE-ID.2 names am_denise_reset, not its inlined callers (as it does name "den_window's inlined callers");
+   RE-ID.3: "one outside the declared set stops Gate 3". GATE 3 IS STOPPED ON THIS ROW; the declared list was not edited after the run. Part (b):
+   den_load_words, declared with a note because REVISION 3 added the gate after RE-ID.2's list was written, differs exactly as written (one strb of 1
+   at 8079 = den_pgate). Asked: (a) the inlined callers of a declared function are within RE-ID.2 (the list gains the three, with this record), and
+   den_load_words is accepted (Recommended); (b) something else.
 
 ======================================================================
 6. PROCESS DEVIATIONS
@@ -126,6 +206,13 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
  D-y The dev build is CMAKE_BUILD_TYPE=Release (for T-QUIET-EQ's 2.36 million cases); in it releases/R0574_USB_Mouse_Joystick/tests/host/
    test_usbp_glue.c fails to compile (-Werror=maybe-uninitialized at usbp_scn_a.inc:412, R0574's own test, not touched by R0580); the default
    (Debug) build that verify uses compiles it. Recorded; not R0580's to fix.
+ D-v (2026-12-05, about 04:52-04:55): MY SCRATCH FILLED THE ROOT FILE SYSTEM. R0541's oracle_cores.sh keeps every output (rows, audio, barrier files with
+   groups: 3.2 GB per run); I ran it twice (R0580 build and base) and left both work directories, then started oracle_r0555.sh (which also keeps its
+   outputs): the disk reached 100 % and oracle_r0555.sh's exporters failed on write (its first run is void: runs/oracle_r0555_void_disk_full.txt).
+   I stopped my own processes by PID, deleted my three work directories (6.5 GB free again) and checked my files (none truncated; git fsck clean).
+   Any OTHER process writing to / in those minutes may have failed too: I cannot see them; recorded so that a failure elsewhere at that time can be
+   traced here. The rerun goes one title at a time with the work directory deleted after each.
+ D-w callgrind (information only, section 7's list) was not run: valgrind is not installed on this host. Nothing in the verdicts depends on it.
 
 ======================================================================
 7. WHERE THIS GATE 3 STOPPED (2026-12-05, about 01:00), AND WHY
@@ -144,9 +231,60 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
                                             (src/hal/rpi4/smp_bar*, the cores' wake path); to be rerun alone when the machine is quiet
  Before that: the R0580 group (right_edge_* 19 tests, cores_off_preprocessed_identity, the eight refguards, the Denise suites, the scroll/spooky/
  sprite-ctrl tests, the clx tests, smp_barrier_check) ran: 42 of 44 passed, the two failures being denise_process and denise_trace (G3-F2, fixed).
- STILL TO RUN, written and not yet run (committed as written, labelled so): tools/run_g3_titles.sh.txt with gate3_probe.py.txt and cmp_g3.py.txt
+ [Dated note, 2026-12-05: everything listed below has since run; section 8 holds the results.]
+ STILL TO RUN (at 01:00), written and not yet run (committed as written, labelled so): tools/run_g3_titles.sh.txt with gate3_probe.py.txt and cmp_g3.py.txt
  (RE-11.3's acceptance for the 24 titles, RE-5.2's CLXDAT reads with field and pc, the HSTART/HSTOP histograms); goldens_r0580.sh and
  goldens_r0580_check.py (T-GOLD, the decomposition R-noV/R-B15/R-B30/R-noS); oracle_r0580.sh (T-ORACLE, the barrier streams, RM-ORACLE);
  mutate_right_edge.sh (45 text mutants + RM36/RM37); the rest of the full suite (tests 433..515 and the two flakes alone); the fail-first record
  against d186f39e into runs/base_fail/; callgrind (information only). Then, after R0579 is on main: the merge, T-COUPLE (RM38), RE-10.3, the F, P and H
  images, T-ID, check_cck_structure.sh, the readers with their injections (D-16/D-17), the run sheet, the clean-clone verify under the lock.
+
+======================================================================
+8. RESUMED 2026-12-05 (R0579 FROZEN and merged into main at 3e52f2e1): THE STEPS, IN THE COORDINATOR'S ORDER
+======================================================================
+ (1) THE TWO FLAKES, alone on a quiet host: smp_barrier_unit and cores_wake_lat PASS (runs/flakes_alone.txt).
+ (2) THE FULL SUITE (dev build): the rest of section 7's partial run, tests 433..515 (runs/ctest_rest_433_515.txt): 79 run, 77 passed, 4 disabled by
+     configuration (r0546_*); storage_rpi4 and writeback_span failed under the load of the parallel run and PASSED alone (runs/flakes_alone.txt; R0580
+     touches no file they build). With section 7's partial run and its reruns, every test of the dev build has passed, but D-y's Release exclusions
+     (r0574_ptr, r0576_ptr_r), which the clean-clone verify (Debug) runs (step 10).
+ (3) THE 24 TITLES (RE-11.3; runs/titles_g3.txt): every one ACCEPTED, at the ratified cells. CLXDAT was read 0 times on every title in both trees:
+     the hook sits on the only read path, but no title exercised it (its non-vacuity rests on T-WIN W9 and W13 (1), not on a title).
+ (4) THE GOLDENS (T-GOLD; runs/goldens_{first,second,third}_run.txt): three runs. The first failed check (2) (TA-16), the second check (6) (TA-17);
+     both test-authoring, fixed and recorded. The third PASSED every check and wrote golden/state_of_the_art/manifest.txt (commit 74da50f5, alone,
+     revertible alone): 8,828 F lines (frame hash 8,822, same_as_previous alone 6), four S hashes, END; capricorn_one and workbench_13 reproduced
+     byte for byte; B15 against the base differs only in bands T and t of State of the Art; R-noS equals B15 on all four titles; R-noV differs from
+     B15 only on lines where RE-3's carry acts (3,508 rows, all on nVT's logged carry lines) - its literal rows are G3-F6; R-B30 measured
+     (5 fields, F_B30 = 3528, band M) and EXPLAINED in full (runs/b30_explanation.txt: the sprite pixels in p 15..29 of load-less lines open
+     across the wrap; both directions).
+ (5) THE ORACLE (T-ORACLE; runs/oracle.txt): PASS. (G) the corrected Reference reproduces the three goldens; (O) oracle frames and oracle audio
+     VERDICT PASS at epsilon = 0 on State of the Art, Capricorn One, Workbench 1.3 and Spooky Town (18,500 fields); the machine's F lines equal
+     the Reference's; (B) the barrier streams cmp-equal to the base machine's on all four (Denise is outside the barrier hash); (S) RM-ORACLE
+     (HSTOP 455 one period late) VERDICT FAIL from field 2350 (2,431 fields, 574,520 rows): epsilon = 0 is not vacuous.
+     THE CORES ORACLE: R0541's oracle_cores.sh, the name RE-11.7 writes, FAILS identically on the base (runs/cores_oracle_r0541_form{,_base}.txt;
+     G3-F7); ADR-0085 D10's oracle_r0555.sh, the one R0563 and R0565 ran, run one title at a time after D-v: epsilon = 0, every check holds on
+     all four titles, exit 5 each for the rcm host finding (c1's largest per-replay CPU time above 100 us; a host measure) (runs/oracle_r0555.txt;
+     the void first run, runs/oracle_r0555_void_disk_full.txt).
+ (6) THE R0562 PIN (G3-F2's PIN, PENDING): regenerated after (5) passed, R0563's and R0565's rule. test_digest_skip --record into a scratch file,
+     then only the two State of the Art lines replaced: barrier counts (125,095; 469,395) and chains (aa72cb17...; 8c385a18...) unchanged, the
+     F-line digests 912ce165a97d6b7f -> 79ea0394a6fb9c58 (400 fields, as predicted) and 9066943b892f7339 -> 0b5789f9494a3824 (1,500); run_b,
+     Capricorn One and Workbench 1.3 unchanged (runs/r0562_chain_record.txt).
+ (7) THE MUTANTS AND THE FAIL-FIRST RECORD: mutate_right_edge.sh (runs/mutants.txt), three runs: run 1, seven failures, all of the runner or of a
+     mutant's text (M0 text, TA-18; RM24, TA-19; RM35's anchor, TA-20; RM16, RM19, RM21, RM22 killed by another case, G3-F8); run 2, RM35 SURVIVED
+     (TA-21); run 3: 45 text mutants (RM01-RM35, RM39-RM48) and RM36/RM37
+     on a goldens run, 0 failures, the four G3-F8 kills labelled as such. RM38 is T-COUPLE's --selftest (step 8); RM-ORACLE is step (5)'s (S).
+     The fail-first record (runs/base_fail/summary.txt): T-WIN on the base trees (d186f39e) 54 checks, 35 (machine) and 36 (Reference) failed, every
+     new case failing and the guards W1, W11, W12 and W13 (7) passing as marked; after, at B = 15, 30 and 36: 56 checks, 0 failed, in both trees.
+ (8) THE MERGE OF MAIN (merge, not rebase; c1f15978) holding R0579, then T-COUPLE, written now as 1.5 (c) requires (tests/host/
+     check_picture_end_coupling.sh: BLANK 938, LINE 908, (938 - 908) / 2 = 15 = B in both trees; --selftest RM38: the three constants-one-apart mutants
+     killed), with right_edge_couple and right_edge_couple_selftest in CMake and verify (273d8b1f). The R0580 group after the merge: 52 of 52 passed
+     (runs/after_merge_group.txt). RE-10.3: nothing of R0579's to amend (R0579's tests in that group pass unchanged).
+ (9) THE IMAGE-DEPENDENT PARTS:
+     - the images (tests/target/r0580_images.txt; runs/images.txt): H, F and P from 07be0ab4, each built twice and cmp-identical, 43 PASS each;
+     - check_cck_structure.sh strict: DIFFERS on F (against base-f) and on P (against base-p and arm-79), in ONE instruction of bus_den_hand_over
+       (the reset's four bytes, inlined), enter_one_cck SAME (runs/cck_*.txt, cck_explanation.txt): rule L is read with the verdicts in its cause;
+     - T-ID: FAIL by the letter on all three images (runs/tid_*.txt, tid_explanation.txt): G3-F10. GATE 3 IS STOPPED ON THIS ROW (RE-ID.3);
+     - the readers (two, independent), written before any capture: TA-12..TA-15, TA-22..TA-25; 130 injected cases (F 73, P 28, H 29), every one as
+       declared and the readers agreeing to the digit (runs/inject_s1_table.txt); 47 reader mutants, every one killed (runs/mutate_read_s1.txt);
+       the swap window's ratio read as R0579 D-16, the inserted line before or after the reset (R0579 D-17); G3-F9's row on the H capture;
+     - the run sheet, in Italian (docs/gate3/run_sheet.txt), marked NOT TO BE EXECUTED until his answers to G3-F9 and G3-F10.
+ (10) THE CLEAN-CLONE VERIFY, alone under the lock: gate3_record.txt.
