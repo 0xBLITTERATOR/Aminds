@@ -45,15 +45,18 @@ ADR-0058 amended). THE RELEASE DOES NOT STOP AT THE DRAFT ON THESE GROUNDS.
     tests/ (CLAUDE.md rule); R0579's host tests whose assertions pin 44/256/512 are AMENDED where they live (the CLAUDE.md
     exception: a ratified rule changed) - Gate 1 lists them.
 2.3 Dependencies on other releases (rule 3/4):
-  - R0580 (Right Edge) is being frozen now. It changes Denise (src/machine/am_denise.c, the Reference), not the presentation. R0581
-    starts its Gate 3 from main AFTER R0580's merge (rule 4, serial integration). Interactions, recorded (R 4.3, 4.4):
+  - R0580 (Right Edge) is FROZEN 2026-12-05 and merged (main merged into r0581-gate0 at e44131e6; revision 3: this said "is being
+    frozen now"). It changed Denise (src/machine/am_denise.c, the Reference), not the presentation. R0581's Gate 3 starts from main with
+    R0580 in it (rule 4, serial integration). Interactions, recorded (R 4.3, 4.4):
       (a) R0580 writes into periods 0..29 of a row; R0581 presents those periods for lines 29..311 (rows 30..312) instead of
           44..299;
       (b) R0580 produces the field's last line's (312's) window continuation in row 0 of the NEXT field (its den_vprev rule; its golden's 3 F
           lines of State of the Art "all in row 0"); R0581 proposes NOT to present it (vertical blanking; the cut, R 4.2);
-      (c) R0580's sitting closes R-PA-PICO-LAG and decides the Pico image's lineage; R0581's P image follows that decision;
-      (d) R0580's rule-L finding (P STOP at t = 305) and its Gate 3 round 2 (lightening Denise) set the baseline R0581's cost is
-          added to: R0581's sitting reads Spooky Town to t = 365 on F and P.
+      (c) R0580's sitting S2 met R-PA-PICO-LAG's closing condition; the Pico image is now kernel8-r0580-p-shipped (29bd591a...):
+          R0581's P image is that recipe (-DAMINDS_USB_HOST=OFF) at R0581's commit;
+      (d) R0580's rule L: S1 stopped P at t = 305; after its Gate 3 round 2 the sitting S2 held row 6S on both images (F worst lag
+          -2,507 us at t = 350, P -2,172 us at t = 325; gate5_freeze.txt:27-28). That is the baseline R0581's cost (146-164 us, R 7.2)
+          is added to, a margin of about 2.5-2.8 ms of the 5 ms floor: R0581's sitting reads Spooky Town to t = 365 on F and P.
   - R0561 (the lazy CIA, held): disjoint (the CIA, check_cck_structure.sh).
   - No other open release. R0581 is a SINGLETON (rule 3): it touches the flip core's ladder.
 2.4 What could fail silently, and the check that catches it (for Gate 1 to turn into cases):
@@ -138,7 +141,9 @@ E7 The panel: P_TOP from the centring formula with the new height; the "inside t
 E8 The readers and the injected failure modes (his rule): R0579's read_s1.py grammar extended; NOT-TALLER (a 512-row grant),
    FOUR (the F-b case), LADDER-OFF (flip core not started), TAIL-LAST (a non-black tail at the field's last line under a forced
    cut) each injected and shown distinguishable on the PC before any image is delivered.
-E9 The probe image (if P-a): built from flip_cal's step 0 or as a minimal grant reader; never a shipped image; its own name.
+E9 The probe image (his 2 a): a build option of the normal image, -DAMINDS_FB_PROBE=ON, whose requests are am_fb_rpi4_init's own;
+   never a shipped image; its own names r0581-probe-a / -b (probe_spec.txt; revision 3: this said "from flip_cal's step 0 or a minimal
+   grant reader" - neither: flip_cal.c is untouched, R-DM-CALFONT does not fire).
 
 
 ======================================================================
