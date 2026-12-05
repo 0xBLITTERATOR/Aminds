@@ -1,0 +1,177 @@
+R0580 Gate 3 (Opus 5.5), 2026-12-05: RE-11.3's acceptance on the 24 titles, RE-5.2's CLXDAT reads, the HSTART/HSTOP histograms.
+Run: tests/host/tools/run_g3_titles.sh.txt (49 exports, two at a time, nice 19; the dev build of 7be18079, whose machine and Reference sources equal 933b5b80's), then
+python3 -I tests/host/tools/cmp_g3.py.txt /home/francesco/aminds-build/r0580-g3/meas/out /home/francesco/aminds-build/r0580-g2r1/out. Outputs scratch, not committed (frame and band hashes only here).
+The exports' exit codes (title tree rc F-lines):
+capricorn_one new rc=0 12000
+state_of_the_art new rc=0 12800
+workbench_13 new rc=0 6000
+eon new rc=0 5700
+pang new rc=0 9000
+dd_keys new rc=0 6000
+spooky new rc=0 18500
+dd_joy new rc=0 6250
+shinobi_keys new rc=0 7000
+toki new rc=0 9000
+lionheart new rc=0 9500
+arkanoid new rc=0 7750
+ln3 new rc=0 16000
+xenon new rc=0 4500
+bomb_jack new rc=0 6000
+turrican new rc=0 7500
+bubble_bobble new rc=0 6500
+altered_beast new rc=0 5100
+giana new rc=0 7200
+samurai new rc=0 6500
+dd2 new rc=0 3000
+pegasus new rc=0 3000
+tek_crapbox new rc=0 3000
+fire_ice new rc=0 16000
+state_of_the_art base rc=0 12800
+capricorn_one base rc=0 12000
+workbench_13 base rc=0 6000
+eon base rc=0 5700
+pang base rc=0 9000
+dd_keys base rc=0 6000
+spooky base rc=0 18500
+dd_joy base rc=0 6250
+shinobi_keys base rc=0 7000
+toki base rc=0 9000
+lionheart base rc=0 9500
+arkanoid base rc=0 7750
+ln3 base rc=0 16000
+xenon base rc=0 4500
+bomb_jack base rc=0 6000
+turrican base rc=0 7500
+bubble_bobble base rc=0 6500
+altered_beast base rc=0 5100
+samurai base rc=0 6500
+giana base rc=0 7200
+dd2 base rc=0 3000
+pegasus base rc=0 3000
+tek_crapbox base rc=0 3000
+fire_ice base rc=0 16000
+state_of_the_art plain rc=0 12800
+
+cmp_g3.py.txt:
+state_of_the_art ACCEPTED  F 8828 of 12800 (frame 8822, audio 0, samples 0, lines 0; first 243) presented 8785 (T 8785, H 0; first 243) | ratified 8828 F, 8785 presented (T 8785, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 3604584
+    HSTART at the first in-window period (hstart:rows): 113:3424769,129:179815,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:209751,455:925541,465:2837970,
+capricorn_one    ACCEPTED  F 0 of 12000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 2450558
+    HSTART at the first in-window period (hstart:rows): 97:170989,129:2240117,186:39452,
+    HSTOP at the wrap (hstop:rows): 256:33033,393:64316,449:3657811,
+workbench_13     ACCEPTED  F 0 of 6000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1770386
+    HSTART at the first in-window period (hstart:rows): 129:1770386,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:1844862,
+spooky           ACCEPTED  F 0 of 18500 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 4580617
+    HSTART at the first in-window period (hstart:rows): 129:3889156,132:196581,145:98249,161:396631,
+    HSTOP at the wrap (hstop:rows): 256:33033,417:484933,444:240357,449:4314609,451:717463,
+eon              ACCEPTED  F 1 of 5700 (frame 1, audio 0, samples 0, lines 0; first 3055) presented 1 (T 0, H 1; first 3055) | ratified 1 F, 1 presented (T 0, H 1) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1005274
+    HSTART at the first in-window period (hstart:rows): 129:1005099,164:175,
+    HSTOP at the wrap (hstop:rows): 256:33033,409:7512,414:388,449:1743062,
+pang             ACCEPTED  F 0 of 9000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 2131203
+    HSTART at the first in-window period (hstart:rows): 129:1920799,161:210404,
+    HSTOP at the wrap (hstop:rows): 256:33033,433:295229,449:2488633,
+dd_keys          ACCEPTED  F 0 of 6000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1254169
+    HSTART at the first in-window period (hstart:rows): 129:733969,161:520200,
+    HSTOP at the wrap (hstop:rows): 256:33033,417:814108,449:1030754,
+dd_joy           ACCEPTED  F 0 of 6250 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1304169
+    HSTART at the first in-window period (hstart:rows): 129:733969,161:570200,
+    HSTOP at the wrap (hstop:rows): 256:33033,417:892414,449:1030698,
+shinobi_keys     ACCEPTED  F 0 of 7000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1453022
+    HSTART at the first in-window period (hstart:rows): 65:294972,113:72886,129:363786,145:721378,
+    HSTOP at the wrap (hstop:rows): 256:33033,433:1176043,449:569379,453:80333,511:332107,
+toki             ACCEPTED  F 703 of 9000 (frame 703, audio 0, samples 0, lines 0; first 447) presented 703 (T 422, H 446; first 447) | ratified 703 F, 703 presented (T 422, H 446) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1827901
+    HSTART at the first in-window period (hstart:rows): 113:68094,129:1011457,145:707400,177:40950,
+    HSTOP at the wrap (hstop:rows): 256:33033,400:699291,401:481004,448:73914,449:193788,465:1335896,
+lionheart        ACCEPTED  F 0 of 9500 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 2025853
+    HSTART at the first in-window period (hstart:rows): 117:214081,128:282371,129:1529401,
+    HSTOP at the wrap (hstop:rows): 256:53393,448:286950,449:2370506,457:260739,
+ln3              ACCEPTED  F 0 of 16000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 3178800
+    HSTART at the first in-window period (hstart:rows): 129:3178800,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:4974862,
+xenon            ACCEPTED  F 0 of 4500 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 878800
+    HSTART at the first in-window period (hstart:rows): 129:878800,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:1375362,
+bomb_jack        ACCEPTED  F 0 of 6000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1286477
+    HSTART at the first in-window period (hstart:rows): 129:1286477,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:1844862,
+turrican         ACCEPTED  F 993 of 7500 (frame 993, audio 0, samples 0, lines 0; first 209) presented 993 (T 982, H 825; first 209) | ratified 993 F, 993 presented (T 982, H 825) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1793300
+    HSTART at the first in-window period (hstart:rows): 113:500472,129:1292828,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:1589153,465:725209,
+altered_beast    ACCEPTED  F 0 of 5100 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1057418
+    HSTART at the first in-window period (hstart:rows): 129:1057418,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:1563162,
+bubble_bobble    ACCEPTED  F 0 of 6500 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1326657
+    HSTART at the first in-window period (hstart:rows): 129:1326657,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:2001362,
+arkanoid         ACCEPTED  F 4494 of 7750 (frame 4494, audio 0, samples 0, lines 0; first 3169) presented 4494 (T 4494, H 0; first 3169) | ratified 4494 F, 4494 presented (T 4494, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1797992
+    HSTART at the first in-window period (hstart:rows): 129:1627176,145:170816,
+    HSTOP at the wrap (hstop:rows): 256:33033,433:267409,449:682607,465:1442596,
+giana            ACCEPTED  F 0 of 7200 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1399734
+    HSTART at the first in-window period (hstart:rows): 129:1399734,
+    HSTOP at the wrap (hstop:rows): 256:33033,272:31570,449:2188211,
+samurai          ACCEPTED  F 0 of 6500 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 1566650
+    HSTART at the first in-window period (hstart:rows): 124:124663,129:1441987,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:1860467,504:140895,
+fire_ice         ACCEPTED  F 0 of 16000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 3743060
+    HSTART at the first in-window period (hstart:rows): 129:308391,144:3434669,
+    HSTOP at the wrap (hstop:rows): 256:33033,448:4498091,449:476771,
+dd2              ACCEPTED  F 0 of 3000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 861722
+    HSTART at the first in-window period (hstart:rows): 129:861722,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:905862,
+pegasus          ACCEPTED  F 0 of 3000 (frame 0, audio 0, samples 0, lines 0; first -) presented 0 (T 0, H 0; first None) | ratified 0 F, 0 presented (T 0, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 819101
+    HSTART at the first in-window period (hstart:rows): 129:819101,
+    HSTOP at the wrap (hstop:rows): 256:33033,432:188739,448:131460,449:585663,
+tek_crapbox      ACCEPTED  F 2659 of 3000 (frame 2659, audio 0, samples 0, lines 0; first 341) presented 2659 (T 2659, H 0; first 341) | ratified 2659 F, 2659 presented (T 2659, H 0) | sanity base=mode0 yes
+    CLXDAT base: reads 0 non-zero 0 hash 14650fb0739d0383 | new: reads 0 non-zero 0 hash 14650fb0739d0383 | IDENTICAL
+    HSTART below B: den_tick 0 (vertical open 0), quiet run 0; rows with an in-window period 772907
+    HSTART at the first in-window period (hstart:rows): 113:725907,129:47000,
+    HSTOP at the wrap (hstop:rows): 256:33033,449:73619,465:832243,
+SANITY the plain corrected exporter against the probe on state_of_the_art: F lines IDENTICAL
+RESULT: ALL 24 ACCEPTED (0 title(s) or checks not accepted)

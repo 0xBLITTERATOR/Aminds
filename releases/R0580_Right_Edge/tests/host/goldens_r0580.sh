@@ -6,8 +6,12 @@
 #        B30  the same compiled with -DAM_DEN_PICTURE_END_P=30u (the #ifndef admits it; R-B30, with the gate);
 #        noV  without RE-3's carry: every period takes its own line's vertical state (step 4 and the quiet run's segment test) (R-noV);
 #        noS  without RE-4: the sprite comparator is handed p instead of c (R-noS).
+#        nVT  B15 plus a line log (PROBE_VT): the global line number of every line whose latched vertical state of the line before (den_vprev) differs
+#             from its own at hpos 0 - the lines where RE-3's carry acts; it measures and changes nothing (its F lines are checked equal to B15's).
+#             [Gate 3, 2026-12-05, G3-F6: added after the first run read R-noV in rows other than 0 and 308; check (6) proves with it that R-noV
+#              differs from B15 ONLY where the carry acts, and prints the literal row set beside it for his answer.]
 #      Exports with --rows (per-row hashes): B15 and noS on the four Oracle titles (State of the Art, Capricorn One, Workbench 1.3, Spooky Town),
-#      B30 and noV on State of the Art.
+#      B30, noV and nVT on State of the Art.
 #   2. THE CLEAN EXPORTS: the corrected Reference of <build-dir> (its refexport), each golden title's --title, --stages (golden/<t>/stages.txt) and
 #      length, --commit <commit>.
 #   3. THE CHECKS: goldens_r0580_check.py (RE-11.2 to RE-11.5). Only if every check holds does --write replace golden/state_of_the_art/manifest.txt
@@ -26,7 +30,7 @@ adf_of() { case "$1" in state_of_the_art) echo "$F/State of the Art (Spaceballs)
 fields_of() { case "$1" in state_of_the_art) echo 12800;; capricorn_one) echo 12000;; workbench_13) echo 6000;; spooky) echo 18500;; esac; }
 mkdir -p "$S/runs" "$S/gen"
 echo '#define AM_BUILD_ID "r0580-gate3-goldens-variant"' > "$S/gen/am_build_identity.h"
-for v in B15 B30 noV noS; do
+for v in B15 B30 noV noS nVT; do
     T="$S/$v"
     if [ ! -x "$T/refexport" ]; then
         rm -rf "$T"; mkdir -p "$T/tools"
@@ -42,6 +46,20 @@ a = '        vert = (p < AM_DEN_PICTURE_END_P) ? (int)chipset->den_vprev : verti
 b = '    int vert = (a < AM_DEN_PICTURE_END_P) ? (int)vprev : vertical_open;\n'
 assert s.count(a) == 1 and s.count(b) == 1
 s = s.replace(a, '        vert = vertical_open;   /* R-noV */\n').replace(b, '    int vert = vertical_open; (void)vprev; (void)a;   /* R-noV */\n')
+open(p, 'w').write(s)
+EOF
+            ;;
+        nVT) python3 -I - "$T/src/machine/am_chipset.c" <<'EOF' || exit 1
+import sys
+p = sys.argv[1]; s = open(p).read()
+a = '    chipset->den_vlast = (uint8_t)vertical_open;\n\n    /*\n     * STEPS 1, 2 AND 3'
+assert s.count(a) == 1
+s = s.replace(a, '    chipset->den_vlast = (uint8_t)vertical_open;\n'
+              '    { static FILE *vt; static unsigned long ln = 0; if (hpos == 0u) { ln++; if (!vt && getenv("PROBE_VT")) vt = fopen(getenv("PROBE_VT"), "w");\n'
+              '      if (vt && chipset->den_vprev != (uint8_t)vertical_open) fprintf(vt, "%lu %u %u\\n", ln, (unsigned)vpos, (unsigned)chipset->den_vprev); } }   /* nVT */\n'
+              '\n    /*\n     * STEPS 1, 2 AND 3')
+if '#include <stdio.h>' not in s: s = '#include <stdio.h>\n' + s
+if '#include <stdlib.h>' not in s: s = '#include <stdlib.h>\n' + s
 open(p, 'w').write(s)
 EOF
             ;;
@@ -69,12 +87,12 @@ run() {   # run <variant|clean> <title>
         RB="$S/$v/refexport"; extra=(--rows "$R/rows")
     fi
     [ "$st" != - ] && extra+=(--stages "$st")
-    PROBE_FH="$R/fh" nice -n 19 "$RB" --rom "$ROM" --adf "$(adf_of "$t")" --fields "$(fields_of "$t")" --out "$R/manifest" "${extra[@]}" > /dev/null 2> "$R/err.txt"
+    PROBE_FH="$R/fh" PROBE_VT="$R/vt" nice -n 19 "$RB" --rom "$ROM" --adf "$(adf_of "$t")" --fields "$(fields_of "$t")" --out "$R/manifest" "${extra[@]}" > /dev/null 2> "$R/err.txt"
     echo $? > "$R/rc"
 }
 J=()
 for t in state_of_the_art capricorn_one workbench_13 spooky; do J+=("B15 $t" "noS $t"); done
-J+=("B30 state_of_the_art" "noV state_of_the_art")
+J+=("B30 state_of_the_art" "noV state_of_the_art" "nVT state_of_the_art")
 for t in state_of_the_art capricorn_one workbench_13; do J+=("clean $t"); done
 i=0
 while [ $i -lt ${#J[@]} ]; do
