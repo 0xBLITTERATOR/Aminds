@@ -1,0 +1,147 @@
+--- std
+=== R0579 test_det: the composed row is a function of the two rows, not of the delivery (VA-3.1, Manifest 4.4) ===
+  [PASS] setup: init through the fake firmware fills the colour table
+  [PASS] margin 72 lace 0 parity 0: (a) in-clock ran four fields
+  [PASS] margin 72 lace 0 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 72 lace 0 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (a) in-clock ran four fields
+  [PASS] margin 72 lace 1 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 72 lace 1 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (a) in-clock ran four fields
+  [PASS] margin 72 lace 1 parity 1: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 72 lace 1 parity 1: line 44's tail columns written in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (a) in-clock ran four fields
+  [PASS] margin 16 lace 0 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 16 lace 0 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (a) in-clock ran four fields
+  [PASS] margin 16 lace 1 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 16 lace 1 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (a) in-clock ran four fields
+  [PASS] margin 16 lace 1 parity 1: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 16 lace 1 parity 1: line 44's tail columns written in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (a) in-clock ran four fields
+  [PASS] margin 0 lace 0 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (a) in-clock ran four fields
+  [PASS] margin 0 lace 1 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (a) in-clock ran four fields
+  [PASS] margin 0 lace 1 parity 1: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+test_det: every case as declared (70 checks)
+--- flip
+=== R0579 test_det: the composed row is a function of the two rows, not of the delivery (VA-3.1, Manifest 4.4) ===
+  [PASS] setup: init through the fake firmware fills the colour table
+  [PASS] margin 72 lace 0 parity 0: (a) in-clock ran four fields
+  [PASS] margin 72 lace 0 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 72 lace 0 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 0 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (a) in-clock ran four fields
+  [PASS] margin 72 lace 1 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 72 lace 1 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (a) in-clock ran four fields
+  [PASS] margin 72 lace 1 parity 1: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 72 lace 1 parity 1: line 44's tail columns written in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 72 lace 1 parity 1: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (a) in-clock ran four fields
+  [PASS] margin 16 lace 0 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 16 lace 0 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 0 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (a) in-clock ran four fields
+  [PASS] margin 16 lace 1 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 16 lace 1 parity 0: line 44's tail columns written in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (a) in-clock ran four fields
+  [PASS] margin 16 lace 1 parity 1: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 16 lace 1 parity 1: line 44's tail columns written in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (b) the log with range (44, 257, 0, 908), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 16 lace 1 parity 1: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (a) in-clock ran four fields
+  [PASS] margin 0 lace 0 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 0 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (a) in-clock ran four fields
+  [PASS] margin 0 lace 1 parity 0: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (b) the log with range (44, 256, 258, 640), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 0: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (a) in-clock ran four fields
+  [PASS] margin 0 lace 1 parity 1: the in-clock buffer holds 38 distinct values (not vacuous)
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 1 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 7 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 64 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (b) the log with range (44, 256, 258, 640), drained every 1024 lines: byte-equal to in-clock
+  [PASS] margin 0 lace 1 parity 1: (c) every row followed by a junk row into a SECOND buffer: byte-equal to in-clock
+test_det: every case as declared (70 checks)
+run_det: PASS

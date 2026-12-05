@@ -1,0 +1,260 @@
+R0579 - FRESH QUESTION CHECK of docs/gate2/domanda_d1bis.txt (D1' and P, short and long forms)
+=============================================================================================
+Date 2026-12-04. Model in force: Opus 5.5 (claude-opus-5-5). A fresh session: I wrote nothing in this release before this file. Read only; nothing
+edited; nothing committed; no hardware; the full verify not run; the timing lock not taken.
+WHERE THIS FILE IS: the intended path, releases/R0579_Visible_Area/docs/gate2/question_check_d1bis.txt, could not be written: the root filesystem
+(/dev/vda3, 59G) is 100% full (ENOSPC). This copy is in the session scratchpad (tmpfs); copy it into the release folder once space is freed.
+
+Sources read in place: domanda_d1bis.txt; docs/gate0/research.txt (3.1, 3.6, 5, 7, 8, 11); docs/gate0/domanda.md, risposte.md;
+docs/gate2/round1_review.txt (B1, M1, M2, M3); docs/gate2/revision2_record.txt; specs/visible_area.txt (0.1, 0.2, VA-7.2, VA-9.3, VA-9.4,
+section 2); docs/gate1/adr_0058_a5.txt (:256); docs/gate1/sitting_plan.txt; docs/gate1/open_questions.txt (rev. 2 and rev. 1 at 34b03fe3);
+the AHRM corpus /home/francesco/ahrm_adcd21/txt: node004C.txt:17-29, node006F.txt (the $81 / eight-lores border passage), node0072.txt:26-46,
+node0085.txt:47-48; src/hal/rpi4/am_fb_rpi4.h:79-102; src/hal/rpi4/config.txt; R0562_Core0_HAL.md (Denise on core 1, the bus loop on core 0);
+R0563 check_cck_structure.sh:1-12; findings.txt (branch research-visible-area worktree) :38-45; the memory rule
+aminds_skip_board_when_pc_identical.md; board logs (grep -a) r0577_s3_f.log, r0577_s3_f2.log, r0575_c2_f_spooky.log, r0576_s4_f.log,
+r0572_c1_f_spooky.log, r0565_c3_f_spooky.log; NEXT_BENCH_SITTING.md:67 (kernel8-r0575-f sha 854bb47b... = the shipped RP2040 image).
+
+RESULT: 71 claims checked - 60 TRUE, 7 FALSE, 4 UNSUPPORTED. Corrections at the end (K1-K11).
+
+
+======================================================================
+1. RECOMPUTED FROM SOURCE (the arithmetic behind both questions)
+======================================================================
+B1 frame argument (node004C.txt:20-23, :25-29; node006F $81):
+  blanking $0F..$35 -> first unblanked clock $36 = 54; unused $04..$47 -> standard screen from $48 = 72.
+  72 - 54 = 18 cck = 36 lores before DIW 129 -> lores 93.  First blanked after the wrap 227 + 15 = 242; 242 - 72 = 170 cck = 340 lores -> 469.
+  93..469 = 376 lores (= node004C's 188 unblanked cck x 2). Self-check: 72 + 160 = 232; 232 - 227 = 5 (PAL) / 232 - 227.5 = 4.5 -> "$04": one clock.
+  Left border 129 - 93 = 36; right 469 - 449 = 20. 108 - 93 = 15 = (72 - 64.5) clocks x 2. All CONFIRMED.
+Options (periods = 2 x lores; scale 1080/512 = 2.109375):
+  W-a 93..485 = 392 lores, 784 cols, 784 x 2.109375 = 1,653.75 -> 1,654; pad 970 - 938 = 32 cols = 16 lores = 67.5 px -> "68". Centre (93+485)/2 = 289
+      = (129+449)/2. Panel px0 (784-640)/2 = 72 = (129-93) x 2: menu over the standard screen.
+  W-b 93..469 = 376, 752 cols -> 1,586.25; std screen cols 72..712, centre 392 vs 376 -> 16 cols = 33.75 px right of centre; panel px0 56 (VA-7.2).
+  W-c 108..470 = 362, 724 cols -> 1,527.2; pad 2 periods = 1 lores (469..470).
+  W-d 121..457 = 336, 672 cols -> 1,417.5 ("1,418", ADR-0058 A4).
+Buffers, five x width x 512 x 4 B: 8,028,160 / 7,700,480 / 7,413,760 / 6,881,280 B = 8.0 / 7.7 / 7.4 / 6.9 MB (decimal). CONFIRMED.
+Cost (spec section 2's rates): stores +40,960 (752 written cols x 512 - 344,064) on W-a/W-b, +25,600 (722) on W-c; draw x 3.11-3.43;
+  clean 649,896 / 1,376,256 = 0.4722 c/B x (+229,376 / +163,840 / +106,496) = 108,316 / 77,368 / 50,290; copy 12,000-31,500.
+  Totals / 30,092,400: W-a 0.823-0.932 %, W-b 0.720-0.829 %, W-c 0.472-0.564 %; at 1.5 GHz 165-187 / 145-166 / 95-113 us. CONFIRMED.
+  (Note, no effect on the Italian: 123,672 B x 0.10-0.26 c/B is 12,367-32,155 cycles, not 12,000-31,500; the spec took the review's 8-21 us x 1,500.
+  The percentages move in the third decimal.) 1.5 GHz: the logs' pmu cyc is ~7.5e9 per 5 s window (r0577_s3_f.log:186), so it holds.
+  a - b = 108,316 - 77,368 = 30,948 cycles = 20.6 us per 20.06 ms field ("0,02 ms ogni 20 ms"); 8,028,160 - 7,700,480 = 327,680 B ("0,3 MB").
+Per title (research.txt section 1, R0550's registers): Capricorn One panel 97 / logo 105: today 121 -> 24 / 16; 108 -> 11 / 3; 93 -> whole.
+  State of the Art left 113: today cut 8; 108 and 93 whole. Workbench 129..449: 93 -> 36 / 20 (+16 black on W-a); 108 -> 21 / 20 (+1 black);
+  121 -> 8 / 5 (+3 black, A3's C-PA1 columns 454..457) if nothing from the next row is shown.
+Rule L (grep -a, logs read in place):
+  r0577_s3_f.log t=10 lead_min_us=584 late=0; r0577_s3_f2.log t=10 528 late=0 (the shipped USB image). Menu first open: f between t=55 and t=60
+    (dm_opens 0->1), f2 between t=70 and t=75; the counters restart after; t=120 with the menu closed NEVER read on R0577. CONFIRMED.
+  r0575_c2_f_spooky.log t=10 lead_min_us=2 late=0 (kernel8-r0575-f = the shipped RP2040 image, sha 854bb47b..., NEXT_BENCH_SITTING.md:67).
+  BUT: r0576_s4_f.log t=10 -50 late=12 (a USB image); r0572_c1_f_spooky.log t=10 -50 late=8 (R0572, the RP2040 rollback image's release);
+    and at t=35 / t=40 the RP2040 image read -1,795 / -1,080 against the USB image's -1,925 / -1,230 (f) and -1,977 / -1,199 (f2).
+
+
+======================================================================
+2. CLAIM BY CLAIM
+======================================================================
+D1' SHORT FORM - the question
+ 1 TRUE   "il bordo sinistro mi è venuto 15 punti troppo a destra": 108 - 93 = 15 (research 11.2 (d)).
+ 2 TRUE   the manual stops blanking where Amiberry stops: 93 vs Amiberry ~92.25 (findings.txt:38, :42).
+ 3 TRUE   Capricorn One's orange panel (97) and logo (105) whole at 93 (in width).
+ 4 TRUE   the unblanked zone is 376 wide.
+ 5 TRUE   36 left / 20 right of the standard screen.
+ 6 TRUE   the D2 (256) and D3 answers stand (research 11.4; revision2_record:63).
+ 7 TRUE   every wide option adds work; rule-L risk real, seen only at the sitting; a failure returns to him (spec VA-9.4, section 2 CONCLUSION).
+D1' option a
+ 8 TRUE   392 = 376 + 16 black where the manual says the signal is blanked (spec 0.2: pad 938..969).
+ 9 TRUE   the standard screen and the F12 menu stay centred (centre 289; px0 72 = margin, VA-7.2).
+10 FALSE  "Vedi quello che vedi in Amiberry": only in width, and not State of the Art's right stroke (lores 454..465) until R0580; in height
+          Amiberry shows ~287 lines (domanda.md:24; findings.txt:45), Aminds 256 by his D2 a. The list that follows is right; the summary overclaims. (K1)
+11 TRUE   Capricorn One whole, State of the Art's frame whole on the left, Workbench 36 / 20 (all in width).
+12 TRUE   about 1,654 px of 1,920 (today 1,418), the last 68 black.
+13 TRUE   8.0 MB; never GRANTED above 6.9 (research 7: only 640 and 672 read); falls back by itself to today's rectangle (spec 0.2, the MID rung).
+14 TRUE   about 0.9 % (0.82-0.93).
+D1' option b
+15 TRUE   376 = exactly the unblanked zone; sees the same as a.
+16 TRUE   standard screen ~34 px right of the TV's centre (33.75); F12 menu centred (px0 56, 16 columns left of the standard screen; VA-7.2).
+17 TRUE   ~1,586 px; 7.7 MB; ~0.8 % (0.72-0.83), a little less than a.
+D1' option c
+18 TRUE   centred as today; left edge where it was put before (108).
+19 TRUE   Capricorn One cut by 11 (panel) and 3 (logo); inside the manual's band, so the cut is ours.
+20 TRUE   State of the Art's frame whole; Workbench 21 left, 20 right (+1 black, the pad 469..470).
+21 TRUE   ~1,527 px; 7.4 MB; ~0.5 % (0.47-0.56), the lowest of the three.
+D1' option d
+22 TRUE   336 points; the cuts he saw: Capricorn One 24 and 16, State of the Art 8 on the left.
+23 FALSE  "nessun costo e nessun rischio" AND "la correzione della macchina (R0580) si vedrebbe solo in minima parte" cannot both hold, and the long
+          table's Workbench row "8 / 5 (+3 neri)" goes with the first. Today's three right-hand lores (454..457) are A3's black columns (C-PA1); R0580's
+          pixels past the wrap land in the NEXT row's periods 0..29, so with d "come oggi" R0580 shows 0 of its 11 lores (domanda.md:54, checked at
+          Gate 0: "la correzione della domanda 3 non si vedrebbe"). It shows 3 of 11 only if the tail is adopted on today's width - which the spec says
+          d DOES carry if he ratifies A5 point 2 (spec 0.2: "If D1' = d ... the tail on the MID rung, if he ratifies A5 point 2"), and then d costs the
+          copy (0.04-0.10 %, 8-21 us a field, spec section 2 last column) and Workbench shows 8 / 8 blue (5 from the row + 3 from the next row).
+          research.txt 11.5 carries the same inconsistency (W-d "6 (A3: black)" in one table, "W-d shows 3 of its 11 lores" below it). (K2)
+D1' LONG FORM - what was wrong
+24 TRUE   the two quoted premises of D1 are verbatim (risposte.md:106).
+25 TRUE   in substance: the manual gives both positions together. Wording: they are two consecutive sentences of one paragraph (node004C.txt:20-23), not
+          "una sola frase". (K3, optional)
+26 FALSE  "La differenza è 15 punti, proprio il taglio di Capricorn One": the 15-point error is not the cut. At 108 the panel is cut by 11 and the logo by 3
+          (both lie inside the 15 points 93..108); the review's phrase was "the whole of Capricorn One's cut" (round1_review.txt:119), i.e. the cut lies
+          entirely within the 15. (K4)
+27 TRUE   with a nuance: the independent review found it; but the review's own conclusion was "UNSETTLED between ~93 and ~108" (round1_review.txt:117);
+          the revision ruled more firmly (research 11.2 VERDICT). "ha ragione" is fair on the frame mix; it does not need changing for him.
+28 TRUE   the old option b: width right (376), place wrong (research 11.4).
+D1' LONG FORM - what the manual says
+29 TRUE   36 points before the standard screen, at 93; Amiberry at 92.
+30 TRUE   20 points after its end, at 469; 376 between.
+31 UNSUP  "sull'Amiga, il bordo a sinistra è quasi il doppio di quello a destra": this is the manual's sentence; whether real hardware matches it is
+          UNSETTLED (research 11.2 "What stays UNSETTLED: whether real hardware matches the manual's sentence (R-PA-TUBE)"); vAmiga dissents (its
+          blanking end is cck $24, lores 72; research 5.4, 11.4). The next words, "è come il manuale descrive il segnale", are right. (K5)
+32 FALSE  "Il manuale può sbagliare di un colpo di clock (circa 2 punti)": the one clock is the precision of READING the sentence (the 227 / 227.5
+          reading moves 469 to 470; spec 0.1 "Precision: one colour clock"); it is not a bound on how far the manual is from a real Amiga, which
+          nobody has measured (claim 31). Also "colpo di clock" is jargon for him. (K5)
+D1' LONG FORM - the table and bullets
+33 TRUE   widths 392 / 376 / 362 / 336.
+34 TRUE   Capricorn One: whole / whole / 11-3 / 24-16.
+35 TRUE   State of the Art left: whole / whole / whole / cut 8.
+36 TRUE   Workbench 36/20, 36/20, 21/20; d's "8 / 5 (+3 neri)" true only for d without the tail (see 23).
+37 TRUE   standard screen centred / 34 px right / centred / centred; menu centred everywhere (34 px left of the standard screen on b).
+38 TRUE   1,654 (last 68 black) / 1,586 / 1,527 / 1,418.
+39 TRUE   8.0 / 7.7 / 7.4 / 6.9 MB (five buffers x width x 512 x 4 B).
+40 TRUE   0.8-0.9 / 0.7-0.8 / 0.5-0.6 % / none (d: none only without the tail, see 23).
+41 TRUE   on a, b, c State of the Art's right stroke stays cut until R0580 (the machine, not the rectangle); "In d ... 3 punti su 11": conditional (23).
+42 TRUE   the 16 black columns of a are where node004C says the signal is blanked; they merge with the TV's side band.
+43 FALSE  "la scheda l'ha concessa finora fino a 6,9 MB" is true, but "Sopra non l'abbiamo mai chiesta" is false: every flip image REQUESTS 6 x 512 =
+          3,072 rows (AM_FB_RPI4_FC_NREQ 6u, AM_FB_RPI4_WIDE_ROWS, am_fb_rpi4.h:86-102): 8.26 MB at 672 wide, 7.86 MB at 640; the firmware granted
+          2,560 rows. And research 7 settles the cap as one on ROWS, not bytes: what has never been asked is a WIDER buffer (above 672), not more
+          memory. (K6; also the short form's "mai provata sopra 6,9" is true for the grant but frames the unknown as memory - same fix.)
+44 TRUE   the first boot tells; a refusal falls back to today's rectangle and the boot line says so (spec 0.2, VA-6.2).
+D1' LONG FORM - rule L
+45 TRUE   the extra work is on core 0, which also runs the bus process (spec section 2 "the added work is on core 0"; R0562_Core0_HAL.md: Denise on
+          core 1, the flip on core 2). "fa girare anche la macchina" is fair for him (the 68000, Copper, Blitter, CIAs are on core 0).
+46 TRUE   R0563's F image failed rule L on Spooky Town with core 0 about 1.5 % slower per field (check_cck_structure.sh:6-8; the sitting of
+          2026-11-21). Nuance, no change needed: that 1.5 % came from the colour-clock tick's code shape, this release's from per-line drawing.
+47 TRUE   this release 0.5-0.9 %.
+48 TRUE   the shipped image is ahead at t = 10 (+584, +528 us).
+49 TRUE   t = 120 with the menu closed never measured on it (menu opened ~t = 56 and ~t = 70).
+50 TRUE   the PC cannot tell; a failure returns to him with the number; no self-repair (VA-9.4).
+51 TRUE   the safe way back is today's width with the new columns (the MID rung with the tail, 8-21 us left); narrower option and lighter copy recover
+          less; listed with their yields at ratification (VA-9.4 (1)-(4); A5.8 point 7).
+D1' LONG FORM - why a
+52 FALSE  "È quello che avevi scelto nella domanda 1": he chose "a: 362 punti (Recommended)" (risposte.md:108) - which D1' itself now offers as
+          c, "362 punti, come avevi scelto". The quoted "centrato come oggi" is verbatim (risposte.md:107); "fino a dove il manuale smette di spegnere"
+          was in the long form (domanda.md:38), not in the condensed option he answered. What is true: a keeps BOTH things his a asked for (centred, and
+          the left edge where the manual stops blanking), with the corrected numbers. (K7)
+53 UNSUP  "vedi tutto quello che il manuale dice che l'Amiga mostra": in width only (256 of the manual's 283 displayable lines by his D2 a), and the
+          right stroke of State of the Art only after R0580; and the manual says "not blanked", not "visible" - node006F says the beam covers more
+          than the screen's face can show. Same wording in "una parte che il manuale dice visibile" (c). (K8)
+54 TRUE   a costs ~0.02 ms per 20 ms and 0.3 MB more than b, only to keep the centre; b shows the same things.
+P SHORT FORM
+55 FALSE  "È quella con il margine di tempo più sottile che abbiamo misurato su Spooky Town": not so. At t = 10 the R0576 USB image read -50 us with 12
+          late fields (r0576_s4_f.log:178), R0572's image -50 us with 8 late (r0572_c1_f_spooky.log:144), R0563's F image -39,498 us. What is true: of
+          the two images shipped today, at t = 10, in one run each, the Pico image read +2 us and the USB image +528 / +584. (K9)
+56 TRUE   +2 us at t = 10 (r0575_c2_f_spooky.log:150); USB about 550 (528, 584).
+57 TRUE   the release adds work on the core that draws, which also runs the machine (45).
+58 TRUE   the PC cannot say whether the Pico image keeps time; only a long boot can.
+59 TRUE   delivering it unbooted was proposed (open_questions rev. 1 Q1 a, at 34b03fe3) and his rule does not cover it: rule L is kept "only when the
+          image's ... core-0 work can have changed" (memory rule of 2026-11-21), and it changes here; Gate 1's own Q1 said so. Nuance: that proposal
+          never reached him (it was withdrawn before the question check); "prima avevo proposto" may puzzle him. (K10, optional)
+P option a
+60 TRUE   the Pico image stays kernel8-r0575-shipped with today's rectangle.
+61 TRUE   rebuilt and booted once at R0580's sitting; R0580 changes the machine (src/machine, the Frozen Reference), which both images link. Nuance:
+          the reason that boot needs rule L is that the Pico image will then carry this release's core-0 cost (and R0580's own), not only the machine change.
+62 TRUE   for one release the two images show different rectangles, recorded (R-PA-PICO-LAG, adr_0058_a5.txt:256).
+63 TRUE   no extra boot.
+P option b
+64 TRUE   a second boot, Spooky Town >= 2.5 min untouched, rule L as on USB; about five minutes more (sitting_plan.txt:8, :36-38); a Pico failure returns
+          the release to him even if the USB image passes.
+P LONG FORM
+65 UNSUP  "il resto del lavoro del processore principale è diverso (l'input arriva dal Pico, non dall'USB della scheda)" offered as the reason for the
+          thinner margin: no record ties the t = 10 difference to the input path. USB is decoded on core 3 (Roadmap v2.3; the logs' "x=...,3:1220"),
+          and the R0576 USB image read -50 us at t = 10 where the Pico image read +2. The images differ in code; that the margin follows from the input
+          is not shown. (K11)
+66 UNSUP  "Le misure su Spooky Town dicono che l'immagine Pico ha meno margine": true at t = 10 only; at t = 35 and t = 40 the Pico image read
+          -1,795 / -1,080 us, the USB image -1,925 / -1,977 and -1,230 / -1,199 (more margin on the Pico). One run each. (K11)
+67 TRUE   the frame code is the same; the PC proves the code, not the time.
+68 TRUE   a: one test instead of two, no image delivered untested.
+69 TRUE   the rollback order does not change (CLAUDE.md item 1: RP2040 image kernel8-r0575-shipped).
+70 TRUE   b: >= 2.5 min (windows to t = 125), no menu before, rule L from the log (round1_review M2 (b); sitting_plan.txt:36-38).
+71 TRUE   a one-minute boot would read only the boot line, nothing on time (m-10; open_questions rev. 2 :6-7).
+
+Counts: TRUE 60; FALSE 7 (10, 23, 26, 32, 43, 52, 55); UNSUPPORTED 4 (31, 53, 65, 66).
+
+Missing options / jargon / recommendation:
+  - Options: D1' covers the review's three alternatives (108..470 centred; 93..469; centred from 93 with 16 black) plus "today": complete. P's two
+    options are the review's two: complete. The one gap is d's definition (K2): either "today, nothing changed" or "today's width with the new
+    columns"; the spec says the second unless he refuses A5 point 2.
+  - Jargon: "colpo di clock" (K5). Everything else is in words he has used ("regola L", "seduta", "riga di avvio", "menu F12").
+  - Recommendations: D1' a is supported by the arithmetic (it is the only option that both shows the whole band and keeps the centre); its stated
+    reason must not say it is what he chose (K7). P a is supported (one boot, nothing delivered unread); its premise must not say the Pico image is the
+    thinnest ever measured (K9).
+
+
+======================================================================
+3. CORRECTIONS TO THE ITALIAN TEXT (exact; old -> new)
+======================================================================
+K1 (claim 10; option a, short form)
+   OLD: "Vedi quello che vedi in Amiberry: Capricorn One intero, ..."
+   NEW: "In larghezza vedi quasi quello che vedi in Amiberry (la parte destra di State of the Art arriva con R0580; in altezza restano le 256 righe):
+         Capricorn One intero, ..."
+
+K2 (claim 23; option d, short form, the long table and the bullet) - choose ONE definition of d and make all three say it. As the spec defines d
+   (spec 0.2: the tail on today's width if he ratifies A5 point 2), write:
+   OLD: "336 punti, nessun costo e nessun rischio. Restano i tagli che hai visto (Capricorn One 24 e 16 punti, State of the Art 8 a sinistra), e la
+         correzione della macchina (R0580) si vedrebbe solo in minima parte."
+   NEW: "336 punti, come oggi; cambiano solo i 3 punti neri a destra, che mostrano la riga dopo (costo quasi nullo, circa lo 0,1%). Restano i tagli che
+         hai visto (Capricorn One 24 e 16 punti, State of the Art 8 a sinistra), e della correzione della macchina (R0580) vedresti solo 3 punti su 11."
+   Long table, column d: Workbench "8 / 5 (+3 neri)" -> "8 / 8"; "lavoro in più per la scheda" "nessuno" -> "circa 0,1% (solo la copia)".
+   Long form, last line of "Perché raccomando a": "La d non costa niente e non cambia niente." -> "La d costa quasi niente e lascia i tagli di oggi."
+   (If instead d is meant as "nothing changes at all": keep "nessun costo e nessun rischio" and "8 / 5 (+3 neri)", and write "e la correzione della
+   macchina (R0580) non si vedrebbe: i punti che aggiunge cadono fuori dal quadro di oggi", and in the bullet "In d, anche dopo R0580, non se ne
+   vedrebbe nessuno"; then the spec's 0.2 note and research 11.5's W-d line must be aligned the same way.)
+
+K3 (claim 25; optional wording)
+   OLD: "Il manuale dà in una sola frase due posizioni"
+   NEW: "Il manuale dà, in due frasi una dopo l'altra, due posizioni"
+
+K4 (claim 26)
+   OLD: "La differenza è 15 punti, proprio il taglio di Capricorn One."
+   NEW: "La differenza è 15 punti, e tutto il taglio di Capricorn One (11 punti il riquadro, 3 il logo) sta dentro quei 15."
+
+K5 (claims 31, 32)
+   OLD: "Quindi, sull'Amiga, il bordo a sinistra è quasi il doppio di quello a destra: non è un errore di Aminds, è come il manuale descrive il segnale.
+         Il manuale può sbagliare di un colpo di clock (circa 2 punti)."
+   NEW: "Quindi, secondo il manuale, il bordo a sinistra è quasi il doppio di quello a destra: non è un errore di Aminds, è come il manuale descrive il
+         segnale. Letti così, i numeri del manuale tornano tra loro a meno di 2 punti. Se un Amiga vero faccia esattamente così nessuno l'ha misurato
+         (vAmiga, uno dei due emulatori, mette il bordo sinistro più a sinistra; WinUAE e Amiberry come il manuale)."
+
+K6 (claim 43; and the short form of a)
+   Long form, OLD: "La memoria: la scheda l'ha concessa finora fino a 6,9 MB. Sopra non l'abbiamo mai chiesta. Lo dice la prima accensione; ..."
+   NEW: "La memoria: la scheda ne ha sempre concesso solo una parte di quella chiesta, e il limite è sulle righe, non sulla quantità; finora l'ha
+         concessa per immagini larghe al massimo 672 colonne (6,9 MB). Più larghe non le abbiamo mai chieste. Lo dice la prima accensione; ..."
+   Short form a, OLD: "(8,0 MB, mai provata sopra 6,9; se non la concede ..."
+   NEW: "(8,0 MB per un'immagine più larga di quelle chieste finora; se non la concede ..."   (b and c: "memoria 7,7 MB" / "7,4 MB" stay.)
+
+K7 (claim 52)
+   OLD: "Perché raccomando a. È quello che avevi scelto nella domanda 1 ("centrato come oggi", fino a dove il manuale smette di spegnere il segnale), con
+         i numeri giusti:"
+   NEW: "Perché raccomando a. Nella domanda 1 hai scelto 362 punti, "centrato come oggi", che nel testo lungo arrivava a sinistra fin dove il manuale
+         smette di spegnere il segnale. Con i numeri giusti quelle due cose insieme sono la a, non più i 362:"
+
+K8 (claim 53)
+   OLD: "vedi tutto quello che il manuale dice che l'Amiga mostra"
+   NEW: "in larghezza vedi tutta la zona che il manuale dice non spenta (la parte destra di State of the Art con R0580)"
+   OLD (c, same paragraph): "taglia di proposito una parte che il manuale dice visibile"
+   NEW: "taglia di proposito una parte che il manuale dice non spenta"
+
+K9 (claim 55; P short form)
+   OLD: "È quella con il margine di tempo più sottile che abbiamo misurato su Spooky Town: a 10 secondi dall'avvio era in anticipo di soli 2 microsecondi
+         (l'immagine USB di serie di circa 550)."
+   NEW: "Delle due immagini di serie è quella con il margine più sottile nell'ultima misura su Spooky Town: a 10 secondi dall'avvio era in anticipo di
+         soli 2 microsecondi (l'immagine USB di circa 550). Una misura sola per immagine, ma basta a dire che la lettura dell'immagine USB non vale per
+         quella Pico."
+
+K10 (claim 59; optional)
+   OLD: "Prima avevo proposto di consegnarla senza avviarla: era sbagliato, la tua regola non lo copre."
+   NEW: "Nei documenti avevo previsto di consegnarla senza avviarla (non te l'avevo ancora chiesto): era sbagliato, la tua regola non lo copre."
+
+K11 (claims 65, 66; P long form)
+   OLD: "L'immagine Pico usa lo stesso codice del quadro dell'immagine USB, ma il resto del lavoro del processore principale è diverso (l'input arriva dal
+         Pico, non dall'USB della scheda). Le misure su Spooky Town dicono che l'immagine Pico ha meno margine: a 10 secondi era in anticipo di 2
+         microsecondi, l'immagine USB di 528-584."
+   NEW: "L'immagine Pico usa lo stesso codice del quadro dell'immagine USB, ma è un'immagine diversa (l'input arriva dal Pico, non dall'USB della scheda),
+         e il suo tempo va misurato a parte. A 10 secondi era in anticipo di soli 2 microsecondi, l'immagine USB di 528-584 (a 35 e 40 secondi invece
+         era un po' meglio la Pico): una misura sola per immagine, che non dice quanto margine abbia la Pico col lavoro in più."

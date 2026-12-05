@@ -5,6 +5,7 @@
  * buffer 1 2,000 us after its issue, every period, phi_1 = -10,000 + 1,000 (step - 1) us), looping until power-off.
  *
  * [R0550 (ADR-0058 A3), annotation only: the calibration image is a frozen instrument and keeps its 640-wide patterns; in a 672-wide buffer they occupy columns 0..639 and the rest stays as the boot clear left it (zero). It is not rebuilt for the sitting.]
+ * [R0579 (ADR-0058 A5, RATIFIED by Francesco 2026-12-04), annotation only: the patterns are drawn to the GRANTED width (cal_fill's loops and cal_rect read g_cal_fb->width), so in a 784-wide buffer the stripes and the black of buffers 2-5 reach column 783 and the ruler, box and digits keep their 640-wide positions (R0550's note above said the rest stays zero: the stripes' loop says otherwise; noted, the code unchanged). The image is not rebuilt for R0579's sitting.]
  * THE PATTERNS (SPEC 9.1), 640 x 512 XRGB8888 with R in the low byte (am_fb_rpi4.c's expand_12_to_xrgb8888), clipped to the granted geometry:
  *   buffers 0 and 1  vertical stripes of 32 columns, white where (c / 32) % 2 == 0 (buffer 0) or ((c + 32) / 32) % 2 == 0 (buffer 1);
  *                    the RULER, identical in both: columns 0-47 black, a white tick (rows r, r + 1, columns 24-47) at every 32nd row and the row number

@@ -1,0 +1,161 @@
+R0579 "Visible Area" - GATE 3 IMPLEMENTATION NOTES (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/visible_area.txt
+revision 4; docs/gate1/adr_0058_a5.txt; docs/gate1/open_questions.txt; docs/gate2/risposte.md)
+Model in force: Opus 5.5 (gate-new-mechanism-implementation, the escalated Gate 3 Gate 0 and Gate 2 called for: a new presentation mechanism - a row composed
+from two machine rows). Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, base d8301e3e. 2026-12-04.
+
+======================================================================
+1. WHAT WAS IMPLEMENTED (the smallest change, Manifest 6.5)
+======================================================================
+src/hal/rpi4/am_fb_rpi4.h   A5's constants, each defined once (BLANK_END 186 and BLANK_START 938 from AHRM node004C, LINE_PERIODS 908, the WIDE rectangle
+                            PRES_FIRST 186 / PRES_PERIODS 784 / PRES_MARGIN 72, the MID rung of A3 242 / 672 / 16 (node006F), the tail 30 and the pad 32 derived);
+                            "R0579-PIN" _Static_asserts tying every derived number to its source; the helpers margin / pres_first / pres_cols / write_end /
+                            head_cols / tail_cols / pad_cols / copy_first / copy_periods / copy_lines (the table form: rung -> first, cols, head, tail, pad);
+                            the struct's geom_second, geom_mid_virt_h, geom_mid_nbuf; the panel asserts of VA-7.3 (px0 + 640 <= head on each rung).
+src/hal/rpi4/am_fb_rpi4.c   fb_on_line: one arrival of row w writes line w-1's TAIL (columns head..head+tail-1 from colour[0..tail-1], w in 45..300, the
+                            target-row guard) and line w's HEAD (columns 0..head-1 from colour[x + first], w in 44..299); the pad is written by no sink (the
+                            boot clear's black). am_fb_rpi4_init: the three-rung ladder (2, WIDE_ROWS) -> (1, WIDE_ROWS) -> (0, NREQ*H) -> (0, 2H), at most four
+                            requests, g_req_rung = 2 at the top of every init, the first cause kept (geom_fallback, guarded == 0u) and the second
+                            (geom_second); the margin from the GRANTED width (clamped down: 99 -> 72). am_fb_rpi4_geom_print: the [R0579] line in every form
+                            of VA-6.2 with the grant's width and pitch from the struct.
+src/hal/rpi4/main.c         efficient_on_line and lut_on_line (the R-PO measurement replicas) the same composition; guest_set_present_window(44,
+                            am_fb_rpi4_copy_lines(&g_fb), copy_first, copy_periods): (44, 257, 0, 908) on WIDE and MID, (44, 256, 258, 640) on STD; the
+                            static asserts of VA-4.4 re-derived; comments re-derived (spec 4's list).
+src/hal/rpi4/flip_cal.c     ONE comment line (VA-10.6 "annotation only"): the calibration patterns are drawn to the granted width. No code.
+Diff against the base: 4 files, +490 -207 (git diff --stat d8301e3e 81618997 -- src).
+
+THE CPU-MILESTONE CONVENTIONS (CPU_MILESTONE_STATE.md), stated as the subagent brief asks: this release adds no instruction, no exception, no register or
+flag; MASK/MATCH, the CCR formula, the fallible-operation count, A7 aliasing and PC advancement DO NOT APPLY (no 68000 behaviour is touched: the machine,
+src/machine, is byte-identical, section 5). The analogue conventions of a HAL presentation release are stated instead: the derivation of every constant
+(am_fb_rpi4.h's pinned asserts, ADR-0058 A5.1), the precedent reused (R0550's A3 ladder and rectangle helpers; R0532's copy range; R0546's cut), the
+"no fabricated knowledge" source of each number (node004C, node006F, AHRM; research.txt section 0.1 and 2), and the counts below.
+
+======================================================================
+2. DEVIATIONS FROM THE SPEC'S WORDING, AND WHY (each a recorded deviation, none a change of the ratified design)
+======================================================================
+D-1  P3 and T-SPELL (4b) require pres_first, head_cols and tail_cols in every sink, not pres_cols: the sinks read head_cols / tail_cols, which the header
+     defines THROUGH pres_cols; naming pres_cols in a sink would be dead code. pad_cols is forbidden in sinks (no sink writes the pad, VA-2.3b).
+D-2  P2's literal ban is the decimal one; the hex ban (0x48, 0x36, 0x0F) lives in tests/check_display_window_spelling.sh (3b), scoped to am_fb_rpi4.h,
+     am_fb_rpi4.c and main.c: elsewhere in src/hal/rpi4 those values are guest-image opcode bytes and the storage driver's nibble masks.
+D-3  The mix instrument's increment (fc_rows_after_marker, VA-2.7) comes before the head's height guard; in the flip mode the height is always 512, so no
+     arrival is counted that would not have written.
+D-4  A MID request granted 784 or wider clamps down to the WIDE margin (VA-5.4: the margin follows the GRANTED width) and prints the WIDE form without
+     causes. An edge case no firmware has shown; the T-INIT table has it.
+D-5  main.c's static assert message names "(0, LINE_PERIODS)" in place of the literal 908 (T-SPELL's ban).
+D-6  R0532's tail mutant is P45, not the spec's "P40": P40 is taken in mutate_window_check.sh and identifiers are never reused.
+D-7  The R-PA-ROW-ORIGIN host test is test_denise_playfield.c's existing 904/908 checks (named, not duplicated).
+D-8  fb_on_line_c0p (fb_on_line's probe twin under AM_C0_PROBE, the same body) is in declared_functions_r0579.txt: the spec lists fb_on_line "and its twins".
+D-9  THE READER'S FIXTURES (spec 7.5: "fixtures are real committed captures with the boot line produced by the real geom_print and the status lines
+     edited"). The base of every fixture IS a real committed capture (releases/R0555_Spooky_Real_Time/tests/target/sitting_2026-11-14/r0555_f_spooky.log,
+     an F flip-core image), its boot line replaced by the REAL function's line (tests/host/print_boot_lines_va.sh) and its status lines edited; but no
+     capture of an R0577-era F image (USB host, F12 menu, the title swaps) is committed - the sittings' logs stay outside the repository - so the
+     sitting's own event lines (menu opened/closed, disk change requested, storage loaded, inserted, REWOUND, the [USBH] records) are INSERTED in the real
+     grammar (main.c's printers; R0576's and R0577's readers). That part is synthetic and is declared in inject_s1.py's docstring.
+D-10 THE ROW ORDER: 7.1 says "INVALID first, then STOP"; 7.5 says I-INITFAIL ("the init failure text, no line") reads STOP INIT-FAILED. A halted board can
+     print neither the title sequence (row 1) nor the boot line (row 2), so 7.1's order would read it INVALID and ask him to repeat a broken board. The
+     readers read a row H, after the banner and before rows 1-2: "[R0449] fb/audio init failed" -> STOP INIT-FAILED, "*** R0449: the Kickstart stage
+     STOPPED" -> STOP STAGE-STOPPED (the sitting plan's N-5: "un FAIL del log resta riportato per primo e vale"). Every other STOP keeps 7.1's place (after
+     rows 1-2). SAID TO HIM in the run sheet; it is the narrowest reading that makes 7.1 and 7.5 agree.
+D-11 HIS ANSWERS "si" / "si'" ARE yes. Spec 7.3 writes the keys yes|no; the sitting plan asks him "rispondi si/no". The readers take yes, si and the
+     accented si as yes, no as no; any other one-word value is NO-STATEMENT BADKEY; prose is NEEDS-KEY. This maps his own answer word, not prose.
+D-12 THE SHEET CONSTANTS of the readers (read_s1.py TITLES / SOTA_STOP_S; read_s1b.py CHOICES / LAST_SCENE_T): the Workbench diskette is Wb13_mio.adf (his
+     Workbench 1.3, renamed at R0577's sitting: R0577 run_sheet.txt), Capricorn One (Cydonia).adf and State of the Art (Spaceballs).adf as on the card
+     (r0578_s5_f.log's storage list, read, not committed); the last scene's stop SOTA_STOP_S / LAST_SCENE_T = 180 s after State of the Art's reset: the
+     sitting plan's step d lasts three minutes ("DURATA: ... d tre"), and the run sheet gives the scene's second inside them.
+D-13 LOG-NOT-DRAINED is R0576's drain-idle rule (read_s4.py drain_idle), reimplemented in each reader (the readers share no code): after the last [USBH]
+     ring record (epst aside) two status lines with no record between them; an unterminated last line that begins a ring record is not drained.
+D-14 Gate 3 runs the clean-clone verify under the timing lock itself (the coordinator's brief), where spec 8.1 says "the coordinator runs it; Gate 3 does not
+     take the timing lock". The brief is the later instruction.
+D-15 THE DECLARED-PATCH LAYER (not in spec 4's list): R0579's edits of am_fb_rpi4.c, .h and main.c are under no option, so R0567's
+     check_usbp_structure.sh (a) and R0568's check_usbh_structure.sh (a) failed on the implementation (the host ctest found it, as R0575's verify found its
+     own). R0579's patches (recut_declared_r0579.sh, git diff --abbrev=7 against d8301e3e) are the TWENTY-FIRST layer of tests/r0542_frozen_view.py
+     (R0579_DECLARED, undo_r0579, pre_r0542), applied first in both checks (dated "AMENDED BY NAME" notes). check_smp_barrier.sh B12's pin of
+     tests/check_component_observation.sh moved with R17's amendment (dated note; was 0d25636e...). Both must be RE-CUT / RE-PINNED after R0578's
+     integration (gate3_record.txt).
+D-16 THE SWAP WINDOW'S RATIO (row 3; found at Gate 3, NEEDS HIS ACKNOWLEDGEMENT before the sitting). Spec 7.1 row 3 reads "ratio < 100 after t=30" as a STOP. A
+     dry run of both readers on the newest real F capture (R0578's r0578_s5_f.log, read in place, not committed; docs/gate3/runs/r0578_capture_dry_run.txt) read
+     STOP RATIO: the status line closing each swap window reads ratio=87 and ratio=86, the load's designed stop (ADR-0071: "a 0.71 s freeze"; ADR-0086: "the load's
+     stop (0.71-0.82 s). No field runs"). The sitting makes three swaps after t=30, so the literal rule would STOP EVERY real capture. The readers now list, and do
+     not judge, a ratio below 100 on the status line closing a window that holds a card load (a "[R0479] disk change requested:" or "[R0463] storage: loaded " line
+     since the status line before it); a missing ratio is never excused; every other window keeps row 3. The narrowest reading that keeps row 3's purpose (a board
+     slower than real time outside the designed stop). Injected: the good log now carries the real dip on its three swap windows (87, 86, 87), I-SWAP-RATIO-100,
+     I-RATIO-NEXT-TO-SWAP, I-SWAP-NO-RATIO; mutants R14-R16 and their b variants. Written into the run sheet for him; if he wants another reading (for example a
+     floor tied to the printed stop=), the readers change before the sitting.
+D-17 THE ORDER OF "inserted" AND THE RESET (row 1, ORDER). [Added at GATE 4, 2026-12-04. CHANGED AFTER THE CAPTURE r0579_s1_f.log WAS SEEN, at his answer G4-1
+     "a: Correggi il lettore (Recommended)", docs/gate4/risposte_ordine.md; the question and its check: docs/gate4/domanda_ordine.md, question_check_ordine.txt.]
+     Gate 3's readers searched, in each choice's window, "storage: loaded", THEN "inserted", THEN the REWOUND, so they wanted "inserted" before the reset. ADR-0071
+     Q2 keeps the drive empty 100 fields (2.0 s) after the menu closes and only then prints "inserted"; he pressed Ctrl-Amiga-Amiga inside those 2 s at the Workbench
+     and at State of the Art (log lines 295/296/300 and 422/430/435), so both readers read INVALID ORDER chosen=3 on a capture whose titles all started (the photos).
+     The spec (7.1 row 1) asks only that each choice be "followed by MACHINE TIME REWOUND (reset)"; the run sheet had declared the stricter order.
+     THE RULE NOW, the same in both readers, inside each choice's window (its request to the next request, or the end): the loaded line for its name after the
+     request (none: ORDER); after the loaded line BOTH a REWOUND and the inserted line for its name, in EITHER order (either missing: ORDER). THE TITLE'S RESET (read
+     by LAST-SCENE, the only later reader of it) = the FIRST REWOUND after the loaded line. Gate 3 also took the first match (after "inserted"); on a window with one
+     reset the two definitions differ only in where they start looking; "max(inserted, reset)", the probes' choice, gives the same LAST-SCENE (t restarts at the
+     reset, so the status lines between the reset and "inserted" carry the smallest t) and was not taken because it is not a reset.
+     A RESET BEFORE THE LOADED LINE is not read: alone, it leaves no reset after the load: ORDER (I-ORDER-RESET-BEFORE-LOADED, -BEFORE-ONLY-SOTA); followed by a
+     reset after the load, that one is the title's and the window passes (I-ORDER-RESET-BEFORE-AND-AFTER, -BEFORE-AND-IN-EMPTY: PASS). Why PASS and not ORDER:
+     Gate 3's two readers, declared before any capture, read that case as valid (they looked for the reset only after "inserted"; the 99-case run on them,
+     docs/gate4/runs/inject_other_readers.txt, fails only the cases with the reset inside the empty fields); his answer a relaxes ONE thing, the order of "inserted"
+     and the reset ("resta obbligatorio 'loaded' prima": the reset that counts comes after the load), and making a second rule stricter after seeing the log is not
+     covered by it; and a reset before the load is harmless to the reading: the old diskette is out at the request (eject before "menu closed"), ADR-0071 D7 never
+     puts it back at a reset, and the title boots only from the reset after the load. The real capture holds no such reset, so neither choice changes its verdict.
+     The scratch probes (/home/francesco/aminds-build/tmp/r0579_order_probe/, finding C) disagreed here: probe read_s1 said ORDER, probe read_s1b PASS; the
+     readers follow neither blindly (both take the first reset after the load, both read the mixed case PASS).
+     Injected (inject_s1.py, 87 -> 99 cases): I-ORDER-RESET-IN-EMPTY (the real capture's order at the Workbench and State of the Art: PASS), -IN-EMPTY-ALL (PASS),
+     -RESET-BEFORE-LOADED and -RESET-BEFORE-ONLY-SOTA (ORDER), -RESET-BEFORE-AND-AFTER and -BEFORE-AND-IN-EMPTY (PASS), -NO-INSERTED (reset in the empty fields,
+     "inserted" missing: ORDER), -NO-INSERTED-AFTER (ORDER), -NO-LOADED (ORDER), -SWAPPED-IN-EMPTY (the titles out of order, resets in the empty fields: ORDER),
+     I-LAST-SCENE-IN-EMPTY (LAST-SCENE last_t=100), I-ORDER-SOTA-SECOND-RESET (a second reset at State of the Art's t=200: the title's reset is the first: PASS).
+     Mutants (mutate_read_s1.sh, 30 -> 38): R17 Gate 3's rule back, R18 the first reset after the REQUEST decides (finding C's other reading), R19 "inserted" not
+     required, R20 the title's reset = the last of its window; each with its b variant in read_s1b.py. All killed.
+
+======================================================================
+3. TEST-AUTHORING FINDINGS (recorded, not silently corrected)
+======================================================================
+F-1  R0550's amended T-WIDE and T-LACE: line 299's arrival writes line 298's tail (row 509 in the woven buffer) - the first amendment expected those columns
+     untouched; corrected in the amendment, noted there.
+F-2  MV11 survived the first full mutant run: T-TAIL-SHORT compared only after the last arrival; it now compares after EVERY arrival. Killed.
+F-3  MV27b survived the first full run: T-REPLICA's units did not include 912 and row 150 was not skipped; both added. Killed.
+F-4  inject_s1.py's grammar table expected the tags WIDE-PADDED and WIDE-N4 as forms; they are the WIDE form (fixed at the readers' first run; no reader
+     changed).
+F-5  T-HASH passes on the base: it is the invariant "the hash is taken before the composition", a guard, not a RED test (base_fail/INDEX.txt).
+F-6  identity_objects.sh did not parse on its first run: an apostrophe inside the "${VAR:?message}" words of its case statement opened a quote (bash: "unexpected
+     EOF"), and --f demanded -D options the F image does not have (F is the default configure). Both fixed before any result; noted in the script's header.
+F-7  The injector's synthetic good log (D-9) put ratio=100 on the swap windows, where a real capture reads 87 and 86: the fixture hid the reader defect D-16. Found by
+     the dry run on R0578's real capture; the good log now carries the real dip. Lesson: a synthetic event inserted into a real capture must carry its real side
+     effects on the neighbouring status lines, read from a real capture of that event.
+F-8  identity_objects.sh's normalisation (R0550's, copied) read 16 unchanged functions of am_fb_rpi4.o as changed in F and P: an instruction followed by its
+     relocation shows objdump's PLACEHOLDER target ("adrp x0, 0 <the first symbol of .text>"), and the first symbol changed (gp_again, new, now precedes
+     fb_on_line_panel). The placeholder is now dropped where a relocation line follows (the relocation names the real target). Run 1's output is kept
+     (runs/identity_run1.txt) beside the final run.
+F-9  NEEDS FRANCESCO'S EYE. After F-8, ONE function outside the declared list remained, in F, P and H: am_fb_rpi4_panel_attach. Its source is unchanged; its object
+     differs only where it inlines am_fb_rpi4_margin / am_fb_rpi4_pres_cols to compute the panel's px0. VA-7.2 names that formula at "am_fb_rpi4.c:1095, :1158",
+     and the base's line 1158 is inside am_fb_rpi4_panel_attach: the specification requires the change (px0 = 72 on WIDE, T-PANEL). VA-10.3's list, which
+     declared_functions_r0579.txt copied before the run, names only line 1095's function (fb_on_line_panel). VA-10.3 says "one function outside it stops Gate 3":
+     the entry was ADDED to the list with a dated note citing VA-7.2, and the question is put to him (accept the entry, or hold the release).
+F-10 tests/check_interlace_gating.sh (R0488's, amended at R0546 and R0564) FAILED on the implementation: "fb->field_parity appears 4 time(s), expected 3". Spec 4's
+     table expected this check's rows "unchanged" ("an amended anchor is a declared finding"): the expectation missed that the tail of line w-1 is placed by the
+     same row rule as the head (VA-2.3, VA-2.6), a second spelling of the rule and so a fourth read of fb->field_parity. The per-line LACE test stays one per line
+     and fb->lace three sites. Amended in place by name (count 4, dated note); a declared finding. Not changed instead: the code (the row rule read once per
+     arrival would have kept the count, but it is a change to tested code made only to fit an old count).
+F-11 R0564's run_panel_tests.sh (ctest r0564_panel) FAILED at Gate 3: "the closed scenarios differ from the base driver's" in its three builds. Its closed scenarios
+     hash the whole framebuffer against the frozen a2b1e900 driver (ref/, not edited, spec 4) at margin 16 (672) and 0 (640); at margin 16 R0579 writes the TAIL
+     into columns 666..671, which the base writes black. Amended in place by name (spec 4's row: "margin-16 assertions on the six black columns ... amended in
+     place and annotated"): at margin 16 the hash skips columns 666..671 of every row (fnv_skip_cols), in both builds; margin 0 is hashed whole as before. After:
+     std 32, flip 64, flip2560 64 closed scenarios equal the base driver's (runs/r0564_panel_after_amendment.txt).
+F-12 (after the merge of main, 2026-12-04) The clean-clone verify, attempt 1 on b74962b5, STOPPED at R0543's mutate_default_flip.sh: "the unmutated copy fails
+     check_smp_barrier.sh: ['B11']". The runner (and R0536's mutate_smp_bar.sh, the same list) builds its scratch copy from a list of declared directories; R0579's
+     was not in it, so the frozen view's undo_r0579 found no patch for main.c and returned None. Every earlier layer amended the same two lists (R0573, R0576,
+     R0577, R0578). Amended in place by name: R0579's declared directory added after R0578's, with a dated note. Not found by the host ctest because neither
+     runner is a ctest; the r0567/r0568 structure checks (F-1's precedent) were the only frozen-view consumers in ctest.
+F-13 (the merge) Three conflicts, both amendments kept: tests/r0542_frozen_view.py (R0578's layer, the board CMakeLists, is the twenty-first; R0579's becomes the
+     twenty-second and still comes off first; the two patch disjoint files), R0568's check_usbh_structure.sh (a) (the same order), tests/check_smp_barrier.sh B12
+     (the pin of the merged check_component_observation.sh, 0848d3e4..., both previous pins recorded). R0567's check_usbp_structure.sh auto-merged; its R0579 note
+     renumbered with a dated note. R0579's three declared patches are unchanged (R0578 does not edit am_fb_rpi4.c, .h or main.c).
+F-14 The spec (VA-10.1, section 8 item 3) names R0541's oracle_cores.sh as the host Oracle. That script is stale since R0555 (R0557's Gate 3 notes: superseded by
+     oracle_r0555.sh; it is registered DISABLED in ctest and is not in verify): on the merged head its barrier comparison (3) fails on all three titles, as on
+     R0557's tree, while (2) and (4) pass. The Oracle in force, oracle_r0555.sh, was run instead: epsilon = 0 on four titles, EXIT=5 (rcm host findings only).
+     A spec-text slip, recorded; no code or test changed for it.
+
+======================================================================
+4. COUNTS (filled from the runs; the outputs are in docs/gate3/)
+======================================================================
+(see gate3_record.txt section 2; this file records the method and the deviations)

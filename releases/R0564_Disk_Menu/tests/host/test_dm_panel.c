@@ -52,6 +52,16 @@ static void mkline(uint32_t vpos, uint32_t units)
     line.colour = colour; line.vpos = (uint16_t)vpos; line.units = (uint16_t)units;
 }
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; size_t i; for (i = 0; i < n; i++) { h ^= p[i]; h *= 1099511628211ull; } return h; }
+/* R0579 (see closed_scenarios): the same hash over rows of PITCH_CAN bytes, skipping the 32-bit columns [c0, c1) of every row */
+static uint64_t fnv_skip_cols(const uint8_t *p, size_t rows, uint32_t c0, uint32_t c1)
+{
+    uint64_t h = 1469598103934665603ull; size_t r, i;
+    for (r = 0; r < rows; r++) for (i = 0; i < PITCH_CAN; i++) {
+        if (i >= (size_t)c0 * 4u && i < (size_t)c1 * 4u) continue;
+        h ^= p[r * PITCH_CAN + i]; h *= 1099511628211ull;
+    }
+    return h;
+}
 
 /* the closed scenarios: draw every line of a field through the sink's on_line, then hash the framebuffer memory */
 static void closed_scenarios(FILE *out, am_display_line_fn *seen_fn)
@@ -83,8 +93,14 @@ static void closed_scenarios(FILE *out, am_display_line_fn *seen_fn)
         (void)seen_fn;
 #endif
         for (v = 0; v < 313u; v++) { mkline(v, (u == 1u) ? units[u] - (v % 3u) * 20u : units[u]); s.on_line(s.ctx, &line); }
+        /* [AMENDED BY NAME, R0579 Gate 3, 2026-12-04 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; R0579
+         *  specs/visible_area.txt section 4: "margin-16 assertions on the six black columns ... amended in place and annotated; the ref/ copies ... are NOT
+         *  edited"). R0579: A5 replaced this rule: at margin 16 (the 672 rung, A3's MID) columns 666..671 are no longer black - they are the TAIL, line w-1's
+         *  columns written by row w's periods 0..5 (A5.D2). The base driver (ref/, a2b1e900, frozen) writes them black, so at margin 16 the hash skips those
+         *  six columns of EVERY row of every buffer, in BOTH builds; every other byte is compared as before, and margin 0 (640) is hashed whole, as before.
+         *  The tail's own content is R0579's T-PANEL / T-WIDE. Was: fnv(mem(), mem_bytes(512u)) for both geometries.] */
         fprintf(out, "closed geo=%u lace=%u parity=%u units=%u started=%u hash=%016llx\n", g, lace, par, u, started,
-                (unsigned long long)fnv(mem(), mem_bytes(512u)));
+                (unsigned long long)(geo[g].margin == 16u ? fnv_skip_cols(mem(), (size_t)NBUF_MEM * 512u, 666u, 672u) : fnv(mem(), mem_bytes(512u))));
     }
 }
 

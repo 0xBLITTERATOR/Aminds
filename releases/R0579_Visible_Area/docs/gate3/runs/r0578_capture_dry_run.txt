@@ -1,0 +1,24 @@
+R0579 Gate 3 - THE READERS ON THE NEWEST REAL CAPTURE (a dry run, 2026-12-04; Opus 5.5). Not a sitting, not an injected case: a check of the readers' parsing
+against the grammar of the newest real F capture, which the committed fixture base (R0555's capture, D-9) predates.
+
+Input: R0578's sitting S5 capture r0578_s5_f.log (sha256 572d6f6adaf9ff47ff642aca44d84c592cb08475584d628cb4ea9b4b8584c2b2; NOT committed: the sittings' logs stay outside the repository), read in place.
+Scratch edits (outside the repository): the banner's r0578-f -> r0579-f; the [R0550] boot line -> the real WIDE line (print_boot_lines_va.sh); the readers' title list
+-> (Wb13_mio.adf, XENON.ADF), the swaps that capture made; a statement with every key as expected.
+
+FIRST RUN (the readers as committed in 0c43efaf/81618997): both read 'VERDICT: STOP | CAUSE: RATIO | DIGITS: line=246 t=55'. The status line closing each
+swap window reads ratio=87 (t=55) and ratio=86 (t=110): the load's 0.71-0.82 s stop (ADR-0071, ADR-0086). Spec 7.1 row 3's 'ratio < 100 after t=30' would STOP
+every real capture of the sitting, which makes three swaps. The synthetic good log (D-9) had ratio=100 there and hid it. -> D-16 (gate3_implementation_notes.txt).
+
+SECOND RUN (with D-16):
+== read_s1.py
+  boot line: form WIDE, granted width 784, pitch 3136
+  row 3: ratio below 100 in a window holding a card load (the swap's stop; D-16), not judged: t=55 ratio=87, t=110 ratio=86
+  rule L: 9 windows in the leg, through t=45, none violated
+  VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=45
+== read_s1b.py
+  the boot line reads WIDE at width 784, pitch 3136
+  ratio under 100 where the window holds a card load (D-16), listed only: t=55 ratio=87, t=110 ratio=86
+  VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=45
+
+Reading: the R0578-era grammar parses in both readers (status lines, the aw block's lead_min_us/late: 9 windows to the menu, none violated, as R0578's own
+reader read them; the [USBH] drain; the swap sequence); RULE-L-SHORT is expected (that sitting opened the menu at t=45).

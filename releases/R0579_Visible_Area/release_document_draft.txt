@@ -1,0 +1,93 @@
+R0579 - Visible Area: the presented area widened, and the columns past the line taken from the next row (ADR-0058 A5)
+========================================================================================================================
+(DRAFT of the Release Document, written by the Gate 0 agent as .txt; the coordinator converts it to
+releases/R0579_Visible_Area/R0579_Visible_Area.md. Markdown-ready text below.)
+
+**Status (2026-12-04, Gate 0): Gate 0 DONE on the host (research, dependency analysis, the questions drafted); the questions
+are not yet put to him** (`docs/gate0/domanda.txt`, a draft to be checked by a fresh session first). Branch `r0579-gate0`
+from `main` `4c841948`.
+
+**Milestone:** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), which holds Platform Output's rows (R-PA-VERT, R-PA-TUBE,
+C-PA1, R-PA-FW, R-PA-REGRANT; owner "the next release that edits the presented area (ADR-0058)"). Roadmap v2.4: Platform
+Output's scope; no Manifest change (the Oracle's compared quantity is not touched, ADR-0058 A4 D4-A4). The release number is
+the next in the one sequence.
+
+## What opens it
+His words, 2026-12-03, as received: *"Io a video vedo molto meno di quanto mostra Amiberry o un A500 reale. Potresti
+verificare?"*, then four photos of his TV. That message is R-PA-VERT's trigger ("his word, or a title judged cut at the top
+or bottom") and ADR-0058 D6.2's ("Francesco seeing content cut off"). Exploratory research (Roadmap 6) on branch
+`research-visible-area` (`docs/research/visible_area/findings.txt`, `right_edge.txt`, head `ad153b46`) preceded this Gate 0.
+
+## What it is
+The presentation half of his report (research.txt 0.1 (P)): ADR-0058 Amendment A5.
+- The presented rectangle widened by his choice (domanda D1; recommended: lores 108..470, 724 x 512, centred on the
+  standard window, the left edge at the AHRM's horizontal blanking end, node004C), and in height if he chooses (D2;
+  recommended: unchanged, 256 lines, node0063's "normally visible").
+- C-PA1 replaced: the columns past period 907 are taken from the NEXT published row's first periods (where the hardware
+  puts the end of the picture line, node004C), instead of being black.
+- The grant ladder's first fallback becomes today's rectangle (672 x 512), not the standard window.
+Not in it: the machine half (research.txt 0.1 (M)): Denise's window past the line wrap and the Frozen Reference's ninth
+correction, which is the next release ("Right Edge"), opened at its own Gate 0 on this research and his answer to D3.
+
+## Findings that shape it (docs/gate0/research.txt)
+- His TV crops nothing; the cut is Aminds' rectangle (336 x 256) plus the machine's right edge (1, S5).
+- The AHRM places horizontal blanking at colour clocks $0F..$35, after the wrap (node004C; cross-checked by node00C8,
+  Figure 6-9, node0085 and the PAL standard) (3.1). Earlier records said the position was unsourced (2.6): ADR-0058 D6.5 /
+  A3.D7 are corrected by A5.
+- PAL: 256 lines "normally visible" (node0063), 283 the most displayable (node0085) (3.4).
+- The firmware's cap is on rows, not bytes: 2,560 rows granted at 640 and at 672 wide; whether fixed or five times the
+  height is UNSETTLED (U3); any height above 512 rows may give four buffers (7).
+- Only State of the Art opens a window past lore 454; Capricorn One and Workbench never do (1, S7).
+
+## Gates
+| Gate | what | model | state |
+|---|---|---|---|
+| 0 | research (Families A and B), dependency and options, the questions | Opus 5.5 (rule 14 deviation: the default is Sonnet) | DONE 2026-12-04 on the host; questions drafted, not yet put |
+| 1 | ADR-0058 A5 draft (D1, D3, D4, D6.2, D6.5, C-PA1, Alternative (D), A3.D5's ladder); the annotations (ADR-0072 A1.D3, ADR-0084 D3.8/A-3, ADR-0044 D5, ADR-0052); if D2 = b, ADR-0084 and ADR-0086 A5 amendments and the probe boot first; the specification; the sitting plan | Sonnet | not started |
+| 2 | blind architecture review (gate-architecture-review), his ratification | Opus | not started |
+| 3 | tests first (in this release's own tests/), then code: the rectangle's constants, the next-row tail in fb_on_line and both replicas (T-REPLICA), the copy range, the ladder, the boot line; the full host verify; the two images built | Opus (gate-new-mechanism-implementation) | not started |
+| 4 | the sitting, his alone: the shipped USB image on State of the Art, Capricorn One, Workbench 1.3 (photos; the boot's grant line; rule L on Spooky Town, L1 c0); the RP2040 image per his rule on identical PC output | - | not started |
+| 5 | freeze, merge, delivery | Sonnet | not started |
+
+## Model
+**Decision (rule 10, once, at Gate 0): ESCALATE per rule 13 - Gates 2 and 3 on Opus; Gates 1 and 5 on Sonnet.** Why:
+genuinely new architecture at the presentation boundary: a presented row composed from two machine rows (row v and the
+first periods of row v+1), which ADR-0058 Alternative (D) rejected for exactly that reason; the sink then keeps state across
+rows, the copy range's meaning changes, and the flip core's buffer accounting must be shown to hold for a tail that arrives
+with the next row (`docs/gate0/dependency_and_options.txt` 6). A singleton release. If D2 adds lines, the same escalation
+covers ADR-0084's buffer count (not re-decided). Gate 0 itself ran on Opus 5.5, a recorded rule 14 deviation.
+
+## Dependencies and regions
+- Builds on frozen releases only (R0550's A3, R0554's A4, R0575's menu frame, R0577's shipped image).
+- Open releases: R0578 (integrates first; shares only `tests/check_component_observation.sh`, non-adjacent subs) and R0561
+  (held; disjoint). Gate 3's code starts from `main` after R0578's merge or rebases onto it (rule 4).
+- Declared regions (expected): `src/hal/rpi4/am_fb_rpi4.h` (rectangle constants; the panel's asserts only if D2 = b),
+  `src/hal/rpi4/am_fb_rpi4.c` (fb_on_line, the panel line functions, the ladder, the boot line), `src/hal/rpi4/main.c`
+  (the two replicas, the copy-range declaration and its asserts), `tests/check_display_window_spelling.sh`,
+  `tests/check_component_observation.sh` R17 (e), `tests/mutate_window_check.sh`, this release's `tests/`. Nothing under
+  `src/machine`, `include/aminds`, `reference/`, `golden/`, `tools/refexport`, `tools/oracle`, `config.txt`, or the R0539
+  declared-hunk files.
+
+## Identity
+The machine, the Frozen Reference, the goldens and the host Oracle byte-identical; the board Oracle's compared quantity
+unchanged by construction (the hash is `fb_on_line`'s first statement). Every image linking `am_fb_rpi4.c`/`main.c`
+changes: the shipped USB image and the RP2040 image both.
+
+## Risks
+- V-1 the grant at the new width (R-PA-FW fires): a short or refused grant falls back (to 672 x 512 after A5's ladder);
+  read in the first boot.
+- V-2 rule L on Spooky Town: the copy grows by up to +36.7 % and the draw by +7.7 % on core 0 (computed); the margin is
+  about 2.5-3.1 ms (R0572, R0575 captures). Read at the sitting as a hard row.
+- V-3 (only if D2 = b) four buffers under a fixed 2,560-row cap (U3): a probe boot before the design; then an ADR-0084
+  decision or the option dropped.
+- V-4 the tail at a flip or under LACE written to the wrong buffer or row: host tests with a forced cut and a woven field.
+- V-5 the six columns' look changes on every title (black -> the next line's border colour); on Workbench, blue.
+
+## Register (SIMD_PATHS_MILESTONE_STATE.md)
+R-PA-VERT (fired; decided by D2), R-PA-TUBE (open, restated), C-PA1 (replaced), R-PA-FW (fires), R-PA-REGRANT (may fire),
+R-WINDOW-COUPLING (fires). Proposed new rows: the next release's hypothesis row (if D3 = a); U3's row (if D2 = b).
+
+## The questions (docs/gate0/domanda.txt, draft)
+D1 the width (recommended: 362 lores, centred); D2 the height (recommended: unchanged); D3 the right edge's evidence
+(recommended: adopt the emulators' comparator as a recorded hypothesis; or a real-A500 test if he can reach one). D3 governs
+the next release, not this one.

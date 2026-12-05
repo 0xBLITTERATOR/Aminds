@@ -10,6 +10,11 @@
 #   PN3-PN5        controls: a comment that names win_pers; a second memcpy( call in a file of the sweep; the boot-image check on an image
 #                  with a clean `memcpy.isra.0` (an image with no symbol of the family is the real image's own case).
 #   P42            withdrawn in revision 2 (the dependency on boot.S's SCTLR_EL1 constant is gone); the number is not reused.
+#   P45            R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; R0579 specs/visible_area.txt 4): the TAIL's
+#                  form. A5.D2 composes a presented row from two machine rows: fb_on_line's tail reads line->colour[x] (the next row's periods 0..tail-1)
+#                  and R17 (e) (3) now wants exactly two `x + first` and two `x`. P45 rewrites the first `line->colour[x]` (the woven tail) and must
+#                  kill with R17 (e) (3). DEVIATION, recorded in R0579's gate3_implementation_notes.txt: the specification names this mutant "P40";
+#                  P40 is this file's may_alias mutant and a number here is never reused (P42's rule), so it is P45. The total becomes 10.
 #
 # Every mutant must be KILLED; the unmutated copy must pass FIRST; an edit whose anchor is not found is an ERROR of the runner, never a pass.
 # The repository is never modified (a temporary copy, deleted on exit).
@@ -108,14 +113,18 @@ fresh
 inject "${MEMC}" am_memory_load_rom 'memcpy(memory->rom, rom, 0u);'
 passes "PN4: a second memcpy( call in a file of the sweep (am_memory.c)" "${CO}"
 
-echo "--- P36-P41, P44: mutants of check_component_observation.sh"
+echo "--- P36-P41, P44, P45: mutants of check_component_observation.sh"
 fresh; inject "${BUS}" am_bus_present 'bus->pres->win_pers = 0u;'; P "P36 (17) R17: a second writer of win_pers (in am_bus_present)" 17 'R17'
 fresh; inject "${REFX}" rx_run 'am_machine_present_window(&s->m, 44u, 256u, 258u, 640u);' ; P "P37 (17) R17 (e) (1): the exporter declares a window (rx_run)" 17 'R17 \(e\) \(1\)'
 fresh; edit "${MAIN}" 'guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE,' 'guest_set_present_window(44u,'; P "P38 (17) R17 (e) (2): main.c passes 44u for the first line" 17 'R17 \(e\) \(2\)'
 # R0550 (ADR-0058 A3; specs/presented_area.md 3): an older release's assertion amended in place because a ratified rule changed - the sink's index is now
 # `x + first` (first = am_fb_rpi4_pres_first(fb)), so the mutant rewrites THAT expression, and still kills (R17 (e) (3) wants `x + first`, twice).
+# R0579 (ADR-0058 A5.D2): P39 is the HEAD's form (the head reads colour[x + first]; perl's s/// without /g rewrites the first site, the woven head);
+# the TAIL's form (colour[x]) has its own mutant, P45, below. An older release's assertion amended in place because a ratified rule changed.
 fresh; perl -0777 -i -pe 's/line->colour\[x\s*\+\s*first\]/line->colour[x + 241u]/' "${T}/${FBC}" || die "P39 edit"; grep -q 'colour\[x + 241u\]' "${T}/${FBC}" || die "P39 anchor"
-P "P39 (17) R17 (e) (3): fb_on_line reads line->colour[x + 241u] at both sites" 17 'R17 \(e\) \(3\)'
+P "P39 (17) R17 (e) (3): fb_on_line's head reads line->colour[x + 241u] (R0579: the head's form)" 17 'R17 \(e\) \(3\)'
+fresh; perl -0777 -i -pe 's/line->colour\[x\]/line->colour[x + 1u]/' "${T}/${FBC}" || die "P45 edit"; grep -q 'colour\[x + 1u\]' "${T}/${FBC}" || die "P45 anchor"
+P "P45 (17) R17 (e) (3): fb_on_line's tail reads line->colour[x + 1u] (R0579, A5.D2: the tail's form)" 17 'R17 \(e\) \(3\)'
 fresh; edit "${FS}" 'typedef uint64_t am_u64 __attribute__((may_alias));' 'typedef uint64_t am_u64;'; P "P40 (17) R19 (2): may_alias removed from am_u64" 17 'R19 \(2\)'
 fresh; edit "${FS}" '    size_t i = 0u;
 
@@ -159,7 +168,8 @@ if printf '%s\n' "$o3" | grep -q '\[FAIL\]'; then BAD=1; echo "  UNEXPECTED   PN
 fi
 
 echo
-echo "check_component_observation.sh mutants: ${KILLED} of ${TOTAL} killed (all P36-P41, P44 and P43a/b counted)"
-if [ "${BAD}" -eq 0 ] && [ "${TOTAL}" -eq 9 ]; then echo "ALL KILLED (P36-P41, P43a, P43b, P44 = 9), every control as required"; exit 0; fi
-echo "FAILED: a control or a mutant did not behave as required (or the mutant count is not 9)"
+echo "check_component_observation.sh mutants: ${KILLED} of ${TOTAL} killed (all P36-P41, P44, P45 and P43a/b counted)"
+# R0579: the count is 10 (P45 added, A5.D2's tail form)
+if [ "${BAD}" -eq 0 ] && [ "${TOTAL}" -eq 10 ]; then echo "ALL KILLED (P36-P41, P43a, P43b, P44, P45 = 10), every control as required"; exit 0; fi
+echo "FAILED: a control or a mutant did not behave as required (or the mutant count is not 10)"
 exit 1

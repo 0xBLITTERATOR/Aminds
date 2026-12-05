@@ -1,0 +1,23 @@
+=== R0532: the observation check's R17 writers, R17 (e), R19 and the boot-image check's clone patterns, by mutation ===
+--- controls
+  as required  PN1: the real tree passes tests/check_component_observation.sh
+  as required  PN2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  as required  PN3: a comment naming the window words and calls, in a src/hal function (comment-blind): tests/check_component_observation.sh passes
+  as required  PN4: a second memcpy( call in a file of the sweep (am_memory.c): tests/check_component_observation.sh passes
+--- P36-P41, P44, P45: mutants of check_component_observation.sh
+  killed   P36 (17) R17: a second writer of win_pers (in am_bus_present)
+  killed   P37 (17) R17 (e) (1): the exporter declares a window (rx_run)
+  killed   P38 (17) R17 (e) (2): main.c passes 44u for the first line
+  killed   P39 (17) R17 (e) (3): fb_on_line's head reads line->colour[x + 241u] (R0579: the head's form)
+  killed   P45 (17) R17 (e) (3): fb_on_line's tail reads line->colour[x + 1u] (R0579, A5.D2: the tail's form)
+  killed   P40 (17) R19 (2): may_alias removed from am_u64
+  killed   P41 (17) R19 (2): a call (__builtin_memcpy) in memcpy's body
+  killed   P44 (17) R19 (2): aligned(1) added to am_u32 (revision 1's form)
+--- P43, PN5: the boot-image check's clone patterns (tools/check_rpi4_boot_image.sh), on /home/francesco/aminds-build/r0579-images/build/f-1/aminds_rpi4_boot.elf
+  as required  PN5a: the real image through the pass-through wrappers passes (43 PASS, 0 FAIL)
+  killed   P43a: a defined memcpy.isra.0 whose body calls itself: [FAIL] memcpy contains a call to memcpy
+  killed   P43b: memcpy.isra.0 undefined: [FAIL] memcpy is UNDEFINED
+  as required  PN5b: an image with a clean memcpy.isra.0 passes
+
+check_component_observation.sh mutants: 10 of 10 killed (all P36-P41, P44, P45 and P43a/b counted)
+ALL KILLED (P36-P41, P43a, P43b, P44, P45 = 10), every control as required

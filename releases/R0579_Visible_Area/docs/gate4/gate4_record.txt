@@ -1,0 +1,48 @@
+R0579 - THE VISIBLE AREA (ADR-0058 Amendment A5) - GATE 4 RECORD
+================================================================
+Date: 2026-12-04. Model in force: Opus 5.5.
+Branch r0579-gate0, from head 01bf0490.
+
+1. THE VERDICT
+--------------
+GATE 4: PASS. The sitting S1 (kernel8-r0579-f, one boot, his capture r0579_s1_f.log sha256 43c06628...) reads
+  read_s1.py   VERDICT: PASS | CAUSE: - | DIGITS: leg_last=175 pitch=3136 width=784
+  read_s1b.py  VERDICT: PASS | CAUSE: - | DIGITS: leg_last=175 pitch=3136 width=784
+with the readers corrected by D-17 at his answer G4-1 a. Every row and digit: reading_s1_f.txt. The next step is his: the freeze (Gate 5), which his answer a
+said would be proposed to him if the reading said PASS.
+
+2. HOW IT GOT HERE
+------------------
+  - He ran S1 and sent the capture, three photos and his answers ("tutte si tranne r1;t1;u2", the Pico connected). risposte_ordine.md.
+  - Both Gate 3 readers read INVALID ORDER chosen=3: at the Workbench and State of the Art he pressed Ctrl-Amiga-Amiga inside the 100 empty fields that follow
+    the menu closing (ADR-0071 Q2), so the reset came before "inserted"; the readers wanted "inserted" first.
+  - The question G4-1 (domanda_ordine.md; checked fresh, question_check_ordine.txt: 15 claims, 0 false, 3 loose applied). His answer, verbatim:
+    "a: Correggi il lettore (Recommended)".
+
+3. WHAT CHANGED (declared deviation D-17, docs/gate3/gate3_implementation_notes.txt; CHANGED AFTER THE CAPTURE WAS SEEN, said so there and in the run sheet)
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+  tests/target/read_s1.py, read_s1b.py (row 1, ORDER; docstrings): in each choice's window, "loaded" after the request, then BOTH the reset and "inserted", in
+    either order. The title's reset (read by LAST-SCENE) = the FIRST reset after "loaded", in both readers. A reset before "loaded" is not read: alone it is
+    ORDER; followed by one after the load, PASS - Gate 3's readers read that case the same way, and his answer relaxes only the order of "inserted" and the reset
+    (finding C of the check: the two scratch probes disagreed there; the readers follow neither blindly).
+  tests/target/inject_s1.py: 87 -> 99 cases (twelve D-17 cases, the real capture's order among them).
+  tests/target/mutate_read_s1.sh: 30 -> 38 mutants (R17-R20 and b variants).
+  docs/gate3/run_sheet.txt: "ORDINE DEI DISCHI" rewritten with the old text kept in a dated note, the readers' sha256 before and after; "COME LEGGE IL LETTORE"
+    names the third deviation.
+  Nothing else: no source, no other test, no spec text.
+
+4. THE RUNS (only the R0579 pieces changed; the full verify is Gate 5's. The timing lock was NOT taken: none of these pieces times anything)
+------------------------------------------------------------------------------------------------------------------------------------------------
+  read_s1.py --selftest PASS; read_s1b.py --selftest PASS                                             runs/selftests.txt
+  inject_s1.py: 99 cases, 10 grammar lines, every case as declared, the readers agree to the digit    runs/inject_s1_table.txt
+  mutate_read_s1.sh: M0 identity PASS; 38 mutants, every one killed                                   runs/mutate_read_s1.txt
+  the same 99 cases on the Gate 3 readers: 4 FAILED, exactly the cases with the reset inside the empty fields (D-17's intended change, nothing else); on the
+    scratch probes: 2 FAILED, the reset before the load followed by one after it, where the probes disagree with each other (finding C)
+                                                                                                      runs/inject_other_readers.txt
+  both corrected readers on the real capture, with and without the statement, and the Gate 3 readers for comparison   runs/read_real_log.txt
+
+5. FOR HIM
+----------
+  - The freeze of R0579 (Gate 5): his decision. The image to ship is kernel8-r0579-f (sha256 3ecee0f0..., run sheet). R0580 integrates after R0579.
+  - Recorded for his eye, not a reader rule: the Capricorn One swap's load stop was 0.955 s, outside ADR-0086's written 0.71-0.82 s; its window's ratio 84 is
+    inside the stop (question_check_ordine.txt).

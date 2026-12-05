@@ -1,0 +1,57 @@
+R0579 "Visible Area" - GATE 1 RECORD (2026-12-04)
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate Model Policy's Gate 1 default and the Release Document's Gate table (Gates 1 and 5 on Sonnet; 2 and 3 on Opus by Gate 0's
+rule-13 decision). .claude/settings.json carries no model pin. No fallback observed. No deviation from the Gate Model Policy at this Gate.
+Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, head 3442fe2b at the start. Nothing under /home/francesco/projects/Aminds (main) or another worktree was touched.
+No code, no test script, no .py.txt record, no ROM/ADF byte, no screenshot or photograph of his is in anything written. The full verify was not run and the timing lock was not taken.
+
+WHAT WAS READ (all in place): CLAUDE.md; the Release Document and everything under docs/gate0/ (research.txt, dependency_and_options.txt, risposte.md; domanda.md and
+question_check_gate0.txt only as far as the questions' final form); ADR-0058 in full (D1-D7, A2's decisions, A3 whole, A4 whole) and ADR-0084 D3.8, D4, D6; R0550's specification
+(specs/presented_area.md: the rungs, helpers, tests, mutants, reading rule) and its adr_0058_a3.md shape; R0577's sitting plan and reader/injection scripts as the pattern for the sitting
+and its failure modes; the code: src/hal/rpi4/am_fb_rpi4.h (the rectangle, the helpers, the flip block, the panel's constants and asserts), am_fb_rpi4.c (fb_on_line, fb_on_line_panel, the
+init ladder :440-840, the boot line), main.c (the two replicas :440-600, the copy-range declaration :5120-5165), src/machine/am_bus.c (bus_pres_push_row, am_bus_deliver_rows,
+am_bus_present_window) and include/aminds/am_present.h; Manifest v2.2 section 4.4.
+
+WHAT WAS DONE (five deliverables, plain text):
+  1. releases/R0579_Visible_Area/specs/visible_area.txt   the specification, revision 1 (VA-1.1 .. VA-10.6; 21 test rows; 33 mutants; the identity method; the reading rule; about 40 injected failure-mode rows).
+  2. releases/R0579_Visible_Area/docs/gate1/adr_0058_a5.txt   the amendment draft (A5.D1 .. D10; SOURCED / DECIDED / HYPOTHESIS / UNSETTLED marked; the register; the annotations table; what he ratifies).
+  3. releases/R0579_Visible_Area/docs/gate1/sitting_plan.txt   Italian, ONE boot, the table leading (kernel / nome log / esito da verificare).
+  4. releases/R0579_Visible_Area/docs/gate1/open_questions.txt   one question (Q1, the RP2040 image's boot) plus the six ratification points.
+  5. this record.
+
+DECISIONS OF THIS GATE (technical, ours; each in the spec or the ADR draft with its alternative):
+  - Geometry: the WIDE rectangle is periods 216..939 (lores 108..470, 724 columns): left edge = colour clock $36 (54 x 4 = 216), the first unblanked clock after node004C's $0F..$35; right edge = the mirror about the
+    standard window's centre (period 578). Computed with python: margins 42 / 16 / 0; head 692 / 666 / 640; tail 32 / 6 / 0; five buffers 7,413,760 B; pitch 2,896 (if 4 x width).
+  - The next-row rule: a presented row's columns 692..723 are the NEXT machine row's periods 0..31. The tail of line w-1 is written AT THE ARRIVAL of row w into line w-1's rows; the sink keeps NO state between rows.
+    In the same arrival, line w's tail columns are written black (eager), so a tail whose row never arrives is black, never stale. Cost of the eager rule: 16,384 stores a field (4.4 of the 12.5 points); the lazy rule
+    (a pending-row word) is recorded and rejected. Line 299's tail arrives with row 300 (outside the window today): the declared lines become 44..300 (257).
+  - Determinism (Manifest 4.4): the framebuffer after rows v and v+1 is a function of those rows, the field's parity and the geometry; proved by T-DET (in-clock and presentation-log delivery, four drain batch sizes,
+    byte equality). The flip core: D changes only after the field's last row (>= 311); line 299's tail is in D before the cut (T-FLIP: pitches 2,896 and 2,944, forced cuts at 44, 100, 299, 300).
+  - Alternative (D)'s third reason ("its right edge crosses the line wrap") is ANSWERED, not removed: the AHRM's picture line continues past the wrap (node004C and node0085's arithmetic: 188 clocks = 376 lores
+    only if the 15 clocks after the wrap are picture), so the two-row composition is the beam, no pixel is invented, and the cost D feared (state across rows) is avoided.
+  - The copy range: ONE range (lines 44..300, periods 0..907) = 466,712 B a field (+36.1 %), inside ADR-0072 A1's one-range contract (no machine change). The second range (+9.1 %, a contract amendment) is the named remedy
+    if rule L fails; a rule-L failure is a return to him, not a repair by the session (VA-9.4).
+  - The ladder: 724 -> 672 -> 640 x 3,072 -> 640 x 1,024, at most FOUR requests; the margin follows the GRANTED width (>= 724: 42; >= 672: 16; else 0); the first cause kept and the second recorded; new struct fields appended
+    last; the boot line retagged "[R0579] presented area:" with forms for every rung and cause (T-BOOT enumerates the product).
+  - The F12 panel is not edited in logic: it covers exactly the standard window's columns on every rung (px0 = 42, 16, 0); a new assert says it never meets the tail columns (682 <= 692, 656 <= 666, 640 <= 640).
+  - Identity: object-level (R0550's method, relocations kept); the RP2040 image's am_fb_rpi4.o is cmp-equal to the shipped image's (the basis of Q1's recommendation, VA-10.5).
+  - The sitting: ONE boot (Spooky Town for at least 150 s so that rule L covers t = 10 and t = 120, then Workbench 1.3, Capricorn One, State of the Art through the F12 menu and Ctrl-Amiga-Amiga), three photographs of his
+    outside the repository, fixed positive keys, the grant read first and the rule L row before his statement; "NOT WIDENED" and "FAIL RULE-L" and "PARTIAL" always return to him.
+  - R-PA-VERT: recommended RECORDED AS DECIDED and KEPT OPEN with a new trigger (the 283 lines are still sourced); closing is his call (ratification point 4). R-PA-TUBE restated with U-EDGE folded in; C-PA1 replaced; new C-PA2
+    (a Copper colour change in the first clocks of a line appears one row out of step at the right end of the previous row: the AHRM's beam, told to him before he looks).
+
+FINDINGS THE NEXT GATES SHOULD KNOW (found while writing; none changes a decision):
+  - R0550's tests, and R0564/R0572/R0575's, hold hand-built margin-16 structs and assertions on the six black columns and the (242, 670) copy; they are amended IN PLACE where the ratified rule changed (the repository's
+    rule), each annotated; the ref/ copies of am_fb_rpi4.[ch] are frozen bases of those releases' T-ID and are not edited (SPEC section 4).
+  - R0564's check_fb_on_line_identity.sh hard-requires R0559's base sha and fb_on_line's old source: it cannot be the identity script of this release; the spec's T-ID is the object-level method of R0550 6 (and says so).
+  - A3.D4's "21 x 64 KiB exactly" is a coincidence of 672: the WIDE buffer is 22.6 x 64 KiB (23,168 cache lines); the clean is by line, nothing depends on the 64 KiB multiple (stated in VA-3.4).
+  - The old assertion "the rectangle's end exceeds the log slot by 2 periods" disappears: the range is now the whole line.
+  - The row cap is known only at 640 and 672 (2,560 rows both); a byte cap between 6.88 and 7.41 MB is not excluded: the ladder covers it; the first boot line reads it.
+  - ADR-0058's D3 sentence "no column map at all" is kept in the sense that matters (one period, one column, nothing resampled) and restated.
+  - The mix instrument (ADR-0084 D6.4) counts arrivals that write into D: row 300 now counts when a tail exists (VA-2.7); a mutant (MV14) pins it.
+
+DEVIATIONS: none from the Gate Model Policy. One from the brief's letter: the deliverables' edits after the first write were made with a short Python script on plain-text deliverables I had just created (not a test script
+or a .py.txt record), to correct sentences found on a read-back (VA-2.7's counting rule; the D6.2 sentence on Capricorn One's logo; one alternative's wording; a question label in the sitting plan).
+
+NOT DONE (by design): no code; no test; no ADR file edited (the draft is a separate file, applied at Gate 3); no .md created; no sitting simulated; Gate 2 is not started.
+OPEN FOR GATE 2 (the spec's section 9 lists ten attack points; the first four: the composition vs Alternative (D); the stateless claim against rows that never arrive; the marker/D argument; the copy range).

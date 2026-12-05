@@ -1,0 +1,69 @@
+R0579 Gate 3 - CONTROLLO INDIPENDENTE di domanda_g3.txt (fresh checker, 2026-12-04; lettura sola, nessuna build, nessuna verify)
+=========================================================================================================================
+CONTEGGI: 23 affermazioni controllate dalla fonte. VERE 15, LOOSE 8, FALSE 0, NON SUPPORTATE 0.
+Nessuna cifra della bozza e' sbagliata. Gli otto LOOSE sono parole che dicono piu' o meno del vero, o fatti omessi che a lui servono per scegliere.
+
+--- VERE (15) ---
+C1  tre cambi dopo t=30: run_sheet.txt passi b (Wb13_mio.adf, dopo 150 s), c (Capricorn One, dopo il Workbench), d (State of the Art, dopo la scena arancione a ~235 s); il
+    foglio stesso dice "tre cambi di dischetto" (SCOSTAMENTO 2) e "la sequenza dei tre dischi". VERA.
+C2  87 e 86: nel log vero r0578_s5_f.log (grep -a) la riga 246 e' "t=55s ... ratio=87" e la riga 310 e' "t=110s ... ratio=86"; sono le SOLE due righe con ratio != 100 in
+    tutto il log. Riga 239 "disk change requested: Wb13_mio.adf", 241 "storage: loaded", 246 chiude la finestra; 303/305/310 uguale per XENON.ADF. VERA.
+    (Attenzione: quel log ha DUE cambi, non tre: la bozza dice "i cambi", va bene.)
+C4  la regola: spec 7.1 riga 3 "ratio < 100 after t=30" = STOP. VERA.
+C5  letta alla lettera ferma ogni seduta: la prova a secco (runs/r0578_capture_dry_run.txt, primo giro) da' STOP RATIO line=246 t=55. VERA.
+C6  opzione a gia' fatta e provata: read_s1.py righe 295-310 e read_s1b.py; secondo giro sul log vero: "row 3: ratio below 100 in a window holding a card load ... t=55 ratio=87,
+    t=110 ratio=86"; casi iniettati I-SWAP-RATIO-100, I-RATIO-NEXT-TO-SWAP, I-SWAP-NO-RATIO; mutanti R14-R16; verify 2: "readers' 87 cases agree to the digit, mutate_read_s1 30 of 30
+    killed". VERA.
+C7  "senza giudicarla; riga senza velocita' mai scusata": codice: se r is None la riga non e' scusata e, dopo t=30, cade in STOP RATIO. VERA.
+C10 opzione b, la cifra c'e': il log stampa la fermata sulla riga del caricamento: "[R0463] storage: loaded Wb13_mio.adf ... stop=699963us" (riga 241) e "XENON.ADF ... stop=791130us"
+    (riga 305). VERA. (wt_max_stop_us esiste ma e' un'altra cosa, la scrittura su scheda, e nel log vale 0: NON e' quella da usare.)
+C11 opzione b piu' severa e da rifare prima della seduta: vero (due lettori, casi iniettati, mutanti, verify di nuovo); gia' previsto in D-16 ("a floor tied to the printed stop=").
+    Prova che e' praticabile: 100*(1 - stop/5 s) da' 86,0 (rilevato 87) e 84,2 (rilevato 86): il rilevato sta SOPRA il pavimento in entrambi i casi. VERA.
+C13 immagine pronta: /home/francesco/aminds-target-images/kernel8-r0579-f esiste (consegnata). VERA.
+C14 la riga 1158 della base 98c83637 e' dentro am_fb_rpi4_panel_attach (la funzione comincia alla 1145; la 1158 e' "px0 = (cols >= AM_FB_PANEL_W) ? (cols - AM_FB_PANEL_W) / 2u : 0u;"). VERA.
+C15 testo della funzione invariato: il corpo di am_fb_rpi4_panel_attach e' identico riga per riga tra la base e HEAD (diff vuoto); cambia solo am_fb_rpi4_pres_cols, che ci e' inserita
+    dal compilatore. VERA.
+C16 72: VA-7.2 "WIDE 72, MID 16, STD 0"; (784-640)/2 = 72. VERA (ma vedi C17 per le parole "dal bordo").
+C18 la lista non la nominava e una funzione fuori lista ferma il Gate 3: VA-10.3 elenca fb_on_line_panel e non panel_attach; "one function outside it stops Gate 3". VERA.
+C20 check_interlace_gating.sh: 4 letture di fb->field_parity invece di 3 (diff di tests/check_interlace_gating.sh). VERA.
+C23 la scena "OF" dura meno di un secondo e il foglio chiede raffica o video: record F9-5 e run_sheet passo d. VERA.
+
+--- LOOSE (8), ognuno con la correzione ---
+C3  "circa 0,7 secondi": il log dice stop=0,70 s e 0,79 s; ADR-0071 "0,71 s", ADR-0086 "0,71-0,82 s". Correzione: "circa 0,7-0,8 secondi".
+C8  OMESSO, a lui serve: l'opzione a interferisce con la regola L (riga 5)? NO. La regola L legge solo le finestre PRIMA della prima apertura del menu (read_s1.py: leg = righe di
+    stato con indice < "[R0564] menu opened"), e ogni cambio di dischetto avviene DOPO l'apertura del menu: le finestre dei cambi non sono mai nella regola L. Inoltre la scusa della
+    riga 3 vale solo per la riga 3: la regola L controlla ratio = 100 per conto suo, senza scusa. Nessun'altra riga di 7.1 dipende dal ratio. Correzione: una frase nell'opzione a.
+C9  OMESSO: con l'opzione a QUALSIASI ratio sotto 100 nella finestra del cambio passa, anche 10 (la riga si stampa e basta). Resta un'opzione di mezzo che la bozza non cita: un
+    pavimento fisso (per esempio non sotto 80: sotto al minimo teorico 83,6 = 100*(1-0,82/5)); non e' piu' semplice di b e il numero sarebbe nuovo, quindi NON la metto tra le
+    opzioni (No Magic: un numero senza ragione scritta); la dico solo a lui nel testo di a ("ogni dip passa, anche profondo").
+C12 "verifica completa passata (0 FAIL) dopo aver unito R0578": sulla testa unita e32609de VERIFY_EXIT=0 al primo giro (36.738 righe [PASS], nessuna riga che comincia per [FAIL]).
+    Ma "0 FAIL" da solo e' scivoloso: lo script conta 129 righe che CONTENGONO "[FAIL]" (sono i mutanti uccisi e i casi iniettati), e il PRIMO tentativo, su b74962b5 prima dell'unione,
+    si e' fermato con exit 2 (il lanciatore di R0543 non copiava la cartella di R0579; non e' tempo, non e' codice dell'immagine; corretto per nome in 395df2e0). Si' va detto a lui,
+    in una riga: e' un fatto della verifica e il suo esito e' gia' chiuso. Correzione: "verifica completa: exit 0 sulla testa unita a R0578 (un primo tentativo si era fermato in un
+    lanciatore di prove, corretto)".
+C17 "la specifica dice che la posizione del pannello cambia": VA-7.2 dice il contrario nella forma ("il pannello resta centrato dalla sua formula di sempre, non modificata": WIDE 72,
+    MID 16, STD 0). Il valore cambia solo perche' il quadro e' piu' largo. E "72 punti dal bordo" = 72 colonne dal bordo sinistro del quadro presentato (784). Correzione nel testo.
+C19 opzione a di G3-2 "La funzione entra nella lista con una nota datata": e' GIA' entrata (declared_functions_r0579.txt riga 23, nota datata, F-9: "ADDED ... and the question is put
+    to him"). La sua risposta la conferma o la ritira. Correzione: "resta nella lista (gia' aggiunta, con una nota datata)".
+C21 "salta le colonne 666-671": vero solo al margine 16 (il gradino da 672 colonne); a 640 la prova hash tutto come prima (test_dm_panel.c: fnv_skip_cols solo se margin == 16).
+    Correzione: "sul quadro da 672 colonne".
+C22 "due prove di release vecchie sono state aggiornate": quelle due (F9-3, F9-4) sono vere, ma i risultati dei Gate 3 dichiarano anche i lanciatori di mutanti di R0543 e R0536
+    (F9-8) e la lista di R0550. Correzione: "tra le prove vecchie aggiornate per nome, due toccano una regola".
+
+--- DOMANDE CORRETTE (pronte per AskUserQuestion; opzioni 1-5 parole) ---
+
+PREMESSA (testo prima delle domande):
+"R0579 ha finito il Gate 3 sul PC: la verifica completa e' passata (exit 0) sulla testa unita a R0578; un primo tentativo si era fermato in un lanciatore di prove di R0543, che non copiava la cartella di R0579, ed e' stato corretto. L'immagine della seduta, kernel8-r0579-f, e' pronta. Prima di dartela ci sono due punti in cui il lettore o il codice non possono seguire alla lettera la specifica che hai ratificato. Te li chiedo."
+
+G3-1 (header "Cambio disco")
+Domanda: "R0579: come deve trattare il lettore del log il rallentamento al cambio di dischetto? La specifica dice: se dopo 30 secondi la velocita' (ratio) scende sotto 100, la seduta si ferma. Ma ogni cambio di dischetto ferma la macchina per progetto, circa 0,7-0,8 secondi (ADR-0071, ADR-0086), e la riga di stato che chiude quei 5 secondi scende sotto 100: nel log vero della tua seduta di R0578 dice 87 e 86 (righe 246 e 310). La seduta di R0579 fa tre cambi: letta alla lettera, la regola fermerebbe ogni seduta, anche una buona."
+ a: "solo la riga del cambio (Recommended)" - "Il lettore scrive la velocita' della sola riga che chiude un cambio di dischetto, senza giudicarla (quindi anche un valore molto basso passa); ogni altra riga sotto 100 resta STOP e una riga senza velocita' non e' mai scusata. La regola L (i primi due minuti, prima del menu) non cambia. E' gia' fatto e provato sul PC con il log vero."
+ b: "pavimento dalla fermata" - "Il lettore accetta quella riga solo se la velocita' non e' sotto quella che la fermata stampata nel log per quel caricamento permette (nel log vero: 87 e 86 contro 86 e 84). Piu' severa; il lettore va rifatto e riprovato prima della seduta."
+
+G3-2 (header "Lista funzioni")
+Domanda: "R0579: accetti una funzione in piu' nella lista di quelle che cambiano? Sul quadro largo il pannello del menu resta centrato dalla formula di sempre e finisce a 72 colonne dal bordo sinistro (VA-7.2). La specifica indica la riga di codice, ma quella riga sta dentro am_fb_rpi4_panel_attach e la lista delle funzioni che possono cambiare (VA-10.3) non la nominava; la stessa specifica dice che una funzione fuori lista ferma il Gate 3. Il testo di quella funzione non e' cambiato: cambia solo il calcolo della posizione, che il compilatore copia dentro dalle funzioni d'aiuto."
+ a: "accetto l'aggiunta (Recommended)" - "La funzione resta nella lista (gia' aggiunta, con una nota datata); la seduta si prepara subito."
+ b: "fermo R0579" - "Niente seduta; rivediamo la lista e il motivo prima di andare avanti."
+
+PER INFORMAZIONE (nessuna risposta):
+"Tra le prove vecchie aggiornate per nome, due toccano una regola: check_interlace_gating.sh conta 4 letture invece di 3, e test_dm_panel.c di R0564 salta le colonne 666-671 sul quadro da 672 colonne, dove ora disegna R0579. La scena 'OF' di State of the Art dura meno di un secondo: il foglio ti chiede una raffica di foto o un video."

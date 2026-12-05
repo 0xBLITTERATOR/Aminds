@@ -1,0 +1,18 @@
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/geom_lines_va.c: In function ‘base’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/geom_lines_va.c:16:61: error: ‘am_fb_rpi4_t’ {aka ‘struct am_fb_rpi4’} has no member named ‘geom_mid_virt_h’; did you mean ‘geom_wide_virt_h’?
+   16 |     f->geom_wide_virt_h = 2438u; f->geom_wide_nbuf = 4u; f->geom_mid_virt_h = 2049u; f->geom_mid_nbuf = 4u;
+      |                                                             ^~~~~~~~~~~~~~~
+      |                                                             geom_wide_virt_h
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/geom_lines_va.c:16:89: error: ‘am_fb_rpi4_t’ {aka ‘struct am_fb_rpi4’} has no member named ‘geom_mid_nbuf’; did you mean ‘geom_wide_nbuf’?
+   16 |     f->geom_wide_virt_h = 2438u; f->geom_wide_nbuf = 4u; f->geom_mid_virt_h = 2049u; f->geom_mid_nbuf = 4u;
+      |                                                                                         ^~~~~~~~~~~~~
+      |                                                                                         geom_wide_nbuf
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/geom_lines_va.c: In function ‘main’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/geom_lines_va.c:28:48: error: ‘am_fb_rpi4_t’ {aka ‘struct am_fb_rpi4’} has no member named ‘geom_second’
+   28 |     base(&f, 0u, 640u); f.geom_fallback = 2u; f.geom_second = 2u; pr("STD-2", &f);
+      |                                                ^
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/geom_lines_va.c:29:48: error: ‘am_fb_rpi4_t’ {aka ‘struct am_fb_rpi4’} has no member named ‘geom_second’
+   29 |     base(&f, 0u, 640u); f.geom_fallback = 1u; f.geom_second = 1u; f.fc_rerequest = 1u; f.fc_virt_h = 1024u; f.fc_nbuf = 0u; pr("STD-2-REREQ", &f);
+      |                                                ^
+[FAIL] build
+run_grammar_va rc=2

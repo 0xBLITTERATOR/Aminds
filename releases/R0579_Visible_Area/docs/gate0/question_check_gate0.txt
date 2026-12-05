@@ -1,0 +1,286 @@
+R0579 (Visible Area) - Gate 0: INDEPENDENT CHECK OF domanda.txt (round 1) BEFORE IT REACHES FRANCESCO
+======================================================================================================
+Date 2026-12-04. Checker: a fresh session (Opus 5.5) that did not write the questions. Read only: nothing was edited
+except this file; no board, no verify, no timing lock. The AHRM was read in place in /home/francesco/ahrm_adcd21/txt
+(the project's local corpus, the Authorized Technical Ground Truth), so its quotes are verified, not assumed.
+Paths: WT = /home/francesco/aminds-build/r0579-gate0-wt; RV = /home/francesco/aminds-build/research-visible-area-wt;
+G0 = WT/releases/R0579_Visible_Area/docs/gate0. "dq:N" = domanda.txt line N.
+
+TOTALS: 60 claims checked. TRUE 55, FALSE 4, UNSUPPORTED 1.
+FALSE: C20 (the fallback "torna com'e' oggi"), C21 (376 = "what the manual says visible"), C44 (the manual says those
+pixels come out), C51 (Lionheart as a precedent for adopting the emulators' explanation).
+UNSUPPORTED: C58 (D3's "(Recommended)" on a: no written reason in the basis).
+Plus omissions (section 3) and exact corrections (section 4).
+
+
+1. FIGURES RECOMPUTED
+=====================
+  scale 1080/512 = 2.109375. Panel width = lores x 2 x 2.109375:
+    336 -> 1417.5 (~1418), pillars 251 px each side          TRUE
+    362 -> 1527.2 (~1527), pillars 196 px                   TRUE
+    376 -> 1586.3, pillars 167 px                           (not stated in dq; dependency 2.6 has it)
+  362 = 470 - 108; 376 = 484 - 108; 336 = 672 periods / 2 = 320 + 2 x 8 (am_fb_rpi4.h:79-83).   TRUE
+  Option b off-centre: centre of 108..484 = 296; standard window 129..449 centre = 289; 296 - 289 = 7 (21 lores left, 35
+    right).                                                                                       TRUE
+  Height: 1080/566 = 1.908; 1.908 / 2.109 = 0.905 -> 9.5 % smaller each way ("circa il 10%").    TRUE
+  Buffers: 2,560 / 512 = 5.0; 2,560 / 566 = 4.52 -> 4 under a fixed row cap (and 2,560 / 544 = 4.7 -> 4).   TRUE
+    Today's grant read in the board logs: logs/r0577_s3_f.log and logs/r0572_c1_f_spooky.log carry
+    "grant ok (virt_h=2560)" and "started (nbuf=5" (grep, 2 hits each kind).
+  Capricorn One: panel from lores 97, logo 105 (releases/R0550_Presented_Area/docs/adr_0058_a3.md:37;
+    gate0_research.md table 2.2): today 121-97 = 24, 121-105 = 16; at 108: 11 and 3.             TRUE
+  Capricorn scene VSTART 34 ($2281): lines 34..43 = 10.                                           TRUE
+  State of the Art top: VSTART 28 -> lines 28..43 = 16; bottom VSTOP 308 -> 300..307 = 8, VSTOP 318 -> 300..311
+    (the AHRM's last displayable line) = 12.                                                     TRUE
+    Nit: option b (lines 29..311) recovers 15 of the 16 top lines, not 16: line 28 lies in the vertical blanking
+    (node0085:28, PAL Vertical Blank Stop $1D = 29; findings.txt:111 "Gains the top 15").
+  Amiberry: lores ~92..~466 = ~374, lines ~26..~313 = ~287 (RV/docs/research/visible_area/findings.txt:42-44).  TRUE
+  AHRM quotes, read in place:
+    node0063.txt:44-45 "With a PAL system, the beam produces 312 lines, of which 256 are normally visible."  VERBATIM
+    node004C.txt:17,20-21 "The horizontal beam position has a value of $0 to $E2." ... "Horizontal blanking falls in
+      the range of $0F to $35."                                                                   VERBATIM
+    node0085.txt:28,35 PAL Vertical Blank Stop $1D (29), 283 lines; :47-48 "horizontal blanking actually limits the
+      displayable video to 368 low resolution pixels (23 words)".                                 VERBATIM
+    node006F.txt:60 "leaving a border of eight low resolution pixels".                            VERBATIM
+
+
+2. CLAIM BY CLAIM
+=================
+Context (dq:6-14)
+  C1  "Il televisore non taglia niente" - TRUE. findings.txt:155-156 (his photos: pillars both sides, top and bottom at
+      the panel's edges; measured by eye).
+  C2  Two causes, of different kinds - TRUE. G0/research.txt:34-44 (0.1 P and M).
+  C3  "Una scelta, ratificata a novembre (R0550)" - TRUE. docs/adr/0058-display-fidelity-mapping.md:8-9 (A3 RATIFIED
+      2026-11-02).
+  C4  "un quadro fisso di 336 x 256 punti" - TRUE. WT/src/hal/rpi4/am_fb_rpi4.h:61-85.
+  C5  "Amiberry ... circa 374 x 287" - TRUE. findings.txt:42-44, 77.
+  C6  "probabile difetto della macchina, solo sul lato destro" - TRUE. research.txt:39-44, :437 (S7: only State of the
+      Art opens past lore 454).
+  C7  "il manuale dice che il segnale viene spento un po' piu' tardi" - TRUE. node004C.txt:20-21 (blanking $0F..$35,
+      after the wrap at $E2).
+  C8  State of the Art draws the frame's right part and the letters there; the missing piece of "OF" - TRUE.
+      findings.txt:164-167 (the right vertical part at lores ~453.5..464.7, missing in Aminds).
+  C9  Two releases, frame first - TRUE (it is the recommendation of dependency_and_options.txt:21-47).
+
+Domanda 1
+  C10 336 = 320 + 8 a side - TRUE. am_fb_rpi4.h:79-82.
+  C11 a: the left edge is "where, by the manual, the Amiga stops blanking" - TRUE with a caveat: lores 108 = first
+      unblanked cck $36 (research.txt:245-246); the manual's figures are loose "by a few colour clocks"
+      (research.txt:242-244). "circa" would be more exact.
+  C12 a: widens on the right "di altrettanto" (13 lores each side, 121->108, 457->470) - TRUE (computed).
+  C13 a: height unchanged - TRUE (dependency 4 F1, 724 x 512).
+  C14 a: ~1527 of 1920 instead of 1418 - TRUE (section 1).
+  C15 a: the black side bands narrow - TRUE (251 -> 196 px; dependency_and_options.txt:173).
+  C16 a: State of the Art's frame whole on the left, right still cut until the machine is fixed - TRUE.
+      dependency_and_options.txt:120-122.
+  C17 a: Capricorn panel 11 instead of 24, logo 3 instead of 16 - TRUE (section 1).
+  C18 a: more blue border beside Workbench - TRUE (21 lores each side vs 8 today; dependency_and_options.txt:116-117).
+  C19 a cost: the board must grant a wider image, known only at the first boot - TRUE. research.txt:393-394 (expected,
+      not measured; R-PA-FW fires).
+  C20 a cost: "Se non la concede, l'immagine torna da sola com'e' oggi" - FALSE against today's code and design.
+      am_fb_rpi4.c:455-459: when the wide request is refused or short, the ladder re-requests width 0 = the standard
+      window, 640 x 512 (am_fb_rpi4.h:84 REQ_WIDTH_STD), with NO border (am_fb_rpi4_margin_for_width gives 0) - LESS
+      than today. dependency_and_options.txt:86-88 says so and proposes inserting 672 x 512 as the first fallback "an
+      amendment of the ladder (his ratification)". The sentence states as fact a design not yet written or ratified.
+  C21 b label: "376 punti, tutto quello che il manuale dice visibile" - FALSE as worded. The manual's own explicit number
+      is 368 lores displayable (node0085.txt:47-48). 376 is a computation from node004C's loose Copper figures
+      (research.txt:227-228, 245-246: "settles ... the edges only to a few colour clocks"). The manual does not "say" 376.
+  C22 b: +14 lores on the right only - TRUE (484 - 470).
+  C23 b: none of the three titles draws in those 14 - TRUE. R0550 gate0_research.md table 2.2: highest HSTOP 465
+      (State of the Art); Capricorn and Workbench 449.
+  C24 b: the standard screen 7 lores left of centre - TRUE (section 1).
+  C25 b: "Costo: lo stesso di a" - TRUE, approximately (draw +11.9 % vs +7.7 %, 7.70 MB vs 7.41 MB; dependency 2.6).
+  C26 c: no cost; the edges stay cut - TRUE, but incomplete: with c, the correction of Domanda 3 would not be visible
+      either (its pixels land in periods 0..21 of the next row, which today's rectangle never reads;
+      dependency_and_options.txt:15-17, :181 F3 "State of the Art's right stroke would still be cut at 456.5 after M").
+  C27 d: two frames to keep and to test at every sitting - TRUE. dependency_and_options.txt:187-190.
+  C28 d: in September the project excluded switches for the presentation, "un interruttore non e' una decisione",
+      ADR-0058 - TRUE on date and substance: ADR-0058 ratified 2026-09-12 (0058:3), Alternative (H) at 0058:381-382
+      "(H) A user-selectable mode. Rejected under 7.2: a switch is not a decision." The Italian words are a
+      TRANSLATION, not the ADR's text; the same Italian rendering was already used to him in
+      releases/R0550_Presented_Area/docs/domande_ratifica.md:34. Note: he ratified it himself ("hai escluso", not only
+      "il progetto ha escluso").
+
+Domanda 2
+  C29 Today 256 lines - TRUE (am_fb_rpi4.h:85; am_fb_rpi4.c:944-950).
+  C30 The manual calls them "normalmente visibili" on a PAL Amiga - TRUE. node0063.txt:44-45.
+  C31 The most the Amiga can show is 283 lines - TRUE. node0085.txt:35 (lines 29..311).
+  C32 The picture already fills the TV's height - TRUE. findings.txt:157-159.
+  C33 a: State of the Art top bar, 16 lines missing - TRUE (lines 28..43); nit: option b would show 15 of them (section 1).
+  C34 a: bottom 8 to 12 missing - TRUE (section 1).
+  C35 a: a Capricorn One scene, 10 lines at the top - TRUE (section 1).
+  C36 a: Workbench stays without border above and below - TRUE. R0550 table 2.2 (COLOR00 only outside 44..299);
+      findings.txt:160.
+  C37 b: "vedi tutto quello che l'Amiga manda" - TRUE vertically (283 = node0085's displayable maximum).
+  C38 b: ~10 % smaller each way - TRUE (9.5 %).
+  C39 b: a probe boot on the board first - TRUE. research.txt:386-392 (U3).
+  C40 b: today the board grants exactly 5 images of this height, the ones that avoid tearing - TRUE. Board logs (section
+      1); ADR-0084 via am_fb_rpi4.h:88-98 (N_max = 5, N_min = 5).
+  C41 b: with more lines possibly only 4 - TRUE (2,560 / 566 = 4.52; U3 unsettled, so "potrebbe" is right).
+  C42 b: then another decision of his on tearing, more sittings - TRUE. dependency_and_options.txt:90-93.
+  C43 b: the F12 menu must be recentred; its numbers are his, so they return to him - TRUE. am_fb_rpi4.h:163 (P_TOP
+      even), :165 (centred), :172-174 (literal pins "his numbers (a change of one is a revision of A5)"); at 566
+      rows P_TOP = (566 - 272)/2 = 147, odd: both asserts fail.
+
+Domanda 3
+  C44 "Il manuale dice che quei punti escono davvero dall'Amiga, prima che il segnale venga spento." - FALSE (overclaim).
+      The manual says the signal is not yet blanked there (node004C) and that HSTOP up to $1FF is legal (node0071), and
+      its 368 is consistent only if the line continues past the wrap (research.txt:227-230). It does NOT say the
+      window's pixels are output there: research.txt:254 "Nothing in the AHRM says what such a window SHOWS past the
+      wrap"; right_edge.txt:83-84 "(iv) NOT derivable from the AHRM: that the window is open at 454..465"; U1
+      (research.txt:439-440). The next sentence ("non spiega come il chip continui a disegnarli") presupposes the same
+      overclaim.
+  C45 The manual does not explain the mechanism - TRUE (U1).
+  C46 WinUAE and vAmiga, the emulators he admitted, explain it the same way - TRUE (research.txt:306-321), but it omits
+      the project's own weighting: they "count as one hypothesis-grade witness, not two" (right_edge.txt:148-149;
+      research.txt:325; ADR-0026:1029, R0530's ratified framing "their independence is not established"). Without it he
+      may read "tutti e due" as two confirmations.
+  C47 Amiberry uses WinUAE and shows what is in his screenshots - TRUE (right_edge.txt:139-144). It is therefore not a
+      third confirmation (research.txt:322-324); saying so would help.
+  C48 On 1 and 31 October he said he has no real A500 - TRUE. releases/R0507_Blitter_Idle_Cycles/
+      R0507_Blitter_Idle_Cycles.md:160-162 ("Francesco's answer (2026-10-01, 07:26)": "Non ho un A500 reale; ...");
+      docs/research/r0547_sota_music_tempo/q_domande.md:18 ("2026-10-31, domanda 4, parole sue: \"non ho un A500
+      vero\""). Also docs/adr/0036-blitter.md:1857. Wording and dates match.
+  C49 "sarebbe la nona correzione" - TRUE. reference/corrections/ holds 8 patches (R0530 ... R0565); tags
+      frozen-reference-r0530 ... -r0565 (8 after the base tag); neither open branch r0561-* nor r0578-gate0 touches
+      reference/ (git diff --stat main...<branch> -- reference/: empty).
+  C50 Precedent: Spooky Town's missing pictures, November - TRUE with a nuance. R0556, ADR-0026/0037 A2, ratified
+      2026-11-08 (docs/adr/0026-bitplane-dma.md:11, :997). Its base was "one original-hardware photograph (ECS Agnus,
+      the EHB case), the WinUAE/vAmiga hypothesis and Spooky Town's intent" (WT/src/machine/am_chipset.c:4402-4405);
+      his question said the HAM case (Spooky Town's) was weaker (releases/R0556_Spooky_Missing_Pictures/docs/
+      domande_ratifica.md:35). So: emulators adopted as a recorded hypothesis, yes; emulators alone, no.
+  C51 Precedent: "un gioco (Lionheart)" - FALSE as a precedent for "adopting the emulators' explanation as a hypothesis".
+      ADR-0026 A3 (R0565, 2026-11-22) adopted the AHRM's OWN formula (node0072) at $D8 over another AHRM sentence
+      (node0085, recorded as dissent), on his Q4 "a: la formula" (docs/adr/0026-bitplane-dma.md:1157, :1172-1177); the
+      emulators were "corroboration only and do not vote" (:1195). There the manual supported the change; here the
+      manual is silent on exactly the step at issue. (research.txt:331-332 itself describes A3 as "a ratified rule
+      reopened with WinUAE/vAmiga as the cross-check", which is accurate; the domanda's "e' quello che abbiamo fatto"
+      is not.)
+  C52 The hypothesis stays recorded and a real-A500 test can reopen it - TRUE (the A2/A3 register-row-with-trigger
+      practice; dependency_and_options.txt:260-261 proposes the row).
+  C53 State of the Art's reference images change; Capricorn One and Workbench must stay identical, verified - TRUE
+      (expected: their HSTOP never exceeds 449; dependency_and_options.txt:148-151).
+  C54 Cost: a machine release after the frame one, Opus review, a sitting with a photo of State of the Art - TRUE as a
+      forecast (dependency_and_options.txt:155-158: escalation "expected", decided at its own Gate 0).
+  C55 b: a test diskette written by us, no commercial program, drawing test bands - TRUE (dependency 5, :203-208).
+  C56 b costs: an A500 with a monitor or TV and a way to write a real floppy (PC drive or Gotek) - TRUE but incomplete:
+      the screen must show the right-hand overscan (dependency_and_options.txt:206-207 "On a monitor that shows the
+      right overscan (or a capture device)"; right_edge.txt:176) - an ordinary TV may crop exactly that edge; and our
+      own cost, "days, not weeks" to write and test the program (dependency_and_options.txt:209).
+  C57 c: the right part stays cut even with the wider frame - TRUE (dependency_and_options.txt:15-17).
+
+Recommendations
+  C58 D3 "a ... (Recommended)" - UNSUPPORTED. Neither research.txt nor dependency_and_options.txt recommends a over b
+      (dependency 5 lists both without a preference); right_edge.txt:175-181 ranks the real-A500 test as the STRONGER
+      evidence. a is defensible (he said twice he has no A500; the precedent of R0556), but the question gives no reason
+      and the basis records none.
+  C59 D1 "a (Recommended)" - TRUE, supported: dependency_and_options.txt:167-175, :191.
+  C60 D2 "a (Recommended)" - TRUE, supported: dependency_and_options.txt:191-193 (node0063, picture size, U3 risk).
+
+
+3. OMISSIONS, JARGON, MISSING OPTIONS
+=====================================
+  O1 (cost, D1 a and b) The added work on core 0 is not mentioned: draw +7.7 % (a) / +11.9 % (b), the log copy +36.7 %
+     (dependency_and_options.txt:101-110), and rule L on Spooky Town (his rule; margin about 2.5-3.1 ms) is read again at
+     the sitting as a hard row. He chose rule L; he should see it named as a cost, even if small.
+  O2 (interaction D1 c x D3 a) With D1 c, the D3 correction shows nothing (C26). Say it in D1 c or D3.
+  O3 (Amiberry's left edge) His complaint is "less than Amiberry". No option reaches Amiberry's left edge (lore 92,
+     WinUAE's blanking): a and b stop at 108 (the manual's). Capricorn's panel stays cut by 11 under both. One sentence
+     prevents a surprise at the sitting.
+  O4 (missing option, D2, consider) The vertical analogue of what he chose horizontally in R0550: node006F's eight
+     lines of border (lines 36..307, 544 rows; dependency_and_options.txt:97-98): picture -5.9 % instead of -9.5 %
+     (1080/544), but the same 4-buffer risk under a fixed cap. A reasonable owner might expect it; leaving it out is
+     defensible, but then say why in one line.
+  O5 (missing option, D1, consider) 368, the manual's own displayable width (node0085). b is offered as "what the
+     manual says" at 376 while the manual's number is 368 (C21). Either relabel b (section 4) or mention 368.
+  O6 (architecture) "Le scelte tecniche le facciamo noi" (dq:13): the frame option needs a new mechanism (the right-hand
+     columns taken from the next line) that answers a reason he ratified in ADR-0058 Alternative (D) ("its right edge
+     crosses the line wrap", 0058:370-373), and the ladder amendment (C20). Those texts come back to him for
+     ratification (dependency_and_options.txt:4-5). One clause saying so keeps the promise honest.
+  O7 (both images) Every image changes, the USB one and the RP2040 one (dependency_and_options.txt:111-114). Minor.
+  Jargon: acceptable for him ("Frozen Reference", "seduta", "riga di avvio", "Gotek", "strappi" are terms he has used
+  or been given). "il segnale viene spento" for blanking is clear. No change needed beyond section 4.
+
+
+4. EXACT CORRECTIONS TO THE ITALIAN TEXT (domanda.txt)
+======================================================
+K1 (C20, O1) dq:24-25. Replace
+     "Se non la concede, l'immagine torna da sola com'e' oggi e la riga di avvio lo dice."
+   with
+     "Se non la concede, l'immagine torna da sola a una misura sicura e la riga di avvio lo dice. Oggi quel ritorno
+     porterebbe al solo schermo normale, senza bordo, cioe' meno di oggi: lo cambiamo perche' torni al quadro di oggi,
+     e il cambio te lo porto da ratificare. Alla seduta si ricontrolla anche il tempo su Spooky Town (la regola L): il
+     lavoro in piu' per la scheda e' piccolo, ma va misurato."
+
+K2 (C21) dq:26. Replace
+     "\"b: 376 punti, tutto quello che il manuale dice visibile\""
+   with
+     "\"b: 376 punti, tutta la zona che, secondo i numeri del manuale, non e' spenta\""
+   and after "come a, piu' 14 punti solo a destra." add
+     "(Il manuale in un altro punto dice al massimo 368 punti: i suoi numeri sono approssimativi.)"
+
+K3 (C26, O2) dq:29. Replace
+     "- \"c: come oggi\": nessun costo. Restano tagliati i bordi che hai visto."
+   with
+     "- \"c: come oggi\": nessun costo. Restano tagliati i bordi che hai visto, e anche la correzione della domanda 3
+     non si vedrebbe: i punti che aggiunge cadono fuori dal quadro di oggi."
+
+K4 (C28) dq:30-32. Replace
+     "Inoltre a settembre il progetto ha escluso gli interruttori per la presentazione (\"un interruttore
+     non e' una decisione\", ADR-0058), e questa scelta riapre quella regola."
+   with
+     "Inoltre il 12 settembre hai ratificato ADR-0058, che esclude gli interruttori per la presentazione (\"a switch is
+     not a decision\": un interruttore non e' una decisione), e questa scelta riapre quella regola."
+
+K5 (O3) after dq:14 ("Cosi' il primo risultato lo vedi subito.") add
+     "A sinistra nessuna scelta arriva dove arriva Amiberry: Amiberry segue WinUAE, mentre il manuale mette lo
+     spegnimento del segnale un po' piu' a destra. Per questo il riquadro di Capricorn One resta tagliato di 11 punti."
+
+K6 (O6) dq:13. Replace
+     "Le scelte tecniche le facciamo noi."
+   with
+     "Le scelte tecniche le facciamo noi, e i testi che cambiano te li porto poi da ratificare."
+
+K7 (C33, nit) dq:38. Replace
+     "(mancano 16 righe)"
+   with
+     "(mancano 16 righe; con la b se ne vedrebbero 15, perche' la prima e' spenta anche sull'Amiga)"
+
+K8 (C44) dq:48-49. Replace
+     "Il manuale dice che quei punti escono davvero dall'Amiga, prima che il segnale venga spento. Pero' non spiega come
+     il chip continui a disegnarli dopo la fine della riga."
+   with
+     "Il manuale dice che in quel punto il segnale non e' ancora spento, e i suoi numeri tornano solo se l'immagine
+     continua dopo la fine della riga. Pero' non dice se il chip li' disegna davvero la figura o solo il colore di
+     fondo, ne' come."
+
+K9 (C46, C47) dq:50-51. Replace
+     "I due emulatori che hai ammesso come riscontro, WinUAE e vAmiga, lo spiegano tutti e due nello stesso modo. Amiberry
+     usa WinUAE, e mostra quello che vedi nei tuoi screenshot."
+   with
+     "I due emulatori che hai ammesso come riscontro, WinUAE e vAmiga, lo spiegano tutti e due nello stesso modo: la
+     figura continua fino allo spegnimento del segnale. Pero' partono dalle stesse misure, quindi per le nostre regole
+     contano come un solo testimone. Amiberry usa WinUAE: mostra quello che vedi nei tuoi screenshot, ma non e' una
+     conferma in piu'."
+
+K10 (C50, C51) dq:54-55. Replace
+     "E' quello che abbiamo fatto a novembre per le immagini mancanti di Spooky Town e per un gioco
+     (Lionheart)."
+   with
+     "E' quello che abbiamo fatto a novembre per le immagini mancanti di Spooky Town (R0556): anche li' la regola
+     poggiava sugli emulatori e sull'intenzione della demo, con in piu' la foto di un A500 vero per un caso vicino.
+     Qui quella foto non c'e'."
+
+K11 (C58) dq:53, at the end of option a (after "e lo verifico." on dq:56) add
+     "La raccomando perche' non hai un A500 e la prova costa una macchina da trovare e qualche giorno di lavoro; se
+     invece puoi raggiungerne uno, la b e' la prova piu' forte."
+
+K12 (C56) dq:61-62. Replace
+     "Costo: serve un A500 con un monitor o un televisore, e un modo di scrivere un dischetto vero (un PC con il lettore,
+     oppure un Gotek). La correzione aspetta la foto."
+   with
+     "Costo: serve un A500 con un monitor o un televisore che mostri il bordo destro per intero (molti televisori
+     tagliano i bordi), e un modo di scrivere un dischetto vero (un PC con il lettore, oppure un Gotek). Da parte
+     nostra, qualche giorno per scrivere e provare il dischetto. La correzione aspetta la foto."
+
+Optional (O4, O5): if kept out, no change is required; if added, D2 could gain "\"c: 8 righe di bordo sopra e sotto,
+come ai lati (272 righe)\": immagine circa il 6% piu' piccola; stesso rischio delle 4 immagini e del menu F12."

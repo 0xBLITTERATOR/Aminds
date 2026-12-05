@@ -1,0 +1,18 @@
+R0579 - la domanda per il congelamento (BOZZA del coordinatore, prima del controllo indipendente)
+===================================================================================================
+Fonti: docs/gate4/reading_s1_f.txt, docs/gate4/gate4_record.txt, docs/gate4/risposte_ordine.md, docs/gate3/gate3_implementation_notes.txt (D-16, D-17),
+docs/gate3/run_sheet.txt (RIENTRO), docs/gate3/gate3_record.txt (sezione 9), specs/visible_area.txt (7.1 riga 9, VA-10.5 :417-426, sezione 8),
+tests/target/r0579_images.txt, /home/francesco/aminds-target-images/kernel8-r0579-f/, CLAUDE.md riga 1 su main (f0facd02 o dopo).
+
+Domanda (header "Congela R0579"):
+"R0579 (il quadro piu' largo): congelo e unisco a main? La seduta sulla scheda e' PASSA con i lettori corretti alla tua risposta a: il firmware ha
+concesso 784 colonne con 5 buffer, la regola L tiene in 35 finestre su 35 fino a t=175 (la peggiore -3,2 ms a t=10, il limite e' -5), nessun guasto,
+le tue nove risposte come servono. Al congelamento l'immagine di serie diventa kernel8-r0579-shipped (gli stessi byte di kernel8-r0579-f, quella che
+hai provato); il ritorno indietro diventa kernel8-r0578-shipped, poi kernel8-r0577-shipped, poi kernel8-r0575-shipped e kernel8-r0572-shipped (queste
+due con il Pico collegato). L'immagine del Pico resta kernel8-r0575-shipped, col quadro di prima: quella nuova la rifa' e la prova R0580. Restano: il
+tratto destro delle lettere di State of the Art (lo porta R0580), e due cose dette per trasparenza: nei lettori un caso che non e' successo (un
+riavvio prima del caricamento seguito da un altro dopo) ora vale PASSA in tutti e due, come gia' nei lettori di prima; e il caricamento di Capricorn
+One ha fermato la macchina 0,95 s, piu' dei 0,71-0,82 s scritti in ADR-0086 (il ratio 84 lo spiega)."
+ a: "congela e unisci (Recommended)" - "Verifica completa su una copia pulita della testa unita, poi consegno la cartella kernel8-r0579-shipped e
+    aggiorno lo stato e il registro; poi parte il Gate 3 di R0580 sopra."
+ b: "non ancora" - "R0579 resta sul suo ramo; l'immagine di serie resta kernel8-r0578-shipped; R0580 aspetta."

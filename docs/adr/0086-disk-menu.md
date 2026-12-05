@@ -586,7 +586,7 @@ Each question lists the recommended option first, with its reason. The Italian p
   2. returns unless the line is under the panel, by the same unsigned compare D4.1 states (`(top - (panel_top_x ^ 0x80000000)) < 256`, `top` the row the base just drew);
   3. **overwrites columns `[px0, px1)` of the row or rows the base function just drew** with the panel's index row `(top - TOP) >> 1` through the panel's palette: one row under LACE, two rows with LACE clear (the base's own row rule).
 - The panel is still never a per-pixel predicate, and its columns are still `[px0, px1)` whatever `n` is.
-- **The result is pixel-identical to D4.1's five ranges.** The base function has already drawn Denise's columns `[0, n)` and black over `[n, min(cols, width))` (`am_fb_rpi4.c:1015`, `:1036`). With `px1 <= width` (the panel's `fits` rule), the overwrite leaves exactly D4.1's ranges.
+- **The result is pixel-identical to D4.1's five ranges.** *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): a panel row of the picture now has a sixth range, the tail from the next row (and the unwritten black past period 937); the panel never meets either.]* The base function has already drawn Denise's columns `[0, n)` and black over `[n, min(cols, width))` (`am_fb_rpi4.c:1015`, `:1036`). With `px1 <= width` (the panel's `fits` rule), the overwrite leaves exactly D4.1's ranges.
 - **The frame hash stays ahead of every panel pixel by construction.** It is the base's first statement (`am_fb_rpi4.c:908`), and the base runs before the copy.
   - The one path that skips the base is `ctx == NULL` (the function cannot reach its pointer without the driver). It is **unreachable**: the sink's `ctx` is the driver, `am_fb_rpi4_sink`'s `s.ctx = fb` (`am_fb_rpi4.c:1096-1105`), and the latch installs the function only on that sink (N-4).
 - The R-PO stage's replica sinks still do not get the panel.
@@ -1327,6 +1327,8 @@ the closed menu's per-line cost (one compare and branch).
 
 **A5.6 Both grants (spec 5).** At 672 wide the panel is at columns 16..655, the frame's outer edge on the 640-period window's edges; at the 640 fallback the panel fills the width (0..639) and the frame's outer columns are the presented rectangle's
 first and last. Both fit; no ladder, no second geometry.
+
+> **[Annotated by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); placed 2026-12-04 at R0579's Gate 3; IMPLEMENTED on the host, NOT frozen.]** (A5.D9) The panel keeps its numbers (640 x 272, TOP 120, 78 columns) and its rule, centred in the presented width: px0 = (cols - 640) / 2 = 72 (WIDE, 784), 16 (MID, 672), 0 (STD, 640). On every rung it covers exactly the standard window's columns. It never meets the tail or the black columns (asserted in `am_fb_rpi4.h`: px0 + 640 <= the head's columns on each rung).
 
 **A5.7 The cost, computed, and what the sitting reads (spec 7).** The copy covers 136 machine lines, not 128 (x 1.0625) [ARITH]: the per-field figures of Context 7 scale to +361..398 us computed and +181..228 us measured-scaled, i.e. **+21..23 us and +11..13 us a field more than today** with the menu open.
 A full render writes x 1.0625 the bytes (170-187 us at x1 and 340-375 us at x2 become 181-199 us and 361-398 us), and a render of text row 0 or 15 writes 12 index rows instead of 8 (11-12 us at x1 and 21-23 us at x2 become 16-18 us and 31-35 us) [ARITH on D4.6's figures]; the menu closed, nothing.

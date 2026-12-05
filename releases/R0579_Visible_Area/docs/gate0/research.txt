@@ -1,0 +1,581 @@
+R0579 "Visible Area" - GATE 0 RESEARCH RECORD (GATE0_RESEARCH_PROTOCOL.md, Families A and B)
+=====================================================================================
+
+Date 2026-12-04. Branch r0579-gate0, from main 4c841948, worktree /home/francesco/aminds-build/r0579-gate0-wt.
+Model in force: Opus 5.5 (claude-opus-5-5), as the session's environment states it. The repository's .claude/settings.json
+carries a "permissions" block and no model, fallbackModel or effortLevel key (read). ~/.claude/settings.json carries
+modelSettings ... "effortLevel": "high" (read). The Gate Model Policy's default for Gate 0 is Sonnet (rule 11; rule 13 keeps
+Gates 0, 1 and 5 on Sonnet even in an escalated release): this Gate on Opus is a RULE 14 DEVIATION, recorded here. No fallback
+was observed.
+What this is: research only. Nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is changed. The
+board was not touched and no sitting was simulated. No ROM, ADF, screenshot, photograph or pixel is in this file: only
+coordinates, register values, counts, hashes and quoted text.
+
+Grades used below:
+  [AHRM]      read in place in the local corpus /home/francesco/ahrm_adcd21/txt (745 .txt nodes, 746 .html; the
+              Authorized Technical Ground Truth, Manifest 4.3.1), quoted.
+  [AHRM-fig]  a figure node, opened as an image (see 2.3).
+  [RKRM]      ROM Kernel Reference Manual text, quoted from R0461's committed verbatim excerpt; NOT re-read at this Gate.
+  [code]      read in this worktree at 4c841948, file:line.
+  [log]       read from a committed board capture (/home/francesco/projects/Aminds/logs, read only).
+  [R0550]     measured by R0550's Gate 0 (releases/R0550_Presented_Area/docs/gate0_research.md), not re-run.
+  [emu]       WinUAE / vAmiga / Amiberry source: HYPOTHESIS GRADE by Francesco's ruling of 2026-09-11 (GATE0 protocol,
+              Family B, "An admitted secondary source"); pinned commits; never a code donor. Re-fetched at this Gate.
+  [computed]  arithmetic shown.     [inferred] my reasoning, labelled.     UNSETTLED: no admitted source settles it.
+
+Inputs consolidated: docs/research/visible_area/findings.txt and right_edge.txt on branch research-visible-area (head
+ad153b46, worktree /home/francesco/aminds-build/research-visible-area-wt). Every load-bearing citation in them was re-read
+for this record; where this record differs from them, section 9 says so.
+
+
+======================================================================
+0. THE SHORT VERSION
+======================================================================
+0.1 His report ("Io a video vedo molto meno di quanto mostra Amiberry o un A500 reale", 2026-12-03) has TWO causes, of
+    different kinds:
+    (P) PRESENTATION, decided and ratified, not a defect: Aminds presents a fixed 336 x 256 lores rectangle (lores 121..456.5,
+        lines 44..299; ADR-0058 D1 as amended by A3, his "R0550: Q0 a; Q2 a"). Everything a title draws outside it is cut on
+        purpose. His TV shows the whole HDMI picture (his photos, findings.txt 6 (a)), so the TV adds no crop.
+    (M) MACHINE, a probable fidelity defect: on the AHRM's own figures the picture line does not end where Agnus's horizontal
+        counter wraps; horizontal blanking starts 15 colour clocks AFTER the wrap. Aminds' Denise (and the Frozen Reference)
+        compares the display window per Agnus line, so a window that a program opens past lores 454 (State of the Art:
+        HSTOP 465) is cut at the wrap and the pixels of its last fetched word after lores 454 are produced nowhere. This is
+        the missing right stroke of a letter in his photo (findings.txt 6 (e)-(f)). The Oracle cannot see it: the Reference
+        has the same compare.
+0.2 Sourced on the AHRM: the blanking position (node004C, cross-checked by node00C8, Figure 6-9, node0085 and the PAL
+    standard, 3.1); HSTOP values up to $1FF are legal (node0071, Figure 3-21); the 368-lores limit is blanking's, not the
+    line end's (node0085). NOT in the AHRM, UNSETTLED on the primary sources: what Denise's window comparator does past the
+    line wrap. Hypothesis grade, WinUAE and vAmiga agreeing (one witness, not two): a flip-flop set and cleared by EQUALITY
+    against a free-running Denise counter that never reaches 465, so the window stays open across the wrap until blanking.
+    The AHRM's sprite circuit (Figure 4-13, node0040, node00C8) is built exactly that way, by equality against a "beam
+    counter (horizontal position)": an analogy, not a statement about the window.
+0.3 Vertically, the AHRM itself says what Aminds does is the normal case: "With a PAL system, the beam produces 312 lines, of
+    which 256 are normally visible" (node0063). 283 lines (29..311) are the most that can be displayed (node0085), confirmed
+    by the RKRM's PAL DyOffset range (R0461). Which of the two a given monitor showed is not sourced (R-PA-TUBE).
+0.4 The framebuffer fact that constrains any vertical option, settled by deduction from the board logs (section 7): the
+    firmware's cap on virtual rows is NOT a byte cap; at 640 and at 672 wide it granted exactly 2,560 rows (= 5 x 512). Whether
+    the cap is a fixed 2,560 rows or five times the height is UNSETTLED. Under a fixed cap, any presented height above 512
+    rows gives four buffers, and ADR-0058 A3.D5's ladder would then fall back to 640 x 512, narrower than today.
+
+
+======================================================================
+1. THE QUESTION AND THE EVIDENCE (hashes re-verified at this Gate, sha256sum, 2026-12-04)
+======================================================================
+His screenshots of Amiberry (not in the repo; copyrighted demo), directory "/home/francesco/Amiga - Scrrenshot/":
+  Wb1.3_1.png                              60fae473c6cffec3766bc64201ad7ced4209e65e2e9d815c340ad05b87f9321a  (match)
+  Screenshot 2026-12-03 alle 07.53.14.png  de61c89948412192978baba8a6de8609f523b3d81fc1c4217d3ffd179f4bd2d7  (match)
+  Screenshot 2026-12-03 alle 07.55.50.png  73a114e1d080545c5fe6fcb9e63b0fa63e594809339227adb90183e8688a44eb  (match)
+  Screenshot 2026-12-03 alle 07.55.53.png  d1a9baaa4e26bb852bc735578c90bb55fed8977bb4f2a030af5ea77f13819688  (match)
+His TV photos of the board (not in the repo), /home/francesco/aminds-build/visible-area-photos-2026-12-03/:
+  tv_workbench.jpg   9833b83671e9e9f9eeb352db7d17f1cc02df33ea07c51c588d6ff6ce8bc4d608  (match)
+  tv_sota_state.jpg  0f905f07c3ddc7a69a898b0614eae9d7cc26d73f591e7a76ba71b4f8c8defe89  (match)
+  tv_sota_of.jpg     7911ceb912192870184a99b8db7e6f643e10c201d262dd4f4b7c6d848ead0baf  (match)
+  tv_sota_art.jpg    ffeeb27189953b96fec956d4dc174fc47682040bb98479d9cc829cdf3b3cffed  (match)
+The measurements on them are findings.txt sections 2 and 6 (scale validated on four edges of State of the Art's frame against
+its measured registers; +-1 lores/line on the screenshots, +-1-2 on the photos). Not re-measured here: no measurement in this
+record depends on a pixel of them beyond what findings.txt states, and they are hypothesis-grade for the hardware in any case
+(Amiberry is an emulator; emulator CAPTURES are inadmissible as evidence about the machine, GATE0 protocol Family B).
+
+What the windows are (R0550 2.2, [R0550], registers decoded from CPU/Copper writes on the Reference-equal machine):
+  Capricorn One:  $2C81/$2CC1 (44,129)-(300,449); $2281/$36C1 (34,129)-(310,449) fields 8,849-9,892 with content on lines
+                  34-43; $1B61/$3DC1 (27,97)-(317,449) fields 11,198-11,795 (the orange panel from lores 97, logo 105, text 123);
+                  $3FBA/$FF89 (63,186)-(255,393).  HSTOP never above 449.
+  State of the Art: $1C71/$3ED1 or $34D1 (28,113)-(318 or 308, 465) for its whole run; also $1C81 with $3EC1, $3EC7, $34C7
+                  (HSTOP 449 and 455) in fields 1,794-2,330 and later. DDFSTRT/DDFSTOP $30/$D8 (22 words).
+  Workbench 1.3:  $0581/$40C1 (5,129)-(320,449); COLOR00 only outside lines 44..299. HSTOP 449.
+So only State of the Art opens a window past lore 454 (HSTOP 465 and 455). Capricorn One and Workbench never do.
+
+
+======================================================================
+2. FAMILY A - COMPLETENESS
+======================================================================
+2.1 The sweep (A-i, A-iv-bis, A-iv-quinquies). Corpus /home/francesco/ahrm_adcd21/txt, 745 nodes, every node, no chapter
+    filter. Node LIST by a bare match, context printed separately:
+      for f in node*.txt; do LC_ALL=C /bin/grep -a -q -i -e "$pat" "$f" && printf "%s " "${f%.txt}"; done
+    Patterns and node counts:
+      "blank" 65 | "HSTOP" 4 | "DIWSTOP" 17 | "overscan" 6 | "visible" 13 | "horizontal beam" 6 | "horizontal position" 20 |
+      "$E2" 4 | "368" 4 | "STRHOR|STREQU|STRVBL|STRLONG" 7 | "beam counter" 18 | "line end|end of the line|end of each line|
+      end of a line" 2 | "1C7" 0.
+    Union: 113 nodes. Every one is dispositioned in 2.2. (findings.txt and right_edge.txt did not show their sweeps; this
+    record does.)
+
+2.2 Dispositions (A-ii). U = used (cited below); C = consulted, irrelevant or abstaining (why); none is "not read".
+  USED
+    node004C  2 / WAIT / Horizontal Beam Position: blanking $0F..$35; "$0 to $E2"; PAL lines all 227; "the display sees all
+              these lines as 227 1/2 color clocks long" (NTSC). 3.1.
+    node0085  3 / Maximum Display Window Size: Table 3-13 (PAL VBSTOP $1D, 283 lines); "horizontal blanking actually limits
+              the displayable video to 368 low resolution pixels (23 words)"; DDF limits $18/$D8. 3.1, 3.4.
+    node006F  3 / Defining the Size of the Display Window: (0,0) not the first used position; "$81 ... $2C"; "part of the
+              display may not be visible"; "the scanning beam sweeps over a larger area than the front face of the screen can
+              display"; the eight-lores border of a normal display. 3.5.
+    node0063  3 / How Amiga's Video Display is Produced: "With a PAL system, the beam produces 312 lines, of which 256 are
+              normally visible" (txt:45). NEW to the project's records on this question. 3.4.
+    node0069  3 / Selecting Resolution: Table 3-6, "lines required to fill a normal, non-overscan screen": PAL 256 / 512. 3.4.
+    node0071  3 / Setting Display Window Stopping Position: HSTOP "actual value minus 256"; "restricted to the right-hand
+              side of the screen"; Table 3-9 HSTOP MIN $00 (=$100) MAX $FF (=$1FF). 3.2.
+    node0084  3 / Selecting the Stopping Position: Figure 3-21 (ASCII, in the node): "HSTOP of DISPLAY WINDOW occurs in this
+              region", 255..511 ($1FF). 3.2.
+    node002E  A / DIWSTRT, DIWSTOP: DIWSTRT "horizontally restricted to the left 3/4", DIWSTOP "to the right 1/4" (H8). 3.2.
+    node00A8  C / Display Window Specification: same restriction sentence for the pre-ECS chips; DIWHIGH is ECS only. 3.2.
+    node0072  3 / Telling the System How to Fetch: "$81/2 - 8.5 = $38": the fetch-to-display relation Aminds' anchor uses
+              (am_chipset.c:4230-4237). 3.1 (iii).
+    node00C8  4 / Sprite Hardware Details: "Beam counter ... tells the system the current location of the video beam";
+              "Comparator"; output "when the horizontal position of the video beam equals the horizontal value in the
+              position register"; and "The fetch and store for each horizontal scan line occurs during a horizontal blanking
+              interval, far to the left of the start of the screen display" (txt:124-125). 3.1, 3.3.
+    node0040  A / SPRxDATA, SPRxDATB: data "outputted whenever the beam counter equals the sprite horizontal position value
+              in the SPRxPOS". 3.3.
+    node003F, node00A5  sprite position registers "usually loaded by the sprite DMA channel during horizontal blank". 3.1.
+    node012B  6 / Blitter Operations and System DMA: links Figure 6-9; "227.5 color clocks" per line (text). 2.3.
+    node0042  A / STREQU, STRHOR, STRLONG, STRVBL: strobes on the destination bus "during the first refresh time slot",
+              Denise (D) a destination; no position in window coordinates, no counter named. 3.3.
+    node0266  index E-H: "Horizontal blanking interval, 23, 304": page 23 is node004C's page (chapter 2), page 304 the ECS
+              appendix (node00A6/00A7). Used as the completeness cross-check of 3.1: the index sends the reader to node004C.
+  CONSULTED, ABSTAINING OR IRRELEVANT
+    node00B2  4 / Horizontal Position (sprites): "X value ... from 0 to 447"; "A larger area is actually scanned by the video
+              beam but is not usually visible". The chapter's coordinates are its own simplification (window 64..383), so the
+              0..447 is not in DIW units: ABSTAINS on the right edge.
+    node00B1  4 / Screen Position: Figure 4-1 (ASCII) "visible screen boundaries"; "because of display overscan, position
+              (0,0) ... is not normally in a viewable region": consistent with node006F, gives no number.
+    node0004  1 / Components: "Overscan mode ... Displays of arbitrary size, larger than the visible viewing area": no number.
+    node020E  Glossary / overscan area: "The normally unused area surrounding a standard-size computer display": no number.
+    node01C4  Glossary / blanking interval: "Time period when the video beam is outside the display area": definitional.
+    node01CD  Glossary / clipping: irrelevant.   node01C0 Glossary / beam counters: definitional ("Registers that keep track
+              of the position of the video beam").   node01AE Glossary index: irrelevant.
+    node0035, node0043, node00A6, node00A7, node00AD  ECS HBSTRT/HBSTOP/HSSTRT/VBSTRT/BEAMCON0 (programmable blanking,
+              "HARDDIS Disable hardwired vertical/horizontal blank", "VARVBEN ... disable hard window stop"): ECS only, out of
+              scope (Roadmap 12, OCS). They confirm that the OCS blanking is HARDWIRED; they give no OCS position.
+    node009F, node00A9  ECS genlock BorderBlank/BRDRBLNK: ECS, irrelevant.
+    node0018  BEAMCON0 summary (ECS).  node00A2 ECS chip revisions (the "368" match is an Agnus part number 8368).
+    node0082  memory allocation ("368" inside 16368): irrelevant.  node0261 disk index ("368" a page number): irrelevant.
+    node004B, node002A, node005F, node0059, node005A, node005B, node0057, node005D, node0053  the Copper's WAIT/SKIP, beam
+              comparisons in Copper units ("An HP of greater than $E2 is not possible", node0057; "$E2 ... the last real
+              horizontal position available", node005B): consistent with the 227-cck line; say nothing about blanking or the
+              display window.
+    node004D  Vertical Beam Position: Copper vertical wrap at 256: irrelevant.
+    node0044, node015E, node015F, node0287, node0289  VHPOSR / beam position counter ("Horizontal resolution is 1/160th of
+              the screen width", node015F): Agnus's readable counter; no Denise counter, no blanking.
+    node018A, node0189, node010E  light pen (latched beam position, "freeze ... released at the end of internal vertical
+              blanking (vertical position 20)"): irrelevant to horizontal blanking.
+    node00BD  End-of-data words (sprite vertical stop): irrelevant.   node00C7 Manual mode (sprite horizontal position): as
+              node00C8, no new fact.   node011B Blitter DMA channels ("horizontal position" in a DMA sense): irrelevant.
+    node0011, node0060, node01AC, node023F, node025F, node02CC, node02CD, node02D1, node02D2, node02D3  register lists,
+              example programs and table lists: DIWSTOP/strobe names only; nothing new.
+    node0077, node0092  playfield summaries: DIWSTRT/DIWSTOP bit layouts; nothing new.
+    node0022, node0024, node0036, node0041, node0047, node0048, node0050, node0056, node005C, node0075, node0080, node0086,
+    node0088, node008C, node00BE, node00BF, node00C0, node00C1, node00C4, node00CA, node010A, node010D, node0165, node0169,
+    node016F, node0181, node0186, node026B, node026D, node0277, node0279, node0285, node025D, node0272  all "vertical
+              blank(ing)" as a time for software to reload pointers, interrupts (VERTB), controllers, or index entries
+              ("Overscan, 3, 57, 99" in node0272 points to node0004, node006F, node00B1, all read). Irrelevant to where
+              horizontal blanking or the window lies.
+    node000E, node0068, node00BD, node0159, node0293, node02A6  "visible" in other senses (assembler, bitplanes, priorities,
+              Zorro bus): irrelevant.
+    node001F  BLTxMOD ("end of the line" of a blit): irrelevant.
+
+2.3 Figures (A-iv, A-iv-quater). For every USED node the outbound links were extracted from the .html (grep -o href/src):
+    - node012B links Figure 6-9 (node02D4). OPENED as an image: R0414's decoded copy,
+      releases/R0414_Grid_Anchor_Corrective/docs/evidence/fig6_9_full.png. It shows the slot allocation ($00..$E0), the
+      data-fetch hardware stop at $D8 ("installed at count $D8 so as to prevent the bit-plane data fetch from overrunning the
+      time allotted for the memory refresh or disk DMA") and NO blanking or sync region. Sprite DMA runs from about $15 to
+      $34 [AHRM-fig, read off the axis].
+    - node00C8 links Figure 4-13 (node02D6, "Hard_Pics/4-13.pic", text layer empty). NOT in the local cache as an image;
+      fetched at this Gate from the plain-http mirror the project used before (R0414, R0461):
+      http://amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/node02D6.gif, 9,388 bytes, GIF87a 640 x 600, sha256
+      b92b772579a78f399247064bd053de1e1316f1b5f6609dee9534ff4fc0cb9635, decoded with R0414's committed decoder
+      (releases/R0414_Grid_Anchor_Corrective/docs/evidence/gif2png.py) into the session scratchpad, NOT committed. Content
+      [AHRM-fig]: a block "beam counter (horizontal position)" feeds a "comparator" whose output is labelled "equal"; with
+      SPRxPOS (horiz.); an S/R flip-flop ("ARM" sprite) set by the SPRxDATA load decode and reset by the SPRxCTL load decode;
+      an AND of "equal" and the arm loads the parallel-to-serial converters. Used in 3.3.
+    - node006F's Figure 3-9, node00B1's Figure 4-1, node0084's Figures 3-21/3-22 and node0063's Figure 3-1 are ASCII inside
+      the nodes' own text (read with the node). node0085, node0071, node0072, node004C, node0042, node002E, node0040, node0063,
+      node0069 link no figure node.
+    Figure count opened: 2 image figures (6-9, 4-13) and 5 ASCII figures (3-1, 3-9, 3-21, 3-22, 4-1).
+
+2.4 A-iii: no completeness claim is made beyond the sweep shown. A-iv: the corpus's 19 image-only nodes are not reachable by a
+    text sweep; the two among them that USED nodes link were opened (2.3); the others are out of this question's link graph.
+
+2.5 A-v, what the sources DO say next to what they do not:
+    - The AHRM does not describe Denise's display-window comparator, a Denise horizontal counter's range, or where it
+      restarts. Next to that it DOES describe, for sprites, a "beam counter (horizontal position)" and an equality comparator
+      (node00C8, node0040, Figure 4-13; the chip is not named, the sprite registers SPRxPOS/SPRxDATA are Denise's), and the
+      line strobes Denise receives in the first refresh slot (node0042).
+    - The AHRM does not say what a given PAL monitor showed. It DOES say 256 PAL lines are "normally visible" (node0063), that
+      the normal window leaves "a border of eight low resolution pixels" (node006F), that 283 lines and 368 lores are the most
+      the chips can display (node0085), and that the beam sweeps "a larger area than the front face of the screen can
+      display" (node006F).
+
+2.6 A FAMILY-A MISS IN EARLIER RECORDS, named (A3, reading selection by chapter): R0461 read the AHRM's chapter 3 from the web
+    mirror (investigation_pixel_aspect.md, source S1 "AHRM ch. 3") and wrote "7.2 Horizontal placement - not sourced"; ADR-0058
+    D6.5 and A3.D7 carry "the horizontal position of blanking in beam coordinates is in no primary source"; R0550's Gate 0
+    (gate0_research.md 3.1) and findings.txt section 3 repeated it. node004C is in chapter 2 (the Copper) and was never read
+    for this question until right_edge.txt. The node the index names for "Horizontal blanking interval" (node0266: page 23)
+    is node004C. The ratified sentence of A3.D7 is therefore wrong on a fact and is owed an amendment (dependency record 3).
+
+
+======================================================================
+3. WHAT IS SOURCED (Family B: each single-source claim cross-checked, B-i)
+======================================================================
+3.1 Horizontal blanking lies after the counter's wrap, at colour clocks $0F..$35 [AHRM node004C:20-21]:
+      "The horizontal beam position has a value of $0 to $E2. ... Horizontal blanking falls in the range of $0F to $35. The
+       standard screen (320 pixels wide) has an unused horizontal portion of $04 to $47 (during which only the background
+       color is displayed)."
+    B-i, what it was checked against:
+      (i)   node00C8:124-125: sprite data are fetched "during a horizontal blanking interval, far to the left of the start of
+            the screen display"; Figure 6-9 places sprite DMA at about $15..$34 [AHRM-fig]; node003F and node00A5 repeat
+            "during horizontal blank". A second primary passage and the manual's own figure put blanking inside $0F..$35's
+            span and well after the wrap. Independent of node004C's sentence (different chapter, different topic).
+      (ii)  node0085's arithmetic [computed]: unblanked by node004C = $36..$E2 (173 cck) plus $00..$0E (15 cck) = 188 cck =
+            376 lores. Without the 15 cck after the wrap it would be 173 cck = 346 lores, LESS than node0085's 368 displayable
+            and less than the 352 lores State of the Art opens. The manual's two numbers agree only if the picture line
+            continues past the wrap.
+      (iii) node0085 + node0072 + Figure 6-9 [computed]: the last fetch at DDFSTOP $D8 is displayed at lores 2 x ($D8 + 8.5) =
+            449..464; Figure 6-9 says the $D8 stop exists for refresh and disk DMA, and node0085 says the displayable limit is
+            blanking's. Neither names the line end as a limit.
+      (iv)  The PAL standard (ITU-R BT.470-6, Table 1-1, "Line-blanking interval 12 +- 0.3 us", quoted by R0461 source S6):
+            368 lores = 51.88 us leaves 12.12 us of a 64 us line [R0461 computed]; node004C's 39 blanked cck = 11.0 us
+            [computed: 39 x 281.94 ns]. Same order, as expected of a loose figure.
+    B-ii, the weight: node004C is the primary statement of the position; WinUAE (Denise lores 15..93) and vAmiga ($12..$23,
+      which vAmiga itself says contradicts "Amiga Intern"'s $0F/$35 "according to the Agnus schematics") disagree with it and
+      with each other on the EDGES [emu]. A primary source over hypothesis-grade code on what the primary source states: the
+      AHRM wins on the position; the emulators are recorded as dissent on the edges (B-iv). All three agree on the ORDER:
+      blanking begins after the wrap.
+    Reading caution [inferred]: the figures are Copper WAIT positions and are loose: the "$04 to $47" of the same sentence
+      does not equal the standard window's own colour clocks (64.5..224.5) read literally; and where blanking falls relative
+      to Denise's PIXEL OUTPUT (her pipeline delay) is not stated. So 3.1 settles the order to certainty and the edges only to
+      a few colour clocks. In Aminds' window coordinates (p = 2 x hpos, am_denise.c:1647) the AHRM band is lores 108..483
+      (first unblanked cck $36 -> 108; last unblanked $0E after the wrap -> 454 + 29 = 483) [computed].
+    Observation, not evidence: R0550 A3.3 item 6 recorded a YouTube capture of Capricorn One whose left edge is lores ~107.6
+      (not established to be a real Amiga; hypothesis grade). It matches 108 to the measuring error. Recorded; weighs nothing.
+    [2026-12-04, after Gate 2 round 1, finding B1. The "Reading caution" above and its "lores 108..483" are WRONG and are
+      kept as written: they put ONE number of node004C ($36) through the model's convention (lores = 2 x Agnus clock) and
+      called the SAME sentence's other number ($04 to $47, i.e. the standard screen from $48) "loose". Read in the sentence's
+      own frame the unblanked band is lores 93..469 relative to the picture, and "$04 to $47" is consistent with the rest of
+      the sentence to one colour clock. The adjudication, the arithmetic and the corrected width options are section 11.
+      B-ii's "the AHRM wins on the position; the emulators are recorded as dissent" is corrected there for WinUAE.
+      Fixed, not worked around.]
+
+3.2 A window may legally extend past the line's 454 positions [AHRM node0071 Table 3-9; node0084 Figure 3-21; node002E;
+    node00A8]: HSTOP "$00 (=$100)" to "$FF (=$1FF)"; "HSTOP of DISPLAY WINDOW occurs in this region", 256..511; DIWSTOP
+    "horizontally restricted to the right 1/4 of the display (H8=1)". Cross-check (B-i): the project's own decode,
+    am_denise.c:1498-1505 (hstop = low byte + 256) and its header :1491-1494 ("A window may legally extend to lores position
+    511"). Nothing in the AHRM says what such a window SHOWS past the wrap.
+
+3.3 What the AHRM says of a Denise-side horizontal compare [AHRM node00C8, node0040, Figure 4-13]: sprites are started by an
+    EQUALITY between a "beam counter (horizontal position)" and SPRxPOS, gated by an armed flip-flop. This is the sprite
+    circuit, not the window. [inferred] It is the structure WinUAE and vAmiga give the window (3.6); it supports their
+    hypothesis by analogy; it does not settle it (B-iii: it abstains on the window). Aminds' sprites already compare by
+    equality (reference/src/machine/am_chipset.c:8479-8482 `p == hstart`), so a sprite at a position the line never reaches
+    never starts in Aminds, and, by the same equality, never on a counter that stops at 455 [inferred].
+
+3.4 Vertical [AHRM]:
+      node0063:45   "With a PAL system, the beam produces 312 lines, of which 256 are normally visible."
+      node0069      Table 3-6, lines "required to fill a normal, non-overscan screen": PAL 256 non-interlaced, 512 interlaced.
+      node0085      "No data can be displayed in the vertical blanking area"; PAL Vertical Blank Stop $1D (29); displayable lines
+                    PAL normal 283 (=625-(29*2), halved).
+    Cross-check (B-i): the RKRM's PAL DyOffset range -15..+267 relative to line 44 spans exactly 29..311 [RKRM ch. 27, quoted
+    in releases/R0461_Display_Fidelity_Mapping/docs/investigation_pixel_aspect.md:253-269, not re-read here]. So: 256 lines
+    is the AHRM's "normally visible" PAL picture (today's presentation); 283 is the maximum the chips display. Emulator
+    VBSTOP values 25/26 [emu, R0461 S9/S10] disagree with 29 and lose to it (R0461's resolution, kept, B-iv).
+
+3.5 node006F [AHRM], read in place (txt:48-62): "the first horizontal position normally used is $81 and the first vertical
+    position is $2C. The horizontal and vertical starting positions are the same both for NTSC and for PAL. The hardware
+    allows you to specify a starting position before ($81,$2C), but part of the display may not be visible. ... To overcome
+    the distortion that can occur at the extreme edges of the screen, the scanning beam sweeps over a larger area than the
+    front face of the screen can display. A starting position of ($81,$2C) centers a normal size display, leaving a border
+    of eight low resolution pixels around the display window." This is A3's source and is unchanged.
+
+3.6 The RKRM's 362 [RKRM ch. 27, R0461's verbatim quote, not re-read at this Gate]: "by taking full advantage of the overscan
+    region, it is possible to create dispays up to 362 pixels wide in Lores mode"; "Possible values for DxOffset range from
+    -18 to +362". [inferred, a coincidence recorded as such, B-iii]: the standard window (129..449) widened symmetrically to
+    the AHRM's blanking end on the left (108) is 108..470, exactly 362 lores wide and centred on the standard window
+    ((108 + 470) / 2 = 289 = (129 + 449) / 2). Three independent numbers agree; none of them states that agreement.
+    [2026-12-04, B1: the "108" of this coincidence is the frame-mixed reading of 3.1; with node004C read in its own frame the
+    blanking end is 93, and the 362 coincidence no longer involves the AHRM. The RKRM's 362 stays a quote; section 11.]
+
+
+======================================================================
+4. WHAT IS DECIDED, NOT SOURCED (Manifest 7.2)
+======================================================================
+4.1 The presented rectangle, lores 121..456.5 x lines 44..299 (672 x 512): ADR-0058 D1 as amended by A3 (his "R0550 A3: sì;
+    D1 a; D2 a; D3 a; D4 a" and "R0550: Q0 a; Q2 a; Q4 a; Q5 a; Q6 a; Q7 c", 2026-11-02). That this is what a PAL A500's face
+    showed is HIS decision (A3.3 items 1 and 5); R-PA-TUBE open.
+4.2 C-PA1: the six columns beyond period 907 are black (A3.D3, his D1 a). His answer at the visit on a strip on the right:
+    "nessuna" (SIMD_PATHS_MILESTONE_STATE.md, row C-PA1). On the hardware those columns are the NEXT Agnus line's first
+    periods (3.1): picture or border, never black [inferred from 3.1].
+4.3 Denise's window as an interval per Agnus line: am_denise.c:1491-1494's sentence "the positions that exist are the line's,
+    and the window simply stays open to the line's end" is a convention of the model, not a statement of the manual. It was
+    written as if the picture line ended at the wrap; 3.1 shows that premise is false.
+4.4 Vertical: no border presented (A3.D6, his Q2 (a)); R-PA-VERT open with the trigger "his word, or a title judged cut at the
+    top or bottom". His message of 2026-12-03 is that trigger.
+
+
+======================================================================
+5. HYPOTHESIS GRADE (re-fetched at the pinned commits on 2026-12-04, read in the session scratchpad, not committed)
+======================================================================
+5.1 vAmiga 6691bdd8687f3762bad7cab25feca662964dfb01 (2026-12-02):
+    Core/Components/Denise/Denise.h:108-119 (read): "Denise contains a flipflop controlling the horizontal display window. ...
+      When hpos matches the position in DIWSTRT, the flipflop is set. When hpos matches the position in DIWSTOP, the flipflop
+      is reset. Because Denise counts ... -> $1C6 -> $1C7 -> $002 -> $003 -> ... The smallest recognised value for DIWSTRT is
+      $002 ... The largest recognised value for DIWSTOP is $1C7".
+    Core/Infrastructure/Constants.h:110-123 (read): "the HBLANK area does *not* start at DMA cycle 0. According to 'Amiga
+      Intern', DMA cycle $0F is the first and $35 the last cycles inside the HBLANK area. However, these values seem to be
+      wrong. According to the Agnus schematics, the first HBLANK cycle is $12 and the last cycle is $23." (HBLANK_MIN 0x12,
+      HBLANK_MAX 0x23.)  [Note: "Amiga Intern"'s figures are the AHRM's node004C figures.]
+5.2 WinUAE ab7baa3aa4ef4e05c73c787dcc9a116cd62738f7 (2026-12-03):
+    custom.cpp:305-328 (read): "Horizontal hardwired defaults" - Agnus "0x12 18 SHS ([HSSTRT] horizontal sync start)", "0x23
+      35 RHS ([HSSTOP] horizontal sync end)", "0xe2 226 HC226 (LOL=0, [HTOTAL] PAL line, NTSC short line)"; Denise "(in lores
+      pixels) 0x0f 15 HBLANK start (OCS) = 7.5 CCK", "0x5d 93 HBLANK end (OCS/ECS/AGA) = 46.5 CCK".
+    drawing.cpp:4085-4089 (read): "OCS Denise hcounter only resets if STRHOR or STRVBL. STREQU does not reset it. 9-bit
+      counter is free-running." with the reset value 1 * 2. The window set/clear by equality and the +2 per colour clock are
+      right_edge.txt's citations (drawing.cpp:5398-5399, 7196-7202, 5253-5295), not re-read line by line here.
+5.3 Amiberry: built on WinUAE's core (its README; right_edge.txt 3). His screenshots' edges, lores ~92 .. ~466-470, equal
+    WinUAE's OCS Denise blanking 93 .. 469 and State of the Art's data end 465 (findings.txt 2; right_edge.txt 3). B-iii: this
+    match shows that Amiberry draws WinUAE's model; it is NOT a second witness about the hardware.
+5.4 Reliability, in writing: WinUAE and vAmiga share community measurements and agree on the comparator: ONE witness. They
+    DISAGREE on where blanking is (93 vs vAmiga's cck $24 = lores 72 for the left edge), and both disagree with the AHRM's
+    108 (3.1). [2026-12-04, B1: WinUAE's 93..469 is node004C's own band read in its own frame, to the half clock; it
+    disagrees only with the frame-mixed 108. vAmiga's 72 remains a dissent. Section 11.2 (e).] Hypothesis grade decides nothing the primary sources state; it may support only a convention with a hardware
+    trigger where they are silent - here: the window comparator past the wrap (UNSETTLED on the AHRM, 6.1 U1).
+5.5 Precedents for adopting such a hypothesis by his decision: ADR-0026 A2 (R0556; am_chipset.c:4402-4405: "Base: Francesco's
+    '1.si' on one original-hardware photograph (ECS Agnus, the EHB case), the WinUAE/vAmiga hypothesis and Spooky Town's
+    intent"); ADR-0026 A3 (R0565, his Q4 "a: la formula, 44 (Recommended)": a ratified rule reopened with WinUAE/vAmiga as the
+    cross-check and node0085's sentence recorded as dissent with a hardware trigger); ADR-0027 A1 (the admission itself).
+
+
+======================================================================
+6. THE CODE (re-read at 4c841948)
+======================================================================
+  src/machine/am_denise.c:1491-1494   den_window's header: "A window may legally extend to lores position 511 ... the window
+                                       simply stays open to the line's end" (the convention of 4.3).
+  src/machine/am_denise.c:1498-1505   hstart = DIWSTRT & $FF; hstop = (DIWSTOP & $FF) + 256.
+  src/machine/am_denise.c:1599-1605   at hpos 0 the finished row is handed over and den_units restarts: a published row is
+                                       one Agnus line, periods 0..907 on PAL.
+  src/machine/am_denise.c:1647-1649   p = 2 x hpos + (q >= 2); in_window = vertical_open && p >= hstart && p < hstop. An
+                                       interval per colour clock; no state carried over the wrap.
+  src/machine/am_denise.c:1687, 1704   sprites (den_sprites) and collisions (den_collide) receive in_window: the window also
+                                       gates the playfield's part of collisions (ADR-0039 C-CX1).
+  src/machine/am_denise.c:1960-1972   den_quiet_run: the same interval as an overlap test (ADR-0054 D3).
+  src/machine/am_denise.c:2120        den_sr cleared only at reset: the shifter is not cleared at the wrap, so the last
+                                       word's remaining bits ARE shifted in periods 0..N of the next row and hidden as border.
+  reference/src/machine/am_chipset.c:9431-9443, 9551, 9589, 9892-9900, 10420  the Frozen Reference: the same header, the same
+                                       compare, the same quiet-run overlap, and the profile class (am_ep_den_class_hv).
+  include/aminds/am_chipset.h:1407-1410, 1434   a PAL line publishes 908 periods; the slot bound AM_CHIPSET_DEN_LINE_PERIODS
+                                       912; AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD 258.
+  src/machine/am_chipset.c:4230-4237  the 8.5-colour-clock fetch-to-display anchor (node0072), a labelled inference.
+  src/hal/rpi4/am_fb_rpi4.h:61-85     the rectangle: AM_FB_RPI4_PRES_BORDER_LORES 8u (:79, node006F), first period 242,
+                                       672 columns, REQ_HEIGHT = 256 x 2 (:85).
+  src/hal/rpi4/am_fb_rpi4.h:86-102    the flip core: NREQ 6, NMAX 5, NMIN 5; the wide request 6 x 512 = 3,072 rows.
+  src/hal/rpi4/am_fb_rpi4.h:104-174   the F12 panel's constants and static asserts (:165 centring, :174 literal pins): P_TOP == (REQ_HEIGHT - H) / 2, P_TOP even,
+                                       the literal pins (W 640, H 272, TOP 120, ...; "his numbers", ADR-0086 A5).
+  src/hal/rpi4/am_fb_rpi4.c:907-913   the board hash first, before every return (H and W images): no hash depends on the
+                                       presented rectangle.
+  src/hal/rpi4/am_fb_rpi4.c:944-950   lines outside 44..299 are dropped.
+  src/hal/rpi4/am_fb_rpi4.c:963-972   n = units - first, capped at the rectangle and the granted width; the rest black (C-PC1).
+                                       The sink reads only the row it is drawing.
+  src/hal/rpi4/main.c:512, 599        the two replicas (efficient_on_line, lut_on_line) use the same helpers.
+  src/hal/rpi4/main.c:5141-5161       the copy range declared to the presentation log, clipped to the slot (first 242, 670
+                                       periods), with static asserts on the 2-period overrun and the 6 black columns.
+  src/machine/am_bus.c:1964-1978      am_bus_present_window: ONE contiguous range per row, refused if first + count > 912.
+  src/hal/rpi4/config.txt             hdmi_group=1, hdmi_mode=31 (1080p50), scaling_kernel=8; no overscan lines.
+
+
+======================================================================
+7. THE FRAMEBUFFER GRANT (settled by deduction where it can be; UNSETTLED where not)
+======================================================================
+Facts [log; ADR-0084 A-1/A-2 read]:
+  - 640 wide, 3,072 rows requested: granted virt_h = 2,560; step 0 echoed y = 2,560 as 2,048 and honoured 0..2,048 (ADR-0084
+    A-1, A-2: "N_max = 5").
+  - 672 wide, 3,072 rows requested: granted virt_h = 2,560, nbuf = 5, on every board log read: logs/r0577_s3_f.log,
+    r0572_c1_f_spooky.log ("[R0546] flip core: grant ok (virt_h=2560)", "started (nbuf=5 ...)"); R0550's visit the same.
+Deduction [computed]:
+  - A byte cap is EXCLUDED: at 640 wide the request (7,864,320 B) was cut to 2,560 rows = 6,553,600 B, so a byte cap would
+    sit at or below about 6.55 MB; at 672 wide 2,560 rows = 6,881,280 B were granted, above it. A byte cap would have given
+    floor(6,553,600 / 2,688) = 2,438 rows at 672. It gave 2,560. (This settles R0550 4.4's open "rows or bytes" and A3.6's
+    two cases, in favour of rows.)
+  - The highest offset honoured is virt_h - height (2,560 - 512 = 2,048): an offset's buffer must lie wholly inside the grant.
+UNSETTLED (U3): whether the row cap is a fixed 2,560 or five times the physical height (both give 2,560 at 512 rows; no boot
+  has requested another height). For a presented height H rows: fixed cap -> floor(2,560 / H) buffers: 566 rows (lines
+  29..311) -> 4; 544 rows (36..307) -> 4; anything above 512 -> 4. Five-times-height cap -> 5 at any height. Only a boot that
+  requests a taller buffer can tell (a probe image, his sitting).
+Consequence under the fixed cap: ADR-0058 A3.D5's ladder treats "below five" as a refusal of the wide request and re-requests
+  640 x 512: a vertical extension would then present LESS than today (the standard window only), with the boot line saying
+  so. Any vertical option therefore needs either that probe first or an ADR-0084 decision on four buffers.
+Width: the grant has been read only at 640 and 672. A wider request (724 or 752 columns) is expected, under a row cap, to be
+  granted at 2,560 rows; that is an expectation, not a measurement (R-PA-FW's trigger fires).
+
+
+======================================================================
+8. COST FIGURES ALREADY ON RECORD (none measured at this Gate)
+======================================================================
+  - Rule L (his "R0558: L1 c0, L2 5, A3 a"): every 5 s window lead_min_us >= -5,000. Worst on recent Spooky Town captures
+    [log, computed with grep]: r0572_c1_f_spooky.log -2,375 us (75 windows); r0575_c2_f_spooky.log -1,898 us (78 windows);
+    R0559's acceptance -2,546 us (state file). Margin about 2.5-3.1 ms.
+  - A3.D4's table: the draw (core 0) 344,064 stores a field at 672 columns; the log's copy (bus-process side, core 0)
+    670 periods x 2 B x 256 rows = 343,040 B a field.
+  - ADR-0058 A4 D3-A4: 1080 / 512 = 2.109375; 672 columns -> about 1,418 panel pixels of 1,920.
+
+
+======================================================================
+9. CORRECTIONS TO THE EARLIER RECORDS (found while re-verifying)
+======================================================================
+  - findings.txt 3 and 4 ("The manual does not give WHERE (which hpos) those 368 lie"; "on a real Denise the horizontal counter
+    wraps at the line end, so a window with HSTOP 465 is truncated by the line"): superseded by node004C (right_edge.txt
+    already corrected it). Confirmed.
+  - right_edge.txt 1.1 ("THE AHRM NAMES NO DENISE COUNTER"): refined. The AHRM names a horizontal "beam counter" with an
+    equality comparator in the sprite circuit (node00C8, node0040, Figure 4-13; the chip not named). It still gives no range,
+    no restart and nothing for the window. The conclusion (the window past the wrap is UNSETTLED on the AHRM) stands.
+  - right_edge.txt 3 cites vAmiga Constants.h:108-123; the quoted text is at :110-123 at the pinned commit (two-line offset,
+    content identical).
+  - findings.txt 5 (a) and 5 "Costs": "566 rows x 5 = 2,830 rows may be refused": the grant is a ROW cap (section 7), so the
+    question is not "refused" but "five or four buffers", and under a fixed cap the answer is four. Corrected.
+  - ADR-0058 D6.5 / A3.D7 ("where horizontal blanking falls in beam coordinates" is unsourced): wrong on the fact since
+    node004C; owed an amendment (2.6).
+  - R0550 A3.6 ("if the cap is on bytes ... five buffers do not fit"): the byte case is excluded (section 7).
+  - New: node0063's "256 are normally visible" was not cited by any earlier record on the vertical question.
+
+
+======================================================================
+10. SETTLED AND UNSETTLED
+======================================================================
+SETTLED (sourced, cross-checked):
+  S1  The picture line does not end at Agnus's counter wrap: horizontal blanking is about 15 cck after it (3.1).
+  S2  HSTOP values up to 511 are legal (3.2).
+  S3  368 lores is blanking's limit, not the line end's (3.1 (iii)).
+  S4  PAL: 256 lines normally visible; 283 the most displayable, lines 29..311 (3.4).
+  S5  His TV crops nothing; the cut he sees is Aminds' rectangle plus the machine's right edge (findings.txt 6, his photos).
+  S6  The framebuffer cap is on rows, not bytes (7).
+  S7  Only State of the Art, of the three acceptance titles, opens a window past lore 454 (1).
+UNSETTLED:
+  U1  What Denise's window does past the wrap (flip-flop by equality, or closed at the wrap). AHRM silent; emulators agree
+      (one witness, hypothesis grade). Settled only by a real A500 or adopted by his decision (dependency record 6).
+  U2  The exact blanking edges in Aminds' period coordinates (node004C is loose; Denise's output delay unstated): lores
+      ~108 and ~483 in the AHRM's figures; 93/469 in WinUAE's; 72/... in vAmiga's.
+      [2026-12-04, B1: "~108 and ~483 in the AHRM's figures" is a frame-mixed reading; the AHRM's figures, read in their own
+      frame, give 93..469 relative to the picture, to about one colour clock (section 11.2). U2 is restated in 11.4.]
+  U3  Fixed 2,560-row cap or five times the height (7).
+  U4  Which of the post-wrap periods carry the window on the window's LAST line (Agnus's next line is vertically closed),
+      and the mapping of Denise's counter (2..455 in the emulators) onto Aminds' p = 2 x hpos (HSTOP $C7 = 455, which State
+      of the Art writes in fields 1,794-2,330, either closes the window one colour clock after the wrap or never) [emu, R0550].
+  U5  Whether collisions (CLXDAT) are registered in the post-wrap periods (ADR-0039 C-CX1 is a convention over a silence).
+  U6  What a PAL A500 on a 1084S (or any tube) showed: R-PA-TUBE, unchanged.
+  U7  Whether the firmware grants a wider buffer (724 or 752 columns) with five buffers (R-PA-FW, re-fired).
+
+FAMILY B CHECKLIST: B-i: 3.1 (four cross-checks), 3.2 (the code), 3.4 (RKRM), 3.3 (abstains, said so). B-ii: 3.1 (the AHRM
+over the emulators on the position, with why). B-iii: 3.3, 3.6, 5.3 (agreements counted as abstentions or coincidences, not
+votes). B-iv: the emulators' blanking edges and VBSTOP 25/26 stay recorded as dissent; R0461's "not sourced" is reopened
+explicitly with node004C as the new evidence (2.6).
+
+
+======================================================================
+11. ADDENDUM 2026-12-04, AFTER GATE 2 ROUND 1 (FINDING B1): THE LEFT EDGE, ADJUDICATED
+======================================================================
+Written by the Gate 2 revision session (Opus 5.5), not by the reviewer; adjudicated independently from the AHRM read in
+place (/home/francesco/ahrm_adcd21/txt: node004C.txt:17-29, node0072.txt:26-46, node006F, node0085) and from the code
+(src/machine/am_denise.c:1599-1605, :1634-1649; src/machine/am_chipset.c:4220-4237; include/aminds/am_chipset.h's
+AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD 258). Sections 3.1, 3.6, 5.4 and 10 are kept as written, with dated pointers here.
+
+11.1 THE TWO FRAMES
+  (F-C) The Copper's frame: node004C's "horizontal beam position", Agnus's colour-clock counter $0..$E2. Both numbers of the
+        sentence are in it: "Horizontal blanking falls in the range of $0F to $35. The standard screen (320 pixels wide) has
+        an unused horizontal portion of $04 to $47 (during which only the background color is displayed)."
+  (F-M) The model's frame: Denise compares the window at lores p = 2 x hpos (am_denise.c:1647), and the first fetched word
+        of DDFSTRT $38 is displayed 8.5 colour clocks later (am_chipset.c:4230-4237, F-DN7, "a LABELLED INFERENCE"). So in
+        F-M the standard screen's first pixel, DIW lores 129, is at Agnus clock 64.5 (period 258).
+  A published row's period u is Agnus clock u/4 AND picture lores u/2: in the row, the picture's own coordinates (DIW lores)
+  and the periods coincide (period = 2 x lores). The presented rectangle is cut in that coordinate, i.e. relative to the
+  PICTURE.
+
+11.2 THE ARITHMETIC [computed from node004C alone, then from the code]
+  (a) node004C's standard screen begins at $48 = 72 (the first position outside "$04 to $47"). Internal check: 72 + 160
+      colour clocks (320 lores) = 232; on the 227.5-clock display line the sentence's next paragraph gives, 232 - 227.5 =
+      4.5, i.e. the screen ends at $04 and "unused from $04" follows; on PAL's 227 (node004C:27, "In PAL, they are all 227
+      long"), 232 - 227 = 5, one clock from the sentence's $04. The sentence is consistent with itself to ONE colour clock.
+      It is not "loose" by 7.5 (research 3.1's "Reading caution" said it was; it was not checked).
+  (b) Relative positions, frame-free (two numbers in one frame; their difference does not depend on how the frame maps):
+        first unblanked clock $36 = 54:      72 - 54  = 18 clocks = 36 lores BEFORE the standard screen's first pixel;
+        first blanked clock after the wrap:  227 + $0F = 242;  242 - 72 = 170 clocks = 340 lores AFTER it.
+  (c) In the picture's coordinates (DIW 129 = node006F's $81 = period 258 in the model's row):
+        unblanked band = lores 129 - 36 = 93 .. 129 + 340 = 469 (exclusive) = periods 186 .. 937 (938 exclusive)
+        = 752 periods = 376 lores. The right edge lies 938 - 908 = 30 periods (15 lores) into the next row.
+      Precision: one colour clock (the 227 / 227.5 reading moves the right edge to 470); the left edge is fixed by $36
+      and $48, both stated.
+  (d) Where 108 came from: $36 x 2 = 108, i.e. "DIW lores = 2 x Copper position", which is F-M. F-M puts DIW 129 at clock
+      64.5; node004C puts it at 72. 72 - 64.5 = 7.5 clocks = 15 lores = 108 - 93 exactly. The Gate 0 figure took the
+      blanking number from F-C and the picture's position from F-M.
+  (e) F-DN7 does not decide between the frames: node0072's "$81/2 - 8.5 = $38" relates two REGISTER VALUES (DIWSTRT in
+      Denise's lores frame, DDFSTRT in Agnus's clock frame). It holds equally for "Denise's lores = 2 x Agnus clock, the
+      fetched word shown 8.5 clocks after its fetch" (F-M) and for "Denise's lores = 2 x Agnus clock - 15, shown 16 clocks
+      after" (F-C; it is also WinUAE's Denise counter, 5.2: HBLANK 15..93 lores = Agnus $0F..$36 x 2 - 15 [emu]). The
+      presentation does not need to decide it: the rectangle is cut relative to the picture, and node004C states blanking
+      relative to the picture (to the standard screen).
+  VERDICT. The review is right. Blanking's end, read in node004C's own frame, is lores 93 (period 186) relative to the
+  picture; blanking's start is lores 469 (period 938). SOURCED on one primary sentence, to about one colour clock; the
+  cross-checks of 3.1 (i)-(iv) are about the ORDER and the WIDTH and hold unchanged (376 lores; the line continues past the
+  wrap). I put it one step more firmly than the review's "UNSETTLED between ~93 and ~108": 108 has no source once the
+  frame is checked; it rests on an assumption (DIW = 2 x Copper position) that the same sentence's second number
+  contradicts by 7.5 clocks. A reading in which the sentence's two numbers are in DIFFERENT frames is not supported by its
+  text (both are "horizontal beam position"). What stays UNSETTLED: whether real hardware matches the manual's sentence
+  (R-PA-TUBE; the YouTube ~107.6 is not established as a real Amiga and weighs nothing); the one clock of (c).
+  Hypothesis grade (B-iii, not a vote): WinUAE's 93..469 is node004C's own band to the half clock; 3.1 B-ii and 5.4
+  recorded it as dissent from the AHRM: it dissents only from the frame-mixed reading. vAmiga ($12..$23, its own Agnus
+  schematic reading) remains dissent. Amiberry's edges in his screenshots, ~92..~466-470 (findings.txt 2), are WinUAE's.
+
+11.3 A SIDE OBSERVATION, NOT THIS RELEASE'S (recorded for R0580's Gate 0, not decided, not investigated):
+  In the model a Copper colour write at Agnus clock h is read by Denise per period (am_denise.c:1660-1666), so it shows from
+  about period 4h, picture lores ~2h. In node004C's frame the Copper position h corresponds to picture lores 2h - 15. If the
+  manual's frame is the hardware's, Aminds shows a Copper colour change about 15 lores further right, relative to the
+  bitplane picture, than the hardware (less a Copper write latency the manual does not give). The Oracle cannot see it (the
+  Reference shares the convention). UNSETTLED. It does not change the presentation rule (the rectangle follows the picture);
+  it bears on C-PA2's "one row out of step" (which Copper clocks land in the tail) and on R0580's window past the wrap, whose
+  Gate 0 reads Denise's counter in exactly this area.
+
+11.4 WHAT CHANGES IN THE RECORDS
+  - U2 restated: the blanking edges relative to the picture are lores 93 and 469 on node004C read in its own frame
+    (SOURCED, one clock); 108/483 withdrawn (frame-mixed); WinUAE agrees (hypothesis); vAmiga 72 dissents.
+  - 3.6: the "362 coincidence" rested on 108; the RKRM's 362 remains a quote and no longer coincides with an AHRM edge.
+  - The premise put to Francesco in D1 (domanda.md, risposte.md: kept verbatim as history) was wrong in four places:
+      "A sinistra nessuna scelta arriva fin dove arriva Amiberry" - false: the manual's band starts at 93, Amiberry's ~92;
+      "il manuale mette lo spegnimento del segnale un po' piu' a destra (Capricorn One resta tagliato di 11 punti)" -
+        false: the orange panel (97) and the logo (105) lie inside the manual's band;
+      option b, "376 punti ... tutta la zona che secondo i numeri del manuale non e' spenta" as 108..484 - the width 376 is
+        right, the place is not: the zone is 93..469;
+      option b's "spostato di 7 punti a sinistra" - in the manual's band the standard window is 8 lores RIGHT of centre
+        (left border 36, right border 20; centre of 93..469 = 281, of 129..449 = 289).
+    His D2 a and D3 a are not affected (vertical; the machine's window past the wrap).
+  - dependency_and_options.txt 2.6, 2.8 and 4 (F1, F2) carry the frame-mixed figures; a dated pointer is added there.
+
+11.5 THE WIDTH OPTIONS, CORRECTED (lines 44..299 in all, his D2 a; periods in the model's row; scale 1080/512 = 2.109375)
+  Written columns stop at the manual's first blanked period (938): a column past it is BLACK because the hardware blanks
+  there (node004C), not because the machine published nothing.
+
+  | option | lores | periods | cols | head (row v) | tail (row v+1) | black past 937 | std window on the TV | TV px of 1,920 |
+  |---|---|---|---|---|---|---|---|---|
+  | W-a band + centred | 93..485 | 186..969 | 784 | 722 (186..907) | 30 (0..29) | 32 | centred | 1,654 (1,586 of picture) |
+  | W-b band exactly   | 93..469 | 186..937 | 752 | 722 | 30 | 0 | 8 lores (~34 px) right of centre | 1,586 |
+  | W-c 362 (his D1 a) | 108..470 | 216..939 | 724 | 692 | 30 | 2 | centred | 1,527 |
+  | W-d today          | 121..457 | 242..913 | 672 | 666 | 6 (A3: black) | 0 | centred | 1,418 |
+
+  Per title [computed from R0550's registers, section 1]:
+  | option | State of the Art, left | Capricorn One, orange panel (97) / logo (105) | Workbench 1.3 blue border left / right |
+  |---|---|---|---|
+  | W-a | frame (113) whole, 20 lores of border | both whole, 4 lores of border | 36 / 20 (then 16 black, merged into the TV's pillar) |
+  | W-b | as W-a | both whole | 36 / 20 |
+  | W-c | frame whole, 5 lores of border | panel cut by 11, logo by 3 (inside the manual's band: cut by choice) | 21 / 20 (+1 black) |
+  | W-d | frame cut by 8 (113..120) | panel cut by 24, logo by 16 | 8 / 5 (+3 black) |
+  State of the Art's right stroke (lores 454..465) is R0580's on every option; W-d shows 3 of its 11 lores.
+
+  Memory (five buffers; six asked) and core-0 cost a field [computed from rates measured on the board: the draw 3.11-3.43
+  cycles a stored pixel (R0564 adr_0086_draft_rev2.txt:131), the clean 2,083 cycles a line over 312 lines for 1,376,256 B
+  (R0562), i.e. 0.472 cycles a byte; the copy 0.10-0.26 cycles a byte (inferred, no rate on record); 30,092,400 cycles a
+  field (B = 96,450 a line, R0562); the tail written once (T4, spec rev. 2), black-past-937 columns never written]:
+  | option | buffer B | five buffers | added stores | added cycles (draw + clean + copy) | % of a field | us at 1.5 GHz |
+  |---|---|---|---|---|---|---|
+  | W-a | 1,605,632 | 8,028,160 | +40,960 | 127,386-140,493 + 108,316 + 12,000-31,500 | 0.82-0.93 | 165-187 |
+  | W-b | 1,540,096 | 7,700,480 | +40,960 | 127,386-140,493 + 77,368 + 12,000-31,500  | 0.72-0.83 | 145-166 |
+  | W-c | 1,482,752 | 7,413,760 | +25,600 | 79,616-87,808 + 50,290 + 12,000-31,500    | 0.47-0.56 | 95-113 |
+  | W-d | 1,376,256 | 6,881,280 (granted today) | 0 | 0 | 0 | 0 |
+  The grant has been read only at 640 and 672 (2,560 rows, five buffers, up to 6.88 MB): W-a, W-b and W-c are all above
+  what has been read (U7). Rows of W-a and W-b are whole cache lines (3,136 and 3,008 B = 49 and 47 x 64); W-c's 2,896 B
+  are not.
+  Which option is presented as recommended, and why, is the question D1' (docs/gate2/domanda_d1bis.txt); nothing here
+  decides it.

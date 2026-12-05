@@ -1,0 +1,167 @@
+R0579 "Visible Area" - GATE 2 ROUND 1: REVISION 2 RECORD (every finding answered by ID)
+======================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the Gate 2 revision session. No fallback observed. .claude/settings.json carries no model pin. Date 2026-12-04.
+Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, head 1992a402 at the start. Nothing under /home/francesco/projects/Aminds or another worktree
+written (R0580's worktree not touched). No code, no test script, no .py.txt record, no ROM/ADF byte, no screenshot or photograph. The full verify was not run and the timing
+lock was not taken. The board was not touched; no sitting simulated. Board captures were READ in place (/home/francesco/projects/Aminds/logs).
+
+Files written or revised:
+  docs/gate0/research.txt                 dated pointers in 3.1, 3.6, 5.4, 10 U2 (nothing rewritten) and a new section 11 (the B1 adjudication, the corrected width options)
+  docs/gate0/dependency_and_options.txt   one dated pointer at section 4
+  docs/gate2/domanda_d1bis.txt            NEW: D1' (the width again) and P (the RP2040 image), Italian, short and long forms; to be question-checked before him
+  specs/visible_area.txt                  revision 2 (whole file; revision 1 is in git at 1992a402)
+  docs/gate1/adr_0058_a5.txt              revision 2 (whole file)
+  docs/gate1/sitting_plan.txt             revision 2 (whole file)
+  docs/gate1/open_questions.txt           revision 2 (Q1 withdrawn; the questions are D1' and P; the ratification list of eight points)
+  R0579_Visible_Area.md                   status, Gate table, "What it is" and V-2 (dated notes)
+  this record
+
+
+======================================================================
+B1 (BLOCKING) - the left edge. FIXED (records corrected; D1 put again as D1'). The review is right; adjudicated independently.
+======================================================================
+How the repo reads the AHRM: the local corpus /home/francesco/ahrm_adcd21/txt, read in place (node004C.txt:17-29 and node0072.txt:26-46 re-read for this record).
+The arithmetic (research.txt 11.2):
+  - node004C gives, in one sentence and one frame (Agnus's colour clocks, the Copper's "horizontal beam position"), blanking $0F..$35 and the standard screen's unused part
+    $04..$47, i.e. the standard screen from $48 = 72. Internal check: 72 + 160 = 232; 232 - 227.5 = 4.5 (the sentence's display line) or 232 - 227 = 5 (PAL): the screen
+    ends at $04/$05 of the next line, as the sentence says, to one clock. Not "loose by a few clocks".
+  - As a difference (frame-free): blanking ends ($36 = 54) 72 - 54 = 18 clocks = 36 lores before the standard screen's first pixel; blanking begins after the wrap at
+    227 + 15 = 242, 242 - 72 = 170 clocks = 340 lores after it.
+  - The standard screen is DIW lores 129 (node006F $81) = period 258 of the model's row (period = 2 x lores). So the unblanked band relative to the picture is
+    lores 93..469 = periods 186..937 (376 lores); its right edge 30 periods into the next row.
+  - 108 came from $36 x 2: "picture lores = 2 x Copper position", the model's frame (p = 2 x hpos, am_denise.c:1647; DIW 129 at clock 64.5 via F-DN7's 8.5, am_chipset.c:
+    4230-4237, a labelled inference). node004C puts DIW 129 at clock 72: 72 - 64.5 = 7.5 clocks = 15 lores = 108 - 93.
+  - F-DN7 (node0072, "$81/2 - 8.5 = $38") relates two register values and holds in either frame ("Denise lores = 2 x clock, shown 8.5 clocks after fetch" or "= 2 x clock - 15,
+    shown 16 after"; the second is WinUAE's counter). It does not decide the frame; the presentation does not need it decided, because the rectangle is cut relative to the
+    picture and node004C states blanking relative to the picture.
+  Verdict: lores 93 (left, period 186) and 469 (right, period 938), SOURCED on node004C read in its own frame, to one colour clock. I put it more firmly than the review's
+  "UNSETTLED between ~93 and ~108": 108 has no source once the frame is checked. What stays UNSETTLED: whether hardware matches the sentence (R-PA-TUBE), and the one clock.
+  Side observation for R0580 (research.txt 11.3, not decided): the model's Copper-to-picture phase may differ from node004C's frame by the same 15 lores.
+Where fixed (old -> new):
+  - research.txt 3.1 / 3.6 / 5.4 / 10 U2: dated pointers ("frame-mixed; see 11"), text kept; section 11 added (adjudication; the four wrong premises of D1 named; the
+    corrected options W-a..W-d with per-title effects, memory and cost).
+  - dependency_and_options.txt 4: dated pointer (F1/F2's 108, "7 lores left of centre").
+  - A5.1: "In colour clocks $0F..$35 is AFTER the counter's wrap ... the first unblanked clock is $36" + "[UNSETTLED] ... loose: the same sentence's $04 to $47 does not equal
+    the standard window's own clocks" -> the sentence read in its own frame, the band 93..469 relative to the picture, F-DN7's non-decision stated; WinUAE moved from "dissent"
+    to "agrees (hypothesis, not a vote)"; vAmiga stays dissent; the RKRM 362 no longer a coincidence with an AHRM edge.
+  - A5.D1: "periods 216..939 ... Its left edge is colour clock $36 ... lores 108" -> the D1' row (W-a 186..969, W-b 186..937, W-c 216..939; W-d none) against the band.
+  - A5.3 "SOURCED: the left edge's colour clock ($36 ...)" -> "SOURCED: the unblanked band relative to the picture, lores 93..469".
+  - A5.D7's replacement sentence "the first unblanked clock is $36, which is the presented rectangle's left edge, lores 108" -> "the unblanked picture line runs from 36 lores
+    before the standard window to 20 lores after it: lores 93..469 relative to the picture"; the old sentence named as NOT carried into ratified text.
+  - A5.6 U-EDGE / R-PA-TUBE: "lores 108..470 = what the AHRM says the chips output between blanking's end and the standard window's mirror; dissent 93 / 72" -> "the D1' row
+    against the band 93..469 (one clock); WinUAE agrees; vAmiga dissents".
+  - Spec 0 / VA-1.1: AM_FB_RPI4_PRES_BLANK_END_CCK 0x36 and PRES_FIRST = 4 x 0x36 = 216 "SOURCED" -> HB_SCREEN_CCK 0x48, HB_END_CCK 0x36, HB_START_CCK 0x0F, BLANK_END_PERIOD
+    = 258 - 4 x (72 - 54) = 186, BLANK_START_PERIOD = 258 + 4 x (242 - 72) = 938 (SOURCED), and PRES_FIRST/PRES_PERIODS from the D1' row (DECIDED).
+  - Spec VA-1.2's assert "tail periods (32) <= 4 * 0x0F (60)" (two blanked periods in the sentence's frame) -> write_end = min(first + cols, 938); asserts BLANK_END == 186,
+    BLANK_START == 938, PRES_FIRST >= BLANK_END; the pad (columns past 937) never written.
+  - Spec VA-6.2's "left edge at the end of horizontal blanking, AHRM node004C" -> <EDGE> by the D1' row (W-c's text no longer claims the manual's edge).
+  - Spec 7.4 (c) and the sitting plan's item 3 "il manuale spegne il raggio li'" -> by the D1' row; W-c: "tagliato per nostra scelta: il manuale li' non spegne il segnale".
+  - B1 item 3 (a non-centred rectangle needs two margins): the helpers are re-derived by TABLE (pres_cols keyed by the left margin, not 640 + 2 x margin; spec VA-1.4); the
+    panel's px0 rule stated per row (VA-7.2: the existing centring formula kept; on W-b the panel is centred on the TV, 16 columns left of the standard window, told in D1'
+    option b); the costs, tests and reading rule parametrised by the row. The composition mechanism is unchanged in kind.
+  - D1 put again: docs/gate2/domanda_d1bis.txt (D1'), to pass a fresh question check first. His D2 a and D3 a stand.
+
+
+======================================================================
+M1 (MAJOR) - the rule-L cost. FIXED (restated from measured rates, in the right units; told to him; remedies by yield).
+======================================================================
+Re-estimated (spec section 2; A5.D4), from rates measured on this board: draw 3.11-3.43 cycles a stored pixel (R0564 adr_0086_draft_rev2.txt:131, verified); clean 2,083
+cycles a line (R0562_Core0_HAL.md:3, verified) = 649,896 cycles a field for 1,376,256 B = 0.472 cycles a byte; budget 96,450 cycles a line (R0562:13) = 30,092,400 a field;
+copy 0.10-0.26 cycles a byte (inferred, no rate on record, the review's range). With T4 (m-4) and the pad unwritten:
+  W-a 247,702-280,309 cycles a field = 0.82-0.93 % = 165-187 us at 1.5 GHz; W-b 216,754-249,361 = 0.72-0.83 % = 145-166 us; W-c 141,906-169,598 = 0.47-0.56 % = 95-113 us;
+  the MID rung with the tail 12,000-31,500 (the copy only). (Revision 1 with the eager black at 724: the review's 130-155 us, confirmed in kind.)
+The margin, honestly (captures read in place; rule L is read only before the first menu opening):
+  - the shipped USB image: t = 10 +584 and +528 us, 0 late (r0577_s3_f.log, r0577_s3_f2.log); t = 120 NEVER read with the menu closed (menu opened at fields 2,796 and 3,502).
+  - the RP2040 image: t = 10 +2 us, 0 late (r0575_c2_f_spooky.log).
+  - menu-closed t = 120 on older images: -1,585 us / 53 late (r0565_c3), -2,860 / 69 late (R0564 shipped, R0563 sitting_notes.md:17).
+  - A nuance to the review's evidence, not a disagreement with its conclusion: r0575_c2's t = 120 (-491, late 8) and r0577_s3_f's t = 120 (+3,878) were read AFTER the
+    menu had opened (field 2,348; field 2,796) and with menu probes in between: information, not rule L (R-DM-PROBE-L). r0572_c1's t = 120 likewise (menu at field 1,887).
+  - The precedent: R0563 (core 0 ~1.5 % slower a field) moved t = 10 from -2,258 to -39,498 us and t = 120 from -2,860 to -10,525. Scaled linearly [inferred; an upper bound
+    where the base is not already late]: t = 10 by 12-23 ms, t = 120 by 2.4-4.8 ms. At t = 120, from a base like R0564/R0565's, W-a and W-b would fail and W-c would be at the limit.
+  Stated: a rule-L failure on Spooky Town is a REAL POSSIBILITY on every widened row, larger the wider; the PC cannot decide it.
+If rule L fails: it returns to him (VA-9.4), with the window, lead, late count and check_cck_structure.sh's verdict (m-2). Remedies by yield: (1) the MID rung with the tail
+(recovers all but 8-21 us); (2) a narrower row (W-a/W-b -> W-c: 50-70 us); (3) R2 (5-16 us); (4) W-a -> W-b (21 us). T4 is already taken (34-37 us). R-CLEAN-CORE2 (parked;
+its own release) would recover more than the release adds.
+Where: spec VA-9.4 and section 2 ("tens of microseconds ... 2.5-3.1 ms" -> the table and the margin statement); A5.D4 (restated, old sentence withdrawn by name); A5.8
+point 7 (new); the Release Document V-2 (dated note); the D1' question (each option's "lavoro in piu'" and the paragraph on rule L); the sitting plan's item 4 of "cosa devi
+sapere". The sitting's rule-L row stays a hard row; an injected I-LEAD-120 added.
+
+
+======================================================================
+M2 (MAJOR) - the RP2040 image. FIXED (the intention "skip without asking" withdrawn; the question P drafted).
+======================================================================
+Old: VA-10.5 "the evidence for the sitting plan's proposal that the RP2040 image need not be booted"; open_questions Q1 a (not booted, Recommended) / b (one minute).
+New: the question P (docs/gate2/domanda_d1bis.txt): a (Recommended) not delivered in R0579, kernel8-r0575-shipped stays the Pico image, rebuilt and read once at R0580's
+sitting where the machine changes for both images; b delivered and booted with a Spooky Town leg >= 150 s, rule L a hard row. Why, in plain words: the Pico image has the
+thinnest timing margin on record (t = 10 +2 us against the USB image's +528..+584) and the release adds work on the core that draws. Costs stated for each. Where: spec
+VA-10.5 (rewritten), section 6's arm P (by P's answer), 7.5's I-P-* rows (P b only); sitting plan row 2 (P b only); A5.8 point 8; A5.6's R-PA-PICO-LAG (P a only);
+open_questions.txt (Q1 withdrawn with its reason). The one-minute option is gone: it would not read rule L.
+
+
+======================================================================
+M3 (MAJOR) - the grant's width and pitch unobservable. FIXED.
+======================================================================
+- The boot line: every form now ends its rectangle part with "; granted width=<fb->width>, pitch=<fb->pitch>" from the struct, never from a constant (spec VA-6.2; P15 of
+  check_visible_area.sh; MV35). The fall-back forms print it too.
+- The reader: row 4b "the WIDE form with granted width > C_W" -> REPORTED WIDE-PADDED: the unwritten columns and the picture's offset computed and printed; the two Workbench
+  keys read but not decisive; the reading continues; the final verdict carries the report, never a silent PASS (spec 7.1). Row 2 requires the granted width in the grammar.
+- The injected cases: I-WIDE-PADDED (granted width C_W + 12) and I-NOGRANT (the line without "granted width=") (spec 7.5).
+- The test case: T-INIT I13: C_W requested, C_W + 12 granted with five buffers and pitch 4 x (C_W + 12): WIDE margin, the line carries the granted width and pitch, the extra
+  columns never written; T-BOOT's product gains granted widths equal / wider / narrower (spec section 3).
+- The behaviour itself (spec VA-5.4): a wider grant presents the WIDE rectangle at column 0; the extra columns stay the clear's black; the boot line says so.
+
+
+======================================================================
+MINOR
+======================================================================
+m-1 FIXED. "4.4 points" -> 4.8 (16,384 / 344,064 = 4.76 %) recorded in A5.4's history of T1 (and moot: T4 removes those stores). Release Document V-2 "+36.7 % / +7.7 %" ->
+    the measured-rate figures with a dated note; the status and Gate table brought to date with a dated note. R2's "374,192 B (+9.1 %)" withdrawn (no derivation; 728
+    periods, no period count of the rectangle) -> (head + tail) x 2 x 257: 386,528 B (W-a, W-b), 371,108 B (W-c) (spec section 2, A5.D4). gate1_record.txt is history and is
+    not edited; this record supersedes its "4.4" figure.
+m-2 FIXED. Spec VA-10.3 states the limit: the objects are -ffat-lto-objects and the image's code is generated by the -O3 -flto link (src/hal/rpi4/CMakeLists.txt:76-77);
+    object identity is not image identity. The image-level property is check_cck_structure.sh (SC1/SC2), run on F (and P if delivered) before delivery; DIFFERS is cited in the
+    run sheet (ADR-0023 D-A3.8 item 4 (f)) so a rule-L failure can be attributed (VA-9.4). Spec 8.2's "expected to read as at R0577's freeze (reported, not decisive)" ->
+    "its verdict is reported and, if DIFFERS, cited; a property of the image, not an expectation".
+m-3 FIXED. VA-3.2 restricted to the cut mode; new VA-3.2b states the non-cut behaviour (one line per T2 seam keeps its previous tail in the shown buffer, in a frame already
+    torn there; under T4 the stale content is that buffer's earlier field, not black); T-FLIP gains the not-started case with a toggle between two window rows.
+m-4 FIXED by ADOPTION. T4 taken (spec VA-2.2, VA-2.5; A5.4): the tail is written only by the next row; the eager black is withdrawn; 16,384 stores a field saved. A5.4's rejection
+    of T2 restated on its real ground (Architectural Correctness: no cross-row state), not "determinism above all". T4 is also listed with its yield in VA-9.4 (already taken).
+    Tests follow: T-TAIL-ORDER and T-TAIL-ABSENT now assert the previous content (0xAA), MV7 is "an eager black added".
+m-5 FIXED. A5.7 gains ADR-0084 D6.4 (the vpos-300 arrival counted), ADR-0044 D5 ("the field's lines to rows": a write keyed on one line lands in another's rows), ADR-0086 D4.1
+    (a sixth range, the tail; and the unwritten black past period 937).
+m-6 FIXED. New register row R-PA-ROW-ORIGIN (A5.6) with the trigger "a release that changes where a published row begins, the periods a PAL row publishes, or what periods
+    0..tail-1 carry", owner Platform Output, its check named; and A5.D2 / A5.5 state that the meaning of a row's first periods as the previous CRT line's end is a contract
+    R0580 inherits.
+m-7 FIXED. VA-9.2's "for the three acceptance titles today that is the border colour only" withdrawn as unmeasured; Gate 3 measures on the host exports, per title, the rows
+    whose periods 0..tail-1 are not all the border colour and the rows with a visible seam, and the run sheet tells him the numbers (spec VA-9.2, 7.4 (b), 8.7).
+m-8 FIXED. T-WIDE gains a variant with a hand-built height of 520 (canary rows 512..519 inside the grant): MV32's killer.
+m-9 FIXED (stated, not changed). VA-5.2 and A5.D5 state that a non-flip image's refusal at the WIDE request is an init failure where 672 might have been granted; these images are
+    not sat here; R-PA-FW's text gains it as a trigger. Not given the MID rung: Smallest Correct Change, and A3 had the same posture at 672.
+m-10 FIXED. Spec 7.1 (after the table) and the sitting plan's "non prova": the leg covers t = 10, 110, 120, not t = 160, 325, 350; the cost moves a single-field spike by
+    0.1-0.2 ms; the omission is a choice, written down.
+
+
+======================================================================
+NOTES (no change required; disposition)
+======================================================================
+n-1 Agreed; kept (the composition is right on the beam's physics in either frame; told before he looks).
+n-2 Agreed; R-PA-VERT, R-PA-TUBE (restated again for B1) and C-PA1 as revision 1, plus the new rows of m-6 and M2.
+n-3 Agreed; the copy range and the hash tap unchanged.
+n-4 Superseded by T4: the single-buffered fallback no longer draws an eager black; the tail is drawn once, by the next row. Nothing to rule.
+n-5 Agreed; with M3 the narrow grant's width (and pitch) is printed and read, not inferred.
+n-6 Agreed; VA-7.3's assert now reads px0 + 640 <= head per D1' row (W-a 712 <= 722, W-b 696 <= 722, W-c 682 <= 692) and also keeps the panel off the pad.
+n-7 Agreed; the ladder's table, termination and first-cause rules unchanged.
+
+
+======================================================================
+OTHER CHANGES MADE WHILE REVISING (none re-decides a Gate 0 answer)
+======================================================================
+- The pad (columns at or past period 938) is never written: black from the boot clear (VA-2.3b, VA-5.5), because node004C's blanking has begun there. On W-c this blacks 2
+  periods (lores 469..470) that revision 1 would have presented: within the band's one-clock precision, and consistent with "nothing blanked is shown".
+- The tail is 30 periods on every WIDE row (it ends at the band's right edge), not 32.
+- The panel keeps its existing formula; its placement on W-b is told to him in D1'.
+- The ratification list grows from six points to eight (A5.8: 7 the cost and rule L, 8 the RP2040 image), as the review asked.
+
+NEXT: a fresh question check of docs/gate2/domanda_d1bis.txt (his rule of 2026-11-25); D1' and P put to him; the spec and A5 instantiated with his D1' row (a mechanical
+substitution: table 0.2 and the <D1'> marks); then Gate 2 round 2 (blind).

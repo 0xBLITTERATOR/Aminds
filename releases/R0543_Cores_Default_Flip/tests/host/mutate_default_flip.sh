@@ -121,7 +121,11 @@ def fresh():
               # [Amended by R0577 (ADR-0090 A6, ADR-0091 A2, ADR-0086 A6), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); a dated note of R0577 Gate 3, 2026-12-02: the twentieth layer's declared directory is copied too (the frozen view and CD1 take R0577's board CMakeLists and main.c patches off first; R0576's verify attempt 1 found the same for its own). Nothing else changes.]
               "releases/R0577_USB_Default_Switch/tests/host/declared",
               # [Amended by R0578 (ADR-0090 A7, ADR-0093 A3, ADR-0034 A3), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); a dated note of R0578 Gate 3, 2026-12-03: the twenty-first layer's declared directory is copied too (the frozen view and CD1 take R0578's board CMakeLists patch off first). Found by R0578 Gate 3's sweep (the unmutated copy failed CD1). Nothing else changes.]
-              "releases/R0578_USB_Two_Players/tests/host/declared"):
+              "releases/R0578_USB_Two_Players/tests/host/declared",
+              # [Amended by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0579 Gate 3, 2026-12-04: the twenty-second layer's declared directory is copied too
+              #  (the frozen view takes R0579's main.c, am_fb_rpi4.c and am_fb_rpi4.h patches off first; without it the unmutated copy fails check_smp_barrier.sh B11). Found by R0579 Gate 3's verify
+              #  (attempt 1, b74962b5: R0543's runner stopped on the unmutated copy). Nothing else changes.]
+              "releases/R0579_Visible_Area/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))

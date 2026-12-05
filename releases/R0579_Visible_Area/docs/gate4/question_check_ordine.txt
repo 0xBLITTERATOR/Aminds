@@ -1,0 +1,47 @@
+R0579 - Gate 4: controllo indipendente della bozza domanda_ordine.txt (checker fresco, tutto ricalcolato dalla fonte)
+=====================================================================================================================
+CONTEGGI (15 affermazioni): TRUE 12, FALSE 0, UNSUPPORTED 0, LOOSE 3.
+
+TRUE (ricalcolate)
+ 1. Ordine nel log (grep -a, sha256 43c06628...): Workbench: requested 290, eject 291, loaded 292, closed 295, REWOUND 296, insert 299, inserted 300 (riavvio PRIMA di inserted).
+    Capricorn One: requested 328, eject 329, loaded 330, closed 332, insert 333, inserted 334, REWOUND 336 (riavvio DOPO inserted). State of the Art: requested 418, loaded 420,
+    closed 422, REWOUND 430, insert 434, inserted 435 (PRIMA). Quindi solo Workbench e SotA, non Capricorn: VERO. "loaded" viene prima del riavvio in tutti e tre.
+ 2. 100 campi = 2,0 s: main.c stampa "(100 fields empty)"; ADR-0071 Q2 "N = 100 fields (2.0 s)".
+ 3. Lettori veri: INVALID | ORDER | chosen=3 (tutti e due). Copie di prova: PASS tutti e due; digits leg_last=175 pitch=3136 width=784; regola L "35 windows ... through t=175";
+    " flip: on n=5" compare 157 volte nel log (cinque buffer).
+ 4. Differenza prova/originale (diff eseguito): read_s1: loaded, inserted e REWOUND tutti presenti dopo la richiesta, con loaded prima di inserted e prima del riavvio; il riavvio
+    registrato e' max(inserted, reset). read_s1b: il riavvio cercato dopo "loaded" invece che dopo "inserted"; last_reset = max(reset, inserted). Come descritto.
+ 5. Specifica 7.1 riga 1: dice solo "each followed by MACHINE TIME REWOUND (reset)". VERO.
+ 6. Foglio, passi b-d: nessuna istruzione di aspettare. VERO.
+ 7. Foto: Workbench 1.3 avviato (icone), Capricorn One (pannello arancione con orso), State of the Art (la parola OF). I titoli sono partiti: VERO.
+ 8. Log di R0578 righe 239-247 e 303-311: il riavvio venne dopo "inserted". VERO.
+ 9. Nessun FATAL/WARNING (0 righe), throttled=0x00000000, nessun STOP del Kickstart. "nessun guasto": VERO. Risposte: tutte si tranne r1, t1, u2 (no): come servono.
+10. Ratio 87, 84, 86 sono righe di finestre con caricamento da scheda: elencate, non giudicate (D-16, la sua G3-1 a).
+
+LOOSE (da correggere)
+ A. "per progetto: cosi' l'Amiga vede il cambio". ADR-0071 Q2: 100 campi e' una CONVENZIONE (C-SW1), sopra il minimo di 26 campi/0,52 s sotto cui il Kickstart puo' non vedere
+    il cambio. Fix: "per progetto, ADR-0071: 2 secondi, sopra il minimo perche' il Kickstart se ne accorga".
+ B. "Il foglio non ti diceva di aspettare": vero, ma il foglio (paragrafo "ORDINE DEI DISCHI") dice che il lettore cerca "loaded", poi "inserted", e DOPO ciascuna il riavvio.
+    Dunque il foglio dichiarava la regola del lettore, solo non diceva a lui di aspettare. La bozza lo nomina solo come "il lettore voleva". Fix: dirlo chiaro. Inoltre il passo b dice
+    "(\"Inserting ...\" e il menu si chiude); POI Ctrl-Amiga-Amiga", che invita a premere subito.
+ C. "'inserted' nella stessa finestra, prima o dopo": le due copie di prova NON sono identiche sul riavvio troppo presto: read_s1 prende il primo riavvio dopo la RICHIESTA, read_s1b il
+    primo dopo il CARICAMENTO; un riavvio prima di "loaded" seguito da un altro dopo e' NON VALIDO per la prima, valido per la seconda. Sul log vero non cambia nulla, ma nell'opzione a
+    i due lettori vanno resi uguali (e il guasto "riavvio prima del caricamento" provato su tutti e due).
+
+CONTESTO MANCANTE (cosa deve sapere prima di scegliere)
+ - Un riavvio nei 2 secondi puo' avviare il dischetto sbagliato? No. Il vecchio dischetto esce all'istante della richiesta ("eject at field" viene PRIMA di "menu closed"); un riavvio
+   non muove nessun dischetto: ADR-0071 D7 "boots into an empty drive and finds the diskette when it arrives", e rifiuta di reinserire il vecchio al riavvio (riga 144). E' il
+   comportamento voluto. Il Kickstart 1.3 con DF1 (ARKANOID) presente e DF0 vuoto: non verificato sulla fonte; di fatto Workbench e SotA sono partiti dal titolo scelto (foto, log).
+ - Il Kickstart ha avviato dal drive vuoto: il log mostra i campi di dopo il riavvio (LED al campo 16) PRIMA di "insert"; poi il titolo e' partito. Quanto sia durato il vuoto non si legge.
+ - Ratio 84 a t=95 (Capricorn): la caricamento ha fermato 0,955 s (le altre: 0,70 e 0,79 s; ADR-0086 dice 0,71-0,82 s, quindi questa e' fuori dalla forbice scritta). Contro l'opzione b
+   della G3-1 (che non scelse: "accetta la riga solo se il rallentamento corrisponde alla fermata"): su 5 s, 0,955 s fermi darebbe al piu' ~81, osservato 84; Workbench 0,70 s -> ~86, osservato 87;
+   SotA 0,79 s -> ~84, osservato 86. In tutti e tre il rallentamento e' dentro la fermata: anche la regola piu' severa b avrebbe accettato. Va detto.
+ - Opzione b, "3 secondi": sicuro. Il vuoto dura 100 campi = 2,0 s dalla chiusura del menu (la fermata di caricamento viene prima della chiusura). Margine di 1 s; 4 secondi sarebbe piu' largo.
+ - Onesta' dell'opzione a: la regola del lettore si cambia DOPO aver visto il log. Non contraddice la specifica (che chiede solo il riavvio dopo ogni cambio), ma va detto.
+
+TESTO CORRETTO (verbatim, per AskUserQuestion)
+Header: "Ordine dischi"
+Domanda:
+"R0579: i due lettori dicono NON VALIDO (causa ORDINE), ma il log e' buono. Dopo la scelta nel menu il drive resta vuoto 2 secondi (100 campi, ADR-0071) e solo dopo il log scrive 'inserted'. Al Workbench e a State of the Art hai premuto Ctrl-Amiga-Amiga dentro quei 2 secondi, quindi il riavvio e' venuto prima di 'inserted'; a Capricorn One dopo. Il foglio diceva che il lettore vuole 'inserted' prima del riavvio, ma non ti diceva di aspettare. Non c'e' rischio di dischetto sbagliato: il vecchio esce subito e il riavvio non lo rimette (ADR-0071 D7). Le foto mostrano i tre titoli partiti. Se il lettore accetta 'inserted' prima o dopo il riavvio, tutti e due dicono PASSA: 784 colonne, 5 buffer, regola L in 35 finestre fino a t=175, nessun guasto, le tue risposte come servono. Il ratio 84 a t=95 e' il cambio di Capricorn (fermata 0,95 s) e rientra anche nella regola piu' severa."
+ a: "Correggi il lettore (Recommended)" - "Il lettore accetta 'inserted' prima o dopo il riavvio (resta obbligatorio 'loaded' prima), scritto come scostamento accanto a D-16; lo cambio dopo aver visto il log, e lo dico. Rendo uguali i due lettori, provo sul PC i guasti di ordine che restano e rileggo il log: se dice PASSA ti propongo il congelamento."
+ b: "Rifai la seduta" - "Un avvio uguale, circa venti minuti, con una riga in piu' nel foglio: dopo la chiusura del menu aspetta 3 secondi prima di Ctrl-Amiga-Amiga. I lettori restano come sono."

@@ -1,0 +1,947 @@
+R0579 "Visible Area" - GATE 2: REVISION 3 RECORD (his D1' and P answers substituted; every changed line old -> new)
+=====================================================================================================================
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5). Date 2026-12-04. Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, head ee5597db at the start.
+Nothing under /home/francesco/projects/Aminds or another worktree written. No code, no test script, no .py.txt record. The full verify was not run; the timing lock was not taken.
+The substitution was done mechanically by a script held in the session scratchpad (each old string asserted to occur exactly once, or, for the ADR's four placeholder tokens,
+replaced everywhere and the count stated); this record is generated from the same list.
+
+His answers (docs/gate2/risposte.md, verbatim):
+  D1' "a: zona del manuale, centrata (Recommended)" = W-a: 392 lores (93..485), 784 columns, centred on the standard window, the 16 lores past 469 (periods >= 938) black; 256 lines.
+  P   "a: non adesso (Recommended)": no new RP2040 image in R0579 (kernel8-r0575-shipped stays), rebuilt and booted with rule L at R0580's sitting; register row R-PA-PICO-LAG.
+
+Files changed: specs/visible_area.txt (revision 2 -> 3), docs/gate1/adr_0058_a5.txt (revision 2 -> 3), docs/gate1/sitting_plan.txt (revision 2 -> 3), docs/gate1/open_questions.txt
+(rewritten: the ratification list in its final form), R0579_Visible_Area.md (status, gate table, V-2, identity), this record. Not changed: research.txt, dependency_and_options.txt,
+revision2_record.txt, round1_review.txt, domanda_d1bis.*, question_check_d1bis.txt, risposte.md (history; they keep the alternatives).
+
+Resolution rules applied: every W-a / W-b / W-c / W-d alternative resolved to W-a (the derivation kept; the unchosen rows reduced to a "not chosen, his D1' a" note or, in the cost
+table, to one line kept because remedies (2) and (4) of VA-9.4 cite them); every Pico (P) branch resolved to P a. The ADR's tokens <F_W>, <C_W>, <C_W x 2.109375>, <F_W+C_W-1> are
+replaced by 186, 784, 1,654, 969 (the spec keeps the symbols C_W = 784 and F_W = 186, defined once in 0.2, because its test and boot-line grammar are written in them).
+
+======================================================================
+CHANGES, old -> new (file; line of the file at the moment of the edit, edits applied top to bottom; "[...]" are notes of this record)
+======================================================================
+--- specs/visible_area.txt : line 1
+OLD:
+R0579 "Visible Area" - SPECIFICATION, revision 2 (answering Gate 2 round 1): the presented area widened, the line's tail taken from the next row (ADR-0058 A5)
+NEW:
+R0579 "Visible Area" - SPECIFICATION, revision 3 (his D1' a and P a substituted): the presented area widened to W-a, the line's tail taken from the next row (ADR-0058 A5)
+
+--- specs/visible_area.txt : line 4
+OLD:
+Model in force: Opus 5.5 (claude-opus-5-5), the Gate 2 revision session (revision 1 was Gate 1's, on Sonnet 5.5). Date 2026-12-04. Branch r0579-gate0, head
+1992a402 at the start of this revision. No fallback observed.
+NEW:
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the revision-3 substitution session (revision 2 was Gate 2's, on Opus 5.5; revision 1 Gate 1's, on Sonnet 5.5). Date 2026-12-04.
+Branch r0579-gate0, head ee5597db at the start of this revision. No fallback observed.
+
+--- specs/visible_area.txt : line 6
+OLD:
+Status: DRAFT FOR GATE 2 ROUND 2. Gate 3 does not start before Francesco's renewed answer to D1' (docs/gate2/domanda_d1bis.txt), his answer to the question P
+(same file) and his ratification of ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt, revision 2), Manifest 6.3.
+NEW:
+Status: REVISION 3, HIS ANSWERS SUBSTITUTED (D1' a, P a: docs/gate2/risposte.md, section 0.3). For Gate 2 round 2. Gate 3 does not start before his ratification of
+ADR-0058 Amendment A5 (docs/gate1/adr_0058_a5.txt, revision 3), Manifest 6.3.
+
+--- specs/visible_area.txt : line 8
+OLD:
+What changed from revision 1, finding by finding: docs/gate2/revision2_record.txt. In one line:
+NEW:
+What changed from revision 1, finding by finding: docs/gate2/revision2_record.txt; from revision 2 to 3 (the substitution of his D1' and P answers, nothing else):
+docs/gate2/revision3_record.txt. In one line (revision 2's):
+
+--- specs/visible_area.txt : line 10
+OLD:
+so the WIDE rectangle is a PARAMETER set by his D1' answer (table 0.2);
+NEW:
+so the WIDE rectangle was a PARAMETER set by his D1' answer, now W-a (table 0.2);
+
+--- specs/visible_area.txt : line 12
+OLD:
+the RP2040 image's arm follows his answer to P (M2).
+NEW:
+the RP2040 image is not delivered in R0579, his P a (M2).
+
+--- specs/visible_area.txt : line 15
+OLD:
+(given on a wrong premise, research.txt 11.4; put again as D1'); D3 "a: adotto come ipotesi" (R0580's, not this release's).
+NEW:
+(given on a wrong premise, research.txt 11.4; SUPERSEDED by D1'); D1' "a: zona del manuale, centrata (Recommended)" (= W-a); P "a: non adesso (Recommended)";
+D3 "a: adotto come ipotesi" (R0580's, not this release's).
+
+--- specs/visible_area.txt : line 20
+OLD:
+nothing else is left open, except the D1' row, which only his answer fills.
+NEW:
+nothing else is left open (the D1' row is filled: W-a).
+
+--- specs/visible_area.txt : line 39
+OLD:
+0.2 The rungs. The WIDE row is HIS D1' ANSWER (one of W-a, W-b, W-c; W-d means no WIDE rung); MID and STD are fixed. write_end = min(first + cols, 938).
+NEW:
+0.2 The rungs. The WIDE row is W-a, HIS D1' ANSWER ("a: zona del manuale, centrata (Recommended)"); MID and STD are fixed. In this text C_W = 784 and F_W = 186 (the WIDE
+columns and first period); write_end = min(first + cols, 938).
+
+--- specs/visible_area.txt : line 44
+OLD:
+| 2 | WIDE if D1' = a | 186 | 784 |
+NEW:
+| 2 | WIDE (W-a, his D1' a) | 186 | 784 |
+
+--- specs/visible_area.txt : line 45
+OLD:
+| 2 | WIDE if D1' = b | 186 | 752 | 93..469 | 72 | 722 | 30 | 0 | 752 x 512, 3,072 rows | AM_FB_RPI4_PRES_* |
+| 2 | WIDE if D1' = c | 216 | 724 | 108..470 | 42 | 692 (216..907) | 30 | 2 (periods 938..939) | 724 x 512, 3,072 rows | AM_FB_RPI4_PRES_* |
+NEW:
+
+
+--- specs/visible_area.txt : line 48
+OLD:
+- If D1' = d ("come oggi"), there is no WIDE rung: the ladder stays A3.D5's (672 -> 640 -> 640 x 1,024), the boot line keeps today's forms retagged, and A5 reduces to
+  its points that do not depend on the width (the tail on the MID rung, if he ratifies A5 point 2; the D6.5 / A3.D7 correction). Round 2 re-scopes the release then.
+NEW:
+- NOT CHOSEN, his D1' a (kept only as the derivation's record; research.txt 11.5): W-b (752 columns, 93..469, no pad), W-c (724 columns, 108..470, his D1 a), W-d (no WIDE rung, "come oggi").
+
+--- specs/visible_area.txt : line 53
+OLD:
+- Every image that links am_fb_rpi4.c changes; which images are DELIVERED follows his answer to P (section 6).
+NEW:
+- Every image that links am_fb_rpi4.c changes; the delivered image is F alone (his P a, section 6).
+
+--- specs/visible_area.txt : line 67
+OLD:
+        THE D1' ROW (decisions; a change of either is a revision of A5):
+          W-a: AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_BLANK_END_PERIOD; AM_FB_RPI4_PRES_PERIODS (2u * (STD_FIRST + STD_PERIODS/2 - PRES_FIRST)) = 784
+          W-b: AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_BLANK_END_PERIOD; AM_FB_RPI4_PRES_PERIODS (BLANK_START - BLANK_END)                       = 752
+          W-c: AM_FB_RPI4_PRES_FIRST_PERIOD 216u; AM_FB_RPI4_PRES_PERIODS 724u (literals: his D1 a of 2026-12-04, lores 108..470, centred)
+        AM_FB_RPI4_PRES_MARGIN_PERIODS (STD_FIRST - PRES_FIRST) = 72 (W-a, W-b) or 42 (W-c): the LEFT margin.
+NEW:
+        THE D1' ROW (his decision, W-a; a change is a revision of A5):
+          AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_BLANK_END_PERIOD; AM_FB_RPI4_PRES_PERIODS (2u * (STD_FIRST + STD_PERIODS/2 - PRES_FIRST)) = 784
+        AM_FB_RPI4_PRES_MARGIN_PERIODS (STD_FIRST - PRES_FIRST) = 72: the LEFT margin.
+
+--- specs/visible_area.txt : line 77
+OLD:
+the D1' row's literal pins (W-a: 186/784; W-b: 186/752; W-c: 216/724); for W-a and W-c the centring PRES_FIRST + PRES_PERIODS/2 == STD_FIRST
+        + STD_PERIODS/2 (578); for W-b the band PRES_FIRST + PRES_PERIODS == BLANK_START; MID centred likewise;
+NEW:
+the literal pins 186/784; the centring PRES_FIRST + PRES_PERIODS/2 == STD_FIRST
+        + STD_PERIODS/2 (578); MID centred likewise;
+
+--- specs/visible_area.txt : line 81
+OLD:
+(W-a/W-b: 99 -> 72; 71 -> 16; 15 -> 0;
+        W-c: 99 -> 42; 41 -> 16)
+NEW:
+(99 -> 72; 71 -> 16; 15 -> 0)
+
+--- specs/visible_area.txt : line 84
+OLD:
+(186 / 216; 242; 258)
+NEW:
+(186; 242; 258)
+
+--- specs/visible_area.txt : line 86
+OLD:
+(938 / 938 / 938; 914; 898)
+NEW:
+(938; 914; 898)
+
+--- specs/visible_area.txt : line 87
+OLD:
+(722 / 722 / 692; 666; 640)
+NEW:
+(722; 666; 640)
+
+--- specs/visible_area.txt : line 88
+OLD:
+(30 / 30 / 30; 6; 0)
+NEW:
+(30; 6; 0)
+
+--- specs/visible_area.txt : line 89
+OLD:
+(32 / 0 / 2; 0; 0)
+NEW:
+(32; 0; 0)
+
+--- specs/visible_area.txt : line 142
+OLD:
+Per buffer: W-a 1,605,632 B (25,088 cache lines), W-b 1,540,096 B (24,064), W-c 1,482,752 B (23,168); five: 8,028,160 / 7,700,480 / 7,413,760 B; six asked:
+        9,633,792 / 9,240,576 / 8,896,512 B. The pitch is the firmware's (4 x width = 3,136 / 3,008 / 2,896 B if unpadded; the first two are whole cache lines, W-c's is
+        not).
+NEW:
+Per buffer: 1,605,632 B (25,088 cache lines); five: 8,028,160 B; six asked:
+        9,633,792 B. The pitch is the firmware's (4 x width = 3,136 B if unpadded, 49 whole cache lines).
+
+--- specs/visible_area.txt : line 152
+OLD:
+(W-a/W-b: 30..185, 156 a row; W-c: 30..215, 186 a row)
+NEW:
+(30..185, 156 a row)
+
+--- specs/visible_area.txt : line 194
+OLD:
+          <EDGE> by the D1' row: W-a "the AHRM's unblanked band (node004C), the standard window centred"; W-b "the AHRM's unblanked band (node004C)"; W-c "lores 108..470,
+          centred on the standard window"; the bracketed pad clause only when pad > 0.
+NEW:
+          <EDGE> is "the AHRM's unblanked band (node004C), the standard window centred"; the pad clause is always present on the WIDE form (pad = 32).
+
+--- specs/visible_area.txt : line 193
+OLD:
+[, periods 938..<F_W+C_W-1> black: horizontal blanking, AHRM node004C])
+NEW:
+, periods 938..<F_W+C_W-1> black: horizontal blanking, AHRM node004C)
+
+--- specs/visible_area.txt : line 214
+OLD:
+px0 = (cols - 640) / 2 (am_fb_rpi4.c:1095, :1158; not edited): W-a 72, W-b 56, W-c 42,
+        MID 16, STD 0. On W-a, W-c, MID and STD that is the standard window's columns (px0 == margin, asserted for those rows). On W-b it is not: the panel is centred on the
+        TV and sits 16 columns left of the standard window (stated in A5.D9 and in D1' option b; asserted px0 == 56 for W-b).
+NEW:
+px0 = (cols - 640) / 2 (am_fb_rpi4.c:1095, :1158; not edited): WIDE 72,
+        MID 16, STD 0. On every rung that is the standard window's columns (px0 == margin, asserted).
+
+--- specs/visible_area.txt : line 216
+OLD:
+px0 + 640 <= head on each rung: W-a 712 <= 722, W-b 696 <= 722, W-c 682 <= 692, MID 656 <= 666,
+        STD 640 <= 640.
+NEW:
+px0 + 640 <= head on each rung: WIDE 712 <= 722, MID 656 <= 666,
+        STD 640 <= 640.
+
+--- specs/visible_area.txt : line 236
+OLD:
+W-a 784 columns become about 1,654 of 1,920 panel pixels (the last 68 black), W-b 1,586, W-c 1,527 (today 1,418).
+NEW:
+784 columns become about 1,654 of 1,920 panel pixels (the last 68 black; today 1,418).
+
+--- specs/visible_area.txt : line 241
+OLD:
+          (2) a narrower WIDE row (W-a or W-b -> W-c): about 50-70 us a field;
+NEW:
+          (2) a narrower WIDE row (W-a -> W-c, 724 columns; a change of his D1', so also a return to him): about 50-70 us a field;
+
+--- specs/visible_area.txt : line 243
+OLD:
+          (4) W-a -> W-b: about 21 us a field (the pad's clean).
+NEW:
+          (4) W-a -> W-b (752 columns; likewise his D1'): about 21 us a field (the pad's clean).
+
+--- specs/visible_area.txt : line 259
+OLD:
+| | W-a (784) | W-b (752) | W-c (724) | MID with the tail (remedy 1) |
+|---|---|---|---|---|
+| stores (the pad not written; the tail once) | 385,024 (+40,960) | 385,024 (+40,960) | 369,664 (+25,600) | 344,064 (0) |
+| draw cycles added | 127,386-140,493 | 127,386-140,493 | 79,616-87,808 | 0 |
+| bytes cleaned a field (whole buffer) | 1,605,632 (+229,376) | 1,540,096 (+163,840) | 1,482,752 (+106,496) | 1,376,256 (0) |
+| clean cycles added | 108,316 | 77,368 | 50,290 | 0 |
+| bytes copied (0, 908) x 257 | 466,712 (+123,672) | 466,712 | 466,712 | 466,712 |
+| copy cycles added [inferred] | 12,000-31,500 | 12,000-31,500 | 12,000-31,500 | 12,000-31,500 |
+| TOTAL added | 247,702-280,309 | 216,754-249,361 | 141,906-169,598 | 12,000-31,500 |
+| % of the field's budget | 0.82-0.93 | 0.72-0.83 | 0.47-0.56 | 0.04-0.10 |
+| us a field at 1.5 GHz | 165-187 | 145-166 | 95-113 | 8-21 |
+R2 (two ranges, [first, 908) and [0, tail) over 257 rows): (722 + 30) x 2 x 257 = 386,528 B (W-a, W-b) and (692 + 30) x 2 x 257 = 371,108 B (W-c), against 466,712:
+-80,184 B and -95,604 B, i.e. 5-14 and 6-16 us a field.
+NEW:
+| | W-a (784), the WIDE row | MID with the tail (remedy 1) |
+|---|---|---|
+| stores (the pad not written; the tail once) | 385,024 (+40,960) | 344,064 (0) |
+| draw cycles added | 127,386-140,493 | 0 |
+| bytes cleaned a field (whole buffer) | 1,605,632 (+229,376) | 1,376,256 (0) |
+| clean cycles added | 108,316 | 0 |
+| bytes copied (0, 908) x 257 | 466,712 (+123,672) | 466,712 |
+| copy cycles added [inferred] | 12,000-31,500 | 12,000-31,500 |
+| TOTAL added | 247,702-280,309 | 12,000-31,500 |
+| % of the field's budget | 0.82-0.93 | 0.04-0.10 |
+| us a field at 1.5 GHz | 165-187 | 8-21 |
+(Not chosen, his D1' a, W-b / W-c in the same units: total added 216,754-249,361 / 141,906-169,598 cycles, 145-166 / 95-113 us a field; kept for remedies (2) and (4).)
+R2 (two ranges, [first, 908) and [0, tail) over 257 rows): (722 + 30) x 2 x 257 = 386,528 B, against 466,712:
+-80,184 B, i.e. 5-14 us a field.
+
+--- specs/visible_area.txt : line 283
+OLD:
+t = 10 by 12-23 ms,
+t = 120 by 2.4-4.8 ms (W-c at the low end, W-a at the high end).
+NEW:
+t = 10 by 20-23 ms,
+t = 120 by 4.2-4.8 ms (W-a: 0.82-0.93 % against the precedent's 1.5 %; the earlier 12-23 / 2.4-4.8 spanned W-c to W-a).
+
+--- specs/visible_area.txt : line 285
+OLD:
+W-a and W-b would pass
+-5,000 and W-c would be at it.
+NEW:
+W-a would pass
+-5,000.
+
+--- specs/visible_area.txt : line 286
+OLD:
+a rule-L failure on Spooky Town is a REAL POSSIBILITY on every widened option, larger the wider;
+NEW:
+a rule-L failure on Spooky Town is a REAL POSSIBILITY on the widened row;
+
+--- specs/visible_area.txt : line 296
+OLD:
+The tests are written for the D1' row his answer fixes;
+T-GEOM pins the band constants (186, 938) whatever the row.
+NEW:
+The tests are written for W-a (his D1' a);
+T-GEOM pins the band constants (186, 938) and the row 186 / 784.
+
+--- specs/visible_area.txt : line 304
+OLD:
+the D1' row's first/cols/margin and its centring or band assert;
+NEW:
+W-a's first/cols/margin and its centring assert;
+
+--- specs/visible_area.txt : line 360
+OLD:
+| W-b: T-GEOM, T-WIDE (784 != 752). W-a and W-c are centred, so the symmetric shape gives the same value: declared EQUIVALENT there, said so; the table form is pinned structurally (check_visible_area.sh: pres_cols names PRES_PERIODS) |
+NEW:
+| none: EQUIVALENT on W-a (centred: 640 + 2 x 72 = 784; MID and STD likewise), declared, said so; the table form is pinned structurally (check_visible_area.sh: pres_cols names PRES_PERIODS) |
+
+--- specs/visible_area.txt : line 363
+OLD:
+| T-WIDE (pad 0xAA) on W-a and W-c; on W-b pad = 0 and the mutant is equivalent: declared, and T-GEOM's band assert is the pin |
+NEW:
+| T-WIDE (pad 0xAA) |
+
+--- specs/visible_area.txt : line 365
+OLD:
+| T-GEOM, T-WIDE (W-a, W-c) |
+NEW:
+| T-GEOM, T-WIDE |
+
+--- specs/visible_area.txt : line 410
+OLD:
+it is run on F (and on P if P is delivered, section 6) before delivery;
+NEW:
+it is run on F (P is not delivered, his P a) before delivery;
+
+--- specs/visible_area.txt : line 413
+OLD:
+VA-10.5 THE RP2040 IMAGE follows his answer to P (docs/gate2/domanda_d1bis.txt). P a (recommended): it is BUILT at the commit (it must compile: -Wall -Wextra -Werror) and NOT
+        delivered; kernel8-r0575-shipped stays the Pico image until R0580's sitting, and the register records that for one release the two images present different
+        rectangles. P b: it is delivered and booted (section 6, arm P), check_cck_structure.sh run on it. Revision 1's
+NEW:
+VA-10.5 THE RP2040 IMAGE (his P a, "a: non adesso (Recommended)"): it is BUILT at the commit (it must compile: -Wall -Wextra -Werror) and NOT delivered, NOT booted;
+        kernel8-r0575-shipped stays the Pico image, and the register row R-PA-PICO-LAG records that for one release the two images present different rectangles.
+        HANDOFF TO R0580 (a requirement on that release, written here so it is not lost): R0580's sitting REBUILDS the RP2040 image from its tree, BOOTS it with rule L
+        (R0558's L1 c0 as row 5, Spooky Town, at least 150 s, the windows through t = 125 s, menu closed) read by the same reader (banner r0580-p; the I-P-* injected cases of
+        7.5 added there), runs check_cck_structure.sh on it, and so closes R-PA-PICO-LAG; the Pico image's last rule-L reading is r0575's t = 10 +2 us, which says nothing about
+        the widened row. Revision 1's
+
+--- specs/visible_area.txt : line 434
+OLD:
+| P | kernel8-r0579-p | the RP2040 image rebuilt from the same tree | P a: built, not delivered; P b: the sitting's second boot (Spooky Town >= 150 s, rule L a hard row) |
+NEW:
+| P | kernel8-r0579-p | the RP2040 image rebuilt from the same tree | built at the commit (must compile), not delivered, not booted (his P a); R0580 rebuilds and boots it (VA-10.5) |
+
+--- specs/visible_area.txt : line 445
+OLD:
+ONE boot of F (P b adds a second, read by the same rows 1-5 with its own
+banner);
+NEW:
+ONE boot of F (the sitting has no Pico boot, his P a; VA-10.5);
+
+--- specs/visible_area.txt : line 472
+OLD:
+The expected look is written into the run sheet from the D1' row BEFORE he looks:
+NEW:
+The expected look is written into the run sheet from W-a BEFORE he looks:
+
+--- specs/visible_area.txt : line 473
+OLD:
+(W-a, W-b: "blue on the left about twice as wide as on the right"; W-c: "the two blue bands about equal")
+NEW:
+("blue on the left about twice as wide as on the right")
+
+--- specs/visible_area.txt : line 475
+OLD:
+(W-a, W-b: "the orange panel and the logo whole on the left, a thin strip of border beyond them"; W-c: "more of the orange panel on the left
+                              than in the photographs of 3 December, still cut")
+NEW:
+("the orange panel and the logo whole on the left, a thin strip of border beyond them")
+
+--- specs/visible_area.txt : line 481
+OLD:
+(c) by the D1' row: W-a, W-b: nothing of Capricorn
+One is cut on the left; the Workbench's left band is wider than its right because the manual's band is not centred on the standard screen; W-a: the last 16 lores at the right
+are black (the manual's blanking); W-c: Capricorn One's panel cut by 11 and its logo by 3 BY CHOICE (the manual shows them).
+NEW:
+(c) for W-a: nothing of Capricorn
+One is cut on the left; the Workbench's left band is wider than its right because the manual's band is not centred on the standard screen; the last 16 lores at the right
+are black (the manual's blanking).
+
+--- specs/visible_area.txt : line 509
+OLD:
+| I-P-* (only if P b) | the P capture's banner r0579-p with I-GOOD's and I-LEAD-120's content | as F's rows 1-5 |
+NEW:
+| I-P-* | none in R0579: no Pico boot (his P a); R0580 adds them with its Pico boot (VA-10.5) | |
+
+--- specs/visible_area.txt : line 539
+OLD:
+- U-D1': the WIDE row (W-a, W-b, W-c or none): his renewed answer.
+NEW:
+- U-D1' (RESOLVED 2026-12-04): W-a, his D1' a.
+
+--- specs/visible_area.txt : line 550
+OLD:
+(7) the helpers' table shape for a non-centred rectangle (W-b) and the panel's placement there (VA-7.2);
+NEW:
+(7) the helpers' table shape (W-a is centred, so the table and the symmetric form agree; MV31 equivalent) and the panel's placement (VA-7.2);
+
+--- docs/gate1/adr_0058_a5.txt : line 1
+OLD:
+ADR-0058 AMENDMENT A5 (R0579) - DRAFT, revision 2 (answering Gate 2 round 1, 2026-12-04)
+NEW:
+ADR-0058 AMENDMENT A5 (R0579) - DRAFT, revision 3 (his D1' a and P a substituted, 2026-12-04)
+
+--- docs/gate1/adr_0058_a5.txt : line 2
+OLD:
+The presented rectangle is widened toward the AHRM's unblanked band (its width set by his D1' answer);
+NEW:
+The presented rectangle is widened to W-a, the AHRM's unblanked band centred on the standard window (his D1' a);
+
+--- docs/gate1/adr_0058_a5.txt : line 7
+OLD:
+Model in force: Opus 5.5 (claude-opus-5-5), the Gate 2 revision session (revision 1 was Gate 1's, Sonnet 5.5). No fallback observed.
+NEW:
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the revision-3 substitution session (revision 2 was Gate 2's, Opus 5.5; revision 1 Gate 1's, Sonnet 5.5). No fallback observed.
+
+--- docs/gate1/adr_0058_a5.txt : line 8
+OLD:
+Specification: specs/visible_area.txt revision 2 (cited "SPEC VA-n.m"). What changed from revision 1, by
+finding: docs/gate2/revision2_record.txt.
+NEW:
+Specification: specs/visible_area.txt revision 3 (cited "SPEC VA-n.m"). What changed from revision 1, by
+finding: docs/gate2/revision2_record.txt; from revision 2 to 3 (his answers substituted): docs/gate2/revision3_record.txt.
+
+--- docs/gate1/adr_0058_a5.txt : line 16
+OLD:
+  <D1'> marks the one place his renewed answer fills (W-a, W-b, W-c; W-d = no WIDE rung). The text is written so that any answer plugs in without a redesign.
+NEW:
+  <D1'> marked the one place his renewed answer fills; it is filled (W-a, 2026-12-04) and the text is resolved. The rows he did not choose (W-b, W-c, W-d) survive only as "not chosen" notes (A5.D1, A5.4).
+
+--- docs/gate1/adr_0058_a5.txt : line 20
+OLD:
+  D1 "a: 362 punti (Recommended)": given on a premise found wrong at Gate 2 (the left edge read as lores 108; research.txt 11.4). Put to him again as D1'
+     (docs/gate2/domanda_d1bis.txt); its answer is quoted here at ratification: D1' "<his words>".
+NEW:
+  D1 "a: 362 punti (Recommended)": given on a premise found wrong at Gate 2 (the left edge read as lores 108; research.txt 11.4). SUPERSEDED by D1'.
+  D1' "a: zona del manuale, centrata (Recommended)" (docs/gate2/risposte.md, 2026-12-04): W-a: 392 lores (93..485), 784 columns, centred on the standard window; the 16 lores
+     past 469 black; 256 lines (his Gate 0 D2 a).
+
+--- docs/gate1/adr_0058_a5.txt : line 24
+OLD:
+  P "<his words>" (the RP2040 image: not delivered in R0579, recommended; or delivered and booted, docs/gate2/domanda_d1bis.txt).
+NEW:
+  P "a: non adesso (Recommended)" (docs/gate2/risposte.md): no new RP2040 image in R0579; kernel8-r0575-shipped stays; rebuilt and booted with rule L at R0580's sitting;
+     register row R-PA-PICO-LAG.
+
+--- docs/gate1/adr_0058_a5.txt : line 33
+OLD:
+A5 presents the rectangle of his D1' answer (W-a 93..485, W-b
+93..469, W-c 108..470), whose
+NEW:
+A5 presents the rectangle of his D1' answer (W-a: lores
+93..485), whose
+
+--- docs/gate1/adr_0058_a5.txt : line 35
+OLD:
+has begun
+there [SOURCED] (W-a: 32 columns; W-c: 2).
+NEW:
+has begun
+there [SOURCED] (32 columns).
+
+--- docs/gate1/adr_0058_a5.txt : line 60
+OLD:
+It remains the width of W-c, his D1 a.
+NEW:
+It was the width of W-c, his D1 a, superseded by his D1' a (not chosen).
+
+--- docs/gate1/adr_0058_a5.txt : line 78
+OLD:
+A5.D1  D1 is amended: the presented rectangle is the WIDE row of his D1' answer, lines 44..299.
+NEW:
+A5.D1  D1 is amended: the presented rectangle is the WIDE row, W-a (his D1' answer), lines 44..299.
+
+--- docs/gate1/adr_0058_a5.txt : line 79
+OLD:
+"The presented rectangle is periods <F_W>..<F_W + C_W - 1> (lores <..>, <C_W> columns) and lines 44..299.
+NEW:
+"The presented rectangle is periods 186..969 (lores 93..485, 784 columns) and lines 44..299.
+
+--- docs/gate1/adr_0058_a5.txt : line 81
+OLD:
+periods <F_W>..907 of the row, periods 0..29 of the NEXT row (A5.D2), and, past period 937, black (A5.D3)."
+  <D1'> the row:
+    W-a  periods 186..969, 784 columns, lores 93..485: the band's left edge; centred on the standard window (its right 16 lores lie past the band and are black). DECIDED: the centring.
+    W-b  periods 186..937, 752 columns, lores 93..469: the band exactly. The standard window lies 8 lores right of the rectangle's centre.
+    W-c  periods 216..939, 724 columns, lores 108..470: his D1 a's numbers, centred; 15 lores of the band on the left are cut by choice; the last 2 periods are black.
+    W-d  none: A3.D1 stands; A5 keeps only its width-independent decisions (A5.D2/D3 on the MID rung if he ratifies point 2; A5.D7).
+  - The border presented each side follows the row (W-a 36 / 20 + 16 black; W-b 36 / 20; W-c 21 / 20 + 1 black lores of the standard window's border). node006F's eight remains
+NEW:
+periods 186..907 of the row, periods 0..29 of the NEXT row (A5.D2), and, past period 937, black (A5.D3)."
+  W-a (his D1' "a: zona del manuale, centrata (Recommended)"): periods 186..969, 784 columns, lores 93..485: the band's left edge; centred on the standard window (its right 16 lores
+    lie past the band and are black). DECIDED: the centring.
+  NOT CHOSEN, his D1' a: W-b (periods 186..937, 752 columns, lores 93..469: the band exactly; the standard window 8 lores right of its centre); W-c (periods 216..939, 724
+    columns, lores 108..470: his D1 a's numbers, 15 lores of the band cut on the left by choice); W-d (none: A3.D1 stands, "come oggi").
+  - The border presented each side is 36 / 20 + 16 black lores of the standard window's border. node006F's eight remains
+
+--- docs/gate1/adr_0058_a5.txt : line 114
+OLD:
+<D1'> W-a, W-b: Capricorn One's orange panel (97) and logo (105) whole; State of the Art's frame (113)
+    whole with 20 lores of border; Workbench 36 lores of blue on the left, 20 on the right. W-c: the panel cut by 11, the logo by 3 (inside the manual's band: cut by choice); the frame
+    whole; Workbench 21 / 20. State of the Art's right stroke past lore 454 is R0580's on every row.
+NEW:
+W-a (his D1' a): Capricorn One's orange panel (97) and logo (105) whole; State of the Art's frame (113)
+    whole with 20 lores of border; Workbench 36 lores of blue on the left, 20 on the right. State of the Art's right stroke past lore 454 is R0580's on every row.
+
+--- docs/gate1/adr_0058_a5.txt : line 121
+OLD:
+Added to core 0 every field (SPEC section 2): W-a 247,702-280,309 cycles (0.82-0.93 % of the field's budget, 165-187 us at 1.5 GHz);
+  W-b 216,754-249,361 (0.72-0.83 %, 145-166 us); W-c 141,906-169,598 (0.47-0.56 %, 95-113 us); the MID rung with the tail 12,000-31,500 (the copy only). Memory: five buffers
+  8,028,160 / 7,700,480 / 7,413,760 B (six asked: 9,633,792 / 9,240,576 / 8,896,512); read only up to 6,881,280 B so far.
+NEW:
+Added to core 0 every field (SPEC section 2): W-a 247,702-280,309 cycles (0.82-0.93 % of the field's budget, 165-187 us at 1.5 GHz); the MID rung with the tail 12,000-31,500
+  (the copy only). Memory: five buffers 8,028,160 B (six asked: 9,633,792); read only up to 6,881,280 B so far.
+
+--- docs/gate1/adr_0058_a5.txt : line 125
+OLD:
+A rule-L failure on Spooky Town is a REAL POSSIBILITY on every widened row, larger the wider.
+NEW:
+A rule-L failure on Spooky Town is a REAL POSSIBILITY on the widened row.
+
+--- docs/gate1/adr_0058_a5.txt : line 127
+OLD:
+(2) a narrower WIDE row
+    (W-a/W-b -> W-c, 50-70 us); (3) R2, a second copy range (5-16 us); (4) W-a -> W-b (21 us).
+NEW:
+(2) a narrower WIDE row
+    (W-a -> W-c, 50-70 us; a change of his D1', so also a return to him); (3) R2, a second copy range (5-16 us); (4) W-a -> W-b (21 us; likewise his D1').
+
+--- docs/gate1/adr_0058_a5.txt : line 132
+OLD:
+386,528 B (W-a, W-b) or 371,108 B (W-c) against 466,712
+NEW:
+386,528 B against 466,712
+
+--- docs/gate1/adr_0058_a5.txt : line 150
+OLD:
+  Horizontal: closed at R0579's freeze for every window the acceptance set opens that lies within the WIDE rectangle, PROVIDED THE SITTING READS IT. <D1'> W-a, W-b: Capricorn One's
+  orange scene whole on the left, State of the Art's frame whole, Workbench 1.3. W-c: as W-a except Capricorn One's panel (cut by 11) and logo (by 3), cut by choice inside the
+  manual's band. State of the Art
+NEW:
+  Horizontal: closed at R0579's freeze for every window the acceptance set opens that lies within the WIDE rectangle, PROVIDED THE SITTING READS IT. W-a (his D1' a): Capricorn One's
+  orange scene whole on the left, State of the Art's frame whole, Workbench 1.3. State of the Art
+
+--- docs/gate1/adr_0058_a5.txt : line 168
+OLD:
+px0 = (cols - 640) / 2 = 72 (W-a), 56 (W-b), 42 (W-c), 16, 0. On W-a,
+  W-c, MID and STD it covers exactly the standard window's columns; on W-b it is centred on the TV and lies 16 columns left of the standard window (told in D1' option b). It never
+NEW:
+px0 = (cols - 640) / 2 = 72 (WIDE), 16, 0. On every rung
+  it covers exactly the standard window's columns. It never
+
+--- docs/gate1/adr_0058_a5.txt : line 183
+OLD:
+DECIDED (his words): the WIDE row (D1', <his words>); 256 lines (D2 a).
+NEW:
+DECIDED (his words): the WIDE row (D1' "a: zona del manuale, centrata (Recommended)"); 256 lines (D2 a "a: restano 256 (Recommended)"); the RP2040 image not delivered (P "a: non adesso (Recommended)").
+
+--- docs/gate1/adr_0058_a5.txt : line 194
+OLD:
+- W-d today (672): <D1'>. Keeps what he saw; no cost.
+NEW:
+- W-d today (672): NOT CHOSEN (his D1' a). Keeps what he saw; no cost.
+
+--- docs/gate1/adr_0058_a5.txt : line 195
+OLD:
+- W-a the band, centred (784, black past the band): <D1'>.
+NEW:
+- W-a the band, centred (784, black past the band): CHOSEN (his D1' "a: zona del manuale, centrata (Recommended)").
+
+--- docs/gate1/adr_0058_a5.txt : line 196
+OLD:
+- W-b the band exactly (752): <D1'>.
+NEW:
+- W-b the band exactly (752): NOT CHOSEN (his D1' a).
+
+--- docs/gate1/adr_0058_a5.txt : line 197
+OLD:
+- W-c his D1 a (724, 108..470): <D1'>.
+NEW:
+- W-c his D1 a (724, 108..470): NOT CHOSEN (his D1' a).
+
+--- docs/gate1/adr_0058_a5.txt : line 214
+OLD:
+- The panel on W-b: (taken) the existing formula, centred on the TV;
+NEW:
+- The panel on W-b (moot: W-b was not chosen; on W-a the existing formula covers the standard window's columns): (taken) the existing formula, centred on the TV;
+
+--- docs/gate1/adr_0058_a5.txt : line 227
+OLD:
+the RP2040 image is delivered or not by his answer to P (rollback order unchanged:
+NEW:
+the RP2040 image is built but not delivered, his P a (rollback order unchanged:
+
+--- docs/gate1/adr_0058_a5.txt : line 242
+OLD:
+"the presented rectangle is <the D1' row> against
+NEW:
+"the presented rectangle is W-a, 784 columns (lores 93..485), against
+
+--- docs/gate1/adr_0058_a5.txt : line 254
+OLD:
+- NEW, only if P a: R-PA-PICO-LAG "for one release the RP2040 image (kernel8-r0575-shipped) presents A3's rectangle while the USB image presents A5's"; closes at R0580's sitting.
+NEW:
+- NEW (his P a, decided): R-PA-PICO-LAG "for one release the RP2040 image (kernel8-r0575-shipped) presents A3's rectangle while the USB image presents A5's"; closes at R0580's
+  sitting, where the RP2040 image is rebuilt and booted with rule L on Spooky Town (HANDOFF, SPEC VA-10.5).
+
+--- docs/gate1/adr_0058_a5.txt : line 287
+OLD:
+0. (before the list, already answered by then) D1' and P (docs/gate2/domanda_d1bis.txt), after a fresh question check.
+NEW:
+0. ANSWERED 2026-12-04 (docs/gate2/risposte.md): D1' "a: zona del manuale, centrata (Recommended)" and P "a: non adesso (Recommended)".
+
+--- docs/gate1/adr_0058_a5.txt : line 288
+OLD:
+1. The rectangle: the D1' row, lines 44..299 (A5.D1),
+NEW:
+1. The rectangle: W-a, 784 columns, lores 93..485, lines 44..299 (A5.D1),
+
+--- docs/gate1/adr_0058_a5.txt : line 294
+OLD:
+C-PA2 and R-PA-ROW-ORIGIN new; R-PA-PICO-LAG if P a.
+NEW:
+C-PA2 and R-PA-ROW-ORIGIN new; R-PA-PICO-LAG new (his P a).
+
+--- docs/gate1/adr_0058_a5.txt : line 296
+OLD:
+6. The sitting (SPEC 7; docs/gate1/sitting_plan.txt): one boot (two if P b), the reading rule, the failure modes.
+NEW:
+6. The sitting (SPEC 7; docs/gate1/sitting_plan.txt): one boot, the reading rule, the failure modes.
+
+--- docs/gate1/adr_0058_a5.txt : line 298
+OLD:
+8. The RP2040 image: his answer to P, applied (VA-10.5; the register row if P a).
+NEW:
+8. The RP2040 image: his P a, applied: built, not delivered in R0579; rebuilt and booted with rule L at R0580 (the handoff, VA-10.5; R-PA-PICO-LAG).
+
+--- docs/gate1/adr_0058_a5.txt : line [270]
+OLD:
+<F_W+C_W-1>
+NEW:
+969   [every occurrence, 1]
+
+--- docs/gate1/adr_0058_a5.txt : line [267]
+OLD:
+<C_W x 2.109375>
+NEW:
+1,654   [every occurrence, 1]
+
+--- docs/gate1/adr_0058_a5.txt : line [268, 270]
+OLD:
+<F_W>
+NEW:
+186   [every occurrence, 2]
+
+--- docs/gate1/adr_0058_a5.txt : line [135, 250, 267, 271, 274]
+OLD:
+<C_W>
+NEW:
+784   [every occurrence, 5]
+
+--- R0579_Visible_Area.md : line 5
+OLD:
+**Status (2026-12-04, after Gate 2 round 1): Gate 0 DONE (his answers D1 a, D2 a, D3 a, `docs/gate0/risposte.md`); Gate 1
+DONE (`docs/gate1/`); Gate 2 round 1 FAIL (`docs/gate2/round1_review.txt`: B1, M1-M3, m-1..m-10); revision 2 written
+(`docs/gate2/revision2_record.txt`); D1 to be put again as D1' with the question P on the RP2040 image
+(`docs/gate2/domanda_d1bis.txt`, after a fresh question check); then Gate 2 round 2.**
+NEW:
+**Status (2026-12-04, revision 3): Gate 0 DONE (his answers D1 a, D2 a, D3 a, `docs/gate0/risposte.md`); Gate 1
+DONE (`docs/gate1/`); Gate 2 round 1 FAIL (`docs/gate2/round1_review.txt`: B1, M1-M3, m-1..m-10); revision 2 written
+(`docs/gate2/revision2_record.txt`); his D1' "a: zona del manuale, centrata (Recommended)" (= W-a, 784 x 512, lores 93..485) and P "a: non adesso (Recommended)" received
+(`docs/gate2/risposte.md`) and substituted (revision 3, `docs/gate2/revision3_record.txt`); next: Gate 2 round 2, then his ratification of A5.**
+
+--- R0579_Visible_Area.md : line 53
+OLD:
+| 2 | blind architecture review (gate-architecture-review), his ratification | Opus | round 1 FAIL 2026-12-04 (B1 the left edge; M1 rule-L cost; M2 the RP2040 image; M3 the grant's width unseen); revision 2 written; D1' and P to him; round 2 next |
+NEW:
+| 2 | blind architecture review (gate-architecture-review), his ratification | Opus | round 1 FAIL 2026-12-04 (B1 the left edge; M1 rule-L cost; M2 the RP2040 image; M3 the grant's width unseen); revision 2 written; D1' a and P a answered, revision 3 written; round 2 next |
+
+--- R0579_Visible_Area.md : line 55
+OLD:
+| 4 | the sitting, his alone: the shipped USB image on State of the Art, Capricorn One, Workbench 1.3 (photos; the boot's grant line; rule L on Spooky Town, L1 c0); the RP2040 image per his rule on identical PC output | - | not started |
+NEW:
+| 4 | the sitting, his alone: the shipped USB image on State of the Art, Capricorn One, Workbench 1.3 (photos; the boot's grant line; rule L on Spooky Town, L1 c0), one boot; no Pico boot (his P a: R0580's) | - | not started |
+
+--- R0579_Visible_Area.md : line 29
+OLD:
+*(2026-12-04, Gate 2 round 1 B1: "108, the AHRM's blanking end" was a frame-mixed reading;
+NEW:
+*(2026-12-04, revision 3: his D1' a chose W-a, 784 x 512, lores 93..485, centred on the standard window, the 16 lores past 469 black; 256 lines stand.)*
+  *(2026-12-04, Gate 2 round 1 B1: "108, the AHRM's blanking end" was a frame-mixed reading;
+
+--- R0579_Visible_Area.md : line 86
+OLD:
+the added core-0 work is 0.47-0.93 % of a field's budget by the D1' row (95-187 us a field,
+  from the board's measured draw and clean rates; spec revision 2 section 2)
+NEW:
+the added core-0 work is 0.82-0.93 % of a field's budget (W-a, his D1' a: 165-187 us a field,
+  from the board's measured draw and clean rates; spec revision 3 section 2)
+
+--- R0579_Visible_Area.md : line 81
+OLD:
+changes: the shipped USB image and the RP2040 image both.
+NEW:
+changes: the shipped USB image and the RP2040 image both (the RP2040 image is built, not delivered: his P a; R-PA-PICO-LAG).
+
+--- specs/visible_area.txt : line 6
+OLD:
+(D1' a, P a: docs/gate2/risposte.md, section 0.3).
+NEW:
+(D1' a, P a: docs/gate2/risposte.md).
+
+--- docs/gate1/adr_0058_a5.txt : line 277
+OLD:
+(and, on W-a and W-c, the unwritten black past period 937)
+NEW:
+(and the unwritten black past period 937)
+
+--- docs/gate1/sitting_plan.txt : line 1
+OLD:
+BOZZA, revisione 2 (2026-12-04, dopo il Gate 2 round 1)
+NEW:
+BOZZA, revisione 3 (2026-12-04, con le tue risposte D1' a e P a)
+
+--- docs/gate1/sitting_plan.txt : line 3
+OLD:
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo le tue risposte a D1' e P (docs/gate2/domanda_d1bis.txt) e la tua ratifica dell'emendamento (ADR-0058
+A5);
+NEW:
+BOZZA, NON DA AVVIARE. L'immagine si costruisce al Gate 3, solo dopo la tua ratifica dell'emendamento (ADR-0058
+A5) (le tue risposte D1' "a: zona del manuale, centrata (Recommended)" e P "a: non adesso (Recommended)" sono gia' qui dentro);
+
+--- docs/gate1/sitting_plan.txt : line 5
+OLD:
+secondo la larghezza che sceglierai.
+NEW:
+secondo la larghezza che hai scelto (784 colonne).
+
+--- docs/gate1/sitting_plan.txt : line 5
+OLD:
+Modello: Opus 5.5 (revisione del Gate 2).
+NEW:
+Modello: Sonnet 5.5 (revisione 3; la revisione 2 era dell'Opus 5.5).
+
+--- docs/gate1/sitting_plan.txt : line 6
+OLD:
+la larghezza dipende dalla tua risposta a D1'; la riga di avvio stampa la larghezza e il passo
+concessi dalla scheda; l'immagine Pico si avvia solo se rispondi "b" alla domanda P; la regola L e' un rischio reale, detto qui sotto.
+NEW:
+la larghezza e' la tua D1' a (784 colonne, punti 93..485, centrata sullo schermo normale); la riga di avvio stampa la larghezza e il passo
+concessi dalla scheda; l'immagine Pico NON si avvia (la tua P a: resta kernel8-r0575-shipped, la si prova a R0580); la regola L e' un rischio reale, detto qui sotto.
+Cosa e' cambiato dalla revisione 2: solo la sostituzione delle tue due risposte (docs/gate2/revision3_record.txt).
+
+--- docs/gate1/sitting_plan.txt : line 9
+OLD:
+UN avvio (DUE solo con P b), circa quindici minuti (venti con P b).
+NEW:
+UN avvio, circa quindici minuti.
+
+--- docs/gate1/sitting_plan.txt : line 17
+OLD:
+(1) che il firmware conceda la larghezza scelta con cinque buffer;
+NEW:
+(1) che il firmware conceda la larghezza scelta (784) con cinque buffer;
+
+--- docs/gate1/sitting_plan.txt : line 24
+OLD:
+Se il quadro e' quello largo: prosegui.
+NEW:
+Se il quadro e' quello largo (784 x 512, "granted width=784"): prosegui.
+
+--- docs/gate1/sitting_plan.txt : line 41
+OLD:
+Le parti tra [ ] le scrive il foglio del Gate 3 dalla tua risposta a D1':
+NEW:
+Le parti tra [ ] sono quelle della tua risposta a D1' (a, 784 colonne); il foglio del Gate 3 ne scrive i numeri esatti:
+
+--- docs/gate1/sitting_plan.txt : line 42
+OLD:
+[a, b: quella a sinistra circa il doppio di quella a destra; c: due fasce circa uguali]
+NEW:
+[quella a sinistra circa il doppio di quella a destra]
+
+--- docs/gate1/sitting_plan.txt : line 44
+OLD:
+[a, b: pannello e logo interi a sinistra, con una sottile striscia di bordo
+      prima; c: piu' pannello che nelle foto del 3 dicembre, ma ancora tagliato]
+NEW:
+[pannello e logo interi a sinistra, con una sottile striscia di bordo
+      prima]
+
+--- docs/gate1/sitting_plan.txt : line 58
+OLD:
+3. Secondo la tua risposta a D1': [a, b] il Workbench ha piu' blu a sinistra che a destra: e' cosi' anche sull'Amiga, secondo il manuale; [a] gli ultimi punti a destra
+     sono neri perche' li' il manuale dice che il segnale e' spento (si confondono con la banda nera); [c] Capricorn One resta tagliato di 11 punti (pannello) e 3 (logo)
+     per nostra scelta: il manuale li' non spegne il segnale.
+NEW:
+3. Secondo la tua risposta a D1' (a): il Workbench ha piu' blu a sinistra che a destra: e' cosi' anche sull'Amiga, secondo il manuale; gli ultimi 16 punti a destra
+     sono neri perche' li' il manuale dice che il segnale e' spento (si confondono con la banda nera).
+
+--- docs/gate1/sitting_plan.txt : line 60
+OLD:
+(0,5-0,9% secondo la larghezza)
+NEW:
+(0,8-0,9%)
+
+--- docs/gate1/sitting_plan.txt : line 64
+OLD:
+l'altezza (D2 a: resta com'e');
+NEW:
+l'altezza (D2 a: resta com'e'); l'immagine Pico (P a: a R0580);
+
+--- docs/gate1/sitting_plan.txt : line table
+OLD:
+  avvio | immagine                      | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
+  ------+-------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------
+   1    | kernel8-r0579-f/              | r0579_s1_f.log    | LA CATTURA (picocom) PARTE PRIMA di dare corrente. Accendi con i tre dispositivi gia' collegati (come a R0577); la scheda e' quella di R0577 (DF0 = la copia di
+        | (l'immagine di serie nuova:   |                   |    Spooky Town col nome Wb13_1.adf; DF1 come allora). Workbench 1.3, Capricorn One e State of the Art sono sulla scheda con altri nomi (li fissa il foglio).
+        |  USB host, tastiera, mouse e  |                   | 0. SUBITO dopo l'accensione guarda nel terminale la riga "[R0579] presented area: ...". Dice la larghezza del quadro e, in fondo, "granted width=... pitch=...".
+        |  joystick + drive esterni +   |                   |    Se il quadro e' quello largo (784 x 512, "granted width=784"): prosegui. Se dice 672 o 640 (la scheda non ha concesso il quadro largo) o una larghezza concessa diversa da quella chiesta:
+        |  menu F12; i byte che         |                   |    FINISCI LO STESSO il giro (e' un avvio valido e il lettore lo legge) e dimmelo. Se non compare nessuna riga: l'immagine non e' questa, NON VALE.
+        |  diventano l'immagine di      |                   | a. Lascia girare Spooky Town per ALMENO DUE MINUTI E MEZZO (servono le finestre fino a t = 125 s e un po' oltre) SENZA toccare niente e SENZA aprire il menu. La
+        |  serie; la cartella ha il     |                   |    regola L la giudica il log fino alla prima apertura del menu: nessuna domanda su questo.
+        |  suo config.txt e il suo      |                   | b. Premi F12, poi F1; scegli il Workbench 1.3 con Su/Giu' e Invio; POI Ctrl + Amiga sinistro + Amiga destro. Aspetta il Workbench (circa mezzo minuto). FOTO 1:
+        |  SHA256SUMS; sha256 al        |                   |    tutto lo schermo del Workbench, dritto, TV ferma. Domande w1 e w2.
+        |  Gate 3)                      |                   | c. Premi F12, poi F1; scegli Capricorn One; POI Ctrl-Amiga-Amiga. La scena arancione arriva circa 225-235 secondi DOPO il riavvio; il foglio dice l'ora esatta.
+        |                               |                   |    FOTO 2 in quella scena. Domanda c1.
+        |                               |                   | d. Premi F12, poi F1; scegli State of the Art; POI Ctrl-Amiga-Amiga. FOTO 3 alla scena del 3 dicembre (la cornice col titolo; il foglio dice il secondo).
+        |                               |                   |    Domande s1 e r1.
+        |                               |                   | e. Rispondi a tutte le domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa
+        |                               |                   |    il log finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+        |                               |                   | DURATA: circa quindici minuti (a due minuti e mezzo; b due; c cinque; d tre; e due di attesa piu' le risposte).
+   2    | kernel8-r0579-p/              | r0579_s1_p.log    | SOLO SE hai risposto "b" alla domanda P (con la "a", raccomandata, NON si costruisce per la consegna e NON si avvia: l'immagine Pico resta
+        | (l'immagine RP2040)           |                   |    kernel8-r0575-shipped fino a R0580). Con la "b": cattura prima della corrente; Pico collegato come a R0575; riga di avvio come al passo 0; Spooky Town
+        |                               |                   |    ALMENO DUE MINUTI E MEZZO senza toccare niente e senza menu (regola L come sull'avvio 1); poi due minuti di attesa e spegni. Circa cinque minuti.
+NEW:
+LA SEDUTA, UN AVVIO:
+
+  kernel                        | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
+  ------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0579-f/             | r0579_s1_f.log    | LA CATTURA (picocom) PARTE PRIMA di dare corrente. Accendi con i tre dispositivi gia' collegati (come a R0577); la scheda e' quella di R0577 (DF0 = la copia di
+  (l'immagine di serie nuova:  |                   |    Spooky Town col nome Wb13_1.adf; DF1 come allora). Workbench 1.3, Capricorn One e State of the Art sono sulla scheda con altri nomi (li fissa il foglio).
+  USB host, tastiera, mouse e  |                   | 0. SUBITO dopo l'accensione guarda nel terminale la riga "[R0579] presented area: ...". Dice la larghezza del quadro e, in fondo, "granted width=... pitch=...".
+  joystick + drive esterni +   |                   |    Se il quadro e' quello largo (784 x 512, "granted width=784"): prosegui. Se dice 672 o 640 (la scheda non ha concesso il quadro largo) o una larghezza concessa diversa da quella chiesta:
+  menu F12; i byte che         |                   |    FINISCI LO STESSO il giro (e' un avvio valido e il lettore lo legge) e dimmelo. Se non compare nessuna riga: l'immagine non e' questa, NON VALE.
+  diventano l'immagine di      |                   | a. Lascia girare Spooky Town per ALMENO DUE MINUTI E MEZZO (servono le finestre fino a t = 125 s e un po' oltre) SENZA toccare niente e SENZA aprire il menu. La
+  serie; la cartella ha il     |                   |    regola L la giudica il log fino alla prima apertura del menu: nessuna domanda su questo.
+  suo config.txt e il suo      |                   | b. Premi F12, poi F1; scegli il Workbench 1.3 con Su/Giu' e Invio; POI Ctrl + Amiga sinistro + Amiga destro. Aspetta il Workbench (circa mezzo minuto). FOTO 1:
+  SHA256SUMS; sha256 al        |                   |    tutto lo schermo del Workbench, dritto, TV ferma. Domande w1 e w2.
+  Gate 3)                      |                   | c. Premi F12, poi F1; scegli Capricorn One; POI Ctrl-Amiga-Amiga. La scena arancione arriva circa 225-235 secondi DOPO il riavvio; il foglio dice l'ora esatta.
+                               |                   |    FOTO 2 in quella scena. Domanda c1.
+                               |                   | d. Premi F12, poi F1; scegli State of the Art; POI Ctrl-Amiga-Amiga. FOTO 3 alla scena del 3 dicembre (la cornice col titolo; il foglio dice il secondo).
+                               |                   |    Domande s1 e r1.
+                               |                   | e. Rispondi a tutte le domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa
+                               |                   |    il log finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+                               |                   | DURATA: circa quindici minuti (a due minuti e mezzo; b due; c cinque; d tre; e due di attesa piu' le risposte).
+  Nessun avvio dell'immagine Pico (RP2040) in questa seduta: tua risposta P "a: non adesso (Recommended)". Resta kernel8-r0575-shipped; la si rifa' e la si prova
+  (regola L su Spooky Town, almeno due minuti e mezzo) alla seduta di R0580. Registro: R-PA-PICO-LAG.
+
+   [the two-row table removed from its place, re-set one-row, kernel | nome log | esito, leading the file; row 2 (the Pico boot) replaced by the note]
+
+--- docs/gate1/open_questions.txt : line whole file
+OLD:
+R0579 - DOMANDE APERTE (2026-12-04; revisione 2 dopo il Gate 2 round 1)
+Solo cio' che e' davvero tua decisione oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: la coda scritta una volta dalla riga dopo, le
+colonne nere dove il manuale spegne il segnale, un solo intervallo di copia, la scala a tre gradini, il tag "[R0579]", la larghezza e il passo concessi nella riga di
+avvio). Le domande vanno controllate da una sessione nuova prima di arrivare a te (la tua regola del 2026-11-25).
+
+[2026-12-04, revisione 2: la Q1 della revisione 1 ("l'immagine RP2040: a, non si avvia (Raccomandata); b, un minuto per leggere la riga") e' RITIRATA. La raccomandazione
+ "a" non era coperta dalla tua regola (lo diceva la stessa Q1) e il minuto della "b" non avrebbe detto niente sul tempo. Il suo testo resta nella storia del file.]
+
+Le domande, nel testo da controllare: docs/gate2/domanda_d1bis.txt
+  D1' la larghezza, di nuovo (la premessa della domanda 1 era sbagliata: B1). a: tutta la zona del manuale, centrata (Raccomandata); b: tutta la zona, senza nero;
+      c: 362 punti come avevi scelto; d: come oggi.
+  P   l'immagine per il Pico. a: non la rifacciamo in R0579, si prova a R0580 (Raccomandata); b: la rifacciamo e la provi adesso (Spooky Town almeno due minuti e mezzo).
+
+Cio' che ti verra' chiesto alla RATIFICA (i punti A5.8, in ordine):
+   1 il rettangolo della tua risposta a D1', contro la zona del manuale 93..469 letta correttamente (e la correzione del 108 di prima);
+   2 la regola nuova: le colonne oltre la fine della riga sono le prime 30 della riga dopo, scritte una volta da quella riga, e nere dove il manuale spegne il segnale
+     (C-PA1 sostituita; la riga fuori passo di un cambio Copper, C-PA2);
+   3 la scala dei tentativi largo -> 672 -> 640 (quello che ti era stato promesso alla domanda 1), con la larghezza e il passo concessi sempre nella riga di avvio;
+   4 il registro: R-PA-VERT lasciato APERTO con un nuovo scatto (raccomandato) oppure chiuso; R-PA-TUBE ripetuto; C-PA2 e R-PA-ROW-ORIGIN nuovi; R-PA-PICO-LAG se P a;
+   5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C, letto nel suo sistema);
+   6 la seduta (un avvio; due con P b);
+   7 il costo sul processore e cosa succede se la regola L fallisce (un rischio reale; torna a te; i rimedi con quanto recuperano);
+   8 l'immagine RP2040, secondo la tua risposta a P.
+NEW:
+R0579 - DOMANDE APERTE (2026-12-04; revisione 3: le tue risposte D1' e P sostituite)
+Non resta aperta nessuna domanda oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: la coda scritta una volta dalla riga dopo, le
+colonne nere dove il manuale spegne il segnale, un solo intervallo di copia, la scala a tre gradini, il tag "[R0579]", la larghezza e il passo concessi nella riga di
+avvio).
+
+[2026-12-04, revisione 2: la Q1 della revisione 1 ("l'immagine RP2040: a, non si avvia (Raccomandata); b, un minuto per leggere la riga") e' RITIRATA. La raccomandazione
+ "a" non era coperta dalla tua regola (lo diceva la stessa Q1) e il minuto della "b" non avrebbe detto niente sul tempo. Il suo testo resta nella storia del file.]
+
+RISPOSTE RICEVUTE (2026-12-04, docs/gate2/risposte.md; le domande: docs/gate2/domanda_d1bis.md):
+  D1' la larghezza: "a: zona del manuale, centrata (Recommended)" = W-a: 392 punti (lores 93..485), 784 colonne, centrato sullo schermo normale; i 16 punti a destra di 469
+      neri; 256 righe (la tua D2 a del Gate 0). Sostituisce la tua risposta alla domanda 1 del Gate 0 ("a: 362 punti").
+  P   l'immagine per il Pico: "a: non adesso (Recommended)": nessuna immagine RP2040 nuova in R0579; resta kernel8-r0575-shipped; la si rifa' e la si prova (regola L su
+      Spooky Town) alla seduta di R0580. Registro: R-PA-PICO-LAG.
+
+Cio' che ti verra' chiesto alla RATIFICA (i punti A5.8, in ordine, nel testo finale):
+   1 il rettangolo: W-a, 784 colonne (periodi 186..969, punti 93..485), centrato sullo schermo normale, righe 44..299, contro la zona del manuale 93..469 letta
+     correttamente (i 16 punti oltre il 469 sono neri); e la correzione del 108 di prima;
+   2 la regola nuova: le colonne oltre la fine della riga sono i primi 30 periodi della riga dopo, scritti una volta da quella riga, e nere dove il manuale spegne il
+     segnale (C-PA1 sostituita; la riga fuori passo di un cambio Copper, C-PA2);
+   3 la scala dei tentativi largo (784) -> 672 -> 640 -> 640 x 1.024 righe (quello che ti era stato promesso alla domanda 1), al massimo quattro richieste, con la
+     larghezza e il passo concessi sempre nella riga di avvio;
+   4 il registro: R-PA-VERT lasciato APERTO con un nuovo scatto (raccomandato) oppure chiuso; R-PA-TUBE ripetuto; C-PA2 e R-PA-ROW-ORIGIN nuovi; R-PA-PICO-LAG nuovo
+     (la tua P a);
+   5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C, letto nel suo sistema);
+   6 la seduta: un avvio dell'immagine di serie USB, nessun avvio Pico;
+   7 il costo sul processore (0,82-0,93% di un campo, 165-187 us) e cosa succede se la regola L fallisce (un rischio reale; torna a te; i rimedi con quanto recuperano:
+     672 con la coda 8-21 us di costo residuo; 724 colonne 50-70 us; seconda copia 5-16 us; 752 colonne 21 us);
+   8 l'immagine RP2040: la tua P a applicata: costruita ma non consegnata ne' avviata in R0579; ricostruita e avviata con la regola L a R0580 (consegna scritta in
+     specifiche VA-10.5).
+
+======================================================================
+NOT PURELY MECHANICAL, DONE AND DECLARED (the substitution needed words that were not in the old text)
+======================================================================
+N1  VA-10.5 (spec) and A5.6's R-PA-PICO-LAG: the HANDOFF to R0580 is new text, as instructed: R0580's sitting rebuilds the RP2040 image, boots it with rule L (Spooky Town, >= 150 s,
+    windows through t = 125 s, menu closed), runs check_cck_structure.sh, closes R-PA-PICO-LAG; I-P-* injected cases move to R0580. It states a requirement on a release not yet
+    opened; it needs his reading at ratification (point 8).
+N2  Section 2's scaled precedent ("t = 10 by 12-23 ms, t = 120 by 2.4-4.8 ms", a range across W-c..W-a) is restated for W-a alone by the same rule (the precedent's 37.24 ms and
+    7.67 ms scaled by 0.82-0.93 / 1.5): 20-23 ms and 4.2-4.8 ms; and the old comparison "W-a and W-b would pass -5,000 and W-c would be at it" becomes "W-a would pass -5,000".
+    Arithmetic of the substitution, not a new argument; please re-check at round 2.
+N3  VA-9.4 remedies (2) and (4), A5.D4: I added "a change of his D1', so also a return to him" (W-a -> W-c or W-b is a change of the width he just chose). The old text listed the
+    remedies as "none pre-approved", which already implied it; the words are mine.
+N4  Section 2: one line kept for W-b / W-c cycle and microsecond totals ("Not chosen ...; kept for remedies (2) and (4)"), because VA-9.4 cites their yields.
+N5  MV31 (spec section 3.1): with W-a every width (784, 672, 640) equals 640 + 2 x margin, so the mutant is EQUIVALENT everywhere, not only on "W-a and W-c" (killers column
+    changed from "W-b: T-GEOM, T-WIDE" to "none: EQUIVALENT ..."); the structural pin (check_visible_area.sh) is the guard, as before. The attack list item (7) is re-worded to match.
+N6  Sitting plan: the table was moved to lead the file and reduced to kernel | nome log | esito (the "avvio" column and row 2 removed), as instructed; its "bozza" paragraph follows.
+N7  open_questions.txt was rewritten whole (its old content is quoted above): no open question remains; the list of eight ratification points is in its final form.
+
+======================================================================
+FOUND, NOT CHANGED
+======================================================================
+F1  Section 2 of the spec: "copy cycles added [inferred] 12,000-31,500" is 8-21 us x 1,500 cycles/us (the review's figure). From the stated rates (0.10-0.26 cycles a byte x 123,672 B)
+    the range is 12,367-32,155 cycles (8.2-21.4 us). A rounding of about 2 % at the top (655 cycles = 0.4 us). It propagates to the TOTAL rows (247,702-280,309 and the MID column).
+    Not changed (the figures are the review's; the effect is under 0.4 us a field).
+F2  R0579_Visible_Area.md still carries two stale statements that predate the answers: Gate table row 0 "questions drafted, not yet put", and the closing section "The questions
+    (docs/gate0/domanda.txt, draft)" (D1 recommended 362 lores). Both are history of Gate 0; not changed (outside the substitution). The "What it is" bullet carries a dated note.
+F3  The "lores 93..485" notation: 784 periods from period 186 are 392 lores, which inclusive is 93..484 (period 969 is lore 484.5). The text uses the convention of the other rows
+    (MID 672 = "121..457" with period 913 = lore 456.5; the band "93..469" with period 937 = lore 468.5; W-c "108..470"): last period rounded up. Consistent; his own answer
+    uses "93..485". Not changed.
+F4  Spec 7.1 row 9 and A5.D6 say the sitting "closes D6.2's horizontal half for windows within the WIDE rectangle"; State of the Art's right stroke (past lore 454) stays R0580's.
+    Unchanged; noted because with W-a the rectangle extends 16 lores (black) past the band, where nothing of any title can be read.
+F5  Spec section 6 still lists the P image (kernel8-r0579-p) as a build arm ("built at the commit, not delivered"): kept because VA-10.5 requires it to compile; the build script
+    (a Gate 3 file) will need to say so. Not a contradiction; a thing Gate 3 must not drop.
+F6  domanda_d1bis.md (as put to him) gives option a's cost as "circa lo 0,9%" in the short form and "0,8-0,9%" in the table; the spec's 0.82-0.93 % is consistent with both.
+    No change (the document is the question as asked).

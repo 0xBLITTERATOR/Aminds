@@ -1,0 +1,30 @@
+R0579 - Gate 3: le domande G3-1 e G3-2 per Francesco (BOZZA del coordinatore, prima del controllo indipendente)
+==========================================================================================================
+Fonti: gate3_record.txt sezione 9 (F9-1, F9-2), gate3_implementation_notes.txt D-16 e F-9, specs/visible_area.txt 7.1 riga 3, VA-7.2, VA-10.3;
+il log vero di R0578 /home/francesco/projects/Aminds/logs/r0578_s5_f.log (righe 246 e 310: ratio=87 e ratio=86).
+
+Premessa (testo prima delle domande):
+"R0579 ha finito il Gate 3 sul PC: verifica completa passata (0 FAIL) dopo aver unito R0578; l'immagine della seduta kernel8-r0579-f e' pronta.
+Prima di dartela ci sono due punti in cui il codice o il lettore non possono seguire alla lettera la specifica che hai ratificato. Te li chiedo."
+
+G3-1 (header "Cambio disco")
+Domanda: "R0579: il lettore del log come tratta il rallentamento al cambio di dischetto? La specifica ratificata dice: se dopo 30 secondi la
+velocita' (ratio) scende sotto 100, la seduta si ferma (STOP). Ma ogni cambio di dischetto ferma la macchina per circa 0,7 secondi, per progetto
+(ADR-0071, ADR-0086): nel log vero della tua seduta di R0578 la riga subito dopo i cambi dice 87 e 86. La seduta di R0579 fa tre cambi: letta
+alla lettera, la regola fermerebbe ogni seduta vera, anche una buona."
+ a: "solo le finestre del cambio (Recommended)" - "Il lettore scrive la velocita' della sola riga che chiude un cambio di dischetto, senza
+    giudicarla; ogni altra riga sotto 100 resta STOP, e una riga senza velocita' non e' mai scusata. E' gia' fatto e provato sul PC con il log vero."
+ b: "una soglia legata alla fermata" - "Il lettore accetta quella riga solo se il rallentamento corrisponde alla fermata che la macchina stampa
+    per quel caricamento; piu' severa, il lettore va rifatto e riprovato prima della seduta."
+
+G3-2 (header "Lista funzioni")
+Domanda: "R0579: accetti una funzione in piu' nella lista di quelle che cambiano? La specifica dice che la posizione del pannello del menu sul quadro
+largo cambia (VA-7.2, il pannello a 72 punti dal bordo) e indica la riga di codice; quella riga sta dentro am_fb_rpi4_panel_attach, ma la lista delle
+funzioni che possono cambiare (VA-10.3) non la nominava, e la stessa specifica dice che una funzione fuori lista ferma il Gate 3. Il testo di quella
+funzione non cambia: cambia solo il calcolo della posizione che il compilatore ci copia dentro."
+ a: "accetto l'aggiunta (Recommended)" - "La funzione entra nella lista con una nota datata; la seduta si prepara subito."
+ b: "fermo R0579" - "Niente seduta; rivediamo la lista e il motivo prima di andare avanti."
+
+Per informazione (nessuna risposta): due prove di release vecchie sono state aggiornate perche' la regola ratificata di R0579 cambia cio' che
+controllano (check_interlace_gating.sh conta 4 letture invece di 3; test_dm_panel.c di R0564 salta le colonne 666-671, dove ora disegna R0579).
+La scena "OF" di State of the Art dura meno di un secondo: il foglio ti chiede una raffica di foto o un video.

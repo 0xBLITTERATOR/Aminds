@@ -1,0 +1,23 @@
+=== R0579 test_copy_va (T-COPY, the range) ===
+  [PASS] (44, 257, 0, 913): 0 + 913 > 912 is REFUSED
+  [PASS] (44, 257, 0, 908): the WIDE and MID rungs' range is accepted
+  [PASS] the log stores 44, 257, 0, 908 (lines 44..300, periods 0..907)
+  [PASS] (44, 256, 258, 640): the STD rung's range is accepted
+test_copy_va: every case as declared
+sota no window     : fields=300 flips=300 chain=580d8acce323ceb7
+sota (44,257,0,908): fields=300 flips=300 chain=580d8acce323ceb7
+sota (44,256,0,908): fields=300 flips=300 chain=580d8acce323ceb7
+  [PASS] sota: the chains over the sink's window are equal (the sink reads only inside (44, 257, 0, 908))
+  [FAIL] sota: 256 lines did not change the chain
+capri no window     : fields=300 flips=300 chain=28154be9d7d61a8f
+capri (44,257,0,908): fields=300 flips=300 chain=28154be9d7d61a8f
+capri (44,256,0,908): fields=300 flips=300 chain=28154be9d7d61a8f
+  [PASS] capri: the chains over the sink's window are equal (the sink reads only inside (44, 257, 0, 908))
+  [FAIL] capri: 256 lines did not change the chain
+wb no window     : fields=300 flips=300 chain=0d44680cbd7558e7
+wb (44,257,0,908): fields=300 flips=300 chain=0d44680cbd7558e7
+wb (44,256,0,908): fields=300 flips=300 chain=0d44680cbd7558e7
+  [PASS] wb: the chains over the sink's window are equal (the sink reads only inside (44, 257, 0, 908))
+  [FAIL] wb: 256 lines did not change the chain
+run_copy_va: FAIL
+run_copy_va rc=1
