@@ -1,0 +1,31 @@
+R0580 Gate 3 (Opus 5.5), 2026-12-05 - R-B30 EXPLAINED (RE-11.5: "measured, not predicted ... Gate 3 explains every difference or returns it")
+
+WHAT WAS MEASURED (goldens_third_run.txt, check (7)): R-B30 (AM_DEN_PICTURE_END_P = 30 instead of 15) against B15 on State of the Art differs in 5
+F lines (fields 3528, 3529, 9449, 9450, 9451; F_B30 = 3528), all in band M, in 171 rows:
+  field 3528 rows 257..312 (56), field 3529 row 0, field 9449 rows 257..312 (56), field 9450 rows 0 and 257..312 (57), field 9451 row 0.
+
+METHOD (a scratch probe, not committed; the trees are /home/francesco/aminds-build/r0580-g3/goldens/B15vt and B15vt2, built from the corrected
+Reference at 933b5b80 with refexport's own source list): beside the machine's own gate den_pgate (B = 15), a SHADOW gate g30 is kept with B = 30
+(cleared at the first period of p = 30, set by every BPL1DAT load and by the HSTART match, exactly as den_pgate is for 15), and the shadow window
+in30 = (p < 30 ? den_vprev : vertical_open) && den_hdiw && g30 is compared every period with the machine's in_window. Every period where they
+differ is logged with the global line (the field's row index plus the summed row counts of the earlier fields, the nVT counter of check (6)),
+vpos, p, HSTART, whether a BPL1DAT load had been seen in that line, the shifter's output bits b of that period and, after den_sprites, the
+sprite presence byte. The probe's F lines equal the unprobed export (manifest cmp-identical); 9,460 fields run.
+
+RESULT:
+  (a) all 171 differing rows are lines where the two windows differ, and in every one of them the differing periods are p = 15..29, on a line with
+      NO BPL1DAT load, the horizontal flip-flop set across the line's wrap (HSTART 113, the stop not reached) and the vertical half open: the
+      picture line that has no load ends at B, which is what the constant is. 5,130 differing periods in those rows: b = 0 in every one; a sprite
+      present in 2,110; EVERY one of the 171 rows holds at least one sprite-present period. With B = 15 the border hides that sprite pixel
+      (outside the window a sprite does not show, ADR-0038 D5); with B = 30 it would show.
+  (b) 27 lines where the two windows differ but the row does NOT (field 3528 row 256; fields 3992-3994 rows 296..313 and 292..296 and row 0;
+      fields 9449 and 9450 row 256): 1,278 differing periods, b = 0 and no sprite in EVERY one, so the pixel is COLOR00 either way (inside the
+      window code 0 selects COLOR00; outside it the border is COLOR00, F-DN4) and the row is the same. Five of those lines are a vpos 256/296/308
+      line whose differing periods run p 42..112 rather than 15..29: the shadow is evaluated only on den_tick's per-period path, so a g30 clear
+      that falls in a period run by the quiet path is not taken; the shadow over-reports there. Not investigated further: it cannot change the
+      conclusion, because every such period is b = 0 with no sprite.
+  So R-B30's difference is exactly the sprite pixels in p = 15..29 of load-less lines with the window open across the wrap, and nothing else.
+  Both directions hold: every differing row is explained, and every line where the window differs without a sprite pixel shows no difference.
+
+WHY THIS IS THE ORACLE'S H LEG (I-ORACLE-B30, TA-15): F_B30 = 3528 is the first field where the wrong constant would show on State of the Art, so
+the H capture must run past it (H_NEED = the first stage anchor of the new golden after 3528).

@@ -1,0 +1,16 @@
+R0580 Gate 3 (Opus 5.5), 2026-12-05 - check_cck_structure.sh's DIFFERS, EXPLAINED (RE-L.3: the verdict is recorded and cited by the run sheet)
+
+The three strict readings (cck_f_vs_base-f.txt, cck_p_vs_base-p.txt, cck_p_vs_arm-79.txt) agree: SC0, SC1 (enter_one_cck.part.0, 3,128 instructions)
+and every other SC2 function SAME STRUCTURE; ONE function differs, bus_den_hand_over.lto_priv.0, 228 -> 228 instructions, 1 in changed regions.
+
+The instruction (objdump of base-f's and f-1's ELF, addresses masked): position 118 of the function is
+    base   nop
+    R0580  str wzr, [x9, #8076]
+8076 is offsetof(am_denise_t, den_hdiw) in the AM_CORES layout (the line test_right_edge_layout_cores prints: "den_hdiw 8076 den_vlast 8077
+den_vprev 8078 den_pgate 8079"; the board image is built with the cores, AM_CORES), so the store is ONE 32-bit zero over the four new bytes: am_denise_reset's "den->den_hdiw = 0u; den->den_vlast = 0u;
+den->den_vprev = 0u; den->den_pgate = 0u;" (C-DN15, RE-2.6 (7), W6) merged by the compiler and inlined by LTO into the hand-over's reset path, where
+the base had an alignment nop. The function's length and every branch target are unchanged. It is the declared change, in the reset path only
+(once per machine reset, not per colour clock); enter_one_cck (SC1, the per-clock loop) is SAME STRUCTURE.
+
+Consequence for the sitting (spec RE-L.3, sitting plan): the structure is not the base's, so rule L on Spooky Town is read on F (mandatory anyway since
+revision 3) and on P; the readers print "structure DIFFERS" (F) and "structure base DIFFERS, r0579-arm DIFFERS" (P) in a FAIL RULE-L cause.

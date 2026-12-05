@@ -1,0 +1,19 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: the FULL grid, run once (spec 7.8), the dev build /home/francesco/aminds-build/r0580-g3/dev (src/machine/am_denise.c sha256 a7eeec26...), three B builds in parallel, nice 19; the last line of each is /usr/bin/time's elapsed seconds.
+######## B = 15: test_right_edge_step_b15 --full
+R0580 T-STEP-EQ the machine tree, B = 15, FULL grid: den_tick's period pairs and window span against the per-period rule
+  PART A colour clocks 240123904: with an event 4997120, without 235126784 (of which wholly in window 29390848); wholly in 29973760, wholly out 209770240, mixed 379904
+  PART B line clocks 952107008: read from the span 933949633 (in window 223439531, out 710510102); writes 4196122, of which moved a window input while a span stood 2588582; clocks right after such a write 2578038
+  [PASS] T-STEP-EQ B = 15: every colour clock's four in_window values and the four bytes after it equal the per-period rule (part A 240123904 clocks, part B 952107008 clocks)
+25.89 s
+######## B = 30: test_right_edge_step_b30 --full
+R0580 T-STEP-EQ the machine tree, B = 30, FULL grid: den_tick's period pairs and window span against the per-period rule
+  PART A colour clocks 240123904: with an event 4997120, without 235126784 (of which wholly in window 29390848); wholly in 29975552, wholly out 209900544, mixed 247808
+  PART B line clocks 952107008: read from the span 933917398 (in window 210033214, out 723884184); writes 4194303, of which moved a window input while a span stood 2618597; clocks right after such a write 2608112
+  [PASS] T-STEP-EQ B = 30: every colour clock's four in_window values and the four bytes after it equal the per-period rule (part A 240123904 clocks, part B 952107008 clocks)
+25.88 s
+######## B = 36: test_right_edge_step_b36 --full
+R0580 T-STEP-EQ the machine tree, B = 36, FULL grid: den_tick's period pairs and window span against the per-period rule
+  PART A colour clocks 240123904: with an event 4997120, without 235126784 (of which wholly in window 29390848); wholly in 29975552, wholly out 209900544, mixed 247808
+  PART B line clocks 952107008: read from the span 933904320 (in window 204838198, out 729066122); writes 4195128, of which moved a window input while a span stood 2632910; clocks right after such a write 2622028
+  [PASS] T-STEP-EQ B = 36: every colour clock's four in_window values and the four bytes after it equal the per-period rule (part A 240123904 clocks, part B 952107008 clocks)
+25.78 s

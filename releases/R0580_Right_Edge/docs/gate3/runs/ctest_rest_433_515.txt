@@ -1,0 +1,184 @@
+Test project /home/francesco/aminds-build/r0580-g3/dev
+      Start 471: denise_quiescence
+      Start 468: denise_playfield
+ 1/83 Test #468: denise_playfield ...................   Passed    0.05 sec
+      Start 469: denise_sprites
+ 2/83 Test #469: denise_sprites .....................   Passed    0.04 sec
+      Start 470: denise_collisions
+ 3/83 Test #470: denise_collisions ..................   Passed    0.01 sec
+      Start 433: r0543_flip_rule_selftest
+ 4/83 Test #471: denise_quiescence ..................   Passed    0.23 sec
+      Start 434: r0543_flip_rule_2_selftest
+ 5/83 Test #433: r0543_flip_rule_selftest ...........   Passed   21.12 sec
+      Start 435: r0546_publish_clean
+ 6/83 Test #434: r0543_flip_rule_2_selftest .........   Passed   21.11 sec
+      Start 436: r0546_publish_nohook
+ 7/83 Test #435: r0546_publish_clean ................   Passed    0.30 sec
+      Start 437: r0546_fb_flip_core
+ 8/83 Test #437: r0546_fb_flip_core .................   Passed    0.19 sec
+      Start 438: r0546_flip_mbox
+ 9/83 Test #436: r0546_publish_nohook ...............   Passed    0.48 sec
+      Start 439: r0546_flip_log_grammar
+10/83 Test #439: r0546_flip_log_grammar .............   Passed    0.01 sec
+      Start 440: r0546_old_grammars_on_flip
+11/83 Test #440: r0546_old_grammars_on_flip .........   Passed    0.34 sec
+      Start 441: r0546_flip_sitting_rule_selftest
+12/83 Test #441: r0546_flip_sitting_rule_selftest ...   Passed   12.29 sec
+      Start 442: r0546_flip_rules_mutants
+13/83 Test #438: r0546_flip_mbox ....................   Passed   18.54 sec
+      Start 443: r0546_flip_cal_reading_selftest
+14/83 Test #443: r0546_flip_cal_reading_selftest ....   Passed    6.61 sec
+      Start 444: r0546_flip_cal_reading_mutants
+15/83 Test #444: r0546_flip_cal_reading_mutants .....   Passed  106.05 sec
+      Start 445: r0546_interlace_gating_mutants
+16/83 Test #445: r0546_interlace_gating_mutants .....   Passed    0.17 sec
+      Start 446: r0546_flip_cut_tests
+17/83 Test #446: r0546_flip_cut_tests ...............***Not Run (Disabled)   0.00 sec
+      Start 447: r0546_flip_cells_tests
+18/83 Test #447: r0546_flip_cells_tests .............***Not Run (Disabled)   0.00 sec
+      Start 448: r0546_flip_cells_mutants
+19/83 Test #448: r0546_flip_cells_mutants ...........***Not Run (Disabled)   0.00 sec
+      Start 449: r0546_off_identity
+20/83 Test #449: r0546_off_identity .................***Not Run (Disabled)   0.00 sec
+      Start 450: r0550_presented_area
+21/83 Test #450: r0550_presented_area ...............   Passed    0.84 sec
+      Start 451: r0550_init_ladder
+22/83 Test #451: r0550_init_ladder ..................   Passed    0.61 sec
+      Start 452: r0550_replicas
+23/83 Test #452: r0550_replicas .....................   Passed    0.40 sec
+      Start 453: r0550_hash_unchanged
+24/83 Test #453: r0550_hash_unchanged ...............   Passed    0.31 sec
+      Start 454: r0550_copy_range
+25/83 Test #454: r0550_copy_range ...................   Passed   26.04 sec
+      Start 455: r0550_grammar
+26/83 Test #455: r0550_grammar ......................   Passed    3.29 sec
+      Start 456: r0550_structure
+27/83 Test #456: r0550_structure ....................   Passed    1.56 sec
+      Start 457: r0550_structure_selftest
+28/83 Test #457: r0550_structure_selftest ...........   Passed   18.53 sec
+      Start 458: r0550_mutants
+29/83 Test #458: r0550_mutants ......................   Passed   22.28 sec
+      Start 459: display_window
+30/83 Test #459: display_window .....................   Passed    0.00 sec
+      Start 460: sd_rpi4
+31/83 Test #460: sd_rpi4 ............................   Passed    0.01 sec
+      Start 461: sha256
+32/83 Test #461: sha256 .............................   Passed    0.04 sec
+      Start 462: disk_select
+33/83 Test #462: disk_select ........................   Passed    0.00 sec
+      Start 463: uart0_tx_ring
+34/83 Test #463: uart0_tx_ring ......................   Passed    0.00 sec
+      Start 464: storage_rpi4
+35/83 Test #442: r0546_flip_rules_mutants ...........   Passed  193.49 sec
+      Start 465: writeback_span
+36/83 Test #464: storage_rpi4 .......................***Failed    0.99 sec
+      Start 466: write_sectors
+37/83 Test #465: writeback_span .....................***Failed    0.03 sec
+      Start 467: storage_runs
+38/83 Test #466: write_sectors ......................   Passed    0.97 sec
+      Start 472: denise_trace
+39/83 Test #467: storage_runs .......................   Passed    1.04 sec
+      Start 473: interlace_timing
+40/83 Test #473: interlace_timing ...................   Passed    0.03 sec
+      Start 474: serial_uart
+41/83 Test #474: serial_uart ........................   Passed    0.01 sec
+      Start 475: serial_quiescence
+42/83 Test #475: serial_quiescence ..................   Passed    0.18 sec
+      Start 476: ports
+43/83 Test #476: ports ..............................   Passed    0.01 sec
+      Start 477: pointing_model
+44/83 Test #477: pointing_model .....................   Passed    0.00 sec
+      Start 478: cia_serial
+45/83 Test #478: cia_serial .........................   Passed    0.00 sec
+      Start 479: am_kbd_real
+46/83 Test #479: am_kbd_real ........................   Passed    0.00 sec
+      Start 480: input_bridge
+47/83 Test #480: input_bridge .......................   Passed    0.00 sec
+      Start 481: rp2040_firmware
+48/83 Test #481: rp2040_firmware ....................   Passed    0.00 sec
+      Start 482: pad_quirk
+49/83 Test #482: pad_quirk ..........................   Passed    0.00 sec
+      Start 483: am_hid_report
+50/83 Test #483: am_hid_report ......................   Passed    0.00 sec
+      Start 484: am_hid_mount
+51/83 Test #484: am_hid_mount .......................   Passed    0.00 sec
+      Start 485: am_keymap
+52/83 Test #485: am_keymap ..........................   Passed    0.00 sec
+      Start 486: kbd_cia_integration
+53/83 Test #486: kbd_cia_integration ................   Passed    0.09 sec
+      Start 487: cpu_dispatch_index
+54/83 Test #472: denise_trace .......................   Passed    1.67 sec
+      Start 488: cpu_dispatch_restore
+55/83 Test #488: cpu_dispatch_restore ...............   Passed    0.00 sec
+      Start 489: cpu_timing_exposure
+56/83 Test #489: cpu_timing_exposure ................   Passed    0.00 sec
+      Start 490: cpu_timing_access_count
+57/83 Test #490: cpu_timing_access_count ............   Passed    0.01 sec
+      Start 491: cpu_timing_move
+58/83 Test #491: cpu_timing_move ....................   Passed    0.01 sec
+      Start 492: cpu_timing_add
+59/83 Test #492: cpu_timing_add .....................   Passed    0.00 sec
+      Start 493: cpu_timing_sub
+60/83 Test #493: cpu_timing_sub .....................   Passed    0.00 sec
+      Start 494: cpu_timing_and_or
+61/83 Test #494: cpu_timing_and_or ..................   Passed    0.01 sec
+      Start 495: cpu_timing_eor
+62/83 Test #495: cpu_timing_eor .....................   Passed    0.00 sec
+      Start 496: cpu_timing_cmp
+63/83 Test #496: cpu_timing_cmp .....................   Passed    0.00 sec
+      Start 497: cpu_timing_addi_subi
+64/83 Test #497: cpu_timing_addi_subi ...............   Passed    0.00 sec
+      Start 498: cpu_timing_andi_eori_ori
+65/83 Test #498: cpu_timing_andi_eori_ori ...........   Passed    0.00 sec
+      Start 499: cpu_timing_cmpi
+66/83 Test #499: cpu_timing_cmpi ....................   Passed    0.00 sec
+      Start 500: cpu_timing_moveq
+67/83 Test #500: cpu_timing_moveq ...................   Passed    0.00 sec
+      Start 501: cpu_timing_addq_subq
+68/83 Test #501: cpu_timing_addq_subq ...............   Passed    0.00 sec
+      Start 502: cpu_timing_clr_neg_negx_not
+69/83 Test #502: cpu_timing_clr_neg_negx_not ........   Passed    0.01 sec
+      Start 503: cpu_timing_nbcd
+70/83 Test #503: cpu_timing_nbcd ....................   Passed    0.00 sec
+      Start 504: cpu_timing_tas
+71/83 Test #504: cpu_timing_tas .....................   Passed    0.00 sec
+      Start 505: cpu_timing_scc
+72/83 Test #505: cpu_timing_scc .....................   Passed    0.00 sec
+      Start 506: cpu_timing_tst
+73/83 Test #506: cpu_timing_tst .....................   Passed    0.00 sec
+      Start 507: cpu_timing_shift_rotate
+74/83 Test #507: cpu_timing_shift_rotate ............   Passed    0.01 sec
+      Start 508: cpu_timing_bit_manipulation
+75/83 Test #508: cpu_timing_bit_manipulation ........   Passed    0.00 sec
+      Start 509: cpu_timing_conditional
+76/83 Test #509: cpu_timing_conditional .............   Passed    0.00 sec
+      Start 510: cpu_timing_jmp_jsr_lea_pea
+77/83 Test #510: cpu_timing_jmp_jsr_lea_pea .........   Passed    0.00 sec
+      Start 511: cpu_timing_movem
+78/83 Test #511: cpu_timing_movem ...................   Passed    0.00 sec
+      Start 512: cpu_timing_multiprecision
+79/83 Test #512: cpu_timing_multiprecision ..........   Passed    0.00 sec
+      Start 513: cpu_timing_miscellaneous
+80/83 Test #513: cpu_timing_miscellaneous ...........   Passed    0.00 sec
+      Start 514: cpu_timing_movep
+81/83 Test #514: cpu_timing_movep ...................   Passed    0.00 sec
+      Start 515: cpu_timing_mul_div
+82/83 Test #515: cpu_timing_mul_div .................   Passed    0.00 sec
+83/83 Test #487: cpu_dispatch_index .................   Passed    2.27 sec
+
+97% tests passed, 2 tests failed out of 79
+
+Total Test time (real) = 231.65 sec
+
+The following tests did not run:
+	446 - r0546_flip_cut_tests (Disabled)
+	447 - r0546_flip_cells_tests (Disabled)
+	448 - r0546_flip_cells_mutants (Disabled)
+	449 - r0546_off_identity (Disabled)
+
+The following tests FAILED:
+	464 - storage_rpi4 (Failed)
+	465 - writeback_span (Failed)
+Errors while running CTest
+Output from these tests are in: /home/francesco/aminds-build/r0580-g3/dev/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

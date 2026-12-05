@@ -15,6 +15,9 @@
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
 # [R0565 (ADR-0023 A1 procedure; spec I, the eighth correction): amended where it lives - the guard now counts eight
 #  corrections and every "base + patches" fact applies R0565_games_corrections.patch after R0563's.]
+# [R0580 (ADR-0023 A1 procedure; specs/right_edge.txt RE-12.4, the ninth correction, ADR-0037 A3 RATIFIED by Francesco 2026-12-04, "a: ratifico
+#  (Recommended)"): amended where it lives - the guard now counts nine corrections and every "base + patches" fact applies
+#  R0580_right_edge.patch after R0565's.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -37,7 +40,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # amended where it lives. The count reads six, and the "base + patches" facts below apply the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 8 correction" "$S/pristine.log" && ok "the guard counted eight corrections (R0565: was seven; R0563: was six; R0557: was five)" || bad "the guard did not report eight corrections"
+grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight; R0565: was seven; R0563: was six; R0557: was five)" || bad "the guard did not report nine corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -104,11 +107,11 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
     && ok "...and is accepted against the unaltered base plus R0530, R0531, R0549 and R0551 (the control)" || bad "the fifth patch is refused by the unaltered base plus the first four"
 # R0530, R0549, R0551 and R0556 all touch am_chipset.c, in hunks that do not overlap; R0556 is cut against the named commit plus the first
 # four and applies after them with exact context - recorded here as a fact
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P5" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P5" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "base + the five patches, then R0557's and R0563's, gives reference/src and reference/include exactly" || bad "base + the five patches, R0557's and R0563's differs from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" reference/corrections/R0557_sprite_control_line.patch reference/corrections/R0563_register_write_latency.patch reference/corrections/R0565_games_corrections.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" reference/corrections/R0557_sprite_control_line.patch reference/corrections/R0563_register_write_latency.patch reference/corrections/R0565_games_corrections.patch reference/corrections/R0580_right_edge.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "GNU patch -p1 --fuzz=0 applies the five in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 ( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P5" ) >/dev/null 2>&1 \

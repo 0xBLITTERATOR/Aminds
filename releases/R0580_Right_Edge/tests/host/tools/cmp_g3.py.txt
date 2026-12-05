@@ -1,0 +1,99 @@
+# cmp_g3.py G3OUT G2OUT : R0580 Gate 3 (Opus 5.5), RE-11.3's acceptance for every title (REVISION 5, m-4) and RE-5.2. Run with python3 -I.
+# For each of the 24 titles: (1) SANITY - the base exporter's F lines and band hashes equal Gate 2's mode 0 (<title>.m0.{txt,fh} under G2OUT), so the
+# "today" side is the same object Gate 2 measured; (2) THE ACCEPTANCE - the corrected Reference (<title>.new.*) against mode 0, computed exactly as
+# cmp_b1.py.txt computes its (0,4) cell: F lines differing, presented fields (T or H band differing), T and H counts; each compared with the ratified
+# cell (EXPECTED below, copied from specs/right_edge.txt RE-11.3); any other count is NOT ACCEPTED; (3) RE-5.2 - CLXDAT reads, non-zero reads and the
+# hash of the read sequence, base against new; (4) the HSTART-at-first-in-window and HSTOP-at-the-wrap histograms and the HSTART-below-B counts.
+# Plus the plain exporter's F lines against the probe's on State of the Art (<state_of_the_art>.plain.txt): the probe changes nothing.
+import sys, os
+g3, g2 = sys.argv[1], sys.argv[2]
+EXPECTED = {  # title: (F lines, presented, T, H)
+    'state_of_the_art': (8828, 8785, 8785, 0), 'arkanoid': (4494, 4494, 4494, 0), 'tek_crapbox': (2659, 2659, 2659, 0),
+    'turrican': (993, 993, 982, 825), 'toki': (703, 703, 422, 446), 'eon': (1, 1, 0, 1)}
+ZERO = ['capricorn_one', 'workbench_13', 'spooky', 'pang', 'dd_keys', 'dd_joy', 'shinobi_keys', 'lionheart', 'ln3', 'xenon', 'bomb_jack',
+        'bubble_bobble', 'altered_beast', 'giana', 'samurai', 'fire_ice', 'dd2', 'pegasus']
+for t in ZERO: EXPECTED[t] = (0, 0, 0, 0)
+ORDER = ['state_of_the_art', 'capricorn_one', 'workbench_13', 'spooky', 'eon', 'pang', 'dd_keys', 'dd_joy', 'shinobi_keys', 'toki', 'lionheart', 'ln3',
+         'xenon', 'bomb_jack', 'turrican', 'altered_beast', 'bubble_bobble', 'arkanoid', 'giana', 'samurai', 'fire_ice', 'dd2', 'pegasus', 'tek_crapbox']
+assert sorted(ORDER) == sorted(EXPECTED) and len(ORDER) == 24
+def flines(p):
+    r = {}
+    for l in open(p):
+        if l.startswith('F '):
+            x = l.split(); r[int(x[1])] = x[2:]
+    return r
+def fh(p):
+    return [l.split()[1:] for l in open(p) if len(l.split()) == 7]
+def probe(p):
+    d = {}
+    for l in open(p):
+        if l.startswith('PROBE g3 '):
+            for kv in l.split()[2:]:
+                k, v = kv.split('='); d[k] = v
+        elif l.startswith('PROBE_'):
+            k, v = (l.rstrip('\n').split(' ', 1) + [''])[:2]; d[k] = v
+    return d
+def bands(hA, hB):
+    T = H = pres = 0; first = None
+    for i in range(min(len(hA), len(hB))):
+        dT = hA[i][0] != hB[i][0]; dH = hA[i][3] != hB[i][3]
+        T += dT; H += dH
+        if dT or dH:
+            pres += 1
+            if first is None: first = i
+    return T, H, pres, first
+fails = 0
+for t in ORDER:
+    m0t, m0f = os.path.join(g2, t + '.m0.txt'), os.path.join(g2, t + '.m0.fh')
+    bt, bf, be = [os.path.join(g3, t + '.base.' + x) for x in ('txt', 'fh', 'err')]
+    nt, nf, ne = [os.path.join(g3, t + '.new.' + x) for x in ('txt', 'fh', 'err')]
+    if not all(os.path.exists(x) for x in (m0t, m0f, bt, bf, be, nt, nf, ne)):
+        print('%-16s MISSING OUTPUT' % t); fails += 1; continue
+    M0, B, N = flines(m0t), flines(bt), flines(nt)
+    hM0, hB, hN = fh(m0f), fh(bf), fh(nf)
+    pb, pn = probe(be), probe(ne)
+    if 'rows' not in pb or 'rows' not in pn:
+        print('%-16s INCOMPLETE (no PROBE line)' % t); fails += 1; continue
+    san = (B == M0 and hB == hM0)
+    ks = sorted(set(M0) | set(N))
+    d = [k for k in ks if M0.get(k) != N.get(k)]
+    fr = sum(1 for k in d if M0.get(k, [None])[0] != N.get(k, [None])[0])
+    au = sum(1 for k in d if (M0.get(k) or [None] * 5)[1] != (N.get(k) or [None] * 5)[1])
+    sm = sum(1 for k in d if (M0.get(k) or [None] * 5)[2] != (N.get(k) or [None] * 5)[2])
+    ln = sum(1 for k in d if (M0.get(k) or [None] * 5)[3] != (N.get(k) or [None] * 5)[3])
+    T, H, pres, first = bands(hM0, hN)
+    got = (len(d), pres, T, H)
+    ok = san and got == EXPECTED[t] and len(hM0) == len(hN) and au == 0 and sm == 0 and ln == 0
+    fails += 0 if ok else 1
+    print('%-16s %s  F %d of %d (frame %d, audio %d, samples %d, lines %d; first %s) presented %d (T %d, H %d; first %s) | ratified %s | sanity base=mode0 %s'
+          % (t, 'ACCEPTED' if ok else 'NOT ACCEPTED', len(d), len(ks), fr, au, sm, ln, d[0] if d else '-', pres, T, H, first,
+             '%d F, %d presented (T %d, H %d)' % EXPECTED[t], 'yes' if san else 'NO'))
+    print('    CLXDAT base: reads %s non-zero %s hash %s | new: reads %s non-zero %s hash %s | %s'
+          % (pb['clx_reads'], pb['clx_nonzero'], pb['clx_hash'], pn['clx_reads'], pn['clx_nonzero'], pn['clx_hash'],
+             'IDENTICAL' if (pb['clx_reads'], pb['clx_hash']) == (pn['clx_reads'], pn['clx_hash']) else 'DIFFER'))
+    if (pb['clx_reads'], pb['clx_hash']) != (pn['clx_reads'], pn['clx_hash']):
+        print('    CLXDAT values base: %s' % pb.get('PROBE_CLXV', '')); print('    CLXDAT values new:  %s' % pn.get('PROBE_CLXV', ''))
+        def clx(p):
+            r = {}
+            for l in open(p):
+                i, f, v, pc = l.split(); r[int(i)] = (int(f), v, pc)
+            return r
+        cb, cn = clx(os.path.join(g3, t + '.base.clx')), clx(os.path.join(g3, t + '.new.clx'))
+        dif = sorted(i for i in set(cb) | set(cn) if cb.get(i, (0, '0000', ''))[1] != cn.get(i, (0, '0000', ''))[1])
+        print('    CLXDAT reads whose value differs (RE-5.2): %d%s' % (len(dif), '' if pb['clx_reads'] == pn['clx_reads'] else ' - THE READ COUNTS DIFFER, the guests diverged'))
+        for i in dif[:12]:
+            x = cb.get(i) or cn.get(i)
+            print('      read %d field %d pc %s: base $%s new $%s' % (i, x[0], x[2], cb.get(i, (0, '0000'))[1], cn.get(i, (0, '0000'))[1]))
+    print('    HSTART below B: den_tick %s (vertical open %s), quiet run %s; rows with an in-window period %s'
+          % (pn['hs_lt_B'], pn['hs_lt_B_v'], pn['qr_hs_lt_B'], pn['rows_inw']))
+    print('    HSTART at the first in-window period (hstart:rows): %s' % pn.get('PROBE_HS', ''))
+    print('    HSTOP at the wrap (hstop:rows): %s' % pn.get('PROBE_HSTOP', ''))
+pl = os.path.join(g3, 'state_of_the_art.plain.txt')
+if os.path.exists(pl):
+    same = flines(pl) == flines(os.path.join(g3, 'state_of_the_art.new.txt'))
+    print('SANITY the plain corrected exporter against the probe on state_of_the_art: F lines %s' % ('IDENTICAL' if same else 'DIFFER'))
+    fails += 0 if same else 1
+else:
+    print('SANITY plain: MISSING'); fails += 1
+print('RESULT: %s (%d title(s) or checks not accepted)' % ('ALL 24 ACCEPTED' if fails == 0 else 'NOT ACCEPTED', fails))
+sys.exit(0 if fails == 0 else 1)

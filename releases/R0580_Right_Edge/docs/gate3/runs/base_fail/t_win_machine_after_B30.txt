@@ -1,0 +1,71 @@
+R0580 T-WIN - the window as a flip-flop on Denise's counter, the vertical tail and the gate, in the machine tree, B = 30
+W1: the interval equivalence for HSTART in [B, 255], HSTOP <= 453 (B = 30), every period of rows 122..141, sprites at every period
+  [PASS] *** W1 every period of every probed row equals today's interval, for the 42 windows, (a) with no load and (b) with the load after HSTOP: 84 of 84 (B = 30)
+  [PASS] *** W1 collisions: a sprite wholly left of HSTART and one at HSTOP register nothing, one at HSTOP - 1 registers (C-CX1, the window's): 84 of 84
+W2: HSTOP 449, 454, 455 - the line's last colour clocks and row v+1's colour clocks 0..3
+  [PASS] *** W2 HSTOP 449: row v+1's periods 0..3 closed (cleared at 449 on line v); every other period as the flip-flop gives
+  [PASS] *** W2 HSTOP 454: row v+1's periods 0..3 closed (cleared at c = 454, period 0); every other period as the flip-flop gives
+  [PASS] *** W2 HSTOP 455: row v+1's periods 0..3 IN at 0..1 (c = 454) and closed at 2..3 (cleared at c = 455); every other period as the flip-flop gives
+  [PASS] *** W2 HSTOP 455 exactly: row 136 (after the last window line) periods 0,1 IN and 2,3 out; row 128 (the first) period 0 out; line 135's period 907 IN
+W3: HSTOP 456, 465, 511 - the window stays open across the wrap; a DIWSTOP write into 256..455 closes it
+  [PASS] *** W3 HSTOP 456: open from HSTART through p 453 and row v+1's hpos 0 (c 454, 455) and tail (p < B), then closed on [B, HSTART) (no load), on every line; the last window line's tail open
+  [PASS] *** W3 HSTOP 465: open from HSTART through p 453 and row v+1's hpos 0 (c 454, 455) and tail (p < B), then closed on [B, HSTART) (no load), on every line; the last window line's tail open
+  [PASS] *** W3 HSTOP 511: open from HSTART through p 453 and row v+1's hpos 0 (c 454, 455) and tail (p < B), then closed on [B, HSTART) (no load), on every line; the last window line's tail open
+  [PASS] *** W3 a DIWSTOP write on line 131 bringing HSTOP to 449 closes the window at 449 on that line; row 132's tail is closed
+  [PASS] *** W3 the machine on the next line (132, clock 3): den_hdiw = 0 (read)
+W4: HSTART 0, 1 never open a closed window; 2 sets the flip-flop at hpos 1, q 0 and waits for the first load from B on; 129 the standard screen
+  [PASS] *** W4 HSTART 0: never opens a closed window
+  [PASS] *** W4 HSTART 1: never opens a closed window
+  [PASS] *** W4 HSTART 2: in from period 4 (hpos 1, q 0) to B on lines whose predecessor is open, then out until the line's first load (line 130's, hpos 41) and in from it to HSTOP
+  [PASS] *** W4 HSTART 129: today's interval
+W5: register writes mid-line act on the next match (C-DN1, RE-2.2)
+  [PASS] *** W5 (a) HSTOP moved behind the beam (to 384 from p 402) does not close line 130: open to the wrap and through row 131's tail; line 131 closes at 384
+  [PASS] *** W5 (b) HSTOP moved ahead of the beam (to 420 from p 302) closes line 132 at 420
+  [PASS] *** W5 (c) HSTART moved behind the beam (129 -> 100 from p 112) does not open line 132 (no period in window); line 133 opens at 100: 0 periods differ
+W6: reset - the four bytes 0, the reset window closed, CLXDAT $0000
+  [PASS] a machine composes
+  [PASS] *** W6 CLXDAT after am_machine_init reads $0000 (want $0000)
+  [PASS] and is reset (am_machine_reset runs reset's own colour clocks with DIWSTRT = DIWSTOP = 0)
+  [PASS] *** W6 after am_machine_reset: den_hdiw 0 den_vprev 0 den_pgate 0 (want 0, 0, 0); den_vlast 1 (want 1: the reset window's vertical half is open on line 0, VSTOP 256) (read)
+  [PASS] *** W6 CLXDAT after am_machine_reset reads $0000 (want $0000: the reset window is closed, so the continuous bit never sets; was $0001)
+  [PASS] *** W6 the first rows after reset: window closed (units 908, 0 non-border periods), CLXDAT $0000
+  [PASS] *** W6 a reset zeroes all four bytes: 0 0 0 0
+W7: the vertical tail (B = 30): the last window line's tail in for p < B, out from B; the first line's p < B out; the latch
+  [PASS] *** W7 row 136 (after the last window line 135): periods p < B IN, p >= B out; row 128 (the first): p < B out
+  [PASS] *** W7 the playfield tail, row 136 periods 0..23, in window (0 out)
+  [PASS] *** W7 a DIWSTOP write acting from row 136's hpos 0 (VSTOP 135) does not reach back: line 135's tail stays IN
+  [PASS] *** W7 a DIWSTOP write acting from row 136's hpos 1 does not reach back
+  [PASS] *** W7 a DIWSTOP write acting from line 135's hpos 226 (its last colour clock) closes its latched state: the tail is out
+W8: a sprite at horizontal 0, 1 never starts; 2 starts at c = 2; 454/455 start in row v+1's colour clock 0
+  [PASS] *** W8 horizontal 0: never starts (c never takes 0 or 1) (0 periods shown)
+  [PASS] *** W8 horizontal 1: never starts (c never takes 0 or 1) (0 periods shown)
+  [PASS] *** W8 horizontal 2: starts at c = 2 (period 4) (224 periods shown)
+  [PASS] *** W8 horizontal 454: starts in the next row's colour clock 0 (224 periods shown)
+  [PASS] *** W8 horizontal 455: starts in the next row's colour clock 0 (224 periods shown)
+W9: a sprite-playfield overlap in the tail registers with the window set, not with it closed (HSTOP 454)
+  [PASS] *** W9 HSTOP 465: CLXDAT read at line 134 = $0023: sprite 0 to odd planes registered (the tail is in window)
+  [PASS] *** W9 HSTOP 454: CLXDAT read at line 134 = $0001: sprite 0 to odd planes NOT registered (the window closed at c = 454)
+W10: a word loaded at the line's end appears in row v+1's periods 0..21 (PF1H 0) / 0..23 (PF1H 1) with the window open, hidden with it closed
+  [PASS] *** W10 PF1H 0 HSTOP 465: row 131's periods 0..21 show the word (the tail, in window) (0 periods differ)
+  [PASS] *** W10 PF1H 0 HSTOP 449: row 131's periods 0..21 hidden (the window closed at 449) (0 periods differ)
+  [PASS] *** W10 PF1H 1 HSTOP 465: row 131's periods 0..23 show the word (the tail, in window) (0 periods differ)
+  [PASS] *** W10 PF1H 1 HSTOP 449: row 131's periods 0..23 hidden (the window closed at 449) (0 periods differ)
+W11: rows stay Agnus lines - 908 units, the vpos sequence, on a held window
+  [PASS] *** W11 rows 121..142: each 908 units, its own vpos, in order
+W12: the NTSC profile, deterministic twice
+  [PASS] W12 NTSC: the standard is NTSC and two runs give the same row hash a0f99f4ad6849ea3
+W13: the picture line's gate (B = 30)
+  [PASS] *** W13 (1)/(3) HSTART 129, a held line: the sprites at B+2 and B+40 and the pixel at HSTART-1 hidden, HSTART on shown; the sprite at 454 shown in the tail (p < B) only (0 periods differ)
+  [PASS] *** W13 (1) no collision of the sprites in [B, HSTART) (sprites 0, 1: bits 1, 5, 9 clear), the sprites at HSTART - 1 and 454 registered (bits 2, 3): CLXDAT $00cd
+  [PASS] *** W13 (1)/(3) HSTART 30, a held line: the sprites at B+2 and B+40 and the pixel at HSTART-1 hidden, HSTART on shown; the sprite at 454 shown in the tail (p < B) only (0 periods differ)
+  [PASS] *** W13 (2) a held line whose first load (hpos 41, p 82) is left of HSTART 129: out on [B, 82), IN from 82 (sprites shown from the load)
+  [PASS] *** W13 (2) the data loaded at hpos 41 shows from its first output period (170) left of HSTART (0 periods differ)
+  [PASS] *** W13 (4) a held line with no load and no HSTART match: out from B to its end; the next row's tail out (0 periods differ)
+  [PASS] *** W13 (5) HSTART 2 held (HSTOP 465): [HSTART, B) as the vertical state of the line before gives; out on [B, the load); in from it
+  [PASS] *** W13 (5) HSTART 2 fresh (HSTOP 449): [HSTART, B) as the vertical state of the line before gives; out on [B, the load); in from it
+  [PASS] *** W13 (5) HSTART 29 held (HSTOP 465): [HSTART, B) as the vertical state of the line before gives; out on [B, the load); in from it
+  [PASS] *** W13 (5) HSTART 29 fresh (HSTOP 449): [HSTART, B) as the vertical state of the line before gives; out on [B, the load); in from it
+  [PASS] *** W13 (6) a load acting from hpos 15 (the clear's clock 15): is cleared by the clear in the same clock (out until HSTART)
+  [PASS] *** W13 (6) a load acting from hpos 16 (the clear's clock 15 + 1): opens the gate from its clock
+  [PASS] *** W13 (7) a RESET at line 130, clock 101, with den_pgate 1 and den_hdiw 1 set: at clock 102 hdiw 0 vlast 1 vprev 0 pgate 0 (want 0, 1, 0, 0: vlast is the latch of clock 102, whose reset window is open vertically on lines 0..255) (read)
+R0580 T-WIN the machine tree B = 30: 56 checks, 0 failed

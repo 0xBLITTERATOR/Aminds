@@ -1,0 +1,435 @@
+R0580 "Right Edge" - GATE 0 RESEARCH RECORD (GATE0_RESEARCH_PROTOCOL.md, Families A and B)
+==========================================================================================
+
+Date 2026-12-04. Branch r0580-gate0, worktree /home/francesco/aminds-build/r0580-gate0-wt, from main f477c1a2 (the branch was
+created at 5d12ebc2 and fast-forwarded to f477c1a2 before any work: f477c1a2 changes only CLAUDE.md and the state file).
+Model in force: Opus 5.5 (claude-opus-5-5), as the session's environment states it. Read, not assumed: the repository's
+.claude/settings.json carries only a "permissions" key (no model, fallbackModel or effortLevel); ~/.claude/settings.json carries
+"modelSettings": {"claude-opus-5-5": {"effortLevel": "high"}} and no model key. The Gate Model Policy's default for Gate 0 is
+Sonnet (rule 11; rule 13 keeps Gates 0, 1 and 5 on Sonnet even in an escalated release): this Gate on Opus is a RULE 14
+DEVIATION, recorded here, the same as R0579's Gate 0. No fallback was observed.
+What this is: research only. Nothing under src/, include/, reference/, tests/, tools/, golden/ or docs/adr/ is changed. The
+board was not touched and no sitting was simulated. No ROM, ADF, screenshot, photograph or pixel is in this file or in the
+evidence: only coordinates, register values, counts and hashes. The ROM and the diskettes were read in place.
+
+Grades used below:
+  [AHRM]      read in place in /home/francesco/ahrm_adcd21/txt (Authorized Technical Ground Truth, Manifest 4.3.1), quoted.
+  [code]      read in this worktree at f477c1a2, file:line.
+  [emu]       WinUAE / vAmiga source, HYPOTHESIS GRADE (Francesco's ruling of 2026-09-11; GATE0 protocol Family B), at the
+              commits right_edge.txt pinned: WinUAE ab7baa3aa4ef4e05c73c787dcc9a116cd62738f7, vAmiga
+              6691bdd8687f3762bad7cab25feca662964dfb01. Fetched again at this Gate into the session scratchpad, never
+              committed (sha256 of the files read: WinUAE drawing.cpp 50581936..., vAmiga Denise.cpp 1dba0c73...,
+              Denise.h 38cf81e1..., Agnus/Beam.cpp ac53666b..., Infrastructure/Constants.h 6d95afaf...). Never a code donor.
+  [measured]  run at this Gate on the host, scratch builds under /home/francesco/aminds-build/r0580-g0/ (never committed as
+              code); the tools are committed as text under tools/, the numbers under evidence/.
+  [computed]  arithmetic shown.   [inferred] my reasoning, labelled.   UNSETTLED: no admitted source settles it.
+  ADOPTED     Francesco's decision of 2026-12-04 on R0579's D3, verbatim "a: adotto come ipotesi (Recommended)": the
+              emulators' explanation adopted as a recorded hypothesis, reopenable by a real-A500 test.
+  DECIDED     a design choice proposed by this Gate where the sources and the adopted hypothesis leave a freedom; Gate 1
+              writes it, Gate 2 reviews it, he ratifies it (Manifest 6.3).
+
+Inputs consolidated (re-read, not trusted): research-visible-area's findings.txt and right_edge.txt (head ad153b46); R0579's
+Gate 0 (research.txt, dependency_and_options.txt, domanda.md, risposte.md on branch r0579-gate0, head 3442fe2b). Where this
+record differs from them, section 9 says so.
+
+
+======================================================================
+0. THE SHORT VERSION
+======================================================================
+0.1 The mechanism chosen (each piece graded in section 4):
+    (M1) Denise gets her own horizontal counter c, DERIVED, not stored: c = p = 2 x hpos + (q >= 2) on every colour clock of
+         a row except hpos 0, where c = 454 + (q >= 2): the first colour clock of an Agnus row carries the last two lores
+         positions of the PREVIOUS Denise line. So c runs 2..455 per line and restarts at hpos 1. [emu: both emulators'
+         2..$1C7 counter; ADOPTED; the alignment c = p is inferred, 4.1]
+    (M2) The horizontal display window becomes a flip-flop (new Denise state, carried across lines): set when c == HSTART,
+         cleared when c == HSTOP, evaluated before the period's in-window decision. HSTOP 454/455 close in the next row's
+         first colour clock; HSTOP 456..511 never close, so the window stays open across the wrap (and on until a
+         DIWSTOP write makes it closable); HSTART 0/1 never open. [ADOPTED]
+    (M3) The vertical half keeps ADR-0037 D8's rule (one spelling, am_den_vertical_open), with one change: a period of row
+         v+1 before colour clock $0F - where the AHRM puts horizontal blanking - takes line v's vertical state, latched at
+         line v's last colour clock (new Denise state). The picture line ends at blanking, not at the counter wrap.
+         [DECIDED; AHRM node004C for $0F; his D3 words]
+    (M4) The sprite comparator reads the same counter c (ADR-0038 D3's ratified "one lores beam axis, offset 0").
+         [DECIDED by ADR-0038 D3; WinUAE compares sprites against the same Denise counter]
+    (M5) Collisions: ADR-0039 C-CX1's wording unchanged ("only where the window is open"); the window it reads is (M2)+(M3).
+    (M6) The serializer, the colour selection, COLOR00 in and out of the window, HAM's hold and the rows are unchanged:
+         published rows stay Agnus lines; the tail lands in row v+1's first periods, exactly where R0579 reads it.
+0.2 Predicted golden changes [measured, both trees, section 6]: State of the Art changes 8,833 of 12,800 F lines (frame
+    hashes only; every audio hash, sample count and line count identical; first field 243; 4 of 9 S lines; END total);
+    Capricorn One, Workbench 1.3 AND Spooky Town are identical in every F line and every row. In State of the Art every
+    changed pixel lies in periods 0..59 of a row; the playfield tail in periods 0..23; nothing changes at period 64 or later
+    in any of 4,006,295 rows (no secondary divergence).
+0.3 The Oracle at epsilon = 0 is FEASIBLE: the candidate written into BOTH trees of a scratch copy gives the corrected
+    Reference and the corrected machine equal on State of the Art (section 6.5).
+0.4 Escalation: YES, decided once (section 8 of dependency_and_options.txt): new machine state (the flip-flop and the
+    vertical latch, carried across lines) in both trees, and the Frozen Reference's ninth correction. Gates 2-3 on Opus.
+0.5 No question for him at this Gate (dependency_and_options.txt 9).
+
+
+======================================================================
+1. THE QUESTION
+======================================================================
+What exactly does the machine (src/machine/am_denise.c) and the Frozen Reference (reference/src/machine/am_chipset.c) do
+when a display window's HSTOP lies past the 454 lores positions of a PAL line, under the hypothesis he adopted on
+2026-12-04 (R0579 risposte.md, D3): "Denise's display window is a flip-flop on Denise's own counter; HSTOP past the line's
+end keeps it open across the wrap, so the picture continues into colour clocks $00..$0E after the wrap, before blanking
+at $0F"? And what does that change: which goldens, the Oracle, the scanline machine, the presentation R0579 builds, the
+ADRs, the cost?
+[ANNOTATION, Gate 2 round 1 answer (revision 3, finding m-4), 2026-12-04: the quoted English sentence above is GATE 0'S PARAPHRASE of
+the emulators' mechanism, not his words and not D3's text. The flip-flop, the counter and "$0F" are in neither. D3's text (R0579
+docs/gate0/domanda.md:82 at 3442fe2b) says "la figura continua fino allo spegnimento del segnale"; his answer (risposte.md:18) is
+verbatim "a: adotto come ipotesi (Recommended)". Where his words are cited, the specification quotes those two (RE-3.2, ADR-0037
+A3.5 (a)). The paraphrase's "$0F" is also the frame reading R0579's B1 corrected (specs/right_edge.txt section 1).]
+
+
+======================================================================
+2. FAMILY A - COMPLETENESS
+======================================================================
+2.1 Inherited sweep. R0579's Gate 0 (research.txt 2.1-2.5, branch r0579-gate0) swept all 745 AHRM nodes for "blank",
+    "HSTOP", "DIWSTOP", "overscan", "visible", "horizontal beam", "horizontal position", "$E2", "368",
+    "STRHOR|STREQU|STRVBL|STRLONG", "beam counter", "line end ..." and "1C7" (113 nodes, every one dispositioned there).
+    That sweep covers the window, blanking and beam-counter questions; it is relied on, not repeated.
+2.2 This Gate's own sweeps, for the sub-mechanisms R0580 adds (the serializer at the wrap, collisions and sprites against
+    the window, the line strobes, the border). Node LIST by a bare match (A-iv-bis, A-iv-quinquies), context printed
+    separately:
+      for f in node*.txt; do LC_ALL=C /bin/grep -a -q -i -e "$pat" "$f" && printf "%s " "${f%.txt}"; done
+    Counts: "parallel-to-serial" 4 | "parallel to serial" 0 | "collision" 27 | "border" 7 | "display window" 42 |
+    "STRHOR" 4 | "STREQU" 4 | "STRVBL" 4 | "horizontal count" 4 | "shifted out" 4 | "outside the display window" 1 |
+    "outside the window" 0.
+2.3 Dispositions (A-ii). U = used; C = consulted, irrelevant or abstaining (why).
+    USED
+      node0023  A / BPLxDAT: "They act as a six-word parallel-to-serial buffer ... The parallel-to-serial conversion is
+                triggered whenever bitplane #1 is written ... The MSB is output first". Nothing stops the conversion at the
+                line's end: the shifter is not reset by the wrap (consistent with C-DN5, am_denise.c:1645-1646). 4.6.
+      node0042  A / STREQU, STRHOR, STRLONG, STRVBL: "One of the first three strobe addresses above is placed on the
+                destination address bus during the first refresh time slot"; STREQU 038 "D", STRHOR 03C "D P", STRVBL 03A
+                "D". So Denise is told the start of EVERY line by one strobe. 4.1.
+      node0060  B / register list: STREQU $038, STRVBL $03A, STRHOR $03C, all with "D". Cross-check of node0042. 4.1.
+      node00C8  4 / Sprite Hardware Details (also in R0579's list): sprite output "when the horizontal position of the
+                video beam equals the horizontal value in the position register"; "beam counter". 4.4.
+      node015B  7 / How Collisions are Determined: "Collisions are detected when two or more objects attempt to overlap in
+                the same pixel position." No window qualifier (ADR-0039 C-CX1's own reading, a convention over a
+                silence). 4.5.
+      node0067  3 / The Color Table: COLOR00 "is also displayed outside the defined display window, in the border area".
+                4.7.
+      node01CD  Glossary / clipping: "When a portion of a sprite is outside the display window and thus is not visible."
+                Sprites are gated by the window (ADR-0038's merge rule). 4.4.
+      node006F  3 / Defining the Size of the Display Window (in R0579's list too): one (0,0) axis for the window. 4.4.
+    CONSULTED, ABSTAINING OR IRRELEVANT
+      node0284 (Sprites index), node0253 (C index), node0256 (Collision index), node027B (Playfields index), node01AE
+                (Glossary index), node0011 (alphabetical register list), node01AC (hw_examples.i, strobe names only),
+                node02CD/node02D1/node02D2 (example programs, DIWSTRT/DIWSTOP values only): lists and examples, no fact.
+      node0001 (Preface), node0004 (Components: "collision detection" named), node0154 (chapter 7 front), node01CF
+                (Glossary: collision, definitional), node00C1 (Moving a Sprite: collisions mentioned), node0157 (How Sprites
+                are Grouped: four groups for collisions): no window or line-end fact.
+      node0025, node0026 (CLXCON, CLXDAT), node015C, node015D (interpreting and controlling collisions): bit layouts and
+                match rules; no statement on where on the line collisions are evaluated: abstain on the window.
+      node002A (COPINS), node0048 (About the Copper): "collision" in the Copper's sense of DMA interplay: irrelevant.
+      node0126 (Blitter Zero Flag), node0122 (Area Fill), node011F (Blitter Shifts and Masks): blitter: irrelevant.
+      node022A, node029F, node02A0, node02A6, node02B1, node02B2 (Zorro, "slave", bus collisions): irrelevant.
+      node0140, node01A0, node01A4 (CIA SDR and the serial port, "shifted out"): irrelevant.
+      node004B, node004D (Copper WAIT, horizontal/vertical count), node0180 (mouse counters), node02D3 (sprite_move.asm):
+                "horizontal count" in other senses; sprite_move.asm is ADR-0038 D3's own evidence for offset 0.
+      node0064 (Forming a Basic Playfield: "a small border"), node009F, node00A1, node00A9 (ECS genlock, BRDRBLNK: ECS,
+                out of scope): no OCS line-end fact.
+      the 42 "display window" nodes: node006F, node0070, node0071, node0072, node0084, node0085, node002E, node00A8 are
+                R0579's USED nodes (window coordinates, HSTOP range, fetch-to-display); node002C (bitplane DMA: "the
+                vertical bitplane DMA timing is identical to the display windows", ADR-0037 D8's source, USED for 4.3);
+                node0063, node0067 used above; node0169 (sprite pointer interval, R0557's source): irrelevant here; the
+                rest (node0060, node0061, node0077, node007E, node007F, node0080, node0082, node0083, node0086, node008A,
+                node0092, node00A1, node00A9, node00AD, node00B1, node00B2, node00B3, node00B4, node01AD, node01AE,
+                node01CD, node01D7, node01E7, node025F, node0262, node027B, node02CD, node02D1, node02D2) give window sizes,
+                interlace, ECS DIWHIGH, glossary entries, examples or indexes: none says what the window does at or past
+                the line's end.
+2.4 A-iii: no completeness claim beyond the sweeps shown. A-iv: the image-only nodes linked from the USED nodes are
+    R0579's (Figure 6-9, Figure 4-13), opened there; node0042, node0023, node015B, node01CD link no figure.
+2.5 A-v, what the sources DO say next to what they do not:
+    - They do not say what Denise's window comparator does past the line's end, nor the range of Denise's counter. They DO
+      say that Denise receives a line strobe in the first refresh slot of every line (node0042), that sprites start on an
+      equality with a "beam counter" (node00C8, node0040), that the window and sprites share one (0,0) axis (node00B1,
+      node006F), and that horizontal blanking lies at colour clocks $0F..$35 (node004C, R0579 3.1).
+    - They do not say whether the vertical window applies per Agnus line or per picture line. They DO say the vertical
+      bitplane DMA timing is the display window's (node002C) and that blanking, not the counter wrap, ends the picture line
+      (node004C, node0085).
+    - They do not say whether collisions are evaluated outside the window (ADR-0039 C-CX1 decided "no" over that silence).
+
+
+======================================================================
+3. THE CODE TODAY (read at f477c1a2)
+======================================================================
+  src/machine/am_denise.c:1491-1496  den_window's header: "A window may legally extend to lores position 511 ... the positions
+                                     that exist are the line's, and the window simply stays open to the line's end. It also
+                                     cannot degenerate - hstart <= 255 < 256 <= hstop by construction - which is what lets
+                                     den_quiet_run reduce the per-period compare to one interval overlap."
+  src/machine/am_denise.c:1498-1505  hstart = DIWSTRT & $FF; hstop = (DIWSTOP & $FF) + 256; vertical by am_den_vertical_open.
+  src/machine/am_denise.c:1599-1605  at hpos 0 the finished row is handed over and a new one begins: rows are Agnus lines.
+  src/machine/am_denise.c:1632-1649  step 4: p = 2 x hpos + (q >= 2); in_window = vertical_open && p >= hstart && p < hstop.
+                                     An interval per colour clock, no state across the wrap; "the border hides the pixels,
+                                     it does not stop them" (1645-1646).
+  src/machine/am_denise.c:544-547    the sprite match: armed && p == hstart (SPRxPOS/SPRxCTL nine bits).
+  src/machine/am_denise.c:1687, 1704 den_sprites and den_collide receive in_window.
+  src/machine/am_denise.c:1958-1990  den_quiet_run: the window once, any_in = vertical_open && 2h < hstop && 2(h+cnt) > hstart;
+                                     one den_collide if any_in.
+  src/machine/am_denise.c:2112-2124  am_denise_reset (all Denise state zero; the window registers 0).
+  src/machine/am_denise.c:2213-2259, 2282-2340  the replay of one record (clocks first_hpos..226) and the row produced at its
+                                     end: Denise's state is carried from record to record in am_denise_t, on core 1.
+  include/aminds/am_denise.h:118-226 am_denise_t, two layouts (AM_CORES: the private image first, cells 128-aligned).
+  src/machine/am_machine.c:1529      "am_machine_t.denise - Denise's process whole" is outside the barrier hash (its output
+                                     is hashed as the record digests and rows): a new Denise field needs no hash change.
+  reference/src/machine/am_chipset.c:9431-9445 (header and den_window), 9539-9545 (hpos 0), 9575-9589 (step 4), 8479-8482
+                                     (sprite match), 9627, 9644 (sprites, collisions), 9889-9900 (quiet run), 10417-10432
+                                     (am_ep_den_class_hv, AM_ENGINE_PROFILE only: a cost classifier, no output).
+  reference/include/aminds/am_chipset.h:2980-3028  new fields are declared LAST (den_dl's and R0563's reason: every earlier
+                                     offset is asserted somewhere).
+  src/machine/am_chipset.c:120-138   CC-24: refresh slots $01 $03 $05, the fourth unplaced; "Trigger: modelling the Agnus
+                                     strobe registers". R0580 models the strobe's effect at Denise (a counter restart), not a
+                                     strobe bus cycle and no slot: the trigger does not fire (named here so Gate 2 can check).
+
+
+======================================================================
+4. THE MECHANISM, PIECE BY PIECE
+======================================================================
+4.1 Denise's counter c (M1).
+    SOURCED [AHRM node0042, node0060]: one of STREQU/STRHOR/STRVBL reaches Denise in the first refresh slot of every line.
+      A per-line restart of a Denise-side horizontal count has a source; its VALUE and its POSITION relative to the
+      displayed pixels do not.
+    HYPOTHESIS [emu], ADOPTED: WinUAE drawing.cpp:4085-4089 ("OCS Denise hcounter only resets if STRHOR or STRVBL. STREQU
+      does not reset it. 9-bit counter is free-running."; reset value 1 * 2), 5397-5398 (+2 per colour clock, & 511);
+      vAmiga Denise.h:108-120 ("... -> $1C6 -> $1C7 -> $002 -> $003 -> ... The smallest recognised value for DIWSTRT is
+      $002 ... The largest recognised value for DIWSTOP is $1C7"), Denise.cpp:1376-1386, 1444-1446 (the counter starts a
+      texture line at HBLANK_MIN x 2 and wraps from $1C7 to 2). So c takes 2..455 (454 values, one per lores pixel of a
+      227-colour-clock line).
+    THE ALIGNMENT [inferred, with an emu cross-check]: Aminds' p is already the window's coordinate (ADR-0037 D3 step 4:
+      HSTART $81 opens on the first pixel of DDFSTRT $38's first word, node0072's 8.5 colour clocks). Both emulators align
+      DIW and data the same way (the standard screen is right in both; Amiberry's State of the Art frame edges match HSTART
+      113 and the data end 465, findings.txt 2). So c = p wherever both exist (2..453), and the two extra values 454 and 455
+      can only be the next row's first two lores positions, hpos 0. vAmiga shows it directly: its texture line starts at
+      Agnus colour clock $12 (Beam.cpp:241-250, HBLANK_MIN 0x12, Constants.h:121) with counter $12 x 2 = 2 x hpos,
+      so its counter reads 454/455 at the next line's colour clock 0 and 2 at colour clock 1 [emu, computed].
+      Cross-check, not proof: Aminds' first refresh slot is $01 (am_chipset.c:138), the colour clock at which c restarts.
+    DECIDED: c is derived per period from (hpos, q), never stored: c = (hpos == 0) ? 454 + (q >= 2) : 2 x hpos + (q >= 2).
+      PAL lines are all 227 colour clocks (node004C), so 454 is exact on PAL.
+    UNSETTLED, out of the Roadmap's scope (PAL A500): NTSC long lines (228). Gate 1 writes one defined behaviour with a
+      note and no refusal, as R0557 did for NTSC (his S3); see dependency_and_options.txt 6 (U-N).
+    NOT MODELLED, recorded [emu, both]: "STREQU does not reset it" (WinUAE) / "OCS Denise does not reset the counter in
+      lines 0 - 8" (vAmiga Denise.cpp:1379-1380): in the equalisation lines the counter would run free past 455. Those
+      lines are inside vertical blanking (node0085: PAL VBSTOP $1D); the only effect would be the flip-flop's state carried
+      out of line 8 and collisions/sprites in lines 0-8 (no sprite DMA before line 25, R0557). Register row proposed.
+
+4.2 The horizontal window as a flip-flop (M2). HYPOTHESIS [emu], ADOPTED.
+    WinUAE drawing.cpp:7196-7202 (lts_unaligned_ecs: cnt == denise_hstrt_lores -> do_hstrt_ecs; cnt == denise_hstop_lores ->
+      do_hstop_ecs), 5253-5295 (denise_hdiw = true / false), 2606-2623 (calchdiw: HSTOP = low byte | $100 on OCS). vAmiga
+      Denise.cpp:1430-1439 (counter == hstrt -> hflop set; counter == hstop -> cleared), 1457-1462 (the flop carried to the
+      next line).
+    DECIDED (the rendering): per period, first "if c == HSTART: set; if c == HSTOP: clear", then in_window = vertical &&
+      flip-flop. HSTART <= 255 < 256 <= HSTOP, so both cannot match one period. A window HSTART..HSTOP inside 2..453 behaves
+      exactly as today's interval (p == HSTART in, p == HSTOP out). The register values are read as they stand at the
+      period (C-DN1 unchanged): a DIWSTOP write that moves HSTOP behind the beam does not close the window.
+    Consequences, named for Gate 2:
+      (a) HSTOP 454 / 455 ($C6 / $C7) close in row v+1's colour clock 0 (periods 0-1 / 2-3 open, then closed).
+          State of the Art writes $C7 (HSTOP 455) on 925,541 line ends of its golden run [measured].
+      (b) HSTOP 456..511 never match: the window stays open across the wrap and through the next line's left part, until a
+          DIWSTOP write brings HSTOP into 256..455 and it matches, or a reset. State of the Art's HSTOP 465 (2,837,970 line
+          ends) is this case: from its first HSTART match its window never closes horizontally.
+      (c) HSTART 0 and 1 never match: such a window never opens (unless already open). The RESET window (DIWSTRT =
+          DIWSTOP = 0) is therefore CLOSED, where today it is open on p 0..255 (ADR-0037 D3's reset paragraph: "During
+          those twenty reset ticks the window is open"). Measured: 109,796 periods change window state during the
+          Kickstart's boot in each of the four titles, none of them visible (identical rows).
+      (d) Reset value of the flip-flop: 0 (WinUAE drawing.cpp:3611). vAmiga sets it to 1 at every vertical sync with its own
+          "// ???" (Denise.cpp:1616): dissent recorded (B-iv), not adopted; it would matter only before a program's first
+          HSTART match after reset.
+
+4.3 The vertical half (M3).
+    SOURCED: blanking, not the counter wrap, ends the picture line; horizontal blanking at colour clocks $0F..$35
+      [AHRM node004C, R0579 3.1, cross-checked there four ways]. The adopted hypothesis says the same in his words: "the
+      picture continues into cck $00..$0E after the wrap, before blanking at $0F".
+    The emulators gate the vertical border otherwise [emu]: neither has a vertical comparator in OCS Denise; a pixel shows
+      only while the horizontal flop is set AND a BPL1DAT write has happened since the last horizontal blanking start
+      (WinUAE drawing.cpp:3751-3760 hstart_new() clears bpl1dat_trigger, called from do_hbstrt 5097-5117; 7243 "if
+      (denise_hdiw && bpl1dat_trigger)"; vAmiga Denise.cpp:1448-1454, "the area between the last bitplane pixel and DIWSTOP
+      stays inside the window"; Beam.cpp:248 "Everything left to the HBLANK area belongs to the previous line"). In both,
+      the tail of a window's LAST line is shown, up to blanking.
+    Aminds keeps its own vertical convention (ADR-0037 D8: am_den_vertical_open, from node002C). The question is only which
+      line's vertical state governs the periods of row v+1 before blanking. Three renderings were measured (6.3):
+        V0   every period its own row's state (no change): the last window line's tail is never shown;
+        V-a  colour clock 0 of row v+1 takes line v's state (the counter's line): the last line shows 2 lores of its tail;
+        V-b  colour clocks $00..$0E of row v+1 take line v's state (the picture line, node004C): the whole tail shows.
+    DECIDED (recommended): V-b, the boundary $0F from node004C. Reasons: it is the AHRM's own picture line and his adopted
+      words; it shows the tail of the last line as both emulators do; any BPLCON1 scroll (at most 15 lores) keeps the tail
+      inside it (the last pixel at lores 479 = row v+1 colour clock 12 [computed]). The vertical state is LATCHED at line
+      v's last colour clock (new Denise state), not recomputed from vpos - 1, so a DIWSTRT/DIWSTOP write early in line v+1
+      does not reach back into line v's tail.
+    Cost of the choice: the variants differ only in rows 0 and 308 of State of the Art (the rows after its last window
+      lines 311/312 and 307), both outside the presented lines 44..299 [measured 6.3]. Invisible to him on every title;
+      visible to the goldens (1,107 F lines between V-a and V-b).
+    The BPL1DAT gate itself is NOT adopted: it would replace ADR-0037 D8's vertical rule and change what every line shows
+      between HSTART and its first BPL1DAT (colour COLOR00 in both, so only sprites and collisions would differ). Residual
+      row proposed.
+
+4.4 Sprites (M4).
+    SOURCED: sprites start on an equality with the "beam counter (horizontal position)" [AHRM node00C8, node0040, Figure
+      4-13]; the sprite and window share one (0,0) axis [AHRM node00B1, node006F]; a sprite outside the window is not
+      visible [AHRM node01CD].
+    RATIFIED: ADR-0038 D3 (docs/adr/0038-denise-sprites.md:147-148): "the sprite comparator and the display-window
+      comparator share ONE lores beam axis, offset 0".
+    [emu]: WinUAE matches sprites against the same Denise counter (drawing.cpp:2770, 2831: "s->xpos_lores ==
+      denise_hcounter").
+    DECIDED: the sprite match compares against c. Leaving it on p would give Denise two horizontal axes that disagree at
+      exactly four positions, against ADR-0038 D3. Consequences: SPRxPOS horizontal 0/1 never start a sprite; 454/455 start
+      it in row v+1's colour clock 0. Measured: no change on any of the four titles (Workbench 1.3 has 38,413 matches at
+      HSTART 0/1 today, Spooky Town 6,304,684, all of null sprites; Spooky Town arms a channel at 454/455 on 3,472 line ends;
+      every row identical with and without this piece, 6.4).
+    Sprites in periods newly inside the window become visible there (ADR-0038's merge rule, unchanged): measured in State
+      of the Art at periods 34..59 of rows (2,068 periods), beyond R0579's presented tail (periods 0..31).
+
+4.5 Collisions (M5). ADR-0039 C-CX1 ("collisions register only where the display window is open") is kept as written; the
+    window it reads is now (M2)+(M3). So the tail periods and the periods a held-open window covers count, as any in-window
+    period does. Consequence (c) of 4.2 changes a TEST-PINNED fact: after reset, CLXDAT no longer accumulates the
+    "continuous" PF1-PF2 bit (it reads $0000, not $0001, until a program opens a window); ADR-0039's text and
+    tests/machine/test_denise_collisions.c, test_denise_quiescence.c pin $0001 (6.6). No title is affected (measured).
+    WinUAE registers sprite-to-zero-bitplane collisions "under the border" (drawing.cpp:5262-5265): a different convention,
+    recorded as dissent (B-iv), not adopted.
+
+4.6 The bitplane serializer past the wrap. Unchanged. SOURCED [AHRM node0023]: the conversion runs on from each BPL1DAT
+    load, MSB first; nothing in the manual stops it at the line's end. [code] den_sr is cleared only by reset
+    (am_denise.c:2120); C-DN5 (a serializer with no reload runs dry after 16 pixels and emits 0). [measured] In State of the
+    Art, 36,994,176 periods at hpos 0..5 carry a non-zero plane code TODAY, hidden by the border. BPLCON1's delayed loads
+    (ADR-0037 A1, den_dl) already cross the wrap as Denise state. So the tail needs no new serializer state: the change is
+    only that the window no longer hides it.
+
+4.7 COLOR00 and the bitplane pixels. Unchanged. Inside the window a period with plane code 0 is COLOR00 (ADR-0042 D3's colour
+    skip; node0067), the same colour as the border, so a held-open window changes no colour where no data or sprite is
+    present. No blanking is modelled (ADR-0058; R0550). HAM's hold (den_hold) is already carried across lines.
+
+4.8 Rows and the presentation. Rows stay Agnus lines (ADR-0066 D3's row; ADR-0069's hash over (vpos, units, colour)); units
+    stay 908 on PAL. The tail of line v lands in row v+1's periods 2k, 2k+1 for lores position 454 + k, i.e. period
+    u - 908 for presented column u >= 908: exactly R0579's composition rule (R0579 Release Document: "a column past period
+    907 comes from row v+1's period u - 908"). [measured] State of the Art's tail occupies periods 0..21 (unscrolled) and
+    22..23 (PF1H 1); R0579 presents periods 0..31 of rows 45..300. The tail of line 311 (or 312) lands in the NEXT field's
+    row 0 (outside the presentation; inside the goldens).
+    Rejected: re-publishing rows as Denise lines, or lengthening row v past 908 periods (the slot bound is 912, four
+    periods; the tail needs up to 48): it would change every row's units, every golden of every title, ADR-0066's row
+    contract and R0579's ratified composition.
+
+4.9 The quiet run. ADR-0054 D3's one-interval overlap and its "cannot degenerate" argument rest on the interval. DECIDED:
+    the run updates the flip-flop by the at most two equalities that can fall inside its contiguous positions
+    {2h .. 2(h+cnt)-1} (a run never contains hpos 0, am_denise.c:2232), any_in = some period of the run has vertical &&
+    flip-flop, and the latch of 4.3 is kept current. Exact by construction (the same per-period rule, evaluated in closed
+    form). ADR-0054 D3 is amended (its A2).
+
+
+======================================================================
+5. FAMILY B - WEIGHTING
+======================================================================
+B-i  Single-source claims and their cross-checks: the counter's range rests on the emulators (one witness: they share
+     community measurements, R0579 5.4); its alignment on an inference cross-checked by vAmiga's own beam mapping and by
+     Amiberry's frame edges (4.1). The blanking boundary $0F is node004C's, cross-checked in R0579 3.1 by node00C8, Figure
+     6-9, node0085's arithmetic and the PAL standard. The sprite axis is ADR-0038 D3's (node00B1, node006F, node02D3).
+B-ii Disagreements and why one side wins: the blanking position (AHRM $0F vs WinUAE lores 15 vs vAmiga $12): the AHRM wins on
+     what it states (R0579 3.1 B-ii); here it only places the vertical boundary of 4.3, which no title can see. The flop's
+     vsync value (WinUAE 0 at reset vs vAmiga 1 at every vsync with "???"): WinUAE's is taken because vAmiga marks its own
+     value as unsure and Aminds' reset convention is all-zero; observable only before a first HSTART match.
+B-iii No count is used as a resolution: "both emulators agree" is one hypothesis-grade witness, adopted by HIS decision, not
+     by a vote.
+B-iv Recorded dissents that stay recorded: vAmiga's vsync "hflop = true"; the emulators' BPL1DAT gate (4.3); WinUAE's
+     collisions under the border (4.5); the free-running counter in lines 0-8 (4.1); the blanking edges (R0579).
+
+
+======================================================================
+6. MEASUREMENTS (host, scratch; tools under tools/, numbers under evidence/)
+======================================================================
+6.1 Method (R0563's Gate 0 shape). A copy of reference/{src,include} and tools/refexport at f477c1a2 built with gcc -O2
+    -DNDEBUG (tools/refbuild.txt), and a copy with the candidate and a probe applied (tools/cand_ff.py.txt). The three
+    acceptance titles run through both (tools/run3.sh.txt: Workbench 1.3 6,000 fields, Capricorn One 12,000, State of the
+    Art 12,800, with golden/'s stages), Spooky Town 18,500 fields separately. The probe writes, per published row, the
+    row's vpos and FNV hashes of periods 0..21, 22..31 and 32..end (tools/hashcmp3.py.txt), and counters to stderr.
+    Sanity: with the flip-flop switched off (PROBE_FF=0) the probe build reproduces golden/ exactly in every F line of the
+    three titles [measured]: the probe changes nothing it does not mean to.
+6.2 Which lines open a window past 454 [measured, HSTOP at every line's last colour clock, the whole golden run]:
+      State of the Art  256: 33,033 | 449: 209,751 | 455: 925,541 | 465: 2,837,970   (lines with HSTOP > 453: 3,763,511)
+      Capricorn One     256: 33,033 | 393: 64,316  | 449: 3,657,811                  (none)
+      Workbench 1.3     256: 33,033 | 449: 1,844,862                                 (none)
+      Spooky Town       256: 33,033 | 417: 484,933 | 444: 240,357 | 449: 4,314,609 | 451: 717,463   (none)
+    (256 is the reset value DIWSTOP = 0, before the Kickstart writes it.) This verifies R0579's S7 from the registers as
+    the machine saw them, not only from R0550's decode.
+6.3 The goldens under the candidate, per vertical rendering [measured]:
+      variant  State of the Art F lines differing (of 12,800)       Capricorn One   Workbench 1.3   Spooky Town
+      V0       8,816 (frame 8,815; flags 4)                         identical       identical       (not run)
+      V-a      8,832 (frame 8,825; flags 74)                        identical       identical       identical
+      V-b      8,833 (frame 8,827; flags 95)                        identical       identical       (not run; HSTOP <= 451)
+    In every variant: first differing field 243; audio hashes, sample counts and line counts identical in all 12,800
+    fields; 4 of the 9 S lines differ; the END total differs. ("flags" = the same_as_previous column.)
+    V-a against V0 and V-b differs ONLY in rows 0 and 308 (hash comparison by row).
+6.4 Where the changes are [measured, State of the Art, V-a; V-b gives the same bands]:
+      rows with periods 0..21 differing      1,908,474 in rows 45..300 (the rows R0579 presents as tails) + 188,471 others
+      rows with periods 22..31 differing        30,436 in rows 45..300 + 1,516 others
+      rows with periods 32..end differing          132 in rows 45..300 + 36 others (all sprites, periods 34..59)
+      rows with periods 64..end differing            0 of 4,006,295 (no secondary divergence: the same rows, the same
+                                                     vpos sequence, everything right of colour clock 15 identical)
+    By cause: playfield data in periods 0..23 only (periods 22..23: 33,402 periods, all with PF1H = 1); sprites in periods
+    34..59 only (2,068 periods). Capricorn One and Workbench 1.3: every row identical. Sprites on the counter (M4) add no
+    change on any of the four titles.
+6.5 The Oracle, feasibility [measured]. The candidate (V-b, without M4; tools/cand_clean.py.txt) applied to BOTH trees of a
+    scratch copy (git archive of f477c1a2), built with the repository's CMake: the corrected Reference's State of the Art
+    F lines equal the probe's V-b F lines (all 12,800; 8,833 differ from the golden), and refexport (Reference) against
+    refexport_new (machine) on State of the Art: oracle frames VERDICT PASS (12,800 exact, 0 rows differing), oracle audio
+    VERDICT PASS (14,209,827 samples, 0 differing). epsilon = 0 holds. Verdicts as printed: evidence/oracle_feasibility.txt.
+6.6 Existing tests that pin the interval [measured on that scratch copy; full list in dependency_and_options.txt 4]:
+    most failures come from one fixture, the "WIDE OPEN" window DIWSTRT $0000 / DIWSTOP $00FF (HSTART 0, which never
+    opens under M2). With only that value changed to $0002 in the scratch copy, 15 assertions remain in the four main
+    Denise suites, each pinning a fact M2 changes on purpose (the reset window open, CLXDAT $0001 after reset, byte goldens
+    of Denise state written by an older engine, a window closed and reopened mid-line, Copper writes on the first colour
+    clocks).
+6.7 Not measured at this Gate: the cost on the board (Denise's replay on core 1; rule L). Expected small: the per-period
+    window step changes form (two equalities and a select instead of two inequalities), the quiet run computes at most two
+    events. Gate 3 measures on the host (busy_real) and the sitting reads it.
+
+
+======================================================================
+7. WHAT IS SOURCED, ADOPTED, DECIDED, UNSETTLED
+======================================================================
+SOURCED: S1 blanking after the wrap, $0F..$35 (node004C; R0579 S1). S2 HSTOP up to 511 is legal (node0071). S3 a line strobe
+  reaches Denise every line (node0042, node0060). S4 sprites start on an equality with a beam counter; the window and
+  sprites share one axis (node00C8, node0040, node00B1, node006F). S5 the serializer is not reset by the line (node0023).
+  S6 a sprite outside the window is not visible (node01CD); COLOR00 is the border (node0067).
+ADOPTED (his decision; hypothesis grade, reopenable by a real A500): A1 Denise's counter runs 2..455 and restarts each line.
+  A2 the horizontal window is a flip-flop set and cleared by equality with it.
+DECIDED (this Gate's proposals, his at ratification): D1 the alignment c = p, 454/455 at hpos 0. D2 the flip-flop's reset value 0.
+  D3 the vertical boundary at $0F with a latch (V-b). D4 sprites on the counter. D5 C-CX1 unchanged in wording. D6 rows stay
+  Agnus lines. D7 the quiet run's closed form. D8 the free-running counter in lines 0-8 and the BPL1DAT gate not modelled.
+UNSETTLED: U1 the hypothesis itself (a real A500: R0579 dependency_and_options.txt 5's test diskette). U2 NTSC long lines.
+  U3 the exact blanking edge (only the vertical boundary uses it here). U4 whether real OCS hardware registers collisions
+  outside the window (C-CX1's old trigger). U5 the board cost (6.7).
+
+
+======================================================================
+8. WHAT I DID NOT DO
+======================================================================
+  - No full verify (forbidden at this Gate) and no full ctest; only the Denise-related host suites listed in
+    dependency_and_options.txt 4 were built and run in the scratch copy.
+  - No board, no image.
+  - No NTSC run; no title other than the four.
+  - The Oracle feasibility run used the candidate without M4 (sprites); M4 was measured on the Reference probe only.
+
+
+======================================================================
+9. CORRECTIONS TO THE EARLIER RECORDS
+======================================================================
+  - right_edge.txt 4 and R0579 dependency_and_options.txt 3.5 frame the vertical question as "which vertical state gates
+    those colour clocks"; measured here: it changes only rows outside the presented lines on every title (6.3).
+  - R0579 dependency_and_options.txt 3.4: "check_cck_structure.sh: Denise is not in the bus process's colour-clock loop, so
+    it is expected unaffected": confirmed by reading its function lists (enter_one_cck clones, am_bus_*, cores_spin,
+    bus_den_hand_over, memory access; no Denise function); still to be RUN at Gate 3 (link-time inlining is a compiler
+    matter).
+  - right_edge.txt 2: "the last word's remaining bits ARE shifted during those colour clocks and discarded": confirmed and
+    counted (4.6).
+  - R0579 research.txt 5.2 cites WinUAE drawing.cpp:5398-5399 for "+2 per colour clock"; at the pinned commit the lines are
+    5397-5398 (one-line offset, content identical).
+
+REVISION 2 ANNOTATION (2026-12-04, Gate 1, Sonnet 5.5; the text above is Gate 0's and is left as written; R0579 round 2 finding m-7):
+  (1) Lines 251-253 and the DECIDED line (V-b "the boundary $0F from node004C"): $0F is node004C's colour-clock number in the Copper's frame; put into the MODEL's counter it is lores 30 = row
+      period 60, which is the frame mix-up R0579's B1 corrected. Relative to the picture the band ends at row v+1 period 30 (lores 15; R0579's BLANK_START_PERIOD 938 - 908). R0580's specification
+      (revision 2) takes 15 as the value (conditional on R0579's A5) and 30 only as the fallback; "V-b" remains the NAME of Gate 0's measured variant (boundary at row period 60), and its figures
+      stand as measurements of that variant.
+  (2) Lines 278 and 303 ("R0579 presents periods 0..31"): R0579 revision 1. Revision 3 (his D1' a, W-a, 784 columns, periods 186..969) presents row v+1's periods 0..29 and leaves periods 938..969
+      (row v+1 periods 30..61) black. The playfield tail 0..23 is inside; the sprites at 34..59 fall in the black columns: correct (blanked), not a loss (specs 1.7).

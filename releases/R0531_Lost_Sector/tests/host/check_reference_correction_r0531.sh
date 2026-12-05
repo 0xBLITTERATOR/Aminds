@@ -11,6 +11,9 @@
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
 # [R0565 (ADR-0023 A1 procedure; spec I, the eighth correction): amended where it lives - the guard now counts eight
 #  corrections and every "base + patches" fact applies R0565_games_corrections.patch after R0563's.]
+# [R0580 (ADR-0023 A1 procedure; specs/right_edge.txt RE-12.4, the ninth correction, ADR-0037 A3 RATIFIED by Francesco 2026-12-04, "a: ratifico
+#  (Recommended)"): amended where it lives - the guard now counts nine corrections and every "base + patches" fact applies
+#  R0580_right_edge.patch after R0565's.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -36,7 +39,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 8 correction" "$S/pristine.log" && ok "the guard counted eight corrections (R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report eight corrections"
+grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report nine corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"

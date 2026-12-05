@@ -1,0 +1,18 @@
+=== R0563 check_cck_structure: base 15ca4e886c712ba6... /home/francesco/aminds-build/r0579-images-m/build/p-1/aminds_rpi4_boot.elf
+                                candidate 99e4b0dc780a9300... /home/francesco/aminds-build/r0580-images-r2/build/p-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (29bd591a6154d891...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 3120 instructions, 858 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [FAIL] SC2 bus_den_hand_over.lto_priv.0: STRUCTURE DIFFERS; 228 -> 228 instructions, 3 in changed regions
+  [FAIL] SC2 am_memory_read16: STRUCTURE DIFFERS; 140 -> 140 instructions, 1 in changed regions
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 2164 -> 2136 instructions, 100 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1104 instructions, the same masked sequence, all 185 internal branch targets equal
+check_cck_structure: FAIL

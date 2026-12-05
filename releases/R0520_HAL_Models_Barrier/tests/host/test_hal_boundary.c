@@ -64,6 +64,12 @@ static int setup(am_machine_t *m)
     memset(m, 0, sizeof *m);
     if (am_machine_init(m) != AM_OK || am_machine_reset(m) != AM_OK) return 0;
     (void)am_memory_set_overlay(&m->memory, 0);
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2's sort; ADR-0037 A3 C-DN13/C-DN15 and the ADR-0039 annotation N2, RATIFIED 2026-12-04; Gate 3 finding
+     * G3-F2: this file is not in RE-10.2's named list): was no DIWSTRT write, the reset window (DIWSTRT = DIWSTOP = 0: HSTART 0, HSTOP 256), OPEN under
+     * the old interval and CLOSED under the flip-flop (HSTART 0 never matches Denise's counter 2..455), so the sprite-sprite collisions this suite
+     * reads at the boundaries never registered (C-CX1: only inside the window). HSTART = AM_DEN_PICTURE_END_P with DIWSTOP still 0 gives the old
+     * horizontal span from the picture end to 256 (the gate's clear and the HSTART match on the same position, the clear first) and the old vertical 0..255. */
+    reg(m, 0x08E, (uint16_t)AM_DEN_PICTURE_END_P);
     w16(m, 0x0F00u, 0x60FEu);
     w16(m, 0x0F10u, 0x4E70u); w16(m, 0x0F12u, 0x60FEu);
     w16(m, 0x2F00u, 0xFFFFu); w16(m, 0x2F02u, 0xFFFEu);
@@ -373,6 +379,12 @@ int main(void)
             CHECK(before != 0u && st == AM_OK && am_line_watch_step(&w, &g_a) == 0u && g_a.chipset.clx_merged == 0u && g_a.chipset.clxdat == 0u,
                   "*** a RESET instruction (am_chipset_reset, from inside the CPU's step) clears the accumulated mask with CLXDAT");
             g_a.cpu.pc = 0x0F00u;
+            /* R0580 FIXTURE (G3-F2, as in setup): the RESET instruction reset DIWSTRT to 0, which no longer leaves the window open. Reopened as setup
+             * does; the write lands past the RESET line's HSTART, so the window opens from the next line, and a read merges lines <= den_serial - 2
+             * (ADR-0085 D2): ONE MORE boundary than before is stepped so that the reopened line is merged. Was: two boundaries, the continuous PF1-PF2
+             * bit of the reset window (open under the old interval) already in the RESET line. */
+            reg(&g_a, 0x08E, (uint16_t)AM_DEN_PICTURE_END_P);
+            (void)step_to_boundary(&g_a, &w, &st);
             (void)step_to_boundary(&g_a, &w, &st);
             (void)step_to_boundary(&g_a, &w, &st);
             (void)clx_read(&g_a);   /* [R0555 / ADR-0085 D2.5, as above] */

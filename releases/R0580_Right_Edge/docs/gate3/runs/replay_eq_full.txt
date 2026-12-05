@@ -1,0 +1,16 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: the FULL grid, run once (spec 7.8), the dev build /home/francesco/aminds-build/r0580-g3/dev (src/machine/am_denise.c sha256 a7eeec26...), three B builds in parallel, nice 19; the last line of each is /usr/bin/time's elapsed seconds.
+######## B = 15: test_right_edge_replay_b15 --full
+R0580 T-REPLAY-EQ the machine tree, B = 15, 2000000 generated lines through am_denise_replay against the per-period rule (seed 580)
+  lines 2000000, ticked clocks 403184845 (in window 105612717, out 297572128), quiet runs 2601925 (followed by a tick after crossing a window event 504136), DIW writes 7464259, loads with the gate closed 1379501, resets 52876 (machine) and 52438 (RESET instruction)
+  [PASS] T-REPLAY-EQ B = 15: every ticked clock's four in_window values and the four bytes after every line equal the per-period rule
+25.87 s
+######## B = 30: test_right_edge_replay_b30 --full
+R0580 T-REPLAY-EQ the machine tree, B = 30, 2000000 generated lines through am_denise_replay against the per-period rule (seed 580)
+  lines 2000000, ticked clocks 403184845 (in window 104350409, out 298834436), quiet runs 2601925 (followed by a tick after crossing a window event 561314), DIW writes 7464259, loads with the gate closed 1416339, resets 52876 (machine) and 52438 (RESET instruction)
+  [PASS] T-REPLAY-EQ B = 30: every ticked clock's four in_window values and the four bytes after every line equal the per-period rule
+26.31 s
+######## B = 36: test_right_edge_replay_b36 --full
+R0580 T-REPLAY-EQ the machine tree, B = 36, 2000000 generated lines through am_denise_replay against the per-period rule (seed 580)
+  lines 2000000, ticked clocks 403184845 (in window 103851628, out 299333217), quiet runs 2601925 (followed by a tick after crossing a window event 556016), DIW writes 7464259, loads with the gate closed 1431571, resets 52876 (machine) and 52438 (RESET instruction)
+  [PASS] T-REPLAY-EQ B = 36: every ticked clock's four in_window values and the four bytes after every line equal the per-period rule
+26.46 s

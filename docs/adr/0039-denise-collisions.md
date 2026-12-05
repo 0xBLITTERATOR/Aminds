@@ -11,7 +11,7 @@
 > unprogrammed-CLXDAT=$0001 fact are unchanged. Rationale: `den_collide` was
 > measured ~50% of the model run (Q-DN-COST). See ADR-0051.
 
-- **Status:** **RATIFIED by Francesco, 2026-09-04** — his reply
+- **Status:** **RATIFIED by Francesco, 2026-09-04** **Annotation (R0580), ratified with R0580 by Francesco 2026-12-04 ("a: ratifico (Recommended)"): C-CX1's window is ADR-0037 A3's (flip-flop, vertical carry, gate); the reset window is closed, so CLXDAT reads $0000 after reset (was $0001); no decision of this ADR re-decided; see the end of this document.** — his reply
   "continua" to the ratification summary that presented this ADR as the
   only pending decision after attempt 3's PASS WITH CONDITIONS (the
   same form as his ADR-0037 and ADR-0038 ratifications; recorded
@@ -162,6 +162,7 @@ For the period, with `code` (R0427's six-bit planar code — 0 in the
 border), `present` (R0428's eight presence bits — each channel's own
 code ≠ 0) and `in_window` already computed:
 
+*[Annotation (R0580): the window of step 1 is ADR-0037 A3's — N1 and N4 at the end of this document.]*
 1. **Only inside the window (C-CX1) — a convention over a SILENCE
    (*C2*).** If not `in_window`: nothing is set. node015B's "on the
    screen" qualifies its DISPLAY sentence, not its collision sentence,
@@ -253,7 +254,7 @@ the architecture forecloses).
 
 | id | convention | trigger |
 |---|---|---|
-| C-CX1 | collisions register only where the display window is open; sprite–sprite overlap in the border does not (D3) | hardware capture of two sprites overlapping in the border |
+| C-CX1 | collisions register only where the display window is open; sprite–sprite overlap in the border does not (D3) | hardware capture of two sprites overlapping in the border *[Annotation (R0580): "the display window" is ADR-0037 A3's (N1, N4); trigger also covers WinUAE's border convention, dissent, not adopted.]* |
 | C-CX2 | a bit is set in the period the overlap occurs and readable from the next CPU access (D3) | hardware trace |
 | C-CX3 | collision/read ordering is quantised to the colour clock: a CPU read sees and clears the bits as of the end of the last completed colour clock, never mid-clock — a disclosed divergence of granularity from per-pixel hardware (D3; *attempt 3 C2*) | a hardware trace showing a CLXDAT read landing between two pixel positions of one colour clock |
 | C-CX4 | reset: CLXCON = CLXDAT = 0 (D1) | a source stating otherwise |
@@ -501,6 +502,7 @@ read-effect path is exercised):
 9. **Invariance, as four checkable claims (*B2*):** (i)
    `test_timing_master_clock.c`'s prefix memcmp up to
    `offsetof(am_chipset_t, den_hist)` still holds over 100 NOP steps and
+   *[Annotation (R0580): (ii) is now $0000 — N2 at the end of this document.]*
    `den_units` is still 880; (ii) **`clxdat` == $0001 immediately after
    `am_machine_reset` on an unprogrammed machine** — reset leaves
    DIWSTRT = DIWSTOP = 0, which is an OPEN window (HSTART 0, HSTOP 256,
@@ -558,6 +560,7 @@ read-effect path is exercised):
 
 - `am_chipset_t` grows by 4 bytes; the READ_EFFECT class has two members;
   `den_tick` gains a per-period AND/OR of a dozen bits.
+*[Annotation (R0580), ratified 2026-12-04: after `am_machine_reset` CLXDAT now reads **$0000** — the reset window is closed (ADR-0037 C-DN15, a consequence of the model's reset value, not a hardware claim); the bit sets on the first in-window period after a program opens a window. Obligation 9 (ii) and R-6's "($0001)" read the same way; the pinned tests are amended where they live (N2).]*
 - **An unprogrammed machine's CLXDAT reads $0001 from reset onward
   (*B2*):** its window is OPEN at reset (DIWSTRT = DIWSTOP = 0 gives
   HSTART 0 … HSTOP 256, VSTART 0 … VSTOP 256), CLXCON = 0 disables every
@@ -591,3 +594,45 @@ read-effect path is exercised):
   of either length. What Denise sees is one extra published line, `vpos`
   312, which its own `den_done_vpos` already carried.
 - Every trigger above joins the hardware-trace track.
+
+## Annotation (R0580) — C-CX1's window is ADR-0037 A3's; the Consequence "CLXDAT $0001 after reset" becomes $0000
+
+*Text as ratified (revision 5); the release's copy is `releases/R0580_Right_Edge/docs/gate1/adr_0039_annotation.txt`. Applied here at R0580's Gate 3 (2026-12-05, Opus 5.5), headings one level down, with the in-place notes marked "Annotation (R0580)" at the Status, D3 step 1, the C-CX1 row, obligation 9 (ii) and the Consequence on the reset value. The draft's title bracket was: [DRAFT, Gate 1, revision 1; revision 3 after Gate 2 round 1: B1, m-5; revision 4: B1 answered, his a].*
+
+**Status: RATIFIED by Francesco 2026-12-04, verbatim: "a: ratifico (Recommended)"** (the fourteen points of `releases/R0580_Right_Edge/specs/right_edge.txt` section 11, revision 5.1, and the texts of the amendments and annotations in `docs/gate1/`; record: `releases/R0580_Right_Edge/docs/gate2/risposte_ratifica.md`).
+
+*(Before, the draft's status:)* Status: DRAFT FOR GATE 2 and for Francesco's ratification. Written by Sonnet 5.5 at Gate 1, 2026-12-04. An ANNOTATION, not an amendment: no decision of ADR-0039 is re-decided, the text
+of C-CX1 stays as written; two statements that were true of the interval window are corrected where they stand, marked "Annotation (R0580)". Frozen text is only annotated (the milestone's rule).
+Marks: [SOURCED] | [ADOPTED] | [DECIDED] | [UNSETTLED].
+
+N1 C-CX1 ("collisions register only where the display window is open; sprite-sprite overlap in the border does not", D3 step 1, the convention row at :256, the table row C-CX1)
+   Annotation: "the display window" there is now the window of ADR-0037 A3 (the horizontal flip-flop on Denise's counter and the vertical carry), not the interval of D3 step 4. Consequences:
+   the playfield tail periods in row v+1 and the periods a held-open window covers (HSTOP 456..511) count as in-window; the periods of a closed window do not. The wording of C-CX1 and its
+   trigger (a hardware capture of two sprites overlapping in the border) are unchanged; the trigger now also covers WinUAE's different convention [UNSETTLED U-C]: WinUAE registers
+   sprite-to-zero-bitplane collisions "under the border" (drawing.cpp:5262-5265), recorded as dissent and not adopted.
+   [SOURCED] node015B: "Collisions are detected when two or more objects attempt to overlap in the same pixel position" carries no window qualifier; C-CX1 remains "a convention over a silence".
+
+N2 The reset fact (the Consequence and the header's "the unprogrammed-CLXDAT = $0001 fact are unchanged"; Obligation 9 (ii); R-6: "am_machine_init does not run reset's twenty colour clocks (clxdat 0),
+   am_machine_reset does ($0001)")
+   Annotation: the $0001 came from the twenty reset ticks with the window OPEN (DIWSTRT = DIWSTOP = 0, ADR-0037 D3: p 0..255 open), which set the "continuous" PF1-PF2 bit (F-CX2: CLXCON = 0,
+   all planes disabled, collisions continuous) in any in-window period. Under ADR-0037 A3 the reset window is CLOSED (the flip-flop resets to 0 and HSTART 0 never matches), so after
+   am_machine_reset CLXDAT reads $0000, equal to what am_machine_init leaves; the bit sets on the first in-window period after a program opens a window. [DECIDED, a consequence of ADR-0037 C-DN15,
+   whose hypothesis is ADOPTED.] The pinned tests are amended where they live: tests/machine/test_denise_collisions.c and test_denise_quiescence.c (and, read, test_sprite_dma.c at the "$00E
+   returns $0001 against $098's" case, expected unchanged, Gate 3 sorts it). No title is affected: Gate 0 measured no title whose CLXDAT read depends on the bit (rows identical; the four
+   titles' pictures identical).
+   REVISION 3 (m-5): $0000 is a CONSEQUENCE OF THE MODEL'S RESET VALUE (the flip-flop resets to 0, WinUAE's drawing.cpp:3611), NOT a hardware claim. vAmiga sets its flop at every
+   vertical sync (Denise.cpp:1616, marked "???" by its author), under which the continuous bit would reappear after the first vsync (U-V). "No title is affected" is MEASURED at Gate 3
+   (spec RE-5.2: CLXDAT reads per title, Kickstart's boot included, and their values, old tree against new), not inferred from identical rows.
+   F-CX2's own bracket remains: a clearing read of $DFF00E followed by an in-window period sets bit 0 whatever BPU is (the window must now be open on the period read).
+
+N3 D3's accumulate-only rule and the quiet run: the in-window collision in a quiet run is applied through den_collide once per run, as before; what changes is how "in window" is computed for the run
+   (ADR-0054 A2's closed form). ADR-0039's check "clxdat has exactly two writers" (check 14) is untouched: no new den_collide call site.
+
+N4 REVISION 3 (B1): the window C-CX1 reads now carries ADR-0037 A3's GATE (D-A3.9): on a line whose flip-flop is held across the wrap, periods before the line's first BPL1DAT load and before
+   its HSTART (REVISION 4: his answer a to B1, docs/gate2/risposte_b1.md) are OUT of window, so no collision registers there (both emulators: WinUAE's sprite collisions only where sprites are not hidden, drawing.cpp:7302-7309, and its playfield
+   collisions only under "denise_hdiw && bpl1dat_trigger", :7243-7259; vAmiga skips border pixels, Denise.cpp:1543). Revision 2's text below counted the sprites at row periods 34..59 as "newly
+   visible in the tail"; they were line v+1's own left-border sprites exposed by the held flip-flop (Gate 2 round 1, B1), and under the gate they are not in window. Revision 2's N4 follows.
+   (revision 2) Sprite collisions in the tail: a sprite pixel newly visible in the tail (State of the Art, row periods 34..59, 2,068-2,110 periods) collides with a playfield pixel there as it would anywhere in
+   the window (C-CX6, C-CX3). Collision bits are the replay's, read through CLXDAT's read-time wait (Manifest v2.2): the same collision keys, produced over the new window.
+
+N5 Acceptance: T-WIN W9 (a sprite-playfield overlap in the tail with the window set is registered; with it closed, not; the continuous bit after reset); mutants RM21, RM22 (specs 7.1).

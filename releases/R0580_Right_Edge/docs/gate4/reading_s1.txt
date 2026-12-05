@@ -1,0 +1,15 @@
+R0580 - Gate 4: THE READINGS OF THE SITTING S1 (2026-12-05), by the coordinator (Opus 5.5). The logs stay outside the repository (logs/, root-owned).
+
+boot  log                     sha256 (first 16)   reader(s)                                     outcome
+1 H   r0580_s1_h.log          499a1742dde55105    read_s1_r0580 / read_s1b_r0580 --kind h        PASS (H), fields=12800 (drives.txt absent, G3-F9 a)
+2 F   r0580_s1_f.log          d460f11a7e1f4a4b    both --kind f --cck DIFFERS --tf 175          INVALID LAST-SCENE last_t=150 (the demo stopped at t=150)
+2 F   r0580_s1_f2.log         (partial, t=125)    -                                             STOPPED BY THE COORDINATOR before the boot-3 question: not a repeat
+3 P   r0580_s1_p.log          d352abc49182c488    both --kind p --cck DIFFERS --cck-r0579 DIFFERS  STOP RATIO line=217 t=305 (60 windows to t=300 held, worst -3,031 us)
+2 F   r0580_s1_f3.log         9404a446d7a059db    both --kind f <statement_f3.txt> --second --cck DIFFERS --tf 175   PASS, leg 42 windows to t=210, width 784
+4 (diag) r0579_diag_p.log     1fd37a5f4ff80135    diag_spooky_r0580.py r0579-p                  HOLDS, 76 windows to t=380, worst -2,923 us (t=10); 300-355 worst -2,209
+5 (diag) r0580_diag_f.log     f49bc1300735161e    diag_spooky_r0580.py r0580-f                  SLOWS t=305 ratio 99; worst -401,574 us at t=350; recovered from t=360 (ratio 101, 107)
+
+His statement for boot 2 (given on the prompt, written by the coordinator verbatim): /home/francesco/aminds-build/r0580-s1-photos-2026-12-05/statement_f3.txt
+(sota si, right_strip_wrong no, tearing no, usual si, stutter no, firmware si; note: the line right of the F "parte del disegno"; Pico "si, collegato").
+Photos (16, boot 2 first run): /home/francesco/aminds-build/r0580-s1-photos-2026-12-05/ with SHA256SUMS, outside the repository.
+Reading: the slowdown in Spooky Town t=305-345 is R0580's (R0579's Pico image holds, both R0580 images slow at the same place): returned to him (domanda_costo).

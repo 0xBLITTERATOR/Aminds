@@ -1,0 +1,46 @@
+R0580 - Gate 5: la domanda sul congelamento (BOZZA, prima del controllo indipendente), 2026-12-05
+=================================================================================================
+
+Contesto (come lo direi):
+La seduta S2 e' passata tutta (gate4/reading_s2.txt):
+- avvio 1 (H, l'Oracolo): gli hash della scheda uguali al PC in tutti i 12.800 campi di State of the Art;
+- avvio 2 (F, quella che andrebbe di serie): Spooky Town a ratio 100 fino a t=390, ritardo peggiore -2,5 ms (a t=350; a S1 nello stesso tratto -0,40 s);
+  quadro 784; le tue sei risposte come attese (le lettere a destra si vedono; niente di sbagliato a destra; niente strappi, scatti o lampeggi); foto saltate per tua scelta;
+- avvio 3 (P, il Pico): Spooky Town a ratio 100 fino a t=495, ritardo peggiore -2,2 ms (a t=325; a S1 STOP a t=305).
+Il Gate 3 secondo giro ha lasciato nove note per te (F-R2-1..9, gate3/gate3_round2_record.txt sezione 8). Due erano rischi per la seduta e la seduta li ha chiusi:
+F-R2-7 (i bordi della riga obbligatoria) e F-R2-8 (il ciclo del core 0 rimpaginato dal compilatore: sulla scheda non costa niente di visibile). Le altre sono di metodo:
+F-R2-1 il controllo "i due testi sono uno" ora vale per le istruzioni del passo 4, non per il codice intorno; F-R2-2 funzioni fuori dalle zone dichiarate a 5.1, dichiarate
+a 5.3 prima della prova; F-R2-3 un controllo di una release precedente (check_denise_process_structure.sh (3)) modificato per nome; F-R2-4 il -1,7 % del PC e' piccolo rispetto
+alla dispersione (2,3 %) - la scheda lo ha confermato; F-R2-5 regola per il futuro: ogni regola che aggiunge un evento alla finestra deve aggiungerlo al limite del tratto;
+F-R2-6 la prova T-GOLD non si puo' piu' rifare dal disco (il primo giro resta valido, il secondo giro non tocca Reference ne' golden); F-R2-9 il cambio di forma chiesto dal
+controllo di R0524 (la regola ratificata non cambiata).
+
+Cosa fa il congelamento (come per R0579): unisco main nel ramo; verifica completa su un clone pulito; ricostruisco l'immagine F dal commit unito e controllo che sia
+identica byte per byte a kernel8-r0580-f2; diventa kernel8-r0580-shipped; unisco in main; metto l'etichetta frozen-reference-r0580 (nona correzione del Frozen Reference).
+Il rientro diventa kernel8-r0579-shipped. Chiudo R-PA-PICO-LAG (la condizione della specifica: il P passa alla seduta).
+
+Domanda 1 (congelamento). "R0580: la seduta S2 e' passata tutta (Oracolo, Spooky fino a t=365 su F e P a ratio 100, le tue risposte). Congelo e unisco?"
+- "a: congela e unisci (Recommended)": come sopra.
+- "b: non ancora": dimmi cosa manca.
+
+Domanda 2 (l'immagine del Pico). "Oggi l'immagine del Pico di serie e' kernel8-r0575-shipped, con il quadro di prima (R-PA-PICO-LAG). L'immagine P di R0580 ha appena passato
+Spooky Town. La rendo di serie anche lei?"
+- "a: si', kernel8-r0580-p-shipped (Recommended)": ricostruita dal commit unito, identica a kernel8-r0580-p2; diventa l'immagine del Pico; kernel8-r0575-shipped resta il suo rientro.
+- "b: no, resta kernel8-r0575-shipped": il Pico resta col quadro di prima finche' una release non lo cambia.
+
+Domanda 3 (la base di check_cck_structure.sh). "Il controllo della forma del ciclo del core 0 confronta ogni immagine nuova con l'immagine F di R0577. Dopo R0580 dira'
+DIVERSO per ogni release, solo per il rimpaginamento del compilatore (F-R2-8), che la scheda ha appena letto senza costo. Sposto la base?"
+- "a: sposto la base sulle immagini di R0580 (Recommended)": F su kernel8-r0580-shipped, P sull'immagine P di R0580; da li' un DIVERSO torna a significare un cambio vero.
+- "b: la base resta R0577": ogni release dopo leggera' DIVERSO e lo spieghera'.
+
+Domanda 4 (le nove note). "Le nove note F-R2-1..9 del Gate 3 secondo giro: le accetti?"
+- "a: accetto tutte e nove (Recommended)".
+- "b: voglio discuterne una": dimmi quale.
+
+Note per il controllo:
+- Fonti: docs/gate4/reading_s2.txt; docs/gate3/gate3_round2_record.txt (sezioni 3, 5, 8) e gate3_round2_notes.txt; specs/right_edge.txt RE-12.5 (il tag), RE-ID.5, RE-L.3
+  (la base: "moved by whichever later freeze moves it"), sezione 12 (R-PA-PICO-LAG); releases/R0579_Visible_Area/docs/gate5_freeze.txt (come R0579 ha congelato; base non
+  mossa; il P tenuto e non consegnato); SIMD_PATHS_MILESTONE_STATE.md su main (R-PA-PICO-LAG riga 257; la base di check_cck); CLAUDE.md item 1 (l'ordine di rientro).
+- Da verificare: che la specifica non dica gia' cosa fare della base o dell'immagine P al congelamento (se lo dice, la domanda 2 o 3 cade); che "il rientro diventa
+  kernel8-r0579-shipped" sia giusto; se rendere di serie un'immagine P sia gia' stato deciso o escluso da lui (R0579 P "a: non adesso"); se le nove note siano descritte
+  fedelmente; che la nona correzione e il tag siano corretti (RE-12.5); che la seduta abbia davvero letto check_cck (i lettori con --cck DIFFERS: il verdetto stampato).

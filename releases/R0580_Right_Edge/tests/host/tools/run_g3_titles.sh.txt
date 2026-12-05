@@ -1,0 +1,33 @@
+#!/bin/bash
+# run_g3_titles.sh : R0580 Gate 3 (Opus 5.5), RE-11.3's acceptance for every title, RE-5.2's CLXDAT reads and the HSTART/HSTOP histograms. The 24 titles of
+# docs/gate2/evidence/b1_measurements.txt, with run_b1.sh.txt's own arguments (the same list, fields, scripts; the three G0/ scripts given as R0565's
+# docs/gate0/tools/ absolute paths, as run_b1.sh.txt's NOTE records), through gate3_probe.py.txt's two exporters: refexport_new (the CORRECTED Reference,
+# the real code) and refexport_base (the base Reference, for CLXDAT only; its F lines and bands are Gate 2's mode 0 and are checked equal to them).
+# Plus refexport_plain (the corrected Reference unprobed) on State of the Art: its F lines must equal refexport_new's (the probe changes nothing).
+# At most TWO exports at once, nice -n 19, TMPDIR under /home/francesco/aminds-build; ROM and ADFs read in place; outputs scratch, never committed.
+# Outputs: $O/<title>.{new,base}.{txt,fh,err,clx}; the comparison is cmp_g3.py.txt.
+M=/home/francesco/aminds-build/r0580-g3/meas; O=$M/out; G=/home/francesco/aminds-build/r0580-gate0-wt/golden
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; F=/home/francesco/Amiga_Floppy
+L=/home/francesco/aminds-build/r0580-gate0-wt/releases/R0565_Games_Corrections/tests/host/games_r0565.txt
+T0=/home/francesco/aminds-build/r0580-gate0-wt/releases/R0565_Games_Corrections/docs/gate0/tools
+export TMPDIR=$M/tmp
+job() {  # name adf fields script stages tree
+  local n=$1 a=$2 f=$3 sc=$4 st=$5 t=$6; local args=(--rom "$ROM" --adf "$a" --fields "$f" --out "$O/$n.$t.txt")
+  case "$sc" in G0/*) sc="$T0/${sc#G0/}";; esac
+  [ "$sc" != - ] && args+=(--script "$sc"); [ "$st" != - ] && args+=(--stages "$st")
+  cd /home/francesco/aminds-build/games-survey && PROBE_FH="$O/$n.$t.fh" PROBE_CLXLOG="$O/$n.$t.clx" nice -n 19 "$M/refexport_$t" "${args[@]}" > /dev/null 2> "$O/$n.$t.err"
+  echo "$n $t rc=$? $(grep -c '^F ' "$O/$n.$t.txt")"
+}
+export -f job; export O M ROM T0
+{
+  for t in new base; do
+    echo "state_of_the_art|$F/State of the Art (Spaceballs).adf|12800|-|$G/state_of_the_art/stages.txt|$t"
+    echo "capricorn_one|$F/Capricorn One (Cydonia).adf|12000|-|$G/capricorn_one/stages.txt|$t"
+    echo "workbench_13|$F/Wb13_1.adf|6000|-|$G/workbench_13/stages.txt|$t"
+    echo "spooky|$F/spooky_town_fixed.adf|18500|-|-|$t"
+    echo "eon|$F/Eon (The Black Lotus) A.adf|5700|-|-|$t"
+    grep -v '^#' "$L" | while read -r n a f sc ev; do [ -n "$n" ] && echo "$n|$a|$f|$sc|-|$t"; done
+  done
+  echo "state_of_the_art|$F/State of the Art (Spaceballs).adf|12800|-|$G/state_of_the_art/stages.txt|plain"
+} > $M/jobs.txt
+tr '\n' '\0' < $M/jobs.txt | xargs -0 -P 2 -I{} bash -c 'IFS="|" read -r n a f sc st t <<< "{}"; job "$n" "$a" "$f" "$sc" "$st" "$t"'

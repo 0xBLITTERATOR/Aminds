@@ -1,0 +1,35 @@
+R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05 - check_cck_structure.sh ON THE S2 IMAGES, EXPLAINED (RE-L.3; R0563's tool, strict mode with --img; the bases as round 1:
+base-f = kernel8-r0579-shipped's bytes rebuilt from 3e52f2e1, base-p = kernel8-r0575-shipped's from 98c83637, arm-79 = R0579's kept P build). Outputs verbatim:
+r2_cck_f_vs_base-f.txt, r2_cck_p_vs_base-p.txt, r2_cck_p_vs_arm-79.txt. The diagnosis below was made on the two ELFs of each reading with the toolchain's objdump and nm
+(addresses and symbol suffixes masked); scratch under /home/francesco/aminds-build/r0580-g3r2/t/.
+
+THE VERDICTS
+  F against base-f:   DIFFERS. SC1 enter_one_cck.part.0: 3,128 -> 3,156 instructions, 949 in changed regions. SC2 bus_den_hand_over.lto_priv.0: 228 -> 228, 3 changed.
+                      SC2 am_memory_read16: 140 -> 140, 1 changed. Every other SC2 function SAME (enter_one_cck.lto_priv.0, enter_one_cck.constprop.0, am_bus_present,
+                      am_bus_settle, am_bus_instruction_boundary, am_bus_deliver_rows, cores_spin, am_memory_write16).
+  P against base-p:   DIFFERS. SC1 enter_one_cck.part.0: 3,128 -> 3,120, 858 in changed regions; bus_den_hand_over 3 changed; am_memory_read16 1 changed.
+  P against arm-79:   DIFFERS, the same as against base-p.
+  ROUND 1 (runs/cck_explanation.txt) read SC1 SAME and ONE instruction in bus_den_hand_over (the four bytes' reset). Round 2 changes no core-0 source: src/machine
+  differs from round 1 only in am_denise.c (git diff 07be0ab4..7a21aa7f -- src include: am_denise.c alone), whose functions run on core 1 (the replay) or in the
+  reset paths.
+
+WHAT DIFFERS, AND WHY
+  (1) bus_den_hand_over: round 1's store (position 118, nop -> str wzr, [x9, #8076], the four bytes' reset, C-DN15) plus a saved register pair: "str x9, [sp, #40]" /
+      "ldr x9, [sp, #40]" became "stp x9, x18, [sp, #40]" / "ldp x9, x18, [sp, #40]" (one more register kept across a call), and one adrp/add pair naming a
+      constant at a different place. No new call, no new branch.
+  (2) am_memory_read16: three adrp/add pairs name the same tables under a different neighbouring symbol (the data moved), and the alignment filler at the end
+      is "udf #0" instead of "nop" (counted as the one changed instruction). The code is the same.
+  (3) enter_one_cck.part.0 (the per-colour-clock bus loop, core 0): the same callees by name, but on F the Blitter's helpers are now link-time-private copies
+      (blt_area_word, blt_build_sequence and blt_minterm -> their .lto_priv.0 forms, and blt_build_sequence called from two sites instead of one), the stack
+      frame 176 -> 208 bytes, and register allocation differs throughout: on F +13 ldr, +12 str, +9 mov, +1 bl, -3 stp, -3 ldp, -3 nop (the spills of a larger
+      live set); on P -4 ldp, -3 stp, -2 ldr, -3 str, +5 mov (fewer callee-saved pairs). The function set of the image (by name, suffixes stripped) is the
+      base's, symbol for symbol; the count of .lto_priv symbols moves 1,257 -> 1,262 on F.
+  CAUSE: the LTO link (-O3 -flto) partitions the program and decides inlining and interprocedural register allocation across partitions by size; round 2
+  changed am_denise.c's size (den_tick, den_apply_entry, den_replay_range), which moved partition boundaries and with them the Blitter helpers' placement and
+  the register allocation of the large loop that calls them. A compiler matter (ADR-0023 D-A3.8 item 4 (f), the case RE-L.3 names), not a change of core 0's
+  source or behaviour (the Oracle's barrier streams are cmp-equal to the base machine's, gate3_round2_record.txt).
+
+WHAT IT MEANS FOR THE SITTING (RE-L.3: "If it reads DIFFERS ..., a Spooky Town rule-L row at the sitting is REQUIRED"): row 6S is that row, hard, on F and on P.
+  The host cannot measure core 0's per-colour-clock cost of this reshape (the host builds have no LTO). On F the loop gained spills (about 25 more loads and
+  stores in the function, not all on the hot path); on P it lost some. A row-6S failure on F with P passing would point at this reshape rather than at Denise;
+  the run sheet prints these verdicts beside the row so that the failure can be attributed (cost vs reshape). Returned as F-R2-8 (gate3_round2_notes.txt).

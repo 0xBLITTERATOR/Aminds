@@ -1,0 +1,133 @@
+R0580 "The Right Edge" - GATE 3 RECORD (ADR-0037 Amendment A3, ADR-0038 Amendment A1, the ADR-0039 annotation, ADR-0054 Amendment A2, the ADR-0066 annotation;
+the ninth Frozen Reference correction; RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt revision 5.1 [corrected 2026-12-05 by the coordinator after question_check_g3.txt: this said 5.2]; docs/gate1/sitting_plan.txt
+revision 5.2). MODEL IN FORCE: Opus 5.5 (gate-new-mechanism-implementation: the escalated Gate 3 that Gate 0 and Gate 2 called for - new Denise state held
+across the line's wrap). Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0, ratified at d186f39e; main (R0579 frozen, 3e52f2e1) merged in
+at c1f15978. 2026-12-04 / 2026-12-05.
+The method, the decisions (D-1..D-3), the deviations (D-0, D-v, D-w, D-x, D-y, D-z) and the test-authoring findings (TA-1..TA-26, IMPL-1) are in
+gate3_implementation_notes.txt; this file is the results.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+GATE 3'S STATE: THE HOST WORK IS DONE AND GATE 3 IS STOPPED ON ONE ROW. T-ID (RE-ID.2/RE-ID.3) FAILS by the letter on F, P and H: three functions outside
+the declared list differ, each only by the declared am_denise_reset inlined into it (G3-F10). RE-ID.3: "one outside the declared set stops Gate 3". No image goes
+to the sitting before his answer to G3-F10 and to G3-F9 (a reader row and a card instruction the spec does not write).
+
+======================================================================
+1. THE MECHANISM (CPU_MILESTONE_STATE.md's conventions, the fields that apply; the notes' section 1 in full)
+======================================================================
+ State: four new u8 bytes of Denise, reset 0 - den_hdiw, den_vlast, den_vprev, den_pgate; AM_CORES layout 8,076..8,079 of 8,192, plain layout 15,740..15,743 of
+   15,744: no size and no offset moves (T-LAYOUT). Reference: am_chipset_t 9,400 -> 9,408.
+ Counter: c = (hpos == 0) ? 454 + (q >= 2) : p, p = 2*hpos + (q >= 2) - derived per period, never stored. Flip-flop: set at c == HSTART, cleared at c == HSTOP.
+   Gate: cleared at p == B (q even), set by every BPL1DAT load and by the HSTART match. vert = (p < B) ? den_vprev : vertical_open.
+ The constant: B = AM_DEN_PICTURE_END_P = 15, once per tree; coupled to R0579's blanking start by T-COUPLE: (938 - 908) / 2 = 15.
+ MASK/MATCH: not applicable (no 68000 opcode). CCR / fallible operations / A7 aliasing / PC advancement: not applicable (no 68000 instruction changes).
+ Formula's origin: NEWLY DERIVED from ADR-0037 A3's ratified text; the closest precedents reused: R0551's den_dl (Denise-own state carried across rows, reset in
+   am_denise_reset) and R0446's single spelling of den_window.
+
+======================================================================
+2. COMMITS (first parent, after the ratification d186f39e)
+======================================================================
+933b5b80  the right edge in both trees, and its tests (T-WIN, T-QUIET-EQ, T-LAYOUT, T-DIFF, T-TEXT)
+4ec54968  the ninth Frozen Reference correction (patch, MANIFEST, README), its guards, the pins, CS7's layer, the declared set
+d04bc438  the tests RE-10.2 names, amended in place and sorted (FIXTURE / RULE CHANGED)
+483fa750  G3-F2: three suites RE-10.2 did not name, amended by name for the same cause
+bc40664f  ADR-0037 A3, ADR-0038 A1, the ADR-0039 annotation, ADR-0054 A2 and the ADR-0066 annotation applied
+7d65138c  G3-F2 continued: R0541's test_cores_merge.c (FIXTURE) and R0540's reference_identity.out (PIN)
+7be18079  the recipes written and not yet run; stopped on the lock (the coordinator's instruction, R0579's freeze verify)
+74da50f5  golden/state_of_the_art regenerated (alone, revertible alone), only after goldens_r0580.sh's checks held
+f493d4d3  the 24 titles' record; the goldens checks' TA-16, TA-17; three goldens runs
+4e6d1ff3  R-B30 explained
+5da07a56  R0562's barrier-chain pin, regenerated only after the serial Oracle passed
+aceff1ac  the Oracle, the cores Oracle, the fail-first record, the suite's rest, the flakes alone
+770d90a6  the mutants (TA-18..TA-21, G3-F8)
+c1f15978  THE MERGE of main (R0579 frozen, 3e52f2e1) - merge, not rebase
+273d8b1f  T-COUPLE with RM38, in ctest and verify; RE-10.3: nothing to amend
+07be0ab4  the sitting's readers, written before any capture (THE IMAGES' COMMIT)
+68fa8147  the images record, check_cck_structure's DIFFERS explained, T-ID (G3-F10)
+c637c0ab  G3-F9: the H capture's drives' line in both readers; TA-24, TA-25
+53b25a7f  the notes through step 9, the images table, the run sheet (verify attempt 1 ran on it: stopped on TA-26)
+cefbd3fb  TA-26: the verify's R0580 echo lines without apostrophes or parentheses (attempt 2 ran on it: stopped on TA-27)
+0c28f72a  TA-27: the two semicolons; every verify echo line checked by execution (attempt 3 ran on it: stopped on R0555's clx_v21.sh)
+3f6f647c  G3-F2 continued: R0555's clx_v21.sh amended by name (RULE CHANGED) (THE VERIFY'S COMMIT: attempt 4 PASSED, section 6)
+(last)    this record (text only, outside every build and verify input)
+git diff --stat 07be0ab4..3f6f647c -- src include reference tools: EMPTY; CMakeLists.txt: the echo texts of TA-26/TA-27 only (the root project, not
+the board build); the other changes are under releases/ (readers, R0555's clx_v21.sh, records) - the images match the verified head's machine.
+
+======================================================================
+3. COUNTS AND VERDICTS (each output in docs/gate3/runs/)
+======================================================================
+R0580's own tests (25 ctest entries, every one in verify):
+  T-WIN (test_right_edge.c, built for the machine, the cores layout and the Reference, at B = 15, 30, 36)   56 checks per build, 0 failed
+  T-QUIET-EQ (the closed-form quiet run against the per-period loop, both trees, B = 15, 30, 36)         PASS (2.36 million cases; the notes' D-y)
+  T-LAYOUT (plain, cores, Reference)  PASS     T-DIFF (machine against Reference)  PASS     T-TEXT  PASS     T-REFGUARD  PASS
+  T-COUPLE  PASS (938, 908, 15 in both trees); --selftest (RM38): 3 of 3 mutants killed
+  the readers: both --selftest PASS; 130 injected cases (F 73, P 28, H 29), every one as declared in BOTH readers, agreeing to the digit; 47 reader mutants, every
+  one killed, M0 passes (runs/inject_s1_table.txt, runs/mutate_read_s1.txt)
+The fail-first record (runs/base_fail/): T-WIN on the base trees 54 checks, 35 (machine) and 36 (Reference) failed - every new case fails, the marked guards (W1,
+  W11, W12, W13 (7)) pass; after, at B = 15, 30, 36: 56 checks, 0 failed, both trees.
+The mutants (runs/mutants.txt): 45 text mutants (RM01-RM35, RM39-RM48) and RM36/RM37 on a goldens run: run 3, 0 failures (runs 1 and 2: the runner's own bugs,
+  TA-18..TA-21); RM16, RM19, RM21, RM22 killed by another case than the named one, printed as such (G3-F8). RM38: T-COUPLE's. RM-ORACLE: below.
+The goldens (T-GOLD; runs/goldens_third_run.txt): PASS. State of the Art: 8,828 F lines differ (frame hash in 8,822, same_as_previous alone in 6), from field 243,
+  four S hashes and END; Capricorn One and Workbench 1.3 byte-identical. R-B30: 5 fields, first F_B30 = 3528 (runs/b30_explanation.txt). R-noV: 3,508 rows, every
+  one on a carry line (G3-F6 for the letter "rows 0 and 308").
+The 24 titles (RE-11.3; runs/titles_g3.txt): ALL 24 ACCEPTED at the ratified cells.
+The serial Oracle (T-ORACLE; runs/oracle.txt): PASS at epsilon = 0, frames and audio, on State of the Art, Capricorn One, Workbench 1.3 and Spooky Town; the
+  barrier streams cmp-equal to the base machine's; RM-ORACLE (HSTOP one period late) FAILS from field 2350: epsilon = 0 is not vacuous.
+The cores Oracle: ADR-0085 D10's oracle_r0555.sh, one title at a time: epsilon = 0, every check holds on all four titles (exit 5: the rcm host finding)
+  (runs/oracle_r0555.txt). R0541's oracle_cores.sh, which RE-11.7 names, fails identically on the base (G3-F7).
+R0562's pin (runs/r0562_chain_record.txt): barrier counts and chains unchanged; State of the Art's F-line digests 912ce165 -> 79ea0394 (400 fields), 9066943b ->
+  0b5789f9 (1,500); run_b, Capricorn One, Workbench 1.3 unchanged.
+The suite: section 7's partial run plus its reruns, tests 433..515 (77 of 79 at the first run; storage_rpi4 and writeback_span failed under load, PASS alone),
+  the two flakes alone (PASS), the R0580 group after the merge (52 of 52). The whole suite in the clean-clone verify: section 6.
+
+======================================================================
+4. THE IMAGES (tests/target/r0580_images.txt; runs/images.txt), from 07be0ab4, NOT DELIVERED
+======================================================================
+  kernel8-r0580-h  00a124d41e1bf9b2fdc366dcbe174c924eca3c8bd3be840dd1a832ae76d449be  1,002,296 B  (boot 1, the board Oracle on State of the Art)
+  kernel8-r0580-f  522ace95cdce963b9b8fbefe630bd63eee778c85b53b4d581a45233b76d923e0  1,155,132 B  (boot 2, the shipped configure)
+  kernel8-r0580-p  c3f5bca1d998cff3c210e12b0be607f201fc00c453d21b126b98c48c8996b897    997,644 B  (boot 3, the RP2040 image)
+  Each built twice, kernel8.img and ELF cmp-identical; check_rpi4_boot_image.sh 43 PASS each. Folders (kernel8-r0580-<x>.img, config.txt, SHA256SUMS):
+  /home/francesco/aminds-build/r0580-images/deliver/kernel8-r0580-{h,f,p}/ (sha256sum -c OK). Nothing written to /home/francesco/aminds-target-images.
+  check_cck_structure.sh strict: DIFFERS on F (against kernel8-r0579-shipped's build) and on P (against kernel8-r0575-shipped's and R0579's kept P), in ONE
+  instruction: bus_den_hand_over.lto_priv.0 position 118, nop -> str wzr, [x9, #8076] (the four bytes' reset); enter_one_cck SAME STRUCTURE (cck_explanation.txt).
+  T-ID: FAIL by the letter on all three (tid_explanation.txt): G3-F10.
+
+======================================================================
+5. THE SITTING (Francesco's alone): docs/gate3/run_sheet.txt (Italian), HELD
+======================================================================
+  Three boots: H (r0580_s1_h.log; the board's [BF] hashes against the new golden through H_NEED = 7,587, about t = 152 s; /aminds/drives.txt renamed, G3-F9);
+  F (r0580_s1_f.log; rule L on Spooky Town to t >= 150 s with T_F = 125, G3-F3; State of the Art from the F12 menu, three photos, his statement);
+  P (r0580_s1_p.log; rule L with T_P = 45, the wait to t = 270). Readers: read_s1_r0580.py and read_s1b_r0580.py, --kind h|f|p.
+
+======================================================================
+6. THE CLEAN-CLONE VERIFY (step 10), alone under /home/francesco/aminds-build/.timing.lock
+======================================================================
+  Each attempt: a fresh clone of the branch at the named commit into /home/francesco/aminds-build/r0580-g3-verify1 (outside every work tree, git status
+  clean), cmake -B build-verify (default build type), then flock -x .timing.lock, TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build
+  build-verify -j3 --target verify; nothing else of mine ran while it held the lock.
+  attempt 1  53b25a7f  06:00-06:05  EXIT 2  stopped at "Running R0580 T-TEXT": /bin/sh, an apostrophe in my echo text (TA-26); 29,883 [PASS] before it
+  attempt 2  cefbd3fb  06:06-06:10  EXIT 2  stopped at T-LAYOUT's echo: a ';' the removed apostrophes had quoted (TA-27)
+  attempt 3  0c28f72a  06:12-06:17  EXIT 2  stopped at R0555's T-CLX against v2.1: 44 reads R0580's rule changes (G3-F2, RULE CHANGED; runs/clx_v21_r0580.txt)
+  attempt 4  3f6f647c  06:22-08:15  EXIT 0  "[100%] Built target verify": 450 steps, 37,228 [PASS] lines; every [FAIL] string in the log is inside a
+                                            killed mutant's or a planted failure's own line (the run exits 0 only if every command does); one [FINDING G3-F1]
+                                            (T-DIFF ntsc), as designed. R0580's lines: T-WIN 56 checks x 7 runs, 0 failed; T-QUIET-EQ 6 x 1 check (2.36 million
+                                            cases each), 0 failed; T-LAYOUT 4 + 5 + 3; T-DIFF PASS; T-TEXT PASS; T-COUPLE PASS and its selftest; T-REFGUARD;
+                                            the readers: 130 cases, 47 mutants, every one killed; R0555's amended clx_v21.sh: 576 / 0 unexplained against
+                                            3e52f2e1, 48 reads of R0580, 0 unexplained against v2.1.
+  The logs (outside the repository): /home/francesco/aminds-build/r0580-g3-verify1.log (attempt 4, sha256 d8296608adf72410649a1e17798df6233f505fceacb491d050f698b144ae3675,
+  55,479 lines), .times, .cfg.log; attempts 1-3 as r0580-g3-verify1.attempt{1-apostrophe,2-semicolon,3-clxv21}.log with their .times and .cfg.log.
+  Inside attempt 4 the known load-sensitive steps passed: R0541 T-WAKE-LAT (0 failures) and R0542 test_bf_e2e (14 checks, 0 failures).
+
+======================================================================
+7. FINDINGS FOR FRANCESCO (the notes' section 5 in full)
+======================================================================
+  G3-F1  NTSC tree equality cannot hold (the machine refuses Denise on NTSC): printed, not counted.
+  G3-F2  ten files of seven earlier releases' suites RE-10.2 did not name [corrected 2026-12-05 after question_check_g3.txt: this said "five suites"], amended by name for the same cause (FIXTURE / RULE CHANGED / PIN); his confirmation asked.
+  G3-F3  T_F: 125 (the spec's figure) or 175 (R0579's capture was read menu-closed to t = 175)?
+  G3-F4  "rows_dropped != 0" is printed by no board line; read as a token if it ever appears.
+  G3-F5  NOT WIDENED: row 5's "r1 not read" against 9.3's "strokes key not read"; neither is decisive in the readers.
+  G3-F6  R-noV differs in 3,508 rows, all on carry lines, not "only rows 0 and 308".
+  G3-F7  the cores Oracle: the spec names R0541's oracle_cores.sh (superseded by ADR-0085 D10); oracle_r0555.sh was run and passes.
+  G3-F8  four T-WIN mutants killed by another case than the one spec section 7 names.
+  G3-F9  the H boot and the card's drives.txt: a reader row (XD-LINE, DF1-CONNECTED) and a card instruction the spec does not write; (a) Recommended.
+  G3-F10 T-ID: three undeclared functions differ, only by the declared reset inlined; GATE 3 STOPPED (RE-ID.3); (a) Recommended: the inlined callers are within
+         RE-ID.2 and den_load_words is accepted.

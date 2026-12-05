@@ -1,0 +1,26 @@
+R0580 Gate 1 - the picture-end boundary measured on State of the Art (specs/right_edge.txt section 1.3). Sonnet 5.5, 2026-12-04.
+Host, scratch only: /home/francesco/aminds-build/r0580-g0/ (a copy of Gate 0's probe: ref_ff = the Reference with tools/cand_ff.py.txt of Gate 0; ref_ffp = ref_ff + tools/ffp_edit.py.txt, built as
+refexport_ffp with the build line of Gate 0's tools/refbuild.txt). Nothing here is committed as code; ROM and ADF read in place; no pixel or ROM/ADF byte is in this file.
+Run: tools/runvb.sh.txt (PROBE_VMODE=2, boundary in whole colour clocks; refexport_ff) and tools/runvbp.sh.txt (PROBE_VMODE=3, boundary in lores p; refexport_ffp); State of the Art, 12,800 fields,
+--stages golden/state_of_the_art/stages.txt, at most two exports at once, nice -n 19, no timing lock (host measurement, not a timing run). The probe with PROBE_FF=0 reproduces golden/ exactly (Gate 0's
+sanity, not repeated).
+
+Results (F lines of the export that differ from golden/state_of_the_art/manifest.txt; and against the B = 30 export):
+  PROBE_VMODE=3, PROBE_VB = lores p of row v+1 below which the previous line's vertical state is used
+    B = 15 (row period 30)   8,832  | against B = 30: 3 F lines: fields 3529, 9450, 9451
+    B = 30 (row period 60)   8,833  | -
+    B = 36 (row period 72)   8,833  | against B = 30: 0 F lines; every one of the 4,006,295 rows' hashes equal (rowcmp)
+  PROBE_VMODE=2, PROBE_VB = colour clocks
+    VB = 1  (p < 2)          8,832  | against VB = 15: 1,107 F lines (V-a; Gate 0's number)
+    VB = 8  (p < 16)         8,832  | against VB = 15: 3 F lines; against B = 15 (lores): 0 F, S and END lines differ
+    VB = 15 (p < 30)         8,833  | equal to B = 30 (lores probe) on every F, S and END line and on all 4,006,295 rows' hashes (two independent builds of the probe agree)
+    VB = 18 (p < 36)         8,833  | against VB = 15: 0
+  The three F lines (3529, 9450, 9451): the same fields in every comparison; the hash bands (rowcmp): all three in row (vpos) 0, band periods 32..end only (sprites at periods 34..59).
+  The S lines: B = 15 and B = 30 print identical S lines (4 of the 9 differ from the golden in both); the END total differs (B = 15 560c5574318ccdaf, B = 30 dc41f5f7abc2e9ed; the hash of a corrected
+  run, not of the golden).
+  VB = 1 against VB = 15 by rowcmp: 1,411 rows differ: 1,012 in vpos 0, 399 in vpos 308 (band periods 0..21: the playfield tail), plus the three sprite rows (band 32..end).
+Reading: the playfield tail (periods 0..23) is the same for every boundary at or after lores 15 (period 30); the boundary changes only 3 F lines, in a row outside the presented lines; B = 30 and B = 36
+are indistinguishable on this run.
+Limits: one title (State of the Art; Capricorn One and Workbench 1.3 have no line with HSTOP > 453, Gate 0 6.2, so the boundary cannot change them: every period of their rows is its own line's state
+unless the previous line had a different vertical state, which only the first and last window lines have, and Gate 0 measured those rows identical); Spooky Town not re-run at Gate 1 (HSTOP <= 451, Gate 0 6.2/6.3).
+A scratch measurement of the probe, not of the real code: Gate 3 repeats it on the real code (RE-11.5).

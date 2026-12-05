@@ -1,0 +1,174 @@
+R0580 (il lato destro) - la domanda di ratifica, REVISIONE 5.1 della specifica (2026-12-04)
+==========================================================================================
+
+BOZZA. Non ancora posta a Francesco: la ricontrolla un agente nuovo (la sua regola del 2026-11-25, cifre e premesse comprese) prima che gli arrivi.
+Ogni cifra e ogni affermazione porta un numero [Fn]: rimanda alla tabella FONTI in fondo (file:riga). I file senza percorso sono sotto releases/R0580_Right_Edge/; le righe sono
+quelle della revisione 5.1 (commit 4f14fe15 sul ramo r0580-gate0). R0579 e' letto al commit 8cc8bc99 (ramo r0579-gate0).
+Modello: Opus 5.5 (claude-opus-5-5; ~/.claude/settings.json: modelSettings claude-opus-5-5, effortLevel "high"; il .claude/settings.json del worktree ha solo "permissions").
+Parole usate: "punto" = un punto dello schermo dell'Amiga in bassa risoluzione (lores); "schermata" = un campo, 1/50 di secondo; "bordo sinistro scritto dal programma" = HSTART;
+"interruttore" = la finestra che si accende al bordo sinistro e si spegne al bordo destro (come in domanda_b1.md).
+
+
+======================================================================
+VERSIONE BREVE (AskUserQuestion)
+======================================================================
+
+Domanda:
+"R0580 (il lato destro): ratifichi la specifica, i 14 punti? Con la spiegazione degli emulatori che hai adottato a R0579, torna sulla TV la parte destra di State of the Art; e' la nona correzione della Frozen Reference, senza nessuna prova su un A500 vero (resta nel registro). Capricorn One, Workbench 1.3 e Spooky Town restano identici. State of the Art cambia in 8.785 schermate, solo nella striscia destra. Il lato destro torna anche in Arkanoid, Tek, Turrican e Toki; in Toki si leggono le scritte a sinistra, in Turrican qualche stella in piu', Eon perde un punto. La seduta: tre avvii (l'Oracolo, l'immagine di serie, l'immagine RP2040 con il Pico ricollegato solo per quella). Il rischio e' la regola L su Spooky Town: il costo che conta lo misura solo la seduta. Correggo due frasi della domanda B1; nessuna cambia la tua scelta. Testo completo: docs/gate2/domanda_ratifica.txt."
+
+Opzioni:
+- "a: ratifico (Recommended)": "Il Gate 3 (Opus) parte dopo che R0579 e' integrato: prove, codice, poi i 24 titoli devono cambiare esattamente come misurato. Ogni altra differenza e ogni fallimento della seduta tornano a te."
+- "b: ratifico, ma cambia qualcosa": "Dimmi cosa: uno dei 14 punti, una conseguenza o la seduta. Il testo torna sul PC per una revisione e un nuovo controllo, prima del codice."
+- "c: non ora": "R0580 resta ferma al Gate 2 con la specifica com'e' (revisione 5.1): niente prove e niente codice. Il Pico resta su r0575 finche' una release successiva non rifa' la sua immagine."
+
+
+======================================================================
+VERSIONE ESTESA
+======================================================================
+
+DOVE SIAMO
+La specifica e' stata letta da due revisori nuovi: il primo l'ha bocciata, il secondo l'ha promossa con tre correzioni [F1]. Le correzioni sono state fatte; un controllo riga per riga
+le ha trovate tutte e ha promosso il Gate 2. Ha trovato anche sei piccoli resti, corretti nella revisione 5.1 [F2]. Le tue risposte restano quelle che hai dato: a R0579 D3 "a: adotto come
+ipotesi (Recommended)", D1' "a: zona del manuale, centrata (Recommended)" e P "a: non adesso (Recommended)"; a R0580 B1 "a: come gli emulatori (Recommended)" [F3].
+
+COSA FA R0580
+- Oggi in State of the Art la parte destra delle lettere grandi e' tagliata, anche con il quadro piu' largo di R0579 [F4].
+- Con R0580 la parte destra torna sulla TV, nella striscia di 15 punti subito prima dei 16 punti neri del quadro di R0579 [F5].
+- Lo fa con la spiegazione degli emulatori (WinUAE e vAmiga) che hai adottato a R0579 (D3): quando il programma scrive il bordo destro oltre la fine della riga, l'interruttore della
+  finestra non si spegne, e l'immagine continua nei primi istanti della riga dopo [F6].
+- E' la nona correzione della Frozen Reference (finora otto): la macchina e la Frozen Reference cambiano insieme, e l'Oracolo le confronta di nuovo esattamente [F7].
+
+COSA CAMBIA E COSA NO (misurato sul PC su 24 titoli, con la tua scelta B1 [F8])
+- Capricorn One, Workbench 1.3 e Spooky Town: identici a oggi [F9].
+- State of the Art: 8.785 schermate su 12.800 cambiano sullo schermo, solo nella striscia destra; la sinistra resta com'e' [F10].
+- Il lato destro torna anche in quattro giochi: Arkanoid 4.494 schermate su 7.750; Tek 2.659 su 3.000; Turrican 982 su 7.500; Toki 422 su 9.000 [F11].
+- Toki: nell'introduzione del gruppo che ha copiato il dischetto, oggi mancano a sinistra le prime 3-4 lettere di ogni riga di testo. Con R0580 compare una striscia larga fino a 32 punti e
+  le scritte si leggono quasi intere (a qualche riga manca ancora la prima lettera): 446 schermate [F12].
+- Turrican: qualche stella del cielo stellato appena a sinistra del bordo, 825 schermate [F13].
+- Eon: in una sola schermata (la 3.055) sparisce un punto isolato a destra [F14].
+- Gli altri 18 titoli: identici [F15].
+- Queste cifre diventano la prova del Gate 3, esattamente come misurate: sul codice vero ogni titolo deve dare gli stessi numeri. Un numero diverso, un cambiamento in un altro punto
+  dello schermo o un altro titolo che cambia torna a te, prima di rifare qualsiasi riferimento e prima di darti qualsiasi immagine [F16].
+
+COSA E' DECISO SENZA UNA PROVA SULL'AMIGA VERO
+- Il manuale dice dove il segnale si spegne, ma non dice che cosa fa la finestra oltre la fine della riga. Tutta la parte destra poggia sulla spiegazione degli emulatori, letta nel
+  loro codice [F17].
+- E' una base piu' debole delle correzioni di prima: R0551 aveva 35 foto di A500 veri, R0556 una foto per il caso principale; R0580 nessuna [F18].
+- La spiegazione resta nel registro (R-DIW-WRAP-HW). La riapre una prova su un A500 vero: un dischetto scritto da noi che disegna bande di prova, da fotografare. Non ti chiedo di cercare
+  un A500 [F19].
+
+LA SEDUTA (tre avvii, tutti tuoi; il piano e' gia' scritto, il Gate 3 scrive il foglio con i nomi e gli sha256 [F20])
+- Avvio H, l'Oracolo sulla scheda, solo State of the Art: la scheda deve dare, schermata per schermata, gli stessi fotogrammi del PC. Nessuna domanda per te; accendi e non tocchi
+  niente fino alla riga finale. La durata la scrive il foglio del Gate 3: dipende da un numero che il Gate 3 misura [F21].
+- Avvio F, la nuova immagine di serie (costruita dopo R0579, con il quadro largo):
+  - circa due minuti e mezzo di Spooky Town senza toccare niente (la regola L);
+  - poi State of the Art dal menu, con le foto e le tue risposte sul lato destro (le lettere grandi a destra si vedono? la striscia destra ti sembra sbagliata?).
+  Circa dieci minuti [F22].
+- Avvio P, l'immagine RP2040, solo la regola L su Spooky Town: accendi con il Pico collegato come a R0575, solo per questo avvio, e lasci girare almeno 150 secondi senza toccare niente.
+  Nessuna domanda. Circa cinque minuti [F23].
+- La regola L: la macchina non puo' restare indietro piu' di 5 ms in nessuna finestra di 5 secondi [F24].
+  - Se fallisce entro il tratto gia' letto dell'immagine di prima (F: fino a 125 secondi se la seduta di R0579 li ha letti, se no circa 55; P: 45 secondi), la colpa e' di R0580 e torna a te
+    con il numero.
+  - Se fallisce dopo, da una cattura sola non si capisce di chi e' la colpa. Prima di qualsiasi rimedio ti propongo un avvio in piu' dell'immagine di prima; lo decidi tu [F25].
+- Il ritorno indietro resta l'immagine di serie in vigore, poi kernel8-r0575-shipped (per il Pico finche' l'avvio P non passa) [F26].
+
+IL COSTO
+- R0580 aggiunge un po' di lavoro a ogni punto sul processore che disegna l'immagine (Denise, core 1); niente sul core 0 [F27].
+- Una cifra oggi non c'e'. Il conteggio sul PC lo stampa il Gate 3, solo per informazione; quello che decide e' la regola L, letta alla seduta su Spooky Town sull'immagine di serie e
+  su quella RP2040 [F28].
+- Il rischio non e' zero: su Spooky Town Denise e' il core che era gia' in ritardo [F29].
+- Se la regola L fallisce, i rimedi sono, in ordine: due modi piu' rapidi di fare lo stesso calcolo, poi tornare a te con il numero [F30].
+
+DUE CORREZIONI A QUELLO CHE TI HO DETTO PER B1 (domanda_b1.md). Nessuna delle due poteva cambiare la tua scelta [F31].
+1. Avevo scritto (riga 92): "Con a, su quelle righe la macchina fa quello che fanno i due emulatori, a parte uno scarto di un punto".
+   - Lo scarto di un punto c'e' solo rispetto a WinUAE; rispetto a vAmiga nessuno. Li' i due emulatori non sono d'accordo fra loro, e R0580 fa come vAmiga [F32].
+   - La frase dell'opzione che hai scelto ("resta solo uno scarto di un punto, scritto nel registro") resta vera come massimo [F33].
+   - Con b la distanza da tutti e due gli emulatori sarebbe stata piu' grande [F34].
+2. Avevo scritto (riga 51): "Sulle righe normali non cambio niente". Non e' esatto in un caso.
+   - Se il programma scrive il bordo sinistro molto a sinistra, nella fascia dove il segnale e' ancora spento (punti 2-14), anche quella riga aspetta i suoi primi dati prima di
+     mostrare l'immagine; oggi la mostra dal bordo scritto [F35].
+   - Nessuno dei 24 titoli lo fa (con un limite della misura; il Gate 3 lo rimisura sul codice vero) [F36].
+   - Con b quella riga sarebbe cambiata di piu' [F37].
+   - E' dentro quello che ratifichi (punto 11) [F38].
+
+COSA RATIFICHI: la specifica (revisione 5.1) e i 14 punti della sua sezione 11 [F39], in una riga ciascuno:
+  1-5. Le modifiche scritte a cinque decisioni del progetto:
+       - la finestra come interruttore, la fine della riga e il cancello del bordo sinistro (ADR-0037);
+       - gli sprite sullo stesso contatore (ADR-0038);
+       - le collisioni con la stessa finestra (ADR-0039);
+       - il calcolo dei tratti senza eventi (ADR-0054);
+       - lo stato di Denise che passa da una riga all'altra (ADR-0066).
+  6.   La nona correzione della Frozen Reference, e la lettura della regola che la permette (solo con la spiegazione degli emulatori, che hai adottato).
+  7.   La riga del registro R-DIW-WRAP-HW e la prova su un A500 vero che la riapre.
+  8.   Il legame con R0579: il bordo destro dell'immagine al punto 15, preso dal 938 di R0579, e il controllo che li tiene uguali.
+  9.   La seduta: il lettore, i guasti previsti, la regola L sui due avvii F e P.
+  10.  Il valore 15 e il nuovo riferimento di State of the Art.
+  11.  Il cancello del bordo sinistro (la tua B1 a), con le differenze misurate negli altri titoli come prova del Gate 3.
+  12.  La correzione detta con le sue parole: solo gli emulatori, nessuna foto.
+  13.  La regola "NON ATTRIBUITO" e l'avvio in piu' proposto se la regola L fallisce dopo il tratto gia' letto.
+  14.  Le altre righe del registro (fra queste lo scarto di un punto contro WinUAE).
+
+DOPO LA RATIFICA
+- Prima R0579 si integra. Poi il Gate 3 (Opus), su main con R0579 [F40]:
+  - le prove;
+  - il codice, nella macchina e nella Frozen Reference;
+  - i 24 titoli, che devono cambiare esattamente come sopra;
+  - l'Oracolo su quattro titoli;
+  - la verifica completa.
+- Poi la seduta (tua, tre avvii). Poi il congelamento.
+
+
+======================================================================
+FONTI
+======================================================================
+
+| #   | cifra o affermazione | fonte (file:riga) |
+|-----|----------------------|-------------------|
+| F1  | primo revisore: bocciata; secondo: promossa con tre condizioni | docs/gate2/round1_review.txt:10; docs/gate2/round2_review.txt:17 |
+| F2  | il controllo riga per riga promuove il Gate 2; sei resti O-1..O-6, corretti in 5.1 | docs/gate2/revision5_check.txt:10-14, :151-162; docs/gate2/revision5_record.txt, sezione REVISION 5.1 (in fondo al file) |
+| F3  | D3, D1', P di R0579; B1 di R0580, parola per parola | R0579 docs/gate0/risposte.md:18, docs/gate2/risposte.md:9, :15 (a 8cc8bc99); docs/gate2/risposte_b1.md:7 |
+| F4  | oggi il lato destro di State of the Art e' tagliato, anche con il quadro di R0579 | specs/right_edge.txt:231-232 (1.7 (4), visible_area.txt 7.4 (a)); docs/gate1/sitting_plan.txt:60 |
+| F5  | la striscia: 30 colonne = 15 punti prima delle 32 colonne nere = 16 punti; i tratti nelle prime 24 colonne | specs/right_edge.txt:207-213 (colonne = periodi, punto = periodo / 2) |
+| F6  | l'interruttore che non si spegne oltre la fine della riga, adottato con D3 | specs/right_edge.txt:115-117, :50-51; R0579 docs/gate0/risposte.md:17-18 (a 8cc8bc99) |
+| F7  | nona correzione; finora otto; l'Oracolo esatto fra i due alberi | specs/right_edge.txt:800 (punto 6), :471-473 (RE-12.5); CLAUDE.md:44 ("corrected eight times"); specs/right_edge.txt:545-548 (RE-11.7) |
+| F8  | 24 titoli, misurati sul PC con la scelta a (modo 4) | docs/gate2/evidence/b1_measurements.txt:4-9, :16, :35-60; specs/right_edge.txt:515-516 |
+| F9  | Capricorn One, Workbench 1.3, Spooky Town identici | docs/gate2/evidence/b1_measurements.txt:38-40; specs/right_edge.txt:509 |
+| F10 | State of the Art 8.785 su 12.800, solo la striscia destra (banda T, periodi 0..29), sinistra (banda H) 0 | docs/gate2/evidence/b1_measurements.txt:37, :22-23; specs/right_edge.txt:496-498, :778-779 (9.4 (f)) |
+| F11 | Arkanoid 4.494/7.750, Tek 2.659/3.000, Turrican 982/7.500, Toki 422/9.000 | specs/right_edge.txt:509-510; docs/gate2/evidence/b1_measurements.txt:46, :49, :51, :60 |
+| F12 | Toki: oggi 3-4 lettere tagliate; striscia fino a 32 punti; quasi intere; 446 schermate | specs/right_edge.txt:510-512; docs/gate2/domanda_b1.md:59-61 (verificato da question_check_b1.txt, F2-F3) |
+| F13 | Turrican: stelle appena a sinistra del bordo, 825 schermate | specs/right_edge.txt:512; docs/gate2/evidence/b1_measurements.txt:51, :76; docs/gate2/domanda_b1.md:65 |
+| F14 | Eon: schermata 3.055, un punto | specs/right_edge.txt:513; docs/gate2/evidence/b1_measurements.txt:41, :83-86 |
+| F15 | gli altri 18 titoli: 0 righe diverse | specs/right_edge.txt:519-520; docs/gate2/evidence/b1_measurements.txt:38-60 |
+| F16 | le cifre sono la prova del Gate 3; ogni altra differenza torna a lui prima dei riferimenti e delle immagini | specs/right_edge.txt:515-522 (RE-11.3); punto 11, :812-814 |
+| F17 | il manuale non dice cosa fa la finestra oltre la fine della riga; dice dove si spegne il segnale (node004C) | specs/right_edge.txt:475-478 (RE-12.7) |
+| F18 | R0551 35 foto, R0556 una foto, R0580 nessuna | specs/right_edge.txt:479-481; punto 12, :815 |
+| F19 | registro R-DIW-WRAP-HW; la prova con un dischetto nostro; non gli si chiede di cercare un A500 | docs/gate1/hypothesis_register_row.txt:6, :24-27 |
+| F20 | tre avvii; il Gate 3 scrive il foglio con nomi e sha256 | docs/gate1/sitting_plan.txt:1, :3-4, :23-55 |
+| F21 | avvio H: Oracolo su State of the Art, nessuna domanda, durata scritta dal Gate 3 | docs/gate1/sitting_plan.txt:25-30; specs/right_edge.txt:539-541 (RE-11.5: F_B30) |
+| F22 | avvio F: costruita dopo R0579; due minuti e mezzo di Spooky Town; foto e domande sota, r1; circa dieci minuti | docs/gate1/sitting_plan.txt:34-46, :60-61 |
+| F23 | avvio P: Pico collegato come a R0575; almeno 150 secondi; nessuna domanda; circa cinque minuti | docs/gate1/sitting_plan.txt:47-55 |
+| F24 | regola L: lead_min_us >= -5.000 us in ogni finestra di 5 s, ratio 100, throttled 0 | specs/right_edge.txt:566-567; docs/gate1/sitting_plan.txt:56 |
+| F25 | fallimento entro / dopo il tratto gia' letto: F 125 s o circa 55 s, P 45 s; un avvio in piu' proposto, non deciso | specs/right_edge.txt:575-587 (RE-L.3b); docs/gate1/sitting_plan.txt:66-71 |
+| F26 | ritorno indietro | docs/gate1/sitting_plan.txt:112-113 |
+| F27 | lavoro in piu' solo sul core 1; core 0 invariato (atteso) | specs/right_edge.txt:557-559 (RE-L.1) |
+| F28 | nessuna cifra: il conteggio sul PC solo per informazione; decide la regola L, sui due avvii | specs/right_edge.txt:568-574 (RE-L.2b), :594-595 |
+| F29 | Denise e' il core in ritardo su Spooky Town | specs/right_edge.txt:560-562 (RE-L.2) |
+| F30 | i rimedi, in ordine | specs/right_edge.txt:592-594 (RE-L.4) |
+| F31 | nessuna delle due correzioni poteva cambiare la scelta a/b | docs/gate2/revision5_check.txt:171-174, :180-182 |
+| F32 | un punto contro WinUAE, nessuno contro vAmiga; i due non concordano; R0580 come vAmiga | specs/right_edge.txt:106-113, :298-302 (RE-2.6 (e)); WinUAE drawing.cpp:3979-3996, :3811; vAmiga Denise.h:443-471, DeniseRegs.cpp:430-435 (copie fissate, revision5_check.txt:109-132) |
+| F33 | la frase dell'opzione a resta vera come massimo | docs/gate2/domanda_b1.md:26; docs/gate2/revision5_check.txt:176-178 |
+| F34 | con b la distanza dagli emulatori era piu' grande | docs/gate2/revision5_check.txt:180-182 |
+| F35 | bordo sinistro nei punti 2-14 (dentro la fascia spenta): aspetta i primi dati; oggi no | specs/right_edge.txt:291-297 (RE-2.6 (d)), :118-119; docs/gate2/revision5_check.txt:168-170 |
+| F36 | nessuno dei 24 titoli; il limite (i tratti senza eventi non contati); il Gate 3 rimisura | docs/gate2/evidence/hstart_lt_b.txt:8-19; specs/right_edge.txt:505-507 |
+| F37 | con b quella riga sarebbe cambiata di piu' | docs/gate2/revision5_check.txt:171-173 |
+| F38 | e' nel punto 11 | specs/right_edge.txt:806-809 |
+| F39 | i 14 punti | specs/right_edge.txt:795-820 (sezione 11) |
+| F40 | R0579 si integra prima; Gate 3 su Opus, su main con R0579; senza R0579 congelato il Gate 3 si ferma; l'Oracolo su quattro titoli | specs/right_edge.txt:183-184, :591; R0580_Right_Edge.md:66; specs/right_edge.txt:545-548 |
+| -   | opzione c: il Pico resta su r0575 finche' una release successiva non lo rifa' | R0579 docs/gate2/domanda_ratifica.md:37 (a 8cc8bc99); docs/gate1/sitting_plan.txt:112-113 |
+
+NOTE PER CHI CONTROLLA
+- Senza fonte, e quindi senza cifra: la durata dell'avvio H (il piano la rimanda al foglio del Gate 3, sitting_plan.txt:26-29) e il costo di R0580 in tempo (la specifica non ne da' una,
+  RE-L.2b). Nessuna cifra e' stata inventata per coprirli.
+- "Solo per questo avvio" (il Pico): l'avvio F si fa con i dispositivi USB come a R0577 (sitting_plan.txt:35), l'avvio P con il Pico come a R0575 (:48). Il piano non usa la parola
+  "ricollegare"; e' la lettura di queste due righe.
+- Il punto 11 come lo leggera': "HSTART 2..14 lores" dopo la revisione 5.1 (O-3).

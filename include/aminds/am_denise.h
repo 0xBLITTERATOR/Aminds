@@ -52,6 +52,20 @@ typedef struct am_den_dl {
 } am_den_dl_t;
 _Static_assert(sizeof(am_den_dl_t) == 48u, "R0551 (ADR-0037 D7-A1, layout (a)): the pending-load state takes den_hist[6]'s 48 bytes exactly");
 
+/* R0580 (ADR-0037 Amendment A3, C-DN14, D-A3.3 and D-A3.9, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt
+ * 1.5, RE-3.3): THE PICTURE LINE'S END AND START, in lores positions p of row v+1 - the one frame-dependent constant of the release. A period of
+ * row v+1 whose p is below it takes line v's latched vertical state (the picture line ends at blanking, node004C, not at the counter's wrap),
+ * and at the first period whose p equals it the picture line's gate den_pgate is cleared. VALUE 15: R0579's ratified blanking start
+ * (ADR-0058 A5, BLANK_START_PERIOD 938, VA-1.1/VA-1.2) minus the row's 908 periods, halved: (938 - 908) / 2 (R0579's B1, the blanking band in the
+ * picture's own frame). The candidates measured (specs 1.3): 15; 30 (node004C's colour clock $0F read in the model's hpos - the frame mix-up
+ * R0579's B1 corrected; a decomposition build only, RE-11.5); 36 (vAmiga's $12, dissent). The machine cannot include the HAL's constant
+ * (Manifest 14.3): R0580's check_picture_end_coupling.sh holds (BLANK_START_PERIOD - 908) / 2 equal to this (R-DIW-PICEND-COUPLING). Defined ONCE
+ * in this tree (T-SPELL); the #ifndef admits the variant builds the specification names and nothing else: the tests run for B = 15, 30 and 36
+ * (RE-3.5) and the decomposition build R-B30 (RE-11.5) - every shipped and verified library takes 15. */
+#ifndef AM_DEN_PICTURE_END_P
+#define AM_DEN_PICTURE_END_P 15u
+#endif
+
 enum { AM_DEN_PHASE_ENGINE = 0u, AM_DEN_PHASE_TICK = 1u, AM_DEN_PHASE_CPU = 2u };
 enum { AM_DEN_KIND_REG = 0u, AM_DEN_KIND_LANDING = 1u, AM_DEN_KIND_RESET_INSTR = 2u, AM_DEN_KIND_RESET_MACHINE = 3u };
 
@@ -151,6 +165,11 @@ typedef struct am_denise {
     uint8_t  reset_instr_seen;
     uint8_t  lock_me;            /* the holder this core names when it takes the lock: 2 while the worker replays, 0 (= 1, core 0) otherwise */
     uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
+    /* --- R0580 (ADR-0037 A3, D-A3.2/D-A3.3/D-A3.9; ADR-0066 annotation N1, N3): Denise's own window state, four bytes, written only by the replay
+     * (core 1), reset to 0 by am_denise_reset: den_hdiw the horizontal window flip-flop; den_vlast the vertical state at the last colour clock;
+     * den_vprev line v's vertical state, taken at the row rotation; den_pgate the picture line's gate. In the private image's tail slack before
+     * cell D (specs RE-8.4: 8,076 of 8,192 bytes used before them): sizeof(am_denise_t), every cell offset and every earlier member offset unchanged. */
+    uint8_t  den_hdiw, den_vlast, den_vprev, den_pgate;
     /* --- cell D (D3.1): core 1 writes; core 0 reads with acquire --- */
     struct {
         _Alignas(128) _Atomic uint64_t replayed_serial;   /* the last serial replayed: the release store that ends every replay */
@@ -223,6 +242,9 @@ typedef struct am_denise {
     /* --- the TEST-ONLY continuation's cursor (A1.D1 (b)): keyed by the record's serial, outside
      * the record; cont_serial == 0 means none; not cleared by am_denise_reset --- */
     uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
+    /* --- R0580 (ADR-0037 A3): Denise's own window state, the four bytes of the cores layout above; written only by the replay, reset to 0 by
+     * am_denise_reset. Last, in the 16-byte tail padding (specs RE-8.4: 15,740 of 15,744 bytes used before them): sizeof and every offset unchanged. */
+    uint8_t  den_hdiw, den_vlast, den_vprev, den_pgate;
 } am_denise_t;
 #endif
 

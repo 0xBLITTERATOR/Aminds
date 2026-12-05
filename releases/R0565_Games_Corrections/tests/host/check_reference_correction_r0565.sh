@@ -14,6 +14,10 @@
 #     clause, ae_consumed_bytes, the vector-9 cell and the trace clause, the >= wrap and the kept LOF);
 #   - the twin check (spec J item 7, check_r0565_twins.sh) holds.
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
+# [R0580 (ADR-0023 A1 procedure; specs/right_edge.txt RE-12.4, the ninth correction, ADR-0037 A3 RATIFIED by Francesco 2026-12-04, "a: ratifico
+#  (Recommended)"): amended where it lives - the guard now counts nine corrections, and the two "base + patches == reference/" facts
+#  (git apply and GNU patch) apply R0580_right_edge.patch after the eighth; the eighth patch's own checks (refused with an altered
+#  context line, accepted against base + seven, its files, its signatures) are unchanged.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -28,8 +32,8 @@ for p in $PREV $P8; do [ -f "$p" ] || { echo "check_reference_correction_r0565: 
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, eight patches ($(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 8 correction" "$S/pristine.log" && ok "the guard counted eight corrections" || bad "the guard did not report eight corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, nine patches (R0580: was eight) ($(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight)" || bad "the guard did not report nine corrections"
 
 fresh() { rm -rf "$S/w"; mkdir -p "$S/w/tests"; cp tests/check_reference_frozen.sh "$S/w/tests/"; cp -r reference "$S/w/reference"; }
 guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }
@@ -49,7 +53,7 @@ fresh; printf 'int stray;\n' > "$S/w/reference/src/machine/stray.c";            
 fresh; sed -i 's/^\(| `corrections\/R0565_games_corrections.patch` | `\)[0-9a-f]\{4\}/\10000/' "$S/w/reference/README.md"; must_fail "the README's row for the eighth patch: its hash changed"
 fresh; sed -i '/^| `corrections\/R0565_games_corrections.patch`/d' "$S/w/reference/README.md";                must_fail "the README's row for the eighth patch removed"
 fresh; sed -i '/^| `corrections\/R0565_games_corrections.patch`/a | `corrections/R9999_stale.patch` | `'"$(printf '%064d' 0)"'` | R9999 | none |' "$S/w/reference/README.md"; must_fail "a stale README row added"
-fresh; printf -- '--- a/src/machine/am_cia.c\n+++ b/src/machine/am_cia.c\n' > "$S/w/reference/corrections/R9998_extra.patch"; regen_manifest; must_fail "a ninth patch added without a README row (manifest regenerated)"
+fresh; printf -- '--- a/src/machine/am_cia.c\n+++ b/src/machine/am_cia.c\n' > "$S/w/reference/corrections/R9998_extra.patch"; regen_manifest; must_fail "an extra patch added without a README row (manifest regenerated; R0580: the tenth, was the ninth)"
 
 # the eighth patch, the manifest and reference/ changed together and consistently, the README untouched
 fresh
@@ -86,12 +90,12 @@ else
 fi
 base_seven "$S/strict2" && ( cd "$S/strict2" && env -u GIT_DIR git apply --check "$ROOT/$P8" ) >/dev/null 2>&1 \
     && ok "...and is accepted against the unaltered base plus the seven (the control)" || bad "the eighth patch is refused by the unaltered base plus the seven"
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P8" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
-    && ok "base + the eight patches gives reference/src and reference/include exactly" || bad "base + the eight patches differs from the Reference"
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P8" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
+    && ok "base + the eight patches + R0580's ninth gives reference/src and reference/include exactly" || bad "base + the nine patches differs from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in $PREV $P8; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in $PREV $P8 reference/corrections/R0580_right_edge.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
-    && ok "GNU patch -p1 --fuzz=0 applies the eight in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
+    && ok "GNU patch -p1 --fuzz=0 applies the eight and R0580's ninth in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 
 # the thirteen files, and only the two trees
 files=$(sed -n 's#^+++ b/##p' "$P8" | LC_ALL=C sort | tr '\n' ' ')

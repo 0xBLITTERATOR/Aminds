@@ -1,0 +1,436 @@
+# R0580 Gate 3: a FULL ctest of the dev build (Release; r0574_test_usbp_glue not built, D-y), STOPPED by me at 432 of 515 on the coordinator's instruction (R0579's verify holds the timing lock). Failures as listed; see gate3_implementation_notes.txt section 7.
+  1/515 Test #188: denise_process .........................   Passed    0.09 sec
+  2/515 Test #472: denise_trace ...........................   Passed    1.73 sec
+  3/515 Test #244: smp_barrier_unit .......................***Failed   11.33 sec
+  4/515 Test #160: right_edge_refguard ....................   Passed    4.06 sec
+  5/515 Test #277: r0555_clx_read .........................   Passed    7.32 sec
+  6/515 Test #243: smp_barrier_check ......................   Passed    2.76 sec
+  7/515 Test #159: right_edge_text ........................   Passed    2.07 sec
+  8/515 Test #141: games_refguard .........................   Passed    1.97 sec
+  9/515 Test #252: cores_off_preprocessed_identity ........   Passed    0.82 sec
+ 10/515 Test #231: denise_hoists ..........................   Passed    0.23 sec
+ 11/515 Test #471: denise_quiescence ......................   Passed    0.23 sec
+ 12/515 Test #143: right_edge_win_ref .....................   Passed    0.21 sec
+ 13/515 Test #144: right_edge_win_cores ...................   Passed    0.21 sec
+ 14/515 Test #150: right_edge_quiet_ref_b15 ...............   Passed    0.20 sec
+ 15/515 Test #148: right_edge_win_ref_b36 .................   Passed    0.21 sec
+ 16/515 Test #146: right_edge_win_ref_b30 .................   Passed    0.21 sec
+ 17/515 Test #145: right_edge_win_b30 .....................   Passed    0.20 sec
+ 18/515 Test #147: right_edge_win_b36 .....................   Passed    0.20 sec
+ 19/515 Test #151: right_edge_quiet_b30 ...................   Passed    0.18 sec
+ 20/515 Test #153: right_edge_quiet_b36 ...................   Passed    0.18 sec
+ 21/515 Test #154: right_edge_quiet_ref_b36 ...............   Passed    0.18 sec
+ 22/515 Test #152: right_edge_quiet_ref_b30 ...............   Passed    0.18 sec
+ 23/515 Test #149: right_edge_quiet_b15 ...................   Passed    0.20 sec
+ 24/515 Test #142: right_edge_win .........................   Passed    0.20 sec
+ 25/515 Test #158: right_edge_diff ........................   Passed    0.16 sec
+ 26/515 Test #230: collision_lut ..........................   Passed    0.09 sec
+ 27/515 Test #200: denise_record_machine ..................   Passed    0.09 sec
+ 28/515 Test #201: denise_reentry .........................   Passed    0.08 sec
+ 29/515 Test #114: scroll_delayed_load ....................   Passed    0.05 sec
+ 30/515 Test #115: scroll_delayed_load_ref ................   Passed    0.05 sec
+ 31/515 Test #468: denise_playfield .......................   Passed    0.05 sec
+ 32/515 Test #469: denise_sprites .........................   Passed    0.04 sec
+ 33/515 Test #116: spooky_pictures ........................   Passed    0.02 sec
+ 34/515 Test #232: denise_serializer_step .................   Passed    0.02 sec
+ 35/515 Test #117: spooky_pictures_ref ....................   Passed    0.02 sec
+ 36/515 Test #119: sprite_ctrl_line_ref ...................   Passed    0.02 sec
+ 37/515 Test #118: sprite_ctrl_line .......................   Passed    0.02 sec
+ 38/515 Test #278: r0555_clxseq ...........................   Passed   35.70 sec
+ 39/515 Test #199: denise_unit ............................   Passed    0.01 sec
+ 40/515 Test #183: denise_sprq ............................   Passed    0.01 sec
+ 41/515 Test #155: right_edge_layout ......................   Passed    0.00 sec
+ 42/515 Test #156: right_edge_layout_cores ................   Passed    0.00 sec
+ 43/515 Test #157: right_edge_layout_ref ..................   Passed    0.00 sec
+ 44/515 Test   #1: machine_skeleton .......................   Passed    0.00 sec
+ 45/515 Test #470: denise_collisions ......................   Passed    0.01 sec
+ 46/515 Test   #2: cpu_reset ..............................   Passed    0.00 sec
+ 47/515 Test   #3: cpu_instruction_cycle ..................   Passed    0.00 sec
+ 48/515 Test   #4: cpu_moveq ..............................   Passed    0.00 sec
+ 49/515 Test   #5: cpu_clr ................................   Passed    0.00 sec
+ 50/515 Test   #6: cpu_not ................................   Passed    0.00 sec
+ 51/515 Test   #7: cpu_swap ...............................   Passed    0.00 sec
+ 52/515 Test   #8: cpu_ext ................................   Passed    0.00 sec
+ 53/515 Test   #9: cpu_move ...............................   Passed    0.04 sec
+ 54/515 Test  #10: cpu_move_matrix ........................   Passed    0.06 sec
+ 55/515 Test  #11: cpu_add ................................   Passed    0.03 sec
+ 56/515 Test  #13: cpu_cmp ................................   Passed    0.02 sec
+ 57/515 Test  #12: cpu_sub ................................   Passed    0.03 sec
+ 58/515 Test  #14: cpu_and ................................   Passed    0.03 sec
+ 59/515 Test  #15: cpu_or .................................   Passed    0.03 sec
+ 60/515 Test  #17: cpu_bra ................................   Passed    0.00 sec
+ 61/515 Test  #16: cpu_eor ................................   Passed    0.02 sec
+ 62/515 Test  #19: cpu_bsr_rts ............................   Passed    0.00 sec
+ 63/515 Test  #18: cpu_bcc ................................   Passed    0.01 sec
+ 64/515 Test  #20: cpu_scc ................................   Passed    0.01 sec
+ 65/515 Test  #21: cpu_dbcc ...............................   Passed    0.01 sec
+ 66/515 Test  #22: cpu_addq ...............................   Passed    0.01 sec
+ 67/515 Test  #23: cpu_subq ...............................   Passed    0.01 sec
+ 68/515 Test  #24: cpu_lea ................................   Passed    0.00 sec
+ 69/515 Test  #25: cpu_pea ................................   Passed    0.00 sec
+ 70/515 Test  #26: cpu_btst ...............................   Passed    0.00 sec
+ 71/515 Test  #27: cpu_bchg ...............................   Passed    0.00 sec
+ 72/515 Test  #28: cpu_bclr ...............................   Passed    0.00 sec
+ 73/515 Test  #29: cpu_bset ...............................   Passed    0.00 sec
+ 74/515 Test  #30: cpu_asl ................................   Passed    0.00 sec
+ 75/515 Test  #31: cpu_asr ................................   Passed    0.00 sec
+ 76/515 Test  #32: cpu_lsl ................................   Passed    0.00 sec
+ 77/515 Test  #33: cpu_lsr ................................   Passed    0.00 sec
+ 78/515 Test  #34: cpu_rol ................................   Passed    0.00 sec
+ 79/515 Test  #35: cpu_ror ................................   Passed    0.00 sec
+ 80/515 Test  #36: cpu_roxl ...............................   Passed    0.00 sec
+ 81/515 Test  #37: cpu_roxr ...............................   Passed    0.00 sec
+ 82/515 Test  #38: cpu_tst ................................   Passed    0.00 sec
+ 83/515 Test  #39: cpu_movea ..............................   Passed    0.00 sec
+ 84/515 Test  #40: cpu_adda ...............................   Passed    0.00 sec
+ 85/515 Test  #41: cpu_suba ...............................   Passed    0.00 sec
+ 86/515 Test  #42: cpu_cmpa ...............................   Passed    0.00 sec
+ 87/515 Test  #43: cpu_addi ...............................   Passed    0.00 sec
+ 88/515 Test  #44: cpu_subi ...............................   Passed    0.00 sec
+ 89/515 Test  #45: cpu_andi ...............................   Passed    0.00 sec
+ 90/515 Test  #46: cpu_ori ................................   Passed    0.00 sec
+ 91/515 Test  #47: cpu_eori ...............................   Passed    0.00 sec
+ 92/515 Test  #48: cpu_cmpi ...............................   Passed    0.00 sec
+ 93/515 Test  #49: cpu_exception ..........................   Passed    0.00 sec
+ 94/515 Test  #50: cpu_trap ...............................   Passed    0.00 sec
+ 95/515 Test  #51: cpu_move_usp ...........................   Passed    0.00 sec
+ 96/515 Test  #52: cpu_move_ccr ...........................   Passed    0.00 sec
+ 97/515 Test  #53: cpu_move_sr ............................   Passed    0.00 sec
+ 98/515 Test  #54: cpu_cmpm ...............................   Passed    0.00 sec
+ 99/515 Test  #55: cpu_jmp_jsr ............................   Passed    0.00 sec
+100/515 Test  #56: cpu_link_unlk ..........................   Passed    0.00 sec
+101/515 Test  #57: cpu_neg ................................   Passed    0.00 sec
+102/515 Test  #58: cpu_negx ...............................   Passed    0.00 sec
+103/515 Test  #59: cpu_addx_subx ..........................   Passed    0.00 sec
+104/515 Test  #61: cpu_nbcd ...............................   Passed    0.00 sec
+105/515 Test  #62: cpu_tas ................................   Passed    0.00 sec
+106/515 Test  #63: cpu_rtr ................................   Passed    0.00 sec
+107/515 Test  #64: cpu_trapv ..............................   Passed    0.00 sec
+108/515 Test  #65: cpu_chk ................................   Passed    0.00 sec
+109/515 Test  #66: cpu_exg ................................   Passed    0.00 sec
+110/515 Test  #67: cpu_reset_stop .........................   Passed    0.00 sec
+111/515 Test  #68: cpu_mulu_muls ..........................   Passed    0.00 sec
+112/515 Test  #69: cpu_divu_divs ..........................   Passed    0.00 sec
+113/515 Test  #70: cpu_movem ..............................   Passed    0.00 sec
+114/515 Test  #71: cpu_movem_write ........................   Passed    0.00 sec
+115/515 Test  #72: cpu_movem_long .........................   Passed    0.00 sec
+116/515 Test  #73: cpu_movep ..............................   Passed    0.00 sec
+117/515 Test  #74: cpu_address_error ......................   Passed    0.00 sec
+118/515 Test  #75: cpu_address_error_data .................   Passed    0.00 sec
+119/515 Test  #76: cpu_address_error_add_sub ..............   Passed    0.00 sec
+120/515 Test  #77: cpu_address_error_and_or ...............   Passed    0.00 sec
+121/515 Test  #78: cpu_address_error_immediate ............   Passed    0.00 sec
+122/515 Test  #79: cpu_address_error_single_operand .......   Passed    0.00 sec
+123/515 Test  #80: cpu_address_error_shift_rotate .........   Passed    0.00 sec
+124/515 Test  #81: cpu_address_error_read_only ............   Passed    0.00 sec
+125/515 Test  #82: cpu_address_error_eor_addq_subq ........   Passed    0.00 sec
+126/515 Test  #83: cpu_address_error_mul_div_chk ..........   Passed    0.00 sec
+127/515 Test  #84: cpu_address_error_move_cmpi_tst ........   Passed    0.00 sec
+128/515 Test  #85: cpu_address_error_ccr_sr_extend ........   Passed    0.00 sec
+129/515 Test  #86: cpu_address_error_movem ................   Passed    0.00 sec
+130/515 Test  #87: cpu_address_error_sp_relative ..........   Passed    0.00 sec
+131/515 Test  #88: cpu_interrupt ..........................   Passed    0.00 sec
+132/515 Test  #89: timing_master_clock ....................   Passed    0.01 sec
+133/515 Test  #90: machine_timed_bus ......................   Passed    0.00 sec
+134/515 Test  #91: machine_boundary_poll ..................   Passed    0.00 sec
+135/515 Test  #92: memory_map .............................   Passed    0.00 sec
+136/515 Test  #93: cia_core ...............................   Passed    0.00 sec
+137/515 Test  #94: machine_cia ............................   Passed    0.00 sec
+138/515 Test  #95: machine_interrupts .....................   Passed    0.00 sec
+139/515 Test  #96: esync_access ...........................   Passed    0.00 sec
+140/515 Test  #97: iack_esync .............................   Passed    0.00 sec
+141/515 Test  #98: agnus_skeleton .........................   Passed    0.01 sec
+142/515 Test  #99: bitplane_dma ...........................   Passed    0.02 sec
+143/515 Test #100: copper .................................   Passed    0.02 sec
+144/515 Test #101: sprite_dma .............................   Passed    0.05 sec
+145/515 Test #102: audio_dma ..............................   Passed    0.02 sec
+146/515 Test  #60: cpu_abcd_sbcd ..........................   Passed    0.25 sec
+147/515 Test #104: audio_output ...........................   Passed    0.00 sec
+148/515 Test #105: disk_dma ...............................   Passed    0.00 sec
+149/515 Test #103: audio_quiescence .......................   Passed    0.27 sec
+150/515 Test #107: disk_sense .............................   Passed    0.03 sec
+151/515 Test #108: disk_drive .............................   Passed    0.10 sec
+152/515 Test #109: wordsync_track_read ....................   Passed    0.01 sec
+153/515 Test #110: blitter ................................   Passed    0.01 sec
+154/515 Test #111: blitter_nasty_unit .....................   Passed    0.00 sec
+155/515 Test #112: idle_claim .............................   Passed    0.00 sec
+156/515 Test #113: idle_claim_ref .........................   Passed    0.00 sec
+157/515 Test #120: ipl_write_latency ......................   Passed    0.02 sec
+158/515 Test #121: ipl_write_latency_ref ..................   Passed    0.02 sec
+159/515 Test #122: ipl_write_latency_diff .................   Passed    1.34 sec
+160/515 Test #123: ipl_write_latency_text .................   Passed    4.30 sec
+161/515 Test #124: ipl_write_latency_equiv ................   Passed    1.58 sec
+162/515 Test #125: games_a_wordsync .......................   Passed    0.00 sec
+163/515 Test #126: games_a_wordsync_ref ...................   Passed    0.00 sec
+164/515 Test #127: games_b_cia_output .....................   Passed    0.00 sec
+165/515 Test #128: games_b_cia_output_ref .................   Passed    0.00 sec
+166/515 Test #129: games_c_chip_repeat ....................   Passed    0.00 sec
+167/515 Test #130: games_c_chip_repeat_ref ................   Passed    0.00 sec
+168/515 Test #131: games_d_hires_d8 .......................   Passed    0.79 sec
+169/515 Test #132: games_d_hires_d8_ref ...................   Passed    0.72 sec
+170/515 Test #133: games_f_trace ..........................   Passed    0.00 sec
+171/515 Test #134: games_f_trace_ref ......................   Passed    0.00 sec
+172/515 Test #106: disk_fifo ..............................   Passed   12.84 sec
+173/515 Test #135: games_g_vposw ..........................   Passed   23.89 sec
+174/515 Test #137: games_e_ae_pc ..........................   Passed    0.56 sec
+175/515 Test #138: games_e_ae_pc_ref ......................   Passed    0.36 sec
+176/515 Test #139: games_twins ............................   Passed    0.05 sec
+177/515 Test #140: games_d_addendum_equiv .................   Passed    0.06 sec
+178/515 Test #161: r0567_enc ..............................   Passed    0.00 sec
+179/515 Test #162: r0567_seq ..............................   Passed    0.05 sec
+180/515 Test #163: r0567_mbox .............................   Passed    0.29 sec
+181/515 Test #164: r0567_mmu ..............................   Passed    0.09 sec
+182/515 Test #165: r0567_read .............................   Passed    0.06 sec
+183/515 Test #136: games_g_vposw_ref ......................   Passed   23.87 sec
+184/515 Test #167: r0567_structure ........................   Passed    1.81 sec
+185/515 Test #168: r0567_identity .........................***Not Run (Disabled)   0.00 sec
+186/515 Test #169: r0567_mutants ..........................***Not Run (Disabled)   0.00 sec
+187/515 Test #170: r0568_enc ..............................   Passed    0.00 sec
+188/515 Test #171: r0568_intv .............................   Passed    0.00 sec
+189/515 Test #166: r0567_refusals .........................   Passed    4.50 sec
+190/515 Test #173: r0568_cells ............................   Passed    0.00 sec
+191/515 Test #174: r0568_boot .............................   Passed    0.01 sec
+192/515 Test #175: r0568_mmu ..............................   Passed    0.10 sec
+193/515 Test #176: r0568_read .............................   Passed    0.09 sec
+194/515 Test #172: r0568_enum .............................   Passed    2.71 sec
+195/515 Test #178: r0568_structure ........................   Passed    2.62 sec
+196/515 Test #179: r0568_usb_worker .......................   Passed    0.00 sec
+197/515 Test #177: r0568_refusals .........................   Passed   11.93 sec
+198/515 Test #181: r0568_identity .........................***Not Run (Disabled)   0.00 sec
+199/515 Test #182: r0568_mutants ..........................***Not Run (Disabled)   0.00 sec
+200/515 Test #184: blitter_line_usec ......................   Passed    0.00 sec
+201/515 Test #185: copper_skip_instant ....................   Passed    0.00 sec
+202/515 Test #186: refexport ..............................   Passed    0.33 sec
+203/515 Test #187: line_loop ..............................   Passed    0.32 sec
+204/515 Test #189: paula_output ...........................   Passed    0.39 sec
+205/515 Test #190: hal_boundary ...........................***Failed    0.19 sec
+206/515 Test #191: input_port .............................   Passed    0.01 sec
+207/515 Test #180: r0568_usb_worker_selftest ..............   Passed   31.45 sec
+208/515 Test #193: disk_io ................................   Passed    4.26 sec
+209/515 Test #192: input_halves ...........................   Passed  107.72 sec
+210/515 Test #195: swap_unit ..............................   Passed    0.00 sec
+211/515 Test #196: swap_crossing ..........................   Passed   67.90 sec
+212/515 Test #197: swap_seq ...............................   Passed    3.40 sec
+213/515 Test #194: disk_io_diff ...........................   Passed  590.06 sec
+214/515 Test #202: paula_flag .............................   Passed    0.00 sec
+215/515 Test #203: paula_reset_storm ......................   Passed    0.00 sec
+216/515 Test #204: present_unit ...........................   Passed    0.12 sec
+217/515 Test #205: window_copy ............................   Passed    1.09 sec
+218/515 Test #206: freestanding_memcpy ....................   Passed    4.06 sec
+219/515 Test #207: irq_level ..............................   Passed    0.01 sec
+220/515 Test #208: irq_level_ref ..........................   Passed    0.01 sec
+221/515 Test #209: irq_chain ..............................   Passed    0.01 sec
+222/515 Test #210: irq_chain_ref ..........................   Passed    0.01 sec
+223/515 Test #211: irq_copper .............................   Passed    0.01 sec
+224/515 Test #212: irq_copper_ref .........................   Passed    0.01 sec
+225/515 Test #213: lost_pred ..............................   Passed    0.16 sec
+226/515 Test #214: lost_pred_ref ..........................   Passed    0.16 sec
+227/515 Test #215: lost_run ...............................   Passed    0.38 sec
+228/515 Test #216: lost_run_ref ...........................   Passed    0.20 sec
+229/515 Test #217: refexport_m2 ...........................   Passed   42.00 sec
+230/515 Test #218: refexport_m2_head ......................   Passed    0.02 sec
+231/515 Test #219: complete_hash ..........................   Passed    3.29 sec
+232/515 Test #220: exporter_record ........................   Passed    0.36 sec
+233/515 Test #221: board_hash .............................   Passed    0.47 sec
+234/515 Test #222: board_method ...........................   Passed    8.17 sec
+235/515 Test #223: oracle_frames ..........................   Passed    0.00 sec
+236/515 Test #224: oracle_audio ...........................   Passed    2.68 sec
+237/515 Test #225: oracle_progress ........................   Passed    0.00 sec
+238/515 Test #226: audio_output_filter ....................   Passed    0.00 sec
+239/515 Test #227: blitter_line_kickstart .................   Passed    0.12 sec
+240/515 Test #228: display_sink ...........................   Passed    0.01 sec
+241/515 Test #229: audio_sink .............................   Passed    0.01 sec
+242/515 Test #233: colour_lut .............................   Passed    0.00 sec
+243/515 Test #234: interlace_presentation .................   Passed    0.00 sec
+244/515 Test #235: pwm_dma_chain ..........................   Passed   12.44 sec
+245/515 Test #236: audio_rs_window ........................   Passed    0.00 sec
+246/515 Test #237: audio_status_window ....................   Passed    0.00 sec
+247/515 Test #238: pmu_arithmetic .........................   Passed    0.00 sec
+248/515 Test #239: substrate_probe_check ..................   Passed    0.65 sec
+249/515 Test #240: substrate_probe_unit ...................   Passed    1.32 sec
+250/515 Test #241: smp_release_check ......................   Passed    6.12 sec
+251/515 Test #242: smp_release_unit .......................   Passed    0.33 sec
+252/515 Test #245: flip_check .............................   Passed   33.57 sec
+253/515 Test #246: flip_unit ..............................   Passed    1.93 sec
+254/515 Test #247: flip_identity ..........................***Not Run (Disabled)   0.00 sec
+255/515 Test #248: reference_recipe_check .................***Failed    1.11 sec
+256/515 Test #249: reference_sitting_rule .................   Passed    2.73 sec
+257/515 Test #198: swap_diff ..............................   Passed  634.10 sec
+258/515 Test #251: cores_layout ...........................   Passed    0.01 sec
+259/515 Test #253: cores_queue ............................   Passed    0.08 sec
+260/515 Test #254: cores_queue_check ......................   Passed   18.15 sec
+261/515 Test #255: cores_merge ............................***Failed    0.08 sec
+262/515 Test #250: cores_fa ...............................   Passed   91.55 sec
+263/515 Test #256: cores_reset ............................   Passed   40.44 sec
+264/515 Test #258: cores_teardown .........................   Passed    0.05 sec
+265/515 Test #257: cores_stall ............................   Passed   40.13 sec
+266/515 Test #259: cores_mark .............................   Passed   22.57 sec
+267/515 Test #261: cores_switch ...........................   Passed   17.40 sec
+268/515 Test #260: cores_sinks ............................   Passed   88.32 sec
+269/515 Test #263: cores_live_outline .....................   Passed   44.30 sec
+270/515 Test #264: cores_live_plain .......................   Passed   44.29 sec
+271/515 Test #265: cores_live_tsan ........................   Passed   72.80 sec
+272/515 Test #266: cores_structure_check ..................   Passed    1.44 sec
+273/515 Test #267: cores_structure_selftest ...............   Passed    5.86 sec
+274/515 Test #262: cores_live .............................   Passed  377.88 sec
+275/515 Test #269: cores_oracle ...........................***Not Run (Disabled)   0.00 sec
+276/515 Test #270: cores_suite_on .........................***Not Run (Disabled)   0.00 sec
+277/515 Test #271: cores_wake_lat .........................***Failed    8.66 sec
+278/515 Test #272: cores_teardown_tsan ....................   Passed   20.80 sec
+279/515 Test #273: cores_offbuild_identity ................***Not Run (Disabled)   0.00 sec
+280/515 Test #274: cores_elprof_deletion_identity .........***Not Run (Disabled)   0.00 sec
+281/515 Test #275: r0542_bf_routine .......................   Passed    0.00 sec
+282/515 Test #276: r0542_bf_e2e ...........................   Passed  128.85 sec
+283/515 Test #279: r0555_marks ............................   Passed    0.28 sec
+284/515 Test #280: r0555_hold .............................   Passed    2.27 sec
+285/515 Test #281: r0555_pfull ............................   Passed    9.13 sec
+286/515 Test #282: r0555_pfull64 ..........................   Passed   18.33 sec
+287/515 Test #283: r0555_structure ........................   Passed    1.23 sec
+288/515 Test #284: r0542_board_compare_selftest ...........   Passed    0.37 sec
+289/515 Test #285: r0542_observation_7c_mutants ...........   Passed   55.20 sec
+290/515 Test #286: r0542_den_worker_asm ...................   Passed   16.74 sec
+291/515 Test #287: r0542_a1_den_worker_asm_w32 ............   Passed  524.51 sec
+292/515 Test #288: r0542_a1_fw_hold_mutants ...............   Passed  261.26 sec
+293/515 Test #289: r0542_k_instrument .....................   Passed    0.00 sec
+294/515 Test #290: r0542_k_instrument_mutants .............   Passed    2.09 sec
+295/515 Test #291: r0558_ksw ..............................   Passed    0.00 sec
+296/515 Test #292: r0558_ksw_mutants ......................   Passed    1.60 sec
+297/515 Test #293: r0558_probe ............................   Passed    0.00 sec
+298/515 Test #294: r0558_probe_mutants ....................   Passed    2.70 sec
+299/515 Test #295: r0558_structure ........................   Passed    0.04 sec
+300/515 Test #296: r0558_structure_selftest ...............   Passed    0.15 sec
+301/515 Test #297: r0558_fields_ordinal ...................   Passed    0.01 sec
+302/515 Test #298: r0558_ksw_reader .......................   Passed    0.01 sec
+303/515 Test #299: r0558_s1_map ...........................   Passed    0.01 sec
+304/515 Test #300: r0558_rule_l_reader ....................   Passed    0.01 sec
+305/515 Test #301: r0559_audio_diff .......................   Passed    7.51 sec
+306/515 Test #302: r0559_audio_copper .....................   Passed    0.00 sec
+307/515 Test #303: r0559_audio_equal ......................   Passed    0.00 sec
+308/515 Test #304: r0559_audio_lazy_structure .............   Passed    6.98 sec
+309/515 Test #305: r0559_audio_loop_split .................   Passed   41.41 sec
+310/515 Test #306: r0559_audio_loop_split_selftest ........   Passed   24.22 sec
+311/515 Test #307: r0563_cck_structure ....................   Passed   24.15 sec
+312/515 Test #268: cores_mutants ..........................   Passed  1319.31 sec
+313/515 Test #309: r0562a_skip ............................   Passed    0.17 sec
+314/515 Test #310: r0562a_chain ...........................   Passed    0.08 sec
+315/515 Test #311: r0562a_diff_run_b ......................   Passed    0.10 sec
+316/515 Test #312: r0562a_diff_state_of_the_art ...........***Failed    5.15 sec
+317/515 Test #313: r0562a_diff_capricorn_one ..............   Passed    4.20 sec
+318/515 Test #308: r0563_cck_structure_selftest ...........   Passed   12.82 sec
+319/515 Test #314: r0562a_diff_workbench_13 ...............   Passed    3.39 sec
+320/515 Test #316: r0562a_digest_structure ................   Passed    0.84 sec
+321/515 Test #317: r0562a_digest_structure_selftest .......   Passed    1.23 sec
+322/515 Test #318: r0562a_mutants .........................***Not Run (Disabled)   0.00 sec
+323/515 Test #319: r0564_pkt ..............................   Passed    0.00 sec
+324/515 Test #315: r0562a_cores_noline ....................   Passed    5.07 sec
+325/515 Test #321: r0564_fw ...............................   Passed    0.00 sec
+326/515 Test #322: r0564_bridge ...........................   Passed    0.00 sec
+327/515 Test #320: r0564_old ..............................   Passed    3.65 sec
+328/515 Test #324: r0564_menu .............................   Passed    0.00 sec
+329/515 Test #325: r0564_cat ..............................   Passed    0.00 sec
+330/515 Test #326: r0564_swap .............................   Passed    0.04 sec
+331/515 Test #327: r0564_swap_hash ........................   Passed    0.00 sec
+332/515 Test #323: r0564_filter ...........................   Passed    4.94 sec
+333/515 Test #329: r0564_hash .............................   Passed    0.49 sec
+334/515 Test #330: r0564_font .............................   Passed    0.79 sec
+335/515 Test #331: r0564_filter_mutants ...................***Not Run (Disabled)   0.00 sec
+336/515 Test #332: r0564_observation_mutants ..............***Not Run (Disabled)   0.00 sec
+337/515 Test #333: r0569_cat ..............................   Passed    0.00 sec
+338/515 Test #334: r0569_look .............................   Passed    1.27 sec
+339/515 Test #335: r0569_swap .............................   Passed    0.01 sec
+340/515 Test #336: r0569_fat ..............................   Passed    0.17 sec
+341/515 Test #337: r0569_mutants ..........................***Not Run (Disabled)   0.00 sec
+342/515 Test #338: r0570_units ............................   Passed    0.02 sec
+343/515 Test #339: r0570_layout ...........................   Passed    0.00 sec
+344/515 Test #340: r0570_cores_layout .....................   Passed    0.00 sec
+345/515 Test #341: r0570_mutants ..........................***Not Run (Disabled)   0.00 sec
+346/515 Test #342: r0570_identity .........................***Not Run (Disabled)   0.00 sec
+347/515 Test #343: r0570_kickstart ........................***Not Run (Disabled)   0.00 sec
+348/515 Test #344: r0570_oracle ...........................***Not Run (Disabled)   0.00 sec
+349/515 Test #345: r0570_hotloop ..........................***Not Run (Disabled)   0.00 sec
+350/515 Test #346: r0571_config ...........................   Passed    0.00 sec
+351/515 Test #347: r0571_storage ..........................   Passed    0.51 sec
+352/515 Test #348: r0571_driver ...........................   Passed    0.07 sec
+353/515 Test #349: r0571_boot .............................   Passed    0.12 sec
+354/515 Test #350: r0571_life .............................***Not Run (Disabled)   0.00 sec
+355/515 Test #351: r0571_hash .............................***Not Run (Disabled)   0.00 sec
+356/515 Test #352: r0572_light_run ........................   Passed    0.05 sec
+357/515 Test #353: r0572_take_hash ........................   Passed    0.01 sec
+358/515 Test #354: r0572_menu .............................   Passed    0.05 sec
+359/515 Test #355: r0572_light ............................   Passed    0.00 sec
+360/515 Test #356: r0572_take .............................   Passed    0.04 sec
+361/515 Test #357: r0572_panel ............................   Passed    0.88 sec
+362/515 Test #358: r0572_default ..........................   Passed    9.99 sec
+363/515 Test #359: r0572_mutants ..........................***Not Run (Disabled)   0.00 sec
+364/515 Test #360: r0572_identity .........................***Not Run (Disabled)   0.00 sec
+365/515 Test #361: r0572_hotloop ..........................***Not Run (Disabled)   0.00 sec
+366/515 Test #362: r0573_enc ..............................   Passed    0.00 sec
+367/515 Test #363: r0573_cells ............................   Passed    0.46 sec
+368/515 Test #364: r0573_cells_off ........................   Passed    0.00 sec
+369/515 Test #365: r0573_cells_core0 ......................   Passed    0.01 sec
+370/515 Test #366: r0573_wire .............................   Passed    0.04 sec
+371/515 Test #367: r0573_wire_off .........................   Passed    0.04 sec
+372/515 Test #328: r0564_panel ............................   Passed   22.59 sec
+373/515 Test #369: r0573_preinit_a ........................   Passed    0.00 sec
+374/515 Test #370: r0573_preinit_b ........................   Passed    0.00 sec
+375/515 Test #371: r0573_kbd ..............................   Passed    0.37 sec
+376/515 Test #372: r0573_k_names ..........................   Passed    0.05 sec
+377/515 Test #373: r0573_k_names_selftest .................   Passed    0.07 sec
+378/515 Test #374: r0573_drain ............................   Passed    0.05 sec
+379/515 Test #375: r0573_drain_selftest ...................   Passed    0.13 sec
+380/515 Test #376: r0573_mutants ..........................***Not Run (Disabled)   0.00 sec
+381/515 Test #377: r0573_capture_order ....................   Passed    0.01 sec
+382/515 Test #378: r0573_capture_order_selftest ...........   Passed    0.01 sec
+383/515 Test #379: r0574_padrep ...........................   Passed    0.00 sec
+384/515 Test #380: r0574_mouse ............................   Passed    0.00 sec
+385/515 Test #381: r0574_ptt ..............................   Passed    0.01 sec
+386/515 Test #382: r0574_named ............................   Passed    0.00 sec
+387/515 Test #383: r0574_wire .............................   Passed    0.02 sec
+388/515 Test #384: r0574_cells ............................   Passed    0.01 sec
+389/515 Test #385: r0574_ptr ..............................***Not Run   0.00 sec
+390/515 Test #386: r0574_ptr_tags .........................   Passed    0.01 sec
+391/515 Test #387: r0574_epreset ..........................   Passed    0.13 sec
+392/515 Test #388: r0574_kbd_r ............................   Passed    0.40 sec
+393/515 Test #389: r0574_cells_r ..........................   Passed    0.46 sec
+394/515 Test #390: r0574_reader_fmt .......................   Passed    0.03 sec
+395/515 Test #391: r0576_sel ..............................   Passed    0.00 sec
+396/515 Test #392: r0576_proj .............................   Passed    0.00 sec
+397/515 Test #393: r0576_cpro_eq ..........................   Passed    0.00 sec
+398/515 Test #394: r0576_padrep_x .........................   Passed    0.00 sec
+399/515 Test #395: r0576_recv .............................   Passed    0.00 sec
+400/515 Test #368: r0573_wire_filter ......................   Passed    6.63 sec
+401/515 Test #397: r0576_padglue ..........................   Passed    0.33 sec
+402/515 Test #398: r0576_wire_pad .........................   Passed    0.06 sec
+403/515 Test #396: r0576_model_xcheck .....................   Passed    1.54 sec
+404/515 Test #400: r0576_ptt_r ............................   Passed    0.01 sec
+405/515 Test #399: r0576_cells_pa .........................   Passed    0.38 sec
+406/515 Test #401: r0576_wire_p_r .........................   Passed    0.02 sec
+407/515 Test #402: r0576_kbd_r ............................   Passed    0.43 sec
+408/515 Test #404: r0576_ptr_r ............................***Not Run   0.00 sec
+409/515 Test #405: r0576_reader_fmt .......................   Passed    0.04 sec
+410/515 Test #403: r0576_cells_r ..........................   Passed    0.46 sec
+411/515 Test #406: r0576_reader_selftest ..................   Passed    2.04 sec
+412/515 Test #408: r0576_mutants ..........................***Not Run (Disabled)   0.00 sec
+413/515 Test #409: r0576_identity .........................***Not Run (Disabled)   0.00 sec
+414/515 Test #410: r0577_wire_h ...........................   Passed    0.06 sec
+415/515 Test #407: r0576_reader_injections ................   Passed    3.59 sec
+416/515 Test #412: r0577_wire_h_mutants ...................***Not Run (Disabled)   0.00 sec
+417/515 Test #411: r0577_hu_cap ...........................   Passed    1.60 sec
+418/515 Test #413: r0577_reader_selftest ..................   Passed  123.63 sec
+419/515 Test #415: r0577_reader_qtext .....................   Passed    0.05 sec
+420/515 Test #414: r0577_reader_injections ................   Passed  137.87 sec
+421/515 Test #416: r0577_default ..........................   Passed   20.34 sec
+422/515 Test #418: r0577_rp_cfg ...........................   Passed    0.48 sec
+423/515 Test #419: r0577_rp_identity ......................***Not Run (Disabled)   0.00 sec
+424/515 Test #420: r0577_identity .........................***Not Run (Disabled)   0.00 sec
+425/515 Test #421: r0577_hu_elf ...........................***Not Run (Disabled)   0.00 sec
+426/515 Test #422: r0577_mutants ..........................***Not Run (Disabled)   0.00 sec
+427/515 Test #423: r0575_frame ............................   Passed    2.03 sec
+428/515 Test #417: r0577_hu_refusals ......................   Passed   10.33 sec
+429/515 Test #425: r0575_identity .........................***Not Run (Disabled)   0.00 sec
+430/515 Test #426: r0575_tid ..............................***Not Run (Disabled)   0.00 sec
+431/515 Test #427: r0542_cores_board_structure ............   Passed    0.58 sec
+432/515 Test #428: r0542_cores_board_structure_selftest ...   Passed    8.90 sec
+433/515 Test #429: cores_default_check ....................   Passed   46.10 sec
+434/515 Test #430: cores_default_identity .................***Not Run (Disabled)   0.00 sec
+435/515 Test #424: r0575_mutants ..........................   Passed  101.06 sec

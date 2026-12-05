@@ -1,0 +1,47 @@
+R0580 - Gate 4 (seduta S1): la domanda sull'avvio 3 (BOZZA, prima del controllo indipendente)
+=============================================================================================
+
+Contesto (come lo direi):
+Avvio 1 (H): PASSA - i due lettori d'accordo, gli hash della scheda uguali al PC in tutti i 12.800 campi.
+Avvio 2 (F): NON VALE (LAST-SCENE: la demo arriva nel log solo a t=150, il lettore vuole t=180) - da ripetere una volta.
+Avvio 3 (P, l'immagine del Pico): i due lettori dicono STOP RATIO alla riga 217, t=305.
+- Fino a t=300 tutto bene: 60 finestre, ratio 100, la peggiore -3,0 ms (t=35), sotto il limite di -5 ms. La regola L
+  chiesta dal foglio (fino a t=150, poi attesa fino a t=270) e' quindi rispettata.
+- Hai lasciato girare fino a t=370. Da t=305 a t=345 la macchina va un po' piu' lenta del tempo vero (ratio 99): il
+  ritardo cresce fino a -271 ms a t=350, poi recupera (ratio 102 e 104) e da t=360 e' di nuovo a posto.
+- Il lettore legge tutta la cattura, e una ratio sotto 100 dopo t=30 e' un fermo: per questo STOP, anche se il tratto e'
+  oltre quello che il foglio chiedeva.
+Il tratto 300-355 di Spooky Town e' il piu' pesante che conosciamo (R-SPEED-SPOOKY): R0555 ci cadeva (ratio 93);
+dalle immagini F di R0559 a R0565 ci passavano a ratio 100 (la peggiore circa -2,4 ms). Da R0565 in poi NESSUNA cattura
+ha letto Spooky Town oltre t=175 a menu chiuso, con nessuna immagine: ne' l'immagine di oggi (R0579, letta fino a 175),
+ne' l'immagine del Pico di oggi (R0575, letta fino a 45), ne' l'F di R0580 (letta fino a 265, menu aperto a t=264).
+Quindi non so se il rallentamento e' di R0580, di una release fra R0566 e R0579, o solo dell'immagine del Pico.
+Per la tua ratifica ogni fallimento della seduta torna a te prima di qualsiasi rimedio: non tocco niente.
+
+Domanda. "R0580: l'avvio 3 (immagine del Pico) e' andato bene fino a t=300, ma da t=305 a t=345 Spooky Town va un
+po' piu' lento del tempo vero (ratio 99, fino a 0,27 s di ritardo, poi recupera da solo). E' il tratto piu' pesante della
+demo, che nessuna immagine dopo R0565 ha piu' letto. Non so ancora di chi e' la colpa. Come procedo?"
+Opzioni:
+- "a: due letture prima di decidere (Recommended)": "Nella ripetizione dell'avvio 2 lasci girare Spooky Town fino a
+  t=365 prima di aprire il menu (il foglio dice 'almeno 150': e' permesso). Poi un avvio in piu', circa 7 minuti, con
+  l'immagine di oggi kernel8-r0579-shipped: Spooky Town fino a t=365, menu chiuso, niente altro. Se l'immagine di oggi
+  rallenta anche lei, il problema c'era prima di R0580; se no, e' di R0580. Ti porto il risultato prima di qualsiasi
+  rimedio."
+- "b: a, piu' l'immagine del Pico di prima": "Come a, e un terzo avvio con kernel8-r0575-shipped (Pico collegato) fino
+  a t=365: dice anche se l'immagine del Pico rallentava gia' prima. Un avvio in piu' (circa 7 minuti)."
+- "c: nessuna lettura in piu'": "Ripeti l'avvio 2 come scritto (Spooky fino a 150). L'avvio 3 resta registrato come
+  STOP, R-PA-PICO-LAG non si chiude, e il tratto pesante si studia in un'altra release."
+
+Note per il controllo (non fanno parte della domanda):
+- Fonti: logs/r0580_s1_p.log (sha256 d352abc4..., root, leggere con grep -a), le righe di stato da t=300 a t=370;
+  i lettori tests/target/read_s1_r0580.py e read_s1b_r0580.py (--kind p --cck DIFFERS --cck-r0579 DIFFERS), riga 2
+  del loro ordine (ratio < 100 dopo t=30); docs/gate3/run_sheet.txt avvio 3 (fino a t=150, poi fino a t=270).
+- Le catture precedenti sul tratto: logs/r0555_f_spooky.log, r0559_f_spooky.log, r0562a_f_spooky.log, r0563_c1_f_spooky.log,
+  r0564_c1_f_spooky.log, r0565_c1_f_spooky.log, r0565_c3_f_spooky.log (status lines t=290..365); le catture dopo R0565:
+  r0575_c1_f_wb13.log (115), r0575_c2_f_spooky.log (45), r0576_s4_f.log (70), r0577_s3_f.log (55), r0577_s3_f2.log (70),
+  r0578_s5_f.log (45), r0579_s1_f.log (175), r0580_s1_f.log (265). r0577_s3_h.log arriva a 315 ma e' un'immagine H
+  (board-hash, Wb13_Shell): non e' Spooky Town.
+- Verificare: "la peggiore circa -2,4 ms" fra R0559 e R0565 sul tratto 290-365; che R-SPEED-SPOOKY sia il nome giusto del
+  registro; che il lettore F tratti allo stesso modo una ratio < 100 oltre t=150 (cioe' che a non trasformi un F buono in
+  STOP per una ragione diversa da quella che vogliamo leggere: e' proprio quello che vogliamo sapere, ma va detto).
+- I 7 minuti per avvio sono una stima (accensione, Kickstart, Spooky fino a t=365 circa 6 minuti).

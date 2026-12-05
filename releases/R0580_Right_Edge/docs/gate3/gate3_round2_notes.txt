@@ -1,0 +1,225 @@
+R0580 "The Right Edge" - GATE 3 ROUND 2 IMPLEMENTATION NOTES: THE COST (specs/right_edge.txt revision 5.3, RE-L.5; docs/gate1/sitting_plan.txt revision 5.3).
+MODEL IN FORCE: Opus 5.5 (claude-opus-5-5; the gate-new-mechanism-implementation subagent, the escalated Gate 3 that Gate 0 and Gate 2 called for). No fallback
+observed. Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0; round 2 started at 0191a471 (main c844a862 merged in, merge, not rebase).
+2026-12-05. The method, the decisions, the deviations and the test-authoring findings are here; gate3_round2_record.txt holds the results.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+======================================================================
+0. WHY THIS ROUND, AND ITS BOUNDS
+======================================================================
+ His answer (docs/gate4/risposte_costo.md), verbatim: "ok a alleggerisci, se necesasrio utilizza anche le istruzioni evolute di arm64 e/o  l'acceleratore
+ grafico." The coordinator's brief for this round: make R0580's Denise step cheaper on core 1 with NO behaviour change (every golden, Oracle check and test
+ result byte-identical to round 1), measure first on the PC, define RE-L.4's remedy 2, NEON only if C alone is not enough, the VideoCore NOT used (a written
+ proposal first if it seemed needed), an equivalence proof in R0580's own tests, then the full test/mutant/Oracle run, the spec and sitting plan revision 5.3
+ with a new HARD row (Spooky Town to t >= 365 s, menu closed, ratio 100, lead >= -5,000 us, throttled 0 in every window from t = 35, on F and P), the three
+ images twice each, and the clean-clone verify.
+ What the board said (S1, docs/gate4/reading_s1.txt; the core-0 PMU lines at t = 305..345): R0579-P lead -2,209..+1,777 us at ratio 100; R0580-P down to
+ -271,242 us at ratio 99; R0580-F down to -401,574 us. The F and P images carry no core-1 counter, so the board cannot say how much of Denise's time moved;
+ the host measures it (section 3), with its limits stated.
+
+======================================================================
+1. THE MECHANISM, IN THE PROJECT'S DOCUMENTATION CONVENTIONS (what round 2 changes; round 1's section 1 stands for the rule)
+======================================================================
+ State: NONE added. The span (two scalar words ws_until and ws_pair since F-R2-9; first written as a struct den_wspan_t {until, pair}) is a stack local of den_replay_range, born invalid (until 0) at every range; it is not in
+   am_denise_t, not in the record, not in the Reference, and no reset, hand-over or core ever sees it. Layout: unchanged (T-LAYOUT unchanged).
+ The rule (section 0 of the specification): UNCHANGED, in both trees. The Frozen Reference is not touched by round 2.
+ How often den_tick evaluates it (RE-L.5):
+   (a) THE PAIR: when step 4 runs, it runs for q = 0 and q = 2 only (the first period of each pair, both even), in "for (q = 0u; q < 4u; q += 2u)";
+       the pair's second period (same p, same c, odd q) can neither clear (odd q) nor change what the first set or cleared (HSTART <= 255 < 256 <=
+       HSTOP), so its in_window is the first period's. Two bits, win_pair, selected by the period loop: in_window = (win_pair >> (q >> 1)) & 1.
+   (b) THE SPAN: after a clock that ran step 4, until = the first of HSTART >> 1, HSTOP >> 1, AM_DEN_PICTURE_END_P >> 1 that is >= hpos + 1 (else ~0u,
+       the record's end; a record is one line, 0..226 at most); pair = (vnext && den_hdiw && den_pgate) ? 3 : 0, vnext = den_vprev if 2(hpos + 1) <
+       B, else vertical_open. A clock with hpos < until reads pair and runs neither den_window nor step 4. hpos 0 always runs step 4 (the span is born
+       invalid at every range and never wraps), so c != p never occurs inside a span.
+   (c) THE SPAN'S EARLY END: den_apply_entry(..., unsigned *ws_until) sets *ws_until = 0 on DIWSTRT, DIWSTOP, RESET_INSTR, RESET_MACHINE, and on a BPL1DAT
+       write or a landing while den_pgate == 0 (six statements; T-TEXT (2b) counts them). am_denise_replay's continuation branch and am_denise_continue,
+       which tick no clock, pass a scratch word.
+   (d) THE LATCH: den_vlast = vertical_open is written right after den_window, in the branch that runs step 4; inside a span it already holds that
+       value (the registers and vpos are the span-opening clock's).
+   (e) The counter for the sprite match: c = p + koff, koff = (hpos == 0) ? 454 : 0 - the same values as step 4's spelling (454 + (q >= 2) at hpos 0,
+       p elsewhere), since p = 2 hpos + (q >= 2) is 0 or 1 at hpos 0.
+ MASK/MATCH, CCR, fallible operations, A7 aliasing, PC advancement: not applicable (no 68000 instruction changes; Denise only).
+ The formula's origin: NEWLY DERIVED for round 2 (a scheduling of the ratified rule, not a rule); the closest precedents REUSED: ADR-0054's quiet run (a
+   closed form valid between events of the same rule: den_quiet_run moves the same four bytes only at HSTART's, HSTOP's and B's positions, which is
+   exactly what bounds a span) and R0445's den_shift_cck (work hoisted from per-period to per-colour-clock where the inputs cannot change inside it).
+
+======================================================================
+2. THE DESIGN, AND WHY THIS ONE (RE-L.4's remedy 2, "the per-period select form", defined)
+======================================================================
+ RE-L.4 named the remedy and left its form to Gate 3. Three forms were built and measured (section 3), each kept equal to the rule by T-STEP-EQ before
+ any timing:
+   C1  the EVENT SPLIT: step 4 as written, but only at the clocks where an event can fall (hpos 0, HSTART >> 1, HSTOP >> 1, B >> 1: a per-clock
+       predicate); at every other clock one in_window for the whole clock from the flip-flop bytes (a per-clock select). den_window still every clock.
+       Host: +4.4 % over the base (two clean repetitions), against round 1's +8.5 %: half the cost, not below the base.
+   C2  THE PAIRS ONLY: step 4 per period pair at every clock, the period loop selecting the pair's bit. Host screening: +4.6 %. Not enough alone.
+   C3  THE SPAN AND THE PAIRS (CHOSEN): C2's pairs at the clocks that run step 4, and NO window work at all inside a span - not even den_window, whose
+       only consumers are step 4 and the latch - with the span ended where its inputs can move (den_apply_entry). Host: below the base (section 3).
+ The ablations on the replay bench (section 3) located the cost: step 4 per period about 2.5 % of the replay, the counter's select about 1 %, and in a
+ first C3 draft an end-of-span check per entry in den_replay_range about 1.5 % - moved into den_apply_entry's own cases, where the switch on the entry's
+ kind already runs, at no cost. A first draft also ended the span after every quiet run; that statement is EQUIVALENT (T-REPLAY-EQ's mutant survived:
+ den_quiet_run moves the window's bytes only at the events, which the span never passes, and its latch writes the value the span's clocks already hold),
+ so it was REMOVED (the smallest correct change), with the argument written at den_wspan_t's header.
+ NEON: not used. The removed work is scalar control on four bytes, not data-parallel arithmetic; C alone is below the base. VideoCore: not used, not needed
+ (it would move the HAL boundary, Manifest 6.3, ADR-0008; a written proposal would come first).
+ What C3 does NOT do (no speculative generalisation): no change to den_quiet_run, den_sprites, den_collide, den_shift_cck or the serializer; nothing on
+ core 0; the Reference untouched; no new state, no field, no wait.
+
+======================================================================
+3. THE HOST MEASUREMENT: METHOD AND LIMITS (the figures: gate3_round2_record.txt section 3; runs/r2_timing_final.txt, r2_timing_sets.txt, r2_bench.txt)
+======================================================================
+ RE-L.2b's metric was callgrind's instruction count; valgrind is not installed on this host and the count was never the gate (RE-L.2b: "for information,
+ never as a gate"); round 2 needs a TIME, because the question is whether core 1 keeps up. Three instruments, scratch, under
+ /home/francesco/aminds-build/r0580-g3r2/tools (not committed):
+   (1) THE FULL EXPORTER, TIMED PER FIELD: tools/refexport with RX_NEW_MACHINE (the serial machine), built per arm with -O3 -mcpu=cortex-a72 (the board's
+       compile flags for the machine, without -flto: den_tick, den_quiet_run and their callees are static in am_denise.c, so the inlining that matters is
+       inside one translation unit either way), am_denise_replay wrapped (--wrap) by den_timer.c, which reads CNTVCT (ISB-fenced) around each call and
+       sums per field. Spooky Town from the boot to field 17,600; the heavy stretch is fields 15,000..17,499 (t = 300..350 s; the board's heavy window was
+       t = 305..345). Arms: base = 3e52f2e1 (R0579, the shipped machine), r1 = round 1 (07be0ab4's am_denise.c), c3 = round 2. Five repetitions,
+       interleaved (base c3 r1 base c3 r1 ...), one run at a time, pinned to one CPU (taskset -c 3), nice 0, nothing else of mine running (light edits on
+       CPU 0 only). The three manifests are cmp-equal (the rows did not move).
+   (2) THE REPLAY BENCH: the heavy stretch's 313,000 records and Denise's state at its start captured once (den_capture.c), then replayed through
+       am_denise_replay from the snapshot, R passes, the replay calls alone timed; a digest of the rows (colour, code, sprite contents and the scalar
+       fields; NOT pointers, TA-R2-4) printed so that equal arms are seen to replay the same pictures. Fifteen passes per arm, interleaved.
+   (3) A SAMPLING PROFILER on the PC (pcprof.c: timer_create(CLOCK_MONOTONIC) at 50 us, the interrupted PC recorded; pcrep.py / pcdiff.py map PCs to
+       functions and source lines) - used to find where round 1's cost sat, not as a figure of record.
+ LIMITS, stated: the host is an Apple-silicon virtual machine (4 vCPU, a 24 MHz CNTVCT, no PMU, no perf), NOT a Cortex-A72; the host builds have no LTO;
+ a VM's scheduler adds noise (the heaviest single field varies 3x between repetitions: runs/r2_timing_final.txt's last table). The figures are RELATIVE
+ between arms measured the same way; they do not say what the board's margin is. Round 2's claim is therefore the host's: at or below the base, below it
+ in every interleaved pair. The board decides (the sitting S2, row 6S, HARD).
+
+======================================================================
+4. THE MUTANT MAPPING (mutate_right_edge.sh, revision 5.3)
+======================================================================
+ Round 1's step-4 anchors (VSEL, INW, HS, HP, CLR) are round 1's text at the same indentation (the pair loop sits where the period loop sat); CNT is the
+ same text four spaces deeper. Where a mutant's meaning covers every period, its counterpart in the span form is mutated with it, so the semantic mutant
+ is the same one:
+   RM03  c at hpos 0 off by one          step 4's CNT 454 -> 453  AND  the period loop's koff 454 -> 453
+   RM04  c at hpos 0 taken as p          CNT -> "c = p;"          AND  koff -> 0
+   RM11  the interval form               INW -> p-interval        AND  ws->pair from the interval at 2(hpos + 1)
+   RM14  V0 (each period its own line)    VSEL -> vertical_open    AND  vnext -> vertical_open
+   RM15  V-a (hpos 0 only)               VSEL on hpos == 0        AND  vnext on h1 == 0
+   RM19  the boundary in colour clocks   VSEL on hpos < B         AND  vnext on h1 < B
+   RM47  the gate omitted from in_window INW without den_pgate    AND  ws->pair without den_pgate
+   RM18  the latch taken at hpos 0       ROT removed, the rotation placed after the latch (the latch's new place, LATCH re-anchored)
+   RM33  a tree missing the latch        the latch statement removed at its new place (T-TEXT)
+ Text-only where the span cannot see the mutant (a match, a clear or the counter: none falls inside a span): RM01, RM02, RM05..RM09, RM16, RM40, RM42,
+ RM44, RM45 - unchanged anchors.
+ RM39 (c = 454 + (q >= 1)): EQUIVALENT IN BEHAVIOUR under the pairs, argued here (spec 7: "an equivalent mutant is argued in writing"): q >= 1 and
+ q >= 2 differ only at q = 1, and c at an odd q is read by nobody - step 4 runs for q = 0 and q = 2 only, and den_sprites' comparator and shift run on
+ even q only (its STEP 1, F-DS9). Round 1 killed it through the window at q = 1; that evaluation no longer exists. It keeps its step-4 text and is
+ killed by T-TEXT (2) (step 4 equal to the Reference's, word for word): kind 'text'. (Run 1 had re-anchored it on the period loop's counter, the sprite
+ match's c: it SURVIVED there for the same reason, the comparator's even q - TA-R2-12.)
+ RM10 (HSTART 0/1 mapped through the old interval: an extra match at c = 2): the extra match falls at hpos 1, which is not an event of the span, so
+ the span hid it (run 1: SURVIVED). Its meaning in the span form includes that clock in the span's bound: EHS gains "if (hstart < 2u && 1u >= h1 &&
+ 1u < e) e = 1u;" (run 2: KILLED by W4, the named case). The general lesson is a finding: any future rule that adds an event must add it to the span's
+ bound (F-R2-5).
+ RM20 (the sprite match on p): "(void)c;" keeps c's computation alive (its only reader in the period loop is the sprite match; -Werror refuses a
+ set-but-unused c) - run 1 did not compile (TA-R2-13).
+ RM-ORACLE (oracle_r0580.sh, RE-11.8: HSTOP 455 closing one period late): round 1's one replacement (the match skipped at q = 2, taken at q = 3) cannot
+ be taken at q = 3 by the pair loop - the window would not close at all; the same one-period mutant in the pair form holds the clear at hpos 0's
+ q = 2 (q = 2 stays in window), forces q = 3 out, and clears the flip-flop after the pair loop, before the next span is computed.
+ New, the span's own (spec 7.8): RM49..RM64 (kinds 'step', 'replay', 'text').
+ Every other mutant (RM12, RM13, RM17, RM21..RM32, RM34, RM35, RM41, RM43, RM46, RM48) anchors on text round 2 did not touch.
+ THE TWO RUNS (runs/r2_mutants.txt, both kept): run 1 - RM10 SURVIVED, RM20 did not compile, RM39 SURVIVED, the RM36/RM37 stage stopped on a missing
+ input (below); run 2 - after the three re-mappings above: 61 of 61 text mutants killed, M0 passes every kind (win, quiet, diff, text, layout, step,
+ replay). RM38: T-COUPLE's selftest (ctest right_edge_couple, PASS). RM-ORACLE: in the Oracle run (gate3_round2_record.txt). RM36 and RM37 (T-GOLD) were
+ NOT re-run: they tamper with a goldens_r0580.sh run and are judged by goldens_r0580_check.py, which reads Gate 2's scratch outputs
+ (/home/francesco/aminds-build/r0580-g2r1/out), no longer on disk (F-R2-6); T-GOLD reads the Frozen Reference only, which round 2 does not touch, and
+ round 1 killed both (runs/mutants.txt).
+
+======================================================================
+5. TEST-AUTHORING AND PROCESS FINDINGS (recorded, not silently corrected)
+======================================================================
+ TA-R2-1 A WRONG PID STOPPED, AND A CONTAMINATED SET. To stop set 2's runner I killed PID 2795807 (a subshell) instead of the runner 2795808; my profiling
+         runs then overlapped set 2's repetition 2 on CPUs 2-3 (12:37-12:40). Recorded in runs/progress.log at the time, the runner then stopped by its
+         own PID; set 2's repetition 2 is marked contaminated (r2_timing_sets.txt) and no figure of record comes from it. Only my own PIDs were touched.
+ TA-R2-2 SELF-MATCHING WAITS: two background waits used "pgrep -f <pattern>" on a pattern that appears in the waiting shell's own command line, so they
+         never ended; I stopped them by PID (2798491, 2801963, 2802962, 2803931). Lesson: never wait with pgrep -f on a pattern the waiter carries.
+ TA-R2-3 THE PROFILER'S FIRST FORM (ITIMER_PROF) was tick-limited (4,314 samples in a run); replaced by timer_create(CLOCK_MONOTONIC) at 50 us.
+ TA-R2-4 THE BENCH'S FIRST DIGEST hashed am_display_line_t whole, pointers included, so equal arms printed different digests; it now hashes the colour,
+         code and sprite contents and the scalar fields.
+ TA-R2-5 THE FINAL TIMING'S FIRST LAUNCH ran under a background command with a 600 s limit, which would have killed it mid-run; I stopped it (my PIDs
+         2808967, 2808971, 2808966) and relaunched it detached (setsid nohup, runner 2808999).
+ TA-R2-6 build_arm.sh's first form hid compile errors; fixed (it now stops on the first failing step, set -eu).
+ TA-R2-7 T-STEP-EQ's first "clocks after a write that changed the window" counter was 0 by construction (it compared states after the write had already
+         been applied to both sides); redefined as the clock right after any write that moved a window input while a span stood.
+ TA-R2-8 T-STEP-EQ's write helper kept a leftover local and an unused vpos parameter from a draft; removed.
+ TA-R2-9 THE QUIET-RUN END OF SPAN: T-REPLAY-EQ's mutant removing it SURVIVED - an equivalent mutant (den_quiet_run moves the window's bytes only at the
+         events the span never passes; its latch writes the value the span's clocks hold). The statement was removed from the code (the smallest correct
+         change) and the argument written at den_wspan_t's header and in spec RE-L.5 (2)(c).
+ TA-R2-10 RM11's span counterpart first compared int with unsigned (-Werror=sign-compare); casts added.
+ TA-R2-11 T-REPLAY-EQ generated no RESET_INSTR entry, so the RESET instruction's end of span (den_apply_entry) was reachable by no test - found while
+         defining RM54. The generator now draws either reset kind and asserts both seen (resets 5,355 machine and 5,223 RESET instruction in --quick).
+ TA-R2-12 RM39's first re-anchoring (on the period loop's counter) SURVIVED: the sprite comparator runs on even q only, so c at q = 1 is read by nobody;
+         RM39 is equivalent in behaviour and kept as a text mutant (section 4).
+ TA-R2-13 RM20's text made c set-but-unused (-Werror): "(void)c;" added to the mutant.
+ TA-R2-14 THE GOLDENS RECIPE CANNOT BE RE-RUN AFTER ITS OWN --write: goldens_r0580.sh's check (2) compares the clean export with the committed golden and
+         wants 8,828 differing lines - true before round 1's --write (74da50f5), 0 after. My first round-2 attempt started it anyway and I stopped it (my
+         PIDs; its scratch deleted by literal path). The post-write check is oracle_r0580.sh's (G) (the corrected Reference's export equal to the golden,
+         line by line), run in round 2; golden/ and reference/ are unchanged since 74da50f5 (git diff empty).
+ TA-R2-15 RM-ORACLE's round-1 anchor (8 spaces, one replacement) no longer applies: re-expressed in the pair form (section 4).
+ TA-R2-16 tests/check_denise_process_structure.sh (3) read the den_load_words calls by exact adjacency ("case AM_DEN_KIND_LANDING:" with the call on the
+         next line; "case AM_CHIPSET_CUSTOM_BPL1DAT: den_load_words(den" on one line); round 2's span end before each call broke the text, not the
+         property. Amended by name (RE-10.4 names the script: "Gate 3 runs them and amends by name if needed"), the property unchanged, the old pattern
+         quoted in a dated note where it lives; added to tests/host/declared_files_r0580.txt (F-R2-3).
+ TA-R2-17 The dev build (CMAKE_BUILD_TYPE Release) stops on releases/R0574_USB_Mouse_Joystick/tests/host/test_usbp_glue.c (r0574_test_usbp_glue and
+         r0576_test_usbp_glue_r: -Werror=maybe-uninitialized at usbp_scn_a.inc:402) - not R0580's (no Denise code), the clean-clone verify builds with the
+         default type; the rest of the dev tree built with -k. Recorded for whoever owns R0574's test.
+ TA-R2-18 TWO OF MY BACKGROUND COMMANDS REPORTED "failed" for a reason of their own: a "tail -3" given several files (GNU tail wants -n 3 there) after
+         runs that had passed; the runs' own outputs were read and are the record. No result depends on those two exit codes.
+ TA-R2-19 A WAIT FOR THE ORACLE'S LAST LINE spun instead of sleeping ("read -t 10 < <(:)" returns at once on an empty pipe) for up to three minutes on
+         one CPU while the Oracle ran - an exact comparison, not a timing, so no figure is affected; later waits use "timeout N tail -f | grep -m1".
+ TA-R2-20 THE CLEAN-CLONE VERIFY'S FIRST ATTEMPT (6717260f) STOPPED at R0524's component-observation check, row (7): "R2: receivers outside [den
+         rec row e out]: ws" - round 2's span struct, read through the pointer ws in den_tick and the local ws in den_replay_range. I had run
+         check_denise_process_structure.sh and the Denise structural checks, not this one: a check of an earlier release that reads am_denise.c
+         was missed in the dev run. Reshaped (F-R2-9). Before the second attempt the seven checks under tests/ that read am_denise.c were run on the
+         reshape (check_audio_lazy_structure, check_cores_board_structure, check_bus_discipline, check_denise_process_structure,
+         check_cores_structure, check_component_observation, check_smp_barrier): exit 0 each, no [FAIL]; the release-level ones are the verify's.
+ TA-R2-22 MY WAIT ON THE VERIFY'S FIRST ATTEMPT DID NOT FIRE (the coordinator reported its exit): "timeout N tail -f <times> | grep -m1 'verify exit'"
+         - grep matched at 15:29 and exited, but tail -f exits only on its NEXT write (SIGPIPE), so the pipeline lived to its timeout. The second
+         attempt is waited on by a loop that re-reads the file (until grep -q ...; do sleep 30; done). TA-R2-19's remedy had the same flaw.
+ TA-R2-21 THE SPEC'S CHANGED LINES: revision 5.3's header says "Every changed line, old -> new: docs/gate3/gate3_round2_record.txt", and the
+         record's first commit (6717260f) had no such list. Added after F-R2-9 as runs/r2_spec_changed_lines.txt (git diff -U0 0191a471 f24e736a),
+         pointed to by the record's section 9.
+
+======================================================================
+6. FINDINGS FOR FRANCESCO (returned with the round; none decided here)
+======================================================================
+ F-R2-1 T-TEXT (1) AND (2) READ A DIFFERENT PLACE IN THE MACHINE. The ratified text (RE-9.1) wants the rotation, then den_window and the latch, then step
+        4, in both trees. In round 2's machine step 4 stands word for word inside the per-pair loop, and den_window with the latch stands once, as the
+        first statements of the branch that runs step 4 (inside a span neither runs). T-TEXT (1) and (2) were amended to read them there, and (2b) holds
+        the select form and the span (spec 7.4 and RE-9.1 revision 5.3). The Reference keeps the per-period form. His visibility asked: the "two texts
+        are one" property now holds for step 4's statements and their order, not for their surroundings.
+ F-R2-2 FUNCTIONS OUTSIDE 5.1's DECLARED REGIONS. den_apply_entry gains a fourth parameter (the span's end), den_replay_range holds the span, and
+        am_denise_replay's continuation and am_denise_continue pass a scratch word. Section 3 of revision 5.1 named den_tick, den_window's header,
+        den_sprites' match, den_quiet_run and am_denise_reset; revision 5.3 adds these (spec section 3, RE-ID.2, declared_functions_r0580.txt written
+        before the run).
+ F-R2-3 AN EARLIER RELEASE'S STRUCTURAL CHECK AMENDED BY NAME: tests/check_denise_process_structure.sh (3) (TA-R2-16).
+ F-R2-4 THE HOST CLAIM IS MODEST: round 2 is 1.7 % below the base on the heavy stretch, with the base's own spread 2.3 % in the full exporter (below it in
+        each of the five interleaved pairs; the bench, spread 0.6-0.7 %, agrees at -1.7 %). "At or below the base" is what the host supports; whether
+        the board's core 1 is back to R0579's margin is the sitting's question (row 6S).
+ F-R2-5 A MAINTENANCE RULE THE SPAN IMPOSES: the span's bound lists the rule's events (HSTART's, HSTOP's and AM_DEN_PICTURE_END_P's colour clocks); a
+        future rule that adds an event (as RM10 does) must add it to the bound, else the span hides it. T-STEP-EQ catches such a mismatch once its oracle
+        holds the new rule. Written at den_wspan_t's header and in RE-L.5 (2)(b).
+ F-R2-6 T-GOLD IS NO LONGER REPRODUCIBLE FROM DISK: goldens_r0580_check.py and RM36/RM37 read Gate 2's scratch outputs (/home/francesco/aminds-build/
+        r0580-g2r1/out), which are gone (not deleted by me), and the recipe is one-shot (TA-R2-14). Round 1's T-GOLD result stands; round 2 does not touch
+        the Reference or golden/. If a later Gate needs T-GOLD again, Gate 2's run_b1 outputs must be regenerated first.
+ F-R2-7 ROW 6S's EDGES, chosen here from the brief and returned for his eye: the row is hard from the window ending at t = 35 (a violated window before
+        it is row 6's, with S1's attribution split, T_F = 175 / T_P = 45); a ratio of 101 (a recovery) in the leg fails row 6S ("ratio 100"); on P the
+        leg is the whole capture and the capture must reach t = 485 (365 + the two untouched minutes).
+ F-R2-8 check_cck_structure.sh NOW READS core 0's LOOP DIFFERENT (runs/r2_cck_explanation.txt): enter_one_cck.part.0 3,128 -> 3,156 instructions on F (spills:
+        +13 ldr, +12 str; the Blitter helpers moved to link-time-private copies) and 3,128 -> 3,120 on P, with no core-0 source changed - the LTO link's
+        partitioning and register allocation moved with am_denise.c's size. Round 1 read SAME there. RE-L.3 foresees exactly this ("link-time inlining is a
+        compiler matter"; the Spooky Town rule-L row REQUIRED): row 6S is required anyway and is hard. What is NOT known: core 0's per-colour-clock cost of the
+        reshape on the board (the host has no LTO). If row 6S fails on F and passes on P, this reshape is the first suspect, not Denise. Options if it does
+        (his, not decided here): read core 0 with a K-style image; or pin the partitioning (-flto-partition=one or similar), a build-system change for every
+        image that needs his approval.
+ F-R2-9 R0524's OBSERVATION CHECK AND THE SPAN (the verify's first attempt, TA-R2-20). R0524's tests/check_component_observation.sh row (7) admits only
+        the receivers den, rec, row, e and out in am_denise.c (R2, ADR-0068 A1.D4: "every X->/X. receiver is the group's own struct pointer or a
+        by-value local"; the list itself is R0524's approved specification, specs/input_halves.md row (7)). Round 2's span was a struct den_wspan_t
+        read as ws->until / ws.until: a sixth receiver. The list is ratified text, so the check was NOT amended: the span was RESHAPED into two
+        scalar words (ws_until, ws_pair; den_tick takes two pointers), R0551's precedent (its den_dl alias refused by the same row). Behaviour
+        unchanged: T-STEP-EQ and T-REPLAY-EQ full grids at B 15/30/36 print the same counts as before, line for line; the spec (section 3, RE-L.5
+        (2)(b), 7.8), T-TEXT (1)/(2b), the mutant anchors (WSP, SEL, BORN; RM11, RM47, RM59, RM60, RM61, RM63) and the declared hunk follow, each
+        with a dated note. His visibility asked only: whether a by-value local such as a span struct should ever be admitted to row (7) is R0524's
+        list to change, not R0580's.
