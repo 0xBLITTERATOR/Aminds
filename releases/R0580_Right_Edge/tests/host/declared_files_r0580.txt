@@ -40,3 +40,4 @@ docs/adr/0039-denise-collisions.md
 docs/adr/0054-denise-deferred-quiet-run.md
 docs/adr/0066-denise-process.md
 CMakeLists.txt
+tests/check_denise_process_structure.sh

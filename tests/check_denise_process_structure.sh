@@ -132,8 +132,12 @@ fi
 # --- (3) den_load_words: the LANDING and BPL1DAT entries ----------------
 n=$(count "$den_live" '(^|[^a-zA-Z_])den_load_words\(den,')
 s=$(sites "$den_live" '(^|[^a-zA-Z_])den_load_words\(den,')
-land=$(body "$den_live" den_apply_entry | grep -A1 'case AM_DEN_KIND_LANDING:' | grep -c 'den_load_words(den')
-b1=$(body "$den_live" den_apply_entry | grep -c 'case AM_CHIPSET_CUSTOM_BPL1DAT: den_load_words(den')
+# [R0580 Gate 3 round 2 (specs/right_edge.txt revision 5.3, RE-L.5; RE-10.4 names this script, "Gate 3 runs them and amends by name if needed"): each
+#  of the two cases may now end the replay's window span before the load, "if (den->den_pgate == 0u) *ws_until = 0u;" (the load opens the gate), so
+#  the LANDING case's call is read within two lines of its label and the BPL1DAT case's after that optional statement. The check itself - two calls,
+#  both in den_apply_entry, one per case - is unchanged. Was: grep -A1 for the landing; 'case AM_CHIPSET_CUSTOM_BPL1DAT: den_load_words(den' literal.]
+land=$(body "$den_live" den_apply_entry | grep -A2 'case AM_DEN_KIND_LANDING:' | grep -c 'den_load_words(den')
+b1=$(body "$den_live" den_apply_entry | grep -cE 'case AM_CHIPSET_CUSTOM_BPL1DAT: (if \(den->den_pgate == 0u\) \*ws_until = 0u; )?den_load_words\(den')
 if [ "$n" -eq 2 ] && [ "$s" = "den_apply_entry " ] && [ "$land" -eq 1 ] && [ "$b1" -eq 1 ]; then
     pass "(3) den_load_words is called exactly twice, both in den_apply_entry: the LANDING entry and the BPL1DAT entry - node0023's two conversions, each with the six words the record carries"
 else

@@ -2643,6 +2643,20 @@ foreach(r0580_b 15 30 36)
     target_include_directories(test_right_edge_quiet_ref_b${r0580_b} PRIVATE reference/src/machine reference/include)
     target_compile_definitions(test_right_edge_quiet_ref_b${r0580_b} PRIVATE R0580_TREE_REFERENCE AM_DEN_PICTURE_END_P=${r0580_b}u)
 endforeach()
+# R0580 Gate 3 round 2 (specs/right_edge.txt revision 5.3, RE-L.5 and 7.8; his answer of 2026-12-05, "ok a alleggerisci"): T-STEP-EQ
+# (test_right_edge_step) - den_tick with the window's span and the period pairs against the per-period rule: one clock, every hpos 0..227,
+# HSTART and entry state (part A), and whole lines with the span carried and writes applied through den_apply_entry (part B); T-REPLAY-EQ
+# (test_right_edge_replay) - generated records through am_denise_replay (the span born at every range, quiet runs, resets of both kinds).
+# Both are a SINGLE TU of the machine's Denise source at B = 15, 30, 36 (the Frozen Reference keeps the per-period form), run --quick here;
+# the full grids are run once at Gate 3 and recorded (docs/gate3/runs/).
+foreach(r0580_b 15 30 36)
+    add_executable(test_right_edge_step_b${r0580_b} ${R0580_TESTS}/test_right_edge_step.c)
+    target_include_directories(test_right_edge_step_b${r0580_b} PRIVATE src/machine include)
+    target_compile_definitions(test_right_edge_step_b${r0580_b} PRIVATE AM_DEN_PICTURE_END_P=${r0580_b}u)
+    add_executable(test_right_edge_replay_b${r0580_b} ${R0580_TESTS}/test_right_edge_replay.c)
+    target_include_directories(test_right_edge_replay_b${r0580_b} PRIVATE src/machine include)
+    target_compile_definitions(test_right_edge_replay_b${r0580_b} PRIVATE AM_DEN_PICTURE_END_P=${r0580_b}u)
+endforeach()
 add_executable(test_right_edge_layout ${R0580_TESTS}/test_right_edge_layout.c)
 target_include_directories(test_right_edge_layout PRIVATE include)
 add_executable(test_right_edge_layout_cores ${R0580_TESTS}/test_right_edge_layout.c)
@@ -3796,6 +3810,12 @@ add_test(NAME right_edge_quiet_b30 COMMAND test_right_edge_quiet_b30)
 add_test(NAME right_edge_quiet_ref_b30 COMMAND test_right_edge_quiet_ref_b30)
 add_test(NAME right_edge_quiet_b36 COMMAND test_right_edge_quiet_b36)
 add_test(NAME right_edge_quiet_ref_b36 COMMAND test_right_edge_quiet_ref_b36)
+add_test(NAME right_edge_step_b15 COMMAND test_right_edge_step_b15)
+add_test(NAME right_edge_step_b30 COMMAND test_right_edge_step_b30)
+add_test(NAME right_edge_step_b36 COMMAND test_right_edge_step_b36)
+add_test(NAME right_edge_replay_b15 COMMAND test_right_edge_replay_b15)
+add_test(NAME right_edge_replay_b30 COMMAND test_right_edge_replay_b30)
+add_test(NAME right_edge_replay_b36 COMMAND test_right_edge_replay_b36)
 add_test(NAME right_edge_layout COMMAND test_right_edge_layout)
 add_test(NAME right_edge_layout_cores COMMAND test_right_edge_layout_cores)
 add_test(NAME right_edge_layout_ref COMMAND test_right_edge_layout_ref)
@@ -5425,6 +5445,13 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b30>
     COMMAND $<TARGET_FILE:test_right_edge_quiet_b36>
     COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b36>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-STEP-EQ and T-REPLAY-EQ - den_tick with the window span and the period pairs, and am_denise_replay, against the per-period rule, B = 15 30 36, revision 5.3..."
+    COMMAND $<TARGET_FILE:test_right_edge_step_b15>
+    COMMAND $<TARGET_FILE:test_right_edge_step_b30>
+    COMMAND $<TARGET_FILE:test_right_edge_step_b36>
+    COMMAND $<TARGET_FILE:test_right_edge_replay_b15>
+    COMMAND $<TARGET_FILE:test_right_edge_replay_b30>
+    COMMAND $<TARGET_FILE:test_right_edge_replay_b36>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-LAYOUT - the four bytes in the slack, every offset and size as in the base, plain and AM_CORES, last in am_chipset_t of the Reference..."
     COMMAND $<TARGET_FILE:test_right_edge_layout>
     COMMAND $<TARGET_FILE:test_right_edge_layout_cores>
@@ -6165,7 +6192,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_games_a_wordsync test_games_a_wordsync_ref test_games_b_cia_output test_games_b_cia_output_ref test_games_c_chip_repeat test_games_c_chip_repeat_ref test_games_d_hires_d8 test_games_d_hires_d8_ref test_games_e_ae_pc test_games_e_ae_pc_ref test_games_f_trace test_games_f_trace_ref test_games_g_vposw test_games_g_vposw_ref test_right_edge test_right_edge_ref test_right_edge_cores test_right_edge_b30 test_right_edge_ref_b30 test_right_edge_b36 test_right_edge_ref_b36 test_right_edge_quiet_b15 test_right_edge_quiet_ref_b15 test_right_edge_quiet_b30 test_right_edge_quiet_ref_b30 test_right_edge_quiet_b36 test_right_edge_quiet_ref_b36 test_right_edge_layout test_right_edge_layout_cores test_right_edge_layout_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_games_a_wordsync test_games_a_wordsync_ref test_games_b_cia_output test_games_b_cia_output_ref test_games_c_chip_repeat test_games_c_chip_repeat_ref test_games_d_hires_d8 test_games_d_hires_d8_ref test_games_e_ae_pc test_games_e_ae_pc_ref test_games_f_trace test_games_f_trace_ref test_games_g_vposw test_games_g_vposw_ref test_right_edge test_right_edge_ref test_right_edge_cores test_right_edge_b30 test_right_edge_ref_b30 test_right_edge_b36 test_right_edge_ref_b36 test_right_edge_quiet_b15 test_right_edge_quiet_ref_b15 test_right_edge_quiet_b30 test_right_edge_quiet_ref_b30 test_right_edge_quiet_b36 test_right_edge_quiet_ref_b36 test_right_edge_step_b15 test_right_edge_step_b30 test_right_edge_step_b36 test_right_edge_replay_b15 test_right_edge_replay_b30 test_right_edge_replay_b36 test_right_edge_layout test_right_edge_layout_cores test_right_edge_layout_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

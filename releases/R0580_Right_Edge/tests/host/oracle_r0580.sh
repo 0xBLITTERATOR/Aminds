@@ -36,9 +36,21 @@ MD="$W/rm_oracle"; rm -rf "$MD"; mkdir -p "$MD"
 python3 -I - "$ROOT/src/machine/am_denise.c" "$MD/am_denise.c" <<'EOF' || { echo "  [FAIL] RM-ORACLE: the mutant text does not apply exactly once"; exit 1; }
 import sys
 s = open(sys.argv[1]).read()
-a = '        if (c == hstop) {\n            den->den_hdiw = 0u;\n'
-assert s.count(a) == 1
-open(sys.argv[2], 'w').write(s.replace(a, '        if (c == hstop && !(hstop == 455u && q == 2u)) {   /* RM-ORACLE */\n            den->den_hdiw = 0u;\n'))
+# [R0580 Gate 3 round 2 (spec revision 5.3, RE-L.5): step 4 now runs once per period PAIR (q = 0 and q = 2), so round 1's one-statement mutant (the
+#  match at c = 455 skipped at q = 2, taken at q = 3) would never be taken at q = 3: the window would not close at all. The same mutant, one period
+#  late, in the pair form: at hpos 0's q = 2 with c == HSTOP == 455 the clear is held (q = 2 stays in window), q = 3 is forced out, and the
+#  flip-flop is cleared after the pair loop, before the next span is computed. Was: the one replacement of "if (c == hstop) {" at 8 spaces.]
+E = [('    unsigned koff;\n', '    unsigned koff;\n    unsigned rm_late = 0u;   /* RM-ORACLE */\n'),
+     ('            if (c == hstop) {\n                den->den_hdiw = 0u;\n            }\n',
+      '            if (c == hstop && hstop == 455u && q == 2u) { rm_late = 1u; } else if (c == hstop) {   /* RM-ORACLE */\n                den->den_hdiw = 0u;\n            }\n'),
+     ('            win_pair |= (in_window ? 1u : 0u) << (q >> 1);\n        }\n',
+      '            win_pair |= (in_window ? 1u : 0u) << (q >> 1);\n        }\n        if (rm_late) den->den_hdiw = 0u;   /* RM-ORACLE */\n'),
+     ('        in_window = (int)((win_pair >> (q >> 1)) & 1u);\n',
+      '        in_window = (int)((win_pair >> (q >> 1)) & 1u) && !(rm_late && q == 3u);   /* RM-ORACLE */\n')]
+for a, b in E:
+    assert s.count(a) == 1, a
+    s = s.replace(a, b)
+open(sys.argv[2], 'w').write(s)
 EOF
 gcc -std=c17 -O2 -I "$ROOT/include" -I "$ROOT/tools/refexport" -I "$B/generated/build_identity" -o "$MD/refexport_new_rm" "$ROOT/tools/refexport/refexport_main.c" "$MD/am_denise.c" \
     "$B/librefexport_core_new.a" "$B/libaminds_machine.a" -lm 2> "$MD/cc.log" || { echo "  [FAIL] RM-ORACLE: the mutant machine does not build: $(head -3 "$MD/cc.log")"; exit 1; }

@@ -141,7 +141,10 @@ done
 # lives: R0580's declared hunks (releases/R0580_Right_Edge/tests/host/declared/), cut against 09558f1d's text plus every earlier declared hunk
 # (the OFF-visible parts: the AM_CORES layout's four bytes are not in the base) by applying the release's own edit to that sequence and taking
 # the diff (R0563's method), are applied strictly last - every other byte is still held, and a later change still fails here until it is
-# declared. Was: 09558f1d plus R0549's ... R0562's, R0564's, R0563's and R0565's declared hunks.]
+# declared. Was: 09558f1d plus R0549's ... R0562's, R0564's, R0563's and R0565's declared hunks.
+# R0580 Gate 3 round 2 (specs/right_edge.txt revision 5.3, RE-L.5; his "ok a alleggerisci", 2026-12-05): the am_denise.c hunk recut by the same
+# method with round 2's edit (den_wspan_t; den_tick's window span and period pairs; den_apply_entry's fourth parameter, the span's end; the span
+# in den_replay_range, am_denise_replay and am_denise_continue) - the same file, the same place in the sequence.]
 for R0580_DECL in "${ROOT}"/releases/R0580_Right_Edge/tests/host/declared/src__machine__am_denise.c.patch \
                   "${ROOT}"/releases/R0580_Right_Edge/tests/host/declared/include__aminds__am_denise.h.patch; do
     ( cd "${X}/base" && git apply "${R0580_DECL}" ) || { echo "  [FAIL] R0580's declared hunk ${R0580_DECL##*/} does not apply to ${BASE}"; exit 1; }

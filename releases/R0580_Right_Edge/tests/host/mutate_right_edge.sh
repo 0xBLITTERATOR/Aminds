@@ -22,14 +22,36 @@ def sub1(s, a, b, want=1):
     if n != want: raise SystemExit('  [FAIL] a mutant text does not apply exactly %d time(s) (%d): %r' % (want, n, a[:90]))
     return s.replace(a, b)
 ROT = '        den->den_vprev = den->den_vlast;\n    }\n'
-VSEL = '        vert = (p < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;\n'
-INW = '        in_window = (vert && den->den_hdiw != 0u && den->den_pgate != 0u);\n'
-HS = '        if (c == hstart) {\n            den->den_hdiw = 1u;\n            den->den_pgate = 1u;\n        }\n'
-HP = '        if (c == hstop) {\n            den->den_hdiw = 0u;\n        }\n'
-CLR = '        if (p == AM_DEN_PICTURE_END_P && (q & 1u) == 0u) {\n            den->den_pgate = 0u;\n        }\n'
-CNT = '        c = (hpos == 0u) ? (uint16_t)(454u + ((q >= 2u) ? 1u : 0u)) : p;\n'
+# [REVISION 5.3, Gate 3 round 2 (RE-L.5, the window's span): step 4's statements now sit inside den_tick's per-pair loop ("for (q = 0u; q < 4u;
+#  q += 2u) {", in the else-branch of "if (hpos < ws->until)"), at the same twelve spaces as round 1's per-period loop, so VSEL, INW, HS, HP and
+#  CLR are round 1's text; CNT is the same text four spaces deeper; LATCH is the latch where it now stands (in the else-branch, before win_pair's
+#  reset). Where a mutant's meaning covers every period (RM03, RM04, RM11, RM14, RM15, RM19, RM47), its counterpart in the span form (KOFF, the
+#  period loop's counter; VNEXT and WSP, the next span's vertical half and window) is mutated with it, so the semantic mutant is the same one;
+#  where the span cannot see it (a match, a clear: none falls inside a span) the text on the event path is the whole mutant. RM39 is the one
+#  mutant the pair form makes EQUIVALENT in behaviour: c at an odd q is read by nobody - step 4 runs for q = 0 and q = 2 only, where q >= 1 and
+#  q >= 2 agree, and den_sprites' comparator runs on even q only (its STEP 1) - so RM39 keeps its step-4 text and is killed by T-TEXT (2), the
+#  step-4 text equal to the Reference's (kind 'text'; argued in gate3_round2_notes.txt section 4). RM10 adds a match at c = 2 (hpos 1), a clock
+#  the span does not know as an event: its meaning in the span form includes that clock in the span's bound (EHS), else the span hides it. RM20
+#  keeps c's computation alive with "(void)c;" (c's one reader in the period loop is the sprite match, and -Werror refuses a set-but-unused c).
+#  RM49..RM64 are the span's own.]
+VSEL = '            vert = (p < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;\n'
+INW = '            in_window = (vert && den->den_hdiw != 0u && den->den_pgate != 0u);\n'
+HS = '            if (c == hstart) {\n                den->den_hdiw = 1u;\n                den->den_pgate = 1u;\n            }\n'
+HP = '            if (c == hstop) {\n                den->den_hdiw = 0u;\n            }\n'
+CLR = '            if (p == AM_DEN_PICTURE_END_P && (q & 1u) == 0u) {\n                den->den_pgate = 0u;\n            }\n'
+CNT = '            c = (hpos == 0u) ? (uint16_t)(454u + ((q >= 2u) ? 1u : 0u)) : p;\n'
+KOFF = '    koff = (hpos == 0u) ? 454u : 0u;'
+PCNT = '        c = (uint16_t)(p + koff);\n'
+PBIT = '        in_window = (int)((win_pair >> (q >> 1)) & 1u);\n'
+VNEXT = '            vnext = (2u * h1 < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;\n'
+WSP = '            ws->pair = (vnext && den->den_hdiw != 0u && den->den_pgate != 0u) ? 3u : 0u;\n'
+SEL = '    if (hpos < ws->until) {\n'
+BORN = '    den_wspan_t ws = { 0u, 0u };'
+EHS = '            x = (unsigned)(hstart >> 1);\n            if (x >= h1 && x < e) e = x;\n'
+EHP = '            x = (unsigned)(hstop >> 1);\n            if (x >= h1 && x < e) e = x;\n'
+EB = '            x = (unsigned)(AM_DEN_PICTURE_END_P >> 1);\n            if (x >= h1 && x < e) e = x;\n'
 RST = '    den->den_hdiw = 0u; den->den_vlast = 0u; den->den_vprev = 0u; den->den_pgate = 0u;\n'
-LATCH = '    den->den_vlast = (uint8_t)vertical_open;\n\n    /*'
+LATCH = '        den->den_vlast = (uint8_t)vertical_open;\n        win_pair = 0u;\n'
 QEND = '    den->den_hdiw = hdiw;\n    den->den_pgate = pgate;\n    den->den_vlast = (uint8_t)vertical_open;\n'
 E1 = '        if (hfirst) { hdiw = 1u; pgate = 1u; } else { pgate = 0u; }\n'
 E2 = '        if (hfirst) { pgate = 0u; } else { hdiw = 1u; pgate = 1u; }\n'
@@ -39,24 +61,26 @@ LOOPEND = '        den_emit(den, merged, code, present, rgb);\n    }\n'
 T = [
  ('RM01', M, [(HS, HS.replace('c == hstart', 'c == hstart + 1u'))], 'win', 'W1'),
  ('RM02', M, [(HP, HP.replace('c == hstop', 'c == hstop + 1u'))], 'win', 'W1'),
- ('RM03', M, [(CNT, CNT.replace('454u', '453u'))], 'win', 'W2'),
- ('RM04', M, [(CNT, '        c = p;\n')], 'win', 'W2'),
+ ('RM03', M, [(CNT, CNT.replace('454u', '453u')), (KOFF, KOFF.replace('454u', '453u'))], 'win', 'W2'),
+ ('RM04', M, [(CNT, '            c = p;\n'), (KOFF, '    koff = 0u;')], 'win', 'W2'),
  ('RM05', M, [(HP, HP.replace('c == hstop', 'p == hstop'))], 'win', 'W2'),
  ('RM06', M, [(HP, HP.replace('c == hstop', 'c == hstop || (hpos == 0u && hstop > 455u)'))], 'win', 'W3'),
  ('RM07', M, [(HP, HP.replace('c == hstop', 'c == ((hstop > 455u) ? 455u : hstop)'))], 'win', 'W3'),
  ('RM08', M, [(ROT, '        den->den_vprev = den->den_vlast; den->den_hdiw = 0u;\n    }\n')], 'win', 'W3'),
  ('RM09', M, [(HS, HS.replace('c == hstart', 'c >= hstart'))], 'win', 'W4'),
- ('RM10', M, [(HS, HS.replace('c == hstart', 'c == hstart || (hstart < 2u && c == 2u)'))], 'win', 'W4'),
- ('RM11', M, [(INW, '        in_window = (vert && p >= hstart && p < hstop);\n')], 'win', 'W5'),
+ ('RM10', M, [(HS, HS.replace('c == hstart', 'c == hstart || (hstart < 2u && c == 2u)')),
+             (EHS, EHS + '            if (hstart < 2u && 1u >= h1 && 1u < e) e = 1u;\n')], 'win', 'W4'),   # round 2: the extra match's clock (c = 2, hpos 1) is an event the span must stop at
+ ('RM11', M, [(INW, '            in_window = (vert && p >= hstart && p < hstop);\n'),
+             (WSP, '            ws->pair = (vnext && 2u * h1 >= (unsigned)hstart && 2u * h1 < (unsigned)hstop) ? 3u : 0u;\n')], 'win', 'W5'),
  ('RM12', M, [(RST, RST.replace('den->den_hdiw = 0u', 'den->den_hdiw = 1u'))], 'win', 'W6'),
  ('RM13', M, [(RST, RST.replace(' den->den_vprev = 0u;', ''))], 'win', 'W6'),
- ('RM14', M, [(VSEL, '        vert = vertical_open;\n')], 'win', 'W7'),
- ('RM15', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(hpos == 0u)'))], 'win', 'W7'),
+ ('RM14', M, [(VSEL, '            vert = vertical_open;\n'), (VNEXT, '            vnext = vertical_open;\n')], 'win', 'W7'),
+ ('RM15', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(hpos == 0u)')), (VNEXT, VNEXT.replace('(2u * h1 < AM_DEN_PICTURE_END_P)', '(h1 == 0u)'))], 'win', 'W7'),
  ('RM16', M, [(VSEL, VSEL.replace('p < AM_DEN_PICTURE_END_P', 'p <= AM_DEN_PICTURE_END_P'))], 'win', 'W7'),
  ('RM17', M, [(ROT, '        { uint16_t hs_, hp_; int vo_; den_window(den, (vpos == 0u) ? 312u : vpos - 1u, &hs_, &hp_, &vo_); den->den_vprev = (uint8_t)vo_; }\n    }\n')], 'win', 'W7'),
- ('RM18', M, [(ROT, '    }\n'), (LATCH, '    den->den_vlast = (uint8_t)vertical_open;\n    if (hpos == 0u) { den->den_vprev = den->den_vlast; }\n\n    /*')], 'win', 'W7'),
- ('RM19', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(hpos < AM_DEN_PICTURE_END_P)'))], 'win', 'W7'),
- ('RM20', M, [('merged = den_sprites(den, q, c, in_window,', 'merged = den_sprites(den, q, p, in_window,')], 'win', 'W8'),
+ ('RM18', M, [(ROT, '    }\n'), (LATCH, '        den->den_vlast = (uint8_t)vertical_open;\n        if (hpos == 0u) { den->den_vprev = den->den_vlast; }\n        win_pair = 0u;\n')], 'win', 'W7'),
+ ('RM19', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(hpos < AM_DEN_PICTURE_END_P)')), (VNEXT, VNEXT.replace('(2u * h1 < AM_DEN_PICTURE_END_P)', '(h1 < AM_DEN_PICTURE_END_P)'))], 'win', 'W7'),
+ ('RM20', M, [('merged = den_sprites(den, q, c, in_window,', '(void)c; merged = den_sprites(den, q, p, in_window,')], 'win', 'W8'),   # round 2: c's only reader here is the sprite match
  ('RM21', M, [('        den_collide(den, code, present, in_window);\n', '        den_collide(den, code, present, 1);\n')], 'win', 'W9'),
  ('RM22', M, [(RST, '    den->den_hdiw = 1u; den->den_vlast = 1u; den->den_vprev = 1u; den->den_pgate = 1u;\n')], 'win', 'W9'),
  ('RM23', M, [(ROT, '        den->den_vprev = den->den_vlast; memset(den->den_sr, 0, sizeof den->den_sr);\n    }\n')], 'win', 'W10'),
@@ -71,13 +95,13 @@ T = [
  ('RM30', M, [('    hfirst = ((unsigned)hstart < AM_DEN_PICTURE_END_P);\n', '    hfirst = ((unsigned)hstart > AM_DEN_PICTURE_END_P);\n')], 'quiet', None),
  ('RM31', R, [('        if (c == hstop) {\n            chipset->den_hdiw = 0u;\n', '        if (c == hstop + ((vpos == 120u && hstop < 454u) ? 1u : 0u)) {\n            chipset->den_hdiw = 0u;\n')], 'diff', None),
  ('RM32', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(p < 15u)'))], 'text', None),
- ('RM33', M, [(LATCH, '\n    /*')], 'text', None),
+ ('RM33', M, [(LATCH, '        win_pair = 0u;\n')], 'text', None),
  ('RM34', M, [(ROT, '    }\n'), (LOOPEND, LOOPEND + '    if (hpos == 0u) { den->den_vprev = den->den_vlast; }\n')], 'text', None),
  # [TA-20, 2026-12-05: am_denise.h holds den_dl in BOTH layouts (plain and AM_CORES) with the same text; the first run stopped on "applies 2 times".
  #  T-LAYOUT builds both, so the field is inserted in both. TA-21: ONE byte was absorbed by the alignment padding before den_dl (the second run:
  #  every checked offset unchanged, SURVIVED); the spec's mutant "shifts offsets", so the inserted field is 64 bytes, more than any padding]
  ('RM35', H, [('    am_den_dl_t den_dl;          /* R0551', '    uint8_t  r0580_rm35[64];\n    am_den_dl_t den_dl;          /* R0551', 2)], 'layout', None),
- ('RM39', M, [(CNT, CNT.replace('(q >= 2u)', '(q >= 1u)'))], 'win', 'W2'),
+ ('RM39', M, [(CNT, CNT.replace('(q >= 2u)', '(q >= 1u)'))], 'text', None),   # round 2: EQUIVALENT in behaviour (the header above); killed by T-TEXT (2)
  ('RM40', M, [(VSEL, VSEL.replace('(p < AM_DEN_PICTURE_END_P)', '(c < AM_DEN_PICTURE_END_P)'))], 'win', 'W7'),
  ('RM41', R, [('    chipset->den_hdiw = 0u;\n    chipset->den_vlast = 0u;\n', '    chipset->den_vlast = 0u;\n')], 'diff', None),
  ('RM42', M, [(CLR, CLR.replace('p == AM_DEN_PICTURE_END_P && (q & 1u) == 0u', 'hpos == 0u && q == 0u'))], 'win', 'W13'),
@@ -85,8 +109,26 @@ T = [
  ('RM44', M, [(HS, '        if (c == hstart) {\n            den->den_hdiw = 1u;\n        }\n')], 'win', 'W1'),
  ('RM45', M, [(CLR + HS, HS + CLR)], 'win', 'W13'),
  ('RM46', M, [('    return (a < b && vert && hdiw != 0u && pgate != 0u) ? 1u : 0u;\n', '    (void)pgate; return (a < b && vert && hdiw != 0u) ? 1u : 0u;\n')], 'quiet', None),
- ('RM47', M, [(INW, '        in_window = (vert && den->den_hdiw != 0u);\n')], 'win', 'W13'),
+ ('RM47', M, [(INW, '            in_window = (vert && den->den_hdiw != 0u);\n'), (WSP, '            ws->pair = (vnext && den->den_hdiw != 0u) ? 3u : 0u;\n')], 'win', 'W13'),
  ('RM48', M, [(RST, RST.replace(' den->den_pgate = 0u;', ''))], 'win', 'W13'),
+ # REVISION 5.3 (Gate 3 round 2, RE-L.5): the window span's own mutants, each killed by T-STEP-EQ (kind 'step', --quick, B = 15), T-REPLAY-EQ
+ # (kind 'replay', --quick, B = 15: what only den_replay_range and a reset of the RESET instruction reach) or T-TEXT (a form with the same behaviour)
+ ('RM49', M, [('den->diwstrt = e->value; *ws_until = 0u; break;', 'den->diwstrt = e->value; break;')], 'step', None),        # a DIWSTRT write does not end the span
+ ('RM50', M, [('den->diwstop = e->value; *ws_until = 0u; break;', 'den->diwstop = e->value; break;')], 'step', None),        # a DIWSTOP write does not end the span
+ ('RM51', M, [('if (den->den_pgate == 0u) *ws_until = 0u; den_load_words', 'den_load_words')], 'step', None),                # a BPL1DAT write with the gate closed does not end it
+ ('RM52', M, [('        if (den->den_pgate == 0u) *ws_until = 0u;   /* R0580 round 2: the load opens the gate */\n', '')], 'step', None),   # nor a landing
+ ('RM53', M, [('    case AM_DEN_KIND_RESET_MACHINE:\n        *ws_until = 0u;   /* R0580 round 2 */\n', '    case AM_DEN_KIND_RESET_MACHINE:\n')], 'step', None),   # nor the machine's reset
+ ('RM54', M, [('    case AM_DEN_KIND_RESET_INSTR:\n        *ws_until = 0u;   /* R0580 round 2 */\n', '    case AM_DEN_KIND_RESET_INSTR:\n')], 'replay', None),   # nor the RESET instruction's
+ ('RM55', M, [(EHS, '')], 'step', None),                                                                                    # the span runs past HSTART's clock
+ ('RM56', M, [(EHP, '')], 'step', None),                                                                                    # past HSTOP's clock
+ ('RM57', M, [(EB, '')], 'step', None),                                                                                     # past AM_DEN_PICTURE_END_P's clock
+ ('RM58', M, [(VNEXT, VNEXT.replace('(2u * h1 <', '(2u * hpos <'))], 'step', None),                                        # the span's vertical half on hpos's side, not hpos + 1's
+ ('RM59', M, [(WSP, '            ws->pair = (vnext && den->den_hdiw != 0u) ? 3u : 0u;\n')], 'step', None),                # the span's window without the gate
+ ('RM60', M, [(WSP, '            ws->pair = (vnext && den->den_pgate != 0u) ? 3u : 0u;\n')], 'step', None),               # without the flip-flop
+ ('RM61', M, [(SEL, '    if (hpos <= ws->until) {\n')], 'step', None),                                                   # the span covers the event clock it ends at
+ ('RM62', M, [(PBIT, '        in_window = (int)((win_pair >> (q & 1u)) & 1u);\n')], 'step', None),                        # a period reads the other pair's bit
+ ('RM63', M, [(BORN, '    static den_wspan_t ws = { 0u, 0u };')], 'replay', None),                                          # the span outlives its range (not born invalid)
+ ('RM64', M, [(SEL, '    if (0) {\n')], 'text', None),                                                                     # the span bypassed (step 4 at every clock: the same behaviour, so only T-TEXT (2b) sees it)
 ]
 def prep(d, f, subs):
     if os.path.exists(d): shutil.rmtree(d)
@@ -123,6 +165,12 @@ def run_test(d, kind, log):
         return sh(['bash', os.path.join(HERE, 'run_right_edge_diff.sh'), B + '/test_right_edge', d + '/trr'], log)
     if kind == 'text':
         return sh(['bash', os.path.join(HERE, 'check_right_edge_text.sh'), d], log)
+    if kind == 'step':   # REVISION 5.3 (round 2): T-STEP-EQ, --quick (every hpos, HSTART and entry state; part B's lines)
+        if sh(CC + ['-I', d + '/src/machine', '-I', d + '/include', os.path.join(HERE, 'test_right_edge_step.c'), '-o', d + '/st'], log + '.cc') != 0: return None
+        return sh([d + '/st'], log)
+    if kind == 'replay':   # REVISION 5.3 (round 2): T-REPLAY-EQ, --quick
+        if sh(CC + ['-I', d + '/src/machine', '-I', d + '/include', os.path.join(HERE, 'test_right_edge_replay.c'), '-o', d + '/rp'], log + '.cc') != 0: return None
+        return sh([d + '/rp'], log)
     if kind == 'layout':
         rc = 0
         for extra in ([], ['-DAM_CORES']):
@@ -148,10 +196,10 @@ def killed(rc, kind, tag, log, mid=None):
         return hit is not None, 'exit %d, %s' % (rc, 'the named assertion failed' if hit else 'but not the named assertion (%s)' % tag)
     return '[FAIL]' in out, 'exit %d' % rc
 fails = 0
-print('=== R0580 mutate_right_edge.sh: %d mutants (RM01-RM35, RM39-RM48) + RM36/RM37 on a goldens run; RM38 and RM-ORACLE with their recipes ===' % len(T))
+print('=== R0580 mutate_right_edge.sh: %d mutants (RM01-RM35, RM39-RM48, RM49-RM64 of revision 5.3) + RM36/RM37 on a goldens run; RM38 and RM-ORACLE with their recipes ===' % len(T))
 # M0: the unmutated copy passes every kind
 d = os.path.join(S, 'M0'); prep(d, None, [])
-for kind in ('win', 'quiet', 'diff', 'text', 'layout'):
+for kind in ('win', 'quiet', 'diff', 'text', 'layout', 'step', 'replay'):
     rc = run_test(d, kind, os.path.join(S, 'M0.%s.log' % kind))
     print('  [%s] M0 %s: the unmutated copy %s' % ('PASS' if rc == 0 else 'FAIL', kind, 'passes' if rc == 0 else 'FAILS (rc %s)' % rc))
     if rc != 0: fails += 1

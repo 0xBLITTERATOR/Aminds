@@ -1593,7 +1593,24 @@ static void den_emit(am_denise_t *den, uint16_t merged, uint8_t code,
  * current one. Passing the two scalars is what makes "replay clock
  * hpos0 + k of line vpos" expressible at all.
  */
-static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+/*
+ * R0580 ROUND 2 (specs/right_edge.txt revision 5.3, RE-L.5; his answer of 2026-12-05, "ok a alleggerisci", docs/gate4/risposte_costo.md) -
+ * THE WINDOW'S SPAN. A replay range's own memory of the window, kept by den_replay_range in a local and handed to den_tick: from colour
+ * clock hpos to `until` - 1 every period's in_window is `pair` (0, or 3: both period pairs), and no window input moves. It is DERIVED,
+ * never stored in Denise's state: born invalid (until 0) at every den_replay_range call, it lives inside one record's replay and dies
+ * with it, so neither the Frozen Reference, nor a reset, nor the cores' hand-over ever sees it. It is made invalid (until 0) by every
+ * write that can move a window input: a DIWSTRT or DIWSTOP write and a reset (den_apply_entry), and a BPL1DAT load while the gate is closed
+ * (the load opens it; with the gate already open the load leaves every window input as it was). The window's other inputs move only at
+ * the events of step 4 - HSTART's, HSTOP's and AM_DEN_PICTURE_END_P's colour clocks - and `until` never passes the next one (den_tick).
+ * A quiet run needs no end of its own: its closed form (den_quiet_run, ADR-0054 A2) moves the state only at those same events, so a quiet
+ * run inside a span moves nothing the span claims, and the latch it writes is the value the span's clocks hold (T-REPLAY-EQ drives both).
+ */
+typedef struct {
+    unsigned until;   /* the first colour clock the span does not cover; 0 = invalid */
+    unsigned pair;    /* the covered clocks' window, two bits (the period pairs q 0-1 and q 2-3): 0 or 3 */
+} den_wspan_t;
+
+static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos, den_wspan_t *ws)
 {
     int hires = (den->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
     uint8_t bpu = (uint8_t)((den->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
@@ -1610,6 +1627,8 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
     int vertical_open;
     unsigned q;
     uint8_t bq[4];
+    unsigned win_pair;
+    unsigned koff;
 
     if (hpos == 0u) {
         den->den_done_units = den->den_units;
@@ -1624,20 +1643,105 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
     }
 
     /*
-     * THE WINDOW, at ITS ONE SPELLING since R0446 (ADR-0054 D3): see
-     * den_window's own header for the arithmetic and its sources.
-     */
-    den_window(den, vpos, &hstart, &hstop, &vertical_open);
-    /* R0580 (ADR-0037 A3, D-A3.3): THE LATCH, every colour clock, after den_window - the vertical state this clock's registers give; at
-     * hpos 226 it is line v's last, the value the next row rotation copies. */
-    den->den_vlast = (uint8_t)vertical_open;
-
-    /*
      * STEPS 1, 2 AND 3 FOR THE COLOUR CLOCK'S FOUR PERIODS AT ONCE -
      * R0445 (ADR-0053 D1): den_shift_cck, the ONE call site. See the
      * helper's own header for why it is exact and what does not move.
      */
     den_shift_cck(den, hires, bpu, pf1h, pf2h, bq);
+
+    /*
+     * R0580 ROUND 2 (specs/right_edge.txt revision 5.3, RE-L.5: RE-L.4's remedy 2, "the per-period select form", as Gate 3 round 2 defines
+     * it; his answer of 2026-12-05, "ok a alleggerisci", docs/gate4/risposte_costo.md). The cost, not the rule: what the four periods below
+     * read is the per-period rule's in_window, in every colour clock (T-STEP-EQ, tests/host/test_right_edge_step.c, and T-REPLAY-EQ,
+     * tests/host/test_right_edge_replay.c). Two forms of it.
+     *
+     * (1) INSIDE THE WINDOW'S SPAN (den_wspan_t above: hpos < ws->until) nothing of the window moves - no event of step 4 falls in the clocks
+     * the span covers, and every write that could move an input has ended it - so the clock reads the span's two bits and does nothing else.
+     * The window's registers are not even read: den_window and the latch below run only in (2). The latch is still exact: inside a span the
+     * registers and vpos are those of the clock that opened it, so den_vlast already holds what this clock's den_window would give.
+     *
+     * (2) OTHERWISE (the replay's first clock, the clock after a write or a quiet run, and the events: HSTART's, HSTOP's and
+     * AM_DEN_PICTURE_END_P's colour clocks) the clock runs the window as the per-period rule spells it, ONCE PER PERIOD PAIR, then opens the
+     * next span. A colour clock's four periods are two pairs with ONE p each: q = 0, 1 at p = 2 hpos and q = 2, 3 at p = 2 hpos + 1 (and
+     * one c each). Step 4 below is the per-period text unchanged; it runs for the FIRST period of each pair (q = 0 and q = 2, both even, so
+     * the gate's clear is read where the per-period form reads it). The SECOND period of a pair (q = 1, 3) has the same p and c and an odd
+     * q: no clear; an HSTART equality sets again what the first period set; an HSTOP equality clears again what it cleared (HSTART and HSTOP
+     * are never equal, 255 < 256). So step 4 leaves den_hdiw and den_pgate where the first period left them, and its in_window is the first
+     * period's. The pair's decision is kept in a bit of win_pair; the period loop selects it. THE NEXT SPAN runs from hpos + 1 to the next
+     * event clock (the first of HSTART >> 1, HSTOP >> 1, AM_DEN_PICTURE_END_P >> 1 after hpos; else past the range's end): in those clocks
+     * p and c differ (hpos > 0), no equality and no clear can hold (each needs its own event clock), and the periods lie on one side of
+     * AM_DEN_PICTURE_END_P (2 h < B <= 2 h + 1 would make h == B >> 1), so in_window is one value for all of them: vert && den_hdiw &&
+     * den_pgate as this clock leaves them, vert taken on hpos + 1's side. The Frozen Reference keeps the per-period form; T-TEXT (2)
+     * compares its step 4 with the text below, word for word.
+     */
+    koff = (hpos == 0u) ? 454u : 0u;   /* c = p + koff: c is 454 + (q >= 2) in hpos 0 and p elsewhere (step 4's own spelling, below) */
+    if (hpos < ws->until) {
+        win_pair = ws->pair;
+    } else {
+        /*
+         * THE WINDOW, at ITS ONE SPELLING since R0446 (ADR-0054 D3): see
+         * den_window's own header for the arithmetic and its sources.
+         */
+        den_window(den, vpos, &hstart, &hstop, &vertical_open);
+        /* R0580 (ADR-0037 A3, D-A3.3): THE LATCH, after den_window - the vertical state this clock's registers give; at hpos 226 it is
+         * line v's last, the value the next row rotation copies (round 2: written where den_window runs; inside a span it is unchanged). */
+        den->den_vlast = (uint8_t)vertical_open;
+        win_pair = 0u;
+        for (q = 0u; q < 4u; q += 2u) {
+            uint16_t p;
+            uint16_t c;
+            int vert;
+            int in_window;
+
+            p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
+            /*
+             * R0580 (ADR-0037 Amendment A3, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt section 0,
+             * RE-1..RE-3, RE-2.6) - THE WINDOW IS A FLIP-FLOP ON DENISE'S OWN COUNTER. It replaces "vertical_open && p >= hstart && p < hstop".
+             *
+             * c, Denise's counter, is DERIVED, never stored (D-A3.1, C-DN13): 2..455 in a line, restarting each line, c = p wherever both
+             * exist; its last two values, 454 and 455, are the previous Denise line's last two lores positions and fall in hpos 0 of the
+             * next Agnus row [ADOPTED range and restart, his "a: adotto come ipotesi (Recommended)" of 2026-12-04 on R0579's D3, the
+             * emulators' explanation; the alignment c = p DECIDED, UNSETTLED U-A].
+             *
+             * THE GATE'S CLEAR comes first in the period (D-A3.9, C-DN16): at the FIRST period of the row whose p is AM_DEN_PICTURE_END_P, the
+             * picture line's start, den_pgate is cleared; a BPL1DAT load (den_load_words) or the HSTART equality below opens it again
+             * (his answer to B1, "a: come gli emulatori (Recommended)"). THEN THE TWO EQUALITIES (D-A3.2): c == hstart sets the flip-flop
+             * and opens the gate, c == hstop clears the flip-flop; hstart <= 255 < 256 <= hstop, so never both. Registers as they stand
+             * (C-DN1): a write that moves a value behind the beam acts from the next line's match. THEN THE VERTICAL HALF (D-A3.3, C-DN14):
+             * a period whose p is below AM_DEN_PICTURE_END_P takes line v's latched state (den_vprev), every other its own line's.
+             */
+            c = (hpos == 0u) ? (uint16_t)(454u + ((q >= 2u) ? 1u : 0u)) : p;
+            if (p == AM_DEN_PICTURE_END_P && (q & 1u) == 0u) {
+                den->den_pgate = 0u;
+            }
+            if (c == hstart) {
+                den->den_hdiw = 1u;
+                den->den_pgate = 1u;
+            }
+            if (c == hstop) {
+                den->den_hdiw = 0u;
+            }
+            vert = (p < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;
+            in_window = (vert && den->den_hdiw != 0u && den->den_pgate != 0u);
+            win_pair |= (in_window ? 1u : 0u) << (q >> 1);
+        }
+        {
+            unsigned h1 = hpos + 1u;
+            unsigned e = ~0u;   /* no event after hpos in this line: the span runs to the range's end */
+            unsigned x;
+            int vnext;
+
+            x = (unsigned)(hstart >> 1);
+            if (x >= h1 && x < e) e = x;
+            x = (unsigned)(hstop >> 1);
+            if (x >= h1 && x < e) e = x;
+            x = (unsigned)(AM_DEN_PICTURE_END_P >> 1);
+            if (x >= h1 && x < e) e = x;
+            vnext = (2u * h1 < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;
+            ws->pair = (vnext && den->den_hdiw != 0u && den->den_pgate != 0u) ? 3u : 0u;
+            ws->until = e;
+        }
+    }
 
     for (q = 0u; q < 4u; q++) {
         uint8_t b = bq[q];
@@ -1649,7 +1753,6 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
         uint16_t merged;
         uint16_t p;
         uint16_t c;
-        int vert;
         int in_window;
 
         /*
@@ -1670,35 +1773,9 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
          * disturbed: the border hides the pixels, it does not stop them.
          */
         p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
-        /*
-         * R0580 (ADR-0037 Amendment A3, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt section 0,
-         * RE-1..RE-3, RE-2.6) - THE WINDOW IS A FLIP-FLOP ON DENISE'S OWN COUNTER. It replaces "vertical_open && p >= hstart && p < hstop".
-         *
-         * c, Denise's counter, is DERIVED, never stored (D-A3.1, C-DN13): 2..455 in a line, restarting each line, c = p wherever both
-         * exist; its last two values, 454 and 455, are the previous Denise line's last two lores positions and fall in hpos 0 of the
-         * next Agnus row [ADOPTED range and restart, his "a: adotto come ipotesi (Recommended)" of 2026-12-04 on R0579's D3, the
-         * emulators' explanation; the alignment c = p DECIDED, UNSETTLED U-A].
-         *
-         * THE GATE'S CLEAR comes first in the period (D-A3.9, C-DN16): at the FIRST period of the row whose p is AM_DEN_PICTURE_END_P, the
-         * picture line's start, den_pgate is cleared; a BPL1DAT load (den_load_words) or the HSTART equality below opens it again
-         * (his answer to B1, "a: come gli emulatori (Recommended)"). THEN THE TWO EQUALITIES (D-A3.2): c == hstart sets the flip-flop
-         * and opens the gate, c == hstop clears the flip-flop; hstart <= 255 < 256 <= hstop, so never both. Registers as they stand
-         * (C-DN1): a write that moves a value behind the beam acts from the next line's match. THEN THE VERTICAL HALF (D-A3.3, C-DN14):
-         * a period whose p is below AM_DEN_PICTURE_END_P takes line v's latched state (den_vprev), every other its own line's.
-         */
-        c = (hpos == 0u) ? (uint16_t)(454u + ((q >= 2u) ? 1u : 0u)) : p;
-        if (p == AM_DEN_PICTURE_END_P && (q & 1u) == 0u) {
-            den->den_pgate = 0u;
-        }
-        if (c == hstart) {
-            den->den_hdiw = 1u;
-            den->den_pgate = 1u;
-        }
-        if (c == hstop) {
-            den->den_hdiw = 0u;
-        }
-        vert = (p < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;
-        in_window = (vert && den->den_hdiw != 0u && den->den_pgate != 0u);
+        /* R0580: c, Denise's counter, as in step 4 above (the sprite match reads it, ADR-0038 A1); the window is the period pair's (round 2). */
+        c = (uint16_t)(p + koff);
+        in_window = (int)((win_pair >> (q >> 1)) & 1u);
         if (in_window) {
             /*
              * R0433 (ADR-0042 D3) - THE COLOUR SKIP. With b = 0 -
@@ -2274,17 +2351,22 @@ am_status_t am_denise_init(am_denise_t *den)
     return AM_OK;
 }
 
-static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const am_den_entry_t *e)
+/* R0580 round 2 (RE-L.5): *ws_until is the caller's window span's end (den_wspan_t, den_tick); every write below that can move a window
+ * input sets it to 0 (the span ends). Callers that keep no span pass a scratch word. */
+static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const am_den_entry_t *e, unsigned *ws_until)
 {
     switch (e->kind) {
     case AM_DEN_KIND_LANDING:
+        if (den->den_pgate == 0u) *ws_until = 0u;   /* R0580 round 2: the load opens the gate */
         den_load_words(den, rec->words[e->words]);
         return;
     case AM_DEN_KIND_RESET_INSTR:
+        *ws_until = 0u;   /* R0580 round 2 */
         am_denise_reset(den);
         den->reset_instr_seen = 1u;   /* R0528 (ADR-0072 D7): this line's row carries the stamp bit; RESET_MACHINE does not set it */
         return;
     case AM_DEN_KIND_RESET_MACHINE:
+        *ws_until = 0u;   /* R0580 round 2 */
         am_denise_reset(den);
         return;
     default:
@@ -2310,10 +2392,10 @@ static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const 
     case AM_CHIPSET_CUSTOM_BPLCON0: den->bplcon0 = e->value; break;
     case AM_CHIPSET_CUSTOM_BPLCON1: den->bplcon1 = e->value; break;
     case AM_CHIPSET_CUSTOM_BPLCON2: den->bplcon2 = e->value; break;
-    case AM_CHIPSET_CUSTOM_DIWSTRT: den->diwstrt = e->value; break;
-    case AM_CHIPSET_CUSTOM_DIWSTOP: den->diwstop = e->value; break;
+    case AM_CHIPSET_CUSTOM_DIWSTRT: den->diwstrt = e->value; *ws_until = 0u; break;   /* R0580 round 2: the span ends */
+    case AM_CHIPSET_CUSTOM_DIWSTOP: den->diwstop = e->value; *ws_until = 0u; break;   /* R0580 round 2: the span ends */
     case AM_CHIPSET_CUSTOM_CLXCON:  den->clxcon = e->value; den_collide_rebuild(den); break;
-    case AM_CHIPSET_CUSTOM_BPL1DAT: den_load_words(den, rec->words[e->words]); break;
+    case AM_CHIPSET_CUSTOM_BPL1DAT: if (den->den_pgate == 0u) *ws_until = 0u; den_load_words(den, rec->words[e->words]); break;   /* R0580 round 2 */
     default: break;
     }
 }
@@ -2326,6 +2408,7 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
     unsigned h = from;
     unsigned i = *cursor_n;
     unsigned vpos = rec->vpos;
+    den_wspan_t ws = { 0u, 0u };   /* R0580 round 2 (RE-L.5): the window's span, born invalid at every range */
     /* Entries stamped before `from` and not yet applied, in record order:
      * (a) in a record whose first executed clock is 1, the CPU entries
      *     stamped 0 (before clock 1, ADR-0066 D1);
@@ -2334,10 +2417,10 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
      *     a step, after that clock's tick). Applying them does not tick any
      *     clock twice. In the machine's own runs (b) cannot occur - the
      *     replay starts only at the line's close - so this is (a) exactly. */
-    while (i < rec->n && rec->e[i].hpos < from) { den_apply_entry(den, rec, &rec->e[i]); i++; }
+    while (i < rec->n && rec->e[i].hpos < from) { den_apply_entry(den, rec, &rec->e[i], &ws.until); i++; }
     while (h <= upto) {
         /* ENGINE entries at h */
-        while (i < rec->n && rec->e[i].hpos == h && rec->e[i].phase == AM_DEN_PHASE_ENGINE) { den_apply_entry(den, rec, &rec->e[i]); i++; }
+        while (i < rec->n && rec->e[i].hpos == h && rec->e[i].phase == AM_DEN_PHASE_ENGINE) { den_apply_entry(den, rec, &rec->e[i], &ws.until); i++; }
         /* a quiet run: no entry until the next entry's clock, h > 0, both flags set */
         if (h != 0u && den->den_pf_quiet != 0u && den->den_spr_quiet != 0u
 #ifdef AM_DENISE_SPRQ_SELFTEST
@@ -2360,10 +2443,10 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
         }
         den->cur_key = AM_DEN_KEY(rec->serial, h, AM_DEN_PHASE_TICK);
         AM_ENGINE_PROF_BEGIN(DEN, 0u)
-        den_tick(den, h, vpos);
+        den_tick(den, h, vpos, &ws);
         AM_ENGINE_PROF_END(DEN)
         /* CPU entries at h (the resets among them) */
-        while (i < rec->n && rec->e[i].hpos == h && rec->e[i].phase == AM_DEN_PHASE_CPU) { den_apply_entry(den, rec, &rec->e[i]); i++; }
+        while (i < rec->n && rec->e[i].hpos == h && rec->e[i].phase == AM_DEN_PHASE_CPU) { den_apply_entry(den, rec, &rec->e[i], &ws.until); i++; }
         h++;
     }
     *cursor_n = i;
@@ -2401,7 +2484,8 @@ am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
     if (from <= 226u) den_replay_range(den, rec, from, 226u, &cn);
     else {   /* the test-only continuation replayed clock 226 already: apply what was appended after it */
         unsigned i = cn;
-        while (i < rec->n && rec->e[i].hpos <= 226u) { den_apply_entry(den, rec, &rec->e[i]); i++; }
+        unsigned ws_none = 0u;   /* R0580 round 2: no span here (no clock is ticked) */
+        while (i < rec->n && rec->e[i].hpos <= 226u) { den_apply_entry(den, rec, &rec->e[i], &ws_none); i++; }
         cn = i;
     }
     (void)cn;
@@ -2462,7 +2546,8 @@ am_status_t am_denise_continue(am_denise_t *den, const am_den_record_t *rec, uns
     if (from <= upto_hpos) { den_replay_range(den, rec, from, upto_hpos, &cn); ch = (int)upto_hpos; }
     else {   /* nothing new to tick: apply the entries stamped before the next clock to tick */
         unsigned i = cn;
-        while (i < rec->n && (unsigned)rec->e[i].hpos < from) { den_apply_entry(den, rec, &rec->e[i]); i++; }
+        unsigned ws_none = 0u;   /* R0580 round 2: no span here (no clock is ticked) */
+        while (i < rec->n && (unsigned)rec->e[i].hpos < from) { den_apply_entry(den, rec, &rec->e[i], &ws_none); i++; }
         cn = i;
     }
     den->cont_serial = rec->serial; den->cont_hpos = (int16_t)ch; den->cont_n = (uint16_t)cn;
