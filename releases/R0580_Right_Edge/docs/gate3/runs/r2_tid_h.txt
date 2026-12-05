@@ -1,0 +1,9 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: identity_objects_r0580.sh 3e52f2e1 7a21aa7f <scratch> --h, verbatim; the declared list (tests/target/declared_functions_r0580.txt) written before this run (commit ff73cf95).
+  object CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0580-g3r2/tid_h/src/src/machine/am_denise.c.obj differs: 9 function(s): am_denise_continue, am_denise_init, am_denise_process_reset_only, am_denise_replay, am_denise_reset, den_apply_entry, den_apply_entry.part.0, den_load_words, den_replay_range
+  objects: 45 code-and-data-identical, 1 differ; only in base []; only in commit []
+  [PASS] am_denise.o differs (RE-ID.2): ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0580-g3r2/tid_h/src/src/machine/am_denise.c.obj']
+  [PASS] every other object of src/machine is code-and-data-identical or a reported layout shift: differing []
+  [PASS] every HAL object is code-and-data-identical: differing []
+  src/hal files changed: []
+R0580 IDENTITY (objects): only the declared functions of am_denise.o differ
+exit 0

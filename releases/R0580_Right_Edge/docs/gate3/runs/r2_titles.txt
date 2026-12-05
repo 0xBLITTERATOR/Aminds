@@ -1,0 +1,61 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: THE 24 TITLES (round 1's list and arguments, run_g3_titles.sh.txt), exported by THE MACHINE of round 2 (the dev build's refexport_new, the
+# serial schedule, no probe; src/machine/am_denise.c = c21f2c2d's), two at a time, nice 19; each title's F lines compared line by line with round 1's corrected-Reference
+# export (/home/francesco/aminds-build/r0580-g3/meas/out/<title>.new.txt, whose F lines equal the unprobed Reference's - round 1's plain check - and the round-1 machine's,
+# round 1's Oracle). Scratch tools: /home/francesco/aminds-build/r0580-g3r2/tools/{run_r2_titles.sh,cmp_r2_titles.py}; outputs scratch (ADF-derived), never committed.
+
+capricorn_one r2 rc=0 12000
+state_of_the_art r2 rc=0 12800
+workbench_13 r2 rc=0 6000
+eon r2 rc=0 5700
+pang r2 rc=0 9000
+spooky r2 rc=0 18500
+dd_keys r2 rc=0 6000
+dd_joy r2 rc=0 6250
+shinobi_keys r2 rc=0 7000
+toki r2 rc=0 9000
+lionheart r2 rc=0 9500
+arkanoid r2 rc=0 7750
+xenon r2 rc=0 4500
+ln3 r2 rc=0 16000
+bomb_jack r2 rc=0 6000
+turrican r2 rc=0 7500
+altered_beast r2 rc=0 5100
+bubble_bobble r2 rc=0 6500
+giana r2 rc=0 7200
+samurai r2 rc=0 6500
+dd2 r2 rc=0 3000
+pegasus r2 rc=0 3000
+tek_crapbox r2 rc=0 3000
+fire_ice r2 rc=0 16000
+DONE
+
+real	10m50,218s
+user	16m38,070s
+sys	0m0,308s
+
+  [PASS] altered_beast          round 2 machine   5100 F lines, round 1 Reference   5100, differing 0
+  [PASS] arkanoid               round 2 machine   7750 F lines, round 1 Reference   7750, differing 0
+  [PASS] bomb_jack              round 2 machine   6000 F lines, round 1 Reference   6000, differing 0
+  [PASS] bubble_bobble          round 2 machine   6500 F lines, round 1 Reference   6500, differing 0
+  [PASS] capricorn_one          round 2 machine  12000 F lines, round 1 Reference  12000, differing 0
+  [PASS] dd2                    round 2 machine   3000 F lines, round 1 Reference   3000, differing 0
+  [PASS] dd_joy                 round 2 machine   6250 F lines, round 1 Reference   6250, differing 0
+  [PASS] dd_keys                round 2 machine   6000 F lines, round 1 Reference   6000, differing 0
+  [PASS] eon                    round 2 machine   5700 F lines, round 1 Reference   5700, differing 0
+  [PASS] fire_ice               round 2 machine  16000 F lines, round 1 Reference  16000, differing 0
+  [PASS] giana                  round 2 machine   7200 F lines, round 1 Reference   7200, differing 0
+  [PASS] lionheart              round 2 machine   9500 F lines, round 1 Reference   9500, differing 0
+  [PASS] ln3                    round 2 machine  16000 F lines, round 1 Reference  16000, differing 0
+  [PASS] pang                   round 2 machine   9000 F lines, round 1 Reference   9000, differing 0
+  [PASS] pegasus                round 2 machine   3000 F lines, round 1 Reference   3000, differing 0
+  [PASS] samurai                round 2 machine   6500 F lines, round 1 Reference   6500, differing 0
+  [PASS] shinobi_keys           round 2 machine   7000 F lines, round 1 Reference   7000, differing 0
+  [PASS] spooky                 round 2 machine  18500 F lines, round 1 Reference  18500, differing 0
+  [PASS] state_of_the_art       round 2 machine  12800 F lines, round 1 Reference  12800, differing 0
+  [PASS] tek_crapbox            round 2 machine   3000 F lines, round 1 Reference   3000, differing 0
+  [PASS] toki                   round 2 machine   9000 F lines, round 1 Reference   9000, differing 0
+  [PASS] turrican               round 2 machine   7500 F lines, round 1 Reference   7500, differing 0
+  [PASS] workbench_13           round 2 machine   6000 F lines, round 1 Reference   6000, differing 0
+  [PASS] xenon                  round 2 machine   4500 F lines, round 1 Reference   4500, differing 0
+titles 24, failing 0
+cmp exit 0

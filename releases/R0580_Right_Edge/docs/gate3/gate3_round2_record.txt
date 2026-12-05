@@ -1,0 +1,140 @@
+R0580 "The Right Edge" - GATE 3 ROUND 2 RECORD: THE COST (his answer on the cost, docs/gate4/risposte_costo.md: "ok a alleggerisci, se necesasrio utilizza
+anche le istruzioni evolute di arm64 e/o  l'acceleratore grafico."; specs/right_edge.txt revision 5.3, RE-L.5; docs/gate1/sitting_plan.txt revision 5.3, the
+sitting S2). MODEL IN FORCE: Opus 5.5 (claude-opus-5-5; gate-new-mechanism-implementation, the escalated Gate 3 that Gate 0 and Gate 2 called for). No fallback
+observed. Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0; main c844a862 merged in at 0191a471 (merge, not rebase); main did not move
+during the round. 2026-12-05.
+The method, the design choice, the mutant mapping, the deviations and the test-authoring findings (TA-R2-1..TA-R2-19) are in gate3_round2_notes.txt; this file
+is the results. Round 1's record (gate3_record.txt) stands for everything round 2 did not change.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+GATE 3 ROUND 2'S STATE: THE HOST WORK IS DONE. Behaviour unchanged (every exact comparison equal to round 1), the host cost below the R0579 base, the S2 images
+built and checked, the run sheet written before any capture. Eight findings returned for his eye (section 8), none decided here; F-R2-8 (core 0's loop reshaped
+by the LTO link) is the one the sitting's row 6S must be read against.
+
+======================================================================
+1. THE MECHANISM (CPU_MILESTONE_STATE.md's conventions, the fields that apply; the notes' section 1 in full)
+======================================================================
+ State: NONE added. The span (den_wspan_t {until, pair}) is a stack local of den_replay_range, born invalid at every range; not in am_denise_t, the record or
+   the Reference. T-LAYOUT unchanged (cores 8,076..8,079 of 8,192; plain 15,740..15,743 of 15,744; the Reference untouched).
+ The rule (section 0 of the specification, ADR-0037 A3): UNCHANGED, in both trees; the Frozen Reference is not touched (git diff 07be0ab4..HEAD -- reference:
+   empty).
+ The scheduling (RE-L.5): step 4 runs per period PAIR (q = 0 and q = 2; the odd period's in_window is the even one's); after such a clock the span runs to the
+   first of HSTART >> 1, HSTOP >> 1, AM_DEN_PICTURE_END_P >> 1 past hpos, with pair = (vnext && den_hdiw && den_pgate) ? 3 : 0; inside it neither den_window
+   nor step 4 runs; den_apply_entry ends it on DIWSTRT, DIWSTOP, both resets, and a BPL1DAT write or a landing with den_pgate == 0 (six statements).
+ The counter for the sprite match: c = p + koff, koff = (hpos == 0) ? 454 : 0 (step 4's values).
+ MASK/MATCH: not applicable (no 68000 opcode). CCR / fallible operations / A7 aliasing / PC advancement: not applicable (no 68000 instruction changes).
+ Formula's origin: NEWLY DERIVED for round 2 (a schedule of the ratified rule, not a rule); precedents REUSED: ADR-0054's quiet run (a closed form between the
+   same events) and R0445's den_shift_cck (work hoisted to per colour clock where its inputs cannot change).
+ src/machine/am_denise.c sha256 a7eeec261c4793ecb7bfcff4ea203b187de02d649afefbfc59848cea7c3540be (c21f2c2d; unchanged since).
+
+======================================================================
+2. COMMITS (first parent, round 2)
+======================================================================
+0191a471  merge main (c844a862: CLAUDE.md and the state file only) into r0580-gate0
+c21f2c2d  the window's span and the period pairs (RE-L.5), with T-STEP-EQ and T-REPLAY-EQ; T-TEXT, the mutants, the Oracle's RM-ORACLE, the declared patch
+          re-cut; tests/check_denise_process_structure.sh (3) amended by name (F-R2-3); CMakeLists.txt: the new targets in ctest and verify
+ff73cf95  the sitting S2's row 6S in both readers (--s2), 35 injected cases, 8 reader mutants; T-ID's declared list and the image script, BEFORE the run
+7a21aa7f  specification revision 5.3 and sitting plan revision 5.3 (RE-L.5, 7.8, row 6S, the sitting S2) - THE IMAGES' COMMIT
+(next)    this record, the notes, the runs, the run sheet (text only, under docs/: outside every build and verify input)
+git diff --stat 7a21aa7f..(next) -- src include reference tools CMakeLists.txt releases/R0580_Right_Edge/tests: EMPTY - the images match the record's head.
+
+======================================================================
+3. THE COST (RE-L.4 remedy 2; the notes' section 3 for the method and THE HOST'S LIMITS)
+======================================================================
+Host: an Apple-silicon virtual machine, 4 vCPU, a 24 MHz CNTVCT, no PMU, no perf, no valgrind; NOT a Cortex-A72; the host builds have no LTO. The figures are
+RELATIVE between arms measured the same way; they do not give the board's margin.
+(1) The full serial exporter, Denise's replay timed per field (runs/r2_timing_final.txt), Spooky Town to field 17,600, -O3 -mcpu=cortex-a72, five repetitions
+    interleaved, pinned to CPU 3; median (min..max, spread) and against the base:
+      heavy stretch 15,000..17,499 (t = 300..350 s):  base 6,584.3 ms (6,565.2..6,718.3, 2.33 %)   c3 (round 2) 6,473.1 ms (6,453.5..6,573.9, 1.86 %)  -1.69 %
+                                                       r1 (round 1) 7,185.8 ms (7,158.1..7,240.4, 1.15 %)                                       +9.14 %
+      peak 15,250..17,250:                             base 5,323.1   c3 5,236.5 (-1.63 %)   r1 5,798.3 (+8.93 %)
+      rest 1,000..14,999:                              base 24,384.9  c3 24,052.8 (-1.36 %)  r1 27,401.6 (+12.37 %)
+    c3 below the base in each of the five interleaved pairs on the heavy stretch. The heaviest single field varies up to 3x between repetitions (a VM's
+    scheduler): no per-field claim is made.
+(2) The replay bench (runs/r2_bench.txt): the heavy stretch's 313,000 records replayed from one snapshot, 15 passes per arm, the rows' digest equal in every
+    arm (6ad44a8d8ead35dd): base 2,643.2 ms (spread 0.74 %), c3 2,597.9 ms (0.59 %) -1.71 %, r1 2,872.5 ms (0.68 %) +8.68 %.
+(3) Earlier sets and the forms not chosen (C1 +4.4 %, C2 +4.6 %): runs/r2_timing_sets.txt (set 2's repetition 2 contaminated, TA-R2-1, no figure from it).
+VERDICT ON THE HOST: round 2 is AT OR BELOW THE BASE (-1.7 %, against round 1's +9.1 %). NEON: not used (C alone is below the base; the removed work is scalar
+control). VideoCore: not used, not needed; no proposal written.
+
+======================================================================
+4. EQUIVALENCE AND BEHAVIOUR (each output in docs/gate3/runs/)
+======================================================================
+T-STEP-EQ (test_right_edge_step.c; runs/step_eq_full.txt, the FULL grid once; ctest runs the quick grid): den_tick's span and pairs against the per-period rule,
+  every colour clock's four in_window values and the four bytes after it; B = 15, 30, 36: PASS each - part A 240,123,904 single clocks (every hpos, HSTART,
+  HSTOP and state), part B 952,107,008 clocks in whole lines with writes (933.9 million read from a span; 2.63 million writes that moved a window input while a
+  span stood, and the clock after each).
+T-REPLAY-EQ (test_right_edge_replay.c; runs/replay_eq_full.txt): 2,000,000 generated lines through am_denise_replay itself, 403,184,845 ticked clocks, 2.6
+  million quiet runs, 7.46 million DIW writes, both reset kinds (52,876 machine, 52,438 RESET instruction); B = 15, 30, 36: PASS each.
+R0580's ctest group (31 entries, right_edge_*): 31 of 31 PASS (dev build, scratch t/ctest_r0580.txt). Denise's and the cores' groups (35 entries): 33 PASS, 2
+  Disabled by their own releases (cores_offbuild_identity, r0562a_mutants), 0 failed. tests/check_denise_process_structure.sh and the R0427..R0446 Denise
+  structural check: every line PASS (20 and 19).
+The mutants (runs/r2_mutants.txt, both runs kept): run 2 - 61 of 61 KILLED (RM01-RM35, RM39-RM48 re-mapped where the meaning spans the span; RM49-RM64 new, the
+  span's own), M0 passes every kind; run 1 - RM10 and RM39 SURVIVED, RM20 did not compile (re-mapped and argued: notes section 4; RM39 equivalent in behaviour,
+  kept as a text mutant). RM38: T-COUPLE's selftest PASS. RM36/RM37 (T-GOLD) not re-run (F-R2-6).
+The serial Oracle (oracle_r0580.sh; runs/r2_oracle.txt): R0580 ORACLE: PASS, exit 0, 23 [PASS], 0 [FAIL]. (G) the corrected Reference's F lines equal golden/ on
+  the three titles, END equal; (O) frames and audio at epsilon = 0 on State of the Art, Capricorn One, Workbench 1.3 and Spooky Town (18,500 fields exact, 0
+  rows differing, 20,537,807 samples, 0 differing); (B) the barrier streams cmp-equal to the base machine's (Spooky Town 138,969,512 bytes); RM-ORACLE in the
+  pair form FAILS from field 2350 (exact 10,369, failed 2,431): epsilon = 0 is not vacuous - the same field and figures as round 1.
+The goldens: golden/ and reference/ unchanged since 74da50f5 (git diff empty); the recipe's own check is one-shot (TA-R2-14); (G) above is the post-write check.
+The 24 titles (runs/r2_titles.txt): round 2's machine against round 1's corrected-Reference export, F lines line by line: titles 24, failing 0, 0 differing.
+The cores Oracle (oracle_r0555.sh, one title at a time; runs/r2_oracle_r0555.txt): see section 4b.
+
+4b. THE CORES ORACLE
+  oracle_r0555.sh (ADR-0085 D10), one title at a time, work directory deleted after each: exit 5 on all four titles - epsilon = 0, EVERY check holds (109
+  [PASS], 0 [FAIL]): (1) the cores barriers hold the serial run's as a byte-equal prefix, the two seeds byte-equal; (2) F, S and END lines equal golden/ (three
+  titles) and the serial run's (Spooky Town), rows and audio prefixes; (4) frames and audio of the cores run against the Frozen Reference, VERDICT PASS; (6)
+  ww = 0, mw = 0, inline_drains = 0, row_peak 232..358 <= 857 and smp_peak 906..1,575 <= 3,428 (D4.7); (c) the /KBRST case; (E) T-EXP-EV. The rcm FINDING on
+  every title (the worker's largest per-replay CPU time on this VM, 214 us .. 1.78 ms, above the 100 us reading rule) is a host measure, as at round 1 (exit 5
+  there too); it is not a figure of the board's core 1.
+
+======================================================================
+5. THE IMAGES (runs/r2_images.txt), from 7a21aa7f, NOT DELIVERED (the coordinator delivers)
+======================================================================
+  kernel8-r0580-h2  a430115d717e8d390c621d66ec614271fb074c7d49fa66973a7a0c1e09646523  1,002,296 B  config.txt 26531b71172a8ad617b9cf8ef062e9a71b24d7c8f170fa9e3033009fcf89c9f1
+  kernel8-r0580-f2  69941ab97d430caa86b73285ff5e5284bf2a66e419b6aa6db032b2a31c76147a  1,157,180 B  config.txt aa294aed6908b2242b338991f0bd910710dfc045682b0679e927213101ff55a5
+  kernel8-r0580-p2  5f4c662f6262278c9a558b2454b11075ace227428421e4eb4b5b3f8583336bcd    997,644 B  config.txt 9ba90de7531db63e1e5f2ebb19413fd0593c447b62da6390df2ce67892e70faf
+  Each built twice, kernel8.img and ELF cmp-identical; check_rpi4_boot_image.sh 43 PASS, 0 FAIL each; the banners as S1's (H: board-hash=on id=7a21aa7f6d56).
+  Folders /home/francesco/aminds-build/r0580-images-r2/deliver/kernel8-r0580-{h2,f2,p2}/ (kernel8-r0580-<x>2.img, config.txt, SHA256SUMS; sha256sum -c OK).
+  Nothing written to /home/francesco/aminds-target-images. The bases rebuilt and matched: base-f = kernel8-r0579-shipped (3ecee0f0...), base-p =
+  kernel8-r0575-shipped (854bb47b...), arm-79 = R0579's kept P build.
+  T-ID (identity_objects_r0580.sh, the declared list written before the run at ff73cf95; runs/r2_tid_{h,f,p}.txt): PASS on H, F and P - one object differs
+  (am_denise.o), in 9 functions, every one declared (am_denise_continue, am_denise_init, am_denise_process_reset_only, am_denise_replay, am_denise_reset,
+  den_apply_entry, den_apply_entry.part.0, den_load_words, den_replay_range); every other object (F 67, H 45, P 46) code-and-data-identical; HAL unchanged.
+  check_cck_structure.sh strict (runs/r2_cck_*.txt, explained in runs/r2_cck_explanation.txt): DIFFERS on F (against base-f) and on P (against base-p and
+  arm-79): SC1 enter_one_cck.part.0 3,128 -> 3,156 instructions on F, 3,128 -> 3,120 on P; SC2 bus_den_hand_over (round 1's reset store plus one saved
+  register pair) and am_memory_read16 (data addresses, padding) one-to-three instructions each; every other SC2 function SAME. No core-0 source changed in
+  round 2: the LTO link's partitioning and register allocation moved with am_denise.c's size (F-R2-8). Round 1 read SC1 SAME.
+
+======================================================================
+6. THE SITTING S2 (Francesco's alone): docs/gate3/run_sheet.txt (Italian), written before any capture
+======================================================================
+  Three boots, H / F / P: H (r0580_s2_h.log; the board's [BF] hashes against the golden through field 7,587; drives.txt renamed); F (r0580_s2_f.log; row 6S,
+  HARD: Spooky Town from power-on to t >= 365 s, menu closed, every 5 s window ending at t >= 35 with ratio 100, lead_min_us >= -5,000, throttled 0; then State
+  of the Art from the F12 menu, three photos, his statement; two minutes' wait); P (r0580_s2_p.log; row 6S the same on the RP2040 image, capture to t >= 485).
+  Readers: read_s1_r0580.py and read_s1b_r0580.py with --kind h|f|p and --s2. Injected cases: 165 (F 95, P 41, H 29; 35 new for row 6S, I-S2-*), every one as
+  declared in BOTH readers, agreeing to the digit (runs/r2_inject_table.txt); reader mutants: 63, every one killed, M0 passes (runs/r2_mutate_read.txt).
+  The run sheet prints check_cck_structure.sh's verdicts beside row 6S: a failure on F with P passing points first at the reshape (F-R2-8), not at Denise.
+
+======================================================================
+7. THE CLEAN-CLONE VERIFY, alone under /home/francesco/aminds-build/.timing.lock
+======================================================================
+  NOT YET RUN when this text was committed: it runs on the commit that carries this record (a fresh clone into /home/francesco/aminds-build/r0580-g3r2-verify,
+  cmake -B build-verify, flock -x .timing.lock, TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify), nothing
+  else of mine running; its result replaces this paragraph in the next commit.
+
+======================================================================
+8. FINDINGS FOR FRANCESCO (the notes' section 6 in full; none decided here)
+======================================================================
+  F-R2-1  T-TEXT (1) and (2) read step 4 inside the pair loop and den_window with the latch at the head of the branch that runs step 4: "the two texts are one"
+          now holds for step 4's statements and their order, not their surroundings.
+  F-R2-2  functions outside revision 5.1's declared regions (den_apply_entry's fourth parameter, den_replay_range's span, two scratch-word callers): declared at
+          revision 5.3, before the T-ID run.
+  F-R2-3  an earlier release's structural check amended by name: tests/check_denise_process_structure.sh (3).
+  F-R2-4  the host claim is modest: -1.7 % against a base spread of 2.3 % (below in each of five interleaved pairs; the bench, spread 0.6-0.7 %, agrees).
+  F-R2-5  a maintenance rule: any future rule that adds an event must add it to the span's bound (RM10 shows the span otherwise hides it).
+  F-R2-6  T-GOLD no longer reproducible from disk (Gate 2's scratch outputs gone; the recipe one-shot); round 1's result stands, round 2 does not touch the
+          Reference or golden/.
+  F-R2-7  row 6S's edges chosen from the brief: hard from the window ending at t = 35; ratio 101 fails; on P the capture must reach t = 485.
+  F-R2-8  check_cck_structure.sh reads core 0's loop DIFFERENT through the LTO link alone (section 5); the host cannot measure its cost; options if row 6S fails
+          on F (a K-style image reading core 0; or pinning the LTO partitioning, a build-system change for every image) are his.

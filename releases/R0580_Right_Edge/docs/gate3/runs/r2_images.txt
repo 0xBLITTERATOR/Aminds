@@ -1,0 +1,32 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: build_r0580_images.sh 7a21aa7f 3e52f2e1 98c83637 /home/francesco/aminds-build/r0580-images-r2, with R0580_SITTING=S2 R0580_SUFFIX=2 (the S2 folders); verbatim.
+=== build_r0580_images.sh from 7a21aa7f6d567f0d3690d50c1d5755d2a8fe48e4 (base 3e52f2e1bde3240c0476331cb5057a4fb26f6003, P base 98c8363707319724792ffd73183221e97ae1b3a9); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] base-f: sha256 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1 = the shipped USB image kernel8-r0579-shipped's
+  [PASS] base-p: sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 = the shipped RP2040 image kernel8-r0575-shipped's
+  [PASS] arm-79: R0579's kept P build /home/francesco/aminds-build/r0579-images-m/build/p-1, kernel8.img sha256 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547
+  [PASS] r0580-h: built twice, kernel8.img and ELF cmp-identical (kernel8.img a430115d717e8d390c621d66ec614271fb074c7d49fa66973a7a0c1e09646523, 1002296 B; ELF 2cfe5a6e8ff6283fb7fc2c43fe3c3a3f3c7bd8de90d6f6a5d22e6ef5c34f8ed9)
+  [INFO] r0580-h banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on ext-drives=on disk=State of the Art (Spaceballs).adf
+  [PASS] r0580-h: the area line's literal [R0579] is in the image, [R0550] is not
+  [PASS] r0580-h: the board hash with the cores, NO flip core, NO USB host (the Pico's input), board-hash=on id=7a21aa7f6d56, DF0 State of the Art
+  [PASS] r0580-h: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0580-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 69941ab97d430caa86b73285ff5e5284bf2a66e419b6aa6db032b2a31c76147a, 1157180 B; ELF fbf4e8af9199f5e90b100e7a22f76fd47ee8794d7e9257a08042f6c7c962d3a4)
+  [INFO] r0580-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0580-f: the area line's literal [R0579] is in the image, [R0550] is not
+  [PASS] r0580-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash
+  [PASS] r0580-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0580-p: built twice, kernel8.img and ELF cmp-identical (kernel8.img 5f4c662f6262278c9a558b2454b11075ace227428421e4eb4b5b3f8583336bcd, 997644 B; ELF 9aae2054f66370fe3d5cfab2a75b62d61d85394cb4ee84f3d1a4e9cb95bfabd6)
+  [INFO] r0580-p banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0580-p: the area line's literal [R0579] is in the image, [R0550] is not
+  [PASS] r0580-p: no USB witness ON or banner token; flip core with the cut, cores, menu (the RP2040 image's configure)
+  [PASS] r0580-p: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: DIFFERS - [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 3156 instructions, 949 in changed regions (cited by the run sheet, RE-L.3)
+  [INFO] check_cck_structure.sh strict, p_vs_base-p: DIFFERS - [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 3120 instructions, 858 in changed regions (cited by the run sheet, RE-L.3)
+  [INFO] check_cck_structure.sh strict, p_vs_arm-79: DIFFERS - [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 3120 instructions, 858 in changed regions (cited by the run sheet, RE-L.3)
+  r0580-h (kernel8-r0580-h2): 1002296 bytes; SHA256SUMS: a430115d717e8d390c621d66ec614271fb074c7d49fa66973a7a0c1e09646523  kernel8-r0580-h2.img;26531b71172a8ad617b9cf8ef062e9a71b24d7c8f170fa9e3033009fcf89c9f1  config.txt;
+  r0580-f (kernel8-r0580-f2): 1157180 bytes; SHA256SUMS: 69941ab97d430caa86b73285ff5e5284bf2a66e419b6aa6db032b2a31c76147a  kernel8-r0580-f2.img;aa294aed6908b2242b338991f0bd910710dfc045682b0679e927213101ff55a5  config.txt;
+  r0580-p (kernel8-r0580-p2): 997644 bytes; SHA256SUMS: 5f4c662f6262278c9a558b2454b11075ace227428421e4eb4b5b3f8583336bcd  kernel8-r0580-p2.img;9ba90de7531db63e1e5f2ebb19413fd0593c447b62da6390df2ce67892e70faf  config.txt;
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0580-images-r2; nothing written to the delivery directory)
+
+real	2m53,673s
+user	3m4,820s
+sys	0m8,374s
+exit 0

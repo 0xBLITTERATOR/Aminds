@@ -1,0 +1,59 @@
+# R0580 Gate 3 round 2 - the replay bench (den_bench.c), capture bench/cap_r0580 (Spooky Town fields 15000-17499 records), 5 passes per run, 3 interleaved runs per arm, taskset CPU 3, 2026-12-05T14:02:41+01:00
+## base run 1
+pass 0 records 313000 ms 2655.33 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2644.19
+pass 2 records 313000 ms 2644.39
+pass 3 records 313000 ms 2644.41
+pass 4 records 313000 ms 2637.96
+## c3f run 1
+pass 0 records 313000 ms 2600.05 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2601.39
+pass 2 records 313000 ms 2599.10
+pass 3 records 313000 ms 2607.04
+pass 4 records 313000 ms 2595.58
+## r1 run 1
+pass 0 records 313000 ms 2880.16 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2884.36
+pass 2 records 313000 ms 2884.18
+pass 3 records 313000 ms 2872.53
+pass 4 records 313000 ms 2872.80
+## base run 2
+pass 0 records 313000 ms 2642.14 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2645.06
+pass 2 records 313000 ms 2646.51
+pass 3 records 313000 ms 2646.54
+pass 4 records 313000 ms 2639.41
+## c3f run 2
+pass 0 records 313000 ms 2601.60 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2597.93
+pass 2 records 313000 ms 2597.99
+pass 3 records 313000 ms 2605.04
+pass 4 records 313000 ms 2597.33
+## r1 run 2
+pass 0 records 313000 ms 2888.18 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2872.38
+pass 2 records 313000 ms 2870.15
+pass 3 records 313000 ms 2882.80
+pass 4 records 313000 ms 2875.05
+## base run 3
+pass 0 records 313000 ms 2636.84 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2643.22
+pass 2 records 313000 ms 2637.23
+pass 3 records 313000 ms 2640.59
+pass 4 records 313000 ms 2635.88
+## c3f run 3
+pass 0 records 313000 ms 2595.68 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2593.69
+pass 2 records 313000 ms 2591.67
+pass 3 records 313000 ms 2595.24
+pass 4 records 313000 ms 2595.54
+## r1 run 3
+pass 0 records 313000 ms 2869.97 rows-digest 6ad44a8d8ead35dd
+pass 1 records 313000 ms 2868.58
+pass 2 records 313000 ms 2871.68
+pass 3 records 313000 ms 2870.58
+pass 4 records 313000 ms 2871.08
+# SUMMARY (15 passes per arm): median ms, min, max, spread, vs base
+#  base  median 2643.2  min 2635.9  max 2655.3  spread 0.74 %  vs base +0.00 %
+#  c3f   median 2597.9  min 2591.7  max 2607.0  spread 0.59 %  vs base -1.71 %
+#  r1    median 2872.5  min 2868.6  max 2888.2  spread 0.68 %  vs base +8.68 %
