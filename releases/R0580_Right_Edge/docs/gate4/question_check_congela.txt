@@ -1,0 +1,109 @@
+R0580 - Gate 5: independent check of docs/gate4/domanda_congela.txt (the freeze question), 2026-12-05
+===================================================================================================
+Checker: fresh agent, read only. Sources read: specs/right_edge.txt (RE-12.5, RE-L.3, RE-L.3b, RE-ID.1-5, sections 9, 11, 12), docs/gate1/sitting_plan.txt (rows 3, RIENTRO),
+docs/gate3/gate3_round2_record.txt (sections 5, 8), runs/r2_cck_explanation.txt, docs/gate4/reading_s2.txt, docs/gate3/run_sheet.txt, risposte_costo.md, risposte_p.md;
+on main: SIMD_PATHS_MILESTONE_STATE.md (lines 12-15, 75, 257, 275, 336), CLAUDE.md item 1, docs/adr/0023-interrupt-backbone.md (D-A3.8 item 4 (g), line 1403),
+check_cck_structure.sh (header, BASE_*), releases/R0579_Visible_Area/docs/gate5_freeze.txt and docs/gate4/question_check_congela.txt, R0572 and R0577 gate5_freeze.txt.
+Readers run (python3 -I -B), both read_s1_r0580.py and read_s1b_r0580.py agree:
+  --kind h  : VERDICT PASS (H), fields=12800 (H_NEED 7587)
+  --kind f ... --s2 --cck DIFFERS --tf 175 : PASS, 78 windows to t=390, none violated, width 784, row 3 listed t=400 ratio=87
+  --kind p ... --s2 --cck DIFFERS --cck-r0579 DIFFERS : PASS (P), 99 windows to t=495, none violated, width 784
+  diag_spooky_r0580.py: F HOLDS worst -2507 us at t=350; P HOLDS worst -2172 us at t=325.
+
+NUMBERED CLAIMS
+ 1. Context l.6: H hashes equal in all 12,800 fields of State of the Art. TRUE (reader: PASS (H) fields=12800; reading_s2.txt:5). Slightly loose in wording: 12,800 is the
+    reader's DIGITS count (the golden is compared through H_NEED 7,587 fields of the capture), not stated as "campi di State of the Art" in the reader; not decision-relevant.
+ 2. l.7: F: Spooky Town ratio 100 to t=390. TRUE (reader). Worst lag -2.5 ms at t=350. TRUE (-2507 us). "a S1 nello stesso tratto -0,40 s": TRUE (-401,574 us, reading_s2.txt:8;
+    S1 was the first-round image, ratio 99).
+ 3. l.8: width 784; his six answers as expected; nothing wrong on the right; no tearing, no stutter; photos skipped by his choice. TRUE (reading_s2.txt:19-23: sota si,
+    right_strip_wrong no, tearing no, usual si, stutter no, firmware si). "niente strappi, scatti o lampeggi": "lampeggi" (flicker) is not one of the six keys; the keys are
+    tearing, stutter, usual. LOOSE (minor: no key says "lampeggi").
+ 4. l.9: P: ratio 100 to t=495, worst -2.2 ms at t=325, S1 STOP at t=305. TRUE (reader; diag; reading_s2.txt:10).
+ 5. l.10: "nove note ... F-R2-1..9, gate3_round2_record.txt sezione 8". TRUE (lines 157-172).
+ 6. l.10-11: "Due erano rischi per la seduta e la seduta li ha chiusi: F-R2-7 e F-R2-8". NOT FAIR. F-R2-7 (record:168) is not a risk: it is the choice of row 6S's edges
+    "from the brief" (hard from t=35, ratio 101 fails, P to t=485); the sitting applied it, it did not close a risk. F-R2-8 is a risk, and row 6S passing on F and P closes it
+    only as "costs nothing the sitting can see" (reading_s2.txt:14); the host cannot measure it (record:169; r2_cck_explanation.txt) and the options listed under F-R2-8 (K-style
+    image, pinning LTO partitioning) were left unexercised, not refuted. Verdict: LOOSE bordering FALSE for F-R2-7; LOOSE for F-R2-8 (draft drops "the sitting can see").
+ 7. l.12: F-R2-1 (the check "the two texts are one" now holds for step 4's instructions, not the surrounding code). TRUE (record:159-160).
+ 8. l.12-13: F-R2-2 (functions outside the zones declared at 5.1, declared at 5.3 before the T-ID run). TRUE (record:161-162; RE-ID.2).
+ 9. l.13: F-R2-3 (R0580 changed check_denise_process_structure.sh (3) by name). TRUE (record:163). Note it touches an earlier release's check; the draft says so.
+10. l.13-14: F-R2-4 "il -1,7 % del PC e' piccolo rispetto alla dispersione (2,3 %) - la scheda lo ha confermato". The figures are TRUE (record:164). "la scheda lo ha
+    confermato" is UNSUPPORTED/LOOSE: the board cannot confirm a host instruction-count figure; what the board showed is that ratio 100 holds through t=365..390/495 with
+    worst -2.5/-2.2 ms. Rephrase: "la scheda non ha visto nessun costo".
+11. l.14: F-R2-5 (future rule: any rule adding an event to the window must add it to the span's bound). TRUE (record:165).
+12. l.15: F-R2-6 (T-GOLD cannot be redone from disk; round 1 stands; round 2 touches neither Reference nor golden). TRUE (record:166-167).
+13. l.15-16: F-R2-9 "il cambio di forma chiesto dal controllo di R0524 (la regola ratificata non cambiata)". TRUE but incomplete: record:171-172 says the check was NOT amended,
+    the receiver list is R0524's approved text, and "whether a by-value span struct should be admitted to row (7) is R0524's list to change" - an open item left for him,
+    which the draft's phrase hides. LOOSE.
+14. l.18-20 (what the freeze does: merge main into the branch, full verify on a clean clone, rebuild the F image from the merged commit, byte-identical to kernel8-r0580-f2,
+    shipped name kernel8-r0580-shipped, merge into main, tag). Matches R0579's precedent (gate5_freeze.txt 4, 5, 7). TRUE. Two details: (a) RE-ID.5 names a script
+    tests/target/build_shipped_r0580.sh that does not exist in the worktree (the images are built by build_r0580_images.sh): the freeze must use the latter or add the former;
+    (b) the byte-identity to f2 holds only if the F recipe is the f2 recipe (disk name Wb13_1.adf, build_r0580_images.sh:73); RE-ID.5 says "with the card's names", consistent.
+15. l.20: tag frozen-reference-r0580, "nona correzione del Frozen Reference". TRUE: RE-12.5 (right_edge.txt:491-493): tag frozen-reference-r0580 placed at Gate 5 on the commit that lands
+    on main (the merge commit; the draft's order "unisco in main; metto l'etichetta" is right); "corrected nine times" recorded in CLAUDE.md item 1, the state file and the
+    Reference's residual register. Existing tags: ...-r0563, -r0565 (the eighth); so the ninth is r0580. The draft omits that the freeze also updates CLAUDE.md item 1 and the
+    state file and the Reference's README correction table (RE-12.2 (6)), which is routine.
+16. l.20: "Il rientro diventa kernel8-r0579-shipped." TRUE as the FIRST rollback step (RE-ID.5: "or whichever the state file names"; sitting_plan.txt:143; run_sheet.txt:123 lists
+    r0578, r0577, r0575, r0572 after r0579 shipped). The full order after the freeze is r0579, r0578, r0577, r0575, r0572 (r0575 and r0572 need the Pico connected, run_sheet.txt:123-124).
+    The draft gives only the first step: LOOSE (omission, see O3).
+17. l.20: "Chiudo R-PA-PICO-LAG (la condizione della specifica: il P passa alla seduta)". TRUE: spec section 11 item 14 and section 12 "closes it when I-P-GOOD's reading holds on the
+    board"; sitting_plan row 3 "Un PASSA (P) chiude R-PA-PICO-LAG"; state file l.257 adds "and runs check_cck_structure.sh on it" - done in Gate 3 (DIFFERS, record section 5). reading_s2.txt:25 agrees.
+18. Q1 text: "Spooky fino a t=365 su F e P a ratio 100". TRUE (row 6S hard to 365; actual to 390/495).
+19. Q2: "Oggi l'immagine del Pico di serie e' kernel8-r0575-shipped, con il quadro di prima (R-PA-PICO-LAG)". TRUE (CLAUDE.md item 1; R0579 freeze 5, 7, 9; state file l.257).
+20. Q2: "L'immagine P di R0580 ha appena passato Spooky Town." TRUE, but this is the ONLY thing the P image was read for: sitting_plan.txt row 3 and run_sheet "ne' il Pico ne' la tastiera"
+    (nothing touched; rule L only). The Pico input path, the menu and the picture were not read on P at R0580 (S2's right-edge answers are F's). LOOSE by omission (O2).
+21. Q2 a: "ricostruita dal commit unito, identica a kernel8-r0580-p2; diventa l'immagine del Pico; kernel8-r0575-shipped resta il suo rientro". Mechanically sound (as F), and
+    r0575 stays in the rollback order. UNSUPPORTED detail: the name "kernel8-r0580-p-shipped" is the drafter's invention. R-RP-IMAGE (state file l.336) says only "a NEW RP2040 image under its
+    own name"; no convention exists. Acceptable if flagged as proposed. Also: the draft presents the choice b as "resta r0575", which is exactly the state R0579 left (P "a: non adesso").
+22. Q3: "Il controllo ... confronta ogni immagine nuova con l'immagine F di R0577." TRUE for --verify (BASE_NAME r0577-f, BASE_IMG 48235182...). The script pins ONE base, an F image;
+    it takes the P comparison base as an argument. LOOSE.
+23. Q3: "Dopo R0580 dira' DIVERSO per ogni release". Plausible but LOOSE: true for any release that links the machine with R0580's sizes against the R0577 base while R0580's LTO shape persists
+    (F: SC1 3,128 -> 3,156 against base-f = R0579 shipped = R0577-structure). A later release can re-roll LTO again and come back to SAME or another DIFFERS. "Per ogni release" is a forecast.
+24. Q3: "solo per il rimpaginamento del compilatore (F-R2-8)". LOOSE: r2_cck_explanation.txt lists three causes: (1) bus_den_hand_over differs by round 1's REAL source change (the four-byte
+    reset store, C-DN15, a ratified R0580 store) plus a register pair; (2) am_memory_read16 padding/symbol placement; (3) enter_one_cck.part.0 reshaped by the LTO link. Only (2) and (3)
+    are "compiler only". The explanation itself says "a compiler matter ... not a change of core 0's source" for the SC1 part; but (1) includes an intended store.
+25. Q3: "che la scheda ha appena letto senza costo". LOOSE: check_cck_structure.sh is a PC comparison of ELFs; the readers take --cck DIFFERS as a flag typed from the run sheet
+    (not read from the board). What the board read is rule L on Spooky Town, held; "senza costo visibile" (see claim 6).
+26. Q3 a: "F su kernel8-r0580-shipped, P sull'immagine P di R0580". F: LOOSE. ADR-0023 D-A3.8 item 4 (g) (adr:1403-1409) moves the base to "that release's own F Spooky Town image built by its F recipe
+    from the freeze commit" (the sha256 of its kernel8.img and ELF as built); R0572 and R0577 used disk spooky_town_fixed.adf, differing from the shipped image only in the disk-name string
+    (check_cck header l.77-86). P: UNSUPPORTED: (g) names no P base and the script has no P pin; the P comparison is run against whatever the sitting plan names (RE-L.3b (2): r0575-shipped).
+    Moving "the P base" would be a new rule, not an application of (g), and depends on Q2 (if Q2 is b there is no R0580 P image to be a base).
+27. Q3 b: "la base resta R0577: ogni release dopo leggera' DIVERSO e lo spieghera'". TRUE in effect; ADR item 4 (f)/(j) gives each DIFFERS a Spooky rule-L row obligation (adr:1417-1420),
+    which the draft does not mention (it is the real cost of option b).
+28. Q4: nine notes "le accetti?". The notes are, by the record, "His visibility only; none decided here" (record:section 8 header; F-R2-9 text). Description faithful except claims 6, 10, 13.
+29. "Note per il controllo" items: spec RE-L.3 says "base: R0577's F Spooky image since R0577's freeze; moved by whichever later freeze moves it; Gate 3 reads the base in force" - TRUE (right_edge.txt:583).
+    R0579's freeze: base not moved (gate5_freeze.txt 6), P image built and KEPT, not delivered (5): TRUE. State file l.12-13 agrees. The draft asks "(R0579 P 'a: non adesso')": TRUE, his P answer.
+
+WHAT THE SPEC ALREADY SAYS (the points asked)
+ - P image at the freeze: sitting_plan.txt:88 "(non decide se il Pico abbia un'immagine di serie nuova: non lo decide questa seduta)"; spec 9.1 row 6P "A P pass is the closing of R-PA-PICO-LAG,
+   reported, never part of the F verdict"; R-RP-IMAGE (state l.336): the release that delivers a new RP2040 image "puts D2 a's boot question to him with the numbers" and "reads its structure strict
+   against r0575-shipped's ELF". So Q2 is NOT settled: it is exactly his question to decide. It does not fall. (R0577 precedent, "D2 a: uso quella, senza avviarla", is about the old image.)
+ - check_cck_structure.sh's base at the freeze: spec RE-L.3 only says it is "moved by whichever later freeze moves it"; ADR-0023 item 4 (g) allows it to move "(ii) when the check read DIFFERS and that
+   release's sitting carried the Spooky rule-L row on that code and rule L held" ("Moving is not required"). Conditions (ii) are met on F. R0572 and R0577 froze and moved the base on the session's own reading,
+   without asking him (R0572 gate5_freeze.txt:48-62: "This reading is the session's"; R0577 gate5_freeze.txt:58-69). R0579 and R0578 did not move it (nothing required it). The spec is silent on R0580's own choice.
+ - Rollback order (sitting_plan.txt:143-144, run_sheet.txt:123): r0577 was the plan's first step only "or whichever the state file names"; at the freeze: r0579, r0578, r0577, r0575, r0572. The draft's single step is right but partial.
+ - "Two of the notes were risks the sitting closed": only F-R2-8 qualifies, and partly (claim 6).
+
+OMISSIONS (what he would need)
+ O1. Q2 omits that R-RP-IMAGE says to read the P image's structure strict against r0575-shipped's ELF and put the numbers: the numbers exist and are DIFFERS (SC1 enter_one_cck.part.0 3,128 -> 3,120;
+     bus_den_hand_over 3 changed; am_memory_read16 1 changed; same against R0579's kept P build, runs/r2_cck_p_vs_base-p.txt, r2_cck_p_vs_arm-79.txt). The question should print them.
+ O2. Q2 omits that the P image was booted only for rule L on Spooky Town, hands off (run_sheet; sitting_plan row 3): no Pico keyboard or mouse input, no F12 menu, no photos on P at R0580;
+     its last full boot is R0575's (PASS on both boots, 2026-11-30; R0577 freeze 39). Same R0577 pattern (shipped unbooted: byte-identity as proof) applies, but he should be told.
+ O3. Q2 omits that making P shipped changes the Pico's picture to the wide one (784 columns, pitch 3136) and its rollback (r0575) shows the old picture; also the Pico must be connected for r0575 and r0572 (rollback).
+ O4. Q1 omits F-R2-8's unsettled option text and that row 6S's pass on F is the reading the freeze rests on (the P was +0.3 ms better than F at its worst: -2,172 vs -2,507 us at different t); fine to leave out.
+ O5. Q3 omits that the real cost of "b" is a mandatory Spooky rule-L row at every later sitting that reads DIFFERS (ADR-0023 item 4 (f), (j)), and that (g) lets the session decide the move (R0572, R0577).
+ O6. Q4 omits that F-R2-9 leaves an open item (R0524's receiver list) that is his to change or not.
+ O7. Q1/the context omit that R-PA-PICO-LAG's owner row also asks that check_cck be run on the P image (done: DIFFERS) - fine, but the register wording "chiusa" should say so.
+ O8. Not mentioned: the freeze also writes the Reference's ninth correction (README table, residual register, "corrected nine times") and the state file; R0561 stays held (its rebase will also have to read the moved base).
+
+DOES EACH RECOMMENDATION STAND?
+ Q1 "a: congela e unisci": STANDS. All sitting claims are TRUE; the readers PASS on all three boots; the process matches R0579's freeze. Fix claim 6 and claim 10 wording.
+ Q2 "a: si', kernel8-r0580-p-shipped": STANDS as a question (the spec leaves it to him), but the recommendation is a judgement, not a requirement: the P image passed only rule L, it is DIFFERS
+    against r0575 and R0579's P, and it was not booted for input. "Recommended" is defensible (R-PA-PICO-LAG exists to give the Pico the wide picture), but the question must add O1-O3. Rename or flag the name as proposed.
+ Q3 "a: sposto la base": SHOULD FALL as a question to him, or shrink to a note inside Q1. ADR-0023 item 4 (g) already assigns the move to the freeze session when DIFFERS plus a held rule-L row (both true);
+    R0572 and R0577 did it on their own reading and recorded it in the freeze record. The P half of the option has no basis in (g) (the script pins one F base). If he prefers to own it, the question
+    must be reworded: F only, built by the F recipe with spooky_town_fixed.adf from the freeze commit, and state the cost of b (O5). Also correct claims 22-26.
+ Q4 "a: accetto tutte e nove": STANDS, low weight. It is a visibility list, nothing in the spec or his earlier answers settles it (his earlier "nine letter points" at G3 were a different list, risposte_g3.md).
+    May be folded into Q1 as a sentence; if kept, fix claims 6, 10, 13.
+
+SUMMARY COUNTS (29 numbered claims): TRUE 15 (1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 17, 18, 19, 29 and the TRUE parts), FALSE 0 (claim 6 is borderline FALSE for F-R2-7), LOOSE 11 (3, 6, 13, 16, 20, 22, 23, 24, 25, 26 F-part, 28), UNSUPPORTED 3 (10, 21's name, 26's P part).
