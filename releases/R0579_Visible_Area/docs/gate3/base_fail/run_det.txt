@@ -1,0 +1,14 @@
+[FAIL] build std
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_det.c: In function ‘run’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_det.c:92:48: error: implicit declaration of function ‘am_fb_rpi4_copy_lines’; did you mean ‘am_fb_rpi4_copy_first’? [-Wimplicit-function-declaration]
+   92 |         if (am_machine_present_window(&M, 44u, am_fb_rpi4_copy_lines(&FB), am_fb_rpi4_copy_first(&FB), am_fb_rpi4_copy_periods(&FB)) != AM_OK) return 0;
+      |                                                ^~~~~~~~~~~~~~~~~~~~~
+      |                                                am_fb_rpi4_copy_first
+[FAIL] build flip
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_det.c: In function ‘run’:
+/home/francesco/aminds-build/r0579-gate0-wt/releases/R0579_Visible_Area/tests/host/test_det.c:92:48: error: implicit declaration of function ‘am_fb_rpi4_copy_lines’; did you mean ‘am_fb_rpi4_copy_first’? [-Wimplicit-function-declaration]
+   92 |         if (am_machine_present_window(&M, 44u, am_fb_rpi4_copy_lines(&FB), am_fb_rpi4_copy_first(&FB), am_fb_rpi4_copy_periods(&FB)) != AM_OK) return 0;
+      |                                                ^~~~~~~~~~~~~~~~~~~~~
+      |                                                am_fb_rpi4_copy_first
+run_det: FAIL
+run_det rc=1

@@ -1,0 +1,15 @@
+R0579 Gate 3 - VA-10.1: the 3,200-field exports of the three titles, refexport built from d8301e3e (a clean clone, build of target refexport) and from 81618997
+(the host build r0579-host), cmp of the two manifests. Opus 5.5, 2026-12-04.
+capricorn_one base rc=0
+capricorn_one commit rc=0
+capricorn_one CMP-EQUAL 336403c41dffcbcd
+state_of_the_art base rc=0
+state_of_the_art commit rc=0
+state_of_the_art CMP-EQUAL 886ec47f9f11963a
+workbench_13 base rc=0
+workbench_13 commit rc=0
+workbench_13 CMP-EQUAL df6555656744ff58
+EXPDONE
+capricorn_one_commit.txt: END fields 3200 total 01623a39731990f5
+state_of_the_art_commit.txt: END fields 3200 total f3b43a5a2fe059bf
+workbench_13_commit.txt: END fields 3200 total 019eda21831427f0

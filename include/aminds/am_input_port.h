@@ -101,6 +101,16 @@ typedef struct {
 
 #define AM_INPUT_PORT_CAP 4096u
 
+#ifdef AM_CORES_USB_PAD2
+#include "aminds/am_packet.h"
+/* R0578 (ADR-0068 A3.1, ADR-0086 A7.1; specs/usb_two_players.txt TP-6.2, TP-6.5): THE CLASS of a DEV_STATUS arg, the one definition the port's recovery and
+ * the F12 menu's filter share: 0 pointing (bit 1 clear; bit 3 then ignored), 1 player 1's switch (bit 1 set, bit 3 clear), 2 player 2's (bits 1 and 3 set). */
+static inline uint8_t am_input_dev_class(uint8_t arg)
+{
+    return (uint8_t)(((arg & AM_PKT_DEV_SWITCH) == 0u) ? 0u : (((arg & AM_PKT_DEV_P2) != 0u) ? 2u : 1u));
+}
+#endif
+
 typedef struct am_input_port {
     am_kbd_model_t      *kbd;                /* [machine] the keyboard model (set at wiring) */
     am_pointing_model_t *ptr;                /* [machine] the pointing model (set at wiring) */
@@ -111,7 +121,11 @@ typedef struct am_input_port {
     uint8_t              down[16];           /* [host] raw codes whose MAKE was accepted, BREAK not */
     uint8_t              refused_make[16];   /* [host] raw codes whose MAKE was refused */
     uint8_t              reset_pending;      /* [host] a RESET was refused */
+#ifdef AM_CORES_USB_PAD2
+    uint8_t              dev_pending[3];     /* [host] R0578 (ADR-0068 A3.1): refused DEV_STATUS per CLASS (am_input_dev_class: 0 pointing, 1 player 1's switch, 2 player 2's): 0 none, else arg + 1 */
+#else
     uint8_t              dev_pending[2];     /* [host] refused DEV_STATUS per device (arg bit 1): 0 none, else arg + 1 */
+#endif
     void (*observer)(void *ctx, am_kbd_event_t ev);   void *observer_ctx;   /* [machine] */
     void (*on_machine_reset)(void *ctx);               void *reset_ctx;      /* [machine] */
     void (*record)(void *ctx, const am_input_record_t *r); void *record_ctx;   /* [machine] R0522 (ADR-0070 D3) */

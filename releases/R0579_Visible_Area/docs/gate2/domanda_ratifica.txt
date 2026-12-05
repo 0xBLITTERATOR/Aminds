@@ -1,0 +1,58 @@
+R0579 (l'area visibile) - la domanda di ratifica, REVISIONE 4 della specifica (2026-12-04)
+==========================================================================================
+
+BOZZA. Non ancora posta a Francesco: va ricontrollata da un agente nuovo (la sua regola del 2026-11-25, cifre e premesse comprese) prima di arrivargli. Ogni cifra e' seguita dal file e dalla riga da cui
+viene, per chi controlla (tutti i file sono sotto releases/R0579_Visible_Area/; le righe sono quelle della revisione 4).
+
+DOVE SIAMO, IN BREVE
+La specifica e' stata letta da un revisore nuovo due volte (docs/gate2/round1_review.txt: bocciata; docs/gate2/round2_review.txt: promossa con correzioni, nessun blocco, un difetto grave e otto piccoli).
+Il difetto grave era questo: se la regola L fallisce a 120 secondi, da una cattura sola non si capisce se la colpa e' di questa release o di un limite che c'era gia'. Ora il testo lo dice e prevede UNA lettura
+dell'immagine di base prima di qualsiasi rimedio. Le tue risposte (D1' a, P a, e quelle del Gate 0: D2 a, D3 a) sono rispettate; il Gate 2 non le ha cambiate.
+
+COSA RATIFICHI
+1. La specifica specs/visible_area.txt, revisione 4.
+2. L'emendamento A5 alla decisione ADR-0058 (il testo e' docs/gate1/adr_0058_a5.txt, revisione 4; entra nei documenti del progetto solo al Gate 3, dopo la tua ratifica).
+3. Le otto scelte, in una riga ciascuna, con quello che significano per te (docs/gate1/open_questions.txt, punti 1-8):
+   1. Il quadro da 392 punti: dal punto 93 al 485, 784 colonne, centrato sullo schermo normale; i 16 punti a destra del 469 sono neri, perche' li' il manuale dice che il segnale e' spento.
+      Per te: Capricorn One e la cornice di State of the Art si vedono interi a sinistra; il Workbench ha 36 punti di blu a sinistra e 20 a destra; sul televisore 1.654 pixel su 1.920 (oggi 1.418).
+      Corregge anche il numero di prima (il bordo sinistro "108" era letto male: e' il 93).
+      [spec 0.2: specs/visible_area.txt:44; 1.654 e 1.418: specs/visible_area.txt:237; 36 e 20: docs/gate1/adr_0058_a5.txt:115]
+   2. Le colonne in fondo alla riga: le ultime 30 colonne di ogni riga sono i primi istanti della riga dopo, come fa il fascio sull'Amiga vero; piu' in la (32 colonne) e' nero, dove il manuale spegne il segnale.
+      Per te: se il Copper cambia il colore dello sfondo proprio all'inizio di una riga, il cambio si vede in fondo alla riga PRECEDENTE (una riga fuori passo); se ti sembra rotto, lo dici tu.
+      [spec tabella 0.2: specs/visible_area.txt:44; l'effetto: specs/visible_area.txt:483-484 (7.4 b)]
+   3. Il ripiego all'immagine di oggi: se la scheda non concede il quadro largo, il programma prova da solo 672 colonne (il quadro di oggi), poi 640 (lo schermo normale), poi 640 x 1.024 righe; al massimo quattro
+      richieste, e la riga di avvio dice sempre larghezza e passo concessi.
+      Per te: nessun intervento; leggi la riga di avvio.
+      [spec 1.5: specs/visible_area.txt:160-209 (sezione 1.5 e 1.6: VA-5.1, VA-6.2)]
+   4. Il registro dei rischi: R-PA-VERT (le righe in altezza) resta APERTO con un nuovo motivo di riapertura (lo raccomando; puoi chiuderlo); R-PA-TUBE (non sappiamo cosa mostrava il tubo di un A500 vero) ripetuto;
+      C-PA2 e R-PA-ROW-ORIGIN nuovi; R-PA-PICO-LAG nuovo (la tua P a).
+      Per te: nessuna azione; sono promemoria scritti perche' non si perdano.
+      [docs/gate1/adr_0058_a5.txt:235-256 (A5.6)]
+   5. La correzione del testo del 2 novembre sul punto in cui il manuale spegne il segnale (D6.5 / A3.D7): la posizione e' nel manuale (node004C), letto nel suo sistema di riferimento; prima c'era scritto "non e' nel manuale".
+      *(2026-12-04, Gate 3: "il testo del 2 novembre" e' impreciso: la frase "in no primary source" e' di D6.5, ratificato il 2026-09-12; A3.D7 (2026-11-02) la ripeteva; la forma posta, domanda_ratifica.md punto 5, dice gia' "a settembre e il 2 novembre" (question_check_ratifica.txt C21). Fixed, not worked around.)*
+      Per te: nessuna; e' un errore di documentazione che si corregge.
+      [docs/gate1/adr_0058_a5.txt:154-161 (A5.D7)]
+   6. La seduta: UN solo avvio dell'immagine di serie USB (circa quindici minuti), nessun avvio del Pico. Solo se la regola L fallisce a 120 secondi si propone UN secondo avvio (l'immagine di oggi, per la lettura di base),
+      e lo decidi tu.
+      [docs/gate1/sitting_plan.txt:22 (durata); il secondo avvio: specs/visible_area.txt:241-243 (VA-9.4)]
+   7. Il costo e il rischio vero della regola L: il quadro largo fa lavorare di piu' il processore del 0,82-0,93% di un campo (165-187 us). Se il punto a 120 secondi su Spooky Town e' come le misure di novembre
+      (da -1,6 a -2,9 ms), la regola L FALLISCE: il costo nuovo lo puo' spostare di 4,2-4,8 ms contro il limite di 5 ms. Non lo sappiamo finche' non lo misuri tu alla seduta: quel punto, a menu chiuso,
+      sull'immagine di oggi non e' mai stato letto. Se fallisce, non correggo niente da solo: torna a te con il numero, dopo la lettura di base, e con i rimedi e quanto recuperano:
+      672 colonne con la coda (e' la tua opzione d: cambia la tua D1') 157-166 us, ne restano 8-21; 724 colonne 71-74 us; una seconda copia 5-14 us; 752 colonne 21 us.
+      [0,82-0,93% e 165-187 us: specs/visible_area.txt:272-273; 4,2-4,8 ms: specs/visible_area.txt:288; limite 5 ms: specs/visible_area.txt:463; misure di novembre -1.585 e -2.860 us: specs/visible_area.txt:284;
+       "mai letto a menu chiuso": specs/visible_area.txt:281; i rimedi: specs/visible_area.txt:244-247; la memoria 8.028.160 byte, 8,0 MB: specs/visible_area.txt:143]
+   8. L'immagine per il Pico, la tua P a: costruita e provata sul PC ma NON consegnata ne' avviata in R0579; resta kernel8-r0575-shipped. La si rifa' e si prova con la regola L alla seduta di R0580;
+      se R0580 e' ferma, la chiude la prossima release che consegna immagini. Nel frattempo il Pico mostra il quadro di prima e l'immagine USB quello nuovo.
+      [specs/visible_area.txt:417-423 (VA-10.5); docs/gate2/handoff_to_r0580.txt]
+
+COSA SUCCEDE DOPO LA RATIFICA
+- Gate 3 (Opus): prima le prove, poi il codice, poi le prove che macchina e Oracolo non sono cambiati, poi la verifica completa; nessun file di src/ e' stato toccato fin qui.
+- Poi la seduta (tua, un avvio, circa quindici minuti: docs/gate1/sitting_plan.txt). Il Gate 3 scrive il foglio con i nomi e le cose che devi vedere prima che tu guardi.
+- Poi il congelamento; kernel8-r0577-shipped.img resta il ritorno indietro.
+
+DOMANDA (come va posta)
+"R0579: ratifichi la specifica (revisione 4) e l'emendamento ADR-0058 A5 con le otto scelte: il quadro largo da 392 punti, le colonne in fondo alla riga prese dalla riga dopo, il ripiego all'immagine di oggi, il registro,
+la correzione del manuale, un solo avvio, il costo con il rischio vero della regola L (se a 120 secondi e' come a novembre, fallisce, e allora si legge prima l'immagine di base), e l'immagine del Pico rimandata a R0580? Il testo completo e' in docs/gate2/domanda_ratifica.txt."
+- "a: ratifico (Recommended)": "Poi scrivo le prove e il codice; la seduta e' un solo avvio; se la regola L fallisce a 120 secondi la release torna a te con il numero e i rimedi, dopo la lettura di base."
+- "b: ratifico, ma cambia qualcosa": "Dimmi cosa (una delle otto scelte, o una conseguenza); la specifica torna a una revisione e a una rilettura prima del codice."
+- "c: non ora": "Niente prove e niente codice; la release resta ferma al Gate 2 con la specifica alla revisione 4."

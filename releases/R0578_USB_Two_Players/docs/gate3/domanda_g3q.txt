@@ -1,0 +1,27 @@
+R0578 - Gate 3: la domanda G3-Q per Francesco (BOZZA, prima del controllo indipendente)
+=====================================================================================
+
+Contesto. Il PC ha finito il Gate 3: la verifica completa e' passata (36.294 PASS, 0 FAIL), l'immagine con l'opzione dei
+due giocatori spenta e' identica byte per byte a kernel8-r0577-shipped, e l'immagine della seduta kernel8-r0578-f e' pronta.
+Prima della seduta c'e' un errore nel piano che hai ratificato, e l'errore e' mio.
+
+Il passo d stacca il mouse DURANTE IL GIOCO (dopo il passo c, XENON.ADF), e le domande q7 e q8 chiedono:
+  q7 "senza mouse il joystick funziona ancora e il puntatore e' sparito"
+  q8 "ricollegando il mouse il puntatore torna"
+Nel gioco il puntatore del Workbench non c'e': il gioco disegna il suo schermo. E anche nel Workbench un mouse staccato
+non fa sparire il puntatore: Aminds smette solo di muovere i contatori del mouse, e il puntatore resta fermo dov'era.
+Quindi a q7 e q8 risponderesti "no" anche con il codice giusto, e il lettore lo conterebbe come FAIL.
+
+Domanda G3-Q. Come correggo il passo d?
+- a: resta nel gioco, cambio le parole (Recommended).
+     q7 diventa "senza mouse il Competition Pro muove e spara ancora".
+     q8 diventa "ricollegato il mouse, il Competition Pro muove e spara ancora".
+     Che il mouse sia tornato lo decide il log: il mouse riconosciuto di nuovo e il record che lo segna presente.
+     Costo: il puntatore dopo il ricollegamento non lo guardi a occhio.
+- b: il passo d va nel Workbench, tra b e c.
+     q7 diventa "senza mouse il puntatore resta fermo".
+     q8 diventa "ricollegato il mouse, il puntatore segue di nuovo la mano".
+     Costo: sulla scheda non vedi il joystick senza mouse (lo prova solo il PC); e il lettore deve dimostrare con una
+     prova nuova sul PC che accetta il nuovo ordine dei passi.
+
+In tutti e due i casi cambia solo il foglio della seduta e il lettore; il codice e l'immagine restano quelli.

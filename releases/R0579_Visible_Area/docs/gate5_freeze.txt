@@ -1,0 +1,58 @@
+R0579, Gate 5: the freeze record (the visible area, ADR-0058 A5; the shipped image becomes kernel8-r0579-shipped), 2026-12-04
+=========================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session, as the Gate Model Policy requires (Gate 3 ran on Opus 5.5). Written as .txt (the session writes no .md).
+Paths are relative to releases/R0579_Visible_Area/ unless they start with src/, tests/, tools/, firmware/ or docs/adr/. The calendar date of the freeze is 2026-12-04 (his answer).
+
+1. His words, verbatim
+   - Gate 0 (docs/gate0/risposte.md): D1 a, D2 a, D3 a. Gate 2: D1' "a: zona del manuale, centrata (Recommended)", P "a: non adesso (Recommended)", the ratification "a: ratifico (Recommended)".
+   - Gate 3 (docs/gate3/risposte_g3.md): G3-1 "a: solo la riga del cambio (Recommended)", G3-2 "a: accetto l'aggiunta (Recommended)".
+   - Gate 4 (docs/gate4/risposte_ordine.md): the sitting S1 "tutte si tranne r1;t1;u2"; G4-1 "a: Correggi il lettore (Recommended)".
+   - Gate 5, 2026-12-04 (docs/gate4/risposte_congela.txt; the question as put docs/gate4/domanda_congela.md, checked fresh in docs/gate4/question_check_congela.txt, 20 claims, 0 false, 2 loose, 5 omissions, all applied):
+       "Congela e unisci (Recommended)".
+
+2. WHAT IS FROZEN
+   - specs/visible_area.txt revision 4 (RATIFIED 2026-12-04) and ADR-0058 Amendment A5: the presented area widened (WIDE form, 784 columns, pitch 3136, five buffers) and the columns past the line taken from the next row; the tests in R0579's own tests/; the readers read_s1.py and read_s1b.py as corrected by D-17 (87 -> 99 injected cases, 38 mutants killed).
+   - The image folder kernel8-r0579-f stays on disk as evidence, beside the new kernel8-r0579-shipped.
+
+3. The sitting S1 (his; 2026-12-04), read in docs/gate4/gate4_record.txt and reading_s1_f.txt
+   - Image kernel8-r0579-f, sha256 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1 (= the shipped bytes); capture r0579_s1_f.log sha256 43c066288af27105eb5dc98bd82ef19af13ae9761432edbab252262f597a631e.
+   - Readers: VERDICT PASS (read_s1.py and read_s1b.py), leg_last=175, pitch=3136, width=784; the firmware granted 784 columns with five buffers; rule L held in 35 of 35 windows to t=175 (worst -3.2 ms at t=10, limit -5 ms); no fault.
+   - Accepted by him before the freeze: D-16 (the ratio below 100 on the three disk-change rows, 87, 84, 86; G3-1 a), G3-2 a (am_fb_rpi4_panel_attach added to the function list), D-17 (the readers corrected after the capture; a reset inside the 100 empty fields before "inserted" reads PASS, a reset only before the load stays INVALID). One new case, told to him: Capricorn One stopped the machine 0.95 s, above ADR-0086's 0.71-0.82 s (the ratio 84 explains it).
+
+4. The verify, on a clean clone of the merged head
+   - Merged head 315011255b481e949285751c9d267e48fd4aaa61 (main f0facd02 merged into r0579-gate0 with a merge commit; only CLAUDE.md and SIMD_PATHS_MILESTONE_STATE.md came in). Clone /home/francesco/aminds-build/r0579-g5-verify (clean: the only change after the run was a __pycache__ file of R0574's tests), `cmake -B build-verify`, then `flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify`.
+   - RUN 1 (log r0579-g5-verify-run1.log, exit 2): the chain stopped at r0542_bf_e2e (test_bf_e2e: 14 checks, 3 failures; the 3 [FAIL] lines are board_compare's "BF: N lines equal, 1 not compared" under the cores schedule, a known load flake: another job held the machine at load 5). Rerun ALONE under the lock, twice: Passed (535 s and 491 s). A flake, not a same-cause repeat.
+   - RUN 2 (the whole verify again, because the verify chain stops at its first failure and what follows r0542_bf_e2e had not run): RESULT VERIFY_EXIT=0; 53,017 log lines; 36,739 lines containing [PASS]; 0 lines starting with [FAIL]; 4 lines with [SKIP] by design; check_cck_structure: PASS (and its selftest). Log /home/francesco/aminds-build/r0579-g5-verify.log sha256 f9b05cafba2fc3bb00ddc9d9ee7b96dfcfdccf59e46e6a1d2e9af93b9b34b4a0.
+   - The clone was deleted by its literal path after the logs were recorded.
+
+5. Identity: the delivered bytes are the tested bytes
+   - The F image was REBUILT from the merged head with tests/target/build_r0579_images.sh 315011255b48 f0facd023edd (log /home/francesco/aminds-build/r0579-g5-images.log; SOURCE_DATE_EPOCH=1795003200; Arm GNU Toolchain 15.2.Rel1 15.2.1 20251203): r0579-f built twice cmp-identical, kernel8.img sha256 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1 (1,155,132 bytes), ELF 6f5dab96...; `cmp` against /home/francesco/aminds-target-images/kernel8-r0579-f/kernel8-r0579-f.img: IDENTICAL. check_rpi4_boot_image.sh 43 PASS on each image. base-f = kernel8-r0578-shipped.img (3c5fccc2...), base-p = kernel8-r0575-shipped.img (854bb47b...), both identical to the delivered files.
+   - The P image (RP2040), built and kept, not delivered, not booted: kernel8.img 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547 (995,596 bytes), kept at /home/francesco/aminds-build/r0579-g5-images/build/p-1 for R0580.
+   - r0579-h (identity row only, never delivered) built at this head reads fbe74c0d... (1,141,256 bytes), where the Gate 3 table recorded 1150b05c...: it is built from a different commit and only the identity row uses it; it is not a delivered image and nothing is decided on it.
+
+6. check_cck_structure.sh and its base: NOT MOVED
+   - Spec VA-10.3 has no clause that moves the base. The strict check read PASS (SC1, SC2 SAME STRUCTURE) for r0579-f against base-f and r0579-p against base-p. The base stays R0577's F Spooky image.
+
+7. THE DELIVERY (made by this Gate 5 into /home/francesco/aminds-target-images/)
+   - NEW folder kernel8-r0579-shipped/: kernel8-r0579-shipped.img (sha256 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1, cmp-identical to kernel8-r0579-f.img; the banner inside reads r0579-f); config.txt (src/hal/rpi4/config.txt with only kernel=kernel8-r0579-shipped.img changed and an Italian first comment line; sha256 674e3391f7f43dda5f403bfc016fab94cfafc7db225f0861a0d055173be4143b); SHA256SUMS (relative names).
+   - The RP2040 image: kernel8-r0575-shipped/, unchanged (854bb47b...), with the picture of before (R0579 changes the USB image only).
+   - THE ROLLBACK ORDER: kernel8-r0578-shipped, then kernel8-r0577-shipped, then kernel8-r0575-shipped (the Pico), then kernel8-r0572-shipped (the Pico). Nothing is removed.
+   - kernel8-r0579-f/ stays as evidence. The top-level SHA256SUMS was regenerated: relative paths, LC_ALL=C sorted, excluding fw-2026-10-06/ and every SHA256SUMS file, produced outside the directory first then copied in; `sha256sum -c` all OK. The card gets the folder's contents; that is his act. No board step was done by this Gate.
+
+8. Register (SIMD_PATHS_MILESTONE_STATE.md; spec 7.1 row 9 and docs/gate4/question_check_congela.txt O2)
+   - ADR-0058 D6.2's HORIZONTAL half CLOSED for windows within the WIDE rectangle (R-PA-VERT's row annotated: its vertical half stays open).
+   - R-PA-FW: READ at 784 (granted 784 columns, pitch 3136, five buffers, S1, 2026-12-04); the 672 reading of R0550 is kept.
+   - R-PA-PICO-LAG (new, open): for one release the Pico image (kernel8-r0575-shipped) presents the earlier rectangle and the USB image the wider one; closes at R0580's sitting, which rebuilds and boots the P image and runs check_cck_structure.sh on it (spec section 6, m-6c).
+   - Not closed here: the right part of State of the Art's letters belongs to R0580.
+
+9. WHAT SHIPS
+   - From 2026-12-04 the shipped image is kernel8-r0579-shipped.img (the wider picture, 784 columns), replacing kernel8-r0578-shipped.img. The Frozen Reference is untouched (eight corrections, tag frozen-reference-r0565); no Manifest change; no tag.
+
+10. Merge and push
+   - The merge into main: --no-ff, citing his words; main and r0579-gate0 pushed. The freeze documents are committed on the branch before the merge.
+
+11. Deviations
+   1. This record and risposte_congela.txt are .txt (the session writes no .md).
+   2. The verify ran twice: run 1 stopped at the known load flake r0542_bf_e2e (alone, twice PASS), run 2 whole, exit 0.
+   3. The verify ran on the merged head 31501125; the freeze documents that follow are documents only, no src, include, tools or firmware byte.
+   4. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed.

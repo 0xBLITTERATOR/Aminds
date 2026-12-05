@@ -1,0 +1,6 @@
+[PASS] the default bridge's gap clear is BTN 0, SW 0 (unchanged), then the frame after the gap (EV00, the DX)
+[FAIL] the TP bridge's gap clear is ['gap: BTN00 SW00 EV00 '], want BTN 0, SW 0, SW 0x40 (TP-6.1)
+[PASS] 1000 streams over the domain: the TP model's hash equals the default model's in every one
+[PASS] the streams exercised 6080 SEQ gaps and 16829 refusals (the places the consumers emit SW 0x40)
+T-HASH (a): FAIL
+rc=1

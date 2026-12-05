@@ -1,0 +1,460 @@
+R0579 "Visible Area" - GATE 2: REVISION 4 RECORD (round 2, PASS WITH CHANGES, applied; every changed passage old -> new, with the finding ID)
+=======================================================================================================================================
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5). Date 2026-12-04. Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch r0579-gate0, head b088b482 (the reviewer's file, committed as delivered)
+at the start. Nothing under /home/francesco/projects/Aminds or another worktree written; no code, no test script, no .py.txt record; include/aminds/am_chipset.h not edited. The full verify was not
+run; the timing lock was not taken. The edits were applied by a script held in the session scratchpad (each old string asserted to occur exactly once); this record is generated from the same list.
+
+Files changed: specs/visible_area.txt (rev 3 -> 4), docs/gate1/adr_0058_a5.txt (rev 3 -> 4), docs/gate1/sitting_plan.txt (rev 3 -> 4), docs/gate1/open_questions.txt, R0579_Visible_Area.md (the Release
+Document, which outranks the spec: Manifest 11.1), this record. NEW: docs/gate2/handoff_to_r0580.txt, docs/gate2/domanda_ratifica.txt (draft, Italian). Not changed: round1_review, round2_review,
+revision2/3 records, research.txt, risposte.md, domanda_d1bis.*, question_check_d1bis.txt.
+
+DISPOSITION BY FINDING
+MA-1   Applied as the coordinator decided. The reader returns "FAIL RULE-L, NOT ATTRIBUTED" for a violated window ending after t = 55 s (the last window the base has been read menu-closed; t = 120 above
+       all); a t = 10 / t = 35 violation stays "FAIL RULE-L" (attributable), as the review's change 1 requires (the review's wording; the coordinator's "when rule L fails" is read as the t > 55 s
+       case, since t = 10 IS attributable from base +528..+584 us). Before any remedy: ONE base reading (the shipped image in force at Gate 3 without R0579's change, Spooky Town >= 150 s, menu closed,
+       the same reader), proposed to him, a second boot only in that failure case (spec VA-9.4, section 2, section 7 intro, 7.1 row 5, 7.5 injected cases I-LEAD-120 (now NOT ATTRIBUTED), I-LEAD-55 /
+       I-LEAD-60 (the boundary), I-LEAD-BOTH, and four reader mutants; A5.D4 and A5.8 point 7; sitting plan item 4, the reader paragraph, GUASTI PREVISTI; open_questions point 7; Release Document
+       V-2 and the Gate 4 row). The cheaper alternative (extending R0578's sitting S5) is NOT taken and the reason is written in VA-9.4 and A5.D4: R0578's plan is ratified and its rule L verdict would
+       block R0578 on a pre-existing condition. Review change 4 (the base is the image shipped when Gate 3 builds, R0578's if it integrates first) is in VA-9.4. Change 5 (the Pico) is in VA-10.5 and the handoff.
+m-1    Applied: remedy (2) 71-74 us, with the arithmetic shown (W-a 247,702-280,309 minus W-c 141,906-169,598 = 105,796-110,711 cycles = 70.5-73.8 us); remedy (3) 5-14 us (80,184 B x 0.10-0.26 =
+       8,018-20,848 cycles = 5.3-13.9 us) in VA-4.2, VA-9.4, A5.D4, open_questions point 7; remedy (1) recovers 235,702-248,809 cycles = 157-166 us and is stated to be his option d of D1'
+       (a change of his D1', as (2) and (4)); (4) 21 us unchanged (30,948 cycles = 20.6 us). The list's phrase "in the order of what they recover" is changed to "each with what it recovers": the four
+       yields (157-166, 71-74, 5-14, 21) are not in decreasing order, which the phrase claimed.
+m-2    Applied to the Release Document: status line (rev 4), Gate table rows 0 and 2, Gate 4 row, declared regions (the panel assert VA-7.3 regardless of D2; the amended frozen tests of spec section 4 as
+       declared rows), register (C-PA2, R-PA-ROW-ORIGIN, R-PA-PICO-LAG), V-5 (30 tail + 32 pad columns), the questions section (D1 superseded by D1', D3 answered), each with a dated "Fixed, not worked
+       around" note where the text had been wrong.
+m-3    Applied: VA-3.2b names am_fb_rpi4_set_field (main.c:1465, LACE and field_parity, before the back_parity toggle at :1478); VA-3.1 says the buffer selection outside the cut mode is
+       chunking-dependent (by reference to VA-3.2b); T-FLIP's not-started case gains the LACE-set / parity-change case. No new mutant (the review asked for the case only).
+m-4    Resolved without editing include/aminds/am_chipset.h: (a) the new literal ban is SCOPED to src/hal/rpi4/*.c and *.h; am_chipset.h:663's 186 (AM_CHIPSET_CUSTOM_CLXDAT) is a register offset outside
+       the scope; (b) the pin asserts of VA-1.2 are exempt by a named marker: each is a _Static_assert whose message string begins "R0579-PIN" (a string survives the check's comment-blind
+       preprocessing; a comment would not); (c) one selftest mutant per exemption (a bare 186 in a sink dies; a pin without the marker dies; the marker on a non-assert line exempts nothing; the scope
+       list is exactly src/hal/rpi4); the old 242|672|913|914|666 scan of src and include is kept for the other directories. Spec VA-1.2, T-SPELL row, section 4 row for the check.
+m-5    Applied: reader row 4d (n != 5, any width) is read BEFORE 4b; 4b requires n = 5; a new injected case I-WIDE-PADDED-N4 (STOP WIDE-BUT-N4); a reader mutant (4b before 4d or without n); the sitting
+       plan's grant paragraph and GUASTI PREVISTI say it.
+m-6    Applied: (a) the P build at R0579's commit is KEPT (bytes; size and sha256 in r0579_images.txt) and check_cck_structure.sh is run on it on the PC and recorded (VA-10.3, VA-10.5, section 6 row P,
+       section 8 item 2, sitting plan); (b) the handoff is a text R0580 reads, docs/gate2/handoff_to_r0580.txt, and at his ratification goes into SIMD_PATHS_MILESTONE_STATE.md and a dated note of R0580's
+       Release Document (A5.7's register row; the coordinator applies it: R0580's worktree is not touched here); (c) R-PA-PICO-LAG's trigger passes to the next release that delivers images if R0580 is
+       held or abandoned (VA-10.5, A5.6); the MA-1 rule applies to the Pico image (kernel8-r0575-shipped's t = 120, menu closed, is unread).
+m-7    Not R0579's text: carried in the handoff (item 5): R0580's stale "R0579 presents periods 0..31" and "362 lores" cites, its V-b boundary $0F placed in the model's counter, the tail 0..29 / pad 30..61
+       black, research.txt 11.2-11.3 as reading items. Also summarised in VA-10.5.
+m-8    Applied: point 7 (open_questions, A5.8 point 7, sitting plan item 4, spec section 2) says plainly that if the 120-second point is like the earlier readings, rule L fails (4.2-4.8 ms against 5 ms),
+       and that such a failure is not attributable without a base reading; the corrected yields of m-1 are in it.
+Notes n-1..n-9: none required. n-3 / n-4 / n-9 left as the review accepts them (n-4: Gate 3 records which helper form it keeps; n-9: Gate 3's run sheet may say what a scaler surprise looks like).
+
+THE QUESTION DRAFT: docs/gate2/domanda_ratifica.txt (Italian; the shape of R0578's docs/gate2/domanda_ratifica.md; each figure with its file:line for the checker). It still needs the fresh check (his rule
+of 2026-11-25) before it reaches him.
+
+======================================================================
+CHANGES, old -> new (file; edits applied top to bottom)
+======================================================================
+--- [rev4] specs/visible_area.txt (edit 1)
+OLD:
+SPECIFICATION, revision 3 (his D1' a and P a substituted): the presented area
+NEW:
+SPECIFICATION, revision 4 (Gate 2 round 2 applied; his D1' a and P a stand): the presented area
+
+--- [rev4] specs/visible_area.txt (edit 2)
+OLD:
+the revision-3 substitution session (revision 2 was Gate 2's, on Opus 5.5; revision 1 Gate 1's, on Sonnet 5.5). Date 2026-12-04.
+NEW:
+the revision-4 session (Gate 2 round 2 applied; revision 3 was the substitution session; revision 2 was Gate 2's, on Opus 5.5; revision 1 Gate 1's, on Sonnet 5.5). Date 2026-12-04.
+
+--- [rev4] specs/visible_area.txt (edit 3)
+OLD:
+Branch r0579-gate0, head ee5597db at the start of this revision.
+NEW:
+Branch r0579-gate0, head b088b482 at the start of revision 4 (ee5597db at revision 3).
+
+--- [rev4] specs/visible_area.txt (edit 4)
+OLD:
+Status: REVISION 3, HIS ANSWERS SUBSTITUTED (D1' a, P a: docs/gate2/risposte.md). For Gate 2 round 2.
+NEW:
+Status: REVISION 4, GATE 2 ROUND 2 APPLIED (PASS WITH CHANGES: MA-1, m-1..m-8; docs/gate2/round2_review.txt, revision4_record.txt). For his ratification.
+
+--- [rev4] specs/visible_area.txt (edit 5)
+OLD:
+docs/gate2/revision3_record.txt. In one line
+NEW:
+docs/gate2/revision3_record.txt; from revision 3 to 4 (Gate 2 round 2): docs/gate2/revision4_record.txt. In one line
+
+--- [MA-1] specs/visible_area.txt (edit 6)
+OLD:
+the PC cannot decide it; the sitting does; a failure returns to him with the remedies of VA-9.4 and their yields.
+NEW:
+the PC cannot decide it; the sitting does; a failure returns to him with the remedies of VA-9.4 and their yields. If the t = 120 point is like the earlier images' readings (-1.6 to -2.9 ms, menu closed), rule L FAILS (this release can move it by 4.2-4.8 ms against the 5 ms limit). A failure at t = 120, beyond the last window the base has ever been read menu-closed (about t = 55 s), CANNOT BE ATTRIBUTED from one capture (the base may already sit near the limit): the reader says FAIL RULE-L, NOT ATTRIBUTED (7.1 row 5) and ONE base reading precedes any remedy (VA-9.4; round 2 MA-1).
+
+--- [MA-1] specs/visible_area.txt (edit 7)
+OLD:
+can be told from the added cost. The remedies, in the order of what they recover (section 2's rates), none pre-approved:
+NEW:
+can be told from the added cost.
+        ONE base reading, BEFORE any remedy is chosen after an unattributed failure (round 2 MA-1): the image WITHOUT R0579's change, in force when Gate 3 builds (kernel8-r0577-shipped, or R0578's shipped image if it integrated first, rule 4; no build is needed), on the same sitting conditions (Spooky Town >= 150 s, menu closed, the same reader's row 5). It is PROPOSED to him with the failure, never pre-approved, and costs ONE second boot, only in this failure case. Base passes at t = 120: the failure is R0579's cost and the remedies apply. Base fails: it is the base's own condition, no width remedy would be a repair, and the finding returns to him as that. NOT TAKEN (the coordinator's decision): extending R0578's sitting S5 to read the base in its Spooky Town leg; R0578's plan is ratified and its rule L verdict would then block R0578 on a pre-existing condition.
+        A failure at t = 10 (or any window ending by t = 55 s) IS attributable (base +528..+584 us, 0 late) and needs no base reading.
+        The remedies, each with what it recovers (section 2's rates), none pre-approved:
+
+--- [MA-1] specs/visible_area.txt (edit 8)
+OLD:
+ONE boot of F (the sitting has no Pico boot, his P a; VA-10.5);
+NEW:
+ONE boot of F (the sitting has no Pico boot, his P a; VA-10.5; a second boot, of the base image, only if rule L fails NOT ATTRIBUTED, MA-1, VA-9.4);
+
+--- [MA-1] specs/visible_area.txt (edit 9)
+OLD:
+a violated window: FAIL RULE-L (returns to him with the window, lead, late, and check_cck_structure.sh's verdict, VA-9.4);
+NEW:
+a violated window ending at t <= 55 s (the last window the base has been read menu-closed; t = 10 and t = 35): FAIL RULE-L (attributable; returns to him with the window, lead, late, and check_cck_structure.sh's verdict, VA-9.4); a violated window ending at t > 55 s (t = 120 above all): FAIL RULE-L, NOT ATTRIBUTED (MA-1: the base's t = 120 with the menu closed has never been read; the return to him proposes ONE base reading before any remedy, VA-9.4; the 55 is a constant the reader states and Gate 3 re-derives from the base in force); the FIRST violated window decides;
+
+--- [MA-1] specs/visible_area.txt (edit 10)
+OLD:
+| I-LEAD-120 | lead_min_us -5,100 at t=120, late 70 | FAIL RULE-L (the accumulating window) |
+NEW:
+| I-LEAD-120 | lead_min_us -5,100 at t=120, late 70 | FAIL RULE-L, NOT ATTRIBUTED (MA-1: the accumulating window; the reader prints the base-reading proposal of VA-9.4) |
+| I-LEAD-55, I-LEAD-60 | -5,100 in the window ending at t=55; in the window ending at t=60 | FAIL RULE-L (attributable); FAIL RULE-L, NOT ATTRIBUTED (the boundary) |
+| I-LEAD-BOTH | violated at t=10 and at t=120 | FAIL RULE-L (the first violated window decides; the t = 10 one is attributable) |
+
+--- [MA-1] specs/visible_area.txt (edit 11)
+OLD:
+the first menu line taken as the last, the grammar loosened to the prefix, the granted width ignored (4b read as 4), the two readers sharing a function: each killed.
+NEW:
+the first menu line taken as the last, the grammar loosened to the prefix, the granted width ignored (4b read as 4), the two readers sharing a function, the NOT ATTRIBUTED distinction dropped (t = 120 read as plain FAIL RULE-L), its boundary moved from 55 to 125, the first-violated-window rule reversed, 4b tested before 4d or without n (m-5): each killed.
+
+--- [MA-1] specs/visible_area.txt (edit 12)
+OLD:
+U-ROLL: rule L on Spooky Town at the new cost (section 2: a real possibility; the sitting decides; a return, not a repair).
+NEW:
+U-ROLL: rule L on Spooky Town at the new cost (section 2: a real possibility; the sitting decides; a return, not a repair; at t = 120 not attributable without one base reading, MA-1).
+
+--- [MA-1] specs/visible_area.txt (edit 13)
+OLD:
+check_cck_structure.sh on every DELIVERED image: its verdict
+NEW:
+check_cck_structure.sh on every DELIVERED image and, on the PC only, on the kept P build (m-6a): its verdict
+
+--- [m-1] specs/visible_area.txt (edit 14)
+OLD:
+(1) the MID rung with the tail (today's width): removes everything but the copy (8-21 us a field remains);
+NEW:
+(1) the MID rung with the tail (today's width; this IS his option d of D1', so also a change of his D1', a return to him): removes everything but the copy (8-21 us a field remain; recovers 235,702-248,809 cycles = 157-166 us);
+
+--- [m-1] specs/visible_area.txt (edit 15)
+OLD:
+(2) a narrower WIDE row (W-a -> W-c, 724 columns; a change of his D1', so also a return to him): about 50-70 us a field;
+NEW:
+(2) a narrower WIDE row (W-a -> W-c, 724 columns; a change of his D1', so also a return to him): about 71-74 us a field (W-a 247,702-280,309 minus W-c 141,906-169,598 cycles = 105,796-110,711 cycles = 70.5-73.8 us at 1.5 GHz; revision 3's 50-70 was revision 2's W-b/W-a span);
+
+--- [m-1] specs/visible_area.txt (edit 16)
+OLD:
+(3) R2, the second copy range: 5-16 us a field;
+NEW:
+(3) R2, the second copy range: 5-14 us a field (80,184 B x 0.10-0.26 cycles = 8,018-20,848 cycles = 5.3-13.9 us; revision 3's 16 was W-c's);
+
+--- [m-1] specs/visible_area.txt (edit 17)
+OLD:
+its yield is 5-16 us a field (section 2)
+NEW:
+its yield is 5-14 us a field (section 2)
+
+--- [m-3] specs/visible_area.txt (edit 18)
+OLD:
+and of nothing else: not of the time between the arrivals, the drain's chunking, the core that runs the sink, or the order of other sink calls between them.
+NEW:
+and of nothing else: not of the time between the arrivals, the drain's chunking, the core that runs the sink, or the order of other sink calls between them (the CONTENT; outside the cut mode the BUFFER a line's tail lands in IS drain-chunking-dependent, VA-3.2b, m-3).
+
+--- [m-3] specs/visible_area.txt (edit 19)
+OLD:
+Stated, not handled; T-FLIP's not-started case shows no store lands outside the two buffers' rows of lines w-1, w.
+NEW:
+THE SAME SEAM ALSO RUNS am_fb_rpi4_set_field (main.c:1465: LACE and field_parity, before the back_parity toggle at :1478): under LACE a seam between rows w-1 and w puts line w-1's tail in the other buffer AND possibly into the other parity's row (or applies the doubled rule instead of the woven one); still bounded to the rows of line w-1, same class (ADR-0044 D3 / ADR-0084 Context 1). Stated, not handled; T-FLIP's not-started case shows no store lands outside the two buffers' rows of lines w-1, w.
+
+--- [m-3] specs/visible_area.txt (edit 20)
+OLD:
+NOT-STARTED CASE (m-3): back_parity toggled between rows w-1 and w of a window field:
+NEW:
+NOT-STARTED CASE (m-3): back_parity toggled between rows w-1 and w of a window field, and the same case with LACE set and a set_field parity change at the seam (round 2 m-3):
+
+--- [m-4] specs/visible_area.txt (edit 21)
+OLD:
+PRES_MARGIN_PERIODS > MID_MARGIN_PERIODS (the rungs are ordered).
+NEW:
+PRES_MARGIN_PERIODS > MID_MARGIN_PERIODS (the rungs are ordered).
+        THE PIN ASSERTS ARE LITERALS BY DESIGN and the spelling check knows them (round 2 m-4): each pin (186, 938, 784, 578) is a _Static_assert whose message string begins "R0579-PIN"; T-SPELL's literal ban exempts exactly those statements (the string survives the comment-blind preprocessing the check uses; a comment would not) and nothing else.
+
+--- [m-4] specs/visible_area.txt (edit 22)
+OLD:
+no bare literal of 186, 938, 908, 0x48, 0x36, 0x0F, C_W, F_W, head, F_W + C_W - 1 outside the definitions (comment-blind);
+NEW:
+no bare literal of 186, 938, 908, 0x48, 0x36, 0x0F, C_W, F_W, head, F_W + C_W - 1 in src/hal/rpi4/*.c and *.h outside the definitions and outside the "R0579-PIN" _Static_assert statements of VA-1.2 (comment-blind). The new ban is SCOPED to src/hal/rpi4 (m-4): include/aminds/am_chipset.h:663 (AM_CHIPSET_CUSTOM_CLXDAT = 186, a register offset, frozen by VA-9.1) is outside it and is NOT edited. Selftest mutants, one per exemption: a bare 186 in a sink dies; a pin assert without the marker dies; the marker on a line that is not a _Static_assert exempts nothing; the scope list is exactly src/hal/rpi4 (a test pins it);
+
+--- [m-4] specs/visible_area.txt (edit 23)
+OLD:
+(3b) BANNED2 = the literals of T-SPELL plus 242/672/666/670/914/913;
+NEW:
+(3b) BANNED2 = the literals of T-SPELL plus 242/672/666/670/914/913, scanned in src/hal/rpi4 ONLY (the old 242|672|913|914|666 scan of src and include is kept as it is for the other directories; am_chipset.h:663's 186 is a register offset outside the scope and is not edited), the "R0579-PIN" _Static_assert statements exempt;
+
+--- [m-5] specs/visible_area.txt (edit 24)
+OLD:
+| 4b | the WIDE form, granted width > C_W (M3) | REPORTED WIDE-PADDED:
+NEW:
+| 4d | the WIDE form and n != 5, at ANY granted width (read BEFORE 4b, m-5) | STOP (a WIDE grant with a buffer count other than five contradicts the ladder; a padded grant with n = 4 stops here, it is not REPORTED) | |
+| 4b | the WIDE form, granted width > C_W and n = 5 (M3) | REPORTED WIDE-PADDED:
+
+--- [m-5] specs/visible_area.txt (edit 25)
+OLD:
+| 4d | the WIDE form and n != 5 | STOP (a WIDE grant with a buffer count other than five contradicts the ladder) | |
+
+NEW:
+
+
+--- [m-5] specs/visible_area.txt (edit 26)
+OLD:
+| I-WIDE-N4 | WIDE form with " flip: on n=4" | STOP WIDE-BUT-N4 |
+NEW:
+| I-WIDE-N4 | WIDE form with " flip: on n=4" | STOP WIDE-BUT-N4 |
+| I-WIDE-PADDED-N4 | WIDE form with "granted width=<C_W+12>" AND " flip: on n=4" | STOP WIDE-BUT-N4 (not REPORTED WIDE-PADDED) |
+
+--- [m-6] specs/visible_area.txt (edit 27)
+OLD:
+it is run on F (P is not delivered, his P a) before delivery;
+NEW:
+it is run on F before delivery and, on the PC only, on the kept P build at R0579's commit (m-6a: the R0579-only arm);
+
+--- [m-6] specs/visible_area.txt (edit 28)
+OLD:
+it is BUILT at the commit (it must compile: -Wall -Wextra -Werror) and NOT delivered, NOT booted;
+NEW:
+it is BUILT at the commit (it must compile: -Wall -Wextra -Werror) and NOT delivered, NOT booted; the build is KEPT (bytes in the build directory, size and sha256 in tests/target/r0579_images.txt) as the R0579-ONLY ARM, and check_cck_structure.sh is run on it now (PC only) and its verdict recorded there, so that a Pico rule-L failure at R0580, whose image carries R0579's and R0580's changes together, can be split (round 2 m-6a);
+
+--- [m-6] specs/visible_area.txt (edit 29)
+OLD:
+HANDOFF TO R0580 (a requirement on that release, written here so it is not lost):
+NEW:
+HANDOFF TO R0580 (a requirement on that release, written here AND as a text R0580 reads, docs/gate2/handoff_to_r0580.txt; at his ratification it is also written into SIMD_PATHS_MILESTONE_STATE.md and a dated note of R0580's Release Document, A5.7: m-6b):
+
+--- [m-6] specs/visible_area.txt (edit 30)
+OLD:
+the object says nothing about rule L, which depends on core 0's whole load.
+NEW:
+the object says nothing about rule L, which depends on core 0's whole load. The MA-1 rule applies to the Pico image too: kernel8-r0575-shipped's t = 120 with the menu closed is unread, so a violated window at t > about 55 s there is NOT ATTRIBUTED and one base reading (kernel8-r0575-shipped, Spooky Town >= 150 s, menu closed) precedes any remedy. CLOSING PATH (m-6c): R-PA-PICO-LAG closes at R0580's sitting; if R0580 is held or abandoned (R0561 shows a release can be held), its trigger passes to the next release that delivers images. For R0580's Gate 1 (m-7): the tail is row v+1's periods 0..29 and the pad 30..61 black (W-a); research.txt 11.2-11.3 (B1's frame lesson, U-PHASE) are reading items.
+
+--- [m-6] specs/visible_area.txt (edit 31)
+OLD:
+| built at the commit (must compile), not delivered, not booted (his P a); R0580 rebuilds and boots it (VA-10.5) |
+NEW:
+| built at the commit (must compile), not delivered, not booted (his P a); the build and its check_cck_structure.sh verdict KEPT for R0580 (m-6a); R0580 rebuilds and boots it (VA-10.5) |
+
+--- [rev4] docs/gate1/adr_0058_a5.txt (edit 32)
+OLD:
+DRAFT, revision 3 (his D1' a and P a substituted, 2026-12-04)
+NEW:
+DRAFT, revision 4 (Gate 2 round 2 applied, 2026-12-04; revision 3: his D1' a and P a substituted)
+
+--- [rev4] docs/gate1/adr_0058_a5.txt (edit 33)
+OLD:
+the revision-3 substitution session (revision 2 was
+NEW:
+the revision-4 session (Gate 2 round 2 applied; revision 3 was the substitution session; revision 2 was
+
+--- [rev4] docs/gate1/adr_0058_a5.txt (edit 34)
+OLD:
+Specification: specs/visible_area.txt revision 3
+NEW:
+Specification: specs/visible_area.txt revision 4
+
+--- [rev4] docs/gate1/adr_0058_a5.txt (edit 35)
+OLD:
+docs/gate2/revision3_record.txt.
+NEW:
+docs/gate2/revision3_record.txt; from revision 3 to 4 (Gate 2 round 2): docs/gate2/revision4_record.txt.
+
+--- [MA-1/m-8] docs/gate1/adr_0058_a5.txt (edit 36)
+OLD:
+A rule-L failure on Spooky Town is a REAL POSSIBILITY on the widened row.
+NEW:
+A rule-L failure on Spooky Town is a REAL POSSIBILITY on the widened row: if the t = 120 point is like the earlier readings (-1.6 to -2.9 ms, menu closed), rule L FAILS (this release can move it by 4.2-4.8 ms against the 5 ms limit).
+
+--- [MA-1] docs/gate1/adr_0058_a5.txt (edit 37)
+OLD:
+- A failure RETURNS TO HIM; the session does not tune the code. The remedies, by what they recover:
+NEW:
+- A failure RETURNS TO HIM; the session does not tune the code. A failure at t = 120 is NOT ATTRIBUTED (the base's t = 120, menu closed, was never read): ONE base reading, BEFORE any remedy is chosen after an unattributed failure (round 2 MA-1): the image WITHOUT R0579's change, in force when Gate 3 builds (kernel8-r0577-shipped, or R0578's shipped image if it integrated first, rule 4; no build is needed), on the same sitting conditions (Spooky Town >= 150 s, menu closed, the same reader's row 5). It is PROPOSED to him with the failure, never pre-approved, and costs ONE second boot, only in this failure case. Base passes at t = 120: the failure is R0579's cost and the remedies apply. Base fails: it is the base's own condition, no width remedy would be a repair, and the finding returns to him as that. NOT TAKEN (the coordinator's decision): extending R0578's sitting S5 to read the base in its Spooky Town leg; R0578's plan is ratified and its rule L verdict would then block R0578 on a pre-existing condition. The remedies, each with what it recovers:
+
+--- [m-1] docs/gate1/adr_0058_a5.txt (edit 38)
+OLD:
+(1) the MID rung with the tail (all but 8-21 us a field);
+NEW:
+(1) the MID rung with the tail (recovers 157-166 us, 8-21 us remain; this IS his option d of D1', so also a change of his D1');
+
+--- [m-1] docs/gate1/adr_0058_a5.txt (edit 39)
+OLD:
+(W-a -> W-c, 50-70 us; a change of his D1', so also a return to him)
+NEW:
+(W-a -> W-c, 71-74 us: 105,796-110,711 cycles; a change of his D1', so also a return to him)
+
+--- [m-1] docs/gate1/adr_0058_a5.txt (edit 40)
+OLD:
+(3) R2, a second copy range (5-16 us)
+NEW:
+(3) R2, a second copy range (5-14 us)
+
+--- [m-6] docs/gate1/adr_0058_a5.txt (edit 41)
+OLD:
+sitting, where the RP2040 image is rebuilt and booted with rule L on Spooky Town (HANDOFF, SPEC VA-10.5).
+NEW:
+sitting, where the RP2040 image is rebuilt and booted with rule L on Spooky Town (HANDOFF, SPEC VA-10.5). Closing path that does not depend on R0580 alone (round 2 m-6c): if R0580 is held or abandoned, the trigger passes to the next release that delivers images. The R0579-only Pico build is KEPT (bytes, sha256 in r0579_images.txt; check_cck_structure.sh run on it on the PC) to split a Pico rule-L failure at R0580; the MA-1 rule applies to it (kernel8-r0575-shipped's t = 120, menu closed, is unread). The handoff is docs/gate2/handoff_to_r0580.txt and, at his ratification, SIMD_PATHS_MILESTONE_STATE.md and a dated note in R0580's Release Document (m-6b).
+
+--- [m-6] docs/gate1/adr_0058_a5.txt (edit 42)
+OLD:
+| SIMD_PATHS_MILESTONE_STATE.md register | A5.6 |
+NEW:
+| SIMD_PATHS_MILESTONE_STATE.md register | A5.6; and at his ratification (m-6b) R-PA-PICO-LAG with its closing path, the handoff (docs/gate2/handoff_to_r0580.txt) and the base-reading rule (MA-1), so that R0580's Gate 1 reads them; a dated note in R0580's Release Document (the coordinator) |
+
+--- [MA-1/m-1/m-8] docs/gate1/adr_0058_a5.txt (edit 43)
+OLD:
+7. The cost on core 0 and what follows a rule-L failure (A5.D4): a real possibility on every widened row; it returns to him; the remedies in the order of what they recover.
+NEW:
+7. The cost on core 0 and what follows a rule-L failure (A5.D4): a real possibility on every widened row; if the t = 120 point is like the earlier readings, rule L fails; a failure at t = 120 cannot be attributed from one capture, so ONE base reading (a second boot, only then, his decision) precedes any remedy; it returns to him; the remedies with what each recovers: 672 with the tail (his option d) 157-166 us, 8-21 us remain; 724 columns 71-74 us; a second copy range 5-14 us; 752 columns 21 us.
+
+--- [m-6] docs/gate1/adr_0058_a5.txt (edit 44)
+OLD:
+(the handoff, VA-10.5; R-PA-PICO-LAG).
+NEW:
+(the handoff, VA-10.5; R-PA-PICO-LAG), with the R0579-only build kept and a closing path if R0580 is held.
+
+--- [rev4] docs/gate1/sitting_plan.txt (edit 45)
+OLD:
+BOZZA, revisione 3 (2026-12-04, con le tue risposte D1' a e P a)
+NEW:
+BOZZA, revisione 4 (2026-12-04, dopo il secondo giro del Gate 2; le tue risposte D1' a e P a restano)
+
+--- [MA-1/m-1/m-8] docs/gate1/sitting_plan.txt (edit 46)
+OLD:
+questa seduta e' la prima volta. Se fallisce,
+     non aggiusto niente da solo: la release torna a te con il numero e i rimedi, ognuno con quanto recupera.
+NEW:
+questa seduta e' la prima volta. Se il punto a 120 secondi e' come le misure di novembre (da -1,6 a -2,9 ms), la regola L fallisce: il costo nuovo lo puo' spostare di 4,2-4,8 ms e il limite e' 5 ms. Se fallisce,
+     non aggiusto niente da solo: la release torna a te con il numero e i rimedi, ognuno con quanto recupera (672 con la coda 157-166 us, e' la tua opzione d; 724 colonne 71-74 us; seconda copia 5-14 us;
+     752 colonne 21 us). Un fallimento a 120 secondi NON si puo' attribuire a questa release da una cattura sola (a menu chiuso quel punto sull'immagine di base non e' mai stato letto): prima di qualsiasi
+     rimedio ti propongo UNA lettura dell'immagine di base (un secondo avvio, solo in quel caso, stesse condizioni: Spooky Town almeno 150 secondi, menu chiuso); non la faccio senza il tuo si'.
+
+--- [MA-1] docs/gate1/sitting_plan.txt (edit 47)
+OLD:
+fuori, la release torna a te col numero, il numero di campi in ritardo e il verdetto di check_cck_structure.sh;
+NEW:
+fuori, la release torna a te col numero, il numero di campi in ritardo e il verdetto di check_cck_structure.sh (una finestra fuori oltre circa 55 secondi, cioe' a 120, esce come FAIL RULE-L, NOT ATTRIBUTED: prima di ogni rimedio ti propongo UNA lettura dell'immagine di base, un secondo avvio solo in quel caso);
+
+--- [m-5] docs/gate1/sitting_plan.txt (edit 48)
+OLD:
+PIU' GRANDE di quella chiesta = RIPORTATO
+NEW:
+PIU' GRANDE di quella chiesta (sempre con cinque buffer: con un numero di buffer diverso da cinque, in ogni larghezza, e' STOP prima) = RIPORTATO
+
+--- [MA-1/m-5] docs/gate1/sitting_plan.txt (edit 49)
+OLD:
+regola L fuori a t=10 e a t=120;
+NEW:
+regola L fuori a t=10 (FAIL RULE-L) e a t=120 (FAIL RULE-L, NOT ATTRIBUTED); concessione piu' larga con n diverso da 5 (STOP);
+
+--- [m-6] docs/gate1/sitting_plan.txt (edit 50)
+OLD:
+alla seduta di R0580. Registro: R-PA-PICO-LAG.
+NEW:
+alla seduta di R0580. Registro: R-PA-PICO-LAG. La costruzione per il Pico di R0579 resta conservata e provata sul PC (check_cck_structure.sh) per attribuire li' un eventuale fallimento; la consegna a R0580 e' scritta in docs/gate2/handoff_to_r0580.txt.
+
+--- [rev4] docs/gate1/open_questions.txt (edit 51)
+OLD:
+(2026-12-04; revisione 3: le tue risposte D1' e P sostituite)
+NEW:
+(2026-12-04; revisione 4: il secondo giro del Gate 2 applicato; le tue risposte D1' e P restano)
+
+--- [MA-1/m-1/m-8] docs/gate1/open_questions.txt (edit 52)
+OLD:
+   7 il costo sul processore (0,82-0,93% di un campo, 165-187 us) e cosa succede se la regola L fallisce (un rischio reale; torna a te; i rimedi con quanto recuperano:
+     672 con la coda 8-21 us di costo residuo; 724 colonne 50-70 us; seconda copia 5-16 us; 752 colonne 21 us);
+NEW:
+   7 il costo sul processore (0,82-0,93% di un campo, 165-187 us) e cosa succede se la regola L fallisce (un rischio reale). Se il punto a 120 secondi e' come le misure di novembre (da -1,6 a -2,9 ms),
+     la regola L fallisce: il costo nuovo lo puo' spostare di 4,2-4,8 ms contro un limite di 5 ms. Un fallimento a 120 secondi non si puo' attribuire a questa release da una cattura sola (quel punto, a menu chiuso,
+     sull'immagine di base non e' mai stato letto): prima di scegliere un rimedio si propone UNA lettura dell'immagine di base (un secondo avvio, solo in quel caso, e lo decidi tu). Torna a te; i rimedi con quanto
+     recuperano: 672 con la coda (e' la tua opzione d: cambia la tua D1') 157-166 us, restano 8-21 us; 724 colonne 71-74 us; seconda copia 5-14 us; 752 colonne 21 us);
+
+--- [m-6] docs/gate1/open_questions.txt (edit 53)
+OLD:
+specifiche VA-10.5).
+NEW:
+specifiche VA-10.5 e in docs/gate2/handoff_to_r0580.txt); la costruzione per il Pico di R0579 resta conservata e provata sul PC; se R0580 e' ferma, la chiude la prossima release che consegna immagini.
+
+--- [m-2] R0579_Visible_Area.md (edit 54)
+OLD:
+**Status (2026-12-04, revision 3): Gate 0 DONE
+NEW:
+**Status (2026-12-04, revision 4): Gate 0 DONE
+
+--- [m-2] R0579_Visible_Area.md (edit 55)
+OLD:
+next: Gate 2 round 2, then his ratification of A5.**
+NEW:
+Gate 2 round 2 (Opus) PASS WITH CHANGES (`docs/gate2/round2_review.txt`: MA-1, m-1..m-8) applied (revision 4, `docs/gate2/revision4_record.txt`); next: his ratification of A5 (`docs/gate2/domanda_ratifica.txt`).**
+
+--- [m-2] R0579_Visible_Area.md (edit 56)
+OLD:
+DONE 2026-12-04 on the host; questions drafted, not yet put |
+NEW:
+DONE 2026-12-04 on the host; the questions put and answered (his D1 a, D2 a, D3 a; `docs/gate0/risposte.md`) |
+
+--- [m-2] R0579_Visible_Area.md (edit 57)
+OLD:
+revision 3 written; round 2 next |
+NEW:
+revision 3 written; round 2 (Opus) PASS WITH CHANGES: MA-1 (a rule-L failure at t = 120 not attributable), m-1..m-8; revision 4 written; his ratification next |
+
+--- [MA-1] R0579_Visible_Area.md (edit 58)
+OLD:
+one boot; no Pico boot (his P a: R0580's)
+NEW:
+one boot (a second, of the base image, only if rule L fails NOT ATTRIBUTED at t = 120: MA-1); no Pico boot (his P a: R0580's)
+
+--- [m-2] R0579_Visible_Area.md (edit 59)
+OLD:
+(rectangle constants; the panel's asserts only if D2 = b)
+NEW:
+(rectangle constants; the panel's assert VA-7.3 regardless of D2)
+
+--- [m-2] R0579_Visible_Area.md (edit 60)
+OLD:
+`tests/mutate_window_check.sh`, this release's `tests/`. Nothing under
+NEW:
+`tests/mutate_window_check.sh`, this release's `tests/`. Amended IN PLACE (spec section 4; each edit annotated "R0579: A5 replaced this rule"; the Concurrent Release Protocol's dependency gating reads these as declared rows): `releases/R0532_Window_Copy/tests/host/mutate_window_check.sh`, the files of `releases/R0550_Presented_Area/tests/host/` listed in spec section 4, the hand-built-struct tests of `releases/R0488`, `R0546`, `R0542`, `R0564`, `R0572`, `R0575` (their `ref/` copies are not edited); run as rows: `tests/check_board_hash.sh`, `tests/check_interlace_gating.sh`, `tests/check_flip_mbox.sh`, `tools/check_rpi4_boot_image.sh`. Nothing under
+
+--- [m-2] R0579_Visible_Area.md (edit 61)
+OLD:
+returns to him with the remedies by yield.
+NEW:
+returns to him with the remedies by yield. *(2026-12-04, round 2 MA-1, m-1, m-8: a failure at t = 120 cannot be attributed from one capture; one base reading precedes any remedy (spec VA-9.4); the remedies' yields are 157-166 / 71-74 / 5-14 / 21 us; if the t = 120 point is like the earlier readings, rule L fails. Fixed, not worked around.)*
+
+--- [m-2] R0579_Visible_Area.md (edit 62)
+OLD:
+- V-5 the six columns' look changes on every title (black -> the next line's border colour); on Workbench, blue.
+NEW:
+- V-5 the columns past period 907 change their look on every title: the 30 tail columns show the next line's first periods (black -> the next line's border colour; on Workbench, blue) and the 32 pad columns stay black. *(2026-12-04, round 2 m-2: this said "the six columns", A3's. Fixed, not worked around.)*
+
+--- [m-2] R0579_Visible_Area.md (edit 63)
+OLD:
+R-PA-VERT (fired; decided by D2), R-PA-TUBE (open, restated), C-PA1 (replaced), R-PA-FW (fires), R-PA-REGRANT (may fire),
+R-WINDOW-COUPLING (fires). Proposed new rows: the next release's hypothesis row (if D3 = a); U3's row (if D2 = b).
+NEW:
+R-PA-VERT (fired; decided by D2 a), R-PA-TUBE (open, restated), C-PA1 (replaced), R-PA-FW (fires), R-PA-REGRANT (may fire),
+R-WINDOW-COUPLING (fires). New rows (A5.6): C-PA2 (the one-row-out-of-step convention), R-PA-ROW-ORIGIN (the HAL's tail rule rests on the machine's row origin), R-PA-PICO-LAG (his P a, with its closing path); the next release's hypothesis row (D3 a, R0580's). U3's row is not needed (D2 a). *(2026-12-04, round 2 m-2: the list omitted the three. Fixed, not worked around.)*
+
+--- [m-2] R0579_Visible_Area.md (edit 64)
+OLD:
+D1 the width (recommended: 362 lores, centred);
+NEW:
+D1 the width (recommended: 362 lores, centred; answered "a: 362 punti", then SUPERSEDED after round 1's B1 by D1' "a: zona del manuale, centrata (Recommended)" = W-a, `docs/gate2/risposte.md`);
+
+--- [m-2] R0579_Visible_Area.md (edit 65)
+OLD:
+D3 the right edge's evidence
+(recommended: adopt
+NEW:
+D3 the right edge's evidence
+(answered "a: adotto come ipotesi (Recommended)"; recommended: adopt

@@ -56,6 +56,11 @@
 # R8, check_smp_barrier.sh B11/B12 and check_smp_flip.sh F3. smp_entry.S and guest.c need no layer: their hunks are under AM_CORES_USB, which
 # mechanism (1) resolves OFF. The patches are cut by git diff --abbrev=7 against fd3b5fe7 (whose four files are 734a6218's) and RE-CUT in any
 # commit that edits the file, the previous pin recorded where it moves. No caller changes. The text above is not removed.]
+# [Annotated by ADR-0058 Amendment A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); specs/visible_area.txt 4, VA-10.6: a TWENTY-FIRST LAYER, the very first.
+# pre_r0542 now takes R0579's declared patch off first for src/hal/rpi4/am_fb_rpi4.c, am_fb_rpi4.h and main.c (R0579_DECLARED below: the composed row, the three-rung ladder,
+# the boot line, the copy range - none under an option). Found by R0579 Gate 3's ctest (r0567_structure, r0568_structure), as R0575 found its own. No caller changes. The text above is not removed.]
+# [R0579's merge of main, 2026-12-04 (R0578 frozen and merged first, 992bc2e0): R0578's layer (the board CMakeLists) is the twenty-first; R0579's becomes the TWENTY-SECOND and still comes off
+# first. The two patch disjoint files, so the order changes no byte; R0579's patches are unchanged (R0578 does not edit am_fb_rpi4.c, .h or main.c).]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -506,6 +511,58 @@ def undo_r0571(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0579_DECLARED = {   # [ADR-0058 Amendment A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); releases/R0579_Visible_Area/specs/visible_area.txt 4, VA-10.6] rel path -> sha256 of releases/R0579_Visible_Area/tests/host/declared/<rel with / as __>.patch
+    # [R0579 Gate 3, 2026-12-04 (found by the host ctest: R0567's check_usbp_structure.sh (a) and R0568's check_usbh_structure.sh (a); the spec's section 4 did not list this layer, R0575's precedent): R0579 edits
+    #  THREE files in code and none under an option - am_fb_rpi4.c (fb_on_line's tail and head, the ladder, the boot line), am_fb_rpi4.h (A5's constants and helpers) and main.c (efficient_on_line / lut_on_line, the
+    #  copy range). Cut by releases/R0579_Visible_Area/tests/host/recut_declared_r0579.sh (git diff --abbrev=7 against B = d8301e3e). A TWENTY-FIRST LAYER at Gate 3, now the TWENTY-SECOND since R0578's merge (2026-12-04, R0579's merge of main: R0578's layer is the twenty-first; the two patch disjoint files - R0578's the board CMakeLists, R0579's am_fb_rpi4.c, .h and main.c - so their order changes no byte), the very first - R0579's patches come off before R0577's
+    #  (main.c) and R0575's (am_fb_rpi4.c / .h), zero fuzz, so the file they hand on is B's. flip_cal.c's one annotation line has no patch (no frozen-view check reads it). They must be RE-CUT in any commit that
+    #  edits one of the three files (recut_declared_r0579.sh --pin), and against the new base after R0578's integration; the pins move with them.]
+    "src/hal/rpi4/am_fb_rpi4.c": "6b5bc137514623b3a4a954a4b08d403ad2256f9d9864700ae373f9750d10768d",
+    "src/hal/rpi4/am_fb_rpi4.h": "40611189b83d5897e6355046a1ec45ff99d35e135867c86f0fbac33786df303b",
+    "src/hal/rpi4/main.c": "5c9b1e6cc0449d4c3568901a6fd4a8ec18b5eccc2ff5b66046e611a6d439686c",
+}
+
+
+def undo_r0579(root, rel, data):
+    """R0579's declared patch (the composed row, the ladder, the boot line and the copy range in am_fb_rpi4.c / .h and main.c) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0579_Visible_Area/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0579_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0579_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
+R0578_DECLARED = {   # [ADR-0090 Amendment A7, ADR-0093 Amendment A3 and ADR-0034 Amendment A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); releases/R0578_USB_Two_Players/specs/usb_two_players.txt revision 4, TP-3.8 (a)] rel path -> sha256 of releases/R0578_USB_Two_Players/tests/host/declared/<rel with / as __>.patch
+    # [R0578 Gate 3, 2026-12-03 (AMENDED BY NAME; the consumers named in TP-3.8 (b): tests/check_cores_default.sh CD1, check_usbh_structure.sh (a), check_usbp_structure.sh (a); tests/check_smp_barrier.sh B11 and
+    #  tests/check_smp_flip.sh F3 call pre_r0542 and need no edit): the C and header files need no patch (every R0578 line is under AM_CORES_USB_PAD2, which begins AM_CORES and is resolved OFF), but the board
+    #  CMakeLists carries R0578's edit (the option AMINDS_USB_PAD2, its computed default, the refusal R0578-1, the macro on every unit, the banner token: TP-3.1-3.4). Cut by
+    #  releases/R0578_USB_Two_Players/tests/host/recut_declared_r0578.sh (git diff --abbrev=7 against B = 16762947, main at Gate 3's start). A TWENTY-FIRST LAYER, the very first - R0578's patch comes off
+    #  before R0577's, zero fuzz, so the file it hands on is B's. It must be RE-CUT in any commit that edits the file (recut_declared_r0578.sh --pin), and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "689561edb5c663f982e3e78d402915552fe289b00ef5e018fa527b13c7729e5e",
+}
+
+
+def undo_r0578(root, rel, data):
+    """R0578's declared patch (the board CMakeLists' option AMINDS_USB_PAD2, its default, its refusal, its macro and its banner token) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0578_USB_Two_Players/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0578_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0578_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0577_DECLARED = {   # [ADR-0090 Amendment A6, ADR-0091 Amendment A2 and ADR-0086 Amendment A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); releases/R0577_USB_Default_Switch/specs/usb_default_switch.md section 7 items 1-2, DS-3.8, 16.2] rel path -> sha256 of releases/R0577_USB_Default_Switch/tests/host/declared/<rel with / as __>.patch
     # [R0577 Gate 3, 2026-12-01 (AMENDED BY NAME; the consumers named in SPEC 7 items 1, 16-20: tests/check_cores_default.sh CD1, tests/check_smp_barrier.sh B11, tests/check_smp_flip.sh F3, check_usbh_structure.sh (a),
     #  check_usbp_structure.sh (a)): R0577 edits TWO files and neither under an option - the board CMakeLists (the computed defaults of the four USB options, the drives' deny term and R0572-1 gone, R0568-2 and R0568-4
@@ -697,6 +754,14 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0579_DECLARED:   # [Annotated by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04] a TWENTY-SECOND LAYER (the twenty-first at Gate 3; renumbered at R0579's merge of main, 2026-12-04), the very first: R0579's am_fb_rpi4.c, .h and main.c edits come off before R0577's
+        data = undo_r0579(root, rel, data)
+        if data is None:
+            return None
+    if rel in R0578_DECLARED:   # [Annotated by ADR-0090 A7, ADR-0093 A3 and ADR-0034 A3 (R0578), RATIFIED by Francesco 2026-12-03] a TWENTY-FIRST LAYER, the very first: R0578's board CMakeLists edit comes off before R0577's
+        data = undo_r0578(root, rel, data)
+        if data is None:
+            return None
     if rel in R0577_DECLARED:   # [Annotated by ADR-0090 A6, ADR-0091 A2 and ADR-0086 A6 (R0577), RATIFIED by Francesco 2026-12-01] a TWENTIETH LAYER, the very first: R0577's board CMakeLists and main.c edits come off before R0576's
         data = undo_r0577(root, rel, data)
         if data is None:

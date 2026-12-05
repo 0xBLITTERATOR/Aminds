@@ -100,6 +100,8 @@ The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a st
 
 > **[Annotated by ADR-0090 A6 (R0577), RATIFIED by Francesco 2026-12-01 ("a: ratifico (Recommended)"); placed 2026-12-02; IMPLEMENTED and FROZEN 2026-12-02 (R0577).]** (ADR-0090 A6.8, A6.6 (B); SPEC 18 row 8) With the wire as the input source the record is still after the bridge: kbd_input_poll's wire body calls am_input_bridge_byte where the UART body does, and the record sink fires after the bridge, as this decision says. The text above is not removed.
 
+> **[Annotated by ADR-0068 A3 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (ADR-0068 A3.4; SPEC TP-6.3) The record is unchanged under AM_CORES_USB_PAD2: a player-2 SW is an AM_INREC_JOY record whose b has bit 6, a player-2 DEV_STATUS an AM_INREC_PAD_STATUS record whose b has bit 3; the player number travels in the events; the validator and the formatter need no edit. The text above is not removed.
+
 ### D4 — What the board prints
 
 > **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A2 (ADR-0092 D8.3). In an XD hash image, after DF0's unchanged `[BM] medium_id=` line, one `[BM] df<K> medium_id=<16 hex> insert_us=<n>` line per drive K that received a power-on diskette, in K order, printed only after its insert succeeded (am_inrec_bm_format's rule); the `[XD] drives.txt:` line, before the banner, is the record naming the profile. DF0's `[BM]` match (`^\[BM\] medium_id=`) does not match the new lines.

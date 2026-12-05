@@ -527,6 +527,27 @@ our $CORES_ON = 0;
 # undefined) - the pins of rows (1)-(18) are the default image's and stand unchanged - and row (19) reads the XD view (defined), where the
 # disk unit gains its `unit` member and the driver its DF1-DF3 sites. Resolved first, before the AM_CORES* views.
 our $XD_ON = 0;
+# [R0578, ADR-0086 Amendment A7.1, RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); specs/usb_two_players.txt revision 4, TP-3.8 (d)] THE TWO-PLAYERS VIEW: with $TP_ON set,
+# every conditional on AM_CORES_USB_PAD2 is resolved ON before the other views (row (21) only); with $TP_ON 0 (every existing row, (7c) included) the text is NOT touched here,
+# so each existing row reads exactly what it read before (the AM_CORES* views resolve the macro as they always did).
+our $TP_ON = 0;
+sub tp_view {
+    my ($t) = @_;
+    my (@out, @st);
+    my $act = 1;
+    for my $l (split /\n/, $t, -1) {
+        if ($l =~ /^\s*#\s*(ifdef|ifndef)\s+AM_CORES_USB_PAD2\b/) { my $c = ($1 eq 'ifdef') ? 1 : 0; push @st, ['p', $act, $c]; $act = $act && $c; push @out, ''; next; }
+        if ($l =~ /^\s*#\s*(ifdef|ifndef|if)\b/) { push @st, ['o', $act]; push @out, ($act ? $l : ''); next; }
+        if ($l =~ /^\s*#\s*(else|elif)\b/ && @st) {
+            if ($st[-1][0] eq 'p') { die "tp_view: an #elif inside an AM_CORES_USB_PAD2 conditional\n" if $1 eq 'elif'; $act = $st[-1][1] && !$st[-1][2]; push @out, ''; next; }
+            push @out, ($st[-1][1] ? $l : ''); next;
+        }
+        if ($l =~ /^\s*#\s*endif\b/ && @st) { my $e = pop @st; $act = $e->[1]; push @out, ($e->[0] eq 'p' ? '' : ($e->[1] ? $l : '')); next; }
+        push @out, ($act ? $l : '');
+    }
+    die "tp_view: an unclosed AM_CORES_USB_PAD2 conditional\n" if grep { $_->[0] eq 'p' } @st;
+    return join("\n", @out);
+}
 sub xd_view {
     my ($t, $on) = @_;
     my (@out, @st);
@@ -632,8 +653,9 @@ sub cores_view {
 }
 sub load {
     my ($rel) = @_;
-    return $FILE{"$CORES_ON:$XD_ON:$rel"} if $FILE{"$CORES_ON:$XD_ON:$rel"};
+    return $FILE{"$CORES_ON:$XD_ON:$TP_ON:$rel"} if $FILE{"$CORES_ON:$XD_ON:$TP_ON:$rel"};
     my $raw = slurp("$ROOT/$rel");
+    $raw = tp_view($raw) if defined $raw && $TP_ON;   # [R0578] row (21) only
     $raw = xd_view($raw, $XD_ON) if defined $raw;   # [R0571]
     $raw = cores_view($raw, $CORES_ON) if defined $raw;
     my %f = (rel => $rel, raw => $raw);
@@ -646,7 +668,7 @@ sub load {
         $f{empty} = 1;
         $f{st} = [];
     }
-    $FILE{"$CORES_ON:$XD_ON:$rel"} = \%f;
+    $FILE{"$CORES_ON:$XD_ON:$TP_ON:$rel"} = \%f;
     return \%f;
 }
 sub funcs { my ($f) = @_; return grep { $_->{kind} eq 'func' } @{$f->{st}}; }
@@ -3104,25 +3126,39 @@ sub r17e {
     # (2) main.c calls guest_set_present_window( exactly once, with the four arguments in order (a literal fails).
     #     R0550 (ADR-0058 Amendment A3, RATIFIED 2026-11-02; specs/presented_area.md 3): the first two are the model's identifiers, the last two the
     #     presented rectangle's copy range through the HAL header's helpers (the rectangle is the standard window plus 8 lores pixels each side, clipped to the log slot)
+    #     [Amended in place by R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; A5.D8; specs/visible_area.txt
+    #      VA-4.1, section 4), dated 2026-12-04: R-WINDOW-COUPLING FIRES and this is its check. The declared range is now the rung's: (0, 908) over the 257
+    #      lines 44..300 on the WIDE and MID rungs (a row's tail is the next row's periods 0..tail-1), (258, 640) over 256 on STD, so the LINES argument is
+    #      am_fb_rpi4_copy_lines(&g_fb). Was: AM_CHIPSET_PAL_STD_WINDOW_LINES. This file is shared with R0578 (non-adjacent hunks): re-verified at integration.]
     my %c2 = body_counts(qr/\bguest_set_present_window\s*\(/, $MAIN);
     push @x, "R17 (e) (2): $MAIN calls guest_set_present_window( at [" . flat(%c2) . "], want exactly one call" unless scalar(keys %c2) == 1 && (values %c2)[0] == 1;
     my $mf = load($MAIN);
-    push @x, "R17 (e) (2): $MAIN's guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
-        unless !$mf->{empty} && $mf->{code} =~ /\bguest_set_present_window\s*\(\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\s*,\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*,\s*am_fb_rpi4_copy_first\s*\(\s*&g_fb\s*\)\s*,\s*am_fb_rpi4_copy_periods\s*\(\s*&g_fb\s*\)\s*\)/;
+    push @x, "R17 (e) (2): $MAIN's guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb), am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
+        unless !$mf->{empty} && $mf->{code} =~ /\bguest_set_present_window\s*\(\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\s*,\s*am_fb_rpi4_copy_lines\s*\(\s*&g_fb\s*\)\s*,\s*am_fb_rpi4_copy_first\s*\(\s*&g_fb\s*\)\s*,\s*am_fb_rpi4_copy_periods\s*\(\s*&g_fb\s*\)\s*\)/;
     # (3) am_fb_rpi4.c indexes colour[ only as line->colour[x + first], twice, in fb_on_line, where `first` is am_fb_rpi4_pres_first( (R0550, A3: the standard
     #     window's first period less the margin); its line guards use the window's constants (unchanged)
+    #     [Amended in place by R0579 (ADR-0058 A5.D2; specs/visible_area.txt VA-2.1 .. VA-2.4, section 4), dated 2026-12-04: A5 replaced this rule. fb_on_line
+    #      indexes colour[ exactly as [x + first] twice (the head, woven and doubled) and [x] twice (the tail: the arriving row's periods 0..tail-1, woven and
+    #      doubled), nothing else; the guards are the tail/head dispatch of VA-2.4 - row 300 passes the window guard only on a rung with a tail
+    #      (win_row > LINES || (win_row == LINES && tail == 0u)), the head is refused at win_row >= LINES, and tail is am_fb_rpi4_tail_cols(. Was: exactly two
+    #      colour[ sites, both [x + first]; the line-count guard win_row >= LINES alone.]
     my $ff = load("src/hal/rpi4/am_fb_rpi4.c");
     if ($ff->{empty}) { push @x, "R17 (e) (3): cannot read src/hal/rpi4/am_fb_rpi4.c"; }
     else {
         my @idx = $ff->{code} =~ /\bcolour\s*\[\s*([^\]]*?)\s*\]/g;
-        my @bad = grep { !/^x\s*\+\s*first$/ } @idx;
-        push @x, "R17 (e) (3): am_fb_rpi4.c indexes colour[ " . scalar(@idx) . " time(s), " . scalar(@bad) . " not as [x + first] (" . join(" | ", @bad) . "); want exactly two, both so" if @idx != 2 || @bad;
+        my @head = grep { /^x\s*\+\s*first$/ } @idx;
+        my @tail = grep { /^x$/ } @idx;
+        my @bad = grep { !/^x\s*\+\s*first$/ && !/^x$/ } @idx;
+        push @x, "R17 (e) (3): am_fb_rpi4.c indexes colour[ " . scalar(@idx) . " time(s): " . scalar(@head) . " as [x + first], " . scalar(@tail) . " as [x], " . scalar(@bad) . " otherwise (" . join(" | ", @bad) . "); want exactly two and two"
+            if @head != 2 || @tail != 2 || @bad;
         my $fo = func_of("src/hal/rpi4/am_fb_rpi4.c", 'fb_on_line');
         push @x, "R17 (e) (3): fb_on_line does not define first from am_fb_rpi4_pres_first(" unless $fo && $fo->{body} =~ /\bfirst\s*=\s*am_fb_rpi4_pres_first\s*\(/;
+        push @x, "R17 (e) (3): fb_on_line does not define tail from am_fb_rpi4_tail_cols(" unless $fo && $fo->{body} =~ /\btail\s*=\s*am_fb_rpi4_tail_cols\s*\(/;
         my @inb = $fo ? ($fo->{body} =~ /\bcolour\s*\[/g) : ();
-        push @x, "R17 (e) (3): the colour[ sites are not both in fb_on_line" unless @inb == 2;
-        push @x, "R17 (e) (3): fb_on_line's first-line guard does not read AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, or its line-count guard AM_CHIPSET_PAL_STD_WINDOW_LINES"
-            unless $fo && $fo->{body} =~ /\bvpos\s*<\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\b/ && $fo->{body} =~ /\bwin_row\s*>=\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\b/;
+        push @x, "R17 (e) (3): the four colour[ sites are not all in fb_on_line" unless @inb == 4;
+        push @x, "R17 (e) (3): fb_on_line's first-line guard does not read AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, or its dispatch is not the tail/head one of VA-2.4 on AM_CHIPSET_PAL_STD_WINDOW_LINES"
+            unless $fo && $fo->{body} =~ /\bvpos\s*<\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\b/ && $fo->{body} =~ /\bwin_row\s*>=\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\b/
+                && $fo->{body} =~ /\bwin_row\s*>\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*\|\|\s*\(\s*win_row\s*==\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*&&\s*tail\s*==\s*0u\s*\)/;
     }
     # (4) the window words are named by no function of src/hal or tools
     my %c4 = body_counts(qr/\bwin_(?:line0|lines|per0|pers)\b/, grep { m{^(?:src/hal|tools)/} } @R_C);
@@ -3265,7 +3301,9 @@ sub r19 {
             => "ADR-0080 D15.6 and D15.4: the cores start after the window (C H W K) and the class switch at the field boundary (K)",
         "R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call"
             => "ADR-0081 D8.3 (R-BF-WINDOW): the H and W images declare no window (#ifndef AM_CORES_FRAME_HASH around main.c's call); K and C call it",
-        "R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
+        # [Amended in place by R0579 (ADR-0058 A5.D8; specs/visible_area.txt section 4), dated 2026-12-04: the message of R17 (e) (2) names the call's new
+        #  second argument, am_fb_rpi4_copy_lines(&g_fb); the declared difference is the same skip. Was: "... FIRST_LINE, _LINES, am_fb_rpi4_copy_first ..."]
+        "R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb), am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals)"
             => "ADR-0081 D8.3: the same skip, seen by the rule's second clause (H and W)",
     );
     my $r18a_pre = "R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): ";
@@ -3490,6 +3528,53 @@ sub r19 {
     }
 }
 
+# ---------------------------------------------------------------- (21) R0578: the TWO-PLAYERS view of the menu unit
+# [R0578, ADR-0086 Amendment A7.1, RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); specs/usb_two_players.txt revision 4, TP-3.8 (d)] In the AM_CORES_USB_PAD2 view
+# (resolved ON for this row only; every other row keeps its pins): row (18)'s R4a member set plus ONE [host] member, sw2_wire; R4b's groups unchanged, with sw2_wire written only
+# by the host group's filter (two writes: the class-2 detach's clear and the bit-6 SW's store) and read by dm_open and dm_close (the open's release, the close's replay); no
+# [driver] function names it.
+{
+    my $n = 21;
+    local $TP_ON = 1;
+    my @x;
+    my $h = load("src/hal/rpi4/am_disk_menu.h");
+    my $c = load("src/hal/rpi4/am_disk_menu.c");
+    my ($body) = defined $h->{raw} ? $h->{raw} =~ /typedef\s+struct\s+am_disk_menu\s*\{(.*?)\}\s*am_disk_menu_t\s*;/s : ();
+    if (!defined $body) { push @x, "no struct am_disk_menu / am_disk_menu_t in the two-players view of the header"; }
+    else {
+        my %tag;
+        for my $line (split /\n/, $body) {
+            my ($code, $cm) = ($line, '');
+            if ($line =~ m{^(.*?)/\*(.*?)\*/\s*$}) { ($code, $cm) = ($1, $2); }
+            next unless $code =~ /\S/;
+            my @t = $cm =~ /\[(host|driver|pure|wiring)\]/g;
+            my $q = $code; $q =~ s/\[[^\]]*\]//g;
+            my ($nm) = $q =~ /(\w+)\s*;\s*$/;
+            next unless defined $nm;
+            push @x, "R4a: $nm has " . scalar(@t) . " tags (want exactly one)" if @t != 1;
+            $tag{$nm} = $t[0] // '';
+        }
+        my @want = ((map { "$_:host" } (@DM_HOST, 'sw2_wire')), (map { "$_:driver" } @DM_DRV));
+        my @got = map { "$_:$tag{$_}" } keys %tag;
+        push @x, "R4a: the members and tags are [" . join(" ", sort @got) . "], not row (18)'s plus sw2_wire:host [" . join(" ", sort @want) . "]" if join(",", sort @got) ne join(",", sort @want);
+    }
+    my %cf = map { $_->{name} => $_ } funcs($c);
+    my @nog = sort grep { !exists $DM_GROUP{$_} } keys %cf;
+    push @x, "R4b: functions in no group in the two-players view: " . join(", ", @nog) if @nog;
+    my %w; for my $f (keys %cf) { my $k = () = $cf{$f}{body} =~ /\bm->sw2_wire\s*=(?!=)/g; $w{$f} = $k if $k; }
+    my $ws = join(", ", map { "$_ $w{$_}" } sort keys %w);
+    push @x, "m->sw2_wire is written in '$ws' (want 'am_disk_menu_filter_pointing 2')" if $ws ne 'am_disk_menu_filter_pointing 2';
+    my $rs = join(", ", sort grep { $cf{$_}{body} =~ /\bm->sw2_wire\b/ } keys %cf);
+    push @x, "m->sw2_wire is named in '$rs' (want 'am_disk_menu_filter_pointing, dm_close, dm_open')" if $rs ne 'am_disk_menu_filter_pointing, dm_close, dm_open';
+    my @drv = sort grep { ($DM_GROUP{$_} // '') eq 'driver' && $cf{$_}{body} =~ /\bsw2_wire\b/ } keys %cf;
+    push @x, "a [driver] function names sw2_wire: " . join(", ", @drv) if @drv;
+    if (!@x) {
+        emit('PASS', $n, "R0578 (ADR-0086 A7.1): in the AM_CORES_USB_PAD2 view the menu unit's members are row (18)'s plus sw2_wire [host]; every function is in row (18)'s groups; sw2_wire is written only by the host group's filter (2 writes) and read by dm_open and dm_close; no [driver] function names it");
+    } else {
+        emit('FAIL', $n, join("; ", @x));
+    }
+}
+
 # an informational line (not a check): what G is
 print "INFO\t0\tG, the non-const extern objects declared in the headers of include/, src/, tools/: " . join(", ", sort keys %G) . "; macros that expand to them: " . join(", ", sort keys %GMAC) . "\n";
 PERL_EOF
@@ -3503,7 +3588,7 @@ while IFS=$'\t' read -r st n msg; do
     esac
 done <<<"${out}"
 # every one of the eighteen checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit; 19: R0571 (ADR-0092 D11), the XD view; 20: R0572 (ADR-0086 A3), the XD view of the menu
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit; 19: R0571 (ADR-0092 D11), the XD view; 20: R0572 (ADR-0086 A3), the XD view of the menu; 21: R0578 (ADR-0086 A7.1), the two-players view of the menu
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi

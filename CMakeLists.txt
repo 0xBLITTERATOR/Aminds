@@ -4810,6 +4810,69 @@ add_test(NAME r0577_hu_elf COMMAND bash ${R0577_TESTS}/check_hu_elf.sh ${CMAKE_B
 add_test(NAME r0577_mutants COMMAND bash ${R0577_TESTS}/mutate_r0577.sh ${CMAKE_SOURCE_DIR})
 set_tests_properties(r0577_rp_identity r0577_identity r0577_hu_elf r0577_mutants PROPERTIES DISABLED TRUE)
 set_tests_properties(r0577_default r0577_hu_refusals PROPERTIES TIMEOUT 900)
+# R0578 (ADR-0034 Amendment A3, ADR-0093 Amendment A3, ADR-0090 Amendment A7, ADR-0068 Amendment A3, ADR-0086 Amendment A7, ADR-0069 Amendment A2, RATIFIED by Francesco 2026-12-03,
+# "a: ratifico (Recommended)"; releases/R0578_USB_Two_Players/specs/usb_two_players.txt revision 4, TP-3.7, section 10): TWO USB JOYSTICKS AS TWO PLAYERS. THE HOST VARIANTS (TP-3.7): the
+# model, the bridge, the port, the record and the menu compiled a second time with AM_CORES_USB_PAD2 into this release's own libraries, linked ONLY by this release's tests; no default
+# library, test or exporter gets the macro. Their names are outside the pattern aminds_machine_cores* (check_cores_structure.sh CS10) and r0541_rx_test/r0555_rx_test do not link them.
+set(R0578_TESTS ${CMAKE_SOURCE_DIR}/releases/R0578_USB_Two_Players/tests/host)
+set(R0578_TARGET ${CMAKE_SOURCE_DIR}/releases/R0578_USB_Two_Players/tests/target)
+add_library(aminds_tp_machine STATIC ${R0541_MACHINE_SOURCES})
+target_include_directories(aminds_tp_machine PUBLIC include)
+target_compile_definitions(aminds_tp_machine PUBLIC AM_CORES_USB_PAD2)
+add_library(aminds_tp_hal STATIC src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c)
+target_include_directories(aminds_tp_hal PUBLIC include src/hal/rpi4)
+target_compile_definitions(aminds_tp_hal PUBLIC AMINDS_DISK_MENU=1)
+target_link_libraries(aminds_tp_hal PUBLIC aminds_tp_machine)
+# T-MODEL, T-WIREBITS, T-PORT, T-MENU, T-REC and T-HASH (b) on the TP variants and a real chipset; T-HASH (a) and T-WIREBITS' macro-off line: ONE source against the default libraries
+# and against the TP variants, compared by compare_tp_hash.py
+add_executable(r0578_test_tp_model ${R0578_TESTS}/test_tp_model.c)
+target_link_libraries(r0578_test_tp_model PRIVATE aminds_tp_hal)
+add_test(NAME r0578_tp_model COMMAND r0578_test_tp_model model)
+add_test(NAME r0578_tp_wirebits COMMAND r0578_test_tp_model wirebits)
+add_test(NAME r0578_tp_port COMMAND r0578_test_tp_model port)
+add_test(NAME r0578_tp_menu COMMAND r0578_test_tp_model menu)
+add_test(NAME r0578_tp_rec COMMAND r0578_test_tp_model rec)
+add_test(NAME r0578_tp_hashdiff COMMAND r0578_test_tp_model hashdiff)
+add_executable(r0578_test_tp_hash_default ${R0578_TESTS}/test_tp_hash.c src/hal/am_input_bridge.c src/hal/am_input_port.c src/hal/am_input_record.c)
+target_link_libraries(r0578_test_tp_hash_default PRIVATE aminds_machine)
+add_executable(r0578_test_tp_hash_tp ${R0578_TESTS}/test_tp_hash.c)
+target_link_libraries(r0578_test_tp_hash_tp PRIVATE aminds_tp_hal)
+add_test(NAME r0578_tp_hash COMMAND python3 -I -B ${R0578_TESTS}/compare_tp_hash.py $<TARGET_FILE:r0578_test_tp_hash_default> $<TARGET_FILE:r0578_test_tp_hash_tp> 1000)
+# T-ASSIGN: core 3's reconcile against the fake xHCI (R0574's fake_xhc_p.c, fake_hub_p.c, usbp_chipset_stubs.c and R0576's fake_dev_x.c, NOT edited), usb_ptr.c included by ptr_wrap.c (its
+# entry points wrapped for the invariants after every step), the model compiled here with the macro (it never presents: the stubs abort if it does)
+set(R0578_GLUE ${R0574_TESTS}/fake_xhc_p.c ${R0574_TESTS}/fake_hub_p.c ${R0576_TESTS}/fake_dev_x.c ${R0578_TESTS}/ptr_wrap.c
+    src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c src/hal/rpi4/usb_kbd.c src/hal/rpi4/am_hid_select.c
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/usbhid/am_hid_mount.c src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c
+    src/hal/usbhid/am_hid_descriptor.c src/hal/usbhid/am_pad_quirk.c src/hal/usbhid/am_pad_report.c src/hal/usbhid/am_mouse_report.c)
+add_executable(r0578_test_tp_assign ${R0578_TESTS}/test_tp_assign.c ${R0578_GLUE} ${R0574_TESTS}/usbp_chipset_stubs.c src/hal/am_input_bridge.c src/machine/am_pointing_model.c)
+target_compile_definitions(r0578_test_tp_assign PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PAD2=1)
+target_compile_options(r0578_test_tp_assign PRIVATE -Wno-unused-function)
+target_include_directories(r0578_test_tp_assign PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0578_TESTS} ${R0576_TESTS} ${R0574_TESTS})
+add_test(NAME r0578_tp_assign COMMAND r0578_test_tp_assign)
+set_tests_properties(r0578_tp_assign PROPERTIES TIMEOUT 900)
+# T-E2E: T-ASSIGN's core 3 (test_tp_assign.c included) with the REAL core 0: kbd_input.c included (its wire drain), the bridge, port, menu, model and a real chipset from the TP libraries
+add_executable(r0578_test_tp_e2e ${R0578_TESTS}/test_tp_e2e.c ${R0578_GLUE})
+target_compile_definitions(r0578_test_tp_e2e PRIVATE USBH_HOST_FAKE=1 AM_CORES_USB_KBD=1 AM_CORES_USB_PTR=1 AM_CORES_USB_PAD=1 AM_CORES_USB_PAD2=1)
+target_compile_options(r0578_test_tp_e2e PRIVATE -Wno-unused-function -Wno-unused-variable)
+target_include_directories(r0578_test_tp_e2e PRIVATE src/hal/rpi4 include src/hal/usbhid ${R0578_TESTS} ${R0576_TESTS} ${R0574_TESTS})
+target_link_libraries(r0578_test_tp_e2e PRIVATE aminds_tp_hal)
+add_test(NAME r0578_tp_e2e COMMAND r0578_test_tp_e2e)
+set_tests_properties(r0578_tp_e2e PROPERTIES TIMEOUT 900)
+# T-OPT (configure rows; --compile builds the menu-off and drives-off images by name), T-READ5 (the sitting reader), and the identity and structure scripts that build board images or read the
+# Kickstart ROM and the diskettes in place - T-ID (board matrix and T-ELF; (e) (i)-(ii) on a configured F build directory; (e) (iii) the exporter on the three titles), T-FW, T-HOT and the mutants:
+# registered DISABLED as R0577 registers its identity scripts, and run by name (TP-3.5: "The matrix is registered DISABLED and run by name").
+add_test(NAME r0578_options COMMAND bash ${R0578_TESTS}/check_tp_options.sh)
+add_test(NAME r0578_reader_selftest COMMAND python3 -I -B ${R0578_TARGET}/read_s5.py --selftest)
+add_test(NAME r0578_reader_injections COMMAND python3 -I -B ${R0578_TARGET}/inject_s5.py)
+set_tests_properties(r0578_options r0578_reader_injections PROPERTIES TIMEOUT 900)
+add_test(NAME r0578_identity COMMAND bash ${R0578_TESTS}/build_identity_r0578.sh 5af848a1 HEAD ${CMAKE_BINARY_DIR}/r0578-identity)
+add_test(NAME r0578_off_preprocessed COMMAND bash ${R0578_TESTS}/off_preprocessed_identity_r0578.sh --objects ${CMAKE_BINARY_DIR}/r0578-identity-f ${CMAKE_SOURCE_DIR})
+add_test(NAME r0578_exporter_identity COMMAND bash ${R0578_TESTS}/exporter_identity_r0578.sh HEAD ${CMAKE_BINARY_DIR}/r0578-exporter)
+add_test(NAME r0578_firmware COMMAND bash ${R0578_TESTS}/check_tp_firmware.sh)
+add_test(NAME r0578_options_compile COMMAND bash ${R0578_TESTS}/check_tp_options.sh --compile)
+add_test(NAME r0578_cck_hot COMMAND bash ${R0578_TESTS}/cck_hot_r0578.sh HEAD ${CMAKE_BINARY_DIR}/r0578-cck)
+add_test(NAME r0578_mutants COMMAND bash ${R0578_TESTS}/mutate_r0578.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0578_identity r0578_off_preprocessed r0578_exporter_identity r0578_firmware r0578_options_compile r0578_cck_hot r0578_mutants PROPERTIES DISABLED TRUE)
 # R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
 # pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
 set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
@@ -4868,6 +4931,28 @@ add_test(NAME r0550_grammar COMMAND bash ${R0550_TESTS}/run_grammar_check.sh)
 add_test(NAME r0550_structure COMMAND bash ${R0550_TESTS}/check_presented_area.sh)
 add_test(NAME r0550_structure_selftest COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest)
 add_test(NAME r0550_mutants COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh)
+# R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/visible_area.txt revision 4, sections 3, 7; registered at Gate 3): the visible area -
+# the composed row on the host against the real driver (T-GEOM .. T-BOOT, T-INIT through R0550's fake firmware, T-PANEL, T-REPLICA, T-HASH, T-DET on the real
+# machine, T-COPY on the three titles, T-GRAM), the structural checks P1-P15 with their selftest, the mutants MV1-MV36, and the sitting's readers (read_s1.py,
+# read_s1b.py: their selftests, every foreseen failure injected, the readers' mutants). T-DET, T-COPY and the mutants take the machine library as their argument;
+# T-COPY reads the Kickstart ROM and the diskettes in place.
+set(R0579_TESTS ${CMAKE_SOURCE_DIR}/releases/R0579_Visible_Area/tests/host)
+set(R0579_TARGET ${CMAKE_SOURCE_DIR}/releases/R0579_Visible_Area/tests/target)
+add_test(NAME r0579_visible_area COMMAND bash ${R0579_TESTS}/run_visible_area_tests.sh)
+add_test(NAME r0579_init COMMAND bash ${R0579_TESTS}/run_init_va.sh)
+add_test(NAME r0579_panel COMMAND bash ${R0579_TESTS}/run_va_panel.sh)
+add_test(NAME r0579_replicas COMMAND bash ${R0579_TESTS}/run_replica_va.sh)
+add_test(NAME r0579_hash COMMAND bash ${R0579_TESTS}/run_hash_va.sh)
+add_test(NAME r0579_det COMMAND bash ${R0579_TESTS}/run_det.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0579_copy COMMAND bash ${R0579_TESTS}/run_copy_va.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0579_grammar COMMAND bash ${R0579_TESTS}/run_grammar_va.sh)
+add_test(NAME r0579_structure COMMAND bash ${R0579_TESTS}/check_visible_area.sh)
+add_test(NAME r0579_structure_selftest COMMAND bash ${R0579_TESTS}/check_visible_area.sh --selftest)
+add_test(NAME r0579_mutants COMMAND bash ${R0579_TESTS}/mutate_visible_area.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0579_reader_selftest COMMAND python3 -I -B ${R0579_TARGET}/read_s1.py --selftest)
+add_test(NAME r0579_reader_b_selftest COMMAND python3 -I -B ${R0579_TARGET}/read_s1b.py --selftest)
+add_test(NAME r0579_reader_injections COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet)
+add_test(NAME r0579_reader_mutants COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -5863,6 +5948,24 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0577_TARGET}/inject_s3.py
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0577 T-QTEXT - the q1-q16 and h1-h8 sentences equal in the reader, the plan and the run sheet, all in the positive form..."
     COMMAND python3 -I -B ${R0577_TARGET}/read_s3.py --qtext
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-MODEL T-WIREBITS T-PORT T-MENU T-REC - two USB joysticks as two players: the model with the owner of the first port, the wire bits, the port recovery, the menu and the record, ADR-0034 A3, ADR-0093 A3..."
+    COMMAND $<TARGET_FILE:r0578_test_tp_model> model
+    COMMAND $<TARGET_FILE:r0578_test_tp_model> wirebits
+    COMMAND $<TARGET_FILE:r0578_test_tp_model> port
+    COMMAND $<TARGET_FILE:r0578_test_tp_model> menu
+    COMMAND $<TARGET_FILE:r0578_test_tp_model> rec
+    COMMAND $<TARGET_FILE:r0578_test_tp_model> hashdiff
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-HASH - the model hash with no second player equals the base hash over the same script, the default libraries against the two-players variants, ADR-0069 A2..."
+    COMMAND python3 -I -B ${R0578_TESTS}/compare_tp_hash.py $<TARGET_FILE:r0578_test_tp_hash_default> $<TARGET_FILE:r0578_test_tp_hash_tp> 1000
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-ASSIGN - the reconcile on core 3 against the fake xHCI: mount order, the mouse wins the first port, the group and its room, the invariants after every step, ADR-0090 A7..."
+    COMMAND $<TARGET_FILE:r0578_test_tp_assign>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-E2E - core 3 and the real core 0 drain with a field hook at every frame boundary, JOY0DAT and JOY1DAT read as the Amiga reads them, ADR-0090 A7..."
+    COMMAND $<TARGET_FILE:r0578_test_tp_e2e>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-OPT - the option AMINDS_USB_PAD2: its computed default, typed off, the refusal R0578-1, the RP2040 recipe and the banner token..."
+    COMMAND bash ${R0578_TESTS}/check_tp_options.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-READ5 - the sitting reader read_s5.py: its self-test and every foreseen failure of S5 injected..."
+    COMMAND python3 -I -B ${R0578_TARGET}/read_s5.py --selftest
+    COMMAND python3 -I -B ${R0578_TARGET}/inject_s5.py
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5911,7 +6014,7 @@ add_custom_target(verify
     COMMAND bash ${R0550_TESTS}/run_replica_test.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the frame hash is taken before the crop - the compared quantity of the board Oracle does not depend on the rectangle..."
     COMMAND bash ${R0550_TESTS}/run_hash_test.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the window of the sink are equal on the three titles..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - R0579 A5 replaced this rule - the log accepts 44 257 0 908 and the chains over the window of the sink are equal on the three titles..."
     COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
     COMMAND bash ${R0550_TESTS}/run_grammar_check.sh
@@ -5920,6 +6023,33 @@ add_custom_target(verify
     COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 mutants MA1-MA23 - each must die, M0 must pass..."
     COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the visible area - T-GEOM, T-WIDE, T-MID, T-STD, T-TAIL-ORDER, T-TAIL-ABSENT, T-TAIL-SHORT, T-LACE, T-FLIP, T-LADDER, T-BOOT against the real driver, ADR-0058 A5..."
+    COMMAND bash ${R0579_TESTS}/run_visible_area_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the init ladder - the real am_fb_rpi4_init against a fake firmware, I1-I13, the three rungs, ADR-0058 A5..."
+    COMMAND bash ${R0579_TESTS}/run_init_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the panel at each rung - centred, never meeting the tail or the pad, ADR-0086 A5 and ADR-0058 A5..."
+    COMMAND bash ${R0579_TESTS}/run_va_panel.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the replicas - the shipped sink and the two measurement replicas compose the same row, byte for byte..."
+    COMMAND bash ${R0579_TESTS}/run_replica_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the frame hash is taken before the composition - the board Oracle compares the same quantity..."
+    COMMAND bash ${R0579_TESTS}/run_hash_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 T-DET - the composed row is the same in the clock and through the log in any batch, Manifest 4.4..."
+    COMMAND bash ${R0579_TESTS}/run_det.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the copy range - the log accepts 44 257 0 908, and the composed rows through the log equal the rows in the clock on the three titles..."
+    COMMAND bash ${R0579_TESTS}/run_copy_va.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
+    COMMAND bash ${R0579_TESTS}/run_grammar_va.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 structure checks P1-P15 and their selftest..."
+    COMMAND bash ${R0579_TESTS}/check_visible_area.sh
+    COMMAND bash ${R0579_TESTS}/check_visible_area.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 mutants MV1-MV36 - each must die or be the declared equivalent, M0 must pass..."
+    COMMAND bash ${R0579_TESTS}/mutate_visible_area.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the sitting readers - read_s1.py and read_s1b.py selftests, every foreseen failure of S1 injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${R0579_TARGET}/read_s1.py --selftest
+    COMMAND python3 -I -B ${R0579_TARGET}/read_s1b.py --selftest
+    COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the readers mutants - each must be killed by the injected set..."
+    COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
@@ -5971,7 +6101,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS r0578_test_tp_model r0578_test_tp_hash_default r0578_test_tp_hash_tp r0578_test_tp_assign r0578_test_tp_e2e r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

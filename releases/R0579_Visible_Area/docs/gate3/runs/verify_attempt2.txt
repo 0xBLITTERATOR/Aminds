@@ -1,0 +1,40 @@
+R0579 Gate 3, clean-clone verify ATTEMPT 2 of e32609de (the merged head: main 98c83637 with R0578, merged 018681f7), under flock -x .timing.lock, nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp; 2026-12-04 19:26 - 21:16
+VERIFY_EXIT=0
+PASS lines: 36739  FAIL lines: 129
+lines in verify.log: 54730; lines beginning [PASS] (after spaces): 36738; lines beginning [FAIL]: 0 (the script's raw count, 129 lines CONTAINING '[FAIL]', is the mutant runners' KILLED lines and the injected cases quoting it)
+--- r0542_bf_e2e cores schedules:
+  [PASS] state_of_the_art, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 0 not compared), exit 0
+  [PASS] capricorn_one, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 0 not compared), exit 0
+  [PASS] run_r_reset, cores schedule: tools/board_compare.sh PASS over 29 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 29 lines equal, 0 not compared), exit 0
+--- R0543 mutation runner (attempt 1 stopped here):
+50698:mutate_k_instrument: 6/6 mutants killed; identity passes
+50716:=== 5 of 5 mutants killed ===
+50736:=== 7 of 7 mutants killed ===
+50753:selftest: identity holds; 8 of 8 mutants killed, each by its own rule
+51059:selftest: 7/7 mutants killed
+53121:selftest: every mutant killed by its rule alone
+53133:=== R0543 mutation runner: 76 mutants (scratch /home/francesco/aminds-build/tmp/r0543_mut.5pvs3y86) ===
+53579:mutate_interlace_gating_r0546: every mutant killed
+53946:R0550 mutants: ALL KILLED, M0 PASSES
+54537:R0579 mutants: ALL KILLED (equivalents as declared), M0 PASSES
+--- R0579's own steps:
+Running R0579 the visible area - T-GEOM, T-WIDE, T-MID, T-STD, T-TAIL-ORDER, T-TAIL-ABSENT, T-TAIL-SHORT, T-LACE, T-FLIP, T-LADDER, T-BOOT against the real driver, ADR-0058 A5...
+Running R0579 the init ladder - the real am_fb_rpi4_init against a fake firmware, I1-I13, the three rungs, ADR-0058 A5...
+Running R0579 the panel at each rung - centred, never meeting the tail or the pad, ADR-0086 A5 and ADR-0058 A5...
+Running R0579 the replicas - the shipped sink and the two measurement replicas compose the same row, byte for byte...
+Running R0579 the frame hash is taken before the composition - the board Oracle compares the same quantity...
+Running R0579 T-DET - the composed row is the same in the clock and through the log in any batch, Manifest 4.4...
+Running R0579 the copy range - the log accepts 44 257 0 908, and the composed rows through the log equal the rows in the clock on the three titles...
+Running R0579 the boot line on the old grammar checkers, the lines of the real function in a real capture...
+Running R0579 structure checks P1-P15 and their selftest...
+Running R0579 mutants MV1-MV36 - each must die or be the declared equivalent, M0 must pass...
+Running R0579 the sitting readers - read_s1.py and read_s1b.py selftests, every foreseen failure of S1 injected into both, the readers agree to the digit...
+Running R0579 the readers mutants - each must be killed by the injected set...
+R0579 mutants: ALL KILLED (equivalents as declared), M0 PASSES
+inject_s1: 87 cases, 10 grammar lines, every case as declared, the readers agree to the digit
+  [PASS] M0 identity: the unmutated readers: inject_s1: 87 cases, 10 grammar lines, every case as declared, the readers agree to the digit
+mutate_read_s1: 30 mutants, every one killed
+--- the end:
+      Fetch it with tools/fetch_vectors.sh, then sweep it with
+      tools/vecflat.py piped into build/am68k_vectors.
+[100%] Built target verify

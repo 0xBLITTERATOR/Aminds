@@ -1,0 +1,300 @@
+R0579 "Visible Area" - GATE 2 ARCHITECTURE REVIEW, ROUND 1 (BLIND) of ADR-0058 Amendment A5 (draft rev. 1), specs/visible_area.txt (rev. 1), the sitting plan and the Gate 0/1 records
+=====================================================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), invoked as gate-architecture-review per Gate 0's rule-13 escalation (the Release Document's Gate table). The Machine Timing
+design-phase override does not apply (that phase closed 2026-08-24). No fallback observed. Date 2026-12-04. Worktree /home/francesco/aminds-build/r0579-gate0-wt, branch
+r0579-gate0, head 34b03fe3. Read-only review: nothing edited but this file; nothing committed; the board not touched; no sitting simulated.
+I wrote nothing in this release before this file.
+
+RECOMMENDED VERDICT: FAIL (round 1). The genuinely new architecture - one presented row composed from two machine rows, stateless, keyed on the arriving row's own
+vpos - is SOUND and is not what fails: it is deterministic at the scanline, it stays inside the HAL, it keeps the machine, the Frozen Reference and both Oracles
+byte-identical, and its buffer argument holds in the shipped (cut) mode. What fails is the SOURCING of the left edge (B1): the AHRM's own sentence, read in its own
+frame, places the end of blanking at lores 93, not 108, and a premise put to Francesco in D1 ("the manual blanks further right than Amiberry; Capricorn One stays cut
+by 11") rests on the frame-mixed reading. D1 must be put to him again before A5 can be ratified, and its answer may change the constants. Three MAJOR findings (the
+rule-L cost understated and miscast; the RP2040 image's boot (Q1); the grant's width not observable at the sitting) must be discharged in the documents. This is a
+recommendation; the approval is Francesco's (Manifest, Human and AI Collaboration).
+
+Read for this review (in place): CLAUDE.md; Manifest v2.2 4.4, 4.5, 6.3, 6.4, 6.5, 7.2, 7.3, 7.5, 14.2-14.4, 15.6, 16.2-16.3, 17.7-17.8, 21.3; SIMD_PATHS_MILESTONE_STATE.md
+(rule L, the register rows R-PA-*, C-PA1, R-WINDOW-COUPLING, R-ROW-ALIGN, R-IPL-STAMPS, R-CCK-TEXT-STEER, R-DM-PROBE-L); docs/guides/GATE0_RESEARCH_PROTOCOL.md (Family B);
+the whole release folder (R0579_Visible_Area.md; docs/gate0/research.txt, dependency_and_options.txt, domanda.md, risposte.md, question_check_gate0.txt; specs/visible_area.txt;
+docs/gate1/adr_0058_a5.txt, sitting_plan.txt, open_questions.txt, gate1_record.txt); ADR-0058 (D1, D3, Alternatives, A3), ADR-0044 D1/D2/D5, ADR-0084 D3.8, A-3, D4.1;
+the code: src/hal/rpi4/am_fb_rpi4.h (all), am_fb_rpi4.c (request_next, geom_print, init's ladder, fb_on_line, fb_on_line_panel, fb_on_frame, sink, publish_closing),
+main.c (the replicas' guard :444, the Kickstart block :5120-5175), src/machine/am_bus.c (bus_pres_push_row, am_bus_deliver_rows, am_bus_present_window, am_bus_present),
+src/machine/am_timing.c (PAL line length), src/hal/rpi4/CMakeLists.txt (-flto :76-77); R0550's Gate 2 review and identity_objects.sh; R0563's check_cck_structure.sh
+header; R0562's and R0564's cost records; the AHRM corpus nodes node004C, node0072, node0085, node0063 (/home/francesco/ahrm_adcd21/txt); board captures in
+/home/francesco/projects/Aminds/logs (read only): r0565_c1/c3, r0572_c1, r0575_c2 (Spooky Town), r0576_s4_f, r0577_s3_f/f2.
+
+
+======================================================================
+1. WHAT IS GENUINELY NEW
+======================================================================
+
+1.1 A presented row composed from TWO machine rows. Line v's presented row is row v's periods [first, 908) followed by row v+1's periods [0, tail). The sink writes,
+    at the arrival of row w, into the framebuffer rows of line w-1 (not of its own line): the first time a sink write is keyed on one line and lands in another.
+    ADR-0058 Alternative (D) gave "its right edge crosses the line wrap" as a reason to reject the wider raster (0058:370-374); A3.5 kept that reason (0058:1245).
+1.2 The sink's rectangle now extends past the line: the presentation log's declared range becomes the whole line plus one more line (44..300 x 0..907),
+    row 300 (outside the presented lines) becomes an input of the picture.
+1.3 A third rung in the grant ladder (an amendment of ADR-0084 D3.8's ratified table, as A3 did).
+Not new: the flip core, the cut, the governor, the woven LACE rule, the panel, the hash tap, the machine.
+
+
+======================================================================
+2. THE PRIORITY ORDER (Manifest 7.3 v2.x; scanline determinism above it, 4.4)
+======================================================================
+
+- Scanline determinism (constraint): HELD. The published state is the machine's and is untouched. The framebuffer after rows v and v+1 is a function of those rows,
+  the field's parity and the geometry (VA-3.1); rows reach the sink in serial order on every path (am_bus.c:1913-1944 in-clock, :2034-2050 the drain behind
+  Denise, :2063-2075 the host drain); the log slot is lent for the call only and the tail reads only the arriving row's colour[0..tail) (ADR-0044 D1's
+  "consume or copy within that window" holds). T-DET is the right test.
+- 1 Historical Fidelity: positive in kind (C-PA1's invented black ends; the tail IS the beam: a Copper change in the first clocks of a line does show at the right
+  of the previous CRT line, C-PA2), but the left edge's fidelity claim is not what the record says (B1).
+- 2 Architectural Correctness: the stateless rule is the right shape; the HAL now depends on where a published row begins (m-6, No Hidden Coupling).
+- 3 Performance: the added core-0 work is larger than stated and the margin it is compared with is the wrong quantity (M1). Note that in v2.x Performance ranks
+  ABOVE Maintainability: A5.4's rejection of a cheaper rule on simplicity grounds needs the Architectural-Correctness argument it actually has, and a cheaper
+  stateless alternative was not considered (m-4).
+- 4 Maintainability: three rungs, a product of boot-line forms, many amended frozen tests: acceptable and enumerated (spec section 4).
+- 5 Reproducibility: as determinism.
+
+
+======================================================================
+3. BOUNDARIES IN FORCE (which are touched, and how)
+======================================================================
+
+- 14.2 Layer Responsibility: composition is Platform Output's (ADR-0058's domain). Touched, respected: nothing in src/machine changes (VA-9.1).
+- 14.3 No Leakage: no machine header gains a HAL type; the sink reads only the published row. Respected.
+- 14.4 Bare-Metal HAL Boundaries: all code in src/hal/rpi4. Respected.
+- 15.6 State Ownership: the sink holds no cross-row word (VA-2.5; MV33 pins it); the framebuffer rows of line w-1 are the sink's own. Respected.
+- 16.2 Component Isolation: Denise, the bus, the flip worker unchanged. Respected.
+- 16.3 No Hidden Coupling: TOUCHED. The tail rule relies on a machine convention no check ties to the HAL: a published row begins at Agnus hpos 0
+  (am_denise.c:1599-1605) and its period u is the beam at hpos u/4 (p = 2 x hpos, am_denise.c:1647), so that row v+1's periods 0..tail-1 are the end of CRT line v.
+  R0580 will write exactly into those periods. See m-6.
+- 21.3 Display pipeline: the model is not bypassed. Respected.
+
+
+======================================================================
+4. ARITHMETIC, RE-DERIVED (against the code's constants, not the brief)
+======================================================================
+
+Checked TRUE: colour clock = 4 periods, lores = 2 periods (am_fb_rpi4.h:79-80); $36 = 54, x4 = 216, /2 = lores 108 (in the MODEL's frame: see B1);
+margin 258-216 = 42 (21 lores); 640 + 84 = 724; 216 + 724 = 940, last period 939, lores 470 exclusive; centre 216 + 362 = 578 = 258 + 320; lores 108..470 = 362;
+head 908-216 = 692, tail 32; MID first 242, 672 cols, head 666, tail 6, periods 242..913; STD 258..897, tail 0; 4 x 227 = 908 (PAL lines are all 227 cck:
+am_timing.c:51-59, node004C:23-28, so U = 912 cannot be a PAL row); copy 908 x 2 x 257 = 466,712 B vs 670 x 2 x 256 = 343,040 B (x1.3605); 44 + 257 = 301 <= 313;
+0 + 908 <= 912 (am_bus.c:1976-1977); row 300 is copied (am_bus.c:1876-1879: 300 < 44 + 257); stores 256 x 724 x 2 + 256 x 32 x 2 = 387,072 vs 344,064 (x1.125);
+LUT loads 185,344 vs 170,496; buffer 724 x 512 x 4 = 1,482,752 B = 23,168 lines of 64 B; five 7,413,760; six 8,896,512; panel px0 (724-640)/2 = 42,
+42 + 640 = 682 <= 692; MID 656 <= 666; scale 724 x 2.109375 = 1,527.2; Workbench bands 129-108 = 21 and 449..470 = 21 (5 from row v + 16 from row v+1);
+Capricorn One 108-97 = 11, 108-105 = 3, today 24 and 16.
+Checked FALSE or unshown:
+- "the eager rule's cost is the 16,384 (4.4 points of the 12.5)" (spec:243; A5:179, :181; gate1_record:26): 16,384 / 344,064 = 4.76 %: 4.8 points (7.7 + 4.8 = 12.5). m-1.
+- Release Document V-2 (R0579_Visible_Area.md:78): "+36.7 %" copy and "+7.7 %" draw; the spec's figures are +36.1 % copy and +12.5 % stores. m-1.
+- R2's "374,192 B (+9.1 %)" (spec:138-139 by reference; A5:111-112): no derivation shown; one range per row over 257 lines gives 692x2x256 + 32x2x256 = 370,688 or
+  (692+32)x2x257 = 372,136, neither 374,192 (the ratio 374,192 / 343,040 = 1.0908 matches the stated +9.1 %, so a different period count, 728, was used). m-1.
+
+
+======================================================================
+5. FINDINGS
+======================================================================
+
+----------------------------------------------------------------------
+B1 (BLOCKING). The left edge "lores 108, SOURCED (node004C)" mixes two frames; node004C read in its own frame gives lores 93 (and 469 on the right).
+     A premise put to Francesco in D1 rests on the mixed reading. Manifest 6.4; GATE0_RESEARCH_PROTOCOL B-i, B-ii, B-iv; precedent R0550 Gate 2 C1.
+----------------------------------------------------------------------
+Evidence.
+ (a) The sentence (node004C.txt:20-23; quoted at research.txt:218-221): "Horizontal blanking falls in the range of $0F to $35. The standard screen (320 pixels wide)
+     has an unused horizontal portion of $04 to $47 (during which only the background color is displayed)." Both ranges are in the same frame (the Copper's
+     horizontal beam position, colour clocks, $0..$E2).
+ (b) In that frame the 320-pixel standard screen (DIW 129..449, node006F) begins at $48 = 72 and spans 160 cck, ending past the wrap at 72 + 160 = 232, i.e. $05 of
+     the next line on the 227.5-cck display line (node004C:27-28) - which is why the unused portion is stated as "$04 to $47". The first unblanked clock $36 = 54
+     lies 18 cck = 36 lores BEFORE the screen's first position: DIW 129 - 36 = 93. The first blanked clock after the wrap, $0F = 227 + 15 = 242, lies 170 cck =
+     340 lores after it: 129 + 340 = 469. [computed from the one sentence]
+ (c) The record maps $36 instead through the MODEL's frame, p = 2 x hpos (am_denise.c:1647), in which the standard screen begins at hpos 64.5 (DIW = 2 x (DDF + 8.5),
+     node0072:38-45). The two frames differ by 72 - 64.5 = 7.5 cck = 15 lores, which is exactly 108 - 93. Gate 0 saw the mismatch and called it looseness
+     ("the '$04 to $47' of the same sentence does not equal the standard window's own colour clocks (64.5..224.5) read literally", research.txt:242-244); it is a
+     constant offset, and the sentence itself is the worked example B-i asks for.
+ (d) WinUAE's OCS Denise HBLANK end is "0x5d 93 ... = 46.5 CCK" (research.txt:316-318) = 54 - 7.5 exactly, and its band 93..469 (research.txt:322-323) is node004C's
+     own-frame band to the half clock. Hypothesis grade adds no weight (B-iii), but it is therefore NOT a dissent from the AHRM, as A5.1 records it
+     (adr_0058_a5.txt:55-57, "the AHRM wins on the position"); it dissents only from the frame-mixed reading. The one observation for 108 (a YouTube capture of
+     Capricorn One, ~107.6, research.txt:247-248) is unestablished as real hardware.
+ (e) So, on the primary source, the left edge is UNSETTLED between ~93 (node004C alone) and ~108 (node004C's numbers through node0072's frame); the AHRM does not
+     state which frame Denise's output follows. "U-EDGE: loose by a few colour clocks" (A5:58-59; spec:506-507) understates it: 7.5 cck, 15 lores, the whole of
+     Capricorn One's cut.
+Where the mixed reading is load-bearing:
+ - The question he answered, verbatim (risposte.md:6; domanda.md:31): "A sinistra nessuna scelta arriva fin dove arriva Amiberry, perché il manuale mette lo
+   spegnimento del segnale un po' più a destra (Capricorn One resta tagliato di 11 punti)." In node004C's own frame the manual blanks where Amiberry does, and
+   Capricorn One's orange panel (97) and logo (105) are inside the unblanked band. His D1 a was given on this premise; option b (376 = 108..484) was presented as
+   "tutta la zona che secondo i numeri del manuale non è spenta", which in the sentence's own frame is 93..469.
+ - spec:30-32 and VA-1.1 (:44) "SOURCED"; VA-1.2 (:58-60) "tail (32) <= 4 x $0F (60) ... the right edge lies before the first blanked clock" (in the sentence's
+   own frame blanking begins at model period 30, so a 32-period tail holds two blanked periods); VA-6.2 (:180-181) prints "left edge at the end of horizontal
+   blanking, AHRM node004C" into the image; 7.4 (c) (:444-445) and sitting_plan.txt:47 tell him "il manuale spegne il raggio li'".
+ - A5.D1 (adr_0058_a5.txt:69-77), A5.3 (:160), A5.D7's replacement sentence (:137-139: "the first unblanked clock is $36, which is the presented rectangle's left
+   edge, lores 108") would write the mixed reading into ratified text - the same defect A5.D7 exists to correct in D6.5.
+Required change (before ratification and before Gate 3):
+ 1. Correct research.txt 3.1 (by an addendum, not in place), A5.1, A5.D1, A5.3, A5.D7's replacement sentence, U-EDGE / R-PA-TUBE (A5.6), spec section 0, VA-1.1,
+    VA-1.2's assert comment, VA-6.2's boot-line text, 7.4 (c), and the sitting plan's item 3: the blanking POSITION is sourced in the Copper's frame; its
+    position relative to the picture is node004C's 93..469 in that frame and 108..483 through the model's frame; which frame Denise's output follows is UNSETTLED;
+    WinUAE agrees with the first (hypothesis, recorded, not a vote).
+ 2. Put D1 to Francesco again (after a fresh question check, his rule of 2026-11-25), with the corrected premise and options that include node004C's own band
+    (e.g. 108..470 centred as now; 93..469, the sentence's own unblanked band, the standard window 8 lores right of its centre; a centred rectangle from 93,
+    whose right 16 lores lie past 469, blanked in that frame). His D2 and D3 answers are not affected.
+ 3. If his answer changes the rectangle, re-derive the constants, the helpers (a non-centred rectangle needs two margins: pres_first and pres_cols are written
+    today from one symmetric margin, am_fb_rpi4.h:350-357, VA-1.4), the panel's px0 rule, the costs, the tests and the reading rule; then Gate 2 round 2.
+    The composition mechanism is unaffected in kind (head = 908 - first, tail = first + cols - 908).
+
+----------------------------------------------------------------------
+M1 (MAJOR). The rule-L risk is understated and compared with the wrong quantity; the named remedy recovers little.
+----------------------------------------------------------------------
+Evidence.
+ - The claim: "The added work is tens of microseconds a field on core 0 [inferred, not measured]" against "Rule L's margin on Spooky Town is about 2.5-3.1 ms in a
+   window's worst field" (spec:250-251; A5.D4 adr_0058_a5.txt:109-110; research.txt:400-402; the D1 question: "il lavoro in più per la scheda è piccolo",
+   domanda.md:46).
+ - The cost, from rates ALREADY MEASURED on this board: the draw at 3.11-3.43 cycles a stored pixel (releases/R0564_Disk_Menu/docs/adr_0086_draft_rev2.txt:131)
+   x 43,008 added stores a field = 134-148 k cycles = 89-98 us; the clean at 2,083 cycles a line (releases/R0562_Core0_HAL/R0562_Core0_HAL.md:3) x 312 lines
+   x 7.7 % = ~50 k cycles = ~34 us; the copy +123,672 B a field, ~8-21 us [inferred, no rate on record]. Total about 130-155 us a field [computed], about
+   650-750 cycles a line, 0.7-0.8 % of B (96,450 cycles a line, R0562_Core0_HAL.md:13), on core 0, every field.
+ - lead_min_us is not a per-field quantity: lead = deadline(cck) - now (main.c:1550-1569), the deadline from the machine's clock, so a run of fields over budget
+   ACCUMULATES. The windows where it accumulates are t = 10 and t = 120, not the single-field spikes the 2.5-3.1 ms margin is read from (t = 110: late=1).
+   Captures (read): r0575_c2_f_spooky.log t=10 lead_min_us=+2 late=0, t=120 -491 late=8; r0572_c1_f_spooky.log t=120 -595 late=32; r0565_c3_f_spooky.log
+   t=120 -1,585 late=53; r0576_s4_f.log t=10 -50 late=12; r0577_s3_f.log (the shipped USB image) t=10 +584, t=120 +3,878.
+ - Precedent: R0563's F image failed rule L at t = 10 and t = 120 with "core 0 about 1.5 % slower per field across the title"
+   (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:6-8); R-IPL-STAMPS's trigger is t = 120 below -4,388 us (state file :274). This
+   release adds about half of that slowdown to every field.
+ - VA-9.4 (spec:230-232) names one remedy, R2 (the second copy range): ~8-21 us of ~130-155. T4 (m-4) would save ~35-40 us. The only remedy that removes the cost
+   is the MID rung, which A5 already builds.
+Required change: restate A5.D4, spec section 2, Release Document V-2 and the D1 cost line in the right units (per-field cost from the measured rates; the
+accumulating windows t = 10 and t = 120 with their late counts; the R0563 1.5 % precedent), and tell Francesco at ratification (a seventh point, or inside point 6)
+that a rule-L failure on Spooky Town is a real possibility, with the remedies in order of what they recover (MID rung / F3; T4; R2). The sitting's rule-L row is
+correct and stays a hard row.
+
+----------------------------------------------------------------------
+M2 (MAJOR). Q1, the RP2040 image: skipping its boot without asking him is NOT supported by his rule; Gate 1's own Q1 says so.
+----------------------------------------------------------------------
+Evidence.
+ - His rule as received (Roadmap v2.4:363 and the state files): "dobbiamo ridurre al minimo e all'essenziale i run sulla board"; its application kept on record
+   (the project's rule, 2026-11-21): a sitting keeps "rule L (only when the image's per-colour-clock shape or core-0 work can have changed)" and proves identity
+   to a SAT image instead of booting. The RP2040 image's core-0 work changes (M1), and it is identical to no sat image (VA-10.5 says so itself, spec:378-380).
+ - Gate 1 wrote: "non è un'immagine 'identica' (è nuova), quindi la tua regola 'salta quello che il PC decide' non la copre da sola" (open_questions.txt:84).
+   Skipping the boot without the question contradicts the Gate 1 record.
+ - The evidence offered for skipping (VA-10.5: am_fb_rpi4.o cmp-equal between the two images) is about the presentation object; it says nothing about rule L,
+   which depends on core 0's whole load. The RP2040 image (kernel8-r0575-shipped, r0575-f) has the THINNEST accumulating windows on record:
+   t=10 lead_min_us = +2 us, t=120 -491 us with 8 late (r0575_c2_f_spooky.log), against the USB image's +584 and +3,878 (r0577_s3_f.log). The USB image's
+   reading does not transfer.
+ - Q1's option b, "un solo minuto per leggere la riga" (open_questions.txt:86; sitting_plan.txt:30), would not read rule L either.
+Answer to the coordinator: the intention (not ask, skip) is wrong. Two honest options, to be put to him after a fresh question check:
+ (a) do not deliver a new RP2040 image in R0579: kernel8-r0575-shipped stays the Pico image (it never gets the wider area in this release), and the RP2040
+     image is rebuilt and read once at R0580's sitting, where the machine changes for both images anyway (one boot saved now, nothing predictable skipped); or
+ (b) boot the P image with a Spooky Town leg of at least 150 s (windows through t = 125), rule L a hard row as on F.
+Recommended: (a). Either way the spec's identity section, section 6's table (arm P), the sitting plan's row 2 and the ratification list must say which.
+
+----------------------------------------------------------------------
+M3 (MAJOR). The grant's actual width and pitch are not observable at the sitting; a foreseen failure is indistinguishable (his rule of 2026-11-25).
+----------------------------------------------------------------------
+Evidence. The WIDE boot line is printed from the constants (VA-6.2; today's gp_area prints AM_FB_RPI4_PRES_PERIODS, am_fb_rpi4.c:515-520), the margin is 42 for any
+granted width >= 724 (VA-1.4), and the shipped short path prints no width or pitch (main.c:4542-4545 is in the bring-up stages, built out; r0577_s3_f.log shows
+only the [R0550] line and "grant ok (virt_h=2560)"). 724 is not a multiple of 8; widths and pitches above 672 have never been read (U-PITCH, spec:508). A
+firmware that rounds the width up (e.g. 736) prints the WIDE form with n=5 and shows an off-centre picture with a black strip on the right: the sitting reads
+wb_right_blue: no -> PARTIAL with no cause, indistinguishable from a tail defect. T-INIT has no wider-than-requested case (I1-I12, spec:280).
+Required change: the boot line prints the granted width and pitch in every form (from fb->width, fb->pitch, not from constants); the reader gets a row
+"WIDE in a wider buffer" (verdict: reported, picture keys read against the computed offset); an injected case (I-WIDE-736) and a T-INIT case (I13: 724
+requested, 736 granted, five buffers: margin 42, the line carries 736).
+
+----------------------------------------------------------------------
+MINOR
+----------------------------------------------------------------------
+m-1 Arithmetic and consistency: "4.4 points" is 4.8 (spec:243; adr_0058_a5.txt:179, :181; gate1_record.txt:26); the Release Document's V-2 figures (+36.7 %,
+    +7.7 %, R0579_Visible_Area.md:78) disagree with the spec (+36.1 %, +12.5 % stores); R2's 374,192 B needs its derivation. The Release Document's status and
+    Gate table (:5-7, :44-49) still say the questions are not put and Gate 1 not started. Correct each.
+m-2 LTO and the identity claims. The board build is -O3 -flto (src/hal/rpi4/CMakeLists.txt:76-77); VA-10.1/10.3 prove identity on -ffat-lto-objects objects
+    (R0550's method, identity_objects.sh:28-30), not on the image's code, which the LTO link generates with main.c and am_fb_rpi4.c in the same unit. Spec 8.2
+    (:488) "expected to read as at R0577's freeze (reported, not decisive)" is an expectation, not a property. Required: state that the image-level property is
+    check_cck_structure.sh's (SC1/SC2), run it on F (and on P if P is delivered) before delivery, and if it reads DIFFERS the run sheet cites it (ADR-0023 D-A3.8
+    item 4 (f)) so that a rule-L failure can be attributed (cost vs reshape) when it returns to him (VA-9.4).
+m-3 VA-3.2's claim "D and back_parity change only at a field boundary" (spec:116-119) holds in the CUT mode (the shipped image: the cut runs inside on_frame right
+    after the marker row, am_fb_rpi4.c:1494-1509). In the not-started mode (the 1,024-row rung, or the flip core not started) and in non-cut images the governor
+    toggles back_parity in ks_field, after the drain, and a step group may carry rows of the next field past the marker (ADR-0084 Context 1, T2); a toggle between
+    rows w-1 and w of the next field splits line w-1 across buffers: the shown buffer keeps the eager black tail on that line. Required: restrict VA-3.2 to the cut
+    mode, state the non-cut behaviour (one line per T2 seam, black tail, in a frame already torn) and add a T-FLIP case in the not-started mode with a toggle between
+    two window rows.
+m-4 A missing alternative (Manifest 7.5, "considered alternatives"). T4: no eager black; the tail is written only by the next row. It is stateless too. The case the
+    eager black protects (row v+1 never arrives) is exactly the case in which line v+1's whole row is left stale, which VA-2.5 accepts (spec:97-99); T4 leaves 32 more
+    columns in the same pre-existing class and saves 16,384 stores a field (~35-40 us at the measured rate). Under v2.x Performance ranks above Maintainability;
+    A5.4's rejection of T2 cites "Manifest 7.3: determinism above all, then fidelity, then performance" (adr_0058_a5.txt:181), but T2 and T4 are both deterministic:
+    the real ground is Architectural Correctness (no cross-row state, fewer paths to prove). Required: record T4 with its reason for rejection or adopt it, and list it
+    among VA-9.4's remedies (M1).
+m-5 Annotations missing from A5.7 (adr_0058_a5.txt:237-253): ADR-0084 D6.4 (the mix counter now counts the arrival with vpos 300, VA-2.7); ADR-0044 D5's "the field's
+    lines to rows" (the sink now writes into the previous line's rows, 0044:189-231); ADR-0086 D4.1's five ranges (a panel row now has a sixth, the tail).
+m-6 No Hidden Coupling (16.3). The HAL now depends on the machine's row origin (row hand-over at hpos 0, am_denise.c:1599-1605) and its period frame; R0580 will
+    change what those periods carry. Required: a register row (or R-WINDOW-COUPLING's text extended) with the trigger "a release that changes where a published
+    row begins, the periods a PAL row publishes, or what periods 0..tail-1 carry", owner Platform Output; and a sentence in A5.5 that the meaning of a row's first
+    periods as the previous CRT line's end is now a contract R0580 inherits.
+m-7 VA-9.2's "for the three acceptance titles today that is the border colour only" (spec:225-227) and the visibility of C-PA2 are asserted, not measured. Required:
+    Gate 3 measures them on the host exports (per title: rows 45..300 whose periods 0..tail-1 are not all the border colour; rows whose tail differs from the head's
+    last period, the visible seams) and puts the counts in the run sheet, so "expected, not a defect" (7.4 (b)) is a number he is told.
+m-8 Mutant MV32 (a head drawn for line 300, spec:326) is killed only if a canary row exists inside the grant; with height 512 the target guard refuses rows 512/513
+    and the mutant can be equivalent, depending on the code order. Required: a T-WIDE variant with a hand-built height of 520 rows (canary rows 512..519 inside
+    the grant).
+m-9 Non-flip images (VA-5.2, spec:157): one request, no ladder; a refusal at 724 is now an init failure (no picture) where 672 would have been granted
+    (am_fb_rpi4.c init: refusal -> return 2 outside AM_CORES_FLIP). These images are not sat in this release, but the R-PO stage and bench images inherit it.
+    Required: state it in A5.D5 / VA-5.2, or give them the MID rung.
+m-10 The rule-L leg ends at the first menu opening, about 150 s (sitting_plan.txt:20-21). It covers t = 10 and t = 120 (the accumulating windows) and t = 110; it
+    does not cover t = 160, 325, 350 (single-field spikes, -1.8 to -2.4 ms on record). The added per-field cost moves a single spike by ~0.15 ms only, so this is
+    acceptable; say so in the plan, so the omission reads as a choice.
+
+----------------------------------------------------------------------
+NOTE
+----------------------------------------------------------------------
+n-1 The composition is right on the beam's physics (the CRT line runs from blanking's end to blanking's start across Agnus's wrap) in EITHER frame of B1; C-PA2
+    describes real hardware behaviour, and it is told to him before he looks (spec 7.4 (b); sitting_plan.txt:45-46). Honest.
+n-2 R-PA-VERT handled honestly: decided by his D2 a, recommended open with a restated trigger, closing left to him (A5.6, adr_0058_a5.txt:213-217). R-PA-TUBE
+    restated (but see B1 for U-EDGE). C-PA1 replaced with a closing condition. Good.
+n-3 The copy range (0, 908) x 257 is within ADR-0072 A1's one-range contract (am_bus.c:1964-1981); the only readers of the slot's colour in the F image are the
+    sink and its replicas (grep of colour[ in src/hal/rpi4: am_fb_rpi4.c:1013, :1031; main.c:528, :615, the replicas compiled out of the Kickstart image,
+    main.c:444); the H and W images declare no window (main.c:5159). The machine, the Reference, the goldens and both Oracles are unaffected; the hash tap stays
+    first (am_fb_rpi4.c:907-913).
+n-4 In the single-buffered fallback the eager black is drawn on the shown buffer and overwritten one row-arrival later: a transient of 32 columns for at most one
+    line time, inside a mode that tears by design (ADR-0044 D3). Not worth a rule.
+n-5 A narrow grant (I6: 700 wide, MID margin) presents 672 columns in a 700-wide buffer: the picture sits 14 columns left of centre with 28 black columns on the
+    right (as A3's equivalent case). It is reported by the boot line; with M3's change it is also measured.
+n-6 The panel (VA-7): fb_on_line_panel draws through the base and then only columns [px0, px0+640) of line w; the base's tail write goes to line w-1's columns
+    692..723; with px0 + 640 <= head on every rung the two never meet (am_fb_rpi4.c:1056-1112). Sound; the new assert is the right pin.
+n-7 The ladder (VA-5.1) terminates by its table (at most four requests), keeps the first cause, takes a zero readback from the request just made (R0550 C3) and
+    resets per init (R0550 MA21): it carries R0550's Gate 2 lessons. R-PA-REGRANT now covers up to three reallocations after a grant; dormant unless it fires.
+
+
+======================================================================
+6. THE ADR QUESTION (Manifest 7.5)
+======================================================================
+
+No new ADR. Why: the decision is the display mapping, which ADR-0058 owns (D1, D3) and has amended three times (A2 interlace, A3 rectangle, A4 scan-out); a separate
+ADR would split one mapping across two records and make D3's rule unreadable in one place. The cross-ADR effects follow the precedents already ratified: ADR-0084
+D3.8's table is AMENDED (not annotated) by a row ratified with A5, exactly as Annotation A-3 recorded for A3 (0084:80-82); ADR-0044 D5 and ADR-0072 A1.D3 are annotated
+as every earlier ADR-0058 amendment annotated them. A5's draft has the five parts 7.5 asks (problem A5.0/A5.1, alternatives A5.4, decision A5.2, consequences A5.5,
+future implications A5.5/A5.6) - subject to B1 (the problem statement's source), m-4 (one alternative) and m-5 (three annotations).
+
+
+======================================================================
+7. WHAT GOES BACK (scope or specification)
+======================================================================
+
+- Back to Gate 0's question D1 (B1): the premise, the options and his answer. D2 and D3 stand. Gate 0's research record gets an addendum.
+- Back to Gate 1 for: A5 (B1, M1, m-4, m-5, m-6), the spec (B1, M1, M3, m-1, m-2, m-3, m-7, m-8, m-9), the sitting plan and open questions (B1, M1, M2, M3, m-10),
+  the Release Document (m-1; M2's choice for arm P).
+- Scope is otherwise right: the presentation half only, R0580 the machine half; Smallest Correct Change respected (every edit traces to the rectangle, the tail, the
+  ladder or a check pinned to them; the in-place amendments of R0550's tests follow the repository's rule for a ratified rule that changes).
+
+What is put to Francesco for ratification (A5.8, adr_0058_a5.txt:257-266) is not yet complete and honest: point 1 and point 5 carry B1's mixed reading; the cost
+(M1) and the RP2040 image (M2) are absent. When revised, the list should read: 1 the rectangle (with the frame question resolved by his renewed D1), 2 the
+composition and C-PA2, 3 the ladder and ADR-0084 D3.8, 4 the register, 5 the D6.5 / A3.D7 correction (in its corrected form), 6 the sitting, 7 the cost on core 0
+and what follows a rule-L failure, 8 the RP2040 image (M2 (a) or (b)).
+
+
+======================================================================
+8. GATE 2 VERDICT (a recommendation for Francesco's approval)
+======================================================================
+
+FAIL, round 1.
+ - BLOCKING: B1 (the left edge's sourcing and D1's premise; D1 re-put to him).
+ - MAJOR: M1 (rule-L cost and its units), M2 (the RP2040 image: not skipped silently; recommended: not delivered in R0579), M3 (the grant's width and pitch observable).
+ - MINOR m-1..m-10 to discharge or disposition in the revised documents; NOTES n-1..n-7 need no change.
+Before round 2: B1 resolved (records corrected; D1 answered again after a fresh question check); M1-M3 discharged in A5, the spec, the sitting plan and the Release
+Document. Round 2 reviews the revised texts and any constant his renewed D1 changes; the two-row composition, its statelessness, the cut-mode buffer argument and
+the copy range are found sound here and need re-review only if the rectangle becomes non-centred (the helpers' one-margin shape, B1 item 3).
+Gate 3 does not start before round 2's verdict and his ratification. Gate 3 on Opus stands (Gate 0's decision; nothing here re-decides it).

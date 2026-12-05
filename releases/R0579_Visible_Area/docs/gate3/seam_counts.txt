@@ -1,0 +1,52 @@
+R0579 Gate 3 - VA-9.2's counts (tests/host/seam_counts_va.c, the commit's host machine library, in-clock; usage seam_counts_va <rom> <adf> <golden manifest> <fields>).
+Model in force: Opus 5.5. 2026-12-04. Every frame hash compared with the golden manifest; (A) and (B) as defined in the source's header.
+
+=== sota9500.txt
+fields 9500; frame hashes compared with the golden manifest: 9500, mismatches 0
+(A) tail not all border (code or sprite at periods 0..29): 0 row-fields, in 0 fields, 0 distinct rows
+(B) seam (row w-1 period 907 colour != row w period 0 colour): 1187547 row-fields, in 6818 fields, 256 distinct rows
+rc=0
+    (256 per-row lines; the first three and the last three:)
+    B row 45: 3164 fields (first 243, last 9453)
+    B row 46: 3813 fields (first 243, last 9453)
+    B row 47: 3587 fields (first 243, last 9453)
+    B row 298: 2540 fields (first 243, last 9453)
+    B row 299: 3446 fields (first 243, last 9453)
+    B row 300: 4232 fields (first 243, last 9453)
+
+=== sota.txt
+fields 3200; frame hashes compared with the golden manifest: 3200, mismatches 0
+(A) tail not all border (code or sprite at periods 0..29): 0 row-fields, in 0 fields, 0 distinct rows
+(B) seam (row w-1 period 907 colour != row w period 0 colour): 263334 row-fields, in 1439 fields, 256 distinct rows
+rc=0
+    (256 per-row lines; the first three and the last three:)
+    B row 45: 931 fields (first 243, last 3187)
+    B row 46: 944 fields (first 243, last 3187)
+    B row 47: 938 fields (first 243, last 3187)
+    B row 298: 992 fields (first 243, last 2802)
+    B row 299: 1007 fields (first 243, last 2802)
+    B row 300: 1000 fields (first 243, last 3172)
+
+=== capri12000.txt
+fields 12000; frame hashes compared with the golden manifest: 12000, mismatches 0
+(A) tail not all border (code or sprite at periods 0..29): 0 row-fields, in 0 fields, 0 distinct rows
+(B) seam (row w-1 period 907 colour != row w period 0 colour): 0 row-fields, in 0 fields, 0 distinct rows
+rc=0
+
+=== capri.txt
+fields 3200; frame hashes compared with the golden manifest: 3200, mismatches 0
+(A) tail not all border (code or sprite at periods 0..29): 0 row-fields, in 0 fields, 0 distinct rows
+(B) seam (row w-1 period 907 colour != row w period 0 colour): 0 row-fields, in 0 fields, 0 distinct rows
+rc=0
+
+=== wb6000.txt
+fields 6000; frame hashes compared with the golden manifest: 6000, mismatches 0
+(A) tail not all border (code or sprite at periods 0..29): 0 row-fields, in 0 fields, 0 distinct rows
+(B) seam (row w-1 period 907 colour != row w period 0 colour): 0 row-fields, in 0 fields, 0 distinct rows
+rc=0
+
+=== wb.txt
+fields 3200; frame hashes compared with the golden manifest: 3200, mismatches 0
+(A) tail not all border (code or sprite at periods 0..29): 0 row-fields, in 0 fields, 0 distinct rows
+(B) seam (row w-1 period 907 colour != row w period 0 colour): 0 row-fields, in 0 fields, 0 distinct rows
+rc=0

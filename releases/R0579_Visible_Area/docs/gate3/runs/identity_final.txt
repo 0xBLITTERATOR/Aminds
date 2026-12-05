@@ -1,0 +1,28 @@
+=== identity --f ===
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 10 function(s): am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_req_width, am_fb_rpi4_request_next, fb_on_line, fb_on_line_panel, gp_again, gp_cause
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: 11 function(s) differ only in immediates (layout shift): fc_field, fc_status, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj differs: 12 function(s): fc_field, fc_status, kernel_main, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  objects: 66 code-and-data-identical, 2 differ; only in base []; only in commit []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+  [PASS] every object of src/machine is byte-identical (13 objects, 0 differ)
+R0579 IDENTITY (objects): only the declared functions differ
+rc=0
+=== identity --p ===
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 10 function(s): am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_req_width, am_fb_rpi4_request_next, fb_on_line, fb_on_line_panel, gp_again, gp_cause
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: 11 function(s) differ only in immediates (layout shift): fc_field, fc_status, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj differs: 12 function(s): fc_field, fc_status, kernel_main, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  objects: 45 code-and-data-identical, 2 differ; only in base []; only in commit []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+  [PASS] every object of src/machine is byte-identical (13 objects, 0 differ)
+R0579 IDENTITY (objects): only the declared functions differ
+rc=0
+=== identity --h ===
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 9 function(s): am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_margin_for_width, am_fb_rpi4_panel_attach, am_fb_rpi4_req_width, fb_on_line, fb_on_line_panel, gp_again, gp_cause
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: 9 function(s) differ only in immediates (layout shift): ks_boundary, ks_drain, ks_field, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron, vs_poll.part.0
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj differs: 10 function(s): kernel_main, ks_boundary, ks_drain, ks_field, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron, vs_poll.part.0
+  objects: 65 code-and-data-identical, 2 differ; only in base []; only in commit []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+  [PASS] every object of src/machine is byte-identical (13 objects, 0 differ)
+R0579 IDENTITY (objects): only the declared functions differ
+rc=0
+ALLDONE

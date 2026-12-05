@@ -198,6 +198,7 @@ the driver" stands; `on_barrier` only reports the finished hash).
   field except the host pointer. The keyboard's `now_us` advances only in
   `am_kbd_model_tick`, by the driver's constant, and survives the model reset
   (`am_kbd_model.c:334-337, 447`); `present_us` and `sync_us` are copies of it (`:106, 315, 472, 530`); the reset's `memset` (`:335`) zeroes `present_us`, and `enter_sync` then copies `now_us` into `sync_us` (`:340`, `:315`). All three are deterministic.
+  > **[Amended by ADR-0069 A2 (R0578), RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)"); placed 2026-12-03.]** (A2.1-A2.4; SPEC TP-5.10; A2 Amends row "ADR-0069 D5's list of the model's members") Under AM_CORES_USB_PAD2 am_pointing_model_hash folds two members more, AFTER the existing ones and BY NAME, `sw2` (player 2's word) and `p2` (the owner of the first port), and only when one of them is not zero: a run with no second player hashes exactly as before (the board's and the Oracle's values unchanged); the coverage check (D10) needs no exclusion. The text above is not removed.
 - **The publication record** (ADR-0063 D5's "the host-facing halves'
   publications", ADR-0068 D4's popped events): one entry per input event
   processed at the boundary, in order — the kind, its named fields (key code,
@@ -581,3 +582,25 @@ needs per-line attribution inside a k-line boundary.
   closed-records outcome" (A-0067-AUDIT's own trigger is its Paula release's
   Gate 0, state file); checked first at *Independent Components*' Gate 0, this
   ADR's choice.
+
+## Amendment A2 (R0578; RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)", draft 4; the draft is releases/R0578_USB_Two_Players/docs/gate1/adr_0069_a2_draft.txt, placed at Gate 3) - the pointing model's hash folds two new members, and only when they are not at their initial value
+
+Status: RATIFIED by Francesco 2026-12-03 ("a: ratifico (Recommended)", releases/R0578_USB_Two_Players/docs/gate2/risposte.md; the question releases/R0578_USB_Two_Players/docs/gate2/domanda_ratifica.md); placed 2026-12-03 at R0578's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5). The text ratified is draft 4, placed from releases/R0578_USB_Two_Players/docs/gate1/adr_0069_a2_draft.txt, unchanged below this status; its paths docs/..., specs/... and tests/... are the release folder's (releases/R0578_USB_Two_Players/); the dated notes of its AMENDS / ANNOTATES rows are applied inline, in the project's form. The draft's own status line read: "PROPOSED, draft 4 (2026-12-03; Gate 2's narrow re-read applied, no change here: docs/gate2/revision4_record.txt), revision 3 after the blind Gate 2 round 2 (PASS WITH CHANGES; docs/gate2/round2_review.txt, answered in docs/gate2/revision3_record.txt) (no change of substance here; the clauses renumbered A2.1-A2.5 in order, R2 NOTE 11); before it draft 2 (docs/gate2/revision2_record.txt). Drafted against ADR-0069 D1-D10 (D5: group 7, the model hash; D10: the coverage check) with A1 (R0570, ADR-0091 D6.3/D7) as on main 5af848a1; letter A2 follows A1. SPEC = specs/usb_two_players.txt rev 4 (TP-5.10, T-HASH). Companion: ADR-0034 A3. Texts only. Model in force: Sonnet 5.5."
+
+
+### A2 Decision
+
+A2.1 THE FOLD (amends D5 for the pointing model): under AM_CORES_USB_PAD2 am_pointing_model_hash folds, AFTER the existing members, `sw2` and `p2` BY NAME (LH(p->sw2); LH(p->p2);) only `if (p->sw2 != 0u || p->p2 != 0u)`. REASON: the barrier hash of every run in which no second player appears is then bit-identical to R0577's: the H+U board image's [BH]/[BI] compare against the host exporter's
+     (board_compare.sh) and the Oracle's runs keep their values with the macro on; a run with a second player folds both members, so the state is covered (D2's completeness: every member hashed). The members at their initial value fold nothing: the encoding is injective on the new state (the pair (0,0) folds nothing, every other pair folds at least two bytes).
+
+A2.2 THE COVERAGE CHECK (D10, tests/check_hash_coverage.sh): the members are named in LH() arguments of am_pointing_model_hash, so the table of exclusions gains no row; the check's parser reads comment-stripped text and the conditional is textual: Gate 3 reads that the script accepts the fold inside the `if` (the AM_EXT_DRIVES precedent in am_drive.h) and amends nothing unless it does not, in which case the amendment is named in the Gate 3 record.
+
+A2.3 WITHOUT THE MACRO the function is R0577's text (the board images byte-identical; the host's macro-off text identical by the R0541 method, SPEC TP-3.5 (e)).
+
+A2.4 T-HASH'S DOMAIN (G2-16): the equality "macro-on hash == macro-off hash" is tested over random streams with SW bit 6 CLEAR, DEV_STATUS never with bits 1 and 3 together, plus the macro-on-only events SW 0x40 (the gap clear, the recovery, the menu's open) emitted where the consumers emit them, with sw2 = 0 and p2 = NONE: that those events leave the hash at R0577's value is a TESTED claim. A stream outside the domain (a bit-6 SW, a 0x0A or 0x0B) legitimately hashes differently, a macro-off model reading it as player 1's.
+
+A2.5 NOT CHANGED: the group order, the FNV-1a 64, the fold of every other model, the exporter's order of calls, the exclusions table.
+
+AMENDS / ANNOTATES (dated notes at Gate 3): ADR-0069 D5's list of the model's members.
+
+QUESTIONS FOR FRANCESCO: none.

@@ -1,0 +1,2 @@
+[FAIL] extraction: efficient_on_line: does not name am_fb_rpi4_head_cols(
+run_replica_va rc=2

@@ -1,0 +1,146 @@
+R0578 GATE 3 RECORD (SIMD Paths register row R-USB-TWOPLAYER: two USB joysticks as two players; the second on the first port when no mouse is attached; the option AMINDS_USB_PAD2, ON by default)
+====================================================================================================================================================================================================
+Gate 3 ran on Opus 5.5 (claude-opus-5-5) as the gate-new-mechanism-implementation escalation (decided once at Gate 0, Release Document "Model"; no deviation). Authority: specs/usb_two_players.txt
+revision 4, the six ADR drafts of docs/gate1/, decisions N1-N8, his answers docs/gate0/risposte.md and docs/gate2/risposte.md (RATIFIED 2026-12-03, "a: ratifico (Recommended)"); the R0576 and
+R0577 Gate 3 records as precedent. Paths relative to releases/R0578_USB_Two_Players/ unless src/, include/, tests/, tools/, docs/adr/. NOTHING WAS RUN ON A BOARD; the sitting S5 is his alone.
+Written 2026-12-03. Branch r0578-gate0, worktree /home/francesco/aminds-build/r0578-gate0-wt.
+
+1. THE BASE
+  The branch at Gate 3's start: def277c3 (main 16762947 merged into R0578's Gate 0-2 documents); its src/, include/, tools/ and firmware/ are 5af848a1's (R0577's freeze), the spec's base B.
+
+2. THE TESTS FIRST AND THEIR FAILING RUNS ON THE BASE (commit d2f49eb5; docs/gate3/base_fail/README_base_fail.txt, with its script and every output)
+  HONEST ORDER (as R0577's): the implementation was drafted in the working tree alongside the tests (uncommitted); the tests were committed first with their base runs (src/ and include/ the base's,
+  the tests overlaid), the code after (b71a8b08).
+  FAIL ON THE BASE: T-MODEL, T-ASSIGN, T-E2E do not compile against it (100, 86, 96 errors: no sw2 member, no pad slot 'ord'), so T-WIREBITS, T-PORT, T-MENU, T-REC and T-HASH (b) cannot run;
+  T-HASH (a) FAIL (the bridge's gap clear lacks SW 0x40); T-OPT 9 FAIL (no AMINDS_USB_PAD2); T-ID (--only "F HU2") 4 FAIL; the reader with its R0578 rows stubbed out gets 15 of 38 injections
+  wrong (every R0578 row); every amended check whose pin moves FAILS (component_observation row 21, cores_default CD1/CD7, smp_barrier B11/B12, usbh_structure (a), usbp_structure (a),
+  r0577_default S-CW, R0543's runner rc 2).
+  PASS ON THE BASE BY DESIGN, named: T-HASH's equality row (the property the candidate must keep), T-FW's FW-1/FWBITS (identity guards of the frozen firmware), input_boundary (4b) (it reads
+  port_take's macro-OFF view, which is the base's text), usbhid_move M5 (reads only the root CMakeLists, overlaid).
+
+3. THE CODE (commit b71a8b08; one fix in 010f5e97)
+  `git diff --stat def277c3 HEAD -- src include firmware tools CMakeLists.txt`: 14 files, 674 insertions, 3 deletions: CMakeLists.txt (the release's host variants and tests), include/aminds/
+  am_input_port.h, am_packet.h, am_pointing_model.h, src/hal/am_input_bridge.c, src/hal/am_input_port.c, src/hal/rpi4/CMakeLists.txt, am_disk_menu.c/.h, usb_boot.c, usb_cells.h, usb_host.h,
+  usb_ptr.c, src/machine/am_pointing_model.c. firmware/ and tools/: not touched.
+  What it is (each item the spec's clause; every board-side line under #ifdef AM_CORES_USB_PAD2, TP-3.8 (a)):
+   - the option AMINDS_USB_PAD2, ON by the computed default (S and the effective AMINDS_USB_PAD), refusal R0578-1, the macro on every unit, the configure witness "R0578 usb pad2: ON" and the
+     banner token " usb-pad2=on" (TP-3.1-3.4);
+   - the wire's two bits, AM_PKT_SW_P2 0x40 in SW_STATE and AM_PKT_DEV_P2 0x08 in DEV_STATUS (0x0B attach, 0x0A detach), am_packet.h's #defines unguarded by design (TP-4.7, FW-2: the RP2040
+     firmware never sets them, T-FWBITS);
+   - the pointing model's sw2 and p2 (NONE / OWNED / RELEASE): the owner of the first port, the release field, the mouse's attach edge; the hash folds sw2/p2 only when non-zero (TP-5.10), so a
+     run with no second player hashes as R0577's (T-HASH);
+   - the port's per-class recovery (dev_pending[3], classes 2, 1, 0; TP-6.2), the bridge's gap clear with SW 0x40, the menu's sw2_wire (ADR-0086 A7);
+   - core 3 (usb_ptr.c): the pads ranked by device and mount order, the reconcile with CASE X / CASE Y orders, p2_on UNKNOWN (2) and P2SENT_UNKNOWN (0xFF) (rev 3), the dirty flag over the three
+     targets, all-or-nothing staging against the ring's room; no new entry point, call, function address or static object (A7.2: the code is inside the existing always_inline helpers); px[19]
+     (px ends at byte 368 of the 384-byte stat); the NOTE players record "[USBH] note t= what=players n= m= d0= d1= p2=".
+  Without the macro every unit's PREPROCESSED text is R0577's (T-ID (e) (i)); the board images without the option are byte-identical (T-ID). RECORD CORRECTION: b71a8b08's message says "every
+  unit's text is R0577's"; the precise claim is "preprocessed text": include/aminds/am_input_port.h carries one added blank line and include/aminds/am_pointing_model.h comment edits outside the
+  macro (include/ is held by B12's sha256 pins, amended by name, TP-3.8 (c)); they preprocess to nothing.
+  FINDING OF THE CODE, FIXED (010f5e97): the identity row V (the frozen view of the board C files equals B's) FAILED on b71a8b08: usb_ptr.c's four R0578 lines in its FILE-HEADER COMMENT were
+  outside any AM_CORES guard (TP-3.8 (a): every R0578 line of the src/hal/rpi4 C/H files under AM_CORES_USB_PAD2). Fixed by closing the header comment before them and placing them in their own
+  comment under #ifdef AM_CORES_USB_PAD2. Comment text only: no object, no image byte changes (the delivered image is built from 010f5e97; T-ID (a)/(b) hold on it).
+
+4. THE ADRs (commit 72572492; docs/gate3/place_adrs.py.txt)
+  Placed as RATIFIED 2026-12-03 ("a: ratifico (Recommended)"), each appended below its file's last amendment, with the dated notes of their AMENDS / ANNOTATES rows inline: ADR-0034 Amendment A3,
+  ADR-0068 A3, ADR-0069 A2, ADR-0086 A7, ADR-0090 A7, ADR-0093 A3; notes in docs/adr/packet_contract_rp2040_pi.md and ADR-0070. Insertions only (the script checks every old line survives in order and
+  refuses to run twice). Two draft citations read, not repeated: ADR-0068 A3's "A1.D4" is A1's recovery (item 3 of the take); ADR-0086 A7's "A3.11/C-6" is D2.5's detach rule.
+
+5. THE CHECKS AMENDED BY NAME (spec TP-3.8 and section 2; each with a dated note where it was amended; all in d2f49eb5)
+  tests/check_component_observation.sh (18)/(21); tests/check_cores_default.sh CD1 (R0578's declared layer) and CD7 (AMINDS_USB_PAD2's exemption with its reason); tests/check_input_boundary.sh (4b)
+  (reads port_take's macro-OFF view); tests/check_smp_barrier.sh B11/B12 (the three headers' pins and the new pin of src/machine/am_pointing_model.c; R0541_CCO_PIN moves with (18)'s edit);
+  tests/r0542_frozen_view.py R0578_DECLARED (the twenty-first layer); R0568's check_usbh_structure.sh (a), R0567's check_usbp_structure.sh (a); R0566's check_usbhid_move.sh M5 (the release's host
+  targets); R0577's check_default_switch.sh S-CW (the exemption AMINDS_USB_PAD2); R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh (they copy R0578's declared folder, done BEFORE the
+  verify: the R0576 lesson).
+  FOUND BY THE VERIFY, NOT IN THE SPEC'S LIST (as R0577 found check_usbhid_move M5 by running it): R0568's check_usbh_refusals.sh T3, amended by name in 8300efab - R0576's pad configuration
+  (USB_HOST + KBD + PTR + PAD, drives typed OFF) now computes AMINDS_USB_PAD2 ON by the new default, so its banner gained ' usb-pad2=on' and T3's banner regex failed; T3 now types
+  -DAMINDS_USB_PAD2=OFF so the row keeps its meaning and its banner reads as before (R0577's own re-spelling practice for T0-T3); run alone after it: 17 of 17. OBSERVATION, not changed: R0542's
+  check_cores_options.sh reads the definitions with 'AM_CORES[A-Z_]*=1', which cannot match AM_CORES_USB_PAD2=1 (a digit), so its F and default rows pass without seeing the new macro (48 of 48 on
+  the head); the macro on those images is asserted by R0578's own T-OPT (check_tp_options.sh) and T-ID's witness rows.
+
+6. R0578'S OWN TESTS (tests/host/, tests/target/; registered in the root CMakeLists after R0577's block)
+  T-MODEL test_tp_model (9 [PASS], 2,632 checks) with T-WIREBITS 260, T-PORT 284, T-MENU 14, T-REC 48, T-HASH-diff 15 checks; T-HASH test_tp_hash + compare_tp_hash.py 4 [PASS];
+  T-ASSIGN test_tp_assign (34 scenarios, 385 checks: the section 9 rows, CASE X/Y, I-DIRTY, IPX5); T-E2E test_tp_e2e (16 scenarios, 4,538 checks: the port's registers read as the Amiga reads them);
+  T-OPT check_tp_options.sh 24 [PASS] (and --compile, on 010f5e97: 26 [PASS], 0 [FAIL]: the stale-directory row, the option with the menu or the drives off builds (G2-9)); T-FW check_tp_firmware.sh (on 010f5e97: 10 [PASS]: FW-1 firmware/ untouched, FWBITS, FW-2 the firmware objects cmp-identical with 5af848a1's); the 12 ctest r0578_* registered tests all pass (run earlier in the Gate on the code commit's tree).
+  T-ID build_identity_r0578.sh (docs/gate3/identity_record.txt), T-ID (e) off_preprocessed_identity_r0578.sh and exporter_identity_r0578.sh, T-HOT cck_hot_r0578.sh: section 7.
+  T-READ5 read_s5.py + inject_s5.py (docs/gate3/s5_injections.txt): 38 rows, 38 classified as declared, 0 wrong (35 injection cases, REAL-FMT on R0577's real boot-1 log, NA, QTEXT).
+
+7. T-ID AND THE IMAGES
+  (a) r0575-f (-DAMINDS_USB_HOST=OFF), built twice from 010f5e97, cmp-identical, == /home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img (cmp, read only):
+      sha256 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817, 993,420 B.
+  (b) r0577-f (the default with -DAMINDS_USB_PAD2=OFF), built twice, cmp-identical, == kernel8-r0577-shipped.img: sha256 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf,
+      1,132,396 B; no pad2 witness, no usb-pad2 token.
+  (c) every other TP-3.5 image, B (5af848a1) against R (010f5e97), kernel8.img and ELF by cmp: build_identity_r0578.sh, 59 [PASS], 0 [FAIL] (docs/gate3/identity_record.txt): UNCHANGED rp, f77,
+      H, W, K, core0, usbprobe, C, M, boot, xduart, menuuart, kbdonly, ptronly, HU; CHANGED exactly F (the default: 1,132,396 -> 1,150,908 B; == R's four USB options and PAD2 typed ON),
+      xdoff, menuoff, HU2 (the images with AMINDS_USB_PAD2 ON). S: no ELF without the option holds usbh_pad_publish/usbh_pad_order or 'usb-pad2' (the symbols are always_inline: the row is
+      the string and the symbol table, recorded as such). V: the frozen views equal B's. E: check_hu_elf.sh 15 of 15 on HU and HU2.
+      TEST-AUTHORING DEFECT, FIXED (010f5e97): the first run's E rows failed because build_identity copied the ELF and the image but not the objects check_usb_worker.sh reads
+      (<elf dir>/CMakeFiles/aminds_rpi4_boot.dir); the script now copies them. The code was right.
+  (d) the host (TP-3.5 (e), the R0541 method against 5af848a1): (i) the 14 edited files with AM_CORES_USB_PAD2 undefined preprocess to 5af848a1's text (8 host, 6 board), (ii) the 7 objects at
+      -O2 -g0 equal 5af848a1's: off_preprocessed_identity_r0578.sh 21 [PASS], 0 [FAIL]; (iii) the exporter's output on the three titles (State of the Art, Capricorn One, Workbench 1.3; manifest, rows,
+      audio, bar): exporter_identity_r0578.sh HEAD (010f5e97), 12 [PASS], byte-identical base against candidate.
+  (e) the delivered image r0578-f (the default), built twice from 010f5e97, cmp-identical (docs/gate3/images_build.txt): kernel8-r0578-f.img sha256
+      3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898 (1,150,908 B; the same bytes as T-ID's R F), config.txt 78ea01ea624219c32688a4e3c3b3b89d00a6f1d09a5d515370d0aa0c3eddb184;
+      banner "... usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf"; check_rpi4_boot_image.sh 43 [PASS]. DELIVERED to /home/francesco/aminds-target-images/kernel8-r0578-f/ (image,
+      config.txt, SHA256SUMS); the top-level SHA256SUMS regenerated (28 lines, sha256 a25021bcfb8d630582d1247aa045f7d347552d96837c20b9771ce40d940f817a). read_s5.py's PIN_IMG and PIN_CFG set to these two values after the delivery.
+  T-HOT (rule L structure, TP-8.3): cck_hot_r0578.sh HEAD (010f5e97): 39 [PASS], 0 [FAIL]; check_cck_structure: PASS (SC1 enter_one_cck.part.0 SAME
+  STRUCTURE, 3128 instructions, 610 branch targets equal; SC2 am_memory_read16/write16 SAME; SC3 guest_run_kickstart, am_bus_cpu_cycle, ks_field the same structure). The board reading of rule L
+  (HP1) is the sitting's.
+
+8. THE MUTANTS
+  R0578's own (spec 10.1; M16 withdrawn at rev 2, M42 never assigned; M5, M8, M14, M45, M48, M49, M50 split a/b): mutate_r0578.sh, 55 of 55 KILLED, each by its named test, M0 passing every named
+  test: on b71a8b08 (docs/gate3/mutants_run1.txt) and again on 010f5e97 (docs/gate3/mutants_run2.txt).
+  The existing runners of the files R0578 changes (AT-7) (docs/gate3/mutants_old_runners.txt): R0574 mutate_usbptr.sh 96 KILLED, 11 SURVIVED (every one among R0574's
+  argued survivors), 9 VACUOUS (the same nine VACUOUS on the base 5af848a1: R0576's text, not R0578's); R0574 mutate_epreset.sh 11/11; R0575 33/33; R0576 mutate_usbpad.sh 85 KILLED, G25 and E10
+  SURVIVED (R0576's argued survivors), G23 VACUOUS - CAUSED BY R0578 (its guarded clears inside the DEAD slot loop break G23's anchor); re-run with the anchor adapted in a scratch copy of the runner
+  (not committed, the original not edited): SURVIVED, R0576's argued-equivalent survivor (DEAD is terminal, ADR-0090 D12; the 0x0A at DEAD is R0578's M20, KILLED); R0577 mutate_r0577.sh 17/17 and
+  mutate_wire_h.sh 11/11; R0543 mutate_default_flip.sh 76/76; R0536 mutate_smp_bar.sh 84/85 with M37 the survivor ACCEPTED since R0541 Gate 5 (the runner's own reading rule). No new survivor caused
+  by R0578.
+
+9. THE READER AND THE SITTING
+  read_s5.py loads R0576's read_s4.py by path (a private instance, not edited); his answers map q1-q6 -> S4's q1-q6, q10 -> S4's q9; q7/q9 no is FAIL STRANDED-BY-ANSWER, q8 no FAIL
+  ANSWER-MOUSE-RETURN. The injections (13.4 (i)-(xii)) and the log that must PASS (DEFER-CLOSED) each print the declared verdict (docs/gate3/s5_injections.txt); with the pins set the table is
+  unchanged (re-run 2026-12-03). DEVIATION FROM THE WORDING OF THE PLAN, recorded: 13.4 and the plan say the injection logs are "kept in docs/gate3/s5_injections/"; as at R0576
+  (s4_injections.txt) only the table is committed; the logs are regenerated by inject_s5.py --write <dir> (deterministic).
+  THE COME LEGGO BLOCK proved in a new bash (docs/gate3/come_leggo_proof.txt): on a synthetic good log with the sitting's disk names and the delivered files, S5 VERDICT PASS, exit 0; with
+  another config.txt, INVALID WRONG-SHA, exit 3; verbatim (no log yet), UNREADABLE, exit 2.
+  THE RUN SHEET docs/gate3/run_sheet.txt (Italian; the plan's steps a-f, questions q1-q10 verbatim, a step g for the wait): leads with the table kernel8-r0578-f / r0578_s5_f.log / esito; a new
+  capture file per boot, started before power-on; the stop line: power off only when the capture shows "[R0449 KS] t=180s" (the status t restarts at each Ctrl-Amiga-Amiga, so it is counted from
+  step f's) with nothing touched in between, which contains the two untouched minutes LOG-NOT-DRAINED needs. No reader rule uses 180 s (the reader's drain rule is R0576's).
+  G3-Q, AN OPEN POINT FOUND AT GATE 3, NOT DECIDED HERE (it returns to him through the coordinator BEFORE the sitting; the run sheet says so and is marked not to be run until then): the ratified
+  plan puts step d (the mouse unplugged and replugged) AFTER step c (the joystick title), and its q7 "senza mouse il joystick funziona ancora e il puntatore e' sparito" and q8 "ricollegando il
+  mouse il puntatore torna" ask about the pointer. In the game the Workbench pointer may not be on screen at all (the title draws its own display); and on an A500 the pointer is a sprite the system keeps drawing, so an unplugged
+  mouse leaves it where it was (its counters stop changing) rather than making it disappear - whether Aminds draws it or not after the detach was not observed on the board and is not asserted
+  here. The questions and the step order are the ratified plan's; this session did not change them. Options for him (not chosen here): step d in the Workbench (between b and c; the reader reads step d from the mouse's gone record,
+  its re-enumeration and the NOTE records, but that it accepts this order would be shown by a new injection before such a sheet is delivered); or new wording of q7/q8 (each a plan revision, his decision; the reader's QTEXT row would follow).
+
+10. TEST-AUTHORING DEFECTS FOUND AND FIXED (each the test's; the code right; no expectation weakened)
+  (1) inject_s5: a local named p2 shadowed the p2 parameter (TypeError): renamed np2. (2) inject_s5: three time-keyed edits were vacuous because R0574's generator renumbers the printed t= after
+  its resets at 40 s and 110 s; now applied through good4's edit= hook, before the renumbering. (3) REAL-FMT: RANK-LOST fired on R0577's real log (no NOTE records there): the row is now declared
+  and expected, with its reason. (4) The old mutation runners archive HEAD: a first launch on uncommitted code tested the base; stopped (my own process groups) and re-run after the commit.
+  (5) place_adrs: the ADR-0069 anchor assert matched ADR-0068's "Amendment A2" notes inside 0069 (tightened); the markdown body ran into the status paragraph (a blank line added).
+  (6) build_identity_r0578.sh E rows: the objects not copied (section 7 (c)). Earlier in the Gate (before d2f49eb5): the S-CW exemption added; input_boundary (4b) moved to the OFF view;
+  usbhid_move's lists amended; R0543's and R0536's runners copy the declared dir; M19's anchor fixed; the S row notes that the symbols are always_inline.
+  (7) R0568's check_usbh_refusals.sh T3 (section 5; found by the verify): its assertion moved with the ratified default, amended by name.
+  (8) The first top-level SHA256SUMS regeneration listed its own temporary file (written inside the directory); regenerated at once from a scratch file, checked all OK (images_build.txt).
+
+11. THE VERIFY ON A CLEAN CLONE
+  Each on a CLEAN CLONE of the branch head (git clone --no-hardlinks, detached; git status empty), alone on the machine (no other job running), TMPDIR=/home/francesco/aminds-build/tmp,
+  the toolchain 15.2.rel1 on PATH; `cmake -B build-verify; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify`
+  (scripts /home/francesco/aminds-build/r0578-verify-1.sh and -2.sh).
+  ATTEMPT 1 (clone of 9bbe3356, /home/francesco/aminds-build/r0578-verify-1; log /home/francesco/aminds-build/r0578-verify-1.log, sha256 32c09fba92aa1781830d830b828a633f3cb0ebcce8ccc47eae96eda76d688568):
+    VERIFY_EXIT=2 after 32,951 lines with [PASS]: R0568's check_usbh_refusals.sh "[FAIL] T3 the pad configuration does not configure as required" (section 5: the new default put ' usb-pad2=on' in
+    the banner T3 reads). A test's assertion moved by the ratified default, not a code fault; amended by name in 8300efab and run alone: 17 of 17.
+  ATTEMPT 2 (clone of 8300efab, /home/francesco/aminds-build/r0578-verify-2; log /home/francesco/aminds-build/r0578-verify-2.log, sha256 7b6db8ddc9b61874a10b968a294a2ce50e76e0a2780ad5ebfaae81e2b0ebd4ac):
+    VERIFY_EXIT=0; 36,294 lines with [PASS]; 0 lines starting [FAIL] (the [FAIL] text inside [KILLED] mutant lines is by design). R0578's six verify steps ran and passed (T-MODEL with T-WIREBITS,
+    T-PORT, T-MENU, T-REC; T-HASH; T-ASSIGN; T-E2E; T-OPT; T-READ5 self-test and injections). The timing rows (R0536 T10/T11, R0541 T-WAKE-LAT) passed the first time: no rerun was needed.
+    One attempt failed, on one cause, fixed before the next: the stop rule (the same non-timing cause twice) was not reached.
+  OBSERVATION, PRE-EXISTING, NOT CHANGED: after the verify the clone's git status named one tracked file,
+    releases/R0574_USB_Mouse_Joystick/tests/target/__pycache__/read_s3b.cpython-313.pyc (tracked since R0574's e0a511ad): R0574's verify step "reader against printer" runs check_reader_fmt.py with
+    `python3 -I` (no -B), which rewrites that tracked bytecode in a fresh clone (shown by running that one command alone on the clean clone; R0578's own readers, run with -B, leave it untouched).
+    Not R0578's; recorded for the milestone (a tracked __pycache__ file is a candidate for removal by its owner's decision).
+  The commits after 8300efab are records only (docs/, the Release Document): `git diff --stat 010f5e97 HEAD -- src include tools firmware` is empty, so the delivered image's inputs are the
+  verified tree's.
+
+12. WHAT IS LEFT
+  Gate 4: the sitting S5, his alone, after G3-Q is answered. Gate 5 (the freeze, the shipped image's switch to kernel8-r0578-f's bytes, the register rows of section 14 written into
+  SIMD_PATHS_MILESTONE_STATE.md) is a separate step: this record does not freeze anything. The project directory /home/francesco/projects/Aminds stays on main; main is not edited by Gate 3.

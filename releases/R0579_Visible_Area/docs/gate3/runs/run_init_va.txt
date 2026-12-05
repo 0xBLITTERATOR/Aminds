@@ -1,0 +1,26 @@
+--- build std 
+=== R0579 test_init_va: the real init against a fake firmware, three rungs (ADR-0058 A5.D5) ===
+  [PASS] I12: non-flip, 784 granted: ONE request (784, 784, 1024), WIDE margin, the WIDE line with the grant
+  [PASS] I12: non-flip, 700 granted: one request, margin 16 from the GRANTED width
+  [PASS] I12: non-flip, the WIDE request refused: init returns 2 after ONE request (no ladder; m-9)
+test_init_va: every case as declared (3 checks)
+--- build flip -DAM_CORES_FLIP -DAM_CORES_FLIP_CUT
+=== R0579 test_init_va: the real init against a fake firmware, three rungs (ADR-0058 A5.D5) ===
+  [PASS] I1: 784 x 512 x 3,072 granted: one request, WIDE margin, n 5, the WIDE line with granted width=784, pitch=3136
+  [PASS] I1: the boot clear zeroed every granted buffer's every column, the pad's 32 included (VA-2.3b, VA-5.5), and stops at five buffers
+  [PASS] I2: 784 refused, 672 granted: requests (784,784,3072), (672,672,3072); margin 16, geom_fallback 1, the MID refusal line
+  [PASS] I3: 784 short (2438 -> 4), 672 whole: the WIDE grant's digits (2438, 4) in the line, the in-force digits (3072, 5) never swapped
+  [PASS] I4: 784 short, 672 short, 640 granted: three requests, both causes with their OWN digits (2438/4, 2049/4)
+  [PASS] I5: 784 refused, 672 refused, 640 granted: three requests, geom_fallback 1 and geom_second 1 (the first cause kept)
+  [PASS] I6: 784 granted 700 wide with five buffers: ONE request, margin 16, the narrow line with granted width=700
+  [PASS] I7: 784 granted 660 wide: ONE request, margin 0 (from the GRANTED width, never the request)
+  [PASS] I8: 784 refused, 672 granted with a zero width readback -> width 672 (the request JUST made, never 784), margin 16
+  [PASS] I9: every request refused: exactly FOUR requests (784, 672, 640 x 3,072, 640 x 1,024), init returns 2 (no line: main.c prints it only on 0)
+  [PASS] I9b: 784 short, 672 short, 640 short (n 4): three requests, fc_nbuf 0 (the flip core not started, D3.8 row 2), the line says 0 buffers
+  [PASS] I9c: 784 short, 672 refused, 640 x 3,072 refused, 640 x 1,024 granted: FOUR requests, the two causes kept, fc_rerequest 1
+  [PASS] I10: init twice in one process, the first ending on rung 0: the second starts at rung 2 with every geom_* reset (MA21)
+  [PASS] I11: 784 refused, 672 granted whole: exactly two requests, 640 never asked
+  [PASS] I13: 784 requested, 796 granted (pitch 3184): WIDE margin, the line carries granted width=796, pitch=3184
+  [PASS] I13: a whole field drawn: columns 752..795 (the pad 752..783 and the grant's extra 784..795) never written
+test_init_va: every case as declared (16 checks)
+run_init_va: PASS

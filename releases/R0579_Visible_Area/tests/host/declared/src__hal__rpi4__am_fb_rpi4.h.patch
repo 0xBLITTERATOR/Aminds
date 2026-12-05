@@ -1,0 +1,250 @@
+diff --git a/src/hal/rpi4/am_fb_rpi4.h b/src/hal/rpi4/am_fb_rpi4.h
+index a53dac3..2eb3959 100644
+--- a/src/hal/rpi4/am_fb_rpi4.h
++++ b/src/hal/rpi4/am_fb_rpi4.h
+@@ -27,6 +27,7 @@
+ #include <stdint.h>
+ #include "aminds/am_chipset.h"
+ #include "aminds/am_display_sink.h"
++#include "aminds/am_timing.h"   /* R0579 (ADR-0058 A5): AM_TIMING_LINE_CCK_SHORT, the PAL line's 227 clocks (node004C's "In PAL, they are all 227 long") */
+ #ifdef AM_CORES_FLIP
+ #include "smp_flip_cells.h"   /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): core 0's protocol state (fc0_t) and the cells */
+ #endif
+@@ -36,7 +37,7 @@
+  *
+  * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) REPLACED THE WHOLE LINE
+  * AND FIELD with the standard PAL display WINDOW, doubled vertically with
+- * LACE clear and woven under LACE (R0488, ADR-0058 A2): 640 x 512 - the STANDARD window; since R0550 the request is the wider rectangle below (the standard window remains the fallback's). Until R0461 the request was 912 x 313 - every
++ * LACE clear and woven under LACE (R0488, ADR-0058 A2): 640 x 512 - the STANDARD window; since R0550 the request is the wider rectangle below (the standard window remains the fallback's; R0579, ADR-0058 A5: the request is the WIDE rectangle, 784 x 512, and A3's 672 is the first fall-back). Until R0461 the request was 912 x 313 - every
+  * period Denise can emit and every line of the field, border and blank
+  * included - because ADR-0044 D5 mapped units to columns directly. That
+  * presented what the chip GENERATES; a PAL set presents what the window
+@@ -70,20 +71,67 @@
+  * face showed is Francesco's decision (R0550 Q0 (a)); no admitted source
+  * measures a tube (residual R-PA-TUBE). The machine publishes periods
+  * 0..907 only, so the last six columns of the rectangle have no data and
+- * are black by C-PC1 (ratification D1 (a)). Vertically nothing changes
++ * are black by C-PC1 (ratification D1 (a)) [R0579, ADR-0058 A5.D3: no
++ * longer - those six columns are the NEXT row's periods 0..5, the MID
++ * rung's tail; C-PA1 is replaced]. Vertically nothing changes
+  * (Q2 (a)). The model's AM_CHIPSET_PAL_STD_WINDOW_* stay the model's
+  * sourced standard window; the rectangle is the platform's, authored here
+  * once (A3.D2, A3.D10), and every consumer reads it through the helpers
+  * below.
+  */
+-#define AM_FB_RPI4_PRES_BORDER_LORES   8u    /* AHRM node006F: "leaving a border of eight low resolution pixels around the display window" */
+-#define AM_FB_RPI4_PRES_MARGIN_PERIODS (AM_FB_RPI4_PRES_BORDER_LORES * 2u)   /* a lores pixel is two periods (am_chipset.h) */
+-#define AM_FB_RPI4_PRES_FIRST_PERIOD   (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - AM_FB_RPI4_PRES_MARGIN_PERIODS)
+-#define AM_FB_RPI4_PRES_PERIODS        (AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_PRES_MARGIN_PERIODS)
+-#define AM_FB_RPI4_REQ_WIDTH      AM_FB_RPI4_PRES_PERIODS             /* was AM_CHIPSET_PAL_STD_WINDOW_PERIODS */
+-#define AM_FB_RPI4_REQ_WIDTH_STD  AM_CHIPSET_PAL_STD_WINDOW_PERIODS   /* the fallback's width (A3.D5) */
++/*
++ * R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; his D1' "a: zona del manuale, centrata (Recommended)";
++ * specs/visible_area.txt revision 4, VA-1.1, VA-1.2): THE PRESENTED RECTANGLE IS THE AHRM'S UNBLANKED BAND, CENTRED ON THE STANDARD WINDOW (W-a).
++ * SOURCE (AHRM node004C, "Horizontal Beam Position", read in place, in its own frame): "Horizontal blanking falls in the range of $0F to $35. The
++ * standard screen (320 pixels wide) has an unused horizontal portion of $04 to $47 (during which only the background color is displayed)." and "In PAL,
++ * they are all 227 long." The standard screen's first position is $48 (the first outside "$04 to $47"); the first unblanked colour clock is $36; the
++ * first blanked clock after the counter's wrap is 227 + $0F. Taken as DIFFERENCES from the standard screen's first pixel (period 258 of the model's
++ * row; a colour clock is four periods), the band is periods 186 .. 937: it begins 18 clocks before the standard window and ends 30 periods into the
++ * NEXT row. The machine publishes periods 0..907 of a PAL row (4 x 227), so a presented row is: periods first..907 of its own row (the HEAD), periods
++ * 0..tail-1 of the NEXT row (the TAIL, written once, by that row), and, at or past period 938, columns no sink writes (the PAD: black from the boot
++ * clear, the manual's blanking). DECIDED (his D1' a): the width, centred on the standard window: 784 columns, periods 186..969, the last 32 black.
++ * The MID rung is A3's rectangle (node006F: "leaving a border of eight low resolution pixels around the display window"), the ladder's first
++ * fall-back; the STD rung is the model's standard window. Precision: one colour clock (the 227 / 227.5 reading of node004C moves 938 to 940).
++ *
++ * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the previous rectangle, kept as the
++ * MID rung below (A3's AM_FB_RPI4_PRES_BORDER_LORES is retired by A5: it named a symmetric border; the WIDE rectangle's numbers are the band's).
++ */
++#define AM_FB_RPI4_HB_SCREEN_CCK      0x48u   /* AHRM node004C: "The standard screen (320 pixels wide) has an unused horizontal portion of $04 to $47": its first position */
++#define AM_FB_RPI4_HB_END_CCK         0x36u   /* AHRM node004C: "Horizontal blanking falls in the range of $0F to $35": the first unblanked clock */
++#define AM_FB_RPI4_HB_START_CCK       0x0Fu   /* AHRM node004C: "... $0F to $35": the first blanked clock, after the wrap ("In PAL, they are all 227 long") */
++#define AM_FB_RPI4_LINE_PERIODS       (4u * AM_TIMING_LINE_CCK_SHORT)   /* the periods a PAL line publishes: four a colour clock, 227 clocks */
++#define AM_FB_RPI4_BLANK_END_PERIOD   (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - 4u * (AM_FB_RPI4_HB_SCREEN_CCK - AM_FB_RPI4_HB_END_CCK))
++#define AM_FB_RPI4_BLANK_START_PERIOD (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + 4u * (AM_TIMING_LINE_CCK_SHORT + AM_FB_RPI4_HB_START_CCK - AM_FB_RPI4_HB_SCREEN_CCK))
++/* THE D1' ROW (his decision, W-a; a change is a revision of A5): the band's left edge, centred on the standard window */
++#define AM_FB_RPI4_PRES_FIRST_PERIOD  AM_FB_RPI4_BLANK_END_PERIOD
++#define AM_FB_RPI4_PRES_PERIODS       (2u * (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS / 2u - AM_FB_RPI4_PRES_FIRST_PERIOD))
++#define AM_FB_RPI4_PRES_MARGIN_PERIODS (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - AM_FB_RPI4_PRES_FIRST_PERIOD)   /* the LEFT margin */
++/* THE MID RUNG: A3's rectangle (AHRM node006F: "A starting position of ($81,$2C) centers a normal size display, leaving a border of eight low
++ * resolution pixels around the display window"; a lores pixel is two periods) */
++#define AM_FB_RPI4_MID_BORDER_LORES   8u
++#define AM_FB_RPI4_MID_MARGIN_PERIODS (AM_FB_RPI4_MID_BORDER_LORES * 2u)
++#define AM_FB_RPI4_MID_FIRST_PERIOD   (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - AM_FB_RPI4_MID_MARGIN_PERIODS)
++#define AM_FB_RPI4_MID_PERIODS        (AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_MID_MARGIN_PERIODS)
++#define AM_FB_RPI4_REQ_WIDTH      AM_FB_RPI4_PRES_PERIODS             /* the WIDE request (rung 2) */
++#define AM_FB_RPI4_REQ_WIDTH_MID  AM_FB_RPI4_MID_PERIODS              /* the first fall-back (rung 1), today's rectangle */
++#define AM_FB_RPI4_REQ_WIDTH_STD  AM_CHIPSET_PAL_STD_WINDOW_PERIODS   /* the standard window (rung 0) */
+ #define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)
+ #define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
++/* R0579 (ADR-0058 A5; spec VA-1.2): the derived asserts - a wrong constant does not build. The pins are LITERALS BY DESIGN (the source's arithmetic and
++ * his numbers); each is a _Static_assert whose message begins "R0579-PIN", the one form tests/check_display_window_spelling.sh exempts from its literal ban. */
++_Static_assert(AM_FB_RPI4_BLANK_END_PERIOD == 186u && AM_FB_RPI4_BLANK_START_PERIOD == 938u, "R0579-PIN: node004C's band relative to the picture, periods 186..937");
++_Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD == 186u && AM_FB_RPI4_PRES_PERIODS == 784u, "R0579-PIN: his D1' a, W-a: periods 186..969, 784 columns");
++_Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS / 2u == 578u, "R0579-PIN: the WIDE rectangle's centre is the standard window's, period 578");
++_Static_assert(AM_FB_RPI4_BLANK_START_PERIOD > AM_FB_RPI4_LINE_PERIODS, "R0579 A5: the manual's picture line continues past the counter's wrap");
++_Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD >= AM_FB_RPI4_BLANK_END_PERIOD, "R0579 A5: nothing left of the band is presented");
++_Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS / 2u == AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS / 2u,
++               "R0579 A5: the WIDE rectangle is centred on the standard window");
++_Static_assert(AM_FB_RPI4_MID_FIRST_PERIOD + AM_FB_RPI4_MID_PERIODS / 2u == AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS / 2u,
++               "R0579 A5: the MID rectangle is centred on the standard window");
++_Static_assert((AM_FB_RPI4_PRES_PERIODS * 4u * AM_FB_RPI4_REQ_HEIGHT) % 64u == 0u, "R0579 A5: a WIDE buffer is a whole number of cache lines");
++_Static_assert(AM_FB_RPI4_PRES_MARGIN_PERIODS > AM_FB_RPI4_MID_MARGIN_PERIODS && AM_FB_RPI4_MID_MARGIN_PERIODS > 0u, "R0579 A5: the rungs are ordered");
++_Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD < AM_FB_RPI4_LINE_PERIODS && AM_FB_RPI4_MID_FIRST_PERIOD + AM_FB_RPI4_MID_PERIODS <= AM_FB_RPI4_BLANK_START_PERIOD,
++               "R0579 A5: the WIDE rectangle starts inside the line; the MID rectangle ends inside the band (no pad on MID)");
+ #ifdef AM_CORES_FLIP
+ /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D4.1, D3.8; SPEC 3.4): the flip-core images request 6 x 512 = 3,072
+  * virtual rows (six buffers, AM_FB_RPI4_FC_NREQ); the flip core runs with N = min(N_max, granted rows / height) buffers when the readback is
+@@ -172,6 +220,14 @@ _Static_assert(AM_FB_PANEL_TEXT_IDX0 == AM_FB_PANEL_PAD / 2u && 2u * (AM_FB_PANE
+ _Static_assert(AM_FB_PANEL_W == AM_FB_RPI4_REQ_WIDTH_STD && AM_FB_PANEL_H == 272u && AM_FB_PANEL_TOP == 120u && AM_FB_PANEL_IDX_H == 136u && AM_FB_PANEL_BYTES == 87040u
+                && AM_FB_PANEL_COLS == 78u && AM_FB_PANEL_BORDER == 2u && AM_FB_PANEL_MARGIN == 6u && AM_FB_PANEL_FRAME == AM_FB_PANEL_FG,
+                "R0575 A5: the literal pins of his numbers (the standard window wide, 272 high, P_TOP 120, 136 index rows, 87,040 B, 78 columns, a 2-pixel white border, a 6-pixel margin)");
++/* R0579 (ADR-0058 A5.D9, ADR-0086 A5 annotated; spec VA-7.2, VA-7.3): the panel stays centred in the presented width by its existing formula, px0 = (cols - W) / 2:
++ * on every rung that is the standard window's columns (px0 == the left margin), and the panel never meets the tail or the pad (px0 + W <= the head's columns). */
++_Static_assert((AM_FB_RPI4_PRES_PERIODS - AM_FB_PANEL_W) / 2u == AM_FB_RPI4_PRES_MARGIN_PERIODS
++               && (AM_FB_RPI4_MID_PERIODS - AM_FB_PANEL_W) / 2u == AM_FB_RPI4_MID_MARGIN_PERIODS
++               && (AM_FB_RPI4_REQ_WIDTH_STD - AM_FB_PANEL_W) / 2u == 0u, "R0579 A5.D9: the panel covers the standard window's columns on every rung");
++_Static_assert((AM_FB_RPI4_PRES_PERIODS - AM_FB_PANEL_W) / 2u + AM_FB_PANEL_W <= AM_FB_RPI4_LINE_PERIODS - AM_FB_RPI4_PRES_FIRST_PERIOD
++               && (AM_FB_RPI4_MID_PERIODS - AM_FB_PANEL_W) / 2u + AM_FB_PANEL_W <= AM_FB_RPI4_LINE_PERIODS - AM_FB_RPI4_MID_FIRST_PERIOD
++               && AM_FB_PANEL_W <= AM_FB_RPI4_REQ_WIDTH_STD, "R0579 A5.D9: the panel never meets the tail or the pad (px0 + W <= head on each rung)");
+ 
+ /*
+  * The panel's state (spec 6.4). Declared here (C-11: am_fb_rpi4_t holds a pointer to it, and this driver does not depend on the menu
+@@ -303,6 +359,9 @@ typedef struct am_fb_rpi4 {
+     void    *fc_cut_ctx;
+ #endif
+     /*
++     * R0579 (ADR-0058 A5; spec VA-1.3): margin_periods keeps its name and offset and now means the LEFT margin: 0 (STD), 16 (MID) or
++     * AM_FB_RPI4_PRES_MARGIN_PERIODS (WIDE, 72), set only by am_fb_rpi4_init from the GRANTED width; am_fb_rpi4_margin() snaps any other value DOWN.
++     * geom_fallback / geom_wide_*: the WIDE request's cause and digits (A5's first rung; A3 called it "the wide request"). The text below is R0550's.
+      * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): THE PRESENTED RECTANGLE'S
+      * STATE. These fields are placed LAST in the struct, outside the flip block, so that no existing field's offset moves (the object-level
+      * identity row of specs/presented_area.md 6). margin_periods: the margin in PERIODS each side: 16 (AM_FB_RPI4_PRES_MARGIN_PERIODS) when the
+@@ -336,18 +395,33 @@ typedef struct am_fb_rpi4 {
+     am_display_line_fn  panel_line_closed;  /* the sink's on_line as am_fb_rpi4_sink built it (fb_on_line, or fb_on_line_c0p) */
+     am_display_line_fn  panel_line_open;    /* fb_on_line_panel, or fb_on_line_panel_c0p (probe images) */
+     am_display_line_fn  panel_base;         /* the base the panel function draws through: fb_on_line, unbracketed */
++    /*
++     * R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; spec VA-1.5, VA-5.3): THE LADDER'S SECOND CAUSE,
++     * appended LAST (R0550's rule: no existing offset moves; a hand-built zero struct keeps meaning "no second cause"). geom_second: 0 none, 1 the MID
++     * request was refused, 2 the MID grant had fewer than five buffers; set once, never overwritten. geom_mid_*: that grant's own readback, saved
++     * before the second jump. (geom_fallback and geom_wide_* above keep their meaning: the FIRST cause, the WIDE request's.)
++     */
++    uint32_t geom_second;
++    uint32_t geom_mid_virt_h;
++    uint32_t geom_mid_nbuf;
+ } am_fb_rpi4_t;
+ 
+ /*
+- * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»")), A3.D2, A3.D10, spec 1.1:
+- * the three helpers are the ONLY places the margin is read. fb_on_line and
+- * the two replicas in main.c present the same rectangle through them.
++ * R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; spec VA-1.3, VA-1.4): THE HELPERS, the ONLY places the
++ * margin is read. fb_on_line and the two replicas in main.c present the same rectangle through them (R0550's A3.D2 / A3.D10 discipline).
++ *   pres_first  the rectangle's first period: 186 (WIDE), 242 (MID), 258 (STD)
++ *   pres_cols   its columns, BY TABLE (not 640 + 2 x margin: the WIDE rectangle need not be symmetric): 784, 672, 640
++ *   write_end   min(first + cols, the manual's first blanked period 938): 938, 914, 898
++ *   head_cols   the columns from the row's own periods first..907: 722, 666, 640
++ *   tail_cols   the columns from the NEXT row's periods 0..tail-1: 30, 6, 0
++ *   pad_cols    the columns at or past period 938, written by no sink (black from the boot clear): 32, 0, 0
++ *   copy_*      the presentation log's declared copy range (ADR-0072 A1.D3 as annotated by A5.D8): (0, 908, 257 lines) with a tail, else (first, cols, 256)
+  */
+ static inline uint32_t am_fb_rpi4_margin(const am_fb_rpi4_t *fb)
+ {
+-    /* a field out of range, from a corrupt struct, can never widen the crop */
+-    return (fb->margin_periods > AM_FB_RPI4_PRES_MARGIN_PERIODS)
+-         ? AM_FB_RPI4_PRES_MARGIN_PERIODS : fb->margin_periods;
++    /* a field out of range, from a corrupt struct, is snapped DOWN to the largest legal value not above it: it can never widen the crop beyond what it names */
++    return (fb->margin_periods >= AM_FB_RPI4_PRES_MARGIN_PERIODS) ? AM_FB_RPI4_PRES_MARGIN_PERIODS
++         : (fb->margin_periods >= AM_FB_RPI4_MID_MARGIN_PERIODS) ? AM_FB_RPI4_MID_MARGIN_PERIODS : 0u;
+ }
+ static inline uint32_t am_fb_rpi4_pres_first(const am_fb_rpi4_t *fb)
+ {
+@@ -355,41 +429,70 @@ static inline uint32_t am_fb_rpi4_pres_first(const am_fb_rpi4_t *fb)
+ }
+ static inline uint32_t am_fb_rpi4_pres_cols(const am_fb_rpi4_t *fb)
+ {
+-    return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * am_fb_rpi4_margin(fb);
++    uint32_t m = am_fb_rpi4_margin(fb);
++
++    return (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) ? AM_FB_RPI4_PRES_PERIODS
++         : (m == AM_FB_RPI4_MID_MARGIN_PERIODS) ? AM_FB_RPI4_MID_PERIODS : AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
++}
++static inline uint32_t am_fb_rpi4_write_end(const am_fb_rpi4_t *fb)
++{
++    uint32_t end = am_fb_rpi4_pres_first(fb) + am_fb_rpi4_pres_cols(fb);
++
++    return (end < AM_FB_RPI4_BLANK_START_PERIOD) ? end : AM_FB_RPI4_BLANK_START_PERIOD;
++}
++static inline uint32_t am_fb_rpi4_head_cols(const am_fb_rpi4_t *fb)
++{
++    uint32_t end = am_fb_rpi4_write_end(fb);
++
++    return ((end < AM_FB_RPI4_LINE_PERIODS) ? end : AM_FB_RPI4_LINE_PERIODS) - am_fb_rpi4_pres_first(fb);
++}
++static inline uint32_t am_fb_rpi4_tail_cols(const am_fb_rpi4_t *fb)
++{
++    uint32_t end = am_fb_rpi4_write_end(fb);
++
++    return (end > AM_FB_RPI4_LINE_PERIODS) ? end - AM_FB_RPI4_LINE_PERIODS : 0u;
++}
++static inline uint32_t am_fb_rpi4_pad_cols(const am_fb_rpi4_t *fb)
++{
++    return am_fb_rpi4_pres_first(fb) + am_fb_rpi4_pres_cols(fb) - am_fb_rpi4_write_end(fb);
+ }
+-/* The presentation log's declared copy range (ADR-0072 A1.D3 as annotated by A3.7): the rectangle clipped to the log slot, first 242, 670 periods at margin 16 (242 + 670 = AM_CHIPSET_DEN_LINE_PERIODS); (258, 640) at margin 0. */
+ static inline uint32_t am_fb_rpi4_copy_first(const am_fb_rpi4_t *fb)
+ {
+-    return am_fb_rpi4_pres_first(fb);
++    return am_fb_rpi4_tail_cols(fb) ? 0u : am_fb_rpi4_pres_first(fb);
+ }
+ static inline uint32_t am_fb_rpi4_copy_periods(const am_fb_rpi4_t *fb)
+ {
+-    uint32_t cols = am_fb_rpi4_pres_cols(fb);
+-    uint32_t room = AM_CHIPSET_DEN_LINE_PERIODS - am_fb_rpi4_pres_first(fb);
+-
+-    return (cols < room) ? cols : room;
++    return am_fb_rpi4_tail_cols(fb) ? AM_FB_RPI4_LINE_PERIODS : am_fb_rpi4_pres_cols(fb);
++}
++static inline uint32_t am_fb_rpi4_copy_lines(const am_fb_rpi4_t *fb)
++{
++    return AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);
+ }
+ 
+-/* The margin the GRANTED width allows (A3.D5): 16 when the grant holds the whole rectangle, else 0. Pure. */
++/* The margin the GRANTED width allows (A5.D5, spec VA-1.4, VA-5.4): the WIDE margin when the grant holds the WIDE rectangle, 16 when it holds the MID one,
++ * else 0. Pure. */
+ unsigned am_fb_rpi4_margin_for_width(uint32_t granted_w);
+-/* The width of the request about to be made (or just made): the wide width, or the standard window's. Used by put_config_tags AND as the default of a zero width readback (Gate 2 C3), so the two cannot disagree. Pure. */
+-uint32_t am_fb_rpi4_req_width(unsigned wide);
++/* The width of the request of rung 2 / 1 / 0 (WIDE, MID, STD): used by put_config_tags AND as the default of a zero width readback (R0550 Gate 2 C3),
++ * so the two cannot disagree. Pure. */
++uint32_t am_fb_rpi4_req_width(unsigned rung);
+ #ifdef AM_CORES_FLIP
+ /* The events that decide a second request (A3.D5). */
+ #define AM_FB_EV_REFUSED    1
+ #define AM_FB_EV_UNDERGRANT 2
+ /*
+- * A3.D5's table as a function, no mailbox, no state. `wide` and `virt_rows` are the request just made; `ev` is AM_FB_EV_REFUSED (both
+- * mailbox shapes failed) or AM_FB_EV_UNDERGRANT (granted below five buffers, a readback of 0 included). Returns 1 with the next request
+- * in *wide_out / *rows_out, or 0 when the ladder is exhausted. (wide, WIDE_ROWS) + either -> (std, NREQ*H); (std, NREQ*H) + REFUSED ->
+- * (std, 2*H) [ADR-0084 D3.8 row 1]; (std, NREQ*H) + UNDERGRANT -> 0 [row 2]; (std, 2*H) + anything -> 0; anything else -> 0.
++ * R0579 (ADR-0058 A5.D5; spec VA-5.1): the ladder's table as a function, no mailbox, no state (A3.D5's, one rung longer). `rung` (2 WIDE, 1 MID,
++ * 0 STD) and `virt_rows` are the request just made; `ev` is AM_FB_EV_REFUSED (both mailbox shapes failed) or AM_FB_EV_UNDERGRANT (granted below five
++ * buffers, a readback of 0 included). Returns 1 with the next request in *rung_out / *rows_out, or 0 when the ladder is exhausted:
++ * (2, WIDE_ROWS) + either -> (1, WIDE_ROWS) [new]; (1, WIDE_ROWS) + either -> (0, NREQ*H) [A3.D5's rows]; (0, NREQ*H) + REFUSED -> (0, 2*H)
++ * [ADR-0084 D3.8 row 1]; (0, NREQ*H) + UNDERGRANT -> 0 [row 2]; (0, 2*H) + anything -> 0; anything else -> 0. At most four requests a boot.
+  */
+-int am_fb_rpi4_request_next(unsigned wide, uint32_t virt_rows, int ev, unsigned *wide_out, uint32_t *rows_out);
++int am_fb_rpi4_request_next(unsigned rung, uint32_t virt_rows, int ev, unsigned *rung_out, uint32_t *rows_out);
+ #endif
+ /*
+- * A3.D5 / spec 1.4: prints the boot line `[R0550] presented area: ...` through two callbacks (main.c passes uart0_puts and its decimal
+- * printer; the host test passes capturing functions). The only place its text exists. No mailbox, no state. Four forms (wide; fallback
+- * after a short grant; fallback after a refusal; a narrow wide grant), chosen from the fields init recorded, not from geom_fallback alone.
++ * R0579 (ADR-0058 A5.D5; spec VA-6.1, VA-6.2): prints the boot line `[R0579] presented area: ...` (A3's `[R0550]` line is retired) through two
++ * callbacks (main.c passes uart0_puts and its decimal printer; the host test passes capturing functions). The only place its text exists. No
++ * mailbox, no state. The form is chosen from the margin and the causes init recorded, not from geom_fallback alone; the rectangle's numbers are
++ * printed from the constants that define it, THE GRANT'S NUMBERS (width, pitch, virt_h, buffers) FROM THE STRUCT, in every form.
+  */
+ void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t));
+ 

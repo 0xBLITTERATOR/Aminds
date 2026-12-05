@@ -1,0 +1,2 @@
+[PASS] read_s1.py selftest (the grammar compiles; a missing statement reads missing; the injected cases are inject_s1.py's)
+[PASS] read_s1b.py selftest (the WIDE line cut; a line without its pitch refused; the injected cases are inject_s1.py's)

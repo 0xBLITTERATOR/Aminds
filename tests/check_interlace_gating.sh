@@ -47,7 +47,12 @@ n=$(printf '%s\n' "$FBOUT" | grep -c 'fb->lace')
 # the sink reads fb->lace exactly at the per-line test, the set_field store, and init
 [ "$n" = "3" ] && pass "fb->lace is read/written at exactly three sites (init, set_field, the per-line test)" || bad "fb->lace appears $n time(s) in am_fb_rpi4.c, expected 3"
 n=$(printf '%s\n' "$FBOUT" | grep -c 'fb->field_parity')
-[ "$n" = "3" ] && pass "fb->field_parity likewise (init, set_field, the row rule)" || bad "fb->field_parity appears $n time(s), expected 3"
+# [AMENDED BY NAME, R0579 Gate 3, 2026-12-04 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; R0579 specs/visible_area.txt
+#  section 4 row "check_interlace_gating.sh ... an amended anchor is a declared finding"; gate3_implementation_notes.txt F-10): A5.D2's tail writes line w-1's
+#  columns head..head+tail-1 from row w's arrival, into line w-1's row by THE SAME row rule (VA-2.3, VA-2.6: ttop = (win_row - 1) * 2 + (woven ? parity : 0)), so
+#  the row rule is spelled twice in fb_on_line (the head's row and the tail's row) and fb->field_parity is read at four sites: init, set_field, the head's row
+#  rule, the tail's row rule. The per-line LACE test (woven = fb->lace & 1u, below) is still ONE per line and fb->lace still three sites. This line read 3.]
+[ "$n" = "4" ] && pass "fb->field_parity likewise (init, set_field, the row rule for the head and for the tail, R0579)" || bad "fb->field_parity appears $n time(s), expected 4"
 if [ -n "$PANEL" ]; then
     p1=$(printf '%s\n' "$PANEL" | grep -c 'fb->lace & 1u'); p2=$(printf '%s\n' "$PANEL" | grep -c 'fb->lace'); p3=$(printf '%s\n' "$PANEL" | grep -c 'fb->field_parity & 1u'); p4=$(printf '%s\n' "$PANEL" | grep -c 'fb->field_parity')
     p5=$(printf '%s\n' "$PANEL" | grep -cE 'fb->(lace|field_parity)[[:space:]]*=[^=]')

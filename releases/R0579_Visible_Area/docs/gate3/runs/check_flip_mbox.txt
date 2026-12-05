@@ -1,0 +1,11 @@
+=== R0546 check_flip_mbox.sh: the mailbox's one owner after the handover (ADR-0084 D3; SPEC 4.4) ===
+  [PASS] M1 am_fb_rpi4.c's public mailbox API is P2's nine and R0567's probe call
+  [PASS] M2 its callers outside am_fb_rpi4.c are P2's list
+  [PASS] M3 flip views: run-phase callers, the flip and the health query under if (!g_fc_active), no vsync tag, vs_poll/vs_flip_now out, -Werror
+  [PASS] M4 fc_start in ks_on_start's #else, after ks_storage_load and every mailbox call
+  [PASS] M5 mbox_call tests g_fb_mbox_closed first
+  [PASS] M6 the descriptor assigned once, address-of, before the release
+  [PASS] M7 g_fc_active, then g_fb_mbox_closed, then ctl.start
+  [PASS] M8 the cut hook (C-B4, view F): one site in fc_start after g_fc_active, ks_cut guarded; none in M and CAL
+  [PASS] M9 R0567's probe: am_fb_rpi4_probe_property under AM_USB_PROBE, called only by usbp_prop; usb_probe_run once, in kernel_main, before marker 5 and am_machine_init; the chain closed
+check_flip_mbox: every row as declared

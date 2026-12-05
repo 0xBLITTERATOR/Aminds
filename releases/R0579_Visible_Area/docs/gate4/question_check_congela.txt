@@ -1,0 +1,59 @@
+R0579 - Gate 5: controllo indipendente della bozza domanda_congela.txt (checker fresco, tutto ricalcolato dalla fonte)
+=====================================================================================================================
+CONTEGGI (20 affermazioni): TRUE 17, FALSE 0, UNSUPPORTED 0, LOOSE 2, OMISSION 5 (una affermazione LOOSE ha anche un'omissione).
+Nulla modificato fuori da questo file. Nessuna build, nessun verify, nessun lock preso.
+
+TRUE (ricalcolate)
+ 1. Lettori: read_s1.py e read_s1b.py sul log (sha 43c06628...) e su statement.txt: "VERDICT: PASS | DIGITS: leg_last=175 pitch=3136 width=784", tutti e due, righe uguali.
+ 2. Riga di avvio (log riga 59): "[R0579] presented area: 784 x 512 ... granted width=784, pitch=3136 ... 5 buffers"; nessuna riga "[R0550] presented area:".
+ 3. " flip: on n=5" su tutte le 157 righe di stato.
+ 4. Regola L: 35 finestre prima del primo "[R0564] menu opened" (riga 281), da t=5 a t=175; ratio=100 in tutte; throttled=0x00000000 su tutte le 157.
+ 5. La peggiore: lead_min_us -3231 us a t=10 (late 59) = -3,2 ms; il limite e' -5.000 us (spec 7.1 riga 5). Dopo l'apertura del menu la minima e' -744.
+ 6. Nessun guasto: 0 righe FATAL/WARNING; throttled 0 ovunque; 3 REWOUND, uno per titolo.
+ 7. Nove risposte: "tutte si tranne r1;t1;u2"; r1, t1, u2 sono le domande "sbagliata / strappi / scatti", dove "no" e' la risposta attesa (run sheet righe 94-97).
+ 8. Ratio sotto 100: t=185 -> 87, t=95 -> 84, t=255 -> 86, ciascuna sulla riga che chiude una finestra con un caricamento (D-16; G3-1 a).
+ 9. Capricorn One: stop=954755 us = 0,95 s; ADR-0086 (contesto 14, e D-16) dice "0,71-0,82 s": fuori dalla fascia, vero. Il ratio 84 e' dentro quello che lo stop spiega (finestra da 5 s: al piu' ~81).
+10. Rientro: run sheet RIENTRO = r0578, r0577, r0575, r0572; il Pico DEVE essere collegato per r0575 e r0572 (RX libero = tasti falsi). Dopo il congelamento r0578 diventa il primo rientro: giusto.
+11. Immagine del Pico = kernel8-r0575-shipped, col quadro di prima (672): VA-10.5; la nuova la rifa' e la prova R0580 (R-PA-PICO-LAG chiude al sitting di R0580).
+12. Il tratto destro delle lettere di State of the Art e' di R0580 (cartella R0580_Right_Edge).
+
+LOOSE
+ L1. "Il caso misto ... ora vale PASSA in tutti e due, come gia' nei lettori di prima". Ricalcolato con inject_s1.py sui lettori attuali e su quelli di 01bf0490 (git show, copiati in
+     /home/francesco/aminds-build/tmp/qc_cong_1567445/old):
+       - un riavvio prima di "loaded" + un altro DOPO "inserted" (I-ORDER-RESET-BEFORE-AND-AFTER): PASSA, attuali e vecchi. VERO.
+       - un riavvio prima di "loaded" + un altro NEI 100 CAMPI VUOTI, cioe' prima di "inserted" (I-ORDER-RESET-BEFORE-AND-IN-EMPTY): PASSA negli attuali, ma i vecchi dicono
+         INVALID ORDER chosen=3 (il caso e' [FAIL] come dichiarato PASS). Quindi "come gia' prima" vale solo per il primo sotto-caso. Il secondo e' la stessa rilassatura di D-17
+         (la tua risposta a), non un caso nuovo, ma la frase lo copre male.
+       - un riavvio SOLO prima di "loaded" resta INVALID ORDER in tutti (I-ORDER-RESET-BEFORE-ONLY-SOTA, I-ORDER-RESET-BEFORE-LOADED). La frase non lo dice; e' bene dirlo.
+     Fix: dirlo in chiaro (vedi testo corretto).
+ L2. "Gli stessi byte di kernel8-r0579-f" e' una promessa, e l'opzione a non dice che la procedura la controlla. R0578 (docs/gate5_freeze.txt sez. 5) la controllo' cosi': ricostruita
+     l'immagine DALLA TESTA UNITA e `cmp` con la cartella consegnata (identica, sha256 uguale). Per R0579 il valore da ritrovare e' 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1
+     (verificato ora: la cartella kernel8-r0579-f ha questo sha256, 1.155.132 byte). L'unione con main porta solo CLAUDE.md e SIMD_PATHS_MILESTONE_STATE.md (f0facd02): nessun byte di src.
+     Fix: l'opzione a dice "ricostruisco dalla testa unita e confronto byte per byte; se differisce mi fermo".
+
+OMISSIONI (cose che deve sapere prima di congelare)
+ O1. Serve un'unione con main: main ha UN commit in piu' del ramo (git log r0579-gate0..main: f0facd02, solo CLAUDE.md e lo stato). `git merge-tree` dice: pulita, nessun conflitto. Il congelamento la fa
+     (--no-ff, come R0578) e la verifica completa gira sulla testa unita. La bozza dice "unisco a main" e "testa unita" ma non che il ramo e' indietro.
+ O2. Registro: R0579 chiude la meta' orizzontale di D6.2 (per le finestre dentro il quadro largo) e registra la lettura di R-PA-FW a 784 (spec 7.1 riga 9). R-PA-PICO-LAG nasce aperta e resta
+     aperta fino alla seduta di R0580 (le due immagini mostrano due quadri per una release). Nella bozza non c'e' nulla di tutto questo.
+ O3. check_cck_structure.sh: la base NON si sposta a questo congelamento (la spec VA-10.3 non ha una clausola come quella di R0577; la base resta quella di R0577, come a R0578). Il suo verdetto:
+     SC1 e SC2 SAME STRUCTURE contro r0578-shipped per F e P. Si sposta solo per una sua parola.
+ O4. Scostamenti accettati, non nominati: D-16 (ratio dei cambi disco, G3-1 a), D-17 (ordine di "inserted" e riavvio; i lettori sono cambiati DOPO aver visto la cattura, G4-1 a), G3-2 a
+     (funzione am_fb_rpi4_panel_attach in piu' nella lista). Gli altri risultati del Gate 3 (F9-3, F9-4, F9-8, F9-10: due test e due runner emendati per nome, uno slip di testo della spec) sono
+     dichiarati. La bozza nomina D-16 e D-17 solo a parole.
+ O5. Dopo il congelamento R0580 va rifatto sopra (rebase/unione): e' nello stato, ma la bozza dice solo "R0580 aspetta" nell'opzione b e non cosa succede nell'opzione a (parte il Gate 3 di R0580).
+
+Altri dettagli: l'intestazione "BOZZA del coordinatore" va tolta. La domanda e' troppo lunga per AskUserQuestion: sotto una versione corta (i numeri restano ricalcolati).
+
+=====================================================================================================================
+DOMANDA CORRETTA (verbatim, pronta per AskUserQuestion)
+
+header: "Congela R0579"
+question:
+"R0579 (il quadro piu' largo): congelo e unisco a main? La seduta sulla scheda e' PASSA: il firmware ha concesso 784 colonne con 5 buffer; la regola L tiene in 35 finestre su 35 fino a t=175 (la peggiore -3,2 ms a t=10, il limite e' -5 ms); nessun guasto; le tue nove risposte come servono. Hai gia' accettato: il ratio sotto 100 sulle tre righe dei cambi disco (87, 84, 86), la lista delle funzioni, e la correzione dei lettori dopo la cattura (un riavvio nei 100 campi vuoti prima di 'inserted': PASSA; un riavvio solo prima del caricamento resta INVALIDO). Un solo caso nuovo: Capricorn One ha fermato la macchina 0,95 s, piu' dei 0,71-0,82 s di ADR-0086 (lo spiega il ratio 84). Al congelamento: l'immagine di serie diventa kernel8-r0579-shipped; il ritorno indietro e' kernel8-r0578-shipped, poi r0577, poi r0575 e r0572 (queste due con il Pico collegato); l'immagine del Pico resta r0575, col quadro di prima, e la rifa' R0580. Il registro chiude la meta' orizzontale di D6.2 e apre R-PA-PICO-LAG fino a R0580; check_cck_structure.sh non cambia base. Il tratto destro delle lettere di State of the Art e' di R0580. Main ha un commit in piu' (solo stato): l'unione e' pulita."
+
+options:
+ a: label "Congela e unisci (Recommended)"
+    description "Unisco main, verifica completa sulla copia pulita della testa unita, ricostruisco l'immagine dalla testa unita e la confronto byte per byte con kernel8-r0579-f (se differisce mi fermo), consegno kernel8-r0579-shipped, aggiorno stato e registro. Poi parte R0580."
+ b: label "Non ancora"
+    description "R0579 resta sul suo ramo; l'immagine di serie resta kernel8-r0578-shipped; R0580 aspetta."

@@ -1,0 +1,8 @@
+R0579 Gate 3 - THE TWO DEMOS WITH DF1 CONNECTED, on the host model (a check made because no board capture has run Capricorn One or State of the Art with
+DF1 connected, and Bubble Bobble does not start with DF1 - as on a real A500, R0577's sitting). Opus 5.5, 2026-12-04.
+refexport_xd (the commit's host build, AM_EXT_DRIVES) --machine-profile a500_pal_df1 --adf-df1 ARKANOID.ADF (sha256 f590bd6f..., the card's DF1 diskette, read in place)
+and DF0 the title; every field's frame hash compared with the golden manifest (made without DF1):
+capri fields compared 12000 differ 1 first [105] last [105]
+sota fields compared 9500 differ 1 first [105] last [105]
+Reading: with DF1 connected both demos draw every field after field 105 exactly as without it (Capricorn One through its orange scene, fields 11,198-11,795;
+State of the Art through 190 s, its title included). Field 105 (2.1 s, inside the Kickstart's start) is the one field that differs. The model's word, not the board's.

@@ -1,0 +1,50 @@
+R0578 (R-USB-TWOPLAYER: due joystick USB come due giocatori) - Gate 0: le domande per Francesco, round 1
+==========================================================================================================
+BOZZA del 2026-12-03, da convertire. Ogni domanda: opzioni, la raccomandata per prima, il motivo di ognuna.
+
+Contesto in breve. Tu hai detto "Ok" a: due joystick USB come due giocatori; il secondo va sulla porta del mouse quando il mouse non e' collegato. Oggi (R0577) qualunque joystick
+collegato comanda la SECONDA porta dell'Amiga, e piu' joystick si sommano come un giocatore solo; il mouse sta alla PRIMA porta. Per i due giocatori il primo joystick resta alla seconda
+porta e il secondo va alla prima. Le due porte dell'Amiga hanno gli stessi piedini e lo stesso modo di leggere un joystick (nel manuale, le tabelle dei connettori e della lettura dei
+joystick), quindi la macchina puo' farlo. Costo da sapere: cambia il formato dei pacchetti fra la parte USB e la macchina (architettura nuova: una modifica all'ADR-0034), il modello
+delle porte dell'Amiga, e il menu F12. Per questo la release ha Gate 2 e Gate 3 con Opus. Le domande sono solo quelle che puoi decidere tu; il come lo decido io, nelle specifiche che
+ratifichi prima di qualunque codice.
+
+Domanda 1. Su quale immagine devono funzionare i due giocatori?
+- "a: solo sull'immagine di oggi, quella con l'USB del Pi (Recommended)": e' l'immagine che usi (kernel8-r0577-shipped.img). Non serve riprogrammare il Pico, e l'immagine con il Pico
+  (kernel8-r0575-shipped.img, il ritorno indietro) resta com'e'. Costo: con l'immagine del Pico si gioca ancora in uno solo.
+- "b: su tutte e due, anche con il Pico": il firmware del Pico oggi conosce un joystick solo; andrebbe cambiato e riprogrammato da te. Costo: un passo in piu' sul tuo hardware, e la
+  milestone USB aveva scritto "il Pico non viene mai riprogrammato".
+- "c: ora solo sull'immagine USB; il Pico in una release dopo se lo vorrai": come a, e il formato dei pacchetti viene scelto in modo da non chiudere la strada al Pico. Costo: nessuno
+  oggi; la release dopo e' una tua scelta futura.
+
+Domanda 2. Chi e' il giocatore 1, e che cosa succede se stacchi un joystick durante il gioco?
+All'accensione l'ordine dei joystick e' quello delle porte dell'hub (nel tuo ultimo log: mouse, ricevitore, Competition Pro, nell'ordine delle porte); dopo, e' l'ordine in cui li colleghi.
+Il primo va alla seconda porta, il secondo alla prima (se il mouse non c'e').
+- "a: chi resta torna alla seconda porta (Recommended)": se stacchi il giocatore 1, il giocatore 2 passa alla seconda porta; un joystick solo e' sempre alla seconda porta, come oggi.
+  Costo: in una partita a due, staccando uno, l'altro cambia porta e un gioco a due giocatori lo vede come l'altro giocatore.
+- "b: ognuno tiene la sua porta finche' e' collegato": se stacchi il giocatore 1, il giocatore 2 resta alla prima porta e il prossimo joystick collegato prende la seconda.
+  Costo: un joystick rimasto solo puo' trovarsi alla prima porta, dove un gioco con un solo joystick potrebbe non cercarlo.
+
+Domanda 3. Con il mouse collegato, che cosa fanno i joystick?
+Nella stessa porta non possono stare insieme mouse e secondo joystick (gli stessi piedini e gli stessi contatori servono a tutti e due, nel manuale). Una conseguenza probabile, che il manuale non descrive (dice solo che i contatori sono gli
+stessi): nel Workbench le direzioni di un joystick alla prima porta potrebbero muovere il puntatore.
+- "a: col mouse collegato vale il mouse; i joystick restano tutti sulla seconda porta, sommati come oggi (Recommended)": nulla cambia rispetto a R0577 finche' c'e' il mouse. Se colleghi
+  il mouse mentre il secondo joystick e' alla prima porta, la porta passa al mouse e i tasti del secondo joystick vengono rilasciati; i joystick tornano sommati sulla seconda. Costo: durante
+  la partita a due, collegare il mouse toglie il giocatore 2.
+- "b: col mouse collegato il secondo joystick non fa nulla": il giocatore 1 e' solo il primo joystick; gli altri restano fermi finche' c'e' il mouse. Costo: un secondo joystick che prima
+  si sommava al primo ora e' inutile col mouse.
+- "c: il secondo joystick ha la prima porta anche se c'e' il mouse; il mouse non fa nulla finche' il secondo joystick e' collegato": Costo: il puntatore non si muove piu'; contraddice
+  "quando il mouse non e' collegato".
+
+Domanda 4. E il terzo joystick, il quarto...?
+Oggi funziona qualunque joystick standard (fino a otto insieme, sommati).
+- "a: dal terzo in poi si sommano al giocatore 1 (Recommended)": ogni joystick continua a servire a qualcosa, come hai chiesto il 26 novembre ("funzionino tutti i joystick usb standard").
+  Costo: il giocatore 1 puo' avere piu' di una mano sul comando.
+- "b: dal terzo in poi non fanno nulla": piu' semplice, il giocatore 1 e' sempre un solo joystick. Costo: un joystick collegato che non risponde.
+
+Domanda 5. Come provi i due giocatori sulla scheda?
+Sulla scheda e' stato provato solo il Competition Pro (tua risposta a R0576, "non ho altri pad adesso"); per la prova servono due joystick USB insieme.
+- "a: procuro un secondo joystick USB (Recommended)": la seduta sulla scheda vede i due giocatori veri, con e senza mouse, e il tempo della macchina (la regola L). Costo: la seduta
+  slitta finche' non hai il secondo joystick; se e' un altro Competition Pro, due uguali sullo stesso hub non sono mai stati provati e li leggo dal log.
+- "b: provo con il joystick che ho; il secondo giocatore lo provo sul PC": la scheda prova solo il giocatore 1 e il mouse. Costo: i due giocatori su due joystick veri restano non provati,
+  e li annoto come rischio aperto (come R-USB-PAD-REAL); chiudere cosi' e' una tua decisione.

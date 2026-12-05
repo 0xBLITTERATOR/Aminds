@@ -1,0 +1,5 @@
+=== R0578 check_tp_firmware.sh: T-FW and T-FWBITS (base 5af848a1) ===
+  [PASS] FW-1 git diff 5af848a1 -- firmware/ is empty and firmware/ has no uncommitted change
+  [PASS] FWBITS 3 DEV_STATUS emits from {0x00, ATTACHED 0x01, SWITCH 0x02, UNSUPPORTED 0x04} (bit 3 never set), 2 SW_STATE emits of am_pad_report_to_sw's word ORed from AM_SW_* (all below 0x40); no firmware emitter names AM_PKT_SW_P2 or AM_PKT_DEV_P2
+T-FW/T-FWBITS: PASS
+rc=0

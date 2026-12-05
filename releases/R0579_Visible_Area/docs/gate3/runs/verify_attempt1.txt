@@ -1,0 +1,22 @@
+R0579 Gate 3, clean-clone verify ATTEMPT 1 of b74962b5 (before the merge of main), under flock -x .timing.lock, nice -n 19; 2026-12-04 (lock acquired about 17:50, ended 19:20)
+=== verify of b74962b5 in /home/francesco/aminds-build/r0579-verify, start 2026-12-04T16:30:02+01:00 ===
+VERIFY_EXIT=2
+PASS lines: 35576  FAIL lines: 67
+lines in verify.log: 52950; lines beginning [FAIL] (after spaces): 0; [PASS]: 35575
+--- r0542_bf_e2e under the lock:
+  [PASS] state_of_the_art, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 0 not compared), exit 0
+  [PASS] capricorn_one, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 0 not compared), exit 0
+  [PASS] run_r_reset, cores schedule: tools/board_compare.sh PASS over 29 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 29 lines equal, 0 not compared), exit 0
+--- the stop (last 12 lines):
+  [PASS] B14: g_bar_ctl, g_bar_dat, g_bar_ack 384 bytes, g_bar_ring 128, all 128-aligned in .bss; object (-fdata-sections): sizes 384/384/384/128, each section NOBITS and 128-aligned
+  [PASS] B15: k_sched = k_sched_txt = AAABABA1BBB11A1A3113B33B133A31B3, period 32, each class once per residue mod 8, each ordered pair twice; BAR_TAINT == BAR_PERIOD; the _Static_asserts present (smp_bar.h, smp_bar.c, main.c's four facts); no numeric cell offset in the worker; each timeout divisor once; two ldrh w0, [x14, x0] and two ldr x3, [x14, x16]
+  [PASS] B16: every one of the 71 string literals smp_bar.c passes to uart0_puts, bar_put_kv, bar_put_cls, bar_put_tri or bar_a_variant is in check_log_grammar.sh's token table
+  [PASS] B17: the three new files and main.c's ring block name none of pa pa_n pa_digest den_serial den_recs den_open bus fields_closed
+  [PASS] B18: smp_entry.S with -DAMINDS_SMP_BARRIER=1: (a) smp_idle is exactly 'b smp_bar_worker'; (b) one call, bl smp_core0_fatal, and every branch target a label of the file but that one; (c) after smp_joined every access x26 or sp; (d) no wfi/sev/sevl; (e) object: external relocations exactly CALL26 smp_core0_fatal and JUMP26 smp_bar_worker, no blr/br, smp_idle one relocated b
+  [PASS] B19: bw_got: mov x27, x1; isb; mrs cntpct; and #1; add x8, x9, #0x40; add lsl #5; then the three payload loads [x8], [x8, #8], [x8, #16] before its first branch and no other load through x8; the only loads through x9 the four [x9] sequence loads; x9 named by exactly 8 instructions (prologue the only writers); x8 named by exactly 11 (R-BAR-X8COPY: the adds, the payload loads, the stream's ldp/eor pairs)
+19 rule(s) checked, 1 failed
+
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:1279: CMakeFiles/verify] Error 2
+gmake[2]: *** [CMakeFiles/Makefile2:15023: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:15030: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:5529: verify] Error 2

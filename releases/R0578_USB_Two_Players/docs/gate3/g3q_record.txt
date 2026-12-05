@@ -1,0 +1,121 @@
+R0578 GATE 3 - THE G3-Q RECORD (the open point G3-Q, his answer, revision 5 of the sitting plan and of the spec's section 13, the reader and the run sheet with it)
+=================================================================================================================================================================
+Gate 3 follow-up on Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation escalation decided at Gate 0 (no deviation). Written 2026-12-03. Worktree /home/francesco/aminds-build/r0578-gate0-wt,
+branch r0578-gate0, from d9192712. Paths relative to releases/R0578_USB_Two_Players/ unless src/, tests/, docs/adr/. NOTHING WAS RUN ON A BOARD; nothing of a board run was simulated; the sitting S5 is
+his alone. The project directory /home/francesco/projects/Aminds was not touched (it stays on main).
+
+1. THE POINT AND HIS ANSWER
+  G3-Q (docs/gate3_record.txt section 9): the ratified revision 4 put step d (the mouse unplugged and replugged) in the game while q7/q8 asked about the pointer (q7 "... e il puntatore e' sparito",
+  q8 "... il puntatore torna"); by the code an unplugged mouse leaves the pointer still, and in the game the Workbench's pointer is normally not on screen, so he would have answered "no" with the
+  right code. The question (docs/gate3/domanda_g3q.md, checked in docs/gate3/question_check_g3q.txt). His answer, verbatim (docs/gate3/risposte.md): "c: tutti e due (Recommended)".
+  Option c: the mouse unplugged and replugged TWICE in the one boot: d1 in the Workbench between b and c (the pointer stays still; replugged in the same socket, after about three seconds it
+  follows the hand again); d2 in the game after c (the Competition Pro still moves and fires, about twenty seconds, no direction stays held; replugged in the same socket, it still moves and fires).
+
+2. WHAT CHANGED (commit 6f4129b6; the record of every changed line: docs/gate3/revision5_record.txt)
+  (a) specs/usb_two_players.txt REVISION 5, SECTION 13 ONLY (and the header's status line and revision history), AWAITING HIS RATIFICATION: 13.1 the order a, b, d1, c, d2, e, f, d1 and d2 in
+      place of d, the expectation of d1 with its source (the code, not a board: usb_ptr.c:682-687, am_pointing_model.c:381-387, :117-128; AHRM node0038), revision 4's unsupported "(as today)"
+      removed; 13.2 the NOTE's place in the ring and the phase of each cycle from the status snapshot; 13.3 the twelve questions and THE VERDICT OF EACH "no", decided there before the reader;
+      13.4 (iii) the question's new wording, (xiii) the cycles' INVALIDs MOUSE-NOT-REPLUGGED, MOUSE-D1-MISSING, MOUSE-D2-MISSING and NOTE-M per cycle.
+  (b) docs/gate1/sitting_plan.txt REVISION 5 (the same decisions in Italian; the rev 4 header line kept, quoted). The questions, numbers q1-q10 kept, q7/q8 reworded, q11/q12 new:
+        q1  "il joystick era collegato prima di accendere"                                                                no: INVALID NOT-COLD
+        q2  "il puntatore segue la mano in tutte e quattro le direzioni"                                                   no: FAIL ANSWER-DIREZIONI
+        q3  "il tasto sinistro seleziona un'icona"                                                                         no: FAIL ANSWER-SINISTRO
+        q4  "il tasto destro apre la barra dei menu"                                                                       no: FAIL ANSWER-DESTRO
+        q5  "il titolo del joystick e' partito"                                                                            no: INVALID NO-GAME
+        q6  "il Competition Pro muove e spara"                                                                             no: FAIL ANSWER-JOYSTICK
+        q7  "nel Workbench, senza mouse il puntatore resta fermo"                                          (d1, REWORDED)  no: FAIL ANSWER-POINTER-STILL (new name)
+        q8  "nel Workbench, ricollegato il mouse, il puntatore segue di nuovo la mano"                     (d1, REWORDED)  no: FAIL ANSWER-MOUSE-RETURN
+        q9  "scollegando il Competition Pro tutte le direzioni risultano rilasciate e, ricollegato, funziona"              no: FAIL STRANDED-BY-ANSWER
+        q10 "dopo aver ricollegato il ricevitore la tastiera funziona"                                                     no: FAIL ANSWER-RICEVITORE
+        q11 "nel gioco, senza mouse il Competition Pro muove e spara ancora e, lasciato, tutte le direzioni risultano rilasciate"   (d2, NEW)  no: FAIL STRANDED-BY-ANSWER
+        q12 "nel gioco, ricollegato il mouse, il Competition Pro muove e spara ancora"                     (d2, NEW)       no: FAIL ANSWER-PAD-AFTER-MOUSE (new name)
+      q7/q8 use the words of option b as put to him, q11/q12 those of option a, each prefixed with its place; q11 also carries "e, lasciato, tutte le direzioni risultano rilasciate" (the
+      coordinator's d2 "no direction stays held", in q9's positive words): it is a compound question, as q9 is.
+  (c) docs/gate3/run_sheet.txt (Italian): leads with the table kernel8-r0578-f/ / r0578_s5_f.log / esito; "NON DA ESEGUIRE" until he ratifies revision 5; the G3-Q paragraph replaced by a note that
+      his answer is c and revision 5 awaits his ratification; steps a, b, d1, c, d2, e, f, g; the twelve questions each with its step and the verdict of its "no"; the RISPOSTE line with --q11,
+      --q12; DURATA about eleven minutes (was ten). The image, its sha256 and its folder are the same.
+  (d) R0578_USB_Two_Players.md: the status's G3-Q sentence and the Gate 3/4 rows (G3-Q answered, revision 5 awaiting ratification).
+  NOT CHANGED: `git diff --stat d9192712 6f4129b6 -- src include tools firmware CMakeLists.txt` is EMPTY; /home/francesco/aminds-target-images/kernel8-r0578-f/ untouched (read only by the proof
+  below: sha256 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898, config 78ea01ea624219c32688a4e3c3b3b89d00a6f1d09a5d515370d0aa0c3eddb184, = the folder's SHA256SUMS and read_s5.py's
+  pins); no ADR text (the ADRs do not carry the sitting).
+
+3. TEST-AUTHORING DEFECT FOUND AT G3-Q, IN REV 4'S READER AND GENERATOR, FIXED (the code right; no expectation weakened)
+  WHAT: read_s5.py's RANK-LOST looked for the pad's gone record BETWEEN the NOTE with n >= 1 and the following NOTE with n = 0, and its NOTE-M for the m = 0 NOTE AFTER the mouse's gone record.
+  inject_s5.py's generator put each NOTE AFTER its record (by time, the NOTEs appended last). Core 3 writes them the other way round: the unmount's NOTE BEFORE the gone record
+  (usbh_ws_free: usbh_ptr_unmount at src/hal/rpi4/usb_enum.c:652 -> usbh_pad_publish -> the NOTE at usb_ptr.c:306; then usbh_log(USBH_REC_GONE) at usb_enum.c:663), the mount's NOTE BEFORE the dev
+  record (usbh_enum_e16: usbh_ptr_mount at :1183, usbh_dev_records at :1199), and core 0 prints the ring FIFO. SHOWN ON THE PC with the real code (usb_enum.c and usb_ptr.c on R0574's fake xHC):
+  T-ASSIGN's own binary (/home/francesco/aminds-build/r0578-verify-2/build-verify/r0578_test_tp_assign, the clean clone of 8300efab, whose src/ is 010f5e97's = the image's; sha256 7391c871...),
+  run with TP_TX=1 (its transcript switch), scenario note_m:
+        [USBH] hid t=3128 slot=2 if=0 rdlen=52 rdsum=0x00001542 #25
+        [USBH] note t=3128 what=players n=1 m=1 d0=2 d1=0 p2=0 #26
+        [USBH] dev t=3128 slot=2 id=3 addr=3 speed=ls ... cls=0/0/0 mps0=8 cfg=1 len=34 #27
+        [USBH] if t=3128 slot=2 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #28
+        [USBH] port t=3328 hub=0.4 ev=disconnect speed=- st=0x0100 ch=0x0001 #29
+        [USBH] note t=3328 what=players n=1 m=0 d0=2 d1=0 p2=0 #31
+        [USBH] gone t=3328 slot=2 reason=detach xfer=0 #32
+        ...
+        [USBH] note t=4056 what=players n=1 m=1 d0=2 d1=0 p2=0 #37
+        [USBH] dev t=4056 slot=2 id=3 addr=4 speed=ls ... #38
+  and row22 (the last pad's unplug): "note t=2128 ... n=0 m=0 ... #40" then "gone t=2128 slot=2 ... #41". Over every scenario's transcript (TP_TX=1, all 34 scenarios): 20 gone records are
+  immediately preceded by their NOTE; the 2 others change no tuple, so no NOTE is written (row13: the receiver; row24: a third pad, which D4 b leaves out of the ranking); 80 dev records are
+  immediately preceded by a NOTE, the other 40 are hubs, receivers or pads whose mount leaves the tuple unchanged; the 4 NOTEs that follow a gone record are later flush NOTEs (another
+  millisecond, p2 changing).
+  CONSEQUENCE: on a real good log of S5 the rev 4 reader would have printed FAIL RANK-LOST at step e (the pad's n = 0 NOTE comes before its gone record, so no gone lies between the n >= 1 and the
+  n = 0 NOTE), and NOTE-M would have failed too. Rev 4's own 38-row injection table did not show it because its generator had the same wrong order as the reader.
+  FIX (13.2 rev 5): RANK-LOST looks for the pad's gone record between the n = 0 NOTE and the NEXT NOTE; NOTE-M looks, for each cycle, for the m = 0 NOTE between the mouse's previous dev record and
+  its gone record and the m = 1 NOTE between the gone record and the next dev record; the generator writes each NOTE immediately before its record, in its millisecond. The row NOTE-ORDER keeps a log
+  in the OLD order and shows what the reader now says of it (FAIL RANK-LOST): the reader is defined on the code's order, stated in 13.2.
+  ALSO: the mouse is found by the dev record that PRECEDES its 3/1/2 if record on the same slot (the code's order, dev then if), falling back on R0574's reading (an enumeration whose collected
+  if list holds 3/1/2). OBSERVATION, NOT CHANGED: R0574's usb_records() attaches the if records it has seen BEFORE a dev record to that dev record, while the board prints them AFTER it, so each
+  enumeration's "ifs" list is the previous enumeration's of that slot; it is R0574's reader (frozen), and R0578's reader no longer depends on it.
+
+4. THE READER (tests/target/read_s5.py) AND ITS TESTS FIRST (tests/target/inject_s5.py)
+  ORDER OF WORK: the spec's 13.3/13.4 rev 5 (the verdicts) first; then inject_s5.py with the new generator and cases, run on the UNCHANGED rev 4 reader: 61 rows, 19 as declared, 42 WRONG
+  (every log in the code's order false-FAILed RANK-LOST: GOOD, GOOD-DRAIN, DEFER-CLOSED, the L, FLOOR, TORN, INVALID, MOUSE and ANSWER rows; NOTE-ORDER PASSED; NA, QCOUNT, QTEXT and RISPOSTE wrong:
+  ten questions); then the reader. (The commit message of 6f4129b6 first said "47"; corrected to the measured 42 before the push.)
+  THE READER, rev 5: twelve questions (QUESTIONS, NQ), check_answers and the command line --q1..--q12; his answers read here in the order q7, q8, q9, q11, q12 (13.3); the cycles in the records
+  (mouse_cycles: a gone record of the mouse's slot, then the mouse's next dev record); the phases (mouse_phases: the resets = the first REWOUND after the Workbench's last request before the game's,
+  and the first after the game's last request; a window's completed cycles = pt_unmount's growth less one if the mouse is out at the window's end; d1 = from the last snapshot before the Workbench's
+  reset to the last before the game's, d2 = from there to the last snapshot; before the Workbench's reset = INFORMATION); the verdicts MOUSE-NOT-REPLUGGED (< 2 cycles in the records),
+  MOUSE-D1-MISSING, MOUSE-D2-MISSING after the log's FAILs and S4's INVALIDs, before his answers; HP4 on q7, q8, q9, q11, q12 and the two phases; a row "MOUSE n cycle(s) ..." printed always;
+  RANK-LOST and NOTE-M in the code's order (section 3). R0576's read_s4.py and R0574's read_s3b.py loaded by path as before, not edited.
+  THE INJECTIONS (docs/gate3/s5_injections.txt, regenerated; deterministic: a second --write gives a byte-identical table): 61 ROWS, 61 CLASSIFIED AS DECLARED, 0 WRONG, with the pins set
+  (PIN_IMG 3c5fccc2..., PIN_CFG 78ea01ea...). Rev 4 had 38 rows; every one is kept (the q5 row now names its cause NO-GAME, the q6 row ANSWER-JOYSTICK; the q7/q8 rows carry rev 5's verdicts;
+  the old NOTE-M row is now four rows, one per missing NOTE; the old "step d not in the log" row is the first MOUSE row). NEW (23): GOOD-DRAIN (the good log through core 0's real drain: PASS);
+  NOTE-M d1 both, d2 both, d1's m = 1 only (a later NOTE carries m = 1 again: only the cycle's window shows it), d2's m = 0 only; NOTE-ORDER; MOUSE: one cycle d2 only (rev 4's sheet), one cycle
+  d1 only (both MOUSE-NOT-REPLUGGED), two in the game (MOUSE-D1-MISSING), two in the Workbench (MOUSE-D2-MISSING), one in the demo + d2 (MOUSE-D1-MISSING), unplugged in the Workbench and replugged
+  in the game + d2 (MOUSE-D1-MISSING); MOUSE-OK: three cycles (demo, d1, d2: PASS, INFORMATION), d1 just before the game's reset printed by the real drain AFTER the reset line (PASS; the case asserts
+  the dev record is printed after it); ANSWER q11 (STRANDED-BY-ANSWER), q12 (ANSWER-PAD-AFTER-MOUSE), q2, q3, q4 (R0574's rows by name); ORDER: a log FAIL (NOTE-M) before a missing cycle, a missing
+  cycle (INVALID) before his q7 no; QCOUNT (twelve); QTEXT-SHEET (the run sheet's twelve questions = the reader's, number by number); RISPOSTE (the sheet's line carries --q1..--q12 si).
+  QTEXT now compares number by number with the plan ('q7 (d1) "..."').
+
+5. THE RULE OF 2026-11-25 (every failure the plan foresees injected and shown classified before the sheet is delivered): the plan's rev 5 list, each with its rows of s5_injections.txt:
+  P2-SPURIOUS (4 rows + ORDER), RANK-LOST (2 + NOTE-ORDER), FLUSH-UNPAIRED (1; and DEFER-CLOSED, the log that must PASS), DROP (2), GAP (1), L (2 + L-EDGE), FLOOR (1), DEAD (2), banner / sha /
+  no boot start / two image lines (WRONG-IMAGE, WRONG-SHA, NO-USB-BOOT, REBOOTED: 4), TORN (1), NOTE-M (4 + ORDER), the two cycles (MOUSE-NOT-REPLUGGED 3, MOUSE-D1-MISSING 3, MOUSE-D2-MISSING 1,
+  + ORDER), the joystick not before power (NOT-COLD), step f (RECV-NOT-REPLUGGED), every "no" of the twelve questions (q1 NOT-COLD, q5 NO-GAME and the ten ANSWER rows). A direction left pressed
+  is not a log observable (13.4 (iii)): his q9 and q11. Not new at rev 5 and still R0576's: LOG-NOT-DRAINED, RECV-DROPPED, CPRO-NOT-REPLUGGED (R0576's own injection table).
+
+6. THE COME LEGGO BLOCK, RE-PROVED (docs/gate3/come_leggo_proof.txt): the block cut from the run sheet by text (sha256 5371a099f424b827bb8243373100edd72b9464326aa5c51f3827f610a5d7e02d), fed to a
+  NEW bash (env -i HOME=$HOME PATH=/usr/bin:/bin bash --noprofile --norc, cwd /tmp): (1) only the log path replaced by the synthetic good log (01_good.log with the sitting's disk names), the
+  DELIVERED --img and --cfg: S5 VERDICT PASS, exit 0; (2) --cfg = kernel8-r0577-f/config.txt: INVALID WRONG-SHA, exit 3; (3) verbatim (no log yet): UNREADABLE, exit 2.
+
+7. THE HOST CHECKS RUN
+  T-READ5 alone (the two commands of the verify and of ctest r0578_reader_selftest / r0578_reader_injections): `python3 -I -B read_s5.py --selftest` rc 0 and `python3 -I -B inject_s5.py` rc 0, each
+  "inject_s5: 61 rows, 61 classified as declared, 0 wrong". No other check reads the plan, the spec's text or the reader (grep over tests/, releases/*/tests, tools/, CMakeLists.txt: only the CMake
+  registration and the verify step of T-READ5).
+  THE VERIFY ON A CLEAN CLONE (the reader and its injections are steps of the verify, so it was run): a clone of 6f4129b6 (status 0 paths before), configure rc 0, `make verify`
+  alone under `flock -x /home/francesco/aminds-build/.timing.lock`, nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp. VERIFY_EXIT=0; 36,294 [PASS] lines, 0 lines starting [FAIL];
+  T-READ5's two steps each "inject_s5: 61 rows, 61 classified as declared, 0 wrong". No timing row failed, so R0536 T10/T11 and R0541 T-WAKE-LAT needed no rerun. "status after: 1 paths
+  besides build-verify/": the tracked releases/R0574_USB_Mouse_Joystick/tests/target/__pycache__/read_s3b.cpython-313.pyc, rewritten by R0574's own verify step, the same path
+  docs/gate3_record.txt already records (not R0578's; verify-2 showed the same). Log /home/francesco/aminds-build/r0578-verify-3.log (54,086 lines), sha256
+  76133c958dd92fe1b1bd598c15377fff48268f52260663162c94a5f866177912.
+
+8. WHAT REMAINS
+  (1) HIS RATIFICATION OF REVISION 5 (the plan docs/gate1/sitting_plan.txt and the spec's section 13; every changed line in docs/gate3/revision5_record.txt). Until then the run sheet stays
+      NOT TO BE RUN.
+  (2) Then the sitting S5 (Gate 4), his alone, with docs/gate3/run_sheet.txt and the image kernel8-r0578-f (unchanged).
+  (3) Gate 5 (the freeze) is a separate step; this record freezes nothing.
+  POINTS FOR HIS ATTENTION WITH THE RATIFICATION (none needs a separate answer unless he disagrees):
+   - q7's expectation (the pointer stays still) is the CODE's, not yet seen on a board; a "no" is FAIL ANSWER-POINTER-STILL, which would stop the release for a corrective look, not repeat the boot.
+   - q11 is a compound question (moves and fires, AND every direction released), like q9; one "no" for either half.
+   - the reader defect of section 3 was in the reader he would have run; it is fixed, shown on the PC, and named in 13.2 - no decision of his, recorded so that it is not lost.

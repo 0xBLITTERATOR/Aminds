@@ -205,7 +205,7 @@ The host mock (D5) proves the model-side path with no hardware.
   (`g_xrgb_lut`, built once at init from `expand_12_to_xrgb8888`) — one
   L1-cached indexed load per pixel replacing the inline conversion; output
   byte-identical. Mechanism only; no fidelity or geometry change.**
-- **Geometry:** *[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the sink's rectangle is periods 242..913 × lines 44..299; the column is `period − 242`; 672 × 512; the six columns 908..913 have no machine data and are black.]* `units` periods per line (904/908/912) map to
+- **Geometry:** *[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the sink's rectangle is periods 242..913 × lines 44..299; the column is `period − 242`; 672 × 512; the six columns 908..913 have no machine data and are black.]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the sink's rectangle is periods 186..969 x lines 44..299; the arrival of row w now also writes into the rows of line w-1 (the tail): a sink write keyed on one line lands in another's rows.]* `units` periods per line (904/908/912) map to
   framebuffer columns; the field's lines to rows; progressive for now
   (the interlace field alternation reaches rows in the pacing release,
   not here — one field per draw). *(Re-deferred in place 2026-09-08 by

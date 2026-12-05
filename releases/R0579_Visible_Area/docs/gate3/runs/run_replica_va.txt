@@ -1,0 +1,26 @@
+extraction: ok (g_rpo_lut, fill_rpo_lut, efficient_on_line, lut_on_line; 192 lines)
+=== R0579 test_replicas_va: the shipped sink and the two replicas present the same rectangle (ADR-0058 A5, VA-8.1) ===
+  [PASS] setup: init through the fake firmware fills the driver's colour table
+  [PASS] margin 72: the field drew something, the tail of line 44 included (the comparison is not vacuous)
+  [PASS] margin 72, width 784: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 72, width 784: lut_on_line is byte-equal to the shipped sink
+  [PASS] margin 16: the field drew something, the tail of line 44 included (the comparison is not vacuous)
+  [PASS] margin 16, width 672: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 16, width 672: lut_on_line is byte-equal to the shipped sink
+  [PASS] margin 0: the field drew something (the comparison is not vacuous)
+  [PASS] margin 0, width 640: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 0, width 640: lut_on_line is byte-equal to the shipped sink
+test_replicas_va: every case as declared
+=== R0579 test_replicas_va: the shipped sink and the two replicas present the same rectangle (ADR-0058 A5, VA-8.1) ===
+  [PASS] setup: init through the fake firmware fills the driver's colour table
+  [PASS] margin 72: the field drew something, the tail of line 44 included (the comparison is not vacuous)
+  [PASS] margin 72, width 784: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 72, width 784: lut_on_line is byte-equal to the shipped sink
+  [PASS] margin 16: the field drew something, the tail of line 44 included (the comparison is not vacuous)
+  [PASS] margin 16, width 672: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 16, width 672: lut_on_line is byte-equal to the shipped sink
+  [PASS] margin 0: the field drew something (the comparison is not vacuous)
+  [PASS] margin 0, width 640: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 0, width 640: lut_on_line is byte-equal to the shipped sink
+test_replicas_va: every case as declared
+run_replica_va: PASS

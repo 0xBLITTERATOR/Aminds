@@ -1,0 +1,50 @@
+=== R0542 test_bf_e2e: [BF]'s grain and ordinals end to end, through tools/board_compare.sh (ADR-0081 D8.8); build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty; 3100 fields ===
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] state_of_the_art, serial schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+note: dirty build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields) - NOT ADMISSIBLE (dirty build)
+  [PASS] state_of_the_art, serial schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+  [PASS] state_of_the_art, serial schedule: the compared [BF] lines include 518 fields whose frame_lines is not 312 or 313 (the wrapping step closed lines of the next field)
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Debug GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 832764); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 373 ww 0 wws 0 mw 0, replays 970135
+rx_cores: stopped; replays 970195, rcm 325083 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] state_of_the_art, cores schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+note: dirty build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 3098 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields) - NOT ADMISSIBLE (dirty build)
+  [FAIL] state_of_the_art, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3098 lines equal, 1 not compared), exit 0
+  [PASS] state_of_the_art, cores schedule: the compared [BF] lines include 518 fields whose frame_lines is not 312 or 313 (the wrapping step closed lines of the next field)
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] capricorn_one, serial schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+note: dirty build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields) - NOT ADMISSIBLE (dirty build)
+  [PASS] capricorn_one, serial schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Debug GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 846175); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 0 ww 0 wws 0 mw 0, replays 969710
+rx_cores: stopped; replays 969710, rcm 2068166 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] capricorn_one, cores schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+note: dirty build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 3099 lines equal, 0 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields) - NOT ADMISSIBLE (dirty build)
+  [PASS] capricorn_one, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 0 not compared), exit 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 1
+  [PASS] run_r_reset, serial schedule: the H stage's loop ran 30 fields as the board does (harness status 0), and the tap saw a row with the RESET stamp at a vpos other than 0
+note: dirty build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 29 lines equal, 1 not compared
+PASS over 29 fields (script 0 events, host 31 fields) - NOT ADMISSIBLE (dirty build)
+  [PASS] run_r_reset, serial schedule: tools/board_compare.sh PASS over 29 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 29 lines equal, 1 not compared), exit 0
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Debug GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 851196); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 0 ww 0 wws 0 mw 0, replays 9360
+rx_cores: stopped; replays 9360, rcm 93625 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 1
+  [PASS] run_r_reset, cores schedule: the H stage's loop ran 30 fields as the board does (harness status 0), and the tap saw a row with the RESET stamp at a vpos other than 0
+note: dirty build d8301e3e639001b9cdeb8fabf1e5901a70208736-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 29 lines equal, 0 not compared
+PASS over 29 fields (script 0 events, host 31 fields) - NOT ADMISSIBLE (dirty build)
+  [PASS] run_r_reset, cores schedule: tools/board_compare.sh PASS over 29 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 29 lines equal, 0 not compared), exit 0
+test_bf_e2e: 14 checks, 1 failures
+rc=1

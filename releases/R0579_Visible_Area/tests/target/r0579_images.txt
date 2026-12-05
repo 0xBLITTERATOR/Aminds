@@ -1,0 +1,37 @@
+R0579 - THE IMAGES OF GATE 3 (specs/visible_area.txt section 6, VA-10.3 .. VA-10.5; tests/target/build_r0579_images.sh). Model in force: Opus 5.5. 2026-12-04.
+Built by build_r0579_images.sh 81618997f3cc026d178a310628094cf9d692c48b d8301e3e639001b9cdeb8fabf1e5901a70208736 /home/francesco/aminds-build/r0579-images
+(SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86) 15.2.1 20251203); the whole output is docs/gate3/images_build.txt.
+
+THE IMAGES OF THE SITTING (2026-12-04, after R0579's merge of main - R0578 frozen and merged first, 992bc2e0; main 98c83637; the coordinator's instruction:
+merge, not rebase). Built by build_r0579_images.sh 395df2e0759bfb6357b79eaaa140ee7ebe78ca80 98c8363707319724792ffd73183221e97ae1b3a9
+/home/francesco/aminds-build/r0579-images-m (the same SOURCE_DATE_EPOCH and toolchain); output docs/gate3/images_build_merged.txt. Every later commit of the branch
+changes only text outside every build input (gate3_record.txt section 4 shows the git diff). Nothing was written to /home/francesco/aminds-target-images.
+
+| arm | what | kernel8.img bytes | kernel8.img sha256 | ELF sha256 | built twice, cmp | check_rpi4_boot_image.sh | check_cck_structure.sh (strict) |
+|---|---|---|---|---|---|---|---|
+| base-f | 98c83637, the default configure (r0578-f) | - | 3c5fccc2fe3b0abbf6954eedb1bd5791147b86b949d3f5afe8bc1df1a258e898 (= kernel8-r0578-shipped.img) | - | - | - | the base of F's reading |
+| base-p | 98c83637, -DAMINDS_USB_HOST=OFF (r0575-f) | - | 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 (= kernel8-r0575-shipped.img) | - | - | - | the base of P's reading |
+| r0579-f | THE SITTING'S IMAGE (kernel8-r0579-f.img; config.txt 81547e4d11f5364f80f084a773a398bfdd3abd8e53087ddcf0d3654ae8afd1ec) | 1155132 | 3ecee0f01d91aae74664f4fdfcdd604833664636990760bb45063b57212f0dd1 | 6f5dab969a7280f4c0f81243ff89eb8cad4cd865fb6e2a77a0e0ba48cb5106e3 | identical | 43 PASS, 0 FAIL | PASS: SC1 enter_one_cck.part.0 SAME STRUCTURE (3128 instructions, 610 branch targets); SC2 SAME STRUCTURE |
+| r0579-p | THE RP2040 IMAGE, KEPT, NOT DELIVERED, NOT BOOTED (VA-10.5) - the same bytes as the pre-merge build (R0578 does not change the RP2040 recipe's bytes: base-p is still kernel8-r0575-shipped) | 995596 | 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547 | 15ca4e886c712ba677e1034c729d7c5ffde2707103edfc430499f7a1c9adf3a2 | identical | 43 PASS, 0 FAIL | PASS: SC1, SC2 SAME STRUCTURE |
+| r0579-h | H+U, for the identity row only (VA-10.4), never delivered | 1141256 | 1150b05ca2ed220fa9b2755e380b341d63d48901f87fd818d15517fb3e638c4c | b9a7fc2408fc3a523a5c0f5e95155316f49cc12cc59b0e51067de2e52819df5a | identical | 43 PASS, 0 FAIL | not read (not a board image) |
+
+The kept P build is now /home/francesco/aminds-build/r0579-images-m/build/p-1 (kernel8.img, aminds_rpi4_boot.elf); the delivery folder F is
+/home/francesco/aminds-build/r0579-images-m/deliver/kernel8-r0579-f/ (kernel8-r0579-f.img, config.txt, SHA256SUMS) for the coordinator to copy.
+
+[Dated note, 2026-12-04: the table below is the PRE-MERGE build, kept as history and SUPERSEDED by the table above. Its text said "the rebase"; the branch was
+ merged, not rebased (the coordinator's instruction). The P bytes did not change; the earlier P folder /home/francesco/aminds-build/r0579-images is removed.]
+
+THESE ARE THE PRE-REBASE BYTES. R0578 integrates into main BEFORE R0579 (the coordinator's instruction): every image below is REBUILT on the new base after
+the rebase, and the F image's sha256 written into the run sheet then. Nothing here was written to /home/francesco/aminds-target-images.
+
+| arm | what | kernel8.img bytes | kernel8.img sha256 | ELF sha256 | built twice, cmp | check_rpi4_boot_image.sh | check_cck_structure.sh (strict) |
+|---|---|---|---|---|---|---|---|
+| base-f | d8301e3e, the default configure (r0577-f) | - | 9fb6c8220b4bba52c073c33cac28517813e341dfcc6ccc5ad626354ab589e8bf (= kernel8-r0577-shipped.img) | - | - | - | the base of F's reading |
+| base-p | d8301e3e, -DAMINDS_USB_HOST=OFF (r0575-f) | - | 854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817 (= kernel8-r0575-shipped.img) | - | - | - | the base of P's reading |
+| r0579-f | the sitting's image (pre-rebase) | 1136620 | c0ab3b65da83e9725a2739babcefa63d06cae79ada3d82986130893443a8b5d0 | 9293dca6c4e0de184e2a54c1e91482d30adaf2b2816eac554a372cd9e28fa758 | identical | 43 PASS, 0 FAIL | PASS: SC1 enter_one_cck.part.0 SAME STRUCTURE (3128 instructions, 610 branch targets); SC2 SAME STRUCTURE (docs/gate3/runs/cck_f.txt) |
+| r0579-p | THE RP2040 IMAGE, KEPT, NOT DELIVERED, NOT BOOTED (VA-10.5; the R0579-only arm, m-6a) | 995596 | 673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547 | 15ca4e886c712ba677e1034c729d7c5ffde2707103edfc430499f7a1c9adf3a2 | identical | 43 PASS, 0 FAIL | PASS: SC1 SAME STRUCTURE (3128 instructions, 610 branch targets); SC2 SAME STRUCTURE (docs/gate3/runs/cck_p.txt) |
+| r0579-h | H+U, for the identity row only (VA-10.4), never delivered | 1141256 | 6577e8eeedbfe9af940658cb8a3c374b7bcd60be7a50d8f54f9910bb033520f5 | fa902570f7f79de301e98c04a0d9430ee1ea2bdd5354cbbad41fc7246c2cb97a | identical | 43 PASS, 0 FAIL | not read (not delivered) |
+
+The kept P build: /home/francesco/aminds-build/r0579-images/build/p-1 (kernel8.img, aminds_rpi4_boot.elf). It stays there for R0580 (VA-10.5); it is outside the
+repository and is not a delivery. After the rebase onto R0578 the P arm is rebuilt too and THAT build is the one kept (this row is then superseded; the file
+is updated in place with a dated note).

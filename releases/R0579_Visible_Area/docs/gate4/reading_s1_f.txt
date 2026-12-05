@@ -1,0 +1,79 @@
+R0579 - Gate 4: THE READING OF THE SITTING S1 (kernel8-r0579-f, one boot), 2026-12-04
+=====================================================================================
+Model in force: Opus 5.5. Read on the PC after his answer G4-1 "a: Correggi il lettore (Recommended)" (risposte_ordine.md) and the readers' correction D-17
+(docs/gate3/gate3_implementation_notes.txt; the run sheet's "ORDINE DEI DISCHI", dated note). The full output of both readers is runs/read_real_log.txt.
+
+THE INPUTS (none of them is in the repository)
+  capture    /home/francesco/projects/Aminds/logs/r0579_s1_f.log, root-owned, NUL bytes inside; read in place (grep -a, the readers strip \0 and \r)
+             sha256 43c066288af27105eb5dc98bd82ef19af13ae9761432edbab252262f597a631e, 299,135 bytes, 157 status lines
+  statement  /home/francesco/aminds-build/r0579-s1-photos-2026-12-04/statement.txt (built from his words, risposte_ordine.md)
+             sha256 19a2611764b6ec6f243a06a4f11b905c48c123fc543f096d380247088aa0eda5
+  photos     the same directory, sha256sum -c SHA256SUMS: OK on all three
+             foto1_workbench.jpg  9140bcc100868caf08aa273859358406bd336ea57c21bc4c5375178973d17736
+             foto2_capricorn.jpg  15e2268ae52a230b6da942d7025cbde2fd41a77dabc4dabd0a4301b9b15b1458
+             foto3_sota_of.jpg    0a29afe350b8d91bf70277832417337c9f09db98c98a1780d2896a193dd2dacc
+             (the verdict never depends on a photo; they show the three titles started: the Workbench's icons, Capricorn One's orange panel, the word OF)
+
+THE READERS (the pin: the run sheet declared the readers by name and "scritto PRIMA di qualsiasi cattura"; no sha256 was recorded before the sitting. The
+sitting's readers are the ones at commit 01bf0490; the corrected ones are recorded here and in the run sheet's dated note)
+  before (01bf0490)    read_s1.py  d74e79c26d9b47fa48d8c06278b2b4ae6a28f3cf8ceecb3ae5e8797be83757e6   -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+                       read_s1b.py 5f25673ac85c9b18b3f0195182f2798b445dd5e13d11495717435e0dfdd5c6bc   -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=3
+  after D-17           read_s1.py  d4e317cdedee4c2c19e1ef7231ea58651c1aa73bb1a682ff2e5f8da876e035c2
+                       read_s1b.py 6a269beeeff4f2ef5172fabc3ffd1f6ee98ae2688af057bb1728162e1f75c296
+
+THE VERDICTS (corrected readers, capture + statement)
+  read_s1.py   VERDICT: PASS | CAUSE: - | DIGITS: leg_last=175 pitch=3136 width=784
+  read_s1b.py  VERDICT: PASS | CAUSE: - | DIGITS: leg_last=175 pitch=3136 width=784
+  The two lines are identical, character for character.
+
+ROW BY ROW (the digits from the log; line numbers are the capture's, counted with grep -an)
+  0  banner (line 3): "=== Aminds IMAGE: r0579-f [... usb-pad2=on ext-drives=on disk=Wb13_1.adf] ===": this image.
+  H  no "fb/audio init failed", no "the Kickstart stage STOPPED".
+  1  TRUNCATED: no (the capture ends with "\r\n").
+     ORDER (D-17), each window from its request to the next:
+       Wb13_mio.adf                       requested 290, eject 291, loaded 292 (stop=699739us), menu closed 295, REWOUND 296, insert 299, inserted 300
+                                          -> the reset inside the 100 empty fields, BEFORE "inserted": accepted under D-17; the title's reset = line 296
+       Capricorn One (Cydonia).adf        requested 328, eject 329, loaded 330 (stop=954755us), menu closed 332, insert 333, inserted 334, REWOUND 336
+                                          -> the reset AFTER "inserted" (Gate 3's order too); the title's reset = line 336
+       State of the Art (Spaceballs).adf  requested 418, eject 419, loaded 420 (stop=793626us), menu closed 422, REWOUND 430, insert 434, inserted 435
+                                          -> the reset BEFORE "inserted": accepted under D-17; the title's reset = line 430
+       No reset between any request and its loaded line. 3 REWOUND lines in the whole capture, one per title.
+     LAST-SCENE: after State of the Art's reset (line 430) the status lines run t=5..250 (>= 180): met.
+     LOG-NOT-DRAINED: drained (two quiet status lines after the last ring record).
+  2  the boot line, exactly once (line 59), the WIDE form in VA-6.2's grammar:
+       "[R0579] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; machine data to
+        period 907, then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=784, pitch=3136; in force:
+        virt_h=2560, 5 buffers"
+     no "[R0550] presented area:" line.
+  3  FATAL 0, WARNING 0; throttled=0x00000000 on all 157 status lines; no "flip: refused", no "flip: torn"; the last status line fstall=0 fmis=0 mix=0 ratio=100.
+     ratio < 100 on three status lines, each the one closing a window that holds a card load (D-16, his G3-1 a: listed, not judged):
+       t=185 ratio=87   Spooky Town's clock, the swap to the Workbench          (load stop 0.700 s)
+       t=95  ratio=84   the Workbench's clock, the swap to Capricorn One        (load stop 0.955 s)
+       t=255 ratio=86   Capricorn One's clock, the swap to State of the Art     (load stop 0.794 s)
+     Every other status line after t=30: ratio=100. (The check's note, question_check_ordine.txt: with the stricter G3-1 option b, "the slowdown matches the
+     stop", 5 s windows give at most ~86, ~81, ~84 for these stops; observed 87, 84, 86: the dip is inside the stop in all three. Not a reader rule; recorded.)
+  4  the grant: WIDE, granted width 784 = C_W, " flip: on n=5" on all 157 status lines -> row 4 (continue); not padded, not narrowed.
+  5  RULE L, the leg = the 35 status lines before the first "[R0564] menu opened" (line 281), through t=175 (>= 125); no reset in the leg; every window
+     ratio=100, throttled=0x00000000, lead_min_us >= -5,000. lead_min_us (late) per window:
+       t=  5  5523 (0)    t= 10 -3231 (59)   t= 15  3605 (0)    t= 20  4533 (0)    t= 25  3365 (0)    t= 30  1153 (0)    t= 35 -2133 (1)
+       t= 40 -1533 (1)    t= 45   729 (0)    t= 50  4538 (0)    t= 55  3143 (0)    t= 60  -251 (1)    t= 65  4026 (0)    t= 70  3156 (0)
+       t= 75  4716 (0)    t= 80  4112 (0)    t= 85  3130 (0)    t= 90  3005 (0)    t= 95  3906 (0)    t=100  1987 (0)    t=105   606 (0)
+       t=110 -2411 (1)    t=115  1800 (0)    t=120  -805 (40)   t=125  3637 (0)    t=130  3274 (0)    t=135  3965 (0)    t=140  2612 (0)
+       t=145  1917 (0)    t=150 -1347 (1)    t=155  2433 (0)    t=160 -2975 (1)    t=165  -651 (1)    t=170  2255 (0)    t=175  3510 (0)
+     The lowest: -3231 us at t=10 (late 59), 1,769 us above the floor. At t=120, the point never measured menu-closed on this image before (run sheet,
+     "COSE CHE VEDRAI" 4): -805 us. After the menu opened (information only): 122 status lines, the lowest lead_min_us -744 (the Workbench's t=95, the swap
+     window); none below -5,000, so no INFORMATION line.
+  6  the statement: nine keys, his "si" read as yes (D-11), a note: wb_bands_as_told yes, wb_right_blue yes, capricorn_as_told yes, sota_left_frame_whole yes,
+     right_strip_wrong no, tearing_seen no, picture_sound_usual yes, stutter_or_flashing_seen no, firmware_same yes.
+     note: "tutte si tranne r1;t1;u2. Il Pico era collegato, in allegato foto_3  una  scheramata OF."
+  7  PARTIAL: none of the width keys is "no"; right_strip_wrong is "no".
+  8  STOP: none (picture and sound as usual, no stutter, no tearing, the same firmware).
+  9  PASS.
+
+WHAT THE SITTING ANSWERED (the three things only the board could decide, run sheet "ALLA SCHEDA RESTANO SOLO")
+  (1) the firmware granted 784 columns with five buffers: yes (the WIDE line, granted width=784, pitch=3136; n=5 throughout);
+  (2) rule L on Spooky Town with the new cost: held, 35 windows through t=175, the lowest -3231 us; t=120 at -805 us;
+  (3) on his TV: his answers as expected on every key (w1, w2, c1, s1 yes; r1, t1, u2 no; u1, f1 yes).
+
+THE ONE CHANGE MADE AFTER THE CAPTURE WAS SEEN: D-17 (the order of "inserted" and the reset), at his answer a. Without it both readers read INVALID ORDER
+chosen=3; nothing else in the reading depends on it.

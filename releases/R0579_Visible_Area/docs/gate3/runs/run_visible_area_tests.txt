@@ -1,0 +1,175 @@
+--- build std 
+=== R0579 test_visible_area: the presented rectangle W-a on the host (ADR-0058 A5) ===
+  [PASS] setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)
+--- T-GEOM
+  [PASS] node004C's three numbers: $48, $36, $0F
+  [PASS] BLANK_END 186, BLANK_START 938, LINE_PERIODS 908
+  [PASS] W-a: first 186, 784 columns, left margin 72
+  [PASS] both rectangles centred on 578
+  [PASS] MID: 8 lores, 16, 242, 672
+  [PASS] requests 784 / 672 / 640 x 512
+  [PASS] a WIDE buffer: 1,605,632 B, 25,088 cache lines
+  [PASS] margin 72: first 186, cols 784, write_end 938, head 722, tail 30, pad 32 (table 0.2)
+  [PASS] margin 72: copy range (0, 908, 257 lines)
+  [PASS] margin 16: first 242, cols 672, write_end 914, head 666, tail 6, pad 0 (table 0.2)
+  [PASS] margin 16: copy range (0, 908, 257 lines)
+  [PASS] margin 0: first 258, cols 640, write_end 898, head 640, tail 0, pad 0 (table 0.2)
+  [PASS] margin 0: copy range (258, 640, 256 lines)
+  [PASS] margin_for_width over {0, 639, 640, 671, 672, 700, 783, 784, 796, 4096} = {0, 0, 0, 0, 16, 16, 16, 72, 72, 72}
+  [PASS] margin snapping DOWN (VA-1.3): 99 -> 72, 71 -> 16, 15 -> 0, 17 -> 16, 73 -> 72, 0xFFFFFFFF -> 72
+  [PASS] req_width(2, 1, 0) = 784, 672, 640
+--- T-WIDE
+  [PASS] row 44 alone: line 44's head (columns 0..721 = periods 186..907) in rows 0 and 1; its tail and pad columns 722..783 still 0xAA
+  [PASS] rows 44..300 in order: the whole buffer (520 rows x pitch 3136) equals the oracle
+  [PASS] every line v in 44..299: columns 0..721 = row v's periods 186..907; 722..751 = row v+1's periods 0..29; the pad 752..783 never written (0xAA)
+  [PASS] no row index beyond 511 written (rows 512..519 of the region are 0xAA)
+  [PASS] rows 0..43 and 301..311 write nothing
+  [PASS] width 700 at the WIDE margin: the head capped at 700 columns, no tail (head 722 >= 700), canary columns 700..715 untouched
+  [PASS] width 740 at the WIDE margin: the tail capped at 18 columns (722..739), canary 740..755 untouched
+  [PASS] height 520: rows 512..519 (inside the grant) and 520..527 untouched: the vertical rectangle is lines 44..299 only
+--- T-MID
+  [PASS] margin 16, 672 wide: head 666, tail 6, pad 0: the whole buffer equals the oracle
+  [PASS] line 44's columns 666..671 are row 45's periods 0..5 (A3's six black columns are the next row's), canary 672.. untouched
+--- T-STD
+  [PASS] margin 0, 640 wide: exactly today's output (periods 258..897 at columns 0..639); poison in colour[0..257] and [898..] never read
+  [PASS] margin 0: the arrival w = 300 writes NOTHING
+--- T-TAIL-ORDER
+  [PASS] after row 100, before row 101: line 100's tail columns 722..751 hold their previous content (0xAA) in both rows
+  [PASS] after row 101: line 100's tail = row 101's periods 0..29, in both rows
+  [PASS] row 102 changes nothing of line 100
+--- T-TAIL-ABSENT
+  [PASS] row 150 never delivered: the whole buffer equals the oracle
+  [PASS] line 149's tail stays 0xAA (the previous content; no eager black, no stale state)
+  [PASS] line 150's head stays 0xAA (the pre-existing staleness of an absent row)
+  [PASS] line 150's tail is written by row 151 (the rule is keyed on the arriving row's own vpos)
+--- T-TAIL-SHORT
+  [PASS] lace 0: units 908, 700, 10, 912, 150, 908 (rows 99..104): the whole buffer equals the oracle after EVERY arrival (a U = 912 row's columns 722.. are 0xAA until the next row's tail: periods 908..911 never read, MV11)
+  [PASS] lace 0: U(100) = 700: line 100's columns 514..721 black (C-PC1)
+  [PASS] lace 0: U(101) = 10: line 100's tail columns 0..9 coloured, 10..29 black
+  [PASS] lace 0: U(102) = 912: periods 908..911 never read; the head stops at 907
+  [PASS] lace 0: U(103) = 150 < first: line 103's whole head black
+  [PASS] lace 1: units 908, 700, 10, 912, 150, 908 (rows 99..104): the whole buffer equals the oracle after EVERY arrival (a U = 912 row's columns 722.. are 0xAA until the next row's tail: periods 908..911 never read, MV11)
+  [PASS] lace 1: U(100) = 700: line 100's columns 514..721 black (C-PC1)
+  [PASS] lace 1: U(101) = 10: line 100's tail columns 0..9 coloured, 10..29 black
+  [PASS] lace 1: U(102) = 912: periods 908..911 never read; the head stops at 907
+  [PASS] lace 1: U(103) = 150 < first: line 103's whole head black
+--- T-LACE
+  [PASS] LACE set, parity 0: head and tail to the ONE row 2*(v-44)+0; the whole buffer equals the oracle
+  [PASS] LACE set, parity 0: every row of the other parity untouched (0xAA)
+  [PASS] LACE set, parity 1: head and tail to the ONE row 2*(v-44)+1; the whole buffer equals the oracle
+  [PASS] LACE set, parity 1: every row of the other parity untouched (0xAA)
+  [PASS] height 511, parity 1: line 299's row 511 is refused for its head AND for its tail (the target-row guard); line 298's tail (row 509) written
+  [PASS] height 511, LACE clear: line 299 (rows 510, 511) refused for head and tail
+--- T-BOOT
+  [PASS] every form of VA-6.2 over the product rung x first cause x second cause x tail parts x granted width (equal / wider / narrower): 72 lines byte for byte (0 differ)
+  [PASS] the WIDE line of a non-flip image, spelled out once in full
+  [PASS] a struct whose width and pitch differ from the constants prints the struct's (M3)
+  [PASS] the prefix is [R0579]; the [R0550] line is retired
+test_visible_area: every case as declared (56 checks)
+--- build flip -DAM_CORES_FLIP -DAM_CORES_FLIP_CUT
+=== R0579 test_visible_area: the presented rectangle W-a on the host (ADR-0058 A5) ===
+  [PASS] setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)
+--- T-GEOM
+  [PASS] node004C's three numbers: $48, $36, $0F
+  [PASS] BLANK_END 186, BLANK_START 938, LINE_PERIODS 908
+  [PASS] W-a: first 186, 784 columns, left margin 72
+  [PASS] both rectangles centred on 578
+  [PASS] MID: 8 lores, 16, 242, 672
+  [PASS] requests 784 / 672 / 640 x 512
+  [PASS] a WIDE buffer: 1,605,632 B, 25,088 cache lines
+  [PASS] margin 72: first 186, cols 784, write_end 938, head 722, tail 30, pad 32 (table 0.2)
+  [PASS] margin 72: copy range (0, 908, 257 lines)
+  [PASS] margin 16: first 242, cols 672, write_end 914, head 666, tail 6, pad 0 (table 0.2)
+  [PASS] margin 16: copy range (0, 908, 257 lines)
+  [PASS] margin 0: first 258, cols 640, write_end 898, head 640, tail 0, pad 0 (table 0.2)
+  [PASS] margin 0: copy range (258, 640, 256 lines)
+  [PASS] margin_for_width over {0, 639, 640, 671, 672, 700, 783, 784, 796, 4096} = {0, 0, 0, 0, 16, 16, 16, 72, 72, 72}
+  [PASS] margin snapping DOWN (VA-1.3): 99 -> 72, 71 -> 16, 15 -> 0, 17 -> 16, 73 -> 72, 0xFFFFFFFF -> 72
+  [PASS] req_width(2, 1, 0) = 784, 672, 640
+--- T-WIDE
+  [PASS] row 44 alone: line 44's head (columns 0..721 = periods 186..907) in rows 0 and 1; its tail and pad columns 722..783 still 0xAA
+  [PASS] rows 44..300 in order: the whole buffer (520 rows x pitch 3136) equals the oracle
+  [PASS] every line v in 44..299: columns 0..721 = row v's periods 186..907; 722..751 = row v+1's periods 0..29; the pad 752..783 never written (0xAA)
+  [PASS] no row index beyond 511 written (rows 512..519 of the region are 0xAA)
+  [PASS] rows 0..43 and 301..311 write nothing
+  [PASS] width 700 at the WIDE margin: the head capped at 700 columns, no tail (head 722 >= 700), canary columns 700..715 untouched
+  [PASS] width 740 at the WIDE margin: the tail capped at 18 columns (722..739), canary 740..755 untouched
+  [PASS] height 520: rows 512..519 (inside the grant) and 520..527 untouched: the vertical rectangle is lines 44..299 only
+--- T-MID
+  [PASS] margin 16, 672 wide: head 666, tail 6, pad 0: the whole buffer equals the oracle
+  [PASS] line 44's columns 666..671 are row 45's periods 0..5 (A3's six black columns are the next row's), canary 672.. untouched
+--- T-STD
+  [PASS] margin 0, 640 wide: exactly today's output (periods 258..897 at columns 0..639); poison in colour[0..257] and [898..] never read
+  [PASS] margin 0: the arrival w = 300 writes NOTHING
+--- T-TAIL-ORDER
+  [PASS] after row 100, before row 101: line 100's tail columns 722..751 hold their previous content (0xAA) in both rows
+  [PASS] after row 101: line 100's tail = row 101's periods 0..29, in both rows
+  [PASS] row 102 changes nothing of line 100
+--- T-TAIL-ABSENT
+  [PASS] row 150 never delivered: the whole buffer equals the oracle
+  [PASS] line 149's tail stays 0xAA (the previous content; no eager black, no stale state)
+  [PASS] line 150's head stays 0xAA (the pre-existing staleness of an absent row)
+  [PASS] line 150's tail is written by row 151 (the rule is keyed on the arriving row's own vpos)
+--- T-TAIL-SHORT
+  [PASS] lace 0: units 908, 700, 10, 912, 150, 908 (rows 99..104): the whole buffer equals the oracle after EVERY arrival (a U = 912 row's columns 722.. are 0xAA until the next row's tail: periods 908..911 never read, MV11)
+  [PASS] lace 0: U(100) = 700: line 100's columns 514..721 black (C-PC1)
+  [PASS] lace 0: U(101) = 10: line 100's tail columns 0..9 coloured, 10..29 black
+  [PASS] lace 0: U(102) = 912: periods 908..911 never read; the head stops at 907
+  [PASS] lace 0: U(103) = 150 < first: line 103's whole head black
+  [PASS] lace 1: units 908, 700, 10, 912, 150, 908 (rows 99..104): the whole buffer equals the oracle after EVERY arrival (a U = 912 row's columns 722.. are 0xAA until the next row's tail: periods 908..911 never read, MV11)
+  [PASS] lace 1: U(100) = 700: line 100's columns 514..721 black (C-PC1)
+  [PASS] lace 1: U(101) = 10: line 100's tail columns 0..9 coloured, 10..29 black
+  [PASS] lace 1: U(102) = 912: periods 908..911 never read; the head stops at 907
+  [PASS] lace 1: U(103) = 150 < first: line 103's whole head black
+--- T-LACE
+  [PASS] LACE set, parity 0: head and tail to the ONE row 2*(v-44)+0; the whole buffer equals the oracle
+  [PASS] LACE set, parity 0: every row of the other parity untouched (0xAA)
+  [PASS] LACE set, parity 1: head and tail to the ONE row 2*(v-44)+1; the whole buffer equals the oracle
+  [PASS] LACE set, parity 1: every row of the other parity untouched (0xAA)
+  [PASS] height 511, parity 1: line 299's row 511 is refused for its head AND for its tail (the target-row guard); line 298's tail (row 509) written
+  [PASS] height 511, LACE clear: line 299 (rows 510, 511) refused for head and tail
+--- T-LADDER
+  [PASS] WIDE_ROWS 3,072 = NREQ * H; 2 * H = 1,024
+  [PASS] (2, WIDE_ROWS) + REFUSED -> (1, WIDE_ROWS)
+  [PASS] (2, WIDE_ROWS) + UNDERGRANT -> (1, WIDE_ROWS)
+  [PASS] (1, WIDE_ROWS) + REFUSED -> (0, NREQ*H)
+  [PASS] (1, WIDE_ROWS) + UNDERGRANT -> (0, NREQ*H)
+  [PASS] (0, NREQ*H) + REFUSED -> (0, 2*H) [ADR-0084 D3.8 row 1]
+  [PASS] (0, NREQ*H) + UNDERGRANT -> none [row 2]
+  [PASS] (0, 2*H) + anything -> none
+  [PASS] any other cell -> none (rung 2 or 1 with 1,024 rows; rung 3; an unknown event)
+  [PASS] termination: from (2, 3072 rows) every event sequence gives at most FOUR requests (max seen 4)
+--- T-FLIP
+  [PASS] pitch 3136: fc_shown accepts y = k * 512 for k < 5 (offsets k * 512 rows)
+  [PASS] pitch 3136: am_fb_rpi4_fc_shown(5 * 512) = 0
+  [PASS] pitch 3136: start with shown 0 -> D = 1, nbuf 5
+  [PASS] pitch 3136: field 1 (rows 0..311) lands in D = buffer 1 only, head and tails; buffers 0, 2, 3, 4 untouched
+  [PASS] pitch 3136: fc_rows_after_marker[D] = 257 (vpos 44..299 and 300: one per arrival that writes; VA-2.7)
+  [PASS] pitch 3136: the marker zeroes D's count
+  [PASS] pitch 3136: the cut after the marker closes buffer 1 (with every tail of field 1 in it); D = 2
+  [PASS] pitch 3136: field 2's rows 0..45 write nothing into the closed buffer 1, only into D = 2 (line 44's tail from row 45 in D = 2)
+  [PASS] pitch 3136: field 2 counted 2 arrivals (44, 45) in D = 2
+  [PASS] pitch 3200: fc_shown accepts y = k * 512 for k < 5 (offsets k * 512 rows)
+  [PASS] pitch 3200: am_fb_rpi4_fc_shown(5 * 512) = 0
+  [PASS] pitch 3200: start with shown 0 -> D = 1, nbuf 5
+  [PASS] pitch 3200: field 1 (rows 0..311) lands in D = buffer 1 only, head and tails; buffers 0, 2, 3, 4 untouched
+  [PASS] pitch 3200: fc_rows_after_marker[D] = 257 (vpos 44..299 and 300: one per arrival that writes; VA-2.7)
+  [PASS] pitch 3200: the marker zeroes D's count
+  [PASS] pitch 3200: the cut after the marker closes buffer 1 (with every tail of field 1 in it); D = 2
+  [PASS] pitch 3200: field 2's rows 0..45 write nothing into the closed buffer 1, only into D = 2 (line 44's tail from row 45 in D = 2)
+  [PASS] pitch 3200: field 2 counted 2 arrivals (44, 45) in D = 2
+  [PASS] a cut forced after row 44: rows after it write only into the new D (2) - a tail whose head is in the old D lands in the new D (recorded, VA-3.3); no store outside the arriving row's buffer or the grant
+  [PASS] a cut forced after row 100: rows after it write only into the new D (2) - a tail whose head is in the old D lands in the new D (recorded, VA-3.3); no store outside the arriving row's buffer or the grant
+  [PASS] a cut forced after row 299: rows after it write only into the new D (2) - a tail whose head is in the old D lands in the new D (recorded, VA-3.3); no store outside the arriving row's buffer or the grant
+  [PASS] a cut forced after row 300: rows after it write only into the new D (2) - a tail whose head is in the old D lands in the new D (recorded, VA-3.3); no store outside the arriving row's buffer or the grant
+  [PASS] not started, LACE clear: line 119's head in buffer 0, its tail in buffer 1 (with the new parity's rule); every other store as the oracle
+  [PASS] not started: the shown buffer 0 keeps line 119's previous tail (stale, one line per T2 seam: VA-3.2b, stated not handled)
+  [PASS] not started, LACE set and set_field parity 0 -> 1 at the seam: line 119's head in buffer 0, its tail in buffer 1 (with the new parity's rule); every other store as the oracle
+  [PASS] not started: the shown buffer 0 keeps line 119's previous tail (stale, one line per T2 seam: VA-3.2b, stated not handled)
+--- T-BOOT
+  [PASS] every form of VA-6.2 over the product rung x first cause x second cause x tail parts x granted width (equal / wider / narrower): 288 lines byte for byte (0 differ)
+  [PASS] the WIDE line the sitting expects, spelled out once in full
+  [PASS] a struct whose width and pitch differ from the constants prints the struct's (M3)
+  [PASS] the prefix is [R0579]; the [R0550] line is retired
+test_visible_area: every case as declared (92 checks)
+run_visible_area_tests: PASS

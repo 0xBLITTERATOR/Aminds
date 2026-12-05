@@ -1,0 +1,31 @@
+R0579 - DOMANDE APERTE (2026-12-04; revisione 4: il secondo giro del Gate 2 applicato; le tue risposte D1' e P restano)
+Non resta aperta nessuna domanda oltre la ratifica; le scelte tecniche sono nostre e stanno nell'emendamento (A5.4: la coda scritta una volta dalla riga dopo, le
+colonne nere dove il manuale spegne il segnale, un solo intervallo di copia, la scala a tre gradini, il tag "[R0579]", la larghezza e il passo concessi nella riga di
+avvio).
+
+[2026-12-04, revisione 2: la Q1 della revisione 1 ("l'immagine RP2040: a, non si avvia (Raccomandata); b, un minuto per leggere la riga") e' RITIRATA. La raccomandazione
+ "a" non era coperta dalla tua regola (lo diceva la stessa Q1) e il minuto della "b" non avrebbe detto niente sul tempo. Il suo testo resta nella storia del file.]
+
+RISPOSTE RICEVUTE (2026-12-04, docs/gate2/risposte.md; le domande: docs/gate2/domanda_d1bis.md):
+  D1' la larghezza: "a: zona del manuale, centrata (Recommended)" = W-a: 392 punti (lores 93..485), 784 colonne, centrato sullo schermo normale; i 16 punti a destra di 469
+      neri; 256 righe (la tua D2 a del Gate 0). Sostituisce la tua risposta alla domanda 1 del Gate 0 ("a: 362 punti").
+  P   l'immagine per il Pico: "a: non adesso (Recommended)": nessuna immagine RP2040 nuova in R0579; resta kernel8-r0575-shipped; la si rifa' e la si prova (regola L su
+      Spooky Town) alla seduta di R0580. Registro: R-PA-PICO-LAG.
+
+Cio' che ti verra' chiesto alla RATIFICA (i punti A5.8, in ordine, nel testo finale):
+   1 il rettangolo: W-a, 784 colonne (periodi 186..969, punti 93..485), centrato sullo schermo normale, righe 44..299, contro la zona del manuale 93..469 letta
+     correttamente (i 16 punti oltre il 469 sono neri); e la correzione del 108 di prima;
+   2 la regola nuova: le colonne oltre la fine della riga sono i primi 30 periodi della riga dopo, scritti una volta da quella riga, e nere dove il manuale spegne il
+     segnale (C-PA1 sostituita; la riga fuori passo di un cambio Copper, C-PA2);
+   3 la scala dei tentativi largo (784) -> 672 -> 640 -> 640 x 1.024 righe (quello che ti era stato promesso alla domanda 1), al massimo quattro richieste, con la
+     larghezza e il passo concessi sempre nella riga di avvio;
+   4 il registro: R-PA-VERT lasciato APERTO con un nuovo scatto (raccomandato) oppure chiuso; R-PA-TUBE ripetuto; C-PA2 e R-PA-ROW-ORIGIN nuovi; R-PA-PICO-LAG nuovo
+     (la tua P a);
+   5 la correzione di D6.5 / A3.D7 (la posizione dello spegnimento e' nel manuale: node004C, letto nel suo sistema);
+   6 la seduta: un avvio dell'immagine di serie USB, nessun avvio Pico;
+   7 il costo sul processore (0,82-0,93% di un campo, 165-187 us) e cosa succede se la regola L fallisce (un rischio reale). Se il punto a 120 secondi e' come le misure di novembre (da -1,6 a -2,9 ms),
+     la regola L fallisce: il costo nuovo lo puo' spostare di 4,2-4,8 ms contro un limite di 5 ms. Un fallimento a 120 secondi non si puo' attribuire a questa release da una cattura sola (quel punto, a menu chiuso,
+     sull'immagine di base non e' mai stato letto): prima di scegliere un rimedio si propone UNA lettura dell'immagine di base (un secondo avvio, solo in quel caso, e lo decidi tu). Torna a te; i rimedi con quanto
+     recuperano: 672 con la coda (e' la tua opzione d: cambia la tua D1') 157-166 us, restano 8-21 us; 724 colonne 71-74 us; seconda copia 5-14 us; 752 colonne 21 us);
+   8 l'immagine RP2040: la tua P a applicata: costruita ma non consegnata ne' avviata in R0579; ricostruita e avviata con la regola L a R0580 (consegna scritta in
+     specifiche VA-10.5 e in docs/gate2/handoff_to_r0580.txt); la costruzione per il Pico di R0579 resta conservata e provata sul PC; se R0580 e' ferma, la chiude la prossima release che consegna immagini.
