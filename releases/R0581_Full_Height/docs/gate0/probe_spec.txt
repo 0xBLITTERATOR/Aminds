@@ -22,7 +22,10 @@ His answers: docs/gate0/risposte.md (0 a: 284 lines; 1 a: centred, 572 rows; 2 a
    main.c and CMakeLists.txt (check_smp_barrier B11, check_smp_flip F3, check_cores_default CD1), the mailbox API's caller list
    (check_flip_mbox M1-M3), the CMake input list (check_cores_default CD7) and the window-literal ban (check_display_window_spelling 3b).
    Amending five checks for a research probe that never ships would be the release's work, not Gate 0's (Smallest Correct Change); kept out
-   of src/, the probe changes nothing the checks read, and the images are still built from one commit (the clone's own copy of the patch). Refused with AMINDS_KICKSTART_ROM, AMINDS_BOARD_HASH,
+   of src/, the probe changes nothing the checks read, and the images are still built from one commit (the clone's own copy of the patch).
+   [Run 2026-12-05: the 21 checks under tests/ that read the four files, run on the worktree with the edits in src/: 16 PASS, the five above
+   FAIL; with src/ restored and the probe moved out, the five run again: all PASS. The OFF witnesses (tests/target/r0581_probe_images.txt):
+   the shipped USB and RP2040 recipes built in the PATCHED clone give kernel8-r0580-shipped's and kernel8-r0580-p-shipped's bytes.] Refused with AMINDS_KICKSTART_ROM, AMINDS_BOARD_HASH,
    AMINDS_FLIP_CAL, AMINDS_SUBSTRATE_PROBE and AMINDS_BRINGUP_STAGES: the probe image has no ROM, no machine, no flip core, no menu, no USB.
    The normal boot runs to marker 4 (MMU and caches on, the state in which every image calls am_fb_rpi4_init); then fb_probe_r0581_run() runs and the
    core halts (wfe), the UART drained. Cores 1-3 are never released (the release follows marker 4).

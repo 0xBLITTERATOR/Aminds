@@ -1,0 +1,19 @@
+R0581 Gate 0 - the probe images: build_r0581_probe.sh's own output, verbatim (run 2026-12-05 under /home/francesco/aminds-build/.timing.lock,
+TMPDIR=/home/francesco/aminds-build/tmp, nice 19; out-dir /home/francesco/aminds-build/r0581-probe; delivery folders in its deliver/; the clone deleted by the script).
+Command: bash releases/R0581_Full_Height/tests/target/build_r0581_probe.sh 394d6412 /home/francesco/aminds-build/r0581-probe
+
+  [PASS] the probe applied to the clone: probe_r0581.patch d7a75c3192084e88...,  4 files changed, 140 insertions(+)
+=== build_r0581_probe.sh from 394d6412e3f0e2e5352920cdd7055ade1f1677fe; SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] off-f: the probe option OFF, sha256 db3098f4f956ea11930241752aa261d312e83ba452f97017f9608913d6d9258b = kernel8-r0580-shipped's (byte-identical)
+  [PASS] off-p: the probe option OFF, sha256 29bd591a6154d89107d85a671ced2dfc608ce500591cd9c75483ed634e15692c = kernel8-r0580-p-shipped's (byte-identical)
+  [PASS] refusal: -DAMINDS_FB_PROBE=ON with the ROM is refused (probe_spec.txt 2)
+  [PASS] r0581-probe-a: built twice, kernel8.img and ELF cmp-identical (kernel8.img b9c0db6c3f9e17879c0a11d07dd7186224f6a12ed5b1ae946cb3c312312a3df6, 650312 B; ELF b70958e503e9575c114a4ae17fb4ac3fe37b988acd3c1000a88ccdf8162d58f3)
+  [PASS] r0581-probe-a: the probe configure (probe ON; no flip core, menu, cores, USB host, ROM, hash); the banner and the [R0581P] lines in the image
+  [PASS] r0581-probe-a: tools/check_rpi4_boot_image.sh (41 PASS, 0 FAIL)
+  [PASS] r0581-probe-b: built twice, kernel8.img and ELF cmp-identical (kernel8.img 92064c73dd6643b3f1c546f751d62eaf39d254f37b7b0ed35867744b7c6fc11d, 650312 B; ELF 14bf6065fcf9305033f7b4260f192445a951693d9317224c6adff552c69ac824)
+  [PASS] r0581-probe-b: the probe configure (probe ON; no flip core, menu, cores, USB host, ROM, hash); the banner and the [R0581P] lines in the image
+  [PASS] r0581-probe-b: tools/check_rpi4_boot_image.sh (41 PASS, 0 FAIL)
+  kernel8-r0581-probe-a: 650312 bytes; SHA256SUMS: b9c0db6c3f9e17879c0a11d07dd7186224f6a12ed5b1ae946cb3c312312a3df6  kernel8-r0581-probe-a.img;b9c0dcec70cbc6a10271d64cfdb58601e84ed5aa991f67a3360bfe4aca969ae5  config.txt;
+  kernel8-r0581-probe-b: 650312 bytes; SHA256SUMS: 92064c73dd6643b3f1c546f751d62eaf39d254f37b7b0ed35867744b7c6fc11d  kernel8-r0581-probe-b.img;a6929563ca5adda1ac4792529818bb2e558b3928fc8122acb7850d6c2d9fefda  config.txt;
+  [PASS] config.txt: A = src/hal/rpi4/config.txt with only kernel= changed (and the Italian first line); B = A plus the comment and the one line max_framebuffer_height=1500
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0581-probe; nothing written to the delivery directory)
