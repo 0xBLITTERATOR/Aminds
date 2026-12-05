@@ -1,0 +1,164 @@
+R0581 GATE 0 - QUESTION CHECK of domanda.txt (revision 2). Independent checker, read-only. 2026-12-05.
+Verdicts: TRUE / FALSE / LOOSE / UNSUPPORTED. Sources are paths (relative to the r0581-gate0-wt worktree unless absolute) or commands.
+RA = releases/R0581_Full_Height/docs/gate0/ ; MAIN = /home/francesco/projects/Aminds.
+
+======================================================================
+A. THE CENTRAL POINT: 283 or 284, and whose decision it is
+======================================================================
+Checked hard, as asked.
+ - AHRM node0085 (read in place, /home/francesco/ahrm_adcd21/txt/node0085.txt): Table 3-13, PAL: "Vertical Blank Stop $1D (29)", "Displayable
+   lines of screen video" Normal 283, Interlaced 567, with "=625-(29*2)" printed ONLY under the interlaced column. TRUE: 283 and 567 are the manual's.
+   The manual's own arithmetic only derives 567. That 283 is "half of 567" is the research's inference (research.txt 2.2 "[inferred]"), not the
+   manual's text. The same table's NTSC column (241 = 262 - 21) and PAL's (283 = 312 - 29) also fit "Normal = the SHORT field's lines". Both readings give
+   283 for the short field, so nothing here contradicts 284 for a long field; but the draft's "lo calcola come metà delle 567" is LOOSE (see C6).
+ - node004D:45: "In NTSC, the fields are 262, then 263 lines and in PAL, 312, then 313 lines". TRUE.
+ - src/machine/am_timing.c:203-210: the R0565 comment block: "C-IL3 IS RE-DECIDED - a wrap that finds LACE clear KEEPS the flop ... after Kickstart
+   1.3's write at field 105 every non-interlaced field is long, 313 lines." and :209-210 `if (timing->lace) lof ^= 1`. TRUE (lines 195-210 read).
+ - include/aminds/am_timing.h:176-186: still says lof "is FORCED to 0 at a wrap that finds `lace` clear (conventions C-IL2/C-IL3)" and "the normal frame IS the
+   short field (node0085's Table 3-13 corroborates node004D)". TRUE that it is stale and contradicts am_timing.c:203-210. (Not R0581's to fix silently;
+   the draft's note says so. Note the stale header even cites node0085 for "normal = short" - the very reading that gives 283.)
+ - R0565 ratified rule: docs/adr/0040-interlace-timing.md:343 (C-IL3 RE-DECIDED), :654 ("after Kickstart's boot every non-interlaced field is long, 313 lines
+   (0..312)"), :625 "RATIFIED 2026-11-22", his Q3 "a: accetto (Recommended)" (releases/R0565_Games_Corrections/docs/gate0/risposte.md:8). TRUE.
+   Measured: golden/capricorn_one/manifest.txt, column "lines": 312 for fields 0..104, 313 from 105, and from field 2131 an exact 312/313 alternation
+   (an interlaced stretch, 735 fields) -> the 840 fields of 312 in bands_counts.txt are the boot and an interlaced stretch, not non-interlaced short fields.
+   So "every non-interlaced field is 313" holds EXCEPT the first 105 fields (boot, about 2 s).
+ - Arithmetic 29..312 = 284; 15 above (29..43), 13 below (300..312): TRUE.
+
+ Therefore the DRAFT'S FACTUAL FINDING (284 lines in a non-interlaced picture after boot) IS TRUE.
+
+ THE DECISION IS NOT TRUE TO THE PROJECT RULE. His sentence has two halves that now disagree: "283 righe" (the manual's number, a count we wrote to him on
+ 4 Dec: MAIN/releases/R0579_Visible_Area/docs/gate0/risposte.md, Domanda 2: "il massimo che l'Amiga può mostrare è 283", option "b: 283 righe") and
+ "tutto quello che Amiga può mandare" (284 in the model). The draft:
+   - states "Le righe sono 284, non 283" as a fact in the Context, as a settled finding, and
+   - builds every option on 284 (Q1 a 572 rows, b 568 rows), and
+   - explicitly does NOT offer the 283 case (dependency_and_options.txt Q1: "566 rows ... is NOT offered ... against his 'tutto quello che Amiga può mandare'"; "the
+     284-line count (R 2.2; told to him, not asked)"; section 3 "NOT HIS (and not asked)").
+ That is the drafter choosing which half of his sentence wins. The rule is: never interpret his words; ask him when they do not cover a point. They do not cover it
+ (his "283" came from OUR text of 4 Dec, which said 283 was the maximum; it is likely, but not certain, that "tutto quello che Amiga può mandare" is what he means).
+ Also the reason given for not offering 283 is weak: 566 rows gives a menu top of 147 (odd), but 146/148 exist, and a 283 option needs no line-312 tail rule at all
+ (the tail of the last line, the black right end, exists only because of 284: research 4.2). So 283 vs 284 changes real things: one line of picture
+ (the very last, drawn in 111 of 256 sampled State of the Art fields), one black tail rule, 1 line of height, 568 vs 566 rows, menu number.
+ VERDICT: "283 or 284" MUST be put to him as its own question (Question 0 below), asked FIRST, because Q1's rows (568/572) depend on it.
+ The draft does make the disagreement visible (first bullet of Context), so he would see it; but it settles it ("non 283") instead of asking. Not enough.
+
+======================================================================
+B. NUMBERED CLAIMS
+======================================================================
+(C = claim in domanda.txt, in order of appearance.)
+
+Context
+ C1  "Hai deciso: 'Voglio 283 righe, tutto quello che Amiga può mandare'." - TRUE (RA/parole_apertura.md:12). Verbatim.
+ C2  "Le righe sono 284, non 283." - LOOSE as an unqualified statement: TRUE for non-interlaced fields from field 105 on (all three titles' pictures); FALSE for the boot
+     (fields 0..104, 312 rows, 283 lines) and for the short field of an interlaced picture (golden/capricorn_one/manifest.txt: 312/313 alternate from field 2131). And
+     it is the drafter's resolution of an ambiguity that is his (see A).
+ C3  "Il manuale dà 283 come il massimo che un Amiga PAL mostra" - TRUE (node0085). LOOSE: the manual calls it "Displayable lines of screen video", Normal.
+ C4  "...lo calcola come metà delle 567 righe di una schermata interlacciata" - LOOSE/UNSUPPORTED: the manual prints "=625-(29*2)" only under the interlaced figure; "half of
+     567" is research.txt 2.2's [inferred] reading. Equally consistent: 283 = 312 - 29, the short field.
+ C5  "Dal 22 novembre (R0565, la tua risposta Q3 a) ogni quadro non interlacciato del nostro Amiga ha 313 righe" - LOOSE: TRUE after field 105 (about 2 s of boot excluded);
+     the date and his answer are TRUE (ADR-0040:625, risposte.md:8); "313 lines" is TRUE of the model, not of every Amiga (a program that clears the bit in VPOSW
+     would get 312; none of the three does in the samples).
+ C6  "L'ultima, la riga 312, si può vedere: State of the Art ci disegna." - LOOSE: bands_counts.txt: line 312 is "non-uniform" (more than one colour in head+no tail) in 111 of 256
+     sampled State of the Art fields, 13 colours max; "non-uniform" is not "drawn picture" (could be a Copper colour change). Capricorn One: 1 of 240 samples.
+ C7  "sono 284 righe, dalla 29 alla 312. Oggi ne vedi 256, dalla 44 alla 299. Ne arrivano 15 sopra e 13 sotto." - TRUE (15 + 256 + 13 = 284; main.c:5222, am_fb_rpi4.c:1021-1030).
+ C8  "La macchina non cambia. Quelle righe l'Amiga emulato le produce già, tutte. È Aminds che le butta prima di disegnarle." - TRUE: src/machine/am_denise.c:2303-2315 and
+     am_bus.c:1874-1887 per research 0.1 (not re-read line by line here; consistent with am_fb_rpi4.c:1021-1030 which I read: `vpos < FIRST_LINE return`, `win_row > LINES ... return`).
+     "Niente Frozen Reference, niente immagini di riferimento": TRUE by the research's class argument (R0579's class).
+ C9  "State of the Art: barre in alto (15 righe), in basso (da 8 a 13), nella maggior parte del demo" - TRUE as measured: bands_counts.txt top29_43 218/256 fields, max 15 rows;
+     bot300_311 192/256, max 12 rows (+ line 312: 111/256). "da 8 a 13": the 8 and 13 come from the window VSTOP 308 or 318 (research 9.1, from R0579 research 1), not from
+     the measurement (measured max 12 + line 312). LOOSE. Also R0579's question said "in basso (8-12)" and "in alto 16 righe, 15 delle 16" - the draft's 13 and 15 differ from what
+     he was told on 4 Dec and the draft does not say why (13 = 12 + the long field's line 312; 15 = the first line is blanked). Small omission.
+ C10 "Capricorn One, 10 righe in alto in una scena; nelle altre scene provate le righe nuove sono di un solo colore" - TRUE as measured (19 samples, fields 8950..9850, max 10
+     rows; bot 0; line 312 once, field 3500, 2 colours). LOOSE only in that "solo colore" is the sampled scenes (one sample every 50 fields) and the $1B61 scene's window
+     is open on the new lines (research 9.1) yet one colour in the samples.
+ C11 "Workbench: bordo blu sopra e sotto" - TRUE (COLOR00 = $05A, am_fb_rpi4.h:~223 comment; bands_counts.txt bot 1 colour, top 1 colour but line 43).
+ C12 "...sulla riga 43 la punta di un oggetto nell'angolo in alto a sinistra (probabilmente il puntatore)" - LOOSE: bands_counts.txt: 49 of 60 samples, 1 non-uniform line;
+     research 9.3: an 8-column run on line 43 that CONTINUES on line 44 (a line already shown today), so he may have seen its lower part; identification is "[inferred; not
+     identified]". The draft says "probabilmente", which is honest; "la punta" is the drafter's reading.
+ C13 "I costi che ti avevo scritto il 4 dicembre restano: immagine ~10% più piccola in ogni direzione; la memoria potrebbe bastare per 4 immagini invece di 5; il menu F12 cambia posizione."
+     - TRUE against MAIN/.../R0579_Visible_Area/docs/gate0/risposte.md (Domanda 2, option b): "immagine circa 10% più piccola; ... 4 immagini invece di 5 (servirebbe una tua decisione sugli strappi);
+     il menu F12 va ricentrato e torna da te". No contradiction. Missing from the draft: R0579's option b also said "un avvio di prova", which the draft does carry to Q2. OK.
+ C14 "(il televisore) diventa circa il 10% più piccolo in ogni direzione" - TRUE: 1 - 512/568 = 9.86 %; 1 - 512/572 = 10.49 % (python check: 784*1080/572 = 1480.1; /568 = 1490.7; /512 = 1653.75).
+ C15 "Il televisore ingrandisce il quadro di un fattore non intero, come già oggi. Oggi i punti più fini sono larghi 2 o 3 pixel; con 284 righe 1 o 2." - LOOSE: the factor
+     1080/512 = 2.109, 1080/568 = 1.901, 1080/572 = 1.888 are TRUE [computed]; "2 o 3 / 1 o 2" holds only under a nearest-neighbour scaler (scaling_kernel=8), which the
+     research itself calls an unsourced community report (R-SCALEK-UNSRC, research 6.1/6.3, 7 premise) - the draft does not tell him the premise. Also "punti più fini" =
+     a framebuffer column; fine. (The Amiga LINE going from 4-5 px to 3-4 is not told to him; the research says so, "non detto a lui".)
+ C16 "Il tempo: meno dell'1% di un quadro" - TRUE [computed]: research 7.2, 0.73-0.82 %, 146-164 us. Rates are R0579's measured ones; the copy rate is "(inferred, no rate on record)"; not measured on this change.
+ C17 "...alla seduta si ricontrolla il tempo su Spooky Town (regola L) sulle due immagini, USB e Pico, fino a 365 secondi, perché R0580 ha appena mostrato che l'immagine Pico lì è al limite."
+     - FALSE/STALE. R0580 is FROZEN (git log: 2de35c06, 674d7aac; MAIN/CLAUDE.md item 1; MAIN/releases/R0580_Right_Edge/docs/gate5_freeze.txt:23-31). The Pico STOP at t=305 was S1's;
+     the sitting S2 after the lightening then held: F 78 windows to t=390, worst lag -2,507 us at t=350; P 99 windows to t=495, worst -2,172 us at t=325; row 6S (Spooky to t>=365, lead >= -5,000 us)
+     held on both (gate5_freeze.txt:27,28,31). "Al limite" is no longer true; the margin is ~2.5-2.8 ms of 5 ms. The 365 s is R0580's HELD row, not "new". The Pico image is also now SHIPPED
+     (kernel8-r0580-p-shipped; CLAUDE.md). research 7.3 and dependency 2.3 (c)(d) carry the same stale premise ("R0580 being frozen now", "round 2 running"). Fix before it goes to him.
+ C18 "L'ultima riga: ... l'ultimo pezzetto a destra resta nero: verrebbe dal quadro successivo, che arriva dopo che l'immagine è già consegnata allo schermo. È una scelta tecnica nostra."
+     - TRUE as stated (research 4.2; ADR-0084 D4.3/D6.1/D4.8 cited). LOOSE: "State of the Art la figura arriva fin lì" - the tail was NOT measured separately (draft's own note). And it exists only for 284
+     (see A). The note concedes the beam position of vertical blanking is UNSETTLED (U3): the claim "the beam is in vertical blanking" is a choice, and a black tail of up to 15 colour clocks may differ from hardware.
+
+Question 1 (placement)
+ C19 "Per la larghezza, il 4 dicembre hai scelto la zona del manuale centrata sullo schermo normale, con un po' di nero dove l'Amiga spegne il segnale." - TRUE in substance (risposte.md D1 "a: 362 punti", later wide 784 per CLAUDE.md/ADR-0058 A5). LOOSE: the answer was "362 punti" (R0579 D1 a), and the 784/"wide" came from a later revision; not a quote.
+ C20 "ce ne sono 15 sopra e 13 sotto" - TRUE (see C7).
+ C21 Option a: "284 righe, più 2 righe nere in fondo ... 572 righe; schermo normale al centro" - TRUE: lines 29..314 = 286 lines = 572 rows; window 44..299 has 15 above and 15 below.
+ C22 "Il menu F12 resta centrato e cade sulle stesse righe dell'Amiga di oggi. ... da 120 a 150" - TRUE: am_fb_rpi4.h:173-220: AM_FB_PANEL_TOP 120 = (512-272)/2, lines 104..239; (572-272)/2 = 150, 150/2 + 29 = 104. "un tuo numero, te lo porto da ratificare": TRUE (the pin "P_TOP 120", ratified 2026-11-29 "a: ratifico, due avvii", research 8).
+ C23 "~10,5% più piccola: circa 1480 x 1080 invece di 1654 x 1080" - TRUE [computed].
+ C24 "Raccomando perché... il menu non si sposta" - LOOSE: in b the menu is also centred; it moves ONE Amiga line (103..238). The draft says so in b. Reasons are fair; one real cost of a is not stated: 4 of its 572 rows are never written (black), the picture is 0.6 % smaller.
+ C25 Option b: "Nessuna riga nera in più ... Lo schermo normale una riga più in basso del centro" - TRUE (15 above vs 13 below; centre 171.5 vs 170.5, research 2.2). "(solo nelle interlacciate resta nera l'ultima riga del quadro)": TRUE by derivation (568 = 2 x 284; a short interlaced field has no line 312) - never measured; and a WOVEN picture row stays black in alternate fields (a visible flicker of one row?) not discussed.
+ C26 "menu 148 invece di 120 ... sale di una riga dell'Amiga" - TRUE ((568-272)/2 = 148, even; lines 103..238).
+ C27 "9,9 % ... 1491 x 1080" - TRUE.
+
+Question 2 (probe boot)
+ C28 "La scheda ha sempre concesso memoria per esattamente 2560 righe, a ogni larghezza provata (640, 672 e 784)." - TRUE with a caveat, command run:
+     for f in MAIN/logs/*; do tr -d '\0' < $f | grep -a -o 'virt_h=[0-9]*'; done | sort | uniq -c -> virt_h=2560 in 100 hits, virt_h=1024 once (r0534_P1.log, a non-flip image that ASKED for 1024). Widths read:
+     640 (r0546_a1_cal.log "grant virt_h=2560 buffers=5 height=512 pitch=2560"), 672 ("presented area: 672 x 512" x60, "flip core: grant ok (virt_h=2560)"), 784 (r0579_s1_f.log "granted width=784, pitch=3136; in force: virt_h=2560, 5 buffers").
+     "sempre" = in every flip-core capture; it ASKED for 3,072 rows and got 2,560 (that is the evidence of a cap). The draft does not say it asked for 6 and got 5 (research 5.3).
+ C29 "Con immagini di 512 righe fanno 5 immagini" - TRUE (2560/512 = 5).
+ C30 "Non le abbiamo mai chiesto un'immagine più alta." - TRUE by the logs (every "presented area" height 512; one 640x512 virt_h=1024). Nothing taller.
+ C31 "Se il limite è fisso a 2560 righe, con 284 righe le immagini sono 4. Se invece '5 immagini, qualunque altezza', restano 5." - TRUE (2560/568 = 4.51; /572 = 4.48). LOOSE: these are the two hypotheses the drafter lists; a third (a byte cap) is excluded by R0579 research 7 (8,028,160 B granted at 784) - fine; the draft does not mention that a real answer could be in between (e.g. cap = 6 x 512 = 3072 not honoured at other heights).
+ C32 "Una seduta breve, circa 5 minuti ... un'immagine che non avvia l'Amiga" - UNSUPPORTED: "5 minutes" is a drafter's estimate (note says so); the image does not exist; building it fires R-DM-CALFONT if derived from flip_cal.c (research 8) - cost to him not told.
+ C33 "Se la scheda dà 4 immagini ... un secondo avvio con una riga in più nel config.txt: un'opzione che Raspberry Pi documenta senza dire il valore normale, e che non abbiamo mai usato." - LOOSE: research 5.4: "max_framebuffer_height ... Specifies the maximum dimensions of the internal frame buffer", no default; "whether it bounds the VIRTUAL height ... is not stated" [UNSETTLED; a hypothesis]. The draft offers it as a remedy to him without saying it might do nothing for virtual height. Also never says it could change other behaviours of the firmware (e.g. HDMI/scaler memory).
+ C34 "La raccomando perché tutta la release dipende da quel numero." - TRUE logic.
+
+Question 3 (only four buffers)
+ C35 "Oggi, con 4 immagini, il programma scenderebbe fino a spegnere il sistema che evita gli strappi: gli strappi tornerebbero, e su un quadro più piccolo di oggi." - TRUE by code reading: am_fb_rpi4.c:440-480 am_fb_rpi4_request_next: every rung asks the same height; (0, NREQ*H) granted short -> "ADR-0084 D3.8 row 2, the flip core is not started". Never executed (draft says "atteso, non misurato"; the user is not told it is a reading).
+ C36 Option a "Niente strappi e niente scatti... la domanda torna a me" - TRUE by construction (today's 256-line picture).
+ C37 Option b "il nostro modello del sistema dice che circa un quadro su tre verrebbe saltato" - LOOSE: ADR-0084 D4.1 (line 160): "Four buffers: cdrop alone is 36-38 % (4,559-4,870 of 12,800)" = 35.6-38.0 %, "about one in three" understates (nearer 3 in 8). It is a model (PROTO P1b) under assumptions (jitter 0-2 ms, round trips 2 ms, a hold, a cadence beat).
+ C38 "Il modello era pessimista con 5 immagini: sulla scheda gli scatti sono stati meno." - LOOSE: ADR-0084 A-1 (line 41): measured 8.22 % (1,070 of 13,020 cuts) vs the model's 13.5-15.1 %; BUT that boot ran "with phi = 0 and the cut off" (the measurement boot), counts cdrop+fdrop+frep, "They depend on the beat's phase and on phi ... they inform, they do not predict". And "scatti" (what he SAW) was a separate judgement (D12.4 row 9). The draft puts a counter figure and his eye in one sentence. Not the same condition as the F boot.
+ C39 "Cambia una regola che hai ratificato il 15 ottobre: '5 immagini, o 6'." - TRUE: docs/adr/0084*.md:3, :11 "RATIFIED ... on 2026-10-15 ... 'R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b'"; D4.1 (:160) "The buffer count is the largest count the firmware grants in {5, 6}", D3.8 "below five it is not started". LOOSE: the draft's quote is a paraphrase in quotation marks; the ratified words are in D4.1. It also changes FC_NMIN and D3.8 (research 5.6 notes it), and re-triggers R-FLIP-HOLD ("a different buffer cost").
+ C40 "Niente strappi [at four buffers]" - TRUE per ADR-0084 D4.8 explorer (":168 N = 4 at 5 fields x 4 targets ... 0 violations in all nine runs, 372,054 states"), a model check.
+
+Note for the checker (the "Note per il controllo" section):
+ C41 Sources list. "Misurato sul PC ... un campo ogni 50, l'esportatore ... con le righe F uguali alle golden" - TRUE: bands_counts.txt last lines "F-line md5 equal to golden ... EQUAL EQUAL EQUAL". But the exporter is pre-R0580 (research 9.2; R0580 IS frozen now, so the shipped machine differs in the tail pixels periods 0..29 of rows 30..312 - the draft's "cosa vedrai in più" is measured on the PRE-R0580 machine; the right-edge strokes (R0580) will appear on the new lines too, research 4.4). The draft's Context does not say this; he'd see MORE (State of the Art's right strokes) than measured.
+ C42 "Il Workbench 105 campi da 312 righe poi 2895 da 313" - TRUE (bands_counts.txt "manifest frame-line counts: workbench_13 105x312 2895x313").
+ C43 "ADR-0084 D4.1 Four buffers: cdrop alone is 36-38 %" - TRUE (see C37).
+ C44 "2560/568 = 4,5 -> 4; 2560/572 = 4,47 -> 4" - TRUE (4.507, 4.476).
+ C45 "Il tempo 0,73-0,82 %, 146-164 us" - TRUE [computed]; see C16 and C17 on the premise.
+
+======================================================================
+C. COUNTS
+======================================================================
+ 45 claims. TRUE: 25 (C1, C3, C7, C8, C11, C13, C14, C16, C20-C23, C26, C27, C28, C29, C30, C34, C35, C36, C39 (paraphrase noted), C40, C42, C44).
+ LOOSE: 14 (C2, C4, C5, C6, C9, C10, C12, C15, C18, C19, C24, C25, C33, C37, C38 - and C31 in a minor way; counted once each: 16 loosely stated).
+ UNSUPPORTED: 1 (C32, "circa 5 minuti").
+ FALSE: 1 (C17, stale premise: R0580 is frozen; "al limite" no longer true).
+ (C4 is both LOOSE and UNSUPPORTED; counted LOOSE. Counts are of verdicts as written above; a few TRUE items carry a stated caveat.)
+
+======================================================================
+D. OMISSIONS (he would need them to decide)
+======================================================================
+ O1  The 283-or-284 choice itself (see A). He is not asked; Q1 as drafted has only 284-based options. Also missing: what 283 would be (lines 29..311, 566 rows, 4.52 -> 4 buffers, 1,496 px wide, no line-312 tail rule, menu 146 or 148), so he can compare.
+ O2  That the new lines were measured on the pre-R0580 machine (R0580 now frozen and in main): R0580's right-edge strokes will also appear on the new lines (research 4.4).
+ O3  The scaler premise (nearest neighbour, scaling_kernel=8, unsourced) behind "1 o 2 pixel". If the premise is wrong, the statement changes.
+ O4  max_framebuffer_height is only a hypothesis for the virtual height (research 5.4). Told as a remedy.
+ O5  The Pico image: R0580's freeze made kernel8-r0580-p-shipped a shipped image; R0581 must rebuild and sit BOTH (research 10 left this open "follows R0580's freeze"); not mentioned to him; costs two lineages of sitting.
+ O6  What he was told on 4 Dec versus now: bottom bars "8-12" and top "15 of 16" in R0579; now "8-13" and "15" - the draft does not say why 13 (line 312 in a long field).
+ O7  R-DM-CALFONT fires if the probe image is derived from flip_cal.c (research 8); R-PA-REGRANT: up to five reallocations per boot with a height rung (research 5.8). Technical, but they are costs of Q2a/ladder.
+ O8  The alternative of a double-wide virtual buffer (research 5.7) is held back "unless the probe shows four"; fine, but then Q3 has only a/b without it. Acceptable; mention that more options may come after the probe.
+ O9  Interlaced pictures: a/b treat them only in a parenthesis; Capricorn One spends 735 fields interlaced (golden manifest), where the 568-row b leaves a black woven row every other field. The "no extra black" claim of b is weaker in an interlaced picture than the draft says.
+ O10 The tail/black decision for the last line depends on the unsettled beam position of vertical blanking (research 4.2, U3); the draft says it is "una scelta tecnica nostra" - ok - but not that hardware might show up to 15 colour clocks of it.
+
+======================================================================
+E. RECOMMENDATIONS: DO THEY STAND?
+======================================================================
+ Q1: a (centred, 572 rows) - STANDS, conditional on the 283/284 answer. If he answers 283, the options change (29..311 = 566 rows; centred variant 29..313 = 570 rows, menu 148; or exact 566, menu 147 impossible -> 146/148) and the recommendation must be re-derived, not carried over.
+ Q2: a (probe first) - STANDS; the stated reason is true. Fix the "5 minuti" (state as an estimate) and say the max_framebuffer_height line is a hypothesis.
+ Q3: a (stay at 256, question returns) - STANDS. The wording of b should say "circa 3 quadri su 8" or give the 36-38 %, and that the measured 8.22 % was with the cut off, so the model's pessimism is not shown in the shipped condition.
+ Time paragraph: must be rewritten (C17).
+ MISSING QUESTION: YES. Question 0, before Q1: "283 righe (quelle del manuale, 29..311: la riga 312 non si vede) o 284 righe (29..312: tutto quello che il nostro Amiga manda)?" with the consequences in O1, recommended 284 only as the drafter's reading of "tutto quello che Amiga può mandare" (his second half), not as his decision. The rule - never interpret his words - requires this to be a question, not a note "told to him, not asked".
+ Optional (not necessary): Q3 c (try max_framebuffer_height first) is in dependency_and_options.txt but not in the draft; the draft folds it into Q2a/Q3a. Fine.
