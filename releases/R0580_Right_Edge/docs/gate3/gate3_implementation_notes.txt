@@ -114,6 +114,17 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
       line injected, "external=1", is shorter than " - profile a500_pal", so the refused-form test was never reached. I-H-XD-GARBLED-LONG added (a line in
       neither form, longer than the suffix); run 4: every mutant killed. (A repeat of run 3 on unchanged files, my edit having failed to apply, gave the
       same survival; not kept.)
+ TA-26 (CMakeLists.txt, the verify's echo lines; written at 933b5b80 and 273d8b1f, 07be0ab4): the clean-clone verify's attempt 1 (53b25a7f) stopped at
+      "Running R0580 T-TEXT ..." with /bin/sh's "Unterminated quoted string": CMake's Makefile generator escapes a COMMAND argument's spaces but not ' or
+      (, so "the rule's text" opened a quote; T-COUPLE's "(938 - 908)" and the readers' "(H, F, P)" would have failed the same way, and T-WIN's and
+      T-LAYOUT's lines (two apostrophes each) printed mangled. R0565's verify attempts 1 and 2 failed for this same cause; the precedent was not read
+      before writing the lines. The five reworded (cefbd3fb, text only); every verify command before that line had passed (29,883 [PASS], 0 [FAIL]).
+ TA-27 (CMakeLists.txt, TA-26's fix itself): the verify's attempt 2 (cefbd3fb) stopped at T-LAYOUT's line: removing its two apostrophes exposed a ';'
+      they had quoted ("plain and AM_CORES; last in ..."), which /bin/sh ran as a second command (" last in ...: not found", 127). The scan of TA-26
+      looked for ' and ( only. Fixed with a comma; R0563's T-REFGUARD line, amended by R0580 at 4ec54968, held a ';' too ("was eight; R0565"),
+      reworded. THEN CHECKED BY EXECUTION, not by pattern: a scratch configure of the tree, every one of the 473 "-E echo" lines of the generated
+      verify recipe run under /bin/sh (exit 0, nothing on stderr, exactly one line out) and the other 572 lines through sh -n: 0 bad; the same
+      check flags both faulty texts of attempts 1 and 2 (runs/verify_echo_check.txt).
 
 ======================================================================
 4. THE SORT OF RE-10.2 (FIXTURE or RULE CHANGED), AND G3-F2
@@ -287,4 +298,5 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
        declared and the readers agreeing to the digit (runs/inject_s1_table.txt); 47 reader mutants, every one killed (runs/mutate_read_s1.txt);
        the swap window's ratio read as R0579 D-16, the inserted line before or after the reset (R0579 D-17); G3-F9's row on the H capture;
      - the run sheet, in Italian (docs/gate3/run_sheet.txt), marked NOT TO BE EXECUTED until his answers to G3-F9 and G3-F10.
- (10) THE CLEAN-CLONE VERIFY, alone under the lock: gate3_record.txt.
+ (10) THE CLEAN-CLONE VERIFY, alone under the lock: attempt 1 (53b25a7f) stopped on TA-26, attempt 2 (cefbd3fb) on TA-27; attempt 3:
+      gate3_record.txt section 6.

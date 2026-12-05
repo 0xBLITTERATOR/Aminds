@@ -1,0 +1,8 @@
+# R0580 Gate 3 (Opus 5.5), 2026-12-05: TA-27's check by execution. A scratch configure (cmake -S <worktree> -B /home/francesco/aminds-build/r0580-g3/cfgcheck, the
+# tree of cefbd3fb plus TA-27's two rewordings); every recipe line of CMakeFiles/verify.dir/build.make: the "-E echo" lines RUN under /bin/sh (required: exit 0,
+# empty stderr, exactly one line of output), the others through /bin/sh -n (syntax only, not executed). The scratch tree was deleted after.
+verify recipe lines: 1045; echo lines: 473; bad: 0
+non-echo lines failing sh -n: 0
+# Sensitivity, the two texts that stopped attempts 1 and 2:
+flagged 127 /bin/sh: 1:  last in am_chipset_t...: not found
+flagged 2 /bin/sh: 1: Syntax error: Unterminated quoted string

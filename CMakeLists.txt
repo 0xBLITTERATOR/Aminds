@@ -5425,7 +5425,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b30>
     COMMAND $<TARGET_FILE:test_right_edge_quiet_b36>
     COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b36>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-LAYOUT - the four bytes in the slack, every offset and size as in the base, plain and AM_CORES; last in am_chipset_t of the Reference..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-LAYOUT - the four bytes in the slack, every offset and size as in the base, plain and AM_CORES, last in am_chipset_t of the Reference..."
     COMMAND $<TARGET_FILE:test_right_edge_layout>
     COMMAND $<TARGET_FILE:test_right_edge_layout_cores>
     COMMAND $<TARGET_FILE:test_right_edge_layout_ref>
@@ -5527,7 +5527,7 @@ add_custom_target(verify
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
     COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches - R0580, was eight; R0565, was seven - and fails on each tampered copy of the seventh, ADR-0023 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches - eight before R0580, seven before R0565 - and fails on each tampered copy of the seventh, ADR-0023 A2..."
     COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches - R0580, was eight - and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
     COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
