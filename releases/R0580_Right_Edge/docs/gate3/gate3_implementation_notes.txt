@@ -1,0 +1,152 @@
+R0580 "The Right Edge" - GATE 3 IMPLEMENTATION NOTES (ADR-0037 Amendment A3, ADR-0038 Amendment A1, the ADR-0039 annotation, ADR-0054 Amendment A2, the ADR-0066
+annotation; RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt revision 5.1; docs/gate2/risposte_ratifica.md).
+MODEL IN FORCE: Opus 5.5 (the gate-new-mechanism-implementation subagent: the escalated Gate 3 that Gate 0 and Gate 2 called for - new Denise state and a
+new window mechanism). Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0, base d186f39e. 2026-12-04/05.
+The method, the decisions, the deviations and the test-authoring findings are here; gate3_record.txt holds the results.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+======================================================================
+0. THE ORDER OF WORK, AND ONE DEVIATION FROM HIS ANSWER'S WORDING (D-0)
+======================================================================
+His ratification answer was given to an option that read "Il Gate 3 (Opus) parte dopo che R0579 e' integrato" (docs/gate2/risposte_ratifica.md). The
+coordinating session instructed this Gate 3 to do FIRST the parts that do not depend on R0579 (machine, Reference, tests, goldens, the host Oracle,
+mutants) on the R0580 branch, and to merge main into r0580-gate0 (merge, not rebase) only when main holds R0579's freeze-and-merge commit, then the
+image-dependent parts (the F, P and H images, the readers, the run sheet, T-COUPLE, RE-10.3). Nothing of R0579 is used before it is on main; no image
+is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was not followed to the letter for the host parts; the integration itself
+(the merge and everything that reads R0579's text) still waits for R0579 on main. Francesco may reject the early host work; nothing of it is on main.
+
+======================================================================
+1. THE MECHANISM, IN THE PROJECT'S DOCUMENTATION CONVENTIONS
+======================================================================
+ State (new, Denise's own, four bytes, u8, reset 0): den_hdiw (the horizontal window flip-flop), den_vlast (the vertical state at the last colour clock),
+   den_vprev (line v's vertical state, copied at the row rotation), den_pgate (the picture line's gate). Machine: in am_denise_t after cont_n, in BOTH
+   layouts (plain: the 16-byte tail padding, 15,740..15,743 of 15,744; AM_CORES: the slack before cell D, 8,076..8,079 of 8,192) - NO size and NO
+   offset moves (T-LAYOUT pins the base figures). Reference: the last members of am_chipset_t (9,400..9,403; the size 9,400 -> 9,408).
+ The counter (D-A3.1, C-DN13): c = (hpos == 0) ? 454 + (q >= 2) : p, p = 2*hpos + (q >= 2); DERIVED per period, never stored.
+ Step 4, per period, in this order (T-TEXT (2) pins the order): the gate's clear (p == AM_DEN_PICTURE_END_P at the first period of that position,
+   q even); c == HSTART sets den_hdiw and den_pgate; c == HSTOP clears den_hdiw (HSTART <= 255 < 256 <= HSTOP: never both); vert = (p <
+   AM_DEN_PICTURE_END_P) ? den_vprev : vertical_open; in_window = vert && den_hdiw && den_pgate. Every BPL1DAT load (den_load_words, both callers)
+   sets den_pgate. The rotation (hpos 0, before den_window) copies den_vprev := den_vlast; den_vlast := vertical_open after den_window every clock.
+ Sprites (ADR-0038 A1): the comparator's argument is c (equal to p except at hpos 0).
+ The quiet run (ADR-0054 A2): CLOSED FORM, no loop (T-TEXT (5) holds it structurally): the run's positions [lo, hi) = [2h, 2(h+cnt)) never contain
+   hpos 0, so c = p; at most three events in position order - the HSTART match and the clear at B (in that order when HSTART < B, else the clear
+   first, which also covers HSTART == B: clear, then match), then HSTOP (>= 256, always last) - split the run into at most four segments, each
+   constant (den_qr_seg); den_vlast := vertical_open at the end. One den_collide(0, 0, 1) if any segment is in window, as before.
+ The constant: AM_DEN_PICTURE_END_P 15u, ONCE per tree (machine: include/aminds/am_denise.h; Reference: reference/include/aminds/am_chipset.h), under
+   #ifndef so the variant builds the specification names (B = 30, 36 for T-WIN/T-QUIET-EQ; R-B30 for the decomposition) can define it (D-1).
+ CCR / fallible operations / A7 / PC: not applicable (no 68000 instruction changes); the convention fields of CPU_MILESTONE_STATE.md that do apply:
+   the formula's origin - NEWLY DERIVED from ADR-0037 A3's ratified text (no earlier Denise mechanism holds state across the line's wrap; the closest
+   precedent reused is R0551's den_dl as a "Denise-own state carried across rows, reset in am_denise_reset" and R0446's den_window single spelling).
+
+======================================================================
+2. DECISIONS GATE 3 TOOK WHERE THE TEXT LEFT A FREEDOM
+======================================================================
+ D-1 The #ifndef guard on AM_DEN_PICTURE_END_P (specs 1.5 "defined once per tree"; the guard admits the variant builds and nothing else: every
+     shipped and verified library takes 15). T-SPELL counts one #define per tree.
+ D-2 The four bytes' place in am_denise_t: after cont_n in both layouts (RE-8.4 prefers the slack before cell D; the plain layout's tail padding
+     is the same choice there), so no offset moves anywhere (section 10 of the specification left "slack or a documented shift" to Gate 3).
+ D-3 The "WIDE OPEN" fixture (RE-10.2: "set to a value with HSTART >= 2"): HSTART = AM_DEN_PICTURE_END_P. With it the gate's clear and the HSTART match
+     fall on the same position, the clear first, so every period from the match on is in window on every line - the closest equivalent of the old
+     fixture's "open from p 0". With $0002 (Gate 0's measurement) the gate's clear at B would close each line between B and the first load; with B
+     the remaining failures are exactly the ones Gate 0 measured as RULE CHANGED (section 4).
+
+======================================================================
+3. TEST-AUTHORING FINDINGS (recorded, not silently corrected)
+======================================================================
+ TA-1 exp_w5: a comparison of an unsigned with >= 0 (-Werror=type-limits) - rewritten.
+ TA-2 A CPU read of CLXDAT costs bus time, so the next elapse could skip a scheduled probe clock: the harness now detects skipped scheduled clocks
+      (run() fails loudly) and the reads were moved to clock 96.
+ TA-3 Collision reads placed inside the lines under test: the machine merges collisions only up to two lines back (ADR-0085 D2), so the reads were moved
+      two lines after the lines they judge.
+ TA-4 W10's PF1H 1 expectation: the test first expected the shifted word in periods 22..23 only; with PF1H 1 the word occupies row v+1's periods
+      0..23 (0..21 with PF1H 0), as the specification's W10 text says ("PF1H 1 moves the tail to 22..23" names where the tail ENDS); the expectation
+      was changed to 0..23 for PF1H 1.
+ TA-5 W13 (7): the test expected den_vlast 0 at clock 102 after a RESET at clock 101; den_vlast is the latch of clock 102 itself, and the reset window
+      (DIWSTRT = DIWSTOP = 0) is open VERTICALLY on lines 0..255 (only its horizontal half is closed), so 1 is correct; expected 1 (the assertion's
+      text says so).
+ TA-6 W3 close, the k < 4 tail expectation (the periods of the closing colour clock) off by one period - fixed.
+ TA-7 W8: the BPL1DAT load position depended on B (a sprite placed relative to B landed on the load); moved so that every B in {15, 30, 36} reads the same.
+ TA-8 W1: a probe gap at the base (the first probe write at clock 1 missed clock 0); a probe write at clock 0 added.
+ TA-9 the T-REFGUARD tamper signature carried two spaces where the patch has one - fixed.
+ IMPL-1 (an implementation bug caught by T-QUIET-EQ, not a test bug): the quiet run's event order with HSTART == B took the match first (the gate then
+      closed the run); the hfirst flag (HSTART < B strictly) fixed it; T-QUIET-EQ's grid includes HSTART == B for every B.
+ TA-10 (process): the CS7 layer's first Python replacement indented eight-space lines; repaired by hand before the first run.
+ TA-11 (process): the first R0549_PINS anchor in check_smp_barrier.sh did not match (it spanned a comment); retried with the table's own lines.
+
+======================================================================
+4. THE SORT OF RE-10.2 (FIXTURE or RULE CHANGED), AND G3-F2
+======================================================================
+ Named by RE-10.2, amended in place:
+   FIXTURE  tests/machine/test_denise_playfield.c, _sprites.c, _collisions.c, _quiescence.c: DIWSTRT $0000 -> AM_DEN_PICTURE_END_P (D-3), marked
+            "R0580 FIXTURE"; the playfield suite's odd-HSTART test: DIWSTOP $00FF -> $00C1 (HSTOP 449: the old interval's right edge inside the line, so
+            the case still tests the odd start and not the wrap); quiescence group 5 opens the window and drives to (1, 10) before the read-and-clear
+            checks; R0551's test_scroll_delayed_load.c and R0556's test_spooky_pictures.c (both builds): fixture HSTART = B; R0557's
+            test_sprite_ctrl_line.c T13: an explicit window DIWSTRT $0040, DIWSTOP $00C1.
+   RULE CHANGED  CLXDAT $0000 after reset (C-DN15; the ADR-0039 annotation N2): test_denise_collisions.c group 9 (ii) three assertions $0001 -> $0000;
+            test_denise_quiescence.c group 5's reset read; the byte goldens tests/machine/frozen/denise_state_idle100, _clxidle and _window
+            REGENERATED - only the clxdat field changed ($1 -> $0) in 31,200, 323 and 353 records; the other 21 goldens byte-identical.
+   The seven guard scripts: "plus 8" -> "plus 9", the was-list extended, R0580's patch applied after R0565's (RE-12.4). check_smp_barrier.sh: the four
+            Reference pins moved, the ninth patch pinned (RE-10.2, m-7). off_preprocessed_identity.sh: R0580's declared hunks (declared/) applied last.
+ G3-F2 - NOT NAMED BY RE-10.2, FOUND BY THE FULL SUITE, AMENDED BY NAME AND RETURNED TO FRANCESCO FOR CONFIRMATION (the same cause as the named ones: the
+   reset window DIWSTRT = DIWSTOP = 0 was open under the old interval and is closed under the flip-flop; Gate 0's scratch run did not cover them):
+   FIXTURE  releases/R0518_Denise_Detached/tests/host/test_denise_process.c and denise_scenario.c (T3's and T6's sprite-sprite collisions and T5's RESET
+            case read collisions with no window ever written): setup() writes DIWSTRT = AM_DEN_PICTURE_END_P (DIWSTOP still 0).
+   FIXTURE  releases/R0520_HAL_Models_Barrier/tests/host/test_hal_boundary.c (the boundary collisions and their clearing): the same setup() write; in the
+            "a machine reset clears it" case, after the RESET instruction (which resets DIWSTRT) the window is reopened and ONE MORE boundary stepped,
+            because the reopening write lands past that line's HSTART and a read merges only lines <= den_serial - 2 (ADR-0085 D2).
+   RULE CHANGED  tests/machine/frozen/denise_trace_{busyreal,busy,rulez}.golden (test_denise_trace, R0446): REGENERATED from the corrected engine; every
+            L record (each published line), every S record's step, clock and state hash, and END byte-identical; the ONE field changed is the S record's
+            CLXDAT, $0001 -> $0000, on 1, 1 and 1,772 records (the samples before the guest opens a window). Annotated in test_denise_trace.c's header.
+   FIXTURE  releases/R0541_Denise_Core1/tests/host/test_cores_merge.c ("the programme collides" read 0 merges): the same setup() write.
+   PIN      releases/R0540_Cores_Allocation/tests/target/reference_identity.out (reference_recipe_check RB5): regenerated by its own recipe's
+            --identity-only, as R0563 and R0565 did; the one change is the ninth patch (1cbafd88) and "plus 9".
+   PIN, PENDING  releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden (r0562a_diff_state_of_the_art): the barrier count (125,095) and the
+            barrier-hash chain (aa72cb1765029472) are UNCHANGED (Denise is outside the hash); the F-line digest of State of the Art's 400 fields moves
+            (912ce165a97d6b7f -> 79ea0394a6fb9c58), because fields 243.. change by the ratified rule. NOT regenerated yet: R0563's and R0565's rule is
+            "only after the serial Oracle at epsilon = 0 passed", and the Oracle has not run (section 7).
+   Read, unchanged as N2 predicted: test_sprite_dma.c's "$00E returns $0001 against $098's" case passes unchanged.
+ RE-10.4 (read, expected unchanged): every one passes unchanged.
+
+======================================================================
+5. FINDINGS THAT NEED FRANCESCO'S ANSWER
+======================================================================
+ G3-F1 NTSC tree equality (RE-1.4, W12, spec 7.3): the machine refuses Denise on the NTSC profile (am_machine_init_with_profile returns before
+   am_denise_init for a non-PAL profile, src/machine/am_machine.c:202-206, R0518, ADR-0066 D1, "PAL only"), so the two trees cannot be equal on an
+   NTSC program: the machine publishes no row and the four bytes stay 0. The comparison is RUN and PRINTED as a finding, not counted as a failure;
+   each tree's determinism (two runs byte-identical) is asserted. The text cannot be followed to the letter; not decided here.
+ G3-F2 The five extra files of section 4 (three test sources and three goldens of two earlier releases' suites, plus R0446's goldens): amended because
+   the ratified rule (C-DN13, C-DN15) changes what they assert, sorted with RE-10.2's own method, each marked "R0580 FIXTURE" / "RULE CHANGED" with
+   "G3-F2"; RE-10.2's list did not name them. His confirmation is asked; a rejection reverts them (they are separate hunks).
+
+======================================================================
+6. PROCESS DEVIATIONS
+======================================================================
+ D-x `sed -i` was used ONCE on releases/R0580_Right_Edge/tests/host/test_right_edge.c (a comment in W12), against the brief's "never sed test scripts".
+   The substitution was verified by diff (one comment line). Every later edit to a test file used a Python edit asserting a single match.
+ D-y The dev build is CMAKE_BUILD_TYPE=Release (for T-QUIET-EQ's 2.36 million cases); in it releases/R0574_USB_Mouse_Joystick/tests/host/
+   test_usbp_glue.c fails to compile (-Werror=maybe-uninitialized at usbp_scn_a.inc:412, R0574's own test, not touched by R0580); the default
+   (Debug) build that verify uses compiles it. Recorded; not R0580's to fix.
+
+======================================================================
+7. WHERE THIS GATE 3 STOPPED (2026-12-05, about 01:00), AND WHY
+======================================================================
+ The coordinator's instruction: R0579's freeze verify failed on r0542_bf_e2e (the known load flake), restarted (about two hours) under
+ /home/francesco/aminds-build/.timing.lock; no builds and no test runs until the lock is free AND main holds R0579's freeze merge.
+ D-z (recorded honestly): my full ctest (-j2, nice 19; test_disk_io_diff and test_swap_diff fork four workers each) and my builds were running
+ while R0579's verify held the lock. That load may have contributed to its r0542_bf_e2e failure. I stopped everything of mine (the ctest, and the
+ waiters that would have started the title runs and the goldens) as soon as the instruction arrived.
+ THE PARTIAL FULL RUN (runs/ctest_partial_stopped.txt; dev build, Release, on the tree of bc40664f plus the G3-F2 amendments): 432 of 515 started, 393
+ passed, 36 "Not Run" (34 disabled by configuration; r0574_ptr and r0576_ptr_r because of D-y's Release build failure), 6 failed:
+   hal_boundary, cores_merge                FIXTURE (G3-F2), amended, rerun alone: PASS (49 checks; 11 checks)
+   reference_recipe_check                   PIN (G3-F2), regenerated, rerun: PASS (12 rules)
+   r0562a_diff_state_of_the_art             PIN, PENDING the Oracle (G3-F2)
+   smp_barrier_unit (T10), cores_wake_lat   the known timing flakes under load (R0579's record names both); R0580 touches no file they build
+                                            (src/hal/rpi4/smp_bar*, the cores' wake path); to be rerun alone when the machine is quiet
+ Before that: the R0580 group (right_edge_* 19 tests, cores_off_preprocessed_identity, the eight refguards, the Denise suites, the scroll/spooky/
+ sprite-ctrl tests, the clx tests, smp_barrier_check) ran: 42 of 44 passed, the two failures being denise_process and denise_trace (G3-F2, fixed).
+ STILL TO RUN, written and not yet run (committed as written, labelled so): tools/run_g3_titles.sh.txt with gate3_probe.py.txt and cmp_g3.py.txt
+ (RE-11.3's acceptance for the 24 titles, RE-5.2's CLXDAT reads with field and pc, the HSTART/HSTOP histograms); goldens_r0580.sh and
+ goldens_r0580_check.py (T-GOLD, the decomposition R-noV/R-B15/R-B30/R-noS); oracle_r0580.sh (T-ORACLE, the barrier streams, RM-ORACLE);
+ mutate_right_edge.sh (45 text mutants + RM36/RM37); the rest of the full suite (tests 433..515 and the two flakes alone); the fail-first record
+ against d186f39e into runs/base_fail/; callgrind (information only). Then, after R0579 is on main: the merge, T-COUPLE (RM38), RE-10.3, the F, P and H
+ images, T-ID, check_cck_structure.sh, the readers with their injections (D-16/D-17), the run sheet, the clean-clone verify under the lock.
