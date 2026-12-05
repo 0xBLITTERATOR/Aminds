@@ -1,7 +1,12 @@
 R0581 "Full Height" - GATE 0 RESEARCH RECORD (GATE0_RESEARCH_PROTOCOL.md, Families A and B)
 =======================================================================================
 
-Date 2026-12-05. Branch r0581-gate0, from main 13535a43, worktree /home/francesco/aminds-build/r0581-gate0-wt.
+Date 2026-12-05. Branch r0581-gate0, from main 13535a43, worktree /home/francesco/aminds-build/r0581-gate0-wt. REVISION 2 (same day):
+the host run of section 9 showed that the model's non-interlaced field is the LONG one, 313 lines, since R0565 (ADR-0040 Amendment A1,
+RATIFIED 2026-11-22, his Q3 a: "after Kickstart 1.3's write at field 105 every non-interlaced field is long, 313 lines",
+src/machine/am_timing.c:203-210). Revision 1 read the stale header include/aminds/am_timing.h:176-186 ("FORCED to 0 ... the normal frame
+IS the short field") and wrote 29..311, 283 lines. Corrected here to 29..312, 284 lines, in sections 0, 2, 3, 4, 5, 7, 8, 9 and 12; the
+row counts of the options (568, 572) do not change, their meaning does. Fixed, not worked around.
 Model in force: Opus 5.5 (claude-opus-5-5), as the session's environment states it; a subagent of the coordinating session.
 The repository's .claude/settings.json carries no model key (CLAUDE.md, "Where things live"). The Gate Model Policy's default for
 Gate 0 is Sonnet (rule 11; rule 13 keeps Gates 0, 1 and 5 on Sonnet even in an escalated release): this Gate on Opus is a RULE 14
@@ -30,32 +35,37 @@ Grades used below (R0579's):
 ======================================================================
 0.1 THE MACHINE DOES NOT CHANGE. Every line of the field is already produced by Denise and handed over as a row (one record, one
     row, src/machine/am_denise.c:2303-2315); the presentation log appends EVERY row and copies colour only for the lines the
-    driver declares (src/machine/am_bus.c:1874-1887). Lines 29..43 and 300..311 are produced today and dropped by the HAL
+    driver declares (src/machine/am_bus.c:1874-1887). Lines 29..43 and 300..312 are produced today and dropped by the HAL
     (src/hal/rpi4/am_fb_rpi4.c:1021-1030, main.c:5222). Showing them is a presentation change (src/hal/rpi4 only) inside
     ADR-0072 A1's copy-range contract (one contiguous range per row; am_bus.c:1964-1981). The release's class is R0579's:
     Platform Output, ADR-0058 (an amendment A6), no Frozen Reference correction, no golden, no Oracle change. No Manifest or
     HAL-boundary (6.3) change is needed. See 3.
-0.2 WHICH LINES. 283 is AHRM node0085's PAL "Displayable lines of screen video", Normal, with "Vertical Blank Stop $1D (29)": in
-    the model's non-interlaced field (the short field, 312 lines, vpos 0..311) that is vpos 29..311. Under interlace the long field
-    has one line more (vpos 312) and the pair is node0085's 567. See 2.
-0.3 THE FRAMEBUFFER IS THE RISK. Every flip-core grant ever logged (512 rows, 3,072 asked) was virt_h = 2,560 rows (96 captures, every width read: 640,
-    672, 784). The cap is on rows (R0579 research 7). Whether it is a fixed 2,560 rows or five times the height is UNSETTLED: no
-    boot has ever asked for another height. Under a fixed cap a 566- to 572-row picture gets FOUR buffers (2,560 / 568 = 4.5). The
-    flip core needs five (ADR-0084 D4.1); with four its own model drops 36-38 % of fields at the cut (stutter, not tearing); and
-    TODAY'S CODE, given a taller height and four buffers at every rung, walks the whole ladder down and ends with the flip core
-    not started (R0543's immediate flip: tearing). So the ladder needs a height rung, and a probe boot can read the cap. See 5.
+0.2 WHICH LINES. 283 is AHRM node0085's PAL "Displayable lines of screen video", Normal, with "Vertical Blank Stop $1D (29)",
+    computed by the manual as half of 567 (= 625 - 2 x 29). In the MODEL the non-interlaced field is the LONG one, 313 lines (vpos
+    0..312), since R0565 (ADR-0040 A1): its displayable lines are vpos 29..312 = 284, i.e. node0085's 283 plus the long field's
+    last line, on which State of the Art draws (9.3). Under interlace the fields alternate 313/312 lines: 284 + 283 = node0085's
+    567. "Tutto quello che Amiga può mandare" is therefore 284 lines in a non-interlaced picture. See 2.
+0.3 THE FRAMEBUFFER IS THE RISK. Every flip-core grant ever logged (512 rows, 3,072 asked) was virt_h = 2,560 rows (96 captures,
+    every width read: 640, 672, 784). The cap is on rows (R0579 research 7). Whether it is a fixed 2,560 rows or five times the
+    height is UNSETTLED: no boot has ever asked for another height. Under a fixed cap a 568- or 572-row picture gets FOUR buffers
+    (2,560 / 568 = 4.5). The flip core needs five (ADR-0084 D4.1); with four its own model drops 36-38 % of fields at the cut
+    (stutter, not tearing); and TODAY'S CODE, given a taller height and four buffers at every rung, walks the whole ladder down and
+    ends with the flip core not started (R0543's immediate flip: tearing). So the ladder needs a height rung, and a probe boot can
+    read the cap. See 5.
 0.4 THE PICTURE SHRINKS ABOUT 10 % EACH WAY on the 1080p panel (1080 / 568 = 1.901 against 2.109) and the scaler's factor is
     still not an integer: Amiga lines become 3 or 4 TV pixels instead of 4 or 5, and a framebuffer column 1 or 2 pixels instead of
     2 or 3 (the Workbench's hires strokes). See 6.
-0.5 THE COST is core 0's (draw, clean, copy): about 143-160 us a field, 0.71-0.80 % of the field [computed from R0579's measured
+0.5 THE COST is core 0's (draw, clean, copy): about 146-164 us a field, 0.73-0.82 % of the field [computed from R0579's measured
     rates], the same order as R0579's own addition. Core 1 (Denise) and core 2 (flip) unchanged. Rule L on Spooky Town must be
     read again, on BOTH images, to t = 365 (R0580's S1 stopped the Pico image at t = 305). See 7.
 0.6 THE F12 MENU depends on 512 in three asserts and one literal pin of his (AM_FB_PANEL_TOP 120). The centred top becomes 148
     (568 rows) or 150 (572 rows); the panel also shrinks about 10 % on the TV. See 8.
-0.7 THE FIELD'S LAST LINE has no next row in its field: line 311's right end (R0579's tail, periods 0..29 of the next row) would
+0.7 THE FIELD'S LAST LINE has no next row in its field: line 312's right end (R0579's tail, periods 0..29 of the next row) would
     come from the NEXT field's row 0, which arrives after the flip core's cut and sits in the AHRM's vertical blanking (Vertical
     Blank Start 0). R0580 writes there (its den_vprev rule). Proposed: black. See 4.
-
+0.8 MEASURED ON THE HOST (9.3): State of the Art draws in the new lines in most sampled fields (top 15 lines, bottom 13 including
+    line 312); Capricorn One in its first scene's top 10 lines; Workbench 1.3 shows its blue border and, on line 43, an 8-column
+    object at the screen's top-left (one line above today's picture).
 
 ======================================================================
 1. THE QUESTION AND WHAT CHANGED SINCE R0579
@@ -82,32 +92,45 @@ researched the vertical option and named its costs; its question 2 listed them; 
       PAL Interlaced 567 "=625-(29*2)". (NTSC: $15 (21), 241, 483.)
 2.2 The field [AHRM node004D; code]: "In NTSC, the fields are 262, then 263 lines and in PAL, 312, then 313 lines" (node004D:45);
     "Allows PAL line counts (313) to appear" (node015F, VPOSR's V8); "the end of the display ... (226,312) PAL" (node0053), the long
-    field's last line. The model's non-interlaced field is the SHORT one: the field flop lof "is FORCED to 0 at a wrap that finds
-    lace clear (conventions C-IL2/C-IL3)" and "the normal frame IS the short field (node0085's Table 3-13 corroborates node004D)"
-    [code include/aminds/am_timing.h:176-186]. So:
-      non-interlaced (the normal case, every acceptance title outside its interlaced scenes): vpos 0..311; lines 0..28 blanked;
-      DISPLAYABLE vpos 29..311 = 283 lines [computed: 311 - 29 + 1].
-      interlaced: the long field (lof = 1) has vpos 0..312, displayable 29..312 = 284; the short field 29..311 = 283; together
-      567 = node0085's interlaced figure [computed: 283 + 284]. In the woven picture (ADR-0058 A2.D1, row 2(vpos - first) + parity)
-      that is 567 rows, the long field's line 312 the last one.
-    The FIRST line is 29 (the first after "Vertical Blank Stop $1D"); the LAST is 311 (312 in a long interlaced field). Lines 29..43
-    are the 15 above the standard window (44..299), lines 300..311 the 12 below it [computed]. The standard window is therefore
-    NOT centred in 29..311: 15 lines above against 12 below, its centre 1.5 lines below the band's (171.5 against 170) [computed].
+    field's last line. The MODEL [code src/machine/am_timing.c:183-216]: the field ends at "vpos >= base + lof" (C-IL7), and
+    "R0565 (ADR-0040 Amendment A1, RATIFIED 2026-11-22, his Q3 a): C-IL3 IS RE-DECIDED - a wrap that finds LACE clear KEEPS the
+    flop. ... VPOSW bit 15 writes it (G1): after Kickstart 1.3's write at field 105 every non-interlaced field is long, 313 lines."
+    (ADR-0040's row C-IL3, docs/adr/0040*.md:343, says the same.) MEASURED [host, 9.3]: Workbench 1.3 fields 0..104 have 312 rows,
+    fields 105..2,999 have 313; Capricorn One 840 fields of 312 rows (0..104 and 735 in fields 2,131..3,599) and 11,160 of 313.
+    [STALE TEXT, recorded for the coordinator, not R0581's to fix silently: include/aminds/am_timing.h:176-186 still says the flop "is
+    FORCED to 0 at a wrap that finds lace clear (conventions C-IL2/C-IL3)" and "the normal frame IS the short field"; revision 1 of
+    this record quoted it.] So:
+      non-interlaced, after Kickstart (every acceptance title's picture): vpos 0..312; lines 0..28 blanked; DISPLAYABLE vpos
+      29..312 = 284 lines [computed: 312 - 29 + 1]. Before field 105 (the boot's first two seconds) and in a short field: 29..311,
+      283.
+      interlaced: the fields alternate long (29..312, 284) and short (29..311, 283); together 567 = node0085's interlaced figure
+      [computed: 284 + 283]. In the woven picture (ADR-0058 A2.D1, row 2 (vpos - first) + parity) that is 567 rows.
+    The FIRST line is 29 (the first after "Vertical Blank Stop $1D"); the LAST is 312 (311 in a short field). Lines 29..43 are the
+    15 above the standard window (44..299), lines 300..312 the 13 below it [computed]. The standard window is NOT centred in
+    29..312: 15 lines above against 13 below, its centre one line below the band's (171.5 against 170.5) [computed].
+    WHY node0085 SAYS 283 AND THE MODEL SHOWS 284 [inferred]: the table halves 567 interlaced lines (625 - 58 = 567; 567 / 2 =
+    283.5) and states the lower integer for a "Normal" display; it does not name which field a normal display uses. In a long
+    field the beam passes line 312 before Vertical Blank Start 0 (node0085's own table): by the table's rule that line is outside
+    the vertical blanking area. The model's long non-interlaced field is ratified (ADR-0040 A1). 284 is therefore "every line the
+    Amiga can send" in the model; 283 is the manual's rounded count. Gate 1 states both; the domanda tells him.
 2.3 Cross-checks (B-i):
-      (i)   the RKRM's PAL DyOffset range -15..+267 relative to line 44 spans exactly 29..311 [RKRM ch. 27, R0461's quote in
+      (i)   the RKRM's PAL DyOffset range -15..+267 relative to line 44 spans 29..311 [RKRM ch. 27, R0461's quote in
             releases/R0461_Display_Fidelity_Mapping/docs/investigation_pixel_aspect.md:253-269; not re-read]: an independent
-            document arriving at the same two ends;
-      (ii)  node0085's own arithmetic: (625 - 2 x 29) / 2 = 283.5 -> 283 normal, 567 interlaced, which is exactly 283 + 284 with
-            the 312/313-line fields of node004D (2.2): the table and the field structure agree;
+            document with the same FIRST line (29) and node0085's count (283); it does not reach the long field's line 312 (a
+            ViewPort offset range for the OS, not a statement about the beam). Recorded as agreeing on 29 and on 283, abstaining on
+            whether line 312 is displayed;
+      (ii)  node0085's own arithmetic: (625 - 2 x 29) / 2 = 283.5 -> 283 normal, 567 interlaced, which is exactly 284 + 283 with
+            the 313/312-line fields of node004D (2.2): the table and the field structure agree;
       (iii) node0069 Table 3-6 ("lines required to fill a normal, non-overscan screen": PAL 256 / 512) and node0063:45 ("of which
-            256 are normally visible") say what a NORMAL screen uses; they do not contradict 283 as the maximum (R0579 3.4).
+            256 are normally visible") say what a NORMAL screen uses; they do not contradict 283/284 as the maximum (R0579 3.4);
+      (iv)  [host] State of the Art draws on line 312 in 111 of 256 sampled fields (9.3): the machine sends it.
     B-ii, a dissent named: node018A (VPOSR, light pen) says the light pen freeze "is released at the end of internal vertical
       blanking (vertical position 20)" and "0 < V20". 20 is not 29. Weighed: node018A describes the light-pen latch's internal
       counter state, in a section without a per-standard table; node0085 is the per-standard table of "displayable" video, the
       question here. node0085 wins on what is DISPLAYED; node018A is recorded as dissent on a different signal (its 20 lies
       close to NTSC's 21) (B-iv). Emulator VBSTOP values 25/26 (R0461 S9/S10, hypothesis grade) stay recorded as R0461's losing
       dissent; not re-fetched.
-    B-iii: node0063's 256 and node0069's 256 abstain on the maximum; they are not votes against 283.
+    B-iii: node0063's 256 and node0069's 256 abstain on the maximum; they are not votes against 283/284.
 2.4 The sweep (A-i, A-iv-bis, A-iv-quinquies). Corpus /home/francesco/ahrm_adcd21/txt, 745 nodes, every node, node LIST by a bare
     match, context printed separately (the command of R0579 research 2.1). Patterns and node counts:
       "vertical blank" 47 | "Vertical Blank Stop" 1 | "283" 1 | "567" 3 | "312" 4 | "313" 2 | "normally visible" 2 | "VSTOP" 12 |
@@ -160,9 +183,9 @@ researched the vertical option and named its costs; its question 2 listed them; 
     constants AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE (44) and _LINES (256) (include/aminds/am_chipset.h:1436-1437), which are the
     model's sourced standard window and must NOT change (their header :1415-1425: "the model authors it and the HAL consumes it;
     never the reverse"). The presented lines become the PLATFORM's constants in am_fb_rpi4.h, as R0550/R0579 did for the columns
-    (A3.D2, A3.D10; AM_FB_RPI4_HB_* for node004C): a vertical pair spelled once from node0085 (VBSTOP $1D; the short field's
-    312 lines from am_timing's own line count, not a second spelling).
-3.4 What the HAL has never shown, and so never tested by eye: lines 29..43 and 300..311 have been produced and compared by the
+    (A3.D2, A3.D10; AM_FB_RPI4_HB_* for node004C): a vertical pair spelled once from node0085 (VBSTOP $1D; the long field's
+    313 lines from am_timing's own line count, not a second spelling).
+3.4 What the HAL has never shown, and so never tested by eye: lines 29..43 and 300..312 have been produced and compared by the
     Oracle all along (the host Oracle and the board hash fold WHOLE rows, every line: the hash is fb_on_line's first statement,
     am_fb_rpi4.c:983-988, "before the ready and window returns, so every delivered row is folded"; the H and W images declare no
     window, main.c:5220-5222, ADR-0081 D8.3), but never presented. Any defect of the model
@@ -172,35 +195,35 @@ researched the vertical option and named its costs; its question 2 listed them; 
 
 
 ======================================================================
-4. THE FIELD'S EDGES: LINE 29'S LEFT AND LINE 311'S RIGHT (R0579's tail rule meets the field)
+4. THE FIELD'S EDGES: LINE 29'S LEFT AND LINE 312'S RIGHT (R0579's tail rule meets the field)
 ======================================================================
 4.1 R0579's rule (ADR-0058 A5.D2): line v's presented row = periods 186..907 of row v (the head), periods 0..29 of row v+1 (the
     tail), black past period 937 (the pad). Today v = 44..299, tails from rows 45..300, all before the field marker.
-4.2 With lines 29..311:
-      - lines 29..310: tails from rows 30..311, all in the same field and at or before the marker row (the marker is the row
-        the field's last row, am_bus.c:1859-1872; ADR-0058 A5.D2: "D changes only at the cut after the marker row (>= 311), so line 299's
-        tail (row 300) is in D before the cut") [code, ADR]. Nothing crosses the cut (ADR-0084 D6).
-      - line 311 (and 312 in a long interlaced field): its tail would be periods 0..29 of the NEXT FIELD's row 0. That row arrives
-        AFTER the marker; with the cut on (the shipped image) the field's buffer is already closed and may be published (ADR-0084
-        D4.3, D6.1): writing into it violates the flip core's safety invariant M1/M5 (ADR-0084 D4.8). And the beam there is at
-        vpos 0, which node0085 places in vertical blanking ("Vertical Blank Start 0").
+4.2 With lines 29..312:
+      - lines 29..311: tails from rows 30..312, all in the same field and at or before the marker row (the field's last row,
+        am_bus.c:1859-1872; ADR-0058 A5.D2: "D changes only at the cut after the marker row (>= 311), so line 299's tail (row
+        300) is in D before the cut") [code, ADR]. Nothing crosses the cut (ADR-0084 D6).
+      - the field's LAST line (312 in a long field, 311 in a short one): its tail would be periods 0..29 of the NEXT FIELD's row 0.
+        That row arrives AFTER the marker; with the cut on (the shipped image) the field's buffer is already closed and may be
+        published (ADR-0084 D4.3, D6.1): writing into it violates the flip core's safety invariants M1/M5 (ADR-0084 D4.8). And the
+        beam there is at vpos 0, which node0085 places in vertical blanking ("Vertical Blank Start 0").
       - line 28's tail (row 29, periods 0..29): line 28 is in vertical blanking and is not presented.
     PROPOSED (an engineers' choice, said so; Gate 1 writes it): the tail of the field's last line is black (never written: the boot
     clear's black, as the pad), because the beam is in the AHRM's vertical blanking (node0085), and because the alternative
     crosses the cut. UNSETTLED: at which horizontal position vertical blanking begins (2.4 A-v); if it began later than the wrap,
-    the hardware would show up to 15 colour clocks of line 311's end. Recorded, not decided here.
+    the hardware would show up to 15 colour clocks of the last line's end. Recorded, not decided here.
+    Under LACE the short field's missing line 312 leaves its woven row unwritten by that field (black from the boot clear, or the
+    previous pair's content in that buffer); Gate 1 states which (ADR-0058 A2.D3's pairing).
 4.3 R0580's interaction (read in /home/francesco/aminds-build/r0580-gate0-wt, not touched; releases/R0580_Right_Edge/specs/
     right_edge.txt:81-90, 238-239): R0580 gates periods below AM_DEN_PICTURE_END_P by den_vprev, the previous line's vertical
-    state latched at the row rotation, so after a window open to the field's end it PRODUCES line 311's (312's) continuation in
-    row 0 of the next field (its golden differs from today's in 3 F lines of State of the Art, fields 3529, 9450, 9451, "all in
-    row 0"). Under 4.2's proposal those pixels are produced and not presented. Consistent with R0580 (it does not present
-    anything) and with node0085; the presentation, not the machine, applies vertical blanking. Gate 1 records it beside
-    R-PA-ROW-ORIGIN (ADR-0058 A5.6; its trigger, "a release that changes ... what periods 0..tail-1 carry", fires for R0580, not
-    for R0581).
-4.4 R0580's other effect on the new lines: its pixels in periods 0..29 of rows 30..311 are presented as tails of lines 29..310
+    state latched at the row rotation, so after a window open to the field's end it PRODUCES the last line's continuation in row 0
+    of the next field (its golden differs from today's in 3 F lines of State of the Art, fields 3529, 9450, 9451, "all in row 0").
+    Under 4.2's proposal those pixels are produced and not presented. Consistent with R0580 (it does not present anything) and with
+    node0085; the presentation, not the machine, applies vertical blanking. Gate 1 records it beside R-PA-ROW-ORIGIN (ADR-0058
+    A5.6; its trigger, "a release that changes ... what periods 0..tail-1 carry", fires for R0580, not for R0581).
+4.4 R0580's other effect on the new lines: its pixels in periods 0..29 of rows 30..312 are presented as tails of lines 29..311
     (today only rows 45..300). State of the Art's window (VSTART 28, VSTOP 308/318, HSTOP 465/455: R0579 research 1) is open on
-    lines 29..307/311, so R0580's right strokes appear on those new lines too. Nothing to design: it is the same rule.
-
+    lines 29..307 or to the field's end, so R0580's right strokes appear on those new lines too. Nothing to design: the same rule.
 
 ======================================================================
 5. THE FRAMEBUFFER: HEIGHT, PITCH, BUFFERS, GRANT, FALLBACK
@@ -214,8 +237,9 @@ researched the vertical option and named its costs; its question 2 listed them; 
       566 (29..311)   3,396             1,774,976     8,874,880      10,649,856    4.52 -> 4        1,496.0
       568 (29..312)   3,408             1,781,248     8,906,240      10,687,488    4.51 -> 4        1,490.7
       572 (29..314)   3,432             1,793,792     8,968,960      10,762,752    4.48 -> 4        1,480.3
-    (566 drops the long interlaced field's line 312; 568 holds node0085's 567 interlaced rows plus one; 572 is the band centred on
-    the standard window, 2.2 and the options file.)
+    (566 drops line 312, which the model's long field sends and State of the Art draws on: not offered. 568 is every displayable
+    line of the long field, and holds node0085's 567 interlaced rows plus one. 572 is the band centred on the standard window,
+    lines 313..314 black: 2.2 and the options file.)
 5.3 What the firmware granted before [log]. Every "virt_h=" value in the 1,319 captures (*.log), counted once per capture: 96
     captures read "virt_h=2560" and no other flip-core value; one capture reads "virt_h=1024"
     (r0534_P1.log: "[R-PO+pacing] fb 640x512 virt_h=1024 double_buffered=1", a non-flip image asking 2 x 512). Widths read with
@@ -233,7 +257,7 @@ researched the vertical option and named its costs; its question 2 listed them; 
     hypothesis, not evidence]. If it does, it is a lever a probe can test with one config.txt line (R-SCALEK-UNSRC is the precedent
     of an undocumented config option chosen by his eye).
 5.5 What today's ladder does with a taller height [code am_fb_rpi4.c:440-480, 827-870; ADR-0058 A5.D5, ADR-0084 D3.8]: every rung
-    asks the same height (AM_FB_RPI4_REQ_HEIGHT) and FC_NREQ x height rows. Under a fixed 2,560 cap a 566-572-row request is
+    asks the same height (AM_FB_RPI4_REQ_HEIGHT) and FC_NREQ x height rows. Under a fixed 2,560 cap a 568- or 572-row request is
     granted four at every rung: WIDE short -> MID (672, same height) short -> STD (640, same height) short -> ADR-0084 D3.8 row 2,
     "the flip core is not started": R0543's immediate flip over buffers 0 and 1, i.e. TEARING returns, at the narrowest width.
     Four requests, a worse picture on every axis. The ladder must gain a HEIGHT rung (the tall request first, then today's 512
@@ -266,7 +290,7 @@ researched the vertical option and named its costs; its question 2 listed them; 
       today 2.109: rows/columns of 2 or 3 TV pixels (about 11 % of them 3); an Amiga line (2 rows) 4 or 5 pixels; a lores pixel
                    4 or 5 pixels wide.
       568: 1.901: rows/columns of 1 or 2 pixels (about 10 % of them 1); an Amiga line 3 or 4 pixels; a lores pixel 3 or 4.
-    The visible consequence: today some rows and columns are half again as thick as the rest; with 283 lines some are half as
+    The visible consequence: today some rows and columns are half again as thick as the rest; with 284 lines some are half as
     thick. On fine hires detail (Workbench 1.3's 640-column screen, one framebuffer column a hires pixel) a vertical stroke of
     one hires pixel becomes 1 or 2 TV pixels; on a scroll the uneven rows move. Under LACE (one row a line) interlaced lines are
     1 or 2 pixels. R-PA-INT2 (the even-row alternative, parked; trigger "he sees rows/columns of uneven size in a scroll") is the
@@ -284,14 +308,14 @@ researched the vertical option and named its costs; its question 2 listed them; 
 7.2 Core 0 (the presentation's three parts, where R0579 A5.D4 puts them) [computed from the rates R0579 used: the draw 3.11-3.43
     cycles a stored pixel (R0564), the clean 0.472 cycles a byte (R0562: 2,083 cycles a line), the copy 0.10-0.26 cycles a byte
     (inferred, no rate on record); 30,092,400 cycles a field]:
-      draw  : +54 rows x 752 written columns (722 head + 30 tail; the 32-column pad is never written) = +40,608 stores a field
-              (385,024 -> 425,632): 126,291-139,285 cycles;
+      draw  : +56 rows x 752 written columns (722 head + 30 tail; the 32-column pad is never written) = +42,112 stores a field
+              (385,024 -> 427,136): 130,968-144,444 cycles;
       clean : the clean covers the buffer: +175,616 B (568) or +188,160 B (572): 82,891 or 88,812 cycles;
-      copy  : the declared lines grow from 257 (44..300) to 283 (29..311; 284 in a long field): +26 x 908 x 2 = +47,216 B a field
-              (466,712 -> 513,928): 4,722-12,276 cycles.
-      TOTAL : 568 rows 213,903-234,452 cycles = 0.71-0.78 % of a field = 143-156 us at 1.5 GHz;
-              572 rows 219,824-240,373 cycles = 0.73-0.80 % = 147-160 us.
-    The black rows (2 or 6) are never written (the pad's P1 rule, A5.4). The menu open adds nothing new (it covers 128 lines
+      copy  : the declared lines grow from 257 (44..300) to 284 (29..312): +27 x 908 x 2 = +49,032 B a field (466,712 -> 515,744):
+              4,903-12,748 cycles.
+      TOTAL : 568 rows 218,762-240,083 cycles = 0.73-0.80 % of a field = 146-160 us at 1.5 GHz;
+              572 rows 224,683-246,004 cycles = 0.75-0.82 % = 150-164 us.
+    The black rows of 572 (4) are never written (the pad's P1 rule, A5.4). The menu open adds nothing new (it covers 128 lines
     either way; ADR-0086 A1.5).
     For scale: R0579 added 165-187 us (A5.D4) and its sitting held rule L in 35 of 35 windows to t = 175 (worst -3.2 ms at t = 10,
     limit -5 ms; gate5_freeze.txt 3). R0563 lost windows t = 10 and t = 120 for core 0 about 1.5 % slower a field (A5.D4).
@@ -334,16 +358,41 @@ ADR-0058 A5.D9 (0086:1331)]
 ======================================================================
 9.1 The windows [R0579 research 1, from R0550's decoded registers; VSTOP by node0071's complement rule]:
       State of the Art: DIWSTRT $1C71 / $1C81 (VSTART 28), DIWSTOP $3ED1 or $34D1 (VSTOP 318 or 308): open from line 28 (blanked,
-        node0085) to 307 or to the field's end. New: lines 29..43 (15) on top, 300..307 or 300..311 (8 or 12) at the bottom. R0579's
-        question 2 called them "le barre in alto (16 righe) e in basso (8-12)"; 15 of the 16 are displayable.
+        node0085) to 307 or to the field's end. New: lines 29..43 (15) on top, 300..307 or 300..312 (8 or 13) at the bottom. R0579's
+        question 2 called them "le barre in alto (16 righe) e in basso (8-12)"; 15 of the 16 are displayable; the bottom is 13,
+        not 12, in a long field.
       Capricorn One: $2281/$36C1 (lines 34..309) in fields 8,849-9,892: new lines 34..43 (10) and 300..309 (10). $1B61/$3DC1
-        (27..316) in fields 11,198-11,795: new 29..43 (15) and 300..311 (12). Its standard $2C81/$2CC1 elsewhere: nothing new.
-        [R0579's question 2 named only the "10 righe in alto"; the bottom 10 of the same scene were not mentioned. Recorded.]
-      Workbench 1.3: $0581/$40C1, "COLOR00 only outside lines 44..299": the new lines are its border, COLOR00 (blue).
-9.2 [host] MEASURED AT THIS GATE: see 9.3 (appended when the run under the timing lock completes; if absent, the run had not
-    completed when this record was committed and 9.1 stands on R0550's registers alone).
-9.3 (reserved for the host run's counts)
-
+        (27..316) in fields 11,198-11,795: window open on new lines 29..43 (15) and 300..312 (13). Its standard $2C81/$2CC1
+        elsewhere: nothing new. [R0579's question 2 named only the "10 righe in alto".]
+      Workbench 1.3: $0581/$40C1, "COLOR00 only outside lines 44..299": the new lines are its border, COLOR00.
+9.2 [host] The run. The Frozen Reference's exporter as R0580's Gate 0 built it, /home/francesco/aminds-build/r0580-g0/refexport_base
+    (sha256 f7cd0a4c7184bb70...0349; --version "r0580-gate0-scratch-dirty", its scratch tree's base), the ROM Kickstart 1.3 rev
+    34.005 and the three acceptance ADFs from /home/francesco/Amiga_Floppy (not copied), --frames every 50 fields: Workbench 1.3
+    3,000 fields, Capricorn One 12,000, State of the Art 12,800. Its F lines are IDENTICAL to golden/<title>/manifest.txt on main
+    for every field run (md5 of the F lines, the first 3,000 / 12,000 / 12,800): the run is the shipped machine's output (the
+    Oracle at epsilon 0). Run under the timing lock, nice 19, 2026-12-05 22:19-22:21. Frames (912 x rows, PPM) were read by
+    docs/gate0/bands.py.txt (committed, counts only; the driver run_bands.sh.txt, the line-43 check bands_detail.py.txt, the raw
+    counts bands_counts.txt) and DELETED; no pixel is committed. For each sampled field and each band the
+    reader takes, per line v, the colours of row v's periods 186..907 and row v+1's periods 0..29 (A5's head and tail) and counts
+    the lines holding more than one colour ("non-uniform": picture, sprites or a colour change) and the colours. NOT measured:
+    R0580's tail pixels (the exporter is pre-R0580); fields between samples.
+9.3 [host] The counts (sampled fields; band; fields with a non-uniform line / most such lines in one field / most colours):
+      State of the Art (256 samples):  29..43: 218 / 15 of 15 / 27 colours (fields 250..12,750);  300..311: 192 / 12 of 12 / 28;
+                                       line 312: 111 / 1 / 13. Its bars fill the new lines in most of the run, line 312 included.
+      Capricorn One (240 samples):     29..43: 19 / 10 / 4 colours, all in fields 8,950..9,850 (the $2281 scene: its lines 34..43);
+                                       300..311: 0 (one colour in every sample); line 312: 1 (field 3,500, 2 colours). The
+                                       $1B61 scene's samples (11,200..11,750) show no non-uniform new line: its new lines carry
+                                       one colour there.
+      Workbench 1.3 (60 samples):      29..43: 49 / 1 line / 2 colours: line 43 only, from field 550: a black run of 8 columns at
+                                       periods 258..265 (lores 129..132), continuing on line 44 (a second check, fields 600 and 900:
+                                       line 43: border colour for 72 columns, black for 8, border again; line 44: border, then
+                                       8 columns of a light grey that is neither the border nor the screen's colours, then black);
+                                       the shape of a sprite at the screen's top-left corner, one line above the screen, most
+                                       likely the pointer's top [inferred; not identified]. 300..312: one colour (the border).
+    What this says for the question to him: the new lines are not empty. State of the Art gains real picture top and bottom;
+    Capricorn One gains its first scene's top 10 lines (and plain colour elsewhere in the samples); Workbench gains its blue
+    border and the top line of an object at the corner. No line of any title carries a defect visible on the host [not judged
+    here: the sitting looks].
 
 ======================================================================
 10. BOARD HASH, ORACLE, GOLDENS, IMAGES
@@ -374,19 +423,19 @@ revision that admits NTSC) would re-derive them. Nothing happens to NTSC in R058
 ======================================================================
 12. SETTLED AND UNSETTLED
 ======================================================================
-SETTLED (sourced, cross-checked):
-  S1 283 = PAL vpos 29..311 of the non-interlaced (short) field; 567 interlaced = 283 + 284 (long field to 312) (2).
-  S2 The machine produces and hands over every line; the HAL drops 0..43 and 301..311. No machine change (3).
+  S1 284 = PAL vpos 29..312 of the model's non-interlaced (long, 313-line) field; node0085's 283 is the manual's halving of 567;
+     567 interlaced = 284 + 283 (2).
+  S2 The machine produces and hands over every line; the HAL drops 0..43 and 301..312. No machine change (3).
   S3 The grant cap is on rows (2,560 at 640, 672 and 784 wide; never another height asked) (5.3).
-  S4 The picture shrinks 9.5-10.5 % each way; the scaler's factor stays non-integer (6).
+  S4 The picture shrinks 9.9-10.5 % each way; the scaler's factor stays non-integer (6).
   S5 The presentation is outside the Oracle; goldens and the host Oracle byte-identical (10).
+  S6 The new lines carry picture in State of the Art and Capricorn One, border in Workbench (9.3).
 UNSETTLED:
   U1 (U-CAP) fixed 2,560 rows or five times the height (5.4). Only a boot that asks a taller height reads it.
   U2 whether config.txt's max_framebuffer_height bounds the virtual height, and its default (5.4); a hypothesis.
-  U3 at which horizontal position vertical blanking begins (line 311's tail) (4.2).
+  U3 at which horizontal position vertical blanking begins (the last line's tail) (4.2).
   U4 rule L at the new cost on Spooky Town, F and P, to t = 365, after R0580 (7.3).
-  U5 R-PA-TUBE: what a PAL A500 tube showed of lines 29..311 (unchanged; node006F "part of the display may not be visible").
-
+  U5 R-PA-TUBE: what a PAL A500 tube showed of lines 29..312 (unchanged; node006F "part of the display may not be visible").
 FAMILY B CHECKLIST: B-i: 2.3 (RKRM; node0085's own arithmetic against node004D), 5.3 (every log line, not one). B-ii: 2.3
 (node0085 over node018A on what is displayed, with why). B-iii: 2.3 (node0063/node0069 abstain on the maximum). B-iv: node018A's
 20 and the emulators' 25/26 stay recorded as dissent.

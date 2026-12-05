@@ -1,0 +1,18 @@
+R0581 Gate 0 host run (research.txt 9.2-9.3): the reader's raw output, counts only
+workbench_13 sampled_fields 60 frame_lines 313
+  top29_43 {'frames_nonuni': 49, 'max_nonuni_rows': 1, 'frames_multi_uniform_colours': 0, 'lines_present_max': 15, 'first_nonuni_field': 550, 'last_nonuni_field': 2950, 'max_colours': 2}
+  bot300_311 {'frames_nonuni': 0, 'max_nonuni_rows': 0, 'frames_multi_uniform_colours': 0, 'lines_present_max': 12, 'first_nonuni_field': None, 'last_nonuni_field': None, 'max_colours': 1}
+  l312 {'frames_nonuni': 0, 'max_nonuni_rows': 0, 'frames_multi_uniform_colours': 0, 'lines_present_max': 1, 'first_nonuni_field': None, 'last_nonuni_field': None, 'max_colours': 1}
+start 22:19:45 end 22:20:01
+capricorn_one sampled_fields 240 frame_lines 313
+  top29_43 {'frames_nonuni': 19, 'max_nonuni_rows': 10, 'frames_multi_uniform_colours': 0, 'lines_present_max': 15, 'first_nonuni_field': 8950, 'last_nonuni_field': 9850, 'max_colours': 4}
+  bot300_311 {'frames_nonuni': 0, 'max_nonuni_rows': 0, 'frames_multi_uniform_colours': 0, 'lines_present_max': 12, 'first_nonuni_field': None, 'last_nonuni_field': None, 'max_colours': 1}
+  l312 {'frames_nonuni': 1, 'max_nonuni_rows': 1, 'frames_multi_uniform_colours': 0, 'lines_present_max': 1, 'first_nonuni_field': 3500, 'last_nonuni_field': 3500, 'max_colours': 2}
+start 22:19:45 end 22:20:49
+state_of_the_art sampled_fields 256 frame_lines 313
+  top29_43 {'frames_nonuni': 218, 'max_nonuni_rows': 15, 'frames_multi_uniform_colours': 0, 'lines_present_max': 15, 'first_nonuni_field': 250, 'last_nonuni_field': 12750, 'max_colours': 27}
+  bot300_311 {'frames_nonuni': 192, 'max_nonuni_rows': 12, 'frames_multi_uniform_colours': 0, 'lines_present_max': 12, 'first_nonuni_field': 400, 'last_nonuni_field': 12750, 'max_colours': 28}
+  l312 {'frames_nonuni': 111, 'max_nonuni_rows': 1, 'frames_multi_uniform_colours': 0, 'lines_present_max': 1, 'first_nonuni_field': 400, 'last_nonuni_field': 12550, 'max_colours': 13}
+start 22:19:45 end 22:21:01
+F-line md5 equal to golden on main (first 3000/12000/12800 fields): EQUAL EQUAL EQUAL
+manifest frame-line counts: workbench_13 105x312 2895x313; capricorn_one 840x312 11160x313
