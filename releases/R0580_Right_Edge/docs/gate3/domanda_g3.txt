@@ -1,0 +1,74 @@
+R0580 - Gate 3: le domande per Francesco (BOZZA, prima del controllo indipendente)
+================================================================================
+
+Contesto (come lo direi):
+Il Gate 3 di R0580 ha finito il lavoro sul PC:
+- la verifica completa su una copia pulita e' passata (al quarto tentativo: i primi tre si erano fermati su due errori di
+  scrittura miei nei messaggi della verifica e su una prova di R0555 che la regola ratificata cambia);
+- l'Oracolo seriale, ad epsilon = 0, e' passato sui quattro titoli (immagini e audio);
+- i 24 titoli cambiano esattamente come misurato prima della ratifica;
+- Capricorn One e Workbench 1.3 sono identici byte per byte;
+- tutti i mutanti sono uccisi;
+- le tre immagini della seduta (H, F, P) sono pronte, costruite due volte e identiche, ma NON consegnate.
+Il Gate 3 pero' e' fermo su una riga che la specifica dice di fermare, e ci sono altri punti dove la lettera della
+specifica non si puo' seguire o dove ho aggiunto qualcosa che lei non scrive. Ti chiedo quattro cose.
+
+Domanda 1 (G3-F10, il fermo). "R0580: la prova d'identita' dei pezzi del programma (T-ID) si ferma per la lettera della
+specifica. Nel pezzo di Denise cambiano tre funzioni che la lista dichiarata non nomina (am_denise_init,
+am_denise_continue, am_denise_process_reset_only). Cambiano solo perche' il compilatore ci ha copiato dentro
+am_denise_reset, che e' dichiarata: un'unica istruzione che azzera i quattro byte nuovi. In piu' den_load_words, aggiunta
+dalla revisione 3 dopo che la lista era scritta, cambia esattamente come scritto (un'istruzione che apre la riga al
+primo dato). Tutto il resto del programma e' identico. Le accetto?"
+Opzioni:
+- "a: accetto (Recommended)": "Le funzioni in cui il compilatore copia una funzione dichiarata contano come dichiarate
+  (la specifica lo scrive gia' per den_window); la lista ne guadagna tre, con questo registro, e den_load_words e'
+  accettata. Le immagini restano quelle."
+- "b: tieni la lista com'e'": "Dico al compilatore di non copiare am_denise_reset nelle altre funzioni: cambia il
+  codice, quindi rifaccio le immagini, la prova d'identita' e la verifica completa (circa mezza giornata in piu')."
+
+Domanda 2 (G3-F9, il file dei drive). "R0580: l'immagine H (l'Oracolo sulla scheda, avvio 1) legge /aminds/drives.txt
+sulla scheda. Con ARKANOID.ADF in DF1, come oggi, State of the Art cambia gia' alla schermata 105 e l'Oracolo fallirebbe
+per un motivo che non e' R0580. Come faccio?"
+Opzioni:
+- "a: rinomini il file per l'avvio 1 (Recommended)": "Prima dell'avvio 1 rinomini drives.txt (per esempio drives.off) e
+  lo rimetti col suo nome prima dell'avvio 2. Il lettore controlla la riga dei drive: se dice DF1 collegato, l'avvio 1
+  non vale e si ripete. L'Oracolo resta contro il riferimento con il solo DF0, come scrive la specifica."
+- "b: un riferimento con DF1 collegato": "Il file resta; preparo un secondo riferimento dell'Oracolo con DF1 collegato.
+  E' un riferimento che la specifica non nomina."
+- "c: un'immagine H senza drive esterni": "Il file resta; costruisco H senza i drive esterni. E' un'immagine diversa da
+  quella scritta nella specifica."
+
+Domanda 3 (G3-F2, G3-F7, G3-F1, G3-F4, G3-F5, G3-F6, G3-F8: la lettera della specifica). "R0580: sette punti in cui la
+lettera della specifica non si puo' seguire o non basta; per ognuno ho fatto la cosa scritta nel registro e non ho
+deciso io. In breve: (1) cinque prove di release vecchie, non nominate dalla specifica, corrette perche' la regola
+ratificata cambia quello che controllano (la finestra azzerata ora e' chiusa; CLXDAT dopo il reset legge $0000); (2)
+l'Oracolo dei core: la specifica nomina lo script di R0541, sostituito da quello di R0555 (ADR-0085), che ho usato e
+che passa; quello di R0541 fallisce allo stesso modo anche sulla base, prima di R0580; (3) il confronto fra i due
+alberi su NTSC non puo' valere, perche' su NTSC la macchina non ha Denise: lo stampo, non lo conto; (4) una riga della
+seduta legge 'rows_dropped', che nessuna riga della scheda stampa: se non compare mai, quella parte non serve; (5) per
+il quadro stretto la specifica nomina due tasti diversi in due punti: il lettore non decide su nessuno dei due e li
+riporta a te; (6) una prova senza la regola verticale doveva cambiare solo le righe 0 e 308: ne cambia 3.508, tutte
+sulle righe dove la regola agisce; (7) quattro mutanti sono uccisi da un caso diverso da quello nominato. Li accetti
+come registrati?"
+Opzioni:
+- "a: accetto tutti e sette (Recommended)": "Restano come nel registro; la lettera della specifica si corregge alla
+  prossima revisione, insieme alla consegna. Nessuna immagine cambia."
+- "b: voglio vederli uno per uno": "Ti porto i sette punti separati, ciascuno con le sue opzioni, prima della seduta."
+
+Domanda 4 (G3-F3, T_F). "R0580: nell'avvio F, se Spooky Town va in ritardo, il lettore dice se la colpa e' sicuramente di
+R0580 solo fino al punto in cui l'immagine di oggi (R0579) e' stata letta senza menu. La specifica dice 125 secondi
+('se la seduta di R0579 e' passata'), ma dice anche di ricavarlo dalla cattura di R0579, che e' stata letta senza menu
+fino a 175 secondi, tutta nel limite. Quale uso?"
+Opzioni:
+- "a: 175 secondi (Recommended)": "E' la regola della specifica applicata alla cattura vera: un ritardo fra 125 e 175
+  secondi conta come di R0580, senza un avvio in piu' per rileggere la base."
+- "b: 125 secondi": "La cifra scritta: un ritardo dopo 125 secondi e' 'non attribuito' e ti propongo un avvio in piu'
+  con l'immagine di oggi prima di decidere."
+
+Note per il controllo (non fanno parte della domanda):
+- Fonti: docs/gate3/gate3_record.txt; gate3_implementation_notes.txt sezioni 4-5; runs/tid_explanation.txt;
+  runs/cck_explanation.txt; run_sheet.txt; specs/right_edge.txt RE-ID.2/RE-ID.3 (righe 686-694), RE-L.3b (575-592),
+  riga 722; R0579 docs/gate4/reading_s1_f.txt righe 25, 56-62, 75.
+- "circa mezza giornata in piu'" per 1b e' una stima mia (ricostruzione, T-ID, verifica completa di circa due ore).
+- check_cck_structure.sh dice DIFFERS su F e P in una sola istruzione (il reset dei quattro byte in bus_den_hand_over);
+  enter_one_cck e' uguale. La specifica gia' rende obbligatoria la regola L su F e la legge su P: non e' una domanda.

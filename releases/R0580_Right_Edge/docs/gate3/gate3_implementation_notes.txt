@@ -173,7 +173,7 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
    am_denise_init for a non-PAL profile, src/machine/am_machine.c:202-206, R0518, ADR-0066 D1, "PAL only"), so the two trees cannot be equal on an
    NTSC program: the machine publishes no row and the four bytes stay 0. The comparison is RUN and PRINTED as a finding, not counted as a failure;
    each tree's determinism (two runs byte-identical) is asserted. The text cannot be followed to the letter; not decided here.
- G3-F2 [2026-12-05: with R0555's clx_v21.sh, found by the verify, section 4] The five extra files of section 4 (three test sources and three goldens of two earlier releases' suites, plus R0446's goldens): amended because
+ G3-F2 [2026-12-05: with R0555's clx_v21.sh, found by the verify, section 4] The extra files of section 4 [corrected 2026-12-05 after question_check_g3.txt: this said "five"; they are ten, of seven earlier releases: R0518 x2, R0520, R0446 x3 goldens, R0541, R0540, R0562, R0555]: amended because
    the ratified rule (C-DN13, C-DN15) changes what they assert, sorted with RE-10.2's own method, each marked "R0580 FIXTURE" / "RULE CHANGED" with
    "G3-F2"; RE-10.2's list did not name them. His confirmation is asked; a rejection reverts them (they are separate hunks).
  G3-F3 T_F (RE-L.3b (1)): the spec writes "if R0579's sitting passed its row 5: 125 s"; R0579's capture was read menu-closed through t = 175 s, which

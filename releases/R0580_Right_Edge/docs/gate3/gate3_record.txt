@@ -1,5 +1,5 @@
 R0580 "The Right Edge" - GATE 3 RECORD (ADR-0037 Amendment A3, ADR-0038 Amendment A1, the ADR-0039 annotation, ADR-0054 Amendment A2, the ADR-0066 annotation;
-the ninth Frozen Reference correction; RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt revision 5.2; docs/gate1/sitting_plan.txt
+the ninth Frozen Reference correction; RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt revision 5.1 [corrected 2026-12-05 by the coordinator after question_check_g3.txt: this said 5.2]; docs/gate1/sitting_plan.txt
 revision 5.2). MODEL IN FORCE: Opus 5.5 (gate-new-mechanism-implementation: the escalated Gate 3 that Gate 0 and Gate 2 called for - new Denise state held
 across the line's wrap). Worktree /home/francesco/aminds-build/r0580-gate0-wt, branch r0580-gate0, ratified at d186f39e; main (R0579 frozen, 3e52f2e1) merged in
 at c1f15978. 2026-12-04 / 2026-12-05.
@@ -121,7 +121,7 @@ The suite: section 7's partial run plus its reruns, tests 433..515 (77 of 79 at 
 7. FINDINGS FOR FRANCESCO (the notes' section 5 in full)
 ======================================================================
   G3-F1  NTSC tree equality cannot hold (the machine refuses Denise on NTSC): printed, not counted.
-  G3-F2  five suites RE-10.2 did not name, amended by name for the same cause (FIXTURE / RULE CHANGED / PIN); his confirmation asked.
+  G3-F2  ten files of seven earlier releases' suites RE-10.2 did not name [corrected 2026-12-05 after question_check_g3.txt: this said "five suites"], amended by name for the same cause (FIXTURE / RULE CHANGED / PIN); his confirmation asked.
   G3-F3  T_F: 125 (the spec's figure) or 175 (R0579's capture was read menu-closed to t = 175)?
   G3-F4  "rows_dropped != 0" is printed by no board line; read as a token if it ever appears.
   G3-F5  NOT WIDENED: row 5's "r1 not read" against 9.3's "strokes key not read"; neither is decisive in the readers.
