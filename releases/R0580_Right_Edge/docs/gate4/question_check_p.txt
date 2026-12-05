@@ -1,0 +1,195 @@
+R0580 - Gate 4, sitting S1 - INDEPENDENT CHECK of docs/gate4/domanda_p.txt (the boot 3 / P question)
+=====================================================================================================
+Checker: fresh agent, read only. Date 2026-12-05, about 11:12 CET.
+Sources read: logs/r0580_s1_p.log (sha256 d352abc49182c48866887dfdd37631f88f9c5321066dacb240f120cb647242f7, matches the note),
+r0580_s1_h.log, r0580_s1_f.log, r0580_s1_f2.log (IN PROGRESS, see O1), the Spooky captures named in the notes plus every other log
+in logs/ with a menu-closed status line past t=175; tests/target/read_s1_r0580.py and read_s1b_r0580.py (run on H, F, P);
+docs/gate3/run_sheet.txt; specs/right_edge.txt 9.1 rows 3/6/6P and RE-L.3b/RE-L.4; SIMD_PATHS_MILESTONE_STATE.md;
+R0579's tests/target/r0579_images.txt.
+
+Reader runs (both readers agree to the digit):
+  --kind h r0580_s1_h.log                                  -> PASS (H), fields=12800
+  --kind f r0580_s1_f.log --cck DIFFERS --tf 175           -> INVALID LAST-SCENE, last_t=150
+  --kind p r0580_s1_p.log --cck DIFFERS --cck-r0579 DIFFERS -> STOP RATIO, line=217 t=305
+
+---------------------------------------------------------------------------------------------------
+1. CLAIMS
+---------------------------------------------------------------------------------------------------
+C1  Boot 1 (H) PASS, both readers agree, board hashes equal the PC in all 12,800 fields.
+    TRUE. Reader output above (both readers "PASS (H) fields=12800").
+C2  Boot 2 (F) INVALID LAST-SCENE: the demo reaches the log only to t=150, the reader wants t=180.
+    TRUE. Both readers "INVALID LAST-SCENE last_t=150"; run_sheet.txt:96 ("fino a t=180s ... LAST-SCENE").
+C3  Boot 2 is to be repeated once.
+    TRUE. run_sheet.txt:174-175, 139. (But the repeat is ALREADY RUNNING: see O1.)
+C4  Boot 3 (P): both readers STOP RATIO at line 217, t=305.
+    TRUE. Reader output; r0580_s1_p.log:217 "t=305s ... ratio=99".
+C5  Up to t=300: 60 windows, ratio 100, worst -3.0 ms (t=35), inside -5 ms.
+    TRUE. Status lines t=5..300 = 60 (log lines 150..216), all ratio=100; worst lead_min_us=-3031 at t=35 (line 157).
+C6  "La regola L chiesta dal foglio (fino a t=150, poi attesa fino a t=270) e' quindi rispettata."
+    LOOSE. Through t=270 no window is violated (true), but the sheet asks rule L "almeno fino a t = 125 s"
+    (run_sheet.txt:33) and both the spec (right_edge.txt:724, row 6P: "to the end of the capture") and the reader
+    (read_s1_r0580.py:50 "p: or the end of the capture"; :408-409) read rule L on P over the WHOLE capture. The
+    window t=305 (lead -13,789 us) violates rule L too: without row 3 the verdict would be FAIL RULE-L-PICO, NOT
+    ATTRIBUTED (t > T_P = 45), and the reader's pre-declared next step is a kernel8-r0575-shipped base reading
+    (read_s1_r0580.py:436; read_s1b_r0580.py:411-412; spec RE-L.3b (4)). The draft hides that second failure.
+C7  He let it run to t=370.
+    TRUE. r0580_s1_p.log:230 "t=370s".
+C8  t=305..345 ratio 99.
+    TRUE. Lines 217-225, all ratio=99.
+C9  The lag grows to -271 ms at t=350.
+    TRUE. Line 226: lead_min_us=-271242 (the minimum; t=345 is -254 ms).
+C10 Then recovers (ratio 102 and 104) and from t=360 is fine again.
+    TRUE. Line 226 ratio=102 (t=350), 227 ratio=104 (t=355, lead -188 ms), 228 t=360 ratio=100 lead +3,849 us.
+C11 The reader reads the whole capture; ratio < 100 after t=30 is a STOP.
+    TRUE. read_s1_r0580.py:38 and :342-352 (loop over every status line, t > RATIO_FROM=30); read_s1b_r0580.py:324-333;
+    spec 9.1 row 3; run_sheet.txt:140. It applies the SAME way on F (kind f) over the whole capture, after the
+    menu too (only the card-load window is excused): see C23 / O2.
+C12 The tract is beyond what the sheet asked.
+    TRUE. run_sheet.txt:104-105 (to t=150, then to t=270).
+C13 "Il tratto 300-355 ... e' il piu' pesante che conosciamo (R-SPEED-SPOOKY)".
+    LOOSE. The name is right, but the row is CLOSED since 2026-11-16 (SIMD_PATHS_MILESTONE_STATE.md:15, :54, :378,
+    his "ok chiusa spooky a ratio=100"). "Il piu' pesante" is supported only qualitatively (r0555 and the R0573/R0574
+    probe images lag exactly there; the passing captures have their worst windows at t=315-350).
+C14 R0555 fell there (ratio 93).
+    TRUE. r0555_f_spooky.log (banner r0555-flazy-s): ratios 93/94 in 290-365, lead -3.7 s at t=350.
+C15 F images R0559..R0565 passed at ratio 100, worst about -2.4 ms.
+    TRUE. Worst in 290-365: r0559 -2,344 (t=340); r0562a -2,435 (t=340); r0563 -2,399; r0564 -2,223; r0565_c1 -2,132;
+    r0565_c3 -2,209 us; all ratio 100. (State file :378 gives -2,546 us at t=315 for R0559's acceptance boot.)
+C16 "Da R0565 in poi NESSUNA cattura ha letto Spooky Town oltre t=175 a menu chiuso, con nessuna immagine".
+    FALSE, twice over.
+    (a) "Da R0565 in poi" includes R0565, whose own captures ran to t=385/395 (r0565_c1, r0565_c3) - the draft itself
+        cites them two lines above.
+    (b) After R0565 there ARE such captures:
+        - r0568_s2_usbhost.log (banner r0568-s2-usbhost, usb-host=on, Spooky) to t=545, and r0568_s2b_usbhost.log to t=495:
+          ratio 100 through 285-370, worst -2,241 / -2,135 us (t=325). The USB-host configuration PASSED the tract at R0568.
+        - r0573_s3a_p.log (to t=400), r0573_s3a_p2.log, r0574_s3b_p.log (to t=375): R0573/R0574 core0-probe images
+          (banner "-p" = probe, usb-host=on): ratio 79-80 from t=300 to 350, lead -6 s already at t=285. Probe images,
+          known slow (NATIVE_USB_INPUT_MILESTONE_STATE.md:83, "ratio 80 to 129 on the probe image"): not comparable, but
+          they are captures of the tract after R0565.
+    The correct statement: no SHIPPED-configuration capture after R0568 has read the tract; no Pico (RP2040) image has
+    read it since the R0564/stack captures (which opened the menu early).
+C17 R0579 read to 175.                       TRUE (r0579_s1_f.log: last menu-closed status t=175, menu at log line 280).
+C18 Today's Pico image R0575 read to 45.     TRUE (r0575_c2_f_spooky.log, banner r0575-f; menu at line 157; RE-L.3b (2)).
+C19 R0580's F "letta fino a 265, menu aperto a t=264".
+    LOOSE. Last menu-closed status line is t=260 (r0580_s1_f.log:308); the menu opens at field 13224 (line 309, about
+    t=264.5); the t=265 line (310) comes after the menu.
+C20 "non so se il rallentamento e' di R0580, di una release fra R0566 e R0579, o solo dell'immagine del Pico".
+    LOOSE. Honest, but the range is narrower than said: R0568's USB images passed the tract (C16 b), so for the USB
+    configuration the window is R0569..R0579; and R0579 itself (784 columns, a new presentation cost) is a named
+    candidate that the draft does not single out.
+C21 Every failure of the sitting returns to him before any remedy.
+    TRUE. RE-L.3b (4) (right_edge.txt:591-593, "PROPOSED to him ... never pre-approved"); run_sheet.txt:154-157.
+C22 Question text: "E' il tratto piu' pesante della demo, che nessuna immagine dopo R0565 ha piu' letto."
+    FALSE. Same as C16 b (R0568, R0573, R0574 captures read it).
+C23 Option a: "il foglio dice 'almeno 150': e' permesso".
+    LOOSE. The letter is right (run_sheet.txt:90 "ALMENO DUE MINUTI E MEZZO (fino alla riga di stato t=150s)"), but it
+    is not neutral: row 3 (ratio < 100 after t=30 = STOP) is read over the whole F capture (read_s1_r0580.py:342-352)
+    BEFORE rule L (row 6), and a STOP on the sheet is "mandi la cattura e non si ripete" (run_sheet.txt:140-141). If
+    the F repeat lags like P, the release's main boot (photos, answers) ends STOP RATIO, not FAIL RULE-L NOT ATTRIBUTED.
+    The question does not say so (the "Note per il controllo" do).
+C24 Option a: the extra boot takes about 7 minutes.
+    LOOSE. Spooky to t=365 alone is about 6 min; kernel8-r0579-shipped is a USB image whose records drain after each
+    status line (run_sheet.txt:98-99, LOG-NOT-DRAINED); if the same two-minute wait applies, about 9 minutes.
+C25 Option a: "Se l'immagine di oggi rallenta anche lei, il problema c'era prima di R0580; se no, e' di R0580."
+    FALSE (the second half). kernel8-r0579-shipped is the USB recipe (USB host load on the cores, spec RE-L.4), not the
+    RP2040 recipe that lagged. If it does not lag, the cause may still predate R0580 in the RP2040 recipe (R0579 built
+    and KEPT a P image, kernel8-r0579-p, never booted: r0579_images.txt:32). Only the first half holds, and only for
+    the USB recipe.
+C26 Option b: kernel8-r0575-shipped to t=365 "dice anche se l'immagine del Pico rallentava gia' prima".
+    LOOSE. It says so for R0575 only; R0576..R0579 (including R0579's wider picture) lie between it and R0580. It is,
+    however, the spec's own pre-declared P base (RE-L.3b (2),(4); reader :436) - the draft does not say so.
+C27 Option b: one more boot, about 7 minutes.  TRUE (estimate; the RP2040 image has no USB drain, TA-14).
+C28 Option c: boot 3 stays STOP, R-PA-PICO-LAG does not close.
+    TRUE. run_sheet.txt:34 ("Un PASSA (P) chiude R-PA-PICO-LAG"); state file :257.
+
+---------------------------------------------------------------------------------------------------
+2. OPTIONS: FAIR, COMPLETE, COSTED?
+---------------------------------------------------------------------------------------------------
+- Does option a's F extension risk making the F boot a STOP? YES (C23). Both readers apply row 3 to every status line
+  of the F capture, and row 3 is read before rule L; a ratio-99 window at t=305-345 gives STOP RATIO on the boot that
+  carries the photos and his answers, a STOP "non si ripete". NOT stated in the question. It must be.
+- "Permesso dal foglio": true to the letter, misleading in substance (C23).
+- Does one kernel8-r0579-shipped boot separate "before R0580" from "R0580"? NO, only half (C25). It differs from the
+  lagging image in recipe (USB host vs RP2040 input) and contains R0579's own change. The image that separates R0580
+  from what came before ON THE SAME RECIPE is R0579's kept P build: kernel8-r0579-p, kernel8.img sha256
+  673abf22d9e939bc32ae4155c16b9185e77cad833947ca12431be14ae105b547, present at
+  /home/francesco/aminds-build/r0579-g5-images/build/p-1/kernel8.img (r0579_images.txt:15, :32: "KEPT, NOT DELIVERED,
+  NOT BOOTED"). Not offered.
+- Option b runs TWO extra boots; RE-L.3b (4) allows "ONE base reading ... one more boot, only in that case" (for a
+  NOT ATTRIBUTED rule-L failure). Strictly, this is a STOP, so (4) does not bind, but the draft should say it goes
+  beyond the ratified count.
+- What if the F repeat also lags? Neither a nor b says. Four outcomes (F repeat lags / not x r0579 base lags / not)
+  need one line each; at minimum: "se anche l'avvio 2 rallenta, l'avvio 2 e' STOP RATIO e la release torna a te prima
+  di congelare".
+- None of the options can be read by the existing readers: both return INVALID WRONG-IMAGE on banners r0579-f / r0575-f
+  (read_s1_r0580.py:242-245, TAGS per kind). His 2026-11-25 rule (failure modes injected on the PC before an image is
+  delivered) means a base-reading reader must be written and injected first; that is a cost (time, while he waits).
+
+---------------------------------------------------------------------------------------------------
+3. IS THE RECOMMENDATION SUPPORTED?
+---------------------------------------------------------------------------------------------------
+Not as written. (i) The F repeat is already running and will pass t=150 before he reads this (O1), so a's first half
+is likely moot; (ii) a's F extension puts the release's main boot at risk of STOP for a reason that has nothing to do
+with the right edge, and the question hides that; (iii) a's second boot does not isolate R0580 (C25).
+I would recommend differently:
+  - Leave the F repeat as the sheet writes it (menu at t>=150, SotA to t>=180, wait): keep the F verdict clean.
+  - For the P question, ONE extra boot of kernel8-r0579-p (R0579's kept RP2040 build, same recipe, never booted),
+    Spooky to t>=365, menu closed, Pico connected: lags -> the cause predates R0580; no lag -> R0580's cost (as spec
+    RE-L.4 already foresaw: "a rule-L failure on Spooky Town is a real possibility if core 1's cost rises").
+  - Optionally (his choice), one extra boot of kernel8-r0580-f run to t>=365 menu closed, OUTSIDE the official F
+    boot, to learn whether the shipped-candidate USB image also lags (the image he will play on). If it lags, then
+    kernel8-r0579-shipped to t>=365 tells whether today's shipped image already does.
+  Say that each needs a reader written and injected on the PC first, and that r0579-p needs delivery (copy +
+  SHA256SUMS) by the coordinator.
+
+---------------------------------------------------------------------------------------------------
+4. OMISSIONS
+---------------------------------------------------------------------------------------------------
+O1 THE F REPEAT IS ALREADY RUNNING. logs/r0580_s1_f2.log, banner r0580-f, growing: t=95 at 11:10:35, t=125 at 11:11:13,
+   no menu yet. By the sheet he opens the menu at t>=150, i.e. within a minute. Option a's first half and option c's
+   "Ripeti l'avvio 2 come scritto" are probably overtaken by events; the question must be re-based on that.
+O2 Option a's F extension can turn the F boot into STOP RATIO (row 3 before row 6; STOP not repeated). Not in the question.
+O3 The spec's pre-declared P base is kernel8-r0575-shipped (RE-L.3b (2),(4); both readers print that proposal); the
+   recommended option uses a different base without saying it departs from the ratified text; option b exceeds "ONE
+   base reading".
+O4 kernel8-r0579-p (kept, never booted, bytes on disk) - the only image that isolates R0580 on the RP2040 recipe - is
+   not offered.
+O5 No reader exists for the extra boots (WRONG-IMAGE on r0579-f / r0575-f banners); writing and injecting one is
+   required before delivery (his 2026-11-25 rule) and costs time.
+O6 Spec RE-L.4 (right_edge.txt:597-599) already names this risk: R0580 raises core 1's (Denise's) cost and a rule-L
+   failure on Spooky Town "is a real possibility". He should be told the release's own design foresaw it.
+O7 Prior evidence omitted: R0568's two USB-host captures passed the tract at ratio 100 (narrowing the window to
+   R0569..R0579 for USB); R0573/R0574 probe images lagged there (not comparable).
+O8 No outcome table: what happens if the F repeat also lags, or F passes and the base passes, etc.; and whether a STOP on
+   boot 3 alone (P, never part of the F verdict: spec row 6P "never part of the F verdict") blocks the freeze or only
+   keeps R-PA-PICO-LAG open. The draft's option c implies the latter; it should be said for a and b too.
+
+---------------------------------------------------------------------------------------------------
+5. CORRECTED ITALIAN WORDING (FALSE and LOOSE items)
+---------------------------------------------------------------------------------------------------
+C6  "Fino a t=270 (quello che il foglio chiedeva) la regola L e' rispettata. Ma il lettore legge la regola L sull'immagine
+    P fino alla fine della cattura: anche la finestra t=305 (-13,8 ms) la viola; il lettore si ferma prima, alla ratio."
+C13 "Il tratto 300-355 di Spooky Town e' quello dove le immagini lente cadono (R-SPEED-SPOOKY, chiuso il 16 novembre con
+    R0559)."
+C16/C22 (contesto) "Dopo R0565 il tratto l'hanno letto solo le immagini di prova USB di R0568 (ratio 100, la peggiore
+    circa -2,2 ms) e le immagini sonda di R0573/R0574 (lente per costruzione). Dopo R0568 nessuna immagine nella forma
+    di serie, e nessuna immagine del Pico, l'ha piu' letto a menu chiuso: ne' quella di oggi (R0579, fino a 175), ne'
+    quella del Pico di oggi (R0575, fino a 45), ne' l'F di R0580 (fino a 260, menu aperto a t=264)."
+    (domanda) "E' il tratto piu' pesante della demo, che dopo R0568 nessuna immagine di serie ne' del Pico ha piu' letto."
+C19 "ne' l'F di R0580 (a menu chiuso fino a t=260; menu aperto a t=264)".
+C20 "Quindi non so se il rallentamento e' di R0580, di una release fra R0569 e R0579 (R0579 compresa, il quadro largo), o
+    solo dell'immagine del Pico."
+C23 "Nella ripetizione dell'avvio 2 lasci girare Spooky Town fino a t=365 prima di aprire il menu (il foglio dice
+    'almeno 150'). ATTENZIONE: se anche l'immagine F rallenta in quel tratto, il lettore dichiara l'avvio 2 STOP (ratio
+    sotto 100) e l'avvio 2 non si ripete: la release torna a te prima di congelare."
+    [and add O1: "Se l'hai gia' fatta come scritta (menu a t=150), questa parte non vale piu'."]
+C24 "Poi un avvio in piu', circa 9 minuti (Spooky fino a t=365, poi due minuti di attesa per il log USB)".
+C25 "Se l'immagine di oggi rallenta anche lei, il rallentamento c'era gia' prima di R0580 (sull'immagine USB). Se non
+    rallenta, NON basta a dire che e' di R0580: l'immagine di oggi e' USB, quella che ha rallentato e' del Pico. Per
+    separare R0580 sull'immagine del Pico serve l'immagine del Pico che R0579 ha costruito e tenuto (kernel8-r0579-p,
+    mai avviata)."
+C26 "Come a, e un terzo avvio con kernel8-r0575-shipped (Pico collegato) fino a t=365: e' la base che la specifica
+    prevede per l'immagine del Pico; dice se il Pico rallentava gia' a R0575 (non dice niente di R0576-R0579). Un avvio
+    in piu' (circa 7 minuti). Nota: la specifica prevede UNA sola lettura della base; questa sarebbe la seconda."
+
+N claims: 28 total: a=18 TRUE, b=3 FALSE, c=7 LOOSE, d=0 UNSUPPORTED; k=8 omissions
