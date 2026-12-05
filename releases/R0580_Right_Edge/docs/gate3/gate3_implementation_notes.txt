@@ -158,6 +158,11 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
             barrier-hash chain (aa72cb1765029472) are UNCHANGED (Denise is outside the hash); the F-line digest of State of the Art's 400 fields moves
             (912ce165a97d6b7f -> 79ea0394a6fb9c58), because fields 243.. change by the ratified rule. NOT regenerated yet: R0563's and R0565's rule is
             "only after the serial Oracle at epsilon = 0 passed", and the Oracle has not run (section 7).
+   RULE CHANGED  releases/R0555_Spooky_Real_Time/tests/host/clx_v21.sh (T-CLX against v2.1, a verify step with NO ctest entry: found only by the
+            clean-clone verify's attempt 3, 2026-12-05): 44 reads differ from v2.1 outside D2.4's prediction; every one is among the 48 reads R0580's rule
+            changes ($0001 -> $0000, the closed reset window), measured against 3e52f2e1 (main at R0579's freeze); v2.1 against that tree: 0 unexplained.
+            Amended: a third build (BASE_V22=3e52f2e1) measures R0580's set W; the R0555 assertion is required unchanged against it, and against the
+            current tree D may also hold W (runs/clx_v21_r0580.txt, with four injected cases). Part of G3-F2.
    Read, unchanged as N2 predicted: test_sprite_dma.c's "$00E returns $0001 against $098's" case passes unchanged.
  RE-10.4 (read, expected unchanged): every one passes unchanged.
 
@@ -168,7 +173,7 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
    am_denise_init for a non-PAL profile, src/machine/am_machine.c:202-206, R0518, ADR-0066 D1, "PAL only"), so the two trees cannot be equal on an
    NTSC program: the machine publishes no row and the four bytes stay 0. The comparison is RUN and PRINTED as a finding, not counted as a failure;
    each tree's determinism (two runs byte-identical) is asserted. The text cannot be followed to the letter; not decided here.
- G3-F2 The five extra files of section 4 (three test sources and three goldens of two earlier releases' suites, plus R0446's goldens): amended because
+ G3-F2 [2026-12-05: with R0555's clx_v21.sh, found by the verify, section 4] The five extra files of section 4 (three test sources and three goldens of two earlier releases' suites, plus R0446's goldens): amended because
    the ratified rule (C-DN13, C-DN15) changes what they assert, sorted with RE-10.2's own method, each marked "R0580 FIXTURE" / "RULE CHANGED" with
    "G3-F2"; RE-10.2's list did not name them. His confirmation is asked; a rejection reverts them (they are separate hunks).
  G3-F3 T_F (RE-L.3b (1)): the spec writes "if R0579's sitting passed its row 5: 125 s"; R0579's capture was read menu-closed through t = 175 s, which
@@ -298,5 +303,5 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
        declared and the readers agreeing to the digit (runs/inject_s1_table.txt); 47 reader mutants, every one killed (runs/mutate_read_s1.txt);
        the swap window's ratio read as R0579 D-16, the inserted line before or after the reset (R0579 D-17); G3-F9's row on the H capture;
      - the run sheet, in Italian (docs/gate3/run_sheet.txt), marked NOT TO BE EXECUTED until his answers to G3-F9 and G3-F10.
- (10) THE CLEAN-CLONE VERIFY, alone under the lock: attempt 1 (53b25a7f) stopped on TA-26, attempt 2 (cefbd3fb) on TA-27; attempt 3:
-      gate3_record.txt section 6.
+ (10) THE CLEAN-CLONE VERIFY, alone under the lock: attempt 1 (53b25a7f) stopped on TA-26, attempt 2 (cefbd3fb) on TA-27; attempt 3 (0c28f72a) on
+      R0555's clx_v21.sh (G3-F2, section 4); attempt 4: gate3_record.txt section 6.
