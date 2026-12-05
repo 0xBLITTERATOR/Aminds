@@ -5407,7 +5407,7 @@ add_custom_target(verify
     COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 D-A3.1 A3.2 - the machine text of the D clause against the Reference text, all 2097152 DDFSTRT and DDFSTOP cases, ADR-0026 A3 addendum..."
     COMMAND bash ${R0565_TESTS}/check_d_addendum_equiv.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN - the window as a flip-flop on Denise's counter 2..455, the vertical tail below the picture end, the picture line's gate, sprites on the counter, CLXDAT 0 after reset, ADR-0037 A3 ADR-0038 A1, in the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN - the window as a flip-flop on the counter of Denise 2..455, the vertical tail below the picture end, the gate of the picture line, sprites on the counter, CLXDAT 0 after reset, ADR-0037 A3 ADR-0038 A1, in the machine tree..."
     COMMAND $<TARGET_FILE:test_right_edge>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-WIN - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_right_edge_ref>
@@ -5425,15 +5425,15 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b30>
     COMMAND $<TARGET_FILE:test_right_edge_quiet_b36>
     COMMAND $<TARGET_FILE:test_right_edge_quiet_ref_b36>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-LAYOUT - the four bytes in the slack, every offset and size the base's, plain and AM_CORES; last in the Reference's am_chipset_t..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-LAYOUT - the four bytes in the slack, every offset and size as in the base, plain and AM_CORES; last in am_chipset_t of the Reference..."
     COMMAND $<TARGET_FILE:test_right_edge_layout>
     COMMAND $<TARGET_FILE:test_right_edge_layout_cores>
     COMMAND $<TARGET_FILE:test_right_edge_layout_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-DIFF - the two trees step by step, the four bytes at every clock and every row, ten programs, two declared exceptions..."
     COMMAND bash ${R0580_TESTS}/run_right_edge_diff.sh $<TARGET_FILE:test_right_edge> $<TARGET_FILE:test_right_edge_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-TEXT and T-SPELL - the rule's text in both trees, the constant spelled once per tree, no loop in the quiet run, RE-9.1 RE-3.4..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-TEXT and T-SPELL - the text of the rule in both trees, the constant spelled once per tree, no loop in the quiet run, RE-9.1 RE-3.4..."
     COMMAND bash ${R0580_TESTS}/check_right_edge_text.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-COUPLE - R0579's blanking start against the picture's end, (938 - 908) / 2 = 15 in both trees, and RM38 one apart, spec 7.7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-COUPLE - the blanking start of R0579 against the end of the picture, 938 - 908 = 2 x 15 in both trees, and RM38 one apart, spec 7.7..."
     COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh
     COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
@@ -6063,7 +6063,7 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the readers mutants - each must be killed by the injected set..."
     COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 the sitting readers - read_s1_r0580.py and read_s1b_r0580.py selftests, every foreseen failure of S1 (H, F, P) injected into both, the readers agree to the digit..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 the sitting readers - read_s1_r0580.py and read_s1b_r0580.py selftests, every foreseen failure of S1, H F and P, injected into both, the readers agree to the digit..."
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/read_s1_r0580.py --selftest
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/read_s1b_r0580.py --selftest
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/inject_s1_r0580.py --quiet
