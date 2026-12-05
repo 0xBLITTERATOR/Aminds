@@ -1,4 +1,4 @@
-# R0580 Gate 3 (Opus 5.5), 2026-12-05: inject_s1_r0580.py on the real hashes file (after TA-22's fix): 120 cases, every one as declared in both readers, agreeing to the digit.
+# R0580 Gate 3 (Opus 5.5), 2026-12-05: inject_s1_r0580.py on the real hashes file, after G3-F9 / TA-24 (the drives' line on H: the fixture carries the absent form, 9 H cases added) and TA-25 (I-H-XD-GARBLED-LONG): 130 cases (F 73, P 28, H 29), every one as declared in both readers, agreeing to the digit. The 120-case run (after TA-22) is in git history (07be0ab4).
   [PASS] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784
   [PASS] I-NOID (f): no image identity line -> VERDICT: INVALID | CAUSE: NO-ID | DIGITS: -
   [PASS] I-TWOID (f): the identity line twice -> VERDICT: INVALID | CAUSE: TWO-ID | DIGITS: count=2
@@ -113,10 +113,20 @@
   [PASS] I-ORACLE-B30 (h): the board hashes equal the B = 30 decomposition build's -> VERDICT: FAIL ORACLE | CAUSE: WRONG PICTURE-END CONSTANT | DIGITS: field=3528
   [PASS] I-ORACLE-SHORT-AND-MISMATCH (h): a mismatch at field 100 AND the capture short: row 1 before row 4 -> VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS: fields=7577 need=7587
   [PASS] I-ORACLE-MISMATCH-LAST (h): the last field before H_NEED differing -> VERDICT: FAIL ORACLE | CAUSE: field 7587 | DIGITS: field=7587
-  [PASS] I-H-FATAL (h): a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=1037
-  [PASS] I-H-THROTTLE (h): throttled at t=20 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=1036
-  [PASS] I-H-RATIO (h): ratio 90 at t=40 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=2040 t=40
+  [PASS] I-H-FATAL (h): a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=1038
+  [PASS] I-H-THROTTLE (h): throttled at t=20 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=1037
+  [PASS] I-H-RATIO (h): ratio 90 at t=40 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=2041 t=40
   [PASS] I-H-RINGOVF (h): the stage stopped with code 5 -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: code=5
   [PASS] I-H-NOFLIP-OK (h): the H status lines carry no flip block: fstall/fmis/mix not read on H -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-DF1 (h): drives.txt left on the card: DF1 connected (the card's ARKANOID.ADF) -> VERDICT: INVALID | CAUSE: DF1-CONNECTED | DIGITS: external=1
+  [PASS] I-H-DF1-ORACLE (h): DF1 connected AND field 105 differing (what the board would print): row 1 before row 4 -> VERDICT: INVALID | CAUSE: DF1-CONNECTED | DIGITS: external=1
+  [PASS] I-H-DF1-SECOND (h): DF1 connected on the repeated capture (--second) -> VERDICT: STOP | CAUSE: SECOND-INVALID DF1-CONNECTED | DIGITS: external=1
+  [PASS] I-H-DF3 (h): three external drives -> VERDICT: INVALID | CAUSE: DF1-CONNECTED | DIGITS: external=3
+  [PASS] I-H-XD-EXT0 (h): drives.txt saying external 0 -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-XD-REFUSED (h): drives.txt refused (the DF0-only profile) -> VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837
+  [PASS] I-H-NOXD (h): no drives' line -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=0
+  [PASS] I-H-TWOXD (h): the drives' line twice -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=2
+  [PASS] I-H-XD-GARBLED (h): the drives' line cut after its first word -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=1
+  [PASS] I-H-XD-GARBLED-LONG (h): the drives' line in neither form, longer than the refused form's suffix -> VERDICT: INVALID | CAUSE: XD-LINE | DIGITS: count=1
   [PASS] I-H-F-READ (f): the H capture read as F -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-h
-inject_s1_r0580: 120 cases (F 73, P 28, H 19), FIRST_OLD 243 F_B30 3528 H_NEED 7587; every case as declared, the readers agree to the digit
+inject_s1_r0580: 130 cases (F 73, P 28, H 29), FIRST_OLD 243 F_B30 3528 H_NEED 7587; every case as declared, the readers agree to the digit

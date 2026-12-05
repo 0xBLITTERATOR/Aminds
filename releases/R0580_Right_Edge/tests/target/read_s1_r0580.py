@@ -27,6 +27,11 @@ THE ROWS, in the order they decide (spec 9.1; the FIRST that applies decides):
        ORDER            (f) exactly one choice, "[R0479] disk change requested: State of the Art (Spaceballs).adf"; inside its window "[R0463] storage: loaded <name> "
                         after the request, then BOTH a REWOUND and "[R0479] inserted: <name> - " after the loaded line, in EITHER order (R0579 D-17, his G4-1 a)
        LAST-SCENE       (f) after the title's reset (the FIRST REWOUND after its loaded line) a status line with t >= SOTA_STOP_S
+       XD-LINE / DF1-CONNECTED  [G3-F9, TA-24: a row the spec does not write, returned to him] (h) the H image carries the drives (ext-drives=on) and reads
+                        /aminds/drives.txt (ADR-0092 D2.7's line, printed once after the banner): not exactly one "[XD] drives.txt: " line, or one in neither of
+                        its two forms, is XD-LINE; the accepted form with external=N, N != 0, is DF1-CONNECTED (external=N). The new golden is DF0-only: with
+                        ARKANOID.ADF in DF1 State of the Art's field 105 differs (R0579 docs/gate3/runs/df1_demos.txt), so such a capture would read FAIL ORACLE
+                        at field 105 for a reason that is not the picture's end. The refused form "<reason> - profile a500_pal" (the run sheet's: absent) passes.
        SHORT-CAPTURE    (h) the valid [BF] run does not reach H_NEED (the hashes file's header: the first golden stage anchor after F_B30; the H leg must run past
                         F_B30, spec 9.3 I-ORACLE-B30)
   3  STOP (send the capture, do not repeat): FATAL; WARNING; throttled != 0x00000000; " flip: refused"; " flip: torn"; (f, p: the flip-core images) fstall, fmis, mix not
@@ -291,6 +296,15 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
         if cut_rec or not idle:
             return o, invalid("LOG-NOT-DRAINED", status_after_last_record=len(sts))
     if kind == "h":
+        xd = [l for l in L if l.startswith("[XD] drives.txt: ")]
+        if len(xd) != 1:
+            return o, invalid("XD-LINE", count=len(xd))
+        mx = re.match(r"^\[XD\] drives\.txt: external=(\d+) profile=(\S+)$", xd[0])
+        if mx is None and not re.match(r"^\[XD\] drives\.txt: \S.* - profile a500_pal$", xd[0]):
+            return o, invalid("XD-LINE", count=1)
+        if mx is not None and int(mx.group(1)) != 0:
+            return o, invalid("DF1-CONNECTED", external=mx.group(1))
+        o.say("H: " + xd[0])
         new, old, b30, meta = load_hashes(hashes, golden)
         need = int(meta["H_NEED"])
         bf, nexp = [], 0

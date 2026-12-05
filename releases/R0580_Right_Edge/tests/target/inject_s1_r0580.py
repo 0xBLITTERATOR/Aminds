@@ -39,7 +39,8 @@ BANNER_F = "=== Aminds IMAGE: r0580-f [%s usb-host=on usb-kbd=on usb-ptr=on usb-
 BANNER_P = "=== Aminds IMAGE: r0580-p [%s ext-drives=on disk=Wb13_1.adf] ===" % TOK
 BANNER_H = ("=== Aminds IMAGE: r0580-h [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on ext-drives=on disk=State of the Art (Spaceballs).adf "
             "board-hash=on id=0000000000000000000000000000000000000000] ===")
-REWOUND_LINE = "[R0449 KS] MACHINE TIME REWOUND (reset): t= and the status window restart from here; the governor re-anchors on its next field"
+XD_ABSENT = "[XD] drives.txt: absent - profile a500_pal"
+REWOUND_LINE ="[R0449 KS] MACHINE TIME REWOUND (reset): t= and the status window restart from here; the governor re-anchors on its next field"
 SOTA = "State of the Art (Spaceballs).adf"
 GOOD_STMT = {"sota_right_strokes_shown": "yes", "right_strip_wrong": "no", "tearing_seen": "no", "picture_sound_usual": "yes", "stutter_or_flashing_seen": "no",
              "firmware_same": "yes"}
@@ -116,7 +117,9 @@ class Fixtures:
         H = open(BASE_H, encoding="latin-1").read().split("\n")
         b = next(i for i, l in enumerate(H) if l.startswith("=== Aminds IMAGE: "))
         k1 = next(i for i, l in enumerate(H) if l.startswith("[R0449 KS] t="))
-        self.hhead = [l for l in H[b + 1:k1] if not l.startswith("[B")]
+        # G3-F9 / TA-24: the R0542 capture predates the drives; an R0580 H capture prints ADR-0092 D2.7's line once before the first step (R0579's F capture:
+        # after the banner). The run sheet removes drives.txt for boot 1, so the fixture carries the absent form.
+        self.hhead = [l for l in H[b + 1:k1] if not l.startswith("[B")] + [XD_ABSENT]
         self.htpl = [l for l in H if l.startswith("[R0449 KS] t=")]
         self.k = 0
         self.new, self.old, self.b30, self.lines, self.meta = hash_sets()
@@ -426,6 +429,24 @@ def cases(X, B):
     case("I-H-RATIO", "h", "ratio 90 at t=40", H(st={40: {"ratio": 90}}), "STOP", "RATIO", {"t": "40"})
     case("I-H-RINGOVF", "h", "the stage stopped with code 5", HE(stopped(5)), "STOP", "DENISE-RING")
     case("I-H-NOFLIP-OK", "h", "the H status lines carry no flip block: fstall/fmis/mix not read on H", H(), "PASS (H)", "-")
+    # G3-F9 / TA-24: the drives' line on the H capture
+    def xd(new):
+        return lambda L: [(new if l == XD_ABSENT else l) for l in L if new is not None or l != XD_ABSENT]
+    case("I-H-DF1", "h", "drives.txt left on the card: DF1 connected (the card's ARKANOID.ADF)", HE(xd("[XD] drives.txt: external=1 profile=a500_pal_df1")),
+         "INVALID", "DF1-CONNECTED", {"external": "1"})
+    case("I-H-DF1-ORACLE", "h", "DF1 connected AND field 105 differing (what the board would print): row 1 before row 4",
+         HE(lambda L: xd("[XD] drives.txt: external=1 profile=a500_pal_df1")(mismatch(105)(L))), "INVALID", "DF1-CONNECTED", {"external": "1"})
+    case("I-H-DF1-SECOND", "h", "DF1 connected on the repeated capture (--second)", HE(xd("[XD] drives.txt: external=1 profile=a500_pal_df1")), "STOP",
+         "SECOND-INVALID DF1-CONNECTED", second=True)
+    case("I-H-DF3", "h", "three external drives", HE(xd("[XD] drives.txt: external=3 profile=a500_pal_df1_df3")), "INVALID", "DF1-CONNECTED", {"external": "3"})
+    case("I-H-XD-EXT0", "h", "drives.txt saying external 0", HE(xd("[XD] drives.txt: external=0 profile=a500_pal")), "PASS (H)", "-")
+    case("I-H-XD-REFUSED", "h", "drives.txt refused (the DF0-only profile)", HE(xd("[XD] drives.txt: line 2: unknown keyword - profile a500_pal")), "PASS (H)", "-")
+    case("I-H-NOXD", "h", "no drives' line", HE(xd(None)), "INVALID", "XD-LINE", {"count": "0"})
+    case("I-H-TWOXD", "h", "the drives' line twice", HE(lambda L: [x for l in L for x in ([l, l] if l == XD_ABSENT else [l])]), "INVALID", "XD-LINE", {"count": "2"})
+    case("I-H-XD-GARBLED", "h", "the drives' line cut after its first word", HE(xd("[XD] drives.txt: external=1")), "INVALID", "XD-LINE", {"count": "1"})
+    # TA-25: added after reader mutant Q27b SURVIVED the first run - I-H-XD-GARBLED's text is shorter than " - profile a500_pal", so it never reached the refused-form test
+    case("I-H-XD-GARBLED-LONG", "h", "the drives' line in neither form, longer than the refused form's suffix",
+         HE(xd("[XD] drives.txt: external=1 profile=a500_pal_df1 then a third word")), "INVALID", "XD-LINE", {"count": "1"})
     case("I-H-F-READ", "f", "the H capture read as F", H(), "INVALID", "WRONG-IMAGE", {"tag": "r0580-h"})
     return C
 

@@ -86,7 +86,7 @@ def tokens(line):
 
 def collect(lines):
     f = {"ids": [], "halt": None, "dropped": None, "bad": None, "boots": [], "r0550": False, "status": [], "reqs": [], "loaded": [], "inserted": [], "resets": [],
-         "menu": None, "records": [], "bf": []}
+         "menu": None, "records": [], "bf": [], "drives": []}
     bf_open = True
     for i, l in enumerate(lines):
         if l.startswith("=== Aminds IMAGE: "):
@@ -106,6 +106,8 @@ def collect(lines):
                 f["bad"] = ("FATAL", i)
             elif "WARNING" in l:
                 f["bad"] = ("WARNING", i)
+        if l.startswith("[XD] drives.txt: "):
+            f["drives"].append(l[len("[XD] drives.txt: "):])
         if l.startswith("[R0579] presented area: "):
             f["boots"].append(l)
         if l.startswith("[R0550] presented area:"):
@@ -285,6 +287,19 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
         if cut_record or not quiet:
             return out, bad_capture("LOG-NOT-DRAINED", {"status_after_last_record": len(later)})
     if kind == "h":
+        # G3-F9 / TA-24 (the first reader's docstring declares the row): the drives' line, exactly one, in one of ADR-0092 D2.7's two forms; DF1..DF3 connected is
+        # not the DF0-only golden's machine
+        if len(f["drives"]) != 1:
+            return out, bad_capture("XD-LINE", {"count": len(f["drives"])})
+        rest = f["drives"][0]
+        words = rest.split(" ")
+        accepted = (len(words) == 2 and words[0].startswith("external=") and is_dec(words[0][9:]) and words[1].startswith("profile=") and len(words[1]) > 8)
+        refused = (not accepted and rest.endswith(" - profile a500_pal") and len(rest) > len(" - profile a500_pal") and not rest.startswith(" "))
+        if not accepted and not refused:
+            return out, bad_capture("XD-LINE", {"count": 1})
+        if accepted and int(words[0][9:]) != 0:
+            return out, bad_capture("DF1-CONNECTED", {"external": words[0][9:]})
+        out.append("H: the drives' line: " + rest)
         tab, head = hash_table(table, manifest)
         need = int(head["H_NEED"])
         out.append("H: %d valid [BF] lines; the capture must reach field %d" % (len(f["bf"]), need))

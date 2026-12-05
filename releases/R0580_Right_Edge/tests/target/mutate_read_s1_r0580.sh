@@ -68,6 +68,13 @@ M = [
     ("Q22", "the two readers sharing a function (read_s1b takes read_s1_r0580's statement reader)", B, [("import sys\n", "import sys\nfrom read_s1_r0580 import read_statement as _rs\n")]),
     ("Q23", "the identity line's count not read (two banners pass)", A, [("    if len(ids) > 1:\n", "    if False:\n")]),
     ("Q24", "R0579's 4d dropped (WIDE with n = 4 continues)", A, [("        if nb != N_BUF:\n", "        if False:\n")]),
+    # G3-F9 / TA-24: the drives' line on the H capture
+    ("Q25", "DF1 connected not read (an H capture with drives.txt on the card reaches the Oracle)", A, [("        if mx is not None and int(mx.group(1)) != 0:\n", "        if False:\n")]),
+    ("Q25b", "read_s1b: DF1 connected not read", B, [("        if accepted and int(words[0][9:]) != 0:\n", "        if False:\n")]),
+    ("Q26", "the drives' line's count not read (no line passes)", A, [("        if len(xd) != 1:\n", "        if len(xd) > 1:\n")]),
+    ("Q26b", "read_s1b: the drives' line's count not read (two lines pass)", B, [('        if len(f["drives"]) != 1:\n', '        if len(f["drives"]) == 0:\n')]),
+    ("Q27", "the drives' line's form not read (any text passes)", A, [("        if mx is None and not re.match(", "        if False and not re.match(")]),
+    ("Q27b", "read_s1b: the refused form taken as every other text", B, [('        refused = (not accepted and rest.endswith(" - profile a500_pal")', "        refused = (not accepted and True")]),
 ]
 
 
