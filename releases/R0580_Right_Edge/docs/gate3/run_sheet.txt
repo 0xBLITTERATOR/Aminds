@@ -6,10 +6,10 @@ Modello: Opus 5.5 (Gate 3). Scritto PRIMA di qualsiasi cattura.
 R0579 e' entrato in main il 2026-12-04 (3e52f2e1) e main e' stato UNITO in R0580 (merge, non rebase); le tre immagini sono costruite da li'.
 Il foglio vale dal momento in cui il coordinatore consegna le tre cartelle (la verifica completa del PC: gate3_record.txt).
 
-ATTENZIONE - IL FOGLIO NON E' ANCORA DA ESEGUIRE. Il Gate 3 e' FERMO sulla riga d'identita' degli oggetti (la specifica, RE-ID.3: "una funzione fuori dalla
-lista dichiarata ferma il Gate 3"): tre funzioni di am_denise.o cambiano senza essere nella lista, e cambiano SOLO perche' il compilatore vi ha copiato dentro il
-reset di Denise, che e' nella lista (docs/gate3/runs/tid_explanation.txt). Te lo chiedo (G3-F10), insieme alla riga nuova del lettore sui drive esterni (G3-F9,
-qui sotto al punto 3 del banco). Il coordinatore consegna le immagini SOLO dopo le tue risposte.
+IL FOGLIO E' DA ESEGUIRE (2026-12-05). Le tue risposte alle quattro domande del Gate 3 (docs/gate3/risposte_g3.md, parola per parola): G3-F10 "a: accetto
+(Recommended)" (le tre funzioni in cui il compilatore copia il reset di Denise contano come dichiarate; den_load_words accettata); G3-F9 "a: rinomina per
+l'avvio 1 (Recommended)" (il punto 3 del banco qui sotto); i nove punti "a: accetto tutti e nove (Recommended)"; G3-F3 "a: 175 secondi (Recommended)" (T_F = 175,
+qui sotto). [Fino al 2026-12-05 qui c'era l'avviso che il foglio non era da eseguire, finche' non rispondevi a G3-F10 e G3-F9.]
 
   cartella              | file                  | sha256
   ----------------------+-----------------------+------------------------------------------------------------------
@@ -43,7 +43,7 @@ IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_record.txt):
   - gli altri 20 titoli provati cambiano esattamente come misurato al Gate 2 e in nient'altro (runs/titles_g3.txt);
   - confronto per oggetto: cambia SOLO am_denise.o, nessun altro oggetto della macchina, nessun oggetto dell'HAL; dentro am_denise.o cambiano le funzioni dichiarate
     E TRE CHE NON LO SONO (am_denise_init, am_denise_continue, am_denise_process_reset_only: il reset di Denise copiato dal compilatore dentro chi lo chiama, una
-    sola istruzione in ognuna); per la specifica questo FERMA il Gate 3 finche' non rispondi (G3-F10, runs/tid_explanation.txt);
+    sola istruzione in ognuna); la tua risposta G3-F10 "a: accetto (Recommended)" le conta come dichiarate (runs/tid_explanation.txt);
   - check_cck_structure.sh sulle immagini: DIVERSO in UNA sola istruzione, la stessa sulle immagini F e P: il reset di Denise (le quattro variabili nuove azzerate, una volta per ogni reset della
     macchina, mai per colour clock); il ciclo per colour clock (enter_one_cck) e' IDENTICO a quello di oggi (runs/cck_explanation.txt). Per questo la regola L
     si legge sulla scheda, su F e su P;
@@ -66,7 +66,7 @@ IL BANCO (tutto OBBLIGATORIO):
      dell'avvio 2. Il motivo: anche l'immagine H legge i drive esterni, e con ARKANOID.ADF in DF1 State of the Art disegna un campo diverso all'avvio del Kickstart
      (il campo 105; R0579, docs/gate3/runs/df1_demos.txt); l'Oracolo confronta con gli hash del PC SENZA DF1 e fallirebbe per un motivo che non e' R0580. Il lettore
      controlla la riga "[XD] drives.txt: ...": se dice "external=1" l'avvio 1 NON VALE (DF1-CONNECTED) e si ripete senza il file. Questa riga del lettore non e'
-     scritta nella specifica: l'ho aggiunta io al Gate 3 e te la chiedo (G3-F9).
+     scritta nella specifica: l'ho aggiunta io al Gate 3 e tu l'hai accettata (G3-F9, "a: rinomina per l'avvio 1 (Recommended)").
      (Sulla scheda della seduta di R0579 c'erano gia' tutti con questi nomi: il PC li ha letti nel log r0579_s1_f.log.)
   4. Controlla gli sha256 di ogni cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
   5. La cattura del log (picocom) PARTE PRIMA di dare corrente, a ogni avvio, con il suo nome: r0580_s1_h.log, r0580_s1_f.log, r0580_s1_p.log.
@@ -145,18 +145,18 @@ quadro (avvi 2 e 3: "NON ALLARGATO" riportato, mai accettato); poi la regola L; 
   - (TA-12) la scheda ferma e' letta PRIMA della cattura completa: una scheda ferma non puo' stampare ne' i dischi ne' la riga di stato (come a R0579, D-10);
   - (TA-13) "hash vecchi" e "costante sbagliata" si leggono AL primo campo diverso: letti dopo l'Oracolo, come scrive l'ordine della tabella, non potrebbero mai valere;
   - (TA-14) l'avvio 3 non ha l'USB, quindi "log scaricato" si legge dalla durata: l'ultima riga di stato deve arrivare a t=270;
-  - (TA-24, G3-F9) nell'avvio 1 la riga "[XD] drives.txt: ..." deve esserci una volta e non dire DF1 collegato (vedi il banco, punto 3): te la chiedo.
+  - (TA-24, G3-F9) nell'avvio 1 la riga "[XD] drives.txt: ..." deve esserci una volta e non dire DF1 collegato (vedi il banco, punto 3): accettata (G3-F9 a).
   Ogni cambio di dischetto ferma la macchina circa 0,7-0,8 s: la riga di stato che chiude quella finestra dice ratio 86-87 e il lettore la ELENCA senza giudicarla
   (la tua risposta G3-1 a di R0579). I dischi (avvio 2): "[R0479] disk change requested: State of the Art (Spaceballs).adf", poi "[R0463] storage: loaded ...", poi
   "MACHINE TIME REWOUND" e "[R0479] inserted: ..." in un ordine qualsiasi (la tua risposta G4-1 a di R0579).
   Le tue risposte: "si", "si'" e "yes" valgono si'; "no" vale no. Ogni altra parola NON e' un passa; una frase al posto di una chiave: ti chiedo quale intendi.
 
-SE LA REGOLA L FALLISCE: conta QUANDO. Avvio 2: una finestra fuori che finisce entro t = 125 s e' colpa di R0580 (FAIL RULE-L, torna a te col numero e con l'esito di
+SE LA REGOLA L FALLISCE: conta QUANDO. Avvio 2: una finestra fuori che finisce entro t = 175 s e' colpa di R0580 (FAIL RULE-L, torna a te col numero e con l'esito di
 check_cck_structure.sh); dopo, il lettore scrive "NON ATTRIBUITO" e prima di qualunque rimedio ti propongo UN avvio dell'immagine di serie di oggi (kernel8-r0579-shipped)
 con Spooky Town per almeno 150 s a menu chiuso. Avvio 3: lo stesso con t = 45 s e l'immagine kernel8-r0575-shipped; nel motivo il lettore scrive i DUE esiti della
 forma del codice (rispetto a kernel8-r0575-shipped e rispetto all'immagine Pico che R0579 ha costruito e tenuto). Te lo propongo, non e' gia' deciso.
-(T_F = 125 s e' la cifra della specifica "se la seduta di R0579 ha passato la sua riga 5"; la tua cattura di R0579 e' stata letta a menu chiuso fino a t = 175 s,
-che darebbe 175. Te lo chiedo (G3-F3); finche' non rispondi il lettore usa 125.)
+(T_F = 175 s: la tua risposta G3-F3 "a: 175 secondi (Recommended)", ricavata dalla tua cattura di R0579 con derive_t_r0580.py: 35 finestre a menu chiuso, la peggiore
+-3.231 us. Il coordinatore legge la cattura con --tf 175. Fino al 2026-12-05 qui c'era 125, la cifra scritta nella specifica.)
 
 GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC prima di darti le immagini; docs/gate3/runs/inject_s1_table.txt): per gli avvii 1 e 2: niente riga
 d'identita' o due; immagine vecchia (R0577, R0579) o di un altro avvio; cattura troncata; log non scaricato; dischi fuori ordine; FATAL / WARNING; throttled; ratio;
