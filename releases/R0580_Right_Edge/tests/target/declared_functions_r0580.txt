@@ -1,0 +1,16 @@
+# R0580 (ADR-0037 Amendment A3, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; specs/right_edge.txt RE-ID.2): the functions whose object code (objdump -dr,
+# addresses normalised, R0550/R0579's method) may differ between the base and the commit. Model in force: Opus 5.5. object<TAB>function; a trailing '*' is a prefix (a
+# compiler clone: .constprop, .isra, .part). WRITTEN BEFORE THE RUN, from RE-ID.2's list ("den_tick and its clones, den_window's inlined callers, den_quiet_run, den_sprites'
+# match, am_denise_reset") with the names of the source (src/machine/am_denise.c): den_window's callers are den_tick (inlined) and the replay that inlines den_tick and
+# den_quiet_run (den_replay_range, am_denise_replay); den_quiet_run's segment helper den_qr_seg is new (RE-7, the closed form). ONE ENTRY RE-ID.2 DOES NOT NAME:
+# den_load_words, where a BPL1DAT load sets den_pgate (section 0's gate, REVISION 3, added to the specification after RE-ID.2's list was written); listed here with
+# this note and, if the run shows it differing, reported to him (R0579 F-9's precedent), never decided silently.
+am_denise.o	den_tick*
+am_denise.o	den_window*
+am_denise.o	den_quiet_run*
+am_denise.o	den_qr_seg*
+am_denise.o	den_sprites*
+am_denise.o	am_denise_reset*
+am_denise.o	den_replay_range*
+am_denise.o	am_denise_replay*
+am_denise.o	den_load_words*

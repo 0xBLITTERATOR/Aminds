@@ -3805,6 +3805,13 @@ add_test(NAME right_edge_refguard COMMAND bash ${R0580_TESTS}/check_reference_co
 # T-COUPLE (spec 7.7, 1.5 (c); written at Gate 3 after the merge of main holding R0579): R0579's blanking start against the picture's end, and RM38
 add_test(NAME right_edge_couple COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh)
 add_test(NAME right_edge_couple_selftest COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh --selftest)
+# the sitting S1's readers (spec section 9; tests/target): both selftests, every foreseen failure injected into both (they agree to the digit),
+# and the readers' own mutants - R0579's registration, re-used
+set(R0580_TARGET ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target)
+add_test(NAME right_edge_reader_selftest COMMAND python3 -I -B ${R0580_TARGET}/read_s1_r0580.py --selftest)
+add_test(NAME right_edge_reader_b_selftest COMMAND python3 -I -B ${R0580_TARGET}/read_s1b_r0580.py --selftest)
+add_test(NAME right_edge_reader_injections COMMAND python3 -I -B ${R0580_TARGET}/inject_s1_r0580.py --quiet)
+add_test(NAME right_edge_reader_mutants COMMAND bash ${R0580_TARGET}/mutate_read_s1_r0580.sh)
 # R0567 (ADR-0089, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; releases/R0567_USB_Board_Probe/specs/usb_probe.md 11, 12):
 # the USB board probe's host tests - T-ENC (the units' own encoders), T-SEQ (the sequence against the scripted, non-coherent fake controller, its
 # golden transcripts pinned), T-MBOX (the real am_fb_rpi4_probe_property through R0550's harness), T-MMU (the probe image's tables), T-READ (the
@@ -6056,6 +6063,12 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0579 the readers mutants - each must be killed by the injected set..."
     COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 the sitting readers - read_s1_r0580.py and read_s1b_r0580.py selftests, every foreseen failure of S1 (H, F, P) injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/read_s1_r0580.py --selftest
+    COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/read_s1b_r0580.py --selftest
+    COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/inject_s1_r0580.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 the readers mutants - each must be killed by the injected set..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/mutate_read_s1_r0580.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."

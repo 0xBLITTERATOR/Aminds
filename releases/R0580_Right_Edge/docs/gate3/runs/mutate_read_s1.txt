@@ -1,0 +1,97 @@
+# R0580 Gate 3 (Opus 5.5), 2026-12-05: mutate_read_s1_r0580.sh. Run 1: M0 FAILED (TA-23, the copy could not reach R0579's readers, the golden, the hashes file). Run 2: M0 PASS, 41 mutants, every one killed.
+######## run 1
+M0 identity (the unmutated copies): FAIL - inject_s1_r0580: 120 cases (F 73, P 28, H 19), FIRST_OLD 243 F_B30 3528 H_NEED 7587; 63 FAILED
+Q1 the NOT ATTRIBUTED distinction dropped (F and P): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q1b read_s1b: the NOT ATTRIBUTED distinction dropped: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q2 T_F moved by one window (125 -> 130): KILLED - [FAIL] the two readers' sheet constants differ: [(130, 125)] (the cases still run)
+Q2b read_s1b: T_F moved by one window (125 -> 120): KILLED - [FAIL] the two readers' sheet constants differ: [(125, 120)] (the cases still run)
+Q3 T_P moved by one window (45 -> 50): KILLED - [FAIL] the two readers' sheet constants differ: [(50, 45)] (the cases still run)
+Q3b read_s1b: T_P moved by one window (45 -> 40): KILLED - [FAIL] the two readers' sheet constants differ: [(45, 40)] (the cases still run)
+Q4 the R0579-arm verdict omitted from the P cause: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q4b read_s1b: the R0579-arm verdict omitted: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q5 I-ORACLE-B30's cause collapsed into the generic FAIL ORACLE: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q5b read_s1b: the WRONG PICTURE-END CONSTANT cause collapsed: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q6 the rule-L threshold moved (-5,000 -> -5,001): KILLED - [FAIL] the two readers' sheet constants differ: [(-5001, -5000)] (the cases still run)
+Q6b read_s1b: the threshold moved: KILLED - [FAIL] the two readers' sheet constants differ: [(-5000, -5001)] (the cases still run)
+Q7 row order swapped: rule L read before row 3's hard failures: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q7b read_s1b: row order swapped: the Oracle (row 4) read before row 1's SHORT-CAPTURE: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q8 a key ignored (picture_sound_usual): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q8b read_s1b: a key ignored (sota_right_strokes_shown): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q9 the leg's 125 s changed (-> 120): KILLED - [FAIL] the two readers' sheet constants differ: [(120, 125)] (the cases still run)
+Q9b read_s1b: the leg's 125 s changed (-> 130): KILLED - [FAIL] the two readers' sheet constants differ: [(125, 130)] (the cases still run)
+Q10 the first menu line taken as the last: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q10b read_s1b: the first menu line taken as the last: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q11 the Oracle compared against the OLD hashes: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q11b read_s1b: the Oracle compared against the OLD hashes: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q12 the old/new hash sets exchanged: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q12b read_s1b: the old and new columns exchanged: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q13 TA-13 undone: 4b (old hashes) not read at the mismatch (the old window reads a generic FAIL ORACLE): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q13b read_s1b: TA-13 undone: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q14 row H dropped (the stage's stop code 5 not read as DENISE-RING): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q14b read_s1b: code 5 not read as DENISE-RING: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q15 the H capture's length not checked (H_NEED ignored): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q16 the [BF] check word not verified: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q16b read_s1b: the check word not verified: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q17 the P drain wait not read (270 -> 150): KILLED - [FAIL] the two readers' sheet constants differ: [(150, 270)] (the cases still run)
+Q18 the Spooky Town check dropped: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q18b read_s1b: the Spooky Town check dropped: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q19 NOT WIDENED keys read as decisive (G3-F5 undone): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q20 the swap window's ratio judged (R0579 D-16 dropped): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A 'VERDICT: STOP | CAUSE: RATIO | DI
+Q20b read_s1b: D-16 dropped: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q21 the F leg's NO-LEG not read (an empty leg read as RULE-L-SHORT): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q22 the two readers sharing a function (read_s1b takes read_s1_r0580's statement reader): KILLED - ModuleNotFoundError: No module named 'read_s1_r0580'
+Q23 the identity line's count not read (two banners pass): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+Q24 R0579's 4d dropped (WIDE with n = 4 continues): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A "CRASH FileNotFoundError: [Errno 2
+mutate_read_s1_r0580: M0 FAIL; 41 mutants; SOME SURVIVED OR M0 FAILED
+
+real	1m18,563s
+user	1m16,931s
+sys	0m1,635s
+######## run 2
+M0 identity (the unmutated copies): PASS - inject_s1_r0580: 120 cases (F 73, P 28, H 19), FIRST_OLD 243 F_B30 3528 H_NEED 7587; every case as declared, the readers agree to the digit
+Q1 the NOT ATTRIBUTED distinction dropped (F and P): KILLED - [FAIL] I-LEAD-120 (f): -5,100 at t=120, late 70, T_F = 55 in the fixture -> A 'VERDICT: FAIL RULE-L | CAUSE: window t=120; structure SAME | DIGITS: la
+Q1b read_s1b: the NOT ATTRIBUTED distinction dropped: KILLED - [FAIL] I-LEAD-120 (f): -5,100 at t=120, late 70, T_F = 55 in the fixture -> A 'VERDICT: FAIL RULE-L, NOT ATTRIBUTED | CAUSE: window t=120; structure S
+Q2 T_F moved by one window (125 -> 130): KILLED - [FAIL] the two readers' sheet constants differ: [(130, 125)] (the cases still run)
+Q2b read_s1b: T_F moved by one window (125 -> 120): KILLED - [FAIL] the two readers' sheet constants differ: [(125, 120)] (the cases still run)
+Q3 T_P moved by one window (45 -> 50): KILLED - [FAIL] the two readers' sheet constants differ: [(50, 45)] (the cases still run)
+Q3b read_s1b: T_P moved by one window (45 -> 40): KILLED - [FAIL] the two readers' sheet constants differ: [(45, 40)] (the cases still run)
+Q4 the R0579-arm verdict omitted from the P cause: KILLED - [FAIL] I-P-LEAD-6000 (p): -6,000 at t=10 -> A 'VERDICT: FAIL RULE-L-PICO | CAUSE: window t=10; structure base SAME | DIGITS: late=0 lead=-6000 ratio=1
+Q4b read_s1b: the R0579-arm verdict omitted: KILLED - [FAIL] I-P-LEAD-6000 (p): -6,000 at t=10 -> A 'VERDICT: FAIL RULE-L-PICO | CAUSE: window t=10; structure base SAME, r0579-arm SAME | DIGITS: late=0 le
+Q5 I-ORACLE-B30's cause collapsed into the generic FAIL ORACLE: KILLED - [FAIL] I-ORACLE-B30 (h): the board hashes equal the B = 30 decomposition build's -> A 'VERDICT: FAIL ORACLE | CAUSE: field 3528 | DIGITS: field=3528' 
+Q5b read_s1b: the WRONG PICTURE-END CONSTANT cause collapsed: KILLED - [FAIL] I-ORACLE-B30 (h): the board hashes equal the B = 30 decomposition build's -> A 'VERDICT: FAIL ORACLE | CAUSE: WRONG PICTURE-END CONSTANT | DIGI
+Q6 the rule-L threshold moved (-5,000 -> -5,001): KILLED - [FAIL] the two readers' sheet constants differ: [(-5001, -5000)] (the cases still run)
+Q6b read_s1b: the threshold moved: KILLED - [FAIL] the two readers' sheet constants differ: [(-5000, -5001)] (the cases still run)
+Q7 row order swapped: rule L read before row 3's hard failures: KILLED - [FAIL] I-MID-LEAD (f): MID and rule L violated at t=10: the reading carried -> A 'VERDICT: FAIL RULE-L | CAUSE: window t=10; structure SAME | DIGITS: 
+Q7b read_s1b: row order swapped: the Oracle (row 4) read before row 1's SHORT-CAPTURE: KILLED - [FAIL] I-ORACLE-SHORT-AND-MISMATCH (h): a mismatch at field 100 AND the capture short: row 1 before row 4 -> A 'VERDICT: INVALID | CAUSE: SHORT-CAPTUR
+Q8 a key ignored (picture_sound_usual): KILLED - [FAIL] I-SOUND-NO (f): picture_sound_usual: no -> A 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784' / B 'VERDICT: STOP | CAUSE: SOUND-NOT-
+Q8b read_s1b: a key ignored (sota_right_strokes_shown): KILLED - [FAIL] I-STROKES-NO (f): sota_right_strokes_shown no -> A 'VERDICT: PARTIAL | CAUSE: STROKES | DIGITS: width=784' / B 'VERDICT: PASS | CAUSE: - | DIGI
+Q9 the leg's 125 s changed (-> 120): KILLED - [FAIL] the two readers' sheet constants differ: [(120, 125)] (the cases still run)
+Q9b read_s1b: the leg's 125 s changed (-> 130): KILLED - [FAIL] the two readers' sheet constants differ: [(125, 130)] (the cases still run)
+Q10 the first menu line taken as the last: KILLED - [FAIL] I-SHORT-LEG (f): the menu opened at t=90 -> A 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784' / B 'VERDICT: INVALID | CAUSE: RULE-L
+Q10b read_s1b: the first menu line taken as the last: KILLED - [FAIL] I-SHORT-LEG (f): the menu opened at t=90 -> A 'VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=90' / B 'VERDICT: PASS | CAUSE: - | DI
+Q11 the Oracle compared against the OLD hashes: KILLED - [FAIL] I-H-GOOD (h): every [BF] equal to the new golden through H_NEED + 250 -> A 'VERDICT: FAIL ORACLE | CAUSE: field 243 | DIGITS: field=243' / B 'V
+Q11b read_s1b: the Oracle compared against the OLD hashes: KILLED - [FAIL] I-H-GOOD (h): every [BF] equal to the new golden through H_NEED + 250 -> A 'VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837' / B 'VERDICT: F
+Q12 the old/new hash sets exchanged: KILLED - [FAIL] I-H-GOOD (h): every [BF] equal to the new golden through H_NEED + 250 -> A 'VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=5266' / B 'VERDICT: P
+Q12b read_s1b: the old and new columns exchanged: KILLED - [FAIL] I-H-GOOD (h): every [BF] equal to the new golden through H_NEED + 250 -> A 'VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7837' / B 'VERDICT: I
+Q13 TA-13 undone: 4b (old hashes) not read at the mismatch (the old window reads a generic FAIL ORACLE): KILLED - [FAIL] I-ORACLE-OLD (h): the board hashes equal the OLD golden's (the pre-R0580 window) -> A 'VERDICT: FAIL ORACLE | CAUSE: field 243 | DIGITS: field=
+Q13b read_s1b: TA-13 undone: KILLED - [FAIL] I-ORACLE-OLD (h): the board hashes equal the OLD golden's (the pre-R0580 window) -> A 'VERDICT: INVALID | CAUSE: WRONG-BEHAVIOUR | DIGITS: fiel
+Q14 row H dropped (the stage's stop code 5 not read as DENISE-RING): KILLED - [FAIL] I-RINGOVF (f): Denise's ring overflow: the step's capacity status stops the stage (code 5, the only form a board prints) -> A 'VERDICT: STOP | 
+Q14b read_s1b: code 5 not read as DENISE-RING: KILLED - [FAIL] I-RINGOVF (f): Denise's ring overflow: the step's capacity status stops the stage (code 5, the only form a board prints) -> A 'VERDICT: STOP | 
+Q15 the H capture's length not checked (H_NEED ignored): KILLED - [FAIL] I-ORACLE-SHORT (h): the H capture ends before H_NEED (the stage the sheet names) -> A 'VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=7577' / B 
+Q16 the [BF] check word not verified: KILLED - [FAIL] I-H-BADCHECK (h): a [BF] line with a wrong check word before H_NEED: the run ends there -> A 'VERDICT: PASS (H) | CAUSE: - | DIGITS: fields=783
+Q16b read_s1b: the check word not verified: KILLED - [FAIL] I-H-BADCHECK (h): a [BF] line with a wrong check word before H_NEED: the run ends there -> A 'VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS:
+Q17 the P drain wait not read (270 -> 150): KILLED - [FAIL] the two readers' sheet constants differ: [(150, 270)] (the cases still run)
+Q18 the Spooky Town check dropped: KILLED - [FAIL] I-NOTSPOOKY-F (f): the boot diskette is not Spooky Town (another sha256) -> A 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784' / B '
+Q18b read_s1b: the Spooky Town check dropped: KILLED - [FAIL] I-NOTSPOOKY-F (f): the boot diskette is not Spooky Town (another sha256) -> A 'VERDICT: INVALID | CAUSE: NOT-SPOOKY | DIGITS: -' / B 'VERDICT: 
+Q19 NOT WIDENED keys read as decisive (G3-F5 undone): KILLED - [FAIL] I-MID-STROKES-NO (f): NOT WIDENED and sota_right_strokes_shown no: not read (the strokes cannot show) -> A 'VERDICT: NOT WIDENED | CAUSE: MID-S
+Q20 the swap window's ratio judged (R0579 D-16 dropped): KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A 'VERDICT: STOP | CAUSE: RATIO | DI
+Q20b read_s1b: D-16 dropped: KILLED - [FAIL] I-GOOD (f): all as expected (WIDE 784, n=5, rule L held through 150, the swap window's ratio 87 listed) -> A 'VERDICT: PASS | CAUSE: - | DIGITS
+Q21 the F leg's NO-LEG not read (an empty leg read as RULE-L-SHORT): KILLED - [FAIL] I-NOLEG (f): no Spooky Town leg: the menu opened before the first window -> A 'VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=0' / B
+Q22 the two readers sharing a function (read_s1b takes read_s1_r0580's statement reader): KILLED - ModuleNotFoundError: No module named 'read_s1_r0580'
+Q23 the identity line's count not read (two banners pass): KILLED - [FAIL] I-TWOID (f): the identity line twice -> A 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784' / B 'VERDICT: INVALID | CAUSE: TWO-ID | D
+Q24 R0579's 4d dropped (WIDE with n = 4 continues): KILLED - [FAIL] I-WIDE-N4 (f): WIDE with n=4 -> A 'VERDICT: PASS | CAUSE: - | DIGITS: leg_last=150 width=784' / B 'VERDICT: STOP | CAUSE: WIDE-BUT-N4 | DIGITS:
+mutate_read_s1_r0580: M0 PASS; 41 mutants; every one killed
+
+real	1m48,535s
+user	1m46,743s
+sys	0m1,798s
