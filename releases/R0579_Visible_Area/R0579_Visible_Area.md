@@ -2,6 +2,8 @@ R0579 - Visible Area: the presented area widened, and the columns past the line 
 ========================================================================================================================
 (Converted by the coordinator from `release_document_draft.txt`, 2026-12-04.)
 
+**Status (2026-12-04, Gate 5): FROZEN 2026-12-04** (his "Congela e unisci (Recommended)", `docs/gate4/risposte_congela.txt`; record `docs/gate5_freeze.txt`): the sitting S1 PASS (784 columns, five buffers, rule L 35 of 35), the verify on a clean clone of the merged head `31501125` VERIFY_EXIT=0 (36,739 [PASS], 0 FAIL, 4 [SKIP]; one load flake of r0542_bf_e2e in run 1, PASS alone twice), the image rebuilt from the merged head cmp-identical to `kernel8-r0579-f` (3ecee0f0...), delivered as `kernel8-r0579-shipped`; D6.2's horizontal half closed, R-PA-FW read at 784, R-PA-PICO-LAG open until R0580. The status that stood before follows.
+
 **Status (2026-12-04, Gate 3): RATIFIED 2026-12-04 ("a: ratifico (Recommended)"); Gate 3 DONE on the host (Opus 5.5), not frozen.** Tests first with
 their base runs (`docs/gate3/base_fail/`), the implementation, ADR-0058 A5 placed RATIFIED; main (R0578 frozen and merged, 992bc2e0) MERGED into the
 branch (018681f7); the clean-clone verify of the merged head e32609de `VERIFY_EXIT=0` at its first run; the host Oracle (oracle_r0555.sh) epsilon = 0 on
