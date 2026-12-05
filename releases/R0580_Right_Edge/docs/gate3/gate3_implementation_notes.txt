@@ -304,4 +304,5 @@ is built. RECORDED as D-0: the wording "starts after R0579 is integrated" was no
        the swap window's ratio read as R0579 D-16, the inserted line before or after the reset (R0579 D-17); G3-F9's row on the H capture;
      - the run sheet, in Italian (docs/gate3/run_sheet.txt), marked NOT TO BE EXECUTED until his answers to G3-F9 and G3-F10.
  (10) THE CLEAN-CLONE VERIFY, alone under the lock: attempt 1 (53b25a7f) stopped on TA-26, attempt 2 (cefbd3fb) on TA-27; attempt 3 (0c28f72a) on
-      R0555's clx_v21.sh (G3-F2, section 4); attempt 4: gate3_record.txt section 6.
+      R0555's clx_v21.sh (G3-F2, section 4); attempt 4 (3f6f647c) PASSED, EXIT 0, 06:22-08:15:
+      gate3_record.txt section 6.
