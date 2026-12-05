@@ -7,6 +7,8 @@
 # Spec 9.3's list: the NOT ATTRIBUTED distinction dropped (F and P), T_F or T_P moved by one window, the R0579-arm verdict omitted from the P cause, I-ORACLE-B30's cause
 # collapsed into the generic FAIL ORACLE, a threshold moved (-5,000 to -5,001), row order swapped, a key ignored, the leg's 125 s changed, the first menu line taken as the
 # last, the Oracle compared against the OLD hashes, the old/new hash sets exchanged. Each in both readers (b), plus the readings Gate 3 declared (TA-12..TA-15).
+# Gate 3 round 2 (revision 5.3): Q28-Q35, the sitting S2's row 6S (from 35, to 365, hard inside T_F, the P wait 485, the P truncation 365, the ratio above 100, --s2 on
+# the command line), each in both readers.
 # Usage: bash mutate_read_s1_r0580.sh      exit 0 iff the identity passes and every mutant is killed
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -75,6 +77,23 @@ M = [
     ("Q26b", "read_s1b: the drives' line's count not read (two lines pass)", B, [('        if len(f["drives"]) != 1:\n', '        if len(f["drives"]) == 0:\n')]),
     ("Q27", "the drives' line's form not read (any text passes)", A, [("        if mx is None and not re.match(", "        if False and not re.match(")]),
     ("Q27b", "read_s1b: the refused form taken as every other text", B, [('        refused = (not accepted and rest.endswith(" - profile a500_pal")', "        refused = (not accepted and True")]),
+    # Gate 3 round 2: the sitting S2's row 6S and its P lengths (--s2; sitting plan and spec revision 5.3)
+    ("Q28", "S2: row 6S from t = 40 (35 moved by one window)", A, [("S2_FROM_S = 35 ", "S2_FROM_S = 40 ")]),
+    ("Q28b", "read_s1b: S2 row 6S from t = 30", B, [("SPOOKY_FROM_S = 35\n", "SPOOKY_FROM_S = 30\n")]),
+    ("Q29", "S2: the leg's 365 s moved (-> 360)", A, [("S2_LEG_S = 365 ", "S2_LEG_S = 360 ")]),
+    ("Q29b", "read_s1b: S2 the leg's 365 s moved (-> 370)", B, [("SPOOKY_LEG_S = 365\n", "SPOOKY_LEG_S = 370\n")]),
+    ("Q30", "S2: row 6S read only past T_F / T_P (the attribution split kept)", A, [("        if s2 and t >= S2_FROM_S:\n", "        if s2 and t > tl:\n")]),
+    ("Q30b", "read_s1b: S2 row 6S read only past the limit", B, [('            if s2 and not s["t"] < SPOOKY_FROM_S:', '            if s2 and s["t"] > limit:')]),
+    ("Q31", "S2: the P wait not read (485 -> 270)", A, [("(S2_P_DRAIN_S if s2 else P_DRAIN_S)", "P_DRAIN_S")]),
+    ("Q31b", "read_s1b: S2 the P wait not read", B, [("(SPOOKY_LEG_S, P_WAIT_END_S2) if s2", "(SPOOKY_LEG_S, P_WAIT_END_S) if s2")]),
+    ("Q32", "S2: the leg's length not read (SPOOKY-365-SHORT dropped)", A, [("    if s2 and lastT < S2_LEG_S:\n", "    if False:\n")]),
+    ("Q32b", "read_s1b: S2 the leg's length read at S1's 125 s", B, [('("SPOOKY-365-SHORT", SPOOKY_LEG_S) if s2', '("SPOOKY-365-SHORT", LEG_THROUGH) if s2')]),
+    ("Q33", "S2: P truncation read at S1's 150 s", A, [("(S2_LEG_S if s2 else P_MIN_S)", "P_MIN_S")]),
+    ("Q33b", "read_s1b: S2 P truncation read at S1's 150 s", B, [("(SPOOKY_LEG_S, P_WAIT_END_S2) if s2", "(P_LEG_S, P_WAIT_END_S2) if s2")]),
+    ("Q34", "the ratio above 100 not judged in the leg (a recovery's 101 passes)", A, [("or r != 100 or (thr is not None and thr != 0):", "or r < 100 or (thr is not None and thr != 0):")]),
+    ("Q34b", "read_s1b: the ratio above 100 not judged", B, [("or r != 100 or (thr is not None and number(thr) != 0):", "or r < 100 or (thr is not None and number(thr) != 0):")]),
+    ("Q35", "the command line's --s2 ignored (the sitting reads from the command line)", A, [('opts.get("--golden", GOLDEN), "--s2" in opts)', 'opts.get("--golden", GOLDEN), False)')]),
+    ("Q35b", "read_s1b: the command line's --s2 ignored", B, [('want["--hashes"], want["--golden"], s2)', 'want["--hashes"], want["--golden"], False)')]),
 ]
 
 

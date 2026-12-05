@@ -16,6 +16,8 @@ THE GOOD LOGS (spec 9.3: "fixtures are real committed captures with the lines pr
          the FNV-1a 64 check word computed as board_hash.c computes it (the readers verify it); its [BH]/[BI] lines left out (the readers do not read them;
          tools/board_compare.sh does, on the real capture).
   THE STATEMENT  every key as expected (spec 9.2) and a note.
+  S2     (Gate 3 round 2, sitting plan and spec revision 5.3) the I-S2-* cases: the same fixtures with the F leg to t = 365..380 and the P capture to t = 485..490, read
+         with --s2 (opts s2); row 6S's boundaries (t = 30 / 35, 365, 485, -5,000 / -5,001, ratio 101 / 99) and S1's reading of an S2 capture.
 
 Usage: python3 -I -B inject_s1_r0580.py [--readers DIR] [--quiet]      exit 0 iff every case reads as declared in both readers and they agree to the digit;
        --readers DIR reads read_s1_r0580.py / read_s1b_r0580.py from DIR (mutate_read_s1_r0580.sh)
@@ -448,6 +450,69 @@ def cases(X, B):
     case("I-H-XD-GARBLED-LONG", "h", "the drives' line in neither form, longer than the refused form's suffix",
          HE(xd("[XD] drives.txt: external=1 profile=a500_pal_df1 then a third word")), "INVALID", "XD-LINE", {"count": "1"})
     case("I-H-F-READ", "f", "the H capture read as F", H(), "INVALID", "WRONG-IMAGE", {"tag": "r0580-h"})
+
+    # ---------------- the sitting S2 (--s2; sitting plan and spec revision 5.3, row 6S; Gate 3 round 2) ----------------
+    S2 = {"s2": True}
+
+    def s2o(**kw):
+        d = dict(S2)
+        d.update(kw)
+        return d
+    case("I-S2-GOOD", "f", "S2: the Spooky Town leg to t=380, every window good", F(leg_end=380), "PASS", "-", {"leg_last": "380", "width": "784"}, opts=S2)
+    case("I-S2-LEG-365", "f", "S2: the leg ends at t=365 exactly", F(leg_end=365), "PASS", "-", {"leg_last": "365"}, opts=S2)
+    case("I-S2-LEG-360", "f", "S2: the leg ends at t=360", F(leg_end=360), "INVALID", "SPOOKY-365-SHORT", {"leg_last": "360"}, opts=S2)
+    case("I-S2-MENU-300", "f", "S2: the menu opened at t=300", F(leg_end=380, menu_at=300), "INVALID", "SPOOKY-365-SHORT", {"leg_last": "300"}, opts=S2)
+    case("I-S2-SHORT-SECOND", "f", "S2: the menu at t=300 on the repeated capture", F(leg_end=380, menu_at=300), "STOP", "SECOND-INVALID SPOOKY-365-SHORT", second=True,
+         opts=S2)
+    case("I-S2-LEAD-310", "f", "S2: -5,100 at t=310, late 40", F(leg_end=380, st={(0, 310): {"lead": -5100, "late": 40}}), "FAIL SPOOKY-365", "window t=310; structure SAME",
+         {"t": "310", "lead": "-5100", "late": "40", "ratio": "100"}, opts=S2)
+    case("I-S2-LEAD-310-S1", "f", "the same capture read WITHOUT --s2 (S1's rule L: beyond T_F)", F(leg_end=380, st={(0, 310): {"lead": -5100, "late": 40}}),
+         "FAIL RULE-L, NOT ATTRIBUTED", "window t=310; structure SAME", {"t": "310"})
+    case("I-S2-LEAD-5000", "f", "S2: -5,000 at t=310 (the floor holds)", F(leg_end=380, st={(0, 310): {"lead": -5000}}), "PASS", "-", opts=S2)
+    case("I-S2-LEAD-5001", "f", "S2: -5,001 at t=310", F(leg_end=380, st={(0, 310): {"lead": -5001}}), "FAIL SPOOKY-365", "window t=310; structure SAME", {"lead": "-5001"},
+         opts=S2)
+    case("I-S2-RATIO101", "f", "S2: ratio 101 at t=350 (a recovery: row 3 reads only below 100)", F(leg_end=380, st={(0, 350): {"ratio": 101}}), "FAIL SPOOKY-365",
+         "window t=350; structure SAME", {"ratio": "101"}, opts=S2)
+    case("I-S2-RATIO99", "f", "S2: ratio 99 at t=310: row 3 first", F(leg_end=380, st={(0, 310): {"ratio": 99}}), "STOP", "RATIO", {"t": "310"}, opts=S2)
+    case("I-S2-THROTTLE", "f", "S2: throttled at t=340: row 3 first", F(leg_end=380, st={(0, 340): {"thr": 0x4}}), "STOP", "THROTTLED", opts=S2)
+    case("I-S2-T30", "f", "S2: -6,000 at t=30 (before row 6S's 35: row 6's)", F(leg_end=380, st={(0, 30): {"lead": -6000}}), "FAIL RULE-L", "window t=30; structure SAME",
+         {"t": "30"}, opts=S2)
+    case("I-S2-T35", "f", "S2: -6,000 at t=35 (row 6S's first window)", F(leg_end=380, st={(0, 35): {"lead": -6000}}), "FAIL SPOOKY-365", "window t=35; structure SAME",
+         {"t": "35"}, opts=S2)
+    case("I-S2-T100", "f", "S2: -5,100 at t=100 (inside T_F: row 6S still, hard)", F(leg_end=380, st={(0, 100): {"lead": -5100}}), "FAIL SPOOKY-365",
+         "window t=100; structure SAME", {"t": "100"}, opts=S2)
+    case("I-S2-T375", "f", "S2: -5,100 at t=375 (past 365, still in the leg)", F(leg_end=380, st={(0, 375): {"lead": -5100}}), "FAIL SPOOKY-365",
+         "window t=375; structure SAME", {"t": "375"}, opts=S2)
+    case("I-S2-T30-AND-310", "f", "S2: violated at t=30 and at t=310: the FIRST decides", F(leg_end=380, st={(0, 30): {"lead": -6000}, (0, 310): {"lead": -6000}}),
+         "FAIL RULE-L", "window t=30; structure SAME", {"t": "30"}, opts=S2)
+    case("I-S2-DIFFERS", "f", "S2: check_cck_structure.sh DIFFERS and t=310 violated", F(leg_end=380, st={(0, 310): {"lead": -5100}}), "FAIL SPOOKY-365",
+         "window t=310; structure DIFFERS", opts=s2o(cck="DIFFERS"))
+    case("I-S2-AFTER-MENU", "f", "S2: -60,000 at SotA's t=200, after the menu", F(leg_end=380, st={(1, 200): {"lead": -60000}}), "PASS", "-", opts=S2)
+    case("I-S2-MID", "f", "S2: MID and t=310 violated: carried", F(boot=B["MID-SHORT"], leg_end=380, st={(0, 310): {"lead": -5100}}), "NOT WIDENED",
+         "MID-SHORT; then FAIL SPOOKY-365 window t=310; structure SAME", {"t": "310"}, opts=S2)
+    case("I-S2-MID-SHORT", "f", "S2: MID and the menu at t=300", F(boot=B["MID-SHORT"], leg_end=380, menu_at=300), "NOT WIDENED", "MID-SHORT; then INVALID SPOOKY-365-SHORT",
+         {"leg_last": "300"}, opts=S2)
+    case("I-S2-STROKES-NO", "f", "S2: a good leg and sota_right_strokes_shown no", F(leg_end=380), "PARTIAL", "STROKES", stmt=stmt_text({"sota_right_strokes_shown": "no"}),
+         opts=S2)
+    case("I-S2-P-GOOD", "p", "S2: P to t=490, every window good", P(end=490), "PASS (P)", "-", {"leg_last": "490"}, opts=S2)
+    case("I-S2-P-485", "p", "S2: P ends at t=485 exactly", P(end=485), "PASS (P)", "-", {"leg_last": "485"}, opts=S2)
+    case("I-S2-P-TRUNC", "p", "S2: P cut at t=360 (before 365)", P(end=360), "INVALID", "TRUNCATED", {"last_t": "360"}, opts=S2)
+    case("I-S2-P-365", "p", "S2: P ends at t=365 (the wait not done)", P(end=365), "INVALID", "LOG-NOT-DRAINED", {"last_t": "365"}, opts=S2)
+    case("I-S2-P-480", "p", "S2: P ends at t=480", P(end=480), "INVALID", "LOG-NOT-DRAINED", {"last_t": "480"}, opts=S2)
+    case("I-S2-P-280-S1", "p", "S1's good P capture (t=280) read with --s2", P(), "INVALID", "TRUNCATED", {"last_t": "280"}, opts=S2)
+    case("I-S2-P-LEAD-310", "p", "S2: P -5,100 at t=310", P(end=490, st={310: {"lead": -5100, "late": 12}}), "FAIL SPOOKY-365",
+         "window t=310; structure base SAME, r0579-arm SAME", {"t": "310", "lead": "-5100", "late": "12"}, opts=S2)
+    case("I-S2-P-LEAD-450", "p", "S2: P -5,100 at t=450 (inside the wait: still the leg)", P(end=490, st={450: {"lead": -5100}}), "FAIL SPOOKY-365",
+         "window t=450; structure base SAME, r0579-arm SAME", {"t": "450"}, opts=S2)
+    case("I-S2-P-T30", "p", "S2: P -6,000 at t=30 (row 6's, inside T_P)", P(end=490, st={30: {"lead": -6000}}), "FAIL RULE-L-PICO",
+         "window t=30; structure base SAME, r0579-arm SAME", {"t": "30"}, opts=S2)
+    case("I-S2-P-T35", "p", "S2: P -6,000 at t=35", P(end=490, st={35: {"lead": -6000}}), "FAIL SPOOKY-365", "window t=35; structure base SAME, r0579-arm SAME",
+         {"t": "35"}, opts=S2)
+    case("I-S2-P-RATIO101", "p", "S2: P ratio 101 at t=400", P(end=490, st={400: {"ratio": 101}}), "FAIL SPOOKY-365", "window t=400; structure base SAME, r0579-arm SAME",
+         {"ratio": "101"}, opts=S2)
+    case("I-S2-P-MENU-300", "p", "S2: P with the menu opened at t=300", P(end=490, menu_at=300), "INVALID", "SPOOKY-365-SHORT", {"leg_last": "300"}, opts=S2)
+    case("I-S2-P-R0579-DIFFERS", "p", "S2: P, the R0579-arm verdict DIFFERS, t=310 violated", P(end=490, st={310: {"lead": -5100}}), "FAIL SPOOKY-365",
+         "window t=310; structure base SAME, r0579-arm DIFFERS", opts=s2o(cck79="DIFFERS"))
     return C
 
 
@@ -482,7 +547,8 @@ def main(argv):
     A = load(os.path.join(d, "read_s1_r0580.py"), "r0580_read_s1")
     Bm = load(os.path.join(d, "read_s1b_r0580.py"), "r0580_read_s1b")
     consts = [(A.T_F, Bm.ATTRIB_F), (A.T_P, Bm.ATTRIB_P), (A.LEAD_MIN, Bm.FLOOR_US), (A.LEG_LAST, Bm.LEG_THROUGH), (A.SOTA_STOP_S, Bm.LAST_SCENE_T),
-              (A.SPOOKY_SHA, Bm.SPOOKY), (A.P_MIN_S, Bm.P_LEG_S), (A.P_DRAIN_S, Bm.P_WAIT_END_S), (list(A.KEYS), Bm.ANSWER_KEYS)]
+              (A.SPOOKY_SHA, Bm.SPOOKY), (A.P_MIN_S, Bm.P_LEG_S), (A.P_DRAIN_S, Bm.P_WAIT_END_S), (list(A.KEYS), Bm.ANSWER_KEYS),
+              (A.S2_LEG_S, Bm.SPOOKY_LEG_S), (A.S2_FROM_S, Bm.SPOOKY_FROM_S), (A.S2_P_DRAIN_S, Bm.P_WAIT_END_S2)]
     const_bad = [c for c in consts if c[0] != c[1]]
     if const_bad:
         print("[FAIL] the two readers' sheet constants differ: %s (the cases still run)" % const_bad)
@@ -506,7 +572,7 @@ def main(argv):
                 sp = os.path.join(tmp, cid + ".stmt.txt")
                 open(sp, "w", encoding="utf-8").write(s)
             kw = dict(cck=opts.get("cck", "SAME"), cck79=opts.get("cck79", "SAME"))
-            kw.update({k: opts[k] for k in ("tf", "tp") if k in opts})     # otherwise each reader's own T_F / T_P
+            kw.update({k: opts[k] for k in ("tf", "tp", "s2") if k in opts})     # otherwise each reader's own T_F / T_P, and S1
             try:
                 oa, _ = A.read(kind, cp, sp, second, **kw)
                 va = verdict_line(oa.lines)
@@ -522,6 +588,16 @@ def main(argv):
             if ok and dg:
                 have = dict(x.split("=", 1) for x in m.group(3).split(" ") if "=" in x)
                 ok = all(have.get(k) == v for k, v in dg.items())
+            if ok and opts.get("s2"):
+                # round 2: the S2 sitting is read from the command line, so each S2 case is also read through each reader's main() with --s2
+                argv = ["--kind", kind, cp] + ([sp] if sp else []) + (["--second"] if second else []) + ["--cck", kw["cck"], "--cck-r0579", kw["cck79"], "--s2"]
+                argv += sum([["--" + k, str(opts[k])] for k in ("tf", "tp") if k in opts], [])
+                for rd in ("read_s1_r0580.py", "read_s1b_r0580.py"):
+                    r = subprocess.run([sys.executable, "-I", "-B", os.path.join(d, rd)] + argv, capture_output=True, text=True)
+                    vc = verdict_line(r.stdout.split("\n"))
+                    if vc != va:
+                        ok = False
+                        va = "%s (CLI %s: %s)" % (va, rd, vc)
             if not ok or not quiet:
                 print("  [%s] %s (%s): %s -> %s%s" % ("PASS" if ok else "FAIL", cid, kind, what, va if va == vb else "A %r / B %r" % (va, vb),
                                                      "" if ok else "   (declared: %s | %s %s)" % (ev, ec, dg)))

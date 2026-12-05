@@ -7,9 +7,13 @@ the FNV check word is computed with int.from_bytes over a bytes object, and the 
 docstring declares (row 2 first, row H, TA-12..TA-14, G3-F3..G3-F5). The area line is cut by R0579's SECOND reader's cut_boot (read_s1b.py), imported (spec 9.1 row 5,
 m-14: R0579's grant rows are imported, not re-spelled), so that each R0580 reader rests on a different R0579 reader.
 
+--s2 (Gate 3 round 2, the sitting S2 of sitting plan revision 5.3; written from spec revision 5.3's row 6S text, not from read_s1_r0580.py's): the P capture must
+reach t = 365 (else TRUNCATED) and t = 485 (else LOG-NOT-DRAINED); in the leg the first violated window decides as in row 6, except that from t = 35 on it is
+FAIL SPOOKY-365 (hard: neither T_F/T_P nor NOT ATTRIBUTED applies); a clean leg ending before t = 365 is INVALID SPOOKY-365-SHORT. Without --s2: S1, unchanged.
+
 Output: detail lines, then exactly one line "VERDICT: <verdict> | CAUSE: <cause> | DIGITS: <k=v ...>".
 Usage: python3 -I -B read_s1b_r0580.py --kind h|f|p <capture.log> [<statement.txt>] [--second] [--cck SAME|DIFFERS] [--cck-r0579 SAME|DIFFERS] [--tf N] [--tp N]
-                                        [--hashes FILE] [--golden MANIFEST]
+                                        [--hashes FILE] [--golden MANIFEST] [--s2]
        python3 -I -B read_s1b_r0580.py --selftest
 """
 import importlib.util
@@ -33,6 +37,10 @@ LEG_THROUGH = 125
 ATTRIB_F = 125
 ATTRIB_P = 45
 RATIO_AFTER = 30
+# the sitting S2 (sitting plan revision 5.3, Gate 3 round 2; read only under --s2): the Spooky Town leg to t >= 365 s, menu closed; HARD from t = 35; P ends at 365 + 120
+SPOOKY_LEG_S = 365
+SPOOKY_FROM_S = 35
+P_WAIT_END_S2 = 485
 WIDTH_WANTED = 784
 BUFFERS = 5
 CODE_CAPACITY = 5
@@ -210,8 +218,9 @@ def say_verdict(out, v, c, d):
     return v, c, d
 
 
-def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", tf=ATTRIB_F, tp=ATTRIB_P, table=HASH_TABLE, manifest=GOLDEN_MANIFEST):
+def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", tf=ATTRIB_F, tp=ATTRIB_P, table=HASH_TABLE, manifest=GOLDEN_MANIFEST, s2=False):
     out = []
+    p_leg, p_end = (SPOOKY_LEG_S, P_WAIT_END_S2) if s2 else (P_LEG_S, P_WAIT_END_S)
     try:
         with open(capture, "rb") as fh:
             data = fh.read()
@@ -257,9 +266,9 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
             return out, bad_capture("NOT-SPOOKY")
     last_t = st[-1]["t"] if st else 0
     if kind == "p":
-        if last_t < P_LEG_S:
+        if last_t < p_leg:
             return out, bad_capture("TRUNCATED", {"last_t": last_t})
-        if tail != "" or last_t < P_WAIT_END_S:
+        if tail != "" or last_t < p_end:
             return out, bad_capture("LOG-NOT-DRAINED", {"last_t": last_t})
     if kind == "f":
         if [n for _, n in f["reqs"]] != [TITLE]:
@@ -407,6 +416,8 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
         if (lead is not None and lead < FLOOR_US) or r != 100 or (thr is not None and number(thr) != 0):
             where = "structure " + cck if kind == "f" else "structure base %s, r0579-arm %s" % (cck, cck79)
             d = {"t": s["t"], "lead": lead, "late": late, "ratio": r}
+            if s2 and not s["t"] < SPOOKY_FROM_S:     # row 6S (S2): hard from t = 35, whatever T_F / T_P say
+                return out, end("FAIL SPOOKY-365", "window t=%d; %s" % (s["t"], where), d)
             if s["t"] > limit:
                 out.append("proposed before any remedy: ONE reading of %s, Spooky Town >= 150 s, menu closed (RE-L.3b (4))"
                            % ("kernel8-r0579-shipped" if kind == "f" else "kernel8-r0575-shipped"))
@@ -414,10 +425,11 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
             return out, end(base_name, "window t=%d; %s" % (s["t"], where), d)
     through = max([s["t"] for s in leg] or [0])
     out.append("rule L held over %d windows through t=%d (limit %d)" % (len(leg), through, limit))
-    if through < LEG_THROUGH:
+    short_cause, short_at = ("SPOOKY-365-SHORT", SPOOKY_LEG_S) if s2 else ("RULE-L-SHORT", LEG_THROUGH)
+    if through < short_at:
         if mode == "plain":
-            return out, bad_capture("RULE-L-SHORT", {"leg_last": through})
-        return out, end("INVALID", "RULE-L-SHORT", {"leg_last": through})
+            return out, bad_capture(short_cause, {"leg_last": through})
+        return out, end("INVALID", short_cause, {"leg_last": through})
     if kind == "p":
         return out, end("PASS (P)", "-", {"leg_last": through})
     # rows 7-10
@@ -450,19 +462,21 @@ def main(argv):
     if len(argv) > 1 and argv[1] == "--selftest":
         return selftest()
     want = {"--kind": None, "--cck": "SAME", "--cck-r0579": "SAME", "--tf": str(ATTRIB_F), "--tp": str(ATTRIB_P), "--hashes": HASH_TABLE, "--golden": GOLDEN_MANIFEST}
-    pos, second, it = [], False, iter(argv[1:])
+    pos, second, s2, it = [], False, False, iter(argv[1:])
     for a in it:
         if a in want:
             want[a] = next(it)
         elif a == "--second":
             second = True
+        elif a == "--s2":
+            s2 = True
         else:
             pos.append(a)
     if not pos or want["--kind"] not in IMAGE_OF:
         print(__doc__)
         return 2
     out, _ = read(want["--kind"], pos[0], pos[1] if len(pos) > 1 else None, second, want["--cck"], want["--cck-r0579"], int(want["--tf"]), int(want["--tp"]),
-                  want["--hashes"], want["--golden"])
+                  want["--hashes"], want["--golden"], s2)
     print("\n".join(out))
     return 0
 

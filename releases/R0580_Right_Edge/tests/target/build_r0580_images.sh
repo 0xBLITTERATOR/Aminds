@@ -17,6 +17,9 @@
 # base-f, P against base-p AND against arm-79 (RE-L.3b (5)); the verdicts are RECORDED (a DIFFERS is cited by the run sheet, not a failure of this script).
 # NEVER writes to the delivery directory /home/francesco/aminds-target-images (the coordinator delivers). Usage:
 #   bash build_r0580_images.sh <commit> <base-commit> <p-base-commit> <out-dir>      (R0580_J = make jobs, default 2)
+# [Gate 3 round 2 (spec revision 5.3; sitting plan revision 5.3, the sitting S2): R0580_SITTING (default S1) names the sitting in config.txt's first line, and
+#  R0580_SUFFIX (default empty) is appended to the delivery folder's and the kernel file's name - S2 builds with R0580_SITTING=S2 R0580_SUFFIX=2, giving
+#  deliver/kernel8-r0580-{h,f,p}2/kernel8-r0580-{h,f,p}2.img. The images' banner names (r0580-h, r0580-f, r0580-p) are unchanged: the readers check them.]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "${HERE}" rev-parse --show-toplevel)"
@@ -115,13 +118,15 @@ cck() {   # cck <label> <candidate dir> <base elf>
 cck f_vs_base-f "${OUT}/build/f-1" "${OUT}/build/base-f/aminds_rpi4_boot.elf"
 cck p_vs_base-p "${OUT}/build/p-1" "${OUT}/build/base-p/aminds_rpi4_boot.elf"
 cck p_vs_arm-79 "${OUT}/build/p-1" "${ARM79}/aminds_rpi4_boot.elf"
+SIT="${R0580_SITTING:-S1}"; SFX="${R0580_SUFFIX:-}"
 for k in h f p; do
-    f="${OUT}/deliver/kernel8-r0580-${k}"; [ -e "${f}" ] && rm -r "${f}"; mkdir -p "${f}"
-    cp "${OUT}/build/${k}-1/kernel8.img" "${f}/kernel8-r0580-${k}.img"
-    { printf '# Immagine della seduta S1 di R0580 (r0580-%s) - il kernel di questa cartella e'"'"' kernel8-r0580-%s.img (config.txt = src/hal/rpi4/config.txt con solo kernel= cambiato).\n' "${k}" "${k}"
-      sed "s/^kernel=.*/kernel=kernel8-r0580-${k}.img/" "${X}/t/src/hal/rpi4/config.txt"; } > "${f}/config.txt"
-    ( cd "${f}" && sha256sum "kernel8-r0580-${k}.img" config.txt > SHA256SUMS )
-    echo "  r0580-${k}: $(stat -c %s "${f}/kernel8-r0580-${k}.img") bytes; SHA256SUMS: $(tr '\n' ';' < "${f}/SHA256SUMS")"
+    kn="kernel8-r0580-${k}${SFX}"
+    f="${OUT}/deliver/${kn}"; [ -e "${f}" ] && rm -r "${f}"; mkdir -p "${f}"
+    cp "${OUT}/build/${k}-1/kernel8.img" "${f}/${kn}.img"
+    { printf '# Immagine della seduta %s di R0580 (r0580-%s) - il kernel di questa cartella e'"'"' %s.img (config.txt = src/hal/rpi4/config.txt con solo kernel= cambiato).\n' "${SIT}" "${k}" "${kn}"
+      sed "s/^kernel=.*/kernel=${kn}.img/" "${X}/t/src/hal/rpi4/config.txt"; } > "${f}/config.txt"
+    ( cd "${f}" && sha256sum "${kn}.img" config.txt > SHA256SUMS )
+    echo "  r0580-${k} (${kn}): $(stat -c %s "${f}/${kn}.img") bytes; SHA256SUMS: $(tr '\n' ';' < "${f}/SHA256SUMS")"
 done
 [ "${FAIL}" -eq 0 ] && echo "IMAGES: ALL CHECKS PASS (in ${OUT}; nothing written to the delivery directory)" || echo "IMAGES: FAIL"
 exit ${FAIL}

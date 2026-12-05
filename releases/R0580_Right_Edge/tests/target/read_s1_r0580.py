@@ -57,11 +57,19 @@ THE ROWS, in the order they decide (spec 9.1; the FIRST that applies decides):
   9  (f) STOP / not read: picture_sound_usual no, stutter_or_flashing_seen yes, tearing_seen yes, firmware_same no
   10 PASS (f); PASS (P) for the P capture
 
+--s2  THE SITTING S2 (sitting plan revision 5.3, spec revision 5.3 section 9.1 row 6S; Gate 3 round 2, after his "ok a alleggerisci", 2026-12-05). Without --s2 the
+     reader is S1's, unchanged (every S1 case and the S1 readings stay reproducible). With it, and only for f and p:
+  1   (p) TRUNCATED: the last status line has t < 365 (S2_LEG_S); LOG-NOT-DRAINED: t < 485 (S2_P_DRAIN_S, the 365 s leg and the two untouched minutes)
+  6S  HARD, read at row 6's FIRST violated leg window (the leg as row 6 cuts it: the status lines before the first "[R0564] menu opened"): its end t >= 35 (S2_FROM_S)
+      reads FAIL SPOOKY-365, cause "window t=N; <row 6's structure verdicts>", digits t, lead, late, ratio - no T_F / T_P split, no NOT ATTRIBUTED. A first violated
+      window before t = 35 is row 6's, as without --s2. (The ratio above 100 - a recovery's 101 - is caught here; below 100 after t = 30 row 3 STOPs first.)
+      No violated window and the leg's last window t < 365: INVALID SPOOKY-365-SHORT (in place of RULE-L-SHORT; --second makes it a STOP).
+
 T_F = 125 (RE-L.3b (1)'s figure "if R0579's sitting passed its row 5: 125 s"; R0579's capture was read menu-closed through t = 175 s: G3-F3 asks him which applies;
 the stricter figure is in force until he answers). T_P = 45 (RE-L.3b (2), t_p_source.txt). --tf / --tp move them (the injected I-LEAD-120 with T_F = 55).
 Output: detail lines, then exactly one line "VERDICT: <verdict> | CAUSE: <cause> | DIGITS: <k=v ...>".
 Usage: python3 -I -B read_s1_r0580.py --kind h|f|p <capture.log> [<statement.txt>] [--second] [--cck SAME|DIFFERS] [--cck-r0579 SAME|DIFFERS] [--tf N] [--tp N]
-                                       [--hashes FILE] [--golden MANIFEST]
+                                       [--hashes FILE] [--golden MANIFEST] [--s2]
        python3 -I -B read_s1_r0580.py --selftest
 """
 import importlib.util
@@ -86,6 +94,9 @@ LEG_LAST = 125
 T_F = 125
 T_P = 45
 RATIO_FROM = 30
+S2_LEG_S = 365                  # --s2, the sitting S2 (sitting plan revision 5.3, Gate 3 round 2): the Spooky Town leg reaches t >= 365 s with the menu closed (F, P)
+S2_FROM_S = 35                  # --s2: row 6S judges every leg window from t = 35 (ratio 100, lead >= LEAD_MIN, throttled 0), HARD, no attribution split
+S2_P_DRAIN_S = 485              # --s2: the P capture's end, the leg's 365 s and then the two untouched minutes (365 + 120)
 C_W = 784
 N_BUF = 5
 CAPACITY_CODE = 5               # AM_ERROR_CAPACITY (include/aminds/am_status.h: OK 0, INVALID_ARGUMENT 1, NOT_INITIALIZED 2, ALREADY_INITIALIZED 3, OPCODE 4, CAPACITY 5)
@@ -217,7 +228,7 @@ def read_statement(path):
     return "ok", keys, ""
 
 
-def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", tf=T_F, tp=T_P, hashes=HASHES, golden=GOLDEN):
+def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", tf=T_F, tp=T_P, hashes=HASHES, golden=GOLDEN, s2=False):
     o = Out()
     try:
         raw = open(capture, "rb").read()
@@ -268,9 +279,9 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
             return o, invalid("NOT-SPOOKY")
     if kind == "p":
         lastT = int(STATUS.match(S[-1][1]).group(1)) if S else 0
-        if lastT < P_MIN_S:
+        if lastT < (S2_LEG_S if s2 else P_MIN_S):
             return o, invalid("TRUNCATED", last_t=lastT)
-        if cut not in (None, "") or lastT < P_DRAIN_S:
+        if cut not in (None, "") or lastT < (S2_P_DRAIN_S if s2 else P_DRAIN_S):
             return o, invalid("LOG-NOT-DRAINED", last_t=lastT)
     if kind == "f":
         reqs = [i for i, l in enumerate(L) if l.startswith("[R0479] disk change requested: ")]
@@ -428,6 +439,8 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
     if first_bad is not None:
         t, lead, late, r = first_bad
         struct = ("structure %s" % cck) if kind == "f" else ("structure base %s, r0579-arm %s" % (cck, cck79))
+        if s2 and t >= S2_FROM_S:
+            return o, fin("FAIL SPOOKY-365", "window t=%d; %s" % (t, struct), t=t, lead=lead, late=late, ratio=r)
         if t <= tl:
             return o, fin(name, "window t=%d; %s" % (t, struct), t=t, lead=lead, late=late, ratio=r)
         if kind == "f":
@@ -437,6 +450,10 @@ def read(kind, capture, statement=None, second=False, cck="SAME", cck79="SAME", 
         return o, fin(name + ", NOT ATTRIBUTED", "window t=%d; %s" % (t, struct), t=t, lead=lead, late=late, ratio=r)
     lastT = max((int(STATUS.match(l).group(1)) for _, l in leg), default=0)
     o.say("rule L: %d windows in the leg, through t=%d, none violated" % (len(leg), lastT))
+    if s2 and lastT < S2_LEG_S:
+        if carried is None:
+            return o, invalid("SPOOKY-365-SHORT", leg_last=lastT)
+        return o, fin("INVALID", "SPOOKY-365-SHORT", leg_last=lastT)
     if lastT < LEG_LAST:
         if carried is None:
             return o, invalid("RULE-L-SHORT", leg_last=lastT)
@@ -487,13 +504,13 @@ def main(argv):
         a = argv[k]
         if a in ("--kind", "--cck", "--cck-r0579", "--tf", "--tp", "--hashes", "--golden"):
             opts[a] = argv[k + 1]; k += 2; continue
-        if a == "--second":
+        if a in ("--second", "--s2"):
             opts[a] = True; k += 1; continue
         args.append(a); k += 1
     if not args or opts.get("--kind") not in TAGS:
         print(__doc__); return 2
     o, res = read(opts["--kind"], args[0], args[1] if len(args) > 1 else None, "--second" in opts, opts.get("--cck", "SAME"), opts.get("--cck-r0579", "SAME"),
-                  int(opts.get("--tf", T_F)), int(opts.get("--tp", T_P)), opts.get("--hashes", HASHES), opts.get("--golden", GOLDEN))
+                  int(opts.get("--tf", T_F)), int(opts.get("--tp", T_P)), opts.get("--hashes", HASHES), opts.get("--golden", GOLDEN), "--s2" in opts)
     print("\n".join(o.lines))
     return 0
 
