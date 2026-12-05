@@ -52,6 +52,11 @@ static int setup(am_machine_t *m)
     mw16(m, 0x2F00u, 0xFFFFu); mw16(m, 0x2F02u, 0xFFFEu);
     reg(m, 0x080, 0u); reg(m, 0x082, 0x2F00u); reg(m, 0x088, 0u);
     m->cpu.pc = 0x0F00u;
+    /* R0580 FIXTURE (specs/right_edge.txt RE-10.2's sort; ADR-0037 A3 C-DN13/C-DN15 and the ADR-0039 annotation N2, RATIFIED 2026-12-04; Gate 3 finding
+     * G3-F2: this file is not in RE-10.2's named list): was no DIWSTRT write, the reset window (DIWSTRT = DIWSTOP = 0), OPEN under the old interval and
+     * CLOSED under the flip-flop (HSTART 0 never matches Denise's counter 2..455), so the sprites' collisions this programme merges never registered
+     * (C-CX1: only inside the window). HSTART = AM_DEN_PICTURE_END_P with DIWSTOP still 0: the old span from the picture end to 256, lines 0..255. */
+    reg(m, 0x08E, (uint16_t)AM_DEN_PICTURE_END_P);
     sprite(m, 0u, 0x3040u, 1); sprite(m, 2u, 0x3040u, 1);
     return 1;
 }
