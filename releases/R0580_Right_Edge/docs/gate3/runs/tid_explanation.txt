@@ -1,0 +1,25 @@
+R0580 Gate 3 (Opus 5.5), 2026-12-05 - T-ID (RE-ID.2, RE-ID.3): identity_objects_r0580.sh 3e52f2e1 (main with R0579, the base) 07be0ab4 (the images' commit), --f, --p, --h.
+Outputs: tid_f.txt, tid_p.txt, tid_h.txt (verbatim). VERDICT, BY THE LETTER: FAIL on all three images. GATE 3 IS STOPPED ON THIS ROW (RE-ID.3: "one outside the declared set
+stops Gate 3") until Francesco answers finding G3-F10. The declared list (tests/target/declared_functions_r0580.txt, written before the run) was NOT edited after the run.
+
+WHAT THE RUN SHOWS (identical on F, P and H):
+  - am_denise.o differs in 7 functions: am_denise_continue, am_denise_init, am_denise_process_reset_only, am_denise_replay, am_denise_reset, den_load_words, den_replay_range.
+  - every other object of src/machine and every HAL object is code-and-data-identical (F 67 identical, P 46, H 45; no layout shift reported; src/hal files changed: none).
+  - den_tick, den_window, den_quiet_run, den_qr_seg and den_sprites do not appear as separate functions: at -O3 they are inlined into den_replay_range and am_denise_replay,
+    which are declared.
+  - UNDECLARED: am_denise_continue, am_denise_init, am_denise_process_reset_only.
+
+WHY THE THREE DIFFER (F rebuilt for diagnosis in /home/francesco/aminds-build/r0580-tid-diag, the same configure line as T-ID; objdump -dr, addresses masked):
+  all three are callers of am_denise_reset (source: am_denise_init calls it after memset; am_denise_process_reset_only calls it; am_denise_continue reaches it through
+  den_apply_entry's RESET_INSTR/RESET_MACHINE cases), and the compiler inlined it. Each one's only change is am_denise_reset's own:
+      am_denise_init                 157 -> 161 instr.   + str wzr, [x19, #8076]   (+ alignment nops)
+      am_denise_process_reset_only   144 -> 144 instr.   nop -> str wzr, [x19, #8076]
+      am_denise_continue             249 -> 249 instr.   + str wzr, [x23, #8076]   (alignment nops moved)
+      am_denise_reset (declared)     132 -> 132 instr.   nop -> str wzr, [x19, #8076]
+  8076 = offsetof(am_denise_t, den_hdiw) in the AM_CORES layout: one 32-bit zero over den_hdiw, den_vlast, den_vprev, den_pgate (C-DN15's four stores, merged). The same store
+  is the image-level change check_cck_structure.sh found in bus_den_hand_over.lto_priv.0 (cck_explanation.txt).
+  den_load_words (declared WITH A NOTE, not in RE-ID.2's list): 72 -> 76 instr.: + mov w3, #1; + strb w3, [x2, #3983] with x2 = x0 + 4096, so offset 8079 = den_pgate:
+  the BPL1DAT load setting the gate (section 0, REVISION 3). The declared file's own note says to report it to him if it differs: it does (G3-F10, part b).
+
+WHAT IS NOT DECIDED HERE: whether "am_denise_reset" in RE-ID.2 covers its inlined callers (as "den_window's inlined callers" is written for den_window), and whether den_load_words,
+added by REVISION 3 after RE-ID.2's list, is accepted. Both are his (G3-F10). No image from 07be0ab4 goes to the sitting before his answer.
