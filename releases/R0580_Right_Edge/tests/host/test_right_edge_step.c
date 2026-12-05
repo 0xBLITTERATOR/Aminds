@@ -4,7 +4,7 @@
  * docs/gate4/risposte_costo.md).
  *
  * THE MACHINE'S den_tick, THE WINDOW'S SPAN AND THE PERIOD PAIRS, AGAINST THE PER-PERIOD RULE. Round 2 made den_tick decide in_window once
- * per period pair (q 0-1, q 2-3) when it runs step 4, and not run step 4 at all inside the window's span (den_wspan_t: the clocks after it up
+ * per period pair (q 0-1, q 2-3) when it runs step 4, and not run step 4 at all inside the window's span (den_tick's ws_until and ws_pair: the clocks after it up
  * to the next event clock, ended early by every write that can move a window input). This test proves both forms equal to section 0's rule. Its
  * ORACLE is that rule written out here from the specification's text, period by period, sharing no code with the trees (T-QUIET-EQ's discipline):
  *   at hpos 0, the rotation: den_vprev = den_vlast (the entry latch); then for q = 0..3: p = 2 hpos + (q >= 2); c = 454 + (q >= 2) at hpos 0,
@@ -109,8 +109,8 @@ static void one(unsigned hpos, unsigned hstart, unsigned hstop, unsigned hdiw, u
     g_d.den_units = 0u;
     g_nwin = 0u;
     {
-        den_wspan_t ws = { 0u, 0u };   /* PART A: the span invalid - step 4 runs */
-        den_tick(&g_d, hpos, v, &ws);
+        unsigned ws_until = 0u, ws_pair = 0u;   /* PART A: the span invalid - step 4 runs */
+        den_tick(&g_d, hpos, v, &ws_until, &ws_pair);
     }
     g_cases++;
     if (g_nwin != 4u) {
@@ -152,7 +152,7 @@ static uint32_t g_rng;
 static unsigned rnd(unsigned n) { g_rng = g_rng * 1664525u + 1013904223u; return (unsigned)((g_rng >> 8) % n); }
 
 /* one write after clock h, to the machine (den_apply_entry, the span's end) and to the oracle; returns 1 if a window input changed */
-static int write_one(lst_t *o, den_wspan_t *ws)
+static int write_one(lst_t *o, unsigned *ws_until)
 {
     am_den_entry_t e;
     unsigned k = rnd(6u);
@@ -177,7 +177,7 @@ static int write_one(lst_t *o, den_wspan_t *ws)
     } else {                /* a COLOR write: no window input */
         e.select = (uint8_t)(AM_CHIPSET_CUSTOM_COLOR00 + rnd(32u)); e.value = (uint16_t)rnd(4096u);
     }
-    den_apply_entry(&g_d, &g_rec, &e, &ws->until);
+    den_apply_entry(&g_d, &g_rec, &e, ws_until);
     g_lwrites++;
     return (od != o->diwstrt || oe != o->diwstop || op != o->pgate || k == 4u) ? 1 : 0;
 }
@@ -186,7 +186,7 @@ static void line(unsigned hstart, unsigned hstop, unsigned s, unsigned vo, int w
 {
     unsigned v = vo ? V_OPEN : V_CLOSED;
     lst_t o;
-    den_wspan_t ws = { 0u, 0u };   /* born invalid, as at den_replay_range's start */
+    unsigned ws_until = 0u, ws_pair = 0u;   /* born invalid, as at den_replay_range's start */
     unsigned h, q, wat[3], nw = 0u, k, changed = 0u;
     o.hdiw = s & 1u; o.pgate = (s >> 1) & 1u; o.vprev = (s >> 2) & 1u; o.vlast = (s >> 3) & 1u;
     o.diwstrt = 0x4000u | hstart; o.diwstop = 0x2C00u | (hstop - 256u);
@@ -201,7 +201,7 @@ static void line(unsigned hstart, unsigned hstop, unsigned s, unsigned vo, int w
     }
     for (h = 0u; h <= 226u; h++) {
         unsigned in[4], hs = o.diwstrt & 0xFFu, he = (o.diwstop & 0xFFu) + 256u, vop = o_vopen(o.diwstrt, o.diwstop, v), bad = 0u;
-        int from_span = (h < ws.until);
+        int from_span = (h < ws_until);
         /* the oracle's clock */
         if (h == 0u) o.vprev = o.vlast;
         for (q = 0u; q < 4u; q++) {
@@ -216,7 +216,7 @@ static void line(unsigned hstart, unsigned hstop, unsigned s, unsigned vo, int w
         /* the machine's clock */
         g_d.den_units = 0u;
         g_nwin = 0u;
-        den_tick(&g_d, h, v, &ws);
+        den_tick(&g_d, h, v, &ws_until, &ws_pair);
         g_lclocks++;
         if (g_nwin != 4u) {
             if (g_hook_bad++ < 5u) printf("  *** T-STEP-EQ B hook: fired %u times in one colour clock (want 4)\n", g_nwin);
@@ -234,9 +234,9 @@ static void line(unsigned hstart, unsigned hstop, unsigned s, unsigned vo, int w
                    in[0], in[1], in[2], in[3], o.hdiw, o.pgate, o.vprev, o.vlast);
         for (k = 0u; k < nw; k++) {
             if (wat[k] == h) {
-                unsigned u0 = ws.until;
-                int ch = write_one(&o, &ws);
-                if (ch && u0 > h + 1u && ws.until == 0u) { g_lcut++; changed = 1u; }
+                unsigned u0 = ws_until;
+                int ch = write_one(&o, &ws_until);
+                if (ch && u0 > h + 1u && ws_until == 0u) { g_lcut++; changed = 1u; }
             }
         }
     }

@@ -23,7 +23,7 @@ def sub1(s, a, b, want=1):
     return s.replace(a, b)
 ROT = '        den->den_vprev = den->den_vlast;\n    }\n'
 # [REVISION 5.3, Gate 3 round 2 (RE-L.5, the window's span): step 4's statements now sit inside den_tick's per-pair loop ("for (q = 0u; q < 4u;
-#  q += 2u) {", in the else-branch of "if (hpos < ws->until)"), at the same twelve spaces as round 1's per-period loop, so VSEL, INW, HS, HP and
+#  q += 2u) {", in the else-branch of "if (hpos < *ws_until)"), at the same twelve spaces as round 1's per-period loop, so VSEL, INW, HS, HP and
 #  CLR are round 1's text; CNT is the same text four spaces deeper; LATCH is the latch where it now stands (in the else-branch, before win_pair's
 #  reset). Where a mutant's meaning covers every period (RM03, RM04, RM11, RM14, RM15, RM19, RM47), its counterpart in the span form (KOFF, the
 #  period loop's counter; VNEXT and WSP, the next span's vertical half and window) is mutated with it, so the semantic mutant is the same one;
@@ -34,6 +34,9 @@ ROT = '        den->den_vprev = den->den_vlast;\n    }\n'
 #  the span does not know as an event: its meaning in the span form includes that clock in the span's bound (EHS), else the span hides it. RM20
 #  keeps c's computation alive with "(void)c;" (c's one reader in the period loop is the sprite match, and -Werror refuses a set-but-unused c).
 #  RM49..RM64 are the span's own.]
+# [F-R2-9, Gate 3 round 2, 2026-12-05: the span is two scalar words (ws_until, ws_pair), not a struct den_wspan_t ws, because R0524's
+#  observation check (row 7, R2) admits no receiver ws in am_denise.c; WSP, SEL, BORN and the texts of RM11, RM47, RM59, RM60, RM61 and RM63 now
+#  read "*ws_pair", "*ws_until" and "unsigned ws_until = 0u, ws_pair = 0u;" - the same mutants. Was: "ws->pair", "ws->until", "den_wspan_t ws = { 0u, 0u };".]
 VSEL = '            vert = (p < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;\n'
 INW = '            in_window = (vert && den->den_hdiw != 0u && den->den_pgate != 0u);\n'
 HS = '            if (c == hstart) {\n                den->den_hdiw = 1u;\n                den->den_pgate = 1u;\n            }\n'
@@ -44,9 +47,9 @@ KOFF = '    koff = (hpos == 0u) ? 454u : 0u;'
 PCNT = '        c = (uint16_t)(p + koff);\n'
 PBIT = '        in_window = (int)((win_pair >> (q >> 1)) & 1u);\n'
 VNEXT = '            vnext = (2u * h1 < AM_DEN_PICTURE_END_P) ? (int)den->den_vprev : vertical_open;\n'
-WSP = '            ws->pair = (vnext && den->den_hdiw != 0u && den->den_pgate != 0u) ? 3u : 0u;\n'
-SEL = '    if (hpos < ws->until) {\n'
-BORN = '    den_wspan_t ws = { 0u, 0u };'
+WSP = '            *ws_pair = (vnext && den->den_hdiw != 0u && den->den_pgate != 0u) ? 3u : 0u;\n'
+SEL = '    if (hpos < *ws_until) {\n'
+BORN = '    unsigned ws_until = 0u, ws_pair = 0u;'
 EHS = '            x = (unsigned)(hstart >> 1);\n            if (x >= h1 && x < e) e = x;\n'
 EHP = '            x = (unsigned)(hstop >> 1);\n            if (x >= h1 && x < e) e = x;\n'
 EB = '            x = (unsigned)(AM_DEN_PICTURE_END_P >> 1);\n            if (x >= h1 && x < e) e = x;\n'
@@ -71,7 +74,7 @@ T = [
  ('RM10', M, [(HS, HS.replace('c == hstart', 'c == hstart || (hstart < 2u && c == 2u)')),
              (EHS, EHS + '            if (hstart < 2u && 1u >= h1 && 1u < e) e = 1u;\n')], 'win', 'W4'),   # round 2: the extra match's clock (c = 2, hpos 1) is an event the span must stop at
  ('RM11', M, [(INW, '            in_window = (vert && p >= hstart && p < hstop);\n'),
-             (WSP, '            ws->pair = (vnext && 2u * h1 >= (unsigned)hstart && 2u * h1 < (unsigned)hstop) ? 3u : 0u;\n')], 'win', 'W5'),
+             (WSP, '            *ws_pair = (vnext && 2u * h1 >= (unsigned)hstart && 2u * h1 < (unsigned)hstop) ? 3u : 0u;\n')], 'win', 'W5'),
  ('RM12', M, [(RST, RST.replace('den->den_hdiw = 0u', 'den->den_hdiw = 1u'))], 'win', 'W6'),
  ('RM13', M, [(RST, RST.replace(' den->den_vprev = 0u;', ''))], 'win', 'W6'),
  ('RM14', M, [(VSEL, '            vert = vertical_open;\n'), (VNEXT, '            vnext = vertical_open;\n')], 'win', 'W7'),
@@ -109,7 +112,7 @@ T = [
  ('RM44', M, [(HS, '        if (c == hstart) {\n            den->den_hdiw = 1u;\n        }\n')], 'win', 'W1'),
  ('RM45', M, [(CLR + HS, HS + CLR)], 'win', 'W13'),
  ('RM46', M, [('    return (a < b && vert && hdiw != 0u && pgate != 0u) ? 1u : 0u;\n', '    (void)pgate; return (a < b && vert && hdiw != 0u) ? 1u : 0u;\n')], 'quiet', None),
- ('RM47', M, [(INW, '            in_window = (vert && den->den_hdiw != 0u);\n'), (WSP, '            ws->pair = (vnext && den->den_hdiw != 0u) ? 3u : 0u;\n')], 'win', 'W13'),
+ ('RM47', M, [(INW, '            in_window = (vert && den->den_hdiw != 0u);\n'), (WSP, '            *ws_pair = (vnext && den->den_hdiw != 0u) ? 3u : 0u;\n')], 'win', 'W13'),
  ('RM48', M, [(RST, RST.replace(' den->den_pgate = 0u;', ''))], 'win', 'W13'),
  # REVISION 5.3 (Gate 3 round 2, RE-L.5): the window span's own mutants, each killed by T-STEP-EQ (kind 'step', --quick, B = 15), T-REPLAY-EQ
  # (kind 'replay', --quick, B = 15: what only den_replay_range and a reset of the RESET instruction reach) or T-TEXT (a form with the same behaviour)
@@ -123,11 +126,11 @@ T = [
  ('RM56', M, [(EHP, '')], 'step', None),                                                                                    # past HSTOP's clock
  ('RM57', M, [(EB, '')], 'step', None),                                                                                     # past AM_DEN_PICTURE_END_P's clock
  ('RM58', M, [(VNEXT, VNEXT.replace('(2u * h1 <', '(2u * hpos <'))], 'step', None),                                        # the span's vertical half on hpos's side, not hpos + 1's
- ('RM59', M, [(WSP, '            ws->pair = (vnext && den->den_hdiw != 0u) ? 3u : 0u;\n')], 'step', None),                # the span's window without the gate
- ('RM60', M, [(WSP, '            ws->pair = (vnext && den->den_pgate != 0u) ? 3u : 0u;\n')], 'step', None),               # without the flip-flop
- ('RM61', M, [(SEL, '    if (hpos <= ws->until) {\n')], 'step', None),                                                   # the span covers the event clock it ends at
+ ('RM59', M, [(WSP, '            *ws_pair = (vnext && den->den_hdiw != 0u) ? 3u : 0u;\n')], 'step', None),                # the span's window without the gate
+ ('RM60', M, [(WSP, '            *ws_pair = (vnext && den->den_pgate != 0u) ? 3u : 0u;\n')], 'step', None),               # without the flip-flop
+ ('RM61', M, [(SEL, '    if (hpos <= *ws_until) {\n')], 'step', None),                                                   # the span covers the event clock it ends at
  ('RM62', M, [(PBIT, '        in_window = (int)((win_pair >> (q & 1u)) & 1u);\n')], 'step', None),                        # a period reads the other pair's bit
- ('RM63', M, [(BORN, '    static den_wspan_t ws = { 0u, 0u };')], 'replay', None),                                          # the span outlives its range (not born invalid)
+ ('RM63', M, [(BORN, '    static unsigned ws_until = 0u, ws_pair = 0u;')], 'replay', None),                                          # the span outlives its range (not born invalid)
  ('RM64', M, [(SEL, '    if (0) {\n')], 'text', None),                                                                     # the span bypassed (step 4 at every clock: the same behaviour, so only T-TEXT (2b) sees it)
 ]
 def prep(d, f, subs):

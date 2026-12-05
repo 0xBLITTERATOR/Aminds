@@ -13,20 +13,22 @@
 #       den_window call and "X->den_vlast = (uint8_t)vertical_open;" - in the Reference (RM33, RM34). [REVISION 5.3 (Gate 3 round 2, RE-L.5, his
 #       answer of 2026-12-05 "ok a alleggerisci", docs/gate4/risposte_costo.md): in the MACHINE the rotation copy still closes the hpos == 0 block
 #       (once), and the den_window call with the latch right after it stands once, as the first statements of the branch that runs step 4 -
-#       "if (hpos < ws->until) { win_pair = ws->pair; } else { den_window(...); X->den_vlast = (uint8_t)vertical_open;" (the window's span,
-#       den_wspan_t);]
+#       "if (hpos < *ws_until) { win_pair = *ws_pair; } else { den_window(...); X->den_vlast = (uint8_t)vertical_open;" (the window's span,
+#       ws_until and ws_pair);]
 #   (2) den_tick's step 4, from "p = ..." to "in_window = ...;", equal in both trees after normalisation, and holding the counter, the
 #       clear, the two equalities, the vertical select and the gate (the rule's equalities, RE-9.1); [REVISION 5.3: in the machine the text
 #       stands, word for word, in the loop over the period pairs "for (q = 0u; q < 4u; q += 2u) {", which precedes it, once;]
 #  (2b) REVISION 5.3: the machine's select form and its span, each statement exactly once, in this order: the counter's offset "koff = (hpos ==
-#       0u) ? 454u : 0u;"; the span's select "if (hpos < ws->until) { win_pair = ws->pair; } else {"; the den_window call and the latch; the pair
-#       loop's header; step 4 (2); the pair's bit "win_pair |= (in_window ? 1u : 0u) << (q >> 1);"; the next span's end and value "ws->pair =
-#       (vnext && X->den_hdiw != 0u && X->den_pgate != 0u) ? 3u : 0u; ws->until = e;"; the period loop; and in it "c = (uint16_t)(p + koff);
-#       in_window = (int)((win_pair >> (q >> 1)) & 1u);". The span's plumbing: den_replay_range declares "den_wspan_t ws = { 0u, 0u };" once,
-#       hands "&ws.until" to each of its three den_apply_entry calls and "&ws" to den_tick; den_apply_entry ends the span ("*ws_until = 0u;")
+#       0u) ? 454u : 0u;"; the span's select "if (hpos < *ws_until) { win_pair = *ws_pair; } else {"; the den_window call and the latch; the pair
+#       loop's header; step 4 (2); the pair's bit "win_pair |= (in_window ? 1u : 0u) << (q >> 1);"; the next span's end and value "*ws_pair =
+#       (vnext && X->den_hdiw != 0u && X->den_pgate != 0u) ? 3u : 0u; *ws_until = e;"; the period loop; and in it "c = (uint16_t)(p + koff);
+#       in_window = (int)((win_pair >> (q >> 1)) & 1u);". The span's plumbing: den_replay_range declares "unsigned ws_until = 0u, ws_pair = 0u;"
+#       once, hands "&ws_until" to each of its three den_apply_entry calls and "&ws_until, &ws_pair" to den_tick; den_apply_entry ends the span ("*ws_until = 0u;")
 #       six times - DIWSTRT, DIWSTOP, both resets, and the BPL1DAT load and the landing each under "if (X->den_pgate == 0u)". The Reference holds
-#       none of win_pair, koff, ws_until, den_wspan_t (it keeps the per-period form, the oracle side of T-STEP-EQ and T-REPLAY-EQ); the T-SPELL
+#       none of win_pair, koff, ws_until, ws_pair, den_wspan_t (it keeps the per-period form, the oracle side of T-STEP-EQ and T-REPLAY-EQ); the T-SPELL
 #       scan (9) covers the select form and the span;
+#       [F-R2-9, Gate 3 round 2, 2026-12-05: the span is two scalar words, not a struct (R0524's observation check, row 7, R2, admits no
+#       receiver ws in am_denise.c). Was: "ws->until", "ws->pair", "den_wspan_t ws = { 0u, 0u };", "&ws.until", "&ws".]
 #   (3) den_window equal in both trees after normalisation (the vertical call's name declared);
 #   (4) the sprite match: "if (X->spr_armed[n] != 0u && c == hstart)" exactly once per tree, and den_sprites called with c (RE-4.1);
 #   (5) den_qr_seg equal in both trees; den_quiet_run equal in both trees after normalisation (COLOR00's name declared);
@@ -74,7 +76,7 @@ n=$(grep -oF "$ROT" <<<"$TR" | wc -l)
 [ "$n" = 1 ] && ok "(1) reference: the rotation copy closes the hpos == 0 block, then den_window, then the latch (once)" || bad "(1) reference: the rotation/latch sequence found $n times (want 1)"
 # REVISION 5.3 (round 2): the machine's rotation, and its den_window and latch as the first statements of the step-4 branch
 ROTM='X->den_line_vpos = (uint16_t)vpos; X->den_vprev = X->den_vlast; }'
-LATM='if (hpos < ws->until) { win_pair = ws->pair; } else { den_window(X, vpos, &hstart, &hstop, &vertical_open); X->den_vlast = (uint8_t)vertical_open;'
+LATM='if (hpos < *ws_until) { win_pair = *ws_pair; } else { den_window(X, vpos, &hstart, &hstop, &vertical_open); X->den_vlast = (uint8_t)vertical_open;'
 n1=$(grep -oF "$ROTM" <<<"$TM" | wc -l); n2=$(grep -oF "$LATM" <<<"$TM" | wc -l); n3=$(grep -oF 'den_window(X, vpos, &hstart, &hstop, &vertical_open);' <<<"$TM" | wc -l); n4=$(grep -oF 'X->den_vlast = ' <<<"$TM" | wc -l)
 [ "$n1" = 1 ] && [ "$n2" = 1 ] && [ "$n3" = 1 ] && [ "$n4" = 1 ] && ok "(1) machine: the rotation copy closes the hpos == 0 block; den_window and the latch open the step-4 branch (each once)" \
     || bad "(1) machine: rotation $n1, span branch with den_window and latch $n2, den_window calls $n3, latch stores $n4 (want 1, 1, 1, 1)"
@@ -88,9 +90,9 @@ if [ -n "$SM" ] && [ "$SM" = "$SR" ]; then ok "(2) den_tick's step 4 is the same
 # (2b) REVISION 5.3 (round 2): the machine's select form and the window's span
 PAIR='for (q = 0u; q < 4u; q += 2u) {'
 F1='koff = (hpos == 0u) ? 454u : 0u;'
-F2='if (hpos < ws->until) { win_pair = ws->pair; } else {'
+F2='if (hpos < *ws_until) { win_pair = *ws_pair; } else {'
 F3='win_pair |= (in_window ? 1u : 0u) << (q >> 1);'
-F4='ws->pair = (vnext && X->den_hdiw != 0u && X->den_pgate != 0u) ? 3u : 0u; ws->until = e;'
+F4='*ws_pair = (vnext && X->den_hdiw != 0u && X->den_pgate != 0u) ? 3u : 0u; *ws_until = e;'
 F5='c = (uint16_t)(p + koff); in_window = (int)((win_pair >> (q >> 1)) & 1u);'
 for frag in "$PAIR" "$F1" "$F2" "$F3" "$F4" "$F5"; do
     n=$(grep -oF "$frag" <<<"$TM" | wc -l)
@@ -104,13 +106,13 @@ sys.exit(0 if all(x >= 0 for x in o) and o == sorted(o) else 1)' "$TM" "$PAIR" "
     && ok "(2b) the order: the offset, the span select, den_window and the latch, the pair loop, step 4, the pair bit, the next span, the period loop, its select" \
     || bad "(2b) the select form's statements are out of order"
 RR=$(body "$M" den_replay_range); AE=$(body "$M" den_apply_entry)
-n1=$(grep -oF 'den_wspan_t ws = { 0u, 0u };' <<<"$RR" | wc -l); n2=$(grep -oF 'den_apply_entry(X, rec, &rec->e[i], &ws.until);' <<<"$RR" | wc -l)
-n3=$(grep -oF 'den_tick(X, h, vpos, &ws);' <<<"$RR" | wc -l); n4=$(grep -oF '*ws_until = 0u;' <<<"$AE" | wc -l); n5=$(grep -oF 'if (X->den_pgate == 0u) *ws_until = 0u;' <<<"$AE" | wc -l)
+n1=$(grep -oF 'unsigned ws_until = 0u, ws_pair = 0u;' <<<"$RR" | wc -l); n2=$(grep -oF 'den_apply_entry(X, rec, &rec->e[i], &ws_until);' <<<"$RR" | wc -l)
+n3=$(grep -oF 'den_tick(X, h, vpos, &ws_until, &ws_pair);' <<<"$RR" | wc -l); n4=$(grep -oF '*ws_until = 0u;' <<<"$AE" | wc -l); n5=$(grep -oF 'if (X->den_pgate == 0u) *ws_until = 0u;' <<<"$AE" | wc -l)
 [ "$n1" = 1 ] && [ "$n2" = 3 ] && [ "$n3" = 1 ] && [ "$n4" = 6 ] && [ "$n5" = 2 ] \
     && ok "(2b) the span's plumbing: born once per range, handed to the range's three den_apply_entry calls and to den_tick; ended six times in den_apply_entry, the two loads under the closed gate" \
     || bad "(2b) the span's plumbing: born $n1, apply calls $n2, tick calls $n3, ends $n4, gated loads $n5 (want 1, 3, 1, 6, 2)"
-n=$(grep -oE '\b(win_pair|koff|ws_until|den_wspan_t|step4_ev|clock_win)\b' <<<"$(strip "$R")" | wc -l)
-[ "$n" = 0 ] && ok "(2b) the Reference keeps the per-period form (no win_pair, koff, ws_until, den_wspan_t)" || bad "(2b) the Reference holds the select form's names ($n)"
+n=$(grep -oE '\b(win_pair|koff|ws_until|ws_pair|den_wspan_t|step4_ev|clock_win)\b' <<<"$(strip "$R")" | wc -l)
+[ "$n" = 0 ] && ok "(2b) the Reference keeps the per-period form (no win_pair, koff, ws_until, ws_pair, den_wspan_t)" || bad "(2b) the Reference holds the select form's names ($n)"
 SEL=$(python3 -I -c '
 import sys
 t = sys.argv[1]; a = t.find("koff = ("); b = t.find("for (q = 0u; q < 4u; q++) {", a)

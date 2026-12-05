@@ -6,7 +6,7 @@
  * with the span carried as den_replay_range carries it; this test drives the machine's own entry point, am_denise_replay, so that what only
  * den_replay_range does is proven too: the span born invalid at every range and handed to every den_apply_entry of the range, and quiet runs
  * (den_quiet_run moves den_hdiw, den_pgate and den_vlast in closed form, T-QUIET-EQ) inside and across spans, which need no end of their own
- * (den_wspan_t's header). Records are generated (a deterministic generator,
+ * (den_tick's header in am_denise.c). Records are generated (a deterministic generator,
  * seed printed): lines on either side of the vertical window, BPL1DAT loads (REG and LANDING, ENGINE and CPU phase) in bursts and gaps so that
  * the playfield goes quiet and loud, DIWSTRT and DIWSTOP writes, COLOR writes, sprite writes, and now and then a reset (the machine's or the
  * RESET instruction's, both of which end the span) - every kind of entry the replay applies.
