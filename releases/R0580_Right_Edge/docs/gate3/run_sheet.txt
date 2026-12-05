@@ -11,13 +11,13 @@ questo la seduta, con Spooky Town fino a t = 365 s su F e su P come riga OBBLIGA
 
   cartella               | file                   | sha256
   -----------------------+------------------------+------------------------------------------------------------------
-  kernel8-r0580-h2/      | kernel8-r0580-h2.img   | a430115d717e8d390c621d66ec614271fb074c7d49fa66973a7a0c1e09646523
+  kernel8-r0580-h2/      | kernel8-r0580-h2.img   | 303d141cf55a42a9f3938d83bfa16410eae920e884b329386a17dfda7e09c7df
                          | config.txt             | 26531b71172a8ad617b9cf8ef062e9a71b24d7c8f170fa9e3033009fcf89c9f1
-  kernel8-r0580-f2/      | kernel8-r0580-f2.img   | 69941ab97d430caa86b73285ff5e5284bf2a66e419b6aa6db032b2a31c76147a
+  kernel8-r0580-f2/      | kernel8-r0580-f2.img   | db3098f4f956ea11930241752aa261d312e83ba452f97017f9608913d6d9258b
                          | config.txt             | aa294aed6908b2242b338991f0bd910710dfc045682b0679e927213101ff55a5
-  kernel8-r0580-p2/      | kernel8-r0580-p2.img   | 5f4c662f6262278c9a558b2454b11075ace227428421e4eb4b5b3f8583336bcd
+  kernel8-r0580-p2/      | kernel8-r0580-p2.img   | 29bd591a6154d89107d85a671ced2dfc608ce500591cd9c75483ed634e15692c
                          | config.txt             | 9ba90de7531db63e1e5f2ebb19413fd0593c447b62da6390df2ce67892e70faf
-  (costruite dal commit 7a21aa7f; ognuna DUE volte, kernel8.img ed ELF identici byte per byte; la consegna NON la faccio io: il coordinatore le mette in
+  (costruite dal commit f24e736a; ognuna DUE volte, kernel8.img ed ELF identici byte per byte; la consegna NON la faccio io: il coordinatore le mette in
    /home/francesco/aminds-target-images/kernel8-r0580-h2/, -f2/, -p2/; tu le copi sulla scheda, UNA cartella per avvio. Le cartelle di S1, senza il 2, NON vanno usate.)
 
   avvio | kernel              | nome log         | esito da verificare
@@ -39,6 +39,8 @@ IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_round2_record.txt):
   - l'Oracolo a epsilon 0 PASSA su State of the Art, Capricorn One, Workbench 1.3 e Spooky Town (fotogrammi e audio), come al primo giro; i golden non cambiano;
     i 24 titoli: la macchina del secondo giro da' le stesse righe del primo, titolo per titolo (24 titoli, 0 righe diverse);
   - tutte le prove di R0580 e i loro mutanti (61 mutanti di testo su 61 uccisi, piu' quello dell'Oracolo; RM36 e RM37, dei golden, non rifatti: il Reference non e' toccato);
+  - dopo il ritocco F-R2-9 (la stessa regola, con due variabili al posto di una struttura, perche' un controllo di R0524 lo chiede) T-STEP-EQ,
+    T-REPLAY-EQ, l'Oracolo a epsilon 0 e i mutanti sono stati rifatti: risultati identici; le immagini sono quelle nuove (gli sha256 qui sopra);
   - confronto per oggetto (T-ID): PASSA su H, F e P: cambia solo am_denise.o, in 9 funzioni, tutte nella lista scritta PRIMA della prova;
   - check_cck_structure.sh sulle immagini: DIVERSO su F e su P, e spiegato (runs/r2_cck_explanation.txt): il ciclo del core 0 (enter_one_cck) ha la stessa sorgente, ma il collegamento LTO lo
     ha impaginato in un altro modo (F: 3.128 -> 3.156 istruzioni; P: 3.128 -> 3.120) perche' am_denise.c ha cambiato dimensione. Il PC non puo' misurarne il costo:

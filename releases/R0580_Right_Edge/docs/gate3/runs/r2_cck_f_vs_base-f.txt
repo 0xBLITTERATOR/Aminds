@@ -1,6 +1,6 @@
 === R0563 check_cck_structure: base 6f5dab969a7280f4... /home/francesco/aminds-build/r0580-images-r2/build/base-f/aminds_rpi4_boot.elf
-                                candidate fbf4e8af9199f5e9... /home/francesco/aminds-build/r0580-images-r2/build/f-1/aminds_rpi4_boot.elf
-  [PASS] SC0 the candidate image (69941ab97d430caa...) is the candidate ELF's objcopy -O binary, byte for byte
+                                candidate 163815f94f332eb2... /home/francesco/aminds-build/r0580-images-r2/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (db3098f4f956ea11...) is the candidate ELF's objcopy -O binary, byte for byte
   [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3128 -> 3156 instructions, 949 in changed regions
   [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
   [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal

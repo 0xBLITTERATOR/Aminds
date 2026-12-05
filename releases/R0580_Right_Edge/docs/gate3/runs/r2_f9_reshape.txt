@@ -1,0 +1,108 @@
+# R0580 Gate 3 round 2 (Opus 5.5), 2026-12-05: F-R2-9, THE SPAN AS TWO SCALAR WORDS (f24e736a) - what was re-run on the reshape, verbatim where short.
+# The dev build /home/francesco/aminds-build/r0580-g3/dev rebuilt at 16:27 from the work tree at f24e736a's content (R0574's two usbp_glue targets fail as before, TA-R2-17).
+
+== THE CAUSE: the clean-clone verify, attempt 1 (6717260f), /home/francesco/aminds-build/r0580-g3r2-verify.attempt1-ws.log
+  [FAIL] (7) R2: receivers outside [den rec row e out]: ws
+
+== R0524's check on the reshape: tests/check_component_observation.sh
+  [PASS] (7) am_denise.c (prior art, R0526): names no identifier of another process but its own am_denise_* (R1); receivers within [den rec row e out] (R2); no mutable file-scope state - the collision table is const and the named exception F4 is closed (R3); t
+
+== the seven tests/ checks that read am_denise.c (exit, [FAIL] count)
+  check_audio_lazy_structure: [PASS] 34, [FAIL] 0
+  check_cores_board_structure: [PASS] 9, [FAIL] 0
+  check_bus_discipline: [PASS] 19, [FAIL] 0
+  check_denise_process_structure: [PASS] 20, [FAIL] 0
+  check_cores_structure: [PASS] 10, [FAIL] 0
+  check_component_observation: [PASS] 24, [FAIL] 0
+  check_smp_barrier: [PASS] 19, [FAIL] 0
+  (each script exited 0)
+
+== R0541's OFF preprocessed identity with the recut declared hunk
+=== R0541 7.2 (a): the OFF preprocessed identity against 09558f1d plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's and R0580's declared hunks (gcc 14.2.0) ===
+  [PASS] CS7: the 14 units of src/machine and the 26 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+
+== T-STEP-EQ and T-REPLAY-EQ, FULL grids, B = 15, 30, 36 (the counts equal the struct form's, runs/step_eq_full.txt and replay_eq_full.txt, line for line)
+######## B = 15: test_right_edge_step_b15 --full
+R0580 T-STEP-EQ the machine tree, B = 15, FULL grid: den_tick's period pairs and window span against the per-period rule
+  PART A colour clocks 240123904: with an event 4997120, without 235126784 (of which wholly in window 29390848); wholly in 29973760, wholly out 209770240, mixed 379904
+  PART B line clocks 952107008: read from the span 933949633 (in window 223439531, out 710510102); writes 4196122, of which moved a window input while a span stood 2588582; clocks right after such a write 2578038
+  [PASS] T-STEP-EQ B = 15: every colour clock's four in_window values and the four bytes after it equal the per-period rule (part A 240123904 clocks, part B 952107008 clocks)
+25.35 s
+######## B = 30: test_right_edge_step_b30 --full
+R0580 T-STEP-EQ the machine tree, B = 30, FULL grid: den_tick's period pairs and window span against the per-period rule
+  PART A colour clocks 240123904: with an event 4997120, without 235126784 (of which wholly in window 29390848); wholly in 29975552, wholly out 209900544, mixed 247808
+  PART B line clocks 952107008: read from the span 933917398 (in window 210033214, out 723884184); writes 4194303, of which moved a window input while a span stood 2618597; clocks right after such a write 2608112
+  [PASS] T-STEP-EQ B = 30: every colour clock's four in_window values and the four bytes after it equal the per-period rule (part A 240123904 clocks, part B 952107008 clocks)
+25.09 s
+######## B = 36: test_right_edge_step_b36 --full
+R0580 T-STEP-EQ the machine tree, B = 36, FULL grid: den_tick's period pairs and window span against the per-period rule
+  PART A colour clocks 240123904: with an event 4997120, without 235126784 (of which wholly in window 29390848); wholly in 29975552, wholly out 209900544, mixed 247808
+  PART B line clocks 952107008: read from the span 933904320 (in window 204838198, out 729066122); writes 4195128, of which moved a window input while a span stood 2632910; clocks right after such a write 2622028
+  [PASS] T-STEP-EQ B = 36: every colour clock's four in_window values and the four bytes after it equal the per-period rule (part A 240123904 clocks, part B 952107008 clocks)
+25.07 s
+######## B = 15: test_right_edge_replay_b15 --full
+R0580 T-REPLAY-EQ the machine tree, B = 15, 2000000 generated lines through am_denise_replay against the per-period rule (seed 580)
+  lines 2000000, ticked clocks 403184845 (in window 105612717, out 297572128), quiet runs 2601925 (followed by a tick after crossing a window event 504136), DIW writes 7464259, loads with the gate closed 1379501, resets 52876 (machine) and 52438 (RESET instruction)
+  [PASS] T-REPLAY-EQ B = 15: every ticked clock's four in_window values and the four bytes after every line equal the per-period rule
+24.59 s
+######## B = 30: test_right_edge_replay_b30 --full
+R0580 T-REPLAY-EQ the machine tree, B = 30, 2000000 generated lines through am_denise_replay against the per-period rule (seed 580)
+  lines 2000000, ticked clocks 403184845 (in window 104350409, out 298834436), quiet runs 2601925 (followed by a tick after crossing a window event 561314), DIW writes 7464259, loads with the gate closed 1416339, resets 52876 (machine) and 52438 (RESET instruction)
+  [PASS] T-REPLAY-EQ B = 30: every ticked clock's four in_window values and the four bytes after every line equal the per-period rule
+25.03 s
+######## B = 36: test_right_edge_replay_b36 --full
+R0580 T-REPLAY-EQ the machine tree, B = 36, 2000000 generated lines through am_denise_replay against the per-period rule (seed 580)
+  lines 2000000, ticked clocks 403184845 (in window 103851628, out 299333217), quiet runs 2601925 (followed by a tick after crossing a window event 556016), DIW writes 7464259, loads with the gate closed 1431571, resets 52876 (machine) and 52438 (RESET instruction)
+  [PASS] T-REPLAY-EQ B = 36: every ticked clock's four in_window values and the four bytes after every line equal the per-period rule
+25.01 s
+
+== ctest -R right_edge (31) and the Denise / cores group (35)
+f9_ctest_r0580.txt:100% tests passed, 0 tests failed out of 31
+f9_ctest_denise.txt:32/35 Test #285: cores_offbuild_identity ............***Not Run (Disabled)   0.00 sec
+f9_ctest_denise.txt:33/35 Test #330: r0562a_mutants .....................***Not Run (Disabled)   0.00 sec
+f9_ctest_denise.txt:100% tests passed, 0 tests failed out of 33
+
+== the mutants: runs/r2_mutants.txt, run 3: 61 killed, R0580 mutants: 0 failure(s)
+
+== the host machine code (gcc -O3 -mcpu=cortex-a72, am_denise.c alone; c21f2c2d vs f24e736a): 4,896 instructions each; 34 differ, all register names and
+   operand order of a compare (cmp w28, w4 / b.cs  ->  cmp w4, w28 / b.ls); am_denise_replay 461 lines each. The host timing figures (struct form) stand.
+== the board images (LTO): am_denise_replay 0x308c -> 0x3058 bytes (13 instructions fewer) on F and P; no other function changes size (smp_core0_fault_end,
+   an assembly label, only moves). T-ID PASS on H, F and P with the same nine declared functions (runs/r2_tid_*.txt); check_cck_structure: the same verdicts
+   and counts as for 7a21aa7f (runs/r2_cck_*.txt, only the candidate hashes changed).
+
+== the serial Oracle on the scalar form (oracle_r0580.sh, the rebuilt dev build; workdir deleted after), verbatim; its 23 [PASS] lines equal the struct form's (runs/r2_oracle.txt) line for line
+=== R0580 the Oracle (build /home/francesco/aminds-build/r0580-g3/dev; base /home/francesco/aminds-build/r0580-g3/base/build; refexport refexport id=6717260f64ce9d8631caf2b08236e49b8b7e8769-dirty; ROM sha256 ee05862d8102a084..., read in place) ===
+  host load 1.16 1.65 1.18
+  state_of_the_art: 12800 F lines; END (Reference) END fields 12800 total 45ab3a3c6d728505
+  [PASS] (G) state_of_the_art: the corrected Reference's 12800 F lines equal golden/state_of_the_art/manifest.txt line by line
+  [PASS] (G) state_of_the_art: END equal
+  [PASS] (O) state_of_the_art: oracle frames, machine against the corrected Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) state_of_the_art: oracle audio, machine against the corrected Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14209827 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) state_of_the_art: the machine's F lines equal the corrected Reference's
+  [PASS] (B) state_of_the_art: the barrier stream (AMBAR2, 96151112 bytes) cmp-equal to the base machine's
+  [PASS] (S) RM-ORACLE (HSTOP 455 closing one period late): oracle frames prints VERDICT FAIL - epsilon = 0 is not vacuous: F 2350 FAIL F 2351 FAIL SUMMARY fields 12800 exact 10369 admitted 0 failed 2431 rows differing 574520 admitted 0 rejected 574520 VERDICT FAIL 
+  capricorn_one: 12000 F lines; END (Reference) END fields 12000 total 77d72ec8c0a8a87f
+  [PASS] (G) capricorn_one: the corrected Reference's 12000 F lines equal golden/capricorn_one/manifest.txt line by line
+  [PASS] (G) capricorn_one: END equal
+  [PASS] (O) capricorn_one: oracle frames, machine against the corrected Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) capricorn_one: oracle audio, machine against the corrected Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13319083 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) capricorn_one: the machine's F lines equal the corrected Reference's
+  [PASS] (B) capricorn_one: the barrier stream (AMBAR2, 90123872 bytes) cmp-equal to the base machine's
+  workbench_13: 6000 F lines; END (Reference) END fields 6000 total 9df3d9665b2b2e92
+  [PASS] (G) workbench_13: the corrected Reference's 6000 F lines equal golden/workbench_13/manifest.txt line by line
+  [PASS] (G) workbench_13: END equal
+  [PASS] (O) workbench_13: oracle frames, machine against the corrected Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) workbench_13: oracle audio, machine against the corrected Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6660658 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) workbench_13: the machine's F lines equal the corrected Reference's
+  [PASS] (B) workbench_13: the barrier stream (AMBAR2, 45069512 bytes) cmp-equal to the base machine's
+  spooky: 18500 F lines; END (Reference) END fields 18500 total c60bf732935af992
+  [PASS] (O) spooky: oracle frames, machine against the corrected Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) spooky: oracle audio, machine against the corrected Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20537807 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) spooky: the machine's F lines equal the corrected Reference's
+  [PASS] (B) spooky: the barrier stream (AMBAR2, 138969512 bytes) cmp-equal to the base machine's
+R0580 ORACLE: PASS
+
+real	16m16,148s
+user	21m48,125s
+sys	0m2,183s
+exit 0

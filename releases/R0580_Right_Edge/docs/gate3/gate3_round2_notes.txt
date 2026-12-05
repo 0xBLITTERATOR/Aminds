@@ -20,7 +20,7 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
 ======================================================================
 1. THE MECHANISM, IN THE PROJECT'S DOCUMENTATION CONVENTIONS (what round 2 changes; round 1's section 1 stands for the rule)
 ======================================================================
- State: NONE added. The span (den_wspan_t {until, pair}) is a stack local of den_replay_range, born invalid (until 0) at every range; it is not in
+ State: NONE added. The span (two scalar words ws_until and ws_pair since F-R2-9; first written as a struct den_wspan_t {until, pair}) is a stack local of den_replay_range, born invalid (until 0) at every range; it is not in
    am_denise_t, not in the record, not in the Reference, and no reset, hand-over or core ever sees it. Layout: unchanged (T-LAYOUT unchanged).
  The rule (section 0 of the specification): UNCHANGED, in both trees. The Frozen Reference is not touched by round 2.
  How often den_tick evaluates it (RE-L.5):
@@ -169,6 +169,15 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
          runs that had passed; the runs' own outputs were read and are the record. No result depends on those two exit codes.
  TA-R2-19 A WAIT FOR THE ORACLE'S LAST LINE spun instead of sleeping ("read -t 10 < <(:)" returns at once on an empty pipe) for up to three minutes on
          one CPU while the Oracle ran - an exact comparison, not a timing, so no figure is affected; later waits use "timeout N tail -f | grep -m1".
+ TA-R2-20 THE CLEAN-CLONE VERIFY'S FIRST ATTEMPT (6717260f) STOPPED at R0524's component-observation check, row (7): "R2: receivers outside [den
+         rec row e out]: ws" - round 2's span struct, read through the pointer ws in den_tick and the local ws in den_replay_range. I had run
+         check_denise_process_structure.sh and the Denise structural checks, not this one: a check of an earlier release that reads am_denise.c
+         was missed in the dev run. Reshaped (F-R2-9). Before the second attempt the seven checks under tests/ that read am_denise.c were run on the
+         reshape (check_audio_lazy_structure, check_cores_board_structure, check_bus_discipline, check_denise_process_structure,
+         check_cores_structure, check_component_observation, check_smp_barrier): exit 0 each, no [FAIL]; the release-level ones are the verify's.
+ TA-R2-21 THE SPEC'S CHANGED LINES: revision 5.3's header says "Every changed line, old -> new: docs/gate3/gate3_round2_record.txt", and the
+         record's first commit (6717260f) had no such list. Added after F-R2-9 as runs/r2_spec_changed_lines.txt (git diff -U0 0191a471 f24e736a),
+         pointed to by the record's section 9.
 
 ======================================================================
 6. FINDINGS FOR FRANCESCO (returned with the round; none decided here)
@@ -202,3 +211,12 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
         reshape on the board (the host has no LTO). If row 6S fails on F and passes on P, this reshape is the first suspect, not Denise. Options if it does
         (his, not decided here): read core 0 with a K-style image; or pin the partitioning (-flto-partition=one or similar), a build-system change for every
         image that needs his approval.
+ F-R2-9 R0524's OBSERVATION CHECK AND THE SPAN (the verify's first attempt, TA-R2-20). R0524's tests/check_component_observation.sh row (7) admits only
+        the receivers den, rec, row, e and out in am_denise.c (R2, ADR-0068 A1.D4: "every X->/X. receiver is the group's own struct pointer or a
+        by-value local"; the list itself is R0524's approved specification, specs/input_halves.md row (7)). Round 2's span was a struct den_wspan_t
+        read as ws->until / ws.until: a sixth receiver. The list is ratified text, so the check was NOT amended: the span was RESHAPED into two
+        scalar words (ws_until, ws_pair; den_tick takes two pointers), R0551's precedent (its den_dl alias refused by the same row). Behaviour
+        unchanged: T-STEP-EQ and T-REPLAY-EQ full grids at B 15/30/36 print the same counts as before, line for line; the spec (section 3, RE-L.5
+        (2)(b), 7.8), T-TEXT (1)/(2b), the mutant anchors (WSP, SEL, BORN; RM11, RM47, RM59, RM60, RM61, RM63) and the declared hunk follow, each
+        with a dated note. His visibility asked only: whether a by-value local such as a span struct should ever be admitted to row (7) is R0524's
+        list to change, not R0580's.
