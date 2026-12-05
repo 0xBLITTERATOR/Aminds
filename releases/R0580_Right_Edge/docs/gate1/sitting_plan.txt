@@ -1,3 +1,34 @@
+R0580 - PIANO DELLA SEDUTA S2 (revisione 5.3, 2026-12-05: TRE AVVII, H, F e P, con Spooky Town fino a t = 365 s a menu chiuso su F e su P come riga OBBLIGATORIA) e, sotto, il piano della seduta S1 (revisione 5.2, gia' eseguita)
+
+REVISIONE 5.3 (2026-12-05, Gate 3 round 2; modello: Opus 5.5). LA TUA RISPOSTA sul costo, parola per parola (docs/gate4/risposte_costo.md): "ok a alleggerisci, se necesasrio utilizza
+anche le istruzioni evolute di arm64 e/o  l'acceleratore grafico." Il passo nuovo di Denise e' stato alleggerito in C (specifiche, revisione 5.3, RE-L.5: la finestra si calcola solo
+quando puo' cambiare, cioe' ai suoi tre punti della riga e dopo una scrittura che la sposta; negli altri colpi di clock si rilegge la decisione gia' presa). Il COMPORTAMENTO NON CAMBIA:
+golden, Oracolo a epsilon 0 e tutte le prove sono identici al primo giro, byte per byte. Le istruzioni NEON non sono servite; l'acceleratore grafico (VideoCore) non e' usato.
+Sul PC il costo di Denise nel tratto pesante di Spooky Town e' sceso sotto quello di R0579 (gate3_round2_record.txt); la scheda non e' il PC, per questo la seduta S2.
+
+LA SEDUTA S2 - tre avvii, OGNI passo OBBLIGATORIO (un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta). Il lettore e' lo stesso di S1, con --s2 (specifiche 9.1, riga 6S):
+
+  avvio | immagine            | nome log         | esito da verificare
+  ------+---------------------+------------------+-----------------------------------------------------------------------------------------------------------------------------------
+   1    | kernel8-r0580-h2/   | r0580_s2_h.log   | L'ORACOLO SULLA SCHEDA su State of the Art, come l'avvio 1 di S1 (il codice di Denise e' cambiato: la scheda deve dare di nuovo gli
+        |                     |                  | hash nuovi del PC, campo per campo). Pico collegato, /aminds/drives.txt rinominato. Nessuna domanda.
+   2    | kernel8-r0580-f2/   | r0580_s2_f.log   | a. Spooky Town dall'accensione fino ALMENO a t = 365 s (la riga di stato "t=365s"), menu CHIUSO, senza toccare niente. RIGA OBBLIGATORIA
+        |                     |                  |    (6S): ogni finestra da 5 s da t = 35 in poi con ratio 100, lead_min_us >= -5.000 us, throttled 0; una sola fuori e' FAIL SPOOKY-365
+        |                     |                  |    (niente "NON ATTRIBUITO": la riga e' dura); menu aperto o cattura finita prima di t = 365: NON VALIDO.
+        |                     |                  | b. Poi F12, F1, State of the Art, Ctrl + Amiga + Amiga, fino ALMENO a t = 180 s dal riavvio; le tre foto come a S1.
+        |                     |                  | c. Le sei risposte (statement.txt). Poi due minuti di attesa senza toccare niente. Poi spegni.
+   3    | kernel8-r0580-p2/   | r0580_s2_p.log   | Spooky Town dall'accensione fino ALMENO a t = 365 s, menu chiuso (riga 6S, come l'avvio 2); poi ancora due minuti senza toccare
+        |                     |                  | niente (l'ultima riga di stato almeno a t = 485 s). Pico collegato. Nessuna domanda.
+
+Perche' t = 365 e da t = 35: il tratto pesante di Spooky Town e' a t = 305..345 (S1: ratio 99 su F e su P); 365 lo supera di quattro finestre. Da t = 35 perche' i primi 30 s sono
+l'avvio del Kickstart e del disco (la riga 3 del lettore li giudica gia': ratio < 100 dopo t = 30 e' STOP). Il resto (riga 6 fino al menu, T_F = 175, T_P = 45) resta com'e'.
+La riga del costo in S1 era "NON ATTRIBUITO" oltre T_F; in S2 e' dura per tua scelta ("Spooky a ratio=100 su ogni frame"): se fallisce, il rilascio torna a te col numero.
+I GUASTI PREVISTI della riga 6S (specifiche 9.3, I-S2-*, 35 casi) sono provati sul PC prima delle immagini, con i due lettori d'accordo su ogni cifra.
+Il foglio di esecuzione di S2 (docs/gate3/run_sheet.txt) ha i nomi, gli sha256 e i secondi; quello di S1 resta nella storia di git.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+IL PIANO DELLA SEDUTA S1 (revisione 5.2, eseguita il 2026-12-05; docs/gate4/reading_s1.txt), com'era:
+
 R0580 - PIANO DELLA SEDUTA S1 (TRE AVVII AL MASSIMO: l'Oracolo sulla scheda per State of the Art; il lato destro visto sull'immagine di serie; l'immagine RP2040 con la regola L su Spooky Town) - BOZZA, revisione 5 (2026-12-04)
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, solo dopo la tua ratifica degli emendamenti (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, le annotazioni di ADR-0039 e ADR-0066) e delle specifiche;
