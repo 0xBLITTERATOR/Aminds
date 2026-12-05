@@ -1,0 +1,47 @@
+=== R0555 the Oracle under ADR-0085 (build /home/francesco/aminds-build/r0580-g3/dev; ROM sha256 ee05862d8102a084..., read in place) ===
+  refexport_cores sha256 ff2659fa890bf6c0...; refexport_new dd0018f87e3da32f...; refexport 3056d70ec1e288c6...; host load 0.75 1.45 1.66
+releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh: riga 52: echo: errore in scrittura: Spazio esaurito sul device
+releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh: riga 52: echo: errore in scrittura: Spazio esaurito sul device
+releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh: riga 62: echo: errore in scrittura: Spazio esaurito sul device
+releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh: riga 62: echo: errore in scrittura: Spazio esaurito sul device
+--- state_of_the_art (12800 fields)
+  [FAIL] ref exited : 
+  [FAIL] ser exited : 
+  [FAIL] c1 exited : 
+  [FAIL] c2 exited : 
+  manifest  serial 6d01d7a7f3626f30  cores e3b0c44298fc1c14 163840/0 bytes
+  rows      serial 269205e99d1dc737  cores e3b0c44298fc1c14 7884800/0 bytes
+  audio     serial 8683294fccae610d  cores e3b0c44298fc1c14 14123008/0 bytes
+  bar       serial b371b1e2e2a22f97  cores e3b0c44298fc1c14 87592960/0 bytes
+  [FAIL] (1) barriers: the serial run's stream is not a prefix of the cores run's
+  [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 0 records
+grep: errore di scrittura: Spazio esaurito sul device
+grep: errore di scrittura: Spazio esaurito sul device
+grep: errore di scrittura: Spazio esaurito sul device
+  [PASS] (2) the serial and both cores runs' 0 F lines equal golden/state_of_the_art/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+  [PASS] (2) the S lines and the END line equal the golden's ()
+  [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+  [FAIL] (2) rows: the serial run's are not a prefix of the cores run's
+  [FAIL] (2) audio: the serial run's are not a prefix of the cores run's
+  [FAIL] (4) oracle frames: ORACLE error: cannot read compared rows /home/francesco/aminds-build/r0580-g3/oracle_r0555/c1.state_of_the_art.rows 
+  [FAIL] (4) oracle audio: SUMMARY fields 0 exact 0 admitted 0 failed_exact 0 failed_spectral 0 samples 0 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT EMPTY 
+  c1: 
+  c1: 
+  c1: 
+  c1: fqw = ? (informational on the host, D10.3)
+  [FAIL] (6) c1: ww = ?
+  [FAIL] (6) c1: mw = ?
+  [FAIL] (6) c1: inline_drains = ? - a cores run with an inline drain is invalid and returned to Francesco (D4.7)
+  [FAIL] (6) c1: row_peak ?, smp_peak ? against 857 and 3,428 - a bound of D4.7 exceeded: STOP
+  [FINDING] (6) c1: rcm = ? ns, above 100 us (a host measure)
+  c2: 
+  c2: 
+  c2: 
+  c2: fqw = ? (informational on the host, D10.3)
+  [FAIL] (6) c2: ww = ?
+  [FAIL] (6) c2: mw = ?
+  [FAIL] (6) c2: inline_drains = ? - a cores run with an inline drain is invalid and returned to Francesco (D4.7)
+  [FAIL] (6) c2: row_peak ?, smp_peak ? against 857 and 3,428 - a bound of D4.7 exceeded: STOP
+  [FINDING] (6) c2: rcm = ? ns, above 100 us (a host measure)
+releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh: riga 52: echo: errore in scrittura: Spazio esaurito sul device
+releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh: riga 52: echo: errore in scrittura: Spazio esaurito sul device
