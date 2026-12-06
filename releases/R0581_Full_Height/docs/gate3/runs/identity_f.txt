@@ -1,0 +1,9 @@
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 15 function(s): am_fb_rpi4_fc_publish_closing, am_fb_rpi4_flip, am_fb_rpi4_geom_print, am_fb_rpi4_init, am_fb_rpi4_panel_attach, am_fb_rpi4_panel_latch, am_fb_rpi4_req_height, am_fb_rpi4_request_next, am_fb_rpi4_tall_for_height, fb_on_line, fb_on_line_panel, gp_again, gp_lines, gp_narrow, gp_tall_cause
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj   differs: 12 function(s): fc_field, fc_status, kernel_main, ks_boundary, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+    layout shift (immediates only, RE-8.4): fc_field, fc_status, ks_boundary, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron
+  [FAIL] undeclared functions in CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: ks_disk_swap.constprop.0, ks_field
+  objects: 66 code-and-data-identical, 2 differ; only in base []; only in commit []
+  [PASS] every object of src/machine is code-and-data-identical (FH-I.1): differing []
+  [PASS] of the HAL only am_fb_rpi4.o and main.o differ (FH-I.2): differing ['CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj', 'CMakeFiles/aminds_rpi4_boot.dir/main.c.obj']; other HAL objects differing []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/config.txt', 'src/hal/rpi4/flip_cal.c', 'src/hal/rpi4/main.c']
+R0581 IDENTITY (objects, r0581-g3-id-f): FAIL

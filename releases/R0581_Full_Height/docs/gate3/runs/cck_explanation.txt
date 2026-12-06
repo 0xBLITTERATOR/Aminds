@@ -1,0 +1,13 @@
+R0581 Gate 3 - check_cck_structure.sh (R0563; strict, --img) on the F image, FH-I.3's image-level property, 2026-12-06 (images.txt; cck_f_vs_pinned_base.txt,
+cck_f_vs_base-f.txt).
+  candidate  kernel8-r0581-f: kernel8.img e10434502c5e3ecdc9858da9a01d76cba92f59d950eb1fef0168be7c3ecab699, ELF 3890d4dca4bea538d48069fff8ab9c6615c7d990ee8fc4df3b413f72ea223ceb
+             (built from 9083c722; the same bytes from 3a909488: no source differs between them)
+  base 1     ITS PINNED BASE (R0580's F Spooky image, ELF d474156ace019422bd9edcca9c7da50dc59628737eeb712da3d37c5c474eab2c; the base moved at R0580's freeze): SAME
+  base 2     base-f, built from f6cf921e under the name r0580-f (= kernel8-r0580-shipped.img's bytes, db3098f4...): SAME
+VERDICT: SAME on both. SC1 (enter_one_cck.part.0: 3,156 instructions, 612 internal branch targets) and every SC2 function (enter_one_cck.lto_priv.0 and
+  .constprop.0, am_bus_present, am_bus_settle, am_bus_instruction_boundary, am_bus_deliver_rows, cores_spin, bus_den_hand_over, am_memory_read16/write16):
+  the same masked sequence and every internal branch target equal. Core 0's loop is NOT reshaped by the LTO link: a rule-L failure at the sitting would be
+  attributable to R0581's COST (the black stores, the larger frame), not to a reshape (FH-I.3; spec 7.1's ATTRIBUTION).
+INFORMATION (SC3, not a verdict): guest_run_kickstart and am_bus_cpu_cycle same structure; ks_field.lto_priv.0 1,104 -> 1,108 instructions, 26 in changed
+  regions - the Kickstart field function that reads g_fb, whose layout grows by the tall fields (T-ID, tid_explanation.txt: ks_field differs in the object
+  too, G3-T1). The --cck word for the readers at the sitting is therefore SAME.

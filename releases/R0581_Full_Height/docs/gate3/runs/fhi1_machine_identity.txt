@@ -1,0 +1,22 @@
+R0581 Gate 3, FH-I.1, 2026-12-06 under the timing lock: the host machine from a FRESH clone at the base f6cf921e (default build type: -g) and from the commit's
+sources (the work tree's host build r0581-g3-host, configured from the tree at 3a909488/9083c722; git diff f6cf921e..HEAD -- src/machine include reference third_party golden tools/refexport tools/oracle: 0 lines).
+base clone at f6cf921ec3b04d0766e09f1eb479cfc63dbc66c1
+  member differs: am_bus.c.o
+  member differs: am_chipset.c.o
+  member differs: am_cia.c.o
+  member differs: am_cpu.c.o
+  member differs: am_denise.c.o
+  member differs: am_drive.c.o
+  member differs: am_kbd_model.c.o
+  member differs: am_machine.c.o
+  member differs: am_memory.c.o
+  member differs: am_paula.c.o
+  member differs: am_pointing_model.c.o
+  member differs: am_timing.c.o
+libaminds_machine.a: base 12 members, commit 12 members; 0 cmp-equal, 12 differ; ar t order equal: yes
+  [PASS] capricorn_one 3,200 fields: manifests cmp-equal (sha256 ec52df75b27ffb08..., 3217 lines)
+  [PASS] state_of_the_art 3,200 fields: manifests cmp-equal (sha256 132657b572a3e06c..., 3218 lines)
+  [PASS] workbench_13 3,200 fields: manifests cmp-equal (sha256 067594aa8bee5e41..., 3212 lines)
+fhi1 done
+  READING: the 12 members differ by plain cmp ONLY in their DWARF records (the two trees' absolute source paths: -g, CMAKE_BUILD_TYPE empty); with
+  objcopy --strip-debug applied to both, 12 of 12 members are cmp-equal. The exports' manifests (every F line: the frame hash of every field) cmp-equal on the three titles.

@@ -1,0 +1,13 @@
+=== build_r0581_images.sh from 9083c72277391d6f3bb1f1a1eee4865ea47f63c9 (base f6cf921ec3b04d0766e09f1eb479cfc63dbc66c1); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] base-f: sha256 db3098f4f956ea11930241752aa261d312e83ba452f97017f9608913d6d9258b = the shipped USB image kernel8-r0580-shipped's
+  [PASS] r0581-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img e10434502c5e3ecdc9858da9a01d76cba92f59d950eb1fef0168be7c3ecab699, 1161612 B; ELF 3890d4dca4bea538d48069fff8ab9c6615c7d990ee8fc4df3b413f72ea223ceb)
+  [INFO] r0581-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0581-f: the boot line's literals ([R0581], the tall forms' words, the granted height) are in the image; [R0579] and [R0550] are not
+  [PASS] r0581-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash
+  [PASS] r0581-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] p-compile: -DAMINDS_USB_HOST=OFF configures and builds with the tree's flags (6 warnings); nothing kept
+  [INFO] check_cck_structure.sh strict, f_vs_pinned_base: SAME - check_cck_structure: PASS
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: SAME - check_cck_structure: PASS
+  [PASS] the delivered config.txt: check_config_r0581.sh (6 PASS; max_framebuffer_height=1500 present)
+  r0581-f (kernel8-r0581-f): 1161612 bytes; SHA256SUMS: e10434502c5e3ecdc9858da9a01d76cba92f59d950eb1fef0168be7c3ecab699  kernel8-r0581-f.img;fc197c69f8478bd2604868f8ee4d4f319debd3e1fe0c833993a6a666fcc568f6  config.txt;
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0581-images; nothing written to the delivery directory)

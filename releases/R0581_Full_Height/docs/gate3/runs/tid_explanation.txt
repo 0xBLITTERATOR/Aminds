@@ -1,0 +1,58 @@
+R0581 Gate 3 - T-ID (FH-I.3, FH-I.4): THE OBJECT-LEVEL IDENTITY ROW, AND WHY IT STOPS GATE 3 BY THE LETTER (finding G3-T1)
+identity_objects_r0581.sh f6cf921e 3a909488 <work dir> --f / --h, 2026-12-06, under the timing lock (identity_f.txt, identity_h.txt). The declared list
+(tests/target/declared_functions_r0581.txt, committed in 56a80428 BEFORE the run) was NOT edited after the run.
+
+FH-I.1 (both images): every object of src/machine code-and-data-identical; no HAL object other than am_fb_rpi4.o and main.o differs (board_hash.o, kbd_input.o,
+  am_audio_rpi4.o, am_sd_rpi4.o, smp_*.o, uart0.o, guest.o, every USB object, flip_cal.o identical). F: 66 objects identical, 2 differ; H: 44 identical, 2 differ.
+H (FH-I.4): am_fb_rpi4.o 13 functions, every one declared; main.o kernel_main (declared) and nine functions differing in immediates only (layout shift: ks_boundary,
+  ks_drain, ks_field, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron, vs_poll.part.0). board_hash.o and smp_den_* identical: NO H boot is added.
+F: am_fb_rpi4.o 15 functions, every one declared. main.o 12 functions: kernel_main (declared); nine in immediates only (fc_field, fc_status, ks_boundary,
+  ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron); and TWO UNDECLARED THAT DIFFER BEYOND IMMEDIATES:
+  ks_field and ks_disk_swap.constprop.0. FH-I.3: "one function outside it stops Gate 3". GATE 3 IS STOPPED ON THIS ROW until Francesco answers G3-T1.
+
+WHY THEY DIFFER (read from objdump -dr of the two main.o objects of the F build; no source of either function changed):
+  the struct am_fb_rpi4_t grows by 16 bytes with the ratified tall fields (tall, geom_tall, geom_tall_virt_h, geom_tall_nbuf, geom_tall_h; FH-5.x, FH-6.x):
+  nm main.c.obj: g_fb size 0x138 (base) -> 0x148 (commit), at the same .bss offset 0x20; every main.c .bss object after it moves by 0x10 (the relocations
+  .bss+0x1b38 -> .bss+0x1b48 and the anchor-relative offsets #1424 -> #1440, #0x510 -> #0x520, ... in both functions). With the immediates normalised away
+  (every #imm and +off replaced by a token) the two functions differ ONLY in instruction selection for the moved offsets:
+## ks_field
+239c239
+< str	w0, [x25, #IMM]
+---
+> stur	w0, [x25, #IMM]
+726c726
+< str	wzr, [x1, #IMM]
+---
+> stur	wzr, [x1, #IMM]
+## ks_disk_swap.constprop.0
+299d298
+< add	x21, x19, #IMM
+304d302
+< add	x21, x21, w20, uxtb #IMM
+307c305
+< mov	w1, w0
+---
+> mov	w2, w0
+309c307,309
+< str	w1, [x21, #IMM]
+---
+> add	x1, x19, #IMM
+> add	x1, x1, w20, uxtb #IMM
+> stur	w2, [x1, #IMM]
+463c463
+< str	wzr, [x0, #IMM]
+---
+> stur	wzr, [x0, #IMM]
+617c617
+< str	wzr, [x1, #IMM]
+---
+> stur	wzr, [x1, #IMM]
+  i.e. `str` -> `stur` (the unscaled form the compiler picks for an anchor-relative offset that the scaled form no longer encodes), and in ks_disk_swap one
+  address computation (x19 + offset + w20 * 4) re-materialised at the store instead of hoisted into x21, with the registers renamed: the same two `add`s,
+  moved from before to just before the store; the same instruction count; no call, branch, condition or constant of the program changed. ks_field has 974 instructions in both,
+  ks_disk_swap 861 in both (88 and 54 raw lines differ, all of them offsets but for the five normalised lines above).
+WHAT IS NOT CHOSEN BY GATE 3: (a) to accept them as a consequence of the declared struct growth (R0580's G3-F10 precedent, his "a: accetto (Recommended)" for
+  undeclared functions differing only by declared code inlined into them) - Recommended; (b) to add them to the declared list (a change of the committed
+  list after the run: his decision only); (c) to move the new fields or g_fb so nothing after it shifts (a reshaping of main.c's data beyond A6, against the
+  smallest correct change, and it would not remove the shift of g_fb's own successors). THE LIMIT stays as FH-I.3 writes it: object identity is not image identity;
+  check_cck_structure.sh on the F image is the image-level property (cck_explanation.txt).

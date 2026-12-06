@@ -1,0 +1,168 @@
+R0581 - FOGLIO DI ESECUZIONE DELLA SEDUTA S1 (UN AVVIO: l'immagine di serie nuova con tutte le righe, 284 righe, quadro 784 x 572; Spooky Town fino a t = 365 s, poi State of the Art) - Gate 3
+==============================================================================================================================================================================================
+Basato sul piano docs/gate1/sitting_plan.txt, revisione 3 (ratificato da te il 2026-12-06: "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), e sulle specifiche
+specs/full_height.txt revisione 3, sezione 7 (il lettore). Modello: Opus 5.5 (Gate 3). SCRITTO PRIMA DI QUALSIASI CATTURA. Tutti i passi sulla scheda sono tuoi: io non collego,
+non carico e non avvio niente; e NON consegno: la cartella e' pronta in /home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f/, la metti tu dove vuoi.
+
+  kernel              | nome log          | esito da verificare
+  --------------------+-------------------+---------------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0581-f/    | r0581_s1_f.log    | 0. SUBITO la riga "[R0581] presented area: 784 x 572 ..." con in fondo "granted width=784, height=572, pitch=3136 ... 5 buffers"
+  (l'immagine di      |                   |    e, sulla riga di stato, " flip: on n=5". "784 x 512": FINISCI LO STESSO il giro (NON PIU' ALTO) e dimmelo.
+  serie nuova, USB,   |                   | a. RIGA OBBLIGATORIA (regola L): Spooky Town dall'accensione fino ALMENO alla riga di stato "t=390s", menu CHIUSO, senza toccare niente;
+  tastiera, mouse,    |                   |    ogni finestra da 5 s fino a t=365 con lead_min_us >= -5.000 us, ratio 100, throttled 0 da t=35.
+  joystick, drive     |                   | b. F12 (domanda m1), F1, "State of the Art (Spaceballs).adf", Invio, POI Ctrl + Amiga sinistro + Amiga destro.
+  esterni, menu F12)  |                   | c. La scena: tra "t=25s" e "t=45s" dal riavvio; domande t1, b1, n1; la demo gira ALMENO fino a "t=120s" dal riavvio.
+                      |                   | d. Le risposte (statement.txt), POI DUE MINUTI senza toccare niente (LOG-NOT-DRAINED), POI spegni e chiudi la cattura.
+                      |                   | Lettori: read_s1_r0581.py e read_s1b_r0581.py, che devono dire la stessa cosa (VERDICT, CAUSE, DIGITS).
+  DURATA: circa quattordici minuti. NESSUN avvio Pico (tue parole "OK annulliamo la seduta PIco" e "c: non mi serve piu' il Pico"); NESSUN avvio H: il confronto per oggetto
+  dell'immagine H (la sua ricetta, solo sul PC) trova identici board_hash.o e i pezzi smp_den_*, e il calcolo del controllo resta prima di ogni pixel (FH-I.4).
+
+PRIMA DELLA SEDUTA - QUESTO FOGLIO E' TENUTO (HELD): nessuna immagine va alla seduta prima della tua risposta a G3-T1 (docs/gate3/gate3_record.txt, sezione 7;
+  docs/gate3/runs/tid_explanation.txt). Le specifiche (FH-I.3) dicono: "una funzione fuori dalla lista dichiarata ferma il Gate 3". Due funzioni di main.o non
+  dichiarate (ks_field, ks_disk_swap) sono diverse, senza che il loro testo sia cambiato: la struttura del quadro ha 16 byte in piu' (i campi del quadro alto) e il
+  compilatore sceglie altre istruzioni per gli indirizzi spostati. La macchina e' identica. E' lo stesso caso di R0580 (G3-F10, tua risposta "a: accetto").
+
+LA CARTELLA (costruita dal commit 9083c722, DUE volte: kernel8.img ed ELF identici byte per byte; check_rpi4_boot_image.sh PASSA):
+  cartella             | file                  | sha256
+  ---------------------+-----------------------+------------------------------------------------------------------
+  kernel8-r0581-f/     | kernel8-r0581-f.img   | e10434502c5e3ecdc9858da9a01d76cba92f59d950eb1fef0168be7c3ecab699  (1.161.612 byte)
+                       | config.txt            | fc197c69f8478bd2604868f8ee4d4f319debd3e1fe0c833993a6a666fcc568f6
+                       | SHA256SUMS            | (contiene le due righe qui sopra)
+  Il config.txt e' QUELLO NUOVO del repository (con la riga max_framebuffer_height=1500 e il suo commento), con due sole differenze: la prima riga di commento in italiano
+  e la riga kernel=kernel8-r0581-f.img. SENZA quella riga la scheda concede 4 immagini da 2.560 righe e il quadro resta a 256 righe (NON PIU' ALTO): copia TUTTI E TRE i file.
+
+IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_record.txt):
+  - la macchina NON e' cambiata: src/machine, il Reference, i golden, tools/refexport, tools/oracle hanno differenza VUOTA con il commit ratificato f6cf921e; i pezzi della
+    macchina ricostruiti dal commit ratificato identici, le esportazioni dei tre titoli identiche; l'Oracolo a epsilon 0 su quattro titoli (State of the Art, Capricorn
+    One, Workbench 1.3, Spooky Town); il confronto per oggetto (T-ID): la macchina e ogni altro pezzo identici; di am_fb_rpi4.o e main.o cambiano le funzioni
+    dichiarate PIU' DUE NON DICHIARATE di main.o (ks_field e ks_disk_swap), solo perche' la struttura del quadro e' cresciuta di 16 byte: per la lettera delle
+    specifiche questo FERMA il Gate 3, e la domanda e' tua (G3-T1, sotto "PRIMA DELLA SEDUTA");
+  - il quadro e' composto come dice la specifica: righe 29..312 su 284 (due righe dell'immagine per riga, una sola con l'interlacciato), le due righe nere in fondo
+    (righe 568..571 dell'immagine, mai scritte), la fine a destra della riga 312 nera, il nero a vpos 311 dei campi corti, il menu aperto a 150, il cambio di buffer, la
+    pulizia delle righe 0..567: 853 controlli in 11 programmi di prova di R0581 (con i due autocontrolli), 54 mutanti del codice: 53 uccisi e uno dichiarato
+    equivalente (MT39a, con la ragione);
+  - la scala dei tentativi (784 x 572, poi 784 x 512, poi 672, poi 640) e le 19 forme della riga di avvio, stampate dalla funzione vera;
+  - il config.txt ha la riga (check_config_r0581.sh, anche sulla cartella consegnata);
+  - il lettore su ogni guasto previsto: 108 casi iniettati sul PC, i due lettori d'accordo su ogni cifra; 55 mutanti del lettore, tutti uccisi;
+  - la forma del codice dell'immagine (check_cck_structure.sh contro la base di R0580, l'immagine di serie di oggi): UGUALE (SAME), anche contro
+    l'immagine di serie ricostruita dal commit ratificato. Il giro del core 0 NON e' rimodellato: se la regola L fallisce, la causa e' il costo nuovo, non una forma nuova;
+  - il costo sul PC: il disegno del quadro alto costa 1,107-1,111 volte quello del quadro a 512 righe (1,113 con le 1.504 scritture nere di ogni campo). Il salto
+    delle colonne mai scritte nella pulizia NON e' stato preso: sul PC non fa guadagnare niente a pixel identici (la tua Q-1 b: "alleggerisci" solo se misurato).
+ALLA SCHEDA RESTANO SOLO: (1) che il firmware conceda 784 x 572 con cinque immagini (la riga 0); (2) la regola L su Spooky Town col costo nuovo (passo a); (3) come appare
+sulla tua TV (passi b, c).
+
+IL BANCO (tutto OBBLIGATORIO, come all'avvio 2 di R0580 S2):
+  1. I tre dispositivi USB collegati PRIMA di dare corrente, come a R0577-R0580: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il
+     ricevitore della tastiera; in basso NERA = porta 4: il Competition Pro. Il Pico non serve (puoi lasciarlo collegato: questa immagine non lo legge). L'adattatore
+     seriale del log resta collegato come sempre (TX del Pi, GPIO14, e massa).
+  2. Sulla scheda (FAT, /aminds/disks) con QUESTI nomi esatti, come a R0580: Wb13_1.adf (la COPIA di Spooky Town); State of the Art (Spaceballs).adf; ARKANOID.ADF e
+     /aminds/drives.txt COL SUO NOME (come all'avvio 2 di R0580).
+  3. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
+  4. La cattura del log (picocom) PARTE PRIMA di dare corrente, col nome r0581_s1_f.log.
+  5. Le tue risposte vanno in statement.txt, una riga per chiave, "chiave: si" o "chiave: no", piu' "note: <le tue parole>" (come a R0580).
+
+L'AVVIO, PASSO PER PASSO (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta):
+  0. SUBITO dopo l'accensione guarda nel terminale la riga "[R0581] presented area: ...".
+     - "784 x 572 ... granted width=784, height=572, pitch=3136 ... 5 buffers": prosegui (un numero piu' grande di 784 o di 572 con 5 immagini: prosegui, il lettore lo
+       riporta, RIPORTATO).
+     - "784 x 512" con "the 784 x 572 request was granted virt_h=2560, 4 buffers": la scheda ha un config.txt vecchio o il firmware non ha concesso. FINISCI LO STESSO il giro
+       (e' un avvio valido, il lettore lo legge NON PIU' ALTO) e dimmelo.
+     - "784 x 512" con "... granted height=540, a frame shorter than 572 rows ..." o con "... the 784 x 572 request was refused": FINISCI LO STESSO il giro (NON PIU' ALTO).
+     - "672 x ..." o "640 x ...": FINISCI LO STESSO il giro (NON PIU' ALTO) e dimmelo.
+     - Nessuna riga, o il prefisso "[R0579]" o "[R0580]", o un banner diverso da "=== Aminds IMAGE: r0581-f [...] ===": l'immagine non e' questa, NON VALE.
+  a. Lascia girare Spooky Town per ALMENO SEI MINUTI E MEZZO, FINO ALLA RIGA DI STATO "t=390s", SENZA toccare niente e SENZA aprire il menu. La regola L la giudica il log fino
+     alla prima apertura del menu (servono le finestre a t=10, t=120 e t=350 e il tratto fino a t=365): nessuna domanda su questo. La finestra a rischio e' quella a t=10
+     (vedi sotto, "LA REGOLA L").
+  b. Solo DOPO "t=390s": premi F12 e guarda il menu aperto (domanda m1). Poi F1; scegli "State of the Art (Spaceballs).adf" con Su/Giu' e Invio; POI Ctrl + Amiga sinistro +
+     Amiga destro. NON toccare niente. (La riga di stato riparte da "t=5s" dopo il riavvio.)
+  c. LA SCENA: tra "t=25s" e "t=45s" dal riavvio (da t=25s a t=30s la cornice col titolo, la stessa scena della FOTO 1 di R0580; sul PC, che guarda un quadro al secondo contando dall'accensione e non
+     dal riavvio della scheda, le barre nelle righe nuove ci sono a 27, 28 e 30 secondi, e da 36 a 43 secondi SEMPRE: 15 righe nuove in alto, 13 in basso; per questo la
+     finestra arriva a t=45s). Guarda le barre in ALTO (t1), in BASSO (b1) e la fine a destra dell'ULTIMA riga in basso (n1).
+     FOTO facoltativa a quella scena. Lascia girare la demo ALMENO DUE MINUTI dal riavvio (fino alla riga di stato "t=120s"; il lettore lo vuole: LAST-SCENE).
+  d. Rispondi a tutte le domande in statement.txt. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa
+     il log finisce prima e l'avvio NON VALE: LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+
+DOMANDE (quelle del piano, nelle tue parole; rispondi si/no; la tua frase va nella nota, parola per parola; OGNI domanda e' in forma POSITIVA: si' = e' successo):
+  t1  In State of the Art le barre in ALTO si vedono sopra dove il quadro cominciava prima (circa 15 righe in piu', come te le ho descritte)?   -> sota_top_as_told
+  b1  In State of the Art le barre in BASSO si vedono sotto dove il quadro finiva prima (fino a 13 righe in piu', poi una sottile striscia nera in fondo)?   -> sota_bottom_as_told
+  m1  Il menu F12 aperto e' al centro e non e' tagliato da nessun lato?                                                                            -> menu_centred_as_told
+  n1  La fine a destra dell'ULTIMA riga in basso (nera) ti sembra SBAGLIATA (una tacca che da' fastidio)?                                          -> lastline_notch_wrong   (si' = sbagliata)
+  t2  Hai visto strappi (tearing) in qualche punto?                                                                                                -> tearing_seen
+  u1  Immagine e suono come sempre (nessuno scatto, nessun lampeggio)?                                                                              -> picture_sound_usual
+  u2  Hai visto scatti o lampeggi?                                                                                                                  -> stutter_or_flashing_seen
+  f1  Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                                                                       -> firmware_same
+  Esempio di statement.txt (otto righe, piu' la nota):
+    sota_top_as_told: si
+    sota_bottom_as_told: si
+    menu_centred_as_told: si
+    lastline_notch_wrong: no
+    tearing_seen: no
+    picture_sound_usual: si
+    stutter_or_flashing_seen: no
+    firmware_same: si
+    note: <le tue parole>
+
+COSA VEDRAI E CHE NON E' UN DIFETTO (scritto PRIMA che tu guardi; specifiche 7.4 e piano, "COSA DEVI SAPERE PRIMA DI GUARDARE"):
+  (a) L'immagine e' circa il 10% piu' piccola (circa 1480 x 1080 invece di 1654 x 1080): sono le righe in piu'. Qualche riga o colonna sara' spessa mezzo punto in meno delle
+      altre (1 o 2 punti del televisore invece di 2 o 3).
+  (b) In fondo al quadro ci sono due righe nere (quattro righe dell'immagine, circa otto punti del televisore): l'Amiga non le manda; servono a tenere lo schermo normale al centro.
+  (c) La fine a destra dell'ULTIMA riga di ogni campo (circa il 4% della larghezza) e' nera: dopo l'ultima riga di un campo non c'e' una riga successiva da cui prendere gli
+      ultimi punti. Nei campi CORTI (il primo campo dopo ogni reset e i campi fino a circa due secondi dopo) la riga 312 intera e l'estremita' destra della 311 sono nere: se
+      dopo un reset vedi per un attimo una striscia nera in fondo, non e' un difetto. L'Amiga vero potrebbe mostrarli (non e' scritto in nessuna fonte): se ti da' fastidio dillo (n1).
+  (d) State of the Art: le barre nelle righe nuove, contate sul PC con la macchina di serie (gate3_record.txt, "LE FASCE"): su 256 quadri (uno al secondo, 12.800 campi), le
+      15 righe nuove in ALTO (29..43) hanno barre in 218 quadri (fino a 15 righe, fino a 27 colori); le 12 righe nuove in BASSO (300..311) in 192 (fino a 12 righe); la riga 312
+      (senza la sua fine a destra) in 105. Il Workbench: in alto 1 riga in 49 quadri su 60 (2 colori), in basso niente. Capricorn One: in alto 10 righe in 19 quadri su 240 (dal
+      campo 8.950 al 9.850), la riga 312 una volta, in basso niente.
+  (e) Il menu F12 e' sceso di 30 righe dell'immagine (da 120 a 150, il tuo numero): resta al centro del quadro alto.
+
+LA REGOLA L (il rischio vero; il piano, punto 6, e le specifiche, "RULE L, REVISION 2"): questa release fa lavorare di piu' il processore che fa girare anche la macchina
+  (0,74-0,81% di un quadro, 149-163 microsecondi a quadro, con le 1.504 scritture nere di ogni campo; sul PC il disegno del quadro alto costa 1,107-1,111 volte quello a 512 righe).
+  La finestra da guardare e' quella a 10 secondi: R0580 (la base, r0580_s2_f.log) l'ha letta a -1.226 us (43 quadri in ritardo). La banda onesta e' da -2,1 a -6,8 ms contro il
+  limite di -5,0: FALLIRE A 10 SECONDI E' PIU' O MENO PROBABILE QUANTO PASSARE; il PC non lo restringe. Se fallisce non aggiusto niente da solo: il lettore stampa la finestra,
+  il lead, i quadri in ritardo e, ACCANTO, la stessa finestra di R0580 e il verdetto di check_cck_structure.sh; la release torna a te col numero (la tua Q-1 b alla ratifica:
+  "alleggerisci" a pixel identici). Le finestre di base (R0580, primo tratto, lead / quadri in ritardo): t=10 -1.226/43, t=25 3.799/0, t=100 1.744/0, t=120 -872/51,
+  t=200 -1.264/1, t=350 -2.507/1, t=360 3.680/0, t=365 3.506/0.
+
+COME LEGGE IL LETTORE (specifiche, sezione 7; scritto PRIMA di qualsiasi cattura; la PRIMA riga che si applica decide):
+  - prima la cattura: un banner solo, "r0581-f"; completa (non troncata dentro una riga di stato); Spooky Town per primo; la sequenza dei dischi (State of the Art: richiesto,
+    caricato, inserito, MACHINE TIME REWOUND); una riga di stato a t >= 120 dopo il riavvio di State of the Art; il log scaricato; la riga di avvio "[R0581] presented area:"
+    una volta, nella sua grammatica, con larghezza, altezza e passo concessi, e il numero di immagini coerente. Se manca qualcosa: NON VALIDO, si ripete UNA volta (la seconda
+    volta e' uno STOP);
+  - poi i guasti duri: FATAL, WARNING, throttled diverso da 0 da t=35, " flip: refused" / " flip: torn" / " flip: off", flip core spento ("0 buffers"), fstall / fmis / mix,
+    ratio < 100 dopo t=30 (tranne la finestra di un caricamento dalla scheda): STOP, mandi la cattura e non si ripete;
+  - poi LA CONCESSIONE: 784 x 572 con " flip: on n=5" prosegue; un quadro piu' grande con n=5 = RIPORTATO; il quadro alto con n diverso da 5 = STOP; il quadro a 512 righe,
+    672 o 640 = NON PIU' ALTO, te lo riporto, non lo accetto io, con la causa e i numeri (e "config.txt vecchio o non rispettato?" solo se i numeri sono quelli senza la riga);
+  - poi la REGOLA L (sopra): FAIL RULE-L con la finestra di R0580 e il verdetto cck accanto; il log di R0580 mancante o diverso: mai un PASSA (BASE-ABSENT); il tratto senza le
+    finestre a t=10, 120, 350 o che non arriva a t=365 (il menu aperto prima): NON VALIDO;
+  - poi le tue risposte: una chiave mancante, sconosciuta o fuori dalle parole si/no = NON E' UN PASSA ("silenzio non e' consenso"); le tue frasi non le traduco io in una
+    chiave: ti chiedo quale intendi. t1 o b1 "no", m1 "no", n1 "si'": PARZIALE; u1 "no", u2 "si'", t2 "si'", f1 "no": STOP.
+  - PASSA solo se tutto cio' e' soddisfatto. NON PIU' ALTO, RIPORTATO, FAIL RULE-L e PARZIALE ti tornano sempre.
+  I comandi (sul PC, dal repository, dopo che mi dai il log e statement.txt):
+    python3 -I -B releases/R0581_Full_Height/tests/target/read_s1_r0581.py  r0581_s1_f.log statement.txt --cck SAME
+    python3 -I -B releases/R0581_Full_Height/tests/target/read_s1b_r0581.py r0581_s1_f.log statement.txt --cck SAME
+  Entrambi stampano una riga "VERDICT: ... | CAUSE: ... | DIGITS: ...": devono essere UGUALI. Se non lo sono, nessun verdetto: lo dico a te.
+
+GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC, inject_s1_r0581.py, 108 casi; i nomi sono quelli delle specifiche 7.5): niente riga di avvio / due righe; riga
+  senza l'altezza concessa; riga vecchia [R0579] o [R0580], o un banner di un'immagine Pico; quadro a 512 righe dopo una concessione di 4 immagini con 2.560 righe (NON PIU'
+  ALTO, "config.txt vecchio o non rispettato?"); lo stesso con 2.800 righe e 4 immagini; una concessione di 5 immagini ma ALTEZZA 540 (NON PIU' ALTO, GEOMETRIA); 4 immagini con
+  ALTEZZA 540 e 2.560 righe (NON PIU' ALTO, GEOMETRIA, senza il sospetto "config.txt vecchio"); una riga con n non coerente (NON VALIDO); richiesta rifiutata; forme 672 e 640
+  con cause e cifre; concessione piu' grande (RIPORTATO) e piu' alta; quadro alto con n diverso da 5 (STOP); flip core spento (STOP); errore di inizializzazione; FATAL /
+  WARNING; throttled; ratio; fstall; mix; strappi; regola L fuori a t=10, t=120, t=350 e t=360 (FAIL RULE-L, con la finestra di R0580 e il verdetto cck accanto); fuori dopo
+  t=365 o dopo l'apertura del menu (solo informazione); troppo poche finestre (menu aperto prima di t=365); il log di R0580 mancante (mai un PASSA); il rettangolo sbagliato
+  nella riga di avvio; cattura troncata; log non scaricato; dischi fuori ordine; risposte mancanti o fuori parola; ogni risposta "no" (e n1 "si'"). Tabella completa:
+  docs/gate3/runs/inject_s1_table.txt.
+
+ORDINE DEI DISCHI e controllo (come a R0580): il menu F12 inserisce soltanto il dischetto; la macchina riparte dal nuovo dischetto di DF0 solo con Ctrl-Amiga-Amiga. Il lettore
+  cerca nel log "[R0479] disk change requested: State of the Art (Spaceballs).adf", poi "[R0463] storage: loaded ...", poi "[R0479] inserted: ..." e "[R0449 KS] MACHINE
+  TIME REWOUND (reset)". La scelta sbagliata nel menu NON E' un FAIL: la cattura e' NON VALIDA e si ripete una volta.
+
+LE FOTO sono tue, facoltative, e restano FUORI dal repository; registro SOLO i numeri e lo sha256 dei file. Il verdetto non dipende mai da un pixel di foto.
+
+SE HAI SALTATO UN PASSO (0-d) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo stesso
+  foglio. MA un FAIL del log resta riportato per primo e vale (regola N-5 di R0574).
+
+UN'IMMAGINE VECCHIA con il config.txt NUOVO e' sicura (chiede 784 x 512 con 3.072 righe e ne riceve 3.000: cinque immagini).
+RIENTRO (rollback): kernel8-r0580-shipped (l'immagine di serie di oggi; sha256 db3098f4f956ea11930241752aa261d312e83ba452f97017f9608913d6d9258b), poi kernel8-r0579-shipped,
+  kernel8-r0578-shipped, kernel8-r0577-shipped; poi le immagini del Pico (l'ultima kernel8-r0580-p-shipped, che legge la tastiera dal Pico: per quella il Pico DEVE essere
+  collegato). Le cartelle di rientro tengono il loro config.txt, senza la riga (tua risposta). Se il quadro alto non e' concesso l'immagine nuova torna da sola alle 256 righe
+  di oggi (cinque immagini, flip core acceso) e, se anche quello non e' concesso, ai quadri piu' stretti: non serve rientrare.

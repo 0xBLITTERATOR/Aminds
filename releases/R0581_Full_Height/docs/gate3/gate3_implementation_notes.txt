@@ -121,6 +121,12 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
       condition): 24 of 24 killed, M0 passes. R0579 mutate_visible_area.sh MV8, MV9b, MV10, MV15, MV16, MV25, MV29, MV30, MV32 (MV9b/MV10/MV30's anchors now
       carry the tail block's own preceding line, because FH-2.3b's black repeats the target guard and the trow line): 43 killed, 2 declared equivalent (MV9,
       MV31, as at R0579), 0 survived, M0 passes.
+ G3-T1 THE STOP (FH-I.3: "one function outside it stops Gate 3"): T-ID on F lists two UNDECLARED functions of main.o that differ beyond immediates,
+      ks_field and ks_disk_swap.constprop.0. Neither's source changed; g_fb (am_fb_rpi4_t) grows by the ratified tall fields, 0x138 -> 0x148 bytes, so every
+      later main.c .bss object moves by 16 bytes and, with the immediates normalised away, the two functions differ only in instruction selection for the
+      moved offsets (str -> stur; one address computation re-materialised at its store, same instructions). H: only declared functions and immediates-only
+      layout shifts (no H boot added, FH-I.4). The declared list was NOT edited after the run. Gate 3 is STOPPED on this row: no image goes to the sitting
+      before his answer. Options in runs/tid_explanation.txt; (a) accept as a consequence of the declared struct growth (R0580's G3-F10 precedent) Recommended.
  PROCESS NOTES (recorded honestly):
   (i)  tests/r0542_frozen_view.py was edited by a short Python script (asserting each anchor unique, then the output read back and the undo verified),
        not by the Edit tool: the file is long and the layer is inserted at three points. The brief says "never sed test scripts"; this is near that line,
@@ -159,6 +165,10 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
        [USBH] line); simplified before any case ran on it.
  TA-14 the reader mutant R8b (the second reader's rectangle not checked) SURVIVED the first mutant run: no injected case altered the rectangle's words.
        I-RECT-WRONG was added ("lines 29..311 and 2 black lines": INVALID BOOT-LINE-GRAMMAR); 55 of 55 killed after it.
+ TA-15 build_r0581_images.sh's boot-line witnesses held " request was granted height=", ONE string for a phrase gp_tall_cause prints from TWO literals
+       (" request was " and "granted height="): the first image run (3a909488) printed "literal absent" and IMAGES: FAIL with a correct image (every other
+       row PASS). Each literal is now its own witness (commit after 3a909488); the images were rebuilt from that commit (the run's first output kept outside
+       the repository as r0581-images.run1-ta15.out). Same family as TA-12: a witness written from the printed text instead of the source's literals.
 
 ======================================================================
 5. THE OLDER TESTS THE RULE CHANGE TOUCHES (spec section 4; amended in place, each annotated "R0581: A6 replaced this rule")
