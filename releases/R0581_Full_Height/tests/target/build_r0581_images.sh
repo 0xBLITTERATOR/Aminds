@@ -66,7 +66,9 @@ rm -r "${b}"
 ban="$(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${img}" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }')"
 echo "  [INFO] ${nm} banner: ${ban}"
 ok=1
-for w in "[R0581] presented area: " " request was granted height=" ", a frame shorter than " " has no tail: no row follows it in its field; vertical blanking above line " " black lines" ", height="; do
+# TA-15 (Gate 3's first image run, 2026-12-06): this list had " request was granted height=", one witness for a phrase gp_tall_cause prints from two literals
+# (" request was " and "granted height="): absent by construction, the image correct. Each literal is now its own witness.
+for w in "[R0581] presented area: " " request was " "granted height=" ", a frame shorter than " " has no tail: no row follows it in its field; vertical blanking above line " " black lines" ", height="; do
     grep -qaF -- "${w}" "${img}" || { ok=0; echo "  [INFO] literal absent: ${w}"; }
 done
 for w in "[R0579] presented area: " "[R0550] presented area: "; do grep -qaF -- "${w}" "${img}" && { ok=0; echo "  [INFO] old literal present: ${w}"; }; done
