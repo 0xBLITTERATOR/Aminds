@@ -17,3 +17,12 @@ Domanda completa in `domanda_config.md`, controllata in `question_check_config.t
 
 - **Risposta:** "a: si', metti la riga (Recommended)"
 - **Conseguenza:** `max_framebuffer_height=1500` entra in `src/hal/rpi4/config.txt`, e quindi in tutte le immagini nuove. Le cartelle di rientro tengono il loro config.txt. La regola va in una riga del registro.
+
+## La seduta Pico e l'immagine per il Pico (2026-12-06)
+- **Le sue parole, mentre il Gate 1 era in corso:** "OK annulliamo la seduta PIco"
+- **La domanda posta** (AskUserQuestion): "R0581 senza la seduta Pico: cosa faccio dell'immagine per il Pico?"
+  - a: "resta kernel8-r0580-p-shipped (Recommended)"
+  - b: "rifaccio anche la P, senza provarla"
+  - c: "non mi serve piu' il Pico". Il testo dell'opzione: "Da ora in poi niente immagini P nelle release; kernel8-r0580-p-shipped resta l'ultima per il Pico."
+- **Risposta:** "c: non mi serve piu' il Pico"
+- **Conseguenza:** R0581 non costruisce, non consegna e non legge alla seduta nessuna immagine P. `kernel8-r0580-p-shipped` resta l'ultima immagine per il Pico.
