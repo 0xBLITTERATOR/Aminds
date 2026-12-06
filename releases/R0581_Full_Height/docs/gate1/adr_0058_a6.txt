@@ -1,10 +1,10 @@
-ADR-0058 AMENDMENT A6 (R0581) - DRAFT, revision 1 (Gate 1, 2026-12-06)
+ADR-0058 AMENDMENT A6 (R0581) - DRAFT, revision 2 (Gate 2 round 1 applied, 2026-12-06; revision 1 was Gate 1's). Each changed place carries a "REVISION 2 (MA-n / m-n)" note
 The presented lines are widened to every line the machine sends, lines 29..312, centred in a 784 x 572 frame (his 0 a, 1 a); the grant ladder gains a height rung; config.txt gains one line
 ==========================================================================================================================================================================================
 
 STATUS: PROPOSED. It becomes RATIFIED only by Francesco's words (Manifest 6.3); Gate 3 does not start before them. This file is the text to be appended to docs/adr/0058-display-fidelity-mapping.md at Gate 3 (and its in-place
 notes applied, A6.7); it is not applied to the ADR now. Plain text: the conversion is mechanical at Gate 3.
-Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate 1. No fallback observed. .claude/settings.json carries no model pin. Release R0581 (releases/R0581_Full_Height/). Specification: specs/full_height.txt revision 1 (cited "SPEC FH-n.m").
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate 1. No fallback observed. .claude/settings.json carries no model pin. Release R0581 (releases/R0581_Full_Height/). Specification: specs/full_height.txt revision 2 (cited "SPEC FH-n.m").
 
 MARKS (Manifest 7.2: no magic). Every statement is one of:
   [SOURCED]    read in place in the Authorized Technical Ground Truth (the AHRM at /home/francesco/ahrm_adcd21/txt, Manifest 4.3.1) and quoted, or computed from it or from the model's constants.
@@ -45,7 +45,7 @@ A6.1 THE SOURCES (Manifest 6.4), read in place
 [SOURCED] node004D: "In NTSC, the fields are 262, then 263 lines and in PAL, 312, then 313 lines"; node015F (VPOSR V8: "Allows PAL line counts (313) to appear"); node0053 ("the end of the display ... (226,312) PAL"): the long field's last
   line is 312.
 [SOURCED, the MODEL's field] ADR-0040 Amendment A1 (R0565, RATIFIED 2026-11-22, his Q3 a): "after Kickstart 1.3's write at field 105 every non-interlaced field is long, 313 lines" (am_timing.c:203-210). So the displayable lines are
-  29..312 = 284 in a long field, 29..311 = 283 in a short one; interlaced, the fields alternate: 284 + 283 = node0085's 567. node0085's "283" is the manual's halving of 567 [inferred; research 2.2]; either way the model sends 284.
+  29..312 = 284 in a long field, 29..311 = 283 in a short one; interlaced, the fields alternate: 284 + 283 = node0085's 567. REVISION 2 (MA-4): node0085's "283" is the NORMAL (short, 312-line) field's lines 29..311, as ADR-0040 A1 weighed it ("node004D's 312 and Table 3-13's 283 describe the normal, short field", 0040:687-690), and 567 = 283 + 284 follows from the two fields; the reading "the manual's halving of 567" is WITHDRAWN (it contradicted that recorded weighing; no new evidence reopens it). Line 312 is presented because the MODEL sends it (G1 + the convention G2, his Q3 a), NOT because node0085 names it: node0085's lines end at 311. node005C ("PAL has 312 lines normally and 625 in interlaced mode") and node004D's "312, then 313" are dissent from the model's 313-line field, resolved by ADR-0040 A1 (docs/gate2/research_addendum_r2.txt). A release that re-decides G2 makes line 312 stop arriving (R-PA-VERT trigger, A6.6).
   REVISION OF AN EARLIER READING, by name: Gate 0's revision 1 read include/aminds/am_timing.h:176-186 ("the normal frame IS the short field") and wrote 283; that header text is stale (R0565 re-decided C-IL3). Fixed, not worked around:
   the numbers here cite am_timing.c, not the header; the header is a comment-only chore outside this release (SPEC FH-11.1).
 [SOURCED] node004C (R0579 A5.1, unchanged): the unblanked line continues past the counter's wrap; the picture line ends 30 periods into the next row (period 938).
@@ -77,30 +77,32 @@ A6.D2  D3 and A5.D2 are amended: a presented row's rule keeps A5's composition; 
     (Manifest 4.4); and the beam there is in node0085's vertical blanking. R0580 writes that continuation (its den_vprev rule); it is produced and not presented.
   - The honest limit [UNSETTLED]: where horizontal blanking is entered during vertical blanking is in no source; if after the wrap, hardware would show up to 15 colour clocks of that line's end. He is told the right end of the
     last line is black on every title.
-  - In a SHORT field the last line is 311; its tail and line 312's rows are written by no row of that field and keep the buffer's previous content: the class of A5's "a row that never arrives" (SPEC VA-2.5), stated and tested, not handled.
+  - REVISION 2 (MA-3): the old bullet here said a SHORT field's line 311 tail and line 312 rows "keep the buffer's previous content". WITHDRAWN: that showed an EARLIER field's (after a reset, an earlier program's) pixels, against C-PC1 and node0085's "no data in vertical blanking". A short non-interlaced field occurs in the first 105 fields of a boot AND AFTER EVERY RESET (am_machine.c:275, am_timing.c:211), and every second field interlaced. THE RULE NOW (SPEC FH-2.3b): at the arrival of vpos 311 in a field whose parity word is 1 (short), the sink writes BLACK line 311's columns 722..751 and line 312's head columns 0..721 (rows 564..567 progressive; row 565's tail only, woven); in a long field nothing extra (row 312 arrives and writes both). Stateless; 1,504 stores in a progressive short field, zero in the long fields rule L is read over.
+  - REVISION 2 (m-6): U3 (where vertical blanking begins and ends horizontally) is recorded at BOTH edges: line 312's end below and line 28's end above line 29. Line 312's black tail rests on the cut and determinism (sufficient alone), not on a frame argument.
   - The sink keeps NO state between rows, still; the rule is keyed on the arriving row's own vpos. Scanline determinism (Manifest 4.4): once rows v and v+1 have arrived, line v's columns are a function of those rows, the parity and the
     geometry (SPEC FH-3.1). The cut follows the marker row, and a row's on_frame follows its on_line (am_bus.c:1984-1987): every row 29..312 is in D before the cut (SPEC FH-3.2).
 
 A6.D3  A5.D3 is annotated: black where the manual blanks, in three places now. [DECIDED + SOURCED]
-  Black remains the rule for (a) a short row's missing columns (C-PC1), (b) columns at or past period 938 (the pad, A5.D3), and, NEW, (c) rows 568..571 and the right end of the field's last line (A6.D1, A6.D2). C-PA2 (the
+  Black remains the rule for (a) a short row's missing columns (C-PC1), (b) columns at or past period 938 (the pad, A5.D3), and, NEW, (c) rows 568..571 and the right end of the field's last line, and (d) REVISION 2 (MA-3) a SHORT field's lines 311 tail and 312 head (A6.D1, A6.D2). C-PA2 (the
   one-row notch of a Copper colour change at the line's end) and the new C-PA3, C-PA4 carry the conventions (A6.6).
 
 A6.D4  D4 is amended: the cost, from the board's measured rates, and what a rule-L failure does. [measured rates, computed cost]
-  The rates are A5.D4's. Added to core 0 every field (SPEC section 2): stores +42,052 (427,076), clean +188,160 B, copy +49,032 B: 224,497-245,796 cycles = 0.746-0.817 % of a field's budget = 150-164 us at 1.5 GHz. Memory: a tall
+  The rates are A5.D4's. Added to core 0 every field (SPEC section 2): stores +42,052 (427,076), clean +188,160 B, copy +49,032 B: 224,497-245,796 cycles = 0.746-0.817 % of a field's budget = 150-164 us at 1.5 GHz; REVISION 2 (MA-2): AFTER the clean skips the four black rows (below) 218,576-239,875 cycles = 146-160 us (123-137 us if Gate 3 also skips the pad's two cache lines a row).
+  - REVISION 2 (MA-2) AMENDS ADR-0052 A1.x and ADR-0084 D4.7 ("height x pitch"): on the TALL frame the per-field clean covers rows 0..567 (568 x pitch), never the black rows 568..571; on the 512 frames it is unchanged; the boot clear still zeroes the whole grant, which keeps the uncleaned rows black and coherent. Behaviour-identical; invariant: every sink store lies inside the cleaned set (SPEC FH-3.5, T-TCLEAN). One decided line, ratified with A6. Memory: a tall
   buffer is 1,793,792 B; five 8,968,960 B; six asked 10,762,752 B; the firmware grants 3,000 rows (9,408,000 B) with the config line.
   - RULE L IS READ AGAINST THE BASE'S OWN WINDOWS (A5's M1, MA-1): the base is R0580's F image, whose Spooky Town windows are on file (r0580_s2_f.log): t = 10 -1,226 us, 43 late; t = 120 -872 us, 51 late; worst of 78 windows -2,507 us
     (t = 350). The one precedent of a presentation cost, R0579 (0.87 %), moved t = 10 by about 3.8 ms; scaled to 0.75-0.82 % that is 3.1-3.8 ms [inferred, one point]: t = 10 would land at -4.3 to -5.0 ms against the -5.0 ms limit.
     A rule-L failure on Spooky Town is a REAL POSSIBILITY; the PC cannot decide it; the sitting does.
-  - A failure RETURNS TO HIM; the session does not tune the code. It is attributable (the base window is on file): no second boot. The remedies, each with its yield, none pre-approved, each a change of his answers: the 256-line
-    frame; 568 rows (about 4 us, menu 148); a second copy range (6-15 us; an ADR-0072 A1 contract amendment); R-CLEAN-CORE2 (parked; about 565 us a field).
+  - REVISION 2 (MA-1) CORRECTED: R0579's base was R0578's image (t = 10 +431 us, 0 late; NOT R0577's +528..+584), which read -3,231 us: a shift of 3,662 us for 165-187 us a field. By that ratio 2.9-3.7 ms here; from -1,226 us: -4.2 to -4.9 ms; with the spread of the windows (R0580 S1 -> S2 moved t = 10 by +2.0 ms at identical HAL code) the honest band is -2.2 TO -6.9 MS AGAINST -5.0: A FAILURE AT t = 10 IS ABOUT AS LIKELY AS A PASS and the PC cannot narrow it. The earlier "within 0.0-0.7 ms" precision is withdrawn; the t = 120 prediction (-3.9 to -4.7) is withdrawn [no calibration point]. Gate 0's "il lavoro in piu' e' piccolo" understated the risk and the ratification text says so. The base windows are the capture's FIRST leg only; the reader prints the check_cck_structure.sh verdict beside the base lead.
+  - REVISION 2 (MA-1, MA-2): WHAT FOLLOWS A FAILURE IS HIS ANSWER TO Q-1 AT RATIFICATION (docs/gate2/domanda_ratifica.txt), not a default: (a) the release returns to him; (b) [RECOMMENDED] he authorises now a lightening pass at the same pixels, as at R0580; (c) R0561 rebased and merged first; (d) the 256-line frame. The session does not tune on its own authority. Remedies that change his answers, with yield: the 256-line frame; a second copy range (6-15 us; an ADR-0072 A1 contract amendment); R-CLEAN-CORE2 (parked, about 560 us; its trigger FIRES on a rule-L failure). Gate 1's "568 rows for 572, 4 us" is DROPPED: the clean skips the black rows for free.
   - The replicas rule stands: the two R-PO replicas present the same frame by the same helpers, proved by a byte-equality test of the three sinks (SPEC T-TREPLICA); a replica presenting another frame yields a VOID reading.
 
 A6.D5  A5.D5's grant rule is amended: the ladder has a height rung and at most five requests. [DECIDED; his 3 a]
   The framebuffer is requested at 784 x 572 with 3,432 virtual rows (6 x 572). In the flip-core images only (this AMENDS ADR-0084 D3.8's table by inserting a row ahead of A5.D5's three):
-    the TALL request refused in both mailbox shapes, or granted with fewer than five buffers (a readback of 0 included)  -> 784 x 512, 3,072 rows (today's frame)        [NEW; his 3 a]
+    the TALL request refused in both mailbox shapes, or granted with fewer than five buffers (a readback of 0 included), or [REVISION 2, MA-5, SHORTH] granted with five buffers but a HEIGHT below 572  -> 784 x 512, 3,072 rows (today's frame)        [NEW; his 3 a]
     then A5.D5's rows, unchanged: 784 x 512 short or refused -> 672 x 512; 672 short or refused -> 640 x 512, 3,072 rows; 640 x 512 refused -> 640 x 512, 1,024 rows (D3.8 row 1); 640 x 512 short -> the flip core is not started (D3.8 row 2).
   At most FIVE requests per boot. The vertical mode is decided by the GRANTED height (572 or more: the tall frame; less: the 512 frame), the horizontal margin by the granted width (A5.D5), each once, never from a request. The boot line
-  "[R0581] presented area:" says which frame is presented, the granted width, HEIGHT and pitch, and, when the tall request was not granted, why with the grant's own digits (SPEC FH-6.2).
+  "[R0581] presented area:" says which frame is presented, the granted width, HEIGHT and pitch, and, when the tall request was not granted, why with the grant's own digits (SPEC FH-6.2; REVISION 2, MA-5: a short-height grant reads "granted height=<h>", the reader's cause GEOMETRY, NOT TALLER).
   - THE CASE HIS 3 a NAMES: four buffers at 572 rows (virt_h 2,560: the firmware's cap without the config line) are an UNDERGRANT; the next request is 784 x 512 with 3,072 rows, granted 2,560 (or 3,000) rows, five buffers: the flip core
     runs (N = 5), the picture is today's 256 lines, the boot line says so, and the question returns to him. The flip core is never left off by the height rung. An image of this release booted with an OLD config.txt is this case.
   - The request's shape, 6 x 572, keeps ADR-0084 D4.1's "six requested" (A-1: the sixth offset is not honoured; N_max 5). The alternative 5 x 572 = 2,860 (probe row P5, granted whole) is recorded and NOT taken: it would amend D4.1's
@@ -147,7 +149,7 @@ OBSERVED: the grant at 784 x 572 with and without the config line; the 512 contr
 DECIDED (his words): 284 lines (0 a); the centring and the two black lines (1 a); the probe boot (2 a); 256 lines at four buffers (3 a); the config line (config a); no Pico image (his c). DECIDED (this release's technical choices, said so):
 the last line's tail black; the vertical mode from the granted height; the tall request 6 x 572; the ladder's new row; the copy range (29, 284, 0, 908); the panel's top 150 (his to ratify); the tag "[R0581]" and the height in the line.
 HYPOTHESIS: the cap rule (2 x max_framebuffer_height).
-UNSETTLED: R-PA-TUBE; line 312's horizontal blanking; the short field's stale class; rule L at the new cost (A6.D4: a real possibility); whether the config line changes anything else.
+UNSETTLED: R-PA-TUBE; line 312's and line 28's horizontal blanking (U3, both edges); rule L at the new cost (A6.D4: about as likely a failure as a pass; REVISION 2: "the short field's stale class" is GONE, FH-2.3b); whether the config line changes anything else.
 
 
 ======================================================================
@@ -158,6 +160,7 @@ A6.4 ALTERNATIVES CONSIDERED (his answers in brackets)
 - 568 rows exactly (V-b): NOT CHOSEN (his 1 a). A woven picture would have its last row black in alternate fields; the menu's number 148.
 - 256 lines (his R0579 D2 a): the ladder's fall-back, and the answer to four buffers (his 3 a).
 - Four buffers at 572 rows with a cut drop of about 3 fields in 8: NOT CHOSEN (his 3 a; the config question's c).
+- REVISION 2 (MA-2): CLEAN ONLY THE ROWS THAT CHANGE (compare with what D holds): rejected, state across fields (A5.D2, MT34) and a compare as costly as the draw; THE CLEAN RANGE 568 rows: TAKEN (A6.D4, free); the pad's two cache lines: Gate 3's choice.
 - THE LAST LINE'S TAIL: (T-last-a, TAKEN) black, never written, no state, determinism intact. (T-last-b) the next field's row 0: rejected - crosses the cut (ADR-0084 M1/M5) and makes a line a function of the next field.
   (T-last-c) a one-row-delayed copy held by the sink: rejected - a state word crossing rows (A5.4's T3).
 - THE REQUEST: (R-a, TAKEN) 6 x 572, D4.1's shape; (R-b) 5 x 572: rejected as above; (R-c) 4 x 572: his 3 a / c, no.
@@ -175,7 +178,7 @@ A6.5 CONSEQUENCES
 ======================================================================
 
 - Memory: five tall buffers 8,968,960 B (granted 9,408,000 B); the firmware has been read at 3,000 rows only on probe B and at the tall height never at the sitting: the first boot line reads it.
-- Core 0's cost: A6.D4. Rule L on Spooky Town is a hard row at the sitting; a failure returns to him with its remedies, attributable from the base's windows on file.
+- Core 0's cost: A6.D4. Rule L on Spooky Town is a hard row at the sitting; a failure follows his answer to Q-1 (REVISION 2), attributable to the IMAGE from the base's windows on file and to cost or reshape from the cck verdict.
 - Identity: the machine, the Reference, the goldens and the host Oracle byte-identical; the board Oracle's compared quantity unaffected by construction (the hash is fb_on_line's first statement). Object-level identity is not image-level
   under -flto: check_cck_structure.sh (F image, its R0580 base) is the image-level property, its verdict reported with the image. Every flip-core image linking am_fb_rpi4.c changes; the delivered image is F alone; the H image is built for the
   identity row only. No P image: kernel8-r0580-p-shipped is the last for the Pico (rollback order: kernel8-r0580-shipped, then kernel8-r0579-shipped, kernel8-r0578-shipped, kernel8-r0577-shipped, then the Pico images).
@@ -199,13 +202,13 @@ He decides each at ratification (point 5):
 - C-PA1: REPLACED by A5.D3 (the state file still reads "black": its row is updated here and at A5's freeze-note; R0580's freeze did not).
 - C-PA2: NOT FOUND in SIMD_PATHS_MILESTONE_STATE.md at this head (grep "C-PA2": no match) although A5.6 proposed it and he ratified A5: ENTERED HERE as a register gap of R0579's freeze: "the presented line's last columns are the NEXT row's first periods
   (to period 937), so a Copper colour change in the first clocks of a line shows one row out of step at the right of the previous row; the convention follows the AHRM's beam". Trigger: Francesco judging it wrong.
-- NEW C-PA3: "the right end of the field's last line (line 312 in a long field, 311 in a short one: columns 722..783 of 784) is black: no row of its field follows it, and the next field's row 0 is in the AHRM's vertical blanking; the hardware
+- NEW C-PA3 (REVISION 2, MA-3, m-6: true for the short field too, BOTH vertical edges recorded): "the right end of the field's last line (line 312 in a long field, 311 in a short one: columns 722..783 of 784), and in a short field line 312's rows, are black: no row of its field follows it, and the next field's row 0 is in the AHRM's vertical blanking; the hardware
   may show up to 15 colour clocks (U3)". Trigger: Francesco judging it wrong, or a source for where vertical blanking begins horizontally.
 - NEW C-PA4: "the frame's rows 568..571 (the Amiga lines 313 and 314, which a PAL field does not have) are black, to keep the standard window centred (his 1 a)". Trigger: Francesco judging it wrong.
 - R-PA-ROW-ORIGIN (A5.6; entered at R0580's freeze): its text gains "and the vertical origin: line 29 is the first presented line and the last presented line is the field's last (vpos 312 long, 311 short)"; it does not fire for R0581
-  (nothing changes where a row begins or what periods 0..29 carry), and the tail of line 312 is not read from the next field.
+  nothing changes where a row begins or what periods 0..29 carry), and the tail of line 312 is not read from the next field. REVISION 2: trigger gains "a release that re-decides ADR-0040 A1's G2 (line 312's existence)"; REVISION 2 (m-9): cross-referenced with R-PA-FW and R-PA-FW-CAP (the firmware rows).
 - R-PA-FW: fires at the tall height; its text restates "at 784 x 572 with 3,432 rows asked, and five buffers with the config line".
-- R-PA-REGRANT: may fire; up to five allocations a boot; read from the boot line.
+- R-PA-REGRANT: may fire; up to five allocations a boot; read from the boot line. REVISION 2 (m-4): it has a first reading: probes A and B made seven allocations of changed sizes in one boot each, all granted consistently (r0581_probe_a.log, _b.log).
 - R-PA-INT2: its trigger becomes likelier (A6.D11); told to him, not fired.
 - R-WINDOW-COUPLING: fires (A6.D10). R-FLIP-HOLD: does not fire (N = 5). R-FLIP-FIRMWARE: the sitting reads his "firmware unchanged" word. R-ROW-ALIGN: does not fire. R-DM-CALFONT: does not fire (flip_cal.c is annotated only,
   if at all). R-SCALEK-UNSRC: unchanged. R-DN5 (NTSC): unchanged: the new machine refuses NTSC; the numbers here are PAL's (NTSC would be $15 (21), 241 / 483 lines, re-derived by the release that admits it).
@@ -225,7 +228,7 @@ A6.7 ANNOTATIONS TO APPLY AT GATE 3 (each a dated in-place note, not a re-decisi
 | ADR-0058 D7 and A3.D11 / A5 placement | "R0581 (A6): rows are 2 (vpos - 29) (+1 or the parity); rows 568..571 and the last line's columns 722..783 are black" |
 | ADR-0058 A3.D6 (no vertical border) | "R0581 (A6): replaced by A6.D1" |
 | ADR-0044 D5 (the sink's geometry) | "R0581 (ADR-0058 A6): the sink's rectangle is periods 186..969 x lines 29..312 on the tall frame; the first line comes from the frame (fb->tall)" |
-| ADR-0052 D2, A1.1, A1.2, A1.6 | "R0581 (A6): the height is 572 on the tall frame; the per-field clean covers height x pitch; the init clear covers all granted buffers and is what keeps the black rows and the last line's tail black" |
+| ADR-0052 D2, A1.1, A1.2, A1.6; ADR-0084 D4.7 | REVISION 2 (MA-2): AN AMENDMENT, not an annotation: "R0581 (A6): the height is 572 on the tall frame; the per-field clean covers rows 0..567 x pitch on the tall frame (the black rows never), height x pitch on the 512 frames; the init clear covers all granted buffers and is what keeps the black rows and the last line's tail black" |
 | ADR-0072 A1.D3 | A6.D8's text |
 | ADR-0081 D8.3 | unchanged (H and W declare no window): noted |
 | ADR-0084 D3.8 (the table), D4.1, A-3 | "R0581 (A6): D3.8's table gains A6.D5's first row; at most five requests; D4.1: the request is 784 x 572 with 3,432 rows, 10,762,752 bytes asked (granted 3,000 rows with the config line); N = min(5, granted rows / height); the six-requested rule and A-1 are unchanged" |
@@ -244,12 +247,13 @@ A6.8 WHAT HE RATIFIES (Manifest 6.3; silence is not consent; the line is "R0581 
 
 0. ANSWERED (docs/gate0/risposte.md): 0 a, 1 a, 2 a, 3 a, the config line a, the Pico (his c).
 1. The frame: lines 29..312, 784 x 572, two black lines at the bottom, the standard window centred (A6.D1).
-2. The rule at the field's last line: its right end (columns 722..783) black, nothing taken from the next field; the short-field stale class stated (A6.D2).
-3. The ladder: 784 x 572 -> 784 x 512 -> 672 -> 640 -> 640 x 1,024, at most five requests; four buffers at 572 rows fall back by themselves to today's 256 lines with five buffers, and the boot line says so (his 3 a); the request 6 x 572; the
+2. The rule at the field's last line: its right end (columns 722..783) black, nothing taken from the next field; REVISION 2 (MA-3): in a SHORT field lines 311's tail and line 312 are black too (A6.D2, FH-2.3b); line 312 exists by ADR-0040 A1's G2 (MA-4).
+3. The ladder: 784 x 572 -> 784 x 512 -> 672 -> 640 -> 640 x 1,024, at most five requests; four buffers at 572 rows fall back by themselves to today's 256 lines with five buffers, and the boot line says so (his 3 a); the request 6 x 572; REVISION 2 (MA-5): a grant of five buffers with a height below 572 falls back the same way; the
    grant's width, height and pitch always in the boot line (A6.D5).
 4. THE MENU'S NUMBER: AM_FB_PANEL_TOP 120 -> 150 on the tall frame, 120 kept on the fall-back (A6.D9). A number he ratified: HIS TO RATIFY.
 5. The register: R-PA-VERT closed for height if the sitting passes; R-PA-FW-CAP new; C-PA2 (the gap of R0579), C-PA3, C-PA4 new; R-PA-ROW-ORIGIN's text; the stale header proposed as its own chore (A6.6).
 6. The config.txt line max_framebuffer_height=1500, every delivered folder; rollback folders unchanged (A6.D7).
-7. The cost and what follows a rule-L failure (A6.D4): a real possibility at t = 10 (-4.3 to -5.0 ms against the -5.0 ms limit by one precedent), attributable from the base's windows on file; it returns to him with the remedies.
-8. The sitting: ONE boot of F (Spooky Town to t >= 365, the menu opened, State of the Art's bars, Workbench's border), no Pico boot, H only if the identity row finds the board hash could change (SPEC section 7; docs/gate1/sitting_plan.txt).
+7. REVISION 2 (MA-1, MA-2): the cost (146-160 us after the clean skips the black rows; A6.D4's amendment of "height x pitch") and Q-1: a failure at t = 10 is about as likely as a pass (band -2.2 to -6.9 ms against -5.0); what follows a failure is his answer, options (a)-(d), (b) recommended; Q-2: keep the RP2040 recipe compiling (recommended) or retire it.
+8. The sitting: ONE boot of F (Spooky Town to t >= 365, the menu opened, State of the Art's bars; REVISION 2, m-8: no Workbench step), no Pico boot, H only if the identity row finds the board hash could change (SPEC section 7; docs/gate1/sitting_plan.txt).
 9. No P image in R0581 (his c): the Pico stays kernel8-r0580-p-shipped, the last one; the tall frame does not reach it.
+10. REVISION 2 (MA-2): the per-field clean skips the four black rows on the tall frame (A6.D4: an amendment of ADR-0052 A1.x / ADR-0084 D4.7 "height x pitch"; behaviour-identical).
