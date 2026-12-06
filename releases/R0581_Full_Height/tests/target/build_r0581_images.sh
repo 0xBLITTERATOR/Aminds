@@ -16,6 +16,12 @@
 # sha256 checked) and, as information, against base-f; the verdicts are RECORDED (a DIFFERS is cited by the run sheet, FH-I.3, not a failure of this script); the
 # delivered config.txt checked by check_config_r0581.sh (T-CONFIG on the delivered file, 7.6).
 # NEVER writes to the delivery directory /home/francesco/aminds-target-images (the coordinator delivers). Usage:
+# [Gate 3 ROUND 2 (his "Q-1 (b) alleggerisci", 2026-12-06; docs/gate3/round2_design.txt section 6; R0580 round 2's R0580_SITTING / R0580_SUFFIX the precedent):
+#  R0581_SITTING (default S1) names the sitting in config.txt's first line; R0581_SUFFIX (default empty) is appended to the image NAME, the delivery folder and
+#  the kernel file - S2 builds with R0581_SITTING=S2 R0581_SUFFIX=2, giving the banner r0581-f2 (UNLIKE R0580, the banner changes: the S2 readers want r0581-f2,
+#  so booting S1's image by mistake reads WRONG-IMAGE) and deliver/kernel8-r0581-f2/kernel8-r0581-f2.img; R0581_NAME overrides the name. With a suffix (round 2's
+#  images) one more row reads fb_on_line's disassembly in the F ELF: the quads' post-index "stp xN, xM, [xK], #16" stores - two adjacent (the doubled body) and
+#  one more (the woven body) - and no FP/SIMD register operand in fb_on_line (general registers only; R-FLIP-SCAN's property, read here on the image).]
 #   bash build_r0581_images.sh <commit> <base-commit> <out-dir>      (R0581_J = make jobs, default 2)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -56,7 +62,8 @@ build "${X}/b" base-f r0580-f Wb13_1.adf || exit 1
 got="$(sha "${OUT}/build/base-f/kernel8.img")"
 [ "${got}" = "${F_SHIPPED_SHA}" ] && echo "  [PASS] base-f: sha256 ${got} = the shipped USB image kernel8-r0580-shipped's" \
     || { echo "  [FAIL] base-f: sha256 ${got} is not the shipped image's ${F_SHIPPED_SHA}"; FAIL=1; }
-nm="r0581-f"
+SIT="${R0581_SITTING:-S1}"; SFX="${R0581_SUFFIX:-}"
+nm="${R0581_NAME:-r0581-f${SFX}}"
 for n in 1 2; do build "${X}/t" "f-${n}" "${nm}" Wb13_1.adf; done
 [ "${FAIL}" -eq 0 ] || { echo "IMAGES: FAIL (a build failed)"; exit 1; }
 a="${OUT}/build/f-1"; b="${OUT}/build/f-2"; img="${a}/kernel8.img"
@@ -76,11 +83,25 @@ for w in "[R0579] presented area: " "[R0550] presented area: "; do grep -qaF -- 
 ok=1; for w in "R0568 usb host: ON" "R0573 usb kbd: ON" "R0574 usb ptr: ON" "R0576 usb pad: ON" "R0578 usb pad2: ON" "R0572 ext drives: ON" "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do grep -qF -- "${w}" "${a}.cfg.log" || ok=0; done
 printf '%s' "${ban}" | grep -qF " flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf" || ok=0
 grep -qaF "board-hash=on" "${img}" && ok=0
-grep -qaF "r0581-f" "${img}" || ok=0
+grep -qaF "${nm}" "${img}" || ok=0
 [ "${ok}" = 1 ] && echo "  [PASS] ${nm}: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash" || { echo "  [FAIL] ${nm}: a witness is missing or wrong"; FAIL=1; }
 if RPI4_NM="${TCBIN}/aarch64-none-elf-nm" RPI4_OBJDUMP="${TCBIN}/aarch64-none-elf-objdump" bash "${X}/t/tools/check_rpi4_boot_image.sh" "${a}/aminds_rpi4_boot.elf" "${a}/kernel8.img" > "${OUT}/build/${nm}.bi.log" 2>&1 && ! grep -q '\[FAIL\]' "${OUT}/build/${nm}.bi.log"; then
     echo "  [PASS] ${nm}: tools/check_rpi4_boot_image.sh ($(grep -c '\[PASS\]' "${OUT}/build/${nm}.bi.log") PASS, 0 FAIL)"
 else echo "  [FAIL] ${nm}: tools/check_rpi4_boot_image.sh: $(grep '\[FAIL\]' "${OUT}/build/${nm}.bi.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+if [ -n "${SFX}" ]; then   # round 2's images: the quads in the image (round2_design.txt section 6, THE IMAGE CHECK)
+    sym="$("${TCBIN}/aarch64-none-elf-nm" "${a}/aminds_rpi4_boot.elf" | awk '$3 ~ /^fb_on_line(\.|$)/ { print $3 }')"
+    if [ "$(printf '%s\n' "${sym}" | grep -c .)" != 1 ]; then echo "  [FAIL] ${nm}: fb_on_line is not exactly one symbol in the ELF (${sym//$'\n'/ })"; FAIL=1
+    else
+        "${TCBIN}/aarch64-none-elf-objdump" -d --disassemble="${sym}" "${a}/aminds_rpi4_boot.elf" > "${OUT}/build/${nm}.fb_on_line.dis"
+        ops="$(awk -F'\t' 'NF >= 3 { print $3 "\t" $4 }' "${OUT}/build/${nm}.fb_on_line.dis")"
+        nq="$(printf '%s\n' "${ops}" | grep -cE '^stp[[:space:]]+x[0-9]+, x[0-9]+, \[x[0-9]+\], #16$')"
+        pair="$(printf '%s\n' "${ops}" | awk '{ q = ($0 ~ /^stp[[:space:]]+x[0-9]+, x[0-9]+, \[x[0-9]+\], #16$/); if (q && p) n++; p = q } END { print n + 0 }')"   # adjacent pairs
+        nfp="$(printf '%s\n' "${ops}" | grep -cE '(^|[[:space:],[{])[qvdsbh][0-9]+([[:space:],.}\]]|$)')"
+        if [ "${nq}" -ge 3 ] && [ "${pair}" -ge 1 ] && [ "${nfp}" = 0 ]; then
+            echo "  [PASS] ${nm}: ${sym} carries ${nq} post-index 16-byte stp stores (the doubled body's adjacent pair and the woven body's) and 0 FP/SIMD register operands"
+        else echo "  [FAIL] ${nm}: ${sym}: ${nq} post-index 16-byte stp stores (want >= 3, an adjacent pair), ${nfp} FP/SIMD operands (want 0)"; FAIL=1; fi
+    fi
+fi
 # the RP2040 recipe: compile-only
 if build "${X}/t" p-compile r0581-p-compile Wb13_1.adf -DAMINDS_USB_HOST=OFF; then
     echo "  [PASS] p-compile: -DAMINDS_USB_HOST=OFF configures and builds with the tree's flags ($(grep -c 'warning:' "${OUT}/build/p-compile.build.log") warnings); nothing kept"
@@ -100,10 +121,10 @@ if [ -f "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" ] && [ "$(sha "${CCK_BASE_DIR}/am
     cck f_vs_pinned_base "${a}" "${CCK_BASE_DIR}/aminds_rpi4_boot.elf"
 else echo "  [FAIL] the pinned structure base ELF (${CCK_BASE_ELF_SHA:0:16}...) is not at ${CCK_BASE_DIR}"; FAIL=1; fi
 cck f_vs_base-f "${a}" "${OUT}/build/base-f/aminds_rpi4_boot.elf"
-kn="kernel8-r0581-f"
+kn="kernel8-${nm}"
 f="${OUT}/deliver/${kn}"; [ -e "${f}" ] && rm -r "${f}"; mkdir -p "${f}"
 cp "${a}/kernel8.img" "${f}/${kn}.img"
-{ printf '# Immagine della seduta S1 di R0581 (r0581-f, il quadro alto 784 x 572) - il kernel di questa cartella e'"'"' %s.img (config.txt = src/hal/rpi4/config.txt con solo kernel= cambiato).\n' "${kn}"
+{ printf '# Immagine della seduta %s di R0581 (%s, il quadro alto 784 x 572) - il kernel di questa cartella e'"'"' %s.img (config.txt = src/hal/rpi4/config.txt con solo kernel= cambiato).\n' "${SIT}" "${nm}" "${kn}"
   sed "s/^kernel=.*/kernel=${kn}.img/" "${X}/t/src/hal/rpi4/config.txt"; } > "${f}/config.txt"
 ( cd "${f}" && sha256sum "${kn}.img" config.txt > SHA256SUMS )
 if bash "${X}/t/releases/R0581_Full_Height/tests/host/check_config_r0581.sh" "${f}/config.txt" > "${OUT}/build/config_check.log" 2>&1; then

@@ -1,5 +1,5 @@
 diff --git a/src/hal/rpi4/am_fb_rpi4.c b/src/hal/rpi4/am_fb_rpi4.c
-index a5fb49a..b89dc7e 100644
+index a5fb49a..7f9b1d0 100644
 --- a/src/hal/rpi4/am_fb_rpi4.c
 +++ b/src/hal/rpi4/am_fb_rpi4.c
 @@ -151,6 +151,14 @@ static uint32_t g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;   /* R0550 (ADR-0058 A3.D5
@@ -369,7 +369,72 @@ index a5fb49a..b89dc7e 100644
                  fb->geom_wide_w = fb->width;
                  fb->geom_wide_virt_h = fb->fc_virt_h;
                  fb->geom_wide_nbuf = fc_n;
-@@ -964,6 +1094,11 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
+@@ -955,6 +1085,64 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
+     return r8 | (g8 << 8) | (b8 << 16);
+ }
+ 
++/*
++ * R0581 Gate 3 ROUND 2 (Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)": the lightening of core 0's draw,
++ * every pixel identical; releases/R0581_Full_Height/docs/gate3/round2_design.txt). THE HEAD IN QUADS: four columns of the head make one 16-byte
++ * store (an stp of two 64-bit registers - general registers only, no NEON; R-FLIP-SCAN untouched) in place of four 4-byte stores. Each pixel is
++ * the same g_xrgb_lut[colour & 0x0FFF] word round 1 stores, at the same address: column x's 32-bit word is bits 32*(x mod 4) .. +31 of the quad,
++ * which the little-endian store puts at byte 4*x of the row (the _Static_assert below holds the byte order this rests on). Taken only when every
++ * row the body writes starts on a 16-byte boundary (the shipped grants: base page-aligned, pitch 3136 or 2560/2688/3200, all multiples of 16) -
++ * the stp then never crosses a cache line; otherwise 0 is returned and round 1's loop draws the whole head, unchanged. The return is the number of
++ * columns drawn, n rounded down to 4: the caller's loop draws columns [that, n) exactly as round 1 did. The reads are round 1's reads (one 16-bit
++ * colour word a column, the & 0x0FFF bound, the table), in column order; nothing outside columns [0, n) is touched.
++ */
++_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "fb_head_quads: column x's word must land at byte 4x of the quad");
++
++static inline uint32_t fb_head_quads1(volatile uint8_t *row, const uint16_t *src, uint32_t n)
++{
++    const uint16_t *s = src;
++    const uint16_t *e = src + (n & ~3u);
++    volatile uint8_t *d = row;
++
++    if (((uintptr_t)row & 15u) != 0u) {
++        return 0u;
++    }
++    while (s != e) {
++        uint64_t a = (uint64_t)g_xrgb_lut[s[0] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[1] & 0x0FFFu] << 32);
++        uint64_t b = (uint64_t)g_xrgb_lut[s[2] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[3] & 0x0FFFu] << 32);
++
++        *(volatile unsigned __int128 *)d = (unsigned __int128)a | ((unsigned __int128)b << 64);
++        s += 4;
++        d += 16;
++    }
++    return n & ~3u;
++}
++
++/* The LACE-clear body's form: the same quad stored to both rows of the line (round 1 stores each pixel to row and row2). */
++static inline uint32_t fb_head_quads2(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *src, uint32_t n)
++{
++    const uint16_t *s = src;
++    const uint16_t *e = src + (n & ~3u);
++    volatile uint8_t *d = row;
++    volatile uint8_t *d2 = row2;
++
++    if ((((uintptr_t)row | (uintptr_t)row2) & 15u) != 0u) {
++        return 0u;
++    }
++    while (s != e) {
++        uint64_t a = (uint64_t)g_xrgb_lut[s[0] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[1] & 0x0FFFu] << 32);
++        uint64_t b = (uint64_t)g_xrgb_lut[s[2] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[3] & 0x0FFFu] << 32);
++        unsigned __int128 q = (unsigned __int128)a | ((unsigned __int128)b << 64);
++
++        *(volatile unsigned __int128 *)d = q;
++        *(volatile unsigned __int128 *)d2 = q;
++        s += 4;
++        d += 16;
++        d2 += 16;
++    }
++    return n & ~3u;
++}
++
+ /*
+  * on_line: draw one completed Display-Representation line. Single-
+  * buffered, straight into the one framebuffer as it arrives (ADR-0044
+@@ -964,6 +1152,11 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
   * with LACE clear, woven with LACE set (R0488, ADR-0058 A2 - the field
   * alternation reaches rows through am_fb_rpi4_set_field, once per field,
   * from the governor; D5's "progressive for now" is closed).
@@ -381,7 +446,7 @@ index a5fb49a..b89dc7e 100644
   */
  static void fb_on_line(void *ctx, const am_display_line_t *line)
  {
-@@ -978,6 +1113,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+@@ -978,6 +1171,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      uint32_t first;
      uint32_t head;
      uint32_t tail;
@@ -391,7 +456,7 @@ index a5fb49a..b89dc7e 100644
      unsigned woven;
  
  #ifdef AM_CORES_FRAME_HASH
-@@ -1017,16 +1155,27 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+@@ -1017,16 +1213,27 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
       * published for PAL lores. With LACE set (R0488, ADR-0058 A2.D1) the line goes to the ONE row 2*(vpos - 44) + field_parity: two columns by
       * one row, the interlaced picture's own aspect on the tube. A2's "ONE test per line" discipline stands: the dispatch below is per arrival,
       * never a per-pixel predicate inside a store loop.
@@ -423,7 +488,7 @@ index a5fb49a..b89dc7e 100644
      }
      /*
       * R0444 (ADR-0052 D2/§1.3): draw into the BACK buffer's half. When
-@@ -1043,7 +1192,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+@@ -1043,7 +1250,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      /* R0546 (ADR-0084 D4.3; SPEC 3.3): in the started mode the draw buffer is D (fc.d), which is none of busy, reserved, closing; in the
       * not-started mode it is back_parity's half, exactly as R0543 draws. R0546 part B (D6.4): a window row drawn into D in the started mode
       * counts in D's fc_rows_after_marker (the `mix` instrument; fb_on_frame zeroes it at the marker). R0579 (A5.7, ADR-0084 D6.4 annotated; spec
@@ -433,7 +498,7 @@ index a5fb49a..b89dc7e 100644
      if (fb->fc_on) {
          fb->fc_rows_after_marker[fb->fc.d]++;
      }
-@@ -1099,8 +1249,59 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+@@ -1099,8 +1307,59 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
              }
          }
      }
@@ -495,7 +560,7 @@ index a5fb49a..b89dc7e 100644
      }
      /*
       * THE HEAD (R0579, A5.D2; spec VA-2.1, VA-2.2; A3.D3's rule with the line's end at period 908): columns [0, n) from the row's own periods
-@@ -1110,7 +1311,7 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+@@ -1110,7 +1369,7 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
       */
      top = win_row * 2u + (woven ? (fb->field_parity & 1u) : 0u);
      if (top + (woven ? 0u : 1u) >= fb->height) {
@@ -504,7 +569,29 @@ index a5fb49a..b89dc7e 100644
      }
      n = 0u;
      if (line->units > first) {
-@@ -1184,11 +1385,12 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
+@@ -1125,8 +1384,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+     row = (volatile uint8_t *)fb->base + back_off
+         + (uintptr_t)top * fb->pitch;
+     if (woven) {
+-        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
+-        for (x = 0u; x < n; x++) {
++        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. R0581 round 2: the quads first, this loop the rest (or all, unaligned). */
++        x = fb_head_quads1(row, line->colour + first, n);
++        for (; x < n; x++) {
+             uint32_t v = g_xrgb_lut[line->colour[x + first] & 0x0FFFu];
+ 
+             *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
+@@ -1138,7 +1398,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
+         return;
+     }
+     row2 = row + fb->pitch;
+-    for (x = 0u; x < n; x++) {
++    x = fb_head_quads2(row, row2, line->colour + first, n);   /* R0581 round 2: the quads first, this loop the rest (or all, unaligned) */
++    for (; x < n; x++) {
+         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
+         /* R0442 (ADR-0050 D1/D2): one L1-cached indexed load replaces the
+          * ~10-op inline expand_12_to_xrgb8888(line->colour[x]); byte-
+@@ -1184,11 +1445,12 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
      }
      fb->panel_base(ctx, line);   /* the base, through the pointer only (A1.1; T-ID (e)) */
      p = fb->panel;
@@ -520,7 +607,7 @@ index a5fb49a..b89dc7e 100644
          return;
      }
      top = win_row * 2u + ((fb->lace & 1u) ? (fb->field_parity & 1u) : 0u);
-@@ -1210,7 +1412,7 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
+@@ -1210,7 +1472,7 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
      row = (volatile uint8_t *)fb->base + back_off + (uintptr_t)top * fb->pitch;
      cols = am_fb_rpi4_pres_cols(fb);
      px0 = (cols - AM_FB_PANEL_W) / 2u;
@@ -529,7 +616,7 @@ index a5fb49a..b89dc7e 100644
      if (fb->lace & 1u) {
          /* the woven variant: one row */
          for (x = 0u; x < AM_FB_PANEL_W; x++) {
-@@ -1274,7 +1476,7 @@ void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink
+@@ -1274,7 +1536,7 @@ void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink
      cols = am_fb_rpi4_pres_cols(fb);
      px0 = (cols >= AM_FB_PANEL_W) ? (cols - AM_FB_PANEL_W) / 2u : 0u;
      p->fits = (uint8_t)(cols >= AM_FB_PANEL_W && fb->width >= px0 + AM_FB_PANEL_W
@@ -538,7 +625,7 @@ index a5fb49a..b89dc7e 100644
      fb->panel = p;
      /* R0564 (ADR-0086 A1.3, A1.4; spec revision 3, 6.4): the switch's four pointers, once */
      fb->panel_sink = sink;
-@@ -1300,7 +1502,7 @@ void am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb)
+@@ -1300,7 +1562,7 @@ void am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb)
          p->back ^= 1u;
          p->lseq = p->rseq;
      }
@@ -547,7 +634,7 @@ index a5fb49a..b89dc7e 100644
      fb->panel_buf = (uint32_t)(p->back ^ 1u);
      if (fb->panel_sink != NULL && fb->panel_line_closed != NULL) {   /* the switch (A1.3): the on_line member only, never NULL */
          fb->panel_sink->on_line = (fb->panel_top_x != 0u) ? fb->panel_line_open : fb->panel_line_closed;
-@@ -1711,8 +1913,9 @@ void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity)
+@@ -1711,8 +1973,9 @@ void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity)
      back_off = fb->double_buffered
               ? (uintptr_t)parity * (uintptr_t)fb->height * (uintptr_t)fb->pitch
               : 0u;
@@ -558,7 +645,7 @@ index a5fb49a..b89dc7e 100644
  
      if (!fb->double_buffered) {
          fb->last_flip_parity = parity;   /* SINGLE-BUFFER FALLBACK (D2 alt B):
-@@ -1999,15 +2202,18 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
+@@ -1999,15 +2262,18 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
  #ifdef AM_CORES_C0P
      uint64_t c0p_tc = c0p_begin();   /* R0562 (specs/core0_probe.md section 4): the clean's bracket - the loop below, one call a field */
  #endif

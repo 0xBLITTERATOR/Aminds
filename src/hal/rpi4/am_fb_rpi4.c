@@ -1086,6 +1086,64 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
 }
 
 /*
+ * R0581 Gate 3 ROUND 2 (Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)": the lightening of core 0's draw,
+ * every pixel identical; releases/R0581_Full_Height/docs/gate3/round2_design.txt). THE HEAD IN QUADS: four columns of the head make one 16-byte
+ * store (an stp of two 64-bit registers - general registers only, no NEON; R-FLIP-SCAN untouched) in place of four 4-byte stores. Each pixel is
+ * the same g_xrgb_lut[colour & 0x0FFF] word round 1 stores, at the same address: column x's 32-bit word is bits 32*(x mod 4) .. +31 of the quad,
+ * which the little-endian store puts at byte 4*x of the row (the _Static_assert below holds the byte order this rests on). Taken only when every
+ * row the body writes starts on a 16-byte boundary (the shipped grants: base page-aligned, pitch 3136 or 2560/2688/3200, all multiples of 16) -
+ * the stp then never crosses a cache line; otherwise 0 is returned and round 1's loop draws the whole head, unchanged. The return is the number of
+ * columns drawn, n rounded down to 4: the caller's loop draws columns [that, n) exactly as round 1 did. The reads are round 1's reads (one 16-bit
+ * colour word a column, the & 0x0FFF bound, the table), in column order; nothing outside columns [0, n) is touched.
+ */
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "fb_head_quads: column x's word must land at byte 4x of the quad");
+
+static inline uint32_t fb_head_quads1(volatile uint8_t *row, const uint16_t *src, uint32_t n)
+{
+    const uint16_t *s = src;
+    const uint16_t *e = src + (n & ~3u);
+    volatile uint8_t *d = row;
+
+    if (((uintptr_t)row & 15u) != 0u) {
+        return 0u;
+    }
+    while (s != e) {
+        uint64_t a = (uint64_t)g_xrgb_lut[s[0] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[1] & 0x0FFFu] << 32);
+        uint64_t b = (uint64_t)g_xrgb_lut[s[2] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[3] & 0x0FFFu] << 32);
+
+        *(volatile unsigned __int128 *)d = (unsigned __int128)a | ((unsigned __int128)b << 64);
+        s += 4;
+        d += 16;
+    }
+    return n & ~3u;
+}
+
+/* The LACE-clear body's form: the same quad stored to both rows of the line (round 1 stores each pixel to row and row2). */
+static inline uint32_t fb_head_quads2(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *src, uint32_t n)
+{
+    const uint16_t *s = src;
+    const uint16_t *e = src + (n & ~3u);
+    volatile uint8_t *d = row;
+    volatile uint8_t *d2 = row2;
+
+    if ((((uintptr_t)row | (uintptr_t)row2) & 15u) != 0u) {
+        return 0u;
+    }
+    while (s != e) {
+        uint64_t a = (uint64_t)g_xrgb_lut[s[0] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[1] & 0x0FFFu] << 32);
+        uint64_t b = (uint64_t)g_xrgb_lut[s[2] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[3] & 0x0FFFu] << 32);
+        unsigned __int128 q = (unsigned __int128)a | ((unsigned __int128)b << 64);
+
+        *(volatile unsigned __int128 *)d = q;
+        *(volatile unsigned __int128 *)d2 = q;
+        s += 4;
+        d += 16;
+        d2 += 16;
+    }
+    return n & ~3u;
+}
+
+/*
  * on_line: draw one completed Display-Representation line. Single-
  * buffered, straight into the one framebuffer as it arrives (ADR-0044
  * D3), tearing on scan-out by design. Geometry maps units -> columns and
@@ -1326,8 +1384,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     row = (volatile uint8_t *)fb->base + back_off
         + (uintptr_t)top * fb->pitch;
     if (woven) {
-        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
-        for (x = 0u; x < n; x++) {
+        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. R0581 round 2: the quads first, this loop the rest (or all, unaligned). */
+        x = fb_head_quads1(row, line->colour + first, n);
+        for (; x < n; x++) {
             uint32_t v = g_xrgb_lut[line->colour[x + first] & 0x0FFFu];
 
             *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
@@ -1339,7 +1398,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
         return;
     }
     row2 = row + fb->pitch;
-    for (x = 0u; x < n; x++) {
+    x = fb_head_quads2(row, row2, line->colour + first, n);   /* R0581 round 2: the quads first, this loop the rest (or all, unaligned) */
+    for (; x < n; x++) {
         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
         /* R0442 (ADR-0050 D1/D2): one L1-cached indexed load replaces the
          * ~10-op inline expand_12_to_xrgb8888(line->colour[x]); byte-

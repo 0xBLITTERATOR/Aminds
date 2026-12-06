@@ -285,6 +285,10 @@ FH-10.3 RULE L: WHAT FOLLOWS A FAILURE IS DECIDED AT RATIFICATION (REVISION 2, M
         its yield: the 256-line frame; R2, a second copy range ([first, 908) and [0, 30) over 284 lines: 427,136 B against 515,744: 8,900-23,000 cycles = 6-15 us; an ADR-0072 A1 contract amendment in src/machine); a lighter draw
         [not measured]. (REVISION 2: Gate 1's remedy "568 rows for 572, 4 us" is DROPPED as a change of his answer: the clean skips the black rows for free.) R-CLEAN-CORE2 (parked, its own release; would remove the whole clean,
         about 560 us a field): ITS TRIGGER "core 0 still short of margin" FIRES on a rule-L failure (state file :279). R0579's "base reading" second boot is NOT needed.
+        GATE 3 ROUND 2 (2026-12-06, Opus 5.5; dated note, no requirement changed): S1 read FAIL RULE-L (docs/gate4/reading_s1.txt) and his Q-1 (b) was taken: the
+        head bodies of fb_on_line draw four columns per 16-byte store when every written row is 16-aligned (fb_head_quads1 / fb_head_quads2, general registers,
+        no NEON), round 1's loop for the rest; every pixel identical (T-R2-ID against round 1's driver). Design, measurement and limits:
+        docs/gate3/round2_design.txt, gate3_round2_record.txt; the sitting S2 reads it (run_sheet_s2.txt, the readers' --s2).
 
 1.11 Stale text recorded, not fixed here (Fixed, not worked around is the coordinator's)
 FH-11.1 include/aminds/am_timing.h:176-186 still describes R0431's C-IL3 ("FORCED to 0 ... the normal frame IS the short field"), re-decided by R0565 (ADR-0040 A1, am_timing.c:203-210). Gate 0's revision 1 was misled by it.

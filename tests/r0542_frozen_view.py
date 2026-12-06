@@ -522,7 +522,7 @@ R0581_DECLARED = {   # [ADR-0058 Amendment A6 (R0581), RATIFIED by Francesco 202
     #  releases/R0581_Full_Height/tests/host/recut_declared_r0581.sh (git diff --abbrev=7 against B = f6cf921e, the ratified commit). A TWENTY-THIRD LAYER, the very first - R0581's patches come off before
     #  R0579's (am_fb_rpi4.c / .h, main.c) and before R0554's config.txt hunk (check_smp_barrier.sh B12), zero fuzz, so the file they hand on is B's. flip_cal.c (annotation only) has no patch. They must be
     #  RE-CUT in any commit that edits one of the four files (recut_declared_r0581.sh --pin); the pins move with them.]
-    "src/hal/rpi4/am_fb_rpi4.c": "7346eb48a3ba3849464039cbb1356155d932837f08d51af8d0a68856736f18c4",
+    "src/hal/rpi4/am_fb_rpi4.c": "5e755548b3930f7f063f42fa1a04cb9c16bf38d585ed3823c7d543f97c6ce1cc",
     "src/hal/rpi4/am_fb_rpi4.h": "0b727d1b2838ce2ff5b823879c333959429f3ac2a8573952a4a71e4286e97df5",
     "src/hal/rpi4/main.c": "863928f15ce47299185e5fc77b153464e226ae048e23993a63708674f141a5de",
     "src/hal/rpi4/config.txt": "83e36219ee2505c63a1db5207731db79b91321a6bc5d3e0f876d8406808b6688",

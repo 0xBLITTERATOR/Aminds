@@ -76,7 +76,7 @@ sel MR4   && { fresh; editn $C 2 1 '    return n & ~3u;' '    return n & ~1u;'; 
 sel MR4b  && { fresh; editn $C 2 2 '    return n & ~3u;' '    return n;'; verdict MR4b "n returned (doubled: the remainder skipped)" R2ID FH; }
 sel MR4c  && { fresh; editn $C 2 1 '    const uint16_t *e = src + (n & ~3u);' '    const uint16_t *e = src + ((n + 3u) & ~3u);'; verdict MR4c "the quads run past n (woven)" R2ID FH; }
 sel MR4d  && { fresh; editn $C 2 2 '    const uint16_t *e = src + (n & ~3u);' '    const uint16_t *e = src + ((n + 3u) & ~3u);'; verdict MR4d "the quads run past n (doubled)" R2ID FH; }
-sel MR5   && { fresh; editn $C 2 1 '        for (; x < n; x++) {' '        for (x = n; x < n; x++) {'; verdict MR5 "the remainder skipped (woven body's loop)" R2ID FH; }
+sel MR5   && { fresh; edit $C 1 '        for (; x < n; x++) {' '        for (x = n; x < n; x++) {'; verdict MR5 "the remainder skipped (woven body's loop)" R2ID FH; }
 sel MR5b  && { fresh; edit $C 1 '    for (; x < n; x++) {
         volatile uint32_t *px' '    for (x = n; x < n; x++) {
         volatile uint32_t *px'; verdict MR5b "the remainder skipped (doubled body's loop)" R2ID FH; }
