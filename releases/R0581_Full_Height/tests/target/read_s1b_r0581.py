@@ -5,13 +5,19 @@ Written separately from read_s1_r0581.py and sharing no function, constant table
 row needs, and the boot line is taken apart by its punctuation (the header "W x H", the rectangle in parentheses, the chain of clauses split at "; ") rather than
 matched against one pattern per form. The rows, their order and their verdicts are spec 7.1's (read_s1_r0581.py's docstring lists them); the output contract is
 the same, one line "VERDICT: <verdict> | CAUSE: <cause> | DIGITS: <k=v ...>", so that inject_s1_r0581.py can require the two to agree to the digit.
-Usage: python3 -I -B read_s1b_r0581.py <capture.log> [<statement.txt>] [--second] [--cck SAME|DIFFERS] [--base FILE]
+THE SITTING S2 (--s2; Gate 3 round 2, his "una seconda seduta lo legge"): the image kernel8-r0581-f2, Spooky Town alone to t >= 365, no State of the Art. This
+reader's own reading of the S2 differences (written apart from the first reader's, compared to it only by inject_s1_r0581.py's cases): the banner must name
+r0581-f2; the State of the Art block (one title, loaded, inserted, rewound, the scene's 120 s) is not looked for, and any disk change is only told; the grant
+is read as for S1 but no picture key can decide; the statement holds exactly the four health keys; the picture checks between the statement and the health
+checks are not made.
+Usage: python3 -I -B read_s1b_r0581.py <capture.log> [<statement.txt>] [--second] [--cck SAME|DIFFERS] [--base FILE] [--s2]
        python3 -I -B read_s1b_r0581.py --selftest
 """
 import hashlib
 import sys
 
 WANT_TAG = "r0581-f"
+S2_WANT_TAG = "r0581-f2"   # round 2's image
 R0580_F_LOG = (__file__.rpartition("/")[0] or ".") + "/r0580_s2_f.log"   # F-9, his "a: copialo nella release": a byte-identical copy of logs/r0580_s2_f.log, beside this file (no os: this reader imports hashlib and sys only)
 R0580_F_SHA256 = "acce9be021ef5f13feb7fc73599f82eb724a7e64a8dadf13f45ace3b4a6eb962"
 SPOOKY = "df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a"
@@ -23,6 +29,7 @@ MUST_HAVE = (10, 120, 350)
 RINGS = {"up", "up2", "psi", "addr", "port", "dev", "if", "hub", "hid", "gone", "err", "note", "dead", "ifx", "epst", "rdesc", "padcls", "unknown"}
 STATEMENT_KEYS = ["sota_top_as_told", "sota_bottom_as_told", "menu_centred_as_told", "lastline_notch_wrong", "tearing_seen", "picture_sound_usual",
                   "stutter_or_flashing_seen", "firmware_same"]
+S2_STATEMENT_KEYS = STATEMENT_KEYS[4:]   # the four health keys, in S1's order: tearing_seen, picture_sound_usual, stutter_or_flashing_seen, firmware_same
 TAIL_TALL = ("machine data to period 907, then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C; line 312 has no tail: "
              "no row follows it in its field; vertical blanking above line 29, AHRM node0085")
 TAIL_512 = ("the AHRM's unblanked band (node004C), the standard window centred; machine data to period 907, then the next row's periods 0..29, periods 938..969 "
@@ -246,7 +253,8 @@ def verdict_line(lines, v, c, digits):
     return v, c, digits
 
 
-def statement(path):
+def statement(path, allowed=None):
+    allowed = STATEMENT_KEYS if allowed is None else allowed
     if path is None:
         return ("missing", "no statement.txt"), {}
     try:
@@ -265,7 +273,7 @@ def statement(path):
         k, v = k.strip(), v.strip()
         if k == "note":
             continue
-        if k not in STATEMENT_KEYS:
+        if k not in allowed:
             outside.append(k)
             continue
         w = v.lower()
@@ -279,7 +287,7 @@ def statement(path):
             outside.append(k + ": " + v)
     if outside:
         return ("badkey", ", ".join(outside)), got
-    absent = [k for k in STATEMENT_KEYS if k not in got and k not in prose]
+    absent = [k for k in allowed if k not in got and k not in prose]
     if absent:
         return ("missing", ", ".join(absent)), got
     if prose:
@@ -304,7 +312,7 @@ def base_windows(path):
     return out, None
 
 
-def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0580_F_LOG):
+def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0580_F_LOG, s2=False):
     say = []
     try:
         data = open(capture, "rb").read()
@@ -361,7 +369,7 @@ def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0580_F_LOG):
         return say, bad("TWO-ID", {"count": len(banners)})
     rest = banners[0][len("=== Aminds IMAGE: "):]
     tag = rest.split(" [")[0] if " [" in rest else "?"
-    if tag != WANT_TAG:
+    if tag != {False: WANT_TAG, True: S2_WANT_TAG}[bool(s2)]:
         return say, bad("WRONG-IMAGE", {"tag": tag})
     # halted board
     if init_failed:
@@ -375,25 +383,29 @@ def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0580_F_LOG):
         return say, bad("TRUNCATED")
     if first_load is None or not first_load.endswith("sha256=" + SPOOKY) and (" sha256=" + SPOOKY + " ") not in first_load + " ":
         return say, bad("NOT-SPOOKY")
-    if len(req_idx) != 1 or lines[req_idx[0]] != "[R0479] disk change requested: " + TITLE:
-        return say, bad("ORDER", {"chosen": len(req_idx)})
-    j = req_idx[0]
-    loaded = inserted = rewound = None
-    for k in range(j + 1, len(lines)):
-        ln = lines[k]
-        if loaded is None:
-            if ln.startswith("[R0463] storage: loaded " + TITLE + " "):
-                loaded = k
-            continue
-        if inserted is None and ln.startswith("[R0479] inserted: " + TITLE + " - "):
-            inserted = k
-        if rewound is None and ln.startswith("[R0449 KS] MACHINE TIME REWOUND (reset)"):
-            rewound = k
-    if loaded is None or inserted is None or rewound is None:
-        return say, bad("ORDER", {"chosen": 1})
-    after = [t for (i, t, _) in statuses if i > rewound]
-    if not after or max(after) < SCENE_END:
-        return say, bad("LAST-SCENE", {"last_t": max(after) if after else 0})
+    while not s2:   # S1 only: the State of the Art block (one pass; S2 has no such step)
+        if len(req_idx) != 1 or lines[req_idx[0]] != "[R0479] disk change requested: " + TITLE:
+            return say, bad("ORDER", {"chosen": len(req_idx)})
+        j = req_idx[0]
+        loaded = inserted = rewound = None
+        for k in range(j + 1, len(lines)):
+            ln = lines[k]
+            if loaded is None:
+                if ln.startswith("[R0463] storage: loaded " + TITLE + " "):
+                    loaded = k
+                continue
+            if inserted is None and ln.startswith("[R0479] inserted: " + TITLE + " - "):
+                inserted = k
+            if rewound is None and ln.startswith("[R0449 KS] MACHINE TIME REWOUND (reset)"):
+                rewound = k
+        if loaded is None or inserted is None or rewound is None:
+            return say, bad("ORDER", {"chosen": 1})
+        after = [t for (i, t, _) in statuses if i > rewound]
+        if not after or max(after) < SCENE_END:
+            return say, bad("LAST-SCENE", {"last_t": max(after) if after else 0})
+        break
+    if s2 and req_idx:
+        say.append("S2, told not judged: disk change requested %d time(s): %s" % (len(req_idx), "; ".join(lines[x][31:] for x in req_idx)))
     lastring = rings[-1] if rings else -1
     sts_after = [i for (i, _, _) in statuses if i > lastring]
     drained = False
@@ -535,14 +547,14 @@ def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0580_F_LOG):
     if bw is None:
         return say, end("BASE-ABSENT", bwhy.replace(" ", "-"), {"leg_last": reach})
     # the statement
-    (state, why), keys = statement(stmt)
+    (state, why), keys = statement(stmt, S2_STATEMENT_KEYS if s2 else None)
     if state == "missing":
         return say, end("NO-STATEMENT", "MISSING")
     if state == "badkey":
         return say, end("NO-STATEMENT", "BADKEY")
     if state == "words":
         return say, end("NEEDS-KEY", why)
-    decide = {"plain": STATEMENT_KEYS[:4], "padded": [], "fell": ["menu_centred_as_told"]}[mode]
+    decide = [] if s2 else {"plain": STATEMENT_KEYS[:4], "padded": [], "fell": ["menu_centred_as_told"]}[mode]
     if "sota_top_as_told" in decide and keys["sota_top_as_told"] == "no":
         return say, end("PARTIAL", "SOTA-TOP")
     if "sota_bottom_as_told" in decide and keys["sota_bottom_as_told"] == "no":
@@ -570,21 +582,24 @@ def selftest():
     good &= take_boot(t.replace(", height=572", "")) is None
     good &= take_boot(t.replace("[R0581]", "[R0580]")) is None
     good &= statement(None)[0][0] == "missing"
+    good &= S2_WANT_TAG.startswith(WANT_TAG) and S2_WANT_TAG != WANT_TAG and len(S2_STATEMENT_KEYS) == 4 and "sota_top_as_told" not in S2_STATEMENT_KEYS
     bw, _ = base_windows(R0580_F_LOG)
     good &= bw is not None and bw.get(10) == (-1226, 43)
     print("[%s] read_s1b_r0581.py selftest (the TALL line taken apart, without its height refused, the R0580 prefix refused; no statement reads missing; the base's t=10 "
-          "window -1226/43)" % ("PASS" if good else "FAIL"))
+          "window -1226/43; the S2 tag and its four keys)" % ("PASS" if good else "FAIL"))
     return 0 if good else 1
 
 
 def main(argv):
     if len(argv) > 1 and argv[1] == "--selftest":
         return selftest()
-    pos, second, cck, base = [], False, "NOT-GIVEN", R0580_F_LOG
+    pos, second, cck, base, s2 = [], False, "NOT-GIVEN", R0580_F_LOG, False
     it = iter(argv[1:])
     for a in it:
         if a == "--second":
             second = True
+        elif a == "--s2":
+            s2 = True
         elif a == "--cck":
             cck = next(it)
         elif a == "--base":
@@ -594,7 +609,7 @@ def main(argv):
     if not pos:
         print(__doc__)
         return 2
-    say, _ = read(pos[0], pos[1] if len(pos) > 1 else None, second, cck, base)
+    say, _ = read(pos[0], pos[1] if len(pos) > 1 else None, second, cck, base, s2)
     print("\n".join(say))
     return 0
 

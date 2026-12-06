@@ -1,0 +1,27 @@
+# R0581 Gate 3 round 2 - the RED run: the round-2 tests against the UNCHANGED tree (src/hal/rpi4/am_fb_rpi4.c = round 1, dc27e438's). Model in force: Opus 5.5.
+# 2026-12-06T20:41:31Z
+## run_r2_identity.sh
+  [PASS] round 1's driver copy: sha256 dcde7a07f21b5bce... (dc27e438's am_fb_rpi4.c)
+  [FAIL] std: the round-2 seam (the helpers' quad return) applies 0 times, not 2
+  [FAIL] std: an output is missing
+  [FAIL] flip: the round-2 seam (the helpers' quad return) applies 0 times, not 2
+  [FAIL] flip: an output is missing
+run_r2_identity: FAIL
+exit 1
+## check_r2_draw.py
+  [FAIL] R1 fb_head_quads1 absent; fb_head_quads2 absent
+  [FAIL] R2 fb_head_quads1 absent; fb_head_quads2 absent
+  [FAIL] R3 fb_head_quads1 absent; fb_head_quads2 absent
+  [FAIL] R4 the little-endian _Static_assert appears 0 times
+  [FAIL] R5 woven call 0, doubled call 0, fb_head_quads1( 0, fb_head_quads2( 0 (want 1, 1, 2, 2: the definition and the call)
+  [PASS] R6 the file, the helpers removed and the calls folded back, is round 1 token for token
+check_r2_draw: FAIL (5)
+exit 1
+## mutate_r2_fh.sh M0 (anchors absent on round 1: script errors expected)
+  *** M0 FAILS R2ID: the harness itself is broken
+count 0 != 2
+  ERROR (script): edit anchor not found: src/hal/rpi4/am_fb_rpi4.c / (unsigned __int128)a | ((unsigned __int128)b << 64)
+  killed   MR1 the halves swapped (woven quads)  [by R2ID]
+mutants: 1 killed, 0 declared equivalent, 1 survived (or M0 failed, or a declaration wrong), 1 script errors, of 2 runs
+R0581 round-2 mutants: FAILED
+exit 1

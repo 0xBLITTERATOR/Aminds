@@ -5010,6 +5010,13 @@ add_test(NAME r0581_reader_selftest COMMAND python3 -I -B ${R0581_TARGET}/read_s
 add_test(NAME r0581_reader_b_selftest COMMAND python3 -I -B ${R0581_TARGET}/read_s1b_r0581.py --selftest)
 add_test(NAME r0581_reader_injections COMMAND python3 -I -B ${R0581_TARGET}/inject_s1_r0581.py --quiet)
 add_test(NAME r0581_reader_mutants COMMAND bash ${R0581_TARGET}/mutate_read_s1_r0581.sh)
+# R0581 Gate 3 ROUND 2 (his "Q-1 (b) alleggerisci", 2026-12-06; docs/gate3/round2_design.txt section 6): the lightened draw - T-R2-ID (the differential identity
+# against round 1's driver, every geometry, alignment and form), T-R2-SHAPE (check_r2_draw.py and its selftest), T-R2-MUT (the quad loop's mutants). The S2
+# readers' cases and mutants are in r0581_reader_injections / r0581_reader_mutants above.
+add_test(NAME r0581_r2_identity COMMAND bash ${R0581_TESTS}/run_r2_identity.sh)
+add_test(NAME r0581_r2_shape COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py)
+add_test(NAME r0581_r2_shape_selftest COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py --selftest)
+add_test(NAME r0581_r2_mutants COMMAND bash ${R0581_TESTS}/mutate_r2_fh.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -6155,6 +6162,11 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0581_TARGET}/inject_s1_r0581.py --quiet
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the readers mutants - each must be killed by the injected set..."
     COMMAND bash ${R0581_TARGET}/mutate_read_s1_r0581.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 round 2 the lightened draw - T-R2-ID every pixel identical to round 1's draw, T-R2-SHAPE and its selftest, T-R2-MUT the quad loop's mutants..."
+    COMMAND bash ${R0581_TESTS}/run_r2_identity.sh
+    COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py
+    COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py --selftest
+    COMMAND bash ${R0581_TESTS}/mutate_r2_fh.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."

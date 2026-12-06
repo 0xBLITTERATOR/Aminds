@@ -8,6 +8,8 @@
 # Spec 7.5's list, each in both readers (b): a threshold moved (-5,000 to -5,001; n 5 to 4; 365 to 125), row order swapped (4b before 4a; the grant after rule L), a key
 # ignored, the leg's end changed, the first menu line taken as the last, the grammar loosened to the prefix, the granted height ignored, the two readers sharing a function,
 # the base lead dropped from the print, the CONFIG-LINE hint dropped, the first-violated-window rule reversed, the FLIP-OFF stop removed; plus the readings Gate 3 declared.
+# Gate 3 ROUND 2 (his "Q-1 (b) alleggerisci ... una seconda seduta lo legge"): S1-S7b, the sitting S2's rules (--s2) in both readers: the tag, the State of the Art
+# block not applied, S2's four keys, a key ignored, row 7 not applied, a disk change told not judged, the command-line flag.
 # Usage: bash mutate_read_s1_r0581.sh      exit 0 iff the identity passes and every mutant is killed
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -93,6 +95,22 @@ M = [
     ("R22b", "read_s1b: ORDER's inserted line not required", B, [("    if loaded is None or inserted is None or rewound is None:\n", "    if loaded is None or rewound is None:\n")]),
     ("R23", "SOTA_STOP_S 120 -> 100", A, [("SOTA_STOP_S = 120 ", "SOTA_STOP_S = 100 ")]),
     ("R23b", "read_s1b: the scene's end 120 -> 125", B, [("SCENE_END = 120\n", "SCENE_END = 125\n")]),
+    # Gate 3 ROUND 2: the sitting S2's rules (--s2; round2_design.txt section 6), each in both readers
+    ("S1", "S2: the tag not checked (S1's image accepted under --s2)", A, [("    if tag != (S2_TAG if s2 else TAG):\n", "    if tag not in (S2_TAG, TAG):\n")]),
+    ("S1b", "read_s1b S2: any tag under --s2", B, [("    if tag != {False: WANT_TAG, True: S2_WANT_TAG}[bool(s2)]:\n", "    if tag != WANT_TAG and not s2:\n")]),
+    ("S2", "S2: ORDER and LAST-SCENE still applied", A, [("    if s2:\n        if names:", "    if False:\n        if names:")]),
+    ("S2b", "read_s1b S2: the State of the Art block still looked for", B, [("    while not s2:", "    while True:")]),
+    ("S3", "S2: S1's eight keys wanted", A, [("read_statement(statement, S2_KEYS if s2 else KEYS)", "read_statement(statement, KEYS)")]),
+    ("S3b", "read_s1b S2: S1's eight keys wanted", B, [("statement(stmt, S2_STATEMENT_KEYS if s2 else None)", "statement(stmt, None)")]),
+    ("S4", "S2: a health key ignored (firmware_same dropped from S2's keys)", A, [('S2_KEYS = ("tearing_seen", "picture_sound_usual", "stutter_or_flashing_seen", "firmware_same")',
+                                                                              'S2_KEYS = ("tearing_seen", "picture_sound_usual", "stutter_or_flashing_seen")')]),
+    ("S4b", "read_s1b S2: a health key ignored", B, [("S2_STATEMENT_KEYS = STATEMENT_KEYS[4:]", "S2_STATEMENT_KEYS = STATEMENT_KEYS[4:7]")]),
+    ("S5", "S2: the picture keys decisive (row 7 applied)", A, [("    carried, decisive = None, (set() if s2 else set(PICTURE_KEYS))\n", "    carried, decisive = None, set(PICTURE_KEYS)\n")]),
+    ("S5b", "read_s1b S2: the picture checks made", B, [("    decide = [] if s2 else {", "    decide = {")]),
+    ("S6", "S2: a disk change judged (ORDER)", A, [("        if names:   #", "        if names:\n            return o, invalid(\"ORDER\", chosen=len(names))\n        if names:   #")]),
+    ("S6b", "read_s1b S2: a disk change judged", B, [("    if s2 and req_idx:\n", "    if s2 and req_idx:\n        return say, bad(\"ORDER\", {\"chosen\": len(req_idx)})\n")]),
+    ("S7", "S2: --s2 dropped on the command line", A, [('opts.get("--base", BASE_LOG), "--s2" in opts)', 'opts.get("--base", BASE_LOG), False)')]),
+    ("S7b", "read_s1b S2: --s2 dropped on the command line", B, [('        elif a == "--s2":\n            s2 = True\n', '        elif a == "--s2":\n            s2 = False\n')]),
 ]
 
 
