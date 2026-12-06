@@ -1,0 +1,116 @@
+R0581 "Full Height" - GATE 3 ROUND 2 RECORD (the lightening of core 0's draw inside R0581, every pixel identical; his "a: ratifico; Q-1 (b) alleggerisci; Q-2
+compila (Recommended)", 2026-12-06, read after S1's FAIL RULE-L, docs/gate4/reading_s1.txt).
+MODEL IN FORCE: Opus 5.5 (gate-new-mechanism-implementation; the escalated Gate 3 continues for round 2). Worktree /home/francesco/aminds-build/r0581-gate0-wt, branch
+r0581-gate0; round 1 = dc27e438. 2026-12-06. The method, the choices (C-1 .. C-4), the findings (F-R2-1 .. F-R2-5) and the test-authoring bugs (TA-R2-1 .. TA-R2-7)
+are in gate3_round2_notes.txt; the design is round2_design.txt; every output named here is in docs/gate3/round2_runs/.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+GATE 3 ROUND 2'S STATE: THE HOST WORK IS DONE; THE F2 IMAGE IS BUILT, CHECKED AND IN /home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f2/; THE
+SITTING S2 (one F boot, docs/gate3/run_sheet_s2.txt, Italian) IS READY FOR FRANCESCO. Nothing stops Gate 3 on this round: T-ID passes by the letter (only the
+declared fb_on_line differs; main.o identical).
+
+======================================================================
+1. THE MECHANISM (CPU_MILESTONE_STATE.md's conventions; the notes' sections 2 and 3 in full)
+======================================================================
+ Scope: src/hal/rpi4/am_fb_rpi4.c only (+63 / -3 lines). The machine, the Reference, include/, the goldens, tools/refexport, tools/oracle: EMPTY diff against
+   dc27e438 and against the ratified f6cf921e.
+ The change: fb_on_line's two head bodies call fb_head_quads1 (woven: one row) / fb_head_quads2 (doubled: two rows) first. When every written row is 16-byte
+   aligned, they draw columns [0, n & ~3) four per 16-byte store (one post-index stp of two X registers; general registers only), the four words read exactly as
+   round 1 reads them (g_xrgb_lut[colour & 0x0FFF], column order) and packed little-endian (column x at bits 32(x mod 4); the byte order a _Static_assert);
+   round 1's loop draws the remainder [n & ~3, n), or all of [0, n) on an unaligned grant; round 1's black loop over [n, head) unchanged. No new state.
+ MASK/MATCH, CCR formula, fallible-operation count, A7 aliasing, PC advancement: NOT APPLICABLE (no 68000 instruction is decoded or changed; the draw has no
+   fallible operation - the helpers refuse by returning 0 and drawing nothing).
+ Formula's origin: the pixel value REUSED from ADR-0050 D1/D2 (R0442's table); rows and columns REUSED from ADR-0058 A2.D1 / A5 / A6; the packing NEWLY DERIVED.
+ NEON: NOT USED. Nothing required: no ADR-0078 amendment, no R-FLIP-SCAN change, no build-flag change (the image's fb_on_line has 0 FP/SIMD register operands).
+
+======================================================================
+2. COMMITS (first parent, after round 1's dc27e438)
+======================================================================
+dde0216c  the design note and T-ID's round-2 declared lists (before any round-2 code or run)
+92bef940  the tests first, RED on the unchanged tree (round2_runs/red_unchanged_tree.txt)  [its message says "26" mutants: 23 is right, F-R2-3]
+8148e7e5  the implementation; the declared patch re-cut and its frozen-view pin; dated notes in specs/full_height.txt and ADR-0050; TA-R2-5's fix; the round-2 T-ID
+          script; the image script's S2 naming and quad row; the cost tool (THE IMAGE'S COMMIT)
+9ed67f18  T-ID, the F2 image's records, the cost run, the related ctest, the readers' table and mutants, the S2 run sheet (text only, outside every build input)
+(last)    this record and the notes; the verify log summary
+
+======================================================================
+3. COUNTS AND VERDICTS
+======================================================================
+ T-R2-ID (run_r2_identity.sh; round2_runs/green_r2.txt): round 1's driver copy sha256-pinned (dcde7a07...); std 200 digests and flip 392 digests (592; every field
+   of every scenario, the whole buffer region with canaries) EQUAL to round 1's line by line; 8 geometries x 4 alignments x LACE/parity x started; the quad path
+   ran on 17,062 (std) and 33,878 (flip) rows and, by the R2_EXPECT check in each of the 96 + 192 scenarios, exactly where every written row is 16-aligned. RED on
+   the unchanged tree.
+ T-R2-SHAPE (check_r2_draw.py): R1-R6 PASS; --selftest 7 plants, each failing its own rule alone. RED on the unchanged tree (R1-R5).
+ T-R2-MUT (mutate_r2_fh.sh; round2_runs/mutate_r2.txt): 23 mutants + M0 = 24 runs: 22 KILLED (all by T-R2-ID), MR6 DECLARED EQUIVALENT (the remainder restarting
+   at column 0 rewrites the same words; pinned by T-R2-SHAPE R5), M0 passes. Attempt 1 (TA-R2-5, an anchor count) kept.
+ Round 1's R0581 runners on the round-2 tree: run_full_height_tests, run_init_fh, run_fh_panel, run_clean_fh, run_replica_fh, run_hash_fh, run_grammar_fh,
+   check_config_r0581, check_full_height (+ --selftest), run_det_fh, run_copy_fh: ALL PASS. Round 1's MT1-MT41 rerun (round2_runs/mutate_full_height_r1_rerun.txt):
+   53 killed, MT39a equivalent as declared, M0 passes - unchanged from round 1.
+ The related ctest subset on the tree (round2_runs/ctest_related.txt; every suite whose scripts read am_fb_rpi4.c - R0442, R0488, R0528, R0532, R0536, R0543,
+   R0546, R0550, R0555, R0562, R0563, R0564, R0565, R0567, R0568, R0572, R0575, R0579, R0581 - plus the frozen view, interlace gating, the flip mailbox, display
+   window spelling, component observation, board hash): 119 PASSED, 0 failed (16 not run: disabled in their own registration, not by this round).
+ THE READERS (round2_runs/inject_s1_table.txt, mutate_read_s1.txt): both selftests PASS; inject_s1_r0581.py 177 cases (S1's 108 and S2's 69 I-S2-*), every case
+   as declared and the two readers agreeing to the digit (six S2 cases also through each reader's command line); the constants cross-check now includes S2's tag
+   and keys; reader B still imports hashlib and sys only (the structural check). Reader mutants: 69 (55 of round 1 + 14 for S2's rules: the tag, the State of the
+   Art block not applied, S2's keys, a key ignored, row 7, a disk change told not judged, the --s2 flag; each in both readers), M0 passes, EVERY ONE KILLED.
+ T-ID (identity_objects_r0581_r2.sh dc27e438 -> 8148e7e5, round 2's declared lists committed at dde0216c; round2_runs/identity_f_r2.txt, identity_h_r2.txt):
+   F: 67 objects code-and-data-identical, 1 differs (am_fb_rpi4.c.obj: fb_on_line only); H: 45 identical, 1 differs (the same). Every src/machine object
+   identical (FH-I.1); main.o identical; no other HAL object differs; src/hal files changed: am_fb_rpi4.c only. VERDICT: PASS. No H sitting (board_hash.o and every
+   smp_den_* identical; FH-I.4 does not fire).
+
+======================================================================
+4. THE COST (docs/gate3/tools/cost_r2.c, run_cost_r2.sh; round2_runs/r2_cost.txt; under flock -x /home/francesco/aminds-build/.timing.lock)
+======================================================================
+ THE LIMIT, FIRST: relative, host only (an Apple-silicon VM, 24 MHz CNTVCT, no PMU). The host draws a tall field in about 0.1 ms; the board in about 0.9-1.0 ms. The
+   board decides at S2 (rule L).
+ Medians of 9 alternating runs of 300 fields per kind, the REAL fb_on_line (round 1's copy against the tree), flip with the cut, -O3 -mgeneral-regs-only:
+   tall 103,792 -> 76,505 ns (ratio 0.737); 512 93,375 -> 68,352 (0.732); tall-LACE 116,975 -> 65,511 (0.560); 512-LACE 104,461 -> 58,824 (0.563).
+   (An earlier run of 7, with other jobs of this session running: tall 0.726, tall-LACE 0.555.)
+ Converted with the spec's rates (round2_design.txt 5): saved (1 - 0.737) x 1.333-1.470 M cycles = 351-387 k cycles = 234-258 us a field, against the TARGET
+   "at least the 149-163 us round 1 added": met on the host's ratio, by about 1.6 times. "Core 0 at or below R0580": the round-2 tall draw 0.982-1.083 M + round
+   1's added clean (88.8 k) and copy (4.9-12.7 k) = 1.076-1.185 M cycles, against R0580's 512 draw 1.197-1.321 M: below by 0.12-0.14 M cycles; the margin holds up
+   to a board ratio of about 0.83.
+
+======================================================================
+5. THE IMAGE AND THE SITTING (round2_runs/images.txt, cck_f2_vs_pinned_base.txt, cck_f2_vs_base-f.txt, fb_on_line_f2.dis.txt; run_sheet_s2.txt)
+======================================================================
+ build_r0581_images.sh 8148e7e5 f6cf921e, R0581_SITTING=S2 R0581_SUFFIX=2, from clones outside every work tree, SOURCE_DATE_EPOCH 1795003200:
+   base-f = the shipped kernel8-r0580-shipped (db3098f4...) byte for byte;
+   r0581-f2 built TWICE, kernel8.img and ELF cmp-identical; banner "=== Aminds IMAGE: r0581-f2 [...]" (UNLIKE S1's r0581-f: the S2 readers want r0581-f2, so S1's
+     image booted by mistake reads WRONG-IMAGE); the shipped configure's witnesses; the boot line's literals; tools/check_rpi4_boot_image.sh 43 PASS, 0 FAIL;
+     fb_on_line.lto_priv.0 carries 3 post-index 16-byte stp stores (an adjacent pair and one) and 0 FP/SIMD operands; the RP2040 recipe compile-only, nothing kept;
+   check_cck_structure.sh strict: SAME against the pinned base (R0580's F, ELF d474156a...) and SAME against base-f: the bus process's loop is not reshaped;
+   the delivered config.txt: check_config_r0581.sh 6 PASS (max_framebuffer_height=1500); it differs from src/hal/rpi4/config.txt only in its Italian first line
+     ("seduta S2") and kernel=kernel8-r0581-f2.img.
+ THE FOLDER (copied from the out-dir, sha256sum -c OK): /home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f2/
+     kernel8-r0581-f2.img  969d61d93a3347cd4216a66a2c69280047144236deb1e5e1d55c861658321687  (1,161,620 B)
+     config.txt            8536e95ecc009cfcdc0b10fca387c61510db8d8fefe7911c276bfdad3613e64d
+     SHA256SUMS            the two lines above
+   Nothing written to /home/francesco/aminds-target-images. No P image. No H image.
+ THE SITTING S2 (run_sheet_s2.txt): ONE F boot, log r0581_s2_f.log: Spooky Town from the boot to t = 390 s, menu closed (rule L), then four health keys
+   (tearing_seen, picture_sound_usual, stutter_or_flashing_seen, firmware_same); no State of the Art, no picture questions - WHY: round 2 changes no pixel (T-R2-ID,
+   592 digests equal), so S1's picture questions would re-ask about bytes the PC has shown identical; what is left for the board is time (the log) and health.
+   Readers: read_s1_r0581.py and read_s1b_r0581.py with --s2 --cck SAME.
+
+======================================================================
+6. THE CLEAN-CLONE VERIFY (alone under /home/francesco/aminds-build/.timing.lock)
+======================================================================
+ VERIFY: PASS ON THE FIRST ATTEMPT ("verify exit 0"; round2_runs/verify_summary.txt). A fresh clone of the branch outside every work tree
+   (/home/francesco/aminds-build/r0581-g3r2-vclone, detached at 9ed67f18, status clean), its own build directory (/home/francesco/aminds-build/r0581-g3r2-vbuild),
+   flock -x on the timing lock, TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build -j3 --target verify; 2026-12-06 22:09 to 2026-12-07 00:17.
+   466 stages; 38,117 [PASS] lines; 270 [FAIL] lines, every one inside a selftest's or a mutant's expected-failure report (round 1's verify: 256 / 38,099; the
+   difference is round 2's new mutants and plants). Round 2's rows in it: run_r2_identity PASS, check_r2_draw PASS and --selftest PASS, the round-2 mutants ALL
+   KILLED with M0 passing, inject_s1_r0581 177 cases agreeing, 69 reader mutants killed, round 1's MT mutants unchanged. No known flake fired (R0536 T10/T11,
+   R0541 T-WAKE-LAT, r0542_bf_e2e): nothing rerun. The clone and its build directory were deleted afterwards by explicit path; the log stays outside the
+   repository (sha256 731a5b5c...).
+
+======================================================================
+7. FINDINGS FOR FRANCESCO (not decided by Gate 3; the notes' section 4 in full)
+======================================================================
+ F-R2-1 The host-to-board transfer is the open question; S2 decides. If S2 fails rule L: (a) inside the authorisation - DC ZVA (after sourcing it), the clean's pad
+   lines, wider colour reads, a third sitting; (b) outside it, his - R-CLEAN-CORE2, R2, R0561, the 256-line frame. RECOMMENDED: sit S2 as delivered.
+ F-R2-2 No board witness that the quads ran other than the number; the probe captures show page-aligned bases with the same request. RECOMMENDED: accept (a counter
+   would be a grammar change and a new round).
+ F-R2-3 92bef940's message says 26 mutants; 23 is right. Recorded, no action.
+ F-R2-4 cck SAME: a change of the windows at S2 is attributable to core 0's presentation work.
+ F-R2-5 No H sitting (T-ID H: board_hash.o, smp_den_*, main.o identical).

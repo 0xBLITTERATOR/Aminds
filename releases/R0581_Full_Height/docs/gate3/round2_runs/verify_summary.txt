@@ -1,0 +1,13 @@
+# R0581 Gate 3 round 2 - the clean-clone verify, summary (the full log stays outside the repository: /home/francesco/aminds-build/r0581-g3r2-verify.log, sha256 731a5b5c823e648ae0996698de777cdb1bb6820af487a85f96ff9b9a2ae16874). Model in force: Opus 5.5.
+# clone: git clone --no-hardlinks of the worktree to /home/francesco/aminds-build/r0581-g3r2-vclone, detached at 9ed67f18, status clean; configure: cmake -S <clone> -B /home/francesco/aminds-build/r0581-g3r2-vbuild (cfg 22:09); run: flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build <build> -j3 --target verify; ended 00:17:48 (2026-12-07). Attempt 1, no flake, no rerun.
+# 466 'Running' stages; 38,117 [PASS] lines; 270 [FAIL] lines, all inside selftests' and mutants' expected-failure reports (round 1's verify: 256 / 38,099); exit below.
+56416:R0581 mutants: ALL KILLED (equivalents as declared), M0 PASSES
+56420:inject_s1_r0581: 177 cases; every case as declared, the readers agree to the digit
+56422:M0 identity (the unmutated copies): PASS - inject_s1_r0581: 177 cases; every case as declared, the readers agree to the digit
+56492:mutate_read_s1_r0581: M0 PASS; 69 mutants; every one killed
+56499:run_r2_identity: PASS
+56506:check_r2_draw: PASS
+56514:check_r2_draw --selftest: PASS
+56540:R0581 round-2 mutants: ALL KILLED (equivalents as declared), M0 PASSES
+[100%] Built target verify
+verify exit 0

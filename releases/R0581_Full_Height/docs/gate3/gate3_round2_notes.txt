@@ -1,0 +1,112 @@
+R0581 "Full Height" - GATE 3 ROUND 2, IMPLEMENTATION NOTES (the lightening of core 0's draw, every pixel identical)
+MODEL IN FORCE: Opus 5.5 (gate-new-mechanism-implementation, the escalated Gate 3 Gate 0 and Gate 2 called for; round 2 runs under the same escalation).
+Authorisation, verbatim: "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)" - the option: "Se la regola L fallisce autorizzo SUBITO un alleggerimento del
+disegno del core 0 dentro R0581, senza cambiare nessun punto dell'immagine (resa non misurata; istruzioni evolute arm64 si'; acceleratore grafico, pulizia sul core 2 e
+seconda copia NO: decido io a parte); una seconda seduta lo legge." Trigger: S1 read FAIL RULE-L (docs/gate4/reading_s1.txt). Worktree
+/home/francesco/aminds-build/r0581-gate0-wt, branch r0581-gate0, round 1 = dc27e438. 2026-12-06.
+The results are gate3_round2_record.txt; this file is the method, the choices, the test-authoring bugs and the findings in full.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+======================================================================
+1. THE METHOD, IN ORDER
+======================================================================
+ 1. The design note first (docs/gate3/round2_design.txt, committed dde0216c with T-ID's round-2 declared lists, before any round-2 code or run): where core 0's
+    added time is (the draw dominates: S1's status lines show L1D refills up about 9,800 a field against R0580's F base, IPC about 1.1), what round 1's loop does
+    (R0442's one-load-per-pixel loop, 7 instructions a pixel, two 4-byte stores in the doubled body), the remedies measured on the host first (scratch
+    microbenchmarks outside the repository: quads, pairs, DC ZVA, wider colour reads, NEON), the change, the cost claim and its limit, the tests, T-ID, the levers
+    left if S2 fails.
+ 2. Tests first (92bef940), RED on the unchanged tree (docs/gate3/round2_runs/red_unchanged_tree.txt): T-R2-ID, T-R2-SHAPE, T-R2-MUT, the readers' --s2, the
+    injector's I-S2-* set, the S2 reader mutants, the ctest and verify registrations.
+ 3. The implementation (8148e7e5): src/hal/rpi4/am_fb_rpi4.c only. The declared patch re-cut with recut_declared_r0581.sh --pin (the frozen view's
+    twenty-third layer: tests/r0542_frozen_view.py's R0581_DECLARED pin for am_fb_rpi4.c; the other three pins re-written unchanged). Dated notes in
+    specs/full_height.txt (section 2, after "R0579's base reading second boot is NOT needed") and in docs/adr/0050-display-colour-lut.md (a closing note; D1/D2
+    unchanged). No other ADR text: the change decides nothing new about architecture (the LUT stays the only colour path; no HAL boundary moves).
+ 4. GREEN on every round-2 test, round 1's R0581 runners, round 1's MT mutants rerun, a related ctest subset (every suite whose scripts read am_fb_rpi4.c, plus
+    the frozen view and the interlace / flip / spelling checks), T-ID F and H, the F2 image twice, the cost run under the timing lock, the clean-clone verify.
+
+======================================================================
+2. THE CHANGE AND ITS CHOICES
+======================================================================
+ C-1 THE QUADS (round2_design.txt 3 and 4). fb_head_quads1(row, src, n) for the woven body and fb_head_quads2(row, row2, src, n) for the doubled body: when every
+     row the body writes starts on a 16-byte boundary, columns [0, n & ~3) are drawn four at a time - four table words read exactly as round 1 reads them
+     (g_xrgb_lut[colour & 0x0FFF], in column order), packed little-endian into a 128-bit value (column x's word at bits 32(x mod 4)), one volatile 128-bit store
+     per row - and n & ~3 is returned; round 1's own loop draws [returned x, n) and round 1's black loop [n, head) follows unchanged. Otherwise 0 is returned and
+     round 1's loop draws all n. The byte order is a _Static_assert. The compiler emits one post-index "stp xA, xB, [xR], #16" per row (checked in the F2 image:
+     3 such stores in fb_on_line.lto_priv.0, the doubled body's adjacent pair and the woven body's one; 0 FP/SIMD operands). The doubled loop is 18 instructions
+     for four pixels (4.5 a pixel against round 1's 7).
+ C-2 WHY 16-BYTE ALIGNMENT ONLY. A naturally aligned 16-byte stp never crosses a cache line (64 B) and is two single-copy-atomic 8-byte stores; the guard is one
+     test a row (no per-pixel predicate, A2's discipline). The board's grants meet it: the driver asks the firmware for 16-byte alignment (put_alloc_tags,
+     "alignment in", the mailbox property interface's allocate-buffer tag), every pitch the ladder can be granted (3136, 2688, 2560, 3200) is a multiple of 16, and
+     the board's own R0581 probe captures (logs/r0581_probe_a.log sha256 016c1f28..., logs/r0581_probe_b.log sha256 8f2bfb7e...) show page-aligned bases
+     (0x3E2FB000 with the S1 config.txt, 0x3E452000 without it). An unaligned grant draws exactly round 1's pixels at round 1's cost (T-R2-ID's base+8, base+4 and
+     pitch+8 rows; MR8, MR8b, MR9, MR10 pin the guard).
+ C-3 NOT TAKEN, AND WHY (round2_design.txt 3): NEON - not needed (the general-register stp gives the 16-byte store) and it would fire R-FLIP-SCAN (ADR-0078's
+     FP/SIMD operand scan) and need -mgeneral-regs-only lifted: no proposal written, because the non-NEON path suffices on the host's numbers. DC ZVA (whole-line
+     allocation before the quads) - its behaviour on this memory type is not yet sourced against the ARM Architecture Reference Manual for this core, so it was
+     not used (Manifest 6.4); it is the first lever left inside the authorisation (section 4, F-R2-1). Wider colour reads (one 64-bit load for four colour words) -
+     a second shift/mask chain per quad for no host gain beyond the quads. The clean's pad lines (FH-3.5) - no gain on the host at identical pixels (round 1's
+     padskip.c measurement), kept out. The tail, the black at vpos 311, the panel, the replicas (main.c), the clean and the copy: unchanged.
+ C-4 NO NEW STATE: no field in am_fb_rpi4_t, no global, no change outside fb_on_line's two head bodies and the two static inline helpers before it (the compiler
+     inlines both: T-ID sees only fb_on_line differ).
+
+======================================================================
+3. THE CONVENTIONS (CPU_MILESTONE_STATE.md's fields; those that apply)
+======================================================================
+ MASK/MATCH: not applicable (no 68000 opcode is decoded or changed). CCR formula: not applicable (no 68000 instruction changes). Fallible-operation count: not
+ applicable (the draw has no fallible operation; the helpers cannot fail - they return 0 and draw nothing when the guard refuses). A7 aliasing: not applicable.
+ PC advancement: not applicable. The formula's origin: the pixel value REUSED unchanged from ADR-0050 D1/D2 (R0442's table); the row and column rules REUSED
+ unchanged from ADR-0058 A2.D1 / A5 / A6 (R0488, R0579, round 1); the packing NEWLY DERIVED here (four 32-bit words into one little-endian 128-bit store, the
+ lower-addressed column in the lower bits). Closest precedent: R0442's own loop (the same reads, one store a pixel).
+
+======================================================================
+4. FINDINGS FOR FRANCESCO (none decided by Gate 3)
+======================================================================
+ F-R2-1 THE TRANSFER TO THE BOARD IS THE OPEN QUESTION. On the host the tall draw costs 0.737 of round 1's (median of 9 alternating runs; 0.726 in an earlier run
+   of 7), the tall LACE draw 0.560. Converted at the board's measured draw rate (3.11-3.43 cycles a stored pixel, the spec's section 2): 351-387 k cycles =
+   234-258 us a field saved, against the 149-163 us round 1 added (the target); the round-2 tall draw plus round 1's added clean and copy is 1.076-1.185 M cycles
+   against R0580's 512 draw 1.197-1.321 M, i.e. core 0 at or below R0580 by 0.12-0.14 M cycles, IF r transfers (the margin holds up to r of about 0.83). THE LIMIT:
+   the host's memory system is not the board's; S1's board data say the draw is memory-stall-bound, and fewer, wider stores are expected to help there, but by how
+   much only S2 says. A second limit, from the spec (revision 3, section 2 (2)): the t = 10 window is not a function of core-0 presentation cost alone.
+   Options if S2 still fails rule L: (a) inside his authorisation: DC ZVA before the quads (first, after its behaviour is sourced from the ARM ARM), the clean's
+   pad lines (up to 22.9 us at the measured rate), wider colour reads - a third sitting reads them; (b) outside it, his decision: R-CLEAN-CORE2 (about 560 us a
+   field; its trigger fired at S1, FH-10.3), R2, R0561 (rebased first), the 256-line frame. RECOMMENDATION: sit S2 as delivered; decide (a) or (b) on its number.
+ F-R2-2 NO BOARD WITNESS THAT THE QUADS RAN, OTHER THAN THE NUMBER. The capture prints no framebuffer base and no counter of the quad path; the core-0 PMU
+   instruction count is not a work measure (core 0 is busy the whole window: cyc = 7.5 G = 5 s at 1.5 GHz; S1 against R0580 equal within 0.25 % although S1
+   draws 11 % more). The quads' condition is shown on the board by the probe captures (C-2). Options: (a) accept the probe evidence (RECOMMENDED: same firmware,
+   same request, page-aligned bases every time); (b) add a counter to the status line or the boot line - a grammar change for both readers and the frozen grammar
+   checkers, and main.o would differ: a new round, not this one. At S2 I will read, as information beside the verdict, the L1D refill counts per window against
+   S1 and R0580 (the memory signal S1 showed).
+ F-R2-3 A COMMIT MESSAGE WITH A WRONG COUNT (recorded, not rewritten): 92bef940 says "M0 + 26 quad-loop mutants"; mutate_r2_fh.sh has 23 mutants and M0 (24 runs).
+   The script and its run records are right; the message is permanent history. No action needed.
+ F-R2-4 cck SAME (the pinned base, R0580's F, and the rebuilt base-f): the bus process's loop is not reshaped, so at S2 a change of the windows is attributable to
+   core 0's presentation work, not to a new loop shape (FH-I.3's attribution rule).
+ F-R2-5 No H sitting: T-ID H finds board_hash.o and every smp_den_* object identical, main.o identical (FH-I.4's condition does not fire).
+
+======================================================================
+5. TEST-AUTHORING BUGS (found and fixed; recorded, not silently corrected)
+======================================================================
+ TA-R2-1 test_r2_identity.c, first build: -Werror stopped it twice - any16 set but used only under -DR2_EXPECT (unused in round 1's build), and posix_memalign
+   implicit under -std=c17. Fixed: any16 printed on the '#' line (excluded from the comparison), _POSIX_C_SOURCE 200112L defined. Before any GREEN run.
+ TA-R2-2 test_r2_identity.c's region was first sized for six buffers of 600 x 3,200 (the digest walks the whole region after every field: slow for nothing);
+   re-sized before the first run to three buffers of the largest grant with the pitch+8 alignment (the started mode draws into D = 2), plus the canaries.
+ TA-R2-3 test_r2_identity.c's field A drew vpos 0..312; round2_design.txt section 6 lists "vpos 313 and below the first line" - extended to 0..313 on re-reading the
+   design, before the first GREEN run.
+ TA-R2-4 check_r2_draw.py --selftest: the R4 plant (the byte-order assert removed) and the R5 plant (the woven body back to round 1, written with a
+   "(void)fb_head_quads1;" line) also failed R6 - R6's helper block was keyed on the assert, and the R5 plant added text. Fixed: the block starts at the first helper
+   when the assert is missing; the R5 plant now restores round 1's text exactly. Each plant now fails its own rule alone.
+ TA-R2-5 mutate_r2_fh.sh MR5: the anchor "        for (; x < n; x++) {" (eight spaces) was given a count of 2; it occurs once (the doubled body's loop is indented
+   four). The edit errored and the verdict then ran on the unmutated copy ("SURVIVED"). Fixed to a count of 1; attempt 1 kept as
+   round2_runs/mutate_r2.attempt1-mr5-anchor.txt; the rerun: 22 killed, MR6 equivalent as declared, M0 passes.
+ TA-R2-6 run_cost_r2.sh: common_fh.sh derives ROOT from its CALLER's place (tests/host); sourced from docs/gate3/tools it pointed at a non-existent src/. Fixed:
+   R0581_SRC / R0581_INC set before sourcing, R0550H after. Before any recorded run.
+ TA-R2-7 build_r0581_images.sh's first draft of the adjacent-pair row (grep -A1 then a count) counted every stp, adjacent or not; replaced by an awk count of
+   adjacent pairs and tested on a scratch disassembly before the image build.
+ A NOTE ON HOW FILES WERE EDITED: the existing test files this round touches (the two readers, the injector, the image script, CMakeLists.txt) were edited by exact
+ string replacement with the occurrence count asserted (the Edit tool's semantics, in a short script or the Edit tool itself), never by a pattern sed; the reader
+ mutant script by the Edit tool.
+
+======================================================================
+6. WHAT IS NOT DONE HERE
+======================================================================
+ Bare-Metal Target Validation: none attempted or simulated; S2 is Francesco's (docs/gate3/run_sheet_s2.txt). No image written to
+ /home/francesco/aminds-target-images. No P image. No freeze.
