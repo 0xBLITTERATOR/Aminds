@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 R0580_INJECT = os.path.join(ROOT, "releases/R0580_Right_Edge/tests/target/inject_s1_r0580.py")
 PRINT_LINES = os.path.join(HERE, "..", "host", "print_boot_lines_fh.sh")
-BASE_LOG = "/home/francesco/projects/Aminds/logs/r0580_s2_f.log"
+BASE_LOG = os.path.join(HERE, "r0580_s2_f.log")   # F-9, his "a: copialo nella release": a byte-identical copy of logs/r0580_s2_f.log
 SOTA = "State of the Art (Spaceballs).adf"
 GOOD_STMT = {"sota_top_as_told": "yes", "sota_bottom_as_told": "yes", "menu_centred_as_told": "yes", "lastline_notch_wrong": "no", "tearing_seen": "no",
              "picture_sound_usual": "yes", "stutter_or_flashing_seen": "no", "firmware_same": "yes"}

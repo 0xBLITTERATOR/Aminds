@@ -54,7 +54,7 @@ import re
 import sys
 
 TAG = "r0581-f"
-BASE_LOG = "/home/francesco/projects/Aminds/logs/r0580_s2_f.log"
+BASE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "r0580_s2_f.log")   # F-9, his "a: copialo nella release": a byte-identical copy of logs/r0580_s2_f.log
 BASE_SHA = "acce9be021ef5f13feb7fc73599f82eb724a7e64a8dadf13f45ace3b4a6eb962"   # spec 2 / 7.1 row 5 (prefix acce9be021ef5f13); the raw file's sha256
 SPOOKY_SHA = "df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a"   # spooky_town_fixed.adf = the card's Wb13_1.adf (R0580 t_p_source.txt)
 SOTA = "State of the Art (Spaceballs).adf"

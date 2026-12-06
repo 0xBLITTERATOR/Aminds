@@ -12,7 +12,7 @@ import hashlib
 import sys
 
 WANT_TAG = "r0581-f"
-R0580_F_LOG = "/home/francesco/projects/Aminds/logs/r0580_s2_f.log"
+R0580_F_LOG = (__file__.rpartition("/")[0] or ".") + "/r0580_s2_f.log"   # F-9, his "a: copialo nella release": a byte-identical copy of logs/r0580_s2_f.log, beside this file (no os: this reader imports hashlib and sys only)
 R0580_F_SHA256 = "acce9be021ef5f13feb7fc73599f82eb724a7e64a8dadf13f45ace3b4a6eb962"
 SPOOKY = "df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a"
 TITLE = "State of the Art (Spaceballs).adf"
