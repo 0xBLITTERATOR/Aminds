@@ -1,0 +1,27 @@
+R0581 - la domanda sulla riga del config.txt (BOZZA, prima del controllo indipendente), 2026-12-06
+
+Contesto (come lo direi):
+L'avvio di prova e' andato.
+- Avvio A (config.txt di sempre): con il quadro alto la scheda concede 4 immagini, non 5. Il limite e' fisso: 2560 righe in tutto, qualunque cosa si chieda.
+  La richiesta di oggi (quadro da 512 righe) da' ancora 5 immagini, come in tutti gli avvii passati.
+- Avvio B (la stessa immagine, piu' la riga max_framebuffer_height=1500 nel config.txt): il limite sale a 3000 righe, esattamente il doppio del numero
+  scritto, come diceva la regola trovata sul forum. Con il quadro alto la scheda concede 5 immagini, e lo spostamento su ciascuna risponde esatto.
+La tua risposta 3 a diceva: se la scheda da' solo 4 immagini, resta 256 righe e torna a te. Senza la riga sono 4; con la riga sono 5.
+
+Domanda. "R0581: senza una riga in piu' nel config.txt la scheda da' 4 immagini per il quadro di 284 righe; con max_framebuffer_height=1500 ne da' 5.
+Mettiamo la riga nel config.txt di serie?"
+Opzioni:
+- "a: si', metti la riga (Recommended)": "La riga entra nel config.txt del progetto, quindi in tutte le immagini nuove (USB e Pico). Le cartelle di rientro tengono il
+  loro config.txt di oggi. La prova ha letto solo la memoria concessa: che le 5 immagini girino bene per ore lo dice la seduta vera di R0581, con Spooky Town
+  fino a t=365 su tutte e due le immagini. Costo in memoria: circa 1,4 MB in piu' riservati per il quadro."
+- "b: no, resta 256 righe": "Come la tua risposta 3 a: nessuna riga nuova, il quadro resta quello di oggi, R0581 si ferma."
+- "c: 284 righe con 4 immagini, senza la riga": "Niente strappi ma alcuni quadri saltati (scatti); cambia la regola ratificata il 15 ottobre."
+
+Note per il controllo:
+- Fonti: logs/r0581_probe_a.log e r0581_probe_b.log (root, NUL: tr -d '\0' < f | grep -a R0581P); il lettore tests/target/read_probe_r0581.py con i due log;
+  docs/gate0/probe_spec.txt, research.txt (le fonti della regola: forum "dom" 2017, Jeffrey Lee), risposte.md (le sue risposte), domanda.md (quello che
+  gli e' stato detto); src/hal/rpi4/config.txt; la regola sulle cartelle (config.txt = quello del progetto con solo kernel= cambiato).
+- Verificare: "1,4 MB" (784 x 4 byte x (3000 - 2560) righe? o x (2860 - 2560)? quanto riserva davvero il firmware); se la riga puo' avere effetti oltre il
+  limite del quadro (documentazione Raspberry Pi); se il 3000 vale anche per il quadro di oggi (P6 in B: 3000); se l'opzione c e' ancora sensata; se "tutte
+  le immagini nuove" e' giusto (H, F, P, K: quali leggono config.txt); se la riga cambia qualcosa per le immagini di rientro se lui copia il config.txt
+  sbagliato.
