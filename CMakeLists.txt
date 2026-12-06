@@ -4983,6 +4983,33 @@ add_test(NAME r0579_reader_selftest COMMAND python3 -I -B ${R0579_TARGET}/read_s
 add_test(NAME r0579_reader_b_selftest COMMAND python3 -I -B ${R0579_TARGET}/read_s1b.py --selftest)
 add_test(NAME r0579_reader_injections COMMAND python3 -I -B ${R0579_TARGET}/inject_s1.py --quiet)
 add_test(NAME r0579_reader_mutants COMMAND bash ${R0579_TARGET}/mutate_read_s1.sh)
+# R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; specs/full_height.txt revision 3,
+# sections 3, 7; registered at Gate 3): the full height - the tall frame composed on the host against the real driver (T-TGEOM .. T-TBOOT built std and
+# flip with the cut), T-TINIT through R0550's fake firmware, T-TPANEL, T-TCLEAN through the cache-maintenance seam, T-TREPLICA, T-THASH, T-TDET on the real
+# machine, T-TCOPY on the three titles, T-TGRAM, T-CONFIG, the structural checks Q1-Q12 with their selftest, the mutants MT1-MT41, and the sitting's readers
+# (read_s1_r0581.py, read_s1b_r0581.py: their selftests, every foreseen failure injected, the readers' mutants). T-TDET, T-TCOPY and the mutants take the
+# machine library as their argument; T-TCOPY reads the Kickstart ROM and the diskettes in place; the readers read R0580's capture logs/r0580_s2_f.log in place
+# (its sha256 pinned). T-TSPELL is tests/check_display_window_spelling.sh, extended in place (its registration stands).
+set(R0581_TESTS ${CMAKE_SOURCE_DIR}/releases/R0581_Full_Height/tests/host)
+set(R0581_TARGET ${CMAKE_SOURCE_DIR}/releases/R0581_Full_Height/tests/target)
+add_test(NAME r0581_full_height COMMAND bash ${R0581_TESTS}/run_full_height_tests.sh)
+add_test(NAME r0581_init COMMAND bash ${R0581_TESTS}/run_init_fh.sh)
+add_test(NAME r0581_panel COMMAND bash ${R0581_TESTS}/run_fh_panel.sh)
+add_test(NAME r0581_clean COMMAND bash ${R0581_TESTS}/run_clean_fh.sh)
+add_test(NAME r0581_replicas COMMAND bash ${R0581_TESTS}/run_replica_fh.sh)
+add_test(NAME r0581_hash COMMAND bash ${R0581_TESTS}/run_hash_fh.sh)
+add_test(NAME r0581_det COMMAND bash ${R0581_TESTS}/run_det_fh.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0581_copy COMMAND bash ${R0581_TESTS}/run_copy_fh.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0581_grammar COMMAND bash ${R0581_TESTS}/run_grammar_fh.sh)
+add_test(NAME r0581_config COMMAND bash ${R0581_TESTS}/check_config_r0581.sh)
+add_test(NAME r0581_config_selftest COMMAND bash ${R0581_TESTS}/check_config_r0581.sh --selftest)
+add_test(NAME r0581_structure COMMAND bash ${R0581_TESTS}/check_full_height.sh)
+add_test(NAME r0581_structure_selftest COMMAND bash ${R0581_TESTS}/check_full_height.sh --selftest)
+add_test(NAME r0581_mutants COMMAND bash ${R0581_TESTS}/mutate_full_height.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0581_reader_selftest COMMAND python3 -I -B ${R0581_TARGET}/read_s1_r0581.py --selftest)
+add_test(NAME r0581_reader_b_selftest COMMAND python3 -I -B ${R0581_TARGET}/read_s1b_r0581.py --selftest)
+add_test(NAME r0581_reader_injections COMMAND python3 -I -B ${R0581_TARGET}/inject_s1_r0581.py --quiet)
+add_test(NAME r0581_reader_mutants COMMAND bash ${R0581_TARGET}/mutate_read_s1_r0581.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -6096,6 +6123,38 @@ add_custom_target(verify
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/inject_s1_r0580.py --quiet
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 the readers mutants - each must be killed by the injected set..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target/mutate_read_s1_r0580.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the full height - T-TGEOM, T-TALL, T-TALL-EDGE, T-TALL-ORDER, T-TLACE, T-SHORT, T-S512, T-TLADDER, T-TFLIP, T-TBOOT against the real driver, ADR-0058 A6..."
+    COMMAND bash ${R0581_TESTS}/run_full_height_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the init ladder - the real am_fb_rpi4_init against a fake firmware, the tall rung first, ADR-0058 A6..."
+    COMMAND bash ${R0581_TESTS}/run_init_fh.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the panel on the tall frame - top 150, the same machine lines as the 512 frame, ADR-0086 A6..."
+    COMMAND bash ${R0581_TESTS}/run_fh_panel.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the per-field clean - rows 0 to 567 on the tall frame, every store inside the cleaned set..."
+    COMMAND bash ${R0581_TESTS}/run_clean_fh.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the replicas - the shipped sink and the two measurement replicas compose the same tall frame, byte for byte..."
+    COMMAND bash ${R0581_TESTS}/run_replica_fh.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the frame hash is the same at both heights - the board Oracle compares the same quantity..."
+    COMMAND bash ${R0581_TESTS}/run_hash_fh.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 T-TDET - the tall frame is the same in the clock and through the log in any batch, Manifest 4.4..."
+    COMMAND bash ${R0581_TESTS}/run_det_fh.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the copy range - the log accepts 29 284 0 908 and the tall rows through the log equal the rows in the clock on the three titles..."
+    COMMAND bash ${R0581_TESTS}/run_copy_fh.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
+    COMMAND bash ${R0581_TESTS}/run_grammar_fh.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the config.txt line max_framebuffer_height and its selftest..."
+    COMMAND bash ${R0581_TESTS}/check_config_r0581.sh
+    COMMAND bash ${R0581_TESTS}/check_config_r0581.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 structure checks Q1-Q12 and their selftest..."
+    COMMAND bash ${R0581_TESTS}/check_full_height.sh
+    COMMAND bash ${R0581_TESTS}/check_full_height.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 mutants MT1-MT41 - each must die or be the declared equivalent, M0 must pass..."
+    COMMAND bash ${R0581_TESTS}/mutate_full_height.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the sitting readers - read_s1_r0581.py and read_s1b_r0581.py selftests, every foreseen failure of S1 injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${R0581_TARGET}/read_s1_r0581.py --selftest
+    COMMAND python3 -I -B ${R0581_TARGET}/read_s1b_r0581.py --selftest
+    COMMAND python3 -I -B ${R0581_TARGET}/inject_s1_r0581.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0581 the readers mutants - each must be killed by the injected set..."
+    COMMAND bash ${R0581_TARGET}/mutate_read_s1_r0581.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
