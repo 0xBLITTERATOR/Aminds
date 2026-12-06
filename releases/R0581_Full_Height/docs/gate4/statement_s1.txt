@@ -1,0 +1,9 @@
+sota_top_as_told: si
+sota_bottom_as_told: si
+menu_centred_as_told: si
+lastline_notch_wrong: no
+tearing_seen: no
+picture_sound_usual: si
+stutter_or_flashing_seen: no
+firmware_same: si
+note: (nessuna nota; risposte date con AskUserQuestion il 2026-12-06)

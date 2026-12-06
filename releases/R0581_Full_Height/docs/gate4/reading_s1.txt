@@ -1,0 +1,31 @@
+R0581 - GATE 4: READING OF SITTING S1 (one F boot, kernel8-r0581-f, sha256 e10434502c5e3ecdc9858da9a01d76cba92f59d950eb1fef0168be7c3ecab699), 2026-12-06
+Read by the main session (Opus 5.5). His report: "avvio 1 completato". His answers were taken with AskUserQuestion (the run sheet's eight questions, as written) and written to statement_s1.txt.
+
+CAPTURE: logs/r0581_s1_f.log (root-owned, outside the repository), sha256 3c371531e0a84c2b46b3a247f7686468aa0713e75c26fb8a923a6511fa73a129, 248919 bytes
+STATEMENT: statement_s1.txt, sha256 16998544ac9f31d4bf5d8ce07066f1ca1015c63f2057500809524c3d69f0caf6
+
+READER A (read_s1_r0581.py <capture> statement_s1.txt --cck SAME):
+  boot line: form WIDE, header height 572, granted width 784, height 572, pitch 3136, in force virt_h=3000, 5 buffers, tall cause None
+  row 3: ratio below 100 in a window holding a card load (R0579 D-16), not judged: t=380 ratio=87
+  rule L: window t=10 lead_min_us=-24110 late=76 ratio=100; the base (R0580 F, first leg) at t=10: lead_min_us=-1226 late=43; check_cck_structure.sh SAME
+  VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: base_late=43 base_lead=-1226 height=572 late=76 lead=-24110 ratio=100 t=10 width=784
+READER B (read_s1b_r0581.py, same arguments):
+  boot line (second reader): WIDE 572, granted 784 x 572 pitch 3136, in force 3000 / 5 buffers, tall clause None
+  card-load window t=380 ratio=87 not judged (R0579 D-16)
+  the base at t=10: lead -1226 late 43
+  VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: base_late=43 base_lead=-1226 height=572 late=76 lead=-24110 ratio=100 t=10 width=784
+
+THE VERDICT: FAIL RULE-L (both readers, to the digit). Every other row passes.
+  - Row 0: the tall frame was granted: 784 x 572, pitch 3136, virt_h 3000, 5 buffers.
+  - His eight answers match what was foreseen: t1 si, b1 si, m1 si, n1 no, t2 no, u1 si, u2 no, f1 si.
+
+RULE L PER WINDOW (lead_min_us, first leg, Spooky Town; the main session's own extraction, a cross-check beside the readers):
+  windows compared to t=365: 73; mean shift against R0580's S2 F base: -792 us; base worst -2,507 us; R0581 worst -24,110 us.
+  windows below -5,000 us: t=10 (-24,110; base -1,226) AND t=120 (-5,858). The readers name the first violated window only.
+  t=380: ratio 87 in a window holding a card load (R0579 D-16), not judged.
+
+WHAT FOLLOWS (ratified in advance, his "a: ratifico; Q-1 (b) alleggerisci", spec FH-10.3 (b)):
+  - A lightening round inside R0581 on core 0's drawing, keeping every pixel identical, with ARM64 vector instructions allowed.
+  - Excluded unless he decides otherwise: the graphics accelerator, the clean on core 2 (R-CLEAN-CORE2) and the second copy range (R2).
+  - A second sitting reads the round.
+  - Note: R-CLEAN-CORE2's trigger ('core 0 still short of margin') fires on this failure (FH-10.3). The trigger is recorded; the remedy is his to decide.
