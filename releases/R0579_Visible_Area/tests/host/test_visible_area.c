@@ -9,6 +9,11 @@
  * spec's literals - NOT through the driver's helpers - and every case compares the WHOLE region the sink could reach (every buffer, every row up to
  * the canary rows, every byte of the pitch) against it, after framebuffers pre-filled 0xAA so an unwritten byte shows.
  * Fixture (spec 3): colour[u] = ((u * 7 + w * 13 + 1) & 0x0FFF) for u < 908, the stale sentinel 0x0FED in colour[908..911].
+ *
+ * R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)";
+ * R0581 specs/full_height.txt section 4). Amended IN PLACE, no new case: the setup's init (init-built) refuses the tall rung a flip build asks first, so
+ * the struct is the 512 frame as before; T-BOOT's expected lines (expect_line and the spelled-out ones) carry FH-6.2's grammar: the prefix [R0581], the
+ * granted width, HEIGHT and pitch, and - a flip build, no tall cause - the 784 x 572 request in the narrow forms. Every hand-built struct stays a 512 frame.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +40,16 @@ static void cause_txt(char *o, size_t n, uint32_t cause, uint32_t req, uint32_t 
     if (cause == 2u) snprintf(o, n, "the firmware granted virt_h=%u for %u x 512, %u buffers", vh, req, nb);
     else snprintf(o, n, "the %u x 512 request was refused", req);
 }
+/* R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-6.1, FH-6.2, specs/full_height.txt section 4): the prefix is
+ * [R0581]; "; granted width=<w>, height=<h>, pitch=<p>" (the struct's) replaces "; granted width=<w>, pitch=<p>" and "; pitch=<p>" in every form; a struct
+ * with no tall cause (geom_tall 0, every struct this file builds) names the FIRST 784-wide request in the narrow forms - 784 x 572 in a flip build (the tall
+ * rung first, FH-5.2; G3 D-2), 784 x 512 without the flip core. The structs stay hand-built 512 frames; the tall frame's forms are R0581's T-TBOOT.
+ * Was: [R0579], the two-number grant, 784 x 512 in every build. */
+#ifdef AM_CORES_FLIP
+#define VA_FIRST_RQ_H 572u
+#else
+#define VA_FIRST_RQ_H 512u
+#endif
 static void expect_line(char *o, size_t n, const am_fb_rpi4_t *f)
 {
     char a[256], b[256], t[256];
@@ -45,31 +60,31 @@ static void expect_line(char *o, size_t n, const am_fb_rpi4_t *f)
              f->fc_virt_h, f->fc_nbuf);
 #endif
     if (m == 72u) {
-        snprintf(o, n, "[R0579] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; "
-                       "machine data to period 907, then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=%u, pitch=%u%s\n",
-                 f->width, f->pitch, t);
+        snprintf(o, n, "[R0581] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; "
+                       "machine data to period 907, then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=%u, height=%u, pitch=%u%s\n",
+                 f->width, f->height, f->pitch, t);
     } else if (m == 16u) {
         if (f->geom_fallback != 0u) {
             cause_txt(a, sizeof a, f->geom_fallback, 784u, f->geom_wide_virt_h, f->geom_wide_nbuf);
-            snprintf(o, n, "[R0579] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): %s; 672 x 512 requested again; granted width=%u, pitch=%u%s\n",
-                     a, f->width, f->pitch, t);
+            snprintf(o, n, "[R0581] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): %s; 672 x 512 requested again; granted width=%u, height=%u, pitch=%u%s\n",
+                     a, f->width, f->height, f->pitch, t);
         } else {
-            snprintf(o, n, "[R0579] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): the firmware granted width=%u for the 784 x 512 request; pitch=%u%s\n",
-                     f->width, f->pitch, t);
+            snprintf(o, n, "[R0581] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): the firmware granted width=%u for the 784 x %u request; granted width=%u, height=%u, pitch=%u%s\n",
+                     f->width, VA_FIRST_RQ_H, f->width, f->height, f->pitch, t);
         }
     } else {
         if (f->geom_fallback == 0u) {
-            snprintf(o, n, "[R0579] presented area: 640 x 512 (periods 258..897, the standard window only): the firmware granted width=%u for the 784 x 512 request; pitch=%u%s\n",
-                     f->width, f->pitch, t);
+            snprintf(o, n, "[R0581] presented area: 640 x 512 (periods 258..897, the standard window only): the firmware granted width=%u for the 784 x %u request; granted width=%u, height=%u, pitch=%u%s\n",
+                     f->width, VA_FIRST_RQ_H, f->width, f->height, f->pitch, t);
         } else {
             cause_txt(a, sizeof a, f->geom_fallback, 784u, f->geom_wide_virt_h, f->geom_wide_nbuf);
             if (f->geom_second != 0u) {
                 cause_txt(b, sizeof b, f->geom_second, 672u, f->geom_mid_virt_h, f->geom_mid_nbuf);
-                snprintf(o, n, "[R0579] presented area: 640 x 512 (periods 258..897, the standard window only): %s; %s; 640 x 512 requested again; granted width=%u, pitch=%u%s\n",
-                         a, b, f->width, f->pitch, t);
+                snprintf(o, n, "[R0581] presented area: 640 x 512 (periods 258..897, the standard window only): %s; %s; 640 x 512 requested again; granted width=%u, height=%u, pitch=%u%s\n",
+                         a, b, f->width, f->height, f->pitch, t);
             } else {
-                snprintf(o, n, "[R0579] presented area: 640 x 512 (periods 258..897, the standard window only): %s; the firmware granted width=%u for the 672 x 512 request; pitch=%u%s\n",
-                         a, f->width, f->pitch, t);
+                snprintf(o, n, "[R0581] presented area: 640 x 512 (periods 258..897, the standard window only): %s; the firmware granted width=%u for the 672 x 512 request; granted width=%u, height=%u, pitch=%u%s\n",
+                         a, f->width, f->width, f->height, f->pitch, t);
             }
         }
     }
@@ -94,14 +109,15 @@ int main(void)
     printf("=== R0579 test_visible_area: the presented rectangle W-a on the host (ADR-0058 A5) ===\n");
     if (fw_map() != 0) return 1;
     {   /* one init through the fake firmware, to fill the driver's colour table */
-        fw_step_t st[1] = {{ FW_GRANT, 784u, 512u,
+        /* R0581: A6 replaced this rule (FH-5.2): a flip build asks the tall rung first; the fake refuses it, the 784 x 512 request comes second (init-built;
+         * the structs below stay hand-built 512 frames). Was: the one GRANT step alone. */
 #ifdef AM_CORES_FLIP
-            AM_FB_RPI4_WIDE_ROWS
+        fw_step_t st[2] = {{ FW_REFUSE, 0u, 0u, 0u }, { FW_GRANT, 784u, 512u, AM_FB_RPI4_WIDE_ROWS }};
+        fw_reset(st, 2);
 #else
-            1024u
-#endif
-        }};
+        fw_step_t st[1] = {{ FW_GRANT, 784u, 512u, 1024u }};
         fw_reset(st, 1);
+#endif
         rc = am_fb_rpi4_init(&fb);
         CHECK(rc == 0, "setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)");
     }
@@ -438,20 +454,23 @@ int main(void)
     }
     {
         am_fb_rpi4_t f; memset(&f, 0, sizeof f);
-        f.margin_periods = 72u; f.width = 784u; f.pitch = 3136u;
+        /* R0581: A6 replaced this rule (FH-6.1, FH-6.2): the prefix [R0581] and the granted height (512 here, a hand-built 512 frame); M3's struct prints its
+         * own height too; the [R0579] prefix is retired with the [R0550] one. Was: [R0579], "granted width=784, pitch=3136", "granted width=777, pitch=3333". */
+        f.margin_periods = 72u; f.width = 784u; f.height = 512u; f.pitch = 3136u;
 #ifdef AM_CORES_FLIP
         f.fc_virt_h = 3072u; f.fc_nbuf = 5u;
-        CHECK(strcmp(boot(&f), "[R0579] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; machine data to period 907, "
-                               "then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=784, pitch=3136; in force: virt_h=3072, 5 buffers\n") == 0,
-              "the WIDE line the sitting expects, spelled out once in full");
+        CHECK(strcmp(boot(&f), "[R0581] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; machine data to period 907, "
+                               "then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=784, height=512, pitch=3136; in force: virt_h=3072, 5 buffers\n") == 0,
+              "the WIDE line the sitting expects, spelled out once in full (R0581: A6 replaced this rule)");
 #else
-        CHECK(strcmp(boot(&f), "[R0579] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; machine data to period 907, "
-                               "then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=784, pitch=3136\n") == 0,
-              "the WIDE line of a non-flip image, spelled out once in full");
+        CHECK(strcmp(boot(&f), "[R0581] presented area: 784 x 512 (periods 186..969, lines 44..299; the AHRM's unblanked band (node004C), the standard window centred; machine data to period 907, "
+                               "then the next row's periods 0..29, periods 938..969 black: horizontal blanking, AHRM node004C); granted width=784, height=512, pitch=3136\n") == 0,
+              "the WIDE line of a non-flip image, spelled out once in full (R0581: A6 replaced this rule)");
 #endif
-        f.width = 777u; f.pitch = 3333u; f.margin_periods = 72u;
-        CHECK(strstr(boot(&f), "granted width=777, pitch=3333") != NULL, "a struct whose width and pitch differ from the constants prints the struct's (M3)");
-        CHECK(strncmp(boot(&f), "[R0579] presented area: ", 24) == 0 && strstr(boot(&f), "[R0550]") == NULL, "the prefix is [R0579]; the [R0550] line is retired");
+        f.width = 777u; f.height = 515u; f.pitch = 3333u; f.margin_periods = 72u;
+        CHECK(strstr(boot(&f), "granted width=777, height=515, pitch=3333") != NULL, "a struct whose width, height and pitch differ from the constants prints the struct's (M3; R0581: A6 replaced this rule)");
+        CHECK(strncmp(boot(&f), "[R0581] presented area: ", 24) == 0 && strstr(boot(&f), "[R0550]") == NULL && strstr(boot(&f), "[R0579]") == NULL,
+              "the prefix is [R0581]; the [R0550] and [R0579] lines are retired (R0581: A6 replaced this rule)");
     }
 
     printf("test_visible_area: %s (%d checks)\n", fails ? "FAILURES" : "every case as declared", checks);

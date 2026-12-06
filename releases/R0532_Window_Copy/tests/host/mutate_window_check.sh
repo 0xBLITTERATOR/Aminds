@@ -116,7 +116,10 @@ passes "PN4: a second memcpy( call in a file of the sweep (am_memory.c)" "${CO}"
 echo "--- P36-P41, P44, P45: mutants of check_component_observation.sh"
 fresh; inject "${BUS}" am_bus_present 'bus->pres->win_pers = 0u;'; P "P36 (17) R17: a second writer of win_pers (in am_bus_present)" 17 'R17'
 fresh; inject "${REFX}" rx_run 'am_machine_present_window(&s->m, 44u, 256u, 258u, 640u);' ; P "P37 (17) R17 (e) (1): the exporter declares a window (rx_run)" 17 'R17 \(e\) \(1\)'
-fresh; edit "${MAIN}" 'guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE,' 'guest_set_present_window(44u,'; P "P38 (17) R17 (e) (2): main.c passes 44u for the first line" 17 'R17 \(e\) \(2\)'
+# R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; A6.D8, specs/full_height.txt FH-4.1, section 4; dated 2026-12-06): the first-line
+# argument is now am_fb_rpi4_copy_first_line(&g_fb) (29 on the tall frame, 44 on the 512 frames), so P38's anchor is that call and its literal is the tall frame's 29u; it still
+# kills with R17 (e) (2) (a literal fails). Was: 'guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE,' -> 'guest_set_present_window(44u,'.
+fresh; edit "${MAIN}" 'guest_set_present_window(am_fb_rpi4_copy_first_line(&g_fb),' 'guest_set_present_window(29u,'; P "P38 (17) R17 (e) (2): main.c passes 29u for the first line" 17 'R17 \(e\) \(2\)'
 # R0550 (ADR-0058 A3; specs/presented_area.md 3): an older release's assertion amended in place because a ratified rule changed - the sink's index is now
 # `x + first` (first = am_fb_rpi4_pres_first(fb)), so the mutant rewrites THAT expression, and still kills (R17 (e) (3) wants `x + first`, twice).
 # R0579 (ADR-0058 A5.D2): P39 is the HEAD's form (the head reads colour[x + first]; perl's s/// without /g rewrites the first site, the woven head);

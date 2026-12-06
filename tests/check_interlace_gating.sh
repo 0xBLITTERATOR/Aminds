@@ -52,7 +52,12 @@ n=$(printf '%s\n' "$FBOUT" | grep -c 'fb->field_parity')
 #  columns head..head+tail-1 from row w's arrival, into line w-1's row by THE SAME row rule (VA-2.3, VA-2.6: ttop = (win_row - 1) * 2 + (woven ? parity : 0)), so
 #  the row rule is spelled twice in fb_on_line (the head's row and the tail's row) and fb->field_parity is read at four sites: init, set_field, the head's row
 #  rule, the tail's row rule. The per-line LACE test (woven = fb->lace & 1u, below) is still ONE per line and fb->lace still three sites. This line read 3.]
-[ "$n" = "4" ] && pass "fb->field_parity likewise (init, set_field, the row rule for the head and for the tail, R0579)" || bad "fb->field_parity appears $n time(s), expected 4"
+# [AMENDED BY NAME, R0581 Gate 3, 2026-12-06 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)";
+#  R0581 specs/full_height.txt section 4 row "check_interlace_gating.sh ... an amended anchor is a declared finding"; gate3_implementation_notes.txt F-14): FH-2.3b's
+#  black at vpos 311 writes line 311's tail and line 312's head black into THEIR rows by THE SAME row rule (btop = (win_row + 1) * 2 + (woven ? parity : 0), ttop =
+#  win_row * 2 + (woven ? parity : 0)), so fb->field_parity is read at six sites: init, set_field, the head's and the tail's row rule, and the black's two rows. The
+#  per-line LACE test (woven = fb->lace & 1u) is still ONE per line and fb->lace still three sites; nothing stores the parity outside set_field and init. This line read 4.]
+[ "$n" = "6" ] && pass "fb->field_parity likewise (init, set_field, the row rule for the head and for the tail, R0579, and for the two black rows at vpos 311, R0581)" || bad "fb->field_parity appears $n time(s), expected 6"
 if [ -n "$PANEL" ]; then
     p1=$(printf '%s\n' "$PANEL" | grep -c 'fb->lace & 1u'); p2=$(printf '%s\n' "$PANEL" | grep -c 'fb->lace'); p3=$(printf '%s\n' "$PANEL" | grep -c 'fb->field_parity & 1u'); p4=$(printf '%s\n' "$PANEL" | grep -c 'fb->field_parity')
     p5=$(printf '%s\n' "$PANEL" | grep -cE 'fb->(lace|field_parity)[[:space:]]*=[^=]')

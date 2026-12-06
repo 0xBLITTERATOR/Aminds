@@ -92,7 +92,10 @@ fresh; edit $C "    if (r == AM_FB_PANEL_ROWS - 1u) {" "    dst[(uintptr_t)AM_FB
 fresh; edit $C "for (i = 0u; i < AM_FB_PANEL_COLS; i++) {
         if (p->cell[text_row][i] != cells[i]) {" "for (i = 0u; i < 80u; i++) {
         if (p->cell[text_row][i] != cells[i]) {" 2; M "M27 set_row copying 80 cells into the 78-wide array" fr
-fresh; edit $C "&& fb->height >= AM_FB_PANEL_TOP + AM_FB_PANEL_H);" "&& fb->height > AM_FB_PANEL_TOP + AM_FB_PANEL_H);"; M "M28 fits tests height > TOP + H instead of >=" fr
+# R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-8.3, specs/full_height.txt): the fit test reads the frame's own
+# panel top, am_fb_rpi4_panel_top(fb) (120 on the 512 frames, 150 on the tall frame); the mutant is the same >= to > on the moved text.
+# Was: "&& fb->height >= AM_FB_PANEL_TOP + AM_FB_PANEL_H);" -> "&& fb->height > AM_FB_PANEL_TOP + AM_FB_PANEL_H);"
+fresh; edit $C "&& fb->height >= am_fb_rpi4_panel_top(fb) + AM_FB_PANEL_H);" "&& fb->height > am_fb_rpi4_panel_top(fb) + AM_FB_PANEL_H);"; M "M28 fits tests height > TOP + H instead of >=" fr
 fresh; edit $C "    if (r == 0u) {
         fb_panel_frame_rows(buf, 0u, AM_FB_PANEL_BORDER / 2u, AM_FB_PANEL_MARGIN / 2u);
     }" "" 2; M "M29 text row 0 owning only its own 8 index rows (the top frame never drawn)" both

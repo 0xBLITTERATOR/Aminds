@@ -61,6 +61,10 @@
 # the boot line, the copy range - none under an option). Found by R0579 Gate 3's ctest (r0567_structure, r0568_structure), as R0575 found its own. No caller changes. The text above is not removed.]
 # [R0579's merge of main, 2026-12-04 (R0578 frozen and merged first, 992bc2e0): R0578's layer (the board CMakeLists) is the twenty-first; R0579's becomes the TWENTY-SECOND and still comes off
 # first. The two patch disjoint files, so the order changes no byte; R0579's patches are unchanged (R0578 does not edit am_fb_rpi4.c, .h or main.c).]
+# [Annotated by ADR-0058 Amendment A6 (R0581), RATIFIED by Francesco 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"); specs/full_height.txt revision 3: a TWENTY-THIRD LAYER,
+# the very first. pre_r0542 now takes R0581's declared patch off first for src/hal/rpi4/am_fb_rpi4.c, am_fb_rpi4.h, main.c and config.txt (R0581_DECLARED below: the tall frame, the black at vpos 311,
+# the ladder's rung 3, the boot line, the clean range, the config line - none under an option). Found by R0581 Gate 3's development pass over the verify recipe (R0567's and R0568's (a), check_smp_barrier.sh
+# B11 and B12); the spec's section 4 did not list it (R0575's and R0579's precedent). No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -511,6 +515,35 @@ def undo_r0571(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0581_DECLARED = {   # [ADR-0058 Amendment A6 (R0581), RATIFIED by Francesco 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"); releases/R0581_Full_Height/specs/full_height.txt revision 3] rel path -> sha256 of releases/R0581_Full_Height/tests/host/declared/<rel with / as __>.patch
+    # [R0581 Gate 3, 2026-12-06 (found by the development pass over the verify recipe: R0567's check_usbp_structure.sh (a), R0568's check_usbh_structure.sh (a), tests/check_smp_barrier.sh B11 and B12; the spec's
+    #  section 4 did not list this layer, R0575's and R0579's precedent): R0581 edits FOUR files and none under an option - am_fb_rpi4.c (the tall frame's sinks, the black at vpos 311, rung 3, the boot line,
+    #  the clean range), am_fb_rpi4.h (A6's constants and helpers), main.c (efficient_on_line / lut_on_line, the copy range) and config.txt (the header sentence and max_framebuffer_height=1500). Cut by
+    #  releases/R0581_Full_Height/tests/host/recut_declared_r0581.sh (git diff --abbrev=7 against B = f6cf921e, the ratified commit). A TWENTY-THIRD LAYER, the very first - R0581's patches come off before
+    #  R0579's (am_fb_rpi4.c / .h, main.c) and before R0554's config.txt hunk (check_smp_barrier.sh B12), zero fuzz, so the file they hand on is B's. flip_cal.c (annotation only) has no patch. They must be
+    #  RE-CUT in any commit that edits one of the four files (recut_declared_r0581.sh --pin); the pins move with them.]
+    "src/hal/rpi4/am_fb_rpi4.c": "7346eb48a3ba3849464039cbb1356155d932837f08d51af8d0a68856736f18c4",
+    "src/hal/rpi4/am_fb_rpi4.h": "0b727d1b2838ce2ff5b823879c333959429f3ac2a8573952a4a71e4286e97df5",
+    "src/hal/rpi4/main.c": "863928f15ce47299185e5fc77b153464e226ae048e23993a63708674f141a5de",
+    "src/hal/rpi4/config.txt": "83e36219ee2505c63a1db5207731db79b91321a6bc5d3e0f876d8406808b6688",
+}
+
+
+def undo_r0581(root, rel, data):
+    """R0581's declared patch (the tall frame, the black at vpos 311, rung 3, the boot line, the clean range and the copy range in am_fb_rpi4.c / .h and main.c; the config line in config.txt) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0581_Full_Height/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0581_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0581_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0579_DECLARED = {   # [ADR-0058 Amendment A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); releases/R0579_Visible_Area/specs/visible_area.txt 4, VA-10.6] rel path -> sha256 of releases/R0579_Visible_Area/tests/host/declared/<rel with / as __>.patch
     # [R0579 Gate 3, 2026-12-04 (found by the host ctest: R0567's check_usbp_structure.sh (a) and R0568's check_usbh_structure.sh (a); the spec's section 4 did not list this layer, R0575's precedent): R0579 edits
     #  THREE files in code and none under an option - am_fb_rpi4.c (fb_on_line's tail and head, the ladder, the boot line), am_fb_rpi4.h (A5's constants and helpers) and main.c (efficient_on_line / lut_on_line, the
@@ -754,6 +787,10 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0581_DECLARED:   # [Annotated by ADR-0058 A6 (R0581), RATIFIED by Francesco 2026-12-06] a TWENTY-THIRD LAYER, the very first: R0581's am_fb_rpi4.c, .h, main.c and config.txt edits come off before R0579's
+        data = undo_r0581(root, rel, data)
+        if data is None:
+            return None
     if rel in R0579_DECLARED:   # [Annotated by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04] a TWENTY-SECOND LAYER (the twenty-first at Gate 3; renumbered at R0579's merge of main, 2026-12-04), the very first: R0579's am_fb_rpi4.c, .h and main.c edits come off before R0577's
         data = undo_r0579(root, rel, data)
         if data is None:

@@ -43,6 +43,14 @@ echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUC
 out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
     git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
     git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    # [Amended by ADR-0058 A6 (R0581), RATIFIED by Francesco 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"); AMENDED BY NAME at R0581's Gate 3, 2026-12-06 (found by R0581's
+    #  development pass over the verify recipe; spec full_height.txt 4 had not listed it, R0575's and R0579's precedent): R0581's edits of am_fb_rpi4.c, am_fb_rpi4.h and main.c (the tall frame, the black at
+    #  vpos 311, rung 3, the boot line, the copy and clean ranges) are not under an option, so R0581 is the latest layer (the TWENTY-THIRD): its pinned declared patches (r0542_frozen_view.py's undo_r0581)
+    #  come off FIRST, zero fuzz, before R0579's, so that (a) compares R0567's own blocks with B as before.]
+    if [ "${f}" = src/hal/rpi4/am_fb_rpi4.c ] || [ "${f}" = src/hal/rpi4/am_fb_rpi4.h ] || [ "${f}" = src/hal/rpi4/main.c ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0581(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
+            || { echo "BAD ${f}: R0581's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
+    fi
     # [Amended by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0579's Gate 3, 2026-12-04 (found by R0579's host ctest; spec visible_area.txt 4 had not listed it,
     #  R0575's precedent): R0579's edits of am_fb_rpi4.c, am_fb_rpi4.h and main.c (the composed row, the ladder, the boot line, the copy range) are not under an option, so R0579 is the latest layer (the
     #  TWENTY-FIRST): its pinned declared patches (r0542_frozen_view.py's undo_r0579) come off FIRST, zero fuzz, before R0577's and R0575's, so that (a) compares R0567's own blocks with B as before.]

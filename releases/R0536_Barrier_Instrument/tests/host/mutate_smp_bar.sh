@@ -114,7 +114,11 @@ def fresh():
                # [Amended by ADR-0058 A5 (R0579), RATIFIED by Francesco 2026-12-04 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0579 Gate 3, 2026-12-04: the twenty-second layer's declared directory is copied too
                #  (the frozen view takes R0579's main.c, am_fb_rpi4.c and am_fb_rpi4.h patches off first; without it the unmutated copy fails check_smp_barrier.sh B11). Found by R0579 Gate 3's verify
                #  (attempt 1, b74962b5: R0543's runner stopped on the unmutated copy). Nothing else changes.]
-               "releases/R0579_Visible_Area/tests/host/declared"):
+               "releases/R0579_Visible_Area/tests/host/declared",
+               # [Amended by ADR-0058 A6 (R0581), RATIFIED by Francesco 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"); AMENDED BY NAME at R0581 Gate 3, 2026-12-06: the
+               #  twenty-third layer's declared directory is copied too (the frozen view takes R0581's am_fb_rpi4.c, am_fb_rpi4.h, main.c and config.txt patches off first; without it the unmutated
+               #  copy fails check_smp_barrier.sh B11 and B12). Found by R0581 Gate 3's development verify pass (R0543's runner, [518], the same copy list). Nothing else changes.]
+               "releases/R0581_Full_Height/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

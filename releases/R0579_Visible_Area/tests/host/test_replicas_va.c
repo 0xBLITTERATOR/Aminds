@@ -39,13 +39,16 @@ int main(void)
     unsigned pass;
     printf("=== R0579 test_replicas_va: the shipped sink and the two replicas present the same rectangle (ADR-0058 A5, VA-8.1) ===\n");
     if (fw_map() != 0) return 1;
-    { fw_step_t st[1] = {{ FW_GRANT, 784u, 512u,
+    /* R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-5.2, specs/full_height.txt section 4): a flip build asks the
+     * tall rung first; the fake refuses it, the 784 x 512 request comes second (init-built; the structs below stay hand-built 512 frames; the tall frame's
+     * replicas are R0581's T-TREPLICA). Was: the one GRANT step alone. */
 #ifdef AM_CORES_FLIP
-        AM_FB_RPI4_WIDE_ROWS
+    { fw_step_t st[2] = {{ FW_REFUSE, 0u, 0u, 0u }, { FW_GRANT, 784u, 512u, AM_FB_RPI4_WIDE_ROWS }};
+      fw_reset(st, 2); CHECK(am_fb_rpi4_init(&init_fb) == 0, "setup: init through the fake firmware fills the driver's colour table"); }
 #else
-        1024u
+    { fw_step_t st[1] = {{ FW_GRANT, 784u, 512u, 1024u }};
+      fw_reset(st, 1); CHECK(am_fb_rpi4_init(&init_fb) == 0, "setup: init through the fake firmware fills the driver's colour table"); }
 #endif
-      }}; fw_reset(st, 1); CHECK(am_fb_rpi4_init(&init_fb) == 0, "setup: init through the fake firmware fills the driver's colour table"); }
     fill_rpo_lut();
     for (pass = 0; pass < 3u; pass++) {
         uint32_t margin = margins[pass], width = widths[pass], vpos, u, differ = 0u, tailcol = 0u;

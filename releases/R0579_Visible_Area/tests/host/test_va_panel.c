@@ -26,14 +26,16 @@ int main(void)
     printf("=== R0579 test_va_panel: the F12 panel at each rung (ADR-0086 A5 annotated by A5.7) ===\n");
     if (fw_map() != 0) return 1;
     {
-        fw_step_t st[1] = {{ FW_GRANT, 784u, 512u,
+        /* R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-5.2, specs/full_height.txt section 4): a flip build asks
+         * the tall rung first; the fake refuses it, the 784 x 512 request comes second (init-built; the structs below stay hand-built 512 frames with the
+         * panel at 120). Was: the one GRANT step alone. */
 #ifdef AM_CORES_FLIP
-            AM_FB_RPI4_WIDE_ROWS
+        fw_step_t st[2] = {{ FW_REFUSE, 0u, 0u, 0u }, { FW_GRANT, 784u, 512u, AM_FB_RPI4_WIDE_ROWS }};
+        fw_reset(st, 2);
 #else
-            1024u
-#endif
-        }};
+        fw_step_t st[1] = {{ FW_GRANT, 784u, 512u, 1024u }};
         fw_reset(st, 1);
+#endif
         CHECK(am_fb_rpi4_init(&fb) == 0, "setup: init through the fake firmware fills the colour table");
     }
     CHECK(AM_FB_PANEL_W == 640u && AM_FB_PANEL_H == 272u && AM_FB_PANEL_TOP == 120u && AM_FB_PANEL_IDX_H == 136u && AM_FB_PANEL_BYTES == 87040u && AM_FB_PANEL_COLS == 78u,

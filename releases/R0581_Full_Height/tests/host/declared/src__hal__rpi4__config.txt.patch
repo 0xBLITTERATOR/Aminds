@@ -1,0 +1,35 @@
+diff --git a/src/hal/rpi4/config.txt b/src/hal/rpi4/config.txt
+index a2cacde..552df22 100644
+--- a/src/hal/rpi4/config.txt
++++ b/src/hal/rpi4/config.txt
+@@ -1,8 +1,8 @@
+ # config.txt for the Raspberry Pi 4 bare-metal build.
+ #
+ # The boot mechanism is R0123's. Later releases added the lines below,
+-# each under its own comment; the last change is R0554's (the HDMI mode
+-# and the scaler, at the end of the file).
++# each under its own comment; the last change is R0581's (the virtual
++# framebuffer's height, at the end of the file).
+ #
+ # Copy this file, together with the kernel8.img produced by this
+ # directory's own build, onto the FAT32 boot partition of the target
+@@ -61,3 +61,19 @@ hdmi_mode=31
+ # or changes it, delete this line: the picture is then the firmware's own
+ # filter at 1080p50 (variant B, also tried).
+ scaling_kernel=8
++
++# R0581 (ADR-0058 Amendment A6.D7, RATIFIED 2026-12-06; his answer "a: si',
++# metti la riga (Recommended)"): raise the firmware's cap on the VIRTUAL
++# framebuffer height so that the tall frame (784 x 572, lines 29..312) gets
++# five buffers (5 x 572 = 2,860 rows). The firmware caps the virtual height
++# at 2 x max_framebuffer_height: probe B read virt_h 3,000 at 784 x 572 with
++# this line, probe A 2,560 without it
++# (releases/R0581_Full_Height/docs/gate0/reading_probe.txt) - the rule of a
++# 2017 Raspberry Pi forum post, observed on firmware fw-2026-10-06 only
++# (register row R-PA-FW-CAP). 1500 is the value the probe read, not a
++# derived minimum. It costs at most about 1.4 MB of GPU memory. Raspberry
++# Pi's legacy options page lists the option without a default, and whether
++# it changes anything else the firmware does is not known. Without this
++# line the image falls back by itself to the 256-line frame (784 x 512,
++# five buffers) and its boot line says so.
++max_framebuffer_height=1500

@@ -75,13 +75,15 @@ def checks(root):
     # P5 the boot line's literals exist once each, in geom_print only; main.c holds none and calls the function once
     gp = ''.join(filter(None, [func(c, f) for f in ('gp_head', 'gp_std_head', 'am_fb_rpi4_geom_print')]))
     # R0579: A5 replaced this rule - the [R0579] prefix and VA-6.2's fragments
-    frags = ['[R0579] presented area: ', ' the standard window centred; machine data to period ', ', the standard window only): ', 'the firmware granted virt_h=', ' request was refused',
+    # R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-6.1, specs/full_height.txt section 4) - the prefix is [R0581]; the
+    # other fragments are unchanged (each still one literal). Was: '[R0579] presented area: ' and the [R0579] counts below.
+    frags = ['[R0581] presented area: ', ' the standard window centred; machine data to period ', ', the standard window only): ', 'the firmware granted virt_h=', ' request was refused',
              ' requested again', 'the firmware granted width=', '-row request was also refused, ', ' rows requested', '; in force: virt_h=', ' buffers']
     nonce = [f for f in frags if c.count('"' + f) + c.count(f + '"') + c.count(f) != 0 and len(re.findall(re.escape(f), c)) != 1]
     # ' buffers' appears in two literals ('buffers; ' and ' buffers'): count the exact literals instead
     lits = re.findall(r'"((?:[^"\\]|\\.)*)"', c)
     multi = [f for f in frags if f != ' buffers' and sum(1 for l in lits if f in l) != 1]
-    ok5 = not multi and gp and len(re.findall(r'\[R0579\]', c)) == 1 and '[R0579]' not in mn and len(re.findall(r'\bam_fb_rpi4_geom_print\s*\(', mn)) == 1   # R0579: A5 replaced this rule
+    ok5 = not multi and gp and len(re.findall(r'\[R0581\]', c)) == 1 and '[R0581]' not in mn and len(re.findall(r'\bam_fb_rpi4_geom_print\s*\(', mn)) == 1   # R0579: A5 replaced this rule; R0581: A6 replaced this rule
     P('P5', ok5, 'the boot line literals exist once each, in am_fb_rpi4.c; main.c holds none and calls am_fb_rpi4_geom_print once (%s)' % (multi or 'ok'))
     # P6 margin_periods read only in the three helpers; written only in init
     ctext = {rel: strip(root, rel) for rel in [FB_C, MAIN]}
@@ -108,9 +110,11 @@ def checks(root):
     i_nbuf = init.find('fb->fc_nbuf = (n >= AM_FB_RPI4_FC_NMIN)'); i_clear = init.find('zero_len'); i_wv = init.find('fb->geom_wide_virt_h = fb->fc_virt_h')
     P('P8', len(gotos) == 2 and 0 <= i_nbuf < gotos[1] < i_clear and 0 <= i_wv < gotos[1], 'the UNDERGRANT jump follows the statement that sets fc_nbuf, precedes the boot clear, and geom_wide_virt_h is assigned before it (gotos %d)' % len(gotos))
     # P9 g_req_rung = 2 (R0579: A5 replaced this rule - A3's g_req_wide = 1) and g_fc_virt_req = WIDE_ROWS before the label fc_request:
+    # R0581: A6 replaced this rule (FH-5.1, FH-5.2) - the first rung is FB_FIRST_RUNG (3, the tall request, in a flip image; 2 otherwise) and the first
+    # request's rows follow it (TALL_ROWS at rung 3, WIDE_ROWS otherwise). Was: g_req_rung = 2u and g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS.
     lab = init.find('fc_request:')
-    a = init.find('g_req_rung = 2u'); b = init.find('g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS')
-    P('P9', lab > 0 and 0 <= a < lab and 0 <= b < lab, 'g_req_rung = 2 and g_fc_virt_req = WIDE_ROWS are assigned at the top of init, before fc_request:')
+    a = init.find('g_req_rung = FB_FIRST_RUNG'); b = init.find('g_fc_virt_req = (g_req_rung == 3u) ? AM_FB_RPI4_TALL_ROWS : AM_FB_RPI4_WIDE_ROWS')
+    P('P9', lab > 0 and 0 <= a < lab and 0 <= b < lab, 'g_req_rung = FB_FIRST_RUNG and g_fc_virt_req = (rung 3 ? TALL_ROWS : WIDE_ROWS) are assigned at the top of init, before fc_request: (R0581: A6 replaced this rule)')
     # P10 every geom_fallback assignment outside the top clear is guarded by == 0u
     ok10 = True; n10 = 0
     for m in re.finditer(r'fb->geom_fallback\s*=\s*([^;=][^;]*);', init):
@@ -135,11 +139,12 @@ MUT = [
  ('P2', FB_C, 'uint32_t first;\n    uint32_t head;', 'uint32_t first = 242u;\n    uint32_t head;'),
  ('P3', MAIN, 'uint32_t c = (uint32_t)line->colour[x + first];', 'uint32_t c = (uint32_t)line->colour[x + 0u];'),
  ('P4', MAIN, 'am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb)', 'am_fb_rpi4_copy_first(&g_fb), AM_CHIPSET_PAL_STD_WINDOW_PERIODS'),
- ('P5', MAIN, 'am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);', 'am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32); uart0_puts("[R0579] x");'),
- ('P6', FB_C, 'fb->geom_mid_nbuf = 0u;\n    g_req_rung', 'fb->geom_mid_nbuf = 0u; fb->margin_periods = 16u;\n    g_req_rung'),
+ # R0581: A6 replaced this rule - P5's planted literal is the new prefix; P6's anchor follows A6's four geom_tall* clears; P9's the first rung's new text
+ ('P5', MAIN, 'am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);', 'am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32); uart0_puts("[R0581] x");'),
+ ('P6', FB_C, 'fb->geom_tall_h = 0u;\n    g_req_rung', 'fb->geom_tall_h = 0u; fb->margin_periods = 16u;\n    g_req_rung'),
  ('P7', FB_C, 'am_fb_rpi4_margin_for_width(fb->width);  ', 'am_fb_rpi4_margin_for_width(g_req_rung);  '),
  ('P8', FB_C, '            fb->pitch_split = 0u;\n            goto fc_request;\n        }\n    }\n#endif', '            fb->pitch_split = 0u;\n        }\n    }\n#endif'),
- ('P9', FB_C, '    g_req_rung = 2u;          /*', '    /*'),
+ ('P9', FB_C, '    g_req_rung = FB_FIRST_RUNG;   /*', '    /*'),
  ('P10', FB_C, 'if (fb->geom_fallback == 0u) {\n                    fb->geom_fallback = 2u;', 'if (1) {\n                    fb->geom_fallback = 2u;'),
  ('P11', FB_C, ': am_fb_rpi4_req_width(g_req_rung);   /* R0550 (Gate 2 C3)', ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'),
 ]

@@ -67,6 +67,18 @@ sel() { [ ${#ARGS[@]} -eq 0 ] && return 0; local x; for x in "${ARGS[@]}"; do [ 
 H=src/hal/rpi4/am_fb_rpi4.h; C=src/hal/rpi4/am_fb_rpi4.c; M=src/hal/rpi4/main.c
 TAILIF='    if (tail != 0u && win_row != 0u) {
         uint32_t ttop = (win_row - 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);'
+# R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; R0581
+#  specs/full_height.txt section 4 "moved anchors re-pointed"; R0581 gate3_implementation_notes.txt F-17). R0581 moved the text these mutants anchor on, and each
+#  is re-pointed at the moved text with THE SAME mutation, marked "R0581:" on its line: MV8 and MV32 (the window guards read nl = am_fb_rpi4_lines(fb) and the
+#  tall frame), MV9b, MV10 and MV30 (FH-2.3b's black at vpos 311 repeats the tail's target guard and trow line, so the anchor carries the tail block's own
+#  preceding line), MV15 and MV16 (am_fb_rpi4_copy_lines gains the tall case in front; the mutation removes R0579's + 1 behind it), MV25 (g_req_rung =
+#  FB_FIRST_RUNG) and MV29 (the guard's comment). TAILGUARD below is the tail block's guard with its ttop line.
+TAILGUARD='(win_row - 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);
+
+        if (ttop + (woven ? 0u : 1u) < fb->height) {'
+TAILGUARD1='(win_row - 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);
+
+        if (1) {'
 echo "=== R0579: the visible area's mutants (specs/visible_area.txt 3.1) ==="
 sel M0 && { fresh; verdict M0 "" VA INIT PANEL REP HASH DET PCHK; }
 sel MV1 && { fresh; edit $C 1 "${TAILIF}" '    if (0 && tail != 0u && win_row != 0u) {
@@ -80,14 +92,14 @@ sel MV5 && { fresh; edit $C 1 '                    *(volatile uint32_t *)(trow2 
 sel MV6 && { fresh; edit $C 1 "${TAILIF}" '    if (tail != 0u && win_row != 0u) {
         uint32_t ttop = (win_row - 1u) * 2u;'; verdict MV6 "the tail written without the woven parity" VA; }
 sel MV7 && { fresh; edit $C 2 'for (; x < head && x < fb->width; x++) {' 'for (; x < head + tail && x < fb->width; x++) {'; verdict MV7 "an eager black (revision 1's rule): row v's arrival blacks its own tail columns" VA; }
-sel MV8 && { fresh; edit $C 1 '    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {
-        return;   /* below the window' '    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
-        return;   /* below the window'; verdict MV8 "the arrival w = 300 dropped by the old win_row guard" VA; }
+sel MV8 && { fresh; edit $C 1 '    if (win_row > nl || (win_row == nl && (tail == 0u || tall))) {
+        return;   /* below the frame' '    if (win_row >= nl) {
+        return;   /* below the frame'; verdict MV8 "the arrival w = 300 dropped by the old win_row guard" VA; }
 sel MV9 && { fresh; edit $C 1 "${TAILIF}" '    if (tail != 0u) {
         uint32_t ttop = (win_row - 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);'; equivalent MV9 "the win_row != 0 test removed (the target guard refuses row -2: unsigned wrap)" VA --; }
 sel MV9b && { fresh; edit $C 1 "${TAILIF}" '    if (tail != 0u) {
-        uint32_t ttop = (win_row - 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);'; edit $C 1 '        if (ttop + (woven ? 0u : 1u) < fb->height) {' '        if (1) {'; verdict MV9b "w = 44 writes a tail at row -2 (both the win_row test and the target guard removed)" VA; }
-sel MV10 && { fresh; edit $C 1 '        if (ttop + (woven ? 0u : 1u) < fb->height) {' '        if (1) {'; verdict MV10 "the tail's target guard missing" VA; }
+        uint32_t ttop = (win_row - 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);'; edit $C 1 "${TAILGUARD}" "${TAILGUARD1}"; verdict MV9b "w = 44 writes a tail at row -2 (both the win_row test and the target guard removed)" VA; }
+sel MV10 && { fresh; edit $C 1 "${TAILGUARD}" "${TAILGUARD1}"; verdict MV10 "the tail's target guard missing" VA; }
 sel MV11 && { fresh; edit $C 1 '    if (n > head) {
         n = head;
     }
@@ -131,8 +143,8 @@ sel MV14b && { fresh; edit $C 1 '    if (fb->fc_on) {
     }' '    if (fb->fc_on) {
         fb->fc_rows_after_marker[fb->fc.d] += (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES) ? 2u : 1u;
     }'; verdict MV14b "fc_rows_after_marker incremented twice at w = 300" VA; }
-sel MV15 && { fresh; edit $H 1 '    return am_fb_rpi4_tail_cols(fb) ? 0u : am_fb_rpi4_pres_first(fb);' '    return am_fb_rpi4_pres_first(fb) + (am_fb_rpi4_tail_cols(fb) ? 56u : 0u);'; edit $H 1 '    return am_fb_rpi4_tail_cols(fb) ? AM_FB_RPI4_LINE_PERIODS : am_fb_rpi4_pres_cols(fb);' '    return am_fb_rpi4_tail_cols(fb) ? 670u : am_fb_rpi4_pres_cols(fb);'; edit $H 1 '    return AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);' '    return AM_CHIPSET_PAL_STD_WINDOW_LINES;'; verdict MV15 "the copy range left at (242, 670, 256 lines)" VA DET; }
-sel MV16 && { fresh; edit $H 1 '    return AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);' '    return AM_CHIPSET_PAL_STD_WINDOW_LINES;'; verdict MV16 "the copy range (0, 908) with 256 lines" VA DET; }
+sel MV15 && { fresh; edit $H 1 '    return am_fb_rpi4_tail_cols(fb) ? 0u : am_fb_rpi4_pres_first(fb);' '    return am_fb_rpi4_pres_first(fb) + (am_fb_rpi4_tail_cols(fb) ? 56u : 0u);'; edit $H 1 '    return am_fb_rpi4_tail_cols(fb) ? AM_FB_RPI4_LINE_PERIODS : am_fb_rpi4_pres_cols(fb);' '    return am_fb_rpi4_tail_cols(fb) ? 670u : am_fb_rpi4_pres_cols(fb);'; edit $H 1 'AM_FB_RPI4_TALL_LINES : AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);' 'AM_FB_RPI4_TALL_LINES : AM_CHIPSET_PAL_STD_WINDOW_LINES;'; verdict MV15 "the copy range left at (242, 670, 256 lines)" VA DET; }
+sel MV16 && { fresh; edit $H 1 'AM_FB_RPI4_TALL_LINES : AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);' 'AM_FB_RPI4_TALL_LINES : AM_CHIPSET_PAL_STD_WINDOW_LINES;'; verdict MV16 "the copy range (0, 908) with 256 lines" VA DET; }
 sel MV17 && { fresh; edit $H 1 '    return am_fb_rpi4_tail_cols(fb) ? AM_FB_RPI4_LINE_PERIODS : am_fb_rpi4_pres_cols(fb);' '    return am_fb_rpi4_tail_cols(fb) ? AM_FB_RPI4_LINE_PERIODS + 5u : am_fb_rpi4_pres_cols(fb);'; verdict MV17 "the copy range (0, 913)" VA DET; }
 sel MV18 && { fresh; edit $C 1 ': (granted_w >= AM_FB_RPI4_MID_PERIODS) ? AM_FB_RPI4_MID_MARGIN_PERIODS : 0u;' ': (granted_w >= AM_FB_RPI4_MID_PERIODS) ? AM_FB_RPI4_PRES_MARGIN_PERIODS : 0u;'; verdict MV18 "margin_for_width returns the WIDE margin for 672 <= w < 784" VA INIT; }
 sel MV19 && { fresh; edit $C 1 'fb->margin_periods = am_fb_rpi4_margin_for_width(fb->width);' 'fb->margin_periods = am_fb_rpi4_margin_for_width(am_fb_rpi4_req_width(g_req_rung));'; verdict MV19 "the margin taken from the request at the call site" INIT; }
@@ -152,7 +164,7 @@ sel MV22 && { fresh; edit $C 1 '                } else if (from == 1u) {
 sel MV23 && { fresh; edit $C 1 '                fb->geom_wide_virt_h = fb->fc_virt_h;
                 fb->geom_wide_nbuf = fc_n;' ''; verdict MV23 "geom_wide_* not saved before the jump" INIT; }
 sel MV24 && { fresh; edit $C 1 ': am_fb_rpi4_req_width(g_req_rung);   /* R0550 (Gate 2 C3)' ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'; verdict MV24 "the zero-width readback defaults to REQ_WIDTH" INIT; }
-sel MV25 && { fresh; edit $C 1 '    g_req_rung = 2u;          /*' '    /*'; verdict MV25 "g_req_rung not reset at the top of init" INIT; }
+sel MV25 && { fresh; edit $C 1 '    g_req_rung = FB_FIRST_RUNG;   /*' '    /*'; verdict MV25 "g_req_rung not reset at the top of init" INIT; }
 sel MV26 && { fresh; edit $C 1 '    if (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) {
         /* the WIDE form' '    if (fb->geom_fallback == 0u) {
         /* the WIDE form'; verdict MV26 "the line selected from geom_fallback alone" VA INIT; }
@@ -181,7 +193,7 @@ p = os.path.join(os.environ['W'], 't/src/hal/rpi4/am_fb_rpi4.c'); t = open(p, en
 tap = '#ifdef AM_CORES_FRAME_HASH\n    /* R0542 (ADR-0081 D8.4, RATIFIED by Francesco 2026-10-12): the frame hash of the H and W images, the FIRST statement'
 i = t.index(tap); j = t.index('#endif\n', i) + len('#endif\n')
 blk = t[i:j]; t = t[:i] + t[j:]
-a = '        return;   /* below the window: only row 300 still writes, line 299\'s tail, and only on a rung that has one */\n    }\n'
+a = '        return;   /* below the frame\'s lines: on a 512 rung with a tail only the row after the last line still writes, its tail; on the tall frame nothing */\n    }\n'   # R0581: the guard's comment
 assert t.count(a) == 1
 t = t.replace(a, a + blk)
 open(p, 'w', encoding='utf-8').write(t)
@@ -200,12 +212,14 @@ t = t[:k] + blk + t[k:]
 open(p, 'w', encoding='utf-8').write(t)
 PY
 verdict MV29b "the hash tap moved after the ready test" HASH PCHK; }
-sel MV30 && { fresh; edit $C 1 '            volatile uint8_t *trow = (volatile uint8_t *)fb->base + back_off + (uintptr_t)ttop * fb->pitch' '            volatile uint8_t *trow = (volatile uint8_t *)fb->base + (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height * (uintptr_t)fb->pitch + (uintptr_t)ttop * fb->pitch'; verdict MV30 "the tail written into the buffer back_parity names while D is the draw buffer" VA; }
+sel MV30 && { fresh; edit $C 1 '            uint32_t nu;
+            volatile uint8_t *trow = (volatile uint8_t *)fb->base + back_off + (uintptr_t)ttop * fb->pitch' '            uint32_t nu;
+            volatile uint8_t *trow = (volatile uint8_t *)fb->base + (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height * (uintptr_t)fb->pitch + (uintptr_t)ttop * fb->pitch'; verdict MV30 "the tail written into the buffer back_parity names while D is the draw buffer" VA; }
 sel MV31 && { fresh; edit $H 1 '    return (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) ? AM_FB_RPI4_PRES_PERIODS
          : (m == AM_FB_RPI4_MID_MARGIN_PERIODS) ? AM_FB_RPI4_MID_PERIODS : AM_CHIPSET_PAL_STD_WINDOW_PERIODS;' '    return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * m;'; equivalent MV31 "pres_cols computed as 640 + 2 x margin (the symmetric shape)" VA INIT PANEL REP DET -- PCHK; }
-sel MV32 && { fresh; edit $C 1 '    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
-        return;   /* row 300: the tail only */' '    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES) {
-        return;   /* row 300: the tail only */'; verdict MV32 "a vertical change (LINES + 1: row 300 draws a head)" VA; }
+sel MV32 && { fresh; edit $C 1 '    if (win_row >= nl) {
+        return;   /* the row after the last line (row 300 on a 512 rung): the tail only */' '    if (win_row > nl) {
+        return;   /* the row after the last line (row 300 on a 512 rung): the tail only */'; verdict MV32 "a vertical change (LINES + 1: row 300 draws a head)" VA; }
 sel MV32b && { fresh; edit $C 1 '        uint32_t ttop = (win_row - 1u) * 2u + (woven' '        uint32_t ttop = (win_row + 1u) * 2u + (woven'; verdict MV32b "a vertical change (the tail target at line w+1)" VA; }
 sel MV33 && { fresh; edit $C 1 "${TAILIF}" '    static uint32_t r0579_prev = 0xFFFFu;
     uint32_t r0579_skip = (line->vpos != r0579_prev + 1u);

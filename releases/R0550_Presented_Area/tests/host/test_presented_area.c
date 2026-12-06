@@ -16,6 +16,11 @@
  * untouched after the row's own arrival and holding the next row's periods 0..5 after the next one's; line 300 writes line 299's tail; the copy range of
  * a rung with a tail is (0, 908) over 257 lines (A5.D8); a margin above the largest legal value snaps down to the WIDE margin 72; the ladder's cells
  * keep their values with rung 1 now MID (A5.D5); the boot line's prefix is [R0579] and its forms are VA-6.2's (granted width and pitch in every form).
+ *
+ * R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)";
+ * R0581 specs/full_height.txt section 4, FH-5.2, FH-6.1, FH-6.2). Amended IN PLACE, no new case: the setup's init (init-built) refuses the tall rung a flip
+ * build asks first, so the struct is the 512 frame as before; T-BOOT's strings carry the prefix [R0581], the granted width, height and pitch, and (a flip
+ * build, no tall cause) the 784 x 572 request in the narrow form. Every hand-built struct stays the 512 frame.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -96,18 +101,24 @@ static const char *boot(const am_fb_rpi4_t *fb) { cap[0] = 0; am_fb_rpi4_geom_pr
 
 /* R0579: A5 replaced this rule - the prefix is [R0579]; A3's wide line is A5's MID form; every form carries the granted width and pitch and, in a flip
  * build, the in-force tail (VA-6.2). TAIL_INF0 is the tail of a hand-built struct whose fc_virt_h and fc_nbuf are 0. */
-#define HEAD_STD "[R0579] presented area: 640 x 512 (periods 258..897, the standard window only): "
-#define MID_HEAD "[R0579] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): "
+/* R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-6.1, FH-6.2, specs/full_height.txt section 4): the prefix is
+ * [R0581]; "; granted width=<w>, height=<h>, pitch=<p>" (from the struct) replaces "; pitch=<p>" in every form; a struct with no tall cause (geom_tall 0)
+ * names the FIRST 784-wide request in a narrow form - 784 x 572 in a flip build (the tall rung is first there, FH-5.2), 784 x 512 without the flip core
+ * (G3 D-2). These structs stay hand-built 512 frames. Was: [R0579], "; pitch=<p>", and 784 x 512 in every build. */
+#define HEAD_STD "[R0581] presented area: 640 x 512 (periods 258..897, the standard window only): "
+#define MID_HEAD "[R0581] presented area: 672 x 512 (periods 242..913, lines 44..299; the previous rectangle, ADR-0058 A3): "
 #ifdef AM_CORES_FLIP
 #define TAIL_INFORCE "; in force: virt_h=2560, 5 buffers"
 #define TAIL_INF0    "; in force: virt_h=0, 0 buffers"
 #define TAIL_REREQ   "; the 640 x 512, 3072-row request was also refused, 1024 rows requested"
+#define FIRST_RQ     "784 x 572"
 #else
 #define TAIL_INFORCE ""
 #define TAIL_INF0    ""
 #define TAIL_REREQ   ""
+#define FIRST_RQ     "784 x 512"
 #endif
-#define WIDE_LINE MID_HEAD "the firmware granted width=672 for the 784 x 512 request; pitch=2752" TAIL_INF0 "\n"
+#define WIDE_LINE MID_HEAD "the firmware granted width=672 for the " FIRST_RQ " request; granted width=672, height=512, pitch=2752" TAIL_INF0 "\n"
 
 int main(void)
 {
@@ -118,14 +129,16 @@ int main(void)
     printf("=== R0550 test_presented_area: the presented rectangle on the host (ADR-0058 A3) ===\n");
     if (fw_map() != 0) return 1;
     {   /* one init through the fake firmware, to fill the driver's colour table */
-        fw_step_t st[1] = {{ FW_GRANT, 672u, 512u,
+        /* R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-5.2, specs/full_height.txt section 4): a flip build
+         * asks the tall rung (784 x 572) FIRST; the fake firmware refuses it, so the 784 x 512 request this setup always answered comes second and the
+         * struct is the 512 frame as before. Was: the one GRANT step alone. */
 #ifdef AM_CORES_FLIP
-            AM_FB_RPI4_WIDE_ROWS
+        fw_step_t st[2] = {{ FW_REFUSE, 0u, 0u, 0u }, { FW_GRANT, 672u, 512u, AM_FB_RPI4_WIDE_ROWS }};
+        fw_reset(st, 2);
 #else
-            1024u
-#endif
-        }};
+        fw_step_t st[1] = {{ FW_GRANT, 672u, 512u, 1024u }};
         fw_reset(st, 1);
+#endif
         rc = am_fb_rpi4_init(&fb);
         CHECK(rc == 0, "setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)");
     }
@@ -301,26 +314,27 @@ int main(void)
     fb.fc_virt_h = 2560u; fb.fc_nbuf = 5u; fb.fc_rerequest = 0u;
 #endif
     /* R0579: A5 replaced this rule - the first cause is the WIDE (784) request's; with no second cause the STD rung was granted for the MID request (VA-6.2) */
-    CHECK(strcmp(boot(&fb), HEAD_STD "the firmware granted virt_h=2438 for 784 x 512, 4 buffers; the firmware granted width=640 for the 672 x 512 request; pitch=2560" TAIL_INFORCE "\n") == 0,
+    /* R0581: A6 replaced this rule - "; granted width=640, height=512, pitch=2560" for "; pitch=2560" (FH-6.2), here and in the four STD strings below */
+    CHECK(strcmp(boot(&fb), HEAD_STD "the firmware granted virt_h=2438 for 784 x 512, 4 buffers; the firmware granted width=640 for the 672 x 512 request; granted width=640, height=512, pitch=2560" TAIL_INFORCE "\n") == 0,
           "T-BOOT: the short-grant form with the wide grant's digits (2438, 4) beside the in-force digits (2560, 5), byte for byte (R0579: A5 replaced this rule)");
     fb.geom_fallback = 1u;
-    CHECK(strcmp(boot(&fb), HEAD_STD "the 784 x 512 request was refused; the firmware granted width=640 for the 672 x 512 request; pitch=2560" TAIL_INFORCE "\n") == 0,
+    CHECK(strcmp(boot(&fb), HEAD_STD "the 784 x 512 request was refused; the firmware granted width=640 for the 672 x 512 request; granted width=640, height=512, pitch=2560" TAIL_INFORCE "\n") == 0,
           "T-BOOT: the refusal form, byte for byte (R0579: A5 replaced this rule)");
 #ifdef AM_CORES_FLIP
     fb.fc_rerequest = 1u;
-    CHECK(strcmp(boot(&fb), HEAD_STD "the 784 x 512 request was refused; the firmware granted width=640 for the 672 x 512 request; pitch=2560" TAIL_REREQ TAIL_INFORCE "\n") == 0,
+    CHECK(strcmp(boot(&fb), HEAD_STD "the 784 x 512 request was refused; the firmware granted width=640 for the 672 x 512 request; granted width=640, height=512, pitch=2560" TAIL_REREQ TAIL_INFORCE "\n") == 0,
           "T-BOOT: the tail names the request that was also refused (R0579: A5 replaced this rule)");
     fb.geom_fallback = 2u;
     {
         const char *b2 = boot(&fb);
-        CHECK(strcmp(b2, HEAD_STD "the firmware granted virt_h=2438 for 784 x 512, 4 buffers; the firmware granted width=640 for the 672 x 512 request; pitch=2560" TAIL_REREQ TAIL_INFORCE "\n") == 0
+        CHECK(strcmp(b2, HEAD_STD "the firmware granted virt_h=2438 for 784 x 512, 4 buffers; the firmware granted width=640 for the 672 x 512 request; granted width=640, height=512, pitch=2560" TAIL_REREQ TAIL_INFORCE "\n") == 0
               && strstr(b2, "the 784 x 512 request was refused") == NULL,   /* R0579: A5 replaced this rule */
               "T-BOOT: geom_fallback = 2 with fc_rerequest = 1 prints the short form with the second refusal in the tail, never the refusal form (Gate 2 C2.2)");
     }
     fb.fc_rerequest = 0u;
 #endif
     mkfb(&fb, 0u, 660u, 512u, 2640u, 0, 0);
-    CHECK(strcmp(boot(&fb), HEAD_STD "the firmware granted width=660 for the 784 x 512 request; pitch=2640" TAIL_INF0 "\n") == 0   /* R0579: A5 replaced this rule */
+    CHECK(strcmp(boot(&fb), HEAD_STD "the firmware granted width=660 for the " FIRST_RQ " request; granted width=660, height=512, pitch=2640" TAIL_INF0 "\n") == 0   /* R0579: A5 replaced this rule; R0581: A6 replaced this rule (FIRST_RQ, the granted triple) */
           && strstr(boot(&fb), "840") == NULL,
           "T-BOOT: margin 0, geom_fallback 0, width 660 prints the narrow form and never the wide one (Gate 2 C2.3)");
     CHECK(strstr(boot(&fb), "machine data to period") == NULL, "T-BOOT: the narrow form carries no wide-form text");
