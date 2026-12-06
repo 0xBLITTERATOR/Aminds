@@ -1,0 +1,288 @@
+R0581 FULL HEIGHT - GATE 2 ARCHITECTURE REVIEW, ROUND 2 (delta check of revision 2, commit 30284bc8), 2026-12-06
+==================================================================================================================
+
+Model: Opus 5.5 (claude-opus-5-5), the gate-architecture-review subagent at its frontmatter default, per Gate 0's escalation (Gate Model
+Policy rule 13). The Machine Timing design-phase override does not apply (closed 2026-08-24). No fallback observed.
+Scope: revision 2 against my round 1 (docs/gate2/gate2_review_round1.txt, commit 52606bca). Read: the author's reply
+(docs/gate2/gate2_reply_round1.txt), the research addendum (docs/gate2/research_addendum_r2.txt), the full diffs 52606bca..30284bc8 of
+specs/full_height.txt, docs/gate1/adr_0058_a6.txt and docs/gate1/sitting_plan.txt, and docs/gate2/domanda_ratifica.txt (read only; not
+edited). The code claims revision 2 rests on were re-read at this head (cited file:line). Nothing was built or run.
+Authority: this is a recommendation. Ratification and every forward step are Francesco's.
+
+VERDICT (detail in section 6): PASS WITH CHANGES. No blocking finding. Two major (MA-R2-1: the short-field black is keyed on the parity
+word, which is wrong for the first field after every keyboard reset, the case MA-3 was raised for; MA-R2-2: a false premise about the
+rule-L spread in the sitting plan and in the ratification text), four minor, five notes. No new question for Francesco.
+
+
+1. ROUND 1, FINDING BY FINDING
+------------------------------
+
+MA-1 (rule-L reading). APPLIED. The base is R0578's image (+431 us, 0 late), the shift 3,662 us, the base windows from the first leg
+  only, the t = 120 prediction withdrawn, the band -2.2 to -6.9 ms against -5.0, and "a failure is about as likely as a pass". Spec
+  section 2 (1)-(5) (full_height.txt:314-332) is now right, and so is its table. The table says S2's core-0 loop was reshaped by the LTO link
+  (cck 3,128 -> 3,156). Two residues:
+  - The Italian texts misstate the source of the 2 ms spread. That is MA-R2-2.
+  - The ratio's upper end. That is note n-R2-1.
+
+MA-2 (behaviour-identical clean saving). APPLIED, and well. FH-3.5 (spec :152-162) changes the per-field clean range in three ways:
+  - On the tall frame the range is 0 .. 2 x TALL_LINES - 1 at BOTH clean sites: am_fb_rpi4_fc_publish_closing (am_fb_rpi4.c:2001-2012)
+    and am_fb_rpi4_flip (:1714).
+  - The 512 frames are unchanged.
+  - The rows of a taller grant (I6, height 580) are excluded.
+  The boot clear still zeroes and cleans the whole grant (am_fb_rpi4.c:885-903). I checked the other writers and clean sites at this head:
+  - flip_cal.c writes the buffers only in the calibration image (src/hal/rpi4/CMakeLists.txt:1233-1238, AMINDS_FLIP_CAL; it keeps 512,
+    FH-10.1).
+  - am_fb_rpi4_flush (am_fb_rpi4.c:1655) cleans height x pitch, but its only caller is the R0436 bring-up stage (main.c:4734), not the
+    shipped run path.
+  - fb_on_line_c0p (am_fb_rpi4.c:1233) is a bracket around fb_on_line.
+  So the invariant "every sink store inside the cleaned set" is the whole of what needs proving, and T-TCLEAN poisons and asserts it.
+  The ADR amendment is worded as an amendment, not an annotation:
+  - In A6.D4, and in the Amends row "ADR-0052 D2, A1.1, A1.2, A1.6; ADR-0084 D4.7".
+  - It is one decided line, ratified with A6, which is the project's own form for a cross-ADR change (A5's Amends table is the precedent).
+  - The clean helper "tall ? 2 x TALL_LINES : fb->height" is a function of the frame written once.
+  The pad's two cache lines are left as Gate 3's choice, with an honest "0 to 22.9 us" bound and an init assert that falls back to the
+  whole-row clean. Gate 1's "568 rows for 572" is correctly dropped.
+  Cost arithmetic re-done:
+  - 224,497-245,796 minus 5,921 = 218,576-239,875 cycles = 146-160 us.
+  - With the pad: minus 34,316 = 184,260-205,559 = 123-137 us.
+  CORRECT.
+
+MA-3 (short-field stale rows). APPLIED IN PRINCIPLE, KEYED ON THE WRONG SIGNAL. FH-2.3b removes the stale class for fields whose parity
+  word matches their length. The word is the field's LOF at its START, and the field's length is decided by LOF at its END. The two differ
+  in the first field after every keyboard reset, which is the very case MA-3 named. See MA-R2-1.
+
+MA-4 (node0085 / ADR-0040 A1). APPLIED. The "halving of 567" reading is withdrawn. node0085's 283 is the short field's 29..311, as
+  ADR-0040 A1 weighed it (0040:687-690). Line 312 is presented because the model sends it (G1 + convention G2). node005C and node004D:11
+  are re-dispositioned as dissent resolved by A1 (addendum). The G2 dependency is registered in C-PA3's trigger. This now agrees with the
+  recorded weighing, and nothing in it is new evidence. GATE0_RESEARCH_PROTOCOL family B is satisfied.
+
+MA-5 (short-height grant). APPLIED:
+  - geom_tall = 3 (SHORTH) is defined as a rung-3 grant with five or more buffers and a height below TALL_HEIGHT, tested after the
+    readback (FH-1.5, FH-5.2).
+  - The digits are saved before the jump.
+  - The boot line has its own form (FH-6.2).
+  - The reader has the cause GEOMETRY.
+  - I11 / I11b are in T-TINIT; I-TALL-SHORT-H is in 7.5.
+  - A zero height readback takes 572 and is not SHORTH.
+  The precedence against UNDERGRANT follows by construction: fewer than five buffers is UNDERGRANT, whatever the height. One gap in what
+  that case prints: see m-R2-2.
+
+m-1 (TSPELL scope): APPLIED. The directory-wide hits are named by file:line and exempted with reasons, and 572 / 3432 stay directory-wide.
+m-2 (2,800-row case; first leg): APPLIED. "3,000 rows with 4 buffers" is replaced by 2,800 (I-FELL-2800), and the base is the first leg.
+m-3 (config header sentence): APPLIED (T-CONFIG).
+m-4 (R-PA-REGRANT first reading): APPLIED (probes A and B, seven allocations each).
+m-5 (T-TLACE height 567): APPLIED. Gate 1's incoherent "571" is removed.
+m-6 (U3 at both edges): APPLIED (FH-2.3b, A6 C-PA3). Line 312's black tail rests on the cut and determinism.
+m-7 (not-started mode's set_field slack): APPLIED (FH-3.2b, with the 142-line figure from r0580_s2_f.log:363).
+m-8 (Workbench step): APPLIED. One reset, w1 removed, about fourteen minutes.
+m-9 (cross-reference to R-PA-FW / R-PA-FW-CAP): APPLIED.
+m-10 (CMakeLists citation): APPLIED (src/hal/rpi4/CMakeLists.txt:336-346, the option at :346).
+n-2 (old image on the new config.txt): APPLIED (sitting plan, last line).
+
+
+2. THE FOUR POINTS THE COORDINATOR NAMED
+----------------------------------------
+
+2.1 MA-3's blackening: field_parity, vpos 311, determinism.
+  - What is right:
+    - The geometry: progressive rows 564/565 tail 722..751 and rows 566/567 head 0..721 = (30 + 722) x 2 = 1,504 stores. Woven parity 1:
+      row 565's 30 columns.
+    - The "turns long mid-field" corner: row 312 overwrites.
+    - Statelessness.
+    - set_field derives the word as (lof & 1) ? 0 : 1 (am_fb_rpi4.c:1591).
+    - ks_cut calls it at the marker (main.c:2592-2597). The marker's lof is "the new field's flops as they stand after the wrap tick"
+      (am_bus.c:1683-1688, 1862-1866), so in the ordinary flow the word does describe the field about to be drawn.
+  - What is not right: MA-R2-1.
+  - Also missing: the rule is stated without "on the tall frame only". See m-R2-1.
+
+2.2 MA-5's geom_tall = 3: correct, and it is tested at rung 3 only, after the readback. Gap: m-R2-2.
+
+2.3 MA-2's clean range and its amendment of ADR-0052 / ADR-0084 D4.7: correct and complete (section 1). The amendment keeps ADR-0084's
+  ownership intact: core 0 still cleans the closing buffers, and core 2's worker is untouched. It also keeps ADR-0052 A1.1's "keyed on the
+  parity argument" for am_fb_rpi4_flip. Only the length changes. No boundary is touched beyond what round 1 listed: HAL-internal, no
+  machine object, no No-Leakage issue.
+
+2.4 The band -2.2 to -6.9 ms.
+  - The arithmetic: 3,662 x (150..164)/(165..187) = 2.94..3.64 ms gives -4.17..-4.87 from -1,226, so the centre is about -4.2..-4.9. Widened
+    by +-2 ms that is -2.2..-6.9. At the revision-2 cost (146-160) the figures are 2.86..3.55 and -2.1..-6.8 (n-R2-1).
+  - "About as likely as a pass" is an honest judgement, labelled as an assumption with one precedent. It is not a derived probability. Keep it.
+  - The +-2 ms widening is justified by spec 2 (2) as model uncertainty. The window moved by milliseconds between two images whose core-0
+    PRESENTATION code is the same, because Denise got lighter and the LTO link reshaped core 0's loop. That is a sound reason to distrust a
+    cost-only scaling, since R0581 edits main.c and am_fb_rpi4.c and can reshape the loop again.
+  - The repeat scatter of ONE image is 56 us (r0577 f/f2) and 153 us (r0580 s1 f/f3), spec 2 (1). The Italian texts present the 2 ms as
+    run-to-run movement of the same image. That is false: MA-R2-2.
+  - One more point the ratification text should carry: rule L judges EVERY window to t >= 365, not only t = 10. The windows at t = 35, 110
+    and 350 sit at -2.4 to -2.5 ms on the base. The parallel question check (docs/gate2/question_check_ratifica.txt item 9) found the same. I
+    agree with it.
+
+
+3. FINDINGS OF ROUND 2
+----------------------
+
+MA-R2-1 (MAJOR). THE SHORT-FIELD BLACK IS KEYED ON THE FIELD'S START, AND THE FIRST FIELD AFTER EVERY KEYBOARD RESET STARTS "LONG" AND
+ENDS SHORT.
+  Evidence at this head:
+  - Ctrl-Amiga-Amiga is applied field-granular. When a field has closed and /KBRST is asserted, am_input_port_boundary calls
+    am_machine_reset, then on_machine_reset (am_input_port.c:446-456).
+  - So the field-end marker has ALREADY been appended with the pre-reset flops: lof = 1, since Kickstart's VPOSW write at about field 105
+    set LOF and a non-interlaced lof never toggles (am_timing.c:214 toggles only with lace). ks_cut has therefore set field_parity = 0.
+  - am_machine_reset then rewinds the beam and clears lof (am_timing.c:115-136; am_machine.c:275).
+  - The reset's record is closed BEFORE the rewind (am_bus.c:1782-1792). Its line close is not at (0,0), so no end-of-field mark and no
+    set_field follow.
+  - The HAL's reset hook ks_kbrst_prime (main.c:2788) calls gov_prime only.
+  - The first post-reset field is therefore short (312 lines; its marker row is vpos 311), but it is drawn with parity 0. FH-2.3b writes
+    nothing at vpos 311, and no row 312 arrives. Line 311's tail and line 312's head in buffer D keep what D held at its previous use: the
+    EARLIER PROGRAM's pixels, from a field chosen by the cut's drop decisions, i.e. by host timing.
+  - That contradicts three of the spec's own clauses:
+    - FH-2.5 ("every presented column carries a colour the machine published OF THIS FIELD").
+    - FH-3.1 ("holds in short fields too ONLY because of FH-2.3b").
+    - Scanline determinism (Manifest 4.4, above the priority order and never traded).
+    It is exactly MA-3's case, "after a reset, an earlier program's pixels".
+  - It occurs in the sitting itself: step b resets into State of the Art. It lasts one field per reset and is invisible to the eye, but the
+    clause is absolute and the mode is not torn by design (unlike ADR-0044 D3's non-cut mode).
+  - The same mismatch happens in two more places:
+    - The converse of the stated corner: a VPOSW write that CLEARS LOF mid-field, so the field starts long and ends short.
+    - Under LACE, a parity-1 field that turns long writes woven row 567 with line 312. No later parity-1 short field rewrites row 567, so
+      FH-2.4's "row 567 never written" is false there, and the row then goes stale.
+  FIX (recommended, form A): drop the parity condition.
+  - At the arrival of vpos 311, on the tall frame, ALWAYS write the black of line 311's tail and line 312's head into the arriving field's
+    rows: progressive 564..567, or woven row 2*282 + parity's tail and row 2*283 + parity's head.
+  - Row 312, when it arrives, overwrites both, as the "turns long" corner already relies on.
+  - What it buys: stateless; keyed on nothing but vpos; exact in every corner (reset entry, VPOSW either way, LACE); no reliance on when
+    set_field ran.
+  - Cost: the spec's own 1,504 stores (about 3.3 us) in EVERY progressive field instead of only the short ones. That is less than the 3.9 us
+    the black-row clean skip saves, so the field's total stays below revision 1's 150-164 us. Record it in section 2 and A6.D4, giving
+    149.5-163.6 us as the new figure, or whatever Gate 3 measures.
+  - In a long field the black stores and the real stores hit the same lines one row apart, so the lines are allocated once.
+  - Restate FH-2.4 as "row 567 holds line 312 of a parity-1 field or black".
+  - In the single-buffer fall-back (scanned out live) line 312 shows black for one line time between the two stores. That mode is already
+    torn by design; say so beside VA-3.2b.
+  FIX (alternative, form B): keep the parity key, and in ks_kbrst_prime call am_fb_rpi4_set_field(&g_fb, 0u, 0u) after the reset.
+  - That covers only the reset entry.
+  - Gate 3 must then show the reset's drain has delivered every pre-reset row before the hook runs. Otherwise a pre-reset row would be
+    drawn with the post-reset parity.
+  - The two VPOSW corners must be stated and registered as non-determinism, which 4.4 does not allow to be traded for 3.3 us.
+  - I do not recommend B.
+  TESTS (either form):
+  - T-SHORT gains three cases, each asserting black at rows 564..567 after the field, whatever D held before:
+    - "a field whose marker said long, followed by 312 rows" (the reset entry);
+    - "a parity-0 field that ends at 311" (VPOSW clears);
+    - woven "parity 1 with 313 rows, then parity 1 with 312 rows" (row 567).
+  - A mutant restoring the parity condition must be killed by the reset-entry case.
+  - Under form A, T-SHORT's "a long field writes nothing extra at vpos 311" becomes "writes exactly the 1,504 black stores, then row 312
+    overwrites them".
+  - Update FH-2.3b, FH-2.4, FH-2.5, FH-3.1, A6.D2 / C-PA3, the cost lines (section 2, A6.D4, sitting plan point 6, the ratification text) and
+    MT37-MT40 if they encode "zero in the long fields".
+
+MA-R2-2 (MAJOR, in the texts Francesco reads). THE 2 MS SPREAD IS PRESENTED AS ONE IMAGE MOVING WITHOUT CORE 0 CHANGING. IT IS TWO IMAGES,
+AND CORE 0'S LOOP CHANGED.
+  - Where the false premise appears:
+    - sitting_plan.txt:55-56: "la stessa immagine di R0580 si e' mossa di 2 ms fra due letture senza cambiare il codice del core 0".
+    - domanda_ratifica.txt, section "IL COSTO E LA REGOLA L": "la stessa immagine di R0580 si e' mossa di 2 ms fra due letture senza che il
+      core 0 cambiasse".
+    - A6.D4 (adr_0058_a6.txt:96), which says "at identical HAL code": literally true, but it omits what moved.
+  - What the facts are:
+    - R0580 S1 read kernel8-r0580-f (522ace95...) and S2 read kernel8-r0580-f2 (db3098f4...).
+    - Between them came Gate 3 round 2's lightening of Denise. F-R2-8 records core 0's loop reshaped by the LTO link, and the cck structure
+      differs (3,128 -> 3,156).
+    - Spec 2 (2) says this correctly: "core 0's presentation code is identical ... Denise's share and the LTO link's shape of core 0's loop
+      move it by milliseconds". Spec 2 (1) gives the same-image scatter: 56 and 153 us.
+  - Why it matters: the conclusion (the PC cannot narrow the band) stands. But the reason given to him, noise of a single image, is
+    contradicted by the spec, and it would mislead his reading of a sitting result. A second boot of the same image would NOT be expected to
+    swing by 2 ms. His 2026-11-25 rule exists for exactly this.
+  - FIX: reword all three places along the lines of spec 2 (2):
+    - Italian: "fra due immagini di R0580 con lo stesso codice di presentazione del core 0, ma con Denise alleggerita e il ciclo del core 0
+      riassettato dal link (LTO), la finestra si e' mossa di 2 ms; la stessa immagine fra due avvii si muove di 0,06-0,15 ms".
+    - A6.D4: "at identical presentation code, with Denise lightened and core 0's loop reshaped by the LTO link (F-R2-8)".
+  - The question check (item 8) found the domanda instance. The sitting-plan and A6 instances are outside its scope and need the same fix.
+
+m-R2-1 (minor). FH-2.3b does not say "TALL frame only".
+  - On the 512 frames, vpos 311 maps to row 2(311 - 44) = 534, past a 512-row buffer and into the next buffer.
+  - T-S512 ("exactly R0579's output") and T-TCLEAN would catch an unguarded implementation, but the rule must not depend on a test to be read
+    right.
+  - FIX: "on the TALL frame (tall = 1) only; the 512 frames write nothing at vpos 311 (FH-2.7, T-S512)". Add the 512 case to T-SHORT
+    explicitly.
+
+m-R2-2 (minor). The UNDERGRANT form does not print the granted height, and the reader's probe-A signature can misattribute.
+  - A grant of 784 x 540 with virt_h 2,560 gives N = floor(2560/540) = 4. That is UNDERGRANT, not SHORTH.
+  - Its line prints "virt_h=2560, 4 buffers" without the 540 (FH-6.2's second alternative).
+  - The reader's 4c rule then adds CONFIG-LINE-ABSENT-OR-NOT-HONOURED, which is probe A's signature. In fact the firmware also cut the
+    height, so the reader would send him to check config.txt for the wrong reason.
+  - FIX:
+    - The UNDERGRANT alternative prints "height=<geom_tall_h>" whenever geom_tall_h != 572.
+    - The reader's probe-A signature requires height 572 (or no height printed).
+    - Add I-TALL-N4-SHORT-H to 7.5 and the matching T-TINIT / T-TBOOT case.
+
+m-R2-3 (minor). The wording of what he will see after a reset.
+  - Spec 7.4 (d) (:527), sitting_plan.txt:50 and domanda_ratifica.txt:34 say "the last two lines are black" in short fields. In fact it is
+    line 312 (the head; its tail is black in every field) plus line 311's right end, about 4 %.
+  - The ratification text's "Per te" is silent on what is visible (question check O6).
+  - FIX: "la riga 312 intera e l'estremita' destra della 311 sono nere per circa due secondi dopo ogni reset". Under MA-R2-1 form A the same
+    holds, and in long fields row 312 overwrites as today.
+
+m-R2-4 (minor; ratification text, outside the question check's findings). domanda_ratifica.txt:6 defines "riga" as "un quinto di
+millisecondo circa".
+  - A PAL line is 227.5 colour clocks = 64 us, about a sixteenth of a millisecond. A fifth of a millisecond is 200 us.
+  - It is a figure in a premise; under his 2026-11-25 rule it must be right.
+  - FIX: "circa 64 microsecondi" (or drop the parenthesis).
+
+Notes (no change required; for the author's convenience):
+  n-R2-1: the ratio's top end.
+    - 3,662 x 164/165 = 3.64 ms, so "2.9-3.7" should read 2.9-3.6. At the revision-2 cost (146-160) it is 2.86-3.55, which gives
+      -4.1/-4.8 and the band -2.1/-6.8.
+    - My round 1 (:156) carried the same 3.7. Harmless, and the conclusion is unchanged. Align the figures if the texts are touched anyway
+      (question check item 7).
+  n-R2-2: "3,8-4,1 ms di margine" in the ratification text is t = 10's room (5,000 - 1,226) and t = 120's (5,000 - 872). The same text says
+    t = 120 has no prediction. Say which window each figure belongs to, or keep only 3.8 (t = 10).
+  n-R2-3: am_fb_rpi4_flush (am_fb_rpi4.c:1655) still cleans height x pitch. Its one caller is the R0436 bring-up stage (main.c:4734), so
+    the A6.D4 amendment ("the per-field clean") is accurate. A one-line mention in FH-3.5 would stop Gate 3 wondering.
+  n-R2-4: T-TCLEAN enumerates the sinks. Its basis, that no other post-boot writer exists in the shipped image, should be stated with the
+    grep that shows it: fb->base users at this head are am_fb_rpi4.c:885, :1073, :1125, :1210, main.c:520, :558, :638 and :671 (the
+    replicas), plus flip_cal.c in its own image.
+  n-R2-5: the ratification note (5) says "la specifica elenca 0-9". A6.8 already has point 10, so only the short version is out of step
+    (question check item 17; my m-R2-4 neighbourhood).
+
+
+4. ON docs/gate2/domanda_ratifica.txt (read only, not edited)
+--------------------------------------------------------------
+I checked it against the spec, A6 and the logs' figures as the spec reports them. The parallel question check
+(docs/gate2/question_check_ratifica.txt) already lists most defects. I CONFIRM these of its findings independently:
+  - item 8: the S1/S2 premise (MA-R2-2 above);
+  - item 17: the short version says "punti 1-9" and both of its options say "Ratifico i punti 1-9", while the long version and the DOMANDA
+    say 1-10. Point 10 is the clean-range amendment of ADR-0052 / ADR-0084, which the short text would leave unratified;
+  - item 23: the 120 was ratified at R0575 (ADR-0086 A5), not R0579;
+  - item 28: his R0580 words are quoted with the typo silently corrected and the end ("e/o l'acceleratore grafico") cut. Quote exactly or
+    paraphrase;
+  - item 9: rule L reads every window.
+I ADD:
+  - m-R2-4 (the line's duration).
+  - m-R2-3 (what the reset strip is).
+  - Point 2 of "COSA RATIFICHI" and the cost lines need the MA-R2-1 change if form A is taken: "in ogni campo la sua fine si scrive nera
+    alla riga 311 e la riga 312, se arriva, la ricopre; costa 3,3 microsecondi a campo, meno di quanto risparmia la pulizia".
+The recommendation (Q-1 (b)) stands. Its premises are fixed by the items above and the question check's F1-F5.
+
+
+5. ADR
+------
+Still no new ADR, for round 1's reason (section 7 there): the release lives inside ADR-0058's presentation decisions as Amendment A6. The
+one cross-ADR change, the clean range, is carried correctly as a ratified amendment row of ADR-0052 / ADR-0084 D4.7, not as a new
+decision. MA-R2-1 changes A6.D2's wording only. The count of new ADRs for this release remains 0, to be recorded in the milestone state
+file at the freeze.
+
+
+6. VERDICT AND WHAT GOES BACK
+-----------------------------
+Recommended verdict: PASS WITH CHANGES. Nothing goes back to Gate 0. Revision 3 of the specification, A6 and the sitting plan should
+apply:
+  1. MA-R2-1, form A (or form B with its two registrations and its drain proof), with the T-SHORT cases and the cost lines.
+  2. MA-R2-2, in the sitting plan, the ratification text and A6.D4.
+  3. m-R2-1 to m-R2-4.
+  4. The question check's F1-F5.
+A full round 3 is not needed if MA-R2-1 takes form A as written. The author's line-by-line delta check, then the fresh question check of
+the revised domanda (his 2026-11-25 rule), are enough. If form B is chosen, a short delta review of FH-2.3b / FH-3.1 / the two registered
+corners should precede the question to him.
+
+Questions for Francesco: none new. Q-1 and Q-2 stand as revision 2 puts them, with the fixes above to the text that carries them.
+
+Final authority over ratification of A6 and over every forward step rests with Francesco. This verdict is a recommendation, not a
+gate-pass.
