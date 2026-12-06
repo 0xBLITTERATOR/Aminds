@@ -1,0 +1,294 @@
+Test project /home/francesco/aminds-build/r0581-gate0-wt/build_verify
+        Start 173: r0567_enc
+        Start 174: r0567_seq
+  1/135 Test #173: r0567_enc ..........................   Passed    0.00 sec
+        Start 175: r0567_mbox
+  2/135 Test #174: r0567_seq ..........................   Passed    0.09 sec
+        Start 176: r0567_mmu
+  3/135 Test #176: r0567_mmu ..........................   Passed    0.10 sec
+        Start 177: r0567_read
+  4/135 Test #177: r0567_read .........................   Passed    0.06 sec
+        Start 178: r0567_refusals
+  5/135 Test #175: r0567_mbox .........................   Passed    0.46 sec
+        Start 179: r0567_structure
+  6/135 Test #179: r0567_structure ....................   Passed    2.03 sec
+        Start 180: r0567_identity
+  7/135 Test #180: r0567_identity .....................***Not Run (Disabled)   0.00 sec
+        Start 181: r0567_mutants
+  8/135 Test #181: r0567_mutants ......................***Not Run (Disabled)   0.00 sec
+        Start 182: r0568_enc
+  9/135 Test #182: r0568_enc ..........................   Passed    0.00 sec
+        Start 183: r0568_intv
+ 10/135 Test #183: r0568_intv .........................   Passed    0.00 sec
+        Start 184: r0568_enum
+ 11/135 Test #178: r0567_refusals .....................   Passed    4.48 sec
+        Start 185: r0568_cells
+ 12/135 Test #185: r0568_cells ........................   Passed    0.00 sec
+        Start 186: r0568_boot
+ 13/135 Test #186: r0568_boot .........................   Passed    0.01 sec
+        Start 187: r0568_mmu
+ 14/135 Test #187: r0568_mmu ..........................   Passed    0.11 sec
+        Start 188: r0568_read
+ 15/135 Test #188: r0568_read .........................   Passed    0.10 sec
+        Start 189: r0568_refusals
+ 16/135 Test #184: r0568_enum .........................   Passed    6.28 sec
+        Start 190: r0568_structure
+ 17/135 Test #190: r0568_structure ....................   Passed    2.66 sec
+        Start 191: r0568_usb_worker
+ 18/135 Test #191: r0568_usb_worker ...................   Passed    0.00 sec
+        Start 192: r0568_usb_worker_selftest
+ 19/135 Test #189: r0568_refusals .....................   Passed   11.67 sec
+        Start 193: r0568_identity
+ 20/135 Test #193: r0568_identity .....................***Not Run (Disabled)   0.00 sec
+        Start 194: r0568_mutants
+ 21/135 Test #194: r0568_mutants ......................***Not Run (Disabled)   0.00 sec
+        Start 233: board_hash
+ 22/135 Test #233: board_hash .........................   Passed    1.90 sec
+        Start 246: interlace_presentation
+ 23/135 Test #246: interlace_presentation .............   Passed    0.00 sec
+        Start 289: r0555_clx_read
+ 24/135 Test #289: r0555_clx_read .....................   Passed    4.19 sec
+        Start 290: r0555_clxseq
+ 25/135 Test #192: r0568_usb_worker_selftest ..........   Passed   25.27 sec
+        Start 291: r0555_marks
+ 26/135 Test #291: r0555_marks ........................   Passed    0.98 sec
+        Start 292: r0555_hold
+ 27/135 Test #292: r0555_hold .........................   Passed    5.75 sec
+        Start 293: r0555_pfull
+ 28/135 Test #293: r0555_pfull ........................   Passed    9.37 sec
+        Start 294: r0555_pfull64
+ 29/135 Test #294: r0555_pfull64 ......................   Passed   20.46 sec
+        Start 295: r0555_structure
+ 30/135 Test #295: r0555_structure ....................   Passed    1.30 sec
+        Start 319: r0563_cck_structure
+ 31/135 Test #319: r0563_cck_structure ................   Passed   28.52 sec
+        Start 320: r0563_cck_structure_selftest
+ 32/135 Test #290: r0555_clxseq .......................   Passed   91.59 sec
+        Start 321: r0562a_skip
+ 33/135 Test #321: r0562a_skip ........................   Passed    0.70 sec
+        Start 322: r0562a_chain
+ 34/135 Test #322: r0562a_chain .......................   Passed    0.19 sec
+        Start 323: r0562a_diff_run_b
+ 35/135 Test #323: r0562a_diff_run_b ..................   Passed    0.36 sec
+        Start 324: r0562a_diff_state_of_the_art
+ 36/135 Test #320: r0563_cck_structure_selftest .......   Passed   14.51 sec
+        Start 325: r0562a_diff_capricorn_one
+ 37/135 Test #325: r0562a_diff_capricorn_one ..........   Passed   12.27 sec
+        Start 326: r0562a_diff_workbench_13
+ 38/135 Test #324: r0562a_diff_state_of_the_art .......   Passed   15.20 sec
+        Start 327: r0562a_cores_noline
+ 39/135 Test #327: r0562a_cores_noline ................   Passed    5.20 sec
+        Start 328: r0562a_digest_structure
+ 40/135 Test #328: r0562a_digest_structure ............   Passed    0.88 sec
+        Start 329: r0562a_digest_structure_selftest
+ 41/135 Test #329: r0562a_digest_structure_selftest ...   Passed    1.28 sec
+        Start 330: r0562a_mutants
+ 42/135 Test #330: r0562a_mutants .....................***Not Run (Disabled)   0.00 sec
+        Start 331: r0564_pkt
+ 43/135 Test #331: r0564_pkt ..........................   Passed    0.00 sec
+        Start 332: r0564_old
+ 44/135 Test #326: r0562a_diff_workbench_13 ...........   Passed   11.63 sec
+        Start 333: r0564_fw
+ 45/135 Test #333: r0564_fw ...........................   Passed    0.00 sec
+        Start 334: r0564_bridge
+ 46/135 Test #334: r0564_bridge .......................   Passed    0.00 sec
+        Start 335: r0564_filter
+ 47/135 Test #332: r0564_old ..........................   Passed    9.04 sec
+        Start 336: r0564_menu
+ 48/135 Test #336: r0564_menu .........................   Passed    0.00 sec
+        Start 337: r0564_cat
+ 49/135 Test #337: r0564_cat ..........................   Passed    0.01 sec
+        Start 338: r0564_swap
+ 50/135 Test #338: r0564_swap .........................   Passed    0.53 sec
+        Start 339: r0564_swap_hash
+ 51/135 Test #339: r0564_swap_hash ....................   Passed    0.03 sec
+        Start 340: r0564_panel
+ 52/135 Test #335: r0564_filter .......................   Passed    8.71 sec
+        Start 341: r0564_hash
+ 53/135 Test #341: r0564_hash .........................   Passed    0.65 sec
+        Start 342: r0564_font
+ 54/135 Test #342: r0564_font .........................   Passed    0.76 sec
+        Start 343: r0564_filter_mutants
+ 55/135 Test #343: r0564_filter_mutants ...............***Not Run (Disabled)   0.00 sec
+        Start 344: r0564_observation_mutants
+ 56/135 Test #344: r0564_observation_mutants ..........***Not Run (Disabled)   0.00 sec
+        Start 364: r0572_light_run
+ 57/135 Test #364: r0572_light_run ....................   Passed    0.23 sec
+        Start 365: r0572_take_hash
+ 58/135 Test #365: r0572_take_hash ....................   Passed    0.05 sec
+        Start 366: r0572_menu
+ 59/135 Test #366: r0572_menu .........................   Passed    0.32 sec
+        Start 367: r0572_light
+ 60/135 Test #367: r0572_light ........................   Passed    0.01 sec
+        Start 368: r0572_take
+ 61/135 Test #368: r0572_take .........................   Passed    0.48 sec
+        Start 369: r0572_panel
+ 62/135 Test #369: r0572_panel ........................   Passed    0.96 sec
+        Start 370: r0572_default
+ 63/135 Test #370: r0572_default ......................   Passed   10.13 sec
+        Start 371: r0572_mutants
+ 64/135 Test #371: r0572_mutants ......................***Not Run (Disabled)   0.00 sec
+        Start 372: r0572_identity
+ 65/135 Test #372: r0572_identity .....................***Not Run (Disabled)   0.00 sec
+        Start 373: r0572_hotloop
+ 66/135 Test #373: r0572_hotloop ......................***Not Run (Disabled)   0.00 sec
+        Start 454: r0575_frame
+ 67/135 Test #454: r0575_frame ........................   Passed    2.18 sec
+        Start 455: r0575_mutants
+ 68/135 Test #340: r0564_panel ........................   Passed   22.57 sec
+        Start 456: r0575_identity
+ 69/135 Test #456: r0575_identity .....................***Not Run (Disabled)   0.00 sec
+        Start 457: r0575_tid
+ 70/135 Test #457: r0575_tid ..........................***Not Run (Disabled)   0.00 sec
+        Start 462: r0543_default_flip_mutants
+ 71/135 Test #455: r0575_mutants ......................   Passed  103.64 sec
+        Start 463: r0543_observation_7d_mutants
+ 72/135 Test #463: r0543_observation_7d_mutants .......   Passed  150.37 sec
+        Start 464: r0543_flip_rule_selftest
+ 73/135 Test #464: r0543_flip_rule_selftest ...........   Passed   28.38 sec
+        Start 465: r0543_flip_rule_2_selftest
+ 74/135 Test #465: r0543_flip_rule_2_selftest .........   Passed   22.35 sec
+        Start 466: r0546_publish_clean
+ 75/135 Test #466: r0546_publish_clean ................   Passed    0.39 sec
+        Start 467: r0546_publish_nohook
+ 76/135 Test #467: r0546_publish_nohook ...............   Passed    0.73 sec
+        Start 468: r0546_fb_flip_core
+ 77/135 Test #468: r0546_fb_flip_core .................   Passed    0.27 sec
+        Start 469: r0546_flip_mbox
+ 78/135 Test #469: r0546_flip_mbox ....................   Passed   19.74 sec
+        Start 470: r0546_flip_log_grammar
+ 79/135 Test #470: r0546_flip_log_grammar .............   Passed    0.01 sec
+        Start 471: r0546_old_grammars_on_flip
+ 80/135 Test #471: r0546_old_grammars_on_flip .........   Passed    0.37 sec
+        Start 472: r0546_flip_sitting_rule_selftest
+ 81/135 Test #472: r0546_flip_sitting_rule_selftest ...   Passed   12.68 sec
+        Start 473: r0546_flip_rules_mutants
+ 82/135 Test #473: r0546_flip_rules_mutants ...........   Passed  189.83 sec
+        Start 474: r0546_flip_cal_reading_selftest
+ 83/135 Test #474: r0546_flip_cal_reading_selftest ....   Passed    6.99 sec
+        Start 475: r0546_flip_cal_reading_mutants
+ 84/135 Test #462: r0543_default_flip_mutants .........   Passed  599.82 sec
+        Start 476: r0546_interlace_gating_mutants
+ 85/135 Test #476: r0546_interlace_gating_mutants .....   Passed    0.24 sec
+        Start 477: r0546_flip_cut_tests
+ 86/135 Test #477: r0546_flip_cut_tests ...............***Not Run (Disabled)   0.00 sec
+        Start 478: r0546_flip_cells_tests
+ 87/135 Test #478: r0546_flip_cells_tests .............***Not Run (Disabled)   0.00 sec
+        Start 479: r0546_flip_cells_mutants
+ 88/135 Test #479: r0546_flip_cells_mutants ...........***Not Run (Disabled)   0.00 sec
+        Start 480: r0546_off_identity
+ 89/135 Test #480: r0546_off_identity .................***Not Run (Disabled)   0.00 sec
+        Start 481: r0550_presented_area
+ 90/135 Test #481: r0550_presented_area ...............   Passed    1.29 sec
+        Start 482: r0550_init_ladder
+ 91/135 Test #482: r0550_init_ladder ..................   Passed    0.87 sec
+        Start 483: r0550_replicas
+ 92/135 Test #483: r0550_replicas .....................   Passed    0.73 sec
+        Start 484: r0550_hash_unchanged
+ 93/135 Test #484: r0550_hash_unchanged ...............   Passed    0.42 sec
+        Start 485: r0550_copy_range
+ 94/135 Test #475: r0546_flip_cal_reading_mutants .....   Passed  127.35 sec
+        Start 486: r0550_grammar
+ 95/135 Test #486: r0550_grammar ......................   Passed    3.51 sec
+        Start 487: r0550_structure
+ 96/135 Test #487: r0550_structure ....................   Passed    1.57 sec
+        Start 488: r0550_structure_selftest
+ 97/135 Test #488: r0550_structure_selftest ...........   Passed   19.18 sec
+        Start 489: r0550_mutants
+ 98/135 Test #485: r0550_copy_range ...................   Passed  105.80 sec
+        Start 490: r0579_visible_area
+ 99/135 Test #490: r0579_visible_area .................   Passed    1.06 sec
+        Start 491: r0579_init
+100/135 Test #491: r0579_init .........................   Passed    0.57 sec
+        Start 492: r0579_panel
+101/135 Test #492: r0579_panel ........................   Passed    0.70 sec
+        Start 493: r0579_replicas
+102/135 Test #493: r0579_replicas .....................   Passed    0.69 sec
+        Start 494: r0579_hash
+103/135 Test #494: r0579_hash .........................   Passed    0.40 sec
+        Start 495: r0579_det
+104/135 Test #489: r0550_mutants ......................   Passed   30.14 sec
+        Start 496: r0579_copy
+105/135 Test #495: r0579_det ..........................   Passed    2.94 sec
+        Start 497: r0579_grammar
+106/135 Test #497: r0579_grammar ......................   Passed    4.76 sec
+        Start 498: r0579_structure
+107/135 Test #498: r0579_structure ....................   Passed    2.61 sec
+        Start 499: r0579_structure_selftest
+108/135 Test #499: r0579_structure_selftest ...........   Passed   77.67 sec
+        Start 500: r0579_mutants
+109/135 Test #500: r0579_mutants ......................   Passed   83.96 sec
+        Start 501: r0579_reader_selftest
+110/135 Test #501: r0579_reader_selftest ..............   Passed    0.02 sec
+        Start 502: r0579_reader_b_selftest
+111/135 Test #502: r0579_reader_b_selftest ............   Passed    0.01 sec
+        Start 503: r0579_reader_injections
+112/135 Test #503: r0579_reader_injections ............   Passed    1.01 sec
+        Start 504: r0579_reader_mutants
+113/135 Test #496: r0579_copy .........................   Passed  174.06 sec
+        Start 505: r0581_full_height
+114/135 Test #505: r0581_full_height ..................   Passed    1.37 sec
+        Start 506: r0581_init
+115/135 Test #506: r0581_init .........................   Passed    0.67 sec
+        Start 507: r0581_panel
+116/135 Test #507: r0581_panel ........................   Passed    0.83 sec
+        Start 508: r0581_clean
+117/135 Test #508: r0581_clean ........................   Passed    1.00 sec
+        Start 509: r0581_replicas
+118/135 Test #509: r0581_replicas .....................   Passed    0.80 sec
+        Start 510: r0581_hash
+119/135 Test #510: r0581_hash .........................   Passed    0.41 sec
+        Start 511: r0581_det
+120/135 Test #511: r0581_det ..........................   Passed    5.29 sec
+        Start 512: r0581_copy
+121/135 Test #504: r0579_reader_mutants ...............   Passed   30.28 sec
+        Start 513: r0581_grammar
+122/135 Test #513: r0581_grammar ......................   Passed    8.08 sec
+        Start 514: r0581_config
+123/135 Test #514: r0581_config .......................   Passed    0.02 sec
+        Start 515: r0581_config_selftest
+124/135 Test #515: r0581_config_selftest ..............   Passed    0.07 sec
+        Start 516: r0581_structure
+125/135 Test #516: r0581_structure ....................   Passed    1.67 sec
+        Start 517: r0581_structure_selftest
+126/135 Test #517: r0581_structure_selftest ...........   Passed   22.41 sec
+        Start 519: r0581_reader_selftest
+127/135 Test #519: r0581_reader_selftest ..............   Passed    0.02 sec
+        Start 520: r0581_reader_b_selftest
+128/135 Test #520: r0581_reader_b_selftest ............   Passed    0.02 sec
+        Start 521: r0581_reader_injections
+129/135 Test #521: r0581_reader_injections ............   Passed    1.54 sec
+        Start 523: r0581_r2_identity
+130/135 Test #523: r0581_r2_identity ..................   Passed   13.69 sec
+        Start 524: r0581_r2_shape
+131/135 Test #524: r0581_r2_shape .....................   Passed    0.03 sec
+        Start 525: r0581_r2_shape_selftest
+132/135 Test #525: r0581_r2_shape_selftest ............   Passed    0.09 sec
+        Start 527: display_window
+133/135 Test #527: display_window .....................   Passed    0.00 sec
+        Start 541: interlace_timing
+134/135 Test #541: interlace_timing ...................   Passed    0.11 sec
+135/135 Test #512: r0581_copy .........................   Passed  125.87 sec
+
+100% tests passed, 0 tests failed out of 119
+
+Total Test time (real) = 1193.79 sec
+
+The following tests did not run:
+	180 - r0567_identity (Disabled)
+	181 - r0567_mutants (Disabled)
+	193 - r0568_identity (Disabled)
+	194 - r0568_mutants (Disabled)
+	330 - r0562a_mutants (Disabled)
+	343 - r0564_filter_mutants (Disabled)
+	344 - r0564_observation_mutants (Disabled)
+	371 - r0572_mutants (Disabled)
+	372 - r0572_identity (Disabled)
+	373 - r0572_hotloop (Disabled)
+	456 - r0575_identity (Disabled)
+	457 - r0575_tid (Disabled)
+	477 - r0546_flip_cut_tests (Disabled)
+	478 - r0546_flip_cells_tests (Disabled)
+	479 - r0546_flip_cells_mutants (Disabled)
+	480 - r0546_off_identity (Disabled)
+exit 0

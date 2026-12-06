@@ -1,0 +1,25 @@
+# R0581 Gate 3 round 2 - run_cost_r2.sh 9 300 at 8148e7e5, under flock -x /home/francesco/aminds-build/.timing.lock (no other job of this session running). Model in force: Opus 5.5. 2026-12-06T21:08:29Z
+# run_cost_r2: 9 alternating runs of 300 fields per kind; host aarch64, 4 CPUs; ns per field
+r1 ns/field: tall 103172  512 92660  tall-LACE 116498  512-LACE 104461
+r2 ns/field: tall 78227  512 70057  tall-LACE 67448  512-LACE 60242
+r1 ns/field: tall 107587  512 96400  tall-LACE 119683  512-LACE 107528
+r2 ns/field: tall 77419  512 69561  tall-LACE 66787  512-LACE 59991
+r1 ns/field: tall 108772  512 97942  tall-LACE 121984  512-LACE 108684
+r2 ns/field: tall 78064  512 70350  tall-LACE 67036  512-LACE 60320
+r1 ns/field: tall 109864  512 98411  tall-LACE 122195  512-LACE 109195
+r2 ns/field: tall 78815  512 69965  tall-LACE 66742  512-LACE 59506
+r1 ns/field: tall 103792  512 93375  tall-LACE 118031  512-LACE 105040
+r2 ns/field: tall 76505  512 68352  tall-LACE 65466  512-LACE 58824
+r1 ns/field: tall 105048  512 94023  tall-LACE 116684  512-LACE 104408
+r2 ns/field: tall 74751  512 66995  tall-LACE 64115  512-LACE 57950
+r1 ns/field: tall 103115  512 92756  tall-LACE 116112  512-LACE 104010
+r2 ns/field: tall 75479  512 67834  tall-LACE 65059  512-LACE 58647
+r1 ns/field: tall 102716  512 92527  tall-LACE 116195  512-LACE 103942
+r2 ns/field: tall 76367  512 68230  tall-LACE 65511  512-LACE 58518
+r1 ns/field: tall 103631  512 93323  tall-LACE 116975  512-LACE 104073
+r2 ns/field: tall 75008  512 67163  tall-LACE 64493  512-LACE 57584
+median tall      round 1  103792 ns  round 2   76505 ns  ratio x1000  737
+median 512       round 1   93375 ns  round 2   68352 ns  ratio x1000  732
+median tall-LACE round 1  116975 ns  round 2   65511 ns  ratio x1000  560
+median 512-LACE  round 1  104461 ns  round 2   58824 ns  ratio x1000  563
+exit 0
