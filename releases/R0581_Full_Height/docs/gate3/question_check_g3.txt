@@ -1,0 +1,140 @@
+R0581 Gate 3 - independent check of docs/gate3/domanda_g3.txt (the draft, Italian). Checker: fresh agent, 2026-12-06. Read-only; nothing modified but this file.
+
+SUMMARY
+=======
+45 claims checked: 30 TRUE, 1 FALSE, 14 LOOSE.
+Sources: worktree r0581-gate0-wt, HEAD e99e12d5, base f6cf921e; gate3_record.txt, gate3_implementation_notes.txt, runs/*, specs/full_height.txt rev 3, R0580's domanda_g3.md / risposte_g3.md, the image folder, the verify log, logs/r0580_s2_f.log.
+
+THE ONE FALSE
+ F1  Q2 (5) "Otto piccole differenze ... (F-1, F-3 ... F-8)": F-1, F-3, F-4, F-5, F-6, F-7, F-8 are SEVEN (F-2 is item (4)). Say "sette".
+
+THE LOOSE ONES (each with its correction, detail below)
+ L1  Premise: the 11 % is a PC measure of drawing only; the board effect and the real risk (rule L at t=10 s) are not said.
+ L2  Premise: the Oracle's "epsilon 0" omits exit 5 (rcm FINDING, host measure) and that the script is R0555's, not the spec's named one.
+ L3  Q1: "il numero di istruzioni e' lo stesso" holds for the object, not for the linked image (ks_field 1,104 -> 1,108).
+ L4  Q1: "nessuna ... costante cambia": the offsets (immediates) do change; that is the whole point of the shift.
+ L5  Q1: "un caso simile" at R0580 overstates the likeness (different mechanism, different kind of difference).
+ L6  Q1 (and Q2): "il Gate 3 riparte" - the PC work is finished; what follows is delivery and the sitting.
+ L7  Q2 (1): "un controllo che ora conta 6 letture invece di 4" - it counts source lines naming field_parity, and F-14 carries an option for him.
+ L8  Q2 (1): the list of amended older tests is incomplete (F-11, F-12, F-13, F-17 asked for his confirmation too); no file/release count.
+ L9  Q2 (3): "dopo un rifiuto" - the 512 form follows any tall cause (REFUSED, UNDERGRANT, SHORTH).
+ L10 Q2 (4): F-2 has two cases and a choice ("keep, or read as TALL"); the draft names one and does not give the choice.
+ L11 Q3: "dei byte nulli" - there are exactly 2 NUL bytes in 232,985.
+ L12 Q3 option a: a NUL-stripped copy changes the sha256 the readers and the ratified spec pin (raw file's acce9be0...).
+ L13 Q3 option a: "l'immagine non cambia" is true of every option in the draft and says nothing here (readers are not in the image); the real consequence (tests changed after the clean verify) is not said.
+ L14 Closing paragraph: "consegno ... in /home/francesco/aminds-target-images/" contradicts the run sheet ("NON consegno").
+
+Also flagged below: omissions (section B), things that decide for him (C), wording a non-developer would misread (D).
+
+======================================================================
+A. CLAIM-BY-CLAIM
+======================================================================
+PREMISE
+ P1  TRUE   Full verify on a clean clone exited 0 at the second attempt, 16:50-18:53. /home/francesco/aminds-build/r0581-g3-verify.log: first line time 16:50:22; last lines "[100%] Built target verify", "verify exit 0", "18:53:15"; 54,879 lines; sha256 1a443ea2... (as the record says); `tr -d '\0' | grep -ac '^\[FAIL\]'` = 0. (The record's "indented [FAIL]" nuance is stated in the record; not rechecked line by line.)
+ P2  TRUE   First attempt stopped on R0536 T11: record sec. 6 (16:22-16:49, EXIT 2, "worker dead at 121086"); r0581-g3-verify.attempt1-r0536-t11.log has 0 lines starting [FAIL] and ends mid-run (file mtime 16:49:29); r0581-g3-r0536-alone.log ends "T11 PASS ... UNIT TESTS PASS". "Known load flake": the record cites "the brief's list" - I could not see that brief; accept as recorded.
+     Note for accuracy: both attempts ran on 9083c722; HEAD e99e12d5 differs from it only by 19 files of text under docs/gate3 (git diff --stat 9083c722 e99e12d5), so the verify covers the code.
+ P3  TRUE   `git diff --stat f6cf921e..e99e12d5 -- src/machine include reference tools/refexport tools/oracle golden` printed nothing (rc 0). Also empty for third_party. (The draft omits include and third_party from its list; both are empty too - fine.)
+ P4  LOOSE  Oracle: runs/oracle_r0555.txt shows "ORACLE R0555: epsilon = 0 (...) every check holds, and an rcm FINDING - reported" for workbench_13, state_of_the_art, capricorn_one, spooky; 109 [PASS], 0 [FAIL]. So the four titles and epsilon 0 are TRUE. But every title exits 5 (the rcm host FINDING, a host timing measure of 3.2-33.3 ms) and the draft says nothing of it; and the spec (FH-I.1) names oracle_cores.sh, Gate 3 used oracle_r0555.sh (the record's own words: "stale since R0555"). At R0580 the script swap was one of the nine points he accepted; here it is not in Q2's list.
+     Correction: add one clause: "(il codice d'uscita e' 5, come a R0579 e R0580: una misura del PC sul tempo di un rilancio, non un errore)" and add the script swap to Q2.
+ P5  TRUE   kernel8-r0581-f built twice, kernel8.img and ELF cmp-identical: runs/images.txt line "[PASS] r0581-f: built twice ...". `sha256sum -c SHA256SUMS` in /home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f/: kernel8-r0581-f.img: OK, config.txt: OK.
+ P6  TRUE   check_cck_structure.sh "SAME" against R0580's F Spooky image (its pinned base, ELF d474156a...) and against base-f: runs/cck_f_vs_pinned_base.txt "check_cck_structure: PASS", SC1/SC2 all "SAME STRUCTURE".
+ P7  LOOSE  "Disegnare il quadro alto costa circa l'11 % in piu' del quadro da 512 righe (1,107-1,113 volte)": the figures are right (notes COST: 1.107-1.111, 1.113 with the 1,504 black stores a field; 10.7-11.3 %). But it is the drawing code measured on THIS PC (cost_fh.c), not the board, and the run sheet puts the whole effect at 0.74-0.81 % of a frame (149-163 us). A non-developer will read "l'11 %" as "the machine is 11 % slower". Also the draft omits what that cost is for: the run sheet says rule L (Spooky Town at 10 s, limit -5.0 ms, band -2.1 to -6.8 ms) "FALLIRE A 10 SECONDI E' PIU' O MENO PROBABILE QUANTO PASSARE". That is the real risk of this image and he has not been told it in this text (it is in the run sheet and, presumably, in the ratification).
+     Correction: "Sul PC, disegnare il quadro alto costa circa l'11 % in piu' del disegno a 512 righe (1,107-1,113 volte); sulla scheda e' meno dell'1 % di un quadro. E' il rischio della seduta: la regola L a 10 secondi puo' fallire o passare."
+ P8  TRUE   FH-I.3 (specs/full_height.txt:459-462): "one function outside it stops Gate 3". Record sec. "GATE 3'S STATE". "Ti chiedo tre cose": three questions follow - true.
+
+QUESTION 1
+ 1.1  TRUE   T-ID stops "as the spec says": see P8; runs/identity_f.txt "[FAIL] undeclared functions in ...main.c.obj: ks_disk_swap.constprop.0, ks_field".
+ 1.2  TRUE   Exactly these two are undeclared and differ beyond immediates (tid_explanation.txt). BUT see C2: nine other undeclared functions of main.o also differ (immediates only) and pass by a rule the R0581 spec does not state.
+ 1.3  TRUE   "Il loro testo non e' cambiato": notes G3-T1 "Neither's source changed"; git diff f6cf921e..e99e12d5 on src/hal/rpi4 lists main.c changes only in the declared parts (record sec. 1).
+ 1.4  TRUE   Struct grows 16 bytes: g_fb size 0x138 -> 0x148 (tid_explanation.txt; 0x148-0x138 = 0x10).
+ 1.5  TRUE   "tutto quello che viene dopo in memoria si sposta di 16 byte": "every main.c .bss object after it moves by 0x10" (tid_explanation.txt). Precisely: the main.c objects after g_fb in .bss.
+ 1.6  TRUE   str -> stur in both functions (tid_explanation.txt diff: ks_field 2 lines, ks_disk_swap 2 lines + the one at 309).
+ 1.7  TRUE   ks_disk_swap: the two `add` that formed x19+offset+w20*4 move from before to just before the store (diff lines 299/304 vs 307-309), registers renamed (w1/w2, x21/x1).
+ 1.8  LOOSE  "Il numero di istruzioni e' lo stesso": TRUE for the object (ks_field 974 = 974, ks_disk_swap 861 = 861, tid_explanation.txt). FALSE for the linked image: runs/cck_f_vs_pinned_base.txt "[info] SC3 ks_field.lto_priv.0: 1104 -> 1108 instructions, 26 in changed regions" (the LTO link; the record attributes it to the g_fb layout). The sentence is about the image he will boot as much as the object.
+     Correction: "Nell'oggetto il numero di istruzioni e' lo stesso (974 e 861); nell'immagine finale ks_field ha 4 istruzioni in piu' (1.104 contro 1.108), e il controllo di struttura del giro del core 0 resta UGUALE."
+ 1.9  LOOSE  "nessuna chiamata, salto o costante cambia": record: "no call, branch, condition or constant of the program changed" - after the immediates (offsets, #1424 -> #1440 ...) are normalised away. The offsets themselves all change (88 and 54 raw lines differ). "Costante" will be misread by a non-developer as including them; the draft's own sentence before says addresses move.
+     Correction: "nessuna chiamata, nessun salto, nessuna condizione e nessun valore del programma cambia: cambiano solo gli indirizzi spostati e la forma dell'istruzione".
+ 1.10 LOOSE  "A R0580 un caso simile (funzioni non nominate che cambiavano per una ragione dichiarata) l'hai accettato." R0580 G3-F10 (risposte_g3.md): he answered "a: accetto (Recommended)" - TRUE. But the case differed: there the compiler had COPIED a declared function (am_denise_reset) into three undeclared ones, whose only difference was that copy's extra instruction (and den_load_words, two instructions, by rev. 3), and the spec already had a rule for copies ("come la specifica scrive gia' per den_window"). Here nothing declared is copied in; the two functions differ only because the compiler chooses another instruction form for moved addresses. Same family (undeclared function, no source change, reason traceable to a declared change), different mechanism, and no existing spec rule to lean on. The run sheet says "E' lo stesso caso di R0580" - also an overstatement.
+     Correction: "A R0580 hai accettato un caso della stessa famiglia (tre funzioni non nominate cambiavano perche' il compilatore ci copiava dentro una funzione dichiarata). Questo non e' lo stesso meccanismo: qui il compilatore cambia la forma dell'istruzione per indirizzi spostati."
+ 1.11 LOOSE  Option a: "Le registro qui; la lista dichiarata non si tocca" TRUE (R0580's same practice; declared list unedited, record). "L'immagine resta quella" TRUE. "il Gate 3 riparte": the PC work is done and the record says Gate 3 is "stopped on one row"; after "a" nothing restarts on the PC, the run sheet is released and the image delivered (his own closing paragraph says so). R0580's wording was reused. Say "il Gate 3 puo' chiudere" / "il foglio della seduta viene sbloccato".
+ 1.12 TRUE   Option b: spec revision, text only, ratify before the sitting; image unchanged (the list is not an input to the image). Consistent with R0580's option b. True consequence "un giro di domande in piu'".
+     Missing option: the record's G3-T1 (c) "reshape main.c's data so nothing shifts" (beyond A6; "not proposed"; it would not remove the shift of g_fb's own successors). Leaving it out is defensible, but the draft should say it was considered and why not, or he cannot know the choice was narrowed for him. It would also change the image (rebuild, new hashes, new verify) - the draft's two options both keep the image.
+
+QUESTION 2
+ 2.0  TRUE   "E' gia' tutto fatto e scritto nel registro; nessuno cambia l'immagine": record sec. 4, notes sec. 3-5; commits 3a909488 etc. True of the state as it stands; see C3 for what happens if he refuses.
+ 2.1  TRUE   (1) frozen view's 23rd layer, "come a R0575 e R0579": F-10 ("exactly as at R0575 and R0579"; twenty-third layer R0581_DECLARED). Also its consumers (check_usbp/usbh_structure, mutate_default_flip, mutate_smp_bar) - not named in the draft, fine.
+ 2.2  TRUE   injectors of R0579 and R0580: F-16.
+ 2.3  LOOSE  "un controllo che ora conta 6 letture invece di 4": F-14 is tests/check_interlace_gating.sh counting LINES of am_fb_rpi4.c naming fb->field_parity (4 -> 6), "a DECLARED FINDING by the spec's own row". Not "letture" (reads) in the board sense. And the record gives him a choice the draft hides: "Accept, or ask for a single-read shape of fb_on_line (not done: beyond the smallest change)".
+     Correction: "un controllo che conta le righe di codice che leggono la parita' del campo: sono 6 invece di 4 perche' le due righe nere ne leggono due in piu' (la specifica lo chiama un risultato da dichiarare)". Keep it inside (1) but add: "se preferisci una forma che legge la parita' una volta sola, e' un'altra modifica al codice ratificato".
+ 2.4  LOOSE  Completeness of (1): record sec. 4 lists 14 failing steps and groups LAYER (F-10, F-15), RULE CHANGED (F-13, F-14, F-11), FIXTURE (F-11), ANCHOR (F-12, F-17), FIXTURE SOURCE (F-16). The record (sec. 7) asks his confirmation of "F-11, F-12, F-13, F-17" and of "F-10/F-15/F-16". The draft's (1) names the layer, the injectors and the count only. Missing: F-13 (R17 (e) of check_component_observation.sh rewritten, which moves the pin in check_smp_barrier.sh B12), F-12/F-17 (mutant anchors moved in R0575 M28, R0550 MA16/21/22, R0579 MV8..MV32, R0532 P38), F-11 (init-built fixtures now get a REFUSE of the tall request first). `git diff --name-only f6cf921e e99e12d5` outside R0581: 36 older files in 11 releases/tests (R0532, R0536, R0543, R0550, R0564, R0567, R0568, R0575, R0579 + tests/ + CMakeLists/ADR texts). At R0580 the equivalent point said "dieci file di prova di sette release vecchie".
+     Correction: add a count and the missing groups: "...e le prove vecchie che controllano il quadro a 512 righe (R0550, R0564, R0579, ...), i punti dove i mutanti cercavano un testo che si e' spostato, e il controllo R17 (e) dei componenti".
+ 2.5  TRUE   (2) calibration image stays at 512: D-1 (FB_FIRST_RUNG 3 only without AM_CORES_FLIP_CAL; FH-10.1 read over FH-5.2). "e' uno strumento congelato" matches the notes. (The record offers him "if he wants it tall, its step 0 offsets change" - option b covers it.)
+ 2.6  LOOSE  (3) "Il messaggio d'avvio nomina l'altezza chiesta (572, oppure 512 dopo un rifiuto); la specifica mostra solo 512": D-2: 572 when the narrow grant came at rung 3 (no tall cause), 512 after a tall cause; FH-6.2 shows only 512. TRUE in substance. "rifiuto" is narrower than "tall cause" (REFUSED, UNDERGRANT, SHORTH). Say "dopo un rifiuto o una concessione troppo piccola". Minor.
+ 2.7  LOOSE  (4) "Un quadro alto concesso piu' stretto di 784 colonne, caso che i testi non prevedono, i lettori lo leggono come NON PIU' ALTO": F-2 first case, TRUE. Incomplete: F-2 is two cases (the second: a tall frame granted at the 512 rung, I6b), and the record says "For him: keep, or read a narrow tall frame as TALL". "NON PIU' ALTO" is the run sheet's phrase (and means: finish the run anyway and report it), unexplained to him here.
+     Correction: say what the reader then prints/does, and give the choice (keep NOT TALLER / read as TALL).
+ 2.8  FALSE  (5) "Otto piccole differenze ... (F-1, F-3 ... F-8)": the set F-1, F-3, F-4, F-5, F-6, F-7, F-8 has seven members. (If F-2 is counted it is eight, but F-2 is already item (4), and the draft's range excludes it.) Note too that F-4 is a mutant-killer substitution and F-7 a scene choice - "differenze di parole o di dettaglio fra la specifica e le prove" fits F-1, F-3, F-5, F-6, F-8 better than F-4/F-7; "sette punti di dettaglio" is safer.
+ 2.9  TRUE   (6) process note: notes PROCESS NOTES (i): r0542_frozen_view.py edited by a short Python script, unique anchors asserted, output read back, undo verified; "near the brief's never sed test scripts". The draft says "Python" and "controllati/verificato" - accurate. The record has two more process notes the draft leaves out (see B3).
+ 2.10 TRUE   Option a: "Resta tutto come nel registro" - and the image does not change; the same "il Gate 3 riparte" wording issue as 1.11 (I count it once, in 1.11).
+ 2.11 TRUE   Option b: "Ti porto i punti separati, ciascuno con le sue opzioni, prima della seduta" - an offer, accurate. It omits what refusing would cost (C3).
+
+QUESTION 3
+ 3.1  TRUE   "i due lettori ... e le loro prove sul PC dentro la verifica, leggono il log": read_s1_r0581.py:57 BASE_LOG, read_s1b_r0581.py:15 R0580_F_LOG, inject_s1_r0581.py:30 BASE_LOG, all the absolute path /home/francesco/projects/Aminds/logs/r0580_s2_f.log; ctest entries r0581_reader_selftest and r0581_reader_b_selftest (CMakeLists.txt:5009-5010) and the injector/reader-mutant runs are in verify (record sec. 3).
+ 3.2  TRUE   "la tua seduta S2 di R0580": R0580's run sheet row 2: kernel8-r0580-f2 -> r0580_s2_f.log; R0580 reading_s2.txt, "2 F r0580_s2_f.log acce9be021ef5f13".
+ 3.3  TRUE   "non e' nel repository: logs/ e' ignorato da git": .gitignore:44-45 "logs/*", "!logs/README.md"; `git check-ignore -v logs/r0580_s2_f.log` -> .gitignore:44; `git ls-files logs` -> only logs/README.md.
+ 3.4  TRUE   "su un'altra macchina, o se il file sparisce, quelle prove falliscono": the path is absolute and load_base refuses an absent file or a wrong sha256 (read_s1_r0581.py:168). (The injector even has a case "I-BASEMISSING".) The file is root-owned (-rw-r--r-- root root), so it also cannot be touched by the session.
+ 3.5  TRUE   "233 KB": stat 232,985 bytes (= 233.0 kB decimal, 227.5 KiB). Fine.
+ 3.6  TRUE   "testo della scheda (righe d'avvio e di stato)": a banner line, [BOOT], [USBH] x137, [R0449 KS] x139, [R0463] x84, [R0564] x36, ...; 436 lines after NUL removal; last line "[R0449 KS] t=205s ...".
+ 3.7  LOOSE  "con dei byte nulli": exactly 2 NUL bytes (`tr -cd '\0' | wc -c` = 2; 232,985 -> 232,983 stripped). "dei" suggests many. Correction: "con due byte nulli".
+ 3.8  LOOSE  Option a: "una copia senza i byte nulli ... con la sua impronta". The pin in both readers and in the ratified spec (7.1 row 5; spec line 321 "sha256 prefix acce9be021ef5f13") is the RAW file's sha256 acce9be021ef5f13feb7fc73599f82eb724a7e64a8dadf13f45ace3b4a6eb962 (read_s1_r0581.py:58 comment "the raw file's sha256"). The stripped file has sha256 4aff92b7...; so option a silently moves a ratified pin and R0580's own evidence (reading_s2.txt) names the old one. A byte-identical copy (2 NULs kept) keeps the pin, the spec and R0580's records valid, and the readers already strip NULs when reading (the stated rule "NUL bytes stripped", read_s1_r0581.py:38). The draft's choice to strip is not needed and is not explained.
+     Correction: offer "una copia identica byte per byte (con i due byte nulli), con la stessa impronta acce9be0...; i lettori cambiano solo il percorso". If he prefers the stripped form, say the pin changes to 4aff92b7... and R0581's spec row 5 reads differently (text-only note).
+ 3.9  TRUE   "Il README di logs/ dice che le prove vanno nella release che le usa": `git show HEAD:logs/README.md`: "Nothing in it is evidence - evidence lives in the release that owns it, releases/RXXXX_Name/docs/ and tests/target/ ... committed there deliberately. A log here is disposable and is overwritten by the next run of the same thing." True in substance (it does not say "the proofs that read them go in the release", it says evidence does). Note: in /home/francesco/projects/Aminds (main), `git status` shows " D logs/README.md": the file is deleted in the working tree (still in HEAD); `ls logs` there shows many other logs. If he opens the directory he will not find the README. Not the draft's error; say "(nel commit; nella tua cartella e' cancellato)" or ignore.
+ 3.10 LOOSE  Option a: "Rifaccio le loro prove sul PC; l'immagine non cambia": TRUE (readers/tests are not an input of the image: runs/images.txt built from 9083c722; tests/target is outside the image). But it carries no information (it would be true of any choice here) and it says nothing of what does change: tests/CMake files change after the clean-clone verify at 9083c722, so that verify no longer covers the final commit; the draft should say whether the whole verify is redone (~2 h, 16:50-18:53) or only the affected tests (and that this goes in the record).
+ 3.11 TRUE   Option b: "Le prove restano legate a questa macchina; lo scrivo nel registro": already recorded as F-9. Accurate; omits the risk that the file is root-owned in an ignored directory and could be lost, and that the verify of any future clone elsewhere fails (stated in the premise).
+
+CLOSING PARAGRAPH
+ 4.1  LOOSE  "consegno kernel8-r0581-f in /home/francesco/aminds-target-images/ con il SHA256SUMS generale rifatto": run_sheet.txt line 5: "NON consegno: la cartella e' pronta in /home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f/, la metti tu dove vuoi"; record: "Nothing written to /home/francesco/aminds-target-images". /home/francesco/aminds-target-images/ exists and has a general SHA256SUMS (so the practice is real), but the draft contradicts the run sheet it refers to. One of the two must change before he reads either.
+ 4.2  TRUE   "tabella dell'avvio (un solo avvio F, circa 14 minuti, log r0581_s1_f.log)": run sheet table header and "DURATA: circa quattordici minuti", "r0581_s1_f.log", no Pico, no H boot.
+ 4.3  (not a claim) The closing says what follows "se 1 a, 2 a e 3 a o b"; it does not say what follows for 1 b (spec revision, image the same, delivery waits for ratification), 2 b, or a mixed answer. Add one line each.
+
+======================================================================
+B. OMISSIONS (things in the record he should hear, not in the draft)
+======================================================================
+ B1  The nine other main.o functions that differ in immediates only (F: fc_field, fc_status, ks_boundary, ks_menu_step.constprop.0, ks_on_start, ks_on_status, ks_sd_error, ks_xd_boot_stop, ks_xd_poweron) are undeclared too, and the tool passes them by an "immediates only, RE-8.4" relaxation (identity_objects_r0581.sh:63-79, relax()) inherited from R0580's tool. R0581's FH-I.3 does not state that relaxation ("lists the functions whose text differs and requires a SUBSET of" the list; grep -i immediate in specs/full_height.txt: no hit). By the letter, FH-I.3 would stop on 11 functions, not 2. If he accepts "two", he should know the other nine were let through by an unwritten convention (the same one he passed at R0580, but never re-stated for R0581). Put it in Q1: "Altre nove funzioni di main.o cambiano solo negli indirizzi; la prova le lascia passare, come a R0580, ma il testo di R0581 non lo scrive."
+ B2  The Oracle script swap (P4) and exit 5.
+ B3  Process notes the draft drops from (6): `pgrep -f` used once read-only; a tracked __pycache__ .pyc (R0574 read_s3b) rewritten by a reader run, restored with git checkout and not committed; disk had 6.3 GB free at the start (the brief asks about 8), only own trees deleted; 3.2 GB of others' scratch in /home/francesco/aminds-build/tmp left. These are the "cose fatte male" a Gate 3 record normally tells him (R0580's context section did).
+ B4  Findings in the record that touch figures given to him earlier: the line 312 band is 105 fields of 256, where Gate 0 had read 111 (Gate 0 used the pre-R0580 exporter and read line 312's tail from row 313). Worth one line in the premise since the ratification used Gate 0's figures.
+ B5  The pad skip (FH-3.5) was measured and NOT taken (his Q-1 b "alleggerisci solo se misurato"): the draft's premise mentions only the cost. One clause.
+ B6  The declared-equivalent mutant MT39a and the accepted survivor M37 of R0536's runner (accepted since R0541): not in the draft; these are routine and fine to keep out, but R0580's draft listed mutants ("quattro uccisi da un altro caso").
+ B7  What refusing costs, per item (C3).
+ B8  Rule L risk (P7).
+ B9  The record's "(c) reshape main.c's data" (1.12).
+
+======================================================================
+C. THINGS THAT DECIDE FOR HIM
+======================================================================
+ C1  Q1 and Q2 both label "a" Recommended - fine and consistent with R0580. But the premise sentence "Il Gate 3 e' fermo su una riga che la specifica dice di fermare" is neutral; the text of Q1 ends "A R0580 ... l'hai accettato", which is an argument for "a" built on an overstated likeness (1.10). Soften as proposed.
+ C2  Q1 states the cause as settled ("per la crescita dichiarata della struttura"). It is supported (object dump read by Gate 3), but it is the session's reading; it was not tested by e.g. compiling with the old layout and the new code. Say "dalla lettura del codice macchina, la sola causa e' ...".
+ C3  Q2 option a/b: "se li rifiuti" is not said. State per item: (1) refusing sends back the amended older tests: the full verify fails and Gate 3 stays stopped (R0580 said so); (3) the boot-line wording would change the image (new build, new hashes, new reading); (4) changing the readers' reading of narrow tall frames changes the readers only (PC re-run). Without it "a: accetto tutto" looks free.
+ C4  Q3 option a: "Metto una copia senza i byte nulli ... e i lettori leggono quella" fixes the form of the copy for him (3.8); give the byte-identical form as the Recommended one or ask.
+ C5  The recommended options: I would keep "a" as Recommended in all three; 3 should read "copia identica" (3.8).
+
+======================================================================
+D. WORDING A NON-DEVELOPER WOULD MISREAD
+======================================================================
+ D1  "str diventa stur", "x19", "stur": harmless as quoted (they are forms of the same write), but add "(due modi di scrivere lo stesso dato in memoria)". The draft does not explain what a "forma" of a write instruction is.
+ D2  "T-ID", "FH-I.3", "G3-T1", "F-9": labels; he saw some at R0580. Keep, but write T-ID once as "la prova che confronta i pezzi di programma" (done in the text, good).
+ D3  "il registro": means gate3_record.txt / the notes. Write "il registro del Gate 3 (gate3_record.txt)" once.
+ D4  "Il Gate 3 riparte" (1.11): reads as "more work to do". See 1.11.
+ D5  "l'11 %" (P7).
+ D6  "costante" (1.9).
+ D7  "i lettori" (Q2 (4), Q3): defined nowhere in this draft; the run sheet calls them "lettori" (the two Python programs that read the board log after the sitting). Add "(i due programmi che leggono il log della scheda)".
+ D8  "NON PIU' ALTO" (2.7): explain.
+ D9  "vista congelata ... strato ventitreesimo": opaque; "la copia congelata dei sorgenti vecchi usata dalle prove, con un ventitreesimo strato di correzioni (come a R0575 e R0579)".
+ D10 Header line 1 says "BOZZA, prima del controllo indipendente question_check_g3.txt": remove before it goes to him.
+
+======================================================================
+E. NOT A DEFECT, CHECKED
+======================================================================
+ - Draft says the Oracle includes Spooky Town as a 4th title: true (the acceptance set is three; the fourth was added at R0580, runs/oracle_r0555.txt).
+ - Option 3b/3a are both truthful about their direct effect; no further option is needed beyond the byte-identical copy (3.8) and an option "mettilo in docs/ della release e nella ignore-list"? not needed.
+ - "16:50-18:53" is the log's own timestamps (16:50:22 -> 18:53:15), i.e. 2 h 03 min.
