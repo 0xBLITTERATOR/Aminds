@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+# place_adrs_r0581.py - R0581 Gate 3 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila
+# (Recommended)"; A6.7). Model in force: Opus 5.5. Recorded as .py.txt (R0577's and R0579's place_adrs.py.txt precedent); run ONCE from the repository
+# root: python3 -I releases/R0581_Full_Height/docs/gate3/place_adrs_r0581.py.txt
+# INSERTIONS ONLY: every edit inserts text at a point fixed by an anchor that must occur exactly once; no character of the existing text is removed or changed.
+#   (1) ADR-0058: the Status line and the Amends header (A6's entries); in-place notes at D1, D3, D4, D6.2, D6.6, D7 (placement), A3.D6 and A3.D11; the
+#       amendment's text appended at the end, converted mechanically from releases/R0581_Full_Height/docs/gate1/adr_0058_a6.txt revision 3 (its "=====" lines
+#       dropped, its section titles made "###" headings, its PROPOSED status paragraph replaced by the ratified status).
+#   (2) THE AMENDMENT (A6.D4, MA-2, one decided line ratified with A6) of ADR-0052 D2, A1.1, A1.2, A1.6 and ADR-0084 D4.7 ("height x pitch").
+#   (3) Annotations: ADR-0044 D5; ADR-0072 A1.D3 (A6.D8's text); ADR-0081 D8.3 (noted, unchanged); ADR-0084 A-3, D3.8's table (a row inserted ahead of
+#       A5.D5's), D4.1, D6.4; ADR-0086 A5 (A6.D9's text, the pin) and D4.1 / D4.4 (the panel's rows on the tall frame); ADR-0040 A1 (the model's long field
+#       as the source of the presented lines; the stale header).
+#   NOT here (Gate 5's, by R0579's and R0580's precedent): the SIMD_PATHS_MILESTONE_STATE.md register rows (A6.6) and CLAUDE.md item 1.
+import sys
+WORDS = '"a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"'
+R = 'RATIFIED by Francesco 2026-12-06 (' + WORDS + ')'
+RS = 'RATIFIED 2026-12-06'
+def ins_after(path, anchor, text, after_line=False, after_close=False):
+    """insert `text` right after `anchor` (default), after the end of the anchor's line (after_line), or after the first ']*' following it (after_close)"""
+    t = open(path, encoding='utf-8').read()
+    n = t.count(anchor)
+    if n != 1:
+        sys.exit('%s: anchor found %d times: %r' % (path, n, anchor[:80]))
+    i = t.index(anchor) + len(anchor)
+    if after_close:
+        j = t.find(']*', t.index(anchor))
+        if j < 0: sys.exit('%s: no ]* after %r' % (path, anchor[:60]))
+        i = j + 2
+    if after_line:
+        j = t.find('\n', i)
+        i = len(t) if j < 0 else j
+    open(path, 'w', encoding='utf-8').write(t[:i] + text + t[i:])
+
+A58 = 'docs/adr/0058-display-fidelity-mapping.md'
+if '## Amendment A6 (R0581)' in open(A58, encoding='utf-8').read(): sys.exit('A6 already placed')
+ins_after(A58, '256 lines unchanged. Placed 2026-12-04 at R0579\'s Gate 3, IMPLEMENTED on the host, NOT frozen; the amendment is at the end of this document.',
+  '\n  **Amendment A6 (R0581) ' + R + '** - the presented lines are every line the machine sends, lines 29..312 (284: node0085\'s first displayable line to the'
+  ' model\'s long field\'s last), centred in a 784 x 572 frame with two black lines at the bottom (his 0 a, 1 a); the field\'s last line has no tail (black), and'
+  ' line 311\'s tail and line 312\'s head are written black at vpos 311 in every field; the grant ladder gains a height rung (784 x 572 -> 784 x 512 -> 672 -> 640 -> 640 x 1,024,'
+  ' at most five requests; four buffers fall back to 256 lines, his 3 a); config.txt gains max_framebuffer_height=1500; the menu\'s top is 150 on the tall frame; the'
+  ' per-field clean skips the black rows (amending ADR-0052 A1.x and ADR-0084 D4.7). Placed 2026-12-06 at R0581\'s Gate 3, IMPLEMENTED on the host, NOT frozen; the'
+  ' amendment is at the end of this document.')
+ins_after(A58, 'ADR-0084 (A-3, D3.8\'s table, D4.1, D6.4) and ADR-0086 (A5, A1\'s five ranges).',
+  '\n  - **A6 (R0581), ' + RS + ' (' + WORDS + '):** D1, D3 (the rule), D4, D5 (A5.D5, A3.D5), D6.2, D6.6, D7, Consequences; A5.D1, A5.D2, A5.D5, A5.D8, A5.D9;'
+  ' A3.D6, A3.D11; AMENDS ADR-0052 A1.x and ADR-0084 D4.7 (the per-field clean\'s range); and, by A6.7, annotations in ADR-0040 A1, ADR-0044 D5, ADR-0072 A1.D3,'
+  ' ADR-0081 D8.3 (noted, unchanged), ADR-0084 (A-3, D3.8\'s table, D4.1, D6.4) and ADR-0086 (A5\'s pin, D4.1, D4.4).')
+N6 = ' *[Amendment A6 (R0581), ' + RS + ': '
+ins_after(A58, 'lines 44..299; A3\'s text and the text below are kept as history.]*',
+  N6 + 'replaced by A6.D1: the presented rectangle is periods 186..969 (784 columns) and lines 29..312 (284 lines), in a frame of 572 rows: line v is rows 2 (v - 29) and'
+  ' +1 (LACE clear) or the one row 2 (v - 29) + parity (woven); rows 568..571 (the lines 313 and 314 a field does not have) are black, keeping the standard window centred;'
+  ' the older texts kept as history.]*')
+ins_after(A58, 'the framebuffer is 784 x 512 on the WIDE rung; the old text kept as history.]*',
+  N6 + 'added by A6.D2: a row w in 30..312 writes line w-1\'s tail and, in 29..312, line w\'s head; a row with vpos < 29 or past the frame\'s last line writes nothing;'
+  ' the field\'s last line has no tail (its columns 722..783 black); at the arrival of vpos 311, in every field, line 311\'s tail and line 312\'s head are written black and'
+  ' row 312 overwrites them; the framebuffer is 784 x 572 on the tall frame; the old text kept as history.]*')
+ins_after(A58, 'the copy range (0, 908) over 257 lines.]*',
+  N6 + 'replaced by A6.D4: on the tall frame the added cost is 223,253-245,034 cycles a field (149-163 us) after the clean skips the four black rows and with the'
+  ' 1,504 black stores of every field; rule L read against the base\'s own windows (R0580\'s F image); what follows a failure is his answer to Q-1 ((b): a lightening round'
+  ' at identical pixels inside R0581, a second sitting reads it); the per-field clean covers rows 0..567 on the tall frame (amending ADR-0052 A1.x and ADR-0084 D4.7).]*')
+ins_after(A58, 'the trigger stays; vertical: R-PA-VERT (A5.6).]*',
+  N6 + 'replaced by A6.D6: vertical: closed at R0581\'s freeze for every window the acceptance set opens within lines 29..312, provided the sitting reads it; lines above 29'
+  ' are vertical blanking (node0085) and 313..314 do not exist; trigger "a window above line 29 or below line 312, or Francesco seeing content cut off" (R-PA-VERT, A6.6).]*')
+ins_after(A58, '784 x 512 becomes about 1,654 x 1,080; the scaler, the kernel and the unevenness are A4.D3\'s.]*',
+  ' *[R0581 (A6), ' + RS + ': 784 x 572 becomes about 1,480 x 1,080; the scaler, the kernel and the unevenness are A4.D3\'s.]*')
+ins_after(A58, 'columns are periods 186..907 of the row, then periods 0..29 of the NEXT row, then black past period 937.]*',
+  ' *[R0581 (A6), ' + RS + ': rows are 2 (vpos - 29) (+1, or the parity) on the tall frame; rows 568..571 and the last line\'s columns 722..783 are black.]*')
+ins_after(A58, 'the boot line is "[R0579] presented area: ..." with the granted width and pitch (A5.D5).]*',
+  ' *[R0581 (A6), ' + RS + ': rows are 2 (vpos - 29) (+1, or the parity) on the tall frame; rows 568..571 and the last line\'s columns 722..783 are black; the boot line'
+  ' is "[R0581] presented area: ..." with the granted width, height and pitch (A6.D5).]*')
+ins_after(A58, '**A3.D6 — D6.2 is amended: the horizontal residual is closed for the measured windows; the vertical stays open.**',
+  ' *[R0581 (A6), ' + RS + ': the vertical half is replaced by A6.D1 and A6.D6 (lines 29..312, closed for windows within them if the sitting reads it).]*')
+
+# the amendment's text, appended
+src = open('releases/R0581_Full_Height/docs/gate1/adr_0058_a6.txt', encoding='utf-8').read().split('\n')
+start = next(i for i, l in enumerate(src) if l.startswith('Model in force:'))
+body = []
+for l in src[start:]:
+    if l.startswith('=====') and set(l.strip()) == {'='}: continue
+    if l[:3] == 'A6.' and l[3:4].isdigit() and l[4:5] == ' ' and l[5:6].isupper():   # every section title of A6 (A5's test required the whole line upper case and missed six)
+        body.append('### ' + l[:4] + ' —' + l[4:]); continue
+    body.append(l)
+while body and body[-1] == '': body.pop()
+head = ['', '', '## Amendment A6 (R0581) — The presented lines are widened to every line the machine sends, lines 29..312, centred in a 784 x 572 frame; the grant ladder gains a height rung; config.txt gains one line',
+        '',
+        '**Status: ' + R + ', revision 3.** His words, verbatim: *' + WORDS + '* (on `releases/R0581_Full_Height/docs/gate2/domanda_ratifica.md`; recorded in'
+        ' `releases/R0581_Full_Height/docs/gate2/risposte_ratifica.md`), which ratified this text (points 1-10 of A6.8, the menu\'s number 150 included),'
+        ' `specs/full_height.txt` revision 3, the clean line\'s amendment of ADR-0052 and ADR-0084 D4.7, and the sitting plan revision 3; Q-1 (b): a lightening round of'
+        ' core 0\'s draw inside R0581 at identical pixels is authorised in advance if rule L fails (arm64\'s advanced instructions admitted; the graphics accelerator,'
+        ' R-CLEAN-CORE2 and the second copy excluded); Q-2: the -DAMINDS_USB_HOST=OFF recipe keeps compiling (no P image). Placed 2026-12-06 at R0581\'s Gate 3 from'
+        ' `releases/R0581_Full_Height/docs/gate1/adr_0058_a6.txt` (revision 3), converted mechanically (its separator lines dropped, its section titles made headings,'
+        ' its PROPOSED status replaced by this one); IMPLEMENTED on the host at Gate 3; NOT frozen.', '']
+t = open(A58, encoding='utf-8').read()
+open(A58, 'w', encoding='utf-8').write(t.rstrip('\n') + '\n' + '\n'.join(head + body) + '\n')
+
+N = ' *[R0581 (ADR-0058 A6), ' + RS + ' (' + WORDS + '): '
+ins_after('docs/adr/0044-hal-display-sink.md', 'a sink write keyed on one line lands in another\'s rows.]*',
+  N + 'the sink\'s rectangle is periods 186..969 x lines 29..312 on the tall frame; the first line comes from the frame (fb->tall); the arrival of vpos 311 also'
+  ' writes black into line 312\'s rows.]*')
+A52 = 'docs/adr/0052-real-time-governor.md'
+AM = ' *[R0581 (ADR-0058 A6.D4), ' + RS + ' (' + WORDS + '), AN AMENDMENT, not an annotation: '
+CL = ('the height is 572 on the tall frame; the per-field clean covers rows 0..567 x pitch on the tall frame (the black rows never), height x pitch on the 512 frames;'
+      ' the init clear covers all granted buffers and is what keeps the black rows and the last line\'s tail black.]*')
+ins_after(A52, 'the init clear covers all granted buffers and is what keeps the columns past period 937 black.]*', AM + CL)
+ins_after(A52, 'the width is 784; per-field clean 1,605,632 B (ADR-0058 A5.D4).]*', AM + CL)
+ins_after(A52, 'the init clear covers all granted buffers at 784 x 512 and is what keeps the columns past period 937 black (ADR-0058 A5.D3).]*', AM + CL)
+ins_after(A52, 'the tail of line 299 is written by row 300 into the same buffer, ADR-0058 A5.D2).]*',
+  AM + 'on the tall frame the tear residual\'s extent in rows is lines 29..312 (rows 0..567); the per-field clean covers rows 0..567 x pitch, height x pitch on the 512 frames.]*')
+ins_after('docs/adr/0072-presentation-detached.md', 'the lines through `am_fb_rpi4_copy_lines`. No machine change.]*',
+  N + 'A6.D8: "The declared range is (lines 29..312, periods 0..907) on the tall frame (284 lines: the sink reads periods [first, 908) of rows 29..312 and [0, 30) of rows'
+  ' 30..312; there is no row past 312), (lines 44..300, periods 0..907) on the WIDE and MID 512 frames (257 lines), and (44..299, 258..897) on the standard rung." One'
+  ' contiguous range per row, inside the contract (first + periods <= 912; first_line + lines <= 313); the first line through `am_fb_rpi4_copy_first_line`. No machine change.]*')
+ins_after('docs/adr/0081-denise-replay-on-core-1-board-instruments.md', 'and the hash is still `fb_on_line`\'s first statement, before any crop.]*',
+  N + 'noted, unchanged: the H and W images declare no window; the hash is still `fb_on_line`\'s first statement, before the frame\'s first-line test.]*')
+A84 = 'docs/adr/0084-flip-core.md'
+ins_after(A84, '**[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)").]**',
+  '\n\n**[R0581 (ADR-0058 A6), ' + RS + ' (' + WORDS + ').]** D3.8\'s table gains A6.D5\'s first row (inserted below, ahead of A5.D5\'s); at most five requests a boot;'
+  ' D4.1: the request is 784 x 572 with 3,432 rows, 10,762,752 bytes asked (granted 3,000 rows with the config line); N = min(5, granted rows / height); the'
+  ' six-requested rule and A-1 are unchanged.', after_line=True)
+ins_after(A84, '| case | when | behaviour (the same in the shipped image) |\n|---|---|---|',
+  '\n| *[R0581 (ADR-0058 A6), ' + RS + ' (' + WORDS + '): inserted row 0, ADR-0058 A6.D5]* the 784 x 572 request (3,432 rows) is refused in both mailbox shapes, or'
+  ' granted below five buffers (`virt_h / height < 5`, a readback of 0 included), or granted five buffers with a height below 572 | `am_fb_rpi4_init` | **784 x 512 with'
+  ' 3,072 rows** (today\'s frame, 256 lines; his 3 a); the tall cause is kept in `geom_tall` with that grant\'s digits and never overwritten; the flip core is never left off'
+  ' by this row |')
+ins_after(A84, 'the request is 784 x 512 with 3,072 rows, 9,633,792 bytes asked; N = min(5, granted rows / 512) unchanged.]*',
+  N + 'the request is 784 x 572 with 3,432 rows, 10,762,752 bytes asked (granted 3,000 rows with max_framebuffer_height=1500); N = min(5, granted rows / height); the'
+  ' six-requested rule and A-1 unchanged.]*')
+ins_after(A84, '7. **The clean stays on core 0, before the publication**',
+  ' *[R0581 (ADR-0058 A6.D4), ' + RS + ' (' + WORDS + '), AN AMENDMENT, not an annotation: the per-field clean covers rows 0..567 x pitch on the tall frame (the black'
+  ' rows 568..571 never, nor a taller grant\'s rows), height x pitch on the 512 frames; the init clear covers all granted buffers and is what keeps the black rows and the'
+  ' last line\'s tail black; nothing a sink writes is left uncleaned (T-TCLEAN).]*')
+ins_after(A84, 'the arrival with vpos 300 now writes into D (line 299\'s tail) and is counted when the rung has a tail.]*',
+  N + 'counts the arrivals that write into D: vpos 29..312 on the tall frame.]*')
+A86 = 'docs/adr/0086-disk-menu.md'
+ins_after(A86, 'black columns (asserted in `am_fb_rpi4.h`: px0 + 640 <= the head\'s columns on each rung).',
+  '\n\n> **[Amended by ADR-0058 A6 (R0581), ' + R + '; placed 2026-12-06 at R0581\'s Gate 3; IMPLEMENTED on the host, NOT frozen.]** (A6.D9, HIS NUMBER)'
+  ' AM_FB_PANEL_TOP, the framebuffer row of the panel\'s first row, was 120 = (512 - 272) / 2, a literal pin of his number (A5, ratified 2026-11-29). On the TALL'
+  ' frame it is (572 - 272) / 2 = 150 (AM_FB_PANEL_TOP_TALL, a literal pin, "R0581-PIN"); the panel stays centred and covers exactly the same Amiga lines (104..239:'
+  ' 29 + 75 .. 29 + 210) it covers on the 512 frame (44 + 60 .. 44 + 195). 120 stays for the 512 frame (the fall-back). Everything else of A5 (640 x 272, the 78'
+  ' columns, the 2-pixel border, the 6-pixel margin, the palette, the font) is unchanged; its asserts are re-pointed ("inside the display window" reads the frame\'s'
+  ' first line and lines). The panel shrinks about 10 % on the TV with the picture (about 1,208 x 514 TV pixels).', after_line=True)
+ins_after(A86, '1. **Composition point: inside `fb_on_line`**',
+  ' *[R0581 (ADR-0058 A6), ' + RS + ' (' + WORDS + '): the panel\'s rows are TOP_TALL .. + 271 = 150..421 on the tall frame (machine lines 104..239), 120..391 on the'
+  ' 512 frames.]*')
+ins_after(A86, 'the text grid\'s first row stays at framebuffer row 128; columns (cols - 640) / 2 as before.',
+  ' *[R0581 (ADR-0058 A6.D9), ' + RS + ': on the tall frame `P_TOP` = 150, rows 150..421, the same machine lines 104..239.]*')
+ins_after('docs/adr/0040-interlace-timing.md', '## Amendment A1 (R0565) — VPOSW bit 15 writes the frame flop; a non-interlaced wrap keeps it; the field ends at the line wrap that reaches its count (bug G, *Shinobi*; C-IL3 re-decided, C-IL7 new)',
+  '\n\n*[R0581 (ADR-0058 A6), ' + RS + ' (' + WORDS + '): annotation - R0581 reads the model\'s long field (313 lines, vpos 0..312) as the source of the presented'
+  ' lines 29..312 (line 312 exists by G2); a release that re-decides G2 makes line 312 stop arriving (R-PA-VERT\'s trigger). The header'
+  ' include/aminds/am_timing.h:176-186 still describes R0431\'s C-IL3 and is stale (a comment-only chore proposed outside R0581, spec FH-11.1).]*', after_line=True)
+print('place_adrs_r0581: every insertion applied')

@@ -6,6 +6,7 @@
  *
  * [R0550 (ADR-0058 A3), annotation only: the calibration image is a frozen instrument and keeps its 640-wide patterns; in a 672-wide buffer they occupy columns 0..639 and the rest stays as the boot clear left it (zero). It is not rebuilt for the sitting.]
  * [R0579 (ADR-0058 A5, RATIFIED by Francesco 2026-12-04), annotation only: the patterns are drawn to the GRANTED width (cal_fill's loops and cal_rect read g_cal_fb->width), so in a 784-wide buffer the stripes and the black of buffers 2-5 reach column 783 and the ruler, box and digits keep their 640-wide positions (R0550's note above said the rest stays zero: the stripes' loop says otherwise; noted, the code unchanged). The image is not rebuilt for R0579's sitting.]
+ * [R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; spec FH-10.1), annotation only: the calibration image keeps the ladder's 512 rung (FB_FIRST_RUNG is 3 only in a flip image WITHOUT AM_CORES_FLIP_CAL, am_fb_rpi4.c), so its buffers stay 512 rows tall and step 0's six offsets 0 ... 2,560 (the y values printed below) are the 512 frame's; the tall frame's 572-row offsets are not calibrated by it (recorded as Gate 3's D-1). The image is not rebuilt for R0581's sitting.]
  * THE PATTERNS (SPEC 9.1), 640 x 512 XRGB8888 with R in the low byte (am_fb_rpi4.c's expand_12_to_xrgb8888), clipped to the granted geometry:
  *   buffers 0 and 1  vertical stripes of 32 columns, white where (c / 32) % 2 == 0 (buffer 0) or ((c + 32) / 32) % 2 == 0 (buffer 1);
  *                    the RULER, identical in both: columns 0-47 black, a white tick (rows r, r + 1, columns 24-47) at every 32nd row and the row number
@@ -209,7 +210,7 @@ void flip_cal_run(am_fb_rpi4_t *fb)
         if (v[FS_WIN] == last_win) continue;
         last_win = v[FS_WIN];
         if (v[FS_STEP] == 0u) {
-            static const char *const ys[6] = {"0", "512", "1024", "1536", "2048", "2560"};
+            static const char *const ys[6] = {"0", "512", "1024", "1536", "2048", "2560"};   /* the 512 frame's offsets (R0581: the calibration image keeps rung 2, header note) */
             uart0_puts("[R0546 CAL] step 0 round "); cal_dec(v[FS_S0_ROUND]); uart0_puts("/2");
             for (j = 0u; j < 6u; j++) {
                 uart0_puts(" y="); uart0_puts(ys[j]); uart0_puts(":");
