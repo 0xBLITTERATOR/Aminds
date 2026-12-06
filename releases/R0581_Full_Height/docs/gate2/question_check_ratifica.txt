@@ -1,0 +1,94 @@
+R0581 - QUESTION CHECK of docs/gate2/domanda_ratifica.txt (REVISION 2 draft), 2026-12-06. Independent checker; read-only; every figure recomputed.
+Sources: specs/full_height.txt (rev 2), docs/gate1/adr_0058_a6.txt, docs/gate1/sitting_plan.txt, docs/gate2/*, docs/gate0/*, releases/R0580_Right_Edge/docs/gate4/risposte_costo.md,
+SIMD_PATHS_MILESTONE_STATE.md, docs/adr/0086, logs r0578_s5_f / r0579_s1_f / r0580_s1_f / r0580_s1_f3 / r0580_s2_f (NULs stripped; first leg = up to the line "menu opened at field 19503", 78 windows).
+
+COUNTS: TRUE 31, LOOSE 6, FALSE 3, UNSUPPORTED 0.
+
+A. RULE L AND THE LOGS (recomputed)
+ 1. Base t=10 first leg: -1,226 us, 43 late (r0580_s2_f).                                   TRUE.
+ 2. t=120: -872 / 51 late; worst of the leg -2,507 at t=350 (78 windows); t=35 -2,401; t=110 -2,430.   TRUE.
+ 3. R0578 t=10 +431 / 0 late -> R0579 t=10 -3,231 / 59 late; shift 3,662 us.                TRUE (r0578_s5_f, r0579_s1_f).
+ 4. "R0579 added 165-187 us a field".                                                      TRUE as the spec's cited figure (not recomputable from logs).
+ 5. R0580 S1 -> S2 t=10: -3,231/51 -> -1,226/43; cck 3,128 -> 3,156 (spec 2, 318).          TRUE. (S1 f3 -3,384/50.)
+ 6. Limit -5,000 us; margin "3,8-4,1 ms" (5.000-1.226 = 3.774; 5.000-0.872 = 4.128).         TRUE.
+ 7. "Scalato su questa release: 2,9-3,7 ms, cioe' -4,2/-4,9". Recomputed 3,662 x 146/187 = 2.86 and x 160/165 = 3.55 (3.64 with the table's 164): -4.1 to -4.8. LOOSE (about 0.1-0.15 ms off at the top; the band -2.2/-6.9 is that +-2 ms; recomputed -2.1/-6.8; harmless).
+ 8. "la stessa immagine di R0580 si e' mossa di 2 ms fra due letture senza che il core 0 cambiasse".   FALSE as worded. S1 and S2 are NOT the same image: S2 has Denise lighter AND core 0's loop reshaped by the LTO link
+    (cck DIFFERS 3,128 -> 3,156; spec 2 (2), F-R2-8). Only core 0's presentation SOURCE is identical. The same-image repeat scatter is 56 us (r0577 f/f2) and 153 us (r0580 s1 f/f3). The conclusion (the window moves by ms for reasons other
+    than core 0's presentation cost) is supported; "stessa immagine ... senza che il core 0 cambiasse" misleads him into thinking it is pure noise. Reword: "tra due immagini di R0580 che hanno lo stesso codice di presentazione del core 0 ma Denise piu' leggera e un altro assetto del ciclo del core 0 (LTO)".
+ 9. "La regola L giudica la finestra di 5 secondi a t = 10 s". LOOSE: rule L judges EVERY 5 s window to t >= 365 (spec 7.1 row 5; the first violated decides). t=10 is the one expected to fail first, but t=35, t=110, t=350 sit at
+    -2.4/-2.4/-2.5 ms on the base (2.5 ms of room) and R0579 moved them only 0.14-0.0 ms, so a failure elsewhere is possible; the draft lets him think one window. Add one clause.
+10. "fallire e' circa tanto probabile quanto passare": the spec's own wording (2 (4)); the band is one precedent +- 2 ms, an assumption, not a statistic; the draft says so ("nessun calcolo dal PC la decide", "la banda onesta"). TRUE as an honest judgement; not a derived probability. Keep.
+11. "A 120 secondi non c'e' un punto di taratura: nessuna previsione" (and the earlier -4,3/-5,0 and 3,8 ms figures withdrawn).   TRUE (spec 2 (5); r0578 legs end t~47).
+
+B. COST (recomputed from spec 2 and FH-3.5)
+12. Stores 427,076 vs 385,024 (+42,052); draw 130,782-144,236; clean +188,160 B = 88,812 cycles; copy 4,903-12,748; total 224,497-245,796 = 0.746-0.817 % = 150-164 us.  TRUE (all arithmetic re-done).
+    Side note (spec, not draft): "today's" copy bytes 466,712 = 257 rows x 1,816, not 256 (464,896); the +49,032 should be +50,848 (+1,816 B, +~0.5k cycles). Immaterial; tell Gate 3.
+13. Clean skips the 4 black rows: 4 x 3,136 B x 0.472 = 5,921 cycles = 3.95 us ("3,9"); 146-160 us (218,576-239,875 /1,500) = 0.726-0.797 % ("0,73-0,80").   TRUE.
+14. Pad option: 34,316 cycles = 22.9 us; 123-137 us (184,260-205,559).   TRUE; the "measured only in part" caveat is stated.
+15. "Meno dell'1% e' il costo" / the Gate 0 sentence quoted from domanda.md.   TRUE (spec 2 quotes it).
+
+C. THE POINTS (A6.8, 0-10)
+16. Draft items 1-10 map to A6.8 items 1-10 in order (frame, last-line rule, ladder, menu number, register, config line, cost/Q-1/Q-2, sitting, no P, clean).   TRUE. (The note "(5) A6.8 lists 0-9" is stale: A6.8 already has point 10.)
+17. SHORT VERSION says "punti 1-9"; the long version and the DOMANDA say 1-10.   FALSE (internal contradiction; the short text omits point 10, the clean). Fix to 1-10 in the short question and in its options.
+18. Point 1: lines 29..312, 784 x 572, 568 + 4 black rows (two Amiga lines), standard window rows 30..541, 572 x 1.8881 = 1,080.0.   TRUE (A6.D1, FH-1.1, 54).
+19. Point 2: right end black; in SHORT fields lines 311's tail and 312 black; 312 exists by G2/ADR-0040 A1, the manual reaches 311.   TRUE (A6.8 2, FH-2.3b, addendum r2).
+20. "Nei campi corti (i primi due secondi dopo ogni reset)".   LOOSE: the spec says "about two seconds" (sitting plan (d)) and frequency "every reset" (am_machine.c:275); the figure is approximate, say "circa".
+21. Point 3: ladder "784 x 572, poi 784 x 512, 672, 640; al massimo cinque richieste".   LOOSE: A6.8 point 3 is 572 -> 512 -> 672 -> 640 -> 640 x 1,024; the draft drops the last rung. 6 x 572 = 3,432 TRUE; the fall-back for "five buffers but height < 572" (MA-5) extends his 3 a: the draft states it. TRUE.
+22. Point 4: 120 -> 150 on the tall frame, 120 kept on the 256 frame; (572-272)/2 = 150; "il menu resta sulle stesse righe Amiga".   TRUE: A6.D9 - lines 104..239 = 29+75..29+210 = 44+60..44+195; rows (104-29)x2 = 150.
+    It is stated with what it means (centred panel, same lines). It does not say the menu gets smaller on the TV (1,208 x 514 vs 1,350 x 574, about 10 %) - see omissions.
+23. Point 4: "E' un numero che hai ratificato tu in R0579".   FALSE. The 120 was ratified in R0575 (ADR-0086 A5, 2026-11-29, "a: ratifico, due avvii (Recommended)"); R0579 only revised the discussion that it would fail (odd 147). A6.D9 and ADR-0086:169 say R0575. Fix.
+24. Point 5 register (R-PA-VERT, R-PA-FW-CAP, C-PA2..4, R-PA-TUBE open); the firmware cap 2 x max_framebuffer_height, 2,560 without, 3,000 with 1500, five buffers; "forum 2017 rule, observed here, not confirmed elsewhere".   TRUE (reading_probe.txt, A6.6 [HYPOTHESIS]).
+25. Point 6, 8, 9; one boot, F only, about fourteen minutes, no Workbench step, H only if the hash could change; no P image.   TRUE (sitting plan; reply m-8; risposte.md).
+26. Point 10: the clean skips the 4 black rows, same pixels, 3.9 us, amends ADR-0052 A1.x / ADR-0084 D4.7 "height x pitch".   TRUE (FH-3.5, A6.D4, A6.8 10). Pixel-identity is argued by the invariant and T-TCLEAN (rows 568..571 never written, so the clean's skipping leaves them zero from allocation - check: Gate 3 must show the rows are zero at birth; the spec has the invariant).
+
+D. HIS WORDS
+27. His answers 0 a (284), 1 a, 2 a, 3 a, config a, "c: non mi serve piu' il Pico".   TRUE (risposte.md verbatim).
+28. Q-1 (b) quotes R0580: "ok a alleggerisci, se necessario utilizza anche le istruzioni evolute di arm64".   FALSE as a verbatim quotation. His text (risposte_costo.md:16): "ok a alleggerisci, se necesasrio utilizza anche le istruzioni evolute di arm64 e/o  l'acceleratore grafico. " The draft
+    corrects the typo ("necesasrio"), and cuts the end ("e/o l'acceleratore grafico"). Either quote it exactly or write it as a paraphrase. The cut matters: his words also allowed the graphics accelerator, which the R0580 record says needs his written
+    approval first (impact on the HAL boundary, Manifest 6.3 / ADR-0008); he should not think (b) silently covers VideoCore.
+29. "come a R0580" for (b).   LOOSE: R0580's authorisation was given AFTER a Gate 4 result and for the Denise pass on core 1 (round 2); here it would be given in advance, for core 0's draw, and is a different code area. The spec itself says a lighter draw "is SIMD Paths work and
+    needs his word (Q-1 (b))", and the lightening's yield is "[not measured]" (FH-10.3, 1.3): the draft does not tell him that (b) has no estimated yield (only the pad's 23 us, which Gate 3 may already take).
+
+E. Q-1
+30. (a) returns to him with the window, late count, base and cck verdict.   TRUE (FH-10.3 a).
+31. (b) real, pixel-identical, recommended, second sitting.   TRUE with the caveats of items 28-29 (yield unmeasured; NEON/GPU wording).
+32. (c) "R0561 (il CIA pigro: un risparmio sul core 0 gia' costruito e verificato, fermo per tua decisione) viene rebasato e unito PRIMA della seduta".   LOOSE. True: ADR-0022 A1, held by his decision, not merged, built (head b492e026), verify VERIFY_EXIT=0 on 23785c94, machine unchanged, Oracle at epsilon 0.
+    Not told: (i) it was built on the pre-F1 R0559 and OWES a rebase in an order: R0566's two am_keymap.c rows in two check scripts; the cck read against R0566's moved base; R0570's PB4-PB6 handling measured at two new sites (so a Gate 3 rebase with measurements, not a clean merge); (ii) his own Q1 a:
+    "no merge to main and no image on the board until he sees the numbers of (1) and (2) and decides" - merging it is a decision on those numbers, which the draft does not show; (iii) it needs its own sittings (his Q3 b: F on all three images, S1 on (1) and (3)), i.e. it is a release's worth of work before R0581's sitting, and CLAUDE.md names it "the one open item" needing a rebase onto main;
+    (iv) it changes core 0's bus-process code (a machine change; R0581's "la macchina non cambia" stops holding for the combined image). "Gia' costruito e verificato" is true but reads cheaper than it is. Add a line.
+33. (d) the 256-line frame, "butta via quello che hai chiesto".   TRUE and fairly stated (FH-10.3 d); the phrase is persuasive wording; acceptable.
+34. Recommendation (b): stands, with the fixes of 28-29 and the omissions below.
+35. "Nessuna opzione e' approvata oggi."   TRUE (Q-1 (b) is an authorisation only if he answers it).
+
+F. Q-2
+36. Q-2 (keep compiling -DAMINDS_USB_HOST=OFF recipe vs retire in a separate clean-up).   TRUE to FH-I.5 m-10 and CMakeLists.txt:336-346 (the option is at :346; "-DAMINDS_USB_HOST=OFF is the RP2040 image"). Does not contradict his "c: non mi serve piu' il Pico" ("niente immagini P nelle release; kernel8-r0580-p-shipped resta l'ultima"): nothing is built, delivered or read; only a compile/configure check
+    remains (r0577_rp_cfg is a configure only). It is worded as optional and removal is offered. One slip: "ricetta ... in ogni release ... evita che una configurazione supportata si rompa" argues for keeping a thing he said he no longer needs; add one sentence of the cost (a build in each Gate 4, shared am_fb_rpi4.c/main.c code paths). LOOSE (recommendation reasonable, cost not stated).
+37. The short version's option a states Q-2 ("la ricetta si continua a compilare"); option b does not; the long DOMANDA b is silent on Q-2.   LOOSE: say that Q-2 stays as in (a) unless he writes otherwise.
+
+G. OTHER CLAIMS
+38. Today's lines 44-299 (256); 29-312 (284); bars: first 15 (29..43) and last 13 (300..312) lines of State of the Art.   TRUE.
+39. Gate 2 round 1: PASS WITH CHANGES, five major, ten minor; all applied in rev 2 (reply_round1).   TRUE (MA-1..5, m-1..10; n-1..7 no change).
+40. Frozen Reference "nove correzioni", tag frozen-reference-r0580; machine unchanged, Oracle epsilon 0.   TRUE (CLAUDE.md item 1; FH-10.1).
+41. Fall-back: four buffers at 572, or five buffers with height < 572 -> 256 lines, five buffers; boot line says so.   TRUE (A6.8 3, FH-1.5/6.2).
+42. Old image on the new config.txt works; rollback folders unchanged.   TRUE (A6.8 6; reply n-2).
+43. Short version: "si chiedono 6 x 572 righe", "il rischio vero e' la regola L".   TRUE.
+
+OMISSIONS (what he needs and does not get)
+ O1. WHAT HE WILL SEE: the picture on the TV gets smaller again, about 10 % (the factor 2.1094 -> 1.8881; the standard window 967 of 1,080 TV rows; 784 columns ~1,480 of 1,920; the menu ~1,208 x 514 against 1,350 x 574), uneven pixel rows get a bit likelier (R-PA-INT2's trigger "likelier", told in FH-10.2). The Gate 0 question told him "10% piu' piccola" but this ratification text is silent on it. One line.
+ O2. The fail-case remedies: R-CLEAN-CORE2 (the whole clean moved off core 0, about 560 us a field, 3-4 times the added cost; parked by his Q2 b; its trigger FIRES on a rule-L failure per FH-10.3) and R2 (a second copy range, 6-15 us, an ADR-0072 A1 contract change in src/machine) are in FH-10.3 but not among Q-1's options and not mentioned. R-CLEAN-CORE2 is the largest lever and a legitimate option (e) or a note under (b)/(c).
+ O3. Rule L is judged on every window, not only t=10 (item 9); the other windows have 2.4-2.5 ms of room.
+ O4. (b)'s yield is not estimated (item 29) and its wording about NEON/VideoCore (item 28).
+ O5. What the sitting asks of him: about fourteen minutes, one boot, SIX AND A HALF minutes of Spooky Town untouched, then the questions (t1, b1, n1, t2, u1), two minutes' wait; photos optional; Capricorn One and the Workbench left out (the plan offers to add Capricorn One if he wants it). The draft says only "circa quattordici minuti".
+ O6. The short-field strip fix is in the draft (the last two Amiga lines black for the first seconds after a reset) but not what he will SEE (a black strip at the bottom for about two seconds after each reset; sitting plan (d)); the draft's "Per te" is silent. Also the 4 black rows at the bottom of every field (two Amiga lines of black under the picture) are said, but not that they are always visible as a black band.
+ O7. Rule L's cost of failure: a failure means a second sitting (his time, about fourteen minutes more); said under (a)/(b), fine.
+ O8. The label mismatch between the short and long forms (short: "Q-1 (b)" is its option a; long DOMANDA a/b/c/d use the same letters for different things). Not wrong, but easy to mis-answer; in the short text option b should say "Q-1 (a)" and Q-2 as in (a).
+
+RECOMMENDATIONS
+ - Ratify points 1-10 with Q-1 (b), Q-2 keep: STANDS, after fixes F1-F5:
+   F1 (item 23) menu number ratified in R0575, not R0579.
+   F2 (item 28) quote his R0580 words exactly or paraphrase; mention the VideoCore clause needs his written approval first.
+   F3 (item 8) "the same image ... core 0 unchanged": reword (two different images).
+   F4 (item 17) short version "1-9" -> "1-10".
+   F5 (item 32) (c): add the rebase debt, his Q1 a condition, own sittings.
+   Plus: O1, O2 (at least one line), item 9 (every window), item 21 (the fifth rung).
+ - Q-1 (b) as the recommendation stands; (c) as worded understates its cost; (d) honest.
