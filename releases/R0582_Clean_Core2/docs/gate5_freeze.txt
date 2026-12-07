@@ -1,0 +1,84 @@
+R0582 (the picture clean on core 2, ADR-0084 Amendment A-4) and R0581 (Full Height, ADR-0058 A6): Gate 5, the freeze record, ONE step for both, 2026-12-07
+===========================================================================================================================================================
+Model in force: Sonnet (Gate 5 ran on Sonnet 5.5, claude-sonnet-5-5, a subagent of the coordinating session, as the Gate Model Policy requires; Gates 2 and 3 of both releases ran on Opus 5.5). Written as .txt.
+Paths are relative to releases/R0582_Clean_Core2/ unless they start with src/, tests/, tools/, docs/adr/ or releases/. The calendar date of the freeze is 2026-12-07.
+The twin record of R0581 is releases/R0581_Full_Height/docs/gate5_freeze.txt; it points here for the shared step (the merge, the verify, the identity, the delivery).
+
+0. THE DEPARTURE FROM THE LETTER OF RULE 4 (recorded, by his choice, NOT a precedent)
+   CONCURRENT_RELEASE_PROTOCOL.md rule 4 integrates ONE release at a time, serially, in release-number order (R0581 first: merge, verify, freeze; then R0582: merge,
+   verify, freeze). By his answer "b: tutte e due in un passo" (docs/gate4/risposte_freeze.md, question 2) R0581 and R0582 are frozen in ONE step: ONE --no-ff merge of
+   r0582-gate0 into main (r0581-gate0 is an ancestor of r0582-gate0, so the one merge carries both), ONE clean-clone verify, one record per release. The option text he
+   chose said so ("esce dalla lettera della regola 4 (una release alla volta)"). This is a recorded exception for these two releases only, which are not independent (R0582 was
+   built on R0581's branch by his "b: base il ramo di R0581", and "R0582 non puo' congelarsi senza R0581"); it is not a precedent for any other pair unless he says so.
+   Every other rule-4 content holds (serial integration into main, a verify on a clean clone of the merged commit, rollback by the images' order).
+
+1. HIS WORDS, verbatim
+   - R0582, ratification (releases/R0582_Clean_Core2/docs/gate2/risposte_ratifica.md, 2026-12-07): "a: ratifico (Recommended)" (spec clean_core2.md revision 3, ADR-0084 A-4 points 1-11, changing his R0546 A-Q1 (xii) and D4.7); the late-field rule "L1: parte appena pulito (Recommended)".
+   - R0582, design and base (releases/R0581_Full_Height/docs/gate4/risposte_r3.md): "a: pulizia alla consegna (Recommended)"; "b: base il ramo di R0581"; "a: no (Recommended)" (no probe boot).
+   - R0581, ratification (docs R0581 gate2/risposte_ratifica.md, 2026-12-06): "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)" (spec revision 3, ADR-0058 A6, menu 150); Gate 3 (gate3/risposte_g3.md): "a: accetto (Recommended)"; "a: accetto tutto (Recommended)"; "a: copialo nella release (Recommended)".
+   - R0581, after sitting S2 (R0581 docs/gate4/risposte_s2.md): "c: tutt'e due in parallelo". After round 3 stopped before code (risposte_r3.md): "a: aspetta R0582 (Recommended)". Opening, 2026-12-05: "Voglio 283 righe, tutto quello che Amiga puo' mandare" (284 lines 29..312 by his answer 0 a).
+   - The pico: "c: non mi serve piu' il Pico" (no P image from R0581 on).
+   - The freeze question (docs/gate4/risposte_freeze.md, 2026-12-07; as put domanda_freeze.md, checked fresh question_check_freeze.txt):
+       1. "a: si', vale per R0581 (Recommended)" - R0581's rule L is read on R0582's combined image (the S1 second capture, PASS).
+       2. "b: tutte e due in un passo" (section 0).
+       3. "a: lascia così (Recommended)" - Gate 3 finding F-7 stays as ratified (an INVALID verdict word for a halted board, the STOP printed under ALSO APPLIES).
+
+2. WHAT IS FROZEN
+   R0582: specs/clean_core2.md revision 3; ADR-0084 A-4 (placed at Gate 3, R-HOOK-L2 and the other rows annotated where they live); the mechanism: core 0's publication cleans nothing, core 2's noinline leaf fw_clean (dsb sy; dc cvac per 64-byte line; dsb sy) cleans the newest publication's rows 0..567 (1,781,248 bytes) as soon as it sees the new head; rule L1 (a take whose publication is not yet clean cleans it first and posts after, counted in fcl); ctl 96 of 128 bytes (fb_base, clean_len, clean_stride), stat 384 of 384 (FS_CLN_LATE, FS_CLN_MAX); boot line "[R0582] picture clean: core 2, rule L1, base=..., len=..., stride=..."; status keys fcl= and fcmax=; the frozen view's twenty-fourth layer (R0582_DECLARED); the checker's F1-F11; the host tests and mutants, the explorer, the timed model, the two sitting readers with their 106 injected cases and 49 mutants (docs/gate3/gate3_record.txt).
+   R0581: specs/full_height.txt revision 3; ADR-0058 A6 (the tall frame: 284 PAL lines 29..312, the presented area 784 x 572, five buffers with max_framebuffer_height=1500 in config.txt; the head of core 0's draw lightened by Gate 3 round 2: four pixels per 16-byte store, every pixel identical, no NEON); the tests, the readers and mutants (R0581's own docs).
+   Nothing under src/machine, include/, reference/ or golden/ differs between B = 7bd62868 (R0581's head) and R0582's code: git diff 7bd62868..HEAD -- src/machine include reference third_party golden is EMPTY (gate3_record.txt section 2). There is NO Frozen Reference correction, NO new frozen-reference tag (the latest stays frozen-reference-r0580), and NO Pico image.
+
+3. THE SITTINGS (his; the readings are in each release's docs/gate4/)
+   R0581 S1 (2026-12-06; R0581 docs/gate4/reading_s1.txt): kernel8-r0581-f, FAIL RULE-L: t=10 -24,110 us (76 late), t=120 -5,858 us; the tall frame granted (784 x 572, pitch 3136, five buffers), every visual answer as foreseen (State of the Art, the menu, the bottom lines).
+   R0581 S2 (2026-12-07; reading_s2.txt): kernel8-r0581-f2 (969d61d9..., after Q-1 (b)'s lightening round): FAIL RULE-L at t=10 only (-9,700 us, 69 late); t=15..365 on average 42 us better than R0580; his four answers as foreseen. Round 3 stopped before any code (round3_design.txt). His route "a: aspetta R0582": R0581 parked, its t=10 read at R0582's sitting on a combined image.
+   R0582 S1, first capture (docs/gate4/reading_s1.txt, 2026-12-07): kernel8-r0582-f (sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262): INVALID SHORT-CAPTURE (last status line t=385; both readers); recorded, not judged: t=10 +41 us. By the ladder the sitting repeats once with the same image.
+   R0582 S1, the repeat (docs/gate4/reading_s1_second.txt, statement_s1_second.txt; the same image): VERDICT: PASS (both readers, to the digit). Rule L: 73 windows to t=365, none violated; t=10 +78 us, 0 late fields (R0581 S2 -9,700/69; S1 -24,110/76; R0580 -1,226/43); t=120 -50 us; t=350 -1,385 us; worst to t=365 at t=110, -1,920 us. The clean ran: fcmax 132 us at most, fcl 290 of 54,328 takes (5 per mille, worst interval 33 per mille); no streaks, no tearing; ratio 100, throttled 0. His six answers: streaks no, tearing no, stutter no, lag no, picture and sound usual si, firmware same si.
+   R0581's rule L is read on this image (his answer 1 a): HELD. Its t=10 passes.
+   Image identity at the sitting: the F banner reads r0582-f; the delivered bytes are the sat bytes (section 5).
+
+4. THE VERIFY, on a clean clone of the merged commit
+   - Merged commit ea8e95115a3270244ee4af13d2dcd23758e71416 (main 6b689cdb merged with r0582-gate0 at a4fa7b03, --no-ff; main differed from the merge base only in CLAUDE.md commits; no conflicts). The four commits on r0582-gate0 after the Gate 4 record (a4fa7b03, a2c84fb1, 666f0042, 66c7c094) are text (spec note, ADR note, the findings file) plus the guarded rmtree in two target scripts (section 8): no src, include, tools, firmware or third_party byte.
+   - Clone /home/francesco/aminds-build/r0582-g5-verify (git clone --no-hardlinks of the merge work tree; git status clean except one __pycache__ file of R0574's tests after the run), cmake -S . -B build-verify, then flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify, alone under the lock.
+   - RESULT (ONE run; no flake met; no rerun): "verify exit 0"; "[100%] Built target verify"; 56,942 log lines; 471 Running stages; 38,275 lines containing [PASS]; 0 lines starting [FAIL]; 4 [SKIP] by design; 31 lines containing FINDING (G3-F1 as designed and the cores runs' host findings, as at Gate 3); check_cck_structure --verify PASS (against R0580's base, before the move) and its selftest PASS. Log /home/francesco/aminds-build/r0582-g5-verify.log sha256 171e33e523b55fac186d0cc0ec865b0550eddd9d8170fef743c7a0b56b6a3f39 (the same line counts as Gate 3's attempt 2 at 36791507).
+   - The known flakes (R0536 T10/T11, R0541 T-WAKE-LAT, r0542_bf_e2e) did not fire.
+
+5. Identity: the delivered bytes are the tested and the sat bytes
+   - The F image was REBUILT from the merged commit ea8e9511 with tests/target/build_r0582_images.sh ea8e9511 7bd62868 /home/francesco/aminds-build/r0582-g5-images (log /home/francesco/aminds-build/r0582-g5-images.log; SOURCE_DATE_EPOCH=1795003200; Arm GNU Toolchain 15.2.Rel1 15.2.1 20251203; the script's own deliver/ folder is kernel8-r0582-f): built twice, kernel8.img and ELF cmp-identical; base-f (B under R0581's S2 name) = 969d61d9... = R0581's S2 image (B reproduces what S2 sat); tools/check_rpi4_boot_image.sh 43 PASS 0 FAIL; F1-F11 12 PASS and the selftest 48 PASS; the publication scan, the cut-off and calibration kinds, the RP2040 recipe compile-only; check_cck_structure strict F against its pinned base and against base-f: SAME, PASS; the delivered config.txt: check_config_r0581 PASS (6).
+   - kernel8.img sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262 (1,161,820 bytes), ELF 89e965ce7fb8838b2734cf1e6caeabcd6941a64bcba255206d17abe91ecd638f. cmp against /home/francesco/aminds-build/r0582-images/deliver/kernel8-r0582-f/kernel8-r0582-f.img (the sat bytes): IDENTICAL. The banner inside reads r0582-f, disk=Wb13_1.adf (the card's Spooky copy).
+
+6. check_cck_structure.sh and its base: MOVED (ADR-0023 D-A3.8 item 4 (g) (i); R0577's precedent, R0580's mechanics)
+   - The reading: the check read SAME STRUCTURE / PASS for R0582's F image against R0580's base (strict at the build, and in the verify); the sitting S1's repeat carried the Spooky Town rule-L row on that code and rule L held (73 windows, 0 violated). Item 4 (g) allows the move; moving is not required. Moved by the coordinator's instruction for this step ("as R0580 moved it to its own"). He is told in the report.
+   - What moved (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh): BASE_COMMIT f24e736ad8d9a1753c1a29f92563da9aa8b9aef3 -> 00a21df84bfee653d62bfce5973cc40fff60c941 (R0582's images' code commit; git diff 00a21df8..ea8e9511 -- src include tools third_party is empty); BASE_IMG 6a0562b9... -> a4842111db52835095d4923b6873871d98024c4462b9edba69d2bd46f6e85ef7; BASE_ELF d474156a... -> 2dcf8395574e429d1b4310c46001c171e882dce887aaa0a26ac3f70ecb32d1e5; BASE_NAME r0580-f -> r0582-f; BASE_GCC unchanged. The header gained a dated note; ADR-0023's D-A3.8 status gained a dated note.
+   - The base is R0582's F recipe (name r0582-f, disk spooky_town_fixed.adf, the check's own cbuild lines) built from 00a21df8 twice cmp-identical (/home/francesco/aminds-build/r0582-cck-base/a and b). It differs from the sat bytes (9eedb7df..., disk name Wb13_1.adf) only in the disk name's string. Strict reading, the sat F's ELF (89e965ce...) against the base's ELF with --img: check_cck_structure: PASS (/home/francesco/aminds-build/r0582-cck-base/strict.out). With the move, in the merge work tree: --verify PASS (the base rebuilds to the pinned bytes via CCK_BASE_CACHE; the candidate reads the base's structure; verify_moved.out), --selftest PASS.
+   - The full verify was NOT re-run after this pin (it changes the check's base only; the check was run in both modes), as at R0572's, R0577's and R0580's freezes.
+   - R0561 (held, not merged) will read the moved base when it is rebased (it changes the F image's structure with the lazy CIA).
+
+7. THE DELIVERY (made into /home/francesco/aminds-build/r0582-images/deliver/, NOT into /home/francesco/aminds-target-images; the coordinator delivers)
+   - Folder kernel8-r0582-shipped/: kernel8-r0582-shipped.img (sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262, cmp-identical to kernel8-r0582-f.img; the banner reads r0582-f); config.txt (src/hal/rpi4/config.txt with only kernel=kernel8-r0582-shipped.img changed and an Italian first comment line; includes max_framebuffer_height=1500; sha256 4960bc2c5ea08bdebe974ac42effd3c7c1e8b4b78c660daca8a24a65f3112870; check_config_r0581.sh PASS); SHA256SUMS (relative names; sha256sum -c OK). 784 x 572, five buffers.
+   - THE ROLLBACK ORDER: kernel8-r0580-shipped (the wide picture, 256 rows, with the right side; USB), then kernel8-r0579-shipped, then kernel8-r0578-shipped, then kernel8-r0577-shipped, then kernel8-r0575-shipped (the Pico), then kernel8-r0572-shipped (the Pico). kernel8-r0580-p-shipped is the last RP2040 image (his "c: non mi serve piu' il Pico"); no P image is built from R0581 on. Nothing is removed. No board step was done by this Gate.
+
+8. The Gate 3 findings of R0582, recorded at the freeze (docs/gate4/gate5_findings_recorded.txt; each its own commit before the merge)
+   - F-8 (the specification names B11/B12 as M-LAYER's killers; the real ones are R0567's and R0568's (a) checks and mutate_clean_cells' M-LAYER): dated note at the end of specs/clean_core2.md and in ADR-0084, ratified text not rewritten.
+   - F-9 (A-4.6 row 17's draft mutant sets against CC-10's): CC-10's were applied; dated note in ADR-0084 (the placed D2 text already said "recorded at Gate 3").
+   - F-14 (the reader's R4 line has no model row): reader unchanged; the measured fcmax (132 us at most) is BELOW the timed model's whole range (0.4-1.8 ms), so no model row applies; the favourable side; told to him in the freeze question.
+   - F-15 (R0581's visual acceptance stands from R0581's own S1; R0582's sitting was Spooky Town only): recorded.
+   - F-11 (R0562's P3c fails on B as well): pre-existing, not R0582's.
+   - F-18 (rm -rf on a variable): releases/R0582_Clean_Core2/tests/target/build_r0582_images.sh and identity_objects_r0582.sh now call safe_rmtree, a guarded python3 -I -B shutil.rmtree of ONE absolute path under /home/francesco/aminds-build/ (never the root itself). Neither has a selftest; bash -n passes; safe_rmtree was exercised by hand (a directory removed, /usr/... and the root refused) and build_r0582_images.sh itself ran with it at this freeze (its trap, builds and deliver step; "IMAGES: ALL CHECKS PASS"). NOT edited, known: R0581's own copies (build_r0581_images.sh, build_r0581_probe.sh, identity_objects_r0581*.sh) and R0582's own tests/host/run_clean_cells.sh and mutate_clean_cells.sh (inside verify) still use rm -rf / rm -r on their own mktemp directories.
+   - F-7 stays as ratified (his answer 3 a).
+
+9. Register (SIMD_PATHS_MILESTONE_STATE.md)
+   - R-CLEAN-CORE2 CLOSED (R0582's S1 repeat PASS; the clean on core 2 shipped). R-PA-VERT CLOSED for height (R0581; the tall frame 284 lines, 784 x 572). R-HOOK-L2 annotated (A-4.6 row 23: the publication's clean without the cut no longer exists).
+   - The ADR-0084 A-4 and ADR-0058 A6 annotations are placed where each text lives (the A-4.6 table and R0581's ADR placing); the Manifest is unchanged.
+
+10. WHAT SHIPS
+   From 2026-12-07 the shipped image is kernel8-r0582-shipped.img (784 x 572, the whole PAL picture the Amiga sends, with the picture's clean on core 2), replacing kernel8-r0580-shipped.img. R0561 is the one open item. The Frozen Reference is unchanged (nine corrections; frozen-reference-r0580 the latest tag). CLAUDE.md item 1 is the coordinator's.
+
+11. Merge and push
+   - The merge ea8e9511 was made BEFORE the verify (the verify ran on it, section 4); the freeze documents (this record, R0581's, the register rows, check_cck_structure.sh's pin, ADR-0023's note) are committed on main after the merge, text and the check's pin only; main and r0582-gate0 are pushed. No release tag (R0580's pattern placed only frozen-reference-r0580, which does not apply here).
+
+12. Deviations
+   1. The one-step freeze (section 0), by his choice.
+   2. The freeze documents were committed after the merge, not before (the verify had to run on the merged commit; they change no src, include, tools, firmware or third_party byte).
+   3. The cck base moved although the check read SAME (item 4 (g) (i), R0577's precedent), on the coordinator's instruction.
+   4. This record is .txt (the session writes no .md).
+   5. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed.

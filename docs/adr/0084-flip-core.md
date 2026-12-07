@@ -774,3 +774,7 @@ A-4.Q WHAT HE RATIFIES (Manifest 6.3; silence is not consent). The line is "R058
  10. THE REGISTER: R-CLEAN-C2-RATE, R-CLEAN-LATCH new; R-CLEAN-CORE2 closes at the freeze; R-HOOK-L2 annotated (A-4.6 row 23); R-FLIP-CADENCE and R-FLIP-LATENCY touched; the DMB not pursued.
  11. THE AMENDED CHECKS OF OTHER RELEASES (A-4.6 rows 15, 17-31, including [r4, R-1] the frozen view's twenty-fourth layer, row 29, and [r4, R-2] R0562's probe readback and its refusal's annotation, rows 30 and 31): each named, each amended where it lives, in the commit that changes the shape each describes; the R0581 ones tied to the freeze order.
 ```
+
+---
+
+**Dated note, 2026-12-07, Gate 5 of R0582 (Model in force: Sonnet; F-8 and F-9 of Gate 3's findings; the text above is not rewritten).** (F-9) Amendment A-4.6 row 17 of the draft gave the B6/B7/B8b mutant sets as B6 {F6, F9}, B7 {F9, F11}, B8b {F4, F11}; the specification's CC-10 gives B6 {F6}, B7 {F6, F9, F11}, B8b {F4, F11}. CC-10's sets were applied (they are what the real scan reads back); the placed text at D2 already says "the draft's sets differed", and this note records which was applied. (F-8) The specification's M-LAYER names `check_smp_barrier.sh` B11/B12 as killers of the twenty-fourth layer's removal; the real killers are R0567's and R0568's (a) structure checks and `mutate_clean_cells.sh`'s M-LAYER (see the specification's dated note of the same day).

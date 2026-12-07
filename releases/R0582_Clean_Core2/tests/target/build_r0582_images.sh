@@ -21,6 +21,13 @@
 # From a CLONE at each commit outside every work tree, SOURCE_DATE_EPOCH fixed, the Kickstart ROM and the diskette by name, read in place (never copied).
 # NEVER writes to the delivery directory /home/francesco/aminds-target-images (the coordinator delivers).
 # Usage: bash build_r0582_images.sh <commit> <base-commit> <out-dir>      (R0582_J = make jobs, default 2)
+# F-18 (Gate 5): no rm on a variable. safe_rmtree removes ONE absolute path, only if it is under /home/francesco/aminds-build/ (never that root itself),
+# with python3 shutil.rmtree; a refused path is reported and left alone.
+safe_rmtree() { python3 -I -B -c 'import os, shutil, sys
+p = os.path.realpath(sys.argv[1]); root = "/home/francesco/aminds-build/"
+if not p.startswith(root) or p == root.rstrip("/"):
+    sys.stderr.write("[WARN] safe_rmtree refuses " + p + " (not under " + root + ")\n"); sys.exit(0)
+shutil.rmtree(p, ignore_errors=True)' "$1"; }
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "${HERE}" rev-parse --show-toplevel)"
@@ -41,7 +48,7 @@ FAIL=0
 CC="$(git -C "${REPO}" rev-parse --verify "${C}^{commit}" 2>/dev/null)" || { echo "[FAIL] ${C} is not a commit of ${REPO}"; exit 2; }
 BB="$(git -C "${REPO}" rev-parse --verify "${BC}^{commit}" 2>/dev/null)" || { echo "[FAIL] ${BC} is not a commit"; exit 2; }
 d="${OUT}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] ${OUT} is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
-X="$(mktemp -d "${TMPDIR:-/tmp}/images_r0582.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+X="$(mktemp -d "${TMPDIR:-/tmp}/images_r0582.XXXXXX")"; trap 'safe_rmtree "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory ${X} is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
 for s in t b; do
     case "${s}" in t) r="${CC}";; b) r="${BB}";; esac
@@ -52,7 +59,7 @@ echo "=== build_r0582_images.sh from ${CC} (base ${BB}); SOURCE_DATE_EPOCH=${SOU
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 build() {   # build <tree> <dir> <name> <extra cmake args...>
     local tr="$1" dd="${OUT}/build/$2" nm="$3"; shift 3
-    [ -e "${dd}" ] && rm -r "${dd}"; mkdir -p "${OUT}/build"
+    [ -e "${dd}" ] && safe_rmtree "${dd}"; mkdir -p "${OUT}/build"
     cmake -B "${dd}" -S "${tr}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${tr}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${nm}" "$@" > "${dd}.cfg.log" 2>&1 \
         || { echo "  [FAIL] configure $2: $(grep -A2 -m1 'CMake Error' "${dd}.cfg.log" | tail -1)"; FAIL=1; return 1; }
     nice -n 19 cmake --build "${dd}" -j"${R0582_J:-2}" > "${dd}.build.log" 2>&1 || { echo "  [FAIL] build $2: $(grep -m1 -E 'error' "${dd}.build.log")"; FAIL=1; return 1; }
@@ -68,7 +75,7 @@ for n in 1 2; do build "${X}/t" "f-${n}" "${nm}" "${KS[@]}"; done
 a="${OUT}/build/f-1"; b="${OUT}/build/f-2"; img="${a}/kernel8.img"; elf="${a}/aminds_rpi4_boot.elf"
 cmp "${a}/kernel8.img" "${b}/kernel8.img" && cmp "${elf}" "${b}/aminds_rpi4_boot.elf" \
     && echo "  [PASS] ${nm}: built twice, kernel8.img and ELF cmp-identical (kernel8.img $(sha "${img}"), $(stat -c %s "${img}") B; ELF $(sha "${elf}"))" || { echo "  [FAIL] ${nm}: the two builds differ"; FAIL=1; }
-rm -r "${b}"
+safe_rmtree "${b}"
 ban="$(LC_ALL=C grep -aoE 'layout=default[ -~]*' "${img}" | awk '{ if (length($0) > n) { n = length($0); s = $0 } } END { print s }')"
 echo "  [INFO] ${nm} banner: ${ban}"
 ok=1
@@ -148,15 +155,15 @@ if build "${X}/t" cutoff r0582-cutoff "${KS[@]}" -DAMINDS_FLIP_CUT=OFF; then
     pubscan cutoff "${OUT}/build/cutoff/aminds_rpi4_boot.elf" "${elf}"
     fscan cutoff "${OUT}/build/cutoff/aminds_rpi4_boot.elf" cores
 fi
-[ -e "${OUT}/build/cutoff" ] && rm -r "${OUT}/build/cutoff"
+[ -e "${OUT}/build/cutoff" ] && safe_rmtree "${OUT}/build/cutoff"
 if build "${X}/t" cal r0582-cal -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON; then
     fscan cal "${OUT}/build/cal/aminds_rpi4_boot.elf" cal
 fi
-[ -e "${OUT}/build/cal" ] && rm -r "${OUT}/build/cal"
+[ -e "${OUT}/build/cal" ] && safe_rmtree "${OUT}/build/cal"
 if build "${X}/t" p-compile r0582-p-compile "${KS[@]}" -DAMINDS_USB_HOST=OFF; then
     echo "  [PASS] p-compile: -DAMINDS_USB_HOST=OFF configures and builds with the tree's flags ($(grep -c 'warning:' "${OUT}/build/p-compile.build.log") warnings); nothing kept"
 fi
-[ -e "${OUT}/build/p-compile" ] && rm -r "${OUT}/build/p-compile"
+[ -e "${OUT}/build/p-compile" ] && safe_rmtree "${OUT}/build/p-compile"
 cck() {   # cck <label> <candidate dir> <base elf>
     local out="${OUT}/cck_$1.txt" rc v
     bash "${CCK}" --img "$2/kernel8.img" "$3" "$2/aminds_rpi4_boot.elf" > "${out}" 2>&1; rc=$?
@@ -172,7 +179,7 @@ if [ -f "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" ] && [ "$(sha "${CCK_BASE_DIR}/am
 else echo "  [FAIL] the pinned structure base ELF (${CCK_BASE_ELF_SHA:0:16}...) is not at ${CCK_BASE_DIR}"; FAIL=1; fi
 cck f_vs_base-f "${a}" "${OUT}/build/base-f/aminds_rpi4_boot.elf"
 kn="kernel8-${nm}"
-f="${OUT}/deliver/${kn}"; [ -e "${f}" ] && rm -r "${f}"; mkdir -p "${f}"
+f="${OUT}/deliver/${kn}"; [ -e "${f}" ] && safe_rmtree "${f}"; mkdir -p "${f}"
 cp "${img}" "${f}/${kn}.img"
 { printf '# R0582 seduta S1: immagine %s (il quadro alto 784 x 572 di R0581 e la pulizia sul core 2, regola L1) - il kernel di questa cartella e'"'"' %s.img (config.txt = src/hal/rpi4/config.txt con solo kernel= cambiato).\n' "${nm}" "${kn}"
   sed "s/^kernel=.*/kernel=${kn}.img/" "${X}/t/src/hal/rpi4/config.txt"; } > "${f}/config.txt"
