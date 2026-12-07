@@ -384,3 +384,20 @@ PASS WITH CHANGES, round 1.
  - NON-BLOCKING: N-1..N-16, discharged or dispositioned in the revision record.
  - Condition on the PASS: a delta check of revision 2 against B-1..B-4 (this subagent, Opus; not a full round) before the ratification question, which then goes
    through his question-check rule. Gate 3 does not start before his ratification (Manifest 6.3). Gate 3 on Opus stands.
+
+
+======================================================================
+ADDENDUM (same day, after the commit 38f8fc63): THE QUEUED COMPILE RAN
+======================================================================
+
+The one compile this review queued (the two Gate 1 prototypes, aarch64-none-elf-gcc 15.2.1, -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17 -c,
+no -flto; scratchpad only; under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19) completed after R0561's verify released the lock. objdump -d of
+the two NEON functions [MEASURED]:
+ - tap_neon contains `bl memcpy` (the prototype's memcpy(&ow, e->outsample, 4) under -fno-builtin): N-9 is now MEASURED, not argued; the kernel as prototyped
+   is not a leaf.
+ - Mnemonics emitted: tap_neon: mov, ldr, adrp, zip1, zip2, stp, smlal, ldp, smlsl, shrn, movi, add, sxtl, str, umin, srshr, smin, smax, shl, rev64, mvni, mul,
+   ldur, dup, and, bl, ret. spr_step_neon: ldr, and, add, cmtst, bit, bif, xtn, ushr, umov, sxtl, stur, orr, movi, ldur, ldp, addv, dup, cmeq, bic, tbnz, stp, ret.
+   The compiler lowered every vbslq_u16/vbsl_u8 to BIT and BIF (not BSL), and emitted MOVI, MVNI, LDR/LDUR/STUR and UMOV in SIMD&FP forms: none of BIT, BIF,
+   MOVI, MVNI, LDR/LDUR/STR/STUR (SIMD&FP) or UMOV is in docs/gate1/sources/ddi0487_md_c7_excerpts_r0583.txt. This is B-2's second half, MEASURED on the
+   prototypes: the semantics actually executed are not the ones the cut sources (E4 cites BSL, C7.2.25, for an instruction the compiler does not emit). The
+   required change of B-2 stands as written (an allow-list from the shipped ELF's kernel symbols, each mnemonic with its excerpt); the verdict is unchanged.
