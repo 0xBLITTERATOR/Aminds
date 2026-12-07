@@ -1,0 +1,88 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d, file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (recomputed 2026-12-07, equal to R0546's pin), held OUTSIDE the repository (/home/francesco/aminds-sources/ddi0487/); extracted 2026-12-07 (R0582 Gate 0) with pdfminer under python3 -I (tools/ext.py.txt), only the page indexes named; short verbatim cuts, layout flattened by the extractor (bullet glyphs dropped). "pdfminer page index n" is the extractor index; the printed folio is the footer that follows the page text.
+# Cut: D7.5.9.15 Ordering and completion of data and instruction cache instructions (pdfminer page index 7666, printed D7-7667), whole section; and D7.5.9.15.1's Example D7-2 (index 7667-7668, printed D7-7668/D7-7669).
+
+D7.5.9.15
+Ordering and completion of data and instruction cache instructions
+All data cache instructions, other than DC ZVA, DC GVA, and DC GZVA that specify an address:
+Execute in program order relative to loads or stores that have all of the following properties:
+— Access an address in Normal memory with Inner Write Back attributes within the same cache line of
+minimum size, as indicated by CTR_EL0.DMinLine.
+— Use an address with the same cacheability attributes as the address passed to the data cache instruction.
+Can execute in any order relative to loads or stores that have all of the following properties:
+— Access an address in Normal memory with either Inner Write Through or Inner Write Back attributes within
+the same cache line of minimum size, as indicated by CTR_EL0.DMinLine.
+— Use an address with different cacheability attributes as the address passed to the data cache instruction.
+— Do not have a DMB or DSB executed between the load or store instruction and the data cache instruction.
+Can execute in any order relative to loads or stores that access any address with the Device memory attribute, or
+with Normal memory with Inner Non-cacheable attribute unless a DMB or DSB is executed between the instructions.
+Execute in program order relative to other data cache instructions, other than DC ZVA, DC GVA, and DC GZVA
+that specify an address within the same cache line of minimum size, as indicated by CTR_EL0.DMinLine.
+Can execute in any order relative to loads or stores that access an address in a different cache line of minimum size,
+as indicated by CTR_EL0.DMinLine, unless a DMB or DSB is executed between the instructions.
+Can execute in any order relative to other data cache instructions, other than DC ZVA, DC GVA, and DC GZVA that
+specify an address in a different cache line of minimum size, as indicated by CTR_EL0.DMinLine, unless a DMB or
+DSB is executed between the instructions.
+Can execute in any order relative to instruction cache maintenance instructions unless a DSB is executed between the
+instructions.
+Can execute in any order relative to data cache maintenance instructions that do not specify an address unless a DMB
+or DSB is executed between the instructions.
+Note
+Despite their mnemonics, the DC ZVA, DC GVA, and DC GZVA instructions are not data cache maintenance
+instructions.
+Note
+Data cache ordering rules by address are consistent with physically indexed physically tagged caches. See Data and
+unified caches.
+Data cache zero instruction describes the ordering and completion rules for Data Cache Zero.
+All data cache maintenance instructions that do not specify an address:
+Can execute in any order relative to data cache maintenance instructions that do not specify an address unless a DMB
+or DSB is executed between the instructions.
+Can execute in any order relative to data cache maintenance instructions that specify an address, other than DC ZVA,
+DC GVA, and DC GZVA, unless a DMB or DSB is executed between the instructions.
+Can execute in any order relative to loads or stores unless a DMB or DSB is executed between the instructions.
+Can execute in any order relative to instruction cache maintenance instructions unless a DSB is executed between the
+instructions.
+All instruction cache maintenance instructions can execute in any order relative to other instruction cache instructions, data
+cache instructions, loads, and stores unless a DSB is executed between the instructions.
+A cache maintenance instruction can complete at any time after it is executed, but is only guaranteed to be complete, and its
+effects visible to other observers, following a DSB instruction executed by the PE that executed the cache maintenance
+instruction. See also the requirements for cache maintenance instructions in Completion and endpoint ordering.
+In all cases, where the text in this section refers to a DMB or a DSB, this means a DMB or DSB whose required access type is
+both loads and stores.
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+D7-7667
+
+[pdfminer page index 7667]
+The AArch64 System Level Memory Model
+D7.5 Cache support
+Note
+This section specifies the memory ordering requirements of DMB and DSB based on the required access type as specified by the
+<option> parameter. DSB has additional requirements with respect to execution of instructions appearing in program order
+after the DSB as described in Data Synchronization Barrier. These additional requirements create the effect of additional
+memory ordering beyond what is specified in this section.
+Note
+These ordering requirements are extended from the requirements in AArch32 state given in:
+Ordering of cache and branch predictor maintenance instructions.
+AArch32 instruction cache maintenance instructions (IC*).
+
+[pdfminer page index 7667-7668, D7.5.9.15.1, excerpt]
+However, in Example D7-2, the ordering effects of the DMB instruction will ensure that the location pointed by P0: X1 will
+reach the Point of Persistence before, or at the same time as, the location pointed by P1:X8.
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+
+Example D7-2 The ordering effect for the Data Cache Clean to the Point of Persistence
+; initial conditions has P0: X3 and P1: X3 point to the same location, which is 0 at the start of
+,→this example
+P0
+DC CVAP, X1
+DMB
+MOV X2, #1
+STR X2, [X3]
+P1
+loop
+LDR X2, [X3]
+CBZ X2, loop
+DMB
+DC CVAP, X8

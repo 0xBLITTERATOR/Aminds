@@ -1,0 +1,330 @@
+R0582 "Clean Core2" (the picture clean on core 2, register row R-CLEAN-CORE2) - GATE 0 RESEARCH RECORD
+=========================================================================================================
+(GATE0_RESEARCH_PROTOCOL.md, Families A and B)
+
+Date 2026-12-07. Branch r0582-gate0, worktree /home/francesco/aminds-build/r0582-gate0-wt, from main 05e1d374 (R0580 frozen and shipped;
+05e1d374 changes only CLAUDE.md after R0580's freeze).
+MODEL IN FORCE: Opus 5.5 (claude-opus-5-5), as the session's environment states it. Read, not assumed: the repository's .claude/settings.json
+carries a "permissions" block only (no model, fallbackModel or effortLevel key); ~/.claude/settings.json carries "modelSettings" with
+"claude-opus-5-5": {"effortLevel": "high"} and no model key. The Gate Model Policy keeps Gate 0 on Sonnet even in an escalated release
+(CONCURRENT_RELEASE_PROTOCOL rule 13, third bullet): this Gate on Opus is a RULE 14 DEVIATION, recorded here, following the precedent of
+R0579, R0580 and R0581, whose Gate 0 ran on Opus as well. No fallback was observed.
+
+WHAT THIS IS: research only. Nothing under src/, include/, reference/, golden/, tests/, tools/ or docs/adr/ is changed. No image was built, no
+build or verify was run (none was needed: every figure below is read from committed records, board captures or code). The board was not
+touched and no sitting was simulated. No ROM or ADF byte was read. The VideoCore is not used and not proposed (it needs his written approval).
+The worktree of R0581 (/home/francesco/aminds-build/r0581-gate0-wt) was READ ONLY (his decision record and the R0581 texts); nothing there was
+written. Branch r0562-gate0 was read with git show / git ls-tree only (proposal B's draft and its review are also on main, same bytes).
+
+Grades used below:
+  [code]      read in this worktree at 05e1d374, file:line.
+  [ARM]       Arm Architecture Reference Manual DDI 0487 M.d or Cortex-A72 MPCore TRM r0p3 (Authorized Technical Ground Truth for the host
+              platform, Manifest 4.3.1 as amended 2026-08-25), quoted from a committed cut (path given). New cuts made at this Gate:
+              docs/gate0/sources/ddi0487_md_d7_5_9_15_cmo_ordering.txt and ddi0487_md_b2_4_1_b2_6_2_b2_3_1.txt (the PDF is held outside the
+              repository, sha256 80d589a4...eee3d5 recomputed today, equal to R0546's pin; extractor tools/ext.py.txt).
+  [measured]  a figure in a committed record or a board capture (path given); board captures are root-owned with NUL bytes and were read
+              as `tr -d '\0' < F`, parsed by tools/flipstats.py.txt into evidence/flip_windows_*.txt.
+  [computed]  arithmetic shown.   [model] a figure from a model, not a measurement.   [inferred] my reasoning, labelled.
+  UNSOURCED   no admitted source settles it; said so.
+  DECIDED     a design choice Gate 0 proposes where the sources leave a freedom; Gate 1 writes it, Gate 2 reviews it, he ratifies it.
+
+
+======================================================================
+1. THE STARTING POINT: HIS DECISION AND WHAT IT OPENS
+======================================================================
+1.1 His words, 2026-12-07 (R0581's sitting S2, the route question; /home/francesco/aminds-build/r0581-gate0-wt/releases/R0581_Full_Height/
+    docs/gate4/risposte_s2.md, read): "c: tutt'e due in parallelo". The option text he chose: "Il terzo giro (come a) e, in parallelo, la
+    release della pulizia sul core 2 (come b). Se il terzo giro passa, decidi tu se la pulizia continua." Option b's text, to which c points:
+    "Apro come release a parte lo spostamento sul core 2 della pulizia dell'immagine: circa 560 µs a campo tolti al core 0. È lavoro lungo: la
+    bozza c'è, ma il suo primo esame si era bloccato su 10 rilievi. Ti porto la ratifica; R0581 aspetta."
+    The record's own reading: "R0582, the picture clean on core 2 (R-CLEAN-CORE2). It opens as a separate release, in parallel, and starts from
+    the draft on r0562-gate0 (revision 1, whose Gate 2 attempt 1 was BLOCKED with 10 findings). It goes up to ratification, which he gives."
+1.2 WHY: R0581 (Full Height, 284 PAL lines) failed rule L at Spooky Town's t = 10 window at sitting S2: lead_min_us -9,700 with 69 late
+    fields; the rule allows -5,000 (R0558's restatement, his "R0558: L1 c0, L2 5, A3 a") [measured: R0581 docs/gate4/reading_s2.txt; the
+    capture logs/r0581_s2_f.log, sha256 28218d71...d009, line 185: "lead_min_us=-9700 late=69"]. R0580 at the same window: -1,226 / 43.
+1.3 WHAT IT REOPENS, said plainly (Gate 2 attempt 1, finding 10). Moving the clean to core 2 CHANGES a decision of his:
+    - R0546's ratification of ADR-0084, verbatim: "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b" (docs/adr/0084-flip-core.md:3);
+      the ratified item is A-Q1 group C, item (xii), whose list ends "the clean on core 0" (0084-flip-core.md:432);
+    - his R0546 Q1, verbatim: "R0546: Q1 a; Q2 a; Q3 a; Q4 una release; Q5 sì; Q6 sì, foto; Q7 a; Q8 a; Q9 sì; Q10 sì, ADR-0084, Opus." with
+      the ADR's own reading of Q1 (a): "the flip worker on core 2, the drain, draw and clean staying on core 0 (D1, D4)" (0084:88);
+    - the decision text D4.7: "The clean stays on core 0, before the publication (ADR-0052's A1 contract: nothing the display reads is dirty
+      in a cache) ... core 2 does not clean." (0084:166) and D1.1: "Core 0 keeps the drain, the draw, the clean and the governor." (0084:103).
+    His 2026-12-07 "c" opens the work knowingly (option b's text names the move). The ratification text of R0582 must still say, in the
+    project's precedent form (ADR-0084 A-Q1 (xl): "this changes that decision of his, with his knowledge"), that it changes A-Q1 (xii) and D4.7.
+1.4 History of the row (state file R-CLEAN-CORE2, :280; R0562 freeze, releases/R0562_Core0_HAL/docs/gate5_freeze.md:11, :19, :23): the probe
+    read the clean at a median 2,083 cycles a line (clean-only fallback; p25 2,056, p75 2,090, min 1,861); his Q2 (a) rule was "B is withdrawn
+    if the clean measures under 2,000 cycles a line", so the reader said B KEPT; he then parked B by "Q1 a; Q2 b; Q3 b" (the stacked visit),
+    and R0562 froze without B. Revision 1 stayed NOT RATIFIED with Gate 2 attempt 1 BLOCKED (10 findings).
+
+
+======================================================================
+2. WHERE THE CLEAN HAPPENS TODAY (main 05e1d374 = R0580)
+======================================================================
+2.1 The loops [code].
+    - g_clean_stride (am_fb_rpi4.c:171), derived once from CTR_EL0.DminLine in am_fb_rpi4_init (:888-889: `mrs ctr_el0`,
+      `g_clean_stride = 4u << ((ctr >> 16) & 0xF)`), 64 on this board.
+    - fb_clean_lines (:187-205): `dsb sy`, a `dc cvac` per stride with the audio wait hook every 1,024 lines, `dsb sy`. Used by init's clear of
+      the whole grant (:903) and by am_fb_rpi4_flip (:1714, the not-started path).
+    - fb_clean_lines_nohook (:220-231, only under AM_CORES_FLIP_CUT): the same loop without the hook (R0546 part C, B1-HANG level 1).
+2.2 The publication [code]. am_fb_rpi4_fc_publish_closing (:1986-2018): for each closing buffer (normally one) the nohook clean over
+    height x pitch from base + idx x height x pitch (:2002-2012), then `isb; mrs cntpct_el0` (the stamp, "after fb_clean_lines' terminal dsb sy
+    (D4.7)", :2016), then fc0_publish (smp_flip_cells.h:90-100: slot, then head with memory_order_release). Callers on core 0:
+    - ks_boundary (main.c:3672-3683), the shipped path since R0555 (ADR-0085 D7.1): the first line boundary after the cut; this is where the clean
+      runs in the shipped image (R0562 spec core0_probe.md section 4: "the clean nests in `bound`");
+    - the FIELD hook's publication, gov_present_gated (main.c:1516-1520), a no-op when nothing is closing;
+    - fc_cut_publish (main.c:1425-1429), the started mode with the cut OFF (not the shipped configuration).
+    The not-started path (`flip: refused`, R0543's immediate flip) cleans on core 0 in am_fb_rpi4_flip and stays so (finding 9).
+2.3 Who owns which buffer when (ADR-0084 D4.3-D4.5, 0084:163-165; smp_flip_cells.h) [code + ADR].
+    - D (draw): core 0 writes it; it is none of busy, reserved, closing (fc0_cut, smp_flip_cells.h:58-87).
+    - closing: cut at the marker by ks_cut, awaiting the clean and the publication (core 0's private list).
+    - reserved: published, not yet taken: slots in [tail, head) (core 0 reads `back`'s tail; the difference modulo 2^32).
+    - busy: the screen S, the one in flight I, the held ones until t_reply + 2P + m (m = 1 ms, AM_FC_MARGIN_US, smp_flip_ctx.h:45).
+    - "Core 0 never writes S, I or P; core 2 never writes a pixel" (D4.3). The explorer's invariant M3 ("neither closing nor
+      published-and-unconsumed") proves core 0 never draws into a published buffer.
+    So a published buffer is written by nobody until core 2 releases it: the property that makes a clean by core 2 safe (section 5.6).
+2.4 The cache contract with the presenter and the firmware's scan-out.
+    - ADR-0052 A1 (R0456): the present "cleans the half it presents, then posts the mailbox message (A1.1)" (0052-real-time-governor.md, Amends
+      1); ADR-0084 D4.7 keeps it in the flip core: nothing the display reads is dirty in a cache; the publication's release store follows the
+      clean's terminal `dsb sy`.
+    - RAM, framebuffer included, is mapped Normal, MAIR 0xFF (Inner/Outer Write-Back, RA/WA), Inner Shareable (mmu.c:25-30, :89-90). The
+      secondaries load core 0's MAIR, TCR and TTBR0 and set SCTLR_EL1 (smp_entry.S:131-133, :157-164): core 2 sees the same attributes.
+    - The scan-out reads through the VideoCore; the bus alias 0xC0000000 is the "L2-cache-bypassing (uncached) alias" (am_fb_rpi4.c:86-96).
+      That this reads at or beyond the PoC is "the one assumption that is not an ARM fact" (R0456's review, carried by R0546 G0 4.4 and by
+      Gate 2 attempt 1, section 4). R0582 does not change it.
+2.5 R0581 (unfrozen, branch r0581-gate0) changes ONE thing in this path: the clean's length becomes am_fb_rpi4_clean_rows(fb) x pitch
+    (rows 0..567 on the tall frame; height x pitch on 512 frames), the buffer offset staying k x height x pitch (git diff main...r0581-gate0,
+    am_fb_rpi4.c hunk at :2262; spec FH-3.5, ADR-0058 A6 amending ADR-0084 D4.7's "height x pitch"). See dependency_and_options.txt 3.2.
+
+
+======================================================================
+3. WHAT THE CLEAN COSTS CORE 0
+======================================================================
+3.1 Measured once, on the board (R0562's probe, 2026-11-15; the 672 x 512 frame): median 2,083 cycles a line of 312.5 [measured,
+    gate5_freeze.md:19]. The frame then was 1,376,256 bytes = 21,504 lines of 64 B (docs/research/r0562_core0_hal/evidence/
+    objdump_clean_loop.txt, last line). Rate: 2,083 x 312.5 / 1,376,256 = 0.473 cycles a byte [computed]; R0579 and R0581 use 0.472
+    (R0581 spec section 2, "the clean 0.472 cycles a byte (R0562: 2,083 cycles a line)"). The core clock: 1.5 GHz (R0581 spec section 2,
+    "microseconds at 1.5 GHz"; the status line's pmu cyc is 7,507,094,817 over a 5 s window: 1.501 GHz [computed, r0581_s2_f.log:185]).
+3.2 Scaled to today's frames [computed at 0.472 cycles a byte; the rate is the one measurement, the scaling is linear in bytes, an assumption]:
+      frame                                    bytes cleaned a field         cycles       us at 1.5 GHz
+      R0580 shipped, 784 x 512 (pitch 3,136)   1,605,632 (25,088 lines)      757,858      505
+      R0581 tall, rows 0..567 (FH-3.5)         1,781,248 (27,832 lines)      840,749      560
+    The 560 us of his question (option b) is the second row.
+3.3 Finding 8 (the instruction count) corrected: the loop body in the cited listing is FIVE instructions a line - `dc cvac`, `ldr`, `add`, `cmp`,
+    `b.hi` (objdump_clean_loop.txt:7-11) - not four (that file's own header says 4). At today's frame 25,088 x 5 = 125,440 instructions a
+    field; tall 139,160 [computed]. As the listing says, "The cost is stall, not instructions" (0.472 cycles a byte is about 30 cycles a line).
+3.4 What core 0 keeps if the clean leaves it: the slot write and the release store of head (fc0_publish), and the stamp. Its leading and
+    terminal `dsb sy` are no longer needed for the protocol: a Store-Release orders every earlier access of the PE before the release is
+    observed (B2.6.10, R0536 cut releases/R0536_Barrier_Instrument/docs/sources/ddi0487_md_b2_6_dmb_acquire_release.txt, "such that all of
+    the memory accesses, RWx, are observed by each PE ... before Wrel is observed by that PE"); keeping one `dsb sy` costs one per field
+    (DECIDED: Gate 1 states which).
+
+
+======================================================================
+4. CORE 2 TODAY: WHAT IT DOES AND ITS SPARE TIME ON THE BOARD
+======================================================================
+4.1 What it does [code, smp_flip_worker_main.c:354-413]. A spin on CNTPCT to each target T = base + kP + phi (phi = -6,112 us, AM_FC_PHASE_US,
+    smp_flip_ctx.h:44), releasing the holds that fall due; health (temperature and throttle, one mailbox call) once a second only when the
+    next target is more than H_guard = 1,000 us away; the 5 s window publication under the seqlock. At T: release due holds, take the newest
+    publication (fc2_take_read, :380), store `back` (:383), post "set virtual offset" (fw_post -> fw_mbox_call, :384), hold the old buffer
+    until t_reply + 2P + m. Re-anchors (one blocking vsync-tag call, about one period) at fields 100, 400, 1,200 and every 1,200 after
+    (AM_FC_N1 = 100, smp_flip_ctx.h:47). It reads only pub.head, its slots and ctl (the file's header, rule set F1-F10).
+4.2 Its time, from the two latest captures [measured; evidence/flip_windows_r0581_s2_f.txt (76 windows, t = 5..380) and
+    flip_windows_r0580_s2_f.txt (121 windows, several legs)]:
+      post round trip frt (us)        min 52-53; median 52-56; window p99 median 368 (R0581 S2) / 324 (R0580 S2); max 3,170 / 3,135
+      health hrt (us)                 typically 12-14 a call, once a second; max 2,276 (R0581 S2) / 865 (R0580 S2)
+      re-anchor fL (us)               5,359-6,057 a call, every 1,200 fields (24 s) after the first three
+      fstall, late, early, fskip      0, 0, 0, 0 cumulative in both captures
+    Busy per 20 ms period, typically: one post of about 53 us plus a health call of about 12 us once in 50 periods: about 0.3 % of the period;
+    the rest is the spin [computed]. Adding the clean at core 0's rate (505-560 us, 3.2) is about 2.5-2.8 % of a period [computed]; core 2's
+    own rate for a clean of lines another core dirtied is UNSOURCED (5.7) and is a board figure.
+4.3 WHEN the publications arrive (the fph statistic: the taken publication's phase against its target modulo P, smp_flip_worker_main.c:391-393;
+    p5/p50/p95 are lower edges of 100 us bins; a phase f means the publication was stamped P - f before the target it was shown at).
+    - R0581 S2: in 30 of the 75 windows that took publications (76 status lines; t = 5 took none) fph p95 >= 19,400, i.e. at least 5 % of the taken publications arrived 600 us or less before their target;
+      in 32 windows within 1,000 us. The windows recur every 10-15 s (t = 20, 30, 40, 55, 70, 80, 95, ...): the beat of the machine's field
+      (19,967 us, ADR-0084 D4.1) against the display's 20,000 us [measured counts; the beat reading is inferred].
+    - R0580 S2: 46 of the 120 windows that took publications (121 status lines) the same.
+    - In no window of either capture is fph p50 >= 19,400 (a majority never arrives that late).
+    - THE t = 10 WINDOW (R0581 S2, the failing one): fph 6,600/8,400/11,000: every taken publication up to p95 arrived 9.0 ms or more before
+      its target. A clean of about 0.56 ms started on publication finishes long before T there [measured; inferred].
+    Over a whole beat, publications drift uniformly through the period, so about C/P of them arrive within C of a target: 560/20,000 = 2.8 %
+    of fields [model, uniform drift]. This, not the mean age, is the low tail finding 3 asked for.
+
+
+======================================================================
+5. THE CROSS-CORE CLEAN ON ARMv8 / CORTEX-A72 (No Fabricated Knowledge, Manifest 6.4)
+======================================================================
+5.1 SCOPE: a clean by VA on core 2 reaches core 0's dirty line.
+    [ARM] DDI 0487 M.d D7.5.9.5 and Table D7-3 (R0546 cut releases/R0546_Flip_Core/docs/sources/ddi0487_md_d7_5_9_5_dc_by_va_to_poc.txt):
+    "For Normal memory that is not Inner Write-Through or Inner Non-cacheable, Outer Write-Through or Outer Non-cacheable, cache maintenance
+    instructions that operate by VA to the PoC affect the caches of other PEs in the shareability domain described by the shareability
+    attributes of the VA supplied with the instruction." Table D7-3, Inner Shareable: "All PEs in the same Inner Shareable shareability domain
+    as the PE executing the instruction". The framebuffer is Normal WB Inner Shareable (2.4).
+    [ARM] Cortex-A72 TRM r0p3 6.4.2 Coherence (R0533 cut releases/R0533_SMP_Substrate_Gate0/docs/sources/a72_trm_r0p3_l1_coherence_sync.txt):
+    the inner domain "includes the L1 data cache of the executing core, the L2 cache, and all other L1 data caches in the processor".
+    So core 2's `dc cvac` cleans a line held dirty in core 0's L1.
+5.2 CORE 0'S SIDE: its pixel stores precede its release of head. [ARM] B2.6.10 Load-Acquire, Load-AcquirePC, and Store-Release (R0536 cut,
+    3.4's path): the Store-Release orders "A set of memory accesses, RWx, that are generated by the PE executing the Store-Release instruction
+    and that appear in program order before the Store-Release instruction ... such that all of the memory accesses, RWx, are observed by each PE
+    ... before Wrel is observed by that PE". DC ZVA, should R0581's third round use it on the framebuffer, counts here: [ARM] B2.3.1 Basic
+    definitions (new cut ddi0487_md_b2_4_1_b2_6_2_b2_3_1.txt, index 257, printed B2-258): "An Explicit Memory Effect is a Memory Read or Memory
+    Write Effect that is generated by one of the following: A load instruction, store instruction, atomic instruction, Tag and Data store
+    instruction, DC ZVA, ..." - so a DC ZVA's writes are memory accesses ordered by the release like stores [inferred from the definition].
+5.3 CORE 2'S SIDE: the acquire alone does NOT order the clean (finding 1, confirmed). [ARM] D7.5.9.15 Ordering and completion of data and
+    instruction cache instructions (new cut ddi0487_md_d7_5_9_15_cmo_ordering.txt, pdfminer index 7666, printed D7-7667): every data cache
+    instruction that specifies an address "Can execute in any order relative to loads or stores that access an address in a different cache
+    line of minimum size, as indicated by CTR_EL0.DMinLine, unless a DMB or DSB is executed between the instructions." and "In all cases, where
+    the text in this section refers to a DMB or a DSB, this means a DMB or DSB whose required access type is both loads and stores." The `ldar`
+    of head and a `dc cvac` of a pixel line are in different lines. Load-Acquire is not named among the orderers.
+    THE BARRIER, SOURCED IN TWO FORMS:
+    (a) DSB (the form Gate 2 attempt 1 required). [ARM] B2.6.9 Data Synchronization Barrier (R0535 cut releases/R0535_Secondary_Release/docs/
+        sources/ddi0487_md_b2_6_9_dsb.txt): "no instruction that appears in program order after the DSB instruction can alter any state of the
+        system or perform any part of its functionality until the DSB completes", and a DSB of reads and writes waits for "All Explicit Memory
+        Effects generated by instructions in program order before the DSB" (the acquire included).
+    (b) DMB of loads and stores, the cheaper form. Attempt 1 said its reach over another PE's writes "rests on the formal model's cumulativity
+        text, which is not extracted". The introductory text IS committed (R0536's cut, line 19) and is re-cut here: [ARM] B2.6.2 Data Memory
+        Barrier (index 298-299, printed B2-299/B2-300): "The DMB instruction ensures that all affected memory accesses by the PE executing the
+        DMB instruction that appear in program order before the DMB instruction and those which originate from a different PE, to the extent
+        required by the DMB options, which have been observed by the PE before the DMB instruction is executed, are observed by each PE ...
+        before any affected memory accesses that appear in program order after the DMB instruction are observed by that PE." and "The DMB
+        instruction affects only memory accesses and the operation of data cache and unified cache maintenance instructions". The
+        architecture's own example of this idiom across PEs is D7.5.9.15.1's Example D7-2 (index 7667-7668): P0 `DC CVAP X1; DMB; STR [X3]`,
+        P1 `loop: LDR [X3]; CBZ loop; DMB; DC CVAP X8`, "the ordering effects of the DMB instruction will ensure that the location pointed by
+        P0: X1 will reach the Point of Persistence before, or at the same time as, the location pointed by P1:X8." It is about the PoP and a
+        different DC, so it is support by analogy, not the rule [inferred]. The chain for R0582 (core 0's stores observed by core 2 through
+        the release/acquire of head, B2.6.10; then B2.6.2's "observed by the PE before the DMB" and "affects ... the operation of data cache
+        ... maintenance instructions") is an inference from quoted introductory text; the text itself says the formal model is the full
+        definition ("this introduction to the DMB instruction is not intended to contradict that section").
+    DECIDED (proposed for Gate 1): `dsb sy` (or `dsb ish`, Gate 1 sources the domain form) after observing a new head and before the first
+    `dc cvac`. One per publication: its cost is noise against 25,000-28,000 cleans. The DMB form is recorded as sourced-by-inference and not
+    taken; Gate 2 may ask gate-deep-investigation (Fable) for the formal-model reading if it wants the DMB.
+5.4 COMPLETION before the post. [ARM] D7.5.9.15 (same cut): "A cache maintenance instruction can complete at any time after it is executed,
+    but is only guaranteed to be complete, and its effects visible to other observers, following a DSB instruction executed by the PE that
+    executed the cache maintenance instruction." [ARM] B2.4.1 Completion and endpoint ordering (new cut, index 286, printed B2-287): "These
+    completion rules mean that, for example, a cache maintenance instruction that operates by VA to the PoC completes only after memory at the
+    PoC has been updated." Note the section's own status: B2.4's rules "have been architected but not yet formalized". So core 2 needs its own
+    terminal `dsb sy` after the loop and before the mailbox post; fw_mbox_call already opens with fw_clean_inval's `dsb sy`
+    (smp_flip_worker_main.c:68-73, :79-82), a second one. The post is a Device-memory MMIO write after the DSB (B2.6.9: nothing after it
+    "perform[s] any part of its functionality until the DSB completes").
+5.5 WHO MAY WRITE THE BUFFER DURING THE CLEAN: nobody (2.3, D4.3, M3). A line cleaned by core 2 cannot become dirty again before the post,
+    because core 0 never writes a published or busy buffer; the boot clear is long finished. This is the condition that makes the scheme
+    correct; Gate 1 restates it as the clean's precondition and the explorer keeps M3.
+5.6 WHAT IS NOT INVOLVED: no new memory type, no mismatched attributes (the same VA and attributes on both cores, 2.4), no invalidate (an
+    invalidate of a line dirty in core 0's L1 would discard pixels: F6 must keep forbidding `dc ivac`/`dc civac` on framebuffer addresses,
+    finding 6), no set/way operation, no new system register on core 2 (the stride comes from core 0's CTR_EL0 read through ctl).
+5.7 UNSOURCED: what a `dc cvac` on core 2 costs, and what it costs core 0. TRM 7.5 Cache coherency (R0533 cut a72_trm_r0p3_l2_cache_coherency.txt)
+    says a line Modified/Exclusive in an L1 "belongs to the L1 memory system. Any access that hits against a line in this state must be serviced
+    by the L1 memory system" - so core 2's cleans of lines still in core 0's L1 are serviced by core 0's L1 (interference on core 0), and lines
+    elsewhere by the L2. No committed source gives a cycle cost for either; R0536's sweep found "no core-to-core transfer latency is stated
+    anywhere in the document". The core-0 saving is therefore NET OF AN UNMEASURED INTERFERENCE (attempt 1, N3): the sitting reads core 0's
+    whole line (pmu cyc, rule L), not a bracket.
+
+
+======================================================================
+6. THE TEN FINDINGS OF GATE 2 ATTEMPT 1, ANSWERED (and what Gate 1 owes)
+======================================================================
+F1 (BLOCKING) no barrier between the acquire of head and the first `dc cvac`.
+   Confirmed by D7.5.9.15 (5.3). Answer: `dsb sy` after observing a new head, before the loop (5.3 (a)); the DMB form sourced by inference
+   (5.3 (b)), not taken. The cuts are committed under docs/gate0/sources/ with a quote check (tools/verify_quotes_gate0.sh). Gate 1 owes: the
+   listing rule (a `dsb` between the head load and the first `dc cvac` in the worker's range) and its mutant (the barrier removed); the explorer
+   cannot see cache ordering (D4.8, "Not modelled").
+F2 (BLOCKING) the late-publication rule undefined; cdrop/stutter with five buffers.
+   Answer at Gate 0: two complete rules are written for Gate 1, and the choice is HIS at ratification, on the timed model's figures:
+   - L1 "clean early, post when clean" (DECIDED as Gate 0's recommendation): core 2 polls head during its spin; on a new head (acquire, then
+     the DSB) it cleans the NEWEST publication's buffer at once, atomically (no chunking: 0.5-0.6 ms against holds measured in tens of ms);
+     at T it takes the newest publication as today; if that publication's clean is complete it posts at once, otherwise it finishes the clean
+     (or runs it) and then posts, up to C late. The take rule `tail = head` and D4.4's "newest" are unchanged (no lagged state, so the cdrop
+     cascade attempt 1 modelled in (d) does not arise from a take rule); the cost is LATENCY on about C/P of the fields (2.8 % at C = 0.56 ms,
+     4.3; recorded, not judged, F-1 (a)). Whether a post up to C late still meets the display's latch is a property of phi's slack: phi =
+     -6,112 us was set as phi_1 minus J = 3,112 us of jitter (ADR-0084 annotation A-2, 0084:68) [read]; a C-late post consumes part of that
+     slack [model]; `late` counts only skews over L_late = 10,000 us (smp_flip_ctx.h:49), so it will not see it.
+   - L2 "newest cleaned" (revision 1's rule): a publication whose clean is not done at T waits; tail stops at the taken slot (amends D4.4 and
+     fc2_take_read); the lagged state and the cdrop/repeat cascade of attempt 1 (d) apply.
+   Gate 1 owes: R0546's timed model (releases/R0546_Flip_Core/tests/host/flip_cells_timed.py) extended with a clean delay, run for N = 5 under
+   L1 and L2 at C = 0.4, 0.56, 1.0, 1.3 and 1.8 ms (the last two are revision 1's computed range; 0.56 is 3.2's tall figure), cdrop, fdrop,
+   frep and latency printed and shown to him before he chooses (A-Q4 (b) manner); holds and health that fall due during an atomic clean are
+   released up to C late (N6), in the model.
+F3 (BLOCKING) the "floor of the time available" was a mean and a max.
+   Answer: replaced by the low tail, measured: fph p95 >= 19,400 in 30 of 75 windows (R0581 S2) and 46 of 120 (R0580 S2); no window with p50
+   that late; the failing t = 10 window's p95 is 11,000 (9 ms of room) (4.3). Gate 1 cites these, not fage.
+F4 (BLOCKING) the "cleaned" mark unkeyed.
+   Answer: the mark is the publication's SEQUENCE (the head value whose newest slot was cleaned), held privately by core 2, compared with the
+   head taken at T; only the newest publication is cleaned, older ones are fdrop'd uncleaned (D4.6-consistent; they are never shown); with
+   nclosing > 1 the same (the newest slot). A buffer index re-published later carries a new sequence and is cleaned again. Gate 1 owes the
+   killed mutant "mark keyed by index" and the explorer invariant M6 (the displayed or pending buffer was cleaned after its last publication).
+F5 (BLOCKING) the cell facts wrong.
+   Answer, read at 05e1d374: ctl (smp_flip_cells.h:189-194) has nbuf, height and pitch_bytes but NO framebuffer base and no stride; it is 72
+   bytes of its 128 [computed]: room for base (8 B), stride (4 B) and the clean length (8 B: rows-to-clean x pitch, so that R0581's
+   am_fb_rpi4_clean_rows rule travels to core 2 unchanged). stat: FS_NV is 44 (smp_flip_cells.h:206), 16 + 44 x 8 = 368 of FC_STAT_SPAN 384
+   bytes: room for exactly two more 8-byte values before the _Static_assert at :224 fails [computed] - e.g. a count of posts delayed by the
+   clean and the clean's longest duration (names Gate 1's). The D7.1 status grammar gains those keys (ADR-0059 D3 annotation).
+F6 (BLOCKING) the F6 amendment uncheckable.
+   Answer (DECIDED, Gate 0's recommendation): option (i) of the review - ONE `noinline` clean function in the worker unit (as fw_mbox_call is),
+   F6 amended to "`dc cvac` only in that function; `dc civac` only in fw_mbox_call; no `dc ivac`, no other dc, ic, tlbi, at"; F4's target set
+   gains the function; F9's noinline list gains it; the stack bound (D1.4) is re-read. Range arithmetic (addresses formed only from ctl's base,
+   the buffer index, height x pitch and the clean length) proved by a host unit test, since no listing rule sees dataflow.
+F7 (BLOCKING) the wrong checker cited.
+   Answer, read: the flip worker's F1-F10 are tests/check_flip_worker.sh and tests/flip_worker_scan.py (its header: "F6 cache maintenance in the
+   range is dc civac only, only in fw_mbox_call"); tests/check_smp_flip.sh is R0539's structural check with its FP/SIMD scan. R0582 amends the
+   former. `dc cvac` is not an FP/SIMD instruction, so R-FLIP-SCAN does not fire.
+F8 (BLOCKING) the instruction count.
+   Answer: five instructions a line (3.3).
+F9 (BLOCKING) the Amends list incomplete; the paths unnamed.
+   Answer, the list Gate 1 starts from: ADR-0084 D1.1, D1.3, D2 (F4, F6, F9; D1.4's stack bound), D4.3 ("After the drain and the clean it
+   publishes"), D4.4 (the clean between the take and the post, under L1; also the take rule under L2), D4.7, D4.8 (the clean's ordering
+   leaves "Not modelled" for the listing rule of F1), D6.1 (the governor "cleans and publishes"), D7.1 (the grammar), D12.3 (the new counters
+   recorded, not judged); annotations: ADR-0052 A1 (the contract kept, the cleaner moves), ADR-0059 D3 (the status line), ADR-0085 A4 (the
+   core-0 probe's `clean` bracket has nothing left to bracket in the started mode), ADR-0079 D2.3 (the stated ordering of the new cross-core
+   dependency), R0546's SPEC 3-4; if R0581 freezes first, ADR-0058 A6's clean-range rule (carried by ctl). Paths: the cut-on started mode
+   (shipped) - core 2 cleans; the cut-off started mode (fc_cut_publish) - the same publication function, so core 2 cleans too (Gate 1
+   confirms the cut-off image's recipe still builds and runs); the not-started path - core 0's clean in am_fb_rpi4_flip, unchanged; init's
+   clear and the calibration image (flip_cal.c, its own program) - unchanged. Frozen tests amended where they live (CLAUDE.md exception):
+   releases/R0546_Flip_Core/tests/host/check_publish_clean.sh and run_publish_nohook_test.sh (they pin the clean inside the publication).
+F10 (BLOCKING) his ratified words not quoted; the reopening not said.
+   Answer: 1.3 quotes them verbatim and says it; the ratification question will say "cambia la tua decisione A-Q1 (xii) e D4.7".
+Non-blocking N1-N10:
+   N1 sequencing: obsolete. The probe ran (2,083 >= 2,000, B KEPT by the reader); he parked B; his 2026-12-07 "c" reopens it; Gate 2 attempt 2
+      reviews revision 2 after Gate 1.  N2 the cost figure: now a board measurement (3.1), not R0456's max-gap computation; the [computed] tag
+      stays on the scaling (3.2).  N3 interference: 5.7; the sitting reads pmu cyc and rule L.  N4 explorer: M6; "back stored before the clean"
+      declared in advance (under L1 the clean precedes the take, so the mutant is "post before the clean" and "take of an uncleaned
+      sequence"); the new take/mark logic goes in smp_flip_cells.h (shared with the explorer); the cadence in the timed model (Q = 2 ticks a
+      period cannot express C < P/2).  N5 the clean never sits between stat's two sequence stores (D7.2): stated.  N6 holds due during the clean:
+      released up to C late, safe, in the model.  N7 B1-HANG: a stuck access inside a core-2 clean would freeze the picture (fstall), not the
+      machine - a consequence, not a cure; the B1-HANG history (core 0 stopped inside the hooked clean, R0546 gate4_finding_b1_hang.md) means
+      the clean on core 2 also carries no hook.  N8 cite ADR-0052 A1 for the clean-before-post and ADR-0084 D4.4 for the back store.  N9
+      alternatives recorded (dependency_and_options.txt 5).  N10 alignment: assert at fc_start that base, height x pitch and the clean length
+      are multiples of the stride (R0581 already asserts a 64-aligned base for its own reason, spec FH-3.5).
+
+
+======================================================================
+7. SCANLINE DETERMINISM (Manifest 4.4): THE MACHINE DOES NOT CHANGE
+======================================================================
+R0582 is presentation only. It moves a cache-maintenance loop between two HAL processes; it changes no pixel value, no buffer choice the
+machine sees, no line, no barrier of the line protocol. src/machine, include/aminds, reference/ and golden/ are not touched (to be proved
+by an identity row: every src/machine object byte-identical, as R0581's T-ID does). Core 2 reads nothing the machine computes and writes
+nothing it reads (ADR-0084 D15.3). The board hash image H cannot carry the flip core (ADR-0084 D8.2: AMINDS_FLIP_CORE "is refused with `AMINDS_BOARD_HASH`", a configure-time refusal), so the board Oracle runs the same machine;
+the host Oracle has no presentation path. Epsilon = 0 holds by construction, as at R0546 and R0562 (attempt 1, section 5: "Passes").
+What changes is core 0's timing, which section 4.4 does not count as machine state, and what the display shows when (latency, cadence),
+which is the presentation's and his to see.
+
+
+======================================================================
+8. WHAT IS NOT KNOWN (said, not guessed)
+======================================================================
+U1 core 2's own clean rate for lines dirtied by core 0, and the interference on core 0 (5.7): board figures only.
+U2 the yield on core 0: whether the 505-560 us leave core 0 whole or partly come back as snoop or L2 contention: the sitting.
+U3 whether a post delayed by up to C still meets the display's latch on every field: phi's slack is 3,112 us of jitter allowance (A-2) of
+   which the clean takes up to C; the latch itself is unsourced (ADR-0084 D4.5 "[unverified]"); the timed model and his eyes decide.
+U4 the clean rate's linear scaling with bytes (3.2): an assumption from one measurement at 672 x 512.
+U5 R0581's third round: if it uses DC ZVA on the framebuffer (risposte_s2.md: "Leva principale DC ZVA ... usata solo dopo la verifica sul
+   manuale ARM"), its lines are memory writes ordered by the release (5.2) and still need the clean; R0582's integration re-reads that code.
+
+
+======================================================================
+9. PROTOCOL SELF-CHECK (GATE0_RESEARCH_PROTOCOL.md)
+======================================================================
+Family A (completeness): every behaviour the design rests on is sourced or marked: scope (D7.5.9.5, TRM 6.4.2), core 0's ordering (B2.6.10),
+core 2's ordering (D7.5.9.15, B2.6.9, B2.6.2, Example D7-2), completion (D7.5.9.15, B2.4.1), DC ZVA (B2.3.1), coherence of L1-owned lines
+(TRM 7.5); the code facts at file:line; the board facts from two captures with their sha256. The two primary sections Gate 2 attempt 1
+did not have (D7.5.9.15 was extracted only in its scratch; B2.4.1 never) are now committed cuts.
+Family B (weighting): the architecture manual is primary; the TRM is the implementation's own; the Example D7-2 reading is labelled analogy;
+nothing here rests on WinUAE, vAmiga (irrelevant: this is the host), Circle or Linux. No figure is presented as measured that was computed.

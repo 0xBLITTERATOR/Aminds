@@ -1,0 +1,172 @@
+R0582 "Clean Core2" - GATE 0: DEPENDENCY AND OPTIONS ANALYSIS
+==============================================================
+Date 2026-12-07. Branch r0582-gate0 (from main 05e1d374). MODEL IN FORCE: Opus 5.5 (claude-opus-5-5); the Gate 0 default is Sonnet: a
+rule 14 deviation, recorded in research.txt's header (the precedent of R0579-R0581). Companion of research.txt (cited "R n.n"). Nothing here
+is decided until Francesco answers domanda.md and, later, ratifies the texts (Manifest 6.3). [computed] arithmetic shown; [model] a model's
+figure; [inferred] my reasoning; nothing below was measured on the board at this Gate.
+
+His decision, the starting point (R0581 docs/gate4/risposte_s2.md, verbatim): "c: tutt'e due in parallelo" - R0581's third round and, in
+parallel, this release, which "goes up to ratification, which he gives"; "Se il terzo giro passa, decidi tu se la pulizia continua."
+
+
+======================================================================
+1. THE CLASS OF THE RELEASE
+======================================================================
+PRESENTATION ONLY, HAL ONLY (R 7). It moves the picture clean (the `dc cvac` pass over each published buffer) from core 0's publication to the
+flip worker on core 2. No machine change: src/machine, include/aminds, reference/, golden/, tools/refexport, tools/oracle untouched; no
+Frozen Reference correction; no Manifest change.
+BUT IT IS AN ARCHITECTURAL AMENDMENT (Manifest 6.3): it changes ratified ADR-0084 (D1.1, D1.3, D2's F4/F6/F9, D4.3, D4.4, D4.7, D4.8, D6.1,
+D7.1, D12.3; R 6 F9) and his R0546 A-Q1 (xii) "the clean on core 0" (R 1.3), and it introduces a cross-PE cache-maintenance contract no
+earlier release has (R 5). So: an ADR-0084 amendment (its name fixed at Gate 1; ADR-0084 already carries annotations A-1..A-3), a blind
+Gate 2, his ratification, before any code.
+
+
+======================================================================
+2. WHAT IT TOUCHES (declared regions, read at 05e1d374; CONCURRENT_RELEASE_PROTOCOL rule 3)
+======================================================================
+2.1 Texts: ADR-0084 amendment (the list of R 6 F9); annotations of ADR-0052 A1, ADR-0059 D3, ADR-0079 D2.3, ADR-0085 A4; R0546 SPEC 3-4
+    by reference; the state file's R-CLEAN-CORE2 row and CLAUDE.md item 1 at the freeze (the coordinator's).
+2.2 Code (src/hal/rpi4 only):
+    - am_fb_rpi4.c: am_fb_rpi4_fc_publish_closing (:1986-2018; the clean loop and its C0P bracket leave the started mode's publication);
+      fb_clean_lines_nohook (:220-231) loses its one caller (kept or removed: Gate 1, Smallest Correct Change);
+    - smp_flip_cells.h: fc_ctl_t (:189-194) gains base, stride, clean length; the stat enum (:197-207) gains two values; the sequence-keyed
+      clean mark and its take helper (shared with the explorer, N4);
+    - smp_flip_worker_main.c: the product loop (:354-413): head polled during the spin, the DSB, one noinline clean function, the post after
+      the clean; fw_publish (:175-202) the two new values;
+    - main.c: fc_start (:2607-2650) fills the new ctl words and asserts their alignment; the status printer gains the keys.
+2.3 Tests: tests/check_flip_worker.sh and tests/flip_worker_scan.py (F4, F6, F9 amended, new rule: a DSB between the head load and the first
+    `dc cvac`); releases/R0546_Flip_Core/tests/host/check_publish_clean.sh and run_publish_nohook_test.sh amended where they live (the
+    CLAUDE.md exception: a ratified rule changed); R0546's explorer and timed model reused by inclusion from R0582's own tests/ (M6, the new
+    mutants, the clean delay); the core-0 probe's `clean` slot (core0_probe.c/.h, ADR-0085 A4) re-pointed or declared empty in the started
+    mode.
+2.4 Not touched: the not-started path (am_fb_rpi4_flip's clean), init's whole-grant clear, flip_cal.c, the USB worker on core 3, Denise's
+    worker on core 1, the governor's pacing, config.txt.
+
+
+======================================================================
+3. DEPENDENCIES ON OTHER RELEASES (rules 3 and 4)
+======================================================================
+3.1 R0580 (Right Edge): FROZEN 2026-12-05, shipped (kernel8-r0580-shipped, db3098f4...). The frozen foundation R0582 builds on.
+3.2 R0581 (Full Height): NOT FROZEN; Gate 3 round 3 running in parallel (worktree r0581-gate0-wt, not touched here). Rule 3's three tests:
+    - foundation: R0582 based on main builds on frozen R0580 only: PASSES. Based on r0581-gate0 it would build on unfrozen work: fails rule 3's
+      first test ("Freeze Before Progress"), and would follow every change round 3 makes.
+    - new architecture: R0582 has it (the cross-PE clean); R0581 does not need it, R0582 does not need R0581's: passes.
+    - DISJOINT REGIONS: NOT MET IN ONE FUNCTION. Both change am_fb_rpi4_fc_publish_closing: R0581 changes the clean's length argument to
+      am_fb_rpi4_clean_rows(fb) x pitch (R 2.5); R0582 removes the loop from core 0. Textual conflict small; semantic rule simple: R0582's
+      ctl.clean_len = am_fb_rpi4_clean_rows(fb) x pitch (R0581's rule carried to core 2). R0581's T-TCLEAN (the cleaned byte set equals the
+      sinks' written set) must then read core 2's range. Also main.c: R0581 changes the replicas and static asserts, R0582 fc_start and the
+      status printer: different functions. Recorded as evidence, not narrative: the overlap is ONE function and ONE test, and his "c"
+      ordered the parallel work knowing R0581 is open.
+    - INTEGRATION ORDER (rule 4: strictly serial in ID order): R0581 first. If R0581 freezes, R0582 rebases onto main with R0581, carries the
+      clean range, re-runs T-TCLEAN and the full verify. If R0581 stops at his answer (its option d: the 256-line frame, or held), the
+      project's precedent is that a held release does not block later ones (R0561, held since 2026-11-15, was passed by R0562-R0580); R0582
+      would then integrate on main alone, and that order is HIS to confirm at R0582's freeze.
+    - SEMANTIC INTERACTION, round 3: its main lever is DC ZVA on the framebuffer (risposte_s2.md). DC ZVA's writes are Explicit Memory
+      Effects (B2.3.1, R 5.2), ordered by the release of head like stores, and still dirty lines to be cleaned: compatible with R0582's
+      contract [inferred]; R0582's rebase re-reads round 3's code (U5).
+    - THE COST INTERACTION: R0581's failure at t = 10 is exactly what R0582's saving targets. Removing the clean is larger than R0581's whole
+      added cost: 560 us a field (tall) against R0581's computed 146-163 us (its spec section 2) [computed]. If R0582 lands, R0581's margin
+      problem is very probably gone (section 6); if R0581's round 3 passes alone, he decides whether R0582 continues (his words).
+3.3 R0561 (the lazy CIA): HELD, not merged. Disjoint (src/machine's CIA, check_cck_structure.sh). No interaction.
+3.4 R0562 B's draft (revision 1, NOT RATIFIED) is R0582's starting text: revision 2 at Gate 1 answers the ten findings (R 6).
+3.5 Register rows: R-PRES-CORE3 stays HELD (core 3 is the USB worker from R0568); R-FLIP-SCAN does not fire (`dc cvac` is not FP/SIMD);
+    R-STEP-GLUE unaffected; R-FLIP-CADENCE and R-FLIP-LATENCY are touched by the late rule (recorded, not judged, A-Q4 (b), F-1 (a)).
+3.6 check_cck_structure.sh: a change in am_fb_rpi4.c may reshape core 0's loop through the LTO link alone (R0580 round 2's F-R2-8). If the
+    strict reading says DIFFERS, the sitting carries the Spooky Town rule-L row (ADR-0023 D-A3.8 item 4) - it carries it anyway (6).
+
+
+======================================================================
+4. THE ESCALATION DECISION (Gate Model Policy, decided once here)
+======================================================================
+Gate 0's dependency analysis finds GENUINELY NEW ARCHITECTURE: a cross-PE cache-maintenance contract (a PE cleaning lines another PE wrote,
+ordered by a release/acquire pair plus a barrier, R 5.3), new private state on core 2 (the clean mark keyed by publication sequence), a new
+instruction class in the flip worker's checked range, and an amendment of a ratified protocol ADR. Rule 13 applies, as R0562 decided for the
+same proposal:
+  - Gate 1 (revision 2 of the draft, the spec, the timed-model figures): Sonnet;
+  - Gate 2: Opus, BLIND, by the `gate-architecture-review` subagent (the "Gate ordering for new-architecture ADRs" rule: the independent pass
+    precedes ratification and freeze);
+  - Gate 3: Opus (`gate-new-mechanism-implementation`);
+  - Gate 4 and 5: Sonnet; Fable (`gate-deep-investigation`) only for a named finding - the likeliest is the formal-model reading of the DMB
+    form (R 5.3 (b)) if Gate 2 asks for it instead of the DSB.
+This Gate itself ran on Opus: a rule 14 deviation, recorded (R header).
+
+
+======================================================================
+5. THE OPTIONS, WITH THEIR COSTS
+======================================================================
+O1 THE CLEAN AT PUBLICATION ON CORE 2 (proposal B, revision 2) - RECOMMENDED
+   What: core 0 publishes without cleaning; core 2 sees the new head during its spin, issues a DSB, cleans the newest publication's buffer
+   (one noinline function, the range from ctl), DSB, marks it by sequence; at T it takes the newest as today and posts when that buffer is
+   clean (rule L1, R 6 F2) - or, under rule L2, takes the newest CLEANED one.
+   Saving on core 0: 757,858 cycles a field (505 us) on the shipped 512 frame; 840,749 (560 us) on R0581's tall frame [computed, R 3.2], less
+   an unmeasured interference (R 5.7).
+   Cost on core 2: 2.5-2.8 % of a period at core 0's rate [computed]; core 2's own rate unknown (U1).
+   Cost on the picture: under L1, latency up to C on about C/P of the fields (2.8 % at C = 0.56 ms [model]); no change in drops or repeats from
+   the take rule. Under L2, no added latency but the lagged state and the repeat-then-drop cascade attempt 1 modelled for the same 2.8 %
+   (a stutter, R-FLIP-CADENCE). The choice between L1 and L2 is his at ratification, on the timed model's figures (attempt 1, F2).
+   Complexity: one cell change, one mark, one function, one listing rule, one invariant (M6), mutants: the barrier removed, the post before the
+   clean, the mark keyed by index, an invalidate instead of a clean, the range off by a line.
+   Proofs: the explorer (M6), the extended timed model, the listing scan, the range unit test, the host Oracle at epsilon 0 and the identity of
+   every src/machine object; one board sitting (his).
+O2 THE TRAILING CLEAN (considered, not recommended)
+   What: core 0 publishes a per-row progress word as it draws; core 2 cleans each finished row behind it during the field; at the cut only the
+   tail remains. Saving on core 0: the same, minus about one store a line and its cache-line traffic with core 2's polls (unmeasured).
+   Picture: no added latency. Complexity: a new per-line cross-core cell; a row cleaned and then written again is a streak (R0456's symptom),
+   so every writer must be proved monotone: fb_on_line, fb_on_line_panel (the menu), both replicas in main.c, the LACE field pairs (a buffer
+   is written over two fields), the black rows; more new mechanism than O1 for a latency O1 pays on under 3 % of fields. Kept as the fallback
+   if the timed model shows L1's latency is unacceptable and L2's stutter too.
+O3 NOTHING HERE (R0581's round 3 alone, or its 256-line frame)
+   Cost: none here; core 0's margin stays where R0581 leaves it. His "c" already chose to run R0582 in parallel; O3 is what happens if he
+   stops R0582 after round 3 passes.
+O4 A NON-CACHEABLE FRAMEBUFFER MAPPING (considered, not proposed)
+   No clean at all; core 0's stores go out uncached. Changes mmu.c's attributes (a HAL boundary decision, 6.3); the draw's cost on Normal
+   Non-cacheable memory is UNSOURCED and could be far worse than the clean; attempt 1 called it "unsourced for this firmware". Would need its
+   own probe.
+O5 THE VIDEOCORE: OUT (his written approval is required; not asked here).
+O6 CORE 3: TAKEN by the USB worker (R-PRES-CORE3 HELD; his Q7 a of 2026-11-21).
+
+
+======================================================================
+6. THE EXPECTED SAVING ON CORE 0 AT SPOOKY TOWN'S t = 10  [model]
+======================================================================
+Rule L reads lead_min_us = deadline - now over the 5 s window; fields over budget accumulate the deficit (R0581 spec section 2, "a run of
+fields over budget ACCUMULATES"); fields under budget are capped by the pacing. So a saving of s per field improves the window's minimum by
+about s x k, k the number of fields over which the deficit built up [model].
+k is not printed by the capture; two pairs of readings at t = 10 bound it [inferred from measured leads and computed costs]:
+  - R0581 round 1 against R0580: -24,110 against -1,226 us = 22,884 us for an added 146-163 us a field (R0581 spec section 2): k about 140-157;
+  - R0581 round 2 against round 1: -9,700 against -24,110 = 14,410 us for a saving of 234-258 us a field (R0581 gate3_round2_record.txt
+    section 4, from the host's ratio): k about 56-62.
+Taking the smaller, k >= about 56:
+  - on R0581's tall frame, s = 560 us: about 31 ms of recovery against a deficit of 9.7 ms; to reach the rule's -5,000 needs 4,700 / 56 = 84 us
+    a field, 15 % of the clean; to reach R0580's -1,226 needs 151 us, 27 % [computed];
+  - on the shipped 512 frame alone (R0580 + R0582), s = 505 us: R0580's -1,226 at t = 10 would very probably turn positive (it needs 22 us a
+    field at k = 56) [computed].
+EXPECTATION: with R0582, t = 10 stops being the limit on the tall frame unless less than about one sixth of the clean's cost actually leaves
+core 0 (interference, U2). At t = 10 itself at least 95 % of the taken publications arrived 9 ms or more before their targets (fph p95 = 11,000; the top 5 % is not printed), so almost no post would be delayed there
+(R 4.3). The steady windows gain margin too, about s x (the length of each local dip). This is a model on two estimated slopes, not a
+measurement: the sitting measures it.
+
+
+======================================================================
+7. THE PATH TO RATIFICATION, AND THE BOARD
+======================================================================
+Gate 1 (Sonnet): revision 2 of the draft as an ADR-0084 amendment answering R 6 point by point; the spec; the extended timed model run and its
+  table (L1, L2; C = 0.4-1.8 ms; N = 5); the quote check of the cuts.
+Gate 2 (Opus, blind): attempt 2 of the review, on revision 2.
+Ratification (his): the amendment, L1 or L2, the counters, the sitting plan. It says "cambia la tua decisione A-Q1 (xii) e D4.7".
+Gate 3 (Opus) and Gate 4 (his sitting): one F boot on Spooky Town (rule L, the new counters, fstall 0) and his eyes on the picture (no streaks
+  or tearing, R0456's symptom; picture and sound as usual). If R0581 is still open then, a stacked research image (R0581 + R0582, the
+  precedent of R0562's stacked visit) reads t = 10 on the tall frame where the problem is. The run sheet is written at Gate 3, with the
+  failure modes injected on the PC first (his rule of 2026-11-25).
+No probe before ratification is proposed: the clean's time on core 2 only sizes the latency rule, and the timed model covers a range of C;
+his rule "ridurre al minimo e all'essenziale" weighs against an extra boot.
+
+
+======================================================================
+8. WHAT HE DECIDES NOW (domanda.md)
+======================================================================
+D1 the design carried to Gate 1-2 (O1 recommended; O2; both drafted).
+D2 the base and the sitting's images (main + rebase after R0581, with a stacked image if R0581 is still open - recommended; R0581's branch;
+   main alone without a stacked image).
+D3 a probe before ratification (none - recommended; a short probe boot; the probe in the same visit as R0581's third sitting).
+The late rule (L1/L2) is NOT asked now: attempt 1's finding 2 requires the timed model's figures in front of him first.

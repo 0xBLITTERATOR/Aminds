@@ -1,0 +1,23 @@
+import re,sys
+# reads a board capture (NULs stripped by the caller), prints the flip block per 5 s window and a summary
+pat=re.compile(r'\[R0449 KS\] t=(\d+)s .*? flip: on (.*?) usb:')
+kv=re.compile(r'(\w+)=([0-9/\-]+)')
+rows=[]
+for line in sys.stdin:
+    m=pat.search(line)
+    if not m: continue
+    t=int(m.group(1)); d=dict(kv.findall(m.group(2)))
+    lm=re.search(r'lead_min_us=(-?\d+) late=(\d+)',line)
+    rows.append((t,d,lm.group(1) if lm else '?',lm.group(2) if lm else '?'))
+print("t fp fl cdrop fdrop frep fage(mean/max) fph(p5/p50/p95) frt(min/p50/p99/max) hrt fL lead late")
+for t,d,l,la in rows:
+    print(t,d['fp'],d['fl'],d['cdrop'],d['fdrop'],d['frep'],d['fage'],d['fph'],d['frt'],d['hrt'],d['fL'],l,la)
+n=len(rows); 
+near=[t for t,d,l,la in rows if int(d['fph'].split('/')[2])>=19400]
+print("windows:",n," windows with fph p95 >= 19400 (>=5%% of taken publications within <=600 us of the target):",len(near))
+p5=[t for t,d,l,la in rows if int(d['fph'].split('/')[0])>=19400]
+print("windows with fph p5 >= 19400:",len(p5))
+last=rows[-1][1]
+print("last cumulative: fp",last['fp'],"fl",last['fl'],"cdrop",last['cdrop'],"fdrop",last['fdrop'],"frep",last['frep'],"fskip",last['fskip'],"fstall",last['fstall'],"late",last['late'])
+rt=[int(d['frt'].split('/')[3]) for t,d,l,la in rows]; print("frt max over windows (us):",max(rt), " median of window p99:",sorted(int(d['frt'].split('/')[2]) for t,d,l,la in rows)[n//2])
+hr=[int(d['hrt'].split('/')[1]) for t,d,l,la in rows]; print("hrt max over windows (us):",max(hr))
