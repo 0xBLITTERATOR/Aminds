@@ -1,0 +1,115 @@
+R0581 "Full Height" - GATE 3 ROUND 3: THE DESIGN NOTE (written before any round-3 code, test or image), 2026-12-07
+====================================================================================================================
+MODEL IN FORCE: Opus 5.5 (claude-opus-5-5; the escalated Gate 3 continues for round 3). No fallback observed. Worktree /home/francesco/aminds-build/r0581-gate0-wt,
+branch r0581-gate0; round 3 starts at 2437069d (the S2 reading and his answer committed).
+
+VERDICT OF THIS NOTE: STOP AFTER STEP 1. No lever inside the extended authorisation plausibly brings t = 10 to -5,000 us, and none reaches R0580's range. No code is
+changed, no test written, no image built. The numbers are in sections 2-4; the options for him in section 5.
+
+0. WHY THIS ROUND, AND ITS BOUNDS
+ Sitting S2 (docs/gate4/reading_s2.txt): FAIL RULE-L at t = 10 only: lead_min_us -9,700, 69 late (S1 -24,110 / 76; R0580's base -1,226 / 43; six R0580/R0579 F boots at
+ t = 10: worst -3,384). t = 15..365 average 42 us BETTER than R0580. check_cck_structure.sh SAME.
+ His answer (docs/gate4/risposte_s2.md, verbatim): "c: tutt'e due in parallelo" - Q-1 (b) extended to a third round and a third sitting, the bounds unchanged: core 0's
+ drawing only, every pixel identical, no VideoCore, no R-CLEAN-CORE2 (R0582, opened in parallel by another session), no second copy, no machine change; DC ZVA only
+ after its behaviour on this memory type is sourced (Manifest 6.4). The brief adds: stop after this note if no lever can plausibly recover t = 10.
+
+1. WHY t = 5..10 STILL COSTS MORE THAN R0580 WHEN THE STEADY STATE DOES NOT
+ 1.1 THE PRESENTATION WORK IS NOT DIFFERENT THERE (host, measured). Instrument: tools/field_cost_r3.c + run_field_cost_r3.sh (new; host only, relative). The host machine
+   (aminds_machine of a host build of 2437069d) runs Spooky Town from power-on (KS 1.3 and spooky_town_fixed.adf read in place - the image the board's Wb13_1.adf
+   copies), and its display sink feeds every line IN SITU to the REAL driver in the started mode (five buffers, D rotating at every presentation unit, LACE gating as
+   main.c's ks_cut) and cleans the closed buffer as fb_clean_lines_nohook does; once with R0580's driver (2d3cc191, the 512 frame), once with the tree's (round 2, the
+   tall frame); 4,000 fields (t = 0..80 s), three runs, each under the timing lock, pinned to CPU 3. Table: round3_runs/field_cost_spooky.txt.
+   - Every window from t = 5 to t = 80 delivers the same work: 313 lines a field, 284 in the tall window (257 in the 512 window), units 908 on every line (one 904-unit
+     line in field 0 only), NO LACE field, line 312 in every field from field 105 on, NO line carrying a RESET. Nothing falls to the per-pixel fallback (the quad
+     guard is per row and the grant is 16-aligned), no extra lines are drawn, no interlace, the clean's volume is the geometry's (568 or 512 rows), the copy's is the
+     window's (fixed). t = 5..10 is NOT special for presentation.
+   - The draw per field is constant across the windows: R0580's 98.3-102.2 us, round 2's 80.0-82.7 us (host), round 2 cheaper by 16.8-20.4 us in EVERY window, t = 10
+     included (-19.8). The host clean: 7.9 / 8.8-9.0 us (this host's dc cvac is not the board's; recorded, not used).
+   - The host's machine time per field does not single out the window (t = 10: 3.0 ms a field; later windows 3.6-5.4 ms): the host runs the bus process and Denise
+     serially, the board splits them over cores; NOT EXPLANATORY, recorded.
+ 1.2 THE BOARD'S OWN SIGNALS (round3_runs/board_windows.txt, tools/board_windows_r3.py.txt, the F captures of R0578..R0581 read in place).
+   - t = 10 is the one early window where core 0 stays behind for a long run (late 43 / 76 / 69 fields; t = 120 is the only other window with ~50; every other window <= 2).
+   - The cut's drops (cdrop: a field with no free buffer is neither closed nor cleaned) do not explain the spread: R0580 diag_f had 0 drops in the window and read +180;
+     R0580 s1_f3 had 12 and read -3,384; S1 and S2 had 2 each. NOT EXPLANATORY, recorded.
+   - Core 0's L1D_CACHE_REFILL (PMU event 0x03, am_pmu_rpi4.h) per 5 s window: S2 is 3.5-3.9 M below R0580 in EVERY window (t = 5 -3.66 M, t = 10 -3.54 M,
+     t = 15 -3.91 M), i.e. about 15.7 k refills a field fewer, and 22.6 k fewer than S1 (S1 62.5 k / R0580 55.6 k / S2 39.9 k a field at t = 15; the tall frame is
+     about 27.8 k cache lines). Round 2's change is a MEMORY effect (section 3.1 names the mechanism) and it acts equally at t = 10.
+ 1.3 THE ANSWER: THE WINDOW IS AN AMPLIFIER, NOT A DIFFERENT WORKLOAD. lead_min_us = deadline - now; while core 0 is behind, every field's excess accumulates (spec
+   section 2 (3)). Let L(d) be the t = 10 reading as a function of d, the per-field presentation cost over R0580's in that stretch (the machine, the copy's range and
+   the loop's shape are the same in the three images: T-ID, cck SAME). L is decreasing and CONCAVE (a larger d only lengthens the behind-stretch: spec 2 (3)). Three
+   board points: L(0) = -1,226 (R0580), L(d2) = -9,700 (S2), L(d1) = -24,110 (S1). Concavity gives
+       8,474 / d2  <=  14,410 / (d1 - d2)    =>   d2 >= 0.370 d1,   and the round-2 saving at t = 10, D12 = d1 - d2 <= 0.630 d1.
+   With round 1's added cost at the board's measured rates (spec section 2: d1 = 149-163 us a field): d2 >= 55-60 us a field and D12 <= 94-103 us a field - AT MOST
+   0.40 OF THE 234-258 us that round 2's host ratio converted to (gate3_round2_record.txt section 4). In the steady windows the same d acts over runs of a few
+   fields (S1's -489 us mean shift = about 3 fields x d1), which is why S2 looks paid back there (+42 us) while t = 10 multiplies the remainder by ~140-150 fields.
+   So: round 2 removed less than half of what the host promised, and what is left (>= 55-60 us a field) is multiplied by the long behind-stretch at the demo's start.
+   [inferred, stated as such: the reason the board kept less than the host promised is not observable from the capture (no L2/DRAM counter is printed); the
+   bytes R0581 adds - +11 % of the frame to write and to clean, +188,160 B cleaned a field - are not reduced by any store shape.]
+
+2. WHAT A LEVER MUST DELIVER (from 1.3; s = the per-field saving at t = 10)
+   The local slope of L just below S2 lies between the secants: 8,474 / d2 (R0580..S2) and 14,410 / D12 (S2..S1).
+   - to reach -5,000 (rule L): 4,700 us of lead:  s >= 0.326 x D12  (31-34 us a field at D12 = 94-103), and s = 0.555 x d2 is sufficient.
+   - to reach R0579/R0580's worst boot (-3,384): s >= 0.438 x D12 (41-45 us).
+   - to reach R0580's own reading (-1,226): s = d2 >= 0.588 x D12 (>= 55-60 us).
+   The ratios are robust to the absolute figures: if the board's d1 in that stretch is larger than the spec's 149-163, D12 and the needs scale together.
+
+3. THE LEVERS INSIDE THE AUTHORISATION, SOURCED AND MEASURED
+ 3.1 DC ZVA (whole-line allocation without a read) - NOT USABLE (Manifest 6.4), and the gain it would buy is already taken by the hardware.
+   SOURCES (verbatim excerpts in docs/gate3/round3_sources/):
+   - Arm DDI 0487 M.d, D7.5.10 "Data cache zero instruction" (PDF p. D7-7671/7672): DC ZVA "behaves as a set of stores to the location being accessed"; on Device memory
+     that does not support unaligned accesses it takes an Alignment fault; and, the decisive line: "The architecture makes no statements about whether or not a DC
+     ZVA instruction causes allocation to any particular level of the cache, for addresses that have a cacheable attribute for those levels of cache."
+   - Cortex-A72 MPCore TRM (ARM 100095_0001_02_en, r0p1 - the edition Arm serves openly; the BCM2711 core is r0p3, the limit is recorded), 4.3.27 DCZID_EL0: "BS
+     Returns 0x4 to indicate that the block size is 16 words" (64 bytes, one cache line), DZP reset 0 (permitted). The TRM describes NO allocation or line-fill
+     behaviour for DC ZVA anywhere (searched: "ZVA", "zero" - only the register and trap descriptions).
+   - The same TRM, Table 4-78 CPUACTLR_EL1 [28:27] and [26:25] at their RESET values (0b00): "4th consecutive streaming cache line does not allocate in the L1 cache"
+     and "12th consecutive streaming cache line does not allocate in the L1 or L2 cache" - the A72 detects full-line sequential writes and stops allocating (so no line
+     fill) by itself. This board reads CPUACTLR_EL1 = 0x0000000000000000 (logs/r0536_B1.log, logs/r0537_sota_1.log: the substrate snapshot), i.e. the reset thresholds.
+   - The framebuffer's memory type: Normal, Inner/Outer Write-Back Non-transient, Read-Allocate Write-Allocate (src/hal/rpi4/mmu.c, MAIR index 1 = 0xFF), the TRM's
+     "Write-Back Read-Write-Allocate" (6.4.1: a missing line "is requested from the L2 cache ... The line is then placed in the L1 cache"), the type the streaming
+     thresholds act on.
+   READING: what DC ZVA would remove (the read of a line about to be fully written) the A72 already removes after the 4th (L1) and 12th (L1 and L2) consecutive line of a
+   stream, and the board's PMU shows it happening since round 2 (1.2: about 22.6 k fewer L1D refills a field than S1, of about 27.8 k lines). What remains is at most
+   the head of each row's stream (the first 4-12 of ~45 lines a row), and whether DC ZVA helps there - whether it allocates, at which level, at what cost - is exactly
+   what neither the architecture (explicitly) nor the A72 TRM states. It cannot be sourced; by the brief and Manifest 6.4 it is NOT USED. The host measured it as a cost
+   again (round3_runs/head_variants_mb2.txt: "zva+quad stp" 0.793-0.803 of round 1's draw against the quads' 0.688-0.692).
+ 3.2 WIDER COLOUR READS (two aligned 32-bit colour loads per quad, the stores unchanged) - the largest remaining host gain, and not enough.
+   Host (head_variants_mb2.txt, three runs): quads 0.688 / 0.692 / 0.689 -> quads with two 32-bit colour loads 0.597 / 0.605 / 0.594 of round 1's draw: a further 0.088
+   of round 1's draw = 0.28 of what the quads saved in the same bench (0.33 against cost_r2's real-driver ratio 0.737).
+   Board estimate: (a) converted as round 2 did (x 1.333-1.470 M cycles): 117-129 k cycles = 78-86 us a field; (b) AT THE QUADS' OWN OBSERVED TRANSFER (1.3: <= 0.40):
+   <= 31-34 us a field = 0.28-0.33 x D12 - against the need of >= 0.326 x D12 (section 2): AT BEST AT THE THRESHOLD, WITH NO MARGIN. And the quads' transfer is an
+   upper bound for this lever: the quads' board effect is the memory effect of 1.2 (wider stores engaging the streaming), while wider reads change no store and no
+   memory traffic (the colour row and the 16 KiB table are cache-resident) - they cut load instructions only, which matter on the board only to the extent the loop
+   is issue-bound, and the PMU says it is memory-bound. It also needs every row's colour pointer 4-aligned (first = 186 puts it at +372 B), a property of the present
+   log's slot layout in src/machine not yet verified (otherwise the guard falls back and nothing is gained).
+ 3.3 THE CLEAN'S PAD LINES (FH-3.5, cache lines 47 and 48 of each 49-line row, never written at the WIDE margin): 0 to 22.9 us a field (the spec's ceiling at R0562's
+   rate on dirty lines; a never-dirty line may cost less: [inferred]); round 1's host measurement found no gain (padskip.c). In D12 units: <= 0.22-0.24.
+ 3.4 NEON: it would give nothing the general-register quads and wider reads do not (the same loads, the same 16-byte stores) and would fire R-FLIP-SCAN and need
+   -mgeneral-regs-only lifted. Not needed, not proposed.
+ 3.5 Nothing else inside the bounds touches the bytes: the 572-row frame, the doubled rows of LACE clear, the five-buffer rotation and the clean of every written row are
+   fixed by ratified text; the tail (4 % of the stores) and the black at vpos 311 (0.35 %) are too small to matter.
+
+4. THE ESTIMATE AT t = 10, AND THE STOP
+   Combined, 3.2 + 3.3 (the only two candidates):
+   - BEST CASE (wider reads at the quads' full transfer, pad lines at their ceiling): <= 54-57 us a field; by the S2..S1 secant (140-153 us of lead per us a field,
+     an upper bound by concavity) <= 7.6-8.7 ms -> t = 10 about -1,000 to -2,100: a pass.
+   - CENTRAL (wider reads at half the quads' transfer - section 3.2's reason -, pad lines at half the ceiling): about 27 us a field -> about 3.8-4.1 ms -> t = 10 about
+     -5,600 to -5,900: FAIL.
+   - PESSIMISTIC (wider reads near nothing on a memory-bound loop, pad lines near 0): < 1.5 ms -> about -8,200 or worse: FAIL.
+   - R0580's range (-1,226, or the -3,384 of the worst earlier boot) is reached only in the best case's corner, and t = 10 has moved 2 ms between two images with the
+     same HAL code before (spec section 2 (2)).
+   Against the brief's threshold ("~4,700+ us needed to reach -5,000 and ideally R0580's range"), the central estimate falls short and only an optimistic corner passes:
+   a third sitting would be likelier to fail than to pass. PER THE BRIEF: STOP. No code, no test, no image; R0581's tree is round 2's (8148e7e5's driver), unchanged.
+
+5. FOR FRANCESCO (decided by him, not by Gate 3)
+   (a) [RECOMMENDED] R0581 waits for R0582 (the picture clean on core 2, opened by his "c"): about 560 us a field leaves core 0 - nine to eighteen times the 31-60 us this
+       window needs - and it is outside this round's bounds by his own words. Round 3 delivers this evidence instead of a sitting.
+   (b) A round 3 anyway, with wider colour reads and the pad lines (3.2 + 3.3), one sitting S3: every pixel identical, general registers only; estimated pass chance
+       well below even (section 4). If it fails, the release returns to him again.
+   (c) R0581 stops; R0580 (784 x 256) stays the shipped image.
+   Not proposed: changing rule L; DC ZVA (unsourced on this core, 3.1); NEON (3.4).
+
+6. WHAT THIS ROUND LEAVES IN THE TREE (text and host tools only; no build input changes)
+   docs/gate3/round3_design.txt (this note); tools/field_cost_r3.c, run_field_cost_r3.sh, window_table_r3.py.txt, board_windows_r3.py.txt (the instruments);
+   tools/mb2_round2_scratch.c.txt (round 2's exploratory bench, copied for traceability, sha256 ed676a86...); round3_runs/field_cost_spooky.txt, board_windows.txt,
+   head_variants_mb2.txt (the readings; counts and times, no pixel); round3_sources/ (the two verbatim excerpts cited in 3.1).

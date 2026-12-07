@@ -1,0 +1,28 @@
+# R0581 Gate 3 round 3 - round 2's exploratory head-loop microbenchmark rerun (source: tools/mb2_round2_scratch.c.txt = /home/francesco/aminds-build/r0581-g3r2/tools/mb2.c, sha256 ed676a86...; binary a18f5d6a...), three runs, each under flock -x the timing lock, pinned to CPU 3. A tall field (284 lines x 2 rows x 722 columns) into a 5-buffer ring + the 568-row clean; every variant's bytes compared with round 1's (identity check in the tool). Ratio = draw time / round 1's. Host only. Model in force: Opus 5.5. 2026-12-07.
+run 1
+r1 vol32        draw 102259 ns/field  ratio x1000 1000
+pair64          draw 80550 ns/field  ratio x1000 787
+quad stp        draw 70422 ns/field  ratio x1000 688
+quad 2xstr      draw 77886 ns/field  ratio x1000 761
+quad ldr64+stp  draw 61581 ns/field  ratio x1000 602
+zva+quad stp    draw 81188 ns/field  ratio x1000 793
+quad 2xldr32+stp draw 61098 ns/field  ratio x1000 597
+eight ldrh 2stp draw 69172 ns/field  ratio x1000 676
+run 2
+r1 vol32        draw 97619 ns/field  ratio x1000 1000
+pair64          draw 78163 ns/field  ratio x1000 800
+quad stp        draw 67623 ns/field  ratio x1000 692
+quad 2xstr      draw 75078 ns/field  ratio x1000 769
+quad ldr64+stp  draw 59530 ns/field  ratio x1000 609
+zva+quad stp    draw 78084 ns/field  ratio x1000 799
+quad 2xldr32+stp draw 59085 ns/field  ratio x1000 605
+eight ldrh 2stp draw 66355 ns/field  ratio x1000 679
+run 3
+r1 vol32        draw 97698 ns/field  ratio x1000 1000
+pair64          draw 77695 ns/field  ratio x1000 795
+quad stp        draw 67326 ns/field  ratio x1000 689
+quad 2xstr      draw 74709 ns/field  ratio x1000 764
+quad ldr64+stp  draw 58902 ns/field  ratio x1000 602
+zva+quad stp    draw 78456 ns/field  ratio x1000 803
+quad 2xldr32+stp draw 58079 ns/field  ratio x1000 594
+eight ldrh 2stp draw 66008 ns/field  ratio x1000 675

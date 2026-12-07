@@ -1,0 +1,20 @@
+# board_windows_r3.py - R0581 Gate 3 ROUND 3: from board captures (NUL bytes stripped; the first leg only, to t = 40), per 5-second status line: the rule-L reading
+# (aw block: lead_min_us, late), the cut's drops in the window (cdrop delta), core 0's PMU (inst, l1d = L1D refills, per window), the flip core's frame age.
+# Model in force: Opus 5.5. Usage: python3 -I board_windows_r3.py.txt LOG...
+import re, sys
+for fn in sys.argv[1:]:
+    data = open(fn, 'rb').read().replace(b'\0', b'').decode('latin1')
+    print("== %s" % fn.split('/')[-1])
+    pt, pcd = -1, 0
+    for l in data.splitlines():
+        m = re.search(r'\[R0449 KS\] t=(\d+)s', l)
+        if not m:
+            continue
+        t = int(m.group(1))
+        if t < pt or t > 40:
+            break
+        g = lambda pat: (re.search(pat, l).group(1) if re.search(pat, l) else '?')
+        cd = int(g(r' cdrop=(\d+)'))
+        print("t=%3d lead_min_us=%6s late=%3s | cdrop+%-3d fage=%-13s | inst=%s l1d=%s" % (t, g(r' aw: .*?lead_min_us=(-?\d+)'), g(r' aw: .*?lead_min_us=-?\d+ late=(\d+)'),
+              cd - pcd, g(r' fage=([\d/]+)'), g(r' inst=(\d+)'), g(r' l1d=(\d+)')))
+        pt, pcd = t, cd

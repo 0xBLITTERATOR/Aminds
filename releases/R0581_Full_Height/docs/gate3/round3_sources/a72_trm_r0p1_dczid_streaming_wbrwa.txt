@@ -1,0 +1,113 @@
+# Arm Cortex-A72 MPCore TRM r0p1, ARM 100095_0001_02_en (Copyright 2014, 2015 ARM; Non-Confidential), fetched 2026-12-07 from https://documentation-service.arm.com/static/5e7b6c287158f500bd5bfb61 (PDF sha256 45fc44cb50f91fdacc81ba0e44a6a026f73595c51d4a06d84550c3666b2339bb, 577 pages), extracted with pdfminer; verbatim, layout flattened. THE LIMIT: the BCM2711's core is r0p3 (the repository's other excerpts are of 100095_0003_06, whose PDF is not on this machine); this edition is the one Arm serves openly.
+# 4.3.27 Data Cache Zero ID, EL0 (pp. 4-122, 4-123)
+Data Cache Zero ID, EL0
+The DCZID_EL0 characteristics are:
+Purpose
+Indicates the block size written with byte values of 0 by the DC ZVA, Data Cache Zero by
+Address, system instruction.
+ARM 100095_0001_02_en
+Copyright © 2014, 2015 ARM. All rights reserved.
+4-122
+Non-Confidential
+ 
+
+[PDF page 123]
+4 System Control
+4.3 AArch64 register descriptions
+Usage constraints
+The accessibility of the DCZID_EL0 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+RO RO
+RO
+RO RO
+RO
+Configurations
+The DCZID_EL0 is a 32-bit register.
+Attributes
+See the register summary in Table 4-1  AArch64 identification registers on page 4-75.
+The following figure shows the DCZID_EL0 bit assignments.
+63
+RES0
+DZP
+5
+4
+3
+0
+BlockSize
+The following table shows the DCZID_EL0 bit assignments.
+Figure 4-25  DCZID_EL0 bit assignments
+Table 4-41  DCZID_EL0 bit assignments
+Bits Name Function
+[63:5]
+-
+Reserved, RES0.
+[4]
+DZP
+Prohibit the DC ZVA instruction. The possible values are:
+0
+1
+DC ZVA instruction permitted. This is the reset value.
+DC ZVA instruction prohibited.
+[3:0] BS
+Returns 0x4 to indicate that the block size is 16 words.
+To access the DCZID_EL0 in AArch64 state, read or write the register with:
+MRS <Xt>, DCZID_EL0; Read Data Cache Zero ID Register
+
+# Table 4-78 CPUACTLR_EL1[31:0] bit assignments, bits [28:25] (p. 4-203)
+[28:27] Write streaming no-
+Write streaming no-allocate threshold. The possible values are:
+allocate threshold
+0b00 12th consecutive streaming cache line does not allocate in the L1 or L2 cache. This is the
+reset value.
+0b01 128th consecutive streaming cache line does not allocate in the L1 or L2 cache.
+0b10 512th consecutive streaming cache line does not allocate in the L1 or L2 cache.
+0b11 Disables streaming. All Write-Allocate lines allocate in the L1 or L2 cache.
+[26:25] Write streaming no-L1-
+Write streaming no-L1-allocate threshold. The possible values are:
+allocate threshold
+0b00 4th consecutive streaming cache line does not allocate in the L1 cache. This is the reset
+value.
+0b01 64th consecutive streaming cache line does not allocate in the L1 cache.
+0b10 128th consecutive streaming cache line does not allocate in the L1 cache.
+
+# 6.4 L1 data memory system, opening paragraphs, and 6.4.1 Write-Back Read-Write-Allocate / Write-Back No-Allocate (pp. 6-289 .. 6-291)
+L1 data memory system
+The L1 data memory system executes all memory operations in the Cortex-A72 processor.
+In addition, it handles cache maintenance operations, TLB maintenance operations, and exclusive
+operations using the Load-Exclusive, Store-Exclusive and Clear-Exclusive instructions.
+The L1 memory system supports out-of-order execution of instructions. Loads can be executed and
+return their data while they are still speculative and might be flushed. Stores can be executed, but not
+committed to memory, while they are still speculative. Speculative loads can forward data from older
+speculative stores.
+The L1 memory system is non-blocking and supports hit-under-miss. For Normal memory, up to six 64-
+byte cache line requests can be outstanding at a time. While those requests are waiting for memory, loads
+to different cache lines can hit the cache and return their data.
+The L1 data memory system includes the following:
+• L1 data cache.
+• Address generation logic.
+This is expected to be the most common and highest performance memory type. Any read or write to this
+memory type searches the cache to determine if the line is resident. If it is, the line is read or updated. A
+store that hits a Write-Back cache line does not update main memory.
+If the required cache line is not in the cache, one or more cache lines is requested from the L2 cache. The
+L2 cache can obtain the lines from its cache, from another coherent L1 cache, or from memory. The line
+is then placed in the L1 cache, and the operation completes from the L1 cache.
+ARM 100095_0001_02_en
+Copyright © 2014, 2015 ARM. All rights reserved.
+6-290
+Non-Confidential
+ 
+
+[PDF page 291]
+Write-Back No-Allocate
+6 Level 1 Memory System
+6.4 L1 data memory system
+Use Write-Back No-Allocate memory to access data that might be in the cache because other virtual
+pages that are mapped to the same Physical Address are Write-Back Read-Write-Allocate. Write-Back
+No-Allocate memory avoids polluting the caches when accessing large memory structures that are used
+only one time. The cache is searched and the correct data is delivered or updated if the data resides in one
+of the caches. However, if the request misses the L1 or L2 cache, the line is not allocated into that cache.
+For a read that misses all caches, the required data is read to satisfy the memory request, but the line is
+not added to the cache. For a write that misses in all caches, the modified bytes are updated in memory.
+ Note 
+The No-Allocate allocation hint is only a performance hint. The processor might in some cases, allocate
+Write-Back No-Allocate lines into the L1 data cache or the L2.

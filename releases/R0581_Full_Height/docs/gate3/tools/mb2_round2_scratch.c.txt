@@ -1,0 +1,61 @@
+/* R0581 Gate 3 round 2, exploratory (scratch, host): head-loop shapes over a tall field into a 5-buffer ring, then the clean. Pixel identity checked. */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+static inline uint64_t now(void){uint64_t t;__asm__ volatile("isb\n\tmrs %0, cntvct_el0":"=r"(t)::"memory");return t;}
+uint32_t g_xrgb_lut[4096];
+static uint16_t col[313][912];
+#define PITCH 3136u
+#define H 572u
+#define NV 8
+typedef void (*fn)(volatile uint8_t*, volatile uint8_t*, const uint16_t*, uint32_t);
+__attribute__((noinline)) static void v0(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ uint32_t x; for(x=0u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+/* pairs, pointer form, volatile 64-bit stores */
+__attribute__((noinline)) static void v1(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ const uint16_t *s=c,*e=c+(n&~1u); volatile uint8_t *d=row,*d2=row2; uint32_t x;
+  while(s!=e){ uint64_t a=(uint64_t)g_xrgb_lut[s[0]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[1]&0x0FFFu]<<32); *(volatile uint64_t*)d=a; *(volatile uint64_t*)d2=a; s+=2; d+=8; d2+=8; }
+  for(x=n&~1u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+/* quads, pointer form, volatile 128-bit stores (stp) */
+__attribute__((noinline)) static void v2(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ const uint16_t *s=c,*e=c+(n&~3u); volatile uint8_t *d=row,*d2=row2; uint32_t x;
+  while(s!=e){ uint64_t a=(uint64_t)g_xrgb_lut[s[0]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[1]&0x0FFFu]<<32); uint64_t b=(uint64_t)g_xrgb_lut[s[2]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[3]&0x0FFFu]<<32);
+    unsigned __int128 q=(unsigned __int128)a|((unsigned __int128)b<<64); *(volatile unsigned __int128*)d=q; *(volatile unsigned __int128*)d2=q; s+=4; d+=16; d2+=16; }
+  for(x=n&~3u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+/* quads, two volatile 64-bit stores per row */
+__attribute__((noinline)) static void v3(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ const uint16_t *s=c,*e=c+(n&~3u); volatile uint8_t *d=row,*d2=row2; uint32_t x;
+  while(s!=e){ uint64_t a=(uint64_t)g_xrgb_lut[s[0]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[1]&0x0FFFu]<<32); uint64_t b=(uint64_t)g_xrgb_lut[s[2]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[3]&0x0FFFu]<<32);
+    *(volatile uint64_t*)d=a; *(volatile uint64_t*)(d+8)=b; *(volatile uint64_t*)d2=a; *(volatile uint64_t*)(d2+8)=b; s+=4; d+=16; d2+=16; }
+  for(x=n&~3u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+/* quads, one unaligned 64-bit colour load, stp */
+__attribute__((noinline)) static void v4(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ const uint16_t *s=c,*e=c+(n&~3u); volatile uint8_t *d=row,*d2=row2; uint32_t x;
+  while(s!=e){ uint64_t w; __builtin_memcpy(&w,s,8); uint64_t a=(uint64_t)g_xrgb_lut[w&0x0FFFu]|((uint64_t)g_xrgb_lut[(w>>16)&0x0FFFu]<<32); uint64_t b=(uint64_t)g_xrgb_lut[(w>>32)&0x0FFFu]|((uint64_t)g_xrgb_lut[(w>>48)&0x0FFFu]<<32);
+    unsigned __int128 q=(unsigned __int128)a|((unsigned __int128)b<<64); *(volatile unsigned __int128*)d=q; *(volatile unsigned __int128*)d2=q; s+=4; d+=16; d2+=16; }
+  for(x=n&~3u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+/* v2 with dc zva of the interior blocks first */
+static void zr(volatile uint8_t *p, uint32_t len){ uintptr_t a=((uintptr_t)p+63u)&~(uintptr_t)63u, e=((uintptr_t)p+len)&~(uintptr_t)63u; for(;a<e;a+=64u) __asm__ volatile("dc zva, %0"::"r"(a):"memory"); }
+__attribute__((noinline)) static void v5(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ zr(row,n*4u); zr(row2,n*4u); v2(row,row2,c,n); }
+/* quads, two aligned 32-bit colour loads, stp */
+__attribute__((noinline)) static void v6(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ const uint16_t *s=c,*e=c+(n&~3u); volatile uint8_t *d=row,*d2=row2; uint32_t x;
+  while(s!=e){ uint32_t w0=*(const uint32_t*)s, w1=*(const uint32_t*)(s+2); uint64_t a=(uint64_t)g_xrgb_lut[w0&0x0FFFu]|((uint64_t)g_xrgb_lut[(w0>>16)&0x0FFFu]<<32); uint64_t b=(uint64_t)g_xrgb_lut[w1&0x0FFFu]|((uint64_t)g_xrgb_lut[(w1>>16)&0x0FFFu]<<32);
+    unsigned __int128 q=(unsigned __int128)a|((unsigned __int128)b<<64); *(volatile unsigned __int128*)d=q; *(volatile unsigned __int128*)d2=q; s+=4; d+=16; d2+=16; }
+  for(x=n&~3u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+/* eight, ldrh, two stp a row */
+__attribute__((noinline)) static void v7(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *c, uint32_t n){ const uint16_t *s=c,*e=c+(n&~7u); volatile uint8_t *d=row,*d2=row2; uint32_t x;
+  while(s!=e){ uint64_t a=(uint64_t)g_xrgb_lut[s[0]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[1]&0x0FFFu]<<32); uint64_t b=(uint64_t)g_xrgb_lut[s[2]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[3]&0x0FFFu]<<32);
+    uint64_t a2=(uint64_t)g_xrgb_lut[s[4]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[5]&0x0FFFu]<<32); uint64_t b2=(uint64_t)g_xrgb_lut[s[6]&0x0FFFu]|((uint64_t)g_xrgb_lut[s[7]&0x0FFFu]<<32);
+    unsigned __int128 q=(unsigned __int128)a|((unsigned __int128)b<<64), q2=(unsigned __int128)a2|((unsigned __int128)b2<<64); *(volatile unsigned __int128*)d=q; *(volatile unsigned __int128*)(d+16)=q2; *(volatile unsigned __int128*)d2=q; *(volatile unsigned __int128*)(d2+16)=q2; s+=8; d+=32; d2+=32; }
+  for(x=n&~7u;x<n;x++){ uint32_t v=g_xrgb_lut[c[x]&0x0FFFu]; *(volatile uint32_t*)(row+(uintptr_t)x*4u)=v; *(volatile uint32_t*)(row2+(uintptr_t)x*4u)=v; } }
+static fn F[NV]={v0,v1,v2,v3,v4,v5,v6,v7}; static const char *NM[NV]={"r1 vol32","pair64","quad stp","quad 2xstr","quad ldr64+stp","zva+quad stp","quad 2xldr32+stp","eight ldrh 2stp"};
+static void clean(volatile uint8_t *b){ uintptr_t p=(uintptr_t)b, e=p+568u*PITCH; __asm__ volatile("dsb sy":::"memory"); for(;p<e;p+=64) __asm__ volatile("dc cvac, %0"::"r"(p):"memory"); __asm__ volatile("dsb sy":::"memory"); }
+int main(int argc,char**argv){
+  int NB=5, R=argc>1?atoi(argv[1]):300; uint32_t n=argc>2?(uint32_t)atoi(argv[2]):722u;
+  uint8_t *m; if(posix_memalign((void**)&m,4096,(size_t)(NB+1)*H*PITCH)) return 1; memset(m,0,(size_t)(NB+1)*H*PITCH);
+  for(int i=0;i<4096;i++){uint32_t r=(i>>8)&15,g=(i>>4)&15,b=i&15; g_xrgb_lut[i]=(r|r<<4)|((g|g<<4)<<8)|((b|b<<4)<<16);}
+  srand(7); for(int w=0;w<313;w++) for(int u=0;u<912;u++) col[w][u]=(uint16_t)(((u/8)*37+w*13+(rand()&1))&0xFFFF);
+  /* identity: each variant draws one field into a fresh buffer; compare to v0 */
+  uint8_t *ref=m+(size_t)NB*H*PITCH; for(int v=0;v<NV;v++){ memset(ref,0xAA,H*PITCH); for(int w=29;w<=312;w++) F[v](ref+(size_t)2u*(w-29)*PITCH, ref+(size_t)(2u*(w-29)+1u)*PITCH, col[w]+186, n);
+     static uint8_t keep[H*PITCH]; if(v==0) memcpy(keep,ref,H*PITCH); else if(memcmp(keep,ref,H*PITCH)) { printf("IDENTITY FAIL variant %s\n",NM[v]); return 1; } }
+  uint64_t td[NV]={0}; int k=0;
+  for(int r=0;r<R;r++) for(int j=0;j<NV;j++){ int v=(j+r)%NV; volatile uint8_t *b=m+(size_t)(k++%NB)*H*PITCH;
+    uint64_t a=now(); for(int w=29;w<=312;w++) F[v](b+(size_t)2u*(w-29)*PITCH, b+(size_t)(2u*(w-29)+1u)*PITCH, col[w]+186, n); td[v]+=now()-a; clean(b); }
+  for(int v=0;v<NV;v++) printf("%-15s draw %llu ns/field  ratio x1000 %llu\n",NM[v],(unsigned long long)(td[v]*1000ull/24ull/(unsigned long long)R),(unsigned long long)(td[v]*1000ull/td[0]));
+  return 0; }
