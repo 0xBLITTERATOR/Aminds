@@ -1,0 +1,160 @@
+R0582 "Clean Core2" - QUESTION CHECK of docs/gate2/domanda_ratifica.txt (REVISION 3 page), by a fresh agent. Model in force: Sonnet 5.5. Date 2026-12-07.
+Read-only check: nothing else edited. Page line numbers are those of domanda_ratifica.txt. Sources: specs/clean_core2.md (CC), R0582_Clean_Core2.md (RD), docs/gate0/risposte.md,
+docs/gate1/clean_timed_model_out_r3.txt (out_r3), sitting_plan.txt, adr_0084_a_draft.txt, gate2_review_round1/2.txt, gate2_reply_round2.txt, evidence/flip_windows_*.txt,
+logs/r0581_s2_f.log (tr -d '\0'), ADR-0084, R0546 files, R0581 files, tests/r0542_frozen_view.py.
+Table conditions of the model (needed to read rows 15-24): out_r3 K, publication jitter w=500 us, N=5; the page does not say which display margin (lam) the table is at; the review's
+section 9 figures are lam=2000. Rows with L1 are identical at lam 1000/2000/3200 for C<=560.
+
+#  | claim (page line)                                              | verdict | source                                                        | correction (Italian) if FALSE/LOOSE
+---+----------------------------------------------------------------+---------+---------------------------------------------------------------+------------------------------------------------------------
+1  | limit 5000 of rule L (15, 34)                                  | TRUE    | R0581 specs/full_height.txt:522 (lead_min_us >= -5,000)       |
+2  | R0581 reads -9700 at t=10 (15, 34)                             | TRUE    | flip_windows_r0581_s2_f.txt t=10 row; log line 185 lead_min   |
+3  | R0580 read -1226 (34)                                          | TRUE    | flip_windows_r0580_s2_f.txt t=10 row; reading_s2.txt:13       |
+4  | 69 late fields at t=10 (34)                                    | TRUE    | evidence t=10 "late 69"; reading_s2.txt:13                    |
+5  | about 560 us a field on the tall frame, an ESTIMATE (15, 36)   | TRUE    | CC-3.3: 840,749 cycles / 1.5 GHz = 560.5 us                   |
+6  | 505 us on the 512-line frame (36)                              | TRUE    | CC-3.3: 757,858 cycles = 505.2 us                             |
+7  | 27832 memory lines (36)                                        | TRUE    | 1,781,248 / 64 = 27,832; CC-3.2                               |
+8  | 1781248 bytes (36)                                             | TRUE    | CC-3.3                                                        |
+9  | R0581's added cost 146-163 us (36)                             | LOOSE   | R0581 specs/full_height.txt:319-320: rev. 2 = 146-160, rev. 3 | "...(149-163 microsecondi)." (R0582_Clean_Core2.md "Trigger"
+   |                                                                |         | (current) = 149-163; "146-163" mixes the two revisions        | carries the same mixed range: align it too). The conclusion
+   |                                                                |         |                                                               | (560 is more than the whole added cost) holds.
+10 | core 2 works "about 53 us every 20 ms" (36)                    | LOOSE   | CC-1.4: 52-53 us is the post round trip (min); busy time is   | "...che oggi lavora circa lo 0,3% di ogni campo (circa 60
+   |                                                                |         | "about 0.3 percent" = 60 us (COMPUTED); his own asked text    | microsecondi ogni 20 millisecondi; il solo invio dura circa 53)."
+   |                                                                |         | used 53                                                       |
+11 | core 2 from about 0,3% to about 3,1% of a field (52)           | TRUE    | CC-3.4: 560/20000 = 2.8 + 0.3 = 3.1                           |
+12 | 15% = about 84 us a field -> t=10 passes (50)                  | TRUE    | CC-3.3: 4,700/56 = 84 us = 15% of 560 (k >= 56, MODEL)        | (see row 61 for the missing qualifier)
+13 | 27% -> back to R0580's reading (50)                            | TRUE    | CC-3.3: (9,700-1,226)/56 = 151 us = 27%                       |
+14 | clean time of core 2 an interval 0,4-1,8 ms (model) (51, 59)   | TRUE    | CC-3.4, CC-8.3; sitting_plan item 5                           |
+15 | table row L1 C=560: 2,80% (340), mean 270, max 558, 618/459    | TRUE    | out_r3 K "C= 560 L1": delayed 340 (2.80%) 270/558, frep 618,  |
+   | unchanged, age unchanged                                       |         | cdrop 459, age 10601 = today's                                |
+16 | row L2 measured guard: 0 late, +105 (+0,9%), +97, +581 us      | TRUE    | out_r3 K "C= 560 L2 G=self": frep 723 (+105), cdrop 556       | (the L2 "self" rows model the clean varying +-10%; L1 rows
+   |                                                                |         | (+97), age 11182 (+581); 105/12160 = 0.86%                    | use C exactly: a minor qualifier, not wrong)
+17 | row L2 "una pulizia su 200 lenta": "2 su tre prove (max 394)"  | LOOSE   | CC-8.3 table + gate2_reply_round2.txt:64: 2 late posts SUMMED | "2 campi in ritardo in tutto, sommando le tre prove (il piu'
+   | (65)                                                           |         | over the three seeds, max 394 us; out_r3 prints a seed mean   | lungo 394 microsecondi)"; as written it reads "2 of the 3 runs".
+   |                                                                |         | (1/209) which is NOT this                                     |
+18 | same row: +188 (+1,5%), +178, +1035 us                         | TRUE    | out_r3: frep 806, cdrop 637, age 11636 vs 10601/618/459       |
+19 | row C=1000 L1: 5,20%, mean 486, max 998, repeats "invariate"   | LOOSE   | out_r3 K lam=1000: lrep 623->691, lover 68; lam=2000/3200:    | Add the table's condition, e.g. under the table: "(margine
+   | (66)                                                           |         | unchanged. frep stays 618 at every lam                        | dello schermo dopo il turno 2000 microsecondi; a 1000 le
+   |                                                                |         |                                                               | ripetizioni sul video crescono gia' da C = 1000)". Row C=1800
+   |                                                                |         |                                                               | L1 has the parenthesis in place of a repeats figure: say
+   |                                                                |         |                                                               | "invariate (margine 2000)".
+20 | row C=1000 L2: +181 (+1,5%), +174                              | TRUE    | out_r3 G=self: frep 799, cdrop 633                            |
+21 | row C=1800 L1: 9,32%, mean 896, max 1798                       | TRUE    | out_r3 (1133 delayed); max 3577 with paired cuts (review s.9) | (consider adding "3577 con coppie" or the page understates)
+22 | row C=1800 L2: +311 (+2,6%), +324                              | TRUE    | out_r3 G=self: frep 929, cdrop 783                            | (the page's table column "L2 +311" at C=1800 uses the measured guard, correct)
+23 | "nessun campo non sicuro" in every row (70)                    | TRUE    | out_r3: 220 rows with unsafe=, 0 non-zero                     |
+24 | "per 12160 campi, circa quattro minuti e quarto, media di tre  | LOOSE   | out_r3: fl=12160 is flips; the run is 12,800 fields =         | "per 12800 campi di modello (circa quattro minuti e un
+   | prove" (60)                                                    |         | 12,800 x 19.967 ms = 255.6 s; 12,160 x 20 ms = 4 min 3 s      | quarto; 12160 consegne), media di tre prove".
+25 | t=10 window: "ogni campo arriva 10-18 ms prima"; with both     | LOOSE   | out_r3 K2: model shape (u=8533: 10.0 ms to 18.3 ms by the     | "La finestra di t=10 (misurata: i campi arrivano 9-13 ms prima
+   | rules, C=560 and 1800, "nessun campo in ritardo, rinviato o    |         | 250th); BOARD at t=10: fph 6600/8400/11000 = 9.0-13.4 ms     | del turno; il modello usa 10-18): con tutte e due le regole,
+   | ripetuto" (71)                                                 |         | before (CC-8.1 "9 ms or more"). K2 shows frep 9-10 and cdrop  | a C = 560 e a C = 1800, nessun campo in piu' e' in ritardo,
+   |                                                                |         | 8-9 of 240 even at C=0; L2 at C=1800 uses fixed G=1800, not   | rinviato, ripetuto o tagliato rispetto a oggi."
+   |                                                                |         | the self guard                                                |
+26 | 2C: up to about 1,1 ms (72)                                    | TRUE    | CC-4.5: 2C = 1,120 us                                         |
+27 | 0,03% = 3 of about 11900 under the 2% assumption (72)          | TRUE    | out_r3 K3: fl 11915, >C: 3; gate2_reply_round2:64             |
+28 | the 2% burst is "mia"/R0582's, R0546's value is 0 because its  | TRUE    | R0546 gate2_review_attempt2.md:228-241 (C1); flip_cells_      |
+   | second review removed it as unsourced (72)                     |         | timed.py:8 "NO wrap bursts", burst=0.0 default (:43)          |
+29 | board R0581 S2 t=380: 48 of 18511 = 0,26%, "mai mostrati      | TRUE    | log line 344 + evidence t=380: fdrop=48, fp=18511 (48/18511  |
+   | perche' ne e' arrivato uno piu' nuovo" (72)                    |         | = 0.259%); fdrop = "published and never shown" (ADR D7)       |
+30 | model 1,4% without pairs, 3,3% with them; "pessimista" (72)    | TRUE    | out_r3: fdrop 180 and 424 of ~12,800 cuts (1.41%, 3.31%)     |
+31 | about 40% of the 5-second windows (74)                         | TRUE    | recomputed: 30 of 75 (R0581 S2 windows with flips), 46/120    |
+   |                                                                |         | (R0580); 30/75 = 40%                                          |
+32 | "almeno il 5% delle consegne arriva meno di 0,6 ms prima" (74) | TRUE    | fph p95 >= 19,400 (reading of fph as time since previous      | (qualifier: fph was measured with the stamp AFTER core 0's
+   |                                                                |         | target); CC-8.1                                               | clean; CC-3.1 says the stamp moves about C earlier: the 40%
+   |                                                                |         |                                                               | is a shape, not a forecast of R0582's own windows)
+33 | with a 1000-us display margin delays begin to cost repeats at  | TRUE    | out_r3 lam=1000: lrep 691 at C=1000; CC-8.3                   |
+   | C=1000 (68)                                                    |         |                                                               |
+34 | L2 guard = the longest clean core 2 has measured, first clean  | TRUE    | CC-8.2 (B-4)                                                  |
+   | without guard, a slow clean raises it for the rest of boot (75)|         |                                                               |
+35 | 31 rows of A-4.6 (41, 124)                                     | TRUE    | adr_0084_a_draft.txt table rows 1-31 (counted)                |
+36 | frozen releases touched R0542, R0546, R0555, R0562; rows 15,   | TRUE    | rows 15, 25 (R0546), 24 (R0555), 26, 30 (R0562), 29 (R0542    |
+   | 24, 25, 26, 28, 29, 30 (41, 124)                               |         | frozen view), 28 (root FG test)                               |
+37 | Round 1: "passa con correzioni", 4 major + 13 minor (80)       | TRUE    | round1: B-1..B-4, N-1..N-13; verdict line 298                 |
+38 | Round 2: 3 of 4 majors resolved, the 4th incomplete, 4 text    | TRUE    | round2 s.9; R-1..R-4, N-1..N-8 all APPLIED (reply_round2:54-66)|
+   | corrections, 8 minor applied (81-86)                           |         |                                                               |
+39 | 24th layer of the frozen view as R0575/R0579/R0581; copy test: | TRUE    | r0542_frozen_view.py:61-67 (R0581 = 23rd); reply_round2:23    |
+   | "un blocco su 28 non si applica piu'" (82)                     |         | ("1 out of 28 hunks FAILED", scratch copy)                    |
+40 | about nine minutes (18, 90)                                    | TRUE    | sitting_plan.txt DURATA (6.5 + answers + 2 min wait)          |
+41 | "Spooky Town fino a t=365 ... circa nove minuti" (18, 90)      | LOOSE   | sitting_plan a.: leave it running AT LEAST 390 s (6.5 min);   | "Spooky Town per almeno 390 secondi (fino a t = 365 la regola L
+   |                                                                |         | 365 s is only where rule L stops being read                   | la legge; il resto e' margine), poi sei risposte, due minuti..."
+42 | six answers; two minutes of waiting; the 2 boot lines (90)     | TRUE    | sitting_plan: s1,t2,u1(+e),g1,f1 = six; step c                |
+43 | rule L as R0581 defines it: >= -5000 each 5 s window to t=365, | TRUE    | R0581 spec:522; CC-17.2                                       |
+   | ratio 100, throttled 0 from t=35, menu closed (91)             |         |                                                               |
+44 | his R0546 words "A-Q1 sì a tutti i gruppi" 2026-10-15; (xii)   | TRUE    | ADR-0084:3 (ratified 2026-10-15); :435 "(xii) ... the clean   |
+   | in group C "la pulizia sul core 0"; D4 item 7 (45)             |         | on core 0" (group C = buffers D4); :169 "core 2 does not clean"|
+45 | D4.7 shown in quotes in Italian "la pulizia resta sul core 0,  | LOOSE   | ADR-0084:169 is English: "The clean stays on core 0, before   | Say "(traduzione mia)" after the quote, or quote the English.
+   | prima della consegna ... il core 2 non pulisce" (45)           |         | the publication ... core 2 does not clean"                    | "consegna" = the ADR's "publication" (defined in the header: ok)
+46 | the page says the release CHANGES his decision, opened by his  | TRUE    | CC-0.2; risposte.md Q1 a, Q2 a, Q3 b, Q4 a                   |
+   | 2026-12-07 answers (46)                                        |         |                                                               |
+47 | MEASURED: "-9700 a t=10 e il limite 5000" (49)                 | LOOSE   | the limit is a rule of R0581, not a measurement               | "MISURATO sulla scheda: -9700 a t=10 (R0581 S2) e i 69 campi in
+   |                                                                |         |                                                               | ritardo; il limite 5000 e' la regola di R0581."
+48 | the rate "cicli per riga" yields 560/505 (49)                  | LOOSE   | CC-3.3: 2,083 cycles per picture line (0.472 cycles a byte),  | "il tasso di pulizia del core 0 (circa 0,47 cicli per byte,
+   |                                                                |         | measured at R0562 on a 672x512 frame with a probe image, not | misurato a R0562 sul quadro di 672 x 512)": "riga" two lines
+   |                                                                |         | at R0581; "righe di memoria" on line 36 = 64-byte lines       | above means a 64-byte memory line: ambiguous.
+49 | no probe boot, "a: no" (51, 15)                                | TRUE    | risposte.md Q4 "a: no (Recommended)"                          |
+50 | no Pico image, "non mi serve piu'" (90)                        | TRUE    | CLAUDE.md item 1 (his "c: non mi serve piu' il Pico"); sitting_plan:3 |
+51 | the two open points and his two phrases (95-96)                | TRUE    | risposte.md "What follows"; the phrases are the TEXTS of the   | ("tu hai detto" = the text of options he chose; acceptable)
+   |                                                                |         | options Q1 a / Q3 b he chose; CC-17.7                         |
+52 | L1 as described (short Q2, estesa 59-77)                       | TRUE    | CC-8.2, CC-4.5                                                |
+53 | L2 as described incl. D4.4 changed, one more state word        | TRUE    | CC-8.2                                                        |
+54 | recommendation: L2 costs "circa 1-2,6%" more repeats and cuts  | LOOSE   | review s.9: +4.8% at C=1800 with a slow clean; out_r3 +2.6%   | "...costa circa lo 0,9% (fino al 2,6% a C = 1800; fino al 4,8%
+   | (77)                                                           |         | is without the slow-clean case                                | se una pulizia su 200 e' lenta) di campi ripetuti e tagliati in piu'..."
+55 | AskUserQuestion shape (14-27)                                  | TRUE    | 2 questions (max 4); Q1 3 options, Q2 2 options; exactly one  |
+   |                                                                |         | "(Recommended)" each (a / L1)                                 |
+56 | no thousands separators in numbers >= 1000                     | TRUE    | grep: only line 8's own example "9.700" (a counter-example in |  nit: line 8 itself prints "9.700"; reword: "(9700, senza punto)"
+   |                                                                |         | the rule sentence); decimal commas only                       |
+57 | plain words for a non-developer                                | LOOSE   | undefined or unexplained terms on the page                    | Define or drop: "timbro" (40: the time stamp), "barriera di
+   |                                                                |         |                                                               | memoria", "blocco di parametri", "D4.4", "epsilon 0", "Oracolo",
+   |                                                                |         |                                                               | "guardia" (first use 41/75), "a ondate", "CIA pigro", "fcl/fcmax",
+   |                                                                |         |                                                               | "quadro", "riferimenti dorati"; "cache L2".
+58 | option a points to "docs/gate2/domanda_ratifica.md" (18)       | FALSE   | the page is docs/gate2/domanda_ratifica.TXT (ls); no .md      | "(testo: docs/gate2/domanda_ratifica.txt)". Also R0582_Clean_Core2.md:6
+   |                                                                |         | exists; RD:6 repeats the .md name                             | names the .md: fix there too.
+59 | "NON cambia: la macchina (byte per byte), Oracolo eps 0, ..."  | LOOSE   | RD s.7: these are ACCEPTANCE tests at Gate 3/4, no code exists| "NON deve cambiare (lo provano le prove del Gate 3/4, che si
+   | stated as fact (42, 102)                                       |         | yet (CC header: "No code ... is in anything written")        | fanno dopo la tua risposta): ..."
+60 | "taglio" = "un campo disegnato e mai mostrato" (6) while the   | LOOSE   | out_r3: the table's "tagli" = cdrop = cuts that found no free | "taglio = un campo che il core 0 non ha potuto consegnare perche'
+   | table's "tagli (oggi 459)" is cdrop (63)                       |         | buffer; "mai mostrati" of line 72 = fdrop (180/48), a different| non c'era un'immagine libera"; keep "mai mostrato" only for line 72
+   |                                                                |         | counter                                                       |
+61 | "se torna almeno il 15% t=10 passa" (50, 99)                   | LOOSE   | rule L needs EVERY window to t=365 (R0581 S1 also failed      | add: "...la finestra t=10 passa (le altre finestre vanno
+   |                                                                |         | t=120: -5858; S2 t=120 -1241 passed)                          | comunque guardate: la regola L le vuole tutte)".
+62 | Gate 3 Opus, no Fable; Gate 2 and Gate 3 on Opus (87)          | TRUE    | RD s.6; risposte.md (the corrected sentence)                  | (line 87 says the same thing twice: delete the second sentence)
+63 | "punti 1-11 dell'emendamento A-4" (18)                         | TRUE    | adr_0084_a_draft.txt A-4.Q items 1-11                         |
+64 | R0581 parked, R0580 stays shipped, rollback as always (20, 102)| TRUE    | CLAUDE.md item 1; risposte.md                                 |
+65 | the sitting image: F, 784x572, USB, menu; one image (90)       | TRUE    | sitting_plan top                                              |
+66 | SE FALLISCE options (99)                                       | TRUE    | sitting_plan "COSA SUCCEDE DOPO" (it also lists "ripensare")  |
+
+TOTALS (66 claims checked): TRUE 50, FALSE 1, LOOSE 15, UNVERIFIED 0.
+
+Specific answers to the asked points
+(1) Numbers: every figure traces to a source except those in rows 9, 10, 17, 19, 24, 25 (wording or condition). 5000, 9700, 1226, 69, 560/505, 27832, 1781248, 53 (as a
+    round trip), 3.1%, 84/15%, 151/27%, the figures table rows (L1/L2 C=560, 1000, 1800 against out_r3 K and review s.9), 2,80%, 0,03% (3/11915), 48/18511 = 0,26%, 1,4%/3,3%
+    (180 and 424 of 12800), 31 rows, 4+13, round 2 (3 of 4 resolved; R-1..R-4; N-1..N-8), 40% (30/75) are right. The model table is at w=500 and (review) margin 2000: say so.
+(2) Burst/2%: correct and correctly attributed (row 28). Page also says "a R0546 vale zero": true (flip_cells_timed.py:8, :43).
+(3) Decision changed: A-Q1 (xii) group C and D4.7 are correct; his quoted words are verbatim from ADR-0084:3 (row 44). Only the Italian rendering of D4.7 should be flagged as a translation.
+(4) Estimated vs measured: the split on lines 49-53 is right except that the limit 5000 is not a measurement and the clean rate was measured at R0562 on a different frame (rows 47, 48).
+    Also worth saying: 15%/27% rest on k >= 56 (two estimated slopes) - the page does say so.
+(5) Two open points, "no probe boot", "no Pico": match his words (rows 49-51).
+(6) L1/L2 and recommendation: correct (rows 52-54), with the 1-2,6% range incomplete (row 54).
+(7) AskUserQuestion shape: valid (row 55).
+(8) Thousands separators: none in numbers (row 56); only the example "9.700" in line 8.
+(9) Plain words: see row 57.
+
+MISSING QUALIFIERS / OMITTED FACTS (short)
+ a. The table's model conditions (publication jitter 500 us, display margin 2000 us; the 1000-us margin changes L1's repeats from C=1000) are not stated (rows 19, 24).
+ b. The t=10 break-even (15%/27%) covers only the t=10 window; rule L requires every window to t=365 (row 61).
+ c. "NON cambia" lines are acceptance targets verified only after his answer (row 59).
+ d. The L1 bound 2C at C=1800 is 3,6 ms (3577 us in the model with paired cuts), not 1,8: only C=560 is discussed.
+ e. The 40% of windows is measured with the stamp after core 0's clean; the stamp moves about C earlier under R0582, so it is a shape, not a prediction (row 32).
+
+REQUIRED CORRECTIONS, IN ORDER
+ 1. Line 18: the file name docs/gate2/domanda_ratifica.md -> .txt (also R0582_Clean_Core2.md:6).                                   [row 58, FALSE]
+ 2. Line 71 (t=10 window): measured 9-13 ms (model 10-18); "nessun campo in piu' ... rispetto a oggi", not "nessun ... ripetuto".   [row 25]
+ 3. Line 65: "2 campi in ritardo in tutto, sommando le tre prove (max 394 us)".                                                  [row 17]
+ 4. Lines 60 and 62-68: state the model's conditions (jitter 500 us, margin 2000 us; at 1000 us repeats grow from C=1000); line 60: "12800 campi di modello".  [rows 19, 24]
+ 5. Line 36: 146-163 -> 149-163 (R0581 spec revision 3).                                                                              [row 9]
+ 6. Line 36: 53 microseconds -> "circa lo 0,3% di un campo (circa 60 us; il solo invio dura 53)".                                      [row 10]
+ 7. Lines 49 and 116: "il limite 5000 e' una regola, non una misura"; "tasso di pulizia" -> "circa 0,47 cicli per byte, misurato a R0562 sul quadro 672 x 512". [rows 47, 48]
+ 8. Line 50: add that the other windows of rule L must hold too.                                                                    [row 61]
+ 9. Lines 42 and 102: "NON deve cambiare (lo provano le prove dopo la tua risposta)".                                                [row 59]
+10. Line 18/90: "almeno 390 secondi (la regola L si legge fino a t=365)".                                                              [row 41]
+11. Line 77: "circa 1-2,6%" -> "0,9% (fino a 2,6% a C=1800, fino a 4,8% con una pulizia lenta)".                                     [row 54]
+12. Line 6: define "taglio" as a cut with no free buffer; line 45: mark the D4.7 quote as a translation; line 87: drop the repeated sentence; line 8: do not print "9.700". [rows 60, 45, 62, 56]
+13. Define or drop the jargon of row 57 (timbro, barriera, D4.4, epsilon 0, Oracolo, guardia, a ondate).                               [row 57]
