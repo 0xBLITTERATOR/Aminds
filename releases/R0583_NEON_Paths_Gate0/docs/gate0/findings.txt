@@ -18,8 +18,12 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
  (1) Where NEON would pay today, by process and core (section 2):
      - Denise's replay (core 1): the only path whose measured weight is large (D_1 up to 93,342 cycles a line = 97.2 % of B at R0558's S1 map, the last whole per-core
        reading; 23 of 77 windows above 90 % of B, none above B). The Roadmap's two named sub-paths are small slices of it (R0553's host samples: serialisers 15-27 %, palette 2.3-4.6 % of the replay, measured BEFORE R0553's scalar changes;
-       the refresh on today's code was queued and NOT obtained, section 5). A NEON form that pays is NOT a transcription of the per-clock code: it is a restructure from per clock to per fetched word (R0553
-       research 3.4), an architecture-sized change.
+       refreshed on today's code in section 5.2: the SPRITE phase, not planar-to-pixel or the palette, is the dominant slice in the near-edge windows). For planar-to-pixel and the palette a NEON form that pays is NOT a transcription of the per-clock code: it is a restructure from per clock to per fetched word (R0553
+       research 3.4), an architecture-sized change. For the SPRITE phase the NEON form (eight u16 lanes) fits the per-period structure.
+     - THE HOST PROFILE ON TODAY'S CODE (5.2; 73 Spooky windows; host replay vs board D_1 r = 0.991): in the 19 windows where the board's D_1 is >= 88,000 (92 % of B or more) den_sprites is
+       46-58 % of the replay (about 42,000-53,000 board cycles a line [inferred: host share x board D_1]); the serialisers (planar-to-pixel) are 12-15 % and the palette 4-7 %. The Roadmap's two named
+       Denise sub-paths are NOT where the edge windows spend their time; the sprite converters and presence search are. R0553 prototyped a NEON eight-lane converter (-23 % of the replay, host) but only where its
+       early exit applies (empty sprites); in active-sprite windows it is unmeasured.
      - Paula's mix and five-pole filter (core 0, the bus process): about 1.5 % of one core (268 ns x 55,420 a second [computed from R0498's reading]), at most ~1,400 cycles
        a line of B = 96,000. The filter is a recurrence (each output feeds the next sample's state), so NEON cannot vectorise it over time; the only lanes are the two
        sides (L, R). The gain is bounded by 1.5 % of core 0 and is probably a fraction of that [inferred].
@@ -93,6 +97,11 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
    C. Denise collision (den_collide): 15-38 % of the replay before R0553; R0553 A1's scalar set-bit walk (shipped) beat the NEON select (-18.5 % / -38.5 % against -11.6 % / -23.7 % host) because hits has
       ~1 bit set per period [read]. Done, scalar.
    D. Denise sprites (den_sprites): 42 % of the replay in the empty-sprite stretches before R0553; R0553's scalar quiescence extension (-42.5 %) beat the NEON converters (-23.1 %) and shipped [read]. Done, scalar.
+   D2. TODAY (5.2): the sprite phase is again the largest slice exactly where the board is near the edge. R0553's scalar change removed the EMPTY-armed case (t = 65-95 now 1.7-2.0 % sprites, as it predicted); the stretches with REAL
+      sprites (t = 30-60, 100-115, 140-165, 185-195, 225-245, 300-350: sprites 36-61 % of the replay) remain; they are the 19 windows with D_1 >= 88,000. NEON candidate: R0553 3.1's eight-lane converter with a present == 0 early exit.
+      Its exactness is argued in R0553 3.1 (channels are independent within a period; every branch of the four-group search needs a non-zero spr_out, so present == 0 means the scalar returns rgb unchanged) [read]. In the real-sprite
+      windows present != 0 on ~300 periods a line (R0553 1.3, t = 300-345), so the early exit skips less and the gain is smaller than the measured -23 % [inferred]. NOT MEASURED. A scalar alternative (cheaper per-channel
+      compare/shift, a per-line present mask) is also unexamined. This is the one NEON-shaped target with a measured weight that I put in front of Francesco; it is not one of the Roadmap's named paths.
    E. Paula mix and filter (core 0). Code read: pa_filter (am_paula.c:203-246) runs two cascaded biquads and a real pole per side with int64 multiply-accumulate and a state carried from
       sample to sample (aud_flt_bq_step, :175-190: st[2], st[3] are the previous outputs) [read]. The recurrence forbids vectorising over time. The only independent lanes are L and R.
       NEON has no 64-bit lane multiply; SMULL/SMLAL give 2 lanes of 32 x 32 -> 64 [inferred, to be quoted from C7 at Gate 1]. The exactness is easy (same integers, same widening and rounding order), the GAIN is
@@ -108,7 +117,7 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
  - Measured shortfall that NEON would close: NONE. Rule L holds on the shipped-class image (2.2). The regulator holds ratio 100 on the three acceptance titles (R-DN6's own text: "the acceptance set holds 100", R0543 tier 1) [read].
  - The nearest thing to a shortfall: at R0558 both cores were within 3-4 % of the line in Spooky's heavy stretches; R0559, R0562 A and R0582 have since taken core 0's share down by an estimated 7-12 % of B [computed from
    5-8 % + 2.2 %, an estimate; none measured on the shipped image]. Denise's D_1 (97 % at worst, no window over B) was not changed by those.
- - So the honest classification of a NEON release today is MARGIN (Denise: up to ~3 % of B headroom in the worst stretch), with an unmeasured, plausibly small gain, at an architecture-sized cost (section 6).
+ - So the honest classification of a NEON release today is MARGIN (Denise: up to ~3 % of B headroom in the worst stretch, ~half of which is the sprite phase), with an unmeasured gain, at an architecture-sized cost (section 6).
    The Historical Fidelity priority (Manifest 7.3) puts Performance third, below Architectural Correctness; scanline determinism is never traded (4.4). NEON introduces no determinism risk if exact, but it adds a class of
    proof (every lane transcription) the scalar machine does not need.
  - Why one might still want it: (i) margin under rule L for the next heavier title (State of the Art, Eon, games); (ii) State of the Art's real-time acceptance on the board has no reading newer than R0543 tier 1 / R0537 [read];
@@ -157,16 +166,31 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
        function of a TU compiled without the flag (memcpy-style copies, zeroing: R0553's 719-instruction count in Denise's TU alone), so the permitted-symbol set must include every function of such a TU, not only the named kernels.
 
 5. HOST MEASUREMENTS (section 5 of the brief; host is not board)
- 5.1 [static] The board compiler's output on the two TUs (aarch64-none-elf-gcc 15.2, -O3 -mcpu=cortex-a72, with and without -mgeneral-regs-only): QUEUED under the timing lock, NOT OBTAINED. R0553 already measured the same
-     question on the same compiler and flags (R0553 2.2 [read]): auto-vectorisation reaches only state initialisation, the 16-key copies, the delayed-load queue copy and the quiet run's fill; nothing inside den_tick's period loop,
-     den_shift_cck, den_colour, den_sprites or den_collide; host gain 0.8-1.9 %; the lifted-flag image holds 719 SIMD instructions, all in Denise's functions, and fails the boot-image scan. Those findings stand for today's code unless a later release changed
-     the loops (R0553 and R0580 did touch den_tick and den_quiet_run: a re-run is cheap and is Gate 1's first item).
- 5.2 [profile] PREPARED, NOT OBTAINED. A PC-sample profile of Denise's replay on today's main (refexport_new, Release -O3 -g, SIGRTMIN timer at 50 us gated by field windows; Spooky Town, Capricorn One, State of the Art, every 5 s window)
-     would give per-path shares AFTER R0553's scalar changes and R0580's flip-flop. The scratch tree (/home/francesco/aminds-build/r0583-prof-wt, detached at 6b689cdb, only tools/research/r0583_sampler.c + two hook lines), the driver
-     (docs/gate0/tools/run_all.sh.txt) and the analysis (tools/analyse.py.txt) are ready, and the job was queued under `flock -x /home/francesco/aminds-build/.timing.lock` at about 18:25. Another agent's clean-clone verify held the lock for more than
-     an hour and the job had not started when this record was closed. It is STILL QUEUED: if it runs, outputs land in /home/francesco/aminds-build/r0583-prof-out/{spooky,capri,sota}/p.w<N>.pcs and, through
-     `python3 -I analyse.py <bin> <outdir> <title> <tmax>`, shares.tsv. NOTHING in sections 0-4, 6-9 depends on it except as marked: the verdict rests on the board readings (R0558 S1 map, R0582 S1 repeat) and R0553's host samples,
-     and the refresh could only move the Denise estimate of what a per-word form would remove.
+ 5.1 [static] OBTAINED (ran under the timing lock after the profile). aarch64-none-elf-gcc 15.2.1, one TU at a time, -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17 -DAM_CORES, no -flto, objdump -d, operand rule of
+     tools/rpi4_fpsimd_filter.sh (any v/q/d/s/h/b register token) [measured]:
+        am_denise.c  with -mgeneral-regs-only: 4,854 instructions, 0 FP/SIMD operands;  without: 4,998 instructions, 826 with FP/SIMD operands (R0553 found 719 on the older code).
+        am_paula.c   with -mgeneral-regs-only: 546 instructions, 0;                     without: 546 instructions, 8 (the q-register zeroing in pa_filter_zero; nothing in pa_filter or am_paula_process).
+     So auto-vectorisation (option A of R0552) reaches no arithmetic in either TU: Denise's SIMD is state zeroing/copies (and the quiet-run fill, R0553 2.2), Paula's is zeroing only. R0553's finding stands on today's code. Lifting the flag
+     for either TU, with no source change, would make the image fail the boot-image scan for what are bookkeeping instructions, and would buy nothing: it is the cost without the gain.
+     (The static compile of am_paula.c also shows the filter's multiplies: 38 mul/madd/smull-family instructions, all scalar.)
+5.2 [profile] OBTAINED (the job ran after the first draft of this record: ALLDONE). Method: refexport_new (the host serial machine) built Release -O3 -g -fno-pie from origin/main 6b689cdb in a scratch tree
+     (/home/francesco/aminds-build/r0583-prof-wt: tools/research/r0583_sampler.c + a one-line hook at the field increment; none of it in src/ or tools/), a SIGRTMIN CLOCK_MONOTONIC timer at 50 us, PCs gated by 5 s windows
+     (fields [50(t-5), 50t)), attributed by addr2line -i to the innermost am_denise.c function (docs/gate0/tools/*.txt; R0553's method). ROM and ADFs read in place. Spooky Town 18,500 fields, Capricorn One 11,000, State of the Art
+     12,800 (to t = 255). Host, one process, under the timing lock. Per-window shares: evidence/host_shares_{spooky,capri,sota}.tsv.txt.
+     CHECK: host replay samples vs the board's D_1 (R0558 S1 map, 72 windows t = 15-370): Pearson r = 0.991 [computed]; R0553 found 0.986 on the older code [read].
+     RESULT, share of the replay, sample-weighted over windows (percent):
+                                   sprites  collision  serialisers  tick glue  emit  palette  replay loop
+       Spooky, all 73 windows        36.6      7.7        21.4         10.0      7.1     8.1       9.1
+       Spooky, 33 heavy windows      52.0      5.8        15.0          8.2      4.9     6.3       7.8     (replay > 30 % of samples)
+       Spooky, 40 light windows      11.1     10.8        32.2         13.1     10.6    11.2      11.1
+       Capricorn One, 43 windows      3.7     11.6        33.6         14.2     13.1    11.5      12.3
+       State of the Art, 50 windows   6.4     12.1        33.6         13.5     10.8    12.3      11.3
+     THE NEAR-EDGE WINDOWS: the 19 Spooky windows with board D_1 >= 88,000 (t = 35, 40, 145-165, 190, 195, 300-345): sprites 45.7-58.0 %, serialisers 11.8-15.3 %, palette 4.0-7.0 % [computed from the tsv]; sprite share x board D_1 =
+     about 42,000-53,000 cycles a line [inferred]. On Capricorn One and State of the Art (no near-edge window known; both held 100 at R0543 tier 1) the serialisers are the largest slice (34 %) and sprites are 4-6 %.
+     READ: (1) R0553's scalar quiescence change did what it predicted (t = 65-95: sprites 1.7-2.0 %, down from 41-42 %). (2) Spooky's heavy stretches are sprite-driven and are the ones near the line's edge. (3) Planar-to-pixel and
+     the palette together are 17-22 % of the replay in the heavy windows and 43-45 % in the light ones and on the other two titles, where nothing is near the edge. (4) Collision is 6-12 % (R0553's set-bit walk).
+     LIMITS: host shares, not board cycles; 50 us sampling (about 5,000-18,000 replay samples a window); every inlined helper is attributed to its callee (R0553 1.4's rule); "replay" excludes the record functions (about 2 % of samples,
+     core 0); the share-to-cycles step assumes the board splits like the host (R0553 1.5 found the board pays relatively more for sprite-phase periods, 65 cycles each, so the board share may be larger).
 
 6. WHAT A NEON RELEASE COSTS (the items Gate 1-5 would owe), by size
  Smallest: one path, one pilot, no restructure - Paula's filter (2 lanes).
