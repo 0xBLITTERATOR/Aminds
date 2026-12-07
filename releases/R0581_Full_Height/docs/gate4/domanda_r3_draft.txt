@@ -1,0 +1,16 @@
+R0581 - after round 3's stop (2026-12-07): draft of the question to Francesco (to be checked by a fresh agent before it is put)
+
+PREMISE (stated facts; source: r0581-gate0 48d98b94, releases/R0581_Full_Height/docs/gate3/round3_design.txt and round3_runs/, round3_sources/)
+R1. Round 3 stopped after the investigation, as the mandate allowed. No code, no image, no sitting.
+R2. On the PC, round 2's drawing work is the same in every window, t=10 included, and it is cheaper than R0580's (by 17-20 us a field). Nothing special happens at the demo's start: no other mode, no line drops to the slow path.
+R3. t=10 is the only early window where core 0 stays behind for many fields in a row (R0580 43, S1 76, S2 69 late fields). So each microsecond per field adds up there. In the other windows it adds up over only a few fields.
+R4. From the readings: at t=10, S2 still costs at least 55-60 us a field more than R0580. To reach -5000 it must save at least 31-34 us a field.
+R5. DC ZVA: the ARM manual does not say whether it allocates. The Cortex-A72 already avoids the reads it would avoid (write streaming, reset settings; the board reads CPUACTLR_EL1 = 0). On the PC it is a cost. Not used.
+R6. The remaining levers (wider colour reads, the clean's pad lines): best case about 54-57 us a field (passes), central case about 27 (t=10 about -5600/-5900, fails), pessimistic -8200 or worse. Chance of passing well below half.
+R7. R0582 (the clean on core 2, about 560 us a field off core 0) is in Gate 0, in parallel.
+
+QUESTION
+"R0581: il terzo giro si è fermato prima di scrivere codice. Sul PC il disegno alla partenza della demo è uguale al resto e costa meno di R0580. Ma a t=10 il core 0 resta indietro per circa 70 quadri di fila, e lì ogni microsecondo in più si somma. Servirebbero almeno 31-34 µs a quadro in meno. Le leve rimaste (letture più larghe, pulizia più corta) danno al centro circa 27 µs: probabilità di passare ben sotto la metà. DC ZVA non serve: il processore evita già da solo quelle letture. Come procedo?"
+ a "(Recommended) R0581 aspetta R0582": "R0581 resta ferma (immagine di serie R0580). Quando la pulizia sul core 2 (circa 560 µs a quadro in meno sul core 0) arriva, R0581 si rifà sopra e si prova con un avvio."
+ b "terzo giro comunque": "Letture più larghe e pulizia più corta, poi un avvio S3. Stima: più probabile che fallisca."
+ c "fermo R0581": "Resta R0580 di serie; R0582 continua comunque? (te lo chiedo a parte)."
