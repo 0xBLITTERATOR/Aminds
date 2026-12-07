@@ -96,5 +96,5 @@ R-FLIP-SCAN, R-FLIP-DECL, R-SMP-ASYNC, R-DN6: annotated (rows 3, 4, 6; R-DN6 unc
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 0094.Q WHAT HE RATIFIES (the line is "R0583: ratifico" with his answers to the six questions of docs/gate1/domanda_ratifica_draft.txt)
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-Q1 Paula in or out (with the estimate); Q2 the form of NEON (A, B, C); Q3 the scan's form; Q4 the host's default; Q5 the sitting; Q6 the statement of what this changes of his decisions (0094.0).
+Q1 Paula: decided by him ("c: tutte e due"), not asked; Q2 the form of NEON (A, B, C); Q3 the scan's form; Q4 the host's default; Q5 the sitting; Q6 the statement of what this changes of his decisions (0094.0).
 Before it reaches him the text goes through his question-check rule (a fresh agent rechecks every figure and premise), after Gate 2.
