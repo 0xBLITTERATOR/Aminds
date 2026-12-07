@@ -1,0 +1,386 @@
+R0583 "NEON Paths" - GATE 2 ARCHITECTURE REVIEW, ROUND 1 (blind), of ADR-0094 (draft, revision 1), specs/neon_paths.md (revision 1), the Release Document,
+the sitting plan, the ratification draft (Italian) and the Gate 0/1 records
+==========================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), invoked as gate-architecture-review by Gate 0's rule-13 decision (docs/gate0/findings.txt 7.2: new architecture in
+the build flag and the FP/SIMD scan). Configured effort, READ not assumed: ~/.claude/settings.json carries modelSettings "claude-opus-5-5": {"effortLevel": "high"};
+the worktree's .claude/settings.json carries permissions only (no model pin). The Machine Timing design-phase override does not apply (closed 2026-08-24).
+No fallback observed.
+Date 2026-12-07. Worktree /home/francesco/aminds-build/r0583-gate0-wt, branch r0583-gate0, head 31493beb.
+Governing texts: Manifest v2.2 (4.1, 4.4, 6.3, 6.4, 7.2, 7.3, 7.5, 13.6, 14.2-14.4, 17), Roadmap v2.4 9B; the priority order used is v2.x's (Historical Fidelity,
+Architectural Correctness, PERFORMANCE, Maintainability, Reproducibility, Development Convenience; scanline determinism above it), not v1.3's, which this
+subagent's template still quotes.
+Authority: a RECOMMENDATION for Francesco's approval. This review approves nothing past Gate 2 (Manifest, Human and AI Collaboration; Roadmap section 3).
+
+BLIND: the documents were judged against the code at this head and the governing texts; the Gate 1 author's conclusions were re-derived, not taken.
+
+What this review DID (nothing else): read the documents in place; read the code named below at 31493beb; listed the symbols of the shipped F image
+(/home/francesco/aminds-build/r0582-g5-images/build/f-1/aminds_rpi4_boot.elf, nm -S, read only); re-extracted DDI 0487 M.d pages C7-3941..3952 and
+C7-4087..4094 (the local PDF the release's cut names, sha256 80d589a4...) with pdfminer under python3 -I and nice -n 19, into the session's scratchpad only,
+for SUQADD (C7.2.395) and USQADD (C7.2.453); queued ONE board-compiler compile of the two prototypes (scratchpad, under flock -x
+/home/francesco/aminds-build/.timing.lock, TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19) behind R0561's verify job that held the lock: it had NOT run
+when this record was committed, so nothing below rests on it (N-9 is argued from the GCC option's documented meaning and says so). No build of src/, no image,
+no edit outside this file, no board, no sitting simulated. Bare-Metal Target Validation is Francesco's alone.
+
+Read: CLAUDE.md; SIMD_PATHS_MILESTONE_STATE.md (standing constraints :47-56; R0560 row :75; R-FLIP-DECL :111; R-FLIP-SCAN :112; R-CCK-TEXT-STEER :284);
+the release's R0583_NEON_Paths.md, specs/neon_paths.md whole, docs/gate1 whole (adr_0094_draft.txt, sitting_plan.txt, domanda_ratifica_draft.txt,
+gate1_record.txt, proto_results.txt, tools/ both prototypes and lto_isolation/, sources/ the DDI excerpt index), docs/gate0 (findings.txt with its CORRECTIONS
+note, risposte.md); Manifest v2.2 7.5, 14.1-14.4, the 13.6 references; ADR-0008 (the directory boundary); ADR-0078 register rows; R0582's Gate 2 round 1 (form).
+Code: src/machine/am_denise.c (den_sprites :440-700, den_tick's call :1749/:1814), am_paula.c (:1-380), include/aminds/am_denise.h (:14-161, the AM_CORES
+blocks), am_paula.h (:35-74); src/machine/am_bus.c (:2380-2406); src/hal/rpi4/CMakeLists.txt (:30-140, :225-260, :540-600, :980-1030, :1100-1340), boot.S
+(:60-140), smp_entry.S (:110-180), smp_layout.h (:42-44), smp_rpi4.c (:151, :306, :420); tools/rpi4_fpsimd_filter.sh, tools/check_rpi4_boot_image.sh (:85-140);
+tests/check_smp_flip.sh (F6 :452-478, F8 :510-566), tests/check_smp_barrier.sh (B12 :1040-1170), tests/r0542_frozen_view.py (header, :522-566, :821-825);
+releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh (header), mutate_flip.sh (:38-40, :233-238); the root CMakeLists.txt (:25-70 and the single-TU
+harness lines :2631, :2670); grep sweeps of tests/, releases/*/tests and tools/ for scripts that walk src/machine or read the scan's files.
+
+
+======================================================================
+1. VERDICT IN ONE PARAGRAPH
+======================================================================
+
+RECOMMENDED VERDICT: PASS WITH CHANGES (round 1). THE ARCHITECTURE PASSES: both lane forms are exact against the scalar text on every state on which the scalar
+C is defined (re-derived instruction by instruction below, section 5; the early exit is exact for every state, reachable or not); determinism (4.4) is not
+touched; the confinement mechanism (two units without -mgeneral-regs-only in an OBJECT library, the image's target keeping the flag, the scan as the standing
+fail-closed guard) is sound; the FP/SIMD state argument holds on the code (FPEN and CPTR_EL2.TFP on every core of an AMINDS_SMP image, DAIF never unmasked,
+SCTLR_EL1.A = 0 and EE = 0 on all four cores, which also closes U-6). FOUR findings block the RATIFICATION TEXT and the change list, not the design: B-1 the
+texts he reads say the sprite gain is "read from rule L", which Gate 0's own correction (core 0 was the late side, zero waits on core 1) makes untrue, and the
+sitting plan says the release "cannot hurt"; B-2 the scan's rule inside permitted symbols is a deny-list that misses two QC-setting instructions (SUQADD,
+USQADD) while Q3(a) tells him the whole saturating family is an offence, and the instructions the compiler will actually emit are not the ones the DDI cut
+sources; B-3 the change list misses older checks that WILL fail (check_smp_barrier.sh B12 for am_paula.c and the five new src/machine files; the frozen view's
+main.c; check_smp_flip.sh F6's literal pins of the check script and R0539's mutate_flip.sh F6 mutants); B-4 Q2 and Q4 omit what option (b) keeps (his R0533 Q3
+intact; the host differential runs the board's own bytes) and attribute to Q4(b) a cost Q4(a) also has. They are discharged in revision 2 and confirmed by a delta
+check (this subagent, Opus) before the question goes to him. N-1..N-16 are non-blocking.
+
+
+======================================================================
+2. WHAT IS GENUINELY NEW
+======================================================================
+
+2.1 FP/SIMD DATA INSTRUCTIONS EXECUTED BY THE MACHINE. Since R0539 FPEN is open on every core of an AMINDS_SMP image, but the only FP/SIMD-register instruction
+    ever executed is the `mrs fpcr` proof (boot.S:114-127 comment; smp_entry.S:152). From R0583 two machine functions execute integer Advanced SIMD data
+    instructions, on core 1 (Denise's replay, cores image) and on core 0 (Paula; Denise's replay on serial images). New architectural state in use: the V
+    register file on cores 0 and 1 (FPCR/FPSR neither read nor written, by design).
+2.2 A PER-UNIT EXCEPTION TO AN IMAGE-WIDE CODE-GENERATION RULE. -mgeneral-regs-only has been image-wide since R0123/R0374 (CMakeLists.txt:49-54) and is his R0533
+    Q3 decision "until SIMD Paths". Two translation units leave it, through an OBJECT library whose option list is the directory's minus that one flag.
+2.3 A SCAN WITH A PERMISSION. The boot-image FP/SIMD scan (ADR-0078 D3.5) changes meaning from "none in the image" to "none outside named symbols, integer only
+    inside them": the first time the project's guard admits FP/SIMD anywhere.
+2.4 ISA-SPECIFIC CODE IN src/machine. <arm_neon.h> in two src/machine units, conditional on a build macro (AM_SIMD_NEON); the scalar text stays as contract
+    and as the non-aarch64 build. src/machine has so far been "platform-independent by construction" (ADR-0008; src/hal/rpi4/CMakeLists.txt:1024) and
+    ISA-neutral C; this is the first ISA-conditional code in it (see 4.3, N-3).
+2.5 A SECOND TEXT OF RATIFIED ARITHMETIC. ADR-0067 D1's "moved, not rewritten" filter and ADR-0038/0042's sprite converters gain a second, lane-form text whose
+    equality is a proof plus tests, not textual identity.
+NOT new (precedent exists): an ADR-plus-selftest comparator (AM_DENISE_SPRQ_SELFTEST, R0553); declared-hunk layers (R-FLIP-DECL, 24 layers); embedded scan
+controls (ADR-0078 D3.5 C3); the Oracle at epsilon = 0 with two builds (R0552 Q6).
+
+
+======================================================================
+3. THE PRIORITY ORDER (Manifest 7.3, v2.x)
+======================================================================
+
+Scanline determinism (above the order): untouched. Both kernels are pure integer functions of the state they are passed; no timing, no shared data written
+concurrently, no reordering across processes. The barrier hash's inputs are unchanged (NP-10.5).
+Historical Fidelity: unaffected by construction (the machine computes the same integers; the Reference is untouched).
+Architectural Correctness: holds on the exactness proofs (section 5) and the FP-state argument (section 8); the two weak points are the scan's sourcing and
+rule (B-2) and the layout-parity of the OBJECT library (N-7).
+Performance (third): the only argument for the release, and it is unmeasured and possibly zero or negative (NP-9.1 says so). Under 7.3 that is acceptable only
+because he chose "d: apro una release NEON" knowing Gate 0's "no measured shortfall" (risposte.md); the texts he reads must then not over-promise (B-1).
+Maintainability (fourth): a real, permanent cost the ADR does not state (N-2): every future change of STEP 1/2 of the sprite phase or of the filter must be made
+twice and re-proved. The sprite phase is a live correction site: R0553 (the quiet predicate, ADR-0042 A1) and R0580 (STEP 1's match reads c, am_denise.c:550-552) both edited it.
+Reproducibility: host gcc 14.2.0 and board gcc 15.2.1 compile the intrinsics to different bytes (proto_results.txt RAW header); only T-IMG (or the hash
+sitting) ties the board's bytes to a PC proof (B-4, N-10).
+
+
+======================================================================
+4. BOUNDARIES IN FORCE, TOUCHED OR NOT
+======================================================================
+
+4.1 Layer Responsibility (14.2): respected. The kernels are inside the components whose state they compute (Denise, Paula); no layer is bypassed.
+4.2 No Leakage (14.3): respected in BEHAVIOUR (the machine's results are the scalar's, proved). One platform fact reaches the machine's BUILD: AM_SIMD_NEON is
+    defined only where FPEN is open on every core that can run a kernel (AMINDS_SMP images). It lives in CMake, not in the C, which is the right side.
+4.3 HAL boundaries (14.4, 13.6; ADR-0008): no HAL interface changes. But ADR-0008 makes src/hal/rpi4/ "the confined home for all Raspberry Pi 4
+    platform-specific code" and the board CMake states "src/machine is platform-independent by construction (ADR-0008), so it is compiled here unmodified"
+    (CMakeLists.txt:1024). The kernels are ISA-specific (AArch64 Advanced SIMD), not board-specific; 14.4's "the emulation core and virtual machine model remain
+    identical across all of them" still holds across the ARM64 family. That argument is right but is nowhere written: N-3.
+4.4 State Ownership (15.6): respected. The kernels read and write only their component's own members; Denise's replay remains the single writer of the
+    converter state (core 1 on the cores image); the full-register stores rewrite unchanged lanes with their own values, which no concurrent reader can
+    observe as a change.
+4.5 Component Isolation (16.2): the new units are inside Denise's and Paula's boundaries; the structure checks that enforce it must learn the units
+    (ADR rows 14-16; see B-3 for the ones missing).
+4.6 No Hidden Coupling (16.3): two couplings are created and must stay explicit: (i) am_pa_coef.h shared by two Paula units (explicit, one text: good);
+    (ii) the OBJECT library's compile definitions must equal the image's, because am_denise_t's layout depends on AM_CORES (am_denise.h:14-126, blocks
+    ABOVE spr_pos at :139): a definition present on one side and not the other moves every spr_* offset silently. Inherited by construction today; untested
+    (N-7).
+
+
+======================================================================
+5. EXACTNESS, RE-DERIVED (not taken from NP-3.5 / NP-4.4)
+======================================================================
+
+5.1 Denise, STEP 1 + 2 (am_denise.c:508-619 at this head). Channels are independent (each iteration touches index n only). Even q: the scalar loads on
+    (armed != 0 && c == hstart), then emits from the LOADED shifters and shifts iff the counter (after the load) is non-zero, else out = 0. The lane form: hstart
+    lane-exact (pos & 0xFF) << 1 | ctl & 1 <= 511, no 16-bit loss; CMEQ 16-bit equals the int-promoted compare for every uint16 c; CMTST(arm, arm) is "any
+    non-zero byte" (C7.2.38); SXTL widens 0xFF to 0xFFFF (UXTL would not: MD17 is the right mutant); BSL selects data/old per lane; the reload of 16 goes
+    through XTN of the halfword mask (0xFFFF -> 0xFF); act8 is computed from the counter AFTER the reload (as the scalar's test is); out = XTN(b15 << 1 | a15)
+    AND act8, from the shifters after the load and before the shift; the shift and the -1 (ADD 0xFF, modular) are selected by act. Equal for every byte of
+    spr_sr_left (0..255) and every armed byte: the scalar is defined on all of them (unsigned arithmetic; a uint8 decrement of a non-zero value). Odd q: out is
+    the stored spr_out, as the scalar's STEP 2 reads it. Presence: CMTST, AND with distinct powers of two, ADDV: no carry, equals the OR. EXACT FOR EVERY STATE.
+5.2 The early exit (NP-3.4). STEP 3's three branches need code4 != 0 (one of the two channels' spr_out non-zero, the (uint8) << 2 notwithstanding: present
+    is computed on the bytes themselves, so present == 0 means all eight bytes are 0), spr_out[even] != 0 or spr_out[odd] != 0 (:657-675). present == 0 =>
+    found == 0 => the scalar returns rgb with *out_present = 0; STEP 3 has no side effect. EXACT FOR EVERY STATE. Note for the tests: den_tick initialises the
+    caller's `present` to 0 every period (am_denise.c:1749), so the mutant "early exit omits *out_present" is EQUIVALENT at every caller (N-12).
+5.3 Paula, the volume and mix. Domain = the whole input type (int8 samples, any uint16 volume): |o*v| <= 128*64 = 8192 fits int16 (MUL keeps the low 16 bits,
+    which are the product's two's-complement bits); REV64 pairs {0,3} and {1,2} = k_side {L,R,R,L} (am_paula.c:265-270); the two-sample sums lie in
+    [-16384, 16256], inside int16, equal to the scalar's int32 sum cast to int16. EXACT FOR EVERY INPUT.
+5.4 Paula, the filter. SMLAL/SMLSL accumulate modulo 2^64 (C7.2.319/.321); the scalar's int64 sum is defined (no overflow) on the domain A1.D4 bounds, and
+    modular equality of a non-overflowing sum is equality, whatever the order and wherever RND enters. SHRN #30 (C7.2.300, UInt, truncated) gives bits [61:30];
+    the scalar's arithmetic >> 30 then (int32) cast gives bits [61:30] (GCC's documented implementation-defined behaviour for both). SRSHR #12 (C7.2.357)
+    is (y + 2^11) >> 12 without overflow; the scalar's int32 y + 2048 is defined for y <= INT32_MAX - 2048, which the domain bounds by far (|y| < 6.6e8 even
+    for |state| < 2^28: sum |k| per section <= 2.61e9, times 2^28, over 2^30). SMAX/SMIN are the clamps. State stores via ZIP1/ZIP2 give {x, x1, y, y1} =
+    {st0, st1, st2, st3}; the real pole {x, y}. EXACT ON EVERY STATE WHERE THE SCALAR C IS DEFINED; outside it the scalar is undefined behaviour and is not a
+    reference (N-1: NP-2.1's "every input state" must say this).
+5.5 Lane order and memory. LD1/ST1 element order is address order; the compiler will emit LDR/STR (SIMD&FP) for vld1/vst1 (the Gate 1 LTO run already shows
+    `ldr d`), whose lane mapping equals LD1's only in little-endian data: SCTLR_EL1.EE (bit 25) is 0 in 0x30D00800 on all four cores (boot.S:130-134;
+    smp_entry.S:131-133; smp_layout.h:42) and the MMU join adds only M|C|I (smp_entry.S:172-176, SMP_SCTLR_MCI 0x1005, smp_layout.h:44; mmu.c:246-248 on core 0),
+    so A stays 0 too. U-6 is CLOSED by this evidence. The DDI cut does not hold LDR/STR (SIMD&FP): B-2.
+5.6 Saturation and flags. No instruction of the intended forms reads FPCR or writes FPSR; SQRSHRN is correctly excluded (C7.2.344). But the scan's exclusion of
+    the saturating family is incomplete (B-2).
+
+
+======================================================================
+6. DETERMINISM (4.4) AND THE ORACLE AT EPSILON = 0
+======================================================================
+
+The plan is right and sufficient for the machine's output: T-ORACLE on four titles with the NEON library and with -DAMINDS_SIMD_NEON=OFF, two runs identical
+at every barrier, the NEON build's barrier hashes equal to the scalar build's, exports cmp-equal to R0582's; T-REPLAY's per-period comparator over four titles.
+Two limits to state, not to fix: (i) the converters' private state is not in the barrier hash (NP-10.5), so a kernel defect visible only in spr_sr_left (the
+quiet-period class, MD20) is invisible to the Oracle; T-DEN-DIFF and T-REPLAY carry it (N-12). (ii) The Oracle runs the HOST compiler's bytes; the board's are
+tied to a PC proof only through T-IMG (or the hash sitting) (N-10).
+
+
+======================================================================
+7. BUILD CONFINEMENT AND THE SCAN
+======================================================================
+
+7.1 The flag. A target attribute cannot lift -mgeneral-regs-only (measured, item 1); the OBJECT library is the smallest C mechanism; F8 reads
+    CMakeFiles/aminds_rpi4_boot.dir/flags.make (check_smp_flip.sh:535) and keeps holding. Agreed.
+7.2 LTO. Measured on a two-unit toy: the kernel is not inlined into a general-regs-only caller and the caller's struct copy stays general-register. Agreed as
+    evidence; the standing guard is the scan, which is fail-closed for every leak route (inlining, partial inlining, clones of a non-kernel function), because
+    SIMD then lands in a non-permitted symbol. Not measured: the link order of the real image (the OBJECT library's objects placed after the target's), a
+    caller compiled with -mno-outline-atomics (the cores image), -ffunction-sections (pin layout). T-LTO on the real image covers them; say so (N-8).
+7.3 Compiler-generated SIMD in the OBJECT library. Any function of the two units other than the kernel (a static helper the compiler keeps out of line, a header
+    static inline used there, a copy loop) may carry SIMD under a non-permitted name: the scan fails, so it is safe, but the units should be built so that it
+    cannot happen silently at a later edit: each unit defines exactly one external function and nothing out of line (N-8).
+7.4 memcpy/memset lowering. The image is -ffreestanding -fno-builtin: a written memcpy (the Paula prototype's `memcpy(&ow, e->outsample, 4)`,
+    pa_tap_proto.c.txt) is a CALL to the project's memcpy, not an inline move, which makes the kernel non-leaf and breaks T-IMG's "leaf kernel" premise
+    (NP-10.4). The spec's form (an 8-byte vld1_s8 at outsample, bytes 2..9 of the 14-byte am_pa_entry_t, inside the entry) has no call (N-9).
+7.5 The host build. No -mgeneral-regs-only anywhere on the host (CMakeLists.txt:30-71): nothing to confine; the question there is only which path the host
+    libraries run (Q4).
+7.6 Can --permit be fooled? (a) Attribution by objdump header: an instruction is charged to the last `<sym>:` header printed. Code with no symbol of its own
+    placed after a permitted symbol (hand-written assembly with only .L labels; a linker-placed fragment) is attributed to the kernel and permitted. Fix:
+    permit by ADDRESS RANGE from the symbol table (nm -S / st_size), not by header (N-6). (b) The clone-suffix regex also admits `.lto_priv.N`, which LTO gives
+    to a SAME-NAMED static function of another unit: a look-alike can be created without a prefix match. Fix: a structure rule that each permitted name is
+    defined in exactly one file, its unit (N-6). (c) The deny-list inside permitted symbols (B-2). (d) NP-6.5 learns "NEON image or not" from the symbols: a
+    build that silently lost both kernels (or never defined AM_SIMD_NEON) is then read as a scalar image and passes; MS9 cannot be killed as specified. Fix:
+    the expectation comes from the build (an explicit argument from CMake), and symbols must agree with it (N-5).
+
+
+======================================================================
+8. FP/SIMD STATE ACROSS CORES AND EXCEPTIONS
+======================================================================
+
+Checked on the code, agreed: core 0 clears CPTR_EL2.TFP and sets CPACR_EL1.FPEN = 0b11 at EL2 before the eret, under #ifdef AMINDS_SMP (boot.S:121-127);
+cores 1-3 at smp_entry.S steps 11-12 (:114-128), judged by fp_ok (smp_rpi4.c:306); DAIF is entered all-masked (spsr_el2 0x3C5, boot.S:136-140) and no
+daifclr/daifset/msr daif exists in src/ (grep, this review); a trap is named "fp-simd-trap" (smp_rpi4.c:151). Callers are compiled with -mgeneral-regs-only and
+hold nothing in V registers; the kernels' callee-saved d8-d15 are AAPCS64's to the compiler. Callers of the kernels: am_denise_replay (am_cores.c:54 on core 1;
+am_bus.c:1575 on core 0) and am_paula_process (am_bus.c:2396, core 0): both cores have FPEN in every AMINDS_SMP image; the refusal of AM_SIMD_NEON without
+AMINDS_SMP closes the OFF images. One wording point (N-11): an `mrs fpcr` and an Advanced SIMD data instruction are trapped by the same CPACR_EL1/CPTR_EL2/
+CPTR_EL3 controls (the LD1 excerpt's own "Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers ... might be trapped"), so the
+R0539/R0535 probes already establish what row g2 tests; keep the row (it is cheap), but do not present the board as the first place the enable is shown.
+
+
+======================================================================
+9. TESTS AND MUTANTS: WOULD EACH DEFECT CLASS BE CAUGHT?
+======================================================================
+
+Lane-form arithmetic (MD1-MD19, MP1-MP14): yes, by T-DEN-DIFF/T-PA-DIFF modes 0-2 and the exhaustive comparator/counter sweeps; MD4 and MD17 only by the
+unreachable modes, which the spec rightly includes. Integration: MD15 yes (rgb vs 0 is visible). MD16 NO as designed: equivalent at the only caller
+(am_denise.c:1749 initialises present to 0) - kill it with a unit call of den_sprites with a poisoned *out_present, or declare it equivalent (N-12).
+MD20 (kernel on a quiet period): by ADR-0042 A1's own argument only spr_sr_left of a zero-shifter channel changes, which neither the Oracle nor the barrier hash
+sees; it needs a state-byte comparison across a quiet period or a structure rule (N-12). Build/scan: MS1-MS11 sound once N-5 makes MS9 killable; add
+MS12 (a layout-changing definition dropped from the OBJECT library: killed only by a flags parity rule or T-IMG, N-7) and MS13 (SUQADD/USQADD in a
+permitted symbol, B-2). Existing harnesses (R0443, R0553, R0580 single-TU builds at CMakeLists.txt:2631, :2670) stay scalar because AM_SIMD_NEON is a target
+definition of the libraries only (NP-5.4): correct, and they keep the scalar text exercised.
+
+
+======================================================================
+10. THE GAIN ESTIMATE
+======================================================================
+
+Labelled (NP-9 "NOTHING IN THIS SECTION IS A MEASUREMENT") and kept out of the acceptance (NP-13): correct. Three honesty points: (i) which core limits
+rule L (B-1); (ii) 53 vs 256 is a STATIC count of a straight-line form against a branchy unrolled loop; on odd periods (half of all) the scalar does only STEP
+2's eight byte tests while the kernel still pays a call, a load, CMTST, AND, ADDV (latency 6) and a lane move; and the call itself sits in am_denise_replay's
+loop (one 12,376-byte function in the shipped ELF, nm -S: 0x3058), where an out-of-line call can force caller-saved spills: neither is in the estimate
+(N-13); (iii) part of any saving comes from the new early exit, which is scalar control flow and needs no NEON: the alternative "the early exit alone,
+scalar" is unconsidered (N-2, N-13).
+
+
+======================================================================
+11. THE SITTING PLAN
+======================================================================
+
+Minimal (one F boot), every foreseen failure injectable on the PC (g1-g7, with expected verdicts written before the image), a distinguishable boot line: the
+shape is right. Corrections: the premises (B-1); the boot line in main.c drags main.c into the frozen-view chain (B-3) when the project's own witness for an
+image's configuration is the banner token in AMINDS_IMAGE_CONFIG plus the configure line (CMakeLists.txt:546-563; R-CORES-STALEDIR's witnesses): N-4.
+
+
+======================================================================
+12. THE CHANGE LIST
+======================================================================
+
+Named and right: R0583_DECLARED for src/hal/rpi4/CMakeLists.txt (25th layer); check_bus_discipline (b); check_component_observation (7)/(8)/R1-R15;
+check_denise_process_structure; check_cores_structure CS3/CS7 (am_denise.c's OFF text changes even with AM_SIMD_NEON undefined, because STEP 1+2 move into a
+function: CS7's declared hunks are needed, row 16 says so); check_hash_coverage; check_board_hash; check_audio_lazy_structure; check_reference_frozen;
+check_cck_structure (reported, not re-based). MISSING (B-3): check_smp_barrier.sh B12 for am_paula.c and the five new files; the frozen view's main.c;
+check_smp_flip.sh F6 and R0539's mutate_flip.sh F6a-F6e; and, to be run and recorded by name, check_cores_default.sh CD6 and R0463's
+check_r0463_clauses_bite.sh (both execute check_rpi4_boot_image.sh on real ELFs). NP-15 misses the B12 pin-table conflict with R0561 (N-14).
+
+
+======================================================================
+13. DOES THIS NEED A NEW ADR? YES: ADR-0094.
+======================================================================
+
+It changes a standing code-generation rule (2.2), the meaning of a ratified guard (2.3), introduces ISA-conditional code in src/machine (2.4) and a second text
+of ratified arithmetic (2.5): each is Manifest 6.3 / 7.5 material, and the milestone's standing constraint requires "an ADR, a blind Gate 2 and Francesco's
+ratification before code" (state file :50). The draft has the problem (0094.0), the chosen solution (D1-D9) and the amendment table; it LACKS, as 7.5 requires,
+an explicit "considered alternatives" section beyond the build and scan forms, and "technical consequences" and "future implications" sections (N-2).
+
+
+======================================================================
+14. FINDINGS
+======================================================================
+
+B-1  THE TEXTS HE READS SAY THE SPRITE GAIN IS READ FROM RULE L, AND THAT THE RELEASE CANNOT HURT. Neither is supported.
+     Evidence: Gate 0's own correction, docs/gate0/findings.txt:254: "In R0558's S1 map core 0, not core 1, was the heavier and the late side ...; core 0's
+     waits on core 1 were zero: Denise was never the limiter." The sprite kernel runs on core 1 (NP-1.6, NP-7.1 (c)). A faster core 1 that is not the limiter
+     leaves lead_min where it is; after R0581/R0582 which core limits is NOT measured (no per-core reading since R0558). Yet: domanda_ratifica_draft.txt:36
+     (Q5 a) "Il guadagno si LEGGE dalla regola L"; sitting_plan.txt:19, :29, :36 ("e' il solo posto in cui si legge il guadagno"; "Questa release non puo'
+     far male (la macchina e' la stessa e il lavoro dei due core e' minore o uguale)"); R0583_NEON_Paths.md:25, :35; spec NP-9.3, NP-13, NP-14. "Cannot hurt"
+     contradicts NP-9.1's own "Can be zero or negative" (a per-period out-of-line call in core 1's hottest loop; core 0's bus_pa_through.lto_priv.0 reshaped,
+     R-CCK-TEXT-STEER, state file :284).
+     Required: (i) every text says: rule L is a NO-REGRESSION check; at the last per-core reading the late side was core 0 with zero waits on core 1, so the F
+     boot may show no sprite gain even if the kernel is faster; only an instrument boot (D_1 on core 1, O_P on core 0) can show the gain as a number; (ii)
+     strike "non puo' far male" and say what can make it worse; (iii) Q5's options keep their order if he is to choose minimal, but (a)'s text must not promise
+     a gain reading and (b)'s must say it is the only gain reading.
+
+B-2  THE SCAN'S RULE INSIDE PERMITTED SYMBOLS MISSES PART OF THE SATURATING FAMILY, AND THE EMITTED INSTRUCTIONS ARE NOT SOURCED.
+     Evidence: NP-6.2/NP-11 MP15 make "sq*/uq*" plus "^f except fmov", "scvtf", "ucvtf" the offences; SUQADD (DDI 0487 M.d C7.2.395, C7-3948: "If saturation
+     occurs, the cumulative saturation bit FPSR.QC is set"; Operation "if sat then FPSR().QC = '1'") and USQADD (C7.2.453, C7-4088, the same sentence) match
+     neither prefix. Q3(a) tells him "dentro ogni aritmetica in virgola mobile e la famiglia saturante" (domanda_ratifica_draft.txt:27): false as specified.
+     Second: the DDI cut (docs/gate1/sources/ddi0487_md_c7_excerpts_r0583.txt) sources the INTRINSIC-level forms; GCC chooses the instructions. Already
+     visible: `ldr d` (Gate 1 LTO run, NP-5.3), `fmov w0, s0` (NP-6.2), `umov`; likely MOVI, INS/DUP (element), possibly SMLAL (by element) and SSHLL #12
+     fused from SXTL+SHL. LDR/STR (SIMD&FP), FMOV (general), MOVI, INS, UMOV and the by-element forms are not in the cut; E9 cites LD1/ST1 for loads the
+     compiler emits as LDR.
+     Required: (i) replace the deny-list with an ALLOW-LIST of integer mnemonics for permitted symbols (the set the board compiler actually emits in the two
+     kernels, read at Gate 3 from the shipped ELF), each with its DDI excerpt committed and a line "reads FPCR: no / writes FPSR: no"; any other mnemonic in a
+     permitted symbol is an offence, so a compiler change that introduces a new instruction fails the scan until reviewed; (ii) add SUQADD/USQADD to the
+     mutants (MS13) and the controls; (iii) Q3(a)'s Italian text says what the rule actually is; (iv) E9 cites LDR/STR (SIMD&FP) and the little-endian
+     premise (SCTLR_EL1.EE = 0, section 5.5).
+
+B-3  THE CHANGE LIST MISSES OLDER CHECKS THAT WILL FAIL.
+     Evidence and required rows:
+     (a) tests/check_smp_barrier.sh B12 (:1045-1170) compares every file under src/machine, include/aminds and reference (os.walk, `nowfiles`) with base
+         3219d4fd except R0541_EXC and R0549_PINS. am_paula.c is in neither and is unchanged since 3219d4fd (git log 3219d4fd..HEAD -- src/machine/am_paula.c is
+         empty); the five new files are walked too. As specified, B12 FAILS. Required: am_paula.c, am_den_neon.c/.h, am_pa_neon.c/.h, am_pa_coef.h join
+         R0549_PINS with "first changed by R0583" (R0570's am_drive.c precedent, :1103-1107), amended where it lives, and their AM_SIMD_NEON-undefined text
+         handled as R0570 did (the OFF-visible text held by CS7, or stated why not). ADR row 16 names B12 only for am_denise.c.
+     (b) src/hal/rpi4/main.c is pinned by R0582_DECLARED (tests/r0542_frozen_view.py:522-537) and reverse-applied with zero fuzz by pre_r0542 for
+         check_smp_release.sh R8, check_smp_barrier.sh B11/B12, check_usbp_structure.sh (a), check_usbh_structure.sh (a) and the declared-directory copies in
+         mutate_smp_bar.sh and mutate_default_flip.sh (R0582 spec CC-15.12 row 10, its Gate 3 checklist). The boot line (NP-5.7) edits main.c outside any
+         AM_CORES* conditional, so R0583_DECLARED must carry main.c too, with every reader named; or main.c is not edited at all (N-4, preferred). NP-5.4 and
+         ADR row 4 name CMakeLists.txt only: R0582's row 10 records this omission as "the FOURTH release in a row"; this would be the fifth.
+     (c) tests/check_smp_flip.sh F6 (:458-464) requires the literal `| bash "${FILTER}")` and the PASS text "no floating-point/SIMD instruction or register
+         operand in disassembly (instruction columns)" in check_rpi4_boot_image.sh; R0539's mutate_flip.sh (:233-238, F6a-F6e) creates its mutants by editing
+         exact text of check_rpi4_boot_image.sh and of the filter (`3[01])`). NP-6.5's hunk at :95-140 touches exactly that text. ADR row 20 names F3/F8 only.
+         Required: name F6 and mutate_flip.sh's F6 group; either keep those literals (the non-NEON branch keeps today's line) or amend F6 where it lives, with
+         its mutants.
+     (d) Run and record by name: tests/check_cores_default.sh CD6 (runs check_rpi4_boot_image.sh on the shipped image C and an OFF image), R0463's
+         check_r0463_clauses_bite.sh, R0525's mutate_disk_observation.sh and R0532's mutate_window_check.sh (each executes or edits the check script),
+         R0566's check_usbhid_move.sh and check_storage_confinement.sh (sweep src/machine).
+
+B-4  Q2 AND Q4 OMIT WHAT THE ALTERNATIVE KEEPS.
+     Evidence: domanda_ratifica_draft.txt:23 gives (b) assembly the costs "nessun controllo dei tipi, piu' difficile da provare e da leggere" and :22 gives (a)
+     "il C si controlla e si prova sul PC". On exactness the comparison is the other way round: with (b) the host (aarch64) assembles the SAME .S, so T-DEN-DIFF
+     and T-PA-DIFF run the board's own instructions (T-IMG becomes unnecessary), every instruction is the one written and sourced (B-2's sourcing problem does
+     not arise), there is no LTO question and no OBJECT library, and -mgeneral-regs-only stays on EVERY C unit: his R0533 Q3 is then not changed at all (Q6's
+     item (1) exists only under (a) or (c)). Q4 (:33): "cio' che viaggia verso la scheda non e' quello che l'Oracolo ha provato" is said of (b) only; under (a)
+     too the Oracle runs host gcc 14.2.0's bytes and the board runs gcc 15.2.1's (proto_results.txt RAW header): only T-IMG ties them.
+     Required: Q2's (a) cost line says it ends his R0533 Q3 for two units and that the PC proves the board's bytes only through T-IMG; (b)'s line states the
+     four advantages above beside its real costs (hand scheduling, hand register discipline incl. d8-d15, harder to read, no compiler type checking); Q4's (b)
+     cost is restricted to what is true of (b) alone (the Oracles never run the lane form). The recommendation may stay (a); its reasons must be the true ones.
+
+N-1  NP-2.1 / D1 "for EVERY input state". True for Denise and for Paula's mix; for the filter the scalar is undefined behaviour outside A1.D4's domain (int64
+     overflow; int32 y + 2048). Required: state the contract as "every state on which the scalar C is defined", and keep T-PA-DIFF's modes inside it (they are).
+N-2  ADR-0094 SECTIONS (Manifest 7.5). Add: Considered alternatives beyond A/B/C (the early exit alone, scalar, needing no NEON; the units built -fno-lto
+     (R-CORES-NOLTO's cost); noinline (R0560 keeps it out of src/machine); doing nothing (Gate 0's recommendation, his "d")); Technical consequences (two texts
+     of STEP 1/2 and of the filter forever, every future correction made twice and re-proved, with R0553 and R0580 as evidence that the sprite phase is a correction site;
+     a permanent permission in the scan; the board image has no scalar fallback, NP-2.3); Future implications (a Pi 5 image needs its own -mcpu, the kernels'
+     scheduling with it; the first interrupt-unmasking release must save V registers on cores 0 and 1, R-SMP-ASYNC; every later NEON path extends the allow-list
+     and the controls).
+N-3  THE LAYER/HAL ARGUMENT IS UNWRITTEN. ADR-0094 needs a paragraph on Manifest 14.3/14.4 and ADR-0008: the kernels are ISA-specific, not board-specific; the
+     model stays identical across the ARM64 family (13.6); the board precondition (FPEN) stays in the HAL/build; non-aarch64 hosts build the scalar contract;
+     plus an ANNOTATES row for ADR-0008 and for the comment at src/hal/rpi4/CMakeLists.txt:1024 ("platform-independent by construction ... compiled here
+     unmodified"). Q6's statement should name it as a fourth point, since HAL-boundary matters are his (6.3).
+N-4  THE BOOT LINE. Prefer the project's established witness: a banner token in AMINDS_IMAGE_CONFIG (` simd=neon` / ` simd=scalar`) and a configure line
+     `R0583 simd: ON/OFF`, set in src/hal/rpi4/CMakeLists.txt above the freeze of `_img_cfg` (:546-563). It is equally distinguishable for g1, needs no main.c
+     edit (B-3 (b) disappears), and joins R-CORES-STALEDIR's witness discipline. If the line stays in main.c, B-3 (b) applies in full.
+N-5  NP-6.5 vs MS9. Learning "NEON image" from the symbols makes a NEON build that lost its kernels (or never got AM_SIMD_NEON) pass as a scalar image. Required:
+     the build passes the expectation (e.g. --expect-simd neon|scalar from the CMake state, in the POST_BUILD call); disagreement with the symbols fails.
+N-6  --permit BY ADDRESS, NOT BY HEADER; ONE DEFINITION PER NAME. Permit an instruction only if its address lies in [st_value, st_value + st_size) of a
+     permitted symbol (nm -S); a structure rule that each permitted name (and its suffix family) is defined in exactly one file, its unit; a control with a
+     SIMD line placed after a permitted function's end.
+N-7  OBJECT-LIBRARY PARITY. am_denise_t's spr_* offsets depend on AM_CORES (am_denise.h:14-126) and other image-wide definitions (AM_CORES_USB_PAD2 changes
+     "the model's ... structs", CMakeLists.txt:982). Required: a rule that the OBJECT library's flags.make equals aminds_rpi4_boot's minus exactly
+     -mgeneral-regs-only (defines, includes, options), and mutant MS12.
+N-8  T-LTO ON THE REAL IMAGE must cover the cores image's -mno-outline-atomics, the pin layout's -ffunction-sections and the real link order; and each kernel unit
+     defines exactly one external function and nothing out of line (a structure rule), so the permitted set equals the units' function set.
+N-9  KEEP THE KERNELS LEAF. Under -fno-builtin a written memcpy is a call (GCC treats memcpy as a builtin only without -fno-builtin; the prototype's tap_neon
+     has one); T-IMG's premise and the "SIMD only in the kernel" reading need leaf kernels. Gate 3 asserts "no bl in the kernel symbols". (Argued from the
+     option's meaning; this review's compile to confirm it was queued behind the lock and had not run.)
+N-10 T-IMG IS THE ONLY PC TIE TO THE BOARD'S BYTES under (a); its harness must lay out the state with the image's definitions (AM_CORES etc.), not the host's
+     defaults. If it is infeasible, R-NEON-HASH (the hash sitting) is not optional but required before freeze: say so in NP-13.
+N-11 g2 / NP-7.2 wording: the fpcr probes already exercise the same trap controls (section 8); keep the row, re-word "the first place FPEN is shown".
+N-12 MD16 and MD20. MD16 is equivalent at the only caller (am_denise.c:1749); MD20 changes only spr_sr_left of zero-shifter channels, outside the Oracle and the
+     barrier hash. Required: kill both at unit level (den_sprites called with a poisoned *out_present; a quiet-period state-byte comparison) or declare them
+     equivalent with a structure rule that the skip precedes the call; "a survivor fails Gate 3" must not be met by an equivalent mutant.
+N-13 THE ESTIMATE'S TEXT. Say that 53/256 are static counts; that odd periods (half of them) may cost more with the kernel than without; that the call's spill
+     cost in am_denise_replay is not estimated; that part of any gain is the scalar early exit. Consider handling odd q without a call (the scalar STEP 2 at the
+     call site, or the even period's present carried), a technical choice for Gate 3 inside the same proofs.
+N-14 NP-15 AND R0561. R0561 edits tests/check_smp_barrier.sh (+22) and src/machine/am_chipset.c, which is in R0549_PINS: both releases edit that pin table
+     (B-3 (a)). Name it with check_audio_lazy_structure.sh as a shared hunk.
+N-15 DECLARED FUNCTION LIST. Adopt R0582's method (CC-14.2, identity by object with a declared function list) for am_denise.o, am_paula.o and the two new
+     objects; check_cck_structure.sh stays the image-level reading. The shipped ELF shows where the edits land: den_sprites is inlined in am_denise_replay
+     (0x3058 bytes) and am_paula_process in bus_pa_through.lto_priv.0 (0x4e4), not in enter_one_cck.part.0 (nm -S, r0582 f-1).
+N-16 GATE 3 MODEL. Opus stands (Gate 0's rule-13 decision; nothing here re-decides it). No Fable finding is needed.
+
+
+======================================================================
+15. WHAT SHOULD GO BACK TO GATE 0 OR GATE 1
+======================================================================
+
+Gate 0 (scope): nothing. His "d" and "c: tutte e due" stand; Paula is correctly not re-asked (no new fact contradicts the premise he answered on).
+Gate 1 (specification): revision 2 of the spec, the ADR draft, the sitting plan and the Italian page for B-1..B-4 and N-1..N-15. No redesign is needed.
+
+
+======================================================================
+16. GATE 2 VERDICT (a recommendation for Francesco's approval)
+======================================================================
+
+PASS WITH CHANGES, round 1.
+ - The design passes: the two lane forms are exact against the scalar on its whole defined domain, the early exit is exact for every state, determinism is
+   untouched, the OBJECT-library confinement with the scan as the fail-closed guard is sound, the FP/SIMD state argument holds on the code (U-6 closed here).
+ - BLOCKING FOR THE RATIFICATION TEXT AND THE CHANGE LIST (to be discharged in revision 2 before the question goes to him): B-1 (the gain's premises and
+   "cannot hurt"), B-2 (the allow-list and the sourcing of the emitted instructions; SUQADD/USQADD), B-3 (B12, main.c's layer, F6 and its mutants, the named
+   runs), B-4 (Q2's and Q4's option texts).
+ - NON-BLOCKING: N-1..N-16, discharged or dispositioned in the revision record.
+ - Condition on the PASS: a delta check of revision 2 against B-1..B-4 (this subagent, Opus; not a full round) before the ratification question, which then goes
+   through his question-check rule. Gate 3 does not start before his ratification (Manifest 6.3). Gate 3 on Opus stands.
