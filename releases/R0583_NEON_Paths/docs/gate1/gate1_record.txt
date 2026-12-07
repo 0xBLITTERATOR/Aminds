@@ -8,14 +8,14 @@ Release Document; specs/neon_paths.md revision 1; docs/gate1/adr_0094_draft.txt 
 
 FINDINGS
 F-1 GCC target attributes do not lift -mgeneral-regs-only (measured); the form is an OBJECT library whose options are the directory's list minus that flag; the image target keeps it (F8 holds).
-F-2 With LTO, the flag mismatch keeps each kernel a separate bl symbol: no inlining, so no noinline is needed and R0560's decision stands (measured; the run of lto_isolation/run.sh.txt on the final prototypes is queued, see NP-9.3 / proto_results.txt).
+F-2 With LTO, the flag mismatch keeps each kernel a separate bl symbol: no inlining, so no noinline is needed and R0560's decision stands (measured; docs/gate1/proto_results.txt).
 F-3 No interrupt is unmasked in src/hal/rpi4 (no daifclr/daifset), handlers halt: no FP/SIMD context save is needed; R-SMP-ASYNC is not fired. FPEN is on for all cores under AMINDS_SMP; this release's boot is the first SIMD DATA instruction on the board; SCTLR_EL1 A=0 so unaligned LD1/ST1 are fine (U-6: Gate 3 greps smp_entry.S).
 F-4 SQRSHRN/SQXTN-class instructions set FPSR.QC: excluded (SRSHR + SMIN/SMAX instead), recorded as R-NEON-QC, closed at birth.
 F-5 Paula is about 1.5% of one core and its recurrence cannot be vectorised over time: the predicted gain is small; the sprite phase is the real candidate.
 F-6 R0561 does not touch am_denise.c, am_paula.c or the CMake blocks this release edits; overlaps are in the structure scripts only (spec NP-15).
 
 ERRORS AND HOW THEY WERE HANDLED
-The first queue of the prototype run used a wrong HERE path and failed at cp; re-queued from the release path. The timing lock was held by another agent's R0561 verify jobs for the whole of the Gate; the two measurement jobs were queued behind it and the lock was not bypassed.
+The first queue of the prototype run used a wrong HERE path and failed at cp; re-queued from the release path. The timing lock was held by another agent's R0561 verify jobs for the whole of the Gate; the two measurement jobs were queued behind it, the lock was not bypassed, and both ran once it was free (proto_results.txt).
 
 OPEN FOR HIM (ratification, six questions): Paula in or out; the form (A intrinsics, B assembly, C whole units); the scan's form; the host's default; the sitting (one F boot, plus an instrument boot, or the hash image); the statement of what this changes of his decisions.
 
