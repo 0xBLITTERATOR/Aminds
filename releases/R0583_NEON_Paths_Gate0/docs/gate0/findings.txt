@@ -40,7 +40,7 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
      shape if per-word), ADR-0067/ADR-0079 D10 (if Paula); an ADR with a blind Gate 2; his ratification; exactness proofs per path; differential tests; Oracle at
      epsilon = 0 on host and board; a board sitting. The FP/SIMD enable itself is NOT new (CPACR_EL1.FPEN is already set on core 0 by boot.S and on cores 1-3 by smp_entry.S step 12).
  (4) Recommendation: do not open a NEON release now; close the objective as "measured, not paying today" with a trigger (section 8), unless he wants a research pilot
-     (Roadmap section 6, no Gates) on the per-word Denise form to put a number on it.
+     (Roadmap section 6, no Gates) to put a number on the one NEON-shaped target with measured weight, Denise's sprite phase (46-58 % of the replay in the near-edge windows, section 5.2), and on the per-word Denise form.
 
 1. SOURCES, AND WHAT WAS NOT AVAILABLE
  1.1 Read: SIMD_PATHS_MILESTONE_STATE.md (objective, acceptance, constraints, ledger, register rows R-FLIP-SCAN, R-DN6, R-BUS-LAZY, R-PERIOD1, R-CORES-INSTR/-NOLTO,
@@ -233,7 +233,7 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
      is non-normative and is edited only at a Roadmap revision (his decision, a later one). Register rows: R-NEON-PAYS (new, trigger: a title or a heavier mode whose rule L fails with core 1 (Denise's D_1 above B) or Paula (core 0
      O_P > B) as the limiting side in a per-core reading, or a Roadmap item that adds Denise work (ECS and AGA are out of scope; a wider display is not a trigger), or his request), R-FLIP-SCAN stays OPEN as written (no fire).
      Cost: nothing. Effect on the milestone: SIMD Paths then has only R0561 (held) and the carried rows open; it can be closed in its own closure audit when he decides.
- (b) A RESEARCH PILOT, host only (Roadmap section 6; no Gates, may be discarded): a per-word planar-to-pixel + palette prototype for non-HAM, non-sprite stretches in a scratch tree, measured on the host against R0553's samples and checked
+ (b) A RESEARCH PILOT, host only (Roadmap section 6; no Gates, may be discarded): FIRST the sprite phase (eight-lane converter against a scalar alternative, measured on Spooky's real-sprite windows t = 300-345, 140-165), then, if wanted, a per-word planar-to-pixel + palette prototype for non-HAM, non-sprite stretches in a scratch tree, measured on the host against R0553's samples and checked
      against den_shift_reference; and a Paula 2-lane prototype, same way. Answer: how much of D_1 and O_P a NEON form could remove, with the batch-break rate on Spooky's busy stretches. Cost: a session's work, no `src/` change, no
      board; host shares do not give board cycles (R0553: 7.0-9.4 board cycles per host ns) so the result is a ratio, and a board K image would still be needed for a real figure.
  (c) A PER-CORE READING FIRST: one instrument image (the K/S1 map) on R0582's merged base, one sitting of his, to see which core limits Spooky today; then decide. Cost: an image and a sitting.
