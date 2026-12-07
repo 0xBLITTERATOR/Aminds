@@ -38,6 +38,13 @@
  *       r0561_cia_barriers.golden, recorded by the R0561_PRE_A1 build of this
  *       file on R0559's code b329a372 with --record: D9's claim, the barrier
  *       stream byte-identical);
+ *       [R0561's rebase onto main, 2026-12-07: RE-RECORDED on the tree R0561
+ *       now lands on, main 059ff565, by the same R0561_PRE_A1 build with
+ *       --record (releases/R0561_Lazy_CIA/docs/rebase_record.txt). Main's
+ *       barrier hash moved since b329a372: on the UNCHANGED machine every
+ *       line's hash and four of its eight group hashes (the second to the
+ *       fifth in the line) changed; the paddings 49 and 43 and the tails did
+ *       not. The old golden's sha256 was 4ee8c7fb....]
  *   (4) A1 build only: a debt was owed AT THE WRITE (the case tests a
  *       payment): the debt at the start of the probe step plus the E clocks
  *       inside the step up to the transfer, all skipped (left at the start
