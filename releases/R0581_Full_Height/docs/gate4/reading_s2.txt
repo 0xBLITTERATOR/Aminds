@@ -1,0 +1,105 @@
+R0581 "Full Height" - GATE 4: THE READING OF SITTING S2 (2026-12-07)
+====================================================================
+MODEL IN FORCE: Opus 5.5 (main session). No fallback observed.
+
+THE CAPTURE
+ logs/r0581_s2_f.log (his capture, 2026-12-07 06:46), sha256 28218d7159e19bc24c5cbd3e14336a2c238360245b76d024579cfff983d7d009, 150,674 bytes.
+ One banner "=== Aminds IMAGE: r0581-f2 [...disk=Wb13_1.adf]"; the boot line "[R0581] presented area: 784 x 572 ... granted width=784, height=572, pitch=3136;
+ in force: virt_h=3000, 5 buffers"; status lines to t=380.
+ His four answers, verbatim (AskUserQuestion, 2026-12-07): tearing_seen "no"; picture_sound_usual "si"; stutter_or_flashing_seen "no"; firmware_same "si".
+ Kept in statement.txt beside the capture (/home/francesco/aminds-build/r0581-s2-2026-12-07/).
+
+THE READERS (run_sheet_s2.txt's commands, --s2 --cck SAME), both:
+ VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: base_late=43 base_lead=-1226 height=572 late=69 lead=-9700 ratio=100 t=10 width=784
+ VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: base_late=43 base_lead=-1226 height=572 late=69 lead=-9700 ratio=100 t=10 width=784
+ The two lines are identical.
+
+RULE L, WINDOW BY WINDOW (lead_min_us / late; the first status line per t; the base is R0580's S2 F capture, the copy in tests/target/)
+   t    R0580      | S1 (r0581-f)  | S2 (r0581-f2)
+   5    5429   0 |    5206   0 |    5571   0
+  10   -1226  43 |  -24110  76 |   -9700  69   <- below -5,000
+  15    3580   0 |    3136   0 |    3591   0
+  20    4109   0 |    4079   0 |    4376   0
+  25    3799   0 |    2863   0 |    3817   0
+  30    1112   0 |     664   0 |    1156   0
+  35   -2401   2 |   -2596   2 |   -2321   1
+  40   -1678   1 |   -2089   2 |   -1478   1
+  45     672   0 |     196   0 |     694   0
+  50    4361   0 |    4031   0 |    4553   0
+  55    2995   0 |    2676   0 |    3209   0
+  60    -330   1 |    -577   1 |    -211   1
+  65    3878   0 |    3458   0 |    3868   0
+  70    3165   0 |    2659   0 |    3144   0
+  75    4497   0 |    4219   0 |    4660   0
+  80    3959   0 |    3587   0 |    4057   0
+  85    3000   0 |    2578   0 |    2916   0
+  90    2856   0 |    2389   0 |    2819   0
+  95    3794   0 |    3368   0 |    3791   0
+ 100    1744   0 |    1334   0 |    2051   0
+ 105     522   0 |      96   0 |     755   0
+ 110   -2430   1 |   -2639   1 |   -2473   1
+ 115    1671   0 |    1426   0 |    1818   0
+ 120    -872  51 |   -5858  73 |   -1241  53
+ 125    3490   0 |    3041   0 |    3412   0
+ 130    3168   0 |    2698   0 |    3101   0
+ 135    3813   0 |    3382   0 |    3809   0
+ 140    2368   0 |    1954   0 |    2495   0
+ 145    1791   0 |    1285   0 |    1849   0
+ 150   -1355   1 |   -1570   1 |   -1158   1
+ 155    2276   0 |    1808   0 |    2404   0
+ 160   -1548   1 |   -2525   1 |   -2123   1
+ 165    -357   1 |    -556   1 |    -273   1
+ 170    2048   0 |    1609   0 |    2292   0
+ 175    3376   0 |    2822   0 |    3274   0
+ 180    3538   0 |    3082   0 |    3501   0
+ 185    1983   0 |    1569   0 |    2012   0
+ 190     792   0 |     517   0 |     995   0
+ 195    1833   0 |    1392   0 |    1812   0
+ 200   -1264   1 |   -1482   1 |   -1036   1
+ 205    1091   0 |     559   0 |    1068   0
+ 210    1435   0 |     914   0 |    1434   0
+ 215    1218   0 |     726   0 |    1273   0
+ 220    3055   0 |    2684   0 |    3069   0
+ 225     409   0 |    -250   1 |      28   0
+ 230    2384   0 |    2103   0 |    2555   0
+ 235    3424   0 |    2696   0 |    3270   0
+ 240    -400   1 |    -694   1 |    -314   1
+ 245    2960   0 |    2538   0 |    3019   0
+ 250    3042   0 |    2459   0 |    3020   0
+ 255    3067   0 |    2332   0 |    2973   0
+ 260    3036   0 |    2461   0 |    3009   0
+ 265    3549   0 |    3091   0 |    3962   0
+ 270    3950   0 |    3509   0 |    3943   0
+ 275    4119   0 |    3614   0 |    4062   0
+ 280    3873   0 |    3415   0 |    4019   0
+ 285    3091   0 |    2662   0 |    3097   0
+ 290    2990   0 |    2537   0 |    2973   0
+ 295    3265   0 |    2833   0 |    3332   0
+ 300    2000   0 |    1520   0 |    2059   0
+ 305    -136   1 |    -446   1 |     -14   1
+ 310    1322   0 |     642   0 |    1121   0
+ 315   -1268   1 |   -1564   1 |   -1089   1
+ 320     764   0 |     501   0 |    1029   0
+ 325   -2315   1 |   -2707   2 |   -2219   1
+ 330    -276   1 |    -574   1 |     -42   1
+ 335    1403   0 |     614   0 |    1230   0
+ 340   -1286   1 |   -1640   1 |   -1189   1
+ 345     705   0 |     455   0 |     894   0
+ 350   -2507   1 |   -2685   2 |   -2218   1
+ 355    3629   0 |    3268   0 |    3311   0
+ 360    3680   0 |    3309   0 |    3604   0
+ 365    3506   0 |    3128   0 |    3532   0
+ 370    3559   0 |    3124   0 |    3523   0
+ 375    7213   0 |    6742   0 |    7249   0
+ 380    7140   0 |      -3   1 |    7171   0
+ ratio=100 and throttled=0x00000000 in every S2 window.
+
+SUMMARY
+ - Only t=10 is below the limit: -9,700 us, 69 late (S1 -24,110 / 76; R0580 -1,226 / 43).
+ - t=15..365 (71 windows), mean of (S - R0580): S2 +42 us, S1 -489 us. Round 2's saving reaches the board in the steady state.
+ - The worst S2 window after t=10: t=110, -2,473 (R0580's worst after t=10: t=350, -2,507). t=120: -1,241 (S1 -5,858).
+ - t=10 across the F captures of R0580 and R0579 (the same procedure): -3,231, -3,215, -3,384, +180, -1,226 (R0580), -3,231 (R0579). S2's -9,700 is outside them.
+ - check_cck_structure.sh: SAME (round 2's record). The failure is R0581's cost at the demo's start (spec FH-I.3's attribution).
+
+VERDICT: FAIL RULE-L (t=10). As run_sheet_s2.txt says, nothing is fixed alone: the release returns to Francesco with the number and the levers
+ (gate3_round2_record.txt F-R2-1). His decision is recorded in risposte_s2.md.

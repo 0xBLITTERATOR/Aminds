@@ -1,0 +1,46 @@
+CHECK OF domanda_s2.txt (independent). Logs read with tr -d '\0'; first KS line per t. Script computed per-window lead_min_us.
+Note: the "late=" figure must be the aw: one (last "late=" on the line); the first late= on the line is the USB one (0).
+
+P1 TRUE  r0581_s2_f.log: one "=== Aminds IMAGE: r0581-f2" banner; "[R0581] presented area: 784 x 572 ... 5 buffers"; "flip: on n=5" present.
+P2 TRUE  both readers print identical VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS ... late=69 lead=-9700 ratio=100 t=10.
+P3 TRUE  S2 t=10 lead -9700 late 69; S1 -24110 / 76; R0580 s2_f -1226 / 43. "FAILS ONLY t=10": see P4 (true on S2 numbers).
+P4 TRUE  S2 windows other than t=10: worst t=110 -2473 (then t=35 -2321, t=325 -2219); none <= -5000. R0580 worst after t=10: t=350 -2507. t=120: S2 -1241, S1 -5858, R0580 -872. (Note: R0580 t=110 is -2430, so "worst after t=10" for S2 -2473 is slightly worse than R0580's worst -2507? No: -2473 is better than -2507. OK.)
+P5 TRUE  t=15..365 step 5 = 71 windows (all present in all three logs). mean(S2-R0580)=+42.03 us; mean(S1-R0580)=-488.70 us. Stated "42" and "489" correct (rounded).
+P6 LOOSE ratio=100 and throttled=0x00000000 in every S2 window, log ends t=380: all TRUE for S2. But the sentence does not say "S2"; S1 had ratio=87 in some window (irrelevant to S2). Say "in S2".
+P7 TRUE-with-caveat  t=10 in the six F logs: R0580 s1_f -3231, s1_f2 -3215, s1_f3 -3384, diag_f +180, s2_f -1226; R0579 s1_f -3231. Minimum is -3384 (s1_f3). "Six starts" = 5 R0580 + 1 R0579: matches. Wording "R0580 ha mai fatto in sei avvii" is LOOSE: one of the six is R0579, and "sei" counts R0579; say "nei sei avvii F di R0580 e R0579". Also it is a floor from only 6 samples, not a bound.
+P8 LOOSE  Content matches gate3_round2_notes C-3 / record F-R2-1 (DC ZVA not sourced; pad lines "no gain on host at identical pixels"; wider colour reads no gain beyond quads). BUT: (1) the authorisation Q-1 (b) (risposte_ratifica.md line 15-19) says "UN giro di alleggerimento" and "Una seconda seduta legge il risultato". Round 2 + S2 IS that giro and that second sitting. A third giro and third sitting is NOT literally covered; record F-R2-1 says "inside the authorisation ... a third sitting" but that is Claude's reading, not his words. (2) DC ZVA is not named in the authorisation; "istruzioni evolute arm64" is the nearest wording; DC ZVA is a cache/zeroing op that must keep every pixel identical (condition) and is defensible but an interpretation. The draft's option a/b promise a third giro "dentro la tua autorizzazione": should be put as "ritengo che sia dentro; se preferisci confermalo".
+P9 LOOSE  560 us/field: TRUE (domanda_ratifica.md line 74; notes line 71). Draft rev 1, Gate 2 attempt 1 BLOCKED, 10 findings: TRUE (state file row R-CLEAN-CORE2). "innesco scatta se la regola L fallisce": TRUE per domanda_ratifica.md; but the state-file row says trigger = "core 0 still short of margin after R-SPOOKY-T10 is understood" and notes say "its trigger fired at S1 (FH-10.3)": the draft's phrase is consistent with the former only. Second copy 6-15 us: TRUE. R0561: "fermo, da rifondare su main" - LOOSE: state says "held by his decision, needs a rebase onto main" (rebase, not "rifondare"; and in his words it is held by him). 256-line frame: TRUE as listed lever. OMITTED: R2 (listed in record F-R2-1 and notes as an outside lever; the draft never names it) and the graphic accelerator (VideoCore, expressly excluded by Q-1 (b)).
+P10 TRUE  run_sheet_s2.txt line 88-89: "Se fallisce non aggiusto niente da solo ... la release torna a te col numero e con le leve che restano".
+
+DOMANDA 2 figures
+ "in media 42 us MEGLIO di R0580 (a S1 489 peggio)"  TRUE (+42.03 / -488.70, 71 windows, t=15..365).
+ "t=120 -1.241" TRUE.  "-9.700 / 69 quadri" TRUE.  "S1 -24.110; R0580 -1.226" TRUE.
+ "nei sei avvii di R0580 e R0579 al massimo -3.384" TRUE (min of t=10 over the six; -3384 is the worst, "al massimo" is ambiguous: write "il peggiore e' stato").
+ "La regola chiede -5.000" LOOSE: rule is lead >= -5,000 us (not worse than); a non-developer may read -5.000 as a target to reach. Say "la regola ammette al peggio -5.000".
+ "l'alleggerimento ha funzionato quasi tutto": LOOSE/overstated. The t=10 window got 2.5 times better (-24110 to -9700) but still 7.9 times worse than R0580 (-1226) and 1.9 times worse than the limit; "quasi tutto" hides that the one failing window is the one that fails the whole rule. Also the fix of t=120 and the +42 us are real.
+ Option a "preparo la pulizia sul core 2 fino alla ratifica": INCONSISTENT with Q-1 (b) ("Escluse: R-CLEAN-CORE2 ... Per queste torno da lui") and with domanda_ratifica.md ("fermata da tua decisione"). Preparing (Gate 0-2 drafting) is starting that release before his decision; it is also unclear whether "ratifica" (ADR) is the only gate: the draft is rev 1 with Gate 2 BLOCKED, so "fino alla ratifica" is a long job, not a quick preparation. Recommending a as "tutt'e due in parallelo" while c says "apro come release a parte" overlaps; both amount to him authorising R-CLEAN-CORE2 work, so say so explicitly.
+ Option a "serve anche come margine per State of the Art": NOT SUPPORTED by any source I found (State of the Art appears in the records only as a visual title in the session; R-KBD-SOTA concerns keyboard byte loss). Remove or cite.
+ Option a "le altre due leve sul PC non hanno dato guadagno, quindi l'esito e' incerto": true for the two levers, but DC ZVA also has no host measure and is unsourced: "incerto" is mild; honest would be "non ho nessuna stima".
+ Option b "se fallisce torno da te": TRUE and matches the sheet.
+ Option d "Resta R0580 di serie; l'altezza piena va nel registro come rimandata": no source for that wording; plausible, but nothing in the records says it. Consequence of d for the other S2 gains (1x 4-pixel store etc.) not stated.
+ OMITTED options he may need: (e) R0561 (rebase, then sit; listed as an outside lever; his hold); (f) the second copy (6-15 us); (g) R2; (h) the 256-line frame (fall back to old height; a real alternative that removes the cause); (i) accept the t=10 failure by changing the rule L (his call: the rule is his). Also (j): his Q-1 (b) conditions: "UN giro" — ask him explicitly to extend it to a third giro, since he wrote one.
+ Also unstated for a non-developer: DOMANDA 1 answers "si/no" are listed without the values he gave (sheet example: no/si/no/si is only an example); fine.
+
+WORDING a non-developer would misread
+ - "lead_min", "quadri in ritardo": say "margine della finestra peggiore (in microsecondi)" and "quadri (frame) arrivati in ritardo".
+ - "Recommended" on a, then "dentro la tua autorizzazione" vs "preparo ... fino alla ratifica, che ti porto": reads as already permitted.
+ - "-5.000" negative threshold (see above).
+ - "pulizia sul core 2", "DC ZVA", "R-CLEAN-CORE2": needs one plain line each (the "pulizia" is the cache clean of the picture, run on another processor core).
+ - "rifondare" for R0561 (use "rebase").
+ - Numbers use the dot as thousands separator and "-1.241" could be read as -1.241 (about -1): write "-1.241 us" or "-1241 us" consistently; same for -872 vs -1.226.
+
+SUGGESTED CORRECTIONS
+ 1. Reword the authorisation claim: Q-1 (b) says "un giro" and "una seconda seduta"; round 2 + S2 used both. A third giro is my reading, not his words: ask him to extend (new option text "autorizzi un terzo giro"). Do not label it "dentro la tua autorizzazione" without that caveat.
+ 2. Option a: remove "preparo ... fino alla ratifica" or restate as "ti chiedo adesso di aprire R-CLEAN-CORE2 (Gate 0-2) in parallelo"; it is excluded by Q-1 (b).
+ 3. Drop "serve anche come margine per State of the Art" (unsourced) or find a source.
+ 4. P6: add "in S2"; P7: "nei sei avvii F di R0580 e R0579 (cinque di R0580, uno di R0579)"; "il peggiore -3.384".
+ 5. "La regola chiede -5.000" -> "la regola ammette al peggio -5.000 us".
+ 6. Replace "ha funzionato quasi tutto" by the numbers: t=10 da -24.110 a -9.700 (R0580 -1.226; limite -5.000).
+ 7. Add omitted options/levers: R2, the second copy, R0561, the 256-line frame, change of rule L; and state that VideoCore is excluded.
+ 8. P9 R0561: "fermo per tua decisione, serve un rebase su main".
+ 9. P5 window count: say "71 finestre, t=15..365 ogni 5 secondi".

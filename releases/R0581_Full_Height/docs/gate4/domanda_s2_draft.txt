@@ -1,0 +1,32 @@
+R0581 - dopo la seduta S2 (2026-12-07): bozza della domanda a Francesco (da controllare con un agente fresco prima di porla)
+
+PREMESSA (fatti dichiarati)
+P1. Il log logs/r0581_s2_f.log ha un solo banner "=== Aminds IMAGE: r0581-f2", la riga "[R0581] presented area: 784 x 572 ... 5 buffers" e "flip: on n=5".
+P2. I due lettori (read_s1_r0581.py e read_s1b_r0581.py, con --s2 --cck SAME, statement vuoto) danno la stessa riga:
+    VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: ... late=69 lead=-9700 ratio=100 t=10 ...
+P3. Regola L: fallisce SOLO la finestra t=10: -9.700 us, 69 quadri in ritardo. A S1 era -24.110 / 76; R0580 (la base) -1.226 / 43.
+P4. Tutte le altre finestre fino a t=365 sono sopra -5.000 us. La peggiore dopo t=10 e' t=110 con -2.473 (R0580: la sua peggiore dopo t=10 e' t=350 con -2.507).
+    t=120: -1.241 (S1 -5.858, R0580 -872).
+P5. Da t=15 a t=365 (71 finestre) il lead_min di S2 e' in media 42 us MEGLIO di R0580; S1 era in media 489 us PEGGIO (stessa formula: media di S - R0580 finestra per finestra).
+P6. ratio=100 e throttled=0x00000000 in ogni finestra; il log arriva a t=380.
+P7. La finestra t=10 varia da un avvio all'altro: le immagini F di R0580 (stessa procedura, Spooky Town) hanno dato a t=10: -3.231 (S1 F), -3.215 (S1 F2), -3.384 (S1 F3),
+    +180 (diag F), -1.226 (S2 F). R0579 F: -3.231. Quindi -9.700 e' fuori da quello che R0580 ha mai fatto in sei avvii.
+P8. Le leve rimaste DENTRO la sua autorizzazione Q-1 (b) (gate3_round2_record.txt F-R2-1; gate3_round2_notes.txt C-3): DC ZVA (non ancora verificata sul manuale ARM per
+    questo tipo di memoria), le righe di riempimento della pulizia (sul PC nessun guadagno), letture del colore piu' larghe (sul PC nessun guadagno oltre i quattro punti).
+P9. FUORI dall'autorizzazione: la pulizia sul core 2 (R-CLEAN-CORE2: circa 560 us a campo secondo domanda_ratifica.md; la bozza esistente, revisione 1, ha il Gate 2
+    tentativo 1 BLOCCATO con 10 rilievi; il suo innesco "scatta se la regola L fallisce"); la seconda copia (6-15 us); R0561 (fermo, da rifondare su main); il quadro da 256 righe.
+P10. Il foglio di S2 dice: se fallisce non aggiusto niente da solo, la release torna a lui col numero e le leve.
+
+DOMANDA 1 (le quattro risposte di S2, senza cifre)
+  t2 tearing_seen / u1 picture_sound_usual / u2 stutter_or_flashing_seen / f1 firmware_same: si/no.
+
+DOMANDA 2 (la strada)
+"R0581, S2: l'alleggerimento ha funzionato quasi tutto. Da t=15 a t=365 il margine e' in media 42 us MEGLIO di R0580 (a S1 era 489 us peggio) e t=120 e' tornato a posto
+(-1.241). Fallisce solo la finestra t=10, la partenza della demo: -9.700 us con 69 quadri in ritardo (S1 -24.110; R0580 -1.226; nei sei avvii di R0580 e R0579 al massimo -3.384).
+La regola chiede -5.000. Come procedo?"
+  a: "tutt'e due in parallelo (Recommended)": "Faccio subito il terzo giro dentro la tua autorizzazione (DC ZVA dopo averla verificata sul manuale ARM; le altre due leve sul
+     PC non hanno dato guadagno, quindi l'esito e' incerto) con un terzo avvio. Intanto preparo la pulizia sul core 2 fino alla ratifica, che ti porto: circa 560 us a campo,
+     serve anche come margine per State of the Art."
+  b: "solo il terzo giro": "Terzo giro e terzo avvio; se fallisce torno da te."
+  c: "solo la pulizia sul core 2": "Niente terzo giro: apro la pulizia sul core 2 come release a parte (Gate 0-2, poi la ratifica tua); R0581 aspetta."
+  d: "fermo R0581": "Resta R0580 di serie; l'altezza piena va nel registro come rimandata."
