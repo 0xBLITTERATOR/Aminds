@@ -1,5 +1,5 @@
 diff --git a/src/hal/rpi4/am_fb_rpi4.c b/src/hal/rpi4/am_fb_rpi4.c
-index 7f9b1d0..cd4ec62 100644
+index 7f9b1d0..3f47511 100644
 --- a/src/hal/rpi4/am_fb_rpi4.c
 +++ b/src/hal/rpi4/am_fb_rpi4.c
 @@ -211,32 +211,12 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
@@ -81,7 +81,7 @@ index 7f9b1d0..cd4ec62 100644
 +     * PUBLICATION CLEANS NOTHING - the flip worker on core 2 cleans the newest publication's rows (R0581's range, carried in ctl.clean_len) before it
 +     * posts it; the cut-off recipe's hooked fb_clean_lines, the cut-on one's fb_clean_lines_nohook and the probe's C0P_CLEAN bracket are gone (the slot
 +     * stays in the enum and prints 0). ONE dsb sy is KEPT before the stamp: not needed by the protocol (the release-store of head orders every earlier
-+     * access, B2.6.10), but free (one barrier a field) and it keeps the stamp's meaning "after core 0's pixel stores are complete" (CC-3.1, Gate 2 round 1
++     * access, B2.6.10), but cheap (one barrier a field) and it keeps the stamp's meaning "after core 0's pixel stores are complete" (CC-3.1, Gate 2 round 1
 +     * N-10). fage and fph are NOT comparable with R0580's and R0581's captures: the stamp is now about one clean earlier than the clean's end. */
 +    __asm__ volatile("dsb sy" ::: "memory");   /* R0582 (A-4.D1): core 0's pixel stores complete before the stamp */
 +    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after the dsb sy above (R0582; was: after fb_clean_lines' terminal dsb sy, D4.7) */

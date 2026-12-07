@@ -525,7 +525,7 @@ R0582_DECLARED = {   # [ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 20
     #  releases/R0582_Clean_Core2/tests/host/recut_declared_r0582.sh (git diff --abbrev=7 against B = 7bd62868, R0581's head). A TWENTY-FOURTH LAYER, the very first - R0582's patches come off
     #  before R0581's, zero fuzz, so the file they hand on is B's. smp_flip_cells.h, smp_flip_worker_main.c and core0_probe.h have no patch (no reader fails on them). They must be RE-CUT in
     #  any commit that edits one of the three files (recut_declared_r0582.sh --pin); the pins move with them.]
-    "src/hal/rpi4/am_fb_rpi4.c": "d339b86a13c33cd5728cb5da2e85de28e164f23ad608ab057b7efd2a3b56c1b8",
+    "src/hal/rpi4/am_fb_rpi4.c": "c4e8134ee5d43e5f176ed2c8c1325ee8d385555ddb043d9aa093d088f41c4cd1",
     "src/hal/rpi4/am_fb_rpi4.h": "627734f6fbf75f2fde0203b89cafcc666396a11c9ea248c85ca473de9fb6154d",
     "src/hal/rpi4/main.c": "6114f94c978d79882b284df1d6651cf99b519b9ab7514d0a00ab8ed2ecc5a366",
 }
