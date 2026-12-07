@@ -4,7 +4,7 @@ Modello in uso: Sonnet 5.5. Fonte di ogni cifra: docs/gate0/findings.txt (sezion
 --------------------------------------------------------------------------------------------------
 DOMANDA 1 - SIMD Paths: apro adesso una release NEON?
 --------------------------------------------------------------------------------------------------
-Dove siamo (cifre misurate, findings 2-3):
+Dove siamo (cifre da registrazioni gia' esistenti, nessuna nuova seduta; findings 2-3). Nota: il profilo sul PC del codice di oggi e' in coda e non e' stato ottenuto (findings 5):
 - Nessuna carenza misurata che il NEON chiuderebbe: dopo R0582 la regola L su Spooky Town passa (73 finestre, nessuna violata; il caso peggiore e' -1.920 us contro la soglia -5.000; t=10 legge +78 us).
 - Denise (core 1) e' l'unico percorso di peso grande (fino al 97 % di una riga nella lettura per core piu' recente, 15 novembre, mai oltre una riga), ma il NEON li' paga solo con un rifacimento del replay da "per colour clock" a "per parola prelevata": un cambio di architettura con guadagno non misurato. Le due forme NEON provate a novembre (sprite, collisione) erano battute da due modifiche scalari, che sono gia' in macchina (R0553).
 - Paula (filtro a cinque poli, core 0): circa 1,5 % di un core; e' una ricorrenza, quindi il NEON puo' lavorare solo sui due lati (L e R); il guadagno e' al massimo l'1,5 % del core 0, probabilmente meno.
@@ -14,7 +14,7 @@ Dove siamo (cifre misurate, findings 2-3):
 Opzioni:
 a) (Recommended) Non apro nessuna release NEON ora. Chiudo l'obiettivo "NEON dove paga" come "misurato, non conviene oggi" nel file di stato della milestone, con un innesco nel registro (nuova riga R-NEON-PAYS: se una lettura per core mostra Denise o Paula come lato in ritardo, o su tua richiesta, si riapre). Costo: nessuno, nessun codice. Significa che la milestone SIMD Paths resta aperta solo per R0561 (CIA pigra, ferma per tua decisione).
 b) Un prototipo di ricerca solo sul PC (Roadmap par. 6: senza Gate, senza scheda, si puo' scartare) del serializzatore di Denise per parola e del filtro di Paula a due corsie, per mettere un numero. Costo: una sessione di lavoro; da' un rapporto sul PC, non cicli della scheda.
-c) Prima una lettura per core: un'immagine strumentata sulla base di R0582 e una tua seduta, poi decido. Costo: una tua seduta.
+c) Prima una lettura per core: un'immagine strumentata (K/S1) sulla base di R0582 e una tua seduta, poi decido. Costo: una tua seduta.
 d) Una release solo per Paula (la piu' piccola). Costo: tutto il lavoro di scansione, flag e ADR per un guadagno al massimo dell'1,5 % del core 0; Gate 2 su Opus.
 e) La release completa (Denise per parola + Paula), l'obiettivo come scritto. Costo: il piu' grande; Gate 2 e Gate 3 su Opus; nessuna carenza misurata da chiudere.
 (Se scegli d o e: partire dopo che R0582 e' unita a main, perche' tocca gli stessi file di compilazione e gli stessi blocchi fissati.)

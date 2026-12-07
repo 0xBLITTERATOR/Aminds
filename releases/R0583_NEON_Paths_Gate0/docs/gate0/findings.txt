@@ -17,8 +17,8 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
 0. THE SHORT ANSWER
  (1) Where NEON would pay today, by process and core (section 2):
      - Denise's replay (core 1): the only path whose measured weight is large (D_1 up to 93,342 cycles a line = 97.2 % of B at R0558's S1 map, the last whole per-core
-       reading; 23 of 77 windows above 90 % of B, none above B). The Roadmap's two named sub-paths are small slices of it (R0553's host samples; section 5 refreshes
-       them on today's code). A NEON form that pays is NOT a transcription of the per-clock code: it is a restructure from per clock to per fetched word (R0553
+       reading; 23 of 77 windows above 90 % of B, none above B). The Roadmap's two named sub-paths are small slices of it (R0553's host samples: serialisers 15-27 %, palette 2.3-4.6 % of the replay, measured BEFORE R0553's scalar changes;
+       the refresh on today's code was queued and NOT obtained, section 5). A NEON form that pays is NOT a transcription of the per-clock code: it is a restructure from per clock to per fetched word (R0553
        research 3.4), an architecture-sized change.
      - Paula's mix and five-pole filter (core 0, the bus process): about 1.5 % of one core (268 ns x 55,420 a second [computed from R0498's reading]), at most ~1,400 cycles
        a line of B = 96,000. The filter is a recurrence (each output feeds the next sample's state), so NEON cannot vectorise it over time; the only lanes are the two
@@ -157,9 +157,16 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
        function of a TU compiled without the flag (memcpy-style copies, zeroing: R0553's 719-instruction count in Denise's TU alone), so the permitted-symbol set must include every function of such a TU, not only the named kernels.
 
 5. HOST MEASUREMENTS (section 5 of the brief; host is not board)
- 5.1 [static] The board compiler's output on the two TUs, -O3 -mcpu=cortex-a72, with and without -mgeneral-regs-only. SEE 5.1 BELOW.
- 5.2 [profile] A PC-sample profile of Denise's replay on today's main (refexport_new, Release -O3 -g, SIGRTMIN timer at 50 us gated by field windows), Spooky Town, Capricorn One, State of the Art, every 5 s window: per-path shares AFTER R0553's
-     scalar changes and R0580's flip-flop. SEE 5.2 BELOW.
+ 5.1 [static] The board compiler's output on the two TUs (aarch64-none-elf-gcc 15.2, -O3 -mcpu=cortex-a72, with and without -mgeneral-regs-only): QUEUED under the timing lock, NOT OBTAINED. R0553 already measured the same
+     question on the same compiler and flags (R0553 2.2 [read]): auto-vectorisation reaches only state initialisation, the 16-key copies, the delayed-load queue copy and the quiet run's fill; nothing inside den_tick's period loop,
+     den_shift_cck, den_colour, den_sprites or den_collide; host gain 0.8-1.9 %; the lifted-flag image holds 719 SIMD instructions, all in Denise's functions, and fails the boot-image scan. Those findings stand for today's code unless a later release changed
+     the loops (R0553 and R0580 did touch den_tick and den_quiet_run: a re-run is cheap and is Gate 1's first item).
+ 5.2 [profile] PREPARED, NOT OBTAINED. A PC-sample profile of Denise's replay on today's main (refexport_new, Release -O3 -g, SIGRTMIN timer at 50 us gated by field windows; Spooky Town, Capricorn One, State of the Art, every 5 s window)
+     would give per-path shares AFTER R0553's scalar changes and R0580's flip-flop. The scratch tree (/home/francesco/aminds-build/r0583-prof-wt, detached at 6b689cdb, only tools/research/r0583_sampler.c + two hook lines), the driver
+     (docs/gate0/tools/run_all.sh.txt) and the analysis (tools/analyse.py.txt) are ready, and the job was queued under `flock -x /home/francesco/aminds-build/.timing.lock` at about 18:25. Another agent's clean-clone verify held the lock for more than
+     an hour and the job had not started when this record was closed. It is STILL QUEUED: if it runs, outputs land in /home/francesco/aminds-build/r0583-prof-out/{spooky,capri,sota}/p.w<N>.pcs and, through
+     `python3 -I analyse.py <bin> <outdir> <title> <tmax>`, shares.tsv. NOTHING in sections 0-4, 6-9 depends on it except as marked: the verdict rests on the board readings (R0558 S1 map, R0582 S1 repeat) and R0553's host samples,
+     and the refresh could only move the Denise estimate of what a per-word form would remove.
 
 6. WHAT A NEON RELEASE COSTS (the items Gate 1-5 would owe), by size
  Smallest: one path, one pilot, no restructure - Paula's filter (2 lanes).
@@ -197,8 +204,8 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
    - R0582 changes core 0's margin (the clean leaves, ~560 us a field) and R0581 its draw cost: any NEON gain would be measured against that new base, which is not yet a per-core reading: a NEON release's Gate 0/1 would first need a new S1-map/K sitting on R0582's image (an instrument image, one sitting of his).
 
 8. THE OPTIONS, AND WHAT THEY MEAN FOR THE MILESTONE'S OBJECTIVE
- (a) NO NEON RELEASE NOW (recommended). Record "Integer NEON where it pays": measured at R0553 (scalar forms won on the two paths that carried the cost), re-measured at R0583 (no shortfall; the remaining Denise cost is a per-word
-     restructure of unmeasured gain; Paula 1.5 % of core 0 recurrence-bound; core 0's draw memory-bound). Close the objective in the milestone's state file as "measured, not paying today" with the trigger below; the Roadmap text
+ (a) NO NEON RELEASE NOW (recommended). Record "Integer NEON where it pays": measured at R0553 (scalar forms won on the two paths that carried the cost), re-read at R0583 from existing board records (no shortfall; the remaining Denise cost is a per-word
+     restructure of unmeasured gain; Paula 1.5 % of core 0 recurrence-bound; core 0's draw memory-bound). Close the objective in the milestone's state file as "no measured shortfall; not paying today" with the trigger below; the Roadmap text
      is non-normative and is edited only at a Roadmap revision (his decision, a later one). Register rows: R-NEON-PAYS (new, trigger: a title or a heavier mode whose rule L fails with core 1 (Denise's D_1 above B) or Paula (core 0
      O_P > B) as the limiting side in a per-core reading, or a Roadmap item that adds Denise work (ECS and AGA are out of scope; a wider display is not a trigger), or his request), R-FLIP-SCAN stays OPEN as written (no fire).
      Cost: nothing. Effect on the milestone: SIMD Paths then has only R0561 (held) and the carried rows open; it can be closed in its own closure audit when he decides.
