@@ -1,0 +1,23 @@
+R0582 Gate 3 - build_r0582_images.sh 33cd2408 7bd62868 /home/francesco/aminds-build/r0582-images: the FIRST build (Model in force: Opus 5.5). Its one FAIL (the cut-off kind's publication inlined) is the notes' finding; the script then gained pubinline and was run again (images_final.txt).
+=== build_r0582_images.sh from 33cd2408f0370682af11c5f26806c675e04d0fd8 (base 7bd62868f1671af08ad6a533753b3b5385148c6c); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [INFO] base-f: sha256 969d61d93a3347cd4216a66a2c69280047144236deb1e5e1d55c861658321687 = R0581's S2 image kernel8-r0581-f2.img's (B reproduces the image R0581's S2 sat)
+  [PASS] r0582-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262, 1161820 B; ELF 89e965ce7fb8838b2734cf1e6caeabcd6941a64bcba255206d17abe91ecd638f)
+  [INFO] r0582-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0582-f: the boot line's, the status line's and the warning's literals ([R0582] picture clean, fcl, fcmax, flip-span, the refusal; R0581's and R0546's lines) are in the image
+  [PASS] r0582-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash, no core-0 probe
+  [PASS] r0582-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0582-f: the publication (am_fb_rpi4_fc_publish_closing.constprop.0) holds no dc and no fb_clean_lines call, one dsb sy before the counter read; fw_clean is one symbol (CC-15.3 on the ELF)
+  [PASS] r0582-f: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [PASS] r0582-f: tests/check_flip_worker.sh --selftest (cores): 48 PASS,   [PASS] selftest: the identity case passes every rule
+  [PASS] cutoff: configured flip ON, cut OFF (6 warnings)
+  [FAIL] cutoff: no am_fb_rpi4_fc_publish_closing symbol in the ELF (inlined: the publication scan cannot see it)
+  [PASS] cutoff: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [PASS] cal: tests/check_flip_worker.sh (cal): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cal): empty
+  [PASS] p-compile: -DAMINDS_USB_HOST=OFF configures and builds with the tree's flags (6 warnings); nothing kept
+  [INFO] check_cck_structure.sh strict, f_vs_pinned_base: SAME - check_cck_structure: PASS
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: SAME - check_cck_structure: PASS
+  [PASS] the delivered config.txt is the repository's with only kernel= changed, plus the first comment line
+  [PASS] the delivered config.txt: check_config_r0581.sh (6 PASS; max_framebuffer_height=1500 present)
+  r0582-f (kernel8-r0582-f): 1161820 bytes; SHA256SUMS: 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262  kernel8-r0582-f.img;1af5d396f3ab3908402dd8b39b17353c0091925df05e5e79c6a4216007f9e7a6  config.txt;
+IMAGES: FAIL
+exit 1

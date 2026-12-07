@@ -1,0 +1,9 @@
+# R0581 Gate 3 ROUND 2 (his "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)": the lightening of core 0's draw, every pixel identical;
+# docs/gate3/round2_design.txt section 7): the functions whose object code (objdump -dr, addresses normalised, round 1's method) may differ between ROUND 1
+# (dc27e438) and the round-2 commit. Model in force: Opus 5.5. object<TAB>function; a trailing '*' is a prefix (fb_on_line* covers its c0p probe twin and any
+# compiler clone). WRITTEN AND COMMITTED BEFORE THE ROUND-2 IDENTITY RUN AND BEFORE ANY ROUND-2 CODE; round 1's declared_functions_r0581.txt is NOT edited.
+# fb_head_quads1 / fb_head_quads2 are static inline helpers: listed in case the compiler keeps them out of line. main.o: NO function may differ (round 2 does not
+# touch main.c; a layout shift is not expected either, because am_fb_rpi4_t does not change). One function outside this list stops Gate 3.
+am_fb_rpi4.o	fb_on_line*
+am_fb_rpi4.o	fb_head_quads1*
+am_fb_rpi4.o	fb_head_quads2*

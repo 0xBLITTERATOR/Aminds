@@ -1,0 +1,125 @@
+R0582 "Clean Core2" (l'immagine pulita sul core 2) - la domanda di ratifica, REVISIONE 3 della specifica (2026-12-07)
+====================================================================================================================
+
+BOZZA. Non ancora posta a Francesco: la ricontrolla un agente nuovo (la sua regola del 2026-11-25, cifre e premesse comprese) prima che gli arrivi.
+Modello: Sonnet 5.5 (Gate 1, revisione 3). Le fonti di ogni cifra sono in fondo, in "Note per il controllo". I percorsi sono sotto releases/R0582_Clean_Core2/.
+Parole usate: "core" = uno dei quattro processori del Pi; "campo" = una schermata, 1/50 di secondo (20 millisecondi); "pulizia" = riscrivere in memoria il disegno che il core ha ancora nella sua memoria veloce (la cache),
+perche' la scheda video lo legga da la' completo; "consegna" = il momento in cui il core 0 ha finito un campo e lo passa al core 2; "ripetizione" = lo stesso campo mostrato due volte; "taglio" = un campo disegnato e mai mostrato.
+Cifre senza punto delle migliaia (9700, non 9.700); la virgola e' solo il decimale.
+
+======================================================================
+VERSIONE BREVE (AskUserQuestion)
+======================================================================
+
+Domanda 1:
+"R0582 (la pulizia sul core 2): ratifichi? A t=10 di Spooky Town R0581 legge -9700 microsecondi di ritardo con limite 5000. R0582 toglie al core 0 la pulizia dell'immagine (circa 560 microsecondi a campo, una STIMA) e la fa fare al core 2. CAMBIA UNA TUA DECISIONE: la R0546 A-Q1 (xii) 'la pulizia sul core 0' e ADR-0084 D4.7. Quanto tempo torna davvero al core 0 non si sa: lo misura solo l'avvio (nessun avvio di prova, come hai detto). La macchina non cambia (epsilon 0). Il secondo esame (Opus) ha detto 'passa con correzioni', tutte di testo e tutte fatte; il codice parte dopo la tua risposta."
+
+Opzioni:
+- "a: ratifico (Recommended)": "Ratifico i punti 1-11 dell'emendamento A-4 (testo: docs/gate2/domanda_ratifica.md). Il Gate 3 (Opus) scrive prove e codice; poi UN avvio con UN'immagine (R0581 + R0582), Spooky Town fino a t=365, circa nove minuti. Un fallimento o un risultato diverso tornano a te prima di qualsiasi rimedio."
+- "b: correggi prima": "Dimmi cosa: un punto, la regola, la seduta. Il testo torna sul PC per una revisione e un nuovo controllo, prima del codice."
+- "c: non ora": "R0582 resta ferma al Gate 2; R0581 resta ferma (la tua 'a: aspetta R0582'); di serie resta R0580."
+
+Domanda 2:
+"R0582, la regola per i campi in ritardo. In circa 3 campi su 100 la pulizia non e' finita quando lo schermo aspetta il campo nuovo. L1: il campo nuovo parte appena e' pulito, cioe' fino a 0,56 millisecondi dopo (in media 0,27); ripetizioni e tagli come oggi. L2: il campo nuovo parte in orario solo se e' gia' pulito, altrimenti si mostra ancora il vecchio e il nuovo esce un campo dopo; circa lo 0,9% di ripetizioni e tagli in piu'. Tutte le cifre sono del modello al PC, non misure: il tempo di pulizia vero lo dira' l'avvio."
+
+Opzioni:
+- "L1: parte appena pulito (Recommended)": "Nessuna ripetizione in piu', nessuno stato in piu', la regola D4.4 resta com'e'. Costo: su circa 3 campi su 100 il campo nuovo esce fino a 0,56 ms dopo; quando due campi arrivano ravvicinati fino a circa 1,1 ms (limite del codice; quanto spesso non si sa)."
+- "L2: mostra ancora il vecchio": "Mai in ritardo (salvo una pulizia piu' lenta di tutte le precedenti), ma circa lo 0,9% di campi in piu' ripetuti e di tagli (1,5% se una pulizia su 200 e' lenta), una parola di stato in piu' e la regola D4.4 cambiata."
+
+======================================================================
+VERSIONE ESTESA
+======================================================================
+
+DOVE SIAMO, E PERCHE'
+R0581 (il quadro alto) ha letto alla sua seduta S2, a t=10 di Spooky Town, -9700 microsecondi di ritardo del core 0; il limite della regola L e' -5000; R0580 leggeva -1226. A t=10 il core 0 accumula 69 campi in ritardo e li' ogni microsecondo in piu' si somma.
+La tua risposta alla domanda su R0581 e' stata "a: aspetta R0582": R0581 e' ferma, di serie resta R0580, e t=10 sul quadro alto si prova all'avvio di R0582 con una sola immagine (R0581 + R0582).
+Oggi il core 0 pulisce ogni immagine che consegna: 27832 righe di memoria, 1781248 byte, circa 560 microsecondi a campo sul quadro alto (505 su quello di 512 righe). E' piu' di tutto il costo aggiunto da R0581 (146-163 microsecondi). R0582 sposta quella pulizia sul core 2, che oggi lavora circa 53 microsecondi ogni 20 millisecondi.
+
+COSA FA R0582
+- Il core 0 consegna il campo SENZA pulirlo (resta una sola barriera di memoria, prima del timbro).
+- Il core 2, che aspetta il suo turno, vede la consegna, mette una barriera di memoria, pulisce l'immagine, mette la seconda barriera, segna "questo campo e' pulito" e solo allora lo manda allo schermo.
+- Cambia: la pulizia (core 0 -> core 2), due valori di stato del core 2 e tre campi del suo blocco di parametri, due chiavi nuove nella riga di stato (fcl=, fcmax=), una riga di avvio nuova ("[R0582] picture clean"), e le prove delle release vecchie che controllavano la pulizia dentro la consegna: 31 punti dell'ADR (elenco in docs/gate1/adr_0084_a_draft.txt, A-4.6), compresi controlli di release gia' congelate (R0542, R0546, R0555, R0562), che si correggono dove stanno, come la regola del progetto prevede quando una regola ratificata cambia.
+- NON cambia: la macchina (ogni oggetto di src/machine identico byte per byte; l'Oracolo a epsilon 0 su State of the Art, Capricorn One, Workbench 1.3 e Spooky Town), la Frozen Reference, nessun pixel, il quadro di R0581, il percorso quando il core di consegna non parte (il core 0 pulisce come oggi), il core 3 (USB), il core 1 (Denise).
+
+CHE COSA CAMBIA DI UNA TUA DECISIONE (detto chiaro)
+Il 2026-10-15, a R0546, hai ratificato "A-Q1 sì a tutti i gruppi"; il punto (xii) del gruppo C dice "la pulizia sul core 0", e ADR-0084 D4.7 dice "la pulizia resta sul core 0, prima della consegna ... il core 2 non pulisce".
+R0582 CAMBIA QUELLA DECISIONE, con la tua conoscenza: la pulizia passa al core 2, dopo la consegna e prima di mandare il campo allo schermo. La domanda dice: "cambia la tua decisione A-Q1 (xii) e D4.7". L'hai aperta tu, con le tue risposte del 2026-12-07 (pulizia alla consegna; base il ramo di R0581; nessun avvio di prova).
+
+STIMATO E MISURATO (la cosa che serve di piu' sapere)
+- MISURATO sulla scheda: -9700 a t=10 (R0581 S2) e il limite 5000; i 69 campi in ritardo; il tasso di pulizia del core 0 (cicli per riga), da cui discendono i 560 e i 505 microsecondi: sono un CONTO da un solo tasso misurato, non una misura sul quadro alto e non una misura del core 2.
+- STIMATO: i 560 microsecondi sono il lordo. Quanto torna davvero al core 0 non si sa, e non si sa quanto il core 2 lo disturbi mentre pulisce (la memoria e la cache L2 sono condivise): lo misura SOLO l'avvio finale. Il calcolo dice: se torna almeno il 15% (circa 84 microsecondi a campo) t=10 passa; se torna almeno il 27% torna alla lettura di R0580. Sono stime su due pendenze stimate, non misure. PUO' FALLIRE.
+- NESSUN AVVIO DI PROVA prima della ratifica, come hai detto ("a: no"): fino all'avvio il tempo di pulizia del core 2 e' un intervallo (0,4-1,8 millisecondi, modello) e non un numero. Se l'avvio lo misura fuori da 1,8 ms il modello si rifa' e la regola dei campi in ritardo torna a te.
+- Il core 2 passa da circa lo 0,3% a circa il 3,1% di un campo, SE pulisce alla velocita' del core 0 (non si sa).
+- NON PROVABILE sul PC: l'ultimo anello della catena ARM (che la pulizia fatta dal core 2 arrivi in memoria prima che lo schermo la legga, anche per le righe ancora nella cache del core 0). Il manuale ARM lo sostiene fino all'ultimo anello; l'ultimo e' un'ipotesi. Lo provano i tuoi occhi: strisce.
+
+COSA TI CHIEDO DI GUARDARE ALL'AVVIO (le "strisce")
+Bande o righe di un'immagine PIU' VECCHIA che restano ferme in un punto mentre la scena si muove, o righe "sporche" (il difetto che a R0456 si chiamava strisce). Se le vedi, anche per un attimo: lo dici nelle risposte (streaks_seen). E' il difetto che questa release puo' introdurre; il lettore dell'avvio lo mette PRIMA della regola L.
+
+LE DUE REGOLE PER I CAMPI IN RITARDO (la tua scelta, domanda 2)
+Il core 2 pulisce un campo in circa C microsecondi (C e' incognito: tra 0,4 e 1,8 ms nel modello; 0,56 la stima). Se un campo arriva meno di C prima del momento in cui lo schermo lo aspetta, a quel momento la pulizia non e' finita.
+Cifre del modello al PC, a C = 560 (per 12160 campi, circa quattro minuti e quarto di Spooky Town; media di tre prove):
+
+  regola                                              | campi in ritardo                  | ripetizioni (oggi 618) | tagli (oggi 459) | eta' media dell'immagine
+  L1 parte appena pulito                              | 2,80% (340); media 270, max 558   | invariate (618)        | invariati (459)  | invariata
+  L2 mostra ancora il vecchio (guardia misurata)      | 0                                 | +105 (circa +0,9%)     | +97              | +581 microsecondi
+  L2, se una pulizia su 200 e' lenta                  | 2 su tre prove (max 394)          | +188 (circa +1,5%)     | +178             | +1035 microsecondi
+  C = 1000: L1                                        | 5,20%; media 486, max 998         | invariate              | invariati        | invariata
+  C = 1000: L2 guardia misurata                       | 0                                 | +181 (circa +1,5%)     | +174             |
+  C = 1800: L1                                        | 9,32%; media 896, max 1798        | (con un margine dello schermo di 1000 microsecondi i ritardi cominciano a costare ripetizioni gia' da C = 1000)
+  C = 1800: L2 guardia misurata                       | 0                                 | +311 (circa +2,6%)     | +324             |
+  (sicurezza: nessun campo "non sicuro" in nessuna riga di nessuna regola)
+- La finestra di t=10 di Spooky Town (ogni campo arriva 10-18 ms prima del suo turno): con tutte e due le regole, a C = 560 e a C = 1800, nessun campo e' in ritardo, rinviato o ripetuto. La regola non tocca la finestra per cui nasce questa release.
+- L1, due campi vicini: se due consegne arrivano a meno di C una dall'altra, il campo nuovo esce fino a 2C dopo, cioe' fino a circa 1,1 ms. Il LIMITE (C per pulizia, al massimo 2C) e' una proprieta' del codice. QUANTO SPESSO succeda NON SI SA: lo 0,03% dei campi (3 su circa 11900) e' il modello con un'ipotesi MIA, che il 2% delle consegne arrivi in coppia; non e' un valore di R0546 (a R0546 vale zero, perche' il suo secondo esame lo tolse come senza fonte). Per confronto, la scheda a R0581 S2 (t=380) ha contato 48 campi mai mostrati perche' ne e' arrivato uno piu' nuovo prima del turno, su 18511 consegnati (0,26%); il modello ne conta l'1,4% senza coppie e il 3,3% con l'ipotesi: sul tempo di due campi vicini il modello e' pessimista, non ottimista. Non dice niente sul tempo di pulizia del core 2.
+- Se un ritardo di L1 costi anche una ripetizione dipende dal margine dello schermo dopo il turno, che NON e' misurato (il modello prova 1000, 2000, 3200 microsecondi).
+- Ritardo e fascia: i campi in ritardo di L1 sono "a ondate" (in circa il 40% delle finestre di 5 secondi di R0581 S2 almeno il 5% delle consegne arriva meno di 0,6 ms prima del suo turno): la cifra e' una media, non un valore per finestra.
+- L2: la guardia non e' un numero ratificato; e' il tempo di pulizia piu' lungo che il core 2 ha gia' misurato in questo avvio (la prima pulizia parte senza guardia). Il difetto: una pulizia lenta alza la guardia fino alla fine dell'avvio.
+
+COSA RACCOMANDO: L1. Non aggiunge ripetizioni ne' tagli, non ha stato in piu' ne' una guardia, e non cambia la regola D4.4 del prelievo; il prezzo e' latenza (0,27 ms in media su circa 3 campi su 100, un campo dura 20 ms), registrata e non giudicata. L2 non ritarda mai, ma costa circa 1-2,6% di campi ripetuti e tagliati in piu', una parola di stato e una regola cambiata. Il parere e' del Gate 0 e del Gate 2; la scelta e' tua.
+
+I DUE ESAMI DEL GATE 2 (Opus, a occhi nuovi)
+- Giro 1: "passa con correzioni": 4 correzioni maggiori e 13 minori. Fatte nella revisione 2 (docs/gate2/gate2_reply_round1.txt).
+- Giro 2 (oggi): "passa con correzioni": tre delle quattro maggiori risolte (il lettore dell'avvio, il momento in cui il core 2 preleva, la guardia di L2: le cifre sono state rifatte e tornano alla cifra); la quarta, l'elenco dei controlli di altre release che toccano la pulizia, incompleta. Quattro correzioni di TESTO, nessun cambio di disegno, tutte fatte nella revisione 3 (docs/gate2/gate2_reply_round2.txt):
+    - il filtro "vista congelata" (tests/r0542_frozen_view.py) riceve un ventiquattresimo strato per le modifiche di R0582, come R0575, R0579 e R0581 prima; senza, la prova su R0581 si rompe (provato sul PC su una copia: un blocco su 28 non si applica piu');
+    - due prove di R0562 (la costruzione dell'immagine con sonda e il testo di un rifiuto del CMake) hanno una disposizione scritta;
+    - le cifre che ti saranno mostrate non portano piu' due frasi false della prima stesura del modello (L1 "fino a C", il vecchio valore fisso della guardia);
+    - la frequenza dei campi a doppio ritardo ora dice che e' ignota, che lo 0,03% parte da un'ipotesi mia e che la scheda ne vede meno del modello.
+  Otto note minori: applicate (una, che un falso allarme del lettore e' possibile solo accanto a un'immagine quasi ferma, e' scritta come limite noto).
+- Il Gate 3 (scrittura di prove e codice) gira su Opus; non serve Fable. Il Gate 2 e il Gate 3 girano su Opus.
+
+LA SEDUTA (tua; io non collego, non carico, non avvio)
+- UN avvio, UN'immagine (F: quella di serie nuova, quadro alto 784 x 572 di R0581 + la pulizia di R0582; USB, tastiera, mouse, joystick, drive, menu F12). Spooky Town fino a t >= 365 secondi, senza toccare niente e senza aprire il menu; poi sei risposte (tra cui le strisce); poi due minuti di attesa perche' il log si svuoti. Circa nove minuti. Nessuna immagine per il Pico (hai detto "non mi serve piu'").
+- Il lettore valuta e stampa TUTTE le righe; il verdetto e' il piu' alto di una scala in cui le tue strisce, gli strappi e "la pulizia non e' mai girata" (fcmax = 0 mentre i campi crescono) decidono PRIMA della regola L; le righe "riportate" (tempo di pulizia oltre 1,8 ms, ritardo notato) non decidono mai. La regola L e' quella di R0581: lead_min_us >= -5000 in ogni finestra di 5 secondi fino a t=365, rapporto 100, throttled 0 da t=35, menu chiuso.
+- Resta registrato, non giudicato: il tempo di pulizia (fcmax) e la frazione di campi in ritardo (fcl).
+
+DUE PUNTI CHE LE TUE PAROLE LASCIANO APERTI (te li chiedo alla congelata, non ora; non servono prima dell'avvio)
+1. L'ORDINE DI CONGELAMENTO delle due release. Tu hai detto "dopo la congelata di R0582, R0581 ci si appoggia sopra" e "R0582 non puo' congelarsi senza R0581": congelare R0581 da sola per prima congelerebbe un quadro alto che ha fallito la sua regola L sulla sua immagine (S2, t=10): ha senso solo come due release in un passo.
+2. SU QUALE IMMAGINE SI LEGGE LA REGOLA L DI R0581: la specifica di R0581 la legge sulla sua immagine (che ha letto -9700); la tua risposta fa pensare all'immagine combinata. Una lettura, non una tua parola.
+
+SE FALLISCE
+Un fallimento (regola L a t=10 sotto il 15% di recupero, strisce, pulizia mai girata, tempo fuori modello) non lo aggiusto da solo: torna a te con il numero, le finestre di R0580 e R0581 accanto e le opzioni (la pulizia "riga per riga" fatta dal core 2 dietro al disegno del core 0, un quadro di R0581 piu' piccolo, il CIA pigro di R0561 rifatto sopra).
+
+COSA NON CAMBIA
+La macchina, la Frozen Reference (nove correzioni, tag frozen-reference-r0580), i riferimenti dorati, l'Oracolo (epsilon 0); il quadro di R0581; l'input USB, i drive, il menu. Di serie resta kernel8-r0580-shipped; il rientro e' quello di sempre.
+
+DOPO LA RATIFICA
+Il Gate 3 (Opus) costruisce prove e codice (compresi i mutanti e i guasti iniettati, uno per uno distinguibili), il Gate 4 li esegue, il Gate 5 scrive il foglio della seduta. TUTTI i passi sulla scheda sono tuoi.
+
+DOMANDA
+1. a: ratifico (Recommended) / b: correggi prima / c: non ora
+2. L1: parte appena pulito (Recommended) / L2: mostra ancora il vecchio
+
+======================================================================
+NOTE PER IL CONTROLLO (fonti di ogni cifra; percorsi sotto releases/R0582_Clean_Core2/)
+======================================================================
+- -9700, limite -5000, R0580 -1226, 69 campi: docs/gate0/risposte.md (domanda 1 testo posto), specs/clean_core2.md CC-3.3, R0582_Clean_Core2.md "Trigger".
+- 27832 righe, 1781248 byte, 560 microsecondi (840749 cicli), 505 (757858 cicli su 25088 righe): specs CC-3.2 (riga "Lines and cycles"). 146-163 microsecondi di costo di R0581: R0582_Clean_Core2.md "Trigger". Core 2 circa 53 microsecondi ogni 20 ms: CC-1.3 e CC-3.4 (0,3%); 3,1%: CC-3.4.
+- 15% = 84 microsecondi, 27% = 151: specs CC-3.3 (break-even, "MODEL on two estimated slopes").
+- Tabella delle regole: docs/gate1/clean_timed_model_out_r3.txt (tabella K; riga C = 560 L1: 340 su 12160, 2,80%, 270/558; L2 self: frep 723 e cdrop 556 contro 618 e 459 = +105 e +97; eta' +581; self+slow: 806 e 637 = +188 e +178, eta' +1035; C = 1000: L1 5,20%, 486/998, L2 self +181/+174; C = 1800: L1 9,32% (1133), 896/1798, L2 self +311/+324); specs CC-8.3; docs/gate2/gate2_review_round2.txt sezione 9 (le stesse cifre, rifatte dal revisore).
+- 2C e frequenza: specs CC-4.5, CC-8.3 (paragrafo "What is known and what is assumed"); fdrop 48 su 18511 a t=380: logs/r0581_s2_f.log e docs/gate0/evidence/flip_windows_r0581_s2_f.txt (riga 380); fdrop del modello 180 su circa 12160-12800 e 424: out_r3 (K3). Valore di burst a R0546: releases/R0546_Flip_Core/docs/gate2_review_attempt2.md:228-241, flip_cells_timed.py:8.
+- Il "40% delle finestre" e il "5%": specs CC-8.1 e CC-17.3 (R4) (fph p95 >= 19400 in 30 finestre su 75 a R0581 S2; fcl per finestra sopra il 5% atteso).
+- La finestra di t=10: specs CC-8.1, tabella K2 di out_r3.
+- Seduta, nove minuti, sei risposte, due minuti di attesa: docs/gate1/sitting_plan.txt (DURATA). Regola L: specs CC-17.
+- Giro 1 (4 maggiori, 13 minori), giro 2 (R-1..R-4, N-1..N-8): docs/gate2/gate2_review_round1.txt, gate2_review_round2.txt, gate2_reply_round2.txt.
+- Decisione cambiata: docs/adr/0084-flip-core.md:3 e :435 (A-Q1 (xii)), D4 punto 7; specs CC-0.2.
+- I 31 punti di A-4.6: docs/gate1/adr_0084_a_draft.txt; le release congelate toccate: righe 15, 24, 25, 26, 28, 29, 30 (R0542, R0546, R0555, R0562).
+- Punti aperti: R0582_Clean_Core2.md sezione 8, specs CC-17.7.

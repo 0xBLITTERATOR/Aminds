@@ -1,0 +1,73 @@
+# Arm Architecture Reference Manual for A-profile architecture, ARM DDI 0487 M.d (local copy /home/francesco/aminds-sources/ddi0487/DDI0487M_d_a-profile_architecture_reference_manual.pdf), D7.5.10 Data cache zero instruction, PDF pages 7671-7672 (D7-7671 .. D7-7672), extracted with pdfminer; verbatim, layout flattened.
+D7.5.10
+
+Data cache zero instruction
+
+The Data Cache Zero by Address instruction, DC ZVA, writes 0x00 to each byte of a block of N bytes, aligned in memory
+to N bytes in size, where:
+
+•
+
+•
+
+The block in memory is identified by the address supplied as an argument to the DC ZVA instruction. There are no
+alignment restrictions on this address.
+
+Note
+
+This means that each byte of the block of memory that includes the supplied address is set to zero.
+
+The DCZID_EL0 register indicates the block size, N bytes, that is written with byte values of zero.
+
+Software can restrict access to this instruction. See Configurable instruction controls and the description of the DC ZVA
+instruction.
+
+The DC ZVA instruction behaves as a set of stores to the location being accessed, and:
+
+•
+
+•
+
+Generates a Permission fault if the translation regime being used when the instruction is executed does not permit
+writes to the locations.
+
+Requires the same considerations for ordering and the management of coherency as any other store instruction.
+
+In addition:
+
+•
+
+When the instruction is executed, it can generate memory faults or watchpoints that are prioritized in the same way
+as other memory related faults or watchpoints. Where a synchronous Data Abort fault or a watchpoint is generated,
+the CM bit in the syndrome field is not set to 1, which would be the case for all other cache maintenance
+instructions. See ISS encoding for an exception from a Data Abort for more information about the encoding of the
+associated ESR_ELx.ISS field.
+
+ARM DDI 0487
+M.d
+
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+
+D7-7671
+
+The AArch64 System Level Memory Model
+D7.5 Cache support
+
+•
+
+If the memory region being zeroed is any type of Device memory that does not support unaligned accesses, then DC
+ZVA generates an Alignment fault which is prioritized in the same way as other alignment faults that are determined
+by the memory type.
+
+Note
+
+The architecture makes no statements about whether or not a DC ZVA instruction causes allocation to any particular level of
+the cache, for addresses that have a cacheable attribute for those levels of cache.
+Despite its mnemonic, the DC ZVA instruction is not a data cache maintenance instruction.
+
+D7.5.11
+
+Cache lockdown
+
+The concept of an entry locked in a cache is allowed, but not architecturally defined. How lockdown is achieved is

@@ -15,6 +15,9 @@
 #                bytes; fw_mbox 16 bytes into a line; #include "uart0.h"; #include "aminds/am_machine.h"; a helper without always_inline;
 #                fw_mbox_call without noinline; msr text; a call of memset; an include in the header) and requires its rule AND NO OTHER to
 #                fail; the identity case must pass.
+#                R0582 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-10): AMENDED BY
+#                NAME - the rules are F1-F11 (F4, F6, F9 widened to fw_clean, F11 its barrier: tests/flip_worker_scan.py's header), and the selftest
+#                adds the clean's mutants B1-B8b, each required to fail the SET of rules named for it and no other (A-4 row 17 amends D2's sentence).
 #
 # Not in `verify`: it needs the Arm toolchain and a linked flip image (the Kickstart ones read the ROM in place, never copied). Run by name and
 # by releases/R0546_Flip_Core/tests/target/build_flip_images.sh on every image that holds the worker.

@@ -1,0 +1,36 @@
+# bands.py DIR TITLE : per sampled field (912 x lines PPM, row = vpos), what lines 29..43 and 300..312 hold, against 44..299.
+# Head = periods 186..907 of row v; tail = periods 0..29 of row v+1 (ADR-0058 A5's rule). Prints counts only.
+import sys, os, glob
+d, title = sys.argv[1], sys.argv[2]
+def rd(p):
+    f = open(p, 'rb'); assert f.readline() == b'P6\n'; w, h = map(int, f.readline().split()); f.readline()
+    b = f.read(); return w, h, b
+tot = {'frames': 0}
+agg = {}
+def row(b, w, y):
+    o = y * w * 3; return b[o:o + w * 3]
+def colours(r, a, z):
+    return set(r[3*x:3*x+3] for x in range(a, z))
+for p in sorted(glob.glob(os.path.join(d, 'f*.ppm'))):
+    w, h, b = rd(p); tot['frames'] += 1; fld = int(os.path.basename(p)[1:7])
+    ref = colours(row(b, w, 44), 186, 908)
+    for band, ys in (('top29_43', range(29, 44)), ('bot300_311', range(300, 312)), ('l312', range(312, 313))):
+        nonuni = 0; rowcols = set(); allc = set(); present = 0
+        for y in ys:
+            if y >= h: continue
+            present += 1
+            r = row(b, w, y); c = colours(r, 186, 908)
+            if y + 1 < h: c |= colours(row(b, w, y + 1), 0, 30)
+            allc |= c
+            if len(c) > 1: nonuni += 1
+            else: rowcols |= c
+        k = agg.setdefault(band, {'frames_nonuni': 0, 'max_nonuni_rows': 0, 'frames_multi_uniform_colours': 0, 'lines_present_max': 0, 'first_nonuni_field': None, 'last_nonuni_field': None, 'max_colours': 0})
+        k['lines_present_max'] = max(k['lines_present_max'], present)
+        if nonuni:
+            k['frames_nonuni'] += 1; k['max_nonuni_rows'] = max(k['max_nonuni_rows'], nonuni)
+            if k['first_nonuni_field'] is None: k['first_nonuni_field'] = fld
+            k['last_nonuni_field'] = fld
+        if len(rowcols) > 1: k['frames_multi_uniform_colours'] += 1
+        k['max_colours'] = max(k['max_colours'], len(allc))
+print(title, 'sampled_fields', tot['frames'], 'frame_lines', h)
+for band, k in agg.items(): print(' ', band, k)

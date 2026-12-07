@@ -1,0 +1,82 @@
+# R0581 Gate 3 round 3 - tools/board_windows_r3.py.txt over the F captures of R0578..R0581 (logs/, read in place). Model in force: Opus 5.5. 2026-12-07.
+== r0578_s5_f.log
+t=  5 lead_min_us=  5898 late=  0 | cdrop+26  fage=0/0           | inst=8592493009 l1d=9676842
+t= 10 lead_min_us=   431 late=  0 | cdrop+0   fage=8982/178914   | inst=10586409998 l1d=11918355
+t= 15 lead_min_us=  3692 late=  0 | cdrop+0   fage=13289/17495   | inst=9951757765 l1d=13127409
+t= 20 lead_min_us=  4665 late=  0 | cdrop+13  fage=5330/11342    | inst=9738029636 l1d=14138288
+t= 25 lead_min_us=  3604 late=  0 | cdrop+0   fage=13813/19978   | inst=9893131724 l1d=12686057
+t= 30 lead_min_us=  1405 late=  0 | cdrop+12  fage=9424/15021    | inst=10315356495 l1d=13026873
+t= 35 lead_min_us= -1992 late=  1 | cdrop+0   fage=9286/19992    | inst=10808409456 l1d=12328356
+t= 40 lead_min_us= -1357 late=  1 | cdrop+0   fage=12661/16637   | inst=10846635600 l1d=12217919
+== r0579_s1_f.log
+t=  5 lead_min_us=  5523 late=  0 | cdrop+10  fage=0/0           | inst=8549064510 l1d=10880558
+t= 10 lead_min_us= -3231 late= 59 | cdrop+0   fage=16572/174789  | inst=10543975994 l1d=12723736
+t= 15 lead_min_us=  3605 late=  0 | cdrop+12  fage=8799/13059    | inst=9945571302 l1d=13172861
+t= 20 lead_min_us=  4533 late=  0 | cdrop+0   fage=7753/19985    | inst=9719701503 l1d=13828781
+t= 25 lead_min_us=  3365 late=  0 | cdrop+0   fage=13206/17919   | inst=9874630411 l1d=13288034
+t= 30 lead_min_us=  1153 late=  0 | cdrop+12  fage=5293/10664    | inst=10304427513 l1d=13460294
+t= 35 lead_min_us= -2133 late=  1 | cdrop+0   fage=13515/19996   | inst=10796717648 l1d=13434595
+t= 40 lead_min_us= -1533 late=  1 | cdrop+13  fage=8480/12448    | inst=10834404689 l1d=13111323
+== r0580_s1_f.log
+t=  5 lead_min_us=  5502 late=  0 | cdrop+30  fage=0/0           | inst=8553553372 l1d=10996310
+t= 10 lead_min_us= -3231 late= 51 | cdrop+0   fage=18102/176377  | inst=10552984243 l1d=12853554
+t= 15 lead_min_us=  3560 late=  0 | cdrop+7   fage=10443/14654   | inst=9951756460 l1d=13271692
+t= 20 lead_min_us=  4371 late=  0 | cdrop+6   fage=5393/19984    | inst=9723266011 l1d=13939750
+t= 25 lead_min_us=  3937 late=  0 | cdrop+0   fage=14749/18720   | inst=9879288864 l1d=13403012
+t= 30 lead_min_us=  1156 late=  0 | cdrop+11  fage=6866/12193    | inst=10313615056 l1d=13573191
+t= 35 lead_min_us= -3127 late=  2 | cdrop+0   fage=10423/19993   | inst=10797210770 l1d=13592299
+t= 40 lead_min_us= -2041 late=  1 | cdrop+12  fage=8912/12724    | inst=10836449804 l1d=13220522
+== r0580_s1_f2.log
+t=  5 lead_min_us=  5508 late=  0 | cdrop+10  fage=0/0           | inst=8553293464 l1d=10995107
+t= 10 lead_min_us= -3215 late= 53 | cdrop+0   fage=12348/170571  | inst=10554427892 l1d=12856098
+t= 15 lead_min_us=  3589 late=  0 | cdrop+13  fage=4640/8846     | inst=9953814151 l1d=13299614
+t= 20 lead_min_us=  4454 late=  0 | cdrop+0   fage=14434/19980   | inst=9723821131 l1d=13947211
+t= 25 lead_min_us=  3944 late=  0 | cdrop+12  fage=8991/13753    | inst=9882176609 l1d=13376323
+t= 30 lead_min_us=  1126 late=  0 | cdrop+1   fage=7878/19993    | inst=10314274175 l1d=13580770
+t= 35 lead_min_us= -3164 late=  2 | cdrop+3   fage=12068/17020   | inst=10798553607 l1d=13598664
+t= 40 lead_min_us= -2045 late=  1 | cdrop+9   fage=4801/19979    | inst=10837695038 l1d=13223877
+== r0580_s1_f3.log
+t=  5 lead_min_us=  5516 late=  0 | cdrop+8   fage=0/0           | inst=8551535718 l1d=10936894
+t= 10 lead_min_us= -3384 late= 50 | cdrop+12  fage=9169/167361   | inst=10552492418 l1d=12784293
+t= 15 lead_min_us=  3595 late=  0 | cdrop+1   fage=6647/19992    | inst=9950792879 l1d=13253569
+t= 20 lead_min_us=  4610 late=  0 | cdrop+0   fage=13743/18406   | inst=9722736413 l1d=13883233
+t= 25 lead_min_us=  3950 late=  0 | cdrop+17  fage=5780/10555    | inst=9879032531 l1d=13338441
+t= 30 lead_min_us=  1149 late=  0 | cdrop+0   fage=13008/19998   | inst=10313757936 l1d=13524593
+t= 35 lead_min_us= -3125 late=  2 | cdrop+13  fage=8882/13808    | inst=10798846444 l1d=13526116
+t= 40 lead_min_us= -1999 late=  1 | cdrop+0   fage=9469/19989    | inst=10838326880 l1d=13178801
+== r0580_diag_f.log
+t=  5 lead_min_us=  5504 late=  0 | cdrop+34  fage=0/0           | inst=8553047776 l1d=10861099
+t= 10 lead_min_us=   180 late=  0 | cdrop+0   fage=18431/176721  | inst=10569749640 l1d=12727966
+t= 15 lead_min_us=  3590 late=  0 | cdrop+4   fage=11085/15129   | inst=9951921662 l1d=13163964
+t= 20 lead_min_us=  4586 late=  0 | cdrop+9   fage=4928/19977    | inst=9722990061 l1d=13825983
+t= 25 lead_min_us=  3925 late=  0 | cdrop+0   fage=15046/19097   | inst=9878953431 l1d=13283085
+t= 30 lead_min_us=  1160 late=  0 | cdrop+8   fage=7210/12522    | inst=10312938955 l1d=13477490
+t= 35 lead_min_us= -3115 late=  2 | cdrop+0   fage=9893/19948    | inst=10797983356 l1d=13476060
+t= 40 lead_min_us= -2043 late=  1 | cdrop+12  fage=9281/13166    | inst=10836879136 l1d=13145132
+== r0580_s2_f.log
+t=  5 lead_min_us=  5429 late=  0 | cdrop+9   fage=0/0           | inst=8530992335 l1d=10888793
+t= 10 lead_min_us= -1226 late= 43 | cdrop+14  fage=4849/182916   | inst=10543823993 l1d=12876050
+t= 15 lead_min_us=  3580 late=  0 | cdrop+0   fage=13657/19980   | inst=9923989486 l1d=13889814
+t= 20 lead_min_us=  4109 late=  0 | cdrop+13  fage=9306/14869    | inst=9693354050 l1d=14528450
+t= 25 lead_min_us=  3799 late=  0 | cdrop+3   fage=7346/19989    | inst=9854506708 l1d=13444105
+t= 30 lead_min_us=  1112 late=  0 | cdrop+0   fage=13358/17306   | inst=10286397395 l1d=13878758
+t= 35 lead_min_us= -2401 late=  2 | cdrop+13  fage=5113/19514    | inst=10789419020 l1d=13555641
+t= 40 lead_min_us= -1678 late=  1 | cdrop+0   fage=15126/19939   | inst=10828837136 l1d=13237222
+== r0581_s1_f.log
+t=  5 lead_min_us=  5206 late=  0 | cdrop+33  fage=0/0           | inst=8554932521 l1d=12482857
+t= 10 lead_min_us=-24110 late= 76 | cdrop+2   fage=18083/176413  | inst=10539494103 l1d=14811411
+t= 15 lead_min_us=  3136 late=  0 | cdrop+6   fage=9645/19779    | inst=9935949276 l1d=15624556
+t= 20 lead_min_us=  4079 late=  0 | cdrop+7   fage=5243/19968    | inst=9717798698 l1d=15868505
+t= 25 lead_min_us=  2863 late=  0 | cdrop+0   fage=14811/19137   | inst=9871950480 l1d=15146163
+t= 30 lead_min_us=   664 late=  0 | cdrop+10  fage=6916/11772    | inst=10294844112 l1d=15829801
+t= 35 lead_min_us= -2596 late=  2 | cdrop+0   fage=10536/19971   | inst=10789479756 l1d=15754346
+t= 40 lead_min_us= -2089 late=  2 | cdrop+12  fage=9615/13583    | inst=10825452821 l1d=15424926
+== r0581_s2_f.log
+t=  5 lead_min_us=  5571 late=  0 | cdrop+9   fage=0/0           | inst=8476172193 l1d=7225238
+t= 10 lead_min_us= -9700 late= 69 | cdrop+2   fage=12045/170239  | inst=10461480572 l1d=9337596
+t= 15 lead_min_us=  3591 late=  0 | cdrop+15  fage=5389/19989    | inst=9859626296 l1d=9980402
+t= 20 lead_min_us=  4376 late=  0 | cdrop+0   fage=14918/19972   | inst=9643373266 l1d=9989168
+t= 25 lead_min_us=  3817 late=  0 | cdrop+13  fage=8726/13373    | inst=9801689904 l1d=9323329
+t= 30 lead_min_us=  1156 late=  0 | cdrop+1   fage=8259/19954    | inst=10221756088 l1d=10219226
+t= 35 lead_min_us= -2321 late=  1 | cdrop+0   fage=12112/16692   | inst=10715017907 l1d=10175373
+t= 40 lead_min_us= -1478 late=  1 | cdrop+13  fage=4158/19917    | inst=10751874339 l1d=10057176

@@ -263,3 +263,14 @@ audio device, the sink boundary, or the mapping arithmetic.**
   short, the presentation side has reached the floor of a CPU-driven fill and
   the remaining levers are the model side (Q-DN-COST) and the §4.5.1 ladder
   (ADR-0049 D7) — Francesco's.
+
+## Note — R0581 Gate 3 round 2 (2026-12-06, dated note; D1/D2 unchanged)
+
+The table is unchanged and still the only colour path. R0581's lightening round
+(Francesco's "Q-1 (b) alleggerisci", 2026-12-06) packs four of the table's words
+into one 16-byte store in `fb_on_line`'s head bodies (`fb_head_quads1` /
+`fb_head_quads2` in `src/hal/rpi4/am_fb_rpi4.c`) when every written row is
+16-byte aligned, and keeps this ADR's one-load-per-pixel loop for the remainder
+and for any unaligned grant. Byte-identical by construction and by test
+(`releases/R0581_Full_Height/tests/host/run_r2_identity.sh`, against round 1's
+driver); record: `releases/R0581_Full_Height/docs/gate3/gate3_round2_record.txt`.

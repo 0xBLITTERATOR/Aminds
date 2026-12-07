@@ -1,0 +1,64 @@
+R0581 - FOGLIO DI ESECUZIONE DELL'AVVIO DI PROVA (la tua risposta 2 a: "si', prima un avvio di prova")
+=======================================================================================================
+Basato su docs/gate0/probe_spec.txt. Modello: Opus 5.5 (Gate 0). Scritto PRIMA di qualsiasi cattura.
+
+  avvio                         | kernel                    | nome log            | esito da verificare
+  ------------------------------+---------------------------+---------------------+----------------------------------------------------------------------------
+   1                            | kernel8-r0581-probe-a/    | r0581_probe_a.log   | quante immagini da 572 righe la scheda concede: la riga "[R0581P] req 1 r0581
+                                |                           |                     | ..." e l'ultima riga "[R0581P] end". 5 o piu': fatto, l'avvio 2 NON si fa.
+                                |                           |                     | 4 o meno: si fa l'avvio 2.
+   2 (SOLO se l'avvio 1 legge   | kernel8-r0581-probe-b/    | r0581_probe_b.log   | se la riga in piu' nel config.txt (max_framebuffer_height=1500) sposta il
+     4 immagini o meno)         |                           |                     | limite: le stesse righe; ci aspettiamo 3000 righe se la regola vale, 2560
+                                |                           |                     | se la riga non serve a niente.
+
+  cartella                      | file                          | sha256
+  ------------------------------+-------------------------------+------------------------------------------------------------------
+  kernel8-r0581-probe-a/        | kernel8-r0581-probe-a.img     | b9c0db6c3f9e17879c0a11d07dd7186224f6a12ed5b1ae946cb3c312312a3df6
+                                | config.txt                    | b9c0dcec70cbc6a10271d64cfdb58601e84ed5aa991f67a3360bfe4aca969ae5
+  kernel8-r0581-probe-b/        | kernel8-r0581-probe-b.img     | 92064c73dd6643b3f1c546f751d62eaf39d254f37b7b0ed35867744b7c6fc11d
+                                | config.txt                    | a6929563ca5adda1ac4792529818bb2e558b3928fc8122acb7850d6c2d9fefda
+  (costruite dal commit 394d6412 con releases/R0581_Full_Height/tests/target/build_r0581_probe.sh; ognuna DUE volte, kernel8.img ed ELF identici byte per
+   byte; tools/check_rpi4_boot_image.sh passa su entrambe. La consegna NON la faccio io: il coordinatore le mette in /home/francesco/aminds-target-images/.
+   Le due immagini hanno lo stesso programma; cambiano il nome che stampano e il config.txt della cartella.)
+
+CHE COSA FA L'IMMAGINE. Non avvia l'Amiga. Si accende come sempre fino alla riga "[BOOT] 4 MMU and caches ENABLED", poi chiede alla scheda la memoria
+per il quadro nuovo (784 x 572, sei immagini chieste come oggi), e dopo le altre sei richieste della scala (vedi probe_spec.txt 3), con la stessa funzione
+che usa l'immagine di serie. Per ogni richiesta scrive una riga "[R0581P] req ..." e una riga "[R0581P] echo ..."; alla fine "[R0581P] end" e si ferma.
+Tutto in pochi secondi. LO SCHERMO RESTA NERO (non disegna niente): e' normale.
+
+IL BANCO:
+  1. Solo l'adattatore seriale del log, collegato come sempre (TX del Pi, GPIO14, e massa).
+  2. Il televisore collegato all'HDMI e acceso, come a ogni seduta: la memoria del quadro si chiede per il modo HDMI che config.txt imposta (1080p50); le
+     2560 righe di oggi sono state lette sempre cosi'. Il televisore non deve mostrare niente.
+  3. IL PICO NON SERVE: l'immagine non legge nessun input. Collegato o scollegato non cambia niente; puoi lasciarlo com'e'.
+  4. Niente tastiera, mouse o joystick USB (l'immagine non accende l'USB); se restano attaccati non cambia niente.
+  5. Nessun dischetto: l'immagine non legge /aminds sulla scheda. /aminds/drives.txt puo' restare dov'e'.
+  6. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
+  7. La cattura del log (picocom) PARTE PRIMA di dare corrente, con il nome della tabella.
+
+AVVIO 1 - kernel8-r0581-probe-a (circa un minuto):
+  Copia sulla scheda il .img e il config.txt della cartella kernel8-r0581-probe-a (il config.txt della cartella SOSTITUISCE quello che c'e'). Cattura
+  r0581_probe_a.log, poi corrente. Aspetta la riga "[R0581P] end" (pochi secondi dopo il banner). Poi spegni e chiudi la cattura.
+  Se dopo 30 secondi "[R0581P] end" non e' arrivata: spegni e chiudi la cattura lo stesso; il lettore dice dove si e' fermata.
+
+AVVIO 2 - kernel8-r0581-probe-b (circa un minuto; SOLO se il lettore dice che l'avvio 1 ha dato 4 immagini o meno):
+  Copia sulla scheda il .img e il config.txt della cartella kernel8-r0581-probe-b. ATTENZIONE: deve essere il config.txt di B (ha in fondo la riga
+  max_framebuffer_height=1500). Cattura r0581_probe_b.log, poi corrente, come l'avvio 1.
+
+DOPO LA SEDUTA: rimetti sulla scheda la cartella dell'immagine di serie (kernel8-r0580-shipped: il .img e il SUO config.txt, cosi' la riga
+max_framebuffer_height sparisce). Nessuna di queste due immagini resta sulla scheda.
+
+COME LEGGO (releases/R0581_Full_Height/tests/target/read_probe_r0581.py, provato sul PC con 33 guasti iniettati e 22 mutanti, tutti riconosciuti):
+  python3 -I read_probe_r0581.py r0581_probe_a.log [r0581_probe_b.log]
+  Una riga "VERDICT" per log:
+    FIVE              5 immagini o piu', e la scheda accetta ognuna delle 5 posizioni: il quadro da 572 righe si fa (avvio 2 non serve).
+    FOUR / FEWER      4 immagini, o meno: si fa l'avvio 2. Se anche B dice FOUR o FEWER: la tua 3 a (256 righe, la domanda torna a te).
+    FIVE-UNHONOURED   5 immagini concesse, ma una posizione non accettata (il caso del 15 ottobre per la sesta): torno da te con il numero.
+    REFUSED           la scheda rifiuta la richiesta: torno da te. Se e' B: la riga del config.txt non si usa mai.
+    BAD-GRANT, GEOMETRY  una risposta strana della scheda (indirizzo o misura): torno da te con il log.
+    NO-OUTPUT         nessuna riga (o solo rumore: velocita' o fili della seriale): controlla il cavo e rifai l'avvio.
+    STOPPED-BEFORE    il banner ma niente prova: l'avvio si e' fermato prima (il log dice a quale riga [BOOT]).
+    INCOMPLETE        la prova e' cominciata e non e' finita: il lettore dice a quale richiesta; mandami il log.
+    WRONG-IMAGE       nel log c'e' un'altra immagine (per esempio B al posto di A, o quella di serie): rifai con la cartella giusta.
+    MALFORMED         una riga illeggibile: mandami il log.
+  Con i due log insieme, una riga "COMPARE" dice se B ha spostato il limite, e "NEXT" che cosa succede dopo.

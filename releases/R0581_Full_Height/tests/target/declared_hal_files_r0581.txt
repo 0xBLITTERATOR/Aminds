@@ -1,0 +1,7 @@
+# R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; specs/full_height.txt revision 3, FH-I.6): the src/hal files the release edits. Model in force:
+# Opus 5.5. flip_cal.c: annotation only (comments; its object must be code-and-data-identical). WRITTEN AND COMMITTED BEFORE THE RUN.
+src/hal/rpi4/am_fb_rpi4.h
+src/hal/rpi4/am_fb_rpi4.c
+src/hal/rpi4/main.c
+src/hal/rpi4/config.txt
+src/hal/rpi4/flip_cal.c

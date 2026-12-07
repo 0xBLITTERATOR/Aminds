@@ -1,0 +1,28 @@
+# window_table_r3.py - R0581 Gate 3 ROUND 3: reads run_field_cost_r3.sh's tables (DIR/runK/base.txt, tree.txt for K = 1..3) and prints (1) per 5-second board window
+# (t = T covers fields [(T-5)*50, T*50)) the median over the runs of the per-field means: machine, draw, clean (host us) for the base (R0580's driver, 512 frame) and
+# the tree (round 2, tall frame), and the presentation volume of run 1 (lines delivered, lines in the window, short lines, LACE fields, fields with line 312, RESET
+# lines, smallest units); (2) the machine's host time per 10 fields from t = 3 to t = 16. Model in force: Opus 5.5. Usage: python3 -I window_table_r3.py.txt DIR
+import sys, statistics as st
+D = sys.argv[1].rstrip('/') + '/'
+def load(p):
+    r = {}
+    for l in open(p):
+        if l.startswith('F '):
+            a = l.split(); r[int(a[1])] = list(map(int, a[2:]))
+    return r
+runs = [(load(D + 'run%d/base.txt' % k), load(D + 'run%d/tree.txt' % k)) for k in (1, 2, 3)]
+print("(1) per window: host us per field, median of 3 runs | presentation volume (run 1, tree)")
+print("win   mach_base mach_tree | draw_base draw_tree  tree-base | clean_base clean_tree | lines inwin_base inwin_tree short lace l312 resets units_min")
+for T in range(5, 85, 5):
+    lo, hi = (T - 5) * 50, T * 50
+    med = lambda s, c: st.median(st.mean(r[s][f][c] for f in range(lo, hi)) for r in runs) / 1e3
+    r = runs[0]
+    m = lambda s, c: st.mean(r[s][f][c] for f in range(lo, hi))
+    sm = lambda c: sum(r[1][f][c] for f in range(lo, hi))
+    print("t=%2d %8.0f %8.0f | %8.1f %8.1f %+9.1f | %8.1f %8.1f | %5.1f %8.1f %8.1f %5d %4d %4d %4d %5d" % (
+        T, med(0, 0), med(1, 0), med(0, 1), med(1, 1), med(1, 1) - med(0, 1), med(0, 2), med(1, 2), m(1, 3), m(0, 4), m(1, 4),
+        sm(7), sm(8), sm(11), sm(12), min(r[1][f][5] for f in range(lo, hi))))
+print("(2) machine host us per 10 fields (base, median of 3 runs)")
+for lo in range(150, 800, 10):
+    v = st.median(st.mean(r[0][f][0] for f in range(lo, lo + 10)) for r in runs) / 1e3
+    print("fields %4d-%4d (t=%5.1f s) %6.0f" % (lo, lo + 9, lo / 50, v))

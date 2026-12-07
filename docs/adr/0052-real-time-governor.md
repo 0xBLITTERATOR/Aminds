@@ -55,7 +55,7 @@ not a busy-wait on wall estimates.
 
 ### D2 — Double-buffer with a ZERO-COPY flip (F-PG3, under the cost mandate)
 
-*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B; the init clear covers all granted buffers at 672 × 512; the tear residual's extent in rows is unchanged (ADR-0058 A3.D9).]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the width is 784; the per-field clean 1,605,632 B (784 x 512 x 4); the init clear covers all granted buffers and is what keeps the columns past period 937 black.]*
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B; the init clear covers all granted buffers at 672 × 512; the tear residual's extent in rows is unchanged (ADR-0058 A3.D9).]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the width is 784; the per-field clean 1,605,632 B (784 x 512 x 4); the init clear covers all granted buffers and is what keeps the columns past period 937 black.]* *[R0581 (ADR-0058 A6.D4), RATIFIED 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), AN AMENDMENT, not an annotation: the height is 572 on the tall frame; the per-field clean covers rows 0..567 x pitch on the tall frame (the black rows never), height x pitch on the 512 frames; the init clear covers all granted buffers and is what keeps the black rows and the last line's tail black.]*
 
 *Amended in place 2026-09-12 by ADR-0058 D1/D3 (R0461, ratified): the
 framebuffer requested is no longer 912 × 313 but 640 × 512 — the standard
@@ -378,7 +378,7 @@ it wrongly.)
 
 ### A1.1 — The flip presents only what is in RAM
 
-*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B (ADR-0058 A3.D4).]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the width is 784; per-field clean 1,605,632 B (ADR-0058 A5.D4).]*
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B (ADR-0058 A3.D4).]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the width is 784; per-field clean 1,605,632 B (ADR-0058 A5.D4).]* *[R0581 (ADR-0058 A6.D4), RATIFIED 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), AN AMENDMENT, not an annotation: the height is 572 on the tall frame; the per-field clean covers rows 0..567 x pitch on the tall frame (the black rows never), height x pitch on the 512 frames; the init clear covers all granted buffers and is what keeps the black rows and the last line's tail black.]*
 
 - **`am_fb_rpi4_flip(fb, parity)` itself cleans, first, before any early
   return.** Keyed on its **`parity` argument**, never on
@@ -424,7 +424,9 @@ it wrongly.)
 
 ### A1.2 — Every presenting stage starts from a clean slate, by construction
 
-*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the init clear covers all granted buffers at 672 × 512.]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the init clear covers all granted buffers at 784 x 512 and is what keeps the columns past period 937 black (ADR-0058 A5.D3).]*
+> **[Annotated by ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 2026-12-07 ("a: ratifico (Recommended)"); the late-field rule L1 ("L1: parte appena pulito"); placed 2026-12-07 at R0582's Gate 3.]** (A-4.6 row 11) The contract is kept (nothing the display reads is dirty in a cache when the post happens); in the flip-core images the cleaner moves to core 2, which cleans the published buffer after its publication and before its post. The text above is not removed.
+
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the init clear covers all granted buffers at 672 × 512.]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the init clear covers all granted buffers at 784 x 512 and is what keeps the columns past period 937 black (ADR-0058 A5.D3).]* *[R0581 (ADR-0058 A6.D4), RATIFIED 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), AN AMENDMENT, not an annotation: the height is 572 on the tall frame; the per-field clean covers rows 0..567 x pitch on the tall frame (the black rows never), height x pitch on the 512 frames; the init clear covers all granted buffers and is what keeps the black rows and the last line's tail black.]*
 
 - **`am_fb_rpi4_init`**, which every stage calls before it draws, zeroes
   and cleans **the whole allocation**: both halves when double-buffered,
@@ -588,7 +590,7 @@ it wrongly.)
 
 ### A1.6 — Register entries (Gate 5)
 
-*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the tear residual's extent in rows is unchanged (ADR-0058 A3.D9).]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the tear residual's extent in rows is unchanged (lines 44..299; the tail of line 299 is written by row 300 into the same buffer, ADR-0058 A5.D2).]*
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the tear residual's extent in rows is unchanged (ADR-0058 A3.D9).]* *[R0579 (ADR-0058 A5), RATIFIED 2026-12-04 ("a: ratifico (Recommended)"): the tear residual's extent in rows is unchanged (lines 44..299; the tail of line 299 is written by row 300 into the same buffer, ADR-0058 A5.D2).]* *[R0581 (ADR-0058 A6.D4), RATIFIED 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), AN AMENDMENT, not an annotation: on the tall frame the tear residual's extent in rows is lines 29..312 (rows 0..567); the per-field clean covers rows 0..567 x pitch, height x pitch on the 512 frames.]*
 
 - **C-PC1**, the clear colour (black). Trigger: a stage that needs a
   border colour instead. Owner: Platform Output.

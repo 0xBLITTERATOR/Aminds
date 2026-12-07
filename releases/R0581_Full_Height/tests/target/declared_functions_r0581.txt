@@ -1,0 +1,28 @@
+# R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; specs/full_height.txt revision 3,
+# FH-I.3): the functions whose object code (objdump -dr, addresses normalised, R0550/R0579's method) may differ between the base (f6cf921e, the ratified commit: main)
+# and the commit. Model in force: Opus 5.5. object<TAB>function; a trailing '*' is a prefix (a compiler clone .constprop/.isra/.part, or a family: gp_* the boot
+# line's pieces, fb_on_line* and fb_on_line_panel* their c0p probe twins). WRITTEN AND COMMITTED BEFORE THE RUN, copied from FH-I.3's list: fb_on_line,
+# fb_on_line_panel (and the c0p twins), am_fb_rpi4_init, put_config_tags, am_fb_rpi4_request_next, am_fb_rpi4_req_width, am_fb_rpi4_req_height (new),
+# am_fb_rpi4_tall_for_height (new), am_fb_rpi4_geom_print and gp_*, am_fb_rpi4_panel_attach, am_fb_rpi4_panel_latch, am_fb_rpi4_fc_publish_closing and
+# am_fb_rpi4_flip (MA-2: the clean's range) and the clean-range helper; main.o: efficient_on_line, lut_on_line, the Kickstart block's function (kernel_main, R0579's
+# reading: the copy declaration and its asserts are in it), fc_start only if a helper is inlined into it. The clean-range helper is am_fb_rpi4_clean_rows, a static
+# inline of am_fb_rpi4.h (no symbol of its own): its callers are am_fb_rpi4_fc_publish_closing and am_fb_rpi4_flip, both listed. One function outside this list
+# stops Gate 3 (FH-I.3); it is reported to Francesco, never added silently.
+am_fb_rpi4.o	fb_on_line*
+am_fb_rpi4.o	fb_on_line_panel*
+am_fb_rpi4.o	am_fb_rpi4_init
+am_fb_rpi4.o	put_config_tags
+am_fb_rpi4.o	am_fb_rpi4_request_next
+am_fb_rpi4.o	am_fb_rpi4_req_width
+am_fb_rpi4.o	am_fb_rpi4_req_height
+am_fb_rpi4.o	am_fb_rpi4_tall_for_height
+am_fb_rpi4.o	am_fb_rpi4_geom_print
+am_fb_rpi4.o	gp_*
+am_fb_rpi4.o	am_fb_rpi4_panel_attach
+am_fb_rpi4.o	am_fb_rpi4_panel_latch
+am_fb_rpi4.o	am_fb_rpi4_fc_publish_closing
+am_fb_rpi4.o	am_fb_rpi4_flip
+main.o	efficient_on_line
+main.o	lut_on_line
+main.o	kernel_main
+main.o	fc_start

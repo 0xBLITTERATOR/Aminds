@@ -1,0 +1,28 @@
+R0582 + R0581 - the freeze question (draft, 2026-12-07; to be checked by a fresh agent before it is put)
+
+PREMISES (stated facts and their sources)
+P1. Sitting S1 first capture logs/r0582_s1_f.log: both readers INVALID SHORT-CAPTURE last_t=385 (r0582-gate0 c99066a6, docs/gate4/reading_s1.txt). Repeated once per CC-17.3 rank 1.
+P2. Repeat logs/r0582_s1_f2.log, his six answers (no, no, no, no, si, si): both readers --second --cck SAME: VERDICT: PASS; "R0581 RULE L ON THIS IMAGE: held (windows to t=365)" (fca8d44c, docs/gate4/reading_s1_second.txt).
+P3. t=10 lead_min +78 us, 0 late (R0581 S2 -9700/69; S1 -24110/76; R0580 -1226/43). Worst window to t=365: t=110, -1920. 73 windows, none below -5000.
+P4. fcmax at most 132 us (timed model's range 0.4-1.8 ms); fcl 290 of 54328 takes (5 per mille).
+P5. Gate 3: clean-clone verify exit 0 at 36791507; Oracle epsilon 0 on four titles; no change under src/machine or the Reference (gate3_record.txt). So no Frozen Reference correction.
+P6. His words that leave two points open (R0582 docs/gate0/risposte.md, sitting_plan.txt "PUNTI APERTI"): "Dopo la congelata di R0582, R0581 ci si appoggia sopra" (his a after round 3) and "R0582 non puo' congelarsi senza R0581" (the text of his b, base R0581's branch).
+P7. R0581 alone failed its own rule L on its own image (S2, t=10 -9700); R0582's branch r0582-gate0 contains R0581's branch (built on it). Protocol rule 4: integration into main serial, in release-number order.
+P8. Gate 3 finding F-7 (gate3_implementation_notes.txt): by the letter of the ranking a board that halts reads INVALID with the STOP listed under ALSO APPLIES. Did not occur here.
+P9. Shipped image today kernel8-r0580-shipped (784 x 256). At the freeze the shipped image would be kernel8-r0582-shipped = the same bytes as kernel8-r0582-f, config.txt with max_framebuffer_height=1500; rollback kernel8-r0580-shipped.
+
+QUESTION 1 (header "R0581 regola L")
+"Il secondo avvio di R0582 passa: a t=10 +78 µs e 0 quadri in ritardo (R0581 da sola: -9700 µs con 69). Tutte le 73 finestre fino a t=365 sopra -5000 µs, la peggiore -1920. La regola L di R0581 su questa immagine (quadro alto + pulizia sul core 2) tiene. Vale come la prova della regola L di R0581?"
+ a "si, vale per R0581 (Recommended)": "R0581 chiude la sua regola L su questa immagine. Era il piano della tua risposta 'aspetta R0582': t=10 sul quadro alto si prova all'avvio di R0582."
+ b "no, serve un avvio di R0581": "Un'altra immagine solo per R0581. Ma R0581 senza R0582 ha gia' fallito t=10 due volte: fallirebbe di nuovo."
+
+QUESTION 2 (header "Ordine")
+"Le tue parole: 'dopo la congelata di R0582, R0581 ci si appoggia sopra' e 'R0582 non puo' congelarsi senza R0581'. Come congelo?"
+ a "insieme, in un passo (Recommended)": "Congelo R0581 e R0582 nello stesso passo: un'unica unione su main, R0581 registrata prima per numero. Diventa di serie kernel8-r0582-shipped (784 x 572, i 5 file del quadro alto); rientro kernel8-r0580-shipped. Nessuna correzione della macchina di riferimento."
+ b "prima R0582, poi R0581": "Come dicevano le parole di 'aspetta R0582'. Ma il ramo di R0582 contiene R0581: separarli vuol dire rifare R0582 su main e ripetere la verifica (circa 2,5 ore) e un avvio."
+ c "prima R0581, poi R0582": "Per numero. Ma R0581 da sola ha fallito la sua regola L: per un momento sarebbe congelato un quadro che fallisce."
+
+QUESTION 3 (header "Lettore")
+"Un rilievo del Gate 3 sul lettore di R0582: se la scheda si blocca, il lettore dice NON VALIDO e mette lo STOP sotto 'VALE ANCHE'. Nulla e' nascosto, ma la riga in testa non e' lo STOP. Qui non e' successo. Lascio cosi'?"
+ a "lascia cosi' (Recommended)": "Come e' scritto nella specifica che hai ratificato; lo STOP resta stampato."
+ b "metti lo STOP in testa": "Correggo il lettore e le sue prove prima della congelata."

@@ -1,0 +1,182 @@
+# R0581 Gate 3 round 2 - inject_s1_r0581.py, every case printed (S1's 108 and S2's I-S2-*), at 8148e7e5. Model in force: Opus 5.5.
+[PASS] read_s1_r0581.py selftest (the TALL line parses, without its height it does not, the old prefix does not; a missing statement reads missing; the base's first leg reads t=10 -1226/43 and t=120 -872/51; S2's tag differs from S1's and its keys are the health keys only; the injected cases are inject_s1_r0581.py's)
+[PASS] read_s1b_r0581.py selftest (the TALL line taken apart, without its height refused, the R0580 prefix refused; no statement reads missing; the base's t=10 window -1226/43; the S2 tag and its four keys)
+  [PASS] I-GOOD: TALL form, 784 x 572, n=5, rule L held to t=365, statement all as expected -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-TALL-PADDED: TALL form, granted width 796, n=5 -> VERDICT: REPORTED TALL-PADDED; PASS | CAUSE: - | DIGITS: height=572 leg_last=365 off_x=6 off_y=0 width=796
+  [PASS] I-TALL-PADDED-H: TALL form, granted height 580, n=5 -> VERDICT: REPORTED TALL-PADDED; PASS | CAUSE: - | DIGITS: height=580 leg_last=365 off_x=0 off_y=4 width=784
+  [PASS] I-TALL-PADDED-KEYS: TALL-PADDED and sota_top_as_told no: read, not decisive -> VERDICT: REPORTED TALL-PADDED; PASS | CAUSE: - | DIGITS: height=580 leg_last=365 off_x=0 off_y=4 width=784
+  [PASS] I-TALL-PADDED-LEAD: TALL-PADDED and rule L violated at t=10: the reading carried -> VERDICT: REPORTED TALL-PADDED; FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 off_x=6 off_y=0 ratio=100 t=10 width=796
+  [PASS] I-TALL-N4: TALL form with n=4 -> VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=572 n=4 width=784
+  [PASS] I-TALL-PADDED-N4: TALL form, padded, n=4: STOP, not REPORTED (4a before 4b) -> VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=580 n=4 width=796
+  [PASS] I-TALL-N6: TALL form with n=6 on one status line -> VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=572 n=6 width=784
+  [PASS] I-FELL-CONFIG: 784 x 512 after 'the 784 x 572 request was granted virt_h=2560, 4 buffers' -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=WIDE height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=784
+  [PASS] I-FELL-REFUSED: the tall request refused -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-REFUSED; then PASS | DIGITS: form=WIDE height=512 leg_last=365 why=TALL-REFUSED width=784
+  [PASS] I-FELL-2800: granted virt_h=2800 with 4 buffers: no config hint -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRANT; then PASS | DIGITS: form=WIDE height=512 leg_last=365 t_nbuf=4 t_virt_h=2800 why=TALL-UNDERGRANT width=784
+  [PASS] I-TALL-SHORT-H: granted height=540 with five buffers -> VERDICT: NOT TALLER | CAUSE: WIDE; GEOMETRY; then PASS | DIGITS: form=WIDE height=512 leg_last=365 t_height=540 t_nbuf=5 t_virt_h=3000 why=GEOMETRY width=784
+  [PASS] I-TALL-N4-SHORT-H: granted virt_h=2560, 4 buffers, height=540: GEOMETRY, no config hint -> VERDICT: NOT TALLER | CAUSE: WIDE; GEOMETRY; then PASS | DIGITS: form=WIDE height=512 leg_last=365 t_height=540 t_nbuf=4 t_virt_h=2560 why=GEOMETRY width=784
+  [PASS] I-FELL-MID: 672 x 512 with both causes' digits -> VERDICT: NOT TALLER | CAUSE: MID; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=MID height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=672
+  [PASS] I-FELL-MID-REFUSED: 672 x 512, both requests refused -> VERDICT: NOT TALLER | CAUSE: MID; TALL-REFUSED; then PASS | DIGITS: form=MID height=512 leg_last=365 why=TALL-REFUSED width=672
+  [PASS] I-FELL-STD: 640 x 512 with the three causes -> VERDICT: NOT TALLER | CAUSE: STD; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=STD height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=640
+  [PASS] I-FELL-NARROW: the 512 grant narrower (700) -> VERDICT: NOT TALLER | CAUSE: MID-NARROW; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=MID-NARROW height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=700
+  [PASS] I-FELL-STD-NARROW-MID: the 784 x 512 refused, the 672 grant narrower (660) -> VERDICT: NOT TALLER | CAUSE: STD-NARROW; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=STD-NARROW height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=660
+  [PASS] I-TALL-NARROW: G3 F-2: the tall grant 700 wide (672 x 572): a narrow form -> VERDICT: NOT TALLER | CAUSE: MID-NARROW-572; NO-TALL-CAUSE; then PASS | DIGITS: form=MID-NARROW-572 height=572 leg_last=365 why=NO-TALL-CAUSE width=700
+  [PASS] I-TALL-STD-NARROW: G3 F-2: the tall grant 660 wide (640 x 572) -> VERDICT: NOT TALLER | CAUSE: STD-NARROW-572; NO-TALL-CAUSE; then PASS | DIGITS: form=STD-NARROW-572 height=572 leg_last=365 why=NO-TALL-CAUSE width=660
+  [PASS] I-FELL-KEYS: NOT TALLER and the height keys no/yes: not decisive -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=WIDE height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=784
+  [PASS] I-FELL-MENU-NO: NOT TALLER and menu_centred_as_told no: decisive (the regression boot) -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PARTIAL MENU | DIGITS: form=WIDE height=512 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=784
+  [PASS] I-FELL-LEAD: NOT TALLER and rule L violated at t=120 -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-REFUSED; then FAIL RULE-L window t=120; base lead=-872 late=51; structure NOT-GIVEN | DIGITS: base_late=51 base_lead=-872 form=WIDE height=512 late=70 lead=-5100 ratio=100 t=120 why=TALL-REFUSED width=784
+  [PASS] I-MALFORMED: a form whose in-force count is not min(5, virt_h // height) (3000 rows, 4 buffers) -> VERDICT: INVALID | CAUSE: MALFORMED | DIGITS: height=572 nbuf=4 virt_h=3000
+  [PASS] I-MALFORMED-512: the 512 form with 2560 rows and 4 buffers in force -> VERDICT: INVALID | CAUSE: MALFORMED | DIGITS: height=512 nbuf=4 virt_h=2560
+  [PASS] I-FLIPOFF: every rung short at 640, the 1024-row re-request, in force 0 buffers -> VERDICT: STOP | CAUSE: FLIP-OFF | DIGITS: nbuf=0
+  [PASS] I-NOLINE: no boot line -> VERDICT: INVALID | CAUSE: BOOT-LINE-MISSING | DIGITS: -
+  [PASS] I-TWOLINES: the boot line twice -> VERDICT: INVALID | CAUSE: BOOT-LINE-TWICE | DIGITS: count=2
+  [PASS] I-NOHEIGHT: the boot line without 'height=' -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: -
+  [PASS] I-SHORTER-TALL: the TALL form with granted height 560 (impossible: tall is from the grant) -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: height=560 width=784
+  [PASS] I-RECT-WRONG: the rectangle's words altered (lines 29..311): the grammar is the ratified text, not the prefix -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: -
+  [PASS] I-PREFIX-ONLY: the prefix with other words -> VERDICT: INVALID | CAUSE: BOOT-LINE-GRAMMAR | DIGITS: -
+  [PASS] I-OLDTAG: '[R0579] presented area: 784 x 512 ...' -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=R0579-line
+  [PASS] I-OLDTAG-R0580: '[R0580] presented area:' -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=R0580-line
+  [PASS] I-P-IMAGE: banner r0580-p -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-p
+  [PASS] I-OLD-IMAGE: banner r0580-f (the shipped image booted by mistake) -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-f
+  [PASS] I-NOID: no identity line -> VERDICT: INVALID | CAUSE: NO-ID | DIGITS: -
+  [PASS] I-TWOID: the identity line twice -> VERDICT: INVALID | CAUSE: TWO-ID | DIGITS: count=2
+  [PASS] I-SECOND: a second invalid capture (--second) -> VERDICT: STOP | CAUSE: SECOND-INVALID BOOT-LINE-MISSING | DIGITS: -
+  [PASS] I-INITFAIL: the init failure text, no line -> VERDICT: STOP | CAUSE: INIT-FAILED | DIGITS: -
+  [PASS] I-STAGE-STOPPED: the stage stopped (code 3) at t=60 -> VERDICT: STOP | CAUSE: STAGE-STOPPED | DIGITS: code=3
+  [PASS] I-RINGOVF: Denise's ring overflow (code 5) -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: code=5
+  [PASS] I-FATAL: a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=144
+  [PASS] I-WARN: a WARNING line -> VERDICT: STOP | CAUSE: WARNING | DIGITS: line=144
+  [PASS] I-THROTTLE: throttled=0x00050005 at SotA's t=40 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=153
+  [PASS] I-THROTTLE-30: throttled at the leg's t=30 (before t=35): not row 3's; rule L judges throttled from 35 too: PASS -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-RATIO: ratio=97 at SotA's t=100 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=165 t=100
+  [PASS] I-FSTALL: fstall=2 on the last status line -> VERDICT: STOP | CAUSE: FSTALL | DIGITS: line=193
+  [PASS] I-FMIS: fmis=1 on the last status line -> VERDICT: STOP | CAUSE: FMIS | DIGITS: line=193
+  [PASS] I-MIX: mix=3 on the last status line -> VERDICT: STOP | CAUSE: MIX | DIGITS: line=193
+  [PASS] I-TORN: ' flip: torn' at SotA's t=50 -> VERDICT: STOP | CAUSE: FLIP-TORN | DIGITS: line=155
+  [PASS] I-REFUSED: ' flip: refused' at the leg's t=5 -> VERDICT: STOP | CAUSE: FLIP-REFUSED | DIGITS: line=56
+  [PASS] I-FLIP-OFF-STATUS: ' flip: off' at the leg's t=5 -> VERDICT: STOP | CAUSE: FLIP-OFF | DIGITS: line=56
+  [PASS] I-LEAD-6000: lead_min_us -6000 at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=2 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-LEAD-120: -5,100 at t=120 -> VERDICT: FAIL RULE-L | CAUSE: window t=120; base lead=-872 late=51; structure NOT-GIVEN | DIGITS: base_late=51 base_lead=-872 height=572 late=70 lead=-5100 ratio=100 t=120 width=784
+  [PASS] I-LEAD-350: -5,100 at t=350 -> VERDICT: FAIL RULE-L | CAUSE: window t=350; base lead=-2507 late=1; structure NOT-GIVEN | DIGITS: base_late=1 base_lead=-2507 height=572 late=0 lead=-5100 ratio=100 t=350 width=784
+  [PASS] I-LEAD-360: -5,100 at t=360 -> VERDICT: FAIL RULE-L | CAUSE: window t=360; base lead=3680 late=0; structure NOT-GIVEN | DIGITS: base_late=0 base_lead=3680 height=572 late=0 lead=-5100 ratio=100 t=360 width=784
+  [PASS] I-LEAD-365: -5,100 at t=365 (the leg's last window) -> VERDICT: FAIL RULE-L | CAUSE: window t=365; base lead=3506 late=0; structure NOT-GIVEN | DIGITS: base_late=0 base_lead=3506 height=572 late=0 lead=-5100 ratio=100 t=365 width=784
+  [PASS] I-LEAD-366: -5,100 in the window ending at t=370, after the leg -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-LEAD-5001: -5,001 at t=10 (the threshold) -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-5001 ratio=100 t=10 width=784
+  [PASS] I-LEAD-5000: -5,000 at t=10 (the floor holds) -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-LEAD-BOTH: violated at t=10 and t=120: the t=10 one decides -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-DIFFERS: check_cck_structure.sh DIFFERS and a violated window at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure DIFFERS | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-SAME: check_cck_structure.sh SAME and a violated window at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-RATIO-LEG: ratio 98 at the leg's t=25 (before t=30: rule L's) -> VERDICT: FAIL RULE-L | CAUSE: window t=25; base lead=3799 late=0; structure NOT-GIVEN | DIGITS: base_late=0 base_lead=3799 height=572 late=0 lead=5554 ratio=98 t=25 width=784
+  [PASS] I-RATIO-101: ratio 101 at the leg's t=200 (a recovery) -> VERDICT: FAIL RULE-L | CAUSE: window t=200; base lead=-1264 late=1; structure NOT-GIVEN | DIGITS: base_late=1 base_lead=-1264 height=572 late=0 lead=2353 ratio=101 t=200 width=784
+  [PASS] I-THROTTLE-LEG: throttled in the leg (t=40): row 3 before rule L -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=65
+  [PASS] I-LEAD-AFTER-MENU: -60000 at t=400, after 'menu opened' -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-LEAD-SOTA: -60000 at SotA's t=60 (after the menu) -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-SHORT-LEG: the menu opened at t=300 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=300
+  [PASS] I-SHORT-LEG-360: the menu opened at t=360 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=360
+  [PASS] I-SHORT-LEG-365: the menu opened at t=365: the leg reaches 365 -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-HOLE-120: the status line t=120 missing from the leg -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=365
+  [PASS] I-LEAD-SHORT-AND-BAD: a violated window AND the leg short -> VERDICT: FAIL RULE-L | CAUSE: window t=100; base lead=1744 late=0; structure NOT-GIVEN | DIGITS: base_late=0 base_lead=1744 height=572 late=0 lead=-5500 ratio=100 t=100 width=784
+  [PASS] I-BASEMISSING: the base capture absent: the violation without a base -> VERDICT: FAIL RULE-L | CAUSE: window t=10; BASE-ABSENT; structure NOT-GIVEN | DIGITS: height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-BASEMISSING-GOOD: the base capture absent, rule L held: never a PASS -> VERDICT: BASE-ABSENT | CAUSE: absent | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-BASE-HASH: the base with one byte changed, rule L held: never a PASS -> VERDICT: BASE-ABSENT | CAUSE: sha256-differs | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-BASE-HASH-BAD: the base with one byte changed and a violation -> VERDICT: FAIL RULE-L | CAUSE: window t=120; BASE-ABSENT; structure NOT-GIVEN | DIGITS: height=572 late=0 lead=-5100 ratio=100 t=120 width=784
+  [PASS] I-TRUNC: the capture ends inside the last status line -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: -
+  [PASS] I-NOTDRAINED: a [USBH] ring record after the last status line -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-NOTDRAINED-CUT: the capture ends inside a ring record -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=125
+  [PASS] I-ORDER: another title chosen before State of the Art -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=2
+  [PASS] I-ORDER-WRONG: the wrong diskette chosen -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-NORESET: no Ctrl-Amiga-Amiga after the load -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-NOLOADED: no loaded line -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-NOINSERTED: no inserted line -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-BEFORE: the only reset before the load -> VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1
+  [PASS] I-ORDER-RESET-IN-EMPTY: the reset inside the 100 empty fields (R0579 D-17) -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-LAST-SCENE: the log ends at State of the Art's t=100 -> VERDICT: INVALID | CAUSE: LAST-SCENE | DIGITS: last_t=100
+  [PASS] I-NOTSPOOKY: the boot diskette is not Spooky Town -> VERDICT: INVALID | CAUSE: NOT-SPOOKY | DIGITS: -
+  [PASS] I-NOTDRAINED-AND-LEAD: not drained AND rule L violated: row 1 first -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-FATAL-AND-LEAD: a FATAL line AND rule L violated: row 3 before rule L -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=144
+  [PASS] I-N4-AND-LEAD: TALL n=4 AND rule L violated: the grant before rule L -> VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=572 n=4 width=784
+  [PASS] I-NOSTMT: no statement -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: height=572 width=784
+  [PASS] I-STMT-MISSINGKEY: firmware_same missing -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: height=572 width=784
+  [PASS] I-BADKEY: a key outside its words (tearing_seen: forse) -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: height=572 width=784
+  [PASS] I-BADKEY-NAME: an unknown key (the dropped wb_borders_as_told) -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: height=572 width=784
+  [PASS] I-WORDS: his prose in place of a key -> VERDICT: NEEDS-KEY | CAUSE: sota_top_as_told | DIGITS: height=572 width=784
+  [PASS] I-SOTA-TOP-NO: sota_top_as_told no -> VERDICT: PARTIAL | CAUSE: SOTA-TOP | DIGITS: height=572 width=784
+  [PASS] I-SOTA-BOT-NO: sota_bottom_as_told no -> VERDICT: PARTIAL | CAUSE: SOTA-BOTTOM | DIGITS: height=572 width=784
+  [PASS] I-MENU-NO: menu_centred_as_told no -> VERDICT: PARTIAL | CAUSE: MENU | DIGITS: height=572 width=784
+  [PASS] I-NOTCH-YES: lastline_notch_wrong yes -> VERDICT: PARTIAL | CAUSE: NOTCH | DIGITS: height=572 width=784
+  [PASS] I-NOTCH-AND-STUTTER: notch yes AND stutter yes: row 7 before row 8 -> VERDICT: PARTIAL | CAUSE: NOTCH | DIGITS: height=572 width=784
+  [PASS] I-STUTTER: stutter_or_flashing_seen: yes -> VERDICT: STOP | CAUSE: STUTTER | DIGITS: height=572 width=784
+  [PASS] I-TEAR: tearing_seen: yes -> VERDICT: STOP | CAUSE: TEAR | DIGITS: height=572 width=784
+  [PASS] I-FW-NO: firmware_same: no -> VERDICT: STOP | CAUSE: FW-CHANGED | DIGITS: height=572 width=784
+  [PASS] I-SOUND-NO: picture_sound_usual: no -> VERDICT: STOP | CAUSE: SOUND-NOT-USUAL | DIGITS: height=572 width=784
+  [PASS] I-SI: his 'si' and 'Si'' read yes -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-GOOD: S2: Spooky Town to t=390, menu closed, rule L held, the four keys as expected -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-READ-AS-S1: the S2 capture read WITHOUT --s2: S1's tag wanted -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0581-f2
+  [PASS] I-S2-S1-IMAGE: S2 read of S1's image (banner r0581-f): the old round's image booted -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0581-f
+  [PASS] I-S2-SHIPPED: S2 read of the shipped image (banner r0580-f) -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=r0580-f
+  [PASS] I-S2-NOID: S2: no identity line -> VERDICT: INVALID | CAUSE: NO-ID | DIGITS: -
+  [PASS] I-S2-TWOID: S2: the identity line twice -> VERDICT: INVALID | CAUSE: TWO-ID | DIGITS: count=2
+  [PASS] I-S2-SECOND: S2: the menu at t=300 on the repeated capture -> VERDICT: STOP | CAUSE: SECOND-INVALID RULE-L-SHORT | DIGITS: leg_last=300
+  [PASS] I-S2-INITFAIL: S2: the init failure, no line -> VERDICT: STOP | CAUSE: INIT-FAILED | DIGITS: -
+  [PASS] I-S2-STAGE-STOPPED: S2: the stage stopped (code 3) at t=60 -> VERDICT: STOP | CAUSE: STAGE-STOPPED | DIGITS: code=3
+  [PASS] I-S2-RINGOVF: S2: Denise's ring overflow (code 5) -> VERDICT: STOP | CAUSE: DENISE-RING | DIGITS: code=5
+  [PASS] I-S2-TRUNC: S2: the capture ends inside the last status line -> VERDICT: INVALID | CAUSE: TRUNCATED | DIGITS: -
+  [PASS] I-S2-NOTSPOOKY: S2: the boot diskette is not Spooky Town -> VERDICT: INVALID | CAUSE: NOT-SPOOKY | DIGITS: -
+  [PASS] I-S2-NOTDRAINED: S2: a [USBH] ring record after the last status line -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-S2-NOTDRAINED-CUT: S2: the capture ends inside a ring record -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=78
+  [PASS] I-S2-NOLINE: S2: no boot line -> VERDICT: INVALID | CAUSE: BOOT-LINE-MISSING | DIGITS: -
+  [PASS] I-S2-OLDTAG: S2: '[R0580] presented area:' -> VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=R0580-line
+  [PASS] I-S2-MALFORMED: S2: 3000 rows and 4 buffers in force -> VERDICT: INVALID | CAUSE: MALFORMED | DIGITS: height=572 nbuf=4 virt_h=3000
+  [PASS] I-S2-FATAL: S2: a FATAL line -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=17
+  [PASS] I-S2-WARN: S2: a WARNING line -> VERDICT: STOP | CAUSE: WARNING | DIGITS: line=17
+  [PASS] I-S2-THROTTLE: S2: throttled at t=40 -> VERDICT: STOP | CAUSE: THROTTLED | DIGITS: line=63
+  [PASS] I-S2-THROTTLE-30: S2: throttled at t=30 (before 35): PASS -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-RATIO: S2: ratio 97 at t=200 -> VERDICT: STOP | CAUSE: RATIO | DIGITS: line=95 t=200
+  [PASS] I-S2-RATIO-LEG: S2: ratio 98 at t=25 (before t=30: rule L's) -> VERDICT: FAIL RULE-L | CAUSE: window t=25; base lead=3799 late=0; structure NOT-GIVEN | DIGITS: base_late=0 base_lead=3799 height=572 late=0 lead=1578 ratio=98 t=25 width=784
+  [PASS] I-S2-RATIO-101: S2: ratio 101 at t=200 -> VERDICT: FAIL RULE-L | CAUSE: window t=200; base lead=-1264 late=1; structure NOT-GIVEN | DIGITS: base_late=1 base_lead=-1264 height=572 late=0 lead=-114 ratio=101 t=200 width=784
+  [PASS] I-S2-FSTALL: S2: fstall=2 on the last status line -> VERDICT: STOP | CAUSE: FSTALL | DIGITS: line=133
+  [PASS] I-S2-FMIS: S2: fmis=1 on the last status line -> VERDICT: STOP | CAUSE: FMIS | DIGITS: line=133
+  [PASS] I-S2-MIX: S2: mix=3 on the last status line -> VERDICT: STOP | CAUSE: MIX | DIGITS: line=133
+  [PASS] I-S2-TORN: S2: ' flip: torn' at t=50 -> VERDICT: STOP | CAUSE: FLIP-TORN | DIGITS: line=65
+  [PASS] I-S2-REFUSED: S2: ' flip: refused' at t=5 -> VERDICT: STOP | CAUSE: FLIP-REFUSED | DIGITS: line=56
+  [PASS] I-S2-FLIP-OFF: S2: ' flip: off' at t=5 -> VERDICT: STOP | CAUSE: FLIP-OFF | DIGITS: line=56
+  [PASS] I-S2-FLIPOFF-LINE: S2: in force 0 buffers -> VERDICT: STOP | CAUSE: FLIP-OFF | DIGITS: nbuf=0
+  [PASS] I-S2-N4: S2: the TALL form with n=4 -> VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=572 n=4 width=784
+  [PASS] I-S2-PADDED: S2: TALL form granted 796 wide -> VERDICT: REPORTED TALL-PADDED; PASS | CAUSE: - | DIGITS: height=572 leg_last=365 off_x=6 off_y=0 width=796
+  [PASS] I-S2-FELL: S2: 784 x 512 after the 2560 / 4-buffer grant -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-OR-NOT-HONOURED; then PASS | DIGITS: form=WIDE height=512 leg_last=365 t_nbuf=4 t_virt_h=2560 why=TALL-UNDERGRANT width=784
+  [PASS] I-S2-FELL-LEAD: S2: NOT TALLER and rule L violated at t=120 -> VERDICT: NOT TALLER | CAUSE: WIDE; TALL-REFUSED; then FAIL RULE-L window t=120; base lead=-872 late=51; structure NOT-GIVEN | DIGITS: base_late=51 base_lead=-872 form=WIDE height=512 late=70 lead=-5100 ratio=100 t=120 why=TALL-REFUSED width=784
+  [PASS] I-S2-LEAD-10: S2: -6,000 at t=10 (S1's failing window) -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=2 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-S2-LEAD-24110: S2: S1's own reading repeated (-24,110 at t=10, late 76) -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=76 lead=-24110 ratio=100 t=10 width=784
+  [PASS] I-S2-LEAD-5000: S2: -5,000 at t=10 (the floor holds) -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-LEAD-5001: S2: -5,001 at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-5001 ratio=100 t=10 width=784
+  [PASS] I-S2-LEAD-120: S2: -5,858 at t=120 (S1's t=120 reading) -> VERDICT: FAIL RULE-L | CAUSE: window t=120; base lead=-872 late=51; structure NOT-GIVEN | DIGITS: base_late=51 base_lead=-872 height=572 late=0 lead=-5858 ratio=100 t=120 width=784
+  [PASS] I-S2-LEAD-365: S2: -5,100 at t=365 (the leg's last window) -> VERDICT: FAIL RULE-L | CAUSE: window t=365; base lead=3506 late=0; structure NOT-GIVEN | DIGITS: base_late=0 base_lead=3506 height=572 late=0 lead=-5100 ratio=100 t=365 width=784
+  [PASS] I-S2-LEAD-370: S2: -5,100 at t=370 (after the leg: information) -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-LEAD-BOTH: S2: violated at t=10 and t=120: t=10 decides -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-S2-DIFFERS: S2: check_cck_structure.sh DIFFERS and a violation at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure DIFFERS | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-S2-SAME: S2: check_cck_structure.sh SAME and a violation at t=10 -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure SAME | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-S2-END-360: S2: the capture ends at t=360 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=360
+  [PASS] I-S2-END-365: S2: the capture ends at t=365 exactly -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-MENU-300: S2: the menu opened at t=300 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=300
+  [PASS] I-S2-MENU-365: S2: the menu opened at t=365: the leg reaches 365 -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-HOLE-120: S2: the status line t=120 missing -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=365
+  [PASS] I-S2-DISK-AFTER: S2: the menu at t=375 and a disk change in it (after the leg): told, not judged -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-DISK-IN-LEG: S2: the menu at t=200 and a disk change in it: the leg ends at 200 -> VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=200
+  [PASS] I-S2-SOTA-SWAP: S2: State of the Art chosen after the leg (S1's step done by habit): told, not judged -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-BASEMISSING: S2: the base absent and a violation -> VERDICT: FAIL RULE-L | CAUSE: window t=10; BASE-ABSENT; structure NOT-GIVEN | DIGITS: height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-S2-BASEMISSING-GOOD: S2: the base absent, rule L held: never a PASS -> VERDICT: BASE-ABSENT | CAUSE: absent | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-BASE-HASH: S2: the base with one byte changed: never a PASS -> VERDICT: BASE-ABSENT | CAUSE: sha256-differs | DIGITS: height=572 leg_last=365 width=784
+  [PASS] I-S2-FATAL-AND-LEAD: S2: FATAL and a violation: row 3 first -> VERDICT: STOP | CAUSE: FATAL | DIGITS: line=17
+  [PASS] I-S2-NOTDRAINED-AND-LEAD: S2: not drained and a violation: row 1 first -> VERDICT: INVALID | CAUSE: LOG-NOT-DRAINED | DIGITS: status_after_last_record=0
+  [PASS] I-S2-NOSTMT: S2: no statement -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: height=572 width=784
+  [PASS] I-S2-S1-STMT: S2 with S1's eight-key statement: the picture keys are unknown here -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: height=572 width=784
+  [PASS] I-S2-MISSINGKEY: S2: firmware_same missing -> VERDICT: NO-STATEMENT | CAUSE: MISSING | DIGITS: height=572 width=784
+  [PASS] I-S2-BADKEY: S2: tearing_seen: forse -> VERDICT: NO-STATEMENT | CAUSE: BADKEY | DIGITS: height=572 width=784
+  [PASS] I-S2-WORDS: S2: prose in place of a key -> VERDICT: NEEDS-KEY | CAUSE: tearing_seen | DIGITS: height=572 width=784
+  [PASS] I-S2-STUTTER: S2: stutter_or_flashing_seen: yes -> VERDICT: STOP | CAUSE: STUTTER | DIGITS: height=572 width=784
+  [PASS] I-S2-TEAR: S2: tearing_seen: yes -> VERDICT: STOP | CAUSE: TEAR | DIGITS: height=572 width=784
+  [PASS] I-S2-FW-NO: S2: firmware_same: no -> VERDICT: STOP | CAUSE: FW-CHANGED | DIGITS: height=572 width=784
+  [PASS] I-S2-SOUND-NO: S2: picture_sound_usual: no -> VERDICT: STOP | CAUSE: SOUND-NOT-USUAL | DIGITS: height=572 width=784
+  [PASS] I-S2-TEAR-AND-LEAD: S2: a violation and tearing yes: rule L first -> VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | DIGITS: base_late=43 base_lead=-1226 height=572 late=0 lead=-6000 ratio=100 t=10 width=784
+  [PASS] I-S2-SI: S2: 'si' and 'Si'' read yes -> VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784
+inject_s1_r0581: 177 cases; every case as declared, the readers agree to the digit
+exit 0

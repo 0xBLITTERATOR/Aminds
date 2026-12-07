@@ -1,0 +1,162 @@
+R0581 "Full Height" - GATE 3 RECORD (ADR-0058 Amendment A6 and its annotations of ADR-0040, 0044, 0052, 0072, 0081, 0084, 0086; RATIFIED by Francesco 2026-12-06,
+"a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; specs/full_height.txt revision 3; docs/gate1/sitting_plan.txt revision 3).
+MODEL IN FORCE: Opus 5.5 (gate-new-mechanism-implementation: the escalated Gate 3 that Gate 0 and Gate 2 called for - a new presented frame geometry, a new
+ladder rung, a new per-field black). Worktree /home/francesco/aminds-build/r0581-gate0-wt, branch r0581-gate0, base f6cf921e (the ratified commit; main). 2026-12-06.
+The method, the decisions (D-1, D-2), the deviation (D-T), the findings (F-1 .. F-17, G3-T1) and the test-authoring bugs (TA-1 .. TA-15) are in
+gate3_implementation_notes.txt; this file is the results. Every output named here is in docs/gate3/runs/.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+GATE 3'S STATE: THE HOST WORK IS DONE AND GATE 3 IS STOPPED ON ONE ROW. T-ID (FH-I.3) FAILS BY THE LETTER on F: two functions of main.o outside the declared
+list differ (ks_field, ks_disk_swap.constprop.0), each only in instruction selection for offsets moved by the declared growth of am_fb_rpi4_t (G3-T1). FH-I.3:
+"one function outside it stops Gate 3". The F image is built and checked, its folder written under /home/francesco/aminds-build/r0581-images/deliver/; the run
+sheet is HELD: no image goes to the sitting before his answer to G3-T1.
+
+======================================================================
+1. THE MECHANISM (CPU_MILESTONE_STATE.md's conventions, the fields that apply; the notes' section 1 in full)
+======================================================================
+ Scope: src/hal/rpi4 only (am_fb_rpi4.h, am_fb_rpi4.c, main.c, config.txt; flip_cal.c an annotation). The machine, the Reference, include/, the goldens,
+   tools/refexport, tools/oracle: EMPTY diff against f6cf921e.
+ The tall frame: 784 x 572; machine lines 29..312 (284 = 313 - 29) to rows 2(v-29) and 2(v-29)+1 (LACE clear) or 2(v-29)+parity (woven); rows 568..571 the two
+   black lines, never written; head columns 0..721 (periods 186..907 of row v), tail 722..751 (periods 0..29 of row v+1), pad 752..783 never written; line 312
+   has no tail. The black at vpos 311 (FH-2.3b): 1,504 stores a field progressive (752 woven) into line 311's tail and line 312's head, overwritten by row 312
+   when it arrives. Rung 3 (784 x 572, 3,432 rows) first in a flip image without AM_CORES_FLIP_CAL; REFUSED / UNDERGRANT / SHORTH -> rung 2 (784 x 512);
+   at most five requests; tall = granted height >= 572. The boot line "[R0581] presented area: ..." with the granted width, height and pitch in every form.
+   The F12 panel's top 150 on the tall frame. The per-field clean rows 0..567.
+ MASK/MATCH: not applicable (no 68000 opcode). CCR / fallible operations / A7 aliasing / PC advancement: not applicable (no 68000 instruction changes).
+ Formula's origin: the row rule REUSED from ADR-0058 D3 / A2.D1 (R0461, R0488) with the first line from a helper; head/tail/pad REUSED unchanged from A5
+   (R0579); the rung REUSED in shape from A5.D5; the black at vpos 311 NEWLY DERIVED from FH-2.3b. Closest precedents: R0579's tail write (a row writing
+   into the previous line's rows), R0550's geom_* "first cause kept", R0579's geom_mid_* appended last.
+
+======================================================================
+2. COMMITS (first parent, after the base f6cf921e)
+======================================================================
+56a80428  the tests first (T-* runners, the oracle fh_oracle.h, the readers, the injector, T-ID's declared lists committed before any identity run)
+ee9ec13d  the implementation and the ADR texts (ADR-0058 A6 and the seven annotations)
+b8757ac6  Gate 2's question check of the ratification question, found uncommitted at Gate 3, committed as written
+3a909488  the older tests the rule change touches, amended in place (spec section 4), and the frozen view's twenty-third layer (F-10 .. F-17)
+9083c722  TA-15: the image check's boot-line witnesses one per literal (THE IMAGES' COMMIT; the image's bytes equal 3a909488's)
+(last)    this record, the notes, the run sheet, runs/ (text only, outside every build input)
+git diff --stat f6cf921e..HEAD -- src/machine include reference third_party golden tools/refexport tools/oracle: EMPTY.
+
+======================================================================
+3. COUNTS AND VERDICTS
+======================================================================
+R0581's own tests (18 ctest entries, every one in verify; runs/group_counts.txt, each alone under the lock):
+  run_full_height_tests (T-TGEOM, T-TALL, T-TALL-EDGE, T-TALL-ORDER, T-TLACE, T-SHORT, T-S512, T-TLADDER, T-TFLIP, T-TBOOT)   202 checks, 0 failed
+  run_init_fh (T-TINIT)  23     run_fh_panel  118     run_clean_fh  100     run_replica_fh  86     run_hash_fh (T-THASH)  4
+  run_det_fh (T-TDET)  254      run_copy_fh (T-TCOPY)  11      run_grammar_fh  20
+  check_config_r0581  6 (selftest 5)      check_full_height Q1-Q12  12 (selftest 12)
+  TOTAL 853 checks in 11 programs and 2 selftests, 0 failed.
+The mutants (runs/mutants.txt): 54 (MT1-MT41 with their b-forms): 53 killed, 1 DECLARED EQUIVALENT (MT39a: dropping "tall &&" from the black's condition
+  changes no store - on the 512 frames vpos 311 is window row 267 >= 256 and every sink returns first; pinned structurally by Q8); M0 passes.
+The readers (spec 7): read_s1_r0581.py and read_s1b_r0581.py, both --selftest PASS; 108 injected cases, every one as declared in BOTH readers, agreeing to the
+  digit (runs/inject_s1_table.txt); 55 reader mutants, every one killed, M0 passes (runs/mutate_read_s1.txt).
+T-ID (FH-I.3, FH-I.4; runs/identity_f.txt, identity_h.txt, tid_explanation.txt): every src/machine object identical, every HAL object but am_fb_rpi4.o and
+  main.o identical (F 66 + 2, H 44 + 2). H: only declared functions and immediates-only layout shifts - no H boot added. F: two undeclared functions differ
+  beyond immediates: G3-T1, GATE 3 STOPPED.
+FH-I.1 (runs/fhi1_machine_identity.txt): libaminds_machine.a from a fresh base clone and from the commit's sources: 12 of 12 members cmp-equal with debug info
+  stripped (by plain cmp they differ only in DWARF: each tree's path); the 3,200-field exports of Capricorn One, State of the Art and Workbench 1.3 cmp-equal.
+The host Oracle (runs/oracle_r0555.txt): oracle_r0555.sh (ADR-0085 D10, the Oracle in force since R0555; spec FH-I.1 names R0541's oracle_cores.sh, stale
+  since R0555 - R0579's F-14 and R0580's G3-F7 recorded the same slip), the exporters of the commit's host build, ONE title at a time, each work directory deleted
+  after it (R0580's D-v): "ORACLE R0555: epsilon = 0 ... every check holds" on Workbench 1.3, State of the Art, Capricorn One and Spooky Town (109 [PASS], 0 [FAIL]);
+  every title exits 5, the rcm host FINDING (the worker's largest per-replay CPU time above 100 us: 3.2-33.3 ms over the eight cores runs on this host, a host measure), the same exit
+  R0579's and R0580's records show.
+The cost (FH-2, item 5; docs/gate3/tools/cost_fh.c, padskip.c): drawing the tall frame costs 1.107-1.111 x the 512 frame (stores 1.109; 1.113 counting the 1,504
+  black stores a field); the clean's pad skip measured NO gain at identical pixels: NOT taken (his Q-1 b: lighten only if measured).
+The bands (spec 8.7; runs/bands_g3.txt; the shipped machine's exporter, a frame every 50 fields, counts only):
+  State of the Art, 256 sampled fields: the top band (29..43) non-uniform in 218 (up to 15 lines, 27 colours); 300..311 in 192 (up to 12); line 312 (head only)
+    in 105. Gate 0 read 111 for line 312: Gate 0 read line 312's tail from row 313 and used the pre-R0580 exporter; the other bands equal Gate 0's.
+  Workbench 1.3, 60: top 49 (1 line, 2 colours), bottom 0. Capricorn One, 240: top 19 (fields 8,950-9,850, 10 lines), line 312 once (field 3,500).
+  The run sheet's scene: t = 25-45 s from the reset (the title frame at 25-30, R0580's photo 1; the PC shows the new rows lit at 27, 28, 30 and 36-43 s).
+The older tests' development pass: section 4. mutate_window_check.sh (R0532) on the F ELF: 10 of 10 killed, every control as required. R0536's
+  mutate_smp_bar.sh: 84 of 85 killed, the one survivor M37 (B12), the ACCEPTED survivor since R0541 Gate 5 - the runner's documented expected result.
+
+======================================================================
+4. THE OLDER TESTS THE RULE CHANGE TOUCHES (spec section 4: amended in place, each annotated "R0581: A6 replaced this rule" or AMENDED BY NAME)
+======================================================================
+Found by a development pass over the whole verify recipe of the work tree's build (577 commands, each alone, continuing past a failure; the pass's command
+list predates R0581's own entries, which were run separately, section 3). Failures: [280] [301] [310] [341] [473] [518] [531] [535] [544] [555] [558] [559]
+[562] [563]; [576] [577] are make's own clean/depend recipe lines picked up by the extraction, not tests. Every one is addressed below and re-run alone: PASS.
+ LAYER (F-10, F-15): tests/r0542_frozen_view.py (the twenty-third layer, R0581_DECLARED, undo_r0581); R0567 check_usbp_structure.sh, R0568
+   check_usbh_structure.sh (undo_r0581 before R0579's); R0543 mutate_default_flip.sh (76 of 76) and R0536 mutate_smp_bar.sh (84 of 85, M37 as accepted)
+   copy R0581's declared directory.
+ RULE CHANGED (F-13, F-14, F-11): tests/check_component_observation.sh R17 (e) (2)-(3); tests/check_smp_barrier.sh B12's pin moved with it (19 rules, 0 failed);
+   tests/check_interlace_gating.sh field_parity 4 -> 6 (a DECLARED FINDING by the spec's own row); R0550 test_presented_area.c, check_presented_area.py
+   (P5, P9 and three mutant anchors); R0579 test_visible_area.c, run_grammar_va.sh, check_visible_area.py (P2-P6, P9, P14, P15) - the boot line's grammar
+   and the first rung.
+ FIXTURE (F-11): init-built setups in flip builds get the fake's REFUSE of the tall request first (the 512 frame results as before): R0550 test_init_ladder.c
+   (+ the ladder counts), test_replicas.c; R0579 test_init_va.c (+ the ladder counts), test_va_panel.c, test_replicas_va.c, test_det.c (70 checks);
+   R0564 test_dm_panel.c, test_dm_hash.c (under AM_CORES_FLIP && AM_FB_RPI4_TALL_HEIGHT: the files are also compiled against the pinned base driver).
+ ANCHOR (F-12, F-17): R0575 mutate_r0575.sh M28 (33 of 33); R0550 mutate_presented_area.sh MA16, MA21, MA22 (24 of 24); R0579 mutate_visible_area.sh MV8,
+   MV9b, MV10, MV15, MV16, MV25, MV29, MV30, MV32 (43 killed, 2 declared equivalent); R0532 mutate_window_check.sh P38 (10 of 10).
+ FIXTURE SOURCE (F-16): R0579 inject_s1.py builds its fixtures' boot lines from the frozen view's pre-R0581 driver (99 cases; mutate_read_s1 38 of 38);
+   R0580's injector imports it (165 cases; mutate_read_s1_r0580 63 of 63).
+ Pins swept: no other file pins the sha256 of any amended file (searched for every amended file's base hash).
+
+======================================================================
+5. THE IMAGE AND THE SITTING (runs/images.txt; runs/cck_explanation.txt; docs/gate3/run_sheet.txt, Italian, HELD)
+======================================================================
+  kernel8-r0581-f  e10434502c5e3ecdc9858da9a01d76cba92f59d950eb1fef0168be7c3ecab699  1,161,612 B  (ELF 3890d4dca4bea538d48069fff8ab9c6615c7d990ee8fc4df3b413f72ea223ceb)
+  config.txt       fc197c69f8478bd2604868f8ee4d4f319debd3e1fe0c833993a6a666fcc568f6  (the repository's, with max_framebuffer_height=1500; only kernel= changed)
+  Built from 9083c722 TWICE, kernel8.img and ELF cmp-identical (and the same bytes from 3a909488 in the first run, TA-15); SOURCE_DATE_EPOCH 1795003200;
+  check_rpi4_boot_image.sh 43 PASS, 0 FAIL; the shipped configure's witnesses and banner (usb-host .. ext-drives=on disk=Wb13_1.adf; no board-hash); the boot
+  line's literals present, [R0579] / [R0550] absent; check_config_r0581.sh on the delivered config.txt 6 PASS. base-f from f6cf921e = kernel8-r0580-shipped's
+  bytes (db3098f4...). p-compile (-DAMINDS_USB_HOST=OFF, his "Q-2 compila"): configures and builds with the tree's flags (6 warnings, all
+  -Wstringop-overflow in am_sha256.c and freestanding.c, files R0581 does not touch); nothing kept.
+  Folder: /home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f/ (kernel8-r0581-f.img, config.txt, SHA256SUMS; sha256sum -c OK). Nothing written to
+  /home/francesco/aminds-target-images.
+  check_cck_structure.sh strict: SAME against its pinned base (R0580's F Spooky image, ELF d474156a...) and against base-f; SC3 information: ks_field.lto_priv.0
+  1,104 -> 1,108 instructions (the g_fb layout). The readers' --cck word: SAME.
+  The sitting (Francesco's alone): ONE boot of F, log r0581_s1_f.log; no Pico boot, no H boot (FH-I.4's condition not met). Readers read_s1_r0581.py and
+  read_s1b_r0581.py. The run sheet leads with the kernel / nome log / esito table and opens with the HELD notice.
+
+======================================================================
+6. THE CLEAN-CLONE VERIFY (alone under /home/francesco/aminds-build/.timing.lock)
+======================================================================
+  A fresh clone of the branch at 9083c722 into /home/francesco/aminds-build/r0581-g3-verify (outside every work tree, git status clean), cmake -B build-verify
+  (default build type), then flock -x .timing.lock, TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify; nothing
+  else of mine ran while it held the lock.
+  attempt 1  9083c722  16:22-16:49  EXIT 2  stopped at R0536's "host unit and live tests T1-T12": T11 (iii) "worker dead at 121086", 1,000,000 inconsistent - the
+                                            known load flake (the brief's list). 307 steps, 34,167 [PASS] lines before it, 0 lines starting [FAIL].
+             R0536's run_unit_tests.sh ALONE under the lock: UNIT TESTS PASS (T10 PASS, T11 PASS). The whole verify rerun, as the rule says.
+  attempt 2  9083c722  16:50-18:53  EXIT 0  "[100%] Built target verify": 465 steps, 38,098 [PASS] lines, 0 lines starting [FAIL] (and no indented [FAIL] line
+                                            outside killed mutants' and planted failures' own lines: the run exits 0 only if every command does); one
+                                            [FINDING G3-F1] (R0580's T-DIFF ntsc, as designed) and 24 rcm host FINDING lines of the cores runs (a replay above
+                                            100 us, a host measure). R0581's lines: every runner PASS (section 3's counts), check_config and check_full_height
+                                            with their selftests, "R0581 mutants: ALL KILLED (equivalents as declared), M0 PASSES", both readers' selftests,
+                                            "inject_s1_r0581: 108 cases ... agree to the digit", "mutate_read_s1_r0581: M0 PASS; 55 mutants; every one killed".
+                                            The amended older suites (section 4) all pass in it. Known load-sensitive steps inside it: R0542 test_bf_e2e
+                                            14 checks, 0 failures; R0541 T-WAKE-LAT passed (its mutants killed); R0536 T10/T11 passed.
+  The logs (outside the repository): /home/francesco/aminds-build/r0581-g3-verify.log (attempt 2, sha256 1a443ea2cef1a7437321a0ec5151f7d731251013b5234e1f941374d45e58fea1,
+  54,879 lines), r0581-g3-verify.cfg.log, r0581-g3-verify.attempt1-r0536-t11.log, r0581-g3-r0536-alone.log. The clone was deleted after the run.
+
+======================================================================
+7. FINDINGS FOR FRANCESCO (not decided by Gate 3; the notes' section 3 in full)
+======================================================================
+  G3-T1  THE STOP. T-ID: ks_field and ks_disk_swap.constprop.0 (main.o, undeclared) differ beyond immediates, only because g_fb grows by the ratified tall
+         fields (0x138 -> 0x148) and the compiler picks str -> stur and re-places one address computation for the moved offsets. (a) accept them as a
+         consequence of the declared struct growth (R0580 G3-F10's precedent, "a: accetto") - Recommended; (b) add them to the declared list (his decision);
+         (c) reshape main.c's data so nothing shifts (beyond A6; not proposed). Until his answer no image goes to the sitting.
+  F-14   check_interlace_gating.sh's field_parity count 4 -> 6 (FH-2.3b's two black rows read the same row rule): an amended anchor the spec's own table calls
+         a declared finding. Accept, or ask for a single-read shape of fb_on_line (not done: beyond the smallest change).
+  F-10/F-15/F-16  the frozen view's twenty-third layer and its consumers, and the R0579/R0580 injectors reading the pre-R0581 driver: not listed in spec
+         section 4; the R0575/R0579 precedent followed. His confirmation asked.
+  D-1    the calibration image keeps rung 2 (FH-10.1 read over FH-5.2 for the frozen instrument). If he wants it tall, its step 0 offsets change.
+  D-2    the narrow forms name the request's height (572 at rung 3, 512 after a tall cause); FH-6.2 shows only 512.
+  F-1    UNDERGRANT with a short height prints FH-6.2's ", height=<h>" form; spec 7.5's case description words it differently. Recorded.
+  F-2    a tall grant narrower than 784, and a tall frame granted at the 512 rung, are not foreseen by the texts; the readers read the narrow tall forms as
+         NOT TALLER. Keep, or read them as TALL?
+  F-3    T-TLACE's text against FH-2.3b on row 567 in parity 1; the test follows FH-2.3b.
+  F-4    MT10's killer is I6b (added), not the spec's I2/I6.
+  F-5    the MALFORMED check's buffer-count rule read with row 2, a count of 0 excluded (row 3's STOP FLIP-OFF).
+  F-6    one hint, two names in the spec (CONFIG-LINE-ABSENT-SUSPECTED / -OR-NOT-HONOURED); the readers print row 4c's.
+  F-7    the sitting's last scene SOTA_STOP_S = 120 and the scene seconds 25-45 are the run sheet's (the spec leaves them to it).
+  F-8    " flip: off" is printed by no board line; " flip: refused" is read as the same STOP.
+  F-9    the readers' base capture logs/r0580_s2_f.log is read in place, outside the repository (its sha256 pinned): the injector and the selftests depend on a
+         file outside the clone on this machine; committing it is his decision.
+  F-11, F-12, F-13, F-17  the older tests' amendments (section 4): his confirmation of the list asked.
+  PROCESS NOTES  r0542_frozen_view.py edited by a short Python script (unique anchors asserted, the undo verified), near the brief's "never sed test scripts";
+         `pgrep -f` used once read-only; a tracked __pycache__ .pyc rewritten by a reader run, restored with git checkout and not committed.
+  DISK   / had 6.3 GB free at the start of the image work (the brief asks about 8): I deleted only my own trees (the identity work directories, the FH-I.1
+         clone, the host build after its binaries were copied; 7.3 GB free then). /home/francesco/aminds-build/tmp holds about 3.2 GB of other runs' scratch
+         (r0577_mut.*, r0578_mut.*, r0542_cbs.* from 2026-11-29 to 2026-12-05): not mine, not deleted.

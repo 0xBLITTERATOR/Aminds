@@ -1,0 +1,17 @@
+# R0582 Gate 3 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md revision 3, CC-14.2, CC-15.1):
+# the functions whose object code (objdump -dr, R0579's normalisation, R0581's method) may differ between B = 7bd62868 (R0581's head, the text R0582 starts
+# from) and the R0582 commit. Model in force: Opus 5.5. object<TAB>function; a trailing '*' is a prefix (a compiler clone: .constprop, .isra, .part).
+# WRITTEN AND COMMITTED BEFORE ANY R0582 CODE AND BEFORE THE IDENTITY RUN. One function outside this list stops Gate 3.
+# Beyond CC-14.2's names (Gate 3's finding F-G3-3, said in docs/gate3/gate3_implementation_notes.txt): ks_on_start (R0581's identity run showed fc_start
+# inlined there: no fc_start symbol in main.o), fc_read_stat (its loop runs to FS_NV, 44 -> 46; static, inlined or not), and the layout shifts (immediates
+# only) of main.o and am_fb_rpi4.o, which the script reports separately and does not count as changes (RE-8.4, R0581's rule).
+am_fb_rpi4.o	am_fb_rpi4_fc_publish_closing
+am_fb_rpi4.o	fb_clean_lines_nohook
+am_fb_rpi4.o	am_fb_rpi4_clean_stride
+main.o	fc_start*
+main.o	ks_on_start*
+main.o	fc_status*
+main.o	fc_field*
+main.o	fc_read_stat*
+smp_flip_worker_main.o	smp_flip_worker_main
+smp_flip_worker_main.o	fw_clean*

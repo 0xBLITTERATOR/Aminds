@@ -1,0 +1,24 @@
+R0581 - REPLY TO GATE 2 ROUND 2 (PASS WITH CHANGES), revision 3 of the three texts. 2026-12-06. Sonnet 5.5.
+Review: docs/gate2/gate2_review_round2.txt (commit abd57107); question check: docs/gate2/question_check_ratifica.txt. Texts: specs/full_height.txt, docs/gate1/adr_0058_a6.txt, docs/gate1/sitting_plan.txt (Italian: "REVISIONE 3").
+Each changed place carries a "REVISION 3" note. Line-by-line check done after the edits (grep of every note in the three files; the stale phrases "ZERO in the long fields", "-2.2 to -6.9", "2.9-3.7" are gone outside the notes that withdraw them).
+
+MA-R2-1  APPLIED, form A. SPEC FH-2.3b rewritten: on the TALL frame only, at vpos 311, in EVERY field, line 311's tail and line 312's head are written black (progressive rows 564..567, 1,504 stores; woven row 564 + parity's tail and row 566 + parity's head, 752); row 312 overwrites them; keyed on vpos alone. The reset-entry, VPOSW-clears and LACE-parity-1-turns-long corners are stated with their code citations. FH-2.4 (row 567 holds line 312 or black), FH-2.5, FH-3.1 restated. T-SHORT gains the three cases (reset entry, parity-0 field ending at 311, woven 313-then-312 rows) and "a long field writes exactly the 1,504 black stores and row 312 overwrites"; T-TALL-ORDER rewritten; T-TLACE woven case; mutants MT38 (parity key restored: killed by the reset-entry case), MT39 (black on the 512 frames or wrong woven rows), MT41 (row 312 not overwriting); single-buffer fall-back stated torn by design. Cost 149-163 us (126-140 with the pad skip) in section 2, A6.D4 and plan item 6. A6.D2 and C-PA3 and A6.8 point 2 follow.
+MA-R2-2  APPLIED. SPEC section 2 (2), A6.D4, plan item 6 and the ratification text: S1 and S2 are two different images (Denise lightened, core 0's loop reshaped by the LTO link, cck 3,128 -> 3,156); the same image between two boots moves 0.06-0.15 ms.
+m-R2-1   APPLIED. FH-2.3b says "on the TALL frame (tall = 1) ONLY"; T-SHORT states the 512 case; MT39.
+m-R2-2   APPLIED. FH-6.2: the UNDERGRANT form prints "height=<geom_tall_h>" when it is not 572; the reader's CONFIG-LINE hint only at height 572 or absent; I-TALL-N4-SHORT-H in 7.5 (and the plan's injected list); T-TINIT/T-TBOOT carry it.
+m-R2-3   APPLIED. SPEC 7.4 (d) and plan item 3: "line 312 whole and the right end of line 311 (about 4 %)", not "the last two lines"; the ratification text says what he sees.
+m-R2-4   APPLIED in the ratification text (r3): a line is 64 us; "un quinto di millisecondo" removed.
+n-R2-1   APPLIED. 2.9-3.6 ms, -4.1 to -4.8, band -2.1 to -6.8 (spec section 2, A6.D4, A6.8 point 7, plan item 6, ratification text).
+n-R2-2   APPLIED in r3: the 3.8 ms margin is named as t = 10's; no t = 120 margin is quoted.
+n-R2-3   APPLIED. FH-3.5 names am_fb_rpi4_flush (cleans height x pitch; only caller main.c:4734, the R0436 bring-up stage).
+n-R2-4   APPLIED. FH-3.5 lists the fb->base users (am_fb_rpi4.c:885, :1073, :1125, :1210; main.c:520, :558, :638, :671; flip_cal.c) as T-TCLEAN's basis.
+n-R2-5   APPLIED in r3: the note "A6.8 lists 0-9" is gone; short and long forms both say points 1-10.
+
+THE QUESTION CHECK (docs/gate2/question_check_ratifica.txt) - all in docs/gate2/domanda_ratifica_r3.txt (domanda_ratifica.txt is not edited):
+F1 / item 23  the menu's 120 was ratified at R0575 (ADR-0086 A5, "a: ratifico, due avvii (Recommended)"), not R0579.
+F2 / item 28  his R0580 words quoted character for character, typo and "e/o  l'acceleratore grafico. " included; (b) says the graphics accelerator needs his written approval first and is not covered.
+F3 / item 8   two images, not one; 0.06-0.15 ms for one image repeated.
+F4 / item 17  points 1-10 in the short form, its options and the long form.
+F5 / item 32  (c): the rebase debt (R0566's am_keymap rows, cck against the moved base, R0570's PB4-PB6 measured at two new sites), his Q1 a, R0561's own sittings (Q3 b), the core-0 bus-process change ("la macchina non cambia" stops holding).
+Items 7, 9, 20, 21, 29, 36, 37 and O1-O8: figures aligned; rule L on every window to t = 365 with about 2.5 ms of room at t = 35, 110, 350; the ladder's fifth rung; (b) an authorisation in advance, for core 0's drawing, yield not measured, with the levers (pad cache lines: covered; R-CLEAN-CORE2 and the second copy range: his further approval; accelerator: his written approval); Q-2's cost and default; what he sees (picture and menu about 10 % smaller, the black band, the reset strip); the sitting's duration and steps; the short and long option letters identical (a: ratify + Q-1 (b) + Q-2; b: ratify + Q-1 (a); c: change; d: not now).
+Not done: no code; no test run; domanda_ratifica_r3.txt is a draft for the coordinator's fresh check and its .md.

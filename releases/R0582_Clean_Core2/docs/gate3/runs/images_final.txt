@@ -1,0 +1,62 @@
+R0582 Gate 3 - build_r0582_images.sh 00a21df8 7bd62868 /home/francesco/aminds-build/r0582-images: THE IMAGES' RUN (Model in force: Opus 5.5). The image bytes equal those built from 33cd2408 and fdda5286 (kernel8.img 9eedb7df..., ELF 89e965ce...): 00a21df8 changed one comment word. The board build is -Wall -Wextra -Werror (flags.make); the 6 warnings are the LTO link's -Wstringop-overflow in am_sha256.c:106 and freestanding.c:194, the same 6 in base-f (B).
+=== build_r0582_images.sh from 00a21df84bfee653d62bfce5973cc40fff60c941 (base 7bd62868f1671af08ad6a533753b3b5385148c6c); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [INFO] base-f: sha256 969d61d93a3347cd4216a66a2c69280047144236deb1e5e1d55c861658321687 = R0581's S2 image kernel8-r0581-f2.img's (B reproduces the image R0581's S2 sat)
+  [PASS] r0582-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262, 1161820 B; ELF 89e965ce7fb8838b2734cf1e6caeabcd6941a64bcba255206d17abe91ecd638f)
+  [INFO] r0582-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0582-f: the boot line's, the status line's and the warning's literals ([R0582] picture clean, fcl, fcmax, flip-span, the refusal; R0581's and R0546's lines) are in the image
+  [PASS] r0582-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash, no core-0 probe
+  [PASS] r0582-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL)
+  [PASS] r0582-f: the publication (am_fb_rpi4_fc_publish_closing.constprop.0) holds no dc and no fb_clean_lines call, one dsb sy before the counter read; fw_clean is one symbol (CC-15.3 on the ELF)
+  [PASS] r0582-f: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [PASS] r0582-f: tests/check_flip_worker.sh --selftest (cores): 48 PASS,   [PASS] selftest: the identity case passes every rule
+  [PASS] cutoff: configured flip ON, cut OFF (6 warnings)
+  [PASS] cutoff: the publication is INLINED into ks_field.lto_priv.0 (no symbol of its own): its signature once, no dc and no fb_clean_lines call beside it, ks_field.lto_priv.0 holds 3 dc as in F's ks_field.lto_priv.0 (3); fw_clean is one symbol (CC-15.3 on the ELF)
+  [PASS] cutoff: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [PASS] cal: tests/check_flip_worker.sh (cal): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cal): empty
+  [PASS] p-compile: -DAMINDS_USB_HOST=OFF configures and builds with the tree's flags (6 warnings); nothing kept
+  [INFO] check_cck_structure.sh strict, f_vs_pinned_base: SAME - check_cck_structure: PASS
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: SAME - check_cck_structure: PASS
+  [PASS] the delivered config.txt is the repository's with only kernel= changed, plus the first comment line
+  [PASS] the delivered config.txt: check_config_r0581.sh (6 PASS; max_framebuffer_height=1500 present)
+  r0582-f (kernel8-r0582-f): 1161820 bytes; SHA256SUMS: 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262  kernel8-r0582-f.img;1af5d396f3ab3908402dd8b39b17353c0091925df05e5e79c6a4216007f9e7a6  config.txt;
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0582-images; nothing written to the delivery directory)
+exit 0
+=== cck_f_vs_pinned_base.txt
+=== R0563 check_cck_structure: base d474156ace019422... /home/francesco/aminds-build/r0580-cck-base/a/aminds_rpi4_boot.elf
+                                candidate 89e965ce7fb8838b... /home/francesco/aminds-build/r0582-images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (9eedb7df8378f5fd...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3156 instructions, the same masked sequence, all 612 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1104 -> 1108 instructions, 26 in changed regions
+check_cck_structure: PASS
+=== cck_f_vs_base-f.txt
+=== R0563 check_cck_structure: base 728f42ad01efa75e... /home/francesco/aminds-build/r0582-images/build/base-f/aminds_rpi4_boot.elf
+                                candidate 89e965ce7fb8838b... /home/francesco/aminds-build/r0582-images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (9eedb7df8378f5fd...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3156 instructions, the same masked sequence, all 612 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1108 instructions, the same masked sequence, all 187 internal branch targets equal
+check_cck_structure: PASS
+=== the same script at fdda5286 (images2): the same verdicts and bytes

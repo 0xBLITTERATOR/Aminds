@@ -96,9 +96,12 @@ sel MA15 && { fresh; edit $C 1 '"; the previous rectangle, ADR-0058 A3): "' '"; 
 #  occurs twice in am_fb_rpi4.c; MA16's anchor carries fb_on_line's own next line (its "below the window" return) and still mutates the base's test, as before.
 #  Was: 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {' alone.]
 # R0579: A5 replaced this rule - the head's "below the window" return is now "row 300: the tail only" (row 300 writes line 299's tail and no head).
-sel MA16 && { fresh; edit $C 1 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
-        return;   /* row 300: the tail only */' 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u) {
-        return;   /* row 300: the tail only */'; verdict MA16 "a vertical change (LINES + 1)" PA; }
+# R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-2.3, specs/full_height.txt section 4): fb_on_line's "below the
+#  window" test reads the frame's own line count, nl = am_fb_rpi4_lines(fb) (256 on the 512 rungs, 284 on the tall frame); the mutant is the same + 1 on the
+#  moved text. Was: 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {' + 'return;   /* row 300: the tail only */' -> '... LINES + 1u) {'.
+sel MA16 && { fresh; edit $C 1 'if (win_row >= nl) {
+        return;   /* the row after the last line (row 300 on a 512 rung): the tail only */' 'if (win_row >= nl + 1u) {
+        return;   /* the row after the last line (row 300 on a 512 rung): the tail only */'; verdict MA16 "a vertical change (LINES + 1)" PA; }
 sel MA17 && { fresh; edit $C 1 ': am_fb_rpi4_req_width(g_req_rung);   /* R0550 (Gate 2 C3)' ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'; verdict MA17 "the zero width readback defaults to REQ_WIDTH (R0579: 784) after a fallback request" INIT PCHK; }
 # R0579: A5 replaced this rule - the refused leg's first-cause assignment sits under `from == 2u`; the mutant assigns it on EVERY refused leg.
 sel MA18 && { fresh; edit $C 1 'if (from == 2u) {
@@ -109,12 +112,16 @@ sel MA18 && { fresh; edit $C 1 'if (from == 2u) {
                 if (from == 1u) {'; verdict MA18 "geom_fallback assigned on every refused leg, overwriting the first cause" INIT PCHK; }
 sel MA19 && { fresh; edit $C 2 'fb->geom_wide_virt_h, fb->geom_wide_nbuf);' 'fb->virt_height, fb->geom_wide_nbuf);'; verdict MA19 "the wide grant's digits not used: the line prints the second pass's" PA INIT; }
 sel MA20 && { fresh; edit $C 1 'if (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) {' 'if (fb->geom_fallback == 0u) {'; verdict MA20 "the line selected from geom_fallback alone (a narrow grant prints the wide form)" INIT PA; }
-sel MA21 && { fresh; edit $C 1 '    g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;
-fc_request:' 'fc_request:'; edit $C 1 '    g_req_rung = 2u;          /*' '    /*'; verdict MA21 "g_req_rung (R0579; A3's g_req_wide) / g_fc_virt_req not reset at the top of init" INIT PCHK; }
+# R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-5.1, FH-5.2): the two resets at the top of init read the first rung
+#  (g_req_rung = FB_FIRST_RUNG: 3, the tall request, in a flip-core Kickstart image; 2 otherwise) and its row count (TALL_ROWS at rung 3, WIDE_ROWS otherwise);
+#  the mutant removes the same two statements on the moved text. Was: '    g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;\nfc_request:' and '    g_req_rung = 2u;          /*'.
+sel MA21 && { fresh; edit $C 1 'g_fc_virt_req = (g_req_rung == 3u) ? AM_FB_RPI4_TALL_ROWS : AM_FB_RPI4_WIDE_ROWS;   /*' '/*'; edit $C 1 '    g_req_rung = FB_FIRST_RUNG;   /*' '    /*'; verdict MA21 "g_req_rung (R0579; A3's g_req_wide) / g_fc_virt_req not reset at the top of init" INIT PCHK; }
 sel MA22 && { fresh; python3 - <<'PY'
 import os, re
 p = os.path.join(os.environ['W'], 't/src/hal/rpi4/am_fb_rpi4.c'); t = open(p, encoding='utf-8').read()
-m = re.search(r'    if \(fb->fc_nbuf < AM_FB_RPI4_FC_NMIN\) \{\n        unsigned from = g_req_rung;.*?goto fc_request;\n        \}\n    \}\n', t, re.S)   # R0579: the block's new shape
+# R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-5.2-FH-5.4, MA-5): the block's condition gains the tall rung's SHORTH
+#  clause on a second line; the mutant moves the same whole block. Was: r'    if \(fb->fc_nbuf < AM_FB_RPI4_FC_NMIN\) \{\n        unsigned from = g_req_rung;...'
+m = re.search(r'    if \(fb->fc_nbuf < AM_FB_RPI4_FC_NMIN\n        \|\| \(g_req_rung == 3u && !am_fb_rpi4_tall_for_height\(fb->height\)\)\) \{\n        unsigned from = g_req_rung;.*?goto fc_request;\n        \}\n    \}\n', t, re.S)   # R0579: the block's new shape; R0581: the two-line condition
 blk = m.group(0); t = t.replace(blk, '')
 a = '    fb->fc_virt_h = granted_virt_h;\n    {'
 assert t.count(a) == 1

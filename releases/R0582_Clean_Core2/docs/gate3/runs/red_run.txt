@@ -1,0 +1,49 @@
+# R0582 Gate 3 - the RED run: the new tests against the UNCHANGED tree (head a8d2a61c, src identical to B = 7bd62868), 2026-12-07T08:18:13Z
+[FAIL] run_clean_cells: the build failed
+/home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:35:1: error: static assertion failed: "R0582 CC-7.1: ctl 96 of 128"
+   35 | _Static_assert(sizeof(fc_ctl_t) == 96u, "R0582 CC-7.1: ctl 96 of 128");
+      | ^~~~~~~~~~~~~~
+In file included from /home/francesco/aminds-build/r0582-gate0-wt/src/hal/rpi4/smp_flip_cells.h:32,
+                 from /home/francesco/aminds-build/r0582-gate0-wt/src/hal/rpi4/am_fb_rpi4.h:32,
+                 from /home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:30:
+/home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:36:16: error: ‘fc_ctl_t’ {aka ‘struct fc_ctl’} has no member named ‘fb_base’
+   36 | _Static_assert(offsetof(fc_ctl_t, fb_base) == 72u && offsetof(fc_ctl_t, clean_len) == 80u && offsetof(fc_ctl_t, clean_stride) == 88u, "R0582 CC-7.1: the order");
+      |                ^~~~~~~~
+/home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:36:54: error: ‘fc_ctl_t’ {aka ‘struct fc_ctl’} has no member named ‘clean_len’
+   36 | _Static_assert(offsetof(fc_ctl_t, fb_base) == 72u && offsetof(fc_ctl_t, clean_len) == 80u && offsetof(fc_ctl_t, clean_stride) == 88u, "R0582 CC-7.1: the order");
+      |                                                      ^~~~~~~~
+/home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:36:94: error: ‘fc_ctl_t’ {aka ‘struct fc_ctl’} has no member named ‘clean_stride’
+   36 | _Static_assert(offsetof(fc_ctl_t, fb_base) == 72u && offsetof(fc_ctl_t, clean_len) == 80u && offsetof(fc_ctl_t, clean_stride) == 88u, "R0582 CC-7.1: the order");
+      |                                                                                              ^~~~~~~~
+/home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:36:16: error: expression in static assertion is not an integer
+   36 | _Static_assert(offsetof(fc_ctl_t, fb_base) == 72u && offsetof(fc_ctl_t, clean_len) == 80u && offsetof(fc_ctl_t, clean_stride) == 88u, "R0582 CC-7.1: the order");
+      |                ^~~~~~~~
+/home/francesco/aminds-build/r0582-gate0-wt/releases/R0582_Clean_Core2/tests/host/test_clean_cells.c:37:1: error: static assertion failed: "R0582 CC-7.2: the stat span is full, 384 of 384"
+   37 | _Static_assert(FS_NV == 46 && sizeof(fc_stat_t) == FC_STAT_SPAN, "R0582 CC-7.2: the stat span is full, 384 of 384");
+exit 1
+=== R0582 check_clean_core2: the clean on core 2's source structure (/home/francesco/aminds-build/r0582-gate0-wt/src/hal/rpi4) ===
+  [FAIL] K1: the publication calls a fb_clean_lines* clean; the publication holds a c0p bracket (CC-9.5); 0 'dsb sy' in the publication, want exactly 1
+  [FAIL] K2: fb_clean_lines_nohook named in am_fb_rpi4.c; fb_clean_lines has 3 call(s), want 2 (init's clear, am_fb_rpi4_flip)
+  [FAIL] K3: am_fb_rpi4_clean_stride does not return g_clean_stride; am_fb_rpi4_clean_stride not declared in am_fb_rpi4.h
+  [FAIL] K4: fc_start does not fill the clean's words through fc_ctl_fill_clean with the driver's base, clean_rows x pitch and stride; no 'refused (clean range)' path between the filling and the start; the boot line '[R0582] picture clean: core 2, rule L1, base=0x' is not printed after the start
+  [FAIL] K5: fcl= / fcmax= not printed from FS_CLN_LATE / FS_CLN_MAX; fc_status's key order ['n', 'mode', 'phi', 'm', 'fl', 'fp', 'cdrop', 'fdrop', 'frep', 'fskip', 'fmis', 'fage', 'fph', 'fskew', 'frt', 'hrt', 'hfail', 'fL', 'fanc', 'fsync', 'fancbad', 'fstall', 'late', 'early', 'mix', 'hage_ms', 'fstkhw'] differs from the grammar's KEYS_R0582 ['n', 'mode', 'phi', 'm', 'fl', 'fp', 'cdrop', 'fdrop', 'frep', 'fskip', 'fmis', 'fage', 'fph', 'fskew', 'frt', 'hrt', 'hfail', 'fL', 'fanc', 'fsync', 'fancbad', 'fstall', 'late', 'early', 'mix', 'hage_ms', 'fstkhw']
+  [FAIL] K6: fc_field does not print 'WARNING flip-span: a published buffer index outside the grant, no clean run, nothing posted' on FS_STATE == FC_STATE_SPAN_FAULT
+  [FAIL] K7: the spin's pass does not begin with the target check
+  [FAIL] K8: the product loop's take is not fc2_take_read_l1 alone
+  [FAIL] K9: fw_publish does not write FS_CLN_LATE, FS_CLN_MAX and the span fault's state from the clean's accounting; the product's window reset does not reset the clean's window maximum beside fw_win_reset
+  [FAIL] K10: the boot line does not say rule L1
+check_clean_core2: FAIL (K1, K2, K3, K4, K5, K6, K7, K8, K9, K10)
+exit 1
+=== R0582 run_clean_explore.sh: the clean on core 2 on the real header (00f393c856ca7a10...) ===
+--- T-EXPLORE-CLEAN (exhaustive; violating_runs 0; reuse, cdrop and late states exercised; the phantom's refusals exercised)
+  [FAIL] T-EXPLORE-CLEAN e_n4_o1 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN e_n4_o2s1 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN e_n4_o2s2 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN e_n5_o1 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN e_n5_o2s1 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN e_n5_o2s2 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN e_n6_o2s2 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN p_n4_o2s1 [build failed]: build failed
+  [FAIL] T-EXPLORE-CLEAN p_n5_o2s2 [build failed]: build failed
+--- T-MUT-CLEAN (each killed mutant: violating_runs > 0; the declared non-kills: 0)
+exit 141

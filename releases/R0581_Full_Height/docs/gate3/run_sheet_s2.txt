@@ -1,0 +1,129 @@
+R0581 - FOGLIO DI ESECUZIONE DELLA SEDUTA S2 (UN AVVIO: l'immagine r0581-f2, il quadro alto 784 x 572 col disegno ALLEGGERITO; Spooky Town fino a t = 390 s, menu chiuso) - Gate 3, giro 2
+=============================================================================================================================================================================================
+Basato sulla tua risposta alla ratifica ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)": "se la regola L fallisce autorizzo SUBITO un alleggerimento del disegno
+del core 0 dentro R0581, senza cambiare nessun punto dell'immagine ... una seconda seduta lo legge"), sulla lettura di S1 (docs/gate4/reading_s1.txt: FAIL RULE-L a t=10,
+-24.110 us, 76 quadri in ritardo) e sul disegno del giro 2 (docs/gate3/round2_design.txt). Modello: Opus 5.5 (Gate 3). SCRITTO PRIMA DI QUALSIASI CATTURA. Tutti i passi
+sulla scheda sono tuoi: io non collego, non carico e non avvio niente; e NON consegno: la cartella e' pronta in
+/home/francesco/aminds-build/r0581-images/deliver/kernel8-r0581-f2/, la metti tu dove vuoi.
+
+  kernel              | nome log          | esito da verificare
+  --------------------+-------------------+---------------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0581-f2/   | r0581_s2_f.log    | 0. SUBITO il banner "=== Aminds IMAGE: r0581-f2 [...] ===" e la riga "[R0581] presented area: 784 x 572 ..." con in fondo
+  (la stessa immagine |                   |    "granted width=784, height=572, pitch=3136 ... 5 buffers"; sulla riga di stato " flip: on n=5".
+  di S1 col disegno   |                   | a. RIGA OBBLIGATORIA (regola L): Spooky Town dall'accensione fino ALMENO alla riga di stato "t=390s", menu CHIUSO, senza toccare niente;
+  del core 0 piu'     |                   |    ogni finestra da 5 s fino a t=365 con lead_min_us >= -5.000 us, ratio 100, throttled 0 da t=35.
+  leggero; USB,       |                   | b. Le quattro risposte (statement.txt), POI spegni e chiudi la cattura. NIENTE State of the Art, NIENTE menu.
+  tastiera, mouse,    |                   | Lettori: read_s1_r0581.py e read_s1b_r0581.py CON --s2, che devono dire la stessa cosa (VERDICT, CAUSE, DIGITS).
+  joystick, drive     |                   |
+  esterni, menu F12)  |                   |
+  DURATA: circa otto minuti. NESSUN avvio Pico (tue parole "c: non mi serve piu' il Pico"); NESSUN avvio H: il confronto per oggetto trova identici board_hash.o, i pezzi
+  smp_den_* e main.o (cambia solo il disegno, in am_fb_rpi4.o).
+
+PERCHE' QUESTA SEDUTA E' COSI' CORTA (le domande sono quattro, non otto): il giro 2 NON cambia nessun punto dell'immagine. Il PC lo ha dimostrato confrontando, quadro per
+  quadro, tutto il buffer disegnato dal disegno nuovo con quello disegnato dal disegno di S1, su otto forme di quadro, quattro allineamenti, interlacciato si' e no, le due
+  parita' e il cambio di buffer: 592 confronti, tutti uguali (docs/gate3/round2_runs/green_r2.txt). Le domande di S1 sulle barre di State of the Art, sul menu e sulla fine
+  della riga 312 riguardano pixel che il giro 2 non tocca: rifarle non aggiungerebbe niente. Resta da misurare SOLO il tempo (la regola L, dal log) e che la scheda si comporti
+  come sempre (quattro domande di salute).
+
+LA CARTELLA (costruita dal commit 8148e7e5, DUE volte: kernel8.img ed ELF identici byte per byte; check_rpi4_boot_image.sh PASSA):
+  cartella             | file                  | sha256
+  ---------------------+-----------------------+------------------------------------------------------------------
+  kernel8-r0581-f2/    | kernel8-r0581-f2.img  | 969d61d93a3347cd4216a66a2c69280047144236deb1e5e1d55c861658321687  (1.161.620 byte)
+                       | config.txt            | 8536e95ecc009cfcdc0b10fca387c61510db8d8fefe7911c276bfdad3613e64d
+                       | SHA256SUMS            | (contiene le due righe qui sopra)
+  Il config.txt e' lo stesso di S1 (con la riga max_framebuffer_height=1500), con due sole differenze: la prima riga di commento in italiano ("seduta S2") e la riga
+  kernel=kernel8-r0581-f2.img. SENZA la riga max_framebuffer_height il quadro resta a 256 righe (NON PIU' ALTO): copia TUTTI E TRE i file.
+
+IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_round2_record.txt):
+  - ogni punto dell'immagine e' identico a quello di S1 (sopra), e il codice nuovo scrive quattro punti con una sola istruzione (stp a 16 byte, solo registri normali: niente
+    NEON, nessun cambio di opzioni di compilazione) dove le righe sono allineate a 16 byte, cioe' su tutte le forme che la scheda concede;
+  - la macchina NON e' cambiata: il confronto per oggetto (T-ID) trova identici tutti i pezzi di src/machine, main.o e ogni altro pezzo; cambia SOLO fb_on_line in
+    am_fb_rpi4.o, come dichiarato prima del confronto;
+  - la forma del codice dell'immagine (check_cck_structure.sh contro la base di R0580): UGUALE (SAME), anche contro l'immagine di serie ricostruita dal commit ratificato: il giro della macchina sul core 0 non e' rimodellato;
+  - il lettore su ogni guasto previsto di S2: 69 casi nuovi iniettati sul PC (in tutto 177 con quelli di S1), i due lettori d'accordo su ogni cifra; 69 (14 nuovi per S2) mutanti del
+    lettore, tutti uccisi;
+  - il costo sul PC: il disegno del quadro alto costa 0,74 volte quello di S1 (interlacciato: 0,56). Convertito con le misure della scheda: circa 234-258 microsecondi
+    a quadro in meno, contro i circa 149-163 che S1 aveva aggiunto. IL LIMITE: il PC non ha la memoria della scheda; quanto di questo guadagno arrivi sulla scheda lo dice
+    solo questa seduta.
+ALLA SCHEDA RESTA SOLO: la regola L su Spooky Town col disegno nuovo (passo a), e che tutto si comporti come sempre (passo b).
+
+IL BANCO (tutto OBBLIGATORIO, come a S1):
+  1. I tre dispositivi USB collegati PRIMA di dare corrente, come a S1: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il ricevitore della
+     tastiera; in basso NERA = porta 4: il Competition Pro. Il Pico non serve. L'adattatore seriale del log resta collegato come sempre (TX del Pi, GPIO14, e massa).
+  2. Sulla scheda (FAT, /aminds/disks) con QUESTI nomi esatti, come a S1: Wb13_1.adf (la COPIA di Spooky Town); gli altri dischetti e /aminds/drives.txt come sono.
+  3. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
+  4. La cattura del log (picocom) PARTE PRIMA di dare corrente, col nome r0581_s2_f.log.
+  5. Le tue risposte vanno in statement.txt, una riga per chiave, "chiave: si" o "chiave: no", piu' "note: <le tue parole>".
+
+L'AVVIO, PASSO PER PASSO (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta):
+  0. SUBITO dopo l'accensione guarda nel terminale il banner e la riga "[R0581] presented area: ...".
+     - banner "=== Aminds IMAGE: r0581-f2 [...] ===" e "784 x 572 ... granted width=784, height=572, pitch=3136 ... 5 buffers": prosegui.
+     - banner "r0581-f" (SENZA il 2): e' l'immagine di S1, NON VALE; spegni e metti la cartella kernel8-r0581-f2.
+     - "784 x 512", "672 x ..." o "640 x ...": FINISCI LO STESSO il giro (NON PIU' ALTO) e dimmelo.
+  a. Lascia girare Spooky Town per ALMENO SEI MINUTI E MEZZO, FINO ALLA RIGA DI STATO "t=390s", SENZA toccare niente e SENZA aprire il menu (aprire il menu prima di
+     t=365 chiude il tratto giudicato e l'avvio NON VALE). La regola L la giudica il log: nessuna domanda su questo.
+  b. Rispondi alle quattro domande in statement.txt. POI spegni e chiudi la cattura. (Se dopo "t=390s" apri il menu o cambi dischetto per abitudine, non succede niente:
+     il lettore lo scrive come informazione e non lo giudica.)
+
+DOMANDE (quattro; rispondi si/no; la tua frase va nella nota, parola per parola; OGNI domanda e' in forma POSITIVA: si' = e' successo):
+  t2  Hai visto strappi (tearing) in qualche punto?                                                   -> tearing_seen
+  u1  Immagine e suono come sempre (nessuno scatto, nessun lampeggio)?                                 -> picture_sound_usual
+  u2  Hai visto scatti o lampeggi?                                                                     -> stutter_or_flashing_seen
+  f1  Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                          -> firmware_same
+  Esempio di statement.txt (quattro righe, piu' la nota):
+    tearing_seen: no
+    picture_sound_usual: si
+    stutter_or_flashing_seen: no
+    firmware_same: si
+    note: <le tue parole>
+  Le chiavi di S1 (sota_top_as_told, sota_bottom_as_told, menu_centred_as_told, lastline_notch_wrong) NON vanno messe: il lettore di S2 non le conosce e l'avvio diventa
+  "nessuna risposta valida" (NO-STATEMENT BADKEY).
+
+COSA VEDRAI: lo stesso quadro di S1, punto per punto (il quadro piu' piccolo del 10% circa, le due righe nere in fondo, la fine nera a destra dell'ultima riga). Niente di nuovo
+  da guardare.
+
+LA REGOLA L (il motivo di questa seduta): a S1 la finestra a 10 secondi e' uscita a -24.110 us (76 quadri in ritardo) contro i -1.226 (43) di R0580; a t=120 -5.858 contro -872.
+  Il giro 2 toglie al core 0 il lavoro del disegno: sul PC 0,74 volte il disegno di S1 (circa 234-258 us a quadro sulla scheda, se il rapporto vale anche li'). NON so
+  quanto ne arrivi sulla scheda: il log di S1 mostrava circa 9.800 ricariche della cache dati in piu' a quadro rispetto a R0580 (la memoria pesa), le scritture a 16 byte
+  sono un quarto delle scritture di prima per gli stessi byte, ma quanto questo valga sulla scheda lo dice solo il log. Se fallisce non aggiusto niente da solo: il lettore stampa la finestra, il
+  lead, i quadri in ritardo e, ACCANTO, la stessa finestra di R0580 e il verdetto di check_cck_structure.sh; la release torna a te col numero e con le leve che restano (le
+  trovi in gate3_round2_record.txt, "SE S2 FALLISCE"). Le finestre di base (R0580, primo tratto, lead / quadri in ritardo): t=10 -1.226/43, t=25 3.799/0, t=100 1.744/0,
+  t=120 -872/51, t=200 -1.264/1, t=350 -2.507/1, t=360 3.680/0, t=365 3.506/0.
+
+COME LEGGE IL LETTORE (con --s2; scritto PRIMA di qualsiasi cattura; la PRIMA riga che si applica decide):
+  - prima la cattura: un banner solo, "r0581-f2" (quello di S1, "r0581-f", e' IMMAGINE SBAGLIATA); completa (non troncata dentro una riga di stato); Spooky Town per primo;
+    il log scaricato; la riga di avvio "[R0581] presented area:" una volta, nella sua grammatica, col numero di immagini coerente. Se manca qualcosa: NON VALIDO, si ripete
+    UNA volta (la seconda volta e' uno STOP). La sequenza dei dischi di S1 NON si guarda (niente State of the Art);
+  - poi i guasti duri: FATAL, WARNING, throttled diverso da 0 da t=35, " flip: refused" / " flip: torn" / " flip: off", flip core spento, fstall / fmis / mix, ratio < 100 dopo
+    t=30: STOP, mandi la cattura e non si ripete;
+  - poi LA CONCESSIONE come a S1: 784 x 572 con " flip: on n=5" prosegue; piu' grande con n=5 = RIPORTATO; quadro alto con n diverso da 5 = STOP; 512, 672 o 640 = NON PIU'
+    ALTO, te lo riporto;
+  - poi la REGOLA L: FAIL RULE-L con la finestra di R0580 e il verdetto cck accanto; il log di R0580 mancante o diverso: mai un PASSA (BASE-ABSENT); il tratto senza le
+    finestre a t=10, 120, 350 o che non arriva a t=365 (il menu aperto prima, o la cattura chiusa prima): NON VALIDO;
+  - poi le tue quattro risposte: una chiave mancante, sconosciuta o fuori dalle parole si/no = NON E' UN PASSA; le tue frasi non le traduco io in una chiave. u1 "no",
+    u2 "si'", t2 "si'", f1 "no": STOP.
+  - PASSA solo se tutto cio' e' soddisfatto. NON PIU' ALTO, RIPORTATO e FAIL RULE-L ti tornano sempre.
+  I comandi (sul PC, dal repository, dopo che mi dai il log e statement.txt):
+    python3 -I -B releases/R0581_Full_Height/tests/target/read_s1_r0581.py  r0581_s2_f.log statement.txt --s2 --cck SAME
+    python3 -I -B releases/R0581_Full_Height/tests/target/read_s1b_r0581.py r0581_s2_f.log statement.txt --s2 --cck SAME
+  Entrambi stampano una riga "VERDICT: ... | CAUSE: ... | DIGITS: ...": devono essere UGUALI. Se non lo sono, nessun verdetto: lo dico a te.
+
+GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC, inject_s1_r0581.py, i casi I-S2-*): l'immagine di S1 al posto di quella di S2 (IMMAGINE SBAGLIATA, tag
+  r0581-f) e quella di serie (r0580-f); il log di S2 letto senza --s2 (IMMAGINE SBAGLIATA, tag r0581-f2); niente banner o due; errore di inizializzazione, fermata della macchina,
+  overflow dell'anello di Denise; cattura troncata; non Spooky Town; log non scaricato (anche tagliato dentro un record USB); niente riga di avvio, riga vecchia [R0580], numero
+  di immagini incoerente; FATAL / WARNING; throttled (a t=40; a t=30 no); ratio 97 a t=200; ratio 98 a t=25 e 101 a t=200 (regola L); fstall / fmis / mix; flip torn /
+  refused / off; flip core spento; quadro alto con n=4; concessione piu' grande (RIPORTATO); quadro a 512 righe (NON PIU' ALTO), anche con la regola L fuori; la regola L fuori
+  a t=10 (anche col numero di S1, -24.110 / 76), a t=120 (anche col numero di S1, -5.858), a t=365, e a -5.001 (-5.000 passa); fuori dopo t=365 (solo informazione); col
+  verdetto cck SAME e DIFFERS accanto; la cattura chiusa a t=360 (NON VALIDO) o a t=365 (passa); il menu aperto a t=300 (NON VALIDO; la seconda volta STOP) o a t=365
+  (passa); la finestra a t=120 mancante; un cambio di dischetto DOPO il tratto (informazione, passa) o DENTRO il tratto (il menu chiude il tratto: NON VALIDO); State of the
+  Art scelto per abitudine dopo t=390 (informazione, passa); il log di R0580 mancante o con un byte cambiato (mai un PASSA); FATAL insieme alla regola L fuori (prima il
+  FATAL); log non scaricato insieme alla regola L fuori (prima il log); nessuna risposta, le otto chiavi di S1 (BADKEY), una chiave mancante, una parola fuori, una frase al
+  posto della chiave; ogni risposta di salute nel verso sbagliato (STOP); la regola L fuori insieme a uno strappo (prima la regola L); "si" e "Si'". Tabella completa:
+  docs/gate3/round2_runs/inject_s1_table.txt.
+
+SE HAI SALTATO UN PASSO (0-b) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo stesso
+  foglio. MA un FAIL del log resta riportato per primo e vale (regola N-5 di R0574).
+
+RIENTRO (rollback): kernel8-r0580-shipped (l'immagine di serie di oggi; sha256 db3098f4f956ea11930241752aa261d312e83ba452f97017f9608913d6d9258b), poi kernel8-r0579-shipped,
+  kernel8-r0578-shipped, kernel8-r0577-shipped; poi le immagini del Pico (l'ultima kernel8-r0580-p-shipped, che legge la tastiera dal Pico: per quella il Pico DEVE essere
+  collegato). Un'immagine vecchia con il config.txt nuovo e' sicura (chiede 784 x 512 con 3.072 righe e ne riceve 3.000: cinque immagini).

@@ -1,0 +1,176 @@
+diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
+index df4b06e..066403a 100644
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -453,7 +453,11 @@ static void audio_run_end_cb(void *ctx)
+  * writes; 672 (tail 6) and 640 are the ladder's fall-backs -; both replicas
+  * below present it by the shipped sink's helpers; the R-PO
+  * stage runs its guests with LACE clear, so the shipped sink's woven path
+- * of R0488 is never taken here and the progressive figure stands). */
++ * of R0488 is never taken here and the progressive figure stands; R0581,
++ * ADR-0058 A6: on the tall frame (784 x 572, the shipped image's first rung)
++ * the rows are lines 29..312 through the same helpers, line 312 without a
++ * tail and the two black lines below it never written, so a replica's
++ * vertical extent is 284 lines, not 256). */
+ static void nullfill_on_line(void *ctx, const am_display_line_t *line)
+ {
+     (void)ctx;
+@@ -491,6 +495,8 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+     uint32_t first;
+     uint32_t head;
+     uint32_t tail;
++    uint32_t fl;
++    uint32_t nl;
+ 
+     if (fb == NULL || !fb->ready || line == NULL) {
+         return;
+@@ -501,15 +507,19 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+      * presents a different rectangle measures a path that does not
+      * ship, and ADR-0058 D4 declares such a reading VOID. The crop is
+      * therefore part of the replica, not an optional extra.
++     * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; spec FH-9.1):
++     * the frame's lines through the same helpers (29..312 on the tall frame), and the tall frame's black at vpos 311 (FH-2.3b), progressive.
+      */
+-    if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
++    fl = am_fb_rpi4_first_line(fb);
++    nl = am_fb_rpi4_lines(fb);
++    if (line->vpos < fl) {
+         return;
+     }
+-    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
++    win_row = (uint32_t)(line->vpos - fl);
+     first = am_fb_rpi4_pres_first(fb);   /* R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; spec VA-8.1): the same rectangle as fb_on_line, by the same helpers - the head, the tail from the next row, the pad untouched */
+     head = am_fb_rpi4_head_cols(fb);
+     tail = am_fb_rpi4_tail_cols(fb);
+-    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {
++    if (win_row > nl || (win_row == nl && (tail == 0u || am_fb_rpi4_tall(fb)))) {
+         return;
+     }
+     if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {
+@@ -538,9 +548,34 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+             row2[x] = 0u;
+         }
+     }
+-    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
++    if (win_row >= nl) {
+         return;
+     }
++    if (am_fb_rpi4_tall(fb) && line->vpos == AM_FB_RPI4_FIELD_LINES_LONG - 2u) {
++        /* R0581 (FH-2.3b): line 311's tail and line 312's head black at the arrival of vpos 311, in every field; row 312 overwrites them */
++        uint32_t nt = tail;
++        uint32_t nh = (head < fb->width) ? head : fb->width;
++
++        if (head + nt > fb->width) {
++            nt = (fb->width > head) ? fb->width - head : 0u;
++        }
++        if (win_row * 2u + 1u < fb->height) {
++            row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)(win_row * 2u) * fb->pitch) + head;
++            row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
++            for (x = 0u; x < nt; x++) {
++                row[x] = 0u;
++                row2[x] = 0u;
++            }
++        }
++        if ((win_row + 1u) * 2u + 1u < fb->height) {
++            row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row + 1u) * 2u) * fb->pitch);
++            row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
++            for (x = 0u; x < nh; x++) {
++                row[x] = 0u;
++                row2[x] = 0u;
++            }
++        }
++    }
+     top = win_row * 2u;
+     if (top + 1u >= fb->height) {
+         return;
+@@ -609,6 +644,8 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
+     uint32_t first;
+     uint32_t head;
+     uint32_t tail;
++    uint32_t fl;
++    uint32_t nl;
+ 
+     if (fb == NULL || !fb->ready || line == NULL) {
+         return;
+@@ -619,15 +656,19 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
+      * presents a different rectangle measures a path that does not
+      * ship, and ADR-0058 D4 declares such a reading VOID. The crop is
+      * therefore part of the replica, not an optional extra.
++     * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; spec FH-9.1):
++     * the frame's lines through the same helpers (29..312 on the tall frame), and the tall frame's black at vpos 311 (FH-2.3b), progressive.
+      */
+-    if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
++    fl = am_fb_rpi4_first_line(fb);
++    nl = am_fb_rpi4_lines(fb);
++    if (line->vpos < fl) {
+         return;
+     }
+-    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
++    win_row = (uint32_t)(line->vpos - fl);
+     first = am_fb_rpi4_pres_first(fb);   /* R0579 (ADR-0058 Amendment A5, RATIFIED by Francesco 2026-12-04, "a: ratifico (Recommended)"; spec VA-8.1): the same rectangle as fb_on_line, by the same helpers - the head, the tail from the next row, the pad untouched */
+     head = am_fb_rpi4_head_cols(fb);
+     tail = am_fb_rpi4_tail_cols(fb);
+-    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {
++    if (win_row > nl || (win_row == nl && (tail == 0u || am_fb_rpi4_tall(fb)))) {
+         return;
+     }
+     if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {
+@@ -651,9 +692,34 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
+             row2[x] = 0u;
+         }
+     }
+-    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
++    if (win_row >= nl) {
+         return;
+     }
++    if (am_fb_rpi4_tall(fb) && line->vpos == AM_FB_RPI4_FIELD_LINES_LONG - 2u) {
++        /* R0581 (FH-2.3b): line 311's tail and line 312's head black at the arrival of vpos 311, in every field; row 312 overwrites them */
++        uint32_t nt = tail;
++        uint32_t nh = (head < fb->width) ? head : fb->width;
++
++        if (head + nt > fb->width) {
++            nt = (fb->width > head) ? fb->width - head : 0u;
++        }
++        if (win_row * 2u + 1u < fb->height) {
++            row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)(win_row * 2u) * fb->pitch) + head;
++            row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
++            for (x = 0u; x < nt; x++) {
++                row[x] = 0u;
++                row2[x] = 0u;
++            }
++        }
++        if ((win_row + 1u) * 2u + 1u < fb->height) {
++            row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row + 1u) * 2u) * fb->pitch);
++            row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
++            for (x = 0u; x < nh; x++) {
++                row[x] = 0u;
++                row2[x] = 0u;
++            }
++        }
++    }
+     top = win_row * 2u;
+     if (top + 1u >= fb->height) {
+         return;
+@@ -5211,15 +5277,20 @@ void kernel_main(uint64_t entry_exception_level)
+                        "the WIDE and MID write ends exceed the line by their tails, which lie before the rectangle's first period in the next row");
+         _Static_assert(AM_FB_RPI4_LINE_PERIODS <= AM_CHIPSET_DEN_LINE_PERIODS,
+                        "the copy range (0, LINE_PERIODS) fits the log slot (ADR-0072 A1: first + periods <= the slot)");
+-        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u <= 313u,
++        /* R0581 (ADR-0058 A6.D8; spec FH-4.1, FH-4.3): per frame - the 512 frames' window and the tail's line 300, and the tall frame's lines 29..312,
++         * must fit the model's long field (no vpos 313 exists) */
++        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u <= AM_FB_RPI4_FIELD_LINES_LONG,
+                        "the window and the tail's line 300 must fit the field");
++        _Static_assert(AM_FB_RPI4_TALL_FIRST_LINE + AM_FB_RPI4_TALL_LINES <= AM_FB_RPI4_FIELD_LINES_LONG,
++                       "the tall frame's lines must fit the field");
+         /* R0550 (spec 1.4), R0579 (spec VA-6.1): which rectangle this image presents and the grant's width and pitch, one line, from the fields init recorded - after am_fb_rpi4_init, so a fallback is already decided */
+         am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);
+ #ifdef AMINDS_DISK_MENU
+         am_fb_rpi4_panel_attach(&g_fb, &g_panel, &g_fb_sink);   /* R0564 (spec revision 3, 6.4): after the grant (`fits`) and the sink */
+ #endif
+ #ifndef AM_CORES_FRAME_HASH   /* R0542 (ADR-0081 D8.3, R-BF-WINDOW): the hash-cores images (H, W) declare no window - the exporter hashes whole rows */
+-        guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb),
++        /* R0581 (ADR-0058 A6.D8, ADR-0072 A1.D3 annotated; spec FH-4.1): (29, 284, 0, 908) on the tall frame, (44, 257, 0, 908) on WIDE and MID, (44, 256, 258, 640) on STD */
++        guest_set_present_window(am_fb_rpi4_copy_first_line(&g_fb), am_fb_rpi4_copy_lines(&g_fb),
+                                  am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb));
+ #endif
+         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,

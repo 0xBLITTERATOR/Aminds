@@ -1,0 +1,16 @@
+R0581 Gate 3: its own verify group, each command alone under the timing lock, 2026-12-06, on the work tree at 3a909488 (host build r0581-g3-host).
+full_height: [PASS] 202, [FAIL] 0 | run_full_height_tests: PASS
+init: [PASS] 23, [FAIL] 0 | run_init_fh: PASS
+panel: [PASS] 118, [FAIL] 0 | run_fh_panel: PASS
+clean: [PASS] 100, [FAIL] 0 | run_clean_fh: PASS
+replicas: [PASS] 86, [FAIL] 0 | run_replica_fh: PASS
+hash: [PASS] 4, [FAIL] 0 | run_hash_fh: PASS
+det: [PASS] 254, [FAIL] 0 | run_det_fh: PASS
+copy: [PASS] 11, [FAIL] 0 | run_copy_fh: PASS
+grammar: [PASS] 20, [FAIL] 0 | run_grammar_fh: PASS
+config: [PASS] 6, [FAIL] 0 | check_config_r0581: PASS
+config_selftest: [PASS] 5, [FAIL] 0 | check_config_r0581 --selftest: PASS
+structure: [PASS] 12, [FAIL] 0 | check_full_height: PASS
+structure_selftest: [PASS] 12, [FAIL] 0 | check_full_height --selftest: PASS
+mutants: mutants: 53 killed, 1 declared equivalent, 0 survived (or M0 failed, or a declaration wrong), 0 script errors, of 55 runs
+readers: inject_s1_r0581 108 cases (inject_s1_table.txt); mutate_read_s1_r0581 55 mutants, every one killed (mutate_read_s1.txt); both selftests PASS

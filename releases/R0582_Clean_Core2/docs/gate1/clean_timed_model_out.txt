@@ -1,0 +1,154 @@
+
+R0582 Gate 1 extension of R0546's p1_timed.py (flip_cells_timed.py): everything above this line is that file UNCHANGED except the arguments C, rule and G of
+run() and the places marked R0582. [model] output, not a measurement. What was added:
+  C      core 2's clean time of one publication, microseconds (0 = today: core 0 cleans before publishing, the publication time already carries it)
+  The clean is ATOMIC (not chunked) and starts when core 2 sees the new head (its spin reads head on every pass), unless the rule defers it; cleans are serial
+  on core 2; a target that falls inside a clean is served at the clean's end; a hold whose release falls due during a clean is released at its end (N6).
+  rule L1 "post late": at a target core 2 takes the NEWEST publication (as today: tail = head, D4.4 unchanged) and posts at max(T, the end of a clean in
+         progress, the end of that publication's own clean): the post is late by up to C.
+  rule L2 "show the old one again": core 2 CANNOT post on time while an atomic clean runs, so the only way to post on time is not to start a clean that would
+         not end before the target: a publication seen less than G microseconds before the next target is NOT cleaned then (DEFERRED); at the target core 2
+         takes the newest publication whose clean is COMPLETE (tail stops at the taken slot, D4.4 amended; if none is newer than the last taken, a repeat),
+         posts on time, and after the post's reply cleans the deferred publication, which is then shown a period later or superseded.
+         G = C is the ORACLE guard (core 2 knows its own clean time exactly); G = 1800 is the fixed guard at the model's upper bound of C (what a ratified
+         constant could be before the sitting has measured C). A guard is a number the sitting does not yet have: that is a cost of L2 that L1 does not have.
+  New counters: delayed (posts later than the target by the clean: count, percent of flips, mean and max us), ndefer (L2: cleans deferred past a target),
+  lrep (display latches with nothing new: a repeat the viewer sees), lover (a posted offset overwritten by a later one before any latch: a flip never shown).
+Parameters of the runs below (all [model], from R0546 table C's own values and the Gate 0 captures): N = 5, hold HP2 (reply + 2P + m, m = 1000), O2
+(latched display), PF = 19967 (the beat), publication jitter w, delay 500..2500 us (core 0's drain, as table C; the removed clean would make it about C
+earlier: a phase shift only, the beat sweeps every phase), issue jitter 50 us, round trip uniform [0, 400] us (the board's p99 is 324-368 us, Gate 0 4.2),
+12,800 fields, seeds 1..3 averaged. lam = the latch's distance after the target: the free time between the target and the display's latch. NOT SOURCED
+(ADR-0084 D4.5 "[unverified]"); annotation A-2 sets phi = phi_1 - J with J = 3,112 us, so the slack lies near 3.1 ms; the runs span lam = 1,000, 2,000 and
+3,200 us to show where a late post stops costing a repeat.
+
+== K. R0582: the clean on core 2 under the two late rules. N = 5, O2, HP2, means of seeds 1..3 (12,800 fields each).
+-- publication jitter w = 500 us, latch 1000 us after the target
+   C=0 (today)                fl= 12160 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=10601/20996
+   C= 400 L1                  fl= 12160 delayed=  237 (1.95%) delay mean/max= 193/ 398 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=10601/20996
+   C= 400 L2 G=C              fl= 12092 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  254 cdrop= 526 fdrop= 181 frep= 686 lrep= 691 lover=  0 unsafe=0 age=10994/21392
+   C= 400 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=12271/22798
+   C= 560 L1                  fl= 12160 delayed=  340 (2.80%) delay mean/max= 270/ 558 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=10601/20996
+   C= 560 L2 G=C              fl= 12067 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  332 cdrop= 552 fdrop= 179 frep= 711 lrep= 716 lover=  0 unsafe=0 age=11139/21559
+   C= 560 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=12271/22798
+   C=1000 L1                  fl= 12160 delayed=  633 (5.20%) delay mean/max= 486/ 998 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 691 lover= 68 unsafe=0 age=10766/21391
+   C=1000 L2 G=C              fl= 12001 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  555 cdrop= 623 fdrop= 175 frep= 777 lrep= 782 lover=  0 unsafe=0 age=11535/21998
+   C=1000 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=12271/22798
+   C=1300 L1                  fl= 12160 delayed=  824 (6.78%) delay mean/max= 637/1298 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 762 lover=138 unsafe=0 age=11010/21677
+   C=1300 L2 G=C              fl= 11948 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  703 cdrop= 669 fdrop= 181 frep= 830 lrep= 835 lover=  0 unsafe=0 age=11810/22293
+   C=1300 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=12271/22798
+   C=1800 L1                  fl= 12160 delayed= 1133 (9.32%) delay mean/max= 896/1798 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 826 lover=203 unsafe=0 age=11487/22184
+   C=1800 L2 G=C              fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=12271/22798
+   C=1800 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=12271/22798
+-- publication jitter w = 500 us, latch 2000 us after the target
+   C=0 (today)                fl= 12160 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=11601/21996
+   C= 400 L1                  fl= 12160 delayed=  237 (1.95%) delay mean/max= 193/ 398 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=11601/21996
+   C= 400 L2 G=C              fl= 12092 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  254 cdrop= 526 fdrop= 181 frep= 686 lrep= 691 lover=  0 unsafe=0 age=11994/22392
+   C= 400 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=13271/23798
+   C= 560 L1                  fl= 12160 delayed=  340 (2.80%) delay mean/max= 270/ 558 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=11601/21996
+   C= 560 L2 G=C              fl= 12067 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  332 cdrop= 552 fdrop= 179 frep= 711 lrep= 716 lover=  0 unsafe=0 age=12139/22559
+   C= 560 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=13271/23798
+   C=1000 L1                  fl= 12160 delayed=  633 (5.20%) delay mean/max= 486/ 998 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=11601/21996
+   C=1000 L2 G=C              fl= 12001 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  555 cdrop= 623 fdrop= 175 frep= 777 lrep= 782 lover=  0 unsafe=0 age=12535/22998
+   C=1000 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=13271/23798
+   C=1300 L1                  fl= 12160 delayed=  824 (6.78%) delay mean/max= 637/1298 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=11601/21996
+   C=1300 L2 G=C              fl= 11948 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  703 cdrop= 669 fdrop= 181 frep= 830 lrep= 835 lover=  0 unsafe=0 age=12810/23293
+   C=1300 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=13271/23798
+   C=1800 L1                  fl= 12160 delayed= 1133 (9.32%) delay mean/max= 896/1798 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 647 lover= 23 unsafe=0 age=11641/22161
+   C=1800 L2 G=C              fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=13271/23798
+   C=1800 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=13271/23798
+-- publication jitter w = 500 us, latch 3200 us after the target
+   C=0 (today)                fl= 12160 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=12801/23196
+   C= 400 L1                  fl= 12160 delayed=  237 (1.95%) delay mean/max= 193/ 398 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=12801/23196
+   C= 400 L2 G=C              fl= 12092 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  254 cdrop= 526 fdrop= 181 frep= 686 lrep= 691 lover=  0 unsafe=0 age=13194/23592
+   C= 400 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=14471/24998
+   C= 560 L1                  fl= 12160 delayed=  340 (2.80%) delay mean/max= 270/ 558 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=12801/23196
+   C= 560 L2 G=C              fl= 12067 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  332 cdrop= 552 fdrop= 179 frep= 711 lrep= 716 lover=  0 unsafe=0 age=13339/23759
+   C= 560 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=14471/24998
+   C=1000 L1                  fl= 12160 delayed=  633 (5.20%) delay mean/max= 486/ 998 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=12801/23196
+   C=1000 L2 G=C              fl= 12001 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  555 cdrop= 623 fdrop= 175 frep= 777 lrep= 782 lover=  0 unsafe=0 age=13735/24198
+   C=1000 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=14471/24998
+   C=1300 L1                  fl= 12160 delayed=  824 (6.78%) delay mean/max= 637/1298 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=12801/23196
+   C=1300 L2 G=C              fl= 11948 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  703 cdrop= 669 fdrop= 181 frep= 830 lrep= 835 lover=  0 unsafe=0 age=14010/24493
+   C=1300 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=14471/24998
+   C=1800 L1                  fl= 12160 delayed= 1133 (9.32%) delay mean/max= 896/1798 us ndefer=    0 cdrop= 459 fdrop= 180 frep= 618 lrep= 623 lover=  0 unsafe=0 age=12801/23196
+   C=1800 L2 G=C              fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=14471/24998
+   C=1800 L2 G=1800           fl= 11865 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  944 cdrop= 746 fdrop= 187 frep= 913 lrep= 918 lover=  0 unsafe=0 age=14471/24998
+-- publication jitter w = 2000 us, latch 1000 us after the target
+   C=0 (today)                fl= 12079 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=10526/20998
+   C= 400 L1                  fl= 12079 delayed=  248 (2.05%) delay mean/max= 196/ 399 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=10526/20998
+   C= 400 L2 G=C              fl= 12002 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  236 cdrop= 555 fdrop= 242 frep= 776 lrep= 781 lover=  0 unsafe=0 age=10915/21398
+   C= 400 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=12234/22797
+   C= 560 L1                  fl= 12079 delayed=  350 (2.90%) delay mean/max= 274/ 559 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 705 lover=  0 unsafe=0 age=10526/20998
+   C= 560 L2 G=C              fl= 11971 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  328 cdrop= 584 fdrop= 243 frep= 807 lrep= 812 lover=  0 unsafe=0 age=11067/21554
+   C= 560 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=12234/22797
+   C=1000 L1                  fl= 12079 delayed=  626 (5.18%) delay mean/max= 497/ 999 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 780 lover= 75 unsafe=0 age=10698/21405
+   C=1000 L2 G=C              fl= 11906 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  570 cdrop= 654 fdrop= 239 frep= 872 lrep= 877 lover=  0 unsafe=0 age=11469/21998
+   C=1000 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=12234/22797
+   C=1300 L1                  fl= 12079 delayed=  810 (6.70%) delay mean/max= 650/1299 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 864 lover=160 unsafe=0 age=10941/21664
+   C=1300 L2 G=C              fl= 11845 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  715 cdrop= 697 fdrop= 257 frep= 933 lrep= 938 lover=  0 unsafe=0 age=11737/22294
+   C=1300 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=12234/22797
+   C=1800 L1                  fl= 12079 delayed= 1124 (9.30%) delay mean/max= 903/1799 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 946 lover=241 unsafe=0 age=11382/22179
+   C=1800 L2 G=C              fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=12234/22797
+   C=1800 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=12234/22797
+-- publication jitter w = 2000 us, latch 2000 us after the target
+   C=0 (today)                fl= 12079 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=11526/21998
+   C= 400 L1                  fl= 12079 delayed=  248 (2.05%) delay mean/max= 196/ 399 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=11526/21998
+   C= 400 L2 G=C              fl= 12002 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  236 cdrop= 555 fdrop= 242 frep= 776 lrep= 781 lover=  0 unsafe=0 age=11915/22398
+   C= 400 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=13234/23797
+   C= 560 L1                  fl= 12079 delayed=  350 (2.90%) delay mean/max= 274/ 559 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=11526/21998
+   C= 560 L2 G=C              fl= 11971 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  328 cdrop= 584 fdrop= 243 frep= 807 lrep= 812 lover=  0 unsafe=0 age=12067/22554
+   C= 560 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=13234/23797
+   C=1000 L1                  fl= 12079 delayed=  626 (5.18%) delay mean/max= 497/ 999 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=11526/21998
+   C=1000 L2 G=C              fl= 11906 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  570 cdrop= 654 fdrop= 239 frep= 872 lrep= 877 lover=  0 unsafe=0 age=12469/22998
+   C=1000 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=13234/23797
+   C=1300 L1                  fl= 12079 delayed=  810 (6.70%) delay mean/max= 650/1299 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=11526/21998
+   C=1300 L2 G=C              fl= 11845 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  715 cdrop= 697 fdrop= 257 frep= 933 lrep= 938 lover=  0 unsafe=0 age=12737/23294
+   C=1300 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=13234/23797
+   C=1800 L1                  fl= 12079 delayed= 1124 (9.30%) delay mean/max= 903/1799 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 727 lover= 22 unsafe=0 age=11572/22177
+   C=1800 L2 G=C              fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=13234/23797
+   C=1800 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=13234/23797
+-- publication jitter w = 2000 us, latch 3200 us after the target
+   C=0 (today)                fl= 12079 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=12726/23198
+   C= 400 L1                  fl= 12079 delayed=  248 (2.05%) delay mean/max= 196/ 399 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=12726/23198
+   C= 400 L2 G=C              fl= 12002 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  236 cdrop= 555 fdrop= 242 frep= 776 lrep= 781 lover=  0 unsafe=0 age=13115/23598
+   C= 400 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=14434/24997
+   C= 560 L1                  fl= 12079 delayed=  350 (2.90%) delay mean/max= 274/ 559 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=12726/23198
+   C= 560 L2 G=C              fl= 11971 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  328 cdrop= 584 fdrop= 243 frep= 807 lrep= 812 lover=  0 unsafe=0 age=13267/23754
+   C= 560 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=14434/24997
+   C=1000 L1                  fl= 12079 delayed=  626 (5.18%) delay mean/max= 497/ 999 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=12726/23198
+   C=1000 L2 G=C              fl= 11906 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  570 cdrop= 654 fdrop= 239 frep= 872 lrep= 877 lover=  0 unsafe=0 age=13669/24198
+   C=1000 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=14434/24997
+   C=1300 L1                  fl= 12079 delayed=  810 (6.70%) delay mean/max= 650/1299 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=12726/23198
+   C=1300 L2 G=C              fl= 11845 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  715 cdrop= 697 fdrop= 257 frep= 933 lrep= 938 lover=  0 unsafe=0 age=13937/24494
+   C=1300 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=14434/24997
+   C=1800 L1                  fl= 12079 delayed= 1124 (9.30%) delay mean/max= 903/1799 us ndefer=    0 cdrop= 490 fdrop= 230 frep= 699 lrep= 704 lover=  0 unsafe=0 age=12726/23198
+   C=1800 L2 G=C              fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=14434/24997
+   C=1800 L2 G=1800           fl= 11775 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=  967 cdrop= 784 fdrop= 240 frep=1003 lrep=1008 lover=  0 unsafe=0 age=14434/24997
+== K2. the Spooky Town t = 10 window's shape: 250 fields (5 s), every publication 10 ms or more before its target (u = 8,533 us puts the first publication 10.0 ms
+   before its target; the beat PF - P = -33 us a field then moves it to 18.3 ms before it by the 250th; fph p95 = 11,000 us measured at t = 10); w = 0, 500; seeds 1..3 averaged
+-- latch 2000 us after the target
+   w=0 C=   0 L1              fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=15942/20118
+   w=0 C= 560 L1              fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=15942/20118
+   w=0 C=1800 L1              fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=15942/20118
+   w=0 C= 560 L2 G=1800       fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=15942/20118
+   w=0 C=1800 L2 G=1800       fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=15942/20118
+   w=500 C=   0 L1            fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=15710/19966
+   w=500 C= 560 L1            fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=15710/19966
+   w=500 C=1800 L1            fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=15710/19966
+   w=500 C= 560 L2 G=1800     fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=15710/19966
+   w=500 C=1800 L2 G=1800     fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=15710/19966
+-- latch 3200 us after the target
+   w=0 C=   0 L1              fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=17142/21318
+   w=0 C= 560 L1              fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=17142/21318
+   w=0 C=1800 L1              fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=17142/21318
+   w=0 C= 560 L2 G=1800       fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=17142/21318
+   w=0 C=1800 L2 G=1800       fl=   239 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   9 fdrop=   0 frep=  10 lrep=  15 lover=  0 unsafe=0 age=17142/21318
+   w=500 C=   0 L1            fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=16910/21166
+   w=500 C= 560 L1            fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=16910/21166
+   w=500 C=1800 L1            fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=16910/21166
+   w=500 C= 560 L2 G=1800     fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=16910/21166
+   w=500 C=1800 L2 G=1800     fl=   240 delayed=    0 (0.00%) delay mean/max=   0/   0 us ndefer=    0 cdrop=   8 fdrop=   0 frep=   9 lrep=  14 lover=  0 unsafe=0 age=16910/21166
+
+== REGRESSION (Gate 1): run(C=0) of this file against the original flip_cells_timed.run, same arguments, 3,000 fields: fl, fdrop, frep, cdrop, unsafe_rel, unsafe_cut, age_mean, age_max, shown
+   N=5 O2 lam=2000 w=500 rt=400: SAME;  N=5 O2S2 lam=2000 w=2000 rt=2000: SAME;  N=4 O1 lam=0 w=0 rt=200: SAME;  N=6 O2 lam=3200 w=500 rt=400: SAME   (regression bad: 0)
+== run on 2026-12-07 under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19, one process, 35 s.

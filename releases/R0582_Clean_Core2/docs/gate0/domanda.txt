@@ -1,0 +1,44 @@
+R0582 - Gate 0: le domande per Francesco (BOZZA, prima del controllo; la versione finale e' domanda.md)
+Modello: Opus 5.5. Fonti: research.txt (R n), dependency_and_options.txt (DO n).
+
+CONTESTO
+- Il 7 dicembre hai scelto "c: tutt'e due in parallelo": il terzo giro di R0581 e, a parte, lo spostamento della pulizia dell'immagine dal core 0
+  al core 2. Questa e' quella release, R0582. Arriva fino alla ratifica, che dai tu.
+- Cosa fa oggi la pulizia: alla fine di ogni quadro il core 0 scrive in memoria tutta l'immagine appena disegnata, perche' la scheda video la
+  legge da li'. Sulla scheda costa 2083 cicli a riga (misurato a R0562): circa 505 µs a campo con l'immagine di oggi, circa 560 µs con quella
+  alta di R0581. Il core 2 oggi e' quasi sempre fermo ad aspettare: lavora circa 53 µs ogni 20 ms.
+- La macchina non cambia: si sposta solo un lavoro della presentazione. Niente Frozen Reference, l'Oracolo resta a epsilon 0.
+- Cambia una tua decisione: il 15 ottobre (R0546, A-Q1, voce xii) avevi ratificato "la pulizia resta sul core 0". Te la riporto alla ratifica.
+- Il primo esame della bozza si era bloccato su 10 rilievi. Il piu' importante: sul processore ARM il core 2 deve mettere una "barriera"
+  prima di pulire, altrimenti potrebbe pulire prima di vedere gli ultimi pixel del core 0, e comparirebbero righe sporche. Ora e' verificato
+  sul manuale ARM (sezioni D7.5.9.15 e B2.6.2): con la barriera e' corretto. Tutti e 10 i rilievi hanno una risposta (R 6).
+- Cosa mi aspetto a t=10 di Spooky Town (stima, non misura): il core 0 risparmia circa 560 µs per quadro. Da due letture di R0581 il ritardo
+  di t=10 si accumula su almeno circa 56 quadri; basterebbe che arrivasse al core 0 un sesto del risparmio per tornare sopra il limite di
+  5000 µs. La misura la fa la seduta.
+- Un costo: quando un quadro arriva meno di circa 0,6 ms prima del cambio d'immagine, il core 2 non ha finito di pulirlo. Succede a circa il
+  3% dei quadri (a t=10 a nessuno). Le due regole possibili (cambiare l'immagine un po' piu' tardi, oppure mostrare quella vecchia una volta
+  di piu') te le porto alla ratifica con i numeri del modello: il primo esame chiedeva che le vedessi prima di scegliere.
+
+DOMANDA 1. Che cosa porto all'esame (Gate 1-2)?
+- "a: pulizia al momento della consegna (Recommended)": "Quando il core 0 consegna un quadro, il core 2 lo pulisce subito, con la barriera, e lo
+  manda al televisore solo quando e' pulito. E' la bozza di R0562 corretta sui 10 rilievi: il meccanismo piu' piccolo."
+- "b: pulizia riga per riga": "Il core 2 pulisce dietro al core 0 mentre disegna, riga per riga. Nessun ritardo d'immagine, ma piu' meccanismo
+  nuovo: un dato condiviso a ogni riga, e la prova che nessuna riga venga riscritta dopo la pulizia (menu, schermate interlacciate)."
+- "c: tutte e due, sceglie l'esame": "Scrivo entrambe; il Gate 2 le confronta. Piu' tempo prima della ratifica."
+
+DOMANDA 2. Su che base, e cosa provi alla seduta?
+- "a: base main, poi si unisce dopo R0581 (Recommended)": "Parto da R0580 congelata. Se R0581 si congela prima, R0582 ci si adatta (cambia una
+  riga: quante righe pulire). Alla seduta, se R0581 e' ancora aperta, oltre all'immagine di R0582 un'immagine di prova R0581+R0582, per leggere
+  t=10 sul quadro alto, dove sta il problema."
+- "b: base R0581": "Parto dal ramo di R0581. Una sola linea di lavoro, ma costruisco su lavoro non congelato e devo seguire ogni cambio del terzo
+  giro."
+- "c: base main, senza immagine combinata": "Come a, ma alla seduta solo R0582 sul quadro di oggi (256 righe). Un avvio in meno; t=10 sul quadro
+  alto resta da leggere."
+
+DOMANDA 3. Un avvio di prova prima della ratifica?
+- "a: no (Recommended)": "Il tempo della pulizia sul core 2 lo misura la seduta finale; prima uso il modello con un intervallo di tempi.
+  Nessun avvio in piu'."
+- "b: si', un avvio breve": "Un'immagine dove il core 2 ripete la pulizia in parallelo al core 0, solo per misurarla: niente cambia sullo schermo.
+  Circa 10 minuti, ma va prima scritta ed esaminata."
+- "c: si', insieme alla seduta del terzo giro di R0581": "Come b, nella stessa visita della seduta di R0581: nessuna visita in piu', ma R0582
+  deve arrivare in tempo."

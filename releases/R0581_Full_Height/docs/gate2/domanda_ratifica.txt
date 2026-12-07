@@ -1,0 +1,103 @@
+R0581 (tutte le righe) - la domanda di ratifica, REVISIONE 2 della specifica (2026-12-06)
+=========================================================================================
+
+BOZZA. Non ancora posta a Francesco: la ricontrolla un agente nuovo (la sua regola del 2026-11-25, cifre e premesse comprese) prima che gli arrivi.
+Modello: Sonnet 5.5 (Gate 1 e revisione 2). Le fonti di ogni cifra sono in fondo, in "Note per il controllo". I percorsi sono sotto releases/R0581_Full_Height/.
+Parole usate: "riga" = una riga dell'Amiga (un quinto di millisecondo circa); "righe dell'immagine" = il doppio, perche' ogni riga Amiga ne occupa due sullo schermo; "schermata" = un campo, 1/50 di secondo.
+
+======================================================================
+VERSIONE BREVE (AskUserQuestion)
+======================================================================
+
+Domanda:
+"R0581 (tutte le righe): ratifichi l'emendamento A6 (punti 1-9) e rispondi a Q-1? L'immagine mostra le righe 29-312 (284), in un quadro di 572 righe con due righe nere in fondo; il menu F12 passa da 120 a 150 (e' un numero che hai ratificato tu); si chiedono 6 x 572 righe e, se la scheda non ne da' cinque immagini, il quadro torna da solo a 256 righe. Il rischio vero e' la regola L su Spooky Town a 10 secondi: nessun calcolo dal PC la decide, fallire e' circa tanto probabile quanto passare. Q-1: se fallisce, che cosa facciamo? Testo: docs/gate2/domanda_ratifica.txt."
+
+Opzioni:
+- "a: ratifico, e in caso di fallimento alleggerisci a pixel identici (Recommended)": "Ratifico i punti 1-9 e rispondo Q-1 (b): se la regola L fallisce autorizzo SUBITO un giro di alleggerimento dentro R0581, senza cambiare nessun punto dell'immagine (come a R0580); un secondo avvio lo legge. Q-2: l'immagine RP2040 non si costruisce piu', ma la ricetta si continua a compilare."
+- "b: ratifico, ma a un fallimento torni da me": "Ratifico i punti 1-9; Q-1 (a): se la regola L fallisce la release torna a te col numero (un giro di domande, poi probabilmente una seconda seduta)."
+- "c: ratifico, ma cambia qualcosa": "Dimmi cosa: un punto, il numero 150, la richiesta 6 x 572, Q-1 (c: prima R0561) o (d: 256 righe), o Q-2. Il testo torna sul PC per una revisione e un nuovo controllo."
+- "d: non ora": "R0581 resta ferma al Gate 2 con la specifica com'e' (revisione 2): niente codice."
+
+======================================================================
+VERSIONE ESTESA
+======================================================================
+
+DOVE SIAMO
+La specifica e' stata letta da un revisore nuovo (Gate 2, primo giro): ha detto "passa con correzioni", cinque maggiori e dieci minori. Le correzioni sono tutte fatte nella revisione 2
+(docs/gate2/gate2_reply_round1.txt dice, riga per riga, come). Le tue risposte restano quelle di Gate 0: 0 a (284 righe), 1 a (quadro centrato, due righe nere), 2 a (la prova di concessione),
+3 a (con 4 immagini il quadro resta a 256 righe), la riga di config.txt a, e "c: non mi serve piu' il Pico".
+
+COSA FA R0581
+- Oggi la TV mostra le righe 44-299 (256). Con R0581 mostra 29-312 (284): le barre in alto e in basso di State of the Art, e le righe nuove di ogni titolo.
+- Il quadro sulla scheda e' 784 x 572: le 284 righe Amiga fanno 568 righe dell'immagine, piu' quattro righe nere in fondo (due righe Amiga) per tenere la finestra standard al centro.
+- Il menu F12 passa da 120 a 150 sul quadro alto (resta 120 sul quadro di 256 righe).
+- La fine a destra dell'ULTIMA riga di ogni campo e' nera (dopo l'ultima riga non c'e' una riga successiva da cui prenderla). Nei campi CORTI (i primi due secondi dopo ogni reset) sono nere anche le ultime due righe Amiga.
+- Il config.txt della scheda ottiene la riga max_framebuffer_height=1500 (senza, il firmware da' solo 4 immagini a 572 righe). Le cartelle di rientro non cambiano; un'immagine vecchia con il config.txt nuovo funziona.
+- Nessuna immagine per il Pico (tua risposta c); la macchina non cambia (stessi oggetti, Oracolo a epsilon 0).
+
+COSA CAMBIA RISPETTO AL PRIMO TESTO (correzioni del Gate 2 che ti riguardano)
+- La cifra del rischio di regola L era sbagliata (vedi sotto, MA-1). Anche una frase di Gate 0, "il lavoro in piu' e' piccolo", era troppo ottimista: meno dell'1% di un quadro e' il costo, ma la finestra ha solo 3,8-4,1 ms di margine.
+- Un caso nuovo e' coperto: la scheda concede cinque immagini ma un quadro piu' basso di 572 righe -> il quadro torna a 256 righe, la riga di avvio lo dice e il lettore lo riporta.
+- La seduta e' piu' corta: tolto il passo del Workbench (si decide sul PC); circa quattordici minuti, un solo avvio.
+
+COSA RATIFICHI (A6.8; i punti 1-9)
+1. Il quadro: righe 29..312, 784 x 572, due righe nere in fondo, la finestra standard al centro.
+   Per te: e' quello che hai deciso con 0 a e 1 a.
+2. La regola dell'ultima riga: la fine a destra nera; nei campi corti anche le righe 311 (fine) e 312 nere (MA-3). La riga 312 c'e' perche' il NOSTRO Amiga manda 313 righe (ADR-0040, tua Q3 a), non perche' il manuale la nomini: il manuale arriva a 311.
+   Per te: se un giorno si cambia quella regola, la riga 312 sparisce (nera) e non e' un difetto nuovo; e' scritto nel registro.
+3. La scala delle richieste: 784 x 572 (si chiedono 6 x 572 = 3.432 righe virtuali), poi 784 x 512, 672, 640; al massimo cinque richieste. Con 4 immagini a 572 righe, o con cinque immagini ma un quadro piu' basso, il quadro torna da solo a 256 righe con cinque immagini (tua 3 a), e la riga di avvio lo dice con i numeri.
+   Per te: se vedi 256 righe, il lettore te lo riporta e la domanda torna a te.
+4. IL NUMERO DEL MENU: 120 -> 150 sul quadro alto (centrato nel quadro); 120 sul quadro di 256. E' un numero che hai ratificato tu in R0579: tocca a te ratificare il nuovo.
+   Per te: il menu resta sulle stesse righe Amiga; e' al centro dello schermo.
+5. Il registro: R-PA-VERT si chiude per le righe 29..312 se la seduta passa; R-PA-FW-CAP nuovo (il firmware limita l'altezza virtuale a 2 x max_framebuffer_height: una regola di un forum del 2017, osservata su questo firmware, non confermata altrove); C-PA2, C-PA3, C-PA4 nuovi; R-PA-TUBE resta aperto.
+6. La riga max_framebuffer_height=1500 in ogni cartella consegnata; le cartelle di rientro invariate.
+7. IL COSTO e Q-1 (qui sotto).
+8. La seduta: UN avvio dell'immagine F (Spooky Town fino a t >= 365 s, il menu, le barre di State of the Art), nessun Pico, H solo se il PC trova che l'hash della scheda possa cambiare.
+9. Nessuna immagine P: kernel8-r0580-p-shipped resta l'ultima per il Pico.
+10. NUOVO (MA-2): la pulizia della memoria a ogni campo salta le quattro righe nere sul quadro alto (e' gratis: stessi pixel, 3,9 microsecondi in meno); emenda una riga di ADR-0052 e ADR-0084 ("altezza x passo"). Ratificata con A6.
+
+IL COSTO E LA REGOLA L (cifre corrette)
+- Il core 0 lavora in piu' 146-160 microsecondi per campo (0,73-0,80% di un campo), dopo che la pulizia salta le righe nere. Il Gate 3 puo' scegliere di saltare anche due linee di cache per riga del bordo di riempimento (altri 23 microsecondi al massimo, a una velocita' misurata solo in parte): 123-137 microsecondi in tutto.
+- La regola L giudica la finestra di 5 secondi a t = 10 s su Spooky Town: oggi (R0580) e' a -1,226 ms con 43 campi in ritardo; il limite e' -5,0 ms.
+- L'unico precedente (R0579, 165-187 microsecondi a campo) ha spostato quella finestra da +0,43 ms a -3,23 ms: 3,66 ms. Scalato su questa release: 2,9-3,7 ms, cioe' -4,2/-4,9 ms. Ma la stessa immagine di R0580 si e' mossa di 2 ms fra due letture senza che il core 0 cambiasse: la banda onesta e' da -2,2 a -6,9 ms contro -5,0.
+- QUINDI: FALLIRE A 10 SECONDI E' PIU' O MENO PROBABILE QUANTO PASSARE. Il PC non lo restringe; lo dice solo la seduta. A 120 secondi non c'e' un punto di taratura: nessuna previsione. (La cifra "-4,3 a -5,0 ms" del primo testo e quel "3,8 ms" erano sbagliati: partivano dalla base sbagliata.)
+- Se fallisce, non aggiusto io il codice: scelgo quello che rispondi a Q-1.
+
+Q-1. SE LA REGOLA L FALLISCE SU SPOOKY TOWN ALLA SEDUTA, CHE COSA FACCIAMO? Lo decidi ora, non dopo il fallimento. Nessuna opzione e' approvata oggi.
+  (a) la release torna a te col numero, la finestra, i campi in ritardo, la base e il verdetto di check_cck_structure.sh (un giro di domande, poi probabilmente una seconda seduta);
+  (b) [RACCOMANDATA] autorizzi ORA un giro di alleggerimento DENTRO R0581 che tiene ogni pixel identico (le scritture del disegno; le linee di cache del bordo di riempimento), come a R0580 ("ok a alleggerisci, se necessario utilizza anche le istruzioni evolute di arm64"); una seconda seduta lo legge;
+  (c) R0561 (il CIA pigro: un risparmio sul core 0 gia' costruito e verificato, fermo per tua decisione) viene rebasato e unito PRIMA della seduta di R0581; il suo guadagno su questa immagine non e' misurato;
+  (d) il quadro di 256 righe (R0581 non cambia niente di visibile).
+  Raccomando (b): tiene le tue risposte 0 a e 1 a, ha il tuo precedente, e non cambia un solo pixel. (c) lo sblocchi tu e il suo guadagno non e' misurato su questa immagine. (d) butta via quello che hai chiesto.
+
+Q-2 (facoltativa). La ricetta per il Pico (-DAMINDS_USB_HOST=OFF) in R0581: continuare a compilarla in ogni release (RACCOMANDATO: nessuna immagine si costruisce e non si consegna niente; evita che una configurazione supportata si rompa in silenzio), oppure toglierla dal codice in una pulizia a parte dopo R0581.
+
+COSA NON CAMBIA
+La macchina, la Frozen Reference (nove correzioni, tag frozen-reference-r0580), i riferimenti dorati, l'Oracolo; la larghezza di R0579/R0580 (784 colonne); la tastiera, il mouse, i drive; i titoli sul PC (non cambia nessun campo: cambia solo quali righe si vedono).
+
+DOPO LA RATIFICA
+Il Gate 3 (Opus) costruisce il codice e i test (compresi i mutanti e i casi iniettati), il Gate 4 li esegue, il Gate 5 scrive la seduta. TUTTI i passi sulla scheda sono tuoi. Un risultato diverso da quello previsto o un fallimento della seduta tornano a te (o seguono la tua risposta a Q-1).
+
+DOMANDA
+a: ratifico i punti 1-10, Q-1 (b), Q-2 (continuare a compilare) (Recommended)
+b: ratifico, ma a un fallimento della regola L torni da me
+c: ratifico, ma cambia qualcosa (dimmi cosa)
+d: non ora
+
+======================================================================
+NOTE PER IL CONTROLLO (per l'agente che ricontrolla; non per lui)
+======================================================================
+Il controllo deve rifare cifre e premesse. Fonti (percorsi relativi a releases/R0581_Full_Height/ salvo indicato; capture in /home/francesco/projects/Aminds/logs/):
+- 284 righe (29..312), 283 corto: specs/full_height.txt tabella 0.1 e FH-2.3; docs/adr/0040-interlace-timing.md:687-690 (A1: G1 + convenzione G2); node0085 (AHRM, "Vertical Blank Stop $1D (29)", 283/567); docs/gate2/research_addendum_r2.txt.
+- Quadro 784 x 572, 568 + 4 righe nere, finestra standard righe 30..541: specs FH-1.1, FH-1.2; 572 x 1,8881 = 1.080,0.
+- Menu 120 -> 150: ADR-0086 A5 (P_TOP 120); specs 1.8 (pannello) e A6.D9; 572 e il centro: (572 - altezza pannello)/2.
+- Campi corti dopo ogni reset: src/machine/am_machine.c:275 (am_timing_reset); am_timing.c:211 ("Power-on and am_timing_reset still give 0 (G3)"); specs FH-2.3b (1.504 scritture progressive, 30 intrecciate).
+- Costo 146-160 us, 123-137 us con il bordo di riempimento: specs sezione 2 e FH-3.5 (224.497-245.796 cicli meno 5.921 delle righe nere; ulteriori 34.316 cicli = 22,9 us a 0,472 cicli/byte, avvertenza che la velocita' e' misurata su linee sporche a ogni campo).
+- Regola L: logs/r0580_s2_f.log, SOLO il primo tratto (dalla banda alla prima riga "menu opened"): t=10 -1.226 us / 43 in ritardo; t=120 -872 / 51; peggior -2.507 a t=350. Precedente R0579: r0578_s5_f +431/0 -> r0579_s1_f -3.231/59 (shift 3.662 us per 165-187 us/campo). R0580 S1 -> S2: t=10 da -3.231 (51 in ritardo) a -1.226 (43), cck 3.128 -> 3.156. Limite -5.000 us: specs sezione 2 e 7.1 riga 5. Da controllare con grep sui log: le cifre vanno ricalcolate, non copiate.
+- "Il lavoro in piu' e' piccolo, meno dell'1%": docs/gate0/domanda.md, sezione "Il tempo".
+- Il tetto del firmware (2 x max_framebuffer_height; 2.560 senza riga, 3.000 con 1500; 5 immagini): docs/gate0/reading_probe.txt, r0581_probe_a.log, r0581_probe_b.log; [IPOTESI] la regola del forum 2017 (research 5).
+- R0561 "held": CLAUDE.md voce 1; SIMD_PATHS_MILESTONE_STATE.md (R-CLEAN-CORE2, riga ~279).
+- Il precedente di R0580 "ok a alleggerisci...": SIMD_PATHS_MILESTONE_STATE.md / releases/R0580_Right_Edge/docs (cercare la frase esatta e controllare che sia in quel contesto; le parole sono quelle riportate dal revisore, review_round1 Q-1).
+- Tutte le risposte di Gate 0: docs/gate0/risposte.md (0 a, 1 a, 2 a, 3 a, config a, "c: non mi serve piu' il Pico").
+- Il caso nuovo MA-5: specs FH-5.2 (cella SHORTH), FH-6.2, T-TINIT I11.
+- Punti da attaccare: (1) che "fallire e' circa tanto probabile quanto passare" sia onesto e non una cifra inventata (la banda -2,2/-6,9 e' un'ipotesi con un solo precedente e una variabilita' misurata di 2 ms); (2) che il punto 10 (pulizia) sia davvero a pixel identici; (3) che "il menu e' sulle stesse righe Amiga" valga a 150; (4) che nessun passo della seduta resti sul Workbench; (5) l'etichetta del punto 10 aggiunto a A6.8 (la specifica elenca 0-9: il 10 e' MA-2, ora in A6.7 come emendamento; allinearlo se il controllo lo vuole).

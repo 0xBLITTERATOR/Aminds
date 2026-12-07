@@ -1,0 +1,117 @@
+R0581 "Full Height" - GATE 3 ROUND 2: THE DESIGN NOTE (written before any round-2 code, test or image), 2026-12-06
+=====================================================================================================================
+MODEL IN FORCE: Opus 5.5 (claude-opus-5-5; the gate-new-mechanism-implementation subagent, the escalated Gate 3 that Gate 0 and Gate 2 called for). No fallback
+observed. Worktree /home/francesco/aminds-build/r0581-gate0-wt, branch r0581-gate0, round 2 starts at dc27e438 (round 1's head; the S1 reading committed).
+
+0. WHY THIS ROUND, AND ITS BOUNDS
+ Sitting S1 (docs/gate4/reading_s1.txt): FAIL RULE-L at t = 10 (lead_min_us -24,110, 76 late; R0580's base -1,226, 43 late); t = 120 also below the limit
+ (-5,858; base -872). check_cck_structure.sh read SAME: core 0's loop was not reshaped, so the failure is R0581's added cost (spec FH-I.3's attribution).
+ His authorisation, given at the ratification, verbatim (docs/gate2/risposte_ratifica.md): "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)". The
+ option read: "Se la regola L fallisce autorizzo SUBITO un alleggerimento del disegno del core 0 dentro R0581, senza cambiare nessun punto dell'immagine (resa
+ non misurata; istruzioni evolute arm64 si'; acceleratore grafico, pulizia sul core 2 e seconda copia NO: decido io a parte); una seconda seduta lo legge."
+ INSIDE the authorisation: core 0's drawing (fb_on_line's stores), the clean's pad cache lines (FH-3.5), whole-line allocation, DC ZVA, wider stores, NEON.
+ OUTSIDE it (not done, not proposed as part of this round): the VideoCore; R-CLEAN-CORE2; R2 (the second copy range, src/machine); R0561; anything in src/machine,
+ include/, the Reference, golden/, tools/refexport, tools/oracle; any pixel; the 572-row frame; the menu's 150.
+
+1. WHERE CORE 0'S ADDED TIME IS (spec section 2, rates measured on the board)
+ Per field, against R0580: draw +42,052 stores (+130,782-144,236 cycles) plus FH-2.3b's 1,504 black stores (+4,677-5,159), clean +188,160 B (+88,812 cycles;
+ the black rows' 5,921 already saved by FH-3.5), copy +49,032 B (+4,903-12,748 [inferred rate]): 223,253-245,034 cycles = 149-163 us at 1.5 GHz.
+ The draw is the largest item, and the only one inside the authorisation that is large: the WHOLE tall draw is 428,580 stores a field x 3.11-3.43 cycles a
+ stored pixel = 1.333-1.470 M cycles = 889-980 us. A fraction of it recovers the whole added cost. The clean (1,793,792 B x 0.472 = 847 k cycles) is
+ untouchable inside the authorisation except for its pad lines (FH-3.5: 0 to 22.9 us at an unmeasured rate).
+ The capture says the same (status lines, core 0's PMU, Spooky Town t = 305-350): instructions per window are equal to R0580's within 0.1 % (core 0 never
+ idles there) while core 0's L1D_CACHE_REFILL grows by 2.4-2.5 M a window (+9.8 k a field) - the frame's extra lines, not extra instructions.
+
+2. WHAT THE DRAW DOES TODAY (round 1; R0442's loop shape, ADR-0050)
+ The LACE-clear head body, per pixel: ldrh colour, and #0xfff, ldr from g_xrgb_lut, str w to row, str w to row + pitch, cmp, b.ne: 7 instructions, two 32-bit
+ volatile stores (docs/research/r0562_core0_hal/evidence/objdump_fb_on_line_loop.txt, the same shape at this head). R0562's board figure: 4,142-4,567 cycles a
+ line for 666 columns x 2 rows, i.e. about 6.5 cycles a source pixel for 7 instructions (IPC about 1.1, against the A72's three-wide dispatch): the loop is far
+ from its instruction bound and spends most of its time waiting on its stores.
+
+3. THE REMEDIES CONSIDERED, MEASURED ON THE HOST FIRST (scratch microbenchmarks; the committed instrument is section 6's)
+ Host: the project's Apple-silicon virtual machine (CPU implementer 0x61, 4 vCPU, 24 MHz CNTVCT, no PMU, no perf); NOT a Cortex-A72. Relative only.
+ One tall field of the head loop (284 lines x 2 rows x 722 columns) into a ring of five 784 x 572 buffers, each followed by the 568-row dc cvac clean, the
+ variants interleaved, pinned to CPU 3, every variant's bytes compared with round 1's (equal):
+   round 1 (volatile 32-bit, two rows interleaved)          1.000
+   pairs: one 64-bit store a row per two pixels             0.79
+   quads: one 128-bit (stp) store a row per four pixels     0.69
+   quads with two 64-bit str a row                          0.77
+   quads, one unaligned 64-bit colour load + stp            0.61   (unaligned load: rejected, below)
+   quads, two aligned 32-bit colour loads + stp             0.60   (needs the colour row 4-aligned: rejected, below)
+   DC ZVA of the row's whole lines, then quads              0.80   (DC ZVA costs on this host)
+   DC ZVA, then round 1's loop                              1.10
+ THE CHOICE: QUADS (one 128-bit store a row per four pixels, colour read by ldrh as today). Reasons:
+  (a) it is the largest saving that needs no new assumption: the bytes stored, their addresses and their order inside a row are round 1's; only the store width
+      changes (four pixels per store). The colour reads stay halfword reads (no assumption about the borrowed colour pointer's alignment: am_display_line_t's
+      colour is a borrowed pointer, include/aminds/am_chipset.h:3047, with no alignment in its contract).
+  (b) on the board it should help in BOTH regimes the measurement cannot separate: if the loop is instruction-bound, the count falls from 7 to 4.5 instructions a
+      pixel (the board compiler's loop, section 5); if it is store-bound (stores waiting for their lines), a quarter of the store-buffer entries per pixel lets
+      four times as many pixels be in flight. [inferred: the A72's store buffer depth and merging are not in any source the repository holds.]
+  (c) aligned stores only: the quad path runs only when the row (and the second row) start on a 16-byte boundary - then every 128-bit store is naturally
+      aligned (no unaligned access, R-MEMCPY-UNALIGNED's caution kept). Otherwise round 1's loop runs unchanged. The shipped grant (pitch 3,136 = 16 x 196, base
+      4 KiB-aligned [log r0581_probe_b.log req 1, base 0x3E2FB000]) takes the quad path in every row.
+ REJECTED, with the reason:
+  - DC ZVA (whole-line allocation): allowed by his word, and it would remove a line fill if the A72 fills a line before writing it; but this host measures it
+    as a COST (+11-16 %), and whether the Cortex-A72 already avoids the fill (its write-streaming behaviour) is in no source the repository holds (the A72 TRM
+    is held only as excerpts, releases/R0533_SMP_Substrate_Gate0/docs/sources/a72_trm_r0p3_*; none covers the L1 write path). Taking it would be a guess
+    (Manifest 6.4). Recorded as the next lever, already inside his authorisation, if S2 still fails (section 8).
+  - Wider colour reads (one 64-bit or two 32-bit loads for four colours): a further 9 points on the host, but they need the colour row aligned (or an unaligned
+    access, which the project has not admitted: R-MEMCPY-UNALIGNED). Not needed for the target (section 6); not taken.
+  - NEON / Advanced SIMD: not needed (quads in general registers reach the target); using it would fire R-FLIP-SCAN (ADR-0078's FP/SIMD operand scan) and need
+    -mgeneral-regs-only lifted for the file (src/hal/rpi4/CMakeLists.txt:53) - an architecture change for his decision. NOT USED; no proposal is needed.
+  - The clean's pad lines (FH-3.5): round 1 measured no host gain; the board figure lies between 0 and 22.9 us. Not needed for the target; not taken (the
+    smallest change). Recorded beside DC ZVA as a further free lever.
+  - The tail (30 columns a row, 4 % of the stores) and FH-2.3b's black (1,504 stores a field, 0.35 %): not changed. Round 1's loops stay.
+
+4. THE CHANGE, EXACTLY (src/hal/rpi4/am_fb_rpi4.c only; fb_on_line's two head bodies)
+ Two static inline helpers before fb_on_line:
+   fb_head_quads1(row, src, n)        the woven body: one row
+   fb_head_quads2(row, row2, src, n)  the doubled body: two rows (LACE clear)
+ Each returns 0 and stores nothing unless every row it writes starts on a 16-byte boundary; otherwise it writes pixels [0, n & ~3) - pixel x at row + 4x is
+ g_xrgb_lut[src[x] & 0x0FFF], four pixels per 128-bit store, the lower-addressed pixel in the lower 32 bits (little-endian, asserted at compile time) - and
+ returns n & ~3. The head body then runs round 1's own per-pixel loop from the returned x to n (at most three pixels on the quad path; all n otherwise), and
+ round 1's black loop over [n, head) unchanged. No new state, no new field in am_fb_rpi4_t, no new global, no per-pixel predicate (the alignment test is once
+ per row, A2's discipline), no change to the tail, the black at vpos 311, the panel, the replicas (main.c), the clean, the copy or anything outside fb_on_line.
+ The 128-bit store is written in C as a volatile unsigned __int128 store (GCC's 128-bit integer; with -mgeneral-regs-only the board compiler emits one stp of
+ two X registers, verified in the image, section 7); the 16-byte alignment test makes it a naturally aligned object access.
+
+5. THE COST CLAIM, AND HOW IT IS CONVERTED (the instrument: docs/gate3/tools/cost_r2.c, the REAL fb_on_line, round 1's copy against round 2)
+ Host ratio r = (round 2 tall draw) / (round 1 tall draw). Board estimate = (1 - r) x 1.333-1.470 M cycles (the tall draw at the measured 3.11-3.43 cycles a
+ stored pixel). The target (the brief; spec section 2): at least the added 149-163 us; "core 0 at or below R0580" means the round-2 tall draw plus the added
+ clean and copy (88.8 k + 4.9-12.7 k cycles) at or below R0580's 512 draw (385,024 x 3.11-3.43 = 1.197-1.321 M cycles), i.e. r <= about 0.83.
+ THE LIMIT, stated before the number: the host's memory system is not the board's. The host draws a tall field in about 0.1 ms; the board in about 0.9-1.0 ms.
+ The ratio transfers to the board in proportion to how instruction- or store-bound the board's loop is; section 2's IPC of about 1.1 says it is stall-bound,
+ and wider stores are expected to cut stalls too (3 (b)), but by how much is the sitting's to say. The board decides (S2, rule L).
+
+6. TESTS FIRST (round 2's own; in releases/R0581_Full_Height/tests/host/ and tests/target/)
+ T-R2-ID   THE IDENTITY (differential): tests/host/r2/am_fb_rpi4_round1.c.txt is round 1's am_fb_rpi4.c byte for byte (git blob b89dc7ec at dc27e438, sha256
+           dcde7a07...; R0564 / R0572 / R0575's ref-copy precedent). test_r2_identity.c is built twice, against that copy and against src/hal/rpi4, std and flip with
+           the cut; each build draws the same scripted fields and prints a digest of the whole buffer span after every scenario; the runner requires the two outputs
+           equal line by line, and requires the quad path to have run (a counter from a test seam on the helpers' return). Scenarios: the tall frame and the 512 /
+           MID / STD rungs; LACE clear and set, both parities; fc_on 0 and 1; units 908, 904 and short rows (n = 0 .. 7 and odd values, so n mod 4 = 0..3); colour
+           words with the high nibble set (the & 0x0FFF); a 16-aligned base and pitch, an 8-aligned-only pitch, a 4-aligned base (the round-1 path); narrow grants
+           (width below head); short grants (height below the rows); the black at vpos 311; vpos 313 and below the first line. A non-identical lightening fails it.
+ T-R2-SHAPE check_r2_draw.py: the two head bodies call the helpers and then run round 1's loop from the returned x; the helpers store 128 bits, test 16-byte
+           alignment once, carry no per-pixel predicate; nothing else of fb_on_line differs from round 1's text but those calls (the copy is the reference). RED on
+           round 1 (the helpers are absent). Selftest: each rule's planted break fails alone.
+ T-R2-MUT  mutate_r2_fh.sh: the quad loop's mutants (the halves swapped, a shift of 16 for 32, the mask dropped, n & ~3 as n & ~1 or n, the remainder skipped,
+           the second row given the wrong pointer, the alignment guard dropped or widened to 8, the guard inverted, the remainder restarting at 0, the quads run past
+           n): every one killed by T-R2-ID or the existing R0581 / R0579 / R0550 oracle tests; M0 passes. Round 1's MT1-MT41 are re-run unchanged.
+ THE READERS (S2): --s2 in both readers (the image tag r0581-f2; S1's image under --s2 is WRONG-IMAGE; no State of the Art step, so ORDER and LAST-SCENE do
+           not apply and a disk change after the leg is information; the statement is the four health keys tearing_seen, picture_sound_usual,
+           stutter_or_flashing_seen, firmware_same); the injector gains the S2 set (I-S2-*) on R0580's no-swap fixture builder (Fixtures.p, imported unedited);
+           reader B still imports hashlib and sys only (the injector's structural check); new reader mutants for the S2 rules.
+ THE IMAGE CHECK: build_r0581_images.sh gains R0581_SITTING / R0581_SUFFIX / R0581_NAME (R0580 round 2's precedent) for kernel8-r0581-f2 with banner r0581-f2,
+           and a row that reads fb_on_line's disassembly in the F ELF: two "stp ... #16" post-index stores in one loop (the doubled quads) and one in another (woven),
+           and no FP/SIMD register in fb_on_line.
+
+7. T-ID (FH-I.3), DECLARED BEFORE THE RUN, IN A NEW LIST
+ tests/target/declared_functions_r0581_r2.txt (round 1's list is not edited): am_fb_rpi4.o: fb_on_line* (with its c0p twin), fb_head_quads1, fb_head_quads2 (if
+ the compiler keeps them out of line). main.o: NONE. tests/target/declared_hal_files_r0581_r2.txt: src/hal/rpi4/am_fb_rpi4.c only.
+ The run: identity_objects_r0581_r2.sh <round 1: dc27e438> <round 2 commit> (round 1's script shape, its lists swapped; one function outside the round-2 list
+ stops Gate 3); F and H. Every object of src/machine and every other HAL object, main.o included, code-and-data-identical. check_cck_structure.sh on the F2
+ image against its pinned base (R0580's F); a DIFFERS is recorded and changes the attribution at S2 (FH-I.3).
+
+8. IF S2 STILL FAILS (not done now; for his reading)
+ Inside his authorisation and not yet taken: DC ZVA before the quads (whole-line allocation), the clean's pad lines, wider colour reads. Outside it (his
+ decision): R-CLEAN-CORE2 (its trigger fired at S1, FH-10.3), R2, R0561, the VideoCore, the 256-line frame.

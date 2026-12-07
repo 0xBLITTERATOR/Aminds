@@ -1,0 +1,4 @@
+tearing_seen: no
+picture_sound_usual: si
+stutter_or_flashing_seen: no
+firmware_same: si

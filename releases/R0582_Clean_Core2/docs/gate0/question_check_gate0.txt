@@ -1,0 +1,116 @@
+R0582 Gate 0 - question check of domanda.txt
+Date: 2026-12-07
+Model in force: Sonnet 5.5 (claude-sonnet-5-5; fresh agent, no prior context). Read-only check; only this file written.
+
+READ: domanda.txt (44 lines); research.txt; dependency_and_options.txt; R0581 docs/gate4/risposte_s2.md, reading_s2.txt, specs/full_height.txt
+(lines 41, 49, 303, 317-339), docs/gate3/gate3_round2_record.txt (section 4); ADR-0084 lines 3, 88, 166, 432; R0562 gate5_freeze.md, gate2b_review_1.md
+(sections 6-8); the two ARM cuts in docs/gate0/sources/; smp_flip_worker_main.c:380-393 (fph); evidence/flip_windows_r0581_s2_f.txt and
+r0580_s2_f.txt (re-parsed: windows with fph p95 >= 19400: 30 of 75 non-empty R0581 windows, 46 of 120 R0580 windows, p50 >= 19400 in none:
+consistent with research 4.3); logs/r0581_s2_f.log line 185 via tr -d '\0' (lead_min_us=-9700 late=69, pmu cyc 7507094817 over 5 s).
+Recomputed arithmetic: 784x512x4 = 1,605,632 bytes; 784x568x4 = 1,781,248 bytes; at 0.472 cycles/byte = 757,858 / 840,749 cycles = 505 / 560 us
+at 1.5 GHz (at 0.473 it is 506 / 562: same "circa"). 2083 x 312.5 = 650,938 cycles = 434 us for the 672x512 frame it was measured on (NOT 505).
+14,410 / 258 = 55.9, 14,410 / 234 = 61.6 (k about 56-62); 4,700 / 56 = 84 us = 15 % of 560 (a sixth is 93 us, enough); 560/20,000 = 2.8 %;
+53/20,000 = 0.27 %.
+
+CLAIMS (claim / verdict / source / correction)
+
+ 1 TRUE   On 7 Dec he chose "c: tutt'e due in parallelo". risposte_s2.md:1,31,34.
+ 2 TRUE   R0582 is the release of the clean's move; round 3 of R0581 runs apart. risposte_s2.md:31; research 1.1.
+ 3 TRUE   It goes up to ratification, which he gives. research 1.1 (the record's own reading).
+ 4 TRUE   Core 0 cleans the whole drawn image at the end of each field because the display reads it from memory. research 2.2, 2.4; ADR-0084 D4.7.
+ 5 LOOSE  "2083 cicli a riga (misurato a R0562)". The 2083 is a measurement (gate5_freeze.md:19) but of a 672x512 frame, and "riga" is the Amiga
+          raster line (x 312.5 a field), not the 64-byte cache line the reader may think of. Say: "2083 cicli per riga dello schermo, misurati a R0562
+          su un'immagine piu' stretta (672 colonne)".
+ 6 LOOSE  "circa 505 us ... circa 560 us". These are [computed]: the rate scaled linearly in bytes (0.472 cycles/byte), an assumption (research U4), not
+          measured on today's 784 or the tall frame. 2083 alone gives 434 us. Say "calcolato" and name the linear scaling.
+ 7 TRUE   Core 2 is almost always waiting (spin). research 4.1, smp_flip_worker_main.c.
+ 8 LOOSE  "circa 53 us ogni 20 ms". 53 us is the measured post round trip (frt min 52-53, p50 52-56); health adds about 12 us once a second, and the
+          re-anchor 5.4-6.1 ms every 24 s. Typical busy share about 0.3 %. Acceptable as "tipicamente"; missing qualifier.
+ 9 TRUE   The machine does not change; no Frozen Reference correction; Oracle at epsilon 0. dependency 1; research 7 (by construction, to be proved
+          by identity rows at Gate 3).
+10 TRUE   Changes his decision of 15 Oct (R0546, A-Q1 item xii, "the clean on core 0"). ADR-0084:3, :432, :166 (D4.7), :103 (D1.1). Paraphrase
+          "la pulizia resta sul core 0" is faithful.
+11 TRUE   First examination BLOCKED on 10 findings. gate2b_review_1.md:84-163.
+12 LOOSE  "Il piu' importante: la barriera". Finding 1 is listed first and is one of three called architectural (1, 2, 4-ish: review verdict line
+          163); all ten are BLOCKING. "Importante" is the draft's judgment. Also "righe sporche" is the draft's reading of the consequence
+          (a clean reordered before the last pixels leaves dirty lines unpublished); the review states the ordering rule (D7.5.9.15), not the visual effect.
+13 LOOSE  "verificato sul manuale ARM (D7.5.9.15 e B2.6.2): con la barriera e' corretto". D7.5.9.15 shows the barrier is needed (cut line 20-21) and that a DSB
+          is needed for completion (line 46). The DSB form rests on B2.6.9 (older R0535 cut), not B2.6.2; B2.6.2 is the DMB form, which research 5.3
+          records as sourced by INFERENCE and NOT taken. Also B2.4 "architected but not yet formalized", and scan-out reading at the PoC is "the one
+          assumption that is not an ARM fact" (research 2.4). Say: "il manuale ARM impone la barriera (D7.5.9.15) e la DSB (B2.6.9) la fornisce; resta
+          un'ipotesi sul percorso verso lo schermo".
+14 LOOSE  "Tutti e 10 i rilievi hanno una risposta (R 6)". They have an answer on paper at Gate 0; many are "Gate 1 owes" (F1, F2, F4, F6, F9) and F2's
+          answer is two rules whose choice is deferred. Revision 2 does not exist; Gate 2 attempt 2 has not run. Say "una risposta prevista, da scrivere e
+          riesaminare".
+15 LOOSE  "il core 0 risparmia circa 560 us per quadro". Gross figure on the tall frame (505 on today's), net of an UNMEASURED interference (research 5.7,
+          U2) and with core 2's own rate unknown (U1). Labelled "stima, non misura" which is right; add "lordo".
+16 LOOSE  "Da due letture di R0581 ... almeno circa 56 quadri". 56 comes from ONE pair of readings (-24,110 -> -9,700 = 14,410 us) divided by the host-derived
+          saving of round 2 (234-258 us, a host ratio, gate3_round2_record.txt:69), giving 56-62; the other pair gives 140-157. "At least 56" is the
+          smaller of two inferred values (research 6), and R0581 spec :336 says the shift is non-linear, which the division ignores. Say "da una lettura di
+          R0581 e dal risparmio del secondo giro calcolato sul PC".
+17 TRUE   "un sesto del risparmio basta". Needed 4,700 us / 56 = 84 us = 15 % of 560 (1/6.7); a sixth is 93 us. Holds only under k >= 56 and linearity (see 16).
+18 TRUE   Limit 5000 us, t=10 at -9,700 with 69 late. reading_s2.txt:13,20,98; log line 185; R0558 restatement per research 1.2.
+19 LOOSE  "il core 2 non ha finito di pulirlo" when the frame arrives under 0.6 ms before the change. The 0.6 ms is core 0's rate (0.56 ms); core 2's rate on
+          lines core 0 dirtied is UNKNOWN (U1) and may be longer. Say "se il core 2 pulisce come il core 0".
+20 LOOSE  "circa il 3% dei quadri". 2.8 % = 560/20,000 is [model, uniform drift] (research 4.3). The draft does not say "modello". Cross-check: 30 of 75
+          windows have >= 5 % within 0.6 ms (consistent, not contradicting).
+21 LOOSE  "a t=10 a nessuno". Measured: fph p5/p50/p95 = 6600/8400/11000 at t=10 (evidence line t=10; fph bins are lower edges, a phase f means stamped
+          P - f before target, so p95 11000 = 9 ms or more ahead). That says nothing about the top 5 % (about 12 of 248 publications); no max is printed. Also
+          it is R0581's t=10: with R0582 core 0 finishes earlier and the phases move. Say "a t=10 almeno il 95 % dei quadri arrivava 9 ms o piu' prima".
+22 LOOSE  "Le due regole: cambiare l'immagine un po' piu' tardi, oppure mostrare quella vecchia una volta di piu'". L1 = the post is up to C late (matches). L2 =
+          take the newest CLEANED one: a lagged state with the repeat-then-drop cascade attempt 1 modelled, a stutter (R-FLIP-CADENCE), not just "one more
+          repeat". Undersells L2.
+23 TRUE   The first examination asked that he see the figures before choosing. gate2b_review_1.md finding 2; research F2.
+24 TRUE   Q1 a: core 0 delivers, core 2 cleans with the barrier, posts when clean. research F1, F2 (L1/L2 both post when clean); dependency O1.
+25 LOOSE  "E' la bozza di R0562 corretta sui 10 rilievi". It is revision 1 plus Gate 0's answers; revision 2 is yet to be written. Revision 1's take rule was L2
+          (newest cleaned), while the option text reads as L1 (Gate 0's recommendation). Say "e' la bozza di R0562, da riscrivere sui 10 rilievi".
+26 TRUE   "il meccanismo piu' piccolo" (inferred): dependency O2 "more new mechanism than O1". Judgment, consistent.
+27 TRUE   Q1 b text (trailing clean, no added latency, per-row cell, monotone-writer proof incl. menu and LACE). dependency O2.
+28 TRUE   Q1 c: both written, Gate 2 compares, more time. dependency 8 D1.
+29 TRUE   Q2 a: base main = R0580 frozen; stacked R0581+R0582 image if R0581 open. dependency 3.2, 7.
+30 LOOSE  "cambia una riga: quante righe pulire". Research/dependency: one function (am_fb_rpi4_fc_publish_closing), ctl.clean_len = rows x pitch, plus T-TCLEAN
+          reading core 2's range and the full verify re-run. More than one line. Say "un valore e una prova".
+31 TRUE   Image for t=10 on the tall frame "dove sta il problema". research 1.2, dependency 7.
+32 TRUE   Q2 b: one line of work but builds on unfrozen work and follows round 3. dependency 3.2 (rule 3 first test fails).
+33 TRUE   Q2 c: today's frame (256 lines, 784 wide: his option d "784 colonne, 256 righe"), one boot fewer.
+34 TRUE   Q3 a: time measured by the final sitting; model with a range of times (C = 0.4-1.8 ms). research F2; dependency 7.
+35 UNSOURCED Q3 b: "un'immagine dove il core 2 ripete la pulizia in parallelo al core 0, solo per misurarla: niente cambia sullo schermo". Sources say only
+          "a short probe boot" (dependency 8 D3). The design is the draft's own and is not described or reviewed anywhere.
+36 UNSOURCED "Circa 10 minuti". No source (R0581's third sitting is 8 minutes, risposte_s2.md a).
+37 UNSOURCED "va prima scritta ed esaminata". Plausible under the project's gates, not stated for this probe.
+38 TRUE   Q3 c: same visit as R0581's sitting; R0582 must arrive in time. dependency 8 D3.
+39 TRUE   The three Recommended options equal Gate 0's recommendations (O1; main + rebase + stacked image; no probe). dependency 8.
+
+OMISSIONS (things he needs or the sources say that the draft leaves out)
+ 1. Core 2's own clean speed and the interference on core 0 are UNKNOWN (U1, U2); the 560 us, the 2.8 % and the "sixth" all rest on core 0's rate. The
+    draft calls the saving an estimate but never says the late-post cost is also unmeasured. This is the strongest argument for Q3 b and the draft
+    shows only its cost, not what it would resolve; Q3 a's "Recommended" therefore lacks its stated reason (his "ridurre al minimo" rule is in
+    dependency 7 but not in the draft).
+ 2. His own words "Se il terzo giro passa, decidi tu se la pulizia continua": the draft does not say R0582 may be stopped if round 3 passes alone, nor
+    what is lost (Opus Gates 2 and 3, time) in that case (dependency O3). Not offered as an option or reminded.
+ 3. Escalation: Gate 2 blind on Opus and Gate 3 on Opus (new architecture: cross-core cache contract, new core-2 state), Gate 0 itself on Opus as a
+    rule 14 deviation. Cost and model policy are not mentioned.
+ 4. The late rule (L1 latency up to 0.56 ms on about 2.8 % of fields, L2 stutter) is deferred, but it is a visible-picture risk: whether a late post still
+    meets the display's latch is unsourced (U3), phi's slack is 3,112 us, and `late` will not see it. The draft says only "un costo".
+ 5. Integration order: R0581 first (rule 4); if R0581 stops, R0582 integrates on main alone and that order is his to confirm at the freeze. Absent from Q2.
+ 6. Interaction with round 3's DC ZVA lever (U5): compatible by inference only; rebase must re-read it. Absent.
+ 7. check_cck_structure.sh may read DIFFERS through the LTO link (dependency 3.6): the sitting then carries the Spooky rule-L row. Absent.
+ 8. The decision touches ADR-0084 D1.1, D1.3, D2, D4.3, D4.4, D4.7, D4.8, D6.1, D7.1, D12.3 plus four annotations (an amendment); the draft names only A-Q1 xii.
+ 9. Alternatives rejected (non-cacheable mapping unsourced and maybe worse; VideoCore needs his written approval; core 3 taken) are not mentioned; fine
+    for brevity but he cannot see why no one asked.
+10. Balance: Q1 a's own costs (late posts on about 3 % of fields, new cross-core contract, changed take rule under L2) are in the context block, not in the option;
+    Q1 b states "nessun ritardo" and its extra mechanism but not that its saving is slightly smaller (one store a line, dependency O2). Mildly favours a.
+11. The final sitting (Gate 4) is one F boot by him on Spooky Town; the draft says "la seduta" without saying he is the one who sits (Q2/Q3 imply no extra
+    visit, but the cost to him is not stated).
+
+FORM
+ - Italian, three questions, three options each, exactly one "(Recommended)" per question (Q1 a, Q2 a, Q3 a): OK.
+ - Figures carry no thousands separators (2083, 5000, 560): OK. Decimal comma used (0,6 ms): OK.
+ - Jargon without a plain explanation: "barriera" (explained in half a sentence, OK), "Frozen Reference", "Oracolo ... epsilon 0" (unexplained), "A-Q1, voce xii",
+   "Gate 1-2", "(R 6)", "(R n)", "(DO n)" (internal references he cannot open; the final domanda.md must not carry them), "t=10", "regola" (which rule: say the
+   timing rule L), "cicli a riga" (see 5). "Frozen Reference" and "Oracolo" could be replaced by "la macchina emulata resta identica".
+ - Length: the CONTEXT block is seven dense bullets; the "Cosa mi aspetto" bullet carries four figures and two inferences in one paragraph. Decision-focused
+   otherwise. Header says "Modello: Opus 5.5" (Gate 0 on Opus): consistent with research.
+ - Estimate labels: "stima, non misura" appears once (good); "modello" is missing for the 3 %.
+
+COUNTS: 39 claims: 22 TRUE, 14 LOOSE, 0 FALSE, 3 UNSOURCED; 11 omissions

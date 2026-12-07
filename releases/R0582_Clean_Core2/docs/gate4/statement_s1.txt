@@ -1,0 +1,6 @@
+streaks_seen: no
+tearing_seen: no
+stutter_or_flashing_seen: no
+lag_noticed: no
+picture_sound_usual: si
+firmware_same: si

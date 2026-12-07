@@ -1,0 +1,7 @@
+R0582 Gate 3 - T-ID (identity_objects_r0582.sh 7bd62868 fdda5286 /home/francesco/aminds-build/r0582-g3/tid --h; Model in force: Opus 5.5)
+  objects: 46 code-and-data-identical, 0 differ; only in base []; only in commit []
+  [PASS] every object of src/machine is code-and-data-identical (FH-I.1): differing []
+  [PASS] of the HAL only am_fb_rpi4.o, main.o and smp_flip_worker_main.o may differ (CC-14.2): differing []; other HAL objects differing []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/core0_probe.h', 'src/hal/rpi4/main.c', 'src/hal/rpi4/smp_flip_cells.h', 'src/hal/rpi4/smp_flip_worker_main.c']
+R0582 IDENTITY (objects, tid): the machine identical; only the declared functions of am_fb_rpi4.o, main.o and smp_flip_worker_main.o differ
+exit 0

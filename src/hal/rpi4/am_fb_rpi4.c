@@ -151,6 +151,14 @@ static uint32_t g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;   /* R0550 (ADR-0058 A3.D5
  * 2 = the WIDE request (784), 1 = the MID one (672, A3's rectangle), 0 = the standard window's (640). A non-flip image requests the WIDE width once
  * and never changes it. Set to 2 at the top of every am_fb_rpi4_init (R0550's MA21 lesson). (R0550's g_req_wide, 1 = 672 / 0 = 640, is replaced.) */
 static unsigned g_req_rung;   /* zero-initialised on purpose (.bss, no new .data): am_fb_rpi4_init sets it to 2 first, before any request is made */
+/* R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; A6.D5; spec FH-5.2,
+ * FH-10.1): rung 3 = the TALL request (784 x 572, 3,432 rows), the first rung of every init in a flip-core Kickstart image; a non-flip image requests the
+ * WIDE rung (784 x 512) once, as A5 did, and so does the calibration image, which keeps 512 (FH-10.1: its step labels are in units of 512). */
+#if defined(AM_CORES_FLIP) && !defined(AM_CORES_FLIP_CAL)
+#define FB_FIRST_RUNG 3u
+#else
+#define FB_FIRST_RUNG 2u
+#endif
 
 void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
 {
@@ -203,32 +211,12 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
     }
     __asm__ volatile("dsb sy" ::: "memory");
 }
-#ifdef AM_CORES_FLIP_CUT
 /*
- * R0546 Gate 3 part C (finding B1-HANG; Francesco, 2026-10-31, verbatim: "R0546: correzione D9; poi release per il livello 2"; ADR-0056 D7 and
- * ADR-0084, annotated 2026-10-31): THE PUBLICATION'S CLEAN, WITHOUT THE WAIT HOOK, in every image with the cut at the marker. It is
- * fb_clean_lines' loop with the hook's counter and call removed (the same dsb sy before and after, the same dc cvac, the stride reloaded from
- * g_clean_stride at every step). Its one caller is am_fb_rpi4_fc_publish_closing; every other clean (am_fb_rpi4_init's clear, am_fb_rpi4_flip's
- * clean) and every other wait (mbox_call) keeps the hook. Why: with the cut on, core 0 stopped inside the wait hook called from this clean
- * (D7's watchdog dump; releases/R0546_Flip_Core/docs/gate4_finding_b1_hang.md, Addenda 3-4) in every code placement the layout lottery's U arm
- * ran, and ran on every time this clean called no hook (D9 to t = 255; the lottery's X arm at eight placements, docs/gate4_lottery.md). The
- * access that never completes is not named: removing the hook from every framebuffer clean, in every image, is a later release's (level 2),
- * with an audio sitting.
- * Checked by releases/R0546_Flip_Core/tests/host/check_publish_clean.sh and run_publish_nohook_test.sh. (Gate 4's diagnostic kernel D9 built
- * this function under a diagnostic macro; the diagnostic options were removed at the freeze, R0546 Gate 5.)
+ * R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-3.1): fb_clean_lines_nohook
+ * (R0546 part C, B1-HANG: the publication's clean without the wait hook, under AM_CORES_FLIP_CUT) is REMOVED - its one caller, the publication, cleans
+ * nothing now: the flip worker on core 2 cleans each publication (fw_clean, smp_flip_worker_main.c). An unused static function would fail
+ * -Wunused-function -Werror; the declared function list (releases/R0582_Clean_Core2/tests/target/declared_functions_r0582.txt) names it.
  */
-static void fb_clean_lines_nohook(uintptr_t addr, uintptr_t len)
-{
-    uintptr_t p = addr;
-    uintptr_t end = addr + len;
-
-    __asm__ volatile("dsb sy" ::: "memory");
-    for (; p < end; p += g_clean_stride) {
-        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
-    }
-    __asm__ volatile("dsb sy" ::: "memory");
-}
-#endif
 
 static int mbox_call(void)
 {
@@ -301,7 +289,7 @@ static uint32_t put_config_tags(uint32_t i)
     g_mbox[i++] = 8u;
     g_mbox[i++] = 0u;
     g_mbox[i++] = am_fb_rpi4_req_width(g_req_rung);    /* word MBOX_PHYS_W_IDX - R0579 (ADR-0058 A5.D5): 784, then 672, then 640 down the ladder */
-    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_PHYS_H_IDX */
+    g_mbox[i++] = am_fb_rpi4_req_height(g_req_rung);   /* word MBOX_PHYS_H_IDX - R0581 (ADR-0058 A6.D5): 572 at the tall rung, else 512 */
 
     g_mbox[i++] = TAG_SET_VIRT_WH;
     g_mbox[i++] = 8u;
@@ -315,7 +303,7 @@ static uint32_t put_config_tags(uint32_t i)
      * to single buffer.
      */
 #ifdef AM_CORES_FLIP
-    g_mbox[i++] = g_fc_virt_req;                 /* word MBOX_VIRT_H_IDX - R0546 (ADR-0084 D4.1): 3,072 rows, or 1,024 on the re-request (D3.8); R0550 (A3.D5, D4 (a)): AM_FB_RPI4_WIDE_ROWS (3,072) for the wide request; R0579 (A5.D5): and for the MID one */
+    g_mbox[i++] = g_fc_virt_req;                 /* word MBOX_VIRT_H_IDX - R0546 (ADR-0084 D4.1): 3,072 rows, or 1,024 on the re-request (D3.8); R0550 (A3.D5, D4 (a)): AM_FB_RPI4_WIDE_ROWS (3,072) for the wide request; R0579 (A5.D5): and for the MID one; R0581 (A6.D5): AM_FB_RPI4_TALL_ROWS (3,432) for the tall one */
 #else
     g_mbox[i++] = 2u * AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_VIRT_H_IDX */
 #endif
@@ -446,16 +434,34 @@ uint32_t am_fb_rpi4_req_width(unsigned rung)
     return (rung >= 2u) ? AM_FB_RPI4_REQ_WIDTH : (rung == 1u) ? AM_FB_RPI4_REQ_WIDTH_MID : AM_FB_RPI4_REQ_WIDTH_STD;
 }
 
+/* R0581 (ADR-0058 A6.D5; spec FH-1.3, FH-1.4): the vertical mode from the GRANTED height, and the height asked per rung. Pure. */
+unsigned am_fb_rpi4_tall_for_height(uint32_t granted_h)
+{
+    return (granted_h >= AM_FB_RPI4_TALL_HEIGHT) ? 1u : 0u;
+}
+
+uint32_t am_fb_rpi4_req_height(unsigned rung)
+{
+    return (rung >= 3u) ? AM_FB_RPI4_TALL_HEIGHT : AM_FB_RPI4_REQ_HEIGHT;
+}
+
 #ifdef AM_CORES_FLIP
 int am_fb_rpi4_request_next(unsigned rung, uint32_t virt_rows, int ev, unsigned *rung_out, uint32_t *rows_out)
 {
     unsigned g = 0u;
     uint32_t r = 0u;
 
-    if (ev != AM_FB_EV_REFUSED && ev != AM_FB_EV_UNDERGRANT) {
+    if (ev != AM_FB_EV_REFUSED && ev != AM_FB_EV_UNDERGRANT && ev != AM_FB_EV_SHORTH) {
         return 0;
     }
-    if (rung == 2u && virt_rows == AM_FB_RPI4_WIDE_ROWS) {
+    if (rung == 3u && virt_rows == AM_FB_RPI4_TALL_ROWS) {
+        /* R0581 (ADR-0058 A6.D5, NEW; his 3 a "resta 256 righe"): the TALL request refused, granted below five buffers, or granted five with a height
+         * below 572 - one rule for "the tall frame cannot be presented": today's frame, 784 x 512 with its 3,072 rows */
+        g = 2u;
+        r = AM_FB_RPI4_WIDE_ROWS;
+    } else if (ev == AM_FB_EV_SHORTH) {
+        return 0;   /* SHORTH is the tall rung's event only (FH-5.2) */
+    } else if (rung == 2u && virt_rows == AM_FB_RPI4_WIDE_ROWS) {
         /* R0579 (A5.D5, NEW): the WIDE request refused, or granted below five buffers: today's rectangle (672) with its 3,072 rows */
         g = 1u;
         r = AM_FB_RPI4_WIDE_ROWS;
@@ -483,45 +489,61 @@ int am_fb_rpi4_request_next(unsigned rung, uint32_t virt_rows, int ev, unsigned 
 
 /* R0579 (ADR-0058 A5.D5; spec VA-6.1, VA-6.2): the boot line's pieces. The rectangle's numbers are printed from the constants that define it, so the
  * line cannot disagree with the code and no window number is spelled twice (ADR-0058 D6.8, A3.D10); the GRANT'S numbers are printed from the struct
- * fields init wrote, in every form (M3; MV35). (R0550's `[R0550]` pieces are replaced.) */
+ * fields init wrote, in every form (M3; MV35). (R0550's `[R0550]` pieces are replaced.)
+ * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; A6.D5; spec FH-6.1,
+ * FH-6.2): the prefix `[R0581]`; the frame's height and lines in the rectangle (572 and lines 29..312 on the tall frame); the grant's HEIGHT beside its
+ * width and pitch in every form; the tall request's cause in front of the fell-back forms, with that grant's own digits. */
 static void gp_range(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t a, uint32_t b)
 {
     putu(a);
     puts("..");
     putu(b);
 }
-static void gp_area(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t w)
+static void gp_area_h(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t w, uint32_t h)
 {
     putu(w);
     puts(" x ");
-    putu(AM_FB_RPI4_REQ_HEIGHT);
+    putu(h);
+}
+static void gp_area(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t w)
+{
+    gp_area_h(puts, putu, w, AM_FB_RPI4_REQ_HEIGHT);
 }
 static void gp_head(void (*puts)(const char *))
 {
-    puts("[R0579] presented area: ");
+    puts("[R0581] presented area: ");
 }
-static void gp_lines(void (*puts)(const char *), void (*putu)(uint32_t))
+/* ", lines 44..299" on the 512 frames; ", lines 29..312 and 2 black lines" on the tall frame (FH-6.2) */
+static void gp_lines(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t))
 {
     puts(", lines ");
-    gp_range(puts, putu, AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES - 1u);
+    gp_range(puts, putu, am_fb_rpi4_first_line(fb), am_fb_rpi4_first_line(fb) + am_fb_rpi4_lines(fb) - 1u);
+    if (am_fb_rpi4_tall(fb)) {
+        puts(" and ");
+        putu(AM_FB_RPI4_TALL_BLACK_LINES);
+        puts(" black lines");
+    }
 }
-/* "granted width=<w>, pitch=<p>" (a grant that was taken) */
+/* "granted width=<w>, height=<h>, pitch=<p>" (a grant that was taken; every form, FH-6.2) */
 static void gp_grant(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t))
 {
     puts("granted width=");
     putu(fb->width);
+    puts(", height=");
+    putu(fb->height);
     puts(", pitch=");
     putu(fb->pitch);
 }
-/* "the firmware granted width=<w> for the <W> x 512 request; pitch=<p>" (a grant narrower than its request, five buffers: no second request) */
-static void gp_narrow(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t), uint32_t req_w)
+/* "the firmware granted width=<w> for the <W> x <H> request; granted width=<w>, height=<h>, pitch=<p>" (a grant narrower than its request, five
+ * buffers: no second request) */
+static void gp_narrow(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t), uint32_t req_w, uint32_t req_h)
 {
     puts("the firmware granted width=");
     putu(fb->width);
     puts(" for the ");
-    gp_area(puts, putu, req_w);
-    puts(" request; pitch=");
-    putu(fb->pitch);
+    gp_area_h(puts, putu, req_w, req_h);
+    puts(" request; ");
+    gp_grant(fb, puts, putu);
 }
 /* one cause: 2 "the firmware granted virt_h=<v> for <W> x 512, <n> buffers"; 1 "the <W> x 512 request was refused" */
 static void gp_cause(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t cause, uint32_t req_w, uint32_t virt_h, uint32_t nbuf)
@@ -540,7 +562,7 @@ static void gp_cause(void (*puts)(const char *), void (*putu)(uint32_t), uint32_
         puts(" request was refused");
     }
 }
-/* "; <W> x 512 requested again; granted width=<w>, pitch=<p>" */
+/* "; <W> x 512 requested again; granted width=<w>, height=<h>, pitch=<p>" */
 static void gp_again(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t), uint32_t req_w)
 {
     puts("; ");
@@ -548,52 +570,115 @@ static void gp_again(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*
     puts(" requested again; ");
     gp_grant(fb, puts, putu);
 }
+/* R0581 (FH-6.2): the tall request's cause, with THAT grant's digits (geom_tall_*): "the 784 x 572 request " then 1 "was refused", 2 "was granted
+ * virt_h=<v>, <n> buffers" (", height=<h>" appended when that grant's height was not 572, m-R2-2), 3 "was granted height=<h>, a frame shorter than 572
+ * rows (virt_h=<v>, <n> buffers)" (MA-5) */
+static void gp_tall_cause(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t))
+{
+    puts("the ");
+    gp_area_h(puts, putu, AM_FB_RPI4_REQ_WIDTH, AM_FB_RPI4_TALL_HEIGHT);
+    puts(" request was ");
+    if (fb->geom_tall == 3u) {
+        puts("granted height=");
+        putu(fb->geom_tall_h);
+        puts(", a frame shorter than ");
+        putu(AM_FB_RPI4_TALL_HEIGHT);
+        puts(" rows (virt_h=");
+        putu(fb->geom_tall_virt_h);
+        puts(", ");
+        putu(fb->geom_tall_nbuf);
+        puts(" buffers)");
+    } else if (fb->geom_tall == 2u) {
+        puts("granted virt_h=");
+        putu(fb->geom_tall_virt_h);
+        puts(", ");
+        putu(fb->geom_tall_nbuf);
+        puts(" buffers");
+        if (fb->geom_tall_h != AM_FB_RPI4_TALL_HEIGHT) {
+            puts(", height=");
+            putu(fb->geom_tall_h);
+        }
+    } else {
+        puts("refused");
+    }
+}
 
 void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t))
 {
     uint32_t m;
+    uint32_t tall;
+    uint32_t rq_h;   /* the height of the 784-wide request that stayed: the tall one when nothing left rung 3, else 512 */
 
     if (fb == NULL || puts == NULL || putu == NULL) {
         return;
     }
     m = am_fb_rpi4_margin(fb);
+    tall = am_fb_rpi4_tall(fb);
+    rq_h = (FB_FIRST_RUNG == 3u && fb->geom_tall == 0u) ? AM_FB_RPI4_TALL_HEIGHT : AM_FB_RPI4_REQ_HEIGHT;
     gp_head(puts);
     if (m == AM_FB_RPI4_PRES_MARGIN_PERIODS) {
-        /* the WIDE form: the band, the tail, the pad; then the grant */
-        gp_area(puts, putu, AM_FB_RPI4_PRES_PERIODS);
+        /* the WIDE forms: the band, the tail, the pad; on the tall frame the lines 29..312, line 312's missing tail and the vertical blanking; then the grant */
+        gp_area_h(puts, putu, AM_FB_RPI4_PRES_PERIODS, tall ? AM_FB_RPI4_TALL_HEIGHT : AM_FB_RPI4_REQ_HEIGHT);
         puts(" (periods ");
         gp_range(puts, putu, AM_FB_RPI4_PRES_FIRST_PERIOD, AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - 1u);
-        gp_lines(puts, putu);
-        puts("; the AHRM's unblanked band (node004C), the standard window centred; machine data to period ");
+        gp_lines(fb, puts, putu);
+        puts(tall ? "; machine data to period " : "; the AHRM's unblanked band (node004C), the standard window centred; machine data to period ");
         putu(AM_FB_RPI4_LINE_PERIODS - 1u);
         puts(", then the next row's periods ");
         gp_range(puts, putu, 0u, am_fb_rpi4_tail_cols(fb) - 1u);
         puts(", periods ");
         gp_range(puts, putu, AM_FB_RPI4_BLANK_START_PERIOD, AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - 1u);
-        puts(" black: horizontal blanking, AHRM node004C); ");
-        gp_grant(fb, puts, putu);
+        puts(" black: horizontal blanking, AHRM node004C");
+        if (tall) {
+            puts("; line ");
+            putu(AM_FB_RPI4_FIELD_LINES_LONG - 1u);
+            puts(" has no tail: no row follows it in its field; vertical blanking above line ");
+            putu(AM_FB_RPI4_TALL_FIRST_LINE);
+            puts(", AHRM node0085");
+        }
+        if (fb->geom_tall != 0u) {
+            puts("): ");
+            gp_tall_cause(fb, puts, putu);
+            gp_again(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH);
+        } else {
+            puts("); ");
+            gp_grant(fb, puts, putu);
+        }
     } else if (m == AM_FB_RPI4_MID_MARGIN_PERIODS) {
         /* the MID form: today's rectangle, after the WIDE request fell (a short grant, a refusal) or was granted narrower than asked */
-        gp_area(puts, putu, AM_FB_RPI4_MID_PERIODS);
+        gp_area_h(puts, putu, AM_FB_RPI4_MID_PERIODS, tall ? AM_FB_RPI4_TALL_HEIGHT : AM_FB_RPI4_REQ_HEIGHT);
         puts(" (periods ");
         gp_range(puts, putu, AM_FB_RPI4_MID_FIRST_PERIOD, AM_FB_RPI4_MID_FIRST_PERIOD + AM_FB_RPI4_MID_PERIODS - 1u);
-        gp_lines(puts, putu);
+        gp_lines(fb, puts, putu);
         puts("; the previous rectangle, ADR-0058 A3): ");
+        if (fb->geom_tall != 0u) {
+            gp_tall_cause(fb, puts, putu);
+            puts("; ");
+        }
         if (fb->geom_fallback != 0u) {
             gp_cause(puts, putu, fb->geom_fallback, AM_FB_RPI4_REQ_WIDTH, fb->geom_wide_virt_h, fb->geom_wide_nbuf);
             gp_again(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH_MID);
         } else {
-            gp_narrow(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH);
+            gp_narrow(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH, rq_h);
         }
     } else {
         /* the STD form: the standard window, after the ladder fell twice, or a narrow grant */
-        gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH_STD);
+        gp_area_h(puts, putu, AM_FB_RPI4_REQ_WIDTH_STD, tall ? AM_FB_RPI4_TALL_HEIGHT : AM_FB_RPI4_REQ_HEIGHT);
         puts(" (periods ");
         gp_range(puts, putu, AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD,
                  AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS - 1u);
-        puts(", the standard window only): ");
+        if (tall) {
+            gp_lines(fb, puts, putu);
+            puts("; the standard window's columns only): ");
+        } else {
+            puts(", the standard window only): ");
+        }
+        if (fb->geom_tall != 0u) {
+            gp_tall_cause(fb, puts, putu);
+            puts("; ");
+        }
         if (fb->geom_fallback == 0u) {
-            gp_narrow(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH);
+            gp_narrow(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH, rq_h);
         } else {
             gp_cause(puts, putu, fb->geom_fallback, AM_FB_RPI4_REQ_WIDTH, fb->geom_wide_virt_h, fb->geom_wide_nbuf);
             puts("; ");
@@ -601,7 +686,7 @@ void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), v
                 gp_cause(puts, putu, fb->geom_second, AM_FB_RPI4_REQ_WIDTH_MID, fb->geom_mid_virt_h, fb->geom_mid_nbuf);
                 gp_again(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH_STD);
             } else {
-                gp_narrow(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH_MID);
+                gp_narrow(fb, puts, putu, AM_FB_RPI4_REQ_WIDTH_MID, AM_FB_RPI4_REQ_HEIGHT);
             }
         }
     }
@@ -670,7 +755,12 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->geom_second = 0u;     /* R0579 (ADR-0058 A5.D5; spec VA-5.3): the second cause and the MID grant's digits */
     fb->geom_mid_virt_h = 0u;
     fb->geom_mid_nbuf = 0u;
-    g_req_rung = 2u;          /* R0579: the WIDE request first, on EVERY init: a second init in one boot (the bring-up images call it more than once) must not start where the last one stopped */
+    fb->tall = 0u;            /* R0581 (ADR-0058 A6.D5; spec FH-1.3, FH-5.4): the 512 frame until the GRANTED height says otherwise; the tall request's cause and digits */
+    fb->geom_tall = 0u;
+    fb->geom_tall_virt_h = 0u;
+    fb->geom_tall_nbuf = 0u;
+    fb->geom_tall_h = 0u;
+    g_req_rung = FB_FIRST_RUNG;   /* R0579: the first request on EVERY init (a second init in one boot must not start where the last one stopped); R0581 (FH-5.2, MA21's lesson): rung 3, the TALL request, in a flip-core Kickstart image; 2 otherwise */
 #ifdef AM_CORES_FLIP
     /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.8, D4.1: not started until fc_start; the 3,072-row request first */
     fb->fc_virt_h = 0u;
@@ -689,7 +779,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->fc_mix = 0u;
     fb->fc_cut_hook = NULL;                     /* R0546 part B (D6.1): no hook until fc_start installs it */
     fb->fc_cut_ctx = NULL;
-    g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;
+    g_fc_virt_req = (g_req_rung == 3u) ? AM_FB_RPI4_TALL_ROWS : AM_FB_RPI4_WIDE_ROWS;   /* R0581 (FH-5.1, FH-5.2): the tall request asks 6 x 572 = 3,432 rows */
 fc_request:
 #endif
 
@@ -753,7 +843,11 @@ fc_request:
             unsigned from = g_req_rung;
 
             if (am_fb_rpi4_request_next(g_req_rung, g_fc_virt_req, AM_FB_EV_REFUSED, &g_req_rung, &g_fc_virt_req)) {
-                if (from == 2u) {
+                if (from == 3u) {
+                    if (fb->geom_tall == 0u) {
+                        fb->geom_tall = 1u;   /* R0581 (FH-5.4): the tall request refused in both shapes; the first cause, never overwritten */
+                    }
+                } else if (from == 2u) {
                     if (fb->geom_fallback == 0u) {
                         fb->geom_fallback = 1u;
                     }
@@ -786,7 +880,8 @@ fc_request:
      * fall back to the requested values only if the firmware left them 0. */
     fb->width = (granted_w != 0u) ? granted_w : am_fb_rpi4_req_width(g_req_rung);   /* R0550 (Gate 2 C3): a zero readback takes the width of the request JUST MADE (R0579: of its rung) */
     fb->margin_periods = am_fb_rpi4_margin_for_width(fb->width);                   /* R0550 (A3.D5), R0579 (A5.D5, VA-5.4): from the GRANTED width, never from the request */
-    fb->height = (granted_h != 0u) ? granted_h : AM_FB_RPI4_REQ_HEIGHT;
+    fb->height = (granted_h != 0u) ? granted_h : am_fb_rpi4_req_height(g_req_rung);   /* R0581 (FH-1.3; R0550 Gate 2 C3's lesson): a zero readback takes the height of the request JUST MADE */
+    fb->tall = am_fb_rpi4_tall_for_height(fb->height);                              /* R0581 (A6.D5, FH-1.3, FH-5.5): from the GRANTED height, never from the request */
     fb->depth = AM_FB_RPI4_REQ_DEPTH;
 
     if (fb->base == NULL || fb->pitch == 0u) {
@@ -839,11 +934,26 @@ fc_request:
      * 672 x 512 with 3,072 rows; a short MID grant saves its digits in geom_mid_* and asks for 640 x 512 with 3,072 rows; a short grant of that
      * request is ADR-0084 D3.8 row 2 (am_fb_rpi4_request_next answers 0: the flip core is not started). At most four requests a boot.
      */
-    if (fb->fc_nbuf < AM_FB_RPI4_FC_NMIN) {
+    /*
+     * R0581 (ADR-0058 A6.D5; spec FH-5.2, FH-5.3, FH-5.4, MA-5): the tall rung's two failures of a grant, tested after the readback - fewer than five
+     * buffers (UNDERGRANT, a readback of 0 included: his 3 a, the old-config case) or five with a granted HEIGHT below 572 (SHORTH, rung 3 only; a zero
+     * height readback took 572 above and is not SHORTH). Either saves THAT grant's digits in geom_tall_* (height included) and asks for 784 x 512 with
+     * 3,072 rows: today's frame. The first cause is kept.
+     */
+    if (fb->fc_nbuf < AM_FB_RPI4_FC_NMIN
+        || (g_req_rung == 3u && !am_fb_rpi4_tall_for_height(fb->height))) {
         unsigned from = g_req_rung;
+        int ev = (fb->fc_nbuf < AM_FB_RPI4_FC_NMIN) ? AM_FB_EV_UNDERGRANT : AM_FB_EV_SHORTH;
 
-        if (am_fb_rpi4_request_next(g_req_rung, g_fc_virt_req, AM_FB_EV_UNDERGRANT, &g_req_rung, &g_fc_virt_req)) {
-            if (from == 2u) {
+        if (am_fb_rpi4_request_next(g_req_rung, g_fc_virt_req, ev, &g_req_rung, &g_fc_virt_req)) {
+            if (from == 3u) {
+                fb->geom_tall_virt_h = fb->fc_virt_h;
+                fb->geom_tall_nbuf = fc_n;
+                fb->geom_tall_h = fb->height;
+                if (fb->geom_tall == 0u) {
+                    fb->geom_tall = (ev == AM_FB_EV_UNDERGRANT) ? 2u : 3u;
+                }
+            } else if (from == 2u) {
                 fb->geom_wide_w = fb->width;
                 fb->geom_wide_virt_h = fb->fc_virt_h;
                 fb->geom_wide_nbuf = fc_n;
@@ -956,6 +1066,64 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
 }
 
 /*
+ * R0581 Gate 3 ROUND 2 (Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)": the lightening of core 0's draw,
+ * every pixel identical; releases/R0581_Full_Height/docs/gate3/round2_design.txt). THE HEAD IN QUADS: four columns of the head make one 16-byte
+ * store (an stp of two 64-bit registers - general registers only, no NEON; R-FLIP-SCAN untouched) in place of four 4-byte stores. Each pixel is
+ * the same g_xrgb_lut[colour & 0x0FFF] word round 1 stores, at the same address: column x's 32-bit word is bits 32*(x mod 4) .. +31 of the quad,
+ * which the little-endian store puts at byte 4*x of the row (the _Static_assert below holds the byte order this rests on). Taken only when every
+ * row the body writes starts on a 16-byte boundary (the shipped grants: base page-aligned, pitch 3136 or 2560/2688/3200, all multiples of 16) -
+ * the stp then never crosses a cache line; otherwise 0 is returned and round 1's loop draws the whole head, unchanged. The return is the number of
+ * columns drawn, n rounded down to 4: the caller's loop draws columns [that, n) exactly as round 1 did. The reads are round 1's reads (one 16-bit
+ * colour word a column, the & 0x0FFF bound, the table), in column order; nothing outside columns [0, n) is touched.
+ */
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "fb_head_quads: column x's word must land at byte 4x of the quad");
+
+static inline uint32_t fb_head_quads1(volatile uint8_t *row, const uint16_t *src, uint32_t n)
+{
+    const uint16_t *s = src;
+    const uint16_t *e = src + (n & ~3u);
+    volatile uint8_t *d = row;
+
+    if (((uintptr_t)row & 15u) != 0u) {
+        return 0u;
+    }
+    while (s != e) {
+        uint64_t a = (uint64_t)g_xrgb_lut[s[0] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[1] & 0x0FFFu] << 32);
+        uint64_t b = (uint64_t)g_xrgb_lut[s[2] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[3] & 0x0FFFu] << 32);
+
+        *(volatile unsigned __int128 *)d = (unsigned __int128)a | ((unsigned __int128)b << 64);
+        s += 4;
+        d += 16;
+    }
+    return n & ~3u;
+}
+
+/* The LACE-clear body's form: the same quad stored to both rows of the line (round 1 stores each pixel to row and row2). */
+static inline uint32_t fb_head_quads2(volatile uint8_t *row, volatile uint8_t *row2, const uint16_t *src, uint32_t n)
+{
+    const uint16_t *s = src;
+    const uint16_t *e = src + (n & ~3u);
+    volatile uint8_t *d = row;
+    volatile uint8_t *d2 = row2;
+
+    if ((((uintptr_t)row | (uintptr_t)row2) & 15u) != 0u) {
+        return 0u;
+    }
+    while (s != e) {
+        uint64_t a = (uint64_t)g_xrgb_lut[s[0] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[1] & 0x0FFFu] << 32);
+        uint64_t b = (uint64_t)g_xrgb_lut[s[2] & 0x0FFFu] | ((uint64_t)g_xrgb_lut[s[3] & 0x0FFFu] << 32);
+        unsigned __int128 q = (unsigned __int128)a | ((unsigned __int128)b << 64);
+
+        *(volatile unsigned __int128 *)d = q;
+        *(volatile unsigned __int128 *)d2 = q;
+        s += 4;
+        d += 16;
+        d2 += 16;
+    }
+    return n & ~3u;
+}
+
+/*
  * on_line: draw one completed Display-Representation line. Single-
  * buffered, straight into the one framebuffer as it arrives (ADR-0044
  * D3), tearing on scan-out by design. Geometry maps units -> columns and
@@ -964,6 +1132,11 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
  * with LACE clear, woven with LACE set (R0488, ADR-0058 A2 - the field
  * alternation reaches rows through am_fb_rpi4_set_field, once per field,
  * from the governor; D5's "progressive for now" is closed).
+ * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06): the rows
+ * come from first_line / lines / tall - lines 29..312 on the tall frame
+ * (row 2*(vpos-29)), 44..299 on the 512 frames; on the tall frame line 312
+ * has no tail and the arrival of vpos 311 blacks line 311's tail and line
+ * 312's head, which row 312 then overwrites (FH-2.3b).
  */
 static void fb_on_line(void *ctx, const am_display_line_t *line)
 {
@@ -978,6 +1151,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     uint32_t first;
     uint32_t head;
     uint32_t tail;
+    uint32_t fl;
+    uint32_t nl;
+    uint32_t tall;
     unsigned woven;
 
 #ifdef AM_CORES_FRAME_HASH
@@ -1017,16 +1193,27 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      * published for PAL lores. With LACE set (R0488, ADR-0058 A2.D1) the line goes to the ONE row 2*(vpos - 44) + field_parity: two columns by
      * one row, the interlaced picture's own aspect on the tube. A2's "ONE test per line" discipline stands: the dispatch below is per arrival,
      * never a per-pixel predicate inside a store loop.
+     *
+     * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; A6.D1, A6.D2; spec
+     * FH-2.1 .. FH-2.7): THE FRAME'S LINES COME FROM THE HELPERS - first line fl and lines nl: 29 and 284 on the TALL frame (the lines the machine sends,
+     * node0085's first displayable line to the model's long field's last, 312), 44 and 256 on the 512 frames. A line v is rows 2 (v - fl) and +1 (LACE
+     * clear) or the one row 2 (v - fl) + parity (woven). A row with vpos < fl writes nothing (vertical blanking above, node0085). On the 512 frames the row
+     * win_row == nl still writes its last line's tail (R0579); on the TALL frame no row writes past win_row nl - 1: its last line is the field's last and no
+     * row follows it in its field, so line 312's tail is never written (black, with the pad: A6.D2), and the next field's row 0 has vpos 0 < fl. The four
+     * rows 568..571 are written by no sink (black from the boot clear: the lines 313 and 314 a field does not have, C-PA4).
      */
-    if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
+    fl = am_fb_rpi4_first_line(fb);
+    nl = am_fb_rpi4_lines(fb);
+    tall = am_fb_rpi4_tall(fb);
+    if (line->vpos < fl) {
         return;
     }
-    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    win_row = (uint32_t)(line->vpos - fl);
     first = am_fb_rpi4_pres_first(fb);
     head = am_fb_rpi4_head_cols(fb);
     tail = am_fb_rpi4_tail_cols(fb);
-    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {
-        return;   /* below the window: only row 300 still writes, line 299's tail, and only on a rung that has one */
+    if (win_row > nl || (win_row == nl && (tail == 0u || tall))) {
+        return;   /* below the frame's lines: on a 512 rung with a tail only the row after the last line still writes, its tail; on the tall frame nothing */
     }
     /*
      * R0444 (ADR-0052 D2/§1.3): draw into the BACK buffer's half. When
@@ -1043,7 +1230,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     /* R0546 (ADR-0084 D4.3; SPEC 3.3): in the started mode the draw buffer is D (fc.d), which is none of busy, reserved, closing; in the
      * not-started mode it is back_parity's half, exactly as R0543 draws. R0546 part B (D6.4): a window row drawn into D in the started mode
      * counts in D's fc_rows_after_marker (the `mix` instrument; fb_on_frame zeroes it at the marker). R0579 (A5.7, ADR-0084 D6.4 annotated; spec
-     * VA-2.7): once per arrival that writes into D - vpos 44..299, and vpos 300 when the rung has a tail. */
+     * VA-2.7): once per arrival that writes into D - vpos 44..299, and vpos 300 when the rung has a tail. R0581 (A6.7, ADR-0084 D6.4 annotated; spec FH-2.6):
+     * vpos 29..312 on the tall frame. */
     if (fb->fc_on) {
         fb->fc_rows_after_marker[fb->fc.d]++;
     }
@@ -1099,8 +1287,59 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
             }
         }
     }
-    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
-        return;   /* row 300: the tail only */
+    if (win_row >= nl) {
+        return;   /* the row after the last line (row 300 on a 512 rung): the tail only */
+    }
+    /*
+     * R0581 (ADR-0058 A6.D2 as revised, MA-R2-1; spec FH-2.3b): THE LAST TWO LINES ARE ALWAYS BLACKED FIRST. On the TALL frame only, at the arrival of the
+     * row with vpos 311 (the field's last line but one: FIELD_LINES_LONG - 2), in EVERY field, the sink writes BLACK where line 311's tail and line 312's
+     * head would go - progressive rows 564..567 (1,504 stores at the WIDE margin), woven row 564 + parity's tail and row 566 + parity's head (752). When row
+     * 312 arrives it overwrites both; when it never arrives (a short field: the first 105 fields of a boot, the first field after every reset, every second
+     * field interlaced, a VPOSW that clears LOF) they stay black: "the field has ended there", the same reason as rows 568..571. Keyed on the arriving
+     * row's own vpos alone - stateless, no parity word (the parity is the field's LOF at its START; its length is decided at its END). The guards of
+     * A2.D1 apply to the target rows.
+     */
+    if (tall && line->vpos == AM_FB_RPI4_FIELD_LINES_LONG - 2u) {
+        uint32_t btop = (win_row + 1u) * 2u + (woven ? (fb->field_parity & 1u) : 0u);   /* line 312's row(s) */
+        uint32_t ttop = win_row * 2u + (woven ? (fb->field_parity & 1u) : 0u);          /* line 311's row(s) */
+        uint32_t nt = tail;
+        uint32_t nh = (head < fb->width) ? head : fb->width;
+
+        if (head + nt > fb->width) {
+            nt = (fb->width > head) ? fb->width - head : 0u;
+        }
+        if (ttop + (woven ? 0u : 1u) < fb->height) {
+            volatile uint8_t *trow = (volatile uint8_t *)fb->base + back_off + (uintptr_t)ttop * fb->pitch + (uintptr_t)head * 4u;
+
+            if (woven) {
+                for (x = 0u; x < nt; x++) {
+                    *(volatile uint32_t *)(trow + (uintptr_t)x * 4u) = 0u;
+                }
+            } else {
+                volatile uint8_t *trow2 = trow + fb->pitch;
+
+                for (x = 0u; x < nt; x++) {
+                    *(volatile uint32_t *)(trow + (uintptr_t)x * 4u) = 0u;
+                    *(volatile uint32_t *)(trow2 + (uintptr_t)x * 4u) = 0u;
+                }
+            }
+        }
+        if (btop + (woven ? 0u : 1u) < fb->height) {
+            volatile uint8_t *brow = (volatile uint8_t *)fb->base + back_off + (uintptr_t)btop * fb->pitch;
+
+            if (woven) {
+                for (x = 0u; x < nh; x++) {
+                    *(volatile uint32_t *)(brow + (uintptr_t)x * 4u) = 0u;
+                }
+            } else {
+                volatile uint8_t *brow2 = brow + fb->pitch;
+
+                for (x = 0u; x < nh; x++) {
+                    *(volatile uint32_t *)(brow + (uintptr_t)x * 4u) = 0u;
+                    *(volatile uint32_t *)(brow2 + (uintptr_t)x * 4u) = 0u;
+                }
+            }
+        }
     }
     /*
      * THE HEAD (R0579, A5.D2; spec VA-2.1, VA-2.2; A3.D3's rule with the line's end at period 908): columns [0, n) from the row's own periods
@@ -1110,7 +1349,7 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      */
     top = win_row * 2u + (woven ? (fb->field_parity & 1u) : 0u);
     if (top + (woven ? 0u : 1u) >= fb->height) {
-        return;   /* the firmware granted fewer rows than the window needs (A2.D1's short-grant guard) */
+        return;   /* the firmware granted fewer rows than the frame needs (A2.D1's short-grant guard) */
     }
     n = 0u;
     if (line->units > first) {
@@ -1125,8 +1364,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     row = (volatile uint8_t *)fb->base + back_off
         + (uintptr_t)top * fb->pitch;
     if (woven) {
-        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
-        for (x = 0u; x < n; x++) {
+        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. R0581 round 2: the quads first, this loop the rest (or all, unaligned). */
+        x = fb_head_quads1(row, line->colour + first, n);
+        for (; x < n; x++) {
             uint32_t v = g_xrgb_lut[line->colour[x + first] & 0x0FFFu];
 
             *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
@@ -1138,7 +1378,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
         return;
     }
     row2 = row + fb->pitch;
-    for (x = 0u; x < n; x++) {
+    x = fb_head_quads2(row, row2, line->colour + first, n);   /* R0581 round 2: the quads first, this loop the rest (or all, unaligned) */
+    for (; x < n; x++) {
         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
         /* R0442 (ADR-0050 D1/D2): one L1-cached indexed load replaces the
          * ~10-op inline expand_12_to_xrgb8888(line->colour[x]); byte-
@@ -1184,11 +1425,12 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
     }
     fb->panel_base(ctx, line);   /* the base, through the pointer only (A1.1; T-ID (e)) */
     p = fb->panel;
-    if (!fb->ready || line == NULL || p == NULL || line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
+    /* R0581 (ADR-0058 A6.D9; spec FH-8.3): the frame's first line and lines through the helpers (29 / 284 on the tall frame) */
+    if (!fb->ready || line == NULL || p == NULL || line->vpos < am_fb_rpi4_first_line(fb)) {
         return;
     }
-    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
-    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
+    win_row = (uint32_t)(line->vpos - am_fb_rpi4_first_line(fb));
+    if (win_row >= am_fb_rpi4_lines(fb)) {
         return;
     }
     top = win_row * 2u + ((fb->lace & 1u) ? (fb->field_parity & 1u) : 0u);
@@ -1210,7 +1452,7 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
     row = (volatile uint8_t *)fb->base + back_off + (uintptr_t)top * fb->pitch;
     cols = am_fb_rpi4_pres_cols(fb);
     px0 = (cols - AM_FB_PANEL_W) / 2u;
-    src = p->buf[fb->panel_buf & 1u] + (uintptr_t)((top - AM_FB_PANEL_TOP) >> 1) * AM_FB_PANEL_W;
+    src = p->buf[fb->panel_buf & 1u] + (uintptr_t)((top - am_fb_rpi4_panel_top(fb)) >> 1) * AM_FB_PANEL_W;   /* R0581 (FH-8.3): 150 on the tall frame, 120 on the 512 frames */
     if (fb->lace & 1u) {
         /* the woven variant: one row */
         for (x = 0u; x < AM_FB_PANEL_W; x++) {
@@ -1274,7 +1516,7 @@ void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink
     cols = am_fb_rpi4_pres_cols(fb);
     px0 = (cols >= AM_FB_PANEL_W) ? (cols - AM_FB_PANEL_W) / 2u : 0u;
     p->fits = (uint8_t)(cols >= AM_FB_PANEL_W && fb->width >= px0 + AM_FB_PANEL_W
-                        && fb->height >= AM_FB_PANEL_TOP + AM_FB_PANEL_H);
+                        && fb->height >= am_fb_rpi4_panel_top(fb) + AM_FB_PANEL_H);   /* R0581 (FH-8.3): the frame's own panel top */
     fb->panel = p;
     /* R0564 (ADR-0086 A1.3, A1.4; spec revision 3, 6.4): the switch's four pointers, once */
     fb->panel_sink = sink;
@@ -1300,7 +1542,7 @@ void am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb)
         p->back ^= 1u;
         p->lseq = p->rseq;
     }
-    fb->panel_top_x = (p->want && p->fits) ? (AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X) : 0u;   /* the two words of ADR-0086 D4.3 */
+    fb->panel_top_x = (p->want && p->fits) ? (am_fb_rpi4_panel_top(fb) ^ AM_FB_PANEL_SHOWN_X) : 0u;   /* the two words of ADR-0086 D4.3; R0581 (FH-8.3): the frame's own top */
     fb->panel_buf = (uint32_t)(p->back ^ 1u);
     if (fb->panel_sink != NULL && fb->panel_line_closed != NULL) {   /* the switch (A1.3): the on_line member only, never NULL */
         fb->panel_sink->on_line = (fb->panel_top_x != 0u) ? fb->panel_line_open : fb->panel_line_closed;
@@ -1711,8 +1953,9 @@ void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity)
     back_off = fb->double_buffered
              ? (uintptr_t)parity * (uintptr_t)fb->height * (uintptr_t)fb->pitch
              : 0u;
+    /* R0581 (ADR-0058 A6.D4, amending ADR-0052 A1.x "height x pitch"; spec FH-3.5): the rows any sink can write - 568 on the tall frame, height on the 512 frames */
     fb_clean_lines((uintptr_t)fb->base + back_off,
-                   (uintptr_t)fb->height * (uintptr_t)fb->pitch);
+                   (uintptr_t)am_fb_rpi4_clean_rows(fb) * (uintptr_t)fb->pitch);
 
     if (!fb->double_buffered) {
         fb->last_flip_parity = parity;   /* SINGLE-BUFFER FALLBACK (D2 alt B):
@@ -1983,6 +2226,12 @@ void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
     fb->fc_on = 1;
 }
 
+/* R0582 (ADR-0084 Amendment A-4, CC-7.1 [r2, N-2]): the clean's line, for fc_start's filling of ctl.clean_stride (g_clean_stride is static here) */
+uint32_t am_fb_rpi4_clean_stride(void)
+{
+    return g_clean_stride;
+}
+
 void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
 {
     uint32_t i;
@@ -1996,24 +2245,14 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
             fb->fc_mix++;                 /* R0546 part B (D6.4): a published frame holding rows of the field after its marker (T2) */
         }
     }
-#ifdef AM_CORES_C0P
-    uint64_t c0p_tc = c0p_begin();   /* R0562 (specs/core0_probe.md section 4): the clean's bracket - the loop below, one call a field */
-#endif
-    for (i = 0u; i < fb->fc.nclosing; i++) {
-#ifdef AM_CORES_FLIP_CUT
-        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C (B1-HANG, "correzione D9"): the publication's clean calls no wait hook */
-                              + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
-                              (uintptr_t)fb->height * (uintptr_t)fb->pitch);
-#else
-        fb_clean_lines((uintptr_t)fb->base
-                       + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
-                       (uintptr_t)fb->height * (uintptr_t)fb->pitch);
-#endif
-    }
-#ifdef AM_CORES_C0P
-    c0p_end(C0P_CLEAN, c0p_tc);
-#endif
-    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after fb_clean_lines' terminal dsb sy (D4.7) */
+    /* R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-3.1, CC-9.5): THE
+     * PUBLICATION CLEANS NOTHING - the flip worker on core 2 cleans the newest publication's rows (R0581's range, carried in ctl.clean_len) before it
+     * posts it; the cut-off recipe's hooked fb_clean_lines, the cut-on one's fb_clean_lines_nohook and the probe's C0P_CLEAN bracket are gone (the slot
+     * stays in the enum and prints 0). ONE dsb sy is KEPT before the stamp: not needed by the protocol (the release-store of head orders every earlier
+     * access, B2.6.10), but cheap (one barrier a field) and it keeps the stamp's meaning "after core 0's pixel stores are complete" (CC-3.1, Gate 2 round 1
+     * N-10). fage and fph are NOT comparable with R0580's and R0581's captures: the stamp is now about one clean earlier than the clean's end. */
+    __asm__ volatile("dsb sy" ::: "memory");   /* R0582 (A-4.D1): core 0's pixel stores complete before the stamp */
+    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after the dsb sy above (R0582; was: after fb_clean_lines' terminal dsb sy, D4.7) */
     fc0_publish(&fb->fc, P, stamp);
 }
 

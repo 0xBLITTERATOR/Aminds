@@ -1,0 +1,9 @@
+# R0582 Gate 3 (CC-14.2 [r3, N-7]): the src/hal files R0582 edits, against B = 7bd62868 (R0581's head). Model in force: Opus 5.5. WRITTEN AND COMMITTED BEFORE
+# ANY R0582 CODE. core0_probe.h: the C0P_CLEAN slot's comment only (CC-9.5: the slot stays and prints 0).
+src/hal/rpi4/am_fb_rpi4.c
+src/hal/rpi4/am_fb_rpi4.h
+src/hal/rpi4/main.c
+src/hal/rpi4/smp_flip_cells.h
+src/hal/rpi4/smp_flip_worker_main.c
+src/hal/rpi4/core0_probe.h
+src/hal/rpi4/core0_probe.c

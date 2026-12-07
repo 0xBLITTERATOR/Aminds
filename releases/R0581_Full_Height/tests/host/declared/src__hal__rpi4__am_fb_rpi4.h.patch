@@ -1,0 +1,214 @@
+diff --git a/src/hal/rpi4/am_fb_rpi4.h b/src/hal/rpi4/am_fb_rpi4.h
+index 2eb3959..770d20c 100644
+--- a/src/hal/rpi4/am_fb_rpi4.h
++++ b/src/hal/rpi4/am_fb_rpi4.h
+@@ -59,6 +59,18 @@
+  * The firmware MAY return different geometry; the draw path clamps to
+  * whatever am_fb_rpi4_init records, which is the VERIFY item (D4).
+  *
++ * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico;
++ * Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), the prose above re-derived
++ * for the vertical: the shipped image's FIRST request is the TALL frame, 784 x
++ * 572, lines 29..312 (node0085's first unblanked line to node004D's last line
++ * of the 313-line field) at the same x2 with LACE clear - row 2*(vpos-29), and
++ * 2*(vpos-29) + parity woven - with the standard window's 256 lines centred in
++ * it (rows 30..541) and two black lines (rows 568..571) that no sink writes.
++ * The 512 rows and "vpos-44" above are now the ladder's fall-back frame, chosen
++ * when the tall grant is refused, short of buffers or shorter than 572
++ * (am_fb_rpi4_init, from the GRANTED height). The block below (TALL_*) holds
++ * the numbers; first_line / lines / tall are the helpers every sink reads.
++ *
+  * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"):
+  * THE PRESENTED RECTANGLE IS WIDER THAN THE STANDARD WINDOW, HORIZONTALLY.
+  * It is the standard window plus eight low resolution pixels each side,
+@@ -115,8 +127,40 @@
+ #define AM_FB_RPI4_REQ_WIDTH      AM_FB_RPI4_PRES_PERIODS             /* the WIDE request (rung 2) */
+ #define AM_FB_RPI4_REQ_WIDTH_MID  AM_FB_RPI4_MID_PERIODS              /* the first fall-back (rung 1), today's rectangle */
+ #define AM_FB_RPI4_REQ_WIDTH_STD  AM_CHIPSET_PAL_STD_WINDOW_PERIODS   /* the standard window (rung 0) */
+-#define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)
++#define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)   /* the standard height: every 512 rung and ADR-0084's 1,024-row re-request keep it (R0581, FH-1.1) */
+ #define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
++/*
++ * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; his 0 a "a: 284, tutto
++ * quello che manda (Recommended)" and 1 a "a: centrate, come in larghezza (Recommended)"; specs/full_height.txt revision 3, FH-1.1, FH-1.2): THE TALL FRAME,
++ * the lines the machine sends, 29..312, centred in 572 rows.
++ * SOURCES (AHRM, read in place, in the model's frame): node0085, "Maximum Display Window Size": "No data can be displayed in the vertical blanking area";
++ * PAL "Vertical Blank Stop $1D (29)": the first line after vertical blanking. node004D: "in PAL, 312, then 313 lines": the model's LONG field has 313
++ * lines (vpos 0..312), and since R0565 (ADR-0040 A1; am_timing.c:203-210) every non-interlaced field after Kickstart 1.3's VPOSW write (field 105) is long
++ * (before it, from power-on, the field is short: vpos 0..311), so the last line a field sends is 312. The tall frame presents lines
++ * 29..312 (284) at two rows a line (LACE clear) or one (woven), and two black lines (four rows, the lines 313 and 314 a field does not have) below, so that
++ * the standard window (lines 44..299) is centred: rows 30..541 of 572, 30 rows above and 30 below (his 1 a). The model's AM_CHIPSET_PAL_STD_WINDOW_* are
++ * not touched ("the model authors it and the HAL consumes it").
++ */
++#define AM_FB_RPI4_VB_STOP_LINE       0x1Du   /* AHRM node0085: "Vertical Blank Stop $1D (29)": the first line after vertical blanking */
++#define AM_FB_RPI4_FIELD_LINES_LONG   (AM_TIMING_LINES_PER_FRAME_PAL + 1u)   /* AHRM node004D "312, then 313": the model's long field; every non-interlaced field after Kickstart's VPOSW write since R0565 (am_timing.c:203-210) */
++#define AM_FB_RPI4_TALL_FIRST_LINE    AM_FB_RPI4_VB_STOP_LINE
++#define AM_FB_RPI4_TALL_LINES         (AM_FB_RPI4_FIELD_LINES_LONG - AM_FB_RPI4_TALL_FIRST_LINE)
++#define AM_FB_RPI4_TALL_HEIGHT        (2u * (AM_CHIPSET_PAL_STD_WINDOW_LINES + 2u * (AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE - AM_FB_RPI4_TALL_FIRST_LINE)))   /* the standard window centred (his 1 a) */
++#define AM_FB_RPI4_TALL_BLACK_LINES   (AM_FB_RPI4_TALL_HEIGHT / 2u - AM_FB_RPI4_TALL_LINES)   /* his "2 righe nere" */
++/* R0581 (FH-1.2): the derived asserts (a wrong constant does not build) and the pins, as "R0581-PIN" _Static_asserts (the one form
++ * tests/check_display_window_spelling.sh exempts from its literal ban, as R0579's "R0579-PIN"). */
++_Static_assert(AM_FB_RPI4_TALL_FIRST_LINE == 29u && AM_FB_RPI4_TALL_LINES == 284u && AM_FB_RPI4_TALL_HEIGHT == 572u && AM_FB_RPI4_TALL_BLACK_LINES == 2u,
++               "R0581-PIN: node0085's line 29, node004D's 313-line field, his 0 a (284 lines) and 1 a (572 rows, two black lines)");
++_Static_assert(AM_FB_RPI4_TALL_FIRST_LINE + AM_FB_RPI4_TALL_LINES == AM_FB_RPI4_FIELD_LINES_LONG, "R0581 A6: the tall frame's last line is the field's last");
++_Static_assert(AM_FB_RPI4_TALL_FIRST_LINE <= AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE
++               && AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES <= AM_FB_RPI4_TALL_FIRST_LINE + AM_FB_RPI4_TALL_LINES,
++               "R0581 A6: the standard window lies inside the tall lines");
++_Static_assert(2u * (AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE - AM_FB_RPI4_TALL_FIRST_LINE)
++               == 2u * (AM_FB_RPI4_TALL_FIRST_LINE + AM_FB_RPI4_TALL_LINES + AM_FB_RPI4_TALL_BLACK_LINES - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE - AM_CHIPSET_PAL_STD_WINDOW_LINES),
++               "R0581 A6: the standard window is centred in the tall frame (as many rows above as below)");
++_Static_assert(AM_FB_RPI4_TALL_HEIGHT >= 2u * AM_FB_RPI4_TALL_LINES, "R0581 A6: the tall frame holds every presented line (asserted before the black lines' subtraction)");
++_Static_assert((AM_FB_RPI4_TALL_HEIGHT * AM_FB_RPI4_PRES_PERIODS * 4u) % 64u == 0u, "R0581 A6: a tall buffer is a whole number of cache lines");
++_Static_assert(AM_FB_RPI4_TALL_HEIGHT > AM_FB_RPI4_REQ_HEIGHT, "R0581 A6: the tall frame is taller than the standard one");
+ /* R0579 (ADR-0058 A5; spec VA-1.2): the derived asserts - a wrong constant does not build. The pins are LITERALS BY DESIGN (the source's arithmetic and
+  * his numbers); each is a _Static_assert whose message begins "R0579-PIN", the one form tests/check_display_window_spelling.sh exempts from its literal ban. */
+ _Static_assert(AM_FB_RPI4_BLANK_END_PERIOD == 186u && AM_FB_RPI4_BLANK_START_PERIOD == 938u, "R0579-PIN: node004C's band relative to the picture, periods 186..937");
+@@ -147,6 +191,10 @@ _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD < AM_FB_RPI4_LINE_PERIODS && AM_FB_R
+ #define AM_FB_RPI4_FC_NMIN     5u
+ /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the wide request keeps R0546's six buffers asked, 3,072 virtual rows (ratification D4 (a)); one definition. The sixth buffer is unusable (ADR-0084 A-1, A-2); asking for 3,072 isolates the width as the only change from R0546's measured request. The standard fallback keeps NREQ * H either way. */
+ #define AM_FB_RPI4_WIDE_ROWS   (AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT)
++/* R0581 (ADR-0058 A6.D5, ADR-0084 D4.1 annotated; spec FH-1.1, FH-5.1): the tall request keeps D4.1's six buffers asked, 6 x 572 = 3,432 virtual rows (the
++ * grant, not the code, decides N; N_max is 5 by A-1). */
++#define AM_FB_RPI4_TALL_ROWS   (AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_TALL_HEIGHT)
++_Static_assert(AM_FB_RPI4_TALL_ROWS == AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_TALL_HEIGHT && AM_FB_RPI4_TALL_ROWS == 3432u, "R0581-PIN: the tall request, 6 x 572 = 3,432 rows (FH-5.1)");
+ #endif
+ 
+ /*
+@@ -173,7 +221,11 @@ _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD < AM_FB_RPI4_LINE_PERIODS && AM_FB_R
+ #define AM_FB_PANEL_TEXT_H   256u   /* 16 text rows x 16 framebuffer rows */
+ #define AM_FB_PANEL_W        (AM_FB_PANEL_TEXT_W + 2u * AM_FB_PANEL_PAD)   /* the presented standard window's width: the panel fits both grants */
+ #define AM_FB_PANEL_H        (AM_FB_PANEL_TEXT_H + 2u * AM_FB_PANEL_PAD)   /* 272 */
+-#define AM_FB_PANEL_TOP      120u   /* framebuffer row of the panel's first row: (512 - H) / 2; machine line 44 + 60 = 104 */
++#define AM_FB_PANEL_TOP      120u   /* framebuffer row of the panel's first row: (512 - H) / 2; machine line 44 + 60 = 104 (the 512 frames; R0581: the tall frame's is AM_FB_PANEL_TOP_TALL) */
++/* R0581 (ADR-0058 A6.D9 = ADR-0086 A5 amended, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; spec FH-8.2):
++ * on the TALL frame the panel is centred in the 572 rows, (572 - H) / 2 = 150: rows 150..421, the SAME machine lines 104..239 (29 + 75 .. 29 + 210) as at
++ * 120 on the 512 frame. A literal pin of his ratified number (below). Read only through am_fb_rpi4_panel_top(). */
++#define AM_FB_PANEL_TOP_TALL ((AM_FB_RPI4_TALL_HEIGHT - AM_FB_PANEL_H) / 2u)
+ #define AM_FB_PANEL_IDX_H    (AM_FB_PANEL_H / 2u)   /* index rows (each stored once, drawn on two framebuffer rows): 136 */
+ #define AM_FB_PANEL_BYTES    (AM_FB_PANEL_W * AM_FB_PANEL_IDX_H)   /* 87,040 */
+ #define AM_FB_PANEL_TEXT_IDX0 (AM_FB_PANEL_PAD / 2u)   /* 4: the first index row of the text grid (text row 0's own 8 rows start here) */
+@@ -220,6 +272,16 @@ _Static_assert(AM_FB_PANEL_TEXT_IDX0 == AM_FB_PANEL_PAD / 2u && 2u * (AM_FB_PANE
+ _Static_assert(AM_FB_PANEL_W == AM_FB_RPI4_REQ_WIDTH_STD && AM_FB_PANEL_H == 272u && AM_FB_PANEL_TOP == 120u && AM_FB_PANEL_IDX_H == 136u && AM_FB_PANEL_BYTES == 87040u
+                && AM_FB_PANEL_COLS == 78u && AM_FB_PANEL_BORDER == 2u && AM_FB_PANEL_MARGIN == 6u && AM_FB_PANEL_FRAME == AM_FB_PANEL_FG,
+                "R0575 A5: the literal pins of his numbers (the standard window wide, 272 high, P_TOP 120, 136 index rows, 87,040 B, 78 columns, a 2-pixel white border, a 6-pixel margin)");
++/* R0581 (ADR-0058 A6.D9; spec FH-8.2, FH-8.4): the tall frame's panel - the pin of his number, centred, even, inside the frame, and on the same machine lines as
++ * the 512 frame's (104..239), inside the frame's presented lines. */
++_Static_assert(AM_FB_PANEL_TOP_TALL == 150u, "R0581-PIN: his ratified AM_FB_PANEL_TOP 150 on the tall frame (A6.D9)");
++_Static_assert((AM_FB_PANEL_TOP_TALL % 2u) == 0u, "R0581 A6.D9: the tall frame's P_TOP is even (the parity of top under LACE)");
++_Static_assert(AM_FB_PANEL_TOP_TALL + AM_FB_PANEL_H <= AM_FB_RPI4_TALL_HEIGHT && AM_FB_PANEL_TOP_TALL == (AM_FB_RPI4_TALL_HEIGHT - AM_FB_PANEL_H) / 2u,
++               "R0581 A6.D9: the panel lies inside the tall frame and is centred in it");
++_Static_assert(AM_FB_PANEL_TOP_TALL / 2u + AM_FB_RPI4_TALL_FIRST_LINE == AM_FB_PANEL_TOP / 2u + AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE
++               && (AM_FB_PANEL_TOP_TALL + AM_FB_PANEL_H - 1u) / 2u + AM_FB_RPI4_TALL_FIRST_LINE == (AM_FB_PANEL_TOP + AM_FB_PANEL_H - 1u) / 2u + AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE
++               && (AM_FB_PANEL_TOP_TALL + AM_FB_PANEL_H - 1u) / 2u < AM_FB_RPI4_TALL_LINES,
++               "R0581 A6.D9: the panel covers the same machine lines on both frames (104..239), inside the tall frame's lines");
+ /* R0579 (ADR-0058 A5.D9, ADR-0086 A5 annotated; spec VA-7.2, VA-7.3): the panel stays centred in the presented width by its existing formula, px0 = (cols - W) / 2:
+  * on every rung that is the standard window's columns (px0 == the left margin), and the panel never meets the tail or the pad (px0 + W <= the head's columns). */
+ _Static_assert((AM_FB_RPI4_PRES_PERIODS - AM_FB_PANEL_W) / 2u == AM_FB_RPI4_PRES_MARGIN_PERIODS
+@@ -404,6 +466,20 @@ typedef struct am_fb_rpi4 {
+     uint32_t geom_second;
+     uint32_t geom_mid_virt_h;
+     uint32_t geom_mid_nbuf;
++    /*
++     * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; spec FH-1.3, FH-1.5,
++     * FH-5.4): THE VERTICAL MODE AND THE LADDER'S THIRD CAUSE, appended LAST (R0550's rule: no existing offset moves; a hand-built zero struct means TODAY'S
++     * 256-LINE FRAME, so every earlier release's test keeps meaning what it meant). tall: exactly 1 = the TALL frame (lines 29..312 in 572 rows); any
++     * other value = the 512 frame (a stray value can only narrow); set only by am_fb_rpi4_init, from the GRANTED height (am_fb_rpi4_tall_for_height);
++     * read only through am_fb_rpi4_tall(). geom_tall: 0 none, 1 the tall request refused, 2 the tall grant short of buffers, 3 the tall grant had five
++     * buffers but a granted HEIGHT below 572 (SHORTH); set once, never overwritten. geom_tall_virt_h / _nbuf / _h: that grant's own readback, saved
++     * before the jump (so the line never prints the second pass's digits as the first).
++     */
++    uint32_t tall;
++    uint32_t geom_tall;
++    uint32_t geom_tall_virt_h;
++    uint32_t geom_tall_nbuf;
++    uint32_t geom_tall_h;
+ } am_fb_rpi4_t;
+ 
+ /*
+@@ -464,27 +540,73 @@ static inline uint32_t am_fb_rpi4_copy_periods(const am_fb_rpi4_t *fb)
+ {
+     return am_fb_rpi4_tail_cols(fb) ? AM_FB_RPI4_LINE_PERIODS : am_fb_rpi4_pres_cols(fb);
+ }
++/*
++ * R0581 (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; spec FH-1.4, FH-3.5): THE
++ * VERTICAL HELPERS, the ONLY places the vertical mode is read (fb_on_line, fb_on_line_panel and both replicas in main.c present through them):
++ *   tall             fb->tall == 1 (any other value is the 512 frame)
++ *   first_line       29 (tall) / 44: the frame's first presented line
++ *   lines            284 (tall) / 256: its presented lines
++ *   copy_first_line  the presentation log's first declared line = first_line
++ *   copy_lines       284 (tall: no row past the field's last line supplies a tail) / 257 with a tail, else 256 (R0579's)
++ *   panel_top        150 (tall) / 120: the F12 panel's first row
++ *   clean_rows       the per-field clean's rows: 2 x 284 = 568 on the tall frame (never the black rows 568.. nor a taller grant's rows; ADR-0052 A1.x and
++ *                    ADR-0084 D4.7 amended by A6.D4), height on the 512 frames (unchanged)
++ */
++static inline uint32_t am_fb_rpi4_tall(const am_fb_rpi4_t *fb)
++{
++    return (fb->tall == 1u) ? 1u : 0u;
++}
++static inline uint32_t am_fb_rpi4_first_line(const am_fb_rpi4_t *fb)
++{
++    return am_fb_rpi4_tall(fb) ? AM_FB_RPI4_TALL_FIRST_LINE : AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE;
++}
++static inline uint32_t am_fb_rpi4_lines(const am_fb_rpi4_t *fb)
++{
++    return am_fb_rpi4_tall(fb) ? AM_FB_RPI4_TALL_LINES : AM_CHIPSET_PAL_STD_WINDOW_LINES;
++}
++static inline uint32_t am_fb_rpi4_copy_first_line(const am_fb_rpi4_t *fb)
++{
++    return am_fb_rpi4_first_line(fb);
++}
+ static inline uint32_t am_fb_rpi4_copy_lines(const am_fb_rpi4_t *fb)
+ {
+-    return AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);
++    /* R0581 (FH-1.4): one case added to R0579's function - the tall frame has no row past its last line to supply a tail */
++    return am_fb_rpi4_tall(fb) ? AM_FB_RPI4_TALL_LINES : AM_CHIPSET_PAL_STD_WINDOW_LINES + (am_fb_rpi4_tail_cols(fb) ? 1u : 0u);
++}
++static inline uint32_t am_fb_rpi4_panel_top(const am_fb_rpi4_t *fb)
++{
++    return am_fb_rpi4_tall(fb) ? AM_FB_PANEL_TOP_TALL : AM_FB_PANEL_TOP;
++}
++static inline uint32_t am_fb_rpi4_clean_rows(const am_fb_rpi4_t *fb)
++{
++    return am_fb_rpi4_tall(fb) ? 2u * AM_FB_RPI4_TALL_LINES : fb->height;
+ }
++/* The vertical mode the GRANTED height allows (FH-1.3, FH-1.4): the tall frame when the grant holds its 572 rows. Pure. */
++unsigned am_fb_rpi4_tall_for_height(uint32_t granted_h);
++/* The height of the request of rung 3 (the tall one, 572) or of rungs 2 / 1 / 0 (512): used by put_config_tags AND as the default of a zero height
++ * readback (R0550 Gate 2 C3's lesson), so the two cannot disagree. Pure. */
++uint32_t am_fb_rpi4_req_height(unsigned rung);
+ 
+ /* The margin the GRANTED width allows (A5.D5, spec VA-1.4, VA-5.4): the WIDE margin when the grant holds the WIDE rectangle, 16 when it holds the MID one,
+  * else 0. Pure. */
+ unsigned am_fb_rpi4_margin_for_width(uint32_t granted_w);
+ /* The width of the request of rung 2 / 1 / 0 (WIDE, MID, STD): used by put_config_tags AND as the default of a zero width readback (R0550 Gate 2 C3),
+- * so the two cannot disagree. Pure. */
++ * so the two cannot disagree. Pure. R0581 (FH-1.4): rung 3 (the tall request) is 784 wide as well. */
+ uint32_t am_fb_rpi4_req_width(unsigned rung);
+ #ifdef AM_CORES_FLIP
+-/* The events that decide a second request (A3.D5). */
++/* The events that decide a second request (A3.D5). R0581 (ADR-0058 A6.D5; spec FH-5.2, MA-5): SHORTH, a rung-3 grant with five or more buffers whose
++ * granted HEIGHT is below 572 - tested by init at rung 3 only, after the readback. */
+ #define AM_FB_EV_REFUSED    1
+ #define AM_FB_EV_UNDERGRANT 2
++#define AM_FB_EV_SHORTH     3
+ /*
+  * R0579 (ADR-0058 A5.D5; spec VA-5.1): the ladder's table as a function, no mailbox, no state (A3.D5's, one rung longer). `rung` (2 WIDE, 1 MID,
+  * 0 STD) and `virt_rows` are the request just made; `ev` is AM_FB_EV_REFUSED (both mailbox shapes failed) or AM_FB_EV_UNDERGRANT (granted below five
+  * buffers, a readback of 0 included). Returns 1 with the next request in *rung_out / *rows_out, or 0 when the ladder is exhausted:
+  * (2, WIDE_ROWS) + either -> (1, WIDE_ROWS) [new]; (1, WIDE_ROWS) + either -> (0, NREQ*H) [A3.D5's rows]; (0, NREQ*H) + REFUSED -> (0, 2*H)
+  * [ADR-0084 D3.8 row 1]; (0, NREQ*H) + UNDERGRANT -> 0 [row 2]; (0, 2*H) + anything -> 0; anything else -> 0. At most four requests a boot.
++ * R0581 (ADR-0058 A6.D5, RATIFIED 2026-12-06; spec FH-5.2): one row ahead of them - (3, TALL_ROWS) + REFUSED, UNDERGRANT or SHORTH -> (2, WIDE_ROWS), today's
++ * 784 x 512 frame (his 3 a: "resta 256 righe"); SHORTH in any other cell -> 0. At most FIVE requests a boot.
+  */
+ int am_fb_rpi4_request_next(unsigned rung, uint32_t virt_rows, int ev, unsigned *rung_out, uint32_t *rows_out);
+ #endif
+@@ -493,6 +615,9 @@ int am_fb_rpi4_request_next(unsigned rung, uint32_t virt_rows, int ev, unsigned
+  * callbacks (main.c passes uart0_puts and its decimal printer; the host test passes capturing functions). The only place its text exists. No
+  * mailbox, no state. The form is chosen from the margin and the causes init recorded, not from geom_fallback alone; the rectangle's numbers are
+  * printed from the constants that define it, THE GRANT'S NUMBERS (width, pitch, virt_h, buffers) FROM THE STRUCT, in every form.
++ * R0581 (ADR-0058 A6.D5; spec FH-6.1, FH-6.2): the prefix is `[R0581] presented area: ` (R0579's is retired with the code that printed it); the TALL form
++ * when the frame is tall at the WIDE margin; the fell-back forms carry the tall request's cause in front; every form carries the grant's width, HEIGHT and
++ * pitch from the struct.
+  */
+ void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t));
+ 

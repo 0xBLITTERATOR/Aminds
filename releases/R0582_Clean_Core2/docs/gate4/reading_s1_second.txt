@@ -1,0 +1,24 @@
+R0582 Gate 4 - sitting S1, the ONE repeat after the first capture's INVALID SHORT-CAPTURE (2026-12-07)
+Image kernel8-r0582-f (sha256 9eedb7df...3262, unchanged); capture logs/r0582_s1_f2.log (412,009 bytes, 519 lines after NUL removal), to t=1110, drained.
+His message: "avvio 2 completato". His six answers, asked by AskUserQuestion after it (question / answer, word for word):
+  "Avvio 2 di R0582 (kernel8-r0582-f, log r0582_s1_f2.log): hai visto strisce, cioe' bande o righe di un'immagine piu' vecchia ferme in un punto?" = "no"
+  "Avvio 2 di R0582: hai visto strappi (tearing)?" = "no"
+  "Avvio 2 di R0582: hai visto scatti o lampeggi?" = "no"
+  "Avvio 2 di R0582: l'immagine ti e' sembrata arrivare in ritardo rispetto a prima (joystick, tagli di scena)?" = "no"
+  "Avvio 2 di R0582: immagine e suono erano come sempre?" = "si"
+  "Avvio 2 di R0582: il firmware della scheda e' lo stesso di sempre (non l'hai cambiato)?" = "si"
+  -> statement_s1_second.txt. (Before the answers both readers gave NO-STATEMENT MISSING, as declared.)
+
+Both readers, --second --cck SAME, give the same lines:
+  VERDICT: PASS | CAUSE: - | DIGITS: -
+  REPORTED: R4 fcmax_max=132 fcl=290 fl=54328 fcl_permille=5 fcl_interval_max_permille=33
+  R0581 RULE L ON THIS IMAGE: held (windows to t=365)
+Every row 1..9 "no": complete and drained; r0582-f; 784 x 572, 5 buffers, n=5; [R0582] once, L1, len 1781248; no FATAL/WARNING, throttled 0,
+ratio 100; fcl=/fcmax= on all 222 flip status lines; no streaks, no tearing; the clean ran; rule L 73 windows to t=365, none violated.
+
+Rule L figures (lead_min_us / late):
+  t=10   +78 / 0     (first capture +41 / 0; R0581 S2 -9,700 / 69; S1 -24,110 / 76; R0580 -1,226 / 43)
+  t=120  -50 / 1
+  t=350  -1,385 / 1
+  worst to t=365: t=110, -1,920
+The clean: fcmax at most 132 us (the timed model's range was 0.4-1.8 ms); fcl 290 of 54,328 takes (5 per mille; worst interval 33 per mille).

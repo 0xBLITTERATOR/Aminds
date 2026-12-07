@@ -1028,7 +1028,11 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # writes in the filter, its reads in dm_open and dm_close), and $TP_ON with tp_view (row (21) only; every other row reads what it read). The pin moves with the file (the history above is kept; R2-5 (a), M45). Was 0d25636ecc3cc4ebf4cabacbd3daccafbb0abcb2922e3146a38e7681c50f71f5.]
 # [R0579's merge of main, 2026-12-04 (R0578 frozen and merged, 992bc2e0): the file carries both amendments (R0579's row (17) R17 and R0578's row (21)); the pin is the merged file's.
 # Was 620feba3f3100ee5a77699b0543ba28e417ab8bd7940b9f064ddaffeb9be5bde (R0578's) and b5704887af20713bff67333f1a84f8b3846be80d6f3b6ea0329b453846bed6f6 (R0579's branch).]
-R0541_CCO_PIN = "0848d3e4318ce7ee6473a920dd767fa04052a040d6eca74f792f41f26da6fd09"
+# [Amended by ADR-0058 A6 (R0581), RATIFIED by Francesco 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"), spec full_height.txt 4 (FH-2.3, FH-5.1): row (17)
+# R17 (e) (2) reads the window's first line through am_fb_rpi4_copy_first_line(&g_fb) (29 on the tall frame, 44 on the 512 frames), (3) the guard reads the frame's first line and line
+# count (am_fb_rpi4_first_line, am_fb_rpi4_lines) and lets the tall frame draw line 312's head with no tail. The pin moves with the file (the history above is kept); found by R0581
+# Gate 3's development verify pass. Was 0848d3e4318ce7ee6473a920dd767fa04052a040d6eca74f792f41f26da6fd09.]
+R0541_CCO_PIN = "8374d3f062a71f0dd3cfdbe0b6a848d436220ccbed4167fcc75772d5878ab5f0"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

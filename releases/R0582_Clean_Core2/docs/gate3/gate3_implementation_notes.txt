@@ -1,0 +1,203 @@
+R0582 "Clean on Core 2" (R-CLEAN-CORE2) - GATE 3 IMPLEMENTATION NOTES (ADR-0084 Amendment A-4 and its notes in ADR-0052, 0056, 0058, 0059, 0079, 0085;
+RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; the late-field rule "L1: parte appena pulito (Recommended)"; specs/clean_core2.md revision 3;
+docs/gate1/adr_0084_a_draft.txt points 1-11; docs/gate1/sitting_plan.txt revision 3).
+MODEL IN FORCE: Opus 5.5 (the gate-new-mechanism-implementation subagent: the escalated Gate 3 that Gate 0 and Gate 2 called for - a new cache-maintenance duty
+moved across cores, a new mark in the flip protocol, a new late-field rule). Worktree /home/francesco/aminds-build/r0582-gate0-wt, branch r0582-gate0, built on
+R0581's parked branch: B = 7bd62868 (R0581's head). 2026-12-07.
+The method, the decisions, the departures from the specification's letter (each a FINDING FOR FRANCESCO, section 5) and the test-authoring bugs (section 6) are
+here; gate3_record.txt holds the results. Rule L2 is NOT built (his L1): no guard, no gmax, no fc2_take_read_cleaned (CC-8.5, CC-15.14 b).
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+======================================================================
+1. THE MECHANISM, IN THE PROJECT'S DOCUMENTATION CONVENTIONS
+======================================================================
+ Scope: src/hal/rpi4 only (smp_flip_cells.h, smp_flip_worker_main.c, am_fb_rpi4.c, am_fb_rpi4.h, main.c, core0_probe.h: 317 lines in, 62 out). The machine,
+   include/, the Reference, third_party, golden/, tools/refexport, tools/oracle: EMPTY diff against B (git diff --stat 7bd62868..HEAD).
+ MASK/MATCH: not applicable (no 68000 opcode is decoded or changed). CCR formula, fallible-operation count, A7 aliasing, PC advancement: not applicable (no 68000
+   instruction changes; the machine is byte-identical, CC-14.1). The fields of the convention that DO apply to this mechanism are stated below in their place:
+   the protocol's cells (the analogue of MASK/MATCH: each new field and value with its derivation), the barrier pair (the analogue of the CCR formula: where it
+   comes from), the fallible steps (the refusal), and the counts.
+ CORE 0 (am_fb_rpi4_fc_publish_closing, A-4.D1, CC-3.1): THE PUBLICATION CLEANS NOTHING. The mix count over the closing buffers (unchanged), ONE dsb sy, the stamp
+   (isb; mrs cntpct_el0), fc0_publish (the slots, then a release store of head per buffer). fb_clean_lines_nohook (R0546 part C) is REMOVED (its one caller was the
+   publication); the cut-off recipe's hooked fb_clean_lines is no longer called by the publication either; the not-started path (am_fb_rpi4_flip, flip refused)
+   keeps core 0's clean unchanged (CC-9.3). The C0P_CLEAN bracket is removed from the publication; the slot stays in core0_probe.h's enum and prints 0 (CC-9.5).
+ CORE 2 (smp_flip_worker_main.c, A-4.D2, CC-4): ONE new noinline leaf, fw_clean(addr, len, stride): dsb sy; dc cvac per stride over [addr, addr + len); dsb sy.
+   In the product loop's spin, after the target check, the hold release, the health query and the window: fc2_clean_next (the acquire load of head; a new head's
+   NEWEST slot's span from ctl), the clean, the mark (fc2_clean_mark: the publication's sequence number), its time (fc2_clean_time: the window's longest clean),
+   and whether a target fell inside it (fc2_clean_after: served at the clean's end, the take counted late). At the target: fc2_take_read_l1 (the newest
+   publication at the take instant; its span checked BEFORE the busy mark); under L1, a taken publication not yet clean (fc2_needs_clean) is cleaned NOW, then
+   back, then the post (CC-4.3: the clean complete before back and before the post).
+ THE BARRIER PAIR (CC-5; origin NEWLY DERIVED for this release from DDI 0487 D7.5.9.15 and B2.6.9/B2.4.1, cited in the source and in specs CC-5): the leading
+   dsb sy orders the acquire load of head that observed the publication before any dc cvac (a dc by VA may otherwise execute in any order with a load of another
+   line); the trailing dsb sy completes the cleans, to the point of coherency, before back is stored and the offset posted. The form (two dsb sy, one dc cvac per
+   line, no other memory access in the leaf) is REUSED from the shape of the publication's own clean (R0546's fb_clean_lines_nohook, D4.7), moved, not invented.
+ THE MARK (CC-6): the publication's sequence number, NOT the buffer index (a re-published buffer is never taken as clean: M6, M-IDX); the newest slot only (a
+   batch's older slots are superseded and never posted).
+ THE CELLS (CC-7, the derivations): ctl gains fb_base (offset 72), clean_len (80), clean_stride (88): sizeof(fc_ctl_t) 72 -> 96 of its 128-byte span
+   (_Static_assert). The span of buffer idx: [fb_base + idx x height x pitch, + clean_len). clean_len = clean_rows x pitch, clean_rows = 568 on the tall frame
+   (granted height >= 572: 2 x 284, ADR-0058 A6.D4; the two black lines 568..571 are never written so never cleaned) else height: 568 x 3,136 = 1,781,248 bytes
+   (tall), 512 x 3,136 = 1,605,632 (the 512 frames). clean_stride = am_fb_rpi4_clean_stride() (the static g_clean_stride the driver already used: 64, the
+   Cortex-A72's line). fc_ctl_fill_clean (the one filling, in fc_start) refuses an unaligned base, length or stride, clean_len > height x pitch, a stride of 0
+   and nbuf > FC_MAXBUF: the boot's grant line then says "refused (clean range)" and the flip core does not start. stat gains FS_CLN_LATE (cumulative late
+   takes) and FS_CLN_MAX (the window's longest clean, us): 16 + 46 x 8 = 384 = FC_STAT_SPAN, the span now full (_Static_assert). FS_STATE gains the value 3,
+   FC_STATE_SPAN_FAULT (sticky).
+ THE FALLIBLE STEP (CC-7.3): a published index outside the grant (fc2_clean_span fails): the take returns FC_REFUSED; the reservation is committed, NOTHING is
+   cleaned and NOTHING is posted; FS_STATE becomes 3; core 0's fc_field prints "WARNING flip-span: a published buffer index outside the grant, no clean run,
+   nothing posted" once. It is counted there, NOT in fmis (M-SPANFMIS). One fallible step; no other path refuses.
+ THE INSTRUMENT (CC-11): the boot line, printed right after "[R0546] flip core: started (...)": "[R0582] picture clean: core 2, rule L1, base=0x<16 upper-case
+   hex>, len=<dec>, stride=<dec>" (from ctl, as core 2 reads it); the status line's flip block gains " fcl=<FS_CLN_LATE> fcmax=<FS_CLN_MAX>" after fph= and
+   before fskew= (fcl cumulative like fl; fcmax the 5-second window's, published with fl in the same stat snapshot).
+ PC ADVANCEMENT / ITS ANALOGUE: the worker's loop order is unchanged except for the head check added LAST in the spin's pass; the take, back and post keep
+   R0546's order with the clean inserted before back.
+ COUNTS: host tests T-LAYOUT / T-RANGE / T-ACCT / T-MARK / T-TAKE (test_clean_cells.c under UBSan); 15 helper mutants (mutate_clean_cells.sh); K1-K10 and their
+   selftest (check_clean_core2.py); the explorer (12 exhaustive configurations, 5 + 4 mutants, 4 random, 5 threads + TSan + M-ACQ); T-TIMED; the readers (106
+   injected cases, 49 mutants). Figures in gate3_record.txt.
+ Closest precedents: R0546 (the flip core, its cells, the explorer and the publication's clean this release moves), R0581 (the tall frame's clean_rows, the
+   frozen view's layer, the reader shape), R0555 (the publication at the boundary).
+
+======================================================================
+2. ORDER OF WORK (tests first, Manifest 5.1, 5.5)
+======================================================================
+ d43716ba  the tests, written before any R0582 code and run RED against the unchanged tree (runs/red_run.txt: the cell tests do not build - ctl has no fb_base;
+           the explorer does not build): test_clean_cells.c, run_clean_cells.sh, clean_explore.c, clean_threads.c, run_clean_explore.sh, clean_timed_model.py
+           (Gate 1's r3 model installed byte for byte), run_clean_timed.sh, check_clean_core2.py, T-ID's declared lists and identity_objects_r0582.sh; and the
+           project-wide checkers the specification names (CC-10, CC-11.2): tests/flip_worker_scan.py and check_flip_worker.sh (F4/F6/F9 widened to fw_clean,
+           F11 new, the selftest by mutant SETS, B1-B8b), tests/check_flip_log_grammar.sh (fcl/fcmax for r0582+ banners, FG3's fcl, FG7's flip-span; older
+           captures read unchanged).
+ 2305486b  the implementation; the older checks amended where they live (each "AMENDED BY NAME"); the frozen view's twenty-fourth layer; the ADR texts.
+ 33cd2408  the sitting's readers, the injected failures, the readers' mutants, the image build script (registered in CTest and verify).
+ fdda5286  the publication scan for an inlined publication (finding F-1), with its negative control; the first run records.
+ 00a21df8  one comment word in am_fb_rpi4.c (TA-10) and the twenty-fourth layer re-cut (--pin).  THE IMAGES' COMMIT (the image bytes equal fdda5286's).
+ (last)    this file, the record, the run sheet, the remaining runs/ (text only, outside every build input).
+
+======================================================================
+3. THE OLDER CHECKS AMENDED WHERE THEY LIVE (CC-15.12; the authority: A-4's ratification, rows 17-31 of A-4.6; each annotated "AMENDED BY NAME, R0582")
+======================================================================
+ R0555 check_r0555_structure.sh S1; R0546 check_publish_clean.sh, run_publish_nohook_test.sh + test_publish_nohook.c, build_flip_images.sh's readback; R0562
+ check_r0562_instrument.sh P7 and build_r0562_images.sh:75 (rows 5, 11); R0581 check_full_height.py Q10, common_fh.sh (the clean seam applies two times, three
+ before), test_clean_fh.c cases (1) and (2) (the publication cleans nothing; the span is ctl's, read through fc2_clean_span), check_r2_draw.py (reads
+ am_fb_rpi4.c with R0582's declared patch taken off first: NOT in CC-15.12's list, finding F-6); R0579 inject_s1.py boot_lines() (the same: F-6); tests/r0542_frozen_view.py R0582_DECLARED / undo_r0582 (the
+ twenty-fourth layer: am_fb_rpi4.c, .h and main.c, cut by recut_declared_r0582.sh against B, zero fuzz, undo returns B's bytes; taken off FIRST); its readers
+ R0567 check_usbp_structure.sh (a) and R0568 check_usbh_structure.sh (a); the copy lists of R0536 mutate_smp_bar.sh and R0543 mutate_default_flip.sh. The
+ re-grep CC-15.12 demands (fb_clean_lines_nohook, C0P_CLEAN, publish_closing, am_test_clean over releases/*/tests and tests/) found nothing else that asserts
+ the old behaviour; what it found that is NOT an assertion is listed as F-10 and F-11.
+ The frozen view's layer covers am_fb_rpi4.c, am_fb_rpi4.h and main.c only: smp_flip_cells.h, smp_flip_worker_main.c and core0_probe.h are read by no check
+ that uses the frozen view. With the layer off, R0567 (a), R0568 (a) and mutate_clean_cells' M-LAYER fail; check_smp_barrier.sh B11/B12 pass (F-8).
+ recut_declared_r0582.sh --pin must be re-run in any later commit that edits those three files (M-LAYER kills a stale pin).
+
+======================================================================
+4. DECISIONS AND READINGS GATE 3 MADE (each within the ratified text; listed so that none is silent)
+======================================================================
+ D-1 The [R0582] boot line is expected EXACTLY WHEN "[R0546] flip core: started" is in the capture (main.c's fc_start prints it right after that line, and
+     nowhere else): absent with the flip core started -> CLEAN-LINE-MISSING; present without it -> CLEAN-LINE-WITHOUT-START (both INVALID, rank 2); absent
+     with the flip core not started (flip off, 0 buffers in force; the clean range refused) -> nothing at rank 2, rank 3 decides. CC-17.3 row 2 says "present exactly once" without the condition;
+     read literally it would turn every flip-off capture into an INVALID instead of its STOP (I-FLIPOFF-NOSTART; mutant C5-AB).
+ D-2 NOT TALLER and TALL-PADDED are REPORTED R1 rows (the verdict continues), CC-17.3 row 4 "continue / STOP / NOT TALLER (REPORTED, row R1 below)".
+ D-3 RULE-L-SHORT (the leg without windows 10, 120, 350 or not reaching 365) is evaluated at rank 7 with the verdict INVALID (STOP SECOND-INVALID with --second),
+     so a violation inside a short leg still reads FAIL RULE-L (I-SHORT-LEG-LEAD), as R0581's reader did.
+ D-4 A halted board (the stage stopped, Denise's ring) ends the capture early: by the ladder's letter it reads INVALID SHORT-CAPTURE (rank 1) with the STOP printed
+     under ALSO APPLIES (rank 3). The run sheet tells him: send every capture; the STOP is not lost (finding F-7 asks whether he wants rank 3 to outrank rank 1's
+     SHORT-CAPTURE in that one case).
+ D-5 The injected fixtures' base address (0x000000003E8FA000) is arbitrary: the readers check the grammar (16 upper-case hex digits) and not the value (the
+     firmware places the frame).
+ D-6 The fixtures' [R0582] line is composed from main.c's four literals read from the source (put_hex64's 16 digits, put_dec), as CC-17.6 asks for "the boot
+     lines produced by the real printing code"; R0581's area lines come from R0581's print_boot_lines_fh.sh (the real geom_print).
+ D-7 Equivalent and declared non-kills: the explorer's n_refmark (M-REFUSED's "a refused span marks clean_seq" half: the take re-checks the span, so the mark
+     has no effect - F-4) and n_commit (CC-18 N4: back before the clean); R0546's MUT_BUSY_LATE (its own declared equivalence, ADR-0084 D4.8). The killed form
+     of M-REFUSED is M-REFUSED-POST (explorer m_refpost; mutate_clean_cells: UBSan).
+ D-8 The cutoff kind's publication scan reads the inlined publication (F-1).
+
+======================================================================
+5. FINDINGS FOR FRANCESCO (every departure from the specification's letter, and what Gate 3 found that the specification did not foresee)
+======================================================================
+ F-1 CC-15.3 "the same scan on the linked ELF of every flip image kind": in the cut-off kind (-DAMINDS_FLIP_CUT=OFF) the LTO link INLINES the publication
+     (its one caller there, fc_cut_publish, is itself inlined into ks_field): there is no am_fb_rpi4_fc_publish_closing symbol to scan. The first image run
+     FAILED on it (runs/images_first.txt). Gate 3 added pubinline to build_r0582_images.sh: the publication found by its stamp (isb; mrs cntpct_el0 with a
+     dsb sy among the 7 instructions before, then the stlr of head within 32), exactly once in the image; no dc and no bl fb_clean_lines* in the 48
+     instructions before the stamp nor up to the stlr; the holding function's dc count equal to the same function's in F (where the publication is its own
+     symbol): 3 = 3. NEGATIVE CONTROL: the same scan on B's cut-off ELF (R0581, whose publication cleaned) fails all three (a dc beside the stamp; 6 dc against
+     3; no fw_clean) (runs/pubinline_controls.txt). The shipped F image keeps the symbol and passes the original scan.
+ F-2 (F-G3-2) fc_ctl_fill_clean refuses two things CC-7 does not list: a stride of 0 (no division and no endless loop) and nbuf > FC_MAXBUF (7) (so that 1u << idx
+     stays defined for any idx < nbuf). Host-tested (test_clean_cells.c); unreachable from today's fc_start.
+ F-3 (F-G3-3) T-ID's declared function list goes beyond CC-14.2's names: ks_on_start (R0581's identity run showed fc_start inlined there: main.o has no fc_start
+     symbol), fc_read_stat (its loop runs to FS_NV, 44 -> 46) and the layout shifts (immediates only) of main.o and am_fb_rpi4.o, reported apart (R0581's RE-8.4
+     rule). Committed before any identity run (d43716ba).
+ F-4 (F-G3-6) M-REFUSED as CC-16 writes it ("a refused span marks clean_seq OR lets the publication be posted"), killed by "the explorer's refused-span step
+     (M6)": the first half is EQUIVALENT FOR M6 in this design - fc2_take_read_l1 re-checks the span before the busy mark, so a refused mark is never
+     consulted and no uncleaned buffer is ever posted; the explorer runs it as a declared non-kill (n_refmark, violating_runs = 0 as declared). It IS killed
+     on the host by T-TAKE, which asserts clean_seq unmoved after a refusal (mutate_clean_cells.sh M-REFUSED: 2 failing checks). The second half is
+     M-REFUSED-POST, killed (explorer m_refpost: 221,910 violating runs; mutate_clean_cells: UBSan). CC-16 says "Equivalent mutants, if any, are listed with
+     their pins at Gate 3": this is the one, and its killer is the host test, not the explorer the specification names.
+ F-5 (F-G3-7) T-TIMED's committed record (docs/gate1/clean_timed_model_out_r3.txt) prints the regression header "(revision 3)" where the installed model prints
+     "(revision 2)" (Gate 1 edited the printed header by hand; the code is r3 byte for byte), and a blank line before the regression block that the model does
+     not print. run_clean_timed.sh compares the main run and the four result lines, not the header; said in the script.
+ F-6 R0581's check_r2_draw.py (R6, the shape of the round-2 draw) failed on R0582's edit of am_fb_rpi4.c (found by running R0581's runners, not by the re-grep):
+     amended where it lives to read the file with R0582's declared patch taken off first. CC-15.12 did not list it. The development pass found a SECOND such
+     reader: R0579's inject_s1.py boot_lines() (R0580's injector reuses it) took R0581's layer off the LIVE am_fb_rpi4.c and refused ([558], [559], [562],
+     [563] of the pass: "the frozen view's R0581 layer refused"). Amended where it lives (AMENDED BY NAME): R0582's layer first, a refusal of either a FAILURE;
+     then inject_s1.py 99 cases, mutate_read_s1.sh 38 of 38 killed, inject_s1_r0580.py 165 cases, mutate_read_s1_r0580.sh 63 of 63 killed. A re-grep for
+     direct callers of undo_r0581 outside R0581's own folder finds only the frozen view itself and R0567's and R0568's structure checks, both already amended.
+ F-7 The ladder's letter puts rank 1's SHORT-CAPTURE above rank 3's STOP, so a board that HALTS (stage stopped, Denise's ring) reads INVALID with the STOP under
+     ALSO APPLIES (D-4). Nothing is masked; but the verdict word for a halted board is INVALID, not STOP. Your call whether to keep the letter.
+ F-8 CC-16 names check_smp_barrier.sh B11/B12 as M-LAYER's killers: they do NOT kill it (they pass with the twenty-fourth layer off). The killers are R0567's
+     and R0568's (a) checks and mutate_clean_cells.sh's M-LAYER (the layer's pin check). The mutant is killed; the named killer is wrong.
+ F-9 ADR-0084 A-4.6 draft row 17 gives the B6/B7/B8b mutant sets differently from the specification's CC-10; CC-10's were applied (B6 {F6}, B7 {F6, F9, F11},
+     B8b {F4, F11}) and the placed ADR text carries a note saying so.
+ F-10 Not assertions, recorded: R0550's test_presented_area.c:304 message text "its clean covers 512 rows at the new pitch" describes the publication's clean
+     (now core 2's); the assertion (head and slot) still holds; the message is not amended (no ratified rule changes what it asserts). R0564's
+     tests/host/ref/am_fb_rpi4_base.c and R0572's tests/host/ref/am_fb_rpi4_r0569.c.txt are historical reference copies holding the old publication; not
+     edited (history).
+ F-11 R0562's P3c (check_r0562_instrument.sh) fails on B as well (it compares against its base 2d3cc191b4, pre-existing, not in verify): not R0582's.
+ F-12 The helpers beyond the specification's names: CC-15.14 (a) asks for "a pure helper" of the window accounting; it is four small ones (fc2k_t with
+     fc2_clean_mark, fc2_clean_time, fc2_clean_win_reset, fc2_clean_after) plus fc2_clean_next and fc2_needs_clean, all in smp_flip_cells.h, all host-tested.
+ F-13 R0546's G and M recipes are identical in today's tree (their VSYNC options are at their defaults): the "M" variant of CC-15.11 is the cut-off build.
+ F-14 The readers' R4 line prints fcmax, fcl, fl and the fcl fractions, but NOT "the model's row for the measured C" CC-17.3 asks beside it: the model's tables
+     are in docs/gate1/clean_timed_model_out_r3.txt and the reading session puts the row beside the measured C by hand (Gate 4). Not a verdict row.
+ F-15 R0581's I-ORDER cases (the State of the Art disk order) are not carried into R0582's injected set: S1 of R0582 loads no other diskette (no State of the
+     Art, his "NIENTE State of the Art"); a wrong first diskette reads INVALID NOT-SPOOKY (I-NOT-SPOOKY). Two cases were ADDED beyond CC-17.6's list because
+     reader mutants survived without them (TA-5): I-NOKEYS+STREAKS and I-TWO-MENUS.
+ F-16 The explorer (about 40 minutes, up to 8 GiB) and T-TIMED are not in verify (R0546's precedent; the CMake comment says so): run at Gate 3 and recorded.
+ F-17 Disk: 3.5-4 GB free on / during Gate 3; about 1.8 GB of it is held by mutant scratch directories in /home/francesco/aminds-build/tmp from 2026-12-02/03/05
+     (r0577_mut.*, r0578_mut.*, r0543_mut.*) that are not this session's and were not touched.
+ F-18 The scripts Gate 3 copied from R0581's (build_r0582_images.sh's trap, identity_objects_r0582.sh) clean their own mktemp/work directories with rm -rf on a
+     variable, as R0581's do; the readers' mutation driver and the injector use shutil.rmtree on their own mkdtemp directory.
+
+======================================================================
+6. TEST-AUTHORING BUGS FOUND AND FIXED (recorded, not silently corrected)
+======================================================================
+ TA-1 mutate_clean_cells.sh's first run killed M-ALIGN and M-FCMAX0 ONLY through -Werror (an unused variable / parameter the mutant left): the mutants are now
+      built -Wno-error (M0 stays -Werror) and are killed by 7 and 2 failing CHECKs.
+ TA-2 M-IDX's first encoding (the mark keyed by buffer index) was equivalent in the explorer's bounds; re-encoded as an index set (MUT_MARK_BY_INDEX), killed
+      (16,952 violating runs).
+ TA-3 R0581's mutate_r2_fh.sh M0 failed SHAPE (R6) once R0582 edited am_fb_rpi4.c: F-6.
+ TA-4 inject_s1_r0582.py's first run: three case DECLARATIONS were wrong (both readers agreed): I-STAGE-STOPPED and I-RINGOVF also apply rank 7 RULE-L-SHORT (the
+      leg ends at t=55), I-FLIPOFF reports R1 (the fall-back form). Declarations corrected; the readers unchanged.
+ TA-5 mutate_read_s1_r0582.sh's first full run: two pair-mutants SURVIVED - L4-AB (rank 5 below 6) and R3-AB (the first menu line taken as the last): the injected
+      set had no case with absent keys AND streaks, and no capture with two menu openings. Cases I-NOKEYS+STREAKS and I-TWO-MENUS added; both now killed by a
+      case read otherwise than declared.
+ TA-6 mutate_read_s1_r0582.sh's first run copied the readers flat into a scratch directory, where their relative path to R0581's readers does not resolve: M0
+      FAILED and every "kill" was a crash. The copies now keep the readers' layout (R0581_Full_Height linked beside). The script also now FAILS unless every pair
+      is killed by a case (not by a constant or a crash): 42 of 42.
+ TA-7 The readers first required the [R0582] line whatever the flip core did (D-1); fixed before any mutant run; C5-AB now kills the old reading.
+ TA-8 inject_s1_r0582.py first removed its temp directory with rm -rf through subprocess: replaced by shutil.rmtree on the one mkdtemp directory.
+ TA-9 Method record: some edits of R0582's OWN new test files (run_clean_cells.sh's mutant flags; the readers' started-line rule; the injector's three
+      declarations; the mutation driver's copy layout; build_r0582_images.sh's signature) were made with an exact-string replacement in a python here-document,
+      each asserting a single occurrence, rather than the Edit tool. No sed was used on any test script and no .py.txt record was edited.
+
+ TA-10 An IMPLEMENTATION slip, found by the development pass over the verify recipe: R0582's comment in am_fb_rpi4.c:2252 said the kept barrier was "free (one
+      barrier a field)", and R0457's tests/check_no_dynamic_allocation.sh reads C text for "free(" with optional spaces: [FAIL]. The word is now "cheap" (the
+      line count unchanged, no object code changes: the image's bytes are the same); the twenty-fourth layer re-cut with --pin (00a21df8).
+
+ TA-11 The clean-clone verify's FIRST attempt (at 29210b01) stopped with EXIT 2 right after R0582's run_clean_cells PASS: "/bin/sh: 1: Syntax error:
+      Unterminated quoted string". R0582's own echo label in CMakeLists.txt said "the helpers' mutants"; the lone apostrophe opens a quote in the generated
+      make recipe. The development pass could not see it: its driver reads echo lines as labels and never runs them, and its command list was taken (09:51)
+      before 33cd2408 added the readers' entries. The label now says "the helper mutants". Every one of the regenerated recipe's 1,100 command lines was
+      then checked with sh -n: 0 bad (the failed recipe: 1 bad, this line). No test, no assertion and no image byte changed.
+
+======================================================================
+7. WHAT GATE 3 DID NOT DO
+======================================================================
+ No board run, no simulation of one (the sitting is his: run_sheet_s1.txt). No copy to /home/francesco/aminds-target-images. No P image (his "c"). No change to
+ src/machine, the Reference, golden/, tools/refexport, tools/oracle. No VideoCore work. No freeze. Rule L2 not built.
+ What the sitting must still show (the PC cannot): the clean reaching the point of coherency before the scan-out reads it (his eyes: streaks_seen); fcmax on the
+ board; rule L at t = 10 on the combined image (CC-3.3's break-even: 15 percent of the 560 us returned to core 0).

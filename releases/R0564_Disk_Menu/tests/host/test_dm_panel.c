@@ -356,6 +356,13 @@ int main(int argc, char **argv)
     if (argc != 2) { printf("usage: %s <hash file>\n", argv[0]); return 2; }
     if (fw_map() != 0) return 1;
     {
+        /* R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-5.2, specs/full_height.txt section 4): a flip build of a
+         * driver with the tall rung (its header defines AM_FB_RPI4_TALL_HEIGHT; the pinned base driver does not) asks 784 x 572 first; the fake refuses it, so
+         * the request this setup always answered comes second and both drivers draw the same 512 frame. Was: the one GRANT step alone. */
+#if defined(AM_CORES_FLIP) && defined(AM_FB_RPI4_TALL_HEIGHT)
+        fw_step_t st[2] = {{ FW_REFUSE, 0u, 0u, 0u }, { FW_GRANT, 672u, 512u, AM_FB_RPI4_WIDE_ROWS }};
+        fw_reset(st, 2);
+#else
         fw_step_t st[1] = {{ FW_GRANT, 672u, 512u,
 #ifdef AM_CORES_FLIP
             AM_FB_RPI4_WIDE_ROWS
@@ -364,6 +371,7 @@ int main(int argc, char **argv)
 #endif
         }};
         fw_reset(st, 1);
+#endif
         if (am_fb_rpi4_init(&fb) != 0) { printf("[FAIL] setup: am_fb_rpi4_init through the fake firmware\n"); return 1; }
     }
     out = fopen(argv[1], "w");

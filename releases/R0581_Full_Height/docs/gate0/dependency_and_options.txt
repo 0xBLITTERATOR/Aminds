@@ -1,0 +1,202 @@
+R0581 "Full Height" - GATE 0: DEPENDENCY AND OPTIONS ANALYSIS
+=============================================================
+Date 2026-12-05. Branch r0581-gate0 (from main 13535a43). Model in force Opus 5.5; the Gate 0 default is Sonnet: a rule 14
+deviation, recorded in research.txt's header. Companion of research.txt (cited "R n.n"). Nothing here is decided until Francesco
+answers domanda.txt and, later, ratifies the texts (Manifest 6.3). [computed] marks arithmetic shown; [inferred] my reasoning;
+nothing below was measured on the board at this Gate.
+
+His decision, the starting point (docs/gate0/parole_apertura.md, verbatim): "Voglio 283 righe, tutto quello che Amiga può mandare".
+It is not reopened here: what follows is HOW, and the choices that are his inside it.
+
+
+======================================================================
+1. THE CLASS OF THE RELEASE (said first, as asked)
+======================================================================
+NO MACHINE CHANGE (R 3). Denise already produces and hands over every line; the presentation log appends every row and copies the
+declared lines; the HAL drops lines outside 44..299. R0581 changes src/hal/rpi4 (and its tests and texts) only. Not touched:
+src/machine, include/aminds (the model's AM_CHIPSET_PAL_STD_WINDOW_* stay the model's), reference/, golden/, tools/refexport,
+tools/oracle, the Frozen Reference (eight corrections, R0580's makes nine; R0581 adds none). No Manifest change; no HAL-boundary
+change (6.3): ADR-0072 A1's copy-range contract already admits any line range (R 3.2). Same class as R0579 (Platform Output,
+ADR-0058 amended). THE RELEASE DOES NOT STOP AT THE DRAFT ON THESE GROUNDS.
+
+
+======================================================================
+2. WHAT IT TOUCHES (declared regions, read at 13535a43)
+======================================================================
+2.1 Texts (Manifest 6.3; his ratification):
+  - ADR-0058 Amendment A6: D1 (the presented lines, 29..312 or the centred variant 29..314), D6.2 (R-PA-VERT's vertical half closed),
+    A2.D1's row rule (2 (vpos - first) + parity with the new first line), A5.D2's tail at the field's last line (R 4.2), A5.D4's cost
+    table, A5.D5's ladder (a HEIGHT rung, R 5.5), A3.D6 (no vertical border: replaced).
+  - ADR-0084: D3.8's table (the height rung) AMENDED; D4.1's "N = min(5, granted rows / 512)" becomes "/ height" (annotation if
+    five are granted; AMENDMENT if four are accepted, his Q3).
+  - ADR-0086 A5: the literal pin P_TOP 120 (his number) AMENDED; the "inside the display window" assert re-pointed.
+  - Annotations: ADR-0072 A1.D3 (the copy range's lines), ADR-0044 D5, ADR-0052 D2/A1.x (buffer and clean sizes), as A5.7 did.
+2.2 Code (src/hal/rpi4 only):
+  - am_fb_rpi4.h: new presented-line constants (from node0085's VBSTOP $1D and the short field's line count; R0579's HB_* pattern
+    and its "R0579-PIN" literal-pin form), AM_FB_RPI4_REQ_HEIGHT, WIDE_ROWS, the panel asserts and pin (:173-230).
+  - am_fb_rpi4.c: put_config_tags (:298-325, the height asked), am_fb_rpi4_request_next and init's ladder (:440-480, :690-870: the
+    height rung, the causes, the boot line am_fb_rpi4_geom_print :486-620), fb_on_line (:1021-1104: first line, win_row, the
+    tail's last-line rule), fb_on_line_panel (:1187-1214), the copy helpers (am_fb_rpi4_copy_lines).
+  - main.c: the replicas efficient_on_line / lut_on_line (:505-541, :623-654), the static asserts and the declaration (:5199-5223).
+  - flip_cal.c: only if a probe image is derived from it (R 8; R-DM-CALFONT fires).
+  - src/hal/rpi4/config.txt: only if the probe shows max_framebuffer_height is the lever and he chooses it (Q2/Q3).
+  - tests: check_display_window_spelling.sh (one spelling, the R0579-PIN exemption form), check_component_observation.sh R17 (e)
+    (R-WINDOW-COUPLING fires: fb_on_line's reads change), mutate_window_check.sh; the new cases in releases/R0581_Full_Height/
+    tests/ (CLAUDE.md rule); R0579's host tests whose assertions pin 44/256/512 are AMENDED where they live (the CLAUDE.md
+    exception: a ratified rule changed) - Gate 1 lists them.
+2.3 Dependencies on other releases (rule 3/4):
+  - R0580 (Right Edge) is FROZEN 2026-12-05 and merged (main merged into r0581-gate0 at e44131e6; revision 3: this said "is being
+    frozen now"). It changed Denise (src/machine/am_denise.c, the Reference), not the presentation. R0581's Gate 3 starts from main with
+    R0580 in it (rule 4, serial integration). Interactions, recorded (R 4.3, 4.4):
+      (a) R0580 writes into periods 0..29 of a row; R0581 presents those periods for lines 29..311 (rows 30..312) instead of
+          44..299;
+      (b) R0580 produces the field's last line's (312's) window continuation in row 0 of the NEXT field (its den_vprev rule; its golden's 3 F
+          lines of State of the Art "all in row 0"); R0581 proposes NOT to present it (vertical blanking; the cut, R 4.2);
+      (c) R0580's sitting S2 met R-PA-PICO-LAG's closing condition; the Pico image is now kernel8-r0580-p-shipped (29bd591a...):
+          R0581's P image is that recipe (-DAMINDS_USB_HOST=OFF) at R0581's commit;
+      (d) R0580's rule L: S1 stopped P at t = 305; after its Gate 3 round 2 the sitting S2 held row 6S on both images (F worst lag
+          -2,507 us at t = 350, P -2,172 us at t = 325; gate5_freeze.txt:27-28). That is the baseline R0581's cost (146-164 us, R 7.2)
+          is added to, a margin of about 2.5-2.8 ms of the 5 ms floor: R0581's sitting reads Spooky Town to t = 365 on F and P.
+  - R0561 (the lazy CIA, held): disjoint (the CIA, check_cck_structure.sh).
+  - No other open release. R0581 is a SINGLETON (rule 3): it touches the flip core's ladder.
+2.4 What could fail silently, and the check that catches it (for Gate 1 to turn into cases):
+  - a replica presenting other lines (T-REPLICA byte equality, R0579's);
+  - the ladder walking down at the TALL height and ending with the flip core off (R 5.5): a host test of am_fb_rpi4_request_next
+    over (rung, height, rows, event), and the boot line naming the height in force;
+  - the field's last line's tail written into the next field's buffer (a host test drawing a field across a forced cut, R0579's VA-3.2 pattern);
+  - the woven rows under LACE with the new first line and the long field's line 312 (a woven-field host test, rows 566/567);
+  - the panel's parity and fit at the new top (the asserts; a host test at both parities);
+  - a fall-back to 512 rows silently accepted (the reader's verdict: NOT TALLER, never PASS).
+
+
+======================================================================
+3. THE CHOICES THAT ARE HIS (domanda.txt)
+======================================================================
+Q1 THE VERTICAL PLACEMENT (and with it the menu's number). [The analogue of his D1' at R0579: "zona del manuale, centrata".]
+  [REVISION 2, 2026-12-05: the model's non-interlaced field is 313 lines since R0565 (research.txt header and 2.2): every line the
+   Amiga sends is 29..312, 284 lines (node0085's 283 is the manual's halving of 567). The options keep their row counts; their
+   meaning is restated. Fixed, not worked around.]
+  V-a  ALL the lines, CENTRED on the standard window, like the width: lines 29..314, 572 rows; lines 313..314 black (they do not
+       exist: the field has ended, the beam is in vertical blanking). Standard window centred (30 rows above, 30 below). Picture
+       10.5 % smaller each way (1,480 x 1,080 on the TV). The menu's centred top is 150: EXACTLY the Amiga lines it covers today
+       (104..239). Consistent with his W-a (black past the band so the standard screen stays centred).
+  V-b  ALL the lines, EXACTLY: 29..312, 568 rows (284 lines; the interlaced 567 fit, the short field's missing line 312 one black
+       row): the standard window 1 line below centre (30 rows above, 26 below). Picture 9.9 % smaller (1,491 x 1,080). The menu's
+       centred top 148: one Amiga line higher than today (103..238).
+  (566 rows, lines 29..311 = node0085's literal 283, is NOT offered: it would cut line 312, which the model's field sends and on
+   which State of the Art draws in 111 of 256 sampled fields (research 9.3), against his "tutto quello che Amiga può mandare"; and
+   147 is odd, breaking the menu's parity rule. The domanda tells him the count is 284 and why.)
+  RECOMMENDATION: V-a. Reasons: (1) it is what he chose for the width (centred, black where the hardware blanks); (2) the menu
+  stays on the same Amiga lines and centred, so its one changed number (120 -> 150) is forced by the frame, not a new choice; (3)
+  the cost difference is 4 black rows never written (about 4 us of clean a field) and 0.6 % of picture size. Against it: two
+  black lines at the bottom that he did not ask for. Both show every displayable line.
+Q2 A PROBE BOOT BEFORE GATE 3?
+  P-a  YES (recommended): a short sitting, before any design is written past Gate 2, with an image that only asks the firmware for
+       the tall buffer (784 x 572 or 568, six buffers asked) and prints the grant and the offsets' echoes (ADR-0084 D9's step 0
+       pattern), no Kickstart, about 5 minutes; a second boot of the same image with ONE config.txt line
+       (max_framebuffer_height, R 5.4) only if the first shows four. It settles U-CAP before Gate 3 builds a ladder for both
+       cases. Cost: one sitting of his; the image built and failure-injected on the PC first (his rule).
+  P-b  NO: Gate 3 builds the ladder with the height rung; the first real sitting reads the grant; if four, the picture falls back
+       to 256 lines by itself and the question returns to him. Cost: possibly a whole release built for a picture he does not get.
+  RECOMMENDATION: P-a, because the whole release's value hangs on one number the firmware has never been asked (R 5.4), and the
+  answer decides whether ADR-0084 must be amended (four buffers) before Gate 2 reviews it.
+Q3 IF THE FIRMWARE GRANTS ONLY FOUR BUFFERS AT THE TALL HEIGHT.
+  F-a  the picture stays at 256 lines by itself (the ladder's new height rung: 784 x 572 -> 784 x 512 -> 672 -> 640), the boot line
+       says so, and the question returns to him with the probe's numbers (recommended): no stutter, no tearing, nothing worse
+       than today.
+  F-b  the tall picture with four buffers: ADR-0084 D4.1 amended (five -> four). No tearing (the flip core's safety proof holds at four,
+       R 5.6) but, by ADR-0084's own model, about one field in three dropped at the cut (36-38 %; the board's five-buffer figure
+       was lower than the model's, so this one may be too): stutter, worst on State of the Art's strobing finale. A sitting with
+       his eye on the finale.
+  F-c  try config.txt's max_framebuffer_height first (only if the probe shows four): an option Raspberry Pi documents without a
+       default, never tried here; the precedent is scaling_kernel=8 (R-SCALEK-UNSRC). If it gives five, the line goes into
+       config.txt with a register row; if not, F-a.
+  RECOMMENDATION: F-a, and, if the probe shows four, F-c tried at the same probe sitting (one more boot) before anything else.
+  (If he answers Q2 P-a, Q3 can wait for the probe's numbers: the draft asks it now only so that the ladder's last rung is decided
+  for a future firmware too.)
+Q4 THE MENU'S NUMBER is folded into Q1 (V-a: 150, same lines; V-b: 148). If he wants the menu elsewhere, he says so in Q1's note.
+NOT HIS (and not asked): the width (784, his D1', unchanged); the copy range's form; the tail rule's extension; the black of the
+field's last line's tail (R 4.2, an engineers' choice on node0085 and the cut, told to him in the context); the boot line's text;
+the readers; the 284-line count (R 2.2; told to him, not asked).
+
+
+======================================================================
+4. THE CHOICES THE ENGINEERS MAKE (Gate 1 writes them; Gate 2 reviews)
+======================================================================
+E1 The presented lines as HAL constants spelled once from node0085 (VBSTOP $1D) and the timing's short-field line count, with
+   R0579-PIN literal pins; the model's 44/256 untouched (R 3.3).
+E2 The row rule: non-LACE line v to rows 2 (v - first) and +1; LACE to 2 (v - first) + parity; first = 29.
+E3 The tail at the field's last line (312; 311 in a short field): never written, black (R 4.2). Alternative (taking row 0 of the
+   next field) rejected: it crosses the cut (ADR-0084 M1) and lands in node0085's vertical blanking.
+E4 The copy range: (lines 29..312, periods 0..908), ONE range, inside ADR-0072 A1 (+49,032 B a field, R 7.2). Line 312 costs
+   nothing in a short field (the row does not exist).
+E5 The ladder: rung (WIDE, tall) -> (WIDE, 512) -> (MID, 512) -> (STD, 512) -> ADR-0084 D3.8's rows; at most five requests a
+   boot; the boot line says which height and width are in force and why (its grammar extends R0579's VA-6.2). If he answers F-b,
+   the tall rung accepts four instead.
+E6 N = min(5, granted rows / height): the code already divides by fb->height (am_fb_rpi4.c:827); ADR-0084 D4.1's text says
+   "/ 512" and is annotated. The flip worker already posts y = index x ctl.height (smp_flip_worker_main.c:288, :384;
+   smp_flip_cells.h:191): no constant 512 on core 2 [code]; Gate 1 confirms the descriptor is filled from the grant.
+E7 The panel: P_TOP from the centring formula with the new height; the "inside the display window" assert re-pointed to the
+   presented first line; the literal pin changed to his Q1 value.
+E8 The readers and the injected failure modes (his rule): R0579's read_s1.py grammar extended; NOT-TALLER (a 512-row grant),
+   FOUR (the F-b case), LADDER-OFF (flip core not started), TAIL-LAST (a non-black tail at the field's last line under a forced
+   cut) each injected and shown distinguishable on the PC before any image is delivered.
+E9 The probe image (his 2 a): a build option of the normal image, -DAMINDS_FB_PROBE=ON, whose requests are am_fb_rpi4_init's own;
+   never a shipped image; its own names r0581-probe-a / -b (probe_spec.txt; revision 3: this said "from flip_cal's step 0 or a minimal
+   grant reader" - neither: flip_cal.c is untouched, R-DM-CALFONT does not fire).
+
+
+======================================================================
+5. COST, RISKS, AND WHAT THE SITTING MUST READ
+======================================================================
+  - Core 0: +146-164 us a field (0.73-0.82 %), R 7.2. Rule L on Spooky Town, F and P, to t = 365 (R0580's length), reading t = 10,
+    t = 120 and t = 305-345; a failure returns to him with R0579's MA-1 rule (one base reading only after an unattributed failure).
+    Remedies on record (R0579 A5.D4 pattern), each a change of his answers: fewer lines (V-b instead of V-a: about 4 us), 256
+    lines (F-a's picture), R-CLEAN-CORE2 (parked, its own release; would recover more than this adds).
+  - Memory: five buffers 8.9-9.0 MB asked as six (10.7-10.8 MB); read only to 8.03 MB so far (R 5.2-5.3).
+  - The picture: 10 % smaller; non-integer scale with 1-or-2-pixel rows and columns (R 6.3). Told to him before he chooses.
+  - The images: F and P both change; check_cck_structure.sh SAME STRUCTURE expected on both; the H image unaffected.
+  - The sitting (Gate 1's plan): one boot of F and one of P on Spooky Town to t = 365; one look at State of the Art's top and bottom
+    bars, Capricorn One's scene with lines 34..43 and 300..309, Workbench's border above and below, the F12 menu open; the boot
+    line's height and buffers; photos stay his and out of the repository.
+
+
+======================================================================
+6. ESCALATION DECISION (Gate Model Policy rules 10, 13, 14) - stated once
+======================================================================
+R0581 changes the FLIP CORE's buffer arithmetic and its grant ladder (ADR-0084 D3.8, D4.1: the height in the buffer count, a new
+height rung, up to five requests; possibly four buffers under F-b), the field-boundary case of a two-row presented line (a row
+whose tail would cross the cut), and the woven row map. The flip core is concurrent code with an exhaustively explored safety proof
+(ADR-0084 D4.8); a change to its accounting is genuinely new architecture in the sense of rule 13, the same finding that made
+R0579 a singleton. Decision: SINGLETON; Gate 1 on Sonnet; Gate 2 (gate-architecture-review) and Gate 3
+(gate-new-mechanism-implementation) on Opus; Gate 5 on Sonnet; Fable only for a specific Gate 3/4 finding, recorded where it
+arises. If he answers F-b (four buffers), Gate 2 must re-run ADR-0084's explorer at N = 4 under the current hold at the full bound
+(D4.8 ran N = 4 only at 5 fields x 4 targets) - it is in the escalation, not re-decided. Same pattern as R0579 (Gate 0 Opus, a
+recorded deviation; Gate 1 Sonnet; Gates 2-3 Opus).
+This Gate 0 ran on Opus 5.5 (the session's model), not Sonnet: a rule 14 deviation, recorded in research.txt.
+
+
+======================================================================
+7. REGISTER ROWS (SIMD_PATHS_MILESTONE_STATE.md) THIS WORK TOUCHES
+======================================================================
+  R-PA-VERT        trigger FIRED (his words, 2026-12-05); closes at R0581's freeze if the sitting reads the taller picture
+                   (or stays open with the probe's numbers under F-a).
+  R-PA-FW          fires at the tall height (the probe or the first boot reads it); its text gains the height.
+  R-PA-REGRANT     may fire (the height rung); read from the boot line.
+  R-PA-TUBE        unchanged, restated for lines 29..312 (node006F: "part of the display may not be visible").
+  R-PA-INT2        its trigger ("rows/columns of uneven size in a scroll") becomes likelier (R 6.3); told to him, not fired.
+  R-PA-ROW-ORIGIN, C-PA2   proposed by ADR-0058 A5.6 (RATIFIED) but NOT FOUND in the state file at 13535a43 (grep "ROW-ORIGIN",
+                   "C-PA2": no match; the C-PA1 row still reads "black", without A5.D3's "REPLACED"). A register gap of R0579's freeze,
+                   recorded here; for the coordinator (it is not R0581's to fix silently). R0581 extends R-PA-ROW-ORIGIN's scope to
+                   rows 30..312 and adds the field's-last-line case (R 4.3).
+  (a stale text, for the coordinator) include/aminds/am_timing.h:176-186 still describes R0431's C-IL3 ("FORCED to 0 ... the
+                   normal frame IS the short field"), re-decided by R0565 (ADR-0040 A1, am_timing.c:203-210). Revision 1 of this
+                   Gate's research was misled by it. Not R0581's file (include/aminds is outside its regions); recorded.
+  R-PA-PICO-LAG, R-RP-IMAGE   follow R0580's freeze; R0581 builds both images (R 10).
+  R-FLIP-HOLD      its trigger "a different buffer cost" fires under F-b only.
+  R-FLIP-FIRMWARE  the probe is read with his "firmware unchanged" word, as every flip sitting.
+  R-SCALEK-UNSRC   unchanged; under F-c a second undocumented config line joins it (a new row of the same kind).
+  R-DM-CALFONT     fires only if flip_cal.c is edited for the probe.
+  R-KBD-SOTA       not expected to fire (R 7.4).
+  R-WINDOW-COUPLING fires (fb_on_line's reads change; R17 (e)).
+  R-DN5            NTSC: unchanged (R 11).

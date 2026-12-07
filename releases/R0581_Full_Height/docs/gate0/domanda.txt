@@ -1,0 +1,91 @@
+# R0581 — Gate 0: le domande per Francesco (BOZZA, da controllare)
+
+Bozza del 2026-12-05, revisione 2. Prima di arrivare a te ogni affermazione viene ricontrollata da un agente nuovo (la tua regola del 25 novembre).
+
+---
+
+**Contesto.** Hai deciso: "Voglio 283 righe, tutto quello che Amiga può mandare".
+
+- **Le righe sono 284, non 283.**
+  - Il manuale (Hardware Reference Manual) dà 283 come il massimo che un Amiga PAL mostra, e lo calcola come metà delle 567 righe di una schermata interlacciata.
+  - Dal 22 novembre (R0565, la tua risposta Q3 a) ogni quadro non interlacciato del nostro Amiga ha 313 righe, non 312. L'ultima, la riga 312, si può vedere: State of the Art ci disegna.
+  - Quindi "tutto quello che Amiga può mandare" sono 284 righe, dalla 29 alla 312. Oggi ne vedi 256, dalla 44 alla 299. Ne arrivano 15 sopra e 13 sotto.
+- **La macchina non cambia.** Quelle righe l'Amiga emulato le produce già, tutte. È Aminds che le butta prima di disegnarle. Cambia solo il modo in cui il quadro viene messo sullo schermo, come per R0579: niente Frozen Reference, niente immagini di riferimento.
+- **Cosa vedrai in più** (misurato sul PC, sui tre titoli):
+  - in State of the Art, le barre in alto (15 righe) e in basso (da 8 a 13), nella maggior parte del demo;
+  - in Capricorn One, 10 righe in alto in una scena; nelle altre scene provate le righe nuove sono di un solo colore;
+  - nel Workbench, il bordo blu sopra e sotto, e sulla riga 43 la punta di un oggetto nell'angolo in alto a sinistra (probabilmente il puntatore).
+- **I costi che ti avevo scritto il 4 dicembre restano:**
+  - l'immagine sul televisore diventa circa il 10% più piccola in ogni direzione;
+  - la memoria della scheda potrebbe bastare per 4 immagini invece di 5;
+  - il menu F12 cambia posizione nel quadro.
+- **Una cosa in più che si vede.** Il televisore ingrandisce il quadro di un fattore che non è un numero intero, come già oggi. Oggi i punti più fini sono larghi 2 o 3 pixel del televisore. Con 284 righe saranno larghi 1 o 2: alcuni il doppio degli altri. Lo noterai di più sulle scritte fini del Workbench.
+- **Il tempo.** Il lavoro in più per la scheda è piccolo (meno dell'1% di un quadro), ma alla seduta si ricontrolla il tempo su Spooky Town (la regola L) sulle due immagini, USB e Pico, fino a 365 secondi, perché R0580 ha appena mostrato che l'immagine Pico lì è al limite.
+- **L'ultima riga.** Per l'ultima riga del quadro (la 312) l'ultimo pezzetto a destra resta nero: verrebbe dal quadro successivo, che arriva dopo che l'immagine è già consegnata allo schermo. È una scelta tecnica nostra; te la dico perché in State of the Art la figura arriva fin lì.
+
+Le domande sono solo quelle che spettano a te. Le scelte tecniche le facciamo noi; i testi che cambiano te li porto poi da ratificare.
+
+## Domanda 1. Dove mettere le 284 righe?
+
+Per la larghezza, il 4 dicembre hai scelto la zona del manuale centrata sullo schermo normale, con un po' di nero dove l'Amiga spegne il segnale. In altezza le 284 righe non sono centrate sullo schermo normale: ce ne sono 15 sopra e 13 sotto.
+
+- **"a: centrate, come in larghezza (Recommended)"**
+  - Le 284 righe, più 2 righe nere in fondo, che l'Amiga non manda. Lo schermo normale (per esempio il Workbench) resta esattamente al centro.
+  - Il menu F12 resta centrato e cade esattamente sulle stesse righe dell'Amiga di oggi. Cambia solo il suo numero di posizione nel quadro (da 120 a 150), che è un tuo numero e te lo porto da ratificare.
+  - L'immagine sul televisore diventa circa il 10,5% più piccola: circa 1480 × 1080 pixel invece di 1654 × 1080.
+  - La raccomando perché è la stessa regola che hai scelto per la larghezza, e perché il menu non si sposta.
+- **"b: le 284 righe esatte"**
+  - Nessuna riga nera in più (solo nelle schermate interlacciate resta nera l'ultima riga del quadro). Lo schermo normale è una riga più in basso del centro.
+  - Il menu F12 resta centrato nel quadro: sale di una riga dell'Amiga rispetto a oggi (numero di posizione 148 invece di 120, da ratificare).
+  - L'immagine diventa circa il 9,9% più piccola: circa 1491 × 1080 pixel.
+
+## Domanda 2. Un avvio di prova prima di costruire?
+
+La scheda ha sempre concesso memoria per esattamente 2560 righe di immagine, a ogni larghezza provata (640, 672 e 784 punti). Con immagini di 512 righe fanno 5 immagini, quelle che evitano gli strappi. Non le abbiamo mai chiesto un'immagine più alta. Se il limite è fisso a 2560 righe, con 284 righe le immagini sono 4. Se invece il limite è "5 immagini, qualunque altezza", allora restano 5. Lo dice solo la scheda.
+
+- **"a: sì, prima un avvio di prova (Recommended)"**
+  - Una seduta breve, circa 5 minuti. È un'immagine che non avvia l'Amiga: chiede alla scheda la memoria per il quadro più alto e scrive sulla seriale quanta ne ha data.
+  - Se la scheda dà 4 immagini, nella stessa seduta proviamo un secondo avvio con una riga in più nel config.txt: un'opzione che Raspberry Pi documenta senza dire il valore normale, e che non abbiamo mai usato.
+  - Come sempre, l'immagine è provata sul PC prima di dartela.
+  - La raccomando perché tutta la release dipende da quel numero. Se sono 4, cambia anche cosa dobbiamo progettare.
+- **"b: no, si legge alla prima seduta vera"**
+  - Costruiamo tutto. Se alla prima seduta la scheda dà 4 immagini, il quadro torna da solo a 256 righe e la domanda torna a te.
+  - Costo: si rischia di costruire una release intera per un quadro che poi non vedi.
+
+## Domanda 3. Se la scheda dà solo 4 immagini?
+
+Oggi, con 4 immagini, il programma scenderebbe fino a spegnere il sistema che evita gli strappi: gli strappi tornerebbero, e su un quadro più piccolo di oggi. Questo lo correggiamo in ogni caso. Resta da scegliere cosa vuoi vedere al suo posto.
+
+- **"a: resta il quadro di oggi, 256 righe, e la domanda torna a me (Recommended)"**
+  - Niente strappi e niente scatti: la riga di avvio dice che è successo e perché.
+  - Se hai scelto la prova (domanda 2 a), con 4 immagini proviamo prima la riga del config.txt.
+- **"b: 284 righe anche con 4 immagini"**
+  - Niente strappi, ma il nostro modello del sistema dice che circa un quadro su tre verrebbe saltato: il movimento scatta, soprattutto nel finale lampeggiante di State of the Art.
+  - Il modello era pessimista con 5 immagini: sulla scheda gli scatti sono stati meno. Lo giudicheresti a occhio in una seduta.
+  - Cambia una regola che hai ratificato il 15 ottobre: "5 immagini, o 6". Te la porto da ratificare.
+
+---
+
+## Note per il controllo (per l'agente che verifica; non per lui)
+
+Fonti, nell'ordine delle affermazioni:
+- Le parole: `releases/R0581_Full_Height/docs/gate0/parole_apertura.md`. Le opzioni e la risposta del 4 dicembre: `releases/R0579_Visible_Area/docs/gate0/domanda.md` (domanda 2), `risposte.md`.
+- 284, non 283: AHRM `node0085` (Vertical Blank Stop $1D; 283 normale, 567 interlacciato); `node004D` (312/313 righe). Il campo non interlacciato del modello è quello LUNGO da R0565: `src/machine/am_timing.c:203-210`; `docs/adr/0040*.md:128` e la riga C-IL3 (:343), "RATIFIED 2026-11-22", "his Q3 a". Misurato sul PC: research.txt 2.2 e 9.3, `bands_counts.txt` (Workbench 105 campi da 312 righe poi 2895 da 313). ATTENZIONE: `include/aminds/am_timing.h:176-186` descrive ancora la regola vecchia (campo corto): è un testo vecchio, non la verità. 15 + 256 + 13 = 284: research.txt 2.2. "State of the Art ci disegna" (riga 312): research 9.3, 111 campioni su 256.
+- La macchina produce già le righe: `src/machine/am_denise.c:1599-1605`, `:2303-2315`; `src/machine/am_bus.c:1874-1887`. L'HAL le butta: `src/hal/rpi4/am_fb_rpi4.c:1021-1030`; `main.c:5222`. Research 3.
+- Cosa si vede: research.txt 9.3 e `bands_counts.txt` (misura sul PC, un campo ogni 50, l'esportatore della Frozen Reference con le righe F uguali alle golden). Da controllare in particolare:
+  - State of the Art "da 8 a 13" in basso: le finestre VSTOP 308 o 318 (research 9.1); sul PC 192 campioni su 256 con righe nuove non uniformi in basso; "nella maggior parte del demo": 218/256 in alto.
+  - Capricorn One "10 righe in alto in una scena": 19 campioni, tutti nei campi 8950..9850, al massimo 10 righe (la scena $2281). "Nelle altre scene provate un solo colore": 300..311 un colore in ogni campione; la riga 312 due colori in UN campione (campo 3500); la scena $1B61 (campi 11.200..11.750) nessuna riga nuova non uniforme. "Una scena": la scena $2281/$36C1 (R0579 research 1); la scena $1B61/$3DC1 ha la finestra aperta sulle righe nuove ma sul PC un solo colore.
+  - Workbench "bordo blu": COLOR00, research 9.1. "La punta di un oggetto, probabilmente il puntatore": research 9.3, dedotto, NON identificato. "Blu": il colore di sfondo standard di Workbench 1.3; non scritto in numeri (regola: niente pixel nei file).
+- 10%: 1 − 512/572 = 10,49%; 1 − 512/568 = 9,86%. 1480 / 1491 / 1654 pixel: 784 × 1080 / 572, / 568, / 512 (research 5.2 e 6.2).
+- "2 o 3 pixel / 1 o 2": research 6.3. Fattore 1080/568 = 1,90 (righe e colonne del quadro di 1 o 2 pixel), oggi 2,11 (2 o 3); con 572 righe 1,888, stesso risultato. "I punti più fini" = una colonna del quadro (un pixel hires del Workbench). Le righe dell'Amiga passano da 4 o 5 pixel a 3 o 4 (non detto a lui). Premessa: il ridimensionamento "nearest neighbour" (scaling_kernel=8, riga R-SCALEK-UNSRC, non sorgente primaria).
+- L'ultima riga: research 4 e 0.7. "Verrebbe dal quadro successivo, dopo la consegna": la coda di A5 (periodi 0..29 della riga v+1); per la riga 312 la riga successiva è la riga 0 del campo seguente; ADR-0084 D4.3, D6.1, D4.8 (M1). La frase vecchia "lì il segnale è già spento" è stata TOLTA: il manuale non dice in quale punto orizzontale inizia lo spegnimento verticale (research 4.2, UNSETTLED). "La figura arriva fin lì": research 9.3 (riga 312 non uniforme in 111 campioni; ma il pezzetto a destra NON è stato misurato separatamente).
+- Opzione a, "2 righe nere che l'Amiga non manda": 29..314 = 286 righe = 572 righe di quadro; le righe 313 e 314 non esistono in nessun campo. Centratura: 44 − 29 = 15 sopra, 314 − 299 = 15 sotto.
+- Opzione b, "solo nelle interlacciate l'ultima riga nera": 568 righe = 29..312 × 2; nei quadri non interlacciati (313 righe) tutte presenti; in interlacciato il campo corto (312 righe, 0..311) non ha la riga 312, quindi una riga di quadro nera in un campo su due. Research 2.2, 5.2; dependency_and_options Q1 V-b. "Una riga più in basso del centro": 15 sopra, 13 sotto.
+- Il menu: `src/hal/rpi4/am_fb_rpi4.h:173-230` (TOP 120, pari, centrato); (572 − 272)/2 = 150 → righe Amiga 104..239 come oggi (120/2 + 44 = 104); (568 − 272)/2 = 148 → righe 103..238. Research 8.
+- 2560 righe a 640, 672, 784: research 5.3 (`logs/r0579_s1_f.log:59,171-172`; ADR-0084 A-1/A-2; R0579 research 7). "Mai chiesta un'immagine più alta": 96 catture con 2560, nessuna a un'altra altezza (research 5.3). 2560/568 = 4,5 → 4; 2560/572 = 4,47 → 4.
+- `max_framebuffer_height`: documentazione Raspberry Pi "Legacy config.txt options", nessun valore normale scritto (research 5.4). Che limiti l'altezza VIRTUALE è un'ipotesi.
+- "Il programma scenderebbe fino a spegnere il sistema anti-strappi": `am_fb_rpi4.c:440-480`, `:827-870`; ADR-0084 D3.8 riga 2. Research 5.5. DUBBIO: lo è solo se il limite è fisso e vale a tutte le larghezze (640 e 672 alla stessa altezza). Era lo stesso a 512 righe, quindi è atteso, non misurato.
+- "Circa un quadro su tre": ADR-0084 D4.1, "Four buffers: cdrop alone is 36-38 %". È un modello. "Sulla scheda gli scatti sono stati meno": ADR-0084 A-1, 8,22% misurati contro 13,5-15,1% del modello (per 5 immagini). Per 4 immagini nessuna misura.
+- "La regola che hai ratificato il 15 ottobre: 5 immagini, o 6": ADR-0084 D4.1 ("the largest count the firmware grants in {5, 6}"), ratificata con "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b" (2026-10-15).
+- "Circa 5 minuti" per l'avvio di prova: una stima nostra, non misurata.
+- "Il tempo": 0,73-0,82% di un quadro, 146-164 µs sul core 0 (research 7.2, calcolato con i ritmi misurati che usò R0579; opzione a). "Al limite": la seduta S1 di R0580, immagine P ferma a t = 305 (CLAUDE.md voce 1; research 7.3). 365 secondi: la nuova seduta di R0580 (CLAUDE.md voce 1).

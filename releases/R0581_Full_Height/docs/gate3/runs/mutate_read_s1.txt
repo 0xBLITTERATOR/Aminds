@@ -1,0 +1,57 @@
+M0 identity (the unmutated copies): PASS - inject_s1_r0581: 108 cases; every case as declared, the readers agree to the digit
+R1 the rule-L threshold moved (-5,000 -> -5,001): KILLED - [FAIL] the two readers' sheet constants differ: [(-5001, -5000)] (the cases still run)
+R1b read_s1b: the threshold moved: KILLED - [FAIL] the two readers' sheet constants differ: [(-5000, -5001)] (the cases still run)
+R1c the threshold moved in the comparison only (< -> <=): KILLED - [FAIL] I-LEAD-5000: -5,000 at t=10 (the floor holds) -> A 'VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structure NOT-GIVEN | D
+R2 n 5 -> 4: KILLED - [FAIL] I-GOOD: TALL form, 784 x 572, n=5, rule L held to t=365, statement all as expected -> A 'VERDICT: INVALID | CAUSE: MALFORMED | DIGITS: height=5
+R2b read_s1b: n 5 -> 4 at the grant: KILLED - [FAIL] I-GOOD: TALL form, 784 x 572, n=5, rule L held to t=365, statement all as expected -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last
+R3 the leg's end 365 -> 125: KILLED - [FAIL] the two readers' sheet constants differ: [(125, 365)] (the cases still run)
+R3b read_s1b: the leg's end 365 -> 125: KILLED - [FAIL] the two readers' sheet constants differ: [(365, 125)] (the cases still run)
+R3c the leg's end changed (365 -> 370): KILLED - [FAIL] the two readers' sheet constants differ: [(370, 365)] (the cases still run)
+R3d read_s1b: the leg's end changed (365 -> 360): KILLED - [FAIL] the two readers' sheet constants differ: [(365, 360)] (the cases still run)
+R3e the leg's windows at 10, 120, 350 not required: KILLED - [FAIL] I-HOLE-120: the status line t=120 missing from the leg -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B 'VERDICT
+R3f read_s1b: the leg's windows not required: KILLED - [FAIL] I-HOLE-120: the status line t=120 missing from the leg -> A 'VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=365' / B 'VERDICT: PASS 
+R4 row order swapped: 4b before 4a: KILLED - [FAIL] I-TALL-PADDED-N4: TALL form, padded, n=4: STOP, not REPORTED (4a before 4b) -> A 'VERDICT: REPORTED TALL-PADDED; PASS | CAUSE: - | DIGITS: heig
+R4b read_s1b: 4b before 4a: KILLED - [FAIL] I-TALL-PADDED-N4: TALL form, padded, n=4: STOP, not REPORTED (4a before 4b) -> A 'VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=580 n=4 w
+R5 row order swapped: the grant read after rule L (TALL-BUT-N4 only when rule L held): KILLED - [FAIL] I-N4-AND-LEAD: TALL n=4 AND rule L violated: the grant before rule L -> A 'VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; 
+R5b read_s1b: the grant read after rule L: KILLED - [FAIL] I-N4-AND-LEAD: TALL n=4 AND rule L violated: the grant before rule L -> A 'VERDICT: STOP | CAUSE: TALL-BUT-N4 | DIGITS: height=572 n=4 width=78
+R6 a key ignored (lastline_notch_wrong): KILLED - [FAIL] I-NOTCH-YES: lastline_notch_wrong yes -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B 'VERDICT: PARTIAL | CAUSE
+R6b read_s1b: a key ignored (sota_bottom_as_told): KILLED - [FAIL] I-SOTA-BOT-NO: sota_bottom_as_told no -> A 'VERDICT: PARTIAL | CAUSE: SOTA-BOTTOM | DIGITS: height=572 width=784' / B 'VERDICT: PASS | CAUSE: -
+R6c a key ignored (tearing_seen): KILLED - [FAIL] I-TEAR: tearing_seen: yes -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B 'VERDICT: STOP | CAUSE: TEAR | DIGITS
+R6d read_s1b: a key ignored (firmware_same): KILLED - [FAIL] I-FW-NO: firmware_same: no -> A 'VERDICT: STOP | CAUSE: FW-CHANGED | DIGITS: height=572 width=784' / B 'VERDICT: PASS | CAUSE: - | DIGITS: heig
+R7 the first menu line taken as the last: KILLED - [FAIL] I-SHORT-LEG: the menu opened at t=300 -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B 'VERDICT: INVALID | CAUSE
+R7b read_s1b: the first menu line taken as the last: KILLED - [FAIL] I-SHORT-LEG: the menu opened at t=300 -> A 'VERDICT: INVALID | CAUSE: RULE-L-SHORT | DIGITS: leg_last=300' / B 'VERDICT: PASS | CAUSE: - | DIGI
+R8 the grammar loosened to the prefix: KILLED - [FAIL] I-NOHEIGHT: the boot line without 'height=' -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B 'VERDICT: INVALID |
+R8b read_s1b: the grammar loosened (the rectangle not checked): KILLED - [FAIL] I-RECT-WRONG: the rectangle's words altered (lines 29..311): the grammar is the ratified text, not the prefix -> A 'VERDICT: INVALID | CAUSE: B
+R9 the granted height ignored (the grant read as 572): KILLED - [FAIL] I-TALL-PADDED-H: TALL form, granted height 580, n=5 -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B 'VERDICT: R
+R9b read_s1b: the granted height ignored: KILLED - [FAIL] I-TALL-PADDED-H: TALL form, granted height 580, n=5 -> A 'VERDICT: REPORTED TALL-PADDED; PASS | CAUSE: - | DIGITS: height=580 leg_last=365 off_
+R10 the two readers sharing a function (A imports B's parser): KILLED - ModuleNotFoundError: No module named 'read_s1b_r0581'
+R10b read_s1b: a function of the same name as A's (field): KILLED - [FAIL] structure: function names in both readers: field
+R11 the base lead dropped from the print: KILLED - [FAIL] I-TALL-PADDED-LEAD: TALL-PADDED and rule L violated at t=10: the reading carried -> A 'VERDICT: REPORTED TALL-PADDED; FAIL RULE-L | CAUSE: wind
+R11b read_s1b: the base lead dropped: KILLED - [FAIL] I-TALL-PADDED-LEAD: TALL-PADDED and rule L violated at t=10: the reading carried -> A 'VERDICT: REPORTED TALL-PADDED; FAIL RULE-L | CAUSE: wind
+R12 the CONFIG-LINE hint dropped: KILLED - [FAIL] I-FELL-CONFIG: 784 x 512 after 'the 784 x 572 request was granted virt_h=2560, 4 buffers' -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGR
+R12b read_s1b: the CONFIG-LINE hint dropped: KILLED - [FAIL] I-FELL-CONFIG: 784 x 512 after 'the 784 x 572 request was granted virt_h=2560, 4 buffers' -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGR
+R12c the CONFIG-LINE hint given whatever the height (m-R2-2 undone): KILLED - [FAIL] I-TALL-N4-SHORT-H: granted virt_h=2560, 4 buffers, height=540: GEOMETRY, no config hint -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; GEOMETRY; CONF
+R12d read_s1b: the hint whatever the height: KILLED - [FAIL] I-TALL-N4-SHORT-H: granted virt_h=2560, 4 buffers, height=540: GEOMETRY, no config hint -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; GEOMETRY; then
+R13 the first-violated-window rule reversed (the last decides): KILLED - [FAIL] I-LEAD-BOTH: violated at t=10 and t=120: the t=10 one decides -> A 'VERDICT: FAIL RULE-L | CAUSE: window t=120; base lead=-872 late=51; structu
+R13b read_s1b: the last violated window decides: KILLED - [FAIL] I-LEAD-BOTH: violated at t=10 and t=120: the t=10 one decides -> A 'VERDICT: FAIL RULE-L | CAUSE: window t=10; base lead=-1226 late=43; structu
+R14 the FLIP-OFF stop removed: KILLED - [FAIL] I-FLIPOFF: every rung short at 640, the 1024-row re-request, in force 0 buffers -> A 'VERDICT: NOT TALLER | CAUSE: STD; TALL-UNDERGRANT; CONFIG
+R14b read_s1b: the FLIP-OFF stop removed: KILLED - [FAIL] I-FLIPOFF: every rung short at 640, the 1024-row re-request, in force 0 buffers -> A 'VERDICT: STOP | CAUSE: FLIP-OFF | DIGITS: nbuf=0' / B 'VE
+R15 MALFORMED not checked: KILLED - [FAIL] I-MALFORMED: a form whose in-force count is not min(5, virt_h // height) (3000 rows, 4 buffers) -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height
+R15b read_s1b: MALFORMED not checked: KILLED - [FAIL] I-MALFORMED: a form whose in-force count is not min(5, virt_h // height) (3000 rows, 4 buffers) -> A 'VERDICT: INVALID | CAUSE: MALFORMED | DIG
+R16 SHORT-HEIGHT read as TALL-UNDERGRANT (GEOMETRY dropped for the UNDERGRANT form with a height): KILLED - [FAIL] I-TALL-N4-SHORT-H: granted virt_h=2560, 4 buffers, height=540: GEOMETRY, no config hint -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRAN
+R16b read_s1b: geom_tall 3 read as TALL-UNDERGRANT: KILLED - [FAIL] I-TALL-SHORT-H: granted height=540 with five buffers -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; GEOMETRY; then PASS | DIGITS: form=WIDE height=51
+R17 a base with another sha256 accepted: KILLED - [FAIL] I-BASE-HASH: the base with one byte changed, rule L held: never a PASS -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=7
+R17b read_s1b: the base absent read as a pass: KILLED - [FAIL] I-BASEMISSING-GOOD: the base capture absent, rule L held: never a PASS -> A 'VERDICT: BASE-ABSENT | CAUSE: absent | DIGITS: height=572 leg_last
+R18 the base read past its first leg (the menu ignored: the last occurrence of each t): KILLED - [FAIL] I-TALL-PADDED-LEAD: TALL-PADDED and rule L violated at t=10: the reading carried -> A 'VERDICT: REPORTED TALL-PADDED; FAIL RULE-L | CAUSE: wind
+R18b read_s1b: the base past its first leg: KILLED - [FAIL] I-TALL-PADDED-LEAD: TALL-PADDED and rule L violated at t=10: the reading carried -> A 'VERDICT: REPORTED TALL-PADDED; FAIL RULE-L | CAUSE: wind
+R19 the narrow tall form read as TALL (F-2 undone): KILLED - [FAIL] I-TALL-NARROW: G3 F-2: the tall grant 700 wide (672 x 572): a narrow form -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 widt
+R19b read_s1b: the narrow tall form read as TALL: KILLED - [FAIL] I-TALL-NARROW: G3 F-2: the tall grant 700 wide (672 x 572): a narrow form -> A 'VERDICT: NOT TALLER | CAUSE: MID-NARROW-572; NO-TALL-CAUSE; the
+R20 the old prefix accepted as the boot line: KILLED - [FAIL] I-OLDTAG: '[R0579] presented area: 784 x 512 ...' -> A 'VERDICT: INVALID | CAUSE: BOOT-LINE-MISSING | DIGITS: -' / B 'VERDICT: INVALID | CAUSE:
+R20b read_s1b: another release's line not refused: KILLED - [FAIL] I-OLDTAG: '[R0579] presented area: 784 x 512 ...' -> A 'VERDICT: INVALID | CAUSE: WRONG-IMAGE | DIGITS: tag=R0579-line' / B 'VERDICT: INVALID |
+R21 the TALL-PADDED report silently a PASS (carried dropped): KILLED - [FAIL] I-TALL-PADDED: TALL form, granted width 796, n=5 -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 off_x=6 off_y=0 width=796' / 
+R21b read_s1b: the height keys decisive under NOT TALLER: KILLED - [FAIL] I-FELL-KEYS: NOT TALLER and the height keys no/yes: not decisive -> A 'VERDICT: NOT TALLER | CAUSE: WIDE; TALL-UNDERGRANT; CONFIG-LINE-ABSENT-O
+R22 the drain rule dropped: KILLED - [FAIL] I-NOTDRAINED: a [USBH] ring record after the last status line -> A 'VERDICT: PASS | CAUSE: - | DIGITS: height=572 leg_last=365 width=784' / B '
+R22b read_s1b: ORDER's inserted line not required: KILLED - [FAIL] I-ORDER-NOINSERTED: no inserted line -> A 'VERDICT: INVALID | CAUSE: ORDER | DIGITS: chosen=1' / B 'VERDICT: PASS | CAUSE: - | DIGITS: height=5
+R23 SOTA_STOP_S 120 -> 100: KILLED - [FAIL] the two readers' sheet constants differ: [(100, 120)] (the cases still run)
+R23b read_s1b: the scene's end 120 -> 125: KILLED - [FAIL] the two readers' sheet constants differ: [(120, 125)] (the cases still run)
+mutate_read_s1_r0581: M0 PASS; 55 mutants; every one killed

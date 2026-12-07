@@ -259,6 +259,7 @@ card is read or written.
     (`main.c:1012`). The status line is therefore not split.
 
   > **[Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **In flip-core images the status line is still one physical line** (ADR-0084 D7.1, Amends row 14): ` vs: off` is replaced by the ` flip:` block; in every other image the status line is unchanged.
+  > **[Annotated by ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 2026-12-07 ("a: ratifico (Recommended)"); the late-field rule L1 ("L1: parte appena pulito"); placed 2026-12-07 at R0582's Gate 3.]** (A-4.6 row 9) The ` flip:` block gains ` fcl=` and ` fcmax=` after ` fph=`; still one physical line. The text above is not removed.
   - The next window's ratio is read net of that printed duration.
 
 **C-SW1 is a Platform Input convention.**

@@ -1,0 +1,233 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index 0f9feb41..cfc48c7b 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -207,6 +207,24 @@ elseif(AMINDS_SUBSTRATE_PROBE_SKIP)
+ endif()
+ message(STATUS "R0534 substrate probe: ${AMINDS_SUBSTRATE_PROBE}")
+ 
++# ------------------------------------------------------------------
++# R0581 Gate 0 (his answer 2 a, 2026-12-05; releases/R0581_Full_Height/docs/gate0/probe_spec.txt) - THE PROBE BOOT: after marker 4 the image asks
++# the firmware for R0581's frame and the ladder's other requests, each made by am_fb_rpi4_init itself, prints every grant as [R0581P] lines and
++# halts. Research only; OFF by default, and with it OFF the images are BYTE-IDENTICAL (no definition, no source, no banner token). The probe image
++# has no ROM, no machine, no flip core, no menu: e.g.
++#   cmake -B <dir> -S src/hal/rpi4 -DAMINDS_FB_PROBE=ON -DAMINDS_IMAGE_NAME=r0581-probe-a \
++#         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake"
++# ------------------------------------------------------------------
++option(AMINDS_FB_PROBE
++    "R0581 Gate 0: the framebuffer probe boot - the seven requests of probe_spec.txt, printed, then halt (research only; OFF = byte-identical)" OFF)
++if(AMINDS_FB_PROBE)
++    if(AMINDS_KICKSTART_ROM OR AMINDS_BOARD_HASH OR AMINDS_FLIP_CAL OR AMINDS_SUBSTRATE_PROBE OR AMINDS_BRINGUP_STAGES)
++        message(FATAL_ERROR "R0581: AMINDS_FB_PROBE=ON is refused with AMINDS_KICKSTART_ROM, AMINDS_BOARD_HASH, AMINDS_FLIP_CAL, AMINDS_SUBSTRATE_PROBE or AMINDS_BRINGUP_STAGES - the probe image has no machine and no other instrument (probe_spec.txt 2)")
++    endif()
++    add_compile_definitions(AMINDS_FB_PROBE=1)
++endif()
++message(STATUS "R0581 fb probe: ${AMINDS_FB_PROBE}")
++
+ # ------------------------------------------------------------------
+ # R0535 (SMP Substrate; ADR-0074, RATIFIED by Francesco 2026-10-09;
+ # releases/R0535_Secondary_Release/specs/secondary_release.md 2.7) - THE
+@@ -458,6 +476,9 @@ if(AMINDS_SUBSTRATE_PROBE)
+         string(APPEND _img_cfg " skip=${_sp_skip_joined}")
+     endif()
+ endif()
++if(AMINDS_FB_PROBE)
++    string(APPEND _img_cfg " fb-probe=on")          # R0581 Gate 0 (probe_spec.txt 4): the image says it is the probe
++endif()
+ if(AMINDS_SMP)
+     # R0535: above the freeze below, so the banner says which image it is
+     string(APPEND _img_cfg " smp=on")
+@@ -1177,6 +1198,10 @@ if(AMINDS_USB_PAD)
+         COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion;-fno-tree-loop-distribute-patterns;-fno-optimize-sibling-calls")
+ endif()
+ 
++if(AMINDS_FB_PROBE)
++    target_sources(aminds_rpi4_boot PRIVATE fb_probe_r0581.c)   # R0581 Gate 0 (probe_spec.txt 2): the probe boot; never in a shipped image
++endif()
++
+ if(AMINDS_SUBSTRATE_PROBE)
+     # R0534 (spec 2.4): the probe unit, compiled WITHOUT LTO. Under the project's
+     # -flto the link inlines uart0.c into the probe and an LTO object holds no
+diff --git a/src/hal/rpi4/am_fb_rpi4.c b/src/hal/rpi4/am_fb_rpi4.c
+index a5fb49ac..1cf1e91f 100644
+--- a/src/hal/rpi4/am_fb_rpi4.c
++++ b/src/hal/rpi4/am_fb_rpi4.c
+@@ -295,6 +295,15 @@ static int mbox_call(void)
+  */
+ #define MBOX_VIRT_W_IDX 10u
+ #define MBOX_VIRT_H_IDX 11u
++#ifdef AMINDS_FB_PROBE
++/* R0581 Gate 0 probe (probe_spec.txt 2): the request the next am_fb_rpi4_init makes, and the raw readbacks of the last one */
++static uint32_t g_probe_req_w;
++static uint32_t g_probe_req_h;
++static uint32_t g_probe_req_virt;
++static uint32_t g_probe_raw_w;
++static uint32_t g_probe_raw_h;
++static uint32_t g_probe_raw_virt;
++#endif
+ static uint32_t put_config_tags(uint32_t i)
+ {
+     g_mbox[i++] = TAG_SET_PHYS_WH;
+@@ -329,6 +338,14 @@ static uint32_t put_config_tags(uint32_t i)
+     g_mbox[i++] = 4u;
+     g_mbox[i++] = 0u;
+     g_mbox[i++] = PIXORDER_RGB;
++#ifdef AMINDS_FB_PROBE
++    /* R0581 Gate 0 probe (releases/R0581_Full_Height/docs/gate0/probe_spec.txt 2 (a); research only, never in a shipped image): the four geometry
++     * words at their fixed offsets replaced by the probe's request, so the request is made by this file's own message, shapes and readbacks */
++    g_mbox[MBOX_PHYS_W_IDX] = g_probe_req_w;
++    g_mbox[MBOX_PHYS_H_IDX] = g_probe_req_h;
++    g_mbox[MBOX_VIRT_W_IDX] = g_probe_req_w;
++    g_mbox[MBOX_VIRT_H_IDX] = g_probe_req_virt;
++#endif
+     return i;
+ }
+ 
+@@ -737,6 +754,12 @@ fc_request:
+         }
+     }
+ 
++#ifdef AMINDS_FB_PROBE
++    /* R0581 Gate 0 probe (probe_spec.txt 2 (b)): the firmware's readbacks as returned, before the zero-fallbacks below */
++    g_probe_raw_w = granted_w;
++    g_probe_raw_h = granted_h;
++    g_probe_raw_virt = granted_virt_h;
++#endif
+     if (fb->attempt == 0) {
+         /*
+          * Both shapes failed. The firmware's own response codes and raw
+@@ -1931,6 +1954,63 @@ int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz)
+     return fb_query_id_value(TAG_GET_CLOCK_RATE_MEASURED, clock_id, out_hz);
+ }
+ 
++#ifdef AMINDS_FB_PROBE
++/*
++ * R0581 Gate 0 probe (releases/R0581_Full_Height/docs/gate0/probe_spec.txt 2; research only, never in a shipped image). The request is made by
++ * am_fb_rpi4_init itself; these set it, read its raw readbacks, post one virtual offset and read the two memory sizes.
++ */
++#define TAG_GET_ARM_MEMORY 0x00010005u   /* out: base, size */
++#define TAG_GET_VC_MEMORY  0x00010006u   /* out: base, size */
++
++void am_fb_rpi4_probe_set_request(uint32_t w, uint32_t h, uint32_t virt_rows)
++{
++    g_probe_req_w = w;
++    g_probe_req_h = h;
++    g_probe_req_virt = virt_rows;
++    g_probe_raw_w = 0u;
++    g_probe_raw_h = 0u;
++    g_probe_raw_virt = 0u;
++}
++
++void am_fb_rpi4_probe_raw(uint32_t *w, uint32_t *h, uint32_t *virt_rows)
++{
++    *w = g_probe_raw_w;
++    *h = g_probe_raw_h;
++    *virt_rows = g_probe_raw_virt;
++}
++
++/* fb_post_virt_offset's message with an arbitrary y; returns mbox_post's verdict, the response code and the echoed y */
++int am_fb_rpi4_probe_offset(uint32_t y, uint32_t *resp, uint32_t *echo)
++{
++    uint32_t i;
++    uint32_t yoff_idx;
++    int ok;
++
++    i = mbox_begin();
++    g_mbox[i++] = TAG_SET_VIRT_OFFSET;
++    g_mbox[i++] = 8u;
++    g_mbox[i++] = 0u;
++    g_mbox[i++] = 0u;
++    yoff_idx = i;
++    g_mbox[i++] = y;
++    ok = mbox_post(i);
++    *resp = g_mbox[1];
++    *echo = g_mbox[yoff_idx];
++    return ok;
++}
++
++/* the size word of the ARM and VideoCore memory tags (fb_query_id_value's shape: word 0 the base, word 1 the size); 0 on a failure */
++void am_fb_rpi4_probe_memory(uint32_t *arm_bytes, uint32_t *vc_bytes)
++{
++    if (!fb_query_id_value(TAG_GET_ARM_MEMORY, 0u, arm_bytes)) {
++        *arm_bytes = 0u;
++    }
++    if (!fb_query_id_value(TAG_GET_VC_MEMORY, 0u, vc_bytes)) {
++        *vc_bytes = 0u;
++    }
++}
++#endif
++
+ #ifdef AM_CORES_FLIP
+ /*
+  * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D4.3, D4.7; SPEC 3.3, 6.1; Gate 2 attempt 5 C-B5): THE FLIP CORE'S
+diff --git a/src/hal/rpi4/am_fb_rpi4.h b/src/hal/rpi4/am_fb_rpi4.h
+index 2eb39591..6efb355e 100644
+--- a/src/hal/rpi4/am_fb_rpi4.h
++++ b/src/hal/rpi4/am_fb_rpi4.h
+@@ -620,6 +620,14 @@ int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision);
+ int am_fb_rpi4_query_power_state(uint32_t device_id, uint32_t *out_state);
+ int am_fb_rpi4_query_clock_rate(uint32_t clock_id, uint32_t *out_hz);
+ int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz);
++#ifdef AMINDS_FB_PROBE
++/* R0581 Gate 0 probe (releases/R0581_Full_Height/docs/gate0/probe_spec.txt 2; research only): the next am_fb_rpi4_init's request; the last one's raw
++ * readbacks; one virtual offset posted (1 = the mailbox answered; the response code and the echoed y); the ARM and VideoCore memory sizes */
++void am_fb_rpi4_probe_set_request(uint32_t w, uint32_t h, uint32_t virt_rows);
++void am_fb_rpi4_probe_raw(uint32_t *w, uint32_t *h, uint32_t *virt_rows);
++int  am_fb_rpi4_probe_offset(uint32_t y, uint32_t *resp, uint32_t *echo);
++void am_fb_rpi4_probe_memory(uint32_t *arm_bytes, uint32_t *vc_bytes);
++#endif
+ #if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 9): the probe or the USB host (usb0_prop) */
+ /*
+  * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; spec 5.2): the USB board probe's
+diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
+index df4b06ed..da181944 100644
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -82,6 +82,9 @@
+ #include "aminds/am_input_record.h"
+ #endif
+ 
++#ifdef AMINDS_FB_PROBE
++#include "fb_probe_r0581.h"   /* R0581 Gate 0 (probe_spec.txt): the probe boot; research only */
++#endif
+ #include <stdint.h>
+ #include <stddef.h>
+ 
+@@ -372,6 +375,19 @@ static void put_dec(uint64_t v)
+     }
+ }
+ 
++#ifdef AMINDS_FB_PROBE
++/* R0581 Gate 0 (probe_spec.txt 4): the probe's decimal and hex printers (it is a driver-side file and knows no UART) */
++static void fbp_putu(uint32_t v)
++{
++    put_dec((uint64_t)v);
++}
++static void fbp_puthex(uint32_t v)
++{
++    put_hex32(v);
++}
++static volatile uint32_t g_fbp_halt = 1u;   /* the probe's halt (kernel_main, after marker 4); never cleared */
++#endif
++
+ #ifdef AMINDS_KICKSTART
+ /* R0550 (ADR-0058 A3.D5): the decimal printer am_fb_rpi4_geom_print takes (it is a driver function and knows no UART); the Kickstart stage only */
+ static void put_dec32(uint32_t v)
+@@ -4386,6 +4402,17 @@ void kernel_main(uint64_t entry_exception_level)
+      * marker 4 not is a page-table or attribute fault, and nothing else.
+      */
+     marker("4 MMU and caches ENABLED - this line came through the new mapping");
++#ifdef AMINDS_FB_PROBE
++    /* R0581 Gate 0 (his answer 2 a; releases/R0581_Full_Height/docs/gate0/probe_spec.txt 2): THE PROBE BOOT - after marker 4 (MMU and caches on, the
++     * state in which every image calls am_fb_rpi4_init), before any release of cores 1-3; the seven requests, then the core halts. No machine runs. */
++    fb_probe_r0581_run(&g_fb, uart0_puts, fbp_putu, fbp_puthex);
++    uart0_tx_flush();
++    /* the halt loops on a volatile flag nothing clears, not on a bare for (;;): the compiler cannot drop the rest of kernel_main, so the probe image
++     * links the plain image's machine and .bss and tools/check_rpi4_boot_image.sh's R0374 .bss clause reads it as it reads every image */
++    while (g_fbp_halt != 0u) {
++        __asm__ volatile("wfe");
++    }
++#endif
+ 
+ #ifdef AM_CORES_FLIP
+     /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D1.2 (ADR-0081 D2.4's rule): the flip worker's descriptor, filled IMMEDIATELY

@@ -1,0 +1,229 @@
+R0582 "Clean Core2" - GATE 2 ARCHITECTURE REVIEW, ROUND 2 (delta check) of revision 2 (spec rev. 2, ADR-0084 A-4 draft rev. 3, sitting plan rev. 2, timed model r2)
+=====================================================================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), invoked as gate-architecture-review (Gate 0's rule-13 decision, docs/gate0/dependency_and_options.txt 4).
+Configured effort, READ not assumed: ~/.claude/settings.json modelSettings "claude-opus-5-5": {"effortLevel": "high"}; the worktree's .claude/settings.json carries
+permissions only (no model pin). The Machine Timing design-phase override does not apply (closed 2026-08-24). No fallback observed.
+Date 2026-12-07. Worktree /home/francesco/aminds-build/r0582-gate0-wt, branch r0582-gate0, head 2838b0e9 (on R0581's parked r0581-gate0). Delta read: git diff 599e1fa6..2838b0e9.
+Governing: Manifest v2.2 (4.4, 6.3, 6.4, 6.5, 7.2, 7.3 v2.x order), Roadmap v2.4. Authority: a RECOMMENDATION for Francesco's approval; this review approves nothing.
+
+What this review DID (nothing else): read the revised documents whole (R0582_Clean_Core2.md, specs/clean_core2.md, adr_0084_a_draft.txt, sitting_plan.txt, gate1_record.txt,
+gate2_reply_round1.txt, clean_timed_model_r2.py.txt, clean_timed_model_out_r2.txt, docs/gate0/risposte.md); checked every newly cited file:line against the code and the ADRs
+at this head; grepped releases/*/tests and tests/ for every check that names the publication's clean (fb_clean_lines*, C0P_CLEAN, publish_closing, am_test_clean, dc cvac) and
+read tests/r0542_frozen_view.py's layer chain; re-extracted DDI 0487 M.d pages index 7652 and 301 with the release's own extractor (python3 -I, nice -n 19, scratchpad only)
+and compared the new cut; ran docs/gate0/tools/verify_quotes_gate0.sh (55 checks, ALL PASS); diffed the r2 model against revision 1 and against R0546's flip_cells_timed.py;
+re-ran the r2 model's key rows and its --regress under flock -x /home/francesco/aminds-build/.timing.lock and nice -n 19 (scratchpad copies, 5 s). No build, no image,
+no edit outside this file, no commit, no board, no sitting simulated. Bare-Metal Target Validation is Francesco's alone.
+
+
+======================================================================
+1. VERDICT IN ONE PARAGRAPH
+======================================================================
+
+RECOMMENDED VERDICT: PASS WITH CHANGES (round 2). B-2, B-3 and B-4 are RESOLVED in the documents themselves, and their figures reproduce to the digit on my own runs.
+B-1 is resolved for every item round 1 named (each file:line verified) and for the one the author found beyond them (R0546 build_flip_images.sh readback), but the list is
+STILL NOT COMPLETE: the frozen-view layer chain (tests/r0542_frozen_view.py, through R0581's declared am_fb_rpi4.c patch, which carries the very lines R0582 removes) and
+two R0562 artifacts are missing (R-1, R-2). Two figures he will read still rest on stale or unattributed premises (R-3: revision 1's false sentences survive in the r2
+model's printed note; R-4: the 2C case's frequency rests on a burst value R0546's own Gate 2 removed as unsourced). R-1..R-4 are TEXT changes, no design change; apply them
+before the question check. N-1..N-8 are non-blocking. The design stands as round 1 found it; nothing goes back to Gate 0.
+
+
+======================================================================
+2. B-1..B-4: CHECKED INDEPENDENTLY
+======================================================================
+
+B-1 THE AMENDMENT LIST AND THE FROZEN-CHECK LIST .......... RESOLVED FOR WHAT WAS NAMED; INCOMPLETE (R-1, R-2).
+  Verified at this head, each citation true: ADR-0085 :253-254 and :318 (D7.1's two sentences, T-PUB); ADR-0084 :45-54 (the Note), :115 (the selftest sentence), :182 (D5.4
+  the spin), :405 (Amends row 16); ADR-0056 :449-453 (the annotation); state file :249 (R-HOOK-L2), :279 (R-CLEAN-CORE2); R0555 check_r0555_structure.sh :40-41 (S1's regex
+  "#ifdef AM_CORES_FLIP_CUT\s*fb_clean_lines_nohook\("), mutate_r0555.sh :116 (M17 mutates ks_boundary's publication, not the clean: unchanged is right); R0562
+  check_r0562_instrument.sh :148-159 (the slot table, "clean": ("am_fb_rpi4.c", 1)), :192 (the mutant); R0546 check_publish_clean.sh P1-P6 and its eight mutants;
+  build_flip_images.sh readback (ndc < 1 fails: it WOULD fail after A-4, a correct find); R0581 check_full_height.py :20, common_fh.sh :9 and :26-27 (the seam), test_clean_fh.c;
+  tests/check_flip_log_grammar.sh :10-13 (FG4), :32 (the ON regex); FG7 is at :17 (CC-15.12 row 9 and A-4.6 row 28 say :15-16, which is FG5/FG6: N-7). ADR rows 17-23 cover round 1's (a)-(d). The R0581 rows are correctly tied to the freeze order.
+  What is still missing: R-1 (the frozen-view layer) and R-2 (R0562's probe readback and refusal text), section 3.
+
+B-2 THE READER'S PRECEDENCE .......... RESOLVED.
+  CC-17.3 now evaluates and prints every row; the contract STOPs (streaks, tearing) and STOP-NOCLEAN rank above FAIL RULE-L; REPORTED rows (R1-R4) never decide; "ALSO
+  APPLIES" is mandatory and has its own mutant. Round 1's two cases now read: rule-L failure + streak = STOP-CONTRACT with FAIL RULE-L printed under it; fcmax 1,801 + rule-L
+  failure = FAIL RULE-L with REPORTED beside. The injected cases (I-STREAKS+FAIL-L, I-TEAR+FAIL-L, I-FCMAX-1801+FAIL-L/+PASS, I-LAG+FAIL-L, I-FCMAX-0, I-FCMAX-0-FLAT,
+  I-FCMAX-0+FAIL-L, I-SPAN-REFUSED vs I-FMIS-1) and the reader mutants (ladder swaps, REPORTED made deciding, ALSO APPLIES dropped, the fl threshold moved to 1 or 3, row 6b
+  dropped) are in CC-17.5/17.6 and the sitting plan. The sitting plan's Italian ladder agrees with CC-17.3 rank for rank.
+  THE fcmax = 0 THRESHOLD (row 6b): the derivation is RIGHT for one stat window: core 2 keeps one mark (clean_seq), so at most one cleaned-unposted publication crosses a
+  window boundary, every post needs its own publication's clean, so two posts in a window imply at least one clean that ENDED in it (FS_CLN_MAX is recorded where the clean
+  ends; fw_publish never splits a clean, smp_flip_worker_main.c:357-376 and CC-4.4). It is not tuned. One residue (N-1): the row is evaluated per STATUS-LINE interval, not
+  per stat window, and the two are not aligned.
+
+B-3 L1's TAKE INSTANT AND BOUND .......... RESOLVED.
+  The code (smp_flip_worker_main.c:359-383): a spin pass is t = now; break if t >= next; release holds; health; window - so the target test is first, and after the break
+  fc2_release_due then fc2_take_read (acquire of head: tail = head, the newest at that instant). CC-4.1 places the head check LAST in the pass and CC-4.5 states the take
+  instant (T, or the end of the clean in progress) and the two cases: (a) late by at most C, (b) by at most 2C, never more (a third publication during the second clean is
+  not taken at this target: true, the take already set tail). The bound is derived correctly: a clean in progress at T started at T - x, x < C, ends at T + C - x; the second
+  clean ends at T + 2C - x < T + 2C.
+  The model now takes where the code takes: target inside a clean -> ptarget, served at "cleandone" by take(t) with the newest publication at that instant; L1 starts the
+  taken publication's own clean if cl is None (clean_timed_model_r2.py.txt:136-174, :228-236). The waiter (cwait) superseded by a newer one matches CC-6.2. The splice is
+  faithful: against R0546's flip_cells_timed.py, the only original lines replaced are the target's take (moved into take()), the run() signature, the state dict and the
+  return dict; --regress at C = 0 is SAME on all four configurations (my run).
+  MY RE-RUN (w = 500, lam = 2,000, seeds 1-3; to the digit of out_r2):
+    C=560 L1              340 late (2.80 %), mean/max 270/558, >C 0
+    C=560 L1 burst 0.02   352 late (2.96 %), mean/max 285/950, >C 3      seeds 1-8 singly: max 1018, 1106, 725, 1115, 1042, 1113, 1075, 1118 (2C = 1,120)
+    C=1800 L1 burst 0.02  1144 late (9.60 %), mean/max 925/3577, >C 21   (2C = 3,600)
+  L1's 2C bound holds in every run. Residues on what is SHOWN to him: R-3, R-4.
+
+B-4 L2's GUARD .......... RESOLVED.
+  G = gmax, the largest clean core 2 has timed this boot, initial 0 (the first clean starts on sight): no ratified constant, no ctl word (ctl stays 96 of 128), not in the stat
+  span (CC-11.4). cj = +-10 percent and the outlier rate 1/200 are labelled model choices. The residue (one slow clean raises G for the boot; a clean slower than all earlier
+  ones can still post late) is stated. In the model gmax is set at the clean's start with its known duration, but core 2 is busy until its end, so it is consulted only
+  after: equivalent.
+  MY RE-RUN (C = 560): self +-10 %: frep 723, cdrop 556 (+105 / +97 against 618 / 459), age 12,182 (+581); self+slow: 806 / 637 (+188 / +178), age 12,636 (+1,035), 1 late post;
+  oracle G = C: 711 / 552 (+93 / +93); fixed 1,800: 913 / 746 (+295 / +287), age 13,271 (+1,670); C = 1,800 self: 929 / 783 (+311 / +324). All reproduce. The premise put to
+  him is now true; L1 remains the better-argued recommendation.
+
+
+======================================================================
+3. FINDINGS - REQUIRED BEFORE THE QUESTION CHECK (text only; the design is unchanged)
+======================================================================
+
+R-1  (B-1 residue) THE FROZEN-VIEW LAYER IS NOT LISTED.
+     Evidence: tests/r0542_frozen_view.py pre_r0542() (:788-) reverse-applies R0581's declared patches FIRST, on the raw current bytes, with zero fuzz (undo_r0581, :532-556;
+     R0581_DECLARED pins am_fb_rpi4.c, am_fb_rpi4.h, main.c, config.txt at :515-530, with R0581's own note "They must be RE-CUT in any commit that edits one of the four
+     files"). R0581's am_fb_rpi4.c patch (releases/R0581_Full_Height/tests/host/declared/src__hal__rpi4__am_fb_rpi4.c.patch, hunk "@@ -1999,15 +2262,18 @@
+     am_fb_rpi4_fc_publish_closing", patch lines 648-665) holds as context and as its own changes exactly the lines A-4.D1 deletes (the c0p_begin bracket, both
+     fb_clean_lines* calls with am_fb_rpi4_clean_rows). After R0582 that reverse fails, undo_r0581 returns None, and every reader of pre_r0542 for am_fb_rpi4.c fails
+     (check_smp_barrier.sh B11/B12, R0567's check_usbp_structure.sh (a), R0568's check_usbh_structure.sh (a), the readers R0579 and R0581 named). That the edits sit
+     under #ifdef AM_CORES_FLIP does not help: mechanism (1) runs after the patch layers. The accessor am_fb_rpi4_clean_stride (am_fb_rpi4.c/.h), if not under an
+     AM_CORES* conditional, needs the layer on its own. This is the FOURTH release in a row with this omission (R0575, R0579, R0581 each "found by Gate 3 ... the spec's
+     section 4 did not list this layer"); the spec's own Gate 3 re-grep (CC-15.12 header) would hit that .patch file and stop. Neither CC-15.12, A-4.6, nor the reply's
+     "found UNAFFECTED" list disposes of it.
+     Required: CC-15.12 row 10 and A-4.6 row 29: tests/r0542_frozen_view.py gains a TWENTY-FOURTH LAYER, R0582_DECLARED (R0582's declared patches of am_fb_rpi4.c,
+     am_fb_rpi4.h and main.c in releases/R0582_Clean_Core2/tests/host/declared/, cut by a recut script against the ratified base, coming off FIRST so that R0581's patches
+     and pins stay unchanged), amended where it lives under the CLAUDE.md exception (R0542 is frozen) with its readers named; add it to A-4.Q item 11. (A re-cut of R0581's
+     own patch is the wrong fix: it would fold R0582's edit into R0581's layer.)
+
+R-2  (B-1 residue) TWO R0562 ARTIFACTS THAT NAME THE PUBLICATION'S CLEAN.
+     Evidence: (a) releases/R0562_Core0_HAL/tests/target/build_r0562_images.sh:75 requires, in a probe build, that am_fb_rpi4_fc_publish_closing hold its pmccntr bracket
+     ("[FAIL] probe: a draw, sink or clean bracket is missing"); CC-9.5 removes that bracket, so the script fails on any later probe build. (b) src/hal/rpi4/CMakeLists.txt
+     :863-864, refusal R0562-2: "AMINDS_CORE0_PROBE=ON needs AMINDS_FLIP_CUT=ON - the clean it measures is the cut's publication clean (fb_clean_lines_nohook)"; after A-4
+     that reason names a removed function (Manifest 7.2). The line is also inside R0562's declared CMakeLists patch, so editing it costs a CMakeLists layer.
+     Required: dispose of both in CC-15.12 / A-4.6. Recommended (smallest change): (a) amended where it lives to require the bracket ABSENT from the publication (as P7,
+     CC-15.12 row 5), or recorded as stale with the reason (R0582 builds no probe image); (b) the CMakeLists text left untouched (no layer), with an A-4.6 ANNOTATED row in
+     ADR-0085 A4 saying the refusal's stated reason is historical and the probe's `clean` slot prints 0 in the started mode.
+
+R-3  (B-3/B-4 residue) THE MODEL'S PRINTED NOTE STILL STATES REVISION 1's TWO FALSE PREMISES.
+     Evidence: clean_timed_model_r2.py.txt:316-323, printed at clean_timed_model_out_r2.txt:7-14: "rule L1 ... posts at max(T, the end of a clean in progress, the end of that
+     publication's own clean): the post is late by up to C." and "G = 1800 is the fixed guard at the model's upper bound of C (what a ratified constant could be before the
+     sitting has measured C). A guard is a number the sitting does not yet have: that is a cost of L2 that L1 does not have." These are exactly what B-3 and B-4 corrected;
+     a "REVISION 2" paragraph below them supersedes them without striking them. CC-15.5: "the figures shown to him at ratification are these"; Gate 3 installs the file.
+     Required: strike or mark the two sentences superseded in MODEL_NOTE (and the header comment's "Regression ... clean_timed_model_out.txt tail"), regenerate the output's
+     header (the tables are unchanged by a note edit; say so).
+
+R-4  (B-3 residue; Manifest 6.4, 7.2) THE FREQUENCY OF THE 2C CASE RESTS ON AN UNSOURCED VALUE, MIS-ATTRIBUTED.
+     Evidence: "with R0546's `burst` parameter at 0.02" (CC-8.3, A-4.D6, gate1_record). R0546 has the PARAMETER, but its value in R0546 is 0: R0546's Gate 2 (attempt 2,
+     C1; releases/R0546_Flip_Core/docs/gate2_review_attempt2.md:228-241) found the burst premise unsourced and the model was rebuilt with "NO wrap bursts: Gate 2 C1" (flip_cells_timed.py:8). The
+     0.02 is R0582's choice. The "about 0.03 percent of the flips" in A-4.Q1, the Release Document section 4 and the sitting plan item 3 is therefore a figure at an assumed
+     rate, presented without the assumption. For calibration, the board: R0581 S2 (docs/gate0/evidence/flip_windows_r0581_s2_f.txt, t = 380) fdrop 48 of 18,511 publications
+     (0.26 percent) for ANY two publications between consecutive targets, while the model's fdrop is 180 of about 12,800 cuts (1.4 percent) without bursts and 424 (3.3 percent)
+     with 0.02: the model is pessimistic about close publications, not optimistic.
+     Required: everywhere the figure reaches him, say: the BOUND 2C is the code's (CC-4.5); its frequency is not known; 0.03 percent is the model at an ASSUMED 2 percent of
+     paired cuts (a choice, R0546's Gate 2 having removed bursts as unsourced), pessimistic against the board's fdrop. Drop "R0546's" before the value.
+
+
+======================================================================
+4. FINDINGS - NON-BLOCKING (with the same edit, or at Gate 3 as marked)
+======================================================================
+
+N-1  ROW 6b IS PER STATUS LINE, ITS DERIVATION PER STAT WINDOW. fl and fcmax come from one snapshot (main.c fc_status, g_fc_snap), good; but core 2 publishes its window
+     on its own wall-clock (win_end, smp_flip_worker_main.c:278, :371-375) and core 0 prints the status line on machine t; FS_WIN is not printed. An interval that spans two
+     snapshots (fl +500) whose LAST window had at most one post (whose clean ended in the window before) gives fcmax = 0: a false STOP-NOCLEAN, possible only beside a
+     near-stalled picture (which is a STOP anyway). Say this residual in CC-11.3/CC-17.3 (or require the condition on two consecutive intervals); the sitting plan's
+     "in una finestra" should read "tra due righe di stato consecutive".
+N-2  THE LADDER'S ACTIONS ABOVE STOP-CONTRACT. Nothing is masked (ALSO APPLIES), but CC-17.8 pairs the streaks only with rule L. Say that a STOP-CONTRACT row printed under
+     INVALID, STOP, the grant or MALFORMED goes to him with the capture BEFORE any repeat (his eyes are not invalidated by an undrained log).
+N-3  THE SELFTEST SETS (CC-10, CC-16, A-4.D7). B7 (fw_clean not noinline): once inlined, `dc cvac` sits in smp_flip_worker_main, which the amended F6 ("dc cvac only in
+     fw_clean") fails: the set is {F6, F9, F11}, not {F9, F11}. B6's set {F6, F9} holds only if the mutant is planted by changing fw_clean's attribute (then it is B7); an
+     asm `dc cvac` planted in the loop's source fails F6 alone, F9 having no dc clause (flip_worker_scan.py:21-25). Define B6's planting and fix B7's set now: a table Gate 3
+     must "read back, never edit" should not be known-wrong.
+N-4  TWO MUTANTS WITHOUT A HOST KILLER. M-FCMAX0 (the window maximum never updated) is killed only by the reader at the sitting (T-GRAMMAR checks the key's form, not its
+     update): a wasted boot, the class round 1 N-3 removed for the ctl filling. M-GUARD (L2 only) cites the explorer (untimed) and T-TIMED (Python, not the C). Put the
+     clean's window accounting (and, if he picks L2, the guard's start/defer decision and gmax update) in pure helpers of smp_flip_cells.h with a host unit test. Also, if
+     L2: "fc2_take_read changed" would change the behaviour R0546's explorer, threads test and mutate_flip_cells.sh run "unchanged as the regression": add a new take
+     function rather than changing fc2_take_read.
+N-5  THE REFUSED SPAN, DETAILS. (a) fc2_take_read sets busy |= 1u << idx (smp_flip_cells.h:139-141) before anything can refuse the span: undefined for idx >= 32; under L1
+     the span must be checked before the take marks busy. (b) "FC_STATE_SPAN_FAULT (3; an existing stat value)": 3 is a NEW value of the existing word FS_STATE
+     (values 0-2, smp_flip_cells.h:185-187), the anchor-state word core 0 reads at main.c:1521 and :1529; say so. (c) ADR-0084 D7 item 3's list of WARNING lines (0084:200)
+     and D12.3 F1's named list (0084:285) gain `flip-span`: name them in A-4.6 rows 9/10. (d) FG3 (cumulative counters never decrease) should gain fcl (CC-15.12 row 9).
+N-6  CC-15.12 ROW 2: P5's other half ("in M and CAL ... publish_closing calls fb_clean_lines - the hook kept") becomes false too; the row removes only the nohook half.
+     It must read "the publication calls no clean in any view".
+N-7  TEXT. ADR draft header "rows 17-30" (the table ends at 28). A-4.D4 still says "if Gate 2 asks for it, gate-deep-investigation (Fable) reads the formal model
+     (R-CLEAN-DMB)", contradicting CC-5.3 / A-4.5 (not pursued, no live row). A-4.5 still cites the state file ":280" (it is :279, N-9). FG7's line is :17, not :15-16 (CC-15.12 row 9, A-4.6 row 28). The Release Document's Status
+     block keeps the stale "Next: Gate 2 (Opus, BLIND, ... attempt 2)" lines under the new ones. CC-14.2's declared HAL files omit am_fb_rpi4.h (the accessor). A-4.6 row 4
+     should name both sentences of D4 item 3 ("closing (cut and awaiting its clean)" too, 0084:165). CC-8.3's L2 "one clean in 200" rows print "0 (0.00 %; 280 / 280)" at
+     C = 1,000 and "509 / 509" at 1,800: means over seeds of one seed's single late post (841 us at C = 1,000, seed 2, my run); print the count summed and the max over seeds.
+N-8  CC-8.2 L1's "Otherwise (the newest arrived during the clean that was in progress)": it can also arrive between the last pass's head check and T (no clean in progress,
+     late by C). The bound is unaffected; the parenthetical is incomplete.
+
+
+======================================================================
+5. N-1..N-13 OF ROUND 1
+======================================================================
+N-1 applied (with N-5 above). N-2 applied (accessor on the declared list; the false FH-3.5 claim dropped - grep confirms no 64-aligned assert). N-3 applied
+(fc_ctl_fill_clean, M-ALIGN's killer corrected, M-FILL). N-4 applied (best effort, what orders what). N-5 applied (clean_explore.c and clean_threads.c, R0546's run
+unchanged; flip_cells_explore.c's statics at :87, :107, :164, :184, :202 verified; the copy is declared). N-6 applied (model; the bursty fcl note) - except R-3. N-7 applied:
+the new cut's three quotations are VERBATIM against my own extraction of index 7652 and 301; quote check 55/55 - except the stale A-4.D4 sentence (N-7 above). N-8 applied
+(32KB 2-way, quote-checked; 512 / 27,832 = 1.8 percent). N-9 applied except A-4.5's :280. N-10 applied. N-11 applied (named). N-12 applied. N-13 unchanged (Opus).
+
+
+======================================================================
+6. NEW DEFECTS IN REVISION 2 (the delta itself)
+======================================================================
+- The reader ladder: complete and consistent across CC-17.3 and the sitting plan; residues N-1, N-2.
+- The fcmax = 0 threshold: derivation correct (section 2); residue N-1.
+- FC_STATE_SPAN_FAULT: sound as a recorded fault; residues N-5 (a)-(d). Weight against Manifest 6.5: a status value, one WARNING line, one watch clause for a case core 0
+  never writes; acceptable because round 1 asked for a distinguishable cause, and it adds no stat slot.
+- clean_explore.c / clean_threads.c: the method is right (statics cannot be reused by inclusion); residue N-4.
+- B6/B7/B8b named sets: N-3.
+- The r2 model's splice: faithful (section 2); residue R-3 (the note), R-4 (the burst value).
+
+
+======================================================================
+7. FIDELITY TO HIS WORDS; MANIFEST 6.4, 6.5, 7.2
+======================================================================
+- His answers (risposte.md) are kept: Q2 a's clean at publication, "La regola la scegli alla ratifica, con i numeri del modello" (both rules complete, the choice left to
+  him, L1 recommended); Q3 b (one image, tall frame, R0582 cannot freeze without R0581); Q4 a (no probe; the interval). Q2 a's option text told him "circa il 3% dei campi
+  esce fino a 0,6 ms dopo"; revision 2 now tells him, correctly, "up to about 1.1 ms, rarely" - a premise of his choice changed by the model's correction, and the
+  ratification text says so (A-4.Q1). The two open points stay open, with the N-12 consequence.
+- 6.4: the ARM chain is quoted and re-verified; the last link stays hypothesis-grade; R-4 is the one figure presented with an unstated assumption.
+- 7.2: R-2 (b) (a refusal whose reason names a removed function), R-3 (stale premises printed), R-4.
+- 6.5: no incidental refactoring; the accessor and the helper are the smallest form of their tasks.
+
+
+======================================================================
+8. ADR DETERMINATION
+======================================================================
+Unchanged from round 1: an Amendment A-4 of ADR-0084 is the right vehicle, no new ADR number. It needs R-1's row 29 (tests/r0542_frozen_view.py's twenty-fourth layer)
+and R-2's disposition rows; A-4.D6 needs R-4's wording.
+
+
+======================================================================
+9. GATE 2 VERDICT (a recommendation for Francesco's approval)
+======================================================================
+PASS WITH CHANGES, round 2.
+ - B-2, B-3, B-4: RESOLVED. B-1: RESOLVED for every item named in round 1, INCOMPLETE by R-1 and R-2.
+ - REQUIRED before the question check (text only, no design change): R-1 (the frozen-view layer, CC-15.12 row 10, A-4.6 row 29, A-4.Q 11), R-2 (R0562's probe readback and
+   refusal text, disposed), R-3 (the model's printed note), R-4 (the 2C frequency's assumption, in every place it reaches him). No round 3 of Gate 2 is needed: the
+   author's record lists where each is applied, and the fresh-agent question check confirms them with the figures.
+ - NON-BLOCKING: N-1..N-8, applied with the same edit or at Gate 3 as marked.
+ - Gate 3 does not start before his ratification (Manifest 6.3). Gate 3 on Opus stands; no Fable is needed for any finding.
+
+THE FIGURES FOR HIS L1/L2 CHOICE (timed model r2 [MODEL], N = 5, w = 500 us, latch 2,000 us, about 12,160 flips per run, means of seeds 1-3; reproduced by this review):
+  C = 560 us (the estimate):
+    L1  2.80 % of flips late, mean 270 us, max 558 us; frep 618 and cdrop 459 UNCHANGED from today; no extra display repeat while the latch slack exceeds C.
+        With two publications within C (an ASSUMED 2 % of paired cuts, pessimistic against the board): max about 1.1 ms (2C = 1,120; single seeds 725-1,118), on 3 posts
+        in 11,915 (about 0.03 %).
+    L2  self-measured guard (no constant): 0 late; +105 repeats (frep) and +97 dropped cuts (cdrop), about +0.9 %; mean age +581 us.
+        If one clean in 200 is slow: +188 / +178 (+1.5 %), age +1,035 us. (Oracle, unattainable: +93 / +93. Fixed 1,800 us: +295 / +287, +2.4 %, age +1,670.)
+  C = 1,000 us: L1 5.20 % late, mean 486, max 998; L2 self +181 / +174 (+1.5 %).
+  C = 1,800 us (top of the range): L1 9.32 % late, mean 896, max 1,798 (3,577 with paired cuts); with the latch at 1,000 us L1's late posts begin to cost repeats from C = 1,000.
+        L2 self +311 / +324 (+2.6 %), +582 / +570 (+4.8 %) with a slow clean.
+  Safety: unsafe = 0 in every row of both rules. Spooky Town's t = 10 window (every publication 10-18 ms before its target): no field late, deferred or repeated under
+  either rule at C = 560 or 1,800 - the rule does not touch the window this release exists for.
+  Reading: L1 trades latency (0.27 ms mean on about 3 % of fields, rarely up to 2C) for no added repeats, no lagged state and no change to D4.4; L2 trades about 1-2.6 %
+  more repeats and cuts for never posting late (up to its guard). Recommendation L1, his choice.

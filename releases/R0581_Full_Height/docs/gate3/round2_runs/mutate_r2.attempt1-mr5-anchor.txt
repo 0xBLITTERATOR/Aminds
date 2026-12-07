@@ -1,0 +1,29 @@
+  as required  M0: the unmutated copy passes R2ID SHAPE FH
+  killed   MR1 the halves swapped (woven quads)  [by R2ID]
+  killed   MR1b the halves swapped (doubled quads)  [by R2ID]
+  killed   MR2 a shift of 16 for 32 (woven, column 1)  [by R2ID]
+  killed   MR2b a shift of 16 for 32 (doubled, column 3)  [by R2ID]
+  killed   MR3 the mask narrowed (woven, column 2)  [by R2ID]
+  killed   MR3b the mask narrowed (doubled, column 0)  [by R2ID]
+  killed   MR4 n & ~3 returned as n & ~1 (woven: two columns skipped)  [by R2ID]
+  killed   MR4b n returned (doubled: the remainder skipped)  [by R2ID]
+  killed   MR4c the quads run past n (woven)  [by R2ID]
+  killed   MR4d the quads run past n (doubled)  [by R2ID]
+count 1 != 2
+  ERROR (script): edit anchor not found: src/hal/rpi4/am_fb_rpi4.c /         for (; x < n; x++) {
+  *** SURVIVED  MR5 the remainder skipped (woven body's loop)  [ran R2ID FH]
+  killed   MR5b the remainder skipped (doubled body's loop)  [by R2ID]
+  EQUIVALENT (declared) MR6 the remainder restarting at column 0 (woven)  [behaviour unchanged; structural pin SHAPE:killed]
+  killed   MR7 the second row given the first row's pointer  [by R2ID]
+  killed   MR8 the alignment guard dropped (woven)  [by R2ID]
+  killed   MR8b the doubled guard testing the first row only  [by R2ID]
+  killed   MR9 the guard widened to 8-byte alignment (woven)  [by R2ID]
+  killed   MR10 the guard inverted (doubled)  [by R2ID]
+  killed   MR11 the destination advanced by 8 (woven)  [by R2ID]
+  killed   MR12 the second row's destination advanced by 12  [by R2ID]
+  killed   MR13 the woven quads read from period 0 (first dropped)  [by R2ID]
+  killed   MR13b the doubled quads read one period late  [by R2ID]
+  killed   MR14 the source advanced by 2 (woven)  [by R2ID]
+mutants: 21 killed, 1 declared equivalent, 1 survived (or M0 failed, or a declaration wrong), 1 script errors, of 24 runs
+R0581 round-2 mutants: FAILED
+exit 1

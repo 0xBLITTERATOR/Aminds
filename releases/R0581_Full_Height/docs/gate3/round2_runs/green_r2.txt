@@ -1,0 +1,28 @@
+# R0581 Gate 3 round 2 - GREEN: the round-2 tests on the implemented tree. Model in force: Opus 5.5. 2026-12-06T20:42:58Z HEAD 92bef940 + working tree
+## run_r2_identity.sh
+  [PASS] round 1's driver copy: sha256 dcde7a07f21b5bce... (dc27e438's am_fb_rpi4.c)
+  [PASS] std: 200 digests (every field of every scenario, the whole buffer region) EQUAL to round 1's, line by line
+  [PASS] std: the quad path ran on 17062 rows in round 2, exactly where every written row is 16-aligned (R2_EXPECT)
+  [PASS] flip: 392 digests (every field of every scenario, the whole buffer region) EQUAL to round 1's, line by line
+  [PASS] flip: the quad path ran on 33878 rows in round 2, exactly where every written row is 16-aligned (R2_EXPECT)
+run_r2_identity: PASS
+exit 0
+## check_r2_draw.py
+  [PASS] R1 both helpers: one 16-byte test, 0u when misaligned, n & ~3u returned, no predicate in the loop
+  [PASS] R2 quads1 one 128-bit store, quads2 two, no other store
+  [PASS] R3 reads s[0..3] through the table with the 0x0FFF bound, lower column in the lower bits
+  [PASS] R4 the little-endian _Static_assert present once
+  [PASS] R5 woven call 1, doubled call 1, fb_head_quads1( 2, fb_head_quads2( 2 (want 1, 1, 2, 2: the definition and the call)
+  [PASS] R6 the file, the helpers removed and the calls folded back, is round 1 token for token
+check_r2_draw: PASS
+exit 0
+## check_r2_draw.py --selftest
+  [PASS] selftest R1: the alignment guard dropped -> fails ['R1']
+  [PASS] selftest R1: a per-pixel predicate -> fails ['R1']
+  [PASS] selftest R2: a 64-bit store added -> fails ['R2']
+  [PASS] selftest R3: the halves swapped -> fails ['R3']
+  [PASS] selftest R4: the byte-order assert removed -> fails ['R4']
+  [PASS] selftest R5: the woven body back to round 1 -> fails ['R5']
+  [PASS] selftest R6: a stray change in fb_on_line (the short line black) -> fails ['R6']
+check_r2_draw --selftest: PASS
+exit 0

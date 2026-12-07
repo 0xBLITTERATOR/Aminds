@@ -1,0 +1,14 @@
+R0581 - Gate 0: THE PROBE BOOT'S READING (2026-12-06), by the coordinator (Opus 5.5). His answer 2 a; run sheet run_sheet_probe.txt; reader
+tests/target/read_probe_r0581.py (written and injected before the capture). Logs outside the repository (logs/, root-owned).
+
+boot  log                  sha256 (first 16)    reader                                          outcome
+1 A   r0581_probe_a.log    016c1f288b2aaa71     read_probe_r0581.py <a>                         FOUR: virt_h 2560 for 784 x 572 on every request (3,432 and 2,860 asked);
+                                                                                                 today's 784 x 512 control 2560, 5 buffers (as the 96 captures); the
+                                                                                                 fifth 572-row offset 2288 echoed 1988 (clamped to virt_h - 572)
+2 B   r0581_probe_b.log    8f2bfb7eeec39ade     read_probe_r0581.py <a> <b>                     FIVE: virt_h 3000 (= 2 x max_framebuffer_height=1500) for 784 x 572,
+                                                                                                 offsets 0..2288 echoed exactly; 2,860 asked -> 2,860 granted;
+                                                                                                 COMPARE: B moved the cap 2560 -> 3000
+
+Reading: the firmware's cap on the virtual height is 2 x max_framebuffer_height (the forum's rule, now observed on this board and firmware); without the line
+the cap is 2560 (an implied default of 1280). With max_framebuffer_height=1500 the 572-row frame has five buffers. His answer 3 a ("resta 256 righe, la
+domanda torna a me") was given for the four-buffer case without the line; whether the shipped config.txt carries the line is his question.

@@ -1,0 +1,42 @@
+R0582 Gate 3 - the explorer (run_clean_explore.sh, outputs outside the repository; Model in force: Opus 5.5), run on the implementation commit 2305486b's tree.
+=== R0582 run_clean_explore.sh: the clean on core 2 on the real header (fa1117003534713d...) ===
+--- T-EXPLORE-CLEAN (exhaustive; violating_runs 0; reuse, cdrop and late states exercised; the phantom's refusals exercised)
+  [PASS] T-EXPLORE-CLEAN e_n4_o1 [NBUF=4 HOLDP=2 LATCHED=0 STAGES=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=1390906 runs=2166943 violating_runs=0 first="-" reuse_states=954813 cdrop_states=836989 late_states=1067201 refused_states=0 inclean_states=284812 max_depth=91
+  [PASS] T-EXPLORE-CLEAN e_n4_o2s1 [NBUF=4 HOLDP=2 LATCHED=1 STAGES=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=1699228 runs=2638028 violating_runs=0 first="-" reuse_states=1163638 cdrop_states=1023431 late_states=1318242 refused_states=0 inclean_states=336508 max_depth=91
+  [PASS] T-EXPLORE-CLEAN e_n4_o2s2 [NBUF=4 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=2082951 runs=3224714 violating_runs=0 first="-" reuse_states=1414220 cdrop_states=1262517 late_states=1627118 refused_states=0 inclean_states=406768 max_depth=91
+  [PASS] T-EXPLORE-CLEAN p_n4_o2s1 [NBUF=4 HOLDP=2 LATCHED=1 STAGES=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 LINES=2 PHANTOM=2 exhaustive (stateful)]: states=3762254 runs=5847445 violating_runs=0 first="-" reuse_states=2846795 cdrop_states=2062660 late_states=2764068 refused_states=2019081 inclean_states=694276 max_depth=95
+  [PASS] T-EXPLORE-CLEAN e_n5_o1 [NBUF=5 HOLDP=2 LATCHED=0 STAGES=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=37864324 runs=58382360 violating_runs=0 first="-" reuse_states=33535660 cdrop_states=14925557 late_states=32443733 refused_states=0 inclean_states=8464480 max_depth=123
+  [PASS] T-EXPLORE-CLEAN e_n5_o2s1 [NBUF=5 HOLDP=2 LATCHED=1 STAGES=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=46361963 runs=71304463 violating_runs=0 first="-" reuse_states=41082080 cdrop_states=18258239 late_states=40046705 refused_states=0 inclean_states=10011472 max_depth=123
+  [PASS] T-EXPLORE-CLEAN e_n5_o2s2 [NBUF=5 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=60027345 runs=92168779 violating_runs=0 first="-" reuse_states=53223952 cdrop_states=23769166 late_states=52338063 refused_states=0 inclean_states=12773464 max_depth=123
+  [PASS] T-EXPLORE-CLEAN e_n5_o2s2_lam0 [NBUF=5 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=0 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=56830949 runs=87756447 violating_runs=0 first="-" reuse_states=50288929 cdrop_states=22602356 late_states=49600552 refused_states=0 inclean_states=12188140 max_depth=123
+  [PASS] T-EXPLORE-CLEAN p_n5_o2s2 [NBUF=5 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=3 exhaustive (stateful)]: states=114365847 runs=176204905 violating_runs=0 first="-" reuse_states=104977918 cdrop_states=36311494 late_states=96278621 refused_states=58277319 inclean_states=23846112 max_depth=127
+  [PASS] T-EXPLORE-CLEAN e_n6_o1 [NBUF=6 HOLDP=2 LATCHED=0 STAGES=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=85098533 runs=128245738 violating_runs=0 first="-" reuse_states=74304089 cdrop_states=8912514 late_states=73533169 refused_states=0 inclean_states=19552056 max_depth=128
+  [PASS] T-EXPLORE-CLEAN e_n6_o2s1 [NBUF=6 HOLDP=2 LATCHED=1 STAGES=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=104048422 runs=156494637 violating_runs=0 first="-" reuse_states=90891623 cdrop_states=10869349 late_states=90589830 refused_states=0 inclean_states=23021748 max_depth=128
+  [PASS] T-EXPLORE-CLEAN e_n6_o2s2 [NBUF=6 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 LINES=2 PHANTOM=0 exhaustive (stateful)]: states=137414497 runs=206320363 violating_runs=0 first="-" reuse_states=120230261 cdrop_states=14366589 late_states=120882661 refused_states=0 inclean_states=30019388 max_depth=128
+--- T-MUT-CLEAN (each killed mutant: violating_runs > 0; the declared non-kills: 0)
+  [PASS] T-MUT-CLEAN m_take KILLED: violating_runs=104026 first="M6: core 2 posts a buffer that holds a line not cleaned since its last"
+  [PASS] T-MUT-CLEAN m_idx KILLED: violating_runs=16952 first="M6: core 2 posts a buffer that holds a line not cleaned since its last"
+  [PASS] T-MUT-CLEAN m_old KILLED: violating_runs=3962 first="M6: core 2 posts a buffer that holds a line not cleaned since its last"
+  [PASS] T-MUT-CLEAN m_refpost KILLED: violating_runs=221910 first="M6: core 2 posts a buffer that holds a line not cleaned since its last"
+  [PASS] T-MUT-CLEAN m_post KILLED: violating_runs=102239 first="M6: core 2 posts a buffer that holds a line not cleaned since its last"
+  [INFO] T-MUT-CLEAN n_commit: a DECLARED NON-KILL, violating_runs=0 as declared (CC-18 N4: back before the clean; the reservation precedes the clean either way)
+  [INFO] T-MUT-CLEAN n_refmark: a DECLARED NON-KILL, violating_runs=0 as declared (the take re-checks the span: a refused mark has no effect (notes F-G3-6))
+--- T-RANDOM-CLEAN (2,000,000 schedules, 8 x 8, Q = 3, seed 7)
+  [PASS] T-RANDOM-CLEAN r_n5_o1: runs=2000000 violating=0 late_runs=1999968 refused_runs=0 first="-"
+  [PASS] T-RANDOM-CLEAN r_n5_o2s2: runs=2000000 violating=0 late_runs=1999968 refused_runs=0 first="-"
+  [PASS] T-RANDOM-CLEAN r_n6_o2s2: runs=2000000 violating=0 late_runs=1999959 refused_runs=0 first="-"
+  [PASS] T-RANDOM-CLEAN r_n5_o2s2_ph: runs=2000000 violating=0 late_runs=1998433 refused_runs=1336009 first="-"
+  [PASS] T-RANDOM-CLEAN rm_take (mutant, found): violating=1999749
+  [PASS] T-RANDOM-CLEAN rm_idx (mutant, found): violating=423166
+  [PASS] T-RANDOM-CLEAN rm_old (mutant, found): violating=14522
+  [PASS] T-RANDOM-CLEAN rm_post (mutant, found): violating=1999749
+--- T-THREADS-CLEAN (three real threads, 20,000 fields)
+  [PASS] T-THREADS-CLEAN NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7333 cleans=8568 late_takes=1205 core0_drops=11432 core2_repeats=877 core2_drops=1232 violations=0
+  [PASS] T-THREADS-CLEAN NBUF=5 HOLDP=2 STAGES=1 LATCHED=1 fields=20000 shown=7340 cleans=8586 late_takes=1251 core0_drops=11411 core2_repeats=889 core2_drops=1247 violations=0
+  [PASS] T-THREADS-CLEAN NBUF=5 HOLDP=2 STAGES=1 LATCHED=0 fields=20000 shown=7329 cleans=8513 late_takes=1175 core0_drops=11478 core2_repeats=864 core2_drops=1193 violations=0
+  [PASS] T-THREADS-CLEAN NBUF=6 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=8194 cleans=14420 late_takes=2003 core0_drops=5550 core2_repeats=12 core2_drops=6253 violations=0
+  [PASS] T-THREADS-CLEAN NBUF=4 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=5102 cleans=5317 late_takes=795 core0_drops=14680 core2_repeats=3170 core2_drops=217 violations=0
+  [PASS] T-THREADS-CLEAN under ThreadSanitizer: 0 reports (NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=5000 shown=1842 cleans=2167 late_takes=286 core0_drops=2831 core2_repeats=239 core2_drops=326 violations=0)
+  [PASS] M-ACQ (MUT_CLN_ACQ_RELAXED) KILLED under ThreadSanitizer: 2 data race report(s)
+=== ALL R0582 EXPLORER TESTS PASS (outputs in /home/francesco/aminds-build/r0582-g3/explore) ===
+exit 0

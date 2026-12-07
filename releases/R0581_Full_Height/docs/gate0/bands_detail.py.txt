@@ -1,0 +1,12 @@
+import sys, glob, os
+for p in sorted(glob.glob(os.path.join(sys.argv[1], 'f*.ppm'))):
+    f = open(p, 'rb'); f.readline(); w, h = map(int, f.readline().split()); f.readline(); b = f.read()
+    def px(y, x): o = (y * w + x) * 3; return b[o:o+3].hex()
+    for y in list(range(28, 45)) + list(range(298, h)):
+        head = [px(y, x) for x in range(186, 908)]; tail = [px(y + 1, x) for x in range(0, 30)] if y + 1 < h else []
+        cs = sorted(set(head + tail))
+        if len(cs) > 1:
+            runs = []; prev = None
+            for i, c in enumerate(head + tail):
+                if c != prev: runs.append((i, c)); prev = c
+            print(os.path.basename(p), 'line', y, 'colours', cs, 'runs(first 8, col index from period 186)', runs[:8])

@@ -1,0 +1,36 @@
+# bands_g3.py DIR TITLE : R0581 Gate 3 (spec 8.7, "per title counts ... measured at Gate 3 and told to him; the pre-R0580 counts of research 9.3 are re-read
+# with the shipped machine"). Gate 0's bands.py (docs/gate0/bands.py.txt) rule, unchanged: per sampled field (912 x lines PPM, row = vpos), per line v, the
+# colours of row v's periods 186..907 (the head) and row v+1's periods 0..29 (the tail; line 312 has none on the tall frame, FH-2.3, so its tail is NOT read
+# here - Gate 0's read row 313 when present); a line is non-uniform when it holds more than one colour. Prints the aggregate per band (as Gate 0) and, per
+# sampled field, the non-uniform counts of the top band (29..43) and the bottom band (300..312), for the run sheet's scene. Counts only; no pixel kept.
+import sys, os, glob
+d, title = sys.argv[1], sys.argv[2]
+def rd(p):
+    f = open(p, 'rb'); assert f.readline() == b'P6\n'; w, h = map(int, f.readline().split()); f.readline()
+    return w, h, f.read()
+def row(b, w, y):
+    o = y * w * 3; return b[o:o + w * 3]
+def colours(r, a, z):
+    return set(r[3*x:3*x+3] for x in range(a, z))
+agg = {}; per = []; n = 0; h = 0
+for p in sorted(glob.glob(os.path.join(d, 'f*.ppm'))):
+    w, h, b = rd(p); n += 1; fld = int(os.path.basename(p)[1:7])
+    cnt = {}
+    for band, ys in (('top29_43', range(29, 44)), ('bot300_311', range(300, 312)), ('l312', range(312, 313))):
+        nonuni = 0; allc = set()
+        for y in ys:
+            if y >= h: continue
+            c = colours(row(b, w, y), 186, 908)
+            if y + 1 < h and y != 312: c |= colours(row(b, w, y + 1), 0, 30)
+            allc |= c
+            if len(c) > 1: nonuni += 1
+        cnt[band] = nonuni
+        k = agg.setdefault(band, {'frames_nonuni': 0, 'max_nonuni_rows': 0, 'first': None, 'last': None, 'max_colours': 0})
+        if nonuni:
+            k['frames_nonuni'] += 1; k['max_nonuni_rows'] = max(k['max_nonuni_rows'], nonuni)
+            k['first'] = fld if k['first'] is None else k['first']; k['last'] = fld
+        k['max_colours'] = max(k['max_colours'], len(allc))
+    per.append((fld, cnt['top29_43'], cnt['bot300_311'] + cnt['l312']))
+print(title, 'sampled_fields', n, 'frame_lines', h)
+for band, k in agg.items(): print(' ', band, k)
+print('  per field (field top29_43 bottom300_312):', ' '.join('%d:%d/%d' % x for x in per))

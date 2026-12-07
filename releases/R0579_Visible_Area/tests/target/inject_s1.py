@@ -51,7 +51,35 @@ def load(path, name):
 
 
 def boot_lines():
-    r = subprocess.run(["bash", os.path.join(ROOT, "releases/R0579_Visible_Area/tests/host/print_boot_lines_va.sh")], capture_output=True, text=True)
+    # R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; R0581
+    # gate3_implementation_notes.txt F-16): the live driver now prints R0581's boot line ("[R0581] presented area: ...", the granted triple, the tall rung first),
+    # which no R0579 or R0580 capture carries. These readers read the captures of the driver they were written for, so the fixture's lines come from THAT driver:
+    # the frozen view's twenty-third layer (tests/r0542_frozen_view.py, undo_r0581: R0581's declared patches reverse-applied with zero fuzz) gives the pre-R0581
+    # am_fb_rpi4.c and am_fb_rpi4.h, laid over a scratch copy of src/hal/rpi4 (the headers they include) that print_boot_lines_va.sh builds through common.sh's
+    # R0579_SRC (its declared "another tree"). A refusal of the layer (a moved pin, a patch that does not reverse-apply) is a FAILURE, never a fall-back to the
+    # live driver. Was: print_boot_lines_va.sh run on the live tree.
+    import shutil
+    V = load(os.path.join(ROOT, "tests/r0542_frozen_view.py"), "r0542_frozen_view_r0579_inject")
+    tmp = tempfile.mkdtemp(prefix="r0579_frozen_src.")
+    src = os.path.join(tmp, "rpi4")
+    try:
+        shutil.copytree(os.path.join(ROOT, "src/hal/rpi4"), src)
+        for f in ("am_fb_rpi4.c", "am_fb_rpi4.h"):
+            rel = "src/hal/rpi4/" + f
+            # AMENDED BY NAME (R0582, ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; specs/clean_core2.md CC-15.12 row 10;
+            # R0582 gate3_implementation_notes.txt F-6): R0582's declared patch, the twenty-fourth layer, edits both files and comes off FIRST, then R0581's.
+            # Was: undo_r0581 on the live file. A refusal of either layer is a FAILURE.
+            data = V.undo_r0582(ROOT, rel, open(os.path.join(ROOT, rel), "rb").read())
+            if data is None:
+                sys.exit("[FAIL] the frozen view's R0582 layer refused " + rel + " (R0582's declared patch moved or does not reverse-apply)")
+            data = V.undo_r0581(ROOT, rel, data)
+            if data is None:
+                sys.exit("[FAIL] the frozen view's R0581 layer refused " + rel + " (R0581's declared patch moved or does not reverse-apply)")
+            open(os.path.join(src, f), "wb").write(data)
+        r = subprocess.run(["bash", os.path.join(ROOT, "releases/R0579_Visible_Area/tests/host/print_boot_lines_va.sh")], capture_output=True, text=True,
+                           env=dict(os.environ, R0579_SRC=src))
+    finally:
+        subprocess.run(["rm", "-rf", tmp])
     if r.returncode != 0:
         sys.exit("[FAIL] the real function's boot lines could not be built: " + r.stderr[-400:])
     out = {}

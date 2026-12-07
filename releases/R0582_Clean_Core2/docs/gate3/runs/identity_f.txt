@@ -1,0 +1,11 @@
+R0582 Gate 3 - T-ID (identity_objects_r0582.sh 7bd62868 fdda5286 /home/francesco/aminds-build/r0582-g3/tid --f; Model in force: Opus 5.5)
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 2 function(s): am_fb_rpi4_clean_stride, am_fb_rpi4_fc_publish_closing
+  object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj   differs: 8 function(s): fc_field, fc_status, kernel_main, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_start, ks_on_status
+    layout shift (immediates only, RE-8.4): kernel_main, ks_disk_swap.constprop.0, ks_field, ks_menu_step.constprop.0, ks_on_status
+  object CMakeFiles/aminds_rpi4_boot.dir/smp_flip_worker_main.c.obj differs: 2 function(s): fw_clean, smp_flip_worker_main
+  objects: 65 code-and-data-identical, 3 differ; only in base []; only in commit []
+  [PASS] every object of src/machine is code-and-data-identical (FH-I.1): differing []
+  [PASS] of the HAL only am_fb_rpi4.o, main.o and smp_flip_worker_main.o may differ (CC-14.2): differing ['CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj', 'CMakeFiles/aminds_rpi4_boot.dir/main.c.obj', 'CMakeFiles/aminds_rpi4_boot.dir/smp_flip_worker_main.c.obj']; other HAL objects differing []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.h', 'src/hal/rpi4/core0_probe.h', 'src/hal/rpi4/main.c', 'src/hal/rpi4/smp_flip_cells.h', 'src/hal/rpi4/smp_flip_worker_main.c']
+R0582 IDENTITY (objects, tid): the machine identical; only the declared functions of am_fb_rpi4.o, main.o and smp_flip_worker_main.o differ
+exit 0

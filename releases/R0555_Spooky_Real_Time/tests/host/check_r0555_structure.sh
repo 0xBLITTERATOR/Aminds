@@ -4,6 +4,9 @@
 # D4.7, D7.1, D8.2, RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a").
 #   S1 (T-PUB, D7.1) ks_boundary (main.c) calls am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub) under if (g_fc_active), inside
 #      #ifdef AM_CORES_FLIP_CUT; under the cut the publication's clean is fb_clean_lines_nohook (am_fb_rpi4.c), not the hooked one;
+#      [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/
+#      specs/clean_core2.md CC-15.12 row 1): the publication cleans nothing now (the flip worker on core 2 cleans it); S1's second clause reads "the
+#      publication contains no clean call (no fb_clean_lines*)", its first clause unchanged]
 #   S2 (D2.2) am_bus_clx_read_sync is called once in src/, by am_memory.c's custom_read_word, under the CLXDAT select, before the line that
 #      calls am_chipset_custom_read_effect; machine_merge exists nowhere;
 #   S3 (D4.3) in am_machine_step the push am_bus_present_mark(&machine->bus); is the statement immediately before the step's
@@ -37,8 +40,9 @@ mn = read("src/hal/rpi4/main.c"); fb = read("src/hal/rpi4/am_fb_rpi4.c")
 kb = body(mn, "ks_boundary") or ""
 m = re.search(r"#ifdef AM_CORES_FLIP_CUT\s*(?:/\*.*?\*/\s*)?if \(g_fc_active\) \{\s*am_fb_rpi4_fc_publish_closing\(&g_fb, &g_flip_shared\.pub\);\s*\}\s*#endif", kb, re.S)
 pc = body(fb, "am_fb_rpi4_fc_publish_closing") or ""
-rule("S1", bool(m) and bool(re.search(r"#ifdef AM_CORES_FLIP_CUT\s*fb_clean_lines_nohook\(", pc)),
-     "ks_boundary publishes the closing buffers under g_fc_active (AM_CORES_FLIP_CUT); under the cut the publication cleans with fb_clean_lines_nohook")
+# R0582 (A-4.D1, CC-15.12 row 1): the second clause, amended by name - the publication (comments stripped) calls no fb_clean_lines* clean
+rule("S1", bool(m) and bool(pc) and not re.search(r"\bfb_clean_lines\w*\s*\(", re.sub(r"/\*.*?\*/", "", pc, flags=re.S)),
+     "ks_boundary publishes the closing buffers under g_fc_active (AM_CORES_FLIP_CUT); the publication contains no clean call (no fb_clean_lines*: R0582, A-4.D1)")
 srcs = []
 for d in ("src/machine", "src/hal/rpi4", "include/aminds"):
     for f in sorted(os.listdir(os.path.join(R, d))):

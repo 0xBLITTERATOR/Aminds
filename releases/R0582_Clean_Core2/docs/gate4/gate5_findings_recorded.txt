@@ -1,0 +1,23 @@
+R0582 + R0581, Gate 5: the Gate 3 findings recorded at the freeze (2026-12-07)
+Model in force: Sonnet. Text only; no reader, test or source byte is changed by this file.
+
+F-14 (the model's row beside the measured C). The readers' R4 line prints fcmax, fcl, fl and the fcl fractions but not "the model's row for the measured C"
+     (CC-17.3). Reader code NOT changed. The measured fcmax at S1's repeat capture is 132 us at most (reading_s1_second.txt: "REPORTED: R4 fcmax_max=132");
+     the timed model's whole range is 0.4-1.8 ms (docs/gate1/clean_timed_model_out_r3.txt). 132 us is BELOW the model's range, so NO model row applies: the clean
+     ran faster than the model's smallest case. Favourable side; no decision depends on it. Told to him in the freeze question (domanda_freeze.md, "Context").
+F-15 (R0581's visual acceptance). R0581's visual answers (State of the Art, the F12 menu, the bottom lines of the tall frame) stand from R0581's OWN sitting S1
+     (releases/R0581_Full_Height/docs/gate4/reading_s1.txt, statement_s1.txt). R0582's sitting S1 was Spooky Town only ("NIENTE State of the Art"); R0581's
+     I-ORDER cases are not carried into R0582's injected set (a wrong first diskette reads INVALID NOT-SPOOKY).
+F-11 (pre-existing, not R0582's). R0562's P3c (check_r0562_instrument.sh) fails on R0581's head B = 7bd62868 as well: it compares against its base 2d3cc191b4
+     and is not in verify.
+F-18 (rm on a variable). releases/R0582_Clean_Core2/tests/target/build_r0582_images.sh (the trap, the build directories, the delivery folder) and
+     identity_objects_r0582.sh (the clone and checkout directories) used rm -rf / rm -r on variables. At the freeze each is replaced by safe_rmtree, a guarded
+     python3 -I -B shutil.rmtree of ONE absolute path that must lie under /home/francesco/aminds-build/ (and not be that root); a refused path is reported and
+     left alone. Checked by hand (a directory under aminds-build/tmp removed; /usr/... and the root refused); bash -n passes on both; neither script has a selftest.
+     Note: build_r0582_images.sh's trap uses ${TMPDIR:-/tmp}; with TMPDIR unset the scratch directory is under /tmp and is refused (left, reported): run it with
+     TMPDIR under /home/francesco/aminds-build/ as every Gate 3 and Gate 5 run does.
+     NOT edited, recorded as known: R0581's own copies (releases/R0581_Full_Height/tests/target/build_r0581_images.sh, build_r0581_probe.sh,
+     identity_objects_r0581*.sh) still use rm -rf / rm -r on variables; and R0582's tests/host/run_clean_cells.sh and mutate_clean_cells.sh (verify's own
+     scripts: trap 'rm -rf "${X}"', fresh()) use rm -rf on their own mktemp directory; not edited at the freeze (they run inside verify, whose result the
+     freeze rests on).
+F-7 stays as ratified (his "a: lascia così (Recommended)", risposte_freeze.md).

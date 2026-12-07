@@ -20,7 +20,8 @@ enum c0p_slot {
     C0P_DRAIN,   /* ks_drain (guest.c) */
     C0P_BOUND,   /* on_boundary (guest.c) */
     C0P_FIELD,   /* on_field (guest.c) */
-    C0P_CLEAN,   /* the dc cvac loop of am_fb_rpi4_fc_publish_closing (am_fb_rpi4.c) */
+    C0P_CLEAN,   /* the dc cvac loop of am_fb_rpi4_fc_publish_closing (am_fb_rpi4.c); R0582 (ADR-0084 A-4, CC-9.5): that loop moved to core 2 and its bracket
+                    was removed - the slot stays and prints 0 */
     C0P_PACE,    /* gov_field_at's throttle loop (main.c) */
     C0P_NSLOT
 };

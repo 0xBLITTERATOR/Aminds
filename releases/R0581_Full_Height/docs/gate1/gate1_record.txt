@@ -1,0 +1,53 @@
+R0581 "Full Height" - GATE 1 RECORD (2026-12-06)
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate Model Policy's Gate 1 default (Gates 2 and 3 on Opus by Gate 0's rule-13 decision; Gate 0 ran on Opus, a recorded rule-14 deviation). .claude/settings.json carries no model pin. No fallback observed.
+Worktree /home/francesco/aminds-build/r0581-gate0-wt, branch r0581-gate0, head 6cf5bcfa at the start; main (2d3cc191) merged in with a merge commit (2c947072) before anything was committed here.
+No code, no test script, no .py record, no ROM/ADF byte, no screenshot is in anything written. Nothing under src/ was touched; no host experiment and no build was run; the timing lock was not taken. The board was not touched.
+Two instructions from the coordinator arrived while this Gate was running and are applied: (1) "annulliamo la seduta Pico" / (2) his answer "c: non mi serve piu' il Pico": NO P image is built, delivered or read in R0581 (specification 5, I.5, I.7; sitting plan; A6.D5, A6.8 point 9).
+
+WHAT WAS READ (all in place): CLAUDE.md; docs/gate0 whole (parole_apertura, risposte, domanda, domanda_config, research, dependency_and_options, probe_spec, reading_probe; the question checks only as far as their corrections); R0579 whole as precedent (specs/visible_area.txt,
+docs/gate1/*, docs/gate2/round1_review.txt and round2_review.txt findings, gate5_freeze.txt); R0580's gate5_freeze.txt and reading_s2.txt; ADR-0058 (A3-A5 shape), ADR-0084 D3.8, D4.1, A-1; the code: src/hal/rpi4/am_fb_rpi4.h (constants, panel, struct, helpers), am_fb_rpi4.c (put_config_tags,
+request_next, geom_print head, init and its ladder, fb_on_line, fb_on_line_panel, panel_attach, panel_latch), main.c (the replicas, fc_start, the copy declaration), src/machine/am_bus.c (the presentation log's append and the drain's marker order); the register (SIMD_PATHS_MILESTONE_STATE.md rows R-PA-*);
+config.txt; the capture r0580_s2_f.log (status lines only).
+
+WHAT WAS DONE (four deliverables, plain text):
+  1. releases/R0581_Full_Height/specs/full_height.txt   the specification, revision 1 (FH-1.1 .. FH-11.1, section 5's FH-I.1 .. I.7; 20 test rows; 36 mutants; the identity method; the images; the reading rule; 40-odd injected failure rows).
+  2. releases/R0581_Full_Height/docs/gate1/adr_0058_a6.txt   the amendment draft (A6.D1 .. D11; marks; the register; the annotations table; what he ratifies).
+  3. releases/R0581_Full_Height/docs/gate1/sitting_plan.txt   Italian, ONE boot of F, the table leading (kernel / nome log / esito da verificare).
+  4. this record.
+
+DECISIONS OF THIS GATE (technical, ours; each in the spec or the ADR draft with its alternative):
+  - THE FRAME: 784 x 572. Lines 29..312 -> rows 2 (v - 29) (+1, or the parity woven); the standard window rows 30..541 (30 above, 30 below). THE TWO BLACK LINES ARE FOUR ROWS (568..571): his "2 righe nere" is two Amiga lines (572 - 568);
+    the coordinator's brief said "2 black rows": written as two lines = four rows, flagged for him in the ratification text.
+  - THE TAIL OF LINE 312: columns 722..783 black = columns 722..751 (the 30 tail columns, periods 908..937: no next row in the field) + columns 752..783 (the 32 pad columns, as on every line); the head, columns 0..721, is drawn. No special case in the
+    code: the next field's row 0 has vpos 0 < 29 and is dropped. The tall frame has no tail-only row (a row 313 does not exist). In a short field the last line is 311: its tail and line 312's rows keep the previous content (the "row that never arrives" class), stated, tested (T-SHORT).
+  - THE BUFFER REQUEST: 6 x 572 = 3,432 rows, NOT 5 x 572 = 2,860. Argued against ADR-0084 D4.1 (the ratified shape "six requested, N_max 5", A-1; R0550 and R0579 kept six to change one variable at a time) and the probe (it read exactly this request, 2,560 / 3,000;
+    5 x 572 was also granted whole, so it is the recorded alternative, memory saving 0.44 MB only). Gate 2 to attack (point 3).
+  - THE FALLBACK LADDER: five requests at most: 784 x 572 -> 784 x 512 (3,072) -> 672 -> 640 (3,072) -> 640 (1,024). Four buffers at 572 (virt_h 2,560: the firmware without the config line; an image booted with an old config.txt) is an UNDERGRANT -> today's 256-line frame, five buffers, flip core ON,
+    and a boot line "[R0581] presented area: ..." with the granted width, HEIGHT and pitch and the tall request's own digits. The flip core is never left off by the height rung. The reader reports it as NOT TALLER (never PASS) with CONFIG-LINE-ABSENT-SUSPECTED.
+  - THE VERTICAL MODE comes from the GRANTED height (struct field `tall`, appended last, zero = today's frame, exactly 1 = tall), as the margin comes from the granted width; independent of it. Non-flip images stay at 512.
+  - COPY RANGE (29, 284, 0, 908): 284 lines, not 285 (nothing is read past row 312).
+  - THE PANEL: top 150 on the tall frame (the same Amiga lines 104..239), 120 kept on the fall-back; HIS to ratify (ADR-0086 A5's literal pin).
+  - config.txt: max_framebuffer_height=1500 with its comment; rollback folders unchanged; T-CONFIG pins it.
+  - COST: 150-164 us a field (0.746-0.817 %), computed again (427,076 stores: line 312 has no tail; Gate 0 had 427,136).
+  - RULE L, THE FINDING TO TELL HIM (spec section 2): the base's own windows are on file (r0580_s2_f.log, Spooky Town: t=10 -1,226 us 43 late; t=120 -872 us 51 late; worst -2,507 us at t=350). Gate 0's "margin 2.5-2.8 ms" is the single-field spike, the wrong quantity for the accumulating windows (R0579's M1 again).
+    One precedent (R0579's 0.87 % moved t=10 by about 3.8 ms) scaled gives -4.3 to -5.0 ms at t=10 against -5.0: a real possibility of failure. Attribution needs NO second boot (the base window is on file): this removes R0579's MA-1 base-boot rule. The reader prints the base's lead beside any violated window.
+  - IDENTITY: object-level by declared function list; check_cck_structure.sh on F against its R0580 base; H built for the identity row only, a sitting H only if board_hash.o / smp_den_* differ or the tap moves.
+  - REGISTER (A6.6): R-PA-VERT closes for height at a PASS; NEW R-PA-FW-CAP; C-PA2 ENTERED (it was never added to the state file: grep finds no match, a gap of R0579's freeze); NEW C-PA3 (last line's right end black) and C-PA4 (the two black lines); R-PA-ROW-ORIGIN's text extended (it exists in the state
+    file since R0580's freeze; the brief's "if still missing" does not apply to it, only to C-PA2); C-PA1's state-file text still reads "black" (the row is flagged REPLACED in A6.6).
+  - THE STALE HEADER include/aminds/am_timing.h:176-186: NOT fixed here, argued (FH-11.1): include/aminds is in the identity row's EMPTY-diff list; it is a comment-only chore, PROPOSED on main, outside this release; no number in the spec rests on it.
+
+WHAT IN THE TREE REQUIRES A P IMAGE TO BE BUILT (asked by the coordinator; found by grep; NOTHING CHANGED; spec FH-I.7): enabled in verify: only r0577_rp_cfg (a configure of -DAMINDS_USB_HOST=OFF, no build). DISABLED (never in verify): r0577_rp_identity (hash of
+kernel8-r0575-shipped, stale since R0579), r0577_identity, r0577_hu_elf (reads a finished rp-1 build), r0577_mutants. Frozen build/read scripts with a P arm (history, not edited): R0579's build_r0579_images.sh, R0580's build_r0580_images.sh (arms p and base-p), identity_objects_r0580.sh,
+read_s1_r0580.py and read_s1b_r0580.py (--kind h|f|p). check_cck_structure.sh has ONE F base and says "There is no P base" (its header line 94). No verify step builds or boots a P image. The one residue: the RP2040 recipe stays a supported configuration that shares am_fb_rpi4.c and main.c and must still compile
+(Gate 4's -Wall -Wextra -Werror variants; compile-only, nothing kept): whether to keep that is Gate 2's (point 7).
+
+OPEN FOR GATE 2 (spec section 9 lists ten attack points; the first four): the rule-L reading (one-point extrapolation, units, the base comparison); the last line's tail against the cut and determinism; 6 x 572 against 5 x 572 and D4.1's text; the ladder's new row and "never ends flip-off".
+Also: the vertical mode from the granted height and its independence from the margin; the panel 120/150; the P compile-only residue; the declared function list and the LTO limit; T-TSPELL's new literals; the short-field stale class against Manifest 4.4.
+
+OPEN QUESTIONS FOR HIM (at ratification, none asked here; Manifest 6.3): the nine points of A6.8, above all (4) the menu's number 120 -> 150 and (3) the request shape and the fall-back; (7) the rule-L risk told plainly; whether he wants Capricorn One at the sitting (it is OUT of the plan by his rule of minimal sittings; the PC counts its new lines; one line to add if he asks).
+THE P QUESTION (opened by the coordinator during this Gate; ANSWERED before it ended): "OK annulliamo la seduta PIco", then "c: non mi serve piu' il Pico" ("Da ora in poi niente immagini P nelle release; kernel8-r0580-p-shipped resta l'ultima per il Pico"); recorded verbatim in docs/gate0/risposte.md. Outcome (i)/(ii) of the brief fell to a third:
+no P image at all. The tall frame does not reach the Pico; main's CLAUDE.md and R-RP-IMAGE (closed 2d3cc191) carry that; R0581 opens no P row.
+
+DEVIATIONS: none from the Gate Model Policy. From the brief's letter: (1) the brief said "2 black rows"; his Q1 says two lines (four rows): the spec says so; (2) the brief said "C-PA2 and R-PA-ROW-ORIGIN, if they are still missing": only C-PA2 is missing; (3) a few facts were read from a capture on file for the rule-L finding (r0580_s2_f.log, status lines only); no capture was copied into the repository.
+NOT DONE (by design): no code; no test; no ADR file edited (the draft is a separate file, applied at Gate 3); no .md created; no sitting simulated; Gate 2 is not started.

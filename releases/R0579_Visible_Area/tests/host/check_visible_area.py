@@ -8,6 +8,10 @@ Deviations from the spec's wording, recorded in docs/gate3/gate3_implementation_
 (the spec's (4b) also lists pres_cols; the sinks read head_cols / tail_cols, which the header defines THROUGH pres_cols, and naming pres_cols in a sink
 would be dead code) and forbids pad_cols there (no sink writes the pad); P2's literal ban is the decimal one (the hex 0x48 / 0x36 / 0x0F ban lives in
 tests/check_display_window_spelling.sh (3b), scoped to the three files this release edits).
+R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06, "a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; R0581
+specs/full_height.txt section 4). Amended IN PLACE, no new check: P5 reads the [R0581] literals (FH-6.1, FH-6.2), P9 the first rung FB_FIRST_RUNG (FH-5.2),
+P14 admits the black at vpos 311's bound nh (head capped at the width, FH-2.3b), P15 the granted height; the anchors of the mutants of P2, P3, P4, P6 and P9
+re-pointed to the moved text.
 """
 import os, re, subprocess, sys, shutil, tempfile
 
@@ -84,14 +88,19 @@ def checks(root):
     P('P4', m and all(k in m.group(1) for k in ('am_fb_rpi4_copy_lines(&g_fb)', 'am_fb_rpi4_copy_first(&g_fb)', 'am_fb_rpi4_copy_periods(&g_fb)')),
       'the copy call names am_fb_rpi4_copy_lines, _first and _periods')
     # P5 the boot line's literals exist once each, in am_fb_rpi4.c; main.c holds none and calls the function once; [R0550] is retired from src
-    frags = ['[R0579] presented area: ', ", lines ", "; the AHRM's unblanked band (node004C), the standard window centred; machine data to period ",
-             ", then the next row's periods ", ' black: horizontal blanking, AHRM node004C); ', '; the previous rectangle, ADR-0058 A3): ', ', the standard window only): ',
-             'granted width=', ', pitch=', 'the firmware granted width=', ' request; pitch=', 'the firmware granted virt_h=', ' request was refused', ' requested again; ',
+    # R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-6.1, FH-6.2, specs/full_height.txt section 4): the prefix literal is
+    # '[R0581] presented area: '; the WIDE form's blanking literal ends before its closing (the tall cause may follow it, "): " or "); "), so it is
+    # ' black: horizontal blanking, AHRM node004C'; the narrow form's ' request; pitch=' is ' request; ' (the grant follows: 'granted width=', ', height=', ', pitch=';
+    # ', height=' is not counted: the UNDERGRANT tall cause prints it too, FH-6.2 revision 3, so it is legitimately two literals);
+    # main.c holds no '[R0581]'. Was: '[R0579] presented area: ', ' black: horizontal blanking, AHRM node004C); ', ' request; pitch=', '[R0579]' not in main.c.
+    frags = ['[R0581] presented area: ', ", lines ", "; the AHRM's unblanked band (node004C), the standard window centred; machine data to period ",
+             ", then the next row's periods ", ' black: horizontal blanking, AHRM node004C', '; the previous rectangle, ADR-0058 A3): ', ', the standard window only): ',
+             'granted width=', ', pitch=', 'the firmware granted width=', ' request; ', 'the firmware granted virt_h=', ' request was refused', ' requested again; ',
              '-row request was also refused, ', ' rows requested', '; in force: virt_h=']
     lits = re.findall(r'"((?:[^"\\]|\\.)*)"', c)
     multi = [f for f in frags if sum(1 for l in lits if l == f) != 1]
     r0550 = sum(len(re.findall(r'\[R0550\] presented area', strip(root, os.path.relpath(os.path.join(dp, f), root)))) for dp, _, fs in os.walk(os.path.join(root, 'src')) for f in fs if f.endswith(('.c', '.h')))
-    ok5 = not multi and '[R0579]' not in mn and len(re.findall(r'\bam_fb_rpi4_geom_print\s*\(', mn)) == 1 and r0550 == 0
+    ok5 = not multi and '[R0581]' not in mn and len(re.findall(r'\bam_fb_rpi4_geom_print\s*\(', mn)) == 1 and r0550 == 0
     P('P5', ok5, 'the boot line literals exist once each in am_fb_rpi4.c; main.c holds none and calls am_fb_rpi4_geom_print once; no [R0550] line in src (%s; R0550 %d)' % (multi or 'ok', r0550))
     # P6 margin_periods read only in am_fb_rpi4_margin; written only in init (the clear and the grant)
     others = 0
@@ -118,9 +127,11 @@ def checks(root):
     ok8 = len(gotos) == 2 and 0 <= i_nbuf < gotos[1] < i_clear and 0 <= i_wv < gotos[1] and 0 <= i_mv < gotos[1] and i_nbuf < i_wv and i_nbuf < i_mv
     P('P8', ok8, 'the UNDERGRANT jump follows fc_nbuf, precedes the boot clear; geom_wide_virt_h and geom_mid_virt_h are assigned before it (gotos %d)' % len(gotos))
     # P9 g_req_rung = 2 and g_fc_virt_req = WIDE_ROWS before the label fc_request:
+    # R0581: A6 replaced this rule (FH-5.1, FH-5.2) - the first rung is FB_FIRST_RUNG (3 in a flip image, 2 otherwise) and the first request's rows follow it.
+    # Was: g_req_rung = 2u and g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS.
     lab = init.find('fc_request:')
-    a = init.find('g_req_rung = 2u'); b = init.find('g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS')
-    P('P9', lab > 0 and 0 <= a < lab and 0 <= b < lab, 'g_req_rung = 2 and g_fc_virt_req = WIDE_ROWS are assigned at the top of init, before fc_request:')
+    a = init.find('g_req_rung = FB_FIRST_RUNG'); b = init.find('g_fc_virt_req = (g_req_rung == 3u) ? AM_FB_RPI4_TALL_ROWS : AM_FB_RPI4_WIDE_ROWS')
+    P('P9', lab > 0 and 0 <= a < lab and 0 <= b < lab, 'g_req_rung = FB_FIRST_RUNG and g_fc_virt_req = (rung 3 ? TALL_ROWS : WIDE_ROWS) are assigned at the top of init, before fc_request: (R0581: A6 replaced this rule)')
     # P10 every geom_fallback / geom_second assignment outside the top clear is guarded by == 0u
     ok10 = True; n10 = {}
     for fld in ('geom_fallback', 'geom_second'):
@@ -149,11 +160,15 @@ def checks(root):
     idx = re.findall(r'\bcolour\s*\[\s*([^\]]*?)\s*\]', f12)
     P('P13', sorted(idx) == ['x', 'x', 'x + first', 'x + first'], 'fb_on_line indexes colour[x + first] twice and colour[x] twice, nothing else (%s)' % idx)
     # P14 no sink writes a column at or above head + tail: every store loop's bound is n, head, nu or nt; nt starts at tail; the tail's row starts at column head
+    # R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; FH-2.3b, specs/full_height.txt section 4): the tall frame's black at
+    # vpos 311 writes line 312's head with a loop bounded by nh, and nh is head capped at the granted width (nh = (head < fb->width) ? head : fb->width): still
+    # nothing at or past head + tail. A sink that bounds a loop by nh must assign it so. Was: the bounds n, head, nu, nt only.
     ok14 = True; why14 = []
     for code, fn in ((c, 'fb_on_line'), (mn, 'efficient_on_line'), (mn, 'lut_on_line')):
         b = func(code, fn) or ''
         bounds = re.findall(r'for\s*\([^;]*;\s*x\s*<\s*([A-Za-z_]+)', b)
-        if not bounds or any(x not in ('n', 'head', 'nu', 'nt') for x in bounds): ok14 = False; why14.append('%s bounds %s' % (fn, bounds))
+        if not bounds or any(x not in ('n', 'head', 'nu', 'nt', 'nh') for x in bounds): ok14 = False; why14.append('%s bounds %s' % (fn, bounds))
+        if 'nh' in bounds and not re.search(r'\bnh\s*=\s*\(\s*head\s*<\s*fb->width\s*\)\s*\?\s*head\s*:\s*fb->width\s*;', b): ok14 = False; why14.append(fn + ' nh not head capped at the width')
         if 'nt = tail;' not in b.replace('uint32_t nt = tail;', 'nt = tail;'): ok14 = False; why14.append(fn + ' nt not from tail')
         if not re.search(r'\(uintptr_t\)head \* 4u|\+ head;', b): ok14 = False; why14.append(fn + ' tail row not at column head')
     P('P14', ok14, 'every store loop of the three sinks is bounded by n, head, nu or nt (nt from tail), the tail written from column head: nothing at or past head + tail (%s)' % (why14 or 'ok'))
@@ -162,7 +177,8 @@ def checks(root):
     gp = func(c, 'am_fb_rpi4_geom_print') or ''
     pu = sorted(set(re.findall(r'putu\(([^)]*)\)', g1 + g2)))
     causes = re.findall(r'gp_cause\(puts, putu, ([^;]*)\);', gp)
-    ok15 = pu == ['fb->pitch', 'fb->width'] and 'putu(fb->fc_virt_h)' in gp and 'putu(fb->fc_nbuf)' in gp and len(causes) == 3 \
+    # R0581: A6 replaced this rule (FH-6.2, M3): gp_grant prints the granted HEIGHT from the struct too. Was: ['fb->pitch', 'fb->width'].
+    ok15 = pu == ['fb->height', 'fb->pitch', 'fb->width'] and 'putu(fb->fc_virt_h)' in gp and 'putu(fb->fc_nbuf)' in gp and len(causes) == 3 \
         and all(re.search(r'fb->geom_(wide|mid)_virt_h, fb->geom_(wide|mid)_nbuf$', x.strip()) for x in causes)
     P('P15', ok15, "geom_print's grant numbers come from fb-> fields: gp_grant / gp_narrow print %s; in force fc_virt_h / fc_nbuf; the causes' digits geom_*_virt_h / _nbuf (%d calls)" % (pu, len(causes)))
     return res
@@ -175,16 +191,20 @@ def report(res, quiet=False):
 # one single-edit mutant per check: (check, file, old, new)
 MUT = [
  ('P1', FB_H, '#define AM_FB_RPI4_MID_BORDER_LORES   8u', '#define AM_FB_RPI4_MID_BORDER_LORES   8u\n#define AM_FB_RPI4_PRES_BORDER_LORES 8u\nstatic const unsigned r0579_mut = AM_FB_RPI4_PRES_BORDER_LORES;'),
- ('P2', FB_C, '    head = am_fb_rpi4_head_cols(fb);\n    tail = am_fb_rpi4_tail_cols(fb);\n    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES ||',
-               '    head = am_fb_rpi4_head_cols(fb);\n    tail = 938u - 908u;\n    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES ||'),
- ('P3', MAIN, '    head = am_fb_rpi4_head_cols(fb);\n    tail = am_fb_rpi4_tail_cols(fb);\n    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {\n        return;\n    }\n    if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {\n        /* the tail: row w writes line w-1\'s columns [head, head + tail), its own periods 0..tail-1 (black past units), below the granted width */\n        uint32_t nt = tail;\n        uint32_t nu;\n\n        row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row - 1u) * 2u) * fb->pitch) + head;\n        row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);\n        if (head + nt > fb->width) {\n            nt = (fb->width > head) ? fb->width - head : 0u;\n        }\n        nu = (line->units < nt) ? line->units : nt;\n        for (x = 0u; x < nu; x++) {\n            uint32_t c = (uint32_t)line->colour[x];',
-                '    head = am_fb_rpi4_head_cols(fb);\n    tail = am_fb_rpi4_pres_cols(fb) - head - am_fb_rpi4_pad_cols(fb);\n    if (win_row > AM_CHIPSET_PAL_STD_WINDOW_LINES || (win_row == AM_CHIPSET_PAL_STD_WINDOW_LINES && tail == 0u)) {\n        return;\n    }\n    if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {\n        /* the tail: row w writes line w-1\'s columns [head, head + tail), its own periods 0..tail-1 (black past units), below the granted width */\n        uint32_t nt = tail;\n        uint32_t nu;\n\n        row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row - 1u) * 2u) * fb->pitch) + head;\n        row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);\n        if (head + nt > fb->width) {\n            nt = (fb->width > head) ? fb->width - head : 0u;\n        }\n        nu = (line->units < nt) ? line->units : nt;\n        for (x = 0u; x < nu; x++) {\n            uint32_t c = (uint32_t)line->colour[x];'),
- ('P4', MAIN, 'guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, am_fb_rpi4_copy_lines(&g_fb),', 'guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,'),
+ ('P2', FB_C, '    head = am_fb_rpi4_head_cols(fb);\n    tail = am_fb_rpi4_tail_cols(fb);\n    if (win_row > nl ||',
+               '    head = am_fb_rpi4_head_cols(fb);\n    tail = 938u - 908u;\n    if (win_row > nl ||'),
+ ('P3', MAIN, '    head = am_fb_rpi4_head_cols(fb);\n    tail = am_fb_rpi4_tail_cols(fb);\n    if (win_row > nl || (win_row == nl && (tail == 0u || am_fb_rpi4_tall(fb)))) {\n        return;\n    }\n    if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {\n        /* the tail: row w writes line w-1\'s columns [head, head + tail), its own periods 0..tail-1 (black past units), below the granted width */\n        uint32_t nt = tail;\n        uint32_t nu;\n\n        row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row - 1u) * 2u) * fb->pitch) + head;\n        row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);\n        if (head + nt > fb->width) {\n            nt = (fb->width > head) ? fb->width - head : 0u;\n        }\n        nu = (line->units < nt) ? line->units : nt;\n        for (x = 0u; x < nu; x++) {\n            uint32_t c = (uint32_t)line->colour[x];',
+                '    head = am_fb_rpi4_head_cols(fb);\n    tail = am_fb_rpi4_pres_cols(fb) - head - am_fb_rpi4_pad_cols(fb);\n    if (win_row > nl || (win_row == nl && (tail == 0u || am_fb_rpi4_tall(fb)))) {\n        return;\n    }\n    if (tail != 0u && win_row != 0u && (win_row - 1u) * 2u + 1u < fb->height) {\n        /* the tail: row w writes line w-1\'s columns [head, head + tail), its own periods 0..tail-1 (black past units), below the granted width */\n        uint32_t nt = tail;\n        uint32_t nu;\n\n        row = (uint32_t *)(void *)((uint8_t *)fb->base + (uintptr_t)((win_row - 1u) * 2u) * fb->pitch) + head;\n        row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);\n        if (head + nt > fb->width) {\n            nt = (fb->width > head) ? fb->width - head : 0u;\n        }\n        nu = (line->units < nt) ? line->units : nt;\n        for (x = 0u; x < nu; x++) {\n            uint32_t c = (uint32_t)line->colour[x];'),
+ # R0581: A6 replaced this rule (ADR-0058 Amendment A6, RATIFIED by Francesco 2026-12-06; specs/full_height.txt section 4): the anchors of P2, P3 (fb_on_line's and
+ # efficient_on_line's line guard reads nl = am_fb_rpi4_lines( and the tall frame, FH-2.3), P4 (the first-line argument is am_fb_rpi4_copy_first_line(&g_fb),
+ # FH-4.1), P6 (A6's four geom_tall* clears follow geom_mid_nbuf) and P9 (g_req_rung = FB_FIRST_RUNG, FH-5.2) re-pointed to the moved text; each mutant is the
+ # same edit as before. Was: the R0579 texts (AM_CHIPSET_PAL_STD_WINDOW_LINES guards, AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, geom_mid_nbuf then g_req_rung, g_req_rung = 2u).
+ ('P4', MAIN, 'guest_set_present_window(am_fb_rpi4_copy_first_line(&g_fb), am_fb_rpi4_copy_lines(&g_fb),', 'guest_set_present_window(am_fb_rpi4_copy_first_line(&g_fb), AM_CHIPSET_PAL_STD_WINDOW_LINES,'),
  ('P5', MAIN, 'am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);', 'am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32); uart0_puts("[R0550] presented area: x");'),
- ('P6', FB_C, '    fb->geom_mid_nbuf = 0u;\n    g_req_rung', '    fb->geom_mid_nbuf = 0u; fb->margin_periods = 16u;\n    g_req_rung'),
+ ('P6', FB_C, '    fb->geom_tall_h = 0u;\n    g_req_rung', '    fb->geom_tall_h = 0u; fb->margin_periods = 16u;\n    g_req_rung'),
  ('P7', FB_C, 'am_fb_rpi4_margin_for_width(fb->width);  ', 'am_fb_rpi4_margin_for_width(am_fb_rpi4_req_width(g_req_rung));  '),
  ('P8', FB_C, '            fb->pitch_split = 0u;\n            goto fc_request;\n        }\n    }\n#endif', '            fb->pitch_split = 0u;\n        }\n    }\n#endif'),
- ('P9', FB_C, '    g_req_rung = 2u;          /*', '    /*'),
+ ('P9', FB_C, '    g_req_rung = FB_FIRST_RUNG;   /*', '    /*'),
  ('P10', FB_C, 'if (fb->geom_second == 0u) {\n                    fb->geom_second = 2u;', 'if (1) {\n                    fb->geom_second = 2u;'),
  ('P11', FB_C, ': am_fb_rpi4_req_width(g_req_rung);   /* R0550 (Gate 2 C3)', ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'),
  ('P12', FB_C, '    unsigned woven;\n\n#ifdef AM_CORES_FRAME_HASH', '    unsigned woven;\n\n    if (fb == NULL) {\n        return;\n    }\n#ifdef AM_CORES_FRAME_HASH'),

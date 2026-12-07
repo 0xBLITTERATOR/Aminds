@@ -1,0 +1,13 @@
+ROW 1 capture: no - complete to t=1110
+ROW 2 image: no - tag r0582-f, both boot lines
+ROW 3 stop: no - none
+ROW 4 grant: no - TALL, n=5
+ROW 5 keys: no - present
+ROW 6 contract: no - no streaks, no tearing
+ROW 6b noclean: no - no
+ROW 7 rule L: no - held to t=365
+ROW 8 statement: no - ok
+ROW 9 health: no - ok
+VERDICT: PASS | CAUSE: - | DIGITS: -
+REPORTED: R4 fcmax_max=132 fcl=290 fl=54328 fcl_permille=5 fcl_interval_max_permille=33 (recorded, not judged; fage and fph not comparable with R0580/R0581)
+R0581 RULE L ON THIS IMAGE: held (windows to t=365)

@@ -1,0 +1,7 @@
+  object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj differs: 1 function(s): fb_on_line
+  objects: 45 code-and-data-identical, 1 differ; only in base []; only in commit []
+  [PASS] every object of src/machine is code-and-data-identical (FH-I.1): differing []
+  [PASS] of the HAL only am_fb_rpi4.o differs (round 2; main.o identical): differing ['CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj']; other HAL objects differing []
+  src/hal files changed: ['src/hal/rpi4/am_fb_rpi4.c']
+R0581 ROUND-2 IDENTITY (objects, tid-h): the machine identical, main.o identical; only the declared functions of am_fb_rpi4.o differ
+exit 0

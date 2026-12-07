@@ -1,0 +1,15 @@
+#!/bin/bash
+# run_bands_g3.sh : R0581 Gate 3 (spec 8.7): the three acceptance titles through the SHIPPED machine's exporter (refexport of the work tree's host build: the
+# Frozen Reference as corrected nine times, = the shipped machine by the Oracle at epsilon 0), frames every 50 fields, counted by bands_g3.py, then the frames
+# deleted. Run under the timing lock, nice 19. Gate 0's run_bands.sh used R0580 Gate 0's pre-R0580 exporter.
+B=/home/francesco/aminds-build/r0581-g3-host/refexport; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+S="$(dirname "$0")"; O=/home/francesco/aminds-build/r0581-g3-bands; mkdir -p $O
+one() { name=$1; adf=$2; n=$3; mkdir -p $O/$name; date +%T > $O/$name.start
+  $B --rom $ROM --adf "$adf" --fields $n --frames $O/$name --every 50 --out $O/$name.manifest > /dev/null 2> $O/$name.err
+  python3 -I $S/bands_g3.py.txt $O/$name $name > $O/$name.bands 2>&1; date +%T > $O/$name.end
+  find $O/$name -maxdepth 1 -name 'f*.ppm' -delete; rmdir $O/$name; }
+one workbench_13 /home/francesco/Amiga_Floppy/Wb13_1.adf 3000 &
+one capricorn_one "/home/francesco/Amiga_Floppy/Capricorn One (Cydonia).adf" 12000 &
+one state_of_the_art "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" 12800 &
+wait
+echo DONE > $O/ALL.done

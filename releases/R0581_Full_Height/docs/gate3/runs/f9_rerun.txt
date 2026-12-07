@@ -1,0 +1,15 @@
+R0581 - F-9 (his "a: copialo nella release (Recommended)", 2026-12-06): the four ctest entries reading the R0580 capture, rerun alone under the timing lock
+Attempt 1 (/home/francesco/aminds-build/r0581-f9-rerun.log): the injector's structural case failed, '[FAIL] structure: read_s1b_r0581.py imports import os', and with it the reader mutants' M0. My edit had added 'import os' to reader B, which by design imports hashlib and sys only. Fixed: reader B builds the path from __file__ by string operations.
+Attempt 2 (/home/francesco/aminds-build/r0581-f9-rerun2.log):
+=== python3 -I -B releases/R0581_Full_Height/tests/target/read_s1_r0581.py --selftest
+EXIT 0
+=== python3 -I -B releases/R0581_Full_Height/tests/target/read_s1b_r0581.py --selftest
+EXIT 0
+=== python3 -I -B releases/R0581_Full_Height/tests/target/inject_s1_r0581.py --quiet
+inject_s1_r0581: 108 cases; every case as declared, the readers agree to the digit
+EXIT 0
+=== bash releases/R0581_Full_Height/tests/target/mutate_read_s1_r0581.sh
+mutate_read_s1_r0581: M0 PASS; 55 mutants; every one killed
+EXIT 0
+Also run from another working directory (absolute path) and from the readers' own directory (relative name): both selftests exit 0.
+Copy: tests/target/r0580_s2_f.log sha256 acce9be021ef5f13feb7fc73599f82eb724a7e64a8dadf13f45ace3b4a6eb962 = logs/r0580_s2_f.log.

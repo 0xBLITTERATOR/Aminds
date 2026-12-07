@@ -1,0 +1,54 @@
+R0581 - Gate 3: le domande a Francesco (BOZZA, prima del controllo indipendente question_check_g3.txt)
+=====================================================================================================
+Scritta dalla sessione principale (Opus 5.5), 2026-12-06, dopo il rapporto del Gate 3 (gate3_record.txt, gate3_implementation_notes.txt,
+runs/tid_explanation.txt). Forma: AskUserQuestion, come a R0580 (docs/gate3/domanda_g3.md di R0580).
+
+PREMESSA (testo che precede le domande)
+- Il Gate 3 di R0581 ha finito il lavoro sul PC. La verifica completa su un clone pulito e' uscita con 0 al secondo tentativo (16:50-18:53).
+  Il primo tentativo si era fermato su R0536 T11, uno dei casi noti che falliscono per il carico: da solo passa, e la verifica e' stata rifatta intera.
+- La macchina non e' cambiata: src/machine, il Reference, i golden, tools/refexport e tools/oracle hanno differenza vuota con il commit che hai ratificato (f6cf921e).
+  L'Oracolo da' epsilon 0 su quattro titoli (State of the Art, Capricorn One, Workbench 1.3, Spooky Town).
+- L'immagine kernel8-r0581-f e' pronta: costruita due volte, identica byte per byte. check_cck_structure.sh dice SAME contro la base di R0580.
+- Disegnare il quadro alto costa circa l'11 % in piu' del quadro da 512 righe (1,107-1,113 volte).
+- Il Gate 3 e' fermo su una riga che la specifica dice di fermare. Ti chiedo tre cose.
+
+DOMANDA 1 (G3-T1, il fermo)
+Testo:
+"R0581: la prova che confronta i pezzi del programma con quelli di prima (T-ID) si ferma, come dice la specifica. In main.o cambiano due funzioni che la lista
+dichiarata non nomina: ks_field e ks_disk_swap. Il loro testo non e' cambiato. Cambia la struttura del quadro, che ha 16 byte in piu' per i campi del quadro alto,
+e tutto quello che viene dopo in memoria si sposta di 16 byte. Per quegli indirizzi spostati il compilatore sceglie un'altra forma della stessa istruzione di
+scrittura (str diventa stur) e, in ks_disk_swap, calcola un indirizzo subito prima della scrittura invece che prima. Il numero di istruzioni e' lo stesso;
+nessuna chiamata, salto o costante cambia. A R0580 un caso simile (funzioni non nominate che cambiavano per una ragione dichiarata) l'hai accettato."
+Opzioni:
+- "a: accetto (Recommended)": "Le due funzioni contano come cambiate per la crescita dichiarata della struttura. Le registro qui; la lista dichiarata non si tocca.
+  L'immagine resta quella e il Gate 3 riparte."
+- "b: aggiungile alla lista": "Scrivo una revisione della specifica, solo testo, che aggiunge le due funzioni alla lista, e te la porto da ratificare prima della seduta.
+  L'immagine resta quella, ma c'e' un giro di domande in piu'."
+
+DOMANDA 2 (i punti in cui il Gate 3 non ha seguito la specifica alla lettera)
+Testo:
+"R0581: in alcuni punti la specifica non diceva tutto, o non e' stata seguita alla lettera. E' gia' tutto fatto e scritto nel registro; nessuno cambia l'immagine.
+(1) Prove di release vecchie che la specifica non nominava, corrette perche' il quadro alto cambia quello che controllano: la 'vista congelata' (lo strato
+ventitreesimo, come a R0575 e R0579) e i suoi controlli, gli iniettori dei casi di R0579 e R0580, e un controllo che ora conta 6 letture invece di 4.
+(2) L'immagine di calibrazione resta a 512 righe: e' uno strumento congelato.
+(3) Il messaggio d'avvio nomina l'altezza chiesta (572, oppure 512 dopo un rifiuto); la specifica mostra solo 512.
+(4) Un quadro alto concesso piu' stretto di 784 colonne, caso che i testi non prevedono, i lettori lo leggono come NON PIU' ALTO.
+(5) Otto piccole differenze di parole o di dettaglio fra la specifica e le prove (F-1, F-3 ... F-8 del registro).
+(6) Una nota di metodo: un file di prova Python (r0542_frozen_view.py) e' stato modificato da un piccolo script, con i punti di modifica controllati e l'annullamento
+verificato, vicino alla regola 'mai sed sui file di prova'."
+Opzioni:
+- "a: accetto tutto (Recommended)": "Resta tutto come nel registro di R0581. L'immagine non cambia; il Gate 3 riparte."
+- "b: voglio vederli uno per uno": "Ti porto i punti separati, ciascuno con le sue opzioni, prima della seduta."
+
+DOMANDA 3 (F-9, il log di R0580 fuori dal repository)
+Testo:
+"R0581: i due lettori della seduta, e le loro prove sul PC dentro la verifica, leggono il log della tua seduta S2 di R0580 (logs/r0580_s2_f.log) da questa
+macchina. Quel file non e' nel repository: logs/ e' ignorato da git. Su un'altra macchina, o se il file sparisce, quelle prove falliscono. Il file e' di 233 KB,
+testo della scheda (righe d'avvio e di stato), con dei byte nulli."
+Opzioni:
+- "a: copialo nella release (Recommended)": "Metto una copia senza i byte nulli in releases/R0581_Full_Height/tests/target/, con la sua impronta, e i lettori leggono
+  quella. Rifaccio le loro prove sul PC; l'immagine non cambia. Il README di logs/ dice che le prove vanno nella release che le usa."
+- "b: lascialo dov'e'": "Le prove restano legate a questa macchina; lo scrivo nel registro."
+
+DOPO LE RISPOSTE (se 1 a, 2 a e 3 a o b): consegno kernel8-r0581-f in /home/francesco/aminds-target-images/ con il SHA256SUMS generale rifatto e ti do la
+tabella dell'avvio (un solo avvio F, circa 14 minuti, log r0581_s1_f.log).
