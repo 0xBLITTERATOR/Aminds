@@ -188,6 +188,12 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
       barrier a field)", and R0457's tests/check_no_dynamic_allocation.sh reads C text for "free(" with optional spaces: [FAIL]. The word is now "cheap" (the
       line count unchanged, no object code changes: the image's bytes are the same); the twenty-fourth layer re-cut with --pin (00a21df8).
 
+ TA-11 The clean-clone verify's FIRST attempt (at 29210b01) stopped with EXIT 2 right after R0582's run_clean_cells PASS: "/bin/sh: 1: Syntax error:
+      Unterminated quoted string". R0582's own echo label in CMakeLists.txt said "the helpers' mutants"; the lone apostrophe opens a quote in the generated
+      make recipe. The development pass could not see it: its driver reads echo lines as labels and never runs them, and its command list was taken (09:51)
+      before 33cd2408 added the readers' entries. The label now says "the helper mutants". Every one of the regenerated recipe's 1,100 command lines was
+      then checked with sh -n: 0 bad (the failed recipe: 1 bad, this line). No test, no assertion and no image byte changed.
+
 ======================================================================
 7. WHAT GATE 3 DID NOT DO
 ======================================================================

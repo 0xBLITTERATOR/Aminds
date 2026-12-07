@@ -6185,7 +6185,7 @@ add_custom_target(verify
     COMMAND bash ${R0581_TESTS}/mutate_r2_fh.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the clean on core 2 - T-LAYOUT, T-RANGE, T-ACCT, T-MARK, T-TAKE on the real headers under UBSan, ADR-0084 A-4..."
     COMMAND bash ${R0582_TESTS}/run_clean_cells.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the helpers' mutants M-ALIGN to M-STAT and M-LAYER - each must be killed, M0 must pass..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the helper mutants M-ALIGN to M-STAT and M-LAYER - each must be killed, M0 must pass..."
     COMMAND bash ${R0582_TESTS}/mutate_clean_cells.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 structure checks K1-K10 - the publication holds no clean, the worker cleans, the grammar agrees - and their selftest..."
     COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py
