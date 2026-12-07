@@ -1,0 +1,12 @@
+/* R0583 Gate 1 rev 2: a general-registers-only caller (the image's flag on), so the LTO link has the same mismatch the real image has. */
+#include <stdint.h>
+typedef struct am_denise am_denise_t; typedef struct am_paula am_paula_t; typedef struct am_pa_entry am_pa_entry_t;
+extern uint8_t am_den_spr_step_neon(am_denise_t *, unsigned, uint16_t);
+extern void am_pa_tap_neon(am_paula_t *, const am_pa_entry_t *, int16_t *, int16_t *);
+uint32_t anchor(void) /* only a link anchor */
+{
+    static uint8_t dbuf[256] __attribute__((aligned(16))), pbuf[96]; static uint8_t ebuf[16]; int16_t l, r;
+    uint32_t n = am_den_spr_step_neon((am_denise_t *)dbuf, 0u, 1u);
+    am_pa_tap_neon((am_paula_t *)pbuf, (const am_pa_entry_t *)ebuf, &l, &r);
+    return n + (uint16_t)l + (uint16_t)r;
+}
