@@ -1,0 +1,19 @@
+R0583 Gate 1 rev 3, M-1: clone-suffix expression, python3 -I re.fullmatch
+new  (\.[A-Za-z_]+(\.[0-9]+)?)+   old  (\.[A-Za-z_]+[0-9]*)+
+must match   '.constprop.0'           new=True  old=False
+must match   '.lto_priv.0'            new=True  old=False
+must match   '.isra.0'                new=True  old=False
+must match   '.part.0'                new=True  old=False
+must match   '.cold'                  new=True  old=True
+must match   '.constprop.0.cold'      new=True  old=False
+must match   '.part.12'               new=True  old=False
+must match   '.constprop.0.isra.1'    new=True  old=False
+must NOT     '_x'                     new=False old=False
+must NOT     '.0'                     new=False old=False
+must NOT     '.constprop.'            new=False old=False
+must NOT     '.constprop.0.'          new=False old=False
+must NOT     'x.cold'                 new=False old=False
+must NOT     '.Constprop 0'           new=False old=False
+must NOT     ''                       new=False old=False
+new expression: all 8 match, all 7 refused
+old expression matches: ['.cold']

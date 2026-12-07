@@ -20,7 +20,7 @@ N-6  APPLIED. NP-6.1: by address from nm -S; one definition per name; controls (
 N-7  APPLIED (intrinsic forms only). NP-5.2 parity rule (flags.make equals the image's minus -mgeneral-regs-only); MS12.
 N-8  APPLIED. NP-5.3, NP-10.4 T-LTO on the real image (cores -mno-outline-atomics, pin -ffunction-sections, link order); one external function per unit; MS14. This revision measured the four variants on the units as separate TUs (same mnemonics in all).
 N-9  APPLIED AND MEASURED. NP-4.3 and P0: one 8-byte vld1_s8, no memcpy; the revision-2 kernels have 0 calls in all four variants (the prototype's `bl memcpy` measured in the addendum); a leaf rule and control (10) in the scan; MS17.
-N-10 APPLIED. NP-10.4 (T-IMG lays the state with the image's definitions; if infeasible the hash sitting is REQUIRED), NP-13; moot under Q2 b-assembly.
+N-10 APPLIED. NP-10.4 (T-IMG lays the state with the image's definitions; if infeasible the hash sitting is REQUIRED), NP-13; moot under form B (assembly).
 N-11 APPLIED. NP-7.2 wording: the board is not the first place the enable is shown.
 N-12 APPLIED. NP-10.1 (f) unit-level poisoned *out_present and a whole-sprite-state byte comparison across a quiet period; MD16, MD20 text.
 N-13 APPLIED. NP-3.7 (odd periods, handling without a call as a Gate 3 option inside the proof), NP-9.1 (static counts, spill unestimated, part of the gain is the scalar early exit), ADR 0094.C2. Not done: a spill estimate (not estimable without a board reading; said so).
