@@ -1,0 +1,126 @@
+QUESTION CHECK - the R0582 + R0581 freeze question (draft domanda_freeze_draft.txt), 2026-12-07
+Checker: fresh agent. Sources read: worktree r0582-gate0 (fca8d44c), gate4/gate3/gate1 records, R0581 gate4 records, the raw logs
+(logs/r0582_s1_f.log, r0582_s1_f2.log, NULs removed), CLAUDE.md item 1, the Concurrent Release Protocol rule 4. The readers were rerun by me.
+Nothing in the repository or the worktree was edited.
+
+TOTALS: 27 claims. TRUE 18, LOOSE 8, FALSE 0, NO SOURCE 1.
+
+======================================================================
+A. CLAIMS
+======================================================================
+P1  TRUE   First capture: both readers INVALID SHORT-CAPTURE last_t=385 (gate4/reading_s1.txt:13; raw log: last status line t=385, no t=390).
+           "Repeated once per CC-17.3 rank 1": TRUE (spec CC-17.3 rank 1: "INVALID (repeat once; a second INVALID is a STOP)").
+           Commit c99066a6 TRUE.
+P2  TRUE   Repeat: six answers no,no,no,no,si,si (reading_s1_second.txt:6-12; statement2.txt); both readers --second --cck SAME give
+           VERDICT: PASS and "R0581 RULE L ON THIS IMAGE: held (windows to t=365)" (I reran: identical). fca8d44c TRUE.
+P3  +78 us at t=10, 0 late                    TRUE  (raw log f2 t=10: lead_min_us=78 late=0; reading_s1_second.txt:"t=10 +78 / 0").
+    R0581 S2 -9700/69                          TRUE  (R0581 reading_s2.txt:13,20).
+    R0581 S1 -24110/76                         TRUE  (R0581 reading_s1.txt:11).
+    R0580 -1226/43                             TRUE  (same files, "base lead=-1226 late=43").
+    worst window to t=365 = t=110, -1920       TRUE  (I recomputed from the raw log: 73 windows, minimum -1920 at t=110; next -1658 at t=35).
+    73 windows, none below -5000               TRUE  (reader ROW 7: "73 windows to t=365, none violated"; my recompute agrees).
+P4  fcmax at most 132 us                       TRUE  (reader REPORTED fcmax_max=132).
+    timed model's range 0.4-1.8 ms             TRUE as a quotation (reading_s1_second.txt; spec CC-17.3/line 194). But see OMISSION O-1: 132 us is BELOW it.
+    fcl 290 of 54328 takes, 5 per mille        LOOSE: figures exact (290/54328 = 5.3 per mille; REPORTED fcl=290 fl=54328 fcl_permille=5).
+                                               "takes" is the spec's word for the late event (CC-11.1: takes at which the clean was not complete),
+                                               but 54328 is `fl` = publications/flips. Say "290 pubblicazioni su 54328".
+P5  clean-clone verify exit 0 at 36791507      TRUE  (gate3_record.txt: "Attempt 2 at 36791507: EXIT 0"; 471 stages, 38,275 PASS, 0 FAIL).
+    Oracle epsilon 0 on four titles            TRUE  (gate3_record.txt section 6: WB 1.3, State of the Art, Capricorn One, Spooky Town; 109 PASS 0 FAIL).
+    no change under src/machine or Reference   TRUE  (record: "git diff --stat 7bd62868..HEAD -- src/machine include reference ... golden tools/...: EMPTY";
+                                                I also checked src/include/reference against the merge base 2d3cc191: only src/hal/rpi4 changes).
+    "so no Frozen Reference correction"        TRUE for R0582. For R0581 the same diff is empty over 7bd62868..HEAD only; R0581's own head 7bd62868
+                                               is not covered by that command, but git diff 2d3cc191..HEAD shows nothing under src/machine/include/reference.
+P6  his words "Dopo la congelata di R0582, R0581 ci si appoggia sopra" / "R0582 non puo' congelarsi senza R0581"
+           LOOSE: both strings are verbatim, but they are the TEXT OF OPTIONS that Claude wrote (R0581 risposte_r3.md, Q1 option a and Q3 option b),
+           not words he typed. His own words are the chosen labels "a: aspetta R0582 (Recommended)" and "b: base il ramo di R0581".
+           Draft Q2 says "Le tue parole"; the sitting_plan.txt line 71 and risposte.md:61 say the same thing but risposte.md:61 itself says "Q1 a's text ... Q3 b's text".
+           Correct to "Le due frasi delle opzioni che hai scelto".
+           Source file location: R0581 docs/gate4/risposte_r3.md (the draft cites R0582 docs/gate0/risposte.md, which holds the same quotes, lines 24, 44, 61).
+P7  R0581 alone failed rule L on its own image (S2 t=10 -9700)    TRUE.
+    r0582-gate0 contains R0581's branch                          TRUE (git: r0581-gate0 is the base; R0582 gate3_record "B = 7bd62868 (R0581's head)").
+    Protocol rule 4: serial, in ID order                         TRUE (CONCURRENT_RELEASE_PROTOCOL.md:45-51: "INTEGRATE AND FREEZE STRICTLY SERIALLY in ID order: merge one release, run the FULL
+                                                                 test suite, complete its Gate 4-5, freeze, then integrate the next"). See Q2 a below.
+P8  F-7                                        TRUE  (gate3_implementation_notes.txt:140-141 and D-4:99-100). "Did not occur here": LOOSE, see O-2 (the first capture's cause is
+                                               not recorded; the data is consistent with a healthy board, but it is an inference, not a record).
+P9  shipped today kernel8-r0580-shipped (784 x 256)   TRUE (CLAUDE.md item 1; folder /home/francesco/aminds-target-images/kernel8-r0580-shipped; R0581 risposte "784 colonne, 256 righe").
+    config.txt max_framebuffer_height=1500              TRUE for kernel8-r0582-f (deliver/kernel8-r0582-f/config.txt:80); the R0580 shipped config has no such line.
+    kernel8-r0582-shipped = the same bytes as -f        LOOSE: a plan, not a fact. Precedent exists (R0580 rebuilt from the merged commit "identica a kernel8-r0580-p2"),
+                                                        but the freeze must rebuild from the merged commit and confirm cmp-equal; say "se la ricostruzione e' identica".
+    rollback kernel8-r0580-shipped                      TRUE (CLAUDE.md item 1 order).
+
+QUESTION 1
+Q1-1  "t=10 +78 us e 0 quadri in ritardo": LOOSE. The unit is FIELDS ("campi"), not frames: the project corrected this exact word in R0581 (risposte_r3.md "It says
+      'campo' in place of 'quadro', and 69 late fields"). Use "0 campi in ritardo (R0581 da sola: 69)".
+Q1-2  "-9700 con 69", "73 finestre", "peggiore -1920"   TRUE.
+Q1-3  "(quadro alto + pulizia sul core 2)" TRUE.
+Q1-4  Option a: "Era il piano della tua risposta 'aspetta R0582': t=10 sul quadro alto si prova all'avvio di R0582" TRUE (the option text he chose says:
+      "t=10 sul quadro alto si prova all'avvio di R0582, con un'immagine R0582+R0581"). Note the sitting plan calls "rule L on the combined image" a reading of his words,
+      not his word (sitting_plan.txt:74-75); the draft states it as his plan. LOOSE but defensible.
+Q1-5  Option b: "R0581 senza R0582 ha gia' fallito t=10 due volte" TRUE (S1 -24110/76, S2 -9700/69). "fallirebbe di nuovo": LOOSE, a prediction. Support exists
+      (R0581 round 3 stopped before code: "no lever inside the bounds plausibly recovers t=10", docs/gate3/round3_design.txt per risposte_r3) but t=10 is noisy: R0580/R0579 six boots
+      -3384..+180 (reading_s2.txt:101); R0582 itself +41 and +78. Say "con ogni probabilita'".
+
+QUESTION 2
+Q2-1  Option a "un'unica unione su main, R0581 registrata prima per numero": LOOSE. Rule 4's letter is: merge one, full suite, Gate 4-5, freeze, THEN the next. A single
+      merge of both is not rule 4's letter; it is a decision for him (Architectural/Protocol authority) and the draft does not say it departs from rule 4. State it:
+      "un'unica unione e un solo giro di verifica, invece di due; la regola 4 chiederebbe due congelamenti in fila".
+Q2-2  Option a "kernel8-r0582-shipped (784 x 572, i 5 file del quadro alto)": "5 file" is wrong: 5 BUFFERS (n=5, ' flip: on n=5'), not files. 784 x 572 TRUE.
+Q2-3  Option a "Nessuna correzione della macchina di riferimento" TRUE.
+Q2-4  Option b "separarli vuol dire rifare R0582 su main": LOOSE-to-SOUND. R0582's clean range is the 572-row tall frame (clean_len 1,781,248; CC-7.3 span, the layer
+      is stacked on R0581's frozen-view layer); a 256-row R0582 does not exist and no sitting image of it exists (sitting_plan: "no 256-line R0582 image"). So it would be new work and a
+      new sitting: supported. NOT shown anywhere: that it can be re-cut at all without R0581 (not examined by any record).
+Q2-5  Option b "ripetere la verifica (circa 2,5 ore)": NO SOURCE for 2.5 h. The nearest record is R0580's passing clean-clone verify "about two hours (06:22-08:15)"
+      (R0580 question_check_costo.txt:98). R0582's own verify time is not written in the repo. Say "circa 2 ore (come R0580)" or drop the figure.
+      Also overstated as a DIFFERENCE: every option needs a full-suite verify after the merge (protocol rule 4); b needs two such runs (one per release) plus the re-cut, a needs one.
+Q2-6  Option b "Come dicevano le parole di 'aspetta R0582'": TRUE for the first sentence, but b CONTRADICTS the second quoted sentence ("R0582 non puo' congelarsi senza R0581").
+      The draft does not say so; add it.
+Q2-7  Option c "per un momento sarebbe congelato un quadro che fallisce": OVERSTATED / LOOSE. The branch r0582-gate0 contains r0581-gate0 as an ancestor and main differs from the
+      merge base only by CLAUDE.md and SIMD_PATHS_MILESTONE_STATE.md (git diff --stat 2d3cc191 main), so c is mechanically cheap (merge r0581-gate0, verify, freeze; then r0582-gate0) and
+      it is the order rule 4 prescribes. What is true: R0581 alone, at its own head, has a recorded FAIL RULE-L (S2 t=10). If Q1 is answered "a" the rule is accepted on the
+      combined image, and the only 'failing' interval is the time between the two freezes, in which a shipped image of R0581 alone would be a picture that fails t=10.
+      The draft should say whether R0581's freeze alone would ship an image (it would not need to: the shipped image can wait for R0582's freeze).
+      Also the draft omits that c is the only option that follows rule 4's letter AND his sentence 2.
+
+QUESTION 3
+Q3-1  "se la scheda si blocca, il lettore dice NON VALIDO e mette lo STOP sotto 'VALE ANCHE'" TRUE (F-7; D-4; CC-17.3 ranks 1 and 3; "ALSO APPLIES").
+Q3-2  "Nulla e' nascosto ... la riga in testa non e' lo STOP" TRUE. "Qui non e' successo": see O-2.
+Q3-3  Option a "Come e' scritto nella specifica che hai ratificato": TRUE (CC-17.3 rank 1 above rank 3; ratified 2026-12-07).
+Q3-4  Option b "Correggo il lettore e le sue prove prima della congelata": LOOSE (cost omitted). It changes a ratified ladder in BOTH readers and invalidates the 106 injected cases,
+      the 49 mutants (42 pairs) and the host verify, i.e. a new Gate 3 round, a new clean-clone verify and, strictly, a re-read of the two captures. The draft says nothing of the cost.
+
+======================================================================
+B. OMISSIONS (material to his decision)
+======================================================================
+O-1  The measured C is BELOW the model's range. Spec line 194: "if C lies outside 0.4-1.8 ms the question returns to him with the model re-run." fcmax_max = 132 us < 0.4 ms. The reader
+     only flags fcmax > 1,800 (C-FUORI-MODELLO) and prints REPORTED "recorded, not judged", so no reader line fires, but the clause literally applies on the low side. The direction is
+     favourable (the clean costs a quarter of the lowest modelled value; fcl 0.5 per cent against the model's 2.8 per cent at C = 560) and the draft prints the figures side by side
+     without saying 132 is outside. Also F-14: the reader does NOT print "the model's row for the measured C" (CC-17.3), the reading session must put it by hand. It has not been put in
+     reading_s1_second.txt. Either add the row or tell him the clause fires and is harmless.
+O-2  Why the first capture was short is not recorded anywhere (reading_s1.txt: "ends at the status line t=385, no t=390, no record after it"). The board lines at t=385 of capture 1
+     match capture 2's t=385 (pc=$00C6F8C0, dmacon=$0000, max_step_cck=1), so the board was alive; the likely cause is the capture, not the board. That is why Q3's "qui non e' successo" is an
+     inference. Say so, or ask him the one fact he has (did he stop the logger / was the cable pulled?), or leave Q3 without the claim.
+O-3  The visual acceptance of R0581 (State of the Art bars above line 44 and below line 299, the menu centred, t1/b1/m1 questions: R0581 sitting_plan.txt:15,38-39, ADR-0058 A6 line 114
+     "closed at R0581's freeze ... PROVIDED THE SITTING READS IT") comes from R0581's own S1 on the R0581-alone image, not from this sitting; R0582's S1 was Spooky Town only ("NIENTE State of the Art";
+     gate3 F-15). Q1 a, as written, says "R0581 chiude la sua regola L", which is right, but "R0581 e' accettata" also leans on R0581's S1 visual answers. Say it in one line.
+O-4  t=10 noise: two R0582 boots (+41 invalid, +78 valid) against six R0580/R0579 boots of -3384..+180 and R0581's -9700/-24110. A margin of +78 at t=10 is the first positive value after a
+     history of negatives; the window passes at both boots, but the draft's tone ("tiene") could mention that this is two boots, not a distribution. He already decided to read t=10 at one sitting; low weight.
+O-5  What the freeze also carries and the draft does not list: (a) check_cck_structure.sh's base moves to this image (CLAUDE.md: it moved at R0580's freeze) and R0561 (held, needing the rebase) will read
+     the moved base; (b) the frozen view gets its 24th layer (gate3 notes line 67-86); (c) three Gate 3 findings that are open for him: F-7 (Q3), F-8 (CC-16 names the wrong killers; the mutant is killed),
+     F-14 (the model row beside C, see O-1), F-15 (R0581 I-ORDER not carried over); F-18 is only a note that the copied scripts use rm -rf on a variable, as R0581's do (no action asked);
+     (d) the pre-existing failures F-11 (R0562 P3c) and the known load flakes (R0536, R0541) are in the record, not in the freeze path.
+O-6  Q2 does not state the per-option effect on Q1: Q1 b (a separate R0581 boot) + Q2 c is the strict-rule-4 route; Q1 a + Q2 a is the quickest. The options are independent in the draft but not in fact:
+     Q1 b followed by Q2 a/b would be incoherent. Order them as a pair or note it.
+
+======================================================================
+C. CONCRETE CORRECTIONS
+======================================================================
+ 1. Q1 text: "0 quadri in ritardo" -> "0 campi in ritardo".
+ 2. P4 / Q-texts: "290 of 54328 takes" -> "290 pubblicazioni su 54328" (or keep "take" only with its definition).
+ 3. Q2 text: "Le tue parole" -> "Le due frasi delle opzioni che hai scelto" (they are option text, not typed by him; cite R0581 docs/gate4/risposte_r3.md).
+ 4. Q2 a: "i 5 file del quadro alto" -> "le 5 immagini (buffer) del quadro alto"; add that one merge departs from rule 4's letter (two freezes in a row); add "se la ricostruzione dal commit unito e' identica".
+ 5. Q2 b: "circa 2,5 ore" -> "circa 2 ore (la verifica di R0580)" or drop; add that b contradicts his sentence "R0582 non puo' congelarsi senza R0581" and that no 256-line R0582 image has ever been built or sat.
+ 6. Q2 c: replace "per un momento sarebbe congelato un quadro che fallisce" with: "R0581 sarebbe congelata da sola con il suo t=10 gia' fallito (-9700); la regola L si legge sull'immagine di R0582". Add that c is the only order that follows protocol rule 4 and costs no re-cut (r0581-gate0 is already an ancestor).
+ 7. Q3: add "132 us e' sotto l'intervallo 0.4-1.8 ms del modello: in meglio" or put the model row beside C (F-14); change "Qui non e' successo" to "Qui non risulta (la prima registrazione e' solo finita presto a t=385, la scheda era viva)".
+ 8. Q3 b: add its cost (both readers, 106 injected cases, 49 mutants, a new verify).
+ 9. Q1 b: "fallirebbe di nuovo" -> "con ogni probabilita' fallirebbe di nuovo".
+10. Keep P9 as plan ("sara' di serie") and keep the max_framebuffer_height=1500 line (TRUE, and the R0580 shipped config lacks it, so the freeze changes the config too).
