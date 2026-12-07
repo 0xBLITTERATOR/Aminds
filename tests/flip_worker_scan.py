@@ -26,6 +26,19 @@
 #       allowed); fw_mbox starts on a 64-byte line and is a whole number of lines long (nm -S)
 #   stack: the static stack chain from smp_flip_worker_main (den_worker_scan.stack_chain) is at most 2,048 bytes (ADR-0084 D1.4: a margin, not a
 #       derivation; information beside it: the deepest path)
+#
+# R0582 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md revision 3 CC-10, CC-16 B1-B8):
+# AMENDED BY NAME - THE CLEAN MOVES TO CORE 2, in ONE noinline leaf of the unit, fw_clean (dsb sy; dc cvac per line; dsb sy; ret):
+#   F4  the set is {smp_flip_worker_main, fw_mbox_call, fw_clean}
+#   F6  dc cvac only in fw_clean; dc civac only in fw_mbox_call; no dc ivac, no other dc, no ic, tlbi, at
+#   F9  fw_clean is noinline too (beside fw_mbox_call), and the unit defines it
+#   F11 (new) the barrier: in fw_clean's listing a dsb sy precedes the first dc cvac and a dsb sy follows the last dc cvac before the function's one ret;
+#       fw_clean holds no memory access other than dc cvac, no br/blr, no branch leaving it except ret; and, BEST EFFORT (a listing shows linear
+#       order, not dominance: CC-10 [r2, N-4]), every bl to fw_clean in the range follows an ldar in the same caller in listing order
+#   F10 unchanged (fw_clean forms no adrp address: its operands are registers from ctl)
+#   --selftest: ADR-0084 D2's "its named rule AND NO OTHER" is amended by A-4 (row 17): a mutant whose planting necessarily trips a second rule names
+#       the SET it must fail, and no rule outside that set: B1 {F11}, B2 {F11}, B3 {F11}, B4 {F6}, B5 {F6}, B6 {F6}, B7 {F6, F9, F11}, B8a {F11},
+#       B8b {F4, F11}; every R0546 mutant keeps its one-rule set.
 # usage: flip_worker_scan.py <den_worker_scan.py> <dis> <nm -S> <elf> <src-root> <kind cores|cal> [--selftest]
 import os, re, sys, importlib.util, collections
 
@@ -40,7 +53,7 @@ for l in open(nm_p):
     if len(p) == 4:
         try: SYMS.append((int(p[0], 16), int(p[1], 16), p[3]))
         except ValueError: pass
-ALLOW = {"smp_flip_worker_main", "fw_mbox_call"}
+ALLOW = {"smp_flip_worker_main", "fw_mbox_call", "fw_clean"}   # R0582 (A-4, CC-10 F4): fw_clean added
 DATA_ALLOW = {"fw_mbox", "fw_hist"}
 ADD = re.compile(r"^(x\d+),\s*(x\d+),\s*#(0x[0-9a-f]+|\d+)$")
 MEM = re.compile(r"^[xw]\d+(?:,\s*[xw]\d+)?,\s*\[(x\d+)(?:,\s*#(-?0x[0-9a-f]+|-?\d+))?\]")
@@ -49,13 +62,14 @@ FORBID2 = {"svc", "hvc", "smc", "sev", "sevl", "wfi", "wfe"}
 ASM = ("smp_flip_worker", "fw_paint", "fw_ctx", "fw_wait", "fw_run", "fw_idle")
 UNIT, HDR = "smp_flip_worker_main.c", "smp_flip_cells.h"
 STACK_BOUND = 2048
-RULES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+RULES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]   # R0582: F11 added (A-4, CC-10)
 TITLE = {"1": "system registers: cntpct_el0, cntfrq_el0 reads only; no msr", "2": "no svc hvc smc sev sevl wfi wfe (range and assembly)",
-         "3": "no br, no blr", "4": "branch targets in {smp_flip_worker_main, fw_mbox_call}",
-         "5": "peripheral window: only the three mailbox addresses, only in fw_mbox_call", "6": "cache maintenance: dc civac only, only in fw_mbox_call",
+         "3": "no br, no blr", "4": "branch targets in {smp_flip_worker_main, fw_mbox_call, fw_clean}",
+         "5": "peripheral window: only the three mailbox addresses, only in fw_mbox_call", "6": "cache maintenance: dc cvac only in fw_clean, dc civac only in fw_mbox_call; nothing else",
          "7": "no exclusive pair, no LSE (range, assembly); the image census by kind", "8": "the assembly's form: one bl, no wfe, the descriptor reloaded and tested",
-         "9": "the sources: include set, names, mrs/msr text, always_inline helpers, fw_mbox_call noinline",
-         "10": "data addresses: only fw_mbox, fw_hist; fw_mbox in whole 64-byte lines"}
+         "9": "the sources: include set, names, mrs/msr text, always_inline helpers, fw_mbox_call and fw_clean noinline",
+         "10": "data addresses: only fw_mbox, fw_hist; fw_mbox in whole 64-byte lines",
+         "11": "fw_clean: dsb sy before the first and after the last dc cvac, one ret, no other access, no branch out; its calls after an ldar"}
 
 
 def data_ok(a, syms):
@@ -100,15 +114,57 @@ def f9(texts):
                 found.add(fn)
                 if fn == "smp_flip_worker_main":
                     continue
-                if fn == "fw_mbox_call":
+                if fn in ("fw_mbox_call", "fw_clean"):                    # R0582 (A-4, CC-10 F9): fw_clean is noinline too
                     if not re.search(r"__attribute__\s*\(\(\s*noinline\s*\)\)", pre):
-                        bad.append("%s defines fw_mbox_call without __attribute__((noinline))" % f)
+                        bad.append("%s defines %s without __attribute__((noinline))" % (f, fn))
                     continue
                 if not (re.search(r"\bstatic\b", pre) and re.search(r"\binline\b", pre) and re.search(r"__attribute__\s*\(\(\s*always_inline\s*\)\)", pre)):
                     bad.append("%s defines %s without static inline __attribute__((always_inline))" % (f, fn))
-            for need in ("smp_flip_worker_main", "fw_mbox_call"):
+            for need in ("smp_flip_worker_main", "fw_mbox_call", "fw_clean"):
                 if need not in found:
                     bad.append("%s does not define %s" % (f, need))
+    return bad
+
+
+MEMOP = re.compile(r"^(ld|st|prfm|cas|swp)")
+
+
+def f11(funcs, seen):
+    """R0582 (A-4, CC-10 F11): fw_clean's barrier and shape, on the listing; the call sites, best effort"""
+    bad = []
+    fc = [f for f in funcs if dws.base(f) == "fw_clean"]
+    if len(fc) != 1:
+        return ["fw_clean has %d listing(s) in the image (want exactly 1: a noinline leaf)" % len(fc)]
+    ins = funcs[fc[0]]
+    ops = [(op, args) for _a, op, args, _w in ins]
+    cv = [i for i, (op, a) in enumerate(ops) if op == "dc" and a.startswith("cvac")]
+    rets = [i for i, (op, a) in enumerate(ops) if op == "ret"]
+    if not cv:
+        bad.append("fw_clean holds no dc cvac")
+    if len(rets) != 1:
+        bad.append("fw_clean holds %d ret (want 1)" % len(rets))
+    if cv:
+        pre = [i for i, (op, a) in enumerate(ops) if op == "dsb" and a.strip() == "sy" and i < cv[0]]
+        post = [i for i, (op, a) in enumerate(ops) if op == "dsb" and a.strip() == "sy" and cv[-1] < i and (not rets or i < rets[0])]
+        if not pre:
+            bad.append("no dsb sy precedes fw_clean's first dc cvac")
+        if not post:
+            bad.append("no dsb sy follows fw_clean's last dc cvac before its ret")
+    for op, a in ops:
+        if MEMOP.match(op):
+            bad.append("fw_clean holds a memory access: %s %s" % (op, a))
+        if op in ("br", "blr", "bl", "blraa", "braa"):
+            bad.append("fw_clean holds %s %s" % (op, a))
+        if op == "b" or op.startswith("b.") or op in ("cbz", "cbnz", "tbz", "tbnz"):
+            m = dws.TGT.search(a)
+            if m and dws.base(m.group(2)) != "fw_clean":
+                bad.append("fw_clean branches out: %s %s" % (op, a))
+    for f in seen:
+        lst = funcs.get(f, [])
+        for k, (_a, op, args, _w) in enumerate(lst):
+            if op == "bl" and re.search(r"<fw_clean(\.[a-z_]+\.\d+)?>", args):
+                if not any(o == "ldar" for _x, o, _y, _z in lst[:k]):
+                    bad.append("%s calls fw_clean with no ldar before it in its listing" % f)
     return bad
 
 
@@ -141,7 +197,7 @@ def scan(dis_text, elf, syms, texts):
                 v["3"].append("%s: %s" % (f, op))
             if dws.EXCL.match(op) or dws.LSE.match(op):
                 v["7"].append("%s: %s" % (f, op))
-            if op == "dc" and not (args.startswith("civac") and bf == "fw_mbox_call"):
+            if op == "dc" and not ((args.startswith("civac") and bf == "fw_mbox_call") or (args.startswith("cvac") and bf == "fw_clean")):   # R0582 (A-4, CC-10 F6)
                 v["6"].append("%s: dc %s" % (f, args))
             if op in ("ic", "tlbi", "at"):
                 v["6"].append("%s: %s" % (f, op))
@@ -242,6 +298,7 @@ def scan(dis_text, elf, syms, texts):
         if where.get(("dw_loop", "ldaxr"), 0) != 1:
             v["7"].append("dw_loop holds %d ldaxr (want exactly 1 in a cores image)" % where.get(("dw_loop", "ldaxr"), 0))
     v["9"].extend(f9(texts))
+    v["11"].extend(f11(funcs, seen))
     st = dws.stack_chain(funcs, seen, root)
     return v, {"reachable": sorted(seen), "insns": ninsn, "census": dict(where), "stack": st}
 
@@ -320,9 +377,12 @@ if SELFTEST:
           ("a call of memset in the unit", "9", srcmut(UNIT, "    fw_win_reset(&w);\n", "    fw_win_reset(&w); memset(r, 0, sizeof r);\n")),
           ("an include of uart0.h in the header", "9", srcmut(HDR, "#include <stdatomic.h>", "#include <stdatomic.h>\n#include \"uart0.h\""))]
     def judge(name, rule, vv):
+        # R0582 (A-4 row 17, CC-10): the rule may be a SET - a mutant whose planting necessarily trips a second rule fails exactly that set
         global bad
-        failed = sorted((r for r in RULES if vv.get(r)), key=int); ok = failed == [rule]
-        print("  [%s] selftest: mutant '%s' fails F%s alone%s" % ("PASS" if ok else "FAIL", name, rule, "" if ok else " (got %s)" % failed)); bad += not ok
+        want = sorted(rule, key=int) if isinstance(rule, (set, frozenset)) else [rule]
+        failed = sorted((r for r in RULES if vv.get(r)), key=int); ok = failed == want
+        print("  [%s] selftest: mutant '%s' fails %s%s%s" % ("PASS" if ok else "FAIL", name, "{" + ", ".join("F" + r for r in want) + "}" if len(want) > 1 else "F" + want[0],
+              " alone" if len(want) == 1 else " and no other", "" if ok else " (got %s)" % failed)); bad += not ok
     for name, rule, mut in M:
         try: vv, _ = scan(mut(dis), elf, SYMS, texts)
         except AssertionError as e: print("  [FAIL] selftest cannot plant:", name, e); bad += 1; continue
@@ -331,6 +391,67 @@ if SELFTEST:
         vv, _ = scan(dis, elf, sy, texts); judge(name, rule, vv)
     for name, rule, g in MT:
         try: vv, _ = scan(dis, elf, SYMS, g(texts))
+        except AssertionError as e: print("  [FAIL] selftest cannot plant:", name, e); bad += 1; continue
+        judge(name, rule, vv)
+    # R0582 (A-4, CC-10, CC-16 B1-B8): the clean's mutants, on the listing (L), the sources (S) or both (LS)
+    def fclean_edit(d, fn):
+        out, inside = [], False
+        lines = d.split("\n"); idx = []
+        for i, l in enumerate(lines):
+            m = dws.SYM.match(l.rstrip())
+            if m: inside = dws.base(m.group(2)) == "fw_clean"
+            elif inside and dws.INS.match(l): idx.append(i)
+        assert idx, "fw_clean"
+        return "\n".join(fn(lines, idx))
+    def drop_dsb(which):
+        def g(d):
+            def fn(lines, idx):
+                ds = [i for i in idx if dws.INS.match(lines[i]).group(3) == "dsb"]
+                assert ds, "dsb"
+                k = ds[0] if which == "first" else ds[-1]
+                return [l for i, l in enumerate(lines) if i != k]
+            return fclean_edit(d, fn)
+        return g
+    def dsb_to(new):
+        def g(d):
+            def fn(lines, idx):
+                ds = [i for i in idx if dws.INS.match(lines[i]).group(3) == "dsb"]
+                assert ds, "dsb"
+                lines = list(lines); m = dws.INS.match(lines[ds[0]])
+                lines[ds[0]] = "  %s:\t%s \t%s" % (m.group(1), m.group(2), new)
+                return lines
+            return fclean_edit(d, fn)
+        return g
+    def inline_fw_clean(d):
+        # B7's listing: fw_clean's body inlined into smp_flip_worker_main (its dsb/dc/dsb in the worker, its own listing gone, the bl gone)
+        out, inside, body = [], False, []
+        for l in d.split("\n"):
+            m = dws.SYM.match(l.rstrip())
+            if m: inside = dws.base(m.group(2)) == "fw_clean"
+            if inside:
+                mi = dws.INS.match(l)
+                if mi and mi.group(3) != "ret" and not (mi.group(3) in ("b", "cbz", "cbnz", "tbz", "tbnz") or mi.group(3).startswith("b.")):
+                    body.append(mi.group(3) + "\t" + mi.group(4))    # the loop's own branches become the worker's local ones: not planted
+                continue
+            mi = dws.INS.match(l)
+            if mi and mi.group(3) == "bl" and "<fw_clean" in mi.group(4): continue
+            out.append(l)
+        assert body, "fw_clean"
+        return inject("\n".join(out), "smp_flip_worker_main", body)
+    B = [("B1: the leading dsb sy removed from fw_clean", {"11"}, drop_dsb("first"), None),
+         ("B2: the trailing dsb sy removed from fw_clean", {"11"}, drop_dsb("last"), None),
+         ("B3: the leading dsb sy replaced by dmb sy", {"11"}, dsb_to("dmb\tsy"), None),
+         ("B3: the leading dsb sy replaced by dmb ish", {"11"}, dsb_to("dmb\tish"), None),
+         ("B4: a dc ivac in fw_clean", {"6"}, lambda d: inject(d, "fw_clean", ["dc\tivac, x0"]), None),
+         ("B5: a dc civac in fw_clean", {"6"}, lambda d: inject(d, "fw_clean", ["dc\tcivac, x0"]), None),
+         ("B6: an inline-asm dc cvac planted in smp_flip_worker_main's loop", {"6"}, lambda d: inject(d, "smp_flip_worker_main", ["dc\tcvac, x0"]),
+          srcmut(UNIT, "        nfields++;\n", "        __asm__ volatile(\"dc cvac, %0\" :: \"r\"(next) : \"memory\");\n        nfields++;\n")),
+         ("B7: fw_clean not noinline (the attribute removed; inlined)", {"6", "9", "11"}, inline_fw_clean,
+          srcmut(UNIT, "__attribute__((noinline)) static void fw_clean(", "static void fw_clean(")),
+         ("B8a: a second memory access in fw_clean", {"11"}, lambda d: inject(d, "fw_clean", ["ldr\tx3, [x0]"]), None),
+         ("B8b: a branch out of fw_clean other than ret", {"4", "11"}, lambda d: inject(d, "fw_clean", ["b\t80000 <kernel_main>"]), None)]
+    for name, rule, lm, sm in B:
+        try: vv, _ = scan(lm(dis) if lm else dis, elf, SYMS, sm(texts) if sm else texts)
         except AssertionError as e: print("  [FAIL] selftest cannot plant:", name, e); bad += 1; continue
         judge(name, rule, vv)
     vv, _ = scan(dis, elf, SYMS, texts)
