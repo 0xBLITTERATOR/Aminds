@@ -435,3 +435,7 @@ Equivalent mutants, if any, are listed with their pins at Gate 3; none is declar
 | N-6 P5's other half | CC-15.12 row 2 |
 | N-7 text | ADR draft header, A-4.D4, A-4.5, row 4, row 28; CC-15.12 row 9 (FG7 `:17`); Release Document Status; CC-14.2; CC-8.3 L2 rows |
 | N-8 L1's parenthetical | CC-8.2 |
+
+---
+
+**Dated note, 2026-12-07, Gate 5 (Model in force: Sonnet; F-8 of Gate 3's findings; the ratified text above is NOT rewritten).** CC-15.12 row 10 and CC-16's M-LAYER name `check_smp_barrier.sh` B11/B12 as the killers of the layer's removal. Gate 3 found they do NOT kill it: they pass with the twenty-fourth layer off. The real killers are R0567's `check_usbp_structure.sh` (a), R0568's `check_usbh_structure.sh` (a) and `mutate_clean_cells.sh`'s M-LAYER (the layer's pin check). The mutant is killed; the killer named in the text is wrong. Reference: `docs/gate3/gate3_implementation_notes.txt` F-8.
