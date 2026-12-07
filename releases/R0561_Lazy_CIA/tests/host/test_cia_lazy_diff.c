@@ -51,6 +51,12 @@
  *      stepping a copy of the EXACT CIA with the reference am_cia_e_tick, on
  *      which an enabled source underflows or an enabled Timer B, running and
  *      chained to Timer A, is fed (UINT32_MAX when none within 2 x CAP + 2);
+ *      [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A2, R0565,
+ *      A2.5's dependency sentence): or on which Timer A underflows while an
+ *      output-mode transmission is running (sdr_out_left != 0 before the
+ *      tick) and SP is enabled - the 16th such underflow raises SP through
+ *      icr_raise, which moves /IRQ; releases/R0561_Lazy_CIA/docs/
+ *      rebase_record.txt];
  *   I3 debt <= 255 and left <= 255 (the ratified cap, a literal here: a cap
  *      raised in the header must not move the test's bound, M16);
  *   I4 each CIA's stored irq_line equals its exact irq_line;
@@ -141,7 +147,9 @@ static uint32_t h_indep_one(const am_cia_t *e)
     uint32_t n;
     for (n = 1u; n <= 2u * CAP + 2u; n++) {
         int b_run = (c.crb & AM_CIA_CR_START) != 0u, b_ch = b_chained(c.crb);
+        int sp_run = c.sdr_out_left != 0u;   /* R0561's rebase: R0565's output mode (A2.2) */
         (void)am_cia_e_tick(&c);
+        if (c.ta.pb_pulse != 0u && sp_run && (c.icr_mask & AM_CIA_ICR_SP) != 0u) { return n; }
         if (c.ta.pb_pulse != 0u && (c.icr_mask & AM_CIA_ICR_TA) != 0u) { return n; }
         if (c.tb.pb_pulse != 0u && (c.icr_mask & AM_CIA_ICR_TB) != 0u) { return n; }
         if (c.ta.pb_pulse != 0u && b_run && b_ch && (c.icr_mask & AM_CIA_ICR_TB) != 0u) { return n; }
@@ -336,6 +344,16 @@ static void rnd_write(void)
     wr(a ? CIAA_REG(r) : CIAB_REG(r), v);
 }
 
+/* R0561's rebase: family S's SDR write (an output-mode transmission starts, or a byte goes pending, when SPMODE = 1; A2.2), now and then
+ * a CRA write that keeps or leaves output mode (CC-44) and a mask write that keeps SP enabled with or without TA */
+static void sdr_write(void)
+{
+    uint32_t base = (rnd() % 4u == 0u) ? CIAB_REG(0) : CIAA_REG(0), k = rnd() % 10u;
+    if (k < 7u) { wr(base + ((uint32_t)AM_CIA_REG_SDR << 8), (uint8_t)rnd()); }
+    else if (k < 9u) { wr(base + ((uint32_t)AM_CIA_REG_CRA << 8), (rnd() % 3u == 0u) ? 0x11u : 0x51u); }
+    else { wr(base + ((uint32_t)AM_CIA_REG_ICR << 8), (rnd() & 1u) ? 0x88u : 0x01u); }
+}
+
 static void rnd_read(void)
 {
     uint32_t r = rnd() % 16u, k = rnd() % 100u;
@@ -399,12 +417,12 @@ int main(int argc, char **argv)
     int bad = 0;
     size_t q;
 
-    if (argc < 6) { fprintf(stderr, "usage: %s <R|D|L> <seed0> <nseeds> <cck_per_seed> <trace>\n", argv[0]); return 2; }
+    if (argc < 6) { fprintf(stderr, "usage: %s <R|D|L|S> <seed0> <nseeds> <cck_per_seed> <trace>\n", argv[0]); return 2; }
     fam = argv[1][0];
     seed0 = (unsigned)strtoul(argv[2], NULL, 10);
     nseeds = (unsigned)strtoul(argv[3], NULL, 10);
     ncck = strtoull(argv[4], NULL, 10);
-    if (fam != 'R' && fam != 'D' && fam != 'L') { return 2; }
+    if (fam != 'R' && fam != 'D' && fam != 'L' && fam != 'S') { return 2; }
     g_out = fopen(argv[5], "w");
     if (g_out == NULL) { return 2; }
     for (q = 0u; q < sizeof g_med.bytes; q++) { g_med.bytes[q] = (unsigned char)((q * 2654435761u) >> 13); }
@@ -412,7 +430,7 @@ int main(int argc, char **argv)
         uint64_t t0 = 0u;
         uint32_t gap_mode;
         g_seed = seed0 + s;
-        g_rng = (uint64_t)(g_seed + (fam == 'R' ? 0u : fam == 'D' ? 1000000u : 2000000u)) * 0x9E3779B97F4A7C15ULL + 12345u;
+        g_rng = (uint64_t)(g_seed + (fam == 'R' ? 0u : fam == 'D' ? 1000000u : fam == 'L' ? 2000000u : 3000000u)) * 0x9E3779B97F4A7C15ULL + 12345u;
         g_h = 1469598103934665603ULL;
         g_nobs_seed = 0u;
 #if R0561_LAZY
@@ -426,6 +444,18 @@ int main(int argc, char **argv)
             wr(CIAB_REG(AM_CIA_REG_TALO), 0x00u); wr(CIAB_REG(AM_CIA_REG_TAHI), 0x00u); wr(CIAB_REG(AM_CIA_REG_ICR), 0x1Fu); wr(CIAB_REG(AM_CIA_REG_CRA), 0x11u);
             if ((rnd() & 1u) != 0u) {   /* and half the seeds also run CIA-B Timer B chained to it, disabled: chain feeds on every tick */
                 wr(CIAB_REG(AM_CIA_REG_TBLO), (uint8_t)(rnd() % 7u)); wr(CIAB_REG(AM_CIA_REG_TBHI), 0x00u); wr(CIAB_REG(AM_CIA_REG_CRB), 0x51u);
+            }
+        }
+        if (fam == 'S') {
+            /* R0561's rebase (ADR-0022 A2, R0565): BOTH CIAs in serial OUTPUT mode on Timer A (START, SPMODE; continuous or one-shot), a
+             * small latch, SP ENABLED and Timer A DISABLED in the mask - the state in which a Timer A underflow the horizon skipped
+             * could complete a transmission and move /IRQ. The R family's writes still run (they move CRA, the mask and the latches). */
+            unsigned i;
+            for (i = 0u; i < 2u; i++) {
+                uint32_t base = i ? CIAB_REG(0) : CIAA_REG(0);
+                wr(base + ((uint32_t)AM_CIA_REG_TALO << 8), (uint8_t)(1u + rnd() % 40u)); wr(base + ((uint32_t)AM_CIA_REG_TAHI << 8), 0x00u);
+                wr(base + ((uint32_t)AM_CIA_REG_ICR << 8), 0x7Fu); wr(base + ((uint32_t)AM_CIA_REG_ICR << 8), 0x88u);
+                wr(base + ((uint32_t)AM_CIA_REG_CRA << 8), (rnd() % 4u == 0u) ? 0x59u : 0x51u);
             }
         }
         while (t0 < ncck) {
@@ -447,7 +477,8 @@ int main(int argc, char **argv)
             case 2:  gap = rnd() % 3000u; break;
             default: gap = (rnd() % 8u == 0u) ? rnd() % 40000u : rnd() % 50u; break;
             }
-            if (op < 550u) { rnd_write(); }
+            if (fam == 'S' && op < 250u) { sdr_write(); }
+            else if (op < 550u) { rnd_write(); }
             else if (op < 790u) { rnd_read(); }
             else if (op < 840u) { uint32_t kk = rnd(); (void)am_cia_serial_input(&g_m.chipset.cia_a, (int)(kk & 1u), (int)((kk >> 1) & 1u)); c_ser++; observe(4); }
             else if (op < 870u) { (void)am_chipset_disk_index(&g_m.chipset); c_flag++; observe(4); }
