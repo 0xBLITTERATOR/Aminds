@@ -5029,6 +5029,10 @@ add_test(NAME r0582_cells COMMAND bash ${R0582_TESTS}/run_clean_cells.sh)
 add_test(NAME r0582_cells_mutants COMMAND bash ${R0582_TESTS}/mutate_clean_cells.sh)
 add_test(NAME r0582_structure COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py)
 add_test(NAME r0582_structure_selftest COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py --selftest)
+add_test(NAME r0582_reader_selftest COMMAND python3 -I -B ${R0582_TARGET}/read_s1_r0582.py --selftest)
+add_test(NAME r0582_reader_b_selftest COMMAND python3 -I -B ${R0582_TARGET}/read_s1b_r0582.py --selftest)
+add_test(NAME r0582_reader_injections COMMAND python3 -I -B ${R0582_TARGET}/inject_s1_r0582.py --quiet)
+add_test(NAME r0582_reader_mutants COMMAND bash ${R0582_TARGET}/mutate_read_s1_r0582.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -6186,6 +6190,12 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 structure checks K1-K10 - the publication holds no clean, the worker cleans, the grammar agrees - and their selftest..."
     COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py
     COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the sitting readers - read_s1_r0582.py and read_s1b_r0582.py selftests, every foreseen failure of S1 injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${R0582_TARGET}/read_s1_r0582.py --selftest
+    COMMAND python3 -I -B ${R0582_TARGET}/read_s1b_r0582.py --selftest
+    COMMAND python3 -I -B ${R0582_TARGET}/inject_s1_r0582.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the readers mutants - each must be killed by the injected set, every pair by a case read otherwise than declared..."
+    COMMAND bash ${R0582_TARGET}/mutate_read_s1_r0582.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
