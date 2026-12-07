@@ -319,10 +319,14 @@ expect "(b) am_cia_tod_tick( is called twice, from am_chipset_tick (unchanged)" 
 ct2=""
 while IFS= read -r f; do r=$(calls_only "$f" am_chipset_tick | sed "s|^|$f:|" | tr '\n' ' '); ct2="${ct2}${r}"; done < <(grep -rlE 'am_chipset_tick' src --include='*.c' --include='*.h' | sort)
 expect "(b) am_chipset_tick( is called once in src/, from am_bus.c's enter_one_cck (D7.1: the debt counts calls with cck % 5 == 0)" "${ct2}" "src/machine/am_bus.c:enter_one_cck 1 "
-expect "(b) am_cia_port_b_pin( is called only from am_chipset_disk_sense (1) and am_chipset_disk_drive_pins (5)" \
-    "$(calls_tree am_cia_port_b_pin)" "src/machine/am_chipset.c:am_chipset_disk_drive_pins 5 src/machine/am_chipset.c:am_chipset_disk_sense 1 "
-expect "(b) the drive's pins read all five on the exact copy of CIA-B (PB7 under PBON included), and the disk sense reads PB3 only on the stored one" \
-    "$(fbody "${CHIP}" am_chipset_disk_drive_pins | grep -oE 'am_cia_port_b_pin\(&cia_b_exact, [0-9]u\)' | wc -l) $(fbody "${CHIP}" am_chipset_disk_sense | grep -oE 'am_cia_port_b_pin\(&chipset->cia_b, 3u\)' | wc -l)" "5 1"
+# [R0561's rebase onto main, 2026-12-07 (releases/R0561_Lazy_CIA/docs/rebase_record.txt; ADR-0091's ADR-0022 row): R0570 added PB4-PB6
+#  (SEL1*-SEL3*) to am_chipset_disk_drive_pins under AM_EXT_DRIVES, and the rebase reads them on the same exact copy (PB6 under PBON is
+#  Timer A's output, a deferred quantity). The stripper keeps the #ifdef arm, so the count is 8 in the text, whatever the build defines.
+#  Was 5 and "all five".]
+expect "(b) am_cia_port_b_pin( is called only from am_chipset_disk_sense (1) and am_chipset_disk_drive_pins (8: PB0-PB3, PB7, and PB4-PB6 under AM_EXT_DRIVES)" \
+    "$(calls_tree am_cia_port_b_pin)" "src/machine/am_chipset.c:am_chipset_disk_drive_pins 8 src/machine/am_chipset.c:am_chipset_disk_sense 1 "
+expect "(b) the drive's pins read all eight on the exact copy of CIA-B (PB6 and PB7 under PBON included), and the disk sense reads PB3 only on the stored one" \
+    "$(fbody "${CHIP}" am_chipset_disk_drive_pins | grep -oE 'am_cia_port_b_pin\(&cia_b_exact, [0-9]u\)' | wc -l) $(fbody "${CHIP}" am_chipset_disk_sense | grep -oE 'am_cia_port_b_pin\(&chipset->cia_b, 3u\)' | wc -l)" "8 1"
 
 # ---------------------------------------------------------------- (c)
 AS='(?:\+\+|--|[-+*/|&^]?=(?!=))'
@@ -373,6 +377,11 @@ expect "(c) am_chipset_reset clears both fields after the two CIA resets (O7)" \
 # and am_chipset_state_equal restated at 5 (the four ranges and the comparison of the two CIAs' exact views). Dispositions as R0559's
 # (Z a zeroing; O an operation on an object that is not a chipset or a machine; E state_equal's own ranges; F the freestanding
 # implementations; X the exporter's state that contains the machine, zeroed before init), plus O8 (the exact view's copy of a CIA).
+# [R0561's rebase onto main, 2026-12-07 (releases/R0561_Lazy_CIA/docs/rebase_record.txt): main's list had grown meanwhile, and the rows
+#  are carried with R0559's dispositions, none of them a chipset or a machine: R0564's three (am_disk_menu.c: counters O, filter_key O,
+#  init Z) and am_input_port_release_held (O); R0566's two am_keymap.c rows (am_keymap_build O, am_keymap_validate Z; R0566's usbhid_move.md
+#  2.6-2.7, the debt its freeze recorded for this list); and am_chipset_state_equal at 6 (R0563 D-A3.6 split its third range around
+#  ipl_clock_src: five ranges, plus the CIAs' exact views). 60 rows, the same list as check_audio_lazy_structure.sh (d).]
 want_d='src/hal/am_disk_io.c am_disk_io_init 1 Z
 src/hal/am_input_bridge.c am_input_bridge_init 1 Z
 src/hal/am_input_bridge.c process 1 O
@@ -380,8 +389,14 @@ src/hal/am_input_port.c am_input_port_boundary 1 O
 src/hal/am_input_port.c am_input_port_init 1 Z
 src/hal/am_input_port.c am_input_port_push_key 1 O
 src/hal/am_input_port.c am_input_port_push_reset 1 O
+src/hal/am_input_port.c am_input_port_release_held 1 O
 src/hal/am_input_port.c port_take 1 O
+src/hal/rpi4/am_disk_menu.c am_disk_menu_counters 1 O
+src/hal/rpi4/am_disk_menu.c am_disk_menu_filter_key 1 O
+src/hal/rpi4/am_disk_menu.c am_disk_menu_init 1 Z
 src/hal/rpi4/freestanding.c - 6 F
+src/hal/usbhid/am_keymap.c am_keymap_build 1 O
+src/hal/usbhid/am_keymap.c am_keymap_validate 1 Z
 src/machine/am_bus.c am_bus_cores_start 4 O
 src/machine/am_bus.c am_bus_init 1 Z
 src/machine/am_bus.c am_bus_present_start 1 O
@@ -397,7 +412,7 @@ src/machine/am_drive.c synth_sector 1 O
 src/machine/am_drive.c synth_track 1 O
 src/machine/am_kbd_model.c am_kbd_model_init 1 Z
 src/machine/am_kbd_model.c am_kbd_model_reset 1 Z
-src/machine/am_machine.c am_chipset_state_equal 5 E
+src/machine/am_machine.c am_chipset_state_equal 6 E
 src/machine/am_machine.c am_line_attach 1 O
 src/machine/am_memory.c am_memory_init 1 Z
 src/machine/am_memory.c am_memory_load_rom 2 O
@@ -433,9 +448,11 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_d="${got_d}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (54 rows: R0559's 53, am_chipset_state_equal restated at 5, am_chipset_cia_exact's memcpy added; a new hit fails)" \
+expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (60 rows: R0559's list as main carries it, am_chipset_state_equal restated at 6, am_chipset_cia_exact's memcpy added; a new hit fails)" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
-want_s='src/hal/rpi4/main.c - 3
+# [R0561's rebase, 2026-12-07: main.c holds five size assertions since R0571 (ADR-0092, the AM_EXT_DRIVES arm's two), as
+#  check_audio_lazy_structure.sh (d) says; was three.]
+want_s='src/hal/rpi4/main.c - 5
 src/machine/am_chipset.c - 1
 src/machine/am_chipset.c am_chipset_init 1'
 got_s=""
@@ -444,7 +461,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_s="${got_s}${r}
 "
 done < <(grep -rlE 'sizeof' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every whole-object sizeof of the chipset or the machine in src/ and tools/ is listed: main.c's three size assertions, am_chipset.c's tail assertion (restated by A1 D2: the four fields adjacent, cia_lazy_left last) and am_chipset_init's memset length" \
+expect "(d) every whole-object sizeof of the chipset or the machine in src/ and tools/ is listed: main.c's five size assertions, am_chipset.c's tail assertion (restated by A1 D2: the four fields adjacent, cia_lazy_left last) and am_chipset_init's memset length" \
     "$(printf '%s' "${got_s}" | sort)" "${want_s}"
 # tests/ and releases/*/tests/: the comparisons and copies of a whole or prefix chipset or machine, with their dispositions. R0559's 15
 # rows; the CIA adds a disposition to the one prefix comparison, test_timing_master_clock.c's, (iii-CIA) beside R0559's (iii): no CIA
@@ -454,6 +471,11 @@ expect "(d) every whole-object sizeof of the chipset or the machine in src/ and 
 # test_denise_collisions and test_audio_output_filter link aminds_reference (no deferred state); r0530_common.h's memcmp is its
 # Reference branch. W(i): one machine before and after calls that run no colour clock. C: a copy (the debt and the horizon travel
 # with the stored CIAs).
+# [R0561's rebase onto main, 2026-12-07: five rows main added meanwhile, each read for the CIA: R0562's test_digest_skip.c run_arm
+#  copies a whole chipset as a snapshot (C) and compares snapshots only through am_chipset_state_equal (the exact views); R0563's
+#  test_ipl_write_latency.c compares chipsets by memcmp only in its Reference branch (REF: in the machine build R0563_HAVE_PAULA
+#  routes both chipset_equal and machine_state_equal through am_chipset_state_equal), and T-EQ's memcpy/memcmp brackets pure reads of
+#  one machine with no colour clock between them (C, W(i)): no E tick runs, so the debt cannot move. 20 rows.]
 want_t2='releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c main memcmp REF
 releases/R0528_Presentation/tests/host/test_present_unit.c battery memcmp W(i)
 releases/R0528_Presentation/tests/host/test_present_unit.c battery memcpy C
@@ -461,6 +483,11 @@ releases/R0529_Disk_Swap_Amiga_Time/tests/host/rom_crossing.c snapshot_restore m
 releases/R0529_Disk_Swap_Amiga_Time/tests/host/rom_crossing.c snapshot_take memcpy C
 releases/R0530_Workbench_Hang/tests/host/r0530_common.h machine_equal memcmp REF
 releases/R0541_Denise_Core1/tests/host/test_cores_teardown.c main memcpy C
+releases/R0562_Core0_HAL/tests/host/test_digest_skip.c run_arm memcpy C
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c chipset_equal memcmp REF
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c machine_state_equal memcmp REF
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c teq memcmp W(i)
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c teq memcpy C
 tests/machine/test_denise_collisions.c test_group9_invariance memcmp REF
 tests/machine/test_denise_collisions.c test_group9_invariance memcmp REF
 tests/machine/test_denise_collisions.c test_group9_invariance memcpy REF
@@ -480,7 +507,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_t2="${got_t2}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite' tests releases/*/tests --include='*.c' --include='*.h' 2>/dev/null | grep -v '/frozen/' | sort)
-expect "(d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (15 rows: REF, W(i), C, and the one prefix comparison (iii)+(iii-CIA); a new hit fails)" \
+expect "(d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (20 rows: REF, W(i), C, and the one prefix comparison (iii)+(iii-CIA); a new hit fails)" \
     "$(printf '%s' "${got_t2}" | sort)" "$(printf '%s\n' "${want_t2}" | awk '{print $1, $2, $3}' | sort)"
 
 if [ "${FAIL}" -eq 0 ]; then echo "R0561 CIA LAZY STRUCTURE: PASS"; else echo "R0561 CIA LAZY STRUCTURE: FAIL"; fi

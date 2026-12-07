@@ -1,8 +1,8 @@
 diff --git a/src/machine/am_memory.c b/src/machine/am_memory.c
-index ce340f7..4513999 100644
+index 94dfd12..a3a82db 100644
 --- a/src/machine/am_memory.c
 +++ b/src/machine/am_memory.c
-@@ -246,28 +246,36 @@ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t addres
+@@ -262,28 +262,36 @@ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t addres
   * company. The remaining const readers on this path - path_word_read,
   * timed_byte_read, custom_read_word, resolve_timed_cycle and this
   * function - are unchanged.
@@ -47,7 +47,7 @@ index ce340f7..4513999 100644
  }
  
  /*
-@@ -551,7 +559,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
+@@ -575,7 +583,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
  {
      uint8_t reg = 0u;
      uint8_t cls = 0u;
@@ -56,7 +56,7 @@ index ce340f7..4513999 100644
      uint8_t value = 0x00u;
      uint16_t word = 0x0000u;
  
-@@ -588,7 +596,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
+@@ -612,7 +620,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
      }
      /* R0406, clause (3). */
      cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
@@ -65,7 +65,7 @@ index ce340f7..4513999 100644
          /*
           * R0452 (ADR-0055 D3): the disk sense lines are refreshed from
           * CIA-B's SEL0* pin IMMEDIATELY BEFORE every guest read of CIA-A
-@@ -605,7 +613,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
+@@ -629,7 +637,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
           * Were it ever to fail, CIA-A keeps its previous - pulled-up or
           * last-derived - wiring, never an invented one.
           */
@@ -74,7 +74,7 @@ index ce340f7..4513999 100644
              /*
               * R0462 (ADR-0061 D3.6): the VALUE comes from the drive,
               * through the bus that owns the wire - so this function gains
-@@ -617,7 +625,15 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
+@@ -641,7 +649,15 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
              (void)am_chipset_disk_sense(memory->chipset,
                                          am_bus_drive_sense_bits(memory->bus));
          }
@@ -91,7 +91,7 @@ index ce340f7..4513999 100644
          return value;
      }
      return storage_byte_read(memory, resolve_timed_cycle(memory, address));
-@@ -655,7 +671,7 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
+@@ -679,7 +695,7 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
  {
      uint8_t reg = 0u;
      uint8_t cls = 0u;
@@ -100,7 +100,7 @@ index ce340f7..4513999 100644
  
      /*
       * R0407, clause (2)'s write half - CONVENTION CC-7 (ADR-0023 D2): a
-@@ -693,11 +709,18 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
+@@ -717,11 +733,18 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
      }
      /* R0406, clause (3). */
      cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
@@ -122,7 +122,7 @@ index ce340f7..4513999 100644
                  && (reg == AM_CIA_REG_PRA || reg == AM_CIA_REG_DDRA)) {
              (void)am_memory_set_overlay(memory,
                                          am_cia_port_a_pin(&memory->chipset->cia_a, 0u));
-@@ -725,7 +748,7 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
+@@ -749,7 +772,7 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
           * for the same structural reason: on a composed machine the entry
           * is total, and on a bench bus with no drive it returns AM_OK.
           */

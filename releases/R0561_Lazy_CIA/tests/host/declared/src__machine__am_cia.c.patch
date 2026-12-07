@@ -1,8 +1,8 @@
 diff --git a/src/machine/am_cia.c b/src/machine/am_cia.c
-index f0b73a3..fd6c7b6 100644
+index 19355a4..caefd78 100644
 --- a/src/machine/am_cia.c
 +++ b/src/machine/am_cia.c
-@@ -192,6 +192,97 @@ am_status_t am_cia_e_tick(am_cia_t *cia)
+@@ -222,6 +222,97 @@ am_status_t am_cia_e_tick(am_cia_t *cia)
      return AM_OK;
  }
  

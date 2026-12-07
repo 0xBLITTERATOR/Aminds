@@ -1,8 +1,8 @@
 diff --git a/include/aminds/am_chipset.h b/include/aminds/am_chipset.h
-index 2f3d79e..14ff884 100644
+index 3be1072..e30d6db 100644
 --- a/include/aminds/am_chipset.h
 +++ b/include/aminds/am_chipset.h
-@@ -2912,11 +2912,62 @@ typedef struct am_chipset {
+@@ -3006,11 +3006,62 @@ typedef struct am_chipset {
       * They must stay the struct's last bytes: am_chipset_state_equal's
       * ranges (A1 D5 O5) end at aud_lazy_debt - a _Static_assert in
       * am_chipset.c holds it.
@@ -65,7 +65,7 @@ index 2f3d79e..14ff884 100644
  /*
   * THE DISPLAY REPRESENTATION AS A CONSUMER SEES IT (ADR-0037 D5).
   *
-@@ -3240,6 +3291,34 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
+@@ -3334,6 +3385,34 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
   */
  uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel);
  

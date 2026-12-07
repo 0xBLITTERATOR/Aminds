@@ -1,8 +1,8 @@
 diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
-index 28c1240..2bf431e 100644
+index aa5dfff..ec61ebc 100644
 --- a/src/machine/am_chipset.c
 +++ b/src/machine/am_chipset.c
-@@ -990,7 +990,19 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
+@@ -1098,7 +1098,19 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      if (status != AM_OK) {
          return status;
      }
@@ -23,7 +23,7 @@ index 28c1240..2bf431e 100644
  }
  
  am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
-@@ -3485,23 +3497,34 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
+@@ -3690,23 +3702,34 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
  uint8_t am_chipset_disk_drive_pins(const am_chipset_t *chipset)
  {
      uint8_t pins = 0u;
@@ -63,7 +63,7 @@ index 28c1240..2bf431e 100644
          pins = (uint8_t)(pins | 0x80u);     /* PB7 DSKMOTOR* */
      }
      return pins;
-@@ -5793,9 +5816,118 @@ uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel)
+@@ -6057,9 +6080,118 @@ uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel)
   * end at aud_lazy_debt, so the two representation fields must stay the
   * struct's last bytes - nothing may follow aud_lazy_left, not a member and
   * not padding, or it would fall outside the comparison unseen.
@@ -184,7 +184,7 @@ index 28c1240..2bf431e 100644
  
  /*
   * ONE COLOUR CLOCK OF AUDIO DMA - four channels, service then arc.
-@@ -7964,6 +8096,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+@@ -8252,6 +8384,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
       * uninitialized. There is nowhere for a failure to go: enter_one_cck
       * has already advanced the clock, so a refusal here would lose that
       * colour clock irrecoverably rather than report anything.
@@ -202,7 +202,7 @@ index 28c1240..2bf431e 100644
       */
      AM_ENGINE_PROF_BEGIN(CIA, (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) ? 1u : 0u)
      if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
-@@ -7977,8 +8120,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+@@ -8265,8 +8408,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
           * but the bus's ESYNC cost now derives from the same name, and
           * two spellings of one number is how the two would eventually
           * have disagreed. */
