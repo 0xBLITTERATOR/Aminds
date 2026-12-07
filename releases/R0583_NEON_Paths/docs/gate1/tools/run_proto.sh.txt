@@ -1,0 +1,22 @@
+#!/bin/bash
+# R0583 Gate 1 - runs the two prototypes: the differential on the host (aarch64, native gcc) and the instruction counts from the BOARD compiler
+# (aarch64-none-elf-gcc 15.2.1, the shipped image's per-TU flags minus -flto and -mgeneral-regs-only, which do not apply to a prototype).
+# Run under:  flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 bash run_proto.sh.txt <outdir> [draws]
+# NOT part of src/ or of any verify. Model in force: Sonnet 5.5.
+set -u
+OUT=${1:?outdir}; N=${2:-3000000}; HERE=$(cd "$(dirname "$0")" && pwd)
+TCB=$(ls -d "$HOME"/.local/opt/arm-gnu-toolchain-*/bin | head -1)
+mkdir -p "$OUT"; cp "$HERE/den_spr_proto.c.txt" "$OUT/dsp.c"; cp "$HERE/pa_tap_proto.c.txt" "$OUT/pap.c"
+cd "$OUT" || exit 1
+echo "== host compiler: $(gcc --version | head -1); board compiler: $("$TCB/aarch64-none-elf-gcc" --version | head -1)"
+for t in dsp pap; do gcc -O3 -DAM_PROTO_MAIN $t.c -o ${t}_host || exit 1; done
+echo "== DIFFERENTIAL, Denise sprite kernel (scalar verbatim vs NEON)"; ./dsp_host "$N"
+echo "== DIFFERENTIAL, Paula tap (scalar verbatim vs NEON)"; ./pap_host "$N"
+echo "== INSTRUCTION COUNTS, board compiler -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17, static, straight from -S"
+for t in dsp pap; do "$TCB/aarch64-none-elf-gcc" -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17 -S $t.c -o $t.s || exit 1; done
+count() { awk -v f="$2" '$0 ~ "^"f":" {on=1; next} on && $0 ~ "^[ \t]+\\.size[ \t]+"f"," {on=0} on && /^[ \t]+[a-z]/ && !/^[ \t]+\./ {n++} END{print n+0}' "$1"; }
+for f in spr_step_scalar spr_step_neon; do echo "  dsp.s $f: $(count dsp.s $f) instructions"; done
+for f in tap_scalar tap_neon; do echo "  pap.s $f: $(count pap.s $f) instructions"; done
+echo "  SIMD/FP operand instructions in the NEON functions (cannot appear in a general-regs-only TU):"
+for f in spr_step_neon tap_neon; do awk -v f="$f" '$0 ~ "^"f":" {on=1; next} on && /\.size/ {on=0} on' dsp.s pap.s | grep -cE "[ ,\[](v|q|d|s)[0-9]+" | sed "s/^/    $f: /"; done
+echo "  multiply-family instructions in the scalar tap (the M pipe):"; awk '/^tap_scalar:/{on=1;next} on && /\.size/{on=0} on' pap.s | grep -cE "^\s+(smull|smaddl|smsubl|madd|msub|mul|smulh)\b" | sed 's/^/    /'

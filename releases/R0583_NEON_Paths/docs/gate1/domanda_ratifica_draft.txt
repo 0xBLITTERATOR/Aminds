@@ -1,0 +1,48 @@
+R0583 NEON Paths - DOMANDA DI RATIFICA (BOZZA, revisione 1, 2026-12-07, Gate 1, Sonnet 5.5). NON ANCORA ARRIVATA A LUI: prima il Gate 2 cieco (Opus) e il controllo di un agente nuovo su ogni cifra (la tua regola del 2026-11-25). Le cifre tra [ ] sono da riempire dal Gate 1 con la stima di proto_results.txt.
+
+DOVE SIAMO
+Hai deciso: "d: apro una release NEON" e, al percorso, "c: tutte e due" (la fase sprite di Denise e il passo di Paula: mix a quattro canali e filtro a cinque poli). Il Gate 1 e' scritto: documento di release, specifica (specs/neon_paths.md), ADR-0094 in bozza, piano della seduta.
+La macchina non cambia: l'esito si misura con l'Oracolo a epsilon 0 (quattro titoli, due corse identiche a ogni barriera), mai con un guadagno.
+
+COSA FA LA RELEASE, IN UNA FRASE
+Due nuclei NEON a interi, ciascuno provato uguale al testo scalare che sostituisce per ogni stato (anche quelli che la macchina non raggiunge): gli otto convertitori sprite di Denise (una chiamata a periodo, uscita anticipata esatta quando nessuno sprite e' presente) e il passo di Paula (due corsie, sinistra e destra). Il testo scalare resta come contratto e come lato sinistro dei confronti. Il NEON sta in DUE unita' nuove e in nessun altro posto dell'immagine.
+
+COSA CAMBIA DI UNA TUA DECISIONE (detto chiaro, Q6)
+(1) la tua R0533 Q3 "-mgeneral-regs-only resta fino a SIMD Paths": per due unita' il flag e' spento; per tutto il resto resta. (2) il significato della scansione di ADR-0078 D3.5: "nessun FP/SIMD nell'immagine" diventa "nessuno fuori dai due nuclei, nessuna aritmetica in virgola mobile dentro". (3) "l'aritmetica e' SPOSTATA, NON RISCRITTA" (ADR-0067 D1): il filtro e il mix hanno anche una forma a corsie; il testo scalare resta. Nessuna delle tre ribalta cio' che volevi: sono il giorno che quelle decisioni nominavano.
+
+LA STIMA DEL GUADAGNO (e' UNA STIMA, non una misura; la tua opzione diceva "Guadagno non stimabile oggi")
+Sprite: [intervallo, da proto_results]. Paula: [intervallo]; il filtro e' una ricorrenza che non si vettorizza nel tempo, quindi l'attesa e' piccola (Paula costa circa l'1,5% di un core, R0498 268 ns). Oggi la regola L di Spooky tiene (R0582: peggiore -1.920 us contro il limite -5.000; mediana 2.784 us; 11 finestre negative): nessun fallimento misurato che il NEON chiuda. Lo sai: l'hai scelto lo stesso.
+L'avvio NON giudica il guadagno: lo legge. Un avvio che passa senza guadagno passa.
+
+DOMANDE (la raccomandata e' sempre la prima; ogni risposta dice che cosa costa)
+
+Q1 Paula dentro o fuori?
+  a) DENTRO, come hai deciso (Recommended): una chiamata in piu' da provare (T-PA-DIFF, 15 mutanti), guadagno atteso piccolo; costo: un nucleo e un file in piu'.
+  b) FUORI: la release e' solo gli sprite; piu' piccola, un unico file NEON, una ricorrenza in meno da provare; il guadagno stimato quasi non cambia. Costo: contraddice il tuo "tutte e due"; Paula resterebbe a una release futura.
+
+Q2 La forma del NEON.
+  a) Intrinseci C in due unita' nuove, con una libreria OBJECT che ha le opzioni dell'immagine meno -mgeneral-regs-only (Recommended): misurato che il compilatore della scheda tiene i nuclei come simboli separati e il resto dell'immagine resta senza NEON; il C si controlla e si prova sul PC. Costo: il flag e' tolto a due unita' (e la scansione lo sa).
+  b) Assembly a mano (.S): nessun flag da togliere, nessun NEON accidentale; costo: programmazione e prologhi a mano, nessun controllo dei tipi, piu' difficile da provare e da leggere.
+  c) Togliere il flag a tutto am_denise.c e am_paula.c (la forma di Gate 0): costo: 826 istruzioni FP/SIMD accidentali in Denise e 8 in Paula, la scansione non distingue piu' il voluto dall'accidentale.
+
+Q3 La forma della scansione dell'immagine.
+  a) Un elenco di simboli permessi, committato (Recommended): tools/rpi4_fpsimd_permitted.txt con i due nomi; resta un reato ogni FP/SIMD fuori, e dentro ogni aritmetica in virgola mobile e la famiglia saturante; quattro nuovi controlli incorporati.
+  b) Una sezione dedicata (.text.simd): la scansione legge la sezione; costo: modifica del linker script, un rischio sul layout fissato da R0460.
+  c) L'intera unita' permessa: costo: scansione cieca dentro le due unita'.
+
+Q4 Il default dell'host (il PC aarch64 e la scheda in verify).
+  a) NEON nelle librerie dell'host su aarch64 (Recommended): ogni Oracolo e ogni verify gira con il NEON; il testo scalare e' provato contro di esso. Costo: su host non aarch64 lo scalare e' l'unico percorso (nessun cambiamento).
+  b) Scalare di default, NEON solo nei suoi test: costo: gli Oracoli non esercitano mai il NEON, e cio' che viaggia verso la scheda non e' quello che l'Oracolo ha provato.
+
+Q5 La seduta.
+  a) UN avvio di UN'immagine F (Recommended): la regola L su Spooky fino a t = 365, la prima istruzione NEON di dati sul silicio (nessun FATAL), le tue parole su sprite, suono e immagine; il PC prova prima tutto il resto (T-IMG: i byte di serie eseguiti sul PC). Il guadagno si LEGGE dalla regola L. Circa nove minuti.
+  b) a) PIU' un avvio con immagine strumento (K/S1): legge il core 1 e il core 0 in cicli per riga e da' al guadagno un NUMERO; costo: un'altra immagine e un altro avvio di circa nove minuti.
+  c) L'immagine dell'hash (i fotogrammi e l'audio della scheda contro lo scalare del PC, formato R0541): serve solo se T-IMG non si riesce a costruire; costo: due avvii a freddo.
+  Nessun avvio di prova prima della ratifica, nessun avvio Pico.
+
+Q6 La dichiarazione di cio' che cambia (sopra, (1) (2) (3)).
+  a) La ratifichi com'e' (Recommended).
+  b) La ratifichi con un'altra formulazione (la dici tu).
+  c) Non la ratifichi: la release non si apre.
+
+IN SINTESI: se rispondi "a" a tutte e sei, apro il Gate 3 (Opus): il NEON in due unita', i confronti, i mutanti, la scansione, l'Oracolo, e ti consegno UN foglio di seduta con le cose da guardare scritte prima.

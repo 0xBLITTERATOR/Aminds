@@ -1,0 +1,9 @@
+#include <stdint.h>
+#include <arm_neon.h>
+__attribute__((target("+simd"))) uint8_t simd_present(const uint8_t *o)
+{
+    uint8x8_t v = vld1_u8(o);
+    uint8x8_t m = vtst_u8(v, v);
+    static const uint8_t w[8] = {1,2,4,8,16,32,64,128};
+    return vaddv_u8(vand_u8(m, vld1_u8(w)));
+}

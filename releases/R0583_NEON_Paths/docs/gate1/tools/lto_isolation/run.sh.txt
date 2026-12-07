@@ -1,0 +1,14 @@
+#!/bin/bash
+# R0583 Gate 1: the build facts of spec NP-5.2/NP-5.3. Run under the timing lock:  flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 bash run.sh.txt <outdir>
+OUT=${1:?outdir}; HERE=$(cd "$(dirname "$0")" && pwd); TCB=$(ls -d "$HOME"/.local/opt/arm-gnu-toolchain-*/bin | head -1); CC="$TCB/aarch64-none-elf-gcc"; OD="$TCB/aarch64-none-elf-objdump"
+mkdir -p "$OUT"; cd "$OUT" || exit 1; cp "$HERE/k.c.txt" k.c; cp "$HERE/u2.c.txt" u2.c; cp "$HERE/t1_attr.c.txt" t1.c; cp "$HERE/x.S.txt" x.S
+F="-O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17 -flto"
+echo "== compiler: $($CC --version | head -1)"
+echo "== 1. a target attribute under -mgeneral-regs-only (expect: error ... incompatible with the use of vector types)"
+$CC -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only -std=c17 -c t1.c -o t1.o 2>&1 | grep -m2 "error:" | sed 's/^.*include\///'; echo "   exit status of the compile: ${PIPESTATUS[0]}"
+echo "== 2. an assembly file with SIMD data instructions, assembled with -mgeneral-regs-only (expect: assembles)"
+$CC -mgeneral-regs-only -c x.S -o x.o 2>&1 | head -3; echo "   exit status: $?"; $OD -d x.o | grep -E "cmtst|addv|umov" | sed 's/^/   /'
+echo "== 3. LTO link: kernel unit WITHOUT the flag, caller unit WITH it (the image's link flags: -O3 -mcpu=cortex-a72 -flto)"
+$CC $F -c k.c -o k.o && $CC $F -mgeneral-regs-only -c u2.c -o u2.o && $CC $F -nostdlib -Wl,-e,main u2.o k.o -o t_mismatch.elf && $OD -d t_mismatch.elf | grep -E "<(main|copyit|simd_present|caller)>:|\sbl\s|(ldp|stp)\s+q|(cmtst|addv)" | sed 's/^/   /'
+echo "== 4. the same with the flag on NEITHER unit (the kernel must now inline into its caller: no 'bl simd_present')"
+$CC $F -c u2.c -o u2n.o && $CC $F -nostdlib -Wl,-e,main u2n.o k.o -o t_equal.elf && $OD -d t_equal.elf | grep -E "<(main|copyit|simd_present|caller)>:|\sbl\s|(ldp|stp)\s+q" | sed 's/^/   /'

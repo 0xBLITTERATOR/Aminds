@@ -1,0 +1,100 @@
+ADR-0094 (R0583) - DRAFT, REVISION 1 - Integer NEON in named kernels: where SIMD may appear in the machine and in the image, and the two kernels (Denise's sprite phase, Paula's tap)
+=================================================================================================================================================================================
+
+STATUS: PROPOSED. It becomes RATIFIED only by Francesco's words (Manifest 6.3); Gate 3 does not start before them. This file is the text of docs/adr/0094-neon-kernels.md, written at Gate 3 with the Amends
+table applied; it is not applied to docs/adr now. Plain text: the conversion is mechanical. The number 0094 is the next free (docs/adr ends at 0093; no branch of the repository holds a 0094 [MEASURED:
+git ls-tree of every local branch's docs/adr, 2026-12-07]).
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate 1. Gate 2 (blind) and Gate 3 run on Opus 5.5 by Gate 0's rule-13 decision (docs/gate0/findings.txt 7.2). No fallback observed.
+Release R0583 (releases/R0583_NEON_Paths/), branch r0583-gate0. Specification: specs/neon_paths.md (cited "SPEC NP-n").
+
+MARKS as in the specification: [SOURCED] [MEASURED] [COMPUTED] [ESTIMATE] [INFERRED] [DECIDED] [OPEN].
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0094.0 HIS WORDS THIS ADR APPLIES, AND WHAT IT CHANGES
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+APPLIES: R0583 Gate 0 questions, 2026-12-07 (docs/gate0/risposte.md, word for word): "d: apro una release NEON" and, to "su quale strada", "c: tutte e due". The Roadmap's objective: v2.1:314 / v2.4 9B,
+"Integer NEON where it pays: Denise's planar-to-pixel and palette, Paula's four-channel mix and five-pole filter"; the acceptance: "Integer SIMD reproduces the integer result and passes the Oracle by
+construction; a floating-point path ships only on an exactness argument the Oracle confirms". The milestone's standing constraints: "FP/SIMD may appear only where R-FLIP-SCAN's scan allows it (ADR-0078)";
+"A new SIMD path in a process is a design decision: it gets an ADR, a blind Gate 2 and Francesco's ratification before code".
+CHANGES (decisions of his, said plainly): (1) his R0533 Q3 "-mgeneral-regs-only stays until SIMD Paths" (restated ADR-0078 D3.5, ADR-0079 W8): for exactly two translation units the flag is not on the
+compile line; (2) ADR-0078 D3.5's rule "no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays": now "none outside the permitted kernel symbols, no FP arithmetic inside them"; (3) ADR-0067 D1
+/ ADR-0045 A1's "the arithmetic is MOVED, NOT REWRITTEN": the filter and the mix are also written as a lane form, proved equal, the scalar text kept as the contract.
+THE ROADMAP WORDS "Denise's planar-to-pixel and palette" ARE NOT APPLIED by this ADR: his "c: tutte e due" is the sprite phase and Paula, and the per-word restructure those two named paths need is an
+architecture-sized change (Gate 0 2.3 A, B) that is not in this release (register row R-NEON-S3).
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0094.D DECISIONS
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+D1 THE PRINCIPLE (SPEC NP-2). The scalar text is the contract; a NEON kernel is correct iff it equals the scalar on EVERY input state, reachable or not. One macro, AM_SIMD_NEON, undefined by default in the
+   source; defined by the build only where FP/SIMD is enabled on every core that can run a kernel (AMINDS_SMP images) and, on an aarch64 host, in the host libraries (option AMINDS_SIMD_NEON). Both forms stay in
+   the tree: the scalar functions are the differentials' left-hand side. [DECIDED]
+D2 THE TWO KERNELS (SPEC NP-3, NP-4).
+   D2.1 am_den_spr_step_neon (src/machine/am_den_neon.c, Denise's second unit): den_sprites' STEP 1 and STEP 2 (the converter match/load/shift and the presence byte) for the eight channels at once, one call per
+        period; STEP 3, STEP 4, the quiet predicate, den_replay_range and every other function are unchanged; the early exit `present == 0 => return rgb` is exact (SPEC NP-3.4). Eight u16 lanes, no state held
+        between calls, no layout change of am_denise_t.
+   D2.2 am_pa_tap_neon (src/machine/am_pa_neon.c, Paula's second unit): the tap's volume clamp and product, the side-map mix and the five-pole filter, two lanes (L, R); the sections and the real pole in the
+        scalar's order; no layout change of am_paula_t; the coefficient tables move to a private header (am_pa_coef.h) both units include.
+   D2.3 No instruction that sets FPSR (the saturating family: SQRSHRN, SQXTN, SQ*, UQ*) and none that is FP arithmetic. The filter's final rounding, shift, clamp and narrow are SRSHR, SMAX, SMIN (SPEC P8).
+   D2.4 The Frozen Reference is untouched; no Frozen Reference correction; the output of the machine does not change.
+D3 THE BUILD (SPEC NP-5) [OPEN, his Q2]. Form A (recommended): C with <arm_neon.h> intrinsics in the two new units; the units are an OBJECT library whose compile options are the image's list with
+   -mgeneral-regs-only removed; the image's own target keeps the flag. The GCC facts it rests on are MEASURED (a target attribute does not lift the flag; the two-unit LTO link keeps the SIMD in its own symbol,
+   not inlined across the mismatch, and keeps the other unit's code general-register: SPEC NP-5.2, NP-5.3). Form B: the kernels in assembly. Form C: the flag lifted for the whole of am_denise.c and am_paula.c.
+   Alternatives and costs in the questions page. The kernels are in every AMINDS_SMP image and out of every AMINDS_SMP=OFF image (no FPEN on core 0 there): AM_SIMD_NEON without AMINDS_SMP is refused at configure.
+D4 THE SCAN (SPEC NP-6) [OPEN, his Q3]. tools/rpi4_fpsimd_filter.sh gains --permit FILE: an FP/SIMD operand is an offence unless the current objdump symbol is one of the names in tools/rpi4_fpsimd_permitted.txt
+   (or such a name plus compiler clone suffixes, not a prefix, not a look-alike); inside a permitted symbol an FP arithmetic, conversion, compare or select, and the saturating family, remain offences (fmov
+   between general and SIMD registers is allowed: it moves bits). Embedded controls: the three of ADR-0078 D3.5 and four new (a SIMD line under a permitted header passes; the same under a non-permitted header,
+   under a look-alike and under a clone-suffixed name; an FP line under a permitted header fails). The boot-image check fails when a listed name is missing from the ELF or holds no FP/SIMD instruction in a
+   NEON image, and when any other symbol holds one. Without --permit the filter is byte for byte what ADR-0078 D3.5 made it.
+D5 NO CONTEXT SAVE (SPEC NP-7). FP/SIMD state is per core; no core unmasks an interrupt; the project's handlers halt; the kernels use caller-saved v registers and, if any, the callee-saved halves of d8-d15
+   under their own prologue; the callers hold nothing in them; no kernel reads FPCR or writes FPSR. R-SMP-ASYNC is annotated, not fired. FPEN on every core is ADR-0078 D3.1 and ADR-0074 D5.2, unchanged.
+D6 THE EXPECTED EFFECT IS AN ESTIMATE (SPEC NP-9) and the acceptance does not depend on it: exactness (the Oracle at epsilon = 0, the differentials, the mutants), the scan, rule L as R0581/R0582 define it.
+D7 VERIFICATION (SPEC NP-10, NP-11): T-DEN-DIFF, T-PA-DIFF, T-REPLAY (the selftest comparator, AM_DENISE_SPR_NEON_SELFTEST, in the precedent of AM_DENISE_SPRQ_SELFTEST), T-LTO, T-SCAN, T-IMG (the shipped ELF's
+   kernel bytes executed on the PC), T-ORACLE (epsilon = 0 on four titles, NEON and scalar libraries, two runs identical at every barrier); the mutants of SPEC NP-11 each killed.
+D8 THE SITTING (SPEC NP-14) [OPEN, his Q5]: one F boot, rule L read and never judged as a gain; no probe boot before ratification; no Pico image.
+D9 WHAT DOES NOT CHANGE: the Reference; Manifest 4.4's scanline determinism (each lane computes the scalar's integer expression; no reordering that changes a result); the barrier hash's inputs; Denise's
+   record/replay contract (ADR-0066, ADR-0080); the cores schedule; Paula on core 0; the quiet predicate; the flip core; the RP2040 images.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0094.A AMENDS / ANNOTATES (each change listed; "annotates" = a dated note under the clause, no change of substance)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Row | Text amended                                                            | Change                                                                                        | Kind
+ 1  | ADR-0078 D3.5 "Generated code does not change; the guard that goes..."  | the scan's rule: "none outside the permitted kernel symbols, no FP arithmetic inside them"; --permit  | AMENDS
+ 2  | ADR-0078 D3 (the FP/SIMD enable) and the Context's "no new CPU state"   | FP/SIMD DATA instructions now execute (first time on the board); FPEN, CPTR_EL2.TFP unchanged         | ANNOTATES
+ 3  | ADR-0078 Register R-FLIP-SCAN                                           | the trigger fires here; answered by D4; the row stays open for later NEON paths                  | ANNOTATES
+ 4  | ADR-0078 D7.2 / Register R-FLIP-DECL                                    | fires (src/hal/rpi4/CMakeLists.txt edited): a 25th layer R0583_DECLARED in tests/r0542_frozen_view.py | ANNOTATES
+ 5  | ADR-0079 W8 "-mgeneral-regs-only stays (R0533 Q3); the worker is compiled with the same flags"  | stays for every unit but the two kernel units; the worker's units are unchanged               | ANNOTATES
+ 6  | ADR-0074 D5.2 and Register R-SMP-ASYNC                                  | the trigger "the first release that unmasks an interrupt must save FP/SIMD state" is NOT fired    | ANNOTATES
+ 7  | his R0533 Q3, as restated in ADR-0078 D3.5 and ADR-0079 W8              | ended for two units (0094.0 CHANGES (1))                                                      | ANNOTATES
+ 8  | src/hal/rpi4/CMakeLists.txt; root CMakeLists.txt                        | the OBJECT library and its rewritten option list; AM_SIMD_NEON; the option AMINDS_SIMD_NEON; the refusal | BUILD FILES
+ 9  | ADR-0038 D3 (the sprite pipeline per period)                            | STEP 1 and STEP 2 may be computed by am_den_spr_step_neon; the single call site is unchanged       | ANNOTATES
+10  | ADR-0042 D3 and Amendment A1 (the sprite skip, the quiet predicate)     | the skip stays the first statement; the kernel is called after it; `present == 0 => rgb` is new   | ANNOTATES
+11  | ADR-0066 D5 (Denise's process as one translation unit and its structure)| a second Denise unit; the rules that name am_denise.c name it too                              | AMENDS
+12  | ADR-0080 (the replay on core 1) and ADR-0081's worker-unit list         | the kernel runs on the replay's core; CS3's "units" gain am_den_neon.c                          | ANNOTATES
+13  | ADR-0045 Amendment A1 (the filter) and ADR-0067 D1 ("moved, not rewritten") | the lane form is the second text of the same arithmetic; the scalar stays as the contract       | AMENDS
+14  | ADR-0067 D5 and tests/check_bus_discipline.sh (the participant lists :106, :145; (b) aud_flt_* :393-433) | the two new files named as Denise's and Paula's units | AMENDS (check)
+15  | tests/check_component_observation.sh (7) Denise, (8) Paula, R1-R15       | the new units inside the same rules; R3 (no mutable file-scope state) over both                  | AMENDS (check)
+16  | tests/check_denise_process_structure.sh (10), (14), (18); check_cores_structure.sh CS3, CS7; check_smp_barrier.sh (the declared-hunk row for am_denise.c) | the unit; R0583's declared hunks of am_denise.c | AMENDS (check)
+17  | tests/check_hash_coverage.sh :282,:341; check_board_hash.sh :348         | no struct is defined in the new units: expected unchanged, run and recorded                      | RUN
+18  | tests/check_audio_lazy_structure.sh :319-331 (function table)            | no new row expected (the new functions are in a unit not in the table, or static); run and recorded | RUN
+19  | tools/check_rpi4_boot_image.sh :95-140, tools/rpi4_fpsimd_filter.sh      | D4; the new tools/rpi4_fpsimd_permitted.txt                                                     | AMENDS (tool)
+20  | releases/R0539_SMP_Flip/tests/host (the filter's mutants), tests/check_smp_flip.sh F3/F8 | unedited and green (no --permit; the image target keeps the flag); the layer is row 4         | RUN
+21  | R0553's test_denise_sprq.c and mutate_denise_sprq.sh                    | unedited: the harness compiles am_denise.c scalar                                              | RUN
+22  | the Frozen Reference, reference/, golden/                                | UNTOUCHED                                                                                     | -
+23  | Manifest, Roadmap                                                        | UNTOUCHED (no Frozen Reference correction, no Roadmap edit: his route words)                    | -
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0094.R REGISTER (owner + trigger each; in the milestone's state file at the freeze)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+R-NEON-GAIN   (new) the gain is an estimate (SPEC NP-9); owner: the sitting's reader; trigger: his reading of the F boot's lead_min against R0582's, or a K/S1 instrument boot if he asks (his Q5).
+R-NEON-S3     (new) STEP 3/STEP 4 of the sprite phase, planar-to-pixel, palette, collision stay scalar; the per-word restructure of den_replay_range is not in this release; trigger: a per-core reading in which
+              Denise's D_1 is the late side again, or a title whose sprite phase is dominated by present-sprite periods (R0553: 300 present periods a line at Spooky t = 300-345).
+R-NEON-QC     (new, closed at birth) the saturating family is excluded from the kernels (FPSR.QC); the scan names the family as an offence inside permitted symbols.
+R-NEON-HASH   (new) the board's frames and audio against the host's scalar run through the hash image: not run if T-IMG proves the shipped bytes on the PC; trigger: T-IMG infeasible, or any board result that
+              disagrees with the PC.
+R-FLIP-SCAN, R-FLIP-DECL, R-SMP-ASYNC, R-DN6: annotated (rows 3, 4, 6; R-DN6 unchanged: "the acceptance set holds 100").
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0094.Q WHAT HE RATIFIES (the line is "R0583: ratifico" with his answers to the six questions of docs/gate1/domanda_ratifica_draft.txt)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Q1 Paula in or out (with the estimate); Q2 the form of NEON (A, B, C); Q3 the scan's form; Q4 the host's default; Q5 the sitting; Q6 the statement of what this changes of his decisions (0094.0).
+Before it reaches him the text goes through his question-check rule (a fresh agent rechecks every figure and premise), after Gate 2.
