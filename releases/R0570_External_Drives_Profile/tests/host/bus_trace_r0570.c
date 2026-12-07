@@ -100,8 +100,19 @@ int main(int argc, char **argv)
     e = h64(e, &g_m.cpu.sr, sizeof g_m.cpu.sr); e = h64(e, &g_m.timing.cck, sizeof g_m.timing.cck);
     e = h64(e, &g_m.chipset.intreq, sizeof g_m.chipset.intreq); e = h64(e, &g_m.chipset.intena, sizeof g_m.chipset.intena);
     e = h64(e, &g_m.chipset.dmacon, sizeof g_m.chipset.dmacon);
-    e = h64(e, &g_m.chipset.cia_a.ta.counter, 2); e = h64(e, &g_m.chipset.cia_a.tb.counter, 2); e = h64(e, &g_m.chipset.cia_a.icr_data, 1);
-    e = h64(e, &g_m.chipset.cia_b.ta.counter, 2); e = h64(e, &g_m.chipset.cia_b.tb.counter, 2); e = h64(e, &g_m.chipset.cia_b.icr_data, 1);
+    /* [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A1 D7.5 (viii), RATIFIED 2026-11-15, "R0561: ratifico; Q1 a; Q2 a;
+     * Q3 b; Q4 a"; releases/R0561_Lazy_CIA/docs/rebase_record.txt): the CIAs' timers and ICR data hashed into digest E were the STORED
+     * fields; under A1 they are exact only with the deferred E ticks paid, so they are read through the exact view,
+     * am_chipset_cia_exact - the same bytes the stored fields held before A1, as R0561 amended R0559's bus_trace_r0559.c. Both builds
+     * (aminds_machine, aminds_machine_xd_check) carry A1. Amended where it lives.] */
+    {
+        am_cia_t ea, eb;
+
+        memset(&ea, 0, sizeof ea); memset(&eb, 0, sizeof eb);
+        (void)am_chipset_cia_exact(&g_m.chipset, 0u, &ea); (void)am_chipset_cia_exact(&g_m.chipset, 1u, &eb);
+        e = h64(e, &ea.ta.counter, 2); e = h64(e, &ea.tb.counter, 2); e = h64(e, &ea.icr_data, 1);
+        e = h64(e, &eb.ta.counter, 2); e = h64(e, &eb.tb.counter, 2); e = h64(e, &eb.icr_data, 1);
+    }
     e = h64(e, &g_m.drive.cyl, 1); e = h64(e, &g_m.drive.motor, 1); e = h64(e, &g_m.drive.word, 2); e = h64(e, &g_m.drive.next_boundary_cck, 8);
     e = h64(e, &g_m.drive.prev_pins, 1); e = h64(e, &g_m.drive.chng, 1);
     printf("T %016llx D %016llx E %016llx records %llu dropped %u steps %llu df0_alone_violations %llu\n", (unsigned long long)g_tdig,

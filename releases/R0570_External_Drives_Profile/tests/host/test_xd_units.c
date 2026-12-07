@@ -34,6 +34,24 @@
 
 static am_disk_medium_t g_media[4];   /* DF1-DF3's (g_medium, the harness's, is DF0's) */
 
+/*
+ * [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A1 D8 T1, RATIFIED 2026-11-15, "R0561: ratifico; Q1 a; Q2 a; Q3 b;
+ * Q4 a"; releases/R0561_Lazy_CIA/docs/rebase_record.txt). Under A1 a chipset's CIAs AS STORED are exact only with the deferred E
+ * ticks paid, and only the chipset's entries pay and re-arm. This suite reached a chipset's CIA-B directly at three places (group
+ * (c)'s bench-bus DDRB/PRB writes with am_cia_write, group (g)'s ICR read with am_cia_read and its two reads of icr_data); they go
+ * through am_chipset_cia_write / am_chipset_cia_read (O3 / O2) and the exact view, am_chipset_cia_exact (O8), now. The values were
+ * not wrong on this suite's histories (no timer runs there, and FLAG is not a deferred bit), but A1's closed set admits no direct
+ * access (tests/check_cia_lazy_structure.sh (a)). The assertions are unchanged. Amended where it lives (R0561's T1 practice).]
+ */
+static am_cia_t r0561_exact_b(const am_machine_t *m)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(&m->chipset, 1u, &e);
+    return e;
+}
+
 static am_drive_t *unit_of(am_machine_t *m, unsigned u) { return (u == 0u) ? &m->drive : &m->ext[u - 1u]; }
 
 /* the CIA port B as an output, everything deselected, the motor line high */
@@ -221,10 +239,10 @@ static void group_c_sense(void)
         CHECK(am_timing_init(&clk, AM_TIMING_STANDARD_PAL) == AM_OK && am_chipset_init(&chip) == AM_OK && am_bus_init(&bench, &clk, &chip) == AM_OK,
               "a bench bus with no drive");
         CHECK(am_bus_drive_sense_bits(&bench) == 0x3Cu, "*** the bench bus, SEL0* at its pull-up: $3C");
-        (void)am_cia_write(&chip.cia_b, AM_CIA_REG_DDRB, 0xFFu);
-        (void)am_cia_write(&chip.cia_b, AM_CIA_REG_PRB, 0xF7u);
+        (void)am_chipset_cia_write(&chip, 1u, AM_CIA_REG_DDRB, 0xFFu);
+        (void)am_chipset_cia_write(&chip, 1u, AM_CIA_REG_PRB, 0xF7u);
         CHECK(am_bus_drive_sense_bits(&bench) == 0x38u, "*** the bench bus, SEL0* low: $38 (ADR-0055 D2's ratified row)");
-        (void)am_cia_write(&chip.cia_b, AM_CIA_REG_PRB, 0xEFu);
+        (void)am_chipset_cia_write(&chip, 1u, AM_CIA_REG_PRB, 0xEFu);
         CHECK(am_bus_drive_sense_bits(&bench) == 0x3Cu, "the bench bus, SEL1* low: $3C (no drive attached on it)");
         CHECK(am_bus_drive_sense_bits(NULL) == 0x38u, "a NULL bus: $38, the function's stated total answer");
         CHECK(am_bus_drive_pins_event(&bench) == AM_OK && bench.drv_next == UINT64_MAX, "the bench bus's pins event: AM_OK, nothing scheduled");
@@ -431,15 +449,15 @@ static void group_g_two_selected(void)
         while (m->timing.cck + 1u < now) { (void)elapse(m, 1u); }
         m->bus.drv_next = UINT64_MAX;                    /* this boundary is called by hand below, not by the bus */
         m->chipset.dsk_dat = 0x1234u; dat = m->chipset.dsk_dat;
-        (void)am_cia_read(&m->chipset.cia_b, AM_CIA_REG_ICR, &(uint8_t){0});   /* FLAG cleared */
+        (void)am_chipset_cia_read(&m->chipset, 1u, AM_CIA_REG_ICR, &(uint8_t){0});   /* FLAG cleared */
         CHECK(am_drive_word_boundary_ex(d, &m->chipset, now, 0, -1) == AM_OK, "a serving DF1 boundary entered with deliver 0");
-        CHECK(m->chipset.dsk_dat == dat && (m->chipset.cia_b.icr_data & AM_CIA_ICR_FLAG) == 0u && d->word == 1u
+        CHECK(m->chipset.dsk_dat == dat && (r0561_exact_b(m).icr_data & AM_CIA_ICR_FLAG) == 0u && d->word == 1u
                   && d->next_boundary_cck == now + AM_DRIVE_WORD_CCK,
               "*** deliver 0: no word reaches the data register, no index pulse reaches FLAG - and the rotation still advances");
         now = d->next_boundary_cck;
         d->word = 0u;
         CHECK(am_drive_word_boundary_ex(d, &m->chipset, now, 1, -1) == AM_OK, "the same with deliver 1");
-        CHECK(m->chipset.dsk_dat == d->trk[0] && (m->chipset.cia_b.icr_data & AM_CIA_ICR_FLAG) != 0u,
+        CHECK(m->chipset.dsk_dat == d->trk[0] && (r0561_exact_b(m).icr_data & AM_CIA_ICR_FLAG) != 0u,
               "*** deliver 1: the word under the head reaches the data register and word 0's index pulse reaches FLAG");
         (void)am_bus_drive_recompute(&m->bus);
     }

@@ -162,19 +162,22 @@ DEF='(?:->|\.)(?:ta|tb|cra|crb|icr_data|icr_mask)\b'
 # [R0561's rebase onto main, 2026-12-07 (ADR-0022 A2, R0565, A2.5: "re-check ... check_cia_lazy_structure.sh against am_cia_e_tick's new
 #  output-mode block"): am_cia_horizon 12 -> 13, its third Timer A condition naming icr_mask (SP) once; the output mode's two fields are
 #  deferred quantities too (moved by a Timer A underflow inside am_cia_e_tick) and have their own clause below. Was 12.]
+# [R0561's rebase, 2026-12-07, the same dependency: am_cia_write 24 -> 26, R0565's two reads of cra's SPMODE bit in the CRA and SDR cases
+#  (A2.2: an SDR write starts a transmission only with SPMODE = 1; A2.4 / CC-44: SPMODE 1 -> 0 abandons it). SPMODE is a register-only
+#  bit; am_cia_write is reached only through am_chipset_cia_write, which pays before and re-arms after (O3). Was 24.]
 want_a_cia='am_cia_advance 16
 am_cia_e_tick 9
 am_cia_horizon 13
 am_cia_init 2
 am_cia_read 10
 am_cia_serial_input 1
-am_cia_write 24
+am_cia_write 26
 icr_raise 4
 prb_read 8
 timer_started 4
 timer_step 6
 timer_write_high 2'
-expect "(a) am_cia.c names the deferred members (ta, tb, cra, crb, icr_data, icr_mask) only in its twelve functions of D6 (a), by count: am_cia_advance 16, am_cia_e_tick 9, am_cia_horizon 13, am_cia_init 2, am_cia_read 10, am_cia_serial_input 1, am_cia_write 24, icr_raise 4, prb_read 8, timer_started 4, timer_step 6, timer_write_high 2" \
+expect "(a) am_cia.c names the deferred members (ta, tb, cra, crb, icr_data, icr_mask) only in its twelve functions of D6 (a), by count: am_cia_advance 16, am_cia_e_tick 9, am_cia_horizon 13, am_cia_init 2, am_cia_read 10, am_cia_serial_input 1, am_cia_write 26, icr_raise 4, prb_read 8, timer_started 4, timer_step 6, timer_write_high 2" \
     "$(fcount "${CIA}" "${DEF}")" "${want_a_cia}"
 # [R0561's rebase onto main, 2026-12-07 (ADR-0022 A2, R0565): THE OUTPUT MODE'S TWO FIELDS, sdr_out_left and sdr_out_pending, are moved by a
 #  Timer A underflow inside am_cia_e_tick, so the stored ones are deferred like the timers; they are named in src/ and tools/ only in am_cia.c
@@ -284,14 +287,20 @@ want_t="releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c
 tests/machine/test_esync_access.c P1 test_determinism 2"
 expect "(a) in tests/ and releases/*/tests/ no suite reads a chipset CIA's deferred field directly or calls a CIA reader or writer on a chipset's CIA, but two pinned instances (test_esync_access's negative-control write in test_determinism, R0498's REF suite's set_led); bare-am_cia_t suites never name a chipset" \
     "$(printf '%s' "${got_t}" | sort)" "${want_t}"
+# [R0561's rebase onto main, 2026-12-07: two suites main gained since R0561's Gate 3, each read: R0565's test_games_b_cia_output.c drives a
+#  BARE am_cia_t through am_cia_e_tick (T-B1..T-B6, T-B9, T-B10, T-B12) and its machine half (T-B7, T-B11) goes through the chipset's
+#  entries in the machine tree (amended where it lives, R0561's T1 practice); R0580's test_right_edge_quiet.c is a fourth single-TU harness
+#  that compiles the Frozen Reference's am_chipset.c and STUBS am_cia_e_tick with a trap (no deferred state). Was five names.]
 want_bare="releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c
 releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c
 releases/R0484_Denise_Serializer_Step/tests/host/test_denise_serializer_step.c
 releases/R0561_Lazy_CIA/tests/host/test_cia_lazy_diff.c
+releases/R0565_Games_Corrections/tests/host/test_games_b_cia_output.c
+releases/R0580_Right_Edge/tests/host/test_right_edge_quiet.c
 tests/machine/test_cia_core.c"
 got_bare=$(for f in $(grep -rlE '\bam_cia_(e_tick|advance)\s*\(' tests releases/*/tests --include='*.c' --include='*.h' 2>/dev/null | grep -v '/frozen/' | sort); do
     [ -n "$(calls_only "$f" am_cia_e_tick; calls_only "$f" am_cia_advance)" ] && echo "$f"; done)
-expect "(a) the suites that name am_cia_e_tick / am_cia_advance as a call or a stub are pinned by name: test_cia_core.c (a bare am_cia_t), R0561's T2 harness (its independent H steps a COPY of the exact CIA), and the three single-TU harnesses that compile the Frozen Reference's am_chipset.c and STUB am_cia_e_tick (R0443, R0445, R0484: no deferred state)" \
+expect "(a) the suites that name am_cia_e_tick / am_cia_advance as a call or a stub are pinned by name: test_cia_core.c (a bare am_cia_t), R0561's T2 harness (its independent H steps a COPY of the exact CIA), R0565's B suite (a bare am_cia_t; its machine half through the chipset's entries), and the four single-TU harnesses that compile the Frozen Reference's am_chipset.c and STUB am_cia_e_tick (R0443, R0445, R0484, R0580: no deferred state)" \
     "${got_bare}" "${want_bare}"
 
 # ---------------------------------------------------------------- (b)
