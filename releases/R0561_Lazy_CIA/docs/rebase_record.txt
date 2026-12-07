@@ -32,7 +32,7 @@ then onto main 059ff565 after R0581 and R0582 froze. The ledger's three debts ar
   (3) R0570's PB4-PB6 are read on the exact copy of CIA-B, chosen by measurement. The copy's
       cost at the two new callers is at most about 0.06 % of R0561's own saving on Spooky Town
       and about 0.9 % on the heaviest XD profile measured.
-Five debts that were not on the ledger were found and paid, each tests first or with its failing
+Six debts that were not on the ledger were found and paid, each tests first or with its failing
 run recorded:
   - R0565's serial output mode makes a Timer A underflow raise /IRQ through SP, which A1's horizon
     did not see. A new T2 family failed first; it passed after am_cia_horizon was extended.
@@ -41,6 +41,8 @@ run recorded:
   - R0565's twin rule B compares am_cia.c/h whole-file between the two trees.
   - r0561_cia_barrier's golden was recorded on R0559's code.
   - The structural check's counts for R0565's two new reads of SPMODE.
+  - The XD machine without the cores grows by 16 bytes (1,524,704 -> 1,524,720), found by the
+    first verify.
 Every A1 rule holds on the rebased tree:
   - T2 is byte-identical to the Frozen Reference at full size (R, D, L and the new S family);
     T2-XD is identical to the unchanged machine, and the PB6 mutant is caught.
@@ -83,7 +85,10 @@ The commits on r0561-rebase after the base:
                 (section 4.2)
   734cf69a  (7) R0565's twin rule B declares A1's one block in am_cia.c/h (section 4.3)
   7a88e36e  (8) r0561_cia_barrier's golden re-recorded on 059ff565 (section 4.4)
-  then this record and its evidence, and the verify's result (section 8).
+  dc51eb32  (9) this record and its evidence
+  8b93c889  (10) the XD machine without the cores is 1,524,720 bytes (section 4.5; verify 1's
+                 finding)
+  then this record's update and the verify's result (section 8).
 
 2. THE FIRST MERGE'S RESOLUTIONS (28f79f43)
 -------------------------------------------
@@ -330,7 +335,26 @@ The commits on r0561-rebase after the base:
     The candidate against the new golden: 26 checks, 0 failures. Old sha256 4ee8c7fb..., new
     517b5962...; the test's comment is annotated.
 
-4.5 Smaller items carried from the first part of this work:
+4.5 The XD machine without the cores (8b93c889), found by the first clean-clone verify (section 8).
+    A1's two chipset fields (am_chipset_t 592 -> 600) fall in the padding of three machines:
+      - the OFF machine, 1,486,096;
+      - the cores machine, 5,060,736;
+      - the XD cores machine (the shipped image), 5,099,392.
+    They do NOT fall in the padding of the XD machine without the cores (ADR-0092 D9.2, added
+    after R0561's Gate 3). That machine goes from 1,524,704 to 1,524,720.
+    Measured on the host (aarch64 LP64, the same layout) and by the board compiler: the image
+    builds with the moved assertion, and its g_machine is nm -S 0x1743f0 = 1,524,720.
+    What follows the figure:
+      - main.c's figure, with a note;
+      - mmu.h's comment;
+      - check_cores_default.sh CD4 (PASS);
+      - check_audio_lazy_structure.sh's comment;
+      - R0571's mutant C4 (its old text, so it stays non-vacuous).
+    ADR-0092 D9.2 is annotated where it lives.
+    R0571's bss_hotloop_r0571.sh still prints "(the 1,524,704-byte assertion)" in a message: a run-by-
+    hand script's label, left as written.
+
+4.6 Smaller items carried from the first part of this work:
     - CS7: the six declared patches re-cut against 09558f1d plus every declared layer main carries
       (through R0580's). R0561's own diff was applied to that sequence; the AM_EXT_DRIVES-only
       text has no layer (it is invisible in the OFF build) and falls out. All six apply strictly.
@@ -399,6 +423,7 @@ The structure checks, on the working tree under the lock:
   - check_smp_barrier.sh: PASS (19);
   - R0541's CS7: PASS.
   The verify runs them all again (section 8).
+check_cores_default.sh after 4.5: every rule holds (CD4 PASS).
 
 The ctest subset (J1b, Debug, 7a657e61): 45 tests run and 3 failed (games_twins, games_refguard
 and r0561_cia_barrier), each paid in 4.3 and 4.4. smp_barrier_unit and r0561_cia_barrier's first
@@ -474,6 +499,9 @@ made or may be (Francesco alone).
   removes its trees.
 - In this record's sources: the golden's annotation first named the moved group hashes as
   "groups 0, 2, 3, 4 and 5". It is the second to the fifth of eight. Corrected before the commit.
+- The first verify stopped on an assertion this work should have caught before it: the XD
+  machine without the cores (4.5). J3 built only the F image (XD with the cores, whose figure did
+  not move), and no job built the cores-OFF XD image. The verify is what found it.
 - No test-authoring bug was found in R0561's own Gate 3 tests. Every amendment above follows from
   main's changes since R0561's Gate 3 (R0563, R0565, R0566, R0570, R0580, R0581/R0582's base),
   not from a defect in what Gate 3 wrote.
