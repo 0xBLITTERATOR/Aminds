@@ -1,0 +1,13 @@
+ROW 1 capture: no - complete, one identity line, Spooky Town, to t=1110, drained
+ROW 2 image: no - tag r0582-f; the [R0581] line once, form WIDE 784 x 572 pitch 3136, 5 buffers; the [R0582] line once, rule L1, len 1781248
+ROW 3 stop: no - no FATAL, no WARNING, throttled 0, the flip core on, fstall fmis mix 0, ratio 100
+ROW 4 grant: no - the TALL form 784 x 572, n=5
+ROW 5 keys: no - fcl= and fcmax= on all 222 flip status lines
+ROW 6 contract: no - streaks_seen no, tearing_seen no
+ROW 6b noclean: no - fcmax > 0 wherever fl grew by 2 or more
+ROW 7 rule L: no - 73 windows to t=365, none violated
+ROW 8 statement: no - six keys, each yes or no
+ROW 9 health: no - as expected
+VERDICT: PASS | CAUSE: - | DIGITS: -
+REPORTED: R4 fcmax_max=132 fcl=290 fl=54328 fcl_permille=5 fcl_interval_max_permille=33 (recorded, not judged; fage and fph not comparable with R0580/R0581)
+R0581 RULE L ON THIS IMAGE: held (windows to t=365)
