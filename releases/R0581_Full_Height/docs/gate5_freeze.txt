@@ -1,0 +1,32 @@
+R0581 (Full Height, ADR-0058 Amendment A6, R-PA-VERT's height): Gate 5, the freeze record, 2026-12-07
+=====================================================================================================
+Model in force: Sonnet (Gate 5 ran on Sonnet 5.5, claude-sonnet-5-5, a subagent of the coordinating session; Gates 2 and 3 ran on Opus 5.5). Written as .txt.
+R0581 is frozen TOGETHER WITH R0582 in ONE step, by his answer "b: tutte e due in un passo" (releases/R0582_Clean_Core2/docs/gate4/risposte_freeze.md). The shared step (the one
+merge, the one clean-clone verify, the identity of the delivered image, the delivery, the check_cck_structure.sh move, the register, the findings) is recorded ONCE, in
+releases/R0582_Clean_Core2/docs/gate5_freeze.txt; this file records what is R0581's own and points there. This departs from the letter of CONCURRENT_RELEASE_PROTOCOL.md
+rule 4 (one release at a time, in release-number order) by his choice; it is recorded as an exception for these two releases and is not a precedent.
+
+1. The state of R0581 before the freeze
+   - Opened 2026-12-05 on his words "Voglio 283 righe, tutto quello che Amiga puo' mandare" (284 lines 29..312 by his answer 0 a); the probe: five buffers only with max_framebuffer_height=1500 ("a: si', metti la riga").
+   - RATIFIED 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"; spec full_height.txt revision 3, ADR-0058 A6, menu 150). Gate 3 done (his "a: accetto (Recommended)"; "a: accetto tutto (Recommended)"; "a: copialo nella release (Recommended)").
+   - Sitting S1 (2026-12-06): FAIL RULE-L (t=10 -24,110 us, t=120 -5,858 us); the tall frame granted; every visual answer as foreseen (docs/gate4/reading_s1.txt). Gate 3 round 2 (Q-1 (b)): the head drawn four pixels per 16-byte store, every pixel identical, no NEON.
+   - Sitting S2 (2026-12-07): FAIL RULE-L at t=10 only (-9,700 us, 69 late); t=15..365 on average 42 us better than R0580 (docs/gate4/reading_s2.txt). His route "c: tutt'e due in parallelo"; round 3 stopped before any code (docs/gate3/round3_design.txt: no lever inside the bounds plausibly recovers t=10); his answer "a: aspetta R0582 (Recommended)": R0581 parked, not frozen.
+   - R0582's sitting S1 repeat (the combined image kernel8-r0582-f: the tall frame of R0581 plus the clean on core 2): PASS, t=10 +78 us, 0 late fields, 73 windows to t=365 above -5,000 us. His answer "a: si', vale per R0581 (Recommended)": R0581's rule L is read on that image and HELD. R0581 is no longer parked.
+
+2. What is frozen
+   specs/full_height.txt revision 3; ADR-0058 A6 as placed; R0581's mechanism: the presented area 784 x 572 (284 PAL lines 29..312; the line the probe asked for), five buffers granted with max_framebuffer_height=1500 in config.txt, the head of core 0's draw lightened (Gate 3 round 2); its tests, readers and mutants (R0581's own folders). Visual acceptance (State of the Art, the F12 menu, the bottom lines of the tall frame) stands from R0581's own S1 (R0582's sitting was Spooky Town only: F-15). No Frozen Reference correction.
+
+3. Shared with R0582 (see releases/R0582_Clean_Core2/docs/gate5_freeze.txt)
+   - Section 4: the verify on the clean clone of the merged commit ea8e95115a3270244ee4af13d2dcd23758e71416: verify exit 0; 38,275 [PASS]; 0 lines starting [FAIL]; 4 [SKIP]; no flake.
+   - Section 5: the image rebuilt from the merged commit is byte-identical to the sat kernel8-r0582-f (sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262); R0581's own S2 image (kernel8-r0581-f2, 969d61d9...) is reproduced by B = 7bd62868 in the same script (base-f).
+   - Section 6: check_cck_structure.sh's base moved to R0582's F Spooky image.
+   - Section 7: the shipped image is kernel8-r0582-shipped (R0581 alone never ships: R0581's own images stay on disk as evidence); rollback kernel8-r0580-shipped first.
+   - Section 8: the Gate 3 findings; R0581's own copies of build_r0581_images.sh, build_r0581_probe.sh and identity_objects_r0581*.sh still use rm -rf / rm -r on variables; recorded as known, NOT edited (no R0581 file was changed at this freeze).
+
+4. Register (SIMD_PATHS_MILESTONE_STATE.md)
+   R-PA-VERT CLOSED for height at this freeze (ADR-0058 D6.2 closed: 784 x 572, the whole PAL line range 29..312). R-PA-FW: the 784 x 572 tall frame with five buffers granted on the board at S1, S2 and R0582's S1 (max_framebuffer_height=1500). No other row.
+
+5. Deviations
+   1. The one-step freeze (R0582's record, section 0), by his choice.
+   2. R0581's rule L was read on a combined image of R0581 and R0582, not on an R0581-only image, by his answer 1 a (the option he had already chosen in "a: aspetta R0582").
+   3. This record is .txt; the commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed.
