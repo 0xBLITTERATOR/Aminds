@@ -76,7 +76,7 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
  R0555 check_r0555_structure.sh S1; R0546 check_publish_clean.sh, run_publish_nohook_test.sh + test_publish_nohook.c, build_flip_images.sh's readback; R0562
  check_r0562_instrument.sh P7 and build_r0562_images.sh:75 (rows 5, 11); R0581 check_full_height.py Q10, common_fh.sh (the clean seam applies two times, three
  before), test_clean_fh.c cases (1) and (2) (the publication cleans nothing; the span is ctl's, read through fc2_clean_span), check_r2_draw.py (reads
- am_fb_rpi4.c with R0582's declared patch taken off first: NOT in CC-15.12's list, finding F-6); tests/r0542_frozen_view.py R0582_DECLARED / undo_r0582 (the
+ am_fb_rpi4.c with R0582's declared patch taken off first: NOT in CC-15.12's list, finding F-6); R0579 inject_s1.py boot_lines() (the same: F-6); tests/r0542_frozen_view.py R0582_DECLARED / undo_r0582 (the
  twenty-fourth layer: am_fb_rpi4.c, .h and main.c, cut by recut_declared_r0582.sh against B, zero fuzz, undo returns B's bytes; taken off FIRST); its readers
  R0567 check_usbp_structure.sh (a) and R0568 check_usbh_structure.sh (a); the copy lists of R0536 mutate_smp_bar.sh and R0543 mutate_default_flip.sh. The
  re-grep CC-15.12 demands (fb_clean_lines_nohook, C0P_CLEAN, publish_closing, am_test_clean over releases/*/tests and tests/) found nothing else that asserts
@@ -132,7 +132,11 @@ Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and doe
      "(revision 2)" (Gate 1 edited the printed header by hand; the code is r3 byte for byte), and a blank line before the regression block that the model does
      not print. run_clean_timed.sh compares the main run and the four result lines, not the header; said in the script.
  F-6 R0581's check_r2_draw.py (R6, the shape of the round-2 draw) failed on R0582's edit of am_fb_rpi4.c (found by running R0581's runners, not by the re-grep):
-     amended where it lives to read the file with R0582's declared patch taken off first. CC-15.12 did not list it.
+     amended where it lives to read the file with R0582's declared patch taken off first. CC-15.12 did not list it. The development pass found a SECOND such
+     reader: R0579's inject_s1.py boot_lines() (R0580's injector reuses it) took R0581's layer off the LIVE am_fb_rpi4.c and refused ([558], [559], [562],
+     [563] of the pass: "the frozen view's R0581 layer refused"). Amended where it lives (AMENDED BY NAME): R0582's layer first, a refusal of either a FAILURE;
+     then inject_s1.py 99 cases, mutate_read_s1.sh 38 of 38 killed, inject_s1_r0580.py 165 cases, mutate_read_s1_r0580.sh 63 of 63 killed. A re-grep for
+     direct callers of undo_r0581 outside R0581's own folder finds only the frozen view itself and R0567's and R0568's structure checks, both already amended.
  F-7 The ladder's letter puts rank 1's SHORT-CAPTURE above rank 3's STOP, so a board that HALTS (stage stopped, Denise's ring) reads INVALID with the STOP under
      ALSO APPLIES (D-4). Nothing is masked; but the verdict word for a halted board is INVALID, not STOP. Your call whether to keep the letter.
  F-8 CC-16 names check_smp_barrier.sh B11/B12 as M-LAYER's killers: they do NOT kill it (they pass with the twenty-fourth layer off). The killers are R0567's

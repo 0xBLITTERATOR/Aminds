@@ -66,7 +66,13 @@ def boot_lines():
         shutil.copytree(os.path.join(ROOT, "src/hal/rpi4"), src)
         for f in ("am_fb_rpi4.c", "am_fb_rpi4.h"):
             rel = "src/hal/rpi4/" + f
-            data = V.undo_r0581(ROOT, rel, open(os.path.join(ROOT, rel), "rb").read())
+            # AMENDED BY NAME (R0582, ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; specs/clean_core2.md CC-15.12 row 10;
+            # R0582 gate3_implementation_notes.txt F-6): R0582's declared patch, the twenty-fourth layer, edits both files and comes off FIRST, then R0581's.
+            # Was: undo_r0581 on the live file. A refusal of either layer is a FAILURE.
+            data = V.undo_r0582(ROOT, rel, open(os.path.join(ROOT, rel), "rb").read())
+            if data is None:
+                sys.exit("[FAIL] the frozen view's R0582 layer refused " + rel + " (R0582's declared patch moved or does not reverse-apply)")
+            data = V.undo_r0581(ROOT, rel, data)
             if data is None:
                 sys.exit("[FAIL] the frozen view's R0581 layer refused " + rel + " (R0581's declared patch moved or does not reverse-apply)")
             open(os.path.join(src, f), "wb").write(data)
