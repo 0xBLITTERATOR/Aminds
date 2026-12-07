@@ -1,0 +1,1688 @@
+Arm Architecture Reference Manual for A-profile architecture, DDI 0487 M.d (the local PDF /home/francesco/aminds-sources/ddi0487/DDI0487M_d_a-profile_architecture_reference_manual.pdf, the same file docs/gate1/sources/ddi0487_md_c7_excerpts_r0583.txt names).
+chapter C7.2. R0583 Gate 1 REVISION 2 (Gate 2 round 1 B-2 and its addendum): the instructions the BOARD COMPILER (aarch64-none-elf-gcc 15.2.1) actually emitted for the two kernel units, plus the base pages of their aliases (SXTL -> SSHLL C7.2.360, MOV (scalar) -> DUP (element) C7.2.40, MOV (vector) -> ORR C7.2.256).
+Extracted 2026-12-07 with pdfminer (python3 -I; text pages 2940-4199) and cut per instruction by the script docs/gate1/tools/allowlist/mkex.py.txt: heading, description, Operation pseudocode; encoding tables and assembler-symbol lists NOT reproduced; page footers dropped.
+PAGE LABELS: "C7-nnnn" is the footer printed at the foot of the page that holds the text; the range is first page of the instruction .. last. (Gate 2 round 1 cited SUQADD at C7-3948: that is the footer of the page BEFORE the heading; the heading and the sentence "If saturation occurs, the cumulative saturation bit FPSR.QC is set" are on C7-3949.)
+The index of mnemonics, forms seen, pages and the per-instruction "reads FPCR / writes FPSR" lines is docs/gate1/allowlist_r0583.txt.
+====================================================================================================
+C7.2.2  ADD (vector)   [manual pages C7-2943 .. C7-2944]
+C7.2.2
+ADD (vector)
+Add (vector)
+This instruction adds corresponding elements in the two source SIMD&FP registers, places the results into a vector, and
+writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : bits(esize);
+var element2 : bits(esize);
+for e = 0 to elements-1 do
+element1 = operand1[e*:esize];
+element2 = operand2[e*:esize];
+result[e*:esize] = element1 + element2;
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.6  ADDV   [manual pages C7-2951 .. C7-2952]
+C7.2.6
+ADDV
+Add across vector
+This instruction adds every vector element in the source SIMD&FP register together, and writes the scalar result to the
+destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+V{esize}(d) = IntReduce{esize, datasize}(ReduceOp_ADD, operand);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.11  AND (vector)   [manual pages C7-2957 .. C7-2958]
+C7.2.11
+AND (vector)
+Bitwise AND (vector)
+This instruction performs a bitwise AND between the two source SIMD&FP registers, and writes the result to the
+destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+V{datasize}(d) = operand1 AND operand2;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.21  BIC (vector, immediate)   [manual pages C7-2975 .. C7-2976]
+C7.2.21
+BIC (vector, immediate)
+Bitwise bit clear (vector, immediate)
+This instruction reads each vector element from the destination SIMD&FP register, performs a bitwise AND between each
+result and the complement of an immediate constant, places the result into a vector, and writes the vector to the destination
+SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Shifted immediate
+(FEAT_AdvSIMD)
+Encoding for the 16-bit variant
+Applies when (cmode == 10x1)
+BIC
+<Vd>.<T>, #<imm8>{, LSL #<amount>}
+Encoding for the 32-bit variant
+Applies when (cmode == 0xx1)
+BIC
+<Vd>.<T>, #<imm8>{, LSL #<amount>}
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+let rd : integer = UInt(Rd);
+let datasize : integer{} = 64 << UInt(Q);
+let imm64 : bits(64) = AdvSIMDExpandImm(op, cmode, a::b::c::d::e::f::g::h);
+let imm : bits(datasize) = Replicate{}(imm64);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(rd);
+V{datasize}(rd) = operand AND NOT(imm);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.23  BIF   [manual pages C7-2979 .. C7-2980]
+C7.2.23
+BIF
+Bitwise insert if false
+This instruction inserts each bit from the first source SIMD&FP register into the destination SIMD&FP register if the
+corresponding bit of the second source SIMD&FP register is 0, otherwise leaves the bit in the destination register
+unchanged.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(d);
+let operand2 : bits(datasize) = NOT(V{datasize}(m));
+let operand3 : bits(datasize) = V{}(n);
+V{datasize}(d) = operand1 XOR ((operand1 XOR operand3) AND operand2);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.24  BIT   [manual pages C7-2981 .. C7-2982]
+C7.2.24
+BIT
+Bitwise insert if true
+This instruction inserts each bit from the first source SIMD&FP register into the SIMD&FP destination register if the
+corresponding bit of the second source SIMD&FP register is 1, otherwise leaves the bit in the destination register
+unchanged.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(d);
+let operand2 : bits(datasize) = V{}(m);
+let operand3 : bits(datasize) = V{}(n);
+V{datasize}(d) = operand1 XOR ((operand1 XOR operand3) AND operand2);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.28  CMEQ (register)   [manual pages C7-2989 .. C7-2991]
+C7.2.28
+CMEQ (register)
+Compare bitwise equal (vector)
+This instruction compares each vector element from the first source SIMD&FP register with the corresponding vector
+element from the second source SIMD&FP register, and if the comparison is equal sets every bit of the corresponding
+vector element in the destination SIMD&FP register to one, otherwise sets every bit of the corresponding vector element in
+the destination SIMD&FP register to zero.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : bits(esize);
+var element2 : bits(esize);
+for e = 0 to elements-1 do
+element1 = operand1[e*:esize];
+element2 = operand2[e*:esize];
+result[e*:esize] = if element1 == element2 then Ones{esize} else Zeros{esize};
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.38  CMTST   [manual pages C7-3014 .. C7-3016]
+C7.2.38
+CMTST
+Compare bitwise test bits nonzero (vector)
+This instruction reads each vector element in the first source SIMD&FP register, performs an AND with the corresponding
+vector element in the second source SIMD&FP register, and if the result is not zero, sets every bit of the corresponding
+vector element in the destination SIMD&FP register to one, otherwise sets every bit of the corresponding vector element in
+the destination SIMD&FP register to zero.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : bits(esize);
+var element2 : bits(esize);
+for e = 0 to elements-1 do
+element1 = operand1[e*:esize];
+element2 = operand2[e*:esize];
+result[e*:esize] = if !IsZero(element1 AND element2) then Ones{esize} else Zeros{esize};
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.40  DUP (element)   [manual pages C7-3019 .. C7-3022]
+C7.2.40
+DUP (element)
+Duplicate vector element to vector or scalar
+This instruction duplicates the vector element at the specified element index in the source SIMD&FP register into a scalar or
+each element in a vector, and writes the result to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This instruction is used by the alias MOV (scalar).
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(idxdsize) = V{idxdsize}(n);
+var result : bits(datasize);
+let element : bits(esize) = operand[index*:esize];
+for e = 0 to elements-1 do
+result[e*:esize] = element;
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.41  DUP (general)   [manual pages C7-3023 .. C7-3024]
+C7.2.41
+DUP (general)
+Duplicate general-purpose register to vector
+This instruction duplicates the contents of the source general-purpose register into a scalar or each element in a vector, and
+writes the result to the SIMD&FP destination register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let element : bits(esize) = X{esize}(n);
+let elements : integer = datasize DIV esize;
+var result : bits(datasize);
+for e = 0 to elements-1 do
+result[e*:esize] = element;
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.229  LDP (SIMD&FP)   [manual pages C7-3524 .. C7-3527]
+C7.2.229
+LDP (SIMD&FP)
+Load pair of SIMD&FP registers
+This instruction loads a pair of SIMD&FP registers from memory. The address that is used for the load is calculated from a
+base register value and an optional immediate offset.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 3 classes: Post-index, Pre-index, and Signed offset
+Post-index
+(FEAT_FP)
+Encoding for the 32-bit variant
+Applies when (opc == 00)
+LDP
+<St1>, <St2>, [<Xn|SP>], #<imm>
+Encoding for the 64-bit variant
+Applies when (opc == 01)
+LDP
+<Dt1>, <Dt2>, [<Xn|SP>], #<imm>
+Encoding for the 128-bit variant
+Applies when (opc == 10)
+LDP
+<Qt1>, <Qt2>, [<Xn|SP>], #<imm>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+let wback : boolean = TRUE;
+let postindex : boolean = TRUE;
+Pre-index
+(FEAT_FP)
+Encoding for the 32-bit variant
+Applies when (opc == 00)
+LDP
+<St1>, <St2>, [<Xn|SP>, #<imm>]!
+Encoding for the 64-bit variant
+Applies when (opc == 01)
+LDP
+<Dt1>, <Dt2>, [<Xn|SP>, #<imm>]!
+Encoding for the 128-bit variant
+Applies when (opc == 10)
+LDP
+<Qt1>, <Qt2>, [<Xn|SP>, #<imm>]!
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+let wback : boolean = TRUE;
+let postindex : boolean = FALSE;
+Signed offset
+(FEAT_FP)
+Encoding for the 32-bit variant
+Applies when (opc == 00)
+LDP
+<St1>, <St2>, [<Xn|SP>{, #<imm>}]
+Encoding for the 64-bit variant
+Applies when (opc == 01)
+LDP
+<Dt1>, <Dt2>, [<Xn|SP>{, #<imm>}]
+Encoding for the 128-bit variant
+Applies when (opc == 10)
+LDP
+<Qt1>, <Qt2>, [<Xn|SP>{, #<imm>}]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+let wback : boolean = FALSE;
+let postindex : boolean = FALSE;
+For information about the CONSTRAINED UNPREDICTABLE behavior of this instruction, see Architectural Constraints on
+UNPREDICTABLE behaviors, and particularly LDP (SIMD&FP).
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var address : bits(64);
+let privileged : boolean = PSTATE.EL != EL0;
+let ispair : boolean = TRUE;
+let accdesc : AccessDescriptor = CreateAccDescASIMD(MemOp_LOAD, nontemporal,
+tagchecked, privileged, ispair);
+if n == 31 then
+CheckSPAlignment();
+address = SP{64}();
+else
+address = X{64}(n);
+end;
+if !postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+let data : bits(2*datasize) = Mem{2*datasize}(address, accdesc);
+if rt_unknown then
+V{datasize}(t) = ARBITRARY : bits(datasize);
+elsif BigEndian(accdesc.acctype) then
+V{datasize}(t2) = data[(datasize-1):0];
+V{datasize}(t) = data[(2*datasize-1):datasize];
+else
+end;
+V{datasize}(t) = data[(datasize-1):0];
+V{datasize}(t2) = data[(2*datasize-1):datasize];
+if wback then
+if postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+if n == 31 then
+SP{64}() = address;
+else
+end;
+end;
+X{64}(n) = address;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.230  LDR (immediate, SIMD&FP)   [manual pages C7-3528 .. C7-3532]
+C7.2.230
+LDR (immediate, SIMD&FP)
+Load SIMD&FP register (immediate offset)
+This instruction loads an element from memory, and writes the result as a scalar to the SIMD&FP register. The address that
+is used for the load is calculated from a base register value, a signed immediate offset, and an optional offset that is a
+multiple of the element size.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 3 classes: Post-index, Pre-index, and Unsigned offset
+Post-index
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 01)
+LDR
+<Bt>, [<Xn|SP>], #<simm>
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 01)
+LDR
+<Ht>, [<Xn|SP>], #<simm>
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 01)
+LDR
+<St>, [<Xn|SP>], #<simm>
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 01)
+LDR
+<Dt>, [<Xn|SP>], #<simm>
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 11)
+LDR
+<Qt>, [<Xn|SP>], #<simm>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let wback : boolean = TRUE;
+let postindex : boolean = TRUE;
+let offset : bits(64) = SignExtend{}(imm9);
+Pre-index
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 01)
+LDR
+<Bt>, [<Xn|SP>, #<simm>]!
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 01)
+LDR
+<Ht>, [<Xn|SP>, #<simm>]!
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 01)
+LDR
+<St>, [<Xn|SP>, #<simm>]!
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 01)
+LDR
+<Dt>, [<Xn|SP>, #<simm>]!
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 11)
+LDR
+<Qt>, [<Xn|SP>, #<simm>]!
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let wback : boolean = TRUE;
+let postindex : boolean = FALSE;
+let offset : bits(64) = SignExtend{}(imm9);
+Unsigned offset
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 01)
+LDR
+<Bt>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 01)
+LDR
+<Ht>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 01)
+LDR
+<St>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 01)
+LDR
+<Dt>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 11)
+LDR
+<Qt>, [<Xn|SP>{, #<pimm>}]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let wback : boolean = FALSE;
+let postindex : boolean = FALSE;
+let offset : bits(64) = LSL(ZeroExtend{64}(imm12), scale);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var address : bits(64);
+let privileged : boolean = PSTATE.EL != EL0;
+let accdesc : AccessDescriptor = CreateAccDescASIMD(MemOp_LOAD, nontemporal, tagchecked,
+privileged);
+if n == 31 then
+CheckSPAlignment();
+address = SP{64}();
+else
+address = X{64}(n);
+end;
+if !postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+V{datasize}(t) = Mem{datasize}(address, accdesc);
+if wback then
+if postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+if n == 31 then
+SP{64}() = address;
+else
+end;
+end;
+X{64}(n) = address;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.235  LDUR (SIMD&FP)   [manual pages C7-3545 .. C7-3546]
+C7.2.235
+LDUR (SIMD&FP)
+Load SIMD&FP register (unscaled offset)
+This instruction loads a SIMD&FP register from memory. The address that is used for the load is calculated from a base
+register value and an optional immediate offset.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Unscaled offset
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 01)
+LDUR
+<Bt>, [<Xn|SP>{, #<simm>}]
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 01)
+LDUR
+<Ht>, [<Xn|SP>{, #<simm>}]
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 01)
+LDUR
+<St>, [<Xn|SP>{, #<simm>}]
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 01)
+LDUR
+<Dt>, [<Xn|SP>{, #<simm>}]
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 11)
+LDUR
+<Qt>, [<Xn|SP>{, #<simm>}]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let offset : bits(64) = SignExtend{}(imm9);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var address : bits(64);
+let privileged : boolean = PSTATE.EL != EL0;
+let accdesc : AccessDescriptor = CreateAccDescASIMD(MemOp_LOAD, nontemporal,
+tagchecked, privileged);
+if n == 31 then
+CheckSPAlignment();
+address = SP{64}();
+else
+address = X{64}(n);
+end;
+address = AddressAdd(address, offset, accdesc);
+V{datasize}(t) = Mem{datasize}(address, accdesc);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.242  MOV (scalar)   [manual pages C7-3561 .. C7-3562]
+C7.2.242
+MOV (scalar)
+Move vector element to scalar
+This instruction duplicates the specified vector element in the SIMD&FP source register into a scalar, and writes the result
+to the SIMD&FP destination register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This is an alias of DUP (element). This means:
+• The encodings in this description are named to match the encodings of DUP (element).
+• The description of DUP (element) gives the operational pseudocode, any CONSTRAINED UNPREDICTABLE behavior,
+and any operational information for this instruction.
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+The description of DUP (element) gives the operational pseudocode for this instruction.
+Operational Information
+The description of DUP (element) gives the operational information for this instruction.
+
+====================================================================================================
+C7.2.245  MOV (vector)   [manual pages C7-3567 .. C7-3567]
+C7.2.245
+MOV (vector)
+Move vector
+This instruction copies the vector in the source SIMD&FP register into the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This is an alias of ORR (vector, register). This means:
+• The encodings in this description are named to match the encodings of ORR (vector, register).
+• The description of ORR (vector, register) gives the operational pseudocode, any CONSTRAINED UNPREDICTABLE
+behavior, and any operational information for this instruction.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+The description of ORR (vector, register) gives the operational pseudocode for this instruction.
+Operational Information
+The description of ORR (vector, register) gives the operational information for this instruction.
+
+====================================================================================================
+C7.2.247  MOVI   [manual pages C7-3570 .. C7-3572]
+C7.2.247
+MOVI
+Move immediate (vector)
+This instruction places an immediate constant into every vector element of the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+Encoding for the 8-bit variant
+Applies when (op == 0 && cmode == 1110)
+MOVI
+<Vd>.<T>, #<imm8>{, LSL #0}
+Encoding for the 16-bit shifted immediate variant
+Applies when (op == 0 && cmode == 10x0)
+MOVI
+<Vd>.<T>, #<imm8>{, LSL #<amount>}
+Encoding for the 32-bit shifted immediate variant
+Applies when (op == 0 && cmode == 0xx0)
+MOVI
+<Vd>.<T>, #<imm8>{, LSL #<amount>}
+Encoding for the 32-bit shifting ones variant
+Applies when (op == 0 && cmode == 110x)
+MOVI
+<Vd>.<T>, #<imm8>, MSL #<amount>
+Encoding for the 64-bit scalar variant
+Applies when (Q == 0 && op == 1 && cmode == 1110)
+MOVI
+<Dd>, #<imm>
+Encoding for the 64-bit vector variant
+Applies when (Q == 1 && op == 1 && cmode == 1110)
+MOVI
+<Vd>.2D, #<imm>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+let rd : integer = UInt(Rd);
+let datasize : integer{} = 64 << UInt(Q);
+let imm64 : bits(64) = AdvSIMDExpandImm(op, cmode, a::b::c::d::e::f::g::h);
+let imm : bits(datasize) = Replicate{}(imm64);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+V{datasize}(rd) = imm;
+
+====================================================================================================
+C7.2.249  MUL (vector)   [manual pages C7-3576 .. C7-3577]
+C7.2.249
+MUL (vector)
+Multiply (vector)
+This instruction multiplies corresponding elements in the vectors of the two source SIMD&FP registers, places the results in
+a vector, and writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : bits(esize);
+var element2 : bits(esize);
+var product : bits(esize);
+for e = 0 to elements-1 do
+element1 = operand1[e*:esize];
+element2 = operand2[e*:esize];
+product = (UInt(element1) * UInt(element2))[esize-1:0];
+result[e*:esize] = product;
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.251  MVNI   [manual pages C7-3579 .. C7-3580]
+C7.2.251
+MVNI
+Move inverted immediate (vector)
+This instruction places the inverse of an immediate constant into every vector element of the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+Encoding for the 16-bit shifted immediate variant
+Applies when (cmode == 10x0)
+MVNI
+<Vd>.<T>, #<imm8>{, LSL #<amount>}
+Encoding for the 32-bit shifted immediate variant
+Applies when (cmode == 0xx0)
+MVNI
+<Vd>.<T>, #<imm8>{, LSL #<amount>}
+Encoding for the 32-bit shifting ones variant
+Applies when (cmode == 110x)
+MVNI
+<Vd>.<T>, #<imm8>, MSL #<amount>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+let rd : integer = UInt(Rd);
+let datasize : integer{} = 64 << UInt(Q);
+let imm64 : bits(64) = AdvSIMDExpandImm(op, cmode, a::b::c::d::e::f::g::h);
+let imm : bits(datasize) = Replicate{}(imm64);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+V{datasize}(rd) = NOT(imm);
+
+====================================================================================================
+C7.2.256  ORR (vector, register)   [manual pages C7-3589 .. C7-3590]
+C7.2.256
+ORR (vector, register)
+Bitwise inclusive OR (vector, register)
+This instruction performs a bitwise OR between the two source SIMD&FP registers, and writes the result to the destination
+SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This instruction is used by the alias MOV (vector).
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+V{datasize}(d) = operand1 OR operand2;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.264  REV64   [manual pages C7-3605 .. C7-3606]
+C7.2.264
+REV64
+Reverse elements in 64-bit doublewords (vector)
+This instruction reverses the order of 8-bit, 16-bit, or 32-bit elements in each doubleword of the vector in the source
+SIMD&FP register, places the results into a vector, and writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Vector
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+var result : bits(datasize);
+for c = 0 to containers-1 do
+let container : bits(csize) = operand[c*:csize];
+result[c*:csize] = Reverse{csize}(container, esize);
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.298  SHL   [manual pages C7-3666 .. C7-3668]
+C7.2.298
+SHL
+Shift left (immediate)
+This instruction reads each value from a vector, left shifts each result by an immediate value, writes the final result to a
+vector, and writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+var result : bits(datasize);
+for e = 0 to elements-1 do
+result[e*:esize] = LSL(operand[e*:esize], shift);
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.300  SHRN, SHRN2   [manual pages C7-3672 .. C7-3674]
+C7.2.300
+SHRN, SHRN2
+Shift right narrow (immediate)
+This instruction reads each unsigned integer value from the source SIMD&FP register, right shifts each result by an
+immediate value, puts the final result into a vector, and writes the vector to the lower or upper half of the destination
+SIMD&FP register. The destination vector elements are half as long as the source vector elements. The results are
+truncated. For rounded results, see RSHRN.
+The SHRN instruction writes the vector to the lower half of the destination register and clears the upper half. The SHRN2
+instruction writes the vector to the upper half of the destination register without affecting the other bits of the register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Vector
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize*2) = V{}(n);
+var result : bits(datasize);
+var element : integer;
+for e = 0 to elements-1 do
+element = RShr(UInt(operand[e*:(2*esize)]), shift, round);
+result[e*:esize] = element[esize-1:0];
+end;
+Vpart{datasize}(d, part) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.312  SMAX   [manual pages C7-3697 .. C7-3698]
+C7.2.312
+SMAX
+Signed maximum (vector)
+This instruction compares corresponding elements in the vectors in the two source SIMD&FP registers, places the larger of
+each pair of signed integer values into a vector, and writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : integer;
+var element2 : integer;
+var max : integer;
+for e = 0 to elements-1 do
+element1 = SInt(operand1[e*:esize]);
+element2 = SInt(operand2[e*:esize]);
+max = Max(element1, element2);
+result[e*:esize] = max[esize-1:0];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.315  SMIN   [manual pages C7-3703 .. C7-3704]
+C7.2.315
+SMIN
+Signed minimum (vector)
+This instruction compares corresponding elements in the vectors in the two source SIMD&FP registers, places the smaller
+of each of the two signed integer values into a vector, and writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : integer;
+var element2 : integer;
+var min : integer;
+for e = 0 to elements-1 do
+element1 = SInt(operand1[e*:esize]);
+element2 = SInt(operand2[e*:esize]);
+min = Min(element1, element2);
+result[e*:esize] = min[esize-1:0];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.319  SMLAL, SMLAL2 (vector)   [manual pages C7-3712 .. C7-3714]
+C7.2.319
+SMLAL, SMLAL2 (vector)
+Signed multiply-add long (vector)
+This instruction multiplies corresponding signed integer values in the lower or upper half of the vectors of the two source
+SIMD&FP registers, and accumulates the results with the vector elements of the destination SIMD&FP register. The
+destination vector elements are twice as long as the elements that are multiplied.
+The SMLAL instruction extracts each source vector from the lower half of each source register. The SMLAL2 instruction
+extracts each source vector from the upper half of each source register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers, not all the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = Vpart{}(n, part);
+let operand2 : bits(datasize) = Vpart{}(m, part);
+let operand3 : bits(2*datasize) = V{}(d);
+var result : bits(2*datasize);
+var element1 : integer;
+var element2 : integer;
+var product : bits(2*esize);
+var accum : bits(2*esize);
+for e = 0 to elements-1 do
+element1 = SInt(operand1[e*:esize]);
+element2 = SInt(operand2[e*:esize]);
+product = (element1 * element2)[2*esize-1:0];
+accum = operand3[e*:(2*esize)] + product;
+result[e*:(2*esize)] = accum;
+end;
+V{2*datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.321  SMLSL, SMLSL2 (vector)   [manual pages C7-3718 .. C7-3720]
+C7.2.321
+SMLSL, SMLSL2 (vector)
+Signed multiply-subtract long (vector)
+This instruction multiplies corresponding signed integer values in the lower or upper half of the vectors of the two source
+SIMD&FP registers, and subtracts the results from the vector elements of the destination SIMD&FP register. The
+destination vector elements are twice as long as the elements that are multiplied.
+The SMLSL instruction extracts each source vector from the lower half of each source register. The SMLSL2 instruction
+extracts each source vector from the upper half of each source register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers, not all the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = Vpart{}(n, part);
+let operand2 : bits(datasize) = Vpart{}(m, part);
+let operand3 : bits(2*datasize) = V{}(d);
+var result : bits(2*datasize);
+var element1 : integer;
+var element2 : integer;
+var product : bits(2*esize);
+var accum : bits(2*esize);
+for e = 0 to elements-1 do
+element1 = SInt(operand1[e*:esize]);
+element2 = SInt(operand2[e*:esize]);
+product = (element1 * element2)[2*esize-1:0];
+accum = operand3[e*:(2*esize)] - product;
+result[e*:(2*esize)] = accum;
+end;
+V{2*datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.357  SRSHR   [manual pages C7-3839 .. C7-3841]
+C7.2.357
+SRSHR
+Signed rounding shift right (immediate)
+This instruction reads each vector element in the source SIMD&FP register, right shifts each result by an immediate value,
+places the final result into a vector, and writes the vector to the destination SIMD&FP register. All the values in this
+instruction are signed integer values. The results are rounded. For truncated results, see SSHR.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+var result : bits(datasize);
+var element : integer;
+for e = 0 to elements-1 do
+let opelt : bits(esize) = operand[e*:esize];
+if unsigned then
+element = RShr(UInt(opelt), shift, round);
+else
+element = RShr(SInt(opelt), shift, round);
+end;
+result[e*:esize] = element[esize-1:0];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.360  SSHLL, SSHLL2   [manual pages C7-3848 .. C7-3850]
+C7.2.360
+SSHLL, SSHLL2
+Signed shift left long (immediate)
+This instruction reads each vector element from the source SIMD&FP register, left shifts each vector element by the
+specified shift amount, places the result into a vector, and writes the vector to the destination SIMD&FP register. The
+destination vector elements are twice as long as the source vector elements. All the values in this instruction are signed
+integer values.
+The SSHLL instruction extracts vector elements from the lower half of the source register. The SSHLL2 instruction extracts
+vector elements from the upper half of the source register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This instruction is used by the alias SXTL, SXTL2.
+Vector
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = Vpart{}(n, part);
+var result : bits(datasize*2);
+for e = 0 to elements-1 do
+let opelt : bits(esize) = operand[e*:esize];
+let element : integer = if unsigned then UInt(opelt) else SInt(opelt);
+result[e*:(2*esize)] = (element << shift)[2*esize-1:0];
+end;
+V{datasize*2}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.386  STP (SIMD&FP)   [manual pages C7-3922 .. C7-3925]
+C7.2.386
+STP (SIMD&FP)
+Store pair of SIMD&FP registers
+This instruction stores a pair of SIMD&FP registers to memory. The address used for the store is calculated from a base
+register value and an immediate offset.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 3 classes: Post-index, Pre-index, and Signed offset
+Post-index
+(FEAT_FP)
+Encoding for the 32-bit variant
+Applies when (opc == 00)
+STP
+<St1>, <St2>, [<Xn|SP>], #<imm>
+Encoding for the 64-bit variant
+Applies when (opc == 01)
+STP
+<Dt1>, <Dt2>, [<Xn|SP>], #<imm>
+Encoding for the 128-bit variant
+Applies when (opc == 10)
+STP
+<Qt1>, <Qt2>, [<Xn|SP>], #<imm>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+let wback : boolean = TRUE;
+let postindex : boolean = TRUE;
+Pre-index
+(FEAT_FP)
+Encoding for the 32-bit variant
+Applies when (opc == 00)
+STP
+<St1>, <St2>, [<Xn|SP>, #<imm>]!
+Encoding for the 64-bit variant
+Applies when (opc == 01)
+STP
+<Dt1>, <Dt2>, [<Xn|SP>, #<imm>]!
+Encoding for the 128-bit variant
+Applies when (opc == 10)
+STP
+<Qt1>, <Qt2>, [<Xn|SP>, #<imm>]!
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+let wback : boolean = TRUE;
+let postindex : boolean = FALSE;
+Signed offset
+(FEAT_FP)
+Encoding for the 32-bit variant
+Applies when (opc == 00)
+STP
+<St1>, <St2>, [<Xn|SP>{, #<imm>}]
+Encoding for the 64-bit variant
+Applies when (opc == 01)
+STP
+<Dt1>, <Dt2>, [<Xn|SP>{, #<imm>}]
+Encoding for the 128-bit variant
+Applies when (opc == 10)
+STP
+<Qt1>, <Qt2>, [<Xn|SP>{, #<imm>}]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+let wback : boolean = FALSE;
+let postindex : boolean = FALSE;
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var address : bits(64);
+let privileged : boolean = PSTATE.EL != EL0;
+let ispair : boolean = TRUE;
+let accdesc : AccessDescriptor = CreateAccDescASIMD(MemOp_STORE, nontemporal,
+tagchecked, privileged, ispair);
+if n == 31 then
+CheckSPAlignment();
+address = SP{64}();
+else
+address = X{64}(n);
+end;
+if !postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+var data : bits(2*datasize);
+if BigEndian(accdesc.acctype) then
+data = V{datasize}(t) :: V{datasize}(t2);
+else
+data = V{datasize}(t2) :: V{datasize}(t);
+end;
+Mem{2*datasize}(address, accdesc) = data;
+if wback then
+if postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+if n == 31 then
+SP{64}() = address;
+else
+end;
+end;
+X{64}(n) = address;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.387  STR (immediate, SIMD&FP)   [manual pages C7-3926 .. C7-3930]
+C7.2.387
+STR (immediate, SIMD&FP)
+Store SIMD&FP register (immediate offset)
+This instruction stores a single SIMD&FP register to memory. The address that is used for the store is calculated from a
+base register value and an immediate offset.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 3 classes: Post-index, Pre-index, and Unsigned offset
+Post-index
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 00)
+STR
+<Bt>, [<Xn|SP>], #<simm>
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 00)
+STR
+<Ht>, [<Xn|SP>], #<simm>
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 00)
+STR
+<St>, [<Xn|SP>], #<simm>
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 00)
+STR
+<Dt>, [<Xn|SP>], #<simm>
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 10)
+STR
+<Qt>, [<Xn|SP>], #<simm>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let wback : boolean = TRUE;
+let postindex : boolean = TRUE;
+let offset : bits(64) = SignExtend{}(imm9);
+Pre-index
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 00)
+STR
+<Bt>, [<Xn|SP>, #<simm>]!
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 00)
+STR
+<Ht>, [<Xn|SP>, #<simm>]!
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 00)
+STR
+<St>, [<Xn|SP>, #<simm>]!
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 00)
+STR
+<Dt>, [<Xn|SP>, #<simm>]!
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 10)
+STR
+<Qt>, [<Xn|SP>, #<simm>]!
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let wback : boolean = TRUE;
+let postindex : boolean = FALSE;
+let offset : bits(64) = SignExtend{}(imm9);
+Unsigned offset
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 00)
+STR
+<Bt>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 00)
+STR
+<Ht>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 00)
+STR
+<St>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 00)
+STR
+<Dt>, [<Xn|SP>{, #<pimm>}]
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 10)
+STR
+<Qt>, [<Xn|SP>{, #<pimm>}]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let wback : boolean = FALSE;
+let postindex : boolean = FALSE;
+let offset : bits(64) = LSL(ZeroExtend{64}(imm12), scale);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var address : bits(64);
+let privileged : boolean = PSTATE.EL != EL0;
+let accdesc : AccessDescriptor = CreateAccDescASIMD(MemOp_STORE, nontemporal, tagchecked,
+privileged);
+if n == 31 then
+CheckSPAlignment();
+address = SP{64}();
+else
+address = X{64}(n);
+end;
+if !postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+Mem{datasize}(address, accdesc) = V{datasize}(t);
+if wback then
+if postindex then
+address = AddressAdd(address, offset, accdesc);
+end;
+if n == 31 then
+SP{64}() = address;
+else
+end;
+end;
+X{64}(n) = address;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.391  STUR (SIMD&FP)   [manual pages C7-3940 .. C7-3941]
+C7.2.391
+STUR (SIMD&FP)
+Store SIMD&FP register (unscaled offset)
+This instruction stores a single SIMD&FP register to memory. The address that is used for the store is calculated from a
+base register value and an optional immediate offset.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Unscaled offset
+(FEAT_FP)
+Encoding for the 8-bit variant
+Applies when (size == 00 && opc == 00)
+STUR
+<Bt>, [<Xn|SP>{, #<simm>}]
+Encoding for the 16-bit variant
+Applies when (size == 01 && opc == 00)
+STUR
+<Ht>, [<Xn|SP>{, #<simm>}]
+Encoding for the 32-bit variant
+Applies when (size == 10 && opc == 00)
+STUR
+<St>, [<Xn|SP>{, #<simm>}]
+Encoding for the 64-bit variant
+Applies when (size == 11 && opc == 00)
+STUR
+<Dt>, [<Xn|SP>{, #<simm>}]
+Encoding for the 128-bit variant
+Applies when (size == 00 && opc == 10)
+STUR
+<Qt>, [<Xn|SP>{, #<simm>}]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if opc[1] == '1' && size != '00' then EndOfDecode(Decode_UNDEF); end;
+let scale : integer{} = if opc[1] == '1' then 4 else UInt(size);
+let offset : bits(64) = SignExtend{}(imm9);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var address : bits(64);
+let privileged : boolean = PSTATE.EL != EL0;
+let accdesc : AccessDescriptor = CreateAccDescASIMD(MemOp_STORE, nontemporal,
+tagchecked, privileged);
+if n == 31 then
+CheckSPAlignment();
+address = SP{64}();
+else
+address = X{64}(n);
+end;
+address = AddressAdd(address, offset, accdesc);
+Mem{datasize}(address, accdesc) = V{datasize}(t);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.396  SXTL, SXTL2   [manual pages C7-3952 .. C7-3953]
+C7.2.396
+SXTL, SXTL2
+Signed extend long
+This instruction duplicates each vector element in the lower or upper half of the source SIMD&FP register into a vector, and
+writes the vector to the destination SIMD&FP register. The destination vector elements are twice as long as the source
+vector elements. All the values in this instruction are signed integer values.
+The SXTL instruction extracts the source vector from the lower half of the source register. The SXTL2 instruction extracts
+the source vector from the upper half of the source register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This is an alias of SSHLL, SSHLL2. This means:
+• The encodings in this description are named to match the encodings of SSHLL, SSHLL2.
+• The description of SSHLL, SSHLL2 gives the operational pseudocode, any CONSTRAINED UNPREDICTABLE
+behavior, and any operational information for this instruction.
+Vector
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+The description of SSHLL, SSHLL2 gives the operational pseudocode for this instruction.
+Operational Information
+The description of SSHLL, SSHLL2 gives the operational information for this instruction.
+
+====================================================================================================
+C7.2.422  UMIN   [manual pages C7-4007 .. C7-4008]
+C7.2.422
+UMIN
+Unsigned minimum (vector)
+This instruction compares corresponding vector elements in the two source SIMD&FP registers, places the smaller of each
+of the two unsigned integer values into a vector, and writes the vector to the destination SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Three registers of the same type
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{}(n);
+let operand2 : bits(datasize) = V{}(m);
+var result : bits(datasize);
+var element1 : integer;
+var element2 : integer;
+var min : integer;
+for e = 0 to elements-1 do
+element1 = UInt(operand1[e*:esize]);
+element2 = UInt(operand2[e*:esize]);
+min = Min(element1, element2);
+result[e*:esize] = min[esize-1:0];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.430  UMOV   [manual pages C7-4026 .. C7-4027]
+C7.2.430
+UMOV
+Unsigned move vector element to general-purpose register
+This instruction reads the unsigned integer from the source SIMD&FP register, zero-extends it to form a 32-bit or 64-bit
+value, and writes the result to the destination general-purpose register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+This instruction is used by the alias MOV (to general).
+Advanced SIMD
+(FEAT_AdvSIMD)
+Encoding for the 32-bit variant
+Applies when (Q == 0)
+UMOV
+<Wd>, <Vn>.<Ts>[<index>]
+Encoding for the 64-bit variant
+Applies when (Q == 1 && imm5 == x1000)
+UMOV
+<Xd>, <Vn>.D[<index>]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+if imm5 == 'x0000' then EndOfDecode(Decode_UNDEF); end;
+let size : integer{} = LowestSetBitNZ(imm5[3:0]);
+let d : integer{} = UInt(Rd);
+let n : integer{} = UInt(Rn);
+let esize : integer{} = 8 << size;
+let datasize : integer{} = 32 << UInt(Q);
+if datasize == 64 && esize < 64 then EndOfDecode(Decode_UNDEF); end;
+if datasize == 32 && esize >= 64 then EndOfDecode(Decode_UNDEF); end;
+let index : integer = UInt(imm5[4:size+1]);
+let idxdsize : integer{} = 64 << UInt(imm5[4]);
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+if index == 0 then
+AArch64_CheckFPEnabled();
+else
+end;
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(idxdsize) = V{idxdsize}(n);
+X{datasize}(d) = ZeroExtend{datasize}(operand[index*:esize]);
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.451  USHR   [manual pages C7-4084 .. C7-4086]
+C7.2.451
+USHR
+Unsigned shift right (immediate)
+This instruction reads each vector element in the source SIMD&FP register, right shifts each result by an immediate value,
+writes the final result to a vector, and writes the vector to the destination SIMD&FP register. All the values in this
+instruction are unsigned integer values. The results are truncated. For rounded results, see URSHR.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+var result : bits(datasize);
+var element : integer;
+for e = 0 to elements-1 do
+let opelt : bits(esize) = operand[e*:esize];
+if unsigned then
+element = RShr(UInt(opelt), shift, round);
+else
+element = RShr(SInt(opelt), shift, round);
+end;
+result[e*:esize] = element[esize-1:0];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.461  XTN, XTN2   [manual pages C7-4105 .. C7-4106]
+C7.2.461
+XTN, XTN2
+Extract narrow
+This instruction reads each vector element from the source SIMD&FP register, narrows each value to half the original
+width, places the result into a vector, and writes the vector to the lower or upper half of the destination SIMD&FP register.
+The destination vector elements are half as long as the source vector elements.
+The XTN instruction writes the vector to the lower half of the destination register and clears the upper half. The XTN2
+instruction writes the vector to the upper half of the destination register without affecting the other bits of the register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Vector
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(2*datasize) = V{}(n);
+var result : bits(datasize);
+var element : bits(2*esize);
+for e = 0 to elements-1 do
+element = operand[e*:(2*esize)];
+result[e*:esize] = element[esize-1:0];
+end;
+Vpart{datasize}(d, part) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.462  ZIP1   [manual pages C7-4107 .. C7-4108]
+C7.2.462
+ZIP1
+Zip vectors (primary)
+This instruction reads adjacent vector elements from the lower half of two source SIMD&FP registers as pairs, interleaves
+the pairs and places them into a vector, and writes the vector to the destination SIMD&FP register. The first pair from the
+first source register is placed into the two lowest vector elements, with subsequent pairs taken alternately from each source
+register.
+Note
+This instruction can be used with ZIP2 to interleave two vectors.
+Figure C7-9 ZIP1 and ZIP2 with the arrangement specifier 8B
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{datasize}(n);
+let operand2 : bits(datasize) = V{datasize}(m);
+var result : bits(datasize);
+let base : integer = part * pairs;
+for p = 0 to pairs-1 do
+result[(2*p+0)*:esize] = operand1[(base+p)*:esize];
+result[(2*p+1)*:esize] = operand2[(base+p)*:esize];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+====================================================================================================
+C7.2.463  ZIP2   [manual pages C7-4109 .. C7-4110]
+C7.2.463
+ZIP2
+Zip vectors (secondary)
+This instruction reads adjacent vector elements from the upper half of two source SIMD&FP registers as pairs, interleaves
+the pairs and places them into a vector, and writes the vector to the destination SIMD&FP register. The first pair from the
+first source register is placed into the two lowest vector elements, with subsequent pairs taken alternately from each source
+register.
+Note
+This instruction can be used with ZIP1 to interleave two vectors.
+Figure C7-10 ZIP1 and ZIP2 with the arrangement specifier 8B
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{datasize}(n);
+let operand2 : bits(datasize) = V{datasize}(m);
+var result : bits(datasize);
+let base : integer = part * pairs;
+for p = 0 to pairs-1 do
+result[(2*p+0)*:esize] = operand1[(base+p)*:esize];
+result[(2*p+1)*:esize] = operand2[(base+p)*:esize];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+
+####################################################################################################
+#### EXCLUDED INSTRUCTIONS (not on the list; their pages committed as the reason): FMOV (general), SQRSHRN, SUQADD, USQADD
+####################################################################################################
+====================================================================================================
+C7.2.157  FMOV (general)   [manual pages C7-3327 .. C7-3329]
+C7.2.157
+FMOV (general)
+Floating-point move to or from general-purpose register without conversion
+This instruction transfers the contents of a SIMD&FP register to a general-purpose register, or the contents of a
+general-purpose register to a SIMD&FP register.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Encoding for the Half-precision to 32-bit variant
+(FEAT_FP16) Applies when (sf == 0 && ftype == 11 && rmode == 00 && opcode == 110)
+FMOV
+<Wd>, <Hn>
+Encoding for the Half-precision to 64-bit variant
+(FEAT_FP16) Applies when (sf == 1 && ftype == 11 && rmode == 00 && opcode == 110)
+FMOV
+<Xd>, <Hn>
+Encoding for the 32-bit to half-precision variant
+(FEAT_FP16) Applies when (sf == 0 && ftype == 11 && rmode == 00 && opcode == 111)
+FMOV
+<Hd>, <Wn>
+Encoding for the 32-bit to single-precision variant
+(FEAT_FP) Applies when (sf == 0 && ftype == 00 && rmode == 00 && opcode == 111)
+FMOV
+<Sd>, <Wn>
+Encoding for the Single-precision to 32-bit variant
+(FEAT_FP) Applies when (sf == 0 && ftype == 00 && rmode == 00 && opcode == 110)
+FMOV
+<Wd>, <Sn>
+Encoding for the 64-bit to half-precision variant
+(FEAT_FP16) Applies when (sf == 1 && ftype == 11 && rmode == 00 && opcode == 111)
+FMOV
+<Hd>, <Xn>
+Encoding for the 64-bit to double-precision variant
+(FEAT_FP) Applies when (sf == 1 && ftype == 01 && rmode == 00 && opcode == 111)
+FMOV
+<Dd>, <Xn>
+Encoding for the 64-bit to top half of 128-bit variant
+(FEAT_FP) Applies when (sf == 1 && ftype == 10 && rmode == 01 && opcode == 111)
+FMOV
+<Vd>.D[1], <Xn>
+Encoding for the Double-precision to 64-bit variant
+(FEAT_FP) Applies when (sf == 1 && ftype == 01 && rmode == 00 && opcode == 110)
+FMOV
+<Xd>, <Dn>
+Encoding for the Top half of 128-bit to 64-bit variant
+(FEAT_FP) Applies when (sf == 1 && ftype == 10 && rmode == 01 && opcode == 110)
+FMOV
+<Xd>, <Vn>.D[1]
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_FP) then EndOfDecode(Decode_UNDEF); end;
+if ftype == '10' && opcode[2:1]::rmode != '11 01' then EndOfDecode(Decode_UNDEF); end;
+if ftype == '11' && !IsFeatureImplemented(FEAT_FP16) then EndOfDecode(Decode_UNDEF); end;
+let d : integer{} = UInt(Rd);
+let n : integer{} = UInt(Rn);
+let intsize : integer{} = 32 << UInt(sf);
+let fltsize : integer{} = if ftype == '10' then 64 else (8 << UInt(ftype XOR '10'));
+let part : integer = UInt(rmode[0]);
+var op : FPConvOp;
+case opcode[2:1]::rmode of
+when '11 00' =>
+// FMOV
+if fltsize != 16 && fltsize != intsize then EndOfDecode(Decode_UNDEF); end;
+op = if opcode[0] == '1' then FPConvOp_MOV_ItoF else FPConvOp_MOV_FtoI;
+when '11 01' =>
+// FMOV D[1]
+if intsize != 64 || ftype != '10' then EndOfDecode(Decode_UNDEF); end;
+op = if opcode[0] == '1' then FPConvOp_MOV_ItoF else FPConvOp_MOV_FtoI;
+otherwise =>
+unreachable;
+end;
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPEnabled();
+var fltval : bits(fltsize);
+var intval : bits(intsize);
+case op of
+when FPConvOp_MOV_FtoI =>
+fltval = Vpart{fltsize}(n, part);
+X{intsize}(d) = ZeroExtend{intsize}(fltval);
+when FPConvOp_MOV_ItoF =>
+intval = X{intsize}(n);
+Vpart{fltsize}(d, part) = intval[fltsize-1:0];
+otherwise =>
+unreachable;
+end;
+Operational Information
+If FEAT_SME is implemented and the PE is in Streaming SVE mode, then any subsequent instruction that is dependent on
+the general-purpose register written by this instruction might be significantly delayed.
+
+====================================================================================================
+C7.2.344  SQRSHRN, SQRSHRN2   [manual pages C7-3797 .. C7-3800]
+C7.2.344
+SQRSHRN, SQRSHRN2
+Signed saturating rounded shift right narrow (immediate)
+This instruction reads each vector element in the source SIMD&FP register, right shifts each result by an immediate value,
+saturates each shifted result to a value that is half the original width, puts the final result into a vector, and writes the vector
+to the lower or upper half of the destination SIMD&FP register. All the values in this instruction are signed integer values.
+The destination vector elements are half as long as the source vector elements. The results are rounded. For truncated
+results, see SQSHRN.
+The SQRSHRN instruction writes the vector to the lower half of the destination register and clears the upper half. The
+SQRSHRN2 instruction writes the vector to the upper half of the destination register without affecting the other bits of the
+register.
+If saturation occurs, the cumulative saturation bit FPSR.QC is set.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize*2) = V{}(n);
+var result : bits(datasize);
+var sat : boolean;
+for e = 0 to elements-1 do
+let opelt : bits(2*esize) = operand[e*:(2*esize)];
+if unsigned then
+let element : integer = RShr(UInt(opelt), shift, round);
+(result[e*:esize], sat) = UnsignedSatQ{esize}(element);
+else
+let element : integer = RShr(SInt(opelt), shift, round);
+(result[e*:esize], sat) = SignedSatQ{esize}(element);
+end;
+if sat then FPSR().QC = '1'; end;
+end;
+Vpart{datasize}(d, part) = result;
+
+====================================================================================================
+C7.2.395  SUQADD   [manual pages C7-3949 .. C7-3951]
+C7.2.395
+SUQADD
+Signed saturating accumulate of unsigned value
+This instruction adds the unsigned integer values of the vector elements in the source SIMD&FP register to corresponding
+signed integer values of the vector elements in the destination SIMD&FP register, and writes the resulting signed integer
+values to the destination SIMD&FP register.
+If overflow occurs with any of the results, those results are saturated. If saturation occurs, the cumulative saturation bit
+FPSR.QC is set.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+var result : bits(datasize);
+let operand2 : bits(datasize) = V{}(d);
+var op1 : integer;
+var op2 : integer;
+var sat : boolean;
+for e = 0 to elements-1 do
+op1 = UInt(operand[e*:esize]);
+op2 = SInt(operand2[e*:esize]);
+(result[e*:esize], sat) = SatQ{esize}(op1 + op2, unsigned);
+if sat then FPSR().QC = '1'; end;
+end;
+V{datasize}(d) = result;
+
+====================================================================================================
+C7.2.453  USQADD   [manual pages C7-4088 .. C7-4090]
+C7.2.453
+USQADD
+Unsigned saturating accumulate of signed value
+This instruction adds the signed integer values of the vector elements in the source SIMD&FP register to corresponding
+unsigned integer values of the vector elements in the destination SIMD&FP register, and accumulates the resulting unsigned
+integer values with the vector elements of the destination SIMD&FP register.
+If overflow occurs with any of the results, those results are saturated. If saturation occurs, the cumulative saturation bit
+FPSR.QC is set.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+[... encoding and assembler-symbol tables not reproduced: see the PDF pages named in the header ...]
+--- Operation ---
+AArch64_CheckFPAdvSIMDEnabled();
+let operand : bits(datasize) = V{}(n);
+var result : bits(datasize);
+let operand2 : bits(datasize) = V{}(d);
+var op1 : integer;
+var op2 : integer;
+var sat : boolean;
+for e = 0 to elements-1 do
+op1 = SInt(operand[e*:esize]);
+op2 = UInt(operand2[e*:esize]);
+(result[e*:esize], sat) = SatQ{esize}(op1 + op2, unsigned);
+if sat then FPSR().QC = '1'; end;
+end;
+V{datasize}(d) = result;

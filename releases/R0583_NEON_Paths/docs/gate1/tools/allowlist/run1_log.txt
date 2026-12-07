@@ -1,0 +1,245 @@
+== board compiler: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203; host compiler: gcc (Debian 14.2.0-19) 14.2.0
+
+==================== variant base  (extra: none) ====================
+   nm(elf) 0000000000400000 00000000000000b4 t am_den_spr_step_neon.constprop.0
+   nm(elf) 00000000004000c0 0000000000000178 t am_pa_tap_neon.constprop.0
+   nm(elf) 0000000000400240 0000000000000034 T anchor
+-- symbol am_den_spr_step_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 48   calls (bl/blr) in the symbol: 0
+         5 add
+         1 addv
+         4 and
+         1 bic
+         2 bif
+         3 bit
+         1 cmeq
+         3 cmtst
+         2 ldp
+         3 ldr
+         2 ldur
+         2 movi
+         2 orr
+         1 stp
+         2 stur
+         2 sxtl
+         1 umov
+         2 ushr
+         2 xtn
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- symbol am_pa_tap_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 96   calls (bl/blr) in the symbol: 0
+         1 add
+         1 and
+         3 ldp
+        12 ldr
+         2 ldur
+         7 mov
+         3 movi
+         1 mul
+         1 mvni
+         1 rev64
+         1 shl
+         3 shrn
+         1 smax
+         1 smin
+         8 smlal
+         5 smlsl
+         1 srshr
+         5 stp
+         2 str
+         2 sxtl
+         1 umin
+         8 zip1
+         8 zip2
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- function symbols in the object(s) (must be exactly the two kernels; caller's anchor is in a third unit):
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-nm: den_base.o: plugin needed to handle lto object
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-nm: pa_base.o: plugin needed to handle lto object
+
+==================== variant fsect  (extra: -ffunction-sections) ====================
+   nm(elf) 0000000000400000 00000000000000b4 t am_den_spr_step_neon.constprop.0
+   nm(elf) 00000000004000c0 0000000000000178 t am_pa_tap_neon.constprop.0
+   nm(elf) 0000000000400240 0000000000000034 T anchor
+-- symbol am_den_spr_step_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 48   calls (bl/blr) in the symbol: 0
+         5 add
+         1 addv
+         4 and
+         1 bic
+         2 bif
+         3 bit
+         1 cmeq
+         3 cmtst
+         2 ldp
+         3 ldr
+         2 ldur
+         2 movi
+         2 orr
+         1 stp
+         2 stur
+         2 sxtl
+         1 umov
+         2 ushr
+         2 xtn
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- symbol am_pa_tap_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 96   calls (bl/blr) in the symbol: 0
+         1 add
+         1 and
+         3 ldp
+        12 ldr
+         2 ldur
+         7 mov
+         3 movi
+         1 mul
+         1 mvni
+         1 rev64
+         1 shl
+         3 shrn
+         1 smax
+         1 smin
+         8 smlal
+         5 smlsl
+         1 srshr
+         5 stp
+         2 str
+         2 sxtl
+         1 umin
+         8 zip1
+         8 zip2
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- function symbols in the object(s) (must be exactly the two kernels; caller's anchor is in a third unit):
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-nm: den_fsect.o: plugin needed to handle lto object
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-nm: pa_fsect.o: plugin needed to handle lto object
+
+==================== variant noatom  (extra: -mno-outline-atomics) ====================
+   nm(elf) 0000000000400000 00000000000000b4 t am_den_spr_step_neon.constprop.0
+   nm(elf) 00000000004000c0 0000000000000178 t am_pa_tap_neon.constprop.0
+   nm(elf) 0000000000400240 0000000000000034 T anchor
+-- symbol am_den_spr_step_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 48   calls (bl/blr) in the symbol: 0
+         5 add
+         1 addv
+         4 and
+         1 bic
+         2 bif
+         3 bit
+         1 cmeq
+         3 cmtst
+         2 ldp
+         3 ldr
+         2 ldur
+         2 movi
+         2 orr
+         1 stp
+         2 stur
+         2 sxtl
+         1 umov
+         2 ushr
+         2 xtn
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- symbol am_pa_tap_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 96   calls (bl/blr) in the symbol: 0
+         1 add
+         1 and
+         3 ldp
+        12 ldr
+         2 ldur
+         7 mov
+         3 movi
+         1 mul
+         1 mvni
+         1 rev64
+         1 shl
+         3 shrn
+         1 smax
+         1 smin
+         8 smlal
+         5 smlsl
+         1 srshr
+         5 stp
+         2 str
+         2 sxtl
+         1 umin
+         8 zip1
+         8 zip2
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- function symbols in the object(s) (must be exactly the two kernels; caller's anchor is in a third unit):
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-nm: den_noatom.o: plugin needed to handle lto object
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-nm: pa_noatom.o: plugin needed to handle lto object
+
+==================== variant nolto  (extra: -fno-lto) ====================
+   nm(obj) 
+   nm(obj) den_nolto.o:
+   nm(obj) 0000000000000000 00000000000000d4 T am_den_spr_step_neon
+   nm(obj) 
+   nm(obj) pa_nolto.o:
+   nm(obj) 0000000000000000 000000000000016c T am_pa_tap_neon
+-- objdump den_nolto.o
+-- objdump pa_nolto.o
+-- symbol am_den_spr_step_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 53   calls (bl/blr) in the symbol: 0
+         5 add
+         2 addv
+         5 and
+         1 bic
+         2 bif
+         3 bit
+         1 cmeq
+         4 cmtst
+         1 dup
+         2 ldp
+         5 ldr
+         2 ldur
+         2 movi
+         2 orr
+         1 stp
+         2 stur
+         2 sxtl
+         1 tbnz
+         2 umov
+         2 ushr
+         2 xtn
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- symbol am_pa_tap_neon: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:
+   instructions in the symbol: 91   calls (bl/blr) in the symbol: 0
+         1 add
+         1 and
+         3 ldp
+        12 ldr
+         2 ldur
+         7 mov
+         3 movi
+         1 mul
+         1 mvni
+         1 rev64
+         1 shl
+         3 shrn
+         1 smax
+         1 smin
+         8 smlal
+         5 smlsl
+         1 srshr
+         5 stp
+         2 str
+         2 sxtl
+         1 umin
+         8 zip1
+         8 zip2
+   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): 0
+-- function symbols in the object(s) (must be exactly the two kernels; caller's anchor is in a third unit):
+   0000000000000000 T am_den_spr_step_neon
+   0000000000000000 T am_pa_tap_neon
+
+==================== UNION of mnemonics over the variants, per kernel ====================
+-- am_den_spr_step_neon
+add addv and bic bif bit cmeq cmtst dup ldp ldr ldur movi orr stp stur sxtl tbnz umov ushr xtn 
+-- am_pa_tap_neon
+add and ldp ldr ldur mov movi mul mvni rev64 shl shrn smax smin smlal smlsl srshr stp str sxtl umin zip1 zip2 
+
+==================== DIFFERENTIALS on the spec revision 2 forms (kernel units linked to the proto drivers; host gcc native) ====================
+-- Denise kernel unit vs verbatim scalar:
+random draws 3000000 x 3 modes: mismatches 0 (matches fired 1041017); sequences 2000 x 908 periods: mismatches 0
+-- Paula kernel unit (8-byte vld1_s8 form) vs verbatim scalar:
+random taps 3000000 x 3 modes: mismatches 0 (output at a clamp: 320557)
+DONE

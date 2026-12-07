@@ -20,3 +20,5 @@ The first queue of the prototype run used a wrong HERE path and failed at cp; re
 OPEN FOR HIM (ratification, six questions): Paula in or out; the form (A intrinsics, B assembly, C whole units); the scan's form; the host's default; the sitting (one F boot, plus an instrument boot, or the hash image); the statement of what this changes of his decisions.
 
 UNSETTLED: spec NP-17 U-1 .. U-7.
+
+REVISION 2 (2026-12-07, Sonnet 5.5): answers Gate 2 round 1 and its addendum. See gate2_r1_answers.txt (every finding), allowlist_r0583.txt, sources/ddi0487_md_c7_allowlist_excerpts_r0583.txt, tools/allowlist/ (kernel units, run script, raw log). Changed: spec revision 2, ADR-0094 draft revision 2, Release Document revision 2, sitting plan revision 2, the Italian ratification page revision 2 (Q2 recommendation changed to hand assembly). The queued compile ran under the timing lock behind R0561's verify.
