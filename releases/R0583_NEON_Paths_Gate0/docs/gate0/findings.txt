@@ -247,3 +247,13 @@ Q2 a = SIMD after the board reading). This record is that reading's successor: w
    instruction semantics (1.2), a per-core reading on any image after R0562 (1.3), the contents of R0561's structure scripts (7.3), the full Manifest text.
  - Source weighting (the second family): board figures come only from committed captures; host figures are shares; the A72 SOG is Arm's own document (primary for the core); no WinUAE/vAmiga/Emu68/Circle source is used anywhere in this record.
  - No code in src/, no ADR drafted or ratified, no board run, no question put to Francesco: the draft questions are docs/gate0/domanda_draft.txt for the coordinator's check.
+
+CORRECTIONS AFTER THE FRESH CHECK (2026-12-07, question_check_gate0.txt; applied here as a note, the text above is left as written):
+- The palette's share in the 19 windows with board D_1 >= 88,000 is 4.75-8.95 %, not 4.0-7.0 %.
+- r = 0.991 is over 73 windows (t=10..370), not 72 (t=15..370). It validates the total replay time, not the sprite share; the sprite share is a host profile of today's code applied to windows chosen from the 2026-11-15 board reading (before R0580-R0582).
+- In R0558's S1 map core 0, not core 1, was the heavier and the late side (median 87.9 % of a line, up to about 104 %, 12 windows over a line); core 0's waits on core 1 were zero: Denise was never the limiter.
+- R0582 is merged and frozen (2026-12-07); R0561's rebase is the only conflict in flight.
+- Paula's 268 ns is R0498's (2026-09-24), on the serial Reference machine, never re-read; the 1.5 % includes the mix.
+- R0581 said NEON adds nothing beyond the general-register stores (not "NEON does not help it").
+- No NEON cycle gain is estimable: the A72 ASIMD tables and DDI 0487 C7 were not read.
+- On Capricorn One and State of the Art the serialisers are the largest slice (34 %) and sprites 4-6 %; State of the Art has no board reading newer than R0543/R0537.
