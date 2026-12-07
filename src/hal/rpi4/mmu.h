@@ -38,6 +38,11 @@
  * (96 -> 100); the OFF machine is 1,486,096 bytes (+16), the cores machine is unchanged at 5,060,736 (am_cia_t's two new fields sit in its
  * padding), the compiler's figures. .bss grows by 16 bytes in a non-cores image and does not move in a cores image; no mapped region's
  * boundary depends on either.]
+ * [Annotated by ADR-0022 Amendment A1 (R0561), RATIFIED by Francesco 2026-11-15, at R0561's rebase onto main (2026-12-07): am_chipset_t gains
+ * the CIAs' deferred E ticks' two uint32_t fields at its end (592 -> 600); the OFF machine is unchanged at 1,486,096, the cores machine at
+ * 5,060,736 and the XD cores machine at 5,099,392 (the bytes fall in their padding); the XD machine without the cores (ADR-0092 D9.2) is
+ * 1,524,720 bytes (+16, was 1,524,704), the compiler's figures. .bss grows by 16 bytes in that image only; no mapped region's boundary
+ * depends on it.]
  * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
  * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was

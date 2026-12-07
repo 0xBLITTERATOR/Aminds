@@ -270,7 +270,7 @@ _Static_assert(sizeof(am_machine_t) == 5060736u,
 #endif
 #else
 #ifdef AM_EXT_DRIVES
-_Static_assert(sizeof(am_machine_t) == 1524704u,   /* R0571 (ADR-0092 D9.2): the XD machine without AM_CORES, R0570's host figure */
+_Static_assert(sizeof(am_machine_t) == 1524720u,   /* R0571 (ADR-0092 D9.2): the XD machine without AM_CORES, R0570's host figure [R0561's rebase, 2026-12-07 (ADR-0022 A1 D2: cia_lazy_debt, cia_lazy_left, +8 in am_chipset_t, 592 -> 600): was 1,524,704; the other three figures unchanged] */
                "am_machine_t (AM_EXT_DRIVES) changed size: update the figure in this comment and in mmu.h");
 #else
 _Static_assert(sizeof(am_machine_t) == 1486096u,   /* R0565 (ADR-0011 A1, ADR-0087): was 1,486,080 (R0563 ADR-0023 A3: was 1,486,096 (R0563 ADR-0023 A2: was 1,486,048; R0559 ADR-0041 A1 D2: was 1,486,032; R0532 A2.D1: was 1,486,008) */

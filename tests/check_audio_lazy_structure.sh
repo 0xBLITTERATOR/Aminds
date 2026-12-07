@@ -382,6 +382,7 @@ expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by fi
 # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 9.2: main.c's size assertions gain their
 #  AM_EXT_DRIVES arm, 5,099,392 with AM_CORES and 1,524,704 without (file scope, sizeof(am_machine_t) only, no whole-representation operation):
 #  five at file scope, was three. Amended where it lives.]
+# [R0561's rebase onto main, 2026-12-07: the XD figure without AM_CORES is 1,524,720 since R0561 (ADR-0022 A1 D2); the count of five is unchanged.]
 want_s='src/hal/rpi4/main.c - 5
 src/machine/am_chipset.c - 1
 src/machine/am_chipset.c am_chipset_init 1'

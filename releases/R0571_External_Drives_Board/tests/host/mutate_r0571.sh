@@ -90,7 +90,7 @@ MUT = [
  ("C1", S, "    fr = f_read(&g.fil, buf, (UINT)size, &br);", "    fr = f_read(&g.fil, buf, (UINT)size, &br);\n    if (fr == FR_OK) { fr = f_read(&g.fil, buf, 0u, &br); }", "FATFS", "a third f_read site (the XD view's count)"),
  ("C2", M, "static void ks_xd_poweron(am_machine_t *m)\n{", "static void ks_xd_poweron(am_machine_t *m)\n{\n    { uint32_t q; (void)am_fb_rpi4_query_firmware_revision(&q); }", "MBOX", "a mailbox caller beyond the boot stop"),
  ("C3", M, "static void ks_xd_field_tail(am_machine_t *m)\n{\n    uint8_t k;\n", "static void ks_xd_field_tail(am_machine_t *m)\n{\n    uint8_t k;\n    g_swap_unit = 0u;\n", "CCO", "g_swap_unit written outside ks_disk_swap (row 19)"),
- ("C4", M, "_Static_assert(sizeof(am_machine_t) == 1524704u,   /* R0571 (ADR-0092 D9.2): the XD machine without AM_CORES, R0570's host figure */", "_Static_assert(sizeof(am_machine_t) >= 1u,   /* R0571 C4: the XD figure gone */", "CD4", "the XD arm's size assertion re-spelled"),
+ ("C4", M, "_Static_assert(sizeof(am_machine_t) == 1524720u,   /* R0571 (ADR-0092 D9.2): the XD machine without AM_CORES, R0570's host figure [R0561's rebase, 2026-12-07 (ADR-0022 A1 D2: cia_lazy_debt, cia_lazy_left, +8 in am_chipset_t, 592 -> 600): was 1,524,704; the other three figures unchanged] */", "_Static_assert(sizeof(am_machine_t) >= 1u,   /* R0571 C4: the XD figure gone */", "CD4", "the XD arm's size assertion re-spelled"),
  ("C5", M, "/* the drive's instance: DF0's g_disk_io or DF1-DF3's */", "/* the drive's instance: DF0's g_disk_io or DF1-DF3's */\n#endif\nstatic int ks_xd_outside_an_arm;\n#ifdef AM_EXT_DRIVES", "OFFV", "a line outside an AM_EXT_DRIVES arm (spec 1.1)"),
 ]
 def bus_nomemset(t):
