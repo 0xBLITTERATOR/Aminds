@@ -1,9 +1,10 @@
-ADR-0084 AMENDMENT A-4 (R0582) - DRAFT, revision 2 of proposal B (revision 1 was R0562's, Gate 2 attempt 1 BLOCKED with ten findings; revision 2 is Gate 1's, 2026-12-07)
+ADR-0084 AMENDMENT A-4 (R0582) - DRAFT, REVISION 3 of proposal B (revision 1 was R0562's, Gate 2 attempt 1 BLOCKED with ten findings; revision 2 was Gate 1's, 2026-12-07; REVISION 3 answers Gate 2 round 1 (PASS WITH CHANGES: B-1..B-4, N-1..N-13), 2026-12-07; docs/gate2/gate2_reply_round1.txt)
 The picture's clean moves from core 0 to the flip worker on core 2, at publication; the late-field rule is chosen by him at ratification
 ==========================================================================================================================================================================
 
 STATUS: PROPOSED. It becomes RATIFIED only by Francesco's words (Manifest 6.3); Gate 3 does not start before them. This file is the text to be appended to docs/adr/0084-flip-core.md
 at Gate 3, with its in-place notes applied (A-4.7); it is not applied to the ADR now. Plain text: the conversion is mechanical at Gate 3.
+REVISION 3 changes: A-4.0 (line reference), A-4.D1 (N-10), A-4.D2 (take instant), A-4.D5 (N-2, N-3, no guard word), A-4.D6 (B-3, B-4), A-4.D7 (N-4, the selftest sentence), A-4.D8 (B-2, N-1), A-4.4, A-4.5, A-4.6 (rows 17-30: B-1), A-4.Q (B-1, B-3, B-4, N-11). Marked [r3].
 Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate Model Policy's Gate 1 default. Gate 2 (blind) and Gate 3 run on Opus 5.5 by Gate 0's rule-13 decision
 (docs/gate0/dependency_and_options.txt 4); Gate 0 ran on Opus (a recorded rule-14 deviation). .claude/settings.json carries no model pin. No fallback observed.
 Release R0582 (releases/R0582_Clean_Core2/), branch r0582-gate0, on top of R0581's branch r0581-gate0 (his Q3 b). Specification: specs/clean_core2.md (cited "SPEC CC-n.m").
@@ -24,7 +25,7 @@ What it CHANGES (a decision of his, ratified):
   R0546 ratification of ADR-0084, 2026-10-15: "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b" (docs/adr/0084-flip-core.md:3). The ratified item is A-Q1 group C, item (xii),
   whose list ends "the clean on core 0" (the A-Q1 paragraph, :435).
   His R0546 Q1, as received: "R0546: Q1 a; Q2 a; Q3 a; Q4 una release; Q5 sì; Q6 sì, foto; Q7 a; Q8 a; Q9 sì; Q10 sì, ADR-0084, Opus." (:90); the ADR's own reading of Q1 (a) is
-  "the flip worker on core 2, the drain, draw and clean staying on core 0 (D1, D4)" (:88). The decision TEXTS that say it: D1 item 1 "Core 0 keeps the drain, the draw, the clean and
+  "the flip worker on core 2, the drain, draw and clean staying on core 0 (D1, D4)" (:90, the same line as his words; revision 2 said :88 [r3, N-9]). The decision TEXTS that say it: D1 item 1 "Core 0 keeps the drain, the draw, the clean and
   the governor"; D4 item 7 "The clean stays on core 0, before the publication ... core 2 does not clean".
   SAID PLAINLY, in the project's precedent form (ADR-0084 A-Q1 (xl): "this changes that decision of his, with his knowledge"): THIS AMENDMENT CHANGES HIS A-Q1 (xii) AND D4.7. It does it
   with his knowledge: he opened the work himself (below).
@@ -93,13 +94,16 @@ A-4.3 THE DECISIONS (A-4.D1 .. D11). Each names its alternative.
 A-4.D1 [DECIDED] CORE 0 PUBLISHES WITHOUT CLEANING. am_fb_rpi4_fc_publish_closing keeps the mix count, the stamp (`isb; mrs cntpct_el0`) and fc0_publish (slot, then `head` release-stored);
   it loses the `dc cvac` loop (fb_clean_lines_nohook in a cut-on image, fb_clean_lines in a cut-off one) and its C0P bracket. It KEEPS ONE `dsb sy` before the stamp: the protocol does not
   need it (B2.6.10: the Store-Release orders every earlier access), but the stamp's meaning, "after the buffer's pixels are complete" (am_fb_rpi4.c, the stamp's comment: "after
-  fb_clean_lines' terminal dsb sy (D4.7)"), is what fage and fph read, and one barrier a field is noise against 27,832 cleans. [DECIDED, Gate 1; Gate 2 may strike it: the protocol
-  stands without it.] Alternative: no `dsb`, the stamp taken after the release store; not taken (it changes what the instrument means).
+  fb_clean_lines' terminal dsb sy (D4.7)"), is what fage and fph read, and one barrier a field is noise against 27,832 cleans. [DECIDED, Gate 1; Gate 2 round 1 N-10: KEEP, it is free and harmless;
+  the protocol stands without it.] [r3, N-10] It does NOT keep fage and fph comparable with R0580's and R0581's captures: the stamp is now taken about C before the buffer is clean, so both
+  shift whatever is decided; the reader prints them labelled "not comparable across the bases". Alternative: no `dsb`, the stamp taken after the release store; not taken (it changes what the instrument means).
   fb_clean_lines_nohook loses its only caller and is REMOVED (an unused static function does not build under -Werror); fb_clean_lines (init's whole-grant clear, am_fb_rpi4_flip) stays.
 A-4.D2 [DECIDED] CORE 2 CLEANS AT PUBLICATION, in its spin, in ONE noinline function. In the spin to the next target, on every pass after the existing checks, core 2 acquire-loads `pub.head`;
   if it differs from its private `clean_seq`, it reads the newest slot's index, calls `fw_clean(addr, len, stride)` and sets `clean_seq = head`. `fw_clean` is the unit's one cache-maintenance
   function: `dsb sy`; a loop of `dc cvac` over [addr, addr + len) at `stride`; `dsb sy`; return. Both barriers are INSIDE it, so the listing rule can see them (A-4.D7, Gate 2 finding 6's
-  option (i)). Alternatives: the DMB form (D4); the clean chunked, resumable (not taken: 0.4-1.8 ms against holds measured in tens of ms; a resumable loop is more mechanism and more
+  option (i)). [r3, B-3] THE TAKE INSTANT (SPEC CC-4.1, CC-4.5): in every spin pass the TARGET check comes first and the head check last; the clean is atomic, so a target that falls inside a clean
+  is noticed when the clean returns and is then served first: core 2 takes the newest publication AT THAT INSTANT (D4.4 under L1). [r3, N-1] A span the shared function refuses (idx >= nbuf: the only
+  run-time case, a corrupted slot) is never cleaned, never marked, never posted, and recorded once as FC_STATE_SPAN_FAULT (A-4.D8). Alternatives: the DMB form (D4); the clean chunked, resumable (not taken: 0.4-1.8 ms against holds measured in tens of ms; a resumable loop is more mechanism and more
   proofs; Gate 0 F2); the trailing row-by-row clean on core 0's progress (Gate 0 O2: a row cleaned and then written again is a streak, every writer would have to be proved monotone, and
   the LACE pairs and the menu; kept as the fallback if the timed model shows both late rules unacceptable); a non-cacheable framebuffer mapping (O4: a HAL boundary decision, the draw's cost
   on Normal Non-cacheable memory unsourced); the VideoCore (needs his written approval; not asked); core 3 (taken by the USB worker, R-PRES-CORE3 held).
@@ -114,39 +118,59 @@ A-4.D4 [DECIDED] THE BARRIER IS `dsb sy`, ONE BEFORE THE LOOP AND ONE AFTER (fin
   and not needed. The DMB of loads and stores (cheaper, one per publication, a few cycles) is [INFERRED] to carry the idiom (B2.6.2 intro, Example D7-2) but its reach over another PE's
   writes rests on the formal model's cumulativity, which is not extracted: NOT TAKEN; if Gate 2 asks for it, gate-deep-investigation (Fable) reads the formal model (R-CLEAN-DMB).
 A-4.D5 [DECIDED] THE CELLS (Gate 2 finding 5; read at the head of r0582-gate0). `ctl` (smp_flip_cells.h:189-194, 72 of 128 bytes) gains, written by core 0 before `start` and never after:
-  `fb_base` (8 bytes: the framebuffer base), `clean_stride` (4: CTR_EL0.DminLine's line, read by core 0 as am_fb_rpi4.c:1019 does today; core 2 reads no new system register),
-  `clean_len` (8: am_fb_rpi4_clean_rows(fb) x pitch, R0581's rule carried to core 2 unchanged; the buffer's offset stays idx x height x pitch from `ctl.height` and `ctl.pitch_bytes`), and ONLY under L2 `clean_guard_us` (4: the guard of D6):
-  placed after `pitch_bytes`, in this order: 72 + 8 (fb_base) + 8 (clean_len) + 4 (clean_stride) + 4 padding = 96 of 128 [COMPUTED]. `stat` gains exactly two 8-byte values (FS_NV 44 -> 46:
-  16 + 46 x 8 = 384 = FC_STAT_SPAN: the span is FULL after this and the _Static_assert at :224 still holds [COMPUTED]; a third value needs a span change, a layout decision of its own):
-  FS_CLN_LATE (count of takes at which the taken publication's clean was not complete) and FS_CLN_MAX (the window's longest clean, microseconds, loop start to terminal dsb). fc_start asserts
-  that fb_base, clean_len and height x pitch are multiples of the stride (N10; R0581 already asserts a 64-aligned base for its own reason).
-A-4.D6 [DECIDED BY HIM AT RATIFICATION; Q2 a: "La regola la scegli alla ratifica, con i numeri del modello"] THE LATE-FIELD RULE, TWO VARIANTS (Gate 2 finding 2). What core 2 does at a target
-  for a publication whose clean is not yet complete (a publication that arrived less than the clean's duration before the target: 2.8 percent of the fields at C = 0.56 ms on the beat
-  [MODEL, uniform drift]; SPEC CC-8):
-    L1 "POST LATE" (Gate 0's recommendation): take the newest publication as today (`tail = head`, D4.4's take rule UNCHANGED, no lagged state); finish its clean (the loop is atomic; if it is
-       already running, wait for its end); then post. The post is up to C late on those fields; the picture on them is the NEW one, a fraction of a period later.
-    L2 "SHOW THE OLD ONE AGAIN": the clean is atomic and core 2 is one processor, so the only way to post on time is not to START a clean that could not end before the target: on seeing
-       a new head core 2 cleans only if the next target is at least a GUARD `G` away (a ratified constant, in practice the model's upper bound of C, 1,800 us, until the sitting has
-       measured C), else it DEFERS the clean; at the target it takes the newest publication whose clean is COMPLETE (`tail` stops at the taken slot: D4.4 AMENDED, fc2_take_read changed),
-       the older ones `fdrop`, a repeat (`frep`) if none is newer than the last taken; it posts on time and cleans the deferred publication after the reply. The picture on those fields
-       is the previous one once more, the newer one a period later (or superseded). It needs a number (G) and a lagged state; it costs repeats and cuts (+0.8 percent of the fields at the
-       oracle guard G = C = 560 us, +2.4 percent at the fixed guard 1,800 us) [MODEL].
-  Both are written completely in SPEC CC-8; the timed model (SPEC CC-8.3) shows each at C = 0.4 .. 1.8 ms, N = 5, with `cdrop`, `fdrop`, `frep`, the display's repeats and its overwritten
-  posts, and the post's delay. The sitting builds ONE (A-4.Q1) and measures C and the count of the fields concerned; the other variant stays in the model.
+  `fb_base` (8 bytes: the framebuffer base), `clean_len` (8: am_fb_rpi4_clean_rows(fb) x pitch, R0581's rule carried to core 2 unchanged; the buffer's offset stays idx x height x pitch from
+  `ctl.height` and `ctl.pitch_bytes`), `clean_stride` (4: CTR_EL0.DminLine's line; core 2 reads no new system register), placed after `pitch_bytes` in this order: 72 + 8 + 8 + 4 + 4 padding
+  = 96 of 128 [COMPUTED]. [r3, B-4] NO guard word, under either rule: L2's guard is core 2's own measured clean time, private state (A-4.D6). `stat` gains exactly two 8-byte values
+  (FS_NV 44 -> 46: 16 + 46 x 8 = 384 = FC_STAT_SPAN: the span is FULL after this and the _Static_assert at :224 still holds [COMPUTED]; a third value needs a span change, a layout decision of its own):
+  FS_CLN_LATE (count of takes at which the taken publication's clean was not complete) and FS_CLN_MAX (the window's longest clean, microseconds, loop start to terminal dsb). [r3, N-2] HOW CORE 0
+  FILLS THEM: g_clean_stride is `static` in am_fb_rpi4.c (:179), so fc_start (main.c) cannot read it: ONE accessor, am_fb_rpi4_clean_stride() (am_fb_rpi4.c/.h), is added and is ON THE DECLARED
+  FUNCTION LIST (SPEC CC-14.2). Revision 2's claim that "R0581 already asserts a 64-aligned base for its own reason" is DROPPED: it is not in the code at this head (no such assert in
+  am_fb_rpi4.c or main.c; FH-3.5's sentence is conditional on the pad-skip option); the alignment property is carried by this amendment's own check. [r3, N-3] That check, and the filling, are ONE
+  PURE HELPER in smp_flip_cells.h, fc_ctl_fill_clean(&ctl, base, clean_rows_bytes, stride, height, pitch, nbuf), which fc_start calls and the host test T-RANGE runs: it writes the three words and
+  returns 1, or returns 0 and writes nothing unless fb_base, height x pitch and clean_len are multiples of the stride and clean_len <= height x pitch (then fc_start takes the not-started path,
+  "[R0546] flip core: grant refused (clean range)"). So a wrong clean_len in the filling and the removed check (M-ALIGN, M-FILL) are killed on the host, not by the boot line at the sitting.
+A-4.D6 [DECIDED BY HIM AT RATIFICATION; Q2 a: "La regola la scegli alla ratifica, con i numeri del modello"] THE LATE-FIELD RULE, TWO VARIANTS (Gate 2 finding 2; revised by Gate 2 round 1 B-3, B-4).
+  What core 2 does at a target for a publication whose clean is not yet complete (a publication that arrived less than the clean's duration before the target: 2.8 percent of the fields at
+  C = 0.56 ms on the beat [MODEL, uniform drift]; SPEC CC-8):
+    L1 "POST LATE" (Gate 0's recommendation): take the newest publication as today (`tail = head`, D4.4's take rule UNCHANGED, no lagged state) AT THE TAKE INSTANT (the target, or the end of the
+       clean in progress at the target: A-4.D2, SPEC CC-4.5); if that publication is not clean (it arrived during the clean in progress), clean it now (the loop is atomic); then post.
+       [r3, B-3] THE BOUND, true of the code: the post is late by the rest of the clean in progress, AT MOST C, when the publication taken is the one that clean was cleaning; by AT MOST 2C when
+       a newer publication arrived during it (two publications within C). [MODEL, the take at the clean's end] at C = 560 us with one publication a field: 2.80 percent of the flips late, mean 270,
+       max 558; with R0546's `burst` parameter at 0.02 (two markers at once): max 950 (the mean of three seeds' maxima; single seeds up to 1,118, 2C = 1,120), 3 posts of about 11,900 later than C.
+       The picture on those fields is the NEW one, a fraction of a period later.
+    L2 "SHOW THE OLD ONE AGAIN": the clean is atomic and core 2 is one processor, so the only way to post on time (without a chunked clean, rejected in A-4.D2) is not to START a clean that could
+       not end before the target: on seeing a new head core 2 cleans only if the next target is at least a GUARD `G` away, else it DEFERS the clean; at the target it takes the newest publication
+       whose clean is COMPLETE (`tail` stops at the taken slot: D4.4 AMENDED, fc2_take_read changed), the older ones `fdrop`, a repeat (`frep`) if none is newer than the last taken; it posts on
+       time and, after the post's reply, cleans ONLY THE NEWEST deferred publication (SPEC CC-6.2). The picture on those fields is the previous one once more, the newer one a period later (or superseded).
+       [r3, B-4] THE GUARD IS NOT A RATIFIED CONSTANT. It is core 2's OWN MEASURED CLEAN TIME: core 2 already times each clean (FS_CLN_MAX's source); L2 adds ONE private word, `gmax`, the largest
+       clean it has timed this boot, and `G = gmax`; initial value 0, so the FIRST clean starts on sight. No number from the sitting, no ctl word. Its residue: G follows an interference-dependent C,
+       and one slow clean raises it for the boot (the model's "one clean in 200 at 2C" row); one more piece of private state and one more test (M-GUARD). The variants shown to him only so he sees
+       them: the ORACLE guard G = C (unattainable: the best case) and the FIXED guard G = 1,800 us (the top of revision 1's computed range, not a measured bound: unjustified as what it is used for).
+       Cost [MODEL, w = 500, lam = 2,000, per 12,160 flips; SPEC CC-8.3]: at C = 560, self-measured guard (clean +-10 percent) +105 frep and +97 cdrop (+0.9 percent), mean age +581 us; with one slow
+       clean in 200 +188 / +178 (+1.5 percent); the oracle +93 / +93 (+0.8 percent); the fixed 1,800 +295 / +287 (+2.4 percent). At C = 1,800 the self-measured guard costs +311 / +324 (+2.6 percent).
+  Both are written completely in SPEC CC-8; the timed model revision 2 (SPEC CC-8.3) shows each at C = 0.4 .. 1.8 ms, N = 5, with `cdrop`, `fdrop`, `frep`, the display's repeats and its overwritten
+  posts, and the post's delay. The sitting builds ONE (A-4.Q1) and measures C and the count of the fields concerned; the other variant stays in the model (and the explorer is built for the ratified one only).
+
 A-4.D7 [DECIDED] THE F-RULES (ADR-0084 D2) AMENDED, AND ONE ADDED (findings 6 and 7; the checker is tests/check_flip_worker.sh with tests/flip_worker_scan.py, NOT check_smp_flip.sh):
   F4 the branch targets that leave a function: {smp_flip_worker_main, fw_mbox_call, fw_clean}.
   F6 cache maintenance in the range: `dc civac` only in fw_mbox_call; `dc cvac` only in fw_clean; no `dc ivac` (an invalidate of a line dirty in core 0's L1 would DISCARD pixels), no `dc civac`
      outside fw_mbox_call, no other `dc`, no `ic`, `tlbi`, `at`.
   F9 fw_clean is `noinline` (as fw_mbox_call); every other helper stays `static inline __attribute__((always_inline))`.
   F11 (NEW) the barrier: in fw_clean's text a `dsb sy` precedes the first `dc cvac` and a `dsb sy` follows the last `dc cvac` before the function's one `ret`; fw_clean contains no other
-     memory access that is not a `dc cvac`, no branch out of the function except `ret`; and every call site of fw_clean in the range is preceded, in the caller, by the acquire load of head
-     (the acquire is the `ldar` of `pub.head`; the dsb in fw_clean then orders it).
+     memory access that is not a `dc cvac`, no branch out of the function except `ret`; and, as BEST EFFORT, every call site of fw_clean in the range appears after the acquire load of head (the
+     `ldar` of `pub.head`) in the same caller, in listing order. [r3, N-4] On a listing that is linear order, not dominance (the call sits in a loop): a best-effort pin, not the proof. What orders the
+     slot read after the head is the acquire itself (MUT_ACQ_RELAXED, T-THREADS); what orders the clean after core 0's stores is the dsb inside fw_clean, whatever load observed the head.
+  [r3, B-1 (c)] THE SELFTEST SENTENCE (ADR-0084 D2, 0084:115, "requires its named rule AND NO OTHER to fail") is AMENDED (row 17): a mutant whose planting necessarily trips a second rule has a NAMED
+     SET: B1-B3 {F11}, B4-B5 {F6}, B6 {F6, F9}, B7 {F9, F11}, B8a {F11}, B8b {F4, F11}; the selftest requires exactly the set and no rule outside it; the sets are read back from the real scan at Gate 3.
   The range arithmetic ("addresses formed from ctl only") is a dataflow property no listing rule sees: it is proved by a HOST UNIT TEST of the shared span function (SPEC CC-15, T-RANGE).
   The stack bound D1.4 (2,048; the static chain is 656) is re-read: fw_clean is a leaf with no frame beyond a few registers.
 A-4.D8 [DECIDED] THE INSTRUMENT. The status line (ADR-0059 D3, ADR-0084 D7.1) gains ` fcl=<FS_CLN_LATE>` and ` fcmax=<FS_CLN_MAX>` after `fph=`; one boot line `[R0582] picture clean: core 2, rule L1|L2,
   base=0x..., len=N, stride=64` printed by fc_start once the ctl words are written (the reader tests it against the geometry). The calibration image does not publish (FC_MODE_CAL): both
   values are zero there and the keys are absent from its grammar, as `fph` is. D12.3: the two counters are RECORDED, NOT JUDGED (F-1 (a) precedent); nothing in D12.3's pass rules changes,
-  with ONE new fail row: R0456's streaks (a dirty line shown) read by his statement (`streaks_seen`) is a STOP, as tearing is.
+  with THREE fail rows [r3, B-2]: R0456's streaks (a dirty line shown) read by his statement (`streaks_seen`) is a STOP, as tearing is, and DECIDES BEFORE rule L (the reader evaluates and prints every row;
+  no row masks another); `fcmax` = 0 in a window in which `fl` grew by 2 or more is a STOP (the clean never ran: posts of uncleaned buffers); and `WARNING flip-span` is a STOP (SPEC CC-17.3). REPORTED rows
+  (fcmax > 1,800; lag_noticed) never decide a verdict. [r3, N-1] A refused clean span (idx >= nbuf, the only run-time case) is recorded as FS_STATE = FC_STATE_SPAN_FAULT (3, an existing stat value:
+  no slot added), core 0's watch prints `WARNING flip-span` once; it is NOT counted in `fmis`, so the cause is told apart.
 A-4.D9 [DECIDED] THE PATHS (finding 9). Cut-on started mode (the shipped image): core 2 cleans. Cut-off started mode (fc_cut_publish and gov_present_gated, the same publication function, the
   hooked fb_clean_lines today): core 2 cleans too; Gate 3 builds the cut-off recipe and runs its structural checks (it stays a supported configuration). NOT-STARTED path (" flip: refused": R0543's
   immediate flip): am_fb_rpi4_flip keeps core 0's clean, unchanged (no worker exists). Init's whole-grant clear: unchanged. flip_cal.c (the calibration image): unchanged; its worker mode never
@@ -169,7 +193,8 @@ A-4.4 THE ORDERING CONTRACT, STATED (ADR-0079 D2.3: "a stated ordering" for each
   5 core 2: `dc cvac` per line of X's range.                                                [cleans the lines wherever they are in the Inner Shareable domain, core 0's L1 included]
   6 core 2: `dsb sy` (the trailing barrier, F11).                                           [the clean is complete and its effects visible]
   7 core 2: `clean_seq = h`.                                                                [private]
-  8 core 2: at a target, take h (the newest cleaned, L2; the newest, after its clean, L1), `back` release-store (the reservation, D4.4), then the post (Device-memory MMIO write).
+  8 core 2: at the take instant (the target, or the end of the clean in progress at it: [r3, B-3] the target check precedes the head check in every pass), take h (the newest cleaned, L2; the newest,
+    after its own clean if it is not clean yet, L1), `back` release-store (the reservation, D4.4), then the post (Device-memory MMIO write).
   9 core 2: holds expire; X is released by `back`; core 0 may then draw into X again.
   CORE 0 NEVER WRITES A PUBLISHED OR BUSY BUFFER (D4.3; the explorer's M3), so no line of X can become dirty between 5 and 8: the clean's PRECONDITION, restated and kept as invariant M3.
   The clean never sits between the two stores of the stat cell's sequence (D7.2): fw_publish runs between cleans, never inside one.
@@ -180,12 +205,14 @@ A-4.5 THE CONSEQUENCES, THE RISKS, THE ALTERNATIVES
 Consequences: core 0 loses the clean (560 us a field on the tall frame, 505 on a 512 frame [COMPUTED at the one measured rate, 0.472 cycles a byte, linear in bytes: an assumption]) less an
   UNMEASURED interference (core 2's cleans are serviced by core 0's L1: SPEC CC-3.3 gives the interval and the break-even: R0581's t = 10 needs about 15 percent of the 560 us to return); core 2's
   duty rises from about 0.3 percent to about 3.1 percent of a period [COMPUTED]; the picture pays the late-field rule (A-4.D6) on about C/P of the fields.
+Interference [r3, N-8]: TRM 7.5's "serviced by the L1 memory system" applies only to lines still in core 0's L1 when core 2 cleans (32KB, at most 512 lines, 1.8 percent of 27,832); the larger channel is the
+  shared L2 and DRAM traffic while core 0 draws [INFERRED]; the interval [0, 1] and the sitting's reading stand.
 Risks: a dirty line shown (R0456's streaks): the barrier, the sequence mark and M3 are what prevent it; the sitting's `streaks_seen` and his eyes are what detect it; a late post missing the display's
   latch (the latch's position is [UNSOURCED], ADR-0084 D4.5 "[unverified]"; A-2's phi leaves about 3.1 ms of slack [INFERRED], the model runs 1.0, 2.0 and 3.2 ms); core 2's clean slower than
   modelled (the model's range is 0.4-1.8 ms; the sitting reads `fcmax`; beyond 1.8 ms the report goes back to him).
 Alternatives and why not: A-4.D2 lists them (the trailing clean on core 0's progress, a non-cacheable mapping, the VideoCore, core 3, a chunked clean, the DMB). "Do nothing" (Gate 0 O3) is R0581's
   256-line frame, which his Q1 a chose not to take yet.
-Future: R-CLEAN-C2-RATE (core 2's rate and the interference, a board figure); R-CLEAN-LATCH (the latch slack for a late post); R-CLEAN-DMB (the DMB form, if Gate 2 or a later release wants the saving);
+Future: R-CLEAN-C2-RATE (core 2's rate and the interference, a board figure); R-CLEAN-LATCH (the latch slack for a late post); [r3, N-7] the DMB form: "DMB not pursued" is recorded, R-CLEAN-DMB is NOT opened as a live row;
   R-FLIP-CADENCE and R-FLIP-LATENCY are TOUCHED by the late rule (recorded, not judged: A-Q4 (b), F-1 (a)); R-CLEAN-CORE2 CLOSES at the freeze (the state file's row, :280).
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -206,28 +233,49 @@ A-4.6 WHAT IT AMENDS AND ANNOTATES (Gate 2 finding 9; each placed as a dated in-
 | 12 | ADR-0079 D2.3 (a stated ordering for every shared cell) | ANNOTATED | A-4.4 is the stated ordering of the new cross-core dependency |
 | 13 | ADR-0085 Amendment A4 (the core-0 probe's `clean` bracket) | ANNOTATED | nothing to bracket in the started mode (A-4.D9) |
 | 14 | ADR-0058 Amendment A6 D4 (the clean's range, R0581) | ANNOTATED | the range is carried by ctl.clean_len to core 2; T-TCLEAN reads core 2's range |
-| 15 | R0546 SPEC 3-4 (tests/host/check_publish_clean.sh, run_publish_nohook_test.sh) | AMENDED WHERE THEY LIVE | the frozen scripts pin the clean inside the publication; amended in place (the CLAUDE.md exception: a ratified rule changed) |
+| 15 | R0546 SPEC 3-4 (tests/host/check_publish_clean.sh P1/P2/P4/P5 and its selftest mutants, run_publish_nohook_test.sh with test_publish_nohook.c) | AMENDED WHERE THEY LIVE | the frozen scripts pin the clean inside the publication; amended in place to pin its ABSENCE (SPEC CC-15.12 rows 2-3: what changes, which mutants are removed and added) (the CLAUDE.md exception: a ratified rule changed) |
 | 16 | docs/adr/0084 Alternative 5 ("Core 2 does the clean ... a later optimisation with its own measurement") | ANNOTATED | taken by R0582 |
+| 17 | ADR-0084 D2's selftest sentence (0084:115: "`--selftest` plants each mutant of SPEC 8 ... and requires its named rule AND NO OTHER to fail") [r3, B-1 (c)] | AMENDED | "its named rule, or for a mutant whose planting necessarily trips a second rule the SET named for it, and no rule outside the set"; the sets (B6 {F6, F9}, B7 {F9, F11}, B8b {F4, F11}, the rest one rule) in A-4.D7 and SPEC CC-10 |
+| 18 | ADR-0084 D5 item 4 "The spin" (0084:182: "it leaves the loop only to flip, to release holds that fall due, to re-anchor or to query health") [r3, B-1 (b)] | AMENDED | "... or to clean (core 2's `fw_clean` of the newest publication, A-4.D2), and under L2 to defer a clean"; the clean is atomic (SPEC CC-4.4) |
+| 19 | ADR-0084 Note of 2026-10-31, the level-1 fix (0084:45-54: "the publication cleans each closing buffer with `fb_clean_lines_nohook` ... its one caller is the publication"; "D4.7 is unchanged") [r3, B-1 (d)] | ANNOTATED (dated note in place) | superseded by A-4: `fb_clean_lines_nohook` is REMOVED and the publication holds no clean on core 0 in any image; the level-1 fix's purpose (no wait hook in the publication's clean) is met by construction; the Note's evidence (B1-HANG) stands as history |
+| 20 | ADR-0056 D7's annotation placed by that Note (0056:449-453, "One call site leaves this rule: the publication's clean ..."; ADR-0084's Amends row 16 of 2026-10-31, 0084:405) [r3, B-1 (d)] | ANNOTATED | the call site no longer exists (the publication does not clean); the rule "every wait feeds the FIFO" now has no exception from the publication; core 2's clean has no hook (the worker has none, F9 forbids `am_audio_`); level 2 is unaffected |
+| 21 | ADR-0085 D7.1 (0085:253-254: "The publication cleans, as at the FIELD hook, between steps, never inside the clock" and "Under the cut the publication cleans with `fb_clean_lines_nohook`, ADR-0084's level-1 fix") [r3, B-1 (a)] | CHANGED | `ks_boundary`'s publication DOES NOT CLEAN (core 2 cleans, A-4); the B1-HANG sentence is moot (no clean on core 0 in the publication, with or without the cut); R-HOOK-L2 (level 2) unaffected |
+| 22 | ADR-0085 D7.1's test T-PUB (0085:318: "`ks_boundary`'s call under `g_fc_active`; `fb_clean_lines_nohook` is the publication's clean") [r3, B-1 (a)] | CHANGED | "`ks_boundary`'s call under `g_fc_active`; the publication holds no clean (`fb_clean_lines*` absent from `am_fb_rpi4_fc_publish_closing`; core 2's `fw_clean` cleans)" |
+| 23 | SIMD_PATHS_MILESTONE_STATE.md register row R-HOOK-L2 (state file :249: "... the publication's clean without the cut (G, M, calibration) ...") and R-CLEAN-CORE2 (:279) [r3, B-1 (d)] | ANNOTATED / CLOSED at the freeze | R-HOOK-L2's list loses "the publication's clean without the cut" (no publication cleans on core 0 after A-4); the remaining hooked cleans are `am_fb_rpi4_init`'s clear and `am_fb_rpi4_flip`'s; R-CLEAN-CORE2 closes at the freeze |
+| 24 | releases/R0555_Spooky_Real_Time/tests/host/check_r0555_structure.sh rule S1 (:40-41; header :6); mutate_r0555.sh read, UNCHANGED (its M17 mutates `main.c`, not the clean) [r3, B-1] | AMENDED WHERE IT LIVES | S1's second clause "under the cut the publication cleans with `fb_clean_lines_nohook`" becomes "the publication contains no clean call"; SPEC CC-15.12 row 1 |
+| 25 | releases/R0546_Flip_Core/tests/target/build_flip_images.sh `readback()` (:121-143: the publication "holds the dc cvac loop and no register branch") [r3, B-1] | AMENDED WHERE IT LIVES | the publication holds NO `dc cvac` and no register branch; `am_fb_rpi4_init` keeps its hook; SPEC CC-15.12 row 4 |
+| 26 | releases/R0562_Core0_HAL/tests/host/check_r0562_instrument.sh P7 (:148-159, mutant :192 "the clean's end removed") [r3, B-1] | AMENDED WHERE IT LIVES | slot `clean` has zero end sites in `am_fb_rpi4.c` (CC-9.5 removes the bracket); the mutant becomes "a `c0p_end(C0P_CLEAN` planted in the publication"; SPEC CC-15.12 row 5 |
+| 27 | releases/R0581_Full_Height/tests/host/check_full_height.py Q10 (:20, :138-142, :170), common_fh.sh (:9, :26-27: the `dc cvac` seam applied "exactly three times"), test_clean_fh.c case (1) (:5-7, :94-128: `publish_closing` cleans exactly rows 0..567), mutate_full_height.sh [r3, B-1] | AMENDED, in an UNFROZEN release on the same branch | Q10: one site in `am_fb_rpi4.c` plus the filling's `clean_len`; the seam: two; case (1): `publish_closing` cleans nothing, the range property moves to `fc_ctl_fill_clean`'s `clean_len` (T-RANGE); R0581 cannot freeze without them amended; tied to the freeze order (SPEC CC-17.7 (1)); SPEC CC-15.12 rows 6-8 |
+| 28 | tests/check_flip_log_grammar.sh FG4 (:10-11, the `ON` regex :32) and FG7 (:15-16) [r3, B-1] | AMENDED WHERE IT LIVES | ` fcl=D fcmax=D` after ` fph=D/D/D`; `WARNING flip-span` named once per boot; the identity capture and mutants gain the keys; captures that predate R0582 stay readable; SPEC CC-15.12 row 9 |
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 A-4.7 PLACEMENT AT GATE 3
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-The amendment is appended to docs/adr/0084-flip-core.md as "Amendment A-4 (R0582)" and rows 1-16 of A-4.6 are applied as dated notes in the same commit that changes the shape each describes. The
-CLAUDE.md exception for frozen releases' tests applies only to row 15.
+The amendment is appended to docs/adr/0084-flip-core.md as "Amendment A-4 (R0582)" and rows 1-28 of A-4.6 are applied as dated notes in the same commit that changes the shape each describes. The
+CLAUDE.md exception for frozen releases' tests applies to rows 15, 24, 25, 26 and 28 (R0546, R0555, R0562 are frozen; tests/check_flip_log_grammar.sh is R0546's); row 27 sits in R0581, unfrozen on this branch, and is amended as part of the one change that makes it false.
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 A-4.Q WHAT HE RATIFIES (Manifest 6.3; silence is not consent). The line is "R0582 A-4: ratifico" with his answers to:
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ [r3, N-11] BEFORE this text reaches him (and its Italian page), it goes through his standing question-check rule (a fresh agent rechecks every figure and premise): the model's figures (SPEC CC-8.3),
+ the premises of L1's bound and L2's guard, the list of amended checks (A-4.6 rows 17-28), and the "cambia la tua decisione A-Q1 (xii) e D4.7" sentence. The Gate 2 delta check on revision 3 and the
+ question check are two steps, in that order; Gate 3 does not start before his ratification.
  1. THE LATE-FIELD RULE: L1 (post late, the new picture a fraction of a period later; no lagged state) or L2 (the old picture once more; the new one a period later), on SPEC CC-8.3's numbers.
-    Gate 0's and this Gate's recommendation: L1 (no change to D4.4's take rule, no lagged state, no repeat-then-drop cascade; the cost is latency on about C/P of the fields, recorded, not judged).
-    The numbers decide whether that holds; the sitting measures C (A-4.D8) and may return the question to him if C is outside 0.4-1.8 ms.
+    L1: late by up to C (mean 270, max 558 us at C = 560, 2.8 percent of the fields), and by up to 2C (about 1.1 ms) on about 0.03 percent of the flips when two publications arrive within C [MODEL, revision 2].
+    L2 with its TRUE guard (core 2's own measured clean time, no ratified number): +0.9 percent more repeats and cuts at C = 560 (+1.5 percent if one clean in 200 is slow), +2.6 percent at C = 1,800;
+    one more private state word and its test; D4.4's take rule amended. Gate 0's and this Gate's recommendation: L1 (no change to D4.4's take rule, no lagged state, no guard, no repeat-then-drop
+    cascade; the cost is latency on about C/P of the fields, recorded, not judged). The numbers decide whether that holds; the sitting measures C (A-4.D8) and may return the question to him if C is outside 0.4-1.8 ms.
  2. THAT THIS CHANGES HIS A-Q1 (xii) AND D4.7 (A-4.0), with his knowledge.
- 3. THE BARRIER: `dsb sy`, two per clean (A-4.D4), the DMB not taken (R-CLEAN-DMB).
+ 3. THE BARRIER: `dsb sy`, two per clean (A-4.D4), the DMB not pursued (recorded; no live register row).
  4. THE MARK: the sequence, the newest slot only (A-4.D3).
- 5. THE CELLS: three ctl fields, two stat values (the stat span FULL afterwards), the status keys and the boot line (A-4.D5, D8).
- 6. THE F-RULES: F4, F6, F9 amended, F11 new (A-4.D7).
- 7. THE KEPT `dsb sy` ON CORE 0 before the stamp (A-4.D1), which Gate 2 may strike.
+ 5. THE CELLS: three ctl fields (no guard word), two stat values (the stat span FULL afterwards), the status keys, the boot line and `FC_STATE_SPAN_FAULT` with `WARNING flip-span` (A-4.D5, D8);
+    the accessor `am_fb_rpi4_clean_stride` and the pure helper `fc_ctl_fill_clean` (A-4.D5).
+ 6. THE F-RULES: F4, F6, F9 amended, F11 new, and D2's selftest sentence amended to named sets (A-4.D7; A-4.6 row 17).
+ 7. THE KEPT `dsb sy` ON CORE 0 before the stamp (A-4.D1): kept; `fage` and `fph` are not comparable with R0580/R0581's.
  8. THE PATHS: the cut-off recipe also cleans on core 2; the not-started path unchanged (A-4.D9).
- 9. THE SITTING: one boot of the R0581+R0582 image, no probe boot first (his Q4 a), no 256-line R0582-only image (his Q3 b); the reading rule (SPEC CC-17); and that R0582 cannot freeze without
-    R0581. THE TWO POINTS HIS WORDS LEAVE OPEN are asked at the freeze, not now: the freeze order of the two releases, and the image on which R0581's rule L is read (SPEC CC-17.7).
- 10. THE REGISTER: R-CLEAN-C2-RATE, R-CLEAN-LATCH, R-CLEAN-DMB new; R-CLEAN-CORE2 closes at the freeze; R-FLIP-CADENCE and R-FLIP-LATENCY touched.
+ 9. THE SITTING: one boot of the R0581+R0582 image, no probe boot first (his Q4 a), no 256-line R0582-only image (his Q3 b); the reading rule (SPEC CC-17: every row evaluated and printed; his
+    statement's streaks and tearing and the clean that never ran decide before rule L; REPORTED rows never decide); and that R0582 cannot freeze without R0581. THE TWO POINTS HIS WORDS LEAVE
+    OPEN are asked at the freeze, not now: the freeze order of the two releases (with the consequence that R0581 alone first would freeze a frame that failed its own rule L), and the image on which
+    R0581's rule L is read (SPEC CC-17.7).
+ 10. THE REGISTER: R-CLEAN-C2-RATE, R-CLEAN-LATCH new; R-CLEAN-CORE2 closes at the freeze; R-HOOK-L2 annotated (A-4.6 row 23); R-FLIP-CADENCE and R-FLIP-LATENCY touched; the DMB not pursued.
+ 11. THE AMENDED CHECKS OF OTHER RELEASES (A-4.6 rows 15, 17-28): each named, each amended where it lives, in the commit that changes the shape each describes; the R0581 ones tied to the freeze order.
