@@ -1,0 +1,46 @@
+# R0561 Gate 0: the same block with the prototype (c1: debt and left, an evaluated E tick = pay, two reference ticks, arm); same flags and scope. The skipped path is the first block; the evaluated path the second.
+## the test and the skip path (scratch am_chipset.s lines 2845-2866)
+	mov	x3, -3689348814741910324
+	stp	x19, x20, [sp, 16]
+	mov	x20, x2
+	movk	x3, 0xcccd, lsl 0
+	stp	x21, x22, [sp, 32]
+	cset	w21, eq
+	ldrh	w2, [x1, 16]
+	mov	x1, 3689348814741910323
+	strb	wzr, [x7, 537]
+	strb	w0, [x7, 553]
+	strb	w2, [x7, 552]
+	ldr	x0, [x8, 8]
+	mul	x0, x0, x3
+	cmp	x0, x1
+	bhi	.L752
+	ldr	w0, [x7, 560]
+	ldr	w1, [x7, 556]
+	cbz	w0, .L753
+	sub	w0, w0, #1
+	add	w1, w1, 1
+	str	w1, [x7, 556]
+	str	w0, [x7, 560]
+## the evaluated path (lines 3702-3722)
+.L753:
+	add	x2, x7, 352
+	add	x19, x7, 404
+	cbnz	w1, .L1333
+.L755:
+	mov	x0, x2
+	stp	x2, x7, [sp, 72]
+	str	x8, [sp, 88]
+	bl	am_cia_e_tick
+	mov	x0, x19
+	bl	am_cia_e_tick
+	ldr	x0, [sp, 72]
+	bl	am_cia_horizon
+	mov	w1, w0
+	mov	x0, x19
+	str	w1, [sp, 72]
+	bl	am_cia_horizon
+	ldr	w1, [sp, 72]
+	mov	w3, 256
+	ldp	x7, x8, [sp, 80]
+	cmp	w1, w0

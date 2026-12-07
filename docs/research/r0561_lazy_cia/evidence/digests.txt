@@ -1,0 +1,25 @@
+spooky_town base -d fields 3000 samples 3319875 state 62485dd8bbb0152e stream 9d64ecbbb03152f2
+spooky_town base -t fields 2500 trace d62530d75b8f80c9 records 61449686 dropped 0
+spooky_town c1 -d fields 3000 samples 3319875 state 62485dd8bbb0152e stream 9d64ecbbb03152f2
+spooky_town c1 -t fields 2500 trace d62530d75b8f80c9 records 61449686 dropped 0
+spooky_town e2c -d fields 3000 samples 3319875 state 62485dd8bbb0152e stream 9d64ecbbb03152f2
+spooky_town e2c -t fields 2500 trace d62530d75b8f80c9 records 61449686 dropped 0
+capricorn_one base -d fields 2000 samples 2213250 state eddfdaad4624fad4 stream d6b556a84d0f997d
+capricorn_one base -t fields 1500 trace 2f6b53320804e52f records 52727347 dropped 0
+capricorn_one c1 -d fields 2000 samples 2213250 state eddfdaad4624fad4 stream d6b556a84d0f997d
+capricorn_one c1 -t fields 1500 trace 2f6b53320804e52f records 52727347 dropped 0
+capricorn_one e2c -d fields 2000 samples 2213250 state eddfdaad4624fad4 stream d6b556a84d0f997d
+capricorn_one e2c -t fields 1500 trace 2f6b53320804e52f records 52727347 dropped 0
+state_of_the_art base -d fields 2000 samples 2213250 state 5353c1392b67e6a7 stream c8e73c80211585f2
+state_of_the_art base -t fields 1500 trace 8f5d78f761f1c919 records 45903869 dropped 0
+state_of_the_art c1 -d fields 2000 samples 2213250 state 5353c1392b67e6a7 stream c8e73c80211585f2
+state_of_the_art c1 -t fields 1500 trace 8f5d78f761f1c919 records 45903869 dropped 0
+state_of_the_art e2c -d fields 2000 samples 2213250 state 5353c1392b67e6a7 stream c8e73c80211585f2
+state_of_the_art e2c -t fields 1500 trace 8f5d78f761f1c919 records 45903869 dropped 0
+workbench_13 base -d fields 1500 samples 1659937 state 2a10ebac3384cb27 stream 7f79d9c923dd0953
+workbench_13 base -t fields 1500 trace fad911cf859186ce records 19738998 dropped 0
+workbench_13 c1 -d fields 1500 samples 1659937 state 2a10ebac3384cb27 stream 7f79d9c923dd0953
+workbench_13 c1 -t fields 1500 trace fad911cf859186ce records 19738998 dropped 0
+workbench_13 e2c -d fields 1500 samples 1659937 state 2a10ebac3384cb27 stream 7f79d9c923dd0953
+workbench_13 e2c -t fields 1500 trace fad911cf859186ce records 19738998 dropped 0
+done

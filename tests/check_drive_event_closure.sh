@@ -56,6 +56,18 @@
 #       enclosing function, src/machine/am_memory.c's timed_byte_write
 #       - which is hook site A. A second calling function would be a
 #       PRB/DDRB write with no event.
+#       [R0561 / ADR-0022 Amendment A1 D4, RATIFIED by Francesco 2026-11-15
+#       ("R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"; his Q2 a: the payment of
+#       the CIAs' deferred E ticks is the chipset's): the 68000's CIA writes
+#       now reach am_cia_write through am_chipset_cia_write, so the one path
+#       is a CHAIN of two links, each checked as exactly one enclosing
+#       function: am_cia_write( is called only inside src/machine/
+#       am_chipset.c's am_chipset_cia_write, and am_chipset_cia_write( only
+#       inside src/machine/am_memory.c's timed_byte_write, hook site A, which
+#       raises the drive's pin event after the entry returns. The closure
+#       E-DT1 states is unchanged; the clause is amended where it lives
+#       because a ratified rule moved the call. Was: am_cia_write( inside
+#       timed_byte_write alone.]
 #
 #   (4) `am_cia_reset(` is CALLED from src/ inside EXACTLY ONE
 #       enclosing function, src/machine/am_chipset.c's
@@ -255,7 +267,9 @@ check_one_function() {
     fi
 }
 
-check_one_function am_cia_write src/machine/am_memory.c timed_byte_write 3 \
+check_one_function am_cia_write src/machine/am_chipset.c am_chipset_cia_write 3 \
+    "the chipset's entry, which pays the CIAs' deferred E ticks first (R0561, ADR-0022 A1 D4); its own one caller follows"
+check_one_function am_chipset_cia_write src/machine/am_memory.c timed_byte_write 3 \
     "hook site A raises the drive's pin event right there, after the write"
 check_one_function am_cia_reset src/machine/am_chipset.c am_chipset_reset 4 \
     "which is what makes P3 the only reset path, and hook site B sufficient for it"

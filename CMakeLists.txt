@@ -4911,6 +4911,26 @@ add_test(NAME r0575_mutants COMMAND bash ${R0575_TESTS}/mutate_r0575.sh ${CMAKE_
 add_test(NAME r0575_identity COMMAND bash ${R0575_TESTS}/build_identity_r0575.sh)
 add_test(NAME r0575_tid COMMAND bash ${R0575_TESTS}/tid_r0575.sh)
 set_tests_properties(r0575_identity r0575_tid PROPERTIES DISABLED TRUE)
+# R0561 (ADR-0022 Amendment A1, RATIFIED 2026-11-15: "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a") - the CIAs' E ticks deferred. T2, the
+# differential harness (R0559's Q1 a carried: mandatory), is ONE SOURCE BUILT TWICE: against aminds_machine and, as *_ref, against
+# aminds_reference; run_cia_diff.sh runs both on three families and compares the traces by cmp (ctest and verify run a reduced size; the
+# full size, R 400 x 400,000, D 100 x 200,000, L 16 x 600,000, is Gate 3's record). The machine-level case (a CPU write on a line-closing
+# step, the barrier read at once), M15's test and the structural check (tests/check_cia_lazy_structure.sh) follow; the mutants and the
+# Oracle are Gate 3 runs outside ctest, in the release's tests/host/.
+set(R0561_TESTS ${CMAKE_SOURCE_DIR}/releases/R0561_Lazy_CIA/tests/host)
+add_executable(test_cia_lazy_diff ${R0561_TESTS}/test_cia_lazy_diff.c)
+target_link_libraries(test_cia_lazy_diff PRIVATE aminds_machine)
+add_executable(test_cia_lazy_diff_ref ${R0561_TESTS}/test_cia_lazy_diff.c)
+target_compile_definitions(test_cia_lazy_diff_ref PRIVATE R0561_TREE_REFERENCE)
+target_link_libraries(test_cia_lazy_diff_ref PRIVATE aminds_reference)
+add_executable(test_cia_lazy_barrier ${R0561_TESTS}/test_cia_lazy_barrier.c)
+target_link_libraries(test_cia_lazy_barrier PRIVATE aminds_machine)
+add_executable(test_cia_lazy_equal ${R0561_TESTS}/test_cia_lazy_equal.c)
+target_link_libraries(test_cia_lazy_equal PRIVATE aminds_machine)
+add_test(NAME r0561_cia_diff COMMAND bash ${R0561_TESTS}/run_cia_diff.sh $<TARGET_FILE:test_cia_lazy_diff> $<TARGET_FILE:test_cia_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0561_cia_diff 40 200000 10 100000 4 300000)
+add_test(NAME r0561_cia_barrier COMMAND test_cia_lazy_barrier ${R0561_TESTS}/r0561_cia_barriers.golden)
+add_test(NAME r0561_cia_equal COMMAND test_cia_lazy_equal)
+add_test(NAME r0561_cia_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cia_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -6056,6 +6076,14 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0578 T-READ5 - the sitting reader read_s5.py: its self-test and every foreseen failure of S5 injected..."
     COMMAND python3 -I -B ${R0578_TARGET}/read_s5.py --selftest
     COMMAND python3 -I -B ${R0578_TARGET}/inject_s5.py
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 T2 the CIA differential harness - the machine against the Frozen Reference, observed after every read, write, tick, event and reset, invariants 1-5 of ADR-0022 A1 D2..."
+    COMMAND bash ${R0561_TESTS}/run_cia_diff.sh $<TARGET_FILE:test_cia_lazy_diff> $<TARGET_FILE:test_cia_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0561_cia_diff 40 200000 10 100000 4 300000
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 the machine-level case - a CPU write to CRA or ICR on a line-closing step, the barrier read at once, ADR-0022 A1 D7.3..."
+    COMMAND $<TARGET_FILE:test_cia_lazy_barrier> ${R0561_TESTS}/r0561_cia_barriers.golden
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 the state comparison of the exact CIAs - M15, ADR-0022 A1 D5 O6..."
+    COMMAND $<TARGET_FILE:test_cia_lazy_equal>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 the CIA lazy E-tick structural check - the closed set of observation points at four levels, ADR-0022 A1 D6..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cia_lazy_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -6311,6 +6339,7 @@ add_custom_target(verify
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
             test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument test_ksw test_probe test_fields_ordinal
             test_audio_lazy_diff test_audio_lazy_diff_ref test_audio_lazy_copper test_audio_lazy_equal
+            test_cia_lazy_diff test_cia_lazy_diff_ref test_cia_lazy_barrier test_cia_lazy_equal
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
             test_digest_skip test_cores_digest_skip test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
 )

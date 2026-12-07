@@ -59,6 +59,24 @@
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this research
+ * instrument's reads of a chipset CIA's deferred quantities (the timer counters, CRA/CRB, ICR data) are
+ * made through the exact view, am_chipset_cia_exact; what it logs is unchanged. Amended where it lives.
+ * (It is not built by CMake, and it does not compile on R0559's code for a reason older than R0561 - it names
+ * Denise's fields, which left the chipset at R0518: four errors before this edit and the same four after it, none
+ * from it, gcc -fsyntax-only at Gate 3. Not repaired: Smallest Correct Change.)
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
 static am_machine_t g_m;
 static unsigned char g_rom[262144];
 static uint16_t g_frame[312][912];
@@ -130,9 +148,9 @@ static void take(snap_t *s)
     s->bpl1mod = c->bpl1mod; s->bpl2mod = c->bpl2mod;
     s->dsk_pt = c->dsk_pt; s->dsk_len = c->dsk_len;
     s->a_pra = c->cia_a.pra; s->a_prb = c->cia_a.prb; s->a_ddra = c->cia_a.ddra; s->a_ddrb = c->cia_a.ddrb;
-    s->a_cra = c->cia_a.cra; s->a_crb = c->cia_a.crb; s->a_icrm = c->cia_a.icr_mask; s->a_tal = c->cia_a.ta.latch; s->a_tbl = c->cia_a.tb.latch;
+    s->a_cra = r0561_exact(c, 0u).cra; s->a_crb = r0561_exact(c, 0u).crb; s->a_icrm = c->cia_a.icr_mask; s->a_tal = c->cia_a.ta.latch; s->a_tbl = c->cia_a.tb.latch;
     s->b_pra = c->cia_b.pra; s->b_prb = c->cia_b.prb; s->b_ddra = c->cia_b.ddra; s->b_ddrb = c->cia_b.ddrb;
-    s->b_cra = c->cia_b.cra; s->b_crb = c->cia_b.crb; s->b_icrm = c->cia_b.icr_mask; s->b_tal = c->cia_b.ta.latch; s->b_tbl = c->cia_b.tb.latch;
+    s->b_cra = r0561_exact(c, 1u).cra; s->b_crb = r0561_exact(c, 1u).crb; s->b_icrm = c->cia_b.icr_mask; s->b_tal = c->cia_b.ta.latch; s->b_tbl = c->cia_b.tb.latch;
 }
 
 static unsigned g_fr; static uint32_t g_pc_before;
@@ -342,7 +360,7 @@ int main(int argc, char **argv)
         m->chipset.cia_a.port_a_input = (uint8_t)(m->chipset.cia_a.port_a_input & (uint8_t)~mask);
         printf("experiment: CIA-A port_a_input=%02X (tk0=%d rdy=%d wpro=%d all=%d feed=%d)\n", m->chipset.cia_a.port_a_input, exp_tk0, exp_rdy, exp_wpro, exp_all, exp_feed);
     }
-    take(&so); g_last_intreq = m->chipset.intreq; g_last_icra = m->chipset.cia_a.icr_data; g_last_icrb = m->chipset.cia_b.icr_data;
+    take(&so); g_last_intreq = m->chipset.intreq; g_last_icra = r0561_exact(&m->chipset, 0u).icr_data; g_last_icrb = r0561_exact(&m->chipset, 1u).icr_data;
     for (fr = 1; fr <= frames; fr++) {
         g_fr = fr;
         limit = (unsigned long long)fr * AM_TIMING_CCK_PER_FRAME_PAL;
@@ -371,8 +389,8 @@ int main(int argc, char **argv)
             if (m->chipset.cop_pc < cop_min) cop_min = m->chipset.cop_pc;
             if (m->chipset.cop_pc > cop_max) cop_max = m->chipset.cop_pc;
             { uint16_t r = m->chipset.intreq, rose = (uint16_t)(r & ~g_last_intreq); unsigned b; for (b = 0; b < 15; b++) if (rose & (1u << b)) g_int_raise[b]++; g_last_intreq = r; }
-            { uint8_t r = m->chipset.cia_a.icr_data, rose = (uint8_t)(r & ~g_last_icra); unsigned b; for (b = 0; b < 5; b++) if (rose & (1u << b)) g_ciaa_icr[b]++; g_last_icra = r; }
-            { uint8_t r = m->chipset.cia_b.icr_data, rose = (uint8_t)(r & ~g_last_icrb); unsigned b; for (b = 0; b < 5; b++) if (rose & (1u << b)) g_ciab_icr[b]++; g_last_icrb = r; }
+            { uint8_t r = r0561_exact(&m->chipset, 0u).icr_data, rose = (uint8_t)(r & ~g_last_icra); unsigned b; for (b = 0; b < 5; b++) if (rose & (1u << b)) g_ciaa_icr[b]++; g_last_icra = r; }
+            { uint8_t r = r0561_exact(&m->chipset, 1u).icr_data, rose = (uint8_t)(r & ~g_last_icrb); unsigned b; for (b = 0; b < 5; b++) if (rose & (1u << b)) g_ciab_icr[b]++; g_last_icrb = r; }
             if (!busy0 && m->chipset.blt_busy) {
                 g_blits++;
                 if (g_blits <= 80 || (g_blits % 200) == 0)
@@ -405,7 +423,7 @@ int main(int argc, char **argv)
                 }
             }
             if (m->chipset.cia_b.tod_running != tod_b_run || m->chipset.cia_a.tod_running != tod_a_run) { fprintf(g_log, HDR "TOD running A=%u B=%u todB=%06X\n", HV, m->chipset.cia_a.tod_running, m->chipset.cia_b.tod_running, (unsigned)m->chipset.cia_b.tod); tod_b_run = m->chipset.cia_b.tod_running; tod_a_run = m->chipset.cia_a.tod_running; }
-            if (m->chipset.cia_b.crb != crb_b) { fprintf(g_log, HDR "CIA-B CRB %02X -> %02X\n", HV, crb_b, m->chipset.cia_b.crb); crb_b = m->chipset.cia_b.crb; }
+            if (r0561_exact(&m->chipset, 1u).crb != crb_b) { fprintf(g_log, HDR "CIA-B CRB %02X -> %02X\n", HV, crb_b, r0561_exact(&m->chipset, 1u).crb); crb_b = r0561_exact(&m->chipset, 1u).crb; }
             so = sn;
         }
         {
@@ -433,8 +451,8 @@ int main(int argc, char **argv)
             printf(" | ciaA icr:"); for (b = 0; b < 5; b++) if (g_ciaa_icr[b]) printf(" b%u=%lu", b, g_ciaa_icr[b]);
             printf(" | ciaB icr:"); for (b = 0; b < 5; b++) if (g_ciab_icr[b]) printf(" b%u=%lu", b, g_ciab_icr[b]);
             printf(" | ciaA ta=%04X/%04X cra=%02X tb=%04X/%04X crb=%02X icrm=%02X tod=%06X | ciaB ta=%04X/%04X cra=%02X tb=%04X/%04X crb=%02X icrm=%02X tod=%06X | fed=%lu\n",
-                   m->chipset.cia_a.ta.counter, m->chipset.cia_a.ta.latch, m->chipset.cia_a.cra, m->chipset.cia_a.tb.counter, m->chipset.cia_a.tb.latch, m->chipset.cia_a.crb, m->chipset.cia_a.icr_mask, (unsigned)m->chipset.cia_a.tod,
-                   m->chipset.cia_b.ta.counter, m->chipset.cia_b.ta.latch, m->chipset.cia_b.cra, m->chipset.cia_b.tb.counter, m->chipset.cia_b.tb.latch, m->chipset.cia_b.crb, m->chipset.cia_b.icr_mask, (unsigned)m->chipset.cia_b.tod, fed_words);
+                   r0561_exact(&m->chipset, 0u).ta.counter, m->chipset.cia_a.ta.latch, r0561_exact(&m->chipset, 0u).cra, r0561_exact(&m->chipset, 0u).tb.counter, m->chipset.cia_a.tb.latch, r0561_exact(&m->chipset, 0u).crb, m->chipset.cia_a.icr_mask, (unsigned)m->chipset.cia_a.tod,
+                   r0561_exact(&m->chipset, 1u).ta.counter, m->chipset.cia_b.ta.latch, r0561_exact(&m->chipset, 1u).cra, r0561_exact(&m->chipset, 1u).tb.counter, m->chipset.cia_b.tb.latch, r0561_exact(&m->chipset, 1u).crb, m->chipset.cia_b.icr_mask, (unsigned)m->chipset.cia_b.tod, fed_words);
             fflush(stdout); fflush(g_log);
         }
     }

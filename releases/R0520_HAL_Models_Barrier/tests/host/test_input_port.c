@@ -35,6 +35,13 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (CRA, SDR and ICR, read and written) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ */
+
 static int g_fail = 0, g_n = 0;
 #define CHECK(c, msg) do { g_n++; if (c) printf("  [PASS] %s\n", msg); else { printf("  [FAIL] %s\n", msg); g_fail++; } } while (0)
 
@@ -70,9 +77,9 @@ static void models(am_machine_t *m)
 static void handshake(am_machine_t *m)
 {
     uint8_t cra = 0;
-    (void)am_cia_read(&m->chipset.cia_a, AM_CIA_REG_CRA, &cra);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_CRA, (uint8_t)(cra | AM_CIA_CRA_SPMODE));
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_CRA, (uint8_t)(cra & (uint8_t)~AM_CIA_CRA_SPMODE));
+    (void)am_chipset_cia_read(&m->chipset, 0u, AM_CIA_REG_CRA, &cra);
+    (void)am_chipset_cia_write(&m->chipset, 0u, AM_CIA_REG_CRA, (uint8_t)(cra | AM_CIA_CRA_SPMODE));
+    (void)am_chipset_cia_write(&m->chipset, 0u, AM_CIA_REG_CRA, (uint8_t)(cra & (uint8_t)~AM_CIA_CRA_SPMODE));
 }
 
 /* the observer: every key event the port applied, in order */
@@ -173,8 +180,8 @@ int main(void)
         CHECK(g_port.count == 2u && g_kbd.now_us == now0 && g_ptr.pend[0] == 0, "a key and a pointer event queued: no model touched by the push");
         steps0 = am_pointing_steps(&g_ptr);
         st = am_input_port_boundary(&g_port, &g_m, 1, FIELD_US);
-        (void)am_cia_read(&g_m.chipset.cia_a, AM_CIA_REG_SDR, &sdr);
-        (void)am_cia_read(&g_m.chipset.cia_a, AM_CIA_REG_ICR, &icr);
+        (void)am_chipset_cia_read(&g_m.chipset, 0u, AM_CIA_REG_SDR, &sdr);
+        (void)am_chipset_cia_read(&g_m.chipset, 0u, AM_CIA_REG_ICR, &icr);
         CHECK(st == AM_OK && g_kbd.now_us == now0 + FIELD_US && g_kbd.present_us == g_kbd.now_us && g_kbd.in_flight == 0x20u,
               "*** the key was presented AFTER the keyboard tick (presented at the tick's advanced clock)");
         CHECK(sdr == am_kbd_wire_encode(0x20u) && (icr & 0x08u) != 0u, "*** CIA-A received its eight bits: SDR holds the wire encoding of $20 and ICR SP is set");

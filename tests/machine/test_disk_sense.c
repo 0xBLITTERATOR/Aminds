@@ -68,6 +68,21 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (PB6 under PBON and the Timer A toggle and pulse) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
 static int g_failures = 0;
 static int g_checks = 0;
 
@@ -481,6 +496,7 @@ static void test_10_pbon(void)
     int answer_df0 = 1;
     int answer_none = 1;
     int pin;
+    am_cia_t cia_b_exact;   /* R0561: the exact CIA-B (am_chipset_cia_exact) */
 
     printf("case 10: CIA-B CRA PBON with Timer A running - the DF0 answer is "
            "unaffected, and am_cia_port_b_pin(cia_b, 6) follows the timer\n");
@@ -500,8 +516,9 @@ static void test_10_pbon(void)
             follows = 0;
             break;
         }
-        pin = am_cia_port_b_pin(&m.chipset.cia_b, 6u);
-        if (pin != (m.chipset.cia_b.ta.pb_toggle ? 1 : 0)) {
+        cia_b_exact = r0561_exact(&m.chipset, 1u);
+        pin = am_cia_port_b_pin(&cia_b_exact, 6u);
+        if (pin != (cia_b_exact.ta.pb_toggle ? 1 : 0)) {
             follows = 0;
         }
         if (prev_pin >= 0 && pin != prev_pin) {
@@ -555,8 +572,9 @@ static void test_10_pbon(void)
             follows = 0;
             break;
         }
-        pin = am_cia_port_b_pin(&m.chipset.cia_b, 6u);
-        if (pin != (m.chipset.cia_b.ta.pb_pulse ? 1 : 0)) {
+        cia_b_exact = r0561_exact(&m.chipset, 1u);
+        pin = am_cia_port_b_pin(&cia_b_exact, 6u);
+        if (pin != (cia_b_exact.ta.pb_pulse ? 1 : 0)) {
             follows = 0;
         }
         if (pin) {

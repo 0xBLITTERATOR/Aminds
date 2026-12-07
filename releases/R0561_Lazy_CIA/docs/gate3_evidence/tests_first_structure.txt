@@ -1,0 +1,128 @@
+### tests/check_cia_lazy_structure.sh on the unchanged tree (b329a372's src/include/tools/tests + R0561's new tests)
+R0561 CIA lazy E-tick structural check (ADR-0022 Amendment A1 D6)
+  [FAIL] (a) am_cia.c names the deferred members (ta, tb, cra, crb, icr_data, icr_mask) only in its twelve functions of D6 (a), by count: am_cia_advance 16, am_cia_e_tick 9, am_cia_horizon 12, am_cia_init 2, am_cia_read 10, am_cia_serial_input 1, am_cia_write 24, icr_raise 4, prb_read 8, timer_started 4, timer_step 6, timer_write_high 2
+         found:    am_cia_e_tick 9;am_cia_init 2;am_cia_read 10;am_cia_serial_input 1;am_cia_write 24;icr_raise 4;prb_read 8;timer_started 4;timer_step 6;timer_write_high 2
+         expected: am_cia_advance 16;am_cia_e_tick 9;am_cia_horizon 12;am_cia_init 2;am_cia_read 10;am_cia_serial_input 1;am_cia_write 24;icr_raise 4;prb_read 8;timer_started 4;timer_step 6;timer_write_high 2
+  [PASS] (a) am_cia_serial_input names cra once, and only its SPMODE bit (the literal AM_CIA_CRA_SPMODE; no underflow writes bit 6)
+  [PASS] (a) am_machine.c names the deferred members only in hash_cia (6)
+  [PASS] (a) am_machine.c names the timer members (counter, pb_pulse, pb_toggle) only in hash_cia_timer (3)
+  [PASS] (a) no other file in src/ or tools/ names a deferred member of am_cia_t
+  [FAIL] (a) am_chipset.c names cia_lazy_debt / cia_lazy_left only at file scope (6: the tail _Static_assert, four in its conditions and two in its message), in am_chipset_cia_exact (1), am_chipset_reset (2), am_chipset_tick (3), cia_lazy_arm (1) and cia_lazy_pay (4); am_chipset_init by its memset only
+         found:    
+         expected: - 6;am_chipset_cia_exact 1;am_chipset_reset 2;am_chipset_tick 3;cia_lazy_arm 1;cia_lazy_pay 4
+  [PASS] (a) am_chipset_cia_exact names the debt only, never cia_lazy_left
+  [FAIL] (a) include/aminds/am_chipset.h names each of the two fields once, in the struct declaration
+         found:    
+         expected: <scope> 2
+  [PASS] (a) cia_lazy_debt / cia_lazy_left are named nowhere else in src/, include/, tools/, tests/ or releases/*/tests/ but R0561's three tests, which assert the invariants (test_cia_lazy_barrier 3, test_cia_lazy_diff 4, test_cia_lazy_equal 16)
+  [PASS] (a) am_chipset_state_equal names neither cia_lazy field (O6: nothing after aud_lazy_debt is compared)
+  [FAIL] (a) am_chipset_state_equal's offsetof/sizeof name cia_a once and cia_b twice (the split of R0559's second range)
+         found:    
+         expected: am_chipset_state_equal 1;b: am_chipset_state_equal 2
+  [FAIL] (a) cia_a / cia_b are named in src/ and tools/ (.c) only by D6 (a)'s allow-list, by function (18 rows: the entries, the payment and the horizon, init, reset, the INTREQ write tail, the disk sense, the index, the fire pins, the tick's CIA block, TOD and latch, state_equal, the RESET instruction's overlay read, the memory's overlay read, the LED, the two keyboard binds); line_barrier, the drive's pins and cia_for_cycle name neither
+         found:    src/hal/rpi4/guest.c guest_run_kickstart 2;src/hal/rpi4/main.c ks_on_start 1;src/machine/am_chipset.c am_chipset_custom_write 2;src/machine/am_chipset.c am_chipset_disk_drive_pins 5;src/machine/am_chipset.c am_chipset_disk_index 1;src/machine/am_chipset.c am_chipset_disk_sense 2;src/machine/am_chipset.c am_chipset_fire_pins 1;src/machine/am_chipset.c am_chipset_init 2;src/machine/am_chipset.c am_chipset_reset 2;src/machine/am_chipset.c am_chipset_tick 8;src/machine/am_machine.c line_barrier 2;src/machine/am_machine.c machine_step 1;src/machine/am_memory.c cia_for_cycle 2;src/machine/am_memory.c timed_byte_read 1;src/machine/am_memory.c timed_byte_write 3;tools/refexport/refexport.c rx_run 1
+         expected: src/hal/rpi4/guest.c guest_run_kickstart 2;src/hal/rpi4/main.c ks_on_start 1;src/machine/am_chipset.c am_chipset_cia_exact 2;src/machine/am_chipset.c am_chipset_cia_read 2;src/machine/am_chipset.c am_chipset_cia_write 2;src/machine/am_chipset.c am_chipset_custom_write 2;src/machine/am_chipset.c am_chipset_disk_index 1;src/machine/am_chipset.c am_chipset_disk_sense 2;src/machine/am_chipset.c am_chipset_fire_pins 1;src/machine/am_chipset.c am_chipset_init 2;src/machine/am_chipset.c am_chipset_reset 2;src/machine/am_chipset.c am_chipset_tick 8;src/machine/am_chipset.c cia_lazy_arm 2;src/machine/am_chipset.c cia_lazy_pay 2;src/machine/am_machine.c am_chipset_state_equal 3;src/machine/am_machine.c machine_step 1;src/machine/am_memory.c timed_byte_write 1;tools/refexport/refexport.c rx_run 1
+  [PASS] (a) include/aminds/am_chipset.h names cia_a and cia_b once each, in the struct declaration
+  [PASS] (a) am_chipset_tick is one function: no function am_chipset_tick_* exists in am_chipset.c
+  [FAIL] (a) in am_chipset_tick's evaluated branch no mention of cia_lazy_debt precedes the cia_lazy_pay( call
+         found:    no pay
+         expected: clean
+  [FAIL] (a) in tests/ and releases/*/tests/ no suite reads a chipset CIA's deferred field directly or calls a CIA reader or writer on a chipset's CIA, but two pinned instances (test_esync_access's negative-control write in test_determinism, R0498's REF suite's set_led); bare-am_cia_t suites never name a chipset
+         found:    releases/R0450_Blitter_Line_Fidelity/tests/host/ks_hand5_write_stream.c P1 main 15;releases/R0450_Blitter_Line_Fidelity/tests/host/ks_hand5_write_stream.c P1 take 4;releases/R0462_Drive_And_Medium/tests/host/ks_disk_run.c P1 main 2;releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c P2 set_led 2;releases/R0520_HAL_Models_Barrier/tests/host/test_input_port.c P2 handshake 3;releases/R0520_HAL_Models_Barrier/tests/host/test_input_port.c P2 main 2;releases/R0559_Lazy_Audio/tests/host/bus_trace_r0559.c P1 main 10;tests/machine/test_disk_drive.c P1 group_c_index 1;tests/machine/test_disk_drive.c P1 take_flag 1;tests/machine/test_disk_drive.c P2 take_flag 1;tests/machine/test_disk_sense.c P1 test_10_pbon 2;tests/machine/test_disk_sense.c P2 test_10_pbon 2;tests/machine/test_esync_access.c P1 test_determinism 2;tests/machine/test_esync_access.c P1 test_the_transfer_happens_at_the_anchor 4;tests/machine/test_machine_cia.c P1 test_e_period_is_cck_over_five 7;tests/machine/test_machine_cia.c P1 test_two_machines_stay_state_identical 1;tests/machine/test_machine_interrupts.c P1 test_the_full_cia_chain 1
+         expected: releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c P2 set_led 2;tests/machine/test_esync_access.c P1 test_determinism 2
+  [PASS] (a) the suites that name am_cia_e_tick / am_cia_advance as a call or a stub are pinned by name: test_cia_core.c (a bare am_cia_t), R0561's T2 harness (its independent H steps a COPY of the exact CIA), and the three single-TU harnesses that compile the Frozen Reference's am_chipset.c and STUB am_cia_e_tick (R0443, R0445, R0484: no deferred state)
+  [FAIL] (b) am_cia_e_tick( is called three times in src/ and tools/: am_chipset_tick's evaluated branch (2) and am_cia_advance (1)
+         found:    src/machine/am_chipset.c:am_chipset_tick 2 
+         expected: src/machine/am_chipset.c:am_chipset_tick 2 src/machine/am_cia.c:am_cia_advance 1 
+  [FAIL] (b) am_cia_e_tick, am_cia_advance and am_cia_horizon are each defined once, in am_cia.c
+         found:    1 0 0
+         expected: 1 1 1
+  [FAIL] (b) am_cia_advance( is called three times: cia_lazy_pay (2) and am_chipset_cia_exact (1)
+         found:    
+         expected: src/machine/am_chipset.c:am_chipset_cia_exact 1 src/machine/am_chipset.c:cia_lazy_pay 2 
+  [FAIL] (b) am_cia_horizon( is called twice, from cia_lazy_arm
+         found:    
+         expected: src/machine/am_chipset.c:cia_lazy_arm 2 
+  [FAIL] (b) cia_lazy_pay( is called at exactly three sites in three functions: am_chipset_tick, am_chipset_cia_read, am_chipset_cia_write
+         found:    
+         expected: src/machine/am_chipset.c:am_chipset_cia_read 1 src/machine/am_chipset.c:am_chipset_cia_write 1 src/machine/am_chipset.c:am_chipset_tick 1 
+  [FAIL] (b) cia_lazy_pay and cia_lazy_arm are static, defined once each, with no prototype
+         found:    0 0 0
+         expected: 1 1 0
+  [FAIL] (b) cia_lazy_arm( is called at two sites: am_chipset_tick and am_chipset_cia_write
+         found:    
+         expected: src/machine/am_chipset.c:am_chipset_cia_write 1 src/machine/am_chipset.c:am_chipset_tick 1 
+  [FAIL] (b) am_chipset_tick's E clock: a pure tick moves one from left to debt; the evaluated one is pay, the two reference ticks, arm, in that order (D3)
+         found:    0
+         expected: 1
+  [FAIL] (b) am_chipset_cia_read: the payment, then am_cia_read on that chipset's own CIA (O2)
+         found:    
+         expected: 1
+  [FAIL] (b) am_chipset_cia_write: the payment, then am_cia_write, then the re-arm, then its status (O3)
+         found:    
+         expected: 1
+  [FAIL] (b) am_cia_read( is called once in src/ and tools/, from am_chipset_cia_read
+         found:    src/machine/am_memory.c:timed_byte_read 1 
+         expected: src/machine/am_chipset.c:am_chipset_cia_read 1 
+  [FAIL] (b) am_cia_write( is called once in src/ and tools/, from am_chipset_cia_write
+         found:    src/machine/am_memory.c:timed_byte_write 1 
+         expected: src/machine/am_chipset.c:am_chipset_cia_write 1 
+  [FAIL] (b) am_chipset_cia_read( is called once, from am_memory.c's timed_byte_read
+         found:    
+         expected: src/machine/am_memory.c:timed_byte_read 1 
+  [FAIL] (b) am_chipset_cia_write( is called once, from am_memory.c's timed_byte_write
+         found:    
+         expected: src/machine/am_memory.c:timed_byte_write 1 
+  [FAIL] (b) am_memory.c passes an INDEX to both entries ((unsigned)cia, from cia_for_cycle), never a CIA pointer
+         found:    0
+         expected: 2
+  [FAIL] (b) the entries take an index (unsigned which), not an am_cia_t pointer (the header's three declarations)
+         found:    0
+         expected: 3
+  [FAIL] (b) cia_for_cycle returns an int index and names no CIA
+         found:    0 1
+         expected: 1 0
+  [FAIL] (b) am_chipset_cia_exact( is called at five textual sites in three functions: am_chipset_disk_drive_pins 1, line_barrier 2, am_chipset_state_equal 2
+         found:    
+         expected: src/machine/am_chipset.c:am_chipset_disk_drive_pins 1 src/machine/am_machine.c:am_chipset_state_equal 2 src/machine/am_machine.c:line_barrier 2 
+  [FAIL] (b) line_barrier's two calls are UNROLLED, CIA-A then CIA-B, into two locals
+         found:    0
+         expected: 1
+  [FAIL] (b) am_chipset_state_equal's two calls are ONE LOOP over which (0..1), whose body calls it for a and for b and compares the two views
+         found:    0
+         expected: 1
+  [FAIL] (b) am_chipset_cia_exact is defined once: a memcpy of the stored CIA, then am_cia_advance by the debt
+         found:    
+         expected: 1
+  [PASS] (b) am_cia_tod_tick( is called twice, from am_chipset_tick (unchanged)
+  [PASS] (b) am_chipset_tick( is called once in src/, from am_bus.c's enter_one_cck (D7.1: the debt counts calls with cck % 5 == 0)
+  [PASS] (b) am_cia_port_b_pin( is called only from am_chipset_disk_sense (1) and am_chipset_disk_drive_pins (5)
+  [FAIL] (b) the drive's pins read all five on the exact copy of CIA-B (PB7 under PBON included), and the disk sense reads PB3 only on the stored one
+         found:    0 1
+         expected: 5 1
+  [PASS] (c) icr_mask is assigned only in am_cia_write's ICR case (2), and by am_cia_init's memset
+  [PASS] (c) cra / crb are assigned only in am_cia_write (2: CRA, CRB), timer_started (2), timer_step (2: START cleared), and by am_cia_init's memset
+  [PASS] (c) timer_step's two writes of cra / crb clear START only
+  [FAIL] (c) the counters are assigned only in am_cia_advance (4), am_cia_write (2: the LOAD strobes), timer_step (2) and timer_write_high (2), and by am_cia_init's memset
+         found:    am_cia_write 2;timer_step 2;timer_write_high 2
+         expected: am_cia_advance 4;am_cia_write 2;timer_step 2;timer_write_high 2
+  [PASS] (c) the latches are assigned only in am_cia_init (2), am_cia_write (2: TALO, TBLO) and timer_write_high (1)
+  [PASS] (c) am_cia_init zeroes the chip by one memset (what it does not name)
+  [PASS] (c) none of the horizon's premises is assigned anywhere in src/ or tools/ outside am_cia.c
+  [FAIL] (c) cia_lazy_left is assigned only in am_chipset_tick (1: the decrement), cia_lazy_arm (1) and am_chipset_reset (1)
+         found:    
+         expected: am_chipset_reset 1;am_chipset_tick 1;cia_lazy_arm 1
+  [FAIL] (c) cia_lazy_debt is assigned only in am_chipset_tick (1: the increment), cia_lazy_pay (1) and am_chipset_reset (1)
+         found:    
+         expected: am_chipset_reset 1;am_chipset_tick 1;cia_lazy_pay 1
+  [PASS] (c) cia_lazy_debt and cia_lazy_left are assigned nowhere outside am_chipset.c (src/, tools/, tests/, releases/*/tests/)
+  [FAIL] (c) am_chipset_reset clears both fields after the two CIA resets (O7)
+         found:    0
+         expected: 1
+  [FAIL] (d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (54 rows: R0559's 53, am_chipset_state_equal restated at 5, am_chipset_cia_exact's memcpy added; a new hit fails)
+         found:    src/hal/am_disk_io.c am_disk_io_init 1;src/hal/am_input_bridge.c am_input_bridge_init 1;src/hal/am_input_bridge.c process 1;src/hal/am_input_port.c am_input_port_boundary 1;src/hal/am_input_port.c am_input_port_init 1;src/hal/am_input_port.c am_input_port_push_key 1;src/hal/am_input_port.c am_input_port_push_reset 1;src/hal/am_input_port.c port_take 1;src/hal/rpi4/freestanding.c - 6;src/machine/am_bus.c am_bus_cores_start 4;src/machine/am_bus.c am_bus_init 1;src/machine/am_bus.c am_bus_present_start 1;src/machine/am_bus.c bus_pres_push_row 1;src/machine/am_chipset.c am_chipset_init 1;src/machine/am_cia.c am_cia_init 1;src/machine/am_cpu.c am_cpu_init 1;src/machine/am_denise.c am_denise_init 1;src/machine/am_denise.c am_denise_replay 6;src/machine/am_drive.c am_drive_init 1;src/machine/am_drive.c synth_sector 1;src/machine/am_drive.c synth_track 1;src/machine/am_kbd_model.c am_kbd_model_init 1;src/machine/am_kbd_model.c am_kbd_model_reset 1;src/machine/am_machine.c am_chipset_state_equal 3;src/machine/am_machine.c am_line_attach 1;src/machine/am_memory.c am_memory_init 1;src/machine/am_memory.c am_memory_load_rom 2;src/machine/am_paula.c am_paula_init 1;src/machine/am_paula.c am_paula_state_equal 2;src/machine/am_pointing_model.c am_pointing_model_init 1;src/machine/am_timing.c am_timing_init 1;tools/oracle/oracle_audio.c ao_audio_run 1;tools/oracle/oracle.c ao_compare_field 1;tools/oracle/oracle.c ao_frames_run 1;tools/oracle/oracle.c ao_rows_open 1;tools/oracle/oracle_main.c ob_compare 9;tools/oracle/oracle_main.c ob_fold_fields 3;tools/oracle/oracle_main.c ob_open 3;tools/oracle/oracle_main.c ob_project 7;tools/oracle/oracle_progress.c ao_frames_run_range 1;tools/oracle/oracle_progress.c ao_progress_run 1;tools/oracle/oracle_progress.c rows_equal 1;tools/refexport/refexport.c on_barrier 1;tools/refexport/refexport.c on_line 1;tools/refexport/refexport.c on_sample_raw 1;tools/refexport/refexport.c rx_parse_event 2;tools/refexport/refexport.c rx_run 8;tools/refexport/refexport.c sha256_hex 3;tools/refexport/refexport.c write_ppm 1;tools/refexport/refexport_main.c main 1;tools/refexport/rx_cores.c rx_cores_cfg_default 1;tools/refexport/rx_cores.c rx_cores_start 1;tools/refexport/rx_cores.c rx_watchdog 1
+         expected: src/hal/am_disk_io.c am_disk_io_init 1;src/hal/am_input_bridge.c am_input_bridge_init 1;src/hal/am_input_bridge.c process 1;src/hal/am_input_port.c am_input_port_boundary 1;src/hal/am_input_port.c am_input_port_init 1;src/hal/am_input_port.c am_input_port_push_key 1;src/hal/am_input_port.c am_input_port_push_reset 1;src/hal/am_input_port.c port_take 1;src/hal/rpi4/freestanding.c - 6;src/machine/am_bus.c am_bus_cores_start 4;src/machine/am_bus.c am_bus_init 1;src/machine/am_bus.c am_bus_present_start 1;src/machine/am_bus.c bus_pres_push_row 1;src/machine/am_chipset.c am_chipset_cia_exact 1;src/machine/am_chipset.c am_chipset_init 1;src/machine/am_cia.c am_cia_init 1;src/machine/am_cpu.c am_cpu_init 1;src/machine/am_denise.c am_denise_init 1;src/machine/am_denise.c am_denise_replay 6;src/machine/am_drive.c am_drive_init 1;src/machine/am_drive.c synth_sector 1;src/machine/am_drive.c synth_track 1;src/machine/am_kbd_model.c am_kbd_model_init 1;src/machine/am_kbd_model.c am_kbd_model_reset 1;src/machine/am_machine.c am_chipset_state_equal 5;src/machine/am_machine.c am_line_attach 1;src/machine/am_memory.c am_memory_init 1;src/machine/am_memory.c am_memory_load_rom 2;src/machine/am_paula.c am_paula_init 1;src/machine/am_paula.c am_paula_state_equal 2;src/machine/am_pointing_model.c am_pointing_model_init 1;src/machine/am_timing.c am_timing_init 1;tools/oracle/oracle_audio.c ao_audio_run 1;tools/oracle/oracle.c ao_compare_field 1;tools/oracle/oracle.c ao_frames_run 1;tools/oracle/oracle.c ao_rows_open 1;tools/oracle/oracle_main.c ob_compare 9;tools/oracle/oracle_main.c ob_fold_fields 3;tools/oracle/oracle_main.c ob_open 3;tools/oracle/oracle_main.c ob_project 7;tools/oracle/oracle_progress.c ao_frames_run_range 1;tools/oracle/oracle_progress.c ao_progress_run 1;tools/oracle/oracle_progress.c rows_equal 1;tools/refexport/refexport.c on_barrier 1;tools/refexport/refexport.c on_line 1;tools/refexport/refexport.c on_sample_raw 1;tools/refexport/refexport.c rx_parse_event 2;tools/refexport/refexport.c rx_run 8;tools/refexport/refexport.c sha256_hex 3;tools/refexport/refexport.c write_ppm 1;tools/refexport/refexport_main.c main 1;tools/refexport/rx_cores.c rx_cores_cfg_default 1;tools/refexport/rx_cores.c rx_cores_start 1;tools/refexport/rx_cores.c rx_watchdog 1
+  [PASS] (d) every whole-object sizeof of the chipset or the machine in src/ and tools/ is listed: main.c's three size assertions, am_chipset.c's tail assertion (restated by A1 D2: the four fields adjacent, cia_lazy_left last) and am_chipset_init's memset length
+  [PASS] (d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (15 rows: REF, W(i), C, and the one prefix comparison (iii)+(iii-CIA); a new hit fails)
+R0561 CIA LAZY STRUCTURE: FAIL
+EXIT=1

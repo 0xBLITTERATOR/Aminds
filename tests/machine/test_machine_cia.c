@@ -49,6 +49,21 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (the timer counters, ICR data) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -504,17 +519,17 @@ static void test_e_period_is_cck_over_five(void)
 
     CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "the machine catches up to its last granted cycle");
     cck_before = m.timing.cck;
-    counter_before = m.chipset.cia_a.ta.counter;
+    counter_before = r0561_exact(&m.chipset, 0u).ta.counter;
 
     CHECK(am_bus_elapse(&m.bus, 1000u, &m.memory) == AM_OK, "1,000 idle colour clocks elapse");
     e_periods = (uint32_t)((m.timing.cck / 5u) - (cck_before / 5u));
     CHECK(e_periods == 200u,
           "1,000 CCK is exactly 200 E periods - E = CPU clock/10 = 2*CCK/10 = CCK/5 "
           "(node014D; F-CC1 reproduces the AHRM's own 709,379 Hz PAL figure exactly)");
-    CHECK(m.chipset.cia_a.ta.counter == (uint16_t)(counter_before - 200u),
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == (uint16_t)(counter_before - 200u),
           "*** timer A decremented exactly 200 times - once per E period and not "
           "once more");
-    CHECK(m.chipset.cia_b.ta.counter == 0x0000u,
+    CHECK(r0561_exact(&m.chipset, 1u).ta.counter == 0x0000u,
           "CIA-B's timer A did not move: START is clear there (node0146), and the E "
           "feed reaches both instances but drives neither by itself");
 
@@ -528,13 +543,13 @@ static void test_e_period_is_cck_over_five(void)
     while (m.timing.cck % 5u != 0u) {
         CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "stepping to the E boundary");
     }
-    counter_before = m.chipset.cia_a.ta.counter;
+    counter_before = r0561_exact(&m.chipset, 0u).ta.counter;
     CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "one CCK past the boundary");
-    CHECK(m.chipset.cia_a.ta.counter == counter_before, "no E fires at cck % 5 == 1");
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == counter_before, "no E fires at cck % 5 == 1");
     CHECK(am_bus_elapse(&m.bus, 3u, &m.memory) == AM_OK, "three more");
-    CHECK(m.chipset.cia_a.ta.counter == counter_before, "none at 2, 3 or 4 either");
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == counter_before, "none at 2, 3 or 4 either");
     CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "the fifth");
-    CHECK(m.chipset.cia_a.ta.counter == (uint16_t)(counter_before - 1u),
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == (uint16_t)(counter_before - 1u),
           "*** and the decrement lands exactly on cck % 5 == 0 - E phase 0 at reset, "
           "convention CC-3, derived from the master clock with nothing to reset");
 }
@@ -641,7 +656,7 @@ static void test_two_machines_stay_state_identical(void)
         }
     }
     CHECK(steps_ok, "500 identical steps run on both machines");
-    CHECK(a.chipset.cia_a.icr_data != 0u,
+    CHECK(r0561_exact(&a.chipset, 0u).icr_data != 0u,
           "the run really exercised the CIAs: timer A underflowed and raised ICR TA");
     CHECK(machine_state_equal(&a, &b),
           "*** the two machines are still STATE-IDENTICAL - the chipset memcmp now "

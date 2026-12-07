@@ -55,7 +55,13 @@
 #       includes the debt, so it can only report a false inequality), C (a
 #       whole-object copy: the debt and the horizon travel with the stored
 #       counters), and for a PREFIX comparison (it misses the debt at the
-#       struct's end) one of D6 (d)'s three: (i) identical call histories,
+#       struct's end) one of D6 (d)'s three:
+#       [R0561, 2026-11-15 - ADR-0022 Amendment A1, RATIFIED with his
+#       "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a" (Q4 a): "at the struct's
+#       end" now reads "after the prefix": the audio debt is no longer the
+#       struct's last member - cia_lazy_debt and cia_lazy_left follow it -
+#       but a prefix comparison still misses it, and now the CIA debt too.
+#       Annotated, not deleted.] (i) identical call histories,
 #       hence identical debts; (ii) moved to am_chipset_state_equal (O5);
 #       (iii) audio quiet throughout (no audio register written after reset),
 #       so debt = left = 0 at both ends and the stored counter is the exact
@@ -293,6 +299,14 @@ expect "(c)5 dmacon, aud_state[...] and aud_per[...] are assigned nowhere in src
 #      drive, timing, a CIA, a model, a HAL object, a row, a buffer, a file record)
 #   E  am_chipset_state_equal's own ranges (O5): the representation fields' bytes skipped, the exact counters through the accessor
 #   F  the freestanding implementations of the functions themselves (src/hal/rpi4/freestanding.c)
+#   [R0561, 2026-11-15 - ADR-0022 Amendment A1 D7.5 (iii), RATIFIED: two rows of this list changed where they live, because a ratified
+#    rule changed them: am_chipset_state_equal's row is restated from 3 to 5 memcmp (R0559's three ranges become four, its second split
+#    around cia_a and cia_b, plus the comparison of the two CIAs' exact views, ADR-0022 A1 D5 O6), and one row is added:
+#    O8  am_chipset_cia_exact's memcpy of the stored CIA into the caller's copy (ADR-0022 A1 D5 O8) - a CIA, not a chipset.
+#    The list is therefore 54 rows. tests/check_cia_lazy_structure.sh (d) carries the same list. Annotated, not deleted.]
+#   [R0561's rebase onto main, 2026-12-07 (releases/R0561_Lazy_CIA/docs/rebase_record.txt): R0563 (D-A3.6) had already split the third
+#    range around ipl_clock_src (4 memcmp) and R0566 had added the two am_keymap.c rows (59 rows); R0561's two changes compose with them:
+#    am_chipset_state_equal 6 memcmp (five ranges plus the CIAs' exact views), and the O8 row - 60 rows.]
 #   X  the exporter's state that CONTAINS the machine, zeroed before init (refexport.c rx_run's memset(s, 0, sizeof *s)): harmless
 want_d='src/hal/am_disk_io.c am_disk_io_init 1 Z
 src/hal/am_input_bridge.c am_input_bridge_init 1 Z
@@ -313,6 +327,7 @@ src/machine/am_bus.c am_bus_cores_start 4 O
 src/machine/am_bus.c am_bus_init 1 Z
 src/machine/am_bus.c am_bus_present_start 1 O
 src/machine/am_bus.c bus_pres_push_row 1 O
+src/machine/am_chipset.c am_chipset_cia_exact 1 O8
 src/machine/am_chipset.c am_chipset_init 1 Z
 src/machine/am_cia.c am_cia_init 1 Z
 src/machine/am_cpu.c am_cpu_init 1 Z
@@ -323,7 +338,7 @@ src/machine/am_drive.c synth_sector 1 O
 src/machine/am_drive.c synth_track 1 O
 src/machine/am_kbd_model.c am_kbd_model_init 1 Z
 src/machine/am_kbd_model.c am_kbd_model_reset 1 Z
-src/machine/am_machine.c am_chipset_state_equal 4 E
+src/machine/am_machine.c am_chipset_state_equal 6 E
 src/machine/am_machine.c am_line_attach 1 O
 src/machine/am_memory.c am_memory_init 1 Z
 src/machine/am_memory.c am_memory_load_rom 2 O
@@ -362,7 +377,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_d="${got_d}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails)" \
+expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails) [R0561, 2026-11-15: one row more, O8, ADR-0022 A1 D7.5 (iii); at its rebase, 2026-12-07: 60 rows]" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
 # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 9.2: main.c's size assertions gain their
 #  AM_EXT_DRIVES arm, 5,099,392 with AM_CORES and 1,524,704 without (file scope, sizeof(am_machine_t) only, no whole-representation operation):
@@ -376,7 +391,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_s="${got_s}${r}
 "
 done < <(grep -rlE 'sizeof' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every sizeof of am_chipset_t or am_machine_t (or of *chipset, *machine, g_machine, s->m) in src/ and tools/ is listed: main.c's five size assertions (file scope; R0571: the AM_EXT_DRIVES arm's two), am_chipset.c's assertion that the two representation fields are the struct's last bytes (file scope, O5's premise) and am_chipset_init's memset length" \
+expect "(d) every sizeof of am_chipset_t or am_machine_t (or of *chipset, *machine, g_machine, s->m) in src/ and tools/ is listed: main.c's five size assertions (file scope; R0571: the AM_EXT_DRIVES arm's two), am_chipset.c's assertion that the two representation fields are the struct's last bytes (file scope, O5's premise) and am_chipset_init's memset length [R0561, 2026-11-15, Q4 a: the assertion is restated by ADR-0022 A1 D2 - the four representation fields adjacent, cia_lazy_left the struct's last bytes; the audio pair is no longer last. Annotated, not deleted]" \
     "$(printf '%s' "${got_s}" | sort)" "${want_s}"
 # tests/ and releases/*/tests/: comparisons and copies of a whole or prefix chipset or machine, by file and function, with the disposition
 want_t='releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c main memcmp REF

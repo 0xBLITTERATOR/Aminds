@@ -3196,10 +3196,16 @@ sub r19 {
     }
     push @x, "R19 (2): freestanding.c names aligned( - the unaligned form of revision 1 (ADR-0072 A1, Alternative 6)" if $f->{code} =~ /\baligned\s*\(/ || $f->{code} =~ /__attribute__\s*\(\(\s*[^)]*\baligned\b/;
     # (3) memcpy( is called, in src/, only in the files of the sweep (specification 1.7)
+    # [R0561 / ADR-0022 Amendment A1 D4, D5 O8 (RATIFIED by Francesco 2026-11-15, "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"); amended where it lives
+    # because a ratified rule added a caller: src/machine/am_chipset.c's am_chipset_cia_exact copies the stored CIA (am_cia_t, 52 bytes on the
+    # host) with memcpy into its caller's copy, which A1 D4 specifies ("memcpy of the stored CIA": the exact view is compared byte for byte by
+    # am_chipset_state_equal, so its padding must be the stored bytes, which a struct assignment does not promise). The sweep's answer for
+    # it (specification 1.7): a machine struct inside the chipset to a caller's local or a test's object - NOT the peripheral window; on core
+    # 0 only, after mmu_enable, like every other bus-process copy. Was: am_bus.c, am_denise.c, am_memory.c.]
     my %c3 = body_counts(qr/\bmemcpy\s*\(/, grep { m{^src/} } @R_C);
     my %files = map { my ($fl) = /^(.*):/; $fl => 1 } keys %c3;
-    push @x, "R19 (3): memcpy( is called in [" . join(", ", sort keys %files) . "], want only src/machine/am_bus.c, src/machine/am_denise.c, src/machine/am_memory.c (a new caller is a question for the sweep)"
-        unless join(",", sort keys %files) eq 'src/machine/am_bus.c,src/machine/am_denise.c,src/machine/am_memory.c';
+    push @x, "R19 (3): memcpy( is called in [" . join(", ", sort keys %files) . "], want only src/machine/am_bus.c, src/machine/am_chipset.c, src/machine/am_denise.c, src/machine/am_memory.c (a new caller is a question for the sweep)"
+        unless join(",", sort keys %files) eq 'src/machine/am_bus.c,src/machine/am_chipset.c,src/machine/am_denise.c,src/machine/am_memory.c';
     return @x;
 }
 {

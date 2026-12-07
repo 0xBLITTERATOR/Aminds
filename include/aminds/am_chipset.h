@@ -3011,10 +3011,61 @@ typedef struct am_chipset {
      * They must stay the struct's last bytes: am_chipset_state_equal's
      * ranges (A1 D5 O5) end at aud_lazy_debt - a _Static_assert in
      * am_chipset.c holds it.
+     *   [R0561, 2026-11-15 - ADR-0022 Amendment A1 D2, RATIFIED with his
+     *   "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a" (Q4 a amends ADR-0041 A1
+     *   D2 and D5 O5): the sentence above is NO LONGER TRUE as written. The
+     *   two audio fields are no longer the struct's last bytes:
+     *   cia_lazy_debt and cia_lazy_left follow them, directly below. What
+     *   stays true is the premise it guarded - nothing compared lies after
+     *   aud_lazy_debt: am_chipset_state_equal's last range still ends there,
+     *   and the four representation fields after it are skipped. The
+     *   _Static_assert in am_chipset.c is restated to pin the four fields'
+     *   adjacency and that cia_lazy_left ends the struct. Annotated, not
+     *   deleted.]
      */
     uint32_t aud_lazy_debt;
     uint32_t aud_lazy_left;
+    /*
+     * R0561 (ADR-0022 Amendment A1 D2, RATIFIED 2026-11-15: "R0561:
+     * ratifico; Q1 a; Q2 a; Q3 b; Q4 a") - THE CIAs' DEFERRED E TICKS. The
+     * pair's E tick (am_chipset_tick, one on every colour clock with
+     * cck % 5 == 0, the test ADR-0022 D4 made stateless) is applied only
+     * when it can be observed; between observations it is owed:
+     *
+     *   cia_lazy_debt - E ticks (on this chipset's E clocks) whose
+     *                   application has been skipped, owed to BOTH CIAs.
+     *                   A REPRESENTATION counter internal to the CIAs'
+     *                   evaluation, never time owed between processes: not
+     *                   the per-line CPU debt Manifest v2.2 Sec 17.3
+     *                   withdrew, not the bus's cycle_cck_debt, not
+     *                   aud_lazy_debt above;
+     *   cia_lazy_left - how many more E ticks may be skipped before the
+     *                   next evaluated one (0 = evaluate every E tick).
+     *
+     * cia_a and cia_b, AS STORED, are exact only when cia_lazy_debt is 0;
+     * the exact CIA is am_chipset_cia_exact's copy (the stored one advanced
+     * by the debt). Both fields are at most AM_CIA_LAZY_CAP; both are 0
+     * after am_chipset_init and am_chipset_reset. No clock value is stored.
+     * Declared LAST, after R0559's two, for the prefix rule (frozen suites
+     * compare the prefix up to offsetof(am_chipset_t, clxdat)); a
+     * _Static_assert in am_chipset.c pins the four fields' adjacency and
+     * that cia_lazy_left ends the struct, because am_chipset_state_equal
+     * compares nothing after aud_lazy_debt. Named only where
+     * tests/check_cia_lazy_structure.sh (a) allows.
+     */
+    uint32_t cia_lazy_debt;
+    uint32_t cia_lazy_left;
 } am_chipset_t;
+
+/*
+ * R0561 (ADR-0022 Amendment A1 D2) - the bound on cia_lazy_left and hence on
+ * cia_lazy_debt, WITH ITS REASON: it bounds a payment's loop and the exact
+ * view's cost (a payment of at most 255 E ticks is one pure run per timer
+ * plus one reference tick per underflow: at most 510 calls of am_cia_e_tick
+ * for the pair, with a latch of 0 underflowing on every tick), at the price
+ * of one evaluated E tick per 256 (one per 5.6 lines).
+ */
+#define AM_CIA_LAZY_CAP 255u
 
 /*
  * THE DISPLAY REPRESENTATION AS A CONSUMER SEES IT (ADR-0037 D5).
@@ -3338,6 +3389,34 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
  * arrays and shifts 1u << channel).
  */
 uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel);
+
+/*
+ * R0561 (ADR-0022 Amendment A1 D4, D5 O2, O3, O8; RATIFIED 2026-11-15, his
+ * Q2 a: "the payment is the chipset's") - THE CIAs THROUGH THE CHIPSET.
+ * `which` is the CIA's index: 0 is CIA-A, 1 is CIA-B.
+ *
+ * am_chipset_cia_read / am_chipset_cia_write are the ONLY way the 68000's
+ * accesses reach am_cia_read / am_cia_write (am_memory.c calls them; the
+ * arrow stays one-way, the CIA never calls memory). Each pays the deferred
+ * E ticks first, then accesses that chipset's own CIA `which`, and returns
+ * am_cia_read's / am_cia_write's status; the write then RE-ARMS the horizon
+ * (a write may start, stop, reload or enable a timer), whether or not it
+ * succeeded (a failed write changed nothing, and a re-arm is valid after any
+ * write: A1 D4).
+ *
+ * am_chipset_cia_exact copies the stored CIA `which` into *out and advances
+ * the copy by the debt: the EXACT CIA, read WITHOUT paying. It is the one
+ * way the barrier hash, am_chipset_state_equal, the drive's pin read, a test
+ * or a tool reads a CIA's deferred state; it mutates nothing, so every
+ * observer sees the representation the shipped image runs.
+ *
+ * All three return AM_ERROR_INVALID_ARGUMENT for a NULL chipset, which >= 2,
+ * or (am_chipset_cia_exact) a NULL out, BEFORE paying, reading, writing or
+ * touching out. Precondition otherwise: chipset initialized.
+ */
+am_status_t am_chipset_cia_read(am_chipset_t *chipset, unsigned which, uint8_t reg, uint8_t *out);
+am_status_t am_chipset_cia_write(am_chipset_t *chipset, unsigned which, uint8_t reg, uint8_t value);
+am_status_t am_chipset_cia_exact(const am_chipset_t *chipset, unsigned which, am_cia_t *out);
 
 /*
  * Reports the interrupt level this chipset is presenting on IPL2-IPL0

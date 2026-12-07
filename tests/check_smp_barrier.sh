@@ -1032,6 +1032,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # R17 (e) (2) reads the window's first line through am_fb_rpi4_copy_first_line(&g_fb) (29 on the tall frame, 44 on the 512 frames), (3) the guard reads the frame's first line and line
 # count (am_fb_rpi4_first_line, am_fb_rpi4_lines) and lets the tall frame draw line 312's head with no tail. The pin moves with the file (the history above is kept); found by R0581
 # Gate 3's development verify pass. Was 0848d3e4318ce7ee6473a920dd767fa04052a040d6eca74f792f41f26da6fd09.]
+# [Amended by ADR-0022 A1 (R0561), RATIFIED by Francesco 2026-11-15 ("R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"), D4 and D5 O8: row (17) R19 (3)'s list of memcpy callers
+# gains src/machine/am_chipset.c (am_chipset_cia_exact's copy of the stored CIA); the pin moves with the file (the history above is kept). On R0561's branch it was
+# 81368e50... over R0558's a04a07e5...; at R0561's rebase onto main (2026-12-07, releases/R0561_Lazy_CIA/docs/rebase_record.txt) the amendment is re-applied to
+# the merged file. Was 8374d3f062a71f0dd3cfdbe0b6a848d436220ccbed4167fcc75772d5878ab5f0.]
 R0541_CCO_PIN = "8374d3f062a71f0dd3cfdbe0b6a848d436220ccbed4167fcc75772d5878ab5f0"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
@@ -1110,6 +1114,12 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 #  am_chipset.h, the manifest and the README have their pins moved (the previous value on each line) and the ninth patch joins the table. The
 #  machine's change is in am_denise.c and am_denise.h, R0541's exceptions above, held by CS7 with R0580's declared hunks; the machine's
 #  am_chipset.h is not touched (the constant lives in am_denise.h).]
+# [R0561 / ADR-0022 Amendment A1 (RATIFIED by Francesco 2026-11-15, "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"); amended where it lives because a
+# ratified amendment changed src/machine and include/aminds again (not a Reference correction: reference/ is untouched): the machine's
+# am_chipset.c, am_chipset.h, am_cia.c, am_cia.h and am_memory.c move to R0561's text (each previous value recorded on its line); their
+# OFF-visible parts, and am_machine.c's (R0541's exception above), are held by CS7 with R0561's declared hunks. Rebased onto main 2026-12-07
+# (releases/R0561_Lazy_CIA/docs/rebase_record.txt): am_cia.c, am_cia.h (R0565) and am_memory.c (R0570) had joined the table meanwhile, so
+# their lines move instead of being added.]
 R0549_PINS = {
     "src/machine/am_chipset.c": "149e16bff0c80bfddf35698fd6300b71b751a4c4b6fecd67503673e0803153fd",   # R0570 Gate 3 (ADR-0091, behind AM_EXT_DRIVES: PB4-PB6 in am_chipset_disk_drive_pins, the sense value as the bus composes it; the OFF-visible text held by CS7) (was 53277fbf...); R0565 Gate 4: ADR-0026 A3 addendum D-A3.1 (A3.2), D's clause in its equivalent form, machine only (was b3224207...); R0565 Gate 3: the eighth correction (was 1e4b9b61...); R0563 Gate 3 on ADR-0023 A3's addendum D-A3.8 (derive_ipl keeps main's text; comments) (was R0563 Gate 3 on A3's 7474e9cc... (the sentinel, the clock read at the write, the attach), R0563 Gate 3's e4f2120b..., R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
     "include/aminds/am_chipset.h": "6c93cfc3e97ea5155edee018485f78f4d55c45e4a66010d4de2bb385eebd9987",   # R0570 Gate 3 (ADR-0091, behind AM_EXT_DRIVES: the pins contract's XD sentence (a comment); the OFF-visible text held by CS7) (was 65a2f319...); R0565 Gate 3: the eighth correction (was 4a8ad55d...); R0563 Gate 3 on ADR-0023 A3 (ipl_clock_src, ipl_poll_cck gone, the attach declared) (was R0563 Gate 3's c410d704..., R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
