@@ -1,0 +1,162 @@
+R0583 NEON Paths - FRESH CHECK of the ratification questions (page revision 4 + short form), 2026-12-08.
+Checker: a fresh agent (Sonnet 5.5), adversarial; wrote nothing but this file. Sources read: specs/neon_paths.md rev 4, adr_0094_draft.txt, allowlist_r0583.txt,
+proto_results.txt, gate1_record.txt, gate2_r3_answers.txt, sitting_plan.txt, ../gate2/review_round1/2/3.txt, ../gate0/findings.txt (+CORRECTIONS), risposte.md;
+main tree: docs/adr/0045, 0067, 0078, 0081, 0084; R0533 document; R0558 s1_map_reading; R0582 gate4 readings; tests/den_worker_scan.py; tests/flip_worker_scan.py; src/**/*.S.
+
+COUNTS (claims checked: 36, A1-A10, B1-B12, C1-C14)   TRUE 23   LOOSE 10   FALSE 1 (C2)   NO SOURCE 2 (C13, C14)   plus C15: a FALSE reference inside the draft's own final note
+Short-form verdict: NOT READY. One FALSE (rule L "says nothing got worse"), four LOOSE items that change what he would believe, and the dropped Q4 must be asked.
+
+======================================================================
+A. HIS ANSWERS AND PAST DECISIONS (quoted / dated)
+======================================================================
+A1  "d: apro una release NEON" (Gate 0 question 1) and "c: tutte e due" (path)                      TRUE  (docs/gate0/risposte.md, verbatim)
+A2  R0533 Q3 is his decision of October                                                              TRUE  (R0533 doc: "His words ... Q3 sì", answers dated 2026-10-08)
+A3  page quote "-mgeneral-regs-only resta fino a SIMD Paths"                                           TRUE  (R0533: "`-mgeneral-regs-only` stays until SIMD Paths"; ADR-0078 D3.5 repeats it)
+A4  SHORT FORM context quotes his R0533 Q3 as "the NEON ban stays until SIMD Paths"                      LOOSE (put in quotation marks but NOT his words. R0533 Q3 is "enable FP/SIMD now, keep -mgeneral-regs-only until SIMD Paths":
+                                                                                                         a compiler flag, not a "NEON ban". Also Q1's "niente NEON fino a SIMD Paths, salvo questi due nuclei" sits beside "tiene intatta la tua
+                                                                                                         decisione" for form B, which puts NEON in the image anyway: the two sentences read as contradictory. What form B keeps intact is the FLAG.
+                                                                                                         Also unsaid: the decision's own end date is "until SIMD Paths", and this release is inside SIMD Paths.)
+A5  ADR-0078 D3.5 (scan "no FP/SIMD in the image" -> "none outside the two kernels...")                 TRUE  as to the decision and place (ADR-0078 D3.5 exists; ratified 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"). The phrase "nessun FP/SIMD nell'immagine"
+                                                                                                         is a paraphrase in quotes, not verbatim: LOOSE in form, harmless.
+A6  ADR-0081 D4 rule 4, "elenco FISSO", ratified 2026-10-12, contains am_cores_worker_run, am_denise_replay, memcpy, memset...   TRUE (docs/adr/0081 line 89; ratification 2026-10-12 "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; tests/den_worker_scan.py:24 ALLOW identical)
+A7  R0582 added fw_clean to core 2's list, ratified 2026-12-07 ("a: ratifico (Recommended)")             TRUE  (ADR-0084 A-4, tests/flip_worker_scan.py:31-32 "F4 the set is {...fw_clean}")
+A8  ADR-0067 D1 "the arithmetic is moved, not rewritten" (ratified 2026-10-03); ADR-0045 A1 (2026-09-24)  TRUE  (ADR-0067 line 60 verbatim; the filter is ADR-0045 A1; ADR-0067's A1 is a different, 2026-10-06 amendment: the page cites it right)
+A9  "first .S files inside src/machine; every .S today lives in src/hal/rpi4"                           TRUE  (git ls-files: boot.S, smp_entry.S, smp_den_worker.S, smp_bar_worker.S, smp_flip_worker.S, smp_usb_worker.S, all src/hal/rpi4; none in src/machine)
+A10 "R0542 already enables ASM for a test (host aarch64)"                                               TRUE  per spec NP-5 / Gate 2 (R-HOST-ASM); not re-read here.
+
+======================================================================
+B. FIGURES
+======================================================================
+B1  0 mismatches on "3,000,000 x 3" draws                                                                 LOOSE (proto_results.txt: "random draws 3000000 x 3 modes: mismatches 0": 3,000,000 draws in EACH of 3 modes, so 9 million; "3 million x 3 draws" is
+                                                                                                         understood by a lay reader as 3 repetitions. MORE IMPORTANT: this was measured on the C-INTRINSICS PROTOTYPES (form A shape), "evidence for the
+                                                                                                         forms, NOT the release's test". The form-B .S the page recommends does not exist yet; its equality is a Gate 3 obligation (spec NP-5.8 (e)). Neither the
+                                                                                                         page nor the short form says so.)
+B2  sprite 256 -> 53, Paula 137 -> 107 instructions                                                       TRUE  (proto_results.txt; STATIC counts, board gcc 15.2.1 -O3; the 256 is the scalar STEP 1+2 only; both texts say "static")
+B3  826 and 8 incidental FP/SIMD instructions                                                              TRUE  (findings.txt 5.1: am_denise.c 826, am_paula.c 8, measured without the flag). BUT the short form calls the 826 "istruzioni NEON accidentali":
+                                                                                                         findings says they are state zeroing and copies (q-register moves), not NEON arithmetic.  -> LOOSE in the short form.
+B4  20 and 23 mnemonics                                                                                    TRUE  (allowlist_r0583.txt:22 and :44). Neither text shows them to him.
+B5  gain "9.000-36.000 cicli per riga", a line "about 96.000 cycles at 1.5 GHz"                                 TRUE as arithmetic (908 periods x 10..40; R0558 map shows 96,028 cycles a line). It is an ASSUMPTION (10-40 of R0553's 65), not a measurement; both texts say so.
+B6  SHORT: sprites "from 0 to about a third of a line"                                                     LOOSE (36,000/96,000 = 37.5%, more than a third; the lower end of the page's interval is 9,000 (about 9%), "0" is the page's "may be nullo"; and the page
+                                                                                                         also says "o NEGATIVO", which the short form drops: "from 0" tells him the downside is zero. spec NP-9.1: "Can be zero or negative".)
+B7  SHORT/PAGE: Paula "at most about 0.4% of a core"                                                       LOOSE (spec NP-9.2: 0 to 25% of 268 ns, i.e. 0..70 ns, "at most about 0.4%". The 25% is an ASSUMED ceiling, not a proven bound; 268 ns is R0498's
+                                                                                                         2026-09-24 reading on the serial reference machine, never re-read; 1.5% includes the mix. "At most" reads as a guarantee: say "stima, ipotesi fino al 25%".)
+B8  Paula "about 1.5% of a core", R0498 268 ns                                                             TRUE  (findings.txt:27; CORRECTIONS note: R0498's figure, never re-read)
+B9  R0582 rule L: worst -1,920 us (t=110), median 2,784 us, 11 negative windows, limit -5,000            TRUE  (R0582 gate4/reading_s1_second.txt; findings.txt 2.2; the second capture, the first had t=10 +41)
+B10 "nine minutes"                                                                                          TRUE  (sitting_plan.txt: 390 s + answers + 2 min wait; excludes SD card / cable / power-up time)
+B11 gcc 14.2.0 (host) vs 15.2.1 (board)                                                                    TRUE  (proto_results.txt header). The claim that they "compile the intrinsics to different bytes" is a Gate 2 inference (review_round1.txt:89), not a byte
+                                                                                                         comparison that was run: LOOSE ("probably different"), harmless.
+B12 156 bytes byte-identical (.S assembled by host gcc 14.2.0 / GNU as 2.44 and board toolchain as 2.45.1) TRUE  (review_round2.txt:127-128, round 3 :92; reviewer-measured). CAVEAT the page states only once: it is a TEST .S with one instance of each listed form, not the two real
+                                                                                                         kernels (which are unwritten). The SHORT form's "il PC esegue gli stessi byte della scheda" / "prova esattamente le istruzioni della scheda" drops
+                                                                                                         the caveat and the other one (true only on an aarch64 host; the PC in use is aarch64): LOOSE.
+
+======================================================================
+C. PREMISES
+======================================================================
+C1  "core 0 was the late side, sprites run on core 1"                                                       TRUE as of R0558 (median 87.9%, zero waits on core 1, findings CORRECTIONS; spec NP-1.6: replay on core 1 in the shipped cores image; Paula core 0 always).
+    SHORT form says it in the past tense but omits the date: that reading is R0558 (2026-11-15), BEFORE R0579-R0582; "which core limits now has NOT been measured" (spec NP-9.0). LOOSE.
+C2  SHORT Q3: rule L "dice solo che niente è peggiorato" (and context: "Rule L only says nothing got worse")  FALSE. Rule L passes while every 5 s window stays >= -5,000 us. R0582 reads worst -1,920: a pass is consistent with
+                                                                                                         the margin getting 3,000 us worse. The page and the sitting plan (item 4) say the opposite: "Un avvio che passa NON dice che il nucleo e' piu' veloce, ne' che
+                                                                                                         non e' piu' lento"; "La release NON e' detta incapace di far male". The short form restates the very error Gate 2 round 1 (B-1) removed from revision 1.
+C3  "form B keeps R0533 Q3 whole"                                                                           TRUE  for the flag (no C unit loses -mgeneral-regs-only; assembler unrestricted: reviewer-measured rc 0 with -mgeneral-regs-only -flto). See A4 for the wording.
+C4  "with form A, if T-IMG cannot be built, two extra sittings (hash image) are required"                  TRUE  (ADR R-NEON-HASH, NP-10.4, sitting_plan.txt:66 "obbligatoria prima del congelamento", "due avvii a freddo", R0541 format). It is conditional on U-3 (T-IMG feasibility, open).
+                                                                                                         "due tuoi avvii in più" is right; they are cold boots of the hash image, not "sittings" of nine minutes.
+C5  "form B: only four of the five changes apply" (point (1) only for A and C)                              TRUE  (page: "(1) SOLO se scegli la forma A o la forma C"). The short form says "five change" in Q4 and "(1) only with intrinsics": form C also lifts the flag (page says
+                                                                                                         "forma A o C"): LOOSE, small.
+C6  Short form: form C "Il progetto torna al Gate 1: niente ratifica oggi"                                  TRUE  (Gate 2 round 3 R-6; page Q2 c)
+C7  Short Q2 c "Serve solo con la forma C" / a "contradictory" pair                                          TRUE  (page Q2 c / Q3 c); short form omits that "Q1 c + Q2 a" or "Q1 a/b + Q2 c" is a contradiction that will be asked back. LOOSE (omission, see D).
+C8  Short context: "Gate 2 on Opus, three rounds, PASS WITH CHANGES each time"                             TRUE  (review_round1/2/3 verdicts)
+C9  Short context: "the design held from the first round (both NEON forms equal ...)"                       LOOSE ("both NEON forms" in round 1 means the two lane KERNELS; in this dialog "forma" means A/B/C, the exact confusion R-1 fixed. And "the changes were in the
+                                                                                                         texts and in the list of older checks" understates: round 1 B-2 replaced the scan's deny-list by an allow-list (found SUQADD/USQADD set FPSR.QC) and round 3 R-5
+                                                                                                         found a RATIFIED rule (ADR-0081 D4) the release changes. Both were real, though not in the arithmetic.)
+C10 Short: "tua decisione ... (5) ADR-0081 ... as R0582 did for core 2"                                     TRUE.
+C11 Short: Q2 b "tocca il linker script e la disposizione fissata da R0460"                                 TRUE per spec NP-12 Q3 / ADR text (R0460 is cited in ADR-0070/0074); not re-opened.
+C12 Page: "Oggi la regola L di Spooky tiene ... nessun fallimento misurato che il NEON chiuda"            TRUE  (B9). This sentence is the strongest honest argument against opening the release and is ABSENT from the short form (see D2).
+C13 Short Q4's "il resto del progetto"                                                                     NO SOURCE for the phrase: what is ratified is ADR-0094 D1-D9 revision 4, the specification rev 4, 29 Amends rows, plus the page's Q2-Q6 answers. "Il resto del progetto"
+                                                                                                         tells him nothing. LOOSE -> see corrections.
+C14 Short final note: "the recommended a is the existing pattern"                                          NO SOURCE. No document says the host default is "an existing pattern". Under form B the host default is not a pattern but a real design choice (Oracle runs the lane form
+                                                                                                         vs never).
+C15 Short final note: it "is stated in the message as 'sul PC i test girano con il NEON, come la scheda'"   FALSE as drafted: that sentence is NOT in the CONTEXT block of domanda_breve_draft.txt. (Counted in the FALSE total? No: counted under D1 below; the FALSE count above is C2 only
+                                                                                                         because C15 is a defect of the draft's own note, not a claim to him.)
+
+(Counting note: the TRUE/LOOSE/FALSE/NO SOURCE totals at the top cover A1-A10, B1-B12, C1-C14: 36 claims. C15 is the note's own reference defect.)
+
+======================================================================
+D. OMISSIONS (material to his choice)
+======================================================================
+D1  DROPPING THE PAGE'S Q4 (host default) IS NOT HONEST AS DRAFTED; it must be asked (or folded visibly into the ratification question).
+    - Q4 is a listed question in the ADR ("0094.Q: ... Q4 the host's default", adr_0094_draft.txt:138) and spec NP-12 Q4; the page's IN SINTESI says "a tutte e cinque". His answer is
+      recorded; silently defaulting records an answer he did not give.
+    - It is not trivial: option b means "the Oracles NEVER run the lane form" (spec NP-12 Q4). The Oracle at epsilon 0 is the project's acceptance instrument (CLAUDE.md,
+      Manifest 17.8); whether the machine is proved WITH the NEON path, or only with the scalar plus separate differentials, is exactly the kind of choice the owner keeps.
+      The sitting plan itself assumes it ("l'Oracolo ... sia con NEON sia senza").
+    - The draft's own safeguard ("it is stated in the message ... and he can object") does not exist in the context text (C15), and an objection he did not know he could make is not consent.
+    - AskUserQuestion allows 4 questions; the draft uses 4. Options: (i) a second call with Q4 alone (cheapest, honest), (ii) merge the default into the last question as an explicit
+      third element with its own option (text below). Do NOT drop it.
+D2  The short form never says that today's rule L holds with margin (worst -1,920 against -5,000) and "no measured failure the NEON would close" (page, GAIN section; Gate 0 said so too).
+    He knew at Gate 0, but a ratification page is where the cost/benefit is read; the page says it and the short form must carry one line.
+D3  The sprite gain can be NEGATIVE (a call per period in core 1's hottest loop; odd periods do less scalar work than the kernel's fixed cost) and part of any saving comes from the early exit,
+    which is scalar and needs no NEON (spec NP-9.1, alternative 0094.C). Short form: "from 0".
+D4  Form B's costs left out of Q1 a: (a) the name-based ownership checks (aud_flt_* only in am_paula.*, no file-level mutable state) cannot read a .S and are replaced by an object-level
+    rule; (b) the host libraries gain enable_language(ASM) on an aarch64 host (a x86 host builds scalar only); (c) hand scheduling/registers, no compiler type checks, harder to review. The page lists
+    all six costs, the short form three, and says "costi" while presenting a partial list. Also not said: form A's benefit of "one C text".
+D5  The gain/equality proof is on prototypes; the .S is unwritten (B1, B12).
+D6  Q3's reading limit: the "core 0 was late" reading is from R0558, before R0579-R0582 (C1). Without the date the sentence suggests current knowledge.
+D7  The first execution of NEON DATA instructions on the silicon: if the A72 trapped (FATAL ec=fp-simd-trap) the Pi stops: "un risultato, non un tuo errore" (sitting plan). Worth half a line in Q3 a.
+D8  Paula is "decided, not asked" (his "c: tutte e due"), with the unchanged premise; short form does not mention it. Not material, but useful context so he does not look for a Paula question.
+D9  "Il gain ... for sprites matters on core 1, which may not be the limiter": even a real gain may change nothing he sees. Present in Q3's header, but not in the context's gain line.
+
+======================================================================
+E. CORRECTIONS TO THE SHORT FORM (exact replacement Italian)
+======================================================================
+E1  CONTEXT, line 4 (rule L)  REPLACE
+      "Rule L can show no gain: core 0 was the late side, the sprites run on core 1. Rule L only says nothing got worse."
+    WITH
+      "La regola L non misura il guadagno. All'ultima lettura per core (R0558, prima di R0579-R0582) il core in ritardo era il core 0 e gli sprite girano sul core 1: un nucleo più veloce lì può non cambiare niente. Un avvio che passa dice solo che nessuna finestra supera -5.000 us (oggi il peggiore è -1.920): non dice che il nucleo è più veloce né che non è più lento. La release può anche peggiorare."
+
+E2  CONTEXT, gain line  REPLACE
+      "The gain is an estimate: sprites from 0 to about a third of a line when armed sprites are present; Paula at most about 0.4% of a core."
+    WITH
+      "Il guadagno è una STIMA, non una misura: negli sprite da zero (o anche negativo) fino a circa 36.000 cicli su 96.000 di una riga (circa il 38%), solo nelle righe con sprite armati; per Paula, nell'ipotesi di un risparmio fino al 25%, al massimo circa lo 0,4% di un core. Oggi la regola L di Spooky tiene con margine (peggiore -1.920 us contro -5.000): nessun ritardo misurato che il NEON chiuda. Lo sapevi dal Gate 0."
+
+E3  CONTEXT, evidence line  REPLACE
+      "0 differences in 3 million x 3 random draws for each kernel; ... (static counts)."
+    WITH
+      "Provato sul PC con prototipi in C: 0 differenze su 3 milioni di casi casuali in ciascuno di 3 modi, per ciascun nucleo (sprite e Paula), contro il testo di oggi. Istruzioni per chiamata: sprite 256 -> 53, Paula 137 -> 107 (conteggi statici, non cicli). L'assembly vero ancora non esiste: lo proverà il Gate 3 con le stesse prove."
+
+E4  CONTEXT, first line: "(both NEON forms equal to today's code ...)" -> "(i due nuclei, sprite e Paula, uguali al testo di oggi su ogni stato in cui il testo di oggi è definito)". Do not use the word "forma" there (A/B/C). And add: "Il Gate 2 ha anche cambiato la scansione (da elenco di vietati a elenco di ammessi) e ha trovato una regola già ratificata che la release cambia (punto 5)."
+
+E5  CONTEXT, the quoted decision  REPLACE
+      his R0533 Q3 "the NEON ban stays until SIMD Paths"
+    WITH
+      la tua R0533 (8 ottobre): "-mgeneral-regs-only resta fino a SIMD Paths" (il divieto al compilatore di usare NEON, da te deciso)
+    and Q1's text: replace "(R0533: niente NEON fino a SIMD Paths, salvo questi due nuclei)" by "(R0533: il divieto -mgeneral-regs-only resta fino a SIMD Paths)", and
+    "tiene intatta la tua decisione di ottobre" by "tiene intatto il divieto al compilatore; il NEON entra solo nei due file assembly, scritti a mano e letti dal controllo".
+
+E6  Q1 option a  REPLACE description WITH
+      "Due file .S. La tua R0533 resta intera; il PC esegue le stesse istruzioni della scheda (su questo PC aarch64; provato su un file di prova, i due file veri li scrive il Gate 3). Costi: ogni correzione futura di sprite o filtro scritta due volte, la seconda in assembly; le posizioni dei campi fissate da controlli di compilazione; i controlli per nome non leggono un .S (sostituiti da regole sull'oggetto); registri a mano senza controllo dei tipi; primi file assembly in src/machine; le librerie della macchina dipendono dall'assemblatore su un host aarch64."
+    Q1 option b: ADD at the start: "Un solo testo C, offset giusti per costruzione." and keep the costs; Q1 question text: delete "e il PC prova esattamente le istruzioni della scheda" (or add "su un PC aarch64").
+    Q1 option c: replace "826 istruzioni NEON accidentali in Denise" by "826 istruzioni FP/SIMD accidentali (copie e azzeramenti) in Denise e 8 in Paula, e il controllo non le distingue più dalle volute dentro i due file". Add: "Con questa risposta il controllo (domanda 2) deve essere c; combinata con a o b è una contraddizione e te la richiedo."
+
+E7  Q3 (Avvio) question text  REPLACE
+      "La regola L può non mostrare nessun guadagno (era il core 0 in ritardo, gli sprite girano sul core 1): dice solo che niente è peggiorato."
+    WITH
+      "La regola L non legge il guadagno: all'ultima lettura (R0558) era il core 0 in ritardo e gli sprite girano sul core 1. Un avvio che passa dice solo che nessuna finestra supera -5.000 us; non dice che il nucleo è più veloce né che non è più lento."
+    Option a: "Un avvio di circa nove minuti (senza contare il montaggio): regola L su Spooky, la prima volta che la scheda esegue istruzioni NEON di dati (se si ferma con un FATAL è un risultato, non un tuo errore) e le tue risposte su sprite e suono. Il guadagno resta non misurato."
+
+E8  Q4 (Ratifica)  REPLACE the question text WITH
+      "R0583: ratifichi l'ADR-0094 (revisione 4), la specifica e i cambi alle tue decisioni scritti sopra (cinque; quattro se scegli l'assembly: il punto 1 riguarda solo la forma A o C)? Poi il Gate 3 su Opus, l'immagine e l'avvio."
+    (Also name Paula: "Paula è già decisa dalla tua risposta 'c: tutte e due'.")
+
+E9  THE DROPPED Q4. Replace the final note by a FIFTH question, in a second AskUserQuestion call (or, if one call is wanted, remove question 2 (Controllo) only if its recommended
+    answer is stated in the context as a proposed default he can contradict; I judge the host default the heavier of the two, so prefer the second call):
+      header "PC"  question: "R0583: sul PC (aarch64) ogni Oracolo e ogni verifica esegue il NEON, come la scheda? Con l'assembly sono le istruzioni stesse della scheda."
+      a "a: sì, NEON di default (Recommended)": "Gli Oracoli a epsilon 0 su State of the Art, Capricorn One, Workbench 1.3 e Spooky girano con la forma a corsie. Su un PC non aarch64 resta lo scalare."
+      b "b: scalare di default": "Il NEON gira solo nei suoi test: gli Oracoli non eseguono mai la forma a corsie; la macchina è provata dall'Oracolo con lo scalare e dalla forma a corsie solo dai confronti, mai le due cose insieme."
+    and delete "the recommended a is the existing pattern" (no source).
+
+======================================================================
+F. WHAT IS FINE
+======================================================================
+Q1 labels carry letter AND form name (page rule M-g); Q2 b/c costs, Q3 b "ca. nove minuti", Q4 c "la release non si apre", the five-point list with ADR-0081 (point 5), form C's
+"torna al Gate 1", the hash-image condition for form A: all agree with the sources. Page revision 4: no FALSE claim found; its LOOSE items (B1, B7, B11) are wording, and it already says
+"STIMA", "puo' essere anche nullo o NEGATIVO" and "NON dice ... che non e' piu' lento". The page itself is not the problem: the short form is the less honest of the two.
