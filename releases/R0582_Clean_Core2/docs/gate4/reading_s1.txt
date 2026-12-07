@@ -1,0 +1,27 @@
+R0582 Gate 4 - sitting S1 (2026-12-07), image kernel8-r0582-f (sha256 9eedb7df...3262), capture logs/r0582_s1_f.log (153,943 bytes, 349 lines after NUL removal)
+
+His six answers (his message, word for word):
+  streaks_seen  Hai visto strisce? NO
+  tearing_seen  Hai visto strappi? NO
+  stutter_or_flashing_seen  Hai visto scatti o lampeggi? NO
+  lag_noticed  L'immagine ti e' sembrata arrivare in ritardo rispetto a prima (joystick, tagli di scena)? NO
+  picture_sound_usual  Immagine e suono erano come sempre? SI
+  firmware_same  Il firmware e' lo stesso di sempre? SI
+  -> statement_s1.txt (six keys, no note).
+
+Both readers (read_s1_r0582.py, read_s1b_r0582.py; --cck SAME, the Gate 3 verdict) give the same line:
+  VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS: last_t=385
+  (read_s1_a.txt prints every row; read_s1_b.txt prints the verdict, REPORTED and the R0581 line, identical to A's.)
+Rows 2..9 do not apply: one banner r0582-f; [R0581] 784 x 572 pitch 3136, 5 buffers; [R0582] picture clean once, rule L1, len 1781248;
+no FATAL/WARNING, throttled 0, ratio 100, fstall/fmis/mix 0; n=5; fcl= and fcmax= on all 77 flip status lines; no streaks, no tearing;
+the clean ran (fcmax > 0 wherever fl grew); rule L: 73 windows to t=365, none violated.
+The capture ends at the status line t=385 (no t=390 line, no record after it): row 1, SHORT-CAPTURE. By the ladder (CC-17.3 rank 1) the
+sitting is INVALID and repeats ONCE with the same image; a second invalid capture is STOP.
+
+RECORDED, not judged (the sitting is invalid; these figures decide nothing until a valid capture):
+  t=10   lead_min_us=+41    late 0   (R0581 S2 -9,700 / 69; S1 -24,110 / 76; R0580 -1,226 / 43)
+  t=120  lead_min_us=-44    late 2
+  t=350  lead_min_us=-1,485 late 1
+  worst window to t=365: -1,963
+  REPORTED R4: fcmax_max=134 us, fcl=93 of fl=18,611 (4 per mille; worst interval 20 per mille). The timed model assumed C = 0.4-1.8 ms; measured max 134 us.
+  R0581 RULE L ON THIS IMAGE: held (windows to t=365).
