@@ -1,0 +1,130 @@
+R0582 Gate 3 - the host tests on the tree of fdda5286 (src identical to 2305486b), each exit 0. Model in force: Opus 5.5.
+=== run_clean_cells.sh
+=== R0582 test_clean_cells: the clean on core 2's pure helpers, on the real header (ADR-0084 A-4; CC-6, CC-7, CC-11, CC-15.2, CC-15.14) ===
+--- T-LAYOUT
+  [PASS] ctl: 96 of 128 bytes, fb_base @72, clean_len @80, clean_stride @88 (CC-7.1)
+  [PASS] stat: FS_CLN_LATE 44, FS_CLN_MAX 45, FS_NV 46, 16 + 46 x 8 = 384 = FC_STAT_SPAN (the span full, CC-7.2)
+  [PASS] FS_STATE's values: 0, 1, 2 as before, and FC_STATE_SPAN_FAULT = 3 (CC-7.3, a new value of the existing word)
+  [PASS] FC_REFUSED (0xFE) is neither FC_NONE nor a buffer index
+--- T-RANGE (fc_ctl_fill_clean, then fc2_clean_span, against the driver's own base + idx x height x pitch and clean_rows x pitch)
+  [PASS] tall 784 x 572 pitch 3136, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 572 x 3136 and clean_rows x pitch = 568 x 3136; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] tall 784 x 572 pitch 3136, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 572 x 3136 and clean_rows x pitch = 568 x 3136; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] tall 784 x 572 pitch 3136, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 572 x 3136 and clean_rows x pitch = 568 x 3136; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] tall 784 x 572 pitch 3200, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 572 x 3200 and clean_rows x pitch = 568 x 3200; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] tall 784 x 572 pitch 3200, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 572 x 3200 and clean_rows x pitch = 568 x 3200; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] tall 784 x 572 pitch 3200, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 572 x 3200 and clean_rows x pitch = 568 x 3200; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 784 x 512 pitch 3136, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 3136 and clean_rows x pitch = 512 x 3136; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 784 x 512 pitch 3136, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 3136 and clean_rows x pitch = 512 x 3136; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 784 x 512 pitch 3136, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 3136 and clean_rows x pitch = 512 x 3136; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 784 x 512 pitch 3200, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 3200 and clean_rows x pitch = 512 x 3200; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 784 x 512 pitch 3200, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 3200 and clean_rows x pitch = 512 x 3200; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 784 x 512 pitch 3200, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 3200 and clean_rows x pitch = 512 x 3200; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 672 x 512 pitch 2688, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2688 and clean_rows x pitch = 512 x 2688; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 672 x 512 pitch 2688, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2688 and clean_rows x pitch = 512 x 2688; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 672 x 512 pitch 2688, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2688 and clean_rows x pitch = 512 x 2688; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 672 x 512 pitch 2752, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2752 and clean_rows x pitch = 512 x 2752; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 672 x 512 pitch 2752, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2752 and clean_rows x pitch = 512 x 2752; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 672 x 512 pitch 2752, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2752 and clean_rows x pitch = 512 x 2752; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 640 x 512 pitch 2560, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2560 and clean_rows x pitch = 512 x 2560; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 640 x 512 pitch 2560, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2560 and clean_rows x pitch = 512 x 2560; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 640 x 512 pitch 2560, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2560 and clean_rows x pitch = 512 x 2560; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 640 x 512 pitch 2624, stride 32: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2624 and clean_rows x pitch = 512 x 2624; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 640 x 512 pitch 2624, stride 64: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2624 and clean_rows x pitch = 512 x 2624; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] 512 640 x 512 pitch 2624, stride 128: 33 spans (3 bases x nbuf 5, 6 x every idx) equal the driver's base + idx x 512 x 2624 and clean_rows x pitch = 512 x 2624; black rows 568.. never covered (0); never past the buffer (0); bad indexes refused (0 wrong)
+  [PASS] fill: the tall frame's numbers accepted: fb_base 0x3e876000, clean_len 1781248 = 568 x 3,136, clean_stride 64
+  [PASS] fill: a base 4 bytes off a line is refused, nothing written (M-ALIGN)
+  [PASS] fill: a base half a line off is refused, nothing written (M-ALIGN)
+  [PASS] fill: a clean_len that is not a multiple of the stride is refused (M-ALIGN)
+  [PASS] fill: a height x pitch that is not a multiple of the stride is refused (M-ALIGN)
+  [PASS] fill: clean_len > height x pitch is refused (M-ALIGN)
+  [PASS] fill: clean_len = height x pitch (a 512 frame's rule) is accepted at the limit
+  [PASS] fill: a stride of 0 is refused (no division by zero, Gate 3's addition: notes F-G3-2)
+  [PASS] fill: nbuf above FC_MAXBUF (7) is refused, so the span's idx < nbuf keeps 1u << idx defined (Gate 3's addition: notes F-G3-2)
+  [PASS] span: idx 4 of 5 at a shifted (still aligned) base: base + 4 x 572 x 3,136
+  [PASS] span: a misaligned fb_base refused
+  [PASS] span: a misaligned clean_len refused
+  [PASS] span: clean_len > height x pitch refused
+  [PASS] span: a stride of 0 refused
+  [PASS] span: idx 1 at a pitch that puts the buffer's start off a line (3,140 x 572) refused
+--- T-ACCT (CC-15.14 (a): the window's longest clean, the late count)
+  [PASS] fc2k_init: the mark 0 (= head and tail at start), late 0, max 0, no fault, no target inside a clean
+  [PASS] cleans of 100, 300 and 200 us: the window maximum is 300 (M-FCMAX0: 300)
+  [PASS] the window reset: the maximum is 0
+  [PASS] after the reset a clean of 50 us: the maximum is 50 (the window's own, not the boot's)
+  [PASS] a clean that ends (t 1000) before the target (2000): the target did not fall inside it
+  [PASS] a clean that ends at the target: the target fell inside it (it is served at the clean's end)
+  [PASS] the comparison is on the difference (a counter just before its wrap, the target just after): not inside
+--- T-MARK and T-TAKE (CC-4.5, CC-6, CC-7.3, CC-8.2 L1)
+  [PASS] the head check at start: head 0 = the mark 0, nothing to clean (and the head seen is reported: 0)
+  [PASS] one publication of buffer 2: the head check returns sequence 1 and buffer 2's span
+  [PASS] after the mark (1) the same head needs nothing
+  [PASS] the take of the cleaned publication: buffer 2, tail 1, busy, no fdrop, no clean needed, not late
+  [PASS] a batch of two (3, 4): the head check cleans the NEWER (buffer 4, sequence 3), never the older (M-OLD)
+  [PASS] buffer 2 re-published (sequence 4): it is cleaned AGAIN - the mark is the sequence, not the index (M-IDX)
+  [PASS] the target before that clean ran: the take is buffer 2 (sequence 4), the two older dropped (fdrop 2), it NEEDS its clean (L1: cleaned now, posted at its end), late +1 (M-TAKE)
+  [PASS] after the take-time clean's mark, nothing is needed
+  [PASS] a publication of buffer 1 (sequence 5) seen in the spin
+  [PASS] the target fell inside that clean: the take (its end) finds it clean, needs nothing, but counts late (+1) and clears the flag
+  [PASS] the next target with nothing new: a repeat (frep 1), not late
+  [PASS] a slot holding index 40 (outside the grant): the head check refuses, the fault is set, the mark is NOT advanced (stays 5) (M-REFUSED)
+  [PASS] its take: FC_REFUSED, never marked busy (busy 0x7), tail 6 (the reservation released by the caller's commit), fdrop +1, frep +1, not marked, not late
+  [PASS] a valid publication followed by a refused one: the newest is refused, both dropped (fdrop +2), nothing busy
+  [PASS] the next valid publication is cleaned as usual; the fault stays (sticky)
+test_clean_cells: every case as declared (65 checks, 0 failed)
+run_clean_cells: PASS
+=== mutate_clean_cells.sh
+=== R0582 mutate_clean_cells.sh: the host unit test's mutants (CC-16) ===
+  [PASS] M0: the unmutated copy passes run_clean_cells.sh (with -Werror)
+  [KILLED] M-ALIGN: the alignment and bound checks removed from fc_ctl_fill_clean (7 failing checks)
+  [KILLED] M-FCMAX0: the window's longest clean never updated (2 failing checks)
+  [KILLED] M-IDX: the mark keyed by buffer index (5 failing checks)
+  [KILLED] M-OLD: the older slot of a batch cleaned (2 failing checks)
+  [KILLED] M-REFUSED: a refused span marks clean_seq (2 failing checks)
+  [KILLED] M-REFUSED-POST: a refused span taken as an ordinary index (marked busy, posted) (0 failing checks, UBSan aborts)
+  [KILLED] M-TAKE: fc2_needs_clean always 0: a publication taken uncleaned is posted as cleaned (4 failing checks)
+  [KILLED] M-LEN-1: the span one line short (clean_len - stride) (26 failing checks)
+  [KILLED] M-LEN-ROW: the span one row short (26 failing checks)
+  [KILLED] M-LEN-ROW-B: the clean rows height on the tall frame (height x pitch) (6 failing checks)
+  [KILLED] M-BASE: the wrong buffer (idx off by one) (29 failing checks)
+  [KILLED] M-FILL: the filling writes clean_len = height x pitch (8 failing checks)
+  [KILLED] M-FILL-B: the filling writes the wrong fb_base (29 failing checks)
+  [KILLED] M-STAT: a stat value beyond the span (FS_NV 47) (1 failing checks, the build fails)
+  M-LAYER: the tree's file undoes to B; an R0582 line edited without a re-cut -> None; the patch moved off its pin -> None
+  [KILLED] M-LAYER: an R0582 hunk edited without a re-cut, and the pin moved (undo_r0582 refuses both)
+mutants: 15 killed of 15
+=== mutate_clean_cells: PASS ===
+=== check_clean_core2.py
+=== R0582 check_clean_core2: the clean on core 2's source structure (/home/francesco/aminds-build/r0582-gate0-wt/src/hal/rpi4) ===
+  [PASS] K1
+  [PASS] K2
+  [PASS] K3
+  [PASS] K4
+  [PASS] K5
+  [PASS] K6
+  [PASS] K7
+  [PASS] K8
+  [PASS] K9
+  [PASS] K10
+check_clean_core2: PASS
+=== check_clean_core2.py --selftest
+  [PASS] selftest: the tree passes every rule
+  [PASS] selftest: mutant 'M-PUB: a fb_clean_lines call planted in the publication (a third call: K2's count too)' fails ['K1', 'K2']
+  [PASS] selftest: mutant 'M-PUB: a dc cvac planted in the publication' fails ['K1']
+  [PASS] selftest: mutant 'the publication's dsb sy removed' fails ['K1']
+  [PASS] selftest: mutant 'a c0p bracket planted in the publication' fails ['K1']
+  [PASS] selftest: mutant 'fb_clean_lines_nohook restored (named)' fails ['K2']
+  [PASS] selftest: mutant 'the accessor returns a constant' fails ['K3']
+  [PASS] selftest: mutant 'M-FILL: the filling's length height x pitch' fails ['K4']
+  [PASS] selftest: mutant 'the refusal path removed' fails ['K4']
+  [PASS] selftest: mutant 'the boot line's len printed from the height' fails ['K4']
+  [PASS] selftest: mutant 'M-GRAM: fcmax= dropped' fails ['K5']
+  [PASS] selftest: mutant 'M-GRAM: fcl= and fcmax= reordered' fails ['K5']
+  [PASS] selftest: mutant 'the span watch removed' fails ['K6']
+  [PASS] selftest: mutant 'the head check before the target check' fails ['K7']
+  [PASS] selftest: mutant 'M-SPANFMIS: a refused take counted in fmis' fails ['K8']
+  [PASS] selftest: mutant 'M-POST: the post before the clean in the taken branch' fails ['K8']
+  [PASS] selftest: mutant 'the fault not published' fails ['K9']
+  [PASS] selftest: mutant 'M-FCMAX0 (structural): fcmax not reset with the window' fails ['K9']
+  [PASS] selftest: mutant 'an L2 guard planted' fails ['K10']
+  [PASS] selftest: the grammar's KEYS_R0582 reordered (fcmax before fcl): the printer disagrees, fails ['K5']
+check_clean_core2 selftest: every case as declared

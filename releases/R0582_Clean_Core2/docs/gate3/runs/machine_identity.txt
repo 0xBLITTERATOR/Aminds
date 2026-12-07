@@ -1,0 +1,6 @@
+R0582 Gate 3 - CC-14.1, the host machine library (R0581's FH-I.1 shape; Model in force: Opus 5.5). One clone (/home/francesco/aminds-build/r0582-g3/tid/src),
+checked out at B = 7bd62868 and built (cmake default build type, target aminds_machine) into hostB, then at fdda5286 into hostC.
+  libaminds_machine.a: 12 members each side, the member lists equal; 12 of 12 members cmp-equal after objcopy --strip-debug; by plain cmp they differ only in
+  DWARF (each build directory's path: 'hostB' / 'hostC' in the strings of every member).
+  git diff --stat 7bd62868..fdda5286 -- src/machine include reference third_party golden tools/refexport tools/oracle: 0 lines (EMPTY).
+  The board objects of src/machine: code-and-data-identical in F and H (identity_f.txt, identity_h.txt).
