@@ -1,0 +1,42 @@
+/* r0583_sampler.c - R0583 Gate 0 RESEARCH instrument (scratch worktree only, never committed to src/ or tools/).
+ * A PC sampler gated by field windows. Env R0583_WINDOWS="a-b,c-d" (fields [a,b)), R0583_OUT (path prefix).
+ * Output: <prefix>.w<N>.pcs, lines "hexpc count", plus <prefix>.w<N>.txt wall seconds. Modelled on R0553's r0553_probe.c (docs/research/r0553_denise_replay/evidence). */
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <signal.h>
+#include <time.h>
+#include <ucontext.h>
+#define NS (1u << 23)
+static int nwin = -1, curwin = -1, on;
+static unsigned wa[512], wb[512];
+static struct timespec wt0;
+static const char *outp;
+static uintptr_t *pcs; static volatile unsigned npc; static timer_t tid;
+static void on_sig(int sig, siginfo_t *si, void *uc_) { (void)sig; (void)si; ucontext_t *uc = uc_; if (on && npc < NS) pcs[npc++] = (uintptr_t)uc->uc_mcontext.pc; }
+static int cmpu(const void *a, const void *b) { uintptr_t x = *(const uintptr_t *)a, y = *(const uintptr_t *)b; return x < y ? -1 : x > y; }
+static void init(void) {
+    struct sigaction sa; struct sigevent se; struct itimerspec it; const char *s = getenv("R0583_WINDOWS");
+    nwin = 0; outp = getenv("R0583_OUT"); if (!outp) outp = "r0583";
+    while (s && *s && nwin < 512) { char *e; wa[nwin] = (unsigned)strtoul(s, &e, 10); if (*e != '-') break; wb[nwin] = (unsigned)strtoul(e + 1, &e, 10); nwin++; if (*e != ',') break; s = e + 1; }
+    pcs = malloc(sizeof(uintptr_t) * NS);
+    memset(&sa, 0, sizeof sa); sa.sa_sigaction = on_sig; sa.sa_flags = SA_SIGINFO | SA_RESTART; sigaction(SIGRTMIN, &sa, 0);
+    memset(&se, 0, sizeof se); se.sigev_notify = SIGEV_SIGNAL; se.sigev_signo = SIGRTMIN; timer_create(CLOCK_MONOTONIC, &se, &tid);
+    it.it_interval.tv_sec = 0; it.it_interval.tv_nsec = 50000; it.it_value = it.it_interval; timer_settime(tid, 0, &it, 0);
+}
+static void dump(int w) {
+    struct timespec t1; double wall; char p[512]; FILE *f; unsigned i, j;
+    clock_gettime(CLOCK_MONOTONIC, &t1); wall = (t1.tv_sec - wt0.tv_sec) + 1e-9 * (t1.tv_nsec - wt0.tv_nsec);
+    snprintf(p, sizeof p, "%s.w%d.txt", outp, w); f = fopen(p, "w"); if (f) { fprintf(f, "window %d fields %u-%u wall_s %.6f samples %u\n", w, wa[w], wb[w], wall, npc); fclose(f); }
+    snprintf(p, sizeof p, "%s.w%d.pcs", outp, w); f = fopen(p, "w"); if (!f) return;
+    qsort(pcs, npc, sizeof *pcs, cmpu);
+    for (i = 0; i < npc; i = j) { for (j = i; j < npc && pcs[j] == pcs[i]; j++) ; fprintf(f, "%lx %u\n", (unsigned long)pcs[i], j - i); }
+    fclose(f); npc = 0;
+}
+void r0583_field_hook(unsigned field) {
+    if (nwin < 0) init();
+    if (curwin >= 0 && field >= wb[curwin]) { on = 0; dump(curwin); curwin = -1; }
+    if (curwin < 0) { int w; for (w = 0; w < nwin; w++) if (field == wa[w]) { npc = 0; clock_gettime(CLOCK_MONOTONIC, &wt0); curwin = w; on = 1; break; } }
+}

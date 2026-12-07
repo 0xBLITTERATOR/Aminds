@@ -1,0 +1,220 @@
+# Cortex-A72 Software Optimization Guide, ARM UAN 0016A, 10 March 2015; fetched 2026-12-07 from https://documentation-service.arm.com/static/5ed75eeeca06a95ce53f93c7 (sha256 b74576514a8e4ee3be567cc5d9884cc9a70ae59e4411542da2c77375c7c40c4c), text extracted with pdfminer; lines of the extraction as marked; column layout of the tables is flattened by the extractor.
+that can be merged.  
+
+3.5  Divide and Multiply Instructions 
+
+Instruction Group 
+
+AArch32 Instructions 
+
+Exec 
+Latency 
+
+Execution 
+Throughput 
+
+Utilized 
+Pipelines 
+
+Notes 
+
+SDIV,	  UDIV	  
+
+4	  -­‐	  12	  
+
+1/12	  -­‐	  1/4	  
+
+Divide	  
+
+Multiply	  
+
+Multiply	  accumulate	  
+
+Multiply	  accumulate	  long	  
+
+Multiply	  long	  
+(Multiply,	  setflags	  forms)	  
+
+MUL,	  SMULBB,	  SMULBT,	  
+SMULTB,	  SMULTT,	  SMULWB,	  
+SMULWT,	  SMMUL{R},	  
+SMUAD{X},	  SMUSD{X}	  
+MLA,	  MLS,	  SMLABB,	  SMLABT,	  
+SMLATB,	  SMLATT,	  SMLAWB,	  
+SMLAWT,	  SMLAD{X},	  
+SMLSD{X},	  SMMLA{R},	  
+SMMLS{R}	  
+SMLAL,	  SMLALBB,	  SMLALBT,	  
+SMLALTB,	  SMLALTT,	  
+SMLALD{X},	  SMLSLD{X},	  
+UMAAL,	  UMLAL	  
+SMULL,	  UMULL	  
+
+3	  
+
+3	  (1)	  
+
+1	  
+
+1	  
+
+1	  
+
+M	  
+
+M	  
+
+M	  
+
+2	  
+
+4	  (2)	  
+
+1/2	  
+
+M	  
+
+2,	  3	  
+
+4	  
++1	  
+
+1/2	  
+(Same	  as	  
+above)	  
+
+M	  
++I0/I1	  
+
+3	  
+4	  
+
+Copyright © 2015 ARM. All rights reserved. 
+ARM UAN 0016A 
+
+Page 9 of 42 
+
+  
+ 
+ 
+ 
+	  
+ 
+	  
+ 
+ 
+	  
+	  
+	  
+ 
+ 
+Instruction Group 
+
+AArch64 Instructions 
+
+Exec 
+Latency 
+
+Execution 
+Throughput 
+
+Utilized 
+pipelines 
+
+Notes 
+
+Divide,	  W-­‐form	  
+
+SDIV,	  UDIV	  
+
+4-­‐12	  
+
+1/12	  –	  1/4	  
+
+Divide,	  X-­‐form	  
+
+SDIV,	  UDIV	  
+
+4-­‐20	  
+
+1/20	  -­‐	  1/4	  
+
+Multiply	  accumulate,	  W-­‐
+form	  
+
+MADD,	  MSUB	  
+
+3	  (1)	  
+
+1	  
+
+M	  
+
+M	  
+
+M	  
+
+1	  
+
+1	  
+
+2	  
+
+Multiply	  accumulate,	  X-­‐
+form	  
+
+Multiply	  accumulate	  long	  
+
+Multiply	  high	  
+
+Note: 
+
+MADD,	  MSUB	  
+
+5	  (3)	  
+
+1/3	  
+
+M	  
+
+2,5	  
+
+SMADDL,	  SMSUBL,	  UMADDL,	  
+UMSUBL	  
+SMULH,	  UMULH	  
+
+3	  (1)	  
+
+6	  [3]	  
+
+1	  
+
+1/4	  
+
+M	  
+
+M	  
+
+2	  
+
+6	  
+
+1. 
+
+Integer divides are performed using a iterative algorithm and block any subsequent divide operations until 
+complete.  Early termination is possible, depending upon the data values. 
+
+2.  Multiply-accumulate pipelines support late-forwarding of accumulate operands from similar µops, allowing 
+a typical sequence of multiply-accumulate µops to issue one every N cycles (accumulate latency N shown 
+in parentheses). 
+
+3.  Long-form multiplies (which produce two result registers) stall the multiplier pipeline for one extra cycle. 
+
+4.  Multiplies that set the condition flags require an additional integer µop. 
+
+5.  X-form multiply accumulates stall the multiplier pipeline for two extra cycles. 
+
+6.  Multiply high operations stall the multiplier pipeline for N extra cycles before any other type M µop can be 
+
+issued to that pipeline, with N shown in parentheses. 
+

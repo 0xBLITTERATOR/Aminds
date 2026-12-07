@@ -1,0 +1,218 @@
+R0583 "NEON Paths" - GATE 0: RESEARCH AND DEPENDENCY ANALYSIS (2026-12-07)
+=========================================================================
+MODEL IN FORCE: Sonnet 5.5 (claude-sonnet-5-5), the Gate Model Policy default. No fallback observed. This Gate 0 decides, in section 7,
+whether Gates 2-3 escalate to Opus. Branch r0583-gate0 from origin/main (6b689cdb). No code in src/, no ADR ratified, no board run, nothing asked of Francesco.
+
+Claim labels: [read] = a file and line, or a committed record; [measured] = a run, host or board, recorded in this folder or in the record cited;
+[computed] = arithmetic on figures that carry a label; [inferred] = my reading, to be checked at Gate 1; [not read] = a fact this record needs and did not obtain.
+HOST IS NOT BOARD: this host is an aarch64 Linux VM on Apple silicon (lscpu: vendor Apple, 4 CPUs) [measured]. Host figures below are shares and counts, never
+board cycles. Board figures come only from committed captures.
+
+WHY THIS GATE 0. His words, 2026-12-07 (as relayed by the coordinator): "Ok se riesci avvia in parallelo anche la milestone SIMD Paths". The milestone's objective
+(Roadmap v2.4 section 9B, unchanged from v2.1:314) is "Integer NEON where it pays: Denise's planar-to-pixel and palette, Paula's four-channel mix and five-pole
+filter" with the acceptance "Integer SIMD reproduces the integer result and passes the Oracle by construction; a floating-point path ships only on an exactness
+argument the Oracle confirms". No release has opened it: R0552 (Gate 0) found Denise late and led to R0553, which shipped two SCALAR changes (his "R0553 (Q1 a; Q2 a)":
+Q2 a = SIMD after the board reading). This record is that reading's successor: where integer NEON pays TODAY.
+
+0. THE SHORT ANSWER
+ (1) Where NEON would pay today, by process and core (section 2):
+     - Denise's replay (core 1): the only path whose measured weight is large (D_1 up to 93,342 cycles a line = 97.2 % of B at R0558's S1 map, the last whole per-core
+       reading; 23 of 77 windows above 90 % of B, none above B). The Roadmap's two named sub-paths are small slices of it (R0553's host samples; section 5 refreshes
+       them on today's code). A NEON form that pays is NOT a transcription of the per-clock code: it is a restructure from per clock to per fetched word (R0553
+       research 3.4), an architecture-sized change.
+     - Paula's mix and five-pole filter (core 0, the bus process): about 1.5 % of one core (268 ns x 55,420 a second [computed from R0498's reading]), at most ~1,400 cycles
+       a line of B = 96,000. The filter is a recurrence (each output feeds the next sample's state), so NEON cannot vectorise it over time; the only lanes are the two
+       sides (L, R). The gain is bounded by 1.5 % of core 0 and is probably a fraction of that [inferred].
+     - Core 0's presentation draw (am_fb_rpi4.c, the one genuinely SIMD-shaped loop in the project: 12-bit colour to 32-bit pixel, stores): R0581's own PMU reading says the loop is
+       MEMORY-bound, not issue-bound (R0581 round3_design.txt 3.2, 3.4: L1D refills 3.5-3.9 M a window fewer, "the PMU says it is memory-bound"); R0581 considered NEON three
+       times (round2_design, round3_design 3.4, specs/full_height.txt:290) and declined it each time because general-register 16-byte stp reaches the same stores.
+       NEON would cut load/ALU instructions only [inferred]. And R0582 removes the clean (~560 us a field) from core 0 in any case.
+ (2) Is NEON needed now? NO MEASURED SHORTFALL exists (section 3). Rule L on Spooky Town passes after R0582 (R0582 S1 repeat: 73 windows to t = 365, none violated;
+     worst lead_min_us -1,920 at t = 110 against the -5,000 rule; t = 10 reads +78). R0581's t = 10 failure (-9,700) was core 0's DRAW/CLEAN memory traffic, which R0582
+     moved, not an arithmetic shortfall. Any NEON release now is MARGIN, not a fix. Core 0's O_P was the late side at R0558 (up to 103.8 % of B at t = 40; 101 % t = 300-345),
+     before R0559 (lazy audio, estimated 5-8 % of B), R0562 A and R0582's clean; no per-core reading exists since [section 2.1].
+ (3) Cost of opening it (section 6): lift -mgeneral-regs-only for named translation units (image-wide today, src/hal/rpi4/CMakeLists.txt:53) = a build-architecture
+     decision; widen the R-FLIP-SCAN scan to know where SIMD may be and to catch it nowhere else; amend ADR-0078 (D3.5 scan), ADR-0066/ADR-0080 (Denise's record/replay
+     shape if per-word), ADR-0067/ADR-0079 D10 (if Paula); an ADR with a blind Gate 2; his ratification; exactness proofs per path; differential tests; Oracle at
+     epsilon = 0 on host and board; a board sitting. The FP/SIMD enable itself is NOT new (CPACR_EL1.FPEN is already set on core 0 by boot.S and on cores 1-3 by smp_entry.S step 12).
+ (4) Recommendation: do not open a NEON release now; close the objective as "measured, not paying today" with a trigger (section 8), unless he wants a research pilot
+     (Roadmap section 6, no Gates) on the per-word Denise form to put a number on it.
+
+1. SOURCES, AND WHAT WAS NOT AVAILABLE
+ 1.1 Read: SIMD_PATHS_MILESTONE_STATE.md (objective, acceptance, constraints, ledger, register rows R-FLIP-SCAN, R-DN6, R-BUS-LAZY, R-PERIOD1, R-CORES-INSTR/-NOLTO,
+     R-STEP-GLUE, R-PRES-CORE3, R-CLEAN-CORE2); Roadmap v2.4 section 9B and v2.1:314; R0552 gate0_research.md (K1); R0553 gate0_findings.md and gate5_freeze.md
+     (docs/research/r0553_denise_replay/); R0558's S1 map (releases/R0558_Spooky_Core0/tests/target/sitting_2026-11-15/s1_map_reading.txt, copied to evidence/);
+     R0559 and R0562 freezes; R0581 round2/round3 design notes and the readings of S1/S2, R0582 S1 reads (origin/r0582-gate0, read via git show); ADR-0078 D3, D3.5, R-FLIP-SCAN
+     row; tools/check_rpi4_boot_image.sh:95-140, tools/rpi4_fpsimd_filter.sh; src/machine/am_denise.c, am_paula.c; src/hal/rpi4/CMakeLists.txt:49-77; logs/r0582_s1_f2.log
+     (root-owned, NULs stripped); Manifest v2.2 sections 4.4, 6.3, 6.4, 7.3, 17.2-17.3 as quoted in CLAUDE.md and the state file (the Manifest text itself was not re-read in full here).
+ 1.2 AArch64 facts and their sources (No Fabricated Knowledge):
+     - FP/SIMD access control: CPACR_EL1.FPEN traps FP/SIMD register access at EL1/EL0 when not 0b11 (Arm ARM DDI 0487 M.d D24.2; releases/R0535_Secondary_Release/docs/sources/
+       ddi0487_md_cpacr_el1_fpen.txt [read]); CPTR_EL2.TFP likewise [read, R0535 sources]. The A72 implements FP and Advanced SIMD (A72 TRM r0p3, CPACR_EL1 text:
+       releases/R0533_SMP_Substrate_Gate0/docs/sources/a72_trm_r0p3_cpacr_el1.txt [read]). ADR-0078 D3 records that boot.S (core 0, AMINDS_SMP images) and smp_entry.S step 12
+       (cores 1-3) set FPEN = 0b11 [read: src/hal/rpi4/boot.S:114-125, smp_entry.S:122-128]. NEW FP/SIMD CPU STATE IS THEREFORE NOT NEEDED.
+     - Interrupts: no core unmasks interrupts (grep for daifclr / msr daif in src/hal/rpi4 finds nothing [measured]); ADR-0078 / R0552 section 4 item 3: no exception
+       handler saves FP/SIMD registers, safe while DAIF stays masked; the first release that unmasks an interrupt must save FP/SIMD state (R-SMP-ASYNC's trigger). A NEON release does not fire it.
+     - Cortex-A72 Software Optimization Guide ARM UAN 0016A (10 March 2015), fetched 2026-12-07 from documentation-service.arm.com (sha256 in sources/): pipeline
+       table [read, sources/a72_sog_pipelines_excerpt.txt]: ASIMD integer multiply executes on FP/ASIMD-0 (F0) only; ASIMD ALU and misc on F0 and F1; ASIMD shift on F1; scalar
+       integer multiply and multiply-accumulate on the M pipeline. Scalar multiply table [read, sources/a72_sog_scalar_multiply_excerpt.txt]: X-form multiply-accumulate
+       (MADD, the 64-bit accumulate the filter's int64 expressions use) latency 5 (3 with late forwarding of the accumulate operand), throughput 1/3 because "X-form multiply
+       accumulates stall the multiplier pipeline for two extra cycles"; W-form 3 (1), throughput 1; long multiplies (SMULL/UMULL) "stall the multiplier pipeline for one extra
+       cycle". [NOT READ] the ASIMD integer table's numbers (section 3.14): the extractor flattened the columns and I did not trust a reconstruction; Gate 1 must read them
+       from the PDF before any cycle estimate for a NEON form. The ASIMD instruction semantics (SMULL/SMLAL 32x32 to 64, TBL/TBX, USHR, CMTST, ZIP) are in DDI 0487 M.d chapter C7
+       [NOT READ in this Gate 0: the local PDF is /home/francesco/aminds-sources/ddi0487/DDI0487M_d_a-profile_architecture_reference_manual.pdf; Gate 1 quotes them verbatim].
+ 1.3 Not available: any per-core cycle reading taken on a machine after R0562 (the shipped F image prints core 0's PMU only: pmu: inst/cyc/ipc; core 0 spins when ahead, so its
+     cycles are always ~1.5 G a second and say nothing about slack [measured: r0582_s1_f2.log, cyc=7.47e9 per 5 s window]). The `w=` field is PMU wrap counts, not waits
+     [read: src/hal/rpi4/guest.c:1369-1376]. Per-core busy figures exist only in K/S1/probe images (R0542 K, R0552 K1, R0558 S1 map, R0562 probe), the last whole one on 2026-11-15.
+
+2. QUESTION 1: WHERE WOULD INTEGER NEON PAY TODAY?
+ 2.1 The line budget and the last whole per-core reading.
+   B = 96,000 cycles a line (one PAL line of real time at 1.5 GHz; the S1 map's T_P column reads 95,999-96,000 when not late) [read].
+   R0558's S1 map (Spooky Town, 77 windows to t = 385, the all-P K image with probe counters; cores-k-probe) [read: evidence/r0558_s1_map_reading_copy.txt]:
+     core 0 O_P (own work): max 100,088 (103.8 % of B, t = 40), median 84,421 (87.9 %); 12 windows above B, 26 above 90 % of B [computed from the table];
+     core 1 D_1 (Denise replay busy): max 93,342 (97.2 %, t = 330), median 54,064; 0 windows above B, 23 above 90 % [computed];
+     core 0's waits on core 1 (W_P): 0 in every window ("core 0 never waits", R0558 freeze).
+   So at 2026-11-15 BOTH cores sat near the line's edge in Spooky Town's heavy stretches (t = 300-345: O_P 101.0 %, D_1 96.9-97.2 % at once: real sprite multiplexing), core 0 slightly the
+   later. Since then, on the code: R0559 lazy audio countdown (core 0, estimated 5-8 % of B, "A's own saving was not separately measured" R0562 freeze) [read]; R0562 A (digests
+   skipped when no line is attached, core 0); R0582 (the picture clean to core 2: ~560 us a field = ~2,080 cycles a line leaves core 0; R0562's probe read the clean at a median 2,083
+   cycles a line [read]); R0579-R0581 (wider and taller picture: core 0's draw writes more, memory-bound) and R0580 (Denise's window as a flip-flop on its counter: a few more
+   operations per clock, lightened in round 2). The NET per-core position on R0582's image is NOT MEASURED. The nearest proxy is rule L itself (2.2).
+ 2.2 Rule L margins on the newest shipped-class image (R0582 F image, Spooky Town, his S1 repeat; logs/r0582_s1_f2.log, 222 status lines) [measured, computed by a small script here]:
+     lead_min_us: median 2,784 over t <= 365; negative in 11 windows (t = 35, 40, 110, 120, 150, 160, 200, 315, 325, 340, 350), worst -1,920 (t = 110), then -1,658 (t = 35), -1,538 (t = 325);
+     t = 10 reads +78 (rule: >= -5,000 in every window; 3,080 us of margin at the worst window). Per R0582's own reading: 73 windows to t = 365, none violated. aw late = 1 (one late field in the 5 s window) in each of those 11 negative windows and 0 in every other window to t = 365 [measured, same script].
+     The negative windows coincide with the S1 map's heavy stretches (t = 35-40, 120, 150-165, 200, 300-350) [inferred from the lists]; which core limits there is NOT read on this image.
+     For R0581's comparison: R0580 base t = 10 -1,226 / 43 late; S2 -9,700 / 69; the cause was core 0's draw/clean memory traffic (R0581 round3_design 1.3, 3.1) [read].
+ 2.3 PER PATH (what NEON could act on, with the measured weight)
+   A. Denise planar-to-pixel (den_shift_cck, core 1). R0553 host PC samples (before its scalar changes; 7 windows): serialisers 15-27 % of the replay [read]. Already SWAR: four periods
+      at once in a 32-bit word (k_spread, am_denise.c:1233-1260) [read]. Inside the per-colour-clock structure NEON "gains little" (R0553 3.4: six 16-bit registers into four bytes, a cross-lane OR
+      reduction, the per-parity load decisions stay scalar) [read, inferred there]. The form that pays is per fetched word: 4 NEON ops per plane for 16 pixels (24 ops) against about
+      6 x 5 scalar ops per colour clock [computed there from the source]; it needs the batch to break at every landing, BPLCON0/1 entry, queue age-68 removal (ADR-0037 A1) and den_pf_quiet
+      transition. That is a restructure of den_replay_range's loop. [read: R0553 3.4; not prototyped there.]
+   B. Denise palette (den_colour / den_cpath, core 1). 2.3-4.6 % of the replay on every window R0553 sampled [read]. Table lookups (vqtbl2q) are lane-parallel for normal/EHB; HAM is a
+      sequential scan, dual playfield a 64-entry LUT [R0553 3.5]. Whatever NEON saved here is a fraction of 2.3-4.6 % of D_1 (<= ~4,300 cycles a line even if it vanished) [computed]; it also
+      only pays inside the per-word batch, since den_colour is called per period with sprite merge and collision inputs.
+   C. Denise collision (den_collide): 15-38 % of the replay before R0553; R0553 A1's scalar set-bit walk (shipped) beat the NEON select (-18.5 % / -38.5 % against -11.6 % / -23.7 % host) because hits has
+      ~1 bit set per period [read]. Done, scalar.
+   D. Denise sprites (den_sprites): 42 % of the replay in the empty-sprite stretches before R0553; R0553's scalar quiescence extension (-42.5 %) beat the NEON converters (-23.1 %) and shipped [read]. Done, scalar.
+   E. Paula mix and filter (core 0). Code read: pa_filter (am_paula.c:203-246) runs two cascaded biquads and a real pole per side with int64 multiply-accumulate and a state carried from
+      sample to sample (aud_flt_bq_step, :175-190: st[2], st[3] are the previous outputs) [read]. The recurrence forbids vectorising over time. The only independent lanes are L and R.
+      NEON has no 64-bit lane multiply; SMULL/SMLAL give 2 lanes of 32 x 32 -> 64 [inferred, to be quoted from C7 at Gate 1]. The exactness is easy (same integers, same widening and rounding order), the GAIN is
+      bounded by the whole path: 268 ns x 55,420 a second = 1.49 % of core 0 [computed], and the 400 cycles are "far above the arithmetic" (R0498): they are not decomposed, so a
+      NEON form might save nothing if the time is in loads of the record entry and the ring store [inferred]. Cost of one invocation measured at R0498; no later reading.
+   F. Core 0's presentation draw (am_fb_rpi4.c fb_on_line). The only loop in the shipped image whose shape is SIMD-natural. R0581: memory-bound by the PMU; general-register stp 16 B reaches the
+      same stores (R0581 specs/full_height.txt:290, "no NEON"); NEON declined three times with reasons [read]. After R0582 the clean is gone from core 0; the draw remains. NOT one of the
+      Roadmap's named paths; I do not propose it, I list it because it is the one place the measurements point to that the Roadmap did not name.
+   G. Nothing else in the measurements points at NEON: the bus process's per-clock work (CPU, Copper, Blitter, CIA, audio DMA) is serial, branchy and state-carrying; the Blitter's
+      word loops are the only data-parallel part of core 0 and no reading shows them hot (R0552 K1, R0558 map: no per-component split of O_P).
+
+3. QUESTION 2: IS NEON NEEDED NOW?
+ - Measured shortfall that NEON would close: NONE. Rule L holds on the shipped-class image (2.2). The regulator holds ratio 100 on the three acceptance titles (R-DN6's own text: "the acceptance set holds 100", R0543 tier 1) [read].
+ - The nearest thing to a shortfall: at R0558 both cores were within 3-4 % of the line in Spooky's heavy stretches; R0559, R0562 A and R0582 have since taken core 0's share down by an estimated 7-12 % of B [computed from
+   5-8 % + 2.2 %, an estimate; none measured on the shipped image]. Denise's D_1 (97 % at worst, no window over B) was not changed by those.
+ - So the honest classification of a NEON release today is MARGIN (Denise: up to ~3 % of B headroom in the worst stretch), with an unmeasured, plausibly small gain, at an architecture-sized cost (section 6).
+   The Historical Fidelity priority (Manifest 7.3) puts Performance third, below Architectural Correctness; scanline determinism is never traded (4.4). NEON introduces no determinism risk if exact, but it adds a class of
+   proof (every lane transcription) the scalar machine does not need.
+ - Why one might still want it: (i) margin under rule L for the next heavier title (State of the Art, Eon, games); (ii) State of the Art's real-time acceptance on the board has no reading newer than R0543 tier 1 / R0537 [read];
+   (iii) his Roadmap objective is explicit and unopened since 2026-10-02. None of these is a measured shortfall.
+
+
+4. QUESTION 3: PER CANDIDATE - EXACTNESS, WHAT THE ORACLE AND THE TESTS MUST COVER, ADRs AMENDED, SCAN CONSEQUENCES
+ 4.0 Common to every candidate.
+   - Exactness is by construction when each lane computes the scalar's integer expression on the same inputs, with no saturating or rounding instruction where the scalar does not round,
+     no reassociation, and carried state updated in the scalar's order (R0553 3.0 [read]). A floating-point path is out: the Roadmap allows it only on an exactness argument and the
+     filter's Q30 int64 arithmetic gives no reason to leave the integers.
+   - The Oracle at epsilon = 0 (frames and audio against the Frozen Reference; the Reference stays scalar and is not touched: ADR-0023 A1), the F lines equal to golden/<title>/manifest.txt, the barrier hash at every line
+     (--barrier-groups) and two runs identical at every barrier (Manifest 4.4), on the acceptance set (State of the Art, Capricorn One, Workbench 1.3) and on Spooky Town, host and board (R0552 Q6's three comparisons are
+     mandatory when core-0 code changes). Differential tests: the scalar function and the NEON function on the same inputs, per lane, exhaustively where the domain is small (a plane word 2^16 x BPU), randomised and
+     boundary-weighted elsewhere (filter: the saturation bound ATTAINED at +-23,363 per pa_filter's own comment; the RESET entry; ring-full AM_ERROR_CAPACITY before the entry).
+   - The host also builds src/machine (the Oracle runs there). An intrinsics path needs the host build to compile it (this host is aarch64: arm_neon.h is available) or a scalar twin under #if; the scalar twin is also the
+     differential's left-hand side. No x86 host is in use (check_fatfs_vendoring.sh:148 already requires an AArch64 host for kernel-flag builds [read]).
+ 4.1 Paula's filter (candidate E). Exactness: 2 lanes (L,R), SMULL/SMLAL 32 x 32 -> 64, the same (acc + AUD_FLT_RND) >> AUD_FLT_Q, the same stores to st[]; the cross-section dependency stays sequential. Trivially exact IF the
+     intrinsic sequence preserves int64 accumulation order (integer addition is associative in two's complement, so even reordering would be exact; only overflow behaviour could differ and int64 cannot overflow here by the
+     coefficient bound, which the scalar code's comments argue) [inferred; Gate 1 re-derives]. Tests: differential over random and extreme inputs; Oracle audio hash. ADRs: ADR-0045 A1 (the filter), ADR-0067 (Paula's process), ADR-0079 D10
+     (Paula on core 0, R-PA6): annotate, not amend in substance. Scan: SIMD instructions land in a TU that today has none (am_paula.c); the bus process's core 0 is where they run.
+ 4.2 Denise's per-word planar-to-pixel and palette (candidates A, B). Exactness: each output byte is the scalar den_shift_cck's out_i for that period, the same bit of the same word, under the same BPU mask (C-DN3, BPU = 7 -> 0 in hires,
+     6 planes in lores per ADR-0037 A2), the PF1H/PF2H delay per parity (C-DN12), the delayed-load queue's compare points (ADR-0037 A1), HAM kept sequential [read: R0553 3.4-3.5]. The oracle for each step already exists in the tree:
+     den_shift_reference, den_colour_reference, den_collide_reference under AM_DENISE_HOISTS_SELFTEST / AM_COLLISION_LUT_SELFTEST (am_denise.c:236, :880, :1331 in R0553's numbering) [read there]. The new obligation is the BATCH BOUNDARY
+     rule (what ends a batch) and its proof that no input change is read inside one. Tests: a new per-period equality test of the batch against den_shift_reference over generated landing/BPLCON/COLOR sequences (T-QUIET-EQ's pattern,
+     R0446/R0580); the quiet-run and span machinery of R0446/R0580 already shows the style (O(1) straight-line forms with a per-period loop kept as the oracle) [read: am_denise.c den_quiet_run header]. ADRs amended: ADR-0053 (the pipeline hoists), ADR-0054 and A2 (deferred quiet run), ADR-0042 and A1 (quiescence predicate), ADR-0066/ADR-0080
+     (the record and the replay's per-clock contract, if the replay loop changes shape), ADR-0037 A1-A3 (consumers of the boundaries), plus ADR-0078 D3.5 (scan). Scan: SIMD in am_denise.c functions; same TU contains the RECORD functions that run on core 0
+     (am_den_record_append, den_fnv, am_den_record_close), where a lifted flag already puts SIMD (R0553 2.2: 2 instructions in am_den_record_append) [read].
+ 4.3 Core 0's draw (candidate F, not named by the Roadmap): exactness is pixel identity (R0581's T-ID pattern already pins it); would amend ADR-0058 and R0581's spec; the flip worker's own scan (tests/flip_worker_scan.py, R0582) reads machine code of the
+     worker unit. Not proposed (2.3 F).
+ 4.4 The R-FLIP-SCAN consequences, common (ADR-0078 D3.5, tools/check_rpi4_boot_image.sh:95-140, tools/rpi4_fpsimd_filter.sh) [read]:
+   (a) The scan is a rule over OPERANDS on `objdump -d` of the linked ELF: any v/q/d/s/h/b register token fails the image; mrs/msr of fpcr/fpsr pass by design. It is non-vacuous by three embedded controls (fadd, eor v16.16b, mrs fpcr).
+       To allow SIMD "where permitted" it must learn a set of function symbols (objdump's <sym>: headers) and still fail any FP/SIMD instruction in any other symbol. The controls must be extended with a fourth: a SIMD instruction in a
+       NON-permitted symbol must still be caught, and one in a permitted symbol must pass (otherwise the new permission could silently permit everything).
+   (b) LTO (-flto, -O3 -mcpu=cortex-a72; src/hal/rpi4/CMakeLists.txt:76-77) inlines across TUs: a permitted SIMD function inlined into an unpermitted caller moves SIMD to an unpermitted symbol, and the scan fails. The remedy is noinline
+       on the SIMD functions, but R0560 recorded "noinline excluded from src/machine/" by his Q3 a [read: state file, R0560 row]: that decision would need to be revisited for these functions, or the functions given a TU compiled -fno-lto (as
+       am_cores.c already is, R-CORES-NOLTO) which costs the inlining the per-clock path relies on (R0435 D3: -flto "is where an instruction-bound loop pays").
+   (c) -mgeneral-regs-only is image-wide (add_compile_options, CMakeLists.txt:53) [read]. GCC has no -mno-general-regs-only (R0553 2.1 [measured]). Lifting it for named TUs means dropping it image-wide and re-adding it per source, which touches
+       src/hal/rpi4/CMakeLists.txt, whose declared hunk is PINNED by R-FLIP-DECL (tests/check_smp_flip.sh PINS, F3) and whose F8 rule asserts "-mgeneral-regs-only is in both builds' flags.make" (check_smp_flip.sh:565) [read]: R-FLIP-DECL's trigger fires
+       and F8 must be re-decided. Other places spell the flag: check_smp_release.sh:356,363, check_smp_barrier.sh:404-406, check_substrate_probe.sh:353, check_fatfs_vendoring.sh:152, tools/check_rpi4_driver_syntax.sh:13,151 [read]. All of those
+       are tests of other releases' frozen builds; they stay as they are only if the per-source re-add keeps their TUs compiled as before.
+   (d) FP/SIMD in .rodata-resident code is out of the scan's reach (R-FLIP-SCAN's own text) [read]; not an issue for compiled intrinsics, an issue for inline data tables decoded as code (ADR-0078 reasons "smaller than").
+   (e) The flip worker's code (core 2) has its own F-rules reading its unit's machine code and requiring no FP/SIMD (check_smp_flip.sh F-rules; tests/flip_worker_scan.py grown by R0582): a SIMD release must not move SIMD into those units.
+   (f) Context: FP/SIMD state is per core and lives in registers; no handler saves it, and none runs (DAIF all masked, 2.1/1.2). The per-core, per-process use is therefore safe as the substrate stands; a function that uses v-registers must not be called from a
+       context where another user of the same core's v-registers is live. Core 0 runs the bus process and the draw in the same thread; no other code on core 0 uses FP/SIMD (the scan guarantees 0 today). The compiler may use v-registers in ANY
+       function of a TU compiled without the flag (memcpy-style copies, zeroing: R0553's 719-instruction count in Denise's TU alone), so the permitted-symbol set must include every function of such a TU, not only the named kernels.
+
+5. HOST MEASUREMENTS (section 5 of the brief; host is not board)
+ 5.1 [static] The board compiler's output on the two TUs, -O3 -mcpu=cortex-a72, with and without -mgeneral-regs-only. SEE 5.1 BELOW.
+ 5.2 [profile] A PC-sample profile of Denise's replay on today's main (refexport_new, Release -O3 -g, SIGRTMIN timer at 50 us gated by field windows), Spooky Town, Capricorn One, State of the Art, every 5 s window: per-path shares AFTER R0553's
+     scalar changes and R0580's flip-flop. SEE 5.2 BELOW.
+
+6. WHAT A NEON RELEASE COSTS (the items Gate 1-5 would owe), by size
+ Smallest: one path, one pilot, no restructure - Paula's filter (2 lanes).
+   - Build: lift the flag for am_paula.c (re-add elsewhere), edit the pinned CMakeLists hunk (R-FLIP-DECL fires), F8 re-decided.
+   - Scan: a permitted-symbol list in rpi4_fpsimd_filter.sh and check_rpi4_boot_image.sh with a fourth embedded control; LTO/noinline question (4.4 b).
+   - ADR: a new ADR (the next free number) for "SIMD in named functions", amendments/annotations to ADR-0078 D3.5, ADR-0045 A1, ADR-0067/0079 D10; blind Gate 2; his ratification (Manifest 6.3).
+   - Tests: differential scalar-vs-NEON, Oracle epsilon = 0 audio on three titles + Spooky, barrier hash, bus trace (R0552 Q6), board Oracle, one board sitting for the cost (an F image on Spooky and the
+     R-L reading); Bare-Metal Target Validation is Francesco's alone.
+   - Gain: at most 1.5 % of core 0 (about 1,400 cycles a line of 96,000), probably much less [inferred].
+ Medium: Denise per-clock NEON bits that fit the structure (the sprite converters, the collision select): R0553 measured them and the scalar forms won and shipped; nothing left of that kind.
+ Largest: Denise's per-word planar-to-pixel + palette (+ collision LUT batch): a restructure of den_replay_range's loop from per clock to per fetched word, with batch boundaries at every input change;
+   everything of the smallest item plus ADR-0053/0054/0042/0066/0080 amendments, a new equality test family, a Gate 3 on Opus, a K-image before/after on the board (D_1 on Spooky and Capricorn; R0552's instrument) and the risk that the
+   replay's per-clock contract (what the Copper's mid-line writes see, one period at a time) forces so many batch breaks that the gain is lost in the stretches that matter (Spooky t = 300-345 has 16-20 landings and 20 sprite register
+   writes a line: R0553 1.3 [read]). Whether the batch pays is unmeasured; a host prototype of the per-word serialiser is the cheapest way to find out (a research pilot, Roadmap section 6: no Gates, no Freeze, may be discarded).
+
+7. QUESTION 4: DEPENDENCY ANALYSIS AND THE ESCALATION DECISION
+ 7.1 New architecture or new CPU state? 
+   - NEW CPU STATE: NO. FP/SIMD is enabled on all four cores already (boot.S, smp_entry.S step 12); no new system register, no exception-level change, no interrupt unmasked (so no FP/SIMD context save is required;
+     R-SMP-ASYNC/G-GIC do not fire).
+   - NEW ARCHITECTURE: YES, three pieces, each a Manifest 6.3 decision: (i) the image-wide compile flag's lift for named units and the LTO/noinline interplay (4.4 b, c); (ii) the meaning of the FP/SIMD scan, from "none in the image" to "only in
+     the permitted symbols" (R-FLIP-SCAN, ADR-0078 D3.5), and the declared-hunk pins (R-FLIP-DECL); (iii) for Denise, a change of the replay's unit of work from the colour clock to the fetched word. The milestone's own constraint says the same:
+     "A new SIMD path in a process is a design decision: it gets an ADR, a blind Gate 2 and Francesco's ratification before code" [read: state file, Standing constraints].
+ 7.2 THE ESCALATION DECISION (Gate Model Policy, decided once here):
+   - If NO release opens (the recommended option): no escalation, nothing to run; this Gate 0 closes the objective as measured.
+   - If a release opens: Gate 2 (the blind architecture review) on OPUS, for (i)-(iii) are genuinely new architecture; Gate 3 on OPUS for the Denise per-word form (a new mechanism, loop shape); a Paula-only or a one-function
+     pilot's Gate 3 may stay on Sonnet if its Gate 2 passes with the scan and flag work already designed (record the deviation per rule 14). Gate 4 and Gate 5 default (Sonnet), Opus per rule 13 if the board Oracle disagrees.
+ 7.3 Conflicts with the releases in flight (files, from git diff --stat):
+   - R0561 (core 0, the lazy CIA; branch r0561-rebase): touches include/aminds/am_chipset.h, am_cia.h, src/machine/am_chipset.c, am_cia.c, am_machine.c, am_memory.c and the HAL files R0581/R0582 also touch [measured: git diff --stat in
+     /home/francesco/aminds-build/r0561-rebase-wt]. No overlap with am_denise.c or am_paula.c. Overlaps: the structure scripts' file rows (tests/check_cck_structure.sh base; check_audio_lazy_structure.sh and check_cia_lazy_structure.sh row (d)
+     name files by function, e.g. am_keymap rows) would read a NEON release's edits of am_paula.c only if those scripts list am_paula.c: Gate 1 must grep them [not checked here]. A Paula/Denise NEON release must also keep the Frozen Reference's
+     check_cck_structure.sh base ("SAME STRUCTURE") untouched: it reads src/machine's cycle structure; NEON inside Denise's replay does not move the bus process's structure [inferred].
+   - R0581/R0582 (core 0 draw; core 2 clean; branches merged or merging): src/hal/rpi4/am_fb_rpi4.c(.h), main.c, smp_flip_worker_main.c, smp_flip_cells.h, config.txt, flip_cal.c, core0_probe.h; tests flip_worker_scan.py, check_flip_*,
+     check_smp_barrier.sh, r0542_frozen_view.py; CMakeLists.txt +100 lines [measured, git diff --stat origin/main origin/r0582-gate0]. No overlap in src/machine. Overlaps: CMakeLists.txt (root and src/hal/rpi4 per the pinned-hunk
+     rule) and the F-rule tests. A NEON release should therefore start after R0582 is merged and the pins re-cut once, not in parallel with it.
+   - R0582 changes core 0's margin (the clean leaves, ~560 us a field) and R0581 its draw cost: any NEON gain would be measured against that new base, which is not yet a per-core reading: a NEON release's Gate 0/1 would first need a new S1-map/K sitting on R0582's image (an instrument image, one sitting of his).
+
+8. THE OPTIONS, AND WHAT THEY MEAN FOR THE MILESTONE'S OBJECTIVE
+ (a) NO NEON RELEASE NOW (recommended). Record "Integer NEON where it pays": measured at R0553 (scalar forms won on the two paths that carried the cost), re-measured at R0583 (no shortfall; the remaining Denise cost is a per-word
+     restructure of unmeasured gain; Paula 1.5 % of core 0 recurrence-bound; core 0's draw memory-bound). Close the objective in the milestone's state file as "measured, not paying today" with the trigger below; the Roadmap text
+     is non-normative and is edited only at a Roadmap revision (his decision, a later one). Register rows: R-NEON-PAYS (new, trigger: a title or a heavier mode whose rule L fails with core 1 (Denise's D_1 above B) or Paula (core 0
+     O_P > B) as the limiting side in a per-core reading, or a Roadmap item that adds Denise work (ECS and AGA are out of scope; a wider display is not a trigger), or his request), R-FLIP-SCAN stays OPEN as written (no fire).
+     Cost: nothing. Effect on the milestone: SIMD Paths then has only R0561 (held) and the carried rows open; it can be closed in its own closure audit when he decides.
+ (b) A RESEARCH PILOT, host only (Roadmap section 6; no Gates, may be discarded): a per-word planar-to-pixel + palette prototype for non-HAM, non-sprite stretches in a scratch tree, measured on the host against R0553's samples and checked
+     against den_shift_reference; and a Paula 2-lane prototype, same way. Answer: how much of D_1 and O_P a NEON form could remove, with the batch-break rate on Spooky's busy stretches. Cost: a session's work, no `src/` change, no
+     board; host shares do not give board cycles (R0553: 7.0-9.4 board cycles per host ns) so the result is a ratio, and a board K image would still be needed for a real figure.
+ (c) A PER-CORE READING FIRST: one instrument image (the K/S1 map) on R0582's merged base, one sitting of his, to see which core limits Spooky today; then decide. Cost: an image and a sitting.
+ (d) PAULA-ONLY RELEASE: the smallest NEON release (6, smallest). Gain <= 1.5 % of core 0, probably less; it still pays the whole scan/flag/ADR cost once, which a later Denise release would reuse. Not recommended on its own gain.
+ (e) FULL RELEASE: Denise per-word + Paula: the Roadmap's objective as written. Largest cost (6); no measured need.
+
+9. REGISTER AND PROTOCOL CHECK
+ - Rows touched: R-FLIP-SCAN (fires at the first NEON release; not fired by this Gate 0); R-FLIP-DECL (fires at the first edit of the pinned CMakeLists hunk); R-DN6 (unchanged: the acceptance set holds 100); R-BUS-LAZY (unchanged:
+   O_P > B trigger was met at R0558 and answered by R0559/R0562/R0582; R0561 held); R-STEP-GLUE, R-PRES-CORE3, R-CLEAN-CORE2 (R0582 closes it; not re-opened); R-CORES-INSTR/-NOLTO (cost of the bracket and -fno-lto: not re-read here).
+ - Completeness (the protocol's first family): every question of the brief is answered with its section: Q1 -> 2; Q2 -> 3; Q3 -> 4; Q4 -> 7; measurements -> 5. What this record did NOT obtain, said in its place: the ASIMD integer table's numbers (1.2), the DDI 0487 C7
+   instruction semantics (1.2), a per-core reading on any image after R0562 (1.3), the contents of R0561's structure scripts (7.3), the full Manifest text.
+ - Source weighting (the second family): board figures come only from committed captures; host figures are shares; the A72 SOG is Arm's own document (primary for the core); no WinUAE/vAmiga/Emu68/Circle source is used anywhere in this record.
+ - No code in src/, no ADR drafted or ratified, no board run, no question put to Francesco: the draft questions are docs/gate0/domanda_draft.txt for the coordinator's check.
