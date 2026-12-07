@@ -159,9 +159,12 @@ calls_tree() {   # calls_tree <name>: "file:function count" over src/ and tools/
 
 # ---------------------------------------------------------------- (a)
 DEF='(?:->|\.)(?:ta|tb|cra|crb|icr_data|icr_mask)\b'
+# [R0561's rebase onto main, 2026-12-07 (ADR-0022 A2, R0565, A2.5: "re-check ... check_cia_lazy_structure.sh against am_cia_e_tick's new
+#  output-mode block"): am_cia_horizon 12 -> 13, its third Timer A condition naming icr_mask (SP) once; the output mode's two fields are
+#  deferred quantities too (moved by a Timer A underflow inside am_cia_e_tick) and have their own clause below. Was 12.]
 want_a_cia='am_cia_advance 16
 am_cia_e_tick 9
-am_cia_horizon 12
+am_cia_horizon 13
 am_cia_init 2
 am_cia_read 10
 am_cia_serial_input 1
@@ -171,8 +174,24 @@ prb_read 8
 timer_started 4
 timer_step 6
 timer_write_high 2'
-expect "(a) am_cia.c names the deferred members (ta, tb, cra, crb, icr_data, icr_mask) only in its twelve functions of D6 (a), by count: am_cia_advance 16, am_cia_e_tick 9, am_cia_horizon 12, am_cia_init 2, am_cia_read 10, am_cia_serial_input 1, am_cia_write 24, icr_raise 4, prb_read 8, timer_started 4, timer_step 6, timer_write_high 2" \
+expect "(a) am_cia.c names the deferred members (ta, tb, cra, crb, icr_data, icr_mask) only in its twelve functions of D6 (a), by count: am_cia_advance 16, am_cia_e_tick 9, am_cia_horizon 13, am_cia_init 2, am_cia_read 10, am_cia_serial_input 1, am_cia_write 24, icr_raise 4, prb_read 8, timer_started 4, timer_step 6, timer_write_high 2" \
     "$(fcount "${CIA}" "${DEF}")" "${want_a_cia}"
+# [R0561's rebase onto main, 2026-12-07 (ADR-0022 A2, R0565): THE OUTPUT MODE'S TWO FIELDS, sdr_out_left and sdr_out_pending, are moved by a
+#  Timer A underflow inside am_cia_e_tick, so the stored ones are deferred like the timers; they are named in src/ and tools/ only in am_cia.c
+#  (am_cia_e_tick 6: the count, SP, the pending reload; am_cia_write 5: the SDR case's start or pending, CC-44's abandon; am_cia_horizon 1:
+#  the transmission that makes Timer A's underflow a horizon tick) and in am_machine.c's hash_cia (2, on the exact copies line_barrier passes).]
+SDRO='(?:->|\.)(?:sdr_out_left|sdr_out_pending)\b'
+expect "(a) am_cia.c names sdr_out_left / sdr_out_pending only in am_cia_e_tick (6), am_cia_write (5) and am_cia_horizon (1)" \
+    "$(fcount "${CIA}" "${SDRO}")" "am_cia_e_tick 6
+am_cia_horizon 1
+am_cia_write 5"
+other_sdro=""
+while IFS= read -r f; do
+    case "$f" in "${CIA}") continue;; esac
+    r=$(fcount "$f" "${SDRO}" | tr '\n' ' ')
+    [ -n "$r" ] && other_sdro="${other_sdro} $f: $r"
+done < <(grep -rlE 'sdr_out_(left|pending)' src tools --include='*.c' --include='*.h' 2>/dev/null | sort)
+expect "(a) outside am_cia.c, src/ and tools/ name sdr_out_left / sdr_out_pending only in am_machine.c's hash_cia (2)" "${other_sdro}" " src/machine/am_machine.c: hash_cia 2 "
 si=$(fbody "${CIA}" am_cia_serial_input)
 expect "(a) am_cia_serial_input names cra once, and only its SPMODE bit (the literal AM_CIA_CRA_SPMODE; no underflow writes bit 6)" \
     "$(printf '%s' "${si}" | perl -ne 'my $n=0; $n++ while /\(cia->cra & AM_CIA_CRA_SPMODE\)/g; print $n')" "1"
