@@ -1,0 +1,32 @@
+# R0582 Gate 3 - the development pass and the clean-clone verify, summary. Model in force: Opus 5.5. 2026-12-07.
+# The full logs stay outside the repository (/home/francesco/aminds-build/).
+
+THE DEVELOPMENT PASS (r0582-g3/devverify.sh: the worktree build's verify recipe, each command on its own, CONTINUING past a failure; 601 commands; command list
+taken 09:51, before 33cd2408, so R0582's reader entries and every echo label were NOT exercised by it - see TA-11)
+  [322] R0457 check_no_dynamic_allocation.sh   R0582's comment said "free (" -> TA-10, the word changed (00a21df8), image bytes unchanged
+  [342] R0536 run_unit_tests.sh                the known load flake; ALONE under the lock: UNIT TESTS PASS (exit 0)
+  [366] R0541 test_cores_wake_lat              the known load flake; ALONE under the lock: "T-WAKE-LAT: 0 failure(s)" (exit 0)
+  [558] [559] R0579 inject_s1.py, mutate_read_s1.sh       } boot_lines() took R0581's frozen-view layer off the LIVE am_fb_rpi4.c: refused. F-6's second reader,
+  [562] [563] R0580 inject_s1_r0580.py, mutate_read_s1_r0580.sh } amended by name (29210b01); alone: 99 cases / 38 of 38 killed; 165 cases / 63 of 63 killed
+  No cause failed twice.
+
+THE CLEAN-CLONE VERIFY (git clone --no-hardlinks of the worktree to /home/francesco/aminds-build/r0582-g3-vclone, detached, git status clean; cmake -S <clone>
+-B /home/francesco/aminds-build/r0582-g3-vbuild; flock -x /home/francesco/aminds-build/.timing.lock; TMPDIR=/home/francesco/aminds-build/tmp nice -n 19
+cmake --build r0582-g3-vbuild -j3 --target verify; nothing else of mine ran while it held the lock)
+  attempt 1  29210b01  EXIT 2  455 'Running' stages; stopped right after "run_clean_cells: PASS" (R0582's first step): "/bin/sh: 1: Syntax error: Unterminated
+                               quoted string" - R0582's own label "the helpers' mutants" (TA-11). 0 lines starting [FAIL] before it.
+                               Log r0582-g3-verify.attempt1-label.log, sha256 111a1713eb56e4b8ae53b285332445bc1ac9007ac087c444495f1f32fa06022e.
+                               Fixed (36791507): the label; the regenerated recipe's 1,100 command lines checked with sh -n, 0 bad (the failed recipe: 1).
+                               A fresh clone, the whole verify rerun.
+  attempt 2  36791507  EXIT 0  "[100%] Built target verify", "verify exit 0", 14:30-16:42. 471 'Running' stages; 38,275 [PASS] lines; 0 lines starting [FAIL];
+                               319 indented [FAIL] lines, all inside selftests' and mutants' expected-failure reports (the run exits 0 only if every command
+                               does); 24 FINDING lines: [FINDING G3-F1] (R0580's T-DIFF ntsc, as designed) and 23 rcm host findings of the cores runs.
+                               Log r0582-g3-verify.log, 56,942 lines, sha256 b90a6ef85f6f415c0759251d875bca6d8cb552f728a4e7db81c6f4ca368f49c1.
+    R0582's lines:   test_clean_cells 65 checks 0 failed, run_clean_cells PASS; mutate_clean_cells PASS; check_clean_core2 PASS and its selftest every case as
+                     declared; both readers' selftests [PASS]; "inject_s1_r0582: 106 cases; every case as declared, the readers agree to the digit";
+                     "mutate_read_s1_r0582: M0 PASS; 49 mutants (42 pairs, 42 of them killed by a case read otherwise than declared); every one killed".
+    The amended older suites, in it: R0579 inject_s1 99 cases, mutate_read_s1 38 killed; R0580 inject_s1_r0580 165 cases, mutate_read_s1_r0580 63 killed;
+                     R0581 "R0581 mutants: ALL KILLED", inject_s1_r0581 177 cases, mutate_read_s1_r0581 69 killed, run_r2_identity PASS, check_r2_draw PASS,
+                     "R0581 round-2 mutants: ALL KILLED"; R0546, R0555, R0562, R0567, R0568, R0536, R0543 steps passed.
+    Known load-sensitive steps inside it: R0536 UNIT TESTS PASS; R0541 "T-WAKE-LAT: 0 failure(s)"; R0542 "test_bf_e2e: 14 checks, 0 failures".
+  The clone and its build directory were deleted after the run (explicit paths).

@@ -1,0 +1,131 @@
+R0582 "Clean on Core 2" (R-CLEAN-CORE2) - GATE 3 RECORD (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; the late-field
+rule "L1: parte appena pulito (Recommended)"; specs/clean_core2.md revision 3; docs/gate1/sitting_plan.txt revision 3).
+MODEL IN FORCE: Opus 5.5 (gate-new-mechanism-implementation: the escalated Gate 3 that Gate 0 and Gate 2 called for). Worktree
+/home/francesco/aminds-build/r0582-gate0-wt, branch r0582-gate0, on R0581's parked branch: B = 7bd62868 (R0581's head). 2026-12-07.
+The mechanism in the project's conventions, the decisions (D-1 .. D-8), the findings for Francesco (F-1 .. F-18) and the test-authoring bugs and the one implementation slip (TA-1 .. TA-10) are in
+gate3_implementation_notes.txt; this file is the results. Every output named here is in docs/gate3/runs/.
+Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+GATE 3'S STATE: DONE at the host layer. The clean-clone verify at 36791507 EXIT 0 (the second attempt; the first stopped on R0582's own label, TA-11).
+ The Oracle at epsilon = 0 on four titles. T-ID as declared. check_cck_structure.sh SAME. One F image, built twice byte-identical.
+ NEXT: Gate 4, ONE sitting S1 on one F image (R0581 + R0582), Francesco's alone. R0582 cannot freeze without R0581. Which image R0581's rule L is read
+ on, and the order of the freeze, are still open and are asked at the freeze.
+
+======================================================================
+1. THE MECHANISM (the notes' section 1 in full)
+======================================================================
+ Core 0's publication cleans nothing (one dsb sy, the stamp, the release store of head); core 2's new noinline leaf fw_clean (dsb sy; dc cvac per 64-byte line;
+ dsb sy) cleans the NEWEST publication's rows 0..567 (1,781,248 bytes on the tall frame; height x pitch below 572) as soon as it sees the new head, marks it by
+ its sequence number, and under L1 a take whose publication is not yet clean cleans it then, before back and the post. A published index outside the grant is
+ refused (no clean, no post, FS_STATE 3, "WARNING flip-span"). ctl 96 of 128 bytes (fb_base, clean_len, clean_stride); stat 384 of 384 (FS_CLN_LATE, FS_CLN_MAX).
+ Boot line "[R0582] picture clean: core 2, rule L1, base=0x<16 hex>, len=<dec>, stride=<dec>"; status keys " fcl=" (cumulative) " fcmax=" (the window's).
+ MASK/MATCH, CCR, fallible-operation count, A7 aliasing, PC advancement: no 68000 instruction is touched (not applicable); the protocol's analogues are stated
+ in the notes. The barrier pair NEWLY DERIVED (DDI 0487 D7.5.9.15, B2.6.9, B2.4.1); the clean loop's form REUSED from R0546's publication clean, moved.
+
+======================================================================
+2. COMMITS (first parent, after B = 7bd62868 and the Gate 0-2 and ratification commits f449d866 .. a8d2a61c)
+======================================================================
+d43716ba  the tests first (run RED: runs/red_run.txt)
+2305486b  the implementation; the older checks amended where they live; the frozen view's twenty-fourth layer; ADR-0084 A-4 placed and its notes
+33cd2408  the sitting's two readers, the injected failures, the readers' mutants, the image build script
+fdda5286  the inlined-publication scan (F-1) and its negative control; first run records
+00a21df8  one comment word (TA-10: R0457's allocation check) and the layer re-cut.  THE IMAGES' COMMIT (the same image bytes as fdda5286's)
+558f4b81  the run sheet, the notes, the first runs/ records
+29210b01  R0579's inject_s1.py boot_lines() amended by name (the development pass's second F-6 reader; R0580's injector reuses it)
+36791507  an apostrophe in R0582's own verify label broke the make recipe (TA-11: the clean-clone verify's first attempt).  THE VERIFIED HEAD
+(last)    this record, the notes, the run sheet, the remaining runs/ (text only, outside every build input)
+git diff --stat 7bd62868..HEAD -- src/machine include reference third_party golden tools/refexport tools/oracle: EMPTY.
+
+======================================================================
+3. THE HOST TESTS (each exit 0; runs/)
+======================================================================
+ run_clean_cells.sh (T-LAYOUT, T-RANGE, T-ACCT, T-MARK, T-TAKE on the real headers, UBSan): 65 [PASS], 0 [FAIL]           host_tests.txt
+ mutate_clean_cells.sh: M0 PASS (-Werror); 15 of 15 killed (M-ALIGN 7 checks, M-FCMAX0 2, M-IDX 5, M-OLD 2, M-REFUSED 2, M-REFUSED-POST UBSan, M-TAKE 4,
+   M-LEN-1 26, M-LEN-ROW 26, M-LEN-ROW-B 6, M-BASE 29, M-FILL 8, M-FILL-B 29, M-STAT the build, M-LAYER undo_r0582 refuses)            host_tests.txt
+ check_clean_core2.py K1-K10: 10 [PASS]; --selftest: 20 [PASS], every case as declared (M-PUB {K1, K2} and {K1}, M-GRAM, M-SPANFMIS)    host_tests.txt
+ The explorer (run_clean_explore.sh, not in verify): 32 [PASS], 0 [FAIL]. T-EXPLORE-CLEAN exhaustive, M1-M6, violating_runs = 0 in all 12 configurations
+   (N = 4, 5, 6; O1, O2S1, O2S2; LAM 0/1; phantom publications), the largest e_n6_o2s2: 137,414,497 states, 206,320,363 runs; T-MUT-CLEAN m_take 104,026,
+   m_idx 16,952, m_old 3,962, m_refpost 221,910, m_post 102,239 violating runs (killed); n_refmark and n_commit the declared non-kills (0); T-RANDOM-CLEAN 4 x
+   2,000,000 runs violating 0, its 4 mutants found; T-THREADS-CLEAN 5 configurations x 20,000 fields violations 0; under ThreadSanitizer 0 reports; M-ACQ
+   (the head load relaxed) KILLED by TSan (2 reports).                                                                               explore.txt
+ T-TIMED (run_clean_timed.sh, not in verify): the model is Gate 1's r3 byte for byte; the main run equals the record's 274 lines to the figure; --regress
+   C = 0 equals R0546's flip_cells_timed.run on four configurations (SAME x 4).                                                      timed.txt
+ R0546's run_flip_cells_tests.sh and mutate_flip_cells.sh UNCHANGED (the regression of the unchanged cells): 42 [PASS] 0 [FAIL]; every mutant killed or the
+   declared equivalent (MUT_BUSY_LATE); both exit 0.                                                                                r0546_regression.txt
+
+======================================================================
+4. THE SITTING'S READERS (CC-17.3, CC-17.5, CC-17.6)
+======================================================================
+ read_s1_r0582.py --selftest PASS; read_s1b_r0582.py --selftest PASS (the second reader built on R0581's SECOND reader's helpers; no function shared, checked
+   structurally by the injector).
+ inject_s1_r0582.py: 106 cases, every one read as declared (verdict, cause, digits, ALSO APPLIES, REPORTED) by BOTH readers, which agree to the digit on every
+   reading line; 7 cases also through the command line.                                                                              inject_s1_table.txt
+ mutate_read_s1_r0582.sh: M0 PASS; 49 mutants (42 planted in BOTH readers, 4 in one, 3 structural), every one killed, every pair by a case read otherwise than
+   declared (42 of 42).                                                                                                              mutate_read_s1.txt
+
+======================================================================
+5. THE IMAGE, T-ID, THE STRUCTURE (runs/images_final.txt, identity_f.txt, identity_h.txt, machine_identity.txt, pubinline_controls.txt)
+======================================================================
+ kernel8-r0582-f (the shipped configure with R0581's tall frame and R0582's clean; DF0 Wb13_1.adf; flip core with the cut; USB host, keyboard, mouse, pads,
+   external drives, the F12 menu), built TWICE from 00a21df8 (and before from 33cd2408 and fdda5286: the same bytes), kernel8.img and ELF cmp-identical:
+     kernel8-r0582-f.img  sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262  1,161,820 bytes  (ELF 89e965ce7fb8838b2734cf1e6caeabcd6941a64bcba255206d17abe91ecd638f)
+     config.txt           sha256 1af5d396f3ab3908402dd8b39b17353c0091925df05e5e79c6a4216007f9e7a6  (the repository's src/hal/rpi4/config.txt, only kernel= changed,
+                                                                                                    plus the first line "# R0582 seduta S1: ..."; check_config_r0581.sh 6 PASS)
+   Folder: /home/francesco/aminds-build/r0582-images/deliver/kernel8-r0582-f/ (three files). NOT copied to /home/francesco/aminds-target-images. No P image.
+ tools/check_rpi4_boot_image.sh: 43 PASS 0 FAIL. The literals ([R0582] picture clean, fcl, fcmax, flip-span, the refusal) in the image. The configure witnesses.
+ The publication scan on the ELF (CC-15.3): F - am_fb_rpi4_fc_publish_closing.constprop.0 holds no dc, no fb_clean_lines call, one dsb sy before the counter
+   read; the cut-off kind - the publication INLINED into ks_field, found once by its stamp, no dc beside it, ks_field's dc count 3 as F's (F-1; the same scan
+   FAILS on B's cut-off ELF: the negative control).
+ tests/check_flip_worker.sh F1-F11 on F (12 PASS) and its --selftest (48 PASS), on the cut-off ELF (12 PASS), on the calibration ELF (12 PASS). The RP2040
+   recipe (-DAMINDS_USB_HOST=OFF) compiles (compile only). Every variant built with the tree's -Wall -Wextra -Werror (6 warnings, the LTO link's
+   -Wstringop-overflow in am_sha256.c and freestanding.c, the same 6 in B's build).
+ base-f (B under R0581's S2 name): sha256 969d61d9... = R0581's S2 image kernel8-r0581-f2.img: B reproduces the image R0581's S2 sat.
+ check_cck_structure.sh (strict, --img): F against its pinned base (R0580's F Spooky image, ELF d474156a...): SAME, PASS. F against base-f: SAME, PASS.
+   The hypothesis of CC-14.3 held.
+ T-ID (identity_objects_r0582.sh 7bd62868 fdda5286; 00a21df8 changes one comment word and the image bytes are equal): F - 65 objects code-and-data-identical, 3 differ, each only in declared functions: am_fb_rpi4.o (am_fb_rpi4_clean_stride,
+   am_fb_rpi4_fc_publish_closing), main.o (fc_field, fc_status, ks_on_start; layout shifts, immediates only: kernel_main, ks_disk_swap.constprop.0, ks_field,
+   ks_menu_step.constprop.0, ks_on_status), smp_flip_worker_main.o (fw_clean, smp_flip_worker_main); every object of src/machine identical. H - 46 objects,
+   0 differ (no H sitting: CC-14.4's condition does not fire). The limit (CC-14.2): object identity is not image identity; the image-level property is
+   check_cck_structure.sh's, SAME.
+ The host machine library (CC-14.1): libaminds_machine.a from B and from fdda5286 in one clone: 12 of 12 members cmp-equal with debug info stripped.
+
+======================================================================
+6. THE ORACLE (runs/oracle_r0555.txt)
+======================================================================
+ oracle_r0555.sh (ADR-0085 D10, the Oracle in force since R0555; CC-14.1 names R0541's oracle_cores.sh, stale since R0555 - the slip R0579's F-14, R0580's
+ G3-F7 and R0581 recorded), the exporters of the R0582 work tree's host build, ONE title at a time, each work directory deleted after it:
+ "ORACLE R0555: epsilon = 0 ... every check holds" on Workbench 1.3, State of the Art, Capricorn One and Spooky Town: 109 [PASS], 0 [FAIL] (R0581's count).
+ Every title exits 5: the rcm host FINDING (the worker's largest per-replay CPU time above 100 us: 6.8-25.5 ms over the eight cores runs on this loaded host,
+ a host measure), the same exit R0579's, R0580's and R0581's records show. Frames and audio at epsilon = 0 against the Frozen Reference; every F line equal
+ to golden/<title>/manifest.txt's; the serial and cores runs' barriers, rows and audio prefixes as D10 requires.
+
+======================================================================
+7. THE DEVELOPMENT PASS AND THE CLEAN-CLONE VERIFY
+======================================================================
+ (runs/verify_summary.txt in full)
+ The development pass: the worktree build's verify recipe, run as 601 commands, continuing past failures.
+   - Seven failures in four causes, none of them twice:
+     - R0457's allocation check, on R0582's comment word: TA-10.
+     - R0579's and R0580's readers and mutants: four steps, one cause, F-6's second reader, amended by name at 29210b01.
+     - R0536 run_unit_tests and R0541 T-WAKE-LAT: the known load flakes. Each PASSES alone under the lock.
+   - The pass never exercised R0582's reader entries or any echo label (TA-11).
+ The clean-clone verify: a fresh clone outside every work tree, alone under /home/francesco/aminds-build/.timing.lock, nice -n 19, -j3.
+   - Attempt 1 at 29210b01: EXIT 2.
+     - It stopped right after R0582's first step passed: "Unterminated quoted string", R0582's own label (TA-11).
+     - Fixed at 36791507. The recipe's 1,100 lines were then checked with sh -n.
+   - Attempt 2 at 36791507: EXIT 0. "[100%] Built target verify".
+     - 471 stages; 38,275 [PASS] lines; 0 lines starting [FAIL].
+     - 319 indented [FAIL] lines, all expected-failure reports.
+     - 24 FINDING lines: G3-F1 as designed, and 23 rcm host findings.
+     - R0582's lines all PASS: 65 cells; the cell mutants; K1-K10 and their selftest; both readers; 106 injected cases; 49 mutants, 42 of 42 pairs killed by a case.
+     - Every amended older suite PASSES.
+     - The load-sensitive R0536, R0541 and R0542 steps pass.
+   - Log /home/francesco/aminds-build/r0582-g3-verify.log, sha256 b90a6ef8...
+   - The clone and its build directory were deleted after the run.
+
+======================================================================
+8. THE BOARD (Francesco's alone; nothing attempted, nothing simulated)
+======================================================================
+ ONE sitting, ONE boot: kernel8-r0582-f, log r0582_s1_f.log, the six answers (streaks_seen, tearing_seen, stutter_or_flashing_seen, lag_noticed,
+ picture_sound_usual, firmware_same); rollback kernel8-r0580-shipped (db3098f4...). The run sheet: docs/gate3/run_sheet_s1.txt (Italian). Both readers read
+ the capture; their reading lines must be identical.
