@@ -29,6 +29,21 @@
 #                the no-hook loop (P2); fb_clean_lines loses its hook call (P3); am_fb_rpi4_init's clean switched to the no-hook clean (P4);
 #                am_fb_rpi4_flip's clean switched to it (P4); the guard widened from AM_CORES_FLIP_CUT to AM_CORES_FLIP (P5); mbox_call's first
 #                spin loses its hook (P6)
+#
+# [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/specs/
+#  clean_core2.md CC-15.12 row 2; the CLAUDE.md exception: R0546 is frozen and a ratified rule changed): THE PUBLICATION CLEANS NOTHING NOW - the flip
+#  worker on core 2 cleans each publication - and fb_clean_lines_nohook is removed. The rows read:
+#   P1 in F: am_fb_rpi4_fc_publish_closing calls neither fb_clean_lines nor fb_clean_lines_nohook and holds no dc instruction
+#   P2 REMOVED (the function it read no longer exists)
+#   P3 unchanged
+#   P4 in every view: fb_clean_lines is called from am_fb_rpi4_init and am_fb_rpi4_flip, once each, and from NOTHING else (the publication included)
+#   P5 in every view: fb_clean_lines_nohook does not exist; in M and CAL the publication exists and calls no clean either (its other half, "calls
+#      fb_clean_lines: the hook kept", became false with A-4.D1: CC-15.12 row 2 [r3, N-6])
+#   P6 unchanged
+#  --selftest: kept, killed as before: "the publication calls fb_clean_lines again" (P1; replanted as a call inserted before the publication's dsb sy, the
+#  old call it edited being gone), "fb_clean_lines loses its hook call" (P3), "mbox_call's first spin loses its hook" (P6); REMOVED (they planted into
+#  a function or a guard that no longer exists): the two P2 mutants, the two P4 mutants (a clean switched to the no-hook clean), the P5 guard mutant;
+#  ADDED: "a clean (dc cvac loop) restored in the publication" (P1).]
 # Usage: bash check_publish_clean.sh [--selftest]     exit 0 iff every row (and, with --selftest, every mutant) behaves. Scratch under TMPDIR
 #        (a copy of one source file per mutant), removed on exit. Not in `verify` (release-local, as part B's checks: open item OB-5). [R0546 Gate 5: registered in `verify` at the freeze.]
 set -u
@@ -111,19 +126,15 @@ def calls(body, fn):
 def rows(path):
     raw = open(path, encoding="utf-8", errors="replace").read()
     V = {v: funcs(strip(view(raw, VIEWS[v]))) for v in ORDERV}
-    R = {k: [] for k in ("P1", "P2", "P3", "P4", "P5", "P6")}
+    R = {k: [] for k in ("P1", "P3", "P4", "P5", "P6")}
     one = lambda fs, n: fs.get(n, [None])[0] if len(fs.get(n, [])) == 1 else None
-    # P1, P2 (view F)
-    F = V["F"]; pub = one(F, "am_fb_rpi4_fc_publish_closing"); nh = one(F, "fb_clean_lines_nohook")
+    # P1 (view F) [R0582, A-4.D1: the publication calls no clean and holds no dc; P2 removed]
+    F = V["F"]; pub = one(F, "am_fb_rpi4_fc_publish_closing")
+    rawF = view(raw, VIEWS["F"]); pubraw = funcs(re.sub(r"/\*.*?\*/", "", rawF, flags=re.S)).get("am_fb_rpi4_fc_publish_closing", [""])[0]
     if pub is None: R["P1"].append("F: am_fb_rpi4_fc_publish_closing not found exactly once")
     else:
-        if calls(pub, "fb_clean_lines_nohook") < 1: R["P1"].append("F: the publication does not call fb_clean_lines_nohook")
-        if calls(pub, "fb_clean_lines") != 0: R["P1"].append("F: the publication calls fb_clean_lines (%d)" % calls(pub, "fb_clean_lines"))
-    if nh is None: R["P2"].append("F: fb_clean_lines_nohook not found exactly once")
-    else:
-        if re.search(r"hook", nh): R["P2"].append("F: fb_clean_lines_nohook names a hook")
-        other = [c for c in re.findall(r"\b([A-Za-z_]\w*)\s*\(", nh) if c not in ("for", "__asm__", "volatile")]
-        if other: R["P2"].append("F: fb_clean_lines_nohook calls %s" % sorted(set(other)))
+        if calls(pub, "fb_clean_lines_nohook") or calls(pub, "fb_clean_lines"): R["P1"].append("F: the publication calls a clean (fb_clean_lines %d, fb_clean_lines_nohook %d)" % (calls(pub, "fb_clean_lines"), calls(pub, "fb_clean_lines_nohook")))
+        if re.search(r'"\s*dc\s', pubraw): R["P1"].append("F: the publication holds a dc instruction")
     for v in ORDERV:
         fs = V[v]; cl = one(fs, "fb_clean_lines")
         # P3
@@ -131,16 +142,15 @@ def rows(path):
         elif calls(cl, "g_wait_hook") != 1: R["P3"].append("%s: fb_clean_lines calls g_wait_hook %d time(s), not 1" % (v, calls(cl, "g_wait_hook")))
         # P4
         sites = {n: sum(calls(b, "fb_clean_lines") for b in bs) for n, bs in fs.items()}
-        sites = {n: c for n, c in sites.items() if c and n != "am_fb_rpi4_fc_publish_closing"}
+        sites = {n: c for n, c in sites.items() if c}   # R0582 (A-4.D1): strict - the publication is no longer an exception
         if sites != {"am_fb_rpi4_init": 1, "am_fb_rpi4_flip": 1}: R["P4"].append("%s: fb_clean_lines is called from %s, not am_fb_rpi4_init and am_fb_rpi4_flip once each" % (v, sites))
         nsites = {n: sum(calls(b, "fb_clean_lines_nohook") for b in bs) for n, bs in fs.items()}
         nsites = {n: c for n, c in nsites.items() if c}
-        if v == "F" and nsites != {"am_fb_rpi4_fc_publish_closing": 1}: R["P4"].append("F: fb_clean_lines_nohook is called from %s, not the publication alone, once" % nsites)
-        # P5
+        # P5 [R0582, A-4.D1: in every view no fb_clean_lines_nohook; the publication (M, CAL) calls no clean]
+        if "fb_clean_lines_nohook" in fs or nsites: R["P5"].append("%s: fb_clean_lines_nohook exists or is called" % v)
         if v != "F":
-            if "fb_clean_lines_nohook" in fs or nsites: R["P5"].append("%s: fb_clean_lines_nohook exists or is called in an image without the cut" % v)
             p = fs.get("am_fb_rpi4_fc_publish_closing")
-            if p is not None and (len(p) != 1 or calls(p[0], "fb_clean_lines") != 1): R["P5"].append("%s: the publication does not call fb_clean_lines (the hook kept)" % v)
+            if p is not None and (len(p) != 1 or calls(p[0], "fb_clean_lines") or calls(p[0], "fb_clean_lines_nohook")): R["P5"].append("%s: the publication calls a clean" % v)
             if v in ("M", "CAL") and p is None: R["P5"].append("%s: am_fb_rpi4_fc_publish_closing missing from a flip view" % v)
         # P6
         hs = {n: sum(calls(b, "g_wait_hook") for b in bs) for n, bs in fs.items()}
@@ -150,34 +160,29 @@ def rows(path):
         if guarded != 3: R["P6"].append("%s: %d guarded hook call(s), not 3" % (v, guarded))
     return R
 
-TITLE = {"P1": "F: the publication's clean is fb_clean_lines_nohook, never fb_clean_lines",
-         "P2": "F: fb_clean_lines_nohook names no hook and calls nothing",
+TITLE = {"P1": "F: the publication calls no clean and holds no dc (R0582, A-4.D1)",
          "P3": "every view: fb_clean_lines calls g_wait_hook once (the hook kept for its callers)",
-         "P4": "every view: fb_clean_lines' callers are am_fb_rpi4_init and am_fb_rpi4_flip; F: the no-hook clean's one caller is the publication",
-         "P5": "M, CAL, C, OFF: no no-hook clean, the publication (M, CAL) calls fb_clean_lines",
+         "P4": "every view: fb_clean_lines' callers are am_fb_rpi4_init and am_fb_rpi4_flip, once each, and nothing else (R0582)",
+         "P5": "every view: no no-hook clean; the publication (M, CAL) calls no clean (R0582)",
          "P6": "every view: g_wait_hook called at fb_clean_lines (1) and mbox_call (2), each guarded"}
-ORDER = ["P1", "P2", "P3", "P4", "P5", "P6"]
+ORDER = ["P1", "P3", "P4", "P5", "P6"]   # R0582 (A-4.D1): P2 removed
 bad = 0
 try: R = rows(SRC)
 except Die as e: print("[FAIL] the view evaluator died: %s" % e); sys.exit(1)
-print("=== R0546 check_publish_clean.sh: the publication's clean calls no wait hook; every other caller still does (part C, B1-HANG) ===")
+print("=== R0546 check_publish_clean.sh: the publication's clean calls no wait hook; every other caller still does (part C, B1-HANG) [AMENDED BY NAME, R0582: the publication cleans nothing] ===")
 for k in ORDER:
     print("  [%s] %s %s%s" % ("FAIL" if R[k] else "PASS", k, TITLE[k], (": " + "; ".join(R[k][:3])) if R[k] else ""))
     bad += bool(R[k])
 if SELF:
     def edit(p, old, new):
         s = open(p, encoding="utf-8").read(); assert old in s, old[:70]; open(p, "w", encoding="utf-8").write(s.replace(old, new, 1))
-    NOHOOK_LOOP = "    for (; p < end; p += g_clean_stride) {\n        __asm__ volatile(\"dc cvac, %0\" :: \"r\"(p) : \"memory\");\n    }\n    __asm__ volatile(\"dsb sy\" ::: \"memory\");\n}\n#endif"
+    # R0582 (A-4.D1, CC-15.12 row 2): the kept mutants (P1 replanted, P3, P6) and the added one (P1); the P2, P4 and P5 mutants removed (see the header)
+    PUBDSB = "    __asm__ volatile(\"dsb sy\" ::: \"memory\");   /* R0582 (A-4.D1)"
     MUT = [
-        ("the publication calls fb_clean_lines again", "P1", lambda p: edit(p, "        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C", "        fb_clean_lines((uintptr_t)fb->base   /* R0546 part C")),
-        ("a hook call planted in the no-hook loop", "P2", lambda p: edit(p, NOHOOK_LOOP, NOHOOK_LOOP.replace("\"memory\");\n    }\n", "\"memory\");\n        if (g_wait_hook != NULL) {\n            g_wait_hook(g_wait_hook_ctx);\n        }\n    }\n", 1))),
-        ("a call to fb_clean_lines planted in the no-hook loop", "P2", lambda p: edit(p, NOHOOK_LOOP, NOHOOK_LOOP.replace("\"memory\");\n    }\n", "\"memory\");\n        fb_clean_lines(p, 0u);\n    }\n", 1))),
+        ("the publication calls fb_clean_lines again", "P1", lambda p: edit(p, PUBDSB, "    fb_clean_lines((uintptr_t)fb->base, (uintptr_t)am_fb_rpi4_clean_rows(fb) * (uintptr_t)fb->pitch);\n" + PUBDSB)),
+        ("a clean (dc cvac loop) restored in the publication", "P1", lambda p: edit(p, PUBDSB, "    for (i = 0u; i < 64u; i += 64u) {\n        __asm__ volatile(\"dc cvac, %0\" :: \"r\"((uintptr_t)fb->base + i) : \"memory\");\n    }\n" + PUBDSB)),
         ("fb_clean_lines loses its hook call", "P3", lambda p: edit(p, "            since_wait = 0u;\n            if (g_wait_hook != NULL) {\n                g_wait_hook(g_wait_hook_ctx);\n            }\n        }",
                                                                  "            since_wait = 0u;\n            (void)0;\n        }")),   # [R0546 Gate 5: anchored without D10's crumbs, removed at the freeze]
-        ("am_fb_rpi4_init's clean switched to the no-hook clean", "P4", lambda p: edit(p, "        fb_clean_lines((uintptr_t)fb->base, zero_len);", "        fb_clean_lines_nohook((uintptr_t)fb->base, zero_len);")),
-        ("am_fb_rpi4_flip's clean switched to the no-hook clean", "P4", lambda p: edit(p, "    fb_clean_lines((uintptr_t)fb->base + back_off,", "    fb_clean_lines_nohook((uintptr_t)fb->base + back_off,")),
-        ("the guard widened from AM_CORES_FLIP_CUT to AM_CORES_FLIP", "P5", lambda p: (edit(p, "#ifdef AM_CORES_FLIP_CUT\n/*\n * R0546 Gate 3 part C", "#ifdef AM_CORES_FLIP\n/*\n * R0546 Gate 3 part C"),
-                                                                                       edit(p, "#ifdef AM_CORES_FLIP_CUT\n        fb_clean_lines_nohook(", "#ifdef AM_CORES_FLIP\n        fb_clean_lines_nohook("))),
         ("mbox_call's first spin loses its hook", "P6", lambda p: edit(p, "            g_wait_hook(g_wait_hook_ctx);   /* R0447 boot 10: feed the audio FIFO while spinning */", "            (void)0;")),
     ]
     for name, row, mut in MUT:

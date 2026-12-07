@@ -77,6 +77,13 @@ import r0542_frozen_view as V
 # [Amended by ADR-0058 A6 (R0581), RATIFIED by Francesco 2026-12-06 ("a: ratifico; Q-1 (b) alleggerisci; Q-2 compila (Recommended)"); AMENDED BY NAME at R0581's Gate 3, 2026-12-06 (found by R0581's development
 #  pass over the verify recipe; spec full_height.txt 4 had not listed it, R0575's and R0579's precedent): the TWENTY-THIRD LAYER, the very first - R0581's pinned declared patches of am_fb_rpi4.c, am_fb_rpi4.h
 #  and main.c (none under an option) come off before R0579's (tests/r0542_frozen_view.py's R0581_DECLARED; its config.txt patch is not read here). Nothing else about the row changes.]
+# [Amended by ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 2026-12-07 ("a: ratifico (Recommended)"); L1; AMENDED BY NAME at R0582's Gate 3, 2026-12-07 (releases/R0582_Clean_Core2/specs/
+#  clean_core2.md CC-15.12 row 10): the TWENTY-FOURTH LAYER, the very first - R0582's pinned declared patches of am_fb_rpi4.c, am_fb_rpi4.h and main.c (none under an option) come off before R0581's
+#  (tests/r0542_frozen_view.py's R0582_DECLARED). Nothing else about the row changes.]
+if f in V.R0582_DECLARED:
+    _u = V.undo_r0582(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0582's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
 if f in V.R0581_DECLARED and f != "src/hal/rpi4/config.txt":
     _u = V.undo_r0581(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0581's declared patch is missing, differs from its pin or does not reverse-apply" % f)

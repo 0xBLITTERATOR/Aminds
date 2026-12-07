@@ -25,7 +25,9 @@ THE SOURCE STRUCTURE OF THE CLEAN ON CORE 2, read in src/hal/rpi4 (functions loc
       maximum is reset beside fw_win_reset (fc2_clean_win_reset) in the product's window publication.
   K10 the rule built is L1 alone (CC-8.5): no fc2_take_read_cleaned, no gmax, no guard; the boot line says "rule L1".
 Usage:  python3 -I -B check_clean_core2.py [--src DIR] [--grammar FILE]     exit 0 iff every rule holds
-        python3 -I -B check_clean_core2.py --selftest                        each mutant (planted on a copy of the sources in memory) fails its rule and no other
+        python3 -I -B check_clean_core2.py --selftest                        each mutant (planted on a copy of the sources in memory) fails its named set of
+                                                                             rules and no other (one rule each, except the planted third fb_clean_lines call:
+                                                                             K1 and K2's call count)
 """
 import os
 import re
@@ -47,7 +49,7 @@ def strip_comments(s):
 
 def body(src, name):
     """the text of the function `name`'s definition (from its name to its matching brace), or None"""
-    m = re.search(r"^[A-Za-z_][^;{}()\n]*\b%s\s*\([^;{]*\)\s*\{" % re.escape(name), src, re.M)
+    m = re.search(r"^[A-Za-z_][^;{}\n]*?\b%s\s*\([^;{]*\)\s*\{" % re.escape(name), src, re.M)
     if not m:
         return None
     i, depth = m.end() - 1, 0
@@ -166,7 +168,8 @@ def check(srcs, gtext):
         v["K6"].append("fc_field does not print %r on FS_STATE == FC_STATE_SPAN_FAULT" % SPAN_WARN)
     # K7 / K8
     mw = body(wk, "smp_flip_worker_main")
-    prod = mw[mw.find("THE PRODUCT LOOP"):] if mw and "THE PRODUCT LOOP" in mw else (mw[mw.rfind("fw_first_after(base, period, phi"):] if mw else "")
+    pk = "next = fw_first_after(base, period, phi, fw_now());"      # the product loop's first statement (comments are stripped before the match)
+    prod = mw[mw.find(pk):] if mw and pk in mw else ""
     if not prod:
         v["K7"].append("the product loop not found")
     else:
@@ -175,7 +178,7 @@ def check(srcs, gtext):
             v["K7"].append("the spin's pass does not begin with the target check")
         else:
             spin = prod[sp.start():]
-            end = spin.find("(void)fc2_release_due(&s2, &S->back, t);")
+            end = spin.find("\n        (void)fc2_release_due(&s2, &S->back, t);")   # the take's release, at the loop body's indentation (the spin has its own)
             spin = spin[:end] if end > 0 else spin
             iw = spin.find("fw_publish(")
             ic, iclean, im = spin.find("fc2_clean_next("), spin.find("fw_clean("), spin.find("fc2_clean_mark(")
@@ -240,7 +243,7 @@ def selftest():
             return t
         return m
     M = [
-        ("M-PUB: a fb_clean_lines call planted in the publication", sub("am_fb_rpi4.c", "    fc0_publish(&fb->fc, P, stamp);", "    fb_clean_lines((uintptr_t)fb->base, 64u);\n    fc0_publish(&fb->fc, P, stamp);"), {"K1"}),
+        ("M-PUB: a fb_clean_lines call planted in the publication (a third call: K2's count too)", sub("am_fb_rpi4.c", "    fc0_publish(&fb->fc, P, stamp);", "    fb_clean_lines((uintptr_t)fb->base, 64u);\n    fc0_publish(&fb->fc, P, stamp);"), {"K1", "K2"}),
         ("M-PUB: a dc cvac planted in the publication", sub("am_fb_rpi4.c", "    fc0_publish(&fb->fc, P, stamp);", "    __asm__ volatile(\"dc cvac, %0\" :: \"r\"(fb->base) : \"memory\");\n    fc0_publish(&fb->fc, P, stamp);"), {"K1"}),
         ("the publication's dsb sy removed", sub("am_fb_rpi4.c", '__asm__ volatile("dsb sy" ::: "memory");   /* R0582', '/* R0582'), {"K1"}),
         ("a c0p bracket planted in the publication", sub("am_fb_rpi4.c", "    fc0_publish(&fb->fc, P, stamp);", "    c0p_end(C0P_CLEAN, 0u);\n    fc0_publish(&fb->fc, P, stamp);"), {"K1"}),

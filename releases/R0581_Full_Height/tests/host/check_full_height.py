@@ -19,6 +19,10 @@ strips comments). R0579's check_visible_area.py shape (its functions reused by c
       geom_tall_virt_h, geom_tall_nbuf; in force fc_virt_h / fc_nbuf;
   Q10 the per-field clean's length is am_fb_rpi4_clean_rows(fb) x pitch at its three sites (am_fb_rpi4_flip, both arms of publish_closing), never
       height x pitch; am_fb_rpi4_clean_rows is the tall frame's 2 x TALL_LINES (FH-3.5);
+      [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/
+      specs/clean_core2.md CC-15.12 row 6): the publication cleans nothing now - the two sites are am_fb_rpi4_flip's in am_fb_rpi4.c and main.c's fc_start
+      filling of ctl.clean_len ((uint64_t)am_fb_rpi4_clean_rows(&g_fb) * g_fb.pitch, which core 2 cleans), never height x pitch; one mutant added:
+      the filling's clean_len = height x pitch]
   Q11 the boot line's prefix "[R0581] presented area: " is one literal of am_fb_rpi4.c; no "[R0579] presented area" literal in src;
   Q12 the panel: fb_on_line_panel's source row and the latch's word through am_fb_rpi4_panel_top(fb); AM_FB_PANEL_TOP not named in am_fb_rpi4.c.
   usage: check_full_height.py [ROOT]   |   check_full_height.py --selftest (the real tree passes; one scratch mutant per check fails its own check)
@@ -135,12 +139,14 @@ def checks(root):
         and 'putu(fb->fc_virt_h)' in gp and 'putu(fb->fc_nbuf)' in gp
     P('Q9', ok9, "geom_print's grant numbers come from fb-> fields: gp_grant %s; gp_tall_cause %s" % (pu1, put))
     # Q10
-    fl_ = func(c, 'am_fb_rpi4_flip') or ''; pc = func(c, 'am_fb_rpi4_fc_publish_closing') or ''
+    # [R0582 (A-4.D1, CC-15.12 row 6): the sites are am_fb_rpi4_flip (am_fb_rpi4.c) and fc_start's filling (main.c); the publication holds none]
+    fl_ = func(c, 'am_fb_rpi4_flip') or ''; pc = func(c, 'am_fb_rpi4_fc_publish_closing') or ''; fs_ = func(mn, 'fc_start') or ''
     n10 = len(re.findall(r'\(uintptr_t\)am_fb_rpi4_clean_rows\(fb\) \* \(uintptr_t\)fb->pitch', fl_ + pc))
-    bad10 = re.findall(r',\s*\(uintptr_t\)fb->height \* \(uintptr_t\)fb->pitch\)', fl_ + pc)
+    n10m = len(re.findall(r'fc_ctl_fill_clean\([^;]*\(uint64_t\)am_fb_rpi4_clean_rows\(&g_fb\) \* g_fb\.pitch', fs_))
+    bad10 = re.findall(r',\s*\(uintptr_t\)fb->height \* \(uintptr_t\)fb->pitch\)', fl_ + pc) + re.findall(r'fc_ctl_fill_clean\([^;]*g_fb\.height\s*\*\s*g_fb\.pitch', fs_)
     cr = func(h, 'am_fb_rpi4_clean_rows') or ''
-    P('Q10', n10 == 3 and not bad10 and '2u * AM_FB_RPI4_TALL_LINES' in cr and 'fb->height' in cr,
-      'the clean length is clean_rows(fb) x pitch at its 3 sites (%d), never height x pitch (%d); clean_rows = tall ? 2 x TALL_LINES : height' % (n10, len(bad10)))
+    P('Q10', n10 == 1 and n10m == 1 and not re.search(r'clean_rows', pc) and not bad10 and '2u * AM_FB_RPI4_TALL_LINES' in cr and 'fb->height' in cr,
+      'the clean length is clean_rows x pitch at its 2 sites (am_fb_rpi4_flip %d, fc_start\'s filling %d; R0582: the publication none), never height x pitch (%d); clean_rows = tall ? 2 x TALL_LINES : height' % (n10, n10m, len(bad10)))
     # Q11
     lits = re.findall(r'"((?:[^"\\]|\\.)*)"', c)
     old = sum(len(re.findall(r'\[R0579\] presented area', strip(root, os.path.relpath(os.path.join(dp, f), root)))) for dp, _, fs in os.walk(os.path.join(root, 'src')) for f in fs if f.endswith(('.c', '.h')))
@@ -168,6 +174,7 @@ MUT = [
  ('Q8', FB_C, '        uint32_t nh = (head < fb->width) ? head : fb->width;\n', '        uint32_t nh = fb->width;\n'),
  ('Q9', FB_C, '    puts(", height=");\n    putu(fb->height);', '    puts(", height=");\n    putu(AM_FB_RPI4_REQ_HEIGHT);'),
  ('Q10', FB_C, '    fb_clean_lines((uintptr_t)fb->base + back_off,\n                   (uintptr_t)am_fb_rpi4_clean_rows(fb) * (uintptr_t)fb->pitch);', '    fb_clean_lines((uintptr_t)fb->base + back_off,\n                   (uintptr_t)fb->height * (uintptr_t)fb->pitch);'),
+ ('Q10', MAIN, '(uint64_t)am_fb_rpi4_clean_rows(&g_fb) * g_fb.pitch,', '(uint64_t)g_fb.height * g_fb.pitch,'),   # R0582 (CC-15.12 row 6): the filling's length height x pitch
  ('Q11', FB_C, '    puts("[R0581] presented area: ");', '    puts("[R0579] presented area: ");'),
  ('Q12', FB_C, '(am_fb_rpi4_panel_top(fb) ^ AM_FB_PANEL_SHOWN_X)', '(AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X)'),
 ]

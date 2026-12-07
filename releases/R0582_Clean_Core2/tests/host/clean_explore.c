@@ -28,7 +28,8 @@
  * clean), refused_states (a refused span seen), inclean_states (core 2 inside a clean while the target has passed).
  *
  * MUTANTS (CC-16; the header's own MUT_* macros, never defined in a board build, and two of the glue's): MUT_CLN_TAKE (M-TAKE: a taken publication
- * never needs its clean), MUT_MARK_BY_INDEX (M-IDX: the mark keyed by the buffer index), MUT_CLN_OLDEST (M-OLD: the oldest unconsumed slot cleaned,
+ * never needs its clean), MUT_MARK_BY_INDEX (M-IDX: the mark keyed by the buffer index - a set of
+ * "clean" indexes that a re-publication does not invalidate), MUT_CLN_OLDEST (M-OLD: the oldest unconsumed slot cleaned,
  * the newest marked), MUT_REFUSED_POST (M-REFUSED: the take of a refused span takes it and posts it), MUT_REFUSED_MARK (M-REFUSED's other half: a
  * refused span marks; a DECLARED NON-KILL, see run_clean_explore.sh), MUT_POST_BEFORE_CLEAN (M-POST, glue: the post before the take-time clean),
  * MUT_COMMIT_BEFORE_CLEAN (glue: back stored before the take-time clean; a DECLARED NON-KILL, CC-18 N4: the reservation precedes the clean either way).
@@ -308,7 +309,7 @@ static uint64_t state_hash(void)
     for (i = 0; i < W.s2.nheld; i++) { h = mix(h, W.s2.held_idx[i]); h = mix(h, W.s2.held_until[i]); }
     h = mix(h, W.K.clean_seq); h = mix(h, W.K.late); h = mix(h, W.K.span_fault); h = mix(h, W.K.tgt_in_clean);
 #ifdef MUT_MARK_BY_INDEX
-    h = mix(h, W.K.midx); h = mix(h, W.K.nidx);
+    h = mix(h, W.K.mmask); h = mix(h, W.K.nidx);
 #endif
     for (j = 0; j < NB; j++) { h = mix(h, (uint64_t)W.tok[j]); h = mix(h, (uint64_t)W.pubtok[j]); h = mix(h, (uint64_t)W.ever[j]); for (l = 0; l < LINES; l++) h = mix(h, W.dirty[j][l]); }
     h = mix(h, (uint64_t)W.now); h = mix(h, (uint64_t)W.disp); h = mix(h, (uint64_t)(W.pend + 1)); h = mix(h, (uint64_t)(W.stg + 1)); h = mix(h, (uint64_t)W.req_state);

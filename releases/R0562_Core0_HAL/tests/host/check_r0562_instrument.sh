@@ -148,7 +148,10 @@ def rules(root, run_cmake=True):
     # P7
     # [Amended by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18 ("a: ratifico (Recommended)"), A1.4: the draw slot has TWO end sites in am_fb_rpi4.c -
     #  fb_on_line_c0p (R0562's) and fb_on_line_panel_c0p (the panel's line function in probe images, the same bracket around fb_on_line_panel). Was 1.]
-    sites = {"step": ("guest.c", 1), "drain": ("guest.c", 1), "bound": ("guest.c", 1), "field": ("guest.c", 1), "pace": ("main.c", 1), "clean": ("am_fb_rpi4.c", 1), "draw": ("am_fb_rpi4.c", 2), "sink": ("am_audio_rpi4.c", 1),
+    # [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/specs/
+    #  clean_core2.md CC-9.5, CC-15.12 row 5): the publication's clean moved to core 2 and its bracket was removed - the slot `clean` has ZERO end sites in
+    #  am_fb_rpi4.c (the slot stays in the enum and prints 0). Was 1.]
+    sites = {"step": ("guest.c", 1), "drain": ("guest.c", 1), "bound": ("guest.c", 1), "field": ("guest.c", 1), "pace": ("main.c", 1), "clean": ("am_fb_rpi4.c", 0), "draw": ("am_fb_rpi4.c", 2), "sink": ("am_audio_rpi4.c", 1),
              "pres": ("core0_probe.c", 1)}
     bad = []
     for s, (f, k) in sites.items():
@@ -189,7 +192,9 @@ if MODE == "--selftest":
             ("P5", "a second wrap", lambda d: sub(d, H + "CMakeLists.txt", "-Wl,--wrap=am_bus_present", "-Wl,--wrap=am_bus_present -Wl,--wrap=am_cpu_step")),
             ("P3", "a probe hook in am_paula.c (revision 1's digest bracket back)", lambda d: sub(d, "src/machine/am_paula.c", "    rec->pa_digest = h;\n", "    rec->pa_digest = h;\n#ifdef AM_CORES_C0P\n    am_c0p_digest_end(1u, 0);\n#endif\n")),
             ("P6", "slot order swapped in the reader", lambda d: sub(d, "releases/R0562_Core0_HAL/tests/target/r0562_map.py", '"step", "pres"', '"pres", "step"')),
-            ("P7", "the clean's end removed", lambda d: sub(d, H + "am_fb_rpi4.c", "c0p_end(C0P_CLEAN", "(void)(C0P_CLEAN"))]
+            # [R0582 (CC-15.12 row 5): "the clean's end removed" has nothing left to substitute; replaced by a C0P_CLEAN end planted in the publication]
+            ("P7", "a c0p_end(C0P_CLEAN planted in the publication", lambda d: sub(d, H + "am_fb_rpi4.c", '    __asm__ volatile("dsb sy" ::: "memory");   /* R0582 (A-4.D1)',
+                                                                                    '#ifdef AM_CORES_C0P\n    c0p_end(C0P_CLEAN, 0u);\n#endif\n    __asm__ volatile("dsb sy" ::: "memory");   /* R0582 (A-4.D1)'))]
     muts.append(("P3", "core0_probe.c added to the sources outside the option's block", lambda d: sub(d, H + "CMakeLists.txt", "set_target_properties(aminds_rpi4_boot PROPERTIES", "target_sources(aminds_rpi4_boot PRIVATE core0_probe.c)\nset_target_properties(aminds_rpi4_boot PROPERTIES")))
     muts.append(("P3c", "a stray blank line after a probe block", lambda d: sub(d, H + "am_pmu_rpi4.c", "    return v;\n}\n#endif\n/* ----", "    return v;\n}\n#endif\n\n/* ----")))
     killed = 0; n = 0

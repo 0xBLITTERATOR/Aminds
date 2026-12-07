@@ -72,7 +72,13 @@ if [ -f "${OUT}/build-r0562-probe/kernel8.img" ]; then
     # the brackets' cycle-counter reads, per function (LTO inlines the hooks, so the symbols are gone; the reads are the evidence)
     awk '/^[0-9a-f]+ <.*>:$/{fn=$2} /mrs.*pmccntr_el0/{c[fn]++} END{for(k in c)print c[k], k}' "${OUT}/probe.dis" | sort -rn > "${OUT}/probe.pmccntr_reads.txt"
     echo "  probe ELF, PMCCNTR_EL0 reads per function (count, function):"; sed 's/^/    /' "${OUT}/probe.pmccntr_reads.txt"
-    [ "$(awk '$2 ~ /^<(fb_on_line_c0p|audio_on_sample_c0p|am_fb_rpi4_fc_publish_closing)/ {n++} END{print n+0}' "${OUT}/probe.pmccntr_reads.txt")" -ge 3 ] && echo "  [PASS] probe: the draw, the sink and the clean each hold their bracket" || { echo "  [FAIL] probe: a draw, sink or clean bracket is missing"; FAIL=1; }
+    # [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/specs/
+    #  clean_core2.md CC-9.5, CC-15.12 row 11): the publication's clean and its bracket moved off core 0 - the draw's and the sink's brackets (two) are
+    #  required and the publication's bracket must be ABSENT. Not exercised by R0582 (it builds no probe image): read through and bash -n only.]
+    [ "$(awk '$2 ~ /^<(fb_on_line_c0p|audio_on_sample_c0p)/ {n++} END{print n+0}' "${OUT}/probe.pmccntr_reads.txt")" -ge 2 ] \
+        && [ "$(awk '$2 ~ /^<am_fb_rpi4_fc_publish_closing/ {n++} END{print n+0}' "${OUT}/probe.pmccntr_reads.txt")" = 0 ] \
+        && echo "  [PASS] probe: the draw and the sink each hold their bracket; the publication holds none (R0582: core 2 cleans)" \
+        || { echo "  [FAIL] probe: a draw or sink bracket is missing, or the publication holds one (R0582: it must not)"; FAIL=1; }
 fi
 IDENT="DIFFERS"
 if [ -f "${OUT}/build-r0562-d0-main/kernel8.img" ] && [ -f "${OUT}/build-r0562-d1-head/kernel8.img" ] \

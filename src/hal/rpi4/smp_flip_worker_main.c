@@ -31,6 +31,17 @@
  *        in fw_hist's phase array (unused in the calibration image, which takes no publication); a spacing at or above 2,800 us falls in the last
  *        bin and the exact maximum says so.
  *   fskew, late, early (calibration) of the A posts (the ones aimed at the target); frt of both posts.
+ *
+ * R0582 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; the late-field rule "L1: parte appena pulito
+ * (Recommended)"; releases/R0582_Clean_Core2/specs/clean_core2.md revision 3): THE PICTURE'S CLEAN IS HERE NOW, AT PUBLICATION (it was core 0's, D4.7).
+ * ONE more noinline leaf, fw_clean (dsb sy; dc cvac per line over [addr, addr + len); dsb sy: CC-4.2, CC-5; rules F4, F6, F9, F11). In the product loop's
+ * spin, AFTER the target check (first in every pass), the hold release, the health query and the window: the head check (fc2_clean_next: the acquire
+ * load of head; a new head's NEWEST slot's span from ctl), the clean, the mark (the publication's sequence), the clean's time (the window's fcmax) and
+ * whether the target fell inside it (CC-4.1, CC-4.5). At the target: fc2_take_read_l1 (the newest publication; a refused span is committed and
+ * posts nothing, CC-7.3), and under L1, when the taken publication is not clean yet, ITS clean now; then back, then the post (CC-4.3: the clean is complete
+ * before back and before the post). The clean is atomic: a target inside it is served at its end, late by at most C (2C when a newer publication
+ * arrived during it: CC-4.5). fw_publish writes FS_CLN_LATE, FS_CLN_MAX and, once a span was refused, FS_STATE = FC_STATE_SPAN_FAULT. The calibration
+ * program publishes nothing and cleans nothing (its FS_CLN_* stay 0).
  */
 #include <stdint.h>
 #include <stddef.h>
@@ -90,6 +101,22 @@ __attribute__((noinline)) static int fw_mbox_call(void)
     }
     fw_clean_inval();
     return fw_mbox[1] == FW_RESP_OK;
+}
+
+/* R0582 (ADR-0084 Amendment A-4.D2; specs/clean_core2.md CC-4.2, CC-5): THE CLEAN, the unit's one cache-maintenance function besides the mailbox's. A
+ * noinline leaf: (1) dsb sy - the acquire load of head that observed the publication is complete before any line is cleaned (DDI 0487 D7.5.9.15: a dc by
+ * VA may otherwise execute in any order with a load of another line; B2.6.9: the DSB waits for every earlier explicit memory effect); (2) one dc cvac a line
+ * of `stride` bytes over [addr, addr + len), to the point of coherency; (3) dsb sy - the cleans complete and visible before back is stored and the offset
+ * posted (D7.5.9.15, B2.4.1). No hook, no wfe, no other memory access (F11). Its operands come from ctl (CC-7): fb_base + idx x height x pitch, clean_len,
+ * clean_stride. */
+__attribute__((noinline)) static void fw_clean(uint64_t addr, uint64_t len, uint64_t stride)
+{
+    uint64_t p, end = addr + len;
+    __asm__ volatile("dsb sy" ::: "memory");
+    for (p = addr; p < end; p += stride) {
+        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
 }
 
 /* "set virtual offset" (x 0, y): returns the echoed y, or 0xFFFFFFFF if the call failed (the wiki: "The response may not be the same as the
@@ -172,11 +199,12 @@ static inline __attribute__((always_inline)) void fw_publish_health(fc_stat_t *s
     fw_seq_close(st, s);
 }
 /* publish a window: the cumulative counters, the window's statistics and its number; the histograms' percentiles are lower bin edges */
-static inline __attribute__((always_inline)) void fw_publish(fc_stat_t *st, const fw_win_t *w, const fc2_t *s2, uint64_t state, uint64_t step,
+static inline __attribute__((always_inline)) void fw_publish(fc_stat_t *st, const fw_win_t *w, const fc2_t *s2, const fc2k_t *k, uint64_t state, uint64_t step,
                                                                   uint64_t period_us, uint64_t r12, int cal)
 {
     uint64_t s = fw_seq_open(st);
-    st->v[FS_STATE] = state; st->v[FS_FL] = w->fl; st->v[FS_FDROP] = s2->fdrop; st->v[FS_FREP] = s2->frep; st->v[FS_FSKIP] = w->fskip;
+    st->v[FS_STATE] = k->span_fault ? FC_STATE_SPAN_FAULT : state;   /* R0582 (CC-7.3): the span fault, sticky, in the existing word */
+    st->v[FS_CLN_LATE] = k->late; st->v[FS_CLN_MAX] = k->max_us;   /* R0582 (CC-11.1): the clean's late takes; the window's longest clean */ st->v[FS_FL] = w->fl; st->v[FS_FDROP] = s2->fdrop; st->v[FS_FREP] = s2->frep; st->v[FS_FSKIP] = w->fskip;
     st->v[FS_FSYNC] = w->fsync; st->v[FS_FMIS] = w->fmis; st->v[FS_LATE] = w->late; st->v[FS_EARLY] = w->early; st->v[FS_WIN] = w->win_no;
     st->v[FS_STEP] = step; st->v[FS_HFAIL] = w->hfail; st->v[FS_FANCBAD] = w->fancbad; st->v[FS_PERIOD_US] = period_us; st->v[FS_R12] = r12;
     st->v[FS_FAGE_MEAN] = w->fage_n ? w->fage_sum / w->fage_n : 0u; st->v[FS_FAGE_MAX] = w->fage_max;
@@ -249,9 +277,9 @@ static inline __attribute__((always_inline)) uint64_t fw_first_after(uint64_t ba
 
 void smp_flip_worker_main(fc_shared_t *S)
 {
-    fc2_t s2; fw_win_t w; uint64_t r[13];
+    fc2_t s2; fw_win_t w; fc2k_t k; uint64_t r[13];
     uint64_t freq, mf, period, r12, base, next, now, t, health_next, health_t, win_t, win_end, temp, thr, tread, state, nfields, next_re, re0;
-    uint64_t margin, gate_lo, gate_hi, h_guard;
+    uint64_t margin, gate_lo, gate_hi, h_guard, cstride;
     int64_t phi, l_late;
     uint32_t cur, mode, i, refused;
 
@@ -261,6 +289,7 @@ void smp_flip_worker_main(fc_shared_t *S)
     s2.tail = 0u; s2.busy = 1u << cur; s2.nbuf = S->ctl.nbuf; s2.nheld = 0u; s2.fl = 0u; s2.fdrop = 0u; s2.frep = 0u;
     w.fl = 0u; w.fskip = 0u; w.fsync = 0u; w.fmis = 0u; w.late = 0u; w.early = 0u; w.hfail = 0u; w.fancbad = 0u; w.win_no = 0u;
     fw_win_reset(&w);
+    fc2k_init(&k); cstride = (uint64_t)S->ctl.clean_stride;            /* R0582 (CC-6.1, CC-7.1): the mark 0 = head = tail; the clean's line, read once */
     margin = (uint64_t)S->ctl.hold_margin_us * mf; h_guard = (uint64_t)S->ctl.h_guard_us * mf; l_late = (int64_t)S->ctl.l_late_us;
     phi = (int64_t)(int32_t)S->ctl.phase_us * (int64_t)mf;
     health_t = (uint64_t)S->ctl.health_ms * 1000u * mf; win_t = (uint64_t)S->ctl.win_ms * 1000u * mf; re0 = (uint64_t)S->ctl.reanchor0;
@@ -276,7 +305,7 @@ void smp_flip_worker_main(fc_shared_t *S)
     r12 = r[12]; base = r12;
     now = fw_now();
     health_next = now + health_t; win_end = now + win_t;
-    fw_publish(&S->stat, &w, &s2, state, 0u, period / mf, r12, mode == FC_MODE_CAL);
+    fw_publish(&S->stat, &w, &s2, &k, state, 0u, period / mf, r12, mode == FC_MODE_CAL);
 
     if (mode == FC_MODE_CAL) {
         /* ---- THE CALIBRATION PROGRAM (SPEC 9.2) ---- */
@@ -295,7 +324,7 @@ void smp_flip_worker_main(fc_shared_t *S)
                 next += ((uint64_t)FW_STEP0_US * mf / period) * period;  /* a whole number of periods, about 2 s */
             }
             w.win_no++;
-            fw_publish(&S->stat, &w, &s2, state, 0u, period / mf, r12, 1);
+            fw_publish(&S->stat, &w, &s2, &k, state, 0u, period / mf, r12, 1);
         }
         step = 0u;
         for (;;) {                                                       /* Phase A: steps 1-20, looping until power-off */
@@ -346,7 +375,7 @@ void smp_flip_worker_main(fc_shared_t *S)
                 while ((int64_t)(next - fw_now()) <= 0) next += period;
             }
             w.win_no++;
-            fw_publish(&S->stat, &w, &s2, state, step, period / mf, r12, 1);
+            fw_publish(&S->stat, &w, &s2, &k, state, step, period / mf, r12, 1);
             fw_win_reset(&w);
         }
     }
@@ -355,7 +384,7 @@ void smp_flip_worker_main(fc_shared_t *S)
     next = fw_first_after(base, period, phi, fw_now());
     nfields = 0u; next_re = re0;
     while (atomic_load_explicit(&S->ctl.stop, memory_order_acquire) == 0u) {
-        uint32_t idx;
+        uint32_t idx; uint64_t h;
         for (;;) {                                                       /* spin to the target; holds due on the way; health; the window */
             t = fw_now();
             if ((int64_t)(t - next) >= 0) break;
@@ -372,14 +401,34 @@ void smp_flip_worker_main(fc_shared_t *S)
             }
             if ((int64_t)(t - win_end) >= 0) {
                 w.win_no++;
-                fw_publish(&S->stat, &w, &s2, state, 0u, period / mf, r12, 0);
-                fw_win_reset(&w); win_end += win_t;
+                fw_publish(&S->stat, &w, &s2, &k, state, 0u, period / mf, r12, 0);
+                fw_win_reset(&w); fc2_clean_win_reset(&k); win_end += win_t;
+            }
+            {   /* R0582 (A-4, CC-4.1): the head check, LAST in the pass; a new head's newest publication cleaned at once (atomic), then marked */
+                uint64_t ch, ca, cl, c0, c1;
+                if (fc2_clean_next(&k, &S->pub, &S->ctl, &ch, &ca, &cl)) {
+                    c0 = fw_now();
+                    fw_clean(ca, cl, cstride);
+                    c1 = fw_now();
+                    fc2_clean_mark(&k, ch);
+                    fc2_clean_time(&k, (c1 - c0) / mf);
+                    fc2_clean_after(&k, c1, next);                       /* a target inside the clean: served at its end, the take counts late */
+                }
             }
         }
         (void)fc2_release_due(&s2, &S->back, t);
-        idx = fc2_take_read(&s2, &S->pub);
-        if (idx != FC_NONE) {
-            uint64_t slot_t = S->pub.slot_t[(s2.tail - 1u) % FC_Q], ti, tr;
+        idx = fc2_take_read_l1(&s2, &k, &S->pub, &S->ctl, &h);           /* R0582 (L1, CC-4.5): the newest publication at the take instant */
+        if (idx == FC_REFUSED) {
+            fc2_commit(&s2, &S->back);                                   /* R0582 (CC-7.3): a refused span: the reservation released, nothing posted */
+        } else if (idx != FC_NONE) {
+            uint64_t slot_t = S->pub.slot_t[(s2.tail - 1u) % FC_Q], ti, tr, ca, cl, c0, c1;
+            if (fc2_needs_clean(&k, h) && fc2_clean_span(&S->ctl, idx, &ca, &cl)) {   /* R0582 (L1, CC-8.2): not clean yet: its clean NOW, then back, then the post */
+                c0 = fw_now();
+                fw_clean(ca, cl, cstride);
+                fc2_clean_mark(&k, h);
+                c1 = fw_now();
+                fc2_clean_time(&k, (c1 - c0) / mf);
+            }
             fc2_commit(&s2, &S->back);                                   /* the reservation BEFORE the request is posted (D4.4, D4.8) */
             if (fw_post(&w, idx * S->ctl.height, next, mf, l_late, 1, &ti, &tr)) {
                 if (cur != idx) fc2_hold(&s2, cur, tr + 2u * period + margin);   /* THE HOLD: reply + 2P + m (D4.5) */

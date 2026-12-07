@@ -211,32 +211,12 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
     }
     __asm__ volatile("dsb sy" ::: "memory");
 }
-#ifdef AM_CORES_FLIP_CUT
 /*
- * R0546 Gate 3 part C (finding B1-HANG; Francesco, 2026-10-31, verbatim: "R0546: correzione D9; poi release per il livello 2"; ADR-0056 D7 and
- * ADR-0084, annotated 2026-10-31): THE PUBLICATION'S CLEAN, WITHOUT THE WAIT HOOK, in every image with the cut at the marker. It is
- * fb_clean_lines' loop with the hook's counter and call removed (the same dsb sy before and after, the same dc cvac, the stride reloaded from
- * g_clean_stride at every step). Its one caller is am_fb_rpi4_fc_publish_closing; every other clean (am_fb_rpi4_init's clear, am_fb_rpi4_flip's
- * clean) and every other wait (mbox_call) keeps the hook. Why: with the cut on, core 0 stopped inside the wait hook called from this clean
- * (D7's watchdog dump; releases/R0546_Flip_Core/docs/gate4_finding_b1_hang.md, Addenda 3-4) in every code placement the layout lottery's U arm
- * ran, and ran on every time this clean called no hook (D9 to t = 255; the lottery's X arm at eight placements, docs/gate4_lottery.md). The
- * access that never completes is not named: removing the hook from every framebuffer clean, in every image, is a later release's (level 2),
- * with an audio sitting.
- * Checked by releases/R0546_Flip_Core/tests/host/check_publish_clean.sh and run_publish_nohook_test.sh. (Gate 4's diagnostic kernel D9 built
- * this function under a diagnostic macro; the diagnostic options were removed at the freeze, R0546 Gate 5.)
+ * R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-3.1): fb_clean_lines_nohook
+ * (R0546 part C, B1-HANG: the publication's clean without the wait hook, under AM_CORES_FLIP_CUT) is REMOVED - its one caller, the publication, cleans
+ * nothing now: the flip worker on core 2 cleans each publication (fw_clean, smp_flip_worker_main.c). An unused static function would fail
+ * -Wunused-function -Werror; the declared function list (releases/R0582_Clean_Core2/tests/target/declared_functions_r0582.txt) names it.
  */
-static void fb_clean_lines_nohook(uintptr_t addr, uintptr_t len)
-{
-    uintptr_t p = addr;
-    uintptr_t end = addr + len;
-
-    __asm__ volatile("dsb sy" ::: "memory");
-    for (; p < end; p += g_clean_stride) {
-        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
-    }
-    __asm__ volatile("dsb sy" ::: "memory");
-}
-#endif
 
 static int mbox_call(void)
 {
@@ -2246,6 +2226,12 @@ void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
     fb->fc_on = 1;
 }
 
+/* R0582 (ADR-0084 Amendment A-4, CC-7.1 [r2, N-2]): the clean's line, for fc_start's filling of ctl.clean_stride (g_clean_stride is static here) */
+uint32_t am_fb_rpi4_clean_stride(void)
+{
+    return g_clean_stride;
+}
+
 void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
 {
     uint32_t i;
@@ -2259,27 +2245,14 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
             fb->fc_mix++;                 /* R0546 part B (D6.4): a published frame holding rows of the field after its marker (T2) */
         }
     }
-#ifdef AM_CORES_C0P
-    uint64_t c0p_tc = c0p_begin();   /* R0562 (specs/core0_probe.md section 4): the clean's bracket - the loop below, one call a field */
-#endif
-    /* R0581 (ADR-0058 A6.D4, amending ADR-0084 D4.7 "height x pitch"; spec FH-3.5): each closing buffer's clean covers the rows any sink can write -
-     * rows 0..567 on the tall frame (never the black rows 568..571, never a taller grant's rows: black and coherent from the boot clear), height x pitch on
-     * the 512 frames; the buffer's offset stays k x height x pitch */
-    for (i = 0u; i < fb->fc.nclosing; i++) {
-#ifdef AM_CORES_FLIP_CUT
-        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C (B1-HANG, "correzione D9"): the publication's clean calls no wait hook */
-                              + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
-                              (uintptr_t)am_fb_rpi4_clean_rows(fb) * (uintptr_t)fb->pitch);
-#else
-        fb_clean_lines((uintptr_t)fb->base
-                       + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
-                       (uintptr_t)am_fb_rpi4_clean_rows(fb) * (uintptr_t)fb->pitch);
-#endif
-    }
-#ifdef AM_CORES_C0P
-    c0p_end(C0P_CLEAN, c0p_tc);
-#endif
-    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after fb_clean_lines' terminal dsb sy (D4.7) */
+    /* R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-3.1, CC-9.5): THE
+     * PUBLICATION CLEANS NOTHING - the flip worker on core 2 cleans the newest publication's rows (R0581's range, carried in ctl.clean_len) before it
+     * posts it; the cut-off recipe's hooked fb_clean_lines, the cut-on one's fb_clean_lines_nohook and the probe's C0P_CLEAN bracket are gone (the slot
+     * stays in the enum and prints 0). ONE dsb sy is KEPT before the stamp: not needed by the protocol (the release-store of head orders every earlier
+     * access, B2.6.10), but free (one barrier a field) and it keeps the stamp's meaning "after core 0's pixel stores are complete" (CC-3.1, Gate 2 round 1
+     * N-10). fage and fph are NOT comparable with R0580's and R0581's captures: the stamp is now about one clean earlier than the clean's end. */
+    __asm__ volatile("dsb sy" ::: "memory");   /* R0582 (A-4.D1): core 0's pixel stores complete before the stamp */
+    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after the dsb sy above (R0582; was: after fb_clean_lines' terminal dsb sy, D4.7) */
     fc0_publish(&fb->fc, P, stamp);
 }
 

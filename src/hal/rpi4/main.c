@@ -1462,6 +1462,7 @@ static int g_fc_active;
 static uint32_t g_fc_last_tail, g_fc_stall_fields;
 static uint64_t g_fc_fstall;
 static int g_fc_said_anchored, g_fc_said_anchor, g_fc_said_offset, g_fc_said_stall;
+static int g_fc_said_span;          /* R0582 (ADR-0084 A-4, CC-7.3): WARNING flip-span said once */
 static uint64_t g_fc_watch[FS_NV];
 
 /* the stat cell, read under its seqlock (ADR-0081 D9's reader): 1 and a consistent copy, or 0 after eight torn attempts */
@@ -1540,6 +1541,13 @@ static void fc_field(void)
             uart0_puts("WARNING flip-offset: the firmware did not take the offset (fmis=");
             put_dec(g_fc_watch[FS_FMIS]);
             uart0_puts(")\n");
+        }
+        /* R0582 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-7.3): core 2 refused a
+         * published index outside the grant - no clean ran, nothing was posted, the publication was dropped; never counted in fmis (the cause "span", not
+         * "echo") */
+        if (!g_fc_said_span && g_fc_watch[FS_STATE] == FC_STATE_SPAN_FAULT) {
+            g_fc_said_span = 1;
+            uart0_puts("WARNING flip-span: a published buffer index outside the grant, no clean run, nothing posted\n");
         }
     }
 }
@@ -2683,6 +2691,14 @@ static void fc_start(void)
         uart0_puts(")\n");
         return;
     }
+    /* R0582 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; specs/clean_core2.md CC-7.1, CC-7.4): the clean's
+     * three words, through the pure helper the host test runs (T-RANGE); words that are not whole lines of the stride refuse the start, on the grant's own
+     * line ("[R0546] flip core: grant refused (clean range)": the not-started path, core 0 keeps its clean in am_fb_rpi4_flip) */
+    if (!fc_ctl_fill_clean(c, (uint64_t)(uintptr_t)g_fb.base, (uint64_t)am_fb_rpi4_clean_rows(&g_fb) * g_fb.pitch,
+                           am_fb_rpi4_clean_stride(), g_fb.height, g_fb.pitch, g_fb.fc_nbuf)) {
+        uart0_puts("refused (clean range)\n");
+        return;
+    }
     uart0_puts("ok (virt_h=");
     put_dec((uint64_t)g_fb.fc_virt_h);
     uart0_puts(")\n");
@@ -2716,6 +2732,14 @@ static void fc_start(void)
     uart0_puts(" m=");
     put_dec((uint64_t)AM_FC_MARGIN_US);
     uart0_puts(")\n");
+    /* R0582 (A-4, CC-11.2): the clean's words as core 2 reads them; the rule the build carries (L1, his ratification) */
+    uart0_puts("[R0582] picture clean: core 2, rule L1, base=0x");
+    put_hex64(c->fb_base);
+    uart0_puts(", len=");
+    put_dec(c->clean_len);
+    uart0_puts(", stride=");
+    put_dec((uint64_t)c->clean_stride);
+    uart0_puts("\n");
 }
 
 /* the teardown (D15.2): at the Kickstart stage's end of run, outside any line - stop, then wait at most 100 ms of the counter for stat.ack */
@@ -2791,6 +2815,8 @@ static void fc_status(void)
     uart0_puts(" fmis="); put_dec(v[FS_FMIS]);
     uart0_puts(" fage="); put_dec(v[FS_FAGE_MEAN]); uart0_puts("/"); put_dec(v[FS_FAGE_MAX]);
     uart0_puts(" fph="); put_dec(v[FS_PH5]); uart0_puts("/"); put_dec(v[FS_PH50]); uart0_puts("/"); put_dec(v[FS_PH95]);
+    uart0_puts(" fcl="); put_dec(v[FS_CLN_LATE]);
+    uart0_puts(" fcmax="); put_dec(v[FS_CLN_MAX]);   /* R0582 (A-4, CC-11.1): the clean's late takes, the window's longest clean (us) */
     uart0_puts(" fskew="); fc_put_quad(v[FS_SK_MIN], v[FS_SK_P50], v[FS_SK_P99], v[FS_SK_MAX], 1);
     uart0_puts(" frt="); fc_put_quad(v[FS_RT_MIN], v[FS_RT_P50], v[FS_RT_P99], v[FS_RT_MAX], 0);
     uart0_puts(" hrt="); put_dec(v[FS_HRT_MIN]); uart0_puts("/"); put_dec(v[FS_HRT_MAX]);

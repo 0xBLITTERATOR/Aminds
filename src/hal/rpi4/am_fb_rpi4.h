@@ -772,14 +772,19 @@ int am_fb_rpi4_probe_property(uint32_t tag, uint32_t req_word, uint32_t value_in
  * am_fb_rpi4_fc_start: enters the started mode with `shown` on the screen: fc.d = the lowest index other than `shown`, the closing list empty,
  * no publication yet, fc.nbuf = fc_nbuf, fc_on = 1. No mailbox.
  *
- * am_fb_rpi4_fc_publish_closing: cleans each closing buffer to RAM (with the cut, no wait hook: R0546 part C; else fb_clean_lines' hook; dsb sy) and
- * then publishes them in order (fc0_publish: the slots, then a release-store of head per buffer), stamped with the counter after the clean
- * (D4.3, D4.7: nothing the display reads is dirty in a cache). Core 0's only publication path. No mailbox.
+ * am_fb_rpi4_fc_publish_closing: publishes each closing buffer in order (fc0_publish: the slots, then a release-store of head per buffer), stamped with
+ * the counter after one dsb sy. Core 0's only publication path. No mailbox. R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico
+ * (Recommended)"; L1): it CLEANS NOTHING - the flip worker on core 2 cleans the newest publication before posting it (was: R0546's clean of each closing
+ * buffer, D4.7, with the cut no wait hook).
+ *
+ * am_fb_rpi4_clean_stride (R0582, CC-7.1 [r2, N-2]): the clean's line in bytes (CTR_EL0.DminLine's, read at init; 64 before the first init), for main.c's
+ * fc_start to fill ctl.clean_stride. No mailbox.
  */
 extern volatile int g_fb_mbox_closed;
 uint32_t am_fb_rpi4_fc_shown(const am_fb_rpi4_t *fb);
 void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown);
 void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P);
+uint32_t am_fb_rpi4_clean_stride(void);
 /*
  * am_fb_rpi4_set_cut_hook (R0546 Gate 3 part B, ADR-0084 D6.1; SPEC 6.1): installs the function fb_on_frame calls at each field marker (after
  * the hash tap and after zeroing D's fc_rows_after_marker counter), with its context; NULL removes it. Compiled only with AM_CORES_FLIP_CUT,

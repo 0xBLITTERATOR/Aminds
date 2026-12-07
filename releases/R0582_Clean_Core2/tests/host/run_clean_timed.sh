@@ -19,8 +19,8 @@ cmp -s "${HERE}/clean_timed_model.py" "${REL}/docs/gate1/clean_timed_model_r3.py
     || fail "clean_timed_model.py differs from docs/gate1/clean_timed_model_r3.py.txt"
 python3 -I -B "${HERE}/clean_timed_model.py" > "${O}/main.out" 2>&1 || fail "the model's main run exited non-zero"
 n=$(grep -n '^== REGRESSION' "${REC}" | head -1 | cut -d: -f1)
-head -n $((n - 1)) "${REC}" > "${O}/record_main.txt"
-if cmp -s "${O}/main.out" "${O}/record_main.txt"; then pass "the main run equals the record's $((n - 1)) lines (the note, K, K3, K2) to the figure"
+head -n $((n - 1)) "${REC}" | sed '${/^$/d}' > "${O}/record_main.txt"   # the record's blank line before its regression block is not the model's
+if cmp -s "${O}/main.out" "${O}/record_main.txt"; then pass "the main run equals the record's $(wc -l < "${O}/record_main.txt") lines (the note, K, K3, K2) to the figure"
 else fail "the main run differs from the record: $(diff "${O}/main.out" "${O}/record_main.txt" | head -4 | tr '\n' ' ')"; fi
 R0546_TIMED="${ROOT}/releases/R0546_Flip_Core/tests/host/flip_cells_timed.py" python3 -I -B "${HERE}/clean_timed_model.py" --regress > "${O}/regress.out" 2>&1 || fail "--regress exited non-zero"
 sed -n "$((n + 1)),$((n + 5))p" "${REC}" > "${O}/record_regress.txt"

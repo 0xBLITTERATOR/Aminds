@@ -3,20 +3,19 @@
 # revision 3, CC-15.4 the explorer and M6, CC-15.6 T-THREADS, CC-16 the mutants M-POST, M-TAKE, M-IDX, M-OLD, M-REFUSED, M-ACQ). Model in force: Opus 5.5.
 #
 #   T-EXPLORE-CLEAN  clean_explore.c, exhaustive (stateful), the hold of reply + 2P, every configuration R0546's T-EXPLORE runs (N = 4 at 5 fields x 4
-#                    targets, N = 5 and 6 at 6 x 5 - or the bound recorded in the JOBS table below when the clean's extra steps make R0546's bound too
-#                    large for the visited set: the bound actually run is printed on every line), offsets applied at once / one-stage / two-stage
-#                    latch; violating_runs = 0, and reuse, cdrop and late states exercised (a run with late_states = 0 FAILS: the bound would not reach
+#                    targets, N = 5 and 6 at 6 x 5: R0546's bounds; visited sets of 2^26 / 2^28 / 2^29 slots, 0.5 / 2 / 4 GiB; the bound is printed
+#                    on every line), offsets applied at once / one-stage / two-stage latch, and N = 5 with the second latch phase (LAM 0); violating_runs = 0, and reuse, cdrop and late states exercised (a run with late_states = 0 FAILS: the bound would not reach
 #                    a take whose publication still needs its clean). With -DPHANTOM (a corrupted slot, CC-7.3): violating 0, refused states > 0.
 #   T-MUT-CLEAN      each mutant of CC-16 that the explorer kills, on the same explorer: violating_runs > 0 (a 0 is a SURVIVING mutant: FAIL).
 #                    DECLARED NON-KILLS (each must give violating_runs = 0, printed as INFO with its reason): MUT_COMMIT_BEFORE_CLEAN (CC-18 N4: the
 #                    reservation precedes the clean either way, as R0546's MUT_BUSY_LATE) and MUT_REFUSED_MARK (a refused span that marks: the take
-#                    re-checks the span, so the mark has no effect: Gate 3's finding, notes F-G3-6).
+#                    re-checks the span, so the mark has no effect: Gate 3's finding, notes F-G3-6). The mutants run first, at N = 4 (5 x 4).
 #   T-RANDOM-CLEAN   2,000,000 random schedules of 8 fields x 8 targets, Q = 3, seed 7: 0 for the safe configurations, > 0 for each killed mutant.
 #   T-THREADS-CLEAN  clean_threads.c: three real threads, 20,000 fields; 0 violations on the safe configurations; once under -fsanitize=thread with 0
 #                    reports; MUT_CLN_ACQ_RELAXED under ThreadSanitizer must be REPORTED (a data race on the pixels): M-ACQ killed.
 #
 # Usage:  bash run_clean_explore.sh [out-dir] [jobs]   (out-dir CREATED; default build-r0582-explore/ at the repository root; jobs default 3; each exhaustive
-#         run holds a visited set of 2^VBITS x 8 bytes). aarch64 Linux host with gcc. Exit 0 iff every test passes. R0546's own explorer
+#         run holds a visited set of 2^VBITS x 8 bytes: with 3 jobs at most 8 GiB at once; about 40 minutes). aarch64 Linux host with gcc. Exit 0 iff every test passes. R0546's own explorer
 #         (releases/R0546_Flip_Core/tests/host/run_flip_cells_tests.sh) is the regression of the unchanged parts and is run SEPARATELY, unchanged.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,15 +33,6 @@ fail() { echo "  [FAIL] $*"; FAIL=1; }
 echo "=== R0582 run_clean_explore.sh: the clean on core 2 on the real header ($(sha256sum "${INC}/smp_flip_cells.h" | cut -c1-16)...) ==="
 # tag NBUF HOLDP LATCHED STAGES LAM FIELDS TARGETS VBITS [extra -D...]
 cat > "${O}/jobs.txt" <<'EOL'
-e_n4_o1 4 2 0 1 1 5 4 26
-e_n4_o2s1 4 2 1 1 1 5 4 26
-e_n4_o2s2 4 2 1 2 1 5 4 26
-e_n5_o1 5 2 0 1 1 5 4 27
-e_n5_o2s1 5 2 1 1 1 5 4 27
-e_n5_o2s2 5 2 1 2 1 5 4 27
-e_n6_o2s2 6 2 1 2 1 5 4 27
-p_n4_o2s1 4 2 1 1 1 5 4 26 -DPHANTOM=2
-p_n5_o2s2 5 2 1 2 1 5 4 27 -DPHANTOM=3
 m_take 4 2 1 1 1 5 4 26 -DMUT_CLN_TAKE
 m_idx 4 2 1 1 1 5 4 26 -DMUT_MARK_BY_INDEX
 m_old 4 2 1 1 1 5 4 26 -DMUT_CLN_OLDEST
@@ -50,6 +40,18 @@ m_refpost 4 2 1 1 1 5 4 26 -DPHANTOM=2 -DMUT_REFUSED_POST
 m_post 4 2 1 1 1 5 4 26 -DMUT_POST_BEFORE_CLEAN
 n_commit 4 2 1 1 1 5 4 26 -DMUT_COMMIT_BEFORE_CLEAN
 n_refmark 4 2 1 1 1 5 4 26 -DPHANTOM=2 -DMUT_REFUSED_MARK
+e_n4_o1 4 2 0 1 1 5 4 26
+e_n4_o2s1 4 2 1 1 1 5 4 26
+e_n4_o2s2 4 2 1 2 1 5 4 26
+p_n4_o2s1 4 2 1 1 1 5 4 26 -DPHANTOM=2
+e_n5_o1 5 2 0 1 1 6 5 28
+e_n5_o2s1 5 2 1 1 1 6 5 28
+e_n5_o2s2 5 2 1 2 1 6 5 28
+e_n5_o2s2_lam0 5 2 1 2 0 6 5 28
+p_n5_o2s2 5 2 1 2 1 6 5 28 -DPHANTOM=3
+e_n6_o1 6 2 0 1 1 6 5 29
+e_n6_o2s1 6 2 1 1 1 6 5 29
+e_n6_o2s2 6 2 1 2 1 6 5 29
 EOL
 cat > "${O}/rjobs.txt" <<'EOL'
 r_n5_o1 5 2 0 1 2 8 8

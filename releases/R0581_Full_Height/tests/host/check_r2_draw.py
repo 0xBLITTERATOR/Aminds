@@ -111,7 +111,18 @@ def rules(t, r1):
     return out
 
 def check(text, r1n):
-    return rules(norm(text), r1n)
+    # [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/specs/clean_core2.md
+    #  CC-15.12 row 10, the frozen view's twenty-fourth layer): R0582 edits am_fb_rpi4.c outside the draw (the publication's clean removed, its dsb sy, am_fb_rpi4_clean_stride), so R6's
+    #  "nothing else differs" is read on the file with R0582's pinned declared patch (tests/r0542_frozen_view.py's undo_r0582) taken off first, zero fuzz; a file it does not reverse-apply
+    #  to fails R6. Found by R0582 Gate 3's run of R0581's runners. The rules are otherwise unchanged.]
+    sys.path.insert(0, os.path.join(REPO, 'tests'))
+    import r0542_frozen_view as fv
+    u = fv.undo_r0582(REPO, 'src/hal/rpi4/am_fb_rpi4.c', text.encode('utf-8'))
+    if u is None:
+        res = rules(norm(text), r1n)
+        res['R6'] = (False, "R0582's declared patch of am_fb_rpi4.c is missing, differs from its pin or does not reverse-apply (AMENDED BY NAME, R0582)")
+        return res
+    return rules(norm(u.decode('utf-8')), r1n)
 
 PLANTS = [
     ('R1', 'the alignment guard dropped', '    if (((uintptr_t)row & 15u) != 0u) {\n        return 0u;\n    }\n', ''),

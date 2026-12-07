@@ -122,6 +122,9 @@ readback() {   # readback <arm> <dir> <cut 0|1> - [Gate 3 part C, 2026-10-31] re
     # annotation A-2's (phi -6,112 us materialised as 0x17e0 or 0xe820; A-1's 0x132b / 0xecd5 and H_guard 12,000's 0x2ee0 absent); with the cut,
     # THE PUBLICATION'S CLEAN: am_fb_rpi4_fc_publish_closing holds the dc cvac loop and no register branch (no wait-hook call, the level-1 fix of
     # finding B1-HANG, "correzione D9"), while am_fb_rpi4_init's clean keeps its hook (a register branch), as the lottery's X check read it
+    # [AMENDED BY NAME, R0582 (ADR-0084 Amendment A-4.D1, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; L1; releases/R0582_Clean_Core2/
+    #  specs/clean_core2.md CC-15.12 row 4): the publication holds NO dc cvac and no register branch (core 2 cleans: fw_clean); if the LTO link inlined it
+    #  (no symbol), none of its three callers (ks_boundary, fc_cut_publish, gov_present_gated) holds a dc cvac; am_fb_rpi4_init keeps its hook]
     local k="$1" dd="$2" cut="$3" elf="${OUT}/$2/aminds_rpi4_boot.elf"
     "${TCBIN}/aarch64-none-elf-objdump" -d --no-show-raw-insn "${elf}" > "${OUT}/${dd}.dis.log" 2>/dev/null
     if python3 -I -B - "${OUT}/${dd}.dis.log" "${cut}" > "${OUT}/${dd}.rb.log" 2>&1 <<'PY'
@@ -139,8 +142,10 @@ if cut:
     pn, pb = body("am_fb_rpi4_fc_publish_closing"); inn, ib = body("am_fb_rpi4_init")
     ndc, nrb = len(re.findall(r"\tdc\tcvac,", pb)), len(re.findall(r"\t(blr|br)\t", pb))
     ihk = len(re.findall(r"\tblr\t", ib))
-    if pn is None or ndc < 1 or nrb != 0 or inn is None or ihk < 1: ok = False
-    out.append("the publication %s: %d dc cvac, %d register branch(es) (want 0: no wait hook); am_fb_rpi4_init: %d register branch(es) (its hook kept)" % (pn, ndc, nrb, ihk))
+    callers = {c: len(re.findall(r"\tdc\tcvac,", body(c)[1])) for c in ("ks_boundary", "fc_cut_publish", "gov_present_gated")}
+    if ndc != 0 or nrb != 0 or any(callers.values()) or inn is None or ihk < 1: ok = False   # R0582 (A-4.D1): no clean in the publication
+    out.append("the publication %s: %d dc cvac (want 0: R0582, core 2 cleans), %d register branch(es) (want 0); its callers' dc cvac %s; am_fb_rpi4_init: %d register branch(es) (its hook kept)"
+               % (pn or "inlined (no symbol)", ndc, nrb, callers, ihk))
 print("; ".join(out)); sys.exit(0 if ok else 1)
 PY
     then echo "  [PASS] ${k} ${dd}: read back - $(cat "${OUT}/${dd}.rb.log")"

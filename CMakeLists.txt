@@ -5017,6 +5017,18 @@ add_test(NAME r0581_r2_identity COMMAND bash ${R0581_TESTS}/run_r2_identity.sh)
 add_test(NAME r0581_r2_shape COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py)
 add_test(NAME r0581_r2_shape_selftest COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py --selftest)
 add_test(NAME r0581_r2_mutants COMMAND bash ${R0581_TESTS}/mutate_r2_fh.sh)
+# R0582 (ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; the late-field rule L1; specs/clean_core2.md revision 3, CC-15;
+# registered at Gate 3): the picture clean on core 2 - T-LAYOUT / T-RANGE / T-ACCT / T-MARK / T-TAKE on the real headers (test_clean_cells.c, UBSan) and their
+# mutants (M-ALIGN .. M-STAT, M-LAYER), the source structure K1-K10 with its selftest (T-PUBLISH, T-GRAMMAR, T-BOOT), and the sitting's readers (read_s1_r0582.py,
+# read_s1b_r0582.py: their selftests, every foreseen failure injected, the readers' mutants). The explorer (T-EXPLORE-CLEAN, T-RANDOM-CLEAN, T-THREADS-CLEAN:
+# run_clean_explore.sh, about 40 minutes and up to 8 GiB) and T-TIMED (run_clean_timed.sh) are NOT in verify (R0546's explorer and timed-model precedent); the
+# F1-F11 listing scan (tests/check_flip_worker.sh) runs on the linked images (build_r0582_images.sh), as R0546's did.
+set(R0582_TESTS ${CMAKE_SOURCE_DIR}/releases/R0582_Clean_Core2/tests/host)
+set(R0582_TARGET ${CMAKE_SOURCE_DIR}/releases/R0582_Clean_Core2/tests/target)
+add_test(NAME r0582_cells COMMAND bash ${R0582_TESTS}/run_clean_cells.sh)
+add_test(NAME r0582_cells_mutants COMMAND bash ${R0582_TESTS}/mutate_clean_cells.sh)
+add_test(NAME r0582_structure COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py)
+add_test(NAME r0582_structure_selftest COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py --selftest)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -6167,6 +6179,13 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py
     COMMAND python3 -I -B ${R0581_TESTS}/check_r2_draw.py --selftest
     COMMAND bash ${R0581_TESTS}/mutate_r2_fh.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the clean on core 2 - T-LAYOUT, T-RANGE, T-ACCT, T-MARK, T-TAKE on the real headers under UBSan, ADR-0084 A-4..."
+    COMMAND bash ${R0582_TESTS}/run_clean_cells.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the helpers' mutants M-ALIGN to M-STAT and M-LAYER - each must be killed, M0 must pass..."
+    COMMAND bash ${R0582_TESTS}/mutate_clean_cells.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 structure checks K1-K10 - the publication holds no clean, the worker cleans, the grammar agrees - and their selftest..."
+    COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py
+    COMMAND python3 -I -B ${R0582_TESTS}/check_clean_core2.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
