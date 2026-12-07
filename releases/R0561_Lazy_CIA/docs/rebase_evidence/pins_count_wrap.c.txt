@@ -1,0 +1,56 @@
+/*
+ * R0561 rebase - THE PB4-PB6 MEASUREMENT'S CALL COUNTER (an instrument, not a test; linked only into a scratch re-link of refexport_xd,
+ * never into the tree's targets). GNU ld's --wrap redirects every reference to am_chipset_disk_drive_pins, am_bus_drive_sense_bits and
+ * am_bus_drive_pins_event made from ANOTHER object (am_bus.c, am_drive.c, am_memory.c, am_machine.c) to the __wrap_ functions below; the
+ * machine's code is unchanged. Each call to the drive's pins is attributed to its caller class: inside the sense composition (a CPU read of
+ * CIA-A PRA), inside the pins event (hook sites A and B), or other (DF3's live select read at a DF3 word boundary, am_bus.c enter_one_cck).
+ * The chipset's cia_lazy_debt at the call is summed: it is the number of E ticks the exact copy is advanced by (am_cia_advance's argument).
+ * Printed once, at exit, on stderr.
+ */
+#include <stdint.h>
+#include <stdio.h>
+#include "aminds/am_chipset.h"
+#include "aminds/am_bus.h"
+
+uint8_t __real_am_chipset_disk_drive_pins(const am_chipset_t *chipset);
+uint8_t __real_am_bus_drive_sense_bits(const am_bus_t *bus);
+am_status_t __real_am_bus_drive_pins_event(am_bus_t *bus);
+
+static unsigned long long n_sense_calls, n_event_calls, n_pins[3], debt_sum[3], debt_pos[3], debt_max[3];
+static int ctx;   /* 0 other, 1 sense, 2 event */
+
+uint8_t __wrap_am_chipset_disk_drive_pins(const am_chipset_t *chipset)
+{
+    int k = ctx;
+    n_pins[k]++;
+#ifndef R0561RB_PRE_A1
+    if (chipset != NULL) {
+        unsigned long long d = chipset->cia_lazy_debt;
+        debt_sum[k] += d;
+        if (d) debt_pos[k]++;
+        if (d > debt_max[k]) debt_max[k] = d;
+    }
+#endif
+    return __real_am_chipset_disk_drive_pins(chipset);
+}
+uint8_t __wrap_am_bus_drive_sense_bits(const am_bus_t *bus)
+{
+    uint8_t r; int o = ctx;
+    n_sense_calls++; ctx = 1; r = __real_am_bus_drive_sense_bits(bus); ctx = o;
+    return r;
+}
+am_status_t __wrap_am_bus_drive_pins_event(am_bus_t *bus)
+{
+    am_status_t r; int o = ctx;
+    n_event_calls++; ctx = 2; r = __real_am_bus_drive_pins_event(bus); ctx = o;
+    return r;
+}
+__attribute__((destructor)) static void r0561rb_report(void)
+{
+    static const char *nm[3] = { "other(DF3 live)", "sense", "event" };
+    int k;
+    fprintf(stderr, "r0561rb-pins: sense_bits calls %llu, pins_event calls %llu\n", n_sense_calls, n_event_calls);
+    for (k = 0; k < 3; k++)
+        fprintf(stderr, "r0561rb-pins: drive_pins from %s: %llu calls, debt sum %llu, calls with debt > 0 %llu, max debt %llu\n",
+                nm[k], n_pins[k], debt_sum[k], debt_pos[k], debt_max[k]);
+}

@@ -1,0 +1,200 @@
+# R0561 rebase: the CIA E-clock path on TODAY'S code, as compiled with the board's compiler (aarch64-none-elf-gcc 15.2.1). A disassembly of this
+# repository's own source; no firmware or ROM bytes. Base = main 059ff565 (no lazy CIA); cand = r0561-rebase 7a88e36e.
+## (U) Gate 0's method: am_chipset.c and am_cia.c alone, -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only, no LTO
+### U-base: the E path in am_chipset_tick (g0.base.am_chipset.s), the two calls
+.L1431:
+	add	x0, x7, 352
+	stp	x7, x8, [sp, 72]
+	mov	w19, 0
+	bl	am_cia_e_tick
+	ldr	x7, [sp, 72]
+	add	x0, x7, 404
+	bl	am_cia_e_tick
+	ldp	x7, x8, [sp, 72]
+	ldrh	w1, [x8, 16]
+	cbnz	w1, .L842
+### U-base and U-cand: am_cia_e_tick (g0.base.am_cia.s; the stopped-timers path is its first 17 executed instructions: mov cbz ldr mov cbz ldr mov strb strb and cmp beq mov ldrb tbz -> .L33 mov ret)
+am_cia_e_tick:
+	mov	x1, x0
+	cbz	x0, .L38
+	ldr	w2, [x1]
+	mov	w0, 2
+	cbz	w2, .L18
+	ldr	w0, [x1, 20]
+	mov	w2, 33
+	strb	wzr, [x1, 13]
+	strb	wzr, [x1, 19]
+	and	w0, w0, w2
+	cmp	w0, 1
+	beq	.L20
+.L23:
+	mov	w2, 0
+.L21:
+	ldrb	w0, [x1, 21]
+	tbz	x0, 0, .L33
+	tst	w0, 96
+	beq	.L74
+	tst	x0, 64
+	ccmp	w2, 0, 4, ne
+	bne	.L74
+.L33:
+	mov	w0, 0
+.L18:
+	ret
+### U-cand: the test and the skip path (g0.cand.am_chipset.s)
+	ldrh	w2, [x1, 16]
+	mov	x1, 3689348814741910323
+	strb	wzr, [x7, 537]
+	strb	w0, [x7, 553]
+	strb	w2, [x7, 552]
+	ldr	x0, [x8, 8]
+	mul	x0, x0, x3
+	cmp	x0, x1
+	bhi	.L880
+	ldr	w0, [x7, 596]
+	ldr	w1, [x7, 592]
+	cbz	w0, .L881
+	sub	w0, w0, #1
+	add	w1, w1, 1
+	str	w1, [x7, 592]
+	str	w0, [x7, 596]
+.L880:
+	mov	w19, 0
+### U-cand: the evaluated path (pay, two reference ticks, arm)
+	lsr	x1, x1, x4
+	tbnz	x1, 0, .L1043
+	b	.L1041
+	.p2align 2,,3
+.L881:
+	stp	x23, x24, [sp, 48]
+	cbnz	w1, .L1441
+	add	x19, x7, 352
+	add	x23, x7, 404
+.L883:
+	mov	x0, x19
+	stp	x7, x8, [sp, 80]
+	bl	am_cia_e_tick
+	mov	x0, x23
+	bl	am_cia_e_tick
+	mov	x0, x19
+	bl	am_cia_horizon
+	mov	w1, w0
+	mov	x0, x23
+	str	w1, [sp, 72]
+	bl	am_cia_horizon
+	ldr	w1, [sp, 72]
+	mov	w3, 255
+	ldp	x7, x8, [sp, 80]
+	cmp	w1, w0
+
+## (F) the F image's own code: aminds_rpi4_boot.elf, F recipe on spooky_town_fixed.adf (-O3 -flto), objdump -d, enter_one_cck.part.0
+### F-base (f-base, ELF 8c853850...): the test, and the E path the b.ls takes
+   aa2ac:	52800020 	mov	w0, #0x1                   	// #1
+   aa2b0:	b202e7e5 	mov	x5, #0xcccccccccccccccc    	// #-3689348814741910324
+   aa2b4:	3908669f 	strb	wzr, [x20, #537]
+   aa2b8:	f29999a5 	movk	x5, #0xcccd
+   aa2bc:	b200e7e2 	mov	x2, #0x3333333333333333    	// #3689348814741910323
+   aa2c0:	3908a680 	strb	w0, [x20, #553]
+   aa2c4:	3908a281 	strb	w1, [x20, #552]
+   aa2c8:	f9400460 	ldr	x0, [x3, #8]
+   aa2cc:	9b057c00 	mul	x0, x0, x5
+   aa2d0:	eb02001f 	cmp	x0, x2
+   aa2d4:	54005189 	b.ls	aad04 <enter_one_cck.part.0+0xaf4>  // b.plast
+   aad00:	17fffd5c 	b	aa270 <enter_one_cck.part.0+0x60>
+   aad04:	91058280 	add	x0, x20, #0x160
+   aad08:	f9002fe3 	str	x3, [sp, #88]
+   aad0c:	b90063e1 	str	w1, [sp, #96]
+   aad10:	94001eb4 	bl	b27e0 <am_cia_e_tick.isra.0>
+   aad14:	91065280 	add	x0, x20, #0x194
+   aad18:	94001eb2 	bl	b27e0 <am_cia_e_tick.isra.0>
+   aad1c:	b94063e1 	ldr	w1, [sp, #96]
+   aad20:	f9402fe3 	ldr	x3, [sp, #88]
+   aad24:	35ffadc1 	cbnz	w1, aa2dc <enter_one_cck.part.0+0xcc>
+### F-base: am_cia_e_tick.isra.0, the stopped-timers path (13 executed: ldr cbz ldr mov strb strb and cmp b.eq mov ldrb tbz -> ret)
+00000000000b27e0 <am_cia_e_tick.isra.0>:
+   b27e0:	b9400001 	ldr	w1, [x0]
+   b27e4:	340004a1 	cbz	w1, b2878 <am_cia_e_tick.isra.0+0x98>
+   b27e8:	b9401401 	ldr	w1, [x0, #20]
+   b27ec:	52800422 	mov	w2, #0x21                  	// #33
+   b27f0:	3900341f 	strb	wzr, [x0, #13]
+   b27f4:	39004c1f 	strb	wzr, [x0, #19]
+   b27f8:	0a020021 	and	w1, w1, w2
+   b27fc:	7100043f 	cmp	w1, #0x1
+   b2800:	540003e0 	b.eq	b287c <am_cia_e_tick.isra.0+0x9c>  // b.none
+   b2804:	52800002 	mov	w2, #0x0                   	// #0
+   b2808:	39405401 	ldrb	w1, [x0, #21]
+   b280c:	36000361 	tbz	w1, #0, b2878 <am_cia_e_tick.isra.0+0x98>
+   b2878:	d65f03c0 	ret
+### F-cand (f-cand, ELF 7f69ed04...): the test and the skip path
+   aa1dc:	52800020 	mov	w0, #0x1                   	// #1
+   aa1e0:	b202e7e5 	mov	x5, #0xcccccccccccccccc    	// #-3689348814741910324
+   aa1e4:	3908649f 	strb	wzr, [x4, #537]
+   aa1e8:	f29999a5 	movk	x5, #0xcccd
+   aa1ec:	b200e7e1 	mov	x1, #0x3333333333333333    	// #3689348814741910323
+   aa1f0:	3908a480 	strb	w0, [x4, #553]
+   aa1f4:	3908a082 	strb	w2, [x4, #552]
+   aa1f8:	f9400460 	ldr	x0, [x3, #8]
+   aa1fc:	9b057c00 	mul	x0, x0, x5
+   aa200:	eb01001f 	cmp	x0, x1
+   aa204:	54000108 	b.hi	aa224 <enter_one_cck.part.0+0xe4>  // b.pmore
+   aa208:	b9425480 	ldr	w0, [x4, #596]
+   aa20c:	b9425081 	ldr	w1, [x4, #592]
+   aa210:	34006dc0 	cbz	w0, aafc8 <enter_one_cck.part.0+0xe88>
+   aa214:	51000400 	sub	w0, w0, #0x1
+   aa218:	11000421 	add	w1, w1, #0x1
+   aa21c:	b9025081 	str	w1, [x4, #592]
+   aa220:	b9025480 	str	w0, [x4, #596]
+   aa224:	34005322 	cbz	w2, aac88 <enter_one_cck.part.0+0xb48>
+### F: the calls made from enter_one_cck.part.0 (base, then cand)
+#### f-base (3156 instructions)
+      8 am_memory_storage_read16.isra.0
+      6 am_chipset_custom_write.isra.0
+      4 decode_run.lto_priv.0
+      3 am_memory_storage_write16.isra.0
+      2 blt_build_sequence.lto_priv.0
+      2 blt_area_word.lto_priv.0
+      2 am_pa_record_close
+      2 am_den_record_close
+      2 am_cia_e_tick.isra.0
+      1 bus_den_open.lto_priv.0
+      1 bus_den_hand_over.lto_priv.0
+      1 blt_minterm.lto_priv.0
+      1 am_chipset_disk_drive_pins.part.0
+      1 am_chipset_custom_write_offset.isra.0
+      1 am_bus_deliver_samples.part.0
+      1 am_bus_deliver_rows
+#### f-cand (3612 instructions)
+      8 am_memory_storage_read16.isra.0
+      6 am_chipset_custom_write.isra.0
+      4 decode_run.lto_priv.0
+      3 am_memory_storage_write16.isra.0
+      2 blt_build_sequence.lto_priv.0
+      2 blt_area_word.lto_priv.0
+      2 am_pa_record_close
+      2 am_den_record_close
+      2 am_cia_e_tick.part.0.isra.0
+      2 am_cia_advance.part.0
+      1 memcpy.isra.0
+      1 cia_lazy_arm.lto_priv.0
+      1 bus_den_open.lto_priv.0
+      1 bus_den_hand_over.lto_priv.0
+      1 blt_minterm.lto_priv.0
+      1 am_chipset_custom_write_offset.isra.0
+      1 am_bus_deliver_samples.part.0
+      1 am_bus_deliver_rows
+### F-cand: the exact copy of CIA-B inlined at DF3's live select read (the 52-byte memcpy from cia_b at +0x194)
+   abf30:	390377ff 	strb	wzr, [sp, #221]
+   abf34:	39037fff 	strb	wzr, [sp, #223]
+   abf38:	7901c3ff 	strh	wzr, [sp, #224]
+   abf3c:	390393ff 	strb	wzr, [sp, #228]
+   abf40:	390397ff 	strb	wzr, [sp, #229]
+   abf44:	7901cfff 	strh	wzr, [sp, #230]
+   abf48:	7901d3ff 	strh	wzr, [sp, #232]
+   abf4c:	3903abff 	strb	wzr, [sp, #234]
+   abf50:	3903afff 	strb	wzr, [sp, #235]
+   abf54:	390427ff 	strb	wzr, [sp, #265]
+   abf58:	39042bff 	strb	wzr, [sp, #266]
+   abf5c:	39042fff 	strb	wzr, [sp, #267]
+   abf60:	97ff5ad0 	bl	82aa0 <memcpy.isra.0>
+   abf64:	b940dbe1 	ldr	w1, [sp, #216]
+### am_chipset_disk_drive_pins.part.0's size: base 136 instructions, cand 388 (the exact copy, its memcpy call and am_cia_advance inlined)

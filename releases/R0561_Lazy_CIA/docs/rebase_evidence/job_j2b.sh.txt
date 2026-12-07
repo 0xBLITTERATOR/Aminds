@@ -1,0 +1,16 @@
+#!/bin/bash
+# R0561 rebase, job J2b (under the timing lock), after J2a (its clones and Release builds): T5 through oracle_r0561.sh (the candidate
+# against the unchanged 059ff565 machine (main) byte for byte, oracle barriers, the F lines against golden/, oracle frames and audio against the
+# Frozen Reference, the cores schedule at seeds 1 and 2); oracle_r0570.sh G T D on the candidate (the XD side); T4, the structural mutants.
+set -u
+B=/home/francesco/aminds-build; W=/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work   # tmpfs: the outputs are GBs, the disk is near full
+SB=$B/r0561rb-src-base; SC=$B/r0561rb-src-cand; BB=$B/r0561rb-rel-base; BC=$B/r0561rb-rel-cand
+export TMPDIR=$B/tmp
+echo "J2b start $(date '+%F %T') cand $(cat $SC/.r0561rb_commit 2>/dev/null) load $(cut -d' ' -f1-3 /proc/loadavg)"
+echo "=== T5 $(date '+%T')"
+nice -n 19 bash $SC/releases/R0561_Lazy_CIA/tests/host/oracle_r0561.sh $BB $SB $BC $W/t5 "1 2" state_of_the_art capricorn_one workbench_13 spooky; echo "T5 rc $?"
+echo "=== oracle_r0570.sh G T D on the candidate $(date '+%T')"
+nice -n 19 bash $SC/releases/R0570_External_Drives_Profile/tests/host/oracle_r0570.sh $BC $W/o570 G T D; echo "o570 rc $?"
+echo "=== T4 the structural mutants $(date '+%T')"
+( cd $SC && nice -n 19 bash releases/R0561_Lazy_CIA/tests/host/mutate_structure_r0561.sh ) 2>&1 | tail -45; echo "T4 rc ${PIPESTATUS[0]}"
+echo "J2b end $(date '+%F %T') free $(df -h / | awk 'NR==2{print $4}')"

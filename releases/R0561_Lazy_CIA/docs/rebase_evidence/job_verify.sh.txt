@@ -1,0 +1,15 @@
+#!/bin/bash
+# R0561 rebase: the clean-clone verify (R0582 Gate 3's recipe): git clone --no-hardlinks of the worktree, detached at $1, git status clean;
+# cmake -S <clone> -B <build>; cmake --build <build> -j3 --target verify; TMPDIR outside the clone; run by the caller under the timing lock.
+set -u
+B=/home/francesco/aminds-build; C=$1; N=${2:-1}
+V=$B/r0561rb-vclone$N; VB=$B/r0561rb-vbuild$N; LOG=$B/r0561rb-verify$N.log
+export TMPDIR=$B/tmp
+[ -e "$V" ] && { echo "exists $V"; exit 3; }
+git clone -q --no-hardlinks $B/r0561-rebase-wt "$V" && git -C "$V" checkout -q --detach "$C" || exit 3
+echo "verify $N: $(git -C "$V" log --oneline -1); status: [$(git -C "$V" status --short | head -3)] start $(date '+%F %T') load $(cut -d' ' -f1-3 /proc/loadavg)"
+cmake -S "$V" -B "$VB" > $B/r0561rb-verify$N.cfg.log 2>&1; echo "cfg rc $?"
+nice -n 19 cmake --build "$VB" -j3 --target verify > "$LOG" 2>&1; rc=$?
+echo "VERIFY_EXIT=$rc end $(date '+%F %T')"
+echo "PASS lines $(grep -c '\[PASS\]' "$LOG"); lines starting [FAIL] $(grep -c '^\[FAIL\]' "$LOG"); total lines $(wc -l < "$LOG"); sha256 $(sha256sum < "$LOG" | cut -c1-64)"
+tail -5 "$LOG"

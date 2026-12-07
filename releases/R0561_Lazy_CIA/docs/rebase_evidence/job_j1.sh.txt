@@ -1,0 +1,25 @@
+#!/bin/bash
+# R0561 rebase, job J1 (run under the timing lock): clone the branch at $1, build, run the structural checks, CS7, the CIA suites.
+set -u
+B=/home/francesco/aminds-build; C=$1
+SRC=$B/r0561rb-dev; BLD=$B/r0561rb-dev-build
+export TMPDIR=$B/tmp
+echo "J1 start $(date '+%F %T') commit $C load $(cut -d' ' -f1-3 /proc/loadavg)"
+[ -e "$SRC" ] && { echo "J1: $SRC exists, refusing"; exit 3; }
+git clone -q --no-hardlinks $B/r0561-rebase-wt "$SRC" && git -C "$SRC" checkout -q --detach "$C" || { echo clone failed; exit 3; }
+git -C "$SRC" log --oneline -1; git -C "$SRC" status --short | head -3
+cmake -S "$SRC" -B "$BLD" > $B/r0561rb-jobs/j1.cfg.log 2>&1; echo "cfg rc $?"
+nice -n 19 cmake --build "$BLD" -j3 > $B/r0561rb-jobs/j1.build.log 2>&1; echo "build rc $? $(date '+%T')"
+grep -E "error|warning: comparison" $B/r0561rb-jobs/j1.build.log | head -20
+cd "$SRC"
+for c in tests/check_cia_lazy_structure.sh tests/check_audio_lazy_structure.sh tests/check_hash_coverage.sh tests/check_component_observation.sh tests/check_drive_event_closure.sh tests/check_smp_barrier.sh releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh; do
+  echo "=== $c"; nice -n 19 bash "$c" 2>&1 | grep -E "FAIL|found:|expected:|PASS$|: PASS|: FAIL" | head -60; echo "rc ${PIPESTATUS[0]}"
+done
+cd "$BLD" && nice -n 19 ctest -R 'r0561|cia|esync|disk_sense|disk_drive|machine_interrupts|input_port|timing_master|r0559_|smp_barrier|observation' -j3 2>&1 | tail -40
+echo "=== tests first: family S on 0aa351d9 (the A1 horizon unchanged; expected FAIL), against the Frozen Reference $(date '+%T')"
+TF=$B/r0561rb-tf; TFB=$B/r0561rb-tf-build
+[ -e "$TF" ] || { git clone -q --no-hardlinks $B/r0561-rebase-wt "$TF" && git -C "$TF" checkout -q --detach 0aa351d9; }
+git -C "$TF" log --oneline -1
+cmake -S "$TF" -B "$TFB" -DCMAKE_BUILD_TYPE=Release > $B/r0561rb-jobs/j1.tf.cfg.log 2>&1; nice -n 19 cmake --build "$TFB" -j3 --target test_cia_lazy_diff test_cia_lazy_diff_ref > $B/r0561rb-jobs/j1.tf.build.log 2>&1; echo "tf build rc $?"
+nice -n 19 bash "$TF/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh" "$TFB/test_cia_lazy_diff" "$TFB/test_cia_lazy_diff_ref" $B/r0561rb-work/tf 0 1 0 1 0 1 100 300000 2>&1 | grep -v "^  candidate: coverage\|^  candidate: lazy\|^  candidate: checks"; echo "tf rc ${PIPESTATUS[0]}"
+echo "J1 end $(date '+%F %T')"

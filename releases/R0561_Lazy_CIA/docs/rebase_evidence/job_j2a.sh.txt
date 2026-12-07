@@ -1,0 +1,97 @@
+#!/bin/bash
+# R0561 rebase, job J2a v2 (under the timing lock). $1 = candidate commit. Lean on the shared disk (near full, 2026-12-07): the two source
+# trees by git archive (R0436's 108 MB of HIF captures left out: no target reads them), Release builds of the named targets only, the PB6
+# mutant by one recompiled object in a copy of the candidate's library, and every large output in W, the session scratchpad (tmpfs).
+# Release builds of 059ff565 (main, unchanged machine) and the candidate; T2 at full size; T2-XD (the harness on aminds_machine_xd,
+# candidate vs unchanged) and its PB6 mutant; the pins call counter; XD barrier comparisons.
+set -u
+B=/home/francesco/aminds-build; C=$1; J=$B/r0561rb-jobs; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; FL=/home/francesco/Amiga_Floppy
+W=/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work
+export TMPDIR=$B/tmp
+SB=$B/r0561rb-src-base; SC=$B/r0561rb-src-cand; BB=$B/r0561rb-rel-base; BC=$B/r0561rb-rel-cand
+echo "J2a start $(date '+%F %T') commit $C load $(cut -d' ' -f1-3 /proc/loadavg) free $(df -h / | awk 'NR==2{print $4}')"
+for d in $SB $SC $BB $BC; do [ -e $d ] && { echo "exists $d"; exit 3; }; done
+mkdir -p $SB $SC $W
+git -C $B/r0561-rebase-wt archive 059ff565 | tar -x -C $SB --exclude='releases/R0436_Display_Framebuffer/tests/target/*.HIF'
+git -C $B/r0561-rebase-wt archive "$C" | tar -x -C $SC --exclude='releases/R0436_Display_Framebuffer/tests/target/*.HIF'
+echo "$C" > $SC/.r0561rb_commit; echo "base 059ff565, cand $(git -C $B/r0561-rebase-wt rev-parse --short $C); free $(df -h / | awk 'NR==2{print $4}')"
+cmake -S $SB -B $BB -DCMAKE_BUILD_TYPE=Release > $J/j2a.cfgb.log 2>&1; echo "cfg base $?"
+nice -n 19 cmake --build $BB -j3 --target refexport_new refexport_xd aminds_machine_xd aminds_machine > $J/j2a.buildb.log 2>&1; echo "build base $? $(date '+%T')"
+cmake -S $SC -B $BC -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > $J/j2a.cfgc.log 2>&1; echo "cfg cand $?"
+nice -n 19 cmake --build $BC -j3 --target refexport refexport_new refexport_cores oracle refexport_xd test_cores_xd_export r0570_bus_trace_default r0570_bus_trace_xd aminds_machine_xd aminds_machine test_cia_lazy_diff test_cia_lazy_diff_ref > $J/j2a.buildc.log 2>&1; echo "build cand $? $(date '+%T') free $(df -h / | awk 'NR==2{print $4}')"
+grep -E "warning|error" $J/j2a.buildc.log | head
+echo "=== r0561_cia_barrier's golden re-recorded on the tree R0561 now lands on (059ff565), by the R0561_PRE_A1 build of the test, --record $(date '+%T')"
+TB=$SC/releases/R0561_Lazy_CIA/tests/host/test_cia_lazy_barrier.c
+gcc -std=c17 -O2 -DR0561_PRE_A1 -I $SB/include $TB $BB/libaminds_machine.a -lm -lpthread -o $W/barrier_base 2> $W/barrier_base.cc.log; echo "cc barrier base $?"
+gcc -std=c17 -O2 -I $SC/include $TB $BC/libaminds_machine.a -lm -lpthread -o $W/barrier_cand 2> $W/barrier_cand.cc.log; echo "cc barrier cand $?"
+head -3 $W/barrier_*.cc.log
+$W/barrier_base $W/r0561_cia_barriers.golden.new --record | grep -cE "PASS"; echo "record rc ${PIPESTATUS[0]}"
+echo "  the golden's lines that moved (old -> new):"; diff $SC/releases/R0561_Lazy_CIA/tests/host/r0561_cia_barriers.golden $W/r0561_cia_barriers.golden.new | head -40
+echo "  the candidate against the old golden: $($W/barrier_cand $SC/releases/R0561_Lazy_CIA/tests/host/r0561_cia_barriers.golden | grep -c '\[FAIL\]') FAIL"
+$W/barrier_cand $W/r0561_cia_barriers.golden.new | grep -E "FAIL|checks|PASS$" | tail -5; echo "  the candidate against the new golden: $($W/barrier_cand $W/r0561_cia_barriers.golden.new | grep -c '\[PASS\]') PASS, $($W/barrier_cand $W/r0561_cia_barriers.golden.new | grep -c '\[FAIL\]') FAIL"
+# the PB6 mutant: PB6 read on the STORED CIA-B (ADR-0091's alternative without the exact read): am_chipset.c recompiled with the
+# candidate's own command for aminds_machine_xd, and that one member replaced in a copy of the candidate's library
+mkdir -p $W/mut
+python3 -I - $SC/src/machine/am_chipset.c $W/mut/am_chipset_mut.c <<'PY'
+import sys
+s=open(sys.argv[1]).read(); o="am_cia_port_b_pin(&cia_b_exact, 6u)"
+assert s.count(o)==1; s=s.replace(o,"am_cia_port_b_pin(&chipset->cia_b, 6u)"); open(sys.argv[2],'w').write(s); print("mutant PB6-stored source written")
+PY
+python3 -I - $BC/compile_commands.json $SC/src/machine/am_chipset.c $W/mut/am_chipset_mut.c $W/mut/am_chipset.c.o $SC/src/machine > $W/mut/cmd.txt <<'PY'
+import json,sys,shlex
+e=[x for x in json.load(open(sys.argv[1])) if x["file"]==sys.argv[2] and "aminds_machine_xd.dir" in x.get("output", x["command"])]
+assert len(e)==1, len(e)
+a=shlex.split(e[0]["command"]); o=[]; skip=False
+for t in a:
+    if skip: skip=False; continue
+    if t=="-o": skip=True; continue
+    if t==sys.argv[2]: t=sys.argv[3]
+    o.append(t)
+print(e[0]["directory"]); print(shlex.join(o+["-I"+sys.argv[5],"-o",sys.argv[4]]))
+PY
+( cd "$(head -1 $W/mut/cmd.txt)" && eval "$(tail -1 $W/mut/cmd.txt)" ); echo "cc mut obj $?"
+cp $BC/libaminds_machine_xd.a $W/mut/libaminds_machine_xd.a && ( cd $W/mut && ar t libaminds_machine_xd.a | grep -c '^am_chipset.c.o$' && ar r libaminds_machine_xd.a am_chipset.c.o ); echo "ar mut $?"
+cmp -s $BC/libaminds_machine_xd.a $W/mut/libaminds_machine_xd.a && echo "  [FAIL] the mutant library equals the candidate's"
+# T2-XD binaries: the R0561 harness against each tree's aminds_machine_xd (the base as R0561_PRE_A1: it reads the stored fields)
+H=$SC/releases/R0561_Lazy_CIA/tests/host/test_cia_lazy_diff.c
+gcc -std=c17 -O2 -DAM_EXT_DRIVES -I $SC/include $H $BC/libaminds_machine_xd.a -lm -o $W/t2xd_cand 2> $W/t2xd_cand.cc.log; echo "cc t2xd cand $?"
+gcc -std=c17 -O2 -DAM_EXT_DRIVES -DR0561_PRE_A1 -I $SB/include $H $BB/libaminds_machine_xd.a -lm -o $W/t2xd_base 2> $W/t2xd_base.cc.log; echo "cc t2xd base $?"
+gcc -std=c17 -O2 -DAM_EXT_DRIVES -I $SC/include $H $W/mut/libaminds_machine_xd.a -lm -o $W/t2xd_mut 2> $W/t2xd_mut.cc.log; echo "cc t2xd mut $?"
+head -5 $W/t2xd_*.cc.log
+echo "=== T2 full size: the candidate (aminds_machine) against the Frozen Reference $(date '+%T')"
+nice -n 19 bash $SC/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh $BC/test_cia_lazy_diff $BC/test_cia_lazy_diff_ref $W/t2 400 400000 100 200000 16 600000; echo "T2 rc $?"
+echo "=== T2-XD full size: the candidate on aminds_machine_xd against the UNCHANGED machine's aminds_machine_xd (059ff565) $(date '+%T')"
+nice -n 19 bash $SC/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh $W/t2xd_cand $W/t2xd_base $W/t2xd 400 400000 100 200000 16 600000; echo "T2-XD rc $?"
+echo "=== T2-XD on the PB6 mutant (must FAIL) $(date '+%T')"
+nice -n 19 bash $SC/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh $W/t2xd_mut $W/t2xd_base $W/t2xdm 100 300000 20 200000 8 600000; echo "T2-XD mutant rc $?"
+echo "=== the pins call counter $(date '+%T')"
+gcc -std=c17 -O2 -DAM_EXT_DRIVES -I $SC/include -c $J/pins_count_wrap.c -o $W/pins_count_wrap.o; echo "cc wrap $?"
+L=$(cat $BC/CMakeFiles/refexport_xd.dir/link.txt)
+case "$L" in *" -o refexport_xd "*) ;; *) echo "  [FAIL] link.txt has no ' -o refexport_xd '"; echo "$L" | head -c 400;; esac
+( cd $BC && eval "${L/ -o refexport_xd / -o $W/refexport_xd_count $W/pins_count_wrap.o -Wl,--wrap=am_chipset_disk_drive_pins -Wl,--wrap=am_bus_drive_sense_bits -Wl,--wrap=am_bus_drive_pins_event }" ); echo "link count $?"
+ls -la $W/refexport_xd_count
+cnt() {  # cnt <tag> <adf> <fields> [extra]
+  local tag=$1 a=$2 n=$3; shift 3
+  ( cd $SC && nice -n 19 $W/refexport_xd_count --rom $ROM --adf "$a" --fields $n --title $tag --commit scratch --out $W/cnt.$tag.manifest "$@" > /dev/null 2> $W/cnt.$tag.err ); echo "  $tag rc $? $(grep -c '^F ' $W/cnt.$tag.manifest) F lines"; grep r0561rb $W/cnt.$tag.err | sed 's/^/    /'
+}
+cnt state_of_the_art "$FL/State of the Art (Spaceballs).adf" 12800 --machine-profile a500_pal --stages $SC/golden/state_of_the_art/stages.txt
+cnt capricorn_one "$FL/Capricorn One (Cydonia).adf" 12000 --machine-profile a500_pal --stages $SC/golden/capricorn_one/stages.txt
+cnt workbench_13 "$FL/Wb13_1.adf" 6000 --machine-profile a500_pal --stages $SC/golden/workbench_13/stages.txt
+cnt spooky "$FL/spooky_town_fixed.adf" 18500 --machine-profile a500_pal
+ln -sfn "$FL/Eon (The Black Lotus) B.adf" $W/eon_b.adf; printf '0 disk insert df1 %s\n' "$W/eon_b.adf" > $W/df1_eonb.script
+cnt wb_df1_df3 "$FL/Wb13_1.adf" 6000 --machine-profile a500_pal_df1_df3 --script $W/df1_eonb.script
+echo "=== XD: the unchanged machine's refexport_xd against the candidate's, barrier files and manifests $(date '+%T')"
+xdc() { # xdc <tag> <adf> <fields> [extra]
+  local tag=$1 a=$2 n=$3; shift 3
+  ( cd $SB && nice -n 19 $BB/refexport_xd --rom $ROM --adf "$a" --fields $n --title x --commit scratch --out $W/xb.$tag.manifest --barriers $W/xb.$tag.bar "$@" > /dev/null 2> $W/xb.$tag.err; echo $? > $W/xb.$tag.rc ) &
+  ( cd $SC && nice -n 19 $BC/refexport_xd --rom $ROM --adf "$a" --fields $n --title x --commit scratch --out $W/xc.$tag.manifest --barriers $W/xc.$tag.bar "$@" > /dev/null 2> $W/xc.$tag.err; echo $? > $W/xc.$tag.rc ) &
+  wait
+  echo "  $tag rc base $(cat $W/xb.$tag.rc) cand $(cat $W/xc.$tag.rc); barrier file $(stat -c %s $W/xc.$tag.bar) bytes"
+  if cmp -s $W/xb.$tag.bar $W/xc.$tag.bar && cmp -s $W/xb.$tag.manifest $W/xc.$tag.manifest; then echo "  [PASS] $tag: barrier file and manifest byte-identical (bar sha256 $(sha256sum < $W/xc.$tag.bar | cut -c1-16)...; $(grep '^xd: ' $W/xc.$tag.err))"
+  else echo "  [FAIL] $tag: $(cmp $W/xb.$tag.bar $W/xc.$tag.bar | head -1) / $(cmp $W/xb.$tag.manifest $W/xc.$tag.manifest | head -1)"; fi
+  rm -f $W/xb.$tag.bar $W/xc.$tag.bar
+}
+xdc spooky_df0 "$FL/spooky_town_fixed.adf" 18500 --machine-profile a500_pal
+xdc wb_df1_df3 "$FL/Wb13_1.adf" 6000 --machine-profile a500_pal_df1_df3 --script $W/df1_eonb.script
+xdc wb_df1 "$FL/Wb13_1.adf" 6000 --machine-profile a500_pal_df1 --script $W/df1_eonb.script
+echo "J2a end $(date '+%F %T') free $(df -h / | awk 'NR==2{print $4}')"

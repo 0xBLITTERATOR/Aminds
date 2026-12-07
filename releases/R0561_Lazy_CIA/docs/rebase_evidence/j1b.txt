@@ -1,0 +1,156 @@
+# R0561 rebase - job J1b (7a657e61, under the timing lock, 2026-12-07): build, the ctest subset with main's CIA-reaching suites, the failures re-run alone,
+# and TESTS FIRST: family S with 0aa351d9's am_cia.c (the A1 horizon before the fix) swapped into the same scratch tree, then restored. Build noise removed.
+J1b start 2026-12-07 20:36:11 commit 7a657e61 load 0.37 0.88 1.32 free 1,4G
+7a657e61 R0561 rebase (6): main's suites that reach a chipset's CIA directly, through A1's entries (J1's findings)
+cfg rc 0
+build rc 0 20:36:51 free 455M
+ctest rc 8
+34/51 Test #344: r0564_observation_mutants .........***Not Run (Disabled)   0.00 sec
+38/51 Test #353: r0570_mutants .....................***Not Run (Disabled)   0.00 sec
+39/51 Test #354: r0570_identity ....................***Not Run (Disabled)   0.00 sec
+40/51 Test #355: r0570_kickstart ...................***Not Run (Disabled)   0.00 sec
+41/51 Test #356: r0570_oracle ......................***Not Run (Disabled)   0.00 sec
+42/51 Test #357: r0570_hotloop .....................***Not Run (Disabled)   0.00 sec
+93% tests passed, 3 tests failed out of 45
+	139 - games_twins (Failed)
+	141 - games_refguard (Failed)
+	459 - r0561_cia_barrier (Failed)
+=== rerun alone: games_twins
+1/1 Test #139: games_twins ......................***Failed    0.05 sec
+  [FAIL] whole file src/machine/am_cia.c: the two trees DIFFER
+  [FAIL] whole file include/aminds/am_cia.h: the two trees DIFFER
+check_r0565_twins: FAIL
+The following tests FAILED:
+	139 - games_twins (Failed)
+Errors while running CTest
+=== rerun alone: games_refguard
+1/1 Test #141: games_refguard ...................***Failed    2.16 sec
+  [FAIL] the twin check FAILS
+  [FAIL] whole file src/machine/am_cia.c: the two trees DIFFER
+  [FAIL] whole file include/aminds/am_cia.h: the two trees DIFFER
+check_r0565_twins: FAIL
+check_reference_correction_r0565: FAIL
+The following tests FAILED:
+	141 - games_refguard (Failed)
+Errors while running CTest
+=== rerun alone: r0561_cia_barrier
+1/1 Test #459: r0561_cia_barrier ................***Failed    0.01 sec
+  [FAIL] (C 3) barrier 0 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 1 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 2 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 3 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 4 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 5 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 6 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (C 3) barrier 7 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (I 3) barrier 0 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (I 3) barrier 1 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (I 3) barrier 2 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (I 3) barrier 3 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (I 3) barrier 4 after the probe: the hash and its eight group hashes equal the unchanged machine's
+  [FAIL] (I 3) barrier 5 after the probe: the hash and its eight group hashes equal the unchanged machine's
+=== tests first: family S on 0aa351d9's am_cia.c (the A1 horizon unchanged; expected FAIL), against the Frozen Reference 20:40:42
+ 1 file changed, 1 insertion(+), 23 deletions(-)
+tf build rc 0
+--- family R: 0 seeds x 1 colour clocks
+  candidate: tree: the machine (A1); family R, seeds 1..0, 1 colour clocks each
+  candidate: grand 14650fb0739d0383
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family R, seeds 1..0, 1 colour clocks each
+  reference: grand 14650fb0739d0383
+  [PASS] family R: the two traces are byte-identical (23 bytes, 1 lines)
+--- family D: 0 seeds x 1 colour clocks
+  candidate: tree: the machine (A1); family D, seeds 1..0, 1 colour clocks each
+  candidate: grand 14650fb0739d0383
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family D, seeds 1..0, 1 colour clocks each
+  reference: grand 14650fb0739d0383
+  [PASS] family D: the two traces are byte-identical (23 bytes, 1 lines)
+--- family L: 0 seeds x 1 colour clocks
+  candidate: tree: the machine (A1); family L, seeds 1..0, 1 colour clocks each
+  candidate: grand 14650fb0739d0383
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family L, seeds 1..0, 1 colour clocks each
+  reference: grand 14650fb0739d0383
+  [PASS] family L: the two traces are byte-identical (23 bytes, 1 lines)
+--- family S: 40 seeds x 200000 colour clocks
+  candidate: tree: the machine (A1); family S, seeds 1..40, 200000 colour clocks each
+  candidate: grand 60683b6dc14d3990
+  candidate: invariant violations: I1 0, I2 229850, I3 0, I4 16032, I5 0; D3 arm formula 10021
+  candidate: R0561 T2 CANDIDATE: FAIL
+  reference: tree: the Frozen Reference; family S, seeds 1..40, 200000 colour clocks each
+  reference: grand 9e66371d8ac2f35d
+  [FAIL] the candidate build exited 1
+  [FAIL] family S: the traces differ: /home/francesco/aminds-build/r0561rb-work/tf/cand.S.trace /home/francesco/aminds-build/r0561rb-work/tf/ref.S.trace differenza: byte 13, riga 1; seeds differing: 28
+R0561 T2: FAIL
+tf rc 1
+restored build rc 0
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  [PASS] family R: the two traces are byte-identical (23 bytes, 1 lines)
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  [PASS] family D: the two traces are byte-identical (23 bytes, 1 lines)
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  [PASS] family L: the two traces are byte-identical (23 bytes, 1 lines)
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  [PASS] family S: the two traces are byte-identical (4797 bytes, 160 lines)
+R0561 T2: PASS
+fixed rc 0
+J1b end 2026-12-07 20:40:53 free 1,4G
+J1b EXIT 0
+
+# the ctest log's summary:
+ 1/51 Test  #93: cia_core ..........................   Passed    0.00 sec
+ 2/51 Test  #95: machine_interrupts ................   Passed    0.01 sec
+ 3/51 Test  #94: machine_cia .......................   Passed    0.01 sec
+ 4/51 Test  #96: esync_access ......................   Passed    0.00 sec
+ 5/51 Test  #89: timing_master_clock ...............   Passed    0.01 sec
+ 6/51 Test  #97: iack_esync ........................   Passed    0.00 sec
+ 7/51 Test #125: games_a_wordsync ..................   Passed    0.00 sec
+ 8/51 Test #126: games_a_wordsync_ref ..............   Passed    0.00 sec
+ 9/51 Test #127: games_b_cia_output ................   Passed    0.00 sec
+10/51 Test #128: games_b_cia_output_ref ............   Passed    0.00 sec
+11/51 Test #129: games_c_chip_repeat ...............   Passed    0.01 sec
+12/51 Test #130: games_c_chip_repeat_ref ...........   Passed    0.01 sec
+13/51 Test #107: disk_sense ........................   Passed    0.06 sec
+14/51 Test #108: disk_drive ........................   Passed    0.36 sec
+15/51 Test #133: games_f_trace .....................   Passed    0.00 sec
+16/51 Test #134: games_f_trace_ref .................   Passed    0.00 sec
+17/51 Test #132: games_d_hires_d8_ref ..............   Passed    2.71 sec
+18/51 Test #131: games_d_hires_d8 ..................   Passed    2.81 sec
+19/51 Test #137: games_e_ae_pc .....................   Passed    2.50 sec
+20/51 Test #138: games_e_ae_pc_ref .................   Passed    2.51 sec
+21/51 Test #139: games_twins .......................***Failed    0.05 sec
+22/51 Test #140: games_d_addendum_equiv ............   Passed    0.07 sec
+23/51 Test #141: games_refguard ....................***Failed    2.06 sec
+24/51 Test #203: input_port ........................   Passed    0.06 sec
+25/51 Test #255: smp_barrier_check .................   Passed    2.87 sec
+26/51 Test #256: smp_barrier_unit ..................   Passed    9.77 sec
+27/51 Test #135: games_g_vposw .....................   Passed   68.98 sec
+28/51 Test #136: games_g_vposw_ref .................   Passed   68.98 sec
+29/51 Test #314: r0559_audio_copper ................   Passed    0.01 sec
+30/51 Test #315: r0559_audio_equal .................   Passed    0.00 sec
+31/51 Test #297: r0542_observation_7c_mutants ......   Passed   56.33 sec
+32/51 Test #316: r0559_audio_lazy_structure ........   Passed    7.75 sec
+33/51 Test #313: r0559_audio_diff ..................   Passed   14.90 sec
+34/51 Test #344: r0564_observation_mutants .........***Not Run (Disabled)   0.00 sec
+35/51 Test #350: r0570_units .......................   Passed    0.09 sec
+36/51 Test #351: r0570_layout ......................   Passed    0.00 sec
+37/51 Test #352: r0570_cores_layout ................   Passed    0.00 sec
+38/51 Test #353: r0570_mutants .....................***Not Run (Disabled)   0.00 sec
+39/51 Test #354: r0570_identity ....................***Not Run (Disabled)   0.00 sec
+40/51 Test #355: r0570_kickstart ...................***Not Run (Disabled)   0.00 sec
+41/51 Test #356: r0570_oracle ......................***Not Run (Disabled)   0.00 sec
+42/51 Test #357: r0570_hotloop .....................***Not Run (Disabled)   0.00 sec
+43/51 Test #458: r0561_cia_diff ....................   Passed   21.65 sec
+44/51 Test #459: r0561_cia_barrier .................***Failed    0.01 sec
+45/51 Test #460: r0561_cia_equal ...................   Passed    0.04 sec
+46/51 Test #318: r0559_audio_loop_split_selftest ...   Passed   34.01 sec
+47/51 Test #461: r0561_cia_lazy_structure ..........   Passed   16.63 sec
+48/51 Test #558: cia_serial ........................   Passed    0.00 sec
+49/51 Test #566: kbd_cia_integration ...............   Passed    0.19 sec
+50/51 Test #317: r0559_audio_loop_split ............   Passed   51.07 sec
+51/51 Test #467: r0543_observation_7d_mutants ......   Passed  115.00 sec
+93% tests passed, 3 tests failed out of 45
