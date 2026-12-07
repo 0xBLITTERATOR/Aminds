@@ -3,7 +3,8 @@
 # and the corrected Frozen Reference (reference/src, reference/include) - statement for statement. This extracts each rule's code
 # from both trees and requires the two extracts equal (R0563's check_ipl_text.sh shape):
 #   A  the DSKLEN starting write's clear (the start branch's `dsk_active = 1u;` and the line after it);
-#   B  the CIA output block: am_cia.c and am_cia.h, which are identical files in both trees (whole-file);
+#   B  the CIA output block: am_cia.c and am_cia.h, which are identical files in both trees (whole-file) but for R0561's one declared A1
+#      block in each new-machine file (below, B_DECL; R0561's rebase, 2026-12-07);
 #   C  the window table's CHIP row and resolve_cycle (the offset mask);
 #   D  bpl_ddf_window, the whole function, with ONE declared substitution (ADR-0026 A3 addendum D-A3.1 (A3.2), below);
 #   E  ae_consumed_bytes, the whole function, and am_cpu.c/am_cpu.h whole-file (identical files in both trees);
@@ -49,8 +50,31 @@ def both(label, getter, sig):
     else: bad(f"{label}: the two trees DIFFER")
 both("A the DSKLEN starting write", lambda t: block(rd(t + "src/machine/am_chipset.c"), "chipset->dsk_active = 1u;\n                chipset->dsk_synced", "WORDSYNC gate */\n"),
      "chipset->dsk_synced = 0u;")
-for f, sig in (("src/machine/am_cia.c", "cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;"), ("include/aminds/am_cia.h", "#define AM_CIA_SDR_OUT_UNDERFLOWS 16u"),
-               ("src/machine/am_cpu.c", "static uint32_t ae_consumed_bytes(uint16_t op, uint8_t is_write)"), ("include/aminds/am_cpu.h", "uint8_t trace_pending;"),
+# B: ONE DECLARED, EXACT REMOVAL PER FILE (R0561's rebase onto main, 2026-12-07; ADR-0022 Amendment A1 D3, RATIFIED by Francesco 2026-11-15,
+# "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"; releases/R0561_Lazy_CIA/docs/rebase_record.txt). A1 adds to the NEW MACHINE's am_cia.c and
+# am_cia.h one block each - am_cia_advance and am_cia_horizon, the two pure helpers of the chipset's deferred E ticks, with their comments -
+# and to nothing else in either file; the Frozen Reference has no deferred state and keeps its files. So rule B's whole-file comparison is
+# made with that one block removed from the new machine's file: it must start with B_START and end with B_END, occur EXACTLY ONCE, and with
+# it removed the new machine's file must equal the Reference's character for character, so nothing else in either file can drift (rule D's
+# shape). [Was: both("whole file src/machine/am_cia.c" / "include/aminds/am_cia.h", ...) with the two files equal.]
+B_DECL = {
+    "src/machine/am_cia.c": ("/*\n * R0561 (ADR-0022 Amendment A1 D3, RATIFIED 2026-11-15) - n E TICKS AT ONCE.\n", "    return best;\n}\n\n"),
+    "include/aminds/am_cia.h": ("/*\n * R0561 (ADR-0022 Amendment A1 D3, RATIFIED 2026-11-15: \"R0561: ratifico;\n", "uint32_t am_cia_horizon(const am_cia_t *cia);\n\n"),
+}
+def b_declared(f, sig):
+    a = rd(N + f); b = rd(R + f); st, en = B_DECL[f]
+    if sig not in a:
+        bad(f"B whole file {f}: the signature {sig!r} is missing"); return
+    i = a.find(st); j = a.find(en, i) if i >= 0 else -1
+    if a.count(st) != 1 or j < 0 or b.count(st) != 0:
+        bad(f"B whole file {f}: the declared A1 block does not occur exactly once in the new machine (start {a.count(st)}, end {'found' if j >= 0 else 'missing'}) or occurs in the Reference ({b.count(st)})"); return
+    if a[:i] + a[j + len(en):] == b:
+        ok(f"B whole file {f}: equal in both trees but for the one declared A1 block ({len(a[i:j + len(en)].splitlines())} lines; {len(b.splitlines())} lines otherwise), signature present")
+    else:
+        bad(f"B whole file {f}: the two trees DIFFER beyond the declared A1 block")
+for f, sig in (("src/machine/am_cia.c", "cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;"), ("include/aminds/am_cia.h", "#define AM_CIA_SDR_OUT_UNDERFLOWS 16u")):
+    b_declared(f, sig)
+for f, sig in (("src/machine/am_cpu.c", "static uint32_t ae_consumed_bytes(uint16_t op, uint8_t is_write)"), ("include/aminds/am_cpu.h", "uint8_t trace_pending;"),
                ("src/machine/am_timing.c", "if (timing->vpos >= frame_line_count(timing)) {"), ("include/aminds/am_timing.h", "am_timing_set_field_long")):
     both(f"whole file {f}", lambda t, f=f: rd(t + f), sig)
 both("C the CHIP row", lambda t: block(rd(t + "src/machine/am_memory.c"), "{ 0x000000u, 0x1FFFFFu,", "\n"), "AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED")
