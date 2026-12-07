@@ -1,0 +1,59 @@
+R0582 "Clean Core2" - GATE 1 RECORD (2026-12-07)
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate Model Policy's Gate 1 default (Gates 2 and 3 on Opus by Gate 0's rule-13 decision; Gate 0 ran on Opus, a recorded rule-14 deviation). .claude/settings.json carries no model pin. No fallback observed.
+Worktree /home/francesco/aminds-build/r0582-gate0-wt, branch r0582-gate0, head a643c88a at the start, on top of R0581's branch r0581-gate0 (his Q3 b). R0581's files were READ ONLY (the spec, the Gate 1 documents, the S1/S2 readings, round 3's design note, the S2 run sheet, the sources under src/hal/rpi4 as they are on that branch).
+No code, no test script, no image, no ROM/ADF byte, no screenshot is in anything written. Nothing under src/ or tests/ or docs/adr/ was touched. The board was not touched. One build-class action: the timed model (a Python script, not a build) was run under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19, TMPDIR in aminds-build/tmp, one process, 35 s. A first run of it was killed by plain kill of its two PIDs (no pkill) after it was found quadratic (an unpruned list of clean intervals); the second run is the one recorded.
+
+WHAT WAS READ (all in place): CLAUDE.md; docs/gate0 whole (research, dependency_and_options, domanda, question_check_gate0, question_check_r3 (corrections), risposte.md (HIS ANSWERS, binding), sources/, evidence/, tools/); proposal B's draft and its Gate 2 attempt-1 review from r0562-gate0 (git show);
+R0581's Gate 1 shape (specs/full_height.txt FH-3.5, FH-10.3, section 5, section 7; docs/gate1/gate1_record.txt, sitting_plan.txt, adr_0058_a6.txt) and its S2 reading, S2 run sheet and round 3's design note; R0580's Release Document;
+ADR-0084 (D1, D2 F-rules, D4 items 3-8, D7, A-1, A-2, the Amends table, A-Q1); R0546's flip_cells_timed.py; src/hal/rpi4/smp_flip_cells.h, smp_flip_worker_main.c, am_fb_rpi4.c (the clean, the publication), main.c (fc_start, fc_status); tests/check_flip_worker.sh and flip_worker_scan.py (headers);
+check_cck_structure.sh (header). docs/gate0/tools/verify_quotes_gate0.sh was re-run: 51 checks, ALL PASS.
+
+WHAT WAS DONE (the deliverables, all plain text except the two .md the project writes as .md):
+  1. releases/R0582_Clean_Core2/R0582_Clean_Core2.md                    the Release Document, revision 1 (the changed decision said plainly in section 1; the two rule variants in section 4; the interval in section 5; the open points in section 8)
+  2. releases/R0582_Clean_Core2/specs/clean_core2.md                    the normative specification, revision 1 (CC-0 .. CC-19; the ten findings answered by clause in CC-18)
+  3. docs/gate1/adr_0084_a_draft.txt                                     ADR-0084 Amendment A-4, revision 2 of proposal B (A-4.0 his words; A-4.1-A-4.5; A-4.6 the 16-row Amends table; A-4.Q what he ratifies)
+  4. docs/gate1/sitting_plan.txt                                         Italian, ONE boot of ONE image (R0581+R0582), the table leading (kernel / nome log / esito da verificare), the open points written as open, the foreseen failures to inject
+  5. docs/gate1/clean_timed_model.py.txt and clean_timed_model_out.txt   the timed model's numbers for the late-field rule (R0546's model extended; regression against the original at C = 0: SAME on four configurations)
+  6. this record
+
+HOW THE TEN GATE 2 ATTEMPT-1 FINDINGS ARE CARRIED (the table with every clause is specs/clean_core2.md CC-18; here the one-line account)
+  F1  barrier                  CC-5.1-5.4 (D7.5.9.15, B2.6.9, B2.4.1, B2.6.2 as analogy), CC-4.2 (two dsb sy INSIDE fw_clean), CC-10 F11 (the listing rule), CC-16 B1-B3 (mutants); the explorer cannot see it (CC-15.4 says so)
+  F2  late rule + cdrop        CC-8 whole: L1 and L2 written completely (CC-8.2), the timed model at N = 5, C = 0.4-1.8 ms (CC-8.3), the reading (CC-8.4); the choice HIS (ADR A-4.D6, A-4.Q1); holds/health during a clean CC-4.4
+  F3  the wrong statistic      CC-8.1 (the fph low tail, 30 of 75 and 46 of 120 windows; the t = 10 window's p95 11,000)
+  F4  unkeyed mark             CC-6 (the publication's sequence; newest slot only), CC-16 M-IDX/M-OLD, CC-15.4 (invariant M6)
+  F5  cell facts               CC-7.1-7.2 (ctl 96 of 128; stat 384 of 384, the span full), CC-11 (grammar), CC-7.4 (alignment)
+  F6  F6 uncheckable           CC-10 (option (i): ONE noinline function fw_clean; F4/F6/F9 amended), CC-15.2 T-RANGE (the dataflow property), CC-16 B4-B7 (invalidate mutants)
+  F7  wrong checker            CC-10 (check_flip_worker.sh + flip_worker_scan.py; check_smp_flip.sh not amended; R-FLIP-SCAN does not fire)
+  F8  instruction count        CC-3.3 (five a line: 125,440 and 139,160 a field)
+  F9  Amends list, paths       ADR A-4.6 (16 rows), CC-9 (cut-on, cut-off, not-started, init, cal)
+  F10 his words, the reopening CC-0.2 (verbatim; "THIS RELEASE CHANGES THAT DECISION OF HIS, WITH HIS KNOWLEDGE"), ADR A-4.0 and A-4.Q2, Release Document section 1
+  N1-N10 are answered in CC-18's second half (N4's declared kill/non-kill included).
+
+DECISIONS OF THIS GATE (technical, ours; each in the spec or the ADR draft with its alternative):
+  - THE BARRIER FORM: dsb sy, two a clean, BOTH INSIDE fw_clean (so the listing can see them); the DMB not taken (sourced by inference only; R-CLEAN-DMB); domain sy (the project's form; the post's target is outside the Inner Shareable domain; ish unsourced and not needed).
+  - CORE 0 KEEPS ONE dsb sy before the stamp (the protocol does not need it: B2.6.10): to keep the stamp's meaning for fage/fph. Gate 2 may strike it. Said as DECIDED, not as a requirement.
+  - fb_clean_lines_nohook is REMOVED (an unused static function does not build under -Werror).
+  - THE CELLS: ctl gains fb_base, clean_len, clean_stride (96 of 128), plus clean_guard_us only under L2; stat gains two values and is then FULL (384 of 384): a third value needs the span changed (not done).
+  - THE REPORTED COUNTERS: fcl (takes with the newest clean incomplete at the target) and fcmax (the window's longest clean); recorded, not judged; one new STOP: streaks_seen; one REPORTED: lag_noticed; fcmax > 1,800 us REPORTED C-OUT-OF-MODEL.
+  - THE SITTING reads R0581's own picture keys NOT again (his S1 answers stand, statement_s1.txt): R0582 changes no pixel.
+  - THE FIX-UPS TO THE FROZEN CHECKS are named (R0546's check_publish_clean.sh and run_publish_nohook_test.sh: the CLAUDE.md exception).
+
+A FINDING OF THIS GATE, TO TELL HIM AND GATE 2 (it changed the text, not the plan): Gate 0's two rules, as written ("L1 post when clean; L2 a publication whose clean is not done at T waits"), COINCIDE as long as the clean is an atomic loop started on sight: core 2 is one processor, so a target that
+  falls inside a clean is served at its end whichever take rule is written. The first model run showed it (L1 and L2 identical to the digit at every C). The only way to post ON TIME is not to start a clean that could not end before the target. L2 is therefore written with a GUARD G
+  (CC-8.2): clean on sight only if the next target is at least G away, else defer the clean until after the target's post, and take the newest cleaned publication. The consequence, in numbers (CC-8.3/8.4): L2 costs repeats and cuts (0.8 percent of the fields at the oracle guard, 2.4 percent at the fixed
+  1,800 us guard) and needs a constant the sitting has not measured; L1 costs latency (2.8 percent of the fields up to 0.56 ms late at C = 0.56 ms) and no constant. Gate 0's recommendation (L1) stands, now with figures; the choice stays HIS.
+
+WHAT COULD NOT BE SOURCED (said, not guessed; each with how the sitting tests it): (1) core 2's clean rate and its interference with core 0 (no ARM or TRM source gives a cycle cost; the interval [0, 1] of CC-3.3; the sitting's fcmax and rule L); (2) the display's latch position and so the slack for a late post (ADR-0084 D4.5
+  "[unverified]"; the model runs 1.0, 2.0 and 3.2 ms; his eyes and fskew); (3) the formal-model reading of the DMB (not extracted; the DMB is not taken); (4) that dsb ish would suffice (not needed); (5) that the VideoCore's scan-out reads at or beyond the PoC (carried since R0456; the sitting's streak watch);
+  (6) the chain's last link (the clean after the acquire and the DSB reaching core 0's dirty line) rests on D7.5.9.5/Table D7-3 and TRM 6.4.2, not on the formal model: a hypothesis until the sitting; (7) that a dc cvac of a never-dirty or already-clean line costs less (relevant to R0581's pad skip, not here); (8) the linearity of the clean's cost in bytes (one measurement).
+  Model parameters that are choices, not sources: the round trip uniform [0, 400] us (the board's p99 is 324-368 us), the publication delay 500-2500 us (table C's), the latch distances 1.0/2.0/3.2 ms, w = 500/2,000, the t = 10 shape's phase (u = 8,533).
+
+DEVIATIONS: (1) the brief's "late-field rule (post late vs show the old picture again)" is carried as asked, but L2 acquired a guard (above): a deviation from Gate 0's wording of L2, flagged. (2) The model was run for the O2 display only (the display repeats lrep/lover are counted for the latched model); O1 and O2S2 are not tabulated here (R0546's tables B-F cover the buffer protocol under all
+  three; the clean does not change them: cdrop under L1 equals today's at every C). (3) The reader (read_s1_r0582.py) and the injected set are DECLARED here (CC-17.3, CC-17.6, the sitting plan); none is written. (4) The sitting plan names kernel8-r0582-f and r0582_s1_f.log provisionally (Gate 3 fixes names and sha256).
+  (5) The Gate 2 reviewer must read this against the R0581 branch: the clean range of FH-3.5 is R0581's text.
+
+OPEN FOR GATE 2 (attack points): the chain's last link (CC-5.6 i) and whether the sitting is enough evidence; the kept dsb sy on core 0; L2's guard as a ratified constant; fw_clean's F11 rules and whether a listing can see "acquire load precedes the call"; the status span being full; the cut-off recipe's inclusion (CC-9.2);
+  the claim "L1 and L2 coincide for an atomic clean without a guard" (the model reproduces it; Gate 2 may re-derive); the stat/ctl layout under -fno-lto and the explorer sharing smp_flip_cells.h; whether to ask Fable for the DMB (R-CLEAN-DMB).
+OPEN QUESTIONS FOR HIM (at ratification; Manifest 6.3): the ten points of ADR A-4.Q, above all (1) the rule L1/L2 and (2) that this changes his A-Q1 (xii) and D4.7. AT THE FREEZE: the freeze order and the image on which R0581's rule L is read.
+NOT DONE (by design): no code; no test; no ADR file edited (the draft is a separate file, applied at Gate 3); no sitting simulated; Gate 2 not started; no question put to him.

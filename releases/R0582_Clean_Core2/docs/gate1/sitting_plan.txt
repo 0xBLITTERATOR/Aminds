@@ -1,0 +1,96 @@
+R0582 - PIANO DELLA SEDUTA S1 (l'immagine R0581 + R0582: il quadro alto 784 x 572 con la pulizia sul core 2) - BOZZA, revisione 1 (2026-12-07, Gate 1, Sonnet 5.5)
+
+LA SEDUTA, UN AVVIO, UN'IMMAGINE (F). Le tue parole: "b: base il ramo di R0581 ... Una sola linea di lavoro, tutta sul quadro alto" e "a: no" all'avvio di prova. Quindi: NESSUN avvio di prova prima della ratifica;
+NESSUN avvio dell'immagine R0582 da sola a 256 righe; NESSUN avvio Pico (kernel8-r0580-p-shipped resta l'ultima immagine per il Pico); NESSUN avvio H, a meno che il PC trovi che l'hash della scheda possa
+cambiare (non dovrebbe: lo specifico alla CC-14.4; se succede, il foglio lo scrive prima).
+
+  kernel                        | nome log          | esito da verificare (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta)
+  ------------------------------+-------------------+------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0582-f/             | r0582_s1_f.log    | LA CATTURA (picocom) PARTE PRIMA di dare corrente. Sulla scheda vanno TUTTI e tre i file della cartella (immagine, config.txt, SHA256SUMS): il config.txt ha la riga
+  (l'immagine di serie nuova:  |                   |    max_framebuffer_height=1500; senza quella la scheda da' 4 immagini e il quadro resta a 256 righe. Accendi con i tre dispositivi gia' collegati (come a R0580/R0581);
+  quadro alto 784 x 572 di     |                   |    la scheda e' quella di R0581 (DF0 = la copia di Spooky Town col nome Wb13_1.adf; DF1 come allora).
+  R0581 + la pulizia           | 0. SUBITO dopo l'accensione guarda nel terminale le DUE righe di avvio: "[R0581] presented area: 784 x 572 ... granted width=784, height=572, ... 5 buffers" e
+  dell'immagine sul core 2     |                   |       "[R0582] picture clean: core 2, rule L1, base=0x..., len=1781248, stride=64" (la regola e' quella che avrai ratificato: L1 o L2). Se manca la seconda riga, o il prefisso
+  di R0582; USB host,          |                   |       e' "[R0581]"/"[R0580]" soltanto, o il banner e' r0581-f2: l'immagine non e' questa, NON VALE. Se la prima dice "784 x 512": il firmware non ha concesso il quadro alto
+  tastiera, mouse, joystick,   |                   |       (NON PIU' ALTO): FINISCI LO STESSO il giro e dimmelo (avvio valido; il lettore lo riporta, non lo accetta).
+  drive esterni, menu F12;     | a. Lascia girare Spooky Town per ALMENO SEI MINUTI E MEZZO (390 secondi: le finestre fino a t = 365 s e un po' oltre) SENZA toccare niente e SENZA aprire il menu.
+  sha256 al Gate 3             |                   |    GUARDA l'immagine mentre gira (che cosa cercare: sotto, cose 2 e 3). La regola L la giudica il log fino alla prima apertura del menu: nessuna domanda su questo.
+                               | b. Rispondi alle sei domande qui sotto (le tue parole nella nota). NIENTE State of the Art, NIENTE menu, NIENTE reset: i punti dell'immagine sono quelli di R0581 e questa
+                               |                   |    release non ne tocca nessuno (il PC lo dimostra prima, sotto), e le tue risposte di S1 a R0581 (barre alte e basse, menu al centro, la fine della riga 312) restano.
+                               | c. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE (il Pi scrive i record USB nel log dopo ogni riga di stato; senza l'attesa il log finisce prima e l'avvio NON VALE:
+                               |                   |    LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+                               | DURATA: circa nove minuti (sei e mezzo + risposte + due di attesa).
+  Cosa ho lasciato fuori e perche' (la tua regola: "ridurre al minimo e all'essenziale"): State of the Art e il menu (nessun punto cambia: T-ID e T-TCLEAN lo mostrano sul PC); le foto (facoltative, il
+  verdetto non dipende mai da una foto); un secondo avvio per attribuire la regola L (il log di R0580 e le letture S1/S2 di R0581 sono gia' sul PC; il lettore le stampa accanto); Capricorn One e Workbench 1.3.
+
+PRECONDIZIONI (l'immagine si costruisce solo DOPO): (1) il Gate 2 cieco (Opus) passato; (2) la tua ratifica dell'emendamento ADR-0084 A-4, con la scelta della regola L1/L2 sui numeri del modello (specifica CC-8.3);
+(3) Gate 3 (Opus): tutti i test del PC verdi, il confronto per oggetto (T-ID) con la lista delle funzioni dichiarate, check_flip_worker.sh (con la regola F11 nuova) sull'ELF, check_cck_structure.sh;
+(4) i guasti previsti, tutti iniettati sul PC, ciascuno distinguibile (sotto). Il Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi, gli sha256 definitivi, i secondi esatti e, scritte PRIMA che tu guardi,
+le cose che devi vedere. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente.
+
+IL PC DECIDE PRIMA, senza la scheda: che la macchina non e' cambiata (ogni oggetto di src/machine identico byte per byte; l'Oracolo a epsilon 0 identico sulle tre demo e su Spooky Town); che il quadro e' scritto come
+a R0581 (i pixel sono gli stessi: T-ID, T-TCLEAN); che la pulizia copre ESATTAMENTE i byte che ogni scrittore del quadro puo' toccare, e nient'altro (T-RANGE, l'intervallo letto dal core 2 e non solo dal driver); che il core 2 mette la
+barriera prima e dopo il ciclo e che nessuna altra istruzione di manutenzione della cache e' ammessa nel suo codice (check_flip_worker.sh, F4/F6/F9/F11, con i mutanti: barriera tolta, barriera diversa, un `dc ivac`, un `dc civac`);
+che un buffer ripubblicato non e' mai considerato pulito (l'esploratore, la regola M6, il mutante "il segno per indice"); che il core 0 non ha piu' il ciclo di pulizia (la scansione di assenza); che la scheda
+non deve piu' fermarsi dentro il ciclo (nessun hook); le due righe di avvio e le due chiavi di stato (fcl=, fcmax=) byte per byte; e un controllo della forma del codice dell'immagine (check_cck_structure.sh contro la base di R0580):
+se dice DIVERSA, il foglio te lo scrive prima. Alla scheda restano solo le cose che il PC non puo' decidere: (1) che la pulizia fatta dal core 2 arrivi davvero alla memoria prima che lo schermo la legga (la catena sta nel
+manuale ARM, ma l'ultimo anello e' un'ipotesi: lo dicono i tuoi occhi e le strisce); (2) QUANTO tempo ci mette il core 2 a pulire (fcmax) e QUANTO del tempo tolto al core 0 gli torna davvero (la regola L); (3) come appare sulla tua TV.
+
+COSA DEVI SAPERE PRIMA DI GUARDARE:
+  1. L'immagine e' la stessa di R0581 (circa il 10% piu' piccola, due righe nere in fondo, la fine a destra dell'ultima riga nera): la pulizia non cambia nessun punto. Se vedi differenze di colore o di posizione rispetto a R0581, dillo.
+  2. LE STRISCE (il difetto che questa release puo' introdurre; si chiamava "strisce" a R0456): bande o righe di un'immagine PIU' VECCHIA che restano ferme in un punto dello schermo mentre la scena si muove, o righe che
+     "sporcano" un'immagine che dovrebbe essere pulita. Compaiono su scene in movimento (Spooky Town ne ha). Se le vedi, anche per un attimo: dillo (streaks_seen = si').
+  3. LA REGOLA CHE HAI SCELTO (L1: circa il 3% dei campi esce fino a 0,6 ms dopo; L2: circa lo 0,8-2,4% dei campi mostra la stessa immagine due volte): e' praticamente invisibile. Se noti che l'immagine "arriva dopo" (un
+     ritardo del joystick, un taglio di scena in ritardo), dillo (lag_noticed = si'): non e' un difetto che fa fallire, lo registro accanto al verdetto e decidi tu.
+  4. LA REGOLA L (il rischio vero; e' anche l'esame di R0581): a t = 10 secondi R0581 da sola leggeva -9.700 microsecondi (il limite e' -5.000; R0580: -1.226). Questa release toglie al core 0 il lavoro di pulizia (560 microsecondi
+     a campo sul quadro alto, [stima]): se almeno il 15% di quel tempo torna davvero al core 0, a t = 10 si passa; se meno, no. NON SO quanto torni: e' proprio cio' che la seduta misura (la tua risposta "a: no" all'avvio di
+     prova). PUO' FALLIRE. Se fallisce non aggiusto niente da solo: torna a te con il numero, le finestre di R0580 e di R0581 (S1, S2) accanto, il verdetto di check_cck_structure.sh e il valore di fcmax.
+  5. IL TEMPO DELLA PULIZIA (fcmax): lo stampo e lo confronto col modello (0,4-1,8 ms). Se e' fuori dal modello (oltre 1,8 ms) il risultato torna a te con il modello rifatto sul valore misurato: non e' un FAIL e non e' un PASSA.
+
+DOMANDE (le fisse, nelle tue parole; rispondi si/no; la tua frase va nella nota, parola per parola):
+  s1  Hai visto strisce (bande o righe di un'immagine piu' vecchia, ferme in un punto) in qualche momento?                                         -> streaks_seen   (si' = visto)
+  t2  Hai visto strappi (tearing) in qualche punto?                                                                                                 -> tearing_seen
+  u1  Immagine e suono come sempre (nessuno scatto, nessun lampeggio)?                                                                              -> picture_sound_usual (e: scatti o lampeggi visti? -> stutter_or_flashing_seen)
+  g1  L'immagine ti e' sembrata arrivare in ritardo rispetto a prima (joystick, tagli di scena)?                                                    -> lag_noticed
+  f1  Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                                                                       -> firmware_same
+  (le domande di R0581 sulle barre, sul menu e sulla riga 312 NON si rifanno: le tue risposte a S1 di R0581 stanno in statement_s1.txt e questa release non tocca nessun punto)
+
+COME LEGGE IL LETTORE (specifiche CC-17.3; scritto PRIMA di qualsiasi cattura): prima la cattura (completa, un'immagine sola, banner r0582-f, le due righe di avvio una volta sola, len uguale alla geometria) - NON VALIDO, si ripete una volta;
+poi i guasti duri (FATAL/WARNING, throttled, flip core spento, strappi del flip, fstall, fmis (anche un intervallo di pulizia rifiutato), mix, ratio < 100 dopo t=30) - STOP, mandi la cattura e non si ripete; poi LA CONCESSIONE (come R0581:
+784 x 572, " flip: on n=5"; un quadro piu' basso = NON PIU' ALTO, lo riporto io a te, non lo accetto); poi le chiavi nuove nelle righe di stato (fcl=, fcmax=: se mancano = MALFORMATO); poi il TEMPO DELLA PULIZIA (fcmax per finestra e il massimo;
+fcl come frazione dei campi; il modello accanto; oltre 1.800 us = RIPORTATO C-FUORI-MODELLO); poi la regola L (lead_min_us >= -5.000 us in ogni finestra da 5 s fino a t >= 365 s, ratio 100, throttled 0 da t=35, menu chiuso: la prima
+finestra fuori decide e il lettore stampa ACCANTO la finestra di R0580, quelle di R0581 S1/S2 e il verdetto di check_cck_structure.sh); poi le tue risposte (una chiave fuori dalle sue parole = NON E' UN PASSA; "silenzio non e' consenso";
+le tue frasi non le traduco io in una chiave: ti chiedo quale intendi). STOP: streaks_seen si', tearing_seen si'. RIPORTATO (registrato accanto a un PASSA, decidi tu): lag_noticed si'. PASSA solo se tutto e' soddisfatto.
+Il lettore stampa a parte la riga "R0581 regola L su questa immagine: tenuta / FALLITA (finestra)". Nessuno dei due verdetti chiude nessuna delle due release: le chiude il congelamento, con le tue risposte (sotto).
+
+PUNTI APERTI (le tue parole li lasciano aperti; NON servono prima della seduta; si chiedono alla domanda di congelamento):
+  1. L'ORDINE DEL CONGELAMENTO delle due release. Le tue parole: "Dopo la congelata di R0582, R0581 ci si appoggia sopra" e "R0582 non puo' congelarsi senza R0581". Non dicono se si congela prima R0581, prima R0582, o tutte e due in un passo.
+     (La regola 4 del protocollo, l'integrazione in ordine di numero, direbbe R0581 prima; ma R0581 da sola fallisce la propria regola L a t = 10.)
+  2. L'IMMAGINE SU CUI SI LEGGE LA REGOLA L DI R0581. La regola L di R0581 (la sua specifica 7.1, riga 5) e' scritta per l'immagine di R0581, che da sola leggeva -9.700 a t = 10. La tua risposta "a: aspetta R0582" dice che t = 10 sul quadro
+     alto "si prova all'avvio di R0582, con un'immagine R0582+R0581": la lettura naturale e' che la regola L di R0581 si legga sull'immagine COMBINATA. E' una lettura delle tue parole, non una tua parola: te lo chiedo al congelamento.
+
+GUASTI PREVISTI e come si distinguono (tutti iniettati sul PC prima di darti l'immagine vera, specifiche CC-17.6; ognuno deve dare il verdetto e la CAUSA scritti qui; i nomi sono quelli del lettore):
+  - Di R0581 (gli stessi dell'altro piano, con il banner r0582-f): I-GOOD; quadro riempito (TALL-PADDED); 4 immagini (TALL-N4: STOP); quadro basso dopo concessione di 4 immagini o altezza 540 (NON PIU' ALTO, con la causa:
+    config vecchio o GEOMETRIA); richiesta rifiutata; forme 672/640; flip core spento (STOP); init fallito (STOP); FATAL/WARNING/throttled/ratio/fstall/mix/strappi/rifiutato (STOP); regola L fuori a t=10, 120, 350, 360
+    (FAIL RULE-L con la finestra di base accanto), a t=366 (PASSA, informazione), dopo l'apertura del menu (PASSA), con la gamba troppo corta (INVALIDO), con la gamba corta E la violazione (FAIL prima); cattura troncata,
+    log non scaricato, dischi fuori ordine, risposte mancanti o fuori parola (INVALIDO / NON E' UN PASSA); il log di R0580 mancante (mai un PASSA).
+  - Nuovi di R0582: riga "[R0582] picture clean" assente / due volte (INVALIDO); len non uguale alla geometria (INVALIDO, la causa e' len); la regola della riga diversa da quella ratificata (INVALIDO, causa: regola); chiavi fcl/fcmax assenti
+    (MALFORMATO); fcmax = 1.800 (letto, non riportato) e fcmax = 1.801 (RIPORTATO C-FUORI-MODELLO); fcl alto (informazione); streaks_seen si' (STOP); lag_noticed si' (RIPORTATO); fmis = 1 per un intervallo rifiutato
+    (STOP); banner r0581-f2 (immagine sbagliata: WRONG-IMAGE); I-GOOD-R0582 (PASSA).
+  - I mutanti del lettore (soglia -5.000 a -5.001, 5 a 4 immagini, 365 a 125, 1.800 a 1.801, ordine delle righe scambiato, chiave ignorata, la verifica di len tolta, la regola "prima finestra fuori" rovesciata, la finestra di base tolta
+    dalla stampa, i due lettori che condividono una funzione): ciascuno deve essere ucciso. Due lettori (read_s1_r0582.py e read_s1b_r0582.py) devono dire la stessa cosa al carattere su ogni caso.
+
+COSA SUCCEDE DOPO (per esito; deciso da te, non da me):
+  - PASSA e la regola L tenuta a t = 10: R0582 pronta al congelamento e R0581 con la sua regola L letta su questa immagine; si pongono i due punti aperti.
+  - FAIL RULE-L a t = 10: la pulizia sul core 2 ha ridato al core 0 meno del 15% di 560 microsecondi (fcmax e la regola L dicono quanto): torna a te con le opzioni (la pulizia "riga per riga" sul core 0, un quadro piu' basso per R0581,
+    R0561 con la CIA pigra, ripensare); nessuna scelta fatta da me.
+  - streaks_seen si': STOP; l'ipotesi sulla barriera/sul punto di coerenza e' fallita; il Gate 2 si riapre con la cattura.
+  - C fuori modello (fcmax > 1.800 us): il modello si rifa' sul valore misurato e torna a te.
+  La seduta e' UNA e il lettore la legge tutta; per sapere cosa chiude la congelata (i due punti aperti) si aspetta la tua risposta.
+
+LE FOTO sono tue, facoltative, e restano FUORI dal repository; il verdetto non dipende mai da un pixel di foto: dipende dal log e dalle tue risposte.
+SE HAI SALTATO UN PASSO (0-c) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo stesso foglio. MA un FAIL del log resta riportato per
+primo e vale (regola N-5 di R0574).
+RIENTRO (rollback): kernel8-r0580-shipped (l'immagine di serie di oggi; sha256 db3098f4f956ea11930241752aa261d312e83ba452f97017f9608913d6d9258b), poi kernel8-r0579-shipped, kernel8-r0578-shipped, kernel8-r0577-shipped;
+poi le immagini del Pico (l'ultima kernel8-r0580-p-shipped). Le cartelle di rientro tengono il loro config.txt, senza la riga max_framebuffer_height. kernel8-r0581-f2 NON e' una immagine di rientro (R0581 non e' congelata, non e' di serie).
+BOZZA, NON DA AVVIARE. Modello: Sonnet 5.5 (Gate 1). Il Gate 2 cieco (Opus) e la tua ratifica vengono prima di qualsiasi immagine.
