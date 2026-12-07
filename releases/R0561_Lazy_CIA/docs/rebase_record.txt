@@ -88,7 +88,9 @@ The commits on r0561-rebase after the base:
   dc51eb32  (9) this record and its evidence
   8b93c889  (10) the XD machine without the cores is 1,524,720 bytes (section 4.5; verify 1's
                  finding)
-  then this record's update and the verify's result (section 8).
+  effef086  (11) this record's 4.5
+  (12) mmu.h's annotation reverted (verify 2's finding), the texts corrected
+  then the verify's result (section 8).
 
 2. THE FIRST MERGE'S RESOLUTIONS (28f79f43)
 -------------------------------------------
@@ -346,11 +348,15 @@ The commits on r0561-rebase after the base:
     builds with the moved assertion, and its g_machine is nm -S 0x1743f0 = 1,524,720.
     What follows the figure:
       - main.c's figure, with a note;
-      - mmu.h's comment;
       - check_cores_default.sh CD4 (PASS);
       - check_audio_lazy_structure.sh's comment;
       - R0571's mutant C4 (its old text, so it stays non-vacuous).
     ADR-0092 D9.2 is annotated where it lives.
+    mmu.h is NOT edited. 8b93c889 annotated it, and the second verify (section 8) failed on that:
+    R0535's R8 reads mmu.h through tests/r0542_frozen_view.py's declared layers (each release that
+    annotated mmu.h carries a pinned patch), and a bare edit does not reverse-apply. mmu.h has
+    never stated the XD figure (R0571 added none), so the annotation was reverted rather than
+    given a twentieth layer.
     R0571's bss_hotloop_r0571.sh still prints "(the 1,524,704-byte assertion)" in a message: a run-by-
     hand script's label, left as written.
 
@@ -502,6 +508,9 @@ made or may be (Francesco alone).
 - The first verify stopped on an assertion this work should have caught before it: the XD
   machine without the cores (4.5). J3 built only the F image (XD with the cores, whose figure did
   not move), and no job built the cores-OFF XD image. The verify is what found it.
+- Fixing that, I annotated mmu.h as main.c's assertion message asks. The second verify failed on
+  it at R0535's R8 (mmu.h is read through declared, pinned layers). The edit was reverted (4.5).
+  A check I did not run before the verify: R0535's check_smp_release.sh. It is run since.
 - No test-authoring bug was found in R0561's own Gate 3 tests. Every amendment above follows from
   main's changes since R0561's Gate 3 (R0563, R0565, R0566, R0570, R0580, R0581/R0582's base),
   not from a defect in what Gate 3 wrote.
