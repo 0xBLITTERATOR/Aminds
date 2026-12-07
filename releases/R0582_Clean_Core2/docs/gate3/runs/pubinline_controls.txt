@@ -1,0 +1,14 @@
+R0582 Gate 3 - the inlined-publication scan (build_r0582_images.sh's pubinline, CC-15.3 on the cut-off kind's ELF, where the LTO link inlines the
+publication into ks_field), run by hand on two cut-off ELFs built outside the work tree with the script's recipe (-DAMINDS_FLIP_CUT=OFF, image name r0582-cutoff,
+Wb13_1.adf, SOURCE_DATE_EPOCH 1795003200), the reference ELF the r0582-f image's (9eedb7df...). Model in force: Opus 5.5.
+--- cutoff: the R0582 tree (33cd2408's src, identical to 2305486b's)
+  [PASS] cutoff: the publication is INLINED into ks_field.lto_priv.0 (no symbol of its own): its signature once, no dc and no fb_clean_lines call beside it, ks_field.lto_priv.0 holds 3 dc as in F's ks_field.lto_priv.0 (3); fw_clean is one symbol (CC-15.3 on the ELF)
+  (FAIL=0)
+--- bcutoff: B = 7bd62868 (R0581: the publication cleaned, the NEGATIVE CONTROL)
+  [INFO] bcutoff: a dc or an fb_clean_lines call beside the inlined publication in ks_field.lto_priv.0
+  [INFO] bcutoff: ks_field.lto_priv.0 holds 6 dc here and 3 in the reference ELF
+  [INFO] bcutoff: fw_clean is not one symbol
+  [FAIL] bcutoff: the inlined publication scan
+  (FAIL=1)
+The first build's own scan (before pubinline existed) read the cut-off ELF as: [FAIL] cutoff: no am_fb_rpi4_fc_publish_closing symbol in the ELF (inlined: the
+publication scan cannot see it) - the notes' finding.

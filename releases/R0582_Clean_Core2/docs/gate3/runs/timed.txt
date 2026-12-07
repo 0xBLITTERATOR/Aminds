@@ -1,0 +1,12 @@
+R0582 Gate 3 - T-TIMED (run_clean_timed.sh, commit 33cd2408's tree; Model in force: Opus 5.5; about 90 s on one core; not in verify, R0546's precedent):
+  [PASS] clean_timed_model.py is clean_timed_model_r3.py.txt byte for byte (installed, CC-15.5)
+  [PASS] the main run equals the record's 274 lines (the note, K, K3, K2) to the figure
+  [PASS] --regress: C = 0 equals R0546's flip_cells_timed.run on the four configurations (SAME x 4, bad 0), as recorded
+=== T-TIMED PASS ===
+
+== REGRESSION (revision 2): run(C=0) of this file against the original flip_cells_timed.run, same arguments, 3,000 fields: fl, fdrop, frep, cdrop, unsafe_rel, unsafe_cut, age_mean, age_max, shown
+   N=5 O2 lam=2000 w=500 rt=400: SAME
+   N=5 O2S2 lam=2000 w=2000 rt=2000: SAME
+   N=4 O1 lam=0 w=0 rt=200: SAME
+   N=6 O2 lam=3200 w=500 rt=400: SAME
+   (regression bad: 0)

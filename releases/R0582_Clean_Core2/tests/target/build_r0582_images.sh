@@ -86,10 +86,42 @@ grep -qaF "${nm}" "${img}" || ok=0
 if RPI4_NM="${NM}" RPI4_OBJDUMP="${OBJDUMP}" bash "${X}/t/tools/check_rpi4_boot_image.sh" "${elf}" "${img}" > "${OUT}/build/${nm}.bi.log" 2>&1 && ! grep -q '\[FAIL\]' "${OUT}/build/${nm}.bi.log"; then
     echo "  [PASS] ${nm}: tools/check_rpi4_boot_image.sh ($(grep -c '\[PASS\]' "${OUT}/build/${nm}.bi.log") PASS, 0 FAIL)"
 else echo "  [FAIL] ${nm}: tools/check_rpi4_boot_image.sh: $(grep '\[FAIL\]' "${OUT}/build/${nm}.bi.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
-pubscan() {   # pubscan <label> <elf>: CC-15.3 on the linked ELF
+dccount() {   # dccount <elf> <function>: the dc instructions of one function
+    "${OBJDUMP}" -d --disassemble="$2" "$1" | awk -F'\t' 'NF >= 3 && $3 ~ /^dc/ { n++ } END { print n + 0 }'
+}
+pubinline() {   # pubinline <label> <elf> <reference elf>: CC-15.3 on an ELF whose LTO link INLINED the publication (Gate 3's finding: the cut-off kind's one
+    # caller is fc_cut_publish, itself inlined). The publication's own instructions are found by their signature - isb; mrs cntpct_el0 (the stamp,
+    # am_fb_rpi4.c) with a dsb sy among the 7 instructions before the isb, followed within 32 instructions by the stlr of head (fc0_publish) - which must
+    # occur exactly once in the image (the same signature finds R0581's inlined publication, whose dsb sy ends its clean loop: the negative control,
+    # notes); then (a) the 48 instructions before the stamp and those up to the stlr hold no dc and no bl fb_clean_lines*;
+    # (b) the function holding it has as many dc instructions as the same function in the reference ELF (F, where the publication is its own symbol,
+    # scanned above): the publication's text is the same source in both kinds (no #ifdef inside it), so inlining it added no clean.
+    local lb="$1" e="$2" ref="$3" hits fn n m ok=1
+    hits="$("${OBJDUMP}" -d "${e}" | awk -F'\t' '
+        /^[0-9a-f]+ <.*>:$/ { fn = $0; sub(/^[0-9a-f]+ </, "", fn); sub(/>:$/, "", fn); n = 0; s = 0; next }
+        NF >= 3 { n++; ins[n] = $3 " " $4
+                  if (n >= 2 && ins[n] ~ /^mrs .*cntpct_el0/ && ins[n-1] ~ /^isb/) { d = 0; for (i = n - 8; i < n - 1; i++) if (i > 0 && ins[i] ~ /^dsb[ \t]+sy/) d = 1; if (d) { s = n; f = fn } }
+                  if (s && n - s <= 32 && ins[n] ~ /^stlr/) { st = n; bad = 0
+                      for (i = (s > 48 ? s - 48 : 1); i < s; i++) if (ins[i] ~ /^dc/ || ins[i] ~ /^bl.*<fb_clean_lines/) bad = 1
+                      for (i = s; i <= n; i++) if (ins[i] ~ /^dc/ || ins[i] ~ /^bl.*<fb_clean_lines/) bad = 1
+                      print f "\t" bad; s = 0 }
+                  if (s && n - s > 32) s = 0 }')"
+    n="$(printf '%s\n' "${hits}" | grep -c .)"
+    if [ "${n}" != 1 ]; then echo "  [FAIL] ${lb}: the inlined publication's signature found ${n} times (want 1): ${hits//$'\n'/; }"; FAIL=1; return; fi
+    fn="${hits%%$'\t'*}"; [ "${hits##*$'\t'}" = 0 ] || { ok=0; echo "  [INFO] ${lb}: a dc or an fb_clean_lines call beside the inlined publication in ${fn}"; }
+    n="$(dccount "${e}" "${fn}")"; m="$(dccount "${ref}" "${fn}")"
+    [ "${n}" = "${m}" ] || { ok=0; echo "  [INFO] ${lb}: ${fn} holds ${n} dc here and ${m} in the reference ELF"; }
+    [ "$("${NM}" "${e}" | awk '$3 ~ /^fw_clean(\.|$)/' | wc -l)" = 1 ] || { ok=0; echo "  [INFO] ${lb}: fw_clean is not one symbol"; }
+    [ "${ok}" = 1 ] && echo "  [PASS] ${lb}: the publication is INLINED into ${fn} (no symbol of its own): its signature once, no dc and no fb_clean_lines call beside it, ${fn} holds ${n} dc as in F's ${fn} (${m}); fw_clean is one symbol (CC-15.3 on the ELF)" \
+        || { echo "  [FAIL] ${lb}: the inlined publication scan"; FAIL=1; }
+}
+pubscan() {   # pubscan <label> <elf> [<reference elf>]: CC-15.3 on the linked ELF
     local lb="$1" e="$2" syms s n ok=1 dis
     syms="$("${NM}" "${e}" | awk '$3 ~ /^am_fb_rpi4_fc_publish_closing(\.|$)/ { print $3 }')"
-    if [ -z "${syms}" ]; then echo "  [FAIL] ${lb}: no am_fb_rpi4_fc_publish_closing symbol in the ELF (inlined: the publication scan cannot see it)"; FAIL=1; return; fi
+    if [ -z "${syms}" ]; then
+        if [ -n "${3:-}" ]; then pubinline "${lb}" "${e}" "$3"; return; fi
+        echo "  [FAIL] ${lb}: no am_fb_rpi4_fc_publish_closing symbol in the ELF (inlined: the publication scan cannot see it)"; FAIL=1; return
+    fi
     for s in ${syms}; do
         dis="$("${OBJDUMP}" -d --disassemble="${s}" "${e}" | awk -F'\t' 'NF >= 3 { print $3 "\t" $4 }')"
         n="$(printf '%s\n' "${dis}" | grep -cE '^dc[[:space:]]')"; [ "${n}" = 0 ] || { ok=0; echo "  [INFO] ${lb}: ${s} holds ${n} dc instructions"; }
@@ -113,7 +145,7 @@ fscan "${nm}" "${elf}" cores
 fscan "${nm}" "${elf}" cores --selftest
 if build "${X}/t" cutoff r0582-cutoff "${KS[@]}" -DAMINDS_FLIP_CUT=OFF; then
     grep -qF "R0546 flip: ON, cut: OFF, cal: OFF" "${OUT}/build/cutoff.cfg.log" && echo "  [PASS] cutoff: configured flip ON, cut OFF ($(grep -c 'warning:' "${OUT}/build/cutoff.build.log") warnings)" || { echo "  [FAIL] cutoff: the configure witness"; FAIL=1; }
-    pubscan cutoff "${OUT}/build/cutoff/aminds_rpi4_boot.elf"
+    pubscan cutoff "${OUT}/build/cutoff/aminds_rpi4_boot.elf" "${elf}"
     fscan cutoff "${OUT}/build/cutoff/aminds_rpi4_boot.elf" cores
 fi
 [ -e "${OUT}/build/cutoff" ] && rm -r "${OUT}/build/cutoff"
