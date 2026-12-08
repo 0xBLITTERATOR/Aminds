@@ -13,3 +13,18 @@ Options as put:
 - R0561 stays HELD, not merged, no image. The branch r0561-rebase (verified head 01aaa7ae; records after it) is its resumption point, on main 059ff565.
 - Trigger to resume: a title showing core 0 late on the board.
 - Q-R1, Q-R2 (horizon extension, R0565's twin check) and Q-R3 (the noinline lever) are not asked now; they are asked if R0561 resumes.
+
+## His second answer to the same question (2026-12-08), which REPLACES the first
+
+While I was recording "b", he interrupted and wrote, word for word: "Voglio rispondere nuovamente all'ultima domanda". I put the same question again, with the same text and options.
+
+**Answer: "a: la porto avanti"**
+
+The first answer "b" above is kept for the record and is superseded.
+
+So R0561 goes forward:
+- one F boot of about nine minutes, rule L on Spooky, which says whether R0561 does harm and does not measure the gain;
+- if it passes, the merge and freeze with a verify;
+- whichever of R0561 and R0583 lands second rebases onto the other.
+
+The two technical confirmations (Q2 horizon, Q3 R0565's twin check) are asked next, in the corrected text of question_check_rebase.txt.
