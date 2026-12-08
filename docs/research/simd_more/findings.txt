@@ -1,0 +1,220 @@
+SIMD-MORE - RESEARCH (Roadmap section 6: no Gates, no Freeze, may be discarded; no code in src/) - 2026-12-08
+===========================================================================================================
+MODEL IN FORCE: Sonnet (claude-sonnet-5-5). No fallback observed. Branch research-simd-more from origin/main (3603d940; src/machine, include/, tools/refexport
+are byte-identical to a7727f84, the head fetched later: `git diff --stat 3603d940 a7727f84 -- src include tools/refexport` is empty). Nothing in src/, no ADR, no board
+run, nothing asked of Francesco. R0561 and R0583 untouched (R0583's branch and files were only READ, via git show; its tools/sampler were reused as copies).
+
+Claim labels: [read] a file/line or committed record; [measured] a run on THIS host (recorded in evidence/); [computed] arithmetic on labelled figures;
+[estimate] a board figure derived from host or static data, never a board reading; [not read] a fact needed and not obtained.
+HOST IS NOT BOARD: aarch64 Linux VM on Apple silicon, 4 CPUs (evidence/host_info.txt). Host ns are never board cycles; host SHARES and host RATIOS are used, and a board
+figure is always labelled [estimate]. R0553 found 7.0-9.4 board cycles per host ns for Denise's replay [read: R0583 gate0 findings 5.2 note]; used only where stated.
+
+WHY. His words 2026-12-08: "Si' vorrei massimizzare l'utilizzo di SIMD"; read as "a: dove paga, misurato (Recommended)": research on the PC only, on the remaining
+candidates, each against the scalar; one release per road that really gains. Roadmap v2.4 section 9B: "Integer NEON where it pays"; acceptance: integer SIMD
+reproduces the integer result bit for bit.
+
+0. THE SHORT ANSWER
+ (1) WHERE THE TIME IS (host PC-sample profile of today's machine, 4 titles, host-only instrumentation removed; section 2):
+     core 1 (Denise replay): Spooky Town 43 % of board-relevant samples, Capri 25 %, State of the Art 39 %, Workbench 37 %. Inside it the biggest slices are the sprite
+     phase (Spooky 37 %, 52 % in the heavy windows), planar-to-pixel (22 % Spooky, 34 % Capri/SotA, 31 % Workbench) and the palette (8 % / 12 % / 12 % / 11 %).
+     core 0 (bus process): FLAT. No function above 16 % (am_chipset_tick's glue, then enter_one_cck 7 %, bitplane DMA 9-10 %, memory resolve 10-14 %, CPU 4-8 %, Copper 5 %,
+     audio DMA 5 %, Blitter 4-10 %, Paula 1.5-2 %). Every one is a serial, branchy, state-carrying clock machine.
+ (2) WHAT PAYS, MEASURED:
+     (a) Denise planar-to-pixel + palette as a PER-FETCHED-WORD kernel PAYS HUGELY, but the pay is the RESTRUCTURE, not the SIMD: the same 16 pixels cost 104 host ns today
+         (the real den_shift_cck x 8 + den_colour x 32, bit-for-bit identical outputs on 3,000,000 random words), 5.4 ns as a best-scalar kernel (a 256-entry byte-spread table
+         + a 64-entry colour table) and 4.0-4.6 ns as NEON: a 19-26-fold cut either way; NEON adds only 15-25 % on top of the scalar kernel on this host
+         (section 4.1). [estimate] on the A72 the NEON form could be 1.4-1.7 x faster than the scalar kernel (the scalar form is load-pipe-bound: 41 loads a word), about
+         15 cycles a word = ~600 cycles a line = ~0.6 % of B; the restructure itself is worth 15-20 % of B on core 1 in the heavy windows. So: SCALAR WINS the decision on
+         cost/benefit (the SIMD increment is small and costs the flag lift, the scan, an ADR and an allow-list); the restructure is PAYS.
+         Coverage (counters on the real runs, section 3): the restructure applies to every active word of State of the Art (EHB 31 %, the rest ordinary), Workbench, 77 % of
+         Capricorn One's (dual playfield 18 % and hires fall back or keep the per-period palette), 73 % of Spooky's palette (HAM 13 %, dual 14 % stay per period; HAM's CODES batch
+         all the same). Batch breakers (BPLCON0/BPLCON1/BPL1DAT/RESET entries) are 0.2 a line on Spooky, 0.01-0.1 on the others: the stretches between them are whole lines.
+         Needs: den_replay_range's unit of work changes from the colour clock to the word (ADR-0037/0053/0054/0066/0080), the pending-load queue (ADR-0037 A1) re-expressed per
+         word, a per-palette table with a write-invalidate, Opus gates, a K image before/after. Gain on core 1 only: D_1 was never the limiting core (R0558: core 0 median 88 % of B,
+         core 1 56 %; no window of core 1 above B); so it is MARGIN, like every NEON path.
+     (b) Denise SPRITE phase: a SCALAR, exact IDLE fast path is the lever (section 4.2): on Spooky Town 59 % of the sprite phase's full-path calls have no live channel and no
+         comparator match (Workbench 97 %, State of the Art 99.9 %): the 8-channel loop and the group search run to change nothing. R0583's NEON kernel makes each call cheaper;
+         the idle path removes most calls. They overlap: with the idle path in place the NEON kernel runs on 41 % of the calls, so R0583's estimated gain (10-40 cycles of 65 a
+         period) shrinks accordingly; without it the NEON kernel is the only lever. [JOB D: measured host time and manifest identity of the idle path: see section 4.2 RESULT.]
+     (c) Blitter minterm and area fill: DO NOT PAY as SIMD (one 16-bit word per cycle-exact slot, no lanes; 1-3 % of core 0 on the host); two EXACT SCALAR spellings are free
+         wins of a few tenths of a per cent: minterm 3.5 -> 2.0 ns, area fill 11.6 -> 2.1 ns (5.5 x) (section 4.3).
+     (d) The presentation draw (am_fb_rpi4.c): DOES NOT PAY. NEON expands 12-bit colour by arithmetic exactly (every 16-bit value, 0 mismatches) in 2.75 instructions a pixel
+         against 4.5, but the loop is bounded by its stores (the same 16-byte stores either way: A72 store-pair X-form and ST1 Q-form both 1/2 a cycle) and, on the board, by
+         memory (R0581's PMU); the whole draw is ~80 us a field = 0.4 % of core 0 (section 4.4).
+     (e) Paula: all of it is R0583's (tap). It is 1.4-2.2 % of core 0 on the host; nothing to add (section 4.5).
+     (f) Copper, bitplane DMA, audio DMA, disk, CIA, CPU, bus arbitration, timing: DO NOT PAY (section 4.6): serial state machines; audio's lazy debt is a four-lane subtract
+         that runs rarely.
+ (3) RECOMMENDATION (the Italian draft is domanda_draft.txt): nothing here justifies SIMD for its own sake beyond R0583. The roads that gain are, in order of measured weight:
+     the sprite idle path (scalar, small), then the Denise per-word restructure (scalar first; NEON as an optional second step worth ~0.6 % of B). Opening none is honest:
+     Rule L passes on R0582's image and no core is measured to be short.
+
+1. SOURCES, METHOD, WHAT WAS NOT AVAILABLE
+ 1.1 Read: CLAUDE.md; SIMD_PATHS_MILESTONE_STATE.md (via CLAUDE.md item 1); R0583 branch r0583-gate0: docs/gate0/findings.txt (and its CORRECTIONS), evidence/host_shares_*.tsv.txt,
+     tools/{run_all.sh,r0583_sampler.c,analyse.py}.txt, docs/gate1/proto_results.txt, specs/neon_paths.md (NP-8's A72 table), docs/gate1/sources/{a72_sog_full_extract,
+     ddi0487_md_c7_*}.txt; R0581 docs/gate3/round3_design.txt (the draw's PMU reading); src/machine/am_denise.c (den_shift_cck 1233, den_colour 89, den_tick 1611, den_sprites 440,
+     den_collide 969, den_emit 1577, den_emit_run 2015, den_apply_entry 2354, den_replay_range 2404), am_chipset.c (blt_minterm 7166, blt_area_word 7356, aud_tick 6190,
+     aud_lazy_pay 6055), am_paula.c (pa_filter), src/hal/rpi4/am_fb_rpi4.c (fb_head_quads1/2, expand_12_to_xrgb8888).
+ 1.2 AArch64 facts and sources (No Fabricated Knowledge):
+     - TBL (C7.2.397, DDI 0487 M.d C7-3954/3955): verbatim in evidence/sources/ddi0487_md_c7_tbl_ushr_zip1.txt (this research); "If an index is out of range for the table, the result
+       for that lookup is 0" (the 32-entry palette is read with index & 31, the 64-entry EHB table with the full 6-bit code). USHR (C7.2.451), ZIP1 (C7.2.462) same file.
+       CMTST, AND, ORR (the plane transposition): R0583 gate1/sources/ddi0487_md_c7_allowlist_excerpts_r0583.txt [read]. None sets FPSR.QC (no saturating instruction is used).
+     - Cortex-A72 Software Optimization Guide UAN 0016A, as extracted by R0583 Gate 1 (docs/gate1/sources/a72_sog_full_extract_r0583.txt, read here: section 3.14-3.18 rows):
+       ASIMD table lookup D-form "3xN" latency, Q-form "3xN + 3", pipes F0/F1, N = number of table registers; [the throughput column of the TBL rows is flattened by the extractor and
+       ambiguous: this record assumes one issue per N cycles, the pessimistic reading]. ASIMD store 1 reg D/Q: 1 / 2 latency, throughput 1 / 1/2 on S; scalar STP X-form: throughput 1/2 on S
+       (so a 16-byte store costs 2 cycles either way); LDP 1/cycle on L; one L and one S pipe. ASIMD arithmetic/logical/compare 3 cycles, 2 a cycle (F0/F1); shift by immediate 1 a cycle (F1).
+       The A72's PDF is not on this machine; the numbers are R0583's extraction, re-read in its extract file.
+     - FP/SIMD state: enabled on all four cores already (CPACR_EL1.FPEN; R0583 findings 1.2); no handler saves it and DAIF is masked, so SIMD in a process needs no new CPU state.
+ 1.3 Not available: any per-core board reading after R0562 (R0583 findings 1.3: the shipped F image prints core 0's PMU only); the SOG PDF itself; the Workbench acceptance title on the
+     board; any host PMU (perf is not available in this VM; clock_gettime and PC sampling only).
+
+2. THE PROFILE (task 1)
+ METHOD [measured]. The host serial machine (refexport_new, Release -O3 -g) built from origin/main (src/machine unchanged since 6b689cdb, where R0583's profile binary was built;
+ `git diff --stat 6b689cdb 3603d940 -- src/machine include tools/refexport` is empty) carries R0583's SIGRTMIN CLOCK_MONOTONIC sampler (50 us, five-second windows, PCs); the
+ samples are R0583's own (Spooky 73 windows, Capricorn One 43, State of the Art 50) plus a new Workbench 1.3 run (49 windows, tools/run_wb.sh, Wb13_1.adf, to t = 245). Attribution:
+ addr2line -i, innermost function (an inlined helper's time goes to the helper: R0553's rule). tools/profile_split.py. HOST-ONLY INSTRUMENTATION IS REMOVED before shares are taken:
+ refexport.c (rx_fnv1a64, on_line: the exporter's frame hash), am_line_fnv1a64 and am_machine_line_barriers (the barrier hashes), den_fnv (the record digest; on the board
+ R0562 A skips the digests when no line is attached). That is 29-37 % of all samples (Spooky 29 %, Capri 37 %, State of the Art 32 %, Workbench 36 %).
+ CORE ASSIGNMENT: replay = everything whose outermost non-inlined frame is den_replay_range/am_denise_replay/continue = core 1; everything else (the bus process, Paula, the record
+ side of Denise) = core 0. The host runs both in one thread; the board's split is R0558's (core 0 O_P median 88 % of B, core 1 D_1 median 56 %).
+ Raw tables: evidence/split_{spooky,capri,sota,wb}.txt, profile_*.txt.
+
+ 2.1 Board-relevant sample split (host): Spooky Town core 0 57.1 % / core 1 42.9 %; Capricorn One 75.3 / 24.7; State of the Art 61.0 / 39.0; Workbench 1.3 63.2 / 36.8.
+
+ 2.2 CORE 1 (Denise replay), share of the replay's samples (innermost function):
+                         Spooky(all)  Spooky(heavy*)  Capricorn  StateOfArt  Workbench   covered by R0583?
+   den_sprites              36.9 %       52.0 %          3.7 %      6.4 %      12.2 %     YES (STEP 1-2 kernel, NEON); the idle path of 4.2 is NOT
+   den_shift_cck (planar)   21.6 %       15.0 %         34.1 %     33.9 %      31.1 %     no  (4.1)
+   den_tick (glue)          10.0 %        8.2 %         13.9 %     13.5 %      12.9 %     no
+   den_collide               7.7 %        5.8 %         11.8 %     12.2 %      11.9 %     no (scalar set-bit walk shipped at R0553)
+   den_replay_range (loop)   7.2 %        7.8 %          9.8 %      9.6 %       7.2 %     no
+   den_emit                  6.6 %        4.9 %         10.5 %     10.5 %      11.2 %     no (scalar stores)
+   den_colour + den_cpath    8.2 %        6.3 %         11.7 %     12.4 %      11.2 %     no (4.1)
+   (* heavy = replay > 30 % of samples; the sprite/serialiser/palette shares of the 19 near-edge windows are in R0583 findings 5.2: sprites 46-58 %, serialisers 12-15 %, palette 4.75-8.95 %.)
+
+ 2.3 CORE 0 (bus process), by subsystem, share of core-0 samples (approximate map of innermost functions; evidence/split_*.txt "by subsystem"):
+                                   Spooky   Capricorn   State of the Art
+   bus/arbitration (am_bus.c, enter_one_cck)  15.2 %   15.5 %   15.7 %
+   chipset tick glue (am_chipset_tick)        13.7 %   14.7 %   14.2 %    (sampling skid: the cck modulo, the CIA gate, the head clears)
+   memory/bus resolve (am_memory.c)           10.1 %   13.6 %   12.6 %
+   bitplane DMA / DDF                          9.1 %    8.8 %   10.5 %
+   CPU (68000)                                 8.2 %    5.4 %    4.1 %
+   machine step glue                           7.4 %    3.0 %    2.7 %
+   audio DMA (aud_tick; lazy since R0559)      5.7 %    5.1 %    5.4 %
+   Copper                                      5.5 %    4.8 %    4.9 %
+   Blitter (blt_tick, blt_step, blt_area_word) 4.4 %   10.1 %    8.1 %
+   Denise record, core-0 side                  3.9 %    2.3 %    4.2 %
+   timing                                      3.2 %    3.2 %    3.1 %
+   disk DMA / drive                            3.0 %    3.0 %    3.0 %
+   sprite DMA                                  2.3 %      -      3.3 %
+   Paula (pa_filter, mix, idle check)          2.2 %    1.5 %      -
+   CIAs                                        ~1.7 %   1.3 %    1.8 %
+ No entry is data-parallel in the NEON sense, except Blitter word arithmetic (4.3) and the draw (HAL, not in the host run; 4.4).
+ THE PRESENTATION DRAW is not in the host profile (HAL). Board record: R0581 round3_design 3.2 [read]: the draw is ~80 us a field after round 2 (host) / 78-86 us (board estimate there)
+ = about 0.4 % of core 0.
+
+ 2.4 Already covered by R0583: den_sprites STEP 1-2 (NEON eight-lane kernel) and Paula's tap (pa_filter's cascade, 2 lanes). Everything else in the tables above is not.
+
+3. COVERAGE COUNTERS (what a per-word form can reach) [measured]
+ METHOD: tools/instr_apply.py puts counters in a SCRATCH copy of am_denise.c (patch recorded: tools/instr_denise.patch.txt; never in src/); the host serial machine runs
+ Spooky 18,500 fields, Capricorn One 11,000, State of the Art 12,800, Workbench 12,600; counters per colour clock replayed, per applied entry, per sprite-phase call.
+ evidence/coverage_counters.txt (derived by tools/ctr_report.py from evidence/*.ctr). Whole-run figures; per-window figures: job C, section 3.3.
+ 3.1 Of all colour clocks replayed: quiet runs (the existing closed-form skip) Spooky 33 %, Capricorn 65 %, State of the Art 32 %, Workbench 42 %. The serialisers are live in
+     54.5 % / 34.6 % / 67.3 % / 56.2 % of ALL clocks (the "active" clocks a per-word form would serve).
+ 3.2 Of the active clocks: nothing pending 70 / 60 / 61 / 51 %; a word pending but not loading this clock 17 / 24 / 22 / 25 %; a word loading this clock 13 / 16 / 18 / 25 %.
+     Mode: Spooky mean BPU 4.3, lores, HAM 12.7 % and dual playfield 13.9 % of its active clocks; Capricorn lores 88 %/hires 12 %, EHB 4.8 %, dual 17.6 %; State of the Art lores,
+     EHB 30.8 %; Workbench hires BPU 2 (99.6 % hires).
+ 3.3 Batch breakers (entries that change what the serialisers do: BPLCON0, BPLCON1, BPL1DAT, a RESET): Spooky 0.198 a line, Capricorn 0.101, State of the Art 0.008, Workbench 0.012.
+     Landings (the six words a fetch delivers) 15, 11, 20, 31 a line. Colour writes (the palette changing mid-line): 2.2, 3.1, 5.8, 0.06 a line - they invalidate a per-palette table but
+     do not break a code batch. The cck-weighted run length between breakers: >= 128 clocks (a whole line is 227) for 98.6 % of Spooky's active clocks, 65 % of Capricorn's (16 % >= 32,768),
+     95 % of State of the Art's (>= 32,768), 100 % of Workbench's. So the batch is whole lines; the word is the natural sub-unit.
+ 3.4 SPRITE PHASE (the full path, after den_spr_quiet): calls = periods ticked with a sprite channel armed or live. Spooky 1.92 G calls (54.6 % of ticked periods), 59.3 % of them
+     IDLE (no channel shifting, no code held, no comparator match), mean live channels 0.42 a call; periods with a sprite present 17.3 %. Workbench (the pointer) 10 % of periods, 97.2 % idle;
+     State of the Art 0.4 % of periods, 99.9 % idle; Capricorn ~0 calls.
+ [JOB C adds the same counters per five-second window on Spooky Town (SIMDMORE_WIN snapshots every 78,000 lines): section 3.5 RESULT below, pending the timing lock.]
+
+4. CANDIDATES (tasks 2 and 3)
+ 4.1 DENISE PLANAR-TO-PIXEL + PALETTE, PER FETCHED WORD.   VERDICT: the restructure PAYS; SIMD adds little over scalar -> "SCALAR WINS" for the SIMD question, "PAYS" for the road.
+  PROTOTYPE tools/den_word_bench.c + den_kernels.h. S0 is TODAY'S CODE (the file #includes src/machine/am_denise.c; the real den_shift_cck [R0551 delayed-load form], den_cpath and den_colour
+  drive one freshly loaded word: 8 colour clocks lores / 4 hires, four periods each, one colour selection per period). S1 = best scalar kernel: planes transposed with a 256-entry byte-spread
+  table (a plane's two bytes -> eight byte lanes each, OR-ed at the plane's bit), colours by a 64-entry u16 table (index = the 6-bit code; the EHB half precomputed, so ordinary and EHB are one
+  lookup); N1 = NEON: per plane one TBL (splat the plane's byte), CMTST against the bit mask, AND with the plane weight, ORR; then two 4-register TBLs (low and high colour bytes of a 64-entry
+  table) and two ZIPs; N2 = N1 for the ordinary path with 2-register TBLs (index & 31). DIFFERENTIAL [measured]: outputs of S1, N1 (and N2) equal S0's per period (code and colour) AND the state
+  S0 leaves (den_sr all 0, den_dl.left 0, den_sr_left 0, den_out) on 3,000,000 random words, hires/lores, BPU 0-7, ordinary and EHB, planes randomly zero/full/random, random palettes:
+  0 mismatches. Out of the kernel and falling back to today's code: dual playfield, HAM's colour hold (its CODES batch), a load decision inside the word (scroll), a mid-word register write.
+  HOST TIMING [measured; evidence/den_word_bench_host.txt; ns per fetched word of 16 pixels, min of 25 x 4,096 words; the palette table pre-built / rebuilt every word]:
+     config                        S0 today  S1 scalar  N1 4-TBL  N2 2-TBL | table rebuilt per word: S1   N1
+     lores BPU5 ordinary             104.4      5.4       4.6       4.0     |   8.3    7.8
+     lores BPU3 ordinary             106.4      4.9       3.7       3.4     |   7.9    7.2
+     lores BPU6 EHB                  141.8      5.8       5.0       4.3     |  41.9   41.2   (building the EHB table is the cost: build once per palette write)
+     hires BPU4 ordinary              47.3      5.1       4.0       3.5     |   8.0    7.3
+     lores BPU1                      101.2      4.4       3.1       2.8     |   7.6    6.5
+  READING: the kernel is 19-26 x cheaper than today's per-clock code (S0 is the worst case: six live planes, every period selected; in place the planes that are zero are skipped, so
+  use the in-situ shares below, not this ratio, for the gain). NEON vs scalar: N1/S1 = 0.85, N2/S1 = 0.74-0.77: 0.8-1.6 ns a word of ~100.
+  STATIC (board compiler aarch64-none-elf-gcc 15.2.1, -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17; evidence/board_static_counts.txt; the scalar kernel with -mgeneral-regs-only):
+     S1: 88 instructions a word (41 loads, 21 stores, 23 integer ALU, 3 branches) - 0 FP/SIMD.  N1: 110 (57 with FP/SIMD operands: 15 SIMD loads, 32 ASIMD ALU, 8 TBL, 2 SIMD stores; 40 integer
+     ALU incl. the scalar den_out and addressing).  The shipped den_replay_range (with den_shift_cck, den_colour, den_emit inlined) is 2,744 instructions.
+  A72 ESTIMATE (an estimate, from the SOG rows in 1.2; one L pipe, one S pipe, two F pipes, two integer pipes): S1 is load-pipe-bound, >= 41 cycles a word (about 41-45); N1 is ASIMD-bound,
+  ~40 ASIMD micro-ops (TBL counted at N) / 2 pipes = ~20-25 cycles plus the scalar den_out and addressing in parallel: ~25-30 cycles a word. NEON -> ~15 cycles a word better than scalar =
+  about 600 cycles a lores line (40 words) = 0.6 % of B (96,000). The 4-register TBL's throughput is the unknown (1.2): at "one TBL4 per 4 cycles" N1 is ~35 cycles and the NEON advantage is ~7-10 cycles a word.
+  GAIN OF THE RESTRUCTURE (the serialisers and the palette are 29.8 % of Spooky's replay (all windows), 45.8 % Capricorn, 46.3 % State of the Art, 42.3 % Workbench; the kernel leaves ~5-8 % of
+  that cost and the bookkeeping of pending loads stays scalar: assume it removes 70-90 % of those shares on the clocks it covers). Coverage (3.2): State of the Art, Workbench ~100 % of active
+  clocks (EHB is in the kernel); Capricorn ~77 % (dual playfield 18 % out); Spooky ~73 % of the palette (HAM 13 %, dual 14 % out; HAM's codes in). [computed] -> D_1 down by about
+  18-25 % on Spooky overall, 30-38 % on Capricorn/State of the Art/Workbench [ESTIMATE: host shares applied to board D_1; the board pays relatively more for sprite-phase periods, R0553 1.5]. In Spooky's near-edge windows
+  (serialisers 12-15 % + palette 4.75-8.95 % = 17-24 % of ~90,000 cycles) about 11-19 k cycles a line, D_1 from 97 % of B to ~80-86 % [estimate].
+  WHAT IT NEEDS: den_replay_range's unit changes from the colour clock to the fetched word (ADR-0037 A1's delayed load, ADR-0053 hoists, ADR-0054 quiet run, ADR-0066/0080 replay); the loads
+  and the 68-period staleness of the pending queue computed in closed form per landing (T = 6 + 2d periods after the landing: a function of BPLCON1, known at the batch's start); the colour table
+  rebuilt on a COLORxx/CLXCON/BPLCON0 entry (2-6 colour writes a line); the per-period tail (window, sprites, collision, emit) reads the batch's arrays. The state den_sr/den_out/den_dl must equal
+  the per-clock model at every observed instant (the denise_state_* goldens record every colour clock [read: the den_shift_cck header]) or the observation points must be named: an ADR. Opus gates 2-3.
+  SCALAR vs NEON as the first step: the scalar kernel needs no flag lift, no scan change, no allow-list, no ADR on SIMD; NEON is a later, separable 0.6 % of B.
+
+ 4.2 DENISE SPRITE PHASE, the IDLE FAST PATH (scalar).   [RESULT of job D below]
+  WHAT: before the 8-channel loop, test spr_sr_left[0..7] and spr_out[0..7] as two 64-bit words (contiguous bytes); if both are zero and (on an even q) no armed comparator matches c, return
+  rgb with *out_present = 0. EXACT by the argument in tools/idle_apply.py (step 1 would write 0 over 0 and shift nothing, step 2's presence is 0, steps 3-4 find no object): the same return
+  the den_spr_quiet gate already makes for the whole line, applied per period. PROTOTYPE: tools/idle_apply.py patches a SCRATCH tree (tools/idle_denise.patch.txt).
+  COVERAGE [measured, 3.4]: 59.3 % of the sprite-phase calls on Spooky are idle, 97.2 % Workbench, 99.9 % State of the Art. Mean live channels per Spooky call 0.42.
+  [JOB D RESULT PENDING: manifests of the patched and the clean build identical on Spooky to field 8,000 (frame, audio and barrier hashes), and the host user time of three alternating runs.]
+  OVERLAP WITH R0583: R0583's NEON kernel computes STEP 1-2 for all eight channels each call (53 instructions against 256); the idle path removes ~59 % of the calls (Spooky) and leaves the
+  rest to the kernel. The two are complementary but the NEON gain is measured against a baseline the idle path would remove; the order matters for what R0583's board reading will show.
+
+ 4.3 BLITTER (core 0, 4-10 % of core 0 on the host).   VERDICT: SIMD DOES NOT PAY; two exact scalar spellings are tiny wins.
+  The only arithmetic is per 16-bit word: the A/B barrel shifts, the 8-term minterm and the area-fill carry loop (blt_area_word 0.7-2.3 % of core 0 on the host; blt_tick + blt_step carry the
+  slot template and the arbitration). The words of a blit are produced one per bus slot at the cycle the arbiter grants, and a later word can read what an earlier word wrote
+  (overlapping C/D): there is no lane to fill without breaking ADR-0036 D5's slot order. [read: am_chipset.c:7356-7470]. PROTOTYPE tools/blt_bench.c [measured, evidence/blt_bench_host.txt]:
+  minterm LF = $CA, ns a word: today's eight conditionals 3.53, eight per-blit masks 2.25, a three-level select tree 2.01 (5,120,000 cases, all 256 LF: 0 mismatches);
+  area fill: today's 16-iteration loop 11.58, parallel-prefix XOR 2.08 (exhaustive: 65,536 words x 2 modes x 2 carries + 4,000,000 random: 0 mismatches). Both bounded by < 1 % of core 0 [computed:
+  minterm + fill are a part of the 0.7-2.3 % that blt_area_word carries]. Static counts of the two kernels with the board compiler: [pending job E; not taken]. VERDICT: DOES NOT PAY as SIMD; the scalar
+  prefix-xor fill is exact, free, and worth only the blits that use fill.
+
+ 4.4 PRESENTATION DRAW (core 0, HAL).   VERDICT: DOES NOT PAY.
+  PROTOTYPE tools/draw_cmp.c: today's quad loop (g_xrgb_lut lookups, two stp per quad for the two rows of LACE-clear) against a NEON loop that expands 12-bit colour by arithmetic (a 16-entry x17 table per nibble class
+  with TBL, a second TBL to place [R,G,B,0] bytes). EXACT: every 16-bit source value, both rows: 0 mismatches [measured]. STATIC [board compiler, evidence/board_static_counts.txt and the loop in
+  draw_cmp.s]: scalar loop 18 instructions a 4-pixel pass (4.5 a pixel), NEON loop ~22 a 8-pixel pass (2.75 a pixel). The stores are the same bytes (16 B each; stp X-form and ST1/STR Q-form are both a
+  16-byte store at one every 2 cycles on the A72's single S pipe [read, SOG rows in 1.2]): 1 cycle a pixel of store time for the two rows. Scalar issue is ~1.5 cycles a pixel, NEON ~0.9: at most 33 %
+  of the issue-bound part. R0581: the loop is MEMORY-bound by the PMU (L1D refills 3.5-3.9 M a window fewer after round 2), "wider reads cut load instructions only"; and the whole draw is ~80 us a field (0.4 % of core 0) so even a
+  full 33 % is 0.13 % of core 0. NEON would also have to enter the HAL's scan (R-FLIP-SCAN). R0581 declined it three times for these reasons; this measurement agrees.
+
+ 4.5 PAULA.   covered by R0583 (the filter tap). Host share 1.4-2.2 % of core 0 (pa_filter, the mix, machine_paula_idle); recurrence-bound; nothing to add.
+
+ 4.6 COPPER, BITPLANE DMA, AUDIO DMA, DISK, SPRITE DMA, CIA, CPU, BUS, TIMING (core 0).   VERDICT: DO NOT PAY.
+  Each is a per-clock state machine with a data-dependent next state; the host profile gives none of them a loop over independent data. AUDIO: aud_lazy_pay subtracts the debt from four channels' counters
+  (one four-lane subtract) but only when a channel slot or a register write forces payment (R0559); the cost it removes is already not paid per clock. DISK: dsk_tick is a word FIFO at disk rate.
+  BITPLANE: bpl_tick fetches one word a slot (landing) - the vectorisable part (transposition) is Denise's, 4.1. The "chipset tick glue" 14 % is sampling skid on the per-clock gates (the CIA's modulo,
+  the head clears); the structure of the clock loop is the R0561 (lazy CIA) / R0559 kind of lever, algorithmic, not SIMD.
+
+5. WHAT WAS DECIDED AND WHAT WOULD DECIDE THE REST (task 3)
+ candidate                                   verdict
+ Denise planar-to-pixel + palette, per word   restructure PAYS (host ratio 19-26 x on the kernel; ~18-38 % of D_1 [estimate]); SIMD over scalar: SCALAR WINS (NEON +15-25 % host, ~0.6 % of B [estimate])
+ Denise sprite phase, idle fast path          PAYS-LIKELY (59 % idle calls Spooky); scalar; job D decides the host gain
+ Denise sprite phase STEP 1-2 NEON            R0583's; overlaps the idle path (see 4.2)
+ Denise collision, emit, tick glue            SCALAR WINS / not SIMD-shaped (collision's set-bit walk shipped scalar at R0553); fold into the per-word restructure's tail if it opens
+ Blitter minterm + area fill                  DOES NOT PAY as SIMD; scalar spellings < 1 % of core 0
+ Presentation draw                            DOES NOT PAY (memory-bound, 0.4 % of core 0)
+ Paula                                        R0583
+ Copper / DMA / CIA / CPU / bus / timing      DOES NOT PAY
+ UNKNOWN: which core limits on the shipped image (R0583 findings 2.2): D_1 and O_P per window on R0582's base need one instrument image on the board (a K/S1 map), his sitting. Every
+ core-1 gain here is margin on a core that was never the limit; the per-core reading decides whether margin on core 1 matters.
+
+6. WHAT THIS RESEARCH DID NOT DO
+ No board run, no integration of a kernel into the machine (the per-word kernel is standalone; the restructure's batch-break logic is not prototyped), no Oracle run (an integrated release owes it;
+ the idle path's manifest identity is the nearest evidence), no x86 host. The first compile-and-run of draw_cmp.c's differential was done before the lock queue (a one-second untimed correctness check, no measurement);
+ every timed run and every build of the evidence above ran under the timing lock. R0583's branch was read, not modified.
