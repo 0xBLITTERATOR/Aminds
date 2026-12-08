@@ -1,0 +1,17 @@
+R0561 - Gate 5: the freeze question AS PUT (2026-12-08), after the fresh check question_check_freeze.txt (TRUE 16, LOOSE 4, NO SOURCE 1, FALSE 0).
+
+Corrections applied from the check:
+- L1 "in media 447": now said to be the mean over all 73 windows, the 8 worse included; the worst difference (t=160, -641) is stated.
+- L2: R0582's base is named as its second (valid) capture.
+- L3: +41 is named as R0582's first capture, invalid because short.
+- L4: the cck base move is stated as a choice following the R0582 precedent, and the DIFFERS reading is stated.
+- NS1 "R0583 rifa' le prove sul PC": replaced by what is sourced: R0583 rebases onto R0561, and its own image will contain R0561.
+- Omission 2 (DIFFERS, R0563): added. Omission 3 (option costs): added to both. Omission 5 (config.txt): added.
+- Omission 1 is REJECTED as a checker error: the PASS capture is NOT a repeat boot. It is the same single boot; reading_s1.txt was made while
+  the capture was still being written and was withdrawn (its CORRECTION section). One boot only, as the sheet promised.
+
+QUESTION:
+"R0561, avvio S1: PASSA (un solo avvio; la mia prima lettura era su una cattura ancora aperta, ritirata). I due lettori dicono la stessa cosa. La forma del codice cambia (check_cck_structure: DIFFERS), per questo serviva l'avvio: a R0563 una forma diversa aveva fatto fallire la regola L. Qui la regola L tiene in tutte le 73 finestre fino a t=365; la peggiore e' t=110 con -1752 µs (la seconda cattura di R0582, quella valida: -1920). Le tue risposte: strappi no, scatti no, immagine e suono come sempre si', firmware uguale si'. Riportato, non giudicato: 65 finestre su 73 hanno piu' margine di R0582, 8 meno (la peggiore t=160, 641 µs in meno); la media su tutte e 73 e' +447 µs. Non e' una misura del guadagno: lead_min_us e' il minimo di una finestra e cambia tra avvii della stessa immagine (R0582 a t=10: +41 nella prima cattura, poi non valida perche' corta, +78 nella seconda). Come procedo?"
+
+ a "congela e unisci (Recommended)": "Unisco R0561 in main, verifica completa su un clone pulito (circa 2 ore), registri del congelamento. Immagine di serie: kernel8-r0561-shipped, gli stessi byte di kernel8-r0561-f appena provata, con il suo config.txt (da copiare sulla scheda, come sempre); primo rientro kernel8-r0582-shipped. Come a R0582, la base di check_cck_structure passa all'immagine provata. La macchina di riferimento non si corregge (R0561 e' esatta). Il guadagno resta una stima: l'avvio dice solo che non fa danno. Poi R0583 si riallinea sopra R0561 e la sua immagine conterra' anche R0561."
+ b "aspetta": "R0561 resta sul suo ramo, l'immagine di serie resta kernel8-r0582-shipped, senza il risparmio stimato di R0561. Il riallineamento non si evita: chi tra R0561 e R0583 arriva secondo si riallinea all'altra. Decidi tu quando."
