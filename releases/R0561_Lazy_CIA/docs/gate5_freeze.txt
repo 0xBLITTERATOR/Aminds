@@ -1,0 +1,98 @@
+R0561 (the lazy CIA, ADR-0022 Amendment A1): Gate 5, the freeze record, 2026-12-08
+===========================================================================================
+Model in force: Sonnet (Gate 5 ran on Sonnet 5.5, claude-sonnet-5-5, a subagent of the coordinating session, as the Gate Model Policy requires; R0561 was escalated once, at its
+Gate 0, and Gates 2 and 3 ran on Opus). Written as .txt.
+Paths are relative to releases/R0561_Lazy_CIA/ unless they start with src/, tests/, tools/, docs/adr/ or releases/. The calendar date of the freeze is 2026-12-08.
+
+1. HIS WORDS, verbatim
+   - Ratification of ADR-0022 A1 (2026-11-15): "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a" (docs/adr_0022_a1_draft.md).
+   - The rebase (2026-12-08, docs/risposta_rebase.md): first "b: resta ferma", then, on his asking to answer the last question again, "a: la porto avanti"; and "a: applicazione
+     della regola (Recommended)" (the horizon's third Timer A condition is an application of A1's horizon definition to R0565's source, no addendum), "a: confermo (Recommended)".
+   - The sitting S1 (2026-12-08): "1.No; 2 NO;3 Si; 4 SI" (tearing no, stutter or flashing no, picture and sound as usual si, firmware same si), then "cattura chiusa".
+   - The freeze question (docs/gate5/risposta_freeze.md; the question as put, docs/gate5/domanda_freeze.txt; checked first by a fresh agent, docs/gate5/question_check_freeze.txt:
+     16 TRUE, 4 LOOSE, 1 with no source, 0 FALSE, corrections applied): "a: congela e unisci (Recommended)". Option a's words: R0561 merges into main; a full verify on a clean
+     clone; the freeze records; the shipped image becomes kernel8-r0561-shipped (the bytes of the sat kernel8-r0561-f) with its config.txt, the first rollback kernel8-r0582-shipped;
+     check_cck_structure's base moves to the sat image as at R0582; no Frozen Reference correction; the gain stays an estimate; then R0583 rebases onto R0561.
+
+2. WHAT IS FROZEN
+   ADR-0022 Amendment A1 (the lazy CIA: the E tick applied only when observed, the CIAs' timers brought up to date by a catch-up at the horizon; amends ADR-0022 and, by Q4 a, the
+   two ADR-0041 A1 sentences); its rebased form (docs/rebase_record.txt: R0566's am_keymap rows, R0570's PB4-PB6 read on the exact copy of CIA-B by measurement, R0565's serial
+   output mode seen by the horizon through am_cia_horizon, and the six debts found on the way); the host tests and mutants (T2 over 716 programs identical to the Frozen Reference,
+   T2-XD, the Oracle at epsilon = 0 on four titles and on R0570's G T D, 27 of 27 mutants killed), the structural check check_cia_lazy_structure.sh, the two sitting readers with
+   their 88 injected cases and 48 mutants (docs/gate4/runs/), the image recipe tests/target/build_r0561_images.sh.
+   There is NO Frozen Reference correction and NO new frozen-reference tag (the latest stays frozen-reference-r0580): R0561 is exact against the Reference (T2 identical, Oracle
+   epsilon = 0). There is NO Pico image (his "c: non mi serve piu' il Pico").
+
+3. THE SITTING (his; docs/gate4/reading_s1_final.txt)
+   ONE F boot, kernel8-r0561-f (sha256 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309), Spooky Town, the capture logs/r0561_s1_f.log (203,511 bytes, sha256
+   8bf74aa0de9843599e888feb5561ef58deb878fc22259289e2ea79aa858db4d8; not tracked). The first reading (reading_s1.txt) was made on a capture still being written and is WITHDRAWN
+   (its CORRECTION section); the reading of the closed capture supersedes it. Both readers: VERDICT PASS, the VERDICT, ALSO APPLIES and REPORTED lines identical. Rule L against
+   R0582's base (its second capture): 73 windows to t = 365, none violated. Reported, not judged: R3 windows 73, better than the base 65, worse 8, sum of differences 32,658 us,
+   mean over all 73 windows +447 us (the 8 worse included), worst -1,752 us at t = 110 (base -1,920 us at t = 110); t = 10 +691 us (base +78); t = 120 +354 (base -50);
+   t = 350 -1,451 (base -1,385); t = 160 -1,014 (base -373; the largest loss against the base, 641 us). The grant: tall, n = 5; the image: r0561-f with R0581's and R0582's lines.
+   The boot says R0561 does no harm on Spooky Town; it does NOT measure the gain, which stays an estimate (about 5.4 instructions per colour clock in the F image's own code,
+   docs/rebase_record.txt section 0; 7.0 by Gate 0's unit-level method).
+
+4. THE MERGE AND THE VERIFY, on a clean clone of the merged commit
+   - Merged commit e53c80777edb8873c176323d1e42a287e554bab1 (r0561-rebase merged into main 7159d30f, --no-ff, by the coordinating session; pushed). The freeze documents of this
+     record are committed on main after the merge (text, the check's pin; no src, include, tools, firmware or third_party byte).
+   - Clone /home/francesco/aminds-build/r0561-g5-verify (git clone --no-hardlinks of the main checkout, checked out at e53c8077), cmake -S . -B build-verify, then
+     flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify, alone under the lock
+     (queued behind R0583's jobs on the same lock).
+   - RESULT (ONE run; no flake met; no rerun): "verify exit 0"; "[100%] Built target verify"; 57,170 log lines; 477 Running stages; 38,378 lines containing [PASS]; 0 lines
+     starting [FAIL]; 4 [SKIP] by design; 25 lines containing FINDING (as at Gate 3, designed and the cores runs' host findings). R0561's rows ran and passed (T2, the machine-level
+     case 26, M15's test 10, check_cia_lazy_structure.sh, the readers' selftests, the 88 injections, the 48 mutants). check_cck_structure --verify read DIFFERS (report-only, against
+     R0582's base, before the move; as the sitting foresaw) and its selftest PASS. Log /home/francesco/aminds-build/r0561-g5-verify.log sha256
+     4c5a89cdca1c98c09758fa381be7521a85808ec2ded66869b88b9855126c7bc1. The clone and its build tree were removed by literal path afterwards.
+   - The known flakes (R0536 T10/T11, R0541 T-WAKE-LAT, r0542_bf_e2e) did not fire.
+
+5. Identity: the delivered bytes are the tested and the sat bytes
+   - The F image was REBUILT from the merged commit e53c8077 with tests/target/build_r0561_images.sh e53c8077 059ff565 /home/francesco/aminds-build/r0561-g5-images (log
+     /home/francesco/aminds-build/r0561-g5-images.log; SOURCE_DATE_EPOCH=1795003200; Arm GNU Toolchain 15.2.Rel1 15.2.1 20251203): built twice, kernel8.img and ELF cmp-identical;
+     base-f (main 059ff565 under R0582's name) = 9eedb7df... = kernel8-r0582-shipped.img (the recipe reproduces the shipped image); the banner's tokens equal the base's;
+     tools/check_rpi4_boot_image.sh 43 PASS 0 FAIL (g_machine 5,099,392); the publication scan and check_flip_worker.sh (cores) 12 PASS on R0561's link; the delivered config.txt:
+     check_config_r0581 PASS (6); "IMAGES: ALL CHECKS PASS".
+   - kernel8.img sha256 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309 (1,163,884 bytes), ELF c4d50974ab93e6935b5ef313828443a155cdaec806b3ac30d831fd95560f41fc.
+     cmp against /home/francesco/aminds-target-images/kernel8-r0561-f/kernel8-r0561-f.img (the sat bytes): IDENTICAL. The banner inside reads r0561-f, disk=Wb13_1.adf.
+   - check_cck_structure.sh strict, the new image against R0582's pinned base and against base-f: DIFFERS at SC1 enter_one_cck.part.0 (3,156 -> 3,612 instructions, 2,327 in
+     changed regions); every SC2 function SAME STRUCTURE (the images record; as docs/rebase_record.txt 3.2). It is why the sitting carried the rule-L row.
+
+6. check_cck_structure.sh and its base: MOVED (ADR-0023 D-A3.8 item 4 (g) (ii); R0580's precedent, R0582's mechanics)
+   - The reading: the check read DIFFERS for R0561's F image against R0582's base; the sitting S1 carried the Spooky Town rule-L row on that code and rule L held (73 windows, 0
+     violated). Item 4 (g) allows the move; the sat image's structure is the new reference. Moved as the freeze question promised ("come a R0582").
+   - What moved (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh): BASE_COMMIT 00a21df84bfee653d62bfce5973cc40fff60c941 -> e53c80777edb8873c176323d1e42a287e554bab1
+     (R0561's merged commit; git diff e53c8077..HEAD -- src include tools third_party is empty at this freeze); BASE_IMG a4842111... -> 2c37cb11cdd9482251e627027ea1d6972e0d5c6736387f1f8a7bedbd1044de60;
+     BASE_ELF 2dcf8395... -> 46b4c43dec1863f92a5200d507a2020334222fbf243cbad2d162f6ab2ebd5852; BASE_NAME r0582-f -> r0561-f; BASE_GCC unchanged. The header gained a dated note; ADR-0023's
+     D-A3.8 status gained a dated note.
+   - The base is R0561's F recipe (name r0561-f, disk spooky_town_fixed.adf, the check's own cbuild lines) built from a git archive of e53c8077 twice cmp-identical
+     (/home/francesco/aminds-build/r0561-cck-base/a and b; kernel8.img 1,163,908 bytes). It differs from the sat bytes (342f2397..., disk name Wb13_1.adf) only in the disk name's string
+     (24 bytes longer). Strict reading, the sat F's ELF (c4d50974...) against the base's ELF with --img: check_cck_structure: PASS (/home/francesco/aminds-build/r0561-cck-base/strict.out).
+     With the move, in the freeze work tree: --verify PASS (the base reads from CCK_BASE_CACHE to the pinned bytes; the candidate reads the base's structure; 11 SAME STRUCTURE;
+     verify_moved.out), --selftest PASS (selftest.out).
+   - The full verify was NOT re-run after this pin (it changes the check's base only; the check was run in both modes), as at R0572's, R0577's, R0580's and R0582's freezes.
+   - R0583 (rebasing onto R0561 after this freeze) reads the moved base.
+
+7. THE DELIVERY (made into /home/francesco/aminds-build/r0561-images/deliver/, NOT into /home/francesco/aminds-target-images; the coordinator delivers)
+   - Folder kernel8-r0561-shipped/: kernel8-r0561-shipped.img (sha256 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309, cmp-identical to kernel8-r0561-f.img; the banner
+     reads r0561-f); config.txt (src/hal/rpi4/config.txt of e53c8077 with only kernel=kernel8-r0561-shipped.img changed and an Italian first comment line; includes
+     max_framebuffer_height=1500; sha256 720de6e6d0c57ecf04cc94039103e0fc5f50463c57a24e20bddd7b4de2681aa5; check_config_r0581.sh PASS); SHA256SUMS (relative names; sha256sum -c OK).
+     784 x 572, five buffers.
+   - THE ROLLBACK ORDER: kernel8-r0582-shipped (the tall picture and the clean on core 2, without the lazy CIA), then kernel8-r0580-shipped, kernel8-r0579-shipped,
+     kernel8-r0578-shipped, kernel8-r0577-shipped, kernel8-r0575-shipped (the Pico), kernel8-r0572-shipped (the Pico). kernel8-r0580-p-shipped is the last RP2040 image. Nothing is removed.
+     No board step was done by this Gate.
+
+8. Register (SIMD_PATHS_MILESTONE_STATE.md)
+   - R0561's ledger row: FROZEN 2026-12-08. R-BUS-LAZY: the CIA half is R0561, frozen, the gain not measured on the board. R-IPL-STAMPS and the other rows are unchanged.
+   - The ADR-0022 A1 annotations were placed at the rebase (docs/rebase_record.txt section 9); the Manifest is unchanged.
+
+9. WHAT SHIPS
+   From 2026-12-08 the shipped image is kernel8-r0561-shipped.img (R0582's machine with the lazy CIA), replacing kernel8-r0582-shipped.img. No release of this milestone is open
+   in the register; R0583 (the NEON paths) rebases onto R0561 and its image will contain R0561. The Frozen Reference is unchanged (nine corrections; frozen-reference-r0580 the
+   latest tag). CLAUDE.md item 1 is the coordinator's.
+
+10. Deviations
+   1. The freeze documents were committed after the merge, not before (the verify ran on the merged commit; they change no src, include, tools, firmware or third_party byte).
+   2. The two base builds of check_cck_structure (a and b) ran without the timing lock, nice 19, after waiting about two hours behind R0583's jobs on it: they are builds, not
+      timing measurements, and the verify and the images rebuild ran under the lock.
+   3. This record is .txt (the session writes no .md).
+   4. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed.
