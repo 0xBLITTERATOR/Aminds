@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# R0561 S1 readers job: selftests, injections (with the table), reader mutants. Run under the timing lock.
+set -u
+T=/home/francesco/aminds-build/r0561-rebase-wt/releases/R0561_Lazy_CIA/tests/target
+O=/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561s1
+echo "=== start $(date '+%F %T')"
+python3 -I -B $T/read_s1_r0561.py --selftest; echo "rc=$?"
+python3 -I -B $T/read_s1b_r0561.py --selftest; echo "rc=$?"
+python3 -I -B $T/inject_s1_r0561.py --table $O/inject_table.txt > $O/inject_full.txt 2>&1; echo "inject rc=$?"; tail -3 $O/inject_full.txt; grep -c '\[FAIL\]' $O/inject_full.txt
+bash $T/mutate_read_s1_r0561.sh > $O/mutants.txt 2>&1; echo "mutants rc=$?"; tail -1 $O/mutants.txt
+echo "=== end $(date '+%F %T')"

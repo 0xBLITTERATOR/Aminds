@@ -4932,6 +4932,13 @@ add_test(NAME r0561_cia_diff COMMAND bash ${R0561_TESTS}/run_cia_diff.sh $<TARGE
 add_test(NAME r0561_cia_barrier COMMAND test_cia_lazy_barrier ${R0561_TESTS}/r0561_cia_barriers.golden)
 add_test(NAME r0561_cia_equal COMMAND test_cia_lazy_equal)
 add_test(NAME r0561_cia_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cia_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# R0561's sitting S1 (his "a: la porto avanti", 2026-12-08; releases/R0561_Lazy_CIA/docs/gate4/run_sheet_s1.txt): the readers read_s1_r0561.py and
+# read_s1b_r0561.py (their selftests), every foreseen failure of S1 injected into both (they agree to the digit), and the readers' mutants.
+set(R0561_TARGET ${CMAKE_SOURCE_DIR}/releases/R0561_Lazy_CIA/tests/target)
+add_test(NAME r0561_reader_selftest COMMAND python3 -I -B ${R0561_TARGET}/read_s1_r0561.py --selftest)
+add_test(NAME r0561_reader_b_selftest COMMAND python3 -I -B ${R0561_TARGET}/read_s1b_r0561.py --selftest)
+add_test(NAME r0561_reader_injections COMMAND python3 -I -B ${R0561_TARGET}/inject_s1_r0561.py --quiet)
+add_test(NAME r0561_reader_mutants COMMAND bash ${R0561_TARGET}/mutate_read_s1_r0561.sh)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -6085,6 +6092,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cia_lazy_equal>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 the CIA lazy E-tick structural check - the closed set of observation points at four levels, ADR-0022 A1 D6..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cia_lazy_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 the sitting readers - read_s1_r0561.py and read_s1b_r0561.py selftests, every foreseen failure of S1 injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${R0561_TARGET}/read_s1_r0561.py --selftest
+    COMMAND python3 -I -B ${R0561_TARGET}/read_s1b_r0561.py --selftest
+    COMMAND python3 -I -B ${R0561_TARGET}/inject_s1_r0561.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0561 the readers mutants - each must be killed by the injected set, every pair by a case read otherwise than declared..."
+    COMMAND bash ${R0561_TARGET}/mutate_read_s1_r0561.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest

@@ -147,6 +147,8 @@ The barrier files' sha256 are the ones R0559's T5 recorded for its own candidate
 
 ## 8. The board build - Gate 3 EVIDENCE ONLY (`tests/target/build_r0561_images.sh`; `tests/target/r0561_images.txt`, `build_r0561_images.out`)
 
+*[2026-12-08, annotated, not deleted: `tests/target/build_r0561_images.sh` is now the sitting S1's build (one F image `r0561-f`, his "a: la porto avanti"; `docs/gate4/run_sheet_s1.txt`). The script this section describes is the version at `b492e026`; `r0561_images.txt` and `build_r0561_images.out` are its outputs.]*
+
 **Not a sitting image** (his Q1 a: no R0561 image on the board until he decides; the visit's image (3) is R0559 + R0562 A + R0561 stacked, built at integration). From a clean clone of the verified commit **`23785c94`**, `aarch64-none-elf-gcc` (Arm GNU Toolchain 15.2.Rel1, 15.2.1 20251203) through the absolute `CMAKE_TOOLCHAIN_FILE`, into `/home/francesco/aminds-build/r0561-g3-images/` (nothing in `/home/francesco/aminds-target-images/`):
 
 | arm | kernel | kernel8.img bytes | kernel8.img sha256 | ELF sha256 | checks |
