@@ -28,3 +28,7 @@ So R0561 goes forward:
 - whichever of R0561 and R0583 lands second rebases onto the other.
 
 The two technical confirmations (Q2 horizon, Q3 R0565's twin check) are asked next, in the corrected text of question_check_rebase.txt.
+
+## The two technical confirmations (2026-12-08), word for word
+- Header "Orizzonte" (the horizon's third Timer A condition for R0565's serial output mode; text as put in the session, from question_check_rebase.txt's corrected Q2): **"a: applicazione della regola (Recommended)"**. It is recorded as an application of ADR-0022 A1, tests first; no addendum.
+- Header "Controllo" (R0565's twin rule B admits one declared A1 block per CIA file; text from the corrected Q3): **"a: confermo (Recommended)"**.
