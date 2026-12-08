@@ -1,0 +1,14 @@
+R0561 - Gate 5: draft of the freeze question to Francesco (2026-12-08), to be checked by a fresh agent before it is put.
+
+QUESTION (Italian, as it would be put):
+"R0561, avvio S1: PASSA. I due lettori dicono la stessa cosa. Regola L: tutte le 73 finestre fino a t=365 dentro il limite; la peggiore e' t=110 con -1752 µs (R0582 nella stessa finestra: -1920). Le tue risposte: strappi no, scatti no, immagine e suono come sempre si', firmware uguale si'. Riportato, non giudicato: 65 finestre su 73 hanno piu' margine della cattura di R0582, in media 447 µs; non e' una misura del guadagno, perche' lead_min_us e' il minimo di una finestra e cambia da un avvio all'altro della stessa immagine (R0582: t=10 +41 alla prima cattura, +78 alla seconda). Come procedo?"
+
+ a "congela e unisci (Recommended)": "Unisco R0561 in main, verifica completa su un clone pulito (circa 2 ore), registri del congelamento. L'immagine di serie diventa kernel8-r0561-shipped, gli stessi byte di kernel8-r0561-f che hai appena provato; il primo rientro diventa kernel8-r0582-shipped. La base di check_cck_structure passa all'immagine di R0561. La macchina di riferimento non si corregge (R0561 e' esatta). Poi R0583 si riallinea sopra R0561 e rifa' le sue prove sul PC prima del suo avvio."
+ b "aspetta": "R0561 resta sul suo ramo, l'immagine di serie resta kernel8-r0582-shipped. R0583 va avanti sulla base di oggi; chi arriva secondo si riallinea comunque all'altra. Decidi tu quando."
+
+SOURCES:
+- releases/R0561_Lazy_CIA/docs/gate4/reading_s1_final.txt, runs/s1/*.txt (reader outputs), reading_s1.txt (withdrawn first reading)
+- releases/R0561_Lazy_CIA/docs/gate4/run_sheet_s1.txt (what the boot can and cannot say; "SE PASSA")
+- releases/R0561_Lazy_CIA/docs/risposta_rebase.md (his answers, the option text "a: la porto avanti")
+- releases/R0561_Lazy_CIA/docs/rebase_record.txt (exactness: T2, Oracle, mutants; cck DIFFERS)
+- main: releases/R0582_Clean_Core2/docs/gate5_freeze.txt (precedent: shipped = bytes of the sat F image; cck base moved at freeze), CLAUDE.md item 1 (rollback order)
