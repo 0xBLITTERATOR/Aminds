@@ -1,0 +1,19 @@
+=== build_r0561_images.sh from a2b347df74b63258bbb8a208641ea77acafd0d6d (base 059ff5655ff6b2125921fbda5ae83f47b72db1c4); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [INFO] src/hal/ differs between the base and the commit in: src/hal/rpi4/main.c (main.c: R0561's XD-without-cores size assertion, an image without AM_CORES; not this image's code)
+  [INFO] base-f: sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262 = kernel8-r0582-shipped.img's (the base commit reproduces the shipped image R0582's sitting sat)
+  [PASS] r0561-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309, 1163884 B; ELF c4d50974ab93e6935b5ef313828443a155cdaec806b3ac30d831fd95560f41fc)
+  [INFO] r0561-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on ext-drives=on disk=Wb13_1.adf
+  [PASS] r0561-f: the banner's tokens are the base's (R0561 adds none; only the name differs)
+  [PASS] r0561-f: the boot lines' and the status line's literals the readers parse ([R0581], [R0582], [R0546]; lead_min_us, throttled, fcl, fcmax) are in the image
+  [PASS] r0561-f: the shipped configure - USB, drives, flip core with the cut, cores, menu; no board-hash, no core-0 probe
+  [PASS] r0561-f: tools/check_rpi4_boot_image.sh (43 PASS, 0 FAIL; .bss is 19427984 bytes (g_machine 5099392)
+  [PASS] r0561-f: the publication (am_fb_rpi4_fc_publish_closing.constprop.0) holds no dc and no fb_clean_lines call, one dsb sy before the counter read; fw_clean is one symbol (R0582's CC-15.3 on R0561's link)
+  [PASS] r0561-f: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [INFO] check_cck_structure.sh strict, f_vs_pinned_base: DIFFERS (expected; the run sheet's rule-L row) - [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3156 -> 3612 instructions, 2327 in changed regions
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: DIFFERS (expected; the run sheet's rule-L row) - [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3156 -> 3612 instructions, 2327 in changed regions
+  [PASS] the delivered config.txt is the repository's with only kernel= changed, plus the first comment line
+  [PASS] the delivered config.txt: check_config_r0581.sh (6 PASS; max_framebuffer_height=1500 present)
+  [PASS] sha256sum -c SHA256SUMS in the folder
+  r0561-f (kernel8-r0561-f): 1163884 bytes; SHA256SUMS: 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309  kernel8-r0561-f.img;0ba254fbbc37dd59216adbc01c939ea6fc9f0662bd8597a0c97dad73a83da068  config.txt;
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0561-images; nothing written to the delivery directory)
+images exit 0
