@@ -20,7 +20,7 @@ Every build, test, Oracle run and measurement below ran under
   flock -x /home/francesco/aminds-build/.timing.lock
 with TMPDIR=/home/francesco/aminds-build/tmp and nice -n 19. The jobs and their full outputs are
 in rebase_evidence/: job_*.sh.txt are the scripts, and j1, j1b, j2a, j2b and j3 .txt are their
-logs.
+logs; mutcores.txt and verify_runs.txt are section 8's.
 
 0. IN ONE PARAGRAPH
 -------------------
@@ -50,6 +50,9 @@ Every A1 rule holds on the rebased tree:
     titles, the cores schedule at seeds 1 and 2, and R0570's Oracle G T D.
   - T4 kills every mutant.
   - The structure checks PASS.
+  - The clean-clone verify of 01aaa7ae PASSES (verify 4: VERIFY_EXIT 0, 38,376 PASS lines, 0 lines
+    starting [FAIL]). Verifies 1-3 stopped on three different causes: two real findings, fixed,
+    and the full disk (section 8).
 The updated board estimate is about 5.4 instructions per colour clock in the F image's own code
 (7.0 by Gate 0's unit-level method), about 1.2-1.6 k instructions a line.
 
@@ -89,8 +92,9 @@ The commits on r0561-rebase after the base:
   8b93c889  (10) the XD machine without the cores is 1,524,720 bytes (section 4.5; verify 1's
                  finding)
   effef086  (11) this record's 4.5
-  (12) mmu.h's annotation reverted (verify 2's finding), the texts corrected
-  then the verify's result (section 8).
+  01aaa7ae  (12) mmu.h's annotation reverted (verify 2's finding), the texts corrected; the
+                 verified commit (verify 4, PASS, section 8)
+  (13) section 8, the verify's result, and its evidence (records only).
 
 2. THE FIRST MERGE'S RESOLUTIONS (28f79f43)
 -------------------------------------------
@@ -517,7 +521,97 @@ made or may be (Francesco alone).
 
 8. THE CLEAN-CLONE VERIFY
 -------------------------
-(Written after the run; see the commit that follows this one.)
+Recipe: R0582 Gate 3's clean-clone verify. The steps:
+  - clone the worktree and detach it at the commit;
+  - check that git status is clean;
+  - run cmake -S <clone> -B <build>;
+  - run cmake --build <build> -j3 --target verify.
+Everything runs under the timing lock with TMPDIR=/home/francesco/aminds-build/tmp and nice -n 19.
+
+Pass means VERIFY_EXIT = 0 and no line starting "[FAIL]". Lines that contain "[FAIL]" further in
+are the mutation checks' own expected text (a planted defect is KILLED with its [FAIL] quoted).
+The known flakes are rerun alone (R0536 T10/T11, R0541 T-WAKE-LAT, r0542_bf_e2e). The rule is
+his "a" of 2026-11-24: stop only if the same non-timing cause fails twice.
+
+Placement, a recorded deviation forced by the shared disk. The disk was 98-100 % full through
+the run. Nothing of the coordinator's or of other sessions was touched to make room.
+  - Verifies 1-3 (rebase_evidence/job_verify2.sh.txt):
+      - the clone is `git clone --shared` (objects through alternates, checkout complete and
+        clean) under /home/francesco/aminds-build;
+      - the BUILD TREE is in the session scratchpad on tmpfs.
+    (job_verify.sh.txt is that script's first draft, a --no-hardlinks clone with the build tree
+    on the disk. It was superseded before verify 1 ran: verify 1's summary prints the free-space
+    field, and only job_verify2.sh.txt prints it.)
+  - Verify 4 (job_verify4.sh.txt) also puts the CLONE on tmpfs. The reason is verify 3, below.
+  - TMPDIR stayed on the disk in every run, as the lock rule requires.
+
+Verify 1, dc51eb32 (2026-12-07 21:36:12 - 23:05:46; free 998 MB -> 371 MB)
+  Result: VERIFY_EXIT 2. 36,266 PASS lines, 0 lines starting [FAIL], 54,057 lines.
+  Log sha256 825a324f8ac05a4b75d02a1e6bccfe981076e754cd067d74dae72ccfa423f0ba.
+  Cause: the XD machine without the cores is 1,524,720 bytes with A1, not 1,524,704. Its
+  _Static_assert in main.c stopped R0543's mutate_default_flip prebuilt. This is a real finding,
+  fixed in 8b93c889 (4.5).
+
+Verify 2, effef086 (23:08:51 - 23:36:18; free 987 MB -> 363 MB)
+  Result: VERIFY_EXIT 2. 34,125 PASS lines, 0 lines starting [FAIL], 50,046 lines.
+  Log sha256 e0ec353fe19cd9685e32a136a82383c556e3aeefb87479ba4717be8ccf749d41.
+  Cause: R0535's check_smp_release.sh, 30 rules, 1 failed: R8. mmu.h is read through declared,
+  pinned layers, and 8b93c889's mmu.h annotation does not reverse-apply. This is a real finding.
+  The annotation was reverted in 01aaa7ae (4.5).
+  Run alone afterwards:
+    - check_smp_release 30/0;
+    - check_smp_barrier 19/0;
+    - the 14 other checks that read main.c, every one rc 0.
+
+Verify 3, 01aaa7ae (23:38:15 - 00:18:54; free 980 MB -> 353 MB)
+  Result: VERIFY_EXIT 2. 34,667 PASS lines, 0 lines starting [FAIL], 51,019 lines.
+  Log sha256 ec8205383c7a2dabe41e6cad1ba7604fc6ace2395445a8bcd9b21ad458991cc2.
+  Cause: R0541 mutate_cores.sh, the identity selftest. All 7 tests ended "build-fail (0 s)" with
+  "gmake[4]: Makefile: File o directory non esistente" from a sub-make of the scratch build.
+  The cause is ENVIRONMENTAL: the disk ran out. The figures:
+    - the clone on the disk was 946 MB, of which its own nested build_verify/ was 619 MB;
+    - mutate_cores copies a 284 MB tree into TMPDIR, on the same disk, configures it there, and
+      builds 11 targets;
+    - the run ended at 353 MB free.
+  The configure step reported no failure, but the generated tree was missing sub-directory
+  Makefiles. The script removes its scratch directory on exit, so the partial tree could not be
+  inspected afterwards.
+  The evidence that it is the disk:
+    - the same step PASSED 26/26 in verify 1, with the scratch tree on the same disk. The free
+      space at that moment was not recorded. Verify 1 started at 998 MB and verify 3 at 980 MB,
+      and other sessions write to the same disk, so the margin at that point differs from run
+      to run;
+    - rerun alone on 01aaa7ae, with its scratch tree on tmpfs (the script's own first argument;
+      rebase_evidence/job_mutcores.sh.txt, log mutcores.txt), 00:22:38 - 00:35:49, it gave:
+        - every identity test PASS (11);
+        - 26/26 killed;
+        - exit 0.
+  The three verifies failed on three different causes (the XD size, the mmu.h layer, the disk).
+  No non-timing cause failed twice, so the stop rule does not apply. The verify-3 trees were
+  removed by literal path.
+
+Verify 4, 01aaa7ae, clone and build tree on tmpfs
+  Run time 2026-12-08 00:36:11 - 02:46:35. Free space: disk 1.3 GB -> 1.3 GB, tmpfs 5.7 GB -> 4.1 GB.
+  Result: VERIFY_EXIT 0 - PASS. 38,376 PASS lines, 0 lines starting [FAIL], 57,114 lines.
+  Log sha256 f13c6906033f16a3fc2755ef9c00f6b4f60bcb24b4e9712622295b08f5d35c94.
+  - The 319 lines that contain "[FAIL]" further in were read. All of them are planted-defect text:
+      - a KILLED/killed line;
+      - a [PASS] verdict quoting the planted [FAIL];
+      - one "[info] broken scan" line of a mutation check.
+  - The 20 SKIPPED lines are other releases' expected verdict texts. No step was skipped.
+  - No known flake needed a rerun. R0541 T-WAKE-LAT: 0 failures.
+  - R0541 mutate_cores.sh: 26/26 killed, every identity test PASS (the step verify 3 lost).
+  - R0543 mutate_default_flip.sh passes (the step verify 1 lost).
+  - R0535 check_smp_release.sh passes (the step verify 2 lost).
+  - R0561's own rows all ran: T2, the machine-level case, M15, and the structural check.
+  - check_cck_structure.sh reads DIFFERS at SC1 (enter_one_cck.part.0, 3156 -> 3612). This is
+    report-only, as ratified (D-A3.8 item 4), and is Q-R3 below.
+
+  The verified commit is 01aaa7ae. The branch head is the commit that adds this section. That
+  commit changes only .txt files under releases/R0561_Lazy_CIA/docs/, and no test or check reads
+  them. The only references to the record in the tree are comments.
+  The full verify logs are outside the tree, at /home/francesco/aminds-build/r0561rb-verify1..4.log
+  (shas above). Their one-line summaries are in rebase_evidence/verify_runs.txt.
 
 9. FOR FRANCESCO'S DECISION (recorded here, not asked)
 ------------------------------------------------------
@@ -538,5 +632,6 @@ Q-R4  R0561 stays held by his Q1 a (no merge, no image until he sees the numbers
       Since Gate 0 the context moved: R0582's freeze reads R0581's t = 10 at +78 us, 0 late
       fields (R0582 gate5_freeze.txt), so the rule-L deficit R-BUS-LAZY was opened for is not
       outstanding today. Whether R0561 merges, waits, or is set aside is his.
-Not a question, recorded: the session's disk was near full (98 %, 1.3-1.4 GB free) for the whole
-run. Section 8 states where the verify's trees were placed and why.
+Not a question, recorded: the session's disk was near full (98-100 %, 0.35-1.4 GB free) for the
+whole run. Section 8 states where the verify's trees were placed and why, and the one verify the
+disk cost (verify 3).

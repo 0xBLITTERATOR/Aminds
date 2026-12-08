@@ -1,0 +1,19 @@
+#!/bin/bash
+# R0561 rebase: the clean-clone verify, R0582 Gate 3's recipe with two placements forced by the shared disk (98 % full, 1.3 GB free on
+# 2026-12-07; a full verify needs about 1.0 GB of build tree plus the clone): the clone is `git clone --shared` (objects through the
+# repository's alternates, the checkout complete and clean) under /home/francesco/aminds-build, and the BUILD TREE is in the session
+# scratchpad on tmpfs. TMPDIR stays /home/francesco/aminds-build/tmp (the lock rule). Run by the caller under the timing lock.
+set -u
+B=/home/francesco/aminds-build; C=$1; N=${2:-1}
+V=$B/r0561rb-vclone$N; VB=/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-vbuild$N
+LOG=$B/r0561rb-verify$N.log
+export TMPDIR=$B/tmp
+[ -e "$V" ] && { echo "exists $V"; exit 3; }
+[ -e "$VB" ] && { echo "exists $VB"; exit 3; }
+git clone -q --shared $B/r0561-rebase-wt "$V" && git -C "$V" checkout -q --detach "$C" || exit 3
+echo "verify $N: $(git -C "$V" log --oneline -1); status: [$(git -C "$V" status --short | head -3)] start $(date '+%F %T') load $(cut -d' ' -f1-3 /proc/loadavg) free $(df -h / | awk 'NR==2{print $4}')"
+cmake -S "$V" -B "$VB" > $B/r0561rb-verify$N.cfg.log 2>&1; echo "cfg rc $?"
+nice -n 19 cmake --build "$VB" -j3 --target verify > "$LOG" 2>&1; rc=$?
+echo "VERIFY_EXIT=$rc end $(date '+%F %T') free $(df -h / | awk 'NR==2{print $4}')"
+echo "PASS lines $(grep -c '\[PASS\]' "$LOG"); lines starting [FAIL] $(grep -c '^\[FAIL\]' "$LOG"); lines containing [FAIL] $(grep -c '\[FAIL\]' "$LOG"); total lines $(wc -l < "$LOG"); sha256 $(sha256sum < "$LOG" | cut -c1-64)"
+tail -5 "$LOG"
