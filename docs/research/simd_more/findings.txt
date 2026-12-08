@@ -35,7 +35,7 @@ reproduces the integer result bit for bit.
      (b) Denise SPRITE phase: a SCALAR, exact IDLE fast path is the lever (section 4.2): on Spooky Town 59 % of the sprite phase's full-path calls have no live channel and no
          comparator match (Workbench 97 %, State of the Art 99.9 %): the 8-channel loop and the group search run to change nothing. R0583's NEON kernel makes each call cheaper;
          the idle path removes most calls. They overlap: with the idle path in place the NEON kernel runs on 41 % of the calls, so R0583's estimated gain (10-40 cycles of 65 a
-         period) shrinks accordingly; without it the NEON kernel is the only lever. [JOB D: measured host time and manifest identity of the idle path: see section 4.2 RESULT.]
+         period) shrinks accordingly; without it the NEON kernel is the only lever. MEASURED (job D, 4.2): manifests and barrier hashes identical to the clean build to field 8,000; -3.1 % of the host run = about -10 % of the replay on t <= 160. In the heaviest stretch (t = 300-350) only 30 % of the calls are idle (the demo multiplexes sprites: sprite present in 70 % of periods), so the lever is smaller exactly where the board is nearest the edge.
      (c) Blitter minterm and area fill: DO NOT PAY as SIMD (one 16-bit word per cycle-exact slot, no lanes; 1-3 % of core 0 on the host); two EXACT SCALAR spellings are free
          wins of a few tenths of a per cent: minterm 3.5 -> 2.0 ns, area fill 11.6 -> 2.1 ns (5.5 x) (section 4.3).
      (d) The presentation draw (am_fb_rpi4.c): DOES NOT PAY. NEON expands 12-bit colour by arithmetic exactly (every 16-bit value, 0 mismatches) in 2.75 instructions a pixel
@@ -130,7 +130,11 @@ reproduces the integer result bit for bit.
  3.4 SPRITE PHASE (the full path, after den_spr_quiet): calls = periods ticked with a sprite channel armed or live. Spooky 1.92 G calls (54.6 % of ticked periods), 59.3 % of them
      IDLE (no channel shifting, no code held, no comparator match), mean live channels 0.42 a call; periods with a sprite present 17.3 %. Workbench (the pointer) 10 % of periods, 97.2 % idle;
      State of the Art 0.4 % of periods, 99.9 % idle; Capricorn ~0 calls.
- [JOB C adds the same counters per five-second window on Spooky Town (SIMDMORE_WIN snapshots every 78,000 lines): section 3.5 RESULT below, pending the timing lock.]
+
+ 3.5 PER WINDOW, Spooky Town (job C: SIMDMORE_WIN snapshots every 78,000 lines ~ five seconds; the window index is approximate: tools/win_report.py, evidence/spooky_windows_report.txt) [measured]:
+     idle share of the sprite phase's full-path calls: t 15-60 76-87 %; t 100-115 73 %; t 140-150 52-61 %; t 155-170 86-95 %; t 185-200 45 %; t 225-260 73-85 %; t 300-355 30 % (live channels 0.70 a call, sprite present
+     in 70 % of the periods). The 19 near-edge windows of R0583 (board D_1 >= 88,000), taken together: sprite phase on 98.6 % of ticked periods, 48.7 % of its calls idle, sprite present in 43.9 % of periods.
+     Breakers: 0.7-0.8 a line only in t 70-115 and 140-170, 200-215 (BPLCON1 scrolling and HAM/dual switching); 0 elsewhere. The serialisers are live in 41-63 % of all clocks in every window.
 
 4. CANDIDATES (tasks 2 and 3)
  4.1 DENISE PLANAR-TO-PIXEL + PALETTE, PER FETCHED WORD.   VERDICT: the restructure PAYS; SIMD adds little over scalar -> "SCALAR WINS" for the SIMD question, "PAYS" for the road.
@@ -172,7 +176,12 @@ reproduces the integer result bit for bit.
   rgb with *out_present = 0. EXACT by the argument in tools/idle_apply.py (step 1 would write 0 over 0 and shift nothing, step 2's presence is 0, steps 3-4 find no object): the same return
   the den_spr_quiet gate already makes for the whole line, applied per period. PROTOTYPE: tools/idle_apply.py patches a SCRATCH tree (tools/idle_denise.patch.txt).
   COVERAGE [measured, 3.4]: 59.3 % of the sprite-phase calls on Spooky are idle, 97.2 % Workbench, 99.9 % State of the Art. Mean live channels per Spooky call 0.42.
-  [JOB D RESULT PENDING: manifests of the patched and the clean build identical on Spooky to field 8,000 (frame, audio and barrier hashes), and the host user time of three alternating runs.]
+  RESULT [measured, job D, evidence/idle_path_jobD.txt]: a clean origin/main build and the patched build, Spooky Town to field 8,000 (t = 160), three alternating runs each, under the timing lock:
+  user time base 47.54 / 46.63 / 46.54 s, idle 45.22 / 45.90 / 45.21 s (mean 46.90 -> 45.44 = -3.1 % of the whole host run; the replay is ~30 % of it, so about -10 % of the replay on t <= 160).
+  EXACTNESS on the real run: the manifests (a hash of every line and every field's audio) of the two builds are byte-identical in all three runs; with --barriers --barrier-groups (the AMBAR2 group hashes at every line,
+  220 MB) the two files have the same sha256 (8d2a9e89...). [JOB E: the same over fields to 17,500 (t = 350), the heavy stretch: pending; see 4.2b.]
+  LIMIT: the gain is large where the sprites are mostly idle (t 15-60, 100-115, 155-170, 225-260: 73-95 % idle) and small in the heavy stretch t 300-350 (30 % idle), which is where the board's D_1 is highest (96.9-97.2 %).
+  [estimate] in the near-edge windows as a whole (49 % idle calls, sprite phase ~46-58 % of the replay, an idle call costing most of a live one's loop): about 10-15 % of the replay; at t 300-350 about 5 %.
   OVERLAP WITH R0583: R0583's NEON kernel computes STEP 1-2 for all eight channels each call (53 instructions against 256); the idle path removes ~59 % of the calls (Spooky) and leaves the
   rest to the kernel. The two are complementary but the NEON gain is measured against a baseline the idle path would remove; the order matters for what R0583's board reading will show.
 
