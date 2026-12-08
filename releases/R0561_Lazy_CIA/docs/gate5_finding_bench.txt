@@ -1,0 +1,12 @@
+R0561 - a finding after the freeze (coordinator, 2026-12-08 evening): the S1 sitting's drive profile
+=====================================================================================================
+Found while preparing R0583's sitting. R0561's S1 capture (logs/r0561_s1_f.log, sha256 8bf74aa0...d4db8) reads
+  "[XD] drives.txt: line 3: external repeated - profile a500_pal"
+so the card's /aminds/drives.txt was refused and the machine ran with DF0 only. The base it was compared against, R0582's
+r0582_s1_f2.log, reads "[XD] drives.txt: external=1 profile=a500_pal_df1" and "df1 power-on: ARKANOID.ADF".
+The run sheet said "/aminds/drives.txt come sono" and the readers do not check the profile, so the PASS is as the sheet defined it:
+rule L is absolute (lead_min_us >= -5000 per window), not a comparison. But the per-window differences against R0582 (REPORTED R2/R3,
+65 of 73 better) compare two different drive profiles and are even weaker as context than stated.
+What follows: R0583's S1 sitting (whose image contains R0561) is run on the base's bench, drives.txt fixed to "external 1" and
+"df1 ARKANOID.ADF" (R0583 run_sheet_s1.txt, AGGIUNTA AL BANCO). That sitting reads rule L for R0561+R0583 on the base's profile.
+No change to R0561's freeze; reported to Francesco.
