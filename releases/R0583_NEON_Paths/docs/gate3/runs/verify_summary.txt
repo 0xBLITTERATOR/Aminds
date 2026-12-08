@@ -1,0 +1,29 @@
+R0583 Gate 3 - THE CLEAN-CLONE VERIFY of the rebased head cff155b5 (r0583-gate0 rebased onto main e53c8077, R0561 frozen). Model in force: Opus 5.5.
+2026-12-08. The script: /home/francesco/aminds-build/r0583-g3/dev8_verify.sh cff155b5 1 (R0578/R0582's method).
+
+THE METHOD: a fresh clone (git clone --no-hardlinks of the worktree, checkout --detach cff155b5f36db073ce357217cab128e9ef3b9746, 0 paths in status) at
+/home/francesco/aminds-build/r0583-g3-verify, outside every work tree; cmake -B build-verify; cmake --build build-verify -j3 --target verify; alone under
+flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19. No other job held the lock while it ran (R0561's
+Gate 5 verify had ended at 11:46; the two post-verify jobs dev11 and dev12 were queued on the lock and started after it).
+
+ATTEMPT 1 (the only attempt): start 19:33:29, end 21:49:06 (2 h 16 min). configure rc 0. VERIFY_EXIT=0. "[100%] Built target verify".
+  - 57,410 lines; 486 "Running" stages; 38,495 [PASS] lines; 0 lines starting [FAIL].
+  - 413 lines containing [FAIL] further in the line (indented or quoted): reports printed inside steps that all exited 0 (the verify recipe stops at
+    the first step that does not; none did), the mutants' and the injected cases' expected failures among them. Not read one by one.
+  - 28 FINDING lines: 27 the rcm host FINDING ("a largest replay above 100 us": the worker's per-replay CPU time on this loaded host, R0579-R0582's same
+    lines) and 1 G3-F1 as designed (T-DIFF ntsc: the machine has no Denise on NTSC).
+  - R0583's own stages, all PASS: T-DEN-DIFF; T-PA-DIFF and T-PA-SIDE; T-REPLAY's synthetic half (R0553's sprite cases with the comparator armed:
+    743,426 checks, 0 failures); the structure rules N1-N8 (8 rules, 0 failed); T-LAYOUT (MS19a-c, MS20, MS21 killed; MS20e equivalent by construction);
+    the 43 kernel mutants; the structure mutants; both readers' selftests and the injector (75 cases, every case as declared, the readers agree to the
+    digit); the readers' mutants (M0 PASS; 46 mutants, 38 pairs, every one killed, every pair by a case read otherwise than declared).
+  - Every amended older suite passes (the notes' section 5), R0561's six stages included (its T2 CIA differential, the machine-level case, M15,
+    check_cia_lazy_structure.sh with R0583's row, its sitting readers and their mutants).
+  - The load-sensitive steps (R0536's barrier instrument, R0541 T-WAKE-LAT, R0542's real assembly worker and its A1 hold) pass in this run: no flake,
+    nothing re-run.
+  - After the run the clone's status shows ONE tracked file rewritten: releases/R0574_USB_Mouse_Joystick/tests/target/__pycache__/read_s3b.cpython-313.pyc
+    (a byte-compiled file committed by R0574 at e0a511ad and rewritten whenever R0574's reader is imported without -B). Pre-existing, not R0583's; it
+    does not affect any result. Recorded, not repaired (Smallest Correct Change; where it lives).
+  - Log /home/francesco/aminds-build/r0583-g3-verify.attempt1.log, sha256 9a957e00bcc9ec6cbaa8f033bdcf244c86ebc94d0c13a484dafc47e4903c16a0 (kept outside
+    the repository). The clone and its build directory were deleted after the run (a guarded shutil.rmtree).
+
+READING: PASS. Exit 0 and no line starting "[FAIL]": the condition the brief sets. No failure of any cause, so the two-failures rule never applied.

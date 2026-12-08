@@ -1,0 +1,605 @@
+R0583 Gate 3 - dev6 (NP-10.6 (a)'s mutation runners not in the verify recipe) on a4eba6d7 (pre-rebase), dev6b (R0524's and R0526's on the base 67965c5d)
+and dev6c (R0562's check_r0562_instrument.sh in the worktree, its merge-base default and R0562_BASE=67965c5d). Model in force: Opus 5.5. 2026-12-08.
+===== dev6.out =====
+dev6 start 2026-12-08 09:12:07 at a4eba6d7; free / 12G tmpfs 4,9G
+clone a4eba6d7 R0583 Gate 3: the NEON kernels (form B) and their contract, A; status []
+r0524-mutate-component-observation rc=2 346s: ERROR (runner, not a pass): an anchor did not match in src/hal/am_input_port.c
+r0526-mutate-denise-record rc=2 54s: ERROR (runner, not a pass): an anchor did not match in src/machine/am_denise.c
+r0527-mutate-paula-backedge rc=0 222s: ALL KILLED (35 P-mutants, each on its letter), every control as required
+r0527-mutate-paula-code rc=0 134s: R0527 code mutants: every claimed killer killed its mutant; JP11's outcome is recorded above
+pict_formh build rc 0
+r0528-mutate-presentation-code rc=0 430s: ALL KILLED (JC1-JC6 and JC8 = 7; JC7 declared equivalent), the control as required
+r0562-instrument rc=1 4s: R0562 INSTRUMENT STRUCTURE: FAIL
+r0562-instrument-selftest rc=0 6s: SELFTEST: 10 of 10 mutants killed
+dev6 end 2026-12-08 09:32:04: 3 failing of 7
+dev6 exit 0
+===== dev6b.out =====
+dev6b start 2026-12-08 11:51:39: clone 67965c5d R0583 Gate 3: merge origin/main (two CLAUDE.md item
+base-r0524-mutate-component-observation rc=2 350s: ERROR (runner, not a pass): an anchor did not match in src/hal/am_input_port.c
+base-r0526-mutate-denise-record rc=2 55s: ERROR (runner, not a pass): an anchor did not match in src/machine/am_denise.c
+dev6b end 2026-12-08 11:58:24
+dev6b exit 0
+===== dev6c.log =====
+=== worktree at 41a893ba, merge-base HEAD main = 3a161d04b6
+  [PASS] P1: option(AMINDS_CORE0_PROBE ... OFF), not a term of the cores default's condition, never set ON
+  [PASS] P2: default: cache OFF, no token, 'R0562 core0 probe: OFF' (True); ON: configure line and cache (True); five refusals (the first three name R0562) ([True, True, True, True, True])
+  [PASS] P3: OFF view of the six edited HAL files holds no probe literal (leaks: none); core0_probe.h whole-file guarded and core0_probe.c a source only inside the option's CMake block (True); src/machine, include, reference hold none (none)
+  [FAIL] P3c: with AM_CORES_C0P resolved OFF each of the six edited HAL files equals the base 3a161d04b6 byte for byte (differing: ['src/hal/rpi4/am_audio_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_pmu_rpi4.c', 'src/hal/rpi4/am_pmu_rpi4.h', 'src/hal/rpi4/guest.c', 'src/hal/rpi4/main.c'])
+  [FAIL] P3d: src/machine, include and reference equal the base's (differing: ['src/machine/am_den_neon.S', 'src/machine/am_den_neon_layout.h', 'src/machine/am_denise.c', 'src/machine/am_pa_coef.h', 'src/machine/am_pa_neon.S', 'src/machine/am_pa_neon_layout.h', 'src/machine/am_paula.c'])
+  [PASS] P4: check_pmu_confinement.sh passes (rc 0) and am_pmu_rpi4.c defines am_pmu_rpi4_c0p_now once, reading pmccntr_el0
+  [PASS] P5: wraps ['am_bus_present'] (want ['am_bus_present']), under the option (True), each defined with its __real_ call (True)
+  [PASS] P6: slot order: core0_probe.c ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace'], reader ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace'], enum ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace', 'nslot']: one copy
+  [PASS] P7: each of the nine slots has its end site (all); begins 11, ends 10
+  [PASS] P8: the reader's selftest (grammar, nulls, decision, arithmetic)
+  [PASS] P9: the identity record, when present, says the default image equals main's (present)
+R0562 INSTRUMENT STRUCTURE: FAIL
+rc 1
+=== R0562_BASE=67965c5d
+  [PASS] P1: option(AMINDS_CORE0_PROBE ... OFF), not a term of the cores default's condition, never set ON
+  [PASS] P2: default: cache OFF, no token, 'R0562 core0 probe: OFF' (True); ON: configure line and cache (True); five refusals (the first three name R0562) ([True, True, True, True, True])
+  [PASS] P3: OFF view of the six edited HAL files holds no probe literal (leaks: none); core0_probe.h whole-file guarded and core0_probe.c a source only inside the option's CMake block (True); src/machine, include, reference hold none (none)
+  [FAIL] P3c: with AM_CORES_C0P resolved OFF each of the six edited HAL files equals the base 67965c5d byte for byte (differing: ['src/hal/rpi4/am_audio_rpi4.c', 'src/hal/rpi4/am_fb_rpi4.c', 'src/hal/rpi4/am_pmu_rpi4.c', 'src/hal/rpi4/am_pmu_rpi4.h', 'src/hal/rpi4/guest.c', 'src/hal/rpi4/main.c'])
+  [FAIL] P3d: src/machine, include and reference equal the base's (differing: ['src/machine/am_den_neon.S', 'src/machine/am_den_neon_layout.h', 'src/machine/am_denise.c', 'src/machine/am_pa_coef.h', 'src/machine/am_pa_neon.S', 'src/machine/am_pa_neon_layout.h', 'src/machine/am_paula.c'])
+  [PASS] P4: check_pmu_confinement.sh passes (rc 0) and am_pmu_rpi4.c defines am_pmu_rpi4_c0p_now once, reading pmccntr_el0
+  [PASS] P5: wraps ['am_bus_present'] (want ['am_bus_present']), under the option (True), each defined with its __real_ call (True)
+  [PASS] P6: slot order: core0_probe.c ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace'], reader ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace'], enum ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace', 'nslot']: one copy
+  [PASS] P7: each of the nine slots has its end site (all); begins 11, ends 10
+  [PASS] P8: the reader's selftest (grammar, nulls, decision, arithmetic)
+  [PASS] P9: the identity record, when present, says the default image equals main's (present)
+R0562 INSTRUMENT STRUCTURE: FAIL
+rc 1
+dev6c exit
+===== dev6.log =====
+=== r0524-mutate-component-observation :: bash releases/R0524_Input_Host_Halves/tests/host/mutate_component_observation.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone
+=== R0524: the observation check and the two amended assertions, by mutation ===
+--- negative controls
+  as required  N1: the real tree passes tests/check_component_observation.sh
+  as required  N1: the real tree passes tests/check_input_boundary.sh
+  as required  N1: the real tree passes tests/check_board_hash.sh
+  as required  N2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  UNEXPECTED   N2: the unmutated scratch copy: tests/check_input_boundary.sh exit 1
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 
+  as required  N2: the unmutated scratch copy: tests/check_board_hash.sh passes
+  as required  N3: comment-only mentions (am_machine_t in a host function and in the bridge, port->count in the boundary): tests/check_component_observation.sh passes
+  as required  N4: a wiring function naming a machine-owned member, and kbd_input_port()->count in a comment of main.c (bit_get/bit_set/bit_clr read as host functions that name no machine member): tests/check_component_observation.sh passes
+--- M01-M59 less M22 (retired by R0526): mutants of check_component_observation.sh
+  killed   M01 (2) R1: port_closed names am_machine_t [check_component_observation.sh 2]
+               [FAIL] (2) R1: the host group names am_machine_t
+  killed   M02 (4) R1: the bridge gains a function naming am_machine_t [check_component_observation.sh 4]
+               [FAIL] (4) R1: names am_machine_t
+  killed   M03 (5) R1: sink_event reads g_machine.timing [check_component_observation.sh 5]
+               [FAIL] (5) R1: the host functions name g_machine; R2: the host functions have receivers (none allowed): g_machine
+  killed   M04 (6) R1: rx_parse_event names am_machine_t [check_component_observation.sh 6]
+               [FAIL] (6) R1: names am_machine_t
+  killed   M05 (2) R2: port_closed reads machine->timing.cck [check_component_observation.sh 2]
+               [FAIL] (2) R2: receivers outside [port e ev out cur]: machine
+  killed   M06 (4) R2: a bridge function dereferences m-> [check_component_observation.sh 4]
+               [FAIL] (4) R2: receivers outside [b ev]: r0524_m
+  killed   M07 (5) R2: kbd_input_poll reads g_bridge.held [check_component_observation.sh 5]
+               [FAIL] (5) R2: the host functions have receivers (none allowed): g_bridge
+  killed   M08 (2) R3: a file-scope static int in am_input_port.c [check_component_observation.sh 2]
+               [FAIL] (2) R3: non-const file-scope objects: r0524_state
+  killed   M09 (4) R3: the same in the bridge [check_component_observation.sh 4]
+               [FAIL] (4) R3: non-const file-scope objects: r0524_state
+  killed   M10 (5) R3: a fourth file-scope object in kbd_input.c [check_component_observation.sh 5]
+               [FAIL] (5) R3: the non-const file-scope objects are [g_bridge g_disk_menu g_disk_select g_port r0524_fourth], want [g_bridge g_disk_menu g_disk_select g_port]
+  killed   M11 (3) R4d: the boundary reads port->count [check_component_observation.sh 3]
+               [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.count
+  killed   M12 (3) R4d: the boundary writes port->down [check_component_observation.sh 3]
+               [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.down
+  killed   M13 (2) R4d: a push reads port->observer [check_component_observation.sh 2]
+               [FAIL] (2) R4d: host functions naming machine-owned members: am_input_port_push_key.observer
+  killed   M14 (2) R4d: port_take reads port->kbd [check_component_observation.sh 2]
+               [FAIL] (2) R4d: host functions naming machine-owned members: port_take.kbd
+  killed   M15 (1) R4a: a member without a tag [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no tag: r0524_extra; member count 19 (want 18)
+  killed   M16 (2) R4b: a function in no group [check_component_observation.sh 2]
+               [FAIL] (2) R4b: functions in no group: r0524_extra
+               [FAIL] (3) R4b: the group table does not match the unit (no group: r0524_extra; missing: none)
+  killed   M17 (3) R4d: the boundary calls a host function other than the hand-off [check_component_observation.sh 3]
+               [FAIL] (3) R4d: machine functions calling host functions other than port_take: am_input_port_boundary->am_input_port_push_key
+  killed   M18 (2) R4d: port_take calls port_key [check_component_observation.sh 2]
+               [FAIL] (2) R1 host extras: the host group calls port_key
+  killed   M19 (3) R4c: the boundary declares an alias [check_component_observation.sh 3]
+               [FAIL] (3) R4c: an alias of am_input_port_t * in am_input_port_boundary:r0524_alias
+  killed   M20 (1) R4a: the [host] tag removed from refused [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no tag: refused; the tagged sets differ from the pinned ones (host: count dev_pending down head q recovering refused_make reset_pending tail; machine: kbd observer observer_ctx on_machine_rese
+  killed   M21 (1) R4a: refused carries [both] [check_component_observation.sh 1]
+               [FAIL] (1) R4a: a tag that is neither [host] nor [machine]: refused:[both]; the tagged sets differ from the pinned ones (host: count dev_pending down head q recovering refused_make reset_pending tail; machine
+  killed   M23 (7) R3/R5: a third file-scope object in am_denise.c [check_component_observation.sh 7]
+               [FAIL] (7) R3: non-const file-scope objects: r0524_second
+  killed   M24 (2) instrument: am_input_port.c emptied (the stripper must fail, not pass) [check_component_observation.sh 2]
+               [FAIL] (2) the comment stripper produced nothing (src/hal/am_input_port.c) - refusing to pass on missing text
+               [FAIL] (3) the comment stripper produced nothing (src/hal/am_input_port.c) - refusing to pass on missing text
+               [FAIL] (8) R15: cannot read or strip src/hal/am_input_port.c - refusing to pass on missing text
+               [FAIL] (7c) an undeclared finding: R15: cannot read or strip src/hal/am_input_port.c - refusing to pass on missing text
+  killed   M25 (1) instrument: every tag removed from the header [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no tag: kbd, ptr, q, head, tail, count, refused, recovering, down, refused_make, reset_pending, dev_pending, observer, observer_ctx, on_machine_reset, reset_ctx, record, record_ctx; the tagged
+  killed   M26 (1) instrument: the struct's typedef renamed [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no struct am_input_port / am_input_port_t in the header
+  killed   M27 (2)/(3) R4d: the split reverted (HEAD's am_input_port.c) [check_component_observation.sh 3]
+               [FAIL] (2) R4b: listed functions that do not exist: am_input_port_key_down, am_input_port_release_held, port_take
+               [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.count, am_input_port_boundary.q, am_input_port_boundary.head, am_input_port_boundary.recovering, am_input_
+             M27 pairs:   [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.count, am_input_port_boundary.q, am_input_port_boundary.head, am_input_port_boundary.recovering, am_input_port_boundary.down, am_input_port_boundary.dev_pen
+  killed   M28 (8) R1: am_paula.c gains am_chipset_t (the allowance is one identifier) [check_component_observation.sh 8]
+               [FAIL] (8) R1: names am_chipset_t
+  killed   M29 (2) R1 host extra: a push calls am_kbd_post_event [check_component_observation.sh 2]
+               [FAIL] (2) R1 host extras: the host group calls am_kbd_post_event
+  killed   M30 (2) R1 host extra: a push calls a callback on a local pointer [check_component_observation.sh 2]
+               [FAIL] (2) R1 host extras: the host group calls ->record; R2: receivers outside [port e ev out cur]: r0524_p
+  killed   M31 (5) R4d: sink_event names g_port.head [check_component_observation.sh 5]
+               [FAIL] (5) R4d: host or machine functions naming a member of g_port: sink_event; R2: the host functions have receivers (none allowed): g_port
+  killed   M32 (5) R4d: observe_key names g_port.count [check_component_observation.sh 5]
+               [FAIL] (5) R4d: host or machine functions naming a member of g_port: observe_key
+  killed   M33 (5) R4b: a function in no group in kbd_input.c [check_component_observation.sh 5]
+               [FAIL] (5) R4b: functions in no group: r0524_extra
+  killed   M34 (5) R4b: observe_key renamed: a listed function that does not exist [check_component_observation.sh 5]
+               [FAIL] (5) R4b: functions in no group: r0524_observe_key; R4b: listed functions that do not exist: observe_key
+  killed   M35 (6) R2: rx_parse_event gains a receiver other than ev [check_component_observation.sh 6]
+               [FAIL] (6) R2: receivers outside [ev]: r0524_s
+  killed   M36 (7) R1: a Denise function names am_chipset_t [check_component_observation.sh 7]
+               [FAIL] (7) R1: names am_chipset_t
+  killed   M37 (7) R2: a Denise function gains a receiver [check_component_observation.sh 7]
+               [FAIL] (7) R2: receivers outside [den rec row e out]: r0524_z
+  killed   M38 (8) R2: a Paula function gains a receiver [check_component_observation.sh 8]
+               [FAIL] (8) R2: receivers outside [p rec e a b s out]: r0524_z
+  killed   M39 (8) R3: const removed from k_aud_flt_op [check_component_observation.sh 8]
+               [FAIL] (8) R3: non-const file-scope objects: k_aud_flt_op
+  killed   M40 (2) R4b: bit_clr renamed: a listed function that does not exist [check_component_observation.sh 2]
+               [FAIL] (2) R4b: functions in no group: r0524_bit_clr; R4b: listed functions that do not exist: bit_clr
+               [FAIL] (3) R4b: the group table does not match the unit (no group: r0524_bit_clr; missing: bit_clr)
+  killed   M41 (2) R4c: a push declares an alias [check_component_observation.sh 2]
+               [FAIL] (2) R4c: an alias of am_input_port_t * in am_input_port_push_key:r0524_alias2
+  killed   M42 (7) R6: a Denise function names am_engine_prof_active [check_component_observation.sh 7]
+               [FAIL] (7) R6: names a bare global or its macro at a site E-PROF does not list: am_engine_prof_active@den_load_words x1
+  killed   M43 (7) R5/R6: the am_engine_prof_quiet_clocks statement deleted: E-PROF stale [check_component_observation.sh 7]
+               [FAIL] (7) R5: exception E-PROF (owner R0526 until its freeze, then Components on Cores; R-IC-OBS-X) is STALE or changed at am_engine_prof_quiet_clocks@den_replay_range (listed 1, found 0); update or remove t
+  killed   M44 (7) R6: a ninth AM_ENGINE_PROF macro use [check_component_observation.sh 7]
+               [FAIL] (7) R6: names a bare global or its macro at a site E-PROF does not list: AM_ENGINE_PROF_BEGIN@den_load_words x1
+  killed   M45 (2) R6: port_closed names am_engine_prof_calls [check_component_observation.sh 2]
+               [FAIL] (2) R6: names a bare global or its macro: am_engine_prof_calls x1
+  killed   M46 (4) R6: a bridge function names am_engine_prof_cycles [check_component_observation.sh 4]
+               [FAIL] (4) R6: names a bare global or its macro: am_engine_prof_cycles x1
+  killed   M47 (5) R6: sink_event declares an extern object [check_component_observation.sh 5]
+               [FAIL] (5) R6: declares extern objects itself: extern int r0524_ext
+  killed   M48 (8) R6: a Paula function names am_engine_prof_active [check_component_observation.sh 8]
+               [FAIL] (8) R6: names a bare global or its macro: am_engine_prof_active x1
+  killed   M49 (2) R6: G is derived from the headers: a new extern object named by port_closed [check_component_observation.sh 2]
+               [FAIL] (2) R6: names a bare global or its macro: r0524_g x1
+  killed   M50 (2) R7: a function-local static in port_closed [check_component_observation.sh 2]
+               [FAIL] (2) R7: function-local state: port_closed: static uint32_t r0524_n
+  killed   M51 (7) R7: the same in a Denise function [check_component_observation.sh 7]
+               [FAIL] (7) R7: function-local state: den_load_words: static uint32_t r0524_n
+  killed   M52 (8) R7: the same in a Paula function [check_component_observation.sh 8]
+               [FAIL] (8) R7: function-local state: pa_filter_zero: static uint32_t r0524_n
+  killed   M53 (5) R7: the same in sink_event [check_component_observation.sh 5]
+               [FAIL] (5) R7: function-local state: sink_event: static uint32_t r0524_n
+  killed   M54 (9) R8: main.c writes kbd_input_port()->count [check_component_observation.sh 9]
+               [FAIL] (9) src/hal/rpi4/main.c: 1 use(s) of kbd_input_port other than the listed ones
+  killed   M55 (9) R8: main.c aliases kbd_input_port() [check_component_observation.sh 9]
+               [FAIL] (9) src/hal/rpi4/main.c: 1 use(s) of kbd_input_port other than the listed ones
+  killed   M56 (9) R8: tools/refexport/refexport.c uses kbd_input_port() [check_component_observation.sh 9]
+               [FAIL] (9) tools/refexport/refexport.c: 1 use(s) of kbd_input_port (none allowed outside main.c)
+  killed   M57 (9) R5: the ->refused read replaced by 0: E-REFUSED stale [check_component_observation.sh 9]
+               [FAIL] (9) R5: exception E-REFUSED (main.c's read of kbd_input_port()->refused, owner R0528, A-0068-AUDIT) is STALE - it no longer matches; remove the exception
+               [FAIL] (17) R18 (c): ks_on_status reads kbd_input_port()->refused 0 time(s) and calls kbd_input_port( 0 time(s) (want once each: its one input from another process)
+               [FAIL] (7c) an undeclared finding of row (17) in the cores view: R18 (c): ks_on_status reads kbd_input_port()->refused 0 time(s) and calls kbd_input_port( 0 time(s) (want once each: its one input from another
+               [FAIL] (7d) an undeclared finding of row (17) in the C view: R18 (c): ks_on_status reads kbd_input_port()->refused 0 time(s) and calls kbd_input_port( 0 time(s) (want once each: its one input from another pro
+  killed   M58 (9) R8: a third boundary call (the listed count is exact) [check_component_observation.sh 9]
+               [FAIL] (9) src/hal/rpi4/main.c: 3 calls of am_input_port_boundary(kbd_input_port(), (want 2)
+  killed   M59 (1) R4a: refused's tag moved to [machine] (the tagged sets differ from the pinned sets) [check_component_observation.sh 1]
+               [FAIL] (1) R4a: the tagged sets differ from the pinned ones (host: count dev_pending down head q recovering refused_make reset_pending tail; machine: kbd observer observer_ctx on_machine_reset ptr record reco
+--- Q1-Q17: mutants of the two amended assertions
+  killed   Q1 (4a): the take loop before the tick and the hook [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: FAILED) boundary order (tick hook memset take-loop event ask reset ok callback model): [730 825 265 302 407 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 reset=
+  killed   Q2 (4a): /KBRST before the take loop [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: FAILED) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 792 829 934 444 505 540 605 664]; port_take calls 1 (want 1); the dispatch holds key=1 reset=1 p
+  killed   Q3 (4a): a second while (port_take(...)) loop after /KBRST [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: FAILED) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 2 (want 1); the dispatch holds key=1 reset=
+  killed   Q4 (4b): the head advance deleted from the queue stage [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 reset=1 po
+  killed   Q5 (4b): port->recovering = 0u moved after the BREAK scan [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 reset=1 po
+anchor found 2 time(s), want 1: out->u.ptr.kind = AM_PTR_EV_DEV_STATUS;
+ERROR (runner, not a pass): an anchor did not match in src/hal/am_input_port.c
+=== r0524-mutate-component-observation rc=2 346s
+=== r0526-mutate-denise-record :: bash releases/R0526_Denise_Record/tests/host/mutate_denise_record.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone
+=== R0526: the observation check's R12-R14, the E-PROF expiry and the amended assertions, by mutation ===
+--- negative controls
+  as required  JN1: the real tree passes tests/check_component_observation.sh
+  as required  JN1: the real tree passes tests/check_denise_process_structure.sh
+  as required  JN1: the real tree passes tests/check_bus_discipline.sh
+  as required  JN2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  as required  JN2: the unmutated scratch copy: tests/check_denise_process_structure.sh passes
+  as required  JN2: the unmutated scratch copy: tests/check_bus_discipline.sh passes
+  as required  JN3: comment-only mentions (the ring's words, the retired names, a cast, a write) in the bus, Denise, the machine and the header: tests/check_component_observation.sh passes
+  as required  JN4: legitimate edits (two more const record functions, one per spelling; a new local; whitespace and a line break inside a slot guard's condition): tests/check_component_observation.sh passes
+  as required  JN5: a scratch tree WITHOUT the root CMakeLists.txt: tests/check_component_observation.sh passes
+--- J01-J40, JE1, JE2: mutants of check_component_observation.sh
+  killed   J01 (7) R12 (a): am_denise_replay's record parameter loses const [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(7\)/]
+               [FAIL] (7) R12 (a): takes the record non-const but is not a listed writer: am_denise_replay
+               [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (a): takes the record non-const but is not a listed writer: am_denise_replay
+  killed   J02 (7) R12 (a): am_denise_continue's loses const [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(7\)/]
+               [FAIL] (7) R12 (a): takes the record non-const but is not a listed writer: am_denise_continue
+               [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (a): takes the record non-const but is not a listed writer: am_denise_continue
+  killed   J03 (7) R12 (a): den_replay_range's loses const [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(7\)/]
+               [FAIL] (7) R12 (a): takes the record non-const but is not a listed writer: den_replay_range
+               [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (a): takes the record non-const but is not a listed writer: den_replay_range
+anchor found 0 time(s), want 1: static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const am_den_entry_t *e)
+ERROR (runner, not a pass): an anchor did not match in src/machine/am_denise.c
+=== r0526-mutate-denise-record rc=2 54s
+=== r0527-mutate-paula-backedge :: bash releases/R0527_Paula_Output/tests/host/mutate_paula_backedge.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone
+=== R0527: the observation check's R15 (Paula's back-edges), by mutation ===
+--- negative controls
+  as required  PN1: the real tree passes tests/check_component_observation.sh
+  as required  PN2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  as required  PN3: comment-only mentions (each of am_paula_process(, ring_overflow, cursor.entry, samples_produced, ring_w, am_paula_t snapshot) in am_bus.c and am_machine.c: tests/check_component_observation.sh passes
+  as required  PN4: legitimate edits (the local p of bus_pa_through renamed; whitespace inside the status condition and inside a flag read's condition; a comment between the TAP and the flag read; a new const-record function in am_paula.c): tests/check_component_observation.sh passes
+  as required  PN5: a scratch tree WITHOUT the root CMakeLists.txt: tests/check_component_observation.sh passes
+--- P01-P35: mutants of check_component_observation.sh's R15
+  killed   P01 (8) R15 (a): a second call of am_paula_process( in am_bus_deliver_samples [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: am_paula_process@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: am_paula_process@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+  killed   P02 (8) R15 (a): am_paula_process( called in am_machine_step [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: am_paula_process@src/machine/am_machine.c:am_machine_step occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: am_paula_process@src/machine/am_machine.c:am_machine_step occurs 1 time(s) and is not listed
+  killed   P03 (8) R15 (a): a second call of am_paula_ring_free( in am_bus_deliver_samples [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: am_paula_ring_free@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: am_paula_ring_free@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+  killed   P04 (8) R15 (a): am_paula_sample_at( called in bus_pa_through [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: am_paula_sample_at@src/machine/am_bus.c:bus_pa_through occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: am_paula_sample_at@src/machine/am_bus.c:bus_pa_through occurs 1 time(s) and is not listed
+  killed   P05 (8) R15 (a): a fourth caller of bus_pa_through( - bus_den_open [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: bus_pa_through@src/machine/am_bus.c:bus_den_open occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: bus_pa_through@src/machine/am_bus.c:bus_den_open occurs 1 time(s) and is not listed
+  killed   P06 (8) R15 (a): a fifth caller of am_bus_paula_sync( - am_bus_den_defer [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: am_bus_paula_sync@src/machine/am_bus.c:am_bus_den_defer occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: am_bus_paula_sync@src/machine/am_bus.c:am_bus_den_defer occurs 1 time(s) and is not listed
+  killed   P07 (8) R15 (a): am_bus_paula_sync( removed from am_machine_reset (a listed caller gone: STALE) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: the entry am_bus_paula_sync@src/machine/am_machine.c:machine_reset (want 1) is STALE - found none; remove the entry
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: the entry am_bus_paula_sync@src/machine/am_machine.c:machine_reset (want 1) is STALE - found none; remove the entry
+  killed   P08 (8) R15 (a): a fourth caller of am_bus_deliver_samples( - am_bus_den_wait [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): a call of a token at a function: am_bus_deliver_samples@src/machine/am_bus.c:am_bus_den_wait occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (a): a call of a token at a function: am_bus_deliver_samples@src/machine/am_bus.c:am_bus_den_wait occurs 1 time(s) and is not listed
+  killed   P09 (8) R15 (b): bus->paula->cursor.entry read in am_bus_deliver_samples [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: cursor@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: cursor@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+  killed   P10 (8) R15 (b): machine->paula.samples_produced read in am_machine_step [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: samples_produced@src/machine/am_machine.c:am_machine_step occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: samples_produced@src/machine/am_machine.c:am_machine_step occurs 1 time(s) and is not listed
+  killed   P11 (8) R15 (b): bus->paula->cursor.serial read in am_bus_deliver_samples [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: cursor@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: cursor@src/machine/am_bus.c:am_bus_deliver_samples occurs 1 time(s) and is not listed
+  killed   P12 (8) R15 (b): a seventh read of the flag in am_bus_den_defer [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: ring_overflow@src/machine/am_bus.c:am_bus_den_defer occurs 1 time(s) and is not listed; R15 (c): src/machine/am_bus.c:am_bus_den_defer has 1 read(s) of Paula's ring_overf
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: ring_overflow@src/machine/am_bus.c:am_bus_den_defer occurs 1 time(s) and is not listed; an undeclared finding: R15 (c): src/machine/am_bus.c:am_bu
+  killed   P13 (8) R15 (b): the flag read in am_machine_line_advance deleted (a listed read gone: STALE) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: the entry ring_overflow@src/machine/am_machine.c:am_machine_line_advance (want 1) is STALE - found none; remove the entry
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: the entry ring_overflow@src/machine/am_machine.c:am_machine_line_advance (want 1) is STALE - found none; remove the entry
+  killed   P14 (8) R15 (b): bus->paula->ring_cap named in am_bus.c [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): names a word of Paula's that no listed read uses: ring_cap x1 in src/machine/am_bus.c
+               [FAIL] (7c) an undeclared finding: R15 (b): names a word of Paula's that no listed read uses: ring_cap x1 in src/machine/am_bus.c
+  killed   P15 (8) R15 (b): machine->paula.ring_w named in am_machine.c [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (7) R13 (i): src/machine/am_machine.c names Denise's own words: ring_w x1
+               [FAIL] (8) R15 (b): names a word of Paula's that no listed read uses: ring_w x1 in src/machine/am_machine.c
+               [FAIL] (7c) an undeclared finding: R13 (i): src/machine/am_machine.c names Denise's own words: ring_w x1; an undeclared finding: R15 (b): names a word of Paula's that no listed read uses: ring_w x1 in src/machine/am_machine.c
+  killed   P16 (8) R15 (b): bus->paula->aud_flt_bq[0][0][0] named in am_bus.c [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): names a word of Paula's that no listed read uses: aud_flt_bq x1 in src/machine/am_bus.c
+               [FAIL] (7c) an undeclared finding: R15 (b): names a word of Paula's that no listed read uses: aud_flt_bq x1 in src/machine/am_bus.c
+  killed   P17 (8) R15 (b): bus->paula->ring[0] named in am_bus.c [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): names a word of Paula's that no listed read uses: ring[ x1 in src/machine/am_bus.c
+               [FAIL] (7c) an undeclared finding: R15 (b): names a word of Paula's that no listed read uses: ring[ x1 in src/machine/am_bus.c
+  killed   P18 (8) R15 (c): enter_one_cck's flag read: the controlled statement changed to return AM_OK; [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(c\)/]
+               [FAIL] (8) R15 (c): src/machine/am_bus.c:enter_one_cck: the controlled statement is `return AM_OK;`, want `return AM_ERROR_CAPACITY;`
+               [FAIL] (7c) an undeclared finding: R15 (c): src/machine/am_bus.c:enter_one_cck: the controlled statement is `return AM_OK;`, want `return AM_ERROR_CAPACITY;`
+  killed   P19 (8) R15 (c): am_bus_den_wait's break; replaced by continue; [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(c\)/]
+               [FAIL] (8) R15 (c): src/machine/am_bus.c:am_bus_den_wait: the controlled statement is `continue;`, want `break;`
+               [FAIL] (7c) an undeclared finding: R15 (c): src/machine/am_bus.c:am_bus_den_wait: the controlled statement is `continue;`, want `break;`
+  killed   P20 (8) R15 (c): the bus clears the flag (bus->paula->ring_overflow = 0u; in bus_audio_change) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(c\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: ring_overflow@src/machine/am_bus.c:bus_audio_change occurs 2 time(s) (want 1); R15 (c): src/machine/am_bus.c:bus_audio_change has 1 read(s) of Paula's ring_overflow outsi
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: ring_overflow@src/machine/am_bus.c:bus_audio_change occurs 2 time(s) (want 1); an undeclared finding: R15 (c): src/machine/am_bus.c:bus_audio_chan
+  killed   P21 (8) R15 (c): a second writer of the flag in the unit (am_paula_test_shrink_ring) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(c\)/]
+               [FAIL] (8) R15 (c): ring_overflow is assigned in am_paula.c at [am_paula_process x1, am_paula_test_shrink_ring x1] (want exactly am_paula_process x1)
+               [FAIL] (7c) an undeclared finding: R15 (c): ring_overflow is assigned in am_paula.c at [am_paula_process x1, am_paula_test_shrink_ring x1] (want exactly am_paula_process x1)
+  killed   P22 (8) R15 (c): the flag used as a value in enter_one_cck [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(c\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: ring_overflow@src/machine/am_bus.c:enter_one_cck occurs 2 time(s) (want 1); R15 (c): src/machine/am_bus.c:enter_one_cck has 1 read(s) of Paula's ring_overflow outside the
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: ring_overflow@src/machine/am_bus.c:enter_one_cck occurs 2 time(s) (want 1); an undeclared finding: R15 (c): src/machine/am_bus.c:enter_one_cck has
+  killed   P23 (8) R15 (d): enter_one_cck's flag read moved before the am_pa_record_append( call [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(d\)/]
+               [FAIL] (8) R15 (d): in enter_one_cck the flag is not read after am_pa_record_append(
+               [FAIL] (7c) an undeclared finding: R15 (d): in enter_one_cck the flag is not read after am_pa_record_append(
+  killed   P24 (8) R15 (e): rec->reset_only read added in am_paula_process [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(e\)/]
+               [FAIL] (8) R15 (e): a member of the record named through rec in am_paula.c: am_paula_process:reset_only occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (e): a member of the record named through rec in am_paula.c: am_paula_process:reset_only occurs 1 time(s) and is not listed
+  killed   P25 (8) R15 (e): rec->closed && removed from am_paula_process's final condition (a listed member gone) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(e\)/]
+               [FAIL] (8) R15 (e): a member of the record named through rec in am_paula.c: the entry am_paula_process:closed (want 1) is STALE - found none; remove the entry
+               [FAIL] (7c) an undeclared finding: R15 (e): a member of the record named through rec in am_paula.c: the entry am_paula_process:closed (want 1) is STALE - found none; remove the entry
+  killed   P26 (8) R15 (e): rec->digest read added in am_pa_record_close [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(e\)/]
+               [FAIL] (8) R15 (e): a member of the record named through rec in am_paula.c: am_pa_record_close:digest occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (e): a member of the record named through rec in am_paula.c: am_pa_record_close:digest occurs 1 time(s) and is not listed
+  killed   P27 (8) R15 (f): bus->den_recs[0].pa_n read in bus_audio_change [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(f\)/]
+               [FAIL] (8) R15 (f): the record's Paula list (pa, pa_n, pa_digest) and the two record digests (digest, paula_digest) named outside the unit: pa_n@src/machine/am_bus.c:bus_audio_change occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (f): the record's Paula list (pa, pa_n, pa_digest) and the two record digests (digest, paula_digest) named outside the unit: pa_n@src/machine/am_bus.c:bus_audio_change occurs 1 time(s) and 
+  killed   P28 (8) R15 (f): machine->bus.den_recs[0].pa[0].kind read in am_machine_reset [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(f\)/]
+               [FAIL] (8) R15 (f): the record's Paula list (pa, pa_n, pa_digest) and the two record digests (digest, paula_digest) named outside the unit: pa@src/machine/am_machine.c:am_machine_reset occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (f): the record's Paula list (pa, pa_n, pa_digest) and the two record digests (digest, paula_digest) named outside the unit: pa@src/machine/am_machine.c:am_machine_reset occurs 1 time(s) an
+  killed   P29 (8) R15 (g): am_paula_t snapshot = *bus->paula; (a whole-struct copy) in am_bus_deliver_samples [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(g\)/]
+               [FAIL] (8) R15 (g): src/machine/am_bus.c names am_paula_t 2 time(s), 1 as a pointer declaration (want 1, the pointer of bus_pa_through)
+               [FAIL] (7c) an undeclared finding: R15 (g): src/machine/am_bus.c names am_paula_t 2 time(s), 1 as a pointer declaration (want 1, the pointer of bus_pa_through)
+  killed   P30 (8) R15 (g): am_paula_t *q = &machine->paula; in am_machine_step [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(g\)/]
+               [FAIL] (8) R15 (g): src/machine/am_machine.c names am_paula_t 1 time(s), 1 as a pointer declaration (want 0, the pointer of bus_pa_through)
+               [FAIL] (7c) an undeclared finding: R15 (g): src/machine/am_machine.c names am_paula_t 1 time(s), 1 as a pointer declaration (want 0, the pointer of bus_pa_through)
+  killed   P31 (8) R15 (b): a read of Paula's flag in rx_run of tools/refexport/refexport.c [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(b\)/]
+               [FAIL] (8) R15 (b): a read of Paula's word at a function: ring_overflow@tools/refexport/refexport.c:rx_run occurs 1 time(s) and is not listed
+               [FAIL] (7c) an undeclared finding: R15 (b): a read of Paula's word at a function: ring_overflow@tools/refexport/refexport.c:rx_run occurs 1 time(s) and is not listed
+  killed   P32 (8) R15 (a): a caller of am_paula_state_equal( (the unit's surface beyond the listed tokens) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(a\)/]
+               [FAIL] (8) R15 (a): the unit's call surface is closed - called outside it: am_paula_state_equal
+               [FAIL] (7c) an undeclared finding: R15 (a): the unit's call surface is closed - called outside it: am_paula_state_equal
+  killed   P33 (8) R15 (h): bus_pa_through's status test dropped [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(h\)/]
+               [FAIL] (8) R15 (h): in bus_pa_through st occurs 2 time(s) (want 3: the declaration, the assignment from am_paula_process, the one condition), declared 1, assigned from the call 1, the call occurs 1 time(s); R15 (h): bus_pa_throu
+               [FAIL] (7c) an undeclared finding: R15 (h): in bus_pa_through st occurs 2 time(s) (want 3: the declaration, the assignment from am_paula_process, the one condition), declared 1, assigned from the call 1, the call occurs 1 time(s
+  killed   P34 (8) R15 (h): the status used to raise den_record_overflow (Alternative 2's form) [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(h\)/]
+               [FAIL] (8) R15 (h): bus_pa_through has 1 if(s) whose condition is `st != AM_OK || p->cursor.serial == s`, 0 of them with the bare statement `return;` (want exactly 1 of each)
+               [FAIL] (7c) an undeclared finding: R15 (h): bus_pa_through has 1 if(s) whose condition is `st != AM_OK || p->cursor.serial == s`, 0 of them with the bare statement `return;` (want exactly 1 of each)
+  killed   P35 (8) R15 (h): a second read of the status in bus_pa_through [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(8\).*R15 \(h\)/]
+               [FAIL] (8) R15 (h): in bus_pa_through st occurs 4 time(s) (want 3: the declaration, the assignment from am_paula_process, the one condition), declared 1, assigned from the call 1, the call occurs 1 time(s)
+               [FAIL] (7c) an undeclared finding: R15 (h): in bus_pa_through st occurs 4 time(s) (want 3: the declaration, the assignment from am_paula_process, the one condition), declared 1, assigned from the call 1, the call occurs 1 time(s
+
+check_component_observation.sh: 35 of 35 mutants killed
+ALL KILLED (35 P-mutants, each on its letter), every control as required
+=== r0527-mutate-paula-backedge rc=0 222s
+=== r0527-mutate-paula-code :: bash releases/R0527_Paula_Output/tests/host/mutate_paula_code.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+=== R0527: the code mutants JP01-JP11 (spec Sec 6), against T-FLAG (TF), T-RPA3 (TR), R0519's test_paula_output (TP), the check (CK), a title (EX) ===
+--- control: the unmutated tree
+  as required  the unmutated copy passes T-FLAG, T-RPA3, test_paula_output and the check
+--- JP01-JP11
+  killed     JP01 enter_one_cck's read of the flag deleted (am_bus.c:296) - by: TF(killed)
+  killed     JP02 bus_audio_change's read deleted (am_bus.c:910) - by: TF(killed)
+  killed     JP03 am_bus_den_wait's break deleted (am_bus.c:1317) - by: TF(killed)
+  killed     JP04 am_machine_reset's read of the flag deleted (am_machine.c:259) - by: TF(killed)
+  killed     JP05 am_machine_step's read of the flag deleted (am_machine.c:329) - by: TF(killed)
+  killed     JP06 am_machine_line_advance's read deleted (am_machine.c:1287) - by: TF(killed)
+  killed     JP07 am_paula_process ignores free_slots (a full ring is overwritten) - by: TF(killed) TP(killed)
+  killed     JP08 Paula's slot guard removed from bus_den_open (am_bus.c:1226) - by: TP(killed) CK(killed)
+  killed     JP09 AM_MACHINE_RESET_DIGESTS set to 64 (am_machine.h:94) - by: TR(build) TP(killed)
+  killed     JP10 the capacity test before the pop removed (am_machine.c:1331-1333) - by: TR(killed) TP(killed)
+  killed     JP11 machine_paula_idle made always true (Paula never processed at the end of a step) - by: TP(killed) EX(killed)
+
+R0527 code mutants: every claimed killer killed its mutant; JP11's outcome is recorded above
+=== r0527-mutate-paula-code rc=0 134s
+=== r0528-mutate-presentation-code :: bash releases/R0528_Presentation/tests/host/mutate_presentation_code.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/refexport_new /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/refexport /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-pict/pict_formh
+=== R0528: the code mutants of specification section 6, by the tests that must kill them ===
+--- control: the unmutated scratch tree passes the unit test and T-DIFF (c)
+  as required  the unmutated unit test passes: test_present_unit: 60 checks, 0 failures
+  as required  the unmutated exporter is byte-identical on T-DIFF (c)
+--- mutants
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:246: *** row_r (s
+  killed   JC1  row_r advanced before on_line (T-FULL (d))
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:231: *** am_bus_p
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:232: *** nothing 
+  killed   JC2  smp_r advanced before on_sample (T-FULL (d))
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:190: the logged m
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:194: *** the 1,17
+  killed   JC3  draining never cleared (T-FULL)
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:195: *** the sink
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:211: *** then not
+  killed   JC4  the in-clock branch taken with a log - a second delivery (T-FULL (a), T-NOLOG)
+             nops=1 T-STAMP: *** F lines differ from the Reference (or not 1200)
+             nops=1 END total: *** reference b04800c6d3c5923e, changed 1449e78b8a67f7d8, expected b04800c6d3c5923e
+  killed   JC5  END_OF_FIELD evaluated at the drain instead of the append (T-CASEA / T-STAMP: the F lines move)
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:300: *** exactly 
+  killed   JC6  the Denise latch not cleared at the replay's end (T-STAMP unit: the stamp spreads to the next row)
+  declared JC7: the RESET flag set by RESET_MACHINE - an equivalent mutant (a RESET_MACHINE entry sits only in a reset-only record, which produces no row and never reaches den_apply_entry)
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:314: *** the log 
+               FAIL /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6-clone/releases/R0528_Presentation/tests/host/test_present_unit.c:315: (the reset d
+  killed   JC8  the reset's drain removed (T-NOLOG (reset), unit)
+--- declared, not killable by any output: the drain order rows-then-samples; the flops read at every row's append (equivalent); the marker's parity read at the drain; the display attach/detach drain removed; a sink that retains the pointer
+
+code mutants: 7 of 7 killed
+ALL KILLED (JC1-JC6 and JC8 = 7; JC7 declared equivalent), the control as required
+=== r0528-mutate-presentation-code rc=0 430s
+=== r0562-instrument :: bash releases/R0562_Core0_HAL/tests/host/check_r0562_instrument.sh
+  [PASS] P1: option(AMINDS_CORE0_PROBE ... OFF), not a term of the cores default's condition, never set ON
+  [PASS] P2: default: cache OFF, no token, 'R0562 core0 probe: OFF' (True); ON: configure line and cache (True); five refusals (the first three name R0562) ([True, True, True, True, True])
+  [PASS] P3: OFF view of the six edited HAL files holds no probe literal (leaks: none); core0_probe.h whole-file guarded and core0_probe.c a source only inside the option's CMake block (True); src/machine, include, reference hold none (none)
+  [FAIL] P3c: with AM_CORES_C0P resolved OFF each of the six edited HAL files equals the base  byte for byte (differing: none)
+  [PASS] P3d: src/machine, include and reference equal the base's (differing: not a git tree: vacuous)
+  [PASS] P4: check_pmu_confinement.sh passes (rc 0) and am_pmu_rpi4.c defines am_pmu_rpi4_c0p_now once, reading pmccntr_el0
+  [PASS] P5: wraps ['am_bus_present'] (want ['am_bus_present']), under the option (True), each defined with its __real_ call (True)
+  [PASS] P6: slot order: core0_probe.c ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace'], reader ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace'], enum ['step', 'pres', 'draw', 'sink', 'drain', 'bound', 'field', 'clean', 'pace', 'nslot']: one copy
+  [PASS] P7: each of the nine slots has its end site (all); begins 11, ends 10
+  [PASS] P8: the reader's selftest (grammar, nulls, decision, arithmetic)
+  [PASS] P9: the identity record, when present, says the default image equals main's (present)
+R0562 INSTRUMENT STRUCTURE: FAIL
+=== r0562-instrument rc=1 4s
+=== r0562-instrument-selftest :: bash releases/R0562_Core0_HAL/tests/host/check_r0562_instrument.sh --selftest
+  [KILLED] mutant 'option default ON' makes P1 fail
+  [KILLED] mutant 'option in the default's condition' makes P1 fail
+  [KILLED] mutant 'an unguarded probe call in main.c' makes P3 fail
+  [KILLED] mutant 'a probe literal in src/machine' makes P3 fail
+  [KILLED] mutant 'a second wrap' makes P5 fail
+  [KILLED] mutant 'a probe hook in am_paula.c (revision 1's digest bracket back)' makes P3 fail
+  [KILLED] mutant 'slot order swapped in the reader' makes P6 fail
+  [KILLED] mutant 'a c0p_end(C0P_CLEAN planted in the publication' makes P7 fail
+  [KILLED] mutant 'core0_probe.c added to the sources outside the option's block' makes P3 fail
+  [KILLED] mutant 'a stray blank line after a probe block' makes P3c fail
+SELFTEST: 10 of 10 mutants killed
+=== r0562-instrument-selftest rc=0 6s
+===== dev6b.log =====
+=== base-r0524-mutate-component-observation :: bash releases/R0524_Input_Host_Halves/tests/host/mutate_component_observation.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6b-clone
+=== R0524: the observation check and the two amended assertions, by mutation ===
+--- negative controls
+  as required  N1: the real tree passes tests/check_component_observation.sh
+  as required  N1: the real tree passes tests/check_input_boundary.sh
+  as required  N1: the real tree passes tests/check_board_hash.sh
+  as required  N2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  UNEXPECTED   N2: the unmutated scratch copy: tests/check_input_boundary.sh exit 1
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 
+  as required  N2: the unmutated scratch copy: tests/check_board_hash.sh passes
+  as required  N3: comment-only mentions (am_machine_t in a host function and in the bridge, port->count in the boundary): tests/check_component_observation.sh passes
+  as required  N4: a wiring function naming a machine-owned member, and kbd_input_port()->count in a comment of main.c (bit_get/bit_set/bit_clr read as host functions that name no machine member): tests/check_component_observation.sh passes
+--- M01-M59 less M22 (retired by R0526): mutants of check_component_observation.sh
+  killed   M01 (2) R1: port_closed names am_machine_t [check_component_observation.sh 2]
+               [FAIL] (2) R1: the host group names am_machine_t
+  killed   M02 (4) R1: the bridge gains a function naming am_machine_t [check_component_observation.sh 4]
+               [FAIL] (4) R1: names am_machine_t
+  killed   M03 (5) R1: sink_event reads g_machine.timing [check_component_observation.sh 5]
+               [FAIL] (5) R1: the host functions name g_machine; R2: the host functions have receivers (none allowed): g_machine
+  killed   M04 (6) R1: rx_parse_event names am_machine_t [check_component_observation.sh 6]
+               [FAIL] (6) R1: names am_machine_t
+  killed   M05 (2) R2: port_closed reads machine->timing.cck [check_component_observation.sh 2]
+               [FAIL] (2) R2: receivers outside [port e ev out cur]: machine
+  killed   M06 (4) R2: a bridge function dereferences m-> [check_component_observation.sh 4]
+               [FAIL] (4) R2: receivers outside [b ev]: r0524_m
+  killed   M07 (5) R2: kbd_input_poll reads g_bridge.held [check_component_observation.sh 5]
+               [FAIL] (5) R2: the host functions have receivers (none allowed): g_bridge
+  killed   M08 (2) R3: a file-scope static int in am_input_port.c [check_component_observation.sh 2]
+               [FAIL] (2) R3: non-const file-scope objects: r0524_state
+  killed   M09 (4) R3: the same in the bridge [check_component_observation.sh 4]
+               [FAIL] (4) R3: non-const file-scope objects: r0524_state
+  killed   M10 (5) R3: a fourth file-scope object in kbd_input.c [check_component_observation.sh 5]
+               [FAIL] (5) R3: the non-const file-scope objects are [g_bridge g_disk_menu g_disk_select g_port r0524_fourth], want [g_bridge g_disk_menu g_disk_select g_port]
+  killed   M11 (3) R4d: the boundary reads port->count [check_component_observation.sh 3]
+               [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.count
+  killed   M12 (3) R4d: the boundary writes port->down [check_component_observation.sh 3]
+               [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.down
+  killed   M13 (2) R4d: a push reads port->observer [check_component_observation.sh 2]
+               [FAIL] (2) R4d: host functions naming machine-owned members: am_input_port_push_key.observer
+  killed   M14 (2) R4d: port_take reads port->kbd [check_component_observation.sh 2]
+               [FAIL] (2) R4d: host functions naming machine-owned members: port_take.kbd
+  killed   M15 (1) R4a: a member without a tag [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no tag: r0524_extra; member count 19 (want 18)
+  killed   M16 (2) R4b: a function in no group [check_component_observation.sh 2]
+               [FAIL] (2) R4b: functions in no group: r0524_extra
+               [FAIL] (3) R4b: the group table does not match the unit (no group: r0524_extra; missing: none)
+  killed   M17 (3) R4d: the boundary calls a host function other than the hand-off [check_component_observation.sh 3]
+               [FAIL] (3) R4d: machine functions calling host functions other than port_take: am_input_port_boundary->am_input_port_push_key
+  killed   M18 (2) R4d: port_take calls port_key [check_component_observation.sh 2]
+               [FAIL] (2) R1 host extras: the host group calls port_key
+  killed   M19 (3) R4c: the boundary declares an alias [check_component_observation.sh 3]
+               [FAIL] (3) R4c: an alias of am_input_port_t * in am_input_port_boundary:r0524_alias
+  killed   M20 (1) R4a: the [host] tag removed from refused [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no tag: refused; the tagged sets differ from the pinned ones (host: count dev_pending down head q recovering refused_make reset_pending tail; machine: kbd observer observer_ctx on_machine_rese
+  killed   M21 (1) R4a: refused carries [both] [check_component_observation.sh 1]
+               [FAIL] (1) R4a: a tag that is neither [host] nor [machine]: refused:[both]; the tagged sets differ from the pinned ones (host: count dev_pending down head q recovering refused_make reset_pending tail; machine
+  killed   M23 (7) R3/R5: a third file-scope object in am_denise.c [check_component_observation.sh 7]
+               [FAIL] (7) R3: non-const file-scope objects: r0524_second
+  killed   M24 (2) instrument: am_input_port.c emptied (the stripper must fail, not pass) [check_component_observation.sh 2]
+               [FAIL] (2) the comment stripper produced nothing (src/hal/am_input_port.c) - refusing to pass on missing text
+               [FAIL] (3) the comment stripper produced nothing (src/hal/am_input_port.c) - refusing to pass on missing text
+               [FAIL] (8) R15: cannot read or strip src/hal/am_input_port.c - refusing to pass on missing text
+               [FAIL] (7c) an undeclared finding: R15: cannot read or strip src/hal/am_input_port.c - refusing to pass on missing text
+  killed   M25 (1) instrument: every tag removed from the header [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no tag: kbd, ptr, q, head, tail, count, refused, recovering, down, refused_make, reset_pending, dev_pending, observer, observer_ctx, on_machine_reset, reset_ctx, record, record_ctx; the tagged
+  killed   M26 (1) instrument: the struct's typedef renamed [check_component_observation.sh 1]
+               [FAIL] (1) R4a: no struct am_input_port / am_input_port_t in the header
+  killed   M27 (2)/(3) R4d: the split reverted (HEAD's am_input_port.c) [check_component_observation.sh 3]
+               [FAIL] (2) R4b: listed functions that do not exist: am_input_port_key_down, am_input_port_release_held, port_take
+               [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.count, am_input_port_boundary.q, am_input_port_boundary.head, am_input_port_boundary.recovering, am_input_
+             M27 pairs:   [FAIL] (3) R4d: machine functions naming host-owned members (function.member): am_input_port_boundary.count, am_input_port_boundary.q, am_input_port_boundary.head, am_input_port_boundary.recovering, am_input_port_boundary.down, am_input_port_boundary.dev_pen
+  killed   M28 (8) R1: am_paula.c gains am_chipset_t (the allowance is one identifier) [check_component_observation.sh 8]
+               [FAIL] (8) R1: names am_chipset_t
+  killed   M29 (2) R1 host extra: a push calls am_kbd_post_event [check_component_observation.sh 2]
+               [FAIL] (2) R1 host extras: the host group calls am_kbd_post_event
+  killed   M30 (2) R1 host extra: a push calls a callback on a local pointer [check_component_observation.sh 2]
+               [FAIL] (2) R1 host extras: the host group calls ->record; R2: receivers outside [port e ev out cur]: r0524_p
+  killed   M31 (5) R4d: sink_event names g_port.head [check_component_observation.sh 5]
+               [FAIL] (5) R4d: host or machine functions naming a member of g_port: sink_event; R2: the host functions have receivers (none allowed): g_port
+  killed   M32 (5) R4d: observe_key names g_port.count [check_component_observation.sh 5]
+               [FAIL] (5) R4d: host or machine functions naming a member of g_port: observe_key
+  killed   M33 (5) R4b: a function in no group in kbd_input.c [check_component_observation.sh 5]
+               [FAIL] (5) R4b: functions in no group: r0524_extra
+  killed   M34 (5) R4b: observe_key renamed: a listed function that does not exist [check_component_observation.sh 5]
+               [FAIL] (5) R4b: functions in no group: r0524_observe_key; R4b: listed functions that do not exist: observe_key
+  killed   M35 (6) R2: rx_parse_event gains a receiver other than ev [check_component_observation.sh 6]
+               [FAIL] (6) R2: receivers outside [ev]: r0524_s
+  killed   M36 (7) R1: a Denise function names am_chipset_t [check_component_observation.sh 7]
+               [FAIL] (7) R1: names am_chipset_t
+  killed   M37 (7) R2: a Denise function gains a receiver [check_component_observation.sh 7]
+               [FAIL] (7) R2: receivers outside [den rec row e out]: r0524_z
+  killed   M38 (8) R2: a Paula function gains a receiver [check_component_observation.sh 8]
+               [FAIL] (8) R2: receivers outside [p rec e a b s out]: r0524_z
+  killed   M39 (8) R3: const removed from k_aud_flt_op [check_component_observation.sh 8]
+               [FAIL] (8) R3: non-const file-scope objects: k_aud_flt_op
+  killed   M40 (2) R4b: bit_clr renamed: a listed function that does not exist [check_component_observation.sh 2]
+               [FAIL] (2) R4b: functions in no group: r0524_bit_clr; R4b: listed functions that do not exist: bit_clr
+               [FAIL] (3) R4b: the group table does not match the unit (no group: r0524_bit_clr; missing: bit_clr)
+  killed   M41 (2) R4c: a push declares an alias [check_component_observation.sh 2]
+               [FAIL] (2) R4c: an alias of am_input_port_t * in am_input_port_push_key:r0524_alias2
+  killed   M42 (7) R6: a Denise function names am_engine_prof_active [check_component_observation.sh 7]
+               [FAIL] (7) R6: names a bare global or its macro at a site E-PROF does not list: am_engine_prof_active@den_load_words x1
+  killed   M43 (7) R5/R6: the am_engine_prof_quiet_clocks statement deleted: E-PROF stale [check_component_observation.sh 7]
+               [FAIL] (7) R5: exception E-PROF (owner R0526 until its freeze, then Components on Cores; R-IC-OBS-X) is STALE or changed at am_engine_prof_quiet_clocks@den_replay_range (listed 1, found 0); update or remove t
+  killed   M44 (7) R6: a ninth AM_ENGINE_PROF macro use [check_component_observation.sh 7]
+               [FAIL] (7) R6: names a bare global or its macro at a site E-PROF does not list: AM_ENGINE_PROF_BEGIN@den_load_words x1
+  killed   M45 (2) R6: port_closed names am_engine_prof_calls [check_component_observation.sh 2]
+               [FAIL] (2) R6: names a bare global or its macro: am_engine_prof_calls x1
+  killed   M46 (4) R6: a bridge function names am_engine_prof_cycles [check_component_observation.sh 4]
+               [FAIL] (4) R6: names a bare global or its macro: am_engine_prof_cycles x1
+  killed   M47 (5) R6: sink_event declares an extern object [check_component_observation.sh 5]
+               [FAIL] (5) R6: declares extern objects itself: extern int r0524_ext
+  killed   M48 (8) R6: a Paula function names am_engine_prof_active [check_component_observation.sh 8]
+               [FAIL] (8) R6: names a bare global or its macro: am_engine_prof_active x1
+  killed   M49 (2) R6: G is derived from the headers: a new extern object named by port_closed [check_component_observation.sh 2]
+               [FAIL] (2) R6: names a bare global or its macro: r0524_g x1
+  killed   M50 (2) R7: a function-local static in port_closed [check_component_observation.sh 2]
+               [FAIL] (2) R7: function-local state: port_closed: static uint32_t r0524_n
+  killed   M51 (7) R7: the same in a Denise function [check_component_observation.sh 7]
+               [FAIL] (7) R7: function-local state: den_load_words: static uint32_t r0524_n
+  killed   M52 (8) R7: the same in a Paula function [check_component_observation.sh 8]
+               [FAIL] (8) R7: function-local state: pa_filter_zero: static uint32_t r0524_n
+  killed   M53 (5) R7: the same in sink_event [check_component_observation.sh 5]
+               [FAIL] (5) R7: function-local state: sink_event: static uint32_t r0524_n
+  killed   M54 (9) R8: main.c writes kbd_input_port()->count [check_component_observation.sh 9]
+               [FAIL] (9) src/hal/rpi4/main.c: 1 use(s) of kbd_input_port other than the listed ones
+  killed   M55 (9) R8: main.c aliases kbd_input_port() [check_component_observation.sh 9]
+               [FAIL] (9) src/hal/rpi4/main.c: 1 use(s) of kbd_input_port other than the listed ones
+  killed   M56 (9) R8: tools/refexport/refexport.c uses kbd_input_port() [check_component_observation.sh 9]
+               [FAIL] (9) tools/refexport/refexport.c: 1 use(s) of kbd_input_port (none allowed outside main.c)
+  killed   M57 (9) R5: the ->refused read replaced by 0: E-REFUSED stale [check_component_observation.sh 9]
+               [FAIL] (9) R5: exception E-REFUSED (main.c's read of kbd_input_port()->refused, owner R0528, A-0068-AUDIT) is STALE - it no longer matches; remove the exception
+               [FAIL] (17) R18 (c): ks_on_status reads kbd_input_port()->refused 0 time(s) and calls kbd_input_port( 0 time(s) (want once each: its one input from another process)
+               [FAIL] (7c) an undeclared finding of row (17) in the cores view: R18 (c): ks_on_status reads kbd_input_port()->refused 0 time(s) and calls kbd_input_port( 0 time(s) (want once each: its one input from another
+               [FAIL] (7d) an undeclared finding of row (17) in the C view: R18 (c): ks_on_status reads kbd_input_port()->refused 0 time(s) and calls kbd_input_port( 0 time(s) (want once each: its one input from another pro
+  killed   M58 (9) R8: a third boundary call (the listed count is exact) [check_component_observation.sh 9]
+               [FAIL] (9) src/hal/rpi4/main.c: 3 calls of am_input_port_boundary(kbd_input_port(), (want 2)
+  killed   M59 (1) R4a: refused's tag moved to [machine] (the tagged sets differ from the pinned sets) [check_component_observation.sh 1]
+               [FAIL] (1) R4a: the tagged sets differ from the pinned ones (host: count dev_pending down head q recovering refused_make reset_pending tail; machine: kbd observer observer_ctx on_machine_reset ptr record reco
+--- Q1-Q17: mutants of the two amended assertions
+  killed   Q1 (4a): the take loop before the tick and the hook [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: FAILED) boundary order (tick hook memset take-loop event ask reset ok callback model): [730 825 265 302 407 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 reset=
+  killed   Q2 (4a): /KBRST before the take loop [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: FAILED) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 792 829 934 444 505 540 605 664]; port_take calls 1 (want 1); the dispatch holds key=1 reset=1 p
+  killed   Q3 (4a): a second while (port_take(...)) loop after /KBRST [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: FAILED) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 2 (want 1); the dispatch holds key=1 reset=
+  killed   Q4 (4b): the head advance deleted from the queue stage [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 reset=1 po
+  killed   Q5 (4b): port->recovering = 0u moved after the BREAK scan [check_input_boundary.sh 4]
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 reset=1 po
+anchor found 2 time(s), want 1: out->u.ptr.kind = AM_PTR_EV_DEV_STATUS;
+ERROR (runner, not a pass): an anchor did not match in src/hal/am_input_port.c
+=== base-r0524-mutate-component-observation rc=2 350s
+=== base-r0526-mutate-denise-record :: bash releases/R0526_Denise_Record/tests/host/mutate_denise_record.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/dev6b-clone
+=== R0526: the observation check's R12-R14, the E-PROF expiry and the amended assertions, by mutation ===
+--- negative controls
+  as required  JN1: the real tree passes tests/check_component_observation.sh
+  as required  JN1: the real tree passes tests/check_denise_process_structure.sh
+  as required  JN1: the real tree passes tests/check_bus_discipline.sh
+  as required  JN2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  as required  JN2: the unmutated scratch copy: tests/check_denise_process_structure.sh passes
+  as required  JN2: the unmutated scratch copy: tests/check_bus_discipline.sh passes
+  as required  JN3: comment-only mentions (the ring's words, the retired names, a cast, a write) in the bus, Denise, the machine and the header: tests/check_component_observation.sh passes
+  as required  JN4: legitimate edits (two more const record functions, one per spelling; a new local; whitespace and a line break inside a slot guard's condition): tests/check_component_observation.sh passes
+  as required  JN5: a scratch tree WITHOUT the root CMakeLists.txt: tests/check_component_observation.sh passes
+--- J01-J40, JE1, JE2: mutants of check_component_observation.sh
+  killed   J01 (7) R12 (a): am_denise_replay's record parameter loses const [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(7\)/]
+               [FAIL] (7) R12 (a): takes the record non-const but is not a listed writer: am_denise_replay
+               [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (a): takes the record non-const but is not a listed writer: am_denise_replay
+  killed   J02 (7) R12 (a): am_denise_continue's loses const [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(7\)/]
+               [FAIL] (7) R12 (a): takes the record non-const but is not a listed writer: am_denise_continue
+               [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (a): takes the record non-const but is not a listed writer: am_denise_continue
+  killed   J03 (7) R12 (a): den_replay_range's loses const [check_component_observation.sh /^[[:space:]]+\[FAIL\] \(7\)/]
+               [FAIL] (7) R12 (a): takes the record non-const but is not a listed writer: den_replay_range
+               [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (a): takes the record non-const but is not a listed writer: den_replay_range
+anchor found 0 time(s), want 1: static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const am_den_entry_t *e)
+ERROR (runner, not a pass): an anchor did not match in src/machine/am_denise.c
+=== base-r0526-mutate-denise-record rc=2 55s

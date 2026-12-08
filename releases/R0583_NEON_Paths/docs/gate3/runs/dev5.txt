@@ -1,0 +1,651 @@
+R0583 Gate 3 - dev5: the development pass's nine failing commands re-run after their amendments, R0536's mutate_smp_bar.sh (its copy list amended),
+the r0567/r0568/r0577/r0578 mutant tests and R0583's ctest set, then R0583's counting tests verbose (ctest -V). Under the timing lock, nice -n 19,
+on the worktree at a4eba6d7's tree (the host build rebuilt first). Model in force: Opus 5.5. 2026-12-08 08:52-09:11.
+READING:
+ - 300, 301, 310, 396, 495, 496, 517, 518: rc 0 (the amendments hold; 518 = R0543 mutate_default_flip.sh, every mutant killed).
+ - 309 R0568 check_usbh_refusals.sh: rc 1, T0 ALONE - the amendment had covered T1-T3 and missed T0 (TA-10). T0 amended (41a893ba); re-run below: 17 of 17 PASS, rc 0.
+ - r0536 mutate_smp_bar.sh: rc 1 with exactly ONE survivor, M37 (B12 named), 84 of 85 killed: the ACCEPTED survivor (R0541 Gate 5, his
+   'R0541 Gate 4: 1 accetto, 2 accetto, 3 registra'; the runner's own comment :288-293 says to read exit 1 with exactly M37 as the expected result).
+ - ctest: r0583_den_diff, pa_diff, sprq_neon, structure, layout, kernel_mutants, structure_mutants, reader_selftest, reader_b_selftest,
+   reader_injections, reader_mutants: 11 of 11 Passed. r0567/r0568/r0577/r0578_mutants and r0583_replay are DISABLED in ctest by design (run by
+   their own runners; T-REPLAY by run_replay_r0583.sh, runs/replay.txt); the r0567/r0568/r0577/r0578 mutation runners also run in the verify recipe.
+===== dev5.out =====
+dev5 start 2026-12-08 08:52:54 free / 12G tmpfs 4,9G
+rebuild rc 0
+300-r0567-refusals rc=0 5s
+301-r0567-structure rc=0 2s
+309-r0568-refusals rc=1 11s
+310-r0568-structure rc=0 2s
+396-audio-lazy rc=0 7s
+495-r0577-default rc=0 19s
+496-r0577-hu rc=0 10s
+517-cores-default rc=0 43s
+518-r0543-mutants rc=0 549s
+r0536-mutants rc=1 243s
+ctest-mutants rc=0 157s
+ctest -V (the counts) rc 0
+dev5 end 2026-12-08 09:11:07: 2 failing of 50
+dev5 exit 0
+===== R0568 check_usbh_refusals.sh after TA-10's amendment (under the lock, 09:11, committed as 41a893ba) =====
+  [INFO] the scratch copy: 56 numbered refusals of other releases demoted to STATUS; R0568's six, R0572's, R0573's, R0574's and R0576's kept
+  [PASS] T0 the USB-host configuration configures (R0568 usb host: ON); its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf'
+  [INFO] R1 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB'
+  [PASS] I1 R0568-1 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused ...'
+  [INFO] R2 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or'
+  [PASS] I2 R0568-2 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON ...'
+  [INFO] R3 real file: the combination is refused, by 'R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is'
+  [PASS] I3 R0568-3 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM ...'
+  [INFO] R4 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash'
+  [PASS] I4 R0568-4 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused ...'
+  [INFO] R5 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire'
+  [PASS] I5 R0568-5 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused ...'
+  [INFO] R6 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one'
+  [PASS] I6 R0568-6 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused ...'
+  [PASS] T1 the keyboard configuration (USB_HOST + USB_KBD) configures (R0573 usb kbd: ON); its banner reads '... disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf'
+  [INFO] R7 real file: USB_KBD without USB_HOST is refused, by 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON - the keyboard is read by'
+  [PASS] I7 R0573-1 fires with its own message: 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON ...'
+  [PASS] L6 R0568-6 is silent with the option: USB_HOST + USB_KBD + CORE0_PROBE configures (the same without USB_KBD is I6, refused)
+  [PASS] I4K R0568-4 is silent for H with the wire (H + HOST + KBD configures) and fires for W with the wire, with its own message (ADR-0090 A6.2)
+  [PASS] T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures (R0574 usb ptr: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf'
+  [PASS] I8 R0574-1 fires with its own message and names the fix: 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON ...'
+  [PASS] L6P R0568-6 is silent with the pointing option: USB_HOST + USB_KBD + USB_PTR + CORE0_PROBE configures
+  [PASS] T3 the pad configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures (R0576 usb pad: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf'
+  [PASS] I9 R0576-1 fires with its own message and names the fix: 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON ...'
+  [PASS] L6D R0568-6 is silent with the pad option: USB_HOST + USB_KBD + USB_PTR + USB_PAD + CORE0_PROBE configures
+check_usbh_refusals: PASS (17 of 17)
+rc 0
+===== dev5.log (the commands' output) =====
+=== 300-r0567-refusals :: bash releases/R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh
+  [INFO] the scratch copy: 60 numbered refusals of other releases demoted to STATUS; R0567's five kept
+  [PASS] T0 the probe configuration configures; its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-probe=on [simd=neon] [ext-drives=on] disk=Wb13_1.adf'
+  [INFO] R1 real file: the combination is refused, by 'R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON - the probe image is'
+  [PASS] I1 R0567-1 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON ...'
+  [INFO] R2 real file: the combination is refused, by 'R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is'
+  [PASS] I2 R0567-2 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON needs AMINDS_KICKSTART_ROM ...'
+  [INFO] R3 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash'
+  [PASS] I3 R0567-3 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON with AMINDS_BOARD_HASH=ON is refused ...'
+  [INFO] R4 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire'
+  [PASS] I4 R0567-4 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON with AMINDS_CORES_K=ON is refused ...'
+  [INFO] R5 real file: the combination is refused, by 'R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused - one'
+  [PASS] I5 R0567-5 fires with its own message: 'R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused ...'
+check_usbp_refusals: PASS (6 of 6)
+=== 300-r0567-refusals rc=0 5s
+=== 301-r0567-structure :: bash releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh
+=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUCT) ===
+  [PASS] (a): the edited existing files' added lines are all under the option, none removed (src/hal/rpi4/mmu.c 29; src/hal/rpi4/main.c 21; src/hal/rpi4/am_fb_rpi4.c 37; src/hal/rpi4/am_fb_rpi4.h 11; src/hal/rpi4/CMakeLists.txt 31 added lines)
+  [PASS] (b): pcie_rpi4.{c,h} and usb_probe.{c,h} name no MMIO32, uart0_, asm, mrs or msr
+  [PASS] (c): no DAIF or ISR_EL1 write, no msr; USBCMD written only 0, R/S or HCRST (INTE and HSEE 0), DISABLE only clears R/S, IMAN written 0
+  [PASS] (d): no exclusive or LSE instruction in the 2 objects
+  [PASS] (e): no memset, memcpy or memmove in the 2 objects
+  [PASS] (f): the seven PCIE_RPI4_* addresses are #defined once, in pcie_rpi4.h; their values appear in no other probe file and in no AM_USB_PROBE block of mmu.c or am_fb_rpi4.c
+  [PASS] (g): usb_probe.c calls no am_fb_rpi4_query_firmware_revision
+check_usbp_structure: PASS
+=== 301-r0567-structure rc=0 2s
+=== 309-r0568-refusals :: bash releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh
+  [INFO] the scratch copy: 56 numbered refusals of other releases demoted to STATUS; R0568's six, R0572's, R0573's, R0574's and R0576's kept
+  [FAIL] T0 the USB-host configuration does not configure as required ()
+  [INFO] R1 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB'
+  [PASS] I1 R0568-1 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused ...'
+  [INFO] R2 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or'
+  [PASS] I2 R0568-2 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON ...'
+  [INFO] R3 real file: the combination is refused, by 'R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is'
+  [PASS] I3 R0568-3 fires with its own message: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM ...'
+  [INFO] R4 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash'
+  [PASS] I4 R0568-4 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused ...'
+  [INFO] R5 real file: the combination is refused, by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire'
+  [PASS] I5 R0568-5 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused ...'
+  [INFO] R6 real file: the combination is refused, by 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one'
+  [PASS] I6 R0568-6 fires with its own message: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused ...'
+  [PASS] T1 the keyboard configuration (USB_HOST + USB_KBD) configures (R0573 usb kbd: ON); its banner reads '... disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf'
+  [INFO] R7 real file: USB_KBD without USB_HOST is refused, by 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON - the keyboard is read by'
+  [PASS] I7 R0573-1 fires with its own message: 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON ...'
+  [PASS] L6 R0568-6 is silent with the option: USB_HOST + USB_KBD + CORE0_PROBE configures (the same without USB_KBD is I6, refused)
+  [PASS] I4K R0568-4 is silent for H with the wire (H + HOST + KBD configures) and fires for W with the wire, with its own message (ADR-0090 A6.2)
+  [PASS] T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures (R0574 usb ptr: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf'
+  [PASS] I8 R0574-1 fires with its own message and names the fix: 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON ...'
+  [PASS] L6P R0568-6 is silent with the pointing option: USB_HOST + USB_KBD + USB_PTR + CORE0_PROBE configures
+  [PASS] T3 the pad configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures (R0576 usb pad: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf'
+  [PASS] I9 R0576-1 fires with its own message and names the fix: 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON ...'
+  [PASS] L6D R0568-6 is silent with the pad option: USB_HOST + USB_KBD + USB_PTR + USB_PAD + CORE0_PROBE configures
+check_usbh_refusals: FAIL
+=== 309-r0568-refusals rc=1 11s
+=== 310-r0568-structure :: bash releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh
+=== R0568 check_usbh_structure.sh: the USB host's structure (spec 11.2, T-STRUCT-U) ===
+  [PASS] (a): every added line under AM_CORES_USB / if(AMINDS_USB_HOST), the widened directives named (mmu.c 3, am_fb_rpi4.c 1, am_fb_rpi4.h 1), none removed, g_usb_ctx filled before the release (mmu.c 0; main.c 15; am_fb_rpi4.c 0; am_fb_rpi4.h 0; smp_entry.S 6; guest.c 9; CMakeLists.txt 39 lines)
+  [PASS] (b): the worker units touch hardware only in usb_xhci.c's four noinline seam functions and usb_host_hw.h; usb_boot.c only through pcie_rpi4_*, usb0_prop and usb0_fetch
+  [PASS] (c): no daif, ISR_EL1 or msr in the new files but smp_usb_worker.S's one msr cntkctl_el1; USBCMD written only CMD_RS, CMD_HCRST or a read with R/S cleared (INTE bit 2, HSEE bit 3 never set); IMAN written only IMAN_IP (IE bit 1 clear)
+  [PASS] (f): no literal of the PCIe path in any new file
+  [PASS] (d): no exclusive or LSE instruction in the six objects (usb_boot, smp_usb_ctx, the four worker units)
+  [PASS] (e): no memset, memcpy or memmove in the six objects
+  [SKIP] (g) the ELF row (no --elf given; run on U's ELF at Gate 3 and Gate 4, and by build_identity_r0568.sh)
+check_usbh_structure: PASS
+=== 310-r0568-structure rc=0 2s
+=== 396-audio-lazy :: bash tests/check_audio_lazy_structure.sh
+R0559 audio lazy-countdown structural check (ADR-0041 Amendment A1 D6)
+  [PASS] (a) aud_percnt_stored is named in am_chipset.c only in aud_lazy_pay (2), am_chipset_aud_percnt (1), aud_arc (8), aud_requiet (1), aud_dat_write_event (1), aud_tick (5) and am_chipset_reset (4) - 22 mentions; am_chipset_init zeroes it by memset
+  [PASS] (a) include/aminds/am_chipset.h names aud_percnt_stored once, in the struct declaration
+  [PASS] (a) am_machine.c names aud_percnt_stored only in am_chipset_state_equal, twice (offsetof and sizeof: O5's ranges)
+  [PASS] (a) am_machine.c names aud_lazy_debt only in am_chipset_state_equal, once (the last range's end), and aud_lazy_left not at all
+  [PASS] (a) aud_percnt_stored is named nowhere else in src/, include/, tools/, tests/ or releases/*/tests/ (the one admitted test: test_audio_lazy_diff.c, invariant 3)
+  [PASS] (a) the T2 test names aud_percnt_stored 4 times (invariant 3 once; D3's horizon formula on the evaluated clock's state three times)
+  [PASS] (a) aud_tick is one function: no function aud_tick_* exists in am_chipset.c
+  [PASS] (a) in aud_tick no mention of aud_percnt_stored precedes the aud_lazy_pay( call
+  [PASS] (e) P1: in aud_tick's horizon pass the minimum's update is followed at once (inside its block or right after it) by if (horizon == 0u) { break; } - the pass stops at the floor (once)
+  [PASS] (e) P1: aud_tick holds exactly two break statements (the pass's other branch, and P1's exit)
+  [PASS] (b)1 aud_arc( is called once, from aud_tick (ADR-0041 D2's "called from nowhere else")
+  [PASS] (b)1 aud_requiet( is called once, from aud_tick
+  [PASS] (b)1 in aud_tick the aud_requiet( call immediately follows the aud_arc( call
+  [PASS] (b)1 aud_dat_write_event( is called once, from am_chipset_custom_write
+  [PASS] (b)1 aud_dat_write_event is declared by one prototype and defined once
+  [PASS] (b)1 aud_tick( is called once, from am_chipset_tick
+  [PASS] (b)1 am_chipset_tick( is called once in src/, from am_bus.c's enter_one_cck (D7.1: the debt counts calls)
+  [PASS] (b)2 aud_lazy_pay( is called at exactly three sites in two functions: aud_tick (1) and am_chipset_custom_write (2)
+  [PASS] (b)2 aud_lazy_pay is declared by one prototype and defined once
+  [PASS] (b)2 the AUDx case: aud_lazy_pay(chipset); then aud_lazy_left = 0u; then the quiet-bit clear - the payment precedes the block's first aud_quiet assignment (O2)
+  [PASS] (b)2 the DMACON clause: aud_lazy_pay(chipset); then aud_lazy_left = 0u; then aud_quiet = 0u - the payment precedes the clause's aud_quiet assignment (O3)
+  [PASS] (c)3 aud_quiet is assigned six times in four functions: am_chipset_init (1), am_chipset_reset (1), am_chipset_custom_write (2: the AUDx clear, the DMACON zero), aud_requiet (2: set, clear)
+  [PASS] (c)3 aud_quiet is assigned nowhere in src/ or tools/ outside am_chipset.c
+  [PASS] (c)4 aud_state[...] is assigned only in am_chipset_reset (4), aud_dat_write_event (1) and aud_arc (8)
+  [PASS] (c)4 aud_percnt_stored[...] is assigned only in am_chipset_reset (4), aud_dat_write_event (1), aud_arc (7), aud_tick (1: the fast path) and aud_lazy_pay (1)
+  [PASS] (c)4 aud_lazy_debt is assigned only in aud_lazy_pay (1), aud_tick (1) and am_chipset_reset (1)
+  [PASS] (c)4 aud_lazy_left is assigned only in aud_tick (2: the skip and the horizon), am_chipset_custom_write (2: the two write sites) and am_chipset_reset (1)
+  [PASS] (c)4 aud_lazy_debt, aud_lazy_left and aud_percnt_stored are assigned nowhere outside am_chipset.c (src/, tools/, tests/, releases/*/tests/)
+  [PASS] (c)5 dmacon is assigned directly only in am_chipset_reset (1); its one other writer is the SET/CLR tail's *target, whose address is taken once, in am_chipset_custom_write
+  [PASS] (c)5 aud_per[...] is assigned only in am_chipset_custom_write (1: the AUDxPER case) and am_chipset_reset (4)
+  [PASS] (c)5 dmacon, aud_state[...] and aud_per[...] are assigned nowhere in src/ or tools/ outside am_chipset.c
+  [PASS] (d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (60 rows since R0583 (den_sprites' selftest comparator, O); 59 since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails)
+  [PASS] (d) every sizeof of am_chipset_t or am_machine_t (or of *chipset, *machine, g_machine, s->m) in src/ and tools/ is listed: main.c's five size assertions (file scope; R0571: the AM_EXT_DRIVES arm's two), am_chipset.c's assertion that the two representation fields are the struct's last bytes (file scope, O5's premise) and am_chipset_init's memset length
+  [PASS] (d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (20 rows: REF, W(i), C, (iii); a new hit fails)
+R0559 AUDIO LAZY STRUCTURE: PASS
+=== 396-audio-lazy rc=0 7s
+=== 495-r0577-default :: bash releases/R0577_USB_Default_Switch/tests/host/check_default_switch.sh
+=== R0577 check_default_switch.sh: the computed defaults of the four USB options (ADR-0090 A6.1, ADR-0091 A2; spec DS-3, DS-8.1) ===
+  [PASS] S-TERMS: the eighteen terms of DS-3.1 in order, the variable OFF before the if; the chain HOST <- S, KBD <- S AND HOST, PTR <- S AND KBD, PAD <- S AND PTR, each option on its variable; below the declarations of AMINDS_FLIP_CORE, AMINDS_FLIP_CUT and AMINDS_USB_PROBE and above the freeze of _img_cfg; R0572-1 gone; the drives' default names no host
+  [PASS] S-CW: 34 AMINDS_* configuration inputs: the 18 terms of S read from its condition, the 16 exempt (AMINDS_CORES_K_ALLP, AMINDS_CORES_K_PROBE, AMINDS_DISK_IMAGE, AMINDS_DISK_MENU, AMINDS_EXT_DRIVES, AMINDS_IMAGE_NAME, AMINDS_SIMD_NEON, AMINDS_SMP, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_SKIP, AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PAD, AMINDS_USB_PAD2, AMINDS_USB_PTR, AMINDS_VSYNC_LEAD_US) with their reasons; none unclassified, none stale
+--- the pair: the default configure of the shipped configuration and its spellings (DS-3.5, AT-1)
+  [PASS] default: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] default-xd-typed: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] four-typed-on: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] spelled-smp-cores: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] spelled-flip-core: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] spelled-flip-cut: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] spelled-smp: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] spelled-all: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] spelled-vsync-off: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+--- the chain (DS-3.3) and the RP2040 image (DS-4.1)
+  [PASS] rp2040: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] kbd-off: rc=0 usb=1000 xd=ON tok=10001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] ptr-off: rc=0 usb=1100 xd=ON tok=11001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] pad-off: rc=0 usb=1110 xd=ON tok=11101 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] chain-kbd-no-host: refused with 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON' (one CMake Error)
+  [PASS] chain-ptr-no-kbd: refused with 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON' (one CMake Error)
+  [PASS] chain-pad-no-ptr: refused with 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON' (one CMake Error)
+--- the spellings that now carry USB, and their UART forms (DS-3.5, DS-8.1 (b))
+  [PASS] menu-off: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] menu-off-uart: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] xd-off: rc=0 usb=1111 xd=OFF tok=11110 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] xd-off-uart: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+--- every image S excludes: no USB, what it was (DS-3.2, DS-3.5, DS-8.1 (c))
+  [PASS] H: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] W: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] K: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] core0-probe: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] usb-probe: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] C-preflip: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] M-nocut: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] G-nocut-sota: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] cores-off: rc=0 usb=0000 xd=ON tok=00001 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] bootstrap-no-rom: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] smp-off-no-rom: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] calibration: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] layout-pin: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] layout-align64: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] smp-barrier: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] smp-fault-test: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] vsync-align: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] vsync-probe: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] no-music: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] bringup: rc=0 usb=0000 xd=OFF tok=00000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+--- the typed USB images that keep their meaning (DS-3.5; the hash image with the host, DS-5.1, is T-HU-REFUSALS')
+  [PASS] usb-host-typed: rc=0 usb=1111 xd=ON tok=11111 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [PASS] usb-kbd-alone: rc=0 usb=1100 xd=OFF tok=11000 (host kbd ptr pad; drives; banner usb-host usb-kbd usb-ptr usb-pad ext-drives)
+  [INFO] 42 configuration rows, 0 failed
+  [PASS] STALE: a directory first configured with -DAMINDS_USB_HOST=OFF and reconfigured with no option keeps the host absent (rc=0 usb=0000 xd=ON tok=00001); one first configured without the ROM and reconfigured with it keeps it absent (rc=0 usb=0000 xd=OFF tok=00000): the value first computed stays (use a fresh, named directory)
+check_default_switch: PASS (every row holds)
+=== 495-r0577-default rc=0 19s
+=== 496-r0577-hu :: bash releases/R0577_USB_Default_Switch/tests/host/check_hu_refusals.sh /home/francesco/aminds-build/r0583-gate0-wt
+=== R0577 check_hu_refusals.sh: the hash image with the host and the refusals (ADR-0090 A6.2; spec DS-5.1..5.3, DS-8.3) ===
+  [INFO] a scratch copy: 56 numbered refusals of other releases demoted to STATUS; R0568's, R0573's, R0574's and R0576's kept
+  [INFO] a scratch copy: 46 numbered refusals of other releases demoted to STATUS; R0546's (for F7) kept
+  [PASS] A1 H+U configures on the real file: the four USB witnesses, 'R0572 ext drives: ON', 'R0546 flip: OFF', 'R0522 board hash image: ON'; banner [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on simd=neon ext-drives=on disk=Wb13_Shell_R0573.adf]; no flip-core=on
+  [PASS] A2 H + HOST + KBD (the keyboard-alone hash image, N-12) configures; the mouse and the pad OFF (S is OFF in a hash image, so the chain does not turn them on)
+  [PASS] F1 W+U (C-10): refused on the real file (by 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H with the wire, AMINDS_U'); on the copy with its own message, one CMake Error: 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H wit...'
+  [PASS] F2 the hash image without the cores (DS-5.2): refused on the real file (by 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or AMINDS_BOARD_HASH=ON with AMINDS_SMP_CORES=ON (the cores hash im'); on the copy with its own message, one CMake Error: 'R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or AMINDS_BOARD_HASH=ON with AMINDS_SMP_CORES=O...'
+  [PASS] F3 the hash image with the host and no keyboard (DS-5.3 (i)): refused on the real file (by 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H with the wire, AMINDS_U'); on the copy with its own message, one CMake Error: 'R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H wit...'
+  [PASS] F4 HOST with the USB probe (R0568-1): refused on the real file (by 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB instrument per image; both take the init slot af'); on the copy with its own message, one CMake Error: 'R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused...'
+  [PASS] F5 HOST with the K instrument (R0568-5): refused on the real file (by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire image's class timing is the thing sat there;'); on the copy with its own message, one CMake Error: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused...'
+  [PASS] F6 HOST with the core-0 probe without the keyboard (R0568-6): refused on the real file (by 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one research instrument per image (ADR-0090 D2'); on the copy with its own message, one CMake Error: 'R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused...'
+  [PASS] F7 the hash image with the flip core (16): refused on the real file (by 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is built with the flip core off, so the'); on the copy with its own message, one CMake Error: 'R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused...'
+  [PASS] F8 KBD without HOST (R0573-1): refused on the real file (by 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON - the keyboard is read by core 3's worker'); on the copy with its own message, one CMake Error: 'R0573: AMINDS_USB_KBD=ON needs AMINDS_USB_HOST=ON...'
+  [PASS] F9 PTR without KBD (R0574-1): refused on the real file (by 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON (and so AMINDS_USB_HOST=ON) - the mouse and the pad use the keyboard's '); on the copy with its own message, one CMake Error: 'R0574: AMINDS_USB_PTR=ON needs AMINDS_USB_KBD=ON...'
+  [PASS] F10 PAD without PTR (R0576-1): refused on the real file (by 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON (and so AMINDS_USB_KBD=ON and AMINDS_USB_HOST=ON) - the pad glue is usb'); on the copy with its own message, one CMake Error: 'R0576: AMINDS_USB_PAD=ON needs AMINDS_USB_PTR=ON...'
+check_hu_refusals: PASS (12 of 12)
+=== 496-r0577-hu rc=0 10s
+=== 517-cores-default :: bash tests/check_cores_default.sh
+=== R0543 check_cores_default.sh: the computed default of AMINDS_SMP_CORES (ADR-0082 D1, D2, D10, D11) ===
+  [PASS] CD1: the file is the pre-R0543 blob (9aa01d47) plus R0543's and R0546's pinned declared patches and nothing else; the hunk holds the 15 terms in order, the variable OFF before the if, the option on ${_aminds_cores_default}, and Francesco's date and words in the comment
+  [PASS] CD2: 58 configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF; R0546: every configuring row reads 'R0546 flip: OFF' but the M, F and calibration recipes (ON) and, from the freeze, the shipped spellings and C-explicit (ON, cut ON), and the refusals (14)-(20) fire (or an earlier refusal of the same combination); part A's placeholder row is part B's F recipe; the two flip-off rows (image C) read cores ON, flip OFF
+  [PASS] CD3: a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img (1159940 bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on' (R0546 Gate 5: and ' flip-core=on' ' flip-cut=on', the cache AMINDS_FLIP_CORE:BOOL=ON, 'R0546 flip: ON, cut: ON'); the same tree with -DAMINDS_SMP_CORES=OFF (942380 bytes) holds none of them
+  [PASS] CD6: tools/check_rpi4_boot_image.sh passes on the shipped image C (.bss is 19431928 bytes (g_machine 5099392; bound [5099392, 20196932) ) - the machine instance and the dispatch index are linked) and on the OFF image (.bss is 6726544 bytes (g_machine 1486096; bound [1486096, 8388608) ) - the machine instance and the dispatch index are linked) and FAILS on the three doctored nm cases (g_machine claimed 8 MiB, g_machine absent, C with the OFF size)
+  [PASS] CD4: main.c holds the _Static_asserts of 5060736u (cores) and 1486096u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,080)
+  [PASS] CD5: check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable ones)
+  [PASS] CD7: 34 AMINDS_* configuration inputs: the 15 terms of the condition read from it, the 19 exempt (AMINDS_CORE0_PROBE, AMINDS_CORES_K_ALLP, AMINDS_CORES_K_PROBE, AMINDS_DISK_IMAGE, AMINDS_DISK_MENU, AMINDS_EXT_DRIVES, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, AMINDS_IMAGE_NAME, AMINDS_SIMD_NEON, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_SKIP, AMINDS_USB_HOST, AMINDS_USB_KBD, AMINDS_USB_PAD, AMINDS_USB_PAD2, AMINDS_USB_PROBE, AMINDS_USB_PTR, AMINDS_VSYNC_LEAD_US) with their reasons; none unclassified, none stale
+check_cores_default: every rule holds
+=== 517-cores-default rc=0 43s
+=== 518-r0543-mutants :: bash releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh
+=== R0543 mutation runner: 76 mutants (scratch /home/francesco/aminds-build/tmp/r0543_mut.xfhtw_k1) ===
+  unmutated copy: check_cores_default.sh CD1-CD7 rc 0, check_smp_flip.sh F1-F10 rc 0 (F1fire, F8, F6run, F9run skipped: the old runners' FAST set), check_smp_barrier.sh B1-B19 rc 0, the rule script's self-test rc 0
+  [KILLED]   CD1-drop-AMINDS_SMP      term dropped: AMINDS_SMP: failed {'cd': ['CD1']}   CD2 also kills (row off-ks)
+  [KILLED]   CD1-drop-AMINDS_KICKSTART_ROM term dropped: AMINDS_KICKSTART_ROM: failed {'cd': ['CD1']}   CD2 also kills (row plain)
+  [KILLED]   CD1-drop-AMINDS_LAYOUT_STREQUAL_default term dropped: AMINDS_LAYOUT STREQUAL "default": failed {'cd': ['CD1']}   CD2 also kills (row layout-pin)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_BARRIER term dropped: NOT AMINDS_SMP_BARRIER: failed {'cd': ['CD1']}   CD2 also kills (row k-bar)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_FAULT_TEST term dropped: NOT AMINDS_SMP_FAULT_TEST: failed {'cd': ['CD1']}   CD2 also kills (row k-fault)
+  [KILLED]   CD1-drop-NOT_AMINDS_SUBSTRATE_PROBE term dropped: NOT AMINDS_SUBSTRATE_PROBE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_ENGINE_PROFILE term dropped: NOT AMINDS_ENGINE_PROFILE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_ALIGN term dropped: NOT AMINDS_VSYNC_ALIGN: failed {'cd': ['CD1']}   CD2 also kills (row vsync-align)
+  [KILLED]   CD1-drop-NOT_AMINDS_BOARD_HASH term dropped: NOT AMINDS_BOARD_HASH: failed {'cd': ['CD1']}   CD2 also kills (row hash-default)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_K term dropped: NOT AMINDS_CORES_K: failed {'cd': ['CD1']}   CD2 also kills (row K-nocores-flag)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_FORCE_WAIT term dropped: NOT AMINDS_CORES_FORCE_WAIT: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_NO_MUSIC term dropped: NOT AMINDS_NO_MUSIC: failed {'cd': ['CD1']}   CD2 also kills (row nomusic)
+  [KILLED]   CD1-drop-NOT_AMINDS_BRINGUP_STAGES term dropped: NOT AMINDS_BRINGUP_STAGES: failed {'cd': ['CD1']}   CD2 also kills (row bringup)
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_PROBE term dropped: NOT AMINDS_VSYNC_PROBE: failed {'cd': ['CD1']}   CD2 also kills (row vsyncprobe-on)
+  [KILLED]   CD1-negate               a term negated: failed {'cd': ['CD1']}
+  [KILLED]   CD1-init-ON              the initial value ON: failed {'cd': ['CD1']}
+  [KILLED]   CD1-option-ON            a plain option(... ON): failed {'cd': ['CD1']}
+  [KILLED]   CD1-weak-if              the if weakened to AMINDS_SMP alone: failed {'cd': ['CD1']}
+  [KILLED]   CD1-placeholder          the placeholder left: failed {'cd': ['CD1']}
+  [KILLED]   CD2-default-ON-hash      the default ON for hash-SMPOFF (the condition is only the ROM): failed {'cd': ['CD2']}
+  [KILLED]   CD2-refusal-text         a refusal message edited: failed {'cd': ['CD2']}
+  [KILLED]   CD3-token                the banner token removed from the CMake string: failed {'cd': ['CD3']}
+  [KILLED]   CD3-AM_CORES             the option's definition (AM_CORES) not applied: failed {'cd': ['CD3']}
+  [KILLED]   CD4-script               the script's constant 1486080 changed (R0563 A3: was 1486096; R0563 A2: was 1486048; R0559: was 1486032): failed {'cd': ['CD4']}
+  [KILLED]   CD4-main                 main.c's 5060736u changed: failed {'cd': ['CD4']}
+  [KILLED]   CD5-registration         the registration deleted: failed {'cd': ['CD5']}
+  [KILLED]   CD6-old-rule             the old fixed rule restored (C fails): failed {'cd': ['CD6']}
+  [KILLED]   CD6-growth-dropped       the bound's growth term dropped: failed {'cd': ['CD6']}
+  [KILLED]   CD6-lookup-dropped       the symbol lookup dropped (g_machine's size fixed): failed {'cd': ['CD6']}
+  [KILLED]   CD7-new-option           a new option(AMINDS_NEWTHING ...) in the file: failed {'cd': ['CD7']}
+  [PASS-NEG] CD7-exempt-list          the same name added to the exemption list (a NEGATIVE case: the list is the reviewed place): the rule stays PASS
+  [KILLED]   CD7-stale-exemption      an exempt name gone from the file: failed {'cd': ['CD7']}
+  [KILLED]   CD7-term-deleted         a term deleted from the condition while its option stays: failed {'cd': ['CD7']}
+  [KILLED]   CD7-if-not-set           an AMINDS_* name defaulted by if(NOT ...) set(...): failed {'cd': ['CD7']}
+  [KILLED]   DC1-patch-byte           R0543's patch altered by one byte: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC2-patch-missing        R0543's patch missing: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC3-pin-module           the pin changed in the module only: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC4-B11-outside          a CMake line added outside the declared hunk and the barrier blocks: failed {'bar': ['B11']}
+  [KILLED]   DC5-hunk-not-recut       the declared hunk edited in the file but not re-cut: failed {'flip': ['F3'], 'bar': ['B11']}
+  [KILLED]   DC6-B12-byte             the observation check edited by one byte: failed {'bar': ['B12']}
+  [KILLED]   DC7-B12-old-pin          the pin left at R0542's value: failed {'bar': ['B12']}
+  [KILLED]   DC8-F6-string            a string F6 requires deleted from the boot-image check: failed {'flip': ['F6']}
+  [KILLED]   ID1-baseline-ks          the baseline ks hash altered in a scratch copy of the file: failed {'id': ['ks-off']}
+  [KILLED]   ID2-flag-dropped         -DAMINDS_SMP_CORES=OFF dropped from ks-off (it then equals ks-default): failed {'id': ['ks-off']}
+  [KILLED]   ID3-R0541-flag           R0541's script with the flag removed (the script fails on ks: 7 of 8): failed {'id41': ['ks']}
+  [KILLED]   R-two-sided              the one-sided clause made two-sided: failed {'rule': ['selftest']}
+  [KILLED]   R-eff100                 eff threshold 99 -> 100: failed {'rule': ['selftest']}
+  [KILLED]   R-eff98                  eff threshold 99 -> 98: failed {'rule': ['selftest']}
+  [KILLED]   R-block7                 blocks of 7 windows: failed {'rule': ['selftest']}
+  [KILLED]   R-block9                 blocks of 9 windows: failed {'rule': ['selftest']}
+  [KILLED]   R-block-runs             blocks cut at run boundaries only: failed {'rule': ['selftest']}
+  [KILLED]   R-block-off              blocks removed: failed {'rule': ['selftest']}
+  [KILLED]   R-worst-best             the worst block replaced by the best: failed {'rule': ['selftest']}
+  [KILLED]   R-worst-first            the worst block replaced by the first: failed {'rule': ['selftest']}
+  [KILLED]   R-Hc-dropped             Hc dropped (cycle statistics over all windows): failed {'rule': ['selftest']}
+  [KILLED]   R-H-le100                H defined with <= 100: failed {'rule': ['selftest']}
+  [KILLED]   R-mean                   mean for median: failed {'rule': ['selftest']}
+  [KILLED]   R-tau                    the tau term dropped: failed {'rule': ['selftest']}
+  [KILLED]   R-10-20                  the 10 and 20 swapped: failed {'rule': ['selftest']}
+  [KILLED]   R-fav-tier3              favourable treated as tier 3: failed {'rule': ['selftest']}
+  [KILLED]   R-align-index            alignment by index: failed {'rule': ['selftest']}
+  [KILLED]   R-warm0                  the 30 s warm-up skipped: failed {'rule': ['selftest']}
+  [KILLED]   R-V8-reversed            V8 reversed: failed {'rule': ['selftest']}
+  [KILLED]   R-wk0                    wk bound 1,000 -> 0: failed {'rule': ['selftest']}
+  [KILLED]   R-wk100000               wk bound 1,000 -> 100,000: failed {'rule': ['selftest']}
+  [KILLED]   R-role-from-name         roles read from the file name: failed {'rule': ['selftest']}
+  [KILLED]   R-cut-tail-off           the cut-tail rule off: failed {'rule': ['selftest']}
+  [KILLED]   R-picocom-off            the picocom strip off: failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-frame          V7 reads seven fields (frame dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-pc             V7 reads seven fields (pc dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-dmacon         V7 reads seven fields (dmacon dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-bplcon0        V7 reads seven fields (bplcon0 dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-color00        V7 reads seven fields (color00 dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-dsk            V7 reads seven fields (dsk dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-chng           V7 reads seven fields (chng dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-gen            V7 reads seven fields (gen dropped): failed {'rule': ['selftest']}
+76 mutant(s): 76 killed, 0 survived
+=== 518-r0543-mutants rc=0 549s
+=== r0536-mutants :: bash releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh /home/francesco/aminds-build/r0583-gate0-wt
+=== R0536 mutation runner: 85 mutants (66 structural, 19 unit/live); scratch /home/francesco/aminds-build/tmp/r0536_mut.b02_dtp3; live tests on (aarch64) ===
+  unmutated copy: structural rc 0, host tests rc 0 (live included)
+  [KILLED]   M1   named B1     failed: B1,B6,B7,B14
+  [KILLED]   M2   named B1     failed: B1,B2,B3,B4,B5,B6,B7,B14,B15,B19
+  [KILLED]   M3   named B2     failed: B2
+  [KILLED]   M4   named B2     failed: B2
+  [KILLED]   M5   named B2     failed: B2
+  [KILLED]   M6   named B2     failed: B2,B8
+  [KILLED]   M7   named B2     failed: B2
+  [KILLED]   M8   named B3     failed: B3,B19
+  [KILLED]   M9   named B3     failed: B3
+  [KILLED]   M10  named B3     failed: B3,B15
+  [KILLED]   M50  named B3     failed: B3
+  [KILLED]   M11  named B4     failed: B2,B4,B19
+  [KILLED]   M12  named B4     failed: B4,B19
+  [KILLED]   M13  named B4     failed: B4
+  [KILLED]   M14  named B4     failed: B4
+  [KILLED]   M15  named B5     failed: B5
+  [KILLED]   M16  named B5     failed: B5
+  [KILLED]   M17  named B6     failed: B6
+  [KILLED]   M18  named B6     failed: B6
+  [KILLED]   M19  named B6     failed: B6
+  [KILLED]   M20  named B6     failed: B6
+  [KILLED]   M51  named B6     failed: B6
+  [KILLED]   M21  named B7     failed: B7
+  [KILLED]   M22  named B7     failed: B7
+  [KILLED]   M23  named B8     failed: B8
+  [KILLED]   M24  named B8     failed: B8
+  [KILLED]   M25  named B8     failed: B8,B11
+  [KILLED]   M26  named B9     failed: B9
+  [KILLED]   M27  named B9     failed: B9
+  [KILLED]   M28  named B9     failed: B9
+  [KILLED]   M29  named B9     failed: B9
+  [KILLED]   M30  named B10    failed: B10,B11
+  [KILLED]   M31  named B10    failed: B10,B17
+  [KILLED]   M32  named B10    failed: B10
+  [KILLED]   M33  named B11    failed: B11
+  [KILLED]   M34  named B11    failed: B11,B12
+  [KILLED]   M35  named B11    failed: B11
+  [KILLED]   M36  named B12    failed: B12
+  [SURVIVED] M37  named B12     <- the check must be fixed (or the spec declares it equivalent)
+  [KILLED]   M38  named B13    failed: B13
+  [KILLED]   M39  named B13    failed: B13
+  [KILLED]   M40  named B13    failed: B11,B13
+  [KILLED]   M41  named B13    failed: B11,B13
+  [KILLED]   M42  named B13    failed: B11,B13
+  [KILLED]   M43  named B14    failed: B14
+  [KILLED]   M44  named B14    failed: B14
+  [KILLED]   M45  named B15    failed: B15
+  [KILLED]   M46  named B15    failed: B15
+  [KILLED]   M47  named B15    failed: B15
+  [KILLED]   M52  named B15    failed: B15
+  [KILLED]   M53  named B15    failed: B15
+  [KILLED]   M48  named B16    failed: B16
+  [KILLED]   M49  named B17    failed: B17
+  [KILLED]   M54  named B18    failed: B18
+  [KILLED]   M55  named B18    failed: B18
+  [KILLED]   M56  named B19    failed: B19
+  [KILLED]   M57  named B19    failed: B19
+  [KILLED]   M58  named B19    failed: B19
+  [KILLED]   M59  named B19    failed: B19
+  [KILLED]   M60  named B19    failed: B19
+  [KILLED]   U1   named T1     failed: T1,T5,T6,T7,T8
+  [KILLED]   U2   named T3     failed: T3,T5,T7
+  [KILLED]   U3   named T7     failed: T7
+  [KILLED]   U4   named T7     failed: T7
+  [KILLED]   U5   named T5,T7  failed: T5,T7,T12
+  [KILLED]   U6   named T5     failed: T5
+  [KILLED]   U7   named T8,T9  failed: T7,T8,T9
+  [KILLED]   U8   named T7     failed: T7
+  [KILLED]   U9   named T1     failed: T1
+  [KILLED]   U10  named T7     failed: T7
+  [KILLED]   U15  named T4     failed: T4,T5,T6,T7,T10,T11
+  [KILLED]   U16  named T5     failed: T5
+  [KILLED]   U17  named T7     failed: T7
+  [KILLED]   U18  named T12    failed: T7,T12
+  [KILLED]   U11  named T10    failed: T10
+  [KILLED]   U12  named T10    failed: T10,T11
+  [KILLED]   U13  named T11    failed: T4,T5,T6,T7,T11 [T11: (ii) 147991, (iii) 15 inconsistent; x_d==0 0 of 199945]
+  [KILLED]   U14  named T11    failed: T4,T5,T6,T7,T11 [T11: (ii) 159668, (iii) 15 inconsistent; x_d==0 199869 of 199947]
+  [KILLED]   U19  named T11    failed: T11 (try 1 of at most 5) [T11: (ii) 5, (iii) 0 inconsistent; x_d==0 0 of 199957]
+  [KILLED]   M61  named B11    failed: B11
+  [KILLED]   M62  named B11    failed: B11
+  [KILLED]   M63  named B11    failed: B11
+  [KILLED]   M64  named B12    failed: B12
+  [KILLED]   M65  named B12    failed: B12
+  [KILLED]   M66  named B13    failed: B13
+85 mutant(s): 84 killed, 1 survived, 0 skipped
+=== r0536-mutants rc=1 243s
+=== ctest-mutants :: bash -c cd '/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host' && ctest -R '^(r0567_mutants|r0568_mutants|r0577_mutants|r0578_mutants|r0583_.*)$' --output-on-failure
+Test project /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+      Start 181: r0567_mutants
+ 1/16 Test #181: r0567_mutants ....................***Not Run (Disabled)   0.00 sec
+      Start 194: r0568_mutants
+ 2/16 Test #194: r0568_mutants ....................***Not Run (Disabled)   0.00 sec
+      Start 434: r0577_mutants
+ 3/16 Test #434: r0577_mutants ....................***Not Run (Disabled)   0.00 sec
+      Start 453: r0578_mutants
+ 4/16 Test #453: r0578_mutants ....................***Not Run (Disabled)   0.00 sec
+      Start 535: r0583_den_diff
+ 5/16 Test #535: r0583_den_diff ...................   Passed   17.51 sec
+      Start 536: r0583_pa_diff
+ 6/16 Test #536: r0583_pa_diff ....................   Passed    2.59 sec
+      Start 537: r0583_sprq_neon
+ 7/16 Test #537: r0583_sprq_neon ..................   Passed    0.03 sec
+      Start 538: r0583_structure
+ 8/16 Test #538: r0583_structure ..................   Passed    0.10 sec
+      Start 539: r0583_layout
+ 9/16 Test #539: r0583_layout .....................   Passed    2.25 sec
+      Start 540: r0583_kernel_mutants
+10/16 Test #540: r0583_kernel_mutants .............   Passed   19.10 sec
+      Start 541: r0583_structure_mutants
+11/16 Test #541: r0583_structure_mutants ..........   Passed    1.38 sec
+      Start 542: r0583_replay
+12/16 Test #542: r0583_replay .....................***Not Run (Disabled)   0.00 sec
+      Start 543: r0583_reader_selftest
+13/16 Test #543: r0583_reader_selftest ............   Passed    0.03 sec
+      Start 544: r0583_reader_b_selftest
+14/16 Test #544: r0583_reader_b_selftest ..........   Passed    0.02 sec
+      Start 545: r0583_reader_injections
+15/16 Test #545: r0583_reader_injections ..........   Passed    2.44 sec
+      Start 546: r0583_reader_mutants
+16/16 Test #546: r0583_reader_mutants .............   Passed  112.29 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) = 157.76 sec
+
+The following tests did not run:
+	181 - r0567_mutants (Disabled)
+	194 - r0568_mutants (Disabled)
+	434 - r0577_mutants (Disabled)
+	453 - r0578_mutants (Disabled)
+	542 - r0583_replay (Disabled)
+=== ctest-mutants rc=0 157s
+===== ctest -V of the counting tests =====
+UpdateCTestConfiguration  from :/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/DartConfiguration.tcl
+Test project /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 535
+    Start 535: r0583_den_diff
+
+535: Test command: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/test_den_spr_neon
+535: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+535: Test timeout computed to be: 10000000
+535: R0583 T-DEN-DIFF: den_spr_step_scalar vs am_den_spr_step_neon (am_den_neon.S assembled on this host)
+535: [PASS] T-DEN-DIFF (a) mode 0: 3000000 random draws, presence and bytes equal
+535: [PASS] T-DEN-DIFF (a) mode 1: 3000000 random draws, presence and bytes equal
+535: [PASS] T-DEN-DIFF (a) mode 2: 3000000 random draws, presence and bytes equal
+535: [PASS] T-DEN-DIFF (b) exhaustive comparator: 10485760 calls (8 lanes x 512 hstart x 5 armed x 512 c)
+535: [PASS] T-DEN-DIFF (c) exhaustive counter: 8192 calls (8 lanes x 256 counters x 2 parities x match / no match)
+535: [PASS] T-DEN-DIFF (d) shifter sweep: 524288 calls (8 lanes x 65,536 values)
+535: [PASS] T-DEN-DIFF (e) sequence: 2000 lines x 908 periods = 1816000 periods, compared after every period
+535: [PASS] T-DEN-DIFF (f) unit level: poisoned *out_present written 0, rgb returned, a quiet period leaves the whole state unchanged
+535: [PASS] T-DEN-DIFF (g) den_sprites' selftest comparator: 300000 calls, never fired
+535: [PASS] T-DEN-DIFF: every part, 21834240 kernel calls compared
+1/7 Test #535: r0583_den_diff ...................   Passed   17.52 sec
+test 536
+    Start 536: r0583_pa_diff
+
+536: Test command: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/test_pa_tap_neon
+536: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+536: Test timeout computed to be: 10000000
+536: R0583 T-PA-DIFF: pa_tap_scalar vs am_pa_tap_neon (am_pa_neon.S assembled on this host)
+536: [PASS] T-PA-DIFF (a) mode 0: 3000000 taps (state re-drawn every 64), fl/fr and the filter state equal; volume clamp 3164626, output +32767 33573, -32768 34158
+536: [PASS] T-PA-DIFF (a) mode 1: 3000000 taps (state re-drawn every 64), fl/fr and the filter state equal; volume clamp 3165746, output +32767 143039, -32768 144160
+536: [PASS] T-PA-DIFF (a) mode 2: 3000000 taps (state re-drawn every 64), fl/fr and the filter state equal; volume clamp 5969880, output +32767 194450, -32768 194008
+536: [PASS] T-PA-DIFF (b) -16,384 step: 4,000 taps settle at EXACTLY -16384 on both sides, the release decays to EXACTLY 0; every tap equal
+536: [PASS] T-PA-DIFF (b) +16,256 step: 4,000 taps settle at EXACTLY 16256 on both sides, the release decays to EXACTLY 0; every tap equal
+536: [PASS] T-PA-SIDE: channels 0 and 3 on the LEFT only, 1 and 2 on the RIGHT only, both forms equal
+536: [PASS] T-PA-DIFF (d) am_paula_process: 14 TAPs and 2 RESETs in chunks of 3 slots, 4 refusals (filter untouched, cursor unadvanced), the samples and the state equal the scalar clone's
+536: [PASS] T-PA-DIFF: every part, 9016800 taps compared
+2/7 Test #536: r0583_pa_diff ....................   Passed    2.59 sec
+test 537
+    Start 537: r0583_sprq_neon
+
+537: Test command: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/test_denise_sprq_neon
+537: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+537: Test timeout computed to be: 10000000
+537: R0553 test_denise_sprq - ADR-0042 Amendment A1 in the machine's Denise (src/machine/am_denise.c)
+537:   [PASS] ARMEDZERO: 12 lines x 3 schedules; gated instants 1722, counter exceptions 5309, key-class exceptions 152, liveness checks 11 (predicate true 8)
+537:   [PASS] ARMEDZERO: the A1 flag sets with eight channels armed at zero data (gated instants 1722)
+537:   [PASS] ARMEDZERO: the D2-A1 counter exception is exercised (5309 instants)
+537:   [PASS] ARMEDZERO: LIVENESS is exercised with the predicate true (8)
+537:   [PASS] STATICDATA: 5 lines x 3 schedules; gated instants 4, counter exceptions 0, key-class exceptions 0, liveness checks 4 (predicate true 0)
+537:   [PASS] STATICDATB: 5 lines x 3 schedules; gated instants 4, counter exceptions 0, key-class exceptions 0, liveness checks 4 (predicate true 0)
+537:   [PASS] DISARMWRAP: 4 lines x 3 schedules; gated instants 495, counter exceptions 0, key-class exceptions 46, liveness checks 3 (predicate true 2)
+537:   [PASS] OUTWITNESS: 4 lines x 3 schedules; gated instants 495, counter exceptions 0, key-class exceptions 46, liveness checks 3 (predicate true 2)
+537:   [PASS] TOPWITNESS: 4 lines x 3 schedules; gated instants 738, counter exceptions 0, key-class exceptions 71, liveness checks 3 (predicate true 3)
+537:   [PASS] MIDLINE: 3 lines x 3 schedules; gated instants 491, counter exceptions 0, key-class exceptions 48, liveness checks 2 (predicate true 2)
+537:   [PASS] RESETS: 16 lines x 3 schedules; gated instants 2663, counter exceptions 2944, key-class exceptions 220, liveness checks 14 (predicate true 14)
+537:   [PASS] RESETS: gated stretches with frozen counters precede the resets (gated 2663, counter exceptions 2944)
+537:   [PASS] QUIETCOLL: 10 lines x 3 schedules; gated instants 1941, counter exceptions 489, key-class exceptions 173, liveness checks 9 (predicate true 9)
+537:   [PASS] QUIETCOLL: A1's quiet runs produce in-window collision keys compared by order class (gated 1941, key-class exceptions 173)
+537:   [PASS] COLLWALK: den_collide's set-bit walk stores cur_key at exactly the set bits of hits and ORs clx_work, as the 16-step loop did, on 180224 cases (bad 0)
+537: 
+537: 743426 checks, 0 failures
+3/7 Test #537: r0583_sprq_neon ..................   Passed    0.03 sec
+test 538
+    Start 538: r0583_structure
+
+538: Test command: /usr/bin/python3 "-I" "-B" "/home/francesco/aminds-build/r0583-gate0-wt/releases/R0583_NEON_Paths/tests/host/check_r0583_structure.py"
+538: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+538: Test timeout computed to be: 10000000
+538: === R0583 structure checks N1-N8 (root /home/francesco/aminds-build/r0583-gate0-wt) ===
+538:   [PASS] N1 T-OBJ: each kernel object one global FUNC with a size, .text/.rodata only, no COMMON, no undefined symbol; host and board assemblers byte-identical in .text and .rodata
+538:   [PASS] N2 T-OBJ text: no callee-saved operand, no state member named, no data directive, one .global, every number from the headers
+538:   [PASS] N3 T-ALLOW: the assembled kernels' FP/SIMD instructions equal their lists both ways (am_den_spr_step_neon 46 instructions, 25 rows, am_pa_tap_neon 71 instructions, 35 rows); every row's page committed, no FP status token
+538:   [PASS] N4 the banner token ' simd=neon' is spelled once, on the board CMake's _img_cfg line
+538:   [PASS] N5 root CMakeLists.txt: no add_compile_definitions of AM_SIMD_NEON; the kernels joined before R0541's copy; the PRIVATE loop present
+538:   [PASS] N6 the layout headers included only under AM_SIMD_NEON; am_pa_coef.h holds R0498's thirteen numbers, Q 30 and SHIFT 12, unchanged
+538:   [PASS] N7 den_spr_step_scalar is STEP 1 + STEP 2 of the base byte for byte; pa_tap_scalar is the base's TAP branch, moved
+538:   [PASS] N8 the boot-image check holds controls (4)-(13), the leaf pass, the permit pipe, and the old rule's text intact
+538: === R0583 structure: 8 rule(s), 0 failed ===
+4/7 Test #538: r0583_structure ..................   Passed    0.10 sec
+test 539
+    Start 539: r0583_layout
+
+539: Test command: /usr/bin/bash "/home/francesco/aminds-build/r0583-gate0-wt/releases/R0583_NEON_Paths/tests/host/run_layout_r0583.sh"
+539: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+539: Test timeout computed to be: 10000000
+539: === R0583 T-LAYOUT: the layout pins in every configuration (board toolchain: present) ===
+539:   [PASS] T-LAYOUT: am_denise.c and am_paula.c build with AM_SIMD_NEON in all 20 unit x configuration cases (board-cores board-cores-pad2 board-cores-pad2-xd board-plain host-cores host-cores-pad2 host-cores-xd host-pad2 host-plain host-xd )
+539:   [PASS] MS19a: am_denise.c fails to build in all 10 configurations (killed)
+539:   [PASS] MS19c: am_denise.c fails to build in all 10 configurations (killed)
+539:   [PASS] MS19b: am_paula.c fails to build in all 10 configurations (killed)
+539:   [PASS] MS20: am_denise.c fails to build in all 10 configurations (killed)
+539:   [PASS] MS20e: am_denise.c builds in all 10 configurations (an EQUIVALENT mutant by construction: base-relative offsets)
+539:   [PASS] MS21: am_denise.c fails in every AM_CORES configuration and builds in every other (killed where the text changed)
+539: === R0583 T-LAYOUT: PASS (the pins build everywhere; MS19a-c, MS20 and MS21 killed; MS20e equivalent by construction) ===
+5/7 Test #539: r0583_layout .....................   Passed    2.13 sec
+test 540
+    Start 540: r0583_kernel_mutants
+
+540: Test command: /usr/bin/bash "/home/francesco/aminds-build/r0583-gate0-wt/releases/R0583_NEON_Paths/tests/host/mutate_neon_kernels.sh"
+540: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+540: Test timeout computed to be: 10000000
+540: === R0583 kernel mutants (43) ===
+540:   [PASS] M0D (no edit): passes (--quick)
+540:   [PASS] MD1 (pos & 0xFF dropped): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3477 times (first q=0 c=447)
+540:   [PASS] MD2 (ctl & 1 dropped): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3500 times (first q=0 c=447)
+540:   [PASS] MD3 (armed ignored): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 1698 times (first q=2 c=44)
+540:   [PASS] MD4 (armed compared == 1 (killed only by armed bytes 2..255)): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3489 times (first q=0 c=447)
+540:   [PASS] MD5 (c + 1): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3594 times (first q=0 c=382)
+540:   [PASS] MD6a (reload 15): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3502 times (first q=0 c=447)
+540:   [PASS] MD6b (reload 17): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3502 times (first q=0 c=447)
+540:   [PASS] MD7 (shift without the counter gate): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3888 times (first q=2 c=47128)
+540:   [PASS] MD8 (output bits swapped): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 15016 times (first q=0 c=152)
+540:   [PASS] MD9 (out not masked by act): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3101 times (first q=0 c=50214)
+540:   [PASS] MD10 (counter not decremented): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 15120 times (first q=0 c=191)
+540:   [PASS] MD11 (shifter b not shifted): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 15120 times (first q=0 c=191)
+540:   [PASS] MD12 (odd q runs the even work): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 15067 times (first q=1 c=208)
+540:   [PASS] MD13 (presence bit table reversed): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 21813 times (first q=0 c=41735)
+540:   [PASS] MD14 (presence from the previous out): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 14457 times (first q=0 c=251)
+540:   [PASS] MD15 (the early exit returns sprite_rgb): KILLED (--quick) by T-DEN-DIFF (f) MD15; T-DEN-DIFF (f) MD15/MD16 odd q
+540:   [PASS] MD16 (the early exit omits *out_present): KILLED (--quick) by T-DEN-DIFF (f) MD15/MD16 odd q; T-DEN-DIFF (f) MD16
+540:   [PASS] MD17 (armed mask widened with UXTL): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 3502 times (first q=0 c=447)
+540:   [PASS] MD18 (left + 1): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 15120 times (first q=0 c=191)
+540:   [PASS] MD19 (BIT/BIF swapped (the old value where the data word belongs)): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep; (e) sequence; T-DEN-DIFF (g) the selftest comparator fired 15120 times (first q=0 c=191)
+540:   [PASS] MD20 (the kernel also called on a quiet period): KILLED (--quick) by T-DEN-DIFF (f) MD20
+540:   [PASS] MS22a (q's bit 32 read (a bit above the narrow argument)): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep
+540:   [PASS] MS22b (c's bits 16-31 read): KILLED (--quick) by (a) mode 0; (a) mode 1; (a) mode 2; (c) exhaustive counter; (d) shifter sweep
+540:   [PASS] M0P (no edit): passes (--quick)
+540:   [PASS] MP1 (side map L,R,L,R): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (d); T-PA-SIDE channel 2
+540:   [PASS] MP2 (volume not masked with 0x7F): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 2; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (d)
+540:   [PASS] MP3a (UMIN with 63): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP3b (the volume clamp missing): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (d)
+540:   [PASS] MP4a (rounding constant 0): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP4b (rounding constant 2^30): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP5 (SMLAL where SMLSL belongs (a1)): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP6 (section state not shifted (x2 := x2)): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP7 (lanes swapped (L state fed to R)): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP8 (final clamp dropped): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 66; T-PA-DIFF (a) mode 1 tap 66; T-PA-DIFF (a) mode 2 tap 1
+540:   [PASS] MP9 (sections applied in the other order): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP10 (the pole's k1 fed the CURRENT input): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP11 (final shift 11): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP12 (the kernel runs before the ring-full test): KILLED (--quick) by T-PA-DIFF (d)
+540:   [PASS] MP13 (SRSHR replaced by SSHR): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 2; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP14a (SHRN by 29): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP14b (SHRN by 31): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540:   [PASS] MP15 (SQRSHRN used (also a scan-level mutant: T-ALLOW, mutate_r0583_structure.sh)): KILLED (--quick) by T-PA-DIFF (a) mode 0 tap 0; T-PA-DIFF (a) mode 1 tap 0; T-PA-DIFF (a) mode 2 tap 0; T-PA-DIFF (b) +16,256 step; T-PA-DIFF (b) -16,384 step; T-PA-DIFF (d); T-PA-SIDE channel 0
+540: === R0583 kernel mutants: PASS ===
+6/7 Test #540: r0583_kernel_mutants .............   Passed   19.24 sec
+test 541
+    Start 541: r0583_structure_mutants
+
+541: Test command: /usr/bin/bash "/home/francesco/aminds-build/r0583-gate0-wt/releases/R0583_NEON_Paths/tests/host/mutate_r0583_structure.sh"
+541: Working Directory: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+541: Test timeout computed to be: 10000000
+541: === R0583 structure mutants ===
+541:   [PASS] M0: the tree passes N1-N8
+541:   [PASS] MS23a (a second global symbol in a .S): KILLED by N1: N1 am_den_spr_step_neon: the global symbols are [('FUNC', 'am_den_spr_step_neon', '204'), ('NOTYPE', 'r0583_extra', '0')], want exactly one FUNC am_den_spr_step
+541:   [PASS] MS23b (a .data word in a .S): KILLED by N1: N1 am_pa_tap_neon: an allocated section .data of 4 bytes (only .text and .rodata)
+541:   [PASS] MS23c (a .comm in a .S): KILLED by N1: N1 am_den_spr_step_neon: the global symbols are [('FUNC', 'am_den_spr_step_neon', '200'), ('OBJECT', 'r0583_c', '8')], want exactly one FUNC am_den_spr_step_neo
+541:   [PASS] MS24a (a v8 operand without a save): KILLED by N2: N2 ms24a.S: a callee-saved operand v8
+541:   [PASS] MS24b (a state-member name in a .S): KILLED by N2: N2 ms24b.S: names the state member aud_flt_op
+541:   [PASS] MP15 (SQRSHRN in the Paula kernel (sets FPSR.QC)): KILLED by N3: N3 am_pa_tap_neon assembles (sqrshrn, v.2s,v.2d,#), which is not on its list; am_pa_tap_neon's list holds (srshr, v.2s,v.2s,#), which the .S does not assemble t
+541:   [PASS] MS13a (SUQADD in a permitted kernel): KILLED by N3: N3 am_den_spr_step_neon assembles (suqadd, v.8b,v.8b), which is not on its list
+541:   [PASS] MS13b (USQADD in a permitted kernel): KILLED by N3: N3 am_den_spr_step_neon assembles (usqadd, v.8b,v.8b), which is not on its list
+541:   [PASS] MS13c (SQADD in a permitted kernel): KILLED by N3: N3 am_pa_tap_neon assembles (sqadd, v.2s,v.2s,v.2s), which is not on its list
+541:   [PASS] MS18a (an integer-NEON instruction not on the list (eor)): KILLED by N3: N3 am_den_spr_step_neon assembles (eor, v.16b,v.16b,v.16b), which is not on its list
+541:   [PASS] MS18b (a listed mnemonic in an unlisted shape (add .16b in Paula)): KILLED by N3: N3 am_pa_tap_neon assembles (add, v.16b,v.16b,v.16b), which is not on its list
+541:   [PASS] MS7 (an embedded permit control removed from the boot-image check): KILLED by N8: N8 control (5) is missing
+541:   [PASS] MS9b (a ' simd=neon' literal in a diagnostic string in src/): KILLED by N4: N4 the token appears [('src/hal/rpi4/main.c', 5908, 'static const char r0583_ms9b[] __attribute__((unused)) = "diagnostic: simd=neon";'), ('src/hal/rpi4/CMakeLi
+541: === R0583 structure mutants: PASS ===
+7/7 Test #541: r0583_structure_mutants ..........   Passed    1.40 sec
+
+The following tests passed:
+	r0583_den_diff
+	r0583_pa_diff
+	r0583_sprq_neon
+	r0583_structure
+	r0583_layout
+	r0583_kernel_mutants
+	r0583_structure_mutants
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =  43.01 sec

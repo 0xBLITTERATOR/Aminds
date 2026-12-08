@@ -1,0 +1,72 @@
+R0583 Gate 3 - TA-11's measurement: tests/check_den_worker.sh --selftest on R0582's shipped image (base-f, sha256 9eedb7df... = kernel8-r0582-shipped.img),
+on R0583's F image (a4eba6d7), and from the BASE tree 67965c5d's scripts on base-f. Under the timing lock (12:02-12:22). Model in force: Opus 5.5. 2026-12-08.
+READING: the selftest is red identically on all three: the identity case fails W9-4 by the carried F-1 (bl to den_load_words) and every
+planted mutant fails its own rule plus W9-4. Pre-existing since F-1, not caused by R0583. MW1's clauses re-stated (TA-11, finding F-10).
+-----
+##### check_den_worker.sh --selftest on base-f (tree 8ba79286)
+=== R0542 check_den_worker.sh: W1-W9 on /home/francesco/aminds-build/r0583-g3/images/build/base-f/aminds_rpi4_boot.elf (kind C), selftest ===
+  [FAIL] selftest: the identity case does not pass: {'4': ['am_denise_replay: bl to den_load_words, outside the allow-list', 'am_denise_replay: bl to den_load_words, outside the allow-list']}
+  [FAIL] selftest: mutant 'a PMU mrs in the neutral wrapper' fails ['1', '4'] (want W9-1 alone)
+  [FAIL] selftest: mutant 'a PMU mrs in the K wrapper (outside the pair)' fails ['1', '4'] (want W9-1 alone)
+  [FAIL] selftest: mutant 'a wfi in the range' fails ['2', '4'] (want W9-2 alone)
+  [FAIL] selftest: mutant 'a wfe in the range' fails ['2', '4'] (want W9-2 alone)
+  [FAIL] selftest: mutant 'a blr (a function pointer)' fails ['3', '4'] (want W9-3 alone)
+  [PASS] selftest: mutant 'a call to uart0_puts' fails W9-4 alone
+  [PASS] selftest: mutant 'a callee inlined: a tail branch into a function outside the list' fails W9-4 alone
+  [FAIL] selftest: mutant 'a movz/movk of 0xFE201000 (the PL011)' fails ['4', '5'] (want W9-5 alone)
+  [FAIL] selftest: mutant 'a reference to __aarch64_swp4_acq' fails ['4', '6'] (want W9-6 alone)
+  [FAIL] selftest: mutant 'a ldaxr in am_denise_replay' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'a byte ldxrb in the range' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'a K-cell seq++ on an _Atomic (ldxr/stlxr in the wrapper)' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'b.ne in place of b.hi' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'the monitored address loaded from CTX_REPL' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'a second bl in the assembly' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'an #include "uart0.h" in a wrapper' fails ['4', '9'] (want W9-9 alone)
+  [FAIL] selftest: mutant 'mrs text in the K wrapper' fails ['4', '9'] (want W9-9 alone)
+  [FAIL] selftest: mutant 'a helper without the attribute' fails ['4', '9'] (want W9-9 alone)
+rc 1
+##### check_den_worker.sh --selftest on f-1 (tree 8ba79286)
+=== R0542 check_den_worker.sh: W1-W9 on /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf (kind C), selftest ===
+  [FAIL] selftest: the identity case does not pass: {'4': ['am_denise_replay: bl to den_load_words, outside the allow-list', 'am_denise_replay: bl to den_load_words, outside the allow-list']}
+  [FAIL] selftest: mutant 'a PMU mrs in the neutral wrapper' fails ['1', '4'] (want W9-1 alone)
+  [FAIL] selftest: mutant 'a PMU mrs in the K wrapper (outside the pair)' fails ['1', '4'] (want W9-1 alone)
+  [FAIL] selftest: mutant 'a wfi in the range' fails ['2', '4'] (want W9-2 alone)
+  [FAIL] selftest: mutant 'a wfe in the range' fails ['2', '4'] (want W9-2 alone)
+  [FAIL] selftest: mutant 'a blr (a function pointer)' fails ['3', '4'] (want W9-3 alone)
+  [PASS] selftest: mutant 'a call to uart0_puts' fails W9-4 alone
+  [PASS] selftest: mutant 'a callee inlined: a tail branch into a function outside the list' fails W9-4 alone
+  [FAIL] selftest: mutant 'a movz/movk of 0xFE201000 (the PL011)' fails ['4', '5'] (want W9-5 alone)
+  [FAIL] selftest: mutant 'a reference to __aarch64_swp4_acq' fails ['4', '6'] (want W9-6 alone)
+  [FAIL] selftest: mutant 'a ldaxr in am_denise_replay' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'a byte ldxrb in the range' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'a K-cell seq++ on an _Atomic (ldxr/stlxr in the wrapper)' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'b.ne in place of b.hi' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'the monitored address loaded from CTX_REPL' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'a second bl in the assembly' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'an #include "uart0.h" in a wrapper' fails ['4', '9'] (want W9-9 alone)
+  [FAIL] selftest: mutant 'mrs text in the K wrapper' fails ['4', '9'] (want W9-9 alone)
+  [FAIL] selftest: mutant 'a helper without the attribute' fails ['4', '9'] (want W9-9 alone)
+rc 1
+##### the same selftest from the BASE tree 67965c5d on base-f
+=== R0542 check_den_worker.sh: W1-W9 on /home/francesco/aminds-build/r0583-g3/images/build/base-f/aminds_rpi4_boot.elf (kind C), selftest ===
+  [FAIL] selftest: the identity case does not pass: {'4': ['am_denise_replay: bl to den_load_words, outside the allow-list', 'am_denise_replay: bl to den_load_words, outside the allow-list']}
+  [FAIL] selftest: mutant 'a PMU mrs in the neutral wrapper' fails ['1', '4'] (want W9-1 alone)
+  [FAIL] selftest: mutant 'a PMU mrs in the K wrapper (outside the pair)' fails ['1', '4'] (want W9-1 alone)
+  [FAIL] selftest: mutant 'a wfi in the range' fails ['2', '4'] (want W9-2 alone)
+  [FAIL] selftest: mutant 'a wfe in the range' fails ['2', '4'] (want W9-2 alone)
+  [FAIL] selftest: mutant 'a blr (a function pointer)' fails ['3', '4'] (want W9-3 alone)
+  [PASS] selftest: mutant 'a call to uart0_puts' fails W9-4 alone
+  [PASS] selftest: mutant 'a callee inlined: a tail branch into a function outside the list' fails W9-4 alone
+  [FAIL] selftest: mutant 'a movz/movk of 0xFE201000 (the PL011)' fails ['4', '5'] (want W9-5 alone)
+  [FAIL] selftest: mutant 'a reference to __aarch64_swp4_acq' fails ['4', '6'] (want W9-6 alone)
+  [FAIL] selftest: mutant 'a ldaxr in am_denise_replay' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'a byte ldxrb in the range' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'a K-cell seq++ on an _Atomic (ldxr/stlxr in the wrapper)' fails ['4', '7'] (want W9-7 alone)
+  [FAIL] selftest: mutant 'b.ne in place of b.hi' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'the monitored address loaded from CTX_REPL' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'a second bl in the assembly' fails ['4', '8'] (want W9-8 alone)
+  [FAIL] selftest: mutant 'an #include "uart0.h" in a wrapper' fails ['4', '9'] (want W9-9 alone)
+  [FAIL] selftest: mutant 'mrs text in the K wrapper' fails ['4', '9'] (want W9-9 alone)
+  [FAIL] selftest: mutant 'a helper without the attribute' fails ['4', '9'] (want W9-9 alone)
+rc 1
+dev7b exit

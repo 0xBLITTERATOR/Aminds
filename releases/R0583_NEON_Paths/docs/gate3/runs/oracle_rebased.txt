@@ -1,0 +1,517 @@
+R0583 Gate 3 - T-ORACLE (NP-10.4) and T-REPLAY (NP-10.3) on the REBASED head cff155b5 (r0583-gate0 rebased onto main e53c8077, R0561 frozen).
+dev9.sh, under the timing lock, nice -n 19: the NEON host build and the scalar build (-DAMINDS_SIMD_NEON=OFF) rebuilt from the rebased worktree.
+Model in force: Opus 5.5. 2026-12-08 16:5x-18:40. THIS is the Oracle of the tree delivered; runs/oracle.txt (pre-rebase, in two parts) and
+runs/oracle_vs_r0582.txt (NP-13, the exports equal to R0582's, pre-rebase) are kept as the earlier evidence.
+T-ORACLE: rc 0, 6085 s; 54 [PASS], 0 [FAIL]: (W) 6, (O) 8 at epsilon = 0, (X) 40 NEON = scalar. Every (O) exits 5 (the rcm host FINDING).
+T-REPLAY: replay rc 0 262s: === R0583 T-REPLAY on the titles: PASS ===
+ctest r0583 (11 tests): ctest r0583 rc 0: 100% tests passed, 0 tests failed out of 11
+===== oracle9.log =====
+=== R0583 T-ORACLE: NEON build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host, scalar build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/hostoff; titles: workbench_13 state_of_the_art capricorn_one spooky ===
+  [PASS] (W) host: refexport (the Frozen Reference) holds neither kernel
+  [PASS] (W) hostoff: refexport (the Frozen Reference) holds neither kernel
+  [PASS] (W) NEON build: refexport_new holds both kernels
+  [PASS] (W) scalar build: refexport_new holds neither kernel
+  [PASS] (W) NEON build: refexport_cores holds both kernels
+  [PASS] (W) scalar build: refexport_cores holds neither kernel
+--- workbench_13: oracle_r0555.sh on the neon build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 faf060bb4713c0a9...; refexport_new 2058cce824c0ec14...; refexport 5ede7745ffe2ab2e...; host load 1.00 1.11 1.27
+    | --- workbench_13 (6000 fields)
+    |   manifest  serial 2b6c8bc971e4b286  cores e378f3ba228c7237 311514/311514 bytes
+    |   rows      serial 7cd1e37222464e33  cores 7cd1e37222464e33 15059168/15059168 bytes
+    |   audio     serial e0720e20febc8785  cores 9fdba7af23b14719 26642632/26642648 bytes
+    |   bar       serial 4418c6fbe981e654  cores 4279a36e5db8781a 165254792/165254880 bytes
+    |   [PASS] (1) barriers: the cores run's 1877896 records hold the serial run's 1877895 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 1877896 records
+    |   [PASS] (2) the serial and both cores runs' 6000 F lines equal golden/workbench_13/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+    |   [PASS] (2) the S lines and the END line equal the golden's (END fields 6000 total 9df3d9665b2b2e92)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (15059168 of 15059168 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (26642632 of 26642648 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6660658 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 261 ww 0 mw 0 (ticks fq 8944169 wrap 0 merge 0, longest wait 430958); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 200 smp_peak 906 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 1877896, rcm 1361792 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1755 (max 9999457 ns), clock-read failures 0
+    |   c1: fqw = 261 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 200 <= 857, smp_peak 906 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 1361792 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 249 ww 0 mw 0 (ticks fq 7909831 wrap 0 merge 0, longest wait 85708); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 205 smp_peak 905 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 1877896, rcm 1819917 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1841 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 249 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 205 <= 857, smp_peak 905 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 1819917 ns, above 100 us (a host measure)
+    | --- (c) Workbench 1.3, 120 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (c) the F, S and END lines equal (120 F lines)
+    |   [PASS] (c) the serial run's 28 E lines a prefix of the cores run's 28
+    |   [PASS] (c) rows: the serial run's a prefix of the cores run's
+    |   [PASS] (c) audio: the serial run's a prefix of the cores run's
+    |   [PASS] (c) bar: the serial run's a prefix of the cores run's
+    |   (c) cores: cores: stop 0; fqw 8 ww 0 mw 0 (ticks fq 142667 wrap 0 merge 0, longest wait 32000); drains: reset 1 sink 2; stall none
+    |   (c) r0555: inline_drains 0 row_peak 150 smp_peak 905 merge_entries 0 wws 0
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (workbench_13), every check holds, and an rcm FINDING - reported
+  [PASS] (O) workbench_13, neon: exit 5, 31 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (workbench_13), every check holds, and an rcm FINDING - reported
+--- workbench_13: oracle_r0555.sh on the scalar build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/hostoff; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 d2f7606cbf74fadb...; refexport_new ccc26c0f12e14ef7...; refexport 51fb1c71377f630e...; host load 1.38 1.73 1.55
+    | --- workbench_13 (6000 fields)
+    |   manifest  serial 2b6c8bc971e4b286  cores e378f3ba228c7237 311514/311514 bytes
+    |   rows      serial 7cd1e37222464e33  cores 7cd1e37222464e33 15059168/15059168 bytes
+    |   audio     serial e0720e20febc8785  cores 9fdba7af23b14719 26642632/26642648 bytes
+    |   bar       serial 4418c6fbe981e654  cores 4279a36e5db8781a 165254792/165254880 bytes
+    |   [PASS] (1) barriers: the cores run's 1877896 records hold the serial run's 1877895 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 1877896 records
+    |   [PASS] (2) the serial and both cores runs' 6000 F lines equal golden/workbench_13/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+    |   [PASS] (2) the S lines and the END line equal the golden's (END fields 6000 total 9df3d9665b2b2e92)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (15059168 of 15059168 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (26642632 of 26642648 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6660658 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 300 ww 0 mw 0 (ticks fq 14252038 wrap 0 merge 0, longest wait 5196541); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 248 smp_peak 905 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 1877896, rcm 5737625 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1755 (max 9999457 ns), clock-read failures 0
+    |   c1: fqw = 300 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 248 <= 857, smp_peak 905 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 5737625 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 411 ww 0 mw 0 (ticks fq 10336659 wrap 0 merge 0, longest wait 101542); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 195 smp_peak 905 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 1877896, rcm 3525958 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1841 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 411 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 195 <= 857, smp_peak 905 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 3525958 ns, above 100 us (a host measure)
+    | --- (c) Workbench 1.3, 120 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (c) the F, S and END lines equal (120 F lines)
+    |   [PASS] (c) the serial run's 28 E lines a prefix of the cores run's 28
+    |   [PASS] (c) rows: the serial run's a prefix of the cores run's
+    |   [PASS] (c) audio: the serial run's a prefix of the cores run's
+    |   [PASS] (c) bar: the serial run's a prefix of the cores run's
+    |   (c) cores: cores: stop 0; fqw 8 ww 0 mw 0 (ticks fq 170583 wrap 0 merge 0, longest wait 73167); drains: reset 1 sink 2; stall none
+    |   (c) r0555: inline_drains 0 row_peak 166 smp_peak 905 merge_entries 0 wws 0
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (workbench_13), every check holds, and an rcm FINDING - reported
+  [PASS] (O) workbench_13, scalar: exit 5, 31 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (workbench_13), every check holds, and an rcm FINDING - reported
+  [PASS] (X) workbench_13 serial bar: NEON = scalar (size 165254792 sha256 4418c6fbe981e6541a1d516c3147645b1efc45790c53660d5a25184633269cc1)
+  [PASS] (X) workbench_13 serial rows: NEON = scalar (size 15059168 sha256 7cd1e37222464e33ee49915ccc1c535200bce8dc7d1b14c36e497070a6b85022)
+  [PASS] (X) workbench_13 serial audio: NEON = scalar (size 26642632 sha256 e0720e20febc878543faef1b65391997534fa931d84e7405b399235d3f71e455)
+  [PASS] (X) workbench_13 ser: the 6000 F lines of the NEON build equal the scalar build's
+  [PASS] (X) workbench_13 ser: the S and END lines of the NEON build equal the scalar build's
+  [PASS] (X) workbench_13 cores (seed 1) bar: NEON = scalar (165254792 sha256 4418c6fbe981e6541a1d516c3147645b1efc45790c53660d5a25184633269cc1)
+  [PASS] (X) workbench_13 cores (seed 1) rows: NEON = scalar (15059168 sha256 7cd1e37222464e33ee49915ccc1c535200bce8dc7d1b14c36e497070a6b85022)
+  [PASS] (X) workbench_13 cores (seed 1) audio: NEON = scalar (26642632 sha256 e0720e20febc878543faef1b65391997534fa931d84e7405b399235d3f71e455)
+  [PASS] (X) workbench_13 c1: the 6000 F lines of the NEON build equal the scalar build's
+  [PASS] (X) workbench_13 c1: the S and END lines of the NEON build equal the scalar build's
+  [INFO] whole cores files: neon.workbench_13.digest:c1.bar size 165254880 sha256 4279a36e5db8781a01c7016e3eaf8a95da3e73412668514f5f935b6a9f9d01b6
+  [INFO] whole cores files: neon.workbench_13.digest:c1.rows size 15059168 sha256 7cd1e37222464e33ee49915ccc1c535200bce8dc7d1b14c36e497070a6b85022
+  [INFO] whole cores files: neon.workbench_13.digest:c1.audio size 26642648 sha256 9fdba7af23b14719c3c2c5bc3a554b02152980417a8807d7469647280374ca11
+  [INFO] whole cores files: scalar.workbench_13.digest:c1.bar size 165254880 sha256 4279a36e5db8781a01c7016e3eaf8a95da3e73412668514f5f935b6a9f9d01b6
+  [INFO] whole cores files: scalar.workbench_13.digest:c1.rows size 15059168 sha256 7cd1e37222464e33ee49915ccc1c535200bce8dc7d1b14c36e497070a6b85022
+  [INFO] whole cores files: scalar.workbench_13.digest:c1.audio size 26642648 sha256 9fdba7af23b14719c3c2c5bc3a554b02152980417a8807d7469647280374ca11
+--- state_of_the_art: oracle_r0555.sh on the neon build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 faf060bb4713c0a9...; refexport_new 2058cce824c0ec14...; refexport 5ede7745ffe2ab2e...; host load 1.47 1.90 1.73
+    | --- state_of_the_art (12800 fields)
+    |   manifest  serial 68b944f584856eb4  cores fa0ba39873eeb1ab 666828/666828 bytes
+    |   rows      serial b727fd12d9236a49  cores b727fd12d9236a49 31453552/31453552 bytes
+    |   audio     serial fde9f77c8a303605  cores 5d364e47e38ef12c 56839308/56839324 bytes
+    |   bar       serial 35605aead3d3aa1e  cores 5374fe9813aba631 352553992/352554080 bytes
+    |   [PASS] (1) barriers: the cores run's 4006296 records hold the serial run's 4006295 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 4006296 records
+    |   [PASS] (2) the serial and both cores runs' 12800 F lines equal golden/state_of_the_art/manifest.txt's line by line (4555 of them with frame_lines not 312 or 313)
+    |   [PASS] (2) the S lines and the END line equal the golden's (END fields 12800 total 45ab3a3c6d728505)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (31453552 of 31453552 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (56839308 of 56839324 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14209827 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 475 ww 0 mw 0 (ticks fq 18891443 wrap 0 merge 0, longest wait 1358708); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 346 smp_peak 1503 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 4006296, rcm 1742500 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3825 (max 9999457 ns), clock-read failures 0
+    |   c1: fqw = 475 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 346 <= 857, smp_peak 1503 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 1742500 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 583 ww 0 mw 0 (ticks fq 21526690 wrap 0 merge 0, longest wait 401875); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 319 smp_peak 1504 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 4006296, rcm 3386541 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3926 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 583 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 319 <= 857, smp_peak 1504 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 3386541 ns, above 100 us (a host measure)
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (state_of_the_art), every check holds, and an rcm FINDING - reported
+  [PASS] (O) state_of_the_art, neon: exit 5, 26 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (state_of_the_art), every check holds, and an rcm FINDING - reported
+--- state_of_the_art: oracle_r0555.sh on the scalar build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/hostoff; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 d2f7606cbf74fadb...; refexport_new ccc26c0f12e14ef7...; refexport 51fb1c71377f630e...; host load 1.20 1.87 1.95
+    | --- state_of_the_art (12800 fields)
+    |   manifest  serial 68b944f584856eb4  cores fa0ba39873eeb1ab 666828/666828 bytes
+    |   rows      serial b727fd12d9236a49  cores b727fd12d9236a49 31453552/31453552 bytes
+    |   audio     serial fde9f77c8a303605  cores 5d364e47e38ef12c 56839308/56839324 bytes
+    |   bar       serial 35605aead3d3aa1e  cores 5374fe9813aba631 352553992/352554080 bytes
+    |   [PASS] (1) barriers: the cores run's 4006296 records hold the serial run's 4006295 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 4006296 records
+    |   [PASS] (2) the serial and both cores runs' 12800 F lines equal golden/state_of_the_art/manifest.txt's line by line (4555 of them with frame_lines not 312 or 313)
+    |   [PASS] (2) the S lines and the END line equal the golden's (END fields 12800 total 45ab3a3c6d728505)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (31453552 of 31453552 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (56839308 of 56839324 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14209827 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 336 ww 0 mw 0 (ticks fq 13740742 wrap 0 merge 0, longest wait 169166); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 315 smp_peak 1491 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 4006296, rcm 11815833 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3825 (max 9999457 ns), clock-read failures 0
+    |   c1: fqw = 336 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 315 <= 857, smp_peak 1491 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 11815833 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 434 ww 0 mw 0 (ticks fq 17307079 wrap 0 merge 0, longest wait 209750); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 317 smp_peak 1456 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 4006296, rcm 37710667 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3926 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 434 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 317 <= 857, smp_peak 1456 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 37710667 ns, above 100 us (a host measure)
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (state_of_the_art), every check holds, and an rcm FINDING - reported
+  [PASS] (O) state_of_the_art, scalar: exit 5, 26 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (state_of_the_art), every check holds, and an rcm FINDING - reported
+  [PASS] (X) state_of_the_art serial bar: NEON = scalar (size 352553992 sha256 35605aead3d3aa1e1def0bd8a7de14c25e9a36f8c44e6a4ec749c89adee2637c)
+  [PASS] (X) state_of_the_art serial rows: NEON = scalar (size 31453552 sha256 b727fd12d9236a49c61efaaaebdd8e2a1018fce43e057b98f2d49ce7ff6cfec7)
+  [PASS] (X) state_of_the_art serial audio: NEON = scalar (size 56839308 sha256 fde9f77c8a303605b94e20bfbdd8890426e62da3f2fff3312941eaaffa390c9d)
+  [PASS] (X) state_of_the_art ser: the 12800 F lines of the NEON build equal the scalar build's
+  [PASS] (X) state_of_the_art ser: the S and END lines of the NEON build equal the scalar build's
+  [PASS] (X) state_of_the_art cores (seed 1) bar: NEON = scalar (352553992 sha256 35605aead3d3aa1e1def0bd8a7de14c25e9a36f8c44e6a4ec749c89adee2637c)
+  [PASS] (X) state_of_the_art cores (seed 1) rows: NEON = scalar (31453552 sha256 b727fd12d9236a49c61efaaaebdd8e2a1018fce43e057b98f2d49ce7ff6cfec7)
+  [PASS] (X) state_of_the_art cores (seed 1) audio: NEON = scalar (56839308 sha256 fde9f77c8a303605b94e20bfbdd8890426e62da3f2fff3312941eaaffa390c9d)
+  [PASS] (X) state_of_the_art c1: the 12800 F lines of the NEON build equal the scalar build's
+  [PASS] (X) state_of_the_art c1: the S and END lines of the NEON build equal the scalar build's
+  [INFO] whole cores files: neon.state_of_the_art.digest:c1.bar size 352554080 sha256 5374fe9813aba6316460f4b5eca74e6a83f7f82079d0582cb7c854c9a565c624
+  [INFO] whole cores files: neon.state_of_the_art.digest:c1.rows size 31453552 sha256 b727fd12d9236a49c61efaaaebdd8e2a1018fce43e057b98f2d49ce7ff6cfec7
+  [INFO] whole cores files: neon.state_of_the_art.digest:c1.audio size 56839324 sha256 5d364e47e38ef12cfd77ca182e1542ecf8006ec54da9e302b90d3bdc5ebbfa16
+  [INFO] whole cores files: scalar.state_of_the_art.digest:c1.bar size 352554080 sha256 5374fe9813aba6316460f4b5eca74e6a83f7f82079d0582cb7c854c9a565c624
+  [INFO] whole cores files: scalar.state_of_the_art.digest:c1.rows size 31453552 sha256 b727fd12d9236a49c61efaaaebdd8e2a1018fce43e057b98f2d49ce7ff6cfec7
+  [INFO] whole cores files: scalar.state_of_the_art.digest:c1.audio size 56839324 sha256 5d364e47e38ef12cfd77ca182e1542ecf8006ec54da9e302b90d3bdc5ebbfa16
+--- capricorn_one: oracle_r0555.sh on the neon build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 faf060bb4713c0a9...; refexport_new 2058cce824c0ec14...; refexport 5ede7745ffe2ab2e...; host load 1.18 1.85 2.04
+    | --- capricorn_one (12000 fields)
+    |   manifest  serial 4f10774ccf793dd5  cores c50856f1510e1825 625688/625688 bytes
+    |   rows      serial 3fa204017137a919  cores 3fa204017137a919 30113288/30113288 bytes
+    |   audio     serial 0b8c93e7e7109862  cores 8b15e42476375163 53276332/53276344 bytes
+    |   bar       serial 926ee315d585ca78  cores 8159f916933bf55b 330454112/330454200 bytes
+    |   [PASS] (1) barriers: the cores run's 3755161 records hold the serial run's 3755160 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 3755161 records
+    |   [PASS] (2) the serial and both cores runs' 12000 F lines equal golden/capricorn_one/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+    |   [PASS] (2) the S lines and the END line equal the golden's (END fields 12000 total 77d72ec8c0a8a87f)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (30113288 of 30113288 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (53276332 of 53276344 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13319083 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 541 ww 0 mw 0 (ticks fq 15953495 wrap 0 merge 0, longest wait 184916); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 191 smp_peak 908 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 3755161, rcm 4101083 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3575 (max 9999457 ns), clock-read failures 0
+    |   c1: fqw = 541 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 191 <= 857, smp_peak 908 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 4101083 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 639 ww 0 mw 0 (ticks fq 24455207 wrap 0 merge 0, longest wait 5202833); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 256 smp_peak 908 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 3755161, rcm 7605917 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3689 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 639 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 256 <= 857, smp_peak 908 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 7605917 ns, above 100 us (a host measure)
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (capricorn_one), every check holds, and an rcm FINDING - reported
+  [PASS] (O) capricorn_one, neon: exit 5, 26 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (capricorn_one), every check holds, and an rcm FINDING - reported
+--- capricorn_one: oracle_r0555.sh on the scalar build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/hostoff; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 d2f7606cbf74fadb...; refexport_new ccc26c0f12e14ef7...; refexport 51fb1c71377f630e...; host load 1.27 1.94 2.10
+    | --- capricorn_one (12000 fields)
+    |   manifest  serial 4f10774ccf793dd5  cores c50856f1510e1825 625688/625688 bytes
+    |   rows      serial 3fa204017137a919  cores 3fa204017137a919 30113288/30113288 bytes
+    |   audio     serial 0b8c93e7e7109862  cores 8b15e42476375163 53276332/53276344 bytes
+    |   bar       serial 926ee315d585ca78  cores 8159f916933bf55b 330454112/330454200 bytes
+    |   [PASS] (1) barriers: the cores run's 3755161 records hold the serial run's 3755160 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 3755161 records
+    |   [PASS] (2) the serial and both cores runs' 12000 F lines equal golden/capricorn_one/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+    |   [PASS] (2) the S lines and the END line equal the golden's (END fields 12000 total 77d72ec8c0a8a87f)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (30113288 of 30113288 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (53276332 of 53276344 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13319083 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 519 ww 0 mw 0 (ticks fq 73564532 wrap 0 merge 0, longest wait 58586166); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 197 smp_peak 908 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 3755161, rcm 7969916 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3575 (max 9999457 ns), clock-read failures 0
+    |   c1: fqw = 519 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 197 <= 857, smp_peak 908 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 7969916 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 593 ww 0 mw 0 (ticks fq 44185297 wrap 0 merge 0, longest wait 27224625); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 198 smp_peak 908 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 3755161, rcm 10370000 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3689 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 593 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 198 <= 857, smp_peak 908 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 10370000 ns, above 100 us (a host measure)
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (capricorn_one), every check holds, and an rcm FINDING - reported
+  [PASS] (O) capricorn_one, scalar: exit 5, 26 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (capricorn_one), every check holds, and an rcm FINDING - reported
+  [PASS] (X) capricorn_one serial bar: NEON = scalar (size 330454112 sha256 926ee315d585ca78755d311b9e67973e6df890465f0a57eaef7cdb05443fa286)
+  [PASS] (X) capricorn_one serial rows: NEON = scalar (size 30113288 sha256 3fa204017137a9194cbf23f264f946af5403047fff226c220662e1403b768700)
+  [PASS] (X) capricorn_one serial audio: NEON = scalar (size 53276332 sha256 0b8c93e7e7109862944aa876c800f841d4981fa1494f422856a975f23c0065df)
+  [PASS] (X) capricorn_one ser: the 12000 F lines of the NEON build equal the scalar build's
+  [PASS] (X) capricorn_one ser: the S and END lines of the NEON build equal the scalar build's
+  [PASS] (X) capricorn_one cores (seed 1) bar: NEON = scalar (330454112 sha256 926ee315d585ca78755d311b9e67973e6df890465f0a57eaef7cdb05443fa286)
+  [PASS] (X) capricorn_one cores (seed 1) rows: NEON = scalar (30113288 sha256 3fa204017137a9194cbf23f264f946af5403047fff226c220662e1403b768700)
+  [PASS] (X) capricorn_one cores (seed 1) audio: NEON = scalar (53276332 sha256 0b8c93e7e7109862944aa876c800f841d4981fa1494f422856a975f23c0065df)
+  [PASS] (X) capricorn_one c1: the 12000 F lines of the NEON build equal the scalar build's
+  [PASS] (X) capricorn_one c1: the S and END lines of the NEON build equal the scalar build's
+  [INFO] whole cores files: neon.capricorn_one.digest:c1.bar size 330454200 sha256 8159f916933bf55bd3b8a8d99ecb655f4bc48050958da21ca8eb8934d3ca752d
+  [INFO] whole cores files: neon.capricorn_one.digest:c1.rows size 30113288 sha256 3fa204017137a9194cbf23f264f946af5403047fff226c220662e1403b768700
+  [INFO] whole cores files: neon.capricorn_one.digest:c1.audio size 53276344 sha256 8b15e4247637516385bfdf3d87f56ff7137ee2e44a1079003a4fc576ac0f322e
+  [INFO] whole cores files: scalar.capricorn_one.digest:c1.bar size 330454200 sha256 8159f916933bf55bd3b8a8d99ecb655f4bc48050958da21ca8eb8934d3ca752d
+  [INFO] whole cores files: scalar.capricorn_one.digest:c1.rows size 30113288 sha256 3fa204017137a9194cbf23f264f946af5403047fff226c220662e1403b768700
+  [INFO] whole cores files: scalar.capricorn_one.digest:c1.audio size 53276344 sha256 8b15e4247637516385bfdf3d87f56ff7137ee2e44a1079003a4fc576ac0f322e
+--- spooky: oracle_r0555.sh on the neon build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 faf060bb4713c0a9...; refexport_new 2058cce824c0ec14...; refexport 5ede7745ffe2ab2e...; host load 1.28 1.94 2.13
+    | --- spooky (18500 fields)
+    |   manifest  serial 23df2fe7f177ca2c  cores 7eaddac92a405dcb 969900/969900 bytes
+    |   rows      serial 2be31b34ae2957a5  cores 2be31b34ae2957a5 46434168/46434168 bytes
+    |   audio     serial e0ac5c30a123b05c  cores 990f136f2ab833fb 82151228/82151240 bytes
+    |   bar       serial d111fd1f92d245dd  cores 91dac0ebf6c465c2 509554792/509554880 bytes
+    |   [PASS] (1) barriers: the cores run's 5790396 records hold the serial run's 5790395 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 5790396 records
+    |   [PASS] (2) both cores runs' 18500 F lines equal the serial run's line by line
+    |   [PASS] (2) the END line equal (END fields 18500 total c60bf732935af992)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (46434168 of 46434168 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (82151228 of 82151240 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20537807 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 500 ww 0 mw 0 (ticks fq 18044638 wrap 0 merge 0, longest wait 558500); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 193 smp_peak 924 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 5790396, rcm 5220583 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5555 (max 9999753 ns), clock-read failures 0
+    |   c1: fqw = 500 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 193 <= 857, smp_peak 924 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 5220583 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 554 ww 0 mw 0 (ticks fq 23583420 wrap 0 merge 0, longest wait 1598126); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 195 smp_peak 934 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 5790396, rcm 7391208 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5630 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 554 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 195 <= 857, smp_peak 934 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 7391208 ns, above 100 us (a host measure)
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (spooky), every check holds, and an rcm FINDING - reported
+  [PASS] (O) spooky, neon: exit 5, 26 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (spooky), every check holds, and an rcm FINDING - reported
+--- spooky: oracle_r0555.sh on the scalar build (free /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/oracle-work: 4,6G)
+    | === R0555 the Oracle under ADR-0085 (build /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/hostoff; ROM sha256 ee05862d8102a084..., read in place) ===
+    |   refexport_cores sha256 d2f7606cbf74fadb...; refexport_new ccc26c0f12e14ef7...; refexport 51fb1c71377f630e...; host load 1.26 1.82 2.16
+    | --- spooky (18500 fields)
+    |   manifest  serial 23df2fe7f177ca2c  cores 7eaddac92a405dcb 969900/969900 bytes
+    |   rows      serial 2be31b34ae2957a5  cores 2be31b34ae2957a5 46434168/46434168 bytes
+    |   audio     serial e0ac5c30a123b05c  cores 990f136f2ab833fb 82151228/82151240 bytes
+    |   bar       serial d111fd1f92d245dd  cores 91dac0ebf6c465c2 509554792/509554880 bytes
+    |   [PASS] (1) barriers: the cores run's 5790396 records hold the serial run's 5790395 as a byte-equal prefix (D10.1)
+    |   [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 5790396 records
+    |   [PASS] (2) both cores runs' 18500 F lines equal the serial run's line by line
+    |   [PASS] (2) the END line equal (END fields 18500 total c60bf732935af992)
+    |   [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+    |   [PASS] (2) rows: the serial run's a prefix of the cores run's (46434168 of 46434168 bytes)
+    |   [PASS] (2) audio: the serial run's a prefix of the cores run's (82151228 of 82151240 bytes)
+    |   [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+    |   [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20537807 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+    |   c1: cores: stop 0; fqw 958 ww 0 mw 0 (ticks fq 33567096 wrap 0 merge 0, longest wait 856167); drains: reset 0 sink 2; stall none
+    |   c1: r0555: inline_drains 0 row_peak 196 smp_peak 927 merge_entries 0 wws 0
+    |   c1: rx_cores: stopped; replays 5790396, rcm 7310584 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5555 (max 9999753 ns), clock-read failures 0
+    |   c1: fqw = 958 (informational on the host, D10.3)
+    |   [PASS] (6) c1: ww = 0 (D3.3)
+    |   [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c1: row_peak 196 <= 857, smp_peak 927 <= 3,428 (D4.7)
+    |   [FINDING] (6) c1: rcm = 7310584 ns, above 100 us (a host measure)
+    |   c2: cores: stop 0; fqw 1068 ww 0 mw 0 (ticks fq 36930087 wrap 0 merge 0, longest wait 570917); drains: reset 0 sink 2; stall none
+    |   c2: r0555: inline_drains 0 row_peak 195 smp_peak 934 merge_entries 0 wws 0
+    |   c2: rx_cores: stopped; replays 5790396, rcm 4870167 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5630 (max 9999113 ns), clock-read failures 0
+    |   c2: fqw = 1068 (informational on the host, D10.3)
+    |   [PASS] (6) c2: ww = 0 (D3.3)
+    |   [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+    |   [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+    |   [PASS] (6) c2: row_peak 195 <= 857, smp_peak 934 <= 3,428 (D4.7)
+    |   [FINDING] (6) c2: rcm = 4870167 ns, above 100 us (a host measure)
+    | --- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0583-gate0-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+    |   [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+    |   [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) capricorn_one: and its F lines equal the serial run's
+    |   [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+    |   [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+    |   [PASS] (E) workbench_13: and its F lines equal the serial run's
+    | ORACLE R0555: epsilon = 0 (spooky), every check holds, and an rcm FINDING - reported
+  [PASS] (O) spooky, scalar: exit 5, 26 [PASS], 0 [FAIL]: ORACLE R0555: epsilon = 0 (spooky), every check holds, and an rcm FINDING - reported
+  [PASS] (X) spooky serial bar: NEON = scalar (size 509554792 sha256 d111fd1f92d245dd63c02c59114cd443cf863ecc13ae1b152382d0a460f71709)
+  [PASS] (X) spooky serial rows: NEON = scalar (size 46434168 sha256 2be31b34ae2957a55a58e021a62682535b325698bc845bdb856876f545deda3b)
+  [PASS] (X) spooky serial audio: NEON = scalar (size 82151228 sha256 e0ac5c30a123b05c8523177b715c8b72a75a923bac0b785eeb031dd150d5c85e)
+  [PASS] (X) spooky ser: the 18500 F lines of the NEON build equal the scalar build's
+  [PASS] (X) spooky ser: the S and END lines of the NEON build equal the scalar build's
+  [PASS] (X) spooky cores (seed 1) bar: NEON = scalar (509554792 sha256 d111fd1f92d245dd63c02c59114cd443cf863ecc13ae1b152382d0a460f71709)
+  [PASS] (X) spooky cores (seed 1) rows: NEON = scalar (46434168 sha256 2be31b34ae2957a55a58e021a62682535b325698bc845bdb856876f545deda3b)
+  [PASS] (X) spooky cores (seed 1) audio: NEON = scalar (82151228 sha256 e0ac5c30a123b05c8523177b715c8b72a75a923bac0b785eeb031dd150d5c85e)
+  [PASS] (X) spooky c1: the 18500 F lines of the NEON build equal the scalar build's
+  [PASS] (X) spooky c1: the S and END lines of the NEON build equal the scalar build's
+  [INFO] whole cores files: neon.spooky.digest:c1.bar size 509554880 sha256 91dac0ebf6c465c2ac8ab874a2126d255040c23840df205b56903f3f901bb40d
+  [INFO] whole cores files: neon.spooky.digest:c1.rows size 46434168 sha256 2be31b34ae2957a55a58e021a62682535b325698bc845bdb856876f545deda3b
+  [INFO] whole cores files: neon.spooky.digest:c1.audio size 82151240 sha256 990f136f2ab833fb34cc661ef1f7ca85bf73a597f659691f7f0ee30e8e0401a0
+  [INFO] whole cores files: scalar.spooky.digest:c1.bar size 509554880 sha256 91dac0ebf6c465c2ac8ab874a2126d255040c23840df205b56903f3f901bb40d
+  [INFO] whole cores files: scalar.spooky.digest:c1.rows size 46434168 sha256 2be31b34ae2957a55a58e021a62682535b325698bc845bdb856876f545deda3b
+  [INFO] whole cores files: scalar.spooky.digest:c1.audio size 82151240 sha256 990f136f2ab833fb34cc661ef1f7ca85bf73a597f659691f7f0ee30e8e0401a0
+=== R0583 T-ORACLE: PASS (epsilon = 0 on workbench_13 state_of_the_art capricorn_one spooky, NEON and scalar; NEON = scalar at every barrier, row and sample) ===
+===== replay9.log =====
+=== R0583 T-REPLAY on the titles: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/refexport_r0583_st, 3000 fields each (ROM sha256 ee05862d8102a084..., read in place) ===
+  [PASS] (W) the exporter holds the kernel and the comparator's hook (AM_DENISE_SPR_NEON_SELFTEST linked)
+  [PASS] (R) workbench_13: 3000 fields replayed with both forms at every period, no difference (exit 0, 64 s)
+  [PASS] (R) workbench_13: its 3000 F lines equal the first 3000 of golden/workbench_13/manifest.txt
+  [PASS] (R) state_of_the_art: 3000 fields replayed with both forms at every period, no difference (exit 0, 66 s)
+  [PASS] (R) state_of_the_art: its 3000 F lines equal the first 3000 of golden/state_of_the_art/manifest.txt
+  [PASS] (R) capricorn_one: 3000 fields replayed with both forms at every period, no difference (exit 0, 55 s)
+  [PASS] (R) capricorn_one: its 3000 F lines equal the first 3000 of golden/capricorn_one/manifest.txt
+  [PASS] (R) spooky: 3000 fields replayed with both forms at every period, no difference (exit 0, 77 s)
+  [PASS] (R) spooky: 3000 F lines (no golden for this title; its frames are T-ORACLE's)
+=== R0583 T-REPLAY on the titles: PASS ===
+===== ctest9.log =====
+Test project /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host
+      Start 543: r0583_den_diff
+ 1/12 Test #543: r0583_den_diff ...................   Passed   17.45 sec
+      Start 544: r0583_pa_diff
+ 2/12 Test #544: r0583_pa_diff ....................   Passed    2.58 sec
+      Start 545: r0583_sprq_neon
+ 3/12 Test #545: r0583_sprq_neon ..................   Passed    0.03 sec
+      Start 546: r0583_structure
+ 4/12 Test #546: r0583_structure ..................   Passed    0.11 sec
+      Start 547: r0583_layout
+ 5/12 Test #547: r0583_layout .....................   Passed    2.15 sec
+      Start 548: r0583_kernel_mutants
+ 6/12 Test #548: r0583_kernel_mutants .............   Passed   19.05 sec
+      Start 549: r0583_structure_mutants
+ 7/12 Test #549: r0583_structure_mutants ..........   Passed    1.39 sec
+      Start 550: r0583_replay
+ 8/12 Test #550: r0583_replay .....................***Not Run (Disabled)   0.00 sec
+      Start 551: r0583_reader_selftest
+ 9/12 Test #551: r0583_reader_selftest ............   Passed    0.03 sec
+      Start 552: r0583_reader_b_selftest
+10/12 Test #552: r0583_reader_b_selftest ..........   Passed    0.02 sec
+      Start 553: r0583_reader_injections
+11/12 Test #553: r0583_reader_injections ..........   Passed    2.44 sec
+      Start 554: r0583_reader_mutants
+12/12 Test #554: r0583_reader_mutants .............   Passed  112.20 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) = 157.46 sec
+
+The following tests did not run:
+	550 - r0583_replay (Disabled)

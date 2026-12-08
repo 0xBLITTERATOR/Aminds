@@ -1,0 +1,66 @@
+R0583 "NEON Paths" - GATE 3 RED RUN (Manifest 5.1, 5.5: the acceptance tests before the implementation). MODEL IN FORCE: Opus 5.5.
+The tests commit f13b12ff, in a scratch clone (/home/francesco/aminds-build/r0583-g3/red-clone), BEFORE any implementation file existed in it; each test run
+as its CMake rule runs it, under /home/francesco/aminds-build/.timing.lock (queued behind R0561's verify 4). Job script: r0583-g3/red.sh (outside the repository).
+
+WHAT RED MEANS HERE, PER TEST
+ den_diff, pa_diff, sprq_neon (T-DEN-DIFF, T-PA-DIFF, T-REPLAY's unit form): MUST NOT COMPILE - the kernels, the scalar twins and the layout headers do not
+   exist yet. RED as expected (implicit declaration of am_den_spr_step_neon / pa_tap_scalar; am_den_neon.S absent).
+ structure (check_r0583_structure.py: T-OBJ, T-ALLOW, the leaf rule, the layout contract): MUST FAIL - tools/rpi4_fpsimd_permit.py and the .S absent. RED.
+ layout (run_layout_r0583.sh, T-LAYOUT and its MS19 mutants): MUST FAIL - am_den_neon_layout.h absent. RED (exit 3).
+ the two readers' selftests: PASS by construction (the readers are test code, written in the tests commit; they read a capture, not the machine).
+ injections and reader mutants: expected PASS (test code only). THEY FAILED, and the failures were two reader bugs, found by the RED run itself:
+   [FAIL] structure: read_s1b_r0583.py names a first reader           -> TA-5 (reader B's D-R1 comment named reader A's file; the injector's independence check)
+   [FAIL] I-G2-C0-BOOT (a core-0 trap before any status line)         -> TA-4 (both readers fired rank 3g TALL-BUT-N4 with n=0 beside the halt; inherited
+                                                                          from R0581's and R0582's text, where no status line meant n = 0)
+   mutate_read_s1_r0583.sh: M0 (the unmutated copies) FAILED for the same two lines; every one of the 46 mutants was nevertheless killed.
+ Both fixed in the worktree after this run (gate3_implementation_notes.txt section 8); the green runs are in the development and clean-clone records.
+
+THE RUN'S OUTPUT (red.out, verbatim)
+=== R0583 RED run at f13b12ff (2026-12-08 02:46:36) ===
+  den_diff: exit 1; 3 FAIL/error lines; first: releases/R0583_NEON_Paths/tests/host/test_den_spr_neon.c:101:12: error: implicit declaration of function ‘am_den_spr_step_neon’ [-Wimplicit-function-declaration]
+  pa_diff: exit 1; 3 FAIL/error lines; first: releases/R0583_NEON_Paths/tests/host/test_pa_tap_neon.c:157:5: error: implicit declaration of function ‘pa_tap_scalar’ [-Wimplicit-function-declaration]
+  sprq_neon: exit 1; 1 FAIL/error lines; first: cc1: fatal error: src/machine/am_den_neon.S: File o directory non esistente
+  structure: exit 1; 0 FAIL/error lines; first: FileNotFoundError: [Errno 2] No such file or directory: '/home/francesco/aminds-build/r0583-g3/red-clone/tools/rpi4_fpsimd_permit.py'
+  layout: exit 3; 0 FAIL/error lines; first: FileNotFoundError: [Errno 2] No such file or directory: '/home/francesco/aminds-build/tmp/r0583_layout.KNeErQ/m.MS19a/src/machine/am_den_neon_layout.h'
+  reader_a: exit 0; 0 FAIL/error lines; first: 
+  reader_b: exit 0; 0 FAIL/error lines; first: 
+  injections: exit 1; 2 FAIL/error lines; first: [FAIL] structure: read_s1b_r0583.py names a first reader
+  rmutants: exit 1; 46 FAIL/error lines; first: T1-AB rule L's threshold -5,000 -> -5,001: KILLED - 11 failing line(s); [FAIL] I-G2-C0-BOOT: g2: core 0 traps at the first Paula block, before any status line -> VERDICT: STOP | CAUSE: NEON-NOT-EXECUT
+=== end 2026-12-08 02:48:34 ===
+done
+
+THE PER-TEST LOGS (first lines)
+--- red_den_diff.log
+releases/R0583_NEON_Paths/tests/host/test_den_spr_neon.c: In function ‘neon_call’:
+releases/R0583_NEON_Paths/tests/host/test_den_spr_neon.c:101:12: error: implicit declaration of function ‘am_den_spr_step_neon’ [-Wimplicit-function-declaration]
+  101 |     return am_den_spr_step_neon(&d->spr_pos[0], &d->spr_sr_a[0], q, c);
+      |            ^~~~~~~~~~~~~~~~~~~~
+--- red_pa_diff.log
+releases/R0583_NEON_Paths/tests/host/test_pa_tap_neon.c: In function ‘tap_both’:
+releases/R0583_NEON_Paths/tests/host/test_pa_tap_neon.c:157:5: error: implicit declaration of function ‘pa_tap_scalar’ [-Wimplicit-function-declaration]
+  157 |     pa_tap_scalar(&g_s, e, &sl, &sr);
+      |     ^~~~~~~~~~~~~
+--- red_sprq_neon.log
+cc1: fatal error: src/machine/am_den_neon.S: File o directory non esistente
+compilation terminated.
+--- red_structure.log
+Traceback (most recent call last):
+  File "/home/francesco/aminds-build/r0583-g3/red-clone/releases/R0583_NEON_Paths/tests/host/check_r0583_structure.py", line 325, in <module>
+    sys.exit(main())
+             ~~~~^^
+--- red_layout.log
+=== R0583 T-LAYOUT: the layout pins in every configuration (board toolchain: present) ===
+  [PASS] T-LAYOUT: am_denise.c and am_paula.c build with AM_SIMD_NEON in all 20 unit x configuration cases (board-cores board-cores-pad2 board-cores-pad2-xd board-plain host-cores host-cores-pad2 host-cores-xd host-pad2 host-plain host-xd )
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+--- red_reader_a.log
+[PASS] read_s1_r0583.py selftest (the core-0 FATAL grammar, EC 0x07 from esr, the core-N latched fault; R0582's capture pinned, t=10 +78/0 and t=110 -1920/1; the ladder's order; the injected cases are inject_s1_r0583.py's)
+--- red_reader_b.log
+[PASS] read_s1b_r0583.py selftest (the core-0 FATAL's ec, the latched fault's EC from esr; R0582's capture pinned, t=10 +78/0, t=110 -1920/1; his words before rule L; the injected cases are inject_s1_r0583.py's)
+--- red_injections.log
+[FAIL] structure: read_s1b_r0583.py names a first reader
+  [FAIL] I-G2-C0-BOOT: g2: core 0 traps at the first Paula block, before any status line -> VERDICT: STOP | CAUSE: NEON-NOT-EXECUTED | DIGITS: core=0 line=180 / ALSO APPLIES: rank 3g STOP | CAUSE: TALL-BUT-N4 / ALSO APPLIES: rank 5 INVALID 
+inject_s1_r0583: 75 cases; 2 FAILED
+--- red_rmutants.log (the M0 line and the summary)
+M0 identity (the unmutated copies): FAIL - inject_s1_r0583: 75 cases; 2 FAILED
+mutate_read_s1_r0583: M0 FAIL; 46 mutants (38 pairs, 38 of them killed by a case read otherwise than declared); SOME SURVIVED, A PAIR NOT KILLED BY A CASE, OR M0 FAILED

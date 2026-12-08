@@ -1,0 +1,179 @@
+R0583 - FOGLIO DI ESECUZIONE DELLA SEDUTA S1 (UN AVVIO: l'immagine r0583-f, cioe' l'immagine di serie di oggi, quella di R0561 (R0582 con la CIA pigra), con i due nuclei NEON, gli
+sprite di Denise sul core 1 e il passo di Paula sul core 0; Spooky Town fino a t = 390 s, menu chiuso) - Gate 3
+=============================================================================================================================================================================================
+Basato sulla tua ratifica del 2026-12-08 ("a: ratifico (Recommended)"; forma B, "a: assembly, forma B (Recommended)"; la domanda 5, "a: un avvio, guadagno non misurato
+(Recommended)"), sulla specifica (specs/neon_paths.md revisione 4, NP-14) e sul piano della seduta (docs/gate1/sitting_plan.txt, revisione 3). Modello: Opus 5.5 (Gate 3).
+SCRITTO PRIMA DI QUALSIASI CATTURA. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente; e NON consegno: la cartella e' pronta in
+/home/francesco/aminds-build/r0583-g3/images/deliver/kernel8-r0583-f/, la metti tu dove vuoi.
+ATTENZIONE, R0561 E' DENTRO: R0561 (la CIA pigra) e' stato congelato e unito a main oggi (e53c8077, tua risposta "a: congela e unisci"; l'immagine di serie e' ora kernel8-r0561-shipped); per la tua regola
+(chi arriva secondo si ribasa) R0583 e' stato ribasato su main, quindi questa immagine contiene R0561 E R0583. Il confronto della regola L resta con la cattura di
+R0582 (come per la seduta di R0561). Se la regola L cade, il lettore non sa dire da solo se e' R0561 o R0583: lo dico io dopo, con i numeri (la seduta di R0561 era
+passata contro la stessa cattura).
+
+  kernel              | nome log          | esito da verificare
+  --------------------+-------------------+---------------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0583-f/    | r0583_s1_f.log    | 0. SUBITO il banner "=== Aminds IMAGE: r0583-f [...] ===" che contiene, dopo "usb-pad2=on", il segno " simd=neon" UNA volta:
+  (l'immagine di      |                   |    "... usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=Wb13_1.adf] ==="; poi, come a R0582, la riga "[R0581] presented area:
+  serie di R0582 con  |                   |    784 x 572 ..." e la riga "[R0582] picture clean: core 2, rule L1, ..., len=1781248, stride=64"; sulle righe di stato " flip: on n=5".
+  i due nuclei NEON;  |                   | a. RIGA OBBLIGATORIA (regola L, controllo di NON-REGRESSIONE): Spooky Town dall'accensione fino ALMENO alla riga di stato "t=390s",
+  USB, tastiera,      |                   |    menu CHIUSO, senza toccare niente; ogni finestra da 5 s fino a t=365 con lead_min_us >= -5.000 us, ratio 100, throttled 0 da t=35.
+  mouse, joystick,    |                   |    GUARDA gli sprite e ASCOLTA il suono mentre gira (che cosa cercare: sotto, "GLI SPRITE" e "IL SUONO").
+  drive esterni,      |                   | b. Le SEI risposte (statement.txt). POI ASPETTA ALMENO DUE MINUTI senza toccare niente (il Pi scrive i record USB nel log dopo ogni
+  menu F12)           |                   |    riga di stato: senza l'attesa il log finisce prima e l'avvio NON VALE, LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+                      |                   | SE IL PI SI FERMA con una riga "FATAL" (per esempio "[SMP] FATAL core 0 ... ec=fp-simd-trap halted" o "FATAL cores-stall ..."):
+                      |                   |    NON e' un tuo errore: e' un risultato. NON ripetere da solo: lascia la cattura aperta un minuto, poi spegni e mandami il log e
+                      |                   |    le risposte. Il lettore dira' NON VALIDO (cattura corta) in testa e lo STOP con la sua causa sotto, VALE ANCHE (vedi la scala, 1).
+                      |                   | Lettori: read_s1_r0583.py e read_s1b_r0583.py, che devono dire la stessa cosa (VERDICT, ALSO APPLIES, REPORTED).
+  DURATA: circa nove minuti (sei e mezzo + le risposte + due di attesa). NIENTE State of the Art, NIENTE menu, NIENTE reset.
+  NESSUN avvio Pico (tue parole "c: non mi serve piu' il Pico"); NESSUN avvio H (con la forma B l'host esegue gli stessi byte dei .S: non serve); NESSUN avvio K
+  (la tua risposta 5 a: il guadagno NON si misura); NESSUN avvio di prova.
+
+LA CARTELLA (costruita DUE volte dal commit cff155b5: kernel8.img ed ELF identici byte per byte; check_rpi4_boot_image.sh PASSA con la regola del permesso):
+  cartella             | file                  | sha256
+  ---------------------+-----------------------+------------------------------------------------------------------
+  kernel8-r0583-f/     | kernel8-r0583-f.img   | 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643  (1.164.044 byte)
+                       | config.txt            | 451aa5109aebba2f1fc075a81d28f75aca9524113e0f108fa52323e91be5cd80
+                       | SHA256SUMS            | (contiene le due righe qui sopra)
+  Il config.txt e' quello del repository (src/hal/rpi4/config.txt, con la riga max_framebuffer_height=1500) con due sole differenze: la prima riga di commento in
+  italiano ("R0583 seduta S1") e la riga kernel=kernel8-r0583-f.img. Copia TUTTI E TRE i file.
+
+IL PC HA GIA' DECISO, senza la scheda (docs/gate3/gate3_record.txt):
+  - ciascun nucleo NEON da' ESATTAMENTE lo stesso risultato del codice scalare (il contratto): gli sprite su milioni di stati casuali, tutti i casi del comparatore e del
+    contatore, 2000 righe intere periodo per periodo; il passo di Paula su milioni di stati, gli estremi, il volume con i bit alti; la ripetizione vera di Workbench 1.3,
+    State of the Art, Capricorn One e Spooky Town (3000 campi ciascuno) con i DUE calcoli a OGNI periodo e l'arresto alla prima differenza: nessuna differenza;
+    41 nuclei sbagliati apposta (un'istruzione cambiata, un caso dimenticato), tutti presi dai confronti; 21.834.240 chiamate del nucleo degli sprite e 9.016.800 passi di Paula confrontati con lo scalare, nessuna differenza;
+  - la macchina NON e' cambiata: l'Oracolo a epsilon 0 sulle tre demo e su Spooky Town, con i nuclei e senza (la costruzione scalare), due corse identiche a ogni barriera,
+    e le corse con i nuclei UGUALI a quelle senza a ogni barriera, riga e campione: 54 controlli passati, 0 falliti, sulla testa ribasata cff155b5; e le corse con i nuclei UGUALI a quelle di main e53c8077 (R0582 con R0561, senza nuclei): 54 controlli passati, 0 falliti, uguali a ogni barriera, riga e campione; il Frozen Reference non e' toccato;
+  - le istruzioni NEON stanno SOLO nei due nuclei, e sono SOLO quelle della lista per indirizzo (tools/rpi4_fpsimd_permitted.txt), nessuna in virgola mobile; i due nuclei
+    sono foglie (nessuna chiamata dentro); il resto dell'immagine e' senza FP/SIMD come prima (check_rpi4_boot_image.sh sull'ELF vero, con i suoi controlli e i mutanti);
+  - il nucleo degli sprite e' chiamato dal core 1 e la lista delle chiamate permesse al core 1 lo contiene (la tua regola ADR-0081 D4, emendata dalla ratifica): il controllo
+    del core 1 lo ENTRA e lo controlla come il resto del codice del core 1 (nessun mrs/msr, wfe/wfi, br/blr; i mutanti MW1 e MW2 uccisi);
+  - la forma del codice dell'immagine (check_cck_structure.sh contro la base di R0582): DIFFERISCE, solo nel ciclo del bus (enter_one_cck, da 3.156 a 3.612 istruzioni): e' la CIA pigra di R0561, non R0583 (la seduta di R0561 ha letto lo stesso DIFFERISCE ed e' passata); contro l'immagine di R0561 costruita qui e contro la base che il controllo usa da oggi (l'immagine di R0561): UGUALE in ogni funzione della lista; R0583 non tocca nessuna funzione della lista;
+  - il confronto per oggetto: cambiano SOLO le funzioni dichiarate prima del confronto (in am_denise.o e am_paula.o), i due nuclei sono oggetti nuovi, e del resto
+    dell'immagine cambia solo la stringa del banner: esattamente cosi';
+  - il lettore su ogni guasto previsto: 75 casi iniettati sul PC, i due lettori d'accordo su ogni cifra; 46 mutanti del lettore, tutti uccisi.
+ALLA SCHEDA RESTA SOLO: (1) che l'A72 esegua davvero le istruzioni NEON di dati con FPEN acceso, sul core 1 (gli sprite) e sul core 0 (Paula): finora sulla scheda e'
+  stato provato solo che toccare i registri FP/SIMD non scatta, nessuna istruzione NEON di dati e' mai girata; se non le esegue, il Pi si ferma (sotto, g2);
+  (2) la regola L come controllo di NON-REGRESSIONE; (3) come appaiono gli sprite e come suona, sulla tua TV.
+
+IL BANCO (tutto OBBLIGATORIO, come a R0582):
+  1. I tre dispositivi USB collegati PRIMA di dare corrente, come a R0582: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il ricevitore
+     della tastiera; in basso NERA = porta 4: il Competition Pro. Il Pico non serve. L'adattatore seriale del log resta collegato come sempre (TX del Pi, GPIO14, e massa).
+  2. Sulla scheda (FAT, /aminds/disks) con QUESTI nomi esatti, come a R0582: Wb13_1.adf (la COPIA di Spooky Town); gli altri dischetti e /aminds/drives.txt come sono.
+  3. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
+  4. La cattura del log (picocom) PARTE PRIMA di dare corrente, col nome r0583_s1_f.log.
+  5. Le tue risposte vanno in statement.txt, una riga per chiave, "chiave: si" o "chiave: no", piu' "note: <le tue parole>".
+
+L'AVVIO, PASSO PER PASSO (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta):
+  0. SUBITO dopo l'accensione guarda nel terminale il banner.
+     - banner "=== Aminds IMAGE: r0583-f [... usb-pad2=on simd=neon ext-drives=on disk=Wb13_1.adf] ===": prosegui.
+     - banner "r0561-f" (l'immagine di serie di oggi), "r0582-f" (quella di ieri), o senza " simd=neon": NON e' questa immagine, NON VALE; spegni e metti la
+       cartella kernel8-r0583-f.
+  a. Lascia girare Spooky Town per ALMENO SEI MINUTI E MEZZO, FINO ALLA RIGA DI STATO "t=390s", SENZA toccare niente e SENZA aprire il menu (aprire il menu prima di
+     t=365 chiude il tratto giudicato e l'avvio NON VALE). GUARDA gli sprite, ASCOLTA il suono. La regola L la giudica il log: nessuna domanda su questo.
+  b. Rispondi alle sei domande in statement.txt. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE. POI spegni e chiudi la cattura.
+
+COSA DEVI SAPERE PRIMA DI GUARDARE:
+  1. L'immagine e' quella di R0582 (stesso quadro alto 784 x 572, stessi colori, stessa pulizia sul core 2): se vedi differenze di colore, di posizione o di nitidezza
+     rispetto a R0582, dillo nella nota.
+  2. GLI SPRITE (il difetto che il nucleo degli sprite puo' introdurre): figure che si muovono e che sono sbagliate o mancano: un personaggio o un proiettile che non c'e',
+     del colore sbagliato, in un punto sbagliato o con un bordo spezzato, che lampeggia; un oggetto che passa davanti o dietro al fondo in modo diverso da prima. Spooky
+     Town ne ha molti (ragnatele, pipistrelli, i fantasmi). Se vedi qualcosa del genere, anche per un attimo: sprites_wrong = si'.
+  3. IL SUONO (il passo di Paula): stesso timbro, stesso volume, stesso equilibrio destra/sinistra, nessun fruscio, nessun colpo, nessuna distorsione. Il filtro e' lo
+     stesso di sempre. Se senti qualcosa di diverso: sound_wrong = si'.
+  4. LA REGOLA L, E COSA NON DICE: R0582 leggeva a t = 10 +78 us, il peggiore -1.920 us a t = 110, 11 finestre negative su 73, mediana 2.784 us fino a t = 365 (il suo
+     log, r0582_s1_f2.log, e' la base del lettore). Il limite e' -5.000. E' un controllo di NON-REGRESSIONE: un avvio che passa NON dice che i nuclei sono piu' veloci, ne'
+     che non sono piu' lenti (il guadagno resta NON MISURATO: tua risposta 5 a). PUO' FALLIRE: Paula gira sul core 0, il core in ritardo; un nucleo degli sprite lento
+     abbastanza da diventare il nuovo limite del core 1. Se fallisce non aggiusto niente da solo: torna a te con il numero, la finestra di R0582 accanto e il verdetto di
+     check_cck_structure.sh. Il lettore stampa anche, SOLO COME CONTESTO (mai un verdetto), il confronto finestra per finestra con R0582 (riga R2): un miglioramento
+     li' NON e' il guadagno del nucleo. Per tua informazione (non lo legge il lettore): la seduta di R0561, contro la stessa cattura di R0582, leggeva 73 finestre
+     senza violazioni, la peggiore -1.752 us a t = 110, t = 10 +691 us (il suo log, r0561_s1_f.log).
+
+DOMANDE (sei; rispondi si/no; la tua frase va nella nota, parola per parola):
+  s1  Hai visto sprite sbagliati o mancanti (figure che si muovono: colore, posto, bordo, lampeggio, davanti/dietro) in qualche momento?   -> sprites_wrong   (si' = visto)
+  u2  Hai sentito il suono diverso da sempre (timbro, volume, destra/sinistra, fruscio, colpi, distorsione)?                                  -> sound_wrong     (si' = sentito)
+  u1  Immagine e suono come sempre?                                                                                                          -> picture_sound_usual
+  u3  Hai visto scatti o lampeggi?                                                                                                           -> stutter_or_flashing_seen
+  s0  Hai visto strisce o strappi (come a R0582)?                                                                                            -> streaks_or_tearing_seen
+  f1  Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                                                                -> firmware_same
+  Esempio di statement.txt (sei righe, piu' la nota):
+    sprites_wrong: no
+    sound_wrong: no
+    picture_sound_usual: si
+    stutter_or_flashing_seen: no
+    streaks_or_tearing_seen: no
+    firmware_same: si
+    note: <le tue parole>
+  Le chiavi di R0582 (streaks_seen, tearing_seen, lag_noticed) NON vanno messe: il lettore di R0583 non le conosce e l'avvio diventerebbe "nessuna risposta valida"
+  (NO-STATEMENT BADKEY).
+
+COME LEGGE IL LETTORE (scritto PRIMA di qualsiasi cattura; read_s1_r0583.py, il suo testo d'apertura): il lettore VALUTA OGNI RIGA e le STAMPA TUTTE ("ROW ... applies/no");
+  il verdetto e' la riga piu' alta della scala che vale, e TUTTE le altre righe che valgono sono stampate sotto, "ALSO APPLIES" (VALE ANCHE): nessuna riga ne nasconde
+  un'altra. La scala:
+  1  la cattura (un banner solo; Spooky Town; una riga di stato a t >= 390; non troncata; il log scaricato) - NON VALIDO, si ripete UNA volta (la seconda: STOP). Una
+     cattura che FINISCE perche' il Pi si e' fermato con una riga FATAL e' corta come ogni altra: NON VALIDO in testa, e SOTTO, VALE ANCHE, lo STOP con la sua causa e
+     le sue cifre (NEON-NOT-EXECUTED core=0, FATAL ec=..., CORES-STALL): la scala di R0582, che hai tenuto ("a: lascia cosi'", R0582 F-7). Non si ripete prima che
+     te lo porti: un fermo NEON e' gia' il risultato;
+  2  l'immagine: il banner r0583-f e il segno " simd=neon" nel banner UNA volta (assente o doppio: IMMAGINE SBAGLIATA); le righe di R0581 e R0582 come a R0582; fcl= e
+     fcmax= sulle righe di stato - NON VALIDO;
+  3  i guasti duri, in quest'ordine di causa: NEON-NOT-EXECUTED (la riga del core 0 "[SMP] FATAL core 0 ... ec=fp-simd-trap halted", o un guasto di un core secondario
+     annotato sulle righe di stato " WARNING smp: core N fault esr=0x..." con la classe 0x07 nei bit 31..26: il core e' nel messaggio, core=N); CORES-STALL ("FATAL
+     cores-stall ...": vedi g2); FATAL (ogni altro FATAL, con il nome della classe: per esempio ec=dabt-same, mai letto come NEON); SPAN; WARNING; init fallito,
+     la macchina fermata; throttled da t=35; " flip: refused/torn/off"; fstall, fmis (ECHO), mix non 0 sull'ultima riga; ratio < 100 dopo t=30 - STOP, mandi la cattura
+     e non si ripete;
+  3g il quadro alto con un numero di immagini diverso da 5 - STOP; 3n la pulizia mai girata (fcmax = 0 dove fl e' cresciuto di 2 o piu') - STOP-NOCLEAN;
+  4  LE TUE PAROLE, PRIMA della regola L: sprites_wrong si' (SPRITES), sound_wrong si' (SOUND), streaks_or_tearing_seen si' (STREAKS-TEAR), picture_sound_usual no
+     (NOT-USUAL: decisione del Gate 3 D-R2, il piano non lo diceva) - STOP-STATEMENT; se anche la regola L e' fallita, e' stampata sotto;
+  5  la REGOLA L (la prima finestra fuori decide; nelle cifre anche la finestra PEGGIORE del tratto e la finestra di R0582 allo stesso t; accanto il verdetto cck) -
+     FAIL RULE-L; il tratto che non arriva a t=365 o senza le finestre 10, 120, 350 - NON VALIDO (RULE-L-SHORT); il log di R0582 mancante o diverso: mai un PASSA
+     (BASE-ABSENT);
+  6  le risposte mancanti, sconosciute o fuori dalle parole si/no - NON E' UN PASSA (le tue frasi non le traduco io in una chiave: ti chiedo quale intendi);
+  PASSA solo se nessuna riga vale.
+  RIPORTATO (REPORTED: mai un verdetto): R1 il quadro non piu' alto o piu' grande; R2 il confronto con R0582 (finestre negative, la peggiore, la mediana, e finestra per
+  finestra la caduta piu' grande e la salita piu' grande: una salita NON e' il guadagno del nucleo); R3 scatti o lampeggi si'; R4 il firmware cambiato; R5 i numeri
+  della pulizia (fcmax massimo, fcl, fl).
+  I comandi (sul PC, dal repository, dopo che mi dai il log e statement.txt):
+    python3 -I -B releases/R0583_NEON_Paths/tests/target/read_s1_r0583.py  r0583_s1_f.log statement.txt --cck DIFFERS
+    python3 -I -B releases/R0583_NEON_Paths/tests/target/read_s1b_r0583.py r0583_s1_f.log statement.txt --cck DIFFERS
+  Le righe VERDICT, ALSO APPLIES e REPORTED devono essere UGUALI nei due. Se non lo sono, nessun verdetto: lo dico a te.
+
+GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC in una cattura VERA, quella di R0582 S1 col banner di R0583: inject_s1_r0583.py, 75 casi; la tabella
+  completa e' docs/gate3/runs/inject_s1_table.txt). Il verdetto atteso di ciascuno, scritto PRIMA che l'immagine esista:
+  g1  l'immagine sbagliata: il banner senza " simd=neon" -> NON VALIDO, IMMAGINE SBAGLIATA (simd=absent); l'immagine di R0582 (banner r0582-f) -> NON VALIDO, IMMAGINE
+      SBAGLIATA (tag=r0582-f); il segno due volte (simd=twice); "simd=neon2" o il segno fuori dalle parentesi quadre -> assente. Il segno ULTIMO dentro le parentesi -> PASSA.
+  g2  la scheda NON esegue il NEON:
+      - sul core 0 (Paula): la riga "[SMP] FATAL core 0 el=1 vec=0 esr=0x1E000000 ... ec=fp-simd-trap halted" e il Pi fermo -> NON VALIDO SHORT-CAPTURE in testa e,
+        sotto, "VALE ANCHE rank 3 STOP | CAUSE: NEON-NOT-EXECUTED | DIGITS: core=0 ..." (e la regola L corta). Anche prima della prima riga di stato. Dentro una
+        cattura lunga (il fermo non raggiunto) -> STOP NEON-NOT-EXECUTED core=0 in testa.
+      - sul core 1 (gli sprite), SE la scheda lo stampa: " WARNING smp: core 1 fault esr=0x1E000000 ..." sulle righe di stato -> STOP NEON-NOT-EXECUTED core=1 (e con
+        piu' core annotati sulla stessa riga, quello con la classe 0x07: core=3 nel caso iniettato).
+      - sul core 1, COME LO STAMPA DAVVERO LA SCHEDA OGGI (scoperta del Gate 3, F-1): la trappola sul core 1 viene annotata e il core 0, che aspetta il core 1, si ferma con
+        "FATAL cores-stall wait=... site=step" PRIMA che una riga di stato possa stampare l'annotazione: il piano diceva "FATAL con ec=fp-simd-trap dalla riga del core 1",
+        ma quella riga NON ESISTE. Il lettore dice NON VALIDO (corta) con "VALE ANCHE rank 3 STOP | CAUSE: CORES-STALL" sotto: distinto da un FATAL qualsiasi e da g7,
+        ma SENZA il nome NEON (la scheda non stampa la classe del core 1 su questa strada). Se vedi CORES-STALL, la causa piu' probabile e' il NEON sul core 1, ma il log da solo non lo prova: te lo porto come tale.
+      - una riga del core 0 con esr non nel formato della scheda (minuscolo, senza 0x) -> sotto: STOP FATAL ec=none (non letta come NEON).
+  g3  la cattura corta (ultima riga di stato a t=385) -> NON VALIDO SHORT-CAPTURE (a t=390 passa); il log non scaricato o troncato in un record -> NON VALIDO
+      LOG-NOT-DRAINED; troncato in una riga di stato -> NON VALIDO TRUNCATED; una seconda cattura non valida -> STOP; un altro dischetto -> NON VALIDO NOT-SPOOKY.
+  g4  la regola L: -5.001 a t=10 -> FAIL RULE-L "window t=10; R0582 lead=78 late=0" (con t, lead, late, la finestra peggiore e quella di R0582 nelle cifre); -5.000 a
+      t=10 -> PASSA; -5.001 a t=200 (R0582 -227) e a t=365 -> FAIL; -9.000 a t=370 -> PASSA (dopo il tratto); t=10 e t=200 fuori -> decide t=10, la peggiore e' t=200;
+      cck DIFFERS accanto; ratio 99 o throttled a t=50 -> STOP, con la regola L sotto; throttled a t=30 -> PASSA; il log di R0582 mancante o con un byte cambiato ->
+      BASE-ABSENT (anche con una violazione: FAIL con BASE-ABSENT); il menu a t=200 -> NON VALIDO RULE-L-SHORT; il menu a t=370 e -9.000 dopo -> PASSA.
+  g5  le tue parole: sprites_wrong si' -> STOP-STATEMENT SPRITES; sound_wrong si' -> SOUND; tutte e due -> "SPRITES + SOUND"; sprites si' E la regola L fallita ->
+      STOP-STATEMENT SPRITES con "VALE ANCHE rank 5 FAIL RULE-L" sotto; strisce o strappi -> STREAKS-TEAR; immagine e suono NON come sempre -> NOT-USUAL.
+  g6  due immagini nella stessa cattura (l'avvio di R0582 prima, poi quello di R0583) -> NON VALIDO TWO-ID, con "VALE ANCHE rank 2"; il banner doppio -> NON VALIDO TWO-ID.
+  g7  un FATAL che NON e' NEON: "[SMP] FATAL core 0 ... ec=dabt-same halted" e il Pi fermo -> NON VALIDO (corta) con "VALE ANCHE rank 3 STOP | CAUSE: FATAL |
+      DIGITS: ec=dabt-same" sotto (MAI NEON-NOT-EXECUTED); una classe senza nome -> sotto FATAL ec=0x3F; dentro una cattura lunga -> STOP FATAL ec=dabt-same in testa;
+      un FATAL di dati in una cattura lunga E la regola L fuori -> STOP FATAL con la regola L sotto.
+  E inoltre: WARNING flip-stall (STOP WARNING); WARNING flip-span (STOP SPAN); fstall, fmis, mix (STOP); flip torn (STOP); la macchina fermata (codice 3: NON VALIDO perche'
+  corta, con lo STOP e la regola L corta sotto); init fallito (STOP); fcl/fcmax assenti (NON VALIDO); fcmax=0 con fl cresciuto (STOP-NOCLEAN); n=4 sul quadro alto
+  (STOP); le righe di R0582 o di R0581 assenti (NON VALIDO); nessuna risposta, una chiave mancante, "forse", la chiave di R0582, una frase al posto di si/no (NON E' UN
+  PASSA); nessuna risposta + regola L fuori (FAIL prima, la risposta sotto); scatti si' o firmware cambiato (PASSA, RIPORTATO accanto); il NEON sul core 0 + sprites si'
+  (STOP NEON, le tue parole sotto); senza segno + NEON (IMMAGINE SBAGLIATA, lo STOP sotto); non scaricato + sprites si' (NON VALIDO, le tue parole sotto: te lo porto
+  PRIMA di ripetere).
+
+SE HAI SALTATO UN PASSO (0-b) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo stesso
+  foglio. MA un FAIL del log resta riportato per primo e vale; e se hai visto sprite sbagliati o sentito il suono diverso, te lo porto PRIMA di qualsiasi ripetizione.
+
+RIENTRO (rollback): kernel8-r0561-shipped (l'immagine di serie di oggi; sha256 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309; il suo config.txt ha
+  max_framebuffer_height=1500), poi kernel8-r0582-shipped (sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262), poi kernel8-r0580-shipped, kernel8-r0579-shipped, kernel8-r0578-shipped, kernel8-r0577-shipped; poi le immagini del Pico (kernel8-r0575-shipped,
+  kernel8-r0572-shipped: per quelle il Pico DEVE essere collegato). Le cartelle di rientro tengono il loro config.txt.

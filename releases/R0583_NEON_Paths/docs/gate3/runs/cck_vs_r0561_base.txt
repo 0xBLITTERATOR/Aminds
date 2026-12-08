@@ -1,0 +1,22 @@
+R0583 Gate 3 - check_cck_structure.sh (strict; the tree's text, R0563's script) with R0561's F as the base: the check's PINNED base on main since R0561's
+freeze (fab5e802: BASE_ELF 46b4c43d..., /home/francesco/aminds-build/r0561-cck-base/a, built from e53c8077 under the name r0561-f on spooky_town_fixed.adf),
+against kernel8-r0583-f's ELF (b0015c03...). Under the timing lock, nice -n 19 (dev11.sh, 2026-12-08 21:5x). Model in force: Opus 5.5. rc 0.
+READING: SAME on every listed function (SC1, SC2; SC3 same): PASS. With main's moved base the check reads SAME for R0583's image (finding F-9).
+
+=== R0563 check_cck_structure: base 46b4c43dec1863f9... /home/francesco/aminds-build/r0561-cck-base/a/aminds_rpi4_boot.elf
+                                candidate b0015c031e31382c... /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3612 instructions, the same masked sequence, all 715 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1108 instructions, the same masked sequence, all 187 internal branch targets equal
+check_cck_structure: PASS

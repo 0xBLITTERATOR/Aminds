@@ -1,0 +1,36 @@
+R0583 Gate 3 - THE DEVELOPMENT PASS OVER THE VERIFY RECIPE (not the clean-clone verify). MODEL IN FORCE: Opus 5.5.
+The worktree's host build (NEON, aarch64) at f13b12ff plus the uncommitted implementation; the recipe of CMakeFiles/verify.dir/build.make, 616 commands, each run on
+its own and the pass CONTINUING past a failure (r0583-g3/dev2.sh, R0582's devverify.sh method), under the timing lock. dev2 start 2026-12-08 02:54:46: 617 commands; free / 13G tmpfs 5,4G
+dev2 end 2026-12-08 05:00:30; 9 failing commands; free / 12G. [PASS] lines: 38386; lines CONTAINING [FAIL] (most are the mutation runners' own KILLED reports): 376.
+
+THE NINE FAILING COMMANDS, each with its failing lines, and what was amended (each where it lives; the re-runs: dev5.txt)
+--- [300] rc=1 :: Checking R0567 T-REF - the refusals R0567-1 to R0567-5 at configure time...
+      [FAIL] T0 the probe configuration does not configure as required ()
+--- [301] rc=1 :: Checking R0567 T-STRUCT - the probe structure: under the option, the seam, no unmasking, one definition per address...
+      [FAIL] (a): BAD src/hal/rpi4/CMakeLists.txt: R0578's declared patch is missing, differs from its pin or does not reverse-apply 
+--- [309] rc=1 :: Checking R0568 T-REF2 - the refusals R0568-1 to R0568-6 at configure time...
+      [FAIL] T0 the USB-host configuration does not configure as required ()
+      [FAIL] T1 the keyboard configuration does not configure as required ()
+      [FAIL] T2 the pointing configuration does not configure as required ()
+      [FAIL] T3 the pad configuration does not configure as required ()
+--- [310] rc=1 :: Checking R0568 T-STRUCT-U - the USB host structure: under the option, the seam, no unmasking, no PCIe literal...
+      [FAIL] (a): BAD src/hal/rpi4/CMakeLists.txt: R0578's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4/CMakeLists.txt: R0577's declared patch is missing, differs from its pin or does not reverse-apply BAD src/hal/rpi4
+--- [396] rc=1 :: Running R0559 the audio lazy-countdown structural check - the closed set of observation points at four levels, ADR-0041 A1 D6...
+      [FAIL] (d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new 
+--- [495] rc=1 :: Running R0577 T-DEFAULT - the computed defaults of the four USB options: the eighteen terms of S and its closed world S-CW, the chain, the configure matrix, the stale directory, ADR-0090
+      [FAIL] S-CW: configuration input(s) that are neither a term of S nor exempt: ['AMINDS_SIMD_NEON'] (add the term, or the name with its reason to the exemption list)
+--- [496] rc=1 :: Running R0577 T-HU-REFUSALS - the hash image with the USB host configures, W with the host and the other refusals fire with their own messages, ADR-0090 A6.2...
+      [FAIL] A1 H+U does not configure as DS-5.1 says (rc 0; ; banner '-- R0460 image name: r0577-huref [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on simd=neon ext-drives=on disk=Wb1
+--- [517] rc=1 :: Running R0543 the cores default flip - CD1-CD7: the computed default, the 32-configuration matrix, the built default, the boot-image bound, the registration, the closed-world rule, ADR-0
+      [FAIL] CD1: R0578's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt; R0577's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt; R0576's declared patch does not reverse-apply (patch -R -F
+--- [518] rc=2 :: Running R0543 mutate_default_flip.sh - the mutants of the computed default, the declared chain, the boot-image bound and the closed-world rule on a scratch copy...
+    ERROR: the unmutated copy fails check_cores_default.sh: ['CD1']
+
+THE AMENDMENTS (gate3_implementation_notes.txt section 5)
+ [300] R0567 check_usbp_refusals.sh T0 and [309] R0568 check_usbh_refusals.sh T1-T3: the banner regexes accept " simd=neon" (optional) before " ext-drives=on" / " disk=".
+ [301] R0567 check_usbp_structure.sh (a) and [310] R0568 check_usbh_structure.sh (a): R0583's layer (undo_r0583, the board CMakeLists) comes off FIRST.
+ [396] tests/check_audio_lazy_structure.sh (d): one row, "src/machine/am_denise.c den_sprites 16 O" (the selftest comparator's memcpy/memcmp; 60 rows).
+ [495] R0577 check_default_switch.sh S-CW: AMINDS_SIMD_NEON joins the exemption list with its reason.
+ [496] R0577 check_hu_refusals.sh A1: the H+U banner read with grep -E, " simd=neon" optional.
+ [517] tests/check_cores_default.sh CD1: R0583's layer comes off first (pf83), before R0578's.
+ [518] R0543 mutate_default_flip.sh: the unmutated copy failed CD1 (R0583's declared directory not copied): the copy list gains it (and R0536 mutate_smp_bar.sh's, R0582's precedent).

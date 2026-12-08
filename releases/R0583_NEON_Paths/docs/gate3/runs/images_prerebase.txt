@@ -1,0 +1,348 @@
+R0583 Gate 3 - the images, T-ID and the NP-10.6 (e) callers on the PRE-REBASE implementation commit a4eba6d7 (base 67965c5d). Model in force: Opus 5.5. 2026-12-08 11:58-12:13.
+SUPERSEDED by the run on the rebased head (images.txt): kept because it found TA-11 (MW1) and the callers' pre-existing failures, and as the identity evidence
+against R0582's own base.
+===== dev7.out =====
+dev7 start 2026-12-08 11:58:24 at a4eba6d7; free / 11G
+images rc 1 187s: IMAGES: FAIL
+identity rc 0 49s: R0583 IDENTITY (objects, identity-work): only the declared functions of am_denise.o and am_paula.o differ, the two kernels are new, the banner is the HAL difference
+r0463-clauses-bite rc=1 99s:   [FAIL] a clause did not bite
+r0532-mutate-window rc=0 77s: ALL KILLED (P36-P41, P43a, P43b, P44, P45 = 10), every control as required
+r0571-bss-hotloop rc=1 50s: R0571 T-BSS: FAIL
+r0571-mutate rc=1 134s: mutate_r0571: 40 run, 32 killed, 8 not killed
+r0540-mutate-refbase rc=0 70s: R0540 mutation runner: 47 of 47 killed by their targeted rule or case
+r0525-mutate-disk-obs rc=2 208s: ERROR (runner, not a pass): function ks_disk_swap not found in src/hal/rpi4/main.c
+dev7 end 2026-12-08 12:12:59: callers 4 failing of 6
+dev7 exit 0
+===== images.log =====
+=== build_r0583_images.sh from a4eba6d7b7b40a1bc824e05750c67dea0032196c (base 67965c5df2a78dabda122b69da7a0ae0db410636); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [INFO] base-f: sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262 = kernel8-r0582-shipped.img's (B reproduces the shipped image)
+  [PASS] r0583-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 7f38c8fc16929e169b6fab2f030daea80668cc75573848bed36a4fd732dd124b, 1159932 B; ELF 4fa4da987e32621e0add55be4cf4b9e3a141d44580d6ba3ac411debe73bf76da)
+  [INFO] r0583-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=Wb13_1.adf
+  [PASS] r0583-f: the shipped configure plus the kernels - R0583 simd: ON; USB, drives, flip core with the cut, cores, menu; ' simd=neon' once, after usb-pad2=on; no board-hash, no core-0 probe
+  [INFO] am_den_spr_step_neon: size 0x00000000000000c8; called by bl from  2 <am_denise_replay>:;
+  [INFO] am_pa_tap_neon: size 0x0000000000000128; called by bl from  1 <bus_pa_through.lto_priv.0>:;
+  [PASS] r0583-f: both kernels are sized global functions of the image, each reached by bl
+  [PASS] r0583-f: check_rpi4_boot_image.sh (no flag): 44 PASS, 0 FAIL; SIMD rule: neon (banner: neon)
+  [PASS] r0583-f: check_rpi4_boot_image.sh --expect-simd neon: 44 PASS, 0 FAIL; SIMD rule: neon (banner: neon; --expect-simd neon)
+  [PASS] r0583-f: check_rpi4_boot_image.sh --expect-simd scalar FAILS as it must (the negative control): [FAIL] the build expects 'scalar' (--expect-simd) but the image's banner says 'neon' (the token ' simd=neon' is the image's own witness, R0583)
+  [PASS] r0583-f: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [PASS] r0583-f: tests/check_flip_worker.sh --selftest (cores): 48 PASS,   [PASS] selftest: the identity case passes every rule
+  [PASS] r0583-f: mutate_scan_r0583.sh (T-SCAN's mutants on the real image): 26 PASS, 0 FAIL; === R0583 scan mutants: PASS ===
+  [FAIL] r0583-f: mutate_den_worker_r0583.sh:   [FAIL] MW1: the selftest fails on the mutated copy:   [FAIL] selftest: the identity case does not pass: {'4': ['am_denise_replay: bl to den_load_words, outside the allow-list', 'am_denise_replay: bl to am_den_spr_step_neon, outside the allow-list']}   [FAIL] selftest: mutant 'a PMU mrs in the neutral wrapper' fails ['1', '4'] (want W9-1 alone)    [FAIL] the tree's own selftest fails:   [FAIL] se
+  [PASS] off: -DAMINDS_SIMD_NEON=OFF builds the scalar contract - no token, no kernel symbol, check_rpi4_boot_image.sh's scalar rule PASS; nothing kept
+  [INFO] check_cck_structure.sh strict, f_vs_pinned_base: SAME - check_cck_structure: PASS
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: SAME - check_cck_structure: PASS
+  [PASS] the delivered config.txt is the repository's with only kernel= changed, plus the first comment line
+  [PASS] the delivered config.txt: check_config_r0581.sh (6 PASS; max_framebuffer_height=1500 present)
+  r0583-f (kernel8-r0583-f): 1159932 bytes; SHA256SUMS: 7f38c8fc16929e169b6fab2f030daea80668cc75573848bed36a4fd732dd124b  kernel8-r0583-f.img;451aa5109aebba2f1fc075a81d28f75aca9524113e0f108fa52323e91be5cd80  config.txt;
+IMAGES: FAIL
+===== cck =====
+=== R0563 check_cck_structure: base 89e965ce7fb8838b... /home/francesco/aminds-build/r0583-g3/images/build/base-f/aminds_rpi4_boot.elf
+                                candidate 4fa4da987e32621e... /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (7f38c8fc16929e16...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3156 instructions, the same masked sequence, all 612 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1108 instructions, the same masked sequence, all 187 internal branch targets equal
+check_cck_structure: PASS
+=== R0563 check_cck_structure: base 2dcf8395574e429d... /home/francesco/aminds-build/r0582-cck-base/a/aminds_rpi4_boot.elf
+                                candidate 4fa4da987e32621e... /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (7f38c8fc16929e16...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3156 instructions, the same masked sequence, all 612 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1108 instructions, the same masked sequence, all 187 internal branch targets equal
+check_cck_structure: PASS
+===== mutate_den_worker.log =====
+=== R0583 MW1/MW2 on /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf ===
+  [PASS] M0: the W9 failures are exactly the carried F-1 (bl to den_load_words); am_den_spr_step_neon is reachable from smp_den_worker_main and passes rules 1-9
+  [PASS] MW1: without the kernel in ALLOW, W9-4 fails with 'am_denise_replay: bl to am_den_spr_step_neon, outside the allow-list' (killed)
+  [FAIL] MW1: the selftest fails on the mutated copy:   [FAIL] selftest: the identity case does not pass: {'4': ['am_denise_replay: bl to den_load_words, outside the allow-list', 'am_denise_replay: bl to am_den_spr_step_neon, outside the allow-list']}   [FAIL] selftest: mutant 'a PMU mrs in the neutral wrapper' fails ['1', '4'] (want W9-1 alone) 
+  [FAIL] the tree's own selftest fails:   [FAIL] selftest: the identity case does not pass: {'4': ['am_denise_replay: bl to den_load_words, outside the allow-list', 'am_denise_replay: bl to den_load_words, outside the allow-list']}   [FAIL] selftest: mutant 'a PMU mrs in the neutral wrapper' fails ['1', '4'] (want W9-1 alone) 
+  [PASS] MW2: the planted wfe, mrs and blr fail W9-1, W9-2 and W9-3, each naming am_den_spr_step_neon: the kernel is scanned, not merely allowed (killed)
+=== R0583 MW1/MW2: FAIL ===
+===== identity.log =====
+  object CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_denise.c.obj differs: 1 function(s): den_replay_range
+  object CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_paula.c.obj differs: 1 function(s): am_paula_process
+  objects: 66 code-and-data-identical, 2 differ; only in base []; only in commit ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_den_neon.S.obj', 'CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_pa_neon.S.obj']
+  [PASS] the new objects are exactly the two kernels of src/machine, on the commit side only: ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_den_neon.S.obj', 'CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_pa_neon.S.obj']
+  [PASS] of src/machine only am_denise.o and am_paula.o differ (NP-10.6 (f)): differing ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_denise.c.obj', 'CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_paula.c.obj']; others []
+  [PASS] of the HAL only main.o and substrate_probe.o differ, in their data only (the banner): differing []; beyond that []
+  src/hal files changed: ['src/hal/rpi4/CMakeLists.txt']
+R0583 IDENTITY (objects, identity-work): only the declared functions of am_denise.o and am_paula.o differ, the two kernels are new, the banner is the HAL difference
+===== callers.log =====
+=== r0463-clauses-bite :: bash releases/R0463_SD_Storage_Path/tests/host/check_r0463_clauses_bite.sh /home/francesco/aminds-build/r0583-g3/callers/r0463-scratch /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf /home/francesco/aminds-build/r0583-g3/images/build/f-1/kernel8.img
+=== R0463 Gate 4: each clause of the two checks, shown to bite (§8.1 items 9, 13) ===
+  [PASS] the unmutated copy passes the line-spelling check
+  [PASS] a second spelling of the [R0463] prefix -> clause 1 (the prefix lives once) fails
+  [PASS] a field dropped from the refusal line -> clause 2 (the five line shapes) fails
+  [PASS] a storage code re-spelled -> clause 3 (the 25 storage codes) fails
+  [PASS] a 26th code added to the storage enum -> clause 3 (the enum holds 25) fails
+  [PASS] a driver error name re-spelled -> clause 4 (the block device's 25 names) fails
+  [PASS] a second hand spelling a driver code -> clause 5 (one spelling each) fails
+  [PASS] a stage line re-spelled -> clause 6 (the stage's own lines) fails
+  [PASS] the driver's names printed by a second hand -> clause 6 (one am_sd_rpi4_error_name call) fails
+  [PASS] the unmutated copy passes the boot-image check
+  [PASS] the load deleted from ks_on_start -> the load-before-prime clause fails
+  [FAIL] the load moved AFTER gov_prime(): the mutation changed nothing - it would prove nothing
+  [PASS] the window lowered to 55 s -> the 65 s window clause fails
+  [FAIL] the storage wait-hook install removed: the mutation changed nothing - it would prove nothing
+  [PASS] the audio path making a storage call -> ADR-0059 D3's enforcement clause fails
+  [PASS] a print inside the block device -> the block-device-never-prints clause fails
+  [PASS] the tool guard removed -> an absent nm passes 'no undefined symbols' vacuously; with the guard it does not
+=== 13 mutations, 13 distinct failures ===
+  [FAIL] a clause did not bite
+=== r0463-clauses-bite rc=1 99s
+=== r0532-mutate-window :: bash releases/R0532_Window_Copy/tests/host/mutate_window_check.sh /home/francesco/aminds-build/r0583-g3/callers/clone /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+=== R0532: the observation check's R17 writers, R17 (e), R19 and the boot-image check's clone patterns, by mutation ===
+--- controls
+  as required  PN1: the real tree passes tests/check_component_observation.sh
+  as required  PN2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  as required  PN3: a comment naming the window words and calls, in a src/hal function (comment-blind): tests/check_component_observation.sh passes
+  as required  PN4: a second memcpy( call in a file of the sweep (am_memory.c): tests/check_component_observation.sh passes
+--- P36-P41, P44, P45: mutants of check_component_observation.sh
+  killed   P36 (17) R17: a second writer of win_pers (in am_bus_present)
+  killed   P37 (17) R17 (e) (1): the exporter declares a window (rx_run)
+  killed   P38 (17) R17 (e) (2): main.c passes 29u for the first line
+  killed   P39 (17) R17 (e) (3): fb_on_line's head reads line->colour[x + 241u] (R0579: the head's form)
+  killed   P45 (17) R17 (e) (3): fb_on_line's tail reads line->colour[x + 1u] (R0579, A5.D2: the tail's form)
+  killed   P40 (17) R19 (2): may_alias removed from am_u64
+  killed   P41 (17) R19 (2): a call (__builtin_memcpy) in memcpy's body
+  killed   P44 (17) R19 (2): aligned(1) added to am_u32 (revision 1's form)
+--- P43, PN5: the boot-image check's clone patterns (tools/check_rpi4_boot_image.sh), on /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+  as required  PN5a: the real image through the pass-through wrappers passes (44 PASS, 0 FAIL)
+  killed   P43a: a defined memcpy.isra.0 whose body calls itself: [FAIL] memcpy contains a call to memcpy
+  killed   P43b: memcpy.isra.0 undefined: [FAIL] memcpy is UNDEFINED
+  as required  PN5b: an image with a clean memcpy.isra.0 passes
+
+check_component_observation.sh mutants: 10 of 10 killed (all P36-P41, P44, P45 and P43a/b counted)
+ALL KILLED (P36-P41, P43a, P43b, P44, P45 = 10), every control as required
+=== r0532-mutate-window rc=0 77s
+=== r0571-bss-hotloop :: bash releases/R0571_External_Drives_Board/tests/host/bss_hotloop_r0571.sh a4eba6d7 /home/francesco/aminds-build/r0583-g3/callers/r0571-bss
+=== bss_hotloop_r0571.sh at a4eba6d7b7b4; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+=== T-BSS ===
+  xd: configure exit 0, build exit 0
+  [PASS] the XD F image compiles (the 5,099,392-byte assertion holds on the board compiler)
+  xd-nocores: configure exit 0, build exit 0
+  [PASS] the XD image without the cores compiles (the 1,524,704-byte assertion)
+  xd-h: configure exit 0, build exit 0
+  [PASS] the XD board-hash image compiles (the [BM] df<K> branch)
+  menu-refused: configure exit 0, build exit 0
+  [FAIL] AMINDS_EXT_DRIVES=ON with the menu on (its default) was not refused
+  [PASS] check_rpi4_boot_image.sh (this commit's) passes on the XD F: [PASS] .bss is 19257368 bytes (g_machine 5099392; bound [5099392, 20196932) ) - the machine instance and the dispatch index are linked
+  [PASS] the base's check (today's bound) FAILS on the XD F at its .bss clause: [FAIL] .bss is 19257368 bytes - expected [5099392, 12001904) for a g_machine of 5099392 bytes; is g_machine actually linked?
+  [PASS] _stack_top is above __bss_end and inside RAM on the XD F
+  [INFO] nm -S of the XD statics: g_swap_unit=0x0000000000000001; g_xd_cfg=0x0000000000000310; g_xd_cfg_buf=0x0000000000001000; g_xd_ident.lto_priv.0=0x0000000000000010; g_xd_io.lto_priv.0=0x0000000000532680; g_xd_medium=0x000000000029400c; g_xd_n.lto_priv.0=0x0000000000000001; g_xd_sd_ok=0x0000000000000004; 
+  [INFO] XD F: kernel8.img 1137892 B, sha256 1f23863f12614378...; __bss_start=0x0000000000195ce8  __bss_end=0x00000000013f3500  size=19257368 bytes
+=== H1 (information only; R0570's hotloop_r0570.sh method; -DAMINDS_DISK_MENU=OFF in both builds) ===
+  h1-default: configure exit 0, build exit 0
+  h1-default: 00000000000a8db0 00000000000000fc T enter_one_cck.lto_priv.0;00000000000a8eb0 000000000000011c T enter_one_cck.constprop.0;00000000000a94d0 000000000000023c T am_bus_instruction_boundary.constprop.0;00000000000a8fd0 0000000000000370 T am_bus_cpu_cycle;00000000000a61f0 0000000000002bbc t enter_one_cck.part.0;
+  xd: 00000000000aed80 00000000000000fc T enter_one_cck.lto_priv.0;00000000000aee80 000000000000011c T enter_one_cck.constprop.0;00000000000af4a0 000000000000023c T am_bus_instruction_boundary.constprop.0;00000000000aefa0 0000000000000370 T am_bus_cpu_cycle;00000000000abca0 00000000000030d4 t enter_one_cck.part.0;
+  am_bus_cpu_cycle: default 224 lines, XD 224 lines, 82 differing
+  am_bus_instruction_boundary.constprop.0: default 147 lines, XD 147 lines, 66 differing
+  enter_one_cck.constprop.0: default 75 lines, XD 75 lines, 36 differing
+  enter_one_cck.lto_priv.0: default 67 lines, XD 67 lines, 30 differing
+  enter_one_cck.part.0: default 2803 lines, XD 3129 lines, 4346 differing
+R0571 T-BSS: FAIL
+=== r0571-bss-hotloop rc=1 50s
+=== r0571-mutate :: bash releases/R0571_External_Drives_Board/tests/host/mutate_r0571.sh a4eba6d7 /home/francesco/aminds-build/r0583-g3/callers/r0571-mut
+=== mutate_r0571.sh at a4eba6d7b7b4 ===
+  X1    KILLED                     T-CFG exit 1     the parser accepts external 4
+  X2    KILLED                     T-CFG exit 1     a bad line skipped instead of refusing the file
+  X3    KILLED                     T-CFG exit 1     dfK with K > N accepted
+  X4    KILLED                     T-CFG exit 1     CR not stripped
+  X5    KILLED                     T-BOOT exit 1    the configuration read moved after guest_run_kickstart (here: its call removed from before it)
+  X6    KILLED                     T-BOOT exit 1    guest.c composes with a500_pal regardless of the setter
+  X7    KILLED                     T-STOR exit 1    the records shared: write_sectors_rec ignores rec
+  X8    KILLED                     T-STOR exit 1    a load resets every record
+  X9    KILLED                     T-STOR exit 1    identify by exact name instead of cluster
+  X10   KILLED                     T-PON exit 1     the power-on check against DF0 dropped
+  X11   KILLED                     T-PON exit 1     the check against the lower drives dropped
+  X12   KILLED                     T-PON exit 1     the gesture's check dropped (T-SWAP-XD)
+  X13   KILLED                     T-PON exit 1     the gesture's refusal without the current restore (T-SWAP-XD)
+  X14   NOT APPLIED                anchor found 2 times one countdown per unit (T-SWAP-XD)
+  X15   KILLED                     T-PON exit 1     the tail persists DF0 only (T-W1)
+  X16   KILLED                     T-PON exit 1     DF1 published and persisted before DF0 (T-W1)
+  X17   KILLED                     HASH10 exit 1    [BM] df1 emitted before the insert's success test
+  X18   KILLED                     T-HASH exit 1    board_compare.sh ignores the [XD] profile (replays another)
+  X19   SURVIVED                   T-RX exit 0      refexport_xd inserts DF1 after the first step
+  X19h  SURVIVED                   T-HASH exit 0    X19's edit judged by T-HASH (the board order)
+  X19b  KILLED                     T-RX exit 1      refexport_xd inserts DF1 after many steps (a field and more)
+  X20   NOT RUN                    R0571_XD_ELF not set the .bss bound's XD term dropped (T-BSS)
+  X21   KILLED                     T-BOOT exit 1    the SD initialised twice
+  X22   KILLED                     T-PON exit 1     an identify failure lets the swap proceed (T-SWAP-XD)
+  X23   KILLED                     T-PON exit 1     a DF1 insert writes DF0's current (T-SWAP-XD)
+  X24   KILLED                     T-PON exit 1     a DF1 insert writes g_df0_drive (T-SWAP-XD)
+  X25   KILLED                     T-PON exit 1     a DF0 busy refusal during DF1's countdown restores DF1's name (T-SWAP-XD)
+  X26   KILLED                     T-PON exit 1     a DF1 outcome passed to ks_dm_apply (T-SWAP-XD)
+  X27   KILLED                     T-PON exit 1     the power-on loop skipped after a DF0 load failure (C-3 a)
+  X28   NOT RUN                    R0571_XD_ELF not set a second read route to the card
+  X28b  NOT RUN                    R0571_XD_ELF not set a third am_storage_identify call
+  X28c  NOT RUN                    R0571_XD_ELF not set a second am_storage_read_config call
+  X29   NOT RUN                    R0571_XD_ELF not set a _rec write outside ks_card_write_u
+  X30   KILLED                     SPELL exit 1     a storage code re-spelled
+  X31   KILLED                     T-LIFE exit 1    a scratch am_bus.c without am_bus_init's whole-bus memset
+  C1    KILLED                     FATFS exit 1     a third f_read site (the XD view's count)
+  C2    KILLED                     MBOX exit 1      a mailbox caller beyond the boot stop
+  C3    KILLED                     CCO exit 1       g_swap_unit written outside ks_disk_swap (row 19)
+  C4    KILLED                     CD4 exit 1       the XD arm's size assertion re-spelled
+  C5    KILLED                     OFFV exit 1      a line outside an AM_EXT_DRIVES arm (spec 1.1)
+mutate_r0571: 40 run, 32 killed, 8 not killed
+=== r0571-mutate rc=1 134s
+=== r0540-mutate-refbase :: bash releases/R0540_Cores_Allocation/tests/host/mutate_refbaseline.sh /home/francesco/aminds-build/r0583-g3/callers/clone
+=== R0540 mutation runner: 47 mutants (scratch /home/francesco/aminds-build/tmp/r0540_mut.f5xtc89_; repository /home/francesco/aminds-build/r0583-g3/callers/clone, read only) ===
+  baseline: RB1-RB12 pass with no SKIP; the self-test passes (62 case(s), 0 failed)
+  M01  KILLED       RB2                          by RB2                    git apply substituted for patch
+  M02  KILLED       RB2                          by RB2                    --fuzz=0 dropped
+  M03  KILLED       RB2                          by RB2                    the dry run dropped
+  M04  KILLED       RB3                          by RB3                    the sha256 check against the manifest removed
+  M05  KILLED       RB3                          by RB3,RB4,RB5            the patch order reversed
+  M06  KILLED       RB4                          by RB4,RB5                one patch skipped (the identity run must fail)
+  M07  KILLED       RB4                          by RB4,RB5                the identity diff -r pointed at the unpatched extract
+  M08  KILLED       RB4                          by RB4                    the file-count comparison removed
+  M09  KILLED       RB6                          by RB6                    -DAMINDS_SMP=ON added to the R arm
+  M10  KILLED       RB6                          by RB6                    image names of unequal length
+  M11  KILLED       RB7                          by RB7                    the ROM copied into the build directory
+  M12  KILLED       RB8                          by RB8                    rm -rf removed
+  M13  KILLED       RB9                          by RB9                    the extract made inside the repository (beside the recipe)
+  M14  KILLED       RB10                         by RB10                   the R arm's smp= check removed
+  M15  KILLED       RB11                         by RB11                   the order changed to R R F F F R
+  M16  KILLED       RB12                         by RB12                   a .adf committed (staged in a throwaway repository: an empty x.adf)
+  M17  KILLED       RB1                          by RB1                    the withdrawn '50 Hz' reason restored
+  M18  KILLED       RB1                          by RB1,RB4,RB5,RB9        the HAL commit moved to 9e39f9f7 (R0517: its machine tree differs)
+  M19  KILLED       RB5                          by RB5                    the committed identity output with a wrong patch prefix
+  M20  KILLED       RB9                          by RB9                    the work-tree guards of stages 0 and 3 removed
+  M21  KILLED       RB10                         by RB10                   the F arm's ' smp=on' check removed
+  M22  KILLED       RB10                         by RB10                   the boot-image check call removed
+  M23  KILLED       RB6                          by RB6                    a relative toolchain file
+  M24  KILLED       RB6                          by RB6                    the R arm built from a tree that is not the patched extract (run 1's defect)
+  S01  KILLED       C2                           by C2,C2b                 classification by ratio >= 100 instead of late == fields
+  S02  KILLED       C2                           by C2,C2b                 a paced R given a speedup (the unsafe direction)
+  S03  KILLED       C2b                          by C2b                    a title with R paced throughout given a median speedup
+  S04  KILLED       C2                           by C2                     a paced F not marked floor
+  S05  KILLED       C1                           by C1,C2,C3,C4,C6         the speedup inverted
+  S06  KILLED       C1                           by C1,C2                  the T constant changed
+  S07  KILLED       C3                           by C3                     alignment by index
+  S08  KILLED       C3                           by C1,C2,C3               warm-up 0 instead of 30
+  S09  KILLED       C5                           by C5                     the throttled check removed
+  S10  KILLED       C7                           by C7                     the G6 count check removed
+  S11  KILLED       C6                           by C6                     the role taken from the file name
+  S12  KILLED       C2                           by C2                     the F paced flag removed
+  S13  KILLED       C5                           by C5                     the gap check removed
+  S14  KILLED       C4                           by C4                     the late= regex unanchored to aw:
+  S15  KILLED       C5                           by C5,C6,C7,C8,C9         the stop-versus-repeat exit codes swapped
+  S16  KILLED       C1                           by C1,C5                  the NOT JUDGED line removed
+  S17  KILLED       C1                           by C1,C5                  the layout-lottery sentence removed
+  S18  KILLED       C9                           by C9                     the identity proof (V6) not checked
+  S19  KILLED       C5                           by C5                     every-line-rejected read as capture damage
+  S20  KILLED       C6                           by C6                     a second banner not a stop
+  S21  KILLED       C8                           by C8                     a WARNING not a stop
+  S22  KILLED       C10                          by C10                    a pmu=void window read as zero
+  S23  KILLED       C10                          by C10                    the median of an even count not the mean of the middle two
+R0540 mutation runner: 47 of 47 killed by their targeted rule or case
+=== r0540-mutate-refbase rc=0 70s
+=== r0525-mutate-disk-obs :: bash releases/R0525_Disk_Image_IO/tests/host/mutate_disk_observation.sh /home/francesco/aminds-build/r0583-g3/callers/clone /home/francesco/aminds-build/r0583-g3/images/build/f-1
+=== R0525: the observation check's rows (10)-(15) and the three amended assertions, by mutation ===
+--- negative controls
+  as required  N1: the real tree passes tests/check_component_observation.sh
+  as required  N1: the real tree passes tests/check_board_hash.sh
+  as required  N1: the real tree passes tests/check_input_boundary.sh
+  as required  N1: the real tree passes tools/check_rpi4_boot_image.sh
+  as required  N2: the unmutated scratch copy: tests/check_component_observation.sh passes
+  as required  N2: the unmutated scratch copy: tests/check_board_hash.sh passes
+  UNEXPECTED   N2: the unmutated scratch copy: tests/check_input_boundary.sh exit 1
+               [FAIL] (4) (4a: ok) boundary order (tick hook memset take-loop event ask reset ok callback model): [267 362 487 524 629 907 968 1003 1068 1127]; port_take calls 1 (want 1); the dispatch holds key=1 
+  UNEXPECTED   N2: the unmutated scratch copy: tools/check_rpi4_boot_image.sh exit 1
+               [FAIL] the FP/SIMD scan is broken (filter 'tools/rpi4_fpsimd_filter.sh' missing or unreadable)
+               [FAIL] the permit scan is broken (permit list 'tools/rpi4_fpsimd_permitted.txt' or helper 'tools/rpi4_fpsimd_permit.py' missing or unreadable)
+  as required  N3: comment-only mentions (am_machine_t and io->card_gen in host and machine functions, g_machine.timing.frame in ks_persist, g_disk_io.commits and generation in main.c): tests/check_component_observation.sh passes
+  as required  N4: a read of a published member, a const alias of one and a comparison in host functions are not writes: tests/check_component_observation.sh passes
+  as required  N5: s->inserted == &s->medium2 is a comparison, not an assignment (R9): tests/check_component_observation.sh passes
+  as required  N6: one-line function definitions end on their own line (a parser that ran them to a column-0 brace would swallow the next function): tests/check_component_observation.sh passes
+--- D01-D62: mutants of check_component_observation.sh
+  killed   D01 (10) R4a': a member without a tag [check_component_observation.sh 10]
+               [FAIL] (10) R4a': no tag: r0525_extra; member count 22 (want 21)
+  killed   D02 (10) R4a': the [host] tag removed from retry [check_component_observation.sh 10]
+               [FAIL] (10) R4a': no tag: retry; the tagged sets differ from the pinned ones (host: card card_gen card_img card_seq commits failures first_stop_us last_stop_us long_stop_us long_stops max_stop_us sectors; mac
+  killed   D03 (10) R4a': retry carries [both] [check_component_observation.sh 10]
+               [FAIL] (10) R4a': a tag that is none of [host] [machine] [published]: retry:[both]; the tagged sets differ from the pinned ones (host: card card_gen card_img card_seq commits failures first_stop_us last_stop_
+  killed   D04 (10) R4a': retry's tag moved to [published] (the sets differ) [check_component_observation.sh 10]
+               [FAIL] (10) R4a': the tagged sets differ from the pinned ones (host: card card_gen card_img card_seq commits failures first_stop_us last_stop_us long_stop_us long_stops max_stop_us sectors; machine: armed med
+  killed   D05 (10) R4a': mirror's tag changed to [host] [check_component_observation.sh 10]
+               [FAIL] (10) R4a': the tagged sets differ from the pinned ones (host: card card_gen card_img card_seq commits failures first_stop_us last_stop_us long_stop_us long_stops max_stop_us mirror retry sectors; machi
+  killed   D06 (11) R1: persist names am_machine_t [check_component_observation.sh 11]
+               [FAIL] (11) R1: the host group names am_machine_t
+  killed   D07 (11) R1 extra: persist uses am_storage_write_sectors [check_component_observation.sh 11]
+               [FAIL] (11) R1 unit extras: the translation unit names am_storage_write_sectors
+  killed   D08 (11) R4d': load names io->medium [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_load: names a machine member medium
+  killed   D09 (11) R4d': persist names io->pub_mark [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_persist: names a machine member pub_mark
+  killed   D10 (11) R4d' write: persist writes io->mirror [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_persist: writes the published member mirror
+  killed   D11 (11) R4d' write: persist increments io->pub_seq [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_persist: writes the published member pub_seq
+  killed   D12 (11) R4d' write: persist memsets io->pub_gen [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_persist: writes the published member pub_gen
+  killed   D13 (11) R4d' write: load writes io->lent [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_load: writes the published member lent
+  killed   D14 (11) R4d' alias: persist takes a non-const alias of io->mirror [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_persist: a non-const alias 'r0525_p' of the published member mirror
+  killed   D15 (11) R4d' call: load calls the machine half's publish [check_component_observation.sh 11]
+               [FAIL] (11) R4d': am_disk_io_load: calls am_disk_io_publish
+  killed   D16 (11) R3: a file-scope static int in am_disk_io.c [check_component_observation.sh 11]
+               [FAIL] (11) R3: non-const file-scope objects: r0525_state
+  killed   D17 (11) R6: stats names am_engine_prof_calls [check_component_observation.sh 11]
+               [FAIL] (11) R6: names a bare global or its macro: am_engine_prof_calls x1
+  killed   D18 (11) R7: a function-local static in stats [check_component_observation.sh 11]
+               [FAIL] (11) R7: function-local state: am_disk_io_stats: static uint32_t r0525_n
+  killed   D19 (11) R2: stats gains a receiver outside [io out] [check_component_observation.sh 11]
+               [FAIL] (11) R2: receivers outside [io out]: r0525_s
+  killed   D20 (11) R4b: a function in no group [check_component_observation.sh 11]
+               [FAIL] (11) R4b: functions in no group: r0525_extra
+               [FAIL] (12) R4b: the group table does not match the unit (no group: r0525_extra; missing: none)
+  killed   D21 (11) R4b: stats renamed: a listed function that does not exist [check_component_observation.sh 11]
+               [FAIL] (11) R4b: functions in no group: r0525_stats; R4b: listed functions that do not exist: am_disk_io_stats
+               [FAIL] (12) R4b: the group table does not match the unit (no group: r0525_stats; missing: am_disk_io_stats)
+  killed   D22 (11) R4c: retry_pending declares an alias of the unit [check_component_observation.sh 11]
+               [FAIL] (11) R4c: an alias of am_disk_io_t * in am_disk_io_retry_pending:r0525_alias
+  killed   D23 (12) R4d': publish names io->card_gen [check_component_observation.sh 12]
+               [FAIL] (12) R4d': am_disk_io_publish: names a host member card_gen
+  killed   D24 (12) R4d': insert writes io->retry [check_component_observation.sh 12]
+               [FAIL] (12) R4d': am_disk_io_insert: names a host member retry
+  killed   D25 (12) R4d' call: publish calls persist [check_component_observation.sh 12]
+               [FAIL] (12) R4d': am_disk_io_publish: calls am_disk_io_persist
+  killed   D26 (12) R4d' call: eject calls load [check_component_observation.sh 12]
+               [FAIL] (12) R4d': am_disk_io_eject: calls am_disk_io_load
+  killed   D27 (12) R4c: publish declares an alias of the unit [check_component_observation.sh 12]
+               [FAIL] (12) R4c: an alias of am_disk_io_t * in am_disk_io_publish:r0525_alias2
+  killed   D28 (13) R10 (b): main.c names g_disk_medium outside its definition and the init [check_component_observation.sh 13]
+               [FAIL] (13) R10 (b): g_disk_medium occurs 3 time(s) (1 definition(s), 1 as am_disk_io_init's second argument; want 2: 1 and 1); R10 (c): names that must not occur in main.c: generation
+               [FAIL] (15) src/hal/rpi4/main.c: 1 use(s) of the identifier `generation`
+  killed   D29 (13) R10 (a): main.c names g_disk_io.commits [check_component_observation.sh 13]
+               [FAIL] (13) R10 (a): g_disk_io occurs 15 time(s): 1 definition(s) and 13 first argument(s) of am_disk_io_* calls (want every one, and one definition)
+  killed   D30 (13) R10 (d): a second am_storage_write_sectors( call [check_component_observation.sh 13]
+               [FAIL] (13) R10 (d): am_storage_write_sectors( occurs 2 time(s), 1 in ks_card_write (want 1 and 1)
+function ks_disk_swap found 0 time(s), want 1
+ERROR (runner, not a pass): function ks_disk_swap not found in src/hal/rpi4/main.c
+=== r0525-mutate-disk-obs rc=2 208s

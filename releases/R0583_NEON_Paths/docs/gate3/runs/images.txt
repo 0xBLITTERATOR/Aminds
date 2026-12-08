@@ -1,0 +1,151 @@
+R0583 Gate 3 - THE IMAGES OF THE REBASED HEAD cff155b5 (base e53c8077, main with R0561 frozen) and T-ID by object. dev10.sh, under the timing lock,
+nice -n 19, 18:47-18:52. Model in force: Opus 5.5. 2026-12-08. Folder: /home/francesco/aminds-build/r0583-g3/images/deliver/kernel8-r0583-f/ (three files);
+nothing written to /home/francesco/aminds-target-images; no Pico image.
+READING:
+ - kernel8-r0583-f built TWICE from cff155b5, kernel8.img and ELF cmp-identical: kernel8.img sha256 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643,
+   1,164,044 bytes; ELF b0015c031e31382c98fe6e06e1f6ef3fb91f80d87c5330424e7b3a36846462a1; config.txt 451aa5109aebba2f1fc075a81d28f75aca9524113e0f108fa52323e91be5cd80.
+ - check_cck_structure.sh strict: F vs its PINNED base (R0582's F recipe, ELF 2dcf8395...): DIFFERS at SC1 enter_one_cck.part.0 (3156 -> 3612
+   instructions) - R0561's tick (its own S1 preparation read 'cck DIFFERS at SC1 as expected'); F vs base-f (e53c8077, R0561's F, built here): SAME on
+   every function of the list. R0583 adds nothing to the tick; the difference from R0582's image is R0561's (finding F-9).
+ - base-f's sha256 1428bb45... is not R0582's shipped image (expected: e53c8077 holds R0561).
+===== dev10.out =====
+dev10 start 2026-12-08 18:47:30 at cff155b5 (base e53c8077); free / 9,5G
+images rc 0 193s: IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0583-g3/images; nothing written to the delivery directory)
+identity rc 0 50s: R0583 IDENTITY (objects, identity-work): only the declared functions of am_denise.o and am_paula.o differ, the two kernels are new, the banner is the HAL difference
+commit-r0463-clauses-bite rc=1 93s:   [FAIL] a clause did not bite
+commit-r0532-mutate-window rc=0 78s: ALL KILLED (P36-P41, P43a, P43b, P44, P45 = 10), every control as required
+commit-r0571-bss-hotloop rc=1 48s: R0571 T-BSS: FAIL
+commit-r0571-mutate rc=1 137s: mutate_r0571: 40 run, 32 killed, 8 not killed
+commit-r0540-mutate-refbase rc=0 69s: R0540 mutation runner: 47 of 47 killed by their targeted rule or case
+commit-r0525-mutate-disk-obs rc=2 209s: ERROR (runner, not a pass): function ks_disk_swap not found in src/hal/rpi4/main.c
+commit-r0524-mutate-component-observation rc=2 355s: ERROR (runner, not a pass): an anchor did not match in src/hal/am_input_port.c
+commit-r0526-mutate-denise-record rc=2 55s: ERROR (runner, not a pass): an anchor did not match in src/machine/am_denise.c
+commit-r0527-mutate-paula-backedge rc=0 222s: ALL KILLED (35 P-mutants, each on its letter), every control as required
+commit-r0527-mutate-paula-code rc=0 131s: R0527 code mutants: every claimed killer killed its mutant; JP11's outcome is recorded above
+pict_formh build rc 0
+commit-r0528-mutate-presentation-code rc=0 430s: ALL KILLED (JC1-JC6 and JC8 = 7; JC7 declared equivalent), the control as required
+commit-r0562-instrument-selftest rc=0 7s: SELFTEST: 10 of 10 mutants killed
+base-r0463-clauses-bite rc=1 91s:   [FAIL] a clause did not bite
+base-r0532-mutate-window rc=0 74s: ALL KILLED (P36-P41, P43a, P43b, P44, P45 = 10), every control as required
+base-r0571-bss-hotloop rc=1 48s: R0571 T-BSS: FAIL
+base-r0571-mutate rc=1 134s: mutate_r0571: 40 run, 32 killed, 8 not killed
+base-r0540-mutate-refbase rc=0 70s: R0540 mutation runner: 47 of 47 killed by their targeted rule or case
+base-r0525-mutate-disk-obs rc=2 206s: ERROR (runner, not a pass): function ks_disk_swap not found in src/hal/rpi4/main.c
+dev10 end 2026-12-08 19:32:34: 10 failing of 18
+dev10 exit 0
+===== images.log =====
+=== build_r0583_images.sh from cff155b5f36db073ce357217cab128e9ef3b9746 (base e53c80777edb8873c176323d1e42a287e554bab1); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [INFO] base-f: sha256 1428bb45e7b41ba5c0628e417da728fce7f7453836c0e7220e84d8d79db3a8a2 is NOT kernel8-r0582-shipped.img's 9eedb7df8378f5fd... (recorded)
+  [PASS] r0583-f: built twice, kernel8.img and ELF cmp-identical (kernel8.img 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643, 1164044 B; ELF b0015c031e31382c98fe6e06e1f6ef3fb91f80d87c5330424e7b3a36846462a1)
+  [INFO] r0583-f banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=Wb13_1.adf
+  [PASS] r0583-f: the shipped configure plus the kernels - R0583 simd: ON; USB, drives, flip core with the cut, cores, menu; ' simd=neon' once, after usb-pad2=on; no board-hash, no core-0 probe
+  [INFO] am_den_spr_step_neon: size 0x00000000000000c8; called by bl from  2 <am_denise_replay>:;
+  [INFO] am_pa_tap_neon: size 0x0000000000000128; called by bl from  1 <bus_pa_through.lto_priv.0>:;
+  [PASS] r0583-f: both kernels are sized global functions of the image, each reached by bl
+  [PASS] r0583-f: check_rpi4_boot_image.sh (no flag): 44 PASS, 0 FAIL; SIMD rule: neon (banner: neon)
+  [PASS] r0583-f: check_rpi4_boot_image.sh --expect-simd neon: 44 PASS, 0 FAIL; SIMD rule: neon (banner: neon; --expect-simd neon)
+  [PASS] r0583-f: check_rpi4_boot_image.sh --expect-simd scalar FAILS as it must (the negative control): [FAIL] the build expects 'scalar' (--expect-simd) but the image's banner says 'neon' (the token ' simd=neon' is the image's own witness, R0583)
+  [PASS] r0583-f: tests/check_flip_worker.sh (cores): 12 PASS,   [INFO] the whole-image exclusive/LSE census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+  [PASS] r0583-f: tests/check_flip_worker.sh --selftest (cores): 48 PASS,   [PASS] selftest: the identity case passes every rule
+  [PASS] r0583-f: mutate_scan_r0583.sh (T-SCAN's mutants on the real image): 26 PASS, 0 FAIL; === R0583 scan mutants: PASS ===
+  [PASS] r0583-f: mutate_den_worker_r0583.sh (M0, MW1 on F; MW2 on the planted image): 5 PASS, 0 FAIL
+  [PASS] off: -DAMINDS_SIMD_NEON=OFF builds the scalar contract - no token, no kernel symbol, check_rpi4_boot_image.sh's scalar rule PASS; nothing kept
+  [INFO] check_cck_structure.sh strict, f_vs_pinned_base: DIFFERS - [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3156 -> 3612 instructions, 2327 in changed regions (NP-10.6 (f): reported, never re-based)
+  [INFO] check_cck_structure.sh strict, f_vs_base-f: SAME - check_cck_structure: PASS
+  [PASS] the delivered config.txt is the repository's with only kernel= changed, plus the first comment line
+  [PASS] the delivered config.txt: check_config_r0581.sh (6 PASS; max_framebuffer_height=1500 present)
+  r0583-f (kernel8-r0583-f): 1164044 bytes; SHA256SUMS: 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643  kernel8-r0583-f.img;451aa5109aebba2f1fc075a81d28f75aca9524113e0f108fa52323e91be5cd80  config.txt;
+IMAGES: ALL CHECKS PASS (in /home/francesco/aminds-build/r0583-g3/images; nothing written to the delivery directory)
+===== images/cck_f_vs_base-f.txt =====
+=== R0563 check_cck_structure: base 109ff970b516fd46... /home/francesco/aminds-build/r0583-g3/images/build/base-f/aminds_rpi4_boot.elf
+                                candidate b0015c031e31382c... /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (2863b1049d986b1f...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3612 instructions, the same masked sequence, all 715 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1108 instructions, the same masked sequence, all 187 internal branch targets equal
+check_cck_structure: PASS
+===== images/cck_f_vs_pinned_base.txt =====
+=== R0563 check_cck_structure: base 2dcf8395574e429d... /home/francesco/aminds-build/r0582-cck-base/a/aminds_rpi4_boot.elf
+                                candidate b0015c031e31382c... /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (2863b1049d986b1f...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3156 -> 3612 instructions, 2327 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 2136 instructions, the same masked sequence, all 380 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1108 instructions, the same masked sequence, all 187 internal branch targets equal
+check_cck_structure: FAIL
+===== images/build/mutate_den_worker.log =====
+=== R0583 MW1/MW2 on /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf ===
+  [PASS] M0: the W9 failures are exactly the carried F-1 (bl to den_load_words); am_den_spr_step_neon is reachable from smp_den_worker_main and passes rules 1-9
+  [PASS] MW1: without the kernel in ALLOW, W9-4 fails with 'am_denise_replay: bl to am_den_spr_step_neon, outside the allow-list' (killed)
+  [PASS] MW1: check_den_worker.sh --selftest on the mutated copy is red only by the carried F-1 and the kernel's W9-4 line (17 FAIL line(s), 0 not of the carried F-1 shape)
+  [PASS] the tree's own check_den_worker.sh --selftest is red only by the carried F-1, as on R0582's shipped image (17 FAIL line(s), 0 not of the carried F-1 shape)
+  [PASS] MW2: the planted wfe, mrs and blr fail W9-1, W9-2 and W9-3, each naming am_den_spr_step_neon: the kernel is scanned, not merely allowed (killed)
+=== R0583 MW1/MW2: PASS ===
+===== images/build/mutate_scan.log =====
+=== R0583 scan mutants on /home/francesco/aminds-build/r0583-g3/images/build/f-1/aminds_rpi4_boot.elf (am_den_spr_step_neon 0x146c00+200, am_pa_tap_neon 0x146cd0+296) ===
+  [PASS] M0: the image passes the permit scan: [PASS] FP/SIMD only inside the permitted kernels, each instruction on its allow-list, the kernels leaves (117 FP/SIMD instructions; R0583's permit scan)
+  [PASS] MS2 (SIMD in a non-permitted function (the flag removed image-wide)): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS5 (SIMD inlined into the kernel's caller (bus_pa_through.lto_priv.0)): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS3a (the permit list emptied): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS3b (the permit list removed): KILLED: [FAIL] the permit scan is broken (permit list '/home/francesco/aminds-build/tmp/r0583_scan.sdtsi8ot/tools_ms3b/rpi4_fpsimd_permitted.txt' or helper '/home/francesco/amind
+  [PASS] MS4a (a wildcard name in the list): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS4b (a prefix name in the list): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS4c (a look-alike name in the list): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS6 (--permit ignored by the filter): KILLED: [FAIL] the permit scan is broken (control (4): a listed instruction inside a permitted kernel was printed)
+  [PASS] MS8 (fadd inside a permitted kernel): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS9a (a listed name not in the ELF): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS9b (the image lost its kernels (symbols and code gone, the token kept)): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS9c (--expect-simd neon on an image without the token (a build that never got AM_SIMD_NEON)): KILLED: [FAIL] the build expects 'neon' (--expect-simd) but the image's banner says 'scalar' (the token ' simd=neon' is the image's own witness, R0583)
+  [PASS] MS9d (--expect-simd scalar on the NEON image): KILLED: [FAIL] the build expects 'scalar' (--expect-simd) but the image's banner says 'neon' (the token ' simd=neon' is the image's own witness, R0583)
+  [PASS] MS9e (no argument, the token removed, the kernels kept (judged scalar: the kernel symbols and SIMD fail it)): KILLED: [FAIL] the image holds a NEON kernel symbol but is judged as scalar (its banner lacks ' simd=neon', or --expect-simd scalar on a NEON build)
+  [PASS] MS11 (a third kernel symbol with SIMD, not on the list): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS13-suqadd (suqadd inside a permitted kernel): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS13-usqadd (usqadd inside a permitted kernel): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS13-sqadd (sqadd inside a permitted kernel): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS13-sqrshrn (sqrshrn inside a permitted kernel): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS15 (a SIMD line one byte past a kernel's end, no symbol of its own): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS16 (two definitions of a permitted name): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS17 (a bl inside a kernel): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS18 (an integer-NEON instruction not on the kernel's list (eor)): KILLED: [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):
+  [PASS] MS10: AMINDS_SIMD_NEON=ON with AMINDS_SMP=OFF is refused at configure, with the message that says what to type
+  [PASS] MS10 (the other side): AUTO with AMINDS_SMP=OFF configures scalar ('R0583 simd: OFF'), the default configures NEON ('R0583 simd: ON')
+=== R0583 scan mutants: PASS ===
+===== images/build/config_check.log =====
+=== R0581 check_config_r0581: /home/francesco/aminds-build/r0583-g3/images/deliver/kernel8-r0583-f/config.txt ===
+  [PASS] C1: max_framebuffer_height=1500 exactly once, uncommented (1)
+  [PASS] C2: no other max_framebuffer_* option line (no max_framebuffer_width)
+  [PASS] C3: the comment block above the line names R0581 and A6.D7
+  [PASS] C4: the header sentence names R0581 (m-3)
+  [PASS] C5: the only differences from the base are the header sentence and the appended block (the first comment line and kernel= aside) (removed 2, added 18)
+  [PASS] C6: every option line of the base present unchanged (8)
+check_config_r0581: PASS
+===== identity.log =====
+  object CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_denise.c.obj differs: 1 function(s): den_replay_range
+  object CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_paula.c.obj differs: 1 function(s): am_paula_process
+  objects: 66 code-and-data-identical, 2 differ; only in base []; only in commit ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_den_neon.S.obj', 'CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_pa_neon.S.obj']
+  [PASS] the new objects are exactly the two kernels of src/machine, on the commit side only: ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_den_neon.S.obj', 'CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_pa_neon.S.obj']
+  [PASS] of src/machine only am_denise.o and am_paula.o differ (NP-10.6 (f)): differing ['CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_denise.c.obj', 'CMakeFiles/aminds_rpi4_boot.dir/home/francesco/aminds-build/r0583-g3/identity-work/src/src/machine/am_paula.c.obj']; others []
+  [PASS] of the HAL only main.o and substrate_probe.o differ, in their data only (the banner): differing []; beyond that []
+  src/hal files changed: ['src/hal/rpi4/CMakeLists.txt']
+R0583 IDENTITY (objects, identity-work): only the declared functions of am_denise.o and am_paula.o differ, the two kernels are new, the banner is the HAL difference
