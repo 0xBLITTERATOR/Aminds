@@ -62,7 +62,8 @@ REAL="${ROOT}/src/hal/rpi4"; COPY="${X}/copy/src/hal/rpi4"
 P=(-DAMINDS_IMAGE_NAME=r0568-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=ON)
 # T0
 cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: the host alone, drive-less, as at R0568]
-if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0568-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf\]" "${X}/t0.log" && grep -qF "R0568 usb host: ON" "${X}/t0.log"; then
+# [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's dev5 re-run, TA-10: the first amendment covered T1-T3 and missed T0): T0's banner accepts " simd=neon" the same way, optional]
+if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0568-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-host=on( simd=neon)? disk=Wb13_1.adf\]" "${X}/t0.log" && grep -qF "R0568 usb host: ON" "${X}/t0.log"; then
     echo "  [PASS] T0 the USB-host configuration configures (R0568 usb host: ON); its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T0 the USB-host configuration does not configure as required ($(first_err "${X}/t0.log"))"; FAIL=1; fi
 # the five combinations: name, message prefix, args
