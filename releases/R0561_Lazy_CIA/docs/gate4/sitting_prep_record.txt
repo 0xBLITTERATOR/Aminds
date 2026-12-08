@@ -76,4 +76,16 @@ queued behind R0583's Gate 3 jobs on the same lock.
      #else branch). Reworded before the commit.
    - No test-authoring bug was found: the readers, the injector and the mutants passed on their first run (inspected, section 4).
 
-8. THE CLEAN-CLONE VERIFY: section added after it runs (records-only commit).
+8. THE CLEAN-CLONE VERIFY (docs/gate4/runs/verify_summary.txt)
+   Commit 69bc2210 (the head carrying sections 1-7), cloned --shared to /home/francesco/aminds-build/r0561s1-vclone, built in r0561s1-vbuild,
+   cmake --build -j3 --target verify, alone under the lock (queued behind R0583's jobs), started 2026-12-08 09:33:22, ended 11:46:01.
+   VERIFY_EXIT=0; 57,169 lines; 38,378 [PASS] lines; 0 lines starting "[FAIL]" (the 367 lines containing "[FAIL]" are the mutant and injection
+   harnesses quoting the failing case each mutant was killed by); log sha256 468f675a3b22c09ae6bfd85c748f719d9b395ffc4dfe50a1ccbcee27d8272059
+   (the log itself is not tracked; it stays at /home/francesco/aminds-build/r0561s1-verify.log until the coordinator's cleanup).
+   R0561's rows ran: T2 (the CIA differential harness) PASS; the machine-level case 26 checks 0 failures; M15's test 10 checks 0 failures;
+   check_cia_lazy_structure.sh PASS; the two readers' selftests PASS; inject_s1_r0561 88 cases as declared, the readers agreeing to the digit;
+   mutate_read_s1_r0561 M0 PASS and 48 mutants killed, every one of the 41 pairs by a case read otherwise than declared.
+   The known flakes passed on the first run, none rerun: R0536 T10 and T11 (68 checks 0 failed), R0541 T-WAKE-LAT 0 failures,
+   R0542 test_bf_e2e 14 checks 0 failures. No failure, so the "same non-timing cause twice" stop never came into play.
+   The verify does not run check_cck_structure.sh against an image (it has no board ELF); the cck verdict for this image is section 5's DIFFERS.
+   The clone and the build tree were then removed by literal path (python shutil.rmtree, under /home/francesco/aminds-build/ only).
