@@ -60,6 +60,23 @@
 #include "aminds/am_drive.h"
 #include "aminds/am_disk_medium.h"
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (ICR data) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ * (Not built by CMake; it does not compile on R0559's code for an older reason - it names den_color, which left the
+ * chipset at R0518: two errors before this edit and the same two after it, none from it. Not repaired.)
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
 static am_machine_t g_m;
 static am_disk_medium_t g_medium;          /* the caller's storage (D1.2) */
 static unsigned char g_rom[262144];
@@ -198,7 +215,7 @@ int main(int argc, char **argv)
     (void)am_machine_attach_display_sink(m, &sink);
 
     prev_intreq = m->chipset.intreq;
-    prev_icr = m->chipset.cia_b.icr_data;
+    prev_icr = r0561_exact(&m->chipset, 1u).icr_data;
     prev_word = m->drive.word;
     prev_cyl = m->drive.cyl;
     prev_motor = m->drive.motor;
@@ -229,7 +246,7 @@ int main(int argc, char **argv)
             if ((ir & AM_CHIPSET_INT_DSKSYN) && !(prev_intreq & AM_CHIPSET_INT_DSKSYN)) g_dsksyn++;
             prev_intreq = ir;
 
-            icr = m->chipset.cia_b.icr_data;
+            icr = r0561_exact(&m->chipset, 1u).icr_data;
             if ((icr & AM_CIA_ICR_FLAG) && !(prev_icr & AM_CIA_ICR_FLAG)) g_index_flag++;
             prev_icr = icr;
 

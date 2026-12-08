@@ -1,0 +1,91 @@
+R0561 - THE LAZY CIA (ADR-0022 Amendment A1): THE SITTING S1's PREPARATION (Gate 3's image-dependent steps; Gate 4's run sheet)
+===============================================================================================================================
+
+Model in force: Opus (claude-opus-5-5), the gate-new-mechanism-implementation subagent; R0561 was escalated once, at its Gate 0 (Gate Model Policy rule 13).
+Written 2026-12-08 on branch r0561-rebase (worktree /home/francesco/aminds-build/r0561-rebase-wt). Governing answer: his "a: la porto avanti" (2026-12-08,
+superseding a first "b"; docs/risposta_rebase.md): "Un avvio di circa nove minuti (regola L su Spooky): dice se R0561 fa danno, non misura il guadagno."
+NOT done here: no board run (Francesco alone); nothing written to /home/francesco/aminds-target-images (the coordinator delivers); no merge; no freeze;
+CLAUDE.md and SIMD_PATHS_MILESTONE_STATE.md not edited (the coordinator's). No Pico image (his "c").
+Every build, test and verify ran under flock -x /home/francesco/aminds-build/.timing.lock with TMPDIR=/home/francesco/aminds-build/tmp and nice -n 19,
+queued behind R0583's Gate 3 jobs on the same lock.
+
+1. HIS TWO CONFIRMATIONS, applied where they live (commit 4bd42be0)
+   - Q-R1 "a: applicazione della regola (Recommended)": annotated in docs/adr/0022-cia-8520-pair.md after A2.5's dependency sentence (the horizon's third
+     Timer A condition is an APPLICATION of A1's horizon definition to A2's source; no addendum; A1's text unchanged), and in docs/adr_0022_a1_draft.md's D3.
+   - Q-R2 "a: confermo (Recommended)": annotated in releases/R0565_Games_Corrections/tests/host/check_r0565_twins.sh beside B_DECL (a comment; no code
+     changed). check_r0565_twins.sh run after the edit: PASS.
+   - docs/rebase_record.txt section 9 annotated with all three answers.
+
+2. THE READERS (commit a2b347df; tests/target/, R0561's own tests/)
+   read_s1_r0561.py   built on R0582's first reader (imported by inclusion, unedited) and through it R0581's first reader's helpers.
+   read_s1b_r0561.py  built on R0582's second reader and through it R0581's second reader's helpers; shares no function with the first.
+   The ladder (both docstrings; the run sheet's "COME LEGGE IL LETTORE"):
+     1 capture (one banner; not truncated; Spooky Town; t >= 390; drained) INVALID / --second STOP
+     2 image (tag r0561-f; R0581's line once in grammar; R0582's clean line once, L1, len 568 x pitch) INVALID / --second STOP
+     3 hard faults STOP (R0582's rank 3 unchanged)
+     4 the grant: TALL with n=5; TALL with n != 5 STOP; NOT TALLER INVALID (not the shipped configuration; --second STOP); TALL-PADDED REPORTED R1
+     5 his answers: tearing_seen yes, stutter_or_flashing_seen yes, picture_sound_usual no, firmware_same no - STOP (causes joined)
+     6 rule L against R0582's base: FAIL RULE-L (first window), RULE-L-SHORT INVALID, BASE-ABSENT
+     7 the statement absent / bad key / prose: NO-STATEMENT / NEEDS-KEY
+     PASS when none applies. REPORTED, never judged: R1 TALL-PADDED; R2 one line per leg window "t= lead= base= diff= late= base_late="; R3 the summary.
+   Departures from R0582's reader, each a choice made here and stated in the run sheet:
+     - NOT TALLER is INVALID, not REPORTED: the boot is a no-harm reading of the shipped configuration (784 x 572), so a smaller frame does not read it.
+     - R0582's own contract rows (streaks_seen, lag_noticed, the fcl/fcmax keys, rank 6b "the clean never ran", fcmax's model range) are not R0561's
+       question and are dropped; the image row still requires R0582's clean line (the shipped configuration), and the hard faults are R0582's.
+     - His keys are four, positive-form: tearing_seen, stutter_or_flashing_seen, picture_sound_usual, firmware_same.
+   THE BASE: R0582's sat capture logs/r0582_s1_f2.log (412,009 bytes, sha256 44162d1d64c98a52064fc016aa6442004fde90c2f7ebf33fb3b7f4e5dc4a4c5f) copied byte
+   for byte to tests/target/r0582_s1_f2.log, R0581's precedent (its copy of R0580's capture, his "a: copialo nella release"): logs/ is not tracked, and the
+   readers' selftests and the injections must run in a clean clone. Its leg: 73 windows t=5..365, no menu; t=10 +78/0, t=120 -50/1, t=350 -1385/1,
+   worst t=110 -1920/1.
+
+3. EVERY FORESEEN FAILURE INJECTED (inject_s1_r0561.py; docs/gate4/runs/inject_s1_table.txt, readers_job.txt)
+   88 cases, every one read as declared by both readers, the two agreeing to the digit on every VERDICT / ALSO APPLIES / REPORTED line; seven cases also
+   through each reader's command line. The good log is R0582's fixture machinery (the real am_fb_rpi4_geom_print lines, main.c's real [R0582] literals,
+   R0555's real capture's head and status lines). R2/R3 digits named by two cases (I-LEAD-6000, I-R3-FLAT) are computed by the injector from the base with
+   its own regex, a third parse, so a reading wrong in both readers alike is still caught. The run sheet's "GUASTI PREVISTI" lists the cases.
+
+4. THE READERS' MUTANTS (mutate_read_s1_r0561.sh; docs/gate4/runs/mutate_read_s1.txt)
+   M0 (the unmutated copies) PASS; 48 mutants, every one KILLED; 41 pairs (the same error in both readers), every pair killed by a case read otherwise
+   than declared (the strong kill). Each kill was read: every mutant died on the case aimed at it (e.g. D4, R3's floor mean made a truncation, by
+   I-R3-FLAT's independently computed R3 line; G2, NOT TALLER made a STOP, by I-FLIPOFF and the FELL cases).
+
+5. THE IMAGE (build_r0561_images.sh a2b347df 059ff565 /home/francesco/aminds-build/r0561-images; docs/gate4/runs/images.txt)
+   The script replaces Gate 3's evidence-only build (b492e026's, annotated in gate3_implementation_notes.md section 8); it carries no rm on a variable
+   (safe_rmtree: python shutil.rmtree, refused outside /home/francesco/aminds-build/).
+   - base-f (main 059ff565, name r0582-f, Wb13_1.adf): sha256 9eedb7df...3262 = kernel8-r0582-shipped.img: the recipe reproduces the shipped image.
+   - r0561-f, built twice, kernel8.img and ELF cmp-identical:
+       kernel8-r0561-f.img  342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309  1,163,884 bytes
+       ELF                  c4d50974ab93e6935b5ef313828443a155cdaec806b3ac30d831fd95560f41fc
+       config.txt           0ba254fbbc37dd59216adbc01c939ea6fc9f0662bd8597a0c97dad73a83da068
+   - the banner's tokens equal the base's; the readers' literals are in the image; the shipped configure's witnesses; tools/check_rpi4_boot_image.sh 43
+     PASS (g_machine 5,099,392, the XD cores machine's figure, unmoved by A1: rebase_record.txt 4.5); R0582's publication scan and check_flip_worker.sh
+     (cores, 12 PASS) hold on R0561's link; src/hal/ differs from the base only in main.c's XD-without-cores assertion (not compiled in this image).
+   - the delivered config.txt: src/hal/rpi4/config.txt with only kernel= changed plus the Italian first line; check_config_r0581.sh 6 PASS
+     (max_framebuffer_height=1500); sha256sum -c SHA256SUMS passes.
+   - check_cck_structure.sh strict: DIFFERS at SC1 against the pinned base (R0582's ELF 2dcf8395...) and against base-f: enter_one_cck.part.0
+     3,156 -> 3,612 instructions, 2,327 in changed regions; every SC2 function SAME STRUCTURE (docs/gate4/runs/cck_f_vs_*.txt). As rebase_record.txt 3.2
+     found; it is why the sitting carries the Spooky Town rule-L row (D-A3.8 item 4).
+   Folder: /home/francesco/aminds-build/r0561-images/deliver/kernel8-r0561-f/ (kernel8-r0561-f.img, config.txt, SHA256SUMS).
+
+6. THE RUN SHEET: docs/gate4/run_sheet_s1.txt (Italian; the table kernel | nome log | esito da verificare; one boot, log r0561_s1_f.log).
+
+7. ERRORS FOUND AND FIXED, RECORDED
+   - The run sheet's first draft said R0563's layout change failed rule L "a t = 10"; R0563's sitting read it failing at t = 10 AND t = 120
+     (check_cck_structure.sh's header). Corrected before the commit.
+   - The run sheet's first draft said R0561 touches "no src/hal/ file this image compiles"; main.c is compiled, the changed LINE is not (the AM_CORES
+     #else branch). Reworded before the commit.
+   - No test-authoring bug was found: the readers, the injector and the mutants passed on their first run (inspected, section 4).
+
+8. THE CLEAN-CLONE VERIFY (docs/gate4/runs/verify_summary.txt)
+   Commit 69bc2210 (the head carrying sections 1-7), cloned --shared to /home/francesco/aminds-build/r0561s1-vclone, built in r0561s1-vbuild,
+   cmake --build -j3 --target verify, alone under the lock (queued behind R0583's jobs), started 2026-12-08 09:33:22, ended 11:46:01.
+   VERIFY_EXIT=0; 57,169 lines; 38,378 [PASS] lines; 0 lines starting "[FAIL]" (the 367 lines containing "[FAIL]" are the mutant and injection
+   harnesses quoting the failing case each mutant was killed by); log sha256 468f675a3b22c09ae6bfd85c748f719d9b395ffc4dfe50a1ccbcee27d8272059
+   (the log itself is not tracked; it stays at /home/francesco/aminds-build/r0561s1-verify.log until the coordinator's cleanup).
+   R0561's rows ran: T2 (the CIA differential harness) PASS; the machine-level case 26 checks 0 failures; M15's test 10 checks 0 failures;
+   check_cia_lazy_structure.sh PASS; the two readers' selftests PASS; inject_s1_r0561 88 cases as declared, the readers agreeing to the digit;
+   mutate_read_s1_r0561 M0 PASS and 48 mutants killed, every one of the 41 pairs by a case read otherwise than declared.
+   The known flakes passed on the first run, none rerun: R0536 T10 and T11 (68 checks 0 failed), R0541 T-WAKE-LAT 0 failures,
+   R0542 test_bf_e2e 14 checks 0 failures. No failure, so the "same non-timing cause twice" stop never came into play.
+   The verify does not run check_cck_structure.sh against an image (it has no board ELF); the cck verdict for this image is section 5's DIFFERS.
+   The clone and the build tree were then removed by literal path (python shutil.rmtree, under /home/francesco/aminds-build/ only).

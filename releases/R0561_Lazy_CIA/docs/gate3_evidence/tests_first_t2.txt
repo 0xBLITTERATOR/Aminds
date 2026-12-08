@@ -1,0 +1,23 @@
+--- family R: 400 seeds x 400000 colour clocks
+  candidate: tree: the unchanged machine (pre-A1); family R, seeds 1..400, 400000 colour clocks each
+  candidate: grand 2efc861eb1a21d5b
+  candidate: coverage: observations 159297225; colour clocks 153407991; CPU writes 3645824; CPU reads 1582635; am_machine_reset 20023; am_chipset_reset 26502; serial 329745; FLAG 197699; INTREQ/INTENA writes 65983; clocks with an /IRQ high 58612348; /IRQ rises 83520; pulse-high observations 2174106; chain-mode observations 73130125; one-shot-running observations 81646933
+  reference: tree: the Frozen Reference; family R, seeds 1..400, 400000 colour clocks each
+  reference: grand 2efc861eb1a21d5b
+  [PASS] family R: the two traces are byte-identical (87667 bytes, 2801 lines)
+--- family D: 100 seeds x 200000 colour clocks
+  candidate: tree: the unchanged machine (pre-A1); family D, seeds 1..100, 200000 colour clocks each
+  candidate: grand ac48fbe32483020e
+  candidate: coverage: observations 19670488; colour clocks 16923833; CPU writes 1699883; CPU reads 737395; am_machine_reset 9292; am_chipset_reset 12456; serial 154438; FLAG 92617; INTREQ/INTENA writes 31082; clocks with an /IRQ high 5938818; /IRQ rises 38135; pulse-high observations 355169; chain-mode observations 9620657; one-shot-running observations 12379591
+  reference: tree: the Frozen Reference; family D, seeds 1..100, 200000 colour clocks each
+  reference: grand ac48fbe32483020e
+  [PASS] family D: the two traces are byte-identical (11936 bytes, 396 lines)
+--- family L: 16 seeds x 600000 colour clocks
+  candidate: tree: the unchanged machine (pre-A1); family L, seeds 1..16, 600000 colour clocks each
+  candidate: grand c44b87ab5ae2ea15
+  candidate: coverage: observations 9600858; colour clocks 9600000; CPU writes 162; CPU reads 632; am_machine_reset 16; am_chipset_reset 0; serial 0; FLAG 0; INTREQ/INTENA writes 0; clocks with an /IRQ high 4360399; /IRQ rises 16; pulse-high observations 9600610; chain-mode observations 3600251; one-shot-running observations 0
+  reference: tree: the Frozen Reference; family L, seeds 1..16, 600000 colour clocks each
+  reference: grand c44b87ab5ae2ea15
+  [PASS] family L: the two traces are byte-identical (4845 bytes, 161 lines)
+R0561 T2: PASS
+EXIT=0

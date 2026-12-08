@@ -51,6 +51,21 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (ICR data) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -696,7 +711,7 @@ static void test_the_full_cia_chain(void)
     CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK,
           "colour clocks elapse (generously - no assertion here rests on a total, "
           "ADR-0023 D7's rider against H-M4/H-M7)");
-    CHECK(m.chipset.cia_a.icr_data != 0u && m.chipset.cia_a.irq_line == 1u,
+    CHECK(r0561_exact(&m.chipset, 0u).icr_data != 0u && m.chipset.cia_a.irq_line == 1u,
           "*** the timer underflowed, ICR TA latched, and the ENABLED source pulled "
           "CIA-A's /IRQ low (node0142) - R0406's chain, unchanged");
     CHECK((m.chipset.intreq & 0x0008u) != 0u,

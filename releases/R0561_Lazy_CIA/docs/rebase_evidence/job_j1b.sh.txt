@@ -1,0 +1,28 @@
+#!/bin/bash
+# R0561 rebase, job J1b (under the timing lock): J1 again on $1 after the disk-full abort, lean (a --shared clone), with main's suites
+# that reach the CIAs (games_, r0570, xd) added to the subset; then the tests-first run of family S with 0aa351d9's am_cia.c (the A1
+# horizon before the fix) swapped into the same scratch tree; then the trees are removed (the disk is shared and near full).
+set -u
+B=/home/francesco/aminds-build; C=$1; J=$B/r0561rb-jobs
+SRC=$B/r0561rb-dev; BLD=$B/r0561rb-dev-build
+export TMPDIR=$B/tmp
+echo "J1b start $(date '+%F %T') commit $C load $(cut -d' ' -f1-3 /proc/loadavg) free $(df -h / | awk 'NR==2{print $4}')"
+[ -e "$SRC" ] && { echo "J1b: $SRC exists, refusing"; exit 3; }
+git clone -q --shared $B/r0561-rebase-wt "$SRC" && git -C "$SRC" checkout -q --detach "$C" || { echo clone failed; exit 3; }
+git -C "$SRC" log --oneline -1
+cmake -S "$SRC" -B "$BLD" > $J/j1b.cfg.log 2>&1; echo "cfg rc $?"
+nice -n 19 cmake --build "$BLD" -j3 > $J/j1b.build.log 2>&1; echo "build rc $? $(date '+%T') free $(df -h / | awk 'NR==2{print $4}')"
+grep -E "error|warning: comparison" $J/j1b.build.log | head -20
+cd "$BLD" && nice -n 19 ctest -R 'r0561|cia|esync|disk_sense|disk_drive|machine_interrupts|input_port|timing_master|r0559_|smp_barrier|observation|games_|r0570|xd_|r0565' -j3 > $J/j1b.ctest.log 2>&1; echo "ctest rc $?"
+grep -E "tests passed|tests failed|\(Failed\)|\(Timeout\)|Not Run" $J/j1b.ctest.log | head -30
+for t in $(grep -oE '[0-9]+ - [A-Za-z0-9_]+ \(Failed\)' $J/j1b.ctest.log | awk '{print $3}'); do echo "=== rerun alone: $t"; nice -n 19 ctest -R "^$t\$" --output-on-failure 2>&1 | grep -E "FAIL|rror|No such|Passed|Failed" | head -15; done
+echo "=== tests first: family S on 0aa351d9's am_cia.c (the A1 horizon unchanged; expected FAIL), against the Frozen Reference $(date '+%T')"
+git -C "$SRC" checkout -q 0aa351d9 -- src/machine/am_cia.c && git -C "$SRC" diff --stat HEAD | tail -1
+nice -n 19 cmake --build "$BLD" -j3 --target test_cia_lazy_diff test_cia_lazy_diff_ref > $J/j1b.tf.build.log 2>&1; echo "tf build rc $?"
+mkdir -p $B/r0561rb-work
+nice -n 19 bash "$SRC/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh" "$BLD/test_cia_lazy_diff" "$BLD/test_cia_lazy_diff_ref" $B/r0561rb-work/tf 0 1 0 1 0 1 40 200000 2>&1 | grep -v "^  candidate: coverage\|^  candidate: lazy\|^  candidate: checks"; echo "tf rc ${PIPESTATUS[0]}"
+git -C "$SRC" checkout -q HEAD -- src/machine/am_cia.c
+nice -n 19 cmake --build "$BLD" -j3 --target test_cia_lazy_diff test_cia_lazy_diff_ref > $J/j1b.tf2.build.log 2>&1; echo "restored build rc $?"
+nice -n 19 bash "$SRC/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh" "$BLD/test_cia_lazy_diff" "$BLD/test_cia_lazy_diff_ref" $B/r0561rb-work/tf2 0 1 0 1 0 1 40 200000 2>&1 | grep -E "PASS|FAIL|violation"; echo "fixed rc ${PIPESTATUS[0]}"
+cd $B && rm -rf /home/francesco/aminds-build/r0561rb-dev-build /home/francesco/aminds-build/r0561rb-dev
+echo "J1b end $(date '+%F %T') free $(df -h / | awk 'NR==2{print $4}')"

@@ -1,0 +1,82 @@
+ROW 1 capture: no - complete, one identity line, Spooky Town, to t=520, drained
+ROW 2 image: no - tag r0561-f; the [R0581] line once, form WIDE 784 x 572, 5 buffers; the [R0582] line once, rule L1, len 1781248
+ROW 3 stop: no - no FATAL, no WARNING, throttled 0, the flip core on, fstall fmis mix 0, ratio 100
+ROW 4 grant: no - the TALL form 784 x 572, n=5
+ROW 5 answers: no - as expected (or not given: rank 7)
+ROW 6 rule L: no - 73 windows to t=365, none violated
+ROW 7 statement: no - four keys, each yes or no
+VERDICT: PASS | CAUSE: - | DIGITS: -
+REPORTED: R2 t=5 lead=6472 base=6190 diff=282 late=0 base_late=0
+REPORTED: R2 t=10 lead=691 base=78 diff=613 late=0 base_late=0
+REPORTED: R2 t=15 lead=4704 base=4069 diff=635 late=0 base_late=0
+REPORTED: R2 t=20 lead=5497 base=4853 diff=644 late=0 base_late=0
+REPORTED: R2 t=25 lead=4970 base=4337 diff=633 late=0 base_late=0
+REPORTED: R2 t=30 lead=2001 base=1683 diff=318 late=0 base_late=0
+REPORTED: R2 t=35 lead=-1745 base=-1658 diff=-87 late=1 base_late=1
+REPORTED: R2 t=40 lead=-764 base=-932 diff=168 late=1 base_late=1
+REPORTED: R2 t=45 lead=1500 base=1152 diff=348 late=0 base_late=0
+REPORTED: R2 t=50 lead=5565 base=4895 diff=670 late=0 base_late=0
+REPORTED: R2 t=55 lead=4174 base=3673 diff=501 late=0 base_late=0
+REPORTED: R2 t=60 lead=304 base=333 diff=-29 late=0 base_late=0
+REPORTED: R2 t=65 lead=4921 base=4322 diff=599 late=0 base_late=0
+REPORTED: R2 t=70 lead=4317 base=3603 diff=714 late=0 base_late=0
+REPORTED: R2 t=75 lead=6067 base=5336 diff=731 late=0 base_late=0
+REPORTED: R2 t=80 lead=5114 base=4407 diff=707 late=0 base_late=0
+REPORTED: R2 t=85 lead=4110 base=3419 diff=691 late=0 base_late=0
+REPORTED: R2 t=90 lead=4475 base=3865 diff=610 late=0 base_late=0
+REPORTED: R2 t=95 lead=4797 base=4247 diff=550 late=0 base_late=0
+REPORTED: R2 t=100 lead=3087 base=2337 diff=750 late=0 base_late=0
+REPORTED: R2 t=105 lead=1704 base=1279 diff=425 late=0 base_late=0
+REPORTED: R2 t=110 lead=-1752 base=-1920 diff=168 late=1 base_late=1
+REPORTED: R2 t=115 lead=2642 base=2270 diff=372 late=0 base_late=0
+REPORTED: R2 t=120 lead=354 base=-50 diff=404 late=0 base_late=1
+REPORTED: R2 t=125 lead=4569 base=3939 diff=630 late=0 base_late=0
+REPORTED: R2 t=130 lead=4084 base=3636 diff=448 late=0 base_late=0
+REPORTED: R2 t=135 lead=4680 base=4286 diff=394 late=0 base_late=0
+REPORTED: R2 t=140 lead=3537 base=2851 diff=686 late=0 base_late=0
+REPORTED: R2 t=145 lead=2902 base=2300 diff=602 late=0 base_late=0
+REPORTED: R2 t=150 lead=-513 base=-409 diff=-104 late=1 base_late=1
+REPORTED: R2 t=155 lead=3462 base=2784 diff=678 late=0 base_late=0
+REPORTED: R2 t=160 lead=-1014 base=-373 diff=-641 late=1 base_late=1
+REPORTED: R2 t=165 lead=559 base=306 diff=253 late=0 base_late=0
+REPORTED: R2 t=170 lead=3356 base=2750 diff=606 late=0 base_late=0
+REPORTED: R2 t=175 lead=4943 base=4272 diff=671 late=0 base_late=0
+REPORTED: R2 t=180 lead=4671 base=4048 diff=623 late=0 base_late=0
+REPORTED: R2 t=185 lead=3092 base=2483 diff=609 late=0 base_late=0
+REPORTED: R2 t=190 lead=1745 base=1683 diff=62 late=0 base_late=0
+REPORTED: R2 t=195 lead=2957 base=2363 diff=594 late=0 base_late=0
+REPORTED: R2 t=200 lead=-430 base=-227 diff=-203 late=1 base_late=1
+REPORTED: R2 t=205 lead=2086 base=1569 diff=517 late=0 base_late=0
+REPORTED: R2 t=210 lead=2472 base=1929 diff=543 late=0 base_late=0
+REPORTED: R2 t=215 lead=2256 base=1764 diff=492 late=0 base_late=0
+REPORTED: R2 t=220 lead=4144 base=3492 diff=652 late=0 base_late=0
+REPORTED: R2 t=225 lead=830 base=566 diff=264 late=0 base_late=0
+REPORTED: R2 t=230 lead=3324 base=2972 diff=352 late=0 base_late=0
+REPORTED: R2 t=235 lead=4625 base=4027 diff=598 late=0 base_late=0
+REPORTED: R2 t=240 lead=363 base=219 diff=144 late=0 base_late=0
+REPORTED: R2 t=245 lead=4245 base=3560 diff=685 late=0 base_late=0
+REPORTED: R2 t=250 lead=4248 base=3619 diff=629 late=0 base_late=0
+REPORTED: R2 t=255 lead=4185 base=3501 diff=684 late=0 base_late=0
+REPORTED: R2 t=260 lead=4284 base=3635 diff=649 late=0 base_late=0
+REPORTED: R2 t=265 lead=5154 base=4403 diff=751 late=0 base_late=0
+REPORTED: R2 t=270 lead=5119 base=4465 diff=654 late=0 base_late=0
+REPORTED: R2 t=275 lead=5308 base=4579 diff=729 late=0 base_late=0
+REPORTED: R2 t=280 lead=5231 base=4545 diff=686 late=0 base_late=0
+REPORTED: R2 t=285 lead=4165 base=3668 diff=497 late=0 base_late=0
+REPORTED: R2 t=290 lead=4047 base=3505 diff=542 late=0 base_late=0
+REPORTED: R2 t=295 lead=4336 base=3844 diff=492 late=0 base_late=0
+REPORTED: R2 t=300 lead=3051 base=2422 diff=629 late=0 base_late=0
+REPORTED: R2 t=305 lead=785 base=595 diff=190 late=0 base_late=0
+REPORTED: R2 t=310 lead=2717 base=2277 diff=440 late=0 base_late=0
+REPORTED: R2 t=315 lead=-435 base=-421 diff=-14 late=1 base_late=1
+REPORTED: R2 t=320 lead=1860 base=1445 diff=415 late=0 base_late=0
+REPORTED: R2 t=325 lead=-1613 base=-1538 diff=-75 late=1 base_late=1
+REPORTED: R2 t=330 lead=749 base=551 diff=198 late=0 base_late=0
+REPORTED: R2 t=335 lead=2902 base=2363 diff=539 late=0 base_late=0
+REPORTED: R2 t=340 lead=-328 base=-446 diff=118 late=1 base_late=1
+REPORTED: R2 t=345 lead=1895 base=1499 diff=396 late=0 base_late=0
+REPORTED: R2 t=350 lead=-1451 base=-1385 diff=-66 late=1 base_late=1
+REPORTED: R2 t=355 lead=4794 base=4136 diff=658 late=0 base_late=0
+REPORTED: R2 t=360 lead=4791 base=4123 diff=668 late=0 base_late=0
+REPORTED: R2 t=365 lead=4667 base=3990 diff=677 late=0 base_late=0
+REPORTED: R3 windows=73 compared=73 better=65 equal=0 worse=8 sum_diff=32658 mean_diff_floor=447 worst=-1752@t=110 base_worst=-1920@t=110 structure=DIFFERS (recorded, not judged)

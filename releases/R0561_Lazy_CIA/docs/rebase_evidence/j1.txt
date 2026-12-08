@@ -1,0 +1,80 @@
+# R0561 rebase - job J1 (the branch at 1efad155, under the timing lock, 2026-12-07): the structural checks and the CIA ctest subset. Its tests-first step and
+# two ctest failures (smp_barrier_unit, r0561_cia_barrier's first run) were lost to the shared disk filling (ENOSPC at 20:30); J1b repeats it. Build noise removed.
+J1 start 2026-12-07 20:26:10 commit 1efad155 load 1.33 1.67 1.54
+1efad155 R0561 rebase (4): the horizon sees R0565's output mode (ADR-0022 A2.5's dependency, discharged)
+cfg rc 0
+build rc 0 20:26:50
+=== tests/check_cia_lazy_structure.sh
+  [FAIL] (a) am_cia.c names the deferred members (ta, tb, cra, crb, icr_data, icr_mask) only in its twelve functions of D6 (a), by count: am_cia_advance 16, am_cia_e_tick 9, am_cia_horizon 13, am_cia_init 2, am_cia_read 10, am_cia_serial_input 1, am_cia_write 24, icr_raise 4, prb_read 8, timer_started 4, timer_step 6, timer_write_high 2
+         found:    am_cia_advance 16;am_cia_e_tick 9;am_cia_horizon 13;am_cia_init 2;am_cia_read 10;am_cia_serial_input 1;am_cia_write 26;icr_raise 4;prb_read 8;timer_started 4;timer_step 6;timer_write_high 2
+         expected: am_cia_advance 16;am_cia_e_tick 9;am_cia_horizon 13;am_cia_init 2;am_cia_read 10;am_cia_serial_input 1;am_cia_write 24;icr_raise 4;prb_read 8;timer_started 4;timer_step 6;timer_write_high 2
+  [FAIL] (a) in tests/ and releases/*/tests/ no suite reads a chipset CIA's deferred field directly or calls a CIA reader or writer on a chipset's CIA, but two pinned instances (test_esync_access's negative-control write in test_determinism, R0498's REF suite's set_led); bare-am_cia_t suites never name a chipset
+         found:    releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c P2 set_led 2;releases/R0565_Games_Corrections/tests/host/test_games_b_cia_output.c P1 t_b11 1;releases/R0565_Games_Corrections/tests/host/test_games_b_cia_output.c P1 t_b7_machine 2;releases/R0565_Games_Corrections/tests/host/test_games_b_cia_output.c P2 t_b11 3;releases/R0565_Games_Corrections/tests/host/test_games_b_cia_output.c P2 t_b7_machine 6;releases/R0570_External_Drives_Profile/tests/host/bus_trace_r0570.c P1 main 6;releases/R0570_External_Drives_Profile/tests/host/test_xd_units.c P1 group_g_two_selected 2;releases/R0570_External_Drives_Profile/tests/host/test_xd_units.c P2 group_c_sense 3;releases/R0570_External_Drives_Profile/tests/host/test_xd_units.c P2 group_g_two_selected 1;tests/machine/test_esync_access.c P1 test_determinism 2
+         expected: releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c P2 set_led 2;tests/machine/test_esync_access.c P1 test_determinism 2
+  [FAIL] (a) the suites that name am_cia_e_tick / am_cia_advance as a call or a stub are pinned by name: test_cia_core.c (a bare am_cia_t), R0561's T2 harness (its independent H steps a COPY of the exact CIA), and the three single-TU harnesses that compile the Frozen Reference's am_chipset.c and STUB am_cia_e_tick (R0443, R0445, R0484: no deferred state)
+         found:    releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c;releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c;releases/R0484_Denise_Serializer_Step/tests/host/test_denise_serializer_step.c;releases/R0561_Lazy_CIA/tests/host/test_cia_lazy_diff.c;releases/R0565_Games_Corrections/tests/host/test_games_b_cia_output.c;releases/R0580_Right_Edge/tests/host/test_right_edge_quiet.c;tests/machine/test_cia_core.c
+         expected: releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c;releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c;releases/R0484_Denise_Serializer_Step/tests/host/test_denise_serializer_step.c;releases/R0561_Lazy_CIA/tests/host/test_cia_lazy_diff.c;tests/machine/test_cia_core.c
+R0561 CIA LAZY STRUCTURE: FAIL
+rc 1
+=== tests/check_audio_lazy_structure.sh
+R0559 AUDIO LAZY STRUCTURE: PASS
+rc 0
+=== tests/check_hash_coverage.sh
+rc 0
+=== tests/check_component_observation.sh
+rc 0
+=== tests/check_drive_event_closure.sh
+rc 0
+=== tests/check_smp_barrier.sh
+rc 0
+=== releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh
+rc 0
+      Start 316: r0559_audio_lazy_structure
+16/28 Test #316: r0559_audio_lazy_structure ........   Passed    7.29 sec
+      Start 317: r0559_audio_loop_split
+17/28 Test #313: r0559_audio_diff ..................   Passed   14.56 sec
+      Start 318: r0559_audio_loop_split_selftest
+18/28 Test #318: r0559_audio_loop_split_selftest ...   Passed   32.67 sec
+      Start 344: r0564_observation_mutants
+19/28 Test #344: r0564_observation_mutants .........***Not Run (Disabled)   0.00 sec
+      Start 458: r0561_cia_diff
+20/28 Test #458: r0561_cia_diff ....................   Passed   15.66 sec
+      Start 459: r0561_cia_barrier
+21/28 Test #459: r0561_cia_barrier .................***Failed    0.01 sec
+      Start 460: r0561_cia_equal
+22/28 Test #460: r0561_cia_equal ...................   Passed    0.02 sec
+      Start 461: r0561_cia_lazy_structure
+23/28 Test #317: r0559_audio_loop_split ............   Passed   52.00 sec
+      Start 467: r0543_observation_7d_mutants
+24/28 Test #297: r0542_observation_7c_mutants ......   Passed   73.87 sec
+      Start 558: cia_serial
+25/28 Test #558: cia_serial ........................   Passed    0.00 sec
+      Start 566: kbd_cia_integration
+26/28 Test #566: kbd_cia_integration ...............   Passed    0.19 sec
+27/28 Test #461: r0561_cia_lazy_structure ..........***Failed   11.46 sec
+28/28 Test #467: r0543_observation_7d_mutants ......   Passed  115.63 sec
+
+85% tests passed, 4 tests failed out of 27
+
+Total Test time (real) = 184.73 sec
+
+The following tests did not run:
+	344 - r0564_observation_mutants (Disabled)
+
+The following tests FAILED:
+	127 - games_b_cia_output (Failed)
+	256 - smp_barrier_unit (Failed)
+	459 - r0561_cia_barrier (Failed)
+	461 - r0561_cia_lazy_structure (Failed)
+Errors while running CTest
+Output from these tests are in: /home/francesco/aminds-build/r0561rb-dev-build/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
+=== tests first: family S on 0aa351d9 (the A1 horizon unchanged; expected FAIL), against the Frozen Reference 20:30:24
+error: copy-fd: write returned: Spazio esaurito sul device
+fatal: copia del file in '/home/francesco/aminds-build/r0561rb-tf/.git/objects/pack/pack-8a497aebcfdfeee7cecac5c8c987e85c48ae2b53.pack' non riuscita: Spazio esaurito sul device
+fatal: cannot change to '/home/francesco/aminds-build/r0561rb-tf': File o directory non esistente
+tf build rc 1
+bash: /home/francesco/aminds-build/r0561rb-tf/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh: File o directory non esistente
+tf rc 127
+J1 end 2026-12-07 20:30:25
+J1 EXIT 0

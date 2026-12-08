@@ -1,0 +1,5 @@
+tearing_seen: no
+stutter_or_flashing_seen: no
+picture_sound_usual: si
+firmware_same: si
+note: 1.No; 2 NO;3 Si; 4 SI

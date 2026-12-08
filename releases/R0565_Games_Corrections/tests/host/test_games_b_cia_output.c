@@ -309,6 +309,33 @@ static void t_b12(void)
 #define CIAA_CRA 0x00BFEE01u
 #define CIAA_ICR 0x00BFED01u
 
+/*
+ * [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A1 D8 T1, RATIFIED 2026-11-15, "R0561: ratifico; Q1 a; Q2 a; Q3 b;
+ * Q4 a"; releases/R0561_Lazy_CIA/docs/rebase_record.txt). Under A1 a chipset's CIAs AS STORED are exact only when the deferred
+ * E ticks are paid, and the horizon is armed only at the chipset's own entries. So in the machine tree this suite's machine half
+ * writes CIA-A through am_chipset_cia_write (pay, write, re-arm: O3) and reads its Timer A counter and ICR data through the exact
+ * view, am_chipset_cia_exact (O8); before, it wrote m->chipset.cia_a with am_cia_write and read its fields directly, which read a
+ * stale counter (T-B7, "at 0") and a stale ICR (T-B11, "the clock reads 0") on R0561's tree. The Frozen Reference tree and the
+ * fail-first build (R0565_BASE, the unchanged machine) have no deferred state and keep the direct form. The assertions, the
+ * programmed values and the stepping are unchanged. Amended where it lives (R0561's T1 practice for test_machine_cia.c and the
+ * other direct readers).]
+ */
+#if defined(R0565_TREE_REFERENCE) || defined(R0565_BASE)
+#define R0561_CIAA_WRITE(m, reg, v) ((void)am_cia_write(&(m)->chipset.cia_a, (reg), (v)))
+#define R0561_EXACT_A(m)            ((m)->chipset.cia_a)
+#else
+#define R0561_CIAA_WRITE(m, reg, v) ((void)am_chipset_cia_write(&(m)->chipset, 0u, (reg), (v)))
+#define R0561_EXACT_A(m)            r0561_exact_a(m)
+static am_cia_t r0561_exact_a(const am_machine_t *m)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(&m->chipset, 0u, &e);
+    return e;
+}
+#endif
+
 static void t_b7_machine(void)
 {
     am_machine_t *m = new_machine();
@@ -318,14 +345,14 @@ static void t_b7_machine(void)
 
     printf("T-B7 (machine): CIA-A's /IRQ from SP raises PORTS in INTREQ (ADR-0023 A1)\n");
     park_copper(m);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_TALO, 3u);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_TAHI, 0u);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_CRA, 0x00u);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_ICR, 0x88u);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_CRA, CRA_OUT_CONT);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_SDR, 0x00u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_TALO, 3u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_TAHI, 0u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_CRA, 0x00u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_ICR, 0x88u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_CRA, CRA_OUT_CONT);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_SDR, 0x00u);
     for (i = 0u; i < 5u * 4u * 20u && ports_at == 0u; i++) {
-        uint16_t before = m->chipset.cia_a.ta.counter;
+        uint16_t before = R0561_EXACT_A(m).ta.counter;
         int e_tick;
 
         e_tick = (m->timing.cck % AM_TIMING_E_PERIOD_CCK) == AM_TIMING_E_PERIOD_CCK - 1u;
@@ -333,7 +360,7 @@ static void t_b7_machine(void)
         if (!elapse(m, 1u)) {
             break;
         }
-        if (m->chipset.cia_a.ta.counter != before && before == 0u) {
+        if (R0561_EXACT_A(m).ta.counter != before && before == 0u) {
             under++;
         }
         if ((m->chipset.intreq & AM_CHIPSET_INT_PORTS) != 0u) {
@@ -370,9 +397,9 @@ static void t_b11(void)
         return;
     }
     park_copper(m);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_TALO, 0u);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_TAHI, 0u);
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_CRA, CRA_OUT_CONT);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_TALO, 0u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_TAHI, 0u);
+    R0561_CIAA_WRITE(m, AM_CIA_REG_CRA, CRA_OUT_CONT);
     memset(&tr, 0, sizeof(tr));
     (void)am_bus_trace_attach(&m->bus, &tr, rec, 64u);
     CHECK(am_machine_step(m) == AM_OK && m->cpu.pc == R0565_X + 6u, "the MOVE.B to SDR executes");
@@ -390,7 +417,7 @@ static void t_b11(void)
         if (!elapse(m, 1u)) {
             break;
         }
-        if ((m->chipset.cia_a.icr_data & AM_CIA_ICR_SP) != 0u) {
+        if ((R0561_EXACT_A(m).icr_data & AM_CIA_ICR_SP) != 0u) {
             sp_cck = m->timing.cck;
         }
     }

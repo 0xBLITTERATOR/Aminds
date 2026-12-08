@@ -1,0 +1,15 @@
+R0561 - sitting S1 (2026-12-08): the reading of the CLOSED capture
+==================================================================
+He said "cattura chiusa" (2026-12-08, after 12:00). This supersedes reading_s1.txt, which was made on a capture still being written and is withdrawn.
+
+Capture: logs/r0561_s1_f.log (not tracked), sha256 8bf74aa0de9843599e888feb5561ef58deb878fc22259289e2ea79aa858db4d8, 203511 bytes.
+His answers, word for word: "1.No; 2 NO;3 Si; 4 SI" (runs/s1/statement.txt: tearing_seen no, stutter_or_flashing_seen no, picture_sound_usual si, firmware_same si).
+
+Readers (run_sheet_s1.txt commands, --cck DIFFERS): both exit 0; VERDICT, ALSO APPLIES and REPORTED lines identical (runs/s1/).
+  ROW 1 capture: no - complete, one identity line, Spooky Town, to t=520, drained
+  ROW 2 image: no - r0561-f; [R0581] 784 x 572, 5 buffers; [R0582] rule L1, len 1781248
+  ROW 3 stop: no; ROW 4 grant: no (tall, n=5); ROW 5 answers: no; ROW 6 rule L: no - 73 windows to t=365, none violated; ROW 7 statement: no
+  VERDICT: PASS
+  REPORTED (not judged): R3 windows=73 better=65 worse=8 sum_diff=32658 mean_diff_floor=447 worst=-1752@t=110 base_worst=-1920@t=110 structure=DIFFERS
+  R2 t=10 691 (base 78), t=120 354 (base -50), t=350 -1451 (base -1385), t=160 -1014 (base -373).
+The sheet: the boot says R0561 does no harm on Spooky Town; it does not measure the gain. Freeze is a separate step with his word (Gate 5).

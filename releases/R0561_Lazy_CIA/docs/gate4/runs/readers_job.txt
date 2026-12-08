@@ -1,0 +1,14 @@
+=== start 2026-12-08 08:51:51
+[PASS] read_s1_r0561.py selftest (the base r0582_s1_f2.log by its sha256: t=10 +78/0, t=110 -1920/1, t=120 -50/1, 73 windows to t=365; the geometry's len; the ladder's order; the injected cases are inject_s1_r0561.py's)
+rc=0
+[PASS] read_s1b_r0561.py selftest (the base r0582_s1_f2.log by its sha256: t=5 +6190/0, t=350 -1385/1, 73 windows to t=365; the base's own [R0582] line parses; rank 5 just above rule L; the injected cases are inject_s1_r0561.py's)
+rc=0
+inject rc=0
+  [PASS] I-SPAN+FAIL-L: WARNING flip-span and a violation -> VERDICT: STOP | CAUSE: SPAN | DIGITS: line=54
+  [PASS] I-FELL+STUTTER: NOT TALLER and stutter: the grant first -> VERDICT: INVALID | CAUSE: NOT-TALLER | DIGITS: form=WIDE height=512 width=784
+inject_s1_r0561: 88 cases; every case as declared, the readers agree to the digit
+0
+mutants rc=0
+mutate_read_s1_r0561: M0 PASS; 48 mutants (41 pairs, 41 of them killed by a case read otherwise than declared); every one killed, every pair by a case
+=== end 2026-12-08 08:52:54
+JOB DONE

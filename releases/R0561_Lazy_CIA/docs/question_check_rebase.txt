@@ -1,0 +1,160 @@
+R0561 rebase: fresh check of domanda_rebase_draft.txt (2026-12-08)
+Checker: fresh agent, adversarial. Sources read: rebase_record.txt (whole), rebase_evidence/ (verify_runs.txt, j2b.txt),
+verify logs r0561rb-verify1..4.log, origin/r0561-gate0 domande_ratifica.md, ADR-0022 (A2.5, ADR-0091 annotation), ADR-0023 D-A3.8,
+SIMD_PATHS_MILESTONE_STATE.md, R0582 gate5_freeze.txt and gate4/reading_s1_second.txt, R0582 gate1/sitting_plan.txt, R0558/R0559/R0562 freeze records,
+am_cia.c (horizon) on r0561-rebase. No tracked file edited.
+
+COUNTS: 20 claims checked: 9 TRUE, 9 LOOSE, 1 FALSE, 1 NO SOURCE (as stated). 1 FALSE needs correcting before it reaches him; 3 omissions matter.
+
+-------------------------------------------------------------------------------
+CLAIMS
+-------------------------------------------------------------------------------
+1. Four verify attempts; three earlier stops had three different causes (16-byte size in one configuration; an annotation a check rejects; the disk full). TRUE.
+   verify_runs.txt: v1 EXIT 2 (XD machine without the cores 1,524,704 -> 1,524,720; record 4.5), v2 EXIT 2 (check_smp_release R8, mmu.h annotation), v3 EXIT 2
+   (mutate_cores, "build-fail", disk), v4 EXIT 0. Logs agree (v1 70 / v2 4 / v3 11 lines containing [FAIL], all but v3's real stop are planted-defect text; v3's
+   own "[FAIL] identity: T-RESET build-fail" is the disk). Note: the "disk" cause is the record's inference (the scratch tree was lost; rerun alone on tmpfs passed 26/26),
+   not a directly observed ENOSPC in verify 3's log. The draft states it as plain fact. LOOSE only on that word; acceptable for him.
+
+2. "Clean-clone verify exit 0". TRUE. VERIFY_EXIT=0 is in verify_runs.txt (the log itself ends "[100%] Built target verify", no exit line); 0 lines starting [FAIL];
+   my count of lines starting [PASS] is 38,375 against the record's 38,376 (leading-space counting, immaterial). Verified commit is 01aaa7ae; the branch head 2224a9c3 adds docs only.
+
+3. "716 random machines (400+100+16+200) identical to the Frozen Reference". LOOSE. Arithmetic right (R 400, D 100, L 16, S 200 = 716, record section 5). But:
+   (a) the unit is a SEED (a random program of CPU accesses and idle colour clocks, 200,000-600,000 clocks each), not a "machine"; for him "716 programmi casuali" is truer;
+   (b) the full-size T2 ran on 734cf69a, not on the verified 01aaa7ae. The diff 734cf69a..01aaa7ae touches src/hal/rpi4/main.c (one size figure) and two check scripts only,
+       so the claim holds, but "the verified commit" and "the commit the proofs ran on" differ and the record says so only by implication;
+   (c) the verify itself reruns T2 at 20 x 200,000 (smaller).
+   Suggested: "716 programmi casuali (400+100+16+200), uguali al Frozen Reference".
+
+4. "With the external drives identical to the unchanged machine". TRUE (T2-XD, four families, 0 violations; PB6 mutant caught; XD across the merge on three runs). The comparison is
+   against the UNCHANGED machine (059ff565), not the Frozen Reference; the draft words it so. OK.
+
+5. "The Oracle at epsilon 0 and byte-identical to the unchanged machine on the four titles". TRUE (T5 in j2b.txt: VERDICT PASS, differing 0, rows/audio/manifest/barrier byte-identical;
+   129 PASS / 0 FAIL). Ran on 734cf69a, same remark as 3(b).
+
+6. "27 of 27 planted defects caught". TRUE (j2b.txt T4: 27 KILLED lines, "every mutant is killed, M0 passes"). Not to be confused with mutate_cores 26/26 in the verify (a different set).
+
+7. "About 1.2-1.6 thousand instructions a line". TRUE (record section 6: 1,230 in the F image's own code, 1,590 by Gate 0's unit method). Both counted by hand on the compiler output, not measured.
+
+8. "About 1 % of core 0's work in Spooky". LOOSE. 0.8-1.0 % is against 151-156 k instructions a line from R0558 S1's map, "NOT re-measured on today's code, which carries R0581's tall frame and
+   R0582's clean on core 2" (record section 6). The draft's "stima" word covers part of it; it should say the denominator is November's. Also about 30 instructions a line of evaluated-tick cost
+   are not netted (immaterial).
+
+9. "Roughly 85-330 us a field". TRUE as arithmetic: 0.4-1.6 k cycles a line x 313 lines / 1.5 GHz = 83-334 us; the record says "none is a bound", and the range spans an IPC assumption. Fine as "stima".
+
+10. "Core 0 is the core that was late at the last per-core reading (R0558, 15 November)". FALSE as worded.
+    - R0558 S1 (15 Nov, the sitting): core 0's own work reached 103.8 % of B at t=40 (short by at most 3.8 % of a line) (R0558 gate5_freeze.md).
+    - R0559 (lazy audio) in the SAME visit read S1 again: "no window over B, peak 96.7 % (was 103.8 %)" (R0559 gate5_freeze.md, line 21). That is the later and last per-core reading.
+    - R0552's K1 (7 Nov) read core 1 (Denise) late and core 0 not (87.5 %).
+    - R0562's probe (16 Nov) read the picture's clean (2,083 cycles a line), not core 0's total.
+    So the true statement: core 0 was 3.8 % over at R0558; after R0559 the same day, 3.3 % under, no window over; no per-core reading since (R0581/R0582 changed the picture).
+    The sentence as drafted makes the saving look aimed at a live problem; it is not.
+
+11. Rule-L figures: "worst -1920 us against -5000; t=10 +78 us". TRUE (R0582 gate5_freeze.txt and gate4/reading_s1_second.txt: 73 windows to t=365, none violated, t=10 +78 us 0 late,
+    worst t=110 -1,920 us). Caveat to say: that is R0582's image; R0561 would sit on a different one.
+
+12. "check_cck_structure.sh DIFFERS; before a freeze one boot with rule L on Spooky is needed". LOOSE. DIFFERS is TRUE (SC1 enter_one_cck.part.0 3,156 -> 3,612; SC2/SC3 same; main alone is SAME
+    STRUCTURE). The obligation (ADR-0023 D-A3.8 item 4, his "b: avviso + riga Spooky") is that a SITTING that boots R0561's code carries a Spooky rule-L row; the check is report-only and does not
+    block. "Needed before a freeze" is the project's practice (a board reading before freezing a layout change), not that rule's letter. Also the draft omits WHY it matters: R0563 showed
+    an equal instruction count with a different layout failed rule L (D-A3.8 annotation), and nothing here can tell the sign for this layout (record section 6, "NOT MEASURED").
+
+13. "About nine minutes". LOOSE. Source is R0582's sitting plan (6.5 min Spooky to t>=365 + answers + 2 min wait = "circa nove minuti"). For R0561 no plan is written; same shape, so plausible, but
+    say "come quello di R0582".
+
+14. "About 2 hours" verify. TRUE (verify 4: 00:36:11-02:46:35 = 2 h 10 min, on tmpfs, three cores).
+
+15. His Q1 a terms: "no merge, no image until he sees the numbers and decides". TRUE as quoted (domande_ratifica.md: "non unisco a main e non avvio l'immagine (3) ... finché non vedi i numeri di (1) e (2) e decidi tu").
+    BUT option a is only LOOSELY consistent, because the draft drops two parts of his own terms:
+    (i) his Q1 a / Q3 b said image (3) starts "solo se dopo (2) la regola L non passa ancora" and "Se (1) passa la regola L, (3) non serve". Rule L passes today. So option a is not the
+        continuation of his rule, it is a NEW decision against its stated condition; he should be told that, in one sentence;
+    (ii) "the numbers" he was promised were S1 (core 0 in cycles a line) on (1) and (3), because "F non vede il CIA, S1 sì" (Q3 text). The boot in option a is rule L only (F image) and the draft
+        calls the aim "più margine per il core 0". An F boot cannot show that gain; it can only show whether the layout costs rule L. The numbers he asked for would need S1 as well
+        (a longer/other boot), or the draft must say plainly that the gain stays an estimate after the boot.
+    Not a contradiction of "no merge/no image until he decides": he IS deciding now.
+
+16. "In the same visit as R0583's boot (two images, two boots)". LOOSE / NO SOURCE for the visit. R0583 is ratified (2026-12-08) with "un avvio, guadagno non misurato" and Gate 3 still running;
+    its image (kernel8-r0583-f) does not exist yet and no visit is scheduled in any source. "Two images, two boots" does follow his minimise-board-runs rule better than two visits, but:
+    (a) it is not the minimum: the R0582 precedent was ONE combined image, one boot (his choice, "UN avvio con UN'immagine"); a combined R0561+R0583 image is one boot but a failure of rule L could
+        not be assigned to either, and R0561 cannot be merged on the strength of a combined boot unless he accepts that;
+    (b) whichever of R0561 and R0583 freezes second must rebase/re-read check_cck_structure.sh against the other's moved base; the draft says nothing of that (R0561's rebase just cost 13 commits and 4 verifies);
+    (c) the draft does not offer (a) as a choice, it presumes the visit.
+
+17. Q2: "come diceva la dipendenza che hai ratificato (A2.5)". LOOSE. A2.5's dependency sentence (ADR-0022 line 564) says: "on rebase onto R0565, re-check L1's text and check_cia_lazy_structure.sh against
+    am_cia_e_tick's new output-mode block". It does not say "extend the horizon"; the horizon extension is what the re-check FOUND (family S failed first: I2 229,850, I4 16,032, 28 of 40 seeds differ).
+    The record itself (Q-R1) says "in this session's reading". And "ratified" is by his advance blanket ("ok ratifico a priori tutto quello che avrai da richiedermi al punto 2", ADR-0022 line 491), within R0565's
+    answers; not a specific yes to this sentence. The draft overstates the authority.
+
+18. Q2: "una terza condizione sul timer A". TRUE (am_cia_horizon: Timer A's own mask bit, Timer B chained and enabled (b_chained_enabled), and now sp_enabled_transmission).
+
+19. Q3 premise: "ora ammette un solo blocco dichiarato di R0561 per file; la regola scritta non cambia". TRUE (record 4.3: am_cia.c 113 lines and am_cia.h 23 lines of pure insertion; rest compared char for char;
+    check_r0565_twins PASS 19; games_twins and games_refguard failed before). "confronta i file del CIA interi tra due versioni" is vague: it compares the NEW machine's CIA files with the FROZEN REFERENCE's.
+
+20. Recommendation (a) honest? LOOSE (see section "Recommendation").
+
+-------------------------------------------------------------------------------
+ARE Q2 AND Q3 REALLY HIS, FAIRLY WORDED?
+-------------------------------------------------------------------------------
+Q2: Not a design choice. The code is already the only exact one (without it, 28 of 40 seeds differ from the Reference); the question is only the paper: "application of the rule" vs "dated addendum to A1".
+It changes a ratified function, so telling him and letting him pick the paper form is right (Architectural Authority, section 6.3, and the project's habit of recording changes to ratified text). Wording issues: item 17
+(A2.5 overstated), and option a's "con la prova scritta prima" is true (tests first, 0aa351d9) but jargon-free enough. Fair, once corrected. It matters in b and c only trivially: the extension exists on the branch either way,
+so "only if a" is right for asking, but say that nothing about the code changes with his answer.
+Q3: Amends where it lives an assertion of R0565 that guards a ratified guarantee (the CIA output block equals the Reference's). His to know; the draft is fair about the effect. Option b "Ne parliamo" is not a real
+alternative (the record found none; without the change the check fails). Offer a real one or say there is none: "b: no: allora il controllo continua a fallire e R0561 non può essere unita finché non decidiamo come".
+Both could be one question (one yes covers the paper for R0561's rebase); asking them after the choice is fine only if he picks a. If he picks b or c they are moot or deferred, so keep them conditional as drafted.
+
+-------------------------------------------------------------------------------
+RECOMMENDATION: is "a (Recommended)" honest?
+-------------------------------------------------------------------------------
+Not as drafted. Facts against presenting a as the clear choice:
+- the gain is an estimate by counted instructions; no board number exists for it (record section 6), and the PC timing in November was "nel rumore" (domande_ratifica.md: +2.3/+2.1/-1.4/+2.1 %);
+- the deficit R0561 was opened for is gone (rule L passes with margin; core 0 was already under B after R0559, 96.7 % peak, 15 Nov);
+- the boot proposed cannot measure the gain (F image: "F non lo vede"), only whether the changed layout (+14 % instructions in the hottest function) hurts rule L; the layout risk is real and unsigned (R0563 precedent);
+- merging also needs a second 2-hour verify, a second rebase against R0583 whichever lands second, and the shared disk is 98-100 % full (record, closing note), which cost verify 3.
+For a: capacity "for games to come" (his plan after Spooky: one demo, then games) is a genuine reason, and the exactness evidence is strong. So a is defensible, b is defensible; the draft should present them as a
+judgement call with an honest label ("consiglio a, ma è un investimento, non una correzione") or drop "(Recommended)" on a. My own reading: b is the lower-risk reading of his own rules (decide on numbers; no deficit;
+cost of waiting is only a future realignment); a is right only if he wants the margin before the games. I would recommend neither strongly, or b, and say why.
+
+-------------------------------------------------------------------------------
+OMISSIONS (ranked)
+-------------------------------------------------------------------------------
+O1. His own condition lapsed: image (3) was to start only if rule L still failed after (1) and (2); it passes. Say so (item 15 i).
+O2. The boot in a measures harm, not gain; S1 is what would measure the gain, and the draft says "più margine" as if the boot proved it (item 15 ii, 10).
+O3. The latest per-core reading of core 0 was under B (96.7 %), not late (item 10).
+O4. What "c: la chiudo senza unirla" costs, concretely: ADR-0022 Amendment A1 and ADR-0041 A1's two amended sentences (his Q4 a) are RATIFIED text with no code; the record must say withdrawn/not implemented;
+    R-BUS-LAZY's row closes "not done"; A2.5 and the ADR-0091 annotation still say "R0561 held" and need a pointer; the rebase work (13 commits, 4 verifies, ~1 day, the six debts found) is kept on a branch,
+    not lost, but would never be run. Also the Roadmap's "lazy" family (audio R0559 done, CIA not) stays half.
+O5. What "b: resta ferma" costs: the next rebase will again need R0561's rows in every structural list main gains, plus its own debts (this one found six not on the ledger); each release of R0583's kind that touches
+    am_chipset/am_audio lists widens it. "Col tempo" should read "e ogni release che tocca il chipset la rende più cara".
+O6. Q-R3's lever: part of SC1's growth (136 -> 388 instructions) is R0570's cold DF3 read now inlined; keeping it out of line (noinline) is a possible, untried lever. Not made (Smallest Correct Change), and right not to ask now,
+    but one sentence tells him what happens if the boot fails at t=10: first lever, then one more boot. Without it, a failed boot looks like the end of the road.
+O7. The ordering/rebase interaction with R0583 (item 16 b) and the one-combined-image alternative (item 16 a).
+O8. The disk: 98-100 % full for the whole run; the freeze verify will again need the tmpfs placement. Not a question for him, but the 2-hour figure assumes it.
+O9. R0561's own sitting needs a written plan, a run sheet and the foreseen-failure injection on the PC (his rule 2026-11-25) before any image is delivered; "nove minuti" is the boot, not the preparation.
+
+-------------------------------------------------------------------------------
+CORRECTED CONTEXT LINES (English, for the message)
+-------------------------------------------------------------------------------
+- "Core 0 was over its budget by at most 3.8 % at R0558's reading (15 November); after R0559 the same day its peak was 96.7 % of B with no window over; it has not been read per core since."
+- "Saving: an estimate by counting instructions: about 1.2-1.6 thousand a line, 0.8-1.0 % of the 151-156 thousand a line measured in November (not re-measured on today's code), roughly 85-330 us a field."
+- "Exact: 716 random programs (400+100+16+200) identical to the Frozen Reference; ..." (proofs on 734cf69a; the verified commit 01aaa7ae differs in one size figure and two checks).
+- "DIFFERS obliges a Spooky Town rule-L row in any sitting that boots R0561's code (ADR-0023 D-A3.8 item 4); layout alone cost rule L at R0563."
+
+-------------------------------------------------------------------------------
+CORRECTED ITALIAN
+-------------------------------------------------------------------------------
+Q1 question:
+"R0561 (CIA pigro) è pronta sul codice di oggi ed esatta (716 programmi casuali uguali al Frozen Reference, Oracolo a epsilon 0 su quattro titoli, 27 difetti su 27 trovati, verifica 4 su 4 tentativi riuscita al quarto). Il guadagno è solo una stima: circa l'1% del lavoro del core 0 su Spooky (85-330 µs a campo, su cifre di novembre), mai misurato sulla scheda. Il ritardo per cui era nata non c'è più: Spooky passa la regola L (peggiore -1.920 µs contro -5.000) e già dopo R0559 il core 0 stava sotto il suo limite (96,7%). Tu avevi detto che l'immagine con R0561 serviva solo se la regola L continuava a fallire: non fallisce. Cosa ne faccio?"
+
+ a "a: la porto avanti (Consiglio incerto: dipende da quanto margine vuoi per i giochi)": "Un avvio di circa nove minuti sulla scheda (regola L su Spooky, come quello di R0582), perché la forma della funzione più calda cambia e un cambio di forma ha già fatto fallire la regola L (R0563). L'avvio dice se R0561 fa danno, non misura il guadagno (per quello servirebbe anche S1). Se passa: unione e congelamento con una verifica (circa 2 ore). Se fallisce a t=10, provo prima a spostare fuori dalla funzione calda una lettura dei drive esterni (una leva possibile) e te lo chiedo prima di un secondo avvio. L'avvio può stare nella visita di R0583 (due immagini, due avvii) oppure su un'unica immagine con R0583 (un avvio, ma se fallisce non si sa di chi è); quando R0583 avrà l'immagine ti chiedo quale. Chi arriva secondo tra R0561 e R0583 va riallineata al cambio dell'altra."
+ b "b: resta ferma (Consiglio)": "Il ramo resta pronto e verificato; si riprende se un titolo mostra un ritardo del core 0. Ogni release che tocca il chipset la renderà più cara da riallineare (questa volta: 13 commit, 4 verifiche e sei difetti trovati lungo la strada)."
+ c "c: la chiudo senza unirla": "Il lavoro resta sul ramo ma non viene mai usato. L'ADR-0022 A1 e le due frasi dell'ADR-0041 A1 che hai ratificato restano scritti senza codice: li annoto come non realizzati, chiudo la riga R-BUS-LAZY come 'non fatta' e correggo i rimandi a 'R0561 ferma'. Niente avvio."
+ (If he prefers one voice: put "Consiglio" only on the option he would pick after reading the cost lines; the checker's reading is b.)
+
+Q2 question (only if a):
+"R0561: per la modalità di uscita seriale che R0565 ha aggiunto dopo la tua ratifica, ricontrollando come diceva la nota di R0565 (A2.5) ho trovato che anche la funzione che calcola fin quando il CIA può restare pigro non vedeva un caso (un underflow del timer A durante una trasmissione seriale con interrupt abilitato): senza la correzione 28 prove casuali su 40 differiscono dal Frozen Reference. Ho aggiunto una terza condizione sul timer A. Il codice è lo stesso in entrambe le risposte: cambia solo come lo registro. Come lo scrivo?"
+ a "a: come applicazione della regola (Recommended)": "Lo registro come applicazione della regola ratificata (ADR-0022 A1), con la prova scritta prima."
+ b "b: come aggiunta all'ADR": "Un'aggiunta datata all'ADR-0022 A1, che ti porto da ratificare."
+
+Q3 question (only if a):
+"R0561: un controllo di R0565 confronta i file del CIA della macchina nuova con quelli del Frozen Reference, interi; R0561 aggiunge a ciascun file un blocco di funzioni nuove (113 e 23 righe) e il Reference non ha il debito pigro. Ora il controllo ammette quel solo blocco dichiarato per file e confronta tutto il resto carattere per carattere. La regola scritta ('lo stesso testo nei due alberi') non cambia, cambia come il controllo la applica. Confermi?"
+ a "a: confermo (Recommended)"
+ b "b: no": "Allora il controllo continua a fallire su R0561 e non si può unire finché non decidiamo un'altra forma (non ne ho trovata un'altra)."

@@ -1,0 +1,24 @@
+R0561 after the rebase - draft of the questions for Francesco (2026-12-08; to be fresh-checked before it is put)
+
+CONTEXT (message)
+- R0561 (the lazy CIA: the two CIAs' E tick applied only when someone looks) is rebuilt on today's code (main with R0581+R0582), branch r0561-rebase. Clean-clone verify exit 0 (fourth attempt; the three earlier stops had three different causes: a 16-byte size in one configuration, an annotation a check rejects, the disk full).
+- Exact: compared with the Frozen Reference on 716 random machines (four families), identical; with the external drives identical to the unchanged machine; the Oracle at epsilon 0 and byte-identical to the unchanged machine on the four titles; 27 of 27 planted defects caught.
+- Saving, an estimate by instruction count (Gate 0's method): about 1.2-1.6 thousand instructions a line, about 1 % of core 0's work in Spooky, roughly 85-330 µs a field. Core 0 is the core that was late at the last per-core reading (R0558, 15 November).
+- Today Spooky passes rule L (worst -1920 µs against -5000; t=10 +78 µs): the deficit R0561 was opened for (November) is not there today.
+- The shape of core 0's hottest function changes (check_cck_structure.sh: DIFFERS), so before a freeze one boot on the board with rule L on Spooky is needed (about nine minutes).
+
+Q1 (header "R0561")
+"R0561 (CIA pigro) è pronta sul codice di oggi ed esatta. Toglie al core 0 circa l'1% (stima, 85-330 µs a campo). Oggi Spooky passa senza; il ritardo per cui era nata non c'è più. Cosa ne faccio?"
+ a "a: avvio e congelo (Recommended)": "Un avvio di circa nove minuti sulla scheda (regola L su Spooky), nella stessa visita dell'avvio di R0583 (due immagini, due avvii); se passa, congelamento con una verifica (circa 2 ore). Più margine per il core 0, che era quello in ritardo, per i giochi che verranno."
+ b "b: resta ferma": "Il ramo resta pronto e verificato; si riprende se un titolo mostra un ritardo del core 0. Col tempo andrà riallineata di nuovo."
+ c "c: la chiudo senza unirla": "Registrata come lavoro fatto e non usato. Niente avvio."
+
+Q2 (header "Orizzonte") [only if a]
+"R0561: per la modalità di uscita seriale aggiunta da R0565 dopo la tua ratifica, ho esteso la funzione che calcola fin quando il CIA può restare pigro (una terza condizione sul timer A). È la regola già ratificata (ADR-0022 A1) applicata alla novità di R0565, come diceva la dipendenza che hai ratificato (A2.5). Va bene così?"
+ a "a: va bene così (Recommended)": "Lo registro come applicazione della regola, con la prova scritta prima."
+ b "b: scrivilo come aggiunta all'ADR": "Un'aggiunta datata all'ADR-0022 A1, che ti porto da ratificare."
+
+Q3 (header "Controllo R0565") [only if a]
+"R0561: un controllo di R0565 confronta i file del CIA interi tra due versioni; ora ammette un solo blocco dichiarato di R0561 per file. La regola scritta ('lo stesso testo nei due alberi') non cambia, cambia come il controllo la applica. Confermi?"
+ a "a: confermo (Recommended)"
+ b "b: no": "Ne parliamo: senza, il controllo fallisce su R0561."

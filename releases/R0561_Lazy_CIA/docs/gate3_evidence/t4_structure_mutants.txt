@@ -1,0 +1,30 @@
+=== R0561 T4: the structural check's mutants (tests/check_cia_lazy_structure.sh on scratch copies) ===
+  [PASS] M0 (no edit): the check passes on the unmutated copy
+  [PASS] a1 (a reader of ta.counter in a new function of src/ (am_bus.c)): KILLED - the check fails at (a)
+  [PASS] a2 (a reader of ta.counter in a new function of am_chipset.c): KILLED - the check fails at (a) x2
+  [PASS] a3 (a reader of a chipset CIA's ta.counter in a tests/ file): KILLED - the check fails at (a)
+  [PASS] b (a second am_cia_e_tick( call in am_chipset.c): KILLED - the check fails at (a), (b)
+  [PASS] c (a second am_cia_advance( outside cia_lazy_pay / am_chipset_cia_exact (in cia_lazy_arm)): KILLED - the check fails at (a), (b)
+  [PASS] d (a fourth cia_lazy_pay( site (am_chipset_disk_index)): KILLED - the check fails at (b)
+  [PASS] e1 (the pay removed from am_chipset_cia_read): KILLED - the check fails at (b) x2
+  [PASS] e2 (the pay removed from am_chipset_cia_write): KILLED - the check fails at (b) x2
+  [PASS] f (the pay moved after am_cia_write(): KILLED - the check fails at (b)
+  [PASS] g1 (a direct am_cia_read( call in am_memory.c (the old path)): KILLED - the check fails at (a), (b)
+  [PASS] g2 (a direct am_cia_write( call in am_memory.c (the old path)): KILLED - the check fails at (a), (b)
+  [PASS] h1 (a writer of icr_mask in a new function): KILLED - the check fails at (a), (c)
+  [PASS] h2 (a writer of cra in a new function): KILLED - the check fails at (a), (c)
+  [PASS] i1 (a memcpy( of a chipset in src/ under an unlisted spelling (s->m style)): KILLED - the check fails at (d)
+  [PASS] i2 (an fwrite( in tools/): KILLED - the check fails at (d)
+  [PASS] j (line_barrier passing &cs->cia_a to hash_cia): KILLED - the check fails at (a)
+  [PASS] k (a count's stated number dropped from the script): KILLED - the check fails at (b)
+  [PASS] l (cia_lazy_debt mentioned before the pay in am_chipset_tick's evaluated branch): KILLED - the check fails at (a) x2, (b)
+  [PASS] m (am_chipset_tick split): KILLED - the check fails at (a)
+  [PASS] n (a second caller of am_cia_port_b_pin( with bit 7): KILLED - the check fails at (a), (b)
+  [PASS] o1 (a member inserted between aud_lazy_left and cia_lazy_debt): KILLED - the check fails at (a)
+  [PASS] o2 (a member inserted after cia_lazy_left): KILLED - the check fails at (a)
+  [PASS] p1 (am_chipset_state_equal's last range ending at cia_lazy_debt): KILLED - the check fails at (a) x2
+  [PASS] p2 (am_chipset_state_equal naming cia_lazy_* (comparing the debts)): KILLED - the check fails at (a) x2
+  [PASS] q1 (am_chipset_cia_read taking an am_cia_t * in place of the index): KILLED - the check fails at (b)
+  [PASS] q2 (am_chipset_cia_write taking an am_cia_t * in place of the index (and the memory passing one)): KILLED - the check fails at (a), (b)
+  [PASS] r (a cia_a mention in src/ outside D6 (a)'s allow-list (am_drive.c)): KILLED - the check fails at (a)
+R0561 T4: every mutant is killed by the check, and M0 passes

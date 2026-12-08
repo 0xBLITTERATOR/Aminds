@@ -222,6 +222,119 @@ am_status_t am_cia_e_tick(am_cia_t *cia)
     return AM_OK;
 }
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D3, RATIFIED 2026-11-15) - n E TICKS AT ONCE.
+ *
+ * LEMMA L1, the whole argument: am_cia_e_tick above does three things -
+ * clears both pb_pulse; steps Timer A when START and INMODE = 0; steps Timer
+ * B when START and INMODE = 00, or on THIS tick's Timer A underflow when
+ * INMODE = 10/11 - and timer_step does nothing but decrement a non-zero
+ * counter. So a run of ticks on which no running E timer reaches 0 (the
+ * first underflow of a running E timer is at tick counter + 1; a chained
+ * Timer B moves only on Timer A's underflow, then absent too) is exactly one
+ * subtraction per running E counter plus clearing both pulses; every other
+ * tick IS am_cia_e_tick, called here, the unchanged reference code and still
+ * the only code that executes an underflow. The subtraction cannot wrap: it
+ * is taken only when counter + 1 > (the ticks subtracted).
+ *   [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A2, R0565,
+ *   A2.5): am_cia_e_tick now does a fourth thing - on a Timer A underflow
+ *   while a transmission runs, it counts the output mode's sdr_out_left
+ *   down and at 0 raises SP (and reloads a pending byte). That happens only
+ *   on an underflow tick, which this function runs as am_cia_e_tick itself,
+ *   in order; a pure run holds no underflow, so the lemma is unchanged. What
+ *   the output mode changes is the horizon (am_cia_horizon below).]
+ *
+ * THE STATUS OF am_cia_e_tick IS DISCARDED for the reason am_chipset_tick
+ * discards it: it fails only on a NULL or uninitialised chip, and that case
+ * returns before the loop, unchanged, as am_cia_e_tick leaves it.
+ */
+void am_cia_advance(am_cia_t *cia, uint32_t n)
+{
+    if (cia == NULL || !cia->initialized) {
+        return;
+    }
+    while (n > 0u) {
+        /* the two run conditions, spelled as am_cia_e_tick spells them (written out here rather than in a helper: the
+         * functions that may name a timer's control bits are a counted set, tests/check_cia_lazy_structure.sh (a)) */
+        int ar = (cia->cra & AM_CIA_CR_START) != 0u && (cia->cra & AM_CIA_CRA_INMODE) == 0u;
+        int br = (cia->crb & AM_CIA_CR_START) != 0u && (cia->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_E;
+        uint32_t ua = ar ? (uint32_t)cia->ta.counter + 1u : UINT32_MAX;
+        uint32_t ub = br ? (uint32_t)cia->tb.counter + 1u : UINT32_MAX;
+        uint32_t t = (ua < ub) ? ua : ub;     /* the tick of the first underflow */
+
+        if (t > n) {
+            /* a pure run: n subtractions, and the pulses a tick clears */
+            if (ar) {
+                cia->ta.counter = (uint16_t)(cia->ta.counter - n);
+            }
+            if (br) {
+                cia->tb.counter = (uint16_t)(cia->tb.counter - n);
+            }
+            cia->ta.pb_pulse = 0u;
+            cia->tb.pb_pulse = 0u;
+            return;
+        }
+        /* the t - 1 pure ticks before it, then the underflow tick itself */
+        if (ar) {
+            cia->ta.counter = (uint16_t)(cia->ta.counter - (t - 1u));
+        }
+        if (br) {
+            cia->tb.counter = (uint16_t)(cia->tb.counter - (t - 1u));
+        }
+        (void)am_cia_e_tick(cia);
+        n -= t;
+    }
+}
+
+/*
+ * R0561 (ADR-0022 Amendment A1 D3) - THE HORIZON: the first tick on which an
+ * ENABLED source underflows or an enabled chained Timer B is fed. Only such
+ * a tick can move irq_line at its colour clock (node0142: a source raises
+ * the IR bit and /IRQ only through its MASK bit); the underflow of a
+ * disabled source sets its DATA bit and nothing a reader can see before the
+ * chipset pays (A1 D1, findings 5.3). Pure; reads no clock.
+ *
+ * [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A2, R0565,
+ * A2.5's dependency sentence: "re-check L1's text ... against am_cia_e_tick's
+ * new output-mode block"; releases/R0561_Lazy_CIA/docs/rebase_record.txt).
+ * L1 still holds: an underflow tick is am_cia_e_tick, so the output mode's
+ * count runs in order inside am_cia_advance. But "only such a tick can move
+ * irq_line" no longer does: since R0565 a Timer A underflow while a
+ * transmission runs (sdr_out_left != 0) counts one, and the 16th raises SP
+ * through icr_raise, which moves irq_line when SP is enabled - whether or not
+ * Timer A's own mask bit is set. So Timer A's next underflow is also a
+ * horizon tick while a transmission runs with SP enabled. sdr_out_left does
+ * not move before that underflow (it moves only on one), so counter + 1 is
+ * the exact tick, as for the other two conditions.]
+ */
+uint32_t am_cia_horizon(const am_cia_t *cia)
+{
+    uint32_t best = UINT32_MAX;
+    int b_chained_enabled;
+    int sp_enabled_transmission;
+
+    if (cia == NULL || !cia->initialized) {
+        return UINT32_MAX;
+    }
+    b_chained_enabled = (cia->crb & AM_CIA_CR_START) != 0u
+        && ((cia->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_TA
+            || (cia->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_CNT_TA)
+        && (cia->icr_mask & AM_CIA_ICR_TB) != 0u;
+    sp_enabled_transmission = cia->sdr_out_left != 0u && (cia->icr_mask & AM_CIA_ICR_SP) != 0u;   /* R0565's output mode (A2.2) */
+    if ((cia->cra & AM_CIA_CR_START) != 0u && (cia->cra & AM_CIA_CRA_INMODE) == 0u
+            && ((cia->icr_mask & AM_CIA_ICR_TA) != 0u || b_chained_enabled || sp_enabled_transmission)) {
+        best = (uint32_t)cia->ta.counter + 1u;
+    }
+    if ((cia->crb & AM_CIA_CR_START) != 0u && (cia->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_E
+            && (cia->icr_mask & AM_CIA_ICR_TB) != 0u) {
+        uint32_t tb = (uint32_t)cia->tb.counter + 1u;
+        if (tb < best) {
+            best = tb;
+        }
+    }
+    return best;
+}
+
 /* ------------------------------------------------------------------ */
 /* TOD                                                                 */
 /* ------------------------------------------------------------------ */

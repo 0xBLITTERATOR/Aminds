@@ -1,0 +1,9 @@
+#!/bin/bash
+# R0561 rebase: R0541 mutate_cores.sh rerun alone on 01aaa7ae (verify 3's identity build-fails: the shared disk at 353 MB free).
+# The scratch tree is passed as the script's own first argument, on the session scratchpad (tmpfs). Run under the timing lock.
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+cd /home/francesco/aminds-build/r0561-rebase-wt || exit 3
+echo "start $(date '+%F %T') head $(git log --oneline -1 | cut -c1-8) free $(df -h / | awk 'NR==2{print $4}')"
+nice -n 19 bash releases/R0541_Denise_Core1/tests/host/mutate_cores.sh /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-mut
+echo "MUT_EXIT=$? end $(date '+%F %T')"

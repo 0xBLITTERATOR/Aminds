@@ -1,0 +1,224 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index aa5dfff..ec61ebc 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -1098,7 +1098,19 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
+     if (status != AM_OK) {
+         return status;
+     }
+-    return am_cia_reset(&chipset->cia_b);
++    status = am_cia_reset(&chipset->cia_b);
++    /*
++     * R0561 (ADR-0022 Amendment A1 D5 O7) - the CIAs' deferred E ticks, after
++     * the two resets: every CIA register is overwritten and every timer
++     * stopped, so nothing is owed. Leaving the fields stale would be harmless
++     * (a debt applied to stopped timers is a no-op, a stale left only delays
++     * one evaluation, and the one way to start a timer is a write, which pays
++     * and re-arms: A1's M12, equivalent in effect); they are cleared for the
++     * representation's sake, and init gets the same zeroes from its memset.
++     */
++    chipset->cia_lazy_debt = 0u;
++    chipset->cia_lazy_left = 0u;
++    return status;
+ }
+ 
+ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
+@@ -3690,23 +3702,34 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
+ uint8_t am_chipset_disk_drive_pins(const am_chipset_t *chipset)
+ {
+     uint8_t pins = 0u;
++    am_cia_t cia_b_exact;
+ 
+     if (chipset == NULL || !chipset->initialized) {
+         return 0x8Fu;   /* every line at its pull-up - a floating read */
+     }
+-    if (am_cia_port_b_pin(&chipset->cia_b, 0u)) {
++    /*
++     * R0561 (ADR-0022 Amendment A1 D5 O4): the pins are read on the EXACT
++     * CIA-B, a copy advanced by the deferred E ticks, without paying. PB7
++     * under PBON is Timer B's output, a deferred quantity; today's callers
++     * (ADR-0061 A1's events P1-P3) are exact even on the stored CIA by O3's
++     * order, but the read is made robust and not dependent on the caller.
++     * The status is discarded: the chipset is non-NULL here, `which` is the
++     * literal 1 and the out pointer is a local, so the entry cannot refuse.
++     */
++    (void)am_chipset_cia_exact(chipset, 1u, &cia_b_exact);
++    if (am_cia_port_b_pin(&cia_b_exact, 0u)) {
+         pins = (uint8_t)(pins | 0x01u);     /* PB0 DSKSTEP*  */
+     }
+-    if (am_cia_port_b_pin(&chipset->cia_b, 1u)) {
++    if (am_cia_port_b_pin(&cia_b_exact, 1u)) {
+         pins = (uint8_t)(pins | 0x02u);     /* PB1 DSKDIREC  */
+     }
+-    if (am_cia_port_b_pin(&chipset->cia_b, 2u)) {
++    if (am_cia_port_b_pin(&cia_b_exact, 2u)) {
+         pins = (uint8_t)(pins | 0x04u);     /* PB2 DSKSIDE   */
+     }
+-    if (am_cia_port_b_pin(&chipset->cia_b, 3u)) {
++    if (am_cia_port_b_pin(&cia_b_exact, 3u)) {
+         pins = (uint8_t)(pins | 0x08u);     /* PB3 DSKSEL0*  */
+     }
+-    if (am_cia_port_b_pin(&chipset->cia_b, 7u)) {
++    if (am_cia_port_b_pin(&cia_b_exact, 7u)) {
+         pins = (uint8_t)(pins | 0x80u);     /* PB7 DSKMOTOR* */
+     }
+     return pins;
+@@ -6057,9 +6080,118 @@ uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel)
+  * end at aud_lazy_debt, so the two representation fields must stay the
+  * struct's last bytes - nothing may follow aud_lazy_left, not a member and
+  * not padding, or it would fall outside the comparison unseen.
++ *   [R0561, 2026-11-15 - ADR-0022 Amendment A1 D2, RATIFIED with his "R0561:
++ *   ratifico; Q1 a; Q2 a; Q3 b; Q4 a" (Q4 a amends ADR-0041 A1 D2 and D5
++ *   O5): the paragraph above is SUPERSEDED. The audio pair is no longer the
++ *   struct's last bytes: cia_lazy_debt and cia_lazy_left follow it, and the
++ *   assertion below, which said "aud_lazy_debt and aud_lazy_left must be
++ *   am_chipset_t's last bytes (ADR-0041 A1 D5 O5)" and pinned
++ *   offsetof(aud_lazy_left) + 4 == sizeof(am_chipset_t), is RESTATED to pin
++ *   the ADJACENCY of the four representation fields - aud_lazy_left follows
++ *   aud_lazy_debt (R0559's own order, kept), cia_lazy_debt follows
++ *   aud_lazy_left, cia_lazy_left follows cia_lazy_debt - and that
++ *   cia_lazy_left ends the struct with no padding after it. Pinning only the
++ *   end would let a member inserted between aud_lazy_left and cia_lazy_debt
++ *   fall outside every compared range, unseen: am_chipset_state_equal's last
++ *   range still ends at aud_lazy_debt (ADR-0022 A1 D5 O6). Annotated, not
++ *   deleted.]
++ */
++_Static_assert(offsetof(am_chipset_t, aud_lazy_left) == offsetof(am_chipset_t, aud_lazy_debt) + sizeof(uint32_t)
++               && offsetof(am_chipset_t, cia_lazy_debt) == offsetof(am_chipset_t, aud_lazy_left) + sizeof(uint32_t)
++               && offsetof(am_chipset_t, cia_lazy_left) == offsetof(am_chipset_t, cia_lazy_debt) + sizeof(uint32_t)
++               && offsetof(am_chipset_t, cia_lazy_left) + sizeof(uint32_t) == sizeof(am_chipset_t),
++               "aud_lazy_debt, aud_lazy_left, cia_lazy_debt, cia_lazy_left must be adjacent and am_chipset_t's last bytes "
++               "(ADR-0041 A1 D5 O5 as amended by ADR-0022 A1 D2)");
++
++/*
++ * R0561 (ADR-0022 Amendment A1 D3, D4, RATIFIED 2026-11-15: "R0561: ratifico;
++ * Q1 a; Q2 a; Q3 b; Q4 a") - THE CIAs' DEFERRED E TICKS: the payment, the
++ * horizon, and the three entries through which everything outside this file
++ * reaches a CIA's deferred state.
++ *
++ * THE PAYMENT applies the debt to BOTH CIAs (one E stream feeds both) through
++ * am_cia_advance - exactly debt applications of am_cia_e_tick, Lemma L1 - and
++ * clears it. It does NOT touch cia_lazy_left: a payment changes the
++ * representation, not the horizon (findings 5.2, L2 (b)). `static`, and
++ * called from exactly three places, all in this file: the evaluated E tick
++ * in am_chipset_tick (O1), am_chipset_cia_read (O2) and am_chipset_cia_write
++ * (O3); no other code pays (tests/check_cia_lazy_structure.sh (b)).
++ */
++static void cia_lazy_pay(am_chipset_t *chipset)
++{
++    if (chipset->cia_lazy_debt == 0u) {
++        return;
++    }
++    am_cia_advance(&chipset->cia_a, chipset->cia_lazy_debt);
++    am_cia_advance(&chipset->cia_b, chipset->cia_lazy_debt);
++    chipset->cia_lazy_debt = 0u;
++}
++
++/*
++ * THE HORIZON (A1 D3): H = the earlier of the two CIAs' horizons; the next
++ * min(H - 1, AM_CIA_LAZY_CAP) E ticks are pure and the one after is
++ * evaluated (the event's own tick when left = H - 1; a cap evaluation when
++ * the cap binds). Armed only on the exact state: after the evaluated tick
++ * (which pays first) and after a write (which pays first).
+  */
+-_Static_assert(offsetof(am_chipset_t, aud_lazy_left) + sizeof(uint32_t) == sizeof(am_chipset_t),
+-               "aud_lazy_debt and aud_lazy_left must be am_chipset_t's last bytes (ADR-0041 A1 D5 O5)");
++static void cia_lazy_arm(am_chipset_t *chipset)
++{
++    uint32_t ha = am_cia_horizon(&chipset->cia_a);
++    uint32_t hb = am_cia_horizon(&chipset->cia_b);
++    uint32_t h = (ha < hb) ? ha : hb;
++
++    chipset->cia_lazy_left = (h - 1u < AM_CIA_LAZY_CAP) ? h - 1u : AM_CIA_LAZY_CAP;
++}
++
++/*
++ * O2 - the 68000's CIA read: pay, then read that chipset's own CIA `which`.
++ * A read of ICR clears icr_data and irq_line, which do not change the
++ * horizon (A1 invariant 1): no re-arm. am_chipset.h states the contract.
++ */
++am_status_t am_chipset_cia_read(am_chipset_t *chipset, unsigned which, uint8_t reg, uint8_t *out)
++{
++    if (chipset == NULL || which >= 2u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    cia_lazy_pay(chipset);
++    return am_cia_read((which == 0u) ? &chipset->cia_a : &chipset->cia_b, reg, out);
++}
++
++/*
++ * O3 - the 68000's CIA write: pay, write, RE-ARM, in that order (D7.3: a
++ * barrier can follow the write with no E tick in between, and the exact view
++ * is exact there only because the debt was paid on the state BEFORE the
++ * write and the horizon re-derived from the state AFTER it). The re-arm runs
++ * whether or not the write succeeded; the write's status is returned
++ * unchanged (am_memory.c's early return keeps its test on it).
++ */
++am_status_t am_chipset_cia_write(am_chipset_t *chipset, unsigned which, uint8_t reg, uint8_t value)
++{
++    am_status_t status;
++
++    if (chipset == NULL || which >= 2u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    cia_lazy_pay(chipset);
++    status = am_cia_write((which == 0u) ? &chipset->cia_a : &chipset->cia_b, reg, value);
++    cia_lazy_arm(chipset);
++    return status;
++}
++
++/*
++ * O8 - THE EXACT CIA, without paying: the stored CIA `which` advanced by the
++ * debt, in a copy. The one function that reads the representation to produce
++ * an exact view; non-mutating.
++ */
++am_status_t am_chipset_cia_exact(const am_chipset_t *chipset, unsigned which, am_cia_t *out)
++{
++    if (chipset == NULL || out == NULL || which >= 2u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    memcpy(out, (which == 0u) ? &chipset->cia_a : &chipset->cia_b, sizeof(*out));
++    am_cia_advance(out, chipset->cia_lazy_debt);
++    return AM_OK;
++}
+ 
+ /*
+  * ONE COLOUR CLOCK OF AUDIO DMA - four channels, service then arc.
+@@ -8252,6 +8384,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+      * uninitialized. There is nowhere for a failure to go: enter_one_cck
+      * has already advanced the clock, so a refusal here would lose that
+      * colour clock irrecoverably rather than report anything.
++     *   [R0561, 2026-11-15 - ADR-0022 Amendment A1 D3, RATIFIED (Amends
++     *   (4)): the paragraph above stands for every call it names, and the
++     *   two am_cia_e_tick calls are now made only on an EVALUATED E tick. On
++     *   a PURE E tick (cia_lazy_left != 0) neither is made: the tick is owed
++     *   (cia_lazy_debt) and applied, exactly, by cia_lazy_pay before anything
++     *   can observe it - through am_cia_advance, which calls am_cia_e_tick
++     *   for every underflow tick and discards its status for the same
++     *   structural reason. "The E counter advances unconditionally"
++     *   (ADR-0022 D4) is amended to "is owed unconditionally"; the stateless
++     *   phase, the cck % 5 test below, is unchanged. Annotated, not
++     *   deleted.]
+      */
+     AM_ENGINE_PROF_BEGIN(CIA, (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) ? 1u : 0u)
+     if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
+@@ -8265,8 +8408,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+          * but the bus's ESYNC cost now derives from the same name, and
+          * two spellings of one number is how the two would eventually
+          * have disagreed. */
+-        (void)am_cia_e_tick(&chipset->cia_a);
+-        (void)am_cia_e_tick(&chipset->cia_b);
++        if (chipset->cia_lazy_left != 0u) {
++            /* R0561 (A1 D3): a PURE E tick - no enabled source can underflow on it - is owed, not applied */
++            chipset->cia_lazy_left--;
++            chipset->cia_lazy_debt++;
++        } else {
++            /* the EVALUATED E tick (O1): pay what is owed, the two reference ticks, then the horizon on the state they leave */
++            cia_lazy_pay(chipset);
++            (void)am_cia_e_tick(&chipset->cia_a);
++            (void)am_cia_e_tick(&chipset->cia_b);
++            cia_lazy_arm(chipset);
++        }
+     }
+     AM_ENGINE_PROF_END(CIA)
+     if (timing->hpos == 0u) {

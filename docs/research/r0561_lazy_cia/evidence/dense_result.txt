@@ -1,0 +1,7 @@
+# dense family: 100 seeds x 200,000 colour clocks, one event every few clocks. cmp of the two digest files: IDENTICAL.
+## reference
+coverage: drive_motor_on_obs 5468474 stale_repr_obs 0 debt_nonzero_obs 0 cap_reached_obs 0 irq_rises 30074 pulse_high_obs 363206 chain_mode_obs 7490907 oneshot_running_obs 13594697
+obs 19661420 ticks 16921782 wr 1733257 rd 739411 resets m 9308 c 12306 serial 153033 flag 92323 irq_clocks 4729744 viol 0 [I1 0 I2 0 I3 0 I4 0] max_debt 0 max_left 0
+## candidate
+coverage: drive_motor_on_obs 5468474 stale_repr_obs 8028816 debt_nonzero_obs 8814661 cap_reached_obs 0 irq_rises 30074 pulse_high_obs 363206 chain_mode_obs 7490907 oneshot_running_obs 13594697
+obs 19661420 ticks 16921782 wr 1733257 rd 739411 resets m 9308 c 12306 serial 153033 flag 92323 irq_clocks 4729744 viol 0 [I1 0 I2 0 I3 0 I4 0] max_debt 14 max_left 255

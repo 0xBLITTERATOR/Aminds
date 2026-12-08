@@ -63,6 +63,21 @@
 #include "../../releases/R0462_Drive_And_Medium/tests/host/drive_host_harness.h"
 
 /*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (ICR data; the ICR read) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
+/*
  * R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only and
  * REFUSES the NTSC profile at am_machine_init_with_profile. The NTSC bodies
  * of this suite are kept in place behind AM_R0518_NTSC_ADMITTED (0) so that
@@ -726,10 +741,10 @@ static unsigned take_flag(am_machine_t *m)
 {
     uint8_t value = 0u;
 
-    if ((m->chipset.cia_b.icr_data & AM_CIA_ICR_FLAG) == 0u) {
+    if ((r0561_exact(&m->chipset, 1u).icr_data & AM_CIA_ICR_FLAG) == 0u) {
         return 0u;
     }
-    (void)am_cia_read(&m->chipset.cia_b, AM_CIA_REG_ICR, &value);
+    (void)am_chipset_cia_read(&m->chipset, 1u, AM_CIA_REG_ICR, &value);
     return 1u;
 }
 
@@ -889,7 +904,7 @@ static void group_c_index(void)
          * block again inside the same call and see EXTER already set. */
         for (k = 0u; k < 2u * AM_DRIVE_WORD_CCK; k++) {
             (void)elapse(m, 1u);
-            if ((m->chipset.cia_b.icr_data & AM_CIA_ICR_FLAG) != 0u) {
+            if ((r0561_exact(&m->chipset, 1u).icr_data & AM_CIA_ICR_FLAG) != 0u) {
                 flag_set = 1;
                 irq_set = m->chipset.cia_b.irq_line != 0u;
                 exter_now = (m->chipset.intreq & INT_EXTER) != 0u;

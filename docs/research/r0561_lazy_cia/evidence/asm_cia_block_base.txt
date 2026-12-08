@@ -1,0 +1,65 @@
+# R0561 Gate 0: the CIA E-clock block of am_chipset_tick, UNCHANGED MACHINE (main ea11ce18), as compiled with the board's flags (aarch64-none-elf-gcc 15.2.1 -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only), am_chipset.c and am_cia.c alone, no LTO. A disassembly of this repository's own source; no firmware or ROM bytes.
+## the per-colour-clock test and the E-clock path (am_chipset.s lines 2796-2808 and 3457-3470 of the scratch compile)
+	movk	x3, 0xcccd, lsl 0
+	mov	x20, x2
+	mov	x2, 3689348814741910323
+	stp	x21, x22, [sp, 32]
+	cset	w21, eq
+	ldrh	w1, [x1, 16]
+	strb	wzr, [x7, 537]
+	strb	w0, [x7, 553]
+	strb	w1, [x7, 552]
+	ldr	x0, [x8, 8]
+	mul	x0, x0, x3
+	cmp	x0, x2
+	bls	.L1284
+   ... (the non-E path continues)
+.L1284:
+	add	x0, x7, 352
+	stp	x7, x8, [sp, 72]
+	mov	w19, 0
+	bl	am_cia_e_tick
+	ldr	x7, [sp, 72]
+	add	x0, x7, 404
+	bl	am_cia_e_tick
+	ldp	x7, x8, [sp, 72]
+	ldrh	w1, [x8, 16]
+	cbnz	w1, .L740
+.L1285:
+	add	x0, x7, 404
+	stp	x7, x8, [sp, 72]
+## am_cia_e_tick, the stopped-timers path (17 executed instructions: lines 2-4, 6, 8-10, 12-13, 16-18, 20-21, 23-25... counted by hand in the findings section 8)
+am_cia_e_tick:
+	mov	x1, x0
+	cbz	x0, .L34
+	ldr	w2, [x1]
+	mov	w0, 2
+	cbz	w2, .L18
+	ldr	w0, [x1, 20]
+	mov	w2, 33
+	strb	wzr, [x1, 13]
+	strb	wzr, [x1, 19]
+	and	w0, w0, w2
+	cmp	w0, 1
+	beq	.L20
+.L23:
+	mov	w2, 0
+.L21:
+	ldrb	w0, [x1, 21]
+	tbz	x0, 0, .L29
+	tst	w0, 96
+	beq	.L64
+	tst	x0, 64
+	ccmp	w2, 0, 4, ne
+	bne	.L64
+.L29:
+	mov	w0, 0
+.L18:
+	ret
+	.p2align 2,,3
+.L20:
+	ldrh	w2, [x1, 8]
+	cbnz	w2, .L65
+	ldrb	w2, [x1, 45]
+	ldrb	w3, [x1, 46]
+	ldrb	w4, [x1, 20]

@@ -1,0 +1,62 @@
+--- workbench_13 (2000 fields; stages: --stages golden/workbench_13/stages.txt)
+  c1 manifest: SAME as the unchanged machine (336d12ea605e2628, 103512 bytes)
+  c1 rows: SAME as the unchanged machine (93d7ea700566351f, 5004008 bytes)
+  c1 audio: SAME as the unchanged machine (76c1454bd70fb9e5, 8853000 bytes)
+  c1 bar: SAME as the unchanged machine (f984f54e643b5d70, 54912032 bytes)
+  oracle barriers (base vs c1): BARRIERS PASS identical at 624000 barriers
+  oracle frames  (Reference vs c1): SUMMARY fields 2000 exact 2000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs c1): SUMMARY fields 2000 exact 2000 admitted 0 failed_exact 0 failed_spectral 0 samples 2213250 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  e2c manifest: SAME as the unchanged machine (336d12ea605e2628, 103512 bytes)
+  e2c rows: SAME as the unchanged machine (93d7ea700566351f, 5004008 bytes)
+  e2c audio: SAME as the unchanged machine (76c1454bd70fb9e5, 8853000 bytes)
+  e2c bar: SAME as the unchanged machine (f984f54e643b5d70, 54912032 bytes)
+  oracle barriers (base vs e2c): BARRIERS PASS identical at 624000 barriers
+  oracle frames  (Reference vs e2c): SUMMARY fields 2000 exact 2000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs e2c): SUMMARY fields 2000 exact 2000 admitted 0 failed_exact 0 failed_spectral 0 samples 2213250 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- capricorn_one (3000 fields; stages: --stages golden/capricorn_one/stages.txt)
+  c1 manifest: SAME as the unchanged machine (0493ab969a995e00, 155684 bytes)
+  c1 rows: SAME as the unchanged machine (ea026c436e1634fc, 7509480 bytes)
+  c1 audio: SAME as the unchanged machine (500c66cdf9e3f87a, 13285656 bytes)
+  c1 bar: SAME as the unchanged machine (2b4fafc2b078092d, 82406224 bytes)
+  oracle barriers (base vs c1): BARRIERS PASS identical at 936434 barriers
+  oracle frames  (Reference vs c1): SUMMARY fields 3000 exact 3000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs c1): SUMMARY fields 3000 exact 3000 admitted 0 failed_exact 0 failed_spectral 0 samples 3321414 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  e2c manifest: SAME as the unchanged machine (0493ab969a995e00, 155684 bytes)
+  e2c rows: SAME as the unchanged machine (ea026c436e1634fc, 7509480 bytes)
+  e2c audio: SAME as the unchanged machine (500c66cdf9e3f87a, 13285656 bytes)
+  e2c bar: SAME as the unchanged machine (2b4fafc2b078092d, 82406224 bytes)
+  oracle barriers (base vs e2c): BARRIERS PASS identical at 936434 barriers
+  oracle frames  (Reference vs e2c): SUMMARY fields 3000 exact 3000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs e2c): SUMMARY fields 3000 exact 3000 admitted 0 failed_exact 0 failed_spectral 0 samples 3321414 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- state_of_the_art (3000 fields; stages: --stages golden/state_of_the_art/stages.txt)
+  c1 manifest: SAME as the unchanged machine (c2c968c35dc7d9c6, 155619 bytes)
+  c1 rows: SAME as the unchanged machine (cd455b84f4ee4075, 7425416 bytes)
+  c1 audio: SAME as the unchanged machine (737426b10bac4552, 13279500 bytes)
+  c1 bar: SAME as the unchanged machine (9ebaf1d2afdfcfd5, 82368032 bytes)
+  oracle barriers (base vs c1): BARRIERS PASS identical at 936000 barriers
+  oracle frames  (Reference vs c1): SUMMARY fields 3000 exact 3000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs c1): SUMMARY fields 3000 exact 3000 admitted 0 failed_exact 0 failed_spectral 0 samples 3319875 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  e2c manifest: SAME as the unchanged machine (c2c968c35dc7d9c6, 155619 bytes)
+  e2c rows: SAME as the unchanged machine (cd455b84f4ee4075, 7425416 bytes)
+  e2c audio: SAME as the unchanged machine (737426b10bac4552, 13279500 bytes)
+  e2c bar: SAME as the unchanged machine (9ebaf1d2afdfcfd5, 82368032 bytes)
+  oracle barriers (base vs e2c): BARRIERS PASS identical at 936000 barriers
+  oracle frames  (Reference vs e2c): SUMMARY fields 3000 exact 3000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs e2c): SUMMARY fields 3000 exact 3000 admitted 0 failed_exact 0 failed_spectral 0 samples 3319875 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- spooky_town (6000 fields; stages: none)
+  c1 manifest: SAME as the unchanged machine (69a76f02e95156bd, 311402 bytes)
+  c1 rows: SAME as the unchanged machine (43ecdf96e6f750fe, 15012008 bytes)
+  c1 audio: SAME as the unchanged machine (0bf17b52dfd475c0, 26559000 bytes)
+  c1 bar: SAME as the unchanged machine (cc734b0036228961, 164736032 bytes)
+  oracle barriers (base vs c1): BARRIERS PASS identical at 1872000 barriers
+  oracle frames  (Reference vs c1): SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs c1): SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  e2c manifest: SAME as the unchanged machine (69a76f02e95156bd, 311402 bytes)
+  e2c rows: SAME as the unchanged machine (43ecdf96e6f750fe, 15012008 bytes)
+  e2c audio: SAME as the unchanged machine (0bf17b52dfd475c0, 26559000 bytes)
+  e2c bar: SAME as the unchanged machine (cc734b0036228961, 164736032 bytes)
+  oracle barriers (base vs e2c): BARRIERS PASS identical at 1872000 barriers
+  oracle frames  (Reference vs e2c): SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs e2c): SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+exit 0
+done

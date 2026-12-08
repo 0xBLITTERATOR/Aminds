@@ -119,11 +119,23 @@ int main(int argc, char **argv)
     h = h64(h, &g_m.cpu.pc, sizeof g_m.cpu.pc); h = h64(h, &g_m.cpu.sr, sizeof g_m.cpu.sr);
     h = h64(h, &g_m.timing.cck, sizeof g_m.timing.cck);
     h = h64(h, &g_m.chipset.intreq, 2); h = h64(h, &g_m.chipset.intena, 2); h = h64(h, &g_m.chipset.dmacon, 2);
-    h = h64(h, &g_m.chipset.cia_a.ta, sizeof g_m.chipset.cia_a.ta); h = h64(h, &g_m.chipset.cia_a.tb, sizeof g_m.chipset.cia_a.tb);
-    h = h64(h, &g_m.chipset.cia_b.ta, sizeof g_m.chipset.cia_b.ta); h = h64(h, &g_m.chipset.cia_b.tb, sizeof g_m.chipset.cia_b.tb);
-    for (q = 0u; q < 4u; q++) { uint16_t e = EXACT(q); h = h64(h, &e, sizeof e); }
-    h = h64(h, g_m.chipset.aud_state, sizeof g_m.chipset.aud_state);
-    h = h64(h, &g_m.chipset.cia_a.icr_data, 1); h = h64(h, &g_m.chipset.cia_b.icr_data, 1);
+    /* [R0561, 2026-11-15 - ADR-0022 Amendment A1 D7.5 (viii), RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a": the
+     * CIAs' timers and ICR data hashed here were the STORED fields; under A1 they are exact only with the deferred E ticks paid, so
+     * the candidate's digest reads them through the exact view, am_chipset_cia_exact (the same bytes the stored fields held before
+     * A1). The R0559_PRE_A1 branch reads the stored fields: the machine before R0559 has no deferred CIA. Amended where it lives.] */
+    {
+        am_cia_t ea, eb;
+#ifdef R0559_PRE_A1
+        ea = g_m.chipset.cia_a; eb = g_m.chipset.cia_b;
+#else
+        (void)am_chipset_cia_exact(&g_m.chipset, 0u, &ea); (void)am_chipset_cia_exact(&g_m.chipset, 1u, &eb);
+#endif
+        h = h64(h, &ea.ta, sizeof ea.ta); h = h64(h, &ea.tb, sizeof ea.tb);
+        h = h64(h, &eb.ta, sizeof eb.ta); h = h64(h, &eb.tb, sizeof eb.tb);
+        for (q = 0u; q < 4u; q++) { uint16_t e = EXACT(q); h = h64(h, &e, sizeof e); }
+        h = h64(h, g_m.chipset.aud_state, sizeof g_m.chipset.aud_state);
+        h = h64(h, &ea.icr_data, 1); h = h64(h, &eb.icr_data, 1);
+    }
     printf("TOTAL fields %u steps %llu samples %llu state %016llx stream %016llx trace %016llx records %llu dropped %u\n", fields,
            (unsigned long long)steps, (unsigned long long)g_nsamp, (unsigned long long)h, (unsigned long long)g_dig,
            (unsigned long long)g_tdig, (unsigned long long)g_nrec, (unsigned)g_tr.dropped);

@@ -1,0 +1,45 @@
+#!/bin/bash
+# R0561 rebase, job J3 (under the timing lock): check_cck_structure.sh --verify on the candidate commit $1 (report-only, against the pinned
+# R0582 base), and the F ELFs of 059ff565 (the tree R0561 lands on) and of $1, kept in r0561rb-board/ for the strict comparison and the
+# instruction count. Nothing is written to /home/francesco/aminds-target-images; no image is delivered.
+set -u
+B=/home/francesco/aminds-build; C=$1; R=$B/r0561rb-board; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+TCB=/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin
+export TMPDIR=$B/tmp
+echo "J3 start $(date '+%F %T') load $(cut -d' ' -f1-3 /proc/loadavg)"
+mkdir -p $R/src-cand $R/src-base $R/cck_base
+git -C $B/r0561-rebase-wt archive "$C" -- src include tools third_party releases/R0563_Eon_Interrupt_Sampling | tar -x -C $R/src-cand
+git -C $B/r0561-rebase-wt archive 059ff565 -- src include tools third_party | tar -x -C $R/src-base
+echo "=== check_cck_structure --verify, candidate $C"
+CCK_ROOT=$R/src-cand CCK_GIT=$B/r0561-rebase-wt CCK_BASE_CACHE=$R/cck_base AMINDS_KICKSTART_ROM=$ROM bash $R/src-cand/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh --verify; echo "verify rc $?"
+fb() {   # fb <tree> <dir>: the F configuration on Spooky Town, check_cck_structure.sh's cbuild recipe, name r0563a3-f, compile commands exported
+  cmake -B $R/$2 -S $1/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=$1/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=r0563a3-f \
+     -DAMINDS_KICKSTART_ROM=$ROM -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > $R/$2.cfg.log 2>&1; echo "cfg $2 rc $?"
+  cmake --build $R/$2 -j3 > $R/$2.build.log 2>&1; echo "build $2 rc $?"
+  grep -F -e "R0546 flip:" -e "R0542 cores:" -e "R0564 disk menu:" -e "R0570" $R/$2.cfg.log | head -5
+  sha256sum $R/$2/aminds_rpi4_boot.elf $R/$2/kernel8.img
+}
+fb $R/src-base f-base
+fb $R/src-cand f-cand
+echo "=== strict: 059ff565 F against the candidate F (R0561's own effect)"
+bash $R/src-cand/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh $R/f-base/aminds_rpi4_boot.elf $R/f-cand/aminds_rpi4_boot.elf; echo "rc $?"
+echo "=== strict: the pinned R0582 base against 059ff565 F (what main already differs by)"
+bash $R/src-cand/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh $R/cck_base/aminds_rpi4_boot.elf $R/f-base/aminds_rpi4_boot.elf; echo "rc $?"
+$TCB/aarch64-none-elf-objdump -d $R/f-base/aminds_rpi4_boot.elf > $R/f-base.dis; $TCB/aarch64-none-elf-objdump -d $R/f-cand/aminds_rpi4_boot.elf > $R/f-cand.dis
+echo "=== the unit compiles for the instruction count (Gate 0's method): am_chipset.c and am_cia.c alone, no LTO"
+for t in base cand; do for u in am_chipset am_cia; do
+  $TCB/aarch64-none-elf-gcc -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only -I $R/src-$t/include -S $R/src-$t/src/machine/$u.c -o $R/g0.$t.$u.s; echo "g0 $t $u rc $?"
+  python3 -I - $R/f-$t/compile_commands.json $u $R/fb.$t.$u.s <<'PY' > $R/fb.$t.$u.cmd
+import json,sys,shlex
+cc=[e for e in json.load(open(sys.argv[1])) if e["file"].endswith("/src/machine/%s.c"%sys.argv[2])][0]
+a=shlex.split(cc["command"]); o=[]; skip=False
+for x in a:
+    if skip: skip=False; continue
+    if x=="-o": skip=True; continue
+    if x in ("-flto","-c"): continue
+    o.append(x)
+print(cc["directory"]); print(shlex.join(o+["-S","-o",sys.argv[3]]))
+PY
+  ( cd "$(head -1 $R/fb.$t.$u.cmd)" && eval "$(tail -1 $R/fb.$t.$u.cmd)" ); echo "fb $t $u rc $?"
+done; done
+echo "J3 end $(date '+%F %T')"

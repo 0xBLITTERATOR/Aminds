@@ -1,0 +1,23 @@
+R0561 - sitting S1, first capture (2026-12-08): the reading
+============================================================
+Capture: logs/r0561_s1_f.log (not tracked), sha256 0f575cb30d9042c8fcc80e2b497862aceac758492dfc4b7e8435d0c11ba91406, 149772 bytes, written 11:59.
+Image: kernel8-r0561-f (banner r0561-f; [R0581] 784 x 572, 5 buffers; [R0582] core 2, rule L1, len 1781248).
+
+His answers, word for word (chat, 2026-12-08), to the four questions as put in the sitting message
+("1. Hai visto strappi? 2. Hai visto scatti o lampeggi? 3. Immagine e suono erano come sempre? 4. Il firmware e' lo stesso di sempre?"):
+  "1.No; 2 NO;3 Si; 4 SI"
+Carried into runs/s1_first/statement.txt as tearing_seen: no, stutter_or_flashing_seen: no, picture_sound_usual: si, firmware_same: si.
+
+Readers (commands as in run_sheet_s1.txt, --cck DIFFERS): both exit 0; the VERDICT, ALSO APPLIES and REPORTED lines are identical.
+  VERDICT: INVALID | CAUSE: SHORT-CAPTURE | DIGITS: last_t=375
+  Rows 2-7 do not apply: image right, no stop, the tall grant n=5, answers as expected, rule L: 73 windows to t=365, none violated.
+  REPORTED R3: windows=73 compared=73 better=65 worse=8 sum_diff=32658 mean_diff_floor=447 worst=-1752@t=110 base_worst=-1920@t=110
+  (t=10: +691 against R0582's +78; recorded, not judged: the sheet says the boot does not measure gain.)
+
+Consequence, by the sheet written before the capture (scale row 1): the boot is NOT VALID and is repeated ONCE with the same image and the
+same sheet; a second invalid capture is a STOP. No rule is changed after seeing the figures. The rule-L figures above are not a PASS.
+
+CORRECTION (2026-12-08, 12:00) - THE READING ABOVE IS WITHDRAWN. It was made on a capture still being written: at 11:59 the log held up to
+t=375; at 12:00 it had grown to 178397 bytes and t=450. Francesco: "la cattura è ancora in corso, nessuno ha detto che è trerminata".
+The SHORT-CAPTURE verdict and the request to repeat were therefore wrong and are withdrawn; the boot is NOT invalid on that ground.
+The capture is read again only after he says it is closed. Lesson: never read a capture before he says it has ended.

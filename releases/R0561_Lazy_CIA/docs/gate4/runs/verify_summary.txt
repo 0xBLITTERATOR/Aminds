@@ -1,0 +1,23 @@
+R0561 sitting S1 preparation: the clean-clone verify of 69bc2210 (job: the scratch job_verify_s1.sh, the rebase's job_verify4 recipe)
+Run under: flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19
+
+verify: 69bc2210 R0561 sitting S1: the run sheet (Italian; one boot kernel8-r0561-f, rule L on Spooky Town as a no-harm check against R0582's capture), the image build's record (built twice identical, 342f2397...; cck DIFFERS at SC1 as expected), the preparation record; status: [] start 2026-12-08 09:33:22 load 1.28 1.22 1.31 free / 11G
+cfg rc 0
+VERIFY_EXIT=0 end 2026-12-08 11:46:01 free / 8,9G
+PASS lines 38378; lines starting [FAIL] 0; lines containing [FAIL] 367; total lines 57169; sha256 468f675a3b22c09ae6bfd85c748f719d9b395ffc4dfe50a1ccbcee27d8272059
+[100%] Built target verify
+
+R0561's rows (log lines 53846-54055):
+R0561 T2: PASS
+R0561 T2 machine-level case: 26 checks, 0 failures
+R0561 M15's test: 10 checks, 0 failures
+R0561 CIA LAZY STRUCTURE: PASS
+[PASS] read_s1_r0561.py selftest
+[PASS] read_s1b_r0561.py selftest
+inject_s1_r0561: 88 cases; every case as declared, the readers agree to the digit
+mutate_read_s1_r0561: M0 PASS; 48 mutants (41 pairs, 41 of them killed by a case read otherwise than declared); every one killed, every pair by a case
+
+The known flakes (each passed on the first run; none rerun):
+R0536 T1-T12: 68 checks, 0 failed (T10 PASS; T11 reported)
+T-WAKE-LAT: 0 failure(s)
+test_bf_e2e: 14 checks, 0 failures

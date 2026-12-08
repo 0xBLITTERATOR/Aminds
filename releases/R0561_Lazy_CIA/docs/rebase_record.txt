@@ -1,0 +1,643 @@
+R0561 - THE LAZY CIA (ADR-0022 Amendment A1): THE REBASE ONTO MAIN
+====================================================================
+
+Model in force: Opus (claude-opus-5-5), the gate-new-mechanism-implementation subagent. R0561
+was escalated once, at its Gate 0 (Gate Model Policy rule 13).
+
+Written 2026-12-07 on branch r0561-rebase (worktree /home/francesco/aminds-build/r0561-rebase-wt).
+This record pays the debts of R0561's ledger row ("held, not merged, needs a rebase onto main").
+It does NOT:
+  - merge to main;
+  - build or deliver a board image for a sitting (his Q1 a). The two F ELFs below were built only
+    for check_cck_structure.sh and the instruction count. Nothing was written to the target-images
+    folder;
+  - freeze;
+  - perform Bare-Metal Target Validation.
+SIMD_PATHS_MILESTONE_STATE.md's ledger and CLAUDE.md belong to the coordinating session and are
+not edited here.
+
+Every build, test, Oracle run and measurement below ran under
+  flock -x /home/francesco/aminds-build/.timing.lock
+with TMPDIR=/home/francesco/aminds-build/tmp and nice -n 19. The jobs and their full outputs are
+in rebase_evidence/: job_*.sh.txt are the scripts, and j1, j1b, j2a, j2b and j3 .txt are their
+logs; mutcores.txt and verify_runs.txt are section 8's.
+
+0. IN ONE PARAGRAPH
+-------------------
+R0561's Gate 0-3 work (b492e026) is merged onto main. First onto 3014c196 (main + R0581 + R0582),
+then onto main 059ff565 after R0581 and R0582 froze. The ledger's three debts are paid:
+  (1) R0566's am_keymap rows and four more, in both structural lists.
+  (2) check_cck_structure.sh read against the moved base (R0582's). It reads DIFFERS at SC1:
+      a sitting of R0561 must carry a Spooky Town rule-L row.
+  (3) R0570's PB4-PB6 are read on the exact copy of CIA-B, chosen by measurement. The copy's
+      cost at the two new callers is at most about 0.06 % of R0561's own saving on Spooky Town
+      and about 0.9 % on the heaviest XD profile measured.
+Six debts that were not on the ledger were found and paid, each tests first or with its failing
+run recorded:
+  - R0565's serial output mode makes a Timer A underflow raise /IRQ through SP, which A1's horizon
+    did not see. A new T2 family failed first; it passed after am_cia_horizon was extended.
+  - Three of main's suites reach a chipset's CIA directly (R0565's B suite, R0570's units and its
+    bus trace).
+  - R0565's twin rule B compares am_cia.c/h whole-file between the two trees.
+  - r0561_cia_barrier's golden was recorded on R0559's code.
+  - The structural check's counts for R0565's two new reads of SPMODE.
+  - The XD machine without the cores grows by 16 bytes (1,524,704 -> 1,524,720), found by the
+    first verify.
+Every A1 rule holds on the rebased tree:
+  - T2 is byte-identical to the Frozen Reference at full size (R, D, L and the new S family);
+    T2-XD is identical to the unchanged machine, and the PB6 mutant is caught.
+  - T5 shows the Oracle at epsilon = 0 and byte identity to the unchanged machine on all four
+    titles, the cores schedule at seeds 1 and 2, and R0570's Oracle G T D.
+  - T4 kills every mutant.
+  - The structure checks PASS.
+  - The clean-clone verify of 01aaa7ae PASSES (verify 4: VERIFY_EXIT 0, 38,376 PASS lines, 0 lines
+    starting [FAIL]). Verifies 1-3 stopped on three different causes: two real findings, fixed,
+    and the full disk (section 8).
+The updated board estimate is about 5.4 instructions per colour clock in the F image's own code
+(7.0 by Gate 0's unit-level method), about 1.2-1.6 k instructions a line.
+
+1. THE BASE AND THE METHOD
+--------------------------
+R0561's work is origin/r0561-gate3 at b492e026 (Gates 0-3; r0561-gate0 at c6d5f670 holds Gates
+0-2). Its merge base with main was ea11ce18.
+
+The method is a MERGE: b492e026 merged into a branch made at origin/r0582-gate0 3014c196 (commit
+28f79f43), then commits that pay the debts. Main was merged again (579cbf5e) when the coordinator
+reported R0581 and R0582 frozen and merged (origin/main 059ff565). It was not a rebase or a
+cherry-pick because every R0561 record cites its commits by SHA:
+  - 23785c94: the verified commit (VERIFY_EXIT=0, 33,536 PASS);
+  - b492e026: the Gate 3 head;
+  - c6d5f670: Gate 0;
+  - and also R0559's b329a372, 9d66c5b8 and 7bb9df81.
+A rebase would rewrite R0561's own commits and leave its records pointing at commits not on the
+branch; a merge keeps them reachable and unchanged. Each merge's resolution also sits in one
+commit, readable on its own.
+
+r0561-gate0, r0561-gate3, main and /home/francesco/projects/Aminds are untouched. The second
+merge (579cbf5e) was automatic: between 3014c196 and 059ff565 no file under src/, include/,
+tools/, third_party/ or tests/ changed, nor CMakeLists.txt.
+
+The commits on r0561-rebase after the base:
+  28f79f43  (1) merge b492e026 onto 3014c196: 8 conflicted files, plus one semantic conflict
+                with no textual one (section 2)
+  11e5c779  (2) the pins and lists re-taken on main's tree: debt (1), CS7, B12, R0541_CCO_PIN
+  0aa351d9  (3) TESTS FIRST for R0565's serial output mode: T2 family S, and I2's H (section 4)
+  1efad155  (4) am_cia_horizon sees R0565's output mode (section 4)
+  579cbf5e  (5) merge origin/main 059ff565 (R0581 and R0582 frozen), no conflicts
+  7a657e61  (6) main's suites that reach a chipset's CIA directly go through A1's entries
+                (section 4.2)
+  734cf69a  (7) R0565's twin rule B declares A1's one block in am_cia.c/h (section 4.3)
+  7a88e36e  (8) r0561_cia_barrier's golden re-recorded on 059ff565 (section 4.4)
+  dc51eb32  (9) this record and its evidence
+  8b93c889  (10) the XD machine without the cores is 1,524,720 bytes (section 4.5; verify 1's
+                 finding)
+  effef086  (11) this record's 4.5
+  01aaa7ae  (12) mmu.h's annotation reverted (verify 2's finding), the texts corrected; the
+                 verified commit (verify 4, PASS, section 8)
+  (13) section 8, the verify's result, and its evidence (records only).
+
+2. THE FIRST MERGE'S RESOLUTIONS (28f79f43)
+-------------------------------------------
+- CLAUDE.md and SIMD_PATHS_MILESTONE_STATE.md: main's text. R0561's 2026-11-15 status lines are
+  superseded by the coordinator's ledger.
+- src/machine/am_chipset.c, am_chipset_disk_drive_pins: R0561's form (every pin read on the exact
+  copy of CIA-B, am_chipset_cia_exact, A1 D5 O4), with R0570's PB4-PB6 (AM_EXT_DRIVES) read on the
+  same copy. This is debt (3), section 3.3. The R0570 comment is annotated, not replaced.
+- src/machine/am_machine.c, am_chipset_state_equal: R0563 split the memcmp around ipl_clock_src;
+  R0561 split it around cia_a..cia_b and skips cia_lazy_debt/left. The two compose into FIVE memcmp
+  ranges:
+    [0, aud_percnt_stored)
+    [after it, cia_a)
+    [after cia_b, den_rec)
+    [after den_rec, ipl_clock_src)
+    [after ipl_clock_src, aud_lazy_debt)
+  plus the CIAs' exact views through am_chipset_cia_exact, and the four audio counters through
+  their accessor. Both annotations are kept, and one rebase note is added. The struct order was
+  read from am_chipset.h:
+    aud_percnt_stored < cia_a < cia_b < den_rec < ipl_clock_src
+      < aud_lazy_debt < aud_lazy_left < cia_lazy_debt < cia_lazy_left
+  The file-scope _Static_assert on the tail still holds. With the board's flags the two CIA
+  fields sit at chipset offsets 592 and 596 (the compiled skip path, rebase_evidence/
+  asm_e_path.txt).
+- CMakeLists.txt: the union of both sides' additions.
+- tests/check_audio_lazy_structure.sh (d): am_chipset_state_equal is 6 (R0563's four ranges,
+  R0561's added split, and the CIAs' exact views), giving 60 rows. Both annotations are kept.
+- tests/check_smp_barrier.sh: main's tables, with R0561's annotations. The pins move in (2).
+- R0541's CS7 (off_preprocessed_identity.sh): R0561's declared layer is placed LAST, after
+  R0580's. Its hunks are re-cut in (2).
+- The semantic conflict, with no textual one, is in src/machine/am_memory.c. R0570's
+  AM_EXT_DRIVES clause compared cia_for_cycle's result with &memory->chipset->cia_b. Since A1 D4
+  that result is an index, so the clause now reads `cia == 1 && reg == AM_CIA_REG_CRA`, with a
+  note. Unchanged, the XD build would have compared a pointer with an int.
+
+3. THE LEDGER'S DEBTS
+---------------------
+3.1 Debt (1): R0566's two am_keymap.c rows.
+
+    tests/check_cia_lazy_structure.sh (d) gains R0566's am_keymap_build (O) and
+    am_keymap_validate (Z). It also gains the four other rows main's list gained since R0561's
+    Gate 3:
+      - am_input_port_release_held (O);
+      - R0564's am_disk_menu counters (O), filter_key (O) and init (Z).
+    am_chipset_state_equal is restated at 6, for 60 rows: check_audio_lazy_structure.sh's list,
+    which already carried R0566's rows on main.
+
+    The tests/ list (d) gains five rows from R0562 and R0563, each read for the CIA:
+      - test_digest_skip run_arm memcpy: C;
+      - test_ipl_write_latency chipset_equal memcmp: REF;
+      - machine_state_equal memcmp: REF;
+      - teq memcmp: W(i);
+      - teq memcpy: C.
+    That makes 20 rows.
+
+    The (s) sizeof list follows main.c's five size assertions (R0571).
+    check_audio_lazy_structure.sh's row (d) was resolved in the merge (section 2).
+    Both checks PASS: CIA 61, audio 34.
+
+3.2 Debt (2): check_cck_structure.sh against the moved base.
+
+    The base moved twice while this work ran: at R0580's freeze (f24e736a, r0580-f), then at
+    R0581's and R0582's (00a21df8, r0582-f, kernel8.img a4842111..., ELF 2dcf8395...). J3 read the
+    candidate 7a88e36e against R0582's base:
+
+    --verify (report-only, as wired):
+      - the compiler is the pinned one;
+      - the base rebuilds to its pinned bytes;
+      - SC1 enter_one_cck.part.0: STRUCTURE DIFFERS, 3,156 -> 3,612 instructions, 2,327 in
+        changed regions;
+      - every SC2 function has the SAME STRUCTURE, and so does every SC3 function.
+      - Verdict: DIFFERS. Exit 0, as D-A3.8 item 4 is wired.
+    strict, main 059ff565's F against the candidate's F (R0561's own effect): the same SC1
+      DIFFERS, everything else the same.
+    strict, R0582's pinned base against main 059ff565's F: PASS, everything SAME STRUCTURE. Main
+      itself does not move the shape; R0561 does.
+
+    What DIFFERS obliges (D-A3.8 item 4, his Q2 b): any sitting that boots R0561's code must put
+    a Spooky Town rule-L row in its plan (its F image; lead_min_us >= -5,000 us in every window).
+    Recorded for Francesco in section 9. No image was built for a sitting; his Q1 a governs when
+    one is.
+
+    Where the extra instructions come from (rebase_evidence/asm_e_path.txt, the F ELFs' calls
+    from enter_one_cck.part.0):
+      - A1's own skip path and evaluated path.
+      - R0570's DF3 live select read (am_bus.c, at a DF3 word boundary). On main it calls
+        am_chipset_disk_drive_pins.part.0. In the candidate the function, now an exact copy (a
+        52-byte memcpy of CIA-B and am_cia_advance), is INLINED into enter_one_cck.part.0. It
+        grows from 136 to 388 instructions.
+    That read is cold unless DF3 is attached (one call in 6,000 fields of the DF1-DF3 run, section
+    3.3), but it sits in the hot function's body. Whether the layout costs time on the board is
+    what the rule-L row reads; nothing here measures it.
+
+3.3 Debt (3): R0570's PB4-PB6 in am_chipset_disk_drive_pins and its two per-run callers.
+
+    THE ALTERNATIVES, as ADR-0091's ADR-0022 row states them:
+      (A) PB4-PB6 read on the exact copy, as R0561 already reads PB0-PB3 and PB7;
+      (B) "PB3-PB5 from the stored CIA (no timer moves them, E-DT1 as amended) and only PB6
+          exactly".
+    ADR-0091's later line about pb6_watch (its alternative (a), the horizon returning 1 while the
+    watch is set) is VOID: pb6_watch was rejected in ADR-0091 and does not exist in the code.
+
+    WHAT B WOULD SAVE: nothing, by construction. The copy is made for PB7 (Timer B's output under
+    PBON, a deferred quantity, O4) and for PB6 whatever PB4-PB5 do. A pin read costs the same on
+    the stored struct as on the copy. B saves something only if the copy itself is skipped when
+    neither PBON is set. That needs am_chipset.c to read CIA-B's CRA, which A1 D6 (a)'s counted
+    set does not admit in that function: an architectural change, not offered by the row.
+    What remains to measure is the cost of the copy at the two callers R0570 added, against
+    R0561's saving.
+
+    THE MEASUREMENT (J2a, rebase_evidence/j2a.txt):
+    refexport_xd of the candidate (734cf69a, Release, XD build) was relinked with an instrument
+    (pins_count_wrap.c.txt: GNU ld --wrap on am_chipset_disk_drive_pins, am_bus_drive_sense_bits
+    and am_bus_drive_pins_event; the machine's code unchanged). It counts each pins read by caller
+    and the deferred debt the copy is advanced by. Each title ran from power-on with its golden
+    stages:
+
+    title (fields)              sense calls  debt sum   debt>0   max  event pins   DF3 live
+    state_of_the_art (12,800)       620         52,727     619   255     1,496         0
+    capricorn_one (12,000)          344         10,166     344   215       517         0
+    workbench_13 (6,000)          7,081        445,180   7,081   250    13,322         0
+    spooky (18,500)              12,581      1,572,015  12,531   255       840         0
+    WB 1.3, DF1-DF3, Eon B        7,495        448,461   7,494   248    59,524         1
+      in DF1 (6,000)                                                   (14,881 events)  (debt 0)
+
+    - Every pins read inside a pins event finds the debt 0: the event follows a CIA write, which
+      pays first. The copy there is a memcpy and an am_cia_advance(0) that returns at once.
+    - The sense calls, one per CPU read of CIA-A PRA, find the debt pending (the read pays only
+      after composing the sense lines): about 125 E ticks on average on Spooky Town, 63 on
+      Workbench.
+    - Calls per field: Spooky Town 0.73; Workbench 3.4; State of the Art 0.17; Capricorn One 0.07;
+      WB with DF1-DF3 11.2.
+
+    The cost per call is bounded from the F ELF. am_chipset_disk_drive_pins.part.0 is 136
+    instructions on main and 388 with the exact copy (am_cia_advance inlined), plus a call to the
+    project's memcpy for 52 bytes. An upper bound of about 300 instructions more per call than main
+    therefore holds whatever path is executed.
+    Against R0561's saving per field (section 6: about 1,226 x 313 = 384 k instructions in the F
+    image's code):
+      - Spooky Town: <= 0.73 x 300 = about 220 instructions a field, <= 0.06 % of the saving;
+      - the heaviest profile measured (DF1-DF3 attached): <= 11.2 x 300 = about 3.4 k, <= 0.9 %.
+
+    THE CHOICE: (A), PB4-PB6 on the exact copy. It is what 28f79f43 carries. It keeps O4 one rule
+    (every pin the drive reads is read on the exact CIA-B) at a cost the measurement bounds at
+    under 1 % of the saving. No question beyond the ratified A1 arises.
+
+    The choice's guards:
+      - T2-XD (section 5) compares the candidate's aminds_machine_xd with the unchanged machine's
+        at every observation, O4 included.
+      - The PB6 mutant (PB6 read on the STORED CIA-B, ADR-0091's alternative without the exact
+        read; built as one recompiled object in a copy of the candidate's library) is CAUGHT:
+        families R, D and S FAIL, L passes.
+      - check_cia_lazy_structure.sh (b): am_cia_port_b_pin in am_chipset_disk_drive_pins is
+        5 -> 8, all on the exact copy.
+    Annotated where they live:
+      - R0561's A1 draft after D5's table (O4);
+      - ADR-0022 after ADR-0091's annotation;
+      - am_chipset.c at the PB4-PB6 block.
+
+4. DEBTS NOT ON THE LEDGER, FOUND AND PAID
+------------------------------------------
+4.1 R0565's serial output mode and the horizon (ADR-0022 A2.5's dependency sentence).
+
+    R0565 (frozen 2026-11-22, on main) added output-mode shifting to am_cia_e_tick. Each Timer A
+    underflow of a running transmission counts, and the 16th raises SP through icr_raise. So with
+    SP enabled in the mask, a Timer A underflow can move /IRQ even when Timer A's own mask bit is
+    clear. A1's horizon (the first tick on which an enabled source can move irq_line) did not see
+    that case. A2.5 says so in advance: "on rebase onto R0565, re-check L1's text and
+    check_cia_lazy_structure.sh against am_cia_e_tick's new output-mode block".
+
+    TESTS FIRST (0aa351d9). test_cia_lazy_diff.c gains family S:
+      - both CIAs in output mode on Timer A, latch 1-40;
+      - SP enabled and TA disabled in the mask;
+      - SDR writes 70 %, CRA writes keeping or leaving output mode 20 %, mask writes 10 %;
+      - rng offset 3,000,000.
+    I2's independent H gains "Timer A underflows while a transmission runs and SP is enabled". The
+    R, D and L families are unchanged: seeds, operations and traces. run_cia_diff.sh runs S
+    (default 200 x 400,000); ctest and verify pass 20 x 200,000.
+
+    The failing run (J1b, rebase_evidence/j1b.txt): 0aa351d9's am_cia.c was swapped into a
+    scratch tree of the head and run on family S at 40 x 200,000 against the Frozen Reference.
+    It FAILS:
+      - I2 229,850, I4 16,032, arm formula 10,021 violations;
+      - 28 of 40 seeds' traces differ.
+    With the head's am_cia.c restored in the same tree it PASSES: 0 violations, traces identical.
+
+    THE FIX (1efad155). am_cia_horizon: Timer A's next underflow is also a horizon tick while a
+    transmission runs (sdr_out_left != 0) and SP is enabled in the mask. counter + 1 stays the
+    exact tick, because sdr_out_left moves only on an underflow. L1 (am_cia_advance) is unchanged
+    and still exact: the count runs inside am_cia_e_tick, which the advance runs for every
+    underflow tick, in order. Its comment is annotated.
+    Annotated where they live:
+      - A1 draft D2 invariant 2 and D3;
+      - ADR-0022 A2.5's dependency sentence ("re-checked").
+    check_cia_lazy_structure.sh:
+      - am_cia_horizon 12 -> 13;
+      - a new clause pins the output mode's two fields (am_cia.c: e_tick 6, horizon 1, write 5;
+        outside am_cia.c only am_machine.c's hash_cia 2).
+    CS7's am_cia.c hunk is re-cut, and B12's am_cia.c pin moved.
+    At the machine level the extension is also exercised by R0565's own T-B7 through the
+    chipset's entries (4.2).
+
+    Judgement, flagged in section 9: this applies A1's own definition of the horizon to a source
+    A2 created, as A2.5 instructs. It changes no ratified text's meaning. It does add a condition
+    to a ratified function.
+
+4.2 Main's suites that reach a chipset's CIA directly (7a657e61). J1 (1efad155) found:
+    - R0565's test_games_b_cia_output FAILED: T-B7 machine "PORTS ... at 0", T-B11 "the clock reads
+      0". Its machine half wrote m->chipset.cia_a with am_cia_write (no payment, no re-arm) and
+      read ta.counter / icr_data as stored.
+    - tests/check_cia_lazy_structure.sh (a) listed R0570's test_xd_units.c (group (c)'s bench-bus
+      DDRB/PRB writes, group (g)'s ICR read and two icr_data reads) and bus_trace_r0570.c (digest
+      E's counters and ICR data). These did not fail at run time on their histories, but A1's
+      closed set admits no direct access.
+    Each now goes through am_chipset_cia_write / am_chipset_cia_read and the exact view (A1 D8 T1's
+    practice: R0561 amended test_machine_cia.c and R0559's bus_trace_r0559.c the same way). R0565's
+    Reference-tree and fail-first builds keep the direct form in a #define, the M15 precedent.
+    Assertions are unchanged; each file is annotated.
+    The check's (a) counts:
+      - am_cia_write 24 -> 26, R0565's two reads of cra's SPMODE bit (A2.2, A2.4);
+      - the bare-am_cia_t list gains R0565's B suite (its bare half) and R0580's
+        test_right_edge_quiet.c (a fourth single-TU Reference harness that stubs am_cia_e_tick
+        with a trap).
+    After the change, games_b_cia_output PASSES (41) in J1b, and R0570's units and bus trace PASS
+    (J1b ctest; J2b's (T) rows).
+
+4.3 R0565's twin rule B (734cf69a). J1b: games_twins and games_refguard FAILED, "whole file
+    src/machine/am_cia.c / include/aminds/am_cia.h: the two trees DIFFER".
+    Rule B (R0565 spec J item 7) holds the CIA output block equal in the new machine and the Frozen
+    Reference by comparing the two files whole. A1 adds to the new machine's files one pure
+    insertion each (am_cia_advance and am_cia_horizon with their comments: 113 and 23 lines) and
+    nothing else; the Reference has no deferred state.
+    Rule B now compares with that one DECLARED block removed. The block must start and end with
+    stated text and occur exactly once, and the rest must equal the Reference's file character for
+    character: rule D's declared-substitution shape. check_r0565_twins.sh PASS (19).
+    Flagged in section 9: an assertion of R0565's, amended where it lives because a ratified rule
+    (A1) changed the file.
+
+4.4 r0561_cia_barrier's golden (7a88e36e). It was recorded at Gate 3 by the R0561_PRE_A1 build on
+    R0559's b329a372. Main's barrier hash moved since, so the case failed 16 checks against it.
+    Re-recorded in J2a by the same PRE_A1 build against 059ff565's aminds_machine with --record:
+      - every line's hash and four of eight group hashes moved on the UNCHANGED machine;
+      - the paddings 49 / 43 and the tails did not.
+    The candidate against the new golden: 26 checks, 0 failures. Old sha256 4ee8c7fb..., new
+    517b5962...; the test's comment is annotated.
+
+4.5 The XD machine without the cores (8b93c889), found by the first clean-clone verify (section 8).
+    A1's two chipset fields (am_chipset_t 592 -> 600) fall in the padding of three machines:
+      - the OFF machine, 1,486,096;
+      - the cores machine, 5,060,736;
+      - the XD cores machine (the shipped image), 5,099,392.
+    They do NOT fall in the padding of the XD machine without the cores (ADR-0092 D9.2, added
+    after R0561's Gate 3). That machine goes from 1,524,704 to 1,524,720.
+    Measured on the host (aarch64 LP64, the same layout) and by the board compiler: the image
+    builds with the moved assertion, and its g_machine is nm -S 0x1743f0 = 1,524,720.
+    What follows the figure:
+      - main.c's figure, with a note;
+      - check_cores_default.sh CD4 (PASS);
+      - check_audio_lazy_structure.sh's comment;
+      - R0571's mutant C4 (its old text, so it stays non-vacuous).
+    ADR-0092 D9.2 is annotated where it lives.
+    mmu.h is NOT edited. 8b93c889 annotated it, and the second verify (section 8) failed on that:
+    R0535's R8 reads mmu.h through tests/r0542_frozen_view.py's declared layers (each release that
+    annotated mmu.h carries a pinned patch), and a bare edit does not reverse-apply. mmu.h has
+    never stated the XD figure (R0571 added none), so the annotation was reverted rather than
+    given a twentieth layer.
+    R0571's bss_hotloop_r0571.sh still prints "(the 1,524,704-byte assertion)" in a message: a run-by-
+    hand script's label, left as written.
+
+4.6 Smaller items carried from the first part of this work:
+    - CS7: the six declared patches re-cut against 09558f1d plus every declared layer main carries
+      (through R0580's). R0561's own diff was applied to that sequence; the AM_EXT_DRIVES-only
+      text has no layer (it is invisible in the OFF build) and falls out. All six apply strictly.
+    - B12 (R0549_PINS): am_chipset.c and am_chipset.h move; am_cia.c, am_cia.h (keyed since R0565)
+      and am_memory.c (since R0570) move instead of gaining a second key. Each previous value is
+      on its line.
+    - R0541_CCO_PIN moves to the merged check_component_observation.sh.
+    - R0559's annotations (ADR-0041 A1, the two sentences Q4 a amended) are carried unchanged in
+      R0561's draft.
+
+5. THE PROOFS, every A1 rule on the rebased tree
+------------------------------------------------
+T2, the differential harness against the Frozen Reference, at full size. Candidate 734cf69a,
+Release (J2a); every family byte-identical, with invariants I1-I5 and the D3 arm formula at 0
+violations:
+  R 400 x 400,000   87,667 bytes   grand 6ef867e2fce4124c
+  D 100 x 200,000   11,936 bytes   grand 07bd92e0e9f1c623
+  L  16 x 600,000    4,845 bytes   grand 3076d6861a484749
+  S 200 x 400,000   43,436 bytes   grand 9d3b51f715cab3a2
+The R, D and L traces have the same sizes as at Gate 3 (t2_a1_full.txt).
+
+T2-XD: the same harness on the candidate's aminds_machine_xd against the unchanged machine's
+aminds_machine_xd (059ff565, the PRE_A1 branch), at the same sizes. All four families are
+byte-identical with 0 violations.
+The PB6 mutant at R 100 x 300,000, D 20 x 200,000, L 8 x 600,000, S 200 x 400,000: R, D and S
+FAIL and L passes, so the mutant is CAUGHT.
+
+T2's machine-level case (r0561_cia_barrier): 26 checks, 0 failures, against the re-recorded golden
+(4.4).
+
+T5 (J2b; oracle_r0561.sh, i.e. R0559's script). The candidate against main 059ff565's unchanged
+machine and the Frozen Reference, on State of the Art 12,800, Capricorn One 12,000, Workbench 1.3
+6,000 and Spooky Town 18,500 fields:
+  - manifest, rows, raw audio and the barrier stream with groups are byte-identical to the
+    unchanged machine;
+  - oracle barriers PASS;
+  - the F lines equal golden/;
+  - oracle frames and oracle audio give VERDICT PASS with 0 differing (epsilon = 0);
+  - the cores schedule at seeds 1 and 2 is a byte-equal prefix, with ww = mw = 0.
+  "R0561 T5: PASS"; 129 PASS and 0 FAIL in the job.
+
+R0570's Oracle on the candidate (oracle_r0570.sh G T D): PASS.
+  - G: the XD DF0 profile's F lines equal golden on three titles.
+  - O: frames and audio against the Reference.
+  - M: manifests are byte-identical.
+  - H: barrier files are cmp-identical.
+  - T: the per-cycle bus trace, the stream and the end state of the XD DF0 profile equal the
+    default library's, with digest E read through the exact view (4.2).
+  - D: the DF1, DF1+DF2 and DF1-DF3 profiles give two runs identical at every barrier, and the
+    cores schedule equals serial.
+
+XD across the merge (J2a): refexport_xd of 059ff565 against the candidate's. The barrier file and
+manifest are byte-identical on:
+  - Spooky Town DF0 (18,500 fields);
+  - WB 1.3 with DF1-DF3 (Eon B in DF1);
+  - WB 1.3 with DF1.
+
+T4, the structural mutants (J2b): all 27 mutants are killed, and M0 passes.
+
+The structure checks, on the working tree under the lock:
+  - check_cia_lazy_structure.sh: PASS (61);
+  - check_audio_lazy_structure.sh: PASS (34);
+  - check_hash_coverage.sh: PASS (9);
+  - check_component_observation.sh: PASS (24);
+  - check_drive_event_closure.sh: PASS (9);
+  - check_smp_barrier.sh: PASS (19);
+  - R0541's CS7: PASS.
+  The verify runs them all again (section 8).
+check_cores_default.sh after 4.5: every rule holds (CD4 PASS).
+
+The ctest subset (J1b, Debug, 7a657e61): 45 tests run and 3 failed (games_twins, games_refguard
+and r0561_cia_barrier), each paid in 4.3 and 4.4. smp_barrier_unit and r0561_cia_barrier's first
+failures in J1 were the shared disk filling (ENOSPC at 20:30); smp_barrier_unit passed in J1b.
+
+6. THE UPDATED CORE-0 ESTIMATE (Gate 0's method, today's code)
+---------------------------------------------------------------
+The instructions are counted by hand on the board compiler's output (aarch64-none-elf-gcc 15.2.1),
+for main 059ff565 (base) and the candidate 7a88e36e (cand). The listings are in
+rebase_evidence/asm_e_path.txt. Both timers are stopped, as Gate 0 counted.
+
+(U) Gate 0's method: am_chipset.c and am_cia.c alone, with -std=c17 -O3 -mcpu=cortex-a72
+    -ffreestanding -fno-builtin -mgeneral-regs-only and no -flto.
+    - am_cia_e_tick's stopped-timers path is still 17 instructions. R0565's output-mode block
+      lies on the underflow path only.
+    - The E path in am_chipset_tick is 8 instructions around the two calls (add, stp, mov, bl,
+      ldr, add, bl, ldp), so base = 8 + 2 x 17 = 42 per E clock. Gate 0 wrote "10 around the
+      two calls, about 44": the 2 I do not count belong to the TOD test that follows.
+    - The candidate's skip path is 7 (ldr, ldr, cbz, sub, add, str, str).
+    - Saving: 35 per E clock = 7.0 per colour clock = about 1,590 instructions a line (227
+      colour clocks).
+(F) The F image's own code (the -O3 -flto ELF, enter_one_cck.part.0). This was not available to
+    Gate 0's unit method:
+    - am_cia_e_tick.isra.0's stopped path is 13 (ldr cbz ldr mov strb strb and cmp b.eq mov ldrb
+      tbz ret);
+    - the E path inside the tick is 8 (add, str, str, bl, add, bl, ldr, ldr), so base = 8 + 26 =
+      34 per E clock;
+    - the skip path is 7;
+    - the test's branch is one instruction on both paths in both builds.
+    - Saving: 27 per E clock = 5.4 per colour clock = about 1,230 instructions a line.
+Before and after, per colour clock: base 8.4 (U) / 6.8 (F); cand 1.4 (both).
+
+With a running timer the base pays about 4-5 more instructions per tick per running timer
+(e_tick's decrement path); the skip path does not. So the stopped-timer figures are not a ceiling.
+
+The evaluated E tick (pay, two reference ticks, arm with two horizon calls) costs more than
+today's: roughly 150 instructions more. It happens at least once in 256 E ticks (the cap), about
+0.18 a line, plus the horizon events and the CPU accesses, which pay. That is about 30
+instructions a line at the cap's rate. Not measured more finely.
+
+Against Spooky Town's 151-156 k instructions a line (R0558 S1's map, as Gate 0 used it; NOT
+re-measured on today's code, which carries R0581's tall frame and R0582's clean on core 2): about
+0.8-1.0 %.
+
+In cycles (Gate 0's reference points; none is a bound):
+  - at the core's mean 1.55 IPC: 0.8-1.0 k a line;
+  - range: 0.4 k (1.23 k at the A72's width 3) to 1.6 k (one for one);
+  - per field (313 lines, 1.5 GHz with force_turbo, src/hal/rpi4/config.txt): about 85-330 us.
+Gate 0 said "about 7 per colour clock, 1.6 k a line, about 1 %, 0.5-1.6 k cycles". The unit
+figure is unchanged on today's code; the F image's own code gives about a quarter less.
+
+NOT MEASURED, and to be weighed against the above: the board cost of SC1's changed layout
+(3,156 -> 3,612 instructions in enter_one_cck.part.0, section 3.2). R0563's sitting showed a
+layout change alone can cost rule L at t = 10. Nothing here can tell its sign. No board run was
+made or may be (Francesco alone).
+
+7. ERRORS FOUND AND FIXED, RECORDED (the project records these rather than correcting silently)
+-----------------------------------------------------------------------------------------------
+- A merge error with no textual conflict: am_memory.c's XD clause compared a pointer with A1's
+  index (section 2). It was found by reading R0570's hunks against A1 D4, before any build.
+- CS7 re-cut, first attempt:
+  - the generated patches carried doubled prefixes (a/a/src...); regenerated with
+    --src-prefix= --dst-prefix=;
+  - two hunks were rejected: am_chipset.c's, because the XD block is not in the layered base, and
+    an XD-only am_memory.c clause. The non-XD part was applied by hand and the XD-only hunk
+    dropped; the OFF view is unaffected.
+- B12's table has duplicate keys (a python dict: the last one wins) for am_cia.c, am_cia.h and
+  am_memory.c. Those lines were moved rather than given a second key that would have hidden the
+  first.
+- J1 was first queued on an older commit. Only my own flock PID was killed and the job requeued.
+- J1 lost its tests-first step and two ctest runs to the shared disk filling (ENOSPC). It was
+  repeated as J1b. Every later job keeps its large outputs in the session scratchpad (tmpfs) and
+  removes its trees.
+- In this record's sources: the golden's annotation first named the moved group hashes as
+  "groups 0, 2, 3, 4 and 5". It is the second to the fifth of eight. Corrected before the commit.
+- The first verify stopped on an assertion this work should have caught before it: the XD
+  machine without the cores (4.5). J3 built only the F image (XD with the cores, whose figure did
+  not move), and no job built the cores-OFF XD image. The verify is what found it.
+- Fixing that, I annotated mmu.h as main.c's assertion message asks. The second verify failed on
+  it at R0535's R8 (mmu.h is read through declared, pinned layers). The edit was reverted (4.5).
+  A check I did not run before the verify: R0535's check_smp_release.sh. It is run since.
+- No test-authoring bug was found in R0561's own Gate 3 tests. Every amendment above follows from
+  main's changes since R0561's Gate 3 (R0563, R0565, R0566, R0570, R0580, R0581/R0582's base),
+  not from a defect in what Gate 3 wrote.
+
+8. THE CLEAN-CLONE VERIFY
+-------------------------
+Recipe: R0582 Gate 3's clean-clone verify. The steps:
+  - clone the worktree and detach it at the commit;
+  - check that git status is clean;
+  - run cmake -S <clone> -B <build>;
+  - run cmake --build <build> -j3 --target verify.
+Everything runs under the timing lock with TMPDIR=/home/francesco/aminds-build/tmp and nice -n 19.
+
+Pass means VERIFY_EXIT = 0 and no line starting "[FAIL]". Lines that contain "[FAIL]" further in
+are the mutation checks' own expected text (a planted defect is KILLED with its [FAIL] quoted).
+The known flakes are rerun alone (R0536 T10/T11, R0541 T-WAKE-LAT, r0542_bf_e2e). The rule is
+his "a" of 2026-11-24: stop only if the same non-timing cause fails twice.
+
+Placement, a recorded deviation forced by the shared disk. The disk was 98-100 % full through
+the run. Nothing of the coordinator's or of other sessions was touched to make room.
+  - Verifies 1-3 (rebase_evidence/job_verify2.sh.txt):
+      - the clone is `git clone --shared` (objects through alternates, checkout complete and
+        clean) under /home/francesco/aminds-build;
+      - the BUILD TREE is in the session scratchpad on tmpfs.
+    (job_verify.sh.txt is that script's first draft, a --no-hardlinks clone with the build tree
+    on the disk. It was superseded before verify 1 ran: verify 1's summary prints the free-space
+    field, and only job_verify2.sh.txt prints it.)
+  - Verify 4 (job_verify4.sh.txt) also puts the CLONE on tmpfs. The reason is verify 3, below.
+  - TMPDIR stayed on the disk in every run, as the lock rule requires.
+
+Verify 1, dc51eb32 (2026-12-07 21:36:12 - 23:05:46; free 998 MB -> 371 MB)
+  Result: VERIFY_EXIT 2. 36,266 PASS lines, 0 lines starting [FAIL], 54,057 lines.
+  Log sha256 825a324f8ac05a4b75d02a1e6bccfe981076e754cd067d74dae72ccfa423f0ba.
+  Cause: the XD machine without the cores is 1,524,720 bytes with A1, not 1,524,704. Its
+  _Static_assert in main.c stopped R0543's mutate_default_flip prebuilt. This is a real finding,
+  fixed in 8b93c889 (4.5).
+
+Verify 2, effef086 (23:08:51 - 23:36:18; free 987 MB -> 363 MB)
+  Result: VERIFY_EXIT 2. 34,125 PASS lines, 0 lines starting [FAIL], 50,046 lines.
+  Log sha256 e0ec353fe19cd9685e32a136a82383c556e3aeefb87479ba4717be8ccf749d41.
+  Cause: R0535's check_smp_release.sh, 30 rules, 1 failed: R8. mmu.h is read through declared,
+  pinned layers, and 8b93c889's mmu.h annotation does not reverse-apply. This is a real finding.
+  The annotation was reverted in 01aaa7ae (4.5).
+  Run alone afterwards:
+    - check_smp_release 30/0;
+    - check_smp_barrier 19/0;
+    - the 14 other checks that read main.c, every one rc 0.
+
+Verify 3, 01aaa7ae (23:38:15 - 00:18:54; free 980 MB -> 353 MB)
+  Result: VERIFY_EXIT 2. 34,667 PASS lines, 0 lines starting [FAIL], 51,019 lines.
+  Log sha256 ec8205383c7a2dabe41e6cad1ba7604fc6ace2395445a8bcd9b21ad458991cc2.
+  Cause: R0541 mutate_cores.sh, the identity selftest. All 7 tests ended "build-fail (0 s)" with
+  "gmake[4]: Makefile: File o directory non esistente" from a sub-make of the scratch build.
+  The cause is ENVIRONMENTAL: the disk ran out. The figures:
+    - the clone on the disk was 946 MB, of which its own nested build_verify/ was 619 MB;
+    - mutate_cores copies a 284 MB tree into TMPDIR, on the same disk, configures it there, and
+      builds 11 targets;
+    - the run ended at 353 MB free.
+  The configure step reported no failure, but the generated tree was missing sub-directory
+  Makefiles. The script removes its scratch directory on exit, so the partial tree could not be
+  inspected afterwards.
+  The evidence that it is the disk:
+    - the same step PASSED 26/26 in verify 1, with the scratch tree on the same disk. The free
+      space at that moment was not recorded. Verify 1 started at 998 MB and verify 3 at 980 MB,
+      and other sessions write to the same disk, so the margin at that point differs from run
+      to run;
+    - rerun alone on 01aaa7ae, with its scratch tree on tmpfs (the script's own first argument;
+      rebase_evidence/job_mutcores.sh.txt, log mutcores.txt), 00:22:38 - 00:35:49, it gave:
+        - every identity test PASS (11);
+        - 26/26 killed;
+        - exit 0.
+  The three verifies failed on three different causes (the XD size, the mmu.h layer, the disk).
+  No non-timing cause failed twice, so the stop rule does not apply. The verify-3 trees were
+  removed by literal path.
+
+Verify 4, 01aaa7ae, clone and build tree on tmpfs
+  Run time 2026-12-08 00:36:11 - 02:46:35. Free space: disk 1.3 GB -> 1.3 GB, tmpfs 5.7 GB -> 4.1 GB.
+  Result: VERIFY_EXIT 0 - PASS. 38,376 PASS lines, 0 lines starting [FAIL], 57,114 lines.
+  Log sha256 f13c6906033f16a3fc2755ef9c00f6b4f60bcb24b4e9712622295b08f5d35c94.
+  - The 319 lines that contain "[FAIL]" further in were read. All of them are planted-defect text:
+      - a KILLED/killed line;
+      - a [PASS] verdict quoting the planted [FAIL];
+      - one "[info] broken scan" line of a mutation check.
+  - The 20 SKIPPED lines are other releases' expected verdict texts. No step was skipped.
+  - No known flake needed a rerun. R0541 T-WAKE-LAT: 0 failures.
+  - R0541 mutate_cores.sh: 26/26 killed, every identity test PASS (the step verify 3 lost).
+  - R0543 mutate_default_flip.sh passes (the step verify 1 lost).
+  - R0535 check_smp_release.sh passes (the step verify 2 lost).
+  - R0561's own rows all ran: T2, the machine-level case, M15, and the structural check.
+  - check_cck_structure.sh reads DIFFERS at SC1 (enter_one_cck.part.0, 3156 -> 3612). This is
+    report-only, as ratified (D-A3.8 item 4), and is Q-R3 below.
+
+  The verified commit is 01aaa7ae. The branch head is the commit that adds this section. That
+  commit changes only .txt files under releases/R0561_Lazy_CIA/docs/, and no test or check reads
+  them. The only references to the record in the tree are comments.
+  The full verify logs are outside the tree, at /home/francesco/aminds-build/r0561rb-verify1..4.log
+  (shas above). Their one-line summaries are in rebase_evidence/verify_runs.txt.
+
+9. FOR FRANCESCO'S DECISION (recorded here, not asked)
+------------------------------------------------------
+Q-R1  The horizon extension (4.1). am_cia_horizon gains a third Timer A condition for R0565's
+      output mode (SP enabled while a transmission runs). Applying A1's horizon definition to A2's
+      new source is, in this session's reading, what A2.5's ratified dependency sentence
+      instructs, and it changes no ratified text's meaning. It does change a ratified function,
+      tests first. Confirm, or ask for it to be carried as a dated addendum to A1.
+Q-R2  R0565's twin rule B (4.3) now admits one declared A1 block per file. Spec J item 7's text
+      ("the same text in both trees") is unchanged; the check's whole-file implementation is
+      amended where it lives. Confirm.
+Q-R3  check_cck_structure.sh reads DIFFERS at SC1 for R0561 on main (3.2). Under D-A3.8 item 4
+      any sitting with R0561's code needs a Spooky Town rule-L row. Part of the growth is R0570's
+      cold DF3 live read now inlining the exact copy into enter_one_cck.part.0. Keeping that read
+      out of line (for example noinline on the pins function) is a possible lever. It is NOT
+      made: Smallest Correct Change, and no board evidence that the layout costs anything.
+Q-R4  R0561 stays held by his Q1 a (no merge, no image until he sees the numbers and decides).
+      Since Gate 0 the context moved: R0582's freeze reads R0581's t = 10 at +78 us, 0 late
+      fields (R0582 gate5_freeze.txt), so the rule-L deficit R-BUS-LAZY was opened for is not
+      outstanding today. Whether R0561 merges, waits, or is set aside is his.
+[2026-12-08, annotated, not deleted - his answers (docs/risposta_rebase.md, word for word there):
+  Q-R1 "a: applicazione della regola (Recommended)": an application of A1, no addendum (annotated in
+       ADR-0022 after A2.5's dependency sentence and in the A1 draft's D3);
+  Q-R2 "a: confermo (Recommended)" (annotated in check_r0565_twins.sh beside B_DECL);
+  Q-R4 "a: la porto avanti" (superseding a first "b"): one F boot, rule L on Spooky Town as a
+       no-harm check; Q-R3's lever is not made; the sitting is docs/gate4/run_sheet_s1.txt.]
+Not a question, recorded: the session's disk was near full (98-100 %, 0.35-1.4 GB free) for the
+whole run. Section 8 states where the verify's trees were placed and why, and the one verify the
+disk cost (verify 3).

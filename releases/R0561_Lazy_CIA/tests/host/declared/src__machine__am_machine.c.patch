@@ -1,0 +1,95 @@
+diff --git a/src/machine/am_machine.c b/src/machine/am_machine.c
+index c5aaebb..129c269 100644
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -1210,6 +1210,8 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
+  *   am_chipset_t.aud_percnt_stored - hashed through am_chipset_aud_percnt, the same 8 bytes (R0559, ADR-0041 A1 D5 O4: the exact counters, group 3)
+  *   am_chipset_t.aud_lazy_debt - representation, not machine state (R0559, ADR-0041 A1 D6 (d)6): the value it stands for is hashed through am_chipset_aud_percnt
+  *   am_chipset_t.aud_lazy_left - representation, not machine state (R0559, ADR-0041 A1 D6 (d)6): the horizon of the deferred countdown, a function of the exact state
++ *   am_chipset_t.cia_lazy_debt - representation, not machine state (R0561, ADR-0022 A1 D6 (d)): the values it stands for are hashed through am_chipset_cia_exact (group 4)
++ *   am_chipset_t.cia_lazy_left - representation, not machine state (R0561, ADR-0022 A1 D6 (d)): the horizon of the deferred E ticks, a function of the exact state
+  *   am_cia_t.initialized - lifecycle flag, not machine state
+  *   am_drive_t.trk - by its writes: the track-write stream of group 5 (D3)
+  *   am_drive_t.medium - host pointer; replaced by the presence bit and medium_id (D4)
+@@ -1340,10 +1342,23 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
+     LH(cs->blt_cpu_denied); LH(cs->blt_deny_count); LH(cs->blt_released); LH(cs->dma_slot_taken);
+     LH(cs->ser_quiet);
+     g[3] = h;
+-    /* group 4 - cia_a, then cia_b */
+-    h = AM_LINE_FNV_INIT;
+-    hash_cia(&h, &cs->cia_a);
+-    hash_cia(&h, &cs->cia_b);
++    /* group 4 - cia_a, then cia_b.
++     * R0561 (ADR-0022 Amendment A1 D5 O5): the two EXACT CIAs, read through the non-mutating am_chipset_cia_exact - no payment
++     * here, so the hash images run the shipped image's representation - and hashed in the stored CIAs' place, the same bytes in
++     * the same order: the barrier stream is byte-identical. Exact even right after a CPU write that lands in the line-closing step
++     * with no E tick after it (A1 D7.3), because the write paid before it wrote and re-armed after. The statuses are discarded:
++     * `which` is a literal below 2 and both pointers are non-NULL, so a refusal is structurally impossible here (the manner of
++     * am_chipset_tick's discarded CIA statuses). */
++    {
++        am_cia_t cia_a_exact;
++        am_cia_t cia_b_exact;
++
++        (void)am_chipset_cia_exact(cs, 0u, &cia_a_exact);
++        (void)am_chipset_cia_exact(cs, 1u, &cia_b_exact);
++        h = AM_LINE_FNV_INIT;
++        hash_cia(&h, &cia_a_exact);
++        hash_cia(&h, &cia_b_exact);
++    }
+     g[4] = h;
+     /* group 5 - the drive's remaining scalars; the medium's presence and
+      * identity; the track-write stream (then reset, like the write stream) */
+@@ -1564,21 +1579,39 @@ am_status_t am_machine_last_row(const am_machine_t *machine, am_display_line_t *
+  * [R0563, ADR-0023 Amendment A3 (RATIFIED 2026-11-21), D-A3.6: the third range is split around ipl_clock_src, a host pointer
+  *  (wiring, the machine's own timing) skipped as den_rec is: [after den_rec, ipl_clock_src) and [after it, aud_lazy_debt). Two
+  *  machines in the same state hold two different pointers.]
++ *   [R0561, 2026-11-15 - ADR-0022 Amendment A1 D5 O6, RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a" (Q4 a amends
++ *   ADR-0041 A1 D2 and D5 O5): "the two representation fields are the struct's last bytes" is NO LONGER TRUE: cia_lazy_debt and
++ *   cia_lazy_left follow them, and the _Static_assert in am_chipset.c now pins the four fields' adjacency and that cia_lazy_left
++ *   ends the struct. The last range still ends at aud_lazy_debt and nothing after it is compared: both representation pairs are
++ *   skipped, and this function names neither cia_lazy_debt nor cia_lazy_left. "Every byte of the chipset ... by memcmp" is amended
++ *   too: the two CIAs are no longer compared as stored bytes - R0559's second range is split around cia_a and cia_b, which are
++ *   compared instead as their EXACT views through the non-mutating am_chipset_cia_exact, by memcmp of the two copies (each view is a
++ *   memcpy of the stored CIA, padding included, advanced by the debt), so two machines in the same exact state with different
++ *   payment histories compare equal and two whose exact CIAs differ compare unequal. A refusal of the entry (structurally impossible:
++ *   `which` runs over 0..1 and the copies are locals) compares unequal. The ranges are now [0, aud_percnt_stored),
++ *   [after aud_percnt_stored, cia_a), [after cia_b, den_rec) and [after den_rec, aud_lazy_debt). Annotated, not deleted.]
++ *   [R0561's rebase onto R0563's split, 2026-12-07 (releases/R0561_Lazy_CIA/docs/rebase_record.txt): the two splits compose, in the
++ *   struct's order aud_percnt_stored < cia_a < cia_b < den_rec < ipl_clock_src < aud_lazy_debt, into FIVE ranges: [0, aud_percnt_stored),
++ *   [after it, cia_a), [after cia_b, den_rec), [after den_rec, ipl_clock_src) and [after it, aud_lazy_debt).]
+  */
+ int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
+ {
+     size_t p0 = offsetof(am_chipset_t, aud_percnt_stored);
+     size_t p1 = p0 + sizeof(a->aud_percnt_stored);
++    size_t c0 = offsetof(am_chipset_t, cia_a);
++    size_t c1 = offsetof(am_chipset_t, cia_b) + sizeof(a->cia_b);
+     size_t r0 = offsetof(am_chipset_t, den_rec);
+     size_t r1 = r0 + sizeof(a->den_rec);
+     size_t k0 = offsetof(am_chipset_t, ipl_clock_src);
+     size_t k1 = k0 + sizeof(a->ipl_clock_src);
+     size_t t0 = offsetof(am_chipset_t, aud_lazy_debt);
+     unsigned ch;
++    unsigned which;
+ 
+     if (a == NULL || b == NULL) return 0;
+     if (memcmp(a, b, p0) != 0
+-            || memcmp((const unsigned char *)a + p1, (const unsigned char *)b + p1, r0 - p1) != 0
++            || memcmp((const unsigned char *)a + p1, (const unsigned char *)b + p1, c0 - p1) != 0
++            || memcmp((const unsigned char *)a + c1, (const unsigned char *)b + c1, r0 - c1) != 0
+             || memcmp((const unsigned char *)a + r1, (const unsigned char *)b + r1, k0 - r1) != 0
+             || memcmp((const unsigned char *)a + k1, (const unsigned char *)b + k1, t0 - k1) != 0) {
+         return 0;
+@@ -1586,5 +1619,12 @@ int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
+     for (ch = 0u; ch < 4u; ch++) {
+         if (am_chipset_aud_percnt(a, ch) != am_chipset_aud_percnt(b, ch)) return 0;
+     }
++    for (which = 0u; which < 2u; which++) {
++        am_cia_t xa;
++        am_cia_t xb;
++
++        if (am_chipset_cia_exact(a, which, &xa) != AM_OK || am_chipset_cia_exact(b, which, &xb) != AM_OK) return 0;
++        if (memcmp(&xa, &xb, sizeof xa) != 0) return 0;
++    }
+     return 1;
+ }

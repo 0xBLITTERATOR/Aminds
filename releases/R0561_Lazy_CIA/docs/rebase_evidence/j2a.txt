@@ -1,0 +1,260 @@
+# R0561 rebase - job J2a (734cf69a, under the timing lock, 2026-12-07): Release builds of 059ff565 (main, unchanged) and the candidate; r0561_cia_barrier's
+# golden re-recorded; T2 at full size; T2-XD and its PB6 mutant; the pins call counter (PB4-PB6's measurement); the XD barrier comparisons.
+J2a start 2026-12-07 20:42:14 commit 734cf69a load 0.58 1.53 1.59 free 1,4G
+base 059ff565, cand 734cf69a; free 950M
+cfg base 0
+build base 0 20:42:33
+cfg cand 0
+build cand 0 20:43:28 free 865M
+=== r0561_cia_barrier's golden re-recorded on the tree R0561 now lands on (059ff565), by the R0561_PRE_A1 build of the test, --record 20:43:28
+cc barrier base 0
+cc barrier cand 0
+==> /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/barrier_base.cc.log <==
+
+==> /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/barrier_cand.cc.log <==
+4
+record rc 0
+  the golden's lines that moved (old -> new):
+2,9c2,9
+< C 0 68a488b9e1abac69 d1919b6d76e7a5b3 ea26735afcc34754 2ae4fc6affe960ae 1a98a05538aad44b 1972d571048b28f9 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 1 6aa5ba1896044083 9d3f03714e19cf00 0e6e1649a55f754a 7463f5788631b523 1a98a05538aad44b ca5ee26a454b2eb6 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 2 b37e8fac6289917f 46de29cd3e6a46a9 3e30d314d89c2a12 7463f5788631b523 1a98a05538aad44b 9c3717c87ef84955 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 3 ff0d1f59bd155fc2 eac76e9080211305 1fc511a0d3dee908 7463f5788631b523 1a98a05538aad44b c887879b105daad2 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 4 9ec283a30de287f5 0665e341d9d01b84 4f87ce6c071b9dd0 7463f5788631b523 1a98a05538aad44b b9447462eaeab4e3 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 5 16503c1345a6abaf a8d709bc1228618c de4a0516865671d6 7463f5788631b523 1a98a05538aad44b 0a5dabb2fac7d3fd cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 6 2b6180e7386e8724 94cf520f68198e09 a3922e25e2f4808e 7463f5788631b523 1a98a05538aad44b 5a6aacdd8a246404 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< C 7 61626ca68c67fa78 9030075a12070ba3 efa1006db4d5e594 7463f5788631b523 1a98a05538aad44b 11377405e697f060 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+---
+> C 0 577c431e60192d0a d1919b6d76e7a5b3 3a440f50eccb19b6 9122f679b0419d0d 14a83219e191470b ac7256e6ca484bf1 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 1 98e2ce00117c5684 9d3f03714e19cf00 06582d86244e786e 6bbed156d60724f5 14a83219e191470b b81385860c16a44e cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 2 f80e82a6b9d198a0 46de29cd3e6a46a9 021dd54f8b8114f6 6bbed156d60724f5 14a83219e191470b 0f29f20eae27316d cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 3 4ab1956537d2750d eac76e9080211305 17af28dd52cdec2c 6bbed156d60724f5 14a83219e191470b 27fe2a96bf49dbfa cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 4 348e259f6e900a55 0665e341d9d01b84 1374d0a6ba0088b4 6bbed156d60724f5 14a83219e191470b beab8838735669c3 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 5 c6444cd1abb13002 a8d709bc1228618c a0f6d27519f621f2 6bbed156d60724f5 14a83219e191470b e25b6b1975f6a825 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 6 48a2af8c10ac4973 94cf520f68198e09 3241e682aa8a186a 6bbed156d60724f5 14a83219e191470b 2d2a9a57649b224c cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> C 7 8dc48d14dc357226 9030075a12070ba3 b24dcdcc487595b0 6bbed156d60724f5 14a83219e191470b 4ef8e574f06d1168 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+11,18c11,18
+< I 0 8154a2f2a4ffd1b6 5c6a74baeb289535 ea26735afcc34754 2ae4fc6affe960ae 1a98a05538aad44b e5848ad2ed4fa3c0 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 1 cd9a68500df58803 0860b6a33cebb0be 0e6e1649a55f754a 7463f5788631b523 dc56f762aa34f0f2 2699020557061d11 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 2 d09bc8ae2b84c4ba aff401b2296f8927 3e30d314d89c2a12 7463f5788631b523 dc56f762aa34f0f2 e880022108b34e1b cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 3 e4b856c57e6f76db 5d8f8b1000be8e7b 1fc511a0d3dee908 7463f5788631b523 dc56f762aa34f0f2 e05d6bab3492b17c cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 4 a965b5e58112ed1f 38aff580df9c7bba 4f87ce6c071b9dd0 7463f5788631b523 dc56f762aa34f0f2 305fbde17dd25fb9 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 5 9e640db430facde5 db31f9ebe1ac6b32 de4a0516865671d6 7463f5788631b523 dc56f762aa34f0f2 2a50d618b8fcca8b cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 6 81a32075b72990e9 fde529f4531ed087 a3922e25e2f4808e 7463f5788631b523 dc56f762aa34f0f2 5231a3827c4f9f86 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+< I 7 51bde6f4d662d4b6 1d78c8cb5b21399d efa1006db4d5e594 7463f5788631b523 dc56f762aa34f0f2 59c858dd9e2ac19e cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+---
+> I 0 24970d5c4e614ae2 5c6a74baeb289535 3a440f50eccb19b6 9122f679b0419d0d 14a83219e191470b 233e633455b28938 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 1 279c7ee733c4c03e 0860b6a33cebb0be 06582d86244e786e 6bbed156d60724f5 d6668927531b63b2 fd46984a5ec4f4a9 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 2 50d21ddb31f96d23 aff401b2296f8927 021dd54f8b8114f6 6bbed156d60724f5 d6668927531b63b2 9e44c75d825a8293 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 3 6c97aa5755badeb3 5d8f8b1000be8e7b 17af28dd52cdec2c 6bbed156d60724f5 d6668927531b63b2 1297a4e4e864c3c4 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 4 6cbe92859dc13790 38aff580df9c7bba 1374d0a6ba0088b4 6bbed156d60724f5 d6668927531b63b2 62620d5a4fbd6e19 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 5 83404ecc65a4d965 db31f9ebe1ac6b32 a0f6d27519f621f2 6bbed156d60724f5 d6668927531b63b2 c68a742d5f9cae53 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 6 db03d8fa8321b139 fde529f4531ed087 3241e682aa8a186a 6bbed156d60724f5 d6668927531b63b2 916dbfdcaa15a6ae cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+> I 7 440cdcf6b3f30416 1d78c8cb5b21399d b24dcdcc487595b0 6bbed156d60724f5 d6668927531b63b2 b117ff37aa4bd666 cf524ced6d153534 4d25767f9dce13f5 24b056a76017ecec
+  the candidate against the old golden: 16 FAIL
+R0561 T2 machine-level case: 26 checks, 0 failures
+  the candidate against the new golden: 26 PASS, 0 FAIL
+mutant PB6-stored source written
+cc mut obj 0
+1
+ar mut 0
+cc t2xd cand 0
+cc t2xd base 0
+cc t2xd mut 0
+==> /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xd_base.cc.log <==
+
+==> /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xd_cand.cc.log <==
+
+==> /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xd_mut.cc.log <==
+=== T2 full size: the candidate (aminds_machine) against the Frozen Reference 20:43:32
+--- family R: 400 seeds x 400000 colour clocks
+  candidate: tree: the machine (A1); family R, seeds 1..400, 400000 colour clocks each
+  candidate: grand 6ef867e2fce4124c
+  candidate: coverage: observations 159297225; colour clocks 153407991; CPU writes 3645824; CPU reads 1582635; am_machine_reset 20023; am_chipset_reset 26502; serial 329745; FLAG 197699; INTREQ/INTENA writes 65983; clocks with an /IRQ high 58625407; /IRQ rises 83525; pulse-high observations 2174106; chain-mode observations 73130125; one-shot-running observations 81646933
+  candidate: lazy: observations with stored != exact 115919260; with a debt 135160472; at the cap 227566; max debt 255; max left 255; seeds that reached the cap 201 of 400
+  candidate: lazy: evaluated E ticks 233433 (paying a debt 151999); CPU accesses that paid a debt 3488107; reads of a register whose stored and exact values differed 146056; PBON pulse-mode PRB reads with the pulse high 318; skipped ticks that were a disabled source's underflow 236416; chain feeds inside a skipped tick 31334; one-shot stops inside a skipped tick 23523
+  candidate: checks: I5 26902 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 20023 (the exact CIAs equal am_cia_init's state at 20023); H recomputed 6122667; arm formula 3879257
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family R, seeds 1..400, 400000 colour clocks each
+  reference: grand 6ef867e2fce4124c
+  [PASS] family R: the two traces are byte-identical (87667 bytes, 2801 lines)
+--- family D: 100 seeds x 200000 colour clocks
+  candidate: tree: the machine (A1); family D, seeds 1..100, 200000 colour clocks each
+  candidate: grand 07bd92e0e9f1c623
+  candidate: coverage: observations 19670488; colour clocks 16923833; CPU writes 1699883; CPU reads 737395; am_machine_reset 9292; am_chipset_reset 12456; serial 154438; FLAG 92617; INTREQ/INTENA writes 31082; clocks with an /IRQ high 5938853; /IRQ rises 38136; pulse-high observations 355169; chain-mode observations 9620657; one-shot-running observations 12379591
+  candidate: lazy: observations with stored != exact 8049487; with a debt 8919266; at the cap 0; max debt 13; max left 255; seeds that reached the cap 0 of 100
+  candidate: lazy: evaluated E ticks 28122 (paying a debt 4837); CPU accesses that paid a debt 1574102; reads of a register whose stored and exact values differed 65625; PBON pulse-mode PRB reads with the pulse high 123; skipped ticks that were a disabled source's underflow 36125; chain feeds inside a skipped tick 3549; one-shot stops inside a skipped tick 9187
+  candidate: checks: I5 12556 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 9292 (the exact CIAs equal am_cia_init's state at 9292); H recomputed 2774777; arm formula 1728005
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family D, seeds 1..100, 200000 colour clocks each
+  reference: grand 07bd92e0e9f1c623
+  [PASS] family D: the two traces are byte-identical (11936 bytes, 396 lines)
+--- family L: 16 seeds x 600000 colour clocks
+  candidate: tree: the machine (A1); family L, seeds 1..16, 600000 colour clocks each
+  candidate: grand 3076d6861a484749
+  candidate: coverage: observations 9600858; colour clocks 9600000; CPU writes 162; CPU reads 632; am_machine_reset 16; am_chipset_reset 0; serial 0; FLAG 0; INTREQ/INTENA writes 0; clocks with an /IRQ high 4360399; /IRQ rises 16; pulse-high observations 9600610; chain-mode observations 3600251; one-shot-running observations 0
+  candidate: lazy: observations with stored != exact 9561154; with a debt 9561186; at the cap 36305; max debt 255; max left 255; seeds that reached the cap 16 of 16
+  candidate: lazy: evaluated E ticks 7498 (paying a debt 7498); CPU accesses that paid a debt 238; reads of a register whose stored and exact values differed 17; PBON pulse-mode PRB reads with the pulse high 0; skipped ticks that were a disabled source's underflow 2212211; chain feeds inside a skipped tick 717120; one-shot stops inside a skipped tick 0
+  candidate: checks: I5 16 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 16 (the exact CIAs equal am_cia_init's state at 16); H recomputed 8356; arm formula 7660
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family L, seeds 1..16, 600000 colour clocks each
+  reference: grand 3076d6861a484749
+  [PASS] family L: the two traces are byte-identical (4845 bytes, 161 lines)
+--- family S: 200 seeds x 400000 colour clocks
+  candidate: tree: the machine (A1); family S, seeds 1..200, 400000 colour clocks each
+  candidate: grand 9d3b51f715cab3a2
+  candidate: coverage: observations 79643436; colour clocks 76641941; CPU writes 1860425; CPU reads 805325; am_machine_reset 10324; am_chipset_reset 13398; serial 167015; FLAG 100602; INTREQ/INTENA writes 33682; clocks with an /IRQ high 29599205; /IRQ rises 28092; pulse-high observations 2454319; chain-mode observations 31469197; one-shot-running observations 29598542
+  candidate: lazy: observations with stored != exact 61285268; with a debt 67244796; at the cap 107147; max debt 255; max left 255; seeds that reached the cap 99 of 200
+  candidate: lazy: evaluated E ticks 140119 (paying a debt 98475); CPU accesses that paid a debt 1775737; reads of a register whose stored and exact values differed 79296; PBON pulse-mode PRB reads with the pulse high 102; skipped ticks that were a disabled source's underflow 372194; chain feeds inside a skipped tick 39744; one-shot stops inside a skipped tick 7564
+  candidate: checks: I5 13598 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 10324 (the exact CIAs equal am_cia_init's state at 10324); H recomputed 3141614; arm formula 2000544
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family S, seeds 1..200, 400000 colour clocks each
+  reference: grand 9d3b51f715cab3a2
+  [PASS] family S: the two traces are byte-identical (43436 bytes, 1400 lines)
+R0561 T2: PASS
+T2 rc 0
+=== T2-XD full size: the candidate on aminds_machine_xd against the UNCHANGED machine's aminds_machine_xd (059ff565) 20:44:56
+--- family R: 400 seeds x 400000 colour clocks
+  candidate: tree: the machine (A1); family R, seeds 1..400, 400000 colour clocks each
+  candidate: grand 856c11d4b8c1e82c
+  candidate: coverage: observations 159297225; colour clocks 153407991; CPU writes 3645824; CPU reads 1582635; am_machine_reset 20023; am_chipset_reset 26502; serial 329745; FLAG 197699; INTREQ/INTENA writes 65983; clocks with an /IRQ high 58625407; /IRQ rises 83525; pulse-high observations 2174106; chain-mode observations 73130125; one-shot-running observations 81646933
+  candidate: lazy: observations with stored != exact 115919260; with a debt 135160472; at the cap 227566; max debt 255; max left 255; seeds that reached the cap 201 of 400
+  candidate: lazy: evaluated E ticks 233433 (paying a debt 151999); CPU accesses that paid a debt 3488107; reads of a register whose stored and exact values differed 146056; PBON pulse-mode PRB reads with the pulse high 318; skipped ticks that were a disabled source's underflow 236416; chain feeds inside a skipped tick 31334; one-shot stops inside a skipped tick 23523
+  candidate: checks: I5 26902 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 20023 (the exact CIAs equal am_cia_init's state at 20023); H recomputed 6122667; arm formula 3879257
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family R, seeds 1..400, 400000 colour clocks each
+  reference: grand 856c11d4b8c1e82c
+  [PASS] family R: the two traces are byte-identical (87667 bytes, 2801 lines)
+--- family D: 100 seeds x 200000 colour clocks
+  candidate: tree: the machine (A1); family D, seeds 1..100, 200000 colour clocks each
+  candidate: grand 866892ef0f486f16
+  candidate: coverage: observations 19670488; colour clocks 16923833; CPU writes 1699883; CPU reads 737395; am_machine_reset 9292; am_chipset_reset 12456; serial 154438; FLAG 92617; INTREQ/INTENA writes 31082; clocks with an /IRQ high 5938853; /IRQ rises 38136; pulse-high observations 355169; chain-mode observations 9620657; one-shot-running observations 12379591
+  candidate: lazy: observations with stored != exact 8049487; with a debt 8919266; at the cap 0; max debt 13; max left 255; seeds that reached the cap 0 of 100
+  candidate: lazy: evaluated E ticks 28122 (paying a debt 4837); CPU accesses that paid a debt 1574102; reads of a register whose stored and exact values differed 65625; PBON pulse-mode PRB reads with the pulse high 123; skipped ticks that were a disabled source's underflow 36125; chain feeds inside a skipped tick 3549; one-shot stops inside a skipped tick 9187
+  candidate: checks: I5 12556 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 9292 (the exact CIAs equal am_cia_init's state at 9292); H recomputed 2774777; arm formula 1728005
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family D, seeds 1..100, 200000 colour clocks each
+  reference: grand 866892ef0f486f16
+  [PASS] family D: the two traces are byte-identical (11936 bytes, 396 lines)
+--- family L: 16 seeds x 600000 colour clocks
+  candidate: tree: the machine (A1); family L, seeds 1..16, 600000 colour clocks each
+  candidate: grand 2a9c3f67edc48afb
+  candidate: coverage: observations 9600858; colour clocks 9600000; CPU writes 162; CPU reads 632; am_machine_reset 16; am_chipset_reset 0; serial 0; FLAG 0; INTREQ/INTENA writes 0; clocks with an /IRQ high 4360399; /IRQ rises 16; pulse-high observations 9600610; chain-mode observations 3600251; one-shot-running observations 0
+  candidate: lazy: observations with stored != exact 9561154; with a debt 9561186; at the cap 36305; max debt 255; max left 255; seeds that reached the cap 16 of 16
+  candidate: lazy: evaluated E ticks 7498 (paying a debt 7498); CPU accesses that paid a debt 238; reads of a register whose stored and exact values differed 17; PBON pulse-mode PRB reads with the pulse high 0; skipped ticks that were a disabled source's underflow 2212211; chain feeds inside a skipped tick 717120; one-shot stops inside a skipped tick 0
+  candidate: checks: I5 16 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 16 (the exact CIAs equal am_cia_init's state at 16); H recomputed 8356; arm formula 7660
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family L, seeds 1..16, 600000 colour clocks each
+  reference: grand 2a9c3f67edc48afb
+  [PASS] family L: the two traces are byte-identical (4845 bytes, 161 lines)
+--- family S: 200 seeds x 400000 colour clocks
+  candidate: tree: the machine (A1); family S, seeds 1..200, 400000 colour clocks each
+  candidate: grand 8d0f4156c9cb673b
+  candidate: coverage: observations 79643436; colour clocks 76641941; CPU writes 1860425; CPU reads 805325; am_machine_reset 10324; am_chipset_reset 13398; serial 167015; FLAG 100602; INTREQ/INTENA writes 33682; clocks with an /IRQ high 29599205; /IRQ rises 28092; pulse-high observations 2454319; chain-mode observations 31469197; one-shot-running observations 29598542
+  candidate: lazy: observations with stored != exact 61285268; with a debt 67244796; at the cap 107147; max debt 255; max left 255; seeds that reached the cap 99 of 200
+  candidate: lazy: evaluated E ticks 140119 (paying a debt 98475); CPU accesses that paid a debt 1775737; reads of a register whose stored and exact values differed 79296; PBON pulse-mode PRB reads with the pulse high 102; skipped ticks that were a disabled source's underflow 372194; chain feeds inside a skipped tick 39744; one-shot stops inside a skipped tick 7564
+  candidate: checks: I5 13598 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 10324 (the exact CIAs equal am_cia_init's state at 10324); H recomputed 3141614; arm formula 2000544
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family S, seeds 1..200, 400000 colour clocks each
+  reference: grand 8d0f4156c9cb673b
+  [PASS] family S: the two traces are byte-identical (43436 bytes, 1400 lines)
+R0561 T2: PASS
+T2-XD rc 0
+=== T2-XD on the PB6 mutant (must FAIL) 20:46:23
+--- family R: 100 seeds x 300000 colour clocks
+  candidate: tree: the machine (A1); family R, seeds 1..100, 300000 colour clocks each
+  candidate: grand cbbe49bba5554979
+  candidate: coverage: observations 29874382; colour clocks 28814871; CPU writes 656054; CPU reads 285119; am_machine_reset 3674; am_chipset_reset 4713; serial 59180; FLAG 35088; INTREQ/INTENA writes 11809; clocks with an /IRQ high 9507021; /IRQ rises 15040; pulse-high observations 378732; chain-mode observations 13870330; one-shot-running observations 14947333
+  candidate: lazy: observations with stored != exact 21633803; with a debt 25535495; at the cap 45963; max debt 255; max left 255; seeds that reached the cap 53 of 100
+  candidate: lazy: evaluated E ticks 41189 (paying a debt 26286); CPU accesses that paid a debt 626608; reads of a register whose stored and exact values differed 26350; PBON pulse-mode PRB reads with the pulse high 67; skipped ticks that were a disabled source's underflow 41901; chain feeds inside a skipped tick 7556; one-shot stops inside a skipped tick 4167
+  candidate: checks: I5 4813 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 3674 (the exact CIAs equal am_cia_init's state at 3674); H recomputed 1100700; arm formula 697243
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family R, seeds 1..100, 300000 colour clocks each
+  reference: grand 0883dde1a32fa65d
+  [FAIL] family R: the traces differ: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xdm/cand.R.trace /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xdm/ref.R.trace differenza: byte 43, riga 2; seeds differing: 77
+--- family D: 20 seeds x 200000 colour clocks
+  candidate: tree: the machine (A1); family D, seeds 1..20, 200000 colour clocks each
+  candidate: grand cd4f914df4dcbf33
+  candidate: coverage: observations 3933923; colour clocks 3384909; CPU writes 340061; CPU reads 147208; am_machine_reset 1866; am_chipset_reset 2424; serial 30973; FLAG 18473; INTREQ/INTENA writes 6103; clocks with an /IRQ high 1194365; /IRQ rises 7596; pulse-high observations 69474; chain-mode observations 1926814; one-shot-running observations 2463846
+  candidate: lazy: observations with stored != exact 1609972; with a debt 1783877; at the cap 0; max debt 13; max left 255; seeds that reached the cap 0 of 20
+  candidate: lazy: evaluated E ticks 5602 (paying a debt 937); CPU accesses that paid a debt 315112; reads of a register whose stored and exact values differed 13105; PBON pulse-mode PRB reads with the pulse high 26; skipped ticks that were a disabled source's underflow 6950; chain feeds inside a skipped tick 706; one-shot stops inside a skipped tick 1828
+  candidate: checks: I5 2444 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 1866 (the exact CIAs equal am_cia_init's state at 1866); H recomputed 554616; arm formula 345663
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family D, seeds 1..20, 200000 colour clocks each
+  reference: grand 99cd5ef2f907256c
+  [FAIL] family D: the traces differ: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xdm/cand.D.trace /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xdm/ref.D.trace differenza: byte 14, riga 1; seeds differing: 20
+--- family L: 8 seeds x 600000 colour clocks
+  candidate: tree: the machine (A1); family L, seeds 1..8, 600000 colour clocks each
+  candidate: grand 12b507ddf6d58af5
+  candidate: coverage: observations 4800424; colour clocks 4800000; CPU writes 81; CPU reads 311; am_machine_reset 8; am_chipset_reset 0; serial 0; FLAG 0; INTREQ/INTENA writes 0; clocks with an /IRQ high 2180288; /IRQ rises 8; pulse-high observations 4800300; chain-mode observations 1800128; one-shot-running observations 0
+  candidate: lazy: observations with stored != exact 4780584; with a debt 4780600; at the cap 18145; max debt 255; max left 255; seeds that reached the cap 8 of 8
+  candidate: lazy: evaluated E ticks 3748 (paying a debt 3748); CPU accesses that paid a debt 119; reads of a register whose stored and exact values differed 7; PBON pulse-mode PRB reads with the pulse high 0; skipped ticks that were a disabled source's underflow 1195164; chain feeds inside a skipped tick 358562; one-shot stops inside a skipped tick 0
+  candidate: checks: I5 8 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 8 (the exact CIAs equal am_cia_init's state at 8); H recomputed 4172; arm formula 3829
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family L, seeds 1..8, 600000 colour clocks each
+  reference: grand 12b507ddf6d58af5
+  [PASS] family L: the two traces are byte-identical (2399 bytes, 81 lines)
+--- family S: 200 seeds x 400000 colour clocks
+  candidate: tree: the machine (A1); family S, seeds 1..200, 400000 colour clocks each
+  candidate: grand 85453594c6115dad
+  candidate: coverage: observations 79643436; colour clocks 76641941; CPU writes 1860425; CPU reads 805325; am_machine_reset 10324; am_chipset_reset 13398; serial 167015; FLAG 100602; INTREQ/INTENA writes 33682; clocks with an /IRQ high 29599205; /IRQ rises 28092; pulse-high observations 2454319; chain-mode observations 31469197; one-shot-running observations 29598542
+  candidate: lazy: observations with stored != exact 61285268; with a debt 67244796; at the cap 107147; max debt 255; max left 255; seeds that reached the cap 99 of 200
+  candidate: lazy: evaluated E ticks 140119 (paying a debt 98475); CPU accesses that paid a debt 1775737; reads of a register whose stored and exact values differed 79296; PBON pulse-mode PRB reads with the pulse high 102; skipped ticks that were a disabled source's underflow 372194; chain feeds inside a skipped tick 39744; one-shot stops inside a skipped tick 7564
+  candidate: checks: I5 13598 (after bare chipset resets and am_machine_init); I1 across am_machine_reset 10324 (the exact CIAs equal am_cia_init's state at 10324); H recomputed 3141614; arm formula 2000544
+  candidate: invariant violations: I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0
+  candidate: R0561 T2 CANDIDATE: invariants hold
+  reference: tree: the unchanged machine (pre-A1); family S, seeds 1..200, 400000 colour clocks each
+  reference: grand 8d0f4156c9cb673b
+  [FAIL] family S: the traces differ: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xdm/cand.S.trace /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/t2xdm/ref.S.trace differenza: byte 220, riga 8; seeds differing: 149
+R0561 T2: FAIL
+T2-XD mutant rc 1
+=== the pins call counter 20:47:09
+cc wrap 0
+link count 0
+-rwxrwxr-x 1 francesco francesco 791408  7 dic 20.47 /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/refexport_xd_count
+  state_of_the_art rc 0 12800 F lines
+    r0561rb-pins: sense_bits calls 620, pins_event calls 1496
+    r0561rb-pins: drive_pins from other(DF3 live): 0 calls, debt sum 0, calls with debt > 0 0, max debt 0
+    r0561rb-pins: drive_pins from sense: 620 calls, debt sum 52727, calls with debt > 0 619, max debt 255
+    r0561rb-pins: drive_pins from event: 1496 calls, debt sum 0, calls with debt > 0 0, max debt 0
+  capricorn_one rc 0 12000 F lines
+    r0561rb-pins: sense_bits calls 344, pins_event calls 517
+    r0561rb-pins: drive_pins from other(DF3 live): 0 calls, debt sum 0, calls with debt > 0 0, max debt 0
+    r0561rb-pins: drive_pins from sense: 344 calls, debt sum 10166, calls with debt > 0 344, max debt 215
+    r0561rb-pins: drive_pins from event: 517 calls, debt sum 0, calls with debt > 0 0, max debt 0
+  workbench_13 rc 0 6000 F lines
+    r0561rb-pins: sense_bits calls 7081, pins_event calls 13322
+    r0561rb-pins: drive_pins from other(DF3 live): 0 calls, debt sum 0, calls with debt > 0 0, max debt 0
+    r0561rb-pins: drive_pins from sense: 7081 calls, debt sum 445180, calls with debt > 0 7081, max debt 250
+    r0561rb-pins: drive_pins from event: 13322 calls, debt sum 0, calls with debt > 0 0, max debt 0
+  spooky rc 0 18500 F lines
+    r0561rb-pins: sense_bits calls 12581, pins_event calls 840
+    r0561rb-pins: drive_pins from other(DF3 live): 0 calls, debt sum 0, calls with debt > 0 0, max debt 0
+    r0561rb-pins: drive_pins from sense: 12581 calls, debt sum 1572015, calls with debt > 0 12531, max debt 255
+    r0561rb-pins: drive_pins from event: 840 calls, debt sum 0, calls with debt > 0 0, max debt 0
+  wb_df1_df3 rc 0 6000 F lines
+    disk insert df1 /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0561rb-work/eon_b.adf sha256=5eda75cb6e0e6218dd6f1fdef085725b3df8abc72a46f95b0d93f06d25ffac23 medium_id=c173d5ed938f151c
+    r0561rb-pins: sense_bits calls 7495, pins_event calls 14881
+    r0561rb-pins: drive_pins from other(DF3 live): 1 calls, debt sum 0, calls with debt > 0 0, max debt 0
+    r0561rb-pins: drive_pins from sense: 7495 calls, debt sum 448461, calls with debt > 0 7494, max debt 248
+    r0561rb-pins: drive_pins from event: 59524 calls, debt sum 0, calls with debt > 0 0, max debt 0
+=== XD: the unchanged machine's refexport_xd against the candidate's, barrier files and manifests 20:52:02
+  spooky_df0 rc base 0 cand 0; barrier file 138969512 bytes
+  [PASS] spooky_df0: barrier file and manifest byte-identical (bar sha256 4eb61e13787f3889...; xd: twosel=0 pbon_sel3=0)
+  wb_df1_df3 rc base 0 cand 0; barrier file 45069512 bytes
+  [PASS] wb_df1_df3: barrier file and manifest byte-identical (bar sha256 fe8b1aaf2b2af85c...; xd: twosel=0 pbon_sel3=0)
+  wb_df1 rc base 0 cand 0; barrier file 45069512 bytes
+  [PASS] wb_df1: barrier file and manifest byte-identical (bar sha256 2d1ff3f30a3435d4...; xd: twosel=0 pbon_sel3=0)
+J2a end 2026-12-07 20:54:55 free 861M
+J2a EXIT 0

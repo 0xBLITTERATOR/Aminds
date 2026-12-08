@@ -1,0 +1,46 @@
+== verify 1 (job_verify2.sh.txt)
+verify 1: dc51eb32 R0561 rebase (9): the rebase record and its evidence (debts (1)-(3), the five found, the proofs, the updated estimate); status: [] start 2026-12-07 21:36:12 load 0.02 0.70 1.35 free 998M
+cfg rc 0
+VERIFY_EXIT=2 end 2026-12-07 23:05:46 free 371M
+PASS lines 36266; lines starting [FAIL] 0; lines containing [FAIL] 70; total lines 54057; sha256 825a324f8ac05a4b75d02a1e6bccfe981076e754cd067d74dae72ccfa423f0ba
+
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:1374: CMakeFiles/verify] Error 2
+gmake[2]: *** [CMakeFiles/Makefile2:16212: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:16219: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:5958: verify] Error 2
+VJOB EXIT 0
+
+== verify 2 (job_verify2.sh.txt)
+verify 2: effef086 R0561 rebase (11): the record carries 4.5 (the XD size, verify 1's finding); status: [] start 2026-12-07 23:08:51 load 0.99 1.16 1.29 free 987M
+cfg rc 0
+VERIFY_EXIT=2 end 2026-12-07 23:36:18 free 363M
+PASS lines 34125; lines starting [FAIL] 0; lines containing [FAIL] 4; total lines 50046; sha256 e0ec353fe19cd9685e32a136a82383c556e3aeefb87479ba4717be8ccf749d41
+30 rule(s) checked, 1 failed
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:1086: CMakeFiles/verify] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:16212: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:16219: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:5958: verify] Error 2
+VJOB EXIT 0
+
+== verify 3 (job_verify2.sh.txt)
+verify 3: 01aaa7ae R0561 rebase (12): mmu.h's annotation reverted (verify 2's finding: R0535 R8 reads mmu.h through declared layers); status: [] start 2026-12-07 23:38:15 load 1.08 1.61 2.06 free 980M
+cfg rc 0
+VERIFY_EXIT=2 end 2026-12-08 00:18:54 free 353M
+PASS lines 34667; lines starting [FAIL] 0; lines containing [FAIL] 11; total lines 51019; sha256 ec8205383c7a2dabe41e6cad1ba7604fc6ace2395445a8bcd9b21ad458991cc2
+  [FAIL] identity: T-RESET build-fail (0 s)
+gmake[4]: attenzione: -j3 forzata nel submake: disattivgmake[3]: *** [CMakeFiles/verify.dir/build.make:1142: CMakeFiles/verify] Error 120
+gmake[2]: *** [CMakeFiles/Makefile2:16212: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:16219: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:5958: verify] Error 2
+VJOB EXIT 0
+
+== verify 4 (job_verify4.sh.txt)
+verify 4: 01aaa7ae R0561 rebase (12): mmu.h's annotation reverted (verify 2's finding: R0535 R8 reads mmu.h through declared layers); status: [] start 2026-12-08 00:36:11 load 1.46 1.64 1.52 free / 1,3G tmpfs 5,7G
+cfg rc 0
+VERIFY_EXIT=0 end 2026-12-08 02:46:35 free / 1,3G tmpfs 4,1G
+PASS lines 38376; lines starting [FAIL] 0; lines containing [FAIL] 319; total lines 57114; sha256 f13c6906033f16a3fc2755ef9c00f6b4f60bcb24b4e9712622295b08f5d35c94
+      It is the oracle that found most of the real defects in
+      R0367-R0393, so a green run here is NOT the whole story.
+      Fetch it with tools/fetch_vectors.sh, then sweep it with
+      tools/vecflat.py piped into build/am68k_vectors.
+[100%] Built target verify

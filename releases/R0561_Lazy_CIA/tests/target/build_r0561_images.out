@@ -1,0 +1,21 @@
+=== R0561 build_r0561_images.sh from 23785c94e02d (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0561-g3-images; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] K build-r0561-k-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0561-g3-k; disk=
+  [PASS] K build-r0561-k-shipped: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10066240 bytes (g_machine 5060736)
+  [PASS] D build-r0561-d-default: configure ''; name r0561-g3-d; disk=
+  [PASS] D build-r0561-d-default: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 2683976 bytes (g_machine 1486048)
+  [PASS] board compiler (off): sizeof(am_chipset_t) == 576
+  [PASS] board compiler (off): sizeof(am_machine_t) == 1486048
+  [PASS] board compiler (off): offsetof(am_chipset_t, aud_lazy_debt) == 560
+  [PASS] board compiler (off): offsetof(am_chipset_t, cia_lazy_debt) == 568
+  [PASS] board compiler (off): offsetof(am_chipset_t, cia_lazy_left) == 572
+  [PASS] board compiler (cores): sizeof(am_chipset_t) == 576
+  [PASS] board compiler (cores): sizeof(am_machine_t) == 5060736
+  [PASS] board compiler (cores): offsetof(am_chipset_t, aud_lazy_debt) == 560
+  [PASS] board compiler (cores): offsetof(am_chipset_t, cia_lazy_debt) == 568
+  [PASS] board compiler (cores): offsetof(am_chipset_t, cia_lazy_left) == 572
+  [PASS] build-r0561-cmp: refexport_new --version is 23785c94e02d..., the images' identity
+# R0561 Gate 3 board images (EVIDENCE ONLY, not a sitting image) from 23785c94e02dbdfbcc92118b4d087ea60b7dbe87 (build_r0561_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+K build-r0561-k-shipped r0561-g3-k "" 943804 a8a25cd4a917c505d037d3f0aa199eb4c0687687bcc69dedbaf8451b913c3fe7 1086952 b23a9b6628545232b51e05cad2380de7f3cc019ad3e7fb8e0d210ca4dc260cb1
+D build-r0561-d-default r0561-g3-d "" 641652 de5f68fa404211ba87a49dcabff21210f8eb7713ae90e72e7180623329d1b5d2 781296 1414600e3b7dbcdee15983444d72ad5710e9e07ba654e183b3ff520c65775a75
+R0561 IMAGES: ALL CHECKS PASS
+IMG_EXIT=0

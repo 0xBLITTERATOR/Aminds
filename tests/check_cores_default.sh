@@ -528,7 +528,9 @@ if run CD4; then
     # XD term (0 for a default image, so its bound is today's). Amended where it lives.
     grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486096 + XD_SIZE;"; }
     grep -q '_Static_assert(sizeof(am_machine_t) == 5099392u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the XD cores 5099392u assert;"; }
-    grep -q '_Static_assert(sizeof(am_machine_t) == 1524704u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the XD 1524704u assert;"; }
+    # [R0561's rebase onto main, 2026-12-07 (ADR-0022 Amendment A1 D2, RATIFIED 2026-11-15): the XD figure without AM_CORES moved 1524704 -> 1524720
+    #  (the measured figure: am_chipset_t 592 -> 600 with cia_lazy_debt/left); the other three did not. Amended where it lives.]
+    grep -q '_Static_assert(sizeof(am_machine_t) == 1524720u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the XD 1524720u assert;"; }
     grep -q 'GM_SIZE=\$("\${NM}" -S "\${ELF}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script does not read g_machine's size from nm -S;"; }
     grep -q 'BSS_MIN=1400000; \[ "\${GM_SIZE}" -gt "\${BSS_MIN}" \] && BSS_MIN="\${GM_SIZE}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's lower bound is not max(1400000, GM_SIZE);"; }
     if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486096u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,080)"

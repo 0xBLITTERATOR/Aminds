@@ -1,0 +1,152 @@
+R0561 - FOGLIO DI ESECUZIONE DELLA SEDUTA S1 (UN AVVIO: l'immagine r0561-f = l'immagine di serie di oggi, R0582, piu' il CIA pigro di R0561;
+Spooky Town dall'accensione fino a t = 390 s, menu chiuso) - preparazione della seduta (Gate 3, i passi che dipendono dall'immagine) / Gate 4
+=============================================================================================================================================================
+Basato sulla tua risposta del 2026-12-08 "a: la porto avanti" ("Un avvio di circa nove minuti (regola L su Spooky): dice se R0561 fa danno, non misura il
+guadagno. Se passa: unione e congelamento con una verifica di circa 2 ore, e chi arriva secondo tra R0561 e R0583 va riallineato all'altra.") e sulle tue
+due conferme "a: applicazione della regola (Recommended)" e "a: confermo (Recommended)" (docs/risposta_rebase.md). Modello: Opus 5.5 (il Gate 3 di R0561 e'
+stato scalato a Opus una volta, al Gate 0). SCRITTO PRIMA DI QUALSIASI CATTURA. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio
+niente; e NON consegno: la cartella e' pronta in /home/francesco/aminds-build/r0561-images/deliver/kernel8-r0561-f/, la metti tu dove vuoi.
+
+  kernel              | nome log          | esito da verificare
+  --------------------+-------------------+---------------------------------------------------------------------------------------------------------------------------------------
+  kernel8-r0561-f/    | r0561_s1_f.log    | 0. SUBITO il banner "=== Aminds IMAGE: r0561-f [...] ===" (NON "r0582-f": quella e' l'immagine di serie, non questa), la riga
+  (l'immagine di      |                   |    "[R0581] presented area: 784 x 572 ..." con in fondo "granted width=784, height=572, pitch=3136; in force: virt_h=3000, 5 buffers"
+  serie di oggi -     |                   |    e, subito dopo "[R0546] flip core: started (...)", la riga "[R0582] picture clean: core 2, rule L1, base=0x..., len=1781248, stride=64".
+  quadro alto, pulizia|                   | a. RIGA OBBLIGATORIA (regola L): Spooky Town dall'accensione fino ALMENO alla riga di stato "t=390s", menu CHIUSO, senza toccare niente;
+  sul core 2, USB,    |                   |    ogni finestra da 5 s fino a t=365 con lead_min_us >= -5.000 us, ratio 100, throttled 0 da t=35.
+  drive esterni, menu |                   | b. Le QUATTRO risposte (sotto). POI ASPETTA ALMENO DUE MINUTI senza toccare niente (il Pi scrive i record USB nel log dopo ogni riga di
+  F12 - con il CIA    |                   |    stato: senza l'attesa il log finisce prima e l'avvio NON VALE, LOG-NOT-DRAINED). SOLO DOPO spegni e chiudi la cattura.
+  pigro di R0561)     |                   | Lettori: read_s1_r0561.py e read_s1b_r0561.py, che devono dire la stessa cosa (VERDICT, ALSO APPLIES e REPORTED).
+  DURATA: circa nove minuti (sei e mezzo + le risposte + due di attesa). UN SOLO AVVIO. NIENTE State of the Art, NIENTE menu, NIENTE reset. NESSUN avvio Pico (tue
+  parole "c: non mi serve piu' il Pico"); NESSUN avvio dell'immagine di serie per confronto: la base e' la tua cattura di R0582 del 2026-12-07 (sotto).
+
+LA CARTELLA (costruita DUE volte dal commit a2b347df: kernel8.img ed ELF identici byte per byte; check_rpi4_boot_image.sh PASSA; la stessa ricetta sul codice di
+  main 059ff565 ridà byte per byte l'immagine di serie kernel8-r0582-shipped.img, 9eedb7df...: la base e' davvero quella che hai sul banco; docs/gate4/runs/images.txt):
+  cartella             | file                  | sha256
+  ---------------------+-----------------------+------------------------------------------------------------------
+  kernel8-r0561-f/     | kernel8-r0561-f.img   | 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309  (1.163.884 byte)
+                       | config.txt            | 0ba254fbbc37dd59216adbc01c939ea6fc9f0662bd8597a0c97dad73a83da068
+                       | SHA256SUMS            | (contiene le due righe qui sopra)
+  Il config.txt e' quello del repository (src/hal/rpi4/config.txt, con la riga max_framebuffer_height=1500) con due sole differenze: la prima riga di commento in
+  italiano ("R0561 seduta S1") e la riga kernel=kernel8-r0561-f.img. SENZA la riga max_framebuffer_height il quadro resta a 512 righe e l'avvio NON VALE (non e'
+  la configurazione di serie): copia TUTTI E TRE i file.
+
+COSA PUO' DIRE QUESTO AVVIO, E COSA NO (la tua opzione "a", parola per parola: "dice se R0561 fa danno, non misura il guadagno"):
+  - PUO' DIRE se R0561 fa danno al core 0 su Spooky Town: la regola L, la stessa di R0580/R0581/R0582 (ogni finestra da 5 s fino a t=365: lead_min_us >= -5.000 us,
+    ratio 100, throttled 0 da t=35). La base e' la tua cattura di R0582 (logs/r0582_s1_f2.log, la ripetizione che ha fatto congelare R0581 e R0582, copiata byte per
+    byte accanto ai lettori, sha256 44162d1d...4c5f): t=10 +78 us, t=120 -50 us, t=350 -1.385 us, la peggiore t=110 -1.920 us, 73 finestre fino a t=365.
+  - Per OGNI finestra i lettori stampano la differenza dalla base (REPORTED R2, in us; positivo = piu' margine di R0582) e un riassunto (R3). SONO STAMPATE E MAI
+    GIUDICATE: l'unico giudizio e' la regola L.
+  - NON PUO' DIRE quanto R0561 guadagna. La stima e' circa l'1% del lavoro del core 0 (85-330 us a campo, mai misurata sulla scheda); lead_min_us e' il MINIMO di
+    una finestra, non una media, e cambia da un avvio all'altro della STESSA immagine (R0582: t=10 +41 alla prima cattura, +78 alla seconda): una differenza di
+    qualche decina o centinaia di us in una finestra non e' il guadagno e non e' una perdita.
+  - Perche' serve la riga della regola L: check_cck_structure.sh legge DIFFERS sull'immagine di R0561 (la forma della funzione del colour clock, enter_one_cck.part.0,
+    passa da 3.156 a 3.612 istruzioni; docs/rebase_record.txt 3.2): per la regola D-A3.8 punto 4 (la tua risposta "b: avviso + riga Spooky") una release cosi'
+    porta una riga di Spooky Town con la regola L. Qui il verdetto della costruzione dell'immagine e': DIFFERS a SC1 (enter_one_cck.part.0, 3.156 -> 3.612
+    istruzioni, 2.327 nelle regioni cambiate), sia contro la base fissata (l'ELF di R0582, 2dcf8395...) sia contro l'immagine di serie ricostruita; tutte le altre
+    funzioni controllate (SC2) hanno la STESSA forma (docs/gate4/runs/cck_f_vs_pinned_base.txt).
+
+IL PC HA GIA' DECISO, senza la scheda:
+  - la MACCHINA e' esatta: il confronto con la macchina di riferimento su 716 programmi casuali uguali, l'Oracolo a epsilon 0 sui quattro titoli (State of the Art,
+    Capricorn One, Workbench 1.3, Spooky Town), 27 mutanti su 27 trovati; la verifica completa su un clone pulito PASSA (docs/rebase_record.txt 5 e 8);
+  - l'IMMAGINE non cambia nessun punto e nessun suono: la macchina e' identica (sopra), e in src/hal/ R0561 cambia una sola riga, in main.c, il numero di
+    un'asserzione di dimensione per un'immagine SENZA i core, una riga che quest'immagine (con i core) non compila; il banner ha gli stessi identici gettoni di
+    quello di serie (solo il nome cambia);
+  - la pulizia sul core 2 di R0582 resta come congelata: le regole di check_flip_worker.sh e la scansione della pubblicazione PASSANO sull'immagine di R0561;
+  - i lettori su ogni guasto previsto: 88 casi iniettati sul PC, i due lettori d'accordo su ogni cifra; 48 mutanti dei lettori, tutti uccisi (le 41 coppie, lo
+    stesso errore nei due lettori, ciascuna da un caso letto diversamente dal dichiarato).
+ALLA SCHEDA RESTA SOLO: se il tempo che R0561 toglie e aggiunge al core 0 (e la nuova forma del codice) lascia la regola L intatta su Spooky Town.
+
+IL BANCO (tutto OBBLIGATORIO, come a R0582):
+  1. I tre dispositivi USB collegati PRIMA di dare corrente, come a R0582: in alto BLU = porta 1: il mouse Logitech con il filo; in alto NERA = porta 3: il ricevitore
+     della tastiera; in basso NERA = porta 4: il Competition Pro. Il Pico non serve. L'adattatore seriale del log resta collegato come sempre (TX del Pi, GPIO14, e massa).
+  2. Sulla scheda (FAT, /aminds/disks) con QUESTI nomi esatti, come a R0582: Wb13_1.adf (la COPIA di Spooky Town); gli altri dischetti e /aminds/drives.txt come sono.
+  3. Controlla gli sha256 della cartella (sha256sum -c SHA256SUMS): se non torna, NON accendere e dimmelo.
+  4. La cattura del log (picocom) PARTE PRIMA di dare corrente, col nome r0561_s1_f.log.
+  5. Le tue risposte: te le chiedo io dopo l'avvio (o le scrivi in statement.txt, una riga per chiave, "chiave: si" o "chiave: no", piu' "note: <le tue parole>").
+
+L'AVVIO, PASSO PER PASSO (OGNI passo e' OBBLIGATORIO; un passo saltato rende l'avvio NON VALIDO e si ripete UNA volta):
+  0. SUBITO dopo l'accensione guarda nel terminale il banner e le DUE righe di avvio.
+     - banner "=== Aminds IMAGE: r0561-f [...] ===", "784 x 572 ... granted width=784, height=572, pitch=3136 ... 5 buffers" e
+       "[R0582] picture clean: core 2, rule L1, base=0x..., len=1781248, stride=64": prosegui.
+     - banner "r0582-f" (l'immagine di serie), "r0580-f" o qualsiasi altro: NON e' questa immagine, NON VALE; spegni e metti la cartella kernel8-r0561-f.
+     - "784 x 512", "672 x ..." o "640 x ...": FINISCI LO STESSO il giro e dimmelo (NON VALE: il quadro di serie e' 784 x 572; quasi sempre e' il config.txt
+       senza la riga max_framebuffer_height).
+  a. Lascia girare Spooky Town per ALMENO SEI MINUTI E MEZZO, FINO ALLA RIGA DI STATO "t=390s", SENZA toccare niente e SENZA aprire il menu (aprire il menu prima di
+     t=365 chiude il tratto giudicato e l'avvio NON VALE). La regola L la giudica il log: nessuna domanda su questo.
+  b. Rispondi alle quattro domande. POI ASPETTA ALMENO DUE MINUTI SENZA TOCCARE NIENTE. POI spegni e chiudi la cattura.
+
+COSA DEVI SAPERE PRIMA DI GUARDARE:
+  1. L'immagine e il suono sono quelli di serie di oggi (R0582): R0561 non cambia nessun punto e nessun campione. Se vedi o senti differenze, dillo nella nota.
+  2. IL DANNO POSSIBILE (cio' che questo avvio cerca): se il core 0 arrivasse tardi, lo vedresti come SCATTI (un'immagine che si ferma un attimo e riparte) o
+     LAMPEGGI, e il log lo mostra come lead_min_us sotto -5.000 us. Se li vedi, anche per un attimo: stutter_or_flashing_seen = si'.
+  3. LA REGOLA L PUO' FALLIRE: a R0563 un solo cambiamento della forma del codice, a parita' di lavoro, l'ha fatta fallire a t = 10 e a t = 120
+     (2026-11-21). Qui la forma cambia (DIFFERS).
+     Se fallisce non aggiusto niente da solo: torna a te con la finestra, il numero di R0582 accanto e il verdetto della forma; R0561 non si unisce. Una leva
+     possibile (tenere fuori linea la lettura dei piedini del DF3, docs/rebase_record.txt, Q-R3) NON e' fatta e non la faccio senza di te.
+
+DOMANDE (quattro; rispondi si/no; la tua frase va nella nota, parola per parola; OGNI domanda e' in forma POSITIVA: si' = e' successo / e' cosi'):
+  t1  Hai visto strappi (tearing) in qualche punto?                                                  -> tearing_seen
+  u2  Hai visto scatti o lampeggi?                                                                   -> stutter_or_flashing_seen
+  u1  Immagine e suono come sempre?                                                                  -> picture_sound_usual
+  f1  Il firmware e' lo stesso di sempre (nessun aggiornamento della scheda)?                        -> firmware_same
+  Esempio di statement.txt (quattro righe, piu' la nota):
+    tearing_seen: no
+    stutter_or_flashing_seen: no
+    picture_sound_usual: si
+    firmware_same: si
+    note: <le tue parole>
+  Le chiavi di R0582 (streaks_seen, lag_noticed) NON vanno messe: il lettore di R0561 non le conosce e l'avvio diventerebbe "nessuna risposta valida"
+  (NO-STATEMENT BADKEY).
+
+COME LEGGE IL LETTORE (scritto PRIMA di qualsiasi cattura): il lettore VALUTA OGNI RIGA e le STAMPA TUTTE ("ROW ... applies/no"); il verdetto e' la riga piu' alta
+  della scala che vale, e TUTTE le altre righe che valgono sono stampate sotto, "ALSO APPLIES" (VALE ANCHE): nessuna riga ne nasconde un'altra. La scala:
+  1 la cattura (un banner solo; Spooky Town per primo; una riga di stato a t >= 390; non troncata; il log scaricato) - NON VALIDO, si ripete UNA volta (la seconda: STOP);
+  2 l'immagine: il banner r0561-f (r0582-f, r0580-*, qualunque altro: IMMAGINE SBAGLIATA); la riga di R0581 una volta e nella sua grammatica; la riga di R0582 una
+    volta quando il core del flip e' partito, regola L1, len 568 x pitch - NON VALIDO (la seconda: STOP);
+  3 i guasti duri (FATAL; WARNING, anche "WARNING flip-span"; throttled da t=35; " flip: refused/torn/off"; il core del flip spento; fstall, fmis, mix non 0
+    sull'ultima riga di stato; ratio < 100 dopo t=30; init fallito; la macchina fermata) - STOP, mandi la cattura e non si ripete;
+  4 LA CONCESSIONE: il quadro alto con " flip: on n=5" (con n diverso da 5: STOP); un quadro piu' basso o piu' stretto = NON VALIDO NOT-TALLER (non e' la
+    configurazione di serie: il danno va letto su quella; si ripete UNA volta); un quadro piu' grande e' RIPORTATO (R1);
+  5 LE TUE RISPOSTE che mostrano un danno o un banco cambiato: strappi si', scatti/lampeggi si', immagine o suono NON come sempre, firmware cambiato - STOP
+    (se anche la regola L e' fallita, la vedi sotto, ALSO APPLIES);
+  6 la REGOLA L (la prima finestra fuori decide; accanto la finestra di R0582 e il verdetto della forma) - FAIL RULE-L; il tratto che non arriva a t=365 o senza le
+    finestre 10, 120, 350 - NON VALIDO (RULE-L-SHORT); la base mancante o diversa: mai un PASSA (BASE-ABSENT);
+  7 le risposte mancanti, sconosciute o fuori dalle parole si/no - NON E' UN PASSA (le tue frasi non le traduco io in una chiave: ti chiedo quale intendi);
+  PASSA solo se nessuna riga vale.
+  RIPORTATO (REPORTED: mai un verdetto, stampato accanto a qualsiasi verdetto): R1 il quadro piu' grande di 784 x 572; R2 una riga per finestra fino a t=365,
+  "t= lead= base= diff= late= base_late=" (diff = la tua finestra meno quella di R0582, in us); R3 il riassunto (finestre migliori, uguali, peggiori della base, la
+  somma e la media delle differenze, la finestra peggiore tua e di R0582, il verdetto della forma). Registrati, non giudicati.
+  I comandi (sul PC, dal repository, dopo che mi dai il log e le risposte):
+    python3 -I -B releases/R0561_Lazy_CIA/tests/target/read_s1_r0561.py  r0561_s1_f.log statement.txt --cck DIFFERS
+    python3 -I -B releases/R0561_Lazy_CIA/tests/target/read_s1b_r0561.py r0561_s1_f.log statement.txt --cck DIFFERS
+  Le righe VERDICT, ALSO APPLIES e REPORTED devono essere UGUALI nei due. Se non lo sono, nessun verdetto: lo dico a te.
+
+SE PASSA: la tua opzione "a" dice "unione e congelamento con una verifica di circa 2 ore, e chi arriva secondo tra R0561 e R0583 va riallineato all'altra". Il
+  congelamento resta un passo a parte (Gate 5), con la tua parola; lo chiedo dopo la lettura.
+SE NON PASSA: nessuna correzione da solo; torna a te con la finestra, la base, la forma.
+
+GUASTI PREVISTI E COME SI DISTINGUONO (tutti iniettati sul PC, inject_s1_r0561.py: 88 casi, tabella docs/gate4/runs/inject_s1_table.txt): l'avvio buono
+  (PASSA), anche con il verdetto della forma DIFFERS (il previsto: PASSA lo stesso) e con "si"/"Si'"; ogni finestra a lead 100 con le differenze R2 e il riassunto
+  R3 ricalcolati dall'iniettore sulla base con un terzo lettore suo; la cattura troncata, non scaricata, finita a t=385, senza banner o con due, non Spooky Town (NON
+  VALIDO), una seconda cattura non valida (STOP); il banner r0582-f (l'immagine di serie, l'errore piu' probabile), r0580-f, r0580-p, r0561-g3-k (l'immagine di
+  prova del Gate 3), la riga vecchia "[R0580] presented area" (IMMAGINE SBAGLIATA); la riga di R0581 assente o doppia, 4 immagini su 3000 righe (MALFORMATO); la
+  riga di R0582 assente, doppia, minuscola, len sbagliata, regola L2, senza "flip core: started"; init fallito, la macchina fermata (codice 3) o l'anello di
+  Denise pieno (codice 5: NON VALIDO perche' la cattura e' corta, lo STOP stampato sotto), FATAL, WARNING, flip-span, fmis, fstall, mix, throttled a t=50 (STOP) e a
+  t=30 (niente), ratio 99, flip torn / refused / off, il core del flip spento come lo stampa la scheda; il quadro alto con 4 immagini (STOP), il quadro piu' grande
+  (PASSA con R1), 784 x 512 senza la riga del config, la richiesta rifiutata, 672, 640, altezza 540 (NON VALIDO NOT-TALLER; alla seconda STOP), anche con la regola L
+  fuori; strappi, scatti, suono, firmware, tutti e quattro (STOP); la regola L fuori a t=10, 120, 200, 350, 360, 365, a -5.001 (-5.000 passa), dopo t=365
+  (informazione), due violazioni (la prima decide), dopo il menu (PASSA), il menu a t=200 (NON VALIDO RULE-L-SHORT; alla seconda STOP) anche con una violazione
+  prima (FAIL), il menu aperto due volte (la PRIMA apertura chiude il tratto), la finestra t=120 mancante (RULE-L-SHORT); la base mancante, con un byte cambiato, o
+  la base di R0580 al suo posto (mai un PASSA), anche con una violazione; DIFFERS accanto al FAIL; nessuna risposta, una chiave mancante, "forse", la chiave di
+  R0582 streaks_seen, una frase al posto di si/no (NON E' UN PASSA); e le precedenze: scatti + regola L fuori (STOP, FAIL sotto), nessuna risposta + regola L (FAIL
+  prima), immagine sbagliata + scatti, strappi su un log non scaricato (NON VALIDO, STOP sotto: te lo porto PRIMA di ripetere), flip-span + regola L, quadro basso +
+  scatti (NON VALIDO prima).
+
+SE HAI SALTATO UN PASSO (0-b) o non l'hai finito: DIMMELO insieme alle risposte. Quell'avvio NON VALE (non e' un FAIL) e si ripete UNA volta con la stessa immagine e lo
+  stesso foglio. MA un FAIL del log resta riportato per primo e vale; e se hai visto scatti o strappi, te lo porto PRIMA di qualsiasi ripetizione.
+
+RIENTRO (rollback): kernel8-r0582-shipped (l'immagine di serie di oggi; sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262; il suo
+  config.txt con max_framebuffer_height=1500), poi kernel8-r0580-shipped, kernel8-r0579-shipped, kernel8-r0578-shipped, kernel8-r0577-shipped; poi le immagini del
+  Pico (l'ultima kernel8-r0580-p-shipped, che legge la tastiera dal Pico: per quella il Pico DEVE essere collegato). Le cartelle di rientro tengono il loro
+  config.txt. kernel8-r0561-f NON e' un'immagine di rientro (R0561 non e' congelata, non e' di serie).

@@ -1,0 +1,3 @@
+# R0561 Gate 3 board images (EVIDENCE ONLY, not a sitting image) from 23785c94e02dbdfbcc92118b4d087ea60b7dbe87 (build_r0561_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+K build-r0561-k-shipped r0561-g3-k "" 943804 a8a25cd4a917c505d037d3f0aa199eb4c0687687bcc69dedbaf8451b913c3fe7 1086952 b23a9b6628545232b51e05cad2380de7f3cc019ad3e7fb8e0d210ca4dc260cb1
+D build-r0561-d-default r0561-g3-d "" 641652 de5f68fa404211ba87a49dcabff21210f8eb7713ae90e72e7180623329d1b5d2 781296 1414600e3b7dbcdee15983444d72ad5710e9e07ba654e183b3ff520c65775a75

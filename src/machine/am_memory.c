@@ -262,28 +262,36 @@ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t addres
  * company. The remaining const readers on this path - path_word_read,
  * timed_byte_read, custom_read_word, resolve_timed_cycle and this
  * function - are unchanged.
+ *
+ * R0561 (ADR-0022 Amendment A1 D4, RATIFIED 2026-11-15, his Q2 a): this
+ * function RETURNS THE CIA'S INDEX - 0 for CIA-A, 1 for CIA-B, -1 where the
+ * paragraph above says NULL - instead of a pointer into the chipset. The
+ * 68000's accesses now reach the chip through am_chipset_cia_read /
+ * am_chipset_cia_write, which pay the CIAs' deferred E ticks first, and an
+ * index cannot name a CIA of another chipset: nothing outside am_chipset.c
+ * holds a mutable CIA alias into the chipset for an access.
  */
-static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
-                               uint8_t *out_reg)
+static int cia_for_cycle(const am_memory_t *memory, uint32_t masked,
+                         uint8_t *out_reg)
 {
     if (memory->chipset == NULL) {
-        return NULL;
+        return -1;
     }
     if (masked >= 0x00BFE000u && masked <= 0x00BFEFFFu) {
         if ((masked & 1u) == 0u) {
-            return NULL; /* even byte in CIA-A's window: no chip is selected */
+            return -1; /* even byte in CIA-A's window: no chip is selected */
         }
         *out_reg = (uint8_t)((masked >> 8) & 0x0Fu);
-        return &memory->chipset->cia_a;
+        return 0;
     }
     if (masked >= 0x00BFD000u && masked <= 0x00BFDFFFu) {
         if ((masked & 1u) != 0u) {
-            return NULL; /* odd byte in CIA-B's window: no chip is selected */
+            return -1; /* odd byte in CIA-B's window: no chip is selected */
         }
         *out_reg = (uint8_t)((masked >> 8) & 0x0Fu);
-        return &memory->chipset->cia_b;
+        return 1;
     }
-    return NULL;
+    return -1;
 }
 
 /*
@@ -578,7 +586,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
 {
     uint8_t reg = 0u;
     uint8_t cls = 0u;
-    am_cia_t *cia;
+    int cia;            /* R0561: the CIA's index (cia_for_cycle), not a pointer */
     uint8_t value = 0x00u;
     uint16_t word = 0x0000u;
 
@@ -615,7 +623,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
     }
     /* R0406, clause (3). */
     cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
-    if (cia != NULL) {
+    if (cia >= 0) {
         /*
          * R0452 (ADR-0055 D3): the disk sense lines are refreshed from
          * CIA-B's SEL0* pin IMMEDIATELY BEFORE every guest read of CIA-A
@@ -632,7 +640,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
          * Were it ever to fail, CIA-A keeps its previous - pulled-up or
          * last-derived - wiring, never an invented one.
          */
-        if (cia == &memory->chipset->cia_a && reg == AM_CIA_REG_PRA) {
+        if (cia == 0 && reg == AM_CIA_REG_PRA) {
             /*
              * R0462 (ADR-0061 D3.6): the VALUE comes from the drive,
              * through the bus that owns the wire - so this function gains
@@ -644,7 +652,15 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
             (void)am_chipset_disk_sense(memory->chipset,
                                         am_bus_drive_sense_bits(memory->bus));
         }
-        (void)am_cia_read(cia, reg, &value);
+        /*
+         * R0561 (ADR-0022 Amendment A1 D4, O2): through the chipset, which
+         * pays the deferred E ticks and then calls am_cia_read. The status
+         * is discarded for the structural reason stated above: the index is
+         * 0 or 1 (cia_for_cycle), the chipset is attached and initialized,
+         * `reg` is masked to four bits. Were it ever to fail, `value` stays
+         * $00, the window's placeholder.
+         */
+        (void)am_chipset_cia_read(memory->chipset, (unsigned)cia, reg, &value);
         return value;
     }
     return storage_byte_read(memory, resolve_timed_cycle(memory, address));
@@ -682,7 +698,7 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
 {
     uint8_t reg = 0u;
     uint8_t cls = 0u;
-    am_cia_t *cia;
+    int cia;            /* R0561: the CIA's index (cia_for_cycle), not a pointer */
 
     /*
      * R0407, clause (2)'s write half - CONVENTION CC-7 (ADR-0023 D2): a
@@ -720,11 +736,18 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
     }
     /* R0406, clause (3). */
     cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
-    if (cia != NULL) {
-        if (am_cia_write(cia, reg, value) != AM_OK) {
+    if (cia >= 0) {
+        /*
+         * R0561 (ADR-0022 Amendment A1 D4, O3): through the chipset, which
+         * pays the deferred E ticks, calls am_cia_write, re-arms the horizon
+         * and returns am_cia_write's status unchanged - so this early return
+         * keeps its meaning, and the two follow-ups below still run AFTER
+         * the write, as before.
+         */
+        if (am_chipset_cia_write(memory->chipset, (unsigned)cia, reg, value) != AM_OK) {
             return; /* no write happened: nothing to re-derive */
         }
-        if (cia == &memory->chipset->cia_a
+        if (cia == 0
                 && (reg == AM_CIA_REG_PRA || reg == AM_CIA_REG_DDRA)) {
             (void)am_memory_set_overlay(memory,
                                         am_cia_port_a_pin(&memory->chipset->cia_a, 0u));
@@ -760,7 +783,7 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
          * the merged word to the next colour clock, whose match refuses
          * within one colour clock, out of enter_one_cck.]
          */
-        if (cia == &memory->chipset->cia_b
+        if (cia == 1
                 && (reg == AM_CIA_REG_PRB || reg == AM_CIA_REG_DDRB)) {
             (void)am_bus_drive_pins_event(memory->bus);
         }
@@ -773,8 +796,11 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
          * counted (the bus counts it only while DF3 is attached), through
          * the bus, so this file reads no bus field. One test per CIA-B CRA
          * write; nothing per colour clock.
+         * [R0561's rebase, 2026-12-07: `cia` is cia_for_cycle's INDEX since
+         * ADR-0022 A1 D4, so CIA-B is `cia == 1`, as the two clauses above
+         * spell it; R0570's pointer compare would not compile against it.]
          */
-        if (cia == &memory->chipset->cia_b && reg == AM_CIA_REG_CRA
+        if (cia == 1 && reg == AM_CIA_REG_CRA
                 && (value & AM_CIA_CR_PBON) != 0u) {
             am_bus_drive_cra_pbon(memory->bus);
         }
