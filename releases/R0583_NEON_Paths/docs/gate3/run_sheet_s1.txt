@@ -177,3 +177,11 @@ SE HAI SALTATO UN PASSO (0-b) o non l'hai finito: DIMMELO insieme alle risposte.
 RIENTRO (rollback): kernel8-r0561-shipped (l'immagine di serie di oggi; sha256 342f23978b998520693abe7138fcca1d43e7e1f9edf0a045e0f1ff3eaa34b309; il suo config.txt ha
   max_framebuffer_height=1500), poi kernel8-r0582-shipped (sha256 9eedb7df8378f5fd500b45ae4e74fb1bb544be50d584cae710ef33fc80493262), poi kernel8-r0580-shipped, kernel8-r0579-shipped, kernel8-r0578-shipped, kernel8-r0577-shipped; poi le immagini del Pico (kernel8-r0575-shipped,
   kernel8-r0572-shipped: per quelle il Pico DEVE essere collegato). Le cartelle di rientro tengono il loro config.txt.
+
+AGGIUNTA AL BANCO (coordinatore, 2026-12-08 sera, PRIMA di qualsiasi cattura di R0583) - /aminds/drives.txt FISSATO
+  Il passo 2 del banco diceva "/aminds/drives.txt come sono". Non basta: la cattura di R0582 (la base, r0582_s1_f2.log) ha "[XD] drives.txt: external=1
+  profile=a500_pal_df1" e "df1 power-on: ARKANOID.ADF", mentre la seduta di R0561 (r0561_s1_f.log) ha "[XD] drives.txt: line 3: external repeated - profile
+  a500_pal" (il file sulla scheda era rifiutato: solo DF0). Per questa seduta /aminds/drives.txt e' QUELLO della cartella
+  /home/francesco/aminds-target-images/drives-seduta/ (sha256 nel suo SHA256SUMS): "external 1" e "df1 ARKANOID.ADF", lo stesso banco della base.
+  Controllo nel log (letto da me, non dal lettore): la riga "[XD] drives.txt: external=1 profile=a500_pal_df1" e "[XD] df1 power-on: ARKANOID.ADF". Se la riga
+  dice altro, lo riporto accanto al verdetto. Il lettore e le sue regole non cambiano.
