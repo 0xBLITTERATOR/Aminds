@@ -1,0 +1,288 @@
+# DDI 0487 M.d chapter C7, verbatim extraction with pdfminer (this research, 2026-12-08) of the instructions the prototypes use that R0583's excerpts do not hold: TBL (C7.2.397), USHR (C7.2.451), ZIP1 (C7.2.462). PDF page number = manual page number (C7-NNNN) in this PDF. CMTST/AND/ORR: R0583 docs/gate1/sources/ddi0487_md_c7_allowlist_excerpts_r0583.txt. Not edited.
+@@@PDFPAGE 3954
+A64 Advanced SIMD and Floating-point Instruction Descriptions
+C7.2 Alphabetical list of A64 Advanced SIMD and floating-point instructions
+C7.2.397
+TBL
+Table vector lookup
+This instruction reads each value from the vector elements in the index source SIMD&FP register, uses each result as an
+index to perform a lookup in a table of bytes that is described by one to four source table SIMD&FP registers, places the
+lookup result in a vector, and writes the vector to the destination SIMD&FP register. If an index is out of range for the table,
+the result for that lookup is 0. If more than one source register is used to describe the table, the first source register describes
+the lowest bytes of the table.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+Encoding for the Single register table variant
+Applies when (len == 00)
+TBL
+<Vd>.<Ta>, { <Vn>.16B }, <Vm>.<Ta>
+Encoding for the Two register table variant
+Applies when (len == 01)
+TBL
+<Vd>.<Ta>, { <Vn>.16B, <Vn+1>.16B }, <Vm>.<Ta>
+Encoding for the Three register table variant
+Applies when (len == 10)
+TBL
+<Vd>.<Ta>, { <Vn>.16B, <Vn+1>.16B, <Vn+2>.16B }, <Vm>.<Ta>
+Encoding for the Four register table variant
+Applies when (len == 11)
+TBL
+<Vd>.<Ta>, { <Vn>.16B, <Vn+1>.16B, <Vn+2>.16B, <Vn+3>.16B }, <Vm>.<Ta>
+Decode for all variants of this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+let d : integer{} = UInt(Rd);
+let n : integer{} = UInt(Rn);
+let m : integer{} = UInt(Rm);
+let datasize : integer{} = 64 << UInt(Q);
+let elements : integer = datasize DIV 8;
+let regs : integer{} = UInt(len) + 1;
+let is_tbl : boolean = (op == '0');
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+C7-3954
+@@@PDFPAGE 3955
+A64 Advanced SIMD and Floating-point Instruction Descriptions
+C7.2 Alphabetical list of A64 Advanced SIMD and floating-point instructions
+Assembler Symbols
+Is the name of the SIMD&FP destination register, encoded in the “Rd” field.
+Is an arrangement specifier, encoded in “Q”:
+Q
+0
+1
+<Ta>
+8B
+16B
+<Vd>
+<Ta>
+<Vn>
+For the “Single register table” variant: is the name of the SIMD&FP table register, encoded in the “Rn” field.
+For the “Four register table”, “Three register table”, and “Two register table” variants: is the name of the first
+SIMD&FP table register, encoded in the “Rn” field.
+<Vm>
+Is the name of the SIMD&FP index register, encoded in the “Rm” field.
+<Vn+1>
+Is the name of the second SIMD&FP table register, encoded as “Rn” plus 1 modulo 32.
+<Vn+2>
+Is the name of the third SIMD&FP table register, encoded as “Rn” plus 2 modulo 32.
+<Vn+3>
+Is the name of the fourth SIMD&FP table register, encoded as “Rn” plus 3 modulo 32.
+Operation
+AArch64_CheckFPAdvSIMDEnabled();
+let indices : bits(datasize) = V{datasize}(m);
+var table : bits(128*regs) = Zeros{};
+var result : bits(datasize);
+var index : integer;
+// Create table from registers
+for i = 0 to regs - 1 do
+table[i*:128] = V{128}((n+i) MOD 32);
+end;
+result = if is_tbl then Zeros{datasize} else V{datasize}(d);
+for i = 0 to elements - 1 do
+index = UInt(indices[i*:8]);
+if index < 16 * regs then
+result[i*:8] = table[index*:8];
+end;
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+C7-3955
+@@@PDFPAGE 4084
+A64 Advanced SIMD and Floating-point Instruction Descriptions
+C7.2 Alphabetical list of A64 Advanced SIMD and floating-point instructions
+C7.2.451
+USHR
+Unsigned shift right (immediate)
+This instruction reads each vector element in the source SIMD&FP register, right shifts each result by an immediate value,
+writes the final result to a vector, and writes the vector to the destination SIMD&FP register. All the values in this
+instruction are unsigned integer values. The results are truncated. For rounded results, see URSHR.
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+It has encodings from 2 classes: Scalar and Vector
+Scalar
+(FEAT_AdvSIMD)
+Encoding
+USHR
+D<d>, D<n>, #<shift>
+Decode for this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+if immh[3] != '1' then EndOfDecode(Decode_UNDEF); end;
+let d : integer{} = UInt(Rd);
+let n : integer{} = UInt(Rn);
+let esize : integer{} = 8 << 3;
+let datasize : integer{} = esize;
+let elements : integer = 1;
+let shift : integer = (esize * 2) - UInt(immh::immb);
+let unsigned : boolean = TRUE;
+let round : boolean = FALSE;
+Vector
+(FEAT_AdvSIMD)
+Encoding
+USHR
+<Vd>.<T>, <Vn>.<T>, #<shift>
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+C7-4084
+@@@PDFPAGE 4085
+A64 Advanced SIMD and Floating-point Instruction Descriptions
+C7.2 Alphabetical list of A64 Advanced SIMD and floating-point instructions
+Decode for this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+if immh[3]::Q == '10' then EndOfDecode(Decode_UNDEF); end;
+let d : integer{} = UInt(Rd);
+let n : integer{} = UInt(Rn);
+let esize : integer{} = 8 << HighestSetBitNZ(immh);
+let datasize : integer{} = 64 << UInt(Q);
+let elements : integer = datasize DIV esize;
+let shift : integer = (esize * 2) - UInt(immh::immb);
+let unsigned : boolean = TRUE;
+let round : boolean = FALSE;
+Assembler Symbols
+<d>
+<n>
+Is the number of the SIMD&FP destination register, encoded in the “Rd” field.
+Is the number of the SIMD&FP source register, encoded in the “Rn” field.
+<shift>
+For the “Scalar” variant: is the right shift amount, in the range 1 to 64, encoded as 128 - UInt(“immh:immb”).
+For the “Vector” variant: is the right shift amount, in the range 1 to the element width in bits, encoded in
+“immh:immb”:
+immh
+<shift>
+0001
+001x
+01xx
+1xxx
+16 - UInt(immh:immb)
+32 - UInt(immh:immb)
+64 - UInt(immh:immb)
+128 - UInt(immh:immb)
+<Vd>
+<T>
+Is the name of the SIMD&FP destination register, encoded in the “Rd” field.
+Is an arrangement specifier, encoded in “immh:Q”:
+immh
+0001
+0001
+001x
+001x
+01xx
+Q
+0
+1
+0
+1
+0
+<T>
+8B
+16B
+4H
+8H
+2S
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+C7-4085
+@@@PDFPAGE 4107
+A64 Advanced SIMD and Floating-point Instruction Descriptions
+C7.2 Alphabetical list of A64 Advanced SIMD and floating-point instructions
+C7.2.462
+ZIP1
+Zip vectors (primary)
+This instruction reads adjacent vector elements from the lower half of two source SIMD&FP registers as pairs, interleaves
+the pairs and places them into a vector, and writes the vector to the destination SIMD&FP register. The first pair from the
+first source register is placed into the two lowest vector elements, with subsequent pairs taken alternately from each source
+register.
+Note
+This instruction can be used with ZIP2 to interleave two vectors.
+Figure C7-9 ZIP1 and ZIP2 with the arrangement specifier 8B
+Depending on the settings in the CPACR_EL1, CPTR_EL2, and CPTR_EL3 registers, and the current Security state and
+Exception level, an attempt to execute the instruction might be trapped.
+Advanced SIMD
+(FEAT_AdvSIMD)
+Encoding
+ZIP1
+<Vd>.<T>, <Vn>.<T>, <Vm>.<T>
+Decode for this encoding
+if !IsFeatureImplemented(FEAT_AdvSIMD) then EndOfDecode(Decode_UNDEF); end;
+if size::Q == '110' then EndOfDecode(Decode_UNDEF); end;
+let d : integer{} = UInt(Rd);
+let n : integer{} = UInt(Rn);
+let m : integer{} = UInt(Rm);
+let esize : integer{} = 8 << UInt(size);
+let datasize : integer{} = 64 << UInt(Q);
+let elements : integer = datasize DIV esize;
+let part : integer = UInt(op);
+let pairs : integer = elements DIV 2;
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+C7-4107
+@@@PDFPAGE 4108
+A64 Advanced SIMD and Floating-point Instruction Descriptions
+C7.2 Alphabetical list of A64 Advanced SIMD and floating-point instructions
+Assembler Symbols
+Is the name of the SIMD&FP destination register, encoded in the “Rd” field.
+Is an arrangement specifier, encoded in “size:Q”:
+size
+00
+00
+01
+01
+10
+10
+11
+11
+Q
+0
+1
+0
+1
+0
+1
+0
+1
+<T>
+8B
+16B
+4H
+8H
+2S
+4S
+RESERVED
+2D
+<Vd>
+<T>
+<Vn>
+Is the name of the first SIMD&FP source register, encoded in the “Rn” field.
+<Vm>
+Is the name of the second SIMD&FP source register, encoded in the “Rm” field.
+Operation
+AArch64_CheckFPAdvSIMDEnabled();
+let operand1 : bits(datasize) = V{datasize}(n);
+let operand2 : bits(datasize) = V{datasize}(m);
+var result : bits(datasize);
+let base : integer = part * pairs;
+for p = 0 to pairs-1 do
+result[(2*p+0)*:esize] = operand1[(base+p)*:esize];
+result[(2*p+1)*:esize] = operand2[(base+p)*:esize];
+end;
+V{datasize}(d) = result;
+Operational Information
+This instruction is a data-independent-time instruction as described in About PSTATE.DIT.
+ARM DDI 0487
+M.d
+Copyright © 2013-2026 Arm Limited or its affiliates. All rights reserved.
+Non-Confidential
+C7-4108
