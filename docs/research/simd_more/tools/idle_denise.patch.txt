@@ -1,0 +1,24 @@
+diff --git a/src/machine/am_denise.c b/src/machine/am_denise.c
+index 9e6fd9ff..85226242 100644
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -486,6 +486,19 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t c,
+         *out_present = 0u;
+         return rgb;
+     }
++    {   /* SIMD-more prototype: the idle fast path */
++        uint64_t l_, o_;
++        memcpy(&l_, den->spr_sr_left, 8); memcpy(&o_, den->spr_out, 8);
++        if ((l_ | o_) == 0u) {
++            int m_ = 0;
++            if ((q & 1u) == 0u) {
++                for (n = 0u; n < 8u; n++) {
++                    if (den->spr_armed[n] != 0u && c == (uint16_t)(((den->spr_pos[n] & 0x00FFu) << 1) | (den->spr_ctl[n] & 1u))) { m_ = 1; }
++                }
++            }
++            if (!m_) { *out_present = 0u; return rgb; }
++        }
++    }
+ 
+     /*
+      * STEP 1 - THE PIXEL BOUNDARY, AND ONLY ON AN EVEN q.

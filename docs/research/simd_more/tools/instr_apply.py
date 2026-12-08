@@ -12,6 +12,9 @@ rep('#include <stddef.h>\n','''#include <stddef.h>
 uint64_t sm_c[64];
 enum { SM_TICK, SM_ACTIVE, SM_PLAIN, SM_PEND, SM_LOAD, SM_PFQ, SM_WIN4, SM_LINES, SM_PRES_P, SM_PERIODS, SM_QRUN_CCK, SM_HIRES, SM_BPUSUM, SM_EHB, SM_HAM, SM_DUAL,
        SM_E_LAND, SM_E_BPLCON0, SM_E_BPLCON1, SM_E_BPLCON2, SM_E_COLOR, SM_E_SPR, SM_E_DIW, SM_E_CLX, SM_E_BPL1DAT, SM_E_RESET, SM_E_OTHER, SM_BRK, SM_SPRQ_TICK, SM_SPR_CALLS, SM_SPR_IDLE, SM_SPR_LIVECH };
+static FILE *sm_wf; static unsigned sm_widx;
+static void sm_snap(void){ const char *o=getenv("SIMDMORE_WIN"); unsigned i; if(!o) return; if(!sm_wf) sm_wf=fopen(o,"w"); if(!sm_wf) return;
+  fprintf(sm_wf,"w%u",++sm_widx); for(i=0;i<40;i++) fprintf(sm_wf," %llu",(unsigned long long)sm_c[i]); fprintf(sm_wf,"\\n"); fflush(sm_wf); }
 static uint64_t sm_hist[16]; static uint64_t sm_run;   /* cck-weighted histogram of breaker-free active stretches, bucket = log2(len) */
 static void sm_close_run(void){ unsigned b=0; uint64_t r=sm_run; while ((r>>=1)) b++; if (sm_run) sm_hist[b]+=sm_run; sm_run=0; }
 static void __attribute__((destructor)) sm_dump(void){ const char *o=getenv("SIMDMORE_OUT"); FILE *f=o?fopen(o,"w"):NULL; unsigned i; if(!f) return; sm_close_run();
@@ -26,7 +29,7 @@ rep('''        /* STEP 1 - THE SERIALIZERS, per parity, for the four periods at 
         sm_run++;
         /* STEP 1 - THE SERIALIZERS, per parity, for the four periods at once */''')
 rep('''    den_shift_cck(den, hires, bpu, pf1h, pf2h, bq);
-''','''    sm_c[SM_TICK]++; if (hpos == 0u) sm_c[SM_LINES]++;
+''','''    sm_c[SM_TICK]++; if (hpos == 0u) { sm_c[SM_LINES]++; if (sm_c[SM_LINES] % 78000u == 0u) sm_snap(); }
     if (den->den_pf_quiet) { sm_c[SM_PFQ]++; sm_close_run(); } else { sm_c[SM_HIRES] += hires; sm_c[SM_BPUSUM] += bpu; { unsigned cp_ = den_cpath(den->bplcon0); sm_c[SM_EHB] += (cp_ == 3u); sm_c[SM_HAM] += (cp_ == 2u); sm_c[SM_DUAL] += (cp_ == 1u); } }
     if (den->den_spr_quiet == 0u) sm_c[SM_SPRQ_TICK]++;
     den_shift_cck(den, hires, bpu, pf1h, pf2h, bq);

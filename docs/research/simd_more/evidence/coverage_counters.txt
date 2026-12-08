@@ -1,0 +1,36 @@
+== spooky
+ clocks replayed 1314419664 (lines 5790394): in quiet runs 33.2%, ticked 66.8%
+ of ticked clocks: playfield-quiet 18.4%, ACTIVE (serialisers live) 81.6% of ticks = 54.5% of all clocks
+ of ACTIVE clocks: no word pending 70.0%, word pending/no load this clock 16.7%, a load this clock 13.3%
+ hires share of active 0.0%; mean BPU 4.30; EHB clocks 0.0%, HAM 12.7%, DUAL 13.9% (of ticked non-quiet clocks)
+ batch breakers (BPLCON0, BPLCON1, BPL1DAT, RESET entries): 1146460 = 0.198 per line; entries per line: landing 15.20 colour 2.234 sprite-reg 7.746 bplcon2 0.0011
+ breaker-free active stretches, cck-weighted: >=128:98.6%, >=8192:0.7%
+ periods 3514709164; periods with a sprite present 17.3%; in-window periods 80.3%
+ SPRITE PHASE full-path calls 1919902540 (54.6% of the 3514709164 ticked periods); IDLE calls (no live channel, no comparator match) 59.3% of calls; mean live channels per call 0.42
+== capri
+ clocks replayed 781370319 (lines 3442159): in quiet runs 65.0%, ticked 35.0%
+ of ticked clocks: playfield-quiet 1.2%, ACTIVE (serialisers live) 98.8% of ticks = 34.6% of all clocks
+ of ACTIVE clocks: no word pending 60.0%, word pending/no load this clock 24.4%, a load this clock 15.6%
+ hires share of active 12.3%; mean BPU 4.27; EHB clocks 4.8%, HAM 0.0%, DUAL 17.6% (of ticked non-quiet clocks)
+ batch breakers (BPLCON0, BPLCON1, BPL1DAT, RESET entries): 349123 = 0.101 per line; entries per line: landing 10.75 colour 3.138 sprite-reg 0.000 bplcon2 0.0003
+ breaker-free active stretches, cck-weighted: >=32:5.0%, >=64:13.5%, >=128:65.4%, >=32768:16.0%
+ periods 1093784820; periods with a sprite present 0.0%; in-window periods 95.8%
+ SPRITE PHASE full-path calls 31132 (0.0% of the 1093784820 ticked periods); IDLE calls (no live channel, no comparator match) 98.9% of calls; mean live channels per call 0.01
+== sota
+ clocks replayed 909428964 (lines 4006294): in quiet runs 32.4%, ticked 67.6%
+ of ticked clocks: playfield-quiet 0.6%, ACTIVE (serialisers live) 99.4% of ticks = 67.3% of all clocks
+ of ACTIVE clocks: no word pending 60.8%, word pending/no load this clock 21.6%, a load this clock 17.6%
+ hires share of active 4.1%; mean BPU 3.93; EHB clocks 30.8%, HAM 0.0%, DUAL 0.0% (of ticked non-quiet clocks)
+ batch breakers (BPLCON0, BPLCON1, BPL1DAT, RESET entries): 33373 = 0.008 per line; entries per line: landing 19.55 colour 5.790 sprite-reg 0.051 bplcon2 0.0000
+ breaker-free active stretches, cck-weighted: >=64:0.8%, >=128:4.4%, >=32768:94.8%
+ periods 2460655380; periods with a sprite present 0.0%; in-window periods 96.3%
+ SPRITE PHASE full-path calls 10722788 (0.4% of the 2460655380 ticked periods); IDLE calls (no live channel, no comparator match) 99.9% of calls; mean live channels per call 0.01
+== wb
+ clocks replayed 895218764 (lines 3943694): in quiet runs 41.5%, ticked 58.5%
+ of ticked clocks: playfield-quiet 4.0%, ACTIVE (serialisers live) 96.0% of ticks = 56.2% of all clocks
+ of ACTIVE clocks: no word pending 50.7%, word pending/no load this clock 24.6%, a load this clock 24.6%
+ hires share of active 99.6%; mean BPU 2.00; EHB clocks 0.0%, HAM 0.0%, DUAL 0.0% (of ticked non-quiet clocks)
+ batch breakers (BPLCON0, BPLCON1, BPL1DAT, RESET entries): 48322 = 0.012 per line; entries per line: landing 31.43 colour 0.064 sprite-reg 0.239 bplcon2 0.0031
+ breaker-free active stretches, cck-weighted: >=128:100.0%
+ periods 2096430900; periods with a sprite present 0.1%; in-window periods 95.5%
+ SPRITE PHASE full-path calls 210346308 (10.0% of the 2096430900 ticked periods); IDLE calls (no live channel, no comparator match) 97.2% of calls; mean live channels per call 0.03

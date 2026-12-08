@@ -33,6 +33,29 @@ print('board-relevant: core0(bus+Paula+record)=%d (%.1f%%)  core1(Denise replay)
 for nm,cn,tt in (('CORE 0 (innermost function, % of core-0 samples)',core0,t0),('CORE 1 Denise replay (% of core-1 samples)',core1,t1)):
     print('--',nm)
     for k,n in cn.most_common(45): print('%6.2f%%  %8d  %s'%(100.0*n/tt,n,k))
+# subsystem aggregation core 0 (by innermost function name / file; a documented, approximate map)
+import re as _re
+def grp(k):
+    fn=k.split(' [')[0]; fl=k.split('[')[-1].rstrip(']')
+    if fl=='am_cpu.c' or fn.startswith('handle_') : return 'CPU (68000 interpreter)'
+    if fl=='am_memory.c': return 'memory/bus resolve (am_memory.c)'
+    if fl in('am_bus.c',) or fn in('enter_one_cck',): return 'bus/arbitration (am_bus.c, enter_one_cck)'
+    if fn.startswith('blt_'): return 'Blitter'
+    if fn.startswith('cop_'): return 'Copper'
+    if fn.startswith('bpl_') or fn=='am_den_vertical_open': return 'bitplane DMA / DDF'
+    if fn.startswith('aud_'): return 'audio DMA'
+    if fn.startswith('dsk_') or fl in('am_drive.h','am_drive.c'): return 'disk DMA / drive'
+    if fn.startswith('spr_'): return 'sprite DMA'
+    if fl in('am_cia.c',): return 'CIAs'
+    if fl=='am_timing.c': return 'timing (am_timing_tick)'
+    if fn=='am_chipset_tick': return 'chipset tick glue (am_chipset_tick)'
+    if fl in('am_denise.c',) or fn.startswith('den_record') or fn=='am_den_vertical_open': return 'Denise record (core-0 side)'
+    if fl=='am_paula.c' or fn=='machine_paula_idle': return 'Paula'
+    if fl=='am_machine.c': return 'machine step glue (am_machine.c)'
+    return 'other'
+gc=collections.Counter()
+for k,n in core0.items(): gc[grp(k)]+=n
+print('-- core 0 by subsystem (approximate map: innermost function)'); [print('%6.2f%%  %s'%(100.*n/t0,k)) for k,n in gc.most_common()]
 # per-file aggregation core 0
 fc=collections.Counter()
 for k,n in core0.items(): fc[k.split('[')[-1].rstrip(']')]+=n

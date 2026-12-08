@@ -1,8 +1,8 @@
 diff --git a/src/machine/am_denise.c b/src/machine/am_denise.c
-index 9e6fd9ff..b0d5a191 100644
+index 9e6fd9ff..1cf1e2e8 100644
 --- a/src/machine/am_denise.c
 +++ b/src/machine/am_denise.c
-@@ -20,6 +20,19 @@
+@@ -20,6 +20,22 @@
  #include "aminds/am_engine_profile.h"
  #include <string.h>
  #include <stddef.h>
@@ -12,6 +12,9 @@ index 9e6fd9ff..b0d5a191 100644
 +uint64_t sm_c[64];
 +enum { SM_TICK, SM_ACTIVE, SM_PLAIN, SM_PEND, SM_LOAD, SM_PFQ, SM_WIN4, SM_LINES, SM_PRES_P, SM_PERIODS, SM_QRUN_CCK, SM_HIRES, SM_BPUSUM, SM_EHB, SM_HAM, SM_DUAL,
 +       SM_E_LAND, SM_E_BPLCON0, SM_E_BPLCON1, SM_E_BPLCON2, SM_E_COLOR, SM_E_SPR, SM_E_DIW, SM_E_CLX, SM_E_BPL1DAT, SM_E_RESET, SM_E_OTHER, SM_BRK, SM_SPRQ_TICK, SM_SPR_CALLS, SM_SPR_IDLE, SM_SPR_LIVECH };
++static FILE *sm_wf; static unsigned sm_widx;
++static void sm_snap(void){ const char *o=getenv("SIMDMORE_WIN"); unsigned i; if(!o) return; if(!sm_wf) sm_wf=fopen(o,"w"); if(!sm_wf) return;
++  fprintf(sm_wf,"w%u",++sm_widx); for(i=0;i<40;i++) fprintf(sm_wf," %llu",(unsigned long long)sm_c[i]); fprintf(sm_wf,"\n"); fflush(sm_wf); }
 +static uint64_t sm_hist[16]; static uint64_t sm_run;   /* cck-weighted histogram of breaker-free active stretches, bucket = log2(len) */
 +static void sm_close_run(void){ unsigned b=0; uint64_t r=sm_run; while ((r>>=1)) b++; if (sm_run) sm_hist[b]+=sm_run; sm_run=0; }
 +static void __attribute__((destructor)) sm_dump(void){ const char *o=getenv("SIMDMORE_OUT"); FILE *f=o?fopen(o,"w"):NULL; unsigned i; if(!f) return; sm_close_run();
@@ -22,7 +25,7 @@ index 9e6fd9ff..b0d5a191 100644
  
  static void den_load_words(am_denise_t *den, const uint16_t *words)
  {
-@@ -505,6 +518,9 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t c,
+@@ -505,6 +521,9 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t c,
       * one never does, and the absence of that term is the whole of
       * F-DS9 in the code.
       */
@@ -32,7 +35,7 @@ index 9e6fd9ff..b0d5a191 100644
      if ((q & 1u) == 0u) {
          for (n = 0u; n < 8u; n++) {
              /*
-@@ -1288,6 +1304,9 @@ static void den_shift_cck(am_denise_t *den, int hires, uint8_t bpu,
+@@ -1288,6 +1307,9 @@ static void den_shift_cck(am_denise_t *den, int hires, uint8_t bpu,
              }
          }
  
@@ -42,17 +45,17 @@ index 9e6fd9ff..b0d5a191 100644
          /* STEP 1 - THE SERIALIZERS, per parity, for the four periods at once */
          for (P = 0u; P < 2u; P++) {
              unsigned left = (unsigned)den->den_dl.left[P];
-@@ -1645,6 +1664,9 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos, unsigned *w
+@@ -1645,6 +1667,9 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos, unsigned *w
       * R0445 (ADR-0053 D1): den_shift_cck, the ONE call site. See the
       * helper's own header for why it is exact and what does not move.
       */
-+    sm_c[SM_TICK]++; if (hpos == 0u) sm_c[SM_LINES]++;
++    sm_c[SM_TICK]++; if (hpos == 0u) { sm_c[SM_LINES]++; if (sm_c[SM_LINES] % 78000u == 0u) sm_snap(); }
 +    if (den->den_pf_quiet) { sm_c[SM_PFQ]++; sm_close_run(); } else { sm_c[SM_HIRES] += hires; sm_c[SM_BPUSUM] += bpu; { unsigned cp_ = den_cpath(den->bplcon0); sm_c[SM_EHB] += (cp_ == 3u); sm_c[SM_HAM] += (cp_ == 2u); sm_c[SM_DUAL] += (cp_ == 1u); } }
 +    if (den->den_spr_quiet == 0u) sm_c[SM_SPRQ_TICK]++;
      den_shift_cck(den, hires, bpu, pf1h, pf2h, bq);
  
      /*
-@@ -1827,6 +1849,7 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos, unsigned *w
+@@ -1827,6 +1852,7 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos, unsigned *w
           * before step 6 stores them: nothing is read back out of a
           * buffer (ADR-0039 D1's C6).
           */
@@ -60,7 +63,7 @@ index 9e6fd9ff..b0d5a191 100644
          AM_ENGINE_PROF_BEGIN(DENCOL, in_window ? 1u : 0u)
          den_collide(den, code, present, in_window);
          AM_ENGINE_PROF_END(DENCOL)
-@@ -2353,6 +2376,20 @@ am_status_t am_denise_init(am_denise_t *den)
+@@ -2353,6 +2379,20 @@ am_status_t am_denise_init(am_denise_t *den)
   * input sets it to 0 (the span ends). Callers that keep no span pass a scratch word. */
  static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const am_den_entry_t *e, unsigned *ws_until)
  {
@@ -81,7 +84,7 @@ index 9e6fd9ff..b0d5a191 100644
      switch (e->kind) {
      case AM_DEN_KIND_LANDING:
          if (den->den_pgate == 0u) *ws_until = 0u;   /* R0580 round 2: the load opens the gate */
-@@ -2430,7 +2467,7 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
+@@ -2430,7 +2470,7 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
              if (next > h) {
                  den->cur_key = AM_DEN_KEY(rec->serial, h, AM_DEN_PHASE_TICK);
                  AM_ENGINE_PROF_BEGIN(DEN, 3u)

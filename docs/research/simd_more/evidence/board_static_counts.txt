@@ -1,0 +1,39 @@
+BOARD COMPILER (aarch64-none-elf-gcc 15.2, -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17, -mgeneral-regs-only, -DAM_CORES): instructions per symbol of am_denise.c (static; inlined helpers are inside their caller)
+  den_replay_range                          2744
+  am_denise_replay                           344
+  am_denise_continue                         300
+  den_apply_entry                            236
+  den_collide_rebuild                        164
+  den_take_merge_body                        164
+  am_denise_init                             156
+  am_denise_process_reset_only               140
+  am_denise_reset                            128
+  am_den_record_close                        112
+  am_den_record_append                        92
+  den_load_words                              76
+  am_denise_ring_peek                         48
+  am_denise_last_row                          42
+  am_den_input_select                         28
+  am_denise_take_merge                        24
+  am_denise_ring_mark                         20
+  am_denise_ring_release                      16
+  am_den_record_open                          12
+  am_den_record_seal                           4
+  am_denise_take_merge_locked                  4
+  TOTAL 4854
+
+== den_kernels.h, board compiler, scalar build (-mgeneral-regs-only -DDK_NO_NEON)
+  k_build        30 instructions,   0 with a FP/SIMD operand
+  k_s1            1 instructions,   0 with a FP/SIMD operand
+  s1_word        88 instructions,   0 with a FP/SIMD operand
+== den_kernels.h, board compiler, neon build ()
+  k_build        30 instructions,   0 with a FP/SIMD operand
+  k_n1            1 instructions,   0 with a FP/SIMD operand
+  k_n2            1 instructions,   0 with a FP/SIMD operand
+  k_s1            1 instructions,   0 with a FP/SIMD operand
+  n1_word       110 instructions,  57 with a FP/SIMD operand
+  n2_word       115 instructions,  61 with a FP/SIMD operand
+  s1_word        87 instructions,  31 with a FP/SIMD operand
+== draw_cmp.c, board compiler (whole functions incl. loop prologue/epilogue; scalar = 4 pixels x 1 pass, NEON = 8 pixels x 1 pass inside the loop)
+  quads2_scalar    25 instructions
+  quads2_neon      35 instructions

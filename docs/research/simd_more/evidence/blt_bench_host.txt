@@ -1,0 +1,4 @@
+MINTERM differential: all 256 LF x 20000 random (A,B,C) = 5120000 cases, mismatches 0 (S1 and S2 vs verbatim S0)
+FILL differential: 4262144 cases (65,536 words x 2 modes x 2 carries exhaustive, plus 4,000,000 random), mismatches 0
+MINTERM ns/word (LF=$CA, the cookie-cut; host): S0 verbatim 3.53  S1 masks 2.25  S2 select-tree 2.01
+FILL    ns/word (host): S0 16-iteration loop 11.58  S1 prefix-xor 2.08

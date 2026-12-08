@@ -65,6 +65,23 @@ board-relevant: core0(bus+Paula+record)=675877 (61.0%)  core1(Denise replay)=432
   0.02%        97  den_window [am_denise.c]
   0.01%        30  am_denise_process_reset_only [am_denise.c]
   0.00%        20  am_denise_reset [am_denise.c]
+-- core 0 by subsystem (approximate map: innermost function)
+ 15.67%  bus/arbitration (am_bus.c, enter_one_cck)
+ 14.21%  chipset tick glue (am_chipset_tick)
+ 12.57%  memory/bus resolve (am_memory.c)
+ 10.50%  bitplane DMA / DDF
+  8.11%  Blitter
+  5.39%  audio DMA
+  5.07%  other
+  4.93%  Copper
+  4.18%  Denise record (core-0 side)
+  4.11%  CPU (68000 interpreter)
+  3.25%  sprite DMA
+  3.06%  timing (am_timing_tick)
+  2.99%  disk DMA / drive
+  2.68%  machine step glue (am_machine.c)
+  1.77%  CIAs
+  1.50%  Paula
 -- core 0 by file
  51.57%  am_chipset.c
  15.67%  am_bus.c

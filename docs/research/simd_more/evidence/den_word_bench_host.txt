@@ -1,0 +1,7 @@
+DIFFERENTIAL vs today's den_shift_cck + den_colour: 3000000 words tested (S1, N1, and N2 on the ordinary path), mismatches 0
+config                                  S0 today   S1 scal   N1 4tbl   N2 2tbl    S1+tab    N1+tab   (ns per fetched word of 16 pixels, host, min of 25 x 4096 words)
+lores BPU5 ordinary                        104.4       5.4       4.6       4.0       8.3       7.8
+lores BPU3 ordinary                        106.4       4.9       3.7       3.4       7.9       7.2
+lores BPU6 EHB                             141.8       5.8       5.0       4.3      41.9      41.2
+hires BPU4 ordinary                         47.3       5.1       4.0       3.5       8.0       7.3
+lores BPU1 (Workbench-like 2 colours)      101.2       4.4       3.1       2.8       7.6       6.5
