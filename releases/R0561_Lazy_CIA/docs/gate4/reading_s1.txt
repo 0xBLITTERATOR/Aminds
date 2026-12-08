@@ -16,3 +16,8 @@ Readers (commands as in run_sheet_s1.txt, --cck DIFFERS): both exit 0; the VERDI
 
 Consequence, by the sheet written before the capture (scale row 1): the boot is NOT VALID and is repeated ONCE with the same image and the
 same sheet; a second invalid capture is a STOP. No rule is changed after seeing the figures. The rule-L figures above are not a PASS.
+
+CORRECTION (2026-12-08, 12:00) - THE READING ABOVE IS WITHDRAWN. It was made on a capture still being written: at 11:59 the log held up to
+t=375; at 12:00 it had grown to 178397 bytes and t=450. Francesco: "la cattura è ancora in corso, nessuno ha detto che è trerminata".
+The SHORT-CAPTURE verdict and the request to repeat were therefore wrong and are withdrawn; the boot is NOT invalid on that ground.
+The capture is read again only after he says it is closed. Lesson: never read a capture before he says it has ended.
