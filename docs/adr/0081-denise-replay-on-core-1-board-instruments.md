@@ -743,3 +743,11 @@ It does not change the K image, the H image, the pass rules of sittings (b) and 
 - **Striking any of (i)-(xxvii)** was offered and not exercised.
 - **The Alternatives** 1-13 above (a hold at depth 256, a longer delay, depth 32 without a hold, 256 with A-Q3 (c) amended, a clock-keyed hold once per field, a smaller depth for every cores image, a different title, a test-only forced stall, a hold keyed on call counts, a hold counter in the `cores:` block, the accessor in `src/machine`, the lag-conditioned longer delay, the published "waiting" cell).
 
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **The worker-unit list (row 12, ANNOTATES).** CS3's units gain `am_den_neon.S` in every AMINDS_SMP image.
+- **D4 rule 4, the fixed call list (row 29, AMENDS a decision of his; ADR-0094 0094.0 CHANGES (5), D4.1).** The fixed set of SPEC 3.3 of R0542 GAINS `am_den_spr_step_neon`, called from `am_denise_replay` on core 1; amended where the list lives, `tests/den_worker_scan.py` ALLOW, in the shape of R0582's `fw_clean` (ADR-0084 A-4). Once listed, the kernel is entered and scanned by the worker's rules 1-3, 5 and 7 (no mrs/msr, wfe/wfi, br/blr, peripheral literal, exclusive or LSE): stronger, not weaker. Mutants MW1 (the name removed: W9-4 fails) and MW2 (a planted wfe, mrs and blr: W9-1..3 fail naming the kernel).

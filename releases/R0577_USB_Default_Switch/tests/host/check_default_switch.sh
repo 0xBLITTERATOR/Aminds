@@ -89,6 +89,8 @@ EXEMPT = {   # DS-3.9: the named exemption list, each with its reason (a new inp
     "AMINDS_USB_PAD": "the chain (DS-3.3): its default is S AND the effective AMINDS_USB_PTR",
     # [Annotated by ADR-0090 A7 (R0578), RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; specs/usb_two_players.txt revision 4, TP-3.1, TP-3.8 (e): amended by name, the R0578 Gate 3 record]
     "AMINDS_USB_PAD2": "R0578's chain link (TP-3.1): its default is S AND the effective AMINDS_USB_PAD; a typed OFF gives R0577's shipped image",
+    # [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; D3, D4.2: amended by name, found by R0583 Gate 3's development pass over the verify recipe]
+    "AMINDS_SIMD_NEON": "R0583's machine-build option (ADR-0094 D3, D4.2): its default is computed from AMINDS_SMP (NEON in every AMINDS_SMP image), ON refused without AMINDS_SMP; S does not read it and it reads no term of S",
     "AMINDS_SMP": "it reaches S through the term AMINDS_FLIP_CORE, whose default needs the cores default (which needs AMINDS_SMP) and the effective AMINDS_SMP_CORES; a typed OFF makes AMINDS_FLIP_CORE OFF, so S OFF",
     "AMINDS_SMP_CORES": "it reaches S through the term AMINDS_FLIP_CORE, whose default needs the effective AMINDS_SMP_CORES; a typed OFF makes AMINDS_FLIP_CORE OFF, so S OFF",
     "AMINDS_DISK_MENU": "a FEATURE option of the shipped configuration, not a deny term (DS-3.2): a typed OFF is a delta of the shipped image, which since P6 carries USB (DS-3.5); the flip core's and the drives' own defaults treat it the same way",

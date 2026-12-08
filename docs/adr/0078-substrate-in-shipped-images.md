@@ -277,3 +277,15 @@ Two further items were **real choices with a recommendation**, asked separately.
   *Considered, not chosen:* Gate 3 on `main`, which would yield the unvalidated ON default (the substrate and core 0's FP enable) to a plain configure of `main` during the interval.
 
 Everything else in D1-D8 is the application of his answers. **The sitting itself** (D6) is not asked here: it is his, after Gate 3 writes the run sheet.
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **D3.5 (row 1, AMENDS).** The scan's rule "no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays" now reads: none outside the two permitted kernel symbols (`am_den_spr_step_neon`, `am_pa_tap_neon`); inside them only the integer instructions of the committed allow-list `tools/rpi4_fpsimd_permitted.txt`, per mnemonic and operand shape, each with its DDI 0487 page; the kernels leaves. `tools/rpi4_fpsimd_filter.sh` gains `--permit FILE --symbols NMFILE` (without them it is byte for byte this ADR's filter); `tools/check_rpi4_boot_image.sh` judges an image with the banner token ` simd=neon` by the permit and keeps this ADR's branch verbatim for an image without it (ADR-0094 D4).
+- **D3 and the Context's "no new CPU state" (row 2, ANNOTATES).** FP/SIMD DATA instructions now execute on the board, on cores 0 and 1, inside the two kernels; FPEN and CPTR_EL2.TFP are unchanged; no kernel reads FPCR or writes FPSR (ADR-0094 D5).
+- **Register R-FLIP-SCAN (row 3, ANNOTATES).** The trigger fires at R0583 and is answered by ADR-0094 D4; the row stays open for later NEON paths.
+- **D7.2 / Register R-FLIP-DECL (row 4, ANNOTATES).** It fires: `src/hal/rpi4/CMakeLists.txt` is edited (the option, the kernels, the banner token); a 25th layer R0583_DECLARED in `tests/r0542_frozen_view.py`, for that file only (main.c is not edited).
+- **His R0533 Q3 as restated in D3.5 (row 7, ANNOTATES).** NOT changed: every C unit of the image keeps `-mgeneral-regs-only`; the kernels are assembly.

@@ -92,7 +92,8 @@ done
 PK=(-DAMINDS_IMAGE_NAME=r0573-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf)
 KA=(-DAMINDS_KICKSTART_ROM=${ROM})
 cfg t1 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
-if [ "$(cat "${X}/t1.rc")" = 0 ] && grep -qF "R0573 usb kbd: ON" "${X}/t1.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf\]" "${X}/t1.log"; then
+# [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's development pass): an AMINDS_SMP image's banner carries " simd=neon" after the USB tokens, before disk=; T1-T3 accept it (optional: a -DAMINDS_SIMD_NEON=OFF build reads the old banner)]
+if [ "$(cat "${X}/t1.rc")" = 0 ] && grep -qF "R0573 usb kbd: ON" "${X}/t1.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on( simd=neon)? disk=Wb13_1.adf\]" "${X}/t1.log"; then
     echo "  [PASS] T1 the keyboard configuration (USB_HOST + USB_KBD) configures (R0573 usb kbd: ON); its banner reads '... disk-menu=on usb-host=on usb-kbd=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T1 the keyboard configuration does not configure as required ($(first_err "${X}/t1.log"))"; FAIL=1; fi
 cfg r7 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=OFF -DAMINDS_USB_KBD=ON   # [R0577, 2026-12-01: the host defaults ON now, so it is typed OFF]
@@ -120,7 +121,8 @@ else echo "  [FAIL] I4K R0568-4 under A6.2: H with the wire rc $(cat "${X}/i4kh.
 # ---- R0574's rows (MJ-3.2, MJ-3.3, MJ-11.7; a dated note of Gate 3, 2026-11-29: "15 of 15" in all): T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures, its log carries "R0574 usb ptr: ON" and
 #   its banner reads ' usb-host=on usb-kbd=on usb-ptr=on disk='; I8 R0574-1 (USB_PTR without USB_KBD) fires with its own message, named fix included; L6P R0568-6 is SILENT with USB_PTR too (the candidate with the core-0 probe).
 cfg t2 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
-if [ "$(cat "${X}/t2.rc")" = 0 ] && grep -qF "R0574 usb ptr: ON" "${X}/t2.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf\]" "${X}/t2.log"; then
+# [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's development pass): an AMINDS_SMP image's banner carries " simd=neon" after the USB tokens, before disk=; T1-T3 accept it (optional: a -DAMINDS_SIMD_NEON=OFF build reads the old banner)]
+if [ "$(cat "${X}/t2.rc")" = 0 ] && grep -qF "R0574 usb ptr: ON" "${X}/t2.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on( simd=neon)? disk=Wb13_1.adf\]" "${X}/t2.log"; then
     echo "  [PASS] T2 the pointing configuration (USB_HOST + USB_KBD + USB_PTR) configures (R0574 usb ptr: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T2 the pointing configuration does not configure as required ($(first_err "${X}/t2.log"))"; FAIL=1; fi
 cfg i8 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=OFF -DAMINDS_USB_PTR=ON   # [R0577, 2026-12-01: the parent typed OFF]
@@ -140,7 +142,8 @@ else echo "  [FAIL] L6P R0568-6 is not silent with the pointing option (rc $(cat
 #  keeps its meaning (R0576's pad configuration) and its banner reads as before, as R0577 re-spelled T0-T3. Found by R0578's first clean-clone verify (VERIFY_EXIT=2 at this row), not in the spec's
 #  list of amended checks. Every other row is unchanged.]
 cfg t3 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON -DAMINDS_EXT_DRIVES=OFF -DAMINDS_USB_PAD2=OFF   # [R0577, 2026-12-01: re-spelled; R0578, 2026-12-03: PAD2 typed OFF]
-if [ "$(cat "${X}/t3.rc")" = 0 ] && grep -qF "R0576 usb pad: ON" "${X}/t3.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf\]" "${X}/t3.log"; then
+# [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's development pass): an AMINDS_SMP image's banner carries " simd=neon" after the USB tokens, before disk=; T1-T3 accept it (optional: a -DAMINDS_SIMD_NEON=OFF build reads the old banner)]
+if [ "$(cat "${X}/t3.rc")" = 0 ] && grep -qF "R0576 usb pad: ON" "${X}/t3.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on( simd=neon)? disk=Wb13_1.adf\]" "${X}/t3.log"; then
     echo "  [PASS] T3 the pad configuration (USB_HOST + USB_KBD + USB_PTR + USB_PAD) configures (R0576 usb pad: ON); its banner reads '... usb-host=on usb-kbd=on usb-ptr=on usb-pad=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T3 the pad configuration does not configure as required ($(first_err "${X}/t3.log"))"; FAIL=1; fi
 cfg i9 "${COPY}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=OFF -DAMINDS_USB_PAD=ON   # [R0577, 2026-12-01: the parent typed OFF]

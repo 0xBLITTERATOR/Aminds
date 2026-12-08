@@ -54,7 +54,9 @@ U4="-DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PA
 cfg a1 "${REAL}" "${R}" ${H} ${U4}
 ban="$(grep -m1 'R0460 image name' "${X}/a1.log")"
 ok=1; for w in "R0568 usb host: ON" "R0573 usb kbd: ON" "R0574 usb ptr: ON" "R0576 usb pad: ON" "R0572 ext drives: ON" "R0546 flip: OFF" "R0522 board hash image: ON"; do grep -qF -- "${w}" "${X}/a1.log" || ok=0; done
-if [ "$(cat "${X}/a1.rc")" = 0 ] && [ "${ok}" = 1 ] && printf '%s' "${ban}" | grep -qF ' smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on ext-drives=on disk=Wb13_Shell_R0573.adf' \
+# [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's development pass): H+U is an AMINDS_SMP image, so its banner carries " simd=neon" after usb-pad=on and
+#  before ext-drives=on; read with grep -E, the token optional (a -DAMINDS_SIMD_NEON=OFF build reads the old banner). Was the fixed string without the token.]
+if [ "$(cat "${X}/a1.rc")" = 0 ] && [ "${ok}" = 1 ] && printf '%s' "${ban}" | grep -qE ' smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on( simd=neon)? ext-drives=on disk=Wb13_Shell_R0573\.adf' \
    && ! printf '%s' "${ban}" | grep -qF ' flip-core=on'; then
     echo "  [PASS] A1 H+U configures on the real file: the four USB witnesses, 'R0572 ext drives: ON', 'R0546 flip: OFF', 'R0522 board hash image: ON'; banner [${ban#*\[}; no flip-core=on"
 else echo "  [FAIL] A1 H+U does not configure as DS-5.1 says (rc $(cat "${X}/a1.rc"); $(first_err "${X}/a1.log"); banner '${ban}')"; FAIL=1; fi

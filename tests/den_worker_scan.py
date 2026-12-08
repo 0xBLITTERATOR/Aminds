@@ -23,7 +23,8 @@ import os, re, struct, sys, collections
 
 ALLOW = {"am_cores_worker_run", "am_cores_worker_step", "am_denise_replay", "am_denise_process_reset_only", "am_denise_reset",
          "den_apply_entry", "den_collide_rebuild", "den_replay_range", "den_fold", "am_lock_take", "am_lock_try", "am_lock_drop",
-         "memcpy", "memset"}
+         "memcpy", "memset",
+         "am_den_spr_step_neon"}   # R0583 (ADR-0094 row 29, ADR-0081 D4 rule 4 annotated; RATIFIED 2026-12-08): the sprite kernel added - entered and scanned by rules 1-3, 5, 7
 ALLOW_K = {"am_pmu_rpi4_worker_begin", "am_pmu_rpi4_worker_read"}
 PMU_REGS = {"pmccntr_el0", "pmcr_el0", "pmcntenset_el0", "pmovsclr_el0", "pmccfiltr_el0", "pmceid0_el0"} | \
            {"pmevcntr%d_el0" % i for i in range(6)} | {"pmevtyper%d_el0" % i for i in range(6)}

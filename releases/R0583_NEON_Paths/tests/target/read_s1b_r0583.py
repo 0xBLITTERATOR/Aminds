@@ -194,16 +194,15 @@ def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0582_LOG):
     if not spooky:
         r1.append(("NOT-SPOOKY", {}))
     tmax = max([t for (_, t, _) in statuses] or [0])
-    halted_by_fatal = any("FATAL" in x for x in lines)   # the board's halt ends the capture: neither short nor undrained (read_s1_r0583.py's rank 1)
-    if tmax < END_T and not halted_by_fatal:
+    if tmax < END_T:   # a halted board's capture too (R0582's ranking, his "lascia cosi'" on its F-7; Gate 3 TA-6)
         r1.append(("SHORT-CAPTURE", {"last_t": tmax}))
     lastr = rings[-1] if rings else -1
     after = [i for (i, _, _) in statuses if i > lastr]
     drained = any(not any(B.is_ring(lines[x]) for x in range(a + 1, b)) for a, b in zip(after, after[1:]))
     torn_rec = open_tail is not None and len(open_tail) >= 2 and (open_tail.startswith("[USBH] ") or "[USBH] ".startswith(open_tail))
-    if (torn_rec or not drained) and not halted_by_fatal:
+    if torn_rec or not drained:
         r1.append(("LOG-NOT-DRAINED", {"status_after_last_record": len(after)}))
-    mark("1", "capture", len(r1) > 0, ", ".join(x for x, _ in r1) if r1 else ("complete to t=%d" % tmax if not halted_by_fatal else "ended by a FATAL halt at t=%d" % tmax), soft, (pre + r1[0][0]) if r1 else None, r1[0][1] if r1 else None)
+    mark("1", "capture", len(r1) > 0, ", ".join(x for x, _ in r1) if r1 else ("complete to t=%d" % tmax), soft, (pre + r1[0][0]) if r1 else None, r1[0][1] if r1 else None)
 
     # 2
     r2 = []
@@ -319,7 +318,10 @@ def read(capture, stmt=None, second=False, cck="NOT-GIVEN", base=R0582_LOG):
                     ns.append(int(v))
         n = 0 if not ns else ([x for x in ns if x != BUFFERS] + [BUFFERS])[0]
         tall = g["form"] == "WIDE" and g["hdr_h"] == TALL and g["tall"] is None
-        if tall and n != BUFFERS:
+        if not ns:
+            # Gate 3 TA-4 (the RED run, I-G2-C0-BOOT): no status line, no n - not read, never n=0
+            mark("3g", "grant", False, "not read (no n on any status line)")
+        elif tall and n != BUFFERS:
             mark("3g", "grant", True, "TALL, n=%d" % n, "STOP", "TALL-BUT-N4", {"n": n})
         elif tall:
             mark("3g", "grant", False, "TALL, n=5")
@@ -441,7 +443,7 @@ def finish(say, got, notes):
     say.append("VERDICT: %s | CAUSE: %s | DIGITS: %s" % (v, c, " ".join("%s=%s" % (k, dg[k]) for k in sorted(dg)) or "-"))
     for r in LADDER:
         if r in got and r != top:
-            say.append("ALSO APPLIES: rank %s %s | CAUSE: %s" % (r, got[r][0], got[r][1]))
+            say.append("ALSO APPLIES: rank %s %s | CAUSE: %s | DIGITS: %s" % (r, got[r][0], got[r][1], " ".join("%s=%s" % (k, got[r][2][k]) for k in sorted(got[r][2])) or "-"))
     say.extend(notes)
     return say, (v, c, dg)
 

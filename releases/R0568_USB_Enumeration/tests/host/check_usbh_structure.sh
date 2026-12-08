@@ -80,6 +80,13 @@ import r0542_frozen_view as V
 # [Amended by ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 2026-12-07 ("a: ratifico (Recommended)"); L1; AMENDED BY NAME at R0582's Gate 3, 2026-12-07 (releases/R0582_Clean_Core2/specs/
 #  clean_core2.md CC-15.12 row 10): the TWENTY-FOURTH LAYER, the very first - R0582's pinned declared patches of am_fb_rpi4.c, am_fb_rpi4.h and main.c (none under an option) come off before R0581's
 #  (tests/r0542_frozen_view.py's R0582_DECLARED). Nothing else about the row changes.]
+# [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"; form B); AMENDED BY NAME at R0583's Gate 3, 2026-12-08 (found by R0583's development pass over the
+#  verify recipe; NP-10.6 (c) names the layer, not this reader): the TWENTY-FIFTH LAYER, the very first - R0583's pinned declared patch of the board CMakeLists (the option AMINDS_SIMD_NEON, computed
+#  from AMINDS_SMP, the two .S sources, the banner token) comes off before R0582's (tests/r0542_frozen_view.py's R0583_DECLARED). Nothing else about the row changes.]
+if f in V.R0583_DECLARED:
+    _u = V.undo_r0583(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0583's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
 if f in V.R0582_DECLARED:
     _u = V.undo_r0582(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0582's declared patch is missing, differs from its pin or does not reverse-apply" % f)

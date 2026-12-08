@@ -11,11 +11,14 @@ untouched (the drain); his six keys (statement.txt): sprites_wrong, sound_wrong,
 firmware_same. THIS SITTING DOES NOT READ THE GAIN (NP-9.0; his Q5 a): rule L is a NO-REGRESSION check.
 
 HOW IT READS: EVERY ROW is evaluated on every capture and printed ("ROW <rank> <name>: applies|no - <evidence>"). The VERDICT is the highest-ranked row that
-applies; every OTHER row that applies is printed under it ("ALSO APPLIES: rank <r> <verdict> | CAUSE: <cause>"), so no row masks another. REPORTED rows never
+applies; every OTHER row that applies is printed under it ("ALSO APPLIES: rank <r> <verdict> | CAUSE: <cause> | DIGITS: <k=v ...>": the row's digits too, so
+a STOP under an INVALID still names its core or its ec - Gate 3 TA-6), so no row masks another. REPORTED rows never
 decide. The ladder (the sitting plan's (1)-(6), with R0582's own health rows kept where they were):
   rank 1   the capture: one identity line (two: TWO-ID); not cut inside a status line (TRUNCATED); Spooky Town loaded (NOT-SPOOKY); a status line at t >= 390
-           (SHORT-CAPTURE); drained (LOG-NOT-DRAINED) - the last two NOT when the capture holds a FATAL line: the board halted there and the plan says "finish
-           anyway, the Pi stops" (g2, g7), so the halt is read at rank 3, not as an invalid capture (Gate 3 D-R1) ... INVALID (with --second: STOP SECOND-INVALID <cause>)
+           (SHORT-CAPTURE); drained (LOG-NOT-DRAINED) ... INVALID (with --second: STOP SECOND-INVALID <cause>). A capture the board ENDED BY HALTING (a FATAL
+           line: g2 on core 0, g7, the cores-stall) is short like any other: INVALID SHORT-CAPTURE at the head, the halt's STOP and its cause (NEON-NOT-EXECUTED
+           core=N, FATAL ec=..., CORES-STALL) printed under ALSO APPLIES - R0582's ranking, kept by his "a: lascia cosi'" on R0582's F-7 (risposte_freeze.md).
+           [Gate 3 TA-6: the first text excused a halted capture from SHORT-CAPTURE and LOG-NOT-DRAINED ("D-R1"), which reversed that ruling; withdrawn.]
   rank 2   the image: banner tag r0583-f (else WRONG-IMAGE tag=...); the banner's token " simd=neon" EXACTLY ONCE (else WRONG-IMAGE simd=absent|twice: an image
            without the kernels, or R0582's r0582-f, is not this sitting's); R0582's boot lines as R0582's reader reads them ([R0581] presented area once, its
            grammar; [R0582] picture clean once after "[R0546] flip core: started", rule L1, len the geometry's); fcl= / fcmax= on every flip status line
@@ -166,18 +169,16 @@ def evaluate(capture, statement=None, second=False, cck="NOT-GIVEN", base=BASE_L
     if ld is None or ("sha256=" + A.SPOOKY_SHA) not in ld:
         c1.append(("NOT-SPOOKY", {}))
     last_t = max((tof(l) for _, l in S), default=0)
-    halt = next((i for i, l in enumerate(L) if "FATAL" in l), None)   # Gate 3 D-R1: a capture the board ended by halting is complete as far as it can go
-    if last_t < CAPTURE_END and halt is None:
+    if last_t < CAPTURE_END:
         c1.append(("SHORT-CAPTURE", {"last_t": last_t}))
     recs = [i for i, l in enumerate(L) if A.RING.match(l) and not l.startswith("[USBH] epst ")]
     cut_rec = cut is not None and (cut.startswith("[USBH] ") or ("[USBH] ".startswith(cut) and len(cut) >= 2))
     lr = recs[-1] if recs else -1
     sts = [i for i, l in S if i > lr]
     idle = any(not any(A.RING.match(x) for x in L[a + 1:b]) for a, b in zip(sts, sts[1:]))
-    if (cut_rec or not idle) and halt is None:
+    if cut_rec or not idle:
         c1.append(("LOG-NOT-DRAINED", {"status_after_last_record": len(sts)}))
-    row("1", "capture", bool(c1), ", ".join(c for c, _ in c1) or ("complete, one identity line, Spooky Town, to t=%d, drained" % last_t if halt is None
-        else "one identity line, Spooky Town, ended by the board's halt (a FATAL at line %d, t=%d): neither short nor undrained" % (halt + 1, last_t)),
+    row("1", "capture", bool(c1), ", ".join(c for c, _ in c1) or "complete, one identity line, Spooky Town, to t=%d, drained" % last_t,
         inv[0], inv[1] + c1[0][0] if c1 else None, **(c1[0][1] if c1 else {}))
 
     # rank 2: the image - the tag, the SIMD token, R0582's boot lines, the keys
@@ -299,11 +300,15 @@ def evaluate(capture, statement=None, second=False, cck="NOT-GIVEN", base=BASE_L
         % ("" if not excused else " (a card load excused at t=%s)" % ",".join(map(str, excused))), "STOP", c3[0][0] if c3 else None, **(c3[0][1] if c3 else {}))
 
     # rank 3g: the grant; R1
+    n_vals = [int(mm.group(1)) for _, l in S for mm in [re.search(r" flip: on n=(\d+)", l)] if mm]
     if pb is None:
         row("3g", "grant", False, "not read (no parsed [R0581] line: rank 2)")
+    elif not n_vals:
+        # [Gate 3 test-authoring bug TA-4, found by the RED run's I-G2-C0-BOOT: a capture that halts before its first status line has no n;
+        #  R0581's and R0582's text read that as n=0 and fired TALL-BUT-N4 beside the halt. Not read: the short capture is rank 1's, the halt rank 3's.]
+        row("3g", "grant", False, "not read (no status line carries the flip's n)")
     else:
-        n_vals = [int(mm.group(1)) for _, l in S for mm in [re.search(r" flip: on n=(\d+)", l)] if mm]
-        nb = next((x for x in n_vals if x != N_BUF), N_BUF if n_vals else 0)
+        nb = next((x for x in n_vals if x != N_BUF), N_BUF)
         tall_form = pb["form"] == "WIDE" and pb["hdr_h"] == TALL_H and pb["tall_cause"] is None
         if tall_form and nb != N_BUF:
             row("3g", "grant", True, "the TALL form with n=%d" % nb, "STOP", "TALL-BUT-N4", n=nb)
@@ -402,7 +407,7 @@ def read(capture, statement=None, second=False, cck="NOT-GIVEN", base=BASE_LOG):
     out.append("VERDICT: %s | CAUSE: %s | DIGITS: %s" % (v, c, " ".join("%s=%s" % (k, d[k]) for k in sorted(d)) or "-"))
     for r in ORDER:
         if r in hit and r != top:
-            out.append("ALSO APPLIES: rank %s %s | CAUSE: %s" % (r, hit[r][0], hit[r][1]))
+            out.append("ALSO APPLIES: rank %s %s | CAUSE: %s | DIGITS: %s" % (r, hit[r][0], hit[r][1], " ".join("%s=%s" % (k, hit[r][2][k]) for k in sorted(hit[r][2])) or "-"))
     out += rep
     return out, (v, c, d)
 

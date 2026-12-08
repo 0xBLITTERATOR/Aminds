@@ -12,7 +12,32 @@
 # column is hexadecimal and is never read, R0463). Symbol annotations <...> and numeric immediates are removed first. mrs/msr of
 # any system register (fpcr, fpsr, cpacr_el1, cptr_el2) has no such token and is not touched. The A72 has no SVE: z/p registers
 # are outside the rule. R0468's list is kept as a second condition (a union), so nothing it caught is lost.
-awk -F'\t' '
+#
+# R0583 (ADR-0094 D4, RATIFIED by Francesco 2026-12-08, his Q3 a; specs/neon_paths.md revision 4, NP-6.1): `--permit FILE --symbols NMFILE`.
+# With them, the SAME rule's lines are not printed but handed, each with its address, to tools/rpi4_fpsimd_permit.py, which prints only
+# the offences: a line outside the permitted kernels' address ranges, or inside one but not on its allow-list (mnemonic and operand shape).
+# Without them (every caller before R0583, and every scalar image) the filter is byte for byte the rule above, its output unchanged.
+# A missing or failing helper prints a line, never silence (fail closed).
+PERMIT=""
+SYMS=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --permit) PERMIT="${2:-}"; shift 2 || shift ;;
+        --symbols) SYMS="${2:-}"; shift 2 || shift ;;
+        *) echo "PERMIT: rpi4_fpsimd_filter.sh: unknown argument '$1'"; exit 0 ;;
+    esac
+done
+HELPER="$(dirname "${BASH_SOURCE[0]}")/rpi4_fpsimd_permit.py"
+if [ -n "${PERMIT}${SYMS}" ]; then
+    WITHADDR=1
+    if ! { [ -f "${HELPER}" ] && [ -r "${HELPER}" ]; }; then
+        echo "PERMIT: the permit helper '${HELPER}' is missing or unreadable"
+        exit 0
+    fi
+else
+    WITHADDR=0
+fi
+awk -F'\t' -v withaddr="${WITHADDR}" '
 NF >= 3 {
     mn = $3
     ops = (NF >= 4) ? $4 : ""
@@ -24,6 +49,6 @@ NF >= 3 {
         shown ~ /(^|[^A-Za-z0-9_])(ldr|str)[[:space:]]+[qds][0-9]/ ||
         shown ~ /(^|[^A-Za-z0-9_])dup[[:space:]]+v[0-9]/ ||
         ops ~ /(^|[^A-Za-z0-9_.])[vqdshb]([0-9]|[12][0-9]|3[01])([^A-Za-z0-9_]|$)/) {
-        print shown
+        print (withaddr == 1 ? $1 "\t" shown : shown)
     }
-}'
+}' | if [ "${WITHADDR}" = 1 ]; then python3 -I "${HELPER}" --permit "${PERMIT}" --symbols "${SYMS}" || echo "PERMIT: the permit helper exited non-zero"; else cat; fi

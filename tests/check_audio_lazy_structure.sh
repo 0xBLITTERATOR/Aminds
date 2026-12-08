@@ -333,6 +333,7 @@ src/machine/am_cia.c am_cia_init 1 Z
 src/machine/am_cpu.c am_cpu_init 1 Z
 src/machine/am_denise.c am_denise_init 1 Z
 src/machine/am_denise.c am_denise_replay 6 O
+src/machine/am_denise.c den_sprites 16 O
 src/machine/am_drive.c am_drive_init 1 Z
 src/machine/am_drive.c synth_sector 1 O
 src/machine/am_drive.c synth_track 1 O
@@ -371,13 +372,16 @@ tools/refexport/rx_cores.c rx_watchdog 1 Z'
 # [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21, D-A3.6): am_chipset_state_equal's third range is split around the
 #  wiring pointer ipl_clock_src, as it skips den_rec, so it holds 4 memcmp (was 3), each still an E row (the ranges O5 names). Amended where it lives.]
 # [R0566 (ADR-0034 A2, RATIFIED by Francesco 2026-11-22): the portable units moved into src/hal/usbhid/, so am_keymap.c's two memsets enter the sweep; two rows, amended where they live.]
+# [R0583 (ADR-0094 D2, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; NP-10.6 (a) names this check): den_sprites' comparator under AM_DENISE_SPR_NEON_SELFTEST (the replay
+#  harness's T-REPLAY build only; compiled in no image and no default library) saves, restores and compares Denise's own four sprite arrays around the scalar text and the kernel: 12 memcpy and
+#  4 memcmp on Denise's arrays and locals, an O row (the sweep reads the text whatever the #ifdef). One row, amended where it lives (60 rows; 61 after the rebase onto R0561, whose O8 row it joins).]
 got_d=""
 while IFS= read -r f; do
     r=$(fcount "$f" '\b(?:memcmp|memcpy|fwrite|memset)\s*\(' | sed "s|^|$f |")
     [ -n "$r" ] && got_d="${got_d}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails) [R0561, 2026-11-15: one row more, O8, ADR-0022 A1 D7.5 (iii); at its rebase, 2026-12-07: 60 rows]" \
+expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (61 rows since R0583 at its rebase onto R0561, 2026-12-08 (den_sprites' selftest comparator, O, beside R0561's O8); 59 since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails) [R0561, 2026-11-15: one row more, O8, ADR-0022 A1 D7.5 (iii); at its rebase, 2026-12-07: 60 rows]" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
 # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 9.2: main.c's size assertions gain their
 #  AM_EXT_DRIVES arm, 5,099,392 with AM_CORES and 1,524,704 without (file scope, sizeof(am_machine_t) only, no whole-representation operation):

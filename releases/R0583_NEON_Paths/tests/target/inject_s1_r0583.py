@@ -103,8 +103,13 @@ STALL = "FATAL cores-stall wait=merge awaited=1203 replayed=1202 pub=1203 bus=12
 def cases(tmp):
     C = []
 
-    def case(cid, what, build, ev, ec, dg=None, also=(), rep=("R2", "R5"), stmt="good", second=False, opts=None):
-        C.append((cid, what, build, ev, ec, dg or {}, set(also), set(rep) if rep is not None else None, stmt, second, opts or {}))
+    def case(cid, what, build, ev, ec, dg=None, also=(), rep=("R2", "R5"), stmt="good", second=False, opts=None, alsod=None):
+        # alsod: {rank: "CAUSE | DIGITS"} - an ALSO APPLIES row's cause and digits, declared like the head's (Gate 3 TA-6: a halted capture reads INVALID
+        # SHORT-CAPTURE at the head, and the STOP under it must still name NEON-NOT-EXECUTED with its core, or FATAL with its ec)
+        o = dict(opts or {})
+        if alsod:
+            o["alsod"] = alsod
+        C.append((cid, what, build, ev, ec, dg or {}, set(also), set(rep) if rep is not None else None, stmt, second, o))
 
     # the edits: each takes the good lines and returns (lines, ends with a newline)
     def G(*fns, eol=True):
@@ -177,6 +182,7 @@ def cases(tmp):
     W10 = "window t=10; R0582 lead=78 late=0; structure NOT-GIVEN"
     RLF = ("5 FAIL RULE-L",)
     SHORT5 = ("5 INVALID",)
+    HALT = ("3 STOP", "5 INVALID")   # a halted capture (R0582's ranking, his "lascia cosi'" on R0582's F-7; Gate 3 TA-6): INVALID SHORT-CAPTURE at the head
 
     # ---- the good sittings
     case("I-GOOD", "R0582's capture as an R0583 image: tag r0583-f, ' simd=neon' once, rule L held, the six keys as expected", G(), "PASS", "-")
@@ -195,26 +201,28 @@ def cases(tmp):
          "INVALID", "WRONG-IMAGE", {"simd": "absent"})
     # ---- g2: NEON not executed (rank 3)
     case("I-G2-C0-HALT", "g2: core 0 traps on the Paula kernel after t=60: '[SMP] FATAL core 0 ... ec=fp-simd-trap halted', the capture ends there",
-         G(cut_after_status(60, "", fatal0("fp-simd-trap", ESR_FPSIMD))), "STOP", "NEON-NOT-EXECUTED", {"core": "0"}, also=SHORT5)
+         G(cut_after_status(60, "", fatal0("fp-simd-trap", ESR_FPSIMD))), "INVALID", "SHORT-CAPTURE", {"last_t": "60"}, also=HALT,
+         alsod={"3": "NEON-NOT-EXECUTED | core=0 line=*"})
     case("I-G2-C0-FULL", "g2: the core-0 line inside a full capture (the halt not reached: a reader that needs the end must still name it)",
          G(ins_after_status(60, "", fatal0("fp-simd-trap", ESR_FPSIMD))), "STOP", "NEON-NOT-EXECUTED", {"core": "0"})
     case("I-G2-C0-BOOT", "g2: core 0 traps at the first Paula block, before any status line", G(ins_after("[R0546] flip core: anchored", "", fatal0("fp-simd-trap", ESR_FPSIMD)),
-         lambda L: L[:next(i for i, l in enumerate(L) if l.startswith("[SMP] FATAL core 0 ")) + 1]), "STOP", "NEON-NOT-EXECUTED", {"core": "0"}, also=SHORT5, rep=("R2",))
+         lambda L: L[:next(i for i, l in enumerate(L) if l.startswith("[SMP] FATAL core 0 ")) + 1]), "INVALID", "SHORT-CAPTURE", {"last_t": "0"}, also=HALT, rep=("R2",),
+         alsod={"3": "NEON-NOT-EXECUTED | core=0 line=*"})
     case("I-G2-C1-LATCHED", "g2: core 1's trap latched, printed on every status line from t=60 (the W1 warning, EC 0x07 in esr)",
          G(every_status(lambda l: l + latched(1, ESR_FPSIMD), frm=60)), "STOP", "NEON-NOT-EXECUTED", {"core": "1"})
     case("I-G2-C3-AFTER-C1-DABT", "core 1 latched a data abort, core 3 an FP/SIMD trap, on the same line: the NEON one is found, core 3",
          G(every_status(lambda l: l + latched(1, ESR_DABT) + latched(3, ESR_FPSIMD), frm=60)), "STOP", "NEON-NOT-EXECUTED", {"core": "3"})
     case("I-G2-STALL-HALT", "g2 as the board prints a core-1 trap on the cores path (F-1): core 0's wait expires, 'FATAL cores-stall ... site=step', the capture ends",
-         G(cut_after_status(60, STALL)), "STOP", "CORES-STALL", also=SHORT5)
+         G(cut_after_status(60, STALL)), "INVALID", "SHORT-CAPTURE", {"last_t": "60"}, also=HALT, alsod={"3": "CORES-STALL | line=*"})
     case("I-G2-C1-DABT", "core 1 latched a data abort (EC 0x25): a WARNING, not NEON", G(every_status(lambda l: l + latched(1, ESR_DABT), frm=60)), "STOP", "WARNING")
     case("I-G2-LOWER-HEX", "a core-0 line with esr in lower case and no 0x (not the board's grammar): any FATAL, ec unread",
-         G(cut_after_status(60, "", fatal0("fp-simd-trap", "1e000000"))), "STOP", "FATAL", {"ec": "none"}, also=SHORT5)
+         G(cut_after_status(60, "", fatal0("fp-simd-trap", "1e000000"))), "INVALID", "SHORT-CAPTURE", {"last_t": "60"}, also=HALT, alsod={"3": "FATAL | ec=none line=*"})
     # ---- g7: a FATAL that is not NEON
-    case("I-G7-DABT-HALT", "g7: core 0's data abort after t=60, the capture ends there", G(cut_after_status(60, "", fatal0("dabt-same", ESR_DABT))), "STOP", "FATAL",
-         {"ec": "dabt-same"}, also=SHORT5)
+    case("I-G7-DABT-HALT", "g7: core 0's data abort after t=60, the capture ends there", G(cut_after_status(60, "", fatal0("dabt-same", ESR_DABT))), "INVALID",
+         "SHORT-CAPTURE", {"last_t": "60"}, also=HALT, alsod={"3": "FATAL | ec=dabt-same line=*"})
     case("I-G7-DABT-FULL", "g7: the data abort line inside a full capture", G(ins_after_status(60, "", fatal0("dabt-same", ESR_DABT))), "STOP", "FATAL", {"ec": "dabt-same"})
-    case("I-G7-UNNAMED", "an EC without a name (smp_ec_name NULL: printed as 0x3F)", G(cut_after_status(60, "", fatal0("0x3F", "0xFE000000"))), "STOP", "FATAL",
-         {"ec": "0x3F"}, also=SHORT5)
+    case("I-G7-UNNAMED", "an EC without a name (smp_ec_name NULL: printed as 0x3F)", G(cut_after_status(60, "", fatal0("0x3F", "0xFE000000"))), "INVALID",
+         "SHORT-CAPTURE", {"last_t": "60"}, also=HALT, alsod={"3": "FATAL | ec=0x3F line=*"})
     # ---- g3: the capture
     case("I-G3-SHORT", "g3: the capture ends at t=385", G(cut_after_status(385)), "INVALID", "SHORT-CAPTURE", {"last_t": "385"})
     case("I-G3-390", "the capture ends at t=390: long enough", G(cut_after_status(390)), "PASS", "-")
@@ -267,7 +275,7 @@ def cases(tmp):
     case("I-FMIS", "fmis=1 on the last status line", G(st(1110, fmis=1)), "STOP", "ECHO", {"fmis": "1"})
     case("I-MIX", "mix=1 on the last status line", G(st(1110, mix=1)), "STOP", "MIX")
     case("I-TORN", "' flip: torn' at t=50", G(lambda L: [l.replace(" flip: on ", " flip: torn ") if tof(l) == 50 else l for l in L]), "STOP", "FLIP-TORN")
-    case("I-STOPPED", "the stage stopped (code 3) after t=55: no FATAL, so a short capture with the STOP under it",
+    case("I-STOPPED", "the stage stopped (code 3) after t=55: a short capture with the STOP under it (as every halt)",
          G(cut_after_status(55, "", "*** R0449: the Kickstart stage STOPPED (code 3) - send the whole capture, do not interpret it. Halting. ***")), "INVALID", "SHORT-CAPTURE",
          {"last_t": "55"}, also=("3 STOP", "5 INVALID"))
     case("I-INITFAIL", "the init failure text", G(ins_after("[R0497] short path:", "[R0449] fb/audio init failed - no Kickstart stage. Halting.")), "STOP", "INIT-FAILED")
@@ -381,6 +389,10 @@ def main(argv):
                 al = {re.sub(r"^ALSO APPLIES: rank (\S+) (.*) \| CAUSE: .*$", r"\1 \2", x) for x in va if x.startswith("ALSO APPLIES: ")}
                 if also is not None and al != also:
                     why.append("also %s" % sorted(al))
+                for ar, want in sorted(opts.get("alsod", {}).items()):
+                    got = [re.sub(r"^ALSO APPLIES: rank \S+ \S+ \| CAUSE: (.*) \| DIGITS: (.*)$", r"\1 | \2", x) for x in va if x.startswith("ALSO APPLIES: rank %s " % ar)]
+                    if len(got) != 1 or not (got[0] == want or (want.endswith("*") and got[0].startswith(want[:-1]))):
+                        why.append("also rank %s reads %r, declared %r" % (ar, got, want))
                 rp = {x.split(" ")[1] for x in va if x.startswith("REPORTED: ")}
                 if rep is not None and rp != rep:
                     why.append("reported %s" % sorted(rp))

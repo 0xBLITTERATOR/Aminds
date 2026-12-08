@@ -10,7 +10,7 @@
 # The list: the thresholds (-5,000; 365; 390; t = 35; EC 0x07); the ladder's order (his words below rule L; the faults below his words; rule L below the statement;
 # the image below the faults; the capture below his words); ALSO APPLIES not printed; the banner token (not checked; searched outside the brackets; read as a
 # substring; the tag); the NEON reading (the core-0 trap not named; a data abort read as NEON; the core not read; only the first latched fault of a line; the stall
-# read as NEON - the plan's g7 "the reader does not confuse the two"; the esr grammar loosened); the halt (D-R1 dropped; every short capture excused); his words
+# read as NEON - the plan's g7 "the reader does not confuse the two"; the esr grammar loosened); the halt (a FATAL halt excusing the short capture, the withdrawn D-R1; no short capture read); his words
 # (sprites, sound, NOT-USUAL ignored; a key dropped); rule L (the last violation decides; R0582's lead dropped from the cause; the base's absence read as a PASS;
 # the cck verdict dropped; the menu ignored; the worst dropped); a REPORTED row made deciding (R3, R4); rank 3n dropped; fmis read as span; one reader alone; the
 # two readers sharing a function, naming each other, importing beyond their own.
@@ -74,10 +74,12 @@ M = [
      both("esr=0x([0-9A-F]{8}) .* ec=", "esr=(?:0x)?([0-9A-Fa-f]{8}) .* ec=",
           '    if len(ecs) != 1 or len(esr) != 1 or len(esr[0]) != 8 or any(ch not in "0123456789ABCDEF" for ch in esr[0]):\n', "    if len(ecs) != 1:\n")),
     # the halt
-    ("H1-AB", "the board's halt not excusing the short capture (D-R1 dropped)", both("    if last_t < CAPTURE_END and halt is None:\n", "    if last_t < CAPTURE_END:\n",
-                                                                                    "    if tmax < END_T and not halted_by_fatal:\n", "    if tmax < END_T:\n")),
-    ("H2-AB", "every short capture excused", both('    halt = next((i for i, l in enumerate(L) if "FATAL" in l), None)', "    halt = 0",
-                                                  '    halted_by_fatal = any("FATAL" in x for x in lines)', "    halted_by_fatal = True")),
+    # [Gate 3 TA-6: H1 was "D-R1 dropped" and H2 "every short capture excused" while the readers excused a halted capture; with that withdrawn (R0582's
+    #  ranking, his "lascia cosi'" on R0582's F-7) H1 is D-R1 put back, and H2 the short test removed.]
+    ("H1-AB", "a FATAL halt excusing the short capture (the withdrawn D-R1 put back)",
+     both("    if last_t < CAPTURE_END:\n", '    if last_t < CAPTURE_END and not any("FATAL" in l for l in L):\n',
+          "    if tmax < END_T:", '    if tmax < END_T and not any("FATAL" in x for x in lines):')),
+    ("H2-AB", "no short capture read at all", both("    if last_t < CAPTURE_END:\n", "    if False:\n", "    if tmax < END_T:", "    if False:")),
     # his words
     ("W1-AB", "sprites_wrong ignored", both('(("sprites_wrong", "yes", "SPRITES"), ', "(", '    if ans.get("sprites_wrong") == "yes":\n        c4.append("SPRITES")\n', "")),
     ("W2-AB", "sound_wrong ignored", both('("sound_wrong", "yes", "SOUND"), ', "", '    if ans.get("sound_wrong") == "yes":\n        c4.append("SOUND")\n', "")),
@@ -105,7 +107,7 @@ M = [
     # rank 3 and 3n
     ("X1-AB", "rank 3n dropped", both('    row("3n", "noclean", nc is not None,', '    row("3n", "noclean", False,', '    mark("3n", "noclean", hit3n is not None,', '    mark("3n", "noclean", False,')),
     ("X2-AB", "fmis read as span", both('("fmis", "ECHO")', '("fmis", "SPAN")', '("fmis", "ECHO")', '("fmis", "SPAN")')),
-    ("X3-AB", "the tall grant's n not checked", both("        if tall_form and nb != N_BUF:\n", "        if False:\n", "        if tall and n != BUFFERS:\n", "        if False:\n")),
+    ("X3-AB", "the tall grant's n not checked", both("        if tall_form and nb != N_BUF:\n", "        if False:\n", "        elif tall and n != BUFFERS:\n", "        elif False:\n")),   # Gate 3 TA-4: B's anchor is an elif since the fix
     # one reader alone
     ("A1-A", "read_s1 only: rank 3n dropped", [(A, [('    row("3n", "noclean", nc is not None,', '    row("3n", "noclean", False,')])]),
     ("A2-A", "read_s1 only: the token not checked", [(A, [("        if ntok != 1:\n", "        if False:\n")])]),

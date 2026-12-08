@@ -733,3 +733,11 @@ The ratification covers these annotations. Each is added in place, dated, and na
 | ADR-0054 D2, `0054:209-211` | "No serialiser, history, latch or converter state is touched — under the predicate `den_tick` would not touch it either" | For the machine, `den_tick` would touch `spr_sr_left` of a zero-shifter channel. The run leaves it frozen, unobservably (D2-A1) |
 | ADR-0066, Scope, `0066:4` | ADR-0042 among the ADRs that "keep their arithmetic **as code**, moved into the process" | ADR-0042's sprite predicate is amended for the machine by A1; the Reference keeps D1 |
 | `am_denise.c:401-405`, `:429-450`, `:1005-1007`, `:1885-1889` (code comments) | "every converter is unarmed, unloaded and holding nothing"; "none is armed … none is loaded"; "It reads eight arm flags, eight converter counters and eight held codes"; the quiet run's "no converter state is touched" | Rewritten at Gate 3 to D1-A1 and D2-A1 |
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **D3 and Amendment A1 (row 10, ANNOTATES).** The skip stays the first statement of `den_sprites`; the kernel is called after it; `present == 0 => return rgb` with `*out_present` written first is new under AM_SIMD_NEON and is exact (ADR-0094 SPEC NP-3.4: STEP 3 needs a non-zero spr_out); D5 obligation 10's distinction (rgb, not sprite_rgb) holds there too (mutant MD15).

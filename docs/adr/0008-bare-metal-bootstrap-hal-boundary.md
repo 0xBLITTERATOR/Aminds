@@ -158,3 +158,11 @@ more directly-called concrete HAL functions the way R0123 itself does.
 > **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** **Closing R-0008-D25 (ADR-0074 Amends 2).** ADR-0057 (R0460, RATIFIED 2026-09-12) D2.5 amends this ADR's bootstrap in one place: `boot.S` clears `MDCR_EL2.TPM` and `.TPMCR` (bits 6 and 5) in **every build** before the drop to EL1 (`boot.S:86-101`; ADR-0057 Consequences, `docs/adr/0057-image-layout-policy.md:306`), where it had been inside `#ifdef AM_ENGINE_PROFILE` until R0460. ADR-0057 said this ADR "is annotated in place at Gate 3" (`docs/adr/0057-image-layout-policy.md:156`); it was not, until this note. ADR-0074 D3 mirrors the clear on cores 1–3 in AMINDS_SMP images.
 
 > **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** **Amends 2:** the EL2 prologue gains, beside the `MDCR_EL2` clear (ADR-0057 D2.5), the FP/SIMD enable `CPTR_EL2.TFP` := 0 and `CPACR_EL1.FPEN` := `0b11`, under `#ifdef AMINDS_SMP` (ADR-0078 D3). The `MDCR_EL2` clear itself is unchanged.
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **The HAL boundary and src/hal/rpi4/CMakeLists.txt's "src/machine is platform-independent by construction ... compiled here unmodified" (row 24, ANNOTATES).** The two kernels in `src/machine` are ISA-specific (AArch64 Advanced SIMD), not board-specific: no board fact is in them; the board precondition (FPEN) stays in the HAL and the build; AM_SIMD_NEON is defined by CMake only (ADR-0094 0094.H).

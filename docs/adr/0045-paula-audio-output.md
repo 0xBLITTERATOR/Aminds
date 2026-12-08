@@ -502,3 +502,10 @@ re-decided). On the shipped code the demo's first 72 s now measure **0
 steps above 4,000 on either side** — the row above that reads "unchanged"
 was the state of the tree before this answer.
 
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **Amendment A1, the filter (row 13, AMENDS).** The filter and the mix are also written as a lane form, `am_pa_tap_neon` (`src/machine/am_pa_neon.S`, two lanes L and R, the sections and the real pole in the scalar's order), proved equal on every state where the scalar text is defined; the scalar text, moved verbatim into `pa_tap_scalar`, stays the contract; the coefficients are R0498's numbers, unchanged, moved to `src/machine/am_pa_coef.h` so that the assembly reads the same text.

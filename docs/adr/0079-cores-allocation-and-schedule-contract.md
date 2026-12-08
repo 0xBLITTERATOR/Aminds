@@ -489,3 +489,11 @@ One further item was a **real choice with a recommendation**. **Answered 2026-10
 - **A-Q1 (xxii) depth** 512 (ADR-0072 D5's convention) and 4,095 with a terminal failure beyond (Alternatives 4). **(ii)** the cores schedule ON by default as soon as R0541 freezes (the recommended OFF until both sittings pass was taken). **(xxiii)** T from the wall-clock counter alone, or counting the wait cycles explicitly. **(xxx)** a single-writer replacement of ADR-0066 D4's lock (an amendment of D4). **(xxxiii)** a `WFE` form of core 0's waits for the shipped image with the difference disclosed.
 
 Everything else in D1-D11 is the application of his answers and of Gate 0's text. **The sitting itself** (D7, D11 (a)) is not asked here: it is his, after Gate 3 writes the run sheet.
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **W8 (rows 5 and 7, ANNOTATES).** `-mgeneral-regs-only` stays for every C unit (his R0533 Q3 is not changed); the two NEON kernels are assembly (`src/machine/am_den_neon.S`, `am_pa_neon.S`); the worker's units are unchanged.
