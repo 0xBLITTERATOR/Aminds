@@ -632,6 +632,12 @@ Q-R4  R0561 stays held by his Q1 a (no merge, no image until he sees the numbers
       Since Gate 0 the context moved: R0582's freeze reads R0581's t = 10 at +78 us, 0 late
       fields (R0582 gate5_freeze.txt), so the rule-L deficit R-BUS-LAZY was opened for is not
       outstanding today. Whether R0561 merges, waits, or is set aside is his.
+[2026-12-08, annotated, not deleted - his answers (docs/risposta_rebase.md, word for word there):
+  Q-R1 "a: applicazione della regola (Recommended)": an application of A1, no addendum (annotated in
+       ADR-0022 after A2.5's dependency sentence and in the A1 draft's D3);
+  Q-R2 "a: confermo (Recommended)" (annotated in check_r0565_twins.sh beside B_DECL);
+  Q-R4 "a: la porto avanti" (superseding a first "b"): one F boot, rule L on Spooky Town as a
+       no-harm check; Q-R3's lever is not made; the sitting is docs/gate4/run_sheet_s1.txt.]
 Not a question, recorded: the session's disk was near full (98-100 %, 0.35-1.4 GB free) for the
 whole run. Section 8 states where the verify's trees were placed and why, and the one verify the
 disk cost (verify 3).

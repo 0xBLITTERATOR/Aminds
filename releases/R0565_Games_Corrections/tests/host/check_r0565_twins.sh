@@ -57,6 +57,8 @@ both("A the DSKLEN starting write", lambda t: block(rd(t + "src/machine/am_chips
 # made with that one block removed from the new machine's file: it must start with B_START and end with B_END, occur EXACTLY ONCE, and with
 # it removed the new machine's file must equal the Reference's character for character, so nothing else in either file can drift (rule D's
 # shape). [Was: both("whole file src/machine/am_cia.c" / "include/aminds/am_cia.h", ...) with the two files equal.]
+# [2026-12-08: CONFIRMED by Francesco, header "Controllo", as received: "a: confermo (Recommended)" (releases/R0561_Lazy_CIA/docs/risposta_rebase.md):
+# rule B admits one declared A1 block per CIA file; spec J item 7's text is unchanged.]
 B_DECL = {
     "src/machine/am_cia.c": ("/*\n * R0561 (ADR-0022 Amendment A1 D3, RATIFIED 2026-11-15) - n E TICKS AT ONCE.\n", "    return best;\n}\n\n"),
     "include/aminds/am_cia.h": ("/*\n * R0561 (ADR-0022 Amendment A1 D3, RATIFIED 2026-11-15: \"R0561: ratifico;\n", "uint32_t am_cia_horizon(const am_cia_t *cia);\n\n"),
