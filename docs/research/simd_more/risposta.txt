@@ -1,0 +1,13 @@
+RISPOSTA DI FRANCESCO, 2026-12-09, via AskUserQuestion, alla domanda di domanda.txt.
+
+Domanda come posta: "Ricerca SIMD: oltre R0583 il SIMD non paga. Restano due cambi scalari sul core 1 (Denise): "sprite a riposo" (piccolo, circa -10% di lavoro di Denise sul PC) e "Denise per parola" (grande). Le misure pero' sono sul codice di prima di R0583, e sulla scheda non so quale core limita oggi: l'ultima lettura (R0558) dava core 0 fino al 103,8% e core 1 fino al 97,2% del tempo di riga, e da allora il core 0 e' sceso di circa 7-10 punti. Cosa faccio?"
+
+Opzioni come poste:
+- "a: prima una lettura per core (Recommended)"
+- "b: apro "sprite a riposo""
+- "c: b, poi "Denise per parola""
+- "e: niente, chiudo la ricerca" (la descrizione nominava anche d, chiedibile con "Altro")
+
+Risposta, parola per parola: "e: niente, chiudo la ricerca"
+
+Effetto: la ricerca research-simd-more e' CHIUSA senza release. Nessuna lettura per core, nessuna release "sprite a riposo" o "Denise per parola". I prototipi restano qui (tools/, evidence/) come storia: se un giorno si riapre, sono sul codice di prima di R0583 (a7727f84 / 3603d940) e vanno rifatti.
