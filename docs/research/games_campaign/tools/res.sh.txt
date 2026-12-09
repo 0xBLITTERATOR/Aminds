@@ -1,0 +1,6 @@
+#!/bin/bash
+# one-line result per finished title
+cd /home/francesco/aminds-build/games-campaign/runs
+for d in */; do n=${d%/}; [ -f $n/summary.txt ] || continue
+ f=$(grep -o 'VERDICT [A-Z]*' <(grep '^oracle frames' $n/summary.txt)); a=$(grep -o 'VERDICT [A-Z]*' <(grep '^oracle audio' $n/summary.txt)); l=$(grep '^F lines' $n/summary.txt | cut -c10-17)
+ echo "$n frames:${f#VERDICT } audio:${a#VERDICT } F:$l rc:$(cat $n/ref.rc)/$(cat $n/new.rc) $(grep '^ERRORS' $n/summary.txt | cut -c1-60) $(grep '^wall' $n/summary.txt)"; done

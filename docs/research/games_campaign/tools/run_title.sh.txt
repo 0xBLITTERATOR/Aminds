@@ -1,0 +1,25 @@
+#!/bin/bash
+# run_title.sh NAME ADF [FIELDS] : machine (refexport_new, frames every 250 fields = 5 s) then the Frozen Reference (refexport), then the Perceptual Oracle at eps 0
+# (frames and audio); rows/audio deleted as soon as the Oracle result is recorded; frames -> small PNGs; two contact sheets. One process at a time per title.
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+S=/home/francesco/aminds-build/games-campaign; B=$S/build; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; A=$2; N=${3:-9000}; R=$S/runs/$n; mkdir -p $R/frames
+t0=$(date +%s)
+/usr/bin/time -f "%e s %M KB" -o $R/new.time nice -n 19 $B/refexport_new --rom $ROM --adf "$A" --fields $N --title $n --out $R/new.manifest --rows $R/new.rows --audio $R/new.audio --profile $R/new.prof --frames $R/frames --every 250 2> $R/new.err; echo $? > $R/new.rc
+/usr/bin/time -f "%e s %M KB" -o $R/ref.time nice -n 19 $B/refexport --rom $ROM --adf "$A" --fields $N --title $n --out $R/ref.manifest --rows $R/ref.rows --audio $R/ref.audio --profile $R/ref.prof 2> $R/ref.err; echo $? > $R/ref.rc
+{
+echo "title $n adf $A fields $N"
+echo "rc ref $(cat $R/ref.rc) new $(cat $R/new.rc)"
+echo "ref $(grep TOTAL $R/ref.prof)"; echo "new $(grep TOTAL $R/new.prof)"
+echo "times ref $(cat $R/ref.time | tail -1) new $(cat $R/new.time | tail -1)"
+echo "ERRORS: $(grep -hE 'ERROR|FATAL' $R/*.manifest $R/*.err | head -3 | tr '\n' ' ')"
+echo "oracle frames: $(nice -n 19 $B/oracle frames --ref $R/ref.rows --new $R/new.rows 2>&1 | tail -3 | tr '\n' ' ')"
+echo "oracle audio: $(nice -n 19 $B/oracle audio --ref $R/ref.audio --new $R/new.audio --manifest $R/ref.manifest 2>&1 | tail -3 | tr '\n' ' ')"
+if cmp -s <(grep '^F ' $R/ref.manifest) <(grep '^F ' $R/new.manifest); then echo "F lines: EQUAL ($(grep -c '^F ' $R/new.manifest))"; else echo "F lines: DIFFER first: $(diff <(grep '^F ' $R/ref.manifest) <(grep '^F ' $R/new.manifest) | head -2 | tr '\n' ' ')"; fi
+echo "wall $(( $(date +%s) - t0 )) s"
+} > $R/summary.txt 2>&1
+rm -f $R/ref.rows $R/new.rows $R/ref.audio $R/new.audio
+python3 -I $S/scripts/frames2png.py $R/frames
+ls $R/frames/f*.png | head -18 | xargs python3 -I $S/scripts/sheet.py $S/sheets/$n.a.png 6
+ls $R/frames/f*.png | tail -n +19 | head -18 | xargs python3 -I $S/scripts/sheet.py $S/sheets/$n.b.png 6

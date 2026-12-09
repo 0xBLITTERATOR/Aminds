@@ -1,0 +1,154 @@
+GAMES CAMPAIGN - PASS 1 (9000 fields = 180 s emulated, no input), 2026-12-09
+One line per title: slug | class | raw note class | Oracle frames/audio | host wall s | what is on screen (emulated seconds).
+Classes are read from contact sheets (frames every 5 s, digests at 20, 35, 50, 80, 120, 175 s). No title reached GAMEPLAY ALONE in 180 s with no input.
+
+a_rockstar_ate_my_hamster | OTHER | OTHER | frames PASS audio PASS | 181 s | CLI 10 s, then a pirate/PD intro "HOT STUFF !!! presents" star field from 20 s, loops to 180 s; not a game (cracktro / PD disk); no menu seen
+addams_family | TITLE/MENU | TITLE | frames PASS audio PASS | 185 s | Ocean logo 25 s, intro animation 40-60 s, title menu START GAME from 70 s (static to 180 s)
+after_burner_ii | TITLE/MENU | TITLE | frames PASS audio PASS | 165 s | white 5-15 s, Activision credits 35-40 s, high-score table 45-60 s, rotating-logo attract 65 s onward (title/attract loop, waits for fire)
+alcatraz | TITLE/MENU | TITLE | frames PASS audio PASS | 187 s | Zenith trainer menu (F1-F7 options, "press the RMB") from 10 s, static scroller to 180 s; waits for input; game not reached
+altered_beast | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | Avenger trainer menu (Unlimited credits / Start Game) from 10 s, static to 180 s; waits for input (survey: mouse down + click starts)
+amazing_spider_man | TITLE/MENU | TITLE | frames PASS audio PASS | 172 s | CLI 10 s, Workbench screen 15-25 s, title 30-50 s, credits 50-65 s, comic intro 70-140 s, language choice menu (1-5) from 145 s; waits for key
+amega_mega_games | TITLE/MENU | TITLE | frames PASS audio PASS | 176 s | CLI menu "STARCOM GAME COLLECTION: type 1-5 (Amigas game with trainer, Hero, Space Invaders, Crystal Hammer, Powerball)" from 15 s, waits for a key; a games compilation
+army_moves | CRASH/GURU/BLACK/HANG | HANG | frames PASS audio PASS | 173 s | CLI 10-15 s, then from 20 s black screen with four static horizontal bars (grey/lilac) and a blue top strip, unchanged to 180 s (no picture; looks stuck in a loader/copper-only state)
+assassin | TITLE/MENU | TITLE | frames PASS audio PASS | 170 s | Crystal cracktro text pages (blue screen, scrolling pages, trading addresses) from 10 s, cycling to 180 s; waits for input; game not reached
+back_to_the_future_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 173 s | Konami/ImageWorks credits 30 s, title picture 40 s, scene 45 s; the intro sequence repeats with period ~50 s to 180 s (title loop, no input)
+barbarian | TITLE/MENU | TITLE | frames PASS audio PASS | 173 s | CLI 15 s, then Bamiga Sector One / Pulsar cracktro with scroller from 20 s to 180 s; waits for input; game not reached
+bart_simpson_space_mutants | TITLE/MENU | TITLE | frames PASS audio PASS | 173 s | Schlappi trainer menu (Unlimited lives/men/time, START GAME) from 15 s with CLI text 10 s, static to 180 s; waits for input
+batman_caped_crusader | TITLE/MENU | TITLE | frames PASS audio PASS | 170 s | CLI 10 s, then a static cracktro picture (Black Dragon Inc., "spread by") from 15 s to 180 s; waits for input; game not reached
+batman_the_movie | TITLE/MENU | TITLE | frames PASS audio PASS | 165 s | Ocean picture 15 s, then the title with credits/high-score pages cycling from 40 s to 180 s (title loop); waits for fire
+batman_returns | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | Quartex cracktro text page from 5 s, static to 180 s; waits for input; game not reached
+battle_valley | TITLE/MENU | TITLE | frames PASS audio PASS | 167 s | Vision Factory cracktro (morphing logo, scroller) from 20 s to 180 s; waits for input; game not reached
+beach_volley | TITLE/MENU | TITLE | frames PASS audio PASS | 198 s | Accumulators cracktro, sine-wave scroller from 20 s to 175 s; waits for input; game not reached
+beverly_hills_cop | TITLE/MENU | TITLE | frames PASS audio PASS | 183 s | Pseudo-Ops trainer screen "PRESS SPACE BAR TO START" from 20 s to 175 s; waits for key
+beyond_the_ice_palace | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | raster CLI 20 s, story scroll intro (parchment) from 35 s to 175 s, looping; waits for input
+blade_warrior | TITLE/MENU | TITLE | frames PASS audio PASS | 187 s | Goonies trainer menu "F-keys to change and SPACE to exit" from 20 s to 175 s; waits for key
+blood_money | TITLE/MENU | TITLE | frames PASS audio PASS | 182 s | ORD cracktro text on maroon pattern, scrolling text from 20 s to 175 s; waits for input; game not reached
+blues_brothers | TITLE/MENU | TITLE | frames PASS audio PASS | 188 s | Corsair cracktro (animated plasma picture) from 20 s to 175 s; waits for input; game not reached
+bomb_jack | TITLE/MENU | TITLE | frames PASS audio PASS | 149 s | CLI 10 s, blue screen with pointer from 20 s (waits for a click, as in survey); static to 180 s
+bubble_bobble | TITLE/MENU | TITLE | frames PASS audio PASS | 168 s | title 35 s, hi-score "PRESS 1 OR 2 TO PLAY" 50 s, credits pages 80-175 s (attract loop); waits for key (survey: "1" starts)
+cabal | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | Avenger trainer menu (Unlimited lives/grenades, Start Game) from 20 s to 175 s; waits for input
+chambers_of_shaolin | BOOTS TO CLI/WORKBENCH | CLI | frames PASS audio PASS | 174 s | from 20 s to 175 s the CLI shows "This disk requires Kickstart version 2.0 or greater. c/setpatch failed returncode 20" and a prompt; the game needs KS 2.0 (the startup-sequence stops); not a model fault as far as seen
+chase_hq_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 186 s | SKID ROW/Valhalla trainer menu "PRESS MOUSE BUTTON TO START" from 20 s to 175 s; waits for mouse button
+crazy_cars | TITLE/MENU | TITLE | frames PASS audio PASS | 147 s | The Contact cracktro (rainbow bars, scroller) from 20 s to 175 s; waits for input; game not reached
+crazy_cars_2 | CRASH/GURU/BLACK/HANG | HANG | frames PASS audio PASS | 165 s | CLI 10 s, "Crazy Cars II by TITUS 1989" with raster bars 15 s, then an empty plain blue screen (no window, no pointer) from 20 s to 180 s: nothing shown (blank screen after the loader text)
+crazy_cars_3 | TITLE/MENU | TITLE | frames PASS audio PASS | 166 s | Fairlight cracktro text page (supplied by F.I.L.A) from 10 s, static to 175 s; waits for input; game not reached
+dan_dare_3 | TITLE/MENU | TITLE | frames PASS audio PASS | 185 s | Tristar trainer menu (options A-L, "use cursor up/down, press return") from 20 s to 175 s; waits for key
+defender_of_the_crown | ASKS FOR ANOTHER DISK | DISK | frames PASS audio PASS | 171 s | CLI text 20 s, title picture 35 s, from 50 s a requester "Please insert volume Defender2 in any drive" (Retry/Cancel) to 175 s: ASKS FOR DISK 2 (the folder holds it as Defender of the Crown Disk02.adf, disk name Defender2)
+desert_strike | TITLE/MENU | TITLE | frames PASS audio PASS | 176 s | Backlash trainer menu (F1-F7 options, "trained by L.N.D.") from 20 s to 175 s; waits for keys
+die_hard_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 200 s | Crystal cracktro (cube animation, text pages) from 20 s to 175 s; waits for input; game not reached
+dogs_of_war | OTHER | OTHER | frames PASS audio PASS | 169 s | credits text screen 20-50 s, then from 80 s to 175 s a picture drawn with scrambled colours/noise (garbled bitmap on red) that does not change: looks like a bad decode or wrong bitplane/palette; no menu; to be examined
+double_dragon | TITLE/MENU | TITLE | frames PASS audio PASS | 187 s | Hackerlight cracktro (logo, chrome scroller "Double Dragon is made..") from 20 s to 175 s; waits for input; (survey: joystick fire then starts)
+double_dragon_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 190 s | Oracle/Weetibix trainer screen "F1 infinite credits, F2 unlimited time, RETURN - begin game" from 20 s to 175 s; waits for key; this dump is not the 0-byte-file one of the survey (to be checked in pass 2)
+double_dragon_3 | TITLE/MENU | TITLE | frames PASS audio PASS | 141 s | ADF is 82 cylinders (923,648 bytes) and boots; from 20 s to 175 s a black screen with one static blue bar "SKID ROW 1991", no picture, no scroller change seen; waits for input? (cracktro or stuck; pass 2 to tell)
+escape_from_colditz | TITLE/MENU | TITLE | frames PASS audio PASS | 174 s | Skid Row title picture "Flucht aus Colditz" 35 s, then key-map and credits panels (German) 50-175 s cycling; waits for input; game not reached
+f1_domark | TITLE/MENU | TITLE | frames PASS audio PASS | 193 s | Crystal cracktro with a bird sprite and text pages from 20 s to 175 s; waits for input (press RETURN to quit text seen); game not reached
+f18_interceptor | BOOTS TO CLI/WORKBENCH | WB | frames PASS audio PASS | 173 s | Workbench 1.2 screen ("Workbench release 1.2, 939128 free memory") with one disk icon "F-18 Interceptor" from 20 s to 175 s: BOOTS TO WORKBENCH, the game needs a double click on the icon (pointer not shown in the digest)
+f29_retaliator | TITLE/MENU | TITLE | frames PASS audio PASS | 172 s | identified: F-29 Retaliator (Ocean, screen "RETALIATOR", credits Digital Image Design). Title 20 s, credits 35 s, "USAF ENROLMENT DATABANK - INPUT NAME" pilot registration screen from 50 s to 175 s (waits for a typed name; mouse pointer visible); game proper not reached
+final_battle | TITLE/MENU | TITLE | frames PASS audio PASS | 193 s | Skid Row & Valhalla cracktro (raster bars, scroller, "The Final Battle") from 20 s to 175 s; waits for input; game not reached
+final_fight | TITLE/MENU | TITLE | frames PASS audio PASS | 160 s | SG-Boot 1.1 loader menu (F1 memory off... F7 quit) at 20 s, black 35 s, Crystal cracktro scroller 50-175 s; waits for input; game not reached
+final_whistle | TITLE/MENU | TITLE | frames PASS audio PASS | 174 s | Crystal cracktro page ("Kick Off II - The Final Whistle 100%, press left mouse button to continue") 20-50 s, board list 80-175 s; waits for mouse button; game not reached
+fire_and_forget | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | "FIRE & FORGET by TITUS" 20 s, title picture 35 s to ~115 s, black, then from ~140 s a "Level 1" splash picture (car from behind, small level icon) static to 180 s; waits (loading screen or press fire); game not reached
+fire_and_forget_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 161 s | Paradox "PAC-MAN" intro (press fire to play Pacman, right mouse button to exit, ESC hi-scores) from 20 s to 175 s with scrolling greetings; waits for input; game not reached
+first_samurai | TITLE/MENU | TITLE | frames PASS audio PASS | 163 s | Crystal text page on blue ("First Samurai, another fine Crystal crack!") from 20 s, static to 175 s; waits for input; game not reached
+flashback | OTHER | OTHER | frames PASS audio PASS | 176 s | CLI 10 s; from 15 s to 180 s a continuously changing red/white diagonal-stripe pattern inside a blue frame (no title, no text); looks like an animated loader/protection pattern or garbled graphics; not identified as a title screen
+formula_one_grand_prix | TITLE/MENU | TITLE | frames PASS audio PASS | 170 s | CLI/blue 20 s, "Formula 1 Grand Prix" title picture 35-80 s, menu (Select Track, Select Car, Number of laps, Timed Practice, One Race, Complete Season) from 120 s to 175 s; waits for input at the options menu
+future_basket | TITLE/MENU | TITLE | frames PASS audio PASS | 206 s | Defjam/Angels/Genesis cracktro (bubbles, bouncing logos) from 20 s to 175 s; waits for input; game not reached
+giana_sisters | TITLE/MENU | TITLE | frames PASS audio PASS | 184 s | Red Sector cracktro (logo with raster text scroller) from 20 s to 175 s; waits for input (survey: Time Warp title appears after the cracktro)
+goal | TITLE/MENU | TITLE | frames PASS audio PASS | 186 s | Deatix cracktro / "intro-crediz" (coding PASO, design Dream Design) from 20 s to 175 s; waits for input; game not reached
+golden_axe | TITLE/MENU | TITLE | frames PASS audio PASS | 175 s | Corsair/Angels-Genesis cracktro (vertical logo scrollers) from 20 s to 175 s; waits for input; game not reached
+great_courts_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 191 s | CLI 20 s, Ubi Soft / Blue Byte logo 35 s, title picture "Great Courts 2" from 50 s static to 175 s; waits for fire/key
+harley_davidson | TITLE/MENU | TITLE | frames PASS audio PASS | 195 s | cracktro text pages (Mr. Stress original, Intro made by Transformer) on starfield from 20 s to 175 s; waits for input; game not reached
+hook | TITLE/MENU | TITLE | frames PASS audio PASS | 165 s | Fairlight cracktro text page (Hook from Ocean, supplied by F.I.L.A) from 20 s, static to 175 s; waits for input; game not reached
+ikari_warriors | CRASH/GURU/BLACK/HANG | HANG | frames PASS audio PASS | 166 s | from 20 s to 175 s three static horizontal solid bars (red, grey, blue) on black, no picture, no change (loader screen or stuck; same picture for 155 s)
+impossible_mission_2025 | TITLE/MENU | TITLE | frames PASS audio PASS | 197 s | Hoodlum cracktro logo 20 s, text pages (Impossible Mission 2025 ECS release, Chronos) 35-175 s; waits for input; game not reached
+impossible_mission_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 147 s | Dutch cracktro (blue raster bars with a scrolling text "wil ruilen of aanschaffen van prgr", Software House) shown from 20 s to 175 s; waits for input; game not reached
+international_karate_plus | TITLE/MENU | TITLE | frames PASS audio PASS | 170 s | CLI 20 s, loader bars, title logo 35 s, credits 50 s, an attract-mode DEMO of the fight (scoreboard "DEMO") at 120 s, credits again 175 s; waits for fire; attract demo does not count as gameplay
+intro_adf | OTHER | OTHER | frames PASS audio PASS | 165 s | RESOLVED: Intro.adf is the Fairlight cracktro page for "Hook from Ocean (supplied by F.I.L.A)", the same text as Hook1.adf's cracktro, static from 20 s to 175 s; not a game (an intro disk)
+kick_off_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 167 s | title picture 20-50 s, then blue credits screen "cracked by Oracle" 80-175 s; waits for fire (menu not reached)
+killing_game_show | TITLE/MENU | TITLE | frames PASS audio PASS | 178 s | Skid Row cracktro ("The Killing Gameshow") with sine scroller from 20 s to 175 s; waits for input; game not reached
+kings_quest_1 | CRASH/GURU/BLACK/HANG | CRASH | frames PASS audio PASS | 174 s | from 20 s to 175 s a "System Request" requester on the CLI screen: "Software error - task held. Finish ALL disk activity. Select CANCEL to reset/debug" (a 68000 trap/guru caught by AmigaDOS, task held), static to the end
+kings_quest_2 | ASKS FOR ANOTHER DISK | DISK | frames PASS audio PASS | 171 s | "Insert Workbench V1.3 disk" hand-and-disk picture from 5 s to 175 s: the disk is not bootable (KQ2 data disk, volume KQ2, no boot code); asks for a Workbench/boot disk
+kings_quest_3 | TITLE/MENU | INTRO | frames PASS audio PASS | 175 s | CLI 20 s, "King's Quest III" title 35 s, wizard 50 s, credits 80-100 s, then from 105 s the animated story intro (Gwydion, Manannan, with text boxes, house scene) running to 180 s; game proper (parser/walking) not reached by 180 s
+last_ninja_3 | TITLE/MENU | INTRO | frames PASS audio PASS | 168 s | "System 3 presents" 80 s, credits pages and intro pictures (mountains, castle, guard) 90-180 s, still the intro sequence at 180 s; survey: fire skips to the high-score table then asks for disk 2
+last_ninja_remix | TITLE/MENU | TITLE | frames PASS audio PASS | 185 s | Skid Row CLI 20 s, black 35 s, from 50 s to 175 s the Ninja Remix title/credits screen with the blinking text "press any key or fire button to start"; waits for input
+lethal_weapon | TITLE/MENU | TITLE | frames PASS audio PASS | 167 s | Ministry cracktro text page ("click right mouse to toggle ECS pal/ntsc modes") from 20 s, static to 175 s; waits for input; game not reached
+licence_to_kill | TITLE/MENU | TITLE | frames PASS audio PASS | 183 s | Quartex/Paradinia cracktro (Amiga logo tiling, scroller) from 20 s to 175 s; waits for input; game not reached
+light_force | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | "The Tribe presents" cracktro (copper bars, scroller) from 20 s to 175 s; waits for input; game not reached
+live_and_let_die | TITLE/MENU | TITLE | frames PASS audio PASS | 180 s | "The Band" cracktro demo (castle picture, bouncing balls, scroller) from 20 s to 175 s; waits for input; game not reached
+livingstone_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 203 s | Slipstream cracktro (sine scroller on starfield, equaliser) from 20 s to 175 s; waits for input; game not reached
+lotus_esprit_turbo_challenge | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | "VIRUS FREE BOOTBLOCK" cracktro/boot message with copper bars and a scroller (mentions left mouse button) from 20 s to 175 s; waits for input; game not reached
+lotus_turbo_challenge_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 163 s | "LOTUS TURBO CHALLENGE II" text 20-50 s, Magnetic Fields logo 80 s, car data sheets (Elan SE, Esprit Turbo SE) 120-175 s (title/intro sequence cycling); waits; race not reached
+lotus_3 | TITLE/MENU | PROT | frames PASS audio PASS | 164 s | "LOADING" 20-35 s, then from 50 s to 175 s a static screen "Cracked by Fairlight and Crack Inc. - PAGE 18 LINE 21 WORD 05" over a Lotus logo: the manual-word copy-protection question (a word must be typed); waits for input
+magic_pockets | TITLE/MENU | TITLE | frames PASS audio PASS | 161 s | Crystal text page ("Magic Pockets, another fine CRYSTAL crack!") on blue from 20 s, static to 175 s; waits for input; game not reached
+maniac_mansion | TITLE/MENU | TITLE | frames PASS audio PASS | 172 s | black 20-35 s, the Maniac Mansion character-selection screen ("Please select two other kids", seven faces, START) from 50 s to 175 s; waits for mouse (the game's own start screen, scene not entered)
+master_axe | CRASH/GURU/BLACK/HANG | CRASH | frames PASS audio PASS | 151 s | blue 20-35 s, then from 50 s to 175 s a red-framed alert "Software Failure. Press left mouse button to continue. Guru Meditation #00000003.00C05128" (alert blinks); vector 3 = address error, address in the $C0xxxx slow-RAM area
+microprose_soccer | TITLE/MENU | TITLE | frames PASS audio PASS | 179 s | Vision Factory cracktro ("presents Micro Prose Soccer", sine scroller) from 20 s to 175 s; waits for input; game not reached
+mission_elevator | TITLE/MENU | TITLE | frames PASS audio PASS | 168 s | title picture "Mission Elevator" from 20 s to 175 s, static; waits for fire
+monkey_island | TITLE/MENU | PROT | frames PASS audio PASS | 171 s | black 20-65 s, then from 80 s to 175 s a Spanish text box "...Tendras que aprobar un examen de historia. Pulsa ENTER para continuar..." (text-box page waiting for RETURN; looks like the game's start-up/quiz text, Spanish version); waits for key
+myth | TITLE/MENU | TITLE | frames PASS audio PASS | 165 s | Crystal cracktro (Myth, Gameboy conversion by Melon Dezign) text pages on olive from 20 s to 175 s; waits for input; game not reached
+north_and_south | TITLE/MENU | TITLE | frames PASS audio PASS | 175 s | white 20 s, Infogrames-style intro with a language choice (five flags) 35-120 s, "North & South" title picture (Les Tuniques Bleues) at 175 s; waits for input; game not reached
+nuclear_war | ASKS FOR ANOTHER DISK | DISK | frames PASS audio PASS | 172 s | CLI "...Loading... Nuclear War" 20-35 s, intro animation (Earth, jets, village) 50-120 s, then at ~175 s a requester "Please insert volume Nuclear war 2 in any drive": ASKS FOR DISK 2 (NukeWar2.adf, disk name "Nuclear War 2", is in the folder)
+oh_no_more_lemmings | TITLE/MENU | TITLE | frames PASS audio PASS | 164 s | Fairlight text page (Oh No! More Lemmings, board list) from 20 s, static to 175 s; waits for input; game not reached
+overlander | TITLE/MENU | TITLE | frames PASS audio PASS | 170 s | Trilogy trainer menu (F1 life counter, F2 fuel counter, +/- starting level) from 20 s to 175 s with scroller; waits for key
+p47_thunderbolt | TITLE/MENU | TITLE | frames PASS audio PASS | 174 s | black 20 s, title "P-47 The Freedom Fighter - PRESS A KEY TO START" 35 s, then attract mode "DEMO MODE" (ships and a battleship, the demo is the game running unattended) from 50 s to 175 s; waits for a key; attract mode does not count as gameplay
+panza_kick_boxing | TITLE/MENU | TITLE | frames PASS audio PASS | 198 s | Endless Piracy cracktro menu (F1 greetings, F2 game docs, F3 BBS numbers, F4 best groups, F5 credits) with animated logo from 20 s to 175 s; waits for key; game not reached
+paperboy | TITLE/MENU | TITLE | frames PASS audio PASS | 168 s | "Imported by The Cracking Company" cracktro picture from 20 s, static to 175 s; waits for input; game not reached
+paperboy_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 168 s | Nemesis cracktro text page (Paperboy II, deprotected by N.O.M.A.D) from 20 s, static to 175 s; waits for input; game not reached
+parasol_stars | TITLE/MENU | TITLE | frames PASS audio PASS | 162 s | Skid Row cracktro text page ("press left mouse button for trainer") from 20 s, static to 175 s; waits for mouse button
+persian_gulf_inferno | TITLE/MENU | TITLE | frames PASS audio PASS | 166 s | Laci Soft cracktro (red copper bars with a scroller "Import data Laci Soft") from 20 s to 175 s; waits for input; game not reached
+powerdrome | TITLE/MENU | TITLE | frames PASS audio PASS | 190 s | Accumulators cracktro (sine scroller "presents Powerdrome") from 20 s to 175 s; waits for input; game not reached
+prince_of_persia | TITLE/MENU | TITLE | frames PASS audio PASS | 166 s | Turk Team of Fusion trainer text page ("Press Left Mouse Button to continue...") from 20 s, static to 175 s; waits for mouse button
+r_type_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 188 s | Skid Row cracktro (R-Type II Final, 3-D logo, text pages) from 20 s to 175 s; waits for input; game not reached
+rainbow_islands | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | Vision Factory cracktro ("presents Rainbow Islands", sine scroller) from 20 s to 175 s; waits for input; game not reached
+rambo_3 | TITLE/MENU | TITLE | frames PASS audio PASS | 169 s | Taito/Fun Time Arcade logo 20 s, then the "RAMBO III" title/credits screen (grey) 35-175 s, credit lines cycling; waits for fire; game not reached
+red_heat | TITLE/MENU | TITLE | frames PASS audio PASS | 173 s | GBH/Ikari "Mega Menu 004" (1 = Red Heat plus 4 trainer, 2 = docs) from 20 s to 175 s; waits for key
+renegade | TITLE/MENU | TITLE | frames PASS audio PASS | 178 s | CLI-style text page of Double Density Crew from 20 s, then "Buddha presents: Renegade trainer - left mouse button for normal, right for trainer" 35-175 s; waits for mouse button
+rick_dangerous | TITLE/MENU | TITLE | frames PASS audio PASS | 186 s | Orion cracktro (3-D logo, scroller with greetings) from 20 s to 175 s; waits for input; game not reached
+rick_dangerous_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 157 s | Magnum Force trainer menu (unlimited bombs/bullets/lives, START GAME) from 20 s to 175 s; waits for input
+road_rash | TITLE/MENU | INTRO | frames PASS audio PASS | 165 s | blue 20-35 s, Road Rash title picture 50 s, then from 80 s to 180 s the opponent-introduction cards (Leary, O'Rourke, Sergio, Biff, Sledge, Flynn, Helldog, Natasha with credits) cycling; no menu reached by 180 s; waits for fire after the loop
+robocop | TITLE/MENU | TITLE | frames PASS audio PASS | 167 s | Freestyle trainer menu (unlimited energy: yes, START THE GAME) from 20 s to 175 s; waits for input
+robocop_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 180 s | Angels/Defjam cracktro text pages (loader notes "the game loader will use all available drives and memory ... intro notes next") cycling from 20 s to 175 s; waits for input; game not reached
+robocop_3 | TITLE/MENU | TITLE | frames PASS audio PASS | 164 s | Fairlight cracktro text page (Robocop III from Ocean) from 20 s, static to 175 s; waits for input; game not reached
+rogue_trooper | TITLE/MENU | TITLE | frames PASS audio PASS | 175 s | Angels/Genesis cracktro menu ("presents Rogue Trooper - START GAME") with logo from 20 s to 175 s; waits for input
+rolling_thunder | TITLE/MENU | TITLE | frames PASS audio PASS | 168 s | CLI 20 s, title picture 35 s, black 50 s, then from 80 s the game's title/attract panel ("U.S. Gold conversion", "Rolling Thunder from U.S. Gold" text cycling over the console picture) to 175 s; waits for fire; gameplay not reached
+running_man | OTHER | OTHER | frames PASS audio PASS | 167 s | from 10 s to 180 s a letterboxed picture of animated white dots/streaks on black (looks like noise or an intro effect), nothing else, no text or title; not identified; unchanged in kind for 170 s
+samurai | TITLE/MENU | TITLE | frames PASS audio PASS | 179 s | LSD cracktro (vector logo, text pages, "hold RMB to control vector objects") from 20 s to 175 s; waits for input (survey: left click then "5" reach the options box and character choice)
+second_samurai | TITLE/MENU | TITLE | frames PASS audio PASS | 187 s | Delirium cracktro text pages (Second Samurai final sales, protection removed by Phil Douglas) on maroon from 20 s to 175 s; waits for input; game not reached
+shadow_dancer | TITLE/MENU | TITLE | frames PASS audio PASS | 177 s | Supplex cracktro/menu ("Shadow Dancer +4, right button toggles screens", scroller) from 20 s to 175 s; waits for input
+shinobi | TITLE/MENU | TITLE | frames PASS audio PASS | 181 s | Paranoimia cracktro (rotating vector logo, blue scroller bars "what a primitive protection") from 20 s to 175 s; waits for input; game not reached (survey: with keys hangs in the keyboard handler, bug B)
+shufflepuck_cafe | TITLE/MENU | TITLE | frames PASS audio PASS | 181 s | Paranoimia cracktro (rotating vector logo, scroller "hey you lame asses in Quartex ... original in a few weeks") from 20 s to 175 s; waits for input; game not reached
+simulcra | TITLE/MENU | TITLE | frames PASS audio PASS | 185 s | Skid Row trainer menu ("Simulcra - trainer", F1 lives, F2 missiles, F3 fuel, press mouse button to start) from 20 s to 175 s; waits for mouse button
+sinbad | TITLE/MENU | TITLE | frames PASS audio PASS | 173 s | menu "Click left button over your choice: Play Intro / Skip Intro / Game Utilities" (Sinbad and the Throne of the Falcon) from 20 s to 175 s; waits for the mouse
+ski_or_die | TITLE/MENU | TITLE | frames PASS audio PASS | 178 s | Aurora cracktro text page (cracked by Jampin of Aurora) from 20 s to 175 s; waits for input; game not reached
+space_quest_1 | TITLE/MENU | INTRO | frames PASS audio PASS | 173 s | CLI 20 s, "Welcome" 35 s, Sierra title "Space Quest - The Sarien Encounter" 50 s, credits 65 s, then the story text crawl (Earnon/Xenon, Star Generator, janitor) building up line by line from 80 s to 180 s; still the intro text at 180 s; game proper not reached
+space_racer | BOOTS TO CLI/WORKBENCH | CLI | frames PASS audio PASS | 171 s | green CLI from 20 s to 175 s showing "Air Crackers presents Space Racer ... type 'IN' for intro or 'SR' for game" and the prompt 1>; the disk boots to the CLI and waits for a typed command (SR = game)
+spanipirate | ASKS FOR ANOTHER DISK | DISK | frames PASS audio PASS | 173 s | "Insert Workbench V1.3 disk" picture from 20 s to 175 s: the disk has no boot code (root holds only the file INCOGNIT.pir, a Caribbean pirate data/savegame disk); RESOLVED as not bootable, not a standalone game
+speedball | TITLE/MENU | TITLE | frames PASS audio PASS | 187 s | Hackerlight cracktro (chrome scroller) from 20 s to 175 s; waits for input; game not reached
+speedball_2 | TITLE/MENU | TITLE | frames PASS audio PASS | 170 s | Classic cracktro (vector text "Speedball", sparse vector letters) from 20 s to 175 s; waits for input; game not reached
+spindizzy_worlds | TITLE/MENU | TITLE | frames PASS audio PASS | 163 s | Defjam/Angels cracktro text ("presents Spindizzy, trained by Mogwai/Defjam", greetings) on black from 20 s to 175 s; waits for input; game not reached
+spy_who_loved_me | TITLE/MENU | TITLE | frames PASS audio PASS | 175 s | Angels cracktro menu ("present The Spy Who Loved Me - START GAME") from 20 s to 175 s; waits for input
+spy_vs_spy_1 | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 177 s | Darkus Team cracktro (bobs over logo), still on it at 175 s
+spy_vs_spy_2 | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 167 s | Vision Factory cracktro (raster bars/logo), still on it at 175 s
+strider | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 162 s | trainer menu "F1 unlimited lives, F2 unlimited energy, mouse to continue" from 20 s to 175 s
+stunt_car_racer | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 168 s | Micro Style credits at 20 s, then SELECT menu (Single Player League/Multiplayer/Computer Link) from 35 s to 175 s
+summer_games | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 173 s | Crystal crack intro text screens, cycling to 175 s
+summer_games_2 | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 173 s | Crystal crack intro text screens (Summer Games II), cycling to 175 s
+super_hang_on | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 166 s | The Band trainer menu (unlimited time, START THE GAME) from 20 s to 175 s
+team_suzuki | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 167 s | AmigaDOS 1.3 window at 20 s (startup-sequence running), Team Suzuki title screen from 50 s to 175 s
+terminator_2 | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 171 s | Ocean/LJN logos, intro pictures, title with PRESS FIRE; still intro/title through 175 s
+test_drive_2 | CRASH/GURU/BLACK/HANG | CRASH | frames PASS audio PASS | 171 s | Accolade title and car at 35-50 s, black at 80 s, Software Failure "Guru Meditation 00000005.00C05128" at 120 s and 175 s (not recoverable without mouse)
+thundercats | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 172 s | AmigaDOS 1.3 window at 20 s, Bamiga Sector One / Kent Team crack intro with trainer scroller from 35 s to 175 s
+tower_of_babel | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 178 s | AmigaDOS 1.3 window at 20 s, Slipstream crack intro "left mouse to continue" from 35 s to 175 s
+turbo_outrun | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 162 s | Supreme megatrainer menu (ENTER THE GAME) from 35 s to 175 s
+wild_streets | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 167 s | Switch/Scoopex trainer menu (GO) from 35 s to 175 s
+wings_of_fury | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 178 s | Adept trainer menu (START GAME) from 20 s to 175 s
+zak_mckracken | TITLE/MENU | TITLE/MENU | frames PASS audio PASS | 172 s | crack text window at 20 s, black 35-50 s, opening cutscene (newspaper office) at 80-120 s, title logo at 175 s; no gameplay
+arkanoid | BOOTS TO CLI/WORKBENCH | CLI | frames PASS audio PASS | 167 s | AmigaDOS 1.3 CLI with a prompt "1>" from 20 s to 175 s; startup lists "a - arkanoid / crystal - crystal hammer / execute amegas"; not auto-started
+
+COUNTS
+  ASKS FOR ANOTHER DISK: 4
+  BOOTS TO CLI/WORKBENCH: 4
+  CRASH/GURU/BLACK/HANG: 6
+  OTHER: 5
+  TITLE/MENU: 123
+  total: 142

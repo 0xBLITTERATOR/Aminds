@@ -1,0 +1,5 @@
+#!/bin/bash
+# digest.sh OUT.png T1 T2 T3 : 3 rows (one per title) x 6 frames at t=20,35,50,80,120,175 s
+S=/home/francesco/aminds-build/games-campaign; out=$1; shift; fl=()
+for n in "$@"; do for k in 4 7 10 16 24 35; do fl+=($(printf "%s/runs/%s/frames/f%06d.png" $S $n $((k*250)))); done; done
+python3 -I $S/scripts/sheet.py $out 6 "${fl[@]}"

@@ -1,0 +1,21 @@
+# adfinfo.py DIR : per ADF, read in place: size, DOS type, disk name (root block 880), bootblock checksum ok, ascii strings of the bootblock, root dir entries. Nothing written.
+import sys, os, struct, re
+d = sys.argv[1]
+def rd(p):
+    return open(p, 'rb').read()
+for dp, dn, fn in sorted(os.walk(d)):
+    for n in sorted(fn):
+        p = os.path.join(dp, n); b = rd(p); rel = os.path.relpath(p, d)
+        if len(b) != 901120: print('%s|size=%d|NOT 880K' % (rel, len(b))); continue
+        dos = b[:4]; root = b[880*512:881*512]
+        nl = root[432]; nm = root[433:433+nl].decode('latin1') if nl < 31 else '?'
+        typ = struct.unpack('>I', root[:4])[0]; sec = struct.unpack('>i', root[508:512])[0]
+        ents = []
+        for i in range(72):
+            h = struct.unpack('>I', root[24+4*i:28+4*i])[0]
+            while h and h < 1760:
+                e = b[h*512:(h+1)*512]; l = e[432]; ents.append(e[433:433+l].decode('latin1')); h = struct.unpack('>I', e[496:500])[0]
+                if len(ents) > 60: break
+        bb = b[:1024]
+        strs = [re.sub(r'\s+',' ',x.decode())[:60] for x in re.findall(rb'[ -~]{8,}', bb[12:1024])][:3]
+        print('%s|dos=%s|rootok=%s|name=%s|ents=%s|bb=%s' % (rel, dos[:3].decode('latin1','replace') + str(dos[3]), (typ == 2 and sec == 1), nm, ','.join(ents[:14]), ' / '.join(strs)))

@@ -1,0 +1,5 @@
+#!/bin/bash
+# job.sh NAME ADF : waits while free space on / is under 3 GB, then runs one title
+while [ "$(df --output=avail -k / | tail -1)" -lt 3145728 ]; do sleep 20; done
+/home/francesco/aminds-build/games-campaign/scripts/run_title.sh "$1" "$2" > /dev/null 2>&1
+echo "$1 $(date +%T)" >> /home/francesco/aminds-build/games-campaign/done.log

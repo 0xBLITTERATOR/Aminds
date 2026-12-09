@@ -1,0 +1,641 @@
+GAMES CAMPAIGN - CATALOGUE of /home/francesco/Amiga_Floppy/ (225 ADF files)
+==========================================================================
+Research (Roadmap section 6): no Gates, no Freeze, no src/ or reference/ change. Date 2026-12-09.
+Branch research-games-campaign, from origin/main 9d7aecb5. Asked by Francesco: "Dobbiamo fare una campagna di
+compatibilita' software ... Vorrei che Aminds fosse in grado di eseguirle sino alla schermata di gioco vero e
+proprio (No titoli introduttivi)."
+
+HOW THE FILES WERE CLASSIFIED
+  Every ADF was read in place (tools/adfinfo.py.txt: size, DOS type, root-block disk name, root directory,
+  printable bootblock text); nothing was copied. File names with [cr], [t], [h], [a], [a2] etc. are the usual
+  dump tags: cracker, trainer, hack, alternate dump. Cryptic names (F29-1, sq1, DStrike1, ...) were identified
+  from the disk name, root files and in-disk text, and where that was not enough, from the screen of pass 1.
+  sha256 of every file: inputs_sha256.txt (same folder).
+
+SUMMARY
+  ADF files in the folder                       : 225 (223 in the folder itself + 2 in r0577/)
+  GAME titles, one primary boot disk each       : 142  (run in pass 1)
+  files that are NOT a game / extra dumps       : see section 2 (28 files)
+  other disks of the games above (disks 2..N, alternates, data disks) : the rest
+
+1. GAMES (primary boot disk; other disks / alternative dumps of the same title in the 4th column)
+--------------------------------------------------------------------------
+  1. A Rockstar Ate My Hamster (UNKNOWN: PD menu disk?)
+       run name : a_rockstar_ate_my_hamster
+       boot disk: A Rockstar Ate My Hamster.adf
+       note     : root: CLI-TEXT, MANIC-MINER, XENONIII; virus-protector bootblock; looks like a PD compilation
+  2. The Addams Family
+       run name : addams_family
+       boot disk: Addams Family.adf
+  3. After Burner II
+       run name : after_burner_ii
+       boot disk: After Burner II (1989)(Activision)[cr QTX].adf
+  4. Alcatraz
+       run name : alcatraz
+       boot disk: Alcatraz (1992)(Infogrames)[cr BST](Disk 1 of 2)[t +7 ZNT].adf
+       others   : Disk 2 of 2
+  5. Altered Beast
+       run name : altered_beast
+       boot disk: Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+  6. The Amazing Spider-Man
+       run name : amazing_spider_man
+       boot disk: Amazing Spider-Man, The (1990)(Empire)(M5)[cr Decay].adf
+  7. Amega Mega Games (UNKNOWN: breakout / games collection?)
+       run name : amega_mega_games
+       boot disk: Amega Mega Games.adf
+       note     : root name 'breakout', files include intro1, hero.bat
+  8. Army Moves
+       run name : army_moves
+       boot disk: Army Moves (1987)(Imagine)[cr Champs][h Defjam - CCS][a].adf
+  9. Assassin
+       run name : assassin
+       boot disk: Assassin (1992)(Team 17)[cr CSL](Disk 1 of 2)[a].adf
+       others   : Disk 2 of 2 [a2]
+ 10. Back to the Future Part II
+       run name : back_to_the_future_2
+       boot disk: Back to the Future Part II (1990)(ImageWorks)[cr].adf
+ 11. Barbarian - The Ultimate Warrior
+       run name : barbarian
+       boot disk: Barbarian - The Ultimate Warrior (1987)(Palace)[cr BS1 - TKT].adf
+       others   : alternatives: Barbarian - ...[cr BS1 - TKT][h ACU].adf; ...[cr Defjam][t +2 Defjam][v SystemZ v4.0][a].adf; ...[cr Pulsar].adf; Barbarian.adf (non-DOS custom boot)
+ 12. Bart Simpson vs the Space Mutants
+       run name : bart_simpson_space_mutants
+       boot disk: Bart Simpson vs the Space Mutants.adf
+ 13. Batman - The Caped Crusader
+       run name : batman_caped_crusader
+       boot disk: Batman - The Caped Crusader (1988)(Ocean)[cr VF - Beyonders][h TBD][t +1 Band].adf
+ 14. Batman - The Movie
+       run name : batman_the_movie
+       boot disk: Batman - The Movie (1989)(Ocean)[cr][a].adf
+ 15. Batman Returns
+       run name : batman_returns
+       boot disk: Batman Returns (1993)(Gametek)[cr QTX](Disk 1 of 2)[a].adf
+       others   : Disk 2 of 2
+ 16. Battle Valley
+       run name : battle_valley
+       boot disk: Battle Valley (1991)(Hewson)[cr VF].adf
+ 17. Beach Volley
+       run name : beach_volley
+       boot disk: Beach Volley.adf
+ 18. Beverly Hills Cop
+       run name : beverly_hills_cop
+       boot disk: Beverly Hills Cop (1990)(TyneSoft)[cr VF](Disk 1 of 2)[t +2 Pseudo-Ops].adf
+       others   : Disk 2 of 2
+ 19. Beyond the Ice Palace
+       run name : beyond_the_ice_palace
+       boot disk: Beyond the Ice Palace (1988)(Elite)[cr].adf
+ 20. Blade Warrior
+       run name : blade_warrior
+       boot disk: Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf
+ 21. Blood Money
+       run name : blood_money
+       boot disk: Blood Money (1989)(Psygnosis)[cr Orb](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+ 22. The Blues Brothers
+       run name : blues_brothers
+       boot disk: Blues Brothers.adf
+ 23. Bomb Jack
+       run name : bomb_jack
+       boot disk: Bomb Jack (1987)(Elite)[cr DF].adf
+ 24. Bubble Bobble
+       run name : bubble_bobble
+       boot disk: Bubble Bobble.adf
+       others   : card_swapb_r0529.adf is byte-identical (same sha256)
+ 25. Cabal
+       run name : cabal
+       boot disk: Cabal (1988)(Ocean)[cr MAD][t +2 Avenger].adf
+ 26. Chambers of Shaolin
+       run name : chambers_of_shaolin
+       boot disk: Chambers of Shaolin (1989)(Grandslam)[cr](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+ 27. Chase H.Q. II - Special Criminal Investigation
+       run name : chase_hq_2
+       boot disk: Chase H.Q. II - Special Criminal Investigation (1990)(Ocean)[cr SKR - Valhalla][t +3 SKR](Disk 1 of 2)[a].adf
+       others   : Disk 2 of 2
+ 28. Crazy Cars
+       run name : crazy_cars
+       boot disk: Crazy Cars (1987)(Titus)[cr TKT][h Contact].adf
+ 29. Crazy Cars II
+       run name : crazy_cars_2
+       boot disk: Crazy Cars II (1989)(Titus).adf
+ 30. Crazy Cars III
+       run name : crazy_cars_3
+       boot disk: Crazy Cars III (1992)(Titus)[cr FLT](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+ 31. Dan Dare III - The Escape!
+       run name : dan_dare_3
+       boot disk: Dan Dare III - The Escape! (1990)(Virgin Mastertronic)[cr Tristar][t +11 Tristar].adf
+ 32. Defender of the Crown
+       run name : defender_of_the_crown
+       boot disk: Defender of the Crown Disk01.adf
+       others   : Disk02
+ 33. Desert Strike (DStrike1-3, identified by disk names 'Desert Strike Disk 1/2/3')
+       run name : desert_strike
+       boot disk: DStrike1.adf
+       others   : DStrike2.adf, DStrike3.adf
+       note     : identified in place: disk name in the root block; bootblock 'EOA0 (c) 1992 Electronic Arts, Trained by BACKLASH'
+ 34. Die Hard 2 - Die Harder
+       run name : die_hard_2
+       boot disk: Die Hard 2 - Die Harder (1992)(Grandslam)[cr CSL][t +3 AYS].adf
+ 35. Dogs of War
+       run name : dogs_of_war
+       boot disk: Dogs of War.adf
+ 36. Double Dragon
+       run name : double_dragon
+       boot disk: Double Dragon.adf
+ 37. Double Dragon II
+       run name : double_dragon_2
+       boot disk: DoubleDragon2.adf
+       note     : survey: the earlier dump had file 'z' of 0 bytes; this dump to be checked
+ 38. Double Dragon 3 - The Rosetta Stone
+       run name : double_dragon_3
+       boot disk: Double Dragon 3 - The Rosetta Stone (1991)(Virgin Mastertronic)[cr SKR][o](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+       note     : both files are 923,648 bytes (82 cylinders), not 901,120
+ 39. Escape from Colditz
+       run name : escape_from_colditz
+       boot disk: Escape from Colditz.adf
+ 40. F1 (Domark)
+       run name : f1_domark
+       boot disk: F1 (1993)(Domark)[cr CSL].adf
+ 41. F-18 Interceptor
+       run name : f18_interceptor
+       boot disk: F18 Interceptor.adf
+ 42. F-29 Retaliator (F29-1/F29-2, identified by in-disk text)
+       run name : f29_retaliator
+       boot disk: F29-1.adf
+       others   : F29-2.adf
+       note     : identified in place: strings 'AIRBASE. UNSELECTABLE.', 'Refer to Manual.' in both; the exact title is confirmed or corrected by the screen
+ 43. The Final Battle
+       run name : final_battle
+       boot disk: Final Battle, The (1990)(MirrorSoft)[cr SKR][a2].adf
+ 44. Final Fight
+       run name : final_fight
+       boot disk: Final Fight (1991)(U.S. Gold)[cr CSL][t +3 Slipstream](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+ 45. Kick Off 2: Final Whistle (expansion, cracked stand-alone)
+       run name : final_whistle
+       boot disk: Final Whistle.adf
+ 46. Fire and Forget
+       run name : fire_and_forget
+       boot disk: Fire and Forget (1989)(Titus).adf
+       others   : alternatives: [a], [a2], [h Ikari], [h Punto Bit][v SystemZ v5.0]
+ 47. Fire and Forget II - The Death Convoy
+       run name : fire_and_forget_2
+       boot disk: Fire and Forget II - The Death Convoy (1990)(Titus)[cr PDX].adf
+       others   : alternative: [a]
+ 48. First Samurai (Firstsa1/2)
+       run name : first_samurai
+       boot disk: Firstsa1.adf
+       others   : Firstsa2.adf
+       note     : identified in place: ILBM/ANHD data, name; bootblock custom
+ 49. Flashback
+       run name : flashback
+       boot disk: Flashback 1.adf
+       others   : Flashback 2, 3, 4.adf
+ 50. Formula One Grand Prix
+       run name : formula_one_grand_prix
+       boot disk: FormulaOneGrandPrix.adf
+       note     : disk name 'protec'
+ 51. Future Basket
+       run name : future_basket
+       boot disk: Future Basket.adf
+ 52. Giana Sisters
+       run name : giana_sisters
+       boot disk: Giana Sisters.adf
+ 53. Goal! (Goal1/2)
+       run name : goal
+       boot disk: Goal1.adf
+       others   : Goal2.adf
+       note     : identified by file names only; screen confirms
+ 54. Golden Axe
+       run name : golden_axe
+       boot disk: Golden Axe.adf
+ 55. Great Courts 2
+       run name : great_courts_2
+       boot disk: Great Courts 2.adf
+ 56. Harley Davidson - The Road to Sturgis
+       run name : harley_davidson
+       boot disk: Harley Davidson (1990)(Mindscape)[cr TRSi][a].adf
+ 57. Hook
+       run name : hook
+       boot disk: Hook1.adf
+       others   : Hook2.adf, Hook3.adf
+       note     : Hook2 disk name 'HOOK'
+ 58. Ikari Warriors
+       run name : ikari_warriors
+       boot disk: Ikari Warriors.adf
+ 59. Impossible Mission 2025
+       run name : impossible_mission_2025
+       boot disk: Impossible Mission 2025 - The Special Edition (1993)(MicroProse)(M5)[cr HLM][t +13 DLT](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+ 60. Impossible Mission II
+       run name : impossible_mission_2
+       boot disk: Impossible Mission II (1988)(Novotrade)[cr LS - Software House][t +1 Thrust].adf
+ 61. International Karate +
+       run name : international_karate_plus
+       boot disk: International Karate + (1988)(System 3).adf
+ 62. Intro.adf (UNKNOWN: Copylock bootblock, no strings)
+       run name : intro_adf
+       boot disk: Intro.adf
+       note     : identified by the screen only
+ 63. Kick Off 2
+       run name : kick_off_2
+       boot disk: Kick Off 2.adf
+ 64. Killing Game Show
+       run name : killing_game_show
+       boot disk: KillingGameshow.adf
+ 65. King's Quest I
+       run name : kings_quest_1
+       boot disk: Kq.adf
+       note     : disk name KQ1; only this disk
+ 66. King's Quest II
+       run name : kings_quest_2
+       boot disk: kq2.adf
+       note     : disk name KQ2
+ 67. King's Quest III
+       run name : kings_quest_3
+       boot disk: Kq3.adf
+       note     : disk name blank; KQ3
+ 68. Last Ninja 3
+       run name : last_ninja_3
+       boot disk: Last Ninja 3 (1991)(System 3)(Disk 1 of 2)[cr].adf
+       others   : Disk 2 of 2
+ 69. Last Ninja Remix
+       run name : last_ninja_remix
+       boot disk: Last Ninja Remix (1990)(System 3)[cr SKR](Disk 1 of 3).adf
+       others   : Disk 2 of 3, Disk 3 of 3
+ 70. Lethal Weapon
+       run name : lethal_weapon
+       boot disk: Lethal Weapon (1992)(Ocean)[cr Ministry].adf
+ 71. Licence to Kill
+       run name : licence_to_kill
+       boot disk: Licence to Kill (1989)(Domark)[cr QTX][t +4 BS1].adf
+ 72. Light Force
+       run name : light_force
+       boot disk: Light Force v1.0 (1989)(TSA Media)(Disk 1 of 2)[cr PNA][m Tribe].adf
+       others   : Disk 2 of 2
+ 73. Live and Let Die
+       run name : live_and_let_die
+       boot disk: Live and Let Die - The Computer Game (1988)(Elite)[cr Band][t +2 Band].adf
+ 74. Livingstone Supongo 2
+       run name : livingstone_2
+       boot disk: Livingstone 2 (1990)(Opera Soft)[cr MAD][t Slipstream].adf
+ 75. Lotus Esprit Turbo Challenge
+       run name : lotus_esprit_turbo_challenge
+       boot disk: Lotus Esprit Turbo Challenge (1990)(Gremlin)[cr Angels - Genesis][h Disk Warriors].adf
+ 76. Lotus Turbo Challenge II
+       run name : lotus_turbo_challenge_2
+       boot disk: Lotus Turbo Challenge II (1991)(Gremlin)[cr CPY][a2].adf
+ 77. Lotus III - The Ultimate Challenge (lotus3a/b)
+       run name : lotus_3
+       boot disk: lotus3a.adf
+       others   : lotus3b.adf
+       note     : identified by file names; samples text 'basshihat' etc; confirm by screen
+ 78. Magic Pockets
+       run name : magic_pockets
+       boot disk: MagicPockets.adf
+ 79. Maniac Mansion
+       run name : maniac_mansion
+       boot disk: ManiacM1.adf
+       others   : ManiacM2.adf
+ 80. Master Axe
+       run name : master_axe
+       boot disk: Master Axe (1996)(Epic Marketing)(Disk 1 of 3)[a].adf
+       others   : Disk 2 of 3, Disk 3 of 3
+ 81. Microprose Soccer
+       run name : microprose_soccer
+       boot disk: Microprose Soccer.adf
+ 82. Mission Elevator
+       run name : mission_elevator
+       boot disk: Mission Elevator (1987)(Softgold)[cr A-Ha][t A-Ha][b].adf
+ 83. The Secret of Monkey Island
+       run name : monkey_island
+       boot disk: MonkIsla_orig.adf
+       others   : card_MonkIsla.adf has the same disk name/files (not byte-identical)
+       note     : disk 1 only; the other disks are missing
+ 84. Myth - History in the Making
+       run name : myth
+       boot disk: Myth - History in the Making (1992)(System 3)[cr CSL][t +5 LGD](Disk 1 of 3).adf
+       others   : Disk 2 of 3, Disk 3 of 3
+ 85. North & South
+       run name : north_and_south
+       boot disk: North & South.adf
+ 86. Nuclear War (NukeWar1/2)
+       run name : nuclear_war
+       boot disk: NukeWar1.adf
+       others   : NukeWar2.adf
+       note     : NukeWar1 disk name 'Nuclear Key Disk', NukeWar2 'Nuclear War 2'
+ 87. Oh No! More Lemmings
+       run name : oh_no_more_lemmings
+       boot disk: Oh No! More Lemmings.adf
+ 88. Overlander
+       run name : overlander
+       boot disk: Overlander (1989)(Elite)[cr Trilogy][t +3 Trilogy][a].adf
+ 89. P-47 Thunderbolt
+       run name : p47_thunderbolt
+       boot disk: P47 Thunderbolt (1990)(Firebird)[cr QTX].adf
+ 90. Panza Kick Boxing (panzakb1/2)
+       run name : panza_kick_boxing
+       boot disk: panzakb1.adf
+       others   : panzakb2.adf
+       note     : disk names Empty / KickII; files 'boxer.00a'
+ 91. Paperboy
+       run name : paperboy
+       boot disk: Paperboy (1989)(Elite)[cr Defjam - CCS][f 512k ACU][m TCC].adf
+ 92. Paperboy 2
+       run name : paperboy_2
+       boot disk: Paperboy 2 (1992)(Mindscape)[cr Nemesis].adf
+ 93. Parasol Stars
+       run name : parasol_stars
+       boot disk: Parasol Stars.adf
+ 94. Persian Gulf Inferno
+       run name : persian_gulf_inferno
+       boot disk: Persian Gulf Inferno.adf
+ 95. Powerdrome
+       run name : powerdrome
+       boot disk: Powerdrome (1989)(Electronic Arts)[cr ACC].adf
+ 96. Prince of Persia
+       run name : prince_of_persia
+       boot disk: Prince_of_Persia.adf
+ 97. R-Type II
+       run name : r_type_2
+       boot disk: R-type 2.adf
+ 98. Rainbow Islands
+       run name : rainbow_islands
+       boot disk: Rainbow Islands.adf
+ 99. Rambo III
+       run name : rambo_3
+       boot disk: Rambo III (1989)(Ocean)[cr PNA].adf
+100. Red Heat
+       run name : red_heat
+       boot disk: Red Heat (1989)(Ocean)[cr VF][h GBH - Ikari][t +4 VF].adf
+101. Renegade
+       run name : renegade
+       boot disk: Renegade (1988)(Ocean)[cr DDC][t DDC].adf
+102. Rick Dangerous
+       run name : rick_dangerous
+       boot disk: Rick Dangerous.adf
+103. Rick Dangerous 2
+       run name : rick_dangerous_2
+       boot disk: Rick Dangerous 2.adf
+104. Road Rash
+       run name : road_rash
+       boot disk: Road Rash (1992)(Electronic Arts)[cr SKR](Disk 1 of 2)[a].adf
+       others   : Disk 2 of 2 [a]
+105. Robocop
+       run name : robocop
+       boot disk: Robocop (1987)(Ocean)[cr QTX][h Cardinals][t +1 Freestyle].adf
+106. Robocop 2
+       run name : robocop_2
+       boot disk: Robocop 2 (1991)(Ocean)[cr Angels - Defjam][t +3 Angels - Defjam](Disk 1 of 2)[a2].adf
+       others   : Disk 2 of 2 [a]
+107. Robocop 3
+       run name : robocop_3
+       boot disk: Robocop 3 (1991)(Ocean)(M3)[cr FLT](Disk 1 of 3)[a].adf
+       others   : Disk 2 of 3, Disk 3 of 3
+108. Rogue Trooper
+       run name : rogue_trooper
+       boot disk: Rogue Trooper (1991)(Krisalis Software)[cr Angels].adf
+109. Rolling Thunder
+       run name : rolling_thunder
+       boot disk: Rolling Thunder.adf
+110. The Running Man
+       run name : running_man
+       boot disk: Running Man, The (1989)(Grandslam)[cr WOW](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+111. Samurai - The Way of the Warrior
+       run name : samurai
+       boot disk: Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf
+112. Second Samurai
+       run name : second_samurai
+       boot disk: Second Samurai (1993)(Psygnosis)[cr DLM](Disk 1 of 3).adf
+       others   : Disk 2 of 3, Disk 3 of 3 [cr FLT]
+113. Shadow Dancer (two files, byte-identical)
+       run name : shadow_dancer
+       boot disk: shadowdancer.adf
+       others   : Shadow Warrior.adf is byte-identical (same sha256); bootblock text 'SHADOW DANCER'
+114. Shinobi
+       run name : shinobi
+       boot disk: Shinobi (1989)(Sales Curve)[cr PNA].adf
+115. Shufflepuck Cafe
+       run name : shufflepuck_cafe
+       boot disk: Shufflepuck Cafe.adf
+116. Simulcra
+       run name : simulcra
+       boot disk: Simulcra.adf
+117. Sinbad and the Throne of the Falcon
+       run name : sinbad
+       boot disk: Sinbad and the Throne of the Falcon (1987)(Cinemaware)(Disk 1 of 2).adf
+       others   : Disk 2 of 2
+118. Ski or Die
+       run name : ski_or_die
+       boot disk: SkiOrDie.adf
+119. Space Quest I (sq1.adf, identified by disk name 'SpaceQuest')
+       run name : space_quest_1
+       boot disk: sq1.adf
+120. Space Racer
+       run name : space_racer
+       boot disk: Space Racer (1988)(Loriciels)[cr Air Crackers].adf
+121. spanipirate.adf (UNKNOWN: a pirate/Caribbean game or menu)
+       run name : spanipirate
+       boot disk: spanipirate.adf
+       note     : file INCOGNIT.pir; strings are Caribbean ports (Cartagena, Campeche, Barbados); identified by screen
+122. Speedball
+       run name : speedball
+       boot disk: Speedball.adf
+123. Speedball 2
+       run name : speedball_2
+       boot disk: Speedball 2.adf
+124. Spindizzy Worlds
+       run name : spindizzy_worlds
+       boot disk: Spindizzy Worlds.adf
+125. The Spy Who Loved Me
+       run name : spy_who_loved_me
+       boot disk: Spy Who Loved Me.adf
+126. Spy vs Spy
+       run name : spy_vs_spy_1
+       boot disk: Spy vs Spy (1989)(First Star Software)[cr TT][a].adf
+127. Spy vs Spy II - The Island Caper
+       run name : spy_vs_spy_2
+       boot disk: Spy vs Spy - The Island Caper (1989)(Wicked Software)[cr VF][a2].adf
+128. Strider
+       run name : strider
+       boot disk: Strider (1989)(U.S. Gold)[cr VF][t +2 Trilogy].adf
+129. Stunt Car Racer
+       run name : stunt_car_racer
+       boot disk: Stunt Car Racer.adf
+130. Summer Games
+       run name : summer_games
+       boot disk: Summer Games (1992)(U.S. Gold)[cr CSL].adf
+131. Summer Games II
+       run name : summer_games_2
+       boot disk: Summer Games II (1992)(U.S. Gold)[cr CSL].adf
+132. Super Hang-On
+       run name : super_hang_on
+       boot disk: SuperHangOn.adf
+133. Team Suzuki (Teamsuzu.adf)
+       run name : team_suzuki
+       boot disk: Teamsuzu.adf
+       note     : files SUZUKI, track1
+134. Terminator 2 - Judgement Day
+       run name : terminator_2
+       boot disk: Terminator 2 - Judgement Day (1991)(Ocean)[o](Disk 1 of 2).adf
+       others   : Disk 2 of 2
+       note     : both files are 923,648 bytes (82 cylinders)
+135. Test Drive II - The Duel
+       run name : test_drive_2
+       boot disk: Test Drive II - The Duel (1989)(Accolade).adf
+       others   : data disks (not bootable alone): Car Disk Muscle Cars [h2], Car Disk Super Cars [a2], Scenery Disk California Challenge, Scenery Disk European Challenge [a]
+136. Thundercats (thndrcat.adf, identified by disk name 'ThCts+')
+       run name : thundercats
+       boot disk: thndrcat.adf
+137. Tower of Babel
+       run name : tower_of_babel
+       boot disk: Tower of Babel.adf
+138. Turbo Out Run
+       run name : turbo_outrun
+       boot disk: Turbo Outrun (1989)(U.S. Gold)[cr Supreme][t +2 Supreme][a].adf
+139. Wild Streets
+       run name : wild_streets
+       boot disk: Wild Streets (1990)(Titus)[cr SCX][t +3 Switch].adf
+140. Wings of Fury
+       run name : wings_of_fury
+       boot disk: Wings of Fury.adf
+141. Zak McKracken and the Alien Mindbenders
+       run name : zak_mckracken
+       boot disk: Zak1.adf
+       others   : Zak2.adf
+142. Arkanoid (compilation menu, in folder r0577/)
+       run name : arkanoid
+       boot disk: r0577/ARKANOID.ADF
+       note     : survey: CLI menu, 'a' + RETURN
+
+2. NOT A GAME (not run in pass 1; reason given)
+--------------------------------------------------------------------------
+  AmigaDOS Tutorial (19xx)(ALE).adf
+       tutorial/utility disk (root: AmigaDOS, c, Prefs...), not a game
+  Capricorn One (Cydonia).adf
+       demo (Cydonia); one of the Perceptual Oracle acceptance set
+  State of the Art (Spaceballs).adf
+       demo (Spaceballs); one of the acceptance set
+  Eon (The Black Lotus) A.adf
+       demo (The Black Lotus), disk 1 of 2
+  Eon (The Black Lotus) B.adf
+       demo (The Black Lotus), disk 2 of 2
+  prova_r0572.adf
+       project test: Pegasus demo (disk name 'Pegasus', file 'pegasus'), made for R0572
+  spooky_town_fixed.adf
+       project demo/test: Spooky Town (scarecrow.exe); byte-identical to R0575_Wb13_1.adf
+  R0575_Wb13_1.adf
+       project test image, byte-identical to spooky_town_fixed.adf (Spooky Town demo)
+  Wb13_1.adf
+       Workbench 1.3 copy (disk name Workbench1.3)
+  Wb13_1_Origin_0575.adf
+       Workbench 1.3 copy; byte-identical to Wb13_1_sd_2026-11-22.adf
+  Wb13_1_sd_2026-11-15.adf
+       Workbench 1.3 copy (SD-card test, 2026-11-15)
+  Wb13_1_sd_2026-11-22.adf
+       Workbench 1.3 copy; byte-identical to Wb13_1_Origin_0575.adf
+  r0577/Wb13_Shell_R0573.adf
+       Workbench 1.3 copy (Shell, R0573 test), in folder r0577/
+  r0531_test.adf
+       project test: Workbench 1.3 copy for R0531
+  card_r0531_1.adf
+       project SD-card test (Workbench 1.3 copy); byte-identical to card_r0531_2, card_r0543_1bis, card_r0543_2bis
+  card_r0531_2.adf
+       same bytes as card_r0531_1.adf
+  card_r0543_1bis.adf
+       same bytes as card_r0531_1.adf
+  card_r0543_2bis.adf
+       same bytes as card_r0531_1.adf
+  card_swapb_r0529.adf
+       project SD-card test: a Bubble Bobble copy, byte-identical to Bubble Bobble.adf
+  card_MonkIsla.adf
+       project SD-card test: Monkey Island disk 1 copy (disk name Monkey#1) of MonkIsla_orig.adf
+  card_wbtest.adf
+       project SD-card test: Workbench 1.3 with extra files
+  card_wbtest_hang.adf
+       project SD-card test: Workbench 1.3 with extra files (hang test)
+  card_wbtest_p1.adf
+       project SD-card test: Workbench 1.3 with extra files
+  card_wbtest_r0529.adf
+       project SD-card test: Workbench 1.3 with extra files (R0529)
+  Test Drive II - The Duel - Car Disk - The Muscle Cars (1989)(Accolade)[h2][data disk].adf
+       data disk of Test Drive II (needs the main disk)
+  Test Drive II - The Duel - Car Disk - The Super Cars (1989)(Accolade)[a2][data disk].adf
+       data disk of Test Drive II
+  Test Drive II - The Duel - Scenery Disk - California Challenge (1989)(Accolade)[data disk].adf
+       data disk of Test Drive II
+  Test Drive II - The Duel - Scenery Disk - European Challenge (1989)(Accolade)[a][data disk].adf
+       data disk of Test Drive II
+
+
+3. OTHER FILES (disks 2..N and alternative dumps of the games in section 1; not run, 55 files)
+--------------------------------------------------------------------------
+  Alcatraz (1992)(Infogrames)[cr BST](Disk 2 of 2).adf
+  Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 2 of 2).adf
+  Assassin (1992)(Team 17)[cr CSL](Disk 2 of 2)[a2].adf
+  Barbarian - The Ultimate Warrior (1987)(Palace)[cr BS1 - TKT][h ACU].adf
+  Barbarian - The Ultimate Warrior (1987)(Palace)[cr Defjam][t +2 Defjam][v SystemZ v4.0][a].adf
+  Barbarian - The Ultimate Warrior (1987)(Palace)[cr Pulsar].adf
+  Barbarian.adf
+  Batman Returns (1993)(Gametek)[cr QTX](Disk 2 of 2).adf
+  Beverly Hills Cop (1990)(TyneSoft)[cr VF](Disk 2 of 2).adf
+  Blood Money (1989)(Psygnosis)[cr Orb](Disk 2 of 2).adf
+  Chambers of Shaolin (1989)(Grandslam)[cr](Disk 2 of 2).adf
+  Chase H.Q. II - Special Criminal Investigation (1990)(Ocean)[cr SKR - Valhalla][t +3 SKR](Disk 2 of 2).adf
+  Crazy Cars III (1992)(Titus)[cr FLT](Disk 2 of 2).adf
+  DStrike2.adf
+  DStrike3.adf
+  Defender of the Crown Disk02.adf
+  Double Dragon 3 - The Rosetta Stone (1991)(Virgin Mastertronic)[cr SKR][o](Disk 2 of 2).adf
+  F29-2.adf
+  Final Fight (1991)(U.S. Gold)[cr CSL][t +3 Slipstream](Disk 2 of 2).adf
+  Fire and Forget (1989)(Titus)[a2].adf
+  Fire and Forget (1989)(Titus)[a].adf
+  Fire and Forget (1989)(Titus)[h Ikari].adf
+  Fire and Forget (1989)(Titus)[h Punto Bit][v SystemZ v5.0].adf
+  Fire and Forget II - The Death Convoy (1990)(Titus)[cr PDX][a].adf
+  Firstsa2.adf
+  Flashback 2.adf
+  Flashback 3.adf
+  Flashback 4.adf
+  Goal2.adf
+  Hook2.adf
+  Hook3.adf
+  Impossible Mission 2025 - The Special Edition (1993)(MicroProse)(M5)[cr HLM][t +13 DLT](Disk 2 of 2).adf
+  Last Ninja 3 (1991)(System 3)(Disk 2 of 2).adf
+  Last Ninja Remix (1990)(System 3)[cr SKR](Disk 2 of 3).adf
+  Last Ninja Remix (1990)(System 3)[cr SKR](Disk 3 of 3).adf
+  Light Force v1.0 (1989)(TSA Media)(Disk 2 of 2)[cr PNA][m Tribe].adf
+  ManiacM2.adf
+  Master Axe (1996)(Epic Marketing)(Disk 2 of 3).adf
+  Master Axe (1996)(Epic Marketing)(Disk 3 of 3).adf
+  Myth - History in the Making (1992)(System 3)[cr CSL][t +5 LGD](Disk 2 of 3).adf
+  Myth - History in the Making (1992)(System 3)[cr CSL][t +5 LGD](Disk 3 of 3).adf
+  NukeWar2.adf
+  Road Rash (1992)(Electronic Arts)[cr SKR](Disk 2 of 2)[a].adf
+  Robocop 2 (1991)(Ocean)[cr Angels - Defjam][t +3 Angels - Defjam](Disk 2 of 2)[a].adf
+  Robocop 3 (1991)(Ocean)(M3)(Disk 2 of 3)[cr].adf
+  Robocop 3 (1991)(Ocean)(M3)(Disk 3 of 3).adf
+  Running Man, The (1989)(Grandslam)[cr WOW](Disk 2 of 2).adf
+  Second Samurai (1993)(Psygnosis)[cr DLM](Disk 2 of 3).adf
+  Second Samurai (1993)(Psygnosis)[cr FLT][t +10 FLT](Disk 3 of 3).adf
+  Shadow Warrior.adf
+  Sinbad and the Throne of the Falcon (1987)(Cinemaware)(Disk 2 of 2).adf
+  Terminator 2 - Judgement Day (1991)(Ocean)[o](Disk 2 of 2).adf
+  Zak2.adf
+  lotus3b.adf
+  panzakb2.adf
+
+4. NOTES
+  UNKNOWN names resolved in place (bootblock, disk name, root files, pass-1 screen): F29-1/2 = F-29 Retaliator; sq1 = Space Quest I;
+  DStrike1-3 = Desert Strike; Firstsa1/2 = First Samurai; Goal1/2 = Goal!; lotus3a/b = Lotus III; panzakb1/2 = Panza Kick Boxing;
+  thndrcat = Thundercats; Teamsuzu = Team Suzuki; Hook1-3 = Hook; ManiacM1/2 = Maniac Mansion; Zak1/2 = Zak McKracken; NukeWar2 = Nuclear War disk 2.
+  Intro.adf = Fairlight cracktro for Hook (not a game; ran in pass 1 anyway). A Rockstar Ate My Hamster = PD 'Hot Stuff' intro/compilation disk
+  (not a game; ran in pass 1). spanipirate = non-bootable pirate data disk (root: INCOGNIT.pir), not a standalone game.
+  spooky_town_fixed has the same bytes as R0575_Wb13_1 (a duplicate). Shadow Warrior and shadowdancer are the same title (one primary).
+  Missing disk-1 sets: none found; every later disk in section 3 has a primary in section 1.
+  The 142 run titles include the 3 non-games just named (Intro, Rockstar, spanipirate).
