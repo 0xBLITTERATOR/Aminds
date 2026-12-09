@@ -1,0 +1,11 @@
+2700 disk eject
+2800 disk insert /home/francesco/aminds-build/games-campaign/pass2/A/links/defender2.adf
+6100 mouse dx 47
+6100 mouse dy 16
+6150 mouse btn 1
+6160 mouse btn 0
+8900 mouse dy 30
+9000 mouse btn 1
+9010 mouse btn 0
+9200 disk eject
+9300 disk insert /home/francesco/aminds-build/games-campaign/pass2/A3/links/defender1.adf
