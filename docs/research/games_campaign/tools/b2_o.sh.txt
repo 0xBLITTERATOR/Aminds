@@ -1,0 +1,20 @@
+#!/bin/bash
+# o.sh SLUG TAG SCRIPT FIELDS [EVERY] : fixed build (AM_CIAMIRROR=1 if MIRROR=1) machine+reference rows/audio, Oracle frames+audio, frames->png; rows deleted
+export TMPDIR=/home/francesco/aminds-build/tmp
+S=/home/francesco/aminds-build/games-campaign; P=$S/pass2/B2; B=$P/scratch/${BUILD:-buildfix}
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; tag=$2; sc=$3; N=$4; ev=${5:-250}
+adf=${ADF:-$(awk -F'\t' -v n="$n" '$1==n{print $2}' $S/queue.txt)}
+R=$P/runs/$n.$tag; rm -rf $R; mkdir -p $R/frames
+[ "${MIRROR:-0}" = 1 ] && export AM_CIAMIRROR=1
+[ "${STALE:-0}" = 1 ] && export AM_STALEPF=1
+[ "${MOTOR:-0}" = 1 ] && export AM_MOTORFIX=1
+nice -n 19 $B/refexport_new --rom $ROM --adf "$adf" --fields $N --title $n ${sc:+--script $sc} --out $R/new.manifest --rows $R/new.rows --audio $R/new.audio --frames $R/frames --every $ev > $R/out 2> $R/new.err
+nice -n 19 $B/refexport --rom $ROM --adf "$adf" --fields $N --title $n ${sc:+--script $sc} --out $R/ref.manifest --rows $R/ref.rows --audio $R/ref.audio > $R/ref.out 2> $R/ref.err
+{ echo "ERRORS: $(grep -hE 'ERROR|FATAL' $R/*.manifest $R/*.err | head -3 | tr '\n' ' ')"
+echo "oracle frames: $(nice -n 19 $B/oracle frames --ref $R/ref.rows --new $R/new.rows 2>&1 | tail -3 | tr '\n' ' ')"
+echo "oracle audio: $(nice -n 19 $B/oracle audio --ref $R/ref.audio --new $R/new.audio --manifest $R/ref.manifest 2>&1 | tail -3 | tr '\n' ' ')"
+if cmp -s <(grep '^F ' $R/ref.manifest) <(grep '^F ' $R/new.manifest); then echo "F lines: EQUAL"; else echo "F lines: DIFFER"; fi; } > $R/summary.txt
+rm -f $R/*.rows $R/*.audio
+python3 -I $S/scripts/frames2png.py $R/frames
+cat $R/summary.txt

@@ -1,0 +1,10 @@
+#!/bin/bash
+# x.sh SLUG TAG SCRIPT FIELDS [ADF2] : probe-enabled machine run, probe -> runs/SLUG.TAG/
+export TMPDIR=/home/francesco/aminds-build/tmp
+S=/home/francesco/aminds-build/games-campaign; P=$S/pass2/B2; B=$P/scratch/${BUILD:-build}
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; tag=$2; sc=$3; N=$4; ev=${5:-250}
+adf=${ADF:-$(awk -F'\t' -v n="$n" '$1==n{print $2}' $S/queue.txt)}
+R=$P/runs/$n.$tag; rm -rf $R; mkdir -p $R/frames
+AMPROBE=$R/probe.txt nice -n 19 $B/refexport_new --rom $ROM --adf "$adf" --fields $N --title $n ${sc:+--script $sc} --out $R/m.manifest --profile $R/prof --frames $R/frames --every $ev > $R/out 2> $R/err
+echo "rc $?" ; python3 -I $S/scripts/frames2png.py $R/frames

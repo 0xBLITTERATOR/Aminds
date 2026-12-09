@@ -1,0 +1,1 @@
+fire@20 mouse@24 space@28 ret@32 up@60 right@62 ret@70 (run with AM_STALEPF=1)

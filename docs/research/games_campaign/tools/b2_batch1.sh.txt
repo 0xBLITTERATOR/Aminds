@@ -1,0 +1,12 @@
+#!/bin/bash
+cd /home/francesco/aminds-build/games-campaign/pass2/B2
+for t in harley_davidson live_and_let_die impossible_mission_2 formula_one_grand_prix paperboy panza_kick_boxing master_axe; do
+  last=$(ls ../B/in/$t/g*.txt 2>/dev/null | sort -V | tail -1)
+  [ -z "$last" ] && last=$(ls ../B/in/$t/a*.txt | sort -V | tail -1)
+  { echo "50 pad status 11"; cat $last; } | sort -n > scr/$t.s1.txt
+  case $t in panza_kick_boxing) N=9000;; harley_davidson) N=9000;; *) N=7000;; esac
+  [ $t = master_axe ] && ADF=$(awk -F'\t' '$1=="master_axe"{print $2}' ../../queue.txt)
+  AM_STALEPF=1 BUILD=buildp2 AM_CIAMIRROR=1 ./x.sh $t s1 scr/$t.s1.txt $N 500 > /dev/null 2>&1
+  (cd runs/$t.s1/frames && python3 -I /home/francesco/aminds-build/games-campaign/scripts/sheet.py ../sheet.png 6 $(ls f0*.png | awk 'NR%1==0' | tail -18))
+  echo "$t done $(date +%T) $(grep -c '^M' runs/$t.s1/probe.txt)" >> batch1.log
+done

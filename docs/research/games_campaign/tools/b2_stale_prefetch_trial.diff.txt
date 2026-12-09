@@ -1,0 +1,94 @@
+--- /home/francesco/aminds-build/tmp/am_cpu.src.orig	2026-12-09 21:10:03.516354913 +0100
++++ src/machine/am_cpu.c	2026-12-09 21:11:30.488791109 +0100
+@@ -3,6 +3,7 @@
+ #include <stddef.h>
+ #include <stdio.h>
+ #include <string.h>
++extern uint32_t g_lw_addr; extern uint16_t g_lw_old; extern unsigned long g_lw_step, g_step_no; extern int g_stalepf;
+ 
+ /*
+  * R0365/ADR-0018 Decision 4 - the dispatch index's builder, declared
+@@ -53878,6 +53879,7 @@
+         return status; /* cpu completely untouched: the read failed before any state change */
+     }
+ 
++    if (g_stalepf > 0 && g_lw_addr == (uint32_t)(base & 0x00FFFFFFu) && g_lw_step + 1u == g_step_no) { ext_word = g_lw_old; }
+     if (condition_true) {
+         cpu->pc = base + 2u;
+         timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_dbcc_cc_true); /* B11 */
+@@ -56083,6 +56085,7 @@
+      * it does not outlive the start of the next one. Leaving it set
+      * across a failed execution would let one RESET be consumed twice.
+      */
++    g_step_no++;
+     cpu->reset_line = 0;
+     /*
+      * R0565 (ADR-0087 D1, RATIFIED 2026-11-22) - T IS SAMPLED AT THE
+--- /home/francesco/aminds-build/tmp/am_memory.src.v2	2026-12-09 21:10:03.520354933 +0100
++++ src/machine/am_memory.c	2026-12-09 21:10:03.536355013 +0100
+@@ -1206,6 +1206,9 @@
+     return AM_OK;
+ }
+ 
++/* SCRATCH TRIAL (B2): stale prefetch word. The previous instruction's last 16-bit write (address, OLD value, step number) so that a DBcc
++ * whose displacement word is the word that instruction wrote sees the word the real 68000's queue already held (nr np nw order). env AM_STALEPF=1. */
++uint32_t g_lw_addr = 0xffffffffu; uint16_t g_lw_old = 0; unsigned long g_lw_step = 0; unsigned long g_step_no = 0; int g_stalepf = -1;
+ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
+                                uint16_t value)
+ {
+@@ -1223,6 +1226,8 @@
+     if (status != AM_OK) {
+         return status;
+     }
++    if (g_stalepf < 0) { g_stalepf = getenv("AM_STALEPF") ? 1 : 0; }
++    if (g_stalepf) { g_lw_old = path_word_read(memory, address, 1); g_lw_addr = address & 0x00FFFFFFu; g_lw_step = g_step_no; }
+     path_word_write(memory, address, value, 1);
+     return AM_OK;
+ }
+--- /home/francesco/aminds-build/tmp/am_cpu.ref.orig	2026-12-09 21:10:03.520354933 +0100
++++ reference/src/machine/am_cpu.c	2026-12-09 21:11:30.488791109 +0100
+@@ -3,6 +3,7 @@
+ #include <stddef.h>
+ #include <stdio.h>
+ #include <string.h>
++extern uint32_t g_lw_addr; extern uint16_t g_lw_old; extern unsigned long g_lw_step, g_step_no; extern int g_stalepf;
+ 
+ /*
+  * R0365/ADR-0018 Decision 4 - the dispatch index's builder, declared
+@@ -53878,6 +53879,7 @@
+         return status; /* cpu completely untouched: the read failed before any state change */
+     }
+ 
++    if (g_stalepf > 0 && g_lw_addr == (uint32_t)(base & 0x00FFFFFFu) && g_lw_step + 1u == g_step_no) { ext_word = g_lw_old; }
+     if (condition_true) {
+         cpu->pc = base + 2u;
+         timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_dbcc_cc_true); /* B11 */
+@@ -56083,6 +56085,7 @@
+      * it does not outlive the start of the next one. Leaving it set
+      * across a failed execution would let one RESET be consumed twice.
+      */
++    g_step_no++;
+     cpu->reset_line = 0;
+     /*
+      * R0565 (ADR-0087 D1, RATIFIED 2026-11-22) - T IS SAMPLED AT THE
+--- /home/francesco/aminds-build/tmp/am_memory.ref.v2	2026-12-09 21:10:03.520354933 +0100
++++ reference/src/machine/am_memory.c	2026-12-09 21:10:03.540355033 +0100
+@@ -1136,6 +1136,9 @@
+     return AM_OK;
+ }
+ 
++/* SCRATCH TRIAL (B2): stale prefetch word. The previous instruction's last 16-bit write (address, OLD value, step number) so that a DBcc
++ * whose displacement word is the word that instruction wrote sees the word the real 68000's queue already held (nr np nw order). env AM_STALEPF=1. */
++uint32_t g_lw_addr = 0xffffffffu; uint16_t g_lw_old = 0; unsigned long g_lw_step = 0; unsigned long g_step_no = 0; int g_stalepf = -1;
+ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
+                                uint16_t value)
+ {
+@@ -1153,6 +1156,8 @@
+     if (status != AM_OK) {
+         return status;
+     }
++    if (g_stalepf < 0) { g_stalepf = getenv("AM_STALEPF") ? 1 : 0; }
++    if (g_stalepf) { g_lw_old = path_word_read(memory, address, 1); g_lw_addr = address & 0x00FFFFFFu; g_lw_step = g_step_no; }
+     path_word_write(memory, address, value, 1);
+     return AM_OK;
+ }
