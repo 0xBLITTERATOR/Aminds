@@ -1,0 +1,15 @@
+#!/bin/bash
+# x.sh NAME TAG SECS [EVERY] [MOTORFIX=0/1] : explore with scratch refexport_new (probe-enabled), frames->png
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+S=/home/francesco/aminds-build/games-campaign; P=$S/pass2/A2; B=$P/scratch/build
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; tag=$2; secs=$3; ev=${4:-150}; fix=${5:-0}
+adf=${ADF:-$(awk -F'\t' -v n="$n" '$1==n{print $2}' $S/queue.txt $S/pass2/A/extra.txt)}
+R=$P/runs/$n.$tag; rm -rf $R; mkdir -p $R/frames
+[ "$fix" = 1 ] && export AM_MOTORFIX=1; [ -n "${JP1:-}" ] && export AM_JOYPORT1=1
+t0=$(date +%s)
+AMPROBE=$R/probe.txt nice -n 19 $B/refexport_new --rom $ROM --adf "$adf" ${ADF2:+--adf2 "$ADF2"} --fields $((secs*50)) --title $n --script $P/scr/$n.$tag.txt --out $R/m.manifest --profile $R/prof --frames $R/frames --every $ev > $R/out 2> $R/err
+echo "rc $? wall $(( $(date +%s)-t0 ))" > $R/info; cat $R/info
+python3 -I $S/scripts/frames2png.py $R/frames
+ls $R/frames/f*.png | awk -v N=12 'NR%int(('$(ls $R/frames/f*.png | wc -l)'+N-1)/N)==1' | head -12 | xargs python3 -I $S/scripts/sheet.py $R/a.png 4

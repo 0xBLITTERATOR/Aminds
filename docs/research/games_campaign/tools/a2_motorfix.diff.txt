@@ -1,0 +1,16 @@
+SCRATCH TRIAL (outside the repo; applied to src/machine/am_drive.c and reference/src/machine/am_drive.c of a copy of the worktree), at the motor latch in am_drive_pins_event:
+-    if (!sel0_prev && sel0_now) {
+-        drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u);
+-    }
++    if (!sel0_prev && sel0_now) {
++        if (getenv("AM_MOTORFIX"))   /* motor ON if MTR* was low in the previous pin state OR is low now */
++            drive->motor = (uint8_t)((((pins & AM_DRIVE_PIN_MOTOR) == 0u) || ((prev & AM_DRIVE_PIN_MOTOR) == 0u)) ? 1u : 0u);
++        else
++            drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u);
++    }
+
+SCRATCH TRIAL 2 (exporter only, tools/refexport/refexport.c of the same copy; same binding in both exporters so the Oracle stays valid):
+-    am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
++    { const char *pp2 = getenv("AM_JOYPORT1"); if (pp2) am_pointing_bind(&s->ptr, &s->m.chipset, 1u, 0u); else am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT); }
+  (AM_JOYPORT1 set: the joystick/switch device on port 1 = JOY0DAT, fire PRA bit 6; the mouse on port 2 = JOY1DAT, left button PRA bit 7.)
+SCRATCH TRIAL 3 (probe only): the AMDUMP memory dump reads slow RAM when the address is >= $C00000 (s->m.memory.slow) instead of masking into chip.
