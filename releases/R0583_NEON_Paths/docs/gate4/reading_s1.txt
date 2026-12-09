@@ -1,0 +1,22 @@
+R0583 - sitting S1 (2026-12-09): the reading of the CLOSED capture
+==================================================================
+He said "cattura chiusa"; the capture was read only after that.
+Capture: logs/r0583_s1_f.log (not tracked), sha256 7de6de04cccd3f278399d69628b10ec876ec25be9a3f8fabf7efbbcfdd492ff3, 207593 bytes, to t=530.
+Bench (checked by the coordinator, per the run sheet's AGGIUNTA AL BANCO): "[XD] drives.txt: external=1 profile=a500_pal_df1" and
+"[XD] df1 power-on: ARKANOID.ADF" - the same bench as the base r0582_s1_f2.log.
+
+His answers (AskUserQuestion, 2026-12-09), questions as put, answers word for word:
+  "hai visto sprite sbagliati o mancanti (...)?" -> "no"
+  "hai sentito il suono diverso da sempre (...)?" -> "no"
+  "immagine e suono erano come sempre?" -> "si"
+  "hai visto scatti o lampeggi? E strisce o strappi?" -> "no, nessuno dei due"
+  "il firmware della scheda e' lo stesso di sempre (nessun aggiornamento)?" -> "si"
+  (The tool takes at most four questions at a time, so u3 and s0 were put as one question with four options; firmware was asked separately.)
+  runs/s1/statement.txt carries them as the six keys.
+
+Readers (run sheet commands, --cck DIFFERS as the sheet wrote): both exit 0; VERDICT, ALSO APPLIES and REPORTED identical (runs/s1/).
+  Rows 1-6 do not apply; rule L: 73 windows to t=365, none violated (worst -28 at t=325).
+  VERDICT: PASS
+  REPORTED (not judged): R2 vs R0582: negative windows 1 (R0582 11), worst -28@t=325 (R0582 -1920@t=110), median 3489 (R0582 2784);
+  largest fall 189 @t=5, largest rise +4295 @t=110. R5 fcmax_max=131 fcl=143 fl=25748.
+  The image contains R0561 and R0583; a rise is not a gain of the kernels (his answer 5 a: gain not measured). One boot.

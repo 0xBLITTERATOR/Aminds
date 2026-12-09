@@ -1,0 +1,7 @@
+sprites_wrong: no
+sound_wrong: no
+picture_sound_usual: si
+stutter_or_flashing_seen: no
+streaks_or_tearing_seen: no
+firmware_same: si
+note: AskUserQuestion 2026-12-09: sprite "no"; suono "no"; come sempre "si"; scatti/strisce "no, nessuno dei due"; firmware "si"
