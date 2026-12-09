@@ -1,0 +1,1 @@
+mouse@25 down@110 down@113 down@116 ret@120 ret@130 space@140 ret@150 play:60@160

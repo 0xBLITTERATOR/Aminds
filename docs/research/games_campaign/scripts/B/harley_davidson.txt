@@ -1,0 +1,2 @@
+1250 mouse btn 1
+1260 mouse btn 0

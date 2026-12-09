@@ -1,0 +1,56 @@
+GAMES CAMPAIGN - PASS 2, GROUP C (48 titles), 2026-12-09
+Question: with scripted input, does the machine reach REAL GAMEPLAY (not attract/title/menu/intro)? Machine (refexport_new) explored first; the confirming script then run on both exporters + Oracle eps 0 (frames and audio).
+Input format: seconds -> fields (x50); scripts in scripts/C/<slug>.txt are the spec form "SECONDS action" (fire/click/key NAME/keys TEXT/joy BITS HOLD/mouse DX DY N/play DUR); tools in scripts/C/mk.py convert them to the exporter's "FIELD key|mouse|joy|disk" lines.
+Line: slug | class | Oracle | how gameplay is reached / why not | emulated seconds to gameplay
+
+test_drive_2 | OK | frames PASS audio PASS (10000 fields) | port-2 FIRE every 10 s from 35 s: Accolade title -> 'RACE AGAINST' menu -> skill level -> 'Loading Game...' (~60 s of loading) -> race in a Ferrari cockpit; joy UP from 135 s: speedometer, miles 2.6->1.8, clock 0:00->0:48, car left/right. (Pass 1 no-input Guru 00000005 at 120 s did not occur with input) | ~130
+r_type_2 | OK | frames PASS audio PASS (9000 fields) | g1 generic script (fire / left click / SPACE / RETURN every 6 s from 25 s, then fire+joystick play): Skid Row cracktro -> game starts by itself after the inputs; R-Type II level 1, ship moves and shoots, GAME OVER at ~170 s | ~100
+rambo_3 | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Taito logo, title, then level 1 (Rambo moves left, KNIFE, energy/score HUD) | ~100
+rick_dangerous | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Orion cracktro, hall of fame, then level 1 (cave tiles, Rick moves, score line) | ~100
+robocop_2 | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Angels/Defjam text pages, mission briefing, then a level with HUD and a running timer (enemies, hero moves) | ~120
+rogue_trooper | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Angels menu, intro pictures, comic, then level 1 with the HUD (Rogue walks) | ~140
+rolling_thunder | OK | frames PASS audio PASS (9000 fields) | g1 generic script: title, then stage 1 (score 300->1700, time counting, bullets used) | ~80
+shadow_dancer | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Supplex menu, stage 1-1 card, then fighting in stage 1-1 (score 100->600, time 2:56) | ~110
+shinobi | OK | frames PASS audio PASS (9000 fields) | g1 generic script (keys pressed too, no hang seen): Paranoimia cracktro, ninja title, then level (score 100->300, time counting, enemies) | ~100
+simulcra | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Skid Row trainer, title, then 3-D cockpit flight over the maze (score 0->5) | ~110
+speedball_2 | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Classic cracktro, title, LOADING GAME, then a match on the pitch (players move, score) | ~150
+spy_who_loved_me | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Angels menu, title, then the overhead car/boat level (score 1460, armour/missile HUD) | ~120
+spy_vs_spy_1 | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Darkus cracktro, title, then the split-screen spy game (rooms change, timer 5:52->5:21) | ~60
+strider | OK | frames PASS audio PASS (9000 fields) | g1 generic script: trainer 'mouse to continue', title, then level 1 Kazakh (score 0->200, time counting) | ~140
+stunt_car_racer | OK | frames PASS audio PASS (9000 fields) | g1 generic script: Micro Style credits, SELECT menu, driver list, track preview, then cockpit race (clock 0:19->0:27, scenery moves) | ~120
+space_quest_1 | OK | frames PASS audio PASS (9000 fields) (9000 fields) | g2 script = g1 generic then arrow keys from 115 s: Sierra title, name prompt, then Roger in the Arcada rooms; arrows walk him through rooms (the parser line shows the typed '1') | ~60 (room), walking from 115
+ski_or_die | PROTECTION | n/a | after the Aurora cracktro and the EA title (g1 script) the game shows 'PLEASE DESCRIBE MOVES BELOW' with a picture of a skier: a manual-based protection question; nothing typed beyond what is on screen | -
+spanipirate | KO-DISK | n/a | not run again: pass 1 showed 'Insert Workbench V1.3 disk' (no boot code; the disk holds only the data file INCOGNIT.pir, a savegame/data disk) | -
+robocop_3 | KO-MODEL | not run (no gameplay) | Fairlight intro text pages; once input leaves the intro (about 110-120 s emulated, left click/fire/space/return script) the machine shows Software Failure 'Guru Meditation #0000000B.00C01570' (line-F, in the 0xC00000 slow-RAM area, the SAME number and address as the survey's Toki); left click reboots, the cycle repeats. Without input (pass 1) the text page waits and no Guru. Evidence points at the machine (or at the memory configuration, see Toki), not the disk | -
+rick_dangerous_2 | OK | frames PASS audio PASS (9000 fields) | g3: trainer menu reads the MOUSE: move down + left click (scripts/C/gentr2.py.txt generator), then the game; level with Rick, score line | <=180
+robocop | OK | frames PASS audio PASS (9000 fields) | g3: trainer menu by mouse down + click, then title, then street level (Robocop walks, ARREST/efficiency HUD) | <=170
+spy_vs_spy_2 | OK | frames PASS audio PASS (9000 fields) | g2: fire/click/space/return cycle, then split-screen jungle game (two spies, timer, inventory panels) | <=170
+turbo_outrun | OK | frames PASS audio PASS (9000 fields) | g4: trainer by mouse down + click, then fire; red car on the road, SCORE/LAP HUD, joystick steers | <=170
+wild_streets | OK | frames PASS audio PASS (9000 fields) | g4: trainer by mouse down + click, then fire; street level in front of a house, weapon/ammo HUD, enemies at the left | <=170
+spindizzy_worlds | OK | frames PASS audio PASS (9000 fields) | g3: trainer by mouse down + click, then play; isometric world 'Gargoyle', time bar, the ship moves with the joystick | <=170
+wings_of_fury | OK | frames PASS audio PASS (9000 fields) | g6: long fire/keys script through the title and briefing, then the carrier deck with the cockpit panel (take-off view) | <=170
+second_samurai | OK | frames PASS audio PASS (9000 fields) | g4: fire/click script; the disk-2 / disk-3 prompts answered by 'disk insert' (symlinks ss2/ss3) AFTER the request appears; then level 1 in a lava cave with HUD (hero walks) | <=170
+space_racer | OK | frames PASS audio PASS (9000 fields) | g1 generic script: title, then the racing/flying stage over green ground (score 00000, ship moves with the joystick) | <=170
+red_heat | OK | frames PASS audio PASS (12500 fields) | g2: Vision Factory trainer (key 1), cycle of fire/click/space/return, then level 1 (brick sauna, fight with HUD) | ~230
+renegade | OK | frames PASS audio PASS (12500 fields) | g2: Taito title, cycle of fire/space/click/return/1, then street level (1P 1000, timer, thugs, boss bar); fighting | ~200
+arkanoid | OK | frames PASS audio PASS (15500 fields) | g5: key 'a' + RETURN, then fire / F1 cycle from 100 s: intro story, ROUND 1 (needs F1 then fire to launch), ball breaks bricks (score 80->660), ends in CONTINUE GAME after the ball is lost | ~270
+samurai | UNRESOLVED | n/a | reaches the campaign map with the in-game 'Disk Operations' menu (Save/Load/Continue Campaign/Exit): the strategy game's own screen, no real play was entered; 3 scripts, Continue Campaign needs a pointer click that was not placed | -
+tower_of_babel | UNRESOLVED | n/a | 5 scripts: pointer works (the cursor moves, tower B selected) but the 'Choose Tower' screen's OK button was not reached/accepted; pointer calibration (counts per pixel) not found in the attempts | -
+powerdrome | UNRESOLVED | n/a | 4 scripts: options menu with mouse; picking a box shows 'LOADING DEMO...' and returns to the menu; Practice/Race box not hit | -
+shufflepuck_cafe | UNRESOLVED | n/a | 4 scripts: Paranoimia cracktro, title, then the 'Current Champion' picture screen with the pointer at the top left; left and right clicks did not advance to the opponent choice | -
+sinbad | UNRESOLVED | n/a | 4 scripts: menu with the hourglass (busy pointer) persisting, mouse movement and clicks change nothing; disk 2 insert tried | -
+thundercats | UNRESOLVED | n/a | 12 scripts: trainer F1/F2 text, the F1 timing (key lost when pressed before the prompt) then 'PRESS FIRE TO START' and the Mumm-Ra intro; gameplay not seen up to 300 s | -
+speedball | UNRESOLVED | n/a | 8 scripts: Ackerlight trainer F1/F2 screen, F1 never accepted (timing); no game seen | -
+zak_mckracken | UNRESOLVED | n/a | disk 2 inserted at 190 s (symlink) after the request: 'Unable to find file 01.1!1 Press RETURN' in blue; the swap/disk identity not resolved (could be KO-DISK or the model; not investigated further); SPACE (pause) never pressed | -
+team_suzuki | UNRESOLVED | n/a | 3 scripts: pointer-driven menu screen (cursor visible over a menu); the race was not started, pointer targets not found | -
+super_hang_on | UNRESOLVED | n/a | 6 scripts: world map 'CHOOSE YOUR CLASS WITH ACCELERATE' (joystick up = accelerate, fire = nitro) shown; the race does not start after the choice | -
+summer_games | UNRESOLVED | n/a | 4 scripts: country flags, 'F1 to enter your name' entry; name entry not completed so no event reached | -
+summer_games_2 | UNRESOLVED | n/a | 4 scripts: same flag screen and name entry as Summer Games, not completed | -
+road_rash | UNRESOLVED | n/a | 3 scripts: after the loader the screen shows full-screen colour bars with a small sprite (disk 2 symlink rr2); no title/game; not classified as model (no probe run) | -
+running_man | UNRESOLVED | n/a | 3 scripts: intro loop of white dots on black (a scroller/plasma), input does not leave it | -
+prince_of_persia | KO-MODEL | n/a | disk read never completes: AMPROBE shows INTREQR polled and no DSKBLK interrupt; the WORDSYNC fix A (probe_patched) changes nothing; same under the survey's older machine | -
+terminator_2 | KO-MODEL | n/a | loader loop at cylinder 48 side 1 with motor on after the disk-2 prompt answered by 'disk insert' (symlink t2_2); never loads the game; fix A changes nothing | -
+rainbow_islands | KO-MODEL | n/a | game loop is running (CIA/INT polls seen with the probe) but the screen stays black and silent; fix A changes nothing | -
+
+SUMMARY (48 titles): OK 28 (all with Oracle frames PASS + audio PASS eps 0, no Oracle FAIL), PROTECTION 1 (ski_or_die), KO-DISK 1 (spanipirate), KO-MODEL 4 (robocop_3 Guru #0000000B.00C01570; prince_of_persia, terminator_2, rainbow_islands, with probe evidence), NOT-A-GAME 0, UNRESOLVED 14.
+Seconds column: '<=N' means gameplay was present in the frames of the final run of N seconds (not a minimal time); '~N' is read from the frame sequence. test_drive_2's pass-1 no-input Guru did not occur with input.

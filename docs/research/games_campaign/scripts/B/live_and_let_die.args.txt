@@ -1,0 +1,1 @@
+mouse@25 rmb@40 rmb@50 rmb@60 j1D@70 rmb@75 j1D@80 mouse@85 rmb@90 play:50@100

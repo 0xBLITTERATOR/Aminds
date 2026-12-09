@@ -1,0 +1,26 @@
+25 fire
+31 click
+60 click
+100.0 rclick
+106.0 click
+112.0 rclick
+118.0 fire
+124.0 rclick
+130.0 click
+136.0 rclick
+142.0 fire
+148.0 rclick
+154.0 click
+160.0 rclick
+166.0 fire
+172.0 rclick
+178.0 click
+184.0 rclick
+190.0 fire
+196.0 rclick
+202.0 click
+208.0 rclick
+214.0 fire
+220.0 rclick
+226.0 click
+232.0 play 60

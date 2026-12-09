@@ -1,0 +1,1 @@
+mouse@25 mv:77:120@60 mouse@63 mv:41:2@66 mouse@69 mv:172:-47@72 mouse@76 fire@110 fire@130 mouse@140 mv:100:0@150 mouse@155 play:60@170

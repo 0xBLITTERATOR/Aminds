@@ -1,0 +1,8 @@
+# perio.py OUT.spec "pre lines (\n separated)" T0 T1 STEP ACTION... : pre lines, then actions cycled every STEP s from T0 to T1, then play
+import sys
+out=sys.argv[1]; pre=sys.argv[2]; t0=float(sys.argv[3]); t1=float(sys.argv[4]); st=float(sys.argv[5]); acts=sys.argv[6:]
+L=[l for l in pre.split('\\n') if l.strip()]; t=t0; k=0
+while t<t1:
+    L.append('%.1f %s'%(t,acts[k%len(acts)])); t+=st; k+=1
+L.append('%.1f play 60'%t)
+open(out,'w').write('\n'.join(L)+'\n')

@@ -1,0 +1,12 @@
+25 fire
+31 click
+37 key space
+80 key 1
+90 fire
+96 joy 0x02 6
+102 fire
+108 click
+114 key return
+120 fire
+126 fire
+135 play 40

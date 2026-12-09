@@ -1,0 +1,12 @@
+35 fire
+45 fire
+55 fire
+65 click
+75 fire
+85 fire
+95 fire
+105 fire
+115 fire
+135 joy 0x01 900
+155 joy 0x04 100
+170 joy 0x08 100

@@ -1,0 +1,38 @@
+90 keys bob\
+100.0 fire
+108.0 click
+116.0 key return
+124.0 key space
+132.0 fire
+140.0 click
+148.0 key return
+156.0 key space
+164.0 fire
+172.0 click
+180.0 key return
+188.0 key space
+235 mouse 41 0 2
+237 mouse 0 12 2
+240 click
+250 fire
+260 click
+270 key return
+280 fire
+290 click
+300 fire
+310 fire
+317 click
+324 key return
+331 key space
+338 fire
+345 click
+352 key return
+359 key space
+366 fire
+373 click
+380 key return
+387 key space
+394 fire
+401 click
+408 key return
+415 key space

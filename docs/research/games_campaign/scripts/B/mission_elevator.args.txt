@@ -1,0 +1,1 @@
+mouse@25 f1@30 f1@35 fire@45 fire@55 type:BOB@70 ret@76 fire@85 ret@95 play:60@105

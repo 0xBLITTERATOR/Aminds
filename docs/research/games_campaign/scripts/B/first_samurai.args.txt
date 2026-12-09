@@ -1,0 +1,1 @@
+mouse@25 fire@35 space@45 ret@55 fire@70 mouse@80 space@90 fire@110 fire@150 fire@156 fire@162 fire@168 fire@175 fire@185 fire@195 fire@205 fire@215 eject@236 disk:/home/francesco/aminds-build/games-campaign/pass2/B/links/firstsa2.adf@239 fire@250 fire@262 fire@272 play:40@285

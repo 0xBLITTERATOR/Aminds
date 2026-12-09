@@ -1,0 +1,32 @@
+40 keys a\
+100.0 fire 30
+106.0 click
+112.0 key f1 10
+118.0 fire 30
+124.0 click
+130.0 key f1 10
+136.0 fire 30
+142.0 click
+148.0 key f1 10
+154.0 fire 30
+160.0 click
+166.0 key f1 10
+172.0 fire 30
+178.0 click
+184.0 key f1 10
+190.0 fire 30
+196.0 click
+202.0 key f1 10
+208.0 fire 30
+214.0 click
+220.0 key f1 10
+226.0 fire 30
+232.0 click
+238.0 key f1 10
+244.0 fire 30
+250.0 click
+256.0 key f1 10
+262.0 fire 30
+268.0 click
+274.0 key f1 10
+280.0 play 60

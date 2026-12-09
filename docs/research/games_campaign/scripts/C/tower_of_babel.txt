@@ -1,0 +1,37 @@
+25 click
+55 click
+79 click
+100 key space
+115 mouse 79 0 2
+117 mouse 0 60 1
+120 click
+130 fire
+140 click
+150 key return
+160 fire
+150 click
+157 fire
+164 key return
+171 click
+178 click
+185 fire
+192 key return
+199 click
+206 click
+213 fire
+220 key return
+227 click
+234 click
+241 fire
+248 key return
+255 click
+262 mouse -5 22 10
+275 click
+285 click
+295 mouse 0 -10 10
+300 click
+310 click
+320 mouse 3 55 10
+335 click
+350 click
+360 fire

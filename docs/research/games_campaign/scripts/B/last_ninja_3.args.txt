@@ -1,0 +1,1 @@
+mouse@25 fire@35 space@45 ret@55 fire@70 mouse@80 space@90 fire@110 eject@132 disk:/home/francesco/aminds-build/games-campaign/pass2/B/links/ln3_2.adf@134 fire@150 fire@160 fire@180 fire@200 fire@220 play:60@240

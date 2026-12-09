@@ -1,0 +1,48 @@
+30.0 mouse 0 8 3
+31.0 click
+33.0 mouse 0 8 3
+34.0 click
+36.0 mouse 0 8 3
+37.0 click
+39.0 mouse 0 8 3
+40.0 click
+42.0 mouse 0 8 3
+43.0 click
+45.0 mouse 0 8 3
+46.0 click
+48.0 mouse 0 8 3
+49.0 click
+51.0 mouse 0 8 3
+52.0 click
+54.0 mouse 0 8 3
+55.0 click
+57.0 mouse 0 8 3
+58.0 click
+110 fire
+115 joy 0x01 10
+120 fire
+125 joy 0x02 10
+130 fire
+135 click
+140 key return
+145 fire
+150 fire
+155 joy 0x01 10
+160 fire
+165 joy 0x02 10
+170 fire
+175 click
+180 key return
+185 fire
+190 fire
+195 joy 0x01 10
+200 fire
+205 joy 0x02 10
+210 fire
+215 click
+220 key return
+225 fire
+230 fire
+235 joy 0x01 10
+240 joy 0x11 500
+265 play 40

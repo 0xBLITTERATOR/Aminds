@@ -1,0 +1,11 @@
+45 keys sr\
+60.0 fire
+70.0 click
+80.0 key space
+90.0 fire
+100.0 click
+110.0 key space
+120.0 fire
+130.0 click
+140.0 key space
+150.0 play 60

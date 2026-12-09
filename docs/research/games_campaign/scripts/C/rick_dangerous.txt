@@ -1,0 +1,16 @@
+25 fire
+31 click
+37 key space
+43 key return
+49 fire
+55 click
+61 key space
+67 key return
+73 fire
+79 click
+85 key 1
+91 fire
+97 click
+103 fire
+109 fire
+115 play 70

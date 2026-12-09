@@ -1,0 +1,1 @@
+mouse@25 mouse@40 mouse@55 mouse@70 mouse@85 mouse@100 j1fire@125 fire@135 j1fire@145 fire@155 j1fire@165 fire@175 j1fire@185 fire@195 j1fire@205 fire@215 play:30@220

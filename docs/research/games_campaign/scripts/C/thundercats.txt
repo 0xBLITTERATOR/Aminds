@@ -1,0 +1,7 @@
+160 click
+232 key f1 12
+244 key f1 12
+256 key f1 12
+270 fire
+280 click
+290 play 20

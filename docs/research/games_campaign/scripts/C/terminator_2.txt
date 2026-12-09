@@ -1,0 +1,28 @@
+40 fire
+50 fire
+60 fire
+70 fire
+82 disk /home/francesco/aminds-build/games-campaign/pass2/C/links/t2_2.adf
+88 fire
+96.0 fire
+108.0 click
+120.0 key space
+132.0 fire
+144.0 click
+156.0 key space
+168.0 fire
+180.0 click
+192.0 key space
+204.0 fire
+216.0 click
+228.0 key space
+240.0 fire
+252.0 click
+264.0 key space
+276.0 fire
+288.0 click
+300.0 key space
+312.0 fire
+324.0 click
+336.0 key space
+348.0 play 60

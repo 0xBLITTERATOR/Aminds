@@ -1,0 +1,15 @@
+30 key 1
+100.0 fire
+108.0 click
+116.0 key space
+124.0 key return
+132.0 fire
+140.0 click
+148.0 key space
+156.0 key return
+164.0 fire
+172.0 click
+180.0 key space
+188.0 key return
+196.0 fire
+204.0 play 60

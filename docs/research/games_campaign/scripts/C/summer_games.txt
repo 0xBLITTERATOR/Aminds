@@ -1,0 +1,15 @@
+25 fire
+31 click
+37 key space
+43 key return
+85 key 1
+100 keys bob\
+110 fire
+118 joy 0x08 6
+124 fire
+132 key return
+140 fire
+150 fire
+160 click
+170 fire
+180 play 40

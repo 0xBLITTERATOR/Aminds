@@ -1,0 +1,119 @@
+31 click
+60 mouse 115 0 2
+61 mouse 0 65 2
+63 click
+75 mouse 20 0 3
+76 mouse -20 0 3
+77 mouse 0 15 3
+78 mouse 0 -15 3
+79 click
+82 mouse 20 0 3
+83 mouse -20 0 3
+84 mouse 0 15 3
+85 mouse 0 -15 3
+86 click
+89 mouse 20 0 3
+90 mouse -20 0 3
+91 mouse 0 15 3
+92 mouse 0 -15 3
+93 click
+96 mouse 20 0 3
+97 mouse -20 0 3
+98 mouse 0 15 3
+99 mouse 0 -15 3
+100 click
+103 mouse 20 0 3
+104 mouse -20 0 3
+105 mouse 0 15 3
+106 mouse 0 -15 3
+107 click
+110 mouse 20 0 3
+111 mouse -20 0 3
+112 mouse 0 15 3
+113 mouse 0 -15 3
+114 click
+117 mouse 20 0 3
+118 mouse -20 0 3
+119 mouse 0 15 3
+120 mouse 0 -15 3
+121 click
+124 mouse 20 0 3
+125 mouse -20 0 3
+126 mouse 0 15 3
+127 mouse 0 -15 3
+128 click
+131 mouse 20 0 3
+132 mouse -20 0 3
+133 mouse 0 15 3
+134 mouse 0 -15 3
+135 click
+138 mouse 20 0 3
+139 mouse -20 0 3
+140 mouse 0 15 3
+141 mouse 0 -15 3
+142 click
+145 mouse 20 0 3
+146 mouse -20 0 3
+147 mouse 0 15 3
+148 mouse 0 -15 3
+149 click
+152 mouse 20 0 3
+153 mouse -20 0 3
+154 mouse 0 15 3
+155 mouse 0 -15 3
+156 click
+159 mouse 20 0 3
+160 mouse -20 0 3
+161 mouse 0 15 3
+162 mouse 0 -15 3
+163 click
+166 mouse 20 0 3
+167 mouse -20 0 3
+168 mouse 0 15 3
+169 mouse 0 -15 3
+170 click
+173 mouse 20 0 3
+174 mouse -20 0 3
+175 mouse 0 15 3
+176 mouse 0 -15 3
+177 click
+180 mouse 20 0 3
+181 mouse -20 0 3
+182 mouse 0 15 3
+183 mouse 0 -15 3
+184 click
+187 mouse 20 0 3
+188 mouse -20 0 3
+189 mouse 0 15 3
+190 mouse 0 -15 3
+191 click
+194 mouse 20 0 3
+195 mouse -20 0 3
+196 mouse 0 15 3
+197 mouse 0 -15 3
+198 click
+201 mouse 20 0 3
+202 mouse -20 0 3
+203 mouse 0 15 3
+204 mouse 0 -15 3
+205 click
+208 mouse 20 0 3
+209 mouse -20 0 3
+210 mouse 0 15 3
+211 mouse 0 -15 3
+212 click
+215 mouse 20 0 3
+216 mouse -20 0 3
+217 mouse 0 15 3
+218 mouse 0 -15 3
+219 click
+222 mouse 20 0 3
+223 mouse -20 0 3
+224 mouse 0 15 3
+225 mouse 0 -15 3
+226 click
+229 mouse 20 0 3
+230 mouse -20 0 3
+231 mouse 0 15 3
+232 mouse 0 -15 3
+233 click

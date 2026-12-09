@@ -1,0 +1,15 @@
+20 fire
+100 disk /home/francesco/aminds-build/games-campaign/pass2/C/links/rr2.adf
+106 key space
+125.0 fire
+134.0 click
+143.0 key space
+152.0 key return
+161.0 fire
+170.0 click
+179.0 key space
+188.0 key return
+197.0 fire
+206.0 click
+215.0 key space
+224.0 play 60

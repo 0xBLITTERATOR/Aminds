@@ -1,0 +1,16 @@
+60 fire
+70 click
+80 fire
+110 mouse 26 0 1
+111 mouse 0 55 2
+114 click
+117 mouse 0 12 2
+120 click
+123 mouse 105 0 2
+124 mouse 0 10 2
+127 click
+135 fire
+145 click
+155 fire
+165 key return
+175 play 60

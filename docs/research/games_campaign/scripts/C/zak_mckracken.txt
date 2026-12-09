@@ -1,0 +1,17 @@
+120 key esc
+130 key esc
+140 key esc
+150 key esc
+160 key esc
+170 key esc
+180 key esc
+190 disk /home/francesco/aminds-build/games-campaign/pass2/C/links/zak2.adf
+195 key return
+205 key return
+215 click
+225 key esc
+235 key return
+245 fire
+255 key esc
+265 key return
+280 click

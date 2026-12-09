@@ -1,0 +1,27 @@
+25 click
+31 click
+85 key 5
+95 key 5
+105.0 fire
+113.0 click
+121.0 key 5
+129.0 key return
+137.0 fire
+145.0 click
+153.0 key 5
+161.0 key return
+169.0 fire
+177.0 click
+185.0 key 5
+193.0 key return
+201.0 fire
+209.0 click
+217.0 key 5
+225.0 key return
+233.0 fire
+241.0 click
+249.0 key 5
+257.0 key return
+265.0 fire
+273.0 click
+281.0 play 60

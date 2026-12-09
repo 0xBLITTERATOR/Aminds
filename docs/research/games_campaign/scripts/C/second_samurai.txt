@@ -1,0 +1,32 @@
+25.0 fire
+32.0 click
+39.0 fire
+46.0 click
+53.0 fire
+60.0 click
+67.0 fire
+74.0 click
+95 disk /home/francesco/aminds-build/games-campaign/pass2/C/links/ss2.adf
+101 fire
+110 fire
+120 click
+130 key space
+140 fire
+150 fire
+158 click
+166 key space
+174 key return
+182 fire
+190 click
+198 key space
+206 key return
+214 fire
+222 click
+230 key space
+238 key return
+246 fire
+254 click
+262 key space
+270 key return
+278 fire
+286 click

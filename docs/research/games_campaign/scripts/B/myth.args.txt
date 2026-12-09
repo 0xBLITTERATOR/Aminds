@@ -1,0 +1,1 @@
+mouse@25 fire@35 space@45 ret@55 fire@70 mouse@80 space@90 fire@110 fire@170 fire@180 fire@190 fire@200 play:50@210

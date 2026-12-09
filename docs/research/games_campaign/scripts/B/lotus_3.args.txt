@@ -1,0 +1,1 @@
+mouse@25 fire@35 space@45 ret@55 fire@70 mouse@80 space@90 fire@110 eject@78 disk:/home/francesco/aminds-build/games-campaign/pass2/B/links/lotus3b.adf@80 fire@90 fire@100 fire@110 fire@130 fire@138 fire@146 play:60@155
